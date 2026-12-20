@@ -1,0 +1,48 @@
+name: Pilot feedback
+description: Tell us how the game flies compared with the real thing
+labels: ["pilot-feedback"]
+body:
+  - type: input
+    id: build
+    attributes:
+      label: Build
+      description: Shown at the bottom of the main menu
+      placeholder: Build 400r
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      placeholder: Windows laptop, Chrome / iPhone 14, Safari
+  - type: dropdown
+    id: glider
+    attributes:
+      label: Glider
+      options: [Falcon 4 170, Sport 3 155, Litespeed RX 4, Stunt Wing, Not sure]
+  - type: dropdown
+    id: site
+    attributes:
+      label: Site
+      options: [Lookout, Henson's Gap, Milk Run, Joined map, Arcade, Other]
+  - type: dropdown
+    id: area
+    attributes:
+      label: What part of flying is this about?
+      options: [Launch, Ridge lift, Thermals, Glide and speed, Turning and control feel, Landing, Controls and input, HUD and instruments, Performance, Other]
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+    validations:
+      required: true
+  - type: textarea
+    id: real
+    attributes:
+      label: How does it compare with real flying?
+      description: Your rating and hours help us weigh the feedback
+  - type: textarea
+    id: pilot
+    attributes:
+      label: Your flying background (optional)
+      placeholder: H3, 150 hours, mostly Lookout

@@ -1,0 +1,153 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="theme-color" content="#1f4f86">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Sink or Soar: Europe</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="src/ui/styles.css">
+<canvas id="c"></canvas>
+<div id="vignette"></div>
+<div id="glare" aria-hidden="true"><i class="g0"></i><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div>
+
+<div id="hud" hidden>
+  <div id="danger"></div>
+  <div class="panel" id="pScore"><span class="tag">SCORE</span><div class="big" id="score">0</div><div class="small" id="timeL">TIME 0:00.00</div></div>
+  <div class="panel" id="pSpeed"><span class="tag">SPEED</span><div class="big"><span id="spd">0</span><span class="unit" id="uSpd">km/h</span></div><div class="small">AGL <span id="agl">0</span> <span id="uAgl">m</span> · ALT <span id="alt">0</span> <span id="uAlt">m</span></div></div>
+  <div id="windBox" title="Wind: the arrow shows where the air is going relative to your heading (pointing down = headwind). Ground speed is your speed over the ground."><svg viewBox="-12 -12 24 24" width="28" height="28"><g id="wArrow"><path d="M0 -9 L6 0 L2 0 L2 9 L-2 9 L-2 0 L-6 0 Z" fill="#fff"/></g></svg><div><div class="wt" id="wLab">HEADWIND</div><div><b id="wVal">8</b><span class="wu" id="uWind">mph</span></div></div><div class="wg"><div class="wt">GROUND</div><div><b id="gsVal">0</b><span class="wu" id="uGs">mph</span></div></div></div>
+  <div id="vario" role="button" aria-label="Vario, tap to mute" title="Vario: bar = vertical speed, yellow notch = rising air. Tap to mute."><span class="vt">VARIO</span><span id="vVal">+0.0</span><span id="vUnit">m/s</span><div id="vTrack"><div id="vFill"></div><div id="vLift" hidden></div><div id="vZero"></div></div><span id="vSnd">&#9834;</span></div>
+  <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnCam" aria-label="Switch camera">CAM</button><button id="btnPause" aria-label="Pause">II</button></div>
+  <div id="combo"><div id="comboTop"><span id="comboLab">FLY LOW FOR POINTS</span><span id="comboPts"></span></div><div id="comboBar"><div id="comboFill"></div></div></div>
+  <div id="pip"><div class="ring"></div><div class="arrow" id="pipA"></div><div id="pipD"></div></div>
+  <div id="tpip" hidden><div class="ring"></div><div class="arrow" id="tpipA"></div><div id="tpipD"></div></div>
+  <div id="flash"></div>
+  <div id="stall" hidden>STALL</div>
+  <div id="hint" hidden></div>
+</div>
+
+<div id="count" hidden><div id="countN">3</div><div id="countS">GET READY TO RUN</div></div>
+<div id="loading"><div>BUILDING <span id="loadingW">WORLD</span></div></div>
+
+<div class="overlay" id="menu">
+  <div class="card">
+    <a class="btn ghost" id="btnToSim" href="../index.html" style="align-self:flex-end;margin-bottom:-6px;text-decoration:none;font-size:15px;padding:6px 14px">&larr; USA</a>
+    <span class="eyebrow" id="worldTag">BIRG · 2,680 M</span>
+    <h1>Sink or Soar <small style="font-size:.45em;letter-spacing:.2em;opacity:.8">EUROPE</small></h1>
+    <p class="lede" id="worldBlurb"></p>
+    <div class="pick"><span>WORLD</span><div class="row" id="worlds" role="radiogroup" aria-label="World" style="gap:8px"></div></div>
+    <div class="pick"><span>MODE</span><div class="row" id="modes" role="radiogroup" aria-label="Mode" style="gap:8px"></div></div>
+    <div class="pick"><span>GLIDER</span><div class="row" id="gliders" role="radiogroup" aria-label="Glider" style="gap:8px"></div></div>
+    <div class="pick"><span>WIND</span><div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap:8px"></div></div>
+    <div class="pick"><span>SAIL</span><div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap:8px"></div></div>
+    <p class="rotate">Turn your phone sideways for the best view.</p>
+    <div class="pick"><span>GRAPHICS</span><div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap:8px"></div></div>
+    <div class="pick"><label for="callsign">PILOT</label><input id="callsign" class="field" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="Your callsign on the scoreboard"></div>
+    <div class="row">
+      <button class="btn" id="btnFly">LAUNCH</button>
+      <button class="btn ghost" id="btnBoard">SCOREBOARD</button>
+      <label class="toggle"><input type="checkbox" id="optInvert"> Invert dive</label>
+      <label class="toggle"><input type="checkbox" id="optImperial"> Imperial units</label>
+      <label class="toggle"><input type="checkbox" id="optVario"> Vario sound</label>
+    </div>
+    <p class="fine" style="margin-bottom:8px" id="gliderSpec"></p>
+    <p class="fine">Tilt to steer, top edge away to dive. <span id="trickHint">Tilt hard back for a loop, hard sideways to roll. </span>Fly close to everything, touch nothing. No tilt sensor? Drag on screen, or arrow keys with Shift. <span id="bestMenu"></span></p>
+    <p class="fine"><span id="medalInfo"></span> <span id="ghostInfo"></span></p>
+  </div>
+</div>
+
+<div class="overlay" id="pauseMenu" hidden>
+  <div class="card">
+    <span class="eyebrow">PAUSED</span>
+    <h2>Catch your breath</h2>
+    <p class="lede">Recalibrate sets the way you are holding the phone right now as level flight.</p>
+    <div class="row">
+      <button class="btn" id="btnResume">RESUME</button>
+      <button class="btn ghost" id="btnCalib">RECALIBRATE</button>
+      <button class="btn ghost" id="btnEnd">END FLIGHT</button>
+      <button class="btn ghost" id="btnRestart">RESTART</button>
+      <button class="btn ghost" id="btnQuit">MENU</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="result" hidden>
+  <div class="card">
+    <span class="eyebrow" id="resTag">FINISH</span>
+    <h2 id="resTitle">0</h2>
+    <p class="medal" id="resMedal" aria-live="polite"></p>
+    <p class="lede" id="resSub"></p>
+    <dl class="stats">
+      <div><dt>TIME</dt><dd id="resTime">0:00</dd></div>
+      <div><dt>GATES</dt><dd id="resGates">0</dd></div>
+      <div><dt>TOP SPEED</dt><dd id="resTop">0</dd></div>
+      <div><dt>LOOPS</dt><dd id="resLoops">0</dd></div>
+      <div><dt>ROLLS</dt><dd id="resRolls">0</dd></div>
+      <div><dt>BEST</dt><dd id="resBest">-</dd></div>
+    </dl>
+    <p class="fine" id="resBoard" aria-live="polite"></p>
+    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnResBoard">SCOREBOARD</button><button class="btn ghost" id="btnMenu">MENU</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="board" hidden>
+  <div class="card">
+    <span class="eyebrow">SCOREBOARD</span>
+    <h2>Who flies lowest</h2>
+    <div class="row" id="boardWorlds" role="radiogroup" aria-label="Scoreboard world" style="gap:8px"></div>
+    <div class="row" id="boardModes" role="radiogroup" aria-label="Scoreboard mode" style="gap:8px"></div>
+    <ol id="boardList" class="board"></ol>
+    <p class="fine" id="boardNote" aria-live="polite"></p>
+    <div class="row"><button class="btn ghost" id="btnBoardClose">BACK</button></div>
+  </div>
+</div>
+
+<!-- Load order matters (classic scripts, no bundler yet). See docs/WALKTHROUGH.md.
+     1. three r128 + Sky.js from node_modules (npm three@0.128.0; do not upgrade)
+     2. util, worlds, scoreboard, sound engine, game-mode add-ons (medals, ghost, thermals, xc, rivals, scatter: they register
+        SW.worldHooks, so they load BEFORE the world engine), world engine, Lookout, gfx and grass (need SW.engine): self-contained IIFEs
+     3. the game, split by system: these files share ONE global scope and must stay in this order -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script src="src/util/util.js"></script>
+<script src="src/world/worlds/birg.js"></script>
+<script src="src/world/worlds/streif.js"></script>
+<script src="src/world/worlds/mystery.js"></script>
+<script src="src/services/scoreboard.js"></script>
+<script src="src/audio/sound-engine.js"></script>
+<script src="src/modes/medals.js"></script>
+<script src="src/modes/ghost.js"></script>
+<script src="src/world/thermals.js"></script>
+<script src="src/modes/xc.js"></script>
+<script src="src/modes/rivals.js"></script>
+<script src="src/world/scatter.js"></script>
+<script src="src/world/engine-world.js"></script>
+<script src="src/render/gfx.js"></script>
+<script src="src/world/grass.js"></script>
+<script src="src/app/shared.js"></script>
+<script src="src/render/glider-model.js"></script>
+<script src="src/render/speed-streaks.js"></script>
+<script src="src/input/input-state.js"></script>
+<script src="src/ui/settings.js"></script>
+<script src="src/sim/wind.js"></script>
+<script src="src/input/devices.js"></script>
+<script src="src/audio/audio.js"></script>
+<script src="src/sim/flight-state.js"></script>
+<script src="src/config/gliders.js"></script>
+<script src="src/app/run-state.js"></script>
+<script src="src/sim/flight.js"></script>
+<script src="src/sim/tricks.js"></script>
+<script src="src/sim/collision.js"></script>
+<script src="src/sim/scoring.js"></script>
+<script src="src/render/camera.js"></script>
+<script src="src/ui/hud.js"></script>
+<script src="src/ui/menus.js"></script>
+<script src="src/ui/scoreboard-ui.js"></script>
+<script src="src/app/main-loop.js"></script>
+
+</body></html>

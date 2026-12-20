@@ -1,0 +1,38 @@
+'use strict';
+/* HOW TO FLY (friends release, Phase 4): one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
+   The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')). */
+(() => {
+  const touch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+  const PHONE = ['Tilt your phone to steer: tilt sideways to bank, forward or back to dive or climb.', 'No tilt sensor? Drag on the screen instead: up to climb, down to dive, sideways to bank.', 'Pull in (hands back) is faster, push out (hands forward) is slower. SETTINGS can flip this.'];
+  const PC = ['Arrow keys or W A S D steer. Hold a key longer for a bigger input.', 'Down or S pulls in (faster), up or W pushes out (slower). SETTINGS can flip this.', 'Drag the mouse to look around. C changes camera, P or Esc pauses.'];
+  const PAD = ['Left stick flies the bar: left and right bank, up and down push out or pull in like the W and S keys. SETTINGS can flip this.', 'Right stick looks around. A starts your run, goes prone or upright and flares. X changes camera. Start pauses.', 'LB and RB loosen and tighten the VG. D-pad up and down is 5x and 10x. TWIN STICK in SETTINGS makes each stick one hand on the bar: both together push out or pull in, one more than the other banks you toward it.'];
+  const padOn = () => { try { return document.body.classList.contains('dev') && !!(navigator.getGamepads && Array.from(navigator.getGamepads()).some(g => g && g.connected && g.mapping === 'standard')); } catch (e) { return false; } };
+  const BAR2 = ['TWO-HAND BAR is on (dev option). Each hand holds one side of the bar. Keyboard: W / S = left hand, Up / Down = right hand. Phone: slide your left thumb on the left half and your right thumb on the right half, up to push out, down to pull in.', 'Both hands together push out or pull in. One hand pushed out more than the other banks you toward it. Let go and the bar eases back to trim.'];
+  const bar2On = () => document.body.classList.contains('bar2');
+  const SECS = [
+    ['steer', 'STEERING', () => bar2On() ? BAR2.concat(padOn() ? PAD.slice(0, 1) : []) : padOn() ? PAD.concat(PC.slice(0, 1)) : touch() ? PHONE.concat(PC.slice(0, 1)) : PC.concat(PHONE.slice(0, 1))],
+    ['launch', 'LAUNCH', () => [`${touch() ? 'Tap' : 'Press Space or click'} to start your run. Pull in a little as you go and keep the nose level.`, `Once airborne you hang upright. ${touch() ? 'Tap' : 'Space or click'} again to go prone, which glides cleaner.`, 'A bad launch (nose popped, nosed in, wing lifted) lets you try again.']],
+    ['soar', 'STAYING UP', () => ['Ridge lift: fly along the slope the wind blows up, close to the hill and facing the wind.', 'Thermals: rising air under clouds and where birds circle. When the vario beeps, turn tight and stay in it.', 'The vario shows climb or sink. Wind and glide boxes show the breeze and how far you go per height lost. HUD SETTINGS shows or hides them.', 'Below cloud base lift fades; inside a cloud the air is rough, so leave before the base.']],
+    ['landing', 'LANDING', () => [`Low over the landing area, ${touch() ? 'tap' : 'press Space'} to sit upright. It slows you down.`, 'Push out hard just before touchdown (flare) so you land on your feet. The flare tape on the side shows your height.', 'Landing too fast, too early or too late (belly, nose first, dropped in) is a crash. Hills, trees and buildings are too.']],
+    ['vg', 'SPEED (VG) AND SPEEDS', () => [`Variable geometry (VG): ${touch() ? 'drag the rope on screen' : 'press T, Y, U, I or O'} from loose (slow, floaty) to tight (fast, flat). Loose to climb in a thermal, tight to run between them.`, '5x and 10x buttons speed up the sim while you wait in a climb. Tap again for normal.']],
+    ['extra', 'EXTRAS', () => [touch() ? 'Slide a finger to look around. Pause with the button at the top.' : 'C: camera. P or Esc: pause. V: watch other pilots (after landing too).', 'Pause > HUD SETTINGS turns screen parts and tips on or off.', 'Your best flights are under MY BESTS. Each flight can be played back in ANALYSIS.']]];
+  const box = document.getElementById('howtoBody');
+  function build() {
+    box.innerHTML = '';
+    for (const [id, title, f] of SECS) {
+      const s = document.createElement('section'); s.id = 'ht-' + id; const h = document.createElement('h3'); h.textContent = title; s.append(h);
+      const u = document.createElement('ul'); for (const t of f()) { const li = document.createElement('li'); li.textContent = t; u.append(li); } s.append(u); box.append(s);
+    }
+  }
+  let from = null;
+  window.openHowTo = function (sec) {
+    from = ['menu', 'pauseMenu', 'result'].find(i => !document.getElementById(i).hidden) || null;
+    if (from) document.getElementById(from).hidden = true;
+    build(); document.getElementById('howto').hidden = false;
+    const t = document.getElementById('ht-' + sec); if (t) t.scrollIntoView(); else box.scrollTop = 0;
+  };
+  document.getElementById('btnHowtoBack').addEventListener('click', () => { document.getElementById('howto').hidden = true; if (from) document.getElementById(from).hidden = false; });
+  document.getElementById('btnHowHome').addEventListener('click', () => window.openHowTo());
+  document.getElementById('btnHowPause').addEventListener('click', () => window.openHowTo());
+  document.getElementById('btnHowRes').addEventListener('click', () => window.openHowTo(window.__howCrash || 'landing'));
+})();

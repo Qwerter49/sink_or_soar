@@ -1,0 +1,54 @@
+/* Ground Horny: the open class keys and the competition (Jay, 2026-12-12).
+   SW.OPEN lists the open class cross-country tasks (Lookout). Competition mode ('comp') flies all of them, one task a day, in order.
+   After each day everyone's points (you and the other pilots, src/modes/rivals.js) are added to their running totals; the pilot with the
+   top score that day launches first the next day, and so on down. The totals are kept on this device until the competition ends. */
+(function () {
+  'use strict';
+  SW.SPORT = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6']; // sport class tasks (Lookout; Jay 2026-12-13: four more around the valley loop's length). 'xc' = the first, and the only cross-country task elsewhere
+  SW.MILK = ['milk']; // the milk run: Lookout <-> Henson's Gap on the joined map (src/world/worlds/milk-run.js)
+  SW.OPEN = ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xcn']; // (xs6 / xcn: Henson's only, across the Sequatchie to the far ranges and back, Jay 2026-12-15) // Sand Mtn + Cloudland, Point Park, Sand Mountain tour, ridge north and south, big triangle
+  const load = KEY => { try { const c = JSON.parse(localStorage.getItem(KEY)); if (c && Array.isArray(c.days)) return c; } catch (e) { /* none yet */ } return null; };
+  const save = (KEY, c) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { /* private mode: lives for this visit only */ } };
+  function mk(KEY, ALL) {
+  const LIST = { get length() { return ALL.filter(k => SW.xc.has(k)).length; } }; // a world's own tasks only (Lookout has the first five of each class)
+  const at = i => ALL.filter(k => SW.xc.has(k))[i];
+  // Each world keeps its own competitions (Jay, 2026-12-13: Henson's Gap has its own sport and open competitions); Lookout keeps the old keys.
+  const wk = () => (SW.menuWorld || (SW.engine && SW.engine.world ? SW.engine.world.key : 'lookout')), keyOf = w => (w === 'lookout' ? KEY : `${KEY}.${w}`), cache = {};
+  const sv = c => save(keyOf(wk()), c);
+  const cur = () => { const w = wk(); if (!cache[w]) cache[w] = load(keyOf(w)) || { day: 0, days: [], order: [] }; return cache[w]; }; // days: [{ task, rows: [{ name, pts, status }] }], order: launch order for the next day
+  let C = null;
+  const C2 = {
+    get day() { C = cur(); return C.day; },
+    get days() { C = cur(); return C.days; },
+    nDays: () => LIST.length,
+    taskKey: () => { C = cur(); return at(Math.min(C.day, LIST.length - 1)); },
+    done: () => { C = cur(); return C.day >= LIST.length; },
+    order: () => { C = cur(); return C.order.slice(); },
+    out: () => { C = cur(); return (C.out || []).slice(); }, // names out of the competition, injured ('YOU' is you) // names, first to launch first ('YOU' is you); empty on day 1 (you launch first)
+    totals() { // [{ name, pts }] best first
+      C = cur(); const t = new Map();
+      for (const d of C.days) for (const r of d.rows) t.set(r.name, (t.get(r.name) || 0) + r.pts);
+      return [...t].map(([name, pts]) => ({ name, pts, you: name === 'YOU' })).sort((a, b) => b.pts - a.pts);
+    },
+    // rows: the day's results, [{ name, pts, status, you }]. Adds them and sets tomorrow's launch order (top score first).
+    recordDay(rows) {
+      if (C2.done()) return; C = cur();
+      C.days.push({ task: C2.taskKey(), rows: rows.map(r => ({ name: r.name, pts: Math.round(r.pts), status: r.status || '' })) });
+      C.out = [...new Set([...(C.out || []), ...rows.filter(r => r.out).map(r => r.name)])]; // injured: out for the rest of the competition (Jay, 2026-12-14)
+      C.order = rows.slice().sort((a, b) => b.pts - a.pts).map(r => r.name);
+      C.day++; sv(C);
+    },
+    // The wind is the day's own (Jay, 2026-12-12): 75% Weak or Medium, 25% None or High, rolled when the day is first flown and kept for it.
+    wind() {
+      C = cur(); C.winds = C.winds || [];
+      if (C.winds[C.day] == null) { const r = Math.random(); C.winds[C.day] = r < 0.75 ? (r < 0.375 ? 1 : 2) : (r < 0.875 ? 0 : 3); sv(C); }
+      return C.winds[C.day];
+    },
+    reset() { C = cache[wk()] = { day: 0, days: [], order: [], winds: [], out: [] }; sv(C); }
+  };
+  return C2;
+  }
+  // Two competitions (Jay, 2026-12-13), each its own five days and totals: 'comp' flies the open class tasks, 'comps' the sport class tasks.
+  SW.comps = { comp: mk('comp.v1', SW.OPEN), comps: mk('comp.sport.v1', SW.SPORT) };
+  Object.defineProperty(SW, 'comp', { get() { return SW.comps[typeof mode !== 'undefined' && mode === 'comps' ? 'comps' : 'comp']; } }); // the one being flown
+})();

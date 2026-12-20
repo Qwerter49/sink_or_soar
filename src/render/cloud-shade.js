@@ -1,0 +1,56 @@
+/* Ground Horny: cloud shadows (Jay, 2026-12-10). Each cumulus darkens the ground, the forest canopy, trees and rocks under it. Done in the
+   surface shaders (a world-space test per pixel), so the shadow lies on whatever is there instead of on a draped mesh that the canopy hides.
+   A world fills the shadow list each frame with set(list); the nearest N are used. Materials opt in with add(material). */
+(function () {
+  'use strict';
+  const N = 16;
+  const u = { uCS: { value: Array.from({ length: N }, () => new THREE.Vector4(0, 0, 1, 0)) }, uCSk: { value: 0.55 }, uCSn: { value: 0 } }; // uCSn: how many are in use (set() packs them first): the loop stops there
+  const VERT = `#include <project_vertex>
+  { vec4 csw = vec4(transformed, 1.0);
+  #ifdef USE_INSTANCING
+    csw = instanceMatrix * csw;
+  #endif
+    vCSPos = (modelMatrix * csw).xyz; }`;
+  const PARS = `uniform vec4 uCS[${N}]; uniform float uCSk; uniform float uCSn; varying vec3 vCSPos;
+float csShade(vec2 p) {
+  float s = 0.0;
+  for (int i = 0; i < ${N}; i++) {
+    if (float(i) >= uCSn) break;
+    vec4 c = uCS[i]; if (c.w <= 0.0) continue;
+    vec2 d = (p - c.xy) / c.z; float r = length(d); if (r > 1.3) continue;
+    float a = atan(d.y, d.x), lump = 0.12 * sin(a * 5.0 + c.x * 0.01) + 0.08 * sin(a * 3.0 - c.y * 0.013);
+    s = max(s, c.w * (1.0 - smoothstep(0.5 + lump, 1.0 + lump, r)));
+  }
+  return s;
+}
+`;
+  function patch(sh) {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = 'varying vec3 vCSPos;\n' + sh.vertexShader.replace('#include <project_vertex>', VERT);
+    // after the fog: haze would otherwise wash a shadow out a few hundred metres away, and from the air you see them for miles
+    sh.fragmentShader = PARS + sh.fragmentShader.replace('#include <fog_fragment>', '#include <fog_fragment>\n  gl_FragColor.rgb *= 1.0 - uCSk * csShade(vCSPos.xz);');
+  }
+  const base = THREE.Material.prototype.onBeforeCompile;
+  function add(m) {
+    if (!m || m.userData.cloudShade || !SW.FEAT.cloudShadows) return m; // the phone build has no cloud shadows (2026-12-14 lag pass: ~13% of the frame)
+    m.userData.cloudShade = true; m.needsUpdate = true;
+    const prev = m.onBeforeCompile !== base ? m.onBeforeCompile : null, prevKey = prev ? m.customProgramCacheKey : null;
+    m.onBeforeCompile = function (sh, r) { if (prev) prev.call(this, sh, r); patch(sh); };
+    const pk = prevKey ? prevKey.call(m) : '';
+    m.customProgramCacheKey = () => pk + '|cloudshade1';
+    return m;
+  }
+  const _cam = new THREE.Vector3();
+  // list: [{ x, z, r, op }] (op 0..1); cam: a camera, to keep the nearest
+  function set(list, cam) {
+    if (!SW.FEAT.cloudShadows) return; // (phone: no shadows, nothing to sort)
+    if (cam) cam.getWorldPosition(_cam);
+    const M = SW.engine && SW.engine.mount; if (M && M.shadows.length) list = list.concat(M.shadows); // a joined site's clouds (engine world.mount)
+    const on = list.filter(s => s.op > 0.005);
+    if (on.length > N) on.sort((a, b) => Math.hypot(a.x - _cam.x, a.z - _cam.z) - Math.hypot(b.x - _cam.x, b.z - _cam.z));
+    for (let i = 0; i < N; i++) { const s = on[i], v = u.uCS.value[i]; if (s) v.set(s.x, s.z, s.r, s.op); else v.w = 0; }
+    u.uCSn.value = Math.min(N, on.length);
+  }
+  const clear = () => { for (const v of u.uCS.value) v.w = 0; u.uCSn.value = 0; };
+  SW.cloudShade = { add, set, clear, uniforms: u };
+})();
