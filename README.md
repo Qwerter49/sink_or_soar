@@ -2,7 +2,7 @@
 
 A 3D hang gliding game that runs in the browser. Soar real ridges at Lookout Mountain (Trenton, Georgia) and Henson's Gap, work thermals, and fly cross-country, competitions and freestyle on gliders modelled on real wings. The original gate-racing game (formerly Ground Horny) lives on as the Arcade.
 
-**Current build: 400r** (2026-12-20). This is the first build meant for outside pilots. See [CHANGELOG.md](CHANGELOG.md).
+**Current build: 401r** (2026-12-21). This is the first build meant for outside pilots. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Run it
 
@@ -14,7 +14,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
+Graphics are picked per device: full on PC, lighter on phones. Add `?gfx=full` or `?gfx=phone` to the address to choose by hand. The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
 
 ## Controls
 

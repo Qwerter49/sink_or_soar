@@ -220,8 +220,28 @@
      2. util, worlds, scoreboard, sound engine, game-mode add-ons (cloud base, xc, comp, rivals: they register
         SW.worldHooks, so they load BEFORE the world engine), world engine, Lookout, gfx and grass (need SW.engine): self-contained IIFEs
      3. the game, split by system: these files share ONE global scope and must stay in this order -->
-<script>window.SW_PROFILE = 'phone';</script>
-<style>.pick:has(#quality){display:none}</style>
+<script>
+/* Graphics profile: one link for every device. Touch-first devices get the lighter phone profile, everything else full graphics.
+   ?gfx=phone or ?gfx=full in the address overrides that and is remembered on this device; ?gfx=auto goes back to the automatic pick.
+   Read once at start, so a change takes a reload. */
+(() => {
+  let pick = null;
+  try {
+    const q = new URLSearchParams(location.search).get('gfx');
+    if (q === 'phone' || q === 'full') { localStorage.setItem('groundhorny.profile', q); pick = q; }
+    else if (q === 'auto') localStorage.removeItem('groundhorny.profile');
+    if (!pick) pick = localStorage.getItem('groundhorny.profile');
+  } catch (e) { /* storage blocked: automatic pick */ }
+  if (pick !== 'phone' && pick !== 'full') {
+    const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+    const touchOnly = mm('(pointer:coarse)') && !mm('(any-pointer:fine)');
+    const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+    pick = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
+  }
+  if (pick === 'phone') { window.SW_PROFILE = 'phone'; document.documentElement.classList.add('sw-phone'); }
+})();
+</script>
+<style>html.sw-phone .pick:has(#quality){display:none}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
 <script src="src/util/util.js"></script>

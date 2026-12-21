@@ -2,6 +2,12 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 401r (2026-12-21): one link for PC and phone
+
+- One link now picks the graphics for the device: full graphics on PC, the lighter phone profile on touch-first phones and tablets.
+- Add `?gfx=full` or `?gfx=phone` to the address to choose by hand; the choice is remembered on that device. `?gfx=auto` goes back to the automatic pick.
+- The GRAPHICS (High/Low) picker shows again on PC.
+
 ## Build 400r (2026-12-20): first pilot candidate
 
 The first build meant for outside pilots, and the first build in this repository.

@@ -11,7 +11,7 @@ Milestones: **M1 Pilot 1** (first build for outside pilots), **M2 Controls**, **
 | ID | Ticket | Acceptance criteria | Priority |
 | --- | --- | --- | --- |
 | SOS-1 | Freeze Build 400r as the pilot candidate | Tag `v0.4.0-pilot.1` on the commit that holds 400r; CHANGELOG names it; the public artifact and the repo match file for file | P0 |
-| SOS-2 | Decide PC vs phone build for pilots | 400r ships the phone profile (lighter graphics, quality picker hidden). Jay picks one build or both; the README says which link is which | P0 |
+| SOS-2 | One link: full graphics on PC, phone graphics on phones | Decided 2026-12-20: PC pilots get full graphics. One link picks full graphics on PC and the phone profile on touch-first devices; `?gfx=full` or `?gfx=phone` overrides it and is remembered; the GRAPHICS picker shows on PC | P0 |
 | SOS-3 | Check and fix the ground touch on Lookout launches | Ten launches in a row on each glider at default wind with no ground contact after the ramp; the run-up starts at the ramp and the ramp sits under the pilot | P0 |
 | SOS-4 | Pilot smoke-test checklist | A one-page checklist (launch, ridge soar, thermal, land, crash, pause, settings) run on Chrome, Safari, Firefox and one phone before each pilot build, results noted in the release | P0 |
 | SOS-5 | Hide dev-only controls in the pilot build | SKIP TO FINAL, AUTO WINGOVERS and other dev buttons do not show unless dev mode is on | P1 |
