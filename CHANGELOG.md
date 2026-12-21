@@ -2,6 +2,14 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 425r (2026-12-21): the back side of Lookout
+
+The map update from DEV Build 425, on top of 424r.
+
+- The ground behind launch now follows the real plateau for about 6.5 km, with light tree, ground and building detail along the east face (four new sets in `src/world/worlds/open-data/`, about 0.38 MB).
+- Where the detail sets overlap, the ground comes from the set a point sits deepest inside.
+- LICENSE-DATA.md now lists the backside sets (same sources and licenses as Covenant and Point Park).
+
 ## Build 424r (2026-12-21): all DEV work through Build 424
 
 Everything from DEV builds 402 to 424, on top of 401r.

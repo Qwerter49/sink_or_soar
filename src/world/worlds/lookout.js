@@ -372,10 +372,10 @@
      comes from USGS lidar (open-data/lookout-detail.js): where the trees really stand (their cover replaces WorldCover's forest weight)
      and how tall they really are (canopyHAt, for canopy.js). Everything hand-made still wins: the brow, the cliff, the paraglider slope,
      roads, the LZ and its photo layout all clear the canopy as before. Fades out over the last 300 m of the box. SW.FEAT.realDetail. */
-  // Each set (open-data/*-detail.js: Lookout, Cloudland, and the light Covenant College and Point Park sets) covers a box in the real frame: chm (tree heights), bld, pow, and optionally dem (ground). Cloudland
+  // Each set (open-data/*-detail.js: Lookout, Cloudland, the light Covenant College and Point Park sets, and the backside's three) covers a box in the real frame: chm (tree heights), bld, pow, and optionally dem (ground). Cloudland
   // Canyon (Jay, 2026-12-21: "add the detailed map data to cloudland Canyon and 1 mile around it, emphasizing the Ridge. The Ridge never
   // looked right over there so don't prioritize previous Ridge work there"): its dem replaces the hand-made brow, face and cut-in cliff there.
-  const RDS = SW.FEAT.realDetail ? [SW.lookoutDetail, SW.cloudlandDetail, SW.covenantDetail, SW.pointparkDetail].filter(Boolean).map(D => {
+  const RDS = SW.FEAT.realDetail ? [SW.lookoutDetail, SW.cloudlandDetail, SW.covenantDetail, SW.pointparkDetail, SW.backlDetail, SW.backsDetail, SW.backmDetail, SW.backnDetail].filter(Boolean).map(D => {
     const S = { D, B: unb64(D.chm), a1: D.a0 + D.na * D.step, c1: D.c0 + D.nc * D.step, dem: null };
     if (D.dem) { const b = unb64(D.dem.b64), G = D.dem; S.dem = new Uint16Array(b.buffer, b.byteOffset, b.byteLength >> 1); S.db = { D: { a0: G.a0, c0: G.c0 }, a1: G.a0 + (G.na - 1) * G.step, c1: G.c0 + (G.nc - 1) * G.step }; }
     return S; }) : [];
@@ -401,9 +401,10 @@
   // the real ground (dem sets): weight 0..1 (fades in over 400 m inside the box) and the height there, bilinear between 8 m cells
   const _dq = { w: 0, h: 0 };
   function demAt(a, c) {
-    _dq.w = 0;
-    for (const S of DEMS) {
-      const w = boxW(S.db, a, c, 400); if (w <= 0) continue;
+    _dq.w = 0; let best = null, bw = 0;
+    for (const S of DEMS) { const w = boxW(S.db, a, c, 400); if (w > bw) { bw = w; best = S; } } // (boxes overlap along the backside: the one a point is deepest inside)
+    for (const S of best ? [best] : []) {
+      const w = bw;
       const G = S.D.dem, A = S.dem, fx = clamp((a - G.a0) / G.step, 0, G.na - 1.001), fz = clamp((c - G.c0) / G.step, 0, G.nc - 1.001), ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, n = G.na, i = iz * n + ix;
       _dq.w = w; _dq.h = 150 + lerp(lerp(A[i], A[i + 1], tx), lerp(A[i + n], A[i + n + 1], tx), tz) / 64; break;
     }
@@ -411,7 +412,7 @@
   }
   const demGame = (x, z) => { if (x < DEMX[0] || x > DEMX[1]) { _dq.w = 0; return _dq; } frame(x, z, _frD); return demAt(_frD[0], _frD[1]); };
   // along the ridge, how much of the brow at x is real ground (the hand-made cut-in cliff, its rock face and its lift factor give way to it)
-  const demX = x => { let k = 0; for (const S of DEMS) { const e = Math.min(x - S.D.a0, S.a1 - x); if (e > 0) k = Math.max(k, smooth(0, 400, e)); } return k; };
+  const demX = x => (DEMS.length ? demAt(x, browC(x)).w : 0); // (the real ground's weight at the west brow itself: the backside sets never reach it)
   function realToGame(a, c) { let lo = -16000, hi = 9000; for (let i = 0; i < 44; i++) { const m = (lo + hi) / 2; frame(a, m, _fr2); if (_fr2[1] < c) lo = m; else hi = m; } return { x: a, z: (lo + hi) / 2 }; }
   let C = null;
   function color(x, y, z, ny, out) {
