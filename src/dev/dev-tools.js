@@ -59,6 +59,13 @@
     for (const k in w) { const t = w[k]; if (t && Array.isArray(t.tps)) { const p = t.tps.find(q => q && /COVENANT/i.test(q.name || '')); if (p) return p; } }
     return null;
   }
+  /* Control trace (SOS-21, Build 433): dev-only recorder of the bar and how the glider answers, for the feel work (Epic 4). In the browser
+     console: SW.ctlTrace.on = true, fly, then copy(SW.ctlTrace.dump()). Off by default; when off it costs one test a frame.
+     tests/controls.cjs records the same columns headless and compares them with tests/golden/controls.json. */
+  SW.ctlTrace = { on: false, max: 6000, buf: [], cols: ['t', 'pitchIn', 'rollIn', 'bank', 'gamma', 'v', 'vy', 'x', 'y', 'z'],
+    row() { axes(); const r4 = x => Math.round(x * 1e4) / 1e4; return [S.airT, input.pitch, input.roll, Math.atan2(-_r.y, _u.y) / DEG, Math.asin(clamp(_f.y, -1, 1)) / DEG, S.v, S.vel.y, S.pos.x, S.pos.y, S.pos.z].map(r4); },
+    rec() { if (!this.on || state !== 'flying') return; this.buf.push(this.row()); if (this.buf.length > this.max) this.buf.shift(); },
+    clear() { this.buf = []; }, dump() { return JSON.stringify({ cols: this.cols, build: window.SW_BUILD && SW_BUILD.n, glider: GL.key, rows: this.buf }); } };
   function startAirborne(where) {
     const st = E.world.start, overLZ = where === 'lz', cov = where === 'cov', atBase = where === 'base' || cov, ft = overLZ ? 3000 : where === 'l2000' ? 2000 : 1000;
     const cb = (SW.xc.task && SW.xc.task.base) || SW.cloudBase(E.world.key); // cloud base (m, world height): the day's task base, else the world's

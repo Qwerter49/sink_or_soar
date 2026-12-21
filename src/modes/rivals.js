@@ -82,7 +82,7 @@
       r.leave = St.leave + 60 * (1 - s); r.course = (0.2 + 0.7 * s) * St.course; r.avgC = 0; r.inT = 0;
       r.miss = MISS(r.skill) * (r.bad ? 3 : 1); r.skip = []; r.sight = (700 + 1900 * s) * (r.bad ? 0.65 : 1); // how far away they spot a working thermal (m)
       r.fg = false; r.fgVf = 1; r.fgT = 0; r.fgSur = undefined; r.vg = hasVG() ? 0.25 : 0; r.vgWant = r.vg; r.vfWant = 1; r.L = null; r.tag = ''; r.climbAvg = St.minW * 0.8; r.uw = 0; r.cw2 = 0;
-      Object.assign(r, { y0: 0, maxY: 0, flown: 0, far: 0, lx: 0, lz: 0, x0: 0, z0: 0, track: [], triFrom: 0, tris: [], landKind: null, spotD: null, pts: 0, launched: false });
+      Object.assign(r, { y0: 0, maxY: 0, flown: 0, far: 0, lx: 0, lz: 0, x0: 0, z0: 0, track: [], triFrom: 0, tris: [], landKind: null, spotD: null, pts: 0, launched: false, lp: null, lt: 0 });
     }
     for (const r of R.list) if (r.dnf) { r.mode = 'out'; r.landKind = null; r.spotD = null; } // out of the competition (injured on an earlier day): doesn't fly
     R.events.length = 0; R.pre = true;
@@ -97,8 +97,36 @@
     r.pos.set(x, E.groundAt(x, z) + 2.7, z);
     r.yaw = Math.atan2(-dx, -dz); r.placed = true;
   }
+  /* Off the ramp like you (Jay, 2026-12-21: "they should be going through the same dive and come out that I have and having to catch lift"):
+     the same launch dive as yours (src/sim/flight.js runLaunch/step: depth LD_G x the glider's ldK, eased in, held, eased out over ~1.4 s,
+     shallower in a strong wind), flown as a point mass: the speed builds in the dive and is spent in the pull-out, with the pilot's own drag
+     (sinkAt). Then it settles to trim and the normal flying takes over. A world without a ramp: your cliff dive (45 deg, held 1.4 s).
+     No more lift to 40 m over the slope just off launch: under the launch they stay as low as they really are and have to find lift. */
+  const D2R = Math.PI / 180;
+  function launchDive(r) {
+    const rp = SW.engine.world && SW.engine.world.ramp, vS = typeof V_STALL !== 'undefined' ? V_STALL : 10;
+    if (!rp) return { t: 0, T: 2.8, v: 13, gam: -45 * D2R, G0: 45 * D2R, G1: 45 * D2R, wk: 0 };
+    const wk = typeof launchWK === 'function' ? Math.min(1, launchWK()) : 0, dv = (2 + 2 * wk) * D2R, pa = clamp(20 * D2R, dv, 24 * D2R);
+    const ldK = ((typeof GL !== 'undefined' && GL.ldK) || 1) * lerp(1, 0.45, wk), ldG = typeof LD_G !== 'undefined' ? LD_G : 26;
+    return { t: 0, T: 3.4 + 0.8 * wk, v: Math.max(r.runV || RUN_V, vS * 1.25), gam: -pa, G0: Math.max(pa, dv + (2 + 7 * wk) * D2R), G1: Math.max(7 + 6 * wk, ldG * ldK) * D2R, wk };
+  }
+  function launchStep(r, dt) {
+    const L = r.lp, E = SW.engine, W = windNow(r.pos.y), n = Math.ceil(dt / 0.05), h = dt / n, vT = r.vG;
+    for (let i = 0; i < n; i++) {
+      L.t += h; const rem = L.T - L.t;
+      let gT;
+      if (rem > 0) { const out = smooth(0, 1.4, rem), dg = lerp(L.G0, L.G1, smooth(0, lerp(0.7, 1.1, L.wk), L.t)) * Math.min(1, out); gT = -dg; }
+      else gT = clamp(-Math.atan(sinkAt(r, 1) / vT) + 0.5 * (L.v - vT) / vT, -0.35, 0.25); // settling to trim: a little nose-up while still fast
+      L.gam += clamp((gT - L.gam) * 1.4, -0.35, 0.35) * h;
+      L.v = Math.max(vT * 0.8, L.v + (-G * Math.sin(L.gam) - G * sinkAt(r, L.v / vT, 0) / L.v) * h);
+      _p.copy(r.pos); const air = E.liftAt(_p), vh = L.v * Math.cos(L.gam);
+      r.pos.x += (-Math.sin(r.yaw) * vh + W.x) * h; r.pos.z += (-Math.cos(r.yaw) * vh + W.z) * h; r.pos.y += (L.v * Math.sin(L.gam) + air) * h; r.air = air;
+    }
+    r.vf = L.v * Math.cos(L.gam) / vT; r.pitchD = L.gam;
+    if (L.t > L.T + 2.5) { r.lp = null; r.vf = clamp(r.vf, VF_MIN, VF_MAX); } // trimmed out: the normal flying takes over
+  }
   function launch(r) {
-    r.mode = 'glide'; r.launchT = 4; r.diveT = DIVE_T; r.launched = true;
+    r.mode = 'glide'; r.lp = launchDive(r); r.launchT = r.lp.T + 2.5; r.diveT = 0; r.lt = 0; r.launched = true;
     r.y0 = r.maxY = r.pos.y; r.x0 = r.lx = r.pos.x; r.z0 = r.lz = r.pos.z; r.flown = 0; r.far = 0; r.track = [{ x: r.pos.x, z: r.pos.z }]; r.triFrom = 0; r.tris = [];
   }
   /* A world with a launch ramp (Lookout, Jay 2026-12-11): the pilots queue on the pad behind it, off to the side, and launch one at a time:
@@ -403,6 +431,12 @@
   function step(r, dt, t) {
     const X = SW.xc, E = SW.engine, base = (X.task && X.task.base) || SW.cloudBase(E.world.key);
     if (r.mode === 'down' || r.mode === 'out' || r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run') return 0;
+    r.lt = (r.lt || 0) + dt;
+    if (r.lp) { // the launch dive and pull-out (launchStep): straight out from the ramp, like yours
+      launchStep(r, dt); r.launchT -= dt;
+      const g0 = E.groundAt(r.pos.x, r.pos.z); if (r.pos.y < g0 + 3) r.pos.y = g0 + 3;
+      track(r); return 0;
+    }
     const tp = X.points[Math.min(r.next, X.points.length - 1)];
     let rate = 0;
     if (r.mode !== 'land' && X.started && r.launchT <= 0 && !(t < X.START_T + (r.St ? r.St.wait : 0))) {
@@ -519,8 +553,8 @@
     // Terrain: ride up over ridges instead of hitting them; land out if stuck low with no thermal.
     const g = E.groundAt(r.pos.x, r.pos.z);
     if (r.mode === 'land') { if (r.pos.y <= g + 1.5) { r.pos.y = g + 1.5; r.mode = r.goalTime ? 'down' : 'out'; landed(r); } }
-    else if (r.pos.y < g + MIN_CLEAR) {
-      r.pos.y = g + MIN_CLEAR; // (just off launch: over the slope)
+    else if (r.pos.y < g + (r.lt < 45 ? 4 : MIN_CLEAR)) { // (the first 45 s off launch: no lift up to 40 m over the slope, Jay 2026-12-21)
+      r.pos.y = g + (r.lt < 45 ? 4 : MIN_CLEAR);
       if (r.launchT <= 0 && X.started) landOut(r); // too low: lands out (in a field if there is one)
       else if (r.launchT <= 0 && !pickThermal(r, tp)) { r.pos.y = g + 1.5; r.mode = 'out'; r.soft = true; landed(r); } // (sank out before the start)
     }
@@ -573,7 +607,7 @@
     r.mesh.position.copy(sm ? D.p : r.pos);
     const pitch = flying ? clamp(0.05 - 0.4 * ((r.vf || 1) - 1), -0.22, 0.12) + (r.flare ? 0.35 : 0) : 0; // pulled in: nose down; slow: nose up; the flare
     r.pitchD = lerp(r.pitchD ?? pitch, pitch, Math.min(1, dt * 2.5));
-    r.mesh.rotation.set(r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run' ? 0.17 : r.diveT > 0 ? -0.7 : r.pitchD, sm ? D.yaw : r.yaw, r.bank, 'YXZ');
+    r.mesh.rotation.set(r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run' ? 0.17 : flying && r.lp ? r.lp.gam : r.pitchD, sm ? D.yaw : r.yaw, r.bank, 'YXZ');
   }
   R.drawYaw = r => (r.disp && r.disp.on ? r.disp.yaw : r.yaw); // (the spectator camera follows what is drawn: r.mesh.position and this)
 
@@ -716,7 +750,7 @@
     return st.map((row, i) => {
       const r = R.list.find(q => q.name === row.name), place = i + 1;
       const pts = row.you ? you.pts : R.pointsOf(r, place, n);
-      const m = Math.floor(row.goal / 60), sec = Math.floor(row.goal % 60), status = row.goal ? `GOAL ${m}:${sec < 10 ? '0' : ''}${sec}` : `${(row.dist / 1000).toFixed(1)} km`;
+      const m = Math.floor(row.goal / 60), sec = Math.floor(row.goal % 60), status = row.goal ? `GOAL ${m}:${sec < 10 ? '0' : ''}${sec}` : dist1(row.dist);
       return { name: row.name, you: !!row.you, pts, status: r && r.injured ? `INJURED · ${status}` : status, place, injured: !!(r && r.injured), out: !!(r && r.injured) };
     }).concat(R.list.filter(r => r.dnf).map(r => ({ name: r.name, you: false, pts: 0, status: 'OUT (INJURED)', place: n + 1, dnf: true, out: true }))).sort((a, b) => b.pts - a.pts);
   };

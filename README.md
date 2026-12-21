@@ -2,9 +2,11 @@
 
 A 3D hang gliding game that runs in the browser. Soar real ridges at Lookout Mountain (Trenton, Georgia) and Henson's Gap, work thermals, and fly cross-country, competitions and freestyle on gliders modelled on real wings. The original gate-racing game (formerly Ground Horny) lives on as the Arcade.
 
-**Current build: 425r** (2026-12-21). This is the first build meant for outside pilots. See [CHANGELOG.md](CHANGELOG.md).
+**Current build: 436r** (2026-12-21). This is the first build meant for outside pilots. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Run it
+
+Play online: https://qwerter49.github.io/sink_or_soar/ (published from `main` by `.github/workflows/pages.yml` once GitHub Pages is turned on).
 
 No build step and no install. The game is plain HTML, CSS and JavaScript; three.js r128 and fonts load from public CDNs, so you need an internet connection.
 
@@ -66,6 +68,8 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 ## Working on it
 
 - `node tools/check.mjs` checks every script for syntax errors.
+- `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
+- Before a pilot build: run [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), measure with [docs/PERFORMANCE.md](docs/PERFORMANCE.md), send [docs/PILOT-NOTE.md](docs/PILOT-NOTE.md).
 - Work is tracked as tickets in [BACKLOG.md](BACKLOG.md). Issue and PR templates are in `.github/`.
 - Bump the build in `src/app/version.js` with each build you share.
 

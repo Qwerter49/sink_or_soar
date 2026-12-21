@@ -24,6 +24,18 @@
   $('btnDevPause').addEventListener('click', () => open('pause'));
   $('btnDevBack').addEventListener('click', back);
   $('btnDevOff').addEventListener('click', () => { setDev(false); toast('Dev mode off'); back(); });
+  // FPS meter (SOS-8, Build 432): dev only. Frame times from its own requestAnimationFrame loop; every 0.5 s shows the 5 s average fps and
+  // the 1% low (fps of the slowest 1% of frames), the numbers docs/PERFORMANCE.md asks for. Off: no element, no loop.
+  { const box = $('optFps'); let el = null, ts = [], last = 0, shown = 0;
+    const tick = t => { if (!el) return; if (last) ts.push(t - last); last = t; if (ts.length > 600) ts.shift();
+      if (t - shown > 500 && ts.length > 10) { shown = t; let sum = 0, n = 0; const w = []; for (let i = ts.length - 1; i >= 0 && sum < 5000; i--) { sum += ts[i]; n++; w.push(ts[i]); }
+        w.sort((a, b) => b - a); const k = Math.max(1, Math.round(n / 100)), slow = w.slice(0, k).reduce((a, b) => a + b, 0) / k;
+        el.textContent = `${(1000 * n / sum).toFixed(0)} FPS · 1% LOW ${(1000 / slow).toFixed(0)}`; }
+      requestAnimationFrame(tick); };
+    const set = on => { store.set('fpsMeter', on ? '1' : '0'); box.checked = on;
+      if (on && !el) { el = document.createElement('div'); el.id = 'fpsMeter'; el.className = 'devOnly'; el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;pointer-events:none'; document.body.appendChild(el); ts = []; last = 0; requestAnimationFrame(tick); }
+      else if (!on && el) { el.remove(); el = null; } };
+    box.addEventListener('change', () => set(box.checked)); set(store.get('fpsMeter') === '1'); }
   // starting from the menu / pausing the flight closes the dev screen itself
   $('btnDevFinal2').addEventListener('click', () => { scr.hidden = true; });
   $('btnDevFinal').addEventListener('click', () => { scr.hidden = true; });

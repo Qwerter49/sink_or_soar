@@ -160,9 +160,9 @@
     const inHost = (p, r, nm) => { const o = other === H ? p : J.L2H(p.x, p.z, { x: 0, z: 0 }); return { x: o.x, z: o.z, r, name: nm }; };
     const route = (other === L ? toL() : toH()).map(([p, r, nm]) => inHost(p, r, nm));
     const tps = route.concat([{ x: oL.x, z: oL.z, r: 400, name }]);
-    let km = 0, p = W.start; for (const t of tps.concat([oZ])) { km += Math.hypot(t.x - p.x, t.z - p.z); p = t; } km = Math.round(km / 1000);
+    let km = 0, p = W.start; for (const t of tps.concat([oZ])) { km += Math.hypot(t.x - p.x, t.z - p.z); p = t; } const kmS = typeof dist1 === 'function' ? `${Math.round(distF(km))} ${distU()}` : `${Math.round(km / 1000)} km`; km = Math.round(km / 1000); // (SOS-9: miles when imperial)
     const via = other === L ? 'Walden Ridge, Signal Mtn, the gorge, Raccoon Mtn, Lookout Valley, Covenant' : 'the valley, Sand Mtn, Lookout Valley, Raccoon Mtn, the gorge, Signal Mtn, Walden Ridge';
-    return { short: 'Milk run', menu: `to ${there} \u00b7 ${km} km`, name: `Milk run to ${there}`, sub: `${via}, ${there}'s launch, its LZ, ${km} km`, ref: 4200, base: 1830,
+    return { short: 'Milk run', menu: `to ${there} \u00b7 ${kmS}`, name: `Milk run to ${there}`, sub: `${via}, ${there}'s launch, its LZ, ${kmS}`, ref: 4200, base: 1830,
       tps, goal: { x: oZ.x, z: oZ.z, r: 150, name: `${other === H ? 'HENSON’S' : 'LOOKOUT'} LZ GOAL` } };
   };
   const mk = (W, other, toHost) => { const f = milk(W, other, toHost); Object.defineProperty(W.xcTasks, 'milk', { configurable: true, enumerable: true, get: () => (SW.engine && SW.engine.mount && SW.engine.mount.key === other.key ? f() : undefined) }); };

@@ -1,0 +1,14 @@
+{
+  "name": "sink-or-soar",
+  "private": true,
+  "description": "Sink or Soar: a 3D hang gliding game for the browser",
+  "license": "MIT",
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "smoke": "node tests/smoke.cjs",
+    "controls": "node tests/controls.cjs"
+  },
+  "devDependencies": {
+    "three": "0.128.0"
+  }
+}

@@ -2,6 +2,20 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 436r (2026-12-21): pilot prep
+
+DEV Builds 426 to 436, on top of 425r. Not play-tested yet.
+
+- Launch: the pilot hangs straight down while standing, running and just after take-off, so the feet no longer dip into the Lookout ramp (SOS-3). Just off the ramp in a strong wind the feet skim it rather than sinking in, and going prone waits until the glider is clear.
+- Thermals: hand-placed lift pockets no longer clash with the weather thermals (DEV 429). Ridge lift: a bubble of dead air at the foot of steep faces and rougher, further-reaching rotor in the lee (DEV 427).
+- Competitors launch with the same dive as you instead of jumping up off the ramp (DEV 428).
+- Main menu: SEND FEEDBACK opens the pilot feedback form with the build filled in (SOS-6). A Google Form link for pilots without GitHub shows once its address is set in `src/app/version.js` (docs/FEEDBACK-FORM.md).
+- A standard gamepad works without dev mode (SOS-30). HOW TO FLY mentions the 2x button.
+- With imperial units on, distances show in miles and climb in fpm everywhere (SOS-9).
+- Dev mode: FPS meter (SOS-8, docs/PERFORMANCE.md) and the control trace `SW.ctlTrace` (SOS-21).
+- Lookout race mode is off for now (SOS-47).
+- Repo: headless smoke and controls tests (`tests/`), CI runs them, a GitHub Pages workflow, and docs for the smoke test, performance, pilot notes and the feedback form.
+
 ## Build 425r (2026-12-21): the back side of Lookout
 
 The map update from DEV Build 425, on top of 424r.
@@ -34,7 +48,6 @@ The first build meant for outside pilots, and the first build in this repository
 - Gliders: Falcon 4 170, Sport 3 155, Litespeed RX 4 and the arcade Stunt Wing.
 - Arcade: frozen copy of the original game (Birg, Streif, Mystery Park).
 - This build uses the phone profile (lighter graphics, quality picker hidden) on every device.
-- To check: earlier builds touched the ground briefly on Lookout launches (SOS-3).
 - Known issue: the shared scoreboard only works inside the claude.ai artifact viewer; elsewhere the game keeps local bests.
 
 Earlier builds (up to 400) were developed as claude.ai artifacts under the names Ground Horny and Lift Horny and are not in this history.

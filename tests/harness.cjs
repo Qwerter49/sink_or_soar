@@ -1,0 +1,24 @@
+// Loads the whole game page in Node (no browser): real three.js maths, stubbed DOM / WebGL / audio. Used by tests/smoke.cjs and
+// tests/controls.cjs. run(code) evaluates code in the game's shared global scope. Math.random is seeded, so runs repeat exactly.
+// Usage: const H = require('./harness.cjs')(rootDir) (rootDir = the folder that holds index.html; default: this repo).
+'use strict';
+const fs = require('fs'), vm = require('vm'), path = require('path');
+module.exports = function load(root = path.join(__dirname, '..'), seed = 1) {
+  const THREE = require('three');
+  const deep = () => { const f = function () {}; const p = new Proxy(f, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : k === Symbol.iterator ? function* () {} : k === 'length' ? 0 : k === 'then' ? undefined : p, apply: () => p, construct: () => p, set: () => true, has: () => true }); return p; };
+  let s = seed >>> 0; Math.random = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; // mulberry32
+  const store = {}, g = global, errors = [];
+  Object.assign(g, { window: g, self: g, THREE, document: deep(),
+    localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: k => { delete store[k]; } },
+    location: { search: '', href: 'http://localhost/', hash: '' }, matchMedia: () => ({ matches: false, addEventListener() {} }), addEventListener: () => {},
+    requestAnimationFrame: () => 0, setTimeout: () => 0, setInterval: () => 0, innerWidth: 1280, innerHeight: 720, devicePixelRatio: 1,
+    MutationObserver: function () { return deep(); }, ResizeObserver: function () { return deep(); }, AudioContext: function () { return deep(); },
+    Image: function () { return deep(); }, fetch: () => new Promise(() => {}), screen: deep() });
+  Object.defineProperty(g, 'navigator', { value: { userAgent: 'node', maxTouchPoints: 0, getGamepads: () => [] }, configurable: true, writable: true });
+  THREE.Sky = function () { return deep(); }; THREE.WebGLRenderer = function () { return deep(); };
+  console.warn = () => {};
+  const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+  const srcs = [...html.matchAll(/<script src="(src\/[^"]+)"/g)].map(m => m[1]);
+  for (const f of srcs) { try { vm.runInThisContext(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f }); } catch (e) { errors.push(`${f}: ${e.message}`); } }
+  return { run: c => vm.runInThisContext(c), errors, scripts: srcs.length };
+};

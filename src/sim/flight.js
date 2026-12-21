@@ -44,7 +44,7 @@
     // and it leaves along the path it was really on; the launch dive then eases it from there into the gentle dive (S.ldG0 -> S.ldG).
     const gA = E.groundAt(S.pos.x + S.heading.x * 0.6, S.pos.z + S.heading.z * 0.6), steep = rl && S.runD > rl - 6 && (g - gA) / 0.6 > 0.5 && S.v + Math.max(0, LW.head || 0) > V_STALL * 1.3; // (and only once it is flying speed)
     if (rl ? S.runD >= rl || steep : g < S.launchG - 3) {
-      state = 'flying'; calibrate(); touch.x0 = touch.x; touch.y0 = touch.y; input.roll = 0; input.pitch = 0; S.airT = 0; S.prevV = S.v; S.vario = 0; S.upright = true;
+      state = 'flying'; calibrate(); touch.x0 = touch.x; touch.y0 = touch.y; input.roll = 0; input.pitch = 0; S.airT = 0; S.prevV = S.v; S.vario = 0; S.upright = true; S.proneWait = false;
       const yaw = Math.atan2(-S.heading.x, -S.heading.z);
       // Off the ramp in a dive (Jay, 2026-12-16): every launch leaves nose down, more so the stronger the wind (S.lwK); the dive holds for a
       // moment (S.ldT, deeper with pull-in) until you push out, and in a strong wind the push-out then climbs fast (step()).
@@ -282,6 +282,10 @@
     if (state === 'flying' && S.airT < 8 && S.prox < 6) S.pos.y += Math.min(Math.min((6 - S.prox) * 2, 3) * clamp(1 - (S.airT - 4) / 4, 0, 1), Math.max(0, -S.vel.y)) * dt; // (it only ever cancels the sink, never lifts: Jay 2026-12-16, "a bump back up right off launch") // launch cushion: for the first few seconds the air under the lip holds you off the slope and trees
     const wk = S.diveT > 0 ? 0 : 1; // cliff launch: the wind does not push you back onto the lip during the first dive off the edge
     windAt(S.pos.y, wind); S.pos.x += (wind.x + turb.x) * dt * wk; S.pos.z += (wind.z + turb.z) * dt * wk; S.gs = Math.hypot(S.vel.x + wind.x + turb.x, S.vel.z + wind.z + turb.z); // the whole air mass carries you
+    // (SOS-3, Build 430) Just off the ramp in a strong wind the glider can hang almost still over it, or drift back up it: for the first 3 s
+    // after take-off, its feet never sink into the ramp (the pilot's feet skim it, as a real pilot takes a step). Only ever cancels the sink.
+    if (state === 'flying' && S.ldT0 && S.airT < 3) { const fy = E.groundAt(S.pos.x, S.pos.z) + 2.7; if (S.pos.y < fy) S.pos.y = fy; }
+    if (S.proneWait && state === 'flying' && (S.airT >= 3 || S.pos.y - E.groundAt(S.pos.x, S.pos.z) >= 3.4)) goProne(); // (a prone tap made while still over the ramp: launch.js)
     S.climb = S.vel.y;
     { // total-energy vario: vertical speed plus the height-equivalent of speed gained or lost, so pulling up or diving does not fake lift
       const te = clamp(S.vel.y + S.v * (S.v - S.prevV) / Math.max(dt, 1e-3) / G, -15, 15);

@@ -94,6 +94,10 @@
   }
   function goProne() {
     if (state !== 'flying' || !S.upright) return;
+    // (SOS-3, Build 430) Still skimming the ramp (a strong wind can hold the glider over it): swinging prone there would sweep the legs back
+    // into the ramp, so the tap waits and the pilot goes prone once there are 3.4 m under the glider (flight.js).
+    if (S.ldT0 && S.airT < 3 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < 3.4) { S.proneWait = true; return; }
+    S.proneWait = false;
     S.upright = false; beep(780, 0.08, 0.1); vibrate(20);
   }
   /* A tap on the screen (or Space): start the run when ready, go prone after take-off. */
@@ -102,6 +106,19 @@
     else if (state === 'flying' && S.upright && S.airT <= 8) goProne();
     else if (state === 'flying' && S.upright && (S.agl >= FINAL_AGL || !landArea())) goProne(); // went upright too soon: back to prone
     else if (state === 'flying' && !S.upright) goUpright(); // on final (src/sim/landing.js)
+  }
+  /* (SOS-3, Build 430: "the glider touches the ground on Lookout launches") Standing, on the run and for the first seconds after take-off the
+     pilot hangs plumb under the hang point, as a real pilot does, instead of tilting with the glider. The glider runs nose down (runAtt, up to
+     ~20 deg), so the tilted body swung its feet back up the ramp and drew them 0.2-0.4 m into it. Hanging plumb, the feet sit exactly 2.7 m
+     under the glider, which is where the run holds it above the ground. Visual only; the same correction as the flare's (landing.js).
+     Called each frame after main-loop.js sets the body pose. */
+  function launchHangPose() {
+    const k = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.upright && S.ldT0 ? 1 - U.smooth(1.5, 3.5, S.airT) : 0;
+    const w = k * (1 - S.pose); if (w < 1e-3) return;
+    axes(); const a = w * Math.asin(clamp(_f.y, -1, 1)); // the glider's pitch (nose down < 0), cancelled for the body
+    body.rotation.x -= a;
+    const by = body.position.y, bz = body.position.z; // keep the body under the hang point in the world: rotate its offset back too
+    body.position.y = by * Math.cos(a) + bz * Math.sin(a); body.position.z = -by * Math.sin(a) + bz * Math.cos(a);
   }
   const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; going prone cleans it up
   /* The prompt in the middle of the screen: tap to launch, then tap to go prone. */

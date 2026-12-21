@@ -1,13 +1,13 @@
 /* Game state machine variable, race/free mode, run bookkeeping, score object, resetRun().
    Game script part 11/20: all game parts share ONE global scope and must load in the order listed in index.html. */
 'use strict';
-  let state = 'menu', mode = ['free', 'trick', 'comp', 'comps', ...SW.SPORT, ...SW.OPEN, ...SW.MILK].includes(store.get('mode')) ? store.get('mode') : 'comp', worldKey = SW.worlds[store.get('world')] ? store.get('world') : 'lookout'; // first launch: Lookout, open competition (Jay, 2026-12-13)
+  let state = 'menu', mode = ['free', 'trick', 'race', 'comp', 'comps', ...SW.SPORT, ...SW.OPEN, ...SW.MILK].includes(store.get('mode')) ? store.get('mode') : 'comp', worldKey = SW.worlds[store.get('world')] ? store.get('world') : 'lookout'; // first launch: Lookout, open competition (Jay, 2026-12-13)
   let landed = false, elapsed = 0, penalty = 0, nextGate = 0, hits = 0, countT = 0, prevState = 'flying', crashCause = '';
   const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0 };
   const gates = () => E.gates;
   const racing = () => mode === 'race', isComp = () => mode === 'comp' || mode === 'comps', xcMode = () => isComp() || SW.SPORT.includes(mode) || SW.OPEN.includes(mode) || SW.MILK.includes(mode); // SW.OPEN = the open class tasks, comp = all of them in turn (src/modes/comp.js)
   // A mode this world can fly (cross-country needs the world's task)
-  const modeOK = m => (m !== 'xc' || !!SW.xc.task) && (!SW.MILK.includes(m) || SW.xc.has(m)) && (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) && (m !== 'comp' || SW.OPEN.slice(0, 5).every(k => SW.xc.has(k))) && (m !== 'comps' || SW.SPORT.slice(0, 5).every(k => SW.xc.has(k)));
+  const modeOK = m => (m !== 'race' || !!(SW.worlds[SW.menuWorld || worldKey] || {}).race) && (m !== 'xc' || !!SW.xc.task) && (!SW.MILK.includes(m) || SW.xc.has(m)) && (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) && (m !== 'comp' || SW.OPEN.slice(0, 5).every(k => SW.xc.has(k))) && (m !== 'comps' || SW.SPORT.slice(0, 5).every(k => SW.xc.has(k)));
 
   /* The pilot back at the start, standing ready: also used for another launch attempt the same day (blown launch in cross-country). */
   function resetPilot() {

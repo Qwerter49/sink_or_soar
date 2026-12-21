@@ -39,7 +39,7 @@
     const P = triCheck(FF.track, FF.triFrom); if (!P) return;
     const before = ffTriPts(); FF.tris.push(P); FF.triFrom = FF.track.length - 1;
     const add = Math.round(ffTriPts() - before); // (only the biggest triangle scores)
-    if (xcMode()) showFlash(`TRIANGLE ${(P / 1000).toFixed(1)} km`, 'trick'); else showFlash(`TRIANGLE ${(P / 1000).toFixed(1)} km  ${add > 0 ? '+' + fmtN(add) : 'NOT YOUR BIGGEST'}`, 'trick'); beep(880, 0.1, 0.15); setTimeout(() => beep(1320, 0.18, 0.15), 110);
+    if (xcMode()) showFlash(`TRIANGLE ${dist1(P)}`, 'trick'); else showFlash(`TRIANGLE ${dist1(P)}  ${add > 0 ? '+' + fmtN(add) : 'NOT YOUR BIGGEST'}`, 'trick'); beep(880, 0.1, 0.15); setTimeout(() => beep(1320, 0.18, 0.15), 110);
   }
   function ffUpdate(dt) { // while flying
     FF.air += dt;
@@ -73,7 +73,7 @@
   function ffParts() {
     if (xcMode()) { // cross-country: the task (see the header)
       const X = SW.xc, xc = [['Turnpoints', FF.tps * FF_PTS.tp, `${FF.tps}/${Math.max(0, X.points.length - 1)}`], ['Goal', FF.goal ? FF_PTS.goal : 0, FF.goal ? 'made it' : '-'],
-        ['Task distance', X.distance(S.pos) * FF_PTS.task, `${(X.distance(S.pos) / 1000).toFixed(1)} of ${(X.total / 1000).toFixed(1)} km`]];
+        ['Task distance', X.distance(S.pos) * FF_PTS.task, `${distF(X.distance(S.pos)).toFixed(1)} of ${dist1(X.total)}`]];
       if (FF.goal) xc.push(['Speed', xcSpeedPts(X.goalTime, X.task && X.task.ref), fmt(X.goalTime)]);
       if (X.task && !X.task.solo && X.started) { // racing the other pilots (1,000 for every pilot you finish ahead of, goal or not)
         const place = xcPlace(), n = SW.rivals.count(); xc.push(['Placing', (n - place) * FF_PTS.place, `${ordinal(place)} of ${n}`]); }
@@ -82,8 +82,8 @@
       return xc.map(([a, p, v]) => [a, Math.round(p), v]);
     }
     return [['Airtime', FF.air * FF_PTS.air, fmt(FF.air)], ['Height gained', FF.gain * FF_PTS.gain, `${fmtN(Math.round(lenF(FF.gain)))} ${lenU()}`],
-      ['Distance flown', FF.dist * FF_PTS.dist, `${(FF.dist / 1000).toFixed(1)} km`], ['Furthest out', FF.far * FF_PTS.far, `${(FF.far / 1000).toFixed(1)} km`],
-      ['Best triangle', ffTriPts(), FF.tris.length ? `${(Math.max(...FF.tris) / 1000).toFixed(1)} km${FF.tris.length > 1 ? ` (${FF.tris.length} closed)` : ''}` : '-'],
+      ['Distance flown', FF.dist * FF_PTS.dist, dist1(FF.dist)], ['Furthest out', FF.far * FF_PTS.far, dist1(FF.far)],
+      ['Best triangle', ffTriPts(), FF.tris.length ? `${dist1(Math.max(...FF.tris))}${FF.tris.length > 1 ? ` (${FF.tris.length} closed)` : ''}` : '-'],
       ['Spot landing', FF.spot, FF.spotD == null ? '-' : `${Math.round(lenF(FF.spotD))} ${lenU()} out`],
       ['Landing', FF.landPts, FF.landKind || '-'], ['Loops / rolls / wingovers', FF.loops * FF_PTS.loop + FF.rolls * FF_PTS.roll + FF.wos * FF_PTS.wingover, `${FF.loops} / ${FF.rolls} / ${FF.wos}`]].map(([a, p, v]) => [a, Math.round(p), v]);
   }

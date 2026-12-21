@@ -17,7 +17,7 @@
     });
   }
   // Every flying mode (the scoreboard lists them all). The menu groups the cross-country tasks under Sport class and Open class (drawModes).
-  const MODES = [{ key: 'free', name: 'Free flight', sub: 'thermals, no gates' }, { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' }, { key: 'xc', name: 'Cross-country', sub: 'turnpoints' },
+  const MODES = [{ key: 'free', name: 'Free flight', sub: 'thermals, no gates' }, { key: 'race', name: 'Race', sub: 'gates against the clock' }, { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' }, { key: 'xc', name: 'Cross-country', sub: 'turnpoints' },
     { key: 'xs2', name: 'Sport: North ridge', sub: '' }, { key: 'xs3', name: 'Sport: South ridge', sub: '' }, { key: 'xs4', name: 'Sport: Valley triangle', sub: '' }, { key: 'xs5', name: 'Sport: Sand Mtn hop', sub: '' },
     { key: 'xco', name: 'Open: Cloudland + Sand', sub: '' }, { key: 'xcp', name: 'Open: Point Park', sub: '' },
     { key: 'xcs', name: 'Open: Sand Mountain', sub: '' }, { key: 'xcr', name: 'Open: Ridge N + S', sub: '' }, { key: 'xct', name: 'Open: Big triangle', sub: '' },
@@ -59,12 +59,13 @@
   const SHORT = n => n.replace(/^(Sport|Open): /, ''); // the task row sits under its class already (Jay, 2026-12-13)
   const MODE_NAME = k => (SW.xc.tasks[k] && SW.xc.tasks[k].task.short) || (k === 'xc' && SW.xc.has('xco') ? 'Sport: Valley loop' : (MODES.find(m => m.key === k) || { name: k }).name);
   const classOf = m => (!classes() || !xcMode() ? null : SW.OPEN.includes(m) || m === 'comp' ? 'open' : SW.SPORT.includes(m) || m === 'comps' ? 'sport' : xcCls);
-  const topOf = m => (m === 'free' || m === 'trick' ? m : 'xc');
-  const kmSpan = L => { const d = L.filter(k => SW.xc.tasks[k]).map(k => Math.round(SW.xc.tasks[k].total / 1000)); return d.length ? (Math.min(...d) === Math.max(...d) ? `${d[0]} km` : `${Math.min(...d)}-${Math.max(...d)} km`) : ''; }; // from the world's own tasks (Henson's Gap has its own)
+  const topOf = m => (m === 'free' || m === 'trick' || m === 'race' ? m : 'xc');
+  const kmSpan = L => { const d = L.filter(k => SW.xc.tasks[k]).map(k => Math.round(distF(SW.xc.tasks[k].total))); return d.length ? (Math.min(...d) === Math.max(...d) ? `${d[0]} ${distU()}` : `${Math.min(...d)}-${Math.max(...d)} ${distU()}`) : ''; }; // from the world's own tasks (Henson's Gap has its own)
   const taskSub = k => (SW.xc.tasks[k] && SW.xc.tasks[k].task.sub) || '';
   const lastIn = c => { const C = CLS[c], v = store.get(C.last); return (C.list.includes(v) || v === C.comp || SW.MILK.includes(v)) && modeOK(v) ? v : C.list.find(modeOK); };
   const modeList = () => { // the top row
     const rows = [{ key: 'free', name: 'Free flight', sub: 'thermals, no gates' }, { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' }]; // (Freestyle: Jay, 2026-12-16, src/modes/freestyle.js)
+    if (modeOK('race')) { const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race; rows.push({ key: 'race', name: R.name, sub: R.sub }); } // (Lookout's race: Jay, 2026-12-21, gates in world.gates())
     if (classes()) rows.push({ key: 'xc', name: 'Cross country', sub: 'sport or open class' });
     else if (modeOK('xc')) rows.push({ key: 'xc', name: 'Cross country', sub: 'turnpoints' });
     return rows;
@@ -141,7 +142,7 @@
   applyGlider(GL.key);
   const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(worldKey, mode)}`; // (Lookout free flight has its own scoring since 2026-12-09)
   // Save-key versions: .v2 free flight (2026-12-09) and freestyle (scoring audit 2026-12-18), .v3 cross-country and comps (task scoring, 2026-12-18).
-  function bestSuffix(w, m) { return m === 'race' ? '' : m === 'trick' || m === 'free' ? '.v2' : '.v3'; }
+  function bestSuffix(w, m) { return m === 'race' || m === 'trick' || m === 'free' ? '.v2' : '.v3'; } // (race .v2: the new Lookout course, 2026-12-21)
   const getBest = () => { const b = parseFloat(store.get(bestKey())); return isFinite(b) ? b : null; };
   function refreshMenu() {
     if (!gliderOK(GL.key)) applyGlider(gClass() === 'open' ? OPEN_GL : 'sport'); // entering a class on a glider it does not allow: switch to its glider
@@ -255,8 +256,8 @@
       final += bonus;
       if (SW.xc.reachedGoal && place === 1) tag = 'WINNER';
       if (!SW.xc.started) sub = 'The race had not started yet. Stay up in the climb window until the start.';
-      else sub = SW.xc.reachedGoal ? `Made goal ${ordinal(place)} of ${n} in ${fmt(SW.xc.goalTime)} on a ${tot.toFixed(1)} km task${bonus ? `, +${bonus} placing bonus` : ''}.`
-        : `${km.toFixed(1)} of ${tot.toFixed(1)} km. ${kind === 'crash' ? why : 'Landed safely.'}`;
+      else sub = SW.xc.reachedGoal ? `Made goal ${ordinal(place)} of ${n} in ${fmt(SW.xc.goalTime)} on a ${dist1(tot * 1000)} task${bonus ? `, +${bonus} placing bonus` : ''}.`
+        : `${distF(km * 1000).toFixed(1)} of ${dist1(tot * 1000)}. ${kind === 'crash' ? why : 'Landed safely.'}`;
     } else if (ffOn()) { // Lookout free flight: the flight scored on its own terms (src/sim/free-score.js)
       if (xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.finishDay(rivalT); // the other pilots fly out the day first: placing is final
       const parts = ffParts(); final = ffTotal();

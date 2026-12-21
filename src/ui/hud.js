@@ -79,7 +79,7 @@
     el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn()); // (only the full stall: no NEAR STALL warning, Jay 2026-12-18)
     if (!el.stall.hidden) { el.stall.textContent = 'STALL'; el.stall.style.background = ''; el.stall.style.animationPlayState = ''; }
     const flying = state === 'flying', c = flying ? clamp(1 - S.prox / ZONE, 0, 1) * clearOfLaunch() : 0;
-    if (ffOn()) { el.score.textContent = fmtN(ffTotal()); el.comboLab.textContent = `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${(FF.dist / 1000).toFixed(1)} km · OUT ${(FF.far / 1000).toFixed(1)} km`; el.comboPts.textContent = FF.tris.length ? `△ ${FF.tris.length}` : ''; el.comboFill.style.width = '0%'; el.combo.classList.remove('hot'); }
+    if (ffOn()) { el.score.textContent = fmtN(ffTotal()); el.comboLab.textContent = `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${dist1(FF.dist)} · OUT ${dist1(FF.far)}`; el.comboPts.textContent = FF.tris.length ? `△ ${FF.tris.length}` : ''; el.comboFill.style.width = '0%'; el.combo.classList.remove('hot'); }
     else if (freestyle()) { [el.comboLab.textContent, el.comboPts.textContent] = fsHud(); } // (src/modes/freestyle.js)
     else if (score.combo > 0) { el.comboLab.textContent = `PROXIMITY ×${score.mult.toFixed(1)}`; el.comboPts.textContent = `+${fmtN(score.combo)}`; }
     else { el.comboLab.textContent = 'FLY LOW FOR POINTS'; el.comboPts.textContent = ''; }
@@ -131,7 +131,7 @@
   function xcHud() {
     const tp = SW.xc.target(), c = S.climb;
     const solo = ffOn(); // Lookout: points, no rivals
-    el.score.textContent = solo ? fmtN(ffTotal()) : `${(SW.xc.distance(S.pos) / 1000).toFixed(1)} km`;
+    el.score.textContent = solo ? fmtN(ffTotal()) : dist1(SW.xc.distance(S.pos));
     if (!SW.xc.started) {
       const left = Math.max(0, SW.xc.START_T - elapsed), m = Math.floor(left / 60), sec = Math.ceil(left - m * 60);
       el.gate.textContent = `START IN ${sec === 60 ? m + 1 : m}:${String(sec % 60).padStart(2, '0')} · CLIMB!`;
@@ -158,7 +158,7 @@
   }
   // Lookout cross-country (Jay): the bottom bar shows the free-flight summary like free flight; the Lookout vario on the left is the only vario.
   function soloXcHud() {
-    el.comboLab.textContent = `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${(FF.dist / 1000).toFixed(1)} km · TP ${FF.tps}${FF.goal ? ' · GOAL' : ''}`;
+    el.comboLab.textContent = `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${dist1(FF.dist)} · TP ${FF.tps}${FF.goal ? ' · GOAL' : ''}`;
     el.comboPts.textContent = ''; el.comboFill.style.width = '0%'; el.combo.classList.remove('hot', 'lift');
     el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn());
     el.danger.style.opacity = state === 'flying' ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0; // (never on the ramp or just off it: Jay, 2026-12-16)
@@ -166,7 +166,7 @@
   }
   function finishXcHud(c) {
     el.comboLab.textContent = c > 0.2 ? 'CLIMBING' : c < -2.5 ? 'SINKING' : 'VARIO';
-    el.comboPts.textContent = `${c >= 0 ? '+' : '−'}${Math.abs(c).toFixed(1)} m/s`;
+    el.comboPts.textContent = `${c >= 0 ? '+' : '−'}${vzS(Math.abs(c))}`;
     el.comboFill.style.width = `${clamp(c / 5, 0, 1) * 100}%`;
     el.combo.classList.remove('hot'); el.combo.classList.toggle('lift', c > 0.2);
     el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn());

@@ -506,16 +506,19 @@
   const _cv2 = [0, 0, 0, 0];
   const treeNarrow = (x, y, z) => rowEnv(x, z);
   const TGT = lzXZ(10, -5);
-  const LINE = [[0, RZ0 + 56], [-40, -500], [70, -880], [-30, -1220], [8, -1480]];
+  /* The race (Jay, 2026-12-21: "a race mode to Lookout going through the most interesting and close to objects route"). 12 gates, 7.3 km:
+     off the ramp and down past the Burkhalter Gap Rd cabins and treehouses, back up under the launch deck, along the brow houses, into the
+     Burkhalter Gap notch, then north-east along the face in the ridge lift past the houses on the 2 km bend, across the cove and over the
+     lip onto Covenant College's lawn: the finish line is in front of Carter Hall (fly it under 25 m). Each ring: [x, metres out in front of
+     the brow, height above the brow top (or above the ground when agl is 1), agl, radius]. Checked in node: no ring and no straight line
+     between rings goes into the ground. */
+  const RACE = [[-215, 135, 32, 1, 20], [0, 70, -30, 0, 18], [560, 55, -10], [1260, 55, 0], [2200, 60, -15], [2900, 60, -15], [3600, 75, -15],
+    [4250, 60, -15], [4900, 80, -12], [5550, 80, 20], [6100, 70, -5]];
+  const browTop = x => Math.max(height(x, rimZ(x) + 60), height(x, rimZ(x) + 40), height(x, rimZ(x) + 20), height(x, rimZ(x)));
   function gates() {
-    const path = U.makePath(LINE, 4), out = [], rz = -1050, rp = path.byZ(rz);
-    for (let s = 300; s < path.length - 30; s += 120) {
-      const p = path.atS(s);
-      if (Math.abs(p.z - rz) > 60) out.push({ type: 'poles', x: p.x, z: p.z, width: 36, h: 26 });
-    }
-    out.push({ type: 'ring', x: rp.x, y: height(rp.x, rz) + 30, z: rz, r: 20 });
-    out.push({ type: 'poles', x: TGT.x, z: LZC.z + 20, width: 60, h: 18 });
-    return out.sort((a, b) => b.z - a.z);
+    const out = RACE.map(([x, d, h, agl, r]) => { const z = rimZ(x) - d; return { type: 'ring', x, z, y: (agl ? height(x, z) : browTop(x)) + h, r: r || 22 }; });
+    out.push({ type: 'poles', x: X_COV, z: rimZ(X_COV) + 75, width: 70, h: 22 }); // the finish line on Carter Hall's front lawn
+    return out;
   }
 
   /* The launch site (Jay, 2026-12-18: "model the launch site closer to" the real Lookout Mountain Flight Park; the ramp itself unchanged).
@@ -1042,7 +1045,7 @@
       for (let n = 0; n < 12; n++) { const x = lerp(-500, 900, lr()), r = 30 + lr() * 620; pockets.push(mkTh(x, rimZ(x) - r, 9 + lr() * 3, 2.7 + lr() * 0.9, 'punch', 0.4, 55 + lr() * 40, 0.55)); }
       // 2) thermals in the valley: the red construction hill and the foothill row are the real sources, plus house clumps and the two little hills.
       //    A cluster of small pockets over each source; each one drifts downwind as it ages, so a glider circling in one stays in it.
-      hot.forEach(h => { for (let k = 0; k < h.n; k++) { let a, d, tries = 0; do { a = lr() * T2; d = Math.sqrt(lr()) * h.rad; } while (!spaced(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d) && ++tries < 40); therm.push(mkTh(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d, 27 + lr() * 7, h.S * (0.7 + 0.3 * lr()), 'hot', 0.32, 85 + lr() * 60, 0.3)); } });
+      hot.forEach(h => { const fh = fhTherms.reduce((b, f) => Math.hypot(f.x - h.x, f.z - h.z) < Math.hypot(b.x - h.x, b.z - h.z) ? f : b, fhTherms[0]), fhOK = fh && Math.hypot(fh.x - h.x, fh.z - h.z) < 250; for (let k = 0; k < h.n; k++) { let a, d, tries = 0; do { a = lr() * T2; d = Math.sqrt(lr()) * h.rad; } while (!spaced(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d) && ++tries < 40); therm.push(mkTh(h.x + Math.cos(a) * d, h.z + Math.sin(a) * d, 27 + lr() * 7, h.S * (0.7 + 0.3 * lr()), 'hot', 0.32, 85 + lr() * 60, 0.3)); if (fhOK) therm[therm.length - 1].fh = fh; } }); // (fh: the foothill thermal on the same knob, Build 429)
       clumps.forEach(c => {
         const sc = 0.3 + 0.7 * smooth(500, 1100, Math.hypot(c.x / c.n, c.z / c.n - RZ0)); // clumps on the slope right below launch only trickle
         for (let k = 0; k < 2; k++) therm.push(mkTh(c.x / c.n + (lr() - 0.5) * 120, c.z / c.n + (lr() - 0.5) * 120, 24 + lr() * 7, (0.55 + 0.45 * lr()) * sc, 'gen', 0.3, 80 + lr() * 60, 0.25));
@@ -1405,9 +1408,9 @@
     // Thermal strength by altitude (m above sea level -> peak core lift, m/s): weak in the valley, stronger with height; 1.27 m/s (250 fpm) at launch
     // altitude for generic air and never more below it. Hot sources reach ~610 fpm at launch height. Both peak ~3 m/s near 4,500 ft, gone by 5,500 ft.
     const thP = U.monotone([[207, 0.25], [616, 1.27], [1005, 2.3], [1372, 3.0]]);
-    const thCap = y => (y >= 1676 ? 0 : thP(clamp(y, 207, 1372)) * smooth(1676, 1450, y));
+    const thCap = y => (y >= CBASE ? 0 : thP(clamp(y, 207, 1372)) * smooth(CBASE, CBASE - 226, y)); // (Build 429: up to cloud base like every other thermal; was gone by 5,500 ft)
     const hotP = U.monotone([[207, 0.55], [420, 2.0], [616, 3.1], [1005, 3.6], [1372, 3.8]]);
-    const hotCap = y => (y >= 1676 ? 0 : hotP(clamp(y, 207, 1372)) * smooth(1676, 1450, y));
+    const hotCap = y => (y >= CBASE ? 0 : hotP(clamp(y, 207, 1372)) * smooth(CBASE, CBASE - 226, y));
     const wr = { x: 0, z: 0, speed: 0 }, wr2 = { x: 0, z: 0, speed: 0 }, wm = { x: 0, z: 0, speed: 0 }, WREF = 6.0;
     const LZ_PROF = U.monotone([[61, 0], [100, 0.5], [152, 1.2], [213, 2.4], [300, 2.8], [457, 3.3], [520, 2.2], [610, 0]]); // LZ lift (m/s) by height above the field
     // A wooded stretch of brow with no rock face makes less ridge lift (Jay, 2026-12-13: 0.72), then much less (Jay, Build 313: "where there
@@ -1438,12 +1441,17 @@
       if (cap > 0) {
         const widen = 1 + 0.15 * clamp((P.y - 300) / 1100, 0, 1); // pockets broaden a little with height
         const Vm = SW.wind && SW.wind.mean ? SW.wind.mean(P.y, wm) : wm; // pockets drift downwind with the air as they age
+        // Build 429 (Jay: fix the hand-placed thermals that clash with the weather): each pocket forms over its source and only then drifts
+        // downwind (it used to start upwind of it), breaks up once the wind has carried it a few hundred metres, and dies out in the lee
+        // rotor and the wind shadow behind a brow (ridge-lift.js), as the weather's own air does there.
+        const ri = RL.info(P), leeK = 1 - smooth(0.1, 0.6, Math.max(ri.lee, ri.shadow));
         let pos = 0, neg = 0, hpos = 0, hneg = 0, bpos = 0, bneg = 0;
         for (const th of therm) {
-          const age = (((t + th.ph) % th.T) - th.T / 2), cx = th.x + Vm.x * age, cz = th.z + Vm.z * age, R = th.R * widen, dx = P.x - cx, dz = P.z - cz, d2 = dx * dx + dz * dz;
+          const big = th.kind === 'big', age = (t + th.ph) % th.T, dr = big ? 0.3 * Math.max(0, P.y - (th.g0 === undefined ? (th.g0 = gridH(th.x, th.z)) : th.g0)) / 2.8 : age, cx = th.x + Vm.x * dr, cz = th.z + Vm.z * dr, R = th.R * widen, dx = P.x - cx, dz = P.z - cz, d2 = dx * dx + dz * dz; // (big: the wide approach thermals are columns that lean downwind with height like the weather's, rather than drift)
           if (d2 > 4.84 * R * R) continue;
           if (th.y0 && P.y < th.y0) continue; // a thermal with a base (over launch)
-          const v = (th.y0 ? smooth(th.y0, th.y0 + 50, P.y) : 1) * th.S * life(th, t, Vm.speed) * (th.kind === 'big' ? (d2 > 2.56 * R * R ? 0 : (u => (u > 0 ? u : u * th.sink))(bigCore(d2, R))) : pocket(d2, R, th.sink));
+          const gone = big ? 0 : Vm.speed * age, far = 450, fhOff = th.fh ? 1 - fhState(th.fh, t).life : 1; // (fhOff: a knob's pockets work in the gaps between its foothill thermal's cycles, not inside its core)
+          const v = leeK * fhOff * smooth(far + 350, far, gone) * (th.y0 ? smooth(th.y0, th.y0 + 50, P.y) : 1) * th.S * life(th, t, Vm.speed) * (th.kind === 'big' ? (d2 > 2.56 * R * R ? 0 : (u => (u > 0 ? u : u * th.sink))(bigCore(d2, R))) : pocket(d2, R, th.sink));
           if (th.kind === 'big') { if (v > 0) bpos += v; else bneg += v; } else if (th.kind === 'hot') { if (v > 0) hpos += v; else hneg += v; } else if (v > 0) pos += v; else neg += v;
         }
         const [d, sn] = roadDist(P.x, P.z); // small punchy pulses along Burkhalter Gap Rd
@@ -1532,13 +1540,15 @@
       for (const t of LZL.handTrees(U.makeRand(7272), lzXZ)) out.push(t); // the LZ's yards and RV park (lookout-lz.js)
       return out;
     },
-    shadowTint: [0.45, 0.5, 0.64], snowyTrees: false, treeCount: 20000, farTrees: 5000, treeScale: 0.6, corridorScale: 0.2,
+    shadowTint: [0.45, 0.5, 0.64], snowyTrees: false, treeCount: 20000, farTrees: 5000, treeScale: 0.6, corridorScale: 0, // (corridor 0: the race rings fly over the trees, so no strip is cut through the forest)
     // Start point on the ramp: further back in light wind, closer to the red line (end of the ramp) the stronger the wind.
     // Wind level None / Weak / Medium / High -> 9 / 7 / 5 / 3 m behind (Jay, 2026-12-16: even calm starts halfway down the 18 m ramp) the red line; takeoff ~0.4 m past it.
     launchStreamers: [{ x: PG.b + 1.5, z: rimZ(PG.b + 1.5) + 3 }], // the paraglider slope's own streamer, at its far side by the lip (src/render/streamer.js)
     ramp: { x: 0, zTop: RAMP.zB, zEnd: RAMP.zE, wF: RAMP.wF, wB: RAMP.wB }, // (wF, wB: half widths at the red line and the top, for the streamers and windsock: src/render/streamer.js) the other XC pilots queue behind it and launch off it one at a time (src/modes/rivals.js)
     start: { x: 0, dx: 0, dz: -1, get back() { const lv = SW.wind ? SW.wind.level : 2; return [9, 7, 5, 3, 2][lv] == null ? 5 : [9, 7, 5, 3, 2][lv]; },
-      get z() { return RAMP.zE + this.back; }, get runLen() { return this.back + 1.2; } /* (takeoff ~1 m down the apron, as the ground falls away) */ }, timeBase: 70,
+      get z() { return RAMP.zE + this.back; }, get runLen() { return this.back + 1.2; } /* (takeoff ~1 m down the apron, as the ground falls away) */ }, timeBase: 600, // (the race: 30 points a second under 10 minutes)
+    // (Jay, 2026-12-21, Build 436: race mode off for now, back on the backlog as SOS-47.) Rename raceOff back to race to bring the menu row back.
+    raceOff: { name: 'Race', sub: '12 gates, launch to Covenant, 7 km' },
     wind: { alt0: 207, alt1: 1219, mph0: 3, mph1: 25, from0: 45, from1: 0, compass: 300 }, // 3 mph from the N at the valley floor -> 25 mph from the NW at 4,000 ft (launch faces NW, so N is 45 deg to the right of the heading)
     noGrass: (x, z) => lzM(x, z) < 1.08 || (Math.abs(x) < RAMP.wF + 12 && z > RAMP.zE - 8 && z < RAMP.zB + 30) || (x > -152 && x < 38 && z > RZ0 - 4 && z < RZ0 + 25), // (and the launch site: set-up field, office, gravel lot) // no tufts on the ramp and launch pad, or in the mown LZ
     // Cross-country (Jay, 2026-12-10): five points, in order. Ridge turnpoints sit 60 m out from the brow, in the ridge lift. Scored with the

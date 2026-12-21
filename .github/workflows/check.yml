@@ -6,11 +6,17 @@ on:
   pull_request:
 
 jobs:
-  syntax:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node tools/check.mjs
+      - run: npm install --no-audit --no-fund
+      - name: Syntax (node --check on every script)
+        run: node tools/check.mjs
+      - name: Smoke (load the whole page headless, fly a launch on each glider)
+        run: node tests/smoke.cjs
+      - name: Controls (scripted flights match the golden traces)
+        run: node tests/controls.cjs

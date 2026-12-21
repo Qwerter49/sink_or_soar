@@ -128,13 +128,16 @@
      (run / prone / upright / resume), Start or B pauses, X changes camera, LB / RB loosen / tighten the VG, D-pad up / down 5x / 10x.
      Optional TWIN STICK (Settings): left stick Y = left hand, right stick Y = right hand, mixed by handMix(); D-pad looks.
      The sticks are polled once a frame by padTick (only while a pad is connected) and read by readInput like keys and touch. */
-  const devOn = () => document.body.classList.contains('dev'); // controller and two-hand bar are dev-screen options for now (Jay, 2026-12-18)
+  const devOn = () => document.body.classList.contains('dev'); // the two-hand bar and twin stick are dev-screen options for now (Jay, 2026-12-18)
+  // (SOS-30, Build 434) A standard gamepad now works without dev mode: left stick flies, A runs / prone / upright / flare, X camera, Start
+  // pauses, LB / RB VG. Twin stick stays a dev option (twinOn) until the controller settings screen (SOS-31).
   const hands = { L: { id: null, y0: 0, y: 0, u: 0 }, R: { id: null, y0: 0, y: 0, u: 0 }, on: store.get('bar2') === '1' };
   const bar2On = () => hands.on && devOn();
   const coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const syncBar2 = () => { document.body.classList.toggle('bar2', bar2On()); document.body.classList.toggle('coarse', coarse); };
   const handMix = (uL, uR) => ({ r: clamp(uR - uL, -1, 1), p: (uL + uR) / 2 }); // hand values are 'up' amounts (key Up / W, drag up); right hand up more than left rolls right // up = same as W (+1). Right hand pushed out more than the left rolls right.
   const pad = { on: false, name: '', x: 0, y: 0, lx: 0, ly: 0, rx: 0, ry: 0, act: 0, look: false, prev: [], sens: store.get('padSens') || 'normal', twin: store.get('padTwin') === '1' };
+  const twinOn = () => pad.twin && devOn();
   const PAD_EXPO = { soft: 1.35, normal: 1, sharp: 0.6 }, PAD_DZ = 0.12;
   const padDz = (x, y) => { const m = Math.hypot(x, y); if (m < PAD_DZ) return [0, 0]; const k = Math.min(1, (m - PAD_DZ) / (1 - PAD_DZ)) / m; return [x * k, y * k]; };
   const padToast = t => { let d = document.getElementById('padToast'); if (!d) { d = document.createElement('div'); d.id = 'padToast'; d.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;padding:8px 16px;border-radius:8px;font:14px system-ui,sans-serif;z-index:99;pointer-events:none;transition:opacity .4s'; document.body.append(d); } d.textContent = t; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(() => { d.style.opacity = 0; }, 2600); };
@@ -148,13 +151,12 @@
     const ax = g.axes, b = i => !!(g.buttons[i] && g.buttons[i].pressed);
     const L = padDz(ax[0] || 0, ax[1] || 0), R = padDz(ax[2] || 0, ax[3] || 0);
     const dUp = b(12), dDn = b(13), dLf = b(14), dRt = b(15);
-    if (!devOn()) { pad.lx = pad.ly = pad.rx = pad.ry = 0; return; }
     pad.lx = L[0]; pad.ly = L[1]; pad.rx = R[0]; pad.ry = R[1];
     // look: right stick (twin stick: D-pad instead), the camera code eases it back on its own once camLook.id is free and nothing is held
     let lx = R[0], ly = R[1];
-    if (pad.twin) { lx = (dRt ? 1 : 0) - (dLf ? 1 : 0); ly = (dDn ? 1 : 0) - (dUp ? 1 : 0); }
+    if (twinOn()) { lx = (dRt ? 1 : 0) - (dLf ? 1 : 0); ly = (dDn ? 1 : 0) - (dUp ? 1 : 0); }
     if (camLook.id === null && (lx || ly)) { camLook.yaw = clamp(lx * 1.2, -1.2, 1.2); camLook.pit = clamp(-ly * 1.2, -1.2, 1.2); pad.look = true; }
-    pad.act = (L[0] || L[1] || (pad.twin && R[1])) ? 1 : 0;
+    pad.act = (L[0] || L[1] || (twinOn() && R[1])) ? 1 : 0;
     const press = [];
     for (let i = 0; i < 16; i++) { const d = b(i); press[i] = d && !pad.prev[i]; pad.prev[i] = d; }
     if (press[0]) { if (state === 'paused') togglePause(); else launchTap(); }                       // A
@@ -165,10 +167,10 @@
     if (state === 'flying' || state === 'ready' || state === 'launch') {
       if (press[4]) setVG(vgS.target - 0.25);                                                       // LB looser
       if (press[5]) setVG(vgS.target + 0.25);                                                       // RB tighter
-      if (!pad.twin) { if (press[12]) document.getElementById('btnSpeed5').click(); if (press[13]) document.getElementById('btnSpeed10').click(); }
+      if (!twinOn()) { if (press[12]) document.getElementById('btnSpeed5').click(); if (press[13]) document.getElementById('btnSpeed10').click(); }
     }
   }
-  function padStart(g) { pad.on = true; pad.name = (g && g.id || 'Controller').replace(/\s*\(.*$/, '').slice(0, 40); if (devOn()) padToast('Controller connected: ' + pad.name); padSync(); if (!padRaf) padRaf = requestAnimationFrame(padTick); }
+  function padStart(g) { pad.on = true; pad.name = (g && g.id || 'Controller').replace(/\s*\(.*$/, '').slice(0, 40); padToast('Controller connected: ' + pad.name); padSync(); if (!padRaf) padRaf = requestAnimationFrame(padTick); }
   window.addEventListener('gamepadconnected', e => { if (e.gamepad.mapping === 'standard') padStart(e.gamepad); else padToast('Controller not supported (needs the standard layout)'); });
   window.addEventListener('gamepaddisconnected', () => { if (!padPick()) { pad.on = false; padToast('Controller disconnected'); padSync(); if (state === 'flying') togglePause(); } });
   { const g0 = padPick(); if (g0) padStart(g0); }
@@ -180,7 +182,7 @@
   // Stick -> bar, same expo as touch. Returns {r,p} in the keys' convention (W = +1 pitch).
   function padBar() {
     const eK = PAD_EXPO[pad.sens] || 1, ex = (v, e) => rcExpo(v, clamp(e * eK, 0, 0.95));
-    if (pad.twin) { const m = handMix(-pad.ly, -pad.ry); return { r: ex(m.r, RC.expoR), p: ex(m.p, m.p < 0 ? RC.expoPush : RC.expoP) }; }
+    if (twinOn()) { const m = handMix(-pad.ly, -pad.ry); return { r: ex(m.r, RC.expoR), p: ex(m.p, m.p < 0 ? RC.expoPush : RC.expoP) }; }
     const p = -pad.ly; // stick up = +1 = W
     return { r: ex(pad.lx, RC.expoR), p: ex(p, p < 0 ? RC.expoPush : RC.expoP) };
   }
@@ -199,7 +201,7 @@
       if (touch.active) { r = (touch.x - touch.x0) / (touch.mouse ? 550 : 220); p = (touch.y - touch.y0) / 110; if (invertPitch) p = -p; }
       if (kr || kp) { r = clamp(r + kr * amtS(keyHold.r), -1, 1); p = clamp(p + kp * amtS(keyHold.p), -1, 1); }
       else if (!touch.active && tilt.ok) { r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05); p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06); if (invertPitch) p = -p; }
-      if (pad.on && devOn() && (pad.lx || pad.ly || pad.rx || pad.ry)) { const q = padBar(), pp = invertPitch ? -q.p : q.p; r = clamp(r + q.r, -1, 1); p = clamp(p + pp, -1, 1); }
+      if (pad.on && (pad.lx || pad.ly || pad.rx || pad.ry)) { const q = padBar(), pp = invertPitch ? -q.p : q.p; r = clamp(r + q.r, -1, 1); p = clamp(p + pp, -1, 1); }
       const ks = Math.min(1, dt * 10);
       barV.r = barV.p = 0; input.snapR = input.snapP = 0; input.kb = false;
       input.roll = lerp(input.roll, clamp(r, -1, 1), ks); input.pitch = lerp(input.pitch, clamp(p, -1, 1), ks);
@@ -235,7 +237,7 @@
       if (hands.L.id !== null || hands.R.id !== null) { const m = handMix(hands.L.u, hands.R.u); r = clamp(r - rcExpo(m.r, RC.expoR), -1, 1); p = clamp(p - m.p, -1, 1); } // (roll sign flipped for thumbs, Jay: drag up = p < 0 is opposite to the keys, so the pair rolls the other way; drag up = push out = p < 0, like one finger)
       if (coarse) { const a = $('h2L'), c = $('h2R'); if (a) { a.firstChild.style.top = (50 - hands.L.u * 45) + '%'; c.firstChild.style.top = (50 - hands.R.u * 45) + '%'; } }
     }
-    if (pad.on && devOn() && (pad.lx || pad.ly || pad.rx || pad.ry)) { const q = padBar(), g = onRun ? 0.85 : 1, pp = invertPitch ? -q.p : q.p; r = clamp(r + q.r * g, -1, 1); p = clamp(p + pp * g, -1, 1); }
+    if (pad.on && (pad.lx || pad.ly || pad.rx || pad.ry)) { const q = padBar(), g = onRun ? 0.85 : 1, pp = invertPitch ? -q.p : q.p; r = clamp(r + q.r * g, -1, 1); p = clamp(p + pp * g, -1, 1); }
     const k = Math.min(1, dt * (onRun && !touch.active && !tilt.ok ? 4 : 10)); // keyboard on the run: softer onset and release
     if (GL.arcade) p *= GL.inputK || 1; // stunt wing: looser VG = less sensitive bar (src/sim/vg.js)
     else if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead

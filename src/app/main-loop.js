@@ -34,7 +34,7 @@
       else if (state === 'launch') { elapsed += dt; stepLaunch(dt); }
       else if (state === 'flying' || state === 'finished') {
         if (state === 'flying') { elapsed += dt; flogStep(dt); } // the flight log for the post-flight analysis (src/ui/analysis.js)
-        step(dt);
+        step(dt); SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
         if (measureProx() < 0) { if (canLand()) land(); else crash(); }
         else if (state === 'flying') { updateScore(dt); checkGates(); collectPickups(); updateXC(); rumble(dt); updateHint(); }
       }
@@ -60,6 +60,7 @@
     }
     body.rotation.set((1 - S.pose) * 90 * DEG, 0, 0); // (all three: a crash swings the pilot about other axes too, src/render/crash-fx.js)
     body.position.set(input.roll * 0.35 * S.pose, -1.55, -input.pitch * 0.35 * S.pose);
+    launchHangPose(); // standing, running and just off launch the pilot hangs plumb (src/sim/launch.js, SOS-3)
     updateFlarePose(dt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
     if (state === 'replay') hlReplayPose(dt); else hlRecord(dt, reps); // the freestyle highlight reel: play it back, or record (src/modes/highlights.js)
     CRASH.step(hlCrashDt(dt)); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)

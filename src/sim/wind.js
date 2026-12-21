@@ -76,10 +76,24 @@
     // everyday chop is 30% of the old strength; the full old strength only arrives as rare, slow-building gust fronts, and only in High wind
     const g = (0.5 * Math.sin(wind.t * 0.043 + 1.3) + 0.3 * Math.sin(wind.t * 0.071 + 4.1) + 0.2 * Math.sin(wind.t * 0.117 + 2.2)), burst = wind.level >= 3 ? U.smooth(0.55, 0.93, g) : 0;
     turb.burst = burst;
+    if (SW.ridgeLift) SW.ridgeLift.rot = 0; // (turbAt sets it again where there is rotor)
     const tw = E.world && E.world.turbAt ? E.world.turbAt(S.pos) : 0; // a world can make some air rougher (Lookout: the rotor behind the brow)
     turb.I = (1 + tw) * L.turb * (0.3 + 0.7 * burst) * (0.5 + 0.5 * U.smooth(300, 25, S.agl)) * (1 + 0.3 * Math.min(Math.abs(S.lift), 2.5)) * clamp((S.airT - 3) / 4, 0, 1) * (0.7 + 0.3 * wind.speed / Math.max(L.mph * MPH, 1)); // low and in strong lift or sink is rougher; calm at takeoff
     if (wind.level >= 3 && GL.hiWindK) turb.I *= GL.hiWindK; // the Falcon rides the strongest wind ~40% calmer (Jay, 2026-12-16)
     if (E.cloudTurb) turb.I += E.cloudTurb(S.pos) * clamp((S.airT - 3) / 4, 0, 1); // in cloud, or a very strong core punching into it (engine-world.js), whatever the wind
     turb.w = turb.I * 0.75 * tn(1, t); turb.roll = turb.I * 0.4 * tn(2, t); turb.pitch = turb.I * 0.16 * tn(3, t); turb.x = turb.I * 1.2 * tn(4, t); turb.z = turb.I * 1.2 * tn(5, t);
+    /* Rotor hits (Build 427): in the lee rotor, at the foot of a steep face and in the shadow over a plateau the air does not just chop, it
+       hits: every ~0.85 s a chance of a short (~0.4 s) blow, mostly a sudden drop, with a kick in bank and pitch. More and harder hits the
+       stronger the rotor (ridge-lift.js: it grows faster than the wind). */
+    const rot = (SW.ridgeLift && SW.ridgeLift.rot || 0) * clamp((S.airT - 3) / 4, 0, 1) * (wind.level >= 3 && GL.hiWindK ? GL.hiWindK : 1);
+    turb.rot = rot;
+    if (rot > 0.02) {
+      const D = 0.85, n = Math.floor(t / D), u = t / D - n, a = rotHash(n), b = rotHash(n + 17.3), c = rotHash(n + 41.9);
+      if (a < 0.3 + 0.5 * Math.min(1, rot) && u < 0.45) {
+        const A = rot * (0.55 + 0.45 * b) * Math.pow(Math.sin(Math.PI * u / 0.45), 2);
+        turb.w += A * (c < 0.7 ? -2.4 : 1.4); turb.roll += A * (rotHash(n + 5.1) < 0.5 ? -0.9 : 0.9); turb.pitch += A * 0.5 * (c < 0.7 ? -1 : 1);
+      }
+    }
   }
+  const rotHash = n => { const s = Math.sin(n * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
   const WIND_SUB = lvl => { const m = Math.round(windEase(lvl.mph * MPH) / MPH); return lvl.mph ? `${imperial ? m + ' mph' : Math.round(m * 1.609) + ' km/h'} at launch` : 'calm air'; };

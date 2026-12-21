@@ -35,6 +35,13 @@
     STEEP: 0.35, // (Jay, Build 313: weak lift where the ridge has no strong cliff side) below this slope (~19 deg) lift falls off as slope^2, not slope
     FRONT: 0.6, // share of a face's lift spread out in front (the rest carries back over the top)
     SUN_K: 0.5, ANA: 2.0, // how much the sun factor bends the lift; upslope (anabatic) lift on a fully sun-baked face, m/s per unit slope
+    // Rotor (Jay, Build 427: "research rotor, especially leeside rotor and rotor underneath the ridge lift"). What pilots and the gliding
+    // manuals describe: behind the crest the air curls over into heavy sink and a churning rotor, roughest at its edge and much worse as the
+    // wind picks up (fine in a light breeze, dangerous in a strong one); and at the foot of a steep face the flow breaks away into a reversed
+    // bubble with no lift, sink and rough air, so the lift band starts some way up the face.
+    BASE: 0.5, BASE_CUT: 0.7, BASE_T: 3.0, // foot-of-face bubble: sink per unit (x K x wind), share of the face's lift it kills, turbulence
+    LEE_FAR: 1.0, LEE_SINK: 0.3, // how far back the lee rotor reaches (x relief, grows with wind); its sink (m/s per m/s of wind)
+    JOLT: 1.0, // rotor hits (sudden drops, bank and pitch kicks: src/sim/wind.js); 0 turns them off
   };
   const sizeK = rel => smooth(15, 110, rel) * Math.min(1.25, Math.sqrt(Math.max(0, rel) / T.REF_RELIEF));
   // offsets along the wind (m, + = downwind of the point) and their share; scaled each call by reach (front) and back
@@ -100,11 +107,15 @@
     }
     const wv = { x: 0, z: 0, speed: 0 }, wm = { x: 0, z: 0, speed: 0 };
     const cc = { top: 0, rel: 0, gx: 0, gz: 0 };
-    const r = { lift: 0, sink: 0, ceil: 0, wf: 0, rel: 0, shadow: 0, lee: 0, ana: 0 };
+    const r = { lift: 0, sink: 0, ceil: 0, wf: 0, rel: 0, shadow: 0, lee: 0, ana: 0, base: 0, rot: 0 };
+    let cX = NaN, cY = 0, cZ = 0, cT = 0; // the last point asked about: lift and turbulence ask for the same point each frame, so the second is free
     // The whole air picture at P (lift, lee sink, rotor) in one pass over the samples along the wind.
     function info(P) {
-      r.lift = r.sink = r.shadow = r.lee = r.ana = 0; r.ceil = -1e9; r.wf = 0; r.rel = 0;
-      const W = SW.wind; if (!W || !W.at) return r;
+      const W = SW.wind;
+      if (P.x === cX && P.y === cY && P.z === cZ && W && W.t === cT) return r;
+      cX = P.x; cY = P.y; cZ = P.z; cT = W ? W.t : 0;
+      r.lift = r.sink = r.shadow = r.lee = r.ana = r.base = r.rot = 0; r.ceil = -1e9; r.wf = 0; r.rel = 0;
+      if (!W || !W.at) return r;
       const c0 = sample(P.x, P.z), c = cc; c.top = c0.top; c.rel = c0.rel; c.gx = c0.gx; c.gz = c0.gz; const yRef = Math.max(c.top, P.y - 150); // (copy: sample() reuses its object)
       const g = W.at(yRef, wv), m = W.mean(yRef, wm), sp = m.speed + 0.35 * (g.speed - m.speed); // the steady wind plus a third of the gusts
       const anaOn = opts.sun ? 1 : 0;
@@ -114,10 +125,12 @@
       // spread lengths depend on the relief around: use the bigger of here and the crest
       const rel0 = c.rel, reach = T.REACH0 + T.REACH_W * wf + T.REACH_R * rel0, back = T.BACK0 + T.BACK_R * rel0;
       const fade = (25 + 55 * wf) * clamp(rel0 / T.REF_RELIEF, 0.3, 1.2);
-      let up = 0, upCeil = -1e9, upW = 0, down = 0, downW = 0, ana = 0, shadow = 0;
+      let up = 0, upCeil = -1e9, upW = 0, down = 0, downW = 0, ana = 0, shadow = 0, base = 0;
       const one = (off, w) => {
-        const q = sample(P.x + dx * off, P.z + dz * off);
-        const f0 = Math.min(T.FMAX, dx * q.gx + dz * q.gz), f = f0 > 0 && f0 < T.STEEP ? f0 * f0 / T.STEEP : f0, k = sizeK(q.rel), fk = opts.faceK ? opts.faceK(P.x + dx * off, P.z + dz * off) : 1;
+        const q = sample(P.x + dx * off, P.z + dz * off), fr = dx * q.gx + dz * q.gz;
+        // a steep face ahead (past ~22 deg) and you down in its lower third: the reversed bubble at its foot
+        if (off >= 0 && fr > 0.4) { const lo = q.top - q.rel; base += w * smooth(0.4, 0.7, fr) * sizeK(q.rel) * smooth(lo + 0.35 * q.rel, lo + 0.1 * q.rel, P.y); }
+        const f0 = Math.min(T.FMAX, fr), f = f0 > 0 && f0 < T.STEEP ? f0 * f0 / T.STEEP : f0, k = sizeK(q.rel), fk = opts.faceK ? opts.faceK(P.x + dx * off, P.z + dz * off) : 1;
         const sunF = lerp(1, clamp(q.sun, 0.4, 1.6), T.SUN_K);
         if (f > 0) { const below = clamp((q.top - q.h) / Math.max(30, q.rel), 0, 1), ceil = q.h + q.rel * (T.TOP0 + T.TOP_W * wf) * (1 - below) * (1 - below); // (a lower slope's air tops out well under the crest)
           const v = w * f * k * sunF * fk * smooth(ceil, ceil - fade, P.y); up += v; upCeil = Math.max(upCeil, ceil); upW += v; }
@@ -139,13 +152,23 @@
           if (f > 0.15) shadow = Math.max(shadow, smooth(0.15, 0.5, f) * sizeK(q.rel) * smooth(q.top - 0.5 * q.rel, q.top - 0.15 * q.rel, opts.height(P.x, P.z)) * (1 - 0.25 * u));
         }
       }
+      // the lee rotor further back: a crest upwind with its back side falling away, and you below about its top (it reaches further in more wind)
+      let lee2 = 0;
+      if (sp > 0.05) for (const u of [0.6, 1.4, 2.4]) {
+        const off = -u * T.LEE_FAR * (250 + 350 * wf), q = sample(P.x + dx * off, P.z + dz * off), f = dx * q.gx + dz * q.gz;
+        if (f < -0.15) lee2 = Math.max(lee2, smooth(0.15, 0.45, -f) * sizeK(q.rel) * smooth(q.top + 0.1 * q.rel, q.top - 0.25 * q.rel, P.y) * smooth(q.rel * (1.5 + 2.5 * wf), q.rel * 0.5, -off));
+      }
       r.rel = rel0;
       if (upW > 0) { r.ceil = upCeil; r.lift = Math.min(T.MAX, T.K * sp * up); }
+      if (base > 0) { r.base = Math.min(1, base * 4); r.lift *= 1 - T.BASE_CUT * r.base; r.sink += T.BASE * T.K * sp * base; }
       if (anaOn) { const ceilA = c.top + 0.25 * rel0; r.ana = T.ANA * ana * (1 - 0.5 * Math.min(1, wf)) * smooth(ceilA, ceilA - 60, P.y); r.lift += r.ana; }
       if (down > 0) { const ceilL = c.top + 0.4 * rel0; r.sink = T.LEE * T.K * sp * down * smooth(ceilL, ceilL - 80, P.y); r.lee = Math.min(1, down * 4) * smooth(ceilL, ceilL - 80, P.y); }
       // shadow is felt low over the top: within ~0.4 x relief of the ground
       if (shadow > 0) { const agl = P.y - opts.height(P.x, P.z); shadow *= smooth(0.12, 0.02, fh) * smooth(0.45 * Math.max(120, rel0), 0.1 * Math.max(120, rel0), agl); }
       r.shadow = shadow;
+      if (lee2 > 0) { r.lee = Math.max(r.lee, lee2); r.sink += T.LEE_SINK * sp * lee2; }
+      // how hard the rotor hits: grows faster than the wind (light winds barely, strong winds hard)
+      r.rot = Math.min(1.3, Math.pow(wf, 1.5) * (r.lee + 1.1 * r.base + 0.4 * r.shadow));
       return r;
     }
     function lift(P) {
@@ -155,8 +178,9 @@
       return L;
     }
     // extra turbulence (added to 1 as a multiplier of the wind's turbulence): the lee rotor and the wind shadow over a plateau
-    function turb(P) { const q = info(P); return q.wf * (T.ROTOR * q.lee + T.SHADOW * q.shadow); }
+    // (also leaves SW.ridgeLift.rot, the rotor-hit strength there, for the pilot's turbulence in src/sim/wind.js)
+    function turb(P) { const q = info(P); SW.ridgeLift.rot = q.rot * T.JOLT; return q.wf * (T.ROTOR * q.lee + T.SHADOW * q.shadow + T.BASE_T * q.base); }
     return { lift, turb, info, sample, tiles: () => Dc.size };
   }
-  SW.ridgeLift = { make, inst: {} };
+  SW.ridgeLift = { make, inst: {}, rot: 0 };
 })();
