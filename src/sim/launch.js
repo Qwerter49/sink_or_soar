@@ -84,7 +84,8 @@
     return false;
   }
   const flightsFlown = () => parseInt(store.get('flights') || '0', 10) || 0;
-  const firstFlights = ready => flightsFlown() <= (ready ? 2 : 3) && hudShown('hint', true); // (the counter goes up when the run starts, so flight 4's ready screen already reads 3) // first 3 flights get the longer prompts; HUD settings > Tips switches them off
+  const firstFlights = () => false; // (Jay, 2026-12-21: the tutorial pop-up at the start of a flight came too late and said too much. This also drops the extra
+  // beginner clauses on the launch, prone and final prompts. The tips stay in HOW TO FLY.) Was: flightsFlown() <= (ready ? 2 : 3) && hudShown('hint', true); // (the counter goes up when the run starts, so flight 4's ready screen already reads 3) // first 3 flights get the longer prompts; HUD settings > Tips switches them off
   const coarseUI = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   function startLaunch() {
     if (state !== 'ready') return;

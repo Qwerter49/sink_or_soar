@@ -3,8 +3,8 @@
 'use strict';
   let invertPitch = store.get('invert') === '1';
   // Invert pull in / push out: flips the pitch of every input (drag, tilt and keys). One setting, shown in the main menu and the pause menu.
-  ['optInvert'].forEach(id => { $(id).checked = invertPitch; $(id).addEventListener('change', e => {
-    invertPitch = e.target.checked; store.set('invert', invertPitch ? '1' : '0'); $('optInvert').checked = invertPitch; }); });
+  ['optInvert', 'optInvert2'].forEach(id => { $(id).checked = invertPitch; $(id).addEventListener('change', e => {
+    invertPitch = e.target.checked; store.set('invert', invertPitch ? '1' : '0'); $('optInvert').checked = $('optInvert2').checked = invertPitch; }); });
   // Controls setting (Jay, 2026-12-19): REALISTIC (default, the layered bar model) or SIMPLISTIC (the original game's input + bar-to-bank / bar-to-pitch law, on the same glider physics).
   let ctlMode = store.get('ctl') === 'simple' ? 'simple' : 'real';
   const simpleCtl = () => ctlMode === 'simple' && !GL.arcade;

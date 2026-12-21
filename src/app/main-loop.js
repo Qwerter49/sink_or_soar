@@ -7,9 +7,9 @@
     skyObj.position.copy(camera.position); E.gradSky.position.copy(camera.position);
   }
   let last = performance.now();
-  // Sim speed buttons (bottom right): 5x and 10x each toggle between 1x and their own speed; pressing one turns the other off.
+  // Sim speed buttons (bottom right): 2x, 5x and 10x each toggle between 1x and their own speed; pressing one turns the other off.
   let simSpeed = 1;
-  const speedBtns = [[$('btnSpeed5'), 5], [$('btnSpeed10'), 10]];
+  const speedBtns = [[$('btnSpeed2'), 2], [$('btnSpeed5'), 5], [$('btnSpeed10'), 10]];
   for (const [b, k] of speedBtns) {
     const flip = () => { simSpeed = simSpeed === k ? 1 : k; for (const [bb, kk] of speedBtns) { bb.classList.toggle('fast', simSpeed === kk); bb.setAttribute('aria-pressed', String(simSpeed === kk)); } };
     // Toggle on the press itself (Jay, 2026-12-10): with another finger already on the screen flying, phones often send no click for a second

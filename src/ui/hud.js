@@ -4,7 +4,11 @@
   /* ---------- HUD ---------- */
   const hud = $('hud'), flash = $('flash');
   let flashTO = 0;
+  // Pop-ups that only chatter (Jay, 2026-12-21: "remove as many pop ups as you can"): status lines with nothing to act on are dropped here, so no
+  // caller needs changing. Kept: points, gates, turnpoints, goal, misses, warnings, crash damage, landing grade and errors.
+  const QUIET_FLASH = /^(GO!|AIRBORNE|CLIFF DIVE!|RECOVERED|LEVEL SET|HELMET CAM|CHASE CAM|FREE CAMERA|WATCHING |BOOST$)/;
   function showFlash(text, kind) {
+    if (QUIET_FLASH.test(String(text))) return;
     flash.textContent = text;
     flash.classList.toggle('bad', kind === 'bad'); flash.classList.toggle('trick', kind === 'trick');
     flash.classList.add('show');
@@ -139,7 +143,7 @@
       el.time.textContent = `TIME ${fmt(SW.xc.raceTime(elapsed))} · ${(SW.xc.distance(S.pos) / 1000).toFixed(1)} KM`;
       if (!SW.xc.task.solo) { // Lookout with the other pilots (Jay, 2026-12-11): your place too
         const place = xcPlace(); el.time.textContent += ` · ${ordinal(place)}/${SW.rivals.count()}`;
-        if (state === 'flying') { const ev = SW.rivals.events.shift(); if (ev) showFlash(rivalNews(ev), ev.type === 'goal' ? 'bad' : false); else if (lastPlace && place < lastPlace) showFlash(`UP TO ${ordinal(place)}`, 'trick'); lastPlace = place; }
+        if (state === 'flying') { SW.rivals.events.shift(); lastPlace = place; } // (other pilots' news and place changes no longer pop up, 2026-12-21: your place is in the time line)
       }
       el.gate.textContent = SW.xc.reachedGoal ? 'GOAL ✓  LAND IT' : tp ? `${tp.isGoal ? 'GOAL' : `TP ${SW.xc.next + 1}/${SW.xc.points.length - 1}`} · ${tp.name}` : 'CROSS-COUNTRY';
       return soloXcHud();
@@ -147,10 +151,7 @@
     const place = xcPlace();
     el.time.textContent = `TIME ${fmt(SW.xc.raceTime(elapsed))} · ${ordinal(place)} OF ${SW.rivals.count()}`;
     if (state === 'flying') {
-      const ev = SW.rivals.events.shift();
-      if (ev) showFlash(rivalNews(ev), ev.type === 'goal' ? 'bad' : false);
-      else if (lastPlace && place < lastPlace) showFlash(`UP TO ${ordinal(place)}`, 'trick');
-      lastPlace = place;
+      SW.rivals.events.shift(); lastPlace = place; // (no pop-ups for other pilots' news or place changes, 2026-12-21)
     }
     el.gate.textContent = SW.xc.reachedGoal ? 'GOAL ✓  LAND IT' : tp ? `${tp.isGoal ? 'GOAL' : `TP ${SW.xc.next + 1}/${SW.xc.points.length - 1}`} · ${tp.name}` : 'CROSS-COUNTRY';
     finishXcHud(c);
@@ -197,7 +198,7 @@
      score bar start off. Stored per device (hud.<id> = '1' shown / '0' hidden). */
   const HUD_OPTS = [['pScore', 'Score and time', true], ['pSpeed', 'Speed and height', true], ['windBox', 'Wind and ground speed', true], ['ldBox', 'Glide ratio (GLIDE box)', false],
     ['vario', 'Vario', true], ['vgRope', 'VG rope', true], ['flareTape', 'Flare height tape', true], ['combo', 'Bottom score bar', false], ['pip', 'Gate / turnpoint pointer', true],
-    ['speedBar', 'Sim speed buttons', true], ['flash', 'Pop-up messages', true], ['hint', 'Tips', true]];
+    ['speedBar', 'Sim speed buttons', true], ['flash', 'Pop-up messages', true]]; // (the Tips toggle went with the start-of-flight tips, 2026-12-21)
   const hudShown = (id, def) => { const v = store.get('hud.' + id); return v === null ? def : v === '1'; };
   function applyHud() { for (const [id, , def] of HUD_OPTS) { const e = $(id); if (e) e.classList.toggle('hudOff', !hudShown(id, def)); } }
   function drawHudOpts() {

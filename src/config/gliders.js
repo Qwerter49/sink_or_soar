@@ -65,7 +65,9 @@
     f.pa = s.pa0; setMinSink(f, 281 * FPMs); f.pub.minSink = 290 * FPMs; // reads ~290 fpm on the vario (see setMinSink)
     f.vTrim = 20 * MPHs; f.vSlow = Math.min(s.vSlow, f.vStall * 1.08 + 0.75 * (f.vTrim - f.vStall * 1.08)); f.mushHi = 1.18; f.warnHi = 1.12;
   })();
-  let GL = GLIDERS[GLIDERS[store.get('glider')] ? store.get('glider') : 'stunt'];
+  // Dev testing glider (Jay, 2026-12-21): with dev mode on, every visit starts on the Litespeed RX (pick another in the menu for that visit)
+  const devGL = (store.get('devMode') === '1' || /[?&]dev=1\b/.test(location.search)) && GLIDERS.rx ? 'rx' : null;
+  let GL = GLIDERS[devGL || (GLIDERS[store.get('glider')] ? store.get('glider') : 'stunt')];
   const polarSink = v => GL.pa / v + GL.pb * v * v * v;
   function applyGlider(key) {
     GL = GLIDERS[key] || GLIDERS.stunt;

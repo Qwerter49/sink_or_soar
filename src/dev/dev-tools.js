@@ -50,6 +50,44 @@
     showFlash('FINAL · TAP TO GO UPRIGHT', 'trick');
   }
 
+  /* Airborne starts (Jay, 2026-12-21): begin the flight already flying, 1000 or 2000 ft over launch or just under cloud base there (a little out in front of it,
+     heading out the launch direction) or 3000 ft over the landing zone (into the wind), prone at trim speed. Works on any world:
+     launch = the world's start, LZ = the world's lz or the landing spot skip-to-final finds. */
+  const FT = 0.3048;
+  function covenantTP() { // the 'COVENANT COLLEGE' turnpoint of any of this world's cross-country tasks
+    const w = E.world; if (!w) return null;
+    for (const k in w) { const t = w[k]; if (t && Array.isArray(t.tps)) { const p = t.tps.find(q => q && /COVENANT/i.test(q.name || '')); if (p) return p; } }
+    return null;
+  }
+  function startAirborne(where) {
+    const st = E.world.start, overLZ = where === 'lz', cov = where === 'cov', atBase = where === 'base' || cov, ft = overLZ ? 3000 : where === 'l2000' ? 2000 : 1000;
+    const cb = (SW.xc.task && SW.xc.task.base) || SW.cloudBase(E.world.key); // cloud base (m, world height): the day's task base, else the world's
+    let x, z, base, h;
+    if (overLZ) {
+      const spot = findLandingSpot(), W = SW.wind.mean(E.groundAt(spot.x, spot.z) + 20, {});
+      x = spot.x; z = spot.z; base = E.groundAt(x, z);
+      h = W.speed > 0.5 ? new V3(-W.x, 0, -W.z).normalize() : new V3(st.x - x, 0, st.z - z).normalize(); // into the wind (calm: toward launch)
+    } else if (cov) { // Covenant College (Lookout): the cross-country turnpoint in the ridge lift in front of Carter Hall
+      const tp = covenantTP(); if (!tp) { showFlash('NO COVENANT ON THIS MAP', 'trick'); return; }
+      h = new V3(st.dx, 0, st.dz).normalize(); x = tp.x; z = tp.z; base = E.groundAt(x, z); // facing out from the ridge, like launch
+    } else {
+      h = new V3(st.dx, 0, st.dz).normalize();
+      base = E.gridH(st.x, st.z); x = st.x + h.x * 150; z = st.z + h.z * 150; // 150 m out from launch, height counted from launch
+    }
+    if (!(h.lengthSq() > 0)) h.set(0, 0, -1);
+    beginCountdown(); // fresh run (score, gates, launch state)
+    S.heading.copy(h); S.pos.set(x, Math.max(atBase ? cb - 30 : base + ft * FT, E.groundAt(x, z) + 30), z); // cloud base: 30 m (100 ft) under it
+    S.q.setFromEuler(new THREE.Euler(-4 * DEG, Math.atan2(-h.x, -h.z), 0, 'YXZ')); S.vdir.copy(h);
+    S.v = GL.vTrim || 15; S.prevV = S.v; S.vHold = 0; S.airT = 30; S.upright = false; S.stalled = false; S.spin = 0; S.diveT = 0;
+    state = 'flying'; hintShown = true; snapCamera();
+    showFlash(atBase ? 'CLOUD BASE OVER ' + (cov ? 'COVENANT' : 'LAUNCH') : ft + ' FT OVER ' + (overLZ ? 'LZ' : 'LAUNCH'), 'trick');
+  }
+  document.querySelectorAll('button[data-air]').forEach(b => b.addEventListener('click', () => {
+    if (state === 'loading') return;
+    if (b.dataset.air === 'cov' && !covenantTP()) { const t = b.textContent; b.textContent = 'NOT ON THIS MAP'; setTimeout(() => { b.textContent = t; }, 1500); return; } // (Lookout only)
+    $('devScreen').hidden = true; pauseMenu.hidden = true; initAudio(); startAirborne(b.dataset.air);
+  }));
+
   /* Lift viewer: particles that drift with the wind and rise with the lift, kept where the lift is, coloured by strength only
      (blue weak .. red 1500 fpm; Jay 2026-12-13 dropped the per-kind colours). Redesigned (Jay, 2026-12-13) so strong lift stands out from weak: particles are placed
      with a chance that grows with the lift there (so a core holds many times more than the thermal's edge), rise faster than linearly

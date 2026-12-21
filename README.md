@@ -2,7 +2,7 @@
 
 A 3D hang gliding game that runs in the browser. Soar real ridges at Lookout Mountain (Trenton, Georgia) and Henson's Gap, work thermals, and fly cross-country, competitions and freestyle on gliders modelled on real wings. The original gate-racing game (formerly Ground Horny) lives on as the Arcade.
 
-**Current build: 401r** (2026-12-21). This is the first build meant for outside pilots. See [CHANGELOG.md](CHANGELOG.md).
+**Current build: 424r** (2026-12-21). This is the first build meant for outside pilots. See [CHANGELOG.md](CHANGELOG.md).
 
 ## Run it
 
@@ -75,4 +75,4 @@ Settings, bests and competition progress are kept in the browser's localStorage 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+The game code is MIT. See [LICENSE](LICENSE). The open map data in `src/world/worlds/open-data/` keeps its own licenses (including ODbL 1.0); see `LICENSE-DATA.md` in that folder.

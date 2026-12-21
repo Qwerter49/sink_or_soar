@@ -33,6 +33,10 @@
   // attitude and turn rate at entry and settles onto the path on a critically damped spring (WO.off / WO.offV: the nose's offset from the
   // path as an axis-angle vector in the path frame). Only the drawn / camera attitude S.q has it: the path, speed and height are unchanged.
   const WO_DIVE_N = 0.75, WO_DIVE_DEG = 32 * DEG; // the dive after the top: unloaded to WO_DIVE_N down to WO_DIVE_DEG nose down (stable-329: 0.4 and 60; Build 398: 0.32 and 68; Jay 12-19 "dive way too long, ~8x": now 0.75 and 32 = a short dive)
+  // Falcon (Jay, 2026-12-21: "too hard to do wingovers in a falcon without stalling, make stalling take about 20% more effort"): in a
+  // wingover its stall speed is 1/1.2 of the usual, so it takes about 20% more slowing to stall. Only while a wingover is on: normal flight,
+  // thermalling and the other gliders are unchanged.
+  const WO_STALL_K = { falcon: 1 / 1.2 };
   const WO_OFF_W = 5; // spring rate, rad/s (normal flight's path lags the nose at about this rate)
   const _woPQ = new THREE.Quaternion(), _woOQ = new THREE.Quaternion(), _woQ0 = new THREE.Quaternion(), _woV0 = new THREE.Vector3(), _woE = new THREE.Euler(0, 0, 0, 'YXZ'), _woA = new THREE.Vector3(), _woB = new THREE.Vector3();
   let _woSnapT = -99; WO.off = new THREE.Vector3(); WO.offV = new THREE.Vector3(); WO.qPred = new THREE.Quaternion(); WO.seed = false;
@@ -48,11 +52,15 @@
     if (S.stalled || S.spin || S.upright || S.fl > 0 || S.diveT > 0 || state !== 'flying') { if (WO.on) woEnd(); return false; }
     const push = Math.max(0, -p);
     if (!WO.on) {
-      const kb = !!input.kb || (typeof simSpeed !== 'undefined' && simSpeed > 1 && !WOA.on); // (flown on the keys: see woVEntryKb. 5x / 10x too, Jay 2026-12-16: a thermal turn with a little push-out kept tipping into wingovers there)
+      const sim = typeof simSpeed !== 'undefined' ? simSpeed : 1, x2 = sim === 2 && !WOA.on && !GL.arcade && !input.kb; // (2x sim speed, Jay 2026-12-21: "should be able to do wingovers at 2x speed", without making thermals harder to core)
+      const kb = !!input.kb || (sim > 1 && !WOA.on && !x2); // (flown on the keys: see woVEntryKb. 5x / 10x too, Jay 2026-12-16: a thermal turn with a little push-out kept tipping into wingovers there)
       const xc = typeof xcMode === 'function' && xcMode(), xk = xc ? 1.12 : 1; // (Jay, 2026-12-16 evening: harder to start one in cross country: more speed, more bank and a firmer push)
       // Faster = easier (Jay, 2026-12-18: "wing overs should be easier to enter the faster you are going"): at the bare entry speed the gate
       // is as before; from there to WO_FAST_V x that speed the bank, push and roll needed ease off (WO_EASE_*), never below the floors.
-      const vE = (kb ? woVEntryKb() : woVEntry()) * xk, fk = U.smooth(1, WO_FAST_V, S.v / vE);
+      // At 2x the bar sets a glide speed, and a banked turn's speed is held up to ~1.72 x stall at the 62 deg cap (flight.js). So at 2x the
+      // touch / tilt bank, push and roll gate applies, but the speed gate sits clearly above any thermal turn's speed there (1.15 x trim,
+      // 1.9 x stall): a thermal turn with some push-out stays a turn; dive for speed first, then roll in and push out.
+      const vE = (kb ? woVEntryKb() : x2 ? Math.max(woVEntry(), GL.vTrim * 1.15, V_STALL * 1.9) : woVEntry()) * xk, fk = U.smooth(1, WO_FAST_V, S.v / vE);
       const ez = !!GL.woEasy, go = S.v > vE && Math.abs(bank) > Math.max(WO_BANK_MIN, (ez ? 32 : 38) * DEG - (kb ? 0 : 4 * DEG) + (xc ? 8 * DEG : 0) - WO_EASE_BANK * fk) && push > Math.max(WO_PUSH_MIN, (kb ? WO_PUSH_KB : WO_PUSH - 0.1) - (ez ? 0.1 : 0) + (xc ? 0.15 : 0) - WO_EASE_PUSH * fk) && Math.abs(r) > (kb ? 0.3 : 0.25) - WO_EASE_ROLL * fk && Math.sign(r) === Math.sign(bank) && gam > -55 * DEG && gam < 40 * DEG
         && !S.loopOn && !(GL.arcade && (S.hardR > 0.3 || S.hardP > 0.3)); // (the stunt wing's hard roll and hard pull stay a barrel roll and a loop)
       if (!go) { _woQ0.copy(S.q); _woV0.copy(S.vdir); _woSnapT = WO.clock; return false; } // (last frame's attitude and path: the nose's turn rate at entry)
@@ -77,7 +85,7 @@
     if (WO.up > 15 * DEG && WO.gam < 5 * DEG) nCmd *= lerp(1, WO_DIVE_N, U.smooth(-WO_DIVE_DEG, -20 * DEG, WO.gam) * U.smooth(5 * DEG, -10 * DEG, WO.gam) * U.smooth(35 * DEG, 60 * DEG, Math.abs(WO.phi))); // (only while still banked over from the top: once rolled toward level / the next side it pulls out again)
     nCmd *= WO.gam > 0 ? WO_LOAD : 1; // (a little less lift all the way round: lower climbs, deeper and faster dives, more height lost per wingover)
     WO.n = Math.min(WO.n + (nCmd - WO.n) * (1 - Math.exp(-dt * 4)), nMax); // (never more than the wing can hold at this speed)
-    WO.vStall = vs * Math.sqrt(Math.max(WO.n, 0.3)); // the stall speed at this load (step() checks it)
+    WO.vStall = vs * Math.sqrt(Math.max(WO.n, 0.3)) * (WO_STALL_K[GL.key] || 1); // the stall speed at this load (step() checks it)
     // bank: the bar sideways sets it (past vertical with full roll); the roll is lazier when slow
     // While fast the bank is held to ~40 deg, so pushing out climbs the nose steeply first (and at the bottom of the dive pulls it back up the
     // next wall); as the speed bleeds off toward the stall the wing is let over (up to 112 deg with full roll) and swivels round.
@@ -116,7 +124,7 @@
     }
     // it ends once the wing is back near level flight and the bar is let off (or near the stall the normal wing takes over)
     WO.calm = Math.abs(WO.phi) < (30 + 12 * resist) * DEG && Math.abs(WO.gam) < (18 + 8 * resist) * DEG && push < 0.3 ? WO.calm + dt1 : 0;
-    if (WO.calm > 0.5 - 0.3 * resist || (S.v < vs * 0.8 && Math.abs(WO.phi) < 45 * DEG)) woEnd(); // (hung up slow with the wings level, it falls out of the sky like any stall)
+    if (WO.calm > 0.5 - 0.3 * resist || (S.v < vs * 0.8 * (WO_STALL_K[GL.key] || 1) && Math.abs(WO.phi) < 45 * DEG)) woEnd(); // (hung up slow with the wings level, it falls out of the sky like any stall)
     return true;
   }
 

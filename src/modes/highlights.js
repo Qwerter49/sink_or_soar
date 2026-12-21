@@ -193,11 +193,16 @@
 
   /* ---------- the player ---------- */
   const hlEl = { box: $('reel'), cap: $('reelCap'), fade: $('reelFade'), bar: $('reelBar') };
-  function hlPlay(rec) {
+  function hlPlay(save) {
     const clips = hlPick(); if (!clips) { showFlash('NOTHING TO SHOW YET: TRICKS AND SWOOPS MAKE THE REEL', 'bad'); return; }
-    if (rec === true && !recStart()) return;
-    $('reelSave').hidden = rec === true || !recMime() || !HTMLCanvasElement.prototype.captureStream; // (while watching: SAVE REEL restarts the reel from the top, recording)
+    // Every first watch records itself (Jay, 2026-12-20), so SAVE REEL never has to play the reel again. Once this flight's video
+    // exists, watching again just plays. save === true (SAVE REEL with no video yet): record and save at the end.
+    if (REC.flight !== HL.flight) { REC.blob = null; REC.flight = HL.flight; }
+    REC.want = save === true;
+    if (!REC.blob && recOk()) recStart();
+    if (save === true && !REC.on) { REC.want = false; return; }
     HL.reel = { clips, i: -1, tf: 0, fade: 0, total: clips.reduce((s, c) => s + c.b - c.a + (c.slow.length ? HL_SLOW : 0), 0), shown: 0, rate: 1 };
+    recLabel();
     if (state !== 'replay') HL.prev = state; state = 'replay'; HL.blooper = false; if (HL.crash) CRASH.reset();
     result.hidden = true; hud.hidden = true; hlEl.box.hidden = false;
     hlNext();
@@ -249,17 +254,22 @@
     HL.reel = null; HL.blooper = false; $('reelSave').hidden = true; hlEl.box.hidden = true; hlEl.fade.style.opacity = '0';
     state = HL.prev || 'landed'; result.hidden = false;
   }
-  /* ---------- SAVE REEL: record the reel to a video file (Jay, 2026-12-18) ----------
-     The reel plays once more in real time while a 2D canvas copies each rendered frame (scaled down, with the bars, caption, fade and
+  /* ---------- SAVE REEL: record the reel to a video file (Jay, 2026-12-18; auto-record on first watch 2026-12-20) ----------
+     The first watch of a flight's reel records it (SAVE REEL during playback saves when it ends; SAVE REEL after a finished watch saves
+     at once; SAVE REEL with no video plays and records, then saves). While it plays a 2D canvas copies each rendered frame (scaled down, with the bars, caption, fade and
      progress line the DOM overlay would show) into MediaRecorder together with the game's sound (a MediaStreamDestination off the
      master gain). mp4 where the browser can, else webm. Saving: the artifact frame refuses downloads, so claude.use('downloads')
      (needs the capability declared on the artifact), else a plain download link (localhost, the PC dev server). */
-  const REC = { on: false, rec: null, chunks: [], blob: null, mime: '', cv: null, cx: null, dst: null, flight: 0, saving: false, w: 0, h: 0 };
+  const REC = { on: false, want: false, rec: null, chunks: [], blob: null, mime: '', cv: null, cx: null, dst: null, flight: 0, saving: false, w: 0, h: 0 };
   const recMime = () => { if (!window.MediaRecorder) return ''; for (const m of ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']) { try { if (MediaRecorder.isTypeSupported(m)) return m; } catch (e) { /* next */ } } return ''; };
-  const recBtn = $('btnSaveReel');
-  function recLabel() { recBtn.textContent = REC.saving ? 'SAVING…' : REC.blob ? `SAVE VIDEO · ${(REC.blob.size / 1048576).toFixed(1)} MB` : 'SAVE REEL'; }
+  const recBtn = $('btnSaveReel'), recOk = () => !!recMime() && !!HTMLCanvasElement.prototype.captureStream;
+  function recLabel() {
+    recBtn.textContent = REC.saving ? 'SAVING…' : REC.blob ? `SAVE REEL · ${(REC.blob.size / 1048576).toFixed(1)} MB` : 'SAVE REEL';
+    // during playback: shown while this watch is recording; once tapped, the video saves itself when the reel ends
+    const rs = $('reelSave'); rs.hidden = !(HL.reel && REC.on); rs.textContent = REC.want ? 'SAVES AT THE END ✓' : '● SAVE REEL'; rs.disabled = REC.want;
+  }
   function recShowBtn() { // beside HIGHLIGHTS on the result screen (menus.js showResult sets btnHighlights first)
-    const ok = !$('btnHighlights').hidden && !!recMime() && !!HTMLCanvasElement.prototype.captureStream;
+    const ok = !$('btnHighlights').hidden && recOk();
     if (REC.flight !== HL.flight) { REC.blob = null; REC.flight = HL.flight; }
     recBtn.hidden = !ok; recLabel();
   }
@@ -274,21 +284,21 @@
       REC.chunks = []; REC.blob = null; REC.mime = mime; REC.flight = HL.flight;
       REC.rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: SW.PHONE ? 2500000 : 4500000, audioBitsPerSecond: 96000 });
       REC.rec.ondataavailable = e => { if (e.data && e.data.size) REC.chunks.push(e.data); };
-      REC.rec.start(1000); REC.on = true; $('reelSkip').textContent = 'CANCEL ✕';
+      REC.rec.start(1000); REC.on = true;
       return true;
-    } catch (e) { recClean(); showFlash('CANNOT RECORD HERE', 'bad'); return false; }
+    } catch (e) { recClean(); if (REC.want) showFlash('CANNOT RECORD HERE', 'bad'); return false; }
   }
   function recClean() {
     if (REC.dst) { try { SW.audio.out().disconnect(REC.dst); } catch (e) { /* gone */ } REC.dst = null; }
-    REC.on = false; REC.rec = null; $('reelSkip').textContent = 'SKIP ▶▶';
+    REC.on = false; REC.rec = null;
   }
-  function recEnd(done) { // the reel ended (done) or was skipped
+  function recEnd(done) { // the reel ended (done) or was skipped (a skipped watch keeps no video: the next watch records again)
     if (!REC.on) return;
-    const r = REC.rec, mime = REC.mime; REC.on = false;
+    const r = REC.rec, mime = REC.mime, want = REC.want; REC.on = false; REC.want = false;
     r.onstop = () => {
       REC.blob = done && REC.chunks.length ? new Blob(REC.chunks, { type: mime.split(';')[0] }) : null; REC.chunks = [];
       recClean(); recLabel();
-      showFlash(REC.blob ? 'REEL RECORDED: TAP SAVE VIDEO' : 'RECORDING CANCELLED', REC.blob ? 'trick' : 'bad');
+      if (want) { if (REC.blob) recSave(); else showFlash('REEL SKIPPED: NOT SAVED', 'bad'); } // SAVE was tapped while watching
     };
     try { r.stop(); } catch (e) { recClean(); }
   }
@@ -318,7 +328,7 @@
     } catch (e) { showFlash(e && e.code === 'declined' ? 'SAVE CANCELLED' : e && e.code === 'host_unavailable' ? 'THIS APP CANNOT SAVE FILES: OPEN IT IN A BROWSER' : 'SAVE FAILED', 'bad'); }
     REC.saving = false; recLabel();
   }
-  $('reelSave').addEventListener('click', e => { e.stopPropagation(); if (HL.reel && !REC.on) hlPlay(true); });
+  $('reelSave').addEventListener('click', e => { e.stopPropagation(); if (HL.reel && REC.on) { REC.want = true; recLabel(); showFlash('SAVING WHEN THE REEL ENDS', 'trick'); } });
   recBtn.addEventListener('click', () => { if (REC.blob) recSave(); else hlPlay(true); });
   $('btnHighlights').addEventListener('click', () => hlPlay(false));
   $('reelSkip').addEventListener('click', e => { e.stopPropagation(); if (HL.reel) hlStop(); });

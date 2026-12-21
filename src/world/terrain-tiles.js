@@ -79,7 +79,7 @@
       g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, yMin - drop, z0), new THREE.Vector3(x0 + s, yMax, z0 + s));
       g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
       const mesh = new THREE.Mesh(g, o.material());
-      mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.receiveShadow = L === 0;
+      mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.receiveShadow = L <= (T.base || 0);
       if (anyShown) group.add(mesh);
       const tile = { L, ix, iz, mesh, yMin, yMax, used: frame, shown: anyShown };
       cache.set(key(L, ix, iz), tile);
@@ -97,7 +97,10 @@
     function select(t, P) {
       t.used = frame;
       // world.tileFine(x0, z0, size) (optional, e.g. the milk run's corridor): where it says no, the tiles stop at level 3 (320 m cells): no detail
-      if (t.L > 0 && (!world.tileFine || t.L > 3 || world.tileFine(T.x0 + t.ix * sizeOf(t.L), T.z0 + t.iz * sizeOf(t.L), sizeOf(t.L))) && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) < K * sizeOf(t.L)) {
+      // world.tiles.base (optional): the finest level everywhere; finer levels than that only where world.tileFiner(x0, z0, size) says so
+      // (Lookout: the real ground at Cloudland etc., one level finer, PC only: phones keep the base level)
+      const BASE = T.base || 0, minL = t.L > BASE ? BASE : (world.tileFiner && world.tileFiner(T.x0 + t.ix * sizeOf(t.L), T.z0 + t.iz * sizeOf(t.L), sizeOf(t.L)) ? (SW.FEAT.fineTiles ? Math.max(0, BASE - 1) : BASE) : BASE);
+      if (t.L > minL && (!world.tileFine || t.L > 3 + BASE || world.tileFine(T.x0 + t.ix * sizeOf(t.L), T.z0 + t.iz * sizeOf(t.L), sizeOf(t.L))) && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) < K * sizeOf(t.L)) {
         const L = t.L - 1, kids = [];
         for (let q = 0; q < 4; q++) { const cx = t.ix * 2 + (q & 1), cz = t.iz * 2 + (q >> 1), c = cache.get(key(L, cx, cz)); if (c) kids.push(c); else request(L, cx, cz); }
         if (kids.length === 4) { for (const c of kids) select(c, P); return; }

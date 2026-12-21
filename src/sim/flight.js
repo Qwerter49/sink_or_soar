@@ -3,6 +3,7 @@
 'use strict';
   /* Cliff launch: the pilot stands on the very edge, leans the glider forward, takes two steps and
      dives off nose-down. The dive builds speed fast; then the glider flies out of it on its own. */
+  const WO_SINK = { falcon: 11, sport: 6.5, rx: 5.8 }; // extra sink in a wingover, m/s (see below)
   const PP_T = 1.0, PP_DEG = 30 * DEG, PP_RATE = 1.0; // push out, then pull in: memory s, extra dive, extra nose-down rate (see step())
   const LEAN_T = 0.55, LEAN_STEP = 2.2, DIVE_PITCH = 45 * DEG, DIVE_SPEED = 13, DIVE_HOLD = 1.4;
   function stepLaunch(dt) {
@@ -78,7 +79,8 @@
     // Light stall vs full stall (Jay, 2026-12-16): just under the stall speed the wing only goes light, mushes and lets the nose drop
     // (S.lightSt, no STALL); the full stall comes 12% further down, or after 2 s of hanging in a light stall. (Upright / flaring and the
     // stunt wing keep the single stall.)
-    const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1, vSt = WO.on ? WO.vStall : V_STALL, soft = !GL.arcade && !S.upright && !fastSim, lightNow = soft && !S.stalled && S.v < vSt && S.v >= vSt * 0.88;
+    const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1, vSt = WO.on ? WO.vStall : V_STALL, soft = !GL.arcade && !S.upright && (!fastSim || (WO.on && simSpeed === 2)), lightNow = soft && !S.stalled && S.v < vSt && S.v >= vSt * 0.88;
+    // (2x sim speed, Jay 2026-12-21: a wingover keeps the light-stall margin over the top, as at 1x, instead of stalling there. Normal flight at 2x is unchanged.)
     // A light stall is a swoop tool (Jay, 2026-12-16): you keep control, the nose drops hard, and once the wing flies again it carries on
     // into a steep dive (pushDive). S.lightStall = in one now (read by the freestyle scoring); S.swoopDive = the dive it led to.
     const lsWas = S.lightSt || 0;
@@ -201,6 +203,10 @@
         const vBank = V_STALL * 1.18 / Math.sqrt(Math.max(0.35, Math.cos(Math.min(Math.abs(bank), 75 * DEG))));
         const vcF = Math.max(pe < 0 ? vc0 : lerp(GL.vTrim, GL.vFast, p), pe < -0.7 ? 0 : vBank); S.vHold = vcF;
         gt = clamp(-g0 + (S.v - vcF) * (S.v < vcF ? GL.kVd : GL.kV * 0.6) * DEG, -GL.maxDn, 15 * DEG);
+        // 2x (Jay, 2026-12-21: "should be able to hold a dive more at 2x"): a firm pull-in (from ~0.2) holds the same dive angle as at 1x for as
+        // long as it is held, instead of levelling off once the fast speed is reached. Neutral, pushed out and the light pull-in of a thermal
+        // turn are untouched, and letting go still settles onto the glide speed as above. 5x / 10x unchanged.
+        if (simSpeed === 2 && p > 0.2) gt = lerp(gt, Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG)), U.smooth(0.2, 0.45, p));
       }
       if (gt > 0) gt *= U.smooth(V_STALL * 1.5, V_STALL * 2.6, S.v) * (landArea() ? lerp(0.25, 1, U.smooth(15.24, 45, S.agl)) : 1); // the zoom tops out gracefully as the speed runs low instead of pitching into a stall; low over landable ground (below ~50 ft, landing) letting the bar out barely climbs (Jay, 2026-12-10)
       // Recovery dive (Jay, 2026-12-15): bar pushed out too far for too long (stalled or just mushing) and then let go, the nose drops into a
@@ -259,6 +265,12 @@
     }
     S.v = clamp(S.v + (-G * S.vdir.y - drag - FLARE_DRAG * S.v * fl) * dt, 5, 66); // flaring (src/sim/landing.js): the wing at high angle bleeds speed fast...
     S.vel.copy(S.vdir).multiplyScalar(S.v);
+    // Wingover height loss (Jay, 2026-12-21: "you don't lose nearly any altitude"; "a big increase in drag that causes the glider to drop
+    // more", less for each step up in glider: Falcon ~1000 ft over 5 linked wingovers, Litespeed ~600). While a wingover is on, the loaded,
+    // draggy wing sinks steadily (WO_SINK, m/s), easing in as it starts and out as it settles. Height only: the speed, load and bank are
+    // untouched, so the climb, the pull-out and linking fly exactly as before, and the dive is no longer or faster. Normal flight is untouched.
+    // Node sim of linked AUTO WO: Falcon ~550 ft per 5, Sport 3 ~510 (Jay: "the sport shouldn't be worse than the falcon"), RX ~450 (was 100-140). (Jay, Build 412: RX perfect, Falcon ~2x too much: halved.)
+    if (woOn && !GL.arcade) S.vel.y -= (WO_SINK[GL.key] || 0) * U.smooth(0, 0.6, WO.t) * (1 - U.smooth(0, 0.5, WO.calm));
     S.lift = E.liftAt(S.pos); S.vel.y += S.lift + turb.w - (xcMode() && !ffOn() && GL.arcade ? 0.2 : 0); // (Lookout cross-country flies exactly like free flight)
     if (S.upright) S.vel.y -= UPRIGHT_SINK; // still upright after take-off (src/sim/launch.js)
     if (fl > 0) S.vel.y += FLARE_LIFT * fl * Math.max(0, S.v - V_STALL * 0.7); // ...and turns what speed is left into a brief balloon

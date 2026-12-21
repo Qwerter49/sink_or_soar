@@ -2,6 +2,16 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 424r (2026-12-21): all DEV work through Build 424
+
+Everything from DEV builds 402 to 424, on top of 401r.
+
+- Real map detail: lidar trees and buildings at Lookout, real ground at Cloudland Canyon (replacing the hand-made ridge), and light detail sets at Covenant and Point Park. Credits show on the main menu.
+- Open map data lives in `src/world/worlds/open-data/` under its own licenses (USGS public domain, CC BY 4.0, and ODbL 1.0 for building data from Overture Maps and OpenStreetMap). See LICENSE-DATA.md there; the game code stays MIT.
+- Finer touch input, fewer popups, a 2x speed button and a second invert option for pull in / push out.
+- Wingovers and dives reworked at 2x, and wingover height loss now differs by glider (better gliders lose less).
+- Terrain data files are packed smaller (new `src/util/unpack.js`).
+
 ## Build 401r (2026-12-21): one link for PC and phone
 
 - One link now picks the graphics for the device: full graphics on PC, the lighter phone profile on touch-first phones and tablets.

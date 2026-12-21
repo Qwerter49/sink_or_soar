@@ -80,6 +80,7 @@
     outR: [6, 16], outP: [5, 9],                         // touch / tilt spring W (1/s): [tiny correction, full-stick step]
     kbR: [6, 12], kbP: [5, 9], kbCapR: 2.2, kbCapP: 1.6, // keyboard spring W and travel speed cap (bar units/s)
     snapV: [2.5, 7], snapW: 1.7, snapHold: 0.3,          // snap: stick speed (units/s) from soft to full snap, spring x at full snap, decay (s)
+    fine: 0.12,                                          // curve slope at centre (bar per unit of stick): lower = finer small inputs (Build 407)
   };
   /* Snap (Jay, 2026-12-18: "hard initial motions should cause the glider to react sharper than gradual progressive input"): how fast the
      stick itself is moving out (touch, tilt, controller; not keys, which always jump) sets input.snapR / snapP (0..1, held ~snapHold s).
@@ -93,7 +94,14 @@
     snapS[ax] = Math.max(snapS[ax] * Math.exp(-dt / RC.snapHold), hit);
     return snapS[ax];
   }
-  const rcExpo = (v, e) => { const a = Math.min(1, Math.abs(v)); return Math.sign(v) * (a * (1 - e) + a * a * a * e); };
+  /* Fine control near centre (Jay, 2026-12-21, Build 407: "smaller inputs ... make smaller effects ... the minimum input, especially on touch
+     controls, causes too much of an effect"). The old curve, x(1-e) + x^3 e, still answered the first pixels of a drag at (1-e) of linear
+     (45% roll, 40% pull-in, 55% push-out, and push-out's touch drag is 1.6x shorter), so a thumb's smallest slide moved the bar a lot.
+     Now y = F x + (1-F) x^n: the slope at centre is F (RC.fine, 0.12), 3-5x finer, and n is picked per e so 50% stick still gives the
+     same bar as before (e 0.55: 50% -> 29%) and full stick is still full. Mid and hard inputs feel as they did; only the small end changes.
+     Every path goes through here: touch, tilt, two thumbs, controller and roll key taps (keys hit the curve at 50%+, so they are unchanged). */
+  const rcPow = {}, rcN = e => rcPow[e] || (rcPow[e] = Math.log((0.5 - 0.375 * e - 0.5 * RC.fine) / (1 - RC.fine)) / Math.log(0.5));
+  const rcExpo = (v, e) => { const a = Math.min(1, Math.abs(v)); if (!(e > 0)) return Math.sign(v) * a; return Math.sign(v) * (RC.fine * a + (1 - RC.fine) * Math.pow(a, rcN(e))); };
   const barV = { r: 0, p: 0 }; // bar velocity per axis (shared by the move-out and release springs)
   function barSpring(ax, v, t, W, cap, dt) {
     for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n; i < n; i++) {
@@ -180,7 +188,7 @@
     input.rel = Math.max(0, (input.rel || 0) - dt);
     let r = 0, p = 0;
     let kr = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-    let kp = ((keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0)) * (invertPitch ? -1 : 1);
+    let kp = ((keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0)) * (invertPitch ? -1 : 1); // down arrow / S dives (pull in, p > 0), up arrow / W climbs (push out); owner decision 2026-12-07, fixed 2026-12-20
     const b2 = bar2On(); let b2key = false;
     if (b2) { kr = 0; kp = 0; } // (A / D and the arrows' left / right are free in two-hand mode)
     if (kr && Math.sign(kr) === keyHold.rs) keyHold.r += dt; else { keyHold.r = kr ? dt : 0; keyHold.rs = Math.sign(kr); }
@@ -206,7 +214,9 @@
     const expo = v => rcExpo(v, RC.expoP); // small drags / tilts move the bar a little, big ones still reach full
     // Push-out (p < 0) is easier to reach than pull-in on a phone (Jay, 2026-12-14: "you cant push out enough" for wingovers): full push at a
     // shorter drag / smaller tilt, and a gentler curve, so a thumb near the top of the screen still gets there. Pull-in is unchanged.
-    const pushK = (v, kPush) => (v < 0 ? Math.max(-1, v * kPush) : v), expoP = v => (v < 0 ? rcExpo(v, RC.expoPush) : expo(v));
+    // (Build 407: the push-out boost now builds in with the drag instead of multiplying from the first pixel, so a tiny push is as fine as a
+    // tiny pull; full push still comes at the same short drag / tilt.)
+    const pushK = (v, kPush) => (v < 0 ? Math.max(-1, v * (1 + (kPush - 1) * U.smooth(0, 1 / kPush, -v))) : v), expoP = v => (v < 0 ? rcExpo(v, RC.expoPush) : expo(v));
     if (touch.active) { r = rcExpo(clamp((touch.x - touch.x0) / (touch.mouse ? 550 : 220), -1, 1), RC.expoR); let dy = clamp((touch.y - touch.y0) / 110, -1, 1); if (invertPitch) dy = -dy; p = touch.mouse ? expo(dy) : expoP(pushK(dy, 1.6)); }  // drag up = climb, down = dive; bank needs a long drag (mouse 550 px, finger 220 px for full bank)
     if (kr || kp) { r = clamp(r + kr * amtOf(keyHold.r), -1, 1); p = clamp(p + kp * amtP(keyHold.p), -1, 1); } // WASD / arrows add to (and can be mixed with) a mouse or touch drag
     else if (touch.active) { /* drag only */ }
@@ -220,7 +230,7 @@
       if (uL && Math.sign(uL) === keyHold.ls) keyHold.l += dt; else { keyHold.l = uL ? dt : 0; keyHold.ls = Math.sign(uL); }
       if (uR && Math.sign(uR) === keyHold.rrs) keyHold.rr += dt; else { keyHold.rr = uR ? dt : 0; keyHold.rrs = Math.sign(uR); }
       if (uL || uR) { const m = handMix(uL * amtP(keyHold.l), uR * amtP(keyHold.rr)); r = clamp(r + rcExpo(m.r, RC.expoR), -1, 1); p = clamp(p + m.p, -1, 1); b2key = true; }
-      const hu = h => { if (h.id === null) return 0; let dy = clamp((h.y - h.y0) / 110, -1, 1); if (invertPitch) dy = -dy; if (dy < 0) dy = Math.max(-1, dy * 1.6); return -(dy < 0 ? rcExpo(dy, RC.expoPush) : rcExpo(dy, RC.expoP)); }; // hand 'up' = drag up
+      const hu = h => { if (h.id === null) return 0; let dy = clamp((h.y - h.y0) / 110, -1, 1); if (invertPitch) dy = -dy; dy = pushK(dy, 1.6); return -(dy < 0 ? rcExpo(dy, RC.expoPush) : rcExpo(dy, RC.expoP)); }; // hand 'up' = drag up
       hands.L.u = hu(hands.L); hands.R.u = hu(hands.R);
       if (hands.L.id !== null || hands.R.id !== null) { const m = handMix(hands.L.u, hands.R.u); r = clamp(r - rcExpo(m.r, RC.expoR), -1, 1); p = clamp(p - m.p, -1, 1); } // (roll sign flipped for thumbs, Jay: drag up = p < 0 is opposite to the keys, so the pair rolls the other way; drag up = push out = p < 0, like one finger)
       if (coarse) { const a = $('h2L'), c = $('h2R'); if (a) { a.firstChild.style.top = (50 - hands.L.u * 45) + '%'; c.firstChild.style.top = (50 - hands.R.u * 45) + '%'; } }

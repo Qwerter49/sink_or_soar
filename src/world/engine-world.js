@@ -154,11 +154,11 @@
   function sampleH(x, z) {
     if (mountCur) { mToHost(mountCur, x, z, _mq); x = _mq.x; z = _mq.z; }
     let v = gridSample(NEAR, x, z); if (v === v) return v;
-    v = gridSample(MID, x, z); if (v === v) return v;
+    v = gridSample(MID, x, z); if (v === v) return world.fine ? world.fine(x, z, v) : v; // (world.fine: real detail between the 40 m points, e.g. Lookout's Cloudland)
     v = gridSample(FAR, x, z); return v === v ? v : world.height(x, z);
   }
   // The finest drawn ground: the near grid, the 40 m mid grid, else the world's own height (what the finest streamed tiles show).
-  function drawnH(x, z) { if (mountCur) { mToHost(mountCur, x, z, _mq); x = _mq.x; z = _mq.z; } let v = gridSample(NEAR, x, z); if (v === v) return v; v = gridSample(MID, x, z); return v === v ? v : world.height(x, z); }
+  function drawnH(x, z) { if (mountCur) { mToHost(mountCur, x, z, _mq); x = _mq.x; z = _mq.z; } let v = gridSample(NEAR, x, z); if (v === v) return v; v = gridSample(MID, x, z); return v === v ? (world.fine ? world.fine(x, z, v) : v) : world.height(x, z); }
   const slopeAt = (x, z) => (Math.abs(gridH(x + 5, z) - gridH(x - 5, z)) + Math.abs(gridH(x, z + 5) - gridH(x, z - 5))) / 10;
   // Soft terrain self-shadow: march toward the sun over the height field.
   function sunVis(x, y, z) {

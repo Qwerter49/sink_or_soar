@@ -40,7 +40,9 @@
     // big lumps (stands of taller and shorter trees) and smaller crown-sized bumps.
     const lump = (x, z) => 1 + 0.22 * vnoise(x * 0.018, z * 0.018) + 0.12 * vnoise(x * 0.07 + 3, z * 0.07 - 2);
     const edge = c => smooth(0.3, 0.62, c);
-    const topAt = (x, z) => { const c = cover(x, z); if (c < 0.3) return -1e9; return ground(x, z) + HC * edge(c) * lump(x, z) - 0.6; };
+    // world.canopyHAt(x, z, def) (optional, Lookout's MAP DEV lidar test): the real height of the treetops there, def where it has none
+    const HAt = world.canopyHAt, hgt = (x, z) => (HAt ? HAt(x, z, HC * lump(x, z)) : HC * lump(x, z));
+    const topAt = (x, z) => { const c = cover(x, z); if (c < 0.3) return -1e9; return ground(x, z) + hgt(x, z) * edge(c) - 0.6; };
     api.setCanopy(topAt);
     world.canopyTop = topAt;
 
@@ -56,7 +58,7 @@
         for (let i = 0; i <= n; i++) {
           const x = x0 + i * cell, z = z0 + j * cell, c = cover(x, z), k = j * w + i;
           CV[k] = c; if (c > 0.3) any = true;
-          H[k] = ground(x, z) + (c > 0.3 ? HC * edge(c) * lump(x, z) - 0.6 : -1.5);
+          H[k] = ground(x, z) + (c > 0.3 ? hgt(x, z) * edge(c) - 0.6 : -1.5);
         }
         yield;
       }
