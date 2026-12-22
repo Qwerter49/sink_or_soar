@@ -22,7 +22,7 @@
 const HL_HZ = 20,
   HL_DT = 1 / HL_HZ,
   HL_N = 30 * 60 * HL_HZ,
-  HL_F = 18;
+  HL_F = 19; // values per sample (see hlRecord)
 // A sample: 0 t, 1-3 glider position, 4-7 glider quaternion, 8-10 pilot body position, 11-13 pilot body rotation, 14 S.pose,
 // 15 speed as felt (feelV), 16 proximity (S.prox), 17 flags (1 upright)
 const HL = {
@@ -82,6 +82,7 @@ function hlRecord(dt, reps) {
   B[o + 15] = feelV();
   B[o + 16] = S.prox;
   B[o + 17] = S.upright ? 1 : 0;
+  B[o + 18] = airCue(); // the wind sound's headwind cue (src/audio/audio.js)
   HL.w++;
 }
 // A moment worth showing. kind: loop, roll, wo, swoop, land, crash.
@@ -127,6 +128,7 @@ function hlSample(t, out) {
   out.v = L(15);
   out.prox = L(16);
   out.up = B[a + 17] > 0.5;
+  out.air = L(18);
   return out;
 }
 function hlPos(t, out) {
@@ -171,6 +173,7 @@ const HLS = {
   pose: 0,
   v: 0,
   prox: 99,
+  air: 0,
   up: false
 };
 
@@ -486,6 +489,7 @@ function hlAudio() {
     running: false,
     v: on ? HLS.v : 0,
     prox: on ? Math.min(25, Math.max(0, HLS.prox)) : 99,
+    air: on ? HLS.air || 0 : 0,
     climb: 0,
     stalled: false,
     hush: 0,

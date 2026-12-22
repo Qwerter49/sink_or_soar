@@ -31,6 +31,27 @@ function initAudio() {
   }
 }
 const beep = (f, dur, vol, type) => SW.audio.beep(f, dur, vol, type);
+/* The headwind cue for the wind sound (src/audio/sound-engine.js, AIR): +1 flying straight into the wind, -1 straight downwind, 0 across
+   it or on a calm day; scaled by the wind's strength at this height, full at AIR_CUE_FULL m/s. So a circle swells into the wind and
+   softens downwind, more on a windy day and not at all on a calm one. Recorded with the highlights, so the reel sounds the same. */
+const AIR_CUE_FULL = 9, // m/s (about 20 mph): the wind that gives the full swell
+  _airW = {};
+function airCue() {
+  const W = windAt(S.pos.y, _airW, true),
+    ws = Math.hypot(W.x || 0, W.z || 0),
+    hx = S.vdir.x,
+    hz = S.vdir.z,
+    hl = Math.hypot(hx, hz);
+  if (ws < 0.3 || hl < 1e-3) return 0;
+  return (-(W.x * hx + W.z * hz) / (ws * hl)) * Math.min(1, ws / AIR_CUE_FULL);
+}
+// How gusty the air is right now, 0..1: the gusty wind's difference from the steady wind at this height, full at 3 m/s (a little extra rumble).
+const _airG = {};
+function airBumps() {
+  const G = windAt(S.pos.y, _airG),
+    W = windAt(S.pos.y, _airW, true);
+  return Math.min(1, Math.hypot((G.x || 0) - (W.x || 0), (G.z || 0) - (W.z || 0)) / 3);
+}
 function updateAudio(dt) {
   if (!ac) return;
   const rp = state === 'replay' ? hlAudio() : null; // the highlight reel: the wind and the swoop hiss from the recording (src/modes/highlights.js)
@@ -53,6 +74,8 @@ function updateAudio(dt) {
     gLoad: SW.gf.load,
     gCreak: SW.gf.creak,
     gFloat: SW.gf.float,
+    air: flying ? airCue() : 0,
+    bumps: flying ? airBumps() : 0,
     vario: false,
     dt: dt || 1 / 60
   });
