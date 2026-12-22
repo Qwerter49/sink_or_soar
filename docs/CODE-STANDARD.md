@@ -4,7 +4,7 @@ Every file in this repo should be easy to read and safe to change by someone who
 
 ## Layout
 
-- Scripts are laid out by [Prettier](https://prettier.io) 3 with the settings in `.prettierrc.json`; generated data files are listed in `.prettierignore`. To re-format: `npx prettier@3 --write src arcade tests tools`. A layout-only change must parse to the same program as before (compare the syntax trees, ignoring positions and comments).
+- Scripts are laid out by [Prettier](https://prettier.io) 3 with the settings in `.prettierrc.json`; generated data files are listed in `.prettierignore`. To re-format: `npx prettier@3 --write src arcade tests tools` (scripts and stylesheets; the HTML pages are kept as written, since spaces between inline elements show on screen). A layout-only change must parse to the same program as before (compare the syntax trees, ignoring positions and comments).
 - One statement to a line. Keep lines under about 140 characters.
 - Long functions are split into named steps (small functions or clearly marked blocks), each doing one thing.
 - Names say what a thing is (`groundSpeed`, `hangPoint`). Short names are fine only for the long-standing globals listed in each file's header (`S` the flight state, `E` the world engine, `GL` the current glider) and for loop counters and maths.

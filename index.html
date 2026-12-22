@@ -1,4 +1,9 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!-- Sink or Soar: the page that loads the game.
+     What is here, top to bottom: the page boilerplate, the HUD and every menu screen as plain HTML (the scripts fill and show them),
+     the start-up script that picks the graphics profile, three.js r128 and Sky.js from their CDNs, then every game script in load order.
+     All game scripts share one global scope, so the order of the <script src> lines matters: a file can only use what loaded before it
+     when it first runs. README.md lists the order by area; each file's header says what it uses and what uses it. -->
 <meta name="theme-color" content="#1f4f86">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sink or Soar DEV</title>
@@ -284,7 +289,12 @@
     const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
     pick = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
   }
-  window.SW_AUTO_PROFILE = (() => { const mm = q => !!(window.matchMedia && matchMedia(q).matches); return (mm('(pointer:coarse)') && !mm('(any-pointer:fine)')) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full'; })(); // (DEV: what this device gets when nothing is picked)
+  // (DEV: what this device gets when nothing is picked)
+  window.SW_AUTO_PROFILE = (() => {
+    const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+    return (mm('(pointer:coarse)') && !mm('(any-pointer:fine)')) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
+  })();
   if (pick === 'phone') { window.SW_PROFILE = 'phone'; document.documentElement.classList.add('sw-phone'); }
 })();
 </script>
