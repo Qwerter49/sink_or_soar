@@ -103,7 +103,7 @@
   })();
   const _sh = new V3(), _hd = new V3(), _ad = new V3(), _yUp = new V3(0, 1, 0), _eye = new V3();
   function updatePilot(t) {
-    const hk = typeof camMode !== 'undefined' && camMode === 'helmet' && state !== 'watch' ? U.smooth(0.2, 0.9, S.pose || 0) : 0; // helmet cam, prone
+    const hk = typeof camMode !== 'undefined' && camMode === 'helmet' && !['watch', 'replay', 'analysis'].includes(state) ? U.smooth(0.2, 0.9, S.pose || 0) : 0; // helmet cam, prone
     if (hk > 0) helmetEyeLocal(_eye);
     for (const a of arms) {
       _sh.set(a.sd * 0.24, 0.12, -0.95).applyQuaternion(body.quaternion).add(body.position);

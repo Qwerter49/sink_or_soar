@@ -70,6 +70,7 @@
     const rivalsOn = xcMode() && !['menu', 'loading', 'analysis'].includes(state); // (the analysis draws its own markers)
     if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries)) rivalT += dt * reps;
     SW.rivals.update(state === 'paused' ? 0 : dt * reps, rivalT, rivalsOn);
+    if (state === 'analysis' || state === 'replay') setPilotSelfVisible(true); // (Build 467: the reel and the analysis film you from outside, so the body shows even if you flew in helmet cam)
     if (state === 'analysis') updateAnalysis(dt); else if (state === 'replay') droneCamera(dt); else if (state === 'watch') watchCamera(Math.min(0.25, dt * reps)); else updateCamera(Math.min(0.25, dt * (1 + (visFastS - 1) * visFastK))); // the chase camera keeps up at higher sim speeds
     updateStreaks(); updateSun(); // the sun's shadow box and the sky dome follow the pilot
     if (state !== 'menu' && state !== 'loading') { updateGlare(dt); } else { glare.style.opacity = '0'; }

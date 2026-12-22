@@ -235,7 +235,7 @@
       if (!C.on || !C.thrown) return;
       for (const a of arms) a.arm.visible = a.hand.visible = false;
       if (strap) strap.visible = false;
-      body.visible = !(typeof camMode !== 'undefined' && camMode === 'helmet' && !camOn() && state !== 'watch');
+      body.visible = !(typeof camMode !== 'undefined' && camMode === 'helmet' && !camOn() && !['watch', 'replay', 'analysis'].includes(state));
     }
     const camOn = () => C.on && C.cam && (state === 'crashed' || state === 'landed');
     // The crash camera: eases back to frame the wreck (and the thrown pilot), shaking with the impact; dragging looks around it.
