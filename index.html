@@ -1,4 +1,12 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!-- The game's icon, drawn in src/icons/icon.svg (tools/make-icons.cjs makes the PNG sizes). These lines must stay inside the head:
+     browsers ignore an icon or a manifest further down. svg: browser tabs; png 32: older browsers; 180: iPhone and iPad home screens; the manifest:
+     name and icon of an Android home screen shortcut. -->
+<link rel="icon" href="src/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="src/icons/icon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="src/icons/icon-180.png">
+<link rel="manifest" href="src/icons/manifest.webmanifest">
+</head><body>
 <!-- Sink or Soar: the page that loads the game.
      What is here, top to bottom: the page boilerplate, the HUD and every menu screen as plain HTML (the scripts fill and show them),
      the start-up script that picks the graphics profile, three.js r128 and Sky.js from their CDNs, then every game script in load order.

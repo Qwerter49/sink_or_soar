@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sink or Soar: a hang glider launching off the ramp at Lookout Mountain">
+  <!-- Sink or Soar's icon: a glider just off the ramp at Lookout Mountain, seen from the south side by the trees next to the office.
+       Drawn back to front, one group per layer, so a layer can be moved or recoloured on its own.
+       Phones cut the corners off (up to a circle), so everything that matters stays within 205 px of the middle (256, 256).
+       After a change, run tools/make-icons.cjs to make the PNG sizes again. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f78d6"/>
+      <stop offset="1" stop-color="#c4e4fa"/>
+    </linearGradient>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#b9bec6"/>
+      <stop offset="1" stop-color="#7d8694"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky, down to the horizon -->
+  <rect width="512" height="512" fill="url(#sky)"/>
+
+  <!-- The flat-topped ridge across the valley, then the valley and two fields -->
+  <path d="M0 312 H210 L236 322 H512 V400 H0 Z" fill="#5f93cb"/>
+  <path d="M0 346 Q150 330 512 344 V512 H0 Z" fill="#5fae5a"/>
+  <path d="M0 372 L92 362 L118 372 L22 386 Z M128 356 L204 350 L222 357 L150 365 Z" fill="#cfe59a"/>
+
+  <!-- The mountainside, and the trees along the brow behind the ramp -->
+  <path d="M0 470 Q170 420 300 336 L512 310 V512 H0 Z" fill="#1f7a3a"/>
+  <path d="M330 344 l13 -36 13 36 Z M354 344 l16 -50 16 50 Z M384 344 l14 -40 14 40 Z M408 344 l18 -58 18 58 Z M440 344 l15 -44 15 44 Z M466 344 l19 -56 19 56 Z" fill="#0f5229"/>
+
+  <!-- The ramp: its top, the curved face below the lip, and the red line -->
+  <path d="M330 366 Q392 322 512 326 V512 H452 Z" fill="#f3f1ec"/>
+  <path d="M330 366 Q262 420 236 512 H452 Z" fill="url(#face)"/>
+  <path d="M322 371 L342 358 L478 512 H436 Z" fill="#e3122b"/>
+
+  <!-- The glider, flying out to the left: the pilot and control frame first, then the sail over them -->
+  <!-- The glider, flying out to the left, over the valley. First the control frame, the pilot in the harness and its stripe -->
+  <g stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <path d="M203 176 L166 318 L137 278 Z" stroke="#14202e" stroke-width="9"/>
+    <path d="M169 274 Q236 275 312 296" stroke="#14202e" stroke-width="36"/>
+    <path d="M198 271 L298 288" stroke="#ff7a1a" stroke-width="9"/>
+  </g>
+  <!-- Helmet -->
+  <circle cx="141" cy="268" r="23" fill="#ff2f6d"/>
+  <!-- The sail: trailing part, middle, leading edge, then both tips. Same colours as the Ember sail in the game. -->
+  <g>
+    <path d="M131 169 L359 280 L407 282 L318 181 L260 84 L207 75 Z" fill="#3a1140"/>
+    <path d="M131 169 L359 280 L389 282 L243 178 L238 79 L207 75 Z" fill="#fff"/>
+    <path d="M131 169 L359 280 L372 281 L179 172 L221 78 L207 75 Z" fill="#ff7a1a"/>
+    <path d="M359 281 L412 285 L395 267 L326 263 Z M205 74 L260 81 L269 98 L196 88 Z" fill="#ff2f6d"/>
+  </g>
+</svg>

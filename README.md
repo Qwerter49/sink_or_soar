@@ -133,8 +133,10 @@ src/modes/            cross-country, competition, freestyle, rivals, spectate, h
 src/ui/               menus, HUD, settings, analysis, styles
 src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
 src/dev/              dev tools, hidden unless dev mode is on
+src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
 arcade/               the frozen Arcade
 tools/check.mjs       syntax check for every script (also run by CI)
+tools/make-icons.cjs  makes the PNG icons from src/icons/icon.svg
 tests/                smoke and controls tests, golden data; tests/playtest/ flies the game and saves pictures
 ```
 
