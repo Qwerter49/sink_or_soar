@@ -1,57 +1,87 @@
 /* Ground Horny: graphics. Procedural surface detail for terrain and rocks (rock, grass and snow
    patterns blended by slope and colour, projected from three sides so cliffs never stretch, with
    per-pixel bump lighting), a post-processing chain (bloom, colour grade, vignette) and the
-   High / Low quality setting. Everything is generated in code: no image downloads. */
+   High / Low quality setting. Everything is generated in code: no image downloads.
+   Uses: world/engine-world.js, util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: world/engine-world.js, world/grass.js, render/glider-model.js, ui/menus.js, app/main-loop.js.
+*/
 (function () {
   'use strict';
-  const E = SW.engine, { renderer, scene, camera, sun } = E;
+  const E = SW.engine,
+    { renderer, scene, camera, sun } = E;
   const X = (SW.gfx = { quality: 'high' });
   const MOBILE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
 
   /* ---------- Tileable detail texture: R = rock, G = grass, B = snow ---------- */
-  function th(ix, iy, p) { ix = ((ix % p) + p) % p; iy = ((iy % p) + p) % p; return SW.util.hash(ix * 7 + 13, iy * 11 + 5); }
+  function th(ix, iy, p) {
+    ix = ((ix % p) + p) % p;
+    iy = ((iy % p) + p) % p;
+    return SW.util.hash(ix * 7 + 13, iy * 11 + 5);
+  }
   function tnoise(x, y, p) {
-    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
-    const a = th(ix, iy, p), b = th(ix + 1, iy, p), c = th(ix, iy + 1, p), d = th(ix + 1, iy + 1, p);
+    const ix = Math.floor(x),
+      iy = Math.floor(y),
+      fx = x - ix,
+      fy = y - iy,
+      ux = fx * fx * (3 - 2 * fx),
+      uy = fy * fy * (3 - 2 * fy);
+    const a = th(ix, iy, p),
+      b = th(ix + 1, iy, p),
+      c = th(ix, iy + 1, p),
+      d = th(ix + 1, iy + 1, p);
     return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
   }
   function tfbm(x, y, p, oct, ridged) {
-    let s = 0, a = 0.5, f = 1, norm = 0;
+    let s = 0,
+      a = 0.5,
+      f = 1,
+      norm = 0;
     for (let i = 0; i < oct; i++) {
       let n = tnoise(x * f, y * f, p * f);
       if (ridged) n = 1 - Math.abs(n * 2 - 1);
-      s += a * n; norm += a; a *= 0.5; f *= 2;
+      s += a * n;
+      norm += a;
+      a *= 0.5;
+      f *= 2;
     }
     return s / norm;
   }
-  const SIZE = 512, BASE = 8;
+  const SIZE = 512,
+    BASE = 8;
   const detailTex = (() => {
-    const cv = document.createElement('canvas'); cv.width = cv.height = SIZE;
-    const g = cv.getContext('2d'), img = g.createImageData(SIZE, SIZE);
+    const cv = document.createElement('canvas');
+    cv.width = cv.height = SIZE;
+    const g = cv.getContext('2d'),
+      img = g.createImageData(SIZE, SIZE);
     if (!img || !img.data) return new THREE.CanvasTexture(cv);
-    for (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) {
-      const u = x / SIZE * BASE, v = y / SIZE * BASE;
-      // Rock: ridged cracks over blotchy stone with faint strata.
-      const crack = tfbm(u * 1.5, v * 1.5, BASE * 1.5, 3, true);
-      const blot = tfbm(u + 3.1, v + 7.7, BASE, 4, false);
-      const strata = 0.5 + 0.5 * Math.sin((v * 2.2 + blot * 2.5) * Math.PI);
-      const big = tfbm(u * 0.5 + 1.7, v * 0.5, BASE * 0.5, 4, false);
-      const rock = 0.2 + 0.3 * blot + 0.28 * big + 0.34 * Math.pow(crack, 4) - 0.14 * strata;
-      // Grass: clumpy patches with fine speckle.
-      const clump = tfbm(u * 2 + 11, v * 2, BASE * 2, 4, false), speck = tnoise(u * 16 + 5, v * 16, BASE * 16);
-      const grass = 0.32 + 0.56 * clump + 0.12 * speck;
-      // Snow: soft wind ripples.
-      const rip = 0.5 + 0.5 * Math.sin((u * 3 + tfbm(u, v + 9, BASE, 3, false) * 3) * Math.PI);
-      const snow = 0.45 + 0.25 * rip * tfbm(u + 20, v, BASE, 3, false) + 0.2 * tnoise(u * 12, v * 12 + 3, BASE * 12);
-      const i = (y * SIZE + x) * 4;
-      img.data[i] = Math.max(0, Math.min(255, rock * 255));
-      img.data[i + 1] = Math.max(0, Math.min(255, grass * 255));
-      img.data[i + 2] = Math.max(0, Math.min(255, snow * 255));
-      img.data[i + 3] = 255;
-    }
+    for (let y = 0; y < SIZE; y++)
+      for (let x = 0; x < SIZE; x++) {
+        const u = (x / SIZE) * BASE,
+          v = (y / SIZE) * BASE;
+        // Rock: ridged cracks over blotchy stone with faint strata.
+        const crack = tfbm(u * 1.5, v * 1.5, BASE * 1.5, 3, true);
+        const blot = tfbm(u + 3.1, v + 7.7, BASE, 4, false);
+        const strata = 0.5 + 0.5 * Math.sin((v * 2.2 + blot * 2.5) * Math.PI);
+        const big = tfbm(u * 0.5 + 1.7, v * 0.5, BASE * 0.5, 4, false);
+        const rock = 0.2 + 0.3 * blot + 0.28 * big + 0.34 * Math.pow(crack, 4) - 0.14 * strata;
+        // Grass: clumpy patches with fine speckle.
+        const clump = tfbm(u * 2 + 11, v * 2, BASE * 2, 4, false),
+          speck = tnoise(u * 16 + 5, v * 16, BASE * 16);
+        const grass = 0.32 + 0.56 * clump + 0.12 * speck;
+        // Snow: soft wind ripples.
+        const rip = 0.5 + 0.5 * Math.sin((u * 3 + tfbm(u, v + 9, BASE, 3, false) * 3) * Math.PI);
+        const snow = 0.45 + 0.25 * rip * tfbm(u + 20, v, BASE, 3, false) + 0.2 * tnoise(u * 12, v * 12 + 3, BASE * 12);
+        const i = (y * SIZE + x) * 4;
+        img.data[i] = Math.max(0, Math.min(255, rock * 255));
+        img.data[i + 1] = Math.max(0, Math.min(255, grass * 255));
+        img.data[i + 2] = Math.max(0, Math.min(255, snow * 255));
+        img.data[i + 3] = 255;
+      }
     g.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(cv);
-    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = E.MAX_ANISO; t.swShared = true;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = E.MAX_ANISO;
+    t.swShared = true;
     return t;
   })();
 
@@ -91,33 +121,56 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
     const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 8, specular: new THREE.Color(0x0a0a0a) });
     m.extensions = { derivatives: true };
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { tDetail: { value: detailTex }, uScaleA: { value: o.scaleA }, uScaleB: { value: o.scaleB }, uFade: { value: o.fade },
-        uBumpK: { value: o.bump }, uBump: SHARED.uBump });
-      sh.vertexShader = 'varying vec3 vGPos; varying vec3 vGNor;\n' + sh.vertexShader.replace('#include <project_vertex>',
-        '#include <project_vertex>\n  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNor = normalize(mat3(modelMatrix) * objectNormal);');
-      sh.fragmentShader = PARS + sh.fragmentShader
-        .replace('#include <map_fragment>', DETAIL)
-        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-  if (uBump * uBumpK > 0.0) { float hb = hA; normal = gPerturb(-vViewPosition, normal, vec2(dFdx(hb), dFdy(hb)) * uBump * uBumpK * gFade * (0.25 + 0.75 * steep)); }`);
+      Object.assign(sh.uniforms, {
+        tDetail: { value: detailTex },
+        uScaleA: { value: o.scaleA },
+        uScaleB: { value: o.scaleB },
+        uFade: { value: o.fade },
+        uBumpK: { value: o.bump },
+        uBump: SHARED.uBump
+      });
+      sh.vertexShader =
+        'varying vec3 vGPos; varying vec3 vGNor;\n' +
+        sh.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNor = normalize(mat3(modelMatrix) * objectNormal);'
+        );
+      sh.fragmentShader =
+        PARS +
+        sh.fragmentShader.replace('#include <map_fragment>', DETAIL).replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+  if (uBump * uBumpK > 0.0) { float hb = hA; normal = gPerturb(-vViewPosition, normal, vec2(dFdx(hb), dFdy(hb)) * uBump * uBumpK * gFade * (0.25 + 0.75 * steep)); }`
+        );
     };
     m.customProgramCacheKey = () => 'gh-terrain-v1';
     return m;
   }
   // Each terrain or rock mesh keeps its cheap Low material and gets a High one; setQuality swaps them.
   const swaps = [];
-  X.applyTo = (mesh, which) => { const hi = X.terrainMaterial(which); swaps.push({ mesh, lo: mesh.material, hi }); if (X.quality === 'high') mesh.material = hi; };
+  X.applyTo = (mesh, which) => {
+    const hi = X.terrainMaterial(which);
+    swaps.push({ mesh, lo: mesh.material, hi });
+    if (X.quality === 'high') mesh.material = hi;
+  };
   function swapAll() {
     for (let i = swaps.length - 1; i >= 0; i--) {
       const w = swaps[i];
-      let o = w.mesh; while (o.parent) o = o.parent;
-      if (o !== scene) { swaps.splice(i, 1); continue; }
+      let o = w.mesh;
+      while (o.parent) o = o.parent;
+      if (o !== scene) {
+        swaps.splice(i, 1);
+        continue;
+      }
       w.mesh.material = X.quality === 'high' ? w.hi : w.lo;
     }
   }
-  X.terrainMaterial = which => which === 'far'
-    ? terrainMaterial({ scaleA: 1 / 90, scaleB: 1 / 30, fade: 6000, bump: 0 })
-    : which === 'rock' ? terrainMaterial({ scaleA: 1 / 24, scaleB: 1 / 9, fade: 600, bump: 1.8 })
-      : terrainMaterial({ scaleA: 1 / 30, scaleB: 1 / 11, fade: 700, bump: 1.3 });
+  X.terrainMaterial = which =>
+    which === 'far'
+      ? terrainMaterial({ scaleA: 1 / 90, scaleB: 1 / 30, fade: 6000, bump: 0 })
+      : which === 'rock'
+        ? terrainMaterial({ scaleA: 1 / 24, scaleB: 1 / 9, fade: 600, bump: 1.8 })
+        : terrainMaterial({ scaleA: 1 / 30, scaleB: 1 / 11, fade: 700, bump: 1.3 });
 
   /* ---------- Post-processing ---------- */
   const FINAL = {
@@ -136,20 +189,25 @@ void main() {
   gl_FragColor = vec4(c, 1.0);
 }`
   };
-  let composer = null, bloom = null;
+  let composer = null,
+    bloom = null;
   function buildComposer() {
     if (composer || !THREE.EffectComposer || !THREE.RenderPass || !THREE.UnrealBloomPass || !THREE.ShaderPass) return composer;
     try {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
-      const rt = renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget
-        ? new THREE.WebGLMultisampleRenderTarget(size.x, size.y, opts) : new THREE.WebGLRenderTarget(size.x, size.y, opts);
+      const rt =
+        renderer.capabilities.isWebGL2 && THREE.WebGLMultisampleRenderTarget
+          ? new THREE.WebGLMultisampleRenderTarget(size.x, size.y, opts)
+          : new THREE.WebGLRenderTarget(size.x, size.y, opts);
       composer = new THREE.EffectComposer(renderer, rt);
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloom = new THREE.UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.32, 0.55, 0.86);
       composer.addPass(bloom);
       composer.addPass(new THREE.ShaderPass(FINAL));
-    } catch (e) { composer = null; }
+    } catch (e) {
+      composer = null;
+    }
     return composer;
   }
   function resize() {
@@ -170,7 +228,13 @@ void main() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? (MOBILE ? 1.5 : 1.5) : 1));
     renderer.setSize(window.innerWidth, window.innerHeight, false);
     const ms = high ? 2048 : 1024;
-    if (sun.shadow.mapSize.x !== ms) { sun.shadow.mapSize.set(ms, ms); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+    if (sun.shadow.mapSize.x !== ms) {
+      sun.shadow.mapSize.set(ms, ms);
+      if (sun.shadow.map) {
+        sun.shadow.map.dispose();
+        sun.shadow.map = null;
+      }
+    }
     if (high) buildComposer();
     swapAll();
     resize();

@@ -1,0 +1,60 @@
+# How the game flies
+
+This explains the simulation in plain words, with the file and function to open for each part. It describes the simulator (`src/`). The arcade game (`arcade/src/`) is the older, simpler copy of the same loop: same order, fewer parts.
+
+Units everywhere in the code: metres, seconds, metres per second, radians (multiply by `DEG` to write degrees). Up is +y. Gravity `G` is 9.81 m/s². Speeds shown on screen are converted for display only (`src/ui/settings.js`).
+
+## 1. One frame
+
+`frame(t)` in `src/app/main-loop.js` runs once per screen refresh (about 60 times a second). The time step `dt` is the time since the last frame, capped at 0.05 s so a stutter can't throw the glider.
+
+1. **Input.** `readInput(dt)` (`src/input/devices.js`) turns touch, tilt, mouse, keys or a controller into `input.roll` and `input.pitch`, each from -1 to +1. Positive pitch is pulling the bar in (faster).
+2. **Simulation, repeated `simSpeed` times** (1x, 2x, 5x or 10x). Each pass:
+   - the wind clock moves on, the world updates (`E.update`), and the launch wind is set;
+   - the VG rope moves (`src/sim/vg.js`);
+   - then, by game state: standing at launch waits for a tap (`src/sim/launch.js`), the ramp run steps (`stepLaunch`), or the glider flies one step (`step(dt)`, section 2);
+   - while flying: the tow (if any), the dev control trace, then the ground check. `measureProx()` (`src/sim/collision.js`) returns below zero when the glider touches something; that is a landing (`land()`, `src/sim/landing.js`) where the world allows it, otherwise a crash (`crash()`, `src/sim/scoring.js`);
+   - still flying: score, gates, pickups, cross-country turnpoints, controller rumble and hints.
+3. **Drawing.** The pilot's pose, the 3D glider and pilot (`src/render/glider-model.js`), crash effects, the ground shadow, the rival pilots, the camera (chase, helmet, watch, drone or analysis), the sun, the HUD, sound, streamers, and finally `SW.gfx.render()`.
+
+Nothing in step 3 changes the flight. Visual-only effects (wing wobble on launch, the smoothed wing at 5x and 10x, g-force effects) are marked as such in their comments.
+
+## 2. One flight step
+
+`step(dt)` in `src/sim/flight.js`. The glider's state lives in `S` (`src/sim/flight-state.js`): position `S.pos`, attitude quaternion `S.q`, direction of travel `S.vdir`, airspeed `S.v`, and many flags. The glider's numbers live in `GL` (section 3).
+
+In order (each step is its own function, listed in the comment above `step()`):
+
+1. **Read the attitude.** Bank and flight-path angle (`gam`, nose up positive) come from the glider's body axes.
+2. **Stall.** Below the stall speed the wing first goes light (`S.lightSt`: it mushes, the nose drops, you keep control). About 12% slower, or after 2 s in a light stall, it fully stalls (`S.stalled`). A full stall that is held while banked and pulled up turns into a flat spin (`stepSpin`). Recovery needs speed above `V_RECOVER` and the nose down.
+3. **Shape the controls.** The raw bar is softened for the situation: just off launch, upright on final, stalled, at high sim speeds, and so on. Each softening has its own comment.
+4. **Roll.** The bar sets a target bank (`tgtB`): up to `GL.bankMax`, and at speed with full roll up to `GL.hardBank`. The bank moves toward it at `GL.rollGain`, never faster than `GL.rollMax` rad/s. Wingovers (`src/sim/wingover.js`), loops and barrel rolls take over the roll and pitch when they are on.
+5. **Pitch.** The bar commands an airspeed, not an attitude: pushed out asks for slower than trim (down to `GL.vSlow`), pulled in asks for faster. The nose target is the glide angle at the current speed plus a correction for being too fast or too slow (`GL.kV`, `GL.kVd`, in degrees per m/s), kept between `-GL.maxDn` and `GL.maxUp`. The nose moves toward that target at `GL.pGain`, capped at `GL.pRate` rad/s. Faster than commanded zooms up; slower dives.
+6. **Turn.** The heading turns with the bank, like a real coordinated turn: rate = g × sin(bank) / speed × `TURN` (the glider's `turn` number). A slipping turn turns less and sinks more.
+7. **Speed.** `S.v` changes by gravity along the path minus drag: `dv/dt = -G × vdir.y - drag`.
+   Drag comes from the glider's published sink-rate curve (its polar): `sink(v) = pa / v + pb × v³`, fitted through two real points (`fitPolar` in `src/config/gliders.js`). Drag is `G × sink(v) / v`, with the first (induced) part multiplied by the load in a bank or pull-up. Above the glider's never-exceed speed, `GL.dragHi` adds a steep extra drag. So a glider in a steady glide flies exactly its real glide ratio at every speed.
+8. **Up and down.** The velocity is the speed along the path, then: rising air from the world (`E.liftAt`, section 4), extra sink in a wingover, a stall (`GL.stallSink`), mushing or slipping, the flare's balloon and parachute (`src/sim/landing.js`), and a sideways slide in a slipping turn.
+9. **Move.** Position moves by the velocity, then the whole air mass carries it with the wind (`windAt`, `src/sim/wind.js`). Ground speed is worked out from both.
+10. **Vario.** A total-energy vario: climb rate plus the height that speed gained or lost is worth, so diving and zooming don't show as lift.
+
+The ramp run (`stepLaunch`) is separate: it runs the pilot down the ramp and hands over to `step` at the lip with a dive whose depth depends on the wind and `GL.ldK`.
+
+## 3. Glider numbers
+
+Every glider is one entry in `GLIDERS` in `src/config/gliders.js`. The guide above that table says what each field means, its units, the values in use and what moves with it. `applyGlider()` derives the rest (trim speed, best-glide speed, top speed, the polar's `pa` and `pb`), and `src/sim/vg.js` blends between loose and full VG on the gliders that have it.
+
+## 4. Lift and wind
+
+- **Wind:** `src/sim/wind.js`. The day's wind level (`WLEVELS`), how it grows with height, gusts and turbulence.
+- **Ridge lift:** `src/world/ridge-lift.js`. Air pushed up where the wind meets a slope; its tuning block says what each number does.
+- **Thermals:** each world builds its own (`src/world/worlds/*.js`, the `mkTh` helpers), read through `liftRaw` in `src/world/engine-world.js`. Lift fades out at cloud base (`src/world/cloud-base.js`).
+- `E.liftAt(position)` adds them up and is what the flight step reads.
+
+## 5. Changing the feel safely
+
+1. Change one number at a time, in the glider table or the named constant at the top of the file.
+2. Run the checks from the repo root:
+   - `node tests/smoke.cjs`: every script loads and each glider flies off the ramp.
+   - `node tests/controls.cjs`: each glider flies the same scripted bar inputs; the trace must match `tests/golden/controls.json`.
+3. If the controls test fails, the feel changed. If you meant it to, run `node tests/controls.cjs . --update` and commit the new golden file with the change, saying what changed and why.
+4. Fly it. Numbers can't tell you how it feels on a phone.

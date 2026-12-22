@@ -1,4 +1,4 @@
-/* Ground Horny: the milk run corridor (2026-12-15, Jay: "the terrain the full length of the route should as closely mimic the real life terrain
+/* Ground Horny: the milk run corridor (2026-12-15, the owner: "the terrain the full length of the route should as closely mimic the real life terrain
    as possible"; "not bigger than needed for the route to and from"). Real ground within 5 km of both milk run routes (Henson's Gap <-> Lookout),
    in Lookout's real frame (origin 34.89604 N, -85.44618 W; a = metres along compass 30, c = along compass 120), on a 40 m grid
    (the finest the streamed terrain draws) on the region file's grid. Elevation: AWS Terrain Tiles zoom 13 (USGS 3DEP in the US), each cell

@@ -1,4 +1,17 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!-- The game's icon, drawn in src/icons/icon.svg (tools/make-icons.cjs makes the PNG sizes). These lines must stay inside the head:
+     browsers ignore an icon or a manifest further down. svg: browser tabs; png 32: older browsers; 180: iPhone and iPad home screens; the manifest:
+     name and icon of an Android home screen shortcut. -->
+<link rel="icon" href="src/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="src/icons/icon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="src/icons/icon-180.png">
+<link rel="manifest" href="src/icons/manifest.webmanifest">
+</head><body>
+<!-- Sink or Soar: the page that loads the game.
+     What is here, top to bottom: the page boilerplate, the HUD and every menu screen as plain HTML (the scripts fill and show them),
+     the start-up script that picks the graphics profile, three.js r128 and Sky.js from their CDNs, then every game script in load order.
+     All game scripts share one global scope, so the order of the <script src> lines matters: a file can only use what loaded before it
+     when it first runs. README.md lists the order by area; each file's header says what it uses and what uses it. -->
 <meta name="theme-color" content="#1f4f86">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sink or Soar</title>
@@ -46,6 +59,7 @@
           <span class="eyebrow">USA</span>
           <p class="fine">Real mountains. Lookout and Henson's Gap: ridge lift, thermals, cross-country and competitions.</p>
           <div class="usaPick"><button class="btn usaComp" id="btnComp"><span class="flyT">COMPETITION</span><span class="opt-s" id="compSub">a task a day, points add up</span></button>
+          <button class="btn ghost compEnd" id="btnCompEndHome" hidden aria-label="End this competition">END</button>
           <button class="btn ghost" id="btnSim"><span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">pick site, flight type, glider and wind</span></button></div>
           <button class="btn ghost" id="btnFlyLast" title="Launch with your last setup"><span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span></button>
         </div>
@@ -99,8 +113,9 @@
       <span class="eyebrow">COMPETITION</span>
       <h2 id="compHead">Competition</h2>
       <div class="compTop"><p class="compState" id="compState" aria-live="polite"></p></div>
+      <div class="pick"><span>LENGTH</span><div class="row" id="compKind" role="radiogroup" aria-label="Competition length" style="gap:8px"></div></div>
       <div class="pick"><span>CLASS</span><div class="row" id="compCls" role="radiogroup" aria-label="Competition class" style="gap:8px"></div></div>
-      <div class="pick"><span>SITE</span><div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap:8px"></div></div>
+      <div class="pick" id="compSiteRow"><span>SITE</span><div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap:8px"></div></div>
       <div class="pick"><span>GLIDER</span><div class="row" id="compGl" role="radiogroup" aria-label="Competition glider" style="gap:8px"></div></div>
       <p class="fine" id="compOthers"></p>
       <div class="row" id="compRestartRow" style="gap:8px"></div>
@@ -115,7 +130,6 @@
         <label class="toggle"><input type="checkbox" id="optVario"> Vario sound</label>
         <label class="toggle"><input type="checkbox" id="optVib"> Vibration (g-force)</label>
         <label class="toggle"><input type="checkbox" id="optInvert"> Invert pull in / push out</label>
-        <label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label>
       </div>
       <div class="pick" id="padRow"><span>CONTROLLER</span><div class="row" style="gap:8px;align-items:center"><span id="padStat" class="mut">No controller found. Press a button on it.</span>
         <select id="padSens" aria-label="Controller stick sensitivity"><option value="soft">Soft sticks</option><option value="normal">Normal sticks</option><option value="sharp">Sharp sticks</option></select>
@@ -134,6 +148,7 @@
       <button class="btn ghost" id="btnStepNext">NEXT</button>
       <button class="btn" id="btnFly">LAUNCH</button>
       <button class="btn" id="btnCompGo" hidden>START</button>
+      <button class="btn ghost compEnd" id="btnCompEnd" hidden>END</button>
     </div>
   </div>
 </div>
@@ -144,7 +159,6 @@
     <h2>Catch your breath</h2>
     <p class="lede" id="calibNote">Recalibrate sets the way you are holding the phone right now as level flight.</p>
     <div class="row"><label class="toggle"><input type="checkbox" id="optInvert2"> Invert pull in / push out</label></div>
-    <div class="row"><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
     <div class="row">
       <button class="btn" id="btnResume">RESUME</button>
       <button class="btn ghost" id="btnCalib">RECALIBRATE</button>
@@ -181,8 +195,10 @@
       <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
+    <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone: left thumb and right thumb on each half of the screen</label></div>
     <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons: on-screen buttons set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
+    <div class="row" id="gfxDevRow" hidden><span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span><div class="row" id="gfxDevPick" style="gap:8px"></div><span class="fine" id="gfxDevNote"></span></div>
     <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> FPS meter: average and slowest 1% of frames over the last 5 s (docs/PERFORMANCE.md)</label></div>
     <div class="row"><button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button></div>
   </div>
@@ -253,9 +269,11 @@
   let pick = null;
   try {
     const q = new URLSearchParams(location.search).get('gfx');
-    if (q === 'phone' || q === 'full') { localStorage.setItem('groundhorny.profile', q); pick = q; }
-    else if (q === 'auto') localStorage.removeItem('groundhorny.profile');
-    if (!pick) pick = localStorage.getItem('groundhorny.profile');
+    if (!pick) {
+      if (q === 'phone' || q === 'full') { localStorage.setItem('groundhorny.profile', q); pick = q; }
+      else if (q === 'auto') localStorage.removeItem('groundhorny.profile');
+      if (!pick) pick = localStorage.getItem('groundhorny.profile');
+    }
   } catch (e) { /* storage blocked: automatic pick */ }
   if (pick !== 'phone' && pick !== 'full') {
     const mm = q => !!(window.matchMedia && matchMedia(q).matches);
@@ -263,6 +281,12 @@
     const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
     pick = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
   }
+  // (DEV: what this device gets when nothing is picked)
+  window.SW_AUTO_PROFILE = (() => {
+    const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+    return (mm('(pointer:coarse)') && !mm('(any-pointer:fine)')) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
+  })();
   if (pick === 'phone') { window.SW_PROFILE = 'phone'; document.documentElement.classList.add('sw-phone'); }
 })();
 </script>

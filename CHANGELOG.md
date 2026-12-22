@@ -2,13 +2,26 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 478r (2026-12-22): competition lengths and recovery days, a level stance on launch, the game's icon
+
+DEV Builds 465 to 478 on top of 464.1r, at the owner's word after trying them. Held back on DEV: the Milk Run, the graphics level picker, and the rougher fall out of a thermal (to be tested first).
+
+- The game's own icon for browser tabs and phone home screens: a glider leaving the ramp at Lookout. Screenshots of the game in the README.
+- Competitions: 5 days or 7 at one site, or 14 (Lookout's seven tasks, then Henson's Gap's seven); a small END beside CONTINUE; a seventh task at Henson's Gap for each class; the NEXT button fixed.
+- Competition crashes cost days: a broken tube 1 day, an injury 3 (and no points that day), a destroyed glider ends your competition. The other pilots fly the days you miss and follow the same rules.
+- Launch: standing in calm wind the wing is held about level; off the ramp in light wind the nose stays near the horizon (high wind as before).
+- The pilot: legs out on the ground and on final, folding into the harness prone; the upright pilot hangs lower; a crouch and stand-up at touchdown. The other pilots stand while they wait, walk up and run, and after landing, and their gliders look like yours.
+- Fuller wind sound that swells into the headwind as you turn.
+- Controller: hold A for 2x, B for 5x, Y for 10x. Show thermals and Show ridge lift moved to the DEV screen.
+- Helmet cam flights show the pilot's body in the highlights and the analysis. The code is laid out and commented for reading.
+
 ## Build 464.1r (2026-12-22): no landscape lock
 
 - Starting a flight no longer forces the phone sideways (simulator and Arcade). Full screen stays; the game follows however the phone is held, and can be turned mid-flight. Pause > SET LEVEL re-levels the tilt steering after a turn.
 
 ## Build 464r (2026-12-22): south valley tasks, home page
 
-DEV Builds 463 and 464 on top of 462r, at Jay's word after trying them.
+DEV Builds 463 and 464 on top of 462r, at the owner's word after trying them.
 
 - Six new Lookout tasks south down the valley past Cloudland Canyon: Sport Cloudland Canyon (15 km), South valley (18 km), Cloudland and Sand Mountain (18 km); Open Far south brow (27 km), South valley and Sand Mountain (27 km), South triangle (32 km). All goal at the LZ.
 - 30 more thermals south of Cloudland (valley floor, brow, the plateau behind it and Sand Mountain), drawn on their own random numbers so every older thermal keeps its place.
@@ -17,7 +30,7 @@ DEV Builds 463 and 464 on top of 462r, at Jay's word after trying them.
 
 ## Build 462r (2026-12-22): competition page
 
-DEV Builds 459 to 462 on top of 458r, at Jay's word after trying them.
+DEV Builds 459 to 462 on top of 458r, at the owner's word after trying them.
 
 - The USA card now offers two choices: COMPETITION (red) and CUSTOM FLIGHT (site, flight type, glider and wind, as before).
 - Competition has its own page: where your competition stands, class, site and glider picks, the other pilots, restart, and a short "how it works".
@@ -26,14 +39,14 @@ DEV Builds 459 to 462 on top of 458r, at Jay's word after trying them.
 
 ## Build 458r (2026-12-22): aerotow
 
-DEV Builds 457 and 458 on top of 456r, at Jay's word after trying them.
+DEV Builds 457 and 458 on top of 456r, at the owner's word after trying them.
 
 - Free flight and freestyle: a new LAUNCH choice on the Glider and wind page, From launch (default) or Aerotow. Aerotow starts on tow behind the Dragonfly 2000 ft over launch; a tap releases. Free-flight points count from the release, and tow runs keep their own bests (not listed in MY BESTS yet).
 - The tow plane flies 2.4 m below the glider's keel (was 6 m above), so the horizon crosses it between its wheels and its wing.
 
 ## Build 456r (2026-12-22): controller, helmet cam and Henson's map
 
-DEV Builds 437 to 456, on top of 436.2r, at Jay's word after his test flights of DEV 454 and 456. The Milk Run stays off and Lookout race mode stays off. Adds about 0.5 MB, mostly the Henson's map.
+DEV Builds 437 to 456, on top of 436.2r, at the owner's word after their test flights of DEV 454 and 456. The Milk Run stays off and Lookout race mode stays off. Adds about 0.5 MB, mostly the Henson's map.
 
 - Controller: finer stick centre with a softer first nudge, full stick reaches full bank; hold A for 5x and B for 10x, D-pad left for 2x; triggers move the VG while held, bumpers step it; menus work from the controller; rumble follows the phone's vibration; twin stick rebuilt as two hands on the bar. Controller options are in SETTINGS for everyone, with SET UP BUTTONS for controllers that don't use the standard layout (some Bluetooth pads).
 - Bar: one smoothing path for every input; easing off a held input follows in about 0.35 s. Stick up now pushes out, like W and as HOW TO FLY says.
@@ -46,13 +59,13 @@ DEV Builds 437 to 456, on top of 436.2r, at Jay's word after his test flights of
 
 ## Build 436.2r (2026-12-22): feedback form
 
-Build 436.1r with one change, at Jay's ask.
+Build 436.1r with one change, at the owner's ask.
 
 - Main menu: NO GITHUB ACCOUNT? USE THE FORM opens the pilot feedback Google Form, for pilots without a GitHub account (docs/FEEDBACK-FORM.md). The GitHub issue form no longer lists the Milk Run as a site.
 
 ## Build 436.1r (2026-12-22): Milk Run off
 
-Build 436r with one change, at Jay's ask.
+Build 436r with one change, at the owner's ask.
 
 - The Milk Run task is off in this build: it no longer shows in the menus or the scoreboard, and a player whose last pick was the Milk Run starts on the open competition at their last site. One switch turns it back on (`milkRun` in `SW.FEAT`, src/util/util.js). The joined map and its lift are unchanged.
 

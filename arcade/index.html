@@ -1,4 +1,14 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!-- The game's icon, drawn in src/icons/icon.svg (tools/make-icons.cjs makes the PNG sizes). These lines must stay inside the head:
+     browsers ignore an icon or a manifest further down. svg: browser tabs; png 32: older browsers; 180: iPhone and iPad home screens; no manifest, so a
+     shortcut to the Arcade opens the Arcade. -->
+<link rel="icon" href="../src/icons/icon-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="../src/icons/icon.svg" sizes="any" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../src/icons/icon-180.png">
+</head><body>
+<!-- Sink or Soar Arcade: the page that loads the arcade game (the older, simpler game that lives beside the simulator).
+     Same layout as the simulator's index.html: page boilerplate, HUD and menus as plain HTML, three.js r128 and Sky.js from CDNs, then
+     every arcade script in load order. All scripts share one global scope, so the order of the <script src> lines matters. -->
 <meta name="theme-color" content="#1f4f86">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Sink or Soar: Europe</title>

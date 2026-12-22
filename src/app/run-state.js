@@ -1,48 +1,164 @@
 /* Game state machine variable, race/free mode, run bookkeeping, score object, resetRun().
-   Game script part 11/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: modes/comp.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
+     render/gfx.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
+   Used by: 29 other files (most of the game).
+*/
 'use strict';
-  let state = 'menu', mode = ['free', 'trick', 'race', 'comp', 'comps', ...SW.SPORT, ...SW.OPEN, ...SW.MILK].includes(store.get('mode')) ? store.get('mode') : 'comp', worldKey = SW.worlds[store.get('world')] ? store.get('world') : 'lookout'; // first launch: Lookout, open competition (Jay, 2026-12-13)
-  let landed = false, elapsed = 0, penalty = 0, nextGate = 0, hits = 0, countT = 0, prevState = 'flying', crashCause = '';
-  const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0 };
-  const gates = () => E.gates;
-  const racing = () => mode === 'race', isComp = () => mode === 'comp' || mode === 'comps', xcMode = () => isComp() || SW.SPORT.includes(mode) || SW.OPEN.includes(mode) || SW.MILK.includes(mode); // SW.OPEN = the open class tasks, comp = all of them in turn (src/modes/comp.js)
-  // A mode this world can fly (cross-country needs the world's task)
-  const modeOK = m => (m !== 'race' || !!(SW.worlds[SW.menuWorld || worldKey] || {}).race) && (m !== 'xc' || !!SW.xc.task) && (!SW.MILK.includes(m) || SW.xc.has(m)) && (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) && (m !== 'comp' || SW.OPEN_COMP.slice(0, 5).every(k => SW.xc.has(k))) && (m !== 'comps' || SW.SPORT_COMP.slice(0, 5).every(k => SW.xc.has(k)));
+let state = 'menu',
+  mode = ['free', 'trick', 'race', 'comp', 'comps', ...SW.SPORT, ...SW.OPEN, ...SW.MILK].includes(store.get('mode'))
+    ? store.get('mode')
+    : 'comp',
+  worldKey = SW.worlds[store.get('world')] ? store.get('world') : 'lookout'; // first launch: Lookout, open competition
+let landed = false,
+  elapsed = 0,
+  penalty = 0,
+  nextGate = 0,
+  hits = 0,
+  countT = 0,
+  prevState = 'flying',
+  crashCause = '';
+const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0 };
+const gates = () => E.gates;
+const racing = () => mode === 'race',
+  isComp = () => mode === 'comp' || mode === 'comps',
+  xcMode = () => isComp() || SW.SPORT.includes(mode) || SW.OPEN.includes(mode) || SW.MILK.includes(mode); // SW.OPEN = the open class tasks, comp = all of them in turn (src/modes/comp.js)
+// A mode this world can fly (cross-country needs the world's task)
+const modeOK = m =>
+  (m !== 'race' || !!(SW.worlds[SW.menuWorld || worldKey] || {}).race) &&
+  (m !== 'xc' || !!SW.xc.task) &&
+  (!SW.MILK.includes(m) || SW.xc.has(m)) &&
+  (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) &&
+  (m !== 'comp' || SW.OPEN_COMP.slice(0, 5).every(k => SW.xc.has(k))) &&
+  (m !== 'comps' || SW.SPORT_COMP.slice(0, 5).every(k => SW.xc.has(k)));
 
-  /* The pilot back at the start, standing ready: also used for another launch attempt the same day (blown launch in cross-country). */
-  function resetPilot() {
-    camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0; finK = 0;
-    resetVG(); // launch with the VG loose
-    S.landAnim = null; S.landKind = null; S.noseUp = 0; S.fl = 0; S.dart = false; S.injured = false;
-    ffReset(); clearWhack(); CRASH.reset(); // a mended glider (src/render/crash-fx.js)
-    const st = E.world.start;
-    S.heading.set(st.dx, 0, st.dz).normalize(); S.gs = 0;
-    // Cliff launch where the world has an edge in front of the start (not on a ramp world such as Lookout, which has runLen).
-    S.edgeD = st.runLen ? -1 : U.findEdge(E.groundAt, st.x, st.z, S.heading.x, S.heading.z); S.launchT = 0;
-    const stand = Math.max(0, S.edgeD - 1.2), sx = st.x + S.heading.x * stand, sz = st.z + S.heading.z * stand;
-    S.launchG = E.gridH(sx, sz);
-    S.pos.set(sx, S.launchG + 2.7, sz); updateWind(); newLaunchCycle(); placeStreamer();
-    const yaw = Math.atan2(-S.heading.x, -S.heading.z);
-    S.lA = S.lA || 0; S.q.setFromEuler(new THREE.Euler(runAtt() * DEG, yaw, 0, 'YXZ')); // already at the launch attitude on the ramp (Jay: no snap on the first tap)
-    S.vdir.copy(S.heading); S.upright = false; S.v = 0; S.runD = 0; S.airT = 0; S.vario = 0; S.lift = 0; S.prevV = 0; S.climb = 0; S.maxV = 0; S.prox = 99; S.agl = 0; S.loopAcc = 0; S.rollAcc = 0; S.loopOn = false; S.vHold = 0; S.vPeak = 0; S.stallT = 0; S.pose = 0; S.stalled = false; S.spin = 0; S.spinRec = 0; S.spinAcc = 0; S.diveT = 0; S.pushT = 0; S.dvMem = 0; S.vhRel = 0; S.ldT0 = 0; S.runAtt = null; S.runVy = 0; S.pdT = 0; S.pushMem = 0; S.pdK = 0; S.lightSt = 0; S.lightStall = false; S.swoopDive = false; S.acroT = 0; S.rkK = 0; S.ldT = 0; S.lwK = 0; S.rollOn = false; woReset();
-    snapCamera();
-  }
-  /* Spectator mode (src/modes/spectate.js): following another pilot. from = the state you left (ready, flying, landed, crashed), i = the pilot,
+/* The pilot back at the start, standing ready: also used for another launch attempt the same day (blown launch in cross-country). */
+function resetPilot() {
+  resetFallout(); // (src/sim/wind.js)
+  camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
+  finK = 0;
+  resetVG(); // launch with the VG loose
+  S.landAnim = null;
+  S.landKind = null;
+  S.noseUp = 0;
+  S.fl = 0;
+  S.dart = false;
+  S.injured = false;
+  S.crashTier = 0; // (the last crash's tier: src/sim/scoring.js crash)
+  ffReset();
+  clearWhack();
+  CRASH.reset(); // a mended glider (src/render/crash-fx.js)
+  const st = E.world.start;
+  S.heading.set(st.dx, 0, st.dz).normalize();
+  S.gs = 0;
+  // Cliff launch where the world has an edge in front of the start (not on a ramp world such as Lookout, which has runLen).
+  S.edgeD = st.runLen ? -1 : U.findEdge(E.groundAt, st.x, st.z, S.heading.x, S.heading.z);
+  S.launchT = 0;
+  const stand = Math.max(0, S.edgeD - 1.2),
+    sx = st.x + S.heading.x * stand,
+    sz = st.z + S.heading.z * stand;
+  S.launchG = E.gridH(sx, sz);
+  S.pos.set(sx, S.launchG + 2.7, sz);
+  updateWind();
+  newLaunchCycle();
+  placeStreamer();
+  const yaw = Math.atan2(-S.heading.x, -S.heading.z);
+  S.lA = S.lA || 0;
+  S.q.setFromEuler(new THREE.Euler(standAtt() * DEG, yaw, 0, 'YXZ')); // already at the standing attitude on the ramp (no snap on the first tap)
+  S.vdir.copy(S.heading);
+  S.upright = false;
+  S.v = 0;
+  S.runD = 0;
+  S.airT = 0;
+  S.vario = 0;
+  S.lift = 0;
+  S.prevV = 0;
+  S.climb = 0;
+  S.maxV = 0;
+  S.prox = 99;
+  S.agl = 0;
+  S.loopAcc = 0;
+  S.rollAcc = 0;
+  S.loopOn = false;
+  S.vHold = 0;
+  S.vPeak = 0;
+  S.stallT = 0;
+  S.pose = 0;
+  S.stalled = false;
+  S.spin = 0;
+  S.spinRec = 0;
+  S.spinAcc = 0;
+  S.diveT = 0;
+  S.pushT = 0;
+  S.dvMem = 0;
+  S.vhRel = 0;
+  S.ldT0 = 0;
+  S.runAtt = null;
+  S.runVy = 0;
+  S.pdT = 0;
+  S.pushMem = 0;
+  S.pdK = 0;
+  S.lightSt = 0;
+  S.lightStall = false;
+  S.swoopDive = false;
+  S.acroT = 0;
+  S.rkK = 0;
+  S.ldT = 0;
+  S.lwK = 0;
+  S.rollOn = false;
+  woReset();
+  snapCamera();
+}
+/* Spectator mode (src/modes/spectate.js): following another pilot. from = the state you left (ready, flying, landed, crashed), i = the pilot,
      dayOn = you sat out at the start, so the day clock runs on while you stand there, pending = the result screen held back while you watch. */
-  const WATCH = { on: false, free: false, from: null, i: 0, auto: true, dayOn: false, pending: null, started: false };
-  let launchTries = 0; // blown launches so far today (cross-country: 3 attempts a day, Jay 2026-12-12)
-  function resetRun() {
-    { // competition days bring their own wind (SW.comp.wind); any other flight goes back to the wind picked in the menu
-      const st = store.get('windLevel'), lv = isComp() ? SW.comp.wind() : SW.MILK.includes(mode) ? 2 : st !== null && WLEVELS[+st] ? +st : wind.level; // milk run: always Medium, straight in at both ridges (Jay: the best day)
-      if (lv !== wind.level) { wind.level = lv; wind.on = lv > 0; }
-      wind.rollDay(lv, SW.MILK.includes(mode)); // the day's wind direction: sometimes cross (not the milk run: straight in, Jay)
+const WATCH = { on: false, free: false, from: null, i: 0, auto: true, dayOn: false, pending: null, started: false };
+let launchTries = 0; // blown launches so far today (cross-country: 3 attempts a day)
+function resetRun() {
+  {
+    // competition days bring their own wind (SW.comp.wind); any other flight goes back to the wind picked in the menu
+    const st = store.get('windLevel'),
+      lv = isComp() ? SW.comp.wind() : SW.MILK.includes(mode) ? 2 : st !== null && WLEVELS[+st] ? +st : wind.level; // milk run: always Medium, straight in at both ridges (the best day)
+    if (lv !== wind.level) {
+      wind.level = lv;
+      wind.on = lv > 0;
     }
-    { const milk = SW.MILK.includes(mode); SW.gfx.lite(milk); E.treeFar = milk || SW.FEAT.nearTreesOnly ? 4000 : 0; } // (the phone build: trees within 4 km always) // the milk run: lighter graphics (Jay, 2026-12-13)
-    if (E.world && E.world.newFlight) E.world.newFlight(); // a new thermal layout every flight (Lookout: docs/THERMALS.md)
-    resetPilot(); launchTries = 0;
-    elapsed = 0; penalty = 0; nextGate = 0; hits = 0; crashCause = ''; flogReset(); hlReset();
-    Object.assign(score, { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0, wos: 0 }); fsReset(); trickReps = {}; // (freestyle swoops: src/modes/freestyle.js)
-    E.resetPickups(); SW.xc.reset(); SW.rivals.order = isComp() ? SW.comp.order() : null; SW.rivals.outNames = isComp() ? SW.comp.out() : []; SW.rivals.reset(); rivalT = 0; lastPlace = 0; WATCH.on = false; WATCH.free = false; WATCH.dayOn = false; WATCH.pending = null; document.body.classList.remove('watching'); startBeep = 0; landed = false;
-    gates().forEach(g => { g.state = 'todo'; g.prevS = -1; });
-    snapCamera();
+    wind.rollDay(lv, SW.MILK.includes(mode)); // the day's wind direction: sometimes cross (not the milk run: straight in, the owner)
   }
+  {
+    const milk = SW.MILK.includes(mode);
+    SW.gfx.lite(milk);
+    E.treeFar = milk || SW.FEAT.nearTreesOnly ? 4000 : 0;
+  } // (the phone build: trees within 4 km always) // the milk run: lighter graphics
+  if (E.world && E.world.newFlight) E.world.newFlight(); // a new thermal layout every flight (Lookout: docs/THERMALS.md)
+  resetPilot();
+  launchTries = 0;
+  elapsed = 0;
+  penalty = 0;
+  nextGate = 0;
+  hits = 0;
+  crashCause = '';
+  flogReset();
+  hlReset();
+  Object.assign(score, { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0, wos: 0 });
+  fsReset();
+  trickReps = {}; // (freestyle swoops: src/modes/freestyle.js)
+  E.resetPickups();
+  SW.xc.reset();
+  SW.rivals.order = isComp() ? SW.comp.order() : null;
+  SW.rivals.outNames = isComp() ? SW.comp.out() : [];
+  SW.rivals.reset();
+  rivalT = 0;
+  lastPlace = 0;
+  WATCH.on = false;
+  WATCH.free = false;
+  WATCH.dayOn = false;
+  WATCH.pending = null;
+  document.body.classList.remove('watching');
+  startBeep = 0;
+  landed = false;
+  gates().forEach(g => {
+    g.state = 'todo';
+    g.prevS = -1;
+  });
+  snapCamera();
+}

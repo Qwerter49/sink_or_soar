@@ -1,0 +1,19 @@
+# What stays on DEV
+
+`dev` holds everything in the next release plus a few things that are kept off production on purpose. This page lists those, and why.
+When a release is made from `dev` (README, Branches), each item below is left out of `main` or switched off there.
+
+| What | Where | Why it stays on DEV | What would move it to production |
+|---|---|---|---|
+| Milk Run (Lookout to Henson's Gap on one joined map) | `index.html`: `SW_FEATURES.milkRun = true` on `dev`, absent on `main` | Kept out of production by the owner's choice | The owner says it can ship |
+| Graphics level picker (phone, PC low, PC high, PC high + effects) | `index.html` start-up script (`groundhorny.gfxDev`) and DEV > GRAPHICS LEVEL (`src/dev/dev-screen.js`) | A test: how each level runs on a phone (backlog SOS-152, 30 fps or better is the goal). Not a player setting yet | Frame rates from real phones, then a decision on which levels players get |
+| Rougher fall out of a thermal (SOS-170: bumps and a short nose drop when circling out of a thermal, for you and the other pilots) | `index.html`: `SW_FEATURES.thermalFallout = true` on `dev`, absent on `main` (`SW.FEAT.thermalFallout`, `src/util/util.js`; the code is `FALLOUT` in `src/sim/wind.js` and `fallOut` in `src/modes/rivals.js`) | The owner wants to test it first (2026-12-22: "That needs to be tested"). Off, thermals fly as in Build 476 | The owner has flown it on DEV and says it can ship |
+| Page title "Sink or Soar DEV" | `index.html` `<title>` | Tells the two pages apart | Never: production keeps "Sink or Soar" |
+
+On both branches:
+
+- Dev panels (DEV screen, lift viewer, dev starts) show only with dev mode on. Show thermals and Show ridge lift are DEV screen switches only (since DEV 476; before, every player had them in SETTINGS and the pause menu), and the lift is drawn only with dev mode on.
+- Lookout race mode is off (`raceOff` in `src/world/worlds/lookout.js`, backlog SOS-47).
+- The control rework (Epic 4) is paused; nothing of it is on either branch beyond what production already has.
+
+Tools that live in the repo but are not part of the game: `tests/` (smoke, controls, and `tests/playtest`, which flies the game in Node and saves pictures). They ship with the repo on both branches and change nothing for players.

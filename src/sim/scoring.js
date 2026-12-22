@@ -1,114 +1,209 @@
 /* Proximity combo scoring, gates, pickups (K-BOOST lives here), crash/finish.
-   Game script part 15/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/run-state.js, sim/flight-state.js, input/input-state.js, app/shared.js, audio/audio.js, sim/tricks.js, config/gliders.js,
+     sim/landing.js, modes/xc.js, util/util.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
+   Used by: app/run-state.js, sim/launch.js, sim/free-score.js, modes/freestyle.js, render/camera.js, ui/hud.js, ui/menus.js,
+     ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
-  const ZONE = 30, HOT = 12;
-  function updateScore(dt) {
-    if (freestyle()) { fsUpdate(dt); return; } // freestyle: swoops and tricks (src/modes/freestyle.js)
-    if (ffOn()) { ffUpdate(dt); return; } // (before the XC check: Lookout cross-country scores this way too)
-    if (xcMode()) return; // Lookout free flight: its own scoring, no proximity (src/sim/free-score.js)
-    const prox = S.prox;
-    if (clearOfLaunch() < 1) { score.outT = 0; return; }
-    if (prox < ZONE) {
-      const c = 1 - Math.max(0, prox) / ZONE;
-      score.combo += 140 * c * c * (S.v / 22) * score.mult * dt;
-      if (prox < HOT) score.mult = Math.min(10, score.mult + dt * 0.4);
+const ZONE = 30,
+  HOT = 12;
+function updateScore(dt) {
+  if (freestyle()) {
+    fsUpdate(dt);
+    return;
+  } // freestyle: swoops and tricks (src/modes/freestyle.js)
+  if (ffOn()) {
+    ffUpdate(dt);
+    return;
+  } // (before the XC check: Lookout cross-country scores this way too)
+  if (xcMode()) return; // Lookout free flight: its own scoring, no proximity (src/sim/free-score.js)
+  const prox = S.prox;
+  if (clearOfLaunch() < 1) {
+    score.outT = 0;
+    return;
+  }
+  if (prox < ZONE) {
+    const c = 1 - Math.max(0, prox) / ZONE;
+    score.combo += 140 * c * c * (S.v / 22) * score.mult * dt;
+    if (prox < HOT) score.mult = Math.min(10, score.mult + dt * 0.4);
+    score.outT = 0;
+  } else if (score.combo > 0) {
+    score.outT += dt;
+    if (score.outT > 1.6) bankCombo();
+  }
+}
+function bankCombo() {
+  if (score.combo < 1) {
+    score.mult = 1;
+    return;
+  }
+  score.banked += score.combo;
+  showFlash(`+${fmtN(score.combo)}  BANKED`, false);
+  beep(660, 0.08, 0.12);
+  setTimeout(() => beep(880, 0.12, 0.12), 80);
+  score.combo = 0;
+  score.mult = 1;
+  score.outT = 0;
+  trickReps = {};
+}
+const tmp = new V3();
+function checkGates() {
+  const list = gates();
+  if (!racing() || nextGate >= list.length) return;
+  const g = list[nextGate];
+  tmp.subVectors(S.pos, g.pos);
+  const s = tmp.x * g.dir.x + tmp.z * g.dir.z;
+  if (g.prevS < 0 && s >= 0) {
+    let ok,
+      why = 'MISSED GATE';
+    if (g.type === 'ring') ok = Math.sqrt(Math.max(0, tmp.lengthSq() - s * s)) <= g.r;
+    else {
+      const lateral = Math.abs(tmp.x * g.right.x + tmp.z * g.right.z),
+        top = E.groundAt(S.pos.x, S.pos.z) + g.h + 3;
+      ok = lateral <= g.halfW && S.pos.y <= top;
+      if (lateral <= g.halfW && !ok) why = 'OVER THE GATE';
+    }
+    if (ok) {
+      g.state = 'hit';
+      hits++;
+      score.banked += 200;
+      showFlash(`GATE ${nextGate + 1}  +200`, false);
+      beep(880, 0.08, 0.13);
+    } else {
+      g.state = 'miss';
+      penalty += 5;
+      showFlash(`${why}  +5 s`, 'bad');
+      beep(220, 0.25, 0.15);
+      vibrate(80);
+    }
+    nextGate++;
+    if (g.last) finishRun();
+  }
+  g.prevS = s;
+}
+function collectPickups() {
+  for (const p of E.collect(S.pos)) {
+    if (p.type === 'boost') {
+      S.v = GL.arcade ? Math.min(S.v + 14, 62) : Math.min(S.v + 5, GL.vne * 1.1);
+      showFlash('BOOST', 'trick');
+      beep(700, 0.06, 0.12);
+      setTimeout(() => beep(1400, 0.2, 0.12), 60);
+    } else {
+      score.orbs++;
+      score.mult = Math.min(10, score.mult + 0.25);
+      score.combo += p.value * score.mult;
       score.outT = 0;
-    } else if (score.combo > 0) { score.outT += dt; if (score.outT > 1.6) bankCombo(); }
-  }
-  function bankCombo() {
-    if (score.combo < 1) { score.mult = 1; return; }
-    score.banked += score.combo;
-    showFlash(`+${fmtN(score.combo)}  BANKED`, false); beep(660, 0.08, 0.12); setTimeout(() => beep(880, 0.12, 0.12), 80);
-    score.combo = 0; score.mult = 1; score.outT = 0; trickReps = {};
-  }
-  const tmp = new V3();
-  function checkGates() {
-    const list = gates();
-    if (!racing() || nextGate >= list.length) return;
-    const g = list[nextGate];
-    tmp.subVectors(S.pos, g.pos);
-    const s = tmp.x * g.dir.x + tmp.z * g.dir.z;
-    if (g.prevS < 0 && s >= 0) {
-      let ok, why = 'MISSED GATE';
-      if (g.type === 'ring') ok = Math.sqrt(Math.max(0, tmp.lengthSq() - s * s)) <= g.r;
-      else {
-        const lateral = Math.abs(tmp.x * g.right.x + tmp.z * g.right.z), top = E.groundAt(S.pos.x, S.pos.z) + g.h + 3;
-        ok = lateral <= g.halfW && S.pos.y <= top;
-        if (lateral <= g.halfW && !ok) why = 'OVER THE GATE';
-      }
-      if (ok) { g.state = 'hit'; hits++; score.banked += 200; showFlash(`GATE ${nextGate + 1}  +200`, false); beep(880, 0.08, 0.13); }
-      else { g.state = 'miss'; penalty += 5; showFlash(`${why}  +5 s`, 'bad'); beep(220, 0.25, 0.15); vibrate(80); }
-      nextGate++;
-      if (g.last) finishRun();
-    }
-    g.prevS = s;
-  }
-  function collectPickups() {
-    for (const p of E.collect(S.pos)) {
-      if (p.type === 'boost') { S.v = GL.arcade ? Math.min(S.v + 14, 62) : Math.min(S.v + 5, GL.vne * 1.1); showFlash('BOOST', 'trick'); beep(700, 0.06, 0.12); setTimeout(() => beep(1400, 0.2, 0.12), 60); }
-      else {
-        score.orbs++; score.mult = Math.min(10, score.mult + 0.25); score.combo += p.value * score.mult; score.outT = 0;
-        showFlash(`ORB  +${fmtN(p.value * score.mult)}`, 'trick'); beep(1250, 0.08, 0.12); setTimeout(() => beep(1660, 0.1, 0.1), 70);
-      }
+      showFlash(`ORB  +${fmtN(p.value * score.mult)}`, 'trick');
+      beep(1250, 0.08, 0.12);
+      setTimeout(() => beep(1660, 0.1, 0.1), 70);
     }
   }
-  /* Hurt in this crash? (Jay, 2026-12-14: an injury ends your competition; he chose injuries only.) Lawn darts that hurt, stall drops,
+}
+/* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
-  const SAFE_CRASH = ['whack', 'belly', 'launch-pop', 'launch-nose', 'launch-wing'];
-  const youInjured = () => S.injured || (state === 'crashed' && S.airT > 0 && !!crashCause && !SAFE_CRASH.includes(crashCause));
-  function crash() {
-    if (state === 'finished') { state = 'landed'; return; }
-    state = 'crashed'; vibrate([60, 40, 160]); beep(90, 0.4, 0.3);
-    const broke = CRASH.start(); // how hard: broken tubes, a destroyed glider, the pilot thrown (src/render/crash-fx.js)
-    const whacked = ['whack', 'lawndart', 'launch-nose'].includes(crashCause);
-    if (whacked && broke < 3) { showWhack('WHACK!'); vibrate([120, 30, 220]); } // nose-first impacts (Jay, 2026-12-10)
-    if (broke >= 2) vibrate([200, 40, 300]);
-    if (ffOn()) ffCrash(crashCause);
-    const lost = score.combo; score.combo = 0; trickReps = {};
-    resultAfter('crash', broke >= 3 ? 3600 : broke >= 1 || CRASH.wreck ? 2600 : whacked ? 1800 : 900, lost); // (time to see the WHACK! or the wreck)
+const SAFE_CRASH = ['whack', 'belly', 'launch-pop', 'launch-nose', 'launch-wing'];
+const youInjured = () => S.injured || (state === 'crashed' && S.airT > 0 && !!crashCause && !SAFE_CRASH.includes(crashCause));
+function crash() {
+  if (state === 'finished') {
+    state = 'landed';
+    return;
   }
-  // A gentle touchdown on flattish ground is a landing, not a crash.
-  function canLand() {
-    if (crashCause !== 'ground' || !landArea()) return false; // (no landing on the ridge: src/sim/landing.js)
-    if (S.dart) return landingOk(); // a lawn dart: never a landing (sets the cause and the injury)
-    axes();
-    const bank = Math.abs(Math.atan2(-_r.y, _u.y)), g0 = E.groundAt(S.pos.x, S.pos.z);
-    const slope = (Math.abs(E.groundAt(S.pos.x + 4, S.pos.z) - g0) + Math.abs(E.groundAt(S.pos.x, S.pos.z + 4) - g0)) / 4;
-    if (!(bank < 30 * DEG && _u.y > (S.upright ? 0.6 : 0.8) && slope < 0.4)) return false; // (a flare lifts the nose)
-    return landingOk(); // upright and flared on time (src/sim/landing.js)
-  }
-  /* The result screen, ms after the touchdown or crash. On a cross-country day with other pilots the rest of the day is flown out first (it
+  state = 'crashed';
+  vibrate([60, 40, 160]);
+  beep(90, 0.4, 0.3);
+  const broke = (S.crashTier = CRASH.start()); // how hard: broken tubes, a destroyed glider, the pilot thrown (src/render/crash-fx.js); a competition reads S.crashTier
+  const whacked = ['whack', 'lawndart', 'launch-nose'].includes(crashCause);
+  if (whacked && broke < 3) {
+    showWhack('WHACK!');
+    vibrate([120, 30, 220]);
+  } // nose-first impacts
+  if (broke >= 2) vibrate([200, 40, 300]);
+  if (ffOn()) ffCrash(crashCause);
+  const lost = score.combo;
+  score.combo = 0;
+  trickReps = {};
+  resultAfter('crash', broke >= 3 ? 3600 : broke >= 1 || CRASH.wreck ? 2600 : whacked ? 1800 : 900, lost); // (time to see the WHACK! or the wreck)
+}
+// A gentle touchdown on flattish ground is a landing, not a crash.
+function canLand() {
+  if (crashCause !== 'ground' || !landArea()) return false; // (no landing on the ridge: src/sim/landing.js)
+  if (S.dart) return landingOk(); // a lawn dart: never a landing (sets the cause and the injury)
+  axes();
+  const bank = Math.abs(Math.atan2(-_r.y, _u.y)),
+    g0 = E.groundAt(S.pos.x, S.pos.z);
+  const slope = (Math.abs(E.groundAt(S.pos.x + 4, S.pos.z) - g0) + Math.abs(E.groundAt(S.pos.x, S.pos.z + 4) - g0)) / 4;
+  if (!(bank < 30 * DEG && _u.y > (S.upright ? 0.6 : 0.8) && slope < 0.4)) return false; // (a flare lifts the nose)
+  return landingOk(); // upright and flared on time (src/sim/landing.js)
+}
+/* The result screen, ms after the touchdown or crash. On a cross-country day with other pilots the rest of the day is flown out first (it
      decides your placing); that now starts right away, a slice a frame (SW.rivals.flyOut), instead of freezing the game once the screen is due. */
-  function resultAfter(kind, ms, lost) {
-    const t0 = performance.now(), go = () => setTimeout(() => showResult(kind, lost), Math.max(0, ms - (performance.now() - t0)));
-    if (ffOn() && xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500)); else go(); // (bounded: at most ~1.5 s, or the animation's own time)
+function resultAfter(kind, ms, lost) {
+  const t0 = performance.now(),
+    go = () => setTimeout(() => showResult(kind, lost), Math.max(0, ms - (performance.now() - t0)));
+  if (ffOn() && xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));
+  else go(); // (bounded: at most ~1.5 s, or the animation's own time)
+}
+function land() {
+  const wasFinished = state === 'finished';
+  state = 'landed';
+  landed = true;
+  bankCombo();
+  const g = E.groundAt(S.pos.x, S.pos.z),
+    yaw = Math.atan2(-S.vdir.x, -S.vdir.z),
+    kind = S.landKind || 'firm',
+    hl = Math.hypot(S.vdir.x, S.vdir.z) || 1;
+  if (ffOn()) ffLand(kind);
+  hlMark('land', kind, 0); // (the highlight reel ends on a good landing: src/modes/highlights.js)
+  S.landAnim = { kind, t: 0, v: kind === 'runout' ? S.v * 0.55 : 0, dx: S.vdir.x / hl, dz: S.vdir.z / hl, ph: 0 }; // (animated in updateFlarePose, src/sim/landing.js)
+  S.pos.y = g + 2.7;
+  S.v = 0;
+  S.climb = 0;
+  S.q.setFromEuler(new THREE.Euler(8 * DEG, yaw, 0, 'YXZ'));
+  showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : 'LANDED', 'trick');
+  beep(660, 0.12, 0.12);
+  setTimeout(() => beep(990, 0.18, 0.12), 120);
+  // (no "watch the others" pause and prompt, and the result comes up quickly: "far too long a delay after landing".)
+  if (!wasFinished) resultAfter(xcMode() ? 'xc' : racing() ? 'landed' : 'end', 450);
+}
+let startBeep = 0;
+function updateXC() {
+  if (!xcMode()) return;
+  const ev = SW.xc.update(S.pos, elapsed);
+  if (ev === 'start') {
+    showFlash('RACE ON · GO FOR TP 1', 'trick');
+    beep(1320, 0.5, 0.16);
+    vibrate([80, 40, 80]);
+    return;
   }
-  function land() {
-    const wasFinished = state === 'finished';
-    state = 'landed'; landed = true; bankCombo();
-    const g = E.groundAt(S.pos.x, S.pos.z), yaw = Math.atan2(-S.vdir.x, -S.vdir.z), kind = S.landKind || 'firm', hl = Math.hypot(S.vdir.x, S.vdir.z) || 1;
-    if (ffOn()) ffLand(kind);
-    hlMark('land', kind, 0); // (the highlight reel ends on a good landing: src/modes/highlights.js)
-    S.landAnim = { kind, t: 0, v: kind === 'runout' ? S.v * 0.55 : 0, dx: S.vdir.x / hl, dz: S.vdir.z / hl, ph: 0 }; // (animated in updateFlarePose, src/sim/landing.js)
-    S.pos.y = g + 2.7; S.v = 0; S.climb = 0; S.q.setFromEuler(new THREE.Euler(8 * DEG, yaw, 0, 'YXZ'));
-    showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : 'LANDED', 'trick'); beep(660, 0.12, 0.12); setTimeout(() => beep(990, 0.18, 0.12), 120);
-    // (Jay, 2026-12-16: no "watch the others" pause and prompt, and the result comes up quickly: "far too long a delay after landing".)
-    if (!wasFinished) resultAfter(xcMode() ? 'xc' : racing() ? 'landed' : 'end', 450);
+  const left = SW.xc.START_T - elapsed;
+  if (!SW.xc.started && left < 5.5 && Math.ceil(left) !== startBeep) {
+    startBeep = Math.ceil(left);
+    beep(660, 0.1, 0.13);
   }
-  let startBeep = 0;
-  function updateXC() {
-    if (!xcMode()) return;
-    const ev = SW.xc.update(S.pos, elapsed);
-    if (ev === 'start') { showFlash('RACE ON · GO FOR TP 1', 'trick'); beep(1320, 0.5, 0.16); vibrate([80, 40, 80]); return; }
-    const left = SW.xc.START_T - elapsed;
-    if (!SW.xc.started && left < 5.5 && Math.ceil(left) !== startBeep) { startBeep = Math.ceil(left); beep(660, 0.1, 0.13); }
-    if (ev === 'tp') { showFlash(ffOn() ? `TURNPOINT ${SW.xc.next}  +${fmtN(ffTurnpoint(false))}` : `TURNPOINT ${SW.xc.next}  ✓`, 'trick'); beep(880, 0.1, 0.14); setTimeout(() => beep(1320, 0.16, 0.14), 100); vibrate(60); }
-    else if (ev === 'goal') { showFlash(ffOn() ? `GOAL  +${fmtN(ffTurnpoint(true))}` : `GOAL  ${fmt(elapsed)}`, 'trick'); beep(880, 0.1, 0.15); setTimeout(() => beep(1175, 0.1, 0.15), 110); setTimeout(() => beep(1760, 0.3, 0.15), 220); vibrate([60, 40, 60]); }
+  if (ev === 'tp') {
+    showFlash(ffOn() ? `TURNPOINT ${SW.xc.next}  +${fmtN(ffTurnpoint(false))}` : `TURNPOINT ${SW.xc.next}  ✓`, 'trick');
+    beep(880, 0.1, 0.14);
+    setTimeout(() => beep(1320, 0.16, 0.14), 100);
+    vibrate(60);
+  } else if (ev === 'goal') {
+    showFlash(ffOn() ? `GOAL  +${fmtN(ffTurnpoint(true))}` : `GOAL  ${fmt(elapsed)}`, 'trick');
+    beep(880, 0.1, 0.15);
+    setTimeout(() => beep(1175, 0.1, 0.15), 110);
+    setTimeout(() => beep(1760, 0.3, 0.15), 220);
+    vibrate([60, 40, 60]);
   }
-  let rumbleT = 0;
-  function rumble(dt) {
-    rumbleT -= dt;
-    if (S.prox < 4 && rumbleT <= 0) { vibrate(15 + Math.round((4 - Math.max(0, S.prox)) * 8)); rumbleT = 0.25; }
+}
+let rumbleT = 0;
+function rumble(dt) {
+  rumbleT -= dt;
+  if (S.prox < 4 && rumbleT <= 0) {
+    vibrate(15 + Math.round((4 - Math.max(0, S.prox)) * 8));
+    rumbleT = 0.25;
   }
-  function finishRun() { bankCombo(); state = 'finished'; setTimeout(() => showResult('finish'), 1400); }
-
+}
+function finishRun() {
+  bankCombo();
+  state = 'finished';
+  setTimeout(() => showResult('finish'), 1400);
+}
