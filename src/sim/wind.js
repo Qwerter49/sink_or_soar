@@ -1,5 +1,8 @@
 /* Wind levels (WLEVELS), wind profile windAt/wind.mean (SW.wind), turbulence channels.
-   Game script part 6/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, world/engine-world.js, util/util.js, world/ridge-lift.js, ui/settings.js.
+   Used by: 14 other files (most of the game).
+*/
 'use strict';
 /* ---------- Wind ----------
      Menu picks a level: None / Weak / Medium / High / Very strong = 0 / 5 / 10 / 15 / 27 mph at launch altitude (eased by windEase: about 0 / 5 / 8 / 11 mph). The world's wind profile gives the SHAPE (weaker low,

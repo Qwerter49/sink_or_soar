@@ -1,5 +1,8 @@
 /* Speed streak line effect geometry.
-   Game script part 3/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, THREE (three.js r128, loaded from index.html).
+   Used by: render/camera.js.
+*/
 'use strict';
 /* ---------- Speed streaks ---------- */
 const STREAKS = 70,

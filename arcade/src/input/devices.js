@@ -1,5 +1,8 @@
 /* Input devices: device tilt, pointer drag + second-finger look, keyboard (WASD/arrows), readInput().
-   Game script part 7/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, input/input-state.js, ui/settings.js.
+   Used by: sim/flight.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 const screenAngle = () => {
   const so = screen.orientation;

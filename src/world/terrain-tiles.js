@@ -5,7 +5,10 @@
    coarse ones first), kept in a cache and disposed when the cache is full. A phone draws ~60-90 small tiles (~80k vertices) instead of
    the ~300k vertices of the old fixed meshes, and the map can be as big as the data (the Lookout to Henson's region is ~90 x 50 km).
    world.tiles: { x0, z0, roots: [nx, nz], levels, cell, k }: x0/z0 the corner (keep it on the 40 m mid grid so the finest tiles match
-   sampleH there), levels 0..levels-1 (cell * 2^L metres a cell), k: split while the camera is closer than k tile sizes. */
+   sampleH there), levels 0..levels-1 (cell * 2^L metres a cell), k: split while the camera is closer than k tile sizes.
+   Uses: util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: world/engine-world.js.
+*/
 (function () {
   'use strict';
   const { lerp, clamp } = SW.util;

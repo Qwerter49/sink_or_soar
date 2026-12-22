@@ -2,7 +2,10 @@
    lookout-hidem*.js and open-data/*-detail.js are stored as { $z: base64 of raw deflate, f: predictor, w: grid width, n: bytes }.
    SW.unpack(obj) turns every such field back into the exact original base64 string when the data file runs, so the worlds read the
    same data as before (checked byte for byte against the old files with node). Predictors: g1/g2 = left + up - up-left, l1/l2 = left
-   (1 = bytes, 2 = uint16 little-endian, stored as a low-byte plane then a high-byte plane). Synchronous: a small inflate, no libraries. */
+   (1 = bytes, 2 = uint16 little-endian, stored as a low-byte plane then a high-byte plane). Synchronous: a small inflate, no libraries.
+   Uses: util/util.js.
+   Used by: 17 other files (most of the game).
+*/
 (function () {
   'use strict';
   // Raw inflate (RFC 1951), after Joergen Ibsen's tinf: stored, fixed and dynamic Huffman blocks.

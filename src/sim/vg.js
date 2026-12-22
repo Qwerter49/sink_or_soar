@@ -1,7 +1,10 @@
 /* Variable geometry (VG) on the Sport 3: the rope on the right of the screen (drag it down to pull VG on), keys T Y U I O for
    loose, 1/4, 1/2, 3/4 and full. VG on tightens the sail: a stiffer, laggier glider in roll, a lighter and more sensitive bar
    in pitch, a faster trim, a higher stall speed, a better glide at speed, so it penetrates the wind better.
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: config/gliders.js, app/shared.js, sim/flight-state.js, app/run-state.js, input/input-state.js.
+   Used by: input/devices.js, app/run-state.js, app/main-loop.js.
+*/
 'use strict';
 // VG runs from loose (no VG) to full. Hands-off trim goes 20 -> 30 mph. Loose uses the stock Sport 3 polar; full VG is a
 // flatter, faster polar: about 189 fpm at its 30 mph trim (stock polar there: 249) and much less sink at speed.

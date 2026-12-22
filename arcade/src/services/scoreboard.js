@@ -1,7 +1,10 @@
 /* Ground Horny: shared scoreboard. One document per pilot at pilots/<viewer id> holding a
    callsign and the best run per board ("world.mode"). Everyone reads; each pilot writes only
    their own document. Works only inside the claude.ai artifact viewer; elsewhere it reports
-   'offline' and the game keeps local bests. */
+   'offline' and the game keeps local bests.
+   Uses: nothing from the other game files.
+   Used by: ui/scoreboard-ui.js.
+*/
 (function () {
   'use strict';
   const SW = window.SW;

@@ -1,7 +1,10 @@
 /* Ground Horny: rival pilots for cross-country. Five AI gliders launch with you and fly the same
    task: glide toward the next turnpoint, top up in thermals when they get low, and land in goal.
    Each has a skill level that sets glide speed, sink, how well they climb and how they pick thermals.
-   Rivals are drawn as copies of your glider in other sail colours, with a name tag above them. */
+   Rivals are drawn as copies of your glider in other sail colours, with a name tag above them.
+   Uses: util/util.js, world/engine-world.js, world/thermals.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
+   Used by: render/glider-model.js, app/run-state.js, ui/hud.js, ui/menus.js, app/main-loop.js.
+*/
 (function () {
   'use strict';
   const U = SW.util,

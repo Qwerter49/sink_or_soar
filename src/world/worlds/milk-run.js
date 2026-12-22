@@ -4,7 +4,12 @@
    Neither site's own lift reaches far past its own valley, so this file adds the air in between: a field of cycling valley/plateau thermals
    (each with its cumulus and shadow) along the corridor, in Lookout's frame, moved into Henson's frame when Henson's is the host. Only where
    neither site's own thermals are (Lookout's past x 5 km, overlapping its last valley thermals; outside Henson's 50 m box), so both sites fly exactly as before.
-   Its own random stream: the game's random order is untouched. */
+   Its own random stream: the game's random order is untouched.
+   Uses: util/util.js, world/worlds/joined.js, world/worlds/region-data.js, world/worlds/milk-map.js, world/engine-world.js, sim/wind.js,
+     modes/xc.js, world/birds.js, world/canopy.js, world/grass.js, render/cloud-shade.js, world/worlds/hensons.js,
+     world/worlds/lookout.js, modes/comp.js, THREE (three.js r128, loaded from index.html).
+   Used by: modes/rivals.js, world/engine-world.js, world/worlds/milk-map.js, sim/free-score.js.
+*/
 (function () {
   'use strict';
   const L = SW.worlds.lookout,

@@ -1,4 +1,7 @@
-/* Sweet Wings: shared maths, noise and course-path helpers. */
+/* Sweet Wings: shared maths, noise and course-path helpers.
+   Uses: THREE (three.js r128, loaded from index.html).
+   Used by: 24 other files (most of the game).
+*/
 (function () {
   'use strict';
   const SW = (window.SW = window.SW || {});

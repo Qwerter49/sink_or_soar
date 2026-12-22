@@ -1,5 +1,10 @@
 /* The 3D glider and pilot model (sail texture, frame, harness), colour schemes.
-   Game script part 2/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: modes/medals.js, util/util.js, app/shared.js, render/gfx.js, modes/rivals.js, modes/xc.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: config/gliders.js, app/run-state.js, sim/collision.js, sim/scoring.js, render/camera.js, ui/hud.js, ui/menus.js,
+     app/main-loop.js.
+*/
 'use strict';
 /* ---------- Glider ---------- */
 const SCHEMES = {

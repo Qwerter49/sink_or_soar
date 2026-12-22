@@ -1,5 +1,9 @@
 /* Ground Horny: renderer, atmosphere and world building (terrain with baked sun shadows,
-   solid trees, buildings, cables, gates). Exposes SW.engine for game.js. */
+   solid trees, buildings, cables, gates). Exposes SW.engine for game.js.
+   Uses: util/util.js, sim/wind.js, render/cloud-shade.js, render/gfx.js, world/birds.js, world/terrain-tiles.js, modes/xc.js,
+     world/canopy.js, world/worlds/milk-run.js, world/grass.js, THREE (three.js r128, loaded from index.html).
+   Used by: 15 other files (most of the game).
+*/
 (function () {
   'use strict';
   const U = SW.util,

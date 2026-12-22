@@ -4,7 +4,11 @@
    leaves at its own ceiling to search again. Now and then a flock comes down to perch for a few minutes on the trees
    or the open ground, so not every bird is always flying. They use the world's working thermals (world.rivalThermals,
    the same list the cross-country pilots use); (the Arcade worlds' circling pairs live in arcade/.)
-   Far away the birds are drawn bigger than life so you can still spot a flock circling. One instanced mesh draws them all. */
+   Far away the birds are drawn bigger than life so you can still spot a flock circling. One instanced mesh draws them all.
+   Uses: util/util.js, modes/xc.js, world/canopy.js, world/worlds/milk-run.js, world/grass.js, world/engine-world.js, sim/wind.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: modes/rivals.js, world/engine-world.js.
+*/
 (function () {
   'use strict';
   const U = SW.util,

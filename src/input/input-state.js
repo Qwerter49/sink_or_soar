@@ -1,5 +1,8 @@
 /* Input state objects: input {roll,pitch}, tilt, touch, second-finger camLook, keys; clearOfLaunch().
-   Game script part 4/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js.
+   Used by: 17 other files (most of the game).
+*/
 'use strict';
 /* ---------- Input: tilt, touch, keyboard ---------- */
 /* The bar contract (SOS-22, flight control step 1, Build 437). input.pitch > 0 is pull-in (hands back: nose down, faster) and < 0 is push-out

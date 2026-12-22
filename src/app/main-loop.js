@@ -1,5 +1,12 @@
 /* Main loop frame(): the per-frame update order (docs/PHYSICS.md section 1) and the SW.game debug/test handle.
-   Game script part 20/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/run-state.js, modes/spectate.js, render/glider-model.js, sim/flight-state.js, app/shared.js, util/util.js, input/devices.js,
+     sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
+     ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
+     render/ground-shadow.js, modes/rivals.js, render/drone-cam.js, ui/hud.js, audio/audio.js, render/streamer.js, render/gfx.js,
+     ui/menus.js, world/worlds/milk-map.js, modes/comp.js, config/gliders.js, THREE (three.js r128, loaded from index.html).
+   Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
+*/
 'use strict';
 /* ---------- Main loop ---------- */
 function updateSun() {

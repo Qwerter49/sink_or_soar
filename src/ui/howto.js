@@ -1,6 +1,9 @@
 'use strict';
 /* HOW TO FLY (friends release, Phase 4): one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
-   The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')). */
+   The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')).
+   Uses: nothing from the other game files.
+   Used by: nothing calls into it; it hooks its own HOW TO FLY buttons (home screen, pause menu, crash result).
+*/
 (() => {
   const touch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const PHONE = [

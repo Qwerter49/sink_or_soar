@@ -4,7 +4,10 @@
    the first time a milk run is picked, never for other flights) in place of the region's 150 m ground and Lookout's 100 m grid; Lookout's
    30 m boxes and Henson's own scan stay at the two ends. Outside the corridor the streamed tiles stop at 320 m cells (the far horizon only).
    The world is rebuilt when the milk run is picked or left (menus.js pickMode), since trees, canopy and height caches sit on the ground.
-   Lookout's height (regionH / realH100) and land cover ask SW.milkMap.h / .cover first; Henson's uses Lookout's ground outside its box. */
+   Lookout's height (regionH / realH100) and land cover ask SW.milkMap.h / .cover first; Henson's uses Lookout's ground outside its box.
+   Uses: util/util.js, world/worlds/milk-run.js.
+   Used by: world/worlds/lookout.js, world/worlds/milk-run.js, ui/menus.js, app/main-loop.js.
+*/
 (function () {
   'use strict';
   const MM = (SW.milkMap = { on: false, ready: false, h: () => NaN, cover: () => -1, fine: () => true });

@@ -11,7 +11,13 @@
      ends it as a blooper. The launch opens it when there is room.
    - Player: state 'replay' (main-loop.js): no flight step, no HUD; hlReplayPose puts the glider and pilot where the recording says
      (before CRASH.step), the drone camera (src/render/drone-cam.js) films it.
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: util/util.js, modes/freestyle.js, app/run-state.js, render/glider-model.js, sim/flight-state.js, render/camera.js,
+     app/shared.js, render/crash-fx.js, ui/menus.js, ui/hud.js, audio/audio.js, world/engine-world.js, audio/sound-engine.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: audio/audio.js, app/run-state.js, sim/tricks.js, sim/scoring.js, modes/freestyle.js, ui/menus.js, render/drone-cam.js,
+     app/main-loop.js.
+*/
 'use strict';
 const HL_HZ = 20,
   HL_DT = 1 / HL_HZ,

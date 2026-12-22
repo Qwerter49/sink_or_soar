@@ -1,5 +1,9 @@
 /* Chase camera, look-around, FOV, shake, streak and sun updates.
-   Game script part 16/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, sim/flight-state.js, app/run-state.js, render/glider-model.js, input/input-state.js, render/speed-streaks.js,
+     sim/scoring.js.
+   Used by: input/devices.js, app/run-state.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Camera ---------- */
 const camPos = new V3(),

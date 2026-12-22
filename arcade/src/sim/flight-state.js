@@ -1,5 +1,8 @@
 /* Flight state S, flight constants, body axes helper.
-   Game script part 9/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js.
+   Used by: 15 other files (most of the game).
+*/
 'use strict';
 /* ---------- Flight model ----------
      Quaternion orientation so loops and rolls work. Normal tilt holds a bank and glide angle;

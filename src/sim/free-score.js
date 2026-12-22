@@ -12,7 +12,11 @@
      placed ahead (1,000 a place). A crash that injures you (youInjured, as the other pilots) scores nothing.
    - Free flight: only your biggest closed triangle scores (1,000 + 1 per m); before, flying the smallest legal triangle over and over
      paid 1,750 every couple of minutes.
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/run-state.js, sim/flight-state.js, ui/settings.js, app/shared.js, audio/audio.js, world/worlds/milk-run.js, util/util.js,
+     modes/xc.js, render/glider-model.js, modes/rivals.js, sim/scoring.js.
+   Used by: modes/rivals.js, app/run-state.js, sim/flight.js, sim/tricks.js, sim/scoring.js, ui/hud.js, ui/menus.js, dev/dev-tools.js.
+*/
 'use strict';
 const ffOn = () => (mode === 'free' || xcMode()) && (worldKey === 'lookout' || worldKey === 'hensons'); // (Henson's Gap scores like Lookout)
 const FF = {

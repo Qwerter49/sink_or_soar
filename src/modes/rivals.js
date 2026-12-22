@@ -6,7 +6,12 @@
    looking); get low with nothing in reach and they land out. Weaker pilots miss far more often.
    Every pilot is scored like you (src/sim/free-score.js): turnpoints, goal, placing, height gained, distance, furthest out,
    triangles, spot and landing. R.finishDay() flies the rest of the day fast when you land, so the result screen shows everyone.
-   Rivals are drawn as copies of your glider in other sail colours, with a name tag above them. */
+   Rivals are drawn as copies of your glider in other sail colours, with a name tag above them.
+   Uses: util/util.js, world/engine-world.js, world/worlds/lookout.js, world/worlds/hensons.js, sim/wind.js, world/cloud-base.js,
+     world/birds.js, modes/xc.js, world/worlds/milk-run.js, THREE (three.js r128, loaded from index.html).
+   Used by: render/glider-model.js, app/run-state.js, sim/scoring.js, sim/free-score.js, ui/hud.js, ui/menus.js, ui/analysis.js,
+     modes/spectate.js, app/main-loop.js.
+*/
 (function () {
   'use strict';
   const U = SW.util,

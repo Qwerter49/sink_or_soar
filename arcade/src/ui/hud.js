@@ -1,5 +1,10 @@
 /* HUD: speed/alt/vario/wind boxes, gate pip, combo meter, flash messages, hints.
-   Game script part 17/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, app/run-state.js, sim/flight-state.js, world/thermals.js, util/util.js, modes/xc.js, ui/settings.js, sim/wind.js,
+     sim/scoring.js, input/input-state.js, modes/rivals.js, render/glider-model.js.
+   Used by: render/glider-model.js, sim/flight.js, sim/tricks.js, sim/scoring.js, render/camera.js, ui/menus.js, ui/scoreboard-ui.js,
+     app/main-loop.js.
+*/
 'use strict';
 /* ---------- HUD ---------- */
 const hud = $('hud'),

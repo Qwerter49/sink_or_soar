@@ -1,4 +1,7 @@
-/* World: Birg (inspired by the Schilthorn area above the Lauterbrunnen valley). Summer. */
+/* World: Birg (inspired by the Schilthorn area above the Lauterbrunnen valley). Summer.
+   Uses: util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: it registers itself as SW.worlds.birg; the world engine (world/engine-world.js) builds it.
+*/
 (function () {
   'use strict';
   const U = SW.util,

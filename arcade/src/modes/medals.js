@@ -1,5 +1,8 @@
 /* Ground Horny: medals and unlocks. Race medals come from score thresholds per world;
-   cross-country medals from how far through the task you got. Medals unlock extra sails. */
+   cross-country medals from how far through the task you got. Medals unlock extra sails.
+   Uses: util/util.js.
+   Used by: render/glider-model.js, ui/menus.js.
+*/
 (function () {
   'use strict';
   const RACE = { birg: [25000, 55000, 85000], streif: [25000, 55000, 85000], mystery: [8000, 16000, 26000] };

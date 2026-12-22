@@ -1,6 +1,10 @@
 /* Ground Horny: cross-country tasks. Fly from launch through each turnpoint cylinder in order,
    then into goal. Thermals are the only way to stay up. Score = distance along the task, plus a
-   goal bonus that grows the faster you get there. */
+   goal bonus that grows the faster you get there.
+   Uses: world/birds.js, world/canopy.js, world/worlds/milk-run.js, world/grass.js, util/util.js, world/cloud-base.js, modes/comp.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: 14 other files (most of the game).
+*/
 (function () {
   'use strict';
   SW.worldHooks = SW.worldHooks || [];

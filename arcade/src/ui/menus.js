@@ -1,5 +1,9 @@
 /* Menus: world/mode/glider/wind/colour pickers, pause menu, result screen.
-   Game script part 18/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, util/util.js, app/run-state.js, render/gfx.js, ui/hud.js, modes/xc.js, render/glider-model.js, sim/wind.js,
+     config/gliders.js, modes/medals.js, sim/scoring.js, ui/settings.js, sim/flight-state.js, modes/rivals.js, modes/ghost.js.
+   Used by: render/glider-model.js, ui/settings.js, sim/scoring.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Menus ---------- */
 const menu = $('menu'),

@@ -7,7 +7,12 @@
    FREE (G): no pilot, a free camera flying anywhere over the map ("like the analysis but godmode controls"):
    arrows / WASD fly along the view, drag the mouse to look, Q / E (PageDown / PageUp) down / up, wheel = speed (starts at 400 m/s, 10..6000; Jay: "way too slow"), Shift = 5x.
    Every pilot in the air leaves a trail of their flight path while watching (from r.path, every 2 s of the day, plus where they are now).
-   State lives in WATCH (src/app/run-state.js); state === 'watch' while on. Loads after the camera, HUD and menus (shared global scope). */
+   State lives in WATCH (src/app/run-state.js); state === 'watch' while on. Loads after the camera, HUD and menus (shared global scope).
+   Uses: app/shared.js, util/util.js, app/run-state.js, modes/xc.js, modes/rivals.js, sim/flight-state.js, input/input-state.js,
+     ui/hud.js, render/camera.js, ui/menus.js, render/glider-model.js, ui/settings.js, config/gliders.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: dev/dev-tools.js, app/main-loop.js.
+*/
 'use strict';
 const wEl = { box: $('watchBox'), btn: $('btnWatch'), name: $('wName'), l1: $('wLine1'), l2: $('wLine2'), auto: $('wAuto') };
 const wCam = { pos: new V3(), dir: new V3(0, 0, -1), up: new V3(0, 1, 0), vz: 0, lastY: null, snap: true },

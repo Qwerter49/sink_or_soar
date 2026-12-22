@@ -1,5 +1,9 @@
 /* Landing: go upright on final (a tap below 50 ft), then flare (push out hard) just before touchdown.
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, sim/flight-state.js, app/run-state.js, audio/audio.js, render/glider-model.js, config/gliders.js, ui/settings.js,
+     sim/launch.js, THREE (three.js r128, loaded from index.html).
+   Used by: sim/flight.js, sim/launch.js, sim/scoring.js, render/camera.js, ui/hud.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Landing ----------
      Below 50 ft a tap swings the pilot upright in the harness (S.upright, the same pose as just after launch: a little extra sink).

@@ -1,7 +1,10 @@
 /* Ground Horny: the open class keys and the competition.
    SW.OPEN lists the open class cross-country tasks (Lookout). Competition mode ('comp') flies all of them, one task a day, in order.
    After each day everyone's points (you and the other pilots, src/modes/rivals.js) are added to their running totals; the pilot with the
-   top score that day launches first the next day, and so on down. The totals are kept on this device until the competition ends. */
+   top score that day launches first the next day, and so on down. The totals are kept on this device until the competition ends.
+   Uses: util/util.js, modes/xc.js, ui/menus.js, world/engine-world.js.
+   Used by: modes/xc.js, world/worlds/milk-run.js, app/run-state.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 (function () {
   'use strict';
   SW.SPORT = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6']; // sport class tasks (Lookout;: four more around the valley loop's length). 'xc' = the first, and the only cross-country task elsewhere

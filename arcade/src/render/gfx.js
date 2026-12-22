@@ -1,7 +1,10 @@
 /* Ground Horny: graphics. Procedural surface detail for terrain and rocks (rock, grass and snow
    patterns blended by slope and colour, projected from three sides so cliffs never stretch, with
    per-pixel bump lighting), a post-processing chain (bloom, colour grade, vignette) and the
-   High / Low quality setting. Everything is generated in code: no image downloads. */
+   High / Low quality setting. Everything is generated in code: no image downloads.
+   Uses: world/engine-world.js, util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: world/engine-world.js, world/grass.js, render/glider-model.js, ui/menus.js, app/main-loop.js.
+*/
 (function () {
   'use strict';
   const E = SW.engine,

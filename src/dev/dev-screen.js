@@ -1,4 +1,7 @@
-/* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly. (Friends release Phase 1) */
+/* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly. (Friends release Phase 1)
+   Uses: app/shared.js, util/util.js, render/gfx.js, app/run-state.js, render/camera.js, THREE (three.js r128, loaded from index.html).
+   Used by: nothing calls into it; it hooks the title taps and the dev screen's own buttons.
+*/
 'use strict';
 (() => {
   const $ = id => document.getElementById(id),

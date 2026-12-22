@@ -1,5 +1,8 @@
 /* GLIDERS table, polar fit, derived speeds, applyGlider(), glider spec text.
-   Game script part 10/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, render/glider-model.js, sim/flight-state.js, ui/settings.js.
+   Used by: ui/settings.js, sim/flight.js, sim/tricks.js, sim/scoring.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Gliders ----------
      'stunt' is the original arcade wing (loops, barrel rolls, fast). The Wills Wing gliders are built from the manufacturer's published

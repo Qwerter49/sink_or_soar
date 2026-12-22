@@ -1,5 +1,9 @@
 /* Ground Horny: grass tufts. A field of crossed-blade tufts that follows the camera across green
-   ground, shown only on High quality and only when you are low enough to see it. Not solid. */
+   ground, shown only on High quality and only when you are low enough to see it. Not solid.
+   Uses: modes/xc.js, world/birds.js, world/canopy.js, world/worlds/milk-run.js, util/util.js, world/engine-world.js, render/gfx.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: world/engine-world.js.
+*/
 (function () {
   'use strict';
   SW.worldHooks = SW.worldHooks || [];

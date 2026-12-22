@@ -1,5 +1,8 @@
 /* Ground Horny: boulders. Solid rocks scattered where they belong in each world
-   (scree on the Birg face, canyon floor and talus in Mystery Park, a few outcrops on the Streif). */
+   (scree on the Birg face, canyon floor and talus in Mystery Park, a few outcrops on the Streif).
+   Uses: world/thermals.js, modes/xc.js, world/grass.js, util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: world/engine-world.js.
+*/
 (function () {
   'use strict';
   SW.worldHooks = SW.worldHooks || [];

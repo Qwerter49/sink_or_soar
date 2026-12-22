@@ -1,5 +1,8 @@
 /* Shared helpers and handles used by every game file: SW.util/SW.engine shortcuts, DOM $, number/time formatters, localStorage wrapper, seeded rand.
-   Game script part 1/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: util/util.js, world/engine-world.js, THREE (three.js r128, loaded from index.html).
+   Used by: 35 other files (most of the game).
+*/
 'use strict';
 const U = SW.util,
   E = SW.engine,

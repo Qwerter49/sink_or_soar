@@ -8,7 +8,11 @@
    motion is a short canned curve. On the ground the wreck slides a few metres and settles nose-in on a wingtip; the clipped-in pilot
    swings a little on the strap and settles; a totaled glider's pilot flies a short arc, tumbling, and slides to a stop lying on the ground.
    In a tree or a building the wreck stays where it hit. The crash camera frames the wreck (and a thrown pilot).
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, sim/flight-state.js, render/glider-model.js, audio/sound-engine.js, util/util.js, app/run-state.js, ui/hud.js,
+     render/camera.js, input/input-state.js, THREE (three.js r128, loaded from index.html).
+   Used by: app/run-state.js, sim/landing.js, sim/scoring.js, render/camera.js, ui/menus.js, modes/highlights.js, app/main-loop.js.
+*/
 'use strict';
 const CRASH = (() => {
   const TIER_V = [9, 14, 20]; // m/s of effective impact for tiers 1, 2, 3

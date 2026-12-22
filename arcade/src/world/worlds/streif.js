@@ -1,6 +1,9 @@
 /* World: Streif (inspired by the Hahnenkamm downhill above Kitzbühel). Winter.
    Course follows the classic sections: start, Mausefalle jump, Steilhang, Brückenschuss,
-   Gschöss, Alte Schneise, Seidlalm, Lärchenschuss, Hausbergkante, Traverse, Zielschuss. */
+   Gschöss, Alte Schneise, Seidlalm, Lärchenschuss, Hausbergkante, Traverse, Zielschuss.
+   Uses: util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: it registers itself as SW.worlds.streif; the world engine (world/engine-world.js) builds it.
+*/
 (function () {
   'use strict';
   const U = SW.util,

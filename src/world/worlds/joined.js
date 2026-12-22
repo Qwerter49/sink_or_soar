@@ -3,7 +3,10 @@
    and Henson's Gap is there 51 km to the north-north-east with its fine terrain, ramp, LZ, house thermals, ridge and clouds; load Henson's
    and Lookout is there to the south-south-west. Between and around them the ground is the region scan (region-data.js) through Lookout's
    height. Henson's frame sits in Lookout's turned TH = 20 degrees (its x is compass 50, Lookout's compass 30) with its ramp at (OX, OZ).
-   Henson's own ground (its 50 m box) rules inside HW(); everywhere else is Lookout's (with the region). */
+   Henson's own ground (its 50 m box) rules inside HW(); everywhere else is Lookout's (with the region).
+   Uses: util/util.js, world/worlds/region-data.js, world/engine-world.js, THREE (three.js r128, loaded from index.html).
+   Used by: world/worlds/lookout.js, world/worlds/hensons.js, world/worlds/milk-run.js.
+*/
 (function () {
   'use strict';
   const L = SW.worlds.lookout,

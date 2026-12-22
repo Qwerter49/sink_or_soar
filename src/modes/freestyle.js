@@ -12,7 +12,10 @@
        a close one: under 4 m +25%, under 2 m +50%
      Upright on final (landing) is not a swoop.
    A crash loses the combo that is not banked yet. Your best freestyle flight is kept per world (best.<world>.trick).
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/run-state.js, app/shared.js, sim/flight-state.js, input/input-state.js, sim/scoring.js, ui/settings.js, audio/audio.js.
+   Used by: app/run-state.js, sim/tricks.js, sim/scoring.js, ui/hud.js, ui/menus.js, modes/highlights.js.
+*/
 'use strict';
 const freestyle = () => mode === 'trick';
 const FS_ZONE = 30,

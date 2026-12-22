@@ -1,5 +1,9 @@
 /* THE FLIGHT MODEL: stepLaunch() (ramp run) and step(dt) (one flight step). See docs/PHYSICS.md section 2.
-   Game script part 12/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, sim/flight-state.js, app/run-state.js, input/devices.js, input/input-state.js, audio/audio.js, config/gliders.js,
+     sim/wind.js, world/thermals.js, util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: audio/audio.js, app/main-loop.js.
+*/
 'use strict';
 /* Cliff launch: the pilot stands on the very edge, leans the glider forward, takes two steps and
      dives off nose-down. The dive builds speed fast; then the glider flies out of it on its own. */

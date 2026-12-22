@@ -1,5 +1,8 @@
 /* Launch wind markers: streamers beside the red line and a big windsock beside the ramp, all reading the launch wind (LW, src/sim/launch.js).
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, util/util.js, sim/flight-state.js, sim/launch.js, THREE (three.js r128, loaded from index.html).
+   Used by: app/run-state.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Streamers ----------
      Calm: the ribbon hangs. The stronger the wind the flatter it flies (level at about 15 mph); it points the way the air moves and

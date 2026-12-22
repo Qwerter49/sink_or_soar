@@ -1,5 +1,9 @@
 /* Leaderboard UI and result posting (uses SW.board, offline outside the Claude artifact viewer).
-   Game script part 19/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: services/scoreboard.js, util/util.js, app/shared.js, app/run-state.js, modes/xc.js, sim/flight-state.js, modes/ghost.js,
+     sim/scoring.js, ui/menus.js, ui/hud.js, input/input-state.js, audio/audio.js, input/devices.js, render/camera.js, config/gliders.js.
+   Used by: input/devices.js, ui/menus.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Scoreboard ---------- */
 const B = SW.board,

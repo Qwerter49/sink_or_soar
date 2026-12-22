@@ -1,6 +1,10 @@
 /* Ground Horny: cloud shadows. Each cumulus darkens the ground, the forest canopy, trees and rocks under it. Done in the
    surface shaders (a world-space test per pixel), so the shadow lies on whatever is there instead of on a draped mesh that the canopy hides.
-   A world fills the shadow list each frame with set(list); the nearest N are used. Materials opt in with add(material). */
+   A world fills the shadow list each frame with set(list); the nearest N are used. Materials opt in with add(material).
+   Uses: util/util.js, world/engine-world.js, THREE (three.js r128, loaded from index.html).
+   Used by: world/engine-world.js, world/canopy.js, world/worlds/lookout.js, world/worlds/hensons.js, world/worlds/milk-run.js,
+     render/gfx.js.
+*/
 (function () {
   'use strict';
   const N = 16;

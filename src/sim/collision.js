@@ -1,5 +1,8 @@
 /* Proximity probes and crash detection measureProx().
-   Game script part 14/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, sim/flight-state.js, render/glider-model.js, app/run-state.js.
+   Used by: app/main-loop.js.
+*/
 'use strict';
 /* ---------- Proximity & collision ---------- */
 const _rh = new V3(),

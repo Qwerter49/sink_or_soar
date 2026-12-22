@@ -1,5 +1,10 @@
 /* Main loop frame(): the per-frame update order (docs/PHYSICS.md section 1) and the SW.game debug/test handle.
-   Game script part 20/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, sim/flight-state.js, app/run-state.js, input/devices.js, sim/wind.js, audio/audio.js, ui/menus.js, ui/hud.js,
+     sim/flight.js, sim/collision.js, sim/scoring.js, ui/scoreboard-ui.js, render/glider-model.js, input/input-state.js, modes/rivals.js,
+     util/util.js, render/camera.js, render/gfx.js, modes/xc.js, config/gliders.js.
+   Used by: nothing calls into it; it starts the frame loop. SW.game is the handle the tests use.
+*/
 'use strict';
 /* ---------- Main loop ---------- */
 function updateSun() {

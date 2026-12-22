@@ -1,5 +1,8 @@
 /* Menu options: invert dive, imperial units (spdF/lenF/spdU/lenU/applyUnits), vario sound toggle.
-   Game script part 5/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js.
+   Used by: sim/wind.js, input/devices.js, audio/audio.js, config/gliders.js, ui/hud.js, ui/menus.js.
+*/
 'use strict';
 let invertPitch = store.get('invert') === '1';
 $('optInvert').checked = invertPitch;

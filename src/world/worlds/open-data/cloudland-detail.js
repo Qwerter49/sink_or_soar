@@ -2,7 +2,10 @@
  Lookout real frame (a along compass 30, c along 120, metres from the launch brow), box a -9500..-3000, c -2500..4500.
  chm: canopy height on a step-metre grid (rows c, cols a), bytes, metres = v / 5, from USGS 3DEP lidar (GA Statewide B1 2018, public domain).
  bld: [a, c, w, d, rot, h] building footprints and pow: power lines, from Overture Maps 2026-12-16 (data (c) OpenStreetMap contributors and
- Overture Maps Foundation, ODbL 1.0: see open-data/LICENSE-DATA.md). */
+ Overture Maps Foundation, ODbL 1.0: see open-data/LICENSE-DATA.md).
+   Uses: util/util.js, util/unpack.js.
+   Used by: world/worlds/lookout.js.
+*/
 /* dem: ground height on its own grid (dem.a0, dem.c0, dem.step), uint16 little-endian, metres = 150 + v / 64, from the USGS 3DEP 1 m lidar DEM (GA Statewide 2018 B18, public domain). 
  Packed losslessly for download size (2026-12-21): each long base64 field is deflate of predictor residuals, restored to the
  original base64 by SW.unpack (src/util/unpack.js) when this file runs. */

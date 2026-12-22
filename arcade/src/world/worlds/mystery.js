@@ -1,6 +1,9 @@
 /* World: Mystery Park. A red-rock canyon full of things to fly through: stone arches, a fin
    with a hole, a hoodoo slalom, a tunnel through a butte, geysers, floating islands with
-   waterfalls, a spinning stone wheel, drifting balloons, a needle's eye and a stone finish gate. */
+   waterfalls, a spinning stone wheel, drifting balloons, a needle's eye and a stone finish gate.
+   Uses: util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: it registers itself as SW.worlds.mystery; the world engine (world/engine-world.js) builds it.
+*/
 (function () {
   'use strict';
   const U = SW.util,

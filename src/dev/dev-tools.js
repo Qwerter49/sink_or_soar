@@ -1,5 +1,10 @@
 /* Dev tools (pause menu): skip to final approach, and show the lift as particles (thermals and ridge lift, separately).
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: util/util.js, app/shared.js, world/engine-world.js, sim/wind.js, ui/scoreboard-ui.js, sim/flight-state.js, config/gliders.js,
+     app/run-state.js, render/camera.js, ui/hud.js, input/input-state.js, modes/xc.js, world/cloud-base.js, sim/free-score.js,
+     ui/menus.js, audio/audio.js, THREE (three.js r128, loaded from index.html).
+   Used by: world/ridge-lift.js, world/worlds/lookout.js, world/worlds/hensons.js, sim/launch.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Dev tools ---------- */
 SW.liftDbg = { ridge: 0, false: 0, cloud: 0 }; // worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart

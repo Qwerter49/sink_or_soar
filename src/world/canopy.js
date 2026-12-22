@@ -4,7 +4,11 @@
    join edge to edge and any number of them add up to one canopy. 800 m tiles, two levels of detail, each built when first needed:
      near  8 m cells (within ~650 m), mid 25 m cells (within ~3 km); further away the terrain's forest colour is enough.
    Single trees still stand along the edges of the canopy and out in the open (the world's treeDensity thins them where the canopy is solid).
-   The canopy is solid: world.canopyTop feeds the engine's tree collision. */
+   The canopy is solid: world.canopyTop feeds the engine's tree collision.
+   Uses: modes/xc.js, world/birds.js, world/worlds/milk-run.js, world/grass.js, util/util.js, render/cloud-shade.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: world/engine-world.js.
+*/
 (function () {
   'use strict';
   SW.worldHooks = SW.worldHooks || [];

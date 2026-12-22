@@ -1,5 +1,9 @@
 /* Game state machine variable, race/free mode, run bookkeeping, score object, resetRun().
-   Game script part 11/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: modes/comp.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
+     render/gfx.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
+   Used by: 29 other files (most of the game).
+*/
 'use strict';
 let state = 'menu',
   mode = ['free', 'trick', 'race', 'comp', 'comps', ...SW.SPORT, ...SW.OPEN, ...SW.MILK].includes(store.get('mode'))

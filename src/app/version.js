@@ -1,4 +1,7 @@
-/* The build shown on the main menu: written by tools/stamp-version.mjs (do not edit by hand). */
+/* The build shown on the main menu: written by tools/stamp-version.mjs (do not edit by hand).
+   Uses: util/util.js.
+   Used by: dev/dev-tools.js.
+*/
 'use strict';
 window.SW_BUILD = { n: 469, at: '2026-12-22 06:12 UTC' };
 (() => {

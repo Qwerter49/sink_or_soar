@@ -1,5 +1,8 @@
 /* Loop / barrel-roll detection and trick awards.
-   Game script part 13/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, audio/audio.js.
+   Used by: sim/flight.js.
+*/
 'use strict';
 function trackTricks(dt, pr, rr) {
   if (pr > (GL.arcade ? 0.9 : 0.5) && (GL.arcade || S.loopOn)) S.loopAcc += pr * dt;

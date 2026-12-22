@@ -1,5 +1,8 @@
 /* Wind levels (WLEVELS), wind profile windAt/wind.mean (SW.wind), turbulence channels.
-   Game script part 6/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, util/util.js, ui/settings.js.
+   Used by: app/run-state.js, sim/flight.js, ui/hud.js, ui/menus.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Wind ----------
      Menu picks a level: None / Weak / Medium / High = 0 / 5 / 10 / 15 mph at launch altitude. The world's wind profile gives the SHAPE (weaker low,

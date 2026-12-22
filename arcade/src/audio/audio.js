@@ -1,5 +1,8 @@
 /* WebAudio: wind noise, vario tones, beeps, stall warning, vibration.
-   Game script part 8/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: audio/sound-engine.js, util/util.js, input/input-state.js, ui/settings.js, app/shared.js.
+   Used by: sim/flight.js, sim/tricks.js, sim/scoring.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Audio ----------
      Wind layers, whoosh, stall flutter and blips come from the sound engine (src/audio/sound-engine.js, SW.audio).

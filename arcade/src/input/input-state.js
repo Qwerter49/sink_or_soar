@@ -1,5 +1,9 @@
 /* Input state objects: input {roll,pitch}, tilt, touch, second-finger camLook, keys; clearOfLaunch().
-   Game script part 4/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js.
+   Used by: input/devices.js, audio/audio.js, app/run-state.js, sim/flight.js, sim/scoring.js, render/camera.js, ui/hud.js,
+     ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Input: tilt, touch, keyboard ---------- */
 const input = { roll: 0, pitch: 0 };

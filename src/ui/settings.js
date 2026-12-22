@@ -1,5 +1,8 @@
 /* Menu options: invert dive, imperial units (spdF/lenF/spdU/lenU/applyUnits), vario sound toggle.
-   Game script part 5/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, render/gforce.js, util/util.js.
+   Used by: 15 other files (most of the game).
+*/
 'use strict';
 let invertPitch = store.get('invert') === '1';
 // Invert pull in / push out: flips the pitch of every input (drag, tilt and keys). One setting, shown in the main menu and the pause menu.

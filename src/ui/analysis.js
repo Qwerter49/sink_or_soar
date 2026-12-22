@@ -4,7 +4,11 @@
    drag to orbit, wheel or pinch to zoom. Along the bottom a timeline of altitude (ground under it), speed and vario: tap or drag it to move
    the glider marker, or play the flight back. On the right: flight stats, every thermal (time, gain, average climb) and every glide (L/D),
    and the task's turnpoints with the time each was reached.
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/run-state.js, app/shared.js, sim/flight-state.js, render/glider-model.js, modes/xc.js, util/util.js, ui/settings.js,
+     modes/rivals.js, ui/hud.js, ui/menus.js, THREE (three.js r128, loaded from index.html).
+   Used by: app/run-state.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Flight log ---------- */
 const FLOG = { pts: [], acc: 0, tps: [], lastNext: 0, task: null };

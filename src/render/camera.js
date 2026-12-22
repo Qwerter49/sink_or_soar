@@ -1,5 +1,11 @@
 /* Chase camera, look-around, FOV, shake, streak and sun updates.
-   Game script part 16/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js, render/gforce.js, util/util.js,
+     render/glider-model.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: render/glider-model.js, input/devices.js, audio/audio.js, app/run-state.js, ui/scoreboard-ui.js, dev/dev-tools.js,
+     dev/dev-screen.js, modes/spectate.js, render/crash-fx.js, modes/highlights.js, app/main-loop.js.
+*/
 'use strict';
 /* ---------- Camera ---------- */
 /* Speed feel ("you should feel it more when you dive and when you push out... those thresholds were made for the stunt

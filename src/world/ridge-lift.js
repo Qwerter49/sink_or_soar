@@ -19,7 +19,10 @@
      opts.cover(x, z)   forest cover 0..1 (open ground heats better), optional
      opts.share(x, z)   this world's share of the air at (x, z) on the joined map (the engine blends the two sites), optional
      opts.faceK(x, z)   extra multiplier on a face's lift (Lookout: wooded stretches of brow with no rock make less), optional
-   Returns { lift(P), turb(P), info(P) }. lift adds to SW.liftDbg.ridge for the dev viewer and audits. */
+   Returns { lift(P), turb(P), info(P) }. lift adds to SW.liftDbg.ridge for the dev viewer and audits.
+   Uses: util/util.js, world/engine-world.js, sim/wind.js, dev/dev-tools.js.
+   Used by: world/worlds/lookout.js, world/worlds/hensons.js, sim/wind.js.
+*/
 (function () {
   'use strict';
   const { clamp, lerp, smooth } = SW.util;

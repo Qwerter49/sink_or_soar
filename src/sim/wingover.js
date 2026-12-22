@@ -9,7 +9,11 @@
    n (the load factor) comes from the bar: neutral holds the wing near trim (so speed alone makes it climb), pushing out pulls more g, and the
    wing can never pull more than it can hold at the speed (n <= (v / v_stall)^2). Over the top the wing is unloaded (n well under 1), and an
    unloaded wing flies below its 1 g stall speed, so it gets close to the stall but does not stall, unless it is left hanging wings-level.
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: config/gliders.js, sim/flight-state.js, app/shared.js, app/run-state.js, input/input-state.js, sim/wind.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: app/run-state.js, sim/flight.js, render/camera.js.
+*/
 'use strict';
 const WO = {
   vStall: 7,

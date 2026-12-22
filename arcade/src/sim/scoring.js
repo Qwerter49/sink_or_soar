@@ -1,5 +1,9 @@
 /* Proximity combo scoring, gates, pickups (K-BOOST lives here), crash/finish.
-   Game script part 15/20: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/run-state.js, sim/flight-state.js, input/input-state.js, app/shared.js, audio/audio.js, modes/ghost.js, util/util.js,
+     config/gliders.js, render/glider-model.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
+   Used by: app/run-state.js, render/camera.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
+*/
 'use strict';
 const ZONE = 30,
   HOT = 12;

@@ -1,7 +1,11 @@
 /* Ground shadow of the glider, for judging height near the ground. A soft dark delta laid on the ground where the sun
    casts it. High up it is faint, wide and blurry; coming down it darkens, shrinks to the glider's size and sharpens, and it slides in
    toward the glider (the sun is not overhead), touching it at touchdown. Not shown in the menu or while very high.
-   Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: app/shared.js, app/run-state.js, render/gfx.js, util/util.js, sim/flight-state.js, render/glider-model.js,
+     THREE (three.js r128, loaded from index.html).
+   Used by: app/main-loop.js.
+*/
 'use strict';
 const gShadow = (() => {
   const mk = blur => {
