@@ -1,33 +1,58 @@
 name: Pages
 
-# Publishes the game to GitHub Pages on every push to main (SOS-14).
-# One-time setup in the repo: Settings > Pages > Source: GitHub Actions.
+# Publishes both copies of the game to one GitHub Pages site (SOS-14, SOS-185):
+#   main branch -> https://qwerter49.github.io/sink_or_soar/       (the game people play)
+#   dev branch  -> https://qwerter49.github.io/sink_or_soar/dev/   (the build being tested)
+# A Pages site is replaced as a whole on every deploy, so each deploy collects both branches.
+# One-time setup in the repo: Settings > Pages > Source: GitHub Actions. With "Deploy from a branch" GitHub also publishes main by itself
+# after every push to main, without the dev copy.
+# This file must be the same on both branches: a push runs the copy on the branch that was pushed.
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
+  actions: write # lets a push to dev start the deploy on main
 
 jobs:
-  deploy:
+  # A push to dev: only main may deploy to the site, so ask for this workflow to run there.
+  refresh:
+    if: github.ref == 'refs/heads/dev'
     runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # On main (a push, a run started by hand, or one asked for by the job above): collect both branches and publish them.
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          path: main
+      # The main game still goes out if the dev branch can't be fetched.
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: dev
+          path: dev
       - name: Collect the game files
         run: |
-          mkdir _site
-          cp -r index.html src arcade LICENSE _site/
+          mkdir -p _site/dev
+          (cd main && cp -r index.html src arcade LICENSE ../_site/)
+          if [ -f dev/index.html ]; then (cd dev && cp -r index.html src arcade LICENSE ../_site/dev/); fi
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
