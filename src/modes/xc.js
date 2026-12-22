@@ -162,6 +162,28 @@
     X.total = 0;
     X.select('xc');
   };
+  /* One task of a site that is not loaded, as data only (turnpoints, legs, total; no 3D): what the other pilots need to work a day out
+     without flying it (src/modes/rivals.js quickDay), for a 14-day competition's Henson's Gap days when you are injured at Lookout.
+     X.unpreview() puts the loaded site's tasks back. */
+  X.useData = (world, key) => {
+    if (!X.real) X.real = { tasks: X.tasks, task: X.task, points: X.points, legs: X.legs, total: X.total, key: X.key };
+    const t = (world.xcTasks || {})[key];
+    if (!t) return false;
+    const pts = [...t.tps, t.goal];
+    let prev = { x: world.start.x, z: world.start.z };
+    X.task = t;
+    X.key = key;
+    X.legs = [];
+    X.total = 0;
+    X.points = pts.map((p, i) => {
+      const leg = Math.hypot(p.x - prev.x, p.z - prev.z);
+      X.legs.push(leg);
+      X.total += leg;
+      prev = p;
+      return { ...p, g: 0, isGoal: i === pts.length - 1, mat: { opacity: 0.1 }, ringMat: { opacity: 0.9 } };
+    });
+    return true;
+  };
   X.unpreview = () => {
     if (X.real) {
       Object.assign(X, X.real);

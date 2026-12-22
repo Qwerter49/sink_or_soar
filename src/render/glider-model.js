@@ -131,7 +131,7 @@ let sailGeo = null,
   sailLocked = false; // sailLocked: a crash owns the sail shape (src/render/crash-fx.js)
 const arms = [];
 let strap = null;
-/* Upright, the pilot hangs lower in the harness than prone (Jay: "the pilot is too high up in the glider, probably 8 inches").
+/* Upright, the pilot hangs lower in the harness than prone: at the old height the upright pilot sat too high in the control frame.
    The drawn figure (pod, boot, helmet, legs) sits in FIGURE inside body and slides UPRIGHT_DROP towards the feet as the pilot comes
    upright. body itself, the frame the physics, the helmet cam and the highlights use, does not move, so none of them change.
    The arms and the hang strap follow the drop outside the helmet cam (updatePilot). */
@@ -139,7 +139,7 @@ const UPRIGHT_DROP = 0.2, // m: how much lower the upright pilot hangs (8 in)
   FIGURE = new THREE.Group();
 FIGURE.name = 'figure';
 let hangDrop = 0; // m: the drop right now (0 prone .. UPRIGHT_DROP upright)
-const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], up: 1, ph: 0, air: 0, lastT: 0, lp: new V3(), on: 0 }; // (Build 468)
+const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], up: 1, ph: 0, air: 0, lastT: 0, lp: new V3(), on: 0, lift: 0, liftS: 0 }; // (Build 468)
 const FRAME = {}; // the control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR
 // Helmet cam: you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay ("add
 // the arms back in"): in the helmet cam they reach from shoulders just under the eye to the base tube (see updatePilot).
@@ -329,9 +329,31 @@ function limbTo(m, a, b) {
   if (L > 1e-4) m.quaternion.setFromUnitVectors(_y1, _d.multiplyScalar(1 / L));
 }
 const STANCE_HIP = 0.43, // rad (25 deg): thighs forward when standing on the ground
-  STANCE_KNEE = 0.88; // rad (50 deg): knees bent, so the shins come back under the hips
+  STANCE_KNEE = 0.88, // rad (50 deg): knees bent, so the shins come back under the hips
+  CROUCH_HIP = 1.0, // rad: extra thigh swing at a full crouch (f = 1), when the ground comes up under the feet
+  CROUCH_KNEE = 1.9, // rad: extra knee bend at a full crouch (with CROUCH_HIP the shoe stays about under the hip)
+  MAX_LIFT = 0.35, // m: most the figure is lifted toward the hang point when a crouch is not enough (just before touchdown)
+  SHOE_HALF = 0.04; // m: half the shoe's height (its box is 0.08 m in the figure's z, which is down when upright)
+const _Fw = new V3();
+// How far the sole of a shoe at foot point F (legs frame) is above the drawn ground under it, m. u: how far the legs are out (0..1).
+function soleGap(F, u) {
+  _Fw.set(F.x, F.y - 0.07 * u, F.z + 0.03 + SHOE_HALF * u).applyMatrix4(LEGS.g.matrixWorld);
+  return _Fw.y - drawnGround(_Fw.x, _Fw.z);
+}
+/* The drawn ground: the physics ground (E.groundAt) or, on a launch ramp, the top of its drawn deck (world.standTop, a little higher than
+   the ground the physics stands on), plus GROUND_SKIN for the terrain mesh, which sits a few cm over E.groundAt between its points. */
+const GROUND_SKIN = 0.08; // m (measured in the landing fields by a ray onto the drawn ground)
+function drawnGround(x, z) {
+  const E0 = SW.engine,
+    w = E0 && E0.world;
+  if (!E0 || !E0.groundAt) return -1e9;
+  const g = E0.groundAt(x, z) + GROUND_SKIN,
+    d = w && w.standTop ? w.standTop(x, z) : -1e9;
+  return d > g ? d : g;
+}
 function poseLegs(t) {
   if (!LEGS.g) return;
+  LEGS.lift = 0;
   const dt = LEGS.lastT ? clamp(t - LEGS.lastT, 0, 0.1) : 0;
   LEGS.lastT = t;
   const pose = clamp(S.pose || 0, 0, 1),
@@ -353,6 +375,7 @@ function poseLegs(t) {
   // Change UPRIGHT_DROP and these, or the stance, together.
   const L1 = 0.345 * u + 0.05,
     L2 = 0.375 * u + 0.05;
+  glider.updateMatrixWorld(true); // (the legs' frame in the world, for the ground check below)
   for (const l of LEGS.l) {
     const ph = LEGS.ph + l.ph,
       swing = 0.5 * Math.sin(ph) * run,
@@ -364,9 +387,29 @@ function poseLegs(t) {
     phi = lerp(-0.9, phi, u);
     kap = kap * u; // going prone: the legs swing back into the boot
     _H.set(l.sd * 0.12, lerp(0, -0.07, u), LEGS.hipZ + 0.02);
-    _K.set(l.sd * 0.13, _H.y - L1 * Math.sin(phi), _H.z + L1 * Math.cos(phi)); // knee (phi > 0: the thigh swings forward, to -y)
-    const a2 = phi - kap;
-    _F.set(l.sd * 0.13, _K.y - L2 * Math.sin(a2), _K.z + L2 * Math.cos(a2));
+    const legTo = f => {
+      // f: how far the leg folds up toward a crouch (0 as posed .. 1 knee high), so the shoe stays on the ground (below)
+      const p1 = phi + CROUCH_HIP * f * u,
+        a2 = p1 - (kap + CROUCH_KNEE * f * u);
+      _K.set(l.sd * 0.13, _H.y - L1 * Math.sin(p1), _H.z + L1 * Math.cos(p1)); // knee (phi > 0: the thigh swings forward, to -y)
+      _F.set(l.sd * 0.13, _K.y - L2 * Math.sin(a2), _K.z + L2 * Math.cos(a2));
+      return soleGap(_F, u);
+    };
+    // The ground under the shoe (soleGap < 0: the sole is below it). Fold the leg just enough to keep it on top (bisection on f); if even a
+    // full crouch is not enough (the last 0.75 m before touchdown: the flight ends with the hang point 1.95 m up, the standing soles are
+    // 2.7 m under it), the whole figure is lifted the rest of the way (LEGS.lift, applied in updatePilot).
+    if (u > 0.04 && legTo(0) < 0) {
+      let lo = 0,
+        hi = 1;
+      if (legTo(1) < 0) LEGS.lift = Math.max(LEGS.lift, Math.min(MAX_LIFT, -legTo(1)));
+      else
+        for (let i = 0; i < 7; i++) {
+          const mid = (lo + hi) / 2;
+          if (legTo(mid) < 0) lo = mid;
+          else hi = mid;
+        }
+      legTo(hi);
+    } else legTo(0);
     limbTo(l.th, _H, _K);
     limbTo(l.sh, _K, _F);
     l.so.position.set(_F.x, _F.y - 0.07 * u, _F.z + 0.03);
@@ -379,6 +422,43 @@ const _sh = new V3(),
   _ad = new V3(),
   _yUp = new V3(0, 1, 0),
   _eye = new V3();
+/* Touchdown, drawn: the flight ends with the hang point about 1.95 m over the ground (src/sim/collision.js), and landing then stands
+   the pilot up with it 2.7 m over the ground (src/sim/scoring.js land), a jump of about 0.75 m in one frame. The glider is drawn where it
+   was and rises to its new height over TOUCHDOWN_S, as the pilot stands up out of the crouch (the legs fold to fit meanwhile, poseLegs).
+   Drawing only: S.pos is not touched, so the physics, scoring and helmet cam are as they were. Called each frame after the flare pose. */
+const TOUCHDOWN_S = 0.6, // s: how long the stand-up takes
+  TD = { prev: '', y: 0, dy: 0, k: 1 };
+function touchdownEase(dt) {
+  if (state === 'landed' && TD.prev === 'flying') {
+    TD.dy = clamp(TD.y - S.pos.y, -1, 0);
+    TD.k = 0;
+  }
+  TD.prev = state;
+  TD.y = S.pos.y;
+  if (state !== 'landed') TD.k = 1;
+  if (TD.k >= 1) return;
+  TD.k = Math.min(1, TD.k + dt / TOUCHDOWN_S);
+  glider.position.y += TD.dy * (1 - U.smooth(0, 1, TD.k));
+}
+/* The hang strap runs from the hang point on the keel (its top, in rig) to the harness (HARNESS_PRONE on the back when prone, HARNESS_UP
+   at the shoulders when upright, in FIGURE's frame), so it reaches the pilot however the wing is tilted against the hanging pilot (the
+   flare, the launch run). Built 1.25 m long hanging from its top; here it is turned and stretched to the harness. In a crash the strap
+   is left to src/render/crash-fx.js. */
+const HARNESS_PRONE = new V3(0, 0.3, 0),
+  HARNESS_UP = new V3(0, 0, -0.3),
+  _harnessW = new V3(),
+  _down = new V3(0, -1, 0);
+function aimStrap() {
+  if (!strap || state === 'crashed' || (typeof CRASH !== 'undefined' && CRASH.swinging)) return;
+  const pz = U.smooth(0.08, 0.75, clamp(S.pose || 0, 0, 1));
+  glider.updateMatrixWorld(true);
+  _harnessW.lerpVectors(HARNESS_UP, HARNESS_PRONE, pz).applyMatrix4(FIGURE.matrixWorld);
+  rig.worldToLocal(_harnessW).sub(strap.position);
+  const L = _harnessW.length();
+  if (L < 1e-3) return;
+  strap.quaternion.setFromUnitVectors(_down, _harnessW.multiplyScalar(1 / L));
+  strap.scale.set(1, L / 1.25, 1);
+}
 function updatePilot(t) {
   const hk =
     typeof camMode !== 'undefined' && camMode === 'helmet' && !['watch', 'replay', 'analysis'].includes(state)
@@ -390,8 +470,17 @@ function updatePilot(t) {
   const ownHelmet = typeof camMode !== 'undefined' && camMode === 'helmet' && !['watch', 'replay', 'analysis'].includes(state);
   hangDrop = UPRIGHT_DROP * (1 - U.smooth(0.08, 0.75, clamp(S.pose || 0, 0, 1)));
   FIGURE.position.set(0, 0, hangDrop);
-  if (strap) strap.scale.y = (1.25 + hangDrop) / 1.25; // the strap reaches down to the lower pilot (hidden in the helmet cam)
-  const shDrop = ownHelmet ? 0 : hangDrop;
+  poseLegs(t); // (may lift the figure, LEGS.lift, when the ground is close under the feet)
+  if (LEGS.lift) {
+    // eased, so the figure never jumps; LEGS.liftS is what is drawn
+    LEGS.liftS = Math.max(LEGS.lift, LEGS.liftS - 0.02);
+  } else LEGS.liftS = Math.max(0, (LEGS.liftS || 0) - 0.02);
+  if (LEGS.liftS) {
+    FIGURE.position.z = hangDrop - LEGS.liftS;
+    FIGURE.updateMatrixWorld(true);
+  }
+  aimStrap();
+  const shDrop = ownHelmet ? 0 : FIGURE.position.z;
   for (const a of arms) {
     _sh
       .set(a.sd * 0.24, 0.12, -0.95 + shDrop)
@@ -410,7 +499,6 @@ function updatePilot(t) {
     a.arm.quaternion.setFromUnitVectors(_yUp, _ad.normalize());
     a.hand.position.copy(_hd);
   }
-  poseLegs(t);
   if (!sailGeo || sailLocked) return;
   const P = sailGeo.attributes.position.array,
     high = SW.gfx && SW.gfx.quality === 'high';

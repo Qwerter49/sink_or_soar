@@ -1,15 +1,81 @@
-/* Ground Horny: the open class keys and the competition.
-   SW.OPEN lists the open class cross-country tasks (Lookout). Competition mode ('comp') flies all of them, one task a day, in order.
-   After each day everyone's points (you and the other pilots, src/modes/rivals.js) are added to their running totals; the pilot with the
-   top score that day launches first the next day, and so on down. The totals are kept on this device until the competition ends.
+/* Cross-country task keys and the competitions.
+   SW.SPORT and SW.OPEN list the sport and open class cross-country tasks; each site (Lookout, Henson's Gap) defines its own course for each
+   key it has (world.xcTasks), so the same key can be a different course at each site. A competition flies one task a day, in order. After
+   each day everyone's points (you and the other pilots, src/modes/rivals.js) are added to their running totals; the pilot with the top
+   score that day launches first the next day, and so on down. The totals are kept on this device until the competition ends.
+
+   Three kinds of competition, picked on the competition page (src/ui/menus.js):
+     t5   5 days at one site: the first five tasks of the class there.
+     t7   7 days at one site: seven tasks of the class there (each site has a few more; COMP_TASKS says which seven fly).
+     t14  14 days: Lookout's seven, then Henson's Gap's seven. The site changes after day 7 (menus.js switches it before day 8 launches).
+   Each kind, class and (for t5 and t7) site keeps its own saved competition, so several can be under way at once.
+
+   To change which tasks a competition flies, edit COMP_TASKS below. A competition already under way keeps the tasks it started with
+   (they are saved with it), so an edit only reaches new competitions.
+
+   Saved on this device (localStorage), one key per competition:
+     t5   comp.v1 / comp.sport.v1 (open / sport), with '.hensons' added at Henson's Gap (the keys older builds used)
+     t7   comp7.open.v1.<site> / comp7.sport.v1.<site>
+     t14  comp14.open.v1 / comp14.sport.v1
+   Each holds { day, days: [{ task, w, rows }], order, winds, out, tasks: [[site, key], ...] }. comp.last names the one flown last
+   ('<kind>:<site or both>:<class>'; older builds wrote '<site>:<class>', read as a 5-day one).
    Uses: util/util.js, modes/xc.js, ui/menus.js, world/engine-world.js.
    Used by: modes/xc.js, world/worlds/milk-run.js, app/run-state.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
 */
 (function () {
   'use strict';
-  SW.SPORT = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6']; // sport class tasks (Lookout;: four more around the valley loop's length). 'xc' = the first, and the only cross-country task elsewhere
+  SW.SPORT = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6']; // sport class tasks. 'xc' = the first, and the only cross-country task elsewhere
   SW.MILK = SW.FEAT.milkRun ? ['milk'] : []; // the milk run: Lookout <-> Henson's Gap on the joined map (src/world/worlds/milk-run.js)
-  SW.OPEN = ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xcn']; // (xs6 / xcn: Henson's only, across the Sequatchie to the far ranges and back) // Sand Mtn + Cloudland, Point Park, Sand Mountain tour, ridge north and south, big triangle
+  SW.OPEN = ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xcn']; // open class tasks (xs6 / xcn: Henson's only)
+
+  // The task lists older builds flew in the competition (5 days at Lookout, 6 at Henson's Gap). Only a competition saved by an older build
+  // without its own task list reads these; the menus also use them to check that a site has competitions at all (run-state.js modeOK).
+  SW.SPORT_COMP = SW.SPORT.slice();
+  SW.OPEN_COMP = SW.OPEN.slice();
+  SW.SPORT.push('xs7', 'xs8', 'xs9'); // Lookout: three south down the valley over Cloudland. Henson's: xs7 only (Dunlap and back)
+  SW.OPEN.push('xc7', 'xc8', 'xc9'); // Lookout: three south down the valley. Henson's: xc7 only (south brow and far rim)
+
+  SW.COMP_SITES = ['lookout', 'hensons'];
+  SW.COMP_KINDS = {
+    t5: { days: 5, name: '5 days', sub: 'one site, five tasks' },
+    t7: { days: 7, name: '7 days', sub: 'one site, seven tasks' },
+    t14: { days: 14, name: '14 days', sub: 'Lookout, then Henson\u2019s' }
+  };
+  /* Which tasks each competition flies, in flying order, per kind, site and class.
+     The 7-day lists leave one task of each class out at Lookout (it has eight), picked by comparing all of them (Dec 22): the other
+     pilots' goal rate over four winds, how much of the course has usable lift near the line, the longest stretch without it, and how much
+     it repeats other courses. Left out: sport xs9 (Cloudland + Sand: least lift near the line, a 4.5 km dead stretch in calm air, and
+     the fewest pilots in goal after xs8) and open xc8 (South valley + Sand: least lift, the longest dead stretch, about as few in goal as
+     xc7). Both still fly in Custom flight. The 14-day competition is Lookout's 7-day list, then Henson's Gap's. */
+  const FIVE = { sport: ['xc', 'xs2', 'xs3', 'xs4', 'xs5'], open: ['xco', 'xcp', 'xcs', 'xcr', 'xct'] };
+  const COMP_TASKS = {
+    t5: { lookout: FIVE, hensons: FIVE },
+    t7: {
+      lookout: { sport: ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs7', 'xs8'], open: ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xc7', 'xc9'] },
+      hensons: { sport: ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6', 'xs7'], open: ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xcn', 'xc7'] }
+    }
+  };
+  SW.COMP_TASKS = COMP_TASKS;
+
+  // A site's own tasks (world.xcTasks), so a list never names a course the site does not have.
+  const siteHas = (w, k) => {
+    const t = SW.worlds[w] && SW.worlds[w].xcTasks;
+    return !t || !!t[k];
+  };
+  // The [site, key] pairs a new competition of this kind flies.
+  function freshTasks(kind, cls, site) {
+    const at = w => (COMP_TASKS[kind === 't14' ? 't7' : kind][w] || {})[cls] || [];
+    const sites = kind === 't14' ? SW.COMP_SITES : [site];
+    return sites.flatMap(w =>
+      at(w)
+        .filter(k => siteHas(w, k))
+        .map(k => [w, k])
+    );
+  }
+  // A 5-day competition saved by an older build has no task list: it flies what those builds flew (5 days at Lookout, 6 at Henson's).
+  const legacyTasks = (cls, site) =>
+    (cls === 'open' ? SW.OPEN_COMP : SW.SPORT_COMP).filter(k => siteHas(site, k) && SW.worlds[site]).map(k => [site, k]);
+
   const load = KEY => {
     try {
       const c = JSON.parse(localStorage.getItem(KEY));
@@ -26,107 +92,172 @@
       /* private mode: lives for this visit only */
     }
   };
-  function mk(KEY, ALL) {
-    const LIST = {
-      get length() {
-        return ALL.filter(k => SW.xc.has(k)).length;
-      }
-    }; // a world's own tasks only (Lookout has the first five of each class)
-    const at = i => ALL.filter(k => SW.xc.has(k))[i];
-    // Each world keeps its own competitions (Henson's Gap has its own sport and open competitions); Lookout keeps the old keys.
-    const wk = () => SW.menuWorld || (SW.engine && SW.engine.world ? SW.engine.world.key : 'lookout'),
-      keyOf = w => (w === 'lookout' ? KEY : `${KEY}.${w}`),
-      cache = {};
-    const sv = c => save(keyOf(wk()), c);
-    const cur = () => {
-      const w = wk();
-      if (!cache[w]) cache[w] = load(keyOf(w)) || { day: 0, days: [], order: [] };
-      return cache[w];
-    }; // days: [{ task, rows: [{ name, pts, status }] }], order: launch order for the next day
+  const storageKey = (kind, cls, site) =>
+    kind === 't14'
+      ? `comp14.${cls}.v1`
+      : kind === 't7'
+        ? `comp7.${cls}.v1.${site}`
+        : `${cls === 'sport' ? 'comp.sport.v1' : 'comp.v1'}${site === 'lookout' ? '' : '.' + site}`;
+
+  /* One competition: kind ('t5', 't7', 't14'), class ('sport', 'open') and site (ignored for 't14'). The same object is returned for the
+     same three, so every part of the game reads and writes one copy. */
+  const made = {};
+  function compOf(kind, cls, site) {
+    if (!SW.COMP_KINDS[kind]) kind = 't5';
+    if (kind === 't14') site = 'both';
+    const KEY = storageKey(kind, cls, site);
+    if (made[KEY]) return made[KEY];
     let C = null;
-    const C2 = {
+    const blank = () => ({ day: 0, days: [], order: [], winds: [], out: [], tasks: freshTasks(kind, cls, site) });
+    const cur = () => {
+      if (!C) {
+        C = load(KEY) || blank();
+        if (!Array.isArray(C.tasks)) C.tasks = C.days.length && kind === 't5' ? legacyTasks(cls, site) : freshTasks(kind, cls, site);
+        C.out = C.out || [];
+        C.winds = C.winds || [];
+      }
+      return C;
+    };
+    const sv = () => save(KEY, cur());
+    const n = () => cur().tasks.length;
+    const task = i => cur().tasks[Math.max(0, Math.min(i, n() - 1))] || [site === 'both' ? 'lookout' : site, 'xc'];
+    const api = {
+      kind,
+      cls,
+      site, // 'both' for a 14-day competition
+      key: KEY,
       get day() {
-        C = cur();
-        return C.day;
+        return cur().day;
       },
       get days() {
-        C = cur();
-        return C.days;
+        return cur().days;
       },
-      nDays: () => LIST.length,
-      taskKey: () => {
-        C = cur();
-        return at(Math.min(C.day, LIST.length - 1));
-      },
-      done: () => {
-        C = cur();
-        return C.day >= LIST.length;
-      },
+      nDays: n,
+      task, // [site, key] of day i (0 = day 1)
+      taskKey: () => task(cur().day)[1], // today's task
+      taskWorld: () => task(cur().day)[0], // today's site
+      // The site the next launch flies at: today's, or day 1's when this one is over (launching then starts a new one).
+      nextWorld: () => (api.over() ? freshTasks(kind, cls, site)[0] || task(0) : task(cur().day))[0],
+      done: () => cur().day >= n(),
       // Over: every day is flown, or you are out injured. An injury ends your competition; the other pilots' remaining days are worked
       // out at once (src/ui/menus.js simRestOfComp), and a competition saved by an older build in that state reads as over too.
-      over: () => {
-        C = cur();
-        return C.day >= LIST.length || (C.out || []).includes('YOU');
-      },
-      order: () => {
-        C = cur();
-        return C.order.slice();
-      },
-      out: () => {
-        C = cur();
-        return (C.out || []).slice();
-      }, // names out of the competition, injured ('YOU' is you) // names, first to launch first ('YOU' is you); empty on day 1 (you launch first)
+      over: () => cur().day >= n() || cur().out.includes('YOU'),
+      started: () => cur().day > 0,
+      order: () => cur().order.slice(), // names, first to launch first ('YOU' is you); empty on day 1 (you launch first)
+      out: () => cur().out.slice(), // names out of the competition, injured ('YOU' is you)
       totals() {
-        // [{ name, pts }] best first
-        C = cur();
+        // [{ name, pts, you }] best first
         const t = new Map();
-        for (const d of C.days) for (const r of d.rows) t.set(r.name, (t.get(r.name) || 0) + r.pts);
+        for (const d of cur().days) for (const r of d.rows) t.set(r.name, (t.get(r.name) || 0) + r.pts);
         return [...t].map(([name, pts]) => ({ name, pts, you: name === 'YOU' })).sort((a, b) => b.pts - a.pts);
       },
-      // rows: the day's results, [{ name, pts, status, you }]. Adds them and sets tomorrow's launch order (top score first).
+      // rows: the day's results, [{ name, pts, status, out }]. Adds them and sets tomorrow's launch order (top score first).
       recordDay(rows) {
-        if (C2.done()) return;
-        C = cur();
-        C.days.push({ task: C2.taskKey(), rows: rows.map(r => ({ name: r.name, pts: Math.round(r.pts), status: r.status || '' })) });
-        C.out = [...new Set([...(C.out || []), ...rows.filter(r => r.out).map(r => r.name)])]; // injured: out for the rest of the competition
-        C.order = rows
+        if (api.done()) return;
+        const c = cur(),
+          [w, k] = task(c.day);
+        c.days.push({ task: k, w, rows: rows.map(r => ({ name: r.name, pts: Math.round(r.pts), status: r.status || '' })) });
+        c.out = [...new Set([...c.out, ...rows.filter(r => r.out).map(r => r.name)])]; // injured: out for the rest of the competition
+        c.order = rows
           .slice()
           .sort((a, b) => b.pts - a.pts)
           .map(r => r.name);
-        C.day++;
-        sv(C);
+        c.day++;
+        sv();
         try {
-          localStorage.setItem('comp.last', `${wk()}:${KEY.includes('sport') ? 'sport' : 'open'}`);
+          localStorage.setItem('comp.last', `${kind}:${site}:${cls}`);
         } catch (e) {
           /* private mode */
-        } // (Build 463: the one flown last, for CONTINUE COMP on the home page)
+        } // (the one flown last, for CONTINUE COMP on the home page)
       },
       // The wind is the day's own: 75% Weak or Medium, 25% None or High, rolled when the day is first flown and kept for it.
       wind() {
-        C = cur();
-        C.winds = C.winds || [];
-        if (C.winds[C.day] == null) {
+        const c = cur();
+        if (c.winds[c.day] == null) {
           const r = Math.random();
-          C.winds[C.day] = r < 0.75 ? (r < 0.375 ? 1 : 2) : r < 0.875 ? 0 : 3;
-          sv(C);
+          c.winds[c.day] = r < 0.75 ? (r < 0.375 ? 1 : 2) : r < 0.875 ? 0 : 3;
+          sv();
         }
-        return C.winds[C.day];
+        return c.winds[c.day];
       },
+      // A new competition from day 1 (RESTART, END, or launching after the last one is over). Its tasks are today's lists.
       reset() {
-        C = cache[wk()] = { day: 0, days: [], order: [], winds: [], out: [] };
-        sv(C);
+        C = blank();
+        sv();
+      },
+      // End it: the saved competition is removed, as if it had never been started (END COMP on the home and competition pages).
+      end() {
+        C = null;
+        try {
+          localStorage.removeItem(KEY);
+        } catch (e) {
+          /* private mode */
+        }
+      },
+      // What the menus show: days, how far, your place and points, who leads.
+      info() {
+        const tot = api.totals(),
+          i = tot.findIndex(x => x.you),
+          day = cur().day;
+        return {
+          n: n(),
+          day,
+          started: day > 0,
+          done: n() > 0 && api.over(),
+          out: cur().out.includes('YOU'),
+          place: i + 1,
+          pts: i >= 0 ? tot[i].pts : 0,
+          of: tot.length,
+          lead: tot[0] ? [tot[0].name, tot[0].pts] : null
+        };
       }
     };
-    return C2;
+    made[KEY] = api;
+    return api;
   }
-  // Two competitions, each its own five days and totals: 'comp' flies the open class tasks, 'comps' the sport class tasks.
-  // The competitions keep the tasks they always flew (Build 464): the south valley tasks (xs7-9, xc7-9, Lookout) are free flights only, so
-  // a competition under way keeps its days and its number of days. SOS-150 (random comp tasks) would draw from the whole lists.
-  SW.SPORT_COMP = SW.SPORT.slice();
-  SW.OPEN_COMP = SW.OPEN.slice();
-  SW.SPORT.push('xs7', 'xs8', 'xs9');
-  SW.OPEN.push('xc7', 'xc8', 'xc9'); // (three each for sport and open, south down the valley over Cloudland)
-  SW.comps = { comp: mk('comp.v1', SW.OPEN_COMP), comps: mk('comp.sport.v1', SW.SPORT_COMP) };
+  SW.compOf = compOf;
+
+  // comp.last as { kind, site, cls } (older builds saved '<site>:<class>', a 5-day competition), or null.
+  SW.compLast = () => {
+    try {
+      const p = (localStorage.getItem('comp.last') || '').split(':');
+      if (p.length === 2) return { kind: 't5', site: p[0], cls: p[1] };
+      if (p.length === 3 && SW.COMP_KINDS[p[0]]) return { kind: p[0], site: p[1], cls: p[2] };
+    } catch (e) {
+      /* storage blocked */
+    }
+    return null;
+  };
+
+  // The kind of competition being flown (picked on the competition page; kept on this device).
+  Object.defineProperty(SW, 'compKind', {
+    get() {
+      try {
+        const k = localStorage.getItem('comp.kind');
+        return SW.COMP_KINDS[k] ? k : 't5';
+      } catch (e) {
+        return 't5';
+      }
+    },
+    set(k) {
+      try {
+        localStorage.setItem('comp.kind', SW.COMP_KINDS[k] ? k : 't5');
+      } catch (e) {
+        /* private mode */
+      }
+    }
+  });
+  // The site whose competition the menus and the flight mean: the one picked in the menu, else the one loaded.
+  const wk = () => SW.menuWorld || (SW.engine && SW.engine.world ? SW.engine.world.key : 'lookout');
+  // Mode 'comp' flies the open class competition of the kind picked, 'comps' the sport class one, at this site.
+  SW.comps = {
+    get comp() {
+      return compOf(SW.compKind, 'open', wk());
+    },
+    get comps() {
+      return compOf(SW.compKind, 'sport', wk());
+    }
+  };
   Object.defineProperty(SW, 'comp', {
     get() {
       return SW.comps[typeof mode !== 'undefined' && mode === 'comps' ? 'comps' : 'comp'];

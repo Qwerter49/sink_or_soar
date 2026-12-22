@@ -38,6 +38,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Fonts | Google Fonts: Barlow Condensed, JetBrains Mono | All text | `<link>` in `index.html` and `arcade/index.html` |
 | Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (a small inflate, no libraries) | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
 | Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use | `package.json` (`npm run smoke`, `npm run controls`) |
+| Play-test | Node 22, `xvfb-run`, npm `three@0.128.0`, `gl`, `jsdom`, `@napi-rs/canvas` (own `package.json`) | `tests/playtest/` runs the real page with software 3D, presses buttons and keys as a player does and saves pictures, so a build can be seen before anyone plays it | [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) |
 | Tools | `tools/check.mjs` | Syntax check of every script | `npm run check` |
 | CI | GitHub Actions | `Check` (syntax and smoke) on pushes to `main` and `dev` and on pull requests; `Pages` deploys `main` | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
 | Hosting | GitHub Pages (`main`), claude.ai public page (production), a private claude.ai page (DEV) | Where people play | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` |
@@ -120,6 +121,7 @@ src/services/         shared scoreboard (works only inside the claude.ai artifac
 src/dev/              dev tools, hidden unless dev mode is on
 arcade/               the frozen Arcade
 tools/check.mjs       syntax check for every script (also run by CI)
+tests/                smoke and controls tests, golden data; tests/playtest/ flies the game and saves pictures
 ```
 
 The scripts are classic `<script>` tags that share one global scope, so their order in `index.html` matters. There is no bundler yet.
@@ -128,6 +130,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 
 - `node tools/check.mjs` checks every script for syntax errors.
 - `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
+- Play every new build before handing it over: [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) flies it in Node and saves pictures to look at (`look.cjs` for every build, plus a short script for the new feature).
 - Before a pilot build: run [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), measure with [docs/PERFORMANCE.md](docs/PERFORMANCE.md), send [docs/PILOT-NOTE.md](docs/PILOT-NOTE.md).
 - Work is tracked on a private board; [BACKLOG.md](BACKLOG.md) is a snapshot from 2026-12-21 and is no longer updated. Issue and PR templates are in `.github/`.
 - Bump the build in `src/app/version.js` with each build you share, and add it to CHANGELOG.md.
@@ -145,7 +148,7 @@ Every file should be readable by someone new to the project: see [docs/CODE-STAN
 
 ## Saved data
 
-Settings, bests and competition progress are kept in the browser's localStorage under keys that start with `groundhorny.`. Clearing site data resets them.
+Settings and bests are kept in the browser's localStorage under keys that start with `groundhorny.`; competitions under `comp.*` keys (listed at the top of `src/modes/comp.js`). Clearing site data resets them.
 
 ## License
 

@@ -184,11 +184,12 @@ $('btnFly').addEventListener('click', () => {
   initAudio();
   tryFullscreen();
   requestWake();
-  perm.then(() => ensureWorld(beginCountdown));
+  perm.then(() => (isComp() ? compNextDay(beginCountdown) : ensureWorld(beginCountdown))); // (a 14-day competition changes site after day 7)
 });
 $('btnAgain').addEventListener('click', () => {
   initAudio();
-  beginCountdown();
+  if (isComp()) compNextDay(beginCountdown);
+  else beginCountdown();
 });
 $('btnMenu').addEventListener('click', () => {
   result.hidden = true;

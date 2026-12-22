@@ -136,6 +136,7 @@ function frame(t) {
   body.position.set(input.roll * 0.35 * S.pose, -1.55, -input.pitch * 0.35 * S.pose);
   launchHangPose(); // standing, running and just off launch the pilot hangs plumb (src/sim/launch.js, SOS-3)
   updateFlarePose(dt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
+  touchdownEase(dt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
   if (state === 'replay') hlReplayPose(dt);
   else hlRecord(dt, reps); // the freestyle highlight reel: play it back, or record (src/modes/highlights.js)
   CRASH.step(hlCrashDt(dt)); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)

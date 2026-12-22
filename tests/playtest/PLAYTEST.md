@@ -1,0 +1,67 @@
+# Play-test: see a build before anyone plays it
+
+This runs the real game page in Node with a software 3D picture. A script presses the menu buttons and flies with the keys, as a player does, and saves pictures of what the game draws. Use it on every new build, after `npm run check`, `npm run smoke` and `npm run controls`.
+
+## Set up once
+
+Needs Node 22 and `xvfb-run` (Linux package `xvfb`), because the 3D library wants a display to draw on.
+
+```bash
+cd tests/playtest
+npm install        # its own packages (three, gl, jsdom, @napi-rs/canvas), apart from the repo's
+```
+
+## Every new build
+
+```bash
+xvfb-run -a node look.cjs ../.. /tmp/pictures falcon      # the game folder is the repo root
+```
+
+It takes under a minute and:
+
+1. lists any script that failed to load,
+2. picks a free flight through the menus, launches, goes prone, looks through the helmet cam, then flies the final and lands,
+3. saves 14 pictures and prints the texts on the screen at the start and after landing.
+
+Then **open the pictures and look at them**. A run without errors only says that nothing broke in the code. Look for: feet on the ground, hands on the bar, legs in or out of the harness, the strap reaching the pilot, the glider and the ground in the right places.
+
+## Scripts here
+
+- `look.cjs`: the standard flight above.
+- `feet.cjs`: the pilot's soles against the drawn ground (a ray onto the meshes) standing, on the launch run, in the flare, at touchdown and after, at Lookout or Henson's Gap, with pictures from the side.
+- `comps.cjs`: the competitions: the page's choices, a 14-day competition across the change of site, END, an injury before the change, the 5- and 7-day task lists, and competitions saved by an older build (`old`, run on its own).
+
+## Look at the new feature
+
+Write a short script for what changed. The pieces are in `look.cjs` (launch, land, freeFlight) and `playtest.cjs`:
+
+```js
+const { start } = require('./playtest.cjs'),
+  { launch, land } = require('./look.cjs');
+(async () => {
+  const P = start({ root: '../game', out: 'pictures', saved: { windLevel: 1 } });
+  P.tick(0.5); // let the game run, in seconds
+  await P.click('COMPETITION'); // press a button by its words
+  await P.click('START');
+  console.log(launch(P)); // 'flying', or what went wrong
+  P.hold('ArrowLeft', 2); // hold a key for 2 s
+  P.shot('turn'); // the player's own view
+  P.shot('from-the-side', { at: [5, 0, 0], look: [0, -1, 0] }); // right, up, ahead of the pilot, in metres
+  console.log(P.screenText('#hud')); // the words on the screen
+})();
+```
+
+- `P.run("skipToFinal()")` runs any code in the game's scope. That one is the DEV screen's jump to the final approach, which saves a long flight.
+- `P.tick(60, "S.agl < 14")` runs until something is true, for 60 s at most.
+- `gfx: 'full'` in `start()` gives the PC graphics instead of the phone's.
+- `storage: { 'comp.v1': {...} }` in `start()` puts localStorage keys in place before the game loads (saved competitions use raw keys; `saved` adds the game's `groundhorny.` prefix).
+- One game per run: the page's scripts share Node's global scope, so a second `start()` in the same run does not give a clean game.
+- `S.agl` is measured from 1.9 m under the hang point, not from the feet. The upright pilot's soles are about 2.7 m under it.
+
+## What it can't show
+
+- The menus, buttons and instruments are not in the pictures. `screenText()` reads their words and leaves out what is hidden, but not where they sit or whether they overlap.
+- Touch, tilt, vibration, sound, full screen and controllers.
+- Speed. Time is simulated, so frame rates need a real device.
+- The PC's logarithmic depth and WebGL 2. Small flicker at long range, and the ripples in the shadow on the ramp and the grass, may look different on a real screen.
+- The weather, clouds and other pilots can differ a little between two builds even with the same seed, so compare builds by eye, not pixel by pixel.

@@ -947,6 +947,16 @@
     return q;
   }
 
+  /* The top of the drawn ramp (concrete deck and apron), m, or -1e9 off it. The physics stands the pilot on surface() above, 0.1 m under
+     earthY; the deck is drawn 0.05 m over it, so drawn feet are set on this instead (src/render/glider-model.js poseLegs). Keep the +0.05
+     in step with the deck's quads in build(). */
+  function standTop(x, z) {
+    if (Math.abs(x) > RAMP.wF + 1) return -1e9;
+    if (z <= RAMP.zE && z > RAMP.zE - APRON && Math.abs(x) < RAMP.wF) return apronY(z) + 0.05; // the apron down the face
+    if (z < RAMP.zB + 6 && z > RAMP.zE && (z < RZ0 + 8 ? rampW(x, z) : deckK(x, z)) > 0.5) return earthY(z) + 0.05; // the deck
+    return -1e9;
+  }
+
   function height(x, z) {
     const q = demGame(x, z),
       w = q.w,
@@ -4866,6 +4876,7 @@
     openField,
     height,
     surface,
+    standTop,
     color,
     treeDensity,
     treeScaleAt,

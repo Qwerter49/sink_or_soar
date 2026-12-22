@@ -1515,7 +1515,7 @@
   function landed(r) {
     // landing and spot, by skill: in goal at the LZ the good ones land well and close to the spot
     const s = r.form,
-      lz = (SW.milkRun && SW.milkRun.spot && SW.milkRun.spot()) || (SW.engine.world && SW.engine.world.lz);
+      lz = (SW.milkRun && SW.milkRun.spot && SW.milkRun.spot()) || (quickSite || SW.engine.world || {}).lz; // (quickSite: R.quickDay at another site)
     /* How it went: an injury ends their competition (lawn dart, stall drop, trees, rough ground); a whack only costs points.
        Worse for weaker pilots, in the bumps, in a strange field, and far worse where there was no field at all. */
     const L = r.L,
@@ -1647,15 +1647,36 @@
   /* A whole day for everyone without flying it: when you are out injured the remaining days are worked out at once (src/ui/menus.js
      simRestOfComp), and flying them would take seconds per day on a PC and far longer on a phone. Each pilot's day comes from its form: goal chance and pace rise steeply
      with it (about six make goal on a good day), the rest land out part way round. */
-  R.quickDay = () => {
+  // site: the site the day is at, when it is not the one loaded (a 14-day competition's Henson's Gap days worked out at Lookout, with the
+  // task set up by SW.xc.useData). The ground there comes from that site's own height function, or 0 where it cannot be read.
+  let quickSite = null;
+  R.quickDay = site => {
+    quickSite = site || null;
+    try {
+      quickDayAt(site);
+    } finally {
+      quickSite = null;
+    }
+  };
+  function quickDayAt(site) {
     const X = SW.xc,
-      w0 = SW.engine.world;
+      w0 = site || SW.engine.world;
     if (!X.task || !X.points.length || !w0) return;
     const ref = X.task.ref || 1500,
-      st = w0.start;
+      st = w0.start,
+      ground = site
+        ? (x, z) => {
+            try {
+              const h = site.height(x, z);
+              return isFinite(h) ? h : 0;
+            } catch (e) {
+              return 0;
+            }
+          }
+        : (x, z) => SW.engine.groundAt(x, z);
     for (const r of R.list) {
       if (r.dnf) continue;
-      r.pos.set(st.x, SW.engine.groundAt(st.x, st.z) + 2.7, st.z);
+      r.pos.set(st.x, ground(st.x, st.z) + 2.7, st.z);
       launch(r);
       r.next = 0;
       const s = r.form,
@@ -1666,7 +1687,7 @@
         r.next = X.points.length;
         r.goalTime = ref * (1.25 - 0.45 * s) * (0.9 + 0.2 * Math.random());
       }
-      r.pos.y = SW.engine.groundAt(r.pos.x, r.pos.z);
+      r.pos.y = ground(r.pos.x, r.pos.z);
       r.maxY = r.y0 + 300 + 900 * s * Math.random();
       r.flown = d * 1.3;
       r.far = Math.hypot(r.pos.x - r.x0, r.pos.z - r.z0);
@@ -1675,7 +1696,7 @@
       r.L = null;
       landed(r);
     }
-  };
+  }
   /* The same fly-out, a slice each frame ("far too long a delay after landing before the points screen"): it starts the
      moment you touch down. Bounded: it flies for at most budgetMs of wall time, in short slices (8 ms on a phone so the crash
      animation stays smooth, 25 ms on a PC), then estimates where everyone still up would have got to (R.estimateRest) and is done. The wind

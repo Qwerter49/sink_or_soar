@@ -522,6 +522,9 @@
   function surface(x, z) {
     return z > RAMP.zE - 1 && z < RAMP.zB + 6 && rampW(x, z) > 0.5 ? rampY(z) - 0.1 : -1e9;
   } // the pilot stands exactly on the deck
+  // The top of the drawn deck (boards 0.06 m thick centred 0.03 m over rampY, see build), m, or -1e9 off it: where the drawn feet stand
+  // (src/render/glider-model.js poseLegs). The physics stands 0.1 m under rampY (surface above).
+  const standTop = (x, z) => (surface(x, z) > -1e8 ? rampY(z) + 0.08 : -1e9); // (+0.08: the boards' top, and a little for their tilt)
   const LINE = [
     [0, -40],
     [60, -600],
@@ -2202,7 +2205,7 @@
     timeBase: 75,
     // Wind (site guide: preferred 320, 280-350): 3 mph from the north on the valley floor veering to 25 mph from the NW (320) at ~4,300 ft.
     wind: { alt0: LZY, alt1: 1300, mph0: 3, mph1: 25, from0: 40, from1: 0, compass: 320 },
-    // Cross-country: five sport class and five open class tasks, each a day of the competitions. As at Lookout: the first
+    // Cross-country: seven sport class and seven open class tasks (src/modes/comp.js says which fly in each competition). As at Lookout: the first
     // turnpoint is on the working ridge (SOUTH RIDGE, 60 m out), the last is back over LAUNCH, goal is the LZ. Sport ~11-13 km, no Stunt Wing;
     // open 19-31 km. Coordinates checked against the scan (valley floor 205-250 m, NE escarpment brow z ~ -1,600..-2,000, west side of the valley ~450 m).
     xcTasks: (() => {
@@ -2289,7 +2292,26 @@
           p(2000, -9850, 400, 'FAR RIM'),
           p(9000, -11850, 400, 'NORTH RANGE'),
           p(6000, -1720, 300, 'NORTH BROW')
-        ])
+        ]),
+        // SOS-165: a seventh task for each class, so a seven-day competition here flies seven different tasks.
+        // Sport: out to the town of Dunlap on the valley floor and straight back. Open: down the escarpment to the south brow, across the
+        // Sequatchie to the far rim, and home. To change a course, move or add turnpoints with p(x, z, radius, name); x runs north-east along
+        // the ridge, -z is out over the valley (see the coordinates note above xcTasks).
+        xs7: t(
+          'Dunlap and back',
+          'Henson\u2019s sport class: Dunlap and back',
+          'Dunlap, launch, 14 km \u00b7 no Stunt Wing',
+          1100,
+          [p(-2520, -5307, 300, 'DUNLAP')],
+          true
+        ),
+        xc7: t(
+          'South brow and far rim',
+          'Henson\u2019s open class: south brow and far rim',
+          'south brow, far rim south, launch, 24 km',
+          1900,
+          [p(-5000, 1410, 300, 'SOUTH BROW'), p(-4000, -7100, 400, 'FAR RIM SOUTH')]
+        )
       };
     })(),
     noGrass: (x, z) => onStrip(x, z) > 0.5 || (Math.abs(x) < RAMP.wF + 12 && z > RAMP.zE - 8 && z < RAMP.zB + 50),
@@ -2308,6 +2330,7 @@
     openField,
     height,
     surface,
+    standTop,
     color,
     treeDensity,
     treeScaleAt,

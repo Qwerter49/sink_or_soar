@@ -2125,3 +2125,20 @@ body.bar2.coarse #h2R {
     font-size: 11px;
   }
 }
+
+/* END COMP: a small button right of CONTINUE (home page) and of the competition page's CONTINUE, two taps to end one under way. */
+.btn.compEnd {
+  font-size: 13px;
+  padding: 6px 10px;
+  align-self: center;
+  flex: none;
+  min-width: 0;
+}
+.usaPick .btn.compEnd {
+  align-items: center;
+  justify-content: center;
+}
+.stepbar .btn.compEnd {
+  font-size: 13px;
+  padding: 6px 10px;
+}
