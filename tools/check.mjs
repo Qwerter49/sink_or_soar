@@ -16,8 +16,12 @@ const files = [];
 
 let failed = 0;
 for (const f of files) {
-  try { execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' }); }
-  catch (e) { failed++; console.error(`FAIL ${f}\n${e.stderr}`); }
+  try {
+    execFileSync(process.execPath, ['--check', f], { stdio: 'pipe' });
+  } catch (e) {
+    failed++;
+    console.error(`FAIL ${f}\n${e.stderr}`);
+  }
 }
 console.log(`${files.length - failed}/${files.length} scripts OK`);
 process.exit(failed ? 1 : 0);
