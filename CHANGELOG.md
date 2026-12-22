@@ -2,6 +2,12 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 436.1r (2026-12-22): Milk Run off
+
+Build 436r with one change, at Jay's ask.
+
+- The Milk Run task is off in this build: it no longer shows in the menus or the scoreboard, and a player whose last pick was the Milk Run starts on the open competition at their last site. One switch turns it back on (`milkRun` in `SW.FEAT`, src/util/util.js). The joined map and its lift are unchanged.
+
 ## Build 436r (2026-12-21): pilot prep
 
 DEV Builds 426 to 436, on top of 425r. Not play-tested yet.

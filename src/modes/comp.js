@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   SW.SPORT = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6']; // sport class tasks (Lookout; Jay 2026-12-13: four more around the valley loop's length). 'xc' = the first, and the only cross-country task elsewhere
-  SW.MILK = ['milk']; // the milk run: Lookout <-> Henson's Gap on the joined map (src/world/worlds/milk-run.js)
+  SW.MILK = SW.FEAT.milkRun ? ['milk'] : []; // the milk run: Lookout <-> Henson's Gap on the joined map (src/world/worlds/milk-run.js)
   SW.OPEN = ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xcn']; // (xs6 / xcn: Henson's only, across the Sequatchie to the far ranges and back, Jay 2026-12-15) // Sand Mtn + Cloudland, Point Park, Sand Mountain tour, ridge north and south, big triangle
   const load = KEY => { try { const c = JSON.parse(localStorage.getItem(KEY)); if (c && Array.isArray(c.days)) return c; } catch (e) { /* none yet */ } return null; };
   const save = (KEY, c) => { try { localStorage.setItem(KEY, JSON.stringify(c)); } catch (e) { /* private mode: lives for this visit only */ } };

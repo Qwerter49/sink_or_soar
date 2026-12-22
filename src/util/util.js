@@ -4,9 +4,11 @@
   const SW = (window.SW = window.SW || {});
   SW.worlds = SW.worlds || {};
   SW.PHONE = window.SW_PROFILE === 'phone'; // the lighter phone build (tools/build-phone.mjs sets it): see docs/PERFORMANCE.md
+  // milkRun (Jay, 2026-12-22: "remove milk run from the production build"): off unless a page sets window.SW_FEATURES = { milkRun: true }
+  // before this script (DEV does). Off = no Milk Run task in the menus, scoreboard or saved picks; the joined map and its lift are unchanged.
   // What the phone build leaves out, one switch each (window.SW_FEATURES, set by tools/build-phone.mjs, overrides): the desktop has all of them.
   SW.FEAT = Object.assign({ logDepth: !SW.PHONE, cloudShadows: !SW.PHONE, farTrees: !SW.PHONE, highGfx: !SW.PHONE, fineTiles: !SW.PHONE,
-    nearTreesOnly: SW.PHONE, watch: true, highlights: true, realDetail: true }, window.SW_FEATURES || {}); // (watch on the phone too since 2026-12-15: +16% while watching)
+    nearTreesOnly: SW.PHONE, watch: true, highlights: true, realDetail: true, milkRun: false }, window.SW_FEATURES || {}); // (watch on the phone too since 2026-12-15: +16% while watching)
   /* Cloud base (Jay, 2026-12-16: "make lift practically die out at the base of a cloud ... impossible to fly in the middle of a cloud ...
      bring cloud base up to 6000ft"). Lookout, Henson's and the milk run: every cumulus sits at base (its soft bottom near base, its group
      drawn `up` metres higher), every thermal column reaches base, and the engine (cloudAir in engine-world.js) fades all lift out over

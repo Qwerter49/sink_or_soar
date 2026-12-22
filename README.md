@@ -41,7 +41,7 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 
 ## What's in the game
 
-- **Simulator** (`index.html`): Lookout, Henson's Gap, the Milk Run and a joined map; cross-country, competition, freestyle, rivals, highlights, spectate and flight analysis.
+- **Simulator** (`index.html`): Lookout, Henson's Gap and a joined map; cross-country, competition, freestyle, rivals, highlights, spectate and flight analysis.
 - **Gliders:** Wills Wing Falcon 4 170, Sport 3 155, Litespeed RX 4, plus the arcade Stunt Wing.
 - **Arcade** (`arcade/`): a frozen copy of the original game (Birg, Streif, Mystery Park). It shares no code or saved data with the Simulator.
 

@@ -25,7 +25,7 @@
      date 'bestdate.<...>', track 'track.best.<...>'); tasks never flown are not listed. Tap a row for its flight analysis. */
   let boardWorld = worldKey;
   const boardEl = $('board'), boardList = $('boardList'), boardNote = $('boardNote');
-  const BEST_GROUPS = [['Free flight', ['free']], ['Freestyle', ['trick']], ...(Object.values(SW.worlds).some(w => w.race) ? [['Race', ['race']]] : []), ['Sport tasks', SW.SPORT], ['Open tasks', SW.OPEN], ['Competition', ['comp', 'comps']], ['Milk run', SW.MILK]];
+  const BEST_GROUPS = [['Free flight', ['free']], ['Freestyle', ['trick']], ...(Object.values(SW.worlds).some(w => w.race) ? [['Race', ['race']]] : []), ['Sport tasks', SW.SPORT], ['Open tasks', SW.OPEN], ['Competition', ['comp', 'comps']], ...(SW.MILK.length ? [['Milk run', SW.MILK]] : [])];
   // (bestSuffix: menus.js, next to bestKey)
   function renderBoard() {
     if (boardEl.hidden) return;
