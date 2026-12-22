@@ -39,7 +39,7 @@ const yawOf = (q, out) => {
 };
 // How far into the 5x / 10x look we are, 0..1: eased over ~0.6 s when the speed is toggled, so the cameras no longer jerk across
 //. visFastS = the fast speed last used. Portrait phone ("looks very bad on vertical phone"): the heading follows at
-// once (slerpKeepYaw) and only pitch and bank are smoothed; PC and landscape keep the full smoothed look Jay likes.
+// once (slerpKeepYaw) and only pitch and bank are smoothed; PC and landscape keep the full smoothed look the owner likes.
 let visFastK = 0,
   visFastS = 5;
 const CAM_FAST_TRACK = 4; // 1/s of real time: how fast the 5x / 10x chase cam turns after the glider's heading
@@ -265,7 +265,7 @@ const _hpQ = new THREE.Quaternion(0, 0, 0, 2); // the attitude the head's positi
 // back (fwd, inches, + = forward) and up / down (up, inches, + = up) from today's spot. Camera only: nothing here touches the flying.
 const HT_LIM = { deg: [-20, 30], fov: [-20, 20], fwd: [-12, 12], up: [-12, 12] };
 // ("+10 degrees down, +10 degrees FOV, +1 inch forward ... the standard now for everybody") Those are now the built-in view
-// (HELM_BASE), so the panel reads 0 there. Its offsets are saved under new names (…2), so values saved by Build 455's panel (Jay's own
+// (HELM_BASE), so the panel reads 0 there. Its offsets are saved under new names (…2), so values saved by Build 455's panel (the owner's own
 // +10 / +10 / +1 among them) are not added on top again; RESET returns to the new default.
 const HELM_BASE = { deg: 15, fov: 10, fwd: 1 }; // tilt down (deg, was 5), FOV added (deg), eye forward (inches) from the Build 438 spot
 const HT_KEY = { deg: 'helmetTilt2', fov: 'helmetFov2', fwd: 'helmetFwd2', up: 'helmetUp2' };
@@ -354,7 +354,7 @@ function helmetView(dt) {
   else if (visFastK > 0.005) visSlerp(helmetQ, camera.quaternion, 1 - Math.exp(-dt * lerp(11, 3.5, visFastK)));
   else helmetQ.slerp(camera.quaternion, 1 - Math.exp(-dt * 11)); // (5x / 10x: much steadier)
   camera.quaternion.copy(helmetQ);
-  const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (8 deg narrower than before, so the bar shows more: Jay, Build 438) // (g-force: the view narrows under load, widens when light)
+  const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (8 deg narrower than before, so the bar shows more: the owner, Build 438) // (g-force: the view narrows under load, widens when light)
   if (Math.abs(camera.fov - hf) > 0.05) {
     camera.fov = lerp(camera.fov, hf, Math.min(1, dt * 3));
     camera.updateProjectionMatrix();

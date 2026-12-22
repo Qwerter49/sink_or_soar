@@ -1,4 +1,4 @@
-/* Henson’s Gap landing field (2026-12-15, Jay): USGS 3DEP 1 m lidar (TN West 2019, tiles x64y392 + x65y392), smoothed 1.5 m, resampled to
+/* Henson’s Gap landing field (2026-12-15, the owner): USGS 3DEP 1 m lidar (TN West 2019, tiles x64y392 + x65y392), smoothed 1.5 m, resampled to
    a 5 m grid in the world frame (rows z, cols x): h = 150 + v/16 (uint16 LE). The knob on the approach (game 385,-1540) is baked in
    50% taller over its surroundings and 20% wider. sd: signed distance to the field edge on a 10 m grid (Sentinel-2 Oct 2024, 44 acres), metres = 2*(v-128),
    + outside. main: the mown strip centreline (from the imagery); edge: the tree line on the upper (south-west) side.

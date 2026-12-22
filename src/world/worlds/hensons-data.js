@@ -1,4 +1,4 @@
-/* Ground Horny: real terrain for the Henson's Gap world (2026-12-13, Jay). Game frame = real frame, no warping: origin at the TTT radial ramp
+/* Ground Horny: real terrain for the Henson's Gap world (2026-12-13, the owner). Game frame = real frame, no warping: origin at the TTT radial ramp
    (35.349393 N, -85.331656 W), +x = compass 50 (along Walden Ridge, north-east), +z = compass 140 (into the mountain), launch heading 320 = -z.
    hi: 15 m elevation from AWS Terrain Tiles zoom 14 (USGS 1/3 arc-second), uint16 little-endian, e = 150 + v / 4.
    mid: 50 m (zoom 14), far: 150 m (zoom 12), bytes, e = 170 + 3 v. lc: ESA WorldCover 2021 (10 m, majority to 50 m), 2 bits a cell:

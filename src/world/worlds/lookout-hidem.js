@@ -1,4 +1,4 @@
-/* Ground Horny: high-detail real elevation (2026-12-11, Jay) for the open class route (Cloudland Canyon, the valley, Sand Mountain):
+/* Ground Horny: high-detail real elevation (2026-12-11, the owner) for the open class route (Cloudland Canyon, the valley, Sand Mountain):
    AWS Terrain Tiles zoom 13 (USGS 1/3 arc-second, ~10 m source) resampled to 30 m in the real frame (a along compass 30 deg, c along 120 deg),
    stored as (e - 170) / 2 in bytes. lookout.js samples it before the 100 m grid inside its box. 
  Packed losslessly for download size (2026-12-21): each long base64 field is deflate of predictor residuals, restored to the

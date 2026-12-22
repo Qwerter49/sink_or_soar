@@ -100,7 +100,7 @@ function collectPickups() {
     }
   }
 }
-/* Hurt in this crash? (an injury ends your competition; he chose injuries only.) Lawn darts that hurt, stall drops,
+/* Hurt in this crash? (an injury ends your competition; the owner chose injuries only.) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
 const SAFE_CRASH = ['whack', 'belly', 'launch-pop', 'launch-nose', 'launch-wing'];
 const youInjured = () => S.injured || (state === 'crashed' && S.airT > 0 && !!crashCause && !SAFE_CRASH.includes(crashCause));

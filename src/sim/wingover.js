@@ -52,7 +52,7 @@ const WO_PUSH = 0.3,
 // about as high as before (peak ~45 deg nose up on linked ones) instead of flattening out.
 const WO_TS = { falcon: 1.2, sport: 1.2, stunt: 1.35, rx: 1.2 };
 const WO_FAST = 1.12,
-  /* (flight.js: a wingover also has 40% more base drag, Jay 12-16 "lose slightly more altitude") */ WO_LOAD = 0.95,
+  /* (flight.js: a wingover also has 40% more base drag, the owner 12-16 "lose slightly more altitude") */ WO_LOAD = 0.95,
   WO_PIVOT = 1.0,
   WO_TIP = 0.6; // smoother swoops ("they spin, like a pirouette"; 12-17: "rotating with the wingtip as the fixed point"): the swing never turns tighter than round the low wingtip (radius WO_TIP x span), a lazier roll, a little less bank over the top
 // Seamless entry ("a slight disconnect when starting a wingover, more apparent in helmet cam"): the wingover flies the
@@ -61,7 +61,7 @@ const WO_FAST = 1.12,
 // attitude and turn rate at entry and settles onto the path on a critically damped spring (WO.off / WO.offV: the nose's offset from the
 // path as an axis-angle vector in the path frame). Only the drawn / camera attitude S.q has it: the path, speed and height are unchanged.
 const WO_DIVE_N = 0.75,
-  WO_DIVE_DEG = 32 * DEG; // the dive after the top: unloaded to WO_DIVE_N down to WO_DIVE_DEG nose down (stable-329: 0.4 and 60; Build 398: 0.32 and 68; Jay 12-19 "dive way too long, ~8x": now 0.75 and 32 = a short dive)
+  WO_DIVE_DEG = 32 * DEG; // the dive after the top: unloaded to WO_DIVE_N down to WO_DIVE_DEG nose down (stable-329: 0.4 and 60; Build 398: 0.32 and 68; the owner 12-19 "dive way too long, ~8x": now 0.75 and 32 = a short dive)
 // Falcon ("too hard to do wingovers in a falcon without stalling, make stalling take about 20% more effort"): in a
 // wingover its stall speed is 1/1.2 of the usual, so it takes about 20% more slowing to stall. Only while a wingover is on: normal flight,
 // thermalling and the other gliders are unchanged.

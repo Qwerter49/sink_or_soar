@@ -5,7 +5,7 @@
    5x / 10x and the camera button work as usual (CAM: chase or the pilot's own view). Drag looks around the pilot.
    PC only for now (until we know how heavy it is): never offered in the phone build (SW.PHONE).
    FREE (G): no pilot, a free camera flying anywhere over the map ("like the analysis but godmode controls"):
-   arrows / WASD fly along the view, drag the mouse to look, Q / E (PageDown / PageUp) down / up, wheel = speed (starts at 400 m/s, 10..6000; Jay: "way too slow"), Shift = 5x.
+   arrows / WASD fly along the view, drag the mouse to look, Q / E (PageDown / PageUp) down / up, wheel = speed (starts at 400 m/s, 10..6000; the owner: "way too slow"), Shift = 5x.
    Every pilot in the air leaves a trail of their flight path while watching (from r.path, every 2 s of the day, plus where they are now).
    State lives in WATCH (src/app/run-state.js); state === 'watch' while on. Loads after the camera, HUD and menus (shared global scope).
    Uses: app/shared.js, util/util.js, app/run-state.js, modes/xc.js, modes/rivals.js, sim/flight-state.js, input/input-state.js,

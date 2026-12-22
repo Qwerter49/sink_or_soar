@@ -154,7 +154,7 @@ function setPilotSelfVisible(v) {
 function helmetEyeLocal(out) {
   const p = (S.eyeP != null ? S.eyeP : input.pitch || 0) * (S.pose || 0),
     barZ = -1.05 * rig.scale.z;
-  return out.set(body.position.x, -1.3, barZ + 0.45 + 0.065 - (p > 0 ? 0.6 * p : 0.3 * p)); // (+0.065: the eye 2.5 in further back, Jay Build 438)
+  return out.set(body.position.x, -1.3, barZ + 0.45 + 0.065 - (p > 0 ? 0.6 * p : 0.3 * p)); // (+0.065: the eye 2.5 in further back, the owner Build 438)
 }
 (() => {
   const NS = 12,

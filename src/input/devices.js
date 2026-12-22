@@ -355,7 +355,7 @@ const padToast = t => {
   }, 2600);
 };
 let padRaf = 0;
-/* Non-standard controllers (his pad over Bluetooth on an Android tablet said "needs the standard layout"; on PC with
+/* Non-standard controllers (the owner's pad over Bluetooth on an Android tablet said "needs the standard layout"; on PC with
      its dongle it is standard). Any connected pad is now used. One with the standard layout is read as it is; any other is read through a
      button map: a saved one (SETTINGS > CONTROLLER > Set up buttons, kept per controller name) or, until then, the same numbers as
      standard. padPick returns a standard-shaped view, so everything below reads the pad the same way. */
@@ -943,7 +943,7 @@ function readInput(dt) {
       const m = handMix(hands.L.u, hands.R.u);
       r = clamp(r + rcExpo(m.r, RC.expoR), -1, 1);
       p = clamp(p + m.p, -1, 1);
-    } // (roll sign flipped for thumbs, Jay: drag up = p < 0 is opposite to the keys, so the pair rolls the other way; drag up = push out = p < 0, like one finger)
+    } // (roll sign flipped for thumbs, the owner: drag up = p < 0 is opposite to the keys, so the pair rolls the other way; drag up = push out = p < 0, like one finger)
     if (coarse) {
       const a = $('h2L'),
         c = $('h2R');

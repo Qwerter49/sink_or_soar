@@ -54,7 +54,7 @@
      "real" frame: a = metres along the ridge (compass 30 deg) from the launch brow, c = metres across it (compass 120 deg, + into the mountain).
      Within ~2 km of launch the hand-built terrain stays exactly as it was; beyond it the mountain, its brow, Cloudland Canyon, the point at
      Point Park, the valley's fields and towns and Sand Mountain come from the real data. Along the ridge the real distances are stretched or
-     squeezed so the landmarks sit where Jay placed them (Cloudland Canyon 3 mi south-west, Covenant College 6 mi and Point Park 9 mi north-east). */
+     squeezed so the landmarks sit where the owner placed them (Cloudland Canyon 3 mi south-west, Covenant College 6 mi and Point Park 9 mi north-east). */
   const LD = SW.lookoutData,
     unb64 = t => {
       const b = atob(t),
@@ -327,7 +327,7 @@
   })();
   const halfW0 = u => lerp(76, 61, clamp((u + 305) / 610, 0, 1)); // (the old field's half width: still shapes the slope's foot, footR)
   const LZL = SW.lookoutLZ,
-    halfW = LZL.halfW; // (the field, its buildings and woods laid out from his satellite photo: lookout-lz.js)
+    halfW = LZL.halfW; // (the field, its buildings and woods laid out from the owner's satellite photo: lookout-lz.js)
   const lzM = (x, z) => {
     const [u, v] = lzUV(x, z);
     return Math.pow(Math.pow(Math.abs(u) / 305, 6) + Math.pow(Math.abs(v) / halfW(u), 6), 1 / 6);
@@ -479,7 +479,7 @@
     if (!BGW.has(k)) BGW.set(k, []);
     BGW.get(k).push(o);
   }
-  /* Cabins and tiny homes along Burkhalter Gap Rd (from his satellite photo of the slope below launch): groups of rental
+  /* Cabins and tiny homes along Burkhalter Gap Rd (from the owner's satellite photo of the slope below launch): groups of rental
      cabins, tiny homes and treehouses beside the road, each a semi-reliable house thermal (strongest at the southern cabins). The photo is at
      the same 0.62 m a pixel as the LZ photo; each group sits as far along the game's road from where it passes launch as it does on the photo
      (the real road runs on along the slope; the game's bends down to the valley), on the same side (uphill / downhill), as far from the road. */
@@ -1289,7 +1289,7 @@
       }
     } // the LZ area (photo): pastures, hay, lawns; woods elsewhere
     const rg = redG(uu, vv);
-    if (rg > 0.3) out.lerp(C.red, smooth(0.3, 0.7, rg) * 0.9); // red clay, construction-site top (drawn over the LZ area's woods: Jay)
+    if (rg > 0.3) out.lerp(C.red, smooth(0.3, 0.7, rg) * 0.9); // red clay, construction-site top (drawn over the LZ area's woods: the owner)
     const m = lzM(x, z);
     if (m < 1.15) out.lerp(Math.floor(lzUV(x, z)[0] / 22) & 1 ? C.lz : C.lzD, smooth(1.15, 0.95, m));
     return out.multiplyScalar(1.1 * (0.9 + n * 0.2));
@@ -1301,7 +1301,7 @@
       (1 - 0.5 * smooth(15, 45, Math.abs(x)) * smooth(300, 160, Math.abs(x))) *
       smooth(4, 14, r) *
       smooth(320, 200, r) *
-      smooth(560, 420, Math.abs(x)); // (2.8x: Jay, "still taller") // ("the trees below launch should be twice as tall and big")
+      smooth(560, 420, Math.abs(x)); // (2.8x: the owner, "still taller") // ("the trees below launch should be twice as tall and big")
   // (no stunted trees at the foot by launch) * (1 + 0.95 * rowEnv(x, z)) * belowK(x, rimZ(x) - z); // the creek-line trees stand about 75
   // ft; treeNarrow evens their heights out // stunted trees at the foot of the face so the treetops stay well below the ramp
   const treeScaleAt = (x, y, z) => lerp(0.5, 1, Math.max(smooth(8, 70, rimZ(x) - z), smooth(600, 420, Math.abs(x))));
@@ -1881,7 +1881,7 @@
                 const u = clamp((-0.86 + Math.sqrt(0.7396 + 4 * APRON_C * Math.max(0, drop))) / (2 * APRON_C), 0, APRON + 4);
                 fz = Math.max(fz, RAMP.zE - u + 0.6);
               }
-            } // (under the apron: the rock stays behind it, Jay)
+            } // (under the apron: the rock stays behind it, the owner)
             if (j === 0) fzTop = fz;
             FP.push(x, y, fz);
             const L = Math.floor(Math.max(0, h + 2.2 * vnoise(x * 0.011 + 4, 2.3)) / 2.6),
@@ -2472,7 +2472,7 @@
         const p = realToGame(a, c),
           q = realToGame(a + Math.cos(rot) * 10, c + Math.sin(rot) * 10);
         const [hu, hv] = lzUV(p.x, p.z);
-        if (LZL.zoneK(hu, hv) > 0.2) continue; // the LZ keeps the layout from Jay's photo
+        if (LZL.zoneK(hu, hv) > 0.2) continue; // the LZ keeps the layout from the owner's photo
         if (cab.some(k => Math.hypot(k.x - p.x, k.z - p.z) < 14)) continue; // the cabins along Burkhalter Gap Rd stay as placed
         // Carter Hall's campus and Point Park keep their hand-built landmarks
         if (Math.hypot(p.x - X_COV, p.z - rimZ(X_COV) - 200) < 330 || Math.hypot(p.x - X_END, p.z - rimZ(X_END) - 300) < 350) continue;

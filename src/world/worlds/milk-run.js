@@ -41,7 +41,7 @@
   const COVER_K = [0.9, 1.05, 1.12, 0];
 
   // The real route ("look up someone doing a milk run from Henson's to Lookout and use their route"). No public
-  // tracklog turned up; Lucas Ridley's write-up of his Lookout - Henson's - Lookout flight (lucasridley.com, 2015) gives the line:
+  // tracklog turned up; Lucas Ridley's write-up of a Lookout - Henson's - Lookout flight (lucasridley.com, 2015) gives the line:
   // out from Lookout over Sand Mountain, across the Tennessee River gorge (a cloud street there, to 8,300 ft), up Walden Ridge to
   // Henson's; home the more direct way back across the gorge to Lookout. So, from Henson's: down Walden Ridge, over Signal Mountain,
   // across the gorge to Raccoon Mountain, across Lookout Valley onto the brow at Covenant College, down the ridge to launch.

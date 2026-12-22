@@ -1,4 +1,4 @@
-/* Ground Horny: the region between Lookout and Henson's Gap (2026-12-13, Jay: "connect the maps"), in Lookout's real frame:
+/* Ground Horny: the region between Lookout and Henson's Gap (2026-12-13, the owner: "connect the maps"), in Lookout's real frame:
    origin 34.89604 N, -85.44618 W (Lookout launch brow), a = metres along compass 30, c = metres along compass 120.
    dem: 150 m (each the mean of 9 samples 50 m apart) from AWS Terrain Tiles zoom 12, bytes, e = 130 + 3 v.
    lc: ESA WorldCover 2021 (majority to 150 m), 2 bits a cell: 0 forest, 1 open, 2 built, 3 water.

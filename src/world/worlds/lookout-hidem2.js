@@ -1,4 +1,4 @@
-/* Ground Horny: high-detail real elevation (2026-12-12, Jay) for the Point Park open class route (the ridge north-east to Point Park and Lookout Valley):
+/* Ground Horny: high-detail real elevation (2026-12-12, the owner) for the Point Park open class route (the ridge north-east to Point Park and Lookout Valley):
    AWS Terrain Tiles zoom 13 (USGS 1/3 arc-second, ~10 m source) resampled to 30 m in the real frame (a along compass 30 deg, c along 120 deg),
    stored as (e - 170) / 2 in bytes. lookout.js samples it before the 100 m grid inside its box. 
  Packed losslessly for download size (2026-12-21): each long base64 field is deflate of predictor residuals, restored to the

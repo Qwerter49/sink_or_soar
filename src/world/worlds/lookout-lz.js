@@ -1,4 +1,4 @@
-/* Sink or Soar: the Lookout LZ (Lookout Mountain Flight Park, Lookout Valley) laid out from Jay's satellite photo.
+/* Sink or Soar: the Lookout LZ (Lookout Mountain Flight Park, Lookout Valley) laid out from the owner's satellite photo.
    Everything here is in the LZ's own frame (lookout.js lzUV / lzXZ): u runs up the field to its north end, v points east, toward the
    mountain (the creek side); the non-launch side is v < 0. Positions are read off the photo in pixels and turned into the frame by P():
    the photo's field axis is lined up with u, its scale set so the field is the game's 610 m long, and each point is shifted by the photo

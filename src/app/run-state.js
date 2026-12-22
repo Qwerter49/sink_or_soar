@@ -120,7 +120,7 @@ function resetRun() {
       wind.level = lv;
       wind.on = lv > 0;
     }
-    wind.rollDay(lv, SW.MILK.includes(mode)); // the day's wind direction: sometimes cross (not the milk run: straight in, Jay)
+    wind.rollDay(lv, SW.MILK.includes(mode)); // the day's wind direction: sometimes cross (not the milk run: straight in, the owner)
   }
   {
     const milk = SW.MILK.includes(mode);
