@@ -1,11 +1,11 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 478r (`main`). Candidate: DEV Build 479. The owner asked on 2026-12-22 for it to go to production once it is on DEV.
+Draft for the next production release, made from `dev`. Production now: Build 478r (`main`). Candidate: DEV Build 480. The owner asked on 2026-12-22 for it to go to production once it is on DEV.
 
 ## What players get
 
 - Phones: a STEERING switch, TILT or TOUCH, on the home screen, in SETTINGS and in the pause menu. Only the picked one flies the glider. Both feel as they did.
-- New players start on TILT. With no tilt sensor, or if the browser refuses it, touch steers and the menu says why.
+- New players start on TILT. The switch stays where the player puts it. While no tilt reading reaches the game (no sensor, refused, or blocked by the app that shows it), touch steers and a note says why. The Claude app never passes motion to the game, so tilt needs a browser: the GitHub Pages address.
 - Under TILT one finger slides the view around (under TOUCH a second finger does, as before). Switching to TILT in the pause menu takes the way the phone is held on RESUME as level.
 - The Arcade has the same switch in its menu and pause menu, with its own saved choice.
 - The GitHub feedback form has an optional "Ideas for new additions" box, and "What happened" is optional (SOS-179).

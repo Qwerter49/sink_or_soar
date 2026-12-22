@@ -2160,3 +2160,7 @@ body.bar2.coarse #h2R {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
+.steerNote a {
+  color: #fff;
+  font-weight: 700;
+}

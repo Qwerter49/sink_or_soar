@@ -9,7 +9,7 @@
   const PHONE = [
     'STEERING picks TILT or TOUCH, one at a time. It is on the home screen, in SETTINGS and in the pause menu.',
     'TILT: tilt your phone sideways to bank, forward or back to dive or climb. The way you hold it at launch is level; Pause > RECALIBRATE sets it again.',
-    'TOUCH: drag up to climb, down to dive, sideways to bank. Touch also steers if your phone has no tilt sensor.',
+    'TOUCH: drag up to climb, down to dive, sideways to bank. Touch also steers while no tilt reading reaches the game (some apps block it; a browser does not).',
     'Pull in (hands back) is faster, push out (hands forward) is slower. SETTINGS can flip this.'
   ];
   const PC_TOO = ['On a phone you steer by tilt or by touch: STEERING on the home screen picks.'];

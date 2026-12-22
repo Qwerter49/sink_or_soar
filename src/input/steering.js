@@ -4,10 +4,13 @@
    Used by: input/devices.js, sim/launch.js, ui/scoreboard-ui.js.
 
    How it works
-   - steering.want is what the player picked. It is saved as 'steer' in the game's settings; a new player starts on TILT.
+   - want is what the player picked. It is saved as 'steer' in the game's settings; a new player starts on TILT.
    - steering.by() is what flies the glider now. It is 'tilt' only when TILT is picked AND the device has sent a tilt reading. In every
      other case it is 'touch', so a device with no tilt sensor, or a browser that refuses it, can still be flown.
      readInput() and the finger handling in input/devices.js ask steering.by(), so the two can never steer together.
+   - Only the player changes the pick: the switch always shows it. While TILT is picked and no reading has come, a note under the switch says
+     that touch steers for now and why; the first reading, however late, hands over to tilt. Once readings have come, a pause in them (the
+     app in the background, the screen turning) changes nothing.
    - Taps (run, prone, flare), the VG rope, keys and controllers are not part of this choice and work with both. Looking around: under TILT
      one finger slides the view, under TOUCH a second finger does.
    - Each menu holds an empty <span class="steerPick"> for the switch and a <p class="steerNote"> for the reason TILT is not working.
@@ -15,35 +18,48 @@
 
    To change it
    - The choice a new player starts with: START_WITH.
-   - How long to wait for a first tilt reading before saying there is none: TILT_WAIT_MS. Phones answer within about 0.2 s; under 500 a slow
-     phone may be told it has no sensor (it corrects itself when the reading comes).
+   - How long to wait for a first tilt reading before the note shows: TILT_WAIT_MS. Phones answer within about 0.2 s. It changes the note only.
+   - Where the note sends players whose app or page keeps the motion sensor from the game: TILT_LINK. The Claude app and other pages that show
+     the game in a frame do that; a browser on the game's own address does not.
    - How far to tilt or drag for full input: readInput() in input/devices.js.
 */
 'use strict';
 const steering = (() => {
   const START_WITH = 'tilt',
-    TILT_WAIT_MS = 1500;
+    TILT_WAIT_MS = 1500,
+    TILT_LINK = 'https://qwerter49.github.io/sink_or_soar/';
   const WHY_NO_TILT = {
-    none: 'No tilt reading from this device, so touch steers.',
-    refused: 'The browser refused tilt, so touch steers. Allow motion access for this page, then pick TILT again.'
+    none: 'No tilt readings yet, so touch steers until they come.',
+    framed: 'Tilt can’t reach the game inside this app or page, so touch steers here. For tilt, open it in your phone’s browser: ',
+    refused: 'The browser refused tilt, so touch steers. Allow motion access for this page, then press TILT again.'
   };
+  const inFrame = !!window.top && window.top !== window; // shown inside another page or app
   const saved = store.get('steer');
   let want = saved === 'tilt' || saved === 'touch' ? saved : START_WITH,
-    problem = '', // why TILT is picked but can't be used: '' (no problem known), 'none' or 'refused'
+    problem = '', // why TILT is picked but no reading has come: '' (no problem known) or a key of WHY_NO_TILT
     waiting = 0; // the timer that waits for a first tilt reading
 
   const by = () => (want === 'tilt' && tilt.ok ? 'tilt' : 'touch');
-  // What the switch shows: the player's pick, or TOUCH once it is known that tilt does not work here.
-  const shown = () => (want === 'tilt' && problem && !tilt.ok ? 'touch' : want);
+  const tiltFailed = () => want === 'tilt' && !!problem && !tilt.ok;
 
-  // Make every switch and note on the page match, and offer RECALIBRATE only while tilt is steering.
+  // Make every switch show the player's pick and every note say why tilt is not steering yet, if so. RECALIBRATE only while tilt steers.
   function sync() {
-    document.querySelectorAll('.steerPick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.steer === shown())));
+    document.querySelectorAll('.steerPick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.steer === want)));
     document.querySelectorAll('.steerNote').forEach(note => {
-      note.hidden = shown() === want;
+      note.hidden = !tiltFailed();
       note.textContent = WHY_NO_TILT[problem] || '';
+      if (problem === 'framed') note.append(tiltLink());
     });
     for (const id of ['btnCalib', 'calibNote']) if ($(id)) $(id).hidden = by() !== 'tilt';
+  }
+
+  function tiltLink() {
+    const a = document.createElement('a');
+    a.href = TILT_LINK;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = 'PLAY WITH TILT';
+    return a;
   }
 
   // The sensor was asked for (enableSensors): if no reading comes, say so. The first reading (onOrient) calls sync() itself.
@@ -53,9 +69,10 @@ const steering = (() => {
       if (!tilt.ok) noTilt('none');
     }, TILT_WAIT_MS);
   }
+  // why: 'none', 'framed' or 'refused'. A refusal inside a frame is the frame's doing, not the player's.
   function noTilt(why) {
     clearTimeout(waiting);
-    problem = why;
+    problem = inFrame ? 'framed' : why;
     sync();
   }
 
@@ -104,7 +121,7 @@ const steering = (() => {
     waitForTilt,
     noTilt,
     wantsTilt: () => want === 'tilt',
-    tiltFailed: () => want === 'tilt' && !!problem && !tilt.ok
+    tiltFailed
   };
 })();
 steering.lookEarly();

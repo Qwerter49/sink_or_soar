@@ -106,7 +106,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 | Watch other pilots | V |
 | Look around | Drag the mouse |
 
-**Phone:** steer by tilt or by touch, one at a time. The STEERING switch (home screen, SETTINGS and pause menu; `src/input/steering.js`) picks. TILT: lean the phone sideways to bank, forward or back to dive or climb, and slide a finger to look around. TOUCH: drag on the screen, and slide a second finger to look around. New players start on TILT; without a tilt sensor, or if the browser refuses it, touch steers. Tap to launch, go prone and flare. Drag the rope on screen for VG.
+**Phone:** steer by tilt or by touch, one at a time. The STEERING switch (home screen, SETTINGS and pause menu; `src/input/steering.js`) picks. TILT: lean the phone sideways to bank, forward or back to dive or climb, and slide a finger to look around. TOUCH: drag on the screen, and slide a second finger to look around. New players start on TILT. Only the player changes the pick; while no tilt reading reaches the game (no sensor, the browser refuses it, or the app that shows the game blocks it, as the Claude app does), touch steers and a note under the switch says why. Tap to launch, go prone and flare. Drag the rope on screen for VG.
 
 **Controller:** any gamepad (SETTINGS > CONTROLLER sets it up, with button setup for controllers without the standard layout). Left stick flies the bar, right stick looks, A launches, goes prone and flares, X changes camera, Start pauses. Hold LT / RT to let the VG out or pull it on; LB / RB move it a quarter. While flying, hold A for 2x speed, B for 5x and Y for 10x. TWIN STICK uses both sticks as your two hands on the bar. The menus work with the controller too.
 

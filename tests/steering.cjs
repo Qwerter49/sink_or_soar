@@ -10,8 +10,9 @@ const fs = require('fs'),
   vm = require('vm');
 const root = path.resolve(process.argv[2] || path.join(__dirname, '..'));
 
-/* A page with only what the input files touch. device: { touch: has a touch screen, permission: what an iPhone's question answers }. */
-function startPage(folder, { touch = true, permission, saved = {} } = {}) {
+/* A page with only what the input files touch. device: { touch: has a touch screen, permission: what an iPhone's question
+   answers, framed: the game is shown inside another page or app }. */
+function startPage(folder, { touch = true, permission, framed = false, saved = {} } = {}) {
   const store = { ...saved },
     timers = [],
     listeners = {},
@@ -84,6 +85,7 @@ function startPage(folder, { touch = true, permission, saved = {} } = {}) {
     setVG() {}
   });
   page.window = page;
+  page.top = framed ? {} : page;
   if (permission !== undefined)
     page.DeviceOrientationEvent = { requestPermission: () => (asked.permission++, Promise.resolve(permission)) };
   for (const f of ['input-state.js', 'devices.js', 'steering.js']) {
@@ -117,6 +119,9 @@ function check(what, ok, got) {
   if (!ok) failed++;
   console.log(`${ok ? 'ok   ' : 'FAIL '}${what}${ok ? '' : ` (got ${got})`}`);
 }
+// TILT is picked but no reading reaches the game: touch flies, the switch still shows TILT and the note gives the reason.
+const touchForNow = (g, reason) =>
+  g.run('steering.by()') === 'touch' && g.switchShows() === 'tilt' && !g.note.hidden && reason.test(g.note.textContent);
 const near0 = v => Math.abs(v) < 0.03;
 
 async function testGame(name, folder) {
@@ -164,24 +169,58 @@ async function testGame(name, folder) {
   g = startPage(folder, { permission: 'denied' });
   check('iPhone: nothing is asked as the page opens', g.asked.permission === 0, g.asked.permission);
   await g.run('enableSensors()');
-  check(
-    'tilt refused: touch steers, the switch says so',
-    g.run('steering.by()') === 'touch' && g.switchShows() === 'touch' && !g.note.hidden,
-    g.switchShows()
-  );
+  check('tilt refused: touch steers, the switch stays on TILT, a note says why', touchForNow(g, /refused/), g.note.textContent);
   g.fingerDown(1, 400, 200);
   g.fingerTo(1, 550, 200);
   check('tilt refused: a drag banks', g.fly() > 0.2, g.run('input.roll'));
 
+  // Missing, late and paused readings: the switch never moves by itself (the owner's phone, DEV Build 479: it went back to TOUCH).
   g = startPage(folder);
+  g.choose('touch');
+  g.choose('tilt');
+  check('TILT picked, no reading yet: the switch is on TILT', g.switchShows() === 'tilt', g.switchShows());
   g.timeOut();
   check(
-    'no sensor: touch steers, the switch says so',
-    g.run('steering.by()') === 'touch' && g.switchShows() === 'touch' && !g.note.hidden,
-    g.switchShows()
+    'no reading after the wait: it stays on TILT, touch steers, a note says so',
+    touchForNow(g, /No tilt readings/),
+    g.note.textContent
   );
-  g.tiltTo(0);
-  check('a late first reading brings tilt back', g.switchShows() === 'tilt' && g.note.hidden, g.switchShows());
+  g.run('togglePause(); steering.sync()'); // a menu opens and draws the switch again
+  g.run("window.innerWidth = 400; state = 'menu'; state = 'flying'"); // the screen turns, back to the menu, a new flight
+  await g.run('enableSensors()'); // LAUNCH asks for the sensor again
+  g.timeOut();
+  check('menus, a turned screen and a new launch leave it on TILT', touchForNow(g, /No tilt readings/), g.switchShows());
+  check('the pick on TILT is saved', g.store.steer === 'tilt', g.store.steer);
+  const again = startPage(folder, { saved: g.store });
+  again.timeOut();
+  check('and is still TILT after a reload', again.switchShows() === 'tilt' && again.store.steer === 'tilt', again.switchShows());
+  g.fingerDown(1, 400, 200);
+  g.fingerTo(1, 550, 200);
+  const dragged = g.fly();
+  g.tiltTo(15); // the first reading, long after the wait, with a finger still down
+  check('a late first reading: tilt takes over from the finger, from level', dragged > 0.2 && near0(g.fly(5)), g.run('input.roll'));
+  check('a late first reading: the note goes', g.switchShows() === 'tilt' && g.note.hidden, g.note.textContent);
+  g.tiltTo(35);
+  const before = g.fly();
+  g.timeOut();
+  g.fly(30); // readings pause: the app is in the background, or the screen turns
+  check(
+    'readings pause: tilt keeps steering, nothing switches',
+    g.run('steering.by()') === 'tilt' && g.note.hidden && Math.abs(g.fly() - before) < 0.01
+  );
+
+  // Inside the Claude app, or any page that shows the game in a frame and keeps the sensor from it.
+  for (const permission of [undefined, 'denied']) {
+    g = startPage(folder, { framed: true, permission });
+    await g.run('enableSensors()');
+    g.timeOut();
+    const link = g.note.children.at(-1);
+    check(
+      `in a frame${permission ? ', iPhone' : ''}: it stays on TILT and the note links to the game in a browser`,
+      touchForNow(g, /browser/) && /^https:/.test(link.href),
+      g.note.textContent
+    );
+  }
 
   g = startPage(folder, { touch: false });
   check('computer without a touch screen: no switch', g.row.hidden === true);
