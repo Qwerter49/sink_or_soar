@@ -1,7 +1,9 @@
 /* Shared helpers and handles used by every game file: SW.util/SW.engine shortcuts, DOM $, number/time formatters, localStorage wrapper, seeded rand.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: util/util.js, world/engine-world.js, THREE (three.js r128, loaded from index.html).
-   Used by: 35 other files (most of the game).
+   Used by: 35 other files (most of the game).   Short names every file uses: U = SW.util (maths and noise), E = SW.engine (the world: ground height, lift, scene), clamp / lerp / lin,
+   V3 / Q (three.js vector and quaternion), DEG (degrees to radians: write 30 * DEG), G (gravity, 9.81 m/s2). Defined elsewhere:
+   S (the flight state, sim/flight-state.js), GL (the glider being flown, config/gliders.js), state (the game state, app/run-state.js).
 */
 'use strict';
 const U = SW.util,

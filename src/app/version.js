@@ -1,9 +1,10 @@
-/* The build shown on the main menu: written by tools/stamp-version.mjs (do not edit by hand).
+/* The build shown on the main menu. Set by hand for each build: n is the build number (a plain number on DEV, a string like '464.1r' on
+   production) and at is when it was made, in UTC. (The stamp tool that should write this is not in the repo yet: SOS-12.)
    Uses: util/util.js.
    Used by: dev/dev-tools.js.
 */
 'use strict';
-window.SW_BUILD = { n: 469, at: '2026-12-22 06:12 UTC' };
+window.SW_BUILD = { n: 470, at: '2026-12-22 06:18 UTC' };
 (() => {
   const el = document.getElementById('buildTag');
   if (el)
