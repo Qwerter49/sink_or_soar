@@ -10,7 +10,8 @@
      bar.letGo (was input.rel) counts down while the bar eases back to trim after a release, so the sim can tell that from a fresh pull-in. */
 const input = { roll: 0, pitch: 0, kb: false }; // kb: flown on the keyboard (PC)
 const bar = { letGo: 0 };
-const tilt = { ok: false, roll: 0, pitch: 45, cRoll: 0, cPitch: 45 };
+// tilt.ok: a reading has come. tilt.levelled: level flight (cRoll, cPitch) was taken from a real reading (calibrate in devices.js).
+const tilt = { ok: false, levelled: false, roll: 0, pitch: 45, cRoll: 0, cPitch: 45 };
 const touch = { active: false, x0: 0, y0: 0, x: 0, y: 0, id: null };
 const camLook = { id: null, mouse: false, x0: 0, y0: 0, yaw0: 0, pit0: 0, yaw: 0, pit: 0, yawS: 0, pitS: 0 }; // look around: mouse drag (PC) or a second finger; yaw/pit are targets about -1..1
 const clearOfLaunch = () => (state === 'flying' ? clamp((S.airT - 3) / 3, 0, 1) : 0); // proximity warnings stay off while the glider is still leaving the ramp and cliff

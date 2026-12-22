@@ -195,11 +195,12 @@ function beginCountdown() {
   hintShown = false;
   SW.ghost.start();
   loadGhostForRun();
-  $('countS').textContent = tilt.ok
-    ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY'
-    : S.edgeD >= 0
-      ? 'GET READY ON THE EDGE · DRAG UP TO CLIMB, DOWN TO DIVE'
-      : 'GET READY TO RUN · DRAG UP TO CLIMB, DOWN TO DIVE';
+  $('countS').textContent =
+    steering.by() === 'tilt'
+      ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY'
+      : S.edgeD >= 0
+        ? 'GET READY ON THE EDGE · DRAG UP TO CLIMB, DOWN TO DIVE'
+        : 'GET READY TO RUN · DRAG UP TO CLIMB, DOWN TO DIVE';
   beep(520, 0.1, 0.12);
 }
 $('btnFly').addEventListener('click', () => {
@@ -264,19 +265,19 @@ function updateHint() {
   const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   el.hint.textContent =
     'Off the ramp: stay level, no diving for 5 s. ' +
-    (tilt.ok
+    (steering.by() === 'tilt'
       ? racing()
         ? 'Fly between the poles. Stay low for the combo.'
         : 'Free flight. Stay low for the combo.'
       : coarse
-        ? 'No tilt sensor found. Drag up to climb, down to dive, sideways to bank.'
+        ? 'Drag up to climb, down to dive, sideways to bank.'
         : GL.arcade
           ? 'Arrow keys or WASD: hold a key longer for a bigger input. Hold full back or sideways at speed for a loop or roll.'
           : 'Arrow keys or WASD: hold a key longer for a bigger input. Full roll at speed gives big wingovers; a long hard pull at top speed loops.');
   const thermalTip = 'Thermals sit under the clouds and where birds circle. Circle tight when the vario beeps.';
   if (xcMode()) el.hint.textContent = thermalTip;
   else if (!racing() && E.world.key !== 'lookout') el.hint.textContent += ' ' + thermalTip;
-  if (!tilt.ok && !coarse) el.hint.textContent += ' C switches camera.';
+  if (!coarse) el.hint.textContent += ' C switches camera.';
   el.hint.hidden = false;
   setTimeout(() => {
     el.hint.hidden = true;

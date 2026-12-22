@@ -69,7 +69,8 @@
           <a class="btn" id="btnArcade" href="arcade/index.html" title="The original game: Birg, Streif, Mystery Park">PLAY EUROPE</a>
         </div>
       </div>
-      <div class="row"><button class="btn ghost" id="btnBoard">MY BESTS</button><button class="btn ghost" id="btnSettings">SETTINGS</button></div>
+      <div class="row"><button class="btn ghost" id="btnBoard">MY BESTS</button><button class="btn ghost" id="btnSettings">SETTINGS</button><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div></div>
+      <p class="fine steerNote" hidden></p>
       <p class="fine">New here? Read <a href="#" id="btnHowHome">HOW TO FLY</a>.</p>
       <p class="rotate">Turn your phone sideways for the best view.</p>
       <p id="buildTag" style="margin:2px 0 0;font-size:11px;opacity:.55;letter-spacing:.04em"></p>
@@ -131,6 +132,8 @@
         <label class="toggle"><input type="checkbox" id="optVib"> Vibration (g-force)</label>
         <label class="toggle"><input type="checkbox" id="optInvert"> Invert pull in / push out</label>
       </div>
+      <div class="pick steerRow"><span>STEERING</span><div class="steerPick"></div></div>
+      <p class="fine steerNote" hidden></p>
       <div class="pick" id="padRow"><span>CONTROLLER</span><div class="row" style="gap:8px;align-items:center"><span id="padStat" class="mut">No controller found. Press a button on it.</span>
         <select id="padSens" aria-label="Controller stick sensitivity"><option value="soft">Soft sticks</option><option value="normal">Normal sticks</option><option value="sharp">Sharp sticks</option></select>
         <label class="toggle"><input type="checkbox" id="optPadVib"> Rumble</label>
@@ -158,7 +161,8 @@
     <span class="eyebrow">PAUSED</span>
     <h2>Catch your breath</h2>
     <p class="lede" id="calibNote">Recalibrate sets the way you are holding the phone right now as level flight.</p>
-    <div class="row"><label class="toggle"><input type="checkbox" id="optInvert2"> Invert pull in / push out</label></div>
+    <div class="row"><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div><label class="toggle"><input type="checkbox" id="optInvert2"> Invert pull in / push out</label></div>
+    <p class="fine steerNote" hidden></p>
     <div class="row">
       <button class="btn" id="btnResume">RESUME</button>
       <button class="btn ghost" id="btnCalib">RECALIBRATE</button>
@@ -196,7 +200,7 @@
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
     <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
-    <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone: left thumb and right thumb on each half of the screen</label></div>
+    <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: left thumb and right thumb on each half of the screen</label></div>
     <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons: on-screen buttons set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
     <div class="row" id="gfxDevRow"><span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span><div class="row" id="gfxDevPick" style="gap:8px"></div><span class="fine" id="gfxDevNote"></span></div>
     <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> FPS meter: average and slowest 1% of frames over the last 5 s (docs/PERFORMANCE.md)</label></div>
@@ -364,6 +368,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { milkRun: true, th
 <script src="src/ui/settings.js"></script>
 <script src="src/sim/wind.js"></script>
 <script src="src/input/devices.js"></script>
+<script src="src/input/steering.js"></script>
 <script src="src/audio/audio.js"></script>
 <script src="src/sim/flight-state.js"></script>
 <script src="src/config/gliders.js"></script>

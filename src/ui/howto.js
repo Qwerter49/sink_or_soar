@@ -1,16 +1,18 @@
 'use strict';
 /* HOW TO FLY (friends release, Phase 4): one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
    The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')).
-   Uses: nothing from the other game files.
+   Uses: nothing from the other game files. (The STEERING switch it describes is src/input/steering.js.)
    Used by: nothing calls into it; it hooks its own HOW TO FLY buttons (home screen, pause menu, crash result).
 */
 (() => {
   const touch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const PHONE = [
-    'Tilt your phone to steer: tilt sideways to bank, forward or back to dive or climb.',
-    'No tilt sensor? Drag on the screen instead: up to climb, down to dive, sideways to bank.',
+    'STEERING picks TILT or TOUCH, one at a time. It is on the home screen, in SETTINGS and in the pause menu.',
+    'TILT: tilt your phone sideways to bank, forward or back to dive or climb. The way you hold it at launch is level; Pause > RECALIBRATE sets it again.',
+    'TOUCH: drag up to climb, down to dive, sideways to bank. Touch also steers if your phone has no tilt sensor.',
     'Pull in (hands back) is faster, push out (hands forward) is slower. SETTINGS can flip this.'
   ];
+  const PC_TOO = ['On a phone you steer by tilt or by touch: STEERING on the home screen picks.'];
   const PC = [
     'Arrow keys or W A S D steer. Hold a key longer for a bigger input.',
     'Down or S pulls in (faster), up or W pushes out (slower). SETTINGS can flip this.',
@@ -29,7 +31,7 @@
     }
   };
   const BAR2 = [
-    'TWO-HAND BAR is on (dev option). Each hand holds one side of the bar. Keyboard: W / S = left hand, Up / Down = right hand. Phone: slide your left thumb on the left half and your right thumb on the right half, up to push out, down to pull in.',
+    'TWO-HAND BAR is on (dev option). Each hand holds one side of the bar. Keyboard: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: slide your left thumb on the left half and your right thumb on the right half, up to push out, down to pull in.',
     'Both hands together push out or pull in. One hand pushed out more than the other banks you toward it. Let go and the bar eases back to trim.'
   ];
   const bar2On = () => document.body.classList.contains('bar2');
@@ -44,7 +46,7 @@
             ? PAD.concat(PC.slice(0, 1))
             : touch()
               ? PHONE.concat(PC.slice(0, 1))
-              : PC.concat(PHONE.slice(0, 1))
+              : PC.concat(PC_TOO)
     ],
     [
       'launch',
@@ -87,7 +89,7 @@
       'EXTRAS',
       () => [
         touch()
-          ? 'Slide a finger to look around. Pause with the button at the top.'
+          ? 'Slide a finger to look around (a second finger when you steer by touch). Pause with the button at the top.'
           : 'C: camera. P or Esc: pause. V: watch other pilots (after landing too).',
         'Pause > HUD SETTINGS turns screen parts and pop-up messages on or off.',
         'Your best flights are under MY BESTS. Each flight can be played back in ANALYSIS.'

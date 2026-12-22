@@ -220,7 +220,11 @@ function updateLaunchUI() {
     cs.innerHTML =
       dayLine() +
       (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
-      (tilt.ok ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · ' : '') +
+      (steering.by() === 'tilt'
+        ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
+        : steering.tiltFailed() && coarseUI()
+          ? 'NO TILT HERE, DRAG TO STEER · '
+          : '') +
       `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
       (firstFlights(true) ? ` · PULL IN A LITTLE AS YOU GO · ${coarseUI() ? 'SLIDE' : 'DRAG'} TO LOOK AROUND` : '') +
       `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>`;

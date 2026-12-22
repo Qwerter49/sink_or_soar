@@ -48,6 +48,8 @@
     <div class="pick"><span>MODE</span><div class="row" id="modes" role="radiogroup" aria-label="Mode" style="gap:8px"></div></div>
     <div class="pick"><span>GLIDER</span><div class="row" id="gliders" role="radiogroup" aria-label="Glider" style="gap:8px"></div></div>
     <div class="pick"><span>WIND</span><div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap:8px"></div></div>
+    <div class="pick steerRow"><span>STEERING</span><div class="steerPick"></div></div>
+    <p class="fine steerNote" hidden></p>
     <div class="pick"><span>SAIL</span><div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap:8px"></div></div>
     <p class="rotate">Turn your phone sideways for the best view.</p>
     <div class="pick"><span>GRAPHICS</span><div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap:8px"></div></div>
@@ -60,7 +62,7 @@
       <label class="toggle"><input type="checkbox" id="optVario"> Vario sound</label>
     </div>
     <p class="fine" style="margin-bottom:8px" id="gliderSpec"></p>
-    <p class="fine">Tilt to steer, top edge away to dive. <span id="trickHint">Tilt hard back for a loop, hard sideways to roll. </span>Fly close to everything, touch nothing. No tilt sensor? Drag on screen, or arrow keys with Shift. <span id="bestMenu"></span></p>
+    <p class="fine">Tilt to steer, top edge away to dive. <span id="trickHint">Tilt hard back for a loop, hard sideways to roll. </span>Fly close to everything, touch nothing. STEERING on TOUCH, or no tilt sensor? Drag on screen, or arrow keys with Shift. <span id="bestMenu"></span></p>
     <p class="fine"><span id="medalInfo"></span> <span id="ghostInfo"></span></p>
   </div>
 </div>
@@ -69,7 +71,9 @@
   <div class="card">
     <span class="eyebrow">PAUSED</span>
     <h2>Catch your breath</h2>
-    <p class="lede">Recalibrate sets the way you are holding the phone right now as level flight.</p>
+    <p class="lede" id="calibNote">Recalibrate sets the way you are holding the phone right now as level flight.</p>
+    <div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div>
+    <p class="fine steerNote" hidden></p>
     <div class="row">
       <button class="btn" id="btnResume">RESUME</button>
       <button class="btn ghost" id="btnCalib">RECALIBRATE</button>
@@ -146,6 +150,7 @@
 <script src="src/ui/settings.js"></script>
 <script src="src/sim/wind.js"></script>
 <script src="src/input/devices.js"></script>
+<script src="src/input/steering.js"></script>
 <script src="src/audio/audio.js"></script>
 <script src="src/sim/flight-state.js"></script>
 <script src="src/config/gliders.js"></script>

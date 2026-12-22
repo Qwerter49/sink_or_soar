@@ -14,7 +14,7 @@ Setup: open the build link fresh (private window), Lookout Mountain, Free flight
 | 5 | Blown launch | Holding full push-out on the run pops the nose: NOSE POPPED, then LAUNCH AGAIN works | | | | |
 | 6 | Ridge soar | Medium wind: fly along the ridge in front of launch for 60 s without losing height | | | | |
 | 7 | Thermal | Find a thermal (vario climbs) and gain 300 ft in it | | | | |
-| 8 | Controls | Roll and pitch respond on keys (PC) or touch/tilt (phone); small inputs give small turns | | | | |
+| 8 | Controls | Roll and pitch respond on keys (PC) or on the picked STEERING (phone: try TILT, then TOUCH; the other one does nothing); small inputs give small turns | | | | |
 | 9 | Sim speed | 2x, 5x and 10x each toggle on and off; the glider stays flyable | | | | |
 | 10 | Pause | II stops the flight; RESUME carries on; RESTART and MENU work | | | | |
 | 11 | Land | Upright on final, flare near the ground: a landing grade shows, then the results screen | | | | |

@@ -5,6 +5,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 ## Next release (on `dev`, not released yet)
 
 - The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
+- Phones: a STEERING switch, TILT or TOUCH, on the home screen, in SETTINGS and in the pause menu (and in the Arcade's menus). Only the picked one flies the glider; before, a finger on the screen took over from tilt. Under TILT one finger looks around. New players start on TILT; with no tilt sensor, or if the browser refuses it, touch steers and the menu says why (SOS-180, DEV Build 479).
 - Pilot feedback form (GitHub and the Google Form): a new optional "Ideas for new additions" box, and "What happened" is now optional so an idea can be sent on its own (SOS-179).
 
 ## Build 478r (2026-12-22): competition lengths and recovery days, a level stance on launch, the game's icon
