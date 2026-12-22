@@ -74,6 +74,13 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - Work is tracked on a private board; [BACKLOG.md](BACKLOG.md) is a snapshot from 2026-12-21 and is no longer updated. Issue and PR templates are in `.github/`.
 - Bump the build in `src/app/version.js` with each build you share, and add it to CHANGELOG.md.
 
+## Branches
+
+- `main` is production: what the public page and GitHub Pages run. Each release is one commit with a build number ending in `r` (464.1r).
+- `dev` is the DEV build that is tested before release: one commit per DEV build (466, 467, ...). It may hold unfinished work.
+- A DEV build reaches production only when it has been tried and approved: its changes are brought onto `main` as one release commit, with the production switches below, an `r` build number in `src/app/version.js` and a CHANGELOG entry.
+- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.milkRun = true` (the Milk Run is on there, off on `main`), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
+
 ## Saved data
 
 Settings, bests and competition progress are kept in the browser's localStorage under keys that start with `groundhorny.`. Clearing site data resets them.
