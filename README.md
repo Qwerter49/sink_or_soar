@@ -141,7 +141,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 
 ## Writing code here
 
-Every file should be readable by someone new to the project: see [docs/CODE-STANDARD.md](docs/CODE-STANDARD.md). More detail on releases and testing: [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+Every file should be readable by someone new to the project: see [docs/CODE-STANDARD.md](docs/CODE-STANDARD.md). How the flight works and which numbers to change: [docs/PHYSICS.md](docs/PHYSICS.md) and the tuning guide above `GLIDERS` in `src/config/gliders.js`. Why some numbers are what they are (dated play-test notes moved out of the comments): [docs/DESIGN-NOTES.md](docs/DESIGN-NOTES.md). More detail on releases and testing: [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Saved data
 

@@ -60,7 +60,7 @@ function frame(t) {
   last = t;
   if (state === 'loading') return;
   readInput(dt);
-  // Sim speed (buttons bottom right): 1x, 5x or 10x runs the whole simulation that many times per frame, at the normal step.
+  // Sim speed (buttons bottom right): 1x, 2x, 5x or 10x runs the whole simulation that many times per frame, at the normal step.
   const reps = state === 'menu' || state === 'paused' ? 1 : simSpeed;
   for (let i = 0; i < reps; i++) {
     if (state !== 'paused') {
