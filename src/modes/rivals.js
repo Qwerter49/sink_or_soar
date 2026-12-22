@@ -147,6 +147,7 @@
 
   R.outNames = []; // competition: pilots out injured (src/modes/comp.js); run-state sets it before each day
   R.reset = () => {
+    if (R.styleModels) R.styleModels(); // the other gliders look like yours (src/render/glider-model.js)
     R.flying = false; // (a fly-out still running for the last flight is dropped: R.flyOut)
     // On the Wills Wing gliders (Lookout) the other pilots fly at flex-wing speeds and sink rates, not the arcade wing's.
     const flex = typeof GL !== 'undefined' && !GL.arcade;

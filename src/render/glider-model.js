@@ -106,6 +106,7 @@ let SPAN = 5.3; // half span (m); the glider table below resizes it
 const glider = new THREE.Group(),
   body = new THREE.Group(),
   rig = new THREE.Group(); // rig = sail + frame, scaled per glider
+rig.name = 'rig'; // (found by name in the rival copies: SW.rivals.styleModels below)
 glider.add(rig);
 const sailMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
 const podMat = new THREE.MeshLambertMaterial(),
@@ -233,6 +234,7 @@ function helmetEyeLocal(out) {
   );
   rig.add(king);
   FRAME.king = king;
+  king.name = 'kingpost'; // (found by name in the rival copies: SW.rivals.styleModels below)
   SW.setKing = k => {
     king.visible = k === 'falcon' || k === 'sport';
   };
@@ -442,6 +444,17 @@ function makeRival(i) {
   return m;
 }
 SW.rivals.init(scene, makeRival);
+/* The other pilots' gliders look like the one you fly: the same size (rig scale) and the kingpost on the Falcon and Sport 3. Their copies
+   were made when this file loaded, before a glider was picked, so they are matched again every time a flight is set up (SW.rivals.reset
+   calls this). Looks only: how they fly comes from the glider numbers in SW.rivals.reset. */
+SW.rivals.styleModels = () => {
+  for (const r of SW.rivals.list) {
+    const rr = r.mesh.getObjectByName('rig'),
+      kk = r.mesh.getObjectByName('kingpost');
+    if (rr) rr.scale.copy(rig.scale);
+    if (kk) kk.visible = FRAME.king.visible;
+  }
+};
 let rivalT = 0,
   lastPlace = 0;
 const ordinal = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
