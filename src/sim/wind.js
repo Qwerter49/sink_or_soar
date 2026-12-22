@@ -170,6 +170,100 @@ function turbulence() {
     }
   }
 }
+/* Falling out of a thermal (SOS-170). Circling, the circle slides off the core and the thermal's lift under the glider drops away fast:
+   a short burst of bumps (height, bank and pitch, mostly down), then a brief nose drop that recovers by itself. Pushing out holds it off.
+   It never stalls or spins the wing on its own, and it fades out near the ground, so it is not felt just off launch or on final.
+   Detection, once a step (thermalFallout, from step() in src/sim/flight.js):
+   - circling: the average turn rate (FO.turn, over ~3 s) is at least FALLOUT.circle;
+   - in a thermal: the slow average of the thermal lift under the glider (FO.slow, ~5 s) is at least FALLOUT.inLift;
+   - fell out: the fast average (FO.fast, ~0.6 s) has dropped below the slow one by FALLOUT.dropK of it (and at least FALLOUT.dropMin)
+     and is under FALLOUT.outLift. (The thermals' edges are soft: the lift dies over 40-60 m, a few seconds of flying.)
+   Only thermal lift counts (S.thermLift: ridge lift and the small false-thermal pockets are left out), so a ridge ending does not set it
+   off. Not upright, in a wingover, stalled, spinning, or in the first FALLOUT.afterLaunch seconds; FALLOUT.cooldown seconds between two.
+   Strength A (0..1) grows with how strong the thermal was (FO.slow; FALLOUT.liftFull for full), times the height factor near the ground.
+   The other pilots use the same numbers at their "falling out" step (src/modes/rivals.js fallOut).
+   Make it rougher or gentler with bumpW / bumpRoll / bumpPitch / dive; more or less often with dropK, dropMin and outLift. */
+const FALLOUT = {
+  circle: 0.12, // rad/s: average turn rate that counts as circling (a 60 m circle at trim turns ~0.2 rad/s)
+  inLift: 0.8, // m/s: thermal lift (slow average) that counts as being in the thermal
+  dropK: 0.4, // the fast average must fall below the slow one by this share of it...
+  dropMin: 0.5, // ...and by at least this (m/s)
+  outLift: 0.5, // m/s: ...and the fast average must be below this
+  liftFull: 3.5, // m/s: a thermal this strong (slow average) gives a full-strength fall-out
+  minA: 0.25, // the weakest fall-out still felt
+  T: 1.6, // s: how long the rough patch lasts
+  diveAt: 0.35, // s into it the nose drops...
+  diveT: 0.55, // s: ...for this long
+  bumpW: 1.4, // m/s: vertical bumps at full strength (biased down)
+  bumpRoll: 0.45, // rad/s: roll kicks at full strength
+  bumpPitch: 0.2, // rad/s: pitch bumps at full strength
+  dive: 1.0, // rad/s: nose-down pitch rate of the dive at full strength
+  cooldown: 8, // s between two
+  afterLaunch: 10, // s after take-off before it can happen
+  lowNone: 40, // m above the ground: none below this...
+  lowFull: 150, // ...full from this height up
+  rivalM: 6, // the other pilots: metres lost at full strength (the dive and the bumps)
+  quickCost: 0.02 // a quickly simulated day (rivals.js quickDayAt): goal chance x (1 - this), goal time x (1 + 1.5 x this)
+};
+const FO = { fast: 0, slow: 0, turn: 0, turnS: 0, hd: null, cd: 0, t: -1, A: 0 };
+const resetFallout = () => Object.assign(FO, { fast: 0, slow: 0, turn: 0, turnS: 0, hd: null, cd: 0, t: -1, A: 0 }); // a new flight (resetPilot)
+// Strength of a fall-out from the thermal's climb (m/s) and the height above the ground (m): 0 (none) or minA..1.
+const falloutStrength = (lift, agl) => clamp(lift / FALLOUT.liftFull, FALLOUT.minA, 1) * U.smooth(FALLOUT.lowNone, FALLOUT.lowFull, agl);
+function thermalFallout(dt, woOn) {
+  if (dt <= 0) return;
+  // the averages
+  const hd = Math.atan2(S.vdir.x, S.vdir.z);
+  if (FO.hd != null) {
+    let d = hd - FO.hd;
+    d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+    FO.turnS += (d / dt - FO.turnS) * Math.min(1, dt / 3); // signed, so the wobble of a wing in the bumps averages out
+    FO.turn = Math.abs(FO.turnS);
+  }
+  FO.hd = hd;
+  const L = S.thermLift || 0;
+  FO.fast += (L - FO.fast) * Math.min(1, dt / 0.6);
+  FO.slow += (L - FO.slow) * Math.min(1, dt / 5);
+  FO.cd -= dt;
+  // start one
+  if (
+    FO.t < 0 &&
+    FO.cd <= 0 &&
+    FO.turn >= FALLOUT.circle &&
+    FO.slow >= FALLOUT.inLift &&
+    FO.slow - FO.fast >= Math.max(FALLOUT.dropMin, FALLOUT.dropK * FO.slow) &&
+    FO.fast < FALLOUT.outLift &&
+    S.airT > FALLOUT.afterLaunch &&
+    !S.upright &&
+    !woOn &&
+    !S.stalled &&
+    !S.spin
+  ) {
+    const A = falloutStrength(FO.slow, S.agl);
+    if (A > 0.05) {
+      FO.t = 0;
+      FO.A = A;
+      FO.cd = FALLOUT.cooldown;
+      FO.slow = FO.fast; // (out of the thermal now: start the next one fresh)
+    }
+  }
+  // the rough patch (added to the turbulence for this step)
+  if (FO.t < 0) return;
+  if (woOn || S.stalled || S.spin || S.upright || FO.t > FALLOUT.T) {
+    FO.t = -1;
+    return;
+  }
+  const u = FO.t / FALLOUT.T,
+    env = Math.pow(Math.sin(Math.PI * u), 2) * U.smooth(FALLOUT.lowNone, FALLOUT.lowFull, S.agl),
+    q = wind.t * 3.1,
+    A = FO.A * env;
+  turb.w += A * FALLOUT.bumpW * (0.6 * tn(6, q) - 0.55);
+  turb.roll += A * FALLOUT.bumpRoll * tn(7, q);
+  turb.pitch += A * FALLOUT.bumpPitch * tn(8, q);
+  const dv = (FO.t - FALLOUT.diveAt) / FALLOUT.diveT;
+  if (dv > 0 && dv < 1)
+    turb.pitch -= FO.A * FALLOUT.dive * Math.pow(Math.sin(Math.PI * dv), 2) * U.smooth(FALLOUT.lowNone, FALLOUT.lowFull, S.agl);
+  FO.t += dt;
+}
 const rotHash = n => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
   return s - Math.floor(s);

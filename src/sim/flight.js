@@ -219,6 +219,7 @@ function step(dt) {
   const c = readControls(dt);
   turbulence();
   const woOn = wingover(dt, c.r, c.p, bank, gam); // a wingover flies the glider itself (src/sim/wingover.js)
+  thermalFallout(dt, woOn); // circling out of a thermal: a rough patch and a short dive (src/sim/wind.js)
   const { rr, slip } = rollRate(dt, c, bank, fastSim, woOn);
   holdPushOut(dt, c, fastSim);
   const fl = (S.fl = S.upright ? flareAmount(input.pitch) : 0); // flaring: upright, low and pushed out hard (src/sim/landing.js)
@@ -679,7 +680,10 @@ function updateSpeed(dt, pr, fl, woOn) {
 }
 /* 12. Up and down: everything that adds to or takes from the climb rate besides the glide itself. */
 function updateVertical(dt, mush, slip, fl, woOn) {
+  const D = SW.liftDbg; // (the worlds add their ridge and false-thermal parts here while liftAt runs: src/dev/dev-tools.js)
+  if (D) D.ridge = D.false = D.cloud = 0;
   S.lift = E.liftAt(S.pos);
+  S.thermLift = D ? S.lift - D.ridge - D.false : S.lift; // the thermal lift alone (for thermalFallout, src/sim/wind.js)
   S.vel.y += S.lift + turb.w - (xcMode() && !ffOn() && GL.arcade ? 0.2 : 0); // (Lookout cross-country flies exactly like free flight)
   if (S.upright) S.vel.y -= UPRIGHT_SINK; // still upright after take-off (src/sim/launch.js)
   if (fl > 0) S.vel.y += FLARE_LIFT * fl * Math.max(0, S.v - V_STALL * 0.7); // ...and turns what speed is left into a brief balloon

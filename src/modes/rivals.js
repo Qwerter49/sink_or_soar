@@ -1097,6 +1097,7 @@
             m = 40 + 50 * Math.random();
           r.mvx = (r.mvx || 0) + Math.cos(a) * m;
           r.mvz = (r.mvz || 0) + Math.sin(a) * m;
+          fallOut(r, E.groundAt(r.pos.x, r.pos.z));
         }
       }
       {
@@ -1126,7 +1127,7 @@
       _p.copy(r.pos);
       r.air = E.liftAt(_p);
       const climb = r.air + 0.75 * bp * noise(k, tw + k * 3) - r.sinkG * 1.02 * (1 + 0.1 * (r.vg || 0)); // circling slow, near min sink (below the cruise sink), plus the bank: about the cruise sink
-      r.pos.y += climb * dt;
+      r.pos.y += climb * dt - fallOutStep(r, dt);
       r.inT += dt;
       r.avgC += (climb - r.avgC) * Math.min(1, dt / 20);
       // Before the start everyone tops out the same climb and waits; once racing, each leaves at their own height (or after their wait).
@@ -1439,16 +1440,57 @@
       D = r.disp;
     const want = flying ? Math.atan((sm ? D.spd * D.rate : r.vG * rate) / G) : 0;
     const knock = flying ? (sm ? 0.06 : 0.12) * bumps(r) * noise((r.seed || 0) + 5, (SW.wind ? SW.wind.t : 0) * (sm ? 0.6 : 1.4)) : 0; // the wing knocked about in the bumps (slower, smaller up close)
-    r.bank = lerp(r.bank, clamp(want, -0.7, 0.7) + knock, Math.min(1, dt * (sm ? 2 : 3)));
+    const fl = fallOutLook(r); // (a fall-out under way: a wobble and a short nose drop)
+    r.bank = lerp(r.bank, clamp(want, -0.7, 0.7) + knock + fl[0], Math.min(1, dt * (sm ? 2 : 3)));
     r.mesh.position.copy(sm ? D.p : r.pos);
+    // The pilot's body (SOS-176): standing on the ramp and on the ground, prone in the air (poseRivalPilot, src/render/glider-model.js)
+    if (R.posePilot) {
+      const ramp = r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run',
+        onGround = r.mode === 'down' || r.mode === 'out',
+        g = SW.engine.groundAt(r.pos.x, r.pos.z),
+        upWant = ramp || onGround || (r.mode === 'land' && r.pos.y - g < 12) ? 1 : 0;
+      r.up = r.up == null ? upWant : lerp(r.up, upWant, Math.min(1, dt * 2)); // (about a second to swing prone or upright)
+      if (Math.abs(r.up - upWant) < 0.002) r.up = upWant;
+      if (onGround) r.mesh.position.y += Math.max(0, g + 2.7 - r.pos.y) * r.up; // landed: drawn standing (hang point 2.7 m up), not lying
+    }
     const pitch = flying ? clamp(0.05 - 0.4 * ((r.vf || 1) - 1), -0.22, 0.12) + (r.flare ? 0.35 : 0) : 0; // pulled in: nose down; slow: nose up; the flare
     r.pitchD = lerp(r.pitchD ?? pitch, pitch, Math.min(1, dt * 2.5));
     r.mesh.rotation.set(
-      r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run' ? rampPose(r) : flying && r.lp ? r.lp.gam : r.pitchD,
+      r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run' ? rampPose(r) : flying && r.lp ? r.lp.gam : r.pitchD + fl[1],
       sm ? D.yaw : r.yaw,
       r.bank,
       'YXZ'
     );
+    if (R.posePilot) R.posePilot(r.mesh, r.up, r.mesh.rotation.x, r.mode === 'walk' ? 2.2 : r.mode === 'run' ? r.runV || 0 : 0, dt);
+  }
+  /* Falling out of a thermal (SOS-170): the same rough patch you get (FALLOUT in src/sim/wind.js), at their "falling out" step: sized by
+     how strong the thermal was (their lift there) and faded out near the ground. It costs them FALLOUT.rivalM metres at full strength,
+     spread over the patch, and shows as a wobble in bank and a short nose drop (pose). */
+  function fallOut(r, ground) {
+    if (typeof FALLOUT === 'undefined' || r.fo) return;
+    const A = falloutStrength(Math.max(0, r.air || 0), r.pos.y - ground);
+    if (A > 0.05) r.fo = { t: 0, A };
+  }
+  // Height lost this step to a fall-out under way (m); ends it when done.
+  function fallOutStep(r, dt) {
+    const f = r.fo;
+    if (!f) return 0;
+    f.t += dt;
+    if (f.t >= FALLOUT.T) r.fo = null;
+    return (FALLOUT.rivalM * f.A * dt) / FALLOUT.T;
+  }
+  // The look of it: [bank knock, nose drop] in radians, 0 when there is none.
+  const _fo = [0, 0];
+  function fallOutLook(r) {
+    if (r.fo && r.mode !== 'circle') r.fo = null; // (left the thermal: over)
+    const f = r.fo;
+    _fo[0] = _fo[1] = 0;
+    if (!f) return _fo;
+    const env = Math.sin((Math.PI * f.t) / FALLOUT.T) ** 2,
+      dv = (f.t - FALLOUT.diveAt) / FALLOUT.diveT;
+    _fo[0] = f.A * env * 0.3 * Math.sin(f.t * 9 + (r.seed || 0));
+    _fo[1] = dv > 0 && dv < 1 ? -f.A * 0.2 * Math.sin(Math.PI * dv) ** 2 : 0;
+    return _fo;
   }
   /* On the ramp the other pilots hold the wing as you do (rampPitch, src/sim/flight.js): about level while they wait and walk up in calm
      air, nose down into a strong wind, coming down to the running angle on the run. Radians, nose up > 0. */
@@ -1692,13 +1734,16 @@
       r.pos.set(st.x, ground(st.x, st.z) + 2.7, st.z);
       launch(r);
       r.next = 0;
+      // (fo: falling out of thermals costs height in the flown day, src/sim/wind.js FALLOUT; measured over 42 flown days (Build 477) it
+      // cost about 2% of goals and 3% on the time, so the quick day takes the same)
       const s = r.form,
-        goal = Math.random() < 0.1 + 0.75 * s ** 1.6,
+        fo = typeof FALLOUT !== 'undefined' ? FALLOUT.quickCost : 0,
+        goal = Math.random() < (0.1 + 0.75 * s ** 1.6) * (1 - fo),
         d = goal ? X.total : X.total * (0.1 + 0.8 * Math.random() * Math.sqrt(s));
       advance(r, d);
       if (goal) {
         r.next = X.points.length;
-        r.goalTime = ref * (1.25 - 0.45 * s) * (0.9 + 0.2 * Math.random());
+        r.goalTime = ref * (1.25 - 0.45 * s) * (0.9 + 0.2 * Math.random()) * (1 + 1.5 * fo);
       }
       r.pos.y = ground(r.pos.x, r.pos.z);
       r.maxY = r.y0 + 300 + 900 * s * Math.random();

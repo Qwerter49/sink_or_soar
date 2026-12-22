@@ -541,20 +541,89 @@ function makeRival(i) {
       tl = rb.getObjectByName('tail');
     if (lg) lg.visible = false;
     if (tl) tl.rotation.set(0, 0, 0);
-  } // (rivals fly prone: legs in, boot in line)
+  } // (prone: legs in, boot in line; poseRivalPilot below stands them up on the ground)
+  const P = (m.userData.pilot = { rb, up: 0, ph: 0, key: '', arms: [] });
+  {
+    const lg = rb.getObjectByName('legs');
+    P.legs = lg;
+    P.fig = lg && lg.parent;
+    P.tail = rb.getObjectByName('tail');
+    P.l = lg
+      ? [-1, 1].map((sd, k) => ({
+          sd,
+          th: lg.children[k * 3],
+          sh: lg.children[k * 3 + 1],
+          so: lg.children[k * 3 + 2],
+          ph: sd > 0 ? Math.PI : 0
+        }))
+      : [];
+  }
   for (const a of arms) {
     const arm = m.children[glider.children.indexOf(a.arm)],
       hand = m.children[glider.children.indexOf(a.hand)];
-    const sh = new V3(a.sd * 0.24, 0.12 - 1.55, -0.95),
-      hd = new V3(a.sd * 0.42, -1.8, -1.05),
-      d = new V3().subVectors(hd, sh);
-    arm.position.copy(sh).addScaledVector(d, 0.5);
-    arm.scale.set(1, d.length(), 1);
-    arm.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
-    hand.position.copy(hd);
+    P.arms.push({ arm, hand, sd: a.sd });
   }
+  poseRivalPilot(m, 0, 0, 0, 0); // prone to start
   return m;
 }
+/* The other pilots' bodies (SOS-176: "stand them up"): the same pose as yours where it is cheap. up: 0 prone .. 1 standing upright
+   (src/modes/rivals.js pose eases it: standing while they wait, walk up and run, swinging prone after take-off, upright again on final
+   and landed). pitch: the glider's pitch (rad, nose up > 0), which the hanging pilot cancels so they hang plumb, as you do on the ramp.
+   sp: their speed over the ground (m/s) for the stride. Legs as in poseLegs, but with no fitting to the ground (their hang point is held
+   2.7 m over it while they stand, which puts the soles on it). Prone, with nothing changing, nothing is redone. Drawing only. */
+function poseRivalPilot(m, up, pitch, sp, dt) {
+  const P = m.userData.pilot;
+  if (!P) return;
+  const u = 1 - U.smooth(0.08, 0.75, 1 - up), // legs out (as in poseLegs, from pose = 1 - up)
+    key = up < 0.001 ? 'prone' : up > 0.999 && sp < 0.05 ? 'stand' + pitch.toFixed(3) : '';
+  if (key && P.key === key) return; // (prone, or standing still, and already drawn so: a field of waiting pilots costs nothing)
+  P.key = key;
+  P.rb.rotation.set(up * (Math.PI / 2) - up * pitch, 0, 0);
+  P.rb.position.set(0, -1.55, 0);
+  if (P.fig) P.fig.position.set(0, 0, UPRIGHT_DROP * u);
+  if (P.tail) P.tail.rotation.set(-1.15 * (1 - U.smooth(0.05, 0.85, 1 - up)), 0, 0);
+  if (P.legs) {
+    P.legs.visible = u > 0.04;
+    if (P.legs.visible) {
+      const run = clamp(sp / 4, 0, 1);
+      P.ph += (sp / 1.7) * Math.PI * 2 * dt;
+      const L1 = 0.345 * u + 0.05,
+        L2 = 0.375 * u + 0.05;
+      for (const l of P.l) {
+        const ph = P.ph + l.ph,
+          phi = lerp(-0.9, STANCE_HIP + 0.5 * Math.sin(ph) * run, u),
+          kap = (STANCE_KNEE + 1.0 * Math.max(0, Math.sin(ph + 1.3)) * run) * u,
+          a2 = phi - kap;
+        _H.set(l.sd * 0.12, lerp(0, -0.07, u), LEGS.hipZ + 0.02);
+        _K.set(l.sd * 0.13, _H.y - L1 * Math.sin(phi), _H.z + L1 * Math.cos(phi));
+        _F.set(l.sd * 0.13, _K.y - L2 * Math.sin(a2), _K.z + L2 * Math.cos(a2));
+        limbTo(l.th, _H, _K);
+        limbTo(l.sh, _K, _F);
+        l.so.position.set(_F.x, _F.y - 0.07 * u, _F.z + 0.03);
+        l.so.scale.setScalar(Math.max(0.01, u));
+      }
+    }
+  }
+  // arms: hands on the base tube prone, part way up the down tubes upright (as updatePilot)
+  P.rb.updateMatrix();
+  const pz = U.smooth(0.15, 0.85, 1 - up),
+    dn = lerp(0.52, 1, pz),
+    drop = P.fig ? P.fig.position.z : 0;
+  for (const a of P.arms) {
+    _sh
+      .set(a.sd * 0.24, 0.12, -0.95 + drop)
+      .applyQuaternion(P.rb.quaternion)
+      .add(P.rb.position);
+    _hd.set(a.sd * lerp(0.75 * dn, 0.42, pz) * rig.scale.x, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * rig.scale.z);
+    _ad.subVectors(_hd, _sh);
+    const len = _ad.length();
+    a.arm.position.copy(_sh).addScaledVector(_ad, 0.5);
+    a.arm.scale.set(1, len, 1);
+    a.arm.quaternion.setFromUnitVectors(_yUp, _ad.normalize());
+    a.hand.position.copy(_hd);
+  }
+}
+SW.rivals.posePilot = poseRivalPilot;
 SW.rivals.init(scene, makeRival);
 /* The other pilots' gliders look like the one you fly: the same size (rig scale) and the kingpost on the Falcon and Sport 3. Their copies
    were made when this file loaded, before a glider was picked, so they are matched again every time a flight is set up (SW.rivals.reset

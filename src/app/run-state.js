@@ -34,6 +34,7 @@ const modeOK = m =>
 
 /* The pilot back at the start, standing ready: also used for another launch attempt the same day (blown launch in cross-country). */
 function resetPilot() {
+  resetFallout(); // (src/sim/wind.js)
   camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
   finK = 0;
   resetVG(); // launch with the VG loose
