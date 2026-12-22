@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 48
 
 ## Waiting on DEV
 
-Nothing is ready for the next release. Held back on DEV on purpose (docs/DEV-ONLY.md): the Milk Run, the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
+The home menu's phone layout (SOS-184, DEV Build 481): styles only, waiting for the owner to look at it on a phone. The DEV web address (SOS-185): `.github/workflows/pages.yml` goes to `main` ahead of the release; `src/app/dev-site.js` comes along with the release and does nothing there. Held back on DEV on purpose (docs/DEV-ONLY.md): the Milk Run, the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 
 ## Switches that differ
 

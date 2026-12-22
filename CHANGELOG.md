@@ -5,6 +5,8 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 ## Next release (on `dev`, not released yet)
 
 - The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
+- The home menu on phones: held sideways, everything fits without scrolling; upright, only the small print may scroll. Buttons in a card line up with even gaps, and MY BESTS, SETTINGS and STEERING fit whole. A menu page taller than the screen now starts at its top. Computers look as before (SOS-184, DEV Build 481).
+- A web address for the DEV build beside the game's own: `/dev/` on the same GitHub Pages site, marked DEV, with saves of its own (SOS-185, DEV Build 481; `src/app/dev-site.js` does nothing on the game's own address).
 
 ## Build 480r (2026-12-22): steer by tilt or by touch
 

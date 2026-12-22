@@ -20,7 +20,12 @@ All taken in the game on the PC graphics, without the instruments and name tags.
 
 ## Run it
 
-Play online: https://qwerter49.github.io/sink_or_soar/ (GitHub Pages, published from `main` by `.github/workflows/pages.yml` on every push). The same build also runs as a public page on claude.ai, where the shared scoreboard works.
+Play online:
+
+- **The game:** https://qwerter49.github.io/sink_or_soar/ (the `main` branch).
+- **The test copy:** https://qwerter49.github.io/sink_or_soar/dev/ (the `dev` branch: newer, may be unfinished, marked DEV on the menu, with saves of its own).
+
+Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push to either branch; the addresses never change. The shared scoreboard only works on the game's claude.ai page.
 
 No build step and no install. The game is plain HTML, CSS and JavaScript; three.js r128 and fonts load from public CDNs, so you need an internet connection.
 
@@ -54,8 +59,8 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use | `package.json` (`npm run smoke`, `npm run controls`) |
 | Play-test | Node 22, `xvfb-run`, npm `three@0.128.0`, `gl`, `jsdom`, `@napi-rs/canvas` (own `package.json`) | `tests/playtest/` runs the real page with software 3D, presses buttons and keys as a player does and saves pictures, so a build can be seen before anyone plays it | [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) |
 | Tools | `tools/check.mjs` | Syntax check of every script | `npm run check` |
-| CI | GitHub Actions | `Check` (syntax and smoke) on pushes to `main` and `dev` and on pull requests; `Pages` deploys `main` | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
-| Hosting | GitHub Pages (`main`), claude.ai public page (production), a private claude.ai page (DEV) | Where people play | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` |
+| CI | GitHub Actions | `Check` (syntax and smoke) on pushes to `main` and `dev` and on pull requests; `Pages` deploys both branches | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
+| Hosting | GitHub Pages: `main` at the site's root, `dev` under `/dev/` | Where people play and where builds are tested | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` of each branch. Repo setting: Settings > Pages > Source: GitHub Actions |
 
 ### Map and terrain data
 
@@ -154,8 +159,8 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 
 ## Branches
 
-- `main` is production: what the public page and GitHub Pages run. Each release is one commit with a build number ending in `r` (464.1r).
-- `dev` is the DEV build that is tested before release: one commit per DEV build (466, 467, ...). It may hold unfinished work.
+- `main` is production: what https://qwerter49.github.io/sink_or_soar/ runs. Each release is one commit with a build number ending in `r` (464.1r).
+- `dev` is the DEV build that is tested before release, at https://qwerter49.github.io/sink_or_soar/dev/: one commit per DEV build (466, 467, ...). It may hold unfinished work.
 - A DEV build reaches production only when it has been tried and approved: its changes are brought onto `main` as one release commit, with the production switches below, an `r` build number in `src/app/version.js` and a CHANGELOG entry.
 - What stays on DEV and why: [docs/DEV-ONLY.md](docs/DEV-ONLY.md). The next release's draft notes: [docs/RELEASE-NEXT.md](docs/RELEASE-NEXT.md).
 - Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.milkRun = true` and `SW_FEATURES.thermalFallout = true` (the Milk Run and the rougher fall out of a thermal are on there, off on `main`), and its page title ends in DEV. The graphics level picker (DEV screen and start-up script) is on `dev` only. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
@@ -166,7 +171,7 @@ Every file should be readable by someone new to the project: see [docs/CODE-STAN
 
 ## Saved data
 
-Settings and bests are kept in the browser's localStorage under keys that start with `groundhorny.`; competitions under `comp.*` keys (listed at the top of `src/modes/comp.js`). Clearing site data resets them.
+Settings and bests are kept in the browser's localStorage under keys that start with `groundhorny.`; competitions under `comp.*` keys (listed at the top of `src/modes/comp.js`). Clearing site data resets them. The test copy under `/dev/` shares the browser's storage with the game, so `src/app/dev-site.js` puts `dev:` in front of every key it uses: neither copy sees the other's saves.
 
 ## License
 
