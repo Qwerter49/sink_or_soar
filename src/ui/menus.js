@@ -129,6 +129,11 @@
   applyScheme(schemeKey);
   const windItems = WLEVELS.map(l => ({ key: l.key, name: l.name, sub: WIND_SUB(l) }));
   radioGroup($('winds'), windItems, 'wind', String(wind.level), k => { wind.level = +k; wind.on = wind.level > 0; store.set('windLevel', k); updateWind(); });
+  // Aerotow (Jay, Build 458): free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
+  // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
+  // kept apart (.tow) because the run starts 2000 ft up.
+  SW.towOn = () => (mode === 'free' || mode === 'trick') && store.get('launchKind') === 'tow';
+  radioGroup($('launchKinds'), [{ key: 'ramp', name: 'From launch', sub: 'run off the ramp' }, { key: 'tow', name: 'Aerotow', sub: 'tap to release, 2000 ft over launch' }], 'launch', store.get('launchKind') === 'tow' ? 'tow' : 'ramp', k => { store.set('launchKind', k); refreshMenu(); });
   const refreshWindSubs = () => $('winds').querySelectorAll('[role=radio]').forEach(b => { const e = b.querySelector('.opt-s'); if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]); });
   // Class gliders (Jay, 2026-12-13): open class (its tasks, its competition, the milk run flown in it) flies only the open class glider; sport class
   // only the Falcon and the Sport 3. A glider a mode does not allow is not listed at all (Jay, 2026-12-14). The other pilots fly copies of your glider.
@@ -140,9 +145,9 @@
   const drawGliders = () => radioGroup($('gliders'), Object.values(GLIDERS).filter(g => gliderOK(g.key)).map(g => ({ key: g.key, name: g.name, sub: g.sub })), 'glider', GL.key, applyGlider);
   drawGliders();
   applyGlider(GL.key);
-  const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(worldKey, mode)}`; // (Lookout free flight has its own scoring since 2026-12-09)
+  const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(worldKey, mode, SW.towOn && SW.towOn())}`; // (Lookout free flight has its own scoring since 2026-12-09)
   // Save-key versions: .v2 free flight (2026-12-09) and freestyle (scoring audit 2026-12-18), .v3 cross-country and comps (task scoring, 2026-12-18).
-  function bestSuffix(w, m) { return m === 'race' || m === 'trick' || m === 'free' ? '.v2' : '.v3'; } // (race .v2: the new Lookout course, 2026-12-21)
+  function bestSuffix(w, m, tow) { return (m === 'race' || m === 'trick' || m === 'free' ? '.v2' : '.v3') + (tow ? '.tow' : ''); } // (race .v2: the new Lookout course, 2026-12-21)
   const getBest = () => { const b = parseFloat(store.get(bestKey())); return isFinite(b) ? b : null; };
   function refreshMenu() {
     if (!gliderOK(GL.key)) applyGlider(gClass() === 'open' ? OPEN_GL : 'sport'); // entering a class on a glider it does not allow: switch to its glider
@@ -150,6 +155,7 @@
     const w = SW.worlds[worldKey], b = getBest();
     $('worldTag').textContent = w.tag; $('worldBlurb').textContent = w.blurb;
     $('gearNote').textContent = (gClass() ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'only the Litespeed RX' : 'the Falcon or the Sport 3'}; pick the other class in the task step for other gliders.` : '') + (isComp() ? ' A competition day brings its own wind.' : '');
+    { const lp = $('launchPick'); if (lp) lp.hidden = !(mode === 'free' || mode === 'trick'); }
     $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.` : '';
     radioGroup($('worlds'), Object.values(SW.worlds).map(x => ({ key: x.key, name: x.name, sub: x.sub })), 'world', worldKey, k2 => { if (k2 !== worldKey) switchWorld(k2); });
     if (typeof menuSync === 'function') menuSync();

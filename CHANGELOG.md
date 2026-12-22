@@ -2,6 +2,13 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 458r (2026-12-22): aerotow
+
+DEV Builds 457 and 458 on top of 456r, at Jay's word after trying them.
+
+- Free flight and freestyle: a new LAUNCH choice on the Glider and wind page, From launch (default) or Aerotow. Aerotow starts on tow behind the Dragonfly 2000 ft over launch; a tap releases. Free-flight points count from the release, and tow runs keep their own bests (not listed in MY BESTS yet).
+- The tow plane flies 2.4 m below the glider's keel (was 6 m above), so the horizon crosses it between its wheels and its wing.
+
 ## Build 456r (2026-12-22): controller, helmet cam and Henson's map
 
 DEV Builds 437 to 456, on top of 436.2r, at Jay's word after his test flights of DEV 454 and 456. The Milk Run stays off and Lookout race mode stays off. Adds about 0.5 MB, mostly the Henson's map.

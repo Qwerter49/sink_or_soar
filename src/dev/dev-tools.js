@@ -39,7 +39,7 @@
       h = new V3(f.x * Math.cos(a) - f.z * Math.sin(a), 0, f.z * Math.cos(a) + f.x * Math.sin(a));
     } else h = W.speed > 0.5 ? new V3(-W.x, 0, -W.z).normalize() : new V3(spot.x - st.x, 0, spot.z - st.z).normalize(); // land into the wind
     if (!(h.lengthSq() > 0)) h.set(0, 0, -1);
-    beginCountdown(); // fresh run (score, gates, launch state)
+    { const was = SW._towing; SW._towing = true; try { beginCountdown(); } finally { SW._towing = was; } } // fresh run (score, gates, launch state); not a second tow start
     const out = spot.out || FINAL_OUT, hgt = spot.hgt || 20;
     const x = spot.x - h.x * out, z = spot.z - h.z * out, gs = E.groundAt(spot.x, spot.z);
     S.heading.copy(h); S.pos.set(x, Math.max(gs + 1.9 + hgt, E.groundAt(x, z) + 1.9 + 12), z); // hgt (default 20 m) over the landing spot (at least 12 m over the ground here)
@@ -82,7 +82,7 @@
       base = E.gridH(st.x, st.z); x = st.x + h.x * 150; z = st.z + h.z * 150; // 150 m out from launch, height counted from launch
     }
     if (!(h.lengthSq() > 0)) h.set(0, 0, -1);
-    beginCountdown(); // fresh run (score, gates, launch state)
+    { const was = SW._towing; SW._towing = true; try { beginCountdown(); } finally { SW._towing = was; } } // fresh run (score, gates, launch state); not a second tow start
     S.heading.copy(h); S.pos.set(x, Math.max(atBase ? cb - 30 : base + ft * FT, E.groundAt(x, z) + 30), z); // cloud base: 30 m (100 ft) under it
     S.q.setFromEuler(new THREE.Euler(-4 * DEG, Math.atan2(-h.x, -h.z), 0, 'YXZ')); S.vdir.copy(h);
     S.v = GL.vTrim || 15; S.prevV = S.v; S.vHold = 0; S.airT = 30; S.upright = false; S.stalled = false; S.spin = 0; S.diveT = 0;
@@ -91,10 +91,13 @@
     showFlash('ON TOW · ' + (atBase ? 'CLOUD BASE OVER ' + (cov ? 'COVENANT' : 'LAUNCH') : ft + ' FT OVER ' + (overLZ ? 'LZ' : 'LAUNCH')) + ' · TAP TO RELEASE', 'trick');
   }
 
-  /* Aerotow (Jay, 2026-12-22): the airborne dev starts begin on tow behind a Moyes Dragonfly tug, 60 m of rope, the tug a little high.
+  /* Aerotow (Jay, 2026-12-22): the airborne dev starts begin on tow behind a Moyes Dragonfly tug, 60 m of rope, the tug a little low (Build 457).
      The tug flies straight and level at 30 mph through the air; the glider is held on the rope (its own flight model does not steer it)
      until a tap releases (launch.js launchTap). After release the tug turns away and goes down, and is gone after 40 s. */
-  const TOW = SW.tow = { on: false, v: 13.4, rope: 60, up: 6, t: 0, h: new V3(), tug: null, line: null, after: 0 };
+  // Tug height (Jay, Build 457: "the plane should not be as high up ... the horizon between the plane's wheels and wings"): the horizon is at
+  // the pilot's eye, which hangs 1.3 m under the keel (helmetEyeLocal), so the tug flies 2.4 m BELOW the glider's keel (was 6 m above):
+  // eye level then crosses the tug at its cockpit, about 1.1 m above its wheels and 0.8 m under its wing. Same for every glider.
+  const TOW = SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, t: 0, h: new V3(), tug: null, line: null, after: 0 };
   function buildTug() {
     const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c }), white = m(0xf4f4f0), yel = m(0xf2c230), dark = m(0x333333);
     const bx = (w, h, d, x, y, z, mt) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); o.position.set(x, y, z); g.add(o); return o; };
@@ -128,6 +131,7 @@
   }
   function towRelease() {
     if (!TOW.on) return; TOW.on = false; TOW.after = 0; TOW.line.visible = false;
+    if (typeof ffReset === 'function') ffReset(); // free-flight points (height gained, distance, airtime) count from the release, not from the ramp
     showFlash('RELEASED', 'trick');
   }
   TOW.release = towRelease;

@@ -78,6 +78,7 @@
     $('btnEnd').hidden = racing();
     state = 'ready'; hintShown = false; // stand at the start; a tap starts the run (src/sim/launch.js)
     beep(520, 0.1, 0.12);
+    if (SW.towOn && SW.towOn() && !SW._towing && typeof startAirborne === 'function') { SW._towing = true; try { startAirborne('l2000'); } finally { SW._towing = false; } } // aerotow start (free flight / freestyle, menus.js)
   }
   $('btnFly').addEventListener('click', () => {
     if (state === 'loading') return;
