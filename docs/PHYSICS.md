@@ -23,7 +23,7 @@ Nothing in step 3 changes the flight. Visual-only effects (wing wobble on launch
 
 `step(dt)` in `src/sim/flight.js`. The glider's state lives in `S` (`src/sim/flight-state.js`): position `S.pos`, attitude quaternion `S.q`, direction of travel `S.vdir`, airspeed `S.v`, and many flags. The glider's numbers live in `GL` (section 3).
 
-In order:
+In order (each step is its own function, listed in the comment above `step()`):
 
 1. **Read the attitude.** Bank and flight-path angle (`gam`, nose up positive) come from the glider's body axes.
 2. **Stall.** Below the stall speed the wing first goes light (`S.lightSt`: it mushes, the nose drops, you keep control). About 12% slower, or after 2 s in a light stall, it fully stalls (`S.stalled`). A full stall that is held while banked and pulled up turns into a flat spin (`stepSpin`). Recovery needs speed above `V_RECOVER` and the nose down.
