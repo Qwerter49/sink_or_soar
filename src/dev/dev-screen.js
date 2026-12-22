@@ -30,12 +30,56 @@
     const tick = t => { if (!el) return; if (last) ts.push(t - last); last = t; if (ts.length > 600) ts.shift();
       if (t - shown > 500 && ts.length > 10) { shown = t; let sum = 0, n = 0; const w = []; for (let i = ts.length - 1; i >= 0 && sum < 5000; i--) { sum += ts[i]; n++; w.push(ts[i]); }
         w.sort((a, b) => b - a); const k = Math.max(1, Math.round(n / 100)), slow = w.slice(0, k).reduce((a, b) => a + b, 0) / k;
-        el.textContent = `${(1000 * n / sum).toFixed(0)} FPS · 1% LOW ${(1000 / slow).toFixed(0)}`; }
+        el.textContent = `${SW.gfxLevelName ? SW.gfxLevelName() + ' · ' : ''}${(1000 * n / sum).toFixed(0)} FPS · 1% LOW ${(1000 / slow).toFixed(0)} · WORST ${(1000 / w[0]).toFixed(0)}`; }
       requestAnimationFrame(tick); };
     const set = on => { store.set('fpsMeter', on ? '1' : '0'); box.checked = on;
       if (on && !el) { el = document.createElement('div'); el.id = 'fpsMeter'; el.className = 'devOnly'; el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;pointer-events:none'; document.body.appendChild(el); ts = []; last = 0; requestAnimationFrame(tick); }
       else if (!on && el) { el.remove(); el = null; } };
     box.addEventListener('change', () => set(box.checked)); set(store.get('fpsMeter') === '1'); }
+  /* Graphics level (Jay, Build 465: "add the other graphics options to dev for phone I want to see how it runs if at all"). Every level the
+     game has, on any device: PHONE (the phone build), PC LOW, PC HIGH, and PC HIGH + EFFECTS (PC High plus the glow and colour pass, whose
+     scripts load only for it). AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
+     turns the FPS meter on; flight settings, bests and competitions are untouched. If a load with a picked level dies before 15 s of
+     flying, the next open comes back on AUTO (index.html) and says so here. Only from the main menu: a reload mid-flight would drop the flight. */
+  {
+    const LV = [['auto', 'AUTO', 'this device\u2019s normal'], ['phone', 'PHONE', 'the phone build'], ['pclow', 'PC LOW', 'PC build, Low'], ['pchigh', 'PC HIGH', 'PC build, High'], ['pcfx', 'PC HIGH + EFFECTS', 'High plus glow and colour, +24 KB']];
+    const cur = window.SW_GFX_DEV || 'auto', fx = () => !!(window.SW_GFX_FX && THREE.EffectComposer && SW.gfx.quality === 'high');
+    SW.gfxLevelName = () => (window.SW_PROFILE === 'phone' ? 'PHONE' : SW.gfx.quality === 'high' ? (fx() ? 'PC HIGH + FX' : 'PC HIGH') : 'PC LOW') + (cur === 'auto' ? ' (AUTO)' : '');
+    const pick = k => {
+      if (scr.dataset.from !== 'menu') return;
+      try {
+        const ls = localStorage;
+        if (k === 'auto') { ls.removeItem('groundhorny.gfxDev'); ls.removeItem('groundhorny.gfxBoot');
+          const prev = ls.getItem('groundhorny.gfxPrevProfile'), pq = ls.getItem('groundhorny.gfxPrevQ');
+          if (prev) ls.setItem('groundhorny.profile', prev); else ls.removeItem('groundhorny.profile');
+          if (pq) ls.setItem('groundhorny.gfx', pq); else ls.removeItem('groundhorny.gfx');
+          ls.removeItem('groundhorny.gfxPrevProfile'); ls.removeItem('groundhorny.gfxPrevQ'); }
+        else {
+          if (!ls.getItem('groundhorny.gfxDev')) { const p0 = ls.getItem('groundhorny.profile'), q0 = ls.getItem('groundhorny.gfx'); // what to go back to
+            if (p0) ls.setItem('groundhorny.gfxPrevProfile', p0); else ls.removeItem('groundhorny.gfxPrevProfile');
+            if (q0) ls.setItem('groundhorny.gfxPrevQ', q0); else ls.removeItem('groundhorny.gfxPrevQ'); }
+          ls.setItem('groundhorny.gfxDev', k); ls.removeItem('groundhorny.gfxBoot');
+          if (k !== 'phone') ls.setItem('groundhorny.gfx', k === 'pclow' ? 'low' : 'high');
+        }
+        store.set('fpsMeter', '1');
+      } catch (e) { toast('Storage blocked: cannot change'); return; }
+      location.reload();
+    };
+    const draw = () => {
+      const fromMenu = scr.dataset.from === 'menu';
+      $('gfxDevNow').textContent = `Running: ${SW.gfxLevelName()}.`;
+      const row = $('gfxDevPick'); row.innerHTML = '';
+      LV.forEach(([k, name, sub]) => { const b = document.createElement('button'); b.className = 'opt'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === cur)); b.disabled = !fromMenu || k === cur;
+        b.innerHTML = `<span class="opt-t">${name}</span><span class="opt-s">${k === cur ? 'running now' : sub + ' \u00b7 reloads'}</span>`; b.addEventListener('click', () => pick(k)); row.append(b); });
+      const fell = store.get('gfxFell');
+      $('gfxDevNote').textContent = (fell ? `The last load with ${(LV.find(x => x[0] === fell) || [0, fell])[1]} did not finish, so the game went back to AUTO. ` : '') + (window.SW_GFX_FX && !fx() && SW.gfx.quality === 'high' ? 'The effects scripts did not load, so this is plain PC HIGH. ' : '') + (fromMenu ? 'A pick reloads the page; flight settings, bests and competitions stay as they are.' : 'Open DEV from the main menu to change the graphics level.');
+      if (fell) try { localStorage.removeItem('groundhorny.gfxFell'); } catch (e) { /* */ } // (said once)
+    };
+    $('btnDev').addEventListener('click', draw); $('btnDevPause').addEventListener('click', draw);
+    if (store.get('gfxFell')) { setDev(true); setTimeout(() => { toast(`Graphics back to normal: the last load did not finish`); }, 800); }
+    if (window.SW_GFX_DEV) { let flown = 0, last = 0; const t = now => { const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; if (typeof state !== 'undefined' && state === 'flying') flown += dt;
+      if (flown >= 15) { try { localStorage.removeItem('groundhorny.gfxBoot'); localStorage.removeItem('groundhorny.gfxFell'); } catch (e) { /* */ } return; } requestAnimationFrame(t); }; requestAnimationFrame(t); }
+  }
   // Helmet cam buttons (Jay, Build 438: tilt; Build 455: also field of view, forward / back and up / down). Dev only, on the left edge. Each row
   // shows its value from today's setting (SW.helmetTilt, render/camera.js); RESET puts all four back. Camera only, not the flying.
   { const box = $('optHelmTilt'); let el = null;

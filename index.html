@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="theme-color" content="#1f4f86">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Sink or Soar</title>
+<title>Sink or Soar DEV</title>
 <meta name="claude:search" content="A 3D hang gliding game with two parts. Simulator: soar real mountain ridges at Lookout and Hensons Gap, ride thermals and fly cross-country or competitions. Arcade: the original gate-racing game with tricks and medals. Steer by tilting the phone, dragging, or the keyboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -183,6 +183,7 @@
     </div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone: left thumb and right thumb on each half of the screen</label></div>
     <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons: on-screen buttons set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
+    <div class="row" id="gfxDevRow"><span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span><div class="row" id="gfxDevPick" style="gap:8px"></div><span class="fine" id="gfxDevNote"></span></div>
     <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> FPS meter: average and slowest 1% of frames over the last 5 s (docs/PERFORMANCE.md)</label></div>
     <div class="row"><button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button></div>
   </div>
@@ -251,11 +252,31 @@
    Read once at start, so a change takes a reload. */
 (() => {
   let pick = null;
+  /* DEV graphics levels (Jay, Build 465: "add the other graphics options to dev for phone I want to see how it runs"): DEV > GRAPHICS LEVEL
+     stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx) and reloads. While one is picked, groundhorny.gfxBoot = 'pending' from the
+     start of each load until 15 s of flying (src/dev/dev-screen.js clears it). A load that never got there (the browser crashed or the page
+     died) finds it still pending and goes back to this device's normal pick, so a level that kills the phone can't get stuck. */
+  try {
+    const ls = localStorage, lv = ls.getItem('groundhorny.gfxDev');
+    if (lv && ls.getItem('groundhorny.gfxBoot') === 'pending') {
+      ls.setItem('groundhorny.gfxFell', lv); ls.removeItem('groundhorny.gfxDev'); ls.removeItem('groundhorny.gfxBoot');
+      const prev = ls.getItem('groundhorny.gfxPrevProfile'), pq = ls.getItem('groundhorny.gfxPrevQ');
+      if (prev) ls.setItem('groundhorny.profile', prev); else ls.removeItem('groundhorny.profile');
+      if (pq) ls.setItem('groundhorny.gfx', pq); else ls.removeItem('groundhorny.gfx');
+      ls.removeItem('groundhorny.gfxPrevProfile'); ls.removeItem('groundhorny.gfxPrevQ');
+    } else if (lv) {
+      ls.setItem('groundhorny.gfxBoot', 'pending');
+      pick = lv === 'phone' ? 'phone' : 'full';
+      window.SW_GFX_DEV = lv; window.SW_GFX_FX = lv === 'pcfx';
+    }
+  } catch (e) { /* storage blocked: no DEV level */ }
   try {
     const q = new URLSearchParams(location.search).get('gfx');
-    if (q === 'phone' || q === 'full') { localStorage.setItem('groundhorny.profile', q); pick = q; }
-    else if (q === 'auto') localStorage.removeItem('groundhorny.profile');
-    if (!pick) pick = localStorage.getItem('groundhorny.profile');
+    if (!pick) {
+      if (q === 'phone' || q === 'full') { localStorage.setItem('groundhorny.profile', q); pick = q; }
+      else if (q === 'auto') localStorage.removeItem('groundhorny.profile');
+      if (!pick) pick = localStorage.getItem('groundhorny.profile');
+    }
   } catch (e) { /* storage blocked: automatic pick */ }
   if (pick !== 'phone' && pick !== 'full') {
     const mm = q => !!(window.matchMedia && matchMedia(q).matches);
@@ -263,12 +284,19 @@
     const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
     pick = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
   }
+  window.SW_AUTO_PROFILE = (() => { const mm = q => !!(window.matchMedia && matchMedia(q).matches); return (mm('(pointer:coarse)') && !mm('(any-pointer:fine)')) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full'; })(); // (DEV: what this device gets when nothing is picked)
   if (pick === 'phone') { window.SW_PROFILE = 'phone'; document.documentElement.classList.add('sw-phone'); }
 })();
 </script>
 <style>html.sw-phone .pick:has(#quality){display:none}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+<script>/* DEV level PC HIGH + EFFECTS only (Build 465): three.js's post-processing scripts for the glow and colour pass (src/render/gfx.js),
+   about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
+if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
+  .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
+<script>/* DEV only (the dev branch): the Milk Run is on here. main (production) leaves this out, so SW.FEAT.milkRun stays false there. */
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { milkRun: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/services/scoreboard.js"></script>

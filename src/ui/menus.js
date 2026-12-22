@@ -34,7 +34,7 @@
   radioGroup($('ctlModes'), [{ key: 'real', name: 'Realistic', sub: 'current bar feel' }, { key: 'simple', name: 'Simplistic', sub: 'original controls' }], 'c', ctlMode, k => setCtlMode(k));
   let fpsT = 0, fpsN = 0, autoDone = false;
   function autoQuality(dt) {
-    if (autoDone || quality !== 'high' || state !== 'flying') return;
+    if (autoDone || quality !== 'high' || state !== 'flying' || window.SW_GFX_DEV) return; // (Build 465: never over a level picked in DEV)
     fpsT += dt; fpsN++;
     if (fpsT < 6) return;
     autoDone = true;
