@@ -2,6 +2,10 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 464.1r (2026-12-22): no landscape lock
+
+- Starting a flight no longer forces the phone sideways (simulator and Arcade). Full screen stays; the game follows however the phone is held, and can be turned mid-flight. Pause > SET LEVEL re-levels the tilt steering after a turn.
+
 ## Build 464r (2026-12-22): south valley tasks, home page
 
 DEV Builds 463 and 464 on top of 462r, at Jay's word after trying them.

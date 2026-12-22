@@ -88,7 +88,7 @@
     const d = document.documentElement;
     try {
       const p = (d.requestFullscreen || d.webkitRequestFullscreen || (() => null)).call(d);
-      if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* unsupported */ } }).catch(() => {});
+      if (p && p.catch) p.catch(() => {}); // (Jay, 2026-12-22: no landscape lock; the screen follows however the phone is held)
     } catch (e) { /* unsupported */ }
   }
   function beginCountdown() {
