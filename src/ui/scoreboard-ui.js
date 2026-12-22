@@ -154,10 +154,10 @@ function tryFullscreen() {
   }
 }
 function beginCountdown() {
-  if (isComp() && SW.comp.done()) {
+  if (isComp() && SW.comp.over()) {
     SW.comp.reset();
     E.setMode(mode);
-  } // the last competition is over: start a new one
+  } // the last competition is over (every day flown, or you were injured): start a new one
   resetRun();
   menu.hidden = true;
   result.hidden = true;
@@ -188,9 +188,8 @@ $('btnFly').addEventListener('click', () => {
 });
 $('btnAgain').addEventListener('click', () => {
   initAudio();
-  if (SW.compFinish && SW.compFinish()) return;
   beginCountdown();
-}); // (out injured: FINISH COMPETITION first)
+});
 $('btnMenu').addEventListener('click', () => {
   result.hidden = true;
   menu.hidden = false;

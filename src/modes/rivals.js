@@ -1643,8 +1643,8 @@
       if (r.path) r.path.push({ t, x: r.pos.x, y: r.pos.y, z: r.pos.z, end: true });
     }
   };
-  /* A whole day for everyone without flying it (2026-12-17): FINISH COMPETITION after you are out injured used to fly every remaining day at
-     once (seconds per day on a PC, far longer on a phone: a freeze). Each pilot's day comes from its form: goal chance and pace rise steeply
+  /* A whole day for everyone without flying it: when you are out injured the remaining days are worked out at once (src/ui/menus.js
+     simRestOfComp), and flying them would take seconds per day on a PC and far longer on a phone. Each pilot's day comes from its form: goal chance and pace rise steeply
      with it (about six make goal on a good day), the rest land out part way round. */
   R.quickDay = () => {
     const X = SW.xc,
@@ -1729,6 +1729,28 @@
     slice();
   };
   // The day's results for everyone, best points first: [{ name, pts, status, you, goal, dist }]. you = { pts, dist, goalTime }.
+  /* Save and put back the other pilots as they are now (where each one is, how their day went), so the rest of a competition can be
+     worked out in the background without changing the day just flown: its results screen, ANALYSIS and HIGHLIGHTS (src/ui/menus.js
+     simRestOfComp). Positions are copied; everything else is kept by reference, which is enough because a new day replaces those
+     values rather than changing them in place. */
+  const copyVal = v => (v && v.isVector3 ? v.clone() : Array.isArray(v) ? v.slice() : v);
+  R.saveDay = () => ({
+    own: Object.fromEntries(
+      Object.entries(R)
+        .filter(([, v]) => typeof v !== 'function')
+        .map(([k, v]) => [k, copyVal(v)])
+    ),
+    pilots: R.list.map(r => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, copyVal(v)])))
+  });
+  R.restoreDay = saved => {
+    for (const [k, v] of Object.entries(saved.own)) if (k !== 'list') R[k] = copyVal(v);
+    R.list.forEach((r, i) => {
+      for (const [k, v] of Object.entries(saved.pilots[i])) {
+        if (v && v.isVector3 && r[k] && r[k].isVector3) r[k].copy(v);
+        else r[k] = copyVal(v);
+      }
+    });
+  };
   R.results = you => {
     const st = R.standings(you.dist, you.goalTime),
       n = st.length,

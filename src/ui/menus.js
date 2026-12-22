@@ -238,16 +238,16 @@ function drawComp() {
   const box = $('compBtns');
   box.innerHTML = '';
   const C = SW.comp,
-    started = C.day > 0 && !C.done();
+    started = C.day > 0 && !C.over();
   const info = document.createElement('span');
   info.className = 'opt-s compInfo';
-  info.textContent = C.done()
+  info.textContent = C.over()
     ? 'The last competition is over. Launching starts a new one.'
     : started
       ? `Day ${C.day + 1} of ${C.nDays()} next · ${SHORT(MODE_NAME(C.taskKey()))}. Launching continues it.`
       : `Day 1 of ${C.nDays()} · ${SHORT(MODE_NAME(C.taskKey()))}. Wind is random each day.`;
   box.append(info);
-  if (started || C.done()) {
+  if (started || C.over()) {
     const b = document.createElement('button');
     b.className = 'opt';
     b.id = 'btnCompRestart';
@@ -492,14 +492,29 @@ function compDayPts(rows) {
     }))
     .sort((a, b) => a.place - b.place);
 }
-/* You are out injured: the other pilots fly the rest of the competition's days now (as the day is flown out when you land), so the
-     final standings are complete. */
+/* You are out injured: the other pilots fly the rest of the competition's days now, so the final standings are complete on the results
+     screen of the day you were hurt. Each day is worked out from each pilot's form (SW.rivals.quickDay), not flown.
+     It must not disturb the flight you just flew, because its results screen, ANALYSIS and HIGHLIGHTS still need it: so this does not call
+     resetRun (which clears the flight log and the highlight recording). It saves the other pilots, the task and the wind first, sets up each
+     remaining day with only what quickDay reads, and puts everything back at the end. Returns the first day the others flew without you. */
 function simRestOfComp() {
-  const from = SW.comp.day + 1;
+  const X = SW.xc,
+    from = SW.comp.day + 1,
+    keep = {
+      pilots: SW.rivals.saveDay(),
+      task: { key: X.key, next: X.next, reachedGoal: X.reachedGoal, goalTime: X.goalTime, started: X.started },
+      done: X.points.map(p => [p.done, p.mat.opacity]),
+      wind: { level: wind.level, on: wind.on, dayCross: wind.dayCross, dayOff: wind.dayOff }
+    };
   while (!SW.comp.done()) {
-    E.setMode(mode);
-    resetRun();
-    SW.rivals.quickDay(); // (from each pilot's form, not flown: flying every day at once froze the game)
+    E.setMode(mode); // that day's task
+    wind.level = SW.comp.wind(); // that day's wind (as resetRun would set it)
+    wind.on = wind.level > 0;
+    X.reset();
+    SW.rivals.order = SW.comp.order();
+    SW.rivals.outNames = SW.comp.out();
+    SW.rivals.reset();
+    SW.rivals.quickDay();
     let rows = SW.rivals
       .results({ pts: 0, dist: 0, goalTime: 0 })
       .filter(r => !r.you)
@@ -510,22 +525,17 @@ function simRestOfComp() {
     rows = rows.concat([{ name: 'YOU', you: true, pts: 0, status: 'OUT (INJURED)', place: rows.length + 1, dnf: true, out: true }]);
     SW.comp.recordDay(compDayPts(rows));
   }
+  // put the day you flew back: its task and progress, its wind, and the other pilots where they were
+  X.select(keep.task.key);
+  X.showOnly(keep.task.key);
+  Object.assign(X, keep.task);
+  X.points.forEach((p, i) => {
+    [p.done, p.mat.opacity] = keep.done[i];
+  });
+  Object.assign(wind, keep.wind);
+  SW.rivals.restoreDay(keep.pilots);
   return from;
 }
-// FINISH COMPETITION on the result screen (you are out injured): fly the other days and show the final standings there.
-SW.compFinish = () => {
-  if (!isComp() || SW.comp.done() || !SW.comp.out().includes('YOU')) return false;
-  const from = simRestOfComp(),
-    n = SW.comp.nDays(),
-    tot = SW.comp.totals(),
-    me = tot.findIndex(r => r.you) + 1;
-  const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
-  $('resTable').innerHTML =
-    `<h3>${esc(`FINAL STANDINGS · THE OTHER PILOTS FLEW DAY${from < n ? `S ${from}-${n}` : ` ${n}`} WITHOUT YOU`)}</h3><table><tbody>${tot.map((r, i) => `<tr class="${r.you ? 'you' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td><td>${esc(fmtN(r.pts))}</td></tr>`).join('')}</tbody></table>`;
-  $('resTag').textContent = `INJURED · OUT OF THE COMPETITION · ${ordinal(me)}`;
-  $('btnAgain').textContent = 'NEW COMPETITION';
-  return true;
-};
 /* Everyone's points for the day, under the result: cross-country with the other pilots. In the competition the day is
      added to the running totals (src/modes/comp.js) and the table shows the day and the totals; the next launch is the next day's task. */
 function showDayTable(final) {
@@ -580,10 +590,16 @@ function showDayTable(final) {
           : `COMPETITION OVER · ${ordinal(me)}`;
       $('btnAgain').textContent = 'NEW COMPETITION';
     } else if (SW.comp.out().includes('YOU')) {
-      tag = `INJURED · OUT OF THE COMPETITION`;
-      $('btnAgain').textContent = 'FINISH COMPETITION';
-    } // (the others fly the last days: SW.compFinish)
-    else {
+      // injured before the last day: your competition is over. The others fly the remaining days now and the final standings show here.
+      const fromDay = simRestOfComp(),
+        fin = SW.comp.totals(),
+        place = fin.findIndex(r => r.you) + 1;
+      html += table(`FINAL STANDINGS · THE OTHER PILOTS FLEW DAY${fromDay < n ? `S ${fromDay}-${n}` : ` ${n}`} WITHOUT YOU`, fin, r => [
+        fmtN(r.pts)
+      ]);
+      tag = `INJURED · OUT OF THE COMPETITION · ${ordinal(place)}`;
+      $('btnAgain').textContent = 'NEW COMPETITION';
+    } else {
       tag = `DAY ${day} OF ${n} · ${ordinal(me)} OVERALL`;
       $('btnAgain').textContent = `FLY DAY ${day + 1}`;
       E.setMode(mode);
@@ -831,7 +847,7 @@ function compInfo(w, c) {
     n,
     day,
     started: day > 0,
-    done: n > 0 && day >= n,
+    done: n > 0 && (day >= n || !!(r && r.out && r.out.includes('YOU'))), // (an injury ends your competition)
     place: i >= 0 ? i + 1 : 0,
     pts: i >= 0 ? tot[i][1] : 0,
     of: tot.length,
@@ -858,11 +874,11 @@ const compSel = (() => {
 const compSave = () => store.set('compSel', `${compSel.w}:${compSel.c}:${compSel.g}`);
 function compLine(i) {
   if (!i.n) return 'No competition at this site for this class.';
+  if (i.done && i.out)
+    return `Finished: you were injured, which ended your competition${i.place ? `. You placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : ''}. NEW starts a new competition from day 1.`;
   if (i.done)
     return `Finished${i.place ? `: you placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : ''}. NEW starts a new competition from day 1.`;
   if (!i.started) return `${i.n} days, one task a day. Not started yet: START flies day 1.`;
-  if (i.out)
-    return `Day ${i.day} of ${i.n} flown. You are out injured: FINISH lets the others fly the last days and shows the final results.`;
   const lead = i.place > 1 && i.lead ? ` ${i.lead[0]} leads with ${fmtN(i.lead[1])}.` : i.place === 1 ? ' You lead.' : '';
   return `Day ${i.day} of ${i.n} flown. You are ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points.${lead} CONTINUE flies day ${i.day + 1}.`;
 }
@@ -927,9 +943,7 @@ function refreshComp() {
       ? ['START', 'Start the competition, day 1']
       : i.done
         ? ['NEW', 'Start a new competition, day 1']
-        : i.out
-          ? ['FINISH', 'Finish the competition: the others fly the last days']
-          : ['CONTINUE', `Continue the competition, day ${i.day + 1}`];
+        : ['CONTINUE', `Continue the competition, day ${i.day + 1}`];
     $('btnCompGo').textContent = t;
     $('btnCompGo').setAttribute('aria-label', a);
   } // (short labels so it fits the bottom bar; the box above says what it does)
@@ -1024,12 +1038,7 @@ $('btnCompGo').addEventListener('click', () => {
   initAudio();
   tryFullscreen();
   requestWake();
-  perm.then(() =>
-    ensureWorld(() => {
-      if (SW.compFinish && SW.compFinish()) return;
-      beginCountdown();
-    })
-  ); // (out injured: the others fly the last days first, as on the results screen)
+  perm.then(() => ensureWorld(beginCountdown));
 });
 $('btnComp').addEventListener('click', () => {
   const u = compUnderway();

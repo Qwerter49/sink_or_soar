@@ -62,6 +62,12 @@
         C = cur();
         return C.day >= LIST.length;
       },
+      // Over: every day is flown, or you are out injured. An injury ends your competition; the other pilots' remaining days are worked
+      // out at once (src/ui/menus.js simRestOfComp), and a competition saved by an older build in that state reads as over too.
+      over: () => {
+        C = cur();
+        return C.day >= LIST.length || (C.out || []).includes('YOU');
+      },
       order: () => {
         C = cur();
         return C.order.slice();

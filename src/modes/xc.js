@@ -26,6 +26,10 @@
   // or world.xcTask is a single task for 'xc'. X.task / points / legs / total follow the current mode.
   X.tasks = {};
   X.has = k => !!X.tasks[k];
+  // Draw only task k's turnpoints and goal (the others' 3D markers are hidden).
+  X.showOnly = k => {
+    for (const [key, b] of Object.entries(X.tasks)) b.group.visible = k === key;
+  };
   X.select = m => {
     const b = X.tasks[m] || X.tasks.xc;
     if (!b) return;
@@ -120,7 +124,7 @@
       // (comp: today's open task, src/modes/comp.js)
       const k = SW.comps[m] ? SW.comps[m].taskKey() : m;
       if (SW.comps[m] || SW.SPORT.includes(m) || SW.OPEN.includes(m) || SW.MILK.includes(m)) X.select(k);
-      for (const [key, b] of Object.entries(X.tasks)) b.group.visible = k === key;
+      X.showOnly(k);
     });
   });
 
