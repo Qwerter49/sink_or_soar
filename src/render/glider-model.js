@@ -42,6 +42,7 @@
   }
   let sailGeo = null, sailBase = null, sailMesh = null, sailLocked = false; // sailLocked: a crash owns the sail shape (src/render/crash-fx.js)
   const arms = []; let strap = null;
+  const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], up: 1, ph: 0, air: 0, lastT: 0, lp: new V3(), on: 0 }; // (Build 468)
   const FRAME = {}; // the control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR
   // Helmet cam (Jay): you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay (Jay, 2026-12-15: "add
   // the arms back in"): in the helmet cam they reach from shoulders just under the eye to the base tube (see updatePilot).
@@ -90,17 +91,62 @@
     rig.add(king); FRAME.king = king;
     SW.setKing = k => { king.visible = k === 'falcon' || k === 'sport'; };
     SW.setKing(typeof GL !== 'undefined' && GL ? GL.key : '');
-    const pod = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), podMat); pod.scale.set(0.32, 0.34, 1.15); pod.position.set(0, 0, 0.05); pod.castShadow = true; body.add(pod);
-    const stripe = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 8), stripeMat); stripe.scale.set(0.33, 0.12, 0.9); stripe.position.set(0, 0.1, 0.1); body.add(stripe);
+    /* The harness in two parts (Jay, Build 468: legs for launch and landing): the torso, and the boot (tail) from the hips back, on a hinge at
+       the hips. Prone they line up as the one pod they were (same shape). Upright the boot swings back and trails behind while the legs come
+       out of the front (updatePilot). Body frame: -z to the head, +z to the feet, +y the back, -y the belly. */
+    const podGeo = new THREE.SphereGeometry(1, 18, 12), HIP_Z = 0.12;
+    const pod = new THREE.Mesh(podGeo, podMat); pod.scale.set(0.32, 0.34, 0.62); pod.position.set(0, 0, -0.48); pod.castShadow = true; body.add(pod);
+    const stripe = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 8), stripeMat); stripe.scale.set(0.33, 0.12, 0.5); stripe.position.set(0, 0.1, -0.35); body.add(stripe);
+    const tail = new THREE.Group(); tail.name = 'tail'; tail.position.set(0, 0, HIP_Z); body.add(tail);
+    const boot = new THREE.Mesh(podGeo, podMat); boot.scale.set(0.3, 0.32, 0.62); boot.position.set(0, 0, 0.44); boot.castShadow = true; tail.add(boot);
+    const bootStripe = new THREE.Mesh(stripe.geometry, stripeMat); bootStripe.scale.set(0.31, 0.11, 0.45); bootStripe.position.set(0, 0.1, 0.38); tail.add(bootStripe);
+    LEGS.tail = tail; LEGS.hipZ = HIP_Z;
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), helmetMat); helmet.position.set(0, 0.08, -1.25); body.add(helmet);
     body.position.set(0, -1.55, 0); glider.add(body);
     const suit = new THREE.MeshLambertMaterial({ color: lin(0x23272e) });
+    { // legs: thigh, shin and shoe each side, posed every frame in updatePilot (hidden when prone, so they cost nothing in flight)
+      const g = new THREE.Group(); g.name = 'legs'; body.add(g); LEGS.g = g;
+      const limb = new THREE.CylinderGeometry(0.065, 0.055, 1, 6), shoeGeo = new THREE.BoxGeometry(0.11, 0.24, 0.08), shoeMat = new THREE.MeshLambertMaterial({ color: lin(0x15171b) });
+      for (const sd of [-1, 1]) { const th = new THREE.Mesh(limb, suit), sh = new THREE.Mesh(limb, suit), so = new THREE.Mesh(shoeGeo, shoeMat); th.castShadow = sh.castShadow = true; g.add(th, sh, so); LEGS.l.push({ sd, th, sh, so, ph: sd > 0 ? Math.PI : 0 }); }
+    }
     for (const sd of [-1, 1]) {
       const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 1, 6), suit); arm.castShadow = true;
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), suit);
       glider.add(arm, hand); arms.push({ arm, hand, sd });
     }
   })();
+  /* Legs (Jay, 2026-12-22, Build 468: "The legs should pop out of the front of the harness which should drag behind the pilot. When you
+     transition the legs should go into the harness. This should be for launch and landing"). From S.pose alone (0 upright .. 1 prone), so
+     the highlight reel, which replays S.pose, shows them too: upright the legs are out of the front of the harness and the boot hangs back
+     behind them; going prone the legs fold back into the boot as it swings up into line. On the ground they run in step with how fast the
+     pilot really moves (the hang point's own speed over the ground, so no sliding feet); in the air they hang a little forward.
+     Drawing only: nothing here touches the flying. */
+  const _H = new V3(), _K = new V3(), _F = new V3(), _d = new V3(), _y1 = new V3(0, 1, 0);
+  function limbTo(m, a, b) { _d.subVectors(b, a); const L = _d.length(); m.position.copy(a).addScaledVector(_d, 0.5); m.scale.set(1, Math.max(0.001, L), 1); if (L > 1e-4) m.quaternion.setFromUnitVectors(_y1, _d.multiplyScalar(1 / L)); }
+  function poseLegs(t) {
+    if (!LEGS.g) return;
+    const dt = LEGS.lastT ? clamp(t - LEGS.lastT, 0, 0.1) : 0; LEGS.lastT = t;
+    const pose = clamp(S.pose || 0, 0, 1), u = 1 - U.smooth(0.08, 0.75, pose), ut = 1 - U.smooth(0.05, 0.85, pose); // legs out / boot hanging back
+    LEGS.tail.rotation.x = -1.15 * ut; // the boot trails back behind the legs (about 66 degrees)
+    const gp = glider.position, sp = dt > 0 ? Math.hypot(gp.x - LEGS.lp.x, gp.z - LEGS.lp.z) / dt : 0; LEGS.lp.copy(gp);
+    LEGS.g.visible = u > 0.04;
+    if (!LEGS.g.visible) return;
+    const gh = SW.engine && SW.engine.groundAt ? gp.y - SW.engine.groundAt(gp.x, gp.z) : 99, onG = gh < 3.3 && sp < 40 ? 1 : 0;
+    LEGS.on += (onG - LEGS.on) * Math.min(1, dt * 8);
+    const run = clamp(sp / 4, 0, 1) * LEGS.on; // 0 standing .. 1 a full run
+    LEGS.ph += (sp * LEGS.on) / 1.7 * Math.PI * 2 * dt; // one stride (both feet) every 1.7 m on the ground
+    const L1 = 0.47 * u + 0.05, L2 = 0.5 * u + 0.05;
+    for (const l of LEGS.l) {
+      const ph = LEGS.ph + l.ph, swing = 0.5 * Math.sin(ph) * run, bend = 1.0 * Math.max(0, Math.sin(ph + 1.3)) * run;
+      let phi = lerp(0.22, swing, LEGS.on), kap = lerp(0.35, 0.08 + bend, LEGS.on); // air: hanging a little forward, knees soft
+      phi = lerp(-0.9, phi, u); kap = kap * u; // going prone: the legs swing back into the boot
+      _H.set(l.sd * 0.12, lerp(0, -0.07, u), LEGS.hipZ + 0.02);
+      _K.set(l.sd * 0.13, _H.y - L1 * Math.sin(phi), _H.z + L1 * Math.cos(phi)); // knee (phi > 0: the thigh swings forward, to -y)
+      const a2 = phi - kap; _F.set(l.sd * 0.13, _K.y - L2 * Math.sin(a2), _K.z + L2 * Math.cos(a2));
+      limbTo(l.th, _H, _K); limbTo(l.sh, _K, _F);
+      l.so.position.set(_F.x, _F.y - 0.07 * u, _F.z + 0.03); l.so.rotation.set(0, 0, 0); l.so.scale.setScalar(Math.max(0.01, u)); // toe forward
+    }
+  }
   const _sh = new V3(), _hd = new V3(), _ad = new V3(), _yUp = new V3(0, 1, 0), _eye = new V3();
   function updatePilot(t) {
     const hk = typeof camMode !== 'undefined' && camMode === 'helmet' && !['watch', 'replay', 'analysis'].includes(state) ? U.smooth(0.2, 0.9, S.pose || 0) : 0; // helmet cam, prone
@@ -118,6 +164,7 @@
       a.arm.quaternion.setFromUnitVectors(_yUp, _ad.normalize());
       a.hand.position.copy(_hd);
     }
+    poseLegs(t);
     if (!sailGeo || sailLocked) return;
     const P = sailGeo.attributes.position.array, high = SW.gfx && SW.gfx.quality === 'high';
     const amp = high ? (S.stalled ? 0.09 : 0.008 + 0.03 * clamp(S.v / 50, 0, 1)) : 0, row = 25;
@@ -142,6 +189,7 @@
       [helmetMat, new THREE.MeshLambertMaterial({ color: lin(sc.helmet) })]]);
     m.traverse(o => { if (o.isMesh) { o.material = mats.get(o.material) || o.material; o.castShadow = false; } });
     const rb = m.children[glider.children.indexOf(body)]; rb.rotation.set(0, 0, 0); rb.position.set(0, -1.55, 0);
+    { const lg = rb.getObjectByName('legs'), tl = rb.getObjectByName('tail'); if (lg) lg.visible = false; if (tl) tl.rotation.set(0, 0, 0); } // (rivals fly prone: legs in, boot in line)
     for (const a of arms) {
       const arm = m.children[glider.children.indexOf(a.arm)], hand = m.children[glider.children.indexOf(a.hand)];
       const sh = new V3(a.sd * 0.24, 0.12 - 1.55, -0.95), hd = new V3(a.sd * 0.42, -1.8, -1.05), d = new V3().subVectors(hd, sh);
