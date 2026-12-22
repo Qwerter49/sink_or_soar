@@ -1190,29 +1190,33 @@
     //    behind launch, the far side of the valley. Each cycles (on ~65%), leans downwind and wears a cumulus.
     const RO_K = [1, 1, 1.05, 0.8, 0.65],
       roTherms = Array.from({ length: 190 }, (_, i) => ({ i, x: 1e9, z: 1e9, g0: 0, S: 0, R: 100, T: 600, ph: 0 }));
-    function rollRoute() {
-      const pick = (n, gen, tries) => {
-        const out = [];
-        for (let k = 0; k < (tries || 80) && out.length < n; k++) {
-          const p = gen();
-          if (p && out.every(q => Math.hypot(q.x - p.x, q.z - p.z) > 450)) out.push(p);
+    /* Helpers for picking route thermal sources (they draw from thermRand, so the order of calls matters).
+       pick(n, gen, tries): up to n spots from gen() (tries attempts, 80 by default), each at least 450 m from the others; gen may return null.
+       best(gen, m): of m tries of gen() (6 by default), the spot with the most sun heating, plus a little chance. */
+    const pick = (n, gen, tries) => {
+      const out = [];
+      for (let k = 0; k < (tries || 80) && out.length < n; k++) {
+        const p = gen();
+        if (p && out.every(q => Math.hypot(q.x - p.x, q.z - p.z) > 450)) out.push(p);
+      }
+      return out;
+    };
+    const best = (gen, m) => {
+      let b = null,
+        bv = -1;
+      for (let k = 0; k < (m || 6); k++) {
+        const p = gen(),
+          v = sunHeat(p.x, p.z) + 0.2 * thermRand();
+        if (v > bv) {
+          bv = v;
+          b = p;
         }
-        return out;
-      };
-      const best = (gen, m) => {
-        let b = null,
-          bv = -1;
-        for (let k = 0; k < (m || 6); k++) {
-          const p = gen(),
-            v = sunHeat(p.x, p.z) + 0.2 * thermRand();
-          if (v > bv) {
-            bv = v;
-            b = p;
-          }
-        }
-        return b;
-      };
-      const pts = [
+      }
+      return b;
+    };
+    // Route thermal sources, part 1: the valley and plateau around the site.
+    function routeSourcesHome() {
+      return [
         ...pick(
           30,
           () =>
@@ -1266,7 +1270,12 @@
               z = lerp(-3000, -2100, thermRand());
             return { x, z, S: 2.6 + 0.8 * thermRand() };
           })
-        ), // the fields around the LZ
+        ) // the fields around the LZ
+      ];
+    }
+    // Route thermal sources, part 2: the cross-country tasks (the course audit found gaps).
+    function routeSourcesTasks() {
+      return [
         // For the cross-country tasks (the course audit's gaps), appended so the layouts above stay as they were:
         ...pick(
           10,
@@ -1358,7 +1367,12 @@
               return { x, z, S: 2.8 + 0.7 * thermRand() };
             }),
           60
-        ), // off the end of the north spur
+        ) // off the end of the north spur
+      ];
+    }
+    // Route thermal sources, part 3: the cross-country day across the valley: the far rim, its plateau and the valley floor.
+    function routeSourcesAcrossValley() {
+      return [
         // The XC day across the valley (2026-12-15): the far rim and its plateau to the north-east, the valley floor out to it
         ...pick(
           18,
@@ -1401,7 +1415,11 @@
             }),
           100
         ) // back across from the north range
-      ].filter(p => p.S > 0);
+      ];
+    }
+    function rollRoute() {
+      // every source, in draw order (keep the order or the thermals move); sources with no strength are dropped
+      const pts = [...routeSourcesHome(), ...routeSourcesTasks(), ...routeSourcesAcrossValley()].filter(p => p.S > 0);
       roTherms.forEach((f, i) => {
         const p = pts[i];
         if (!p) {

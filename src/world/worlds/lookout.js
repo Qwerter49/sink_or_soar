@@ -3512,29 +3512,34 @@
         coverAt(x, z, roCv);
         return roCv[1] + roCv[2];
       }; // fields + towns heat best
-    function rollRoute(seed) {
-      const pick = (n, gen, tries) => {
-        const out = [];
-        for (let k = 0; k < (tries || 60) && out.length < n; k++) {
-          const p = gen();
-          if (p && out.every(q => Math.hypot(q.x - p.x, q.z - p.z) > 500)) out.push(p);
+    /* Helpers for picking route thermal sources (they draw from thermRand, so the order of calls matters).
+       pick(n, gen, tries): up to n spots from gen() (tries attempts, 60 by default), each at least 500 m from the others; gen may return null.
+       best(gen, m, lw): of m tries of gen() (6 by default), the spot with the most sun heating plus lw x how low the ground is, plus a little
+       chance, so thermals lean toward sunny open fields and valley floors. */
+    const pick = (n, gen, tries) => {
+      const out = [];
+      for (let k = 0; k < (tries || 60) && out.length < n; k++) {
+        const p = gen();
+        if (p && out.every(q => Math.hypot(q.x - p.x, q.z - p.z) > 500)) out.push(p);
+      }
+      return out;
+    };
+    const best = (gen, m, lw = 0.5) => {
+      let b = null,
+        bv = -1;
+      for (let k = 0; k < (m || 6); k++) {
+        const p = gen(),
+          v = sunHeat(p.x, p.z) + 0.2 * thermRand() + lw * lowK(p.x, p.z);
+        if (v > bv) {
+          bv = v;
+          b = p;
         }
-        return out;
-      };
-      const best = (gen, m, lw = 0.5) => {
-        let b = null,
-          bv = -1;
-        for (let k = 0; k < (m || 6); k++) {
-          const p = gen(),
-            v = sunHeat(p.x, p.z) + 0.2 * thermRand() + lw * lowK(p.x, p.z);
-          if (v > bv) {
-            bv = v;
-            b = p;
-          }
-        }
-        return b;
-      }; // lean toward the hottest ground (sun on open fields) and the low ground (valleys)
-      const pts = [
+      }
+      return b;
+    }; // lean toward the hottest ground (sun on open fields) and the low ground (valleys)
+    // Route thermal sources, part 1: The first sources: off the brow south-west of launch, Cloudland Canyon, the valley floor and Sand Mountain.
+    function routeSourcesHome() {
+      return [
         ...pick(5, () => {
           const x = lerp(OX(-5600), OX(-1900), thermRand()),
             r = 60 + 200 * thermRand(),
@@ -3578,7 +3583,12 @@
             6,
             0
           )
-        ), // Sand Mountain's plateau
+        ) // Sand Mountain's plateau
+      ];
+    }
+    // Route thermal sources, part 2: The Point Park route north-east.
+    function routeSourcesPointPark() {
+      return [
         // The Point Park route north-east, drawn after the ones above so their layout stays as it was:
         ...pick(8, () => {
           const x = lerp(OX(2600), OX(14000), thermRand()),
@@ -3614,7 +3624,12 @@
               z = rimZ(x) + lerp(300, 1500, thermRand());
             return { x, z, S: 2.8 + 0.8 * thermRand() };
           })
-        ), // fields on the mountain top behind the brow
+        ) // fields on the mountain top behind the brow
+      ];
+    }
+    // Route thermal sources, part 3: The Sand Mountain, ridge and triangle tasks.
+    function routeSourcesSandMountain() {
+      return [
         // The Sand Mountain, ridge and triangle tasks: more of Sand Mountain's plateau, and the valley in front of launch.
         ...pick(
           7,
@@ -3639,7 +3654,12 @@
               return { x, z, S: 2.6 + 0.8 * thermRand() };
             }),
           80
-        ),
+        )
+      ];
+    }
+    // Route thermal sources, part 4: Gaps the course audit found.
+    function routeSourcesGaps() {
+      return [
         // Gaps the course audit found (every course needs lift on and off its line):
         ...pick(
           4,
@@ -3687,7 +3707,12 @@
           const x = lerp(OX(1700), OX(8200), thermRand()),
             z = rimZ(x) - (60 + 400 * thermRand());
           return { x, z, S: 2.8 + 0.7 * thermRand() };
-        }), // the brow north of launch: in calm air there is no ridge lift to carry you
+        }) // the brow north of launch: in calm air there is no ridge lift to carry you
+      ];
+    }
+    // Route thermal sources, part 5: More on both valley floors.
+    function routeSourcesValleys() {
+      return [
         // Valleys (thermals should in general come off the valley floors): more of them on both valley floors
         ...pick(
           3,
@@ -3708,7 +3733,12 @@
               return { x, z, S: 2.7 + 0.8 * thermRand() };
             }),
           80
-        ),
+        )
+      ];
+    }
+    // Route thermal sources, part 6: Real scale: Sand Mountain at its real distance and the longer ridge to Point Park.
+    function routeSourcesRealScale() {
+      return [
         // Real scale (2026-12-13): Sand Mountain sits at its real distance, with the deep cove north of the hop (x 500..2500, brow out at z -8200),
         // and the ridge to Point Park is 1.6x longer. These fill the gaps the course audit found there (real-frame spots, not OX).
         ...pick(
@@ -3770,6 +3800,16 @@
           return { x: q.x, z: q.z, S: 2.9 + 0.6 * thermRand() };
         }) // Cloudland's mouth, on the open-class line
       ];
+    }
+    function rollRoute(seed) {
+      const pts = [
+        ...routeSourcesHome(),
+        ...routeSourcesPointPark(),
+        ...routeSourcesSandMountain(),
+        ...routeSourcesGaps(),
+        ...routeSourcesValleys(),
+        ...routeSourcesRealScale()
+      ]; // every source, in draw order: keep the order or the thermals move
       roTherms.forEach((f, i) => {
         const p = i < RO_N0 ? pts[i] : null;
         if (!p) {
