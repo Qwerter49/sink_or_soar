@@ -1,67 +1,140 @@
 /* Input devices: device tilt, pointer drag + second-finger look, keyboard (WASD/arrows), readInput().
    Game script part 7/20: all game parts share ONE global scope and must load in the order listed in index.html. */
 'use strict';
-  const screenAngle = () => { const so = screen.orientation; return so && typeof so.angle === 'number' ? so.angle : Number(window.orientation) || 0; };
-  // Up-vector in device frame rotated into screen frame -> steering angle + screen tilt from flat.
-  function onOrient(e) {
-    if (e.beta == null || e.gamma == null) return;
-    const b = e.beta * DEG, g = e.gamma * DEG;
-    const ux = -Math.sin(g) * Math.cos(b), uy = Math.sin(b), uz = Math.cos(b) * Math.cos(g), a = screenAngle() * DEG;
-    const sx = ux * Math.cos(a) - uy * Math.sin(a), sy = ux * Math.sin(a) + uy * Math.cos(a);
-    tilt.roll = Math.asin(clamp(-sx, -1, 1)) / DEG; tilt.pitch = Math.atan2(sy, uz) / DEG; tilt.ok = true;
-  }
-  const calibrate = () => { tilt.cRoll = tilt.roll; tilt.cPitch = tilt.pitch; };
-  function enableSensors() {
-    try {
-      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
-        return DeviceOrientationEvent.requestPermission().then(r => { if (r === 'granted') window.addEventListener('deviceorientation', onOrient); }).catch(() => {});
-      }
-      window.addEventListener('deviceorientation', onOrient);
-    } catch (e) { /* sensors unavailable: touch/keyboard fallback */ }
-    return Promise.resolve();
-  }
-  $('c').addEventListener('pointerdown', e => {
-    if (touch.id === null) { touch.id = e.pointerId; touch.active = true; touch.mouse = e.pointerType === 'mouse' || e.pointerType === 'pen'; touch.x0 = touch.x = e.clientX; touch.y0 = touch.y = e.clientY; }
-    else if (camLook.id === null && e.pointerId !== touch.id) { camLook.id = e.pointerId; camLook.x0 = e.clientX; camLook.y0 = e.clientY; camLook.yaw0 = camLook.yaw; camLook.pit0 = camLook.pit; }
-  });
-  window.addEventListener('pointermove', e => {
-    if (e.pointerId === touch.id) { touch.x = e.clientX; touch.y = e.clientY; }
-    else if (e.pointerId === camLook.id) { // slide the second finger to look around; it eases back when released
-      camLook.yaw = clamp(camLook.yaw0 - (e.clientX - camLook.x0) * 0.00074, -0.87, 0.87); // very gentle: a slight pan, 50 deg limit
-      camLook.pit = clamp(camLook.pit0 - (e.clientY - camLook.y0) * 0.00074, -0.87, 0.87);
+const screenAngle = () => {
+  const so = screen.orientation;
+  return so && typeof so.angle === 'number' ? so.angle : Number(window.orientation) || 0;
+};
+// Up-vector in device frame rotated into screen frame -> steering angle + screen tilt from flat.
+function onOrient(e) {
+  if (e.beta == null || e.gamma == null) return;
+  const b = e.beta * DEG,
+    g = e.gamma * DEG;
+  const ux = -Math.sin(g) * Math.cos(b),
+    uy = Math.sin(b),
+    uz = Math.cos(b) * Math.cos(g),
+    a = screenAngle() * DEG;
+  const sx = ux * Math.cos(a) - uy * Math.sin(a),
+    sy = ux * Math.sin(a) + uy * Math.cos(a);
+  tilt.roll = Math.asin(clamp(-sx, -1, 1)) / DEG;
+  tilt.pitch = Math.atan2(sy, uz) / DEG;
+  tilt.ok = true;
+}
+const calibrate = () => {
+  tilt.cRoll = tilt.roll;
+  tilt.cPitch = tilt.pitch;
+};
+function enableSensors() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+      return DeviceOrientationEvent.requestPermission()
+        .then(r => {
+          if (r === 'granted') window.addEventListener('deviceorientation', onOrient);
+        })
+        .catch(() => {});
     }
-  });
-  ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, e => {
-    if (e.pointerId === touch.id) { touch.id = null; touch.active = false; }
-    else if (e.pointerId === camLook.id) camLook.id = null;
-  }));
-  // Keyboard: arrow keys and WASD both fly the glider. Matched by physical key (code) and by the typed letter (so AZERTY/Dvorak layouts still get WASD), captured at the window so it works whatever has focus.
-  const KEYALIAS = { w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', p: 'KeyP', c: 'KeyC' };
-  const keyName = e => KEYALIAS[(e.key || '').toLowerCase()] || e.code;
-  const FLYKEYS = /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space)$/;
-  window.addEventListener('keydown', e => { const c = keyName(e); keys[c] = true; if (FLYKEYS.test(c) && !(e.target && /input|textarea/i.test(e.target.tagName))) e.preventDefault(); if (c === 'Escape' || c === 'KeyP') togglePause(); if (c === 'KeyC' && !(e.target && /input|textarea/i.test(e.target.tagName))) toggleCam(); }, true);
-  window.addEventListener('keyup', e => { keys[keyName(e)] = false; }, true);
-  window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-  document.addEventListener('visibilitychange', () => { for (const k in keys) keys[k] = false; });
-  const dz = (v, d) => Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d);
-  const keyHold = { r: 0, p: 0, rs: 0, ps: 0 };
-  function readInput(dt) {
-    let r = 0, p = 0;
-    const kr = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
-    const kp = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
-    if (kr && Math.sign(kr) === keyHold.rs) keyHold.r += dt; else { keyHold.r = kr ? dt : 0; keyHold.rs = Math.sign(kr); }
-    if (kp && Math.sign(kp) === keyHold.ps) keyHold.p += dt; else { keyHold.p = kp ? dt : 0; keyHold.ps = Math.sign(kp); }
-    const amtOf = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds the input up to full over about 1.5 s
-    if (touch.active) { r = (touch.x - touch.x0) / (touch.mouse ? 550 : 220); p = (touch.y - touch.y0) / 110; if (invertPitch) p = -p; }  // drag up = climb, down = dive; bank needs a long drag (mouse 550 px, finger 220 px for full bank)
-    if (kr || kp) { r = clamp(r + kr * amtOf(keyHold.r), -1, 1); p = clamp(p + kp * amtOf(keyHold.p), -1, 1); } // WASD / arrows add to (and can be mixed with) a mouse or touch drag
-    else if (touch.active) { /* drag only */ }
-    else if (tilt.ok) {
-      r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
-      p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
-      if (invertPitch) p = -p;
-    }
-    const k = Math.min(1, dt * 10);
-    input.roll = lerp(input.roll, clamp(r, -1, 1), k);
-    input.pitch = lerp(input.pitch, clamp(p, -1, 1), k);
+    window.addEventListener('deviceorientation', onOrient);
+  } catch (e) {
+    /* sensors unavailable: touch/keyboard fallback */
   }
-
+  return Promise.resolve();
+}
+$('c').addEventListener('pointerdown', e => {
+  if (touch.id === null) {
+    touch.id = e.pointerId;
+    touch.active = true;
+    touch.mouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
+    touch.x0 = touch.x = e.clientX;
+    touch.y0 = touch.y = e.clientY;
+  } else if (camLook.id === null && e.pointerId !== touch.id) {
+    camLook.id = e.pointerId;
+    camLook.x0 = e.clientX;
+    camLook.y0 = e.clientY;
+    camLook.yaw0 = camLook.yaw;
+    camLook.pit0 = camLook.pit;
+  }
+});
+window.addEventListener('pointermove', e => {
+  if (e.pointerId === touch.id) {
+    touch.x = e.clientX;
+    touch.y = e.clientY;
+  } else if (e.pointerId === camLook.id) {
+    // slide the second finger to look around; it eases back when released
+    camLook.yaw = clamp(camLook.yaw0 - (e.clientX - camLook.x0) * 0.00074, -0.87, 0.87); // very gentle: a slight pan, 50 deg limit
+    camLook.pit = clamp(camLook.pit0 - (e.clientY - camLook.y0) * 0.00074, -0.87, 0.87);
+  }
+});
+['pointerup', 'pointercancel'].forEach(t =>
+  window.addEventListener(t, e => {
+    if (e.pointerId === touch.id) {
+      touch.id = null;
+      touch.active = false;
+    } else if (e.pointerId === camLook.id) camLook.id = null;
+  })
+);
+// Keyboard: arrow keys and WASD both fly the glider. Matched by physical key (code) and by the typed letter (so AZERTY/Dvorak layouts still get WASD), captured at the window so it works whatever has focus.
+const KEYALIAS = { w: 'KeyW', a: 'KeyA', s: 'KeyS', d: 'KeyD', p: 'KeyP', c: 'KeyC' };
+const keyName = e => KEYALIAS[(e.key || '').toLowerCase()] || e.code;
+const FLYKEYS = /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space)$/;
+window.addEventListener(
+  'keydown',
+  e => {
+    const c = keyName(e);
+    keys[c] = true;
+    if (FLYKEYS.test(c) && !(e.target && /input|textarea/i.test(e.target.tagName))) e.preventDefault();
+    if (c === 'Escape' || c === 'KeyP') togglePause();
+    if (c === 'KeyC' && !(e.target && /input|textarea/i.test(e.target.tagName))) toggleCam();
+  },
+  true
+);
+window.addEventListener(
+  'keyup',
+  e => {
+    keys[keyName(e)] = false;
+  },
+  true
+);
+window.addEventListener('blur', () => {
+  for (const k in keys) keys[k] = false;
+});
+document.addEventListener('visibilitychange', () => {
+  for (const k in keys) keys[k] = false;
+});
+const dz = (v, d) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d));
+const keyHold = { r: 0, p: 0, rs: 0, ps: 0 };
+function readInput(dt) {
+  let r = 0,
+    p = 0;
+  const kr = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+  const kp = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+  if (kr && Math.sign(kr) === keyHold.rs) keyHold.r += dt;
+  else {
+    keyHold.r = kr ? dt : 0;
+    keyHold.rs = Math.sign(kr);
+  }
+  if (kp && Math.sign(kp) === keyHold.ps) keyHold.p += dt;
+  else {
+    keyHold.p = kp ? dt : 0;
+    keyHold.ps = Math.sign(kp);
+  }
+  const amtOf = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds the input up to full over about 1.5 s
+  if (touch.active) {
+    r = (touch.x - touch.x0) / (touch.mouse ? 550 : 220);
+    p = (touch.y - touch.y0) / 110;
+    if (invertPitch) p = -p;
+  } // drag up = climb, down = dive; bank needs a long drag (mouse 550 px, finger 220 px for full bank)
+  if (kr || kp) {
+    r = clamp(r + kr * amtOf(keyHold.r), -1, 1);
+    p = clamp(p + kp * amtOf(keyHold.p), -1, 1);
+  } // WASD / arrows add to (and can be mixed with) a mouse or touch drag
+  else if (touch.active) {
+    /* drag only */
+  } else if (tilt.ok) {
+    r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
+    p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
+    if (invertPitch) p = -p;
+  }
+  const k = Math.min(1, dt * 10);
+  input.roll = lerp(input.roll, clamp(r, -1, 1), k);
+  input.pitch = lerp(input.pitch, clamp(p, -1, 1), k);
+}
