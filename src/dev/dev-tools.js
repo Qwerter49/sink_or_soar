@@ -10,7 +10,10 @@
 SW.liftDbg = { ridge: 0, false: 0, cloud: 0 }; // worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart
 // (the visual ridge lift and thermals are off by default at Lookout and Henson's): every visit starts with both off;
 // the DEV screen switches last only until the page is reloaded (they used to be saved as devTherm / devRidge).
+/* Lift viewer switches (Show thermals / Show ridge lift). They are on the DEV screen only, and the lift is drawn only while dev mode is on:
+   a switch saved as on from an older build shows nothing with dev mode off. */
 const devOpt = { therm: false, ridge: false };
+const liftDevOn = () => document.body.classList.contains('dev');
 /* Lift split into [real thermal, ridge, false thermal, cloud thermal] parts at p (m/s). */
 function liftParts(p) {
   const D = SW.liftDbg;
@@ -493,7 +496,7 @@ function lvSpawn(i) {
 const lvC = () => (WATCH.on ? watchFocus() : S.pos);
 function updateLiftViewer(dt) {
   towFrame(dt); // (the aerotow tug, above)
-  const on = (devOpt.therm || devOpt.ridge) && state !== 'menu' && state !== 'loading';
+  const on = liftDevOn() && (devOpt.therm || devOpt.ridge) && state !== 'menu' && state !== 'loading';
   lvPts.visible = on;
   if (!on) {
     lvOn = false;

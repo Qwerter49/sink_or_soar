@@ -31,7 +31,7 @@ function stepLaunch(dt) {
     S.pos.addScaledVector(S.heading, S.v * dt);
     S.pos.y = Math.max(E.groundAt(S.pos.x, S.pos.z), S.launchG - 0.3 * k) + 2.7;
     if (!launchControl(dt, 2 * S.v)) return; // launch wind on the wing (src/sim/launch.js); the step off loads the wing like a run
-    S.q.setFromEuler(new THREE.Euler(lerp(runAtt(), -25, k * k) * DEG, yaw, -S.lB * DEG, 'YXZ'));
+    S.q.setFromEuler(new THREE.Euler(lerp(standAtt(), -25, k * k) * DEG, yaw, -S.lB * DEG, 'YXZ')); // (from the standing angle)
     S.agl = 0;
     return;
   }
@@ -71,8 +71,43 @@ function launchDiveDeg(wk, ldK) {
   const strong = k => Math.max(7 + 6 * k, LD_G * ldK * lerp(1, 0.45, k));
   return wk >= LD_FULL_WK ? strong(wk) : lerp(LD_CALM * ldK, strong(LD_FULL_WK), wk / LD_FULL_WK);
 }
-// ("the glider and pilot view should face further down"): about 8 deg lower again on the run. Was -6 - 7 wk + 0.7 lA.
-const runAtt = () => -14 - 5 * launchWK() + 0.7 * S.lA;
+/* The glider's pitch on the ramp (deg, nose down < 0). Two angles:
+   - runAtt: running toward the lip. Nose down, more so in a stronger wind; the player's nose control (S.lA) adds to it. This is the angle
+     the wing leaves the ramp at (with the last few metres easing toward the ramp's path), so it sets everything after take-off.
+   - standAtt: standing at the start, before the run. In calm air a pilot holds the wing about level, the nose just above the horizon;
+     in a strong wind the nose is held down into the wind. STAND.calm is the calm angle; from launchWK() = STAND.fullWK (High wind) up it
+     is the same as runAtt, and Weak / Medium blend between the two.
+   On the run the pitch moves from standAtt to runAtt (eased, no snap), finished STAND.lipM metres before the end of the ramp: the wing
+   can lift off from 6 m before the end where the ground drops away (runLaunch, 'steep'), and it must leave at the running angle, so
+   everything after take-off is as before. The run is 4 to 10 m long (longer the
+   calmer: start.back in the world files). Where there is no ramp, the blend takes STAND.runM metres.
+   Change STAND.calm to hold the wing higher or lower on a calm day. */
+const STAND = {
+  calm: 3, // deg: standing pitch in calm air (+ = nose up)
+  fullWK: 0.8, // launchWK() at and above which standing = running (High wind and up)
+  runM: 6, // metres of run over which the nose comes down, where there is no ramp
+  lipM: 6 // the blend is done this many metres before the end of the ramp (at least 1 m into the run)
+};
+const runPitch = wk => -14 - 5 * wk; // the running angle for a launch wind of wk (0 calm .. 1 very strong), before the player's input
+const standPitch = wk => (wk >= STAND.fullWK ? runPitch(wk) : lerp(STAND.calm, runPitch(STAND.fullWK), wk / STAND.fullWK));
+// The pitch runD metres into a run of runLen metres (no ramp: runLen 0): standing at the start, running by STAND.lipM before the end.
+// The other pilots use it too (src/modes/rivals.js pose).
+function rampPitch(runD, runLen, wk) {
+  const end = runLen ? Math.max(1, runLen - STAND.lipM) : STAND.runM;
+  return lerp(standPitch(wk), runPitch(wk), U.smooth(0, end, runD));
+}
+const runAtt = () => runPitch(launchWK()) + 0.7 * S.lA;
+const standAtt = () => standPitch(launchWK()) + 0.7 * S.lA;
+// Standing at the start ('ready'): the wing follows the standing angle as the launch wind changes (eased over about half a second).
+function holdStance(dt) {
+  const f = _stF.set(0, 0, -1).applyQuaternion(S.q),
+    now = Math.asin(clamp(f.y, -1, 1)) / DEG,
+    to = now + (standAtt() - now) * Math.min(1, dt * 4);
+  S.q.setFromEuler(new THREE.Euler(to * DEG, Math.atan2(-S.heading.x, -S.heading.z), 0, 'YXZ'));
+}
+const _stF = new THREE.Vector3();
+// The player's pitch so far along the run (runD metres), with their nose input.
+const rampAtt = runD => rampPitch(runD, E.world.start.runLen, launchWK()) + 0.7 * S.lA;
 function runLaunch(dt) {
   S.v = Math.min(RUN_SPEED, S.v + RUN_ACCEL * dt);
   S.pos.addScaledVector(S.heading, S.v * dt);
@@ -132,11 +167,11 @@ function runLaunch(dt) {
     // Over the last few metres the nose comes down toward the path running down the ramp, so the wing leaves flying (not nose-high).
     const ra = rl
       ? lerp(
-          runAtt(),
+          rampAtt(S.runD),
           Math.min(runAtt(), -Math.atan2(Math.max(0, -S.runVy), Math.max(S.v, 1)) / DEG + 5),
           U.smooth(rl - 4, rl - 0.5, S.runD)
         )
-      : runAtt();
+      : rampAtt(S.runD);
     S.runAtt = S.runAtt == null ? ra : S.runAtt + (ra - S.runAtt) * Math.min(1, dt * 8);
     S.q.setFromEuler(new THREE.Euler(S.runAtt * DEG, Math.atan2(-S.heading.x, -S.heading.z), -S.lB * DEG, 'YXZ'));
   }

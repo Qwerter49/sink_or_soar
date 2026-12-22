@@ -18,7 +18,7 @@
   ];
   const PAD = [
     'Left stick flies the bar: left and right bank, up and down push out or pull in like the W and S keys. SETTINGS can flip this.',
-    'Right stick looks around. A starts your run, goes prone or upright and flares. Hold A for 5x speed and B for 10x while flying. X changes camera. Start pauses.',
+    'Right stick looks around. A starts your run, goes prone or upright and flares. While flying, hold A for 2x speed, B for 5x and Y for 10x. X changes camera. Start pauses.',
     'Hold LT or RT to let the VG out or pull it on (squeeze harder for faster); LB and RB move it a quarter per press. D-pad up, down and left toggle 5x, 10x and 2x. SETTINGS > CONTROLLER sets stick sensitivity and TWIN STICK: the sticks are your two hands on the bar, and it takes both. Both left or right shifts your weight to turn; twisting the bar (one stick down, the other up) banks harder, into a hard bank at speed. Both down pulls in, both up pushes out; one stick alone gives half. Pull in, then sweep both round and up in a J to start a wingover that way.'
   ];
   const padOn = () => {

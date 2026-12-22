@@ -62,7 +62,7 @@ function resetPilot() {
   placeStreamer();
   const yaw = Math.atan2(-S.heading.x, -S.heading.z);
   S.lA = S.lA || 0;
-  S.q.setFromEuler(new THREE.Euler(runAtt() * DEG, yaw, 0, 'YXZ')); // already at the launch attitude on the ramp (no snap on the first tap)
+  S.q.setFromEuler(new THREE.Euler(standAtt() * DEG, yaw, 0, 'YXZ')); // already at the standing attitude on the ramp (no snap on the first tap)
   S.vdir.copy(S.heading);
   S.upright = false;
   S.v = 0;

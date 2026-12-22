@@ -294,9 +294,16 @@ function barFilter(ax, v, t, mode, kb, k, dt, sn) {
 
 /* ---------- Gamepad (PC; GameSir Nova = standard XInput layout) ----------
      Left stick flies the bar (X roll, Y pitch, up = same as W), right stick looks around (eases back like the mouse), A = the tap
-     (run / prone / upright / resume), Start or B pauses, X changes camera, LB / RB loosen / tighten the VG, D-pad up / down 5x / 10x.
+     (run / prone / upright / resume), Start pauses (B resumes), X changes camera, LB / RB loosen / tighten the VG, D-pad up / down 5x / 10x.
+     Held while flying prone: A = 2x, B = 5x, Y = 10x (PAD_HOLD below).
      Optional TWIN STICK (Settings): left stick Y = left hand, right stick Y = right hand, mixed by handMix(); D-pad looks.
      The sticks are polled once a frame by padTick (only while a pad is connected) and read by readInput like keys and touch. */
+const PAD_HOLD = [
+    [0, 2], // A held: 2x
+    [1, 5], // B held: 5x
+    [3, 10] // Y held: 10x
+  ],
+  PAD_HOLD_S = 0.3; // seconds a button must be held before it counts as a hold (a shorter press is a tap)
 const devOn = () => document.body.classList.contains('dev'); // the two-hand bar and twin stick are dev-screen options for now
 // (SOS-30, Build 434) A standard gamepad now works without dev mode: left stick flies, A runs / prone / upright / flare, X camera, Start
 // pauses, LB / RB VG. Twin stick stays a dev option (twinOn) until the controller settings screen (SOS-31).
@@ -573,13 +580,18 @@ function padTick() {
     if (state === 'paused') togglePause();
     else launchTap();
   } // A (tap: run, prone, upright, flare)
-  // Hold A for 5x and B for 10x, only while held. A tap on A still runs, goes prone, upright and flares, so the hold
-  // counts only after 0.3 s, flying prone (never on the run, just off launch upright, or upright on final). B still resumes from pause.
+  /* Hold a face button for faster time, only while held (PAD_HOLD: button number -> speed). A tap on A still runs, goes prone, upright
+     and flares, so a hold counts only after PAD_HOLD_S seconds, flying prone (never on the ramp, the run, just off launch upright, or
+     upright on final). B still resumes from pause. Two held: the faster wins. Letting go goes back to the speed from before. */
   {
     const dt = 1 / 60;
-    pad.hA = b(0) ? (pad.hA || 0) + dt : 0;
-    pad.hB = b(1) ? (pad.hB || 0) + dt : 0;
-    const want = state === 'flying' && !S.upright ? (pad.hB > 0.3 ? 10 : pad.hA > 0.3 ? 5 : 0) : 0;
+    pad.hold = pad.hold || {};
+    let want = 0;
+    for (const [i, x] of PAD_HOLD) {
+      pad.hold[i] = b(i) ? (pad.hold[i] || 0) + dt : 0;
+      if (pad.hold[i] > PAD_HOLD_S) want = Math.max(want, x);
+    }
+    if (!(state === 'flying' && !S.upright)) want = 0;
     if (want && pad.held !== want) {
       if (!pad.held) pad.was = simSpeed;
       pad.held = want;
@@ -595,9 +607,6 @@ function padTick() {
     } else togglePause();
   } // Start; B resumes
   if (press[2] && state !== 'paused') toggleCam(); // X
-  if (press[3] && state === 'flying' && state !== 'paused') {
-    /* Y: reserved */
-  }
   if (press[8]) {
     const hb = document.getElementById('btnHowPause');
     if (state === 'paused' && hb) hb.click();

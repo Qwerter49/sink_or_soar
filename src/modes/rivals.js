@@ -1444,11 +1444,21 @@
     const pitch = flying ? clamp(0.05 - 0.4 * ((r.vf || 1) - 1), -0.22, 0.12) + (r.flare ? 0.35 : 0) : 0; // pulled in: nose down; slow: nose up; the flare
     r.pitchD = lerp(r.pitchD ?? pitch, pitch, Math.min(1, dt * 2.5));
     r.mesh.rotation.set(
-      r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run' ? 0.17 : flying && r.lp ? r.lp.gam : r.pitchD,
+      r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run' ? rampPose(r) : flying && r.lp ? r.lp.gam : r.pitchD,
       sm ? D.yaw : r.yaw,
       r.bank,
       'YXZ'
     );
+  }
+  /* On the ramp the other pilots hold the wing as you do (rampPitch, src/sim/flight.js): about level while they wait and walk up in calm
+     air, nose down into a strong wind, coming down to the running angle on the run. Radians, nose up > 0. */
+  function rampPose(r) {
+    const rp = SW.engine.world && SW.engine.world.ramp;
+    if (typeof rampPitch !== 'function') return 0.17; // (the game's flight scripts not loaded: the old fixed angle)
+    const wk = typeof launchWK === 'function' ? Math.min(1, launchWK()) : 0,
+      runLen = rp ? rp.zTop + 3 - rp.zEnd : 0,
+      runD = r.mode === 'run' && rp ? rp.zTop + 3 - r.pos.z : 0;
+    return rampPitch(runD, runLen, wk) * D2R;
   }
   R.drawYaw = r => (r.disp && r.disp.on ? r.disp.yaw : r.yaw); // (the spectator camera follows what is drawn: r.mesh.position and this)
 

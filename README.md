@@ -94,7 +94,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 
 **Phone:** tilt to steer (sideways to bank, forward or back to dive or climb), or drag on the screen if there is no tilt sensor. Tap to launch, go prone and flare. Drag the rope on screen for VG.
 
-**Controller:** any gamepad (SETTINGS > CONTROLLER sets it up, with button setup for controllers without the standard layout). Left stick flies the bar, right stick looks, A launches, goes prone and flares, X changes camera, Start pauses. Hold LT / RT to let the VG out or pull it on; LB / RB move it a quarter. Hold A for 5x and B for 10x speed while flying. TWIN STICK uses both sticks as your two hands on the bar. The menus work with the controller too.
+**Controller:** any gamepad (SETTINGS > CONTROLLER sets it up, with button setup for controllers without the standard layout). Left stick flies the bar, right stick looks, A launches, goes prone and flares, X changes camera, Start pauses. Hold LT / RT to let the VG out or pull it on; LB / RB move it a quarter. While flying, hold A for 2x speed, B for 5x and Y for 10x. TWIN STICK uses both sticks as your two hands on the bar. The menus work with the controller too.
 
 The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landing and VG.
 

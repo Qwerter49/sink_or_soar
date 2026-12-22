@@ -70,6 +70,7 @@ function frame(t) {
     } // (the visual-only world work once a frame)
     updateVG(dt);
     if (state === 'ready') {
+      holdStance(dt); // the wing held at the standing angle (src/sim/flight.js)
       if (launchTries || WATCH.dayOn) elapsed += dt;
     } // standing at the start: a tap starts the run (launchTap); after a blown launch the day's clock runs on
     else if (state === 'watch')
