@@ -13,7 +13,7 @@ H.run(`store.set('mode','free'); mode='free'; store.set('windLevel','0'); E.lift
     return [S.airT, input.pitch, input.roll, Math.atan2(-_r.y, _u.y) / DEG, Math.asin(clamp(_f.y, -1, 1)) / DEG, S.v, S.vel.y, S.pos.x, S.pos.y, S.pos.z].map(r4); };`);
 const out = {};
 for (const gk of ['falcon', 'sport', 'rx']) {
-  out[gk] = H.run(`(() => { applyGlider('${gk}'); resetRun(); startAirborne('l2000'); const dt = 1 / 60, rows = [], sc = ${JSON.stringify(SCRIPT)};
+  out[gk] = H.run(`(() => { applyGlider('${gk}'); resetRun(); startAirborne('l2000'); if (SW.tow && SW.tow.on) SW.tow.release(); /* (Build 451+: dev starts begin on tow; the suite flies free from the start) */ const dt = 1 / 60, rows = [], sc = ${JSON.stringify(SCRIPT)};
     for (let i = 0; i < 30 * 60; i++) { const t = i * dt, seg = sc.find(s => t >= s[0] && t < s[1]) || [0, 0, 0, 0];
       input.pitch = seg[2]; input.roll = seg[3]; wind.t += dt; E.update(dt, 0); step(dt);
       if (measureProx() < 0) { rows.push(['crash', crashCause]); break; } if (i % 6 === 0) rows.push(__row()); }

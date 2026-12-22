@@ -18,7 +18,7 @@
   function showWhack(text) { const w = $('whack'); if (!w) return; w.textContent = text || 'WHACK!'; w.classList.remove('show'); void w.offsetWidth; w.classList.add('show'); }
   function clearWhack() { const w = $('whack'); if (w) w.classList.remove('show'); } // (once it has played, or a new run starts: otherwise showing the HUD again replays it)
   if ($('whack')) $('whack').addEventListener('animationend', clearWhack);
-  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* unsupported */ } }
+  function vibrate(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* unsupported */ } if (typeof padPulse === 'function') padPulse(p); } // (and the controller's rumble: src/input/devices.js)
   const pip = $('pip'), pipD = $('pipD'), pipA = $('pipA'), pv = new V3();
   const pipT = new V3();
   function placeMarker(box, arrow, target) {

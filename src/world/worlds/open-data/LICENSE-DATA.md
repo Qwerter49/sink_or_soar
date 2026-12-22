@@ -8,3 +8,5 @@ The game code is MIT licensed. The data in this folder is not: each source keeps
 - **lookout-detail.js**, **cloudland-detail.js**, **covenant-detail.js**, **pointpark-detail.js** and the four backside sets, `bld` (buildings) and `pow` (power lines (none shipped now)): derived from Overture Maps release 2026-12-16.0, which includes data © OpenStreetMap contributors. Available under the Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). This extract is a derivative database and is shared under the same license.
 
 Generator scripts: `map-detail/tools/` (fetch_lidar.py, fetch_overture.py, build_lookout_detail.py).
+
+Henson's Gap sets (h*-detail.js, HENSONS MAP DEV, 2026-12-22): ground from USGS 3DEP lidar DEMs (TN West 2019, public domain); tree heights from USGS lidar (hlaunch, hridge) and from Meta and WRI global canopy height v2, CC BY 4.0 (hvalley); buildings from Overture Maps 2026-12-16 under ODbL 1.0, as above.

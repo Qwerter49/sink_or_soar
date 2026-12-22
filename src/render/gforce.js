@@ -9,7 +9,7 @@
   let have = false, floatS = 0, vigS = 0, vibT = 0, thumpT = 0, nPrev = 1, sinceHigh = 9, vigEl = null;
   const clampK = (x, a, b) => Math.max(a, Math.min(b, x));
   const sm = (a, b, x) => { const t = clampK((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
-  function vibrate(p) { if (gf.vibOn) try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* unsupported */ } }
+  function vibrate(p) { if (gf.vibOn) try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* unsupported */ } if (typeof padPulse === 'function') padPulse(p); } // (controller rumble has its own switch: src/input/devices.js)
   gf.setVib = on => { gf.vibOn = on; store.set('vib', on ? '1' : '0'); const c = document.getElementById('optVib'); if (c) c.checked = on; if (!on) try { navigator.vibrate && navigator.vibrate(0); } catch (e) {} };
   gf.reset = () => { have = false; gf.n = 1; gf.load = gf.float = gf.vig = gf.creak = 0; floatS = vigS = 0; applyVig(); };
   function applyVig() {

@@ -29,8 +29,45 @@
     out[0] = out[1] = out[2] = out[3] = 0;
     const fx = (x - LCD.x0) / LCD.step, fz = (z - LCD.z0) / LCD.step, ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz;
     out[lcAt(ix, iz)] += (1 - tx) * (1 - tz); out[lcAt(ix + 1, iz)] += tx * (1 - tz); out[lcAt(ix, iz + 1)] += (1 - tx) * tz; out[lcAt(ix + 1, iz + 1)] += tx * tz;
+    return HDS.length ? hdCover(x, z, out) : out;
+  }
+  /* Real map detail (HENSONS MAP DEV, Jay, 2026-12-22: "Make Hensons as world accurate as Lookout is ... from the launch outwards, focusing on
+     the Ridge line and then going out into the valley"). Sets in open-data/h*-detail.js (map-detail/tools/build_hensons_detail.py), each a
+     box in this frame (a = x, c = z): chm (tree heights, USGS lidar), dem (ground, USGS 1 m lidar DEM) and bld (Overture, ODbL). Finer sets
+     blend over coarser ones; each fades out over its box's edge (fade m). Hand-made things (ramp, pad, roads, the LZ lidar, the launch
+     clearing, the lip) still win. SW.FEAT.realDetail. */
+  const HDS = SW.FEAT.realDetail ? [SW.hvalleyDetail, SW.hridgeDetail, SW.hlaunchDetail].filter(Boolean).map(D => {
+    const S = { D, B: unb64(D.chm), f: D.fade || 200, a1: D.a0 + D.na * D.step, c1: D.c0 + D.nc * D.step, dem: null };
+    if (D.dem) { const b = unb64(D.dem.b64), G = D.dem; S.dem = new Uint16Array(b.buffer, b.byteOffset, b.byteLength >> 1); S.g = [G.a0, G.a0 + (G.na - 1) * G.step, G.c0, G.c0 + (G.nc - 1) * G.step]; }
+    return S; }).sort((p, q) => q.D.step - p.D.step) : []; // coarse first: finer sets blend over them
+  const boxK = (a0, a1, c0, c1, x, z, f) => { const e = Math.min(x - a0, a1 - x, z - c0, c1 - z); return e <= 0 ? 0 : smooth(0, f, e); };
+  let hdDW = 0; // how much of the last hdDem point was real ground
+  function hdDem(x, z, h) {
+    hdDW = 0;
+    for (const S of HDS) {
+      if (!S.dem) continue; const g = S.g, w = boxK(g[0], g[1], g[2], g[3], x, z, S.f); if (w <= 0) continue;
+      const G = S.D.dem, A = S.dem, fx = Math.min((x - G.a0) / G.step, G.na - 1.001), fz = Math.min((z - G.c0) / G.step, G.nc - 1.001), ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, n = G.na, i = iz * n + ix;
+      h = lerp(h, 150 + lerp(lerp(A[i], A[i + 1], tx), lerp(A[i + n], A[i + n + 1], tx), tz) / 64, w); hdDW = hdDW + (1 - hdDW) * w;
+    }
+    return h;
+  }
+  let hdW = 0; // how much of the last hdChm point was real
+  function hdChm(x, z) { // real tree height (m), normalised over the sets that cover the point
+    let h = 0; hdW = 0;
+    for (const S of HDS) {
+      const D = S.D, w = boxK(D.a0, S.a1, D.c0, S.c1, x, z, S.f); if (w <= 0) continue;
+      const B = S.B, fx = clamp((x - D.a0) / D.step - 0.5, 0, D.na - 1.001), fz = clamp((z - D.c0) / D.step - 0.5, 0, D.nc - 1.001), ix = fx | 0, iz = fz | 0, tx = fx - ix, tz = fz - iz, n = D.na, i = iz * n + ix;
+      h = lerp(h, 0.2 * lerp(lerp(B[i], B[i + 1], tx), lerp(B[i + n], B[i + n + 1], tx), tz), w); hdW = hdW + (1 - hdW) * w;
+    }
+    return hdW > 0 ? h / hdW : 0;
+  }
+  function hdCover(x, z, out) { // where the trees really stand: the lidar's forest replaces WorldCover's forest weight
+    const hc = hdChm(x, z); if (hdW <= 0) return out;
+    const f = lerp(out[0], smooth(3, 7, hc), hdW), rest = 1 - out[0], k = rest > 1e-6 ? (1 - f) / rest : 0;
+    out[1] = rest > 1e-6 ? out[1] * k : 1 - f; out[2] *= k; out[3] *= k; out[0] = f;
     return out;
   }
+  const canopyHAt = HDS.length ? (x, z, def) => { const h = hdChm(x, z); return hdW <= 0 || h < 4 ? def : lerp(def, Math.min(h, 34), hdW); } : null; // (canopy.js)
 
   /* ---- The site ---- */
   const RIM = 716, PADY = 716, LZY = 244, MI = 1609.34;
@@ -94,9 +131,9 @@
 
   /* ---- Ground ---- */
   function height(x, z) {
-    let h = realH(x, z);
+    let h = realH(x, z); if (HDS.length) h = hdDem(x, z, h); // (HENSONS MAP DEV: the lidar ground where a set covers it)
     const r = rimZ(x) - z;
-    h += (0.6 + 1.4 * smooth(0, 120, Math.abs(r))) * fbm(x * 0.03 + 3, z * 0.03, 3) * smooth(4000, 2500, Math.hypot(x, z + 1000)); // rock- and gully-scale detail the 15 m scan can't hold
+    h += (0.6 + 1.4 * smooth(0, 120, Math.abs(r))) * fbm(x * 0.03 + 3, z * 0.03, 3) * smooth(4000, 2500, Math.hypot(x, z + 1000)) * (1 - 0.8 * hdDW); // (the lidar already holds most of it) // rock- and gully-scale detail the 15 m scan can't hold
     h = lerp(h, rampY(z) - 0.15, rampW(x, z) * smooth(RAMP.zE + 2, RAMP.zE + 8, z)); // ramp earth (the front stands out over the drop on posts)
     const pad = smooth(32, 22, Math.hypot(x, z - (RAMP.zB + 24))); h = lerp(h, rampY(RAMP.zB) - 0.2, pad); // the setup area behind the ramp
     const rd = roadDist(x, z); if (rd < 14) { const p = smooth(14, 5, rd); h = lerp(h, h - 0.6 * fbm(x * 0.05, z * 0.05, 1), p); }
@@ -255,6 +292,18 @@
     { const cv = [0, 0, 0, 0]; let nB = 0;
       for (let k = 0; k < 60000 && nB < 700; k++) { const x = lerp(-8800, 8800, rand()), z = lerp(-8800, 4300, rand()); coverAt(x, z, cv); if (cv[2] < 0.55 || api.slopeAt(x, z) > 0.3) continue; if (mk(x, z, rand() * 3.14, rand() < 0.35, rand() < 0.5)) nB++; } }
     for (let k = 0, n = 0; k < 600 && n < 40; k++) { const x = lerp(-1500, 1500, rand()), z = rimZ(x) + 120 + rand() * 700; if (api.slopeAt(x, z) < 0.18 && mk(x, z, rand() * 3.1, rand() < 0.5, true)) n++; } // homes on the plateau behind launch
+    if (HDS.some(S => S.D.bld && S.D.bld.length)) { // real buildings (HENSONS MAP DEV): inside a set's box the seeded houses give way to Overture footprints (ODbL, OpenStreetMap)
+      const inBox = (x, z) => HDS.some(S => boxK(S.D.a0, S.a1, S.D.c0, S.c1, x, z, S.f) > 0.5);
+      for (let i = all.length - 1; i >= 0; i--) if (inBox(all[i].x, all[i].z)) all.splice(i, 1);
+      const seen = new Set(); // (the same building in two sets: one per 6 m cell)
+      for (const S of HDS.slice().reverse()) for (const [x, z, w, d, rot, hh] of S.D.bld) { // finest set first
+        if (boxK(S.D.a0, S.a1, S.D.c0, S.c1, x, z, S.f) <= 0.5 || lzM(x, z) < 1.25 || clearing(x, z)) continue;
+        const r = rimZ(x) - z; if (Math.abs(x) < 300 && r > -40 && r < 75) continue; // the brow by launch stays clear (as at Lookout)
+        if (Math.hypot(x + 46, z - 70) < 25) continue; // the hand-placed launch shelter stands in for the real one
+        const key = Math.round(x / 6) + ',' + Math.round(z / 6); if (seen.has(key)) continue; seen.add(key);
+        all.push({ x, y: gridH(x, z), z, w, d, h: hh, rot: -rot, wood: (Math.abs(x * 7 + z * 3) | 0) % 5 === 0, real: true });
+      }
+    }
     const club = { x: EB[0] + ETX * 40 - ENX * 30, z: EB[1] + ETZ * 40 - ENZ * 30 }; box(club.x, club.z, 22, 6, 12, 'TTT clubhouse', Math.atan2(-ETZ, ETX), 0xc9bca4); // the club's pavilion past the top of the tree row
     api.chalets(all, 0x4a4a4e);
     { // Mown stripes across the LZ (as at Lookout): bands of a known size to judge height on the flare
@@ -650,7 +699,7 @@
        out) any open, flat field in front of the ridge, wherever the flight ends up: no trees or woods, gentle slope. Not on the mountain behind launch. */
     landable: (x, z) => height(x, z) < LZY + 70 || openField(x, z),
     openField,
-    height, surface, color, treeDensity, treeScaleAt, gates, build, canopy: canopyCover, canopyH: 10.5,
+    height, surface, color, treeDensity, treeScaleAt, gates, build, canopy: canopyCover, canopyH: 10.5, canopyHAt,
     turbAt(P) { // the LZ rotor, the rotor back over the top of the brow, and the venturi in the gap
       if (!SW.wind || !SW.wind.at) return 0;
       const m = lzM(P.x, P.z);

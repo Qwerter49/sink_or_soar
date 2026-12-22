@@ -102,6 +102,7 @@
   }
   /* A tap on the screen (or Space): start the run when ready, go prone after take-off. */
   function launchTap() {
+    if (SW.tow && SW.tow.on && state === 'flying') { SW.tow.release(); return; } // dev starts on aerotow: a tap releases the rope (src/dev/dev-tools.js)
     if (state === 'ready') startLaunch();
     else if (state === 'flying' && S.upright && S.airT <= 8) goProne();
     else if (state === 'flying' && S.upright && (S.agl >= FINAL_AGL || !landArea())) goProne(); // went upright too soon: back to prone

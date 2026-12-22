@@ -176,17 +176,24 @@
       const g0 = Math.asin(clamp(polarSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.9)); // the glide angle at the current speed: the attitude that just holds this speed
       const vc0 = pe < 0 ? lerp(lerp(GL.vTrim, GL.vSlow, -pe), GL.vSlow - 3.2, U.smooth(0.62, 0.84, -pe)) : GL.vTrim; // bar out: slower; bar fully out and held: below stall speed
       if (p > 0.2) S.vHold = Math.max(S.vHold || 0, S.v * Math.min(1, p * 1.4)); // speed built up in a dive is remembered
-      if (input.rel > 0 && p > 0.02 && !fastSim) { S.vHold = Math.max(S.vHold || 0, S.v); S.vhRel = 2; } // (bar easing back after a release: hold the speed you have, so it bleeds off gently instead of ballooning)
+      if (bar.letGo > 0 && p > 0.02 && !fastSim) { S.vHold = Math.max(S.vHold || 0, S.v); S.vhRel = 2; } // (bar easing back after a release: hold the speed you have, so it bleeds off gently instead of ballooning)
       S.vHold = Math.max(vc0, (S.vHold || vc0) - (S.vhRel > 0 ? 2.4 : 1.3) * dt); // ...and bleeds away only slowly once you let go
-      if (S.vhRel > 0 && !(input.rel > 0)) S.vhRel -= dt;
-      const vc = lerp(S.vHold, vc0, U.smooth(0.02, 0.15, -pe)); // (blended: letting the bar out a touch no longer jumps the target speed)
+      if (S.vhRel > 0 && !(bar.letGo > 0)) S.vhRel -= dt;
+      // Feathering a dive (Jay, Build 439: "pulling up a little bit" in a dive should just ease the dive, not climb hard). S.dvMem: 1 while
+      // diving on a firm pull-in, fading over ~1.5 s once the bar is near neutral or out. While it lasts, a lighter pull-in keeps a
+      // proportionally shallower dive (it used to snap almost level below ~0.25), and a small push-out eases the nose up gently: the zoom
+      // builds with the push (full push still zooms as before). Outside a dive nothing changes.
+      S.dvMem = fastSim ? 0 : p > 0.3 && gam < -12 * DEG ? 1 : Math.max(0, (S.dvMem || 0) - (p > 0.05 ? 0 : dt / 1.5 * (S.v < GL.vTrim * 1.2 ? 1 : 0.2))); // (it lasts while the dive's extra speed does)
+      const dm = S.dvMem;
+      const vc = lerp(S.vHold, vc0, U.smooth(lerp(0.02, 0.1, dm), lerp(0.15, 0.6, dm), -pe)); // (blended: letting the bar out a touch no longer jumps the target speed)
       let gt = clamp(-g0 + (S.v - vc) * (S.v < vc ? lerp(GL.kVd, GL.kV * 0.8, fastSim ? 0 : (1 - U.smooth(0.12, 0.3, Math.abs(p))) * U.smooth(V_STALL * 1.2, V_STALL * 1.45, S.v)) * (1 + 0.8 * mush) : GL.kV * (1 + 2 * Math.max(0, -pe))) * DEG, -GL.maxDn, Math.min(GL.maxUp, 74 * DEG)); // pulling in at speed zooms steeply (up to ~75 deg) and the climb eases off as the speed bleeds away
       // Push out, then pull in (Jay, 2026-12-19): a pull-in within ~PP_T s of a push-out dives quicker and deeper than a plain pull
       // (up to PP_DEG more, nose rate up to x(1 + PP_RATE)); a plain pull-in is exactly as before (stable-329). S.pushMem: how hard the
       // last push was (0..1), fading over PP_T s once the bar is no longer pushed out.
       S.pushMem = fastSim ? 0 : p < -0.3 ? Math.max(S.pushMem || 0, U.smooth(0.3, 0.9, -p)) : Math.max(0, (S.pushMem || 0) - dt / PP_T);
       const ppK = p > 0 ? (S.pushMem || 0) * U.smooth(0.1, 0.5, p) : 0;
-      if (p > 0) gt = lerp(gt, Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG + PP_DEG * ppK)), U.smooth(0.08, 0.35, p)); // pushing the bar in is a dive angle like the stunt wing: held as long as you hold it, not just until a target speed is reached
+      if (p > 0) gt = lerp(gt, Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG + PP_DEG * ppK)), U.smooth(lerp(0.08, 0, dm), lerp(0.35, 0.1, dm), p));
+      if (dm > 0 && p < 0.05) gt = Math.min(gt, lerp(gt, lerp(4, 74, U.smooth(0.15, 0.8, -p)) * DEG, dm)); // (feathering: the climb out of a dive grows with the push) // pushing the bar in is a dive angle like the stunt wing: held as long as you hold it, not just until a target speed is reached
       // Pitch damping (Jay, 2026-12-18: "less bobble heady to control, especially pitch, especially on PC"): with the bar back near neutral
       // after a dive or a push-out the nose used to swing well past the trim glide (a dive let go zoomed ~15 deg above it, a push-out let go
       // dropped ~11 deg below) and then crept back. The target now leans against the speed's rate of change (speeding up: nose a bit higher,

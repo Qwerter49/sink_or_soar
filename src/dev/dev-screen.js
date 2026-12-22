@@ -36,6 +36,23 @@
       if (on && !el) { el = document.createElement('div'); el.id = 'fpsMeter'; el.className = 'devOnly'; el.style.cssText = 'position:fixed;left:6px;top:6px;z-index:99;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;pointer-events:none'; document.body.appendChild(el); ts = []; last = 0; requestAnimationFrame(tick); }
       else if (!on && el) { el.remove(); el = null; } };
     box.addEventListener('change', () => set(box.checked)); set(store.get('fpsMeter') === '1'); }
+  // Helmet cam buttons (Jay, Build 438: tilt; Build 455: also field of view, forward / back and up / down). Dev only, on the left edge. Each row
+  // shows its value from today's setting (SW.helmetTilt, render/camera.js); RESET puts all four back. Camera only, not the flying.
+  { const box = $('optHelmTilt'); let el = null;
+    const ROWS = [['deg', 'TILT', 2, v => `${v > 0 ? '+' : ''}${v}° ${v > 0 ? 'down' : v < 0 ? 'up' : ''}`, 'down', 'up'], ['fov', 'FOV', 2, v => `${v > 0 ? '+' : ''}${v}°`, 'wider', 'narrower'],
+      ['fwd', 'FWD', 1, v => `${v > 0 ? '+' : ''}${v} in`, 'forward', 'back'], ['up', 'HIGH', 1, v => `${v > 0 ? '+' : ''}${v} in`, 'up', 'down']];
+    const show = () => { if (el) ROWS.forEach(([k, , , f]) => { el.querySelector('[data-v=' + k + ']').textContent = f(SW.helmetTilt[k]); }); };
+    const set = on => { store.set('helmTiltBtns', on ? '1' : '0'); box.checked = on;
+      if (on && !el) { el = document.createElement('div'); el.id = 'helmTilt'; el.className = 'devOnly';
+        el.style.cssText = 'position:fixed;left:6px;top:30%;z-index:30;display:flex;flex-direction:column;gap:4px;font:600 11px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.35);padding:5px;border-radius:8px';
+        el.innerHTML = ROWS.map(([k, n, , , p, m]) => `<div style="display:flex;align-items:center;gap:4px"><button data-k="${k}" data-d="-1" aria-label="Helmet cam ${n} ${m}">−</button><span style="width:74px;text-align:center">${n}<br><b data-v="${k}"></b></span><button data-k="${k}" data-d="1" aria-label="Helmet cam ${n} ${p}">+</button></div>`).join('')
+          + '<button data-reset="1" style="height:26px">RESET</button>';
+        el.querySelectorAll('button').forEach(b => { b.style.cssText += ';min-width:34px;height:' + (b.dataset.reset ? 26 : 34) + 'px;border-radius:7px;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:15px';
+          b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); if (b.dataset.reset) SW.helmetTilt.reset(); else { const r = ROWS.find(x => x[0] === b.dataset.k); SW.helmetTilt.step(+b.dataset.d * r[2], r[0]); } show(); });
+          b.addEventListener('click', e => e.stopPropagation()); });
+        el.addEventListener('pointerdown', e => e.stopPropagation()); document.body.appendChild(el); show(); }
+      else if (!on && el) { el.remove(); el = null; } };
+    box.addEventListener('change', () => set(box.checked)); set(store.get('helmTiltBtns') === '1'); }
   // starting from the menu / pausing the flight closes the dev screen itself
   $('btnDevFinal2').addEventListener('click', () => { scr.hidden = true; });
   $('btnDevFinal').addEventListener('click', () => { scr.hidden = true; });

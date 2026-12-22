@@ -138,10 +138,23 @@
   const _hlQ = new THREE.Quaternion(), _hlD = new V3(), _hlU = new V3(), _hlR = new V3();
   const helmetQ = new THREE.Quaternion(0, 0, 0, 2); // (w = 2: not set yet)
   const _hpQ = new THREE.Quaternion(0, 0, 0, 2); // the attitude the head's position hangs from (lags pitch and bank a little)
+  // Helmet tilt (Jay, Build 438): the view sits 5 deg lower by default, and a dev option adds HUD buttons that step it further (SW.helmetTilt.deg,
+  // + = down toward the ground, saved). Camera only: nothing in the flight reads it.
+  // (Jay, Build 455) The same dev panel also sets the helmet cam's field of view (fov, degrees added to today's), and moves the eye forward /
+  // back (fwd, inches, + = forward) and up / down (up, inches, + = up) from today's spot. Camera only: nothing here touches the flying.
+  const HT_LIM = { deg: [-20, 30], fov: [-20, 20], fwd: [-12, 12], up: [-12, 12] };
+  // (Jay, Build 456: "+10 degrees down, +10 degrees FOV, +1 inch forward ... the standard now for everybody") Those are now the built-in view
+  // (HELM_BASE), so the panel reads 0 there. Its offsets are saved under new names (…2), so values saved by Build 455's panel (Jay's own
+  // +10 / +10 / +1 among them) are not added on top again; RESET returns to the new default.
+  const HELM_BASE = { deg: 15, fov: 10, fwd: 1 }; // tilt down (deg, was 5), FOV added (deg), eye forward (inches) from the Build 438 spot
+  const HT_KEY = { deg: 'helmetTilt2', fov: 'helmetFov2', fwd: 'helmetFwd2', up: 'helmetUp2' };
+  const helmetTilt = SW.helmetTilt = { deg: +(store.get(HT_KEY.deg) || 0) || 0, fov: +(store.get(HT_KEY.fov) || 0) || 0, fwd: +(store.get(HT_KEY.fwd) || 0) || 0, up: +(store.get(HT_KEY.up) || 0) || 0,
+    step(d, k = 'deg') { this[k] = clamp(Math.round((this[k] + d) * 10) / 10, HT_LIM[k][0], HT_LIM[k][1]); store.set(HT_KEY[k], String(this[k])); },
+    reset() { for (const k in HT_LIM) { this[k] = 0; this.step(0, k); } } };
   function helmetView(dt) {
     // On the ramp run and the first seconds of the launch dive the head looks a further 10 deg down the ramp (Jay, 2026-12-17), easing out by ~2.5 s.
     const lnod = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(0.6, 2.5, S.airT) : 0;
-    const yw = camLook.yawS, pt = camLook.pitS - 10 * DEG * lnod;
+    const yw = camLook.yawS, pt = camLook.pitS - 10 * DEG * lnod - (HELM_BASE.deg + helmetTilt.deg) * DEG;
     // The head hangs with the pilot: it moves with the weight shift and the bar (helmetEyeLocal, glider-model.js), past the base tube when
     // pulled in, and the glider, its bar and wing, moves around it. The neck turns the head a little sideways.
     // Less "bobble head" (Jay, 2026-12-18, "especially pitch, especially on PC"): the eye hangs 1.3 m under the keel, so every pitch twitch of
@@ -155,6 +168,7 @@
     // so take the eye from the body itself, blended in as the pilot comes upright. Never below the ground.
     const upK = 1 - U.smooth(0.2, 0.9, S.pose || 0);
     if (upK > 0.001) { glider.updateMatrixWorld(true); _hlR.set(0, -0.2, -1.05); body.localToWorld(_hlR); _hp.lerp(_hlR, upK); }
+    _hp.add(_hlR.set(0, helmetTilt.up * 0.0254, -(HELM_BASE.fwd + helmetTilt.fwd) * 0.0254).applyQuaternion(glider.quaternion)); // (dev, Build 455: the eye moved forward / up, inches, prone and upright)
     const gy = E.groundAt(_hp.x, _hp.z) + 0.5; if (_hp.y < gy) _hp.y = gy;
     _hlD.copy(_f); _hlU.copy(_u); _hlR.copy(_r);
     _hlQ.setFromAxisAngle(_u, -yw); _hlD.applyQuaternion(_hlQ); _hlR.applyQuaternion(_hlQ); // turn
@@ -168,7 +182,7 @@
     // The head steadies the view a little (Jay, 2026-12-13): it follows the wing's every twitch only over ~0.1 s, so turbulence and key taps no longer jerk it.
     if (helmetQ.w === 2 || dt <= 0) helmetQ.copy(camera.quaternion); else if (visFastK > 0.005) visSlerp(helmetQ, camera.quaternion, 1 - Math.exp(-dt * lerp(11, 3.5, visFastK))); else helmetQ.slerp(camera.quaternion, 1 - Math.exp(-dt * 11)); // (5x / 10x: much steadier, Jay 2026-12-16)
     camera.quaternion.copy(helmetQ);
-    const hf = clamp(74 + (feelV() - 17) * 0.45, 72, 95) - 7 * SW.gf.load + 5 * SW.gf.float; // (g-force: the view narrows under load, widens when light)
+    const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (8 deg narrower than before, so the bar shows more: Jay, Build 438) // (g-force: the view narrows under load, widens when light)
     if (Math.abs(camera.fov - hf) > 0.05) { camera.fov = lerp(camera.fov, hf, Math.min(1, dt * 3)); camera.updateProjectionMatrix(); }
   }
   function updateStreaks() {

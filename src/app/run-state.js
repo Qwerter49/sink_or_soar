@@ -24,7 +24,7 @@
     S.pos.set(sx, S.launchG + 2.7, sz); updateWind(); newLaunchCycle(); placeStreamer();
     const yaw = Math.atan2(-S.heading.x, -S.heading.z);
     S.lA = S.lA || 0; S.q.setFromEuler(new THREE.Euler(runAtt() * DEG, yaw, 0, 'YXZ')); // already at the launch attitude on the ramp (Jay: no snap on the first tap)
-    S.vdir.copy(S.heading); S.upright = false; S.v = 0; S.runD = 0; S.airT = 0; S.vario = 0; S.lift = 0; S.prevV = 0; S.climb = 0; S.maxV = 0; S.prox = 99; S.agl = 0; S.loopAcc = 0; S.rollAcc = 0; S.loopOn = false; S.vHold = 0; S.vPeak = 0; S.stallT = 0; S.pose = 0; S.stalled = false; S.spin = 0; S.spinRec = 0; S.spinAcc = 0; S.diveT = 0; S.pushT = 0; S.vhRel = 0; S.ldT0 = 0; S.runAtt = null; S.runVy = 0; S.pdT = 0; S.pushMem = 0; S.pdK = 0; S.lightSt = 0; S.lightStall = false; S.swoopDive = false; S.acroT = 0; S.rkK = 0; S.ldT = 0; S.lwK = 0; S.rollOn = false; woReset();
+    S.vdir.copy(S.heading); S.upright = false; S.v = 0; S.runD = 0; S.airT = 0; S.vario = 0; S.lift = 0; S.prevV = 0; S.climb = 0; S.maxV = 0; S.prox = 99; S.agl = 0; S.loopAcc = 0; S.rollAcc = 0; S.loopOn = false; S.vHold = 0; S.vPeak = 0; S.stallT = 0; S.pose = 0; S.stalled = false; S.spin = 0; S.spinRec = 0; S.spinAcc = 0; S.diveT = 0; S.pushT = 0; S.dvMem = 0; S.vhRel = 0; S.ldT0 = 0; S.runAtt = null; S.runVy = 0; S.pdT = 0; S.pushMem = 0; S.pdK = 0; S.lightSt = 0; S.lightStall = false; S.swoopDive = false; S.acroT = 0; S.rkK = 0; S.ldT = 0; S.lwK = 0; S.rollOn = false; woReset();
     snapCamera();
   }
   /* Spectator mode (src/modes/spectate.js): following another pilot. from = the state you left (ready, flying, landed, crashed), i = the pilot,

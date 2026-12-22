@@ -10,8 +10,10 @@
   // Sim speed buttons (bottom right): 2x, 5x and 10x each toggle between 1x and their own speed; pressing one turns the other off.
   let simSpeed = 1;
   const speedBtns = [[$('btnSpeed2'), 2], [$('btnSpeed5'), 5], [$('btnSpeed10'), 10]];
+  // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
+  SW.setSimSpeed = k => { simSpeed = k; for (const [bb, kk] of speedBtns) { bb.classList.toggle('fast', simSpeed === kk); bb.setAttribute('aria-pressed', String(simSpeed === kk)); } };
   for (const [b, k] of speedBtns) {
-    const flip = () => { simSpeed = simSpeed === k ? 1 : k; for (const [bb, kk] of speedBtns) { bb.classList.toggle('fast', simSpeed === kk); bb.setAttribute('aria-pressed', String(simSpeed === kk)); } };
+    const flip = () => { SW.setSimSpeed(simSpeed === k ? 1 : k); };
     // Toggle on the press itself (Jay, 2026-12-10): with another finger already on the screen flying, phones often send no click for a second
     // touch, so the button acted dead while turning. A click with no pointer press (keyboard Enter/Space) still works.
     b.addEventListener('pointerdown', e => { e.stopPropagation(); e.preventDefault(); flip(); });
@@ -34,7 +36,7 @@
       else if (state === 'launch') { elapsed += dt; stepLaunch(dt); }
       else if (state === 'flying' || state === 'finished') {
         if (state === 'flying') { elapsed += dt; flogStep(dt); } // the flight log for the post-flight analysis (src/ui/analysis.js)
-        step(dt); SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
+        step(dt); if (SW.towStep) SW.towStep(dt); SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
         if (measureProx() < 0) { if (canLand()) land(); else crash(); }
         else if (state === 'flying') { updateScore(dt); checkGates(); collectPickups(); updateXC(); rumble(dt); updateHint(); }
       }

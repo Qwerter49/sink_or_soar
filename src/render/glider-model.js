@@ -51,7 +51,7 @@
      slides it back, as the body swings on the hang strap. Sideways it follows the weight shift. Scales with the glider's control frame. */
   function helmetEyeLocal(out) {
     const p = (S.eyeP != null ? S.eyeP : input.pitch || 0) * (S.pose || 0), barZ = -1.05 * rig.scale.z;
-    return out.set(body.position.x, -1.3, barZ + 0.45 - (p > 0 ? 0.6 * p : 0.3 * p));
+    return out.set(body.position.x, -1.3, barZ + 0.45 + 0.065 - (p > 0 ? 0.6 * p : 0.3 * p)); // (+0.065: the eye 2.5 in further back, Jay Build 438)
   }
   (() => {
     const NS = 12, NCH = 5, pos = [], uv = [], idx = [];
@@ -82,6 +82,14 @@
       BL, new V3(-SPAN * 0.55, -0.1, -0.85), BR, new V3(SPAN * 0.55, -0.1, -0.85), BL, new V3(0, 0.08, 0.9), BR, new V3(0, 0.08, 0.9)]);
     FRAME.wires = new THREE.LineSegments(wires, new THREE.LineBasicMaterial({ color: 0x3a414c, transparent: true, opacity: 0.6 }));
     rig.add(FRAME.wires);
+    // Kingpost and top wires (Jay, 2026-12-22): the Falcon and Sport 3 have them; the RX is topless and the stunt wing keeps its look.
+    const KT = new V3(0, 1.05, -0.4), king = new THREE.Group();
+    king.add(rod(new V3(0, 0.12, -0.4), KT, 0.03, carbon));
+    king.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([KT, new V3(0, 0, -2.45), KT, new V3(0, 0.12, 0.92),
+      KT, new V3(-SPAN * 0.55, -0.05, -0.9), KT, new V3(SPAN * 0.55, -0.05, -0.9)]), FRAME.wires.material));
+    rig.add(king); FRAME.king = king;
+    SW.setKing = k => { king.visible = k === 'falcon' || k === 'sport'; };
+    SW.setKing(typeof GL !== 'undefined' && GL ? GL.key : '');
     const pod = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 12), podMat); pod.scale.set(0.32, 0.34, 1.15); pod.position.set(0, 0, 0.05); pod.castShadow = true; body.add(pod);
     const stripe = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 8), stripeMat); stripe.scale.set(0.33, 0.12, 0.9); stripe.position.set(0, 0.1, 0.1); body.add(stripe);
     const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), helmetMat); helmet.position.set(0, 0.08, -1.25); body.add(helmet);

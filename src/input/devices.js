@@ -63,6 +63,10 @@
   const FLYKEYS = /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space)$/;
   window.addEventListener('keydown', e => { const c = keyName(e); keys[c] = true; if (c in VG_KEYS && !e.repeat && !(e.target && /input|textarea/i.test(e.target.tagName))) setVG(VG_KEYS[c]); if (FLYKEYS.test(c) && !(e.target && /input|textarea/i.test(e.target.tagName))) e.preventDefault(); if (c === 'Space' && !e.repeat && !(e.target && /input|textarea/i.test(e.target.tagName))) launchTap(); if ((c === 'Escape' && state !== 'watch') || c === 'KeyP') togglePause(); /* (Esc while watching another pilot goes back to your glider: src/modes/spectate.js) */ if (c === 'KeyC' && !(e.target && /input|textarea/i.test(e.target.tagName))) toggleCam(); }, true);
   window.addEventListener('keyup', e => { keys[keyName(e)] = false; }, true);
+  // After a flight (Jay, Build 453: "launch again off of one button"): Space or Enter on the results screen launches again, unless another
+  // button there has the focus (then Enter presses that one, as usual). On the controller A does it (LAUNCH AGAIN has the focus first).
+  window.addEventListener('keydown', e => { if (e.repeat || !/^(Space|Enter|NumpadEnter)$/.test(e.code)) return; const r = document.getElementById('result'), a = document.getElementById('btnAgain'), f = document.activeElement;
+    if (!r || r.hidden || !a || a.hidden || (f && f !== a && f !== document.body && r.contains(f)) || (f === a && e.code !== 'Space')) return; /* another focused button keeps its keys; a focused LAUNCH AGAIN takes Enter itself (Space is held for the flight keys) */ e.preventDefault(); a.click(); });
   window.addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   document.addEventListener('visibilitychange', () => { for (const k in keys) keys[k] = false; });
   const dz = (v, d) => Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d);
@@ -102,6 +106,7 @@
      Every path goes through here: touch, tilt, two thumbs, controller and roll key taps (keys hit the curve at 50%+, so they are unchanged). */
   const rcPow = {}, rcN = e => rcPow[e] || (rcPow[e] = Math.log((0.5 - 0.375 * e - 0.5 * RC.fine) / (1 - RC.fine)) / Math.log(0.5));
   const rcExpo = (v, e) => { const a = Math.min(1, Math.abs(v)); if (!(e > 0)) return Math.sign(v) * a; return Math.sign(v) * (RC.fine * a + (1 - RC.fine) * Math.pow(a, rcN(e))); };
+  const PAD_FINE = 0.04, padN = {}, padExpo = (v, e) => { const a = Math.min(1, Math.abs(v)); if (!(e > 0)) return Math.sign(v) * a; const n = padN[e] || (padN[e] = Math.log((0.5 - 0.375 * e - 0.5 * PAD_FINE) / (1 - PAD_FINE)) / Math.log(0.5)); return Math.sign(v) * (PAD_FINE * a + (1 - PAD_FINE) * Math.pow(a, n)) * lerp(0.4, 1, U.smooth(0, 0.25, a)); }; // (Build 446: the first nudge past the deadzone 60% softer, back to the same curve by a quarter of the stick's travel)
   const barV = { r: 0, p: 0 }; // bar velocity per axis (shared by the move-out and release springs)
   function barSpring(ax, v, t, W, cap, dt) {
     for (let i = 0, n = Math.max(1, Math.ceil(dt / 0.01)), h = dt / n; i < n; i++) {
@@ -118,9 +123,23 @@
      difficult"): the bar eases back to trim on a slow, well damped spring. It starts gently (no jump at release), takes about 2 s (roll) to
      2.5 s (pitch), and does not swing past trim. Low down (final approach, upright) it is slower again. Keys, touch and tilt. */
   function relSpring(ax, v, t, dt) {
-    if (ax === 'p') input.rel = 0.15; // (the sim: the bar is on its way back, not a fresh pull-in: src/sim/flight.js vHold)
+    if (ax === 'p') bar.letGo = 0.15; // (the sim: the bar is on its way back, not a fresh pull-in: src/sim/flight.js vHold)
     const low = S.upright || (S.agl || 999) < 60 ? 0.85 : 1;
     return barSpring(ax, v, t, (ax === 'r' ? 2.6 : 3.4) * low, 0, dt); // critically damped, no overshoot: ~1.8 s (roll) / ~1.4 s (pitch) to 95%
+  }
+  /* One bar filter (SOS-23, epic 4 step 2). The bar moves in one of four ways, picked here and nowhere else:
+     - let go (stick, keys or thumb back at centre): the slow release spring above (unchanged timing);
+     - easing back while still holding (smaller input on the same side): a quick spring, about 0.35 s to 90%, so a held correction that is
+       eased off follows the thumb instead of hanging on the 1.4-1.8 s release spring (Build 449 and before);
+     - moving out or reversing: the move-out spring (stiffer for big steps and flicks; keys also capped in speed);
+     - on the run, or at 5x / 10x: a plain first-order follow (k per frame), as before. */
+  const EASE_W = 11; // critically damped: 90% of the step in ~0.35 s
+  function barFilter(ax, v, t, mode, kb, k, dt, sn) {
+    if (mode) return lerp(v, t, k);
+    if (t === 0) return relSpring(ax, v, t, dt);
+    if (Math.abs(t) < Math.abs(v) - 1e-3 && Math.sign(t) === Math.sign(v)) return barSpring(ax, v, t, EASE_W, kb ? (ax === 'r' ? RC.kbCapR : RC.kbCapP) : 0, dt);
+    const r = ax === 'r';
+    return outSpring(ax, v, t, kb ? (r ? RC.kbR : RC.kbP) : (r ? RC.outR : RC.outP), kb ? (r ? RC.kbCapR : RC.kbCapP) : 0, dt, sn);
   }
 
   /* ---------- Gamepad (PC, Jay 2026-12-18; GameSir Nova = standard XInput layout) ----------
@@ -135,16 +154,79 @@
   const bar2On = () => hands.on && devOn();
   const coarse = !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const syncBar2 = () => { document.body.classList.toggle('bar2', bar2On()); document.body.classList.toggle('coarse', coarse); };
-  const handMix = (uL, uR) => ({ r: clamp(uR - uL, -1, 1), p: (uL + uR) / 2 }); // hand values are 'up' amounts (key Up / W, drag up); right hand up more than left rolls right // up = same as W (+1). Right hand pushed out more than the left rolls right.
+  // (SOS-22) Returns bar values: both hands up (pushed out) = p < 0; one hand pushed out further turns you away from it, as on a real bar
+  // (right hand out shifts your weight left): r = uL - uR. Every caller adds r and p as they are (thumbs, two-hand keys, twin stick).
+  const handMix = (uL, uR) => ({ r: clamp(uL - uR, -1, 1), p: -(uL + uR) / 2 }); // hand values are 'up' amounts (key Up / W, drag up); right hand up more than left rolls right // up = same as W (+1). Right hand pushed out more than the left rolls right.
   const pad = { on: false, name: '', x: 0, y: 0, lx: 0, ly: 0, rx: 0, ry: 0, act: 0, look: false, prev: [], sens: store.get('padSens') || 'normal', twin: store.get('padTwin') === '1' };
-  const twinOn = () => pad.twin && devOn();
+  const twinOn = () => pad.twin; // (Jay, Build 439: controller options, twin stick included, are in SETTINGS for everyone, no longer dev only)
   const PAD_EXPO = { soft: 1.35, normal: 1, sharp: 0.6 }, PAD_DZ = 0.12;
-  const padDz = (x, y) => { const m = Math.hypot(x, y); if (m < PAD_DZ) return [0, 0]; const k = Math.min(1, (m - PAD_DZ) / (1 - PAD_DZ)) / m; return [x * k, y * k]; };
+  // (Jay, Build 444: "the largest input on the sticks should be more significant") Past 88% of the throw counts as full, and the round
+  // stick gate is squared off, so a diagonal (pull in and bank together) reaches full on both axes instead of ~70% each.
+  const PAD_OUT = 0.88;
+  const padDz = (x, y) => { const m = Math.hypot(x, y); if (m < PAD_DZ) return [0, 0]; const mm = Math.min(1, (m - PAD_DZ) / (PAD_OUT - PAD_DZ)), sq = m / Math.max(Math.abs(x), Math.abs(y)); return [clamp(x / m * mm * sq, -1, 1), clamp(y / m * mm * sq, -1, 1)]; };
   const padToast = t => { let d = document.getElementById('padToast'); if (!d) { d = document.createElement('div'); d.id = 'padToast'; d.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);background:rgba(0,0,0,.72);color:#fff;padding:8px 16px;border-radius:8px;font:14px system-ui,sans-serif;z-index:99;pointer-events:none;transition:opacity .4s'; document.body.append(d); } d.textContent = t; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(() => { d.style.opacity = 0; }, 2600); };
   let padRaf = 0;
-  function padPick() { const l = navigator.getGamepads ? navigator.getGamepads() : []; for (const g of l) if (g && g.connected && g.mapping === 'standard') return g; return null; }
+  /* Non-standard controllers (Jay, 2026-12-22: his pad over Bluetooth on an Android tablet said "needs the standard layout"; on PC with
+     its dongle it is standard). Any connected pad is now used. One with the standard layout is read as it is; any other is read through a
+     button map: a saved one (SETTINGS > CONTROLLER > Set up buttons, kept per controller name) or, until then, the same numbers as
+     standard. padPick returns a standard-shaped view, so everything below reads the pad the same way. */
+  const PAD_SLOTS = [['Left stick: push RIGHT', 'ax0'], ['Left stick: push DOWN', 'ax1'], ['Right stick: push RIGHT', 'ax2'], ['Right stick: push DOWN', 'ax3'],
+    ['A (bottom button)', 0], ['B (right button)', 1], ['X (left button)', 2], ['Y (top button)', 3], ['LB (left bumper)', 4], ['RB (right bumper)', 5],
+    ['LT (left trigger)', 6], ['RT (right trigger)', 7], ['Back / Select', 8], ['Start / Menu', 9], ['D-pad UP', 12], ['D-pad DOWN', 13], ['D-pad LEFT', 14], ['D-pad RIGHT', 15]];
+  const padMapKey = g => 'padMap:' + (g.id || '').slice(0, 80);
+  const padMaps = {}, padMapOf = g => { const k = padMapKey(g); if (!(k in padMaps)) { try { padMaps[k] = JSON.parse(store.get(k) || 'null'); } catch (e) { padMaps[k] = null; } } return padMaps[k]; };
+  const srcVal = (g, c) => { // a mapped control's value 0..1: a button, or an axis moved from rest toward where it was when set up
+    if (c == null) return 0;
+    if (typeof c === 'number') { const b = g.buttons[c]; return b ? (b.value || (b.pressed ? 1 : 0)) : 0; }
+    const v = g.axes[c.a]; if (v == null) return 0;
+    if (Math.abs(c.rest) > 1.05) return Math.abs(v - c.at) < 0.15 ? 1 : 0; // a hat switch (one axis for the whole D-pad)
+    return clamp((v - c.rest) / ((c.at - c.rest) || 1), 0, 1);
+  };
+  function padView(g) {
+    const m = padMapOf(g);
+    if (!m && g.mapping === 'standard') return g;
+    const axes = [0, 1, 2, 3].map(i => { const c = m && m['ax' + i]; return c ? clamp((g.axes[c.a] - (c.mid || 0)) * Math.sign(c.at - c.rest), -1, 1) || 0 : g.axes[i] || 0; });
+    const buttons = [];
+    for (let i = 0; i < 17; i++) { const c = m ? m[i] : i, v = m ? srcVal(g, c) : srcVal(g, i); buttons.push({ pressed: v > 0.5, value: v }); }
+    return { id: g.id, index: g.index, connected: true, mapping: 'standard', axes, buttons, vibrationActuator: g.vibrationActuator, raw: g };
+  }
+  function padRaw() { const l = navigator.getGamepads ? navigator.getGamepads() : []; let any = null; for (const g of l) { if (!g || !g.connected) continue; if (g.mapping === 'standard') return g; any = any || g; } return any; }
+  function padPick() { const g = padRaw(); return g ? padView(g) : null; }
+  /* Set up buttons: press each control in turn (on-screen Skip / Cancel / Clear). Saved for this controller's name. */
+  const padWiz = { on: false };
+  function padSetup() {
+    const g0 = padRaw(); if (!g0) { padToast('No controller found. Press a button on it first.'); return; }
+    const box = document.createElement('div'); box.id = 'padWiz';
+    box.style.cssText = 'position:fixed;inset:0;z-index:99;background:rgba(0,0,0,.82);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:600 18px system-ui;text-align:center;padding:20px';
+    box.innerHTML = '<div id="padWizT"></div><div id="padWizS" style="font-weight:400;font-size:14px;opacity:.75"></div><div style="display:flex;gap:10px"><button id="padWizSkip">SKIP</button><button id="padWizClear">USE DEFAULT</button><button id="padWizX">CANCEL</button></div>';
+    document.body.append(box);
+    const map = {}, snap = g => ({ a: Array.from(g.axes), b: g.buttons.map(b => b.pressed) });
+    let i = 0, rest = null, wait = true;
+    const show = () => { $('padWizT').textContent = (i + 1) + ' / ' + PAD_SLOTS.length + ': ' + PAD_SLOTS[i][0]; $('padWizS').textContent = 'Controller: ' + (g0.id || '').slice(0, 60); };
+    const end = msg => { padWiz.on = false; box.remove(); if (msg) padToast(msg); };
+    const next = () => { i++; wait = true; if (i >= PAD_SLOTS.length) { const k = padMapKey(g0); store.set(k, JSON.stringify(map)); padMaps[k] = map; end('Buttons saved for this controller'); } else show(); };
+    $('padWizSkip').onclick = next; $('padWizX').onclick = () => end('Button setup cancelled');
+    $('padWizClear').onclick = () => { const k = padMapKey(g0); store.set(k, ''); padMaps[k] = null; end('Controller back to its default layout'); };
+    padWiz.on = true; show();
+    const loop = () => {
+      if (!padWiz.on) return; requestAnimationFrame(loop);
+      const l = navigator.getGamepads ? navigator.getGamepads() : [], g = l[g0.index]; if (!g) return;
+      const s = snap(g);
+      if (wait) { if (s.b.every(x => !x) && (!rest || s.a.every((v, j) => Math.abs(v - rest.a[j]) < 0.3))) { wait = false; rest = rest || s; } return; } // everything let go: start listening
+      const bi = s.b.findIndex((x, j) => x && !rest.b[j]);
+      let ai = -1, dv = 0.5; s.a.forEach((v, j) => { const d = Math.abs(v - rest.a[j]); if (d > dv) { dv = d; ai = j; } });
+      const slot = PAD_SLOTS[i][1];
+      if (typeof slot === 'string') { if (ai < 0) return; map[slot] = { a: ai, rest: 0, mid: 0, at: Math.sign(s.a[ai] - rest.a[ai]) }; } // a stick: its axis and which way is right / down
+      else if (bi >= 0) map[slot] = bi;
+      else if (ai >= 0) map[slot] = { a: ai, rest: rest.a[ai], at: s.a[ai] }; // a trigger or D-pad that reads as an axis
+      else return;
+      next();
+    };
+    requestAnimationFrame(loop);
+  }
   const padSync = () => { const e = document.getElementById('padStat'); if (e) e.textContent = pad.on ? 'Connected: ' + pad.name : 'No controller found. Press a button on it.'; };
   function padTick() {
+    if (padWiz.on) { padRaf = requestAnimationFrame(padTick); return; } // setting up buttons: the pad does nothing else
     const g = padPick();
     if (!g) { pad.on = false; pad.x = pad.y = pad.lx = pad.ly = pad.rx = pad.ry = 0; padRaf = 0; padSync(); return; }
     padRaf = requestAnimationFrame(padTick);
@@ -156,38 +238,104 @@
     let lx = R[0], ly = R[1];
     if (twinOn()) { lx = (dRt ? 1 : 0) - (dLf ? 1 : 0); ly = (dDn ? 1 : 0) - (dUp ? 1 : 0); }
     if (camLook.id === null && (lx || ly)) { camLook.yaw = clamp(lx * 1.2, -1.2, 1.2); camLook.pit = clamp(-ly * 1.2, -1.2, 1.2); pad.look = true; }
-    pad.act = (L[0] || L[1] || (twinOn() && R[1])) ? 1 : 0;
+    pad.act = (L[0] || L[1] || (twinOn() && (R[0] || R[1]))) ? 1 : 0;
     const press = [];
     for (let i = 0; i < 16; i++) { const d = b(i); press[i] = d && !pad.prev[i]; pad.prev[i] = d; }
-    if (press[0]) { if (state === 'paused') togglePause(); else launchTap(); }                       // A
+    if (padMenu(b, press, L)) return; // a menu or screen is open: the controller moves through it (below)
+    if (press[0]) { if (state === 'paused') togglePause(); else launchTap(); }                       // A (tap: run, prone, upright, flare)
+    // (Jay, Build 438) Hold A for 5x and B for 10x, only while held. A tap on A still runs, goes prone, upright and flares, so the hold
+    // counts only after 0.3 s, flying prone (never on the run, just off launch upright, or upright on final). B still resumes from pause.
+    { const dt = 1 / 60; pad.hA = b(0) ? (pad.hA || 0) + dt : 0; pad.hB = b(1) ? (pad.hB || 0) + dt : 0;
+      const want = state === 'flying' && !S.upright ? (pad.hB > 0.3 ? 10 : pad.hA > 0.3 ? 5 : 0) : 0;
+      if (want && pad.held !== want) { if (!pad.held) pad.was = simSpeed; pad.held = want; SW.setSimSpeed(want); }
+      else if (!want && pad.held) { pad.held = 0; SW.setSimSpeed(pad.was || 1); } }
     if (press[9] || (press[1] && state === 'paused')) { if (!document.getElementById('menu').hidden) { /* menus: leave to the mouse */ } else togglePause(); } // Start; B resumes
     if (press[2] && state !== 'paused') toggleCam();                                                // X
     if (press[3] && state === 'flying' && state !== 'paused') { /* Y: reserved */ }
     if (press[8]) { const hb = document.getElementById('btnHowPause'); if (state === 'paused' && hb) hb.click(); }  // Back: How to fly (from pause)
     if (state === 'flying' || state === 'ready' || state === 'launch') {
-      if (press[4]) setVG(vgS.target - 0.25);                                                       // LB looser
-      if (press[5]) setVG(vgS.target + 0.25);                                                       // RB tighter
-      if (!twinOn()) { if (press[12]) document.getElementById('btnSpeed5').click(); if (press[13]) document.getElementById('btnSpeed10').click(); }
+      if (press[4]) setVG(vgS.target - 0.25);                                                       // LB: one click looser (a quarter)
+      if (press[5]) setVG(vgS.target + 0.25);                                                       // RB: one click tighter
+      // LT / RT held (Jay, Build 443): the VG runs looser / tighter for as long as the trigger is held, like pulling the rope; a full
+      // squeeze goes end to end in about 2.5 s, a light squeeze slower.
+      { const now = performance.now(), fdt = Math.min(0.05, ((now - (pad.tVG || now)) / 1000)), tv = i => (g.buttons[i] && g.buttons[i].value) || 0; pad.tVG = now;
+        if (tv(6) > 0.05) setVG(vgS.target - 0.4 * tv(6) * fdt); if (tv(7) > 0.05) setVG(vgS.target + 0.4 * tv(7) * fdt); }
+      if (!twinOn()) { if (press[12]) document.getElementById('btnSpeed5').click(); if (press[13]) document.getElementById('btnSpeed10').click(); if (press[14]) document.getElementById('btnSpeed2').click(); } // D-pad up 5x, down 10x, left 2x (toggles)
     }
   }
+  /* Menus with the controller (Jay, Build 442: "it should be able to move through the menus"). While any screen is open (main menu,
+     settings, pause, results, HOW TO FLY, HUD settings, bests, dev), the D-pad or left stick moves a highlight to the nearest button
+     that way, A presses it (ticks a box, steps a dropdown), B goes back (or resumes from pause), Start still pauses / resumes. */
+  const PAD_BACK = ['btnHowtoBack', 'btnDevBack', 'btnHudBack', 'btnBoardClose', 'btnResume', 'btnStepBack'];
+  const padVis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
+  let padFoc = null;
+  function padMenu(b, press, L) {
+    const ovs = Array.from(document.querySelectorAll('.overlay')).filter(padVis);
+    if (!ovs.length) { if (padFoc) { padFoc.classList.remove('padFocus'); padFoc = null; } return false; }
+    const ov = ovs[ovs.length - 1]; // the one drawn on top
+    if (press[9]) { if (state === 'paused' || state === 'flying') togglePause(); return true; } // Start
+    const items = Array.from(ov.querySelectorAll('button, a[href], input, select, [role=radio], [tabindex]:not([tabindex="-1"])')).filter(e => padVis(e) && !e.disabled);
+    if (!items.length) return true;
+    if (!items.includes(padFoc)) { if (padFoc) padFoc.classList.remove('padFocus'); padFoc = (items.includes(document.activeElement) && document.activeElement) || items.find(e => e.getAttribute('aria-checked') === 'true') || items[0]; /* (Build 453: start where the page put focus, e.g. LAUNCH AGAIN after a flight) */ padFoc.classList.add('padFocus'); padFoc.focus({ preventScroll: true }); }
+    // direction: D-pad edges, or the left stick past 60% with repeat every 0.25 s
+    const now = performance.now(); let dx = 0, dy = 0;
+    if (press[12]) dy = -1; else if (press[13]) dy = 1; else if (press[14]) dx = -1; else if (press[15]) dx = 1;
+    else if (Math.hypot(L[0], L[1]) > 0.6) { if (!pad.navT || now - pad.navT > 250) { pad.navT = now; if (Math.abs(L[0]) > Math.abs(L[1])) dx = Math.sign(L[0]); else dy = Math.sign(L[1]); } } else pad.navT = 0;
+    if (dx || dy) {
+      const r0 = padFoc.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2; let best = null, bd = 1e9;
+      for (const e of items) { if (e === padFoc) continue; const r = e.getBoundingClientRect(), ex = r.left + r.width / 2 - cx, ey = r.top + r.height / 2 - cy, along = ex * dx + ey * dy, across = Math.abs(ex * dy) + Math.abs(ey * dx);
+        if (along <= 2) continue; const d = along + 2.5 * across; if (d < bd) { bd = d; best = e; } }
+      if (best) { padFoc.classList.remove('padFocus'); padFoc = best; padFoc.classList.add('padFocus'); padFoc.focus({ preventScroll: true }); padFoc.scrollIntoView({ block: 'nearest' }); }
+    }
+    if (press[0]) { // A
+      if (padFoc.tagName === 'SELECT') { padFoc.selectedIndex = (padFoc.selectedIndex + 1) % padFoc.options.length; padFoc.dispatchEvent(new Event('change')); }
+      else padFoc.click();
+    }
+    if (press[1]) { const back = PAD_BACK.map(id => document.getElementById(id)).find(e => padVis(e) && ov.contains(e)); if (back) back.click(); } // B
+    return true;
+  }
+  /* Controller rumble (Jay, Builds 448-449): the controller rumbles exactly when the phone vibrates ("based off what makes the phone
+     vibrate"): every vibrate() call in hud.js and gforce.js also pulses the pad, as long as that pulse. Gamepad vibration API (Chrome /
+     Edge; others may ignore it). SETTINGS > CONTROLLER > Rumble turns it off. */
+  pad.vib = store.get('padVib') !== '0';
+  const padAct = () => { const g = padPick(); return pad.vib && g && g.vibrationActuator && g.vibrationActuator.playEffect ? g.vibrationActuator : null; };
+  function padRumble(strong, weak, ms) { const a = padAct(); if (!a) return; try { a.playEffect('dual-rumble', { startDelay: 0, duration: ms, strongMagnitude: clamp(strong, 0, 1), weakMagnitude: clamp(weak, 0, 1) }).catch(() => {}); } catch (e) { /* unsupported */ } }
+  function padPulse(p) { const on = Array.isArray(p) ? p.filter((_, i) => i % 2 === 0).reduce((a, b) => a + b, 0) : +p || 0; if (on > 0) { pad.pulseT = performance.now() + Math.min(600, on); padRumble(clamp(on / 300, 0.25, 0.9), 0.5, Math.min(600, on)); } }
   function padStart(g) { pad.on = true; pad.name = (g && g.id || 'Controller').replace(/\s*\(.*$/, '').slice(0, 40); padToast('Controller connected: ' + pad.name); padSync(); if (!padRaf) padRaf = requestAnimationFrame(padTick); }
-  window.addEventListener('gamepadconnected', e => { if (e.gamepad.mapping === 'standard') padStart(e.gamepad); else padToast('Controller not supported (needs the standard layout)'); });
+  window.addEventListener('gamepadconnected', e => { padStart(e.gamepad); if (e.gamepad.mapping !== 'standard' && !padMapOf(e.gamepad)) setTimeout(() => padToast('If the buttons are wrong: SETTINGS > CONTROLLER > Set up buttons'), 2500); });
   window.addEventListener('gamepaddisconnected', () => { if (!padPick()) { pad.on = false; padToast('Controller disconnected'); padSync(); if (state === 'flying') togglePause(); } });
   { const g0 = padPick(); if (g0) padStart(g0); }
   for (const id of ['h2L', 'h2R']) { const d = document.createElement('div'); d.id = id; d.append(document.createElement('i')); document.body.append(d); }
   $('optBar2').checked = hands.on; $('optBar2').addEventListener('change', e => { hands.on = e.target.checked; store.set('bar2', hands.on ? '1' : '0'); syncBar2(); });
   new MutationObserver(syncBar2).observe(document.body, { attributes: true, attributeFilter: ['class'] }); syncBar2();
   $('padSens').value = pad.sens; $('padSens').addEventListener('change', e => { pad.sens = e.target.value; store.set('padSens', pad.sens); });
+  $('optPadVib').checked = pad.vib; $('optPadVib').addEventListener('change', e => { pad.vib = e.target.checked; store.set('padVib', pad.vib ? '1' : '0'); });
+  { const b = $('btnPadSetup'); if (b) b.addEventListener('click', padSetup); }
   $('optPadTwin').checked = pad.twin; $('optPadTwin').addEventListener('change', e => { pad.twin = e.target.checked; store.set('padTwin', pad.twin ? '1' : '0'); });
   // Stick -> bar, same expo as touch. Returns {r,p} in the keys' convention (W = +1 pitch).
   function padBar() {
-    const eK = PAD_EXPO[pad.sens] || 1, ex = (v, e) => rcExpo(v, clamp(e * eK, 0, 0.95));
-    if (twinOn()) { const m = handMix(-pad.ly, -pad.ry); return { r: ex(m.r, RC.expoR), p: ex(m.p, m.p < 0 ? RC.expoPush : RC.expoP) }; }
-    const p = -pad.ly; // stick up = +1 = W
-    return { r: ex(pad.lx, RC.expoR), p: ex(p, p < 0 ? RC.expoPush : RC.expoP) };
+    // (Jay, Build 444: the smallest stick inputs a bit smaller still) The stick curve starts at a third of the slope of touch (0.04, was 0.12).
+    const eK = PAD_EXPO[pad.sens] || 1, ex = (v, e) => padExpo(v, clamp(e * eK, 0, 0.95));
+    // Twin stick (Jay, Build 447): the sticks are two hands on one bar, and it takes both to fly it.
+    // - Both sticks sideways shift your weight: both left = a left turn at 90% roll, one stick alone half that.
+    // - Twisting the bar banks harder: left stick down (left hand in) and right stick up (right hand out) = full roll left, which at speed
+    //   goes on into the hard bank, beyond what both sticks left give. The two add up, capped at full.
+    // - Both down = pull in, both up = push out; one stick alone gives half. Opposite up / down cancel in pitch (it is a twist, not a pull).
+    // - The J (both pulled in, then both swept round and up to one side) banks and pushes out together: the wingover entry that way.
+    if (twinOn()) {
+      // (each hand gets the stick curve first, then the hands are mixed, so the mix itself stays linear)
+      const eR = padRollE(), hx = v => ex(v, eR), hy = v => ex(v, v < 0 ? RC.expoPush : RC.expoP);
+      const lat = (hx(pad.lx) + hx(pad.rx)) / 2, twist = (hy(pad.ly) - hy(pad.ry)) / 2;
+      return { r: clamp(0.9 * lat - twist, -1, 1), p: clamp((hy(pad.ly) + hy(pad.ry)) / 2, -1, 1) };
+    }
+    const p = pad.ly; // (SOS-22) stick up = push out (p < 0), like W; stick down = pull in, like S
+    return { r: ex(pad.lx, padRollE()), p: ex(p, p < 0 ? RC.expoPush : RC.expoP) };
   }
+  // (Jay, Build 438: on the controller roll was too sharp in the middle; full stick felt right.) A softer roll curve for the stick:
+  // half stick gives 20% roll (was 29%), and 16% on the run and for the first ~3 s off launch, easing back by 6 s. Full stick is still full.
+  const padRollE = () => { const off = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0; return lerp(0.8, 0.9, off); };
   function readInput(dt) {
-    input.rel = Math.max(0, (input.rel || 0) - dt);
+    bar.letGo = Math.max(0, bar.letGo - dt);
     let r = 0, p = 0;
     let kr = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
     let kp = ((keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0)) * (invertPitch ? -1 : 1); // down arrow / S dives (pull in, p > 0), up arrow / W climbs (push out); owner decision 2026-12-07, fixed 2026-12-20
@@ -234,7 +382,7 @@
       if (uL || uR) { const m = handMix(uL * amtP(keyHold.l), uR * amtP(keyHold.rr)); r = clamp(r + rcExpo(m.r, RC.expoR), -1, 1); p = clamp(p + m.p, -1, 1); b2key = true; }
       const hu = h => { if (h.id === null) return 0; let dy = clamp((h.y - h.y0) / 110, -1, 1); if (invertPitch) dy = -dy; dy = pushK(dy, 1.6); return -(dy < 0 ? rcExpo(dy, RC.expoPush) : rcExpo(dy, RC.expoP)); }; // hand 'up' = drag up
       hands.L.u = hu(hands.L); hands.R.u = hu(hands.R);
-      if (hands.L.id !== null || hands.R.id !== null) { const m = handMix(hands.L.u, hands.R.u); r = clamp(r - rcExpo(m.r, RC.expoR), -1, 1); p = clamp(p - m.p, -1, 1); } // (roll sign flipped for thumbs, Jay: drag up = p < 0 is opposite to the keys, so the pair rolls the other way; drag up = push out = p < 0, like one finger)
+      if (hands.L.id !== null || hands.R.id !== null) { const m = handMix(hands.L.u, hands.R.u); r = clamp(r + rcExpo(m.r, RC.expoR), -1, 1); p = clamp(p + m.p, -1, 1); } // (roll sign flipped for thumbs, Jay: drag up = p < 0 is opposite to the keys, so the pair rolls the other way; drag up = push out = p < 0, like one finger)
       if (coarse) { const a = $('h2L'), c = $('h2R'); if (a) { a.firstChild.style.top = (50 - hands.L.u * 45) + '%'; c.firstChild.style.top = (50 - hands.R.u * 45) + '%'; } }
     }
     if (pad.on && (pad.lx || pad.ly || pad.rx || pad.ry)) { const q = padBar(), g = onRun ? 0.85 : 1, pp = invertPitch ? -q.p : q.p; r = clamp(r + q.r * g, -1, 1); p = clamp(p + pp * g, -1, 1); }
@@ -244,17 +392,18 @@
     r = clamp(r, -1, 1); p = clamp(p, -1, 1);
     const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time: Jay 2026-12-16)
     // Back toward centre (smaller, same side, or let go): the slow release spring. Moving out or reversing: the move-out spring.
-    const back = (v, t) => !fastSim && (Math.abs(t) < Math.abs(v) - 1e-3 && Math.sign(t) !== -Math.sign(v) || t === 0);
+
     if (kr || kp || b2key) keyHold.kb = 0.6; else keyHold.kb = Math.max(0, (keyHold.kb || 0) - dt);
     input.kb = !onRun && !touch.active && keyHold.kb > 0; // the bar is being flown on the keys (PC): wingovers need a firmer entry (src/sim/wingover.js)
     const kbS = keyHold.kb > 0 && !touch.active, sR = kbS ? 0 : snapOf('r', r, input.roll, dt), sP = kbS ? 0 : snapOf('p', p, input.pitch, dt);
-    input.snapR = onRun || fastSim ? 0 : sR; input.snapP = onRun || fastSim ? 0 : sP;
-    if (onRun) { barV.r = barV.p = 0; input.roll = lerp(input.roll, r, k); input.pitch = lerp(input.pitch, p, k); return; }
-    if (fastSim) { barV.r = barV.p = 0; input.roll = lerp(input.roll, r, k); input.pitch = lerp(input.pitch, p, Math.min(1, dt * 5)); return; }
-    // Keyboard in flight (Jay, 2026-12-13: jerky, worst in helmet cam): a key jumps from nothing to its amount, so the bar's travel speed is
-    // also capped on the keys (about 0.4 s to half bank, 0.6 s to a small pitch tap and back).
-    const kb = keyHold.kb > 0 && !touch.active;
-    input.roll = back(input.roll, r) ? relSpring('r', input.roll, r, dt) : outSpring('r', input.roll, r, kb ? RC.kbR : RC.outR, kb ? RC.kbCapR : 0, dt, sR);
-    input.pitch = back(input.pitch, p) ? relSpring('p', input.pitch, p, dt) : outSpring('p', input.pitch, p, kb ? RC.kbP : RC.outP, kb ? RC.kbCapP : 0, dt, sP);
+    // (Jay, Build 446: the first bit of stick input gave a small jerk) A quick thumb onto the stick read as a hard flick and stiffened the
+    // bar; on the controller a small input now gets little of that snap, a big one all of it.
+    const padK = pad.on && pad.act ? (v => U.smooth(0.05, 0.35, Math.abs(v))) : (() => 1);
+    input.snapR = onRun || fastSim ? 0 : sR * padK(r); input.snapP = onRun || fastSim ? 0 : sP * padK(p);
+    // One bar filter (SOS-23, side build): every path (run, 5x/10x, keys, touch, tilt, controller) goes through barFilter.
+    const kb = keyHold.kb > 0 && !touch.active, mode = onRun ? 'run' : fastSim ? 'fast' : null;
+    if (mode) barV.r = barV.p = 0;
+    input.roll = barFilter('r', input.roll, r, mode, kb, k, dt, sR * padK(r));
+    input.pitch = barFilter('p', input.pitch, p, mode, kb, onRun ? k : Math.min(1, dt * 5), dt, sP * padK(p));
   }
 

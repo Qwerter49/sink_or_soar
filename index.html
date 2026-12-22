@@ -1,7 +1,7 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta name="theme-color" content="#1f4f86">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Sink or Soar DEV</title>
+<title>Sink or Soar</title>
 <meta name="claude:search" content="A 3D hang gliding game with two parts. Simulator: soar real mountain ridges at Lookout and Hensons Gap, ride thermals and fly cross-country or competitions. Arcade: the original gate-racing game with tricks and medals. Steer by tilting the phone, dragging, or the keyboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -104,6 +104,11 @@
         <label class="toggle"><input type="checkbox" id="optInvert"> Invert pull in / push out</label>
         <label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label>
       </div>
+      <div class="pick" id="padRow"><span>CONTROLLER</span><div class="row" style="gap:8px;align-items:center"><span id="padStat" class="mut">No controller found. Press a button on it.</span>
+        <select id="padSens" aria-label="Controller stick sensitivity"><option value="soft">Soft sticks</option><option value="normal">Normal sticks</option><option value="sharp">Sharp sticks</option></select>
+        <label class="toggle"><input type="checkbox" id="optPadVib"> Rumble</label>
+        <button id="btnPadSetup" type="button">SET UP BUTTONS</button>
+        <label class="toggle"><input type="checkbox" id="optPadTwin"> Twin stick (both sticks are your two hands on the bar)</label></div></div>
       <div class="pick"><span>GRAPHICS</span><div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap:8px"></div></div>
       <div class="pick"><span>CONTROLS</span><div class="row" id="ctlModes" role="radiogroup" aria-label="Flight controls" style="gap:8px"></div></div>
       <div class="pick"><span>SAIL</span><div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap:8px"></div></div>
@@ -132,8 +137,8 @@
       <button class="btn ghost" id="btnEnd">END FLIGHT</button>
       <button class="btn ghost" id="btnRestart">RESTART</button>
       <button class="btn ghost" id="btnQuit">MENU</button>
-      <button class="btn ghost" id="btnHowPause">HOW TO FLY</button>
       <button class="btn ghost" id="btnHud">HUD SETTINGS</button>
+      <button class="btn ghost" id="btnHowPause">HOW TO FLY</button>
       <button class="btn ghost devOnly" id="btnDevPause">DEV</button>
     </div>
   </div>
@@ -162,10 +167,8 @@
       <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
-    <div class="row" id="padRow"><span class="eyebrow">CONTROLLER</span><div class="row" style="gap:8px;align-items:center"><span id="padStat" class="mut">No controller found. Press a button on it.</span>
-        <select id="padSens" aria-label="Controller stick sensitivity"><option value="soft">Soft sticks</option><option value="normal">Normal sticks</option><option value="sharp">Sharp sticks</option></select>
-        <label class="toggle"><input type="checkbox" id="optPadTwin"> Twin stick (each stick is one hand)</label></div></div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone: left thumb and right thumb on each half of the screen</label></div>
+    <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons: on-screen buttons set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
     <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> FPS meter: average and slowest 1% of frames over the last 5 s (docs/PERFORMANCE.md)</label></div>
     <div class="row"><button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button></div>
   </div>
@@ -196,7 +199,7 @@
       <div><dt>BEST</dt><dd id="resBest">-</dd></div>
     </dl>
     <p class="fine" id="resBoard" aria-live="polite"></p>
-    <div class="row"><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
+    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
   </div>
 </div>
 
@@ -281,6 +284,9 @@
 <script src="src/world/worlds/open-data/backm-detail.js"></script>
 <script src="src/world/worlds/open-data/backn-detail.js"></script>
 <script src="src/world/worlds/lookout.js"></script>
+<script src="src/world/worlds/open-data/hvalley-detail.js"></script>
+<script src="src/world/worlds/open-data/hridge-detail.js"></script>
+<script src="src/world/worlds/open-data/hlaunch-detail.js"></script>
 <script src="src/world/worlds/hensons-data.js"></script>
 <script src="src/world/worlds/hensons-lz-data.js"></script>
 <script src="src/world/worlds/hensons.js"></script>

@@ -87,7 +87,72 @@
     S.q.setFromEuler(new THREE.Euler(-4 * DEG, Math.atan2(-h.x, -h.z), 0, 'YXZ')); S.vdir.copy(h);
     S.v = GL.vTrim || 15; S.prevV = S.v; S.vHold = 0; S.airT = 30; S.upright = false; S.stalled = false; S.spin = 0; S.diveT = 0;
     state = 'flying'; hintShown = true; snapCamera();
-    showFlash(atBase ? 'CLOUD BASE OVER ' + (cov ? 'COVENANT' : 'LAUNCH') : ft + ' FT OVER ' + (overLZ ? 'LZ' : 'LAUNCH'), 'trick');
+    towStart(h); // on tow behind the Dragonfly until a tap releases (Jay, 2026-12-22)
+    showFlash('ON TOW · ' + (atBase ? 'CLOUD BASE OVER ' + (cov ? 'COVENANT' : 'LAUNCH') : ft + ' FT OVER ' + (overLZ ? 'LZ' : 'LAUNCH')) + ' · TAP TO RELEASE', 'trick');
+  }
+
+  /* Aerotow (Jay, 2026-12-22): the airborne dev starts begin on tow behind a Moyes Dragonfly tug, 60 m of rope, the tug a little high.
+     The tug flies straight and level at 30 mph through the air; the glider is held on the rope (its own flight model does not steer it)
+     until a tap releases (launch.js launchTap). After release the tug turns away and goes down, and is gone after 40 s. */
+  const TOW = SW.tow = { on: false, v: 13.4, rope: 60, up: 6, t: 0, h: new V3(), tug: null, line: null, after: 0 };
+  function buildTug() {
+    const g = new THREE.Group(), m = c => new THREE.MeshLambertMaterial({ color: c }), white = m(0xf4f4f0), yel = m(0xf2c230), dark = m(0x333333);
+    const bx = (w, h, d, x, y, z, mt) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mt); o.position.set(x, y, z); g.add(o); return o; };
+    bx(9.8, 0.12, 1.5, 0, 1.9, 0.1, white); // high wing (forward is -z)
+    bx(0.8, 0.9, 2.1, 0, 0.75, -0.7, yel); // open cockpit pod
+    bx(0.08, 0.08, 4.6, 0, 1.35, 2.5, white); // tail boom
+    bx(3.0, 0.05, 0.8, 0, 1.35, 4.6, white); bx(0.05, 1.1, 0.9, 0, 1.9, 4.6, yel); // tailplane and fin
+    for (const sx of [-1, 1]) { const st = bx(2.4, 0.05, 0.05, sx * 1.4, 1.3, -0.1, dark); st.rotation.z = sx * 0.54; } // wing struts
+    bx(1.6, 0.05, 0.05, 0, 0.25, -0.6, dark); // landing gear axle
+    const prop = new THREE.Group(); prop.position.set(0, 1.35, 0.45); g.add(prop); // pusher prop behind the wing root
+    const bl = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.14, 0.04), dark); prop.add(bl);
+    const disc = new THREE.Mesh(new THREE.CircleGeometry(0.85, 20), new THREE.MeshBasicMaterial({ color: 0x888888, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })); prop.add(disc);
+    g.userData.prop = prop; g.visible = false; scene.add(g);
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+    const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ color: 0xffffff })); line.frustumCulled = false; line.visible = false; scene.add(line);
+    TOW.tug = g; TOW.line = line;
+  }
+  function towStart(h) {
+    if (!TOW.tug) buildTug();
+    TOW.h.copy(h); TOW.on = true; TOW.t = 0; TOW.after = 0;
+    TOW.tug.position.copy(S.pos).addScaledVector(h, Math.sqrt(TOW.rope * TOW.rope - TOW.up * TOW.up)); TOW.tug.position.y += TOW.up;
+    TOW.tug.rotation.set(0, Math.atan2(-h.x, -h.z), 0); TOW.tug.visible = true; TOW.line.visible = true;
+    towHold();
+  }
+  const _tw = {};
+  function towHold() { // the glider on the end of the rope, level, at the tow speed
+    S.pos.copy(TOW.tug.position).addScaledVector(TOW.h, -Math.sqrt(TOW.rope * TOW.rope - TOW.up * TOW.up)); S.pos.y -= TOW.up;
+    S.heading.copy(TOW.h); S.vdir.copy(TOW.h); S.q.setFromEuler(new THREE.Euler(-4 * DEG, Math.atan2(-TOW.h.x, -TOW.h.z), 0, 'YXZ'));
+    windAt(S.pos.y, _tw); S.vel.set(TOW.h.x * TOW.v + (_tw.x || 0), 0, TOW.h.z * TOW.v + (_tw.z || 0));
+    S.v = TOW.v; S.prevV = S.v; S.vHold = 0; S.upright = false; S.stalled = false; S.spin = 0; S.diveT = 0; S.loopAcc = 0; S.rollAcc = 0;
+  }
+  function towRelease() {
+    if (!TOW.on) return; TOW.on = false; TOW.after = 0; TOW.line.visible = false;
+    showFlash('RELEASED', 'trick');
+  }
+  TOW.release = towRelease;
+  /* main-loop.js calls this right after each flight step */
+  SW.towStep = dt => {
+    if (!TOW.on) return;
+    if (state !== 'flying') { TOW.on = false; return; }
+    TOW.t += dt; windAt(TOW.tug.position.y, _tw);
+    TOW.tug.position.x += TOW.h.x * TOW.v * dt + (_tw.x || 0) * dt; TOW.tug.position.z += TOW.h.z * TOW.v * dt + (_tw.z || 0) * dt;
+    towHold();
+  };
+  function towFrame(dt) { // the tug and rope each frame (also after release)
+    if (!TOW.tug || !TOW.tug.visible) return;
+    const g = TOW.tug, gone = state !== 'flying' && state !== 'paused' && state !== 'finished';
+    if (gone || (!TOW.on && TOW.after > 40)) { g.visible = false; TOW.line.visible = false; TOW.on = false; return; }
+    g.userData.prop.rotation.z += dt * 60;
+    if (!TOW.on) { // free of the glider: bank away to the left and descend (Jay, Build 453: tugs turn left)
+      TOW.after += dt; const turn = Math.min(1, TOW.after / 3) * 0.25 * dt;
+      g.rotation.y += turn; g.rotation.z = 0.35 * Math.min(1, TOW.after / 3);
+      const fx = -Math.sin(g.rotation.y), fz = -Math.cos(g.rotation.y);
+      g.position.x += fx * TOW.v * 1.3 * dt; g.position.z += fz * TOW.v * 1.3 * dt; g.position.y -= 2.5 * dt * Math.min(1, TOW.after / 3);
+      return;
+    }
+    const a = TOW.line.geometry.attributes.position.array, tx = g.position.x - TOW.h.x * 4.7, ty = g.position.y + 1.3, tz = g.position.z - TOW.h.z * 4.7;
+    a[0] = tx; a[1] = ty; a[2] = tz; a[3] = S.pos.x; a[4] = S.pos.y; a[5] = S.pos.z; TOW.line.geometry.attributes.position.needsUpdate = true;
   }
   document.querySelectorAll('button[data-air]').forEach(b => b.addEventListener('click', () => {
     if (state === 'loading') return;
@@ -137,6 +202,7 @@
   // Centred on you, or on the pilot you are watching (Jay, 2026-12-14; src/modes/spectate.js)
   const lvC = () => (WATCH.on ? watchFocus() : S.pos);
   function updateLiftViewer(dt) {
+    towFrame(dt); // (the aerotow tug, above)
     const on = (devOpt.therm || devOpt.ridge) && state !== 'menu' && state !== 'loading';
     lvPts.visible = on;
     if (!on) { lvOn = false; return; }

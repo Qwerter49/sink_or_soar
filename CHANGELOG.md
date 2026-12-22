@@ -2,6 +2,19 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 456r (2026-12-22): controller, helmet cam and Henson's map
+
+DEV Builds 437 to 456, on top of 436.2r, at Jay's word after his test flights of DEV 454 and 456. The Milk Run stays off and Lookout race mode stays off. Adds about 0.5 MB, mostly the Henson's map.
+
+- Controller: finer stick centre with a softer first nudge, full stick reaches full bank; hold A for 5x and B for 10x, D-pad left for 2x; triggers move the VG while held, bumpers step it; menus work from the controller; rumble follows the phone's vibration; twin stick rebuilt as two hands on the bar. Controller options are in SETTINGS for everyone, with SET UP BUTTONS for controllers that don't use the standard layout (some Bluetooth pads).
+- Bar: one smoothing path for every input; easing off a held input follows in about 0.35 s. Stick up now pushes out, like W and as HOW TO FLY says.
+- Dives: pulling back a little in a dive now eases the dive instead of climbing hard.
+- Helmet cam: new default view (15 degrees down, about 10 degrees wider, the eye about 1.5 inches further back than in 436r).
+- Gliders: the Falcon and Sport 3 have a kingpost and top wires.
+- Henson's Gap: real ground, trees and buildings from launch along the ridge and out into the valley (USGS lidar, Overture Maps, Meta canopy height; credits in src/world/worlds/open-data/LICENSE-DATA.md and on the main menu).
+- After a flight, Space, Enter or the controller's A launches again; HOW TO FLY sits after LAUNCH AGAIN and lower in the pause menu.
+- tests/controls.cjs releases the dev tow start before flying; its golden traces are updated for the new feel.
+
 ## Build 436.2r (2026-12-22): feedback form
 
 Build 436.1r with one change, at Jay's ask.

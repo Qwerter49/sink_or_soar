@@ -76,6 +76,7 @@
     rig.scale.set(sx, 1, sz);
     TURN = GL.turn; V_STALL = GL.vStall; V_RECOVER = GL.vRecover; RUN_SPEED = GL.runSpeed;
     store.set('glider', GL.key);
+    if (SW.setKing) SW.setKing(GL.key); // kingpost on the Falcon and Sport 3 (src/render/glider-model.js)
     document.querySelectorAll('[data-glider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.glider === GL.key)));
     refreshGliderSpec();
   }
