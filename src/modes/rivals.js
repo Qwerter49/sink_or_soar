@@ -271,7 +271,10 @@
       v: Math.max(r.runV || RUN_V, vS * 1.25),
       gam: -pa,
       G0: Math.max(pa, dv + (2 + 7 * wk) * D2R),
-      G1: Math.max(7 + 6 * wk, ldG * ldK) * D2R,
+      G1:
+        (typeof launchDiveDeg === 'function'
+          ? launchDiveDeg(wk, (typeof GL !== 'undefined' && GL.ldK) || 1)
+          : Math.max(7 + 6 * wk, ldG * ldK)) * D2R,
       wk
     };
   }

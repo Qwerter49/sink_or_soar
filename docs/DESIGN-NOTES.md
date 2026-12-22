@@ -145,7 +145,7 @@ What this is: the dated notes that used to sit in code comments, saying who aske
 - `src/sim/flight.js:401`: Recovery dive (the owner, 2026-12-15): bar pushed out too far for too long (stalled or just mushing) and then let go, the nose drops into a
 - `src/sim/flight.js:413`: Bar let go after a dive (the owner, 2026-12-16: releasing "far too hard", worst on a landing approach): the nose comes back up to the trim
 - `src/sim/flight.js:431`: (the owner, 2026-12-16: "a gradual dive off ramp and then a gradual pull back up"): the dive angle eases in over the first second, holds,
-- `src/sim/flight.js:433`: (the owner, 2026-12-17: "more of a dive, especially on calm wind"): in calm air the nose gets down into the dive sooner (0.7 s, 1.1 s in a strong wind).
+- `src/sim/flight.js` launchDiveDeg: (the owner, 2026-12-22, replacing the 2026-12-17 ask for "more of a dive, especially on calm wind"): "the angle of attack should be at closer to the horizon level for a calm level wind launch. It looks perfect for high winds currently." The calm and light wind dive now eases to LD_CALM (8 deg x ldK); High and Very strong are as before.
 - `src/sim/flight.js:475`: (the owner, 2026-12-16: no slow-down as a wingover starts; the min-sink polar change does not add wingover drag)
 - `src/sim/flight.js:482`: Wingover height loss (the owner, 2026-12-21: "you don't lose nearly any altitude"; "a big increase in drag that causes the glider to drop
 - `src/sim/flight.js:508`: (it only ever cancels the sink, never lifts: the owner 2026-12-16, "a bump back up right off launch") // launch cushion: for the first few seconds the air under the lip holds you off the slope and trees

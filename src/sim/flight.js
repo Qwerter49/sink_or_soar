@@ -55,9 +55,22 @@ function stepLaunch(dt) {
 }
 // The glider's attitude on the run, deg nose up ("far too high ... lowered at least 30%, so in head cam the tip of the
 // glider is an inch above the horizon", lower again in wind to penetrate). Was 10 - 7 wk + lA; a nose lift (S.lA) still shows, at 0.7x.
-// Launch dive depth (evening): deeper in light wind and for higher-performance wings (GL.ldK); pulling in adds LD_P x ldK degrees.
+/* Launch dive depth off the ramp, deg nose down: launchDiveDeg(wk, ldK), wk = launchWK() (0 calm .. 1 very strong), ldK = the glider's
+   GL.ldK. Pulling in adds LD_P x ldK x lerp(1, 0.45, wk) degrees (step(), launch dive).
+   - High and Very strong wind (wk >= LD_FULL_WK): LD_G x ldK x lerp(1, 0.45, wk), at least 7 + 6 wk. The wing lifts off slow and noses
+     over to keep its speed.
+   - Lighter wind: the dive eases from that toward LD_CALM x ldK in calm air, so a calm launch leaves with the nose close to the horizon
+     (a steep calm dive looked too aggressive). LD_CALM is about the shallowest dive that keeps flying speed with the bar neutral; below
+     ~5 deg the Falcon slows toward the stall over the first seconds.
+   The other pilots use the same function (src/modes/rivals.js launchDive). */
 let LD_G = 26,
   LD_P = 48;
+const LD_CALM = 8, // deg x ldK: the dive in calm air
+  LD_FULL_WK = 0.8; // launchWK() at and above which the dive is the strong-wind one (High wind)
+function launchDiveDeg(wk, ldK) {
+  const strong = k => Math.max(7 + 6 * k, LD_G * ldK * lerp(1, 0.45, k));
+  return wk >= LD_FULL_WK ? strong(wk) : lerp(LD_CALM * ldK, strong(LD_FULL_WK), wk / LD_FULL_WK);
+}
 // ("the glider and pilot view should face further down"): about 8 deg lower again on the run. Was -6 - 7 wk + 0.7 lA.
 const runAtt = () => -14 - 5 * launchWK() + 0.7 * S.lA;
 function runLaunch(dt) {
@@ -104,7 +117,7 @@ function runLaunch(dt) {
     S.vdir.copy(S.heading).multiplyScalar(Math.cos(pa)).setY(-Math.sin(pa)).normalize();
     S.ldK = (GL.ldK || 1) * lerp(1, 0.45, wk);
     S.ldT = S.ldT0 = 3.4 + 0.8 * wk;
-    S.ldG = Math.max(7 + 6 * wk, LD_G * S.ldK) * DEG;
+    S.ldG = launchDiveDeg(wk, GL.ldK || 1) * DEG;
     // (strong wind: it leaves slow, so it noses over sooner to keep its speed) // ("more forward than down", and a longer launch before you
     // really have the glider)
     S.ldG0 = Math.max(pa, dv + (2 + 7 * wk) * DEG);
@@ -560,7 +573,7 @@ function launchPitch(dt, pr, p, gam) {
     else {
       // ("a gradual dive off ramp and then a gradual pull back up"): the dive angle eases in over the first second, holds,
       // then eases back to level over the last ~1.4 s, so the run-out into flight is one smooth curve. Holding the bar in keeps it deep.
-      // ("more of a dive, especially on calm wind"): in calm air the nose gets down into the dive sooner (0.7 s, 1.1 s in a strong wind).
+      // The nose eases into the dive over 0.7 s in calm air, 1.1 s in a strong wind; how deep it goes is launchDiveDeg (shallow in calm air).
       const el = S.ldT0 - S.ldT,
         out = U.smooth(0, 1.4, S.ldT) + (p > 0.2 ? 0.6 * (1 - U.smooth(0, 1.4, S.ldT)) : 0),
         dg = lerp(S.ldG0 || 0, S.ldG, U.smooth(0, lerp(0.7, 1.1, Math.min(1, S.lwK || 0)), el)) * Math.min(1, out);
