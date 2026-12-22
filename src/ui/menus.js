@@ -22,6 +22,8 @@
     { key: 'xco', name: 'Open: Cloudland + Sand', sub: '' }, { key: 'xcp', name: 'Open: Point Park', sub: '' },
     { key: 'xcs', name: 'Open: Sand Mountain', sub: '' }, { key: 'xcr', name: 'Open: Ridge N + S', sub: '' }, { key: 'xct', name: 'Open: Big triangle', sub: '' },
     { key: 'xs6', name: 'Sport: Across the valley', sub: '' }, { key: 'xcn', name: 'Open: North ranges', sub: '' },
+    { key: 'xs7', name: 'Sport: Cloudland Canyon', sub: '' }, { key: 'xs8', name: 'Sport: South valley', sub: '' }, { key: 'xs9', name: 'Sport: Cloudland + Sand', sub: '' },
+    { key: 'xc7', name: 'Open: Far south brow', sub: '' }, { key: 'xc8', name: 'Open: South valley + Sand', sub: '' }, { key: 'xc9', name: 'Open: South triangle', sub: '' },
     { key: 'comps', name: 'Sport competition', sub: '5 days' }, { key: 'comp', name: 'Open competition', sub: '5 days' }, { key: 'milk', name: 'Milk run', sub: 'to the other site' }];
   radioGroup($('worlds'), Object.values(SW.worlds).map(w => ({ key: w.key, name: w.name, sub: w.sub })), 'world', worldKey, k => { if (k !== worldKey) switchWorld(k); });
   let quality = store.get('gfx') === 'low' || store.get('gfx') === 'high' ? store.get('gfx') : SW.gfx.defaultQuality;
@@ -338,6 +340,13 @@
     $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || '';
     const sum = `${SW.worlds[worldKey].name} · ${MODE_NAME(mode)} · ${GL.name}${isComp() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
     $('flyLastSub').textContent = sum;
+    $('btnFlyLast').hidden = !hasFlown(); // (Jay, Build 463: FLY AGAIN only once you have flown on this device)
+  }
+  /* A real past flight on this device: the launch counter (since Build 400), or, for saves older than that, a best score or a competition day. */
+  function hasFlown() {
+    if ((parseInt(store.get('flights') || '0', 10) || 0) > 0) return true;
+    try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i) || ''; if (k.startsWith('groundhorny.best.')) return true; if (/^comp\.(sport\.)?v1(\.|$)/.test(k) && /"days":\s*\[\s*\{/.test(localStorage.getItem(k) || '')) return true; } } catch (e) { /* storage blocked */ }
+    return false;
   }
   /* Auto-advance: picking an option on Site, Flight type or Task moves straight to the next step (Class and the Glider/Wind step stay put). LAUNCH only shows on the last step. */
   $('menuCard').addEventListener('click', e => {
@@ -354,7 +363,7 @@
      only when the new one is flown (beginCountdown); RESTART (two taps) clears one under way, as the old COMP row did. */
   const COMP_KEY = { open: 'comp.v1', sport: 'comp.sport.v1' }, COMP_SITES = ['lookout', 'hensons'], COMP_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
   const compRaw = (w, c) => { try { const v = JSON.parse(localStorage.getItem(w === 'lookout' ? COMP_KEY[c] : `${COMP_KEY[c]}.${w}`)); return v && Array.isArray(v.days) ? v : null; } catch (e) { return null; } };
-  const compN = (w, c) => { const t = (SW.worlds[w] && SW.worlds[w].xcTasks) || {}; return (c === 'open' ? SW.OPEN : SW.SPORT).filter(k => k in t).length; };
+  const compN = (w, c) => { const t = (SW.worlds[w] && SW.worlds[w].xcTasks) || {}; return (c === 'open' ? SW.OPEN_COMP : SW.SPORT_COMP).filter(k => k in t).length; };
   const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
   function compInfo(w, c) {
     const r = compRaw(w, c), n = compN(w, c), day = r ? r.day : 0, t = new Map();
@@ -418,7 +427,21 @@
       rr.append(b);
     }
     $('compHow').innerHTML = compHowText();
-    const h = compInfo(compSel.w, compSel.c); $('compSub').textContent = h.started && !h.done ? `${compName(compSel.w, compSel.c)}: day ${h.day + 1} next` : 'a task a day, points add up';
+    compHome();
+  }
+  /* The home page's red button (Jay, Build 463): CONTINUE COMP while a competition is under way (any site or class), else COMPETITION.
+     Its line names the one it opens: the one under way flown last (comp.last, saved when a day is recorded), else this site's first. */
+  function compUnderway() {
+    const all = COMP_SITES.filter(w => SW.worlds[w]).flatMap(w => ['sport', 'open'].map(c => ({ w, c }))).filter(x => { const i = compInfo(x.w, x.c); return i.started && !i.done; });
+    let last = null; try { const [w, c] = (localStorage.getItem('comp.last') || '').split(':'); last = all.find(x => x.w === w && x.c === c) || null; } catch (e) { /* storage blocked */ }
+    return last || all.find(x => x.w === worldKey) || all[0] || null;
+  }
+  function compHome() {
+    const u = compUnderway(), t = $('btnComp').querySelector('.flyT');
+    if (t) t.textContent = u ? 'CONTINUE COMP' : 'COMPETITION';
+    if (u) { const i = compInfo(u.w, u.c); $('compSub').textContent = `${u.c === 'open' ? 'Open' : 'Sport'}, ${SW.worlds[u.w].name}: day ${i.day + 1} of ${i.n}`; }
+    else $('compSub').textContent = 'a task a day, points add up';
+    $('btnComp').setAttribute('aria-label', u ? `Continue competition: ${compName(u.w, u.c)}, day ${compInfo(u.w, u.c).day + 1}` : 'Competition');
   }
   function compSetup() { if (worldKey !== compSel.w) switchWorld(compSel.w); pickMode(compSel.c === 'open' ? 'comp' : 'comps'); if (gliderOK(compSel.g) && GL.key !== compSel.g) { applyGlider(compSel.g); refreshMenu(); } compSave(); }
   $('btnCompGo').addEventListener('click', () => {
@@ -426,7 +449,7 @@
     compSetup(); const perm = enableSensors(); initAudio(); tryFullscreen(); requestWake();
     perm.then(() => ensureWorld(() => { if (SW.compFinish && SW.compFinish()) return; beginCountdown(); })); // (out injured: the others fly the last days first, as on the results screen)
   });
-  $('btnComp').addEventListener('click', () => { refreshComp(); menuPage('comp'); });
+  $('btnComp').addEventListener('click', () => { const u = compUnderway(); if (u && (u.w !== compSel.w || u.c !== compSel.c)) { compSel.w = u.w; compSel.c = u.c; compSel.g = COMP_GL[u.c].includes(compSel.g) ? compSel.g : COMP_GL[u.c].includes(GL.key) ? GL.key : COMP_GL[u.c][0]; compSave(); } refreshComp(); menuPage('comp'); }); // (Build 463: opens on the one under way, flown last)
   SW._compReady = true; refreshComp();
   $('btnSim').addEventListener('click', () => { if (isComp()) pickMode(CLS[xcCls].list.find(modeOK) || 'free'); menuPage('site'); }); // (custom flight: competitions live on their own page now)
   $('btnFlyLast').addEventListener('click', () => $('btnFly').click());

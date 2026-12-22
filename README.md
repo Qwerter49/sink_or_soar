@@ -2,7 +2,7 @@
 
 A 3D hang gliding game that runs in the browser. Soar real ridges at Lookout Mountain (Trenton, Georgia) and Henson's Gap, work thermals, and fly cross-country, competitions and freestyle on gliders modelled on real wings. The original gate-racing game (formerly Ground Horny) lives on as the Arcade.
 
-**Current build: 436r** (2026-12-21). This is the first build meant for outside pilots. See [CHANGELOG.md](CHANGELOG.md).
+The build in play is shown on the main menu and set in `src/app/version.js`; [CHANGELOG.md](CHANGELOG.md) lists every release.
 
 ## Run it
 
@@ -35,13 +35,14 @@ Graphics are picked per device: full on PC, lighter on phones. Add `?gfx=full` o
 
 **Phone:** tilt to steer (sideways to bank, forward or back to dive or climb), or drag on the screen if there is no tilt sensor. Tap to launch, go prone and flare. Drag the rope on screen for VG.
 
-**Gamepad (dev option for now):** left stick flies the bar, right stick looks, A launches and flares, X changes camera, Start pauses, LB / RB set the VG, D-pad up and down for 5x and 10x speed.
+**Controller:** any gamepad (SETTINGS > CONTROLLER sets it up, with button setup for controllers without the standard layout). Left stick flies the bar, right stick looks, A launches, goes prone and flares, X changes camera, Start pauses. Hold LT / RT to let the VG out or pull it on; LB / RB move it a quarter. Hold A for 5x and B for 10x speed while flying. TWIN STICK uses both sticks as your two hands on the bar. The menus work with the controller too.
 
 The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landing and VG.
 
 ## What's in the game
 
-- **Simulator** (`index.html`): Lookout, Henson's Gap and a joined map; cross-country, competition, freestyle, rivals, highlights, spectate and flight analysis.
+- **Simulator** (`index.html`): Lookout and Henson's Gap, both on real terrain and map data. The USA card offers COMPETITION (multi-day competitions with their own page) or CUSTOM FLIGHT (site, flight type, task, glider and wind). Flight types: free flight, freestyle and cross-country tasks in a sport and an open class, flown against other pilots; free flight and freestyle can start from launch or on aerotow. Also highlights, spectating and flight analysis.
+- **Off in public builds:** the Milk Run (the joined map between the two sites; `SW.FEAT.milkRun`) and Lookout race mode.
 - **Gliders:** Wills Wing Falcon 4 170, Sport 3 155, Litespeed RX 4, plus the arcade Stunt Wing.
 - **Arcade** (`arcade/`): a frozen copy of the original game (Birg, Streif, Mystery Park). It shares no code or saved data with the Simulator.
 
@@ -70,8 +71,8 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `node tools/check.mjs` checks every script for syntax errors.
 - `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
 - Before a pilot build: run [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), measure with [docs/PERFORMANCE.md](docs/PERFORMANCE.md), send [docs/PILOT-NOTE.md](docs/PILOT-NOTE.md).
-- Work is tracked as tickets in [BACKLOG.md](BACKLOG.md). Issue and PR templates are in `.github/`.
-- Bump the build in `src/app/version.js` with each build you share.
+- Work is tracked on a private board; [BACKLOG.md](BACKLOG.md) is a snapshot from 2026-12-21 and is no longer updated. Issue and PR templates are in `.github/`.
+- Bump the build in `src/app/version.js` with each build you share, and add it to CHANGELOG.md.
 
 ## Saved data
 

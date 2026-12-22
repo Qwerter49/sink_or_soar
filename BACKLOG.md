@@ -1,5 +1,7 @@
 # Sink or Soar backlog
 
+> Snapshot from 2026-12-21, no longer updated. Work is tracked on a private board now.
+
 Ranked backlog as of 2026-12-20, status updated 2026-12-21. It mirrors the Claude Doc "Sink or Soar backlog".
 Each ticket is written so it can become a GitHub issue as is: title, description, acceptance criteria, priority, labels.
 

@@ -320,7 +320,8 @@ body.bar2.coarse #h2L,body.bar2.coarse #h2R{display:block}
    slightly larger") */
 .usaPick{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
 .usaPick .btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left}
-.usaPick .opt-s{letter-spacing:.04em;font-weight:500;font-size:12px;opacity:.85}
+.usaPick .opt-s{letter-spacing:.04em;font-weight:500;font-size:12px;opacity:.85;white-space:normal}
+.usaPick .btn{max-width:100%} /* (Build 463: CONTINUE COMP and its line wrap inside the card on a phone held sideways) */
 .compPage{justify-content:flex-start;gap:12px}
 .compPage h2{font-size:clamp(34px,6vw,52px)}
 .compTop{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;background:rgba(255,179,0,.16);border:2px solid var(--warn);border-radius:6px;padding:10px 12px}

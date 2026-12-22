@@ -37,6 +37,7 @@
       C.out = [...new Set([...(C.out || []), ...rows.filter(r => r.out).map(r => r.name)])]; // injured: out for the rest of the competition (Jay, 2026-12-14)
       C.order = rows.slice().sort((a, b) => b.pts - a.pts).map(r => r.name);
       C.day++; sv(C);
+      try { localStorage.setItem('comp.last', `${wk()}:${KEY.includes('sport') ? 'sport' : 'open'}`); } catch (e) { /* private mode */ } // (Build 463: the one flown last, for CONTINUE COMP on the home page)
     },
     // The wind is the day's own (Jay, 2026-12-12): 75% Weak or Medium, 25% None or High, rolled when the day is first flown and kept for it.
     wind() {
@@ -49,6 +50,10 @@
   return C2;
   }
   // Two competitions (Jay, 2026-12-13), each its own five days and totals: 'comp' flies the open class tasks, 'comps' the sport class tasks.
-  SW.comps = { comp: mk('comp.v1', SW.OPEN), comps: mk('comp.sport.v1', SW.SPORT) };
+  // The competitions keep the tasks they always flew (Build 464): the south valley tasks (xs7-9, xc7-9, Lookout) are free flights only, so
+  // a competition under way keeps its days and its number of days. SOS-150 (random comp tasks) would draw from the whole lists.
+  SW.SPORT_COMP = SW.SPORT.slice(); SW.OPEN_COMP = SW.OPEN.slice();
+  SW.SPORT.push('xs7', 'xs8', 'xs9'); SW.OPEN.push('xc7', 'xc8', 'xc9'); // (Jay, 2026-12-22: three each for sport and open, south down the valley over Cloudland)
+  SW.comps = { comp: mk('comp.v1', SW.OPEN_COMP), comps: mk('comp.sport.v1', SW.SPORT_COMP) };
   Object.defineProperty(SW, 'comp', { get() { return SW.comps[typeof mode !== 'undefined' && mode === 'comps' ? 'comps' : 'comp']; } }); // the one being flown
 })();

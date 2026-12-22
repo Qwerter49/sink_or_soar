@@ -2,6 +2,15 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 464r (2026-12-22): south valley tasks, home page
+
+DEV Builds 463 and 464 on top of 462r, at Jay's word after trying them.
+
+- Six new Lookout tasks south down the valley past Cloudland Canyon: Sport Cloudland Canyon (15 km), South valley (18 km), Cloudland and Sand Mountain (18 km); Open Far south brow (27 km), South valley and Sand Mountain (27 km), South triangle (32 km). All goal at the LZ.
+- 30 more thermals south of Cloudland (valley floor, brow, the plateau behind it and Sand Mountain), drawn on their own random numbers so every older thermal keeps its place.
+- Competitions keep the tasks they had, so a competition under way keeps its days.
+- FLY AGAIN shows only after a past flight on this device. The red home button reads CONTINUE COMP while a competition is under way and opens the one flown last.
+
 ## Build 462r (2026-12-22): competition page
 
 DEV Builds 459 to 462 on top of 458r, at Jay's word after trying them.

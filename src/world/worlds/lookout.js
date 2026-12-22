@@ -1068,7 +1068,7 @@
       clouds.forEach(c => { c.T = 540 + lr() * 240; c.ph = lr() * 780; });
       rtSlots.forEach(sl => { sl.T = 600 + lr() * 240; sl.ph = lr() * 900; });
       fhTherms.forEach(f => { f.S = (3.6 + 1.0 * clamp((f.h - 9) / 90, 0, 1) * (0.6 + 0.4 * lr())) * f.hk; f.R = 110 + 40 * lr(); f.T = 420 + 300 * lr(); f.ph = lr() * f.T; });
-      rollRoute(); // the open class route thermals (section 7 below), last so the draws above stay as they were
+      rollRoute(seed); // the open class route thermals (section 7 below), last so the draws above stay as they were
       // Burkhalter Gap Rd cabins (Jay, 2026-12-18): semi-reliable house thermals, a bit of lift there most of the time (floor 0.55),
       // strongest over the southern log cabins. Drawn after everything else so every earlier pocket stays where it was.
       cabins().groups.forEach(g => { for (let k = 0; k < (g.S > 1 ? 3 : 2); k++) therm.push(mkTh(g.x + (lr() - 0.5) * 70, g.z + (lr() - 0.5) * 70, 24 + lr() * 6, g.S * (0.85 + 0.15 * lr()), 'gen', 0.3, 80 + lr() * 50, 0.55)); });
@@ -1250,9 +1250,9 @@
     //    and mouth of Cloudland Canyon, open fields and towns on the valley floor (land cover), and fields on Sand Mountain's plateau.
     //    Each cycles like the foothill thermals (on ~65%: builds from the ground up, holds, dies from the ground up), leans downwind,
     //    tops out near cloud base and wears a cumulus. Nothing here is within a mile of launch, so the home site flies as before.
-    const RO_TOP = CBASE + 120, RO_K = [1, 1, 1.05, 0.8, 0.65], roTherms = Array.from({ length: 102 }, (_, i) => ({ i, x: 1e9, z: 1e9, g0: 0, S: 0, R: 100, T: 600, ph: 0 }));
+    const RO_TOP = CBASE + 120, RO_K = [1, 1, 1.05, 0.8, 0.65], RO_N0 = 102, SO_N = 30, roTherms = Array.from({ length: RO_N0 + SO_N }, (_, i) => ({ i, x: 1e9, z: 1e9, g0: 0, S: 0, R: 100, T: 600, ph: 0 }));
     const roCv = [0, 0, 0, 0], openAt = (x, z) => { coverAt(x, z, roCv); return roCv[1] + roCv[2]; }; // fields + towns heat best
-    function rollRoute() {
+    function rollRoute(seed) {
       const pick = (n, gen, tries) => { const out = []; for (let k = 0; k < (tries || 60) && out.length < n; k++) { const p = gen(); if (p && out.every(q => Math.hypot(q.x - p.x, q.z - p.z) > 500)) out.push(p); } return out; };
       const best = (gen, m, lw = 0.5) => { let b = null, bv = -1; for (let k = 0; k < (m || 6); k++) { const p = gen(), v = sunHeat(p.x, p.z) + 0.2 * lr() + lw * lowK(p.x, p.z); if (v > bv) { bv = v; b = p; } } return b; }; // lean toward the hottest ground (sun on open fields) and the low ground (valleys)
       const pts = [
@@ -1290,7 +1290,22 @@
         ...pick(2, () => best(() => { const x = lerp(500, 2300, lr()), z = lerp(-8300, -9100, lr()); return { x, z, S: 2.9 + 0.7 * lr() }; }, 6, 0), 80), // Sand Mountain's plateau north of the cove
         ...pick(1, () => { const q = OLD(lerp(-5600, -4900, lr()), lerp(-300, 100, lr())); return { x: q.x, z: q.z, S: 2.9 + 0.6 * lr() }; }) // Cloudland's mouth, on the open-class line
       ];
-      roTherms.forEach((f, i) => { const p = pts[i]; if (!p) { f.x = f.z = 1e9; f.S = 0; return; } f.x = p.x; f.z = p.z; f.S = p.S * heatK(p.x, p.z); f.g0 = gridH(p.x, p.z); f.R = 105 + 45 * lr(); f.T = 480 + 300 * lr(); f.ph = lr() * f.T; });
+      roTherms.forEach((f, i) => { const p = i < RO_N0 ? pts[i] : null; if (!p) { f.x = f.z = 1e9; f.S = 0; return; } f.x = p.x; f.z = p.z; f.S = p.S * heatK(p.x, p.z); f.g0 = gridH(p.x, p.z); f.R = 105 + 45 * lr(); f.T = 480 + 300 * lr(); f.ph = lr() * f.T; });
+      rollSouth(seed); // (Build 464) the south valley thermals, on their own random numbers so every thermal above stays as it was
+    }
+    /* South down the valley (Jay, 2026-12-22, Build 464: tasks "more south down the valley flying, going over Cloudland and such, especially for
+       open class"): SO_N more route thermals past Cloudland Canyon, as far as the traced map goes (x -13 km; roads and towns end at ~-13.2 km,
+       the 100 m ground, land cover and brow trace at -16 km). The valley floor, the brow south of the canyon, the plateau behind it and Sand
+       Mountain's plateau south. Own random numbers (seed): the 102 thermals above keep their places and timing. */
+    function rollSouth(seed) {
+      const sr = U.makeRand(((seed || 0) ^ 0x2b5c1) >>> 0), out = [];
+      const add = (n, gen, tries, d) => { for (let k = 0, m = 0; k < (tries || 80) && m < n; k++) { const p = gen(); if (p && out.every(q => Math.hypot(q.x - p.x, q.z - p.z) > (d || 550))) { out.push(p); m++; } } };
+      const best = (gen, m, lw) => { let b = null, bv = -1; for (let k = 0; k < m; k++) { const p = gen(), v = sunHeat(p.x, p.z) + 0.2 * sr() + lw * lowK(p.x, p.z); if (v > bv) { bv = v; b = p; } } return b; };
+      add(12, () => best(() => { const x = lerp(-13000, -6600, sr()), z = lerp(rimZ(x) - RF, sandBrowZ(x) + SF, lerp(0.1, 0.9, sr())); return { x, z, S: 2.6 + 0.8 * sr() }; }, 6, 0.5), 150); // the valley floor
+      add(7, () => { const x = lerp(-13000, -6200, sr()), r = 60 + 240 * sr(), z = rimZ(x) - r; return gridH(x, rimZ(x) + 30) > crestY(x) - 90 ? { x, z, S: 2.8 + 0.8 * sr() } : null; }, 80); // off the brow
+      add(7, () => best(() => { const x = lerp(-13000, -5600, sr()), z = sandBrowZ(x) - lerp(150, 1600, sr()); return { x, z, S: 2.8 + 0.8 * sr() }; }, 6, 0), 100); // Sand Mountain's plateau
+      add(4, () => best(() => { const x = lerp(-10500, -6500, sr()), z = rimZ(x) + lerp(250, 1200, sr()); return { x, z, S: 2.8 + 0.7 * sr() }; }, 6, 0), 60); // the plateau behind the brow, south of the canyon
+      for (let i = 0; i < SO_N; i++) { const f = roTherms[RO_N0 + i], p = out[i]; if (!p) { f.x = f.z = 1e9; f.S = 0; continue; } f.x = p.x; f.z = p.z; f.S = p.S * heatK(p.x, p.z); f.g0 = gridH(p.x, p.z); f.R = 105 + 45 * sr(); f.T = 480 + 300 * sr(); f.ph = sr() * f.T; }
     }
     const row = { x: 0, z: 0, speed: 0 };
     function roState(f, t) { const a = ((t + f.ph) % f.T) / f.T; f.a = a; f.on = a < 0.65 && f.S > 0; f.life = smooth(0, 0.1, a) * smooth(0.65, 0.55, a); f.top = smooth(0, 0.15, a); f.bot = smooth(0.55, 0.65, a); return f; }
@@ -1309,8 +1324,9 @@
       }
       return L;
     }
-    const roClouds = roTherms.map(f => { const c = { f, grp: new THREE.Group(), mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false }) }; c.mat.color.setScalar(1.3);
-      for (let q = 0; q < 8; q++) { const sp = new THREE.Sprite(c.mat), sz = 280 + lr() * 200; sp.scale.set(sz, sz * 0.58, 1); sp.position.set((lr() - 0.5) * 320, (lr() - 0.1) * 100, (lr() - 0.5) * 260); c.grp.add(sp); }
+    const soCr = U.makeRand(7171); // (the south clouds' own numbers: the clouds above keep theirs)
+    const roClouds = roTherms.map((f, i) => { const R = i < RO_N0 ? lr : soCr, c = { f, grp: new THREE.Group(), mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false }) }; c.mat.color.setScalar(1.3);
+      for (let q = 0; q < 8; q++) { const sp = new THREE.Sprite(c.mat), sz = 280 + R() * 200; sp.scale.set(sz, sz * 0.58, 1); sp.position.set((R() - 0.5) * 320, (R() - 0.1) * 100, (R() - 0.5) * 260); c.grp.add(sp); }
       add(c.grp); mkShadow(c); return c; });
     const rowc = { x: 0, z: 0, speed: 0 };
     api.onUpdate(() => {
@@ -1339,7 +1355,7 @@
         // across-wind offsets of the course country's centre (x ~ 4,000) and extent (~ +-11 km along the ridge)
         const c0 = 4000 * px + (-1500) * pz, first = ST.day === 'streets' ? c0 - span * 3.5 + span * rr() : c0 + (rr() - 0.5) * 14000;
         for (let i = 0; i < n; i++) ST.list.push({ c: first + i * span, S: 1.8 + 1.0 * rr(), sink: 0.9 + 0.5 * rr(), ph: rr() * 100, half: span / 2 });
-        if (ST.day === 'streets') roTherms.forEach(f => { if (rr() < 0.6) f.S = 0; }); // a street day: many ordinary thermals do not get going
+        if (ST.day === 'streets') { roTherms.forEach((f, i) => { if (i < RO_N0 && rr() < 0.6) f.S = 0; }); const sq = U.makeRand((seed ^ 0x5017) >>> 0); for (let i = RO_N0; i < roTherms.length; i++) if (sq() < 0.6) roTherms[i].S = 0; } // a street day: many ordinary thermals do not get going
       }
       // the puffs you see (and their shadows): rebuilt for the day
       stGroups.forEach(g => { if (g.grp.parent) g.grp.parent.remove(g.grp); g.mat.dispose(); g.cs.forEach(c => { const i = shadowers.indexOf(c); if (i >= 0) shadowers.splice(i, 1); }); }); stGroups.length = 0;
@@ -1491,7 +1507,20 @@
     const v = sunAt(SUN.doy, SUN.hour), s = SW.worlds.lookout.sun; s[0] = v[0]; s[1] = v[1]; s[2] = v[2];
   }
   const OPEN_TP = { cc: OLD(-5100, -150), sand: OLD(-300, -3900) }; // open class turnpoints (see xcOpen)
-  SW.worlds.lookout = {
+
+  /* South valley turnpoints (Jay, 2026-12-22, Build 464: "3 new tasks for sport and open at Lookout ... more south down the valley flying,
+     going over cloudland and such especially for open class"). Real places in the real frame (x = metres along compass 30 from the launch
+     brow, so south down the valley is -x): Cloudland Canyon's mouth (OPEN_TP.cc), the brow south of the canyon, Trenton where GA-136 meets
+     I-59 (a -4,000, c -4,125, the same point the road trace uses), I-59 further down the valley (its traced line), and Sand Mountain's
+     plateau across the valley. Nothing past x -12.5 km: the roads, towns and the south thermals end at about -13 km. */
+  const midV = (x, f) => lerp(rimZ(x) - RF, sandBrowZ(x) + SF, f); // across the valley floor: 0 = foot of Lookout's face, 1 = foot of Sand Mountain's
+  const I59C = a => U.monotone([[-12500, -3000], [-9000, -3875], [-6500, -4000], [-4000, -4125]])(a); // I-59's line down the valley (real c)
+  const SOUTH_TP = {
+    brow: x => ({ x, z: rimZ(x) - 60 }), // in the ridge lift off the brow
+    trenton: () => ({ x: xOfA(-4000), z: gameZ(-4000, -4125) }),
+    i59: a => ({ x: xOfA(a), z: gameZ(a, I59C(a)) }),
+    sand: (x, inn) => ({ x, z: onSand(x, sandBrowZ(x), inn) })
+  };  SW.worlds.lookout = {
     key: 'lookout', name: 'Lookout', sub: '2,020 ft · 1,340 ft AGL', tag: 'LOOKOUT MTN · GA',
     cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb; Jay, 2026-12-16)
     blurb: 'Run down the concrete radial ramp at McCarty\u2019s Bluff, work the lift along the sandstone brow, then glide the forested ridge past Burkhalter Gap to the flight park LZ.',
@@ -1624,6 +1653,43 @@
       { ...hop(), r: 300, name: 'SAND MTN BROW' }, // just over Sand Mountain's brow, straight across the valley
       { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }],
       goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' } },
+    /* Six south valley tasks (Jay, 2026-12-22, Build 464), free flights only for now (src/modes/comp.js: the competitions keep the tasks they
+       had). Sport class (Falcon, Sport 3, no Stunt Wing): 12-17 km. Open class (Litespeed RX): 26-34 km, deep south. All goal at the LZ. */
+    xcCloud: { name: 'Lookout sport class: Cloudland Canyon', sub: 'south brow, Cloudland Canyon, Trenton, 15 km \u00b7 no Stunt Wing', ref: 960, noStunt: true, base: 1830, tps: [
+      { ...SOUTH_TP.brow(-3000), r: 250, name: 'SOUTH BROW' },
+      { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
+      { ...SOUTH_TP.trenton(), r: 300, name: 'TRENTON' }],
+      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' } },
+    xcSVal: { name: 'Lookout sport class: south valley', sub: 'south brow, Cloudland brow, I-59, Trenton, 18 km \u00b7 no Stunt Wing', ref: 1380, noStunt: true, base: 1830, tps: [
+      { ...SOUTH_TP.brow(-3000), r: 250, name: 'SOUTH BROW' },
+      { ...SOUTH_TP.brow(-6800), r: 300, name: 'CLOUDLAND BROW' },
+      { ...SOUTH_TP.i59(-7500), r: 300, name: 'I-59 SOUTH' },
+      { ...SOUTH_TP.trenton(), r: 300, name: 'TRENTON' }],
+      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' } },
+    xcCSand: { name: 'Lookout sport class: Cloudland and Sand Mountain', sub: 'Cloudland Canyon, Sand Mtn south, 18 km \u00b7 no Stunt Wing', ref: 1320, noStunt: true, base: 1830, tps: [
+      { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
+      { ...SOUTH_TP.sand(-5000, 300), r: 300, name: 'SAND MTN SOUTH' }],
+      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' } },
+    xcFar: { name: 'Lookout open class: far south brow', sub: 'Cloudland, far south brow, I-59, Trenton, 27 km', ref: 2040, base: 1830, tps: [
+      { ...SOUTH_TP.brow(-3000), r: 250, name: 'SOUTH BROW' },
+      { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
+      { ...SOUTH_TP.brow(-12000), r: 400, name: 'FAR SOUTH BROW' },
+      { ...SOUTH_TP.i59(-11000), r: 400, name: 'I-59 FAR SOUTH' },
+      { ...SOUTH_TP.trenton(), r: 300, name: 'TRENTON' }],
+      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' } },
+    xcSSand: { name: 'Lookout open class: south valley and Sand Mountain', sub: 'Cloudland, I-59, Sand Mtn far south, Trenton, 27 km', ref: 2160, base: 1830, tps: [
+      { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
+      { ...SOUTH_TP.i59(-9500), r: 400, name: 'I-59 SOUTH' },
+      { ...SOUTH_TP.sand(-11500, 400), r: 400, name: 'SAND MTN FAR SOUTH' },
+      { ...SOUTH_TP.sand(-6500, 400), r: 400, name: 'SAND MTN SOUTH' },
+      { ...SOUTH_TP.trenton(), r: 300, name: 'TRENTON' }],
+      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' } },
+    xcSTri: { name: 'Lookout open class: south triangle', sub: 'Cloudland, far south brow, Sand Mtn, launch, 32 km', ref: 2700, base: 1830, tps: [
+      { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
+      { ...SOUTH_TP.brow(-12500), r: 400, name: 'FAR SOUTH BROW' },
+      { ...SOUTH_TP.sand(-8000, 400), r: 400, name: 'SAND MTN SOUTH' },
+      { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }],
+      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' } },
     /* Strong lift is rare (Jay, 2026-12-12: 1,200 fpm+ almost never, never close to the ridge or low; only high up in a thermal's core).
        Where lifts overlap (thermal + ridge + pockets) they no longer simply add up: above a knee the total is squeezed toward a ceiling
        that grows with height above the ground (~3.6 m/s low down to ~6.2 m/s from ~1,000 m up) and is lower near the brow. */
@@ -1654,5 +1720,6 @@
   const turbW = {};
   SW.worlds.lookout.xcTasks = { xc: SW.worlds.lookout.xcTask, xco: SW.worlds.lookout.xcOpen, xcp: SW.worlds.lookout.xcPoint,
     xcs: SW.worlds.lookout.xcSand, xcr: SW.worlds.lookout.xcRidge, xct: SW.worlds.lookout.xcTri,
-    xs2: SW.worlds.lookout.xcGap, xs3: SW.worlds.lookout.xcSouth, xs4: SW.worlds.lookout.xcVTri, xs5: SW.worlds.lookout.xcHop };
+    xs2: SW.worlds.lookout.xcGap, xs3: SW.worlds.lookout.xcSouth, xs4: SW.worlds.lookout.xcVTri, xs5: SW.worlds.lookout.xcHop,
+    xs7: SW.worlds.lookout.xcCloud, xs8: SW.worlds.lookout.xcSVal, xs9: SW.worlds.lookout.xcCSand, xc7: SW.worlds.lookout.xcFar, xc8: SW.worlds.lookout.xcSSand, xc9: SW.worlds.lookout.xcSTri };
 })();
