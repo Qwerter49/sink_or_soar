@@ -5,6 +5,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 ## Next release (on `dev`, not released yet)
 
 - The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
+- Pilot feedback form (GitHub and the Google Form): a new optional "Ideas for new additions" box, and "What happened" is now optional so an idea can be sent on its own (SOS-179).
 
 ## Build 478r (2026-12-22): competition lengths and recovery days, a level stance on launch, the game's icon
 
