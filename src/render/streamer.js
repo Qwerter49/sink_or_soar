@@ -4,7 +4,7 @@
 /* ---------- Streamers ----------
      Calm: the ribbon hangs. The stronger the wind the flatter it flies (level at about 15 mph); it points the way the air moves and
      flutters faster in a gust, so a cross or a lull can be seen before you go.
-     (Jay, 2026-12-18): what used to be the "windsock" is a streamer, half its old size, and on a ramp there are two, one at each side of
+: what used to be the "windsock" is a streamer, half its old size, and on a ramp there are two, one at each side of
      the ramp just past the red line, standing on the ground (the old one stood 6 m ahead of the pilot, over the drop). */
 const STREAM_K = 0.5,
   STREAM_N = 12,
@@ -36,7 +36,7 @@ function makeStreamer() {
 }
 const streamers = [makeStreamer(), makeStreamer(), makeStreamer()]; // (the third: world.launchStreamers, e.g. Lookout's paraglider slope)
 /* ---------- The launch windsock ----------
-     (Jay, 2026-12-18): a big sock to the left of and behind the launching pilot, about half way up the ramp, that shows the big movements of
+: a big sock to the left of and behind the launching pilot, about half way up the ramp, that shows the big movements of
      the launch wind: it follows the wind with a lot of inertia (about 2 s), so it shows the cycles and the general direction, not each flutter.
      Same sock as the LZ's (5 orange/white bands, straight out at 15 kt, half way up by ~5 kt). Only on ramp worlds (world.ramp). */
 const SOCK_POLE = 8.5,
@@ -86,9 +86,9 @@ let sockSock = null;
   geo.translate(0, 0, 2.3); // mouth at the pole, tip downwind (+z)
   sockSock = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }));
   const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 6, 18), metal);
-  // (Jay: "the big O is always standing up ... an O on a pivoting pole with a windsock around it"): the hoop only turns on the pole; the
+  // ("the big O is always standing up ... an O on a pivoting pole with a windsock around it"): the hoop only turns on the pole; the
   // cloth hangs from the top of the hoop and is what droops in light wind.
-  // (Jay: "in no wind the cloth sock should still be fully connected to the O ring"): the cloth is bent, not swung: its mouth stays on
+  // ("in no wind the cloth sock should still be fully connected to the O ring"): the cloth is bent, not swung: its mouth stays on
   // the ring and each ring of the cloth further back bends down a little more (sockBend, every frame).
   sockBase = geo.attributes.position.array.slice();
   sockPivot.position.y = SOCK_POLE - 0.4;
@@ -113,7 +113,7 @@ function placeStreamer() {
     const top = E.groundAt(r.x, r.zEnd + 0.3);
     streamers.slice(0, 2).forEach((s, i) => {
       const side = i ? 1 : -1,
-        x = r.x + side * (r.wF - 3); // (Jay: a little in onto the ramp) // (both ramps run along z with x across)
+        x = r.x + side * (r.wF - 3); // (a little in onto the ramp) // (both ramps run along z with x across)
       let z = r.zEnd - 1,
         g = E.groundAt(x, z);
       if (g < top - 3) {

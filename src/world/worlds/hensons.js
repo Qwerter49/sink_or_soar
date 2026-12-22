@@ -3,7 +3,7 @@
    LZ a 40+ acre field north of Davis Loop and south of Henson Gap Rd, glide ~4.4:1; a venturi in the gap north of the ramp as the wind
    picks up; "extremely thermic" noon to 4 pm in spring and summer. The terrain is a real scan (hensons-data.js): AWS Terrain Tiles
    (USGS 1/3 arc-second) and ESA WorldCover, in an unwarped frame centred on the ramp (+x = compass 50 along the ridge, -z = compass 320).
-   Lift (Jay, 2026-12-13): like Lookout's system, with ~50% more thermals, steady "house" thermals over the foothills in front of launch,
+   Lift: like Lookout's system, with ~50% more thermals, steady "house" thermals over the foothills in front of launch,
    and a much shorter stretch of ridge that works (about launch +-1.2 km; the escarpment bends away at Henson Gap). */
 (function () {
   'use strict';
@@ -69,7 +69,7 @@
     out[lcAt(ix + 1, iz + 1)] += tx * tz;
     return HDS.length ? hdCover(x, z, out) : out;
   }
-  /* Real map detail (HENSONS MAP DEV, Jay, 2026-12-22: "Make Hensons as world accurate as Lookout is ... from the launch outwards, focusing on
+  /* Real map detail (HENSONS MAP DEV: "Make Hensons as world accurate as Lookout is ... from the launch outwards, focusing on
      the Ridge line and then going out into the valley"). Sets in open-data/h*-detail.js (map-detail/tools/build_hensons_detail.py), each a
      box in this frame (a = x, c = z): chm (tree heights, USGS lidar), dem (ground, USGS 1 m lidar DEM) and bld (Overture, ODbL). Finer sets
      blend over coarser ones; each fades out over its box's edge (fade m). Hand-made things (ramp, pad, roads, the LZ lidar, the launch
@@ -201,13 +201,13 @@
     RZ0 = 12;
   const rimZ = x => lerp(rimRaw(x), RZ0, smooth(90, 40, Math.abs(x)));
   const GAP = { x0: 1150, x1: 2000 }; // Henson Gap: the notch north-east of the ramp (Henson Gap Rd climbs through it)
-  // The stretch of ridge that works (Jay: much smaller than Lookout): full from 1.2 km south-west to 0.9 km north-east of launch, then gone.
+  // The stretch of ridge that works (much smaller than Lookout): full from 1.2 km south-west to 0.9 km north-east of launch, then gone.
   let RLk = null; // this build's terrain ridge lift (ridge-lift.js), for turbAt
   const ridgeK = x => smooth(-2300, -1300, x) * smooth(1200, 900, x);
-  // (Jay, 2026-12-18: "more sloped and more radial ... wooden slats"): a wooden fan, narrow at the top and wide at the lip, that steepens
+  // ("more sloped and more radial ... wooden slats"): a wooden fan, narrow at the top and wide at the lip, that steepens
   // down its length: 0.30 at the top to 0.48 at the red line (17 -> 26 deg), 7.2 m of fall over the 18 m (was a flat 36%, 6.5 m). The lip
   // stays under 0.5 so the take-off check (flight.js: ground falling away faster than 0.5) still fires only past the red line.
-  const RAMP = { zE: RZ0, zB: RZ0 + 18, wB: 5, wF: 18, slope: 0.36, s0: 0.48, s1: 0.3 }; // (slope: the old flat grade, kept for reference) // (Jay, 2026-12-16: more of a slope, like the real ramp) 18 m at 36% (~20 deg); was 32 m at 22% // 32 m, 22% grade: the top stands ~2,370 ft
+  const RAMP = { zE: RZ0, zB: RZ0 + 18, wB: 5, wF: 18, slope: 0.36, s0: 0.48, s1: 0.3 }; // (slope: the old flat grade, kept for reference) // (more of a slope, like the real ramp) 18 m at 36% (~20 deg); was 32 m at 22% // 32 m, 22% grade: the top stands ~2,370 ft
   const RAMP_C = (RAMP.s0 - RAMP.s1) / (2 * (RAMP.zB - RAMP.zE));
   const rampY = z => {
     const d = Math.min(z, RAMP.zB) - RAMP.zE;
@@ -217,7 +217,7 @@
     const hw = lerp(RAMP.wF, RAMP.wB, clamp((z - RAMP.zE) / (RAMP.zB - RAMP.zE), 0, 1));
     return smooth(hw + 4, hw, Math.abs(x)) * smooth(RAMP.zE - 3, RAMP.zE, z) * smooth(RAMP.zB + 4, RAMP.zB, z);
   };
-  // The LZ (Jay, 2026-12-15: "it should not look like Lookout's"): the real 44-acre field, rounded like a baseball field, from USGS 1 m lidar
+  // The LZ ("it should not look like Lookout's"): the real 44-acre field, rounded like a baseball field, from USGS 1 m lidar
   // and Sentinel-2 (hensons-lz-data.js). Mostly taller grass; one well-mown strip down the middle (~2.5 glider spans, 25 m, along compass ~31),
   // a narrower mown strip along the tree row on its upper (south-west) side, the left side flying in from launch, and the field falls away
   // from that row 8-15 m to the main strip. lzUV / lzXZ: u along the main strip (toward its north-north-east end), v across it (+v toward launch).
@@ -278,7 +278,7 @@
   }; // just outside the edge
   const TGT = lzXZ(-25, 0); // the spot: on the main strip, a little short of its middle from the south-south-west end
   // The foothills in front of launch (local tops in the scan, 30-80 m over their surroundings): the house thermal sources. The one on the
-  // approach right before the LZ is 50% bigger than the real one (Jay, 2026-12-15; baked into hensons-lz-data.js) with a stronger house thermal (x1.3, wider).
+  // approach right before the LZ is 50% bigger than the real one (baked into hensons-lz-data.js) with a stronger house thermal (x1.3, wider).
   const KNOBS = [
     [-300, -1280, 81],
     [400, -1550, 95, 1.3],
@@ -1016,7 +1016,7 @@
       CLOUD_Y = CB + SW.CLOUD.up,
       HOUSE_TOP = CB + 120,
       RT_TOP = CB + 150,
-      RO_TOP = CB + 120; // cumulus base 6,000 ft (Jay, 2026-12-16; was 1,680 m) and every column reaches it: the engine fades the lift out under it
+      RO_TOP = CB + 120; // cumulus base 6,000 ft (was 1,680 m) and every column reaches it: the engine fades the lift out under it
 
     // 1) Air right off launch: 39 broad weak spots and 18 punchy false pockets (Lookout: 26 and 12).
     const weak = [],
@@ -1039,7 +1039,7 @@
         .sort((a, b) => b.n - a.n)
         .slice(0, 24);
     })();
-    // 2) House thermals (Jay: much more consistent than Lookout's, over the foothills off launch): one slot per foothill, always working.
+    // 2) House thermals (much more consistent than Lookout's, over the foothills off launch): one slot per foothill, always working.
     //    Each slot runs two staggered columns that each live 75% of the cycle, so there is always one up; the source stays on the knob
     //    (the sunniest of three spots within ~80 m of its top). Wide smooth cores 2.5-3.3 m/s from ~50 ft AGL to near cloud base, each with a cumulus.
     const HOUSE_K = [0.95, 1.05, 1, 0.85, 0.7];
@@ -1237,7 +1237,7 @@
             return { x, z, S: 2.6 + 0.8 * lr() };
           })
         ), // the fields around the LZ
-        // For the cross-country tasks (Jay, 2026-12-13; the course audit's gaps), appended so the layouts above stay as they were:
+        // For the cross-country tasks (the course audit's gaps), appended so the layouts above stay as they were:
         ...pick(
           10,
           () =>
@@ -1757,7 +1757,7 @@
       const W = SW.wind && SW.wind.at ? SW.wind.at(RIM, wr) : null,
         wfS = W ? intoFace(SW.wind.mean(RIM, wr2), sl) : 0,
         wf = W ? Math.min(1.2, wfS + 0.35 * (intoFace(W, sl) - wfS)) : 0;
-      // Ridge lift, lee sink and rotor from the terrain itself (2026-12-18, Jay: one system everywhere, src/world/ridge-lift.js). It replaced the
+      // Ridge lift, lee sink and rotor from the terrain itself (one system everywhere, src/world/ridge-lift.js). It replaced the
       // hand-drawn band along the short working face: the escarpment's own shape now decides where the ridge works (and the far rim, the
       // north ranges and Walden's other faces work when the wind blows into them). (It adds itself to SW.liftDbg.ridge.)
       const rk = ridgeK(P.x);
@@ -2006,7 +2006,7 @@
     name: 'Henson’s Gap',
     sub: '2,380 ft · 1,420 ft AGL',
     tag: 'HENSON GAP · TN',
-    cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb; Jay, 2026-12-16)
+    cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb)
     blurb:
       'Run off the Tree Toppers’ radial ramp on Walden Ridge, work the short ridge and the house thermals over the foothills, and glide out over the Sequatchie Valley to the big field below.',
     seed: 47,
@@ -2030,7 +2030,7 @@
     farTrees: 5000,
     treeScale: 0.6,
     corridorScale: 0.2,
-    // Start on the ramp: 9 / 7 / 5 / 3 m behind (Jay, 2026-12-16: even calm starts halfway down the 18 m ramp) the red line for None / Weak / Medium / High (as Lookout).
+    // Start on the ramp: 9 / 7 / 5 / 3 m behind (even calm starts halfway down the 18 m ramp) the red line for None / Weak / Medium / High (as Lookout).
     ramp: { x: 0, zTop: RAMP.zB, zEnd: RAMP.zE, wF: RAMP.wF, wB: RAMP.wB },
     start: {
       x: 0,
@@ -2050,7 +2050,7 @@
     timeBase: 75,
     // Wind (site guide: preferred 320, 280-350): 3 mph from the north on the valley floor veering to 25 mph from the NW (320) at ~4,300 ft.
     wind: { alt0: LZY, alt1: 1300, mph0: 3, mph1: 25, from0: 40, from1: 0, compass: 320 },
-    // Cross-country (Jay, 2026-12-13): five sport class and five open class tasks, each a day of the competitions. As at Lookout: the first
+    // Cross-country: five sport class and five open class tasks, each a day of the competitions. As at Lookout: the first
     // turnpoint is on the working ridge (SOUTH RIDGE, 60 m out), the last is back over LAUNCH, goal is the LZ. Sport ~11-13 km, no Stunt Wing;
     // open 19-31 km. Coordinates checked against the scan (valley floor 205-250 m, NE escarpment brow z ~ -1,600..-2,000, west side of the valley ~450 m).
     xcTasks: (() => {
@@ -2122,7 +2122,7 @@
           p(-2500, -7500, 300, 'TRIANGLE WEST'),
           p(-4000, 1070, 300, 'TRIANGLE SOUTH')
         ]),
-        // The XC day across the valley (Jay, 2026-12-15: "tasks going into the north ranges across the valley and back"): out over the
+        // The XC day across the valley ("tasks going into the north ranges across the valley and back"): out over the
         // Sequatchie to the far wall (the Cumberland Plateau's rim, ~600 m, its brow traced at the 480 m contour of the scan), up it to the
         // north-east, and back. The far wall faces south-east, so in the usual north-west wind it is in the lee: thermals only over there.
         xs6: t(
@@ -2150,7 +2150,7 @@
         knee = 0.75 * cap;
       return L <= knee ? L : knee + (cap - knee) * Math.tanh((L - knee) / (cap - knee));
     },
-    /* Landing (final prompt, upright, flare, touchdown): down in the valley, never on the ridge (Jay, 2026-12-10), and (Jay, 2026-12-14: landing
+    /* Landing (final prompt, upright, flare, touchdown): down in the valley, never on the ridge, and (landing
        out) any open, flat field in front of the ridge, wherever the flight ends up: no trees or woods, gentle slope. Not on the mountain behind launch. */
     landable: (x, z) => height(x, z) < LZY + 70 || openField(x, z),
     openField,

@@ -236,7 +236,7 @@ void main() {
     swapAll();
     resize();
   };
-  // The milk run (Jay, 2026-12-13: "simplify the graphics for the milk run"): Low quality while it is on, your setting back after.
+  // The milk run ("simplify the graphics for the milk run"): Low quality while it is on, your setting back after.
   let kept = null;
   X.lite = on => {
     if (on && !kept) {

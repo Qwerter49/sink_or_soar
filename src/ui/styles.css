@@ -47,7 +47,7 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:3px}
 #stall{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%);font-weight:800;font-size:34px;letter-spacing:.2em;color:#fff;background:var(--red);padding:2px 18px;border-radius:3px;animation:blink .4s steps(2) infinite}
 @keyframes blink{50%{opacity:.25}}
 #flash{position:fixed;top:24%;left:50%;transform:translate(-50%,-50%) scale(.9);font-weight:800;font-style:italic;font-size:clamp(24px,5vw,46px);letter-spacing:.04em;text-shadow:0 2px 12px rgba(0,0,0,.45);opacity:0;transition:opacity .2s,transform .2s;white-space:nowrap;text-align:center}
-/* WHACK! (Jay, 2026-12-10): any nose-first impact gets a big banner */
+/* WHACK!: any nose-first impact gets a big banner */
 #whack{position:fixed;top:42%;left:50%;transform:translate(-50%,-50%) scale(.4) rotate(-8deg);font-weight:900;font-style:italic;font-size:clamp(64px,16vw,170px);letter-spacing:.02em;color:#ffdf3a;-webkit-text-stroke:4px #b3140c;text-shadow:0 6px 0 #6a0904,0 10px 30px rgba(0,0,0,.6);opacity:0;pointer-events:none;z-index:30;white-space:nowrap}
 #whack.show{animation:whackIn 1.9s ease-out forwards}
 @keyframes whackIn{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-8deg)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(-6deg)}22%{transform:translate(-50%,-50%) scale(.95) rotate(-7deg)}30%{transform:translate(-50%,-50%) scale(1) rotate(-6deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.05) rotate(-6deg)}}
@@ -107,7 +107,7 @@ button:focus-visible{outline:3px solid var(--warn);outline-offset:3px}
 #windBox b{font-size:16px;font-variant-numeric:tabular-nums}
 #windBox .wu{font-size:10px;opacity:.65;margin-left:3px}
 #windBox .wg{margin-left:auto;text-align:right}
-/* Glide box (Jay, 2026-12-13): current L/D and the L/D needed to the next turnpoint, left of the wind box */
+/* Glide box: current L/D and the L/D needed to the next turnpoint, left of the wind box */
 #ldBox{position:fixed;top:calc(98px + var(--sat));right:calc(176px + var(--sar));min-width:118px;box-sizing:border-box;background:var(--glass);color:#fff;border-radius:3px;padding:4px 10px;display:flex;align-items:center;gap:12px;font-family:var(--f-mono)}
 #ldBox .wt{font-size:9px;letter-spacing:.12em;font-weight:800;opacity:.7;white-space:nowrap;max-width:12em;overflow:hidden;text-overflow:ellipsis}
 #ldBox b{font-size:16px;font-variant-numeric:tabular-nums}
@@ -189,7 +189,7 @@ h2{margin:0;font-weight:800;font-style:italic;font-size:clamp(40px,8vw,64px);lin
 #ftMark{position:absolute;left:-6px;right:-6px;height:3px;margin-top:-1px;background:#fff;box-shadow:0 0 4px #000}
 #ftVal{font-weight:700;font-size:13px}
 #flareTape.now #ftMark{background:#2bbf6a}#flareTape.now #ftVal{color:#7dffae}
-/* Narrow screens (phone portrait, Jay 2026-12-10): the bottom bar spans most of the width, so the speed buttons sit above it on the right. */
+/* Narrow screens (phone portrait): the bottom bar spans most of the width, so the speed buttons sit above it on the right. */
 @media (max-width:620px){#speedBar{bottom:calc(74px + var(--sab))}#speedBar button{min-width:42px;height:32px;font-size:14px}#woaLabel{bottom:calc(114px + var(--sab));max-width:70vw}}
 /* The day's results for every pilot (cross-country with the other pilots) and the competition totals */
 .restable{max-height:38vh;overflow:auto;display:flex;flex-direction:column;gap:6px;background:rgba(10,20,35,.78);padding:8px 10px;border-radius:4px}
@@ -316,7 +316,7 @@ body.bar2.coarse #h2L,body.bar2.coarse #h2R{display:block}
 /* controller highlight in menus (src/input/devices.js padMenu, Build 442) */
 .padFocus{outline:3px solid var(--warn)!important;outline-offset:3px}
 
-/* Competition page and the USA card's two choices (Jay, Build 460: "Competition, or custom flight ... explain the comp more clearly and
+/* Competition page and the USA card's two choices ("Competition, or custom flight ... explain the comp more clearly and
    slightly larger") */
 .usaPick{display:flex;gap:8px;flex-wrap:wrap;align-items:stretch}
 .usaPick .btn{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left}

@@ -7,7 +7,7 @@
      flyby   (a swoop)           parked well out on the open side (a launch swoop 130 m out, 20 m up, to show the surroundings), you scream past and it pans
      dolly   (the landing)       low beside the touchdown, pushing in through the flare, then craning up and back
      blooper (a crash)           low and square to the side of the impact; a tree crash from the side and 22 m above
-   (Jay, 2026-12-18: launch swoops and swoops much further out (Build 329); further out, and looking up at the glider, most of all for wingovers and the landing.)
+   (launch swoops and swoops much further out (Build 329); further out, and looking up at the glider, most of all for wingovers and the landing.)
    Every shot keeps the camera 1.2 m over the ground and checks a few points between it and the glider; if the hill is in the way the
    camera rises until it is not. Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
 'use strict';
@@ -74,7 +74,7 @@ function droneSetup(c) {
     c.far = (c.items || []).some(m => m.launch) ? 1 : 0;
     droneSide(c.P, c.h, c.s, c.far ? 90 : 50);
     DR.fov = c.far ? 44 : 42;
-    const rp = c.far && E.world && E.world.ramp; // a launch swoop: stand at the side of the ramp opposite the office, at eye height (Jay)
+    const rp = c.far && E.world && E.world.ramp; // a launch swoop: stand at the side of the ramp opposite the office, at eye height
     if (rp) {
       const sg = Math.sign(rp.zTop - rp.zEnd) || 1;
       c.stand = V3n().set(rp.x + (rp.wF + 7), 0, rp.zEnd + 3 * sg);
@@ -161,7 +161,7 @@ function droneShot(c, tf, G) {
         T.copy(P).addScaledVector(h, 3).addScaledVector(s, 30);
         T.y = E.groundAt(T.x, T.z) + 3;
       }
-      break; // square to the flight path: crashes from the side, tree crashes from the side and above (Jay)
+      break; // square to the flight path: crashes from the side, tree crashes from the side and above
     default:
       T.copy(G).addScaledVector(h, -15);
       T.y += 5;

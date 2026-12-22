@@ -68,7 +68,7 @@
   }
   skyObj.renderOrder = -1;
   scene.add(skyObj);
-  // A plain painted sky dome for worlds that set skyGrad (Jay, 2026-12-13: Lookout's sky "much more blue"; the physical sky shader washes out
+  // A plain painted sky dome for worlds that set skyGrad (Lookout's sky "much more blue"; the physical sky shader washes out
   // to white under a high midday sun). Deep blue overhead fading to a pale haze at the horizon, drawn as is (no tone mapping), with a sun glow.
   const gradSky = (() => {
     const g = new THREE.SphereGeometry(15000, 48, 24);
@@ -202,7 +202,7 @@
     rand = U.makeRand(1),
     mode = 'race';
   let tiles = null; // streamed terrain tiles, when the world asks for them (world.tiles)
-  /* Joined sites (2026-12-13, Jay: "connect the maps"): a world can mount another site (world.mount = { key, ox, oz, th, weight }): the guest's
+  /* Joined sites ("connect the maps"): a world can mount another site (world.mount = { key, ox, oz, th, weight }): the guest's
      own code (build, lift, clouds, updates) runs unchanged in its own frame, placed at (ox, oz) and turned th radians. While guest code runs
      (withMount) gridH / sampleH / slopeAt take guest coordinates, what it adds goes into a turned group, SW.wind answers in its frame and its
      cloud shadows are collected for the host. weight(x, z) (host frame): 1 where the guest's lift and ground rule, 0 where the host's do. */
@@ -777,7 +777,7 @@
     addBox(cx, cz, 5, 10, cy - 2, cy + 9, 0, 'church');
     addBox(cx, cz - 8, 3, 3, cy - 2, cy + 31, 0, 'church spire');
   }
-  /* Cloud puffs in one draw (2026-12-14, Jay: lag pass). The worlds build each cumulus as a group of sprites sharing one material; every
+  /* Cloud puffs in one draw (lag pass). The worlds build each cumulus as a group of sprites sharing one material; every
      sprite was its own draw call (Henson's: ~2,300 puffs, ~370 draws a frame). mergePuffs swaps each such set for ONE mesh of camera-facing
      quads that look the same (same texture, colour, opacity and fog; the group's position, scale, turn and visibility still drive it, and the
      sprite material's opacity and colour are copied every frame, so the worlds' code is unchanged). Run on load and twice a second (worlds
@@ -1541,7 +1541,7 @@
     treeClear,
     cableClear,
     // vdt: time for the visual-only work (terrain tiles, tree LOD, the worlds' updaters: clouds, windsocks, birds, cloud shadows). At 5x / 10x the
-    // main loop runs it once a frame with the whole frame's time, not once per sim step (Jay, 2026-12-14: smoother 10x); at 1x vdt = dt as before.
+    // main loop runs it once a frame with the whole frame's time, not once per sim step (smoother 10x); at 1x vdt = dt as before.
     update(dt, vdt = dt) {
       if (vdt > 0) {
         if (tiles) tiles.update();

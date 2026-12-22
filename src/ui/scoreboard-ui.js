@@ -143,7 +143,7 @@ function tryFullscreen() {
   const d = document.documentElement;
   try {
     const p = (d.requestFullscreen || d.webkitRequestFullscreen || (() => null)).call(d);
-    if (p && p.catch) p.catch(() => {}); // (Jay, 2026-12-22: no landscape lock; the screen follows however the phone is held)
+    if (p && p.catch) p.catch(() => {}); // (no landscape lock; the screen follows however the phone is held)
   } catch (e) {
     /* unsupported */
   }
@@ -251,7 +251,7 @@ function updateHint() {
   else if (!racing()) el.hint.textContent += ' ' + thermalTip;
   el.hint.textContent += ' Pause for HOW TO FLY.';
   el.hint.hidden = false;
-  // Gone after 3 s, or as soon as you start flying the bar (Jay, 2026-12-11: the start-up pop-ups lingered into the flight).
+  // Gone after 3 s, or as soon as you start flying the bar (the start-up pop-ups lingered into the flight).
   const t0 = performance.now(),
     off = () => {
       if (el.hint.hidden) return;

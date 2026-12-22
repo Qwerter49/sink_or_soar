@@ -1,4 +1,4 @@
-/* The milk run (Jay, 2026-12-13): "fly from the starting location to the other location's LZ, with the final task being going over the other
+/* The milk run: "fly from the starting location to the other location's LZ, with the final task being going over the other
    place's launch". Lookout and Henson's Gap are joined into one map (joined.js), so each site gets one more task, 'milk': launch at home,
    fly the 50 km to the other site, turnpoint over its launch, goal in its LZ.
    Neither site's own lift reaches far past its own valley, so this file adds the air in between: a field of cycling valley/plateau thermals
@@ -35,7 +35,7 @@
   };
   const COVER_K = [0.9, 1.05, 1.12, 0];
 
-  // The real route (Jay, 2026-12-13: "look up someone doing a milk run from Henson's to Lookout and use their route"). No public
+  // The real route ("look up someone doing a milk run from Henson's to Lookout and use their route"). No public
   // tracklog turned up; Lucas Ridley's write-up of his Lookout - Henson's - Lookout flight (lucasridley.com, 2015) gives the line:
   // out from Lookout over Sand Mountain, across the Tennessee River gorge (a cloud street there, to 8,300 ft), up Walden Ridge to
   // Henson's; home the more direct way back across the gorge to Lookout. So, from Henson's: down Walden Ridge, over Signal Mountain,
@@ -57,7 +57,7 @@
   };
   const COV = () => tpOf('xcp', 'COVENANT COLLEGE') || { x: 6543, z: -330 },
     SAND = () => tpOf('xcs', 'SAND MTN NORTH') || { x: 2600, z: -3700 };
-  // More turnpoints along the way (Jay, 2026-12-14: "milk run needs more turnpoints to guide you in the right direction"): no leg longer
+  // More turnpoints along the way ("milk run needs more turnpoints to guide you in the right direction"): no leg longer
   // than ~7 km, each on a real feature of the line: thirds of Walden Ridge, Fairmount (town on the ridge), the Tennessee River gorge
   // crossing, Raccoon Mountain's upper reservoir (TVA pumped storage, the water on the plateau), the fields of Lookout Valley, the brow
   // north of launch, and the middle of the valley on the 9 km hop from launch over to Sand Mountain. Raccoon reservoir: centre of the region map's water cells above 480 m there.
@@ -122,7 +122,7 @@
     for (const l of lines())
       for (let i = 1; i < l.length; i++) segs.push({ a: l[i - 1], b: l[i], len: Math.hypot(l[i].x - l[i - 1].x, l[i].z - l[i - 1].z) });
     const tot = segs.reduce((s, g) => s + g.len, 0);
-    // A milk run day is always the best day (Jay, 2026-12-13: "always a cloud street heavy day in the best direction to do a run"):
+    // A milk run day is always the best day ("always a cloud street heavy day in the best direction to do a run"):
     // a cloud street down every leg of the route, a line of strong thermals 650-850 m apart under a line of cumulus, then scattered ones.
     for (const g of segs) {
       const ux = (g.b.x - g.a.x) / g.len,
@@ -380,8 +380,8 @@
   }
 
   // The tasks: home launch -> the other site's launch -> goal in its LZ. Built when the site loads (the other site's lift and LZ are there by then).
-  // The real route's turnpoints (in Lookout's frame, moved into the host's with toHost when Henson's is home). Was solo (Jay, 2026-12-13);
-  // the other pilots fly it again so WATCH works on the milk run (Jay, 2026-12-14: "watch mode should be available in milk run").
+  // The real route's turnpoints (in Lookout's frame, moved into the host's with toHost when Henson's is home). Was solo;
+  // the other pilots fly it again so WATCH works on the milk run ("watch mode should be available in milk run").
   const milk = (W, other, toHost) => () => {
     const g = other === H ? SW.hensonsLift && SW.hensonsLift.geo : SW.lookoutLift && SW.lookoutLift.geo,
       lz = other.lz;

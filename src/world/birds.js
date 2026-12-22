@@ -1,4 +1,4 @@
-/* Ground Horny: soaring birds (Jay, 2026-12-11). Lookout has flocks of hawks and vultures that mark the thermals.
+/* Ground Horny: soaring birds. Lookout has flocks of hawks and vultures that mark the thermals.
    A flock searches spread out in a loose line, each bird weaving on its own. When any of them finds a working thermal
    the whole flock turns for it, gathers and circles up in it together, stacked at different heights and radii, then
    leaves at its own ceiling to search again. Now and then a flock comes down to perch for a few minutes on the trees

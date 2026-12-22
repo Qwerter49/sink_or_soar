@@ -5,7 +5,7 @@ let state = 'menu',
   mode = ['free', 'trick', 'race', 'comp', 'comps', ...SW.SPORT, ...SW.OPEN, ...SW.MILK].includes(store.get('mode'))
     ? store.get('mode')
     : 'comp',
-  worldKey = SW.worlds[store.get('world')] ? store.get('world') : 'lookout'; // first launch: Lookout, open competition (Jay, 2026-12-13)
+  worldKey = SW.worlds[store.get('world')] ? store.get('world') : 'lookout'; // first launch: Lookout, open competition
 let landed = false,
   elapsed = 0,
   penalty = 0,
@@ -58,7 +58,7 @@ function resetPilot() {
   placeStreamer();
   const yaw = Math.atan2(-S.heading.x, -S.heading.z);
   S.lA = S.lA || 0;
-  S.q.setFromEuler(new THREE.Euler(runAtt() * DEG, yaw, 0, 'YXZ')); // already at the launch attitude on the ramp (Jay: no snap on the first tap)
+  S.q.setFromEuler(new THREE.Euler(runAtt() * DEG, yaw, 0, 'YXZ')); // already at the launch attitude on the ramp (no snap on the first tap)
   S.vdir.copy(S.heading);
   S.upright = false;
   S.v = 0;
@@ -106,12 +106,12 @@ function resetPilot() {
 /* Spectator mode (src/modes/spectate.js): following another pilot. from = the state you left (ready, flying, landed, crashed), i = the pilot,
      dayOn = you sat out at the start, so the day clock runs on while you stand there, pending = the result screen held back while you watch. */
 const WATCH = { on: false, free: false, from: null, i: 0, auto: true, dayOn: false, pending: null, started: false };
-let launchTries = 0; // blown launches so far today (cross-country: 3 attempts a day, Jay 2026-12-12)
+let launchTries = 0; // blown launches so far today (cross-country: 3 attempts a day)
 function resetRun() {
   {
     // competition days bring their own wind (SW.comp.wind); any other flight goes back to the wind picked in the menu
     const st = store.get('windLevel'),
-      lv = isComp() ? SW.comp.wind() : SW.MILK.includes(mode) ? 2 : st !== null && WLEVELS[+st] ? +st : wind.level; // milk run: always Medium, straight in at both ridges (Jay: the best day)
+      lv = isComp() ? SW.comp.wind() : SW.MILK.includes(mode) ? 2 : st !== null && WLEVELS[+st] ? +st : wind.level; // milk run: always Medium, straight in at both ridges (the best day)
     if (lv !== wind.level) {
       wind.level = lv;
       wind.on = lv > 0;
@@ -122,7 +122,7 @@ function resetRun() {
     const milk = SW.MILK.includes(mode);
     SW.gfx.lite(milk);
     E.treeFar = milk || SW.FEAT.nearTreesOnly ? 4000 : 0;
-  } // (the phone build: trees within 4 km always) // the milk run: lighter graphics (Jay, 2026-12-13)
+  } // (the phone build: trees within 4 km always) // the milk run: lighter graphics
   if (E.world && E.world.newFlight) E.world.newFlight(); // a new thermal layout every flight (Lookout: docs/THERMALS.md)
   resetPilot();
   launchTries = 0;

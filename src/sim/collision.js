@@ -14,7 +14,7 @@ function measureProx() {
   probes[4].copy(S.pos).addScaledVector(_r, SPAN * 0.5);
   probes[5].copy(S.pos).addScaledVector(_r, -SPAN * 0.5);
   probes[6].copy(S.pos).addScaledVector(_f, 2.3);
-  // Just off the ramp (Jay, 2026-12-17) the nose is well down and the wing skims the lip: for the first ~2 s the collision probes sit up to
+  // Just off the ramp  the nose is well down and the wing skims the lip: for the first ~2 s the collision probes sit up to
   // 0.8 m higher than the drawn glider (which still touches the ramp on the run), so the dive can't clip the lip, apron or rock face.
   const lc = state === 'flying' && S.ldT0 ? 0.8 * (1 - U.smooth(1.2, 2.4, S.airT)) : 0;
   if (lc > 0)

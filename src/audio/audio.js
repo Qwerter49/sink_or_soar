@@ -3,7 +3,7 @@
 'use strict';
 /* ---------- Audio ----------
      Wind layers, whoosh, stall flutter and blips come from the sound engine (src/audio/sound-engine.js, SW.audio).
-     The vario (climb beeps, sink tone, lift ticks) stays here (the near-stall warning beeps were removed, Jay 2026-12-18). */
+     The vario (climb beeps, sink tone, lift ticks) stays here (the near-stall warning beeps were removed). */
 let ac = null,
   sinkOsc = null,
   sinkGain = null,

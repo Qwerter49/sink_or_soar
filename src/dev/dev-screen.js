@@ -107,7 +107,7 @@
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
   }
-  /* Graphics level (Jay, Build 465: "add the other graphics options to dev for phone I want to see how it runs if at all"). Every level the
+  /* Graphics level ("add the other graphics options to dev for phone I want to see how it runs if at all"). Every level the
      game has, on any device: PHONE (the phone build), PC LOW, PC HIGH, and PC HIGH + EFFECTS (PC High plus the glow and colour pass, whose
      scripts load only for it). AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
      turns the FPS meter on; flight settings, bests and competitions are untouched. If a load with a picked level dies before 15 s of
@@ -220,7 +220,7 @@
       requestAnimationFrame(t);
     }
   }
-  // Helmet cam buttons (Jay, Build 438: tilt; Build 455: also field of view, forward / back and up / down). Dev only, on the left edge. Each row
+  // Helmet cam buttons (tilt; Build 455: also field of view, forward / back and up / down). Dev only, on the left edge. Each row
   // shows its value from today's setting (SW.helmetTilt, render/camera.js); RESET puts all four back. Camera only, not the flying.
   {
     const box = $('optHelmTilt');

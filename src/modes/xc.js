@@ -120,7 +120,7 @@
     });
   });
 
-  /* Menu preview (Jay, 2026-12-18: picking a site must not rebuild the world). The task list of a world that is not built yet: just the task data, no 3D.
+  /* Menu preview (picking a site must not rebuild the world). The task list of a world that is not built yet: just the task data, no 3D.
      X.unpreview() puts the built world's own tasks back when the menu returns to the world that is loaded. */
   X.preview = world => {
     if (!X.real) X.real = { tasks: X.tasks, task: X.task, points: X.points, legs: X.legs, total: X.total, key: X.key };

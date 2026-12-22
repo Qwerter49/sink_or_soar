@@ -10,7 +10,7 @@ function trackTricks(dt, pr, rr) {
     if (ffOn()) ffTrick('loop');
     else award('LOOP', 800, 1);
   }
-  if (!GL.arcade && !GL.canRoll) return; // no barrel rolls on the Wills Wing gliders (the RX rolls: GL.canRoll, Jay 2026-12-16)
+  if (!GL.arcade && !GL.canRoll) return; // no barrel rolls on the Wills Wing gliders (the RX rolls: GL.canRoll)
   if (Math.abs(rr) > (GL.arcade ? 2 : GL.rollMax * 0.75)) S.rollAcc += rr * dt;
   else S.rollAcc *= Math.exp(-dt * 2);
   if (Math.abs(S.rollAcc) > Math.PI * 1.9) {

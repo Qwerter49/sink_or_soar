@@ -1,4 +1,4 @@
-/* Streamed terrain tiles (2026-12-13, Jay: "connect the maps ... another pass on how to handle such a large map efficiently enough for phones").
+/* Streamed terrain tiles ("connect the maps ... another pass on how to handle such a large map efficiently enough for phones").
    A world that sets world.tiles gets its middle and far terrain as a quadtree of square tiles instead of two big fixed meshes: fine tiles
    (40 m cells) round the camera, each level out twice the cell size. Every tile has the same 32 x 32 cells, so one index buffer serves them
    all; skirts hide the cracks where a fine tile meets a coarse one. Tiles are built a few at a time between frames (a few ms a frame,

@@ -95,7 +95,7 @@ function collectPickups() {
     }
   }
 }
-/* Hurt in this crash? (Jay, 2026-12-14: an injury ends your competition; he chose injuries only.) Lawn darts that hurt, stall drops,
+/* Hurt in this crash? (an injury ends your competition; he chose injuries only.) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
 const SAFE_CRASH = ['whack', 'belly', 'launch-pop', 'launch-nose', 'launch-wing'];
 const youInjured = () => S.injured || (state === 'crashed' && S.airT > 0 && !!crashCause && !SAFE_CRASH.includes(crashCause));
@@ -112,7 +112,7 @@ function crash() {
   if (whacked && broke < 3) {
     showWhack('WHACK!');
     vibrate([120, 30, 220]);
-  } // nose-first impacts (Jay, 2026-12-10)
+  } // nose-first impacts
   if (broke >= 2) vibrate([200, 40, 300]);
   if (ffOn()) ffCrash(crashCause);
   const lost = score.combo;
@@ -158,7 +158,7 @@ function land() {
   showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : 'LANDED', 'trick');
   beep(660, 0.12, 0.12);
   setTimeout(() => beep(990, 0.18, 0.12), 120);
-  // (Jay, 2026-12-16: no "watch the others" pause and prompt, and the result comes up quickly: "far too long a delay after landing".)
+  // (no "watch the others" pause and prompt, and the result comes up quickly: "far too long a delay after landing".)
   if (!wasFinished) resultAfter(xcMode() ? 'xc' : racing() ? 'landed' : 'end', 450);
 }
 let startBeep = 0;

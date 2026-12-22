@@ -1,10 +1,10 @@
-/* Free-flight scoring for Lookout (Jay, 2026-12-09). Proximity does not count here. Points, most to least:
+/* Free-flight scoring for Lookout. Proximity does not count here. Points, most to least:
      airtime (10 per second in the air), height gained above launch (3 per m, best reached), distance flown (0.3 per m of track),
      furthest from launch (0.5 per m, straight line), closed triangles (1,000 + 0.5 per m of perimeter each),
      spot landing (up to 1,000 at the bullseye, fading out ~45 m away), a good landing (perfect 600, firm 300, ran it out 200),
      loops 100, barrel rolls 60 and wingovers 40 each. A crash keeps the flight points but scores nothing for the landing.
-   Lookout cross-country (Jay, 2026-12-10) scores turnpoints (2,500 each) and goal (5,000).
-   Scoring audit (Jay, 2026-12-18: "nothing can be abused to score disproportionately high"):
+   Lookout cross-country  scores turnpoints (2,500 each) and goal (5,000).
+   Scoring audit ("nothing can be abused to score disproportionately high"):
    - Cross-country now scores the task, not the wandering: task distance made good (0.3 per m, the same distance the standings use),
      a speed bonus in goal (1,500 at the task's reference time, up to 3,000), placing 1,000 per pilot beaten, and a smaller landing
      (spot up to 300, perfect 300). Height gained, distance flown (odometer, counted circling), furthest out and triangles are gone from
@@ -14,7 +14,7 @@
      paid 1,750 every couple of minutes.
    Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
 'use strict';
-const ffOn = () => (mode === 'free' || xcMode()) && (worldKey === 'lookout' || worldKey === 'hensons'); // (Henson's Gap scores like Lookout: Jay, 2026-12-13)
+const ffOn = () => (mode === 'free' || xcMode()) && (worldKey === 'lookout' || worldKey === 'hensons'); // (Henson's Gap scores like Lookout)
 const FF = {
   air: 0,
   gain: 0,
@@ -164,7 +164,7 @@ function ffTrick(kind, chain) {
   showFlash(xcMode() ? nm : `${nm}  +${pts}`, 'trick');
   beep(990, 0.1, 0.15); // (no trick points in cross-country)
 }
-/* A crash at the end of the flight: whacks cost points and a lawn dart (ballooned flare stall) costs the most (Jay, 2026-12-10). */
+/* A crash at the end of the flight: whacks cost points and a lawn dart (ballooned flare stall) costs the most. */
 function ffCrash(cause) {
   const p = FF_PTS.crash[cause];
   if (p) {

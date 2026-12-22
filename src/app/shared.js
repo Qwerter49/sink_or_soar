@@ -32,7 +32,7 @@ const store = {
     }
   }
 };
-// Fresh scoreboard (Jay, 2026-12-13): scores set before the sun, sport tasks and comp changes are cleared once on every device.
+// Fresh scoreboard: scores set before the sun, sport tasks and comp changes are cleared once on every device.
 try {
   if (localStorage.getItem('groundhorny.scoresReset') !== '2026-12-13') {
     Object.keys(localStorage)

@@ -1,10 +1,10 @@
-/* Crash animations and glider breakage (Jay, 2026-12-14). Visual only: the flight sim, the scoring and S.pos never see any of it.
+/* Crash animations and glider breakage. Visual only: the flight sim, the scoring and S.pos never see any of it.
    How hard the crash was (the impact speed into whatever was hit) picks what breaks:
      tier 0  under ~20 mph into the ground : nothing breaks (the old whack / stop)
      tier 1  ~20-31 mph                    : one tube snaps, a downtube (side hits, whacks) or the base tube (dropping in, nose-in)
      tier 2  ~31-45 mph                    : the control frame is destroyed: both downtubes and the base tube
      tier 3  ~45 mph and up                : everything: frame, a leading edge folds the wing over, the hang strap lets go and the pilot is thrown
-   No physics (Jay, 2026-12-16: "remove the ragdoll crash physics, just have the pilot move a bit and keep the crash animations"): every
+   No physics ("remove the ragdoll crash physics, just have the pilot move a bit and keep the crash animations"): every
    motion is a short canned curve. On the ground the wreck slides a few metres and settles nose-in on a wingtip; the clipped-in pilot
    swings a little on the strap and settles; a totaled glider's pilot flies a short arc, tumbling, and slides to a stop lying on the ground.
    In a tree or a building the wreck stays where it hit. The crash camera frames the wreck (and a thrown pilot).
@@ -500,7 +500,7 @@ const CRASH = (() => {
     if (body.parent !== glider) glider.add(body);
     body.rotation.set(0, 0, 0);
     body.position.set(0, -1.55, 0);
-    body.visible = true; // (the swing and the throw leave the pilot turned: Jay, 2026-12-16)
+    body.visible = true; // (the swing and the throw leave the pilot turned)
     if (strap && strap0) {
       strap.position.copy(strap0.p);
       strap.quaternion.copy(strap0.q);

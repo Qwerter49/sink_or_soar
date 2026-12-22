@@ -1,4 +1,4 @@
-/* Wingovers (Jay, 2026-12-10): a graceful climbing turn that swings over the top and dives back out the other way, separate from the loop.
+/* Wingovers: a graceful climbing turn that swings over the top and dives back out the other way, separate from the loop.
    How it is flown in a real hang glider: carry some speed, roll into a turn and push out so the nose climbs as the bank steepens; the wing
    slows toward the stall at the top, the high wing swings over and the glider pivots round its low tip (the "swivel"), then the nose falls
    through into a dive that gives the speed back. Roll the other way and push out again at the bottom and the next one goes up the other
@@ -28,9 +28,9 @@ const WO = {
   clock: 0
 };
 const WO_N = { falcon: 3.0, sport: 3.0, stunt: 3.6, rx: 3.0 }; // (the Falcon flies like a loose Sport 3 since 2026-12-10) // most g the pilot can pull with the bar
-// (the Sport 3, GL.woEasy, Jay 2026-12-15: "should be easier to do wingovers in": less speed, less bank and less push to start one)
+// (the Sport 3, GL.woEasy: "should be easier to do wingovers in": less speed, less bank and less push to start one)
 const woVEntry = () => (GL.arcade ? 15 : GL.woEasy ? Math.max(GL.vTrim * 1.08, V_STALL * 1.65) : Math.max(GL.vTrim * 1.12, V_STALL * 1.75)); // speed needed to start one
-// PC keyboard (Jay, 2026-12-14: "too easy to enter a wingover while trying to push out and turn in a thermal"): on the keys a wingover
+// PC keyboard ("too easy to enter a wingover while trying to push out and turn in a thermal"): on the keys a wingover
 // needs a deliberate entry: clearly more speed (dive for it first) and a firmer push out, so a pushed-out thermal turn stays a turn.
 // Touch and tilt keep the entry above.
 const woVEntryKb = () => (GL.arcade ? 18.5 : GL.woEasy ? Math.max(GL.vTrim * 1.2, V_STALL * 1.8) : Math.max(GL.vTrim * 1.3, V_STALL * 2.0));
@@ -41,8 +41,8 @@ const WO_FAST_V = 1.5,
   WO_BANK_MIN = 22 * DEG,
   WO_PUSH_MIN = 0.06; // faster = easier entry (see wingover())
 const WO_PUSH = 0.3,
-  WO_PUSH_KB = 0.55; // (touch / tilt, Jay 2026-12-16 "easier to input on mobile": 0.1 less push, 4 deg less bank, 0.25 roll)
-// The manoeuvre runs this much faster than the raw point-mass rates (Jay, 2026-12-14: "goes a little too slow"): about 3.5 s per linked
+  WO_PUSH_KB = 0.55; // (touch / tilt "easier to input on mobile": 0.1 less push, 4 deg less bank, 0.25 roll)
+// The manoeuvre runs this much faster than the raw point-mass rates ("goes a little too slow"): about 3.5 s per linked
 // wingover on the Sport 3 and Falcon instead of 4.2, and 4.2 s on the stunt wing instead of 5.3. Speed and height still come from step(),
 // where a Wills Wing in a wingover now has less induced drag (0.4 instead of 0.6 of the extra load), so the quicker swing still climbs
 // about as high as before (peak ~45 deg nose up on linked ones) instead of flattening out.
@@ -50,15 +50,15 @@ const WO_TS = { falcon: 1.2, sport: 1.2, stunt: 1.35, rx: 1.2 };
 const WO_FAST = 1.12,
   /* (flight.js: a wingover also has 40% more base drag, Jay 12-16 "lose slightly more altitude") */ WO_LOAD = 0.95,
   WO_PIVOT = 1.0,
-  WO_TIP = 0.6; // smoother swoops (Jay, 2026-12-16 evening: "they spin, like a pirouette"; 12-17: "rotating with the wingtip as the fixed point"): the swing never turns tighter than round the low wingtip (radius WO_TIP x span), a lazier roll, a little less bank over the top
-// Seamless entry (Jay, 2026-12-18: "a slight disconnect when starting a wingover, more apparent in helmet cam"): the wingover flies the
+  WO_TIP = 0.6; // smoother swoops ("they spin, like a pirouette"; 12-17: "rotating with the wingtip as the fixed point"): the swing never turns tighter than round the low wingtip (radius WO_TIP x span), a lazier roll, a little less bank over the top
+// Seamless entry ("a slight disconnect when starting a wingover, more apparent in helmet cam"): the wingover flies the
 // nose along its flight path, but in normal flight the nose leads the path (pushed out and rolling in: ~5 deg higher, ~8 deg further round),
 // so the wing used to jump onto the path in one frame (and the helmet eye, 1.3 m under the wing, moved ~20 cm). Now the nose keeps its
 // attitude and turn rate at entry and settles onto the path on a critically damped spring (WO.off / WO.offV: the nose's offset from the
 // path as an axis-angle vector in the path frame). Only the drawn / camera attitude S.q has it: the path, speed and height are unchanged.
 const WO_DIVE_N = 0.75,
   WO_DIVE_DEG = 32 * DEG; // the dive after the top: unloaded to WO_DIVE_N down to WO_DIVE_DEG nose down (stable-329: 0.4 and 60; Build 398: 0.32 and 68; Jay 12-19 "dive way too long, ~8x": now 0.75 and 32 = a short dive)
-// Falcon (Jay, 2026-12-21: "too hard to do wingovers in a falcon without stalling, make stalling take about 20% more effort"): in a
+// Falcon ("too hard to do wingovers in a falcon without stalling, make stalling take about 20% more effort"): in a
 // wingover its stall speed is 1/1.2 of the usual, so it takes about 20% more slowing to stall. Only while a wingover is on: normal flight,
 // thermalling and the other gliders are unchanged.
 const WO_STALL_K = { falcon: 1 / 1.2 };
@@ -118,11 +118,11 @@ function wingover(dt, r, p, bank, gam) {
   const push = Math.max(0, -p);
   if (!WO.on) {
     const sim = typeof simSpeed !== 'undefined' ? simSpeed : 1,
-      x2 = sim === 2 && !WOA.on && !GL.arcade && !input.kb; // (2x sim speed, Jay 2026-12-21: "should be able to do wingovers at 2x speed", without making thermals harder to core)
-    const kb = !!input.kb || (sim > 1 && !WOA.on && !x2); // (flown on the keys: see woVEntryKb. 5x / 10x too, Jay 2026-12-16: a thermal turn with a little push-out kept tipping into wingovers there)
+      x2 = sim === 2 && !WOA.on && !GL.arcade && !input.kb; // (2x sim speed: "should be able to do wingovers at 2x speed", without making thermals harder to core)
+    const kb = !!input.kb || (sim > 1 && !WOA.on && !x2); // (flown on the keys: see woVEntryKb. 5x / 10x too: a thermal turn with a little push-out kept tipping into wingovers there)
     const xc = typeof xcMode === 'function' && xcMode(),
-      xk = xc ? 1.12 : 1; // (Jay, 2026-12-16 evening: harder to start one in cross country: more speed, more bank and a firmer push)
-    // Faster = easier (Jay, 2026-12-18: "wing overs should be easier to enter the faster you are going"): at the bare entry speed the gate
+      xk = xc ? 1.12 : 1; // (harder to start one in cross country: more speed, more bank and a firmer push)
+    // Faster = easier ("wing overs should be easier to enter the faster you are going"): at the bare entry speed the gate
     // is as before; from there to WO_FAST_V x that speed the bank, push and roll needed ease off (WO_EASE_*), never below the floors.
     // At 2x the bar sets a glide speed, and a banked turn's speed is held up to ~1.72 x stall at the 62 deg cap (flight.js). So at 2x the
     // touch / tilt bank, push and roll gate applies, but the speed gate sits clearly above any thermal turn's speed there (1.15 x trim,
@@ -178,16 +178,16 @@ function wingover(dt, r, p, bank, gam) {
   const v = Math.max(S.v, 6),
     vs = GL.arcade ? V_STALL * 0.72 : V_STALL,
     vt = GL.arcade ? 16 : GL.vTrim; // (the stunt wing has a generous arcade stall speed)
-  // Faster wingovers (Jay, 2026-12-16: "should happen faster, only the peak at the current speed"): the roll-in, climb and dive run
+  // Faster wingovers ("should happen faster, only the peak at the current speed"): the roll-in, climb and dive run
   // 45% quicker; near the top (slow and nose up or swinging over) the clock eases back to today's pace.
   const peak = U.smooth(vs * 2.3, vs * 1.7, v) * U.smooth(-5 * DEG, 20 * DEG, WO.gam);
   const dt1 = dt;
-  dt *= (WO_TS[GL.key] || 1) * lerp(1.45, 1, peak * (1 - 0.85 * (WO.mom || 0))) * (1 + 0.2 * (WO.mom || 0)) * WO_FAST; // (WO_FAST: Jay, 2026-12-16 evening, "slightly faster") // (Jay, 2026-12-16: entered with more momentum it goes over the top faster too; only a bare-minimum entry slows at the peak like this) // (the wingover's own clock: see WO_TS)
+  dt *= (WO_TS[GL.key] || 1) * lerp(1.45, 1, peak * (1 - 0.85 * (WO.mom || 0))) * (1 + 0.2 * (WO.mom || 0)) * WO_FAST; // (WO_FAST:, "slightly faster") // (entered with more momentum it goes over the top faster too; only a bare-minimum entry slows at the peak like this) // (the wingover's own clock: see WO_TS)
   const nMax = Math.min(GL.woN || WO_N[GL.key] || 2.8, 0.93 * (v / vs) ** 2),
     nNeu = Math.min((v / vt) ** 2, nMax);
   const light = U.smooth(vs * 1.45, vs * 2.25, v); // near the top the bar goes light: the slow wing can't be loaded up
   let nCmd = p > 0 ? nNeu * (1 - 0.85 * Math.min(p, 1)) : lerp(nNeu, nMax, U.smooth(0, 1, push) * light);
-  // Dive more (Jay, 2026-12-15): after the top, on the way down, the wing stays unloaded longer, so the nose falls further (steeper and
+  // Dive more: after the top, on the way down, the wing stays unloaded longer, so the nose falls further (steeper and
   // deeper dive) before the pull-out at the bottom. Until about 60 deg nose down the load is held back.
   if (WO.up > 15 * DEG && WO.gam < 5 * DEG)
     nCmd *= lerp(
@@ -203,7 +203,7 @@ function wingover(dt, r, p, bank, gam) {
   // next wall); as the speed bleeds off toward the stall the wing is let over (up to 112 deg with full roll) and swivels round.
   const bTop = Math.min(104 * DEG, GL.woBankMax ? GL.woBankMax - 10 * DEG : 104 * DEG); // (the Falcon's smaller wingovers)
   const slow = U.smooth(Math.max(woVEntry() * 0.9, vs * 2.15), vs * 1.7, v),
-    bCap = lerp(38 * DEG, bTop, Math.max(slow, 0.35 * U.smooth(10 * DEG, 45 * DEG, WO.gam))); // (Jay, 2026-12-16: no slow-down as it starts: the wing banks on as the nose comes up, so it turns into the climb instead of zooming straight up)
+    bCap = lerp(38 * DEG, bTop, Math.max(slow, 0.35 * U.smooth(10 * DEG, 45 * DEG, WO.gam))); // (no slow-down as it starts: the wing banks on as the nose comes up, so it turns into the climb instead of zooming straight up)
   let phT = clamp(r * 112 * DEG, -bCap, bCap);
   if (WO.gam > 0 && Math.abs(r) > 0.2)
     phT =
@@ -216,7 +216,7 @@ function wingover(dt, r, p, bank, gam) {
   WO.phi += clamp((phT - WO.phi) * 2.2, -rate, rate) * dt + turb.roll * dt * 0.5;
   const bMax = GL.woBankMax || 125 * DEG;
   WO.phi = clamp(WO.phi, -bMax, bMax); // (Falcon: never past 115 deg)
-  // Settling out (Jay, 2026-12-16 evening: "if you resist the movement of the diving and climbing it should settle out"): rolling against the
+  // Settling out ("if you resist the movement of the diving and climbing it should settle out"): rolling against the
   // bank without pushing out to link, or pulling in on the climb, damps the swing back toward level flight and ends the wingover sooner.
   const resist =
     push < 0.15
@@ -274,7 +274,7 @@ function wingover(dt, r, p, bank, gam) {
   return true;
 }
 
-/* Dev autopilot (Jay, 2026-12-10): the AUTO WO button (bottom right) flies linked wingovers the way the player should: dive for speed if
+/* Dev autopilot: the AUTO WO button (bottom right) flies linked wingovers the way the player should: dive for speed if
      it is short, roll in and push out, hold it over the top, and at the bottom of the dive roll the other way and push out again. The label
      above the button shows what it is doing with the bar. It stops itself (wings level) if it gets low. */
 const WOA = { on: false, side: 1, up: false, msg: '' };

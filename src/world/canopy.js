@@ -84,7 +84,7 @@
       pine = U.lin(0x2f4a2e),
       cc = world.canopyCol;
     const mat = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: crownTex }));
-    /* A tile is built as a generator that yields after every row (2026-12-16, Jay: frame drops on the phone far from launch): a near tile
+    /* A tile is built as a generator that yields after every row (frame drops on the phone far from launch): a near tile
        (100 x 100 cells, every point a ground + forest lookup) took 10-18 ms on a desktop, several times that on a phone, all in one frame.
        Now update() runs builds for a couple of ms a frame and the tile shows when it is done (the coarser level stays up meanwhile). */
     function* buildTile(x0, z0, size, cell) {

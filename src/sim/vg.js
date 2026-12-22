@@ -3,7 +3,7 @@
    in pitch, a faster trim, a higher stall speed, a better glide at speed, so it penetrates the wind better.
    Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
 'use strict';
-// VG runs from loose (no VG) to full. Hands-off trim goes 20 -> 30 mph (Jay). Loose uses the stock Sport 3 polar; full VG is a
+// VG runs from loose (no VG) to full. Hands-off trim goes 20 -> 30 mph. Loose uses the stock Sport 3 polar; full VG is a
 // flatter, faster polar: about 189 fpm at its 30 mph trim (stock polar there: 249) and much less sink at speed.
 // Full VG is stiff: less roll authority and a slower roll rate (turns are harder to start) and a lower turn rate (bigger turns).
 const VG_TRIM = [20 * MPHs, 30 * MPHs],
@@ -22,7 +22,7 @@ const VG_FULL = {
   kV: 1.25
 };
 const VG_RATE = 0.42; // pulling the rope end to end takes a bit over 2 s
-/* Stunt wing VG (Jay, 2026-12-10): the wing as it was is FULL VG. Each quarter looser trims 5 mph slower (hands off ~56 mph full -> ~36 mph
+/* Stunt wing VG: the wing as it was is FULL VG. Each quarter looser trims 5 mph slower (hands off ~56 mph full -> ~36 mph
      loose), stalls a little slower and handles like a loose sail: quicker roll and turn, a softer, less sensitive bar. The arcade trim comes
      from gravity vs drag at the hands-off attitude, so a slower trim is a drag scale: measured, trim goes as dragK^-0.433. */
 const STUNT_FULL_TRIM = 52.6 * MPHs,

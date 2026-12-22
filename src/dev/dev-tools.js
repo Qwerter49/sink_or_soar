@@ -3,7 +3,7 @@
 'use strict';
 /* ---------- Dev tools ---------- */
 SW.liftDbg = { ridge: 0, false: 0, cloud: 0 }; // worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart
-// (Jay, 2026-12-18: the visual ridge lift and thermals are off by default at Lookout and Henson's): every visit starts with both off;
+// (the visual ridge lift and thermals are off by default at Lookout and Henson's): every visit starts with both off;
 // the DEV screen switches last only until the page is reloaded (they used to be saved as devTherm / devRidge).
 const devOpt = { therm: false, ridge: false };
 /* Lift split into [real thermal, ridge, false thermal, cloud thermal] parts at p (m/s). */
@@ -58,7 +58,7 @@ function skipToFinal() {
     st = E.world.start; // compass bearing of the start heading
   let h;
   if (typeof spot.hx === 'number') {
-    // the world gives the final's line (e.g. the field's long axis): fly it into the wind (Jay, 2026-12-10)
+    // the world gives the final's line (e.g. the field's long axis): fly it into the wind
     h = new V3(spot.hx, 0, spot.hz).normalize();
     if (W.speed > 0.3 && h.x * W.x + h.z * W.z > 0) h.negate(); // from whichever end is downwind; calm: the world's default end
   } else if (typeof spot.from === 'number') {
@@ -101,7 +101,7 @@ function skipToFinal() {
   showFlash('FINAL · TAP TO GO UPRIGHT', 'trick');
 }
 
-/* Airborne starts (Jay, 2026-12-21): begin the flight already flying, 1000 or 2000 ft over launch or just under cloud base there (a little out in front of it,
+/* Airborne starts: begin the flight already flying, 1000 or 2000 ft over launch or just under cloud base there (a little out in front of it,
      heading out the launch direction) or 3000 ft over the landing zone (into the wind), prone at trim speed. Works on any world:
      launch = the world's start, LZ = the world's lz or the landing spot skip-to-final finds. */
 const FT = 0.3048;
@@ -211,7 +211,7 @@ function startAirborne(where) {
   state = 'flying';
   hintShown = true;
   snapCamera();
-  towStart(h); // on tow behind the Dragonfly until a tap releases (Jay, 2026-12-22)
+  towStart(h); // on tow behind the Dragonfly until a tap releases
   showFlash(
     'ON TOW · ' +
       (atBase ? 'CLOUD BASE OVER ' + (cov ? 'COVENANT' : 'LAUNCH') : ft + ' FT OVER ' + (overLZ ? 'LZ' : 'LAUNCH')) +
@@ -220,10 +220,10 @@ function startAirborne(where) {
   );
 }
 
-/* Aerotow (Jay, 2026-12-22): the airborne dev starts begin on tow behind a Moyes Dragonfly tug, 60 m of rope, the tug a little low (Build 457).
+/* Aerotow: the airborne dev starts begin on tow behind a Moyes Dragonfly tug, 60 m of rope, the tug a little low (Build 457).
      The tug flies straight and level at 30 mph through the air; the glider is held on the rope (its own flight model does not steer it)
      until a tap releases (launch.js launchTap). After release the tug turns away and goes down, and is gone after 40 s. */
-// Tug height (Jay, Build 457: "the plane should not be as high up ... the horizon between the plane's wheels and wings"): the horizon is at
+// Tug height ("the plane should not be as high up ... the horizon between the plane's wheels and wings"): the horizon is at
 // the pilot's eye, which hangs 1.3 m under the keel (helmetEyeLocal), so the tug flies 2.4 m BELOW the glider's keel (was 6 m above):
 // eye level then crosses the tug at its cockpit, about 1.1 m above its wheels and 0.8 m under its wing. Same for every glider.
 const TOW = (SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, t: 0, h: new V3(), tug: null, line: null, after: 0 });
@@ -339,7 +339,7 @@ function towFrame(dt) {
   }
   g.userData.prop.rotation.z += dt * 60;
   if (!TOW.on) {
-    // free of the glider: bank away to the left and descend (Jay, Build 453: tugs turn left)
+    // free of the glider: bank away to the left and descend (tugs turn left)
     TOW.after += dt;
     const turn = Math.min(1, TOW.after / 3) * 0.25 * dt;
     g.rotation.y += turn;
@@ -382,7 +382,7 @@ document.querySelectorAll('button[data-air]').forEach(b =>
 );
 
 /* Lift viewer: particles that drift with the wind and rise with the lift, kept where the lift is, coloured by strength only
-     (blue weak .. red 1500 fpm; Jay 2026-12-13 dropped the per-kind colours). Redesigned (Jay, 2026-12-13) so strong lift stands out from weak: particles are placed
+     (blue weak .. red 1500 fpm; dropped the per-kind colours). Redesigned  so strong lift stands out from weak: particles are placed
      with a chance that grows with the lift there (so a core holds many times more than the thermal's edge), rise faster than linearly
      with it, and are drawn bigger the stronger it is. */
 const LV_N = 2400,
@@ -484,7 +484,7 @@ function lvSpawn(i) {
   lvLift[i * 4 + 3] = bc;
   lvAge[i] = 0;
 }
-// Centred on you, or on the pilot you are watching (Jay, 2026-12-14; src/modes/spectate.js)
+// Centred on you, or on the pilot you are watching (src/modes/spectate.js)
 const lvC = () => (WATCH.on ? watchFocus() : S.pos);
 function updateLiftViewer(dt) {
   towFrame(dt); // (the aerotow tug, above)
@@ -534,10 +534,10 @@ function updateLiftViewer(dt) {
       ff = devOpt.therm ? Math.max(0, lvLift[i * 4 + 2]) : 0,
       cc = devOpt.therm ? Math.max(0, lvLift[i * 4 + 3]) : 0,
       sum = tt + rr + ff + cc;
-    // One colour scale for all lift (Jay, 2026-12-13), by strength: blue weak, cyan, green, yellow, orange, red at 1500 fpm and up
+    // One colour scale for all lift, by strength: blue weak, cyan, green, yellow, orange, red at 1500 fpm and up
     lvColor(sum, lvCol, j);
     lvA[i] = U.smooth(0.15, 0.5, sum) * (0.45 + 0.5 * Math.min(1, sum / 4));
-    lvSize[i] = 2.5 + 9.5 * Math.pow(Math.min(1, sum / LV_SIZE), 1.2); // metres: weak lift small dots, cores bigger (Jay: what was the size at 600 fpm is now 1500 fpm's)
+    lvSize[i] = 2.5 + 9.5 * Math.pow(Math.min(1, sum / LV_SIZE), 1.2); // metres: weak lift small dots, cores bigger (what was the size at 600 fpm is now 1500 fpm's)
   }
   lvGeo.attributes.position.needsUpdate = true;
   lvGeo.attributes.color.needsUpdate = true;

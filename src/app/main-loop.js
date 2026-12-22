@@ -30,7 +30,7 @@ for (const [b, k] of speedBtns) {
   const flip = () => {
     SW.setSimSpeed(simSpeed === k ? 1 : k);
   };
-  // Toggle on the press itself (Jay, 2026-12-10): with another finger already on the screen flying, phones often send no click for a second
+  // Toggle on the press itself: with another finger already on the screen flying, phones often send no click for a second
   // touch, so the button acted dead while turning. A click with no pointer press (keyboard Enter/Space) still works.
   b.addEventListener('pointerdown', e => {
     e.stopPropagation();
@@ -94,7 +94,7 @@ function frame(t) {
   const prone = !(state === 'menu' || state === 'ready' || state === 'launch' || landed || S.upright);
   S.pose = lerp(S.pose, prone ? 1 : 0, Math.min(1, dt * 3));
   glider.position.copy(S.pos);
-  // At 5x / 10x the turbulence of 5-10 sim steps lands in one frame: show the wing smoothed (visual only, Jay 2026-12-16).
+  // At 5x / 10x the turbulence of 5-10 sim steps lands in one frame: show the wing smoothed (visual only).
   if (simSpeed > 1) visFastS = simSpeed;
   visFastK += ((simSpeed > 1 && state === 'flying' ? 1 : 0) - visFastK) * Math.min(1, dt * 2.5);
   if (visFastK < 0.005) visFastK = 0; // (eased: no jerk when the speed is toggled)
@@ -107,7 +107,7 @@ function frame(t) {
     _visQ.w = 2;
     glider.quaternion.copy(S.q);
   }
-  // (Jay, 2026-12-18: "you should be able to feel the wind slightly on launch on higher and higher wind ... flutter, yaw and tilt ... a
+  // ("you should be able to feel the wind slightly on launch on higher and higher wind ... flutter, yaw and tilt ... a
   // little shake like flying at higher speeds to show the pressure of holding the nose down") Visual only, standing and on the run: the wing
   // drawn with a small wander in yaw and bank plus a quick buzz in pitch, growing with the airflow (headwind + run speed). Nothing in the sim changes.
   launchFlutterK =

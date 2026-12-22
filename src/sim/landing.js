@@ -17,9 +17,9 @@ const FINAL_AGL = 15.24,
   FLARE_SINK0 = 1.26,
   FLARE_SINKG = 1.8,
   FLARE_SINKMAX = 4.1,
-  /* held-flare parachute 80% faster (Jay, 2026-12-18; was 0.7 / 1.0 / 2.3) */ FLARE_GAM = 4 * DEG;
+  /* held-flare parachute 80% faster (was 0.7 / 1.0 / 2.3) */ FLARE_GAM = 4 * DEG;
 const quietWarn = () => S.upright && S.agl < FINAL_AGL * 2; // upright low down (final, flare, just off launch): no stall warnings, you are meant to be slow
-/* Landing only happens where the world allows it (Jay, 2026-12-10: Lookout lands in the valley only, never on the ridge); worlds without landable() land anywhere. */
+/* Landing only happens where the world allows it (Lookout lands in the valley only, never on the ridge); worlds without landableland anywhere. */
 const landArea = () => {
   const w = E.world;
   return !w || !w.landable || w.landable(S.pos.x, S.pos.z);
@@ -107,9 +107,9 @@ function updateFlarePose(dt) {
   body.position.y = by * Math.cos(a) + bz * Math.sin(a) + bob;
   body.position.z = -by * Math.sin(a) + bz * Math.cos(a);
 }
-/* Height tape on final (Jay, 2026-12-09): the feet's height above the ground on a 0-12 m scale, with this glider's flare window in green. */
+/* Height tape on final: the feet's height above the ground on a 0-12 m scale, with this glider's flare window in green. */
 const DART_AGL = 6.5,
-  dartAGL = () => DART_AGL; // m (Jay, 2026-12-16: float down from up to 20 ft; was 2): stalling in a flare higher than this (a balloon) lawn darts (src/sim/flight.js); lower, the wing parachutes in
+  dartAGL = () => DART_AGL; // m (float down from up to 20 ft; was 2): stalling in a flare higher than this (a balloon) lawn darts (src/sim/flight.js); lower, the wing parachutes in
 const FLARE_WIN = { falcon: [1.0, 1.6], sport: [1.0, 1.6], rx: [1.0, 1.6], stunt: [0.3, 0.55] },
   FT_MAX = 12,
   ftEl = { box: $('flareTape'), band: $('ftBand'), mark: $('ftMark'), val: $('ftVal') };

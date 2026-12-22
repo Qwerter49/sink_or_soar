@@ -5,7 +5,7 @@
 const hud = $('hud'),
   flash = $('flash');
 let flashTO = 0;
-// Pop-ups that only chatter (Jay, 2026-12-21: "remove as many pop ups as you can"): status lines with nothing to act on are dropped here, so no
+// Pop-ups that only chatter ("remove as many pop ups as you can"): status lines with nothing to act on are dropped here, so no
 // caller needs changing. Kept: points, gates, turnpoints, goal, misses, warnings, crash damage, landing grade and errors.
 const QUIET_FLASH = /^(GO!|AIRBORNE|CLIFF DIVE!|RECOVERED|LEVEL SET|HELMET CAM|CHASE CAM|FREE CAMERA|WATCHING |BOOST$)/;
 function showFlash(text, kind) {
@@ -171,7 +171,7 @@ function updateHUD(dt) {
       : nextGate >= list.length
         ? 'FINISH'
         : `GATE ${nextGate + 1}/${list.length}`;
-  el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn()); // (only the full stall: no NEAR STALL warning, Jay 2026-12-18)
+  el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn()); // (only the full stall: no NEAR STALL warning)
   if (!el.stall.hidden) {
     el.stall.textContent = 'STALL';
     el.stall.style.background = '';
@@ -223,7 +223,7 @@ function updateHUD(dt) {
   updatePip();
 }
 
-/* Glide box (Jay, 2026-12-13: "a hud icon showing both current l/d and l/d to next task"). L/D now = ground covered / height lost,
+/* Glide box ("a hud icon showing both current l/d and l/d to next task"). L/D now = ground covered / height lost,
      both measured over the last 15 s like a flight computer (an instant value jumps around with every bump). Needed L/D = distance to the edge of
      the next turnpoint's cylinder / height above the ground there; on other flights the target is the landing field. Green when your
      current glide makes it, amber when it is close (within 15%), red when it doesn't. */
@@ -291,7 +291,7 @@ function xcHud() {
   if (solo) {
     el.time.textContent = `TIME ${fmt(SW.xc.raceTime(elapsed))} · ${(SW.xc.distance(S.pos) / 1000).toFixed(1)} KM`;
     if (!SW.xc.task.solo) {
-      // Lookout with the other pilots (Jay, 2026-12-11): your place too
+      // Lookout with the other pilots: your place too
       const place = xcPlace();
       el.time.textContent += ` · ${ordinal(place)}/${SW.rivals.count()}`;
       if (state === 'flying') {
@@ -319,14 +319,14 @@ function xcHud() {
       : 'CROSS-COUNTRY';
   finishXcHud(c);
 }
-// Lookout cross-country (Jay): the bottom bar shows the free-flight summary like free flight; the Lookout vario on the left is the only vario.
+// Lookout cross-country: the bottom bar shows the free-flight summary like free flight; the Lookout vario on the left is the only vario.
 function soloXcHud() {
   el.comboLab.textContent = `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${dist1(FF.dist)} · TP ${FF.tps}${FF.goal ? ' · GOAL' : ''}`;
   el.comboPts.textContent = '';
   el.comboFill.style.width = '0%';
   el.combo.classList.remove('hot', 'lift');
   el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn());
-  el.danger.style.opacity = state === 'flying' ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0; // (never on the ramp or just off it: Jay, 2026-12-16)
+  el.danger.style.opacity = state === 'flying' ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0; // (never on the ramp or just off it)
   updatePip();
 }
 function finishXcHud(c) {
@@ -336,7 +336,7 @@ function finishXcHud(c) {
   el.combo.classList.remove('hot');
   el.combo.classList.toggle('lift', c > 0.2);
   el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn());
-  el.danger.style.opacity = state === 'flying' ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0; // (never on the ramp or just off it: Jay, 2026-12-16)
+  el.danger.style.opacity = state === 'flying' ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0; // (never on the ramp or just off it)
   updatePip();
 }
 
@@ -369,7 +369,7 @@ function updateGlare(dt) {
   });
 }
 
-/* HUD settings (Jay, 2026-12-13): every part of the HUD can be switched off from the pause menu (HUD SETTINGS). The glide box and the bottom
+/* HUD settings: every part of the HUD can be switched off from the pause menu (HUD SETTINGS). The glide box and the bottom
      score bar start off. Stored per device (hud.<id> = '1' shown / '0' hidden). */
 const HUD_OPTS = [
   ['pScore', 'Score and time', true],

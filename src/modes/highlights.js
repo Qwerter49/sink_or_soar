@@ -1,4 +1,4 @@
-/* Freestyle highlight reel (Jay, 2026-12-18: "a 30 second edit of your best parts of the performance as a drone style cinematic camera.
+/* Freestyle highlight reel ("a 30 second edit of your best parts of the performance as a drone style cinematic camera.
    If there's a great landing end with that, if there's a loop or great set of wing overs show that"; crashes are bloopers; it plays from a
    HIGHLIGHTS button on the result screen, never by itself; no music, only the game's own sounds).
    - Recorder: while a freestyle run is on, 20 samples a second of game time of what is DRAWN (glider position and attitude after the flare
@@ -386,7 +386,7 @@ function hlPlay(save) {
     showFlash('NOTHING TO SHOW YET: TRICKS AND SWOOPS MAKE THE REEL', 'bad');
     return;
   }
-  // Every first watch records itself (Jay, 2026-12-20), so SAVE REEL never has to play the reel again. Once this flight's video
+  // Every first watch records itself, so SAVE REEL never has to play the reel again. Once this flight's video
   // exists, watching again just plays. save === true (SAVE REEL with no video yet): record and save at the end.
   if (REC.flight !== HL.flight) {
     REC.blob = null;
@@ -470,7 +470,7 @@ function hlReplayPose(dt) {
   body.rotation.set(HLS.br.x, HLS.br.y, HLS.br.z);
   S.pose = HLS.pose;
 }
-// The game's own sounds in the reel (Jay: no music): wind by the recorded speed, the swoop hiss by the recorded proximity, and the
+// The game's own sounds in the reel (no music): wind by the recorded speed, the swoop hiss by the recorded proximity, and the
 // trick and landing beeps again as each moment comes round. (The crash crunch comes from the blooper's CRASH.start.)
 function hlAudio() {
   const R = HL.reel,
@@ -518,7 +518,7 @@ function hlStop(done) {
   state = HL.prev || 'landed';
   result.hidden = false;
 }
-/* ---------- SAVE REEL: record the reel to a video file (Jay, 2026-12-18; auto-record on first watch 2026-12-20) ----------
+/* ---------- SAVE REEL: record the reel to a video file (auto-record on first watch 2026-12-20) ----------
      The first watch of a flight's reel records it (SAVE REEL during playback saves when it ends; SAVE REEL after a finished watch saves
      at once; SAVE REEL with no video plays and records, then saves). While it plays a 2D canvas copies each rendered frame (scaled down, with the bars, caption, fade and
      progress line the DOM overlay would show) into MediaRecorder together with the game's sound (a MediaStreamDestination off the

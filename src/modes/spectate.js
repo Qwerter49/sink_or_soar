@@ -1,10 +1,10 @@
-/* Spectator mode (Jay, 2026-12-14): follow another pilot's flight without flying it. The first step toward AFK flying.
+/* Spectator mode: follow another pilot's flight without flying it. The first step toward AFK flying.
    WATCH (gate bar) or V, in cross-country with the other pilots: from the start (you sit out and the day runs on), in the air (your glider
    waits where it is while your race clock runs on) or just after you land (the result waits until you come back).
    While watching: ◀ ▶ (or the arrow keys, A/D, [ ]) pick a pilot, AUTO follows the race leader, BACK / V / Esc goes back to your glider.
    5x / 10x and the camera button work as usual (CAM: chase or the pilot's own view). Drag looks around the pilot.
-   PC only for now (Jay, 2026-12-14: until we know how heavy it is): never offered in the phone build (SW.PHONE).
-   FREE (G): no pilot, a free camera flying anywhere over the map (Jay, 2026-12-15: "like the analysis but godmode controls"):
+   PC only for now (until we know how heavy it is): never offered in the phone build (SW.PHONE).
+   FREE (G): no pilot, a free camera flying anywhere over the map ("like the analysis but godmode controls"):
    arrows / WASD fly along the view, drag the mouse to look, Q / E (PageDown / PageUp) down / up, wheel = speed (starts at 400 m/s, 10..6000; Jay: "way too slow"), Shift = 5x.
    Every pilot in the air leaves a trail of their flight path while watching (from r.path, every 2 s of the day, plus where they are now).
    State lives in WATCH (src/app/run-state.js); state === 'watch' while on. Loads after the camera, HUD and menus (shared global scope). */
@@ -348,7 +348,7 @@ let wUiT = 0;
 function updateWatchUI() {
   const can = state === 'watch' || canWatch();
   if (wEl.btn.hidden === can) wEl.btn.hidden = !can;
-  wEl.btn.classList.remove('hot'); // (no end-of-flight watch prompt any more: Jay, 2026-12-16)
+  wEl.btn.classList.remove('hot'); // (no end-of-flight watch prompt any more)
   if (!WATCH.on) {
     if (trails.some(T => T.line.visible || T.rib.visible)) trailsOn(false);
     return;
@@ -388,7 +388,7 @@ function updateWatchUI() {
   const vgT =
     W_AIR(r) && r.launched && typeof GL !== 'undefined' && GL.vg
       ? ` · VG ${['LOOSE', '1/4', '1/2', '3/4', 'FULL'][Math.round(clamp(r.vg || 0, 0, 1) * 4)]}`
-      : ''; // (Jay, 2026-12-14: do they use VG?)
+      : ''; // (do they use VG?)
   const spdT =
     W_AIR(r) && r.launched
       ? ` · ${imperial ? `${Math.round(r.vG * (r.vf || 1) * 2.237)} mph` : `${Math.round(r.vG * (r.vf || 1) * 3.6)} km/h`}${vgT}`

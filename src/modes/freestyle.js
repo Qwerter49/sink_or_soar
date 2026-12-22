@@ -1,4 +1,4 @@
-/* Freestyle mode (Jay, 2026-12-16: "a freestyle mode that points are based on tricks (wingovers, loops, barrel rolls on high end
+/* Freestyle mode ("a freestyle mode that points are based on tricks (wingovers, loops, barrel rolls on high end
    gliders), swooping nearby things, extra points for swooping launch").
    Points come from two things, and they share one combo (score.combo x score.mult, banked when you leave it alone for a moment):
    - Tricks: wingovers (linked ones build a chain), loops (the RX and the Stunt Wing) and barrel rolls (the RX: GL.canRoll, and the Stunt
@@ -70,7 +70,7 @@ function fsUpdate(dt) {
   // while flying (from updateScore)
   // a dive to swoop out of: the push-out / stall recovery dive (S.pdT), the light stall (S.lightSt), a stall recovering
   FS.diveAgo = S.pdT > 0 || S.lightSt > 0 || S.stalled ? 0 : FS.diveAgo + dt;
-  FS.sdAgo = S.lightStall || S.swoopDive ? 0 : FS.sdAgo + dt; // the light stall swoop dive (Jay, 2026-12-16)
+  FS.sdAgo = S.lightStall || S.swoopDive ? 0 : FS.sdAgo + dt; // the light stall swoop dive
   const prox = S.prox,
     live = clearOfLaunch() >= 1 && !S.upright && !S.stalled;
   if (live && prox < FS_ZONE) {

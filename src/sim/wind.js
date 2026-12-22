@@ -9,24 +9,24 @@
      wind.mean(y) = the same without the cycles (the steady wind thermals drift with). wind.t = wind clock in seconds.
      A world supplies  world.wind = { alt0, alt1, mph0, mph1, from0, from1, compass }; no profile = steady wind at the chosen speed at every height. */
 const MPH = 0.44704;
-// turb (Jay, 2026-12-16: "too much turbulence at high winds, 70% less; in general too high"): was 0.35 / 0.7 / 1.0, now 0.15 / 0.25 / 0.3
+// turb ("too much turbulence at high winds, 70% less; in general too high"): was 0.35 / 0.7 / 1.0, now 0.15 / 0.25 / 0.3
 // (-57% / -64% / -70%). Cloud turbulence (E.cloudTurb) is separate and unchanged.
 const WLEVELS = [
   { key: '0', name: 'None', mph: 0, cyc: 0, dir: 0, turb: 0 },
   { key: '1', name: 'Weak', mph: 5, cyc: 0.55, dir: 14, turb: 0.15 },
   { key: '2', name: 'Medium', mph: 10, cyc: 0.45, dir: 11, turb: 0.25 },
   { key: '3', name: 'High', mph: 15, cyc: 0.4, dir: 8, turb: 0.3 },
-  // Very strong (Jay, 2026-12-18: "one more wind setting for 18 mph at launch"): 27 mph before windEase = 18 mph at launch after it.
+  // Very strong ("one more wind setting for 18 mph at launch"): 27 mph before windEase = 18 mph at launch after it.
   { key: '4', name: 'Very strong', mph: 27, cyc: 0.38, dir: 7, turb: 0.36 }
 ];
-/* Wind 25% lighter (Jay, 2026-12-16), on a log scale so it bites harder the stronger the wind: 15 mph -> 11.3 (-25%), 25 mph -> 16.9
+/* Wind 25% lighter, on a log scale so it bites harder the stronger the wind: 15 mph -> 11.3 (-25%), 25 mph -> 16.9
      (-32%), 10 mph -> 8.0 (-20%), 5 mph -> 4.7 (-7%); under ~3.5 mph unchanged. Applied to the whole profile in windAt (so ridge lift,
      drift and the launch wind all follow). */
 const windEase = sp => (sp > 0 ? sp * Math.min(1, 0.75 * Math.pow(sp / (15 * MPH), -0.2)) : sp);
 const storedW = store.get('windLevel');
 let wlev = storedW !== null && WLEVELS[+storedW] ? +storedW : store.get('wind') === '0' ? 0 : 2;
 const wind = (SW.wind = { x: 0, z: 0, speed: 0, from: 0, level: wlev, on: wlev > 0, t: 0 });
-/* Cross days (Jay, Build 313: "the possibility of more cross winds on stronger and stronger wind days ... both to the north and south ...
+/* Cross days ("the possibility of more cross winds on stronger and stronger wind days ... both to the north and south ...
      they shouldn't always be more cross, just have the ability to. Part of each day's randomization"). Each flight rolls the day's overall
      wind direction: most days straight up the ridge as before, some days swung off to one side, more often and further the stronger the
      wind. dayCross (deg, + = from the right) is how far the launch wind sits off the usual side (windAt turns the whole column by dayOff); the launch cycles still come straight up the slope now and then
@@ -97,7 +97,7 @@ function windAt(y, out, steady) {
 }
 wind.at = windAt;
 wind.mean = (y, out) => windAt(y, out, true);
-/* The wind a glider would feel at a point near the ground (a windsock: Jay, 2026-12-10): the gusty wind at that height plus the same
+/* The wind a glider would feel at a point near the ground (a windsock): the gusty wind at that height plus the same
      horizontal turbulence the flight model adds there (the world's rotor included), without the pilot-only parts (lift, time since launch). */
 const _gp = new V3();
 wind.ground = (x, y, z, out) => {
@@ -140,7 +140,7 @@ function turbulence() {
     (1 + 0.3 * Math.min(Math.abs(S.lift), 2.5)) *
     clamp((S.airT - 3) / 4, 0, 1) *
     (0.7 + (0.3 * wind.speed) / Math.max(L.mph * MPH, 1)); // low and in strong lift or sink is rougher; calm at takeoff
-  if (wind.level >= 3 && GL.hiWindK) turb.I *= GL.hiWindK; // the Falcon rides the strongest wind ~40% calmer (Jay, 2026-12-16)
+  if (wind.level >= 3 && GL.hiWindK) turb.I *= GL.hiWindK; // the Falcon rides the strongest wind ~40% calmer
   if (E.cloudTurb) turb.I += E.cloudTurb(S.pos) * clamp((S.airT - 3) / 4, 0, 1); // in cloud, or a very strong core punching into it (engine-world.js), whatever the wind
   turb.w = turb.I * 0.75 * tn(1, t);
   turb.roll = turb.I * 0.4 * tn(2, t);

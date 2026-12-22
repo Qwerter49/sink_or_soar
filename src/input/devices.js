@@ -44,7 +44,7 @@ function enableSensors() {
 let tapStart = null; // a press that may turn out to be a tap
 $('c').addEventListener('pointerdown', e => {
   const isMouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
-  // Standing on launch (Jay, 2026-12-11): slide a finger (or drag the mouse) to look around without launching; only a quick tap starts the run.
+  // Standing on launch: slide a finger (or drag the mouse) to look around without launching; only a quick tap starts the run.
   if (state === 'ready' || state === 'watch') {
     // (watching another pilot: one finger looks around too, src/modes/spectate.js)
     if (!tapStart) tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
@@ -62,7 +62,7 @@ $('c').addEventListener('pointerdown', e => {
     }
     return;
   }
-  // Going prone or upright in the air needs a real tap (Jay, 2026-12-10): a hold or a slide (flying the bar) does nothing.
+  // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
   if (touch.id === null) tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
   if (bar2On() && !isMouse && state !== 'ready' && state !== 'watch') {
     // two thumbs, one per half of the screen: each is one hand on the bar
@@ -172,7 +172,7 @@ window.addEventListener(
   },
   true
 );
-// After a flight (Jay, Build 453: "launch again off of one button"): Space or Enter on the results screen launches again, unless another
+// After a flight ("launch again off of one button"): Space or Enter on the results screen launches again, unless another
 // button there has the focus (then Enter presses that one, as usual). On the controller A does it (LAUNCH AGAIN has the focus first).
 window.addEventListener('keydown', e => {
   if (e.repeat || !/^(Space|Enter|NumpadEnter)$/.test(e.code)) return;
@@ -191,7 +191,7 @@ document.addEventListener('visibilitychange', () => {
 });
 const dz = (v, d) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d));
 const keyHold = { r: 0, p: 0, rs: 0, ps: 0, l: 0, ls: 0, rr: 0, rrs: 0 };
-/* Drone-style rates (Jay, 2026-12-18: "small inputs should be more subtle but hard inputs just as hard ... slow starting and slow ending
+/* Drone-style rates ("small inputs should be more subtle but hard inputs just as hard ... slow starting and slow ending
      input"). Two parts, for phone (touch, tilt) and PC (keys):
      1. Expo curve on the stick amount: rcExpo(x, e) = x(1-e) + x^3 e. 0 stays 0 and full stays full, but the middle is flattened, so small
         drags, tilts and key taps move the bar much less (e 0.55: 20% stick -> 9% bar, 50% -> 29%, 80% -> 64%).
@@ -214,7 +214,7 @@ const RC = {
   snapHold: 0.3, // snap: stick speed (units/s) from soft to full snap, spring x at full snap, decay (s)
   fine: 0.12 // curve slope at centre (bar per unit of stick): lower = finer small inputs (Build 407)
 };
-/* Snap (Jay, 2026-12-18: "hard initial motions should cause the glider to react sharper than gradual progressive input"): how fast the
+/* Snap ("hard initial motions should cause the glider to react sharper than gradual progressive input"): how fast the
      stick itself is moving out (touch, tilt, controller; not keys, which always jump) sets input.snapR / snapP (0..1, held ~snapHold s).
      A quick, hard flick stiffens the move-out spring up to snapW x its full-step value (full roll ~0.17 s instead of ~0.3 s) and lets the
      sim answer faster (src/sim/flight.js roll / pitch rate caps); a slow, progressive input (under snapV[0]) is exactly as soft as before. */
@@ -228,7 +228,7 @@ function snapOf(ax, t, v, dt) {
   snapS[ax] = Math.max(snapS[ax] * Math.exp(-dt / RC.snapHold), hit);
   return snapS[ax];
 }
-/* Fine control near centre (Jay, 2026-12-21, Build 407: "smaller inputs ... make smaller effects ... the minimum input, especially on touch
+/* Fine control near centre ("smaller inputs ... make smaller effects ... the minimum input, especially on touch
      controls, causes too much of an effect"). The old curve, x(1-e) + x^3 e, still answered the first pixels of a drag at (1-e) of linear
      (45% roll, 40% pull-in, 55% push-out, and push-out's touch drag is 1.6x shorter), so a thumb's smallest slide moved the bar a lot.
      Now y = F x + (1-F) x^n: the slope at centre is F (RC.fine, 0.12), 3-5x finer, and n is picked per e so 50% stick still gives the
@@ -265,7 +265,7 @@ function barSpring(ax, v, t, W, cap, dt) {
 // Moving out: the bigger the step from where the bar is to where the stick asks, the stiffer the spring (hard inputs stay hard).
 const outSpring = (ax, v, t, Ws, cap, dt, sn) =>
   barSpring(ax, v, t, lerp(lerp(Ws[0], Ws[1], U.smooth(0, 1, Math.abs(t - v))), Ws[1] * RC.snapW, sn || 0), cap, dt);
-/* Letting go of the bar (Jay, 2026-12-16: "far too jerky, rubber bandy", then "still releases far too hard ... makes an approach for landing
+/* Letting go of the bar ("far too jerky, rubber bandy", then "still releases far too hard ... makes an approach for landing
      difficult"): the bar eases back to trim on a slow, well damped spring. It starts gently (no jump at release), takes about 2 s (roll) to
      2.5 s (pitch), and does not swing past trim. Low down (final approach, upright) it is slower again. Keys, touch and tilt. */
 function relSpring(ax, v, t, dt) {
@@ -289,12 +289,12 @@ function barFilter(ax, v, t, mode, kb, k, dt, sn) {
   return outSpring(ax, v, t, kb ? (r ? RC.kbR : RC.kbP) : r ? RC.outR : RC.outP, kb ? (r ? RC.kbCapR : RC.kbCapP) : 0, dt, sn);
 }
 
-/* ---------- Gamepad (PC, Jay 2026-12-18; GameSir Nova = standard XInput layout) ----------
+/* ---------- Gamepad (PC; GameSir Nova = standard XInput layout) ----------
      Left stick flies the bar (X roll, Y pitch, up = same as W), right stick looks around (eases back like the mouse), A = the tap
      (run / prone / upright / resume), Start or B pauses, X changes camera, LB / RB loosen / tighten the VG, D-pad up / down 5x / 10x.
      Optional TWIN STICK (Settings): left stick Y = left hand, right stick Y = right hand, mixed by handMix(); D-pad looks.
      The sticks are polled once a frame by padTick (only while a pad is connected) and read by readInput like keys and touch. */
-const devOn = () => document.body.classList.contains('dev'); // the two-hand bar and twin stick are dev-screen options for now (Jay, 2026-12-18)
+const devOn = () => document.body.classList.contains('dev'); // the two-hand bar and twin stick are dev-screen options for now
 // (SOS-30, Build 434) A standard gamepad now works without dev mode: left stick flies, A runs / prone / upright / flare, X camera, Start
 // pauses, LB / RB VG. Twin stick stays a dev option (twinOn) until the controller settings screen (SOS-31).
 const hands = { L: { id: null, y0: 0, y: 0, u: 0 }, R: { id: null, y0: 0, y: 0, u: 0 }, on: store.get('bar2') === '1' };
@@ -322,10 +322,10 @@ const pad = {
   sens: store.get('padSens') || 'normal',
   twin: store.get('padTwin') === '1'
 };
-const twinOn = () => pad.twin; // (Jay, Build 439: controller options, twin stick included, are in SETTINGS for everyone, no longer dev only)
+const twinOn = () => pad.twin; // (controller options, twin stick included, are in SETTINGS for everyone, no longer dev only)
 const PAD_EXPO = { soft: 1.35, normal: 1, sharp: 0.6 },
   PAD_DZ = 0.12;
-// (Jay, Build 444: "the largest input on the sticks should be more significant") Past 88% of the throw counts as full, and the round
+// ("the largest input on the sticks should be more significant") Past 88% of the throw counts as full, and the round
 // stick gate is squared off, so a diagonal (pull in and bank together) reaches full on both axes instead of ~70% each.
 const PAD_OUT = 0.88;
 const padDz = (x, y) => {
@@ -352,7 +352,7 @@ const padToast = t => {
   }, 2600);
 };
 let padRaf = 0;
-/* Non-standard controllers (Jay, 2026-12-22: his pad over Bluetooth on an Android tablet said "needs the standard layout"; on PC with
+/* Non-standard controllers (his pad over Bluetooth on an Android tablet said "needs the standard layout"; on PC with
      its dongle it is standard). Any connected pad is now used. One with the standard layout is read as it is; any other is read through a
      button map: a saved one (SETTINGS > CONTROLLER > Set up buttons, kept per controller name) or, until then, the same numbers as
      standard. padPick returns a standard-shaped view, so everything below reads the pad the same way. */
@@ -570,7 +570,7 @@ function padTick() {
     if (state === 'paused') togglePause();
     else launchTap();
   } // A (tap: run, prone, upright, flare)
-  // (Jay, Build 438) Hold A for 5x and B for 10x, only while held. A tap on A still runs, goes prone, upright and flares, so the hold
+  // Hold A for 5x and B for 10x, only while held. A tap on A still runs, goes prone, upright and flares, so the hold
   // counts only after 0.3 s, flying prone (never on the run, just off launch upright, or upright on final). B still resumes from pause.
   {
     const dt = 1 / 60;
@@ -602,7 +602,7 @@ function padTick() {
   if (state === 'flying' || state === 'ready' || state === 'launch') {
     if (press[4]) setVG(vgS.target - 0.25); // LB: one click looser (a quarter)
     if (press[5]) setVG(vgS.target + 0.25); // RB: one click tighter
-    // LT / RT held (Jay, Build 443): the VG runs looser / tighter for as long as the trigger is held, like pulling the rope; a full
+    // LT / RT held: the VG runs looser / tighter for as long as the trigger is held, like pulling the rope; a full
     // squeeze goes end to end in about 2.5 s, a light squeeze slower.
     {
       const now = performance.now(),
@@ -619,7 +619,7 @@ function padTick() {
     } // D-pad up 5x, down 10x, left 2x (toggles)
   }
 }
-/* Menus with the controller (Jay, Build 442: "it should be able to move through the menus"). While any screen is open (main menu,
+/* Menus with the controller ("it should be able to move through the menus"). While any screen is open (main menu,
      settings, pause, results, HOW TO FLY, HUD settings, bests, dev), the D-pad or left stick moves a highlight to the nearest button
      that way, A presses it (ticks a box, steps a dropdown), B goes back (or resumes from pause), Start still pauses / resumes. */
 const PAD_BACK = ['btnHowtoBack', 'btnDevBack', 'btnHudBack', 'btnBoardClose', 'btnResume', 'btnStepBack'];
@@ -708,7 +708,7 @@ function padMenu(b, press, L) {
   } // B
   return true;
 }
-/* Controller rumble (Jay, Builds 448-449): the controller rumbles exactly when the phone vibrates ("based off what makes the phone
+/* Controller rumble: the controller rumbles exactly when the phone vibrates ("based off what makes the phone
      vibrate"): every vibrate() call in hud.js and gforce.js also pulses the pad, as long as that pulse. Gamepad vibration API (Chrome /
      Edge; others may ignore it). SETTINGS > CONTROLLER > Rumble turns it off. */
 pad.vib = store.get('padVib') !== '0';
@@ -796,10 +796,10 @@ $('optPadTwin').addEventListener('change', e => {
 });
 // Stick -> bar, same expo as touch. Returns {r,p} in the keys' convention (W = +1 pitch).
 function padBar() {
-  // (Jay, Build 444: the smallest stick inputs a bit smaller still) The stick curve starts at a third of the slope of touch (0.04, was 0.12).
+  // (the smallest stick inputs a bit smaller still) The stick curve starts at a third of the slope of touch (0.04, was 0.12).
   const eK = PAD_EXPO[pad.sens] || 1,
     ex = (v, e) => padExpo(v, clamp(e * eK, 0, 0.95));
-  // Twin stick (Jay, Build 447): the sticks are two hands on one bar, and it takes both to fly it.
+  // Twin stick: the sticks are two hands on one bar, and it takes both to fly it.
   // - Both sticks sideways shift your weight: both left = a left turn at 90% roll, one stick alone half that.
   // - Twisting the bar banks harder: left stick down (left hand in) and right stick up (right hand out) = full roll left, which at speed
   //   goes on into the hard bank, beyond what both sticks left give. The two add up, capped at full.
@@ -817,7 +817,7 @@ function padBar() {
   const p = pad.ly; // (SOS-22) stick up = push out (p < 0), like W; stick down = pull in, like S
   return { r: ex(pad.lx, padRollE()), p: ex(p, p < 0 ? RC.expoPush : RC.expoP) };
 }
-// (Jay, Build 438: on the controller roll was too sharp in the middle; full stick felt right.) A softer roll curve for the stick:
+// (on the controller roll was too sharp in the middle; full stick felt right.) A softer roll curve for the stick:
 // half stick gives 20% roll (was 29%), and 16% on the run and for the first ~3 s off launch, easing back by 6 s. Full stick is still full.
 const padRollE = () => {
   const off = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0;
@@ -880,10 +880,10 @@ function readInput(dt) {
   // small corrections, so a key starts from nothing and leans in gradually (about 0.4 after half a second, 0.85 at most).
   // Roll keys go through the expo too: a tap is ~0.29 bank input (was 0.5), a long hold still reaches full.
   const amtOf = onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => rcExpo(lerp(0.5, 1, U.smooth(0, 1.6, t)), RC.expoR);
-  // Pitch (Jay, 2026-12-10): a tap on a pitch key is a small, gentle bar movement (15%) and holding it builds smoothly to full.
+  // Pitch: a tap on a pitch key is a small, gentle bar movement (15%) and holding it builds smoothly to full.
   const amtP = onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => lerp(0.15, 1, U.smooth(0, 1.6, t));
   const expo = v => rcExpo(v, RC.expoP); // small drags / tilts move the bar a little, big ones still reach full
-  // Push-out (p < 0) is easier to reach than pull-in on a phone (Jay, 2026-12-14: "you cant push out enough" for wingovers): full push at a
+  // Push-out (p < 0) is easier to reach than pull-in on a phone ("you cant push out enough" for wingovers): full push at a
   // shorter drag / smaller tilt, and a gentler curve, so a thumb near the top of the screen still gets there. Pull-in is unchanged.
   // (Build 407: the push-out boost now builds in with the drag instead of multiplying from the first pixel, so a tiny push is as fine as a
   // tiny pull; full push still comes at the same short drag / tilt.)
@@ -963,7 +963,7 @@ function readInput(dt) {
   else if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
-  const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time: Jay 2026-12-16)
+  const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)
   // Back toward centre (smaller, same side, or let go): the slow release spring. Moving out or reversing: the move-out spring.
 
   if (kr || kp || b2key) keyHold.kb = 0.6;
@@ -972,7 +972,7 @@ function readInput(dt) {
   const kbS = keyHold.kb > 0 && !touch.active,
     sR = kbS ? 0 : snapOf('r', r, input.roll, dt),
     sP = kbS ? 0 : snapOf('p', p, input.pitch, dt);
-  // (Jay, Build 446: the first bit of stick input gave a small jerk) A quick thumb onto the stick read as a hard flick and stiffened the
+  // (the first bit of stick input gave a small jerk) A quick thumb onto the stick read as a hard flick and stiffened the
   // bar; on the controller a small input now gets little of that snap, a big one all of it.
   const padK = pad.on && pad.act ? v => U.smooth(0.05, 0.35, Math.abs(v)) : () => 1;
   input.snapR = onRun || fastSim ? 0 : sR * padK(r);

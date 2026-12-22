@@ -1,4 +1,4 @@
-/* Ground Horny: cloud shadows (Jay, 2026-12-10). Each cumulus darkens the ground, the forest canopy, trees and rocks under it. Done in the
+/* Ground Horny: cloud shadows. Each cumulus darkens the ground, the forest canopy, trees and rocks under it. Done in the
    surface shaders (a world-space test per pixel), so the shadow lies on whatever is there instead of on a draped mesh that the canopy hides.
    A world fills the shadow list each frame with set(list); the nearest N are used. Materials opt in with add(material). */
 (function () {

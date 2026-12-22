@@ -16,10 +16,10 @@ const fitPolar = (v1, s1, v2, s2) => {
   const pb = (s2 * v2 - v1 * s1) / (v2 ** 4 - v1 ** 4);
   return { pa: v1 * (s1 - pb * v1 ** 3), pb };
 };
-// hardBank (Jay, 2026-12-18): the most bank full roll reaches at speed, gentler down the range (RX 135, Sport 3 115, Falcon slips at 62;
+// hardBank: the most bank full roll reaches at speed, gentler down the range (RX 135, Sport 3 115, Falcon slips at 62;
 // the Stunt Wing keeps its own arcade bank). src/sim/flight.js bankCap.
 const GLIDERS = {
-  // Stunt wing VG (Jay, 2026-12-10): its stock setup is FULL VG and it launches at full (src/sim/vg.js).
+  // Stunt wing VG: its stock setup is FULL VG and it launches at full (src/sim/vg.js).
   stunt: {
     key: 'stunt',
     name: 'Stunt Wing',
@@ -80,7 +80,7 @@ const GLIDERS = {
     sub: 'Wills Wing · 6.4 AR · VG',
     maker: 'Wills Wing',
     vg: true,
-    woEasy: true, // woEasy: wingovers start more easily (Jay, 2026-12-15; src/sim/wingover.js) // VG: src/sim/vg.js (these are the loose numbers)
+    woEasy: true, // woEasy: wingovers start more easily (src/sim/wingover.js) // VG: src/sim/vg.js (these are the loose numbers)
     area: 14.4,
     areaFt: 155,
     spanM: 9.6,
@@ -115,11 +115,11 @@ const GLIDERS = {
     trimK: 1.08,
     ldK: 1
   },
-  /* Open class glider (Jay, 2026-12-15): the Moyes Litespeed RX 4, from moyes.com.au's spec page: 13.9 m2, 10.27 m span, AR 7.6, 33-35 kg,
+  /* Open class glider: the Moyes Litespeed RX 4, from moyes.com.au's spec page: 13.9 m2, 10.27 m span, AR 7.6, 33-35 kg,
        Vne 100 kph, Va 74 kph, trim 37 kph, stall 29 kph, best glide 15:1 at 48 kph, 10:1 at 77 kph. Those two glide points are the FULL VG
        polar (30 mph 176 fpm, 48 mph 422 fpm: 15:1 and 10:1); loose VG (the polar here) floats a little better slow and sinks much more fast
        (13:1 at 27 mph). VG trims 23 mph loose to 33 mph full (src/sim/vg.js vgTrim/vgFull). It is a kingposted performance wing: heavier and
-       slower in roll than the Sport 3, a wider turn, a higher stall, a much better glide at speed. It loops (GL.canLoop, Jay 2026-12-16): dive past vFast*loopV and pull hard. */
+       slower in roll than the Sport 3, a wider turn, a higher stall, a much better glide at speed. It loops (GL.canLoop): dive past vFast*loopV and pull hard. */
   rx: {
     key: 'rx',
     name: 'Litespeed RX 4',
@@ -128,7 +128,7 @@ const GLIDERS = {
     vg: true,
     vgDefault: 0.25,
     canLoop: true,
-    canRoll: true, // loops (Jay, 2026-12-16); barrel rolls (Jay, 2026-12-16: freestyle, src/sim/flight.js S.rollOn)
+    canRoll: true, // loops; barrel rolls (freestyle, src/sim/flight.js S.rollOn)
     area: 13.9,
     areaFt: 150,
     spanM: 10.27,
@@ -190,7 +190,7 @@ for (const g of Object.values(GLIDERS))
     g.minSink = 4 * g.pb * (g.pa / (3 * g.pb)) ** 0.75;
     g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
   }
-/* Min sink (Jay, 2026-12-16): Sport 3 with the VG loose 280 fpm, Falcon 290 fpm. Only the slow end of the polar rises: the fast point
+/* Min sink: Sport 3 with the VG loose 280 fpm, Falcon 290 fpm. Only the slow end of the polar rises: the fast point
      (polar[2], polar[3]) is kept and pa (the slow, induced part) grows until the polar's minimum sink is the target. */
 function setMinSink(g, target) {
   const v2 = g.polar[2],
@@ -215,7 +215,7 @@ function setMinSink(g, target) {
   g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
 }
 setMinSink(GLIDERS.sport, 272 * FPMs); // the polar minimum sits a bit below the vario reading: in the sim the wing flies a little off min-sink speed, so 272 reads ~280
-/* The Falcon flies almost exactly like the Sport 3 with its VG loose (Jay, 2026-12-10): it takes the Sport's flight numbers and the loose-VG
+/* The Falcon flies almost exactly like the Sport 3 with its VG loose: it takes the Sport's flight numbers and the loose-VG
      trim (20 mph) and near-stall bands from src/sim/vg.js. Its own published specs stay in pub for the spec readout. */
 (() => {
   const f = GLIDERS.falcon,
@@ -256,9 +256,9 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // the polar minimum sits a bit below the
     'runSpeed'
   ])
     f[k] = s[k];
-  // Jay, 2026-12-15: the Falcon is the gentle one. No aggressive bank (past 62 deg more roll makes a slipping turn, flight.js), no flat
+  // the Falcon is the gentle one. No aggressive bank (past 62 deg more roll makes a slipping turn, flight.js), no flat
   // spin (any stall recovers as a dive back to trim), and only small wingovers that never pass 115 deg of bank (wingover.js woBankMax).
-  Object.assign(f, { noSpin: true, slipBank: 62 * DEG, hardBank: 90 * DEG, woBankMax: 115 * DEG, woN: 2.5, hiWindK: 0.6 }); // hiWindK: High wind upsets it 40% less (Jay, 2026-12-16)
+  Object.assign(f, { noSpin: true, slipBank: 62 * DEG, hardBank: 90 * DEG, woBankMax: 115 * DEG, woN: 2.5, hiWindK: 0.6 }); // hiWindK: High wind upsets it 40% less
   f.pa = s.pa0;
   setMinSink(f, 281 * FPMs);
   f.pub.minSink = 290 * FPMs; // reads ~290 fpm on the vario (see setMinSink)
@@ -267,7 +267,7 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // the polar minimum sits a bit below the
   f.mushHi = 1.18;
   f.warnHi = 1.12;
 })();
-// Dev testing glider (Jay, 2026-12-21): with dev mode on, every visit starts on the Litespeed RX (pick another in the menu for that visit)
+// Dev testing glider: with dev mode on, every visit starts on the Litespeed RX (pick another in the menu for that visit)
 const devGL = (store.get('devMode') === '1' || /[?&]dev=1\b/.test(location.search)) && GLIDERS.rx ? 'rx' : null;
 let GL = GLIDERS[devGL || (GLIDERS[store.get('glider')] ? store.get('glider') : 'stunt')];
 const polarSink = v => GL.pa / v + GL.pb * v * v * v;

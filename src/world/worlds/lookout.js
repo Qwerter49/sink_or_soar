@@ -5,11 +5,11 @@
   const U = SW.util,
     { lerp, smooth, fbm, vnoise, clamp } = U;
   const CBASE = SW.CLOUD.base,
-    CLOUD_Y = CBASE + SW.CLOUD.up; // cloud base 6,000 ft (Jay, 2026-12-16; cumulus were at 1,520-1,680 m): every column reaches it, the engine fades the lift out under it
+    CLOUD_Y = CBASE + SW.CLOUD.up; // cloud base 6,000 ft (cumulus were at 1,520-1,680 m): every column reaches it, the engine fades the lift out under it
   const RIM = 616,
     PADY = 616,
     LZY = 207,
-    LZC = { x: 0, z: -1538 }; // LZ centre 0.9 mile (1,448 m) out from the launch brow (Jay, 2026-12-09)
+    LZC = { x: 0, z: -1538 }; // LZ centre 0.9 mile (1,448 m) out from the launch brow
   // The brow line (2026-12-08, from USGS/SRTM elevation tiles of the real ridge): metres the brow sits out in front of (+) or back behind (-) the
   // launch brow, along the ridge (x, + = north-east). Straight to the south-west for 2.3 km then a deep cove; it swings steadily back to the north-east.
   const BROW = U.monotone([
@@ -42,7 +42,7 @@
     [3000, -520],
     [4000, -600]
   ]);
-  /* The real country around the flying site (Jay, 2026-12-10), from lookout-data.js (USGS/SRTM elevation, ESA WorldCover land cover), in the
+  /* The real country around the flying site, from lookout-data.js (USGS/SRTM elevation, ESA WorldCover land cover), in the
      "real" frame: a = metres along the ridge (compass 30 deg) from the launch brow, c = metres across it (compass 120 deg, + into the mountain).
      Within ~2 km of launch the hand-built terrain stays exactly as it was; beyond it the mountain, its brow, Cloudland Canyon, the point at
      Point Park, the valley's fields and towns and Sand Mountain come from the real data. Along the ridge the real distances are stretched or
@@ -59,7 +59,7 @@
     LCD = LD.lc,
     lcB = unb64(LCD.b64),
     BRD = LD.brow;
-  // 30 m detail boxes (Jay): the open class route south (lookout-hidem.js) and the Point Park route north-east (lookout-hidem2.js).
+  // 30 m detail boxes: the open class route south (lookout-hidem.js) and the Point Park route north-east (lookout-hidem2.js).
   const HDS = [SW.lookoutHiDem, SW.lookoutHiDem2].filter(Boolean).map(d => ({ d, B: unb64(d.b64) }));
   function realH(a, c) {
     // real ground height (m)
@@ -191,7 +191,7 @@
       i = f | 0;
     return lerp(arr[i], arr[i + 1], f - i);
   };
-  // REAL SCALE (Jay, 2026-12-13: "rebuild lookout to be closer to real life"): the game frame is now the real frame, no stretch along the ridge
+  // REAL SCALE ("rebuild lookout to be closer to real life"): the game frame is now the real frame, no stretch along the ridge
   // and no squeeze across the valley. Game x = real a; game z = real c less ~90 m (the launch brow sits at z = RZ0). WARP_OLD was the old
   // stretch [game x, real a]; aOld() turns the old hand-placed x values (thermal areas, turnpoints) into real ones, so every course and lift
   // source stays over the same real ground it was placed on.
@@ -232,7 +232,7 @@
   const crestY = x => 616 + CREST(x);
   const RZ0 = rimRaw(0),
     rimZ = x => lerp(rimRaw(x), RZ0, smooth(80, 40, Math.abs(x))); // the brow runs straight and square to the ramp for 40 m either side of launch
-  // Scenic Hwy along the west brow. (Jay, 2026-12-18: "the road should be right behind the launch ... about 10 feet [of grass] and then the
+  // Scenic Hwy along the west brow. ("the road should be right behind the launch ... about 10 feet [of grass] and then the
   // road"): along the launch stretch it runs 27.5 m back from the brow (its edge 6 m behind the ramp top), easing back out to 110 m beyond.
   // roadZ0 is the old line: the seeded house draws still use it so every later draw stays the same.
   const roadZ0 = x => rimZ(x) + 110;
@@ -247,18 +247,18 @@
       x = x0 + 400;
     return { x, z: rimZ(x) - r0, H, s: sd };
   }); // shifted a quarter mile north along the ridge, same distance below the brow
-  const RAMP = { zE: RZ0, zB: RZ0 + 18, wB: 7, wF: 17, slope: 0.36 }; // (Jay, 2026-12-16: more of a slope, like the real ramp) 18 m at 36% (~20 deg); was 32 m at 22% // 32 m long, 22% grade, end of ramp at the brow
-  // The lip is rounded (Jay, 2026-12-16: "should curve off the end of the mountain"): over the last 5 m the deck bends down, from 20 deg
+  const RAMP = { zE: RZ0, zB: RZ0 + 18, wB: 7, wF: 17, slope: 0.36 }; // (more of a slope, like the real ramp) 18 m at 36% (~20 deg); was 32 m at 22% // 32 m long, 22% grade, end of ramp at the brow
+  // The lip is rounded ("should curve off the end of the mountain"): over the last 5 m the deck bends down, from 20 deg
   // to about 40 deg at the red line, instead of ending in a sharp edge.
   const RAMP_ROUND = 5,
     rampY = z => {
       const d = Math.max(0, RAMP_ROUND - (Math.min(z, RAMP.zB) - RAMP.zE));
       return PADY + RAMP.slope * (Math.min(z, RAMP.zB) - RAMP.zE) - 0.05 * d * d + 0.05 * RAMP_ROUND * RAMP_ROUND;
     };
-  // Past the red line the ramp does not just end over the cliff (Jay, 2026-12-16: "it should become a steep slope there that goes down the
+  // Past the red line the ramp does not just end over the cliff ("it should become a steep slope there that goes down the
   // cliffside"): a concrete apron carries on down the face, steepening from ~40 to ~52 deg over 7 m, so the ground falls away under the
   // pilot as the wing lifts them off instead of the run stopping at an edge.
-  // (Jay, 2026-12-18: "a steeper drop" after the red line): it now bends over much faster, ~40 deg at the line, ~55 by 2 m, ~70 deg by 7 m
+  // ("a steeper drop" after the red line): it now bends over much faster, ~40 deg at the line, ~55 by 2 m, ~70 deg by 7 m
   // (13 m down; was 0.03, ~52 deg and 7.5 m down). APRON_C is the bend; the rock face under it solves the same curve (Dm cut, below).
   const APRON = 7,
     APRON_C = 0.14,
@@ -306,14 +306,14 @@
     return [dx * LX + dz * LZv, dx * PX + dz * PZ];
   };
   const lzXZ = (u, v) => ({ x: LZC.x + u * LX + v * PX, z: LZC.z + u * LZv + v * PZ });
-  // (Jay, 2026-12-18) a second little hill, half the size of the north one (HILLS[0]): level with the field's south end, ~200 ft up the ridge slope past the creek
+  //  a second little hill, half the size of the north one (HILLS[0]): level with the field's south end, ~200 ft up the ridge slope past the creek
   const HILL_S = (() => {
     const q = lzXZ(-310, 285);
     return { x: q.x, z: q.z, H: 30, s: 75 };
   })();
   const halfW0 = u => lerp(76, 61, clamp((u + 305) / 610, 0, 1)); // (the old field's half width: still shapes the slope's foot, footR)
   const LZL = SW.lookoutLZ,
-    halfW = LZL.halfW; // (Jay, 2026-12-18: the field, its buildings and woods laid out from his satellite photo: lookout-lz.js)
+    halfW = LZL.halfW; // (the field, its buildings and woods laid out from his satellite photo: lookout-lz.js)
   const lzM = (x, z) => {
     const [u, v] = lzUV(x, z);
     return Math.pow(Math.pow(Math.abs(u) / 305, 6) + Math.pow(Math.abs(v) / halfW(u), 6), 1 / 6);
@@ -343,7 +343,7 @@
     [800, 300],
     [1200, 207],
     [1600, 207]
-  ]); // the brow where there is no cliff (Jay, 2026-12-13): a steep wooded slope instead of the rock face
+  ]); // the brow where there is no cliff: a steep wooded slope instead of the rock face
   const prof2 = U.monotone([
     [0, 527],
     [0.078, 491],
@@ -416,7 +416,7 @@
     ]).map(([x, r]) => [x, rimZ(x) - r]),
     5
   ).length; // (the old road, which came down just south of the LZ: the house draws along it keep their count)
-  // (Jay, 2026-12-18): the road now runs on along the ridge about 4x as far before it comes down, into the valley well south of the LZ's
+  // the road now runs on along the ridge about 4x as far before it comes down, into the valley well south of the LZ's
   // fields, almost as far as Trenton, where Creek Rd meets it (lookout-lz.js CREEK_S ends at its last point).
   const BG_J = lzXZ(...SW.lookoutLZ.CREEK_S[SW.lookoutLZ.CREEK_S.length - 1]);
   const BG_SPEC = BG_TOP.concat([
@@ -464,7 +464,7 @@
     if (!BGW.has(k)) BGW.set(k, []);
     BGW.get(k).push(o);
   }
-  /* Cabins and tiny homes along Burkhalter Gap Rd (Jay, 2026-12-18, from his satellite photo of the slope below launch): groups of rental
+  /* Cabins and tiny homes along Burkhalter Gap Rd (from his satellite photo of the slope below launch): groups of rental
      cabins, tiny homes and treehouses beside the road, each a semi-reliable house thermal (strongest at the southern cabins). The photo is at
      the same 0.62 m a pixel as the LZ photo; each group sits as far along the game's road from where it passes launch as it does on the photo
      (the real road runs on along the slope; the game's bends down to the valley), on the same side (uphill / downhill), as far from the road. */
@@ -653,12 +653,12 @@
     [820, 212, 420, 250],
     [1250, 260, 450, 285]
   ] // [u, height m, sigma along, sigma across]
-    .map(([u, h, a, c]) => [u, h * 0.4, a * 0.85, c * 0.8]); // (Jay, 2026-12-09) 40% as tall as they were, a little tighter
+    .map(([u, h, a, c]) => [u, h * 0.4, a * 0.85, c * 0.8]); //  40% as tall as they were, a little tighter
   const CON = 3;
   const peaky = q => 0.75 * Math.exp(-q) + 0.25 * Math.exp(-4 * q); // a rounded hill with a slightly more defined top
   const knobG = (k, u, dv) => peaky(((u - KNOBS[k][0]) / KNOBS[k][2]) ** 2 + (dv / KNOBS[k][3]) ** 2);
   const RED_R = 68,
-    redG = (u, v) => Math.exp(-(((u - KNOBS[CON][0]) ** 2 + rowDv(u, v) ** 2) / (RED_R * RED_R))); // the red clay: a round patch on the peak's top (Jay 2026-12-18: round, ~75 m across, wooded all round)
+    redG = (u, v) => Math.exp(-(((u - KNOBS[CON][0]) ** 2 + rowDv(u, v) ** 2) / (RED_R * RED_R))); // the red clay: a round patch on the peak's top (round, ~75 m across, wooded all round)
   function tail(x, z) {
     const [u, v] = lzUV(x, z),
       dv = rowDv(u, v);
@@ -671,7 +671,7 @@
     {
       const nd = LZL.neDist(u, v);
       if (nd < 90) t *= 1 - 0.8 * smooth(90, 16, nd) * smooth(220, 80, Math.abs(dv));
-    } // (Jay) New England Rd goes through a saddle cut between the two peaks, not over them
+    } // New England Rd goes through a saddle cut between the two peaks, not over them
     return t * smooth(1900, 1650, u) * smooth(-1000, -800, u);
   }
   // The same small foothills carry on along the valley, about 0.3 mile out past the LZ line, to the south-west and north-east of the tail.
@@ -698,7 +698,7 @@
     }
     return t;
   }
-  /* The rest of the mountain (Jay, 2026-12-09): Lookout Mountain runs 9 miles north-east of launch and ends at Point Park on its northern tip;
+  /* The rest of the mountain: Lookout Mountain runs 9 miles north-east of launch and ends at Point Park on its northern tip;
      Covenant College sits on the brow 6 miles north-east; Cloudland Canyon cuts into the west side 3 miles south-west of launch. */
   const MI = 1609.34,
     X_END = OX(9 * MI),
@@ -787,13 +787,13 @@
   }
 
   const WALL = { x: 1650, back: -24, front: 0.5 };
-  // (Jay: "the top of launch should not be a sharp edge. The concrete slab should reach a little lower than the pilot's head height and then
+  // ("the top of launch should not be a sharp edge. The concrete slab should reach a little lower than the pilot's head height and then
   // be a curved mound that blends into the grass up to the road"): the deck stops at DECK_Z (13.5 m up, ~1.6 m above the farthest-back start
   // at 9 m), then the earth rolls over down to the plateau by MOUND_Z, just short of the road, with rounded flanks.
-  // (Jay, Build 30x: "the launch ramp is still too sharp at the top. That sharp concrete end should actually round out and go down towards
+  // ("the launch ramp is still too sharp at the top. That sharp concrete end should actually round out and go down towards
   // the road"): from ROLL_Z (11 m up, past every start spot) the top keeps the ramp's slope and bends over in one smooth Hermite curve to the
   // plateau (crest ~0.2 m higher, no kink), and the concrete itself follows it over the top and down the back to DECK_Z, where it meets the grass flush by MOUND_Z.
-  // (Jay, Build 30x: "the whole mound for launch can be lowered 3 feet, just make sure it's not too low to affect launch running for calm
+  // ("the whole mound for launch can be lowered 3 feet, just make sure it's not too low to affect launch running for calm
   // wind"): the roll now starts right at the calm-wind start spot (9 m up, `start.back` level 0) and ends 3 m sooner, so the crest is ~0.73 m
   // (2.4 ft) lower; any lower would bend the ground under that start spot.
   const ROLL_Z = RAMP.zE + 9,
@@ -821,7 +821,7 @@
     return smooth(hw + 0.6, hw + 0.1, Math.abs(x)) * smooth(DECK_Z + 0.6, DECK_Z + 0.1, z);
   };
   const wallTop = (x, z) => lerp(crestY(x) - 0.1, earthY(z) - 0.12, moundW(x, z)); // top of the cliff strip: flat plateau, with the ramp wedge and its mound on it
-  /* Sheer cliff along the whole brow (Jay, 2026-12-13: the ridge got less and less defined away from launch). Most of the ridgeline is a rock
+  /* Sheer cliff along the whole brow (the ridge got less and less defined away from launch). Most of the ridgeline is a rock
      face; short stretches (150-400 m, never long) have no rock, just a steep wooded slope, and those make less ridge lift. By launch the
      hand-built 12 m face keeps its look but loses about 30% of its length to wooded slope (NEAR_GAPS). Away from launch (|x| > WALL.x) the face is
      cut into the real terrain: the ground is lowered from just behind the lip (the 40 m grid cannot hold a wall), surface() supplies the cliff-top
@@ -840,7 +840,7 @@
   const nearK = x => (Math.abs(x) > 1900 ? 1 : gapIn(x, NEAR_GAPS));
   // The paraglider slope (launch site, 2026-12-18; buildLaunchSite): right of the ramp the brow is a grass slope, no rock face, no trees.
   const PG = { a: 22, b: 40 }; // x from .. to (the ramp's front edge is at 17)
-  // (Jay: "it should just be that small grassy slope to the side of the ramp. It should not have an effect on the ridgeline around it"):
+  // ("it should just be that small grassy slope to the side of the ramp. It should not have an effect on the ridgeline around it"):
   // the last ~24 m of the top right of the ramp tilts down 3 m to the lip as mown grass; the rock face below it stays as it is.
   const pgK = x => 1 - smooth(PG.a - 4, PG.a + 2, x) * smooth(PG.b + 4, PG.b - 2, x); // 0 on the slope .. 1 away from it
   const faceK = x => nearK(x); // where the brow has its rock face (the paraglider slope keeps it)
@@ -902,7 +902,7 @@
     nearK: x => nearK(x)
   };
   const cliffTop = (x, z) => clAt('top', x) + 1.2 * fbm(x * 0.02, z * 0.02, 2) - 0.3; // the plateau strip behind the lip
-  // A bigger cliff (Jay, 2026-12-16: "probably 2-3 times as big as currently but it should look rockier and less uniform"). By launch the
+  // A bigger cliff ("probably 2-3 times as big as currently but it should look rockier and less uniform"). By launch the
   // ground under the face drops a further 13-31 m below the old 12 m step, so the face stands ~25-45 m, its height wandering along the
   // brow; the extra depth fades out down the talus by ~170 m out. Away from launch the cut-in face is cut CL_GROW x as deep as before.
   const CL_GROW = 2;
@@ -955,7 +955,7 @@
       if (w > 0 && r > -26 && r < 1.5) h -= w * 3 * smooth(-26, -1, r);
     } // the paraglider slope
     if (Math.abs(x) < RAMP.wF + 14 && z < RAMP.zE + 1 && z > RAMP.zE - APRON - 14)
-      h = Math.min(h, apronY(z) - 2.5 - 0.25 * Math.max(0, RAMP.zE - APRON - z) - 0.4 * Math.max(0, Math.abs(x) - RAMP.wF)); // (Jay: nothing pokes up through the apron)
+      h = Math.min(h, apronY(z) - 2.5 - 0.25 * Math.max(0, RAMP.zE - APRON - z) - 0.4 * Math.max(0, Math.abs(x) - RAMP.wF)); // (nothing pokes up through the apron)
     return h;
   }
   function height0(x, z) {
@@ -980,7 +980,7 @@
         const rq = rimZ(q.x) - q.z;
         h += 13 * Math.exp(-((dx / 120) ** 2)) * smooth(90, 280, r) * smooth(rq + 650, rq + 120, r) * fl;
       }
-    } // (Jay, 2026-12-18) the north hill is the foot of a low wooded spur running down from the cliff
+    } //  the north hill is the foot of a low wooded spur running down from the cliff
     {
       const [uu, vv] = lzUV(x, z);
       h += 3 * fbm(x * 0.004, z * 0.004, 2) * smooth(1300, 1700, r) * smooth(-halfW(uu) - 5, -halfW(uu) - 120, vv);
@@ -1005,7 +1005,7 @@
       h = lerp(h, hl, wR * smooth(RF + 200, RF - 150, r));
     }
     {
-      // The valley and Sand Mountain (real scale, Jay 2026-12-13): the real ground everywhere out past the hand-built slope, LZ and foothills
+      // The valley and Sand Mountain (real scale): the real ground everywhere out past the hand-built slope, LZ and foothills
       // in front of launch (|x| < ~2.3 km, < ~2.4 km out from the brow), blending in over the next ~900 m.
       const wV = (1 - smooth(3200, 2300, Math.abs(x)) * smooth(3300, 2400, r)) * smooth(RF - 150, RF + 200, r);
       if (wV > 0) h = lerp(h, realH(a, browC(a) - r) + 2 * fbm(x * 0.02, z * 0.02, 2) * smooth(RF + 200, RF + 600, r), wV);
@@ -1024,12 +1024,12 @@
     realCover(_fr[0], _fr[1], out);
     return RD ? rdCover(_fr[0], _fr[1], out) : out;
   }
-  /* Real map detail (MAP DEV test, 2026-12-21, Jay: "go ahead with the map rework"): inside the test box round launch and the LZ the forest
+  /* Real map detail ("go ahead with the map rework"): inside the test box round launch and the LZ the forest
      comes from USGS lidar (open-data/lookout-detail.js): where the trees really stand (their cover replaces WorldCover's forest weight)
      and how tall they really are (canopyHAt, for canopy.js). Everything hand-made still wins: the brow, the cliff, the paraglider slope,
      roads, the LZ and its photo layout all clear the canopy as before. Fades out over the last 300 m of the box. SW.FEAT.realDetail. */
   // Each set (open-data/*-detail.js: Lookout, Cloudland, the light Covenant College and Point Park sets, and the backside's three) covers a box in the real frame: chm (tree heights), bld, pow, and optionally dem (ground). Cloudland
-  // Canyon (Jay, 2026-12-21: "add the detailed map data to cloudland Canyon and 1 mile around it, emphasizing the Ridge. The Ridge never
+  // Canyon ("add the detailed map data to cloudland Canyon and 1 mile around it, emphasizing the Ridge. The Ridge never
   // looked right over there so don't prioritize previous Ridge work there"): its dem replaces the hand-made brow, face and cut-in cliff there.
   const RDS = SW.FEAT.realDetail
     ? [
@@ -1221,7 +1221,7 @@
     {
       const lt = smooth(2, -2, r) * smooth(-170, -130, r) * smooth(480, 380, Math.abs(x));
       if (lt > 0) out.lerp(C.pasture, lt * 0.92);
-    } // (Jay: "remove the brown patches from the green grass at launch"): plain grass on top by launch (no plough/hay/built cells, no bare banks)
+    } // ("remove the brown patches from the green grass at launch"): plain grass on top by launch (no plough/hay/built cells, no bare banks)
     // under the face: broken talus the same colour as the foot of the rock, patched with scrub, thinning out into the forest floor over ~80 m (no bare pale band)
     const tn = vnoise(x * 0.09 + 5, z * 0.09) * 0.5 + 0.5,
       tal = U.bump(r, -6, 12, 6) * 0.75 + 0.45 * U.bump(r, 12, 70, 50) * (0.35 + 0.65 * tn);
@@ -1262,7 +1262,7 @@
       (1 - 0.5 * smooth(15, 45, Math.abs(x)) * smooth(300, 160, Math.abs(x))) *
       smooth(4, 14, r) *
       smooth(320, 200, r) *
-      smooth(560, 420, Math.abs(x)); // (2.8x: Jay, "still taller") // (Jay: "the trees below launch should be twice as tall and big")
+      smooth(560, 420, Math.abs(x)); // (2.8x: Jay, "still taller") // ("the trees below launch should be twice as tall and big")
   const treeScaleAt = (x, y, z) => lerp(0.5, 1, Math.max(smooth(8, 70, rimZ(x) - z), smooth(600, 420, Math.abs(x)))); // (no stunted trees at the foot by launch) * (1 + 0.95 * rowEnv(x, z)) * belowK(x, rimZ(x) - z); // the creek-line trees stand about 75 ft; treeNarrow evens their heights out // stunted trees at the foot of the face so the treetops stay well below the ramp
   function treeDensity0(x, y, z, slope) {
     const r = rimZ(x) - z;
@@ -1279,7 +1279,7 @@
     } // the real woods (their edges: the canopy covers the rest) and a few trees out in the fields
     if (pgK(x) < 0.5 && r > -30 && r < 1) return 0; // the paraglider slope: grass
     if (r > -24 && r < 1) return nearK(x) > 0.5 ? 0 : 0.6; // the cliff wall strip (wooded where there is no cliff)
-    if (r <= 1) return Math.abs(z - roadZ(x)) < 7 ? 0 : r > -300 ? 0.4 : 0.42; // (Jay: "more trees and less houses on top")
+    if (r <= 1) return Math.abs(z - roadZ(x)) < 7 ? 0 : r > -300 ? 0.4 : 0.42; // ("more trees and less houses on top")
     const f = forestMask(x, z),
       edge = smooth(0, 9, r);
     if (r < 1450) {
@@ -1328,7 +1328,7 @@
       solid = 1 - smooth(0.5, 0.85, cc); // inside the canopy there are no single trees, only along its edges
     return Math.max(d * solid, 0.7 * re, clear * Math.max(0.075 * smooth(-0.2, 0.3, fbm(x * 0.012 + 20, z * 0.012, 2)), hedge) * solid); // scattered trees, clumps and hedgerows out in the fields
   }
-  // Forest canopy (Jay, 2026-12-10, see canopy.js): where the woods are solid they are one sheet of treetops instead of thousands of trees.
+  // Forest canopy (see canopy.js): where the woods are solid they are one sheet of treetops instead of thousands of trees.
   function canopyCover(x, z) {
     const [uu, vv] = lzUV(x, z),
       w = LZL.zoneK(uu, vv);
@@ -1368,7 +1368,7 @@
   const _cv2 = [0, 0, 0, 0];
   const treeNarrow = (x, y, z) => rowEnv(x, z);
   const TGT = lzXZ(10, -5);
-  /* The race (Jay, 2026-12-21: "a race mode to Lookout going through the most interesting and close to objects route"). 12 gates, 7.3 km:
+  /* The race ("a race mode to Lookout going through the most interesting and close to objects route"). 12 gates, 7.3 km:
      off the ramp and down past the Burkhalter Gap Rd cabins and treehouses, back up under the launch deck, along the brow houses, into the
      Burkhalter Gap notch, then north-east along the face in the ridge lift past the houses on the 2 km bend, across the cove and over the
      lip onto Covenant College's lawn: the finish line is in front of Carter Hall (fly it under 25 m). Each ring: [x, metres out in front of
@@ -1397,7 +1397,7 @@
     return out;
   }
 
-  /* The launch site (Jay, 2026-12-18: "model the launch site closer to" the real Lookout Mountain Flight Park; the ramp itself unchanged).
+  /* The launch site ("model the launch site closer to" the real Lookout Mountain Flight Park; the ramp itself unchanged).
      From the park's own pages: concrete radial ramp, a grassy paraglider launch slope beside it, an office with outside stairs, a flag
      in the parking lot. Laid out here (no RNG): the office on the brow left of the ramp (two storeys, wood, a small deck hanging over the
      cliff, stairs on its ramp side), three shipping containers and a big two-storey garage shop past it, a gravel lot toward Scenic Hwy, a mown set-up field behind the ramp top with gliders standing on their bars and picnic tables, dirt paths, a low rail
@@ -1443,10 +1443,10 @@
         true
       );
     };
-    // (Jay: "the smooth grass behind launch should only extend about 10 feet and then the road"): no field or lot now; dirt paths to the road.
-    // (Jay: "remove the brown patches from the green grass at launch"): no dirt paths
+    // ("the smooth grass behind launch should only extend about 10 feet and then the road"): no field or lot now; dirt paths to the road.
+    // ("remove the brown patches from the green grass at launch"): no dirt paths
     {
-      const lz0 = Math.max(rimZ(-150), rimZ(-132), rimZ(-114)) + 6; // (Jay) a gravel parking lot past the shop, to the south
+      const lz0 = Math.max(rimZ(-150), rimZ(-132), rimZ(-114)) + 6; // a gravel parking lot past the shop, to the south
       drape(
         -150,
         -114,
@@ -1463,7 +1463,7 @@
         [7, 3]
       );
     }
-    // The office (Jay, 2026-12-18 round 2): on the brow left of the ramp, its front wall just back from the lip; a deck a third of its
+    // The office (round 2): on the brow left of the ramp, its front wall just back from the lip; a deck a third of its
     // width, centred, hanging out over the cliff on struts; outside stairs on its ramp side, climbing from the front toward the back.
     const ox = -44,
       W = 16,
@@ -1548,7 +1548,7 @@
     }); // corrugation ribs
     {
       const sx = -98,
-        sz = Math.max(rimZ(sx - 12), rimZ(sx), rimZ(sx + 12)) + 7 + 15 / 2, // (Jay: not off the side of the cliff)
+        sz = Math.max(rimZ(sx - 12), rimZ(sx), rimZ(sx + 12)) + 7 + 15 / 2, // (not off the side of the cliff)
         SW_ = 24,
         SD = 15,
         gy = Math.max(
@@ -1583,7 +1583,7 @@
       for (const dx of [-8, -3, 3, 8]) mk(2, 1.2, 0.12, glass, sx + dx, gy + 6.4, sz - SD / 2 - 0.04); // upper floor windows
       addBox(sx, sz, SW_ / 2, SD / 2, gy - 2, gy + 10.4, 0, 'shop');
     }
-    // Hang gliders set up left of the ramp (Jay: none to its right), standing on their base bars, nose into the wind toward the brow.
+    // Hang gliders set up left of the ramp (none to its right), standing on their base bars, nose into the wind toward the brow.
     const sails = [
       ['#1e6fd0', '#f2f2f2'],
       ['#e8462a', '#ffd24a'],
@@ -1629,9 +1629,9 @@
       grp.rotation.y = yaw;
       add(grp, true);
     });
-    // A low rail fence along the brow from the office to the ramp (Jay: none right of the ramp); posts every 2.5 m, two rails.
+    // A low rail fence along the brow from the office to the ramp (none right of the ramp); posts every 2.5 m, two rails.
     {
-      // (Jay: "a small net at the very bottom of the ramp"): a catch net on two poles across the foot of the apron
+      // ("a small net at the very bottom of the ramp"): a catch net on two poles across the foot of the apron
       const nz = RAMP.zE - APRON - 0.2,
         ny = apronY(RAMP.zE - APRON),
         W = 2 * RAMP.wF + 3,
@@ -1651,7 +1651,7 @@
           c.stroke();
         }
       });
-      net.repeat.set(W / 2, H / 2); // (Jay: "the net should be perpendicular to the ramp and cliff"): it sticks straight out from the face, flat, H m deep
+      net.repeat.set(W / 2, H / 2); // ("the net should be perpendicular to the ramp and cliff"): it sticks straight out from the face, flat, H m deep
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(W, H),
         new THREE.MeshLambertMaterial({ map: net, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide })
@@ -1700,7 +1700,7 @@
     add(rm, true);
   }
   function build(api) {
-    SW.worlds.lookout.lz = { x: TGT.x, z: TGT.z, hx: LX, hz: LZv, out: 300, hgt: 40 }; // landing spot (dev: skip to final). Jay 2026-12-10: final up the field from its south end (runway 02 direction), 300 m out, same glide angle as before
+    SW.worlds.lookout.lz = { x: TGT.x, z: TGT.z, hx: LX, hz: LZv, out: 300, hgt: 40 }; // landing spot (dev: skip to final).: final up the field from its south end (runway 02 direction), 300 m out, same glide angle as before
     const { THREE, lin, add, addBox, gridH } = api,
       rand = api.rand;
     const mat = (hex, o) => new THREE.MeshLambertMaterial(Object.assign({ color: lin(hex) }, o || {}));
@@ -1764,7 +1764,7 @@
         cc = new THREE.Color(),
         cg = new THREE.Color();
       const nz = (a, b) => vnoise(a, b) * 0.5 + 0.5;
-      // (Jay, 2026-12-16: bigger and "rockier and less uniform") Uneven bedding that wanders and thickens along the brow, deep joints and
+      // (bigger and "rockier and less uniform") Uneven bedding that wanders and thickens along the brow, deep joints and
       // chimneys, buttresses standing proud of recessed bays (the bays bite into the lip too, so the brow line is ragged), overhanging
       // roofs, and a talus foot only on the lowest ~30% of the face. Rock is always cut back behind the collision plane, never out in front.
       const Dm = (x, h, tv, hv, clean) => {
@@ -2071,7 +2071,7 @@
       const z = roadZ0(x) + (rand() < 0.6 ? -(20 + rand() * 75) : 18 + rand() * 90);
       if (api.slopeAt(x, z) < 0.2 && mk(x, z, Math.atan2(10, rimZ(x + 5) - rimZ(x - 5)), rand() < 0.4, true)) n++;
     }
-    // (Jay, 2026-12-18): no houses on the brow by launch or left of the office (the draws above are kept, so the rest stay where they were)
+    // no houses on the brow by launch or left of the office (the draws above are kept, so the rest stay where they were)
     for (let i = all.length - 1; i >= 0; i--) {
       const h = all[i];
       if (h.x > -480 && h.x < 330 && h.z < roadZ0(h.x) + 110) all.splice(i, 1);
@@ -2146,7 +2146,7 @@
     ribbon(hw, 7, 0x4d4f53);
     ribbon(bg, 6, 0x5a5a5c); // (the LZ lane is Creek Rd now, lookout-lz.js)
 
-    /* ---- The country beyond the flying site (Jay, 2026-12-10) ---- */
+    /* ---- The country beyond the flying site  ---- */
     const H = api.sampleH; // the drawn ground (the 40 m ridge strip and the far terrain are coarser than the exact height)
     const farRibbon = (pts, w, hex, lift) => {
       // a road on the coarse ground: sits a little higher, drawn over the terrain
@@ -2185,7 +2185,7 @@
         return { x: p.x, z: p.z, nx: -dz / l, nz: dx / l };
       });
     {
-      // Burkhalter Gap Rd's long run down the valley is also drawn on the coarse far ground, so it never sinks under it (Jay, 2026-12-18)
+      // Burkhalter Gap Rd's long run down the valley is also drawn on the coarse far ground, so it never sinks under it
       const far = [];
       for (let q = 0; q <= BG.length; q += 10) {
         const p = BG.atS(q);
@@ -2369,7 +2369,7 @@
     }
     const thermHouses = all.slice(); // (the house-clump thermals keep their old sources)
     {
-      // (Jay, 2026-12-18: "more trees and less houses on top of lookout. The houses should be individuals on the cliff side of the road and
+      // ("more trees and less houses on top of lookout. The houses should be individuals on the cliff side of the road and
       // bigger and should be groups of houses on the non cliff side and smaller. Much more trees than houses"): the brow houses are re-laid
       // from their own seed: one big house now and then between the brow and the road, small clusters of 3-5 back from the road.
       for (let i = all.length - 1; i >= 0; i--) if (all[i].brow) all.splice(i, 1);
@@ -2468,7 +2468,7 @@
       }
     }
     for (let i = all.length - 1; i >= 0; i--) {
-      // (Jay, 2026-12-18) no house may sit on a road: New England Rd, Creek Rd and Burkhalter Gap Rd (after every draw, so the rest stay put)
+      //  no house may sit on a road: New England Rd, Creek Rd and Burkhalter Gap Rd (after every draw, so the rest stay put)
       const h = all[i],
         r = Math.hypot(h.w, h.d) / 2 + 1,
         [hu, hv] = lzUV(h.x, h.z);
@@ -2476,7 +2476,7 @@
     }
     api.chalets(all, 0x4a4a4e);
     if (RDS.some(S => S.D.pow && S.D.pow.length)) {
-      // power lines (MAP DEV, Overture / OpenStreetMap; none since Jay, 2026-12-21: "Remove powrlines"): wires on poles, a pole every ~110 m (transmission) or ~55 m (distribution)
+      // power lines (MAP DEV, Overture / OpenStreetMap; none since: "Remove powrlines"): wires on poles, a pole every ~110 m (transmission) or ~55 m (distribution)
       const poleMat = new THREE.MeshLambertMaterial({ color: lin(0x6b5a46) }),
         steel = new THREE.MeshLambertMaterial({ color: lin(0x8a8f96) }),
         poles = [];
@@ -2596,7 +2596,7 @@
     }
 
     {
-      // Mown stripes across the LZ (Jay, 2026-12-09): ground texture with a known size helps judge height on the flare (8 m bands)
+      // Mown stripes across the LZ: ground texture with a known size helps judge height on the flare (8 m bands)
       const cv = document.createElement('canvas');
       cv.width = 256;
       cv.height = 32;
@@ -2639,7 +2639,7 @@
       add(lzP, false, true);
     }
     // Spot landing target near LZ center; windsock a little closer to the mountain.
-    // Jay 2026-12-10: the outer ring is 50 ft across (7.62 m radius), the others scaled to match (were 13/9/5/2 m); 2026-12-18 (Jay: "bigger"): 1.5x, 75 ft across
+    // the outer ring is 50 ft across (7.62 m radius), the others scaled to match (were 13/9/5/2 m); ("bigger"): 1.5x, 75 ft across
     [
       [11.43, 0xf4f4f4],
       [7.92, 0xd9382b],
@@ -2652,11 +2652,11 @@
     });
     const ws = lzXZ(-20, 45),
       wg = gridH(ws.x, ws.z);
-    const SOCK_K = 1.5; // (Jay, 2026-12-10: half again as big)
+    const SOCK_K = 1.5; // (half again as big)
     const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 11.5, 6), concrete);
     pole.position.set(ws.x, wg + 5.75, ws.z);
     add(pole, true);
-    /* The windsock (Jay, 2026-12-10): reads the ground wind at the LZ, as the glider will feel it there (SW.wind.ground: gusts and the LZ
+    /* The windsock: reads the ground wind at the LZ, as the glider will feel it there (SW.wind.ground: gusts and the LZ
        rotor included). Standard sock: five orange/white bands; it stands straight out at 15 kt and lifts quickly in light air (half way up by ~5 kt).
        Limp in calm air, the tip points the way the air is going (land facing the mouth), it swings and flutters in gusts. */
     const sockTex = api.canvasTex(16, 128, (c, w, h) => {
@@ -2698,7 +2698,7 @@
       sockPivot.rotation.x = sockDroop + 0.05 * sockFill * Math.sin(sockT * 3.7 + 1);
       sock.scale.set(lerp(0.6, 1, sockFill), lerp(0.6, 1, sockFill), lerp(0.85, 1, sockFill)); // a limp sock is collapsed
     });
-    // (no scenery clouds: every cloud here sits on a working thermal (Jay, 2026-12-13))
+    // (no scenery clouds: every cloud here sits on a working thermal )
 
     // Lift: everything is small. Pockets have a strong core, a weak lift band out to their rim, then a ring of real sink just outside.
     // Typical straight-line crossing of lift is a few seconds, so you cannot fly a heading in constant lift: you have to find a core and turn in it.
@@ -2723,7 +2723,7 @@
     };
     const mkTh = (x, z, R, S, kind, sink, T, floor) => ({ x, z, R, S: S * heatK(x, z), kind, sink, T: T * 2, ph: lr() * T * 2, floor }); // (sun heating: heatK) // (cycles doubled 2026-12-08: slower build and fade)
     // 1) air right off launch: broad weak spots (~50 fpm) and tiny punchy pockets (500+ fpm), each ringed by sink. Columns that follow the ground.
-    /* Every flight rolls a new layout of the fixed-source thermals within the rules (Jay, 2026-12-10; the rules: docs/THERMALS.md).
+    /* Every flight rolls a new layout of the fixed-source thermals within the rules (the rules: docs/THERMALS.md).
        The sources stay put (the foothill knobs, house clumps, the two little hills, the launch); where each pocket sits, how strong it is
        and where it is in its cycle are new each time. */
     const weak = [],
@@ -2868,7 +2868,7 @@
         f.ph = lr() * f.T;
       });
       rollRoute(seed); // the open class route thermals (section 7 below), last so the draws above stay as they were
-      // Burkhalter Gap Rd cabins (Jay, 2026-12-18): semi-reliable house thermals, a bit of lift there most of the time (floor 0.55),
+      // Burkhalter Gap Rd cabins: semi-reliable house thermals, a bit of lift there most of the time (floor 0.55),
       // strongest over the southern log cabins. Drawn after everything else so every earlier pocket stays where it was.
       cabins().groups.forEach(g => {
         for (let k = 0; k < (g.S > 1 ? 3 : 2); k++)
@@ -2890,7 +2890,7 @@
           therm.push(
             mkTh(q.x + (lr() - 0.5) * 60, q.z + (lr() - 0.5) * 60, 24 + lr() * 6, 0.9 + 0.1 * lr(), 'gen', 0.3, 80 + lr() * 50, 0.55)
           );
-      }); // house thermals off the two bumps (Jay)
+      }); // house thermals off the two bumps
       rollStreets(seed); // cloud streets (section 8), on their own random numbers
     }
     let SALT = 0;
@@ -2899,7 +2899,7 @@
       return u <= 1 ? smooth(1, 0.7, u) : -Math.pow(Math.sin(Math.PI * Math.min(1, (u - 1) / 0.6)), 2);
     }; // core full to 70% of R
     const bigCap = y => (y >= CBASE ? 0 : lerp(1.6, 2.4, clamp((y - 207) / 410, 0, 1)) * smooth(CBASE, CBASE - 226, y)); // (to cloud base: was 1,676 m)
-    // 4) Cloud thermals (Jay, 2026-12-08): the strongest lift, under cumulus at ~5,000 ft. Each cloud forms over a trigger point, grows, drifts with
+    // 4) Cloud thermals: the strongest lift, under cumulus at ~5,000 ft. Each cloud forms over a trigger point, grows, drifts with
     //    the wind and decays over 9-13 min; then a new one forms somewhere else. The column moves with the air at each height (so it leans downwind).
     //    About a third are disconnected: only broken, unusable lift below 250-450 m AGL; the rest work from ~60 m AGL.
     const CB = CBASE,
@@ -2959,7 +2959,7 @@
       // Its shadow on the ground: a soft dark patch draped over the terrain (a small grid whose points follow the ground), cast along the sun.
       mkShadow(c);
     });
-    // Cloud shadows (Jay, 2026-12-10: much more visible): a dark patch with a solid middle and a soft, lumpy edge, on every cumulus.
+    // Cloud shadows (much more visible): a dark patch with a solid middle and a soft, lumpy edge, on every cumulus.
     function mkShadow(c) {
       c.cs = { x: 0, z: 0, r: 1, op: 0 };
       shadowers.push(c.cs);
@@ -2987,7 +2987,7 @@
       const l = Math.hypot(v[0], v[1], v[2]);
       return [v[0] / l, v[1] / l, v[2] / l];
     })();
-    // Sun heating (Jay, 2026-12-12): how hard the sun bakes the ground at (x, z), ~1 for flat open-ish ground. Slopes turned to the sun get more
+    // Sun heating: how hard the sun bakes the ground at (x, z), ~1 for flat open-ish ground. Slopes turned to the sun get more
     // (the sun hits them square), slopes turned away less; open fields and towns heat best, woods less, water hardly at all. Every thermal's
     // strength is tuned by the heat at its source (heatK), and the thermals that can wander pick the hotter spots.
     const hcv = [0, 0, 0, 0];
@@ -3002,7 +3002,7 @@
       return ins * surf;
     }
     const HEAT_REF = 0.9; // the average heat where thermals start (mostly wooded ridge and valley), so on average the lift is as strong as before
-    // Valleys (Jay, 2026-12-13: "thermals should in general generate in the valleys"): the low ground collects and heats the air that
+    // Valleys ("thermals should in general generate in the valleys"): the low ground collects and heats the air that
     // breaks away, so a source on the valley floor gets up to +6%, one on the high ground (mountain tops, Sand Mountain's plateau) down to -12%,
     // and the thermals that pick their spot (route best()) lean toward low ground.
     const lowK = (x, z) => 1 - smooth(0.12, 0.8, (gridH(x, z) - LZY) / (RIM - LZY)); // 1 on the valley floor .. 0 on the mountain tops
@@ -3046,7 +3046,7 @@
       }
       return L;
     }
-    // 5) Ridge thermals (Jay, 2026-12-09): there are always (at least) two along the ridge, each in a random spot up to a mile either side
+    // 5) Ridge thermals: there are always (at least) two along the ridge, each in a random spot up to a mile either side
     //    of launch. They start on the slope below the brow, come up through the ridge lift (flying the ridge you hit a band of harder lift:
     //    that's the thermal) and go on up to ~6,000 ft, leaning downwind with height and topped by a cumulus you can see from launch.
     //    More of them in Weak and Medium wind, where the wind does not break them up; in High they are fewer-per-slot strong and ragged.
@@ -3173,7 +3173,7 @@
         castShadow(c, cx, CLOUD_Y, cz, 520 * (0.45 + 0.55 * f), f);
       }
     });
-    // 6) Foothill thermals (Jay, 2026-12-09): the sunny tops of the foothills past the LZ throw off some of the strongest thermals around
+    // 6) Foothill thermals: the sunny tops of the foothills past the LZ throw off some of the strongest thermals around
     //    (core ~3.6-4.6 m/s, about cloud-thermal strength). One sits over each peak; each cycles on its own (on ~65% of the time: builds
     //    from the ground up, holds, dies from the ground up), leans downwind with height, tops out near cloud base and wears a cumulus.
     const FH_TOP = CBASE + 120,
@@ -3274,7 +3274,7 @@
         castShadow(c, cx, CLOUD_Y, cz, 440 * (0.45 + 0.55 * k), k);
       }
     });
-    // 7) Open class route thermals (Jay, 2026-12-10): lift for the long task south to Cloudland Canyon and back up Sand Mountain. Sources
+    // 7) Open class route thermals: lift for the long task south to Cloudland Canyon and back up Sand Mountain. Sources
     //    picked from the real terrain every flight (rollRoute): sunny spots off the Lookout brow south-west of the hand-built ridge, the rims
     //    and mouth of Cloudland Canyon, open fields and towns on the valley floor (land cover), and fields on Sand Mountain's plateau.
     //    Each cycles like the foothill thermals (on ~65%: builds from the ground up, holds, dies from the ground up), leans downwind,
@@ -3334,7 +3334,7 @@
               return { x, z, S: 2.6 + 0.8 * lr() };
             }),
           120
-        ), // the valley floor, down past Cloudland (Jay: more)
+        ), // the valley floor, down past Cloudland (more)
         ...pick(
           4,
           () =>
@@ -3356,7 +3356,7 @@
             0
           )
         ), // Sand Mountain's plateau
-        // The Point Park route north-east (Jay, 2026-12-12), drawn after the ones above so their layout stays as it was:
+        // The Point Park route north-east, drawn after the ones above so their layout stays as it was:
         ...pick(8, () => {
           const x = lerp(OX(2600), OX(14000), lr()),
             r = 60 + 220 * lr(),
@@ -3392,7 +3392,7 @@
             return { x, z, S: 2.8 + 0.8 * lr() };
           })
         ), // fields on the mountain top behind the brow
-        // The Sand Mountain, ridge and triangle tasks (Jay, 2026-12-12): more of Sand Mountain's plateau, and the valley in front of launch.
+        // The Sand Mountain, ridge and triangle tasks: more of Sand Mountain's plateau, and the valley in front of launch.
         ...pick(
           7,
           () =>
@@ -3417,7 +3417,7 @@
             }),
           80
         ),
-        // Gaps the course audit found (Jay, 2026-12-12: every course needs lift on and off its line):
+        // Gaps the course audit found (every course needs lift on and off its line):
         ...pick(
           4,
           () =>
@@ -3465,7 +3465,7 @@
             z = rimZ(x) - (60 + 400 * lr());
           return { x, z, S: 2.8 + 0.7 * lr() };
         }), // the brow north of launch: in calm air there is no ridge lift to carry you
-        // Valleys (Jay, 2026-12-13: thermals should in general come off the valley floors): more of them on both valley floors
+        // Valleys (thermals should in general come off the valley floors): more of them on both valley floors
         ...pick(
           3,
           () =>
@@ -3564,7 +3564,7 @@
       });
       rollSouth(seed); // (Build 464) the south valley thermals, on their own random numbers so every thermal above stays as it was
     }
-    /* South down the valley (Jay, 2026-12-22, Build 464: tasks "more south down the valley flying, going over Cloudland and such, especially for
+    /* South down the valley (tasks "more south down the valley flying, going over Cloudland and such, especially for
        open class"): SO_N more route thermals past Cloudland Canyon, as far as the traced map goes (x -13 km; roads and towns end at ~-13.2 km,
        the 100 m ground, land cover and brow trace at -16 km). The valley floor, the brow south of the canyon, the plateau behind it and Sand
        Mountain's plateau south. Own random numbers (seed): the 102 thermals above keep their places and timing. */
@@ -3739,7 +3739,7 @@
         castShadow(c, cx, CLOUD_Y, cz, 440 * (0.45 + 0.55 * k), k);
       }
     });
-    // 8) Cloud streets (Jay, 2026-12-12): lines of cumulus lined up with the wind at cloud base, a long band of lift under each (strongest
+    // 8) Cloud streets: lines of cumulus lined up with the wind at cloud base, a long band of lift under each (strongest
     //    under the puffs, which drift along the line with the wind) and strong sink in the bands between streets. Most days have none; some
     //    have one or two; on rare days (~1 in 12) the sky is mostly streets and many of the ordinary thermals are suppressed. They need wind:
     //    none in calm air, at most a couple in light wind. Spacing 2.6-3.4 km, lift band ~350 m either side of the line, 1.8-2.8 m/s; sink
@@ -3984,7 +3984,7 @@
       [520, 2.2],
       [610, 0]
     ]); // LZ lift (m/s) by height above the field
-    // A wooded stretch of brow with no rock face makes less ridge lift (Jay, 2026-12-13: 0.72), then much less (Jay, Build 313: "where there
+    // A wooded stretch of brow with no rock face makes less ridge lift (0.72), then much less ("where there
     // isn't a strong cliff side on the ridge the ridge lift should be much weaker"): NO_ROCK_K of the rock-face lift there.
     const NO_ROCK_K = 0.3,
       gapK = x => lerp(lerp(NO_ROCK_K, 1, Math.abs(x) <= WALL.x ? nearK(x) : cliffK(x)), 1, demX(x)); // (the real ground's own slopes drive the lift where a dem set covers the brow)
@@ -4017,7 +4017,7 @@
       let wallL = 0,
         bigL = 0,
         cloudL = 0;
-      // Ridge lift, lee sink and rotor (2026-12-18, Jay: "one system everywhere"): src/world/ridge-lift.js reads every slope of the joined map
+      // Ridge lift, lee sink and rotor ("one system everywhere"): src/world/ridge-lift.js reads every slope of the joined map
       // (the brow, Sand Mountain, Raccoon, Walden, the milk run's ridges) from the ground itself, wind into the face x slope x ridge size x sun.
       // It replaced the hand-drawn brow band and the Sand Mountain lee sink. (It adds itself to SW.liftDbg.ridge.)
       wallL = RL.lift(P);
@@ -4046,7 +4046,7 @@
       if (cap > 0) {
         const widen = 1 + 0.15 * clamp((P.y - 300) / 1100, 0, 1); // pockets broaden a little with height
         const Vm = SW.wind && SW.wind.mean ? SW.wind.mean(P.y, wm) : wm; // pockets drift downwind with the air as they age
-        // Build 429 (Jay: fix the hand-placed thermals that clash with the weather): each pocket forms over its source and only then drifts
+        // Build 429 (fix the hand-placed thermals that clash with the weather): each pocket forms over its source and only then drifts
         // downwind (it used to start upwind of it), breaks up once the wind has carried it a few hundred metres, and dies out in the lee
         // rotor and the wind shadow behind a brow (ridge-lift.js), as the weather's own air does there.
         const ri = RL.info(P),
@@ -4104,7 +4104,7 @@
           (Math.min(pos, 1) * cap + Math.max(neg, -0.5) * cap + Math.min(hpos, 1) * hc + Math.max(hneg, -0.5) * hc) * smooth(15, 220, agl); // caps hold where pockets overlap; weaker right near the ground
       }
       {
-        // Lift over the LZ (Jay, 2026-12-09): none below 200 ft AGL, then it builds steadily up to 1,500 ft. Below 500 ft it only bothers a landing
+        // Lift over the LZ: none below 200 ft AGL, then it builds steadily up to 1,500 ft. Below 500 ft it only bothers a landing
         // (~1.2 m/s at most, under a glider's sink); from ~700 ft it is enough to climb out (~2.4 m/s); strongest ~3.3 m/s at 1,500 ft, gone by ~2,000 ft.
         const ag = P.y - LZY,
           m = lzM(P.x, P.z),
@@ -4134,7 +4134,7 @@
     });
   }
 
-  /* The sun (Jay, 2026-12-12): the real sun over Lookout Mountain on a soaring day between April and September, some time between noon and
+  /* The sun: the real sun over Lookout Mountain on a soaring day between April and September, some time between noon and
      2 pm (Eastern Daylight Time), picked every time the world loads. It lights the sky and the ground, casts the cloud shadows and heats the
      ground (sunHeat in build: slopes facing it and open fields make the best thermals). NOAA's approximate solar position. */
   const SUN = { doy: 152, hour: 13, elev: 70, az: 160 };
@@ -4175,7 +4175,7 @@
   }
   const OPEN_TP = { cc: OLD(-5100, -150), sand: OLD(-300, -3900) }; // open class turnpoints (see xcOpen)
 
-  /* South valley turnpoints (Jay, 2026-12-22, Build 464: "3 new tasks for sport and open at Lookout ... more south down the valley flying,
+  /* South valley turnpoints ("3 new tasks for sport and open at Lookout ... more south down the valley flying,
      going over cloudland and such especially for open class"). Real places in the real frame (x = metres along compass 30 from the launch
      brow, so south down the valley is -x): Cloudland Canyon's mouth (OPEN_TP.cc), the brow south of the canyon, Trenton where GA-136 meets
      I-59 (a -4,000, c -4,125, the same point the road trace uses), I-59 further down the valley (its traced line), and Sand Mountain's
@@ -4199,7 +4199,7 @@
     name: 'Lookout',
     sub: '2,020 ft · 1,340 ft AGL',
     tag: 'LOOKOUT MTN · GA',
-    cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb; Jay, 2026-12-16)
+    cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb)
     blurb:
       'Run down the concrete radial ramp at McCarty\u2019s Bluff, work the lift along the sandstone brow, then glide the forested ridge past Burkhalter Gap to the flight park LZ.',
     seed: 31,
@@ -4215,14 +4215,14 @@
     sunColor: 0xfff0d8,
     sunInt: 3.0,
     hemi: [0xc4dcff, 0x5d5a40, 1.1],
-    skyGrad: { top: 0x2b66c4, mid: 0x5b93d8, hor: 0xb4cde4 }, // a clear, deep blue soaring sky (Jay, 2026-12-13)
+    skyGrad: { top: 0x2b66c4, mid: 0x5b93d8, hor: 0xb4cde4 }, // a clear, deep blue soaring sky
     haze: 0xb4cde4,
     fog: 0.00018,
     exposure: 0.62,
     sky: { turbidity: 5, rayleigh: 1.4, mie: 0.006, g: 0.82 },
     cabinGroups: () => cabins().groups, // (the Burkhalter cabin groups: for tools and the dev views)
     rowTrees: () => {
-      // (Jay, 2026-12-18: "more trees beneath the launch"): extra woods on the slope under the face either side of launch,
+      // ("more trees beneath the launch"): extra woods on the slope under the face either side of launch,
       // placed from their own seed (the scatter's own budget spreads its 20,000 trees over the whole near map, so it was thin here).
       // Short near the foot (treeScaleAt), none on the paraglider slope, the apron line or the roads.
       const rr = U.makeRand(6161),
@@ -4241,7 +4241,7 @@
         const s = 0.6 * s0 * lerp(0.5, 1, Math.max(smooth(8, 70, r), smooth(600, 420, Math.abs(x)))) * belowK(x, r);
         out.push({ x, z, s, s2: s * (0.9 + 0.2 * rr()) });
       }
-      // (Jay, round 2): woods right behind Scenic Hwy along the launch stretch, clear of the houses and the launch site's lot and shop
+      // woods right behind Scenic Hwy along the launch stretch, clear of the houses and the launch site's lot and shop
       for (let k = 0, m = 0; k < 3000 && m < 900; k++) {
         const x = lerp(-480, 330, rr()),
           z = roadZ(x) + 6 + rr() * 75,
@@ -4251,7 +4251,7 @@
         out.push({ x, z, s: 0.6 * s0, s2: 0.6 * s0 * s2k });
         m++;
       }
-      // (Jay: "more trees on the cliff side of the road north of launch past the paraglide launch")
+      // ("more trees on the cliff side of the road north of launch past the paraglide launch")
       for (let k = 0, m = 0; k < 900 && m < 260; k++) {
         const x = lerp(46, 430, rr()),
           r = -2.5 - rr() * 18,
@@ -4261,7 +4261,7 @@
         out.push({ x, z, s: 0.6 * s0, s2: 0.6 * s0 * (0.9 + 0.2 * rr()) });
         m++;
       }
-      // (Jay: "trees ... growing up closer to the bottom of the ramp ... the tree tops should be right up to the net"): a stand under the
+      // ("trees ... growing up closer to the bottom of the ramp ... the tree tops should be right up to the net"): a stand under the
       // apron whose tops reach the catch net at the apron's foot (NET_Y), from their own seed.
       {
         const nr = U.makeRand(7373),
@@ -4277,7 +4277,7 @@
           m++;
         }
       }
-      // (Jay: "a couple trees between the office and launch almost right on the edge")
+      // ("a couple trees between the office and launch almost right on the edge")
       for (const [x, r, s] of [
         [-27.5, 2.2, 0.85],
         [-24, 1.5, 0.7],
@@ -4294,7 +4294,7 @@
     treeScale: 0.6,
     corridorScale: 0, // (corridor 0: the race rings fly over the trees, so no strip is cut through the forest)
     // Start point on the ramp: further back in light wind, closer to the red line (end of the ramp) the stronger the wind.
-    // Wind level None / Weak / Medium / High -> 9 / 7 / 5 / 3 m behind (Jay, 2026-12-16: even calm starts halfway down the 18 m ramp) the red line; takeoff ~0.4 m past it.
+    // Wind level None / Weak / Medium / High -> 9 / 7 / 5 / 3 m behind (even calm starts halfway down the 18 m ramp) the red line; takeoff ~0.4 m past it.
     launchStreamers: [{ x: PG.b + 1.5, z: rimZ(PG.b + 1.5) + 3 }], // the paraglider slope's own streamer, at its far side by the lip (src/render/streamer.js)
     ramp: { x: 0, zTop: RAMP.zB, zEnd: RAMP.zE, wF: RAMP.wF, wB: RAMP.wB }, // (wF, wB: half widths at the red line and the top, for the streamers and windsock: src/render/streamer.js) the other XC pilots queue behind it and launch off it one at a time (src/modes/rivals.js)
     start: {
@@ -4313,14 +4313,14 @@
       } /* (takeoff ~1 m down the apron, as the ground falls away) */
     },
     timeBase: 600, // (the race: 30 points a second under 10 minutes)
-    // (Jay, 2026-12-21, Build 436: race mode off for now, back on the backlog as SOS-47.) Rename raceOff back to race to bring the menu row back.
+    // (race mode off for now, back on the backlog as SOS-47.) Rename raceOff back to race to bring the menu row back.
     raceOff: { name: 'Race', sub: '12 gates, launch to Covenant, 7 km' },
     wind: { alt0: 207, alt1: 1219, mph0: 3, mph1: 25, from0: 45, from1: 0, compass: 300 }, // 3 mph from the N at the valley floor -> 25 mph from the NW at 4,000 ft (launch faces NW, so N is 45 deg to the right of the heading)
     noGrass: (x, z) =>
       lzM(x, z) < 1.08 ||
       (Math.abs(x) < RAMP.wF + 12 && z > RAMP.zE - 8 && z < RAMP.zB + 30) ||
       (x > -152 && x < 38 && z > RZ0 - 4 && z < RZ0 + 25), // (and the launch site: set-up field, office, gravel lot) // no tufts on the ramp and launch pad, or in the mown LZ
-    // Cross-country (Jay, 2026-12-10): five points, in order. Ridge turnpoints sit 60 m out from the brow, in the ridge lift. Scored with the
+    // Cross-country: five points, in order. Ridge turnpoints sit 60 m out from the brow, in the ridge lift. Scored with the
     // free-flight points plus big turnpoint/goal points (src/sim/free-score.js); no rival pilots here (solo). Climb window before the start: src/modes/xc.js.
     xcTask: {
       name: 'Lookout valley loop',
@@ -4338,10 +4338,10 @@
           r: 250,
           name: 'NORTH OF FOOTHILLS'
         }
-      ], // a mile due north of the foothills behind the LZ (Jay, 2026-12-10; north = +x cos30, -z sin30 here)
+      ], // a mile due north of the foothills behind the LZ (north = +x cos30, -z sin30 here)
       goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
     },
-    // Open class task (Jay, 2026-12-10): same first turnpoint, then south down the ridge to the north end of Cloudland Canyon, across the
+    // Open class task: same first turnpoint, then south down the ridge to the north end of Cloudland Canyon, across the
     // valley to Sand Mountain, back north along Sand Mountain, back over launch, and goal at the LZ. Coordinates checked against the terrain (canyon mouth
     // opens at x ~ -5,700; Sand Mountain's brow runs at z ~ -3,400 here).
     xcOpen: {
@@ -4354,10 +4354,10 @@
         { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON N' },
         { x: OPEN_TP.sand.x, z: onSand(OPEN_TP.sand.x, OPEN_TP.sand.z, 200), r: 300, name: 'SAND MOUNTAIN' },
         { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ], // last turnpoint back over launch (Jay, 2026-12-11), then goal at the LZ
+      ], // last turnpoint back over launch, then goal at the LZ
       goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
     },
-    // Second open class task (Jay, 2026-12-12): the same first turnpoint, then north-east up the ridge to Covenant College and out to
+    // Second open class task: the same first turnpoint, then north-east up the ridge to Covenant College and out to
     // Point Park on the mountain's northern tip, back down Lookout Valley, over launch, and goal at the LZ.
     xcPoint: {
       name: 'Lookout open class: Point Park',
@@ -4373,7 +4373,7 @@
       ],
       goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
     },
-    // Three more open class tasks (Jay, 2026-12-12), all starting at NORTH RIDGE and ending over launch, then goal at the LZ:
+    // Three more open class tasks, all starting at NORTH RIDGE and ending over launch, then goal at the LZ:
     // a tour out over Sand Mountain's plateau, the ridge both ways (north then south), and a big triangle across the valley.
     xcSand: {
       name: 'Lookout open class: Sand Mountain',
@@ -4416,7 +4416,7 @@
       ],
       goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
     },
-    // Four more sport class tasks (Jay, 2026-12-13): the open class style (NORTH RIDGE first, back over LAUNCH last, goal at the LZ) at about the
+    // Four more sport class tasks: the open class style (NORTH RIDGE first, back over LAUNCH last, goal at the LZ) at about the
     // valley loop's length (~10 km). No Stunt Wing, like the valley loop.
     xcGap: {
       name: 'Lookout sport class: north ridge',
@@ -4473,7 +4473,7 @@
       ],
       goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
     },
-    /* Six south valley tasks (Jay, 2026-12-22, Build 464), free flights only for now (src/modes/comp.js: the competitions keep the tasks they
+    /* Six south valley tasks (Build 464), free flights only for now (src/modes/comp.js: the competitions keep the tasks they
        had). Sport class (Falcon, Sport 3, no Stunt Wing): 12-17 km. Open class (Litespeed RX): 26-34 km, deep south. All goal at the LZ. */
     xcCloud: {
       name: 'Lookout sport class: Cloudland Canyon',
@@ -4555,7 +4555,7 @@
       ],
       goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
     },
-    /* Strong lift is rare (Jay, 2026-12-12: 1,200 fpm+ almost never, never close to the ridge or low; only high up in a thermal's core).
+    /* Strong lift is rare (1,200 fpm+ almost never, never close to the ridge or low; only high up in a thermal's core).
        Where lifts overlap (thermal + ridge + pockets) they no longer simply add up: above a knee the total is squeezed toward a ceiling
        that grows with height above the ground (~3.6 m/s low down to ~6.2 m/s from ~1,000 m up) and is lower near the brow. */
     liftCap(P, L) {
@@ -4566,7 +4566,7 @@
         knee = 0.75 * cap;
       return L <= knee ? L : knee + (cap - knee) * Math.tanh((L - knee) / (cap - knee));
     },
-    /* Landing (final prompt, upright, flare, touchdown): down in the valley, never on the ridge (Jay, 2026-12-10), and (Jay, 2026-12-14: landing
+    /* Landing (final prompt, upright, flare, touchdown): down in the valley, never on the ridge, and (landing
        out) any open, flat field in front of the ridge, wherever the flight ends up: no trees or woods, gentle slope. Not on the mountain behind launch. */
     landable: (x, z) => height(x, z) < LZY + 60 || openField(x, z),
     openField,
@@ -4605,7 +4605,7 @@
     // Extra turbulence (added to 1 as a multiplier) behind the brow: the rotor over the top grows the further back and the lower you are.
     turbAt(P) {
       if (!SW.wind || !SW.wind.at) return 0;
-      // Rotor over the LZ (Jay, 2026-12-08): low over the field the air churns; the gusts can be stronger than the wind itself, so its direction
+      // Rotor over the LZ: low over the field the air churns; the gusts can be stronger than the wind itself, so its direction
       // switches and you get blown around. In direct proportion to the wind there (none in calm air), strongest below ~150 ft.
       const m = lzM(P.x, P.z);
       if (m < 1.8 && P.y < LZY + 220) {

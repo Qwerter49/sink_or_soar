@@ -1,4 +1,4 @@
-/* G-force feel [NEW] (2026-12-18, Jay). Visual / audio / vibration only: nothing here feeds back into the sim (golden unchanged).
+/* G-force feel. Visual / audio / vibration only: nothing here feeds back into the sim (golden unchanged).
    The load factor n is read from the flight's own acceleration (S.vel change + gravity, along the wing's up), smoothed ~0.15 s.
    Outputs on SW.gf: n, load 0..1 (1 g -> 4 g), float 0..1 (under ~0.35 g, the top of a wingover), vig 0..1 (grey edges past ~3 g, never a blackout).
    Used by camera.js (helmet sink / float + FOV), audio.js -> sound-engine.js (creak, heavier wind, quiet float, thump) and the vibration below. */

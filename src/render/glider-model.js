@@ -64,7 +64,7 @@ const SCHEMES = {
     helmet: '#d4a017'
   }
 };
-// Every sail colour is open (medals and sail unlocks belong to the Arcade; Jay, 2026-12-17).
+// Every sail colour is open (medals and sail unlocks belong to the Arcade).
 function drawSail(sc) {
   return E.canvasTex(
     1024,
@@ -128,15 +128,15 @@ const arms = [];
 let strap = null;
 const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], up: 1, ph: 0, air: 0, lastT: 0, lp: new V3(), on: 0 }; // (Build 468)
 const FRAME = {}; // the control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR
-// Helmet cam (Jay): you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay (Jay, 2026-12-15: "add
+// Helmet cam: you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay ("add
 // the arms back in"): in the helmet cam they reach from shoulders just under the eye to the base tube (see updatePilot).
 function setPilotSelfVisible(v) {
   body.visible = v;
   if (strap) strap.visible = v;
   for (const a of arms) a.arm.visible = a.hand.visible = true;
 }
-/* Where the prone pilot's eye is, in the glider's frame (Jay, 2026-12-15: "helmet cam is too far back"). At neutral bar it sits a little
-     behind the base tube (0.2 m); pulling in slides it forward past the bar (past it at ~1/3 pull-in, 0.43 m past at full; Jay 2026-12-15: 30% less travel); pushing out
+/* Where the prone pilot's eye is, in the glider's frame ("helmet cam is too far back"). At neutral bar it sits a little
+     behind the base tube (0.2 m); pulling in slides it forward past the bar (past it at ~1/3 pull-in, 0.43 m past at full;: 30% less travel); pushing out
      slides it back, as the body swings on the hang strap. Sideways it follows the weight shift. Scales with the glider's control frame. */
 function helmetEyeLocal(out) {
   const p = (S.eyeP != null ? S.eyeP : input.pitch || 0) * (S.pose || 0),
@@ -208,7 +208,7 @@ function helmetEyeLocal(out) {
   ]);
   FRAME.wires = new THREE.LineSegments(wires, new THREE.LineBasicMaterial({ color: 0x3a414c, transparent: true, opacity: 0.6 }));
   rig.add(FRAME.wires);
-  // Kingpost and top wires (Jay, 2026-12-22): the Falcon and Sport 3 have them; the RX is topless and the stunt wing keeps its look.
+  // Kingpost and top wires: the Falcon and Sport 3 have them; the RX is topless and the stunt wing keeps its look.
   const KT = new V3(0, 1.05, -0.4),
     king = new THREE.Group();
   king.add(rod(new V3(0, 0.12, -0.4), KT, 0.03, carbon));
@@ -233,7 +233,7 @@ function helmetEyeLocal(out) {
     king.visible = k === 'falcon' || k === 'sport';
   };
   SW.setKing(typeof GL !== 'undefined' && GL ? GL.key : '');
-  /* The harness in two parts (Jay, Build 468: legs for launch and landing): the torso, and the boot (tail) from the hips back, on a hinge at
+  /* The harness in two parts (legs for launch and landing): the torso, and the boot (tail) from the hips back, on a hinge at
        the hips. Prone they line up as the one pod they were (same shape). Upright the boot swings back and trails behind while the legs come
        out of the front (updatePilot). Body frame: -z to the head, +z to the feet, +y the back, -y the belly. */
   const podGeo = new THREE.SphereGeometry(1, 18, 12),
@@ -294,7 +294,7 @@ function helmetEyeLocal(out) {
     arms.push({ arm, hand, sd });
   }
 })();
-/* Legs (Jay, 2026-12-22, Build 468: "The legs should pop out of the front of the harness which should drag behind the pilot. When you
+/* Legs ("The legs should pop out of the front of the harness which should drag behind the pilot. When you
      transition the legs should go into the harness. This should be for launch and landing"). From S.pose alone (0 upright .. 1 prone), so
      the highlight reel, which replays S.pose, shows them too: upright the legs are out of the front of the harness and the boot hangs back
      behind them; going prone the legs fold back into the boot as it swings up into line. On the ground they run in step with how fast the
@@ -398,7 +398,7 @@ function updatePilot(t) {
 }
 scene.add(glider);
 // Rival gliders for cross-country and competitions: copies of the glider, prone pilot, each in its own sail colours.
-// (Restored 2026-12-18: the Phase 2 arcade split removed this with the ghost code, so SW.rivals had no pilots: Jay "no competitor pilots".)
+// (Rival pilots are built here for SW.rivals.)
 const RIVAL_SAILS = ['ember', 'volt', 'sunset', 'carbon', 'gold'];
 function makeRival(i) {
   const sc = SCHEMES[RIVAL_SAILS[i % RIVAL_SAILS.length]],

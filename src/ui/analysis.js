@@ -1,4 +1,4 @@
-/* Post-flight analysis (Jay, 2026-12-13: "a SeeYou style post flight analysis, with a 3D view of your flight and a timeline").
+/* Post-flight analysis ("a SeeYou style post flight analysis, with a 3D view of your flight and a timeline").
    The flight is logged once a second of sim time (flogStep, called by the main loop while flying). From the result screen, ANALYSIS opens
    a full-screen view: the track drawn in 3D over the world, coloured by climb and sink, with its shadow on the ground and thin drop lines;
    drag to orbit, wheel or pinch to zoom. Along the bottom a timeline of altitude (ground under it), speed and vario: tap or drag it to move
@@ -285,7 +285,7 @@ function buildTrack() {
   AN.drop = drop;
   buildRivals(grp);
 }
-/* The other pilots (Jay, 2026-12-13): each one's whole day as a thin line in its own colour, with a marker and name tag that move with the timeline. */
+/* The other pilots: each one's whole day as a thin line in its own colour, with a marker and name tag that move with the timeline. */
 const RIV_COL = [0xff4fd8, 0x9b6bff, 0x7dff3a, 0x22e0c8, 0xff9e3d, 0xc8a26b, 0x5fa8ff, 0xff6f91, 0xd4ff5c, 0xb0b0b0];
 function nameTag(txt, col) {
   const cv = document.createElement('canvas');
@@ -386,7 +386,7 @@ function sampleAt(t) {
     i: lo
   };
 }
-// Another pilot's track as log points (Jay, 2026-12-14: "the analysis should show the stats of the selected pilot not just me"), on your timeline.
+// Another pilot's track as log points ("the analysis should show the stats of the selected pilot not just me"), on your timeline.
 function pilotPts(v) {
   const f = FLOG.pts[0],
     off = f && f.rt != null ? f.t - f.rt : 0,
@@ -479,7 +479,7 @@ function openAnalysis() {
   result.hidden = true;
   startAnalysis();
 }
-/* Saved flights (Jay, 2026-12-13: analysis from the scoreboard, your best against the best of the pilot you tap). A track is packed every
+/* Saved flights (analysis from the scoreboard, your best against the best of the pilot you tap). A track is packed every
      2 s as int16 x, y, z in 2 m steps (6 bytes a point, base64): about 5 KB for a half-hour flight. */
 function packTrack() {
   flogPush();
@@ -553,7 +553,7 @@ function startAnalysis() {
   if (scene.fog && AN.fog == null) {
     AN.fog = scene.fog.density;
     scene.fog.density = 0;
-  } // no haze in the analysis (Jay, 2026-12-14): the whole track reads clearly
+  } // no haze in the analysis: the whole track reads clearly
   AN.A = analyse();
   AN.prev = state;
   state = 'analysis';
@@ -571,7 +571,7 @@ function startAnalysis() {
   drawGraph();
   fitView(true); // (after the stats panel and timeline are drawn: the fit uses the space they leave)
 }
-/* (Jay, 2026-12-18: "start out zoomed in and centred on my track, taking as much of the screen as possible with the whole track"):
+/* ("start out zoomed in and centred on my track, taking as much of the screen as possible with the whole track"):
      fit YOUR whole track into the free part of the screen (left of the stats panel, between the top bar and the timeline). The points
      are projected through the real camera, so perspective and the 31 deg tilt are allowed for; the closest distance that still shows
      every point wins, and the track is then slid to the middle of the free area. On opening, the compass direction that shows the
@@ -679,7 +679,7 @@ function fitView(pickYaw) {
     } // (a clear gain only: else the usual direction from behind launch)
   AN.yaw = yaw;
   AN.tgt.copy(best.tgt);
-  AN.dist = clamp(best.d * 1.12, 40, 40000); // (Jay, 2026-12-18: a little further out than the tightest fit)
+  AN.dist = clamp(best.d * 1.12, 40, 40000); // (a little further out than the tightest fit)
 }
 function freeArea() {
   // the part of the screen the 3D view has to itself (px)
@@ -910,7 +910,7 @@ anCv.addEventListener('pointerup', () => {
   scrubbing = false;
 });
 // orbit and zoom in the 3D view
-// Map controls (Jay, 2026-12-13: zoom and pan). Mouse: drag pans, right-drag or Shift+drag orbits and tilts, wheel zooms toward the pointer.
+// Map controls (zoom and pan). Mouse: drag pans, right-drag or Shift+drag orbits and tilts, wheel zooms toward the pointer.
 // Touch: one finger pans; two fingers pinch to zoom, twist to turn and slide up or down together to tilt.
 function pan(dx, dy) {
   const k = (AN.dist * 1.04) / Math.max(200, window.innerHeight),
@@ -1019,7 +1019,7 @@ window.addEventListener(
   },
   true
 );
-/* Layers (Jay, 2026-12-13): every overlay can be switched, from one small LAYERS panel so a phone screen stays clear. Pilots: all, just you,
+/* Layers: every overlay can be switched, from one small LAYERS panel so a phone screen stays clear. Pilots: all, just you,
      or one at a time (◀ ▶ steps through them). Your track is always drawn on top. Remembered between flights. */
 const LAY = Object.assign(
   { track: true, shadow: true, drops: true, tags: true, pilots: 'all', stats: window.innerWidth > 640, graph: true },

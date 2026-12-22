@@ -14,7 +14,7 @@ window.SW_BUILD = { n: 469, at: '2026-12-22 06:12 UTC' };
       'https://github.com/Qwerter49/sink_or_soar/issues/new?template=pilot_feedback.yml&build=' +
       encodeURIComponent(`Build ${SW_BUILD.n}${window.SW_PROFILE === 'phone' ? ' phone' : ''}`);
 })();
-/* The Google Form for pilots without a GitHub account (Jay, 2026-12-21). Paste the form's link between the quotes; the menu shows
+/* The Google Form for pilots without a GitHub account. Paste the form's link between the quotes; the menu shows
    NO GITHUB ACCOUNT? USE THE FORM only once it is set. Questions to put on the form: docs/FEEDBACK-FORM.md. */
 window.SW_FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdQvVrZve-88Jp_FBmwQ9mOGFUVkADsG-FKkp3AMs-zQjCD6w/viewform'; // the Google Form for pilots without GitHub (docs/FEEDBACK-FORM.md)
 (() => {
@@ -27,7 +27,7 @@ window.SW_FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdQvVrZve-88
   }
 })();
 /* On the DEV page (a plain build number, no 'r') the DEV button always shows on the main menu's settings and in the pause menu, dev mode
-   on or off (Jay, Build 442: dev settings reachable from the pause menu). Stable builds (436r etc.) keep it behind dev mode. */
+   on or off (dev settings reachable from the pause menu). Stable builds (436r etc.) keep it behind dev mode. */
 if (typeof SW_BUILD.n === 'number')
   for (const id of ['btnDevPause', 'btnDev']) {
     const e = document.getElementById(id);

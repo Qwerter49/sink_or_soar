@@ -1,12 +1,12 @@
-/* Ground Horny: the open class keys and the competition (Jay, 2026-12-12).
+/* Ground Horny: the open class keys and the competition.
    SW.OPEN lists the open class cross-country tasks (Lookout). Competition mode ('comp') flies all of them, one task a day, in order.
    After each day everyone's points (you and the other pilots, src/modes/rivals.js) are added to their running totals; the pilot with the
    top score that day launches first the next day, and so on down. The totals are kept on this device until the competition ends. */
 (function () {
   'use strict';
-  SW.SPORT = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6']; // sport class tasks (Lookout; Jay 2026-12-13: four more around the valley loop's length). 'xc' = the first, and the only cross-country task elsewhere
+  SW.SPORT = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6']; // sport class tasks (Lookout;: four more around the valley loop's length). 'xc' = the first, and the only cross-country task elsewhere
   SW.MILK = SW.FEAT.milkRun ? ['milk'] : []; // the milk run: Lookout <-> Henson's Gap on the joined map (src/world/worlds/milk-run.js)
-  SW.OPEN = ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xcn']; // (xs6 / xcn: Henson's only, across the Sequatchie to the far ranges and back, Jay 2026-12-15) // Sand Mtn + Cloudland, Point Park, Sand Mountain tour, ridge north and south, big triangle
+  SW.OPEN = ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xcn']; // (xs6 / xcn: Henson's only, across the Sequatchie to the far ranges and back) // Sand Mtn + Cloudland, Point Park, Sand Mountain tour, ridge north and south, big triangle
   const load = KEY => {
     try {
       const c = JSON.parse(localStorage.getItem(KEY));
@@ -30,7 +30,7 @@
       }
     }; // a world's own tasks only (Lookout has the first five of each class)
     const at = i => ALL.filter(k => SW.xc.has(k))[i];
-    // Each world keeps its own competitions (Jay, 2026-12-13: Henson's Gap has its own sport and open competitions); Lookout keeps the old keys.
+    // Each world keeps its own competitions (Henson's Gap has its own sport and open competitions); Lookout keeps the old keys.
     const wk = () => SW.menuWorld || (SW.engine && SW.engine.world ? SW.engine.world.key : 'lookout'),
       keyOf = w => (w === 'lookout' ? KEY : `${KEY}.${w}`),
       cache = {};
@@ -79,7 +79,7 @@
         if (C2.done()) return;
         C = cur();
         C.days.push({ task: C2.taskKey(), rows: rows.map(r => ({ name: r.name, pts: Math.round(r.pts), status: r.status || '' })) });
-        C.out = [...new Set([...(C.out || []), ...rows.filter(r => r.out).map(r => r.name)])]; // injured: out for the rest of the competition (Jay, 2026-12-14)
+        C.out = [...new Set([...(C.out || []), ...rows.filter(r => r.out).map(r => r.name)])]; // injured: out for the rest of the competition
         C.order = rows
           .slice()
           .sort((a, b) => b.pts - a.pts)
@@ -92,7 +92,7 @@
           /* private mode */
         } // (Build 463: the one flown last, for CONTINUE COMP on the home page)
       },
-      // The wind is the day's own (Jay, 2026-12-12): 75% Weak or Medium, 25% None or High, rolled when the day is first flown and kept for it.
+      // The wind is the day's own: 75% Weak or Medium, 25% None or High, rolled when the day is first flown and kept for it.
       wind() {
         C = cur();
         C.winds = C.winds || [];
@@ -110,13 +110,13 @@
     };
     return C2;
   }
-  // Two competitions (Jay, 2026-12-13), each its own five days and totals: 'comp' flies the open class tasks, 'comps' the sport class tasks.
+  // Two competitions, each its own five days and totals: 'comp' flies the open class tasks, 'comps' the sport class tasks.
   // The competitions keep the tasks they always flew (Build 464): the south valley tasks (xs7-9, xc7-9, Lookout) are free flights only, so
   // a competition under way keeps its days and its number of days. SOS-150 (random comp tasks) would draw from the whole lists.
   SW.SPORT_COMP = SW.SPORT.slice();
   SW.OPEN_COMP = SW.OPEN.slice();
   SW.SPORT.push('xs7', 'xs8', 'xs9');
-  SW.OPEN.push('xc7', 'xc8', 'xc9'); // (Jay, 2026-12-22: three each for sport and open, south down the valley over Cloudland)
+  SW.OPEN.push('xc7', 'xc8', 'xc9'); // (three each for sport and open, south down the valley over Cloudland)
   SW.comps = { comp: mk('comp.v1', SW.OPEN_COMP), comps: mk('comp.sport.v1', SW.SPORT_COMP) };
   Object.defineProperty(SW, 'comp', {
     get() {

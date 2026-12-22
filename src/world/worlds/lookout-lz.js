@@ -1,4 +1,4 @@
-/* Sink or Soar: the Lookout LZ (Lookout Mountain Flight Park, Lookout Valley) laid out from Jay's satellite photo (2026-12-18).
+/* Sink or Soar: the Lookout LZ (Lookout Mountain Flight Park, Lookout Valley) laid out from Jay's satellite photo.
    Everything here is in the LZ's own frame (lookout.js lzUV / lzXZ): u runs up the field to its north end, v points east, toward the
    mountain (the creek side); the non-launch side is v < 0. Positions are read off the photo in pixels and turned into the frame by P():
    the photo's field axis is lined up with u, its scale set so the field is the game's 610 m long, and each point is shifted by the photo
@@ -98,7 +98,7 @@
     [948, 1219]
   ]);
   // Creek Rd south of the photo (field frame): down the valley between the two big fields to where Burkhalter Gap Rd comes off the
-  // mountain, almost as far south as Trenton (Jay, 2026-12-18). Its last point is Burkhalter's (lookout.js BG_SPEC ends there).
+  // mountain, almost as far south as Trenton. Its last point is Burkhalter's (lookout.js BG_SPEC ends there).
   const CREEK_S = [
     [-420, -85],
     [-520, -100],
@@ -146,7 +146,7 @@
       5,
       0x9c917b,
       'creek'
-    ], // Creek Rd: behind every building on the west side (Jay)
+    ], // Creek Rd: behind every building on the west side
     [
       PL([
         [600, 134],
@@ -190,7 +190,7 @@
       6,
       0x56585c,
       'ne'
-    ], // New England Rd: from Creek Rd west over the foothills, north of the red clay top (Jay); it ends at Creek Rd
+    ], // New England Rd: from Creek Rd west over the foothills, north of the red clay top; it ends at Creek Rd
     [
       PL([
         [240, 762],
@@ -250,7 +250,7 @@
       'south'
     ],
     [[P(470, 1219)].concat(CREEK_S), 5, 0x9c917b, 'creekS']
-  ]; // Creek Rd on south through the valley, between the two big fields, to Burkhalter Gap Rd (Jay)
+  ]; // Creek Rd on south through the valley, between the two big fields, to Burkhalter Gap Rd
   const OPEN = [
     // [polygon, ground kind]: everything else in the LZ area is woods
     [
@@ -408,7 +408,7 @@
         [-640, -540]
       ],
       'pasture'
-    ], // the two big fields south of the LZ, reaching further north (Jay): only a narrow band of woods
+    ], // the two big fields south of the LZ, reaching further north: only a narrow band of woods
     [
       [
         [-470, 22],
@@ -435,7 +435,7 @@
       ]),
       'lawn'
     ]
-  ]; // the neck's east side: open, only the creek's trees (Jay: too thick)
+  ]; // the neck's east side: open, only the creek's trees (too thick)
   const PAVED = [
     // flat draped slabs: [polygon, colour]
     [
@@ -508,12 +508,12 @@
   at(572, 424, { k: 'hangar', w: 18, d: 24, h: 8 });
   at(560, 456, { k: 'hangar', w: 13, d: 17, h: 6.5 }); // (w along the field, d across: doors face the field)
   at(548, 478, { k: 'tall', tone: 0 });
-  at(547, 491, { k: 'tall', tone: 1 }); // two tall skinny houses, side by side, gable ends facing the field (Jay)
+  at(547, 491, { k: 'tall', tone: 1 }); // two tall skinny houses, side by side, gable ends facing the field
   at(538, 536, { k: 'club' });
   {
     const [u] = P(538, 536);
     B.push({ k: 'fire', u, v: -fieldEdge(u) + 15, phi: 0 });
-  } // a big fire pit built up with wood, ~50 ft into the field from the clubhouse (Jay)
+  } // a big fire pit built up with wood, ~50 ft into the field from the clubhouse
   for (const [x, y, c] of [
     [500, 565, 0xb8262a],
     [500, 575, 0x2a3e6b],
@@ -716,7 +716,7 @@
     const d = sample(gCreek, u, v, 1e3);
     if (d > 40) return 0;
     const nk = smooth(60, 110, u) * smooth(300, 250, u),
-      wv = lerp(13 + 7 * U.vnoise(u * 0.012 + 3, 5), 4, nk); // at the neck: one row of tall trees on the creek (Jay)
+      wv = lerp(13 + 7 * U.vnoise(u * 0.012 + 3, 5), 4, nk); // at the neck: one row of tall trees on the creek
     return (
       smooth(wv + lerp(10, 3, nk), wv - lerp(4, 2, nk), d) *
       (0.6 + 0.4 * (U.vnoise(u * 0.035 + 1, v * 0.06) * 0.5 + 0.5)) *
@@ -996,7 +996,7 @@
       );
     }
   }
-  // The berm behind the windsock (Jay): the field's east side, where the windsock stands, is ~5 ft above the rest; a short bank just west of
+  // The berm behind the windsock: the field's east side, where the windsock stands, is ~5 ft above the rest; a short bank just west of
   // the sock, and a slight slope down to the west below it (flat again by the spot). Height above LZY on the field (lookout.js height() adds it).
   const SOCK_V = 45,
     fieldRise = (u, v) => -(1.5 * smooth(SOCK_V - 16, SOCK_V - 5, v) + 0.3 * smooth(10, SOCK_V - 16, v)) * smooth(310, 250, Math.abs(u));
@@ -1071,7 +1071,7 @@
       if (free(u, v, 7)) add2(u, v, 0.75 + 0.35 * rr());
     }
     for (let v = -170; v <= 170; v += 7 + rr() * 2) {
-      // one row of trees behind the south pavilion, closing off the field; its west end curves away into the woods behind Creek Rd (Jay)
+      // one row of trees behind the south pavilion, closing off the field; its west end curves away into the woods behind Creek Rd
       const u = -333 - 0.003 * v * v - 0.012 * Math.max(0, Math.abs(v) - 55) ** 2 + (rr() - 0.5) * 3;
       if (free(u, v, 4)) add2(u, v, 1.05 + 0.3 * rr());
     }

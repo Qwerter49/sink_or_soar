@@ -1,4 +1,4 @@
-/* The milk run's own map (2026-12-15, Jay: "rebuilt to be optimised and not made bigger than needed for the route to and from. Also the
+/* The milk run's own map ("rebuilt to be optimised and not made bigger than needed for the route to and from. Also the
    terrain the full length of the route should as closely mimic the real life terrain as possible").
    On the milk run (and only then) the ground within 5 km of both routes is the real 40 m corridor scan (milk-map-data.js, ~0.9 MB, fetched
    the first time a milk run is picked, never for other flights) in place of the region's 150 m ground and Lookout's 100 m grid; Lookout's

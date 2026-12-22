@@ -1,7 +1,7 @@
 /* Ground Horny: rival pilots for cross-country. Ten AI gliders launch with you and fly the same
    task: glide toward the next turnpoint, top up in thermals when they get low, and land in goal.
    Each has a skill level that sets glide speed, sink, how well they climb and how they pick thermals.
-   (Jay, 2026-12-12) Skills spread wide, so only about six make goal reliably. Every day each pilot has a form: on a bad day
+    Skills spread wide, so only about six make goal reliably. Every day each pilot has a form: on a bad day
    (much rarer for the best) they climb worse and miss more thermals. Any pilot can miss a thermal (arrive, find nothing, go on
    looking); get low with nothing in reach and they land out. Weaker pilots miss far more often.
    Every pilot is scored like you (src/sim/free-score.js): turnpoints, goal, placing, height gained, distance, furthest out,
@@ -29,7 +29,7 @@
     { name: 'SUKI', skill: 0.26 },
     { name: 'BEN', skill: 0.14 }
   ].map((p, i) => ({ ...p, delay: 0.55 + 0.05 * (i % 4), side: (i % 2 ? 1 : -1) * 26 * (1 + (i >> 1)) }));
-  /* Strategies (Jay, 2026-12-12: more separate strategies). racer: only strong climbs, leaves high, fast glides. gambler: straight down
+  /* Strategies (more separate strategies). racer: only strong climbs, leaves high, fast glides. gambler: straight down
      the line, glides deep before looking. cautious: takes any climb, tops out every one, leaves the start late. ridge: runs the brow
      when the leg follows the ridge. follower: waits after the start, then goes for the thermals other pilots are already circling in.
      minW: weakest climb taken (m/s); lowK: how early they start looking (x the skill's low point); leave: m below the top they leave;
@@ -145,7 +145,7 @@
     R.flying = false; // (a fly-out still running for the last flight is dropped: R.flyOut)
     // On the Wills Wing gliders (Lookout) the other pilots fly at flex-wing speeds and sink rates, not the arcade wing's.
     const flex = typeof GL !== 'undefined' && !GL.arcade;
-    // (Jay, 2026-12-15) the open class Litespeed RX glides better than the Sport 3 these numbers were set for: scale the pilots' speed by its
+    //  the open class Litespeed RX glides better than the Sport 3 these numbers were set for: scale the pilots' speed by its
     // best-glide speed and their sink by its glide (loose VG polars, GLIDERS in src/config/gliders.js). Sport 3 and Falcon: 1 and 1.
     const B = flex && GLIDERS[GL.key],
       SP = GLIDERS.sport,
@@ -172,7 +172,7 @@
       r.form = s;
       const St = STYLES[r.style] || STYLES.ridge;
       r.St = St;
-      r.ridgeRun = !!St.ridge || Math.random() < 0.25; // (Jay, 2026-12-14: some pilots ride the ridge the whole way when the task follows it, no thermals) the ridge stylists always, a quarter of the rest on any day
+      r.ridgeRun = !!St.ridge || Math.random() < 0.25; // (some pilots ride the ridge the whole way when the task follows it, no thermals) the ridge stylists always, a quarter of the rest on any day
       r.vG = (flex ? (11 + 2.5 * s) * gV : 23 + 8 * s) * St.fast;
       r.sinkG = (flex ? (1.35 - 0.25 * s) * gS : 1.3 - 0.4 * s) * St.fast * St.fast; // flex: 25-30 mph, glide ~8.5-11:1
       r.eff = 0.72 + 0.38 * s;
@@ -244,7 +244,7 @@
     r.yaw = Math.atan2(-dx, -dz);
     r.placed = true;
   }
-  /* Off the ramp like you (Jay, 2026-12-21: "they should be going through the same dive and come out that I have and having to catch lift"):
+  /* Off the ramp like you ("they should be going through the same dive and come out that I have and having to catch lift"):
      the same launch dive as yours (src/sim/flight.js runLaunch/step: depth LD_G x the glider's ldK, eased in, held, eased out over ~1.4 s,
      shallower in a strong wind), flown as a point mass: the speed builds in the dive and is spent in the pull-out, with the pilot's own drag
      (sinkAt). Then it settles to trim and the normal flying takes over. A world without a ramp: your cliff dive (45 deg, held 1.4 s).
@@ -318,7 +318,7 @@
     r.triFrom = 0;
     r.tris = [];
   }
-  /* A world with a launch ramp (Lookout, Jay 2026-12-11): the pilots queue on the pad behind it, off to the side, and launch one at a time:
+  /* A world with a launch ramp (Lookout): the pilots queue on the pad behind it, off to the side, and launch one at a time:
      each in turn walks to the top of the ramp, runs down it and flies off the end, about 15 s apart, the first ~10 s after you go. */
   /* Launch order (competition, src/modes/comp.js): the previous day's top score goes first. Pilots ahead of you have already
      launched by the time you stand on the ramp (flown through quickly when the day starts: R.pre); the rest follow you. */
@@ -427,7 +427,7 @@
     _c[1] = t.z + V.z * k;
     return _c;
   }
-  /* What a pilot can see of a thermal (Jay, 2026-12-13: no beelines to the best lift without a sign of it). A thermal is only a choice if
+  /* What a pilot can see of a thermal (no beelines to the best lift without a sign of it). A thermal is only a choice if
      something marks it: another pilot circling in it (they can see it works and about how well), a flock of birds circling (where, roughly
      how strong), or its cumulus (only a rough place: the core is somewhere under it, upwind or down, and the cloud says little about the
      climb). Returns null for an unmarked thermal, else { w: the climb they expect, off: how far off their aim is (m) }. */
@@ -566,7 +566,7 @@
     if (best) setAim(r, best);
     return best;
   }
-  /* Flying like a pilot, not a robot (Jay, 2026-12-13: rivals flew dead straight, untouched by sink, wind or bumps). On top of the AI's
+  /* Flying like a pilot, not a robot (rivals flew dead straight, untouched by sink, wind or bumps). On top of the AI's
      choices: speed-to-fly (faster in sink, slower in lift, sink from the polar's curve), the wind drifts them (they crab into it to hold
      their line), the same turbulence you feel (vertical gusts, heading and roll knocks), a wandering line and uneven circles. */
   const CFG = (SW.rivalCfg = { stf: 1, drift: 1, bumps: 1, sign: 1, slip: 1 }); // (test switches)
@@ -587,7 +587,7 @@
       tw = E.world && E.world.turbAt ? E.world.turbAt(r.pos) : 0;
     return (1 + tw) * L.turb * 0.3 * (0.5 + 0.5 * smooth(300, 25, agl)) * (1 + 0.3 * Math.min(Math.abs(r.air || 0), 2.5));
   }
-  /* Pitch and VG (Jay, 2026-12-14: "pilots should use pitch more in general, and do they use VG?"). The polar: sink at airspeed factor vf
+  /* Pitch and VG ("pilots should use pitch more in general, and do they use VG?"). The polar: sink at airspeed factor vf
      (x their trim speed), shaped like a flex wing's (Sport 3: ~1.8x the trim sink at 1.5x trim speed, VG loose). VG (only on a glider that
      has one, like yours): pulled on for the glides it cuts the sink at speed by up to ~21% (Sport 3 at 40 mph: 365 -> 290 fpm); they let it
      off to climb and to land (tight VG turns badly: wider, sinkier circles). */
@@ -672,7 +672,7 @@
     return rate;
   }
 
-  /* Final glide (Jay, 2026-12-14: "they don't need to hit goal at a certain altitude, so if they can make it they should pull in and speed
+  /* Final glide ("they don't need to hit goal at a certain altitude, so if they can make it they should pull in and speed
      towards it"). Every second: the height it takes to glide from here round the turnpoints left and into the goal cylinder, at each speed
      (with VG on), in this wind, with the pilot's own safety margin (racers cut it fine, the cautious and the weaker keep more). Once it is
      made they stop climbing and go, at the fastest speed the spare height allows (r.fgVf); if sink eats the margin they slow to best glide,
@@ -718,7 +718,7 @@
       pm = (MARGIN[r.style] ?? 0.1) + 0.2 * (1 - r.form) + (r.bad ? 0.1 : 0);
     const have = r.pos.y - gG - arrive;
     /* The ground under the line (a ridge or hill on the way, e.g. the face below LAUNCH): sampled every 200 m once; at each speed the line
-       must stay 45 m over it. (Jay, 2026-12-15: Mara climbed far too high before the last turnpoint. The check used to test only the
+       must stay 45 m over it. (Mara climbed far too high before the last turnpoint. The check used to test only the
        fastest speed that made goal, and if that steep line clipped the ridge it gave up the final glide entirely, so they kept climbing
        until even a full-speed line cleared it. Now each speed is tried, and they go at the fastest one that clears the ground and makes goal.) */
     let ns = 0,
@@ -783,7 +783,7 @@
       r.fgVf = bestVf; // a bit short: best glide and hope (or a climb on the way)
     else r.fg = false;
   }
-  /* Landing in goal (Jay, 2026-12-14: "airplane approaches, downwind, base and final, and attempting to spot land"). The final runs into
+  /* Landing in goal ("airplane approaches, downwind, base and final, and attempting to spot land"). The final runs into
      the wind (on the world's landing field, its long axis: the end the wind blows from), with the pattern on the side they come in from.
      Too high: steep 360s off to the side until they're at the height to start the pattern. Then: downwind leg ~100 m out beside the
      final line, turning base when (by their own judgement of the height) a base and final from here would just reach the spot; base
@@ -851,7 +851,7 @@
       if (r.pos.y - g < 70 || Math.hypot(r.pos.x - lz.x, r.pos.z - lz.z) > 6 * (r.pos.y - g)) r.L.ph = 'final';
     }
   }
-  /* Landing out (Jay, 2026-12-14: "if any pilot gets too low to make it back they can try to land in a field"). Low, nothing to climb in and no
+  /* Landing out ("if any pilot gets too low to make it back they can try to land in a field"). Low, nothing to climb in and no
      glide to goal: they pick a field (world.landable: open, flat, no trees; in front of the ridge) within reach, the one furthest along the
      task they can still make with height for a pattern, and land in it the same way as in goal (downwind, base, final into the wind). With
      no field in reach they put it down where they can: into the trees or the slope, likely hurt. */
@@ -1082,7 +1082,7 @@
           r.mvx = (r.mvx || 0) + bx * g;
           r.mvz = (r.mvz || 0) + bz * g;
         }
-        // Falling out (Jay, 2026-12-13): a surge, a bad turn or a knock in the bumps and the circle slides off the core; weaker pilots more often
+        // Falling out: a surge, a bad turn or a knock in the bumps and the circle slides off the core; weaker pilots more often
         if (CFG.slip && Math.random() < (0.02 + 0.07 * (1 - s)) * (1 + bumps(r))) {
           const a = Math.random() * 6.283,
             m = 40 + 50 * Math.random();
@@ -1319,7 +1319,7 @@
           r.inT = 0;
           r.avgC = 0.5;
           r.probeT = 0;
-          /* Not every climb gets centred (Jay, 2026-12-12): each time a pilot settles some way off the best lift, further the weaker they are;
+          /* Not every climb gets centred: each time a pilot settles some way off the best lift, further the weaker they are;
              and sometimes they just cannot find it and make do with what they have. */
           const lost = Math.random() < 0.15 + 0.35 * (1 - r.form),
             m = lost ? 60 + 50 * Math.random() : Math.pow(Math.random(), 1.5) * (15 + 60 * (1 - r.form)),
@@ -1338,7 +1338,7 @@
         landed(r);
       }
     } else if (r.pos.y < g + (r.lt < 45 ? 4 : MIN_CLEAR)) {
-      // (the first 45 s off launch: no lift up to 40 m over the slope, Jay 2026-12-21)
+      // (the first 45 s off launch: no lift up to 40 m over the slope)
       r.pos.y = g + (r.lt < 45 ? 4 : MIN_CLEAR);
       if (r.launchT <= 0 && X.started)
         landOut(r); // too low: lands out (in a field if there is one)
@@ -1364,7 +1364,7 @@
     return rate;
   }
 
-  /* Smooth display (Jay, 2026-12-14: "so jerky when thermaling"; "they only need to look nice when near the real pilot or when being viewed
+  /* Smooth display ("so jerky when thermaling"; "they only need to look nice when near the real pilot or when being viewed
      in spectator mode"). The sim puts a circling pilot straight onto its circle, and the circle centre slides up to 20 m/s while they
      centre, the radius is uneven and the heading snaps onto a new circle: fine far away, jerky up close. So near the camera (or the pilot
      you are watching, R.focus) the glider is drawn on a smoothed path instead: a critically damped follow of the sim position (~0.5 s),
@@ -1475,7 +1475,7 @@
       }
       r.mesh.visible = true;
       const rate = step(r, dt, t);
-      // Far from the camera (Jay, 2026-12-16: over half a mile away there's no need to work out what they look like): just move the mesh.
+      // Far from the camera (over half a mile away there's no need to work out what they look like): just move the mesh.
       // Only the drawing is skipped: step() above still flies them, so where they go and how they score is unchanged.
       const cp = SW.engine.camera.position;
       if (R.inFly)
@@ -1510,7 +1510,7 @@
     // landing and spot, by skill: in goal at the LZ the good ones land well and close to the spot
     const s = r.form,
       lz = (SW.milkRun && SW.milkRun.spot && SW.milkRun.spot()) || (SW.engine.world && SW.engine.world.lz);
-    /* How it went (Jay, 2026-12-14): an injury ends their competition (lawn dart, stall drop, trees, rough ground); a whack only costs points.
+    /* How it went: an injury ends their competition (lawn dart, stall drop, trees, rough ground); a whack only costs points.
        Worse for weaker pilots, in the bumps, in a strange field, and far worse where there was no field at all. */
     const L = r.L,
       field =
@@ -1670,8 +1670,8 @@
       landed(r);
     }
   };
-  /* The same fly-out, a slice each frame (Jay, 2026-12-16: "far too long a delay after landing before the points screen"): it starts the
-     moment you touch down. Bounded (2026-12-17): it flies for at most budgetMs of wall time, in short slices (8 ms on a phone so the crash
+  /* The same fly-out, a slice each frame ("far too long a delay after landing before the points screen"): it starts the
+     moment you touch down. Bounded: it flies for at most budgetMs of wall time, in short slices (8 ms on a phone so the crash
      animation stays smooth, 25 ms on a PC), then estimates where everyone still up would have got to (R.estimateRest) and is done. The wind
      clock is the fly-out's own between slices. */
   R.flyOut = (t0, done, budgetMs) => {

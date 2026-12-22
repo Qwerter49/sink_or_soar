@@ -16,7 +16,7 @@ const LCYC = [
   { amp: 0.35, gust: 0.35, cross: 20, chop: 2.5 },
   { amp: 0.3, gust: 0.45, cross: 17, chop: 4 },
   { amp: 0.28, gust: 0.5, cross: 15, chop: 5 }
-]; // (Very strong, Jay 2026-12-18)
+]; // (Very strong)
 const LW = { speed: 0, from: 0, head: 0, cross: 0, dHead: 0, x: 0, z: 0, ph: [0, 0, 0, 0] },
   _lw = {};
 function newLaunchCycle() {
@@ -64,12 +64,12 @@ function launchWindGrade() {
 /* Nose and wing on the run: the airflow over the wing (run speed + headwind) lifts the nose; holding the bar pulled in a little
      keeps it level. Too little and the nose pops up; too much just holds it low (it no longer noses in). A crosswind lifts a wing; lean against it.
      S.lA = nose angle above the launch attitude (deg), S.lB = bank (deg, + = right wing down). Returns false if the launch is blown. */
-// How strong the launch wind is for the launch technique (0 calm .. 1 strong): the day's wind level, or a gust (Jay, 2026-12-16).
+// How strong the launch wind is for the launch technique (0 calm .. 1 strong): the day's wind level, or a gust.
 const launchWK = () => Math.max([0, 0.1, 0.4, 0.8, 1][wind.level] || 0, U.smooth(3, 7, LW.speed));
 const NOSE_POP = 15,
   NOSE_IN = -12,
   WING_UP = 15;
-// Competition days: the day's wind and the time of day on the launch prompt (Jay, 2026-12-12: random comp wind, the sun at noon-2 pm).
+// Competition days: the day's wind and the time of day on the launch prompt (random comp wind, the sun at noon-2 pm).
 function dayLine() {
   if (!isComp()) return '';
   const sun = SW.lookoutLift && SW.lookoutLift.sun,
@@ -88,8 +88,8 @@ function launchControl(dt, vRun) {
   const hk = wind.level >= 3 && GL.hiWindK ? GL.hiWindK : 1; // (the Falcon in the strongest wind: gusts and crosses upset it ~40% less)
   const gusting = 40 * hk * U.smooth(7.5, 11, LW.speed),
     side = Math.abs(LW.from) < 90 ? Math.sign(LW.from) * U.smooth(22, 45, Math.abs(LW.from)) * Math.min(1, LW.speed / 5) : 0;
-  // Pulling in hard only pins the nose low: the bar alone can never nose it in (Jay, 2026-12-11: too much pull-in on launch is not a whack)
-  // Easier to hold in every wind (Jay, 2026-12-16): pushing out lifts the nose gently (a full push alone no longer pops it in calm air),
+  // Pulling in hard only pins the nose low: the bar alone can never nose it in (too much pull-in on launch is not a whack)
+  // Easier to hold in every wind: pushing out lifts the nose gently (a full push alone no longer pops it in calm air),
   // leaning swings the wing less, and the chop is softer. Strong wind still wants a firm pull-in to hold the nose down.
   const pb = input.pitch > 0 ? 45 * input.pitch : 11 * input.pitch;
   S.lA +=
@@ -115,7 +115,7 @@ function blowLaunch(cause) {
   );
   crashCause = cause;
   if (xcMode() && launchTries < 2) {
-    // cross-country: three launch attempts a day (Jay, 2026-12-12); the day and the other pilots go on
+    // cross-country: three launch attempts a day; the day and the other pilots go on
     launchTries++;
     state = 'crashed';
     showFlash(`${BLOWN[cause]} · ATTEMPT ${launchTries + 1} OF 3 NEXT`, 'bad');
@@ -137,7 +137,7 @@ function blowLaunch(cause) {
   return false;
 }
 const flightsFlown = () => parseInt(store.get('flights') || '0', 10) || 0;
-const firstFlights = () => false; // (Jay, 2026-12-21: the tutorial pop-up at the start of a flight came too late and said too much. This also drops the extra
+const firstFlights = () => false; // (the tutorial pop-up at the start of a flight came too late and said too much. This also drops the extra
 // beginner clauses on the launch, prone and final prompts. The tips stay in HOW TO FLY.) Was: flightsFlown() <= (ready ? 2 : 3) && hudShown('hint', true); // (the counter goes up when the run starts, so flight 4's ready screen already reads 3) // first 3 flights get the longer prompts; HUD settings > Tips switches them off
 const coarseUI = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 function startLaunch() {

@@ -1,4 +1,4 @@
-/* Ridge lift from the terrain itself (Jay, 2026-12-18: "any ridge getting the right amount of sun and wind hitting into its side should
+/* Ridge lift from the terrain itself ("any ridge getting the right amount of sun and wind hitting into its side should
    produce some amount of ridge lift, more dramatic the larger the ridge ... not just Lookout ... especially the milk runs"; then "rotor on the
    leeside of ridges as well as in the wind shadow on flat plateaus on top of ridges").
    One system for every slope in a world (Lookout, Henson's and the milk run between them), replacing the hand-drawn brow bands:
@@ -46,11 +46,11 @@
     ROTOR: 2.6,
     SHADOW: 2.4, // lee sink per unit of lift; lee rotor and plateau wind-shadow turbulence (multipliers of the wind turbulence)
     FMAX: 0.4, // past ~22 deg a steeper face adds no more lift (the flow breaks away)
-    STEEP: 0.35, // (Jay, Build 313: weak lift where the ridge has no strong cliff side) below this slope (~19 deg) lift falls off as slope^2, not slope
+    STEEP: 0.35, // (weak lift where the ridge has no strong cliff side) below this slope (~19 deg) lift falls off as slope^2, not slope
     FRONT: 0.6, // share of a face's lift spread out in front (the rest carries back over the top)
     SUN_K: 0.5,
     ANA: 2.0, // how much the sun factor bends the lift; upslope (anabatic) lift on a fully sun-baked face, m/s per unit slope
-    // Rotor (Jay, Build 427: "research rotor, especially leeside rotor and rotor underneath the ridge lift"). What pilots and the gliding
+    // Rotor ("research rotor, especially leeside rotor and rotor underneath the ridge lift"). What pilots and the gliding
     // manuals describe: behind the crest the air curls over into heavy sink and a churning rotor, roughest at its edge and much worse as the
     // wind picks up (fine in a light breeze, dangerous in a strong one); and at the foot of a steep face the flow breaks away into a reversed
     // bubble with no lift, sink and rough air, so the lift band starts some way up the face.

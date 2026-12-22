@@ -119,7 +119,7 @@ function autoQuality(dt) {
     showFlash('GRAPHICS SET TO LOW', false);
   }
 }
-/* The mode menu (Jay, 2026-12-14: just Race, Free flight and Cross country). On a world with classes (Lookout, Henson's Gap), Cross country
+/* The mode menu (just Race, Free flight and Cross country). On a world with classes (Lookout, Henson's Gap), Cross country
      opens a CLASS row (Sport class, Open class); the class opens its TASK row: its tasks, the milk run (where the world has one) and its
      competition (comps = sport, comp = open); a competition adds Continue / Restart (COMP). The milk run belongs to no class, so it is flown
      in the class picked above it (xcCls), with that class's gliders. A world with a single task (the others) goes straight to it. */
@@ -141,7 +141,7 @@ function pickMode(k) {
   refreshMenu();
   if (typeof drawModes === 'function') drawModes();
 }
-const SHORT = n => n.replace(/^(Sport|Open): /, ''); // the task row sits under its class already (Jay, 2026-12-13)
+const SHORT = n => n.replace(/^(Sport|Open): /, ''); // the task row sits under its class already
 const MODE_NAME = k =>
   (SW.xc.tasks[k] && SW.xc.tasks[k].task.short) ||
   (k === 'xc' && SW.xc.has('xco') ? 'Sport: Valley loop' : (MODES.find(m => m.key === k) || { name: k }).name);
@@ -163,11 +163,11 @@ const modeList = () => {
   const rows = [
     { key: 'free', name: 'Free flight', sub: 'thermals, no gates' },
     { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' }
-  ]; // (Freestyle: Jay, 2026-12-16, src/modes/freestyle.js)
+  ]; // (Freestyle:, src/modes/freestyle.js)
   if (modeOK('race')) {
     const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race;
     rows.push({ key: 'race', name: R.name, sub: R.sub });
-  } // (Lookout's race: Jay, 2026-12-21, gates in world.gates())
+  } // (Lookout's race:, gates in world.gates)
   if (classes()) rows.push({ key: 'xc', name: 'Cross country', sub: 'sport or open class' });
   else if (modeOK('xc')) rows.push({ key: 'xc', name: 'Cross country', sub: 'turnpoints' });
   return rows;
@@ -212,7 +212,7 @@ function drawModes() {
         $('tasks'),
         [
           ...C.list.filter(modeOK).map(k => ({ key: k, name: SHORT(MODE_NAME(k)), sub: taskSub(k).replace(' · no Stunt Wing', '') })),
-          ...SW.MILK.filter(modeOK).map(k => ({ key: k, name: 'Milk run', sub: SW.xc.tasks[k].task.menu })) // (Jay, 2026-12-14: a task, not a mode)
+          ...SW.MILK.filter(modeOK).map(k => ({ key: k, name: 'Milk run', sub: SW.xc.tasks[k].task.menu })) // (a task, not a mode)
         ],
         'task',
         mode,
@@ -294,7 +294,7 @@ radioGroup($('winds'), windItems, 'wind', String(wind.level), k => {
   store.set('windLevel', k);
   updateWind();
 });
-// Aerotow (Jay, Build 458): free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
+// Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
 SW.towOn = () => (mode === 'free' || mode === 'trick') && store.get('launchKind') === 'tow';
@@ -318,9 +318,9 @@ const refreshWindSubs = () =>
       const e = b.querySelector('.opt-s');
       if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]);
     });
-// Class gliders (Jay, 2026-12-13): open class (its tasks, its competition, the milk run flown in it) flies only the open class glider; sport class
-// only the Falcon and the Sport 3. A glider a mode does not allow is not listed at all (Jay, 2026-12-14). The other pilots fly copies of your glider.
-// Jay, 2026-12-15: the open class glider is the Moyes Litespeed RX (it replaces the Stunt Wing there), and the Stunt Wing is banned at
+// Class gliders: open class (its tasks, its competition, the milk run flown in it) flies only the open class glider; sport class
+// only the Falcon and the Sport 3. A glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
+// the open class glider is the Moyes Litespeed RX (it replaces the Stunt Wing there), and the Stunt Wing is banned at
 // Lookout and Henson's Gap in every mode; it stays on the other worlds.
 const gClass = () => classOf(mode),
   OPEN_GL = 'rx',
@@ -469,10 +469,10 @@ const CAUSE = {
   balloon: 'Flared too early: ballooned and stalled in',
   lawndart: 'Lawn darted: ballooned the flare, stalled and went in nose first'
 };
-/* Competition day points (Jay, 2026-12-12): placement first, everything else second. Each place is worth 1,000 more than the one below
+/* Competition day points: placement first, everything else second. Each place is worth 1,000 more than the one below
      (goal times first, then distance), and all the other points (turnpoints, goal, height, distance, triangles, landing...) are scaled into
      0-999 against the day's best, so they add up over the days but can never lift a pilot above someone who placed ahead of them.
-     Injured that day, or already out of the competition (Jay, 2026-12-14): no points. */
+     Injured that day, or already out of the competition: no points. */
 function compDayPts(rows) {
   const live = rows.filter(r => !r.dnf),
     n = live.length,
@@ -520,7 +520,7 @@ SW.compFinish = () => {
   $('btnAgain').textContent = 'NEW COMPETITION';
   return true;
 };
-/* Everyone's points for the day (Jay, 2026-12-12), under the result: cross-country with the other pilots. In the competition the day is
+/* Everyone's points for the day, under the result: cross-country with the other pilots. In the competition the day is
      added to the running totals (src/modes/comp.js) and the table shows the day and the totals; the next launch is the next day's task. */
 function showDayTable(final) {
   const el = $('resTable'),
@@ -531,7 +531,7 @@ function showDayTable(final) {
   delete $('resTitle').dataset.comp;
   if (!xcMode() || !X.task || X.task.solo || !ffOn()) return null;
   let rows = SW.rivals.results({ pts: final, dist: X.distance(S.pos), goalTime: X.reachedGoal ? X.goalTime : 0 });
-  const hurt = isComp() && youInjured(); // (Jay, 2026-12-14: an injury ends your competition)
+  const hurt = isComp() && youInjured(); // (an injury ends your competition)
   if (hurt) rows = rows.map(r => (r.you ? { ...r, status: `INJURED · ${r.status}`, injured: true, out: true } : r));
   if (isComp()) {
     rows = compDayPts(rows);
@@ -667,7 +667,7 @@ function showResult(kind, lost) {
     tag = 'INJURED';
     sub = `${why} The pilot is injured: no points for this flight.`;
   } // a hard lawn dart (src/sim/landing.js)
-  if (isComp() && youInjured()) sub = `${sub}\nInjured: out of the competition.`; // (Jay, 2026-12-14: a crash that hurts you ends your competition)
+  if (isComp() && youInjured()) sub = `${sub}\nInjured: out of the competition.`; // (a crash that hurts you ends your competition)
   const dayTag = showDayTable(final);
   let best = getBest();
   const counts = racing() ? kind === 'finish' : final > 0;
@@ -758,7 +758,7 @@ function menuSync() {
   $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || '';
   const sum = `${SW.worlds[worldKey].name} · ${MODE_NAME(mode)} · ${GL.name}${isComp() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
-  $('btnFlyLast').hidden = !hasFlown(); // (Jay, Build 463: FLY AGAIN only once you have flown on this device)
+  $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)
 }
 /* A real past flight on this device: the launch counter (since Build 400), or, for saves older than that, a best score or a competition day. */
 function hasFlown() {
@@ -791,7 +791,7 @@ $('menuCard').addEventListener(
   },
   true
 );
-/* Competition page (Jay, Build 459: comps are "the highlight feature"; Build 460: "it should just be a second option for flying USA.
+/* Competition page (comps are "the highlight feature"; Build 460: "it should just be a second option for flying USA.
      Competition, or custom flight ... flesh it out, explain the comp more clearly and slightly larger"). The USA card offers COMPETITION
      (this page) or CUSTOM FLIGHT (the steps: site, flight type, task, glider and wind; competitions are no longer in its task row). Each
      site keeps its own sport and open competitions (src/modes/comp.js); this page reads them, picks class, site and glider, and starts or
@@ -926,7 +926,7 @@ function refreshComp() {
           : ['CONTINUE', `Continue the competition, day ${i.day + 1}`];
     $('btnCompGo').textContent = t;
     $('btnCompGo').setAttribute('aria-label', a);
-  } // (Jay, Build 462: short labels so it fits the bottom bar; the box above says what it does)
+  } // (short labels so it fits the bottom bar; the box above says what it does)
   $('btnCompGo').disabled = !i.n;
   const others = COMP_SITES.flatMap(w => ['sport', 'open'].map(c => ({ w, c })))
     .filter(x => !(x.w === compSel.w && x.c === compSel.c) && SW.worlds[x.w])
@@ -971,7 +971,7 @@ function refreshComp() {
   $('compHow').innerHTML = compHowText();
   compHome();
 }
-/* The home page's red button (Jay, Build 463): CONTINUE COMP while a competition is under way (any site or class), else COMPETITION.
+/* The home page's red button: CONTINUE COMP while a competition is under way (any site or class), else COMPETITION.
      Its line names the one it opens: the one under way flown last (comp.last, saved when a day is recorded), else this site's first. */
 function compUnderway() {
   const all = COMP_SITES.filter(w => SW.worlds[w])

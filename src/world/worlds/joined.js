@@ -1,4 +1,4 @@
-/* Lookout and Henson's Gap joined into one map (2026-12-13, Jay: "connect the maps").
+/* Lookout and Henson's Gap joined into one map ("connect the maps").
    Each site stays a world of its own (its own frame, launch, tasks, comps), but each now mounts the other (engine world.mount): load Lookout
    and Henson's Gap is there 51 km to the north-north-east with its fine terrain, ramp, LZ, house thermals, ridge and clouds; load Henson's
    and Lookout is there to the south-south-west. Between and around them the ground is the region scan (region-data.js) through Lookout's

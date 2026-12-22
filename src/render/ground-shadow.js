@@ -1,4 +1,4 @@
-/* Ground shadow of the glider, for judging height near the ground (Jay, 2026-12-09). A soft dark delta laid on the ground where the sun
+/* Ground shadow of the glider, for judging height near the ground. A soft dark delta laid on the ground where the sun
    casts it. High up it is faint, wide and blurry; coming down it darkens, shrinks to the glider's size and sharpens, and it slides in
    toward the glider (the sun is not overhead), touching it at touchdown. Not shown in the menu or while very high.
    Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
