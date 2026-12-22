@@ -4,6 +4,20 @@ A 3D hang gliding game that runs in the browser. Soar real ridges at Lookout Mou
 
 The build in play is shown on the main menu and set in `src/app/version.js`; [CHANGELOG.md](CHANGELOG.md) lists every release.
 
+## Screenshots
+
+![A hang glider with an orange and white sail sweeps low past the launch ramp at Lookout Mountain while a second pilot launches behind it](docs/screenshots/launch-swoop.jpg)
+
+*Swooping launch at Lookout Mountain, just as another pilot runs off the ramp.*
+
+| | |
+| --- | --- |
+| ![Four hang gliders at different heights circle above the valley and its landing fields](docs/screenshots/thermal-lookout.jpg) *Sharing a thermal on a competition day, with the landing field below.* | ![Five hang gliders spread through one thermal above a forested ridge](docs/screenshots/thermal-hensons.jpg) *A full thermal over the ridge at Henson's Gap.* |
+| ![A hang glider banked almost vertical above the cliff edge, the road and the launch site](docs/screenshots/wingover.jpg) *A wingover above the brow.* | ![The view past the control bar in a left turn, with the launch ramp and the ridge ahead](docs/screenshots/helmet-cam.jpg) *The helmet cam, turning back toward launch.* |
+| ![A pilot in the air just past the end of the launch ramp, the valley to the left](docs/screenshots/launch-lookout.jpg) *Off the ramp at Lookout.* | ![A pilot upright under the glider a few metres above a mown field, the mountain behind](docs/screenshots/final-lookout.jpg) *Upright on final, with the ridge far above.* |
+
+All taken in the game on the PC graphics, without the instruments and name tags. `tests/playtest/screenshots.cjs` takes them again.
+
 ## Run it
 
 Play online: https://qwerter49.github.io/sink_or_soar/ (GitHub Pages, published from `main` by `.github/workflows/pages.yml` on every push). The same build also runs as a public page on claude.ai, where the shared scoreboard works.
