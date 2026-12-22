@@ -135,7 +135,7 @@
     LEGS.on += (onG - LEGS.on) * Math.min(1, dt * 8);
     const run = clamp(sp / 4, 0, 1) * LEGS.on; // 0 standing .. 1 a full run
     LEGS.ph += (sp * LEGS.on) / 1.7 * Math.PI * 2 * dt; // one stride (both feet) every 1.7 m on the ground
-    const L1 = 0.47 * u + 0.05, L2 = 0.5 * u + 0.05;
+    const L1 = 0.405 * u + 0.05, L2 = 0.44 * u + 0.05; // thigh, shin (m). Standing straight, the soles sit on the ground: hang point 2.7 m up (src/sim/launch.js) = body 1.55 + hip 0.14 + legs 0.945 + shoe 0.07
     for (const l of LEGS.l) {
       const ph = LEGS.ph + l.ph, swing = 0.5 * Math.sin(ph) * run, bend = 1.0 * Math.max(0, Math.sin(ph + 1.3)) * run;
       let phi = lerp(0.22, swing, LEGS.on), kap = lerp(0.35, 0.08 + bend, LEGS.on); // air: hanging a little forward, knees soft
