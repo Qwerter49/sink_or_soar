@@ -33,35 +33,38 @@
     RT = 6; // RB: cells to look for the valley floor (2 km); RT: for the crest (600 m)
   // The tune (calibrated 2026-12-18 to the old Lookout brow: High ~1.5 m/s from 70 m behind the cliff to 40 m out, ~1 m/s 100 m out, gone by
   // ~300 m out, top between 80 and 150 m over the rim; Medium ~2/3, Weak ~1/3).
+  // Every number here can be changed live from the browser console as SW.ridgeTune.<NAME> (dev screen experiments).
   const T = (SW.ridgeTune = {
-    K: 1.9,
-    MAX: 3.0,
-    WREF: 6.0,
-    REF_RELIEF: 400, // lift per (m/s into the face x slope); cap; the wind called "full"; a Lookout-sized relief
-    REACH0: 50,
-    REACH_W: 90,
-    REACH_R: 0.22,
-    BACK0: 45,
-    BACK_R: 0.12, // how far out in front / back over the top the face's lift spreads (m)
-    TOP0: 0.12,
-    TOP_W: 0.65, // band ceiling over the crest: relief x (TOP0 + TOP_W x wind)
-    LEE: 0.55,
-    ROTOR: 2.6,
-    SHADOW: 2.4, // lee sink per unit of lift; lee rotor and plateau wind-shadow turbulence (multipliers of the wind turbulence)
-    FMAX: 0.4, // past ~22 deg a steeper face adds no more lift (the flow breaks away)
-    STEEP: 0.35, // (weak lift where the ridge has no strong cliff side) below this slope (~19 deg) lift falls off as slope^2, not slope
+    // Strength
+    K: 1.9, // lift, m/s, per (m/s of wind into the face x slope). Raise for stronger ridge lift everywhere.
+    MAX: 3.0, // m/s: the most ridge lift anywhere
+    WREF: 6.0, // m/s: the wind called "full" (High); wf = wind / WREF
+    REF_RELIEF: 400, // m: a Lookout-sized ridge; smaller ridges give proportionally less (sizeK)
+    // Where the lift band sits
+    REACH0: 50, // m: how far out in front of the face the lift spreads, plus...
+    REACH_W: 90, // ...this much more in a full wind...
+    REACH_R: 0.22, // ...plus this fraction of the ridge's relief
+    BACK0: 45, // m: how far back over the top the lift carries, plus...
+    BACK_R: 0.12, // ...this fraction of the relief
+    TOP0: 0.12, // band ceiling over the crest = relief x (TOP0 + TOP_W x wf)
+    TOP_W: 0.65,
     FRONT: 0.6, // share of a face's lift spread out in front (the rest carries back over the top)
-    SUN_K: 0.5,
-    ANA: 2.0, // how much the sun factor bends the lift; upslope (anabatic) lift on a fully sun-baked face, m/s per unit slope
-    // Rotor ("research rotor, especially leeside rotor and rotor underneath the ridge lift"). What pilots and the gliding
-    // manuals describe: behind the crest the air curls over into heavy sink and a churning rotor, roughest at its edge and much worse as the
-    // wind picks up (fine in a light breeze, dangerous in a strong one); and at the foot of a steep face the flow breaks away into a reversed
-    // bubble with no lift, sink and rough air, so the lift band starts some way up the face.
-    BASE: 0.5,
-    BASE_CUT: 0.7,
-    BASE_T: 3.0, // foot-of-face bubble: sink per unit (x K x wind), share of the face's lift it kills, turbulence
-    LEE_FAR: 1.0,
-    LEE_SINK: 0.3, // how far back the lee rotor reaches (x relief, grows with wind); its sink (m/s per m/s of wind)
+    // Slope
+    FMAX: 0.4, // rise per metre (~22 deg): a steeper face adds no more lift (the flow breaks away)
+    STEEP: 0.35, // rise per metre (~19 deg): below this the lift falls off as slope^2 (gentle slopes work much less)
+    // Sun
+    SUN_K: 0.5, // how much the sun on a face bends its lift (0 = none, 1 = fully)
+    ANA: 2.0, // m/s per unit slope: upslope (anabatic) lift on a fully sun-baked face, in any wind
+    // Lee and rotor. Behind the crest the air curls over into sink and a churning rotor, roughest at its edge and much worse as the wind
+    // picks up; at the foot of a steep face the flow breaks away into a bubble of dead, rough air, so the lift band starts up the face.
+    LEE: 0.55, // lee sink per unit of lift on the windward side
+    ROTOR: 2.6, // turbulence in the lee rotor, x the wind's own turbulence
+    SHADOW: 2.4, // turbulence in the wind shadow over a plateau, x the wind's own turbulence
+    BASE: 0.5, // sink in the bubble at the foot of a steep face (x K x wind)
+    BASE_CUT: 0.7, // share of the face's lift the foot bubble kills
+    BASE_T: 3.0, // turbulence in the foot bubble
+    LEE_FAR: 1.0, // how far back the lee rotor reaches (x relief, grows with wind)
+    LEE_SINK: 0.3, // sink in the far lee rotor, m/s per m/s of wind
     JOLT: 1.0 // rotor hits (sudden drops, bank and pitch kicks: src/sim/wind.js); 0 turns them off
   });
   const sizeK = rel => smooth(15, 110, rel) * Math.min(1.25, Math.sqrt(Math.max(0, rel) / T.REF_RELIEF));
@@ -258,85 +261,11 @@
         reach = T.REACH0 + T.REACH_W * wf + T.REACH_R * rel0,
         back = T.BACK0 + T.BACK_R * rel0;
       const fade = (25 + 55 * wf) * clamp(rel0 / T.REF_RELIEF, 0.3, 1.2);
-      let up = 0,
-        upCeil = -1e9,
-        upW = 0,
-        down = 0,
-        downW = 0,
-        ana = 0,
-        shadow = 0,
-        base = 0;
-      const one = (off, w) => {
-        const q = sample(P.x + dx * off, P.z + dz * off),
-          fr = dx * q.gx + dz * q.gz;
-        // a steep face ahead (past ~22 deg) and you down in its lower third: the reversed bubble at its foot
-        if (off >= 0 && fr > 0.4) {
-          const lo = q.top - q.rel;
-          base += w * smooth(0.4, 0.7, fr) * sizeK(q.rel) * smooth(lo + 0.35 * q.rel, lo + 0.1 * q.rel, P.y);
-        }
-        const f0 = Math.min(T.FMAX, fr),
-          f = f0 > 0 && f0 < T.STEEP ? (f0 * f0) / T.STEEP : f0,
-          k = sizeK(q.rel),
-          fk = opts.faceK ? opts.faceK(P.x + dx * off, P.z + dz * off) : 1;
-        const sunF = lerp(1, clamp(q.sun, 0.4, 1.6), T.SUN_K);
-        if (f > 0) {
-          const below = clamp((q.top - q.h) / Math.max(30, q.rel), 0, 1),
-            ceil = q.h + q.rel * (T.TOP0 + T.TOP_W * wf) * (1 - below) * (1 - below); // (a lower slope's air tops out well under the crest)
-          const v = w * f * k * sunF * fk * smooth(ceil, ceil - fade, P.y);
-          up += v;
-          upCeil = Math.max(upCeil, ceil);
-          upW += v;
-        } else if (f < -0.1) {
-          const v = w * (-f - 0.1) * k;
-          down += v;
-          downW += w;
-        } // (a gentle fall-away, like a plateau sloping back, is no lee face)
-        // upslope flow on sun-baked faces, whatever the wind (light winds most)
-        if (anaOn && q.sun > 1.05) {
-          const sl = Math.hypot(q.gx, q.gz);
-          ana += w * (q.sun - 1.05) * sl * k * fk;
-        }
-      };
-      // front: the face is downwind of the point (offsets > 0); back: it is upwind (offsets < 0)
-      const wF = [0.28, 0.22, 0.17, 0.13, 0.11, 0.09],
-        wB = [0.45, 0.3, 0.17, 0.08];
-      for (let n = 0; n < SF.length; n++) one(SF[n] * reach, wF[n] * T.FRONT);
-      for (let n = 0; n < SB.length; n++) {
-        one(-SB[n] * back, wB[n] * (1 - T.FRONT));
-      }
-      // plateau wind shadow: a steep windward brow upwind (out to ~1.5x relief) and the ground here about as high as its top
+      const { up, upCeil, upW, down, ana, base } = scanAlongWind(P, dx, dz, wf, reach, back, fade, anaOn);
+      let shadow = 0;
       const fh = dx * c.gx + dz * c.gz; // (on the windward face itself there is no shadow: only once over the top)
-      if (sp > 0.05 && fh < 0.12) {
-        for (const u of [0.35, 0.8, 1.5]) {
-          const off = -(80 + u * Math.max(150, rel0)),
-            q = sample(P.x + dx * off, P.z + dz * off),
-            f = dx * q.gx + dz * q.gz;
-          if (f > 0.15)
-            shadow = Math.max(
-              shadow,
-              smooth(0.15, 0.5, f) *
-                sizeK(q.rel) *
-                smooth(q.top - 0.5 * q.rel, q.top - 0.15 * q.rel, opts.height(P.x, P.z)) *
-                (1 - 0.25 * u)
-            );
-        }
-      }
-      // the lee rotor further back: a crest upwind with its back side falling away, and you below about its top (it reaches further in more wind)
-      let lee2 = 0;
-      if (sp > 0.05)
-        for (const u of [0.6, 1.4, 2.4]) {
-          const off = -u * T.LEE_FAR * (250 + 350 * wf),
-            q = sample(P.x + dx * off, P.z + dz * off),
-            f = dx * q.gx + dz * q.gz;
-          if (f < -0.15)
-            lee2 = Math.max(
-              lee2,
-              smooth(0.15, 0.45, -f) *
-                sizeK(q.rel) *
-                smooth(q.top + 0.1 * q.rel, q.top - 0.25 * q.rel, P.y) *
-                smooth(q.rel * (1.5 + 2.5 * wf), q.rel * 0.5, -off)
-            );
-        }
+      shadow = plateauShadow(P, dx, dz, sp, fh, rel0); // plateau wind shadow
+      const lee2 = farLeeRotor(P, dx, dz, sp, wf); // the lee rotor further back
       r.rel = rel0;
       if (upW > 0) {
         r.ceil = upCeil;
@@ -370,6 +299,93 @@
       // how hard the rotor hits: grows faster than the wind (light winds barely, strong winds hard)
       r.rot = Math.min(1.3, Math.pow(wf, 1.5) * (r.lee + 1.1 * r.base + 0.4 * r.shadow));
       return r;
+    }
+    /* Walk the ground along the wind through P: ahead of P (offsets > 0, the faces the wind blows P toward) and behind it (offsets < 0).
+       Each sample adds, weighted (wF ahead, wB behind, T.FRONT splits the two): up (lift from faces the wind blows into), upCeil (how
+       high that lift reaches), down (lee faces falling away from the wind), ana (upslope flow on sun-heated faces) and base (the dead
+       air at the foot of a steep face). dx, dz: the wind's direction; wf: wind as a fraction of High; reach / back: how far to look, m. */
+    function scanAlongWind(P, dx, dz, wf, reach, back, fade, anaOn) {
+      const acc = { up: 0, upCeil: -1e9, upW: 0, down: 0, downW: 0, ana: 0, base: 0 };
+      const one = (off, w) => {
+        const q = sample(P.x + dx * off, P.z + dz * off),
+          fr = dx * q.gx + dz * q.gz;
+        // a steep face ahead (past ~22 deg) and you down in its lower third: the reversed bubble at its foot
+        if (off >= 0 && fr > 0.4) {
+          const lo = q.top - q.rel;
+          acc.base += w * smooth(0.4, 0.7, fr) * sizeK(q.rel) * smooth(lo + 0.35 * q.rel, lo + 0.1 * q.rel, P.y);
+        }
+        const f0 = Math.min(T.FMAX, fr),
+          f = f0 > 0 && f0 < T.STEEP ? (f0 * f0) / T.STEEP : f0,
+          k = sizeK(q.rel),
+          fk = opts.faceK ? opts.faceK(P.x + dx * off, P.z + dz * off) : 1;
+        const sunF = lerp(1, clamp(q.sun, 0.4, 1.6), T.SUN_K);
+        if (f > 0) {
+          const below = clamp((q.top - q.h) / Math.max(30, q.rel), 0, 1),
+            ceil = q.h + q.rel * (T.TOP0 + T.TOP_W * wf) * (1 - below) * (1 - below); // (a lower slope's air tops out well under the crest)
+          const v = w * f * k * sunF * fk * smooth(ceil, ceil - fade, P.y);
+          acc.up += v;
+          acc.upCeil = Math.max(acc.upCeil, ceil);
+          acc.upW += v;
+        } else if (f < -0.1) {
+          const v = w * (-f - 0.1) * k;
+          acc.down += v;
+          acc.downW += w;
+        } // (a gentle fall-away, like a plateau sloping back, is no lee face)
+        // upslope flow on sun-baked faces, whatever the wind (light winds most)
+        if (anaOn && q.sun > 1.05) {
+          const sl = Math.hypot(q.gx, q.gz);
+          acc.ana += w * (q.sun - 1.05) * sl * k * fk;
+        }
+      };
+      // front: the face is downwind of the point (offsets > 0); back: it is upwind (offsets < 0)
+      const wF = [0.28, 0.22, 0.17, 0.13, 0.11, 0.09],
+        wB = [0.45, 0.3, 0.17, 0.08];
+      for (let n = 0; n < SF.length; n++) one(SF[n] * reach, wF[n] * T.FRONT);
+      for (let n = 0; n < SB.length; n++) {
+        one(-SB[n] * back, wB[n] * (1 - T.FRONT));
+      }
+      return acc;
+    }
+    /* Plateau wind shadow, 0..1: a steep windward brow upwind (out to ~1.5 x its relief) with the ground at P about as high as its top. */
+    function plateauShadow(P, dx, dz, sp, fh, rel0) {
+      let shadow = 0;
+      // plateau wind shadow: a steep windward brow upwind (out to ~1.5x relief) and the ground here about as high as its top
+      if (sp > 0.05 && fh < 0.12) {
+        for (const u of [0.35, 0.8, 1.5]) {
+          const off = -(80 + u * Math.max(150, rel0)),
+            q = sample(P.x + dx * off, P.z + dz * off),
+            f = dx * q.gx + dz * q.gz;
+          if (f > 0.15)
+            shadow = Math.max(
+              shadow,
+              smooth(0.15, 0.5, f) *
+                sizeK(q.rel) *
+                smooth(q.top - 0.5 * q.rel, q.top - 0.15 * q.rel, opts.height(P.x, P.z)) *
+                (1 - 0.25 * u)
+            );
+        }
+      }
+      return shadow;
+    }
+    /* The lee rotor further back, 0..1: a crest upwind whose back side falls away, with P below about its top. It reaches further in more wind. */
+    function farLeeRotor(P, dx, dz, sp, wf) {
+      let lee2 = 0;
+      // the lee rotor further back: a crest upwind with its back side falling away, and you below about its top (it reaches further in more wind)
+      if (sp > 0.05)
+        for (const u of [0.6, 1.4, 2.4]) {
+          const off = -u * T.LEE_FAR * (250 + 350 * wf),
+            q = sample(P.x + dx * off, P.z + dz * off),
+            f = dx * q.gx + dz * q.gz;
+          if (f < -0.15)
+            lee2 = Math.max(
+              lee2,
+              smooth(0.15, 0.45, -f) *
+                sizeK(q.rel) *
+                smooth(q.top + 0.1 * q.rel, q.top - 0.25 * q.rel, P.y) *
+                smooth(q.rel * (1.5 + 2.5 * wf), q.rel * 0.5, -off)
+            );
+        }
+      return lee2;
     }
     function lift(P) {
       const k = opts.share ? opts.share(P.x, P.z) : 1;
