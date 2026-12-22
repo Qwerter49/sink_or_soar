@@ -2,6 +2,12 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 436.2r (2026-12-22): feedback form
+
+Build 436.1r with one change, at Jay's ask.
+
+- Main menu: NO GITHUB ACCOUNT? USE THE FORM opens the pilot feedback Google Form, for pilots without a GitHub account (docs/FEEDBACK-FORM.md). The GitHub issue form no longer lists the Milk Run as a site.
+
 ## Build 436.1r (2026-12-22): Milk Run off
 
 Build 436r with one change, at Jay's ask.

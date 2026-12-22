@@ -24,7 +24,7 @@ body:
     id: site
     attributes:
       label: Site
-      options: [Lookout, Henson's Gap, Milk Run, Joined map, Arcade, Other]
+      options: [Lookout, Henson's Gap, Joined map, Arcade, Other]
   - type: dropdown
     id: area
     attributes:
