@@ -182,6 +182,7 @@ function turbulence() {
    off. Not upright, in a wingover, stalled, spinning, or in the first FALLOUT.afterLaunch seconds; FALLOUT.cooldown seconds between two.
    Strength A (0..1) grows with how strong the thermal was (FO.slow; FALLOUT.liftFull for full), times the height factor near the ground.
    The other pilots use the same numbers at their "falling out" step (src/modes/rivals.js fallOut).
+   Only with SW.FEAT.thermalFallout on (DEV for now, src/util/util.js); off, thermals fly as before it (Build 476).
    Make it rougher or gentler with bumpW / bumpRoll / bumpPitch / dive; more or less often with dropK, dropMin and outLift. */
 const FALLOUT = {
   circle: 0.12, // rad/s: average turn rate that counts as circling (a 60 m circle at trim turns ~0.2 rad/s)
@@ -210,7 +211,7 @@ const resetFallout = () => Object.assign(FO, { fast: 0, slow: 0, turn: 0, turnS:
 // Strength of a fall-out from the thermal's climb (m/s) and the height above the ground (m): 0 (none) or minA..1.
 const falloutStrength = (lift, agl) => clamp(lift / FALLOUT.liftFull, FALLOUT.minA, 1) * U.smooth(FALLOUT.lowNone, FALLOUT.lowFull, agl);
 function thermalFallout(dt, woOn) {
-  if (dt <= 0) return;
+  if (dt <= 0 || !SW.FEAT.thermalFallout) return; // (held back from production: SW.FEAT.thermalFallout, src/util/util.js)
   // the averages
   const hd = Math.atan2(S.vdir.x, S.vdir.z);
   if (FO.hd != null) {

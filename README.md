@@ -157,7 +157,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `dev` is the DEV build that is tested before release: one commit per DEV build (466, 467, ...). It may hold unfinished work.
 - A DEV build reaches production only when it has been tried and approved: its changes are brought onto `main` as one release commit, with the production switches below, an `r` build number in `src/app/version.js` and a CHANGELOG entry.
 - What stays on DEV and why: [docs/DEV-ONLY.md](docs/DEV-ONLY.md). The next release's draft notes: [docs/RELEASE-NEXT.md](docs/RELEASE-NEXT.md).
-- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.milkRun = true` (the Milk Run is on there, off on `main`), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
+- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.milkRun = true` and `SW_FEATURES.thermalFallout = true` (the Milk Run and the rougher fall out of a thermal are on there, off on `main`), and its page title ends in DEV. The graphics level picker (DEV screen and start-up script) is on `dev` only. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
 
 ## Writing code here
 

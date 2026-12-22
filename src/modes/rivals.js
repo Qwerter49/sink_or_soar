@@ -1468,7 +1468,7 @@
      how strong the thermal was (their lift there) and faded out near the ground. It costs them FALLOUT.rivalM metres at full strength,
      spread over the patch, and shows as a wobble in bank and a short nose drop (pose). */
   function fallOut(r, ground) {
-    if (typeof FALLOUT === 'undefined' || r.fo) return;
+    if (typeof FALLOUT === 'undefined' || !SW.FEAT.thermalFallout || r.fo) return; // (held back from production: src/util/util.js)
     const A = falloutStrength(Math.max(0, r.air || 0), r.pos.y - ground);
     if (A > 0.05) r.fo = { t: 0, A };
   }
@@ -1745,7 +1745,7 @@
       // (fo: falling out of thermals costs height in the flown day, src/sim/wind.js FALLOUT; measured over 42 flown days (Build 477) it
       // cost about 2% of goals and 3% on the time, so the quick day takes the same)
       const s = r.form,
-        fo = typeof FALLOUT !== 'undefined' ? FALLOUT.quickCost : 0,
+        fo = typeof FALLOUT !== 'undefined' && SW.FEAT.thermalFallout ? FALLOUT.quickCost : 0,
         goal = Math.random() < (0.1 + 0.75 * s ** 1.6) * (1 - fo),
         d = goal ? X.total : X.total * (0.1 + 0.8 * Math.random() * Math.sqrt(s));
       advance(r, d);

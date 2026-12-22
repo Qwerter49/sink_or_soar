@@ -315,8 +315,9 @@
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
-<script>/* DEV only (the dev branch): the Milk Run is on here. main (production) leaves this out, so SW.FEAT.milkRun stays false there. */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { milkRun: true });</script>
+<script>/* DEV only (the dev branch): the Milk Run and the rougher fall out of a thermal are on here. main (production) leaves this out, so
+   SW.FEAT.milkRun and SW.FEAT.thermalFallout stay false there (docs/DEV-ONLY.md). */
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { milkRun: true, thermalFallout: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/services/scoreboard.js"></script>

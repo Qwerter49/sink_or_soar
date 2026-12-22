@@ -1,6 +1,6 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev` once its builds are reviewed. Production now: Build 464.1r (`main`). Candidate: DEV Build 478 (with the icon and README screenshots committed beside it).
+Draft for the next production release, made from `dev` once its builds are reviewed. Production now: Build 464.1r (`main`). Candidate: DEV Build 478 (with the icon and README screenshots committed beside it), approved by the owner on 2026-12-22 with the rougher thermal fall-out held back.
 
 ## What players get (in flying order)
 
@@ -14,7 +14,6 @@ Draft for the next production release, made from `dev` once its builds are revie
 - On the ramp and in the landing field the upright pilot stands on the ground with bent knees, hangs about 8 in lower in the frame, and has legs that fold into the harness when going prone and come out on final.
 - Off the ramp in calm, weak and medium wind the nose stays much nearer the horizon (high wind as before).
 - In the air: fuller wind sound that swells as you turn into the headwind and fades downwind.
-- Falling out of a thermal while circling is rougher: a short burst of bumps and a brief nose drop; the other pilots get it too.
 - The flare and touchdown: the pilot crouches as the ground comes up and stands up after touchdown, with no jump. The hang strap reaches the pilot. The other pilots stand when they have landed.
 - The other pilots' gliders are drawn like yours (size, kingpost).
 - Competition crashes cost days: a broken tube (base tube, downtube or control frame) misses the next day, an injury the next 3 (and scores nothing that day), a destroyed glider ends your competition. The others fly the missed days at once and you are back on the first day you can fly; the other pilots follow the same rules. (Replaces "an injury ends your competition".)
@@ -23,7 +22,9 @@ Draft for the next production release, made from `dev` once its builds are revie
 
 ## Switches that differ (see docs/DEV-ONLY.md)
 
-Before the release commit on `main`: no `SW_FEATURES.milkRun`, no graphics level picker in the start-up script, title "Sink or Soar", Lookout race mode off, build number with `r`.
+Before the release commit on `main`: no `SW_FEATURES` line (so the Milk Run and the rougher thermal fall-out are off), no graphics level picker in the start-up script (and its DEV screen row hidden), title "Sink or Soar", Lookout race mode off, build number with `r`.
+
+Held back on DEV: the Milk Run, the graphics level picker, and the rougher fall out of a thermal (the owner wants to test it first).
 
 ## Competitions saved on players' devices
 

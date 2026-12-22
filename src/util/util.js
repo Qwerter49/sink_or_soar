@@ -7,6 +7,8 @@
   const SW = (window.SW = window.SW || {});
   SW.worlds = SW.worlds || {};
   SW.PHONE = window.SW_PROFILE === 'phone'; // the lighter phone build (tools/build-phone.mjs sets it): see docs/PERFORMANCE.md
+  // thermalFallout (2026-12-22: "hold back the thermals throwing you out from turbulence. That needs to be tested"): off unless a page sets
+  // window.SW_FEATURES = { thermalFallout: true } (DEV does). Off = no fall-out rough patch for you or the other pilots, as in Build 476.
   // milkRun ("remove milk run from the production build"): off unless a page sets window.SW_FEATURES = { milkRun: true }
   // before this script (DEV does). Off = no Milk Run task in the menus, scoreboard or saved picks; the joined map and its lift are unchanged.
   // What the phone build leaves out, one switch each (window.SW_FEATURES, set by tools/build-phone.mjs, overrides): the desktop has all of them.
@@ -21,7 +23,8 @@
       watch: true,
       highlights: true,
       realDetail: true,
-      milkRun: false
+      milkRun: false,
+      thermalFallout: false // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
     },
     window.SW_FEATURES || {}
   ); // (watch on the phone too since 2026-12-15: +16% while watching)
