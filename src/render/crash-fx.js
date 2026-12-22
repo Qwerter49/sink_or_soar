@@ -248,7 +248,7 @@ const CRASH = (() => {
   const DOWN = new V3(0, -1, 0),
     _sq = new Q(),
     _e = new THREE.Euler(),
-    helmetOf = () => body.children.find(m => m.material === helmetMat);
+    helmetOf = () => FIGURE.children.find(m => m.material === helmetMat); // (the helmet is in the pilot's figure: glider-model.js)
   const ease = k => 1 - (1 - k) ** 3;
   let strap0 = null;
   // The wreck on the ground: slides along its track and settles nose-in, rolled onto the wingtip that hit (or a random one), in ~0.7 s.

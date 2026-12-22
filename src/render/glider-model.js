@@ -131,6 +131,14 @@ let sailGeo = null,
   sailLocked = false; // sailLocked: a crash owns the sail shape (src/render/crash-fx.js)
 const arms = [];
 let strap = null;
+/* Upright, the pilot hangs lower in the harness than prone (Jay: "the pilot is too high up in the glider, probably 8 inches").
+   The drawn figure (pod, boot, helmet, legs) sits in FIGURE inside body and slides UPRIGHT_DROP towards the feet as the pilot comes
+   upright. body itself, the frame the physics, the helmet cam and the highlights use, does not move, so none of them change.
+   The arms and the hang strap follow the drop outside the helmet cam (updatePilot). */
+const UPRIGHT_DROP = 0.2, // m: how much lower the upright pilot hangs (8 in)
+  FIGURE = new THREE.Group();
+FIGURE.name = 'figure';
+let hangDrop = 0; // m: the drop right now (0 prone .. UPRIGHT_DROP upright)
 const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], up: 1, ph: 0, air: 0, lastT: 0, lp: new V3(), on: 0 }; // (Build 468)
 const FRAME = {}; // the control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR
 // Helmet cam: you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay ("add
@@ -191,7 +199,8 @@ function helmetEyeLocal(out) {
   const A = new V3(0, -0.02, -0.55),
     BL = new V3(-0.75, -1.8, -1.05),
     BR = new V3(0.75, -1.8, -1.05);
-  strap = rod(new V3(0, 0, 0), new V3(0, -1.25, 0), 0.02, carbon); // the hang strap (hidden in the helmet cam)
+  // the hang strap (hidden in the helmet cam): 1.25 m from the keel down, built hanging from its top so updatePilot can lengthen it
+  strap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.25, 6).translate(0, -0.625, 0), carbon);
   FRAME.dl = rod(A, BL, 0.045, carbon);
   FRAME.dr = rod(A, BR, 0.045, carbon);
   FRAME.base = rod(BL, BR, 0.04, carbon);
@@ -248,15 +257,15 @@ function helmetEyeLocal(out) {
   pod.scale.set(0.32, 0.34, 0.62);
   pod.position.set(0, 0, -0.48);
   pod.castShadow = true;
-  body.add(pod);
+  FIGURE.add(pod);
   const stripe = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 8), stripeMat);
   stripe.scale.set(0.33, 0.12, 0.5);
   stripe.position.set(0, 0.1, -0.35);
-  body.add(stripe);
+  FIGURE.add(stripe);
   const tail = new THREE.Group();
   tail.name = 'tail';
   tail.position.set(0, 0, HIP_Z);
-  body.add(tail);
+  FIGURE.add(tail);
   const boot = new THREE.Mesh(podGeo, podMat);
   boot.scale.set(0.3, 0.32, 0.62);
   boot.position.set(0, 0, 0.44);
@@ -270,7 +279,8 @@ function helmetEyeLocal(out) {
   LEGS.hipZ = HIP_Z;
   const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 10), helmetMat);
   helmet.position.set(0, 0.08, -1.25);
-  body.add(helmet);
+  FIGURE.add(helmet);
+  body.add(FIGURE);
   body.position.set(0, -1.55, 0);
   glider.add(body);
   const suit = new THREE.MeshLambertMaterial({ color: lin(0x23272e) });
@@ -278,7 +288,7 @@ function helmetEyeLocal(out) {
     // legs: thigh, shin and shoe each side, posed every frame in updatePilot (hidden when prone, so they cost nothing in flight)
     const g = new THREE.Group();
     g.name = 'legs';
-    body.add(g);
+    FIGURE.add(g);
     LEGS.g = g;
     const limb = new THREE.CylinderGeometry(0.065, 0.055, 1, 6),
       shoeGeo = new THREE.BoxGeometry(0.11, 0.24, 0.08),
@@ -318,6 +328,8 @@ function limbTo(m, a, b) {
   m.scale.set(1, Math.max(0.001, L), 1);
   if (L > 1e-4) m.quaternion.setFromUnitVectors(_y1, _d.multiplyScalar(1 / L));
 }
+const STANCE_HIP = 0.43, // rad (25 deg): thighs forward when standing on the ground
+  STANCE_KNEE = 0.88; // rad (50 deg): knees bent, so the shins come back under the hips
 function poseLegs(t) {
   if (!LEGS.g) return;
   const dt = LEGS.lastT ? clamp(t - LEGS.lastT, 0, 0.1) : 0;
@@ -336,14 +348,19 @@ function poseLegs(t) {
   LEGS.on += (onG - LEGS.on) * Math.min(1, dt * 8);
   const run = clamp(sp / 4, 0, 1) * LEGS.on; // 0 standing .. 1 a full run
   LEGS.ph += ((sp * LEGS.on) / 1.7) * Math.PI * 2 * dt; // one stride (both feet) every 1.7 m on the ground
-  const L1 = 0.405 * u + 0.05,
-    L2 = 0.44 * u + 0.05; // thigh, shin (m). Standing straight, the soles sit on the ground: hang point 2.7 m up (src/sim/launch.js) = body 1.55 + hip 0.14 + legs 0.945 + shoe 0.07
+  // Thigh and shin, m. Standing on the ground the soles sit on it: the hang point is 2.7 m up (src/sim/launch.js) = body 1.55 + the
+  // upright drop 0.2 + hip 0.14 + legs 0.75 (thigh x cos(hip) + shin x cos(hip - knee), the stance below) + shoe 0.07: measured within 2 mm of the ground.
+  // Change UPRIGHT_DROP and these, or the stance, together.
+  const L1 = 0.345 * u + 0.05,
+    L2 = 0.375 * u + 0.05;
   for (const l of LEGS.l) {
     const ph = LEGS.ph + l.ph,
       swing = 0.5 * Math.sin(ph) * run,
       bend = 1.0 * Math.max(0, Math.sin(ph + 1.3)) * run;
-    let phi = lerp(0.22, swing, LEGS.on),
-      kap = lerp(0.35, 0.08 + bend, LEGS.on); // air: hanging a little forward, knees soft
+    // phi: the thigh's swing forward from straight down (rad); kap: the knee's bend (rad). In the air the legs hang a little forward with
+    // soft knees; on the ground the pilot stands with STANCE_HIP / STANCE_KNEE and the running stride swings and bends around that.
+    let phi = lerp(0.22, STANCE_HIP + swing, LEGS.on),
+      kap = lerp(0.35, STANCE_KNEE + bend, LEGS.on);
     phi = lerp(-0.9, phi, u);
     kap = kap * u; // going prone: the legs swing back into the boot
     _H.set(l.sd * 0.12, lerp(0, -0.07, u), LEGS.hipZ + 0.02);
@@ -368,9 +385,16 @@ function updatePilot(t) {
       ? U.smooth(0.2, 0.9, S.pose || 0)
       : 0; // helmet cam, prone
   if (hk > 0) helmetEyeLocal(_eye);
+  // Upright: the figure hangs lower (UPRIGHT_DROP, eased in with the same curve as the legs). Toward the feet is +z in the body's frame.
+  // In your own helmet cam nothing moves, so the view and your arms stay exactly where they were.
+  const ownHelmet = typeof camMode !== 'undefined' && camMode === 'helmet' && !['watch', 'replay', 'analysis'].includes(state);
+  hangDrop = UPRIGHT_DROP * (1 - U.smooth(0.08, 0.75, clamp(S.pose || 0, 0, 1)));
+  FIGURE.position.set(0, 0, hangDrop);
+  if (strap) strap.scale.y = (1.25 + hangDrop) / 1.25; // the strap reaches down to the lower pilot (hidden in the helmet cam)
+  const shDrop = ownHelmet ? 0 : hangDrop;
   for (const a of arms) {
     _sh
-      .set(a.sd * 0.24, 0.12, -0.95)
+      .set(a.sd * 0.24, 0.12, -0.95 + shDrop)
       .applyQuaternion(body.quaternion)
       .add(body.position);
     if (hk > 0) _sh.lerp(_ad.set(_eye.x + a.sd * 0.22, _eye.y - 0.28, _eye.z + 0.14), hk); // the shoulders just under and beside the eye
