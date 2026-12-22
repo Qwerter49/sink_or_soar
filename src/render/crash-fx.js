@@ -10,268 +10,552 @@
    In a tree or a building the wreck stays where it hit. The crash camera frames the wreck (and a thrown pilot).
    Game script part: all game parts share ONE global scope and must load in the order listed in index.html. */
 'use strict';
-  const CRASH = (() => {
-    const TIER_V = [9, 14, 20]; // m/s of effective impact for tiers 1, 2, 3
-    const GROUND_HIT = ['ground', 'whack', 'lawndart', 'balloon', 'belly'];
-    const C = { on: false, tier: 0, eff: 0, broke: [], damage: '', pieces: [], wreck: null, thrown: null, cam: false, camInit: false, t: 0, shake: 0,
-      fold: null, geo: null, swing: null, cp: new V3(), cf: new V3() };
-    const _a = new V3(), _b = new V3(), _c = new V3(), _n = new V3();
+const CRASH = (() => {
+  const TIER_V = [9, 14, 20]; // m/s of effective impact for tiers 1, 2, 3
+  const GROUND_HIT = ['ground', 'whack', 'lawndart', 'balloon', 'belly'];
+  const C = {
+    on: false,
+    tier: 0,
+    eff: 0,
+    broke: [],
+    damage: '',
+    pieces: [],
+    wreck: null,
+    thrown: null,
+    cam: false,
+    camInit: false,
+    t: 0,
+    shake: 0,
+    fold: null,
+    geo: null,
+    swing: null,
+    cp: new V3(),
+    cf: new V3()
+  };
+  const _a = new V3(),
+    _b = new V3(),
+    _c = new V3(),
+    _n = new V3();
 
-    /* ---------- how hard ---------- */
-    function groundN(x, z, out) {
-      const h = 1;
-      return out.set(E.groundAt(x - h, z) - E.groundAt(x + h, z), 2 * h, E.groundAt(x, z - h) - E.groundAt(x, z + h)).normalize();
-    }
-    /* Effective impact speed: into the ground it is the speed into the slope plus part of the sliding speed (a whack at ~30 mph scores ~9-10);
+  /* ---------- how hard ---------- */
+  function groundN(x, z, out) {
+    const h = 1;
+    return out.set(E.groundAt(x - h, z) - E.groundAt(x + h, z), 2 * h, E.groundAt(x, z - h) - E.groundAt(x, z + h)).normalize();
+  }
+  /* Effective impact speed: into the ground it is the speed into the slope plus part of the sliding speed (a whack at ~30 mph scores ~9-10);
        trees give a little, solid things none, cables mostly snag. */
-    function impact(cause) {
-      const v = S.vel, sp = v.length();
-      if (GROUND_HIT.includes(cause)) {
-        groundN(S.pos.x, S.pos.z, _n);
-        const vn = Math.max(0, -v.dot(_n)), vt = Math.sqrt(Math.max(0, sp * sp - v.dot(_n) ** 2));
-        return Math.hypot(vn, 0.7 * vt);
-      }
-      if (cause === 'tree') return 0.8 * sp;
-      if (cause === 'cable') return 0.5 * sp;
-      return sp; // buildings, pylons, stations
+  function impact(cause) {
+    const v = S.vel,
+      sp = v.length();
+    if (GROUND_HIT.includes(cause)) {
+      groundN(S.pos.x, S.pos.z, _n);
+      const vn = Math.max(0, -v.dot(_n)),
+        vt = Math.sqrt(Math.max(0, sp * sp - v.dot(_n) ** 2));
+      return Math.hypot(vn, 0.7 * vt);
     }
-    function tierOf(eff) {
-      if (eff >= TIER_V[2]) return 3;
-      if (eff >= TIER_V[1]) return 2;
-      if (eff >= TIER_V[0]) return 1;
-      return Math.random() < U.smooth(7.5, TIER_V[0], eff) ? 1 : 0; // the top of tier 0 can still snap a tube
-    }
+    if (cause === 'tree') return 0.8 * sp;
+    if (cause === 'cable') return 0.5 * sp;
+    return sp; // buildings, pylons, stations
+  }
+  function tierOf(eff) {
+    if (eff >= TIER_V[2]) return 3;
+    if (eff >= TIER_V[1]) return 2;
+    if (eff >= TIER_V[0]) return 1;
+    return Math.random() < U.smooth(7.5, TIER_V[0], eff) ? 1 : 0; // the top of tier 0 can still snap a tube
+  }
 
-    /* ---------- breaking tubes ---------- */
-    // Hide the tube and put two halves in its place, each hinged at its own end and kinked toward bend: the snap animates in updateParts.
-    function snap(tube, P, Qp, r, bend, angA, angB) {
-      tube.visible = false;
-      const M = new V3().copy(P).lerp(Qp, 0.38 + Math.random() * 0.24);
-      for (const [end, ang] of [[P, angA], [Qp, angB]]) {
-        const piv = new THREE.Group(), d = new V3().subVectors(M, end);
-        piv.position.copy(end); piv.add(rod(new V3(), d, r, FRAME.mat));
-        const ax = new V3().crossVectors(d.normalize(), bend).normalize();
-        rig.add(piv); C.pieces.push({ piv, ax, ang });
+  /* ---------- breaking tubes ---------- */
+  // Hide the tube and put two halves in its place, each hinged at its own end and kinked toward bend: the snap animates in updateParts.
+  function snap(tube, P, Qp, r, bend, angA, angB) {
+    tube.visible = false;
+    const M = new V3().copy(P).lerp(Qp, 0.38 + Math.random() * 0.24);
+    for (const [end, ang] of [
+      [P, angA],
+      [Qp, angB]
+    ]) {
+      const piv = new THREE.Group(),
+        d = new V3().subVectors(M, end);
+      piv.position.copy(end);
+      piv.add(rod(new V3(), d, r, FRAME.mat));
+      const ax = new V3().crossVectors(d.normalize(), bend).normalize();
+      rig.add(piv);
+      C.pieces.push({ piv, ax, ang });
+    }
+  }
+  function updateParts() {
+    const t = C.t,
+      k = 1 - Math.exp(-t * 22) * Math.cos(t * 34); // a fast snap with a little spring
+    for (const p of C.pieces) p.piv.quaternion.setFromAxisAngle(p.ax, p.ang * k);
+  }
+  function breakFrame(tier, hit) {
+    const { A, BL, BR } = FRAME,
+      big = tier >= 3 ? 1.6 : tier >= 2 ? 1.2 : 1,
+      rnd = () => 0.75 + Math.random() * 0.5;
+    const down = sd =>
+      snap(
+        sd < 0 ? FRAME.dl : FRAME.dr,
+        A,
+        sd < 0 ? BL : BR,
+        0.045,
+        _a
+          .set(sd * 0.45, 0.25, 1)
+          .normalize()
+          .clone(),
+        0.55 * big * rnd(),
+        -0.5 * big * rnd()
+      );
+    const base = () => snap(FRAME.base, BL, BR, 0.04, _a.set(0, 0.55, 1).normalize().clone(), 0.5 * big * rnd(), -0.45 * big * rnd());
+    if (tier === 1) {
+      // Side and wingtip hits (probes 2..5, the side checks 7/8) take a downtube on that side; a drop-in or a nose-in takes the base tube;
+      // a whack is either.
+      const side = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : 0;
+      const dropIn = -S.vel.y > 0.8 * Math.hypot(S.vel.x, S.vel.z);
+      if (side) {
+        down(side);
+        C.broke.push(side < 0 ? 'left downtube' : 'right downtube');
+      } else if (dropIn || Math.random() < 0.5) {
+        base();
+        C.broke.push('base tube');
+      } else {
+        const sd = Math.random() < 0.5 ? -1 : 1;
+        down(sd);
+        C.broke.push(sd < 0 ? 'left downtube' : 'right downtube');
       }
+      return;
     }
-    function updateParts() {
-      const t = C.t, k = 1 - Math.exp(-t * 22) * Math.cos(t * 34); // a fast snap with a little spring
-      for (const p of C.pieces) p.piv.quaternion.setFromAxisAngle(p.ax, p.ang * k);
-    }
-    function breakFrame(tier, hit) {
-      const { A, BL, BR } = FRAME, big = tier >= 3 ? 1.6 : tier >= 2 ? 1.2 : 1, rnd = () => 0.75 + Math.random() * 0.5;
-      const down = sd => snap(sd < 0 ? FRAME.dl : FRAME.dr, A, sd < 0 ? BL : BR, 0.045, _a.set(sd * 0.45, 0.25, 1).normalize().clone(),
-        0.55 * big * rnd(), -0.5 * big * rnd());
-      const base = () => snap(FRAME.base, BL, BR, 0.04, _a.set(0, 0.55, 1).normalize().clone(), 0.5 * big * rnd(), -0.45 * big * rnd());
-      if (tier === 1) {
-        // Side and wingtip hits (probes 2..5, the side checks 7/8) take a downtube on that side; a drop-in or a nose-in takes the base tube;
-        // a whack is either.
-        const side = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : 0;
-        const dropIn = -S.vel.y > 0.8 * Math.hypot(S.vel.x, S.vel.z);
-        if (side) { down(side); C.broke.push(side < 0 ? 'left downtube' : 'right downtube'); }
-        else if (dropIn || Math.random() < 0.5) { base(); C.broke.push('base tube'); }
-        else { const sd = Math.random() < 0.5 ? -1 : 1; down(sd); C.broke.push(sd < 0 ? 'left downtube' : 'right downtube'); }
-        return;
-      }
-      down(-1); down(1); base(); FRAME.wires.visible = false; C.broke.push('both downtubes', 'base tube');
-    }
+    down(-1);
+    down(1);
+    base();
+    FRAME.wires.visible = false;
+    C.broke.push('both downtubes', 'base tube');
+  }
 
-    /* ---------- folding the wing (tier 3) ---------- */
-    // The player's sail gets its own copy of the geometry (rivals and the ghost share the original), folded about a broken leading edge.
-    let SG = 5.3; // the sail geometry's half span, as built
-    function setupFold(hit) {
-      SG = Math.abs(sailBase[0]);
-      const sd = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : Math.random() < 0.5 ? -1 : 1;
-      C.fold = { k: 0, wings: [{ sd, s0: 0.32 + Math.random() * 0.18, th: (105 + Math.random() * 40) * DEG },
-        { sd: -sd, s0: 0.55 + Math.random() * 0.15, th: (25 + Math.random() * 30) * DEG }], seed: Math.random() * 100 };
-      if (!C.geo) C.geo = sailGeo.clone();
-      C.geo.attributes.position.array.set(sailBase); sailMesh.geometry = C.geo; sailLocked = true;
+  /* ---------- folding the wing (tier 3) ---------- */
+  // The player's sail gets its own copy of the geometry (rivals and the ghost share the original), folded about a broken leading edge.
+  let SG = 5.3; // the sail geometry's half span, as built
+  function setupFold(hit) {
+    SG = Math.abs(sailBase[0]);
+    const sd = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : Math.random() < 0.5 ? -1 : 1;
+    C.fold = {
+      k: 0,
+      wings: [
+        { sd, s0: 0.32 + Math.random() * 0.18, th: (105 + Math.random() * 40) * DEG },
+        { sd: -sd, s0: 0.55 + Math.random() * 0.15, th: (25 + Math.random() * 30) * DEG }
+      ],
+      seed: Math.random() * 100
+    };
+    if (!C.geo) C.geo = sailGeo.clone();
+    C.geo.attributes.position.array.set(sailBase);
+    sailMesh.geometry = C.geo;
+    sailLocked = true;
+  }
+  function foldPoint(x, y, z, k, out) {
+    for (const w of C.fold.wings) {
+      const u = x / SG;
+      if (u * w.sd <= w.s0) continue;
+      const hx = w.sd * w.s0 * SG,
+        hy = -0.16 * w.s0 * w.s0,
+        rx = x - hx,
+        ry = y - hy,
+        a = w.sd * w.th * k;
+      x = hx + rx * Math.cos(a) - ry * Math.sin(a);
+      y = hy + rx * Math.sin(a) + ry * Math.cos(a);
+      z += Math.abs(rx) * 0.25 * Math.sin(w.th * k);
     }
-    function foldPoint(x, y, z, k, out) {
-      for (const w of C.fold.wings) {
-        const u = x / SG; if (u * w.sd <= w.s0) continue;
-        const hx = w.sd * w.s0 * SG, hy = -0.16 * w.s0 * w.s0, rx = x - hx, ry = y - hy, a = w.sd * w.th * k;
-        x = hx + rx * Math.cos(a) - ry * Math.sin(a); y = hy + rx * Math.sin(a) + ry * Math.cos(a); z += Math.abs(rx) * 0.25 * Math.sin(w.th * k);
-      }
-      return out.set(x, y, z);
+    return out.set(x, y, z);
+  }
+  function updateFold(dt) {
+    const F = C.fold;
+    if (!F || F.k >= 1) return;
+    F.k = Math.min(1, F.k + dt / 0.45);
+    const k = U.smooth(0, 1, F.k),
+      P = C.geo.attributes.position.array;
+    for (let i = 0; i < P.length; i += 3) {
+      const n = Math.sin(i * 12.9898 + F.seed) * 43758.5453,
+        crumple = (n - Math.floor(n) - 0.5) * 0.22 * k;
+      foldPoint(sailBase[i], sailBase[i + 1] + crumple, sailBase[i + 2], k, _c);
+      P[i] = _c.x;
+      P[i + 1] = _c.y;
+      P[i + 2] = _c.z;
     }
-    function updateFold(dt) {
-      const F = C.fold; if (!F || F.k >= 1) return;
-      F.k = Math.min(1, F.k + dt / 0.45); const k = U.smooth(0, 1, F.k), P = C.geo.attributes.position.array;
-      for (let i = 0; i < P.length; i += 3) {
-        const n = Math.sin(i * 12.9898 + F.seed) * 43758.5453, crumple = (n - Math.floor(n) - 0.5) * 0.22 * k;
-        foldPoint(sailBase[i], sailBase[i + 1] + crumple, sailBase[i + 2], k, _c);
-        P[i] = _c.x; P[i + 1] = _c.y; P[i + 2] = _c.z;
-      }
-      C.geo.attributes.position.needsUpdate = true; C.geo.computeVertexNormals();
-    }
+    C.geo.attributes.position.needsUpdate = true;
+    C.geo.computeVertexNormals();
+  }
 
-    /* ---------- dust / leaves ---------- */
-    let dustTex = null; const puffs = [];
-    function puff(at, strength, color) {
-      if (!dustTex) dustTex = E.canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }, true);
-      const n = Math.round(4 + 10 * strength);
-      for (let i = 0; i < n; i++) {
-        let p = puffs.find(q => !q.live);
-        if (!p) { if (puffs.length >= 48) break; p = { s: new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, depthWrite: false })), v: new V3() }; scene.add(p.s); puffs.push(p); }
-        const a = Math.random() * Math.PI * 2, sp = (1.5 + Math.random() * 4) * (0.5 + strength);
-        p.live = true; p.t = 0; p.life = 1.2 + Math.random() * 1.2; p.size = 0.8 + Math.random() * 1.2 * (0.5 + strength);
-        p.s.position.copy(at); p.s.position.y = Math.max(p.s.position.y - 1, E.groundAt(at.x, at.z) + 0.3);
-        p.v.set(Math.cos(a) * sp, 0.6 + Math.random() * 2 * strength, Math.sin(a) * sp);
-        p.s.material.color.copy(lin(color || 0x9c8463)); p.s.visible = true;
+  /* ---------- dust / leaves ---------- */
+  let dustTex = null;
+  const puffs = [];
+  function puff(at, strength, color) {
+    if (!dustTex)
+      dustTex = E.canvasTex(
+        64,
+        64,
+        (g, w) => {
+          const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
+          gr.addColorStop(0, 'rgba(255,255,255,1)');
+          gr.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = gr;
+          g.fillRect(0, 0, w, w);
+        },
+        true
+      );
+    const n = Math.round(4 + 10 * strength);
+    for (let i = 0; i < n; i++) {
+      let p = puffs.find(q => !q.live);
+      if (!p) {
+        if (puffs.length >= 48) break;
+        p = { s: new THREE.Sprite(new THREE.SpriteMaterial({ map: dustTex, transparent: true, depthWrite: false })), v: new V3() };
+        scene.add(p.s);
+        puffs.push(p);
       }
+      const a = Math.random() * Math.PI * 2,
+        sp = (1.5 + Math.random() * 4) * (0.5 + strength);
+      p.live = true;
+      p.t = 0;
+      p.life = 1.2 + Math.random() * 1.2;
+      p.size = 0.8 + Math.random() * 1.2 * (0.5 + strength);
+      p.s.position.copy(at);
+      p.s.position.y = Math.max(p.s.position.y - 1, E.groundAt(at.x, at.z) + 0.3);
+      p.v.set(Math.cos(a) * sp, 0.6 + Math.random() * 2 * strength, Math.sin(a) * sp);
+      p.s.material.color.copy(lin(color || 0x9c8463));
+      p.s.visible = true;
     }
-    function updatePuffs(dt) {
-      for (const p of puffs) {
-        if (!p.live) continue;
-        p.t += dt; const k = p.t / p.life;
-        if (k >= 1) { p.live = false; p.s.visible = false; continue; }
-        p.s.position.addScaledVector(p.v, dt); p.v.multiplyScalar(Math.exp(-dt * 2.2)); p.v.y -= 0.3 * dt;
-        const sz = p.size * (1 + 3 * k); p.s.scale.set(sz, sz, 1); p.s.material.opacity = 0.55 * (1 - k) * (1 - k);
+  }
+  function updatePuffs(dt) {
+    for (const p of puffs) {
+      if (!p.live) continue;
+      p.t += dt;
+      const k = p.t / p.life;
+      if (k >= 1) {
+        p.live = false;
+        p.s.visible = false;
+        continue;
       }
+      p.s.position.addScaledVector(p.v, dt);
+      p.v.multiplyScalar(Math.exp(-dt * 2.2));
+      p.v.y -= 0.3 * dt;
+      const sz = p.size * (1 + 3 * k);
+      p.s.scale.set(sz, sz, 1);
+      p.s.material.opacity = 0.55 * (1 - k) * (1 - k);
     }
+  }
 
-    /* ---------- canned motions ---------- */
-    const DOWN = new V3(0, -1, 0), _sq = new Q(), _e = new THREE.Euler(), helmetOf = () => body.children.find(m => m.material === helmetMat);
-    const ease = k => 1 - (1 - k) ** 3;
-    let strap0 = null;
-    // The wreck on the ground: slides along its track and settles nose-in, rolled onto the wingtip that hit (or a random one), in ~0.7 s.
-    function wreckStart(tier, hit) {
-      const yaw = Math.atan2(-S.vdir.x, -S.vdir.z), hl = Math.hypot(S.vel.x, S.vel.z), side = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : Math.random() < 0.5 ? -1 : 1;
-      const slide = Math.min(1.5 + hl * 0.15, tier >= 2 ? 6 : 4), dx = hl > 0.1 ? S.vel.x / hl : -Math.sin(yaw), dz = hl > 0.1 ? S.vel.z / hl : -Math.cos(yaw);
-      const x1 = S.pos.x + dx * slide, z1 = S.pos.z + dz * slide;
-      _e.set((tier >= 2 ? -24 : -16) * DEG, yaw + side * (8 + Math.random() * 10) * DEG, side * (tier >= 3 ? 38 : 24) * DEG, 'YXZ');
-      C.wreck = { p0: S.pos.clone(), q0: S.q.clone(), p1: new V3(x1, E.groundAt(x1, z1) + (tier >= 2 ? 1.35 : 1.7), z1), q1: new Q().setFromEuler(_e), k: 0, p: S.pos.clone(), q: S.q.clone(), dur: 0.7 };
+  /* ---------- canned motions ---------- */
+  const DOWN = new V3(0, -1, 0),
+    _sq = new Q(),
+    _e = new THREE.Euler(),
+    helmetOf = () => body.children.find(m => m.material === helmetMat);
+  const ease = k => 1 - (1 - k) ** 3;
+  let strap0 = null;
+  // The wreck on the ground: slides along its track and settles nose-in, rolled onto the wingtip that hit (or a random one), in ~0.7 s.
+  function wreckStart(tier, hit) {
+    const yaw = Math.atan2(-S.vdir.x, -S.vdir.z),
+      hl = Math.hypot(S.vel.x, S.vel.z),
+      side = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : Math.random() < 0.5 ? -1 : 1;
+    const slide = Math.min(1.5 + hl * 0.15, tier >= 2 ? 6 : 4),
+      dx = hl > 0.1 ? S.vel.x / hl : -Math.sin(yaw),
+      dz = hl > 0.1 ? S.vel.z / hl : -Math.cos(yaw);
+    const x1 = S.pos.x + dx * slide,
+      z1 = S.pos.z + dz * slide;
+    _e.set((tier >= 2 ? -24 : -16) * DEG, yaw + side * (8 + Math.random() * 10) * DEG, side * (tier >= 3 ? 38 : 24) * DEG, 'YXZ');
+    C.wreck = {
+      p0: S.pos.clone(),
+      q0: S.q.clone(),
+      p1: new V3(x1, E.groundAt(x1, z1) + (tier >= 2 ? 1.35 : 1.7), z1),
+      q1: new Q().setFromEuler(_e),
+      k: 0,
+      p: S.pos.clone(),
+      q: S.q.clone(),
+      dur: 0.7
+    };
+  }
+  function wreckUpdate(dt) {
+    const W = C.wreck;
+    if (!W || W.k >= 1) return;
+    W.k = Math.min(1, W.k + dt / W.dur);
+    const k = ease(W.k);
+    W.p.lerpVectors(W.p0, W.p1, k);
+    W.p.y += Math.sin(W.k * Math.PI) * 0.6; // a little hop as it digs in
+    W.q.copy(W.q0).slerp(W.q1, k);
+    if (W.k >= 1) puff(W.p, 0.4);
+  }
+  // The clipped-in pilot: swings forward (the way the glider was going) up to ~35 degrees on the strap and settles, damped, in ~2 s.
+  function swingStart(eff) {
+    _sq.copy(glider.quaternion).conjugate();
+    const dir = _a.copy(S.vel).applyQuaternion(_sq);
+    dir.y = 0;
+    if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1);
+    dir.normalize();
+    C.swing = { ax: new V3().crossVectors(DOWN, dir).normalize(), amp: Math.min(35, 6 + eff * 2) * DEG, t: 0 };
+    if (!strap0 && strap) strap0 = { p: strap.position.clone(), q: strap.quaternion.clone() };
+  }
+  function swingUpdate(dt) {
+    const W = C.swing;
+    if (!W) return;
+    W.t += dt;
+    const a = W.amp * Math.exp(-W.t * 1.6) * Math.sin(W.t * 4.5);
+    _sq.setFromAxisAngle(W.ax, -a);
+    body.quaternion.premultiply(_sq);
+    body.position.applyQuaternion(_sq);
+    if (strap && strap0) {
+      strap.position.copy(strap0.p).applyQuaternion(_sq);
+      strap.quaternion.copy(strap0.q).premultiply(_sq);
     }
-    function wreckUpdate(dt) {
-      const W = C.wreck; if (!W || W.k >= 1) return;
-      W.k = Math.min(1, W.k + dt / W.dur); const k = ease(W.k);
-      W.p.lerpVectors(W.p0, W.p1, k); W.p.y += Math.sin(W.k * Math.PI) * 0.6; // a little hop as it digs in
-      W.q.copy(W.q0).slerp(W.q1, k);
-      if (W.k >= 1) puff(W.p, 0.4);
-    }
-    // The clipped-in pilot: swings forward (the way the glider was going) up to ~35 degrees on the strap and settles, damped, in ~2 s.
-    function swingStart(eff) {
-      _sq.copy(glider.quaternion).conjugate(); const dir = _a.copy(S.vel).applyQuaternion(_sq); dir.y = 0;
-      if (dir.lengthSq() < 1e-4) dir.set(0, 0, -1); dir.normalize();
-      C.swing = { ax: new V3().crossVectors(DOWN, dir).normalize(), amp: Math.min(35, 6 + eff * 2) * DEG, t: 0 };
-      if (!strap0 && strap) strap0 = { p: strap.position.clone(), q: strap.quaternion.clone() };
-    }
-    function swingUpdate(dt) {
-      const W = C.swing; if (!W) return;
-      W.t += dt; const a = W.amp * Math.exp(-W.t * 1.6) * Math.sin(W.t * 4.5);
-      _sq.setFromAxisAngle(W.ax, -a);
-      body.quaternion.premultiply(_sq); body.position.applyQuaternion(_sq);
-      if (strap && strap0) { strap.position.copy(strap0.p).applyQuaternion(_sq); strap.quaternion.copy(strap0.q).premultiply(_sq); }
-      if (C.wreck) { // on the ground the pilot lies on it, never under it
-        glider.updateMatrixWorld(true); body.getWorldPosition(_c); const lift = E.groundAt(_c.x, _c.z) + 0.32 - _c.y;
-        if (lift > 0) body.position.add(_a.set(0, lift, 0).applyQuaternion(_sq.copy(glider.quaternion).conjugate()));
-      }
-    }
-    // A totaled glider's pilot: a short ballistic arc (fixed tumble), then a slide to a stop, lying on the ground.
-    function throwStart() {
+    if (C.wreck) {
+      // on the ground the pilot lies on it, never under it
       glider.updateMatrixWorld(true);
-      const p = body.getWorldPosition(new V3()), q = body.getWorldQuaternion(new Q());
-      scene.attach(body); body.visible = true;
-      const hl = Math.hypot(S.vel.x, S.vel.z), dx = hl > 0.1 ? S.vel.x / hl : -S.vdir.x, dz = hl > 0.1 ? S.vel.z / hl : -S.vdir.z;
-      const yaw = Math.atan2(-dx, -dz);
-      C.thrown = { p, q, v: new V3(dx * Math.min(hl * 0.6, 16), 3 + Math.random() * 2, dz * Math.min(hl * 0.6, 16)), spin: (6 + Math.random() * 4), ax: new V3(-dz, 0, dx), air: true, t: 0,
-        rest: new Q().setFromEuler(_e.set(0, yaw + (Math.random() - 0.5), (Math.random() < 0.5 ? -1 : 1) * 80 * DEG, 'YXZ')) };
+      body.getWorldPosition(_c);
+      const lift = E.groundAt(_c.x, _c.z) + 0.32 - _c.y;
+      if (lift > 0) body.position.add(_a.set(0, lift, 0).applyQuaternion(_sq.copy(glider.quaternion).conjugate()));
     }
-    function throwUpdate(dt) {
-      const T = C.thrown; if (!T) return;
-      T.t += dt;
-      if (T.air) {
-        T.v.y -= G * dt; T.p.addScaledVector(T.v, dt); T.q.premultiply(_sq.setFromAxisAngle(T.ax, T.spin * dt));
-        const g = E.groundAt(T.p.x, T.p.z) + 0.3;
-        if (T.p.y <= g && T.v.y < 0) { T.p.y = g; T.air = false; T.v.y = 0; T.q1 = T.q.clone(); T.k = 0; puff(T.p, 0.5); if (SW.audio.crunch) SW.audio.crunch(0.4, 0); }
-      } else if (T.k < 1) {
-        T.k = Math.min(1, T.k + dt / 0.9); const f = Math.exp(-dt * 3.5); T.v.x *= f; T.v.z *= f;
-        T.p.x += T.v.x * dt; T.p.z += T.v.z * dt; T.p.y = E.groundAt(T.p.x, T.p.z) + 0.3; T.q.copy(T.q1).slerp(T.rest, ease(T.k));
+  }
+  // A totaled glider's pilot: a short ballistic arc (fixed tumble), then a slide to a stop, lying on the ground.
+  function throwStart() {
+    glider.updateMatrixWorld(true);
+    const p = body.getWorldPosition(new V3()),
+      q = body.getWorldQuaternion(new Q());
+    scene.attach(body);
+    body.visible = true;
+    const hl = Math.hypot(S.vel.x, S.vel.z),
+      dx = hl > 0.1 ? S.vel.x / hl : -S.vdir.x,
+      dz = hl > 0.1 ? S.vel.z / hl : -S.vdir.z;
+    const yaw = Math.atan2(-dx, -dz);
+    C.thrown = {
+      p,
+      q,
+      v: new V3(dx * Math.min(hl * 0.6, 16), 3 + Math.random() * 2, dz * Math.min(hl * 0.6, 16)),
+      spin: 6 + Math.random() * 4,
+      ax: new V3(-dz, 0, dx),
+      air: true,
+      t: 0,
+      rest: new Q().setFromEuler(_e.set(0, yaw + (Math.random() - 0.5), (Math.random() < 0.5 ? -1 : 1) * 80 * DEG, 'YXZ'))
+    };
+  }
+  function throwUpdate(dt) {
+    const T = C.thrown;
+    if (!T) return;
+    T.t += dt;
+    if (T.air) {
+      T.v.y -= G * dt;
+      T.p.addScaledVector(T.v, dt);
+      T.q.premultiply(_sq.setFromAxisAngle(T.ax, T.spin * dt));
+      const g = E.groundAt(T.p.x, T.p.z) + 0.3;
+      if (T.p.y <= g && T.v.y < 0) {
+        T.p.y = g;
+        T.air = false;
+        T.v.y = 0;
+        T.q1 = T.q.clone();
+        T.k = 0;
+        puff(T.p, 0.5);
+        if (SW.audio.crunch) SW.audio.crunch(0.4, 0);
       }
-      body.position.copy(T.p); body.quaternion.copy(T.q);
+    } else if (T.k < 1) {
+      T.k = Math.min(1, T.k + dt / 0.9);
+      const f = Math.exp(-dt * 3.5);
+      T.v.x *= f;
+      T.v.z *= f;
+      T.p.x += T.v.x * dt;
+      T.p.z += T.v.z * dt;
+      T.p.y = E.groundAt(T.p.x, T.p.z) + 0.3;
+      T.q.copy(T.q1).slerp(T.rest, ease(T.k));
     }
-    // Draw everything once at load (off to the side, invisible to the player) so the first crash has no shader or texture upload hitch.
-    let warm = false;
-    function prewarm() {
-      warm = true;
-      try {
-        puff(camera.position, 1); const r = renderer;
-        for (const p of puffs) { p.s.visible = true; p.s.material.opacity = 0; }
-        if (r && r.compile) r.compile(scene, camera);
-        for (const p of puffs) { p.live = false; p.s.visible = false; }
-      } catch (e) { /* not ready yet: the first crash pays for it */ }
+    body.position.copy(T.p);
+    body.quaternion.copy(T.q);
+  }
+  // Draw everything once at load (off to the side, invisible to the player) so the first crash has no shader or texture upload hitch.
+  let warm = false;
+  function prewarm() {
+    warm = true;
+    try {
+      puff(camera.position, 1);
+      const r = renderer;
+      for (const p of puffs) {
+        p.s.visible = true;
+        p.s.material.opacity = 0;
+      }
+      if (r && r.compile) r.compile(scene, camera);
+      for (const p of puffs) {
+        p.live = false;
+        p.s.visible = false;
+      }
+    } catch (e) {
+      /* not ready yet: the first crash pays for it */
     }
+  }
 
-    /* ---------- start / update / reset ---------- */
-    function start() {
-      if (C.on || !(S.airT > 0) || /^launch/.test(crashCause)) return 0;
-      const cause = crashCause, eff = impact(cause), tier = tierOf(eff), ground = GROUND_HIT.includes(cause), hit = S.hitProbe || 0;
-      Object.assign(C, { on: true, tier, eff, broke: [], t: 0, shake: Math.min(1, eff / 18), camInit: false });
-      if (tier >= 1) breakFrame(tier, hit);
-      if (tier >= 3) setupFold(hit);
-      // On the ground the wreck slides and settles; the whack and the lawn dart keep their own nose-in animation unless the frame went too.
-      const settle = ground && (tier >= 2 || !['whack', 'lawndart'].includes(cause));
-      if (settle) { S.landAnim = null; S.noseUp = 0; wreckStart(tier, hit); }
-      if (tier >= 3) throwStart(); else swingStart(eff); // the pilot: thrown clear of a totaled glider, else a swing on the strap
-      C.cam = settle || tier >= 3;
-      puff(S.pos, Math.min(1, eff / 20), cause === 'tree' ? 0x4f6b2f : GROUND_HIT.includes(cause) ? 0x9c8463 : 0x8a8a8a);
-      if (SW.audio.crunch) SW.audio.crunch(Math.min(1, eff / 18), tier ? tier + 1 : 0);
-      C.damage = tier >= 3 ? 'The glider is destroyed and the pilot was thrown from it.'
-        : tier === 2 ? 'Broke both downtubes and the base tube.' : tier === 1 ? `Snapped the ${C.broke[0]}.` : '';
-      if (tier >= 3) showWhack('TOTALED!');
-      else if (tier >= 1) showFlash(tier === 2 ? 'CONTROL FRAME DESTROYED' : `${C.broke[0].toUpperCase()} SNAPPED`, 'bad');
-      return tier;
+  /* ---------- start / update / reset ---------- */
+  function start() {
+    if (C.on || !(S.airT > 0) || /^launch/.test(crashCause)) return 0;
+    const cause = crashCause,
+      eff = impact(cause),
+      tier = tierOf(eff),
+      ground = GROUND_HIT.includes(cause),
+      hit = S.hitProbe || 0;
+    Object.assign(C, { on: true, tier, eff, broke: [], t: 0, shake: Math.min(1, eff / 18), camInit: false });
+    if (tier >= 1) breakFrame(tier, hit);
+    if (tier >= 3) setupFold(hit);
+    // On the ground the wreck slides and settles; the whack and the lawn dart keep their own nose-in animation unless the frame went too.
+    const settle = ground && (tier >= 2 || !['whack', 'lawndart'].includes(cause));
+    if (settle) {
+      S.landAnim = null;
+      S.noseUp = 0;
+      wreckStart(tier, hit);
     }
-    // Every frame, after the flight pose (main-loop.js): the wreck and the thrown pilot replace the glider's and the pilot's pose.
-    function step(dt) {
-      if (!C.on) return;
-      C.t += dt; updateParts(); updateFold(dt); updatePuffs(dt);
-      if (C.wreck) { wreckUpdate(dt); glider.position.copy(C.wreck.p); glider.quaternion.copy(C.wreck.q); }
-      swingUpdate(dt); throwUpdate(dt);
+    if (tier >= 3) throwStart();
+    else swingStart(eff); // the pilot: thrown clear of a totaled glider, else a swing on the strap
+    C.cam = settle || tier >= 3;
+    puff(S.pos, Math.min(1, eff / 20), cause === 'tree' ? 0x4f6b2f : GROUND_HIT.includes(cause) ? 0x9c8463 : 0x8a8a8a);
+    if (SW.audio.crunch) SW.audio.crunch(Math.min(1, eff / 18), tier ? tier + 1 : 0);
+    C.damage =
+      tier >= 3
+        ? 'The glider is destroyed and the pilot was thrown from it.'
+        : tier === 2
+          ? 'Broke both downtubes and the base tube.'
+          : tier === 1
+            ? `Snapped the ${C.broke[0]}.`
+            : '';
+    if (tier >= 3) showWhack('TOTALED!');
+    else if (tier >= 1) showFlash(tier === 2 ? 'CONTROL FRAME DESTROYED' : `${C.broke[0].toUpperCase()} SNAPPED`, 'bad');
+    return tier;
+  }
+  // Every frame, after the flight pose (main-loop.js): the wreck and the thrown pilot replace the glider's and the pilot's pose.
+  function step(dt) {
+    if (!C.on) return;
+    C.t += dt;
+    updateParts();
+    updateFold(dt);
+    updatePuffs(dt);
+    if (C.wreck) {
+      wreckUpdate(dt);
+      glider.position.copy(C.wreck.p);
+      glider.quaternion.copy(C.wreck.q);
     }
-    // After the pilot's arms are posed (updatePilot): a thrown pilot has let go of the bar and the strap.
-    function post() {
-      if (!C.on || !C.thrown) return;
-      for (const a of arms) a.arm.visible = a.hand.visible = false;
-      if (strap) strap.visible = false;
-      body.visible = !(typeof camMode !== 'undefined' && camMode === 'helmet' && !camOn() && !['watch', 'replay', 'analysis'].includes(state));
+    swingUpdate(dt);
+    throwUpdate(dt);
+  }
+  // After the pilot's arms are posed (updatePilot): a thrown pilot has let go of the bar and the strap.
+  function post() {
+    if (!C.on || !C.thrown) return;
+    for (const a of arms) a.arm.visible = a.hand.visible = false;
+    if (strap) strap.visible = false;
+    body.visible = !(
+      typeof camMode !== 'undefined' &&
+      camMode === 'helmet' &&
+      !camOn() &&
+      !['watch', 'replay', 'analysis'].includes(state)
+    );
+  }
+  const camOn = () => C.on && C.cam && (state === 'crashed' || state === 'landed');
+  // The crash camera: eases back to frame the wreck (and the thrown pilot), shaking with the impact; dragging looks around it.
+  function camera3(dt) {
+    const W = C.wreck ? C.wreck.p : S.pos;
+    _a.copy(W);
+    let span = 0;
+    if (C.thrown) {
+      span = W.distanceTo(C.thrown.p);
+      _a.lerp(C.thrown.p, 0.5);
     }
-    const camOn = () => C.on && C.cam && (state === 'crashed' || state === 'landed');
-    // The crash camera: eases back to frame the wreck (and the thrown pilot), shaking with the impact; dragging looks around it.
-    function camera3(dt) {
-      const W = C.wreck ? C.wreck.p : S.pos;
-      _a.copy(W); let span = 0;
-      if (C.thrown) { span = W.distanceTo(C.thrown.p); _a.lerp(C.thrown.p, 0.5); }
-      if (!C.camInit) { // start from where the view was; if it was far off (a crash the moment the run started), from behind the crash
-        C.camInit = true; C.cp.copy(camera.position); C.cf.copy(_a);
-        if (C.cp.distanceTo(_a) > 60) C.cp.copy(_a).addScaledVector(_b.set(S.vdir.x, 0, S.vdir.z).normalize(), -12).setY(_a.y + 4);
-      }
-      C.cf.lerp(_a, 1 - Math.exp(-dt * 4));
-      const R = 8.5 + 0.6 * Math.min(span, 40);
-      _b.set(C.cp.x - C.cf.x, 0, C.cp.z - C.cf.z); if (_b.lengthSq() < 1e-4) _b.set(-S.vdir.x, 0, -S.vdir.z); _b.normalize();
-      const yw = camLook.yawS || 0; if (yw) _b.applyAxisAngle(AY, -yw * dt * 2);
-      _c.copy(C.cf).addScaledVector(_b, R); _c.y = C.cf.y + 4 + 0.25 * R;
-      C.cp.lerp(_c, 1 - Math.exp(-dt * 1.8));
-      const gh = E.groundAt(C.cp.x, C.cp.z) + 1.5; if (C.cp.y < gh) C.cp.y = gh;
-      const sh = C.shake * Math.exp(-C.t * 4) * 0.7;
-      camera.position.copy(C.cp); camera.position.x += (Math.random() - 0.5) * sh; camera.position.y += (Math.random() - 0.5) * sh;
-      camera.up.set(0, 1, 0); camera.lookAt(C.cf);
-      if (Math.abs(camera.fov - 60) > 0.05) { camera.fov = lerp(camera.fov, 60, Math.min(1, dt * 3)); camera.updateProjectionMatrix(); }
+    if (!C.camInit) {
+      // start from where the view was; if it was far off (a crash the moment the run started), from behind the crash
+      C.camInit = true;
+      C.cp.copy(camera.position);
+      C.cf.copy(_a);
+      if (C.cp.distanceTo(_a) > 60)
+        C.cp
+          .copy(_a)
+          .addScaledVector(_b.set(S.vdir.x, 0, S.vdir.z).normalize(), -12)
+          .setY(_a.y + 4);
     }
-    function reset() {
-      for (const p of C.pieces) rig.remove(p.piv);
-      C.pieces = [];
-      FRAME.dl.visible = FRAME.dr.visible = FRAME.base.visible = FRAME.wires.visible = true;
-      if (sailLocked) { sailMesh.geometry = sailGeo; sailLocked = false; }
-      if (body.parent !== glider) glider.add(body);
-      body.rotation.set(0, 0, 0); body.position.set(0, -1.55, 0); body.visible = true; // (the swing and the throw leave the pilot turned: Jay, 2026-12-16)
-      if (strap && strap0) { strap.position.copy(strap0.p); strap.quaternion.copy(strap0.q); }
-      { const hm = helmetOf(); if (hm) hm.position.set(0, 0.08, -1.25); } for (const a of arms) a.arm.visible = a.hand.visible = true;
-      for (const p of puffs) { p.live = false; p.s.visible = false; }
-      Object.assign(C, { on: false, tier: 0, eff: 0, broke: [], damage: '', wreck: null, thrown: null, swing: null, fold: null, cam: false, t: 0 });
-      if (!warm) prewarm();
+    C.cf.lerp(_a, 1 - Math.exp(-dt * 4));
+    const R = 8.5 + 0.6 * Math.min(span, 40);
+    _b.set(C.cp.x - C.cf.x, 0, C.cp.z - C.cf.z);
+    if (_b.lengthSq() < 1e-4) _b.set(-S.vdir.x, 0, -S.vdir.z);
+    _b.normalize();
+    const yw = camLook.yawS || 0;
+    if (yw) _b.applyAxisAngle(AY, -yw * dt * 2);
+    _c.copy(C.cf).addScaledVector(_b, R);
+    _c.y = C.cf.y + 4 + 0.25 * R;
+    C.cp.lerp(_c, 1 - Math.exp(-dt * 1.8));
+    const gh = E.groundAt(C.cp.x, C.cp.z) + 1.5;
+    if (C.cp.y < gh) C.cp.y = gh;
+    const sh = C.shake * Math.exp(-C.t * 4) * 0.7;
+    camera.position.copy(C.cp);
+    camera.position.x += (Math.random() - 0.5) * sh;
+    camera.position.y += (Math.random() - 0.5) * sh;
+    camera.up.set(0, 1, 0);
+    camera.lookAt(C.cf);
+    if (Math.abs(camera.fov - 60) > 0.05) {
+      camera.fov = lerp(camera.fov, 60, Math.min(1, dt * 3));
+      camera.updateProjectionMatrix();
     }
-    return { start, step, post, camOn, camera: camera3, reset, get tier() { return C.on ? C.tier : 0; }, get damage() { return C.on ? C.damage : ''; }, get eff() { return C.eff; },
-      get wreck() { return C.wreck; }, get thrown() { return C.thrown; }, get swinging() { return !!C.swing; }, get t() { return C.on ? C.t : 0; } };
-  })();
+  }
+  function reset() {
+    for (const p of C.pieces) rig.remove(p.piv);
+    C.pieces = [];
+    FRAME.dl.visible = FRAME.dr.visible = FRAME.base.visible = FRAME.wires.visible = true;
+    if (sailLocked) {
+      sailMesh.geometry = sailGeo;
+      sailLocked = false;
+    }
+    if (body.parent !== glider) glider.add(body);
+    body.rotation.set(0, 0, 0);
+    body.position.set(0, -1.55, 0);
+    body.visible = true; // (the swing and the throw leave the pilot turned: Jay, 2026-12-16)
+    if (strap && strap0) {
+      strap.position.copy(strap0.p);
+      strap.quaternion.copy(strap0.q);
+    }
+    {
+      const hm = helmetOf();
+      if (hm) hm.position.set(0, 0.08, -1.25);
+    }
+    for (const a of arms) a.arm.visible = a.hand.visible = true;
+    for (const p of puffs) {
+      p.live = false;
+      p.s.visible = false;
+    }
+    Object.assign(C, {
+      on: false,
+      tier: 0,
+      eff: 0,
+      broke: [],
+      damage: '',
+      wreck: null,
+      thrown: null,
+      swing: null,
+      fold: null,
+      cam: false,
+      t: 0
+    });
+    if (!warm) prewarm();
+  }
+  return {
+    start,
+    step,
+    post,
+    camOn,
+    camera: camera3,
+    reset,
+    get tier() {
+      return C.on ? C.tier : 0;
+    },
+    get damage() {
+      return C.on ? C.damage : '';
+    },
+    get eff() {
+      return C.eff;
+    },
+    get wreck() {
+      return C.wreck;
+    },
+    get thrown() {
+      return C.thrown;
+    },
+    get swinging() {
+      return !!C.swing;
+    },
+    get t() {
+      return C.on ? C.t : 0;
+    }
+  };
+})();
