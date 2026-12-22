@@ -145,7 +145,7 @@
     });
   };
 
-  R.outNames = []; // competition: pilots out injured (src/modes/comp.js); run-state sets it before each day
+  R.outNames = []; // competition: pilots not flying today (out for good, or missing days: src/modes/comp.js); run-state sets it each day
   R.reset = () => {
     if (R.styleModels) R.styleModels(); // the other gliders look like yours (src/render/glider-model.js)
     R.flying = false; // (a fly-out still running for the last flight is dropped: R.flyOut)
@@ -161,6 +161,7 @@
       r.mode = 'wait';
       r.soft = false;
       r.injured = false;
+      r.tier = 0;
       r.dnf = R.outNames.includes(r.name);
       r.vf = 1;
       r.air = 0;
@@ -227,7 +228,7 @@
         r.mode = 'out';
         r.landKind = null;
         r.spotD = null;
-      } // out of the competition (injured on an earlier day): doesn't fly
+      } // out of the competition, or missing days after a crash on an earlier day: doesn't fly
     R.events.length = 0;
     R.pre = true;
   };
@@ -1567,6 +1568,8 @@
       p = T[T.length - 1];
     if (!p || Math.hypot(r.pos.x - p.x, r.pos.z - p.z) >= 60) T.push({ x: r.pos.x, z: r.pos.z }); // (triangles no longer score in cross-country: scoring audit 2026-12-18)
   }
+  const RIVAL_TOTALED = 0.25, // share of injuring crashes that also total the glider
+    RIVAL_WHACK_TUBE = 0.33; // share of whacks that snap a tube
   function landed(r) {
     // landing and spot, by skill: in goal at the LZ the good ones land well and close to the spot
     const s = r.form,
@@ -1584,6 +1587,11 @@
       pWh = 0.03 + 0.12 * (1 - s) + 0.08 * bp + (out ? 0.05 : 0);
     const roll = Math.random();
     r.injured = roll < pInj;
+    /* Broken glider (crash tiers as yours, src/render/crash-fx.js; in a competition 1 and 2 cost a day for repairs, 3 ends it, src/modes/
+       comp.js SW.recoveryOf): a quarter of the crashes that hurt them also total the glider and the rest break its control frame; a
+       third of the whacks snap a tube. */
+    const r2 = Math.random();
+    r.tier = r.injured ? (r2 < RIVAL_TOTALED ? 3 : 2) : roll < pInj + pWh && r2 < RIVAL_WHACK_TUBE ? 1 : 0;
     r.landKind = r.injured
       ? 'injured'
       : roll < pInj + pWh
@@ -1700,7 +1708,7 @@
     }
   };
   /* A whole day for everyone without flying it: when you are out injured the remaining days are worked out at once (src/ui/menus.js
-     simRestOfComp), and flying them would take seconds per day on a PC and far longer on a phone. Each pilot's day comes from its form: goal chance and pace rise steeply
+     simDays), and flying them would take seconds per day on a PC and far longer on a phone. Each pilot's day comes from its form: goal chance and pace rise steeply
      with it (about six make goal on a good day), the rest land out part way round. */
   // site: the site the day is at, when it is not the one loaded (a 14-day competition's Henson's Gap days worked out at Lookout, with the
   // task set up by SW.xc.useData). The ground there comes from that site's own height function, or 0 where it cannot be read.
@@ -1811,7 +1819,7 @@
   // The day's results for everyone, best points first: [{ name, pts, status, you, goal, dist }]. you = { pts, dist, goalTime }.
   /* Save and put back the other pilots as they are now (where each one is, how their day went), so the rest of a competition can be
      worked out in the background without changing the day just flown: its results screen, ANALYSIS and HIGHLIGHTS (src/ui/menus.js
-     simRestOfComp). Positions are copied; everything else is kept by reference, which is enough because a new day replaces those
+     simDays). Positions are copied; everything else is kept by reference, which is enough because a new day replaces those
      values rather than changing them in place. */
   const copyVal = v => (v && v.isVector3 ? v.clone() : Array.isArray(v) ? v.slice() : v);
   R.saveDay = () => ({
@@ -1831,6 +1839,8 @@
       }
     });
   };
+  // Sitting the day out in a competition: why (src/modes/comp.js).
+  const outStatusOf = name => (SW.outStatus && typeof isComp === 'function' && isComp() ? SW.outStatus(SW.comp.why(name)) : 'OUT');
   R.results = you => {
     const st = R.standings(you.dist, you.goalTime),
       n = st.length,
@@ -1847,16 +1857,21 @@
           name: row.name,
           you: !!row.you,
           pts,
-          status: r && r.injured ? `INJURED · ${status}` : status,
+          status:
+            r && r.injured
+              ? `INJURED · ${status}`
+              : r && r.tier
+                ? `${r.tier >= 3 ? 'GLIDER DESTROYED' : 'BROKE A TUBE'} · ${status}`
+                : status,
           place,
           injured: !!(r && r.injured),
-          out: !!(r && r.injured)
+          ...(r && SW.recoveryOf ? SW.recoveryOf(r.injured, r.tier || 0) : {}) // (what it costs them in a competition: src/modes/comp.js)
         };
       })
       .concat(
         R.list
           .filter(r => r.dnf)
-          .map(r => ({ name: r.name, you: false, pts: 0, status: 'OUT (INJURED)', place: n + 1, dnf: true, out: true }))
+          .map(r => ({ name: r.name, you: false, pts: 0, status: outStatusOf(r.name), place: n + 1, dnf: true, sat: true }))
       )
       .sort((a, b) => b.pts - a.pts);
   };

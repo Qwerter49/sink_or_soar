@@ -99,6 +99,25 @@
         ? `comp7.${cls}.v1.${site}`
         : `${cls === 'sport' ? 'comp.sport.v1' : 'comp.v1'}${site === 'lookout' ? '' : '.' + site}`;
 
+  /* Recovery days (the owner, 2026-12-22): after a crash in a competition a pilot misses the next days, then flies again.
+     tube: a broken tube (a snapped base tube or downtube, or the whole control frame), repaired overnight. injury: hurt in the crash.
+     A totaled glider puts the pilot out for good. When more than one applies, the longest counts. Missed days score nothing. */
+  const RECOVERY_DAYS = (SW.RECOVERY_DAYS = { tube: 1, injury: 3 });
+  // A pilot's day: injured? and the crash tier (src/render/crash-fx.js: 1 a snapped tube, 2 the control frame, 3 the glider totaled).
+  // Returns what it costs them: { out: true } for good, or { miss: days, why }, or {} for nothing.
+  SW.recoveryOf = (injured, tier) =>
+    tier >= 3
+      ? { out: true, why: 'totaled' }
+      : injured
+        ? { miss: RECOVERY_DAYS.injury, why: 'injury' }
+        : tier >= 1
+          ? { miss: RECOVERY_DAYS.tube, why: 'tube' }
+          : {};
+  // The status shown for a pilot sitting a day out, by why.
+  SW.outStatus = why => (why === 'tube' ? 'OUT (REPAIRS)' : why === 'totaled' ? 'OUT (GLIDER DESTROYED)' : 'OUT (INJURED)');
+  // The days (numbered from 1) a pilot sat out so far: their rows with status OUT ... in the days flown.
+  const missedDays = (c, name) => c.days.map((d, i) => (d.rows.some(r => r.name === name && r.sat) ? i + 1 : 0)).filter(Boolean);
+
   /* One competition: kind ('t5', 't7', 't14'), class ('sport', 'open') and site (ignored for 't14'). The same object is returned for the
      same three, so every part of the game reads and writes one copy. */
   const made = {};
@@ -108,12 +127,14 @@
     const KEY = storageKey(kind, cls, site);
     if (made[KEY]) return made[KEY];
     let C = null;
-    const blank = () => ({ day: 0, days: [], order: [], winds: [], out: [], tasks: freshTasks(kind, cls, site) });
+    const blank = () => ({ day: 0, days: [], order: [], winds: [], out: [], back: {}, why: {}, tasks: freshTasks(kind, cls, site) });
     const cur = () => {
       if (!C) {
         C = load(KEY) || blank();
         if (!Array.isArray(C.tasks)) C.tasks = C.days.length && kind === 't5' ? legacyTasks(cls, site) : freshTasks(kind, cls, site);
-        C.out = C.out || [];
+        C.out = C.out || []; // (a competition saved by an older build: everyone in it injured stays out, as it did then)
+        C.back = C.back || {};
+        C.why = C.why || {};
         C.winds = C.winds || [];
       }
       return C;
@@ -139,25 +160,56 @@
       // The site the next launch flies at: today's, or day 1's when this one is over (launching then starts a new one).
       nextWorld: () => (api.over() ? freshTasks(kind, cls, site)[0] || task(0) : task(cur().day))[0],
       done: () => cur().day >= n(),
-      // Over: every day is flown, or you are out injured. An injury ends your competition; the other pilots' remaining days are worked
-      // out at once (src/ui/menus.js simRestOfComp), and a competition saved by an older build in that state reads as over too.
-      over: () => cur().day >= n() || cur().out.includes('YOU'),
+      // Over: every day is flown, or you are out for good (a totaled glider), or the days you must miss reach the end. The other pilots'
+      // remaining days are then worked out at once (src/ui/menus.js simDays), and a competition saved by an older build that ended by
+      // an injury reads as over too.
+      over: () => cur().day >= n() || cur().out.includes('YOU') || (cur().back.YOU || 0) >= n(),
       started: () => cur().day > 0,
       order: () => cur().order.slice(), // names, first to launch first ('YOU' is you); empty on day 1 (you launch first)
-      out: () => cur().out.slice(), // names out of the competition, injured ('YOU' is you)
+      // Names not flying today ('YOU' is you): out for good, or still missing days (back on a later day).
+      out: () => {
+        const c = cur();
+        return [...new Set([...c.out, ...Object.keys(c.back).filter(k => c.back[k] > c.day)])];
+      },
+      outForGood: name => cur().out.includes(name),
+      // The day (0 = day 1) a pilot can fly again, if they are missing days now; else 0.
+      backOn: name => {
+        const c = cur(),
+          b = c.back[name] || 0;
+        return b > c.day ? b : 0;
+      },
+      // Why a pilot is out or missing days: 'tube' (repairs), 'injury' or 'totaled' (out for good), or '' (an older build's injury).
+      why: name => cur().why[name] || '',
       totals() {
         // [{ name, pts, you }] best first
         const t = new Map();
         for (const d of cur().days) for (const r of d.rows) t.set(r.name, (t.get(r.name) || 0) + r.pts);
         return [...t].map(([name, pts]) => ({ name, pts, you: name === 'YOU' })).sort((a, b) => b.pts - a.pts);
       },
-      // rows: the day's results, [{ name, pts, status, out }]. Adds them and sets tomorrow's launch order (top score first).
+      /* rows: the day's results, [{ name, pts, status, miss, why, out }]. Adds them and sets tomorrow's launch order (top score first).
+         miss: days to miss after this one (RECOVERY_DAYS); out: out for good (a totaled glider). A longer miss replaces a shorter one
+         still running; they never add up. */
       recordDay(rows) {
         if (api.done()) return;
         const c = cur(),
           [w, k] = task(c.day);
-        c.days.push({ task: k, w, rows: rows.map(r => ({ name: r.name, pts: Math.round(r.pts), status: r.status || '' })) });
-        c.out = [...new Set([...c.out, ...rows.filter(r => r.out).map(r => r.name)])]; // injured: out for the rest of the competition
+        c.days.push({
+          task: k,
+          w,
+          rows: rows.map(r => ({ name: r.name, pts: Math.round(r.pts), status: r.status || '', ...(r.sat ? { sat: 1 } : {}) }))
+        }); // (sat: sat the day out)
+        for (const r of rows) {
+          if (r.out && !c.out.includes(r.name)) {
+            c.out.push(r.name);
+            c.why[r.name] = 'totaled';
+          } else if (r.miss > 0) {
+            const b = c.day + 1 + r.miss;
+            if (b > (c.back[r.name] || 0)) {
+              c.back[r.name] = b;
+              c.why[r.name] = r.why || 'injury';
+            }
+          }
+        }
         c.order = rows
           .slice()
           .sort((a, b) => b.pts - a.pts)
@@ -204,7 +256,9 @@
           day,
           started: day > 0,
           done: n() > 0 && api.over(),
-          out: cur().out.includes('YOU'),
+          out: cur().out.includes('YOU'), // out for good (or an older build's injury)
+          missed: missedDays(cur(), 'YOU'), // days you missed so far ([day numbers from 1], for the menus' text)
+          why: cur().why.YOU || '',
           place: i + 1,
           pts: i >= 0 ? tot[i].pts : 0,
           of: tot.length,

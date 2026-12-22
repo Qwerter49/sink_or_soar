@@ -2,6 +2,14 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Next release (on `dev`, not released yet)
+
+Being reviewed; the full list is in docs/RELEASE-NEXT.md. Among it:
+
+- The game's own icon for browser tabs and phone home screens: a glider leaving the ramp at Lookout (`src/icons/`).
+- Screenshots of the game in the README.
+- Competition crashes cost days instead of ending it: a broken tube 1 day, an injury 3, a destroyed glider ends your competition.
+
 ## Build 464.1r (2026-12-22): no landscape lock
 
 - Starting a flight no longer forces the phone sideways (simulator and Arcade). Full screen stays; the game follows however the phone is held, and can be turned mid-flight. Pause > SET LEVEL re-levels the tilt steering after a turn.

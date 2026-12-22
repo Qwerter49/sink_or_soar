@@ -163,7 +163,7 @@
     X.select('xc');
   };
   /* One task of a site that is not loaded, as data only (turnpoints, legs, total; no 3D): what the other pilots need to work a day out
-     without flying it (src/modes/rivals.js quickDay), for a 14-day competition's Henson's Gap days when you are injured at Lookout.
+     without flying it (src/modes/rivals.js quickDay), for a 14-day competition's Henson's Gap days when you miss days or are out at Lookout.
      X.unpreview() puts the loaded site's tasks back. */
   X.useData = (world, key) => {
     if (!X.real) X.real = { tasks: X.tasks, task: X.task, points: X.points, legs: X.legs, total: X.total, key: X.key };

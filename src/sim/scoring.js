@@ -100,7 +100,7 @@ function collectPickups() {
     }
   }
 }
-/* Hurt in this crash? (an injury ends your competition; the owner chose injuries only.) Lawn darts that hurt, stall drops,
+/* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
 const SAFE_CRASH = ['whack', 'belly', 'launch-pop', 'launch-nose', 'launch-wing'];
 const youInjured = () => S.injured || (state === 'crashed' && S.airT > 0 && !!crashCause && !SAFE_CRASH.includes(crashCause));
@@ -112,7 +112,7 @@ function crash() {
   state = 'crashed';
   vibrate([60, 40, 160]);
   beep(90, 0.4, 0.3);
-  const broke = CRASH.start(); // how hard: broken tubes, a destroyed glider, the pilot thrown (src/render/crash-fx.js)
+  const broke = (S.crashTier = CRASH.start()); // how hard: broken tubes, a destroyed glider, the pilot thrown (src/render/crash-fx.js); a competition reads S.crashTier
   const whacked = ['whack', 'lawndart', 'launch-nose'].includes(crashCause);
   if (whacked && broke < 3) {
     showWhack('WHACK!');

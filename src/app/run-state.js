@@ -44,6 +44,7 @@ function resetPilot() {
   S.fl = 0;
   S.dart = false;
   S.injured = false;
+  S.crashTier = 0; // (the last crash's tier: src/sim/scoring.js crash)
   ffReset();
   clearWhack();
   CRASH.reset(); // a mended glider (src/render/crash-fx.js)

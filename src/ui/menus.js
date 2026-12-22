@@ -475,6 +475,24 @@ const CAUSE = {
   balloon: 'Flared too early: ballooned and stalled in',
   lawndart: 'Lawn darted: ballooned the flare, stalled and went in nose first'
 };
+/* What your crash costs you in a competition (src/modes/comp.js SW.recoveryOf: a broken tube 1 day, an injury 3, a totaled glider out
+     for good), from the crash tier (S.crashTier, src/sim/scoring.js crash) and whether you were hurt. {} when it costs nothing. */
+const youRecovery = () => (isComp() && state === 'crashed' ? SW.recoveryOf(youInjured(), S.crashTier || 0) : {});
+const dayList = (a, b) => (a === b ? `day ${a}` : b === a + 1 ? `days ${a} and ${b}` : `days ${a} to ${b}`);
+// The result's line for it, in plain words. day: today's day number (from 1); n: days in the competition.
+function recoveryText(rec, day, n) {
+  if (rec.out) return 'The glider is destroyed. Your competition is over; the others fly the remaining days.';
+  if (!rec.miss) return '';
+  const a = day + 1,
+    b = Math.min(n, day + rec.miss),
+    what = rec.why === 'tube' ? 'You miss' : 'You are injured and miss'; // (the crash line above already says what broke)
+  if (a > n) return '';
+  return `${what} ${dayList(a, b)}${rec.why === 'tube' ? ' while it\u2019s repaired' : ''}.${
+    day + rec.miss >= n
+      ? ' That is the end of the competition for you; the others fly the remaining days.'
+      : ` You are back on day ${b + 1}.`
+  }`;
+}
 /* Competition day points: placement first, everything else second. Each place is worth 1,000 more than the one below
      (goal times first, then distance), and all the other points (turnpoints, goal, height, distance, triangles, landing...) are scaled into
      0-999 against the day's best, so they add up over the days but can never lift a pilot above someone who placed ahead of them.
@@ -492,12 +510,13 @@ function compDayPts(rows) {
     }))
     .sort((a, b) => a.place - b.place);
 }
-/* You are out injured: the other pilots fly the rest of the competition's days now, so the final standings are complete on the results
-     screen of the day you were hurt. Each day is worked out from each pilot's form (SW.rivals.quickDay), not flown.
+/* You are missing days (a broken tube or an injury) or out for good: the other pilots fly those days now, so the standings on the results
+     screen of the day you crashed are complete and the next launch is the first day you can fly. until: the day (0 = day 1) to stop
+     before; the end of the competition when left out. Each day is worked out from each pilot's form (SW.rivals.quickDay), not flown.
      It must not disturb the flight you just flew, because its results screen, ANALYSIS and HIGHLIGHTS still need it: so this does not call
      resetRun (which clears the flight log and the highlight recording). It saves the other pilots, the task and the wind first, sets up each
      remaining day with only what quickDay reads, and puts everything back at the end. Returns the first day the others flew without you. */
-function simRestOfComp() {
+function simDays(until) {
   const X = SW.xc,
     from = SW.comp.day + 1,
     keep = {
@@ -507,7 +526,7 @@ function simRestOfComp() {
       wind: { level: wind.level, on: wind.on, dayCross: wind.dayCross, dayOff: wind.dayOff }
     };
   let away = false; // a day at a site that is not loaded (a 14-day competition's Henson's Gap days)
-  while (!SW.comp.done()) {
+  while (!SW.comp.done() && (until == null || SW.comp.day < until)) {
     const site = SW.comp.taskWorld();
     if (site === E.world.key)
       E.setMode(mode); // that day's task
@@ -526,7 +545,9 @@ function simRestOfComp() {
     rows.forEach((r, i) => {
       if (!r.dnf) r.place = i + 1;
     });
-    rows = rows.concat([{ name: 'YOU', you: true, pts: 0, status: 'OUT (INJURED)', place: rows.length + 1, dnf: true, out: true }]);
+    rows = rows.concat([
+      { name: 'YOU', you: true, pts: 0, status: SW.outStatus(SW.comp.why('YOU')), place: rows.length + 1, dnf: true, sat: true }
+    ]);
     SW.comp.recordDay(compDayPts(rows));
   }
   // put the day you flew back: its task and progress, its wind, and the other pilots where they were
@@ -552,8 +573,14 @@ function showDayTable(final) {
   delete $('resTitle').dataset.comp;
   if (!xcMode() || !X.task || X.task.solo || !ffOn()) return null;
   let rows = SW.rivals.results({ pts: final, dist: X.distance(S.pos), goalTime: X.reachedGoal ? X.goalTime : 0 });
-  const hurt = isComp() && youInjured(); // (an injury ends your competition)
-  if (hurt) rows = rows.map(r => (r.you ? { ...r, status: `INJURED · ${r.status}`, injured: true, out: true } : r));
+  if (isComp()) {
+    // your crash: an injury scores nothing that day; what it costs in days comes from youRecovery (the rows' miss / why / out)
+    const rec = youRecovery(),
+      hurt = youInjured(),
+      tier = S.crashTier || 0,
+      what = hurt ? 'INJURED' : tier >= 3 ? 'GLIDER DESTROYED' : tier === 2 ? 'BROKE THE FRAME' : tier === 1 ? 'BROKE A TUBE' : '';
+    rows = rows.map(r => (r.you ? { ...r, ...rec, status: what ? `${what} · ${r.status}` : r.status, injured: hurt } : r));
+  }
   if (isComp()) {
     rows = compDayPts(rows);
     const me = rows.find(r => r.you);
@@ -587,23 +614,36 @@ function showDayTable(final) {
     const tot = SW.comp.totals(),
       me = tot.findIndex(r => r.you) + 1;
     html += table(SW.comp.done() ? 'FINAL STANDINGS' : `TOTAL AFTER DAY ${day} OF ${n}`, tot, r => [fmtN(r.pts)]);
+    const outTag = () => (SW.comp.why('YOU') === 'totaled' ? 'GLIDER DESTROYED' : SW.comp.why('YOU') === 'tube' ? 'REPAIRS' : 'INJURED');
     if (SW.comp.done()) {
-      tag = SW.comp.out().includes('YOU')
-        ? `INJURED · OUT OF THE COMPETITION · ${ordinal(me)}`
+      tag = SW.comp.outForGood('YOU')
+        ? `${outTag()} · OUT OF THE COMPETITION · ${ordinal(me)}`
         : me === 1
           ? 'COMPETITION WINNER'
           : `COMPETITION OVER · ${ordinal(me)}`;
       $('btnAgain').textContent = 'NEW COMPETITION';
-    } else if (SW.comp.out().includes('YOU')) {
-      // injured before the last day: your competition is over. The others fly the remaining days now and the final standings show here.
-      const fromDay = simRestOfComp(),
+    } else if (SW.comp.over()) {
+      // out for good, or the days you must miss reach the end: the others fly the remaining days now and the final standings show here
+      const fromDay = simDays(),
         fin = SW.comp.totals(),
         place = fin.findIndex(r => r.you) + 1;
-      html += table(`FINAL STANDINGS · THE OTHER PILOTS FLEW DAY${fromDay < n ? `S ${fromDay}-${n}` : ` ${n}`} WITHOUT YOU`, fin, r => [
-        fmtN(r.pts)
-      ]);
-      tag = `INJURED · OUT OF THE COMPETITION · ${ordinal(place)}`;
+      html += table(`FINAL STANDINGS · THE OTHER PILOTS FLEW ${dayList(fromDay, n).toUpperCase()} WITHOUT YOU`, fin, r => [fmtN(r.pts)]);
+      tag = `${outTag()} · OUT OF THE COMPETITION · ${ordinal(place)}`;
       $('btnAgain').textContent = 'NEW COMPETITION';
+    } else if (SW.comp.backOn('YOU')) {
+      // missing days: the others fly them now; you are back on the first day you can fly
+      const back = SW.comp.backOn('YOU'),
+        fromDay = simDays(back),
+        tot2 = SW.comp.totals(),
+        place = tot2.findIndex(r => r.you) + 1;
+      html += table(
+        `TOTAL AFTER DAY ${back} OF ${n} · THE OTHER PILOTS FLEW ${dayList(fromDay, back).toUpperCase()} WITHOUT YOU`,
+        tot2,
+        r => [fmtN(r.pts)]
+      );
+      tag = `${outTag()} · BACK ON DAY ${back + 1} · ${ordinal(place)} OVERALL`;
+      $('btnAgain').textContent = `FLY DAY ${back + 1}`;
+      E.setMode(mode);
     } else {
       tag = `DAY ${day} OF ${n} · ${ordinal(me)} OVERALL`;
       $('btnAgain').textContent = `FLY DAY ${day + 1}`;
@@ -694,7 +734,10 @@ function showResult(kind, lost) {
     tag = 'INJURED';
     sub = `${why} The pilot is injured: no points for this flight.`;
   } // a hard lawn dart (src/sim/landing.js)
-  if (isComp() && youInjured()) sub = `${sub}\nInjured: out of the competition.`; // (a crash that hurts you ends your competition)
+  if (isComp() && !SW.comp.done()) {
+    const rt = recoveryText(youRecovery(), SW.comp.day + 1, SW.comp.nDays());
+    if (rt) sub = `${sub}\n${rt}`;
+  } // (what the crash costs you in the competition: days missed, or the end of it)
   const dayTag = showDayTable(final);
   let best = getBest();
   const counts = racing() ? kind === 'finish' : final > 0;
@@ -860,14 +903,20 @@ const compSave = () => store.set('compSel', `${compSel.w}:${compSel.c}:${compSel
 const selObj = () => compObj(compSel.w, compSel.c, compSel.t);
 function compLine(i, t) {
   if (!i.n) return 'No competition at this site for this class.';
+  const missed =
+    i.missed && i.missed.length
+      ? ` You missed ${dayList(i.missed[0], i.missed[i.missed.length - 1])}${i.why === 'tube' ? ' for repairs' : i.why === 'injury' ? ' injured' : ''}.`
+      : '';
   if (i.done && i.out)
-    return `Finished: you were injured, which ended your competition${i.place ? `. You placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : ''}. NEW starts a new competition from day 1.`;
+    return `Finished: ${i.why === 'totaled' ? 'your glider was destroyed' : 'you were injured'}, which ended your competition${i.place ? `. You placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : ''}. NEW starts a new competition from day 1.`;
+  if (i.done && missed)
+    return `Finished:${missed}${i.place ? ` You placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points.` : ''} NEW starts a new competition from day 1.`;
   if (i.done)
     return `Finished${i.place ? `: you placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : ''}. NEW starts a new competition from day 1.`;
   if (!i.started)
     return `${i.n} days, one task a day${t === 't14' ? ': Lookout first, then Henson\u2019s Gap' : ''}. Not started yet: START flies day 1.`;
   const lead = i.place > 1 && i.lead ? ` ${i.lead[0]} leads with ${fmtN(i.lead[1])}.` : i.place === 1 ? ' You lead.' : '';
-  return `Day ${i.day} of ${i.n} flown. You are ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points.${lead} CONTINUE flies day ${i.day + 1}.`;
+  return `Day ${i.day} of ${i.n} flown.${missed} You are ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points.${lead} CONTINUE flies day ${i.day + 1}.`;
 }
 const compShort = x => (x.started && !x.done ? `day ${x.day + 1} of ${x.n} next` : x.done ? 'finished' : `${x.n} days`);
 function compHowText() {
@@ -878,7 +927,7 @@ function compHowText() {
     `<b>Points for the day:</b> 0.3 for every metre of the task you make good, 2,500 for each turnpoint, 5,000 for reaching goal plus a speed bonus (1,500 at the task's reference time, up to 3,000 if faster), 1,000 for every pilot you beat, and up to 600 for a good landing close to the spot.`,
     `<b>Points add up.</b> The day's points go onto everyone's total. The day's top scorer launches first the next day. Highest total after the last day wins.`,
     `<b>The wind is the day's own.</b> Three days in four bring weak or medium wind, the rest calm or strong, and it stays the same if you fly that day again.`,
-    `<b>Crashes:</b> a hard landing costs points. A crash that injures you scores nothing that day and ends your competition; the other pilots fly the remaining days.`,
+    `<b>Crashes:</b> a hard landing costs points. A broken tube (base tube, downtube or the control frame) means you miss the next day while it's repaired. An injury scores nothing that day and you miss the next 3. A destroyed glider ends your competition. The other pilots fly the days you miss, and follow the same rules.`,
     `<b>END</b> removes a competition under way (tap it twice), so you can start another.`,
     `<b>Classes:</b> Sport class flies the Falcon 4 or the Sport 3 on the sport tasks. Open class flies the Litespeed RX on the longer open tasks.`
   ]

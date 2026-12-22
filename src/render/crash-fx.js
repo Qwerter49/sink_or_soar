@@ -1,4 +1,5 @@
-/* Crash animations and glider breakage. Visual only: the flight sim, the scoring and S.pos never see any of it.
+/* Crash animations and glider breakage. The flight sim and S.pos never see any of it. The tier start() returns is kept as S.crashTier
+   (src/sim/scoring.js crash), which a competition reads: tiers 1 and 2 cost a day for repairs, tier 3 ends it (src/modes/comp.js).
    How hard the crash was (the impact speed into whatever was hit) picks what breaks:
      tier 0  under ~20 mph into the ground : nothing breaks (the old whack / stop)
      tier 1  ~20-31 mph                    : one tube snaps, a downtube (side hits, whacks) or the base tube (dropping in, nose-in)

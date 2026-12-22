@@ -1,5 +1,5 @@
 /* Competition play-through: the competition page's choices, a 14-day competition across the change of site after day 7, END on the
-   competition page, an injury on day 3 (the other pilots fly the rest, both sites), the 5- and 7-day competitions at both sites, and
+   competition page, an injury on day 3 (you miss days 4 to 6 while the others fly them, both sites), the 5- and 7-day competitions at both sites, and
    competitions saved by an older build (their task lists kept) with END on the home page. Days are ended from the ramp (the END flight
    button), so it is quick; it checks the competition, not the flying.
    Run: xvfb-run -a node comps.cjs <game folder> <picture folder> [all | switch | injury | kinds | old]
