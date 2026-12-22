@@ -1,5 +1,5 @@
 name: Pilot feedback
-description: Tell us how the game flies compared with the real thing
+description: Tell us how the game flies compared with the real thing, or what you'd like added
 labels: ["pilot-feedback"]
 body:
   - type: input
@@ -34,13 +34,17 @@ body:
     id: what
     attributes:
       label: What happened
-    validations:
-      required: true
+      description: Optional, so an idea for a new addition can be sent on its own
   - type: textarea
     id: real
     attributes:
       label: How does it compare with real flying?
       description: Your rating and hours help us weigh the feedback
+  - type: textarea
+    id: ideas
+    attributes:
+      label: Ideas for new additions
+      description: "Anything you'd like to see in the game: sites, gliders, tasks, features"
   - type: textarea
     id: pilot
     attributes:

@@ -6,7 +6,8 @@
   "scripts": {
     "check": "node tools/check.mjs",
     "smoke": "node tests/smoke.cjs",
-    "controls": "node tests/controls.cjs"
+    "controls": "node tests/controls.cjs",
+    "steering": "node tests/steering.cjs"
   },
   "devDependencies": {
     "three": "0.128.0"

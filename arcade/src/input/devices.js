@@ -1,7 +1,8 @@
-/* Input devices: device tilt, pointer drag + second-finger look, keyboard (WASD/arrows), readInput().
+/* Input devices: device tilt, pointer drag, look around, keyboard (WASD/arrows), readInput().
+   Whether tilt or touch flies the glider is the player's choice: input/steering.js.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, input/input-state.js, ui/settings.js.
-   Used by: sim/flight.js, ui/scoreboard-ui.js, app/main-loop.js.
+   Uses: app/shared.js, input/input-state.js, input/steering.js, ui/settings.js.
+   Used by: input/steering.js, sim/flight.js, ui/scoreboard-ui.js, app/main-loop.js.
 */
 'use strict';
 const screenAngle = () => {
@@ -21,29 +22,46 @@ function onOrient(e) {
     sy = ux * Math.sin(a) + uy * Math.cos(a);
   tilt.roll = Math.asin(clamp(-sx, -1, 1)) / DEG;
   tilt.pitch = Math.atan2(sy, uz) / DEG;
-  tilt.ok = true;
+  if (!tilt.ok) {
+    tilt.ok = true;
+    steering.sync(); // the first reading: tilt works here (src/input/steering.js)
+  }
 }
+// The way the device is held now becomes level flight. Without a reading yet, readInput() does it on the first one.
 const calibrate = () => {
   tilt.cRoll = tilt.roll;
   tilt.cPitch = tilt.pitch;
+  tilt.levelled = tilt.ok;
 };
+// Start listening to the tilt sensor. Does nothing while the player steers by touch, so they are never asked for motion access.
+// steering.js is told when the browser refuses (noTilt) and watches for a first reading (waitForTilt).
 function enableSensors() {
+  if (!steering.wantsTilt()) return Promise.resolve();
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       return DeviceOrientationEvent.requestPermission()
         .then(r => {
-          if (r === 'granted') window.addEventListener('deviceorientation', onOrient);
+          if (r !== 'granted') return steering.noTilt('refused');
+          window.addEventListener('deviceorientation', onOrient);
+          steering.waitForTilt();
         })
-        .catch(() => {});
+        .catch(() => steering.noTilt('refused'));
     }
     window.addEventListener('deviceorientation', onOrient);
+    steering.waitForTilt();
   } catch (e) {
     /* sensors unavailable: touch/keyboard fallback */
   }
   return Promise.resolve();
 }
+// Forget the finger that flies the glider (steering.js calls this when the player switches between tilt and touch).
+function dropFingers() {
+  touch.id = null;
+  touch.active = false;
+}
+// Steering by touch, the first finger flies and a second one looks around. Steering by tilt, one finger looks around.
 $('c').addEventListener('pointerdown', e => {
-  if (touch.id === null) {
+  if (steering.by() === 'touch' && touch.id === null) {
     touch.id = e.pointerId;
     touch.active = true;
     touch.mouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
@@ -120,8 +138,12 @@ function readInput(dt) {
     keyHold.p = kp ? dt : 0;
     keyHold.ps = Math.sign(kp);
   }
+  // Tilt or touch, never both (input/steering.js). Keys add to either.
+  const byTilt = steering.by() === 'tilt',
+    byDrag = !byTilt && touch.active;
+  if (byTilt && !tilt.levelled && state !== 'paused') calibrate(); // just switched to tilt, or the first reading came late
   const amtOf = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds the input up to full over about 1.5 s
-  if (touch.active) {
+  if (byDrag) {
     r = (touch.x - touch.x0) / (touch.mouse ? 550 : 220);
     p = (touch.y - touch.y0) / 110;
     if (invertPitch) p = -p;
@@ -130,9 +152,7 @@ function readInput(dt) {
     r = clamp(r + kr * amtOf(keyHold.r), -1, 1);
     p = clamp(p + kp * amtOf(keyHold.p), -1, 1);
   } // WASD / arrows add to (and can be mixed with) a mouse or touch drag
-  else if (touch.active) {
-    /* drag only */
-  } else if (tilt.ok) {
+  else if (byTilt) {
     r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
     p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
     if (invertPitch) p = -p;

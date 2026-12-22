@@ -950,3 +950,25 @@ h2 {
     animation: none;
   }
 }
+
+/* STEERING: TILT or TOUCH (src/input/steering.js fills .steerPick with the two buttons). In a row of buttons it carries its own label. */
+.steerRow:not(.pick),
+.steerPick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.steerLabel {
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  font-size: 13px;
+}
+.steerPick .opt[aria-pressed='true'] {
+  outline-color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+.steerNote a {
+  color: #fff;
+  font-weight: 700;
+}

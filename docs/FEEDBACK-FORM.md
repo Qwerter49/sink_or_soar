@@ -9,9 +9,10 @@ Questions (same as `.github/ISSUE_TEMPLATE/pilot_feedback.yml`):
 3. **Glider** (multiple choice): Falcon 4 170, Sport 3 155, Litespeed RX 4, Stunt Wing, Not sure.
 4. **Site** (multiple choice): Lookout, Henson's Gap, Joined map, Arcade, Other. (No Milk Run: it is out of production since 436.1r.)
 5. **What part of flying is this about?** (multiple choice): Launch, Ridge lift, Thermals, Glide and speed, Turning and control feel, Landing, Controls and input, HUD and instruments, Performance, Other.
-6. **What happened** (paragraph, required).
+6. **What happened** (paragraph, optional, so an idea can be sent on its own).
 7. **How does it compare with real flying?** (paragraph). Hint: your rating and hours help weigh the feedback.
-8. **Your flying background** (short answer, optional). E.g. H3, 150 hours, mostly Lookout.
-9. **Email, if you'd like a reply** (short answer, optional).
+8. **Ideas for new additions** (paragraph, optional). Hint: anything you'd like to see in the game: sites, gliders, tasks, features.
+9. **Your flying background** (short answer, optional). E.g. H3, 150 hours, mostly Lookout.
+10. **Email, if you'd like a reply** (short answer, optional).
 
 Settings: don't require sign-in, and don't collect email addresses automatically. Responses go to a Google Sheet, which can be copied into GitHub issues during triage (SOS-20).

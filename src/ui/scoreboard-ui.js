@@ -203,7 +203,7 @@ function togglePause() {
     prevState = state;
     state = 'paused';
     pauseMenu.hidden = false;
-    $('btnCalib').hidden = $('calibNote').hidden = !tilt.ok;
+    steering.sync(); // (RECALIBRATE only while tilt steers)
     $('btnResume').focus();
   } else if (state === 'paused') resume();
 }
@@ -247,11 +247,12 @@ function updateHint() {
   const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
   if (!firstFlights()) return; // longer tips: first 3 flights only (src/sim/launch.js)
   const thermalTip = 'Thermals sit under the clouds and where birds circle. Circle tight when the vario beeps.';
-  el.hint.textContent = tilt.ok
-    ? 'Tilt your phone to steer. Pull in to go fast, push out to slow down.'
-    : coarse
-      ? 'Drag up to climb, down to dive, sideways to bank.'
-      : 'Arrow keys or WASD steer. C switches camera.';
+  el.hint.textContent =
+    steering.by() === 'tilt'
+      ? 'Tilt your phone to steer. Pull in to go fast, push out to slow down.'
+      : coarse
+        ? 'Drag up to climb, down to dive, sideways to bank.'
+        : 'Arrow keys or WASD steer. C switches camera.';
   if (xcMode()) el.hint.textContent = thermalTip;
   else if (!racing()) el.hint.textContent += ' ' + thermalTip;
   el.hint.textContent += ' Pause for HOW TO FLY.';

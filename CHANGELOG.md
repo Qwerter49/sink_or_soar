@@ -2,6 +2,13 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 480r (2026-12-22): steer by tilt or by touch
+
+DEV Builds 479 and 480 on top of 478r, at the owner's word. Held back on DEV: the Milk Run, the graphics level picker, and the rougher fall out of a thermal (to be tested first).
+
+- Phones: a STEERING switch, TILT or TOUCH, on the home screen, in SETTINGS and in the pause menu (and in the Arcade's menus). Only the picked one flies the glider; before, a finger on the screen took over from tilt. Under TILT one finger looks around. New players start on TILT. The switch stays where the player puts it; while no tilt reading reaches the game (no sensor, refused, or blocked by the app that shows the game, as in the Claude app), touch steers and a note says why (SOS-180).
+- Pilot feedback form (GitHub): a new optional "Ideas for new additions" box, and "What happened" is now optional so an idea can be sent on its own (SOS-179).
+
 ## Build 478r (2026-12-22): competition lengths and recovery days, a level stance on launch, the game's icon
 
 DEV Builds 465 to 478 on top of 464.1r, at the owner's word after trying them. Held back on DEV: the Milk Run, the graphics level picker, and the rougher fall out of a thermal (to be tested first).

@@ -45,7 +45,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`) | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`) | Written in those files |
 | Post-processing | three.js r128 `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass` | Glow and colour grade on High (`src/render/gfx.js`) | The Arcade always loads them; the simulator only for the DEV level PC HIGH + EFFECTS (`index.html`, dev branch) |
 | Audio | Web Audio API, all sound made in code (oscillators, filtered noise) | Wind, vario, flutter, creak, crash | `src/audio/sound-engine.js`, `src/audio/audio.js` |
-| Input | Pointer Events, keyboard, DeviceOrientation (tilt), Gamepad API, Vibration API and gamepad rumble (`vibrationActuator`) | Flying, looking around, menus | `src/input/devices.js`, `src/input/input-state.js` |
+| Input | Pointer Events, keyboard, DeviceOrientation (tilt), Gamepad API, Vibration API and gamepad rumble (`vibrationActuator`) | Flying, looking around, menus | `src/input/devices.js`, `src/input/steering.js` (tilt or touch), `src/input/input-state.js` |
 | Screen | Fullscreen API, Screen Wake Lock | Full screen at flight start and screen kept awake; no orientation lock | `src/ui/scoreboard-ui.js` |
 | Saved data | `localStorage` | Settings, bests, flight tracks, competitions | Keys `groundhorny.*` (via `store` in `src/app/shared.js`), competitions under `comp.v1`, `comp.sport.v1` (and `.hensons`), `comp.last` (`src/modes/comp.js`) |
 | Shared scoreboard | The claude.ai artifact storage (`window.claude.use('db')`) | One best per pilot per board, read by everyone | `src/services/scoreboard.js`; offline (local bests only) anywhere else |
@@ -106,7 +106,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 | Watch other pilots | V |
 | Look around | Drag the mouse |
 
-**Phone:** tilt to steer (sideways to bank, forward or back to dive or climb), or drag on the screen if there is no tilt sensor. Tap to launch, go prone and flare. Drag the rope on screen for VG.
+**Phone:** steer by tilt or by touch, one at a time. The STEERING switch (home screen, SETTINGS and pause menu; `src/input/steering.js`) picks. TILT: lean the phone sideways to bank, forward or back to dive or climb, and slide a finger to look around. TOUCH: drag on the screen, and slide a second finger to look around. New players start on TILT. Only the player changes the pick; while no tilt reading reaches the game (no sensor, the browser refuses it, or the app that shows the game blocks it, as the Claude app does), touch steers and a note under the switch says why. Tap to launch, go prone and flare. Drag the rope on screen for VG.
 
 **Controller:** any gamepad (SETTINGS > CONTROLLER sets it up, with button setup for controllers without the standard layout). Left stick flies the bar, right stick looks, A launches, goes prone and flares, X changes camera, Start pauses. Hold LT / RT to let the VG out or pull it on; LB / RB move it a quarter. While flying, hold A for 2x speed, B for 5x and Y for 10x. TWIN STICK uses both sticks as your two hands on the bar. The menus work with the controller too.
 
@@ -137,7 +137,7 @@ src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes ar
 arcade/               the frozen Arcade
 tools/check.mjs       syntax check for every script (also run by CI)
 tools/make-icons.cjs  makes the PNG icons from src/icons/icon.svg
-tests/                smoke and controls tests, golden data; tests/playtest/ flies the game and saves pictures
+tests/                smoke, controls and steering tests, golden data; tests/playtest/ flies the game and saves pictures
 ```
 
 The scripts are classic `<script>` tags that share one global scope, so their order in `index.html` matters. There is no bundler yet.
@@ -146,6 +146,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 
 - `node tools/check.mjs` checks every script for syntax errors.
 - `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
+- `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - Play every new build before handing it over: [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) flies it in Node and saves pictures to look at (`look.cjs` for every build, plus a short script for the new feature).
 - Before a pilot build: run [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), measure with [docs/PERFORMANCE.md](docs/PERFORMANCE.md), send [docs/PILOT-NOTE.md](docs/PILOT-NOTE.md).
 - Work is tracked on a private board; [BACKLOG.md](BACKLOG.md) is a snapshot from 2026-12-21 and is no longer updated. Issue and PR templates are in `.github/`.

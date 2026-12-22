@@ -1,7 +1,8 @@
-/* Input devices: device tilt, pointer drag + second-finger look, keyboard (WASD/arrows), readInput().
+/* Input devices: device tilt, finger drag, look around, keyboard (WASD/arrows), controller, readInput().
+   Whether tilt or touch flies the glider is the player's choice: input/steering.js.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, input/input-state.js, app/main-loop.js, util/util.js, ui/settings.js.
-   Used by: sim/flight.js, sim/launch.js, render/gforce.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
+   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js.
+   Used by: input/steering.js, sim/flight.js, sim/launch.js, render/gforce.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
 */
 'use strict';
 const screenAngle = () => {
@@ -21,30 +22,46 @@ function onOrient(e) {
     sy = ux * Math.sin(a) + uy * Math.cos(a);
   tilt.roll = Math.asin(clamp(-sx, -1, 1)) / DEG;
   tilt.pitch = Math.atan2(sy, uz) / DEG;
-  tilt.ok = true;
+  if (!tilt.ok) {
+    tilt.ok = true;
+    steering.sync(); // the first reading: tilt works here (src/input/steering.js)
+  }
 }
+// The way the device is held now becomes level flight. Without a reading yet, readInput() does it on the first one.
 const calibrate = () => {
   tilt.cRoll = tilt.roll;
   tilt.cPitch = tilt.pitch;
+  tilt.levelled = tilt.ok;
 };
+// Start listening to the tilt sensor. Does nothing while the player steers by touch, so they are never asked for motion access.
+// steering.js is told when the browser refuses (noTilt) and watches for a first reading (waitForTilt).
 function enableSensors() {
+  if (!steering.wantsTilt()) return Promise.resolve();
   try {
     if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
       return DeviceOrientationEvent.requestPermission()
         .then(r => {
-          if (r === 'granted') window.addEventListener('deviceorientation', onOrient);
+          if (r !== 'granted') return steering.noTilt('refused');
+          window.addEventListener('deviceorientation', onOrient);
+          steering.waitForTilt();
         })
-        .catch(() => {});
+        .catch(() => steering.noTilt('refused'));
     }
     window.addEventListener('deviceorientation', onOrient);
+    steering.waitForTilt();
   } catch (e) {
     /* sensors unavailable: touch/keyboard fallback */
   }
   return Promise.resolve();
 }
-/* Look around. PC: click and drag with the mouse; let go and the view eases back to straight ahead. Touch: slide a second finger,
-     same easing back on release. The keys fly on PC. */
+/* Look around. PC: click and drag with the mouse; let go and the view eases back to straight ahead. Phone: slide a second finger when
+     steering by touch, or one finger when steering by tilt; same easing back on release. The keys fly on PC. */
 let tapStart = null; // a press that may turn out to be a tap
+// Forget the fingers that fly the glider (steering.js calls this when the player switches between tilt and touch).
+function dropFingers() {
+  touch.id = hands.L.id = hands.R.id = null;
+  touch.active = false;
+}
 $('c').addEventListener('pointerdown', e => {
   const isMouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
   // Standing on launch: slide a finger (or drag the mouse) to look around without launching; only a quick tap starts the run.
@@ -67,7 +84,8 @@ $('c').addEventListener('pointerdown', e => {
   }
   // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
   if (touch.id === null) tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
-  if (bar2On() && !isMouse && state !== 'ready' && state !== 'watch') {
+  const flyByTouch = steering.by() === 'touch';
+  if (bar2On() && !isMouse && flyByTouch) {
     // two thumbs, one per half of the screen: each is one hand on the bar
     const h = hands[e.clientX < (window.innerWidth || 1) / 2 ? 'L' : 'R'];
     if (h.id === null) {
@@ -76,7 +94,8 @@ $('c').addEventListener('pointerdown', e => {
     }
     return;
   }
-  if (isMouse) {
+  // The mouse, and any finger while tilt flies the glider, looks around.
+  if (isMouse || !flyByTouch) {
     if (camLook.id === null) {
       camLook.id = e.pointerId;
       camLook.x0 = e.clientX;
@@ -90,7 +109,7 @@ $('c').addEventListener('pointerdown', e => {
       }
     }
     return;
-  } // on PC dragging the mouse looks around and the keys fly
+  }
   if (touch.id === null) {
     touch.id = e.pointerId;
     touch.active = true;
@@ -858,10 +877,14 @@ function readInput(dt) {
     keyHold.ps = Math.sign(kp);
   }
   const onRun = state === 'ready' || state === 'launch';
+  // Tilt or touch, never both (input/steering.js). Keys and controllers add to either.
+  const byTilt = steering.by() === 'tilt',
+    byDrag = !byTilt && touch.active;
+  if (byTilt && !tilt.levelled && state !== 'paused') calibrate(); // just switched to tilt, or the first reading came late
   if (simpleCtl()) {
     // SIMPLISTIC controls (menu CONTROLS): the original game's input, linear and lightly smoothed, no expo, bar springs or flicks
     const amtS = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds up to full over about 1.5 s
-    if (touch.active) {
+    if (byDrag) {
       r = (touch.x - touch.x0) / (touch.mouse ? 550 : 220);
       p = (touch.y - touch.y0) / 110;
       if (invertPitch) p = -p;
@@ -869,7 +892,7 @@ function readInput(dt) {
     if (kr || kp) {
       r = clamp(r + kr * amtS(keyHold.r), -1, 1);
       p = clamp(p + kp * amtS(keyHold.p), -1, 1);
-    } else if (!touch.active && tilt.ok) {
+    } else if (byTilt) {
       r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
       p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
       if (invertPitch) p = -p;
@@ -901,7 +924,7 @@ function readInput(dt) {
   // tiny pull; full push still comes at the same short drag / tilt.)
   const pushK = (v, kPush) => (v < 0 ? Math.max(-1, v * (1 + (kPush - 1) * U.smooth(0, 1 / kPush, -v))) : v),
     expoP = v => (v < 0 ? rcExpo(v, RC.expoPush) : expo(v));
-  if (touch.active) {
+  if (byDrag) {
     r = rcExpo(clamp((touch.x - touch.x0) / (touch.mouse ? 550 : 220), -1, 1), RC.expoR);
     let dy = clamp((touch.y - touch.y0) / 110, -1, 1);
     if (invertPitch) dy = -dy;
@@ -911,9 +934,7 @@ function readInput(dt) {
     r = clamp(r + kr * amtOf(keyHold.r), -1, 1);
     p = clamp(p + kp * amtP(keyHold.p), -1, 1);
   } // WASD / arrows add to (and can be mixed with) a mouse or touch drag
-  else if (touch.active) {
-    /* drag only */
-  } else if (tilt.ok && !(b2 && (hands.L.id !== null || hands.R.id !== null))) {
+  else if (byTilt) {
     r = rcExpo(dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05), RC.expoR);
     p = expoP(pushK(dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06), 1.5));
     if (invertPitch) p = -p;
@@ -969,7 +990,7 @@ function readInput(dt) {
     r = clamp(r + q.r * g, -1, 1);
     p = clamp(p + pp * g, -1, 1);
   }
-  const k = Math.min(1, dt * (onRun && !touch.active && !tilt.ok ? 4 : 10)); // keyboard on the run: softer onset and release
+  const k = Math.min(1, dt * (onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
   if (GL.arcade)
     p *= GL.inputK || 1; // stunt wing: looser VG = less sensitive bar (src/sim/vg.js)
   else if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead
@@ -980,8 +1001,8 @@ function readInput(dt) {
 
   if (kr || kp || b2key) keyHold.kb = 0.6;
   else keyHold.kb = Math.max(0, (keyHold.kb || 0) - dt);
-  input.kb = !onRun && !touch.active && keyHold.kb > 0; // the bar is being flown on the keys (PC): wingovers need a firmer entry (src/sim/wingover.js)
-  const kbS = keyHold.kb > 0 && !touch.active,
+  input.kb = !onRun && !byDrag && keyHold.kb > 0; // the bar is being flown on the keys (PC): wingovers need a firmer entry (src/sim/wingover.js)
+  const kbS = keyHold.kb > 0 && !byDrag,
     sR = kbS ? 0 : snapOf('r', r, input.roll, dt),
     sP = kbS ? 0 : snapOf('p', p, input.pitch, dt);
   // (the first bit of stick input gave a small jerk) A quick thumb onto the stick read as a hard flick and stiffened the
@@ -990,7 +1011,7 @@ function readInput(dt) {
   input.snapR = onRun || fastSim ? 0 : sR * padK(r);
   input.snapP = onRun || fastSim ? 0 : sP * padK(p);
   // One bar filter (SOS-23, side build): every path (run, 5x/10x, keys, touch, tilt, controller) goes through barFilter.
-  const kb = keyHold.kb > 0 && !touch.active,
+  const kb = keyHold.kb > 0 && !byDrag,
     mode = onRun ? 'run' : fastSim ? 'fast' : null;
   if (mode) barV.r = barV.p = 0;
   input.roll = barFilter('r', input.roll, r, mode, kb, k, dt, sR * padK(r));
