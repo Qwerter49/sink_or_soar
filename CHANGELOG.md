@@ -4,11 +4,20 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
-Being reviewed; the full list is in docs/RELEASE-NEXT.md. Among it:
+- The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
 
-- The game's own icon for browser tabs and phone home screens: a glider leaving the ramp at Lookout (`src/icons/`).
-- Screenshots of the game in the README.
-- Competition crashes cost days instead of ending it: a broken tube 1 day, an injury 3, a destroyed glider ends your competition.
+## Build 478r (2026-12-22): competition lengths and recovery days, a level stance on launch, the game's icon
+
+DEV Builds 465 to 478 on top of 464.1r, at the owner's word after trying them. Held back on DEV: the Milk Run, the graphics level picker, and the rougher fall out of a thermal (to be tested first).
+
+- The game's own icon for browser tabs and phone home screens: a glider leaving the ramp at Lookout. Screenshots of the game in the README.
+- Competitions: 5 days or 7 at one site, or 14 (Lookout's seven tasks, then Henson's Gap's seven); a small END beside CONTINUE; a seventh task at Henson's Gap for each class; the NEXT button fixed.
+- Competition crashes cost days: a broken tube 1 day, an injury 3 (and no points that day), a destroyed glider ends your competition. The other pilots fly the days you miss and follow the same rules.
+- Launch: standing in calm wind the wing is held about level; off the ramp in light wind the nose stays near the horizon (high wind as before).
+- The pilot: legs out on the ground and on final, folding into the harness prone; the upright pilot hangs lower; a crouch and stand-up at touchdown. The other pilots stand while they wait, walk up and run, and after landing, and their gliders look like yours.
+- Fuller wind sound that swells into the headwind as you turn.
+- Controller: hold A for 2x, B for 5x, Y for 10x. Show thermals and Show ridge lift moved to the DEV screen.
+- Helmet cam flights show the pilot's body in the highlights and the analysis. The code is laid out and commented for reading.
 
 ## Build 464.1r (2026-12-22): no landscape lock
 
