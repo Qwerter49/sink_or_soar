@@ -45,7 +45,8 @@
         <div class="homeCard" id="cardSim">
           <span class="eyebrow">USA</span>
           <p class="fine">Real mountains. Lookout and Henson's Gap: ridge lift, thermals, cross-country and competitions.</p>
-          <button class="btn" id="btnSim">CHOOSE FLIGHT</button>
+          <div class="usaPick"><button class="btn usaComp" id="btnComp"><span class="flyT">COMPETITION</span><span class="opt-s" id="compSub">a task a day, points add up</span></button>
+          <button class="btn ghost" id="btnSim"><span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">pick site, flight type, glider and wind</span></button></div>
           <button class="btn ghost" id="btnFlyLast" title="Launch with your last setup"><span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span></button>
         </div>
         <div class="homeCard" id="cardArc">
@@ -94,6 +95,17 @@
       <p class="fine" id="bestMenu"></p>
     </section>
 
+    <section class="mpage compPage" data-page="comp" hidden>
+      <span class="eyebrow">COMPETITION</span>
+      <h2 id="compHead">Competition</h2>
+      <div class="compTop"><p class="compState" id="compState" aria-live="polite"></p></div>
+      <div class="pick"><span>CLASS</span><div class="row" id="compCls" role="radiogroup" aria-label="Competition class" style="gap:8px"></div></div>
+      <div class="pick"><span>SITE</span><div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap:8px"></div></div>
+      <div class="pick"><span>GLIDER</span><div class="row" id="compGl" role="radiogroup" aria-label="Competition glider" style="gap:8px"></div></div>
+      <p class="fine" id="compOthers"></p>
+      <div class="row" id="compRestartRow" style="gap:8px"></div>
+      <div class="compHow"><span class="eyebrow">HOW IT WORKS</span><ul id="compHow"></ul></div>
+    </section>
     <section class="mpage" data-page="settings" hidden>
       <span class="eyebrow">SETTINGS</span>
       <h2>Your setup</h2>
@@ -121,6 +133,7 @@
       <span class="stepDots" id="stepDots" aria-hidden="true"></span>
       <button class="btn ghost" id="btnStepNext">NEXT</button>
       <button class="btn" id="btnFly">LAUNCH</button>
+      <button class="btn" id="btnCompGo" hidden>START</button>
     </div>
   </div>
 </div>

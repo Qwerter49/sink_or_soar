@@ -2,6 +2,15 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 462r (2026-12-22): competition page
+
+DEV Builds 459 to 462 on top of 458r, at Jay's word after trying them.
+
+- The USA card now offers two choices: COMPETITION (red) and CUSTOM FLIGHT (site, flight type, glider and wind, as before).
+- Competition has its own page: where your competition stands, class, site and glider picks, the other pilots, restart, and a short "how it works".
+- Its start button sits in the bottom bar and reads START, CONTINUE, NEW or FINISH.
+- Milk Run and Lookout race mode stay off.
+
 ## Build 458r (2026-12-22): aerotow
 
 DEV Builds 457 and 458 on top of 456r, at Jay's word after trying them.

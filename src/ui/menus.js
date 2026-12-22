@@ -95,7 +95,7 @@
         const C = CLS[cls], cs = SW.comps[C.comp];
         radioGroup($('tasks'), [...C.list.filter(modeOK).map(k => ({ key: k, name: SHORT(MODE_NAME(k)), sub: taskSub(k).replace(' · no Stunt Wing', '') })),
           ...SW.MILK.filter(modeOK).map(k => ({ key: k, name: 'Milk run', sub: SW.xc.tasks[k].task.menu })), // (Jay, 2026-12-14: a task, not a mode)
-          ...(modeOK(C.comp) ? [{ key: C.comp, name: 'Competition', sub: cs.done() ? 'finished' : cs.day ? `day ${cs.day + 1} of ${cs.nDays()}` : `${cs.nDays()} days, scores add up` }] : [])], 'task', mode, pickMode);
+        ], 'task', mode, pickMode); // (Build 460: competitions moved to their own page, USA > COMPETITION)
       }
     }
     if (cp) {
@@ -328,9 +328,10 @@
     menuSync();
   }
   function menuSync() {
+    if ((menuPg === 'home' || menuPg === 'comp') && SW._compReady) refreshComp();
     const st = stepList(), i = st.indexOf(menuPg), inStep = i >= 0;
-    $('stepBar').hidden = !(inStep || menuPg === 'settings');
-    $('btnFly').hidden = !(inStep && i === st.length - 1); $('btnStepNext').hidden = !inStep || i === st.length - 1;
+    $('stepBar').hidden = !(inStep || menuPg === 'settings' || menuPg === 'comp');
+    $('btnFly').hidden = !(inStep && i === st.length - 1); $('btnCompGo').hidden = menuPg !== 'comp'; // (Build 461: the competition's start sits where LAUNCH does) $('btnStepNext').hidden = !inStep || i === st.length - 1;
     $('btnStepBack').textContent = menuPg === 'settings' ? 'DONE' : 'BACK';
     $('stepDots').textContent = inStep ? `STEP ${i + 1} OF ${st.length}` : '';
     ['type', 'task', 'gear'].forEach(k => { const e = document.querySelector(`#menuCard [data-page=${k}] .eyebrow`), j = st.indexOf(k); if (e && j >= 0) e.textContent = `STEP ${j + 1} OF ${st.length}`; });
@@ -345,7 +346,89 @@
     if (!(from === 'site' || from === 'type' || (from === 'task' && box === 'tasks'))) return;
     setTimeout(() => { const st = stepList(), i = st.indexOf(menuPg); if (menuPg === from && i >= 0 && i < st.length - 1) menuPage(st[i + 1]); }, 140);
   }, true);
-  $('btnSim').addEventListener('click', () => menuPage('site'));
+  /* Competition page (Jay, Build 459: comps are "the highlight feature"; Build 460: "it should just be a second option for flying USA.
+     Competition, or custom flight ... flesh it out, explain the comp more clearly and slightly larger"). The USA card offers COMPETITION
+     (this page) or CUSTOM FLIGHT (the steps: site, flight type, task, glider and wind; competitions are no longer in its task row). Each
+     site keeps its own sport and open competitions (src/modes/comp.js); this page reads them, picks class, site and glider, and starts or
+     continues one with the same calls as before (pickMode 'comp' / 'comps', ensureWorld, beginCountdown). A finished one starts afresh
+     only when the new one is flown (beginCountdown); RESTART (two taps) clears one under way, as the old COMP row did. */
+  const COMP_KEY = { open: 'comp.v1', sport: 'comp.sport.v1' }, COMP_SITES = ['lookout', 'hensons'], COMP_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
+  const compRaw = (w, c) => { try { const v = JSON.parse(localStorage.getItem(w === 'lookout' ? COMP_KEY[c] : `${COMP_KEY[c]}.${w}`)); return v && Array.isArray(v.days) ? v : null; } catch (e) { return null; } };
+  const compN = (w, c) => { const t = (SW.worlds[w] && SW.worlds[w].xcTasks) || {}; return (c === 'open' ? SW.OPEN : SW.SPORT).filter(k => k in t).length; };
+  const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  function compInfo(w, c) {
+    const r = compRaw(w, c), n = compN(w, c), day = r ? r.day : 0, t = new Map();
+    if (r) for (const d of r.days) for (const x of d.rows) t.set(x.name, (t.get(x.name) || 0) + x.pts);
+    const tot = [...t].sort((a, b) => b[1] - a[1]), i = tot.findIndex(x => x[0] === 'YOU');
+    return { n, day, started: day > 0, done: n > 0 && day >= n, place: i >= 0 ? i + 1 : 0, pts: i >= 0 ? tot[i][1] : 0, of: tot.length, lead: tot[0] ? tot[0] : null, out: !!(r && r.out && r.out.includes('YOU')) };
+  }
+  const compName = (w, c) => `${c === 'open' ? 'Open' : 'Sport'} class at ${SW.worlds[w] ? SW.worlds[w].name : w}`;
+  const compSel = (() => { // the saved pick, else one under way (this site first), else this site and class
+    const s = (store.get('compSel') || '').split(':');
+    const sel = COMP_SITES.includes(s[0]) && COMP_KEY[s[1]] ? { w: s[0], c: s[1] } : (COMP_SITES.flatMap(w => ['sport', 'open'].map(c => ({ w, c }))).sort((a, b) => (b.w === worldKey) - (a.w === worldKey))
+      .find(x => { const i = compInfo(x.w, x.c); return i.started && !i.done; }) || { w: COMP_SITES.includes(worldKey) ? worldKey : 'lookout', c: xcCls });
+    sel.g = COMP_GL[sel.c].includes(s[2]) ? s[2] : COMP_GL[sel.c].includes(GL.key) ? GL.key : COMP_GL[sel.c][0];
+    return sel;
+  })();
+  const compSave = () => store.set('compSel', `${compSel.w}:${compSel.c}:${compSel.g}`);
+  function compLine(i) {
+    if (!i.n) return 'No competition at this site for this class.';
+    if (i.done) return `Finished${i.place ? `: you placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : ''}. NEW starts a new competition from day 1.`;
+    if (!i.started) return `${i.n} days, one task a day. Not started yet: START flies day 1.`;
+    if (i.out) return `Day ${i.day} of ${i.n} flown. You are out injured: FINISH lets the others fly the last days and shows the final results.`;
+    const lead = i.place > 1 && i.lead ? ` ${i.lead[0]} leads with ${fmtN(i.lead[1])}.` : i.place === 1 ? ' You lead.' : '';
+    return `Day ${i.day} of ${i.n} flown. You are ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points.${lead} CONTINUE flies day ${i.day + 1}.`;
+  }
+  const compShort = x => (x.started && !x.done ? `day ${x.day + 1} of ${x.n} next` : x.done ? 'finished' : `${x.n} days`);
+  function compHowText() {
+    const nS = compN(compSel.w, 'sport'), nO = compN(compSel.w, 'open'), site = SW.worlds[compSel.w] ? SW.worlds[compSel.w].name : '';
+    return [
+      `<b>Several days, one task a day.</b> At ${site} the sport competition has ${nS} days and the open one ${nO}. Each site and class keeps its own competition, saved on this device, so you can stop after any day and come back.`,
+      `<b>A task</b> is a cross-country course: launch, fly round the turnpoints in order and reach goal.`,
+      `<b>You fly against 10 other pilots</b>, from strong to new, who launch with you and race the same task.`,
+      `<b>Points for the day:</b> 0.3 for every metre of the task you make good, 2,500 for each turnpoint, 5,000 for reaching goal plus a speed bonus (1,500 at the task's reference time, up to 3,000 if faster), 1,000 for every pilot you beat, and up to 600 for a good landing close to the spot.`,
+      `<b>Points add up.</b> The day's points go onto everyone's total. The day's top scorer launches first the next day. Highest total after the last day wins.`,
+      `<b>The wind is the day's own.</b> Three days in four bring weak or medium wind, the rest calm or strong, and it stays the same if you fly that day again.`,
+      `<b>Crashes:</b> a hard landing costs points. A crash that injures you scores nothing that day and ends your competition; the other pilots fly the remaining days.`,
+      `<b>Classes:</b> Sport class flies the Falcon 4 or the Sport 3 on the sport tasks. Open class flies the Litespeed RX on the longer open tasks.`
+    ].map(t => `<li>${t}</li>`).join('');
+  }
+  let compArm = 0;
+  function refreshComp() {
+    const i = compInfo(compSel.w, compSel.c);
+    if (!COMP_GL[compSel.c].includes(compSel.g)) compSel.g = COMP_GL[compSel.c][0];
+    radioGroup($('compCls'), ['sport', 'open'].map(c => ({ key: c, name: c === 'open' ? 'Open class' : 'Sport class', sub: compShort(compInfo(compSel.w, c)) })), 'ccls', compSel.c, k => { compSel.c = k; compSave(); refreshComp(); });
+    radioGroup($('compSite'), COMP_SITES.filter(w => SW.worlds[w]).map(w => ({ key: w, name: SW.worlds[w].name, sub: compShort(compInfo(w, compSel.c)) })), 'csite', compSel.w, k => { compSel.w = k; compSave(); refreshComp(); });
+    radioGroup($('compGl'), COMP_GL[compSel.c].map(k => ({ key: k, name: GLIDERS[k].name, sub: GLIDERS[k].sub })), 'cgl', compSel.g, k => { compSel.g = k; compSave(); });
+    $('compHead').textContent = compName(compSel.w, compSel.c);
+    $('compState').textContent = compLine(i);
+    { const [t, a] = !i.started ? ['START', 'Start the competition, day 1'] : i.done ? ['NEW', 'Start a new competition, day 1'] : i.out ? ['FINISH', 'Finish the competition: the others fly the last days'] : ['CONTINUE', `Continue the competition, day ${i.day + 1}`];
+      $('btnCompGo').textContent = t; $('btnCompGo').setAttribute('aria-label', a); } // (Jay, Build 462: short labels so it fits the bottom bar; the box above says what it does)
+    $('btnCompGo').disabled = !i.n;
+    const others = COMP_SITES.flatMap(w => ['sport', 'open'].map(c => ({ w, c }))).filter(x => !(x.w === compSel.w && x.c === compSel.c) && SW.worlds[x.w]).filter(x => { const j = compInfo(x.w, x.c); return j.started && !j.done; });
+    $('compOthers').textContent = others.length ? 'Also under way: ' + others.map(x => `${compName(x.w, x.c)}, day ${compInfo(x.w, x.c).day + 1} next`).join('; ') + '.' : '';
+    const rr = $('compRestartRow'); rr.innerHTML = '';
+    if (i.started && !i.done) {
+      const b = document.createElement('button'); b.className = 'opt'; b.id = 'btnCompRestart2';
+      b.innerHTML = `<span class="opt-t">${compArm > performance.now() ? 'TAP AGAIN TO RESTART' : 'Restart this competition'}</span><span class="opt-s">back to day 1, totals cleared</span>`;
+      b.addEventListener('click', () => {
+        if (compArm > performance.now()) { compArm = 0; compSetup(); SW.comp.reset(); E.setMode(mode); resetRun(); refreshMenu(); drawModes(); showFlash('COMPETITION RESTARTED', false); refreshComp(); return; }
+        compArm = performance.now() + 3000; refreshComp(); setTimeout(() => { if (compArm && compArm <= performance.now()) { compArm = 0; if (menuPg === 'comp') refreshComp(); } }, 3100);
+      });
+      rr.append(b);
+    }
+    $('compHow').innerHTML = compHowText();
+    const h = compInfo(compSel.w, compSel.c); $('compSub').textContent = h.started && !h.done ? `${compName(compSel.w, compSel.c)}: day ${h.day + 1} next` : 'a task a day, points add up';
+  }
+  function compSetup() { if (worldKey !== compSel.w) switchWorld(compSel.w); pickMode(compSel.c === 'open' ? 'comp' : 'comps'); if (gliderOK(compSel.g) && GL.key !== compSel.g) { applyGlider(compSel.g); refreshMenu(); } compSave(); }
+  $('btnCompGo').addEventListener('click', () => {
+    if (state === 'loading') return;
+    compSetup(); const perm = enableSensors(); initAudio(); tryFullscreen(); requestWake();
+    perm.then(() => ensureWorld(() => { if (SW.compFinish && SW.compFinish()) return; beginCountdown(); })); // (out injured: the others fly the last days first, as on the results screen)
+  });
+  $('btnComp').addEventListener('click', () => { refreshComp(); menuPage('comp'); });
+  SW._compReady = true; refreshComp();
+  $('btnSim').addEventListener('click', () => { if (isComp()) pickMode(CLS[xcCls].list.find(modeOK) || 'free'); menuPage('site'); }); // (custom flight: competitions live on their own page now)
   $('btnFlyLast').addEventListener('click', () => $('btnFly').click());
   $('btnSettings').addEventListener('click', () => menuPage('settings'));
   $('btnHudMenu').addEventListener('click', () => { drawHudOpts(); menu.hidden = true; $('hudSet').hidden = false; });
