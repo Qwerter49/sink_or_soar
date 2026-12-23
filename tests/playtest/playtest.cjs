@@ -126,9 +126,16 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', save
   vm.runInThisContext(fs.readFileSync(skyFile, 'utf8'), { filename: 'Sky.js' });
 
   /* ---------- The game's own scripts, in the page's order ---------- */
-  for (const [, attrs, code] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
+  /* The world loads with the page here, as on a computer, also with the phone's graphics: these scripts start in the air of a built world.
+     (On a real phone it loads at launch: src/world/world-files.js; tests/phone-menu.cjs tests that.) */
+  const scripts = page => [...page.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].map(([, attrs, code]) => [attrs, code]);
+  const queue = scripts(html);
+  doc.write = written => queue.unshift(...scripts(written)); // a script that writes script tags: they run next
+  while (queue.length) {
+    const [attrs, code] = queue.shift();
     const src = (attrs.match(/src="([^"]+)"/) || [])[1];
     if (src && !src.startsWith('src/')) continue; // three.js and Sky.js: loaded above
+    if (src) g.SW_STILL_MENU = false; // (set by the page's own start-up script, before the first file)
     try {
       vm.runInThisContext(src ? fs.readFileSync(path.join(root, src), 'utf8') : code, { filename: src || 'index.html' });
     } catch (e) {

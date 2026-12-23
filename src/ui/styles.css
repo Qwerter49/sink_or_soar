@@ -449,11 +449,55 @@ button:focus-visible {
   background: rgba(10, 22, 40, 0.72);
   z-index: 5;
 }
-#loading div {
+.loadTitle {
   font-weight: 800;
   font-style: italic;
   font-size: 32px;
   letter-spacing: 0.08em;
+}
+/* Loading screen on phones (src/ui/loading-screen.js): the step, its bar and the buttons under the title. */
+.loadBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  width: min(420px, calc(100vw - 48px));
+  text-align: center;
+}
+#loadBar {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 4px;
+  overflow: hidden;
+}
+#loadBar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--red);
+}
+.loadStep {
+  margin: 0;
+  min-height: 2.6em; /* two lines: the text below the bar changes without moving the rest */
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.sw-still #loading {
+  background: rgba(10, 22, 40, 0.93); /* the menu is still behind it: dark enough that its text doesn't compete */
+}
+/* The picture behind the menus on phones (src/app/still-menu.js), cut for each way of holding the phone. Computers never show it, so they
+   never download it. The colour is the picture's sky, for the moment before it arrives. */
+#still {
+  position: fixed;
+  inset: 0;
+  background: #6f9bd0 url(pictures/menu-wide.jpg) center / cover no-repeat;
+}
+@media (orientation: portrait) {
+  #still {
+    background-image: url(pictures/menu-tall.jpg);
+  }
 }
 
 /* Vario */

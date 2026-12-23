@@ -373,7 +373,7 @@ const CRASH = (() => {
     warm = true;
     try {
       puff(camera.position, 1);
-      const r = renderer;
+      const r = E.renderer;
       for (const p of puffs) {
         p.s.visible = true;
         p.s.material.opacity = 0;

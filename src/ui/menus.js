@@ -11,8 +11,7 @@
 const menu = $('menu'),
   pauseMenu = $('pauseMenu'),
   result = $('result'),
-  count = $('count'),
-  loading = $('loading');
+  count = $('count');
 function radioGroup(container, items, attr, current, onPick) {
   container.innerHTML = '';
   items.forEach(it => {
@@ -387,11 +386,12 @@ function refreshMenu() {
   const tagEl = $('pScore').querySelector('.tag');
   if (tagEl) tagEl.textContent = xcMode() && !ffOn() ? 'DISTANCE' : 'SCORE';
 }
-/* Picking a site only changes the menu (task list from the world's data, no 3D). The world is built once, at LAUNCH (ensureWorld). */
+/* Picking a site only changes the menu (task list from the world's data, no 3D). The world is built once, at LAUNCH (ensureWorld).
+   SW.menuWorld: the picked site while it is not the one that is built. On phones that is also so at start-up, when none is. */
 function switchWorld(k) {
   worldKey = k;
   store.set('world', k);
-  if (k === E.world.key) {
+  if (E.world && k === E.world.key) {
     SW.menuWorld = null;
     SW.xc.unpreview();
   } else {
@@ -405,36 +405,88 @@ function switchWorld(k) {
   drawModes();
   refreshMenu();
 }
-function ensureWorld(cb) {
+/* Have the picked site's world ready, then call cb (which launches, or opens the flight analysis). At once when it is already built.
+   Otherwise the loading screen shows and, in order:
+     1. phones, the first time: the world files are downloaded, then run (src/world/world-files.js), with a progress bar and BACK;
+     2. the milk run's map data, the first time a milk run is flown (DEV);
+     3. the world is built (E.loadWorld). That blocks the page for some seconds, so the screen says so before it starts.
+   When something fails the loading screen says what, with TRY AGAIN and BACK. onBack: anything the caller must put back on BACK. */
+function ensureWorld(cb, onBack) {
   const milk = SW.MILK.includes(mode);
-  if (!SW.menuWorld && SW.milkMap.on === milk) {
+  if (E.world && !SW.menuWorld && SW.milkMap.on === milk) {
     cb();
     return;
   }
-  state = 'loading';
-  loading.hidden = false;
-  $('loadingW').textContent = SW.worlds[worldKey].name.toUpperCase();
-  setTimeout(
-    () =>
-      SW.milkMap.want(milk, () => {
-        // (the milk run's map data first, the first time)
-        SW.menuWorld = null;
-        SW.xc.real = null;
-        E.loadWorld(worldKey);
-        if (!modeOK(mode)) {
-          mode = 'free';
-          store.set('mode', mode);
-        }
-        E.setMode(mode);
-        resetRun();
-        drawModes();
-        refreshMenu();
-        loading.hidden = true;
-        state = 'menu';
-        cb();
-      }),
-    40
-  );
+  const site = SW.worlds[worldKey].name,
+    before = state; // 'menu', or the results screen's state when a competition moves to the other site
+  const pause = ms => new Promise(done => setTimeout(done, ms)); // (40 ms: enough for the screen to draw what it was just told)
+
+  function back() {
+    SW.worldFiles.stop();
+    loadingScreen.close();
+    state = before;
+    if (onBack) onBack();
+    stillMenu.hush();
+  }
+  const files = () =>
+    SW.worldFiles.get({
+      download(part) {
+        loadingScreen.cancelable(back);
+        loadingScreen.step(`Step 1 of 3: downloading the map, ${Math.floor(100 * part)}%`, part);
+      },
+      run(done, all) {
+        loadingScreen.cancelable(null);
+        loadingScreen.step(`Step 2 of 3: unpacking the map, ${done + 1} of ${all}`, done / all);
+      }
+    });
+  function build() {
+    SW.menuWorld = null;
+    SW.xc.real = null;
+    E.loadWorld(worldKey);
+    if (!modeOK(mode)) {
+      mode = 'free';
+      store.set('mode', mode);
+    }
+    E.setMode(mode);
+    resetRun();
+    drawModes();
+    refreshMenu();
+  }
+  function failed(e) {
+    if (e.why === 'stopped') return; // BACK was pressed
+    console.error(e);
+    SW.menuWorld = worldKey; // still to be built
+    SW.xc.preview(SW.worlds[worldKey]);
+    loadingScreen.failed(
+      e.why === 'download'
+        ? 'The map did not finish downloading. Check your signal and try again; what has arrived is kept.'
+        : !E.renderer
+          ? 'This browser could not start the 3D view. Close other tabs or apps and try again.'
+          : 'The mountain could not be built. Try again, or reload the page.',
+      start,
+      back
+    );
+  }
+  async function start() {
+    const firstTime = !SW.worldFiles.ready();
+    state = 'loading';
+    loadingScreen.open(site);
+    await pause(40);
+    try {
+      await files();
+      if (firstTime) loadingScreen.step('Step 3 of 3: building the mountain. The screen stands still for a few seconds.', 1);
+      if (firstTime) await pause(40);
+      await new Promise(done => SW.milkMap.want(milk, done));
+      build();
+    } catch (e) {
+      failed(e);
+      return;
+    }
+    loadingScreen.close();
+    state = 'menu';
+    cb();
+  }
+  start();
 }
 
 const CAUSE = {

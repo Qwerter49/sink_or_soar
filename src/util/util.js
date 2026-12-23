@@ -7,6 +7,8 @@
   const SW = (window.SW = window.SW || {});
   SW.worlds = SW.worlds || {};
   SW.PHONE = window.SW_PROFILE === 'phone'; // the lighter phone build (tools/build-phone.mjs sets it): see docs/PERFORMANCE.md
+  // A still picture behind the menus and no world until a flight is launched: phones and tablets (index.html decides; src/app/still-menu.js).
+  SW.STILL_MENU = !!window.SW_STILL_MENU;
   // thermalFallout (2026-12-22: "hold back the thermals throwing you out from turbulence. That needs to be tested"): off unless a page sets
   // window.SW_FEATURES = { thermalFallout: true } (DEV does). Off = no fall-out rough patch for you or the other pilots, as in Build 476.
   // milkRun ("remove milk run from the production build"): off unless a page sets window.SW_FEATURES = { milkRun: true }

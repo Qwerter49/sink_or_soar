@@ -95,7 +95,7 @@ function analBtn(go) {
     b.disabled = true;
     b.title = 'Load this site from the menu first to see the flight over it';
   }
-  b.addEventListener('click', go);
+  b.addEventListener('click', () => ensureWorld(go)); // (phones: the site is loaded first if no flight has done that yet)
   return b;
 }
 function cell(text, cls) {
@@ -166,6 +166,7 @@ function beginCountdown() {
   count.hidden = true;
   $('btnEnd').hidden = racing();
   state = 'ready';
+  stillMenu.wake(); // phones: the frame loop stood still on the menu
   hintShown = false; // stand at the start; a tap starts the run (src/sim/launch.js)
   beep(520, 0.1, 0.12);
   if (SW.towOn && SW.towOn() && !SW._towing && typeof startAirborne === 'function') {

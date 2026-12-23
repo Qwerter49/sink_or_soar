@@ -18,6 +18,8 @@ jobs:
         run: node tools/check.mjs
       - name: Dev site (the dev copy never touches the game's saves)
         run: node tests/dev-site.cjs
+      - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
+        run: node tests/phone-menu.cjs
       - name: Smoke (load the whole page headless, fly a launch on each glider)
         run: node tests/smoke.cjs
       - name: Controls (scripted flights match the golden traces)

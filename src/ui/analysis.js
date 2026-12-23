@@ -561,6 +561,7 @@ function startAnalysis() {
   AN.A = analyse();
   AN.prev = state;
   state = 'analysis';
+  stillMenu.wake(); // phones: the frame loop stood still on the menu
   AN.on = true;
   AN.play = false;
   AN.t = FLOG.pts[0].t;

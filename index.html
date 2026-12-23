@@ -49,7 +49,15 @@
 </div>
 
 <div id="count" hidden><div id="countN">3</div><div id="countS">GET READY TO RUN</div></div>
-<div id="loading"><div>BUILDING <span id="loadingW">WORLD</span></div></div>
+<!-- Phones: the picture behind the menus while no world is running (src/app/still-menu.js). -->
+<div id="still" hidden></div>
+<!-- The loading screen (src/ui/loading-screen.js). The step, the bar and the buttons show only where there is something to wait for (phones). -->
+<div id="loading"><div class="loadBox">
+  <div class="loadTitle"><span id="loadingVerb">BUILDING</span> <span id="loadingW">WORLD</span></div>
+  <div id="loadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+  <p class="loadStep" id="loadStep" aria-live="polite" hidden></p>
+  <div class="row" id="loadBtns" hidden><button class="btn" id="btnLoadRetry" hidden>TRY AGAIN</button><button class="btn ghost" id="btnLoadBack">BACK</button></div>
+</div></div>
 
 <div class="overlay" id="menu">
   <div class="card" id="menuCard">
@@ -300,18 +308,18 @@
       if (!pick) pick = localStorage.getItem('groundhorny.profile');
     }
   } catch (e) { /* storage blocked: automatic pick */ }
-  if (pick !== 'phone' && pick !== 'full') {
-    const mm = q => !!(window.matchMedia && matchMedia(q).matches);
-    const touchOnly = mm('(pointer:coarse)') && !mm('(any-pointer:fine)');
-    const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
-    pick = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
-  }
-  // (DEV: what this device gets when nothing is picked)
-  window.SW_AUTO_PROFILE = (() => {
-    const mm = q => !!(window.matchMedia && matchMedia(q).matches);
-    return (mm('(pointer:coarse)') && !mm('(any-pointer:fine)')) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
-      /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
-  })();
+  // What this device is, whatever graphics are picked: 'phone' for a phone or tablet, 'full' for a computer.
+  const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+  const touchOnly = mm('(pointer:coarse)') && !mm('(any-pointer:fine)');
+  const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  const device = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
+  window.SW_AUTO_PROFILE = device; // (the DEV screen names it: AUTO)
+  if (pick !== 'phone' && pick !== 'full') pick = device;
+  /* Phones: the menu shows a still picture, and the world is downloaded and built when a flight is launched (src/world/world-files.js,
+     src/app/still-menu.js). On for every phone and tablet, also one flying on PC graphics, and for the phone graphics on a computer
+     (?gfx=phone), so it can be tried there. */
+  window.SW_STILL_MENU = device === 'phone' || pick === 'phone';
+  if (window.SW_STILL_MENU) document.documentElement.classList.add('sw-still');
   if (pick === 'phone') { window.SW_PROFILE = 'phone'; document.documentElement.classList.add('sw-phone'); }
 })();
 </script>
@@ -339,29 +347,10 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { milkRun: true, th
 <script src="src/world/engine-world.js"></script>
 <script src="src/world/ridge-lift.js"></script>
 <script src="src/world/canopy.js"></script>
-<script src="src/world/worlds/lookout-data.js"></script>
-<script src="src/world/worlds/region-data.js"></script>
-<script src="src/world/worlds/lookout-hidem.js"></script>
-<script src="src/world/worlds/lookout-hidem2.js"></script>
 <script src="src/world/worlds/milk-map.js"></script>
-<script src="src/world/worlds/lookout-lz.js"></script>
-<script src="src/world/worlds/open-data/lookout-detail.js"></script>
-<script src="src/world/worlds/open-data/cloudland-detail.js"></script>
-<script src="src/world/worlds/open-data/covenant-detail.js"></script>
-<script src="src/world/worlds/open-data/pointpark-detail.js"></script>
-<script src="src/world/worlds/open-data/backl-detail.js"></script>
-<script src="src/world/worlds/open-data/backs-detail.js"></script>
-<script src="src/world/worlds/open-data/backm-detail.js"></script>
-<script src="src/world/worlds/open-data/backn-detail.js"></script>
-<script src="src/world/worlds/lookout.js"></script>
-<script src="src/world/worlds/open-data/hvalley-detail.js"></script>
-<script src="src/world/worlds/open-data/hridge-detail.js"></script>
-<script src="src/world/worlds/open-data/hlaunch-detail.js"></script>
-<script src="src/world/worlds/hensons-data.js"></script>
-<script src="src/world/worlds/hensons-lz-data.js"></script>
-<script src="src/world/worlds/hensons.js"></script>
-<script src="src/world/worlds/joined.js"></script>
-<script src="src/world/worlds/milk-run.js"></script>
+<!-- Lookout and Henson's Gap, with their map data (25 files, listed in world-files.js). Computers load them right here; phones load a small
+     summary of the sites for the menus, and the files themselves when a flight is launched. -->
+<script src="src/world/world-files.js"></script>
 <script src="src/render/gfx.js"></script>
 <script src="src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
@@ -401,6 +390,8 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { milkRun: true, th
 <script src="src/render/crash-fx.js"></script>
 <script src="src/modes/highlights.js"></script>
 <script src="src/render/drone-cam.js"></script>
+<script src="src/ui/loading-screen.js"></script>
+<script src="src/app/still-menu.js"></script>
 <script src="src/app/version.js"></script>
 <script src="src/app/main-loop.js"></script>
 

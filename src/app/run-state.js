@@ -124,6 +124,7 @@ function resetRun() {
     }
     wind.rollDay(lv, SW.MILK.includes(mode)); // the day's wind direction: sometimes cross (not the milk run: straight in, the owner)
   }
+  if (!E.world) return; // phones before the first launch: there is no world to stand in yet; ensureWorld (menus.js) calls this again
   {
     const milk = SW.MILK.includes(mode);
     SW.gfx.lite(milk);

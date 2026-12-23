@@ -1,0 +1,49 @@
+/* Writes src/world/worlds/site-cards.js: what the phone menu needs to know about Lookout and Henson's Gap before their maps are loaded
+   (names, texts, launch point and cross-country courses), and the size of each world file, for the loading screen's progress.
+   Run it after changing a site's texts or courses, or any world file:  node tools/make-site-cards.cjs   (needs `npm install` first)
+   tests/phone-menu.cjs fails when the file no longer matches the real sites.
+   Uses: tests/harness.cjs (loads the real sites in Node). */
+'use strict';
+const fs = require('fs'),
+  path = require('path');
+const root = path.join(__dirname, '..');
+
+/* The cards, read from the loaded sites. H: the page from tests/harness.cjs. */
+function makeCards(H) {
+  const metres = v => Math.round(v * 10) / 10;
+  const point = p => ({ x: metres(p.x), z: metres(p.z), r: p.r, name: p.name });
+  const cards = {};
+  for (const key of ['lookout', 'hensons']) {
+    const w = H.run(`SW.worlds.${key}`),
+      { name, sub, tag, blurb, cloudBase, race } = w;
+    H.run('wind.level = 2'); // the launch point moves a few metres with the wind; Medium is the middle
+    const card = (cards[key] = { key, name, sub, tag, blurb, cloudBase, race, start: { x: w.start.x, z: metres(w.start.z) }, xcTasks: {} });
+    for (const [k, t] of Object.entries(w.xcTasks)) {
+      // The milk run's course is only known on the joined map; the menu makes its own line for it (X.preview in src/modes/xc.js).
+      if (k === 'milk') card.xcTasks.milk = {};
+      else card.xcTasks[k] = { ...t, tps: t.tps.map(point), goal: point(t.goal) };
+    }
+  }
+  return JSON.parse(JSON.stringify(cards)); // (drops what is undefined, as the file does)
+}
+const fileSizes = H => Object.fromEntries(H.run('SW.worldFiles.list').map(f => [f, fs.statSync(path.join(root, f)).size]));
+
+const HEADER = `/* Made by tools/make-site-cards.cjs: do not edit by hand, run it again instead.
+   On phones the menu works before any map is loaded (src/world/world-files.js). Until then these cards stand in for the two sites: what the
+   menu shows (names, texts, courses with their turnpoints in metres), nothing that can be flown. The real sites (lookout.js, hensons.js)
+   take their place in SW.worlds when they load. SW.worldFileSizes: bytes of each world file, for the loading screen's progress.
+   Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
+`;
+module.exports = { makeCards, fileSizes };
+if (require.main === module) {
+  const H = require('../tests/harness.cjs')();
+  if (H.errors.length) throw new Error(H.errors.join('\n'));
+  const file = path.join(root, 'src/world/worlds/site-cards.js');
+  fs.writeFileSync(
+    file,
+    HEADER +
+      `'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\n` +
+      `Object.assign(SW.worlds, ${JSON.stringify(makeCards(H), null, 2)});\n`
+  );
+  console.log(`${path.relative(root, file)}: ${fs.statSync(file).size} bytes`);
+}

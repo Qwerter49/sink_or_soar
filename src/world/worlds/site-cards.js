@@ -1,0 +1,3 @@
+SW.worldFileSizes={};
+Object.assign(SW.worlds,{lookout:{key:'lookout',name:'Lookout',sub:'s',tag:'T',blurb:'b',cloudBase:1829,start:{x:0,z:-85},xcTasks:Object.fromEntries(['xc','xco','xcp','xcs','xcr','xct','xs2','xs3','xs4','xs5','xs7','xs8','xs9','xc7','xc8','xc9'].map(k=>[k,{name:k,sub:'sub',ref:900,tps:[{x:800,z:-100,r:200,name:'COVENANT'}],goal:{x:0,z:-1500,r:150,name:'G'}}]))},
+hensons:{key:'hensons',name:'Henson',sub:'s',tag:'T',blurb:'b',cloudBase:1829,start:{x:0,z:-85},xcTasks:Object.fromEntries(['xc','xco','xcp','xcs','xcr','xct','xcn','xs2','xs3','xs4','xs5','xs6','xs7','xc7'].map(k=>[k,{short:'S '+k,name:k,sub:'sub',ref:900,tps:[{x:800,z:-100,r:200,name:'A'}],goal:{x:0,z:-1500,r:150,name:'G'}}]))}});

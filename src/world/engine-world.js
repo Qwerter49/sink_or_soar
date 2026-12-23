@@ -17,24 +17,43 @@
   // Phone build (SW.PHONE, 2026-12-14 lag pass): no logarithmic depth. It writes depth per pixel, which turns off the GPU's early depth test, so
   // every hidden pixel (ground under trees and canopy) was fully shaded: ~19% of the frame. Its job (no flicker from 0.3 m to 40 km) is done on
   // the phone by a 1 m near plane in the chase cam (camera.js keeps 0.3 m for the helmet cam).
-  const renderer = new THREE.WebGLRenderer({
-    canvas,
-    antialias: true,
-    powerPreference: 'high-performance',
-    logarithmicDepthBuffer: SW.FEAT.logDepth
-  });
   const MOBILE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1.25 : 1.5));
-  renderer.outputEncoding = THREE.sRGBEncoding;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  const MAX_ANISO = renderer.capabilities.getMaxAnisotropy();
+  /* The renderer (the browser's 3D picture, and the graphics memory behind it) is made by startRenderer(): at start-up where the menu has the
+     live world behind it, and only when the first world is built where the menu shows a still picture (SW.STILL_MENU, util.js). Until then
+     E.renderer is null, so code that can run on the menu must check it. Throws when the browser can't show 3D. */
+  let renderer = null;
+  function startRenderer() {
+    if (renderer) return;
+    const r = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      powerPreference: 'high-performance',
+      logarithmicDepthBuffer: SW.FEAT.logDepth
+    });
+    r.setPixelRatio(Math.min(window.devicePixelRatio || 1, MOBILE ? 1.25 : 1.5));
+    r.outputEncoding = THREE.sRGBEncoding;
+    r.toneMapping = THREE.ACESFilmicToneMapping;
+    r.shadowMap.enabled = true;
+    r.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer = r;
+    const most = r.capabilities.getMaxAnisotropy();
+    for (const t of waitingTextures.splice(0)) t.anisotropy = most;
+    if (SW.gfx) SW.gfx.setQuality(SW.gfx.quality); // the picked quality's resolution, which waited for the renderer
+  }
+  /* The sharpest filtering this graphics chip has, for textures seen at a slant (ground, signs). The chip's limit is known only once there is
+     a renderer, so textures made before that wait in a list. */
+  const waitingTextures = [];
+  const sharpen = t => {
+    if (renderer) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    else waitingTextures.push(t);
+    return t;
+  };
+  if (!SW.STILL_MENU) startRenderer();
   const scene = new THREE.Scene();
   scene.fog = new THREE.FogExp2(0xffffff, 0.00006);
   const camera = new THREE.PerspectiveCamera(65, 1, 0.3, 40000);
   function resize() {
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    if (renderer) renderer.setSize(window.innerWidth, window.innerHeight, false);
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
   }
@@ -117,8 +136,7 @@
     draw(cv.getContext('2d'), w, h);
     const t = new THREE.CanvasTexture(cv);
     if (srgb) t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = MAX_ANISO;
-    return t;
+    return sharpen(t);
   }
   const shared = t => {
     t.swShared = true;
@@ -1348,6 +1366,7 @@
   }
 
   function loadWorld(key) {
+    startRenderer(); // (only the first world on a phone: see startRenderer)
     if (worldGroup) disposeGroup(worldGroup);
     world = SW.worlds[key];
     SW.cloudShade.clear();
@@ -1527,15 +1546,16 @@
     SUN_DIR
   };
 
+  Object.defineProperty(E, 'renderer', { get: () => renderer });
   Object.assign(E, {
-    renderer,
+    startRenderer,
+    sharpen,
     scene,
     camera,
     sun,
     SUN_DIR,
     skyObj,
     gradSky,
-    MAX_ANISO,
     canvasTex,
     loadWorld,
     setMode,
