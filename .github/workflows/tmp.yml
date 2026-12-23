@@ -1,0 +1,29 @@
+name: TmpWork
+on:
+  push:
+    branches: ['work/**']
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-node@v4
+        with: {node-version: 22}
+      - run: npm install --no-audit --no-fund
+      - run: node tools/make-site-cards.cjs
+      - run: echo CARDS; gzip -9c src/world/worlds/site-cards.js | base64 -w 0; echo
+      - run: node tools/check.mjs
+      - run: node tests/phone-menu.cjs
+        if: always()
+      - run: node tests/smoke.cjs
+        if: always()
+      - run: node tests/controls.cjs
+        if: always()
+      - run: node tests/steering.cjs | tail -3
+        if: always()
+      - name: measure
+        if: always()
+        run: |
+          git worktree add ../old a4f9f45 -f
+          for i in 1 2 3; do node --expose-gc tmpci/measure.cjs $PWD/../old; node --expose-gc tmpci/measure.cjs $PWD go; done
