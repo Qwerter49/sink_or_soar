@@ -1,0 +1,86 @@
+/* Made by tools/make-site-cards.cjs: do not edit by hand, run it again instead.
+   On phones the menu works before any map is loaded (src/world/world-files.js). Until then these cards stand in for the two sites: what the
+   menu shows (names, texts, courses with their turnpoints in metres), nothing that can be flown. The real sites (lookout.js, hensons.js)
+   take their place in SW.worlds when they load. SW.worldFileSizes: bytes of each world file, for the loading screen's progress.
+   Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
+'use strict';
+SW.worldFileSizes = {
+  "src/world/worlds/lookout-data.js": 98512,
+  "src/world/worlds/region-data.js": 164374,
+  "src/world/worlds/lookout-hidem.js": 57700,
+  "src/world/worlds/lookout-hidem2.js": 62925,
+  "src/world/worlds/lookout-lz.js": 36030,
+  "src/world/worlds/open-data/lookout-detail.js": 549260,
+  "src/world/worlds/open-data/cloudland-detail.js": 490258,
+  "src/world/worlds/open-data/covenant-detail.js": 66000,
+  "src/world/worlds/open-data/pointpark-detail.js": 107679,
+  "src/world/worlds/open-data/backl-detail.js": 196628,
+  "src/world/worlds/open-data/backs-detail.js": 55846,
+  "src/world/worlds/open-data/backm-detail.js": 46741,
+  "src/world/worlds/open-data/backn-detail.js": 81063,
+  "src/world/worlds/lookout.js": 218341,
+  "src/world/worlds/open-data/hvalley-detail.js": 173593,
+  "src/world/worlds/open-data/hridge-detail.js": 183350,
+  "src/world/worlds/open-data/hlaunch-detail.js": 115110,
+  "src/world/worlds/hensons-data.js": 206912,
+  "src/world/worlds/hensons-lz-data.js": 85580,
+  "src/world/worlds/hensons.js": 95625,
+  "src/world/worlds/joined.js": 7707,
+  "src/world/worlds/milk-run.js": 19127
+};
+Object.assign(SW.worlds, {
+  lookout: {
+    "key": "lookout",
+    "name": "Lookout",
+    "sub": "2,020 ft · 1,340 ft AGL",
+    "tag": "LOOKOUT MTN · GA",
+    "blurb": "Run down the concrete radial ramp at McCarty’s Bluff, work the lift along the sandstone brow, then glide the forested ridge past Burkhalter Gap to the flight park LZ.",
+    "cloudBase": 1829,
+    "start": {"x":0,"z":-84.9},
+    "xcTasks": {
+      "xc": {"name":"Lookout valley loop","sub":"valley loop, 10 km · no Stunt Wing","ref":900,"noStunt":true,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":-1609,"z":-198.9,"r":200,"name":"SOUTH RIDGE"},{"x":-1400,"z":-1650,"r":250,"name":"SOUTH FIELD"},{"x":1722.5,"z":-2969,"r":250,"name":"NORTH OF FOOTHILLS"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xco": {"name":"Lookout open class","sub":"Cloudland, Sand Mtn, launch, 18 km","ref":1500,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON N"},{"x":-296.8,"z":-5636.1,"r":300,"name":"SAND MOUNTAIN"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xcp": {"name":"Lookout open class: Point Park","sub":"Covenant, Point Park, valley, launch, 31 km","ref":2600,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":6543,"z":1065.4,"r":300,"name":"COVENANT COLLEGE"},{"x":15613,"z":1699.8,"r":400,"name":"POINT PARK"},{"x":4964,"z":-1610.2,"r":300,"name":"LOOKOUT VALLEY"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xcs": {"name":"Lookout open class: Sand Mountain","sub":"Sand Mtn north, centre, south, launch, 18 km","ref":1600,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":2154,"z":-8851.8,"r":300,"name":"SAND MTN NORTH"},{"x":-800,"z":-5898,"r":300,"name":"SAND MTN CENTRE"},{"x":-4092,"z":-6230.8,"r":300,"name":"SAND MTN SOUTH"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xcr": {"name":"Lookout open class: ridge north and south","sub":"north brow 3 mi, south brow 2.5 mi, launch, 18 km","ref":1500,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":3483,"z":528.1,"r":300,"name":"NORTH BROW"},{"x":-4331,"z":15.2,"r":300,"name":"SOUTH BROW"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xct": {"name":"Lookout open class: big triangle","sub":"north brow, Sand Mtn, south brow, launch, 22 km","ref":1900,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":3361,"z":457.5,"r":300,"name":"TRIANGLE NORTH"},{"x":800,"z":-8569.8,"r":300,"name":"TRIANGLE WEST · SAND MTN"},{"x":-4092,"z":-11.9,"r":300,"name":"TRIANGLE SOUTH"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xs2": {"name":"Lookout sport class: north ridge","sub":"north brow, valley north, launch, 10 km · no Stunt Wing","ref":900,"noStunt":true,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":2886,"z":324.7,"r":250,"name":"NORTH BROW"},{"x":2000,"z":-1552,"r":250,"name":"VALLEY NORTH"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xs3": {"name":"Lookout sport class: south ridge","sub":"south brow, valley south, launch, 10 km · no Stunt Wing","ref":900,"noStunt":true,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":-2904,"z":-252.6,"r":250,"name":"SOUTH BROW"},{"x":-2000,"z":-1854.9,"r":250,"name":"VALLEY SOUTH"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xs4": {"name":"Lookout sport class: valley triangle","sub":"valley north, valley south, launch, 10 km · no Stunt Wing","ref":900,"noStunt":true,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":1700,"z":-2197.4,"r":250,"name":"TRIANGLE NORTH"},{"x":-1700,"z":-2457.9,"r":250,"name":"TRIANGLE SOUTH"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xs5": {"name":"Lookout sport class: Sand Mountain hop","sub":"Sand Mtn brow, launch, 10 km · no Stunt Wing","ref":900,"noStunt":true,"base":1830,"tps":[{"x":805,"z":-72.7,"r":200,"name":"NORTH RIDGE"},{"x":-500,"z":-5596.6,"r":300,"name":"SAND MTN BROW"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xs7": {"name":"Lookout sport class: Cloudland Canyon","sub":"south brow, Cloudland Canyon, Trenton, 15 km · no Stunt Wing","ref":960,"noStunt":true,"base":1830,"tps":[{"x":-3000,"z":-247.4,"r":250,"name":"SOUTH BROW"},{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-4000,"z":-4218.5,"r":300,"name":"TRENTON"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xs8": {"name":"Lookout sport class: south valley","sub":"south brow, Cloudland brow, I-59, Trenton, 18 km · no Stunt Wing","ref":1380,"noStunt":true,"base":1830,"tps":[{"x":-3000,"z":-247.4,"r":250,"name":"SOUTH BROW"},{"x":-6800,"z":-807.2,"r":300,"name":"CLOUDLAND BROW"},{"x":-7500,"z":-4070.9,"r":300,"name":"I-59 SOUTH"},{"x":-4000,"z":-4218.5,"r":300,"name":"TRENTON"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xs9": {"name":"Lookout sport class: Cloudland and Sand Mountain","sub":"Cloudland Canyon, Sand Mtn south, 18 km · no Stunt Wing","ref":1320,"noStunt":true,"base":1830,"tps":[{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-5000,"z":-5923.2,"r":300,"name":"SAND MTN SOUTH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xc7": {"name":"Lookout open class: far south brow","sub":"Cloudland, far south brow, I-59, Trenton, 27 km","ref":2040,"base":1830,"tps":[{"x":-3000,"z":-247.4,"r":250,"name":"SOUTH BROW"},{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-12000,"z":-417.8,"r":400,"name":"FAR SOUTH BROW"},{"x":-11000,"z":-3506.8,"r":400,"name":"I-59 FAR SOUTH"},{"x":-4000,"z":-4218.5,"r":300,"name":"TRENTON"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xc8": {"name":"Lookout open class: south valley and Sand Mountain","sub":"Cloudland, I-59, Sand Mtn far south, Trenton, 27 km","ref":2160,"base":1830,"tps":[{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-9500,"z":-3871.8,"r":400,"name":"I-59 SOUTH"},{"x":-11500,"z":-6476.7,"r":400,"name":"SAND MTN FAR SOUTH"},{"x":-6500,"z":-6426.2,"r":400,"name":"SAND MTN SOUTH"},{"x":-4000,"z":-4218.5,"r":300,"name":"TRENTON"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "xc9": {"name":"Lookout open class: south triangle","sub":"Cloudland, far south brow, Sand Mtn, launch, 32 km","ref":2700,"base":1830,"tps":[{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-12500,"z":-314.8,"r":400,"name":"FAR SOUTH BROW"},{"x":-8000,"z":-6575.3,"r":400,"name":"SAND MTN SOUTH"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
+      "milk": {}
+    }
+  },
+  hensons: {
+    "key": "hensons",
+    "name": "Henson’s Gap",
+    "sub": "2,380 ft · 1,420 ft AGL",
+    "tag": "HENSON GAP · TN",
+    "blurb": "Run off the Tree Toppers’ radial ramp on Walden Ridge, work the short ridge and the house thermals over the foothills, and glide out over the Sequatchie Valley to the big field below.",
+    "cloudBase": 1829,
+    "start": {"x":0,"z":17},
+    "xcTasks": {
+      "xc": {"short":"Valley loop","name":"Henson’s sport class: valley loop","sub":"valley south, LZ fields east, launch, 11 km · no Stunt Wing","ref":900,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-1200,"z":-3000,"r":250,"name":"VALLEY SOUTH"},{"x":1200,"z":-2800,"r":250,"name":"LZ FIELDS EAST"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
+      "xs2": {"short":"Across the gap","name":"Henson’s sport class: across the gap","sub":"north spur, valley north, launch, 12 km · no Stunt Wing","ref":950,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":3000,"z":-1660,"r":250,"name":"NORTH SPUR"},{"x":1800,"z":-3000,"r":250,"name":"VALLEY NORTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
+      "xs3": {"short":"South brow","name":"Henson’s sport class: south brow","sub":"south brow, valley south-west, launch, 11 km · no Stunt Wing","ref":900,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-2400,"z":450,"r":250,"name":"SOUTH BROW"},{"x":-2600,"z":-2400,"r":250,"name":"VALLEY SW"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
+      "xs4": {"short":"Valley triangle","name":"Henson’s sport class: valley triangle","sub":"triangle north, triangle south, launch, 12 km · no Stunt Wing","ref":950,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":1600,"z":-2900,"r":250,"name":"TRIANGLE NORTH"},{"x":-1500,"z":-2900,"r":250,"name":"TRIANGLE SOUTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
+      "xs5": {"short":"Over the back","name":"Henson’s sport class: over the back","sub":"plateau, plateau east, launch, 11 km · no Stunt Wing","ref":900,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":800,"z":2600,"r":300,"name":"PLATEAU"},{"x":2600,"z":1800,"r":300,"name":"PLATEAU EAST"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
+      "xco": {"short":"Dunlap","name":"Henson’s open class: Dunlap and the far side","sub":"Dunlap, west ridge, launch, 19 km","ref":1550,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-2520,"z":-5307,"r":300,"name":"DUNLAP"},{"x":-1000,"z":-7700,"r":300,"name":"WEST RIDGE"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
+      "xcp": {"short":"Up the Sequatchie","name":"Henson’s open class: up the Sequatchie","sub":"north spur, valley north-east, launch, 24 km","ref":1900,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":4500,"z":-1900,"r":300,"name":"NORTH SPUR"},{"x":8000,"z":-6500,"r":300,"name":"VALLEY NE"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
+      "xcs": {"short":"Plateau tour","name":"Henson’s open class: plateau tour","sub":"plateau north-east, plateau south-west, launch, 21 km","ref":1700,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":4000,"z":2000,"r":300,"name":"PLATEAU NE"},{"x":-4000,"z":2600,"r":300,"name":"PLATEAU SW"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
+      "xcr": {"short":"Escarpment","name":"Henson’s open class: escarpment north and south","sub":"north brow, south brow, launch, 26 km","ref":2100,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":6000,"z":-1720,"r":300,"name":"NORTH BROW"},{"x":-5000,"z":1410,"r":300,"name":"SOUTH BROW"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
+      "xct": {"short":"Big triangle","name":"Henson’s open class: big triangle","sub":"valley north-east, west ridge, south brow, launch, 31 km","ref":2500,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":5000,"z":-4500,"r":300,"name":"TRIANGLE NE"},{"x":-2500,"z":-7500,"r":300,"name":"TRIANGLE WEST"},{"x":-4000,"z":1070,"r":300,"name":"TRIANGLE SOUTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
+      "xs6": {"short":"Across the valley","name":"Henson’s sport class: across the valley","sub":"far rim south, launch, 18 km · no Stunt Wing","ref":1500,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-4000,"z":-7100,"r":400,"name":"FAR RIM SOUTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
+      "xcn": {"short":"North ranges","name":"Henson’s open class: north ranges","sub":"far rim, north range, north brow, launch, 37 km","ref":3000,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":2000,"z":-9850,"r":400,"name":"FAR RIM"},{"x":9000,"z":-11850,"r":400,"name":"NORTH RANGE"},{"x":6000,"z":-1720,"r":300,"name":"NORTH BROW"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
+      "xs7": {"short":"Dunlap and back","name":"Henson’s sport class: Dunlap and back","sub":"Dunlap, launch, 14 km · no Stunt Wing","ref":1100,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-2520,"z":-5307,"r":300,"name":"DUNLAP"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
+      "xc7": {"short":"South brow and far rim","name":"Henson’s open class: south brow and far rim","sub":"south brow, far rim south, launch, 24 km","ref":1900,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-5000,"z":1410,"r":300,"name":"SOUTH BROW"},{"x":-4000,"z":-7100,"r":400,"name":"FAR RIM SOUTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
+      "milk": {}
+    }
+  }
+});

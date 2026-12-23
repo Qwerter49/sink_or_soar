@@ -115,10 +115,8 @@ function skipToFinal() {
 const FT = 0.3048;
 function covenantTP() {
   // the 'COVENANT COLLEGE' turnpoint of any of this world's cross-country tasks
-  const w = E.world;
-  if (!w) return null;
-  for (const k in w) {
-    const t = w[k];
+  const w = E.world || SW.worlds[worldKey]; // (phones before the first launch: the site's summary)
+  for (const t of Object.values(w.xcTasks || {})) {
     if (t && Array.isArray(t.tps)) {
       const p = t.tps.find(q => q && /COVENANT/i.test(q.name || ''));
       if (p) return p;
@@ -385,7 +383,10 @@ document.querySelectorAll('button[data-air]').forEach(b =>
     $('devScreen').hidden = true;
     pauseMenu.hidden = true;
     initAudio();
-    startAirborne(b.dataset.air);
+    ensureWorld(
+      () => startAirborne(b.dataset.air),
+      () => (menu.hidden = false)
+    ); // (phones: the site may not be loaded yet)
   })
 );
 
@@ -506,7 +507,7 @@ function updateLiftViewer(dt) {
     for (let i = 0; i < LV_N; i++) lvSpawn(i);
     lvOn = true;
   }
-  lvMat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan((camera.fov * DEG) / 2));
+  lvMat.uniforms.uScale.value = E.renderer.domElement.height / (2 * Math.tan((camera.fov * DEG) / 2));
   for (let k = 0; k < 240; k++) {
     // refresh the lift under a slice of the particles each frame; weak spots give theirs up
     const i = lvRR;
@@ -560,7 +561,7 @@ $('btnDevFinal').addEventListener('click', () => {
 $('btnDevFinal2').addEventListener('click', () => {
   if (state === 'loading') return;
   initAudio();
-  skipToFinal();
+  ensureWorld(skipToFinal, () => (menu.hidden = false)); // (phones: the site may not be loaded yet)
 });
 [
   ['therm', 'liftTherm'],

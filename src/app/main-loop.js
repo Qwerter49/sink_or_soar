@@ -4,7 +4,8 @@
      sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
      render/ground-shadow.js, modes/rivals.js, render/drone-cam.js, ui/hud.js, audio/audio.js, render/streamer.js, render/gfx.js,
-     ui/menus.js, world/worlds/milk-map.js, modes/comp.js, config/gliders.js, THREE (three.js r128, loaded from index.html).
+     ui/menus.js, world/worlds/milk-map.js, app/still-menu.js, modes/comp.js, config/gliders.js,
+     THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
 */
 'use strict';
@@ -54,9 +55,15 @@ const _flQ = new THREE.Quaternion(),
   _flE = new THREE.Euler();
 let launchFlutterT = 0,
   launchFlutterK = 0; // (the launch flutter, below)
-function frame(t) {
+// Start the frame loop: once when the game has loaded, and on phones again each time the main menu is left (src/app/still-menu.js).
+function startFrames() {
+  last = performance.now();
   requestAnimationFrame(frame);
-  const dt = Math.min(0.05, (t - last) / 1000);
+}
+function frame(t) {
+  if (stillMenu.rest()) return; // a phone on the main menu: nothing runs until the next launch
+  requestAnimationFrame(frame);
+  const dt = clamp((t - last) / 1000, 0, 0.05);
   last = t;
   if (state === 'loading') return;
   readInput(dt);
@@ -175,20 +182,31 @@ function frame(t) {
   autoQuality(dt);
 }
 
-SW.milkMap.want(SW.MILK.includes(mode), () => {
-  // (a milk run left picked: its own map's data first, milk-map.js)
-  E.loadWorld(worldKey);
+/* ---------- Start-up ---------- */
+// Open the menu for the saved site, once its tasks are known (from the built world, or on phones from the site's summary).
+function openFirstMenu() {
   if (!modeOK(mode)) {
     mode = 'free';
     store.set('mode', mode);
   }
-  drawModes(); // now that the world (and its cross-country task) is loaded
+  drawModes();
   E.setMode(mode);
   resetRun();
   refreshMenu();
-  $('loading').hidden = true;
-  requestAnimationFrame(frame);
-});
+  loadingScreen.close();
+  startFrames();
+}
+if (SW.STILL_MENU) {
+  // Phones: no world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
+  SW.menuWorld = worldKey;
+  SW.xc.preview(SW.worlds[worldKey]);
+  openFirstMenu();
+} else
+  SW.milkMap.want(SW.MILK.includes(mode), () => {
+    // (a milk run left picked: its own map's data first, milk-map.js)
+    E.loadWorld(worldKey);
+    openFirstMenu();
+  });
 SW.game = {
   turb,
   WLEVELS,

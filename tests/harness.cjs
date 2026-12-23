@@ -82,12 +82,20 @@ module.exports = function load(root = path.join(__dirname, '..'), seed = 1) {
   console.warn = () => {};
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   const srcs = [...html.matchAll(/<script src="(src\/[^"]+)"/g)].map(m => m[1]);
-  for (const f of srcs) {
+  const runFile = f => {
     try {
       vm.runInThisContext(fs.readFileSync(path.join(root, f), 'utf8'), { filename: f });
     } catch (e) {
       errors.push(`${f}: ${e.message}`);
     }
+  };
+  let ran = 0;
+  for (const f of srcs) {
+    runFile(f);
+    ran++;
+    if (!f.endsWith('/world-files.js')) continue;
+    for (const w of g.SW.worldFiles.list) runFile(w); // (it writes their script tags into the page, as a computer loads them)
+    ran += g.SW.worldFiles.list.length;
   }
-  return { run: c => vm.runInThisContext(c), errors, scripts: srcs.length };
+  return { run: c => vm.runInThisContext(c), errors, scripts: ran };
 };

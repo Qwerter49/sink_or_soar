@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- Phones: the menu opens on a still picture with nothing running behind it, and the world loads when a flight is launched, with a loading screen (DEV 483, SOS-189). About 2.1 MB less to download before the menu shows. The first launch of a visit waits for that download and shows its progress, with BACK; on a weak signal it says so and TRY AGAIN carries on with what is already there. After a flight the menu shows the picture again and the world stops, but stays in memory, so the same site launches again at once. Computers keep the live world behind the menu. The flying is unchanged.
 - Tilt after a pause or another app (DEV 482, SOS-187): RESUME takes the way you hold the phone as level. Before, the level from launch stayed, so a phone picked up at another angle held the bar pushed out: the glider stalled and dived with almost no pitch control until RECALIBRATE. A finger that was down when you left the game no longer keeps steering either. Simulator and Arcade.
 - Watching the other pilots (the WATCH button and V) is now a switch on the DEV screen, off by default (DEV 482, SOS-188).
 - The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
