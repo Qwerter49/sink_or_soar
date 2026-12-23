@@ -8,6 +8,7 @@ Setup: open the build link fresh (private window), Lookout Mountain, Free flight
 | # | Check | Pass when | Chrome | Safari | Firefox | Phone |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | Load | Menu shows within 20 s; build number on the menu matches the release; no error banner | | | | |
+| 1a | Phone menu | Phone: the menu opens on a still picture; the first LAUNCH shows the download and build steps, then the ramp; MENU brings the picture back and the same site launches again at once | - | - | - | |
 | 2 | Graphics pick | PC opens on full graphics, phone on the phone profile; `?gfx=phone` / `?gfx=full` switch it | | | | |
 | 3 | Dev tools hidden | No SKIP TO FINAL, AUTO WINGOVERS or other dev buttons without dev mode | | | | |
 | 4 | Launch | Tap/Space runs down the ramp; the glider leaves at the lip; feet never sink into the ramp; tap again goes prone | | | | |

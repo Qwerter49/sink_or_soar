@@ -126,7 +126,8 @@ const PARTS = {
       asLoaded = P.run('JSON.stringify([SW.worlds, SW.worldFileSizes])');
     await P.click('#btnFlyLast');
     check('a launch loads the world', await P.wait(20, LOADED), P.errors);
-    check('the flight shows and draws', !P.shows('#still') && !P.shows('#menu') && P.shows('#hud') && (await P.wait(0.5), P.draws > 10));
+    await P.wait(0.5);
+    check('the flight shows and draws', !P.shows('#still') && !P.shows('#loading') && !P.shows('#menu') && P.shows('#hud') && P.draws > 10);
     check('one 3D picture was made', P.renderers === 1);
     console.log('WORLD ' + P.run(FINGERPRINT));
 
@@ -193,7 +194,8 @@ const PARTS = {
     await P.click('MY BESTS');
     await P.click('ANALYSIS');
     check('ANALYSIS loads the site first', await P.wait(20, "state === 'analysis'"), P.errors);
-    check('and draws', !P.shows('#still') && (await P.wait(0.5), P.draws > 10));
+    await P.wait(0.5);
+    check('and draws', !P.shows('#still') && !P.shows('#loading') && P.draws > 10);
     P.run('SW.analysis.close()');
     await P.wait(1.5);
     check('closing it stops the world again', P.run('stillMenu.resting') && P.shows('#still') && (await nothingRuns(P)));

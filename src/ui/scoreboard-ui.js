@@ -2,7 +2,7 @@
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: services/scoreboard.js, util/util.js, app/shared.js, app/run-state.js, modes/xc.js, sim/flight-state.js, ui/analysis.js,
      modes/comp.js, ui/menus.js, ui/hud.js, audio/audio.js, dev/dev-tools.js, input/devices.js, input/input-state.js, render/camera.js,
-     sim/scoring.js, sim/launch.js.
+     sim/scoring.js, sim/launch.js, app/still-menu.js.
    Used by: input/devices.js, sim/launch.js, ui/menus.js, dev/dev-tools.js, app/main-loop.js.
 */
 'use strict';

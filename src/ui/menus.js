@@ -1,7 +1,8 @@
 /* Menus: world/mode/glider/wind/colour pickers, pause menu, result screen.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, util/util.js, app/run-state.js, render/gfx.js, ui/settings.js, ui/hud.js, modes/xc.js, modes/comp.js,
-     render/glider-model.js, sim/wind.js, config/gliders.js, sim/free-score.js, world/worlds/milk-map.js, modes/rivals.js,
+     render/glider-model.js, sim/wind.js, config/gliders.js, sim/free-score.js, world/worlds/milk-map.js, world/world-files.js, ui/loading-screen.js,
+     app/still-menu.js, modes/rivals.js,
      sim/flight-state.js, sim/scoring.js, modes/freestyle.js, ui/analysis.js, modes/highlights.js, input/devices.js, audio/audio.js.
    Used by: modes/comp.js, ui/settings.js, app/run-state.js, sim/launch.js, sim/scoring.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      ui/analysis.js, modes/spectate.js, modes/highlights.js, app/main-loop.js.

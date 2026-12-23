@@ -44,7 +44,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
 | Language | JavaScript (ES2020), HTML, CSS | The whole game | `index.html`, `src/`, `arcade/` |
-| Script loading | Classic `<script>` tags (77 in the simulator, 35 in the Arcade), no modules | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html` |
+| Script loading | Classic `<script>` tags (60 in the simulator plus its 22 world files, 35 in the Arcade), no modules. On phones the world files come by `fetch` at the first launch, with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`) | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`) | Written in those files |
@@ -56,10 +56,10 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Shared scoreboard | The claude.ai artifact storage (`window.claude.use('db')`) | One best per pilot per board, read by everyone | `src/services/scoreboard.js`; offline (local bests only) anywhere else |
 | Fonts | Google Fonts: Barlow Condensed, JetBrains Mono | All text | `<link>` in `index.html` and `arcade/index.html` |
 | Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (a small inflate, no libraries) | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
-| Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use | `package.json` (`npm run smoke`, `npm run controls`) |
+| Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use; `tests/phone-menu.cjs` presses through the menus on a stand-in page (`tests/page.cjs`) | `package.json` (`npm run smoke`, `npm run controls`, `npm run phone-menu`) |
 | Play-test | Node 22, `xvfb-run`, npm `three@0.128.0`, `gl`, `jsdom`, `@napi-rs/canvas` (own `package.json`) | `tests/playtest/` runs the real page with software 3D, presses buttons and keys as a player does and saves pictures, so a build can be seen before anyone plays it | [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) |
-| Tools | `tools/check.mjs` | Syntax check of every script | `npm run check` |
-| CI | GitHub Actions | `Check` (syntax and smoke) on pushes to `main` and `dev` and on pull requests; `Pages` deploys both branches | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
+| Tools | `tools/check.mjs`; `tools/make-site-cards.cjs` | Syntax check of every script; the sites' summary for the phone menu | `npm run check`; `npm run site-cards` |
+| CI | GitHub Actions | `Check` (syntax, phone menu, smoke and controls) on pushes to `main` and `dev` and on pull requests; `Pages` deploys both branches | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
 | Hosting | GitHub Pages: `main` at the site's root, `dev` under `/dev/` | Where people play and where builds are tested | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` of each branch. Repo setting: Settings > Pages > Source: GitHub Actions |
 
 ### Map and terrain data
@@ -78,6 +78,8 @@ Each data file starts with a comment giving its grid, units and source. The scri
 
 Start-up: `index.html` picks the graphics profile (phone or PC) before anything loads, then loads three.js, the helpers in `src/util/`, the data files, the worlds, the engine (`src/world/engine-world.js`) and the game parts in their listed order. `src/app/main-loop.js` loads last: it builds the chosen world and starts the frame loop.
 
+Phones start lighter (`SW.STILL_MENU`: every phone and tablet, and `?gfx=phone` on a computer). The menu opens on a still picture (`src/ui/pictures/`), with no world behind it, no 3D picture and no frame loop; its pages read the sites' names and courses from a summary (`src/world/worlds/site-cards.js`). A launch downloads the world files the first time (`src/world/world-files.js`), builds the picked site (`ensureWorld` in `src/ui/menus.js`, with the loading screen `src/ui/loading-screen.js`) and starts the loop. Back on the menu the loop stops again and the built world stays in memory, so the same site launches at once (`src/app/still-menu.js`). Every flight needs both sites' files, because they are one joined map.
+
 Each frame (`frame()` in `src/app/main-loop.js`):
 
 1. Read the controls (`readInput`, `src/input/devices.js`).
@@ -91,8 +93,8 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 ## Common changes
 
 - **A new glider:** add it to `GLIDERS` in `src/config/gliders.js` (speeds, sink, handling, sizes) and to the class lists in `src/ui/menus.js` if it belongs to a class.
-- **A new site:** a world file in `src/world/worlds/` that sets `SW.worlds.<key>` (height, colours, lift, tasks, launch and landing), its data files, and their `<script>` tags in `index.html` before the engine.
-- **A new cross-country task:** add it to the world's `xcTasks` (turnpoints, goal, reference time; see the south valley tasks in `lookout.js`), add its key to `SW.SPORT` or `SW.OPEN` in `src/modes/comp.js`, and give it a menu name in `MODES` in `src/ui/menus.js`. Competitions use their own fixed lists (`SW.SPORT_COMP`, `SW.OPEN_COMP`).
+- **A new site:** a world file in `src/world/worlds/` that sets `SW.worlds.<key>` (height, colours, lift, tasks, launch and landing), its data files, and their names in `src/world/world-files.js` in load order. Then `npm run site-cards`, so the phone menu knows the site.
+- **A new cross-country task:** add it to the world's `xcTasks` (turnpoints, goal, reference time; see the south valley tasks in `lookout.js`), add its key to `SW.SPORT` or `SW.OPEN` in `src/modes/comp.js`, and give it a menu name in `MODES` in `src/ui/menus.js`. Competitions use their own fixed lists (`SW.SPORT_COMP`, `SW.OPEN_COMP`). After any change to a site's texts or courses, run `npm run site-cards`.
 - **A new menu page:** a `<section class="mpage" data-page="...">` in `index.html`, then open it with `menuPage('...')` in `src/ui/menus.js`.
 - **A setting:** read and write it with `store.get` / `store.set` (saved under `groundhorny.`).
 
@@ -135,14 +137,15 @@ src/render/           camera, glider model, effects
 src/world/            terrain engine, ridge lift, trees, birds
 src/world/worlds/     each site; *-data.js files hold terrain height and texture data
 src/modes/            cross-country, competition, freestyle, rivals, spectate, highlights
-src/ui/               menus, HUD, settings, analysis, styles
+src/ui/               menus, HUD, settings, analysis, loading screen, styles; pictures/ holds the phone menu's still picture
 src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
 src/dev/              dev tools, hidden unless dev mode is on
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
 arcade/               the frozen Arcade
 tools/check.mjs       syntax check for every script (also run by CI)
 tools/make-icons.cjs  makes the PNG icons from src/icons/icon.svg
-tests/                smoke, controls and steering tests, golden data; tests/playtest/ flies the game and saves pictures
+tools/make-site-cards.cjs  writes the sites' summary for the phone menu (src/world/worlds/site-cards.js)
+tests/                smoke, controls, steering and phone menu tests, golden data; tests/playtest/ flies the game and saves pictures
 ```
 
 The scripts are classic `<script>` tags that share one global scope, so their order in `index.html` matters. There is no bundler yet.
@@ -152,6 +155,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `node tools/check.mjs` checks every script for syntax errors.
 - `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
+- `npm run phone-menu` presses through the phone's menus with no world behind them, launches both sites, quits, breaks the download, and flies a 14-day competition over its change of site.
 - Play every new build before handing it over: [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) flies it in Node and saves pictures to look at (`look.cjs` for every build, plus a short script for the new feature).
 - Before a pilot build: run [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), measure with [docs/PERFORMANCE.md](docs/PERFORMANCE.md), send [docs/PILOT-NOTE.md](docs/PILOT-NOTE.md).
 - Work is tracked on a private board; [BACKLOG.md](BACKLOG.md) is a snapshot from 2026-12-21 and is no longer updated. Issue and PR templates are in `.github/`.
