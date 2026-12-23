@@ -4,6 +4,8 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- Tilt after a pause or another app (DEV 482, SOS-187): RESUME takes the way you hold the phone as level. Before, the level from launch stayed, so a phone picked up at another angle held the bar pushed out: the glider stalled and dived with almost no pitch control until RECALIBRATE. A finger that was down when you left the game no longer keeps steering either. Simulator and Arcade.
+- Watching the other pilots (the WATCH button and V) is now a switch on the DEV screen, off by default (DEV 482, SOS-188).
 - The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
 
 ## Build 481r (2026-12-22): the home menu on phones

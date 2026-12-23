@@ -3,7 +3,7 @@
    waits where it is while your race clock runs on) or just after you land (the result waits until you come back).
    While watching: ◀ ▶ (or the arrow keys, A/D, [ ]) pick a pilot, AUTO follows the race leader, BACK / V / Esc goes back to your glider.
    5x / 10x and the camera button work as usual (CAM: chase or the pilot's own view). Drag looks around the pilot.
-   PC only for now (until we know how heavy it is): never offered in the phone build (SW.PHONE).
+   A dev option: offered only with DEV > Watch other pilots ticked (off by default). Players see no button, and V does nothing.
    FREE (G): no pilot, a free camera flying anywhere over the map ("like the analysis but godmode controls"):
    arrows / WASD fly along the view, drag the mouse to look, Q / E (PageDown / PageUp) down / up, wheel = speed (starts at 400 m/s, 10..6000; the owner: "way too slow"), Shift = 5x.
    Every pilot in the air leaves a trail of their flight path while watching (from r.path, every 2 s of the day, plus where they are now).
@@ -33,7 +33,14 @@ const W_MODE = {
   out: 'LANDED OUT'
 };
 const W_STYLE = { racer: 'racer', gambler: 'gambler', cautious: 'cautious', ridge: 'ridge runner', follower: 'follower' };
-const watchable = () => SW.FEAT.watch && xcMode() && !!SW.xc.task && !SW.xc.task.solo && SW.rivals.list.length > 0;
+/* The DEV screen switch, saved as 'devWatch'. It counts while the DEV screen can be reached: in dev mode, and always on a DEV build (a plain
+   build number, src/app/version.js), so a tick left over from dev mode shows a player nothing. To give WATCH back
+   to every player, make watchAllowed return true (and put V back into src/ui/howto.js and the README's key list). */
+const watchBox = $('optWatch');
+watchBox.checked = store.get('devWatch') === '1';
+watchBox.addEventListener('change', () => store.set('devWatch', watchBox.checked ? '1' : '0'));
+const watchAllowed = () => watchBox.checked && (document.body.classList.contains('dev') || typeof SW_BUILD.n === 'number');
+const watchable = () => watchAllowed() && SW.FEAT.watch && xcMode() && !!SW.xc.task && !SW.xc.task.solo && SW.rivals.list.length > 0;
 const afterFlight = () => state === 'landed' || (state === 'crashed' && S.airT > 0); // (not a blown launch: that puts you back on the ramp)
 const canWatch = () => watchable() && (state === 'ready' || state === 'flying' || afterFlight());
 const watched = () => SW.rivals.list[WATCH.i] || SW.rivals.list[0];
@@ -351,6 +358,7 @@ function updateTrails() {
 // The WATCH button, the pilot panel and AUTO (switches to the leader when it has led for ~6 s, or ~3 s after the one you watch lands).
 let wUiT = 0;
 function updateWatchUI() {
+  if (state === 'watch' && !watchAllowed()) stopWatch(); // switched off on the DEV screen while watching: back to your own glider
   const can = state === 'watch' || canWatch();
   if (wEl.btn.hidden === can) wEl.btn.hidden = !can;
   wEl.btn.classList.remove('hot'); // (no end-of-flight watch prompt any more)

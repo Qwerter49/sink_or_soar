@@ -8,7 +8,7 @@
   const touch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const PHONE = [
     'STEERING picks TILT or TOUCH, one at a time. It is on the home screen, in SETTINGS and in the pause menu.',
-    'TILT: tilt your phone sideways to bank, forward or back to dive or climb. The way you hold it at launch is level; Pause > RECALIBRATE sets it again.',
+    'TILT: tilt your phone sideways to bank, forward or back to dive or climb. The way you hold it at launch is level, and again each time you press RESUME.',
     'TOUCH: drag up to climb, down to dive, sideways to bank. Touch also steers while no tilt reading reaches the game (some apps block it; a browser does not).',
     'Pull in (hands back) is faster, push out (hands forward) is slower. SETTINGS can flip this.'
   ];
@@ -90,7 +90,7 @@
       () => [
         touch()
           ? 'Slide a finger to look around (a second finger when you steer by touch). Pause with the button at the top.'
-          : 'C: camera. P or Esc: pause. V: watch other pilots (after landing too).',
+          : 'C: camera. P or Esc: pause.',
         'Pause > HUD SETTINGS turns screen parts and pop-up messages on or off.',
         'Your best flights are under MY BESTS. Each flight can be played back in ANALYSIS.'
       ]

@@ -27,7 +27,8 @@ function onOrient(e) {
     steering.sync(); // the first reading: tilt works here (src/input/steering.js)
   }
 }
-// The way the device is held now becomes level flight. Without a reading yet, readInput() does it on the first one.
+/* The way the device is held now becomes level flight: all tilt steering is measured from here. Taken at launch, by RECALIBRATE, and by
+   readInput() after every pause (RESUME) and whenever there is no level yet. */
 const calibrate = () => {
   tilt.cRoll = tilt.roll;
   tilt.cPitch = tilt.pitch;
@@ -208,8 +209,18 @@ window.addEventListener('keydown', e => {
 window.addEventListener('blur', () => {
   for (const k in keys) keys[k] = false;
 });
+/* Leaving the game (another app or tab, the phone locked) and coming back. Nothing held before may keep steering after:
+   - Keys and fingers count as let go. Some browsers never say that a finger was lifted while the game was away; without this its old drag
+     would fly on, and a new finger would only look around.
+   - The last tilt reading is dropped: the phone may be held quite differently on return (src/input/steering.js, pageLeft and pageBack). */
 document.addEventListener('visibilitychange', () => {
   for (const k in keys) keys[k] = false;
+  if (document.hidden) {
+    dropFingers();
+    camLook.id = null;
+    tapStart = null;
+    steering.pageLeft();
+  } else steering.pageBack();
 });
 const dz = (v, d) => (Math.abs(v) < d ? 0 : (v - Math.sign(v) * d) / (1 - d));
 const keyHold = { r: 0, p: 0, rs: 0, ps: 0, l: 0, ls: 0, rr: 0, rrs: 0 };
@@ -880,7 +891,11 @@ function readInput(dt) {
   // Tilt or touch, never both (input/steering.js). Keys and controllers add to either.
   const byTilt = steering.by() === 'tilt',
     byDrag = !byTilt && touch.active;
-  if (byTilt && !tilt.levelled && state !== 'paused') calibrate(); // just switched to tilt, or the first reading came late
+  /* Tilt steers from the way the phone is held at launch or at the last RESUME. A pause forgets that level, and the first frame of flying
+     after it takes a new one, so a phone picked up at another angle doesn't hold the bar pushed out or pulled in. The same line serves a
+     switch to tilt and a first reading that comes late. Until there is a level, tilt leaves the bar at the centre. */
+  if (state === 'paused') tilt.levelled = false;
+  else if (byTilt && !tilt.levelled) calibrate();
   if (simpleCtl()) {
     // SIMPLISTIC controls (menu CONTROLS): the original game's input, linear and lightly smoothed, no expo, bar springs or flicks
     const amtS = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds up to full over about 1.5 s
@@ -892,7 +907,7 @@ function readInput(dt) {
     if (kr || kp) {
       r = clamp(r + kr * amtS(keyHold.r), -1, 1);
       p = clamp(p + kp * amtS(keyHold.p), -1, 1);
-    } else if (byTilt) {
+    } else if (byTilt && tilt.levelled) {
       r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
       p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
       if (invertPitch) p = -p;
@@ -934,7 +949,7 @@ function readInput(dt) {
     r = clamp(r + kr * amtOf(keyHold.r), -1, 1);
     p = clamp(p + kp * amtP(keyHold.p), -1, 1);
   } // WASD / arrows add to (and can be mixed with) a mouse or touch drag
-  else if (byTilt) {
+  else if (byTilt && tilt.levelled) {
     r = rcExpo(dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05), RC.expoR);
     p = expoP(pushK(dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06), 1.5));
     if (invertPitch) p = -p;
