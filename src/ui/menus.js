@@ -482,9 +482,9 @@ function ensureWorld(cb, onBack) {
       failed(e);
       return;
     }
-    loadingScreen.close();
     state = 'menu';
     cb();
+    stillMenu.whenDrawn(loadingScreen.close);
   }
   start();
 }

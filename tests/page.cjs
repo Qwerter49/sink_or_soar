@@ -375,6 +375,8 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   };
   for (const [k, v] of Object.entries(browser)) define(k, v);
 
+  console.warn = () => {}; // (three.js repeats one harmless warning hundreds of times)
+
   /* ---------- three.js, without a picture ---------- */
   let THREE = null;
   try {

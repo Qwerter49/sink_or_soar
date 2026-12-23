@@ -20,6 +20,11 @@ async function nothingRuns(P) {
   await P.wait(3);
   return before === [P.frames, P.draws, P.run('wind.t')].join();
 }
+// Hold the bar as a pilot does on the launch run, then hands off (the test has no fingers on the screen).
+const STEADY = `readInput = () => {
+  input.pitch = state === 'launch' ? clamp(0.12 + S.lA / 12, -1, 1) : 0;
+  input.roll = state === 'launch' ? clamp(-S.lB / 10, -1, 1) : 0;
+}`;
 // Pause the flight and go back to the main menu, as a player does.
 async function quitToMenu(P) {
   await P.click('#btnPause');
@@ -132,6 +137,7 @@ const PARTS = {
     check('site-cards.js matches the real sites (else: node tools/make-site-cards.cjs)', JSON.stringify(cards) === JSON.stringify(real));
     check('its file sizes are right to 10%', Object.entries(realSizes).every(([f, n]) => Math.abs(sizes[f] - n) < 0.1 * n));
 
+    P.run(STEADY);
     P.run('startLaunch()');
     check('the glider flies', await P.wait(12, "state === 'flying' && S.airT > 3"), P.run('state + crashCause'));
     check('with sound', P.sound.state === 'running');
@@ -182,7 +188,7 @@ const PARTS = {
   async analysis() {
     if (!hasThree()) return;
     const flight = 'FLOG.pts = Array.from({ length: 60 }, (_, i) => ({ t: 2 * i, rt: 2 * i, x: 5 * i, y: 700, z: -100 - 9 * i, g: 300, v: 12, vz: 0, hd: 0 }))';
-    const P = open({ saved: { world: 'lookout', mode: 'free', 'best.lookout.free.v2': 1234 } });
+    const P = open({ saved: { world: 'lookout', mode: 'free', scoresReset: '2026-12-13', 'best.lookout.free.v2': 1234 } });
     P.run(`${flight}; store.set('track.best.lookout.free.v2', SW.analysis.pack()); FLOG.pts.length = 0`);
     await P.click('MY BESTS');
     await P.click('ANALYSIS');

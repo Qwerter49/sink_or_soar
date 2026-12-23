@@ -8,7 +8,9 @@
        then does not ask for another frame.
      - wake() starts the loop again. Everything that leaves the main menu for the 3D view must call it: a launch (beginCountdown in
        src/ui/scoreboard-ui.js, also used by the DEV starts) and the flight analysis (startAnalysis in src/ui/analysis.js).
-     - The picture also stays up while a world loads, because the loop is still stopped then.
+     - The picture also stays up while a world loads, because the loop is still stopped then, and until the flight's first frame has been
+       drawn: that one can take a while on a phone (the graphics chip gets every shader and texture). whenDrawn(fn) runs fn at that moment;
+       the loading screen closes with it.
    To change the picture: src/ui/pictures/menu-wide.jpg (sideways) and menu-tall.jpg (upright), set at #still in src/ui/styles.css. They were
    cut from docs/screenshots/launch-swoop.jpg; keep each under about 90 KB, since every phone downloads one before its first menu.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
@@ -19,7 +21,9 @@
 const stillMenu = (() => {
   const picture = $('still'),
     FADE_MS = 700; // the wind sound's fade before the sound device is switched off
-  let resting = false;
+  let resting = false,
+    frames = 0, // since the last wake()
+    waiting = []; // to run once the first frame is on the screen
 
   // Fade every flying sound, then switch the sound device off: silent sound layers still cost battery. initAudio (audio.js) switches it on
   // again when a launch button is pressed.
@@ -36,7 +40,15 @@ const stillMenu = (() => {
     },
     hush,
     rest() {
-      if (!SW.STILL_MENU || state !== 'menu') return false;
+      if (!SW.STILL_MENU) return false;
+      if (state !== 'menu') {
+        if (++frames === 2) {
+          // (the start of the second frame: the first one is drawn)
+          picture.hidden = true;
+          waiting.splice(0).forEach(fn => fn());
+        }
+        return false;
+      }
       resting = true;
       picture.hidden = false;
       hush();
@@ -45,8 +57,13 @@ const stillMenu = (() => {
     wake() {
       if (!resting) return;
       resting = false;
-      picture.hidden = true;
+      frames = 0;
       startFrames();
+    },
+    // Once the 3D view is on the screen; at once where it always is (computers) or already is.
+    whenDrawn(fn) {
+      if (SW.STILL_MENU && frames < 2) waiting.push(fn);
+      else fn();
     }
   };
 })();

@@ -39,11 +39,13 @@ if (require.main === module) {
   const H = require('../tests/harness.cjs')();
   if (H.errors.length) throw new Error(H.errors.join('\n'));
   const file = path.join(root, 'src/world/worlds/site-cards.js');
+  // One line for each task, so that a change to one shows as one line.
+  const lines = o => `{\n${Object.entries(o).map(([k, v]) => `    ${JSON.stringify(k)}: ${k === 'xcTasks' ? tasks(v) : JSON.stringify(v)}`).join(',\n')}\n  }`,
+    tasks = o => `{\n${Object.entries(o).map(([k, v]) => `      ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n    }`,
+    cards = Object.entries(makeCards(H)).map(([k, card]) => `  ${k}: ${lines(card)}`);
   fs.writeFileSync(
     file,
-    HEADER +
-      `'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\n` +
-      `Object.assign(SW.worlds, ${JSON.stringify(makeCards(H), null, 2)});\n`
+    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\n`
   );
   console.log(`${path.relative(root, file)}: ${fs.statSync(file).size} bytes`);
 }
