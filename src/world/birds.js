@@ -1,11 +1,11 @@
-/* Ground Horny: soaring birds. Lookout has flocks of hawks and vultures that mark the thermals.
+/* Soaring birds. Lookout has flocks of hawks and vultures that mark the thermals.
    A flock searches spread out in a loose line, each bird weaving on its own. When any of them finds a working thermal
    the whole flock turns for it, gathers and circles up in it together, stacked at different heights and radii, then
    leaves at its own ceiling to search again. Now and then a flock comes down to perch for a few minutes on the trees
    or the open ground, so not every bird is always flying. They use the world's working thermals (world.rivalThermals,
-   the same list the cross-country pilots use); (the Arcade worlds' circling pairs live in arcade/.)
+   the same list the cross-country pilots use).
    Far away the birds are drawn bigger than life so you can still spot a flock circling. One instanced mesh draws them all.
-   Uses: util/util.js, modes/xc.js, world/canopy.js, world/worlds/milk-run.js, world/grass.js, world/engine-world.js, sim/wind.js,
+   Uses: util/util.js, modes/xc.js, world/canopy.js, world/grass.js, world/engine-world.js, sim/wind.js,
      THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js, world/engine-world.js.
 */

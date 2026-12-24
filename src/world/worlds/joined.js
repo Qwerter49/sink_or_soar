@@ -1,8 +1,8 @@
-/* The ground of Lookout and Henson's Gap as one map ("connect the maps").
+/* The ground of Lookout and Henson's Gap as one map.
    Each site is a world of its own (its own frame, launch, tasks, comps, buildings, clouds and lift). What they share is the ground: past its
    own 50 m box Henson's Gap stands on Lookout's ground, which holds the region scan (region-data.js), and Lookout finds Henson's fine terrain
    51 km to the north-north-east. Only the ground, its colours and its trees are joined: the other site's ramp, houses, clouds and lift are not
-   built (they were until Build 484, for the Milk Run, the flight from one site to the other: docs/DESIGN-NOTES.md).
+   built.
    Henson's frame sits in Lookout's turned TH = 20 degrees (its x is compass 50, Lookout's compass 30) with its ramp at (OX, OZ).
    Henson's own ground (its 50 m box) rules inside HW(); everywhere else is Lookout's (with the region).
    Uses: util/util.js, world/worlds/region-data.js, THREE (three.js r128, loaded from index.html).
@@ -32,8 +32,7 @@
     return o;
   };
   const HW = (x, z) => smooth(9000, 8300, Math.abs(x)) * smooth(-9000, -8300, z) * smooth(4500, 3800, z); // Henson's 50 m box, in its frame
-  // Henson's air (its lift and thermals, Henson's host only) also covers the valley's far wall to the north-west, past its 50 m box (Henson's
-  // XC day across the valley, 2026-12-15): x -9 .. 12.5 km, z down to -13.5 km. The ground there stays the region's.
+  // Henson's air (its lift and thermals, Henson's host only) also covers the valley's far wall to the north-west, past its 50 m box: x -9 .. 12.5 km, z down to -13.5 km. The ground there stays the region's.
   const HA = (x, z) =>
     Math.max(HW(x, z), smooth(-9000, -8300, x) * smooth(12500, 11800, x) * smooth(-13500, -12800, z) * smooth(-7000, -7700, z));
   SW.joined = { L2H, H2L, HW, HA, TH, OX, OZ };

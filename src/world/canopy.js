@@ -1,11 +1,11 @@
-/* Ground Horny: forest canopy (2026-12-10). Dense forest is drawn as one continuous, lumpy sheet of treetops instead of thousands of single
+/* Forest canopy. Dense forest is drawn as one continuous, lumpy sheet of treetops instead of thousands of single
    trees: far cheaper to draw, and it reads as real eastern hardwood forest from the air. A world opts in with world.canopy(x, z) -> cover 0..1
    (and optional world.canopyH, world.canopyCol). The sheet is cut into square tiles that all sample the same functions, so neighbouring tiles
    join edge to edge and any number of them add up to one canopy. 800 m tiles, two levels of detail, each built when first needed:
      near  8 m cells (within ~650 m), mid 25 m cells (within ~3 km); further away the terrain's forest colour is enough.
    Single trees still stand along the edges of the canopy and out in the open (the world's treeDensity thins them where the canopy is solid).
    The canopy is solid: world.canopyTop feeds the engine's tree collision.
-   Uses: modes/xc.js, world/birds.js, world/worlds/milk-run.js, world/grass.js, util/util.js, render/cloud-shade.js,
+   Uses: modes/xc.js, world/birds.js, world/grass.js, util/util.js, render/cloud-shade.js,
      THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js.
 */
@@ -70,7 +70,7 @@
     // big lumps (stands of taller and shorter trees) and smaller crown-sized bumps.
     const lump = (x, z) => 1 + 0.22 * vnoise(x * 0.018, z * 0.018) + 0.12 * vnoise(x * 0.07 + 3, z * 0.07 - 2);
     const edge = c => smooth(0.3, 0.62, c);
-    // world.canopyHAt(x, z, def) (optional, Lookout's MAP DEV lidar test): the real height of the treetops there, def where it has none
+    // world.canopyHAt(x, z, def) (optional): the real height of the treetops there, def where it has none
     const HAt = world.canopyHAt,
       hgt = (x, z) => (HAt ? HAt(x, z, HC * lump(x, z)) : HC * lump(x, z));
     const topAt = (x, z) => {
@@ -88,9 +88,9 @@
       pine = U.lin(0x2f4a2e),
       cc = world.canopyCol;
     const mat = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: crownTex }));
-    /* A tile is built as a generator that yields after every row (frame drops on the phone far from launch): a near tile
-       (100 x 100 cells, every point a ground + forest lookup) took 10-18 ms on a desktop, several times that on a phone, all in one frame.
-       Now update() runs builds for a couple of ms a frame and the tile shows when it is done (the coarser level stays up meanwhile). */
+    /* A tile is built as a generator that yields after every row, because a near tile
+       (100 x 100 cells, every point a ground + forest lookup) takes 10-18 ms on a desktop and several times that on a phone.
+       update() runs builds for a couple of ms a frame and the tile shows when it is done (the coarser level stays up meanwhile). */
     function* buildTile(x0, z0, size, cell) {
       const n = Math.round(size / cell),
         w = n + 1,

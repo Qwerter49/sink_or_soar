@@ -1,9 +1,8 @@
-/* Streamed terrain tiles ("connect the maps ... another pass on how to handle such a large map efficiently enough for phones").
+/* Streamed terrain tiles.
    A world that sets world.tiles gets its middle and far terrain as a quadtree of square tiles instead of two big fixed meshes: fine tiles
    (40 m cells) round the camera, each level out twice the cell size. Every tile has the same 32 x 32 cells, so one index buffer serves them
    all; skirts hide the cracks where a fine tile meets a coarse one. Tiles are built a few at a time between frames (a few ms a frame,
-   coarse ones first), kept in a cache and disposed when the cache is full. A phone draws ~60-90 small tiles (~80k vertices) instead of
-   the ~300k vertices of the old fixed meshes, and the map can be as big as the data (the Lookout to Henson's region is ~90 x 50 km).
+   coarse ones first), kept in a cache and disposed when the cache is full. A phone draws ~60-90 small tiles (~80k vertices) and the map can be as big as the data (the Lookout to Henson's region is ~90 x 50 km).
    world.tiles: { x0, z0, roots: [nx, nz], levels, cell, k }: x0/z0 the corner (keep it on the 40 m mid grid so the finest tiles match
    sampleH there), levels 0..levels-1 (cell * 2^L metres a cell), k: split while the camera is closer than k tile sizes.
    Uses: util/util.js, THREE (three.js r128, loaded from index.html).
@@ -65,7 +64,7 @@
     const lastP = new THREE.Vector3(1e9, 0, 1e9);
 
     function sinkAt(x, z) {
-      // the fixed near grid draws over this ground: sink the tile's own ground out of sight under it (as the old mid mesh did)
+      // the fixed near grid draws over this ground: sink the tile's own ground out of sight under it
       for (const I of o.inner)
         if (I.h && x > I.x0 + 15 && x < I.x1 - 15 && z > I.z0 + 15 && z < I.z1 - 15)
           return x > I.x0 + 140 && x < I.x1 - 140 && z > I.z0 + 140 && z < I.z1 - 140 ? 3000 : 12;
@@ -223,7 +222,7 @@
       if (!queue.length) return;
       const P = camera.position;
       queue.sort((a, b) => b.L - a.L || dist(a.L, a.ix, a.iz, 0, 0, P) - dist(b.L, b.ix, b.iz, 0, 0, P)); // coarse first, then nearest
-      // A tile can't be cut in two, so the budget is a running credit (2026-12-16, phone frame drops far from launch): a tile is built only
+      // A tile can't be cut in two, so the budget is a running credit: a tile is built only
       // when the credit covers a typical build, and a slow build is paid back over the next frames instead of all landing in one.
       credit = Math.min(credit + budgetMs, Math.max(budgetMs, avgMs) * 2);
       while (queue.length && credit >= Math.min(avgMs, budgetMs)) {
