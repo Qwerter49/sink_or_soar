@@ -22,36 +22,12 @@
     LZC = { x: 0, z: -1538 }; // LZ centre 0.9 mile (1,448 m) out from the launch brow
   // The brow line (2026-12-08, from USGS/SRTM elevation tiles of the real ridge): metres the brow sits out in front of (+) or back behind (-) the
   // launch brow, along the ridge (x, + = north-east). Straight to the south-west for 2.3 km then a deep cove; it swings steadily back to the north-east.
-  const BROW = U.monotone([
-    [-4000, -400],
-    [-3000, -400],
-    [-2800, -450],
-    [-2600, -250],
-    [-2400, 0],
-    [-2250, 30],
-    [-2000, 70],
-    [-1750, 70],
-    [-1500, 40],
-    [-1250, 20],
-    [-1000, 30],
-    [-750, 30],
-    [-500, 10],
-    [-250, 20],
-    [0, 0],
-    [250, -20],
-    [500, -30],
-    [750, -60],
-    [1000, -120],
-    [1250, -110],
-    [1500, -160],
-    [1750, -200],
-    [2000, -240],
-    [2250, -300],
-    [2500, -330],
-    [2750, -450],
-    [3000, -520],
-    [4000, -600]
-  ]);
+  const BROW = U.monotone(
+    points(`
+    -4000,-400 -3000,-400 -2800,-450 -2600,-250 -2400,0 -2250,30 -2000,70 -1750,70 -1500,40 -1250,20 -1000,30 -750,30 -500,10
+    -250,20 0,0 250,-20 500,-30 750,-60 1000,-120 1250,-110 1500,-160 1750,-200 2000,-240 2250,-300 2500,-330 2750,-450 3000,-520
+    4000,-600`)
+  );
   /* The real country around the flying site, from lookout-data.js (USGS/SRTM elevation, ESA WorldCover land cover), in the
      "real" frame: a = metres along the ridge (compass 30 deg) from the launch brow, c = metres across it (compass 120 deg, + into the mountain).
      Within ~2 km of launch the hand-built terrain stays exactly as it was; beyond it the mountain, its brow, Cloudland Canyon, the point at
@@ -110,17 +86,7 @@
   // The game frame is the real frame: game x = real a, game z = real c less ~90 m (the launch brow sits at z = RZ0). An earlier map was
   // stretched along the ridge, and WARP_OLD holds that stretch [old game x, real a]: aOld() turns hand-placed old x values (thermal areas,
   // turnpoints) into real ones.
-  const WARP_OLD = [
-    [-16000, -17700],
-    [-12000, -13270],
-    [-4828, -5300],
-    [-2000, -2000],
-    [0, 0],
-    [2000, 2000],
-    [9656, 6543],
-    [14484, 15613],
-    [17500, 21300]
-  ];
+  const WARP_OLD = points('-16000,-17700 -12000,-13270 -4828,-5300 -2000,-2000 0,0 2000,2000 9656,6543 14484,15613 17500,21300');
   const aOld = U.monotone(WARP_OLD),
     OX = x => Math.round(aOld(x));
   const xOfA = a => a;
@@ -130,19 +96,7 @@
   // + a little rock-scale wiggle away from launch
   const rimRaw = x => -89.9 - lerp(BROW(x), -browC(x), wReal(x)) + 8 * Math.sin(x / 90) * Math.min(1, Math.abs(x) / 200);
   // Crest height along the ridge relative to launch (real: ~600-616 m to the south-west, sagging to ~570 m north-east of launch).
-  const CREST0 = U.monotone([
-    [-4000, 0],
-    [300, 0],
-    [500, -7],
-    [750, -23],
-    [1000, -30],
-    [1250, -25],
-    [1500, -31],
-    [2000, -39],
-    [2500, -50],
-    [3000, -38],
-    [4000, -38]
-  ]);
+  const CREST0 = U.monotone(points('-4000,0 300,0 500,-7 750,-23 1000,-30 1250,-25 1500,-31 2000,-39 2500,-50 3000,-38 4000,-38'));
   const CREST = x => lerp(CREST0(x), Math.max(brS(BRD.crest, x), 300) + 14 - 616, wReal(x));
   const crestY = x => 616 + CREST(x);
   const RZ0 = rimRaw(0),
@@ -181,31 +135,13 @@
       return rampY(RAMP.zE) - 0.86 * u - APRON_C * u * u;
     };
   const { halfW: rampHW, weight: rampW } = PARTS.fanRamp(RAMP);
-  const prof = U.monotone([
-    [-4200, 215],
-    [-3600, 330],
-    [-3400, 547],
-    [-3000, 540],
-    [-2000, 556],
-    [-1500, 570],
-    [-1000, 546],
-    [-800, 550],
-    [-400, 578],
-    [-200, 598],
-    [-60, 614],
-    [-12, 616],
-    [-11, 604],
-    [0, 600],
-    [30, 578],
-    [80, 545],
-    [110, 527],
-    [400, 436],
-    [800, 300],
-    [1200, 207],
-    [1600, 207]
-    // The top slopes gently down behind the brow. Below the lip stands a sheer 12 m rock face (a rock mesh with box colliders, see build());
-    // the terrain grid is lowered from 12 m behind the lip and the foot blends into the ~18 deg ridge slope down to the LZ.
-  ]);
+  // The ridge's profile [m in front of the brow, height m]. The top slopes gently down behind the brow. Below the lip stands a sheer 12 m rock face (a rock mesh with box colliders, see build());
+  // the terrain grid is lowered from 12 m behind the lip and the foot blends into the ~18 deg ridge slope down to the LZ.
+  const prof = U.monotone(
+    points(`
+    -4200,215 -3600,330 -3400,547 -3000,540 -2000,556 -1500,570 -1000,546 -800,550 -400,578 -200,598 -60,614 -12,616 -11,604 0,600
+    30,578 80,545 110,527 400,436 800,300 1200,207 1600,207`)
+  );
   const forestMask = (x, z) => smooth(-0.25, 0.15, fbm(x * 0.004 + 7, z * 0.004, 3));
   // LZ frame: long axis (u) nearly across the line of flight, tilted 15 deg toward north; v points toward the mountain.
   const TH = (15 * Math.PI) / 180,
@@ -229,42 +165,14 @@
   // The slope meets the valley floor 400 m (a quarter mile) short of the LZ's mountain edge, then it is flat to the LZ. Below the cliff the
   // slope is defined in t = 0 (foot of the face) .. 1 (valley floor).
   const FLAT = 200; // flat approach length
-  const profG = U.monotone([
-    [-4200, 215],
-    [-3600, 330],
-    [-3400, 547],
-    [-3000, 540],
-    [-2000, 556],
-    [-1500, 570],
-    [-1000, 546],
-    [-800, 550],
-    [-400, 578],
-    [-200, 598],
-    [-60, 612],
-    [-20, 614],
-    [0, 608],
-    [30, 586],
-    [80, 550],
-    [110, 527],
-    [400, 436],
-    [800, 300],
-    [1200, 207],
-    [1600, 207]
-  ]); // the brow where there is no cliff: a steep wooded slope instead of the rock face
-  const prof2 = U.monotone([
-    [0, 527],
-    [0.078, 491],
-    [0.165, 463],
-    [0.252, 436],
-    [0.426, 368],
-    [0.6, 300],
-    [0.774, 250],
-    [0.86, 225],
-    [0.948, 209],
-    [1, 207.6],
-    [1.1, 207],
-    [4, 207]
-  ]); // real profile, launch to LZ
+  const profG = U.monotone(
+    points(`
+    -4200,215 -3600,330 -3400,547 -3000,540 -2000,556 -1500,570 -1000,546 -800,550 -400,578 -200,598 -60,612 -20,614 0,608 30,586
+    80,550 110,527 400,436 800,300 1200,207 1600,207`)
+  ); // the brow where there is no cliff: a steep wooded slope instead of the rock face
+  const prof2 = U.monotone(
+    points('0,527 0.078,491 0.165,463 0.252,436 0.426,368 0.6,300 0.774,250 0.86,225 0.948,209 1,207.6 1.1,207 4,207')
+  ); // real profile, launch to LZ
   const footR = (x, z) => {
     const u = clamp(lzUV(x, z)[0], -420, 420),
       p = lzXZ(u, halfW0(u) + FLAT);
@@ -292,65 +200,26 @@
   let RLk = null;
   const shQ = { x: 0, z: 0 }; // this build's terrain ridge lift (src/world/ridge-lift.js): turbAt asks it for the lee rotor and the plateau wind shadow
   // Burkhalter Gap: a natural notch in the brow, far up-ridge (north-east) of launch
-  const BG_TOP = [
-    [1285, -120],
-    [1252, -30],
-    [1222, 60],
-    [1284, 140],
-    [1220, 200],
-    [1270, 250],
-    [1200, 262],
-    [1100, 250],
-    [900, 235],
-    [650, 232],
-    [400, 232],
-    [150, 232],
-    [0, 232],
-    [-200, 250]
-  ];
+  const BG_TOP = points(
+    '1285,-120 1252,-30 1222,60 1284,140 1220,200 1270,250 1200,262 1100,250 900,235 650,232 400,232 150,232 0,232 -200,250'
+  );
   const BG_LEN0 = U.makePath(
-    BG_TOP.concat([
-      [-400, 320],
-      [-560, 450],
-      [-640, 650],
-      [-670, 880],
-      [-660, 1100],
-      [-650, 1260]
-    ]).map(([x, r]) => [x, rimZ(x) - r]),
+    BG_TOP.concat(points('-400,320 -560,450 -640,650 -670,880 -660,1100 -650,1260')).map(([x, r]) => [x, rimZ(x) - r]),
     5
   ).length; // (the old road, which came down just south of the LZ: the house draws along it keep their count)
   // the road now runs on along the ridge about 4x as far before it comes down, into the valley well south of the LZ's
   // fields, almost as far as Trenton, where Creek Rd meets it (lookout-lz.js CREEK_S ends at its last point).
   const BG_J = lzXZ(...SW.lookoutLZ.CREEK_S[SW.lookoutLZ.CREEK_S.length - 1]);
-  const BG_SPEC = BG_TOP.concat([
-    [-500, 262],
-    [-900, 268],
-    [-1300, 272],
-    [-1700, 275],
-    [-2100, 280],
-    [-2500, 285],
-    [-2900, 300],
-    [-3200, 340],
-    [-3420, 430],
-    [-3580, 560],
-    [-3700, 720],
-    [-3780, 880],
+  const BG_SPEC = [
+    ...BG_TOP,
+    ...points(`
+    -500,262 -900,268 -1300,272 -1700,275 -2100,280 -2500,285 -2900,300 -3200,340 -3420,430
+    -3580,560 -3700,720 -3780,880`),
     [BG_J.x, rimZ(BG_J.x) - BG_J.z]
-  ]); // [x, distance in front of the brow]; the road crosses the line of flight about 15% of the way from launch to the LZ
+  ]; // [x, distance in front of the brow]; the road crosses the line of flight about 15% of the way from launch to the LZ
   const BG_PTS = BG_SPEC.map(([x, r]) => [x, rimZ(x) - r]);
   const BG = U.makePath(BG_PTS, 5);
-  const gpc = U.monotone([
-    [-250, 616],
-    [-100, 592],
-    [0, 556],
-    [100, 515],
-    [250, 470],
-    [420, 430],
-    [650, 372],
-    [900, 318],
-    [1200, 255],
-    [1600, 209]
-  ]); // notch floor: only ever cuts, never fills
+  const gpc = U.monotone(points('-250,616 -100,592 0,556 100,515 250,470 420,430 650,372 900,318 1200,255 1600,209')); // notch floor: only ever cuts, never fills
   const BGS = []; // the road as a point every 6 m, s = metres along it
   for (let q = 0; q <= BG.length; q += 6) {
     const p = BG.atS(q);
@@ -383,85 +252,28 @@
       }
       return bs;
     })();
+    // [name, thermal strength, 'photo x,photo y,kind ...']; kind c cabin, t tiny home, h treehouse
     const G = [
-      // [name, thermal strength, [photo x, y, kind]...]; kind c cabin, t tiny home, h treehouse
-      [
-        'Treetop Escapes',
-        0.6,
-        [
-          [1120, 75, 'h'],
-          [1145, 95, 'c'],
-          [1205, 105, 'c'],
-          [1225, 70, 'h'],
-          [1265, 45, 'c'],
-          [1195, 32, 'c']
-        ]
-      ],
-      [
-        'Red White and Blue Views',
-        0.5,
-        [
-          [1305, 305, 'c'],
-          [1255, 245, 'c'],
-          [1045, 415, 'c'],
-          [995, 515, 'c']
-        ]
-      ],
-      [
-        'tiny homes',
-        0.8,
-        [
-          [1160, 548, 't'],
-          [1176, 539, 't'],
-          [1192, 530, 't'],
-          [1208, 523, 't'],
-          [1224, 516, 't'],
-          [1215, 535, 'c']
-        ]
-      ],
-      [
-        'slope cabins',
-        0.5,
-        [
-          [1445, 540, 'c'],
-          [1510, 420, 'c'],
-          [1470, 470, 'c']
-        ]
-      ],
+      ['Treetop Escapes', 0.6, '1120,75,h 1145,95,c 1205,105,c 1225,70,h 1265,45,c 1195,32,c'],
+      ['Red White and Blue Views', 0.5, '1305,305,c 1255,245,c 1045,415,c 995,515,c'],
+      ['tiny homes', 0.8, '1160,548,t 1176,539,t 1192,530,t 1208,523,t 1224,516,t 1215,535,c'],
+      ['slope cabins', 0.5, '1445,540,c 1510,420,c 1470,470,c'],
       [
         'Scenic View Log Cabins',
         1.15,
-        [
-          [800, 900, 'c'],
-          [830, 860, 'c'],
-          [780, 1015, 'c'],
-          [700, 985, 'c'],
-          [685, 1045, 'c'],
-          [755, 1060, 'c'],
-          [745, 1125, 'c'],
-          [680, 1130, 'c'],
-          [780, 1110, 'c'],
-          [720, 1150, 't'],
-          [650, 1180, 't']
-        ]
+        '800,900,c 830,860,c 780,1015,c 700,985,c 685,1045,c 755,1060,c 745,1125,c 680,1130,c 780,1110,c 720,1150,t 650,1180,t'
       ],
-      [
-        'Canopy Treesort',
-        0.95,
-        [
-          [560, 935, 'h'],
-          [530, 960, 'h'],
-          [595, 958, 'h'],
-          [545, 990, 'c']
-        ]
-      ]
+      ['Canopy Treesort', 0.95, '560,935,h 530,960,h 595,958,h 545,990,c']
     ];
     CABINS = { list: [], groups: [] };
-    for (const [name, S, pts] of G) {
+    for (const [name, S, list] of G) {
+      const spots = list.split(' ').map(s => s.split(','));
       let gx = 0,
         gz = 0;
-      for (const [px, py, kind] of pts) {
-        const dx = px - PX0,
+      for (const [photoX, photoY, kind] of spots) {
+        const px = Number(photoX),
+          py = Number(photoY),
+          dx = px - PX0,
           dy = py - PY0,
           t = dx * ux + dy * uy,
           side = dy * ux - dx * uy; // side > 0: the launch (uphill) side
@@ -484,7 +296,7 @@
         gx += x;
         gz += z;
       }
-      CABINS.groups.push({ name, S, x: gx / pts.length, z: gz / pts.length, n: pts.length });
+      CABINS.groups.push({ name, S, x: gx / spots.length, z: gz / spots.length, n: spots.length });
     }
     return CABINS;
   }
@@ -514,15 +326,7 @@
   // Foothill "dragon tail" past the LZ: runs along the LZ's long axis. Summits (above valley floor): ~200 ft at the south tail end,
   // ~700 ft directly ahead of launch (bulldozed red-clay top like a construction site), growing to ~1,050 ft at the north end.
   const rowDv = (u, v) => v - (-520 + 70 * Math.sin(u / 260));
-  const KNOBS = [
-    [-650, 26, 300, 130],
-    [-400, 26, 300, 140],
-    [-120, 60, 300, 165],
-    [136, 116, 330, 205],
-    [480, 185, 380, 225],
-    [820, 212, 420, 250],
-    [1250, 260, 450, 285]
-  ] // [u, height m, sigma along, sigma across]
+  const KNOBS = points('-650,26,300,130 -400,26,300,140 -120,60,300,165 136,116,330,205 480,185,380,225 820,212,420,250 1250,260,450,285') // [u, height m, sigma along, sigma across]
     .map(([u, h, a, c]) => [u, h * 0.4, a * 0.85, c * 0.8]); //  40% as tall as they were, a little tighter
   const CON = 3; // KNOBS[3] is the red construction hill, the strongest thermal source
   const peaky = q => 0.75 * Math.exp(-q) + 0.25 * Math.exp(-4 * q); // a rounded hill with a slightly more defined top
@@ -687,12 +491,7 @@
      hand-built 12 m face keeps its look but loses about 30% of its length to wooded slope (NEAR_GAPS). Away from launch (|x| > WALL.x) the face is
      cut into the real terrain: the ground is lowered from just behind the lip (the 40 m grid cannot hold a wall), surface() supplies the cliff-top
      strip at the plateau's height, and build() draws the rock face and the strip. No face where the real ground has no drop (Cloudland's mouth). */
-  const NEAR_GAPS = [
-    [-1250, -1000],
-    [-650, -450],
-    [450, 650],
-    [1550, 1800]
-  ];
+  const NEAR_GAPS = points('-1250,-1000 -650,-450 450,650 1550,1800');
   const gapIn = (x, G) => {
     let k = 1;
     for (const [a, b] of G) if (x > a - 40 && x < b + 40) k = Math.min(k, 1 - smooth(a - 30, a + 10, x) * smooth(b + 30, b - 10, x));
@@ -1196,6 +995,20 @@
       o.position.set(x, y, z);
       return add(o, true, true);
     };
+    // The walls under a gable roof: a triangular prism, w long (along x), d deep and h high at its ridge
+    const gable = (w, d, h, m, x, y, z) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-d / 2, 0);
+      sh.lineTo(d / 2, 0);
+      sh.lineTo(0, h);
+      sh.lineTo(-d / 2, 0);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false });
+      g.rotateY(Math.PI / 2);
+      g.translate(-w / 2, 0, 0);
+      const o = new THREE.Mesh(g, m);
+      o.position.set(x, y, z);
+      add(o, true, true);
+    };
     const tex = (w, h, draw) => {
       const t = api.canvasTex(w, h, draw, true);
       t.wrapS = t.wrapT = THREE.RepeatWrapping;
@@ -1258,19 +1071,7 @@
       const o = mk(W + 1.4, 0.3, len, roofM, ox, g0 + 6.8 + rh / 2, oz + (sd * half) / 2);
       o.rotation.x = sd * Math.atan2(rh, half);
     }
-    {
-      const sh = new THREE.Shape();
-      sh.moveTo(-D / 2, 0);
-      sh.lineTo(D / 2, 0);
-      sh.lineTo(0, rh);
-      sh.lineTo(-D / 2, 0);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: false });
-      g.rotateY(Math.PI / 2);
-      g.translate(-W / 2, 0, 0);
-      const o = new THREE.Mesh(g, wood);
-      o.position.set(ox, g0 + 6.8, oz);
-      add(o, true, true);
-    } // the gable ends
+    gable(W, D, rh, wood, ox, g0 + 6.8, oz);
     for (const fy of [1.7, 5])
       for (const dx of [-5.5, -2, 2, 5.5]) {
         mk(2.2, 1.5, 0.12, glass, ox + dx, g0 + fy + 0.3, oz - D / 2 - 0.02);
@@ -1308,21 +1109,18 @@
     addBox(ox, oz, W / 2 + 0.3, D / 2 + 0.3, g0 - 2, g0 + 6.8 + rh, 0, 'office');
     addBox(ox, dz0, DW / 2, DD / 2, dy - 0.5, dy + 1.1, 0, 'office');
     // Three shipping containers left of the office, and the big two-storey garage shop past them, toward the south.
+    // [x, turn (rad), colour, colour of its corrugation ribs]
     [
-      [-62, 0.05, 0x8e3a2e],
-      [-65, -0.02, 0x2f5f8a],
-      [-68, 0.03, 0x3f6f4a]
-    ].forEach(([cx, ry, hex], k) => {
+      [-62, 0.05, 0x8e3a2e, 0x7a3226],
+      [-65, -0.02, 0x2f5f8a, 0x284f74],
+      [-68, 0.03, 0x3f6f4a, 0x355e3e]
+    ].forEach(([cx, ry, hex, ribs], k) => {
       const cz = rimZ(cx) + 14 + k * 0.4,
         gy = gridH(cx, cz);
-      const o = mk(2.44, 2.6, 12.2, mat(hex), cx, gy + 1.3, cz);
-      o.rotation.y = ry;
+      mk(2.44, 2.6, 12.2, mat(hex), cx, gy + 1.3, cz).rotation.y = ry;
       addBox(cx, cz, 1.22, 6.1, gy - 1, gy + 2.6, ry, 'container');
-      for (let r = -5; r <= 5; r++) {
-        const g = mk(2.5, 2.3, 0.08, mat(hex === 0x8e3a2e ? 0x7a3226 : hex === 0x2f5f8a ? 0x284f74 : 0x355e3e), cx, gy + 1.3, cz + r * 1.1);
-        g.rotation.y = ry;
-      }
-    }); // corrugation ribs
+      for (let r = -5; r <= 5; r++) mk(2.5, 2.3, 0.08, mat(ribs), cx, gy + 1.3, cz + r * 1.1).rotation.y = ry;
+    });
     {
       const sx = -98,
         sz = Math.max(rimZ(sx - 12), rimZ(sx), rimZ(sx + 12)) + 7 + 15 / 2, // (not off the side of the cliff)
@@ -1343,19 +1141,7 @@
         const o = mk(SW_ + 1, 0.25, SD / 2 + 0.8, metalD, sx, gy + 8.5 + 0.9, sz + sd * (SD / 4 + 0.2));
         o.rotation.x = sd * 0.24;
       }
-      {
-        const sh = new THREE.Shape();
-        sh.moveTo(-SD / 2, 0);
-        sh.lineTo(SD / 2, 0);
-        sh.lineTo(0, 1.9);
-        sh.lineTo(-SD / 2, 0);
-        const g = new THREE.ExtrudeGeometry(sh, { depth: SW_, bevelEnabled: false });
-        g.rotateY(Math.PI / 2);
-        g.translate(-SW_ / 2, 0, 0);
-        const o = new THREE.Mesh(g, metal);
-        o.position.set(sx, gy + 8.5, sz);
-        add(o, true, true);
-      }
+      gable(SW_, SD, 1.9, metal, sx, gy + 8.5, sz);
       for (const dx of [-7, 0, 7]) mk(4.2, 4.4, 0.12, mat(0xdedfe0), sx + dx, gy + 2.2, sz - SD / 2 - 0.04); // roll-up doors (facing the brow)
       for (const dx of [-8, -3, 3, 8]) mk(2, 1.2, 0.12, glass, sx + dx, gy + 6.4, sz - SD / 2 - 0.04); // upper floor windows
       addBox(sx, sz, SW_ / 2, SD / 2, gy - 2, gy + 10.4, 0, 'shop');
@@ -1408,7 +1194,7 @@
     });
     // A low rail fence along the brow from the office to the ramp (none right of the ramp); posts every 2.5 m, two rails.
     {
-      // ("a small net at the very bottom of the ramp"): a catch net on two poles across the foot of the apron
+      // a catch net on two poles across the foot of the apron
       const nz = RAMP.zE - APRON - 0.2,
         ny = apronY(RAMP.zE - APRON),
         W = 2 * RAMP.wF + 3,
@@ -1428,7 +1214,7 @@
           c.stroke();
         }
       });
-      net.repeat.set(W / 2, H / 2); // ("the net should be perpendicular to the ramp and cliff"): it sticks straight out from the face, flat, H m deep
+      net.repeat.set(W / 2, H / 2); // it sticks straight out from the face, flat, H m deep
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(W, H),
         new THREE.MeshLambertMaterial({ map: net, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide })
@@ -1439,13 +1225,11 @@
       for (const sx of [-1, 1]) mk(0.12, 0.12, H + 0.6, mat(0x3a3c3e), (sx * W) / 2, ny - 0.45, nz - H / 2 + 0.3); // side booms out from the face
       mk(W, 0.07, 0.07, mat(0x2a2c2e), 0, ny - 0.45, nz - H + 0.02); // the outer edge rope
     }
-    const runs = [[-34.5, -21]],
-      posts = []; // (to the office's ramp side; none on the paraglider slope)
-    for (const [a, b] of runs)
-      for (let x = a; x <= b + 0.01; x += 2.5) {
-        const z = rimZ(x) + 4.5;
-        /* (back from the ragged lip) */ posts.push([x, gridH(x, z), z]);
-      }
+    const posts = []; // from the office's ramp side to the ramp, 4.5 m back from the ragged lip
+    for (let x = -34.5; x <= -21 + 0.01; x += 2.5) {
+      const z = rimZ(x) + 4.5;
+      posts.push([x, gridH(x, z), z]);
+    }
     const dm = new THREE.Object3D(),
       pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), woodD, posts.length);
     posts.forEach(([x, y, z], i) => {
@@ -1456,12 +1240,9 @@
       pm.setMatrixAt(i, dm.matrix);
     });
     add(pm, true);
-    const segs = [];
-    for (let i = 0; i + 1 < posts.length; i++) if (posts[i + 1][0] - posts[i][0] < 2.6) segs.push(i);
-    const rm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 0.05), wood, segs.length * 2);
-    segs.forEach((i, k) => {
-      const p = posts[i],
-        q = posts[i + 1],
+    const rm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 0.05), wood, (posts.length - 1) * 2);
+    posts.slice(1).forEach((q, k) => {
+      const p = posts[k],
         dx = q[0] - p[0],
         dyy = q[1] - p[1],
         dzz = q[2] - p[2],
@@ -1674,7 +1455,8 @@
         v3 = new THREE.Vector3(),
         sc = new THREE.Vector3(),
         eu = new THREE.Euler();
-      // One rock: a rough ball of radius rad at (x, z), sunk by `sit` of its radius, its colour set by tint(tone color cc) from tone
+      // One rock: a rough ball of radius rad at (x, z), its centre `sit` radii over the ground. Returns how many corners it added: paint() them
+      // with the colour in cc. skipDraws(n) passes over n random draws, so that leaving a rock out does not move the ones after it.
       const rock = (x, z, rad, sit) => {
         const g = new THREE.IcosahedronGeometry(1, 0);
         eu.set(wr() * 6, wr() * 6, wr() * 6);
@@ -1773,14 +1555,9 @@
         cap.position.set(cx + dx, gridH(cx + dx, cz) + 34, cz);
         add(cap, true);
       }
-      [
-        [-140, 120, 60, 12, 30],
-        [10, 150, 70, 14, 34],
-        [150, 110, 50, 12, 28],
-        [-60, 240, 80, 10, 30],
-        [110, 260, 46, 16, 46],
-        [-190, 300, 40, 9, 24]
-      ].forEach(([dx, dz, w, h, d], i) => box(cx + dx, cz + dz, w, h, d, 'Covenant College', 0, i % 2 ? 0xd8cbb4 : 0xc9b79b));
+      points('-140,120,60,12,30 10,150,70,14,34 150,110,50,12,28 -60,240,80,10,30 110,260,46,16,46 -190,300,40,9,24').forEach(
+        ([dx, dz, w, h, d], i) => box(cx + dx, cz + dz, w, h, d, 'Covenant College', 0, i % 2 ? 0xd8cbb4 : 0xc9b79b)
+      );
       const ch = new THREE.Mesh(new THREE.ConeGeometry(4, 22, 6), mat(0xf2f0ea));
       ch.position.set(cx + 110, gridH(cx + 110, cz + 260) + 27, cz + 260);
       add(ch, true); // the chapel spire
@@ -1920,24 +1697,9 @@
     }
     // I-59 down Lookout Valley and I-24 on to Chattanooga, traced from the satellite land cover (real [a, c]).
     {
-      const I59 = [
-        [-16500, -350],
-        [-14500, -2250],
-        [-12500, -3000],
-        [-9000, -3875],
-        [-6500, -4000],
-        [-4000, -4125],
-        [-1500, -4075],
-        [250, -3950],
-        [1500, -4875],
-        [2250, -5125],
-        [4250, -4675],
-        [7000, -4375],
-        [7500, -3000],
-        [8500, -2200],
-        [9500, -2000],
-        [11000, -1625]
-      ];
+      const I59 = points(`
+        -16500,-350 -14500,-2250 -12500,-3000 -9000,-3875 -6500,-4000 -4000,-4125 -1500,-4075 250,-3950 1500,-4875 2250,-5125
+        4250,-4675 7000,-4375 7500,-3000 8500,-2200 9500,-2000 11000,-1625`);
       const path = U.makePath(I59, 40),
         pts = [];
       for (let q = 0; q <= path.length; q += 40) {

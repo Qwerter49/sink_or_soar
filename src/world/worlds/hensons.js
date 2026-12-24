@@ -97,37 +97,12 @@
     LZY = 244;
   // The brow (the lip of the escarpment) traced from the scan: z of the lip for each x along the ridge. Straight and square to the ramp
   // close in; to the south-west it swings back into the mountain; north-east it curls back into Henson Gap (the notch at x ~1,300-1,800).
-  const BROWT = U.monotone([
-    [-4000, 1110],
-    [-3600, 1000],
-    [-3200, 980],
-    [-3000, 900],
-    [-2800, 820],
-    [-2600, 630],
-    [-2400, 490],
-    [-2200, 350],
-    [-2000, 330],
-    [-1800, 230],
-    [-1600, 160],
-    [-1400, 75],
-    [-1200, 55],
-    [-1000, 75],
-    [-800, 70],
-    [-600, 40],
-    [-400, 5],
-    [-200, -5],
-    [0, 0],
-    [200, 30],
-    [400, 60],
-    [600, 80],
-    [800, 120],
-    [1000, 160],
-    [1200, 250],
-    [1400, 300],
-    [1600, 330],
-    [1800, 650],
-    [2000, 890]
-  ]);
+  const BROWT = U.monotone(
+    points(`
+    -4000,1110 -3600,1000 -3200,980 -3000,900 -2800,820 -2600,630 -2400,490 -2200,350 -2000,330 -1800,230 -1600,160 -1400,75
+    -1200,55 -1000,75 -800,70 -600,40 -400,5 -200,-5 0,0 200,30 400,60 600,80 800,120 1000,160 1200,250 1400,300 1600,330 1800,650
+    2000,890`)
+  );
   const rimRaw = x => BROWT(x) + 22,
     RZ0 = 12;
   const rimZ = U.memo(x => lerp(rimRaw(x), RZ0, smooth(90, 40, Math.abs(x))));
@@ -211,68 +186,17 @@
   // Roads (traced along the scan): Henson Gap Rd from the valley past the LZ and up through the gap; the lane on the plateau to launch;
   // Davis Loop south of the LZ; the valley road through Dunlap.
   const HGR = U.makePath(
-    [
-      [1900, 1250],
-      [2000, 900],
-      [1880, 650],
-      [1700, 420],
-      [1560, 200],
-      [1420, 0],
-      [1300, -300],
-      [1120, -500],
-      [960, -700],
-      [900, -1000],
-      [820, -1400],
-      [740, -1750],
-      [710, -1930],
-      [695, -2020],
-      [645, -2160],
-      [615, -2335],
-      [470, -2485],
-      [415, -2650],
-      [270, -2710],
-      [60, -2860]
-    ],
+    points(`
+      1900,1250 2000,900 1880,650 1700,420 1560,200 1420,0 1300,-300 1120,-500 960,-700 900,-1000 820,-1400 740,-1750 710,-1930
+      695,-2020 645,-2160 615,-2335 470,-2485 415,-2650 270,-2710 60,-2860`),
     6
   ); // (along the LZ's far side, as the lidar shows)
-  const LANE = U.makePath(
-    [
-      [1780, 560],
-      [1300, 470],
-      [800, 330],
-      [400, 190],
-      [120, 110],
-      [0, 80]
-    ],
-    6
-  );
+  const LANE = U.makePath(points('1780,560 1300,470 800,330 400,190 120,110 0,80'), 6);
   const DAVIS = U.makePath(
-    [
-      [900, -1900],
-      [700, -1870],
-      [480, -1872],
-      [300, -1872],
-      [170, -1880],
-      [95, -2080],
-      [25, -2330],
-      [-200, -2400],
-      [-700, -2250],
-      [-1100, -2100]
-    ],
+    points('900,-1900 700,-1870 480,-1872 300,-1872 170,-1880 95,-2080 25,-2330 -200,-2400 -700,-2250 -1100,-2100'),
     6
   ); // (round the LZ's near end and outside its tree row)
-  const VALLEY_RD = U.makePath(
-    [
-      [9000, -9300],
-      [5000, -8000],
-      [2000, -6600],
-      [-500, -5800],
-      [-2520, -5307],
-      [-5000, -4700],
-      [-9000, -3900]
-    ],
-    20
-  );
+  const VALLEY_RD = U.makePath(points('9000,-9300 5000,-8000 2000,-6600 -500,-5800 -2520,-5307 -5000,-4700 -9000,-3900'), 20);
   const segs = []; // the roads as a point every 6 m, w = road width
   for (const [P, w] of [
     [HGR, 6],
@@ -377,13 +301,7 @@
   // The top of the drawn deck (boards 0.06 m thick centred 0.03 m over rampY, see build), m, or -1e9 off it: where the drawn feet stand
   // (src/render/glider-model.js poseLegs). The physics stands 0.1 m under rampY (surface above).
   const standTop = (x, z) => (surface(x, z) > -1e8 ? rampY(z) + 0.08 : -1e9); // (+0.08: the boards' top, and a little for their tilt)
-  const LINE = [
-    [0, -40],
-    [60, -600],
-    [150, -1100],
-    [220, -1600],
-    [250, -1950]
-  ];
+  const LINE = points('0,-40 60,-600 150,-1100 220,-1600 250,-1950');
   function gates() {
     const path = U.makePath(LINE, 4),
       out = [],
