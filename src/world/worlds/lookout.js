@@ -1,12 +1,12 @@
 /* World: Lookout (Lookout Mountain Flight Park, Rising Fawn GA). Built from published site numbers:
    launch 2,020 ft MSL / 1,340 ft AGL, NW-facing radial ramp, ridge runs SW-NE, LZ 2,000 ft long, ~1 mile out at ~680 ft.
    Uses: util/util.js, world/worlds/lookout-data.js, world/worlds/lookout-hidem.js, world/worlds/lookout-hidem2.js,
-     world/worlds/region-data.js, world/worlds/milk-map.js, world/worlds/lookout-lz.js, world/worlds/open-data/lookout-detail.js,
+     world/worlds/region-data.js, world/site-parts.js, world/worlds/lookout-lz.js, world/worlds/open-data/lookout-detail.js,
      world/worlds/open-data/cloudland-detail.js, world/worlds/open-data/covenant-detail.js, world/worlds/open-data/pointpark-detail.js,
      world/worlds/open-data/backl-detail.js, world/worlds/open-data/backs-detail.js, world/worlds/open-data/backm-detail.js,
      world/worlds/open-data/backn-detail.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js, world/ridge-lift.js,
      world/worlds/joined.js, dev/dev-tools.js, THREE (three.js r128, loaded from index.html).
-   Used by: modes/rivals.js, world/worlds/milk-run.js, sim/launch.js.
+   Used by: modes/rivals.js, sim/launch.js.
 */
 (function () {
   'use strict';

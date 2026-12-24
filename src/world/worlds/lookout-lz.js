@@ -6,7 +6,7 @@
    same photo, so the field is narrow at the north end (the neck by the hangars), widest in the middle and tighter again at the south end.
    lookout.js asks this file for: halfW, the canopy and single trees around the field (woods right up to its ends), the ground colours
    (pastures, hay, lawns, gravel), the creek line, and build() draws the buildings, roads, creek and the mown field.
-   Uses: util/util.js, THREE (three.js r128, loaded from index.html).
+   Uses: util/util.js, world/site-parts.js, THREE (three.js r128, loaded from index.html).
    Used by: world/worlds/lookout.js.
 */
 (function () {
