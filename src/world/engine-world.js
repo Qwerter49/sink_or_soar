@@ -517,8 +517,12 @@
      sprite would be its own draw call (Henson's: ~2,300 puffs). mergePuffs swaps each such set for ONE mesh of camera-facing
      quads that look the same (same texture, colour, opacity and fog; the group's position, scale, turn and visibility still drive it, and the
      sprite material's opacity and colour are copied every frame, so the worlds' code is unchanged). Run on load and twice a second (worlds
-     rebuild some clouds every flight). */
-  const puffMats = new Map();
+     rebuild some clouds every flight).
+     Close to the camera src/world/cloud-detail.js can draw these clouds in more detail. It finds them in E.puffSets and sets E.puffNear: a
+     puff nearer than x m is not drawn here, and it comes in between x and y m. (-2, -1) = every puff is drawn here. */
+  const puffMats = new Map(),
+    puffSets = [], // every merged mesh: { mesh, mat: the world's sprite material }
+    puffNear = { value: new THREE.Vector2(-2, -1) };
   function puffMaterial(sm) {
     let pm = puffMats.get(sm);
     if (pm) return pm;
@@ -532,14 +536,21 @@
       fog: sm.fog
     });
     pm.onBeforeCompile = sh => {
+      sh.uniforms.uPuffNear = puffNear;
       sh.vertexShader =
-        'attribute vec2 corner;\n' +
+        'attribute vec2 corner; uniform vec2 uPuffNear; varying float vPuffK;\n' +
         sh.vertexShader.replace(
           '#include <project_vertex>',
-          'vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);\n  mvPosition.xy += corner * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));\n  gl_Position = projectionMatrix * mvPosition;'
+          `vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
+  vPuffK = smoothstep(uPuffNear.x, uPuffNear.y, length(mvPosition.xyz));
+  mvPosition.xy += corner * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)) * step(0.004, vPuffK);
+  gl_Position = projectionMatrix * mvPosition;`
         );
+      sh.fragmentShader =
+        'varying float vPuffK;\n' +
+        sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vPuffK;');
     };
-    pm.customProgramCacheKey = () => 'gh-puff1';
+    pm.customProgramCacheKey = () => 'gh-puff2';
     sm.addEventListener('dispose', () => {
       pm.dispose();
       puffMats.delete(sm);
@@ -600,13 +611,14 @@
       g.boundingBox = null;
       const pm = puffMaterial(sm),
         mesh = new THREE.Mesh(g, pm);
-      mesh.renderOrder = list[0].renderOrder;
+      mesh.renderOrder = list[0].renderOrder - 0.5; // (the distant clouds first, then everything else that is see-through)
       mesh.onBeforeRender = () => {
         pm.opacity = sm.opacity;
         pm.color.copy(sm.color);
       };
       for (const s of list) grp.remove(s);
       grp.add(mesh);
+      puffSets.push({ mesh, mat: sm });
     }
   }
   let puffT = 0;
@@ -927,6 +939,7 @@
   function loadWorld(key) {
     startRenderer(); // (only the first world on a phone: see startRenderer)
     if (worldGroup) disposeGroup(worldGroup);
+    puffSets.length = 0;
     world = SW.worlds[key];
     SW.cloudShade.clear();
     SW.birdMarks = null;
@@ -1047,6 +1060,8 @@
     SUN_DIR,
     skyObj,
     gradSky,
+    puffSets,
+    puffNear,
     canvasTex,
     loadWorld,
     setMode,

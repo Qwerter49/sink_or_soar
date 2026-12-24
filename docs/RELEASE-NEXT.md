@@ -6,6 +6,7 @@ Draft for the next production release, made from `dev`. Production now: Build 48
 
 - Build 484: about a quarter less game code and map data, a faster start and lighter frames, and the same game (docs/SIZE-REPORT-484.md). The Milk Run is gone.
 - Build 486: the HUD, the prompts, the pause menu, the results and the flight analysis fit small phones, upright and sideways (`src/ui/hud-phone.css`, SOS-192). Computers and tablets look as before.
+- Build 487: new clouds, the full look on PC High and a light one on phones and PC Low (docs/CLOUDS.md). Before it ships: frame rates at cloud base from a real laptop and a real phone.
 
 Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 

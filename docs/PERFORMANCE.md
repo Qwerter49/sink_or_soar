@@ -39,3 +39,7 @@ Build 484 takes this down further: 2.0 MB to download in all instead of 2.45 MB,
 A separate check of Build 483 against Build 485, with the drawing counted too, is in docs/PHONE-REPORT-485.md.
 
 Not measured: load times, memory and battery on a real phone.
+
+## Clouds (SOS-193)
+
+What the near clouds cost at each graphics level, how a slow computer is protected, and how to compare the looks with the FPS meter on: [CLOUDS.md](CLOUDS.md). The heaviest places are just under a cumulus and inside one, so measure there too: DEV > CLOUD BASE OVER LAUNCH.
