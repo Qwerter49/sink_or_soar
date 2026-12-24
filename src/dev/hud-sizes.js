@@ -7,6 +7,7 @@
    - A browser frame has no notch, so a phone's notch and home bar are passed on through the --sat, --sar, --sab and --sal properties (base.css).
    - SCENES then fills in what the scripts would show, with the longest texts the game really makes.
    - measure() lists the trouble under each phone: parts that lie over each other or off the screen, small print, and buttons too small to hit.
+   - CHECK ALL (?scene=all) goes through every screen on every phone, upright and sideways, and leaves only the lists.
 
    To change it
    - Another phone: a line in PHONES. Another screen: an entry in SCENES. Another part to measure: PARTS.
@@ -226,7 +227,7 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
 
 /* ---------- The page ---------- */
 const pick = (name, from, first) => (from.includes(params.get(name)) ? params.get(name) : first);
-const scene = pick('scene', Object.keys(SCENES), 'race'),
+const scene = pick('scene', [...Object.keys(SCENES), 'all'], 'race'),
   hold = pick('hold', Object.keys(PHONES), 'upright'),
   copy = pick('copy', Object.keys(COPIES), 'this');
 
@@ -243,11 +244,13 @@ document
     ...Object.keys(PHONES).map(k => link({ hold: k }, k, k === hold)),
     '|',
     ...Object.keys(SCENES).map(k => link({ scene: k }, k, k === scene)),
+    link({ scene: 'all' }, 'CHECK ALL', scene === 'all'),
     '|',
     ...Object.keys(COPIES).map(k => link({ copy: k }, `copy: ${k}`, k === copy))
   );
 
-function openPhone(html, [name, w, h, insets = [0, 0, 0, 0]]) {
+// Shows one screen on one phone, with what measure() finds under it. Answers its box on the page and, once measured, the notes.
+async function openPhone(html, screen, [name, w, h, insets = [0, 0, 0, 0]]) {
   const box = document.createElement('figure'),
     cap = document.createElement('figcaption'),
     frame = document.createElement('iframe'),
@@ -261,27 +264,50 @@ function openPhone(html, [name, w, h, insets = [0, 0, 0, 0]]) {
   box.append(cap, frame, list);
   document.getElementById('phones').append(box);
   const [t, r, b, l] = insets.map(n => `${n}px`);
-  frame.addEventListener('load', async () => {
-    const doc = frame.contentDocument,
-      q = s => doc.querySelector(s);
-    const p = {
-      q,
-      all: s => doc.querySelectorAll(s),
-      put: (id, text) => ((q('#' + id).textContent = text), p),
-      show: (...ids) => (ids.forEach(id => (q('#' + id).hidden = false)), p),
-      hide: (...ids) => (ids.forEach(id => (q('#' + id).hidden = true)), p)
-    };
-    SCENES[scene](p);
-    await doc.fonts.ready;
-    await new Promise(done => setTimeout(done, 400)); // the messages' fade-in
-    const notes = measure(doc, [w, h, insets]);
-    list.classList.toggle('ok', !notes.length);
-    list.append(...(notes.length ? notes : ['nothing found']).map(n => Object.assign(document.createElement('li'), { textContent: n })));
-  });
+  const loaded = new Promise(done => frame.addEventListener('load', done, { once: true }));
   frame.srcdoc = html.replace(
     '</body>',
     `<style>:root{--sat:${t}!important;--sar:${r}!important;--sab:${b}!important;--sal:${l}!important}#c{display:none}</style></body>`
   );
+  await loaded;
+  const doc = frame.contentDocument,
+    q = s => doc.querySelector(s);
+  const p = {
+    q,
+    all: s => doc.querySelectorAll(s),
+    put: (id, text) => ((q('#' + id).textContent = text), p),
+    show: (...ids) => (ids.forEach(id => (q('#' + id).hidden = false)), p),
+    hide: (...ids) => (ids.forEach(id => (q('#' + id).hidden = true)), p)
+  };
+  SCENES[screen](p);
+  await doc.fonts.ready;
+  await new Promise(done => setTimeout(done, 400)); // the messages' fade-in
+  const notes = measure(doc, [w, h, insets]);
+  showNotes(list, notes);
+  return { box, phone: cap.textContent, notes };
+}
+function showNotes(list, notes) {
+  list.className = notes.length ? 'notes' : 'notes ok';
+  list.append(...(notes.length ? notes : ['nothing found']).map(n => Object.assign(document.createElement('li'), { textContent: n })));
+}
+// Every screen on every phone, one screen at a time: the pictures go again, the lists stay.
+async function checkAll(html) {
+  const phones = Object.values(PHONES).flat(),
+    lists = document.createElement('div');
+  document.body.append(lists);
+  for (const screen of Object.keys(SCENES)) {
+    const done = await Promise.all(phones.map(phone => openPhone(html, screen, phone))),
+      title = document.createElement('h2'),
+      list = document.createElement('ul');
+    done.forEach(d => d.box.remove());
+    title.textContent = `${screen} · ${phones.length} phone screens`;
+    showNotes(
+      list,
+      done.flatMap(d => d.notes.map(n => `${d.phone}: ${n}`))
+    );
+    lists.append(title, list);
+  }
+  lists.append('all done');
 }
 (async () => {
   const root = new URL(`../../${COPIES[copy]}`, location.href),
@@ -293,5 +319,6 @@ function openPhone(html, [name, w, h, insets = [0, 0, 0, 0]]) {
     .replace(/<!--[\s\S]*?-->/g, '') // comments first: they talk about script tags
     .replace(/<script\b[\s\S]*?<\/script>/g, '')
     .replace('<head>', `<head><base href="${root}">`);
-  PHONES[hold].forEach(phone => openPhone(html, phone));
+  if (scene === 'all') checkAll(html);
+  else PHONES[hold].forEach(phone => openPhone(html, scene, phone));
 })();

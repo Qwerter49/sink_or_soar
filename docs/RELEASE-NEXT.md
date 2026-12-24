@@ -16,7 +16,7 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the
 ## Check before shipping
 
 - `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`; the `tests/playtest` scripts for what changed.
-- `src/dev/hud-sizes.html` on the dev site: "nothing found" under every phone, upright and sideways, in each of its screens.
+- `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 
 ## Rollback from 483r

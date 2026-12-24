@@ -538,6 +538,13 @@
   #anal.noGraph .analKey {
     bottom: calc(28vh + 46px + var(--sab));
   }
+  /* The numbers switched off (LAYERS), as they are at first on a phone held upright: the key comes down to the timeline. */
+  #analStats[hidden] + .analKey {
+    bottom: calc(var(--graph) + 16px + var(--sab));
+  }
+  #anal.noGraph #analStats[hidden] + .analKey {
+    bottom: calc(10px + var(--sab));
+  }
   #analLayers {
     top: calc(140px + var(--sat)); /* below the buttons, which may take two lines */
   }
