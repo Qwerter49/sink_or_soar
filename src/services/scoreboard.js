@@ -8,20 +8,9 @@
 (function () {
   'use strict';
   const SW = window.SW;
-  const B = (SW.board = { status: 'offline', docs: [], uid: null, mine: null, canWrite: false });
-  const listeners = new Set();
+  const B = (SW.board = { status: 'offline', uid: null, mine: null, canWrite: false });
   let db = null,
     writing = Promise.resolve();
-  const emit = () =>
-    listeners.forEach(f => {
-      try {
-        f();
-      } catch (e) {
-        /* listener errors must not stop others */
-      }
-    });
-  B.onChange = f => listeners.add(f);
-
   B.cleanCallsign = s =>
     String(s || '')
       .replace(/\s+/g, ' ')
@@ -32,11 +21,9 @@
     const c = window.claude;
     if (!c || typeof c.use !== 'function') {
       B.status = 'offline';
-      emit();
       return;
     }
     B.status = 'loading';
-    emit();
     let user = null;
     try {
       db = await c.use('db');
@@ -46,7 +33,6 @@
     }
     if (!db) {
       B.status = 'offline';
-      emit();
       return;
     }
     try {
@@ -56,38 +42,16 @@
     } catch (e) {
       B.canWrite = false;
     }
-    const timer = setTimeout(() => {
-      if (B.status === 'loading') {
-        B.status = 'slow';
-        emit();
-      }
-    }, 10000);
     db.collection('pilots').onSnapshot(
       snap => {
-        B.docs = snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }));
-        if (!snap.metadata.fromCache) clearTimeout(timer);
-        B.mine = B.docs.find(d => d.id === B.uid) || B.mine;
+        const d = snap.docs.find(d => d.exists && d.id === B.uid);
+        if (d) B.mine = { id: d.id, ...d.data() };
         B.status = B.canWrite ? 'live' : 'readonly';
-        emit();
       },
       err => {
-        clearTimeout(timer);
         B.status = err && err.code === 'revoked' ? 'offline' : 'error';
-        emit();
       }
     );
-  };
-
-  // Best entry per pilot for one board, highest score first.
-  B.entries = key =>
-    B.docs
-      .map(d => ({ id: d.id, callsign: B.cleanCallsign(d.callsign) || 'Pilot', ...((d.boards && d.boards[key]) || {}) }))
-      .filter(e => typeof e.score === 'number' && isFinite(e.score))
-      .sort((a, b) => b.score - a.score);
-
-  B.rankOf = key => {
-    const i = B.entries(key).findIndex(e => e.id === B.uid);
-    return i < 0 ? null : i + 1;
   };
 
   // Saves the run if it beats this pilot's best on that board (or the callsign changed).
@@ -110,7 +74,6 @@
         if (e && e.code === 'invalid_argument') {
           B.canWrite = false;
           B.status = 'readonly';
-          emit();
         }
         return { posted: false, reason: (e && e.code) || 'error' };
       });

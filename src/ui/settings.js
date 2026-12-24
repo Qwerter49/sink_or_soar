@@ -26,7 +26,7 @@ const spdF = v => Math.round(imperial ? v * 2.23694 : v * 3.6),
   lenF = m => (imperial ? m * 3.28084 : m),
   spdU = () => (imperial ? 'mph' : 'km/h'),
   lenU = () => (imperial ? 'ft' : 'm');
-// (SOS-9, Build 435) distances (km or miles) and climb rates (m/s or fpm) follow the units setting too
+// Distances (km or miles) and climb rates (m/s or fpm) follow the units setting too
 const distF = m => (imperial ? m / 1609.344 : m / 1000),
   distU = () => (imperial ? 'mi' : 'km'),
   dist1 = m => `${distF(m).toFixed(1)} ${distU()}`,
@@ -40,8 +40,7 @@ const applyUnits = () => {
     ['uWind', spdU()],
     ['uGs', spdU()]
   ]) {
-    const e = $(id);
-    if (e) e.textContent = u;
+    $(id).textContent = u;
   }
 };
 $('optImperial').checked = imperial;
@@ -51,7 +50,7 @@ $('optImperial').addEventListener('change', e => {
   store.set('imperial', imperial ? '1' : '0');
   applyUnits();
   refreshGliderSpec();
-  if (typeof refreshWindSubs === 'function') refreshWindSubs();
+  refreshWindSubs();
 });
 let varioOn = store.get('vario') !== '0';
 const syncVario = () => {

@@ -949,11 +949,6 @@ h2 {
   font-weight: 500;
   color: #dfe8f3;
 }
-.row.dev {
-  margin-top: 14px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.15);
-}
 .toggle input {
   width: 20px;
   height: 20px;
@@ -1238,9 +1233,6 @@ h2 {
 #speedBar button.fast {
   background: var(--warn);
   color: #111;
-}
-#speedBar #btnAutoWO {
-  font-size: 12px;
 }
 #woaLabel {
   position: fixed;
@@ -1669,10 +1661,6 @@ h2 {
   letter-spacing: 0.08em;
   font-size: 13px;
 }
-#btnWatch.hot {
-  background: var(--warn);
-  color: #111;
-}
 body.watching #btnWatch {
   background: var(--warn);
   color: #111;
@@ -1744,7 +1732,7 @@ body.watching #hud > *:not(#gateBar):not(#speedBar):not(#watchBox):not(#flash) {
 body.watching #gateC {
   display: none;
 }
-/* Hidden dev screen (Phase 1): dev items show only with body.dev */
+/* Hidden dev screen: dev items show only with body.dev */
 body:not(.dev) .devOnly {
   display: none !important;
 }
@@ -1765,7 +1753,7 @@ body:not(.dev) .devOnly {
   z-index: 99;
   pointer-events: none;
 }
-/* Menu as steps (Friends release Phase 3): home screen, one question per step, sticky Back / Next / Launch bar */
+/* Menu as steps: home screen, one question per step, sticky Back / Next / Launch bar */
 #menu {
   overflow: hidden;
 }
@@ -1777,6 +1765,10 @@ body:not(.dev) .devOnly {
   margin-block: 0;
   gap: 8px;
   justify-content: space-between;
+  background: rgba(10, 22, 40, 0.78);
+  padding: 12px 16px;
+  border-radius: 8px;
+  box-sizing: border-box;
 }
 .mpage {
   display: flex;
@@ -1848,12 +1840,6 @@ body:not(.dev) .devOnly {
 .stepbar #btnFly {
   margin-left: auto;
 }
-.stepDots {
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  font-size: 13px;
-  opacity: 0.8;
-}
 @media (max-height: 440px) {
   #menuCard {
     max-height: calc(100dvh - 20px);
@@ -1879,12 +1865,6 @@ body:not(.dev) .devOnly {
   .mpage h2 {
     font-size: 30px;
   }
-}
-#menuCard {
-  background: rgba(10, 22, 40, 0.78);
-  padding: 12px 16px;
-  border-radius: 8px;
-  box-sizing: border-box;
 }
 #stepDots {
   display: none;
@@ -2052,14 +2032,13 @@ body.bar2.coarse #h2R {
   top: 50%;
   margin-top: -10px;
 }
-/* controller highlight in menus (src/input/devices.js padMenu, Build 442) */
+/* controller highlight in menus (src/input/devices.js padMenu) */
 .padFocus {
   outline: 3px solid var(--warn) !important;
   outline-offset: 3px;
 }
 
-/* Competition page and the USA card's two choices ("Competition, or custom flight ... explain the comp more clearly and
-   slightly larger") */
+/* Competition page and the USA card's two choices */
 .usaPick {
   display: flex;
   gap: 8px;
@@ -2072,6 +2051,7 @@ body.bar2.coarse #h2R {
   align-items: flex-start;
   gap: 1px;
   text-align: left;
+  max-width: 100%; /* a long line wraps inside the card on a phone held sideways */
 }
 .usaPick .opt-s {
   letter-spacing: 0.04em;
@@ -2080,9 +2060,6 @@ body.bar2.coarse #h2R {
   opacity: 0.85;
   white-space: normal;
 }
-.usaPick .btn {
-  max-width: 100%;
-} /* (Build 463: CONTINUE COMP and its line wrap inside the card on a phone held sideways) */
 .compPage {
   justify-content: flex-start;
   gap: 12px;
@@ -2110,7 +2087,7 @@ body.bar2.coarse #h2R {
 }
 .stepbar #btnCompGo {
   margin-left: auto;
-} /* (Build 461: at the bottom like LAUNCH, red like it) */
+}
 .compPage .opt {
   padding: 7px 14px;
 }

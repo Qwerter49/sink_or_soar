@@ -297,8 +297,7 @@ radioGroup(
 applyScheme(schemeKey);
 const windItems = WLEVELS.map(l => ({ key: l.key, name: l.name, sub: WIND_SUB(l) }));
 radioGroup($('winds'), windItems, 'wind', String(wind.level), k => {
-  wind.level = +k;
-  wind.on = wind.level > 0;
+  setWind(+k);
   store.set('windLevel', k);
   updateWind();
 });
@@ -351,11 +350,12 @@ const drawGliders = () =>
   );
 drawGliders();
 applyGlider(GL.key);
-const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(worldKey, mode, SW.towOn())}`; // (Lookout free flight has its own scoring since 2026-12-09)
-// Save-key versions: .v2 free flight (2026-12-09) and freestyle (scoring audit 2026-12-18), .v3 cross-country and comps (task scoring, 2026-12-18).
-function bestSuffix(w, m, tow) {
-  return (m === 'race' || m === 'trick' || m === 'free' ? '.v2' : '.v3') + (tow ? '.tow' : '');
-} // (race .v2: the new Lookout course, 2026-12-21)
+// The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
+// that start on tow are kept apart (.tow).
+const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn())}`;
+function bestSuffix(m, tow) {
+  return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '');
+}
 const getBest = () => {
   const b = parseFloat(store.get(bestKey()));
   return isFinite(b) ? b : null;
@@ -555,8 +555,7 @@ function simDays(until) {
     if (site === E.world.key)
       E.setMode(mode); // that day's task
     else away = X.useData(SW.worlds[site], SW.comp.taskKey()) || away; // (its task as data only; nothing is loaded)
-    wind.level = SW.comp.wind(); // that day's wind (as resetRun would set it)
-    wind.on = wind.level > 0;
+    setWind(SW.comp.wind()); // that day's wind
     X.reset();
     SW.rivals.order = SW.comp.order();
     SW.rivals.outNames = SW.comp.out();
@@ -1088,11 +1087,7 @@ $('btnSim').addEventListener('click', () => {
 }); // (custom flight: competitions live on their own page now)
 $('btnFlyLast').addEventListener('click', () => $('btnFly').click());
 $('btnSettings').addEventListener('click', () => menuPage('settings'));
-$('btnHudMenu').addEventListener('click', () => {
-  drawHudOpts();
-  menu.hidden = true;
-  $('hudSet').hidden = false;
-});
+$('btnHudMenu').addEventListener('click', () => openHudSet(menu));
 $('btnStepBack').addEventListener('click', () => menuPage(stepFrom(-1) || 'home'));
 $('btnStepNext').addEventListener('click', () => {
   const next = stepFrom(1);

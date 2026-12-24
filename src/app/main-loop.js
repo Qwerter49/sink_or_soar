@@ -91,7 +91,7 @@ function frame(t) {
         flogStep(dt);
       } // the flight log for the post-flight analysis (src/ui/analysis.js)
       step(dt);
-      if (SW.towStep) SW.towStep(dt);
+      SW.towStep(dt);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
       if (measureProx() < 0) {
         if (canLand()) land();
@@ -122,8 +122,7 @@ function frame(t) {
     _visQ.w = 2;
     glider.quaternion.copy(S.q);
   }
-  // ("you should be able to feel the wind slightly on launch on higher and higher wind ... flutter, yaw and tilt ... a
-  // little shake like flying at higher speeds to show the pressure of holding the nose down") Visual only, standing and on the run: the wing
+  // Wind you can feel on the ramp. Visual only, standing and on the run: the wing
   // drawn with a small wander in yaw and bank plus a quick buzz in pitch, growing with the airflow (headwind + run speed). Nothing in the sim changes.
   launchFlutterK =
     state === 'ready' || state === 'launch' ? U.smooth(0.5, 9, Math.max(0, LW.head) + 0.5 * Math.hypot(S.vel.x, S.vel.z)) : 0;
@@ -142,7 +141,7 @@ function frame(t) {
   }
   body.rotation.set((1 - S.pose) * 90 * DEG, 0, 0); // (all three: a crash swings the pilot about other axes too, src/render/crash-fx.js)
   body.position.set(input.roll * 0.35 * S.pose, -1.55, -input.pitch * 0.35 * S.pose);
-  launchHangPose(); // standing, running and just off launch the pilot hangs plumb (src/sim/launch.js, SOS-3)
+  launchHangPose(); // standing, running and just off launch the pilot hangs plumb (src/sim/launch.js)
   updateFlarePose(dt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
   touchdownEase(dt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
   if (state === 'replay') hlReplayPose(dt);
@@ -153,20 +152,18 @@ function frame(t) {
   if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries))
     rivalT += dt * reps;
   SW.rivals.update(state === 'paused' ? 0 : dt * reps, rivalT, rivalsOn);
-  if (state === 'analysis' || state === 'replay') setPilotSelfVisible(true); // (Build 467: the reel and the analysis film you from outside, so the body shows even if you flew in helmet cam)
+  if (state === 'analysis' || state === 'replay') setPilotSelfVisible(true); // (the reel and the analysis film you from outside, so the body shows even if you flew in helmet cam)
   if (state === 'analysis') updateAnalysis(dt);
   else if (state === 'replay') droneCamera(dt);
   else if (state === 'watch') watchCamera(Math.min(0.25, dt * reps));
   else updateCamera(Math.min(0.25, dt * (1 + (visFastS - 1) * visFastK))); // the chase camera keeps up at higher sim speeds
   updateStreaks();
   updateSun(); // the sun's shadow box and the sky dome follow the pilot
-  if (state !== 'menu' && state !== 'loading') {
-    updateGlare(dt);
-  } else {
-    glare.style.opacity = '0';
-  }
+  // (the frame stops above while loading, so state is never 'loading' here)
+  if (state !== 'menu') updateGlare(dt);
+  else glare.style.opacity = '0';
   if (state !== 'menu' && state !== 'analysis' && state !== 'replay') updateHUD(dt);
-  if (state !== 'menu' && state !== 'loading') {
+  if (state !== 'menu') {
     updateLaunchUI();
     updateFlareTape();
   }
@@ -200,11 +197,8 @@ if (SW.STILL_MENU) {
   // Phones: no world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
   SW.menuWorld = worldKey;
   SW.xc.preview(SW.worlds[worldKey]);
-  openFirstMenu();
-} else {
-  E.loadWorld(worldKey);
-  openFirstMenu();
-}
+} else E.loadWorld(worldKey);
+openFirstMenu();
 SW.game = {
   turb,
   WLEVELS,
