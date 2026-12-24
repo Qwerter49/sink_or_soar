@@ -415,7 +415,7 @@
     gap: 8px;
   }
   #result .card > .row:last-child {
-    grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
   }
   #pauseMenu .card > .row:last-child .btn,
   #result .card > .row:last-child .btn {
@@ -472,10 +472,13 @@
   .analBtns {
     flex-wrap: wrap;
     justify-content: flex-end;
+    gap: 4px;
   }
   .analBtns .btn {
     min-width: 44px;
     min-height: 44px;
+    padding: 4px 6px;
+    letter-spacing: 0.08em;
     box-shadow: none;
     white-space: nowrap;
   }
@@ -582,6 +585,14 @@
   }
   .analBtns {
     flex-wrap: nowrap;
+  }
+  .analKey {
+    flex-wrap: wrap;
+    max-width: calc(100vw - min(300px, 44vw) - 34px - var(--sal) - var(--sar)); /* up to the numbers on the right */
+  }
+  .analHelp {
+    flex-basis: 100%; /* under the colours */
+    margin-left: 6px;
   }
   #analStats {
     top: 62px;
