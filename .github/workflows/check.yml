@@ -24,3 +24,5 @@ jobs:
         run: node tests/smoke.cjs
       - name: Controls (scripted flights match the golden traces)
         run: node tests/controls.cjs
+      - name: Level editor (opens, edits, flies and saves on this build)
+        run: node level-editor/tests/editor.cjs

@@ -186,6 +186,7 @@
       const g = lod ? S[lod] : null;
       if (g && !S.mesh) {
         S.mesh = new THREE.Mesh(g, mat);
+        S.mesh.userData.sys = true; // (the level editor leaves it alone: E.siteParts in engine-world.js)
         api.add(S.mesh, false, true);
       }
       if (S.mesh) {
@@ -250,5 +251,24 @@
     }
     update(true);
     api.onUpdate(() => update(false));
+    // For the level editor: the woods' material (to hide them) and building the canopy again over changed ground or forest.
+    // rects: [x0, z0, x1, z1] areas, m.
+    SW.canopy = {
+      mat,
+      redo(rects) {
+        for (const S of subs) {
+          if (!rects.some(r => r[0] <= S.x0 + SUB && r[2] >= S.x0 && r[1] <= S.z0 + SUB && r[3] >= S.z0)) continue;
+          if (job && job.S === S) job = null;
+          const lod = S.lod;
+          for (const k of ['near', 'mid']) {
+            if (S[k]) S[k].dispose();
+            S[k] = undefined;
+          }
+          if (!lod) continue;
+          S[lod] = runAll(buildTile(S.x0, S.z0, SUB, lod === 'near' ? 8 : 25));
+          show(S, lod);
+        }
+      }
+    };
   });
 })();

@@ -1,106 +1,392 @@
-/* Editor tests on the real page. ED=<editor folder> [GAME=<game folder with the layer, no editor>] xvfb-run -a node tests/editor.cjs <part>
-   Parts: fly task edit save sites plain. Pictures go to $OUT when it is set. */
+/* Does the level editor still work with this build of the game? Run it after any change to the game's engine, sites or main loop, and to the
+   editor itself: npm run editor (about half a minute). The Check workflow runs it on every push, so a build that breaks the editor shows there.
+   It builds the editor and an edited game from this repo into a temporary folder and uses them in the stand-in page of tests/page.cjs (real
+   scripts and three.js, no picture). The parts run side by side, each in a process of its own: a page needs the whole global scope.
+     node level-editor/tests/editor.cjs           all parts
+     node level-editor/tests/editor.cjs edit      one part (see PARTS)
+   What it can't show: the picture, and real mouse and keys. For those open level-editor/ in a browser.
+   Uses: tests/page.cjs, level-editor/tools/, three (npm install). Used by: package.json, .github/workflows/check.yml. */
 'use strict';
-const fs = require('fs'), part = process.argv[2], OUT = process.env.OUT, mk = require('./ed-page.cjs'); let bad = 0;
-const ok = (n, v, x = '') => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + n + (x !== '' ? '  [' + (typeof x === 'string' ? x : JSON.stringify(x)) + ']' : '')); };
-const pic = (p, n) => { if (OUT) { p.step(2); p.shot(`${OUT}/${part}_${n}.png`); } };
-const end = p => { ok('no page errors', !p.errors.length, p.errors.slice(0, 3).join(' | ').slice(0, 900)); console.log(bad ? `${bad} FAILED` : 'all passed'); process.exit(bad ? 1 : 0); };
-/* fly n seconds with a simple hand on the bar; how: launch run, glide, or flare to land */
-const FLY = `(sec, o) => { const dt = 1/60, r = { max: -1e9 }; for (let t = 0; t < sec; t += dt) { wind.t += dt; E.update(dt, 0); updateLaunchWind(dt);
-  if (state === 'launch') { input.pitch = clamp(0.12 + S.lA / 12, -1, 1); input.roll = clamp(-S.lB / 10, -1, 1); stepLaunch(dt); }
-  else if (state === 'flying') { input.roll = 0; input.pitch = 0; if (o && o.land && S.agl < 5) input.pitch = S.agl < 2.2 ? 1 : 0.35; step(dt); r.max = Math.max(r.max, S.pos.y); if (measureProx() < 0) { r.end = 'crash ' + crashCause; break; } if (o && o.air && S.airT > o.air) { r.end = 'air'; break; } }
-  else { r.end = state; break; } } r.state = state; r.y = S.pos.y; r.agl = S.agl; r.x = S.pos.x; r.z = S.pos.z; r.cause = crashCause; return r; }`;
-const parts = {
-  async fly() {
-    const p = mk(); await p.boot(); const R = p.R; R(`globalThis.FLY = ${FLY}`);
-    p.key('F2'); p.step(3); ok('F2 starts a flight from launch', R('state') !== 'edit' && !R('SOS_EDITOR.dbg().txn'), R('state')); ok('editor screen is out of the way', p.w.document.getElementById('ed').hidden && !p.w.document.getElementById('edBack').hidden);
-    R(`state = 'ready'; startLaunch()`); const a = R(`FLY(20, { air: 6 })`); ok('a launch run gets airborne', a.end === 'air', a); p.step(3); pic(p, 'launch');
-    p.key('F2'); p.step(3); ok('F2 comes back to the editor', R('state') === 'edit' && !p.w.document.getElementById('ed').hidden, R('state'));
-    R(`SOS_EDITOR.goTo(-300, -1500, 300, 0); SOS_EDITOR.fly('here')`); p.step(4); ok('flying from here starts in the air', R('state') === 'flying' && R('S.agl') > 40, R('S.agl')); pic(p, 'here'); p.key('F2'); p.step(2);
-    // a ramp on a hill of its own
-    R(`{ const E0 = SOS_EDITOR; E0.opt.piece = 'mountain'; const m = E0.place(-700, -1500); E0.opt.piece = 'field'; E0.opt.piece = SW.pieces.list.find(q => q.ramp).key; globalThis.RP = E0.place(-700, -1545); }`); p.step(3);
-    R(`SOS_EDITOR.goTo(-700, -1545, 60, 2.4)`); pic(p, 'ramp');
-    const g = R(`({ g: E.groundAt(-700, -1545), r: RP.r, y: SW.worlds.lookout.surface(-700, -1545) })`); ok('the ramp is solid under the pilot', g.y > -1e8, g);
-    R(`SOS_EDITOR.fly('ramp', RP); state = 'ready'; startLaunch()`); const st = R(`({ x: S.pos.x, y: S.pos.y, z: S.pos.z })`); ok('the ramp flight starts on the ramp', Math.hypot(st.x + 700, st.z + 1545) < 25, st); const b = R(`FLY(20, { air: 6 })`); ok('launching off a placed ramp works', b.end === 'air', b); p.step(3); pic(p, 'offramp'); p.key('F2'); p.step(2);
-    const s2 = R(`SW.worlds.lookout.start`); ok('the site launch is back afterwards', Math.abs(s2.x) < 5 && Math.abs(s2.z) < 90, s2);
-    // site launch from a ramp
-    R(`SOS_EDITOR.tx('x', () => { RP.launch = true; })`); const s3 = R(`SW.worlds.lookout.start`); ok('a ramp can be the site launch', Math.hypot(s3.x + 700, s3.z + 1545) < 25, s3); R(`SOS_EDITOR.undo()`); ok('undo puts the launch back', Math.abs(R(`SW.worlds.lookout.start.x`)) < 5);
-    // landing on a placed field
-    const fx = 300, fz = -900; R(`{ const E0 = SOS_EDITOR; E0.opt.piece = SW.pieces.list.find(q => /field/i.test(q.name) && q.land).key; globalThis.FD = E0.place(${fx}, ${fz}); }`); p.step(2);
-    const f = R(`({ k: FD.k, land: SW.worlds.lookout.landable(${fx}, ${fz}), out: SW.worlds.lookout.landable(${fx} + 900, ${fz}), slope: E.slopeAt(${fx}, ${fz}), a: FD.a, b: FD.b })`); ok('a placed field can be landed on', f.land && f.slope < 0.12, f);
-    R(`{ const gy = E.groundAt(${fx}, ${fz}); SOS_EDITOR.goTo(${fx}, ${fz}, 200, 0); SOS_EDITOR.fly('here'); S.heading.set(0,0,-1); S.pos.set(${fx}, gy + 9, ${fz} + 70); S.q.setFromEuler(new THREE.Euler(-4 * DEG, 0, 0, 'YXZ')); S.vdir.set(0,-0.08,-1).normalize(); wind.on = false; }`); const l = R(`FLY(40, { land: true })`); ok('a glide onto the field ends on the ground, not in trees', /land|result|done|over|crash/.test(l.state + l.end) && !/tree|building|wood/i.test(l.cause || ''), l); p.step(3); pic(p, 'land'); if (R('state') !== 'edit') p.key('F2'); p.step(2); ok('back in the editor after a landing', R('state') === 'edit');
-    // ridge lift from added ground
-    const ll = R(`(() => { const at = () => { wind.on = true; wind.level = 2; for (let i = 0; i < 40; i++) { wind.t += 0.1; E.update(0.1, 0); } const o = new THREE.Vector3(); return E.liftAt ? E.liftAt(new THREE.Vector3(-700, E.groundAt(-700, -1640) + 60, -1640)) : null; }; return at(); })()`); console.log('     lift probe', JSON.stringify(ll), R(`Object.keys(E).filter(k => /lift|wind|air/i.test(k)).join(' ')`));
-    end(p);
-  },
-  async task() {
-    const p = mk(); await p.boot(); const R = p.R; R(`globalThis.FLY = ${FLY}`); p.key('KeyT'); R(`SOS_EDITOR.goTo(0, -700, 900, 0)`); p.step(2); p.click(600, 380); p.click(800, 420); p.click(500, 460); p.step(2);
-    const L = R(`SW.siteEdits.tps().map(t => [t.n, t.name, Math.round(t.x), Math.round(t.z)])`); ok('three turnpoints placed', L.length === 3, L); ok('task is built', R(`!!SW.xc.tasks.edt && SW.xc.tasks.edt.points.length`) === 3);
-    p.btn('Fly this task'); p.step(3); ok('task mode is on', R('mode') === 'edt' && R('SW.xc.key') === 'edt', [R('mode'), R('SW.xc.key'), R('state')]); pic(p, 'start');
-    R(`state = 'ready'; startLaunch()`); const a = R(`FLY(20, { air: 7 })`); ok('launches in the task', a.end === 'air', a); const seen = []; R('elapsed = 6'); p.step(2);
-    for (let i = 0; i < 3; i++) { R(`{ const t = SW.siteEdits.tps()[${i}]; S.pos.set(t.x, E.groundAt(t.x, t.z) + 150, t.z); S.prev && S.prev.copy && S.prev.copy(S.pos); }`); p.step(12); seen.push(R(`({ st: state, i: SW.xc.next, goal: SW.xc.reachedGoal, hud: document.getElementById('hud').textContent.replace(/\\s+/g, ' ').slice(0, 160) })`)); if (i === 0) pic(p, 'tp1'); }
-    ok('turnpoints count and goal is reached', seen[2].goal, seen.map(q => [q.st, q.i, q.goal, q.hud.slice(0, 60)])); pic(p, 'goal'); p.key('F2'); p.step(2); ok('back in the editor', R('state') === 'edit');
-    const K = R(`Object.keys(SW.worlds.lookout.xcTasks)`); const s = [...p.w.document.querySelectorAll('#edPanel select')].pop(); s.value = K.find(k => k !== 'milk' && k !== 'edt'); s.dispatchEvent(new p.w.Event('change')); p.step(2); ok('starting from a built-in task copies its points', R(`SW.siteEdits.tps().length`) > 1, R(`[SW.siteEdits.task.name, SW.siteEdits.tps().map(t => t.name)]`)); p.btn('Up' ); end(p);
-  },
-  async edit() {
-    const p = mk(); await p.boot(); const R = p.R, n = () => R('SW.siteEdits.items.length'); R(`SOS_EDITOR.goTo(-300, -1750, 300, 0)`); p.step(2);
-    p.ev('pointermove', 820, 200, { shiftKey: true }); p.drag(820, 180, 1230, 460, { shiftKey: true }); const k = R('SOS_EDITOR.dbg().sel.length'); ok('Shift-drag selects a box of buildings', k > 3, k); pic(p, 'box');
-    p.key('KeyR'); p.step(2); ok('a group turns together', n() === k, n()); pic(p, 'turned'); p.key('Delete'); p.step(2); ok('and hides together', R(`SW.siteEdits.items.filter(i => i.off).length`) === k); pic(p, 'hidden'); p.key('KeyZ', { ctrlKey: true }); p.key('KeyZ', { ctrlKey: true }); p.step(1); ok('two undos clear it', n() === 0, n());
-    p.key('KeyB'); R(`SOS_EDITOR.opt.piece = 'barn'`); p.click(560, 420); p.step(1); p.key('KeyC', { ctrlKey: true }); p.ev('pointermove', 420, 430); p.key('KeyV', { ctrlKey: true }); p.key('KeyD', { ctrlKey: true }); p.step(1); ok('copy, paste and duplicate', n() === 3, n());
-    p.key('KeyP'); R(`SOS_EDITOR.opt.line = 'road'`); p.click(300, 400); p.click(450, 380); p.click(600, 400); p.key('Enter'); p.step(3); ok('a road by three clicks', R(`SW.siteEdits.items.some(i => i.t === 'path' && i.pts.length === 3)`)); const d0 = R(`SW.siteEdits.items.find(i => i.t === 'path').pts[1].slice()`);
-    const dot = [...p.w.document.querySelectorAll('#edPins button.dot')].filter(b => !b.hidden)[1]; ok('line points have handles', !!dot); if (dot) { const m = /translate\((\d+)px, ?(\d+)px\)/.exec(dot.style.transform); p.ev('pointerdown', +m[1], +m[2], {}, dot); p.ev('pointermove', +m[1] + 10, +m[2] + 40); p.step(1); p.ev('pointermove', +m[1] + 20, +m[2] + 60); p.step(1); p.ev('pointerup', +m[1] + 20, +m[2] + 60); p.step(2); const d1 = R(`SW.siteEdits.items.find(i => i.t === 'path').pts[1].slice()`); ok('dragging a handle moves the point', Math.hypot(d1[0] - d0[0], d1[1] - d0[1]) > 5, [d0, d1]); } pic(p, 'road');
-    p.key('KeyB'); R(`SOS_EDITOR.opt.piece = 'foothill'`); p.click(400, 330); p.step(2); const c0 = R(`{ const q = SW.siteEdits.items.find(i => i.t === 'land'); globalThis._LD = q; [q.x, q.z, E.groundAt(q.x, q.z), q.h] }`); const rs = [...p.w.document.querySelectorAll('#edPanel .edF')].find(e => /^Height/.test(e.textContent)), num = rs.querySelector('input[type=number]'); num.value = 90; num.dispatchEvent(new p.w.Event('change')); p.step(2); const h1 = R(`[E.groundAt(_LD.x, _LD.z), _LD.h]`); ok('the height box makes the hill taller', h1[1] === 90 && h1[0] > c0[2] + 25, [c0, h1]);
-    const pin = [...p.w.document.querySelectorAll('#edPins button')].find(b => !b.hidden && b.textContent === 'Foothill'); { const m = /translate\((\d+)px, ?(\d+)px\)/.exec(pin.style.transform), x = +m[1], y = +m[2]; p.ev('pointerdown', x, y, {}, pin); for (let i = 1; i < 6; i++) { p.ev('pointermove', x + i * 20, y + i * 6); p.step(1); } p.ev('pointerup', x + 100, y + 30); p.step(2); } const c1 = R(`[_LD.x, _LD.z, E.groundAt(${c0[0]}, ${c0[1]})]`); ok('dragging its tag moves the hill and the old spot settles', Math.hypot(c1[0] - c0[0], c1[1] - c0[1]) > 20, [c0, c1]); pic(p, 'hill');
-    for (let i = 0; i < 12; i++) p.R('SOS_EDITOR.undo()'); p.step(1); ok('everything undone', n() === 0 && R('SW.siteEdits.empty()'), n()); const R0 = R(`(() => { let s = 0; for (let x = -900; x < 900; x += 37) for (let z = -2200; z < 300; z += 41) s += E.groundAt(x, z); return s; })()`);
-    p.key('KeyX'); R(`Object.assign(SOS_EDITOR.opt, { eM: true, eR: 60 })`); p.drag(900, 330, 1100, 340); p.step(2); ok('erase with roads takes the patch away', R(`SW.siteEdits.items.some(i => i.t === 'wipe')`), R(`SW.siteEdits.items.map(i => i.t)`)); pic(p, 'wipe'); p.key('KeyZ', { ctrlKey: true }); p.step(2); pic(p, 'unwipe'); const R1 = R(`(() => { let s = 0; for (let x = -900; x < 900; x += 37) for (let z = -2200; z < 300; z += 41) s += E.groundAt(x, z); return s; })()`); ok('ground is exactly as it was', R0 === R1, [R0, R1]);
-    // a floating house sat on the ground
-    const fl = R(`(() => { const F = SOS_EDITOR.find().R.float.sort((a, b) => b.v - a.v)[0]; globalThis.FL = F; SOS_EDITOR.goTo(F.x, F.z, 60, 0.6); return { x: F.x, z: F.z, t: F.t, y0: F.q.b.y0 + 2, g: Math.max(SW.siteEdits.api.drawnH(F.x, F.z), SW.worlds.lookout.surface(F.x, F.z)) }; })()`); p.step(2); pic(p, 'float0'); R(`SOS_EDITOR.fix('float', [FL])`); p.step(2); pic(p, 'float1'); const f1 = R(`FL.q.b.y0 + 2`); ok('a floating house sits down', Math.abs(f1 - fl.g) < 6 && Math.abs(f1 - fl.g) < Math.abs(fl.y0 - fl.g), [fl, f1]);
-    R(`{ const F = SOS_EDITOR.find().R.big.sort((a, b) => b.v - a.v)[0]; globalThis.BG = F; SOS_EDITOR.goTo(F.x, F.z, 260, 0.6); }`); p.step(2); pic(p, 'big0'); R(`SOS_EDITOR.fix('big', [BG])`); p.step(2); pic(p, 'big1'); ok('an oversized house is swapped', R(`BG.q.b.y1 - BG.q.b.y0`) < 20, R(`[BG.t, BG.q.b.y1 - BG.q.b.y0]`));
-    end(p);
-  },
-  async save() {
-    const mem = {}, DB = () => ({ doc: k => ({ get: async () => ({ exists: k in mem, data: () => JSON.parse(mem[k]) }), set: async d => { const s = JSON.stringify(d); if (s.length > 262144) throw new Error('too big'); mem[k] = s; }, delete: async () => { delete mem[k]; } }) }), files = [];
-    const claude = { use: async n => (n === 'db' ? DB() : n === 'downloads' ? { save: async f => { files.push(f); } } : null) }; const open = async ls => { const p = mk({ ls, before: null }); p.w.claude = claude; await p.boot(); await p.sleep(50); return p; };
-    let p = await open(), R = p.R; R(`SOS_EDITOR.opt.piece = 'barn'; SOS_EDITOR.place(-300, -1754); SOS_EDITOR.opt.piece = 'foothill'; SOS_EDITOR.place(-700, -1400)`); R(`{ SW.siteEdits.items.length }`); p.key('KeyG'); R(`SOS_EDITOR.goTo(-300, -1750, 300, 0)`); p.step(1); p.drag(560, 420, 640, 420, {}, 10); p.key('KeyS', { ctrlKey: true }); await p.sleep(150); ok('Save writes to the store', Object.keys(mem).length >= 2, Object.keys(mem)); ok('the bar says so', p.w.document.getElementById('edSave').textContent === 'Saved', p.w.document.getElementById('edSave').textContent);
-    const J = R(`JSON.stringify(SW.siteEdits.toJSON())`), h = R(`E.groundAt(-300, -1700)`); R(`SOS_EDITOR.opt.piece = 'house'; SOS_EDITOR.place(-340, -1754)`); await p.sleep(700); const ls = {}; for (let i = 0; i < p.w.localStorage.length; i++) { const k = p.w.localStorage.key(i); ls[k] = p.w.localStorage.getItem(k); } ok('work is kept in the browser without Save', JSON.parse(ls['sosEditor.v1.lookout']).doc.items.length === 3);
-    await p.R(`SOS_EDITOR.save('second')`); await p.sleep(100); ok('two versions listed', JSON.parse(mem['heads/lookout']).list.length === 2, mem['heads/lookout']); p.btn('Versions'); ok('versions dialog', /second/.test(p.w.document.getElementById('edDlg').textContent)); const o = [...p.w.document.querySelectorAll('#edDlg button')].filter(b => b.textContent === 'Open'); o[1].click(); await p.sleep(200); p.step(2); ok('opening the older version', R('SW.siteEdits.items.length') === 2 && R(`JSON.stringify(SW.siteEdits.toJSON())`) === J, R('SW.siteEdits.items.length'));
-    p.btn('File'); p.btn('Save as a file'); await p.sleep(50); ok('file saved', files.length === 1 && JSON.parse(files[0].data).format === 'sink-or-soar-site-edits', files.map(f => [f.filename, f.data.length])); if (OUT) fs.writeFileSync(`${OUT}/edits.json`, files[0].data); ok('no page errors in the first window', !p.errors.length, p.errors.slice(0, 2));
-    global.gc && gc(); console.log('     store', Object.entries(mem).map(([k, v]) => k + ':' + v.length).join(' ')); fs.writeFileSync('/tmp/ed_ls.json', JSON.stringify({ ls, mem, J, h })); end(p);
-  },
-  async reload() { // needs what "save" left in /tmp/ed_ls.json
-    const { ls, mem, J, h } = JSON.parse(fs.readFileSync('/tmp/ed_ls.json')), mode2 = process.argv[3], p = mk({ ls: mode2 === 'store' ? {} : ls }); if (mode2 === 'store') p.w.claude = { use: async n => (n === 'db' ? { doc: k => ({ get: async () => ({ exists: k in mem, data: () => JSON.parse(mem[k]) }) }) } : null) }; await p.boot(); await p.sleep(300); p.step(2); const R = p.R;
-    ok(mode2 === 'store' ? 'another browser opens the stored copy' : 'a reload brings unsaved work back', R('SW.siteEdits.items.length') === 3, R('SW.siteEdits.items.length')); ok('the ground too', Math.abs(R(`E.groundAt(-300, -1700)`) - h) < 0.02, [h, R(`E.groundAt(-300, -1700)`)]);
-    const bad1 = R(`SW.siteEdits.check({ a: 1 })`); ok('a wrong file is refused', !!bad1, bad1); R(`SOS_EDITOR.importText(${JSON.stringify(J)})`); p.step(1); ok('a file opens', R('SW.siteEdits.items.length') === 2); end(p);
-  },
-  async round2() { // race gates, lift bands, sets, launch spots, the newer checks
-    const p = mk(); await p.boot(); const R = p.R; R(`globalThis.FLY = ${FLY}`); const n = () => R('SW.siteEdits.items.length');
-    p.key('KeyK'); p.btn('Start from the site'); p.step(2); ok('the site race is copied into gates', R('SW.siteEdits.gates().length') === 12 && R('E.gates.length') === 12, R('SW.siteEdits.gates().length')); const y0 = R('E.gates.map(g => g.pos.y)'), own = R('SW.siteEdits.siteGates().map(g => g.y)'); ok('at the same heights', y0.slice(0, 11).every((y, i) => Math.abs(y - own[i]) < 0.1), [y0[0], own[0]]);
-    R(`SW.siteEdits.items = []; SW.siteEdits.itemsChanged()`); p.step(1); R(`SOS_EDITOR.goTo(0, -500, 500, 0)`); p.step(2); p.click(640, 420); p.btn('Two poles'); p.click(560, 330); p.step(2); ok('gates placed by clicks', R('SW.siteEdits.gates().map(g => g.k).join()') === 'ring,poles' && R('E.gates.length') === 2, R('E.gates.map(g => g.type)')); pic(p, 'gates');
-    p.btn('Fly this race'); p.step(4); ok('race mode is on', R('mode') === 'race' && /ready|count/.test(R('state')), [R('mode'), R('state')]); R(`state = 'ready'; startLaunch()`); const a = R(`FLY(20, { air: 2 })`); ok('launches in the race', a.end === 'air', a);
-    for (let i = 0; i < 2; i++) { for (const s of [-4, 4]) { R(`{ const g = E.gates[${i}]; S.pos.set(g.pos.x + g.dir.x * ${s}, g.type === 'ring' ? g.pos.y : E.groundAt(g.pos.x, g.pos.z) + 6, g.pos.z + g.dir.z * ${s}); checkGates(); }`); } } ok('both gates count', R('E.gates.map(g => g.state).join()') === 'hit,hit', R('E.gates.map(g => g.state)')); pic(p, 'race'); p.key('F2'); p.step(2); ok('back, and race mode is off again', R('state') === 'edit' && R('mode') === 'free' && !R('SW.worlds.lookout.race'), [R('state'), R('mode')]);
-    for (let i = 0; i < 2; i++) p.R('SOS_EDITOR.undo()'); ok('undo brings the site race back', R('E.gates.length') === 12, R('E.gates.length'));
-    // lift bands
-    R(`wind.on = false; wind.level = 0; globalThis.LQ = (y, x = -400, z = -1500) => { const q = new THREE.Vector3(x, y, z); return SW.siteEdits.liftAt(q); }; SOS_EDITOR.tx('l', () => { globalThis._L = SOS_EDITOR.add({ t: 'lift', k: 'thermal', x: -400, z: -1500, rad: 120, s: 4 }); })`); const w1 = R(`[LQ(400), LQ(800)]`); R(`SOS_EDITOR.tx('b', () => { _L.bot = 600; _L.top = 1000; })`); const w2 = R(`[LQ(400), LQ(800), LQ(1100)]`); ok('a lift band only works between its heights', w1[0] > 3 && w2[0] < 0.05 && w2[1] > 3 && Math.abs(w2[2]) < 0.05, [w1, w2]);
-    R(`SOS_EDITOR.tx('z', () => { SW.siteEdits.items = []; SOS_EDITOR.add({ t: 'lift', k: 'zone', x: -400, z: -1500, rad: 200, s: 0, bot: 600, top: 1000 }); })`); const cap = R(`[400, 800].map(y => SW.worlds.lookout.liftCap(new THREE.Vector3(-400, y, -1500), 1))`); ok('so does a lift area', cap[0] > 0.9 && cap[1] < 0.05, cap); R(`SOS_EDITOR.setSel([SW.siteEdits.items[0]]); SOS_EDITOR.tool('lift')`); pic(p, 'band'); while (R('SOS_EDITOR.dbg().undo.length')) R('SOS_EDITOR.undo()'); ok('all undone', n() === 0, n());
-    // sets and new pieces
-    p.key('KeyB'); R(`SOS_EDITOR.goTo(-300, -1750, 260, 0); SOS_EDITOR.opt.piece = 'set-farm'`); p.step(2); p.click(520, 400); p.step(2); const k = n(); ok('a set drops all its pieces, each its own', k === 12 && R('SOS_EDITOR.dbg().sel.length') === 12, k); pic(p, 'farm'); p.key('KeyZ', { ctrlKey: true }); ok('one undo takes the set away', n() === 0);
-    R(`SOS_EDITOR.tx('all', () => { let i = 0; for (const q of SW.pieces.list) if (q.build && SW.pieces.geometry(q.key)) SOS_EDITOR.add({ t: 'obj', k: q.key, x: -560 + (i % 10) * 45, z: -1900 + Math.floor(i++ / 10) * 45, r: 0.3, s: 1, c: q.tint }); })`); p.step(1); R(`SOS_EDITOR.setSel([]); SOS_EDITOR.goTo(-340, -1780, 320, 0)`); pic(p, 'pieces'); R(`SOS_EDITOR.undo()`);
-    for (const [key, x, z] of [['lake', -900, -1700], ['quarry', -300, -1700], ['slope', 200, -700]]) { R(`SOS_EDITOR.opt.piece = '${key}'; globalThis.h0 = E.groundAt(${x}, ${z}); SOS_EDITOR.place(${x}, ${z})`); p.step(1); R(`SOS_EDITOR.goTo(${x}, ${z}, ${key === 'lake' ? 520 : 260}, 0.5)`); p.step(6); pic(p, key); } ok('the quarry is a pit', R(`E.groundAt(-300, -1700)`) < R(`E.groundAt(-300, -1590)`) - 15, R(`[E.groundAt(-300, -1700), E.groundAt(-300, -1590)]`)); const sl = R(`[E.groundAt(200, -730), E.groundAt(200, -670)]`); ok('the grass slope runs downhill to the front', sl[1] - sl[0] > 12, sl);
-    R(`SOS_EDITOR.opt.piece = 'spot'; globalThis.SP = SOS_EDITOR.place(200, -672); SOS_EDITOR.fly('ramp', SP); state = 'ready'; startLaunch()`); const b = R(`FLY(20, { air: 3 })`); ok('launching from a launch spot on the slope', b.end === 'air', b); p.step(2); pic(p, 'spot'); p.key('F2'); p.step(1); R(`SOS_EDITOR.opt.line = 'cliffline'; SOS_EDITOR.tx('c', () => { SOS_EDITOR.add({ t: 'path', k: 'cliffline', pts: [[-420, -1740], [-300, -1800], [-180, -1740]], seed: 4 }); SOS_EDITOR.add({ t: 'path', k: 'row', pts: [[-500, -1500], [-300, -1480]], seed: 4 }); }); SOS_EDITOR.goTo(-300, -1700, 260, 0)`); p.step(6); pic(p, 'cliff'); while (R('SOS_EDITOR.dbg().undo.length')) R('SOS_EDITOR.undo()'); ok('and all of that is undone', n() === 0 && R('SW.siteEdits.empty()'));
-    // checks
-    const F = R(`(() => { const r = SOS_EDITOR.find().R; globalThis.FR = r; return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.length])); })()`); console.log('     ', JSON.stringify(F)); R(`{ const q = FR.gap[0]; SOS_EDITOR.fix('gap', [q]); }`); const g1 = R(`SOS_EDITOR.find().R.gap.length`); ok('laying a road clears its spot', g1 < F.gap, [F.gap, g1]); R(`SOS_EDITOR.fix('woods', FR.woods.slice(0, 40)); SOS_EDITOR.fix('wide', FR.wide.slice(0, 40)); SOS_EDITOR.fix('treeroad', FR.treeroad)`); const G = R(`(() => { const r = SOS_EDITOR.find().R; return [r.woods.length, r.wide.length, r.treeroad.length]; })()`); ok('the newer fixes work', G[0] <= F.woods - 40 && G[1] === F.wide - 40 && G[2] === 0, G); while (R('SOS_EDITOR.dbg().undo.length')) R('SOS_EDITOR.undo()'); const H = R(`(() => { const r = SOS_EDITOR.find().R; return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.length])); })()`); ok('undo restores every count', JSON.stringify(H) === JSON.stringify(F), H); end(p);
-  },
-  async joined() { // Henson's edits seen from Lookout
-    const p = mk(); await p.boot(); const R = p.R; R(`SOS_EDITOR.switchSite('hensons')`); for (let i = 0; i < 60 && R('SW.siteEdits.site') !== 'hensons'; i++) await p.sleep(100); p.step(2);
-    R(`{ const E0 = SOS_EDITOR; E0.opt.piece = 'mountain'; E0.place(700, -1500); E0.opt.piece = 'barn'; E0.place(250, -1900); const F = E0.find().R.big.sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0]; globalThis.BG = [F.x, F.z]; E0.fix('big', [F]); const c = E0.tx; c('x', () => { for (let i = -3; i < 3; i++) for (let j = -3; j < 3; j++) SW.siteEdits.paint.set(25 + i, -190 + j, 8); }); E0.tx('l', () => E0.add({ t: 'lift', k: 'thermal', x: 250, z: -2300, rad: 120, s: 4 })); }`); p.step(2);
-    const h = R(`({ top: E.groundAt(700, -1500), far: E.groundAt(-900, -1500), barn: SW.siteEdits.items.length, lift: E.liftAt(new THREE.Vector3(250, E.groundAt(250, -2300) + 250, -2300)), bg: BG })`); R(`SOS_EDITOR.goTo(450, -1650, 900, 0.5)`); p.step(20); pic(p, 'own');
-    R(`SOS_EDITOR.switchSite('lookout')`); for (let i = 0; i < 80 && R('SW.siteEdits.site') !== 'lookout'; i++) await p.sleep(100); p.step(2); ok('Lookout itself has no edits', R('SW.siteEdits.empty()') && !!R('!!SW.siteEdits.guestOn()'));
-    const q = R(`(() => { const H = SW.joined.H2L, o = { x: 0, z: 0 }, at = (x, z) => { H(x, z, o); return [o.x, o.z]; }, a = at(700, -1500), b = at(-900, -1500), c = at(250, -1900), d = at(BG[0], BG[1]), l = at(250, -2300); wind.on = false; const near = (p, kind) => SW.siteEdits.parts.parts.boxes.some(b => Math.hypot(b.x - p[0], b.z - p[1]) < 3 && b.item && b.item.guest); return { top: E.groundAt(...a), far: E.groundAt(...b), barn: near(c), swap: near(d), lift: SW.siteEdits.guestOn().lifts.length, L: E.liftAt(new THREE.Vector3(l[0], E.groundAt(...l) + 250, l[1])), a }; })()`); ok('the hill stands there from Lookout too', Math.abs(q.top - h.top) < 12 && Math.abs(q.far - h.far) < 12, [h, q]); ok('so do the barn and the swapped building', q.barn && q.swap); ok('and the thermal', q.L > 1.5, [h.lift, q.L]); R(`SOS_EDITOR.goTo(SW.joined.H2L(450, -1650, { x: 0, z: 0 }).x, SW.joined.H2L(450, -1650, { x: 0, z: 0 }).z, 900, 0.5 - SW.joined.TH)`); p.step(40); pic(p, 'seen'); const it = R(`SOS_EDITOR.pick(640, 360, false)`); ok('they cannot be changed from here', !it || !it.guest); end(p);
-  },
-  async sites() {
-    const p = mk(); await p.boot(); const R = p.R; R(`SOS_EDITOR.opt.piece = 'barn'; SOS_EDITOR.place(-300, -1754); SOS_EDITOR.switchSite('hensons')`); await p.sleep(200); for (let i = 0; i < 40 && R('SW.siteEdits.site') !== 'hensons'; i++) await p.sleep(100); p.step(3); ok("Henson's opens", R('SW.siteEdits.site') === 'hensons' && R('state') === 'edit', R('SW.siteEdits.items.length')); pic(p, 'hensons');
-    R(`SOS_EDITOR.opt.piece = 'mountain'; globalThis.g0 = E.groundAt(400, -900); SOS_EDITOR.place(400, -900)`); p.step(2); ok('ground rises there', R(`E.groundAt(400, -900) - g0`) > 60, R(`E.groundAt(400, -900) - g0`)); R(`SOS_EDITOR.goTo(400, -900, 900, 0.4)`); pic(p, 'mountain'); const F = R(`(() => { const r = SOS_EDITOR.find().R; return Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.length])); })()`); ok('problems found there', F.big > 100, F);
-    R(`SOS_EDITOR.switchSite('lookout')`); for (let i = 0; i < 60 && R('SW.siteEdits.site') !== 'lookout'; i++) await p.sleep(100); p.step(2); ok('Lookout comes back with its barn', R('SW.siteEdits.items.length') === 1 && R('SW.siteEdits.items[0].k') === 'barn'); end(p);
-  },
+const fs = require('fs'),
+  os = require('os'),
+  path = require('path'),
+  { spawn, execFileSync } = require('child_process');
+const EDITOR = path.join(__dirname, '..'),
+  ROOT = path.join(EDITOR, '..');
+
+/* ---------- Helpers of the parts ---------- */
+let bad = 0;
+function ok(name, good, seen) {
+  if (!good) bad++;
+  console.log(`${good ? 'ok  ' : 'FAIL'} ${name}${good || seen === undefined ? '' : '  [' + JSON.stringify(seen) + ']'}`);
+}
+const near = (a, b, by) => Math.abs(a - b) <= by;
+const open = (folder, o) => require(path.join(ROOT, 'tests/page.cjs')).open({ root: folder, phone: false, ...o });
+async function openEditor(dir, o) {
+  const P = open(path.join(dir, 'editor'), o);
+  await P.wait(3, `!!(window.SOS_EDITOR && SOS_EDITOR.ready)`);
+  if (!P.run(`!!(window.SOS_EDITOR && SOS_EDITOR.ready)`)) {
+    // (needs.js names what is gone from the game)
+    console.log('FAIL the editor opens\n' + (P.find('#edStop') ? P.text('#edStop') : P.errors.join('\n')));
+    process.exit(1);
+  }
+  P.run(`var ED = window.SOS_EDITOR, SE = SW.siteEdits, W = () => SW.worlds[SE.site];`);
+  P.run(`var place = (piece, x, z) => { ED.opt.piece = piece; return ED.place(x, z); };`);
+  P.run(FINGERPRINT);
+  P.run(FLY);
+  return P;
+}
+/* What a site is made of, in a few numbers: heights and ground picture, what you can hit, everything drawn. Equal = the same site. */
+const FINGERPRINT = `var fingerprint = () => {
+  let sum = 0, n = 0;
+  const add = v => { sum = (Math.imul(sum, 31) + Math.round(v * 1000)) | 0; n++; };
+  const p = new THREE.Vector3();
+  for (let x = -5000; x < 8000; x += 173) for (let z = -4000; z < 2500; z += 191) {
+    add(E.gridH(x, z)); add(E.sampleH(x, z)); p.set(x, E.gridH(x, z) + 12, z); add(E.boxClear(p)); add(E.treeClear(p)); add(E.cableClear(p));
+  }
+  const s = E.siteParts();
+  for (const b of s.boxes) add(b.x + b.z + b.y0 + b.y1);
+  for (const t of s.trees) add(t.x + t.y + t.z);
+  for (const v of s.ground.geometry.attributes.position.array) add(v);
+  for (const v of s.ground.geometry.attributes.normal.array) add(v);
+  for (const v of s.ground.geometry.attributes.color.array) add(v);
+  return [sum, n, s.boxes.length, s.trees.length, s.cables.length, E.gates.length].join();
+};`;
+// Build the site again from a set point in the page's chance numbers (the sun's place is drawn from them).
+const SAME_START = `{ let s = 1; Math.random = () => (s = (s * 48271) % 2147483647) / 2147483647; E.loadWorld('lookout'); } `;
+// Fly for some seconds with a simple hand on the bar. air: stop after this long off the ground.
+const FLY = `var fly = (seconds, air) => {
+  const dt = 1 / 60;
+  for (let t = 0; t < seconds; t += dt) {
+    wind.t += dt; E.update(dt, 0); updateLaunchWind(dt);
+    if (state === 'launch') { input.pitch = clamp(0.12 + S.lA / 12, -1, 1); input.roll = clamp(-S.lB / 10, -1, 1); stepLaunch(dt); }
+    else if (state === 'flying') { input.roll = input.pitch = 0; step(dt); if (measureProx() < 0) return 'crash: ' + crashCause; if (S.airT > air) return 'air'; }
+    else return state + ' ' + crashCause;
+  }
+  return 'timeout ' + state;
 };
-parts[part]().catch(e => { console.error(e); process.exit(2); });
+var launch = () => { state = 'ready'; startLaunch(); return fly(20, 5); };`;
+
+/* The edits used to test a game: one of each kind that changes the site. (x, z: Lookout's valley floor) */
+const EDITS = `
+  place('foothill', -700, -1500);
+  place('barn', -300, -1754);
+  ED.tx('road', () => ED.add({ t: 'path', k: 'road', pts: [[200, -1700], [300, -1760], [420, -1700]], seed: 3 }));
+  ED.tx('power line', () => ED.add({ t: 'path', k: SW.pieces.list.find(p => p.line && p.line.cable).key, pts: [[500, -1700], [700, -1700]], seed: 3 }));
+  ED.tx('task', () => { for (const [n, z] of [[1, -900], [2, -1500]]) ED.add({ t: 'tp', n, name: 'TP ' + n, x: 0, z, rad: 250 }); });
+`;
+
+const PARTS = {
+  /* The page, and the list of what the editor needs. */
+  async page(dir) {
+    const P = await openEditor(dir);
+    ok('the editor opens', P.run('ED.ready'), P.errors);
+    ok('it has all it needs from the game', !P.run('SW.editorNeeds.missing().length'), P.run('SW.editorNeeds.missing()'));
+    P.run('var keep = E.setGates; delete E.setGates');
+    ok('something gone from the game is named', P.run('SW.editorNeeds.missing().join()') === 'SW.engine.setGates');
+    P.run('E.setGates = keep');
+
+    // the list against the code, both ways
+    const code = ['editor/editor.js', 'editor/needs.js', 'editor/pre.js', 'src/world/site-edits.js', 'src/world/site-pieces.js']
+      .map(f => fs.readFileSync(path.join(EDITOR, f), 'utf8'))
+      .join('\n')
+      .replace(/\/\*[\s\S]*?\*\/|\/\/.*/g, '');
+    const uses = name => new Set([...code.matchAll(new RegExp(`(?<![\\w.])${name}\\.([A-Za-z_]\\w*)`, 'g'))].map(m => m[1]));
+    for (const [name, list] of [
+      ['E', 'engine'],
+      ['SW', 'shared']
+    ]) {
+      const listed = new Set(P.run(`SW.editorNeeds.${list}`).trim().split(/\s+/)),
+        used = uses(name);
+      const notListed = [...used].filter(n => !listed.has(n) && n !== 'siteEditsData'),
+        notUsed = [...listed].filter(n => !used.has(n));
+      ok(`every ${name}.<name> the editor uses is in needs.js`, !notListed.length, notListed);
+      ok(`and needs.js lists no ${name}.<name> it does not use`, !notUsed.length, notUsed);
+    }
+
+    P.run(`store.set('world', 'hensons')`);
+    ok('test flights stay out of the game’s saves', !P.store.has('groundhorny.world') && P.run(`store.get('world')`) === 'hensons');
+    return P;
+  },
+
+  /* Changing Lookout, and undoing it. */
+  async edit(dir) {
+    const P = await openEditor(dir),
+      R = P.run,
+      before = R('fingerprint()');
+    // ground: every way the game asks for the height gives the edited one
+    const heights = `(() => { const [x, z] = [-700, -1500], s = E.siteParts(), g = s.near, a = Math.round((x - g.x0) / g.sx), b = Math.round((z - g.z0) / g.sz);
+      const p = new THREE.Vector3(x, 0, z);
+      return { hit: E.groundAt(x, z), sample: E.sampleH(x, z), drawn: SE.api.drawnH(x, z), world: W().height(x, z),
+        picture: s.ground.geometry.attributes.position.getY(b * (g.gx + 1) + a), ridge: SW.ridgeLift.inst.lookout.sample(x, z).h }; })()`;
+    const h0 = R(heights);
+    const hill = R(`place('foothill', -700, -1500); SE.items[0].h`);
+    const h1 = R(heights);
+    for (const k of ['hit', 'sample', 'drawn', 'world', 'picture'])
+      ok(`a hill raises the ground: ${k}`, h1[k] - h0[k] > hill * 0.6, [h0[k], h1[k], hill]);
+    // (the ground drawn far away: the finest streamed piece there, at its point nearest the spot)
+    const far = `(() => {
+      const size = b => b.max.x - b.min.x, over = b => b && b.min.x <= 12000 && b.max.x > 12000 && b.min.z <= -3000 && b.max.z > -3000;
+      const t = E.siteParts().group.children.filter(o => o.userData.sys && o.geometry && over(o.geometry.boundingBox)).sort((a, b) => size(a.geometry.boundingBox) - size(b.geometry.boundingBox))[0];
+      const p = t.geometry.attributes.position; let best = 1e9, y = 0;
+      for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i) - 12000, p.getZ(i) + 3000); if (d < best) { best = d; y = p.getY(i); } }
+      return y;
+    })()`;
+    const f0 = R(far);
+    R(`place('mountain', 12000, -3000); SE.items[1].h`);
+    ok('far away it shows in the streamed ground', R(far) > f0 + 20, [f0, R(far)]);
+
+    // things you can hit
+    const at = (x, z, up) => `E.boxClear(new THREE.Vector3(${x}, E.groundAt(${x}, ${z}) + ${up}, ${z}))`;
+    R(`place('barn', -300, -1754)`);
+    ok('a placed barn is solid', R(at(-300, -1754, 2)) <= 0, R(at(-300, -1754, 2)));
+    R(
+      `var H = SE.parts.boxes.find(q => q.b.kind === 'chalet' && !q.b.fn && Math.hypot(q.x, q.z + 1500) < 4000), HX = H.x, HZ = H.z, HY = (H.y0 + H.y1) / 2;`
+    );
+    const inHouse = `E.boxClear(new THREE.Vector3(HX, HY, HZ))`;
+    ok('a house of the site is solid', R(inHouse) <= 0, R(inHouse));
+    R(`ED.setSel([ED.origOf(H.b)]); ED.del()`);
+    ok('hidden, it is gone', R(inHouse) > 0, R(inHouse));
+    const trees = R(
+      `var T = SE.parts.trees.find(t => !SE.parts.trees.some(o => o !== t && Math.hypot(o.x - t.x, o.z - t.z) < 8)); SE.parts.trees.filter(t => t.t.y > -1e6).length`
+    );
+    R(
+      `ED.setSel([]); ED.tx('cut', () => ED.add({ t: 'orig', tree: true, off: true, x: T.x, z: T.z, name: 'Tree', hw: 1, hd: 1, y0: 0, y1: 0 }))`
+    );
+    ok('one tree cut', R(`T.t.y < -1e6 && SE.parts.trees.filter(t => t.t.y > -1e6).length`) === trees - 1);
+    ok(
+      'every tree knows where it is drawn',
+      R(
+        `SE.parts.trees.every(t => { const m = t.im.userData.m0, o = t.k * 16; return Math.abs(m[o + 12] + t.im.position.x - t.x) < 0.1 && Math.abs(m[o + 14] + t.im.position.z - t.z) < 0.1; })`
+      )
+    );
+
+    // lines
+    R(
+      `ED.tx('wire', () => ED.add({ t: 'path', k: SW.pieces.list.find(p => p.line && p.line.cable).key, pts: [[500, -1700], [700, -1700]], seed: 3 }))`
+    );
+    ok('a power line can be hit', R('E.siteParts().cables.length') > 0);
+    for (const k of R(`SW.pieces.list.filter(p => p.line).map(p => p.key)`))
+      R(`ED.tx('line', () => ED.add({ t: 'path', k: '${k}', pts: [[-100, -1900], [0, -1950], [100, -1900]], seed: 5 }))`);
+    R(
+      `ED.tx('all', () => { let i = 0; for (const q of SW.pieces.list) if (q.build) ED.add({ t: 'obj', k: q.key, x: -560 + (i % 10) * 45, z: -1900 + Math.floor(i++ / 10) * 45, r: 0.3, s: 1, c: q.tint }); })`
+    );
+    ok('every kind of piece and line can be placed', !P.errors.length, P.errors);
+    R(
+      `ED.tx('erase', () => ED.add({ t: 'wipe', x: 0, z: 100, rad: 120 })); ED.tx('lay', () => ED.add({ t: 'lay', x: 300, z: 100, rad: 90 }))`
+    );
+
+    // brushes
+    R(
+      `ED.tx('brush', () => { for (let i = -8; i < 8; i++) for (let j = -170; j < -155; j++) { SE.ground.set(i, j, 6); SE.forest.set(i, j, -1); SE.paint.set(i, j, 2); } })`
+    );
+    ok(
+      'the brushes change ground, woods and colour',
+      R('SE.clearAt(0, -1620) > 0.9 && SE.paintAt(0, -1620) === 2') && near(R('E.groundAt(0, -1620) - SE.baseH(0, -1620)'), 6, 0.1)
+    );
+
+    const found = R(`(() => { const F = ED.find().R; return Object.fromEntries(Object.entries(F).map(([k, l]) => [k, l.length])); })()`);
+    ok('Find problems looks through the site', Object.values(found).reduce((a, b) => a + b, 0) > 0, found);
+
+    // the panels
+    for (const t of ['select', 'piece', 'line', 'ground', 'forest', 'paint', 'erase', 'task', 'gate', 'lift', 'find']) R(`ED.tool('${t}')`);
+    R(`for (const it of SE.items.slice()) ED.setSel([it])`);
+    await P.wait(0.3);
+    ok('all tools and panels open', !P.errors.length, P.errors);
+
+    const file = R('JSON.stringify(SE.toJSON())');
+    R(`SE.fromJSON(JSON.parse(${JSON.stringify(file)}))`);
+    ok('a file comes back as it was saved', R('JSON.stringify(SE.toJSON())') === file);
+    R('SE.fromJSON(null); SE.refresh([[-2e4, -2e4, 2e4, 2e4]]); ');
+    ok('with the edits taken off, the site is exactly as it was', R('fingerprint()') === before, [before, R('fingerprint()')]);
+    return P;
+  },
+
+  /* Test flights: from launch, in the air, off a ramp, a task, a race. */
+  async fly(dir) {
+    const P = await openEditor(dir),
+      R = P.run;
+    const back = async name => {
+      R('ED.edit()');
+      await P.wait(0.2);
+      ok(`back in the editor after ${name}`, R(`state === 'edit' && mode === 'free'`), R('[state, mode]'));
+    };
+    R(`ED.fly('launch')`);
+    await P.wait(0.2);
+    const run = R('launch()');
+    ok('a launch gets into the air', run === 'air', run);
+    await back('a flight');
+    R(`ED.goTo(-300, -1500, 300, 0); ED.fly('here')`);
+    await P.wait(0.3);
+    ok('Fly from here starts in the air', R(`state === 'flying' && S.agl > 40`), R('[state, S.agl]'));
+    await back('that');
+
+    const start = R('[W().start.x, W().start.z]');
+    R(
+      `place('mountain', -700, -1500); var RP = place(SW.pieces.list.find(q => q.ramp && !q.ramp.bare).key, -700, -1545); ED.fly('ramp', RP)`
+    );
+    await P.wait(0.2);
+    ok('a placed ramp is the start', R('Math.hypot(S.pos.x + 700, S.pos.z + 1545)') < 30, R('[S.pos.x, S.pos.z]'));
+    const ramp = R('launch()');
+    ok('and it can be launched from', ramp === 'air', ramp);
+    await back('the ramp');
+    ok('the site has its own launch again', R('[W().start.x, W().start.z]').join() === start.join());
+
+    R(
+      `ED.tx('task', () => { [[0, -500], [0, -900], [0, -1400]].forEach(([x, z], i) => ED.add({ t: 'tp', n: i + 1, name: 'TP ' + (i + 1), x, z, rad: 250 })); })`
+    );
+    ok('turnpoints make a task', R('SW.xc.has(SE.TASK) && SW.xc.tasks[SE.TASK].points.length') === 3);
+    R(`ED.fly('task')`);
+    await P.wait(0.2);
+    ok('the task is flown', R('mode === SE.TASK && SW.xc.key === SE.TASK && SW.xc.task.name') === 'My task', R('[mode, SW.xc.key]'));
+    const inTask = R('launch()');
+    ok('launches in the task', inTask === 'air', inTask);
+    R(`elapsed = 6; SW.xc.update(S.pos, 6); for (const t of SE.tps()) SW.xc.update(new THREE.Vector3(t.x, 500, t.z), 60)`);
+    ok('the turnpoints count, up to goal', R('SW.xc.reachedGoal'));
+    await back('the task');
+
+    const gates = R('E.gates.length');
+    R(
+      `ED.tx('gates', () => { ED.add({ t: 'gate', k: 'ring', n: 1, x: 0, z: -500, rad: 22, up: 60 }); ED.add({ t: 'gate', k: 'poles', n: 2, x: 0, z: -1200, w: 40, h: 22 }); })`
+    );
+    ok('race gates replace the site’s', R('E.gates.length') === 2);
+    R(`ED.fly('race')`);
+    await P.wait(0.2);
+    ok('the race is flown', R(`mode === 'race' && racing()`), R('mode'));
+    await back('the race');
+    R('ED.undo()');
+    ok('undo brings the site’s race back', R('E.gates.length') === gates, [gates, R('E.gates.length')]);
+
+    R(`ED.tx('lift', () => ED.add({ t: 'lift', k: 'thermal', x: -400, z: -1500, rad: 120, s: 4, bot: 600, top: 1000 }))`);
+    // (the most lift at each height: the column leans with the wind)
+    const lift = R(
+      `[400, 800, 1150].map(y => { let most = 0; for (let x = -1600; x < 800; x += 20) for (let z = -2700; z < -300; z += 20) most = Math.max(most, SE.liftAt(new THREE.Vector3(x, y, z))); return most; })`
+    );
+    ok('a thermal lifts only between its heights', near(lift[0], 0, 0.05) && lift[1] > 1.5 && near(lift[2], 0, 0.05), lift);
+    return P;
+  },
+
+  /* The other site, and coming back to kept work. */
+  async sites(dir) {
+    const P = await openEditor(dir),
+      R = P.run;
+    R(EDITS);
+    await P.wait(1); // (work is kept in the browser half a second after a change)
+    const kept = JSON.parse(P.store.get('sosEditor.v1.lookout') || '{}');
+    ok('work is kept in the browser', kept.doc && kept.doc.items.length === 6, kept.doc && kept.doc.items.length);
+    fs.writeFileSync(path.join(dir, 'kept.json'), JSON.stringify(kept));
+    R(`ED.switchSite('hensons')`);
+    await P.wait(3, `E.world.key === 'hensons' && state === 'edit'`);
+    ok('Henson’s Gap opens', R(`E.world.key + SE.site`) === 'hensonshensons');
+    const before = R('fingerprint()'),
+      h0 = R('E.groundAt(300, -1500)');
+    R(`place('foothill', 300, -1500); place('barn', 400, -2000)`);
+    ok('it can be edited', R('E.groundAt(300, -1500)') > h0 + 10);
+    R('ED.undo(); ED.undo()');
+    ok('and undone', R('fingerprint()') === before);
+    R(`ED.switchSite('lookout')`);
+    await P.wait(3, `E.world.key === 'lookout' && state === 'edit'`);
+    ok('Lookout has its edits again', R('SE.items.length') === 6, R('SE.items.length'));
+    return P;
+  },
+
+  /* Edited games, as players would get them: on a computer, on a phone (worlds loaded at launch), and with no edits at all. */
+  async gameComputer(dir) {
+    return game(dir, 'edited', false);
+  },
+  async gamePhone(dir) {
+    return game(dir, 'edited', true);
+  },
+  async gameUnedited(dir) {
+    const P = open(path.join(dir, 'unedited'));
+    P.run(FINGERPRINT);
+    fs.writeFileSync(path.join(dir, 'unedited.txt'), P.run(SAME_START + 'fingerprint()'));
+    return P;
+  },
+  async gamePlain(dir) {
+    const P = open(ROOT);
+    P.run(FINGERPRINT);
+    fs.writeFileSync(path.join(dir, 'plain.txt'), P.run(SAME_START + 'fingerprint()'));
+    return P;
+  }
+};
+async function game(dir, folder, phone) {
+  const P = open(path.join(dir, folder), { phone, saved: { world: 'lookout', mode: 'free', flights: 1 } });
+  if (phone) {
+    await P.click('#btnFlyLast');
+    ok('it launches', await P.wait(20, `state === 'ready'`), P.errors);
+  }
+  const at = `(x, z, up) => E.boxClear(new THREE.Vector3(x, E.groundAt(x, z) + up, z))`;
+  ok('the edits are in the site', P.run('SW.siteEdits.on && SW.siteEdits.items.length') === 6);
+  ok('the hill stands', P.run('E.groundAt(-700, -1500) - SW.siteEdits.baseH(-700, -1500)') > 10);
+  ok('the barn is solid', P.run(`(${at})(-300, -1754, 2)`) <= 0);
+  ok('the task can be flown', P.run('SW.xc.has(SW.siteEdits.TASK)'));
+  ok('no editor in it', !P.run('window.SOS_EDITOR || SW.editorNeeds'));
+  return P;
+}
+
+/* ---------- Running the parts ---------- */
+async function onePart(name, dir) {
+  process.exitCode = 1; // (until the end is reached)
+  const P = await PARTS[name](dir);
+  ok('no page errors', !P.errors.length, P.errors.slice(0, 3));
+  process.exitCode = bad ? 1 : 0;
+}
+function start(name, dir) {
+  return new Promise(done => {
+    let text = '';
+    const child = spawn(process.execPath, [__filename, name, dir]);
+    for (const s of [child.stdout, child.stderr]) s.on('data', d => (text += d));
+    child.on('close', code => {
+      console.log(`${name}\n${text.trimEnd().replace(/^/gm, '  ')}`);
+      done(code === 0);
+    });
+  });
+}
+async function all(names) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sos-editor-')),
+    tool = (file, ...args) =>
+      execFileSync(process.execPath, [path.join(EDITOR, 'tools', file), ...args], { stdio: ['ignore', 'ignore', 'inherit'] });
+  try {
+    tool('check-no-editor.mjs');
+    tool('build-editor.mjs', path.join(dir, 'editor'));
+    tool('pack-page.mjs', path.join(dir, 'editor'), path.join(dir, 'packed.html'));
+    tool('apply-to-game.mjs', path.join(dir, 'unedited'));
+    // side by side, but no more than the computer has room for
+    const run = async list => {
+      const left = [...list],
+        results = [];
+      const lane = async () => {
+        while (left.length) results.push(await start(left.shift(), dir));
+      };
+      await Promise.all(Array.from({ length: Math.max(1, Math.min(4, os.cpus().length - 1)) }, lane));
+      return results.every(Boolean);
+    };
+    const inGame = names.filter(n => n.startsWith('game'));
+    let good = await run([...new Set([...names.filter(n => !n.startsWith('game')), ...(inGame.length ? ['sites'] : [])])]);
+    if (inGame.length && !fs.existsSync(path.join(dir, 'kept.json'))) ok('the edits for the edited game were kept', false);
+    else if (inGame.length) {
+      // the edited game is made from the edits that "sites" kept
+      const edits = path.join(dir, 'edits.json');
+      fs.writeFileSync(edits, JSON.stringify(JSON.parse(fs.readFileSync(path.join(dir, 'kept.json'), 'utf8')).doc));
+      tool('apply-to-game.mjs', path.join(dir, 'edited'), edits);
+      good = (await run(inGame)) && good;
+      if (inGame.includes('gamePlain') && inGame.includes('gameUnedited')) {
+        const [a, b] = ['plain', 'unedited'].map(f => fs.readFileSync(path.join(dir, f + '.txt'), 'utf8'));
+        ok('with the edit layer in but no edits, the game is exactly the same', a === b, [a, b]);
+      }
+    }
+    good = good && !bad;
+    console.log(
+      good
+        ? '\nThe level editor works with this build'
+        : '\nTHE LEVEL EDITOR DOES NOT WORK WITH THIS BUILD: see level-editor/README.md, "When a build breaks it"'
+    );
+    process.exitCode = good ? 0 : 1;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+const [part, dir] = process.argv.slice(2);
+if (dir) onePart(part, dir);
+else all(part ? [part] : Object.keys(PARTS));

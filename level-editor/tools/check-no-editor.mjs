@@ -1,4 +1,24 @@
-/* Guard: fails if a game build (phone, public or DEV) carries any part of the level editor. node tools/check-no-editor.mjs <game folder> */
-import fs from 'node:fs'; import path from 'node:path';
-const root = path.resolve(process.argv[2] || '.'), bad = []; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (['.git', 'node_modules', 'level-editor'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name === 'editor') bad.push(path.relative(root, p) + '/ is in the build'); walk(p); } else if (/\.(html|js)$/.test(e.name) && /SOS_EDITOR|editor\/(editor|pre)\.js/.test(fs.readFileSync(p, 'utf8'))) bad.push(path.relative(root, p) + ' names the editor'); } }; walk(root);
-if (bad.length) { console.error('LEVEL EDITOR FOUND IN A GAME BUILD:\n' + bad.join('\n')); process.exit(1); } console.log('clean: no editor in this build');
+/* Guard: fails if the game (what players get) carries any part of the level editor.
+   node level-editor/tools/check-no-editor.mjs [game folder, default: this repo]
+   Used by: tests/editor.cjs. */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), '../..')),
+  SKIP = ['.git', 'node_modules', 'level-editor'],
+  SIGNS = /SOS_EDITOR|editorNeeds|editor\/(editor|pre|needs|own-saves)\.js/,
+  bad = [];
+(function walk(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (!SKIP.includes(e.name)) walk(p);
+    } else if (/\.(html|js)$/.test(e.name) && SIGNS.test(fs.readFileSync(p, 'utf8'))) bad.push(path.relative(root, p));
+  }
+})(root);
+if (bad.length) {
+  console.error('The level editor is named in the game:\n' + bad.join('\n'));
+  process.exit(1);
+}
+console.log('clean: no editor in the game');

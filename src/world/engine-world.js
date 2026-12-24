@@ -210,7 +210,8 @@
     treeHash = new Map(),
     gates = [],
     gateGroup = null,
-    corridor = [];
+    corridor = [],
+    ground = null; // the near ground's mesh
   const TREE_CELL = 16,
     BOX_CELL = 48,
     TREE_H = 17;
@@ -277,14 +278,26 @@
   }
 
   /* ---------- Terrain meshes ---------- */
-  // The near grid's mesh, coloured by the world with baked sun shadows and a little darkening in the hollows (the rest: terrain-tiles.js).
+  const HOLLOW_R = 24; // m: how far around a point to look for higher ground
+  // The near ground's colour at (x, y, z), into c: the world's own, darker in the hollows and in the sun's shadow. ny: the normal's up part.
+  function shadeGround(x, y, z, ny, c) {
+    const tint = world.shadowTint;
+    world.color(x, y, z, ny, c);
+    const vis = sunVis(x, y, z);
+    const conc = (sampleH(x + HOLLOW_R, z) + sampleH(x - HOLLOW_R, z) + sampleH(x, z + HOLLOW_R) + sampleH(x, z - HOLLOW_R)) / 4 - y;
+    const ao = 1 - clamp(conc / (HOLLOW_R * 2.5), 0, 0.3);
+    c.r = c.r * ao * lerp(tint[0], 1, vis);
+    c.g = c.g * ao * lerp(tint[1], 1, vis);
+    c.b = c.b * ao * lerp(tint[2], 1, vis);
+    return c;
+  }
+  // The near grid's mesh, with its colours baked in (the rest of the ground: terrain-tiles.js).
   function buildTerrain(G) {
     const geo = new THREE.PlaneGeometry(G.x1 - G.x0, G.z1 - G.z0, G.gx, G.gz);
     geo.rotateX(-Math.PI / 2);
     geo.translate((G.x0 + G.x1) / 2, 0, (G.z0 + G.z1) / 2);
     const P = geo.attributes.position,
-      UV = geo.attributes.uv,
-      aoR = 24; // m: how far around a point to look for higher ground
+      UV = geo.attributes.uv;
     for (let i = 0; i < P.count; i++) {
       P.setY(i, G.h[i]);
       UV.setXY(i, P.getX(i) / 16, P.getZ(i) / 16);
@@ -292,19 +305,12 @@
     geo.computeVertexNormals();
     const N = geo.attributes.normal,
       cols = new Float32Array(P.count * 3),
-      c = new THREE.Color(),
-      tint = world.shadowTint;
+      c = new THREE.Color();
     for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i),
-        z = P.getZ(i),
-        y = G.h[i];
-      world.color(x, y, z, N.getY(i), c);
-      const vis = sunVis(x, y, z);
-      const conc = (sampleH(x + aoR, z) + sampleH(x - aoR, z) + sampleH(x, z + aoR) + sampleH(x, z - aoR)) / 4 - y;
-      const ao = 1 - clamp(conc / (aoR * 2.5), 0, 0.3);
-      cols[i * 3] = c.r * ao * lerp(tint[0], 1, vis);
-      cols[i * 3 + 1] = c.g * ao * lerp(tint[1], 1, vis);
-      cols[i * 3 + 2] = c.b * ao * lerp(tint[2], 1, vis);
+      shadeGround(P.getX(i), G.h[i], P.getZ(i), N.getY(i), c);
+      cols[i * 3] = c.r;
+      cols[i * 3 + 1] = c.g;
+      cols[i * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
     G.cols = cols;
@@ -312,6 +318,7 @@
     if (SW.gfx) SW.gfx.applyTo(mesh, 'near');
     mesh.receiveShadow = true;
     worldGroup.add(mesh);
+    ground = mesh;
   }
 
   /* ---------- Obstacles ---------- */
@@ -806,7 +813,7 @@
       im.position.set(cx, cy, cz);
       im.castShadow = cast;
       im.frustumCulled = true; // (r128's InstancedMesh turns culling off; the tile's sphere is set, so off-screen tiles cost nothing)
-      treeTiles.push({ im, hi: g, lo, cx, cz, rad, cast });
+      treeTiles.push({ im, hi: g, lo, cx, cz, rad, cast, list: arr }); // (list: the tile's trees, in the order they are drawn)
       arr.forEach((t, i) => {
         q.setFromAxisAngle(up, t.rot);
         m.compose(p.set(t.x - cx, t.y - cy, t.z - cz), q, s.set(t.s, t.s2, t.s));
@@ -817,6 +824,14 @@
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       worldGroup.add(im);
     }
+  }
+  // Add a tree to the ones you can hit ({ x, y, z, s, s2 }: its foot, m, and its sizes across and up).
+  const treeKey = t => Math.floor(t.x / TREE_CELL) * 65536 + Math.floor(t.z / TREE_CELL);
+  function addTree(t) {
+    const key = treeKey(t);
+    if (!treeHash.has(key)) treeHash.set(key, []);
+    treeHash.get(key).push(trees.length);
+    trees.push(t);
   }
   function plantTrees() {
     trees = [];
@@ -835,10 +850,7 @@
         // hand-placed rows (e.g. a creek line of tall trees)
         const y = gridH(q.x, q.z),
           t = { x: q.x, y: y - 0.5, z: q.z, s: q.s, s2: q.s2, rot: rand() * 6.28, col: treeCol(q.x, y, q.z) };
-        const key = Math.floor(q.x / TREE_CELL) * 65536 + Math.floor(q.z / TREE_CELL);
-        if (!treeHash.has(key)) treeHash.set(key, []);
-        treeHash.get(key).push(trees.length);
-        trees.push(t);
+        addTree(t);
       }
     for (let k = 0; k < world.treeCount * 14 && trees.length < world.treeCount; k++) {
       const x = lerp(NEAR.x0 + 20, NEAR.x1 - 20, rand()),
@@ -853,11 +865,7 @@
       const ts = (world.treeScale || 1) * (world.treeScaleAt ? world.treeScaleAt(x, y, z) : 1),
         s = lerp(0.65 + rand() * 0.7, 1, 0.6 * (world.treeNarrow ? world.treeNarrow(x, y, z) : 0)) * ts,
         s2 = s * (0.9 + rand() * 0.3);
-      const t = { x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) };
-      const key = Math.floor(x / TREE_CELL) * 65536 + Math.floor(z / TREE_CELL);
-      if (!treeHash.has(key)) treeHash.set(key, []);
-      treeHash.get(key).push(trees.length);
-      trees.push(t);
+      addTree({ x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) });
     }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],
@@ -1115,4 +1123,55 @@
     return out;
   };
   E.slopeAt = (x, z) => slopeAt(x, z);
+
+  /* ---------- For the level editor ----------
+     What level-editor/ may read and change of the site that is loaded. The game itself never calls these. The editor reaches into the engine
+     only through here, SW.xc.addTask (modes/xc.js), tiles.redo (terrain-tiles.js), SW.canopy (canopy.js) and reset() of a ridge lift
+     (ridge-lift.js), so inside the engine anything can be renamed or rebuilt as long as these keep doing what they say.
+     Test after a change here: npm run editor. */
+  /* Live, not copies. near / mid / far: the height grids (h: heights, row by row). group: everything drawn. ground: the near ground's mesh.
+     boxes, trees, cables: what you can hit; after a change to boxes call hashBoxes. treeTiles: the trees as drawn, see instancedTiles.
+     Meshes with userData.sys (terrain, canopy) are redone by their own code, not moved by hand. */
+  E.siteParts = () => ({
+    near: NEAR,
+    mid: MID,
+    far: FAR,
+    group: worldGroup,
+    ground,
+    gateGroup,
+    tiles,
+    boxes,
+    hashBoxes,
+    trees,
+    treeTiles,
+    treeH: TREE_H,
+    addTree,
+    // Take out the trees added after the first n.
+    cutTrees(n) {
+      for (let i = n; i < trees.length; i++) {
+        const list = treeHash.get(treeKey(trees[i]));
+        list.splice(list.indexOf(i), 1);
+      }
+      trees.length = n;
+    },
+    cables: cableSegs,
+    shadeGround
+  });
+  // Swap the race's gates for another list, or stand the same ones on changed ground (defs: as world.gates() returns them).
+  E.setGates = defs => {
+    if (gateGroup) disposeGates();
+    let kept = 0;
+    for (const b of boxes) if (!b.gate) boxes[kept++] = b;
+    boxes.length = kept;
+    buildGates(defs);
+    hashBoxes();
+    E.gates = gates;
+  };
+  function disposeGates() {
+    worldGroup.remove(gateGroup);
+    gateGroup.traverse(o => {
+      if (o.geometry && o.geometry !== poleGeo && o.geometry !== panelGeo) o.geometry.dispose();
+      if (o.material) o.material.dispose(); // (the pole's picture is shared: it stays)
+    });
+  }
 })();

@@ -1,0 +1,27 @@
+<!doctype html>
+<!-- The level editor, live on the game in the folder above. Nothing is built or copied: it reads the game's own index.html each time it opens
+     and adds the editor to it (editor/page.mjs), so it always runs on the build that is checked out.
+     Open it from a web server on the repo's top folder: http://localhost:8000/level-editor/ (see README.md here). -->
+<meta charset="utf-8" />
+<title>Sink or Soar editor</title>
+<p id="say" style="font: 18px sans-serif; margin: 40px">Opening the level editor…</p>
+<script type="module">
+  import { editorPage } from './editor/page.mjs';
+  try {
+    const answer = await fetch('../index.html', { cache: 'no-cache' });
+    if (!answer.ok) throw new Error('The game’s index.html was not found in the folder above.');
+    const page = editorPage(await answer.text(), '../');
+    document.open();
+    document.write(page);
+    document.close();
+  } catch (e) {
+    document.getElementById('say').textContent = 'The level editor could not open. ' + e.message;
+  }
+</script>
+<script nomodule>
+  document.getElementById('say').textContent = 'The level editor needs a newer browser.';
+</script>
+<script>
+  if (location.protocol === 'file:')
+    document.getElementById('say').textContent = 'Open this through a web server, not as a file: see level-editor/README.md.';
+</script>

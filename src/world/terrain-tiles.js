@@ -143,6 +143,7 @@
       g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
       const mesh = new THREE.Mesh(g, o.material());
       mesh.matrixAutoUpdate = false;
+      mesh.userData.sys = true; // (the level editor leaves it alone: E.siteParts in engine-world.js)
       mesh.visible = false;
       mesh.receiveShadow = L <= (T.base || 0);
       if (anyShown) group.add(mesh);
@@ -259,7 +260,23 @@
       pickTiles();
       credit = 0;
     }
+    // For the level editor: build the tiles over changed ground again, each in place. rects: [x0, z0, x1, z1] areas, m.
+    function redo(rects) {
+      for (const t of [...cache.values()]) {
+        const s = sizeOf(t.L),
+          x0 = T.x0 + t.ix * s,
+          z0 = T.z0 + t.iz * s,
+          cell = s / N; // (a tile's edge normals look one cell past it)
+        if (!rects.some(r => r[0] <= x0 + s + cell && r[2] >= x0 - cell && r[1] <= z0 + s + cell && r[3] >= z0 - cell)) continue;
+        group.remove(t.mesh);
+        t.mesh.geometry.dispose();
+        cache.delete(key(t.L, t.ix, t.iz));
+        build(t.L, t.ix, t.iz);
+      }
+      pickTiles();
+    }
     return {
+      redo,
       settle, // build every tile the current view needs now (after a teleport: a new flight, a reset)
       update(budgetMs) {
         const P = camera.position,
