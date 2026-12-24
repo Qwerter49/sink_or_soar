@@ -1,4 +1,4 @@
-/* Proximity combo scoring, gates, pickups (K-BOOST lives here), crash/finish.
+/* Proximity combo scoring, gates, crash/finish.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/run-state.js, sim/flight-state.js, input/input-state.js, app/shared.js, audio/audio.js, sim/tricks.js, config/gliders.js,
      sim/landing.js, modes/xc.js, util/util.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
@@ -81,24 +81,6 @@ function checkGates() {
     if (g.last) finishRun();
   }
   g.prevS = s;
-}
-function collectPickups() {
-  for (const p of E.collect(S.pos)) {
-    if (p.type === 'boost') {
-      S.v = GL.arcade ? Math.min(S.v + 14, 62) : Math.min(S.v + 5, GL.vne * 1.1);
-      showFlash('BOOST', 'trick');
-      beep(700, 0.06, 0.12);
-      setTimeout(() => beep(1400, 0.2, 0.12), 60);
-    } else {
-      score.orbs++;
-      score.mult = Math.min(10, score.mult + 0.25);
-      score.combo += p.value * score.mult;
-      score.outT = 0;
-      showFlash(`ORB  +${fmtN(p.value * score.mult)}`, 'trick');
-      beep(1250, 0.08, 0.12);
-      setTimeout(() => beep(1660, 0.1, 0.1), 70);
-    }
-  }
 }
 /* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */

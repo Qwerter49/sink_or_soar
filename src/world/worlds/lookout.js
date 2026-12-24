@@ -14,8 +14,7 @@
     { lerp, smooth, fbm, vnoise, clamp } = U,
     PARTS = SW.siteParts,
     { points, bilinear, boxK } = PARTS;
-  const CBASE = SW.CLOUD.base,
-    CLOUD_Y = CBASE + SW.CLOUD.up; // cloud base 6,000 ft: every column reaches it, the engine fades the lift out under it
+  const CBASE = SW.CLOUD.base; // cloud base 6,000 ft: every column reaches it, the engine fades the lift out under it
   const RIM = 616,
     PADY = 616,
     LZY = 207,

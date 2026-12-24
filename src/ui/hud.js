@@ -90,7 +90,6 @@ const el = {
   alt: $('alt'),
   gate: $('gateC'),
   stall: $('stall'),
-  hint: $('hint'),
   combo: $('combo'),
   comboLab: $('comboLab'),
   comboPts: $('comboPts'),

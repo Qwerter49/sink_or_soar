@@ -1,10 +1,10 @@
 /* The world files (Lookout, Henson's Gap, the ground between them and their map data) and when they load.
-   Together they are about 3.4 MB of the game's 4 MB, so they are loaded in one of two ways:
+   Together they are about 2.6 MB of the game's 3.5 MB, so they are loaded in one of two ways:
      - Computers: right here, as ordinary scripts in the listed order, while the page loads. The menu has the live world behind it.
      - Phones (SW.STILL_MENU, src/util/util.js): not at start-up. The menu works from a small summary of the two sites (site-cards.js), and
        the files are downloaded and run the first time a flight is launched, by SW.worldFiles.get(), called from ensureWorld (src/ui/menus.js).
-   Every flight needs all of them, whichever site is picked: the two sites are one joined map (worlds/joined.js), each built on the other's
-   ground, and the thermals between them reach Lookout's Point Park course (worlds/milk-run.js).
+   Every flight needs all of them, whichever site is picked: the two sites share one map of the valley (worlds/joined.js), each built on the
+   other's ground, and the thermals between them reach Lookout's Point Park course (worlds/valley-thermals.js).
 
    How get() works, and how to change it:
      1. Download: up to PARALLEL files at a time, as text. The progress counts the bytes that have arrived. A file that brings nothing for

@@ -156,9 +156,8 @@ function beginCountdown() {
   hud.hidden = false;
   count.hidden = true;
   $('btnEnd').hidden = racing();
-  state = 'ready';
+  state = 'ready'; // stand at the start; a tap starts the run (src/sim/launch.js)
   stillMenu.wake(); // phones: the frame loop stood still on the menu
-  hintShown = false; // stand at the start; a tap starts the run (src/sim/launch.js)
   beep(520, 0.1, 0.12);
   if (SW.towOn() && !SW._towing) {
     SW._towing = true;
@@ -229,29 +228,3 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden && (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch')) togglePause();
   if (!document.hidden && wakeLock === null && state !== 'menu') requestWake();
 });
-let hintShown = false;
-function updateHint() {
-  if (state !== 'flying' || hintShown) return;
-  hintShown = true;
-  const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
-  if (!firstFlights()) return; // longer tips: first 3 flights only (src/sim/launch.js)
-  const thermalTip = 'Thermals sit under the clouds and where birds circle. Circle tight when the vario beeps.';
-  el.hint.textContent =
-    steering.by() === 'tilt'
-      ? 'Tilt your phone to steer. Pull in to go fast, push out to slow down.'
-      : coarse
-        ? 'Drag up to climb, down to dive, sideways to bank.'
-        : 'Arrow keys or WASD steer. C switches camera.';
-  if (xcMode()) el.hint.textContent = thermalTip;
-  else if (!racing()) el.hint.textContent += ' ' + thermalTip;
-  el.hint.textContent += ' Pause for HOW TO FLY.';
-  el.hint.hidden = false;
-  // Gone after 3 s, or as soon as you start flying the bar (the start-up pop-ups lingered into the flight).
-  const t0 = performance.now(),
-    off = () => {
-      if (el.hint.hidden) return;
-      if (performance.now() - t0 > 3000 || Math.abs(input.roll) > 0.25 || Math.abs(input.pitch) > 0.25) el.hint.hidden = true;
-      else setTimeout(off, 150);
-    };
-  setTimeout(off, 600);
-}

@@ -134,7 +134,6 @@ function resetRun() {
   Object.assign(score, { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0, wos: 0 });
   fsReset();
   trickReps = {}; // (freestyle swoops: src/modes/freestyle.js)
-  E.resetPickups();
   SW.xc.reset();
   SW.rivals.order = isComp() ? SW.comp.order() : null;
   SW.rivals.outNames = isComp() ? SW.comp.out() : [];

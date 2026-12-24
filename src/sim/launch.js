@@ -127,7 +127,6 @@ function blowLaunch(cause) {
       resetPilot();
       crashCause = '';
       state = 'ready';
-      hintShown = false;
     }, 2200);
     return false;
   }
@@ -136,7 +135,6 @@ function blowLaunch(cause) {
   return false;
 }
 const flightsFlown = () => parseInt(store.get('flights') || '0', 10) || 0;
-const firstFlights = () => false; // the longer first-flight tips (updateHint, src/ui/scoreboard-ui.js) are switched off; HOW TO FLY has them
 const coarseUI = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 function startLaunch() {
   if (state !== 'ready') return;

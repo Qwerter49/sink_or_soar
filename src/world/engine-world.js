@@ -1062,8 +1062,6 @@
         }
       }
     },
-    collect: () => [], // (the sites have no pickups; src/sim/scoring.js still asks)
-    resetPickups() {},
     sampleH,
     sunVis,
     liftAt: p => cloudAir(p, liftRaw(p)), // (lift dies out at cloud base: cloudAir below)

@@ -74,7 +74,6 @@ function placeFlying(h, x, y, z) {
   S.airT = 30;
   steadyFlight();
   state = 'flying';
-  hintShown = true;
   snapCamera();
 }
 // No stall, spin, dive or held speed left over from before.
