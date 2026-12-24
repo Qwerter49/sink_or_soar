@@ -1,9 +1,9 @@
 /* Steering switch test (SOS-180): with TILT picked only tilt flies the glider, with TOUCH picked only a finger does, and a device whose
    tilt is missing or refused is flown by touch. Also leaving the game and coming back (SOS-187): RESUME takes the way the phone is held as
-   level, and no finger, key or old tilt reading from before keeps steering. Runs the real input files of the Simulator and of the Arcade on a small stand-in page, with
+   level, and no finger, key or old tilt reading from before keeps steering. Runs the real input files on a small stand-in page, with
    made-up fingers and tilt readings. No packages needed.
    Run: node tests/steering.cjs [rootDir]
-   Uses: src/input/input-state.js, devices.js and steering.js, and the Arcade's own devices.js. The rest of the game is stood in for below.
+   Uses: src/input/input-state.js, devices.js and steering.js. The rest of the game is stood in for below.
    What it can't show: a real sensor, a real finger, or how the switch looks (try those on a phone). */
 'use strict';
 const fs = require('fs'),
@@ -75,7 +75,7 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     U: { smooth: (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x)) },
     state: 'flying',
     S: { airT: 60, agl: 500, upright: false },
-    GL: { arcade: false },
+    GL: {},
     vgS: { v: 0, target: 0 },
     VG_KEYS: {},
     invertPitch: false,
@@ -92,8 +92,7 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
   if (permission !== undefined)
     page.DeviceOrientationEvent = { requestPermission: () => (asked.permission++, Promise.resolve(permission)) };
   for (const f of ['input-state.js', 'devices.js', 'steering.js']) {
-    const own = path.join(root, folder, 'src/input', f), // (the Arcade shares the Simulator's input-state.js and steering.js)
-      file = fs.existsSync(own) ? own : path.join(root, 'src/input', f);
+    const file = path.join(root, folder, 'src/input', f);
     vm.runInContext(fs.readFileSync(file, 'utf8'), page, { filename: file });
   }
   const run = code => vm.runInContext(code, page),
@@ -300,7 +299,6 @@ async function testGame(name, folder) {
 }
 (async () => {
   await testGame('Simulator', '.');
-  await testGame('Arcade', 'arcade');
 
   // Simulator only: taps (run, prone, flare) work under both choices.
   const g = startPage('.');

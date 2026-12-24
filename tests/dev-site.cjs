@@ -65,7 +65,7 @@ check(
 );
 check('no pathname (test harness): does nothing', open(undefined, saves).ls === saves);
 
-for (const address of ['/sink_or_soar/dev/', '/sink_or_soar/dev/index.html', '/sink_or_soar/dev/arcade/index.html'])
+for (const address of ['/sink_or_soar/dev/', '/sink_or_soar/dev/index.html'])
   check(`${address}: storage is kept apart`, open(address, saves).ls !== saves);
 
 const { ls, page, title, manifest } = open('/sink_or_soar/dev/', saves);

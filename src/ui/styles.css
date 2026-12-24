@@ -1,4 +1,4 @@
-/* The simulator's own styles, loaded after base.css (the look it shares with the Arcade: colours, HUD panels, menus, cards, buttons).
+/* The simulator's own styles, loaded after base.css (colours, HUD panels, menus, cards, buttons).
    Scripts show and hide screens with the hidden attribute and switch looks with classes on <body> (for example .dev for dev mode and
    .sw-phone on <html> for the phone profile).
 */
@@ -875,9 +875,6 @@ body:not(.dev) .devOnly {
   font-weight: 500;
   white-space: normal;
 }
-.eyebrow.arc {
-  background: #1f6fbf;
-}
 .stepbar {
   display: flex;
   gap: 10px;
@@ -1222,7 +1219,7 @@ body.bar2.coarse #h2R {
 /* ---------- The home menu on phones ----------
    Two layouts; computers keep the rules above. Sizes are worked out for a 360 x 780 px phone with its status and navigation bars showing
    (about 748 x 315 px sideways, 360 x 733 px upright), the owner's phone.
-   - Both: the tag (USA, EUROPE) sits beside its text, and the buttons of a card fill its width, so their edges line up.
+   - Both: the tag (USA) sits beside its text, and the buttons of a card fill its width, so their edges line up.
    - Sideways: COMPETITION and CUSTOM FLIGHT share a row, so that everything down to HOW TO FLY and the build line fits without scrolling.
    - Upright: one button to a row; MY BESTS and SETTINGS are halves, STEERING has a row of its own. Only the small print may need a scroll.
    Adding a line or a button here: count its height against those screens first. */
@@ -1262,9 +1259,6 @@ body.bar2.coarse #h2R {
   [data-page='home'] .btn .opt-s {
     letter-spacing: 0.02em;
   }
-  [data-page='home'] #btnArcade {
-    padding-block: 9px;
-  }
 }
 @media (max-height: 440px) {
   /* Title and line side by side, HOW TO FLY and the feedback links side by side; everything else takes the whole width. */
@@ -1297,7 +1291,7 @@ body.bar2.coarse #h2R {
   }
   [data-page='home'] .homeCards {
     display: grid;
-    grid-template-columns: 1.7fr 1fr;
+    grid-template-columns: 1fr;
     gap: 10px;
   }
   [data-page='home'] .usaPick {
@@ -1306,10 +1300,6 @@ body.bar2.coarse #h2R {
   [data-page='home'] #btnComp,
   [data-page='home'] #btnSim {
     flex: 1 1 0;
-  }
-  [data-page='home'] #cardArc {
-    align-content: stretch;
-    grid-template-rows: 1fr auto; /* PLAY EUROPE at the bottom, level with FLY AGAIN */
   }
   [data-page='home'] > .row .btn {
     font-size: 15px;

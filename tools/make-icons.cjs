@@ -1,6 +1,6 @@
 /* Makes the PNG sizes of the game's icon from the drawing src/icons/icon.svg. Run it after changing the drawing, and commit the PNGs.
    Run: node tools/make-icons.cjs   (needs @napi-rs/canvas, the play-test's drawing library: run npm install in tests/playtest first)
-   Used by: index.html, arcade/index.html and src/icons/manifest.webmanifest load the files it makes. To add a size, add it to SIZES and
+   Used by: index.html and src/icons/manifest.webmanifest load the files it makes. To add a size, add it to SIZES and
    name the new file there. */
 'use strict';
 const fs = require('fs'),

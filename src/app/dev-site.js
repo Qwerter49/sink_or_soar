@@ -5,8 +5,8 @@
    What it does, only when the page's address has a /dev/ folder in it (anywhere else it does nothing):
    1. Saves: every key the dev copy reads or writes gets "dev:" put in front. The game's own code keeps using the plain names.
    2. Name: DEV beside the game's name on the menu, in the browser tab, and on a home screen shortcut.
-   Must load before anything touches localStorage, so it is the first script in index.html and arcade/index.html (inside the head).
-   Uses: nothing. Used by: index.html, arcade/index.html. Test: tests/dev-site.cjs.
+   Must load before anything touches localStorage, so it is the first script in index.html (inside the head).
+   Uses: nothing. Used by: index.html. Test: tests/dev-site.cjs.
    To change: DEV_FOLDER is the folder that makes a copy the dev one; PREFIX is what its saved keys start with. */
 'use strict';
 (() => {

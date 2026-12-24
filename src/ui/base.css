@@ -1,8 +1,7 @@
-/* The look that the simulator (index.html) and the Arcade (arcade/index.html) share: page, HUD panels, menus, cards, buttons, scoreboard and the
-   steering switch. Each page loads this file first and then its own styles.css, whose rules win over the ones here.
-   Colours and sizes shared by many rules are the --custom properties in :root just below; change them there. A change here shows in both games.
-   Scripts show and hide screens with the hidden attribute.
-*/
+/* The base look: page, HUD panels, menus, cards, buttons, scoreboard and the steering switch. index.html loads this file first and then
+   styles.css, whose rules win over the ones here.
+   Colours and sizes shared by many rules are the --custom properties in :root just below; change them there.
+   Scripts show and hide screens with the hidden attribute. */
 :root {
   --red: #e2231a;
   --red-deep: #a8150f;

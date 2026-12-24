@@ -1,6 +1,6 @@
 # How the game flies
 
-This explains the simulation in plain words, with the file and function to open for each part. It describes the simulator (`src/`). The arcade game (`arcade/src/`) is the older, simpler copy of the same loop: same order, fewer parts.
+This explains the simulation in plain words, with the file and function to open for each part.
 
 Units everywhere in the code: metres, seconds, metres per second, radians (multiply by `DEG` to write degrees). Up is +y. Gravity `G` is 9.81 m/s². Speeds shown on screen are converted for display only (`src/ui/settings.js`).
 

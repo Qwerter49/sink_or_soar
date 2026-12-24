@@ -16,7 +16,7 @@ const SCHEMES = {
   carbon: scheme('Carbon', '#e8e8e8', '#2b2d31', '#121316', '#e2231a', '#121316', '#e2231a', '#121316'),
   gold: scheme('Gold', '#ffe08a', '#d4a017', '#5a3d00', '#fff4cc', '#3a2800', '#ffe08a', '#d4a017')
 };
-// Every sail colour is open (medals and sail unlocks belong to the Arcade).
+// Every sail colour is open.
 function drawSail(sc) {
   return E.canvasTex(
     1024,

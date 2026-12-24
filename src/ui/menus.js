@@ -775,7 +775,7 @@ function showResult(kind, lost) {
 }
 
 /* ---------- Menu as steps ----------
-     Home (USA / EUROPE cards) -> Site -> Flight type -> [Task, cross-country only] -> Glider and wind.
+     Home -> Site -> Flight type -> [Task, cross-country only] -> Glider and wind.
      LAUNCH only appears on the last step; picking an option on Site, Type or Task moves on by itself. Settings and Competition are pages of
      their own. The pickers above fill the pages; this part only decides which page is on screen. */
 const TYPE_HELP = {
