@@ -168,7 +168,7 @@ const SMALLEST_PRINT = 10, // CSS pixels: anything smaller is hard to read at ar
 
 // The rectangle round what a part really draws: a box with a background as it is, bare text by its lines.
 function drawn(doc, el) {
-  if (el.id !== 'countS') return el.getBoundingClientRect();
+  if (el.id !== 'countS' && el.id !== 'flash') return el.getBoundingClientRect();
   const r = doc.createRange();
   r.selectNodeContents(el);
   return r.getBoundingClientRect();

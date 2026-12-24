@@ -42,7 +42,7 @@
     --hud-label: 10px; /* the small words on the dark boxes: nothing on the HUD is smaller */
     --hud-gate: 15px; /* the gate or turnpoint name */
     --hud-track: 24vh; /* height of the vario's scale and of the VG rope, at most 170px */
-    --hud-messages: 100px; /* the top of the pop-up messages: just under the panels */
+    --hud-messages: 180px; /* the top of the pop-up messages: just under the panels */
     --hud-prompt: 18px; /* TAP TO RUN and the landing prompts */
     --hud-prompt-top: 62%;
     --hud-prompt-side: 124px; /* kept free left and right of a prompt: the vario and the flare tape */
@@ -247,7 +247,6 @@
 @media (max-width: 620px) and (min-height: 441px) {
   :root {
     --hud-edge: 8px;
-    --hud-messages: 180px;
     --hud-prompt-top: 65%;
     --hud-prompt-side: 12px; /* the prompts stand below the instruments, so they have the whole width */
   }
@@ -313,6 +312,7 @@
 @media (max-height: 440px) {
   :root {
     --hud-panel: 160px; /* the least width of the score and speed panels */
+    --hud-messages: 112px;
     --hud-track: 30vh;
   }
   #hud {
@@ -338,6 +338,9 @@
   #vgRope .vt {
     display: none;
   }
+  #flash {
+    max-width: max(230px, calc(100vw - 2 * 206px - var(--sal) - var(--sar))); /* 206px: the wind box beside it */
+  }
   #combo {
     grid-column: 1 / -1;
     width: min(360px, calc(100vw - 2 * 176px - var(--sal) - var(--sar))); /* 176px: the sim speed buttons on the right */
@@ -352,7 +355,7 @@
     --hud-gate: 13px;
     --hud-panel: 110px;
     --hud-track: 29vh;
-    --hud-messages: 86px;
+    --hud-messages: 88px;
     --hud-prompt: 16px;
     --hud-prompt-top: 54%;
   }
@@ -376,8 +379,6 @@
   }
   #flash {
     font-size: 22px;
-    max-width: calc(100vw - 2 * 206px - var(--sal) - var(--sar)); /* 206px: the wind box beside it */
-    min-width: min(230px, 40vw);
   }
   #stall {
     font-size: 26px;
