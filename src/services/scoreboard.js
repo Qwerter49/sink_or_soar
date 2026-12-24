@@ -3,12 +3,11 @@
    their own document. Works only inside the claude.ai artifact viewer; elsewhere it reports
    'offline' and the game keeps local bests.
    Uses: nothing from the other game files.
-   Used by: ui/scoreboard-ui.js. The Arcade loads this file too and sets window.SW_PILOTS to keep a list of its own.
+   Used by: ui/scoreboard-ui.js.
 */
 (function () {
   'use strict';
-  const SW = window.SW,
-    PILOTS = window.SW_PILOTS || 'pilots'; // the online list the scores go to
+  const SW = window.SW;
   const B = (SW.board = { status: 'offline', docs: [], uid: null, mine: null, canWrite: false });
   const listeners = new Set();
   let db = null,
@@ -63,7 +62,7 @@
         emit();
       }
     }, 10000);
-    db.collection(PILOTS).onSnapshot(
+    db.collection('pilots').onSnapshot(
       snap => {
         B.docs = snap.docs.filter(d => d.exists).map(d => ({ id: d.id, ...d.data() }));
         if (!snap.metadata.fromCache) clearTimeout(timer);
@@ -103,7 +102,7 @@
         if (!better && cur.callsign === callsign) return { posted: false, reason: 'notbest' };
         if (better) boards[key] = { ...entry, ts: Date.now() };
         const body = { callsign, boards };
-        await db.doc(PILOTS + '/' + B.uid).set(body);
+        await db.doc('pilots/' + B.uid).set(body);
         B.mine = { id: B.uid, ...body };
         return { posted: better, reason: better ? '' : 'notbest' };
       })

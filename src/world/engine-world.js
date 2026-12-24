@@ -685,7 +685,6 @@
     return pm;
   }
   function mergePuffs(root) {
-    if (SW.FEAT.loosePuffs) return; // (the Arcade: its clouds must sort puff by puff against the see-through route columns)
     const sets = [];
     root.traverse(o => {
       if (!o.children.length || o.isScene) return;

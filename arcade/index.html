@@ -132,16 +132,14 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script>
-  // Settings for the files the Arcade shares with the simulator (../src/): no cloud shadows on the ground, every cloud puff a sprite of its
-  // own (src/world/engine-world.js, mergePuffs), and its own list of pilots online (src/services/scoreboard.js).
-  window.SW_FEATURES = { cloudShadows: false, loosePuffs: true };
-  window.SW_PILOTS = 'arcadePilots';
+  // Setting for the files the Arcade shares with the simulator (../src/): no cloud shadows on the ground.
+  window.SW_FEATURES = { cloudShadows: false };
 </script>
 <script src="../src/util/util.js"></script>
 <script src="src/world/worlds/birg.js"></script>
 <script src="src/world/worlds/streif.js"></script>
 <script src="src/world/worlds/mystery.js"></script>
-<script src="../src/services/scoreboard.js"></script>
+<script src="src/services/scoreboard.js"></script>
 <script src="src/audio/sound-engine.js"></script>
 <script src="src/modes/medals.js"></script>
 <script src="src/modes/ghost.js"></script>
@@ -150,7 +148,7 @@
 <script src="src/modes/rivals.js"></script>
 <script src="src/world/scatter.js"></script>
 <script src="../src/render/cloud-shade.js"></script>
-<script src="../src/world/engine-world.js"></script>
+<script src="src/world/engine-world.js"></script>
 <script src="../src/render/gfx.js"></script>
 <script src="../src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
