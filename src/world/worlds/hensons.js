@@ -5,39 +5,28 @@
    (USGS 1/3 arc-second) and ESA WorldCover, in an unwarped frame centred on the ramp (+x = compass 50 along the ridge, -z = compass 320).
    Lift: like Lookout's system, with ~50% more thermals, steady "house" thermals over the foothills in front of launch,
    and a much shorter stretch of ridge that works (about launch +-1.2 km; the escarpment bends away at Henson Gap).
-   Uses: util/util.js, world/worlds/hensons-data.js, world/worlds/open-data/hvalley-detail.js, world/worlds/open-data/hridge-detail.js,
+   Uses: util/util.js, world/site-parts.js, world/worlds/hensons-data.js, world/worlds/open-data/hvalley-detail.js, world/worlds/open-data/hridge-detail.js,
      world/worlds/open-data/hlaunch-detail.js, world/worlds/hensons-lz-data.js, world/engine-world.js, sim/wind.js,
      render/cloud-shade.js, world/ridge-lift.js, world/worlds/joined.js, dev/dev-tools.js, THREE (three.js r128, loaded from index.html).
-   Used by: modes/rivals.js, world/worlds/milk-run.js.
+   Used by: modes/rivals.js.
 */
 (function () {
   'use strict';
   const U = SW.util,
     { lerp, smooth, fbm, vnoise, clamp } = U;
   const D = SW.hensonsData,
-    unb64 = t => {
-      const b = atob(t),
-        o = new Uint8Array(b.length);
-      for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
-      return o;
-    };
-  const HI = Object.assign({}, D.hi, { B: new Uint16Array(unb64(D.hi.b64).buffer) }),
-    MD = Object.assign({}, D.mid, { B: unb64(D.mid.b64) });
-  const FR = Object.assign({}, D.far, { B: unb64(D.far.b64) }),
-    LCD = Object.assign({}, D.lc, { B: unb64(D.lc.b64) });
+    PARTS = SW.siteParts,
+    { points, bytes, words, bilinear, boxK } = PARTS;
+  const HI = { ...D.hi, B: words(D.hi.b64) },
+    MD = { ...D.mid, B: bytes(D.mid.b64) },
+    FR = { ...D.far, B: bytes(D.far.b64) },
+    LCD = { ...D.lc, B: bytes(D.lc.b64) };
   const bil = (G, x, z, k0, k1) => {
-    // bilinear sample of grid G (NaN outside), e = k0 + k1 * v
+    // the value of grid G at (x, z) as k0 + k1 * v, NaN outside it
     const fx = (x - G.x0) / G.step,
       fz = (z - G.z0) / G.step;
     if (!(fx >= 0 && fz >= 0 && fx < G.nx - 1 && fz < G.nz - 1)) return NaN;
-    const ix = fx | 0,
-      iz = fz | 0,
-      tx = fx - ix,
-      tz = fz - iz,
-      w = G.nx,
-      i = iz * w + ix,
-      B = G.B;
-    return k0 + k1 * lerp(lerp(B[i], B[i + 1], tx), lerp(B[i + w], B[i + w + 1], tx), tz);
+    return k0 + k1 * bilinear(G.B, G.nx, fx, fz);
   };
   const edgeK = (G, x, z, n) => {
     const fx = (x - G.x0) / G.step,
@@ -54,69 +43,30 @@
     if (hi === hi) h = lerp(h, hi, edgeK(HI, x, z, 8));
     return h;
   }
-  const lcAt = (ix, iz) => {
-    if (ix < 0 || iz < 0 || ix >= LCD.nx || iz >= LCD.nz) return 0;
-    const k = iz * LCD.nx + ix;
-    return (LCD.B[k >> 2] >> ((k & 3) * 2)) & 3;
-  };
   function coverAt(x, z, out) {
     // [forest, open, built, water] weights, blended between 50 m cells
-    out[0] = out[1] = out[2] = out[3] = 0;
-    const fx = (x - LCD.x0) / LCD.step,
-      fz = (z - LCD.z0) / LCD.step,
-      ix = Math.floor(fx),
-      iz = Math.floor(fz),
-      tx = fx - ix,
-      tz = fz - iz;
-    out[lcAt(ix, iz)] += (1 - tx) * (1 - tz);
-    out[lcAt(ix + 1, iz)] += tx * (1 - tz);
-    out[lcAt(ix, iz + 1)] += (1 - tx) * tz;
-    out[lcAt(ix + 1, iz + 1)] += tx * tz;
-    return HDS.length ? hdCover(x, z, out) : out;
+    PARTS.blendCover(LCD, (x - LCD.x0) / LCD.step, (z - LCD.z0) / LCD.step, out);
+    if (!HDS.length) return out;
+    const treeH = hdChm(x, z);
+    return hdW > 0 ? PARTS.lidarForest(out, treeH, hdW) : out;
   }
-  /* Real map detail (HENSONS MAP DEV: "Make Hensons as world accurate as Lookout is ... from the launch outwards, focusing on
-     the Ridge line and then going out into the valley"). Sets in open-data/h*-detail.js (map-detail/tools/build_hensons_detail.py), each a
-     box in this frame (a = x, c = z): chm (tree heights, USGS lidar), dem (ground, USGS 1 m lidar DEM) and bld (Overture, ODbL). Finer sets
-     blend over coarser ones; each fades out over its box's edge (fade m). Hand-made things (ramp, pad, roads, the LZ lidar, the launch
-     clearing, the lip) still win. SW.FEAT.realDetail. */
+  /* Real map detail, from the launch outwards along the ridge and into the valley. Sets in open-data/h*-detail.js
+     (map-detail/tools/build_hensons_detail.py), each a box in this frame (a = x, c = z): chm (tree heights, USGS lidar), dem (ground, USGS
+     1 m lidar DEM) and bld (Overture, ODbL). Finer sets blend over coarser ones; each fades out over its box's edge (fade m). Hand-made
+     things (ramp, pad, roads, the LZ lidar, the launch clearing, the lip) still win. SW.FEAT.realDetail. */
   const HDS = SW.FEAT.realDetail
     ? [SW.hvalleyDetail, SW.hridgeDetail, SW.hlaunchDetail]
         .filter(Boolean)
-        .map(D => {
-          const S = { D, B: unb64(D.chm), f: D.fade || 200, a1: D.a0 + D.na * D.step, c1: D.c0 + D.nc * D.step, dem: null };
-          if (D.dem) {
-            const b = unb64(D.dem.b64),
-              G = D.dem;
-            S.dem = new Uint16Array(b.buffer, b.byteOffset, b.byteLength >> 1);
-            S.g = [G.a0, G.a0 + (G.na - 1) * G.step, G.c0, G.c0 + (G.nc - 1) * G.step];
-          }
-          return S;
-        })
+        .map(D => ({ ...PARTS.detailSet(D), f: D.fade || 200 }))
         .sort((p, q) => q.D.step - p.D.step)
     : []; // coarse first: finer sets blend over them
-  const boxK = (a0, a1, c0, c1, x, z, f) => {
-    const e = Math.min(x - a0, a1 - x, z - c0, c1 - z);
-    return e <= 0 ? 0 : smooth(0, f, e);
-  };
   let hdDW = 0; // how much of the last hdDem point was real ground
   function hdDem(x, z, h) {
     hdDW = 0;
     for (const S of HDS) {
-      if (!S.dem) continue;
-      const g = S.g,
-        w = boxK(g[0], g[1], g[2], g[3], x, z, S.f);
+      const w = S.dem ? boxK(S.demBox, x, z, S.f) : 0;
       if (w <= 0) continue;
-      const G = S.D.dem,
-        A = S.dem,
-        fx = Math.min((x - G.a0) / G.step, G.na - 1.001),
-        fz = Math.min((z - G.c0) / G.step, G.nc - 1.001),
-        ix = fx | 0,
-        iz = fz | 0,
-        tx = fx - ix,
-        tz = fz - iz,
-        n = G.na,
-        i = iz * n + ix;
-      h = lerp(h, 150 + lerp(lerp(A[i], A[i + 1], tx), lerp(A[i + n], A[i + n + 1], tx), tz) / 64, w);
+      h = lerp(h, PARTS.groundHeight(S, x, z), w);
       hdDW = hdDW + (1 - hdDW) * w;
     }
     return h;
@@ -127,35 +77,12 @@
     let h = 0;
     hdW = 0;
     for (const S of HDS) {
-      const D = S.D,
-        w = boxK(D.a0, S.a1, D.c0, S.c1, x, z, S.f);
+      const w = boxK(S.box, x, z, S.f);
       if (w <= 0) continue;
-      const B = S.B,
-        fx = clamp((x - D.a0) / D.step - 0.5, 0, D.na - 1.001),
-        fz = clamp((z - D.c0) / D.step - 0.5, 0, D.nc - 1.001),
-        ix = fx | 0,
-        iz = fz | 0,
-        tx = fx - ix,
-        tz = fz - iz,
-        n = D.na,
-        i = iz * n + ix;
-      h = lerp(h, 0.2 * lerp(lerp(B[i], B[i + 1], tx), lerp(B[i + n], B[i + n + 1], tx), tz), w);
+      h = lerp(h, PARTS.treeHeight(S, x, z), w);
       hdW = hdW + (1 - hdW) * w;
     }
     return hdW > 0 ? h / hdW : 0;
-  }
-  function hdCover(x, z, out) {
-    // where the trees really stand: the lidar's forest replaces WorldCover's forest weight
-    const hc = hdChm(x, z);
-    if (hdW <= 0) return out;
-    const f = lerp(out[0], smooth(3, 7, hc), hdW),
-      rest = 1 - out[0],
-      k = rest > 1e-6 ? (1 - f) / rest : 0;
-    out[1] = rest > 1e-6 ? out[1] * k : 1 - f;
-    out[2] *= k;
-    out[3] *= k;
-    out[0] = f;
-    return out;
   }
   const canopyHAt = HDS.length
     ? (x, z, def) => {
@@ -167,41 +94,15 @@
   /* ---- The site ---- */
   const RIM = 716,
     PADY = 716,
-    LZY = 244,
-    MI = 1609.34;
+    LZY = 244;
   // The brow (the lip of the escarpment) traced from the scan: z of the lip for each x along the ridge. Straight and square to the ramp
   // close in; to the south-west it swings back into the mountain; north-east it curls back into Henson Gap (the notch at x ~1,300-1,800).
-  const BROWT = U.monotone([
-    [-4000, 1110],
-    [-3600, 1000],
-    [-3200, 980],
-    [-3000, 900],
-    [-2800, 820],
-    [-2600, 630],
-    [-2400, 490],
-    [-2200, 350],
-    [-2000, 330],
-    [-1800, 230],
-    [-1600, 160],
-    [-1400, 75],
-    [-1200, 55],
-    [-1000, 75],
-    [-800, 70],
-    [-600, 40],
-    [-400, 5],
-    [-200, -5],
-    [0, 0],
-    [200, 30],
-    [400, 60],
-    [600, 80],
-    [800, 120],
-    [1000, 160],
-    [1200, 250],
-    [1400, 300],
-    [1600, 330],
-    [1800, 650],
-    [2000, 890]
-  ]);
+  const BROWT = U.monotone(
+    points(`
+    -4000,1110 -3600,1000 -3200,980 -3000,900 -2800,820 -2600,630 -2400,490 -2200,350 -2000,330 -1800,230 -1600,160 -1400,75
+    -1200,55 -1000,75 -800,70 -600,40 -400,5 -200,-5 0,0 200,30 400,60 600,80 800,120 1000,160 1200,250 1400,300 1600,330 1800,650
+    2000,890`)
+  );
   const rimRaw = x => BROWT(x) + 22,
     RZ0 = 12;
   const rimZ = U.memo(x => lerp(rimRaw(x), RZ0, smooth(90, 40, Math.abs(x))));
@@ -209,28 +110,23 @@
   // The stretch of ridge that works (much smaller than Lookout): full from 1.2 km south-west to 0.9 km north-east of launch, then gone.
   let RLk = null; // this build's terrain ridge lift (ridge-lift.js), for turbAt
   const ridgeK = x => smooth(-2300, -1300, x) * smooth(1200, 900, x);
-  // ("more sloped and more radial ... wooden slats"): a wooden fan, narrow at the top and wide at the lip, that steepens
-  // down its length: 0.30 at the top to 0.48 at the red line (17 -> 26 deg), 7.2 m of fall over the 18 m (was a flat 36%, 6.5 m). The lip
-  // stays under 0.5 so the take-off check (flight.js: ground falling away faster than 0.5) still fires only past the red line.
-  // (slope: the old flat grade, kept for reference) // (more of a slope, like the real ramp) 18 m at 36% (~20 deg); was 32 m at 22% // 32
-  // m, 22% grade: the top stands ~2,370 ft
+  // A wooden fan, narrow at the top and wide at the lip, that steepens down its length: slope 0.30 at the top (s1) to 0.48 at the red line
+  // (s0), 17 -> 26 deg, 7.2 m of fall over the 18 m. Keep the lip under 0.5: the take-off check (flight.js: ground falling away faster than
+  // 0.5) must fire only past the red line.
   const RAMP = { zE: RZ0, zB: RZ0 + 18, wB: 5, wF: 18, slope: 0.36, s0: 0.48, s1: 0.3 };
   const RAMP_C = (RAMP.s0 - RAMP.s1) / (2 * (RAMP.zB - RAMP.zE));
   const rampY = z => {
     const d = Math.min(z, RAMP.zB) - RAMP.zE;
     return PADY + RAMP.s0 * d - RAMP_C * d * d;
   };
-  const rampW = (x, z) => {
-    const hw = lerp(RAMP.wF, RAMP.wB, clamp((z - RAMP.zE) / (RAMP.zB - RAMP.zE), 0, 1));
-    return smooth(hw + 4, hw, Math.abs(x)) * smooth(RAMP.zE - 3, RAMP.zE, z) * smooth(RAMP.zB + 4, RAMP.zB, z);
-  };
-  // The LZ ("it should not look like Lookout's"): the real 44-acre field, rounded like a baseball field, from USGS 1 m lidar
+  const { halfW: rampHW, weight: rampW } = PARTS.fanRamp(RAMP);
+  // The LZ: the real 44-acre field, rounded like a baseball field, from USGS 1 m lidar
   // and Sentinel-2 (hensons-lz-data.js). Mostly taller grass; one well-mown strip down the middle (~2.5 glider spans, 25 m, along compass ~31),
   // a narrower mown strip along the tree row on its upper (south-west) side, the left side flying in from launch, and the field falls away
   // from that row 8-15 m to the main strip. lzUV / lzXZ: u along the main strip (toward its north-north-east end), v across it (+v toward launch).
   const LZD = SW.hensonsLZ,
-    LZH = Object.assign({}, LZD, { B: new Uint16Array(unb64(LZD.h).buffer) }),
-    LZS = { x0: LZD.x0, z0: LZD.z0, step: LZD.step * 2, nx: LZD.snx, nz: LZD.snz, B: unb64(LZD.sd) };
+    LZH = { ...LZD, B: words(LZD.h) },
+    LZS = { x0: LZD.x0, z0: LZD.z0, step: LZD.step * 2, nx: LZD.snx, nz: LZD.snz, B: bytes(LZD.sd) };
   const lzH = (x, z) => bil(LZH, x, z, 150, 1 / 16); // the lidar ground (NaN outside its box)
   const lzBoxK = (x, z) => (lzH(x, z) === lzH(x, z) ? edgeK(LZH, x, z, 24) : 0); // 1 inside, fading to the scan over the box's last 120 m
   const lzSD = (x, z) => {
@@ -240,19 +136,10 @@
   const [MA, MB] = LZD.main,
     LZC = { x: (MA[0] + MB[0]) / 2, z: (MA[1] + MB[1]) / 2 },
     TH = Math.atan2(-(MA[1] - MB[1]), MA[0] - MB[0]);
-  const LX = Math.cos(TH),
-    LZv = -Math.sin(TH),
-    PX = Math.sin(TH),
-    PZ = Math.cos(TH),
+  const { LX, LZ: LZv, uv: lzUV, xz: lzXZ } = PARTS.lzFrame(LZC, TH),
     STRIP_HL = Math.hypot(MA[0] - MB[0], MA[1] - MB[1]) / 2 + 20,
     STRIP_HW = 12.5;
-  const lzUV = (x, z) => {
-    const dx = x - LZC.x,
-      dz = z - LZC.z;
-    return [dx * LX + dz * LZv, dx * PX + dz * PZ];
-  };
-  const lzXZ = (u, v) => ({ x: LZC.x + u * LX + v * PX, z: LZC.z + u * LZv + v * PZ });
-  const lzM = (x, z) => Math.max(0, 1 + lzSD(x, z) / 150); // < 1 in the field; 1.5 is 75 m outside it (as the old oval's scale)
+  const lzM = (x, z) => Math.max(0, 1 + lzSD(x, z) / 150); // < 1 in the field; 1.5 is 75 m outside it
   const lzY = (x, z) => {
     const h = lzH(x, z);
     return h === h ? h : LZY;
@@ -299,68 +186,17 @@
   // Roads (traced along the scan): Henson Gap Rd from the valley past the LZ and up through the gap; the lane on the plateau to launch;
   // Davis Loop south of the LZ; the valley road through Dunlap.
   const HGR = U.makePath(
-    [
-      [1900, 1250],
-      [2000, 900],
-      [1880, 650],
-      [1700, 420],
-      [1560, 200],
-      [1420, 0],
-      [1300, -300],
-      [1120, -500],
-      [960, -700],
-      [900, -1000],
-      [820, -1400],
-      [740, -1750],
-      [710, -1930],
-      [695, -2020],
-      [645, -2160],
-      [615, -2335],
-      [470, -2485],
-      [415, -2650],
-      [270, -2710],
-      [60, -2860]
-    ],
+    points(`
+      1900,1250 2000,900 1880,650 1700,420 1560,200 1420,0 1300,-300 1120,-500 960,-700 900,-1000 820,-1400 740,-1750 710,-1930
+      695,-2020 645,-2160 615,-2335 470,-2485 415,-2650 270,-2710 60,-2860`),
     6
-  ); // (2026-12-15: along the LZ's far side, as the lidar shows)
-  const LANE = U.makePath(
-    [
-      [1780, 560],
-      [1300, 470],
-      [800, 330],
-      [400, 190],
-      [120, 110],
-      [0, 80]
-    ],
-    6
-  );
+  ); // (along the LZ's far side, as the lidar shows)
+  const LANE = U.makePath(points('1780,560 1300,470 800,330 400,190 120,110 0,80'), 6);
   const DAVIS = U.makePath(
-    [
-      [900, -1900],
-      [700, -1870],
-      [480, -1872],
-      [300, -1872],
-      [170, -1880],
-      [95, -2080],
-      [25, -2330],
-      [-200, -2400],
-      [-700, -2250],
-      [-1100, -2100]
-    ],
+    points('900,-1900 700,-1870 480,-1872 300,-1872 170,-1880 95,-2080 25,-2330 -200,-2400 -700,-2250 -1100,-2100'),
     6
-  ); // (2026-12-15: round the LZ's near end and outside its tree row)
-  const VALLEY_RD = U.makePath(
-    [
-      [9000, -9300],
-      [5000, -8000],
-      [2000, -6600],
-      [-500, -5800],
-      [-2520, -5307],
-      [-5000, -4700],
-      [-9000, -3900]
-    ],
-    20
-  );
+  ); // (round the LZ's near end and outside its tree row)
+  const VALLEY_RD = U.makePath(points('9000,-9300 5000,-8000 2000,-6600 -500,-5800 -2520,-5307 -5000,-4700 -9000,-3900'), 20);
   const segs = []; // the roads as a point every 6 m, w = road width
   for (const [P, w] of [
     [HGR, 6],
@@ -377,7 +213,7 @@
   /* ---- Ground ---- */
   function height(x, z) {
     let h = realH(x, z);
-    if (HDS.length) h = hdDem(x, z, h); // (HENSONS MAP DEV: the lidar ground where a set covers it)
+    if (HDS.length) h = hdDem(x, z, h); // (the lidar ground where a set covers it)
     const r = rimZ(x) - z;
     h +=
       (0.6 + 1.4 * smooth(0, 120, Math.abs(r))) *
@@ -400,41 +236,14 @@
   let C = null;
   function color(x, y, z, ny, out) {
     if (!C) {
-      const l = U.lin;
-      C = {
-        forest: l(0x3f6b2c),
-        dark: l(0x2f5527),
-        rock: l(0x8f8676),
-        rock2: l(0x6f6a5e),
-        crop1: l(0x86a84a),
-        crop2: l(0xb0b660),
-        pasture: l(0x6f9a3d),
-        lz: l(0x7dba45),
-        lzD: l(0x6aa83a),
-        tall: l(0x8f9c4c),
-        tall2: l(0x75873c),
-        built: l(0x8d8a82),
-        water: l(0x34575c),
-        hay: l(0xa3a35e),
-        plow: l(0x8c7350),
-        field: l(0x76a046),
-        talus: l(0x6f6a58),
-        scrub: l(0x5a6a3a),
-        pad: l(0x6f9f45)
-      };
+      C = PARTS.fieldColors({ rock: 0x8f8676, rock2: 0x6f6a5e, tall: 0x8f9c4c, tall2: 0x75873c, pad: 0x6f9f45 });
     }
     const n = vnoise(x * 0.02, z * 0.02) * 0.5 + 0.5,
       r = rimZ(x) - z,
       cv = coverAt(x, z, _cv);
-    out.copy(C.forest).lerp(C.dark, smooth(0, 0.6, fbm(x * 0.0025 + 9, z * 0.0025, 3)) * 0.5);
+    PARTS.forestFloor(C, x, z, out);
     const farm = smooth(0.35, 0.75, cv[1] + cv[2] * 0.4);
-    const fx = x + 60 * vnoise(x * 0.004, z * 0.004 + 3),
-      fz = z + 60 * vnoise(x * 0.004 + 9, z * 0.004),
-      cell = U.hash(Math.floor(fx / 230), Math.floor(fz / 170));
-    out.lerp(
-      cell < 0.2 ? C.crop1 : cell < 0.32 ? C.crop2 : cell < 0.75 ? C.field : cell < 0.9 ? C.pasture : cell < 0.96 ? C.hay : C.plow,
-      farm * 0.85 * (0.85 + 0.15 * n)
-    );
+    out.lerp(PARTS.cropColor(C, x, z), farm * 0.85 * (0.85 + 0.15 * n));
     out.lerp(C.built, smooth(0.3, 0.8, cv[2]) * (0.55 + 0.35 * U.hash(Math.floor(x / 30), Math.floor(z / 30))));
     out.lerp(C.water, smooth(0.35, 0.7, cv[3]));
     // the sandstone cap rock: bare rock where the brow breaks over steeply, talus and scrub below it
@@ -457,18 +266,7 @@
   }
   // launch clearing and the air in front of the ramp
   const clearing = (x, z) => Math.hypot(x, z - 40) < 60 || (Math.abs(x) < 26 && z > RAMP.zE - 30 && z < RAMP.zB + 50);
-  function openField(x, z) {
-    // a field you could land a hang glider in: in front of the brow, flat, no trees or woods
-    if (rimZ(x) - z < 250) return false;
-    const h = height(x, z),
-      sl =
-        (Math.abs(height(x + 15, z) - h) +
-          Math.abs(height(x - 15, z) - h) +
-          Math.abs(height(x, z + 15) - h) +
-          Math.abs(height(x, z - 15) - h)) /
-        60;
-    return sl < 0.1 && canopyCover(x, z) < 0.2 && treeDensity(x, h, z, sl) < 0.12;
-  }
+  const openField = (x, z) => PARTS.openField({ rimZ, height, canopyCover, treeDensity }, x, z);
   function treeDensity(x, y, z, slope) {
     if (slope > 1.1 || lzSD(x, z) < 4 || clearing(x, z) || roadDist(x, z) < 9) return 0;
     const row = treeRow(x, z);
@@ -482,10 +280,7 @@
     const cv = coverAt(x, z, _cv2),
       cc = canopyCover(x, z),
       solid = 1 - smooth(0.5, 0.85, cc);
-    const fx = ((x % 240) + 240) % 240,
-      fz = ((z % 180) + 180) % 180,
-      edgeD = Math.min(fx, 240 - fx, fz, 180 - fz);
-    const hedge = smooth(7, 2, edgeD) * smooth(0.05, 0.35, vnoise(x * 0.02 + 40, z * 0.02 - 7)) * 0.3 * cv[1];
+    const hedge = PARTS.hedgerow(x, z) * cv[1];
     return Math.max(
       Math.min(1, 0.75 * cv[0]) * solid,
       (0.05 * cv[1] * smooth(-0.2, 0.3, fbm(x * 0.012 + 20, z * 0.012, 2)) + hedge) * solid
@@ -498,8 +293,7 @@
     if (Math.abs(x) < 1800 && r > -14 && r < 30) return 0; // the lip and its rock stay single trees
     if (lzSD(x, z) < 6 || treeRow(x, z) > 0.2 || clearing(x, z) || Math.hypot(x, z - 40) < 110) return 0;
     if (roadDist(x, z) < 12) return 0;
-    const cv = coverAt(x, z, _cv2);
-    return clamp(cv[0] + 0.35 * vnoise(x * 0.03 + 4, z * 0.03 - 1) * cv[0] * (1 - cv[0]) * 4, 0, 1);
+    return PARTS.woodsCover(coverAt(x, z, _cv2)[0], x, z);
   }
   function surface(x, z) {
     return z > RAMP.zE - 1 && z < RAMP.zB + 6 && rampW(x, z) > 0.5 ? rampY(z) - 0.1 : -1e9;
@@ -507,13 +301,7 @@
   // The top of the drawn deck (boards 0.06 m thick centred 0.03 m over rampY, see build), m, or -1e9 off it: where the drawn feet stand
   // (src/render/glider-model.js poseLegs). The physics stands 0.1 m under rampY (surface above).
   const standTop = (x, z) => (surface(x, z) > -1e8 ? rampY(z) + 0.08 : -1e9); // (+0.08: the boards' top, and a little for their tilt)
-  const LINE = [
-    [0, -40],
-    [60, -600],
-    [150, -1100],
-    [220, -1600],
-    [250, -1950]
-  ];
+  const LINE = points('0,-40 60,-600 150,-1100 220,-1600 250,-1950');
   function gates() {
     const path = U.makePath(LINE, 4),
       out = [],
@@ -533,30 +321,31 @@
 
   function build(api) {
     SW.worlds.hensons.lz = { x: TGT.x, z: TGT.z, hx: LX, hz: LZv, out: 300, hgt: 40 };
-    const { THREE, lin, add, addBox, gridH } = api,
-      rand = api.rand,
-      H = api.sampleH;
-    const mat = (hex, o) => new THREE.MeshLambertMaterial(Object.assign({ color: lin(hex) }, o || {}));
+    const { THREE, lin, add, gridH, rand } = api,
+      H = api.sampleH,
+      {
+        mat,
+        decal,
+        quad,
+        box,
+        houseList,
+        dropHouses,
+        rockBand,
+        road,
+        draped,
+        pathPoints,
+        targetRings,
+        mowStripes,
+        stripeOverlay,
+        windsock
+      } = PARTS.builder(api);
     const concrete = mat(0xb9b5ad),
-      wood = mat(0x7a6248),
-      onTop = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
-    // The radial ramp: a concrete deck with the red line at its lip; the front stands out over the drop on posts.
-    const quad = (z0, z1, w0, w1, y0, y1, hex, off) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute([-w0, y0, z0, w0, y0, z0, -w1, y1, z1, w1, y1, z1], 3));
-      g.setIndex([0, 2, 1, 1, 2, 3]);
-      g.computeVertexNormals();
-      add(
-        new THREE.Mesh(g, mat(hex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off })),
-        false,
-        true
-      );
-    };
+      wood = mat(0x7a6248);
+    // The radial ramp: a deck with the red line at its lip; the front stands out over the drop on posts.
     {
       // The deck: boards laid across the fan, 22 cm wide with 3 cm gaps, each tilted to the curve; a dark underlay keeps the ground from
       // showing through the gaps; stringers along both edges; the last board painted red (the red line); timber posts under the front.
-      const hwAt = z => lerp(RAMP.wF, RAMP.wB, clamp((z - RAMP.zE) / (RAMP.zB - RAMP.zE), 0, 1)),
-        BW = 0.22,
+      const BW = 0.22,
         GAP = 0.03,
         n = Math.floor((RAMP.zB - RAMP.zE) / (BW + GAP));
       const tones = [0x9a7b55, 0x8c6e4a, 0xa4855d, 0x937352].map(h => new THREE.Color(lin(h))),
@@ -567,7 +356,7 @@
           sl = RAMP.s0 - 2 * RAMP_C * (z - RAMP.zE);
         dm.position.set(0, rampY(z) + 0.03, z);
         dm.rotation.set(Math.atan(sl), 0, 0);
-        dm.scale.set(2 * hwAt(z), 1, 1);
+        dm.scale.set(2 * rampHW(z), 1, 1);
         dm.updateMatrix();
         slats.setMatrixAt(i, dm.matrix);
         slats.setColorAt(i, i === 0 ? new THREE.Color(lin(0xd01818)) : tones[(i * 7) % 4]);
@@ -576,14 +365,14 @@
       const zs = [];
       for (let k = 0; k <= 9; k++) zs.push(RAMP.zE + ((RAMP.zB - RAMP.zE) * k) / 9);
       for (let k = 0; k + 1 < zs.length; k++)
-        quad(zs[k], zs[k + 1], hwAt(zs[k]), hwAt(zs[k + 1]), rampY(zs[k]) - 0.04, rampY(zs[k + 1]) - 0.04, 0x2e251c, 2); // underlay
+        quad(zs[k], zs[k + 1], rampHW(zs[k]), rampHW(zs[k + 1]), rampY(zs[k]) - 0.04, rampY(zs[k + 1]) - 0.04, 0x2e251c, 2); // underlay
       for (const sd of [-1, 1])
         for (let k = 0; k + 1 < zs.length; k++) {
           // edge stringers
           const za = zs[k],
             zb = zs[k + 1],
-            xa = sd * hwAt(za),
-            xb = sd * hwAt(zb),
+            xa = sd * rampHW(za),
+            xb = sd * rampHW(zb),
             ya = rampY(za),
             yb = rampY(zb),
             l = Math.hypot(xb - xa, yb - ya, zb - za);
@@ -595,7 +384,7 @@
       for (const fx of [-1, -0.55, 0, 0.55, 1])
         for (const pz of [RAMP.zE + 0.5, RAMP.zE + 5, RAMP.zE + 10]) {
           // posts and the cross beam under the front
-          const px = fx * (hwAt(pz) - 0.4),
+          const px = fx * (rampHW(pz) - 0.4),
             top = rampY(pz),
             g = gridH(px, pz),
             hgt = Math.max(0.5, top - g + 1),
@@ -607,14 +396,6 @@
       b.position.set(0, rampY(RAMP.zE) - 0.3, RAMP.zE + 0.5);
       add(b, true);
     }
-    const box = (x, z, w, h, d, label, rot, hex) => {
-      const g = gridH(x, z),
-        m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(hex || 0xb9b5ad));
-      m.position.set(x, g + h / 2 - 0.5, z);
-      m.rotation.y = rot || 0;
-      add(m, true, true);
-      addBox(x, z, w / 2, d / 2, g - 2, g + h, rot || 0, label);
-    };
     box(-46, 70, 12, 4, 8, 'launch shelter', 0.1, 0x8a6d50); // the TTT launch shelter and benches
     {
       const roof = new THREE.Mesh(new THREE.BoxGeometry(14, 0.6, 10), mat(0x4a4a4e));
@@ -624,120 +405,42 @@
     }
     box(38, 64, 5, 1, 2, 'bench', 0, 0x7a6248);
     box(-28, 40, 5, 1, 2, 'bench', 0, 0x7a6248);
-    // Sandstone cap rock along the working face: a broken band of rock just under the lip.
-    {
-      const P = [],
-        Cc = [],
-        I = [],
-        cA = lin(0x857a63),
-        cB = lin(0x625c50),
-        c3 = new THREE.Color(); // weathered grey-brown sandstone (not the pale Sand Mtn band: it read as snow here)
-      let prev = -1;
-      for (let x = -2400; x <= 1400; x += 6) {
-        if (Math.abs(x) < 24) {
-          prev = -1;
-          continue;
-        }
-        const rz = rimZ(x),
-          sl = (rimZ(x + 3) - rimZ(x - 3)) / 6,
-          l = Math.hypot(1, sl),
-          nx = sl / l,
-          nz = -1 / l; // (nx, nz): out over the drop
-        const yTop = Math.max(H(x - nx * 6, rz - nz * 6), H(x, rz)) + 0.5,
-          yLow = H(x + nx * 35, rz + nz * 35);
-        if (yTop - yLow < 14 || vnoise(x * 0.006 + 2, 3.3) < -0.35) {
-          prev = -1;
-          continue;
-        }
-        const ht = Math.min(16, (yTop - yLow) * 0.45),
-          b0 = P.length / 3,
-          t = vnoise(x * 0.01, 1) * 0.5 + 0.5;
-        for (let j = 0; j <= 3; j++) {
-          const f = j / 3,
-            o = 1 + f * 3 + 1.5 * vnoise(x * 0.05 + j, 2);
-          P.push(x + nx * o, yTop - f * ht, rz + nz * o);
-          c3.copy(j % 2 ? cB : cA).multiplyScalar(0.85 + 0.25 * t - 0.12 * f);
-          Cc.push(c3.r, c3.g, c3.b);
-        }
-        if (prev >= 0) for (let j = 0; j < 3; j++) I.push(prev + j, b0 + j, prev + j + 1, prev + j + 1, b0 + j, b0 + j + 1);
-        prev = b0;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3));
-      g.setIndex(I);
-      g.computeVertexNormals();
-      add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, true);
+    // Sandstone cap rock along the working face: a broken band of weathered grey-brown rock just under the lip, none at the ramp.
+    const brow = [];
+    for (let x = -2400; x <= 1400; x += 6) {
+      const sl = (rimZ(x + 3) - rimZ(x - 3)) / 6,
+        l = Math.hypot(1, sl);
+      brow.push({ x, z: rimZ(x), nx: sl / l, nz: -1 / l, gap: Math.abs(x) < 24 || vnoise(x * 0.006 + 2, 3.3) < -0.35 });
     }
+    rockBand(brow, {
+      colors: [0x857a63, 0x625c50],
+      back: 6,
+      front: 35,
+      lift: 0.5,
+      minDrop: 14,
+      minTop: 0,
+      height: 16,
+      share: 0.45,
+      out: 1,
+      lean: 3,
+      rough: 1.5,
+      noise: () => [1, 2]
+    });
     // Roads
-    const ribbon = (P, w, hex, step, lift) => {
-      const pos = [],
-        idx = [];
-      let i = 0;
-      for (let s = 0; s <= P.length; s += step) {
-        const p = P.atS(s),
-          nx = -p.tz,
-          nz = p.tx,
-          ax = p.x - (nx * w) / 2,
-          az = p.z - (nz * w) / 2,
-          bx = p.x + (nx * w) / 2,
-          bz = p.z + (nz * w) / 2;
-        pos.push(ax, gridH(ax, az) + lift, az, bx, gridH(bx, bz) + lift, bz);
-        if (i) {
-          const a = (i - 1) * 2;
-          idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-        }
-        i++;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      add(
-        new THREE.Mesh(g, mat(hex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })),
-        false,
-        true
-      );
-    };
-    ribbon(HGR, 6, 0x55565a, 6, 0.35);
-    ribbon(LANE, 4.5, 0x6a665e, 6, 0.35);
-    ribbon(DAVIS, 5, 0x5a5a5c, 6, 0.35);
-    {
-      // the valley road through Dunlap, on the coarse ground
-      const pos = [],
-        idx = [];
-      let i = 0;
-      const w = 9;
-      for (let s = 0; s <= VALLEY_RD.length; s += 40) {
-        const p = VALLEY_RD.atS(s),
-          nx = -p.tz,
-          nz = p.tx,
-          y = Math.max(H(p.x - nx * 5, p.z - nz * 5), H(p.x + nx * 5, p.z + nz * 5), H(p.x, p.z)) + 1.5;
-        pos.push(p.x - (nx * w) / 2, y, p.z - (nz * w) / 2, p.x + (nx * w) / 2, y, p.z + (nz * w) / 2);
-        if (i) {
-          const a = (i - 1) * 2;
-          idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-        }
-        i++;
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      add(
-        new THREE.Mesh(g, mat(0x5b5c5f, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })),
-        false,
-        true
-      );
-    }
+    const onGround = hex => mat(hex, { side: THREE.DoubleSide, ...decal(-3) });
+    for (const [path, w, hex] of [
+      [HGR, 6, 0x55565a],
+      [LANE, 4.5, 0x6a665e],
+      [DAVIS, 5, 0x5a5a5c]
+    ])
+      road(pathPoints(path, 6), w, onGround(hex), draped(0.35));
+    // The valley road through Dunlap, on the coarse ground: level across, over the highest of its middle and 5 m to either side
+    road(pathPoints(VALLEY_RD, 40), 9, onGround(0x5b5c5f), p => {
+      const y = Math.max(H(p.x - p.nx * 5, p.z - p.nz * 5), H(p.x + p.nx * 5, p.z + p.nz * 5), H(p.x, p.z)) + 1.5;
+      return [y, y];
+    });
     // Houses: along the roads near the LZ and on the plateau, and wherever the land cover is built up (Dunlap, the valley farms).
-    const all = [],
-      mk = (x, z, rot, woody, big) => {
-        const y = gridH(x, z);
-        if (all.some(h => Math.hypot(h.x - x, h.z - z) < 24) || lzM(x, z) < 1.25 || clearing(x, z)) return false;
-        all.push({ x, y, z, w: (big ? 10 : 8) + rand() * 5, d: (big ? 11 : 9) + rand() * 6, h: 5 + rand() * 3, rot, wood: woody });
-        return true;
-      };
+    const { all, put: mk } = houseList((x, z) => lzM(x, z) < 1.25 || clearing(x, z));
     for (const [P, n, off] of [
       [HGR, 40, 16],
       [DAVIS, 22, 16],
@@ -768,14 +471,14 @@
       if (api.slopeAt(x, z) < 0.18 && mk(x, z, rand() * 3.1, rand() < 0.5, true)) n++;
     } // homes on the plateau behind launch
     if (HDS.some(S => S.D.bld && S.D.bld.length)) {
-      // real buildings (HENSONS MAP DEV): inside a set's box the seeded houses give way to Overture footprints (ODbL, OpenStreetMap)
-      const inBox = (x, z) => HDS.some(S => boxK(S.D.a0, S.a1, S.D.c0, S.c1, x, z, S.f) > 0.5);
-      for (let i = all.length - 1; i >= 0; i--) if (inBox(all[i].x, all[i].z)) all.splice(i, 1);
+      // real buildings: inside a set's box the seeded houses give way to Overture footprints (ODbL, OpenStreetMap)
+      const inBox = (x, z) => HDS.some(S => boxK(S.box, x, z, S.f) > 0.5);
+      dropHouses(all, h => inBox(h.x, h.z));
       const seen = new Set(); // (the same building in two sets: one per 6 m cell)
       for (const S of HDS.slice().reverse())
         for (const [x, z, w, d, rot, hh] of S.D.bld) {
           // finest set first
-          if (boxK(S.D.a0, S.a1, S.D.c0, S.c1, x, z, S.f) <= 0.5 || lzM(x, z) < 1.25 || clearing(x, z)) continue;
+          if (boxK(S.box, x, z, S.f) <= 0.5 || lzM(x, z) < 1.25 || clearing(x, z)) continue;
           const r = rimZ(x) - z;
           if (Math.abs(x) < 300 && r > -40 && r < 75) continue; // the brow by launch stays clear (as at Lookout)
           if (Math.hypot(x + 46, z - 70) < 25) continue; // the hand-placed launch shelter stands in for the real one
@@ -789,24 +492,8 @@
     box(club.x, club.z, 22, 6, 12, 'TTT clubhouse', Math.atan2(-ETZ, ETX), 0xc9bca4); // the club's pavilion past the top of the tree row
     api.chalets(all, 0x4a4a4e);
     {
-      // Mown stripes across the LZ (as at Lookout): bands of a known size to judge height on the flare
-      const cvs = document.createElement('canvas');
-      cvs.width = 256;
-      cvs.height = 32;
-      const g = cvs.getContext('2d');
-      if (g && g.fillRect) {
-        for (let i = 0; i < 16; i++) {
-          g.fillStyle = i % 2 ? 'rgba(255,255,230,0.20)' : 'rgba(10,40,0,0.16)';
-          g.fillRect(i * 16, 0, 16, 32);
-        }
-        for (let k = 0; k < 900; k++) {
-          g.fillStyle = Math.random() < 0.5 ? 'rgba(0,30,0,0.12)' : 'rgba(255,255,220,0.10)';
-          g.fillRect(Math.random() * 256, Math.random() * 32, 1 + Math.random() * 2, 1);
-        }
-      }
-      const tex = new THREE.CanvasTexture(cvs);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.anisotropy = 4;
+      // Mown stripes across the LZ: bands of a known size to judge height on the flare
+      const tex = mowStripes();
       const strip = (L, W, at) => {
         // a mown strip L x W on the ground (at(a, b) -> world point; a along it, b across), stripes across it every 8 m
         const t = tex.clone();
@@ -820,82 +507,18 @@
           pa.setXYZ(i, p.x, gridH(p.x, p.z) + 0.05, p.z);
         }
         gg.computeVertexNormals();
-        const m = new THREE.Mesh(
-          gg,
-          new THREE.MeshLambertMaterial({
-            map: t,
-            transparent: true,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -1,
-            polygonOffsetUnits: -1
-          })
-        );
-        m.renderOrder = 1;
-        add(m, false, true);
+        add(stripeOverlay(gg, t), false, true);
       };
-      strip(2 * STRIP_HL, 2 * STRIP_HW, (a, b) => lzXZ(a, b)); // the main strip
+      strip(2 * STRIP_HL, 2 * STRIP_HW, lzXZ); // the main strip
       strip(SM.s1 - SM.s0, 2 * SM.hw, (a, b) => {
         const s = (SM.s0 + SM.s1) / 2 + a,
           n = SM.n + b;
         return { x: EA[0] + ETX * s + ENX * n, z: EA[1] + ETZ * s + ENZ * n };
       }); // the small one by the tree row
     }
-    [
-      [7.62, 0xf4f4f4],
-      [5.28, 0xd9382b],
-      [2.93, 0xf4f4f4],
-      [1.17, 0xd9382b]
-    ].forEach(([rad, hex], i) => {
-      const d = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.1, 48), mat(hex, onTop));
-      d.position.set(TGT.x, gridH(TGT.x, TGT.z) + 0.06 + i * 0.03, TGT.z);
-      add(d, false, true);
-    });
-    // The windsock (same sock as Lookout's: reads SW.wind.ground at the LZ)
-    const ws = lzXZ(-60, STRIP_HW + 25),
-      wg = gridH(ws.x, ws.z),
-      SOCK_K = 1.5;
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 11.5, 6), concrete);
-    pole.position.set(ws.x, wg + 5.75, ws.z);
-    add(pole, true);
-    const sockTex = api.canvasTex(16, 128, (c, w, h) => {
-      for (let b = 0; b < 5; b++) {
-        c.fillStyle = b % 2 ? '#f6f6f2' : '#ff5a14';
-        c.fillRect(0, h - ((b + 1) * h) / 5, w, h / 5);
-      }
-    });
-    const sockGeo = new THREE.CylinderGeometry(0.32, 0.62, 4.6, 14, 5, true);
-    sockGeo.rotateX(Math.PI / 2);
-    sockGeo.translate(0, 0, 2.3);
-    const sock = new THREE.Mesh(sockGeo, new THREE.MeshLambertMaterial({ map: sockTex, side: THREE.DoubleSide })),
-      hoop = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 6, 18), concrete);
-    const sockPivot = new THREE.Group();
-    sockPivot.rotation.order = 'YXZ';
-    sockPivot.position.set(ws.x, wg + 11.1, ws.z);
-    sockPivot.scale.setScalar(SOCK_K);
-    sockPivot.add(sock, hoop);
-    add(sockPivot, true);
-    const wsk = {};
-    let sockT = 0,
-      sockYaw = null,
-      sockFill = 0;
-    api.onUpdate(dt => {
-      const W = SW.wind && SW.wind.ground ? SW.wind.ground(ws.x, wg + 11.1, ws.z, wsk) : { x: 0, z: 0, speed: 0 },
-        kt = W.speed * 1.944;
-      sockT += dt;
-      const k = Math.pow(clamp(kt / 15, 0, 1), 0.6),
-        ease = 1 - Math.exp(-dt * 2.5);
-      if (W.speed > 0.2) {
-        const y = Math.atan2(W.x, W.z);
-        if (sockYaw === null) sockYaw = y;
-        sockYaw += Math.atan2(Math.sin(y - sockYaw), Math.cos(y - sockYaw)) * ease;
-      }
-      sockFill += (k - sockFill) * ease;
-      sockPivot.rotation.y = (sockYaw || 0) + 0.09 * sockFill * Math.sin(sockT * (2 + 3 * sockFill));
-      sockPivot.rotation.x = (1 - sockFill) * 1.42 + 0.05 * sockFill * Math.sin(sockT * 3.7 + 1);
-      sock.scale.set(lerp(0.6, 1, sockFill), lerp(0.6, 1, sockFill), lerp(0.85, 1, sockFill));
-    });
-    // (the bare streamer pole that stood here is gone: the launch streamers and windsock are src/render/streamer.js)
+    targetRings([7.62, 5.28, 2.93, 1.17], TGT.x, gridH(TGT.x, TGT.z), TGT.z);
+    const ws = lzXZ(-60, STRIP_HW + 25);
+    windsock(ws.x, ws.z, concrete);
 
     buildLift(api, all);
   }
