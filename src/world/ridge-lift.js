@@ -1,7 +1,6 @@
-/* Ridge lift from the terrain itself ("any ridge getting the right amount of sun and wind hitting into its side should
-   produce some amount of ridge lift, more dramatic the larger the ridge ... not just Lookout"; then "rotor on the
-   leeside of ridges as well as in the wind shadow on flat plateaus on top of ridges").
-   One system for every slope in a world (Lookout, Henson's and the ground between them), replacing the hand-drawn brow bands:
+/* Ridge lift from the terrain itself: any ridge with wind (and sun) on its side makes lift, more the larger it is, with rotor behind it and in
+   the wind shadow on flat plateaus on top.
+   One system for every slope in a world (Lookout, Henson's and the ground between them):
    - The ground is read lazily on a 100 m grid in 3.2 km tiles (only near where something asks for lift), cached per world build. Each cell
      keeps its slope vector, its crest height (highest ground within 600 m), its relief (crest over the lowest ground within 2 km) and how
      hard the sun bakes it (slope toward the sun x land cover).
@@ -31,7 +30,7 @@
     TS = CELL * TN,
     RB = 20,
     RT = 6; // RB: cells to look for the valley floor (2 km); RT: for the crest (600 m)
-  // The tune (calibrated 2026-12-18 to the old Lookout brow: High ~1.5 m/s from 70 m behind the cliff to 40 m out, ~1 m/s 100 m out, gone by
+  // The tune (calibrated at Lookout's brow: High ~1.5 m/s from 70 m behind the cliff to 40 m out, ~1 m/s 100 m out, gone by
   // ~300 m out, top between 80 and 150 m over the rim; Medium ~2/3, Weak ~1/3).
   // Every number here can be changed live from the browser console as SW.ridgeTune.<NAME> (dev screen experiments).
   const T = (SW.ridgeTune = {
@@ -349,7 +348,6 @@
     /* Plateau wind shadow, 0..1: a steep windward brow upwind (out to ~1.5 x its relief) with the ground at P about as high as its top. */
     function plateauShadow(P, dx, dz, sp, fh, rel0) {
       let shadow = 0;
-      // plateau wind shadow: a steep windward brow upwind (out to ~1.5x relief) and the ground here about as high as its top
       if (sp > 0.05 && fh < 0.12) {
         for (const u of [0.35, 0.8, 1.5]) {
           const off = -(80 + u * Math.max(150, rel0)),
@@ -370,7 +368,6 @@
     /* The lee rotor further back, 0..1: a crest upwind whose back side falls away, with P below about its top. It reaches further in more wind. */
     function farLeeRotor(P, dx, dz, sp, wf) {
       let lee2 = 0;
-      // the lee rotor further back: a crest upwind with its back side falling away, and you below about its top (it reaches further in more wind)
       if (sp > 0.05)
         for (const u of [0.6, 1.4, 2.4]) {
           const off = -u * T.LEE_FAR * (250 + 350 * wf),

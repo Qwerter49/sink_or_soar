@@ -2,7 +2,7 @@
    their shadows, cloud streets, picking thermal sources, and the sun's place in the sky.
    Lookout and Henson's Gap each call SW.siteAir.make() once per world build and add their own places, numbers and mix (docs/THERMALS.md).
    Uses: util/util.js (at load); sim/wind.js, render/cloud-shade.js (in flight); THREE. Load it before the worlds.
-   Used by: world/worlds/lookout.js, world/worlds/hensons.js.
+   Used by: world/worlds/lookout.js, world/worlds/hensons.js, world/worlds/valley-thermals.js.
 
    A thermal here is one of two kinds:
    - a pocket (thermal()): fixed source, builds and fades on a sin^2 cycle and drifts downwind as it ages;
@@ -104,6 +104,37 @@
   function lzLift(ag, m) {
     const wide = 1.5 + 0.5 * smooth(61, 457, ag);
     return m < wide && ag > 61 && ag < 610 ? LZ_PROF(ag) * smooth(wide, wide - 0.5, m) : 0;
+  }
+
+  // Where a column f is at time t: up for the share on of its cycle f.T (0..1). life: strength 0..1; top, bot: how far up it has grown and died.
+  function cycle(f, t, on = 0.65) {
+    const a = ((t + f.ph) % f.T) / f.T;
+    f.a = a;
+    f.on = a < on && f.S > 0;
+    f.life = smooth(0, 0.1, a) * smooth(on, on - 0.1, a);
+    f.top = smooth(0, 0.15, a);
+    f.bot = smooth(on - 0.1, on, a);
+    return f;
+  }
+  /* The shape of column f, centred at [cx, cz] there, at P: false outside it, else col.core (1 in the core .. 0 at R, sink of sinkK in the ring out to 1.6 R) and col.lo,
+     col.hi (0..1: inside the part between its bottom and its top). coreK: full strength out to this share of R. top: m, where it ends. */
+  const col = { core: 0, lo: 0, hi: 0 };
+  function columnShape(f, P, [cx, cz], top, coreK, sinkK) {
+    const dx = P.x - cx,
+      dz = P.z - cz,
+      d2 = dx * dx + dz * dz;
+    if (d2 > 2.56 * f.R * f.R) return false;
+    const u = Math.sqrt(d2) / f.R;
+    col.core = u <= 1 ? smooth(1, coreK, u) : -sinkK * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
+    live(f, f.g0, top + 40, P.y);
+    return true;
+  }
+  // col.lo, col.hi for a column from ground g to top (m), grown to f.top and died to f.bot (0..1).
+  function live(f, g, top, y) {
+    const yt = g + (top - g) * f.top,
+      yb = g + (top - g) * f.bot - 30;
+    col.lo = smooth(yb - 40, yb + 40, y);
+    col.hi = smooth(yt + 40, yt - 60, y);
   }
 
   /* The air tools for one build of a site. What the site gives:
@@ -311,16 +342,6 @@
     }
 
     /* ---------- Columns ---------- */
-    // Where a column f is at time t: up for the share on of its cycle f.T (0..1). life: strength 0..1; top, bot: how far up it has grown and died.
-    function cycle(f, t, on = 0.65) {
-      const a = ((t + f.ph) % f.T) / f.T;
-      f.a = a;
-      f.on = a < on && f.S > 0;
-      f.life = smooth(0, 0.1, a) * smooth(on, on - 0.1, a);
-      f.top = smooth(0, 0.15, a);
-      f.bot = smooth(on - 0.1, on, a);
-      return f;
-    }
     /* A slot runs two staggered columns (sl.inst, j = 0 or 1), so one is always up; each new cycle takes the hottest of three spots. kind:
          seeds       [slot, instance] steps for the hash, so that kinds of slots differ
          on, off     the column fades from off to on (shares of the cycle); born, up: full strength and full height by then
@@ -385,27 +406,8 @@
       const s = leanS(Math.max(0, y - f.g0), climb);
       return [f.x + Vm.x * s, f.z + Vm.z * s];
     }
-    /* The shape of a column at P: false outside it, else col.core (1 in the core .. 0 at R, sink of sinkK in the ring out to 1.6 R) and col.lo,
-       col.hi (0..1: inside the part between its bottom and its top). coreK: full strength out to this share of R. top: m, where it ends. */
-    const col = { core: 0, lo: 0, hi: 0 };
-    function inColumn(f, P, Vm, top, coreK, sinkK, climb) {
-      const [cx, cz] = lean(f, P.y, Vm, climb),
-        dx = P.x - cx,
-        dz = P.z - cz,
-        d2 = dx * dx + dz * dz;
-      if (d2 > 2.56 * f.R * f.R) return false;
-      const u = Math.sqrt(d2) / f.R;
-      col.core = u <= 1 ? smooth(1, coreK, u) : -sinkK * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
-      live(f, f.g0, top + 40, P.y);
-      return true;
-    }
-    // col.lo, col.hi for a column from ground g to top (m), grown to f.top and died to f.bot (0..1).
-    function live(f, g, top, y) {
-      const yt = g + (top - g) * f.top,
-        yb = g + (top - g) * f.bot - 30;
-      col.lo = smooth(yb - 40, yb + 40, y);
-      col.hi = smooth(yt + 40, yt - 60, y);
-    }
+    // columnShape() for a column that leans with the wind Vm.
+    const inColumn = (f, P, Vm, top, coreK, sinkK, climb) => columnShape(f, P, lean(f, P.y, Vm, climb), top, coreK, sinkK);
 
     /* ---------- Cumulus and their shadows ---------- */
     const shadowers = []; // every cumulus's shadow: { x, z, r, op }, drawn by the ground, canopy and tree shaders (render/cloud-shade.js)
@@ -780,5 +782,5 @@
     };
   }
 
-  SW.siteAir = { ...SPECS, level, now, meanWind, windBox, faceWindAt, rollSun, liftCap, lzRotor, lzLift, make };
+  SW.siteAir = { ...SPECS, level, now, meanWind, windBox, faceWindAt, rollSun, liftCap, lzRotor, lzLift, cycle, col, columnShape, make };
 })();

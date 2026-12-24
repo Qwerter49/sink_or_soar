@@ -1,7 +1,6 @@
-/* Ground Horny: renderer, atmosphere and world building (terrain with baked sun shadows,
-   solid trees, buildings, cables, gates). Exposes SW.engine for game.js.
+/* Renderer, atmosphere and world building (terrain with baked sun shadows, solid trees, buildings, power lines, gates). Exposes SW.engine for game.js.
    Uses: util/util.js, sim/wind.js, render/cloud-shade.js, render/gfx.js, world/birds.js, world/terrain-tiles.js, modes/xc.js,
-     world/canopy.js, world/worlds/milk-run.js, world/grass.js, THREE (three.js r128, loaded from index.html).
+     world/canopy.js, world/grass.js, THREE (three.js r128, loaded from index.html).
    Used by: 15 other files (most of the game).
 */
 (function () {
@@ -14,8 +13,8 @@
 
   /* ---------- Renderer, camera, lights, sky ---------- */
   const canvas = document.getElementById('c');
-  // Phone build (SW.PHONE, 2026-12-14 lag pass): no logarithmic depth. It writes depth per pixel, which turns off the GPU's early depth test, so
-  // every hidden pixel (ground under trees and canopy) was fully shaded: ~19% of the frame. Its job (no flicker from 0.3 m to 40 km) is done on
+  // Phone build (SW.PHONE): no logarithmic depth. It writes depth per pixel, which turns off the GPU's early depth test, so
+  // every hidden pixel (ground under trees and canopy) would be fully shaded: ~19% of the frame. Its job (no flicker from 0.3 m to 40 km) is done on
   // the phone by a 1 m near plane in the chase cam (camera.js keeps 0.3 m for the helmet cam).
   const MOBILE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
   /* The renderer (the browser's 3D picture, and the graphics memory behind it) is made by startRenderer(): at start-up where the menu has the
@@ -507,8 +506,8 @@
     add(bodies, true, true);
     add(roofs, true);
   }
-  /* Cloud puffs in one draw (lag pass). The worlds build each cumulus as a group of sprites sharing one material; every
-     sprite was its own draw call (Henson's: ~2,300 puffs, ~370 draws a frame). mergePuffs swaps each such set for ONE mesh of camera-facing
+  /* Cloud puffs in one draw. The worlds build each cumulus as a group of sprites sharing one material; every
+     sprite would be its own draw call (Henson's: ~2,300 puffs). mergePuffs swaps each such set for ONE mesh of camera-facing
      quads that look the same (same texture, colour, opacity and fog; the group's position, scale, turn and visibility still drive it, and the
      sprite material's opacity and colour are copied every frame, so the worlds' code is unchanged). Run on load and twice a second (worlds
      rebuild some clouds every flight). */
@@ -1049,7 +1048,7 @@
     treeClear,
     cableClear,
     // vdt: time for the visual-only work (terrain tiles, tree LOD, the worlds' updaters: clouds, windsocks, birds, cloud shadows). At 5x / 10x the
-    // main loop runs it once a frame with the whole frame's time, not once per sim step (smoother 10x); at 1x vdt = dt as before.
+    // main loop runs it once a frame with the whole frame's time, not once per sim step (smoother 10x); at 1x vdt = dt.
     update(dt, vdt = dt) {
       if (vdt > 0) {
         if (tiles) tiles.update();

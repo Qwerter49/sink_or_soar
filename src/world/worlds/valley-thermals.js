@@ -9,7 +9,7 @@
    To change it: N (how many), the strengths S in roll() (m/s of rising air), TOP (how high they reach), RO_K (strength by wind level).
    It has its own random numbers (rnd): asking for one more or fewer moves every thermal after it, but nothing else in the game.
    Everything is in Lookout's frame: origin 34.89604 N -85.44618 W, x = metres along compass 30, z = metres along compass 120.
-   Uses: util/util.js, world/worlds/joined.js, world/worlds/region-data.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js,
+   Uses: util/util.js, world/worlds/joined.js, world/worlds/region-data.js, world/site-air.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js,
      world/worlds/lookout.js, THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js (SW.worldHooks), modes/rivals.js and world/birds.js (through Lookout's rivalThermals).
 */
@@ -156,34 +156,12 @@
       f.g0 = api.gridH(f.x, f.z);
     });
   }
-  // Where thermal f is in its cycle at time t (s): a 0..1, on: working, life: its strength 0..1, top and bot: how far it has grown and died.
-  const cyc = (f, t) => {
-    const a = ((t + f.ph) % f.T) / f.T,
-      on = f.on0;
-    f.a = a;
-    f.on = a < on && f.S > 0;
-    f.life = smooth(0, 0.1, a) * smooth(on, on - 0.1, a);
-    f.top = smooth(0, 0.15, a);
-    f.bot = smooth(on - 0.1, on, a);
-    return f;
-  };
+  const { cycle, col, columnShape } = SW.siteAir,
+    cyc = (f, t) => cycle(f, t, f.on0); // where thermal f is in its cycle at time t (s)
   // The middle of thermal f at height y, leaning with the mean wind Vm.
   const lean = (f, y, Vm) => {
     const s = LEAN * Math.max(0, y - f.g0);
     return [f.x + Vm.x * s, f.z + Vm.z * s];
-  };
-  // The shape of the lift at P, about -0.25..1: a core with a ring of sink, growing from the ground up and dying from the ground up.
-  const colLift = (f, P, Vm) => {
-    const [cx, cz] = lean(f, P.y, Vm),
-      dx = P.x - cx,
-      dz = P.z - cz,
-      d2 = dx * dx + dz * dz;
-    if (d2 > 2.56 * f.R * f.R) return 0;
-    const yt = f.g0 + (TOP + 40 - f.g0) * f.top,
-      yb = f.g0 + (TOP + 40 - f.g0) * f.bot - 30,
-      u = Math.sqrt(d2) / f.R;
-    const core = u <= 1 ? smooth(1, 0.55, u) : -0.25 * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
-    return core * smooth(yb - 40, yb + 40, P.y) * smooth(yt + 40, yt - 60, P.y);
   };
   const windLevel = () => (SW.wind ? clamp(SW.wind.level | 0, 0, 4) : 1);
   const ww = { x: 0, z: 0, speed: 0 };
@@ -198,8 +176,8 @@
       if (!f.on) continue;
       const agl = P.y - f.g0;
       if (agl < 6) continue;
-      L0 +=
-        f.S * RO_K[windLevel()] * f.life * smooth(6, 45, agl) * smooth(TOP, TOP - 220, P.y) * colLift(f, P, meanWind(P.y));
+      if (!columnShape(f, P, lean(f, P.y, meanWind(P.y)), TOP, 0.55, 0.25)) continue;
+      L0 += f.S * RO_K[windLevel()] * f.life * smooth(6, 45, agl) * smooth(TOP, TOP - 220, P.y) * (col.core * col.lo * col.hi);
     }
     return L0;
   }
