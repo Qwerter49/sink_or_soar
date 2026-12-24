@@ -100,13 +100,17 @@ wind.mean = (y, out) => windAt(y, out, true);
 /* The wind a glider would feel at a point near the ground (a windsock): the gusty wind at that height plus the same
      horizontal turbulence the flight model adds there (the world's rotor included), without the pilot-only parts (lift, time since launch). */
 const _gp = new V3();
+// Everyday chop is 30% of full strength; the rest only arrives as rare, slow-building gust fronts (0..1), and only in High wind and up.
+function gustFront() {
+  const g = 0.5 * Math.sin(wind.t * 0.043 + 1.3) + 0.3 * Math.sin(wind.t * 0.071 + 4.1) + 0.2 * Math.sin(wind.t * 0.117 + 2.2);
+  return wind.level >= 3 ? U.smooth(0.55, 0.93, g) : 0;
+}
 wind.ground = (x, y, z, out) => {
   out = windAt(y, out);
   const L = WLEVELS[wind.level];
   if (!L.turb) return out;
   const t = wind.t + x * 0.011 + z * 0.007,
-    g = 0.5 * Math.sin(wind.t * 0.043 + 1.3) + 0.3 * Math.sin(wind.t * 0.071 + 4.1) + 0.2 * Math.sin(wind.t * 0.117 + 2.2);
-  const burst = wind.level >= 3 ? U.smooth(0.55, 0.93, g) : 0,
+    burst = gustFront(),
     tw = E.world && E.world.turbAt ? E.world.turbAt(_gp.set(x, y, z)) : 0;
   const I = (1 + tw) * L.turb * (0.3 + 0.7 * burst) * (0.7 + (0.3 * out.speed) / Math.max(L.mph * MPH, 1));
   out.x += I * 1.2 * tn(4, t);
@@ -128,9 +132,7 @@ const turb = { w: 0, roll: 0, pitch: 0, x: 0, z: 0, I: 0 };
 function turbulence() {
   const L = WLEVELS[wind.level],
     t = wind.t + S.pos.x * 0.011 + S.pos.z * 0.007;
-  // everyday chop is 30% of the old strength; the full old strength only arrives as rare, slow-building gust fronts, and only in High wind
-  const g = 0.5 * Math.sin(wind.t * 0.043 + 1.3) + 0.3 * Math.sin(wind.t * 0.071 + 4.1) + 0.2 * Math.sin(wind.t * 0.117 + 2.2),
-    burst = wind.level >= 3 ? U.smooth(0.55, 0.93, g) : 0;
+  const burst = gustFront();
   turb.burst = burst;
   if (SW.ridgeLift) SW.ridgeLift.rot = 0; // (turbAt sets it again where there is rotor)
   const tw = E.world && E.world.turbAt ? E.world.turbAt(S.pos) : 0; // a world can make some air rougher (Lookout: the rotor behind the brow)

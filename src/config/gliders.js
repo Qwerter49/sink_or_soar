@@ -45,8 +45,8 @@ const fitPolar = (v1, s1, v2, s2) => {
      dive 40-46             extra dive, in degrees, at a full pull-in.
    Stalls and tricks:
      stallSink 2.0-2.2      extra sink while stalled, m/s.
-     loopV 0.92-1.0         a loop needs speed above top speed x loopV. loopRate 1.75-2.1 rad/s: pitch rate in a loop. loopSkew 0.8-1.3: how
-                            lopsided the loop is. canLoop / canRoll turn loops and barrel rolls on (RX only).
+     loopV            a loop needs speed above top speed x loopV. loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
+                      canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
      ldK 0.75-1.1           how deep the dive off the ramp is.
    VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG.

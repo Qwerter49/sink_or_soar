@@ -47,6 +47,19 @@ function ffReset() {
   Object.assign(FF, { x0: x, y0: y, z0: z, lx: x, lz: z }); // where the flight began, and the last point the distance was counted to
 }
 ffReset();
+// The point of track T, from index `from` on, that scores highest by dist(point), and that distance.
+function furthest(T, from, dist) {
+  let best = T[from],
+    far = 0;
+  for (let i = from; i < T.length; i++) {
+    const d = dist(T[i]);
+    if (d > far) {
+      far = d;
+      best = T[i];
+    }
+  }
+  return [best, far];
+}
 /* Triangles: the track is kept as points every 60 m. When it comes back within 250 m of where the current attempt started, the attempt
      is checked: the best triangle on it (start, the point furthest from start, the point furthest off that line) must have a perimeter of
      at least 1.5 km and no leg under 20% of it. Each closed triangle starts a new attempt. */
@@ -56,27 +69,11 @@ function triCheck(T, from) {
     a = T[from],
     last = T[n - 1];
   if (n - from < 12 || Math.hypot(last.x - a.x, last.z - a.z) > 250) return 0;
-  let b = a,
-    bd = 0;
-  for (let i = from; i < n; i++) {
-    const d = Math.hypot(T[i].x - a.x, T[i].z - a.z);
-    if (d > bd) {
-      bd = d;
-      b = T[i];
-    }
-  }
+  const [b, bd] = furthest(T, from, p => Math.hypot(p.x - a.x, p.z - a.z));
   if (bd < 400) return 0;
   const ux = (b.x - a.x) / bd,
-    uz = (b.z - a.z) / bd;
-  let c = a,
-    cd = 0;
-  for (let i = from; i < n; i++) {
-    const d = Math.abs((T[i].x - a.x) * uz - (T[i].z - a.z) * ux);
-    if (d > cd) {
-      cd = d;
-      c = T[i];
-    }
-  }
+    uz = (b.z - a.z) / bd,
+    [c] = furthest(T, from, p => Math.abs((p.x - a.x) * uz - (p.z - a.z) * ux));
   const l1 = Math.hypot(b.x - a.x, b.z - a.z),
     l2 = Math.hypot(c.x - b.x, c.z - b.z),
     l3 = Math.hypot(a.x - c.x, a.z - c.z),

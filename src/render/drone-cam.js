@@ -9,7 +9,7 @@
      blooper (a crash)           low and square to the side of the impact; a tree crash from the side and 22 m above
    Every shot keeps the camera 1.2 m over the ground and checks a few points between it and the glider; if the hill is in the way the
    camera rises until it is not. Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, modes/highlights.js, sim/flight-state.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
+   Uses: app/shared.js, render/camera.js, modes/highlights.js, sim/flight-state.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
    Used by: modes/highlights.js, app/main-loop.js.
 */
 'use strict';

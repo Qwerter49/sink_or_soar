@@ -1,7 +1,7 @@
 /* Launch: the 'ready' state (stand at the start until a tap starts the run), the launch wind cycles, nose and wing control on the run,
    blown launches, and going prone after take-off (a second tap).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: sim/flight-state.js, sim/wind.js, app/shared.js, app/run-state.js, world/worlds/lookout.js, util/util.js, config/gliders.js,
+   Uses: sim/flight-state.js, sim/flight.js, sim/landing.js, sim/wind.js, app/shared.js, app/run-state.js, world/worlds/lookout.js, util/util.js, config/gliders.js,
      input/input-state.js, audio/audio.js, input/devices.js, dev/dev-tools.js, render/glider-model.js, ui/settings.js,
      THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js, input/devices.js, app/run-state.js, sim/flight.js, sim/landing.js, render/streamer.js, ui/scoreboard-ui.js,

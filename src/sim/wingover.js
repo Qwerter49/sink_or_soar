@@ -18,22 +18,7 @@
 // The wingover under way. on; t: s since it started; psi, gam, phi: heading, path angle and bank (rad); n: load factor; calm: s near level at
 // its end; up, turned, bankMax: highest path angle, heading swung through and most bank so far (for scoring); chain: linked wingovers; lastT:
 // when the last one counted, on clock; vStall: the stall speed at this load; mom: extra entry speed, 0..1.
-const WO = {
-  vStall: 7,
-  on: false,
-  t: 0,
-  psi: 0,
-  gam: 0,
-  phi: 0,
-  n: 1,
-  calm: 0,
-  up: 0,
-  turned: 0,
-  bankMax: 0,
-  chain: 0,
-  lastT: -99,
-  clock: 0
-};
+const WO = { vStall: 7, on: false, t: 0, gam: 0, n: 1, calm: 0, chain: 0, lastT: -99, clock: 0 }; // (the rest are set as one starts)
 const WO_N = { falcon: 3.0, sport: 3.0, stunt: 3.6, rx: 3.0 }; // most g the pilot can pull with the bar
 // Speed needed to start one, m/s. GL.woEasy (the Sport 3): less speed, less bank and less push.
 const woVEntry = () => (GL.arcade ? 15 : GL.woEasy ? Math.max(GL.vTrim * 1.08, V_STALL * 1.65) : Math.max(GL.vTrim * 1.12, V_STALL * 1.75));
