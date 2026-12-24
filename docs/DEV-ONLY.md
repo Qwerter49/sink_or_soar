@@ -13,7 +13,7 @@ The Milk Run used to stand here. It was removed from `dev` in Build 484 (docs/SI
 
 On both branches:
 
-- Dev panels (DEV screen, lift viewer, dev starts) show only with dev mode on. Show thermals and Show ridge lift are DEV screen switches only (since DEV 476; before, every player had them in SETTINGS and the pause menu), and the lift is drawn only with dev mode on. Watch other pilots (the WATCH button and V) is a DEV screen switch too, off by default (since DEV 482; before, every player had it in cross-country flights).
+- Dev panels (DEV screen, lift viewer, dev starts) show only with dev mode on. Show thermals and Show ridge lift are DEV screen switches only (since DEV 476; before, every player had them in SETTINGS and the pause menu), and the lift is drawn only with dev mode on. The CLOUDS row (which cloud look, and how much low cloud: docs/CLOUDS.md) is a DEV screen switch as well; players get AUTO. Watch other pilots (the WATCH button and V) is a DEV screen switch too, off by default (since DEV 482; before, every player had it in cross-country flights).
 - Lookout race mode is off (`raceOff` in `src/world/worlds/lookout.js`, backlog SOS-47).
 - The control rework (Epic 4) is paused; nothing of it is on either branch beyond what production already has.
 

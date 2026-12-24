@@ -29,6 +29,7 @@ Then **open the pictures and look at them**. A run without errors only says that
 
 - `look.cjs`: the standard flight above.
 - `feet.cjs`: the pilot's soles against the drawn ground (a ray onto the meshes) standing, on the launch run, in the flare, at touchdown and after, at Lookout or Henson's Gap, with pictures from the side.
+- `clouds.cjs`: the clouds from launch, over the valley, at cloud base and in a cloud, on the PC or the phone graphics, with how much they cost to draw beside the old look (docs/CLOUDS.md).
 - `comps.cjs`: the competitions: the page's choices, a 14-day competition across the change of site, END, an injury before the change, the 5- and 7-day task lists, and competitions saved by an older build (`old`, run on its own).
 
 ## Look at the new feature

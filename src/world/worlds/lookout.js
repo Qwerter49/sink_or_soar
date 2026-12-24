@@ -1944,7 +1944,7 @@
     targetRings([11.43, 7.92, 4.4, 1.76], TGT.x, LZY, TGT.z); // 75 ft across
     const ws = lzXZ(-20, 45);
     windsock(ws.x, ws.z, concrete);
-    // (no scenery clouds: every cloud here sits on a working thermal )
+    // (every cumulus built here sits on a working thermal; the small clouds that are only to look at: src/world/cloud-detail.js)
 
     buildLift(api, thermHouses);
   }
@@ -2656,6 +2656,10 @@
     sub: '2,020 ft · 1,340 ft AGL',
     tag: 'LOOKOUT MTN · GA',
     cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb)
+    // Low cloud and fog to look at (src/world/cloud-detail.js). base: the lowest and highest this flight's tiny cumulus can have their bases,
+    // m above sea level (launch is at 616); fogUnder: valley fog only on ground lower than this, m; slope: shreds only on hillsides steeper than this;
+    // valley: which way the valley runs (rad; 0 = along x), so the fog lies along it.
+    lowCloud: { base: [430, 800], fogUnder: 275, slope: 0.2, valley: 0 },
     blurb:
       'Run down the concrete radial ramp at McCarty\u2019s Bluff, work the lift along the sandstone brow, then glide the forested ridge past Burkhalter Gap to the flight park LZ.',
     seed: 31,
