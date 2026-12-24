@@ -36,4 +36,6 @@ At the first launch the other 2.12 MB (3.12 MB unpacked, 22 files) download and 
 
 Build 484 takes this down further: 2.0 MB to download in all instead of 2.45 MB, and a world built in about two thirds of the time (docs/SIZE-REPORT-484.md).
 
+A separate check of Build 483 against Build 485, with the drawing counted too, is in docs/PHONE-REPORT-485.md.
+
 Not measured: load times, memory and battery on a real phone.
