@@ -16,11 +16,11 @@
     { lerp, smooth, fbm, vnoise, clamp } = U;
   const D = SW.hensonsData,
     PARTS = SW.siteParts,
-    { points, bytes, words, bilinear, boxK } = PARTS;
-  const HI = { ...D.hi, B: words(D.hi.b64) },
-    MD = { ...D.mid, B: bytes(D.mid.b64) },
-    FR = { ...D.far, B: bytes(D.far.b64) },
-    LCD = { ...D.lc, B: bytes(D.lc.b64) };
+    { points, bilinear, boxK } = PARTS;
+  const HI = { ...D.hi, B: D.hi.cells },
+    MD = { ...D.mid, B: D.mid.cells },
+    FR = { ...D.far, B: D.far.cells },
+    LCD = { ...D.lc, B: D.lc.cells };
   const bil = (G, x, z, k0, k1) => {
     // the value of grid G at (x, z) as k0 + k1 * v, NaN outside it
     const fx = (x - G.x0) / G.step,
@@ -125,8 +125,8 @@
   // a narrower mown strip along the tree row on its upper (south-west) side, the left side flying in from launch, and the field falls away
   // from that row 8-15 m to the main strip. lzUV / lzXZ: u along the main strip (toward its north-north-east end), v across it (+v toward launch).
   const LZD = SW.hensonsLZ,
-    LZH = { ...LZD, B: words(LZD.h) },
-    LZS = { x0: LZD.x0, z0: LZD.z0, step: LZD.step * 2, nx: LZD.snx, nz: LZD.snz, B: bytes(LZD.sd) };
+    LZH = { ...LZD, B: LZD.h },
+    LZS = { x0: LZD.x0, z0: LZD.z0, step: LZD.step * 2, nx: LZD.snx, nz: LZD.snz, B: LZD.sd };
   const lzH = (x, z) => bil(LZH, x, z, 150, 1 / 16); // the lidar ground (NaN outside its box)
   const lzBoxK = (x, z) => (lzH(x, z) === lzH(x, z) ? edgeK(LZH, x, z, 24) : 0); // 1 inside, fading to the scan over the box's last 120 m
   const lzSD = (x, z) => {

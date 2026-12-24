@@ -5,28 +5,28 @@
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 'use strict';
 SW.worldFileSizes = {
-  "src/world/worlds/lookout-data.js": 98512,
-  "src/world/worlds/region-data.js": 164374,
-  "src/world/worlds/lookout-hidem.js": 57700,
-  "src/world/worlds/lookout-hidem2.js": 62925,
+  "src/world/worlds/lookout-data.js": 75725,
+  "src/world/worlds/region-data.js": 130407,
+  "src/world/worlds/lookout-hidem.js": 44634,
+  "src/world/worlds/lookout-hidem2.js": 48923,
   "src/world/worlds/lookout-lz.js": 36215,
-  "src/world/worlds/open-data/lookout-detail.js": 549260,
-  "src/world/worlds/open-data/cloudland-detail.js": 490258,
-  "src/world/worlds/open-data/covenant-detail.js": 66000,
-  "src/world/worlds/open-data/pointpark-detail.js": 107679,
-  "src/world/worlds/open-data/backl-detail.js": 196628,
-  "src/world/worlds/open-data/backs-detail.js": 55846,
-  "src/world/worlds/open-data/backm-detail.js": 46741,
-  "src/world/worlds/open-data/backn-detail.js": 81063,
-  "src/world/worlds/lookout.js": 216719,
-  "src/world/worlds/open-data/hvalley-detail.js": 173593,
-  "src/world/worlds/open-data/hridge-detail.js": 183350,
-  "src/world/worlds/open-data/hlaunch-detail.js": 115110,
-  "src/world/worlds/hensons-data.js": 206912,
-  "src/world/worlds/hensons-lz-data.js": 85580,
-  "src/world/worlds/hensons.js": 95158,
+  "src/world/worlds/open-data/lookout-detail.js": 480104,
+  "src/world/worlds/open-data/cloudland-detail.js": 419262,
+  "src/world/worlds/open-data/covenant-detail.js": 53228,
+  "src/world/worlds/open-data/pointpark-detail.js": 95048,
+  "src/world/worlds/open-data/backl-detail.js": 149821,
+  "src/world/worlds/open-data/backs-detail.js": 44357,
+  "src/world/worlds/open-data/backm-detail.js": 37105,
+  "src/world/worlds/open-data/backn-detail.js": 68899,
+  "src/world/worlds/lookout.js": 216426,
+  "src/world/worlds/open-data/hvalley-detail.js": 138537,
+  "src/world/worlds/open-data/hridge-detail.js": 121216,
+  "src/world/worlds/open-data/hlaunch-detail.js": 85848,
+  "src/world/worlds/hensons-data.js": 141713,
+  "src/world/worlds/hensons-lz-data.js": 53090,
+  "src/world/worlds/hensons.js": 94812,
   "src/world/worlds/joined.js": 5557,
-  "src/world/worlds/valley-thermals.js": 12703
+  "src/world/worlds/valley-thermals.js": 12650
 };
 Object.assign(SW.worlds, {
   lookout: {

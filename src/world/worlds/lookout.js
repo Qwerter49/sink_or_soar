@@ -13,7 +13,7 @@
   const U = SW.util,
     { lerp, smooth, fbm, vnoise, clamp } = U,
     PARTS = SW.siteParts,
-    { points, bytes, bilinear, boxK } = PARTS;
+    { points, bilinear, boxK } = PARTS;
   const CBASE = SW.CLOUD.base,
     CLOUD_Y = CBASE + SW.CLOUD.up; // cloud base 6,000 ft: every column reaches it, the engine fades the lift out under it
   const RIM = 616,
@@ -35,12 +35,12 @@
      squeezed so the landmarks sit where they belong in the game (Cloudland Canyon 3 mi south-west, Covenant College 6 mi and Point Park 9 mi north-east). */
   const LD = SW.lookoutData,
     DEM = LD.dem,
-    demB = bytes(DEM.b64),
+    demB = DEM.cells,
     LCD = LD.lc,
-    lcG = { B: bytes(LCD.b64), nx: LCD.na, nz: LCD.nc },
+    lcG = { B: LCD.cells, nx: LCD.na, nz: LCD.nc },
     BRD = LD.brow;
   // 30 m detail boxes: the open class route south (lookout-hidem.js) and the Point Park route north-east (lookout-hidem2.js).
-  const HDS = [SW.lookoutHiDem, SW.lookoutHiDem2].filter(Boolean).map(d => ({ d, B: bytes(d.b64) }));
+  const HDS = [SW.lookoutHiDem, SW.lookoutHiDem2].filter(Boolean).map(d => ({ d, B: d.cells }));
   function realH(a, c) {
     // real ground height (m)
     let h = null;
@@ -57,8 +57,8 @@
   }
   // The region out to Henson's Gap (region-data.js, 150 m, same real frame): beyond Lookout's own 100 m grid, and blended in over its last 800 m.
   const RG = SW.regionData,
-    rgB = RG ? bytes(RG.dem) : null,
-    rgG = RG ? { B: bytes(RG.lc), nx: RG.na, nz: RG.nc } : null;
+    rgB = RG ? RG.dem : null,
+    rgG = RG ? { B: RG.lc, nx: RG.na, nz: RG.nc } : null;
   // height (m) from an elevation grid G (B its bytes: 130 m + 3 m a step), clamped to its edge
   const gridHeight = (G, B, a, c) =>
     130 + 3 * bilinear(B, G.na, clamp((a - G.a0) / G.step, 0, G.na - 1.001), clamp((c - G.c0) / G.step, 0, G.nc - 1.001));

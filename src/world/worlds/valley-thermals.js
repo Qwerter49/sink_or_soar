@@ -22,7 +22,7 @@
   const { smooth, clamp } = SW.util;
 
   /* ---------- Where: land cover and the lines the thermals follow ---------- */
-  const lcB = Uint8Array.from(atob(RG.lc), c => c.charCodeAt(0));
+  const lcB = RG.lc;
   // Land cover of the region (150 m cells): 0 forest, 1 open, 2 built, 3 water
   const cover = (x, z) => {
     const ia = Math.round((x - RG.a0) / RG.step),

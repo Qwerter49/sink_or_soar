@@ -1,7 +1,7 @@
 /* Parts shared by the flying sites (Lookout, its landing zone and Henson's Gap): reading their map data, the ground rules both sites
    follow (ramp shape, woods, hedges, field colours) and the things both build (roads, target rings, mown stripes, the windsock).
    A site file takes what it needs from SW.siteParts:
-     - Map data: points, bytes, words, bilinear, blendCover, detailSet, boxK, treeHeight, groundHeight, lidarForest.
+     - Map data: points, bilinear, blendCover, detailSet, boxK, treeHeight, groundHeight, lidarForest.
      - Ground rules: fanRamp, lzFrame, openField, hedgerow, woodsCover, fieldColors, cropColor.
      - Building: builder(api), called once at the start of a site's build(api), gives the mesh helpers listed there.
    How to change it: a change here changes every site. For one site only, change the numbers that site passes in.
@@ -22,15 +22,6 @@
       .trim()
       .split(/\s+/)
       .map(p => p.split(',').map(Number));
-
-  // Base64 text -> its bytes, or the same bytes read as 16-bit numbers.
-  function bytes(base64) {
-    const b = atob(base64),
-      o = new Uint8Array(b.length);
-    for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
-    return o;
-  }
-  const words = base64 => new Uint16Array(bytes(base64).buffer);
 
   // The value at (fx, fz), in cells, of a grid B that is w cells wide, blended between the four cells around it. The caller keeps it inside.
   function bilinear(B, w, fx, fz) {
@@ -65,10 +56,10 @@
   /* A detail set (open-data/*-detail.js) made ready to read: D the set itself, B its tree heights, box the ground it covers, and where the
      set has lidar ground, dem its heights and demBox their area. */
   const detailSet = D => {
-    const S = { D, B: bytes(D.chm), box: { a0: D.a0, a1: D.a0 + D.na * D.step, c0: D.c0, c1: D.c0 + D.nc * D.step }, dem: null },
+    const S = { D, B: D.chm, box: { a0: D.a0, a1: D.a0 + D.na * D.step, c0: D.c0, c1: D.c0 + D.nc * D.step }, dem: null },
       G = D.dem;
     if (G) {
-      S.dem = words(G.b64);
+      S.dem = G.cells;
       S.demBox = { a0: G.a0, a1: G.a0 + (G.na - 1) * G.step, c0: G.c0, c1: G.c0 + (G.nc - 1) * G.step };
     }
     return S;
@@ -422,8 +413,6 @@
 
   SW.siteParts = {
     points,
-    bytes,
-    words,
     bilinear,
     blendCover,
     detailSet,
