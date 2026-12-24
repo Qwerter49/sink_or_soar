@@ -8,15 +8,12 @@
 */
 'use strict';
 /* ---------- Camera ---------- */
-/* Speed feel ("you should feel it more when you dive and when you push out... those thresholds were made for the stunt
-     wing"): the wind sound, speed streaks, FOV and buzz were set on raw airspeed tuned for the Stunt Wing (streaks from 49 mph), so a Falcon
-     diving flat out barely showed any. feelV() maps each glider's own speed range onto that scale: its trim reads as 13 m/s and its fast
-     speed (Va + 8 mph) as 40 m/s. The Stunt Wing keeps raw speed. */
+/* Speed feel: the wind sound, speed streaks, FOV and buzz are set on a scale made for the Stunt Wing. feelV() maps each glider's own speed
+     range onto that scale: its trim reads as 13 m/s and its fast speed (Va + 8 mph) as 40 m/s. The Stunt Wing uses its raw speed. */
 function feelV() {
   return GL.arcade || !GL.vFast ? S.v : Math.max(0, 13 + ((S.v - GL.vTrim) * 27) / Math.max(3, GL.vFast - GL.vTrim));
 }
-// Stall hush ("stalling it gets very quiet and goes very still for a moment"): 0..1, up over 0.25 s as the wing stalls,
-// held, then gone by ~1.8 s as the nose drops and the air comes rushing back.
+// Stall hush, 0..1: up over 0.25 s as the wing stalls, held, then gone by ~1.8 s as the nose drops and the air comes rushing back.
 function stallHush() {
   const t = S.stalled && state === 'flying' ? S.stallT || 0 : 0;
   return t > 0 ? U.smooth(0, 0.25, t) * (1 - U.smooth(1.0, 1.8, t)) : 0;
@@ -25,21 +22,19 @@ function stallHush() {
 function barPush() {
   return state === 'flying' && !S.upright && !S.stalled ? U.smooth(0.15, 0.9, -input.pitch) : 0;
 }
-/* At 5x / 10x a thermal turn sweeps the heading round 5-10x as fast on screen ("the camera gets messed up" turning in
-     thermals at speed): a plain slerp smoothing then lags tens of degrees behind the turn, and the drawn wing and the head cam pulled apart.
-     This eases cur toward tgt in pitch and bank only: the heading always follows at once. (Near vertical, where there is no heading: plain.) */
+/* At 5x / 10x a thermal turn sweeps the heading round 5-10x as fast on screen, and a plain slerp would lag tens of degrees behind the turn.
+     slerpKeepYaw eases cur toward tgt in pitch and bank only: the heading always follows at once. (Near vertical, where there is no heading:
+     plain.) */
 const _kyF = new V3(),
   _kyA = new THREE.Quaternion(),
   _kyB = new THREE.Quaternion(),
-  _kyL = new THREE.Quaternion(),
-  _kyY = new V3(0, 1, 0);
+  _kyL = new THREE.Quaternion();
 const yawOf = (q, out) => {
   _kyF.set(0, 0, -1).applyQuaternion(q);
-  return Math.abs(_kyF.y) > 0.92 ? null : out.setFromAxisAngle(_kyY, Math.atan2(-_kyF.x, -_kyF.z));
+  return Math.abs(_kyF.y) > 0.92 ? null : out.setFromAxisAngle(AY, Math.atan2(-_kyF.x, -_kyF.z));
 };
-// How far into the 5x / 10x look we are, 0..1: eased over ~0.6 s when the speed is toggled, so the cameras no longer jerk across
-//. visFastS = the fast speed last used. Portrait phone ("looks very bad on vertical phone"): the heading follows at
-// once (slerpKeepYaw) and only pitch and bank are smoothed; PC and landscape keep the full smoothed look the owner likes.
+// How far into the 5x / 10x look we are, 0..1: eased over ~0.6 s when the speed is toggled. visFastS = the fast speed last used. On a portrait
+// phone the heading follows at once (slerpKeepYaw) and only pitch and bank are smoothed; PC and landscape keep the full smoothed look.
 let visFastK = 0,
   visFastS = 5;
 const CAM_FAST_TRACK = 4; // 1/s of real time: how fast the 5x / 10x chase cam turns after the glider's heading
@@ -87,6 +82,12 @@ const snapCamera = () => {
   camTrack.set(S.heading.x, 0, S.heading.z).normalize();
   chaseSnap = true;
 };
+// Ease the camera's field of view toward fov (deg); at once with snap.
+function easeFov(fov, dt, snap) {
+  if (Math.abs(camera.fov - fov) <= 0.05) return;
+  camera.fov = snap ? fov : lerp(camera.fov, fov, Math.min(1, dt * 3));
+  camera.updateProjectionMatrix();
+}
 function updateCamera(dt) {
   SW.gf.update(dt); // g-force load for the helmet sink, grey edges, sound and vibration (render/gforce.js)
   if (state === 'menu' || state === 'loading') {
@@ -104,13 +105,11 @@ function updateCamera(dt) {
     _u.set(0, 1, 0).applyQuaternion(glider.quaternion);
     _r.set(1, 0, 0).applyQuaternion(glider.quaternion);
   } // 5x / 10x: the camera goes with the wing as it is drawn (smoothed: main-loop.js)
-  {
-    const nw = !SW.FEAT.logDepth && camMode !== 'helmet' ? 1 : 0.3;
-    if (camera.near !== nw) {
-      camera.near = nw;
-      camera.updateProjectionMatrix();
-    }
-  } // phone: no log depth, so a 1 m near plane in the chase cam (engine-world.js)
+  const near = !SW.FEAT.logDepth && camMode !== 'helmet' ? 1 : 0.3; // phone: no log depth, so a 1 m near plane in the chase cam
+  if (camera.near !== near) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
   setPilotSelfVisible(camMode !== 'helmet');
   updateLook(dt);
   if (CRASH.camOn()) {
@@ -128,15 +127,13 @@ function updateCamera(dt) {
   const woLive = state === 'flying' && typeof WO !== 'undefined' && WO.on;
   woCamHold = woLive ? 2.5 : Math.max(0, woCamHold - dt);
   woCamK = lerp(woCamK, woCamHold > 0 ? 1 : 0, 1 - Math.exp(-dt * (woCamHold > 0 ? 1.2 : 0.8))); // eases in over ~2 s, out a bit slower
-  // 5x / 10x (hates the camera while coring thermals): the chase cam uses the same calm framing as a wingover but its track
-  // heading is smoothed over ~2.5 REAL seconds (dt here is sim-scaled, so rates are divided by spF), so it stops whipping round the circle.
-  // ("the camera orientation doesn't move at all relative to the glider" at 5x / 10x: the old 2.5 s average
-  // (0.4/s) left it pointing one way while the glider circled; it now follows at CAM_FAST_TRACK per real second.)
+  // 5x / 10x: the same calm framing as a wingover, following the glider's heading at CAM_FAST_TRACK per REAL second (dt here is sim-scaled, so
+  // rates are divided by spF).
   const spF = 1 + (visFastS - 1) * visFastK,
     kk = Math.max(woCamK, visFastK);
   _ct.set(S.vdir.x, 0, S.vdir.z);
   if (_ct.lengthSq() > 1e-4)
-    camTrack.lerp(_ct.normalize(), 1 - Math.exp(-dt * lerp(lerp(6, 0.9, woCamK), CAM_FAST_TRACK / spF, visFastK))).normalize(); // (5x / 10x: follows the glider round a thermal with ~0.25 s of lag, real time)
+    camTrack.lerp(_ct.normalize(), 1 - Math.exp(-dt * lerp(lerp(6, 0.9, woCamK), CAM_FAST_TRACK / spF, visFastK))).normalize();
   upT
     .set(0, 1, 0)
     .lerp(_u, _u.y > 0.35 ? 0.4 : 1)
@@ -147,12 +144,10 @@ function updateCamera(dt) {
   const flying = state !== 'ready' && state !== 'launch';
   const onEdge = !flying && S.edgeD >= 0; // cliff launch only; the ramp run (Lookout) keeps the normal chase view
   // Coming in to land: over the landing area from ~200 ft down the chase camera slowly sinks to about the glider's own height,
-  // looking along the ground, so you can judge your height over it (it was raised and looking down before).
+  // looking along the ground, so you can judge your height over it.
   finK = lerp(finK, state === 'flying' && S.airT > 8 && landArea() ? U.smooth(60, 12, S.agl) : 0, 1 - Math.exp(-dt * 0.7));
-  // On the run the camera follows the real path down the ramp (not a level heading), so at take-off, where the path carries on into
-  // the flight direction, it doesn't jump ("the jolt immediately after launch").
-  // Standing still the run path is level (runVy 0), so it also takes the slope of the ramp behind the pilot: the camera starts where
-  // it will be once the run starts ("starts in a different spot than when motion starts").
+  // On the run the camera follows the real path down the ramp, so at take-off, where the path carries on into the flight direction, it doesn't
+  // jump. Standing still it takes the slope of the ramp behind the pilot, so it starts where it will be once the run starts.
   if (!flying) {
     const gs = onEdge
       ? 0
@@ -208,7 +203,7 @@ function updateCamera(dt) {
     camera.position.y += (Math.random() - 0.5) * sh;
   }
   camera.up.copy(camUp);
-  // on the ramp run the chase cam looks along the glider's nose, down the ramp, as it does once flying (was a level look).
+  // on the ramp run the chase cam looks along the glider's nose, down the ramp, as it does once flying.
   look
     .copy(S.pos)
     .addScaledVector(flying || !onEdge ? _f : S.heading, 10)
@@ -229,14 +224,11 @@ function updateCamera(dt) {
   }
   camera.lookAt(look);
   const fov = lerp(clamp(60 + (feelV() - 17) * 0.65, 58, 92), 64, kk); // steady FOV in wingovers: no zoom pumping
-  if (Math.abs(camera.fov - fov) > 0.05) {
-    camera.fov = chaseSnap ? fov : lerp(camera.fov, fov, Math.min(1, dt * 3));
-    camera.updateProjectionMatrix();
-  }
+  easeFov(fov, dt, chaseSnap);
   chaseSnap = false;
 }
-/* yaw > 0 looks right, pit > 0 looks up. Look-around targets (camLook.yaw/pit, about -1..1, from the mouse or a second finger) become smooth view angles (yawS/pitS): the input is first
-     squeezed through a soft limit (it slows into its end stop and stops there, never past it, never bouncing back), then eased toward. */
+/* yaw > 0 looks right, pit > 0 looks up. Look-around targets (camLook.yaw/pit, about -1..1, from the mouse or a second finger) become smooth
+     view angles (yawS/pitS): the input is first squeezed through a soft limit (it slows into its end stop), then eased toward. */
 const LOOK = { chase: { yaw: 150 * DEG, up: 75 * DEG, down: 55 * DEG }, helmet: { yaw: 110 * DEG, up: 35 * DEG, down: 70 * DEG } };
 const softLim = (v, lo, hi) => (v >= 0 ? hi * Math.tanh(v / hi) : lo * Math.tanh(v / lo));
 function updateLook(dt) {
@@ -259,21 +251,12 @@ const _hlQ = new THREE.Quaternion(),
   _hlR = new V3();
 const helmetQ = new THREE.Quaternion(0, 0, 0, 2); // (w = 2: not set yet)
 const _hpQ = new THREE.Quaternion(0, 0, 0, 2); // the attitude the head's position hangs from (lags pitch and bank a little)
-// Helmet tilt: the view sits 5 deg lower by default, and a dev option adds HUD buttons that step it further (SW.helmetTilt.deg,
-// + = down toward the ground, saved). Camera only: nothing in the flight reads it.
-// The same dev panel also sets the helmet cam's field of view (fov, degrees added to today's), and moves the eye forward /
-// back (fwd, inches, + = forward) and up / down (up, inches, + = up) from today's spot. Camera only: nothing here touches the flying.
+// Helmet view settings: HELM_BASE is the built-in view, and a dev panel adds to it (SW.helmetTilt, saved): deg tilts it down toward the ground
+// (+ = down), fov widens it (deg), fwd and up move the eye (inches). Camera only: nothing in the flight reads it.
 const HT_LIM = { deg: [-20, 30], fov: [-20, 20], fwd: [-12, 12], up: [-12, 12] };
-// ("+10 degrees down, +10 degrees FOV, +1 inch forward ... the standard now for everybody") Those are now the built-in view
-// (HELM_BASE), so the panel reads 0 there. Its offsets are saved under new names (…2), so values saved by Build 455's panel (the owner's own
-// +10 / +10 / +1 among them) are not added on top again; RESET returns to the new default.
-const HELM_BASE = { deg: 15, fov: 10, fwd: 1 }; // tilt down (deg, was 5), FOV added (deg), eye forward (inches) from the Build 438 spot
-const HT_KEY = { deg: 'helmetTilt2', fov: 'helmetFov2', fwd: 'helmetFwd2', up: 'helmetUp2' };
+const HELM_BASE = { deg: 15, fov: 10, fwd: 1 }; // tilt down (deg), FOV added (deg), eye forward (inches)
+const HT_KEY = { deg: 'helmetTilt2', fov: 'helmetFov2', fwd: 'helmetFwd2', up: 'helmetUp2' }; // where each is saved
 const helmetTilt = (SW.helmetTilt = {
-  deg: +(store.get(HT_KEY.deg) || 0) || 0,
-  fov: +(store.get(HT_KEY.fov) || 0) || 0,
-  fwd: +(store.get(HT_KEY.fwd) || 0) || 0,
-  up: +(store.get(HT_KEY.up) || 0) || 0,
   step(d, k = 'deg') {
     this[k] = clamp(Math.round((this[k] + d) * 10) / 10, HT_LIM[k][0], HT_LIM[k][1]);
     store.set(HT_KEY[k], String(this[k]));
@@ -285,17 +268,16 @@ const helmetTilt = (SW.helmetTilt = {
     }
   }
 });
+for (const k in HT_KEY) helmetTilt[k] = +(store.get(HT_KEY[k]) || 0) || 0;
 function helmetView(dt) {
   // On the ramp run and the first seconds of the launch dive the head looks a further 10 deg down the ramp, easing out by ~2.5 s.
   const lnod = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(0.6, 2.5, S.airT) : 0;
   const yw = camLook.yawS,
     pt = camLook.pitS - 10 * DEG * lnod - (HELM_BASE.deg + helmetTilt.deg) * DEG;
   // The head hangs with the pilot: it moves with the weight shift and the bar (helmetEyeLocal, glider-model.js), past the base tube when
-  // pulled in, and the glider, its bar and wing, moves around it. The neck turns the head a little sideways.
-  // Less "bobble head" ("especially pitch, especially on PC"): the eye hangs 1.3 m under the keel, so every pitch twitch of
-  // the wing swung the head through the air, and the bar slid it forward and back 1:1 with the input. Now the head hangs like the pilot does:
-  // its position follows the wing's pitch and bank over ~0.3 s (heading at once: slerpKeepYaw) and its slide with the bar eases over ~0.45 s.
-  // Where it looks is unchanged (still the wing's own attitude, steadied by helmetQ below).
+  // pulled in, and the glider moves around it. The neck turns the head a little sideways. Its position follows the wing's pitch and bank over
+  // ~0.3 s (heading at once: slerpKeepYaw) and its slide with the bar eases over ~0.45 s, so a pitch twitch does not swing the head through
+  // the air. Where it looks is the wing's own attitude, steadied by helmetQ below.
   S.eyeP = dt > 0 && S.eyeP != null ? lerp(S.eyeP, input.pitch || 0, 1 - Math.exp(-dt * 2.2)) : input.pitch || 0;
   if (_hpQ.w === 2 || dt <= 0 || state !== 'flying') _hpQ.copy(S.q);
   else slerpKeepYaw(_hpQ, S.q, 1 - Math.exp(-dt * 3));
@@ -314,7 +296,7 @@ function helmetView(dt) {
     body.localToWorld(_hlR);
     _hp.lerp(_hlR, upK);
   }
-  _hp.add(_hlR.set(0, helmetTilt.up * 0.0254, -(HELM_BASE.fwd + helmetTilt.fwd) * 0.0254).applyQuaternion(glider.quaternion)); // (dev, Build 455: the eye moved forward / up, inches, prone and upright)
+  _hp.add(_hlR.set(0, helmetTilt.up * 0.0254, -(HELM_BASE.fwd + helmetTilt.fwd) * 0.0254).applyQuaternion(glider.quaternion));
   const gy = E.groundAt(_hp.x, _hp.z) + 0.5;
   if (_hp.y < gy) _hp.y = gy;
   _hlD.copy(_f);
@@ -330,35 +312,30 @@ function helmetView(dt) {
   _hlU.applyQuaternion(_hlQ); // tilt with the turn
   camera.position.copy(_hp);
   camera.up.copy(_hlU);
-  {
-    const gf = SW.gf,
-      sk = (0.11 * gf.load - 0.09 * gf.float) * (1 - stallHush());
-    if (sk) camera.position.addScaledVector(_hlU, -sk);
-  } // g-force: the head sinks into the harness under load, floats up when light
+  // g-force: the head sinks into the harness under load, floats up when light
+  const gf = SW.gf,
+    sk = (0.11 * gf.load - 0.09 * gf.float) * (1 - stallHush());
+  if (sk) camera.position.addScaledVector(_hlU, -sk);
+  // a smooth buzz, not a random jitter: with speed and close ground in flight; standing and on the run the wind's pressure on the wing
+  let sh = 0,
+    tt = 0;
   if (state === 'flying' && !(typeof simSpeed !== 'undefined' && simSpeed > 1)) {
-    const hu = 1 - stallHush(),
-      sh = (Math.max(0, feelV() - 28) * 0.002 + Math.max(0, 8 - S.prox) * 0.008) * hu,
-      tt = S.airT || 0;
-    camera.position.x += 0.5 * Math.sin(tt * 31) * sh;
-    camera.position.y += 0.5 * Math.sin(tt * 23 + 1) * sh;
-  } // a smooth buzz, not a random jitter
-  else if (launchFlutterK > 0.001) {
-    const sh = 0.012 * launchFlutterK,
-      tt = launchFlutterT;
-    camera.position.x += 0.5 * Math.sin(tt * 31) * sh;
-    camera.position.y += 0.5 * Math.sin(tt * 23 + 1) * sh;
-  } // (standing and on the run: the wind's pressure on the wing, main-loop.js)
+    sh = (Math.max(0, feelV() - 28) * 0.002 + Math.max(0, 8 - S.prox) * 0.008) * (1 - stallHush());
+    tt = S.airT || 0;
+  } else if (launchFlutterK > 0.001) {
+    sh = 0.012 * launchFlutterK; // (main-loop.js)
+    tt = launchFlutterT;
+  }
+  camera.position.x += 0.5 * Math.sin(tt * 31) * sh;
+  camera.position.y += 0.5 * Math.sin(tt * 23 + 1) * sh;
   camera.lookAt(_hlR.copy(camera.position).addScaledVector(_hlD, 30));
   // The head steadies the view a little: it follows the wing's every twitch only over ~0.1 s, so turbulence and key taps no longer jerk it.
   if (helmetQ.w === 2 || dt <= 0) helmetQ.copy(camera.quaternion);
   else if (visFastK > 0.005) visSlerp(helmetQ, camera.quaternion, 1 - Math.exp(-dt * lerp(11, 3.5, visFastK)));
   else helmetQ.slerp(camera.quaternion, 1 - Math.exp(-dt * 11)); // (5x / 10x: much steadier)
   camera.quaternion.copy(helmetQ);
-  const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (8 deg narrower than before, so the bar shows more: the owner, Build 438) // (g-force: the view narrows under load, widens when light)
-  if (Math.abs(camera.fov - hf) > 0.05) {
-    camera.fov = lerp(camera.fov, hf, Math.min(1, dt * 3));
-    camera.updateProjectionMatrix();
-  }
+  const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (g-force: the view narrows under load, widens when light)
+  easeFov(hf, dt);
 }
 function updateStreaks() {
   const op = state === 'flying' ? clamp((feelV() - 22) / 25, 0, 0.5) * (1 - stallHush()) : 0;

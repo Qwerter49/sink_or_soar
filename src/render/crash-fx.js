@@ -5,7 +5,7 @@
      tier 1  ~20-31 mph                    : one tube snaps, a downtube (side hits, whacks) or the base tube (dropping in, nose-in)
      tier 2  ~31-45 mph                    : the control frame is destroyed: both downtubes and the base tube
      tier 3  ~45 mph and up                : everything: frame, a leading edge folds the wing over, the hang strap lets go and the pilot is thrown
-   No physics ("remove the ragdoll crash physics, just have the pilot move a bit and keep the crash animations"): every
+   No physics: every
    motion is a short canned curve. On the ground the wreck slides a few metres and settles nose-in on a wingtip; the clipped-in pilot
    swings a little on the strap and settles; a totaled glider's pilot flies a short arc, tumbling, and slides to a stop lying on the ground.
    In a tree or a building the wreck stays where it hit. The crash camera frames the wreck (and a thrown pilot).
@@ -466,10 +466,7 @@ const CRASH = (() => {
     camera.position.y += (Math.random() - 0.5) * sh;
     camera.up.set(0, 1, 0);
     camera.lookAt(C.cf);
-    if (Math.abs(camera.fov - 60) > 0.05) {
-      camera.fov = lerp(camera.fov, 60, Math.min(1, dt * 3));
-      camera.updateProjectionMatrix();
-    }
+    easeFov(60, dt); // (src/render/camera.js)
   }
   function reset() {
     for (const p of C.pieces) rig.remove(p.piv);

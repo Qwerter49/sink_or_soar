@@ -7,7 +7,6 @@
      flyby   (a swoop)           parked well out on the open side (a launch swoop 130 m out, 20 m up, to show the surroundings), you scream past and it pans
      dolly   (the landing)       low beside the touchdown, pushing in through the flare, then craning up and back
      blooper (a crash)           low and square to the side of the impact; a tree crash from the side and 22 m above
-   (launch swoops and swoops much further out (Build 329); further out, and looking up at the glider, most of all for wingovers and the landing.)
    Every shot keeps the camera 1.2 m over the ground and checks a few points between it and the glider; if the hill is in the way the
    camera rises until it is not. Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, modes/highlights.js, sim/flight-state.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
@@ -16,8 +15,7 @@
 'use strict';
 const DR = { p: new THREE.Vector3(), look: new THREE.Vector3(), tgt: new THREE.Vector3(), snap: true, fov: 45, t: 0 };
 const _d1 = new THREE.Vector3(),
-  _d2 = new THREE.Vector3(),
-  _d3 = new THREE.Vector3();
+  _d2 = new THREE.Vector3();
 const V3n = () => new THREE.Vector3();
 // The open side of a line through P heading h: the side whose ground is lower (or 1 = right if equal). Returns the unit side vector.
 function droneSide(P, h, out, far = 30) {
@@ -211,8 +209,5 @@ function droneCamera(dt) {
   camera.position.copy(DR.p);
   camera.up.set(0, 1, 0);
   camera.lookAt(DR.look);
-  if (Math.abs(camera.fov - DR.fov) > 0.05) {
-    camera.fov = lerp(camera.fov, DR.fov, Math.min(1, dt * 3));
-    camera.updateProjectionMatrix();
-  }
+  easeFov(DR.fov, dt); // (src/render/camera.js)
 }

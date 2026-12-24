@@ -67,7 +67,6 @@ function updateAudio(dt) {
     running: state === 'launch',
     v: flying ? feelV() : S.v,
     prox: near,
-    climb: S.climb,
     stalled: S.stalled,
     hush: stallHush(),
     push: barPush(),
@@ -76,7 +75,6 @@ function updateAudio(dt) {
     gFloat: SW.gf.float,
     air: flying ? airCue() : 0,
     bumps: flying ? airBumps() : 0,
-    vario: false,
     dt: dt || 1 / 60
   });
   varioAudio();
