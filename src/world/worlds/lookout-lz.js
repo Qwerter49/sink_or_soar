@@ -12,7 +12,8 @@
 (function () {
   'use strict';
   const U = SW.util,
-    { smooth, clamp, lerp } = U;
+    { smooth, clamp, lerp } = U,
+    { points } = SW.siteParts;
 
   // ---- Photo (1496 x 1219 px, north up) to the field frame ----
   const S = 0.612,
@@ -731,7 +732,6 @@
       smooth(780, 640, Math.abs(u))
     );
   };
-  const fieldK = m => smooth(1.06, 1.0, m); // 1 on the mown field
   // canopy (solid woods) in the LZ area: everywhere that is not open ground, the field or the creek's single trees
   const canopy = (u, v, m) => {
     const o = openAt(u, v);
@@ -755,11 +755,12 @@
   };
 
   // ---- Building ----
-  function build(ctx) {
-    const { THREE, add, addBox, gridH, lzXZ, TH, mat, LZY } = ctx;
-    const toW = (u, v) => lzXZ(u, v),
+  // api: the engine's building kit; lzXZ: the field frame to world points; TH: the field's heading (rad)
+  function build(api, lzXZ, TH) {
+    const { THREE, lin, add, addBox, gridH } = api,
+      { mat, decal, surface, strip } = SW.siteParts.builder(api),
+      toW = lzXZ,
       rotOf = phi => TH - (phi * Math.PI) / 180;
-    const lin = c => new THREE.Color(c).convertSRGBToLinear();
     // all the solid buildings go into one vertex-coloured mesh (one draw call)
     const pos = [],
       nor = [],
@@ -796,8 +797,7 @@
     };
     const gable = (w, d, h) => {
       // a roof prism, ridge along x, base d wide, h high
-      const g = new THREE.BufferGeometry(),
-        hw = w / 2,
+      const hw = w / 2,
         hd = d / 2,
         P6 = [
           [-hw, 0, -hd],
@@ -819,9 +819,7 @@
         ],
         a = [];
       for (const t of T) for (const k of t) a.push(...P6[k]);
-      g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
-      g.computeVertexNormals();
-      return g;
+      return surface(a);
     };
     const roofAt = (u, v, phi, du, dv, w, d, h, hex, y0) => {
       const p = loc(u, v, phi, du, dv);
@@ -946,11 +944,9 @@
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })), true, true);
 
+    const onGround = hex => mat(hex, { side: THREE.DoubleSide, ...decal(-2) });
     // roads and the creek: ribbons draped on the ground
     const ribbon = (pts, w, hex, lift) => {
-      const P2 = [],
-        I = [];
-      let n = 0;
       const dense = [];
       for (let k = 1; k < pts.length; k++) {
         const [au, av] = pts[k - 1],
@@ -958,32 +954,19 @@
           m = Math.max(1, Math.ceil(Math.hypot(bu - au, bv - av) / 6));
         for (let s = k === 1 ? 0 : 1; s <= m; s++) dense.push([lerp(au, bu, s / m), lerp(av, bv, s / m)]);
       }
-      dense.forEach((p, i) => {
+      const rows = dense.map((p, i) => {
         const a = dense[Math.max(0, i - 1)],
           b = dense[Math.min(dense.length - 1, i + 1)],
           tu = b[0] - a[0],
           tv = b[1] - a[1],
           l = Math.hypot(tu, tv) || 1,
           nu = ((-tv / l) * w) / 2,
-          nv = ((tu / l) * w) / 2;
-        const L = toW(p[0] + nu, p[1] + nv),
+          nv = ((tu / l) * w) / 2,
+          L = toW(p[0] + nu, p[1] + nv),
           R = toW(p[0] - nu, p[1] - nv);
-        P2.push(L.x, gridH(L.x, L.z) + lift, L.z, R.x, gridH(R.x, R.z) + lift, R.z);
-        if (i) {
-          const q0 = (i - 1) * 2;
-          I.push(q0, q0 + 1, q0 + 2, q0 + 1, q0 + 3, q0 + 2);
-        }
-        n++;
+        return [L.x, gridH(L.x, L.z) + lift, L.z, R.x, gridH(R.x, R.z) + lift, R.z];
       });
-      const rg = new THREE.BufferGeometry();
-      rg.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3));
-      rg.setIndex(I);
-      rg.computeVertexNormals();
-      add(
-        new THREE.Mesh(rg, mat(hex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-        false,
-        true
-      );
+      strip(rows, onGround(hex));
     };
     for (const [pts, w, hex] of ROADS) ribbon(pts, w, hex, 0.3);
     ribbon(CREEK, 6, 0x33504f, 0.12); // Lookout Creek (muddy green), under its trees
@@ -997,18 +980,14 @@
         p.setXYZ(i, w.x, gridH(w.x, w.z) + 0.22, w.z);
       }
       sg.computeVertexNormals();
-      add(
-        new THREE.Mesh(sg, mat(hex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-        false,
-        true
-      );
+      add(new THREE.Mesh(sg, onGround(hex)), false, true);
     }
   }
   // The berm behind the windsock: the field's east side, where the windsock stands, is ~5 ft above the rest; a short bank just west of
   // the sock, and a slight slope down to the west below it (flat again by the spot). Height above LZY on the field (lookout.js height() adds it).
   const SOCK_V = 45,
     fieldRise = (u, v) => -(1.5 * smooth(SOCK_V - 16, SOCK_V - 5, v) + 0.3 * smooth(10, SOCK_V - 16, v)) * smooth(310, 250, Math.abs(u));
-  // The mown field's stripe overlay: follows the field's outline (was a 610 x 136 m rectangle) and the ground (fieldRise)
+  // The mown field's stripe overlay: follows the field's outline and the ground (fieldRise)
   function fieldGeo(THREE, lzXZ, y) {
     const P2 = [],
       UV = [],
