@@ -69,7 +69,8 @@
   // Not launched yet (queueing, walking up or running down the ramp), and landed (in goal or out).
   const onRamp = r => r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run';
   const isDown = r => r.mode === 'down' || r.mode === 'out';
-  const aglOf = r => r.pos.y - SW.engine.groundAt(r.pos.x, r.pos.z);
+  const aglOf = r => r.pos.y - SW.engine.groundAt(r.pos.x, r.pos.z); // height over the ground (m)
+  const airAt = r => SW.engine.liftAt(_p.copy(r.pos)); // the real air where they are: lift > 0, sink < 0 (m/s)
   // An angle brought into -PI..PI.
   const wrap = a => {
     while (a > Math.PI) a -= 2 * Math.PI;
@@ -110,7 +111,7 @@
       mesh.add(makeLabel(p.name));
       scene.add(mesh);
       const St = { ...STYLES[p.style], ...CAUTION[p.style] };
-      return { ...p, St, mesh, pos: new THREE.Vector3(), yaw: 0, mode: 'wait', next: 0, goalTime: 0, seed: 0.3 + 1.7 * i };
+      return { ...p, St, mesh, pos: new THREE.Vector3(), yaw: 0, net: 0, mode: 'wait', next: 0, goalTime: 0, seed: 0.3 + 1.7 * i };
     });
   };
 
@@ -186,8 +187,7 @@
       else gT = clamp(-Math.atan(sinkAt(r, 1) / vT) + (0.5 * (L.v - vT)) / vT, -0.35, 0.25); // settling to trim: a little nose-up while still fast
       L.gam += clamp((gT - L.gam) * 1.4, -0.35, 0.35) * h;
       L.v = Math.max(vT * 0.8, L.v + (-G * Math.sin(L.gam) - (G * sinkAt(r, L.v / vT, 0)) / L.v) * h);
-      _p.copy(r.pos);
-      const air = E.liftAt(_p),
+      const air = airAt(r),
         vh = L.v * Math.cos(L.gam);
       r.pos.x += (-Math.sin(r.yaw) * vh + W.x) * h;
       r.pos.z += (-Math.cos(r.yaw) * vh + W.z) * h;
@@ -278,7 +278,6 @@
     r.pos.y = E.groundAt(r.pos.x, r.pos.z) + 2.7;
   }
 
-  // Best thermal for this pilot: weak pilots take the nearest, strong ones weigh it against the course.
   // A world lists its working thermals as { x, z, r, w (climb m/s), top } through world.rivalThermals(t).
   let thList = null,
     thAt = -1e9;
@@ -326,18 +325,23 @@
     _mk.off = off;
     return _mk;
   };
-  function reach(r, tx, tz, h) {
-    // how far a glide from h metres above the ground carries toward (tx, tz) in this wind (their own feel for it)
-    const W = windNow(r.pos.y);
-    let ux = tx - r.pos.x,
-      uz = tz - r.pos.z;
-    const dl = Math.hypot(ux, uz) || 1;
-    ux /= dl;
-    uz /= dl;
-    const uw = ux * W.x + uz * W.z,
-      q = r.vG * r.vG - (W.x * W.x + W.z * W.z) + uw * uw;
-    return q > 0 ? (h * (uw + Math.sqrt(q))) / r.sinkG : 0;
+  /* The line from a pilot to (tx, tz) at airspeed v in this wind, in one reused object: ux, uz its direction, uw the tailwind along it, ok
+     whether they can hold it at all, sp the speed over the ground along it when crabbing (0 when not). */
+  const _to = { ux: 0, uz: 0, uw: 0, ok: false, sp: 0 };
+  function lineTo(r, tx, tz, v, W) {
+    const dx = tx - r.pos.x,
+      dz = tz - r.pos.z,
+      dl = Math.hypot(dx, dz) || 1;
+    _to.ux = dx / dl;
+    _to.uz = dz / dl;
+    const uw = (_to.uw = _to.ux * W.x + _to.uz * W.z),
+      q = v * v - (W.x * W.x + W.z * W.z) + uw * uw;
+    _to.ok = q > 0;
+    _to.sp = q > 0 ? uw + Math.sqrt(q) : 0;
+    return _to;
   }
+  // How far a glide from h metres above the ground carries toward (tx, tz) in this wind (their own feel for it).
+  const reach = (r, tx, tz, h) => (h * lineTo(r, tx, tz, r.vG, windNow(r.pos.y)).sp) / r.sinkG;
   function sign(r, t, cx, cz, d) {
     if (!CFG.sign) return mark(t.w, 0);
     const kx = Math.round(t.x / 150),
@@ -356,6 +360,7 @@
       return mark(t.w * (0.5 + 1.0 * h), (90 + 200 * hash3(r.seed, kz, kx)) * (1.25 - 0.5 * r.form));
     return null;
   }
+  // The best thermal for this pilot on the way to tp, or null: weak pilots take the nearest, strong ones weigh it against the course.
   function pickThermal(r, tp) {
     let best = null,
       bc = Infinity;
@@ -412,8 +417,9 @@
     if (best) setAim(r, best);
     return best;
   }
-  /* Flying like a pilot, not a robot. On top of the AI's choices: speed-to-fly (faster in sink, slower in lift, sink from the polar's curve), the wind drifts them (they crab into it to hold
-     their line), the same turbulence you feel (vertical gusts, heading and roll knocks), a wandering line and uneven circles. */
+  /* Flying like a pilot, not a robot. On top of the AI's choices: speed-to-fly (faster in sink, slower in lift, sink from the polar's
+     curve), the wind drifts them (they crab into it to hold their line), the same turbulence you feel (vertical gusts, heading and roll
+     knocks), a wandering line and uneven circles. */
   const CFG = (SW.rivalCfg = { stf: 1, drift: 1, bumps: 1, sign: 1, slip: 1 }); // (test switches)
   const _wv = { x: 0, z: 0, speed: 0 };
   const windNow = y => (CFG.drift ? SW.wind.mean(y, _wv) : ((_wv.x = _wv.z = 0), _wv));
@@ -427,10 +433,9 @@
     // turbulence strength here (as the pilot's: wind level, low over the ground, the world's rough air), 0..~1.5
     const L = CFG.bumps ? WLEVELS[SW.wind.level] : null;
     if (!L || !L.turb) return 0;
-    const E = SW.engine,
-      agl = aglOf(r),
-      tw = E.world && E.world.turbAt ? E.world.turbAt(r.pos) : 0;
-    return (1 + tw) * L.turb * 0.3 * (0.5 + 0.5 * smooth(300, 25, agl)) * (1 + 0.3 * Math.min(Math.abs(r.air || 0), 2.5));
+    const agl = aglOf(r),
+      tw = SW.engine.world.turbAt(r.pos);
+    return (1 + tw) * L.turb * 0.3 * (0.5 + 0.5 * smooth(300, 25, agl)) * (1 + 0.3 * Math.min(Math.abs(r.air), 2.5));
   }
   /* Pitch and VG. The polar: sink at airspeed factor vf
      (x their trim speed), shaped like a flex wing's (Sport 3: ~1.8x the trim sink at 1.5x trim speed, VG loose). VG (only on a glider that
@@ -440,7 +445,7 @@
   function sinkAt(r, vf, vg) {
     const d = vf - 1,
       k = d >= 0 ? 1 + 0.6 * d + 2.0 * d * d : 1 + 0.6 * d;
-    return r.sinkG * k * (1 - 0.21 * (vg ?? r.vg ?? 0) * smooth(1.0, 1.5, vf));
+    return r.sinkG * k * (1 - 0.21 * (vg ?? r.vg) * smooth(1.0, 1.5, vf));
   }
   const VF_MIN = 0.85,
     VF_MAX = 1.6,
@@ -453,9 +458,7 @@
      headwind). Racers set a high mc, the cautious a low one; everyone lowers it when they get low. Weaker pilots get it less right (closer
      to trim). On final glide the speed comes from the height they have to spare (finalGlide). */
   function mcVf(r, air) {
-    const uw = r.uw || 0,
-      cw2 = r.cw2 || 0,
-      mc = r.mc || 0;
+    const { uw, cw2, mc } = r;
     let best = 1,
       bv = -1e9;
     for (let vf = VF_MIN, top = vfTop(r, VF_MAX); vf <= top + 1e-6; vf += 0.05) {
@@ -479,25 +482,18 @@
       r.stfT = 0.5;
       r.vfWant = r.fg ? r.fgVf : mcVf(r, air);
     }
-    r.vgWant = !hasVG() ? 0 : r.fg ? 1 : smooth(0.98, 1.2, r.vfWant || 1) * 0.75 + 0.25; // VG: 1/4 slow, full once they're pulled in
-    r.vg = lerp(r.vg ?? 0.25, r.vgWant, Math.min(1, dt * 0.4)); // (a few seconds to pull the rope)
-    r.vf = lerp(r.vf || 1, r.vfWant || 1, Math.min(1, dt * 0.8));
+    r.vgWant = !hasVG() ? 0 : r.fg ? 1 : smooth(0.98, 1.2, r.vfWant) * 0.75 + 0.25; // VG: 1/4 slow, full once they're pulled in
+    r.vg = lerp(r.vg, r.vgWant, Math.min(1, dt * 0.4)); // (a few seconds to pull the rope)
+    r.vf = lerp(r.vf, r.vfWant, Math.min(1, dt * 0.8));
     return sinkAt(r, r.vf);
   }
   function steer(r, ax, az, dt) {
     const t = SW.wind.t,
       k = r.seed,
-      v = r.vG * (r.vf || 1),
+      v = r.vG * r.vf,
       W = windNow(r.pos.y);
     // the heading that holds the line to the target in this wind (crabbing), plus a slow wander and turbulence knocks
-    let ux = ax - r.pos.x,
-      uz = az - r.pos.z;
-    const dl = Math.hypot(ux, uz) || 1;
-    ux /= dl;
-    uz /= dl;
-    const uw = ux * W.x + uz * W.z,
-      q = v * v - (W.x * W.x + W.z * W.z) + uw * uw,
-      sp = q > 0 ? uw + Math.sqrt(q) : 0;
+    const { ux, uz, uw, ok, sp } = lineTo(r, ax, az, v, W);
     const axv = ux * sp - W.x,
       azv = uz * sp - W.z;
     r.uw = uw;
@@ -505,7 +501,7 @@
     const wander =
       (0.1 + 0.12 * (1 - r.form)) * (0.6 * Math.sin(t * 0.071 + k) + 0.4 * Math.sin(t * 0.19 + 2.3 * k)) +
       0.05 * bumps(r) * noise(k + 2, t);
-    const want = (q > 0 ? Math.atan2(-axv, -azv) : Math.atan2(-ux, -uz)) + wander;
+    const want = (ok ? Math.atan2(-axv, -azv) : Math.atan2(-ux, -uz)) + wander;
     const rate = clamp(wrap(want - r.yaw) * 1.5, -TURN_RATE, TURN_RATE);
     r.yaw += rate * dt;
     r.pos.x += (-Math.sin(r.yaw) * v + W.x) * dt;
@@ -692,10 +688,7 @@
      no field in reach they put it down where they can: into the trees or the slope, likely hurt. */
   const isField = (x, z) => {
     const w = SW.engine.world;
-    if (!w) return true;
-    if (w.landable && !w.landable(x, z)) return false;
-    const c = w.canopy ? w.canopy(x, z) : 0;
-    return !(c > 0.25);
+    return w.landable(x, z) && !(w.canopy(x, z) > 0.25);
   };
   function pickField(r) {
     const E = SW.engine,
@@ -726,15 +719,17 @@
     r.mode = 'land';
     if (f) {
       startLanding(r, f);
-      r.L.out = true;
     } else {
+      // nowhere to go: straight ahead
       startLanding(r, { x: r.pos.x - Math.sin(r.yaw) * 120, z: r.pos.z - Math.cos(r.yaw) * 120 });
-      r.L.out = true;
       r.L.rough = true;
       r.L.ph = 'final';
-    } // nowhere to go: straight ahead
+    }
+    r.L.out = true;
   }
   const commitAGL = r => 110 + 70 * (1 - r.form) + r.St.commit;
+  // What the watch screen calls each part of the landing (r.L.ph).
+  const LEG_TAG = { burn: 'LOSING HEIGHT', key: 'JOINING THE PATTERN', down: 'DOWNWIND', base: 'BASE', final: 'FINAL' };
   function landStep(r, dt) {
     const E = SW.engine,
       L = r.L,
@@ -756,17 +751,18 @@
       vfW = 1.12,
       rate = 0,
       extra = 0;
-    r.vg = lerp(r.vg || 0, 0, Math.min(1, dt * 0.5));
+    // steer for the point `side` m out on the pattern side and `ahead` m past the spot along the final line
+    const goFor = (side, ahead) => {
+      ax = L.x + L.lx * side + L.fx * ahead;
+      az = L.z + L.lz * side + L.fz * ahead;
+    };
+    r.vg = lerp(r.vg, 0, Math.min(1, dt * 0.5));
     if (L.ph === 'burn') {
       if (aglS < L.hKey + 15) L.ph = 'key';
       else {
-        const bx = L.x + L.lx * (L.off + 160) + L.fx * 120,
-          bz = L.z + L.lz * (L.off + 160) + L.fz * 120;
-        if (Math.hypot(bx - r.pos.x, bz - r.pos.z) > 140) {
-          ax = bx;
-          az = bz;
-          vfW = 1.25;
-        } else {
+        goFor(L.off + 160, 120);
+        if (Math.hypot(ax - r.pos.x, az - r.pos.z) > 140) vfW = 1.25;
+        else {
           // steep 360s, off to the side of the pattern
           const W = windNow(r.pos.y),
             v = r.vG * 1.05;
@@ -781,17 +777,15 @@
     }
     if (L.ph === 'key') {
       // to the start of the downwind leg, abeam the spot
-      ax = L.x + L.lx * L.off + L.fx * 70;
-      az = L.z + L.lz * L.off + L.fz * 70;
+      goFor(L.off, 70);
       if (Math.hypot(ax - r.pos.x, az - r.pos.z) < 45 || (along < 70 && lat > L.off * 0.5)) L.ph = 'down';
       if (seen < 30) L.ph = 'final'; // low: straight in, whatever way they're facing
     }
     if (L.ph === 'down') {
       // downwind leg beside the final line, turning base when a base and final would just reach the spot
-      ax = L.x + L.lx * L.off - L.fx * (Math.max(0, -along) + 200);
-      az = L.z + L.lz * L.off - L.fz * (Math.max(0, -along) + 200);
-      const a = Math.max(0, -along),
-        need = (Math.abs(lat) / gsB + a / gsF) * sinkA + 6 + 4;
+      const a = Math.max(0, -along);
+      goFor(L.off, -(a + 200));
+      const need = (Math.abs(lat) / gsB + a / gsF) * sinkA + 6 + 4;
       if ((a > 50 && seen <= need) || a > 650) {
         L.ph = 'base';
         L.a = a;
@@ -801,17 +795,13 @@
     if (L.ph === 'base') {
       // across, onto the final line
       const a = Math.max(L.a, 40);
-      ax = L.x - L.fx * a;
-      az = L.z - L.fz * a;
-      ax -= L.lx * 40;
-      az -= L.lz * 40; // (lead the turn: aim a little past the line)
+      ax = L.x - L.fx * a - L.lx * 40;
+      az = L.z - L.fz * a - L.lz * 40; // (lead the turn: aim a little past the line)
       if (Math.abs(lat) < 25 || agl < 30 + 15 * (1 - s)) L.ph = 'final';
     }
     if (L.ph === 'final') {
       // into the wind at the spot, speed to make the glide come out at it
-      const k = Math.max(60, 0.5 * Math.abs(along));
-      ax = L.x + L.lx * L.lat - L.fx * (along - k);
-      az = L.z + L.lz * L.lat - L.fz * (along - k); // (a point on the line through their aim point, a little ahead: they line up quickly and hold it)
+      goFor(L.lat, -(along - Math.max(60, 0.5 * Math.abs(along)))); // (a point on the line through their aim point, a little ahead: they line up quickly and hold it)
       const dist = -along + L.aim,
         slope = Math.max(0, seen - 1.5) / Math.max(5, dist);
       let bv = 1,
@@ -826,15 +816,14 @@
       vfW = dist > 5 ? lerp(1.1, bv, 0.6 + 0.4 * s) : 1.0; // (past the spot: slow, float it out)
     }
     if (!rate) {
-      r.vf = lerp(r.vf || 1, vfW, Math.min(1, dt * 1.2));
+      r.vf = lerp(r.vf, vfW, Math.min(1, dt * 1.2));
       rate = steer(r, ax, az, dt);
     }
-    _p.copy(r.pos);
-    const air = clamp(E.liftAt(_p), -1.5, 1.5) * smooth(0, 60, agl),
+    const air = clamp(airAt(r), -1.5, 1.5) * smooth(0, 60, agl),
       gust = 0.5 * bumps(r) * noise(r.seed, SW.wind.t + 11);
     r.air = air;
     r.pos.y += (air + gust - sinkAt(r, r.vf) - extra) * dt;
-    r.tag = { burn: 'LOSING HEIGHT', key: 'JOINING THE PATTERN', down: 'DOWNWIND', base: 'BASE', final: 'FINAL' }[L.ph];
+    r.tag = LEG_TAG[L.ph];
     r.flare = agl < 3;
     return rate;
   }
@@ -872,7 +861,7 @@
     const racing = X.started && t >= X.START_T + r.St.wait; // past the start, and past the wait of this pilot's strategy
     let rate = 0;
     if (r.mode !== 'land' && racing && r.launchT <= 0) {
-      r.fgT = (r.fgT || 0) - dt;
+      r.fgT -= dt;
       if (r.fgT <= 0) {
         r.fgT = 1;
         finalGlide(r);
@@ -881,7 +870,7 @@
     if (r.mode !== 'land') r.tag = r.fg ? 'FINAL GLIDE' : '';
     // the climb they expect at the next thermal (MacCready): from their own climbs today, by style, lowered when they get low
     const agl0 = aglOf(r); // height over the ground as this step begins
-    r.mc = Math.max(0, r.climbAvg || 1) * r.St.mc * (0.6 + 0.4 * r.form) * (0.35 + 0.65 * smooth(r.lowAGL * 0.5, r.lowAGL * 1.4, agl0));
+    r.mc = Math.max(0, r.climbAvg) * r.St.mc * (0.6 + 0.4 * r.form) * (0.35 + 0.65 * smooth(r.lowAGL * 0.5, r.lowAGL * 1.4, agl0));
     if (r.mode === 'circle') {
       /* Circling in the real air (the same lift you fly in, E.liftAt): a circle of ~35-60 m round a centre the pilot keeps moving toward
          the stronger side (probing the circle every ~1.5 s; better pilots shift more and circle tighter). The climb is the lift there
@@ -913,21 +902,21 @@
           // nothing anywhere round the circle twice running: searching, the circle wandering off in a slow spiral to find it again
           r.searchA = r.searchA === undefined ? Math.atan2(th.z - r.cz, th.x - r.cx) : r.searchA + 1.1 + 0.5 * Math.random();
           const m = 25 + 25 * Math.random() * (1.3 - s);
-          r.mvx = r.mvx + Math.cos(r.searchA) * m;
-          r.mvz = r.mvz + Math.sin(r.searchA) * m;
+          r.mvx += Math.cos(r.searchA) * m;
+          r.mvz += Math.sin(r.searchA) * m;
         } else {
           if (bL >= 0.3) r.searchA = undefined;
           const g = (0.25 + 0.55 * s) * r.rad * 0.6;
-          r.mvx = r.mvx + bx * g;
-          r.mvz = r.mvz + bz * g;
+          r.mvx += bx * g;
+          r.mvz += bz * g;
         }
         // Falling out: a surge, a bad turn or a knock in the bumps and the circle slides off the core; weaker pilots more often
         if (CFG.slip && Math.random() < (0.02 + 0.07 * (1 - s)) * (1 + bumps(r))) {
           const a = Math.random() * 6.283,
             m = 40 + 50 * Math.random();
-          r.mvx = r.mvx + Math.cos(a) * m;
-          r.mvz = r.mvz + Math.sin(a) * m;
-          fallOut(r, E.groundAt(r.pos.x, r.pos.z));
+          r.mvx += Math.cos(a) * m;
+          r.mvz += Math.sin(a) * m;
+          fallOut(r);
         }
       }
       {
@@ -953,12 +942,11 @@
       r.pos.x = r.cx + Math.cos(r.phase) * rr;
       r.pos.z = r.cz - Math.sin(r.phase) * rr;
       r.yaw = r.phase;
-      r.vf = lerp(r.vf || 1, 0.85, Math.min(1, dt * 0.7));
+      r.vf = lerp(r.vf, 0.85, Math.min(1, dt * 0.7));
       r.vgWant = hasVG() ? 0.25 * (r.form > 0.6 ? 1 : 0) : 0;
-      r.vg = lerp(r.vg ?? 0, r.vgWant, Math.min(1, dt * 0.4)); // (VG off, or 1/4 for the good ones, to turn and climb)
-      _p.copy(r.pos);
-      r.air = E.liftAt(_p);
-      const climb = r.air + 0.75 * bp * noise(k, tw + k * 3) - r.sinkG * 1.02 * (1 + 0.1 * (r.vg || 0)); // circling slow, near min sink (below the cruise sink), plus the bank: about the cruise sink
+      r.vg = lerp(r.vg, r.vgWant, Math.min(1, dt * 0.4)); // (VG off, or 1/4 for the good ones, to turn and climb)
+      r.air = airAt(r);
+      const climb = r.air + 0.75 * bp * noise(k, tw + k * 3) - r.sinkG * 1.02 * (1 + 0.1 * r.vg); // circling slow, near min sink (below the cruise sink), plus the bank: about the cruise sink
       r.pos.y += climb * dt - fallOutStep(r, dt);
       r.inT += dt;
       r.avgC += (climb - r.avgC) * Math.min(1, dt / 20);
@@ -966,7 +954,7 @@
       const ceil = Math.min(X.started ? th.top - r.leave : th.top - 100, base - 120);
       if (!racing) r.pos.y = Math.min(r.pos.y, ceil);
       else if (r.pos.y >= ceil || r.fg || (r.inT > 30 && r.avgC < r.St.quit)) {
-        if (r.inT > 40 && r.avgC > 0) r.climbAvg = lerp(r.climbAvg || 1, r.avgC, 0.4);
+        if (r.inT > 40 && r.avgC > 0) r.climbAvg = lerp(r.climbAvg, r.avgC, 0.4);
         leaveThermal(r);
       } // (on final glide: off they go, no need to top out)
       if (!racing && r.inT > 45 && r.avgC < 0.2 && r.pos.y < ceil - 150) leaveThermal(r); // the climb died before the start: find another
@@ -985,14 +973,13 @@
       if (Math.abs(r.pos.x - r.beatX) > 450) r.beatDir = Math.sign(r.beatX - r.pos.x);
       const nx = r.pos.x + r.beatDir * 250;
       rate = steer(r, nx, geo.rimZ(nx) - 60, dt);
-      _p.copy(r.pos);
-      r.air = E.liftAt(_p);
+      r.air = airAt(r);
       const vz = r.air + 0.75 * bumps(r) * noise(r.seed, SW.wind.t + 7) - stf(r, r.air, dt);
       r.pos.y += vz * dt;
-      r.net = lerp(r.net ?? 0, vz, Math.min(1, dt / 15)); // (net: are they going up or down, over ~15 s)
+      r.net = lerp(r.net, vz, Math.min(1, dt / 15)); // (net: are they going up or down, over ~15 s)
       const agl = aglOf(r);
       if (r.fg) r.mode = 'glide';
-      else if (X.started && agl < commitAGL(r) * 0.6 && (r.net ?? 0) < -0.3) {
+      else if (X.started && agl < commitAGL(r) * 0.6 && r.net < -0.3) {
         landOut(r);
         return 0;
       } // sinking out on the ridge: out to a field in the valley while there's height to get there
@@ -1005,8 +992,7 @@
         } else if (racing && agl > r.lowAGL + 150) r.mode = 'glide';
       }
       if (r.mode === 'soar' && r.air > 1.8 && Math.random() < dt * (0.2 + 0.3 * r.form)) {
-        // a thermal coming up the face: they feel it and turn in
-        feltClimb(r, base);
+        feltClimb(r, base); // a thermal coming up the face: they feel it and turn in
       }
     } else if (r.mode === 'land') {
       if (!r.L) startLanding(r);
@@ -1021,8 +1007,8 @@
           Math.abs(geoR.rimZ(r.pos.x) - r.pos.z) < 700 &&
           Math.abs(geoR.rimZ(tp.x) - tp.z) < 700
         );
-      if (onRidgeLeg) r.ridgeAvg = lerp(r.ridgeAvg ?? 1, r.air - r.sinkG, Math.min(1, dt / 40)); // is the ridge holding them up?
-      const runIt = onRidgeLeg && agl > 110 && (r.ridgeAvg ?? 1) > -0.6; // riding it: no thermals unless it gets low or the ridge stops working
+      if (onRidgeLeg) r.ridgeAvg = lerp(r.ridgeAvg, r.air - r.sinkG, Math.min(1, dt / 40)); // is the ridge holding them up?
+      const runIt = onRidgeLeg && agl > 110 && r.ridgeAvg > -0.6; // riding it: no thermals unless it gets low or the ridge stops working
       const wantClimb = racing ? !runIt && !r.fg && agl < r.lowAGL && r.pos.y < base - 300 : true;
       if (r.mode === 'go' && r.fg) leaveThermal(r); // made the glide: forget the thermal, go
       if (
@@ -1031,7 +1017,7 @@
         !r.fg &&
         !runIt &&
         agl < commitAGL(r) * (r.mode === 'go' ? 0.65 : 1) &&
-        ((r.net ?? 0) < -0.25 || agl < 50)
+        (r.net < -0.25 || agl < 50)
       ) {
         landOut(r);
         return 0;
@@ -1081,12 +1067,10 @@
         }
       }
       rate = steer(r, ax, az, dt);
-      _p.copy(r.pos);
-      const air = E.liftAt(_p);
-      r.air = air; // the real air on the glide: ridge lift, sink, lee, thermals passed through
+      const air = (r.air = airAt(r)); // the real air on the glide: ridge lift, sink, lee, thermals passed through
       const vz = air + 0.75 * bumps(r) * noise(r.seed, SW.wind.t + r.seed * 3) - stf(r, air, dt);
       r.pos.y += vz * dt;
-      r.net = lerp(r.net ?? 0, vz, Math.min(1, dt / 15));
+      r.net = lerp(r.net, vz, Math.min(1, dt / 15));
       r.launchT -= dt;
       if (
         X.started &&
@@ -1173,7 +1157,7 @@
     if (!D.on) {
       D.on = true;
       D.trk = D.yaw = r.yaw;
-      D.spd = r.mode === 'circle' ? CIRCLE_SPEED : r.vG * (r.vf || 1);
+      D.spd = r.mode === 'circle' ? CIRCLE_SPEED : r.vG * r.vf;
     }
     const W = windNow(r.pos.y),
       y0 = D.trk;
@@ -1211,12 +1195,12 @@
     r.bank = lerp(r.bank, clamp(want, -0.7, 0.7) + knock + fl[0], Math.min(1, dt * (sm ? 2 : 3)));
     r.mesh.position.copy(sm ? D.p : r.pos);
     // The pilot's body: standing on the ramp and on the ground, prone in the air (poseRivalPilot, src/render/glider-model.js)
-    const agl = aglOf(r),
-      upWant = ramp || !flying || (r.mode === 'land' && agl < 12) ? 1 : 0;
+    const g = SW.engine.groundAt(r.pos.x, r.pos.z),
+      upWant = ramp || !flying || (r.mode === 'land' && r.pos.y - g < 12) ? 1 : 0;
     r.up = r.up == null ? upWant : lerp(r.up, upWant, Math.min(1, dt * 2)); // (about a second to swing prone or upright)
     if (Math.abs(r.up - upWant) < 0.002) r.up = upWant;
-    if (!flying) r.mesh.position.y += Math.max(0, r.pos.y - agl + 2.7 - r.pos.y) * r.up; // landed: drawn standing (hang point 2.7 m up), not lying
-    const pitch = flying ? clamp(0.05 - 0.4 * ((r.vf || 1) - 1), -0.22, 0.12) + (r.flare ? 0.35 : 0) : 0; // pulled in: nose down; slow: nose up; the flare
+    if (!flying) r.mesh.position.y += Math.max(0, g + 2.7 - r.pos.y) * r.up; // landed: drawn standing (hang point 2.7 m up), not lying
+    const pitch = flying ? clamp(0.05 - 0.4 * (r.vf - 1), -0.22, 0.12) + (r.flare ? 0.35 : 0) : 0; // pulled in: nose down; slow: nose up; the flare
     r.pitchD = lerp(r.pitchD ?? pitch, pitch, Math.min(1, dt * 2.5));
     r.mesh.rotation.set(ramp ? rampPose(r) : flying && r.lp ? r.lp.gam : r.pitchD + fl[1], sm ? D.yaw : r.yaw, r.bank, 'YXZ');
     R.posePilot(r.mesh, r.up, r.mesh.rotation.x, r.mode === 'walk' ? 2.2 : r.mode === 'run' ? r.runV || 0 : 0, dt);
@@ -1224,9 +1208,9 @@
   /* Falling out of a thermal: the same rough patch you get (FALLOUT in src/sim/wind.js), at their "falling out" step: sized by
      how strong the thermal was (their lift there) and faded out near the ground. It costs them FALLOUT.rivalM metres at full strength,
      spread over the patch, and shows as a wobble in bank and a short nose drop (pose). */
-  function fallOut(r, ground) {
+  function fallOut(r) {
     if (!SW.FEAT.thermalFallout || r.fo) return; // (held back from production: src/util/util.js)
-    const A = falloutStrength(Math.max(0, r.air || 0), r.pos.y - ground);
+    const A = falloutStrength(Math.max(0, r.air), aglOf(r));
     if (A > 0.05) r.fo = { t: 0, A };
   }
   // Height lost this step to a fall-out under way (m); ends it when done.
@@ -1312,7 +1296,7 @@
       bp = bumps(r),
       out = !r.goalTime;
     const w0 = SW.engine.world,
-      woods = !field && w0.canopy && w0.canopy(r.pos.x, r.pos.z) > 0.25;
+      woods = !field && w0.canopy(r.pos.x, r.pos.z) > 0.25;
     const pInj = woods || (L && L.rough) ? 0.25 : !field ? 0.06 : 0.002 + 0.012 * (1 - s) + 0.01 * Math.min(1, bp) + (out ? 0.008 : 0),
       pWh = 0.03 + 0.12 * (1 - s) + 0.08 * bp + (out ? 0.05 : 0);
     const roll = Math.random();
@@ -1449,8 +1433,8 @@
     }
   };
   /* A whole day for everyone without flying it: when you are out injured the remaining days are worked out at once (src/ui/menus.js
-     simDays), and flying them would take seconds per day on a PC and far longer on a phone. Each pilot's day comes from its form: goal chance and pace rise steeply
-     with it (about six make goal on a good day), the rest land out part way round. */
+     simDays), and flying them would take seconds per day on a PC and far longer on a phone. Each pilot's day comes from its form: goal
+     chance and pace rise steeply with it (about six make goal on a good day), the rest land out part way round. */
   // site: the site the day is at, when it is not the one loaded (a 14-day competition's Henson's Gap days worked out at Lookout, with the
   // task set up by SW.xc.useData). The ground there comes from that site's own height function, or 0 where it cannot be read.
   let quickSite = null;
@@ -1482,8 +1466,7 @@
       r.pos.set(st.x, ground(st.x, st.z) + 2.7, st.z);
       launch(r);
       r.next = 0;
-      // (fo: falling out of thermals costs height in the flown day, src/sim/wind.js FALLOUT; about 2% of
-      // goals and 3% on the time, so the quick day takes the same)
+      // (fo: falling out of thermals costs height in the flown day, src/sim/wind.js FALLOUT: about 2% of goals and 3% on the time)
       const s = r.form,
         fo = SW.FEAT.thermalFallout ? FALLOUT.quickCost : 0,
         goal = Math.random() < (0.1 + 0.75 * s ** 1.6) * (1 - fo),
@@ -1536,7 +1519,6 @@
     };
     slice();
   };
-  // The day's results for everyone, best points first: [{ name, pts, status, you, goal, dist }]. you = { pts, dist, goalTime }.
   /* Save and put back the other pilots as they are now (where each one is, how their day went), so the rest of a competition can be
      worked out in the background without changing the day just flown: its results screen, ANALYSIS and HIGHLIGHTS (src/ui/menus.js
      simDays). Positions are copied; everything else is kept by reference, which is enough because a new day replaces those
@@ -1559,39 +1541,34 @@
       }
     });
   };
-  // Sitting the day out in a competition: why (src/modes/comp.js).
-  const outStatusOf = name => (SW.outStatus && typeof isComp === 'function' && isComp() ? SW.outStatus(SW.comp.why(name)) : 'OUT');
+  // The day's results for everyone, best points first: [{ name, pts, status, you, place, ... }]. you = { pts, dist, goalTime }.
   R.results = you => {
     const st = R.standings(you.dist, you.goalTime),
-      n = st.length,
-      X = SW.xc;
+      n = st.length;
     return st
       .map((row, i) => {
-        const r = R.list.find(q => q.name === row.name),
-          place = i + 1;
-        const pts = row.you ? you.pts : R.pointsOf(r, place, n);
-        const m = Math.floor(row.goal / 60),
-          sec = Math.floor(row.goal % 60),
-          status = row.goal ? `GOAL ${m}:${sec < 10 ? '0' : ''}${sec}` : dist1(row.dist);
-        return {
-          name: row.name,
-          you: !!row.you,
-          pts,
-          status:
-            r && r.injured
-              ? `INJURED · ${status}`
-              : r && r.tier
-                ? `${r.tier >= 3 ? 'GLIDER DESTROYED' : 'BROKE A TUBE'} · ${status}`
-                : status,
-          place,
-          injured: !!(r && r.injured),
-          ...(r && SW.recoveryOf ? SW.recoveryOf(r.injured, r.tier || 0) : {}) // (what it costs them in a competition: src/modes/comp.js)
-        };
+        const r = R.list.find(q => q.name === row.name), // (none for you)
+          place = i + 1,
+          sec = Math.floor(row.goal % 60);
+        let status = row.goal ? `GOAL ${Math.floor(row.goal / 60)}:${sec < 10 ? '0' : ''}${sec}` : dist1(row.dist);
+        if (!r) return { name: row.name, you: true, pts: you.pts, status, place, injured: false };
+        if (r.injured) status = `INJURED · ${status}`;
+        else if (r.tier) status = `${r.tier >= 3 ? 'GLIDER DESTROYED' : 'BROKE A TUBE'} · ${status}`;
+        const cost = SW.recoveryOf(r.injured, r.tier); // what it costs them in a competition: src/modes/comp.js
+        return { name: r.name, you: false, pts: R.pointsOf(r, place, n), status, place, injured: r.injured, ...cost };
       })
       .concat(
         R.list
           .filter(r => r.dnf)
-          .map(r => ({ name: r.name, you: false, pts: 0, status: outStatusOf(r.name), place: n + 1, dnf: true, sat: true }))
+          .map(r => ({
+            name: r.name,
+            you: false,
+            pts: 0,
+            status: isComp() ? SW.outStatus(SW.comp.why(r.name)) : 'OUT',
+            place: n + 1,
+            dnf: true,
+            sat: true
+          }))
       )
       .sort((a, b) => b.pts - a.pts);
   };
