@@ -595,15 +595,20 @@
 
   // ---- Geometry queries (field frame) ----
   const segD = (pts, u, v) => {
-    let d = 1e9;
+    let d = 1e9,
+      d2 = 1e18;
     for (let i = 1; i < pts.length; i++) {
       const [au, av] = pts[i - 1],
         [bu, bv] = pts[i],
         du = bu - au,
         dv = bv - av,
         l2 = du * du + dv * dv,
-        t = l2 ? clamp(((u - au) * du + (v - av) * dv) / l2, 0, 1) : 0;
-      d = Math.min(d, Math.hypot(u - au - t * du, v - av - t * dv));
+        t = l2 ? clamp(((u - au) * du + (v - av) * dv) / l2, 0, 1) : 0,
+        eu = u - au - t * du,
+        ev = v - av - t * dv;
+      if (eu * eu + ev * ev > d2) continue; // (plainly farther: no need for the slow exact distance)
+      d = Math.min(d, Math.hypot(eu, ev));
+      d2 = d * d * (1 + 1e-12);
     }
     return d;
   };

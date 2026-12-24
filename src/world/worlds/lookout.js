@@ -240,7 +240,7 @@
   const CREST = x => lerp(CREST0(x), Math.max(brS(BRD.crest, aOf(x)), 300) + 14 - 616, wReal(x));
   const crestY = x => 616 + CREST(x);
   const RZ0 = rimRaw(0),
-    rimZ = x => lerp(rimRaw(x), RZ0, smooth(80, 40, Math.abs(x))); // the brow runs straight and square to the ramp for 40 m either side of launch
+    rimZ = U.memo(x => lerp(rimRaw(x), RZ0, smooth(80, 40, Math.abs(x)))); // the brow runs straight and square to the ramp for 40 m either side of launch
   // Scenic Hwy along the west brow. ("the road should be right behind the launch ... about 10 feet [of grass] and then the
   // road"): along the launch stretch it runs 27.5 m back from the brow (its edge 6 m behind the ramp top), easing back out to 110 m beyond.
   // roadZ0 is the old line: the seeded house draws still use it so every later draw stays the same.
@@ -328,8 +328,12 @@
   const halfW0 = u => lerp(76, 61, clamp((u + 305) / 610, 0, 1)); // (the old field's half width: still shapes the slope's foot, footR)
   const LZL = SW.lookoutLZ,
     halfW = LZL.halfW; // (the field, its buildings and woods laid out from the owner's satellite photo: lookout-lz.js)
+  // How far out from the middle of the field: 1 on its edge, 2 at twice that. "Far away" (LZ_FAR) is all anyone asks beyond 4, so the slow
+  // powers are left out there; keep LZ_FAR above every number lzM is compared with.
+  const LZ_FAR = 4;
   const lzM = (x, z) => {
     const [u, v] = lzUV(x, z);
+    if (Math.abs(u) > 305 * LZ_FAR || Math.abs(v) > halfW(u) * LZ_FAR) return LZ_FAR;
     return Math.pow(Math.pow(Math.abs(u) / 305, 6) + Math.pow(Math.abs(v) / halfW(u), 6), 1 / 6);
   };
   // The slope meets the valley floor 400 m (a quarter mile) short of the LZ's mountain edge, then it is flat to the LZ. Below the cliff the
@@ -463,22 +467,13 @@
     [1200, 255],
     [1600, 209]
   ]); // notch floor: only ever cuts, never fills
-  const BGS = [],
-    BGH = new Map();
+  const BGS = []; // the road as a point every 6 m, s = metres along it
   for (let q = 0; q <= BG.length; q += 6) {
-    const p = BG.atS(q),
-      o = { x: p.x, z: p.z, s: q },
-      k = Math.floor(p.x / 40) + ',' + Math.floor(p.z / 40);
-    BGS.push(o);
-    if (!BGH.has(k)) BGH.set(k, []);
-    BGH.get(k).push(o);
+    const p = BG.atS(q);
+    BGS.push({ x: p.x, z: p.z, s: q });
   }
-  const BGW = new Map(); // coarse 420 m cells: lets the bench under the road find the road from up to 420 m away (see benchDist)
-  for (const o of BGS) {
-    const k = Math.floor(o.x / 420) + ',' + Math.floor(o.z / 420);
-    if (!BGW.has(k)) BGW.set(k, []);
-    BGW.get(k).push(o);
-  }
+  const BGH = U.pointGrid(BGS, 40),
+    BGW = U.pointGrid(BGS, 420); // coarse cells: the bench under the road finds the road from up to 420 m away (see benchDist)
   /* Cabins and tiny homes along Burkhalter Gap Rd (from the owner's satellite photo of the slope below launch): groups of rental
      cabins, tiny homes and treehouses beside the road, each a semi-reliable house thermal (strongest at the southern cabins). The photo is at
      the same 0.62 m a pixel as the LZ photo; each group sits as far along the game's road from where it passes launch as it does on the photo
@@ -618,43 +613,19 @@
     // [distance to the road, nearest road point], exact out to 420 m
     let d = 1e9,
       bo = null;
-    const i = Math.floor(x / 420),
-      j = Math.floor(z / 420);
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) {
-        const c = BGW.get(i + a + ',' + (j + b));
-        if (c)
-          for (const o of c) {
-            const e = (o.x - x) ** 2 + (o.z - z) ** 2;
-            if (e < d) {
-              d = e;
-              bo = o;
-            }
-          }
+    for (const o of BGW.near(x, z)) {
+      const e = (o.x - x) ** 2 + (o.z - z) ** 2;
+      if (e < d) {
+        d = e;
+        bo = o;
       }
+    }
     return [Math.sqrt(d), bo];
   }
   function roadDist(x, z) {
     // [distance to Burkhalter Gap Rd, arc length of nearest point]
-    let d = 1e9,
-      sn = 0,
-      bo = null;
-    const i = Math.floor(x / 40),
-      j = Math.floor(z / 40);
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) {
-        const c = BGH.get(i + a + ',' + (j + b));
-        if (c)
-          for (const o of c) {
-            const e = Math.hypot(o.x - x, o.z - z);
-            if (e < d) {
-              d = e;
-              sn = o.s;
-              bo = o;
-            }
-          }
-      }
-    return [d, sn, bo];
+    const { d, p } = U.nearestOf(BGH.near(x, z), x, z);
+    return [d, p ? p.s : 0, p];
   }
   // Foothill "dragon tail" past the LZ: runs along the LZ's long axis. Summits (above valley floor): ~200 ft at the south tail end,
   // ~700 ft directly ahead of launch (bulldozed red-clay top like a construction site), growing to ~1,050 ft at the north end.
@@ -855,7 +826,7 @@
     for (const [a, b] of G) if (x > a - 40 && x < b + 40) k = Math.min(k, 1 - smooth(a - 30, a + 10, x) * smooth(b + 30, b - 10, x));
     return k;
   };
-  const nearK = x => (Math.abs(x) > 1900 ? 1 : gapIn(x, NEAR_GAPS));
+  const nearK = U.memo(x => (Math.abs(x) > 1900 ? 1 : gapIn(x, NEAR_GAPS)));
   // The paraglider slope (launch site, 2026-12-18; buildLaunchSite): right of the ramp the brow is a grass slope, no rock face, no trees.
   const PG = { a: 22, b: 40 }; // x from .. to (the ramp's front edge is at 17)
   // ("it should just be that small grassy slope to the side of the ramp. It should not have an effect on the ridgeline around it"):
@@ -911,7 +882,7 @@
     return lerp(CL[arr][i], CL[arr][i + 1], f - i);
   };
   // (none where a dem set gives the real brow: Cloudland)
-  const cliffK = x => (Math.abs(x) <= WALL.x || x <= CL.x0 || x >= CL.x1 ? 0 : clAt('k', x) * (1 - demX(x)));
+  const cliffK = U.memo(x => (Math.abs(x) <= WALL.x || x <= CL.x0 || x >= CL.x1 ? 0 : clAt('k', x) * (1 - demX(x))));
   SW.lookoutCliff = {
     get CL() {
       if (!CL.k) clTable();

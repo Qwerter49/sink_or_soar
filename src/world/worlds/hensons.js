@@ -204,7 +204,7 @@
   ]);
   const rimRaw = x => BROWT(x) + 22,
     RZ0 = 12;
-  const rimZ = x => lerp(rimRaw(x), RZ0, smooth(90, 40, Math.abs(x)));
+  const rimZ = U.memo(x => lerp(rimRaw(x), RZ0, smooth(90, 40, Math.abs(x))));
   const GAP = { x0: 1150, x1: 2000 }; // Henson Gap: the notch north-east of the ramp (Henson Gap Rd climbs through it)
   // The stretch of ridge that works (much smaller than Lookout): full from 1.2 km south-west to 0.9 km north-east of launch, then gone.
   let RLk = null; // this build's terrain ridge lift (ridge-lift.js), for turbAt
@@ -361,36 +361,18 @@
     ],
     20
   );
-  const segs = []; // road points for distance queries (40 m cells)
-  const RH = new Map();
+  const segs = []; // the roads as a point every 6 m, w = road width
   for (const [P, w] of [
     [HGR, 6],
     [LANE, 5],
     [DAVIS, 5]
   ])
     for (let q = 0; q <= P.length; q += 6) {
-      const p = P.atS(q),
-        o = { x: p.x, z: p.z, w },
-        k = Math.floor(p.x / 40) + ',' + Math.floor(p.z / 40);
-      if (!RH.has(k)) RH.set(k, []);
-      RH.get(k).push(o);
-      segs.push(o);
+      const p = P.atS(q);
+      segs.push({ x: p.x, z: p.z, w });
     }
-  function roadDist(x, z) {
-    let d = 1e9;
-    const i = Math.floor(x / 40),
-      j = Math.floor(z / 40);
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) {
-        const c = RH.get(i + a + ',' + (j + b));
-        if (c)
-          for (const o of c) {
-            const e = Math.hypot(o.x - x, o.z - z);
-            if (e < d) d = e;
-          }
-      }
-    return d;
-  }
+  const RH = U.pointGrid(segs, 40);
+  const roadDist = (x, z) => U.nearestOf(RH.near(x, z), x, z).d; // metres to the nearest road, right up to 40 m (1e9 far from any)
 
   /* ---- Ground ---- */
   function height(x, z) {
