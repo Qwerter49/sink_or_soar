@@ -68,7 +68,7 @@ function launchWindGrade() {
   return [f < 12 ? 'STRAIGHT IN · GOOD' : 'GOOD', true];
 }
 /* Nose and wing on the run: the airflow over the wing (run speed + headwind) lifts the nose; holding the bar pulled in a little
-     keeps it level. Too little and the nose pops up; too much just holds it low (it no longer noses in). A crosswind lifts a wing; lean against it.
+     keeps it level. Too little and the nose pops up; too much just holds it low (it never noses in). A crosswind lifts a wing; lean against it.
      S.lA = nose angle above the launch attitude (deg), S.lB = bank (deg, + = right wing down). Returns false if the launch is blown. */
 // How strong the launch wind is for the launch technique (0 calm .. 1 strong): the day's wind level, or a gust.
 const launchWK = () => Math.max([0, 0.1, 0.4, 0.8, 1][wind.level] || 0, U.smooth(3, 7, LW.speed));

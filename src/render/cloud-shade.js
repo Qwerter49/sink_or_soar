@@ -2,8 +2,7 @@
    surface shaders (a world-space test per pixel), so the shadow lies on whatever is there instead of on a draped mesh that the canopy hides.
    A world fills the shadow list each frame with set(list); the nearest N are used. Materials opt in with add(material).
    Uses: util/util.js, world/engine-world.js, THREE (three.js r128, loaded from index.html).
-   Used by: world/engine-world.js, world/canopy.js, world/worlds/lookout.js, world/worlds/hensons.js, world/worlds/milk-run.js,
-     render/gfx.js.
+   Used by: world/engine-world.js, world/canopy.js, world/worlds/lookout.js, world/worlds/hensons.js, render/gfx.js.
 */
 (function () {
   'use strict';
@@ -41,7 +40,7 @@ float csShade(vec2 p) {
   }
   const base = THREE.Material.prototype.onBeforeCompile;
   function add(m) {
-    if (!m || m.userData.cloudShade || !SW.FEAT.cloudShadows) return m; // the phone build has no cloud shadows (2026-12-14 lag pass: ~13% of the frame)
+    if (!m || m.userData.cloudShade || !SW.FEAT.cloudShadows) return m; // the phone build has no cloud shadows (~13% of the frame)
     m.userData.cloudShade = true;
     m.needsUpdate = true;
     const prev = m.onBeforeCompile !== base ? m.onBeforeCompile : null,

@@ -1,47 +1,23 @@
 /* Free-flight scoring for Lookout. Proximity does not count here. Points, most to least:
      airtime (10 per second in the air), height gained above launch (3 per m, best reached), distance flown (0.3 per m of track),
-     furthest from launch (0.5 per m, straight line), closed triangles (1,000 + 0.5 per m of perimeter each),
+     furthest from launch (0.5 per m, straight line), the biggest closed triangle (1,000 + 1 per m of perimeter),
      spot landing (up to 1,000 at the bullseye, fading out ~45 m away), a good landing (perfect 600, firm 300, ran it out 200),
      loops 100, barrel rolls 60 and wingovers 40 each. A crash keeps the flight points but scores nothing for the landing.
    Lookout cross-country  scores turnpoints (2,500 each) and goal (5,000).
-   Scoring audit ("nothing can be abused to score disproportionately high"):
-   - Cross-country now scores the task, not the wandering: task distance made good (0.3 per m, the same distance the standings use),
-     a speed bonus in goal (1,500 at the task's reference time, up to 3,000), placing 1,000 per pilot beaten, and a smaller landing
-     (spot up to 300, perfect 300). Height gained, distance flown (odometer, counted circling), furthest out and triangles are gone from
-     XC: they paid slow pilots who circled more than the winners. Positive landing points (max 600) can never lift you over a pilot who
-     placed ahead (1,000 a place). A crash that injures you (youInjured, as the other pilots) scores nothing.
-   - Free flight: only your biggest closed triangle scores (1,000 + 1 per m); before, flying the smallest legal triangle over and over
-     paid 1,750 every couple of minutes.
+   Rules that keep the points fair:
+   - Cross-country scores the task, not the wandering: task distance made good (0.3 per m, the same distance the standings use), a speed
+     bonus in goal (1,500 at the task's reference time, up to 3,000), 1,000 per pilot beaten, and a smaller landing (spot up to 300,
+     perfect 300), so landing points (max 600) can never lift you over a pilot who placed ahead. No points for height gained, distance
+     flown, furthest out or triangles. A crash that injures you (youInjured, as the other pilots) scores nothing.
+   - Free flight: only your biggest closed triangle scores (1,000 + 1 per m).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/run-state.js, sim/flight-state.js, ui/settings.js, app/shared.js, audio/audio.js, world/worlds/milk-run.js, util/util.js,
+   Uses: app/run-state.js, sim/flight-state.js, ui/settings.js, app/shared.js, audio/audio.js, util/util.js,
      modes/xc.js, render/glider-model.js, modes/rivals.js, sim/scoring.js.
    Used by: modes/rivals.js, app/run-state.js, sim/flight.js, sim/tricks.js, sim/scoring.js, ui/hud.js, ui/menus.js, dev/dev-tools.js.
 */
 'use strict';
 const ffOn = () => (mode === 'free' || xcMode()) && (worldKey === 'lookout' || worldKey === 'hensons'); // (Henson's Gap scores like Lookout)
-const FF = {
-  air: 0,
-  gain: 0,
-  dist: 0,
-  far: 0,
-  tris: [],
-  loops: 0,
-  rolls: 0,
-  wos: 0,
-  spot: 0,
-  spotD: null,
-  landPts: 0,
-  landKind: null,
-  tps: 0,
-  goal: false,
-  y0: 0,
-  x0: 0,
-  z0: 0,
-  lx: 0,
-  lz: 0,
-  track: [],
-  triFrom: 0
-};
+const FF = {}; // this flight's tallies (ffReset lists them)
 const FF_PTS = {
   crash: { whack: -750, lawndart: -1500 },
   tp: 2500,
@@ -64,28 +40,13 @@ const FF_PTS = {
   land: { perfect: 600, firm: 300, runout: 200 }
 };
 function ffReset() {
-  Object.assign(FF, {
-    air: 0,
-    gain: 0,
-    dist: 0,
-    far: 0,
-    tris: [],
-    loops: 0,
-    rolls: 0,
-    wos: 0,
-    spot: 0,
-    spotD: null,
-    landPts: 0,
-    landKind: null,
-    tps: 0,
-    goal: false,
-    track: [],
-    triFrom: 0
-  });
-  FF.y0 = S.pos.y;
-  FF.x0 = FF.lx = S.pos.x;
-  FF.z0 = FF.lz = S.pos.z;
+  const { x, y, z } = S.pos;
+  Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0 });
+  Object.assign(FF, { spot: 0, spotD: null, landPts: 0, landKind: null }); // the landing: points and metres from the bullseye
+  Object.assign(FF, { tps: 0, goal: false, track: [], triFrom: 0 }); // turnpoints made, in goal; the track and where this triangle began
+  Object.assign(FF, { x0: x, y0: y, z0: z, lx: x, lz: z }); // where the flight began, and the last point the distance was counted to
 }
+ffReset();
 /* Triangles: the track is kept as points every 60 m. When it comes back within 250 m of where the current attempt started, the attempt
      is checked: the best triangle on it (start, the point furthest from start, the point furthest off that line) must have a perimeter of
      at least 1.5 km and no leg under 20% of it. Each closed triangle starts a new attempt. */

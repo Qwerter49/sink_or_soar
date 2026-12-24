@@ -7,8 +7,7 @@
 /* ---------- Streamers ----------
      Calm: the ribbon hangs. The stronger the wind the flatter it flies (level at about 15 mph); it points the way the air moves and
      flutters faster in a gust, so a cross or a lull can be seen before you go.
-: what used to be the "windsock" is a streamer, half its old size, and on a ramp there are two, one at each side of
-     the ramp just past the red line, standing on the ground (the old one stood 6 m ahead of the pilot, over the drop). */
+     On a ramp there are two, one at each side of the ramp just past the red line, standing on the ground. */
 const STREAM_K = 0.5,
   STREAM_N = 12,
   STREAM_LEN = 3.6 * STREAM_K,
@@ -23,14 +22,9 @@ function makeStreamer() {
   g.add(pole); // (60 cm into the ground: no gap under it on a slope)
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array((STREAM_N + 1) * 2 * 3), 3));
-  {
-    const idx = [];
-    for (let i = 0; i < STREAM_N; i++) {
-      const a = i * 2;
-      idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-    geo.setIndex(idx);
-  }
+  const idx = [];
+  for (let i = 0; i < STREAM_N * 2; i += 2) idx.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+  geo.setIndex(idx);
   const rib = new THREE.Mesh(geo, streamMat);
   rib.frustumCulled = false;
   g.add(rib);
@@ -39,9 +33,9 @@ function makeStreamer() {
 }
 const streamers = [makeStreamer(), makeStreamer(), makeStreamer()]; // (the third: world.launchStreamers, e.g. Lookout's paraglider slope)
 /* ---------- The launch windsock ----------
-: a big sock to the left of and behind the launching pilot, about half way up the ramp, that shows the big movements of
-     the launch wind: it follows the wind with a lot of inertia (about 2 s), so it shows the cycles and the general direction, not each flutter.
-     Same sock as the LZ's (5 orange/white bands, straight out at 15 kt, half way up by ~5 kt). Only on ramp worlds (world.ramp). */
+     A big sock to the left of and behind the launching pilot, about half way up the ramp: it follows the launch wind with a lot of inertia
+     (about 2 s), so it shows the cycles and the general direction, not each flutter. Same sock as the LZ's (5 orange/white bands, straight
+     out at 15 kt, half way up by ~5 kt). Only on ramp worlds (world.ramp). */
 const SOCK_POLE = 8.5,
   SOCK_K = 1.3;
 const sockGrp = new THREE.Group(),
@@ -89,10 +83,8 @@ let sockSock = null;
   geo.translate(0, 0, 2.3); // mouth at the pole, tip downwind (+z)
   sockSock = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(cv), side: THREE.DoubleSide }));
   const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 6, 18), metal);
-  // ("the big O is always standing up ... an O on a pivoting pole with a windsock around it"): the hoop only turns on the pole; the
-  // cloth hangs from the top of the hoop and is what droops in light wind.
-  // ("in no wind the cloth sock should still be fully connected to the O ring"): the cloth is bent, not swung: its mouth stays on
-  // the ring and each ring of the cloth further back bends down a little more (sockBend, every frame).
+  // The hoop only turns on the pole; the cloth is what droops in light wind. It is bent, not swung: its mouth stays on the ring and each ring
+  // of the cloth further back bends down a little more (sockBend, every frame).
   sockBase = geo.attributes.position.array.slice();
   sockPivot.position.y = SOCK_POLE - 0.4;
   sockPivot.scale.setScalar(SOCK_K);
@@ -150,8 +142,7 @@ function placeStreamer() {
 const _sd = new V3(),
   _sp = new V3(),
   _sw = new V3(),
-  _st = new V3(),
-  V3UP = new V3(0, 1, 0);
+  _st = new V3();
 function updateStreamer(t) {
   const spd = LW.speed,
     mph = spd * 2.237;
@@ -164,7 +155,7 @@ function updateStreamer(t) {
   _sw
     .copy(_sp)
     .multiplyScalar(1 - st)
-    .addScaledVector(V3UP, st)
+    .addScaledVector(AY, st)
     .normalize(); // ribbon width: across when hanging, upright when flying
   const seg = STREAM_LEN / STREAM_N,
     f = 5 + spd * 1.6,

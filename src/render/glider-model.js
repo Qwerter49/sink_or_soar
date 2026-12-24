@@ -87,22 +87,21 @@ const UPRIGHT_DROP = 0.2, // m: how much lower the upright pilot hangs (8 in)
   FIGURE = new THREE.Group();
 FIGURE.name = 'figure';
 let hangDrop = 0; // m: the drop right now (0 prone .. UPRIGHT_DROP upright)
-const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], up: 1, ph: 0, air: 0, lastT: 0, lp: new V3(), on: 0, lift: 0, liftS: 0 }; // (Build 468)
+const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], ph: 0, lastT: 0, lp: new V3(), on: 0, lift: 0, liftS: 0 }; // your pilot's legs (poseLegs)
 const FRAME = {}; // the control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR
-// Helmet cam: you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay ("add
-// the arms back in"): in the helmet cam they reach from shoulders just under the eye to the base tube (see updatePilot).
+// Helmet cam: you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay (updatePilot).
 function setPilotSelfVisible(v) {
   body.visible = v;
   if (strap) strap.visible = v;
   for (const a of arms) a.arm.visible = a.hand.visible = true;
 }
-/* Where the prone pilot's eye is, in the glider's frame ("helmet cam is too far back"). At neutral bar it sits a little
-     behind the base tube (0.2 m); pulling in slides it forward past the bar (past it at ~1/3 pull-in, 0.43 m past at full;: 30% less travel); pushing out
-     slides it back, as the body swings on the hang strap. Sideways it follows the weight shift. Scales with the glider's control frame. */
+/* Where the prone pilot's eye is, in the glider's frame. At neutral bar it sits a little behind the base tube; pulling in slides it forward
+     past the bar, pushing out slides it back, as the body swings on the hang strap. Sideways it follows the weight shift. Scales with the
+     glider's control frame. */
 function helmetEyeLocal(out) {
   const p = (S.eyeP != null ? S.eyeP : input.pitch || 0) * (S.pose || 0),
     barZ = -1.05 * rig.scale.z;
-  return out.set(body.position.x, -1.3, barZ + 0.45 + 0.065 - (p > 0 ? 0.6 * p : 0.3 * p)); // (+0.065: the eye 2.5 in further back, the owner Build 438)
+  return out.set(body.position.x, -1.3, barZ + 0.45 + 0.065 - (p > 0 ? 0.6 * p : 0.3 * p));
 }
 (() => {
   const NS = 12,
@@ -243,12 +242,10 @@ function helmetEyeLocal(out) {
     arms.push({ arm, hand, sd });
   }
 })();
-/* Legs ("The legs should pop out of the front of the harness which should drag behind the pilot. When you
-     transition the legs should go into the harness. This should be for launch and landing"). From S.pose alone (0 upright .. 1 prone), so
-     the highlight reel, which replays S.pose, shows them too: upright the legs are out of the front of the harness and the boot hangs back
-     behind them; going prone the legs fold back into the boot as it swings up into line. On the ground they run in step with how fast the
-     pilot really moves (the hang point's own speed over the ground, so no sliding feet); in the air they hang a little forward.
-     Drawing only: nothing here touches the flying. */
+/* Legs, for launch and landing. From S.pose alone (0 upright .. 1 prone), so the highlight reel, which replays S.pose, shows them too:
+     upright the legs are out of the front of the harness and the boot hangs back behind them; going prone the legs fold back into the boot as
+     it swings up into line. On the ground they run in step with how fast the hang point really moves (no sliding feet); in the air they hang
+     a little forward. Drawing only: nothing here touches the flying. */
 const _H = new V3(),
   _K = new V3(),
   _F = new V3(),
@@ -305,7 +302,6 @@ function drawnGround(x, z) {
   return d > g ? d : g;
 }
 function poseLegs(t) {
-  if (!LEGS.g) return;
   LEGS.lift = 0;
   const dt = LEGS.lastT ? clamp(t - LEGS.lastT, 0, 0.1) : 0;
   LEGS.lastT = t;
@@ -491,14 +487,13 @@ function makeRival(i) {
   poseRivalPilot(m, 0, 0, 0, 0); // prone to start
   return m;
 }
-/* The other pilots' bodies (SOS-176: "stand them up"): the same pose as yours where it is cheap. up: 0 prone .. 1 standing upright
+/* The other pilots' bodies: the same pose as yours where it is cheap. up: 0 prone .. 1 standing upright
    (src/modes/rivals.js pose eases it: standing while they wait, walk up and run, swinging prone after take-off, upright again on final
    and landed). pitch: the glider's pitch (rad, nose up > 0), which the hanging pilot cancels so they hang plumb, as you do on the ramp.
    sp: their speed over the ground (m/s) for the stride. Legs as in poseLegs, but with no fitting to the ground (their hang point is held
    2.7 m over it while they stand, which puts the soles on it). Prone, with nothing changing, nothing is redone. Drawing only. */
 function poseRivalPilot(m, up, pitch, sp, dt) {
   const P = m.userData.pilot;
-  if (!P) return;
   const u = 1 - U.smooth(0.08, 0.75, 1 - up), // legs out (as in poseLegs, from pose = 1 - up)
     key = up < 0.001 ? 'prone' : up > 0.999 && sp < 0.05 ? 'stand' + pitch.toFixed(3) : '';
   if (key && P.key === key) return; // (prone, or standing still, and already drawn so: a field of waiting pilots costs nothing)

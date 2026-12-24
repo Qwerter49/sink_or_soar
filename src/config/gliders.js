@@ -10,8 +10,7 @@
      through Wills Wing's two published polar points (V1/V2 in fpm @ mph, the "Falcon" row for the Falcon 4 and the "Sport 2" row for the
      Sport 3, which has no polar row of its own yet).  sink(v) = pa/v + pb*v^3   (induced + parasite).  Drag is taken straight from that curve,
      so steady glide angle at any speed is exactly sink/speed.  The bar commands airspeed (push out = slow, pull in = fast) and the nose
-     follows: faster than commanded = zoom climb, slower = dive.  Loops are possible but hard (they need near top speed and a firm pull),
-     wingovers can go nearly inverted with enough speed, and there are no barrel rolls. */
+     follows: faster than commanded = zoom climb, slower = dive. */
 const MPHs = 0.44704,
   FPMs = 0.00508,
   KPH = 1 / 3.6;
@@ -52,8 +51,6 @@ const fitPolar = (v1, s1, v2, s2) => {
      ldK 0.75-1.1           how deep the dive off the ramp is.
    VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG.
    The Stunt Wing (arcade: true) uses its own simpler model; only vStall, vRecover, runSpeed, turn, ldK, arcLD and the VG fields apply. */
-// hardBank: the most bank full roll reaches at speed, gentler down the range (RX 135, Sport 3 115, Falcon slips at 62;
-// the Stunt Wing keeps its own arcade bank). src/sim/flight.js bankCap.
 const GLIDERS = {
   // Stunt wing VG: its stock setup is FULL VG and it launches at full (src/sim/vg.js).
   stunt: {
@@ -228,7 +225,7 @@ function setMinSink(g, target) {
   g.pb = (s2 - g.pa / v2) / (v2 * v2 * v2);
   derivePolar(g);
 }
-setMinSink(GLIDERS.sport, 272 * FPMs); // the polar minimum sits a bit below the vario reading: in the sim the wing flies a little off min-sink speed, so 272 reads ~280
+setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little off min-sink speed, so 272 reads ~280 on the vario)
 /* The Falcon flies almost exactly like the Sport 3 with its VG loose: it takes the Sport's flight numbers and the loose-VG
      trim (20 mph) and near-stall bands from src/sim/vg.js. Its own published specs stay in pub for the spec readout. */
 (() => {

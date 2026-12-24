@@ -231,7 +231,7 @@ void main() {
     const high = X.quality === 'high';
     SHARED.uBump.value = high ? 1 : 0;
     if (E.renderer) {
-      E.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? (MOBILE ? 1.5 : 1.5) : 1));
+      E.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1));
       E.renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
     const ms = high ? 2048 : 1024;

@@ -29,9 +29,8 @@ function awardWingover(chain) {
   if (ffOn()) ffTrick('wingover', chain);
   else award(chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER', 300 + 100 * Math.min(chain - 1, 5), 0.5);
 }
-/* Freestyle repeats (scoring audit, 2026-12-18): the same trick again in one combo is worth less each time (x0.8, down to x0.2), and
-     raises the multiplier less, so an endless wingover chain in ridge lift no longer piles up at x10. Mixing tricks and swoops pays.
-     The count starts over when the combo banks or is lost (bankCombo / crash, src/sim/scoring.js). */
+/* Freestyle repeats: the same trick again in one combo is worth less each time (x0.8, down to x0.2), and raises the multiplier less, so
+     mixing tricks and swoops pays. The count starts over when the combo banks or is lost (bankCombo / crash, src/sim/scoring.js). */
 let trickReps = {};
 function award(name, pts, multUp) {
   if (freestyle()) {

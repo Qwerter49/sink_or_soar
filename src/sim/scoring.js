@@ -137,7 +137,7 @@ function canLand() {
   return landingOk(); // upright and flared on time (src/sim/landing.js)
 }
 /* The result screen, ms after the touchdown or crash. On a cross-country day with other pilots the rest of the day is flown out first (it
-     decides your placing); that now starts right away, a slice a frame (SW.rivals.flyOut), instead of freezing the game once the screen is due. */
+     decides your placing), right away and a slice a frame (SW.rivals.flyOut), so the game never freezes. */
 function resultAfter(kind, ms, lost) {
   const t0 = performance.now(),
     go = () => setTimeout(() => showResult(kind, lost), Math.max(0, ms - (performance.now() - t0)));
@@ -163,7 +163,6 @@ function land() {
   showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : 'LANDED', 'trick');
   beep(660, 0.12, 0.12);
   setTimeout(() => beep(990, 0.18, 0.12), 120);
-  // (no "watch the others" pause and prompt, and the result comes up quickly: "far too long a delay after landing".)
   if (!wasFinished) resultAfter(xcMode() ? 'xc' : racing() ? 'landed' : 'end', 450);
 }
 let startBeep = 0;
