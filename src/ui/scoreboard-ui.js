@@ -35,7 +35,7 @@ function postRun(kind, final, total) {
     if (r.posted) resBoard.textContent = 'Posted to the scoreboard.';
   });
 }
-/* ---------- MY BESTS (Friends release Phase 5) ----------
+/* ---------- MY BESTS ----------
      Two tabs (Lookout, Henson's), one list grouped by flight type. Rows come from the saved bests (store 'best.<world>.<mode>[.v2]',
      date 'bestdate.<...>', track 'track.best.<...>'); tasks never flown are not listed. Tap a row for its flight analysis. */
 let boardWorld = worldKey;
@@ -50,7 +50,6 @@ const BEST_GROUPS = [
   ['Open tasks', SW.OPEN],
   ['Competition', ['comp', 'comps']]
 ];
-// (bestSuffix: menus.js, next to bestKey)
 function renderBoard() {
   if (boardEl.hidden) return;
   boardList.innerHTML = '';
@@ -58,33 +57,34 @@ function renderBoard() {
   BEST_GROUPS.forEach(([title, modes]) => {
     const rows = modes
       .map(m => {
-        const k = `best.${boardWorld}.${m}${bestSuffix(boardWorld, m)}`,
+        const k = `best.${boardWorld}.${m}${bestSuffix(m)}`,
           v = parseFloat(store.get(k));
         return isFinite(v) && v > 0 ? { m, k, v, d: store.get('date.' + k) } : null;
       })
       .filter(Boolean);
     if (!rows.length) return;
     any = true;
-    const h = document.createElement('li');
-    h.className = 'grp';
-    h.textContent = title;
-    boardList.append(h);
+    boardList.append(note('grp', title));
     rows.forEach(r => {
       const li = document.createElement('li'),
         t = store.get('track.' + r.k),
         tr = t ? SW.analysis.unpack(t) : null;
-      li.append(cell(MODE_NAME(r.m), 'cs'), cell(fmtN(r.v), 'sc'), cell(r.d || '', 'tm'));
-      if (tr) li.append(analBtn(() => SW.analysis.openSaved(tr, [], 'board')));
+      li.append(span('cs', MODE_NAME(r.m)), span('sc', fmtN(r.v)), span('tm', r.d || ''));
+      if (tr) li.append(analBtn(() => SW.analysis.openSaved(tr, 'board')));
       boardList.append(li);
     });
   });
   if (!any) {
-    const li = document.createElement('li');
-    li.className = 'empty';
-    li.textContent = `No flights saved at ${SW.worlds[boardWorld].name} yet. Fly one and your best shows here.`;
-    boardList.append(li);
+    boardList.append(note('empty', `No flights saved at ${SW.worlds[boardWorld].name} yet. Fly one and your best shows here.`));
   }
   boardNote.textContent = 'Saved on this device only.';
+}
+// A list line that is only words: a group's title, or the empty list's.
+function note(cls, text) {
+  const li = document.createElement('li');
+  li.className = cls;
+  li.textContent = text;
+  return li;
 }
 function analBtn(go) {
   const b = document.createElement('button');
@@ -96,12 +96,6 @@ function analBtn(go) {
   }
   b.addEventListener('click', () => ensureWorld(go)); // (phones: the site is loaded first if no flight has done that yet)
   return b;
-}
-function cell(text, cls) {
-  const s = document.createElement('span');
-  s.className = cls;
-  s.textContent = text;
-  return s;
 }
 const boardWorldList = () =>
   Object.values(SW.worlds)
@@ -116,9 +110,7 @@ function openBoard(from) {
   boardEl.hidden = false;
   $(from).hidden = true;
   boardWorld = SW.worlds[worldKey] && boardWorldList().some(w => w.key === worldKey) ? worldKey : 'lookout';
-  $('boardWorlds')
-    .querySelectorAll('[role=radio]')
-    .forEach(x => x.setAttribute('aria-checked', String(x.dataset.bworld === boardWorld)));
+  checkRadio($('boardWorlds'), 'bworld', boardWorld);
   renderBoard();
   $('btnBoardClose').focus();
 }
@@ -168,7 +160,7 @@ function beginCountdown() {
   stillMenu.wake(); // phones: the frame loop stood still on the menu
   hintShown = false; // stand at the start; a tap starts the run (src/sim/launch.js)
   beep(520, 0.1, 0.12);
-  if (SW.towOn && SW.towOn() && !SW._towing && typeof startAirborne === 'function') {
+  if (SW.towOn() && !SW._towing) {
     SW._towing = true;
     try {
       startAirborne('l2000');
@@ -191,13 +183,18 @@ $('btnAgain').addEventListener('click', () => {
   if (isComp()) compNextDay(beginCountdown);
   else beginCountdown();
 });
-$('btnMenu').addEventListener('click', () => {
+// Back to the home page from a flight (pause menu) or its result.
+function toMenu() {
   result.hidden = true;
+  pauseMenu.hidden = true;
+  hud.hidden = true;
   menu.hidden = false;
   menuPage('home');
   state = 'menu';
   resetRun();
-});
+}
+$('btnMenu').addEventListener('click', toMenu);
+$('btnQuit').addEventListener('click', toMenu);
 function togglePause() {
   if (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch') {
     prevState = state;
@@ -227,14 +224,6 @@ $('btnEnd').addEventListener('click', () => {
   bankCombo();
   state = 'ended';
   showResult('end');
-});
-$('btnQuit').addEventListener('click', () => {
-  pauseMenu.hidden = true;
-  hud.hidden = true;
-  menu.hidden = false;
-  menuPage('home');
-  state = 'menu';
-  resetRun();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch')) togglePause();

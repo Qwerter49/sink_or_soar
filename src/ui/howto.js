@@ -1,5 +1,5 @@
 'use strict';
-/* HOW TO FLY (friends release, Phase 4): one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
+/* HOW TO FLY: one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
    The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')).
    Uses: nothing from the other game files. (The STEERING switch it describes is src/input/steering.js.)
    Used by: nothing calls into it; it hooks its own HOW TO FLY buttons (home screen, pause menu, crash result).
@@ -129,7 +129,6 @@
     document.getElementById('howto').hidden = true;
     if (from) document.getElementById(from).hidden = false;
   });
-  document.getElementById('btnHowHome').addEventListener('click', () => window.openHowTo());
-  document.getElementById('btnHowPause').addEventListener('click', () => window.openHowTo());
+  for (const id of ['btnHowHome', 'btnHowPause']) document.getElementById(id).addEventListener('click', () => window.openHowTo());
   document.getElementById('btnHowRes').addEventListener('click', () => window.openHowTo(window.__howCrash || 'landing'));
 })();

@@ -282,7 +282,7 @@
    Read once at start, so a change takes a reload. */
 (() => {
   let pick = null;
-  /* DEV graphics levels ("add the other graphics options to dev for phone I want to see how it runs"): DEV > GRAPHICS LEVEL
+  /* DEV graphics levels: DEV > GRAPHICS LEVEL
      stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx) and reloads. While one is picked, groundhorny.gfxBoot = 'pending' from the
      start of each load until 15 s of flying (src/dev/dev-screen.js clears it). A load that never got there (the browser crashed or the page
      died) finds it still pending and goes back to this device's normal pick, so a level that kills the phone can't get stuck. */
@@ -326,7 +326,7 @@
 <style>html.sw-phone .pick:has(#quality){display:none}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
-<script>/* DEV level PC HIGH + EFFECTS only (Build 465): three.js's post-processing scripts for the glow and colour pass (src/render/gfx.js),
+<script>/* DEV level PC HIGH + EFFECTS only: three.js's post-processing scripts for the glow and colour pass (src/render/gfx.js),
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
