@@ -1,9 +1,9 @@
-/* Main loop frame(): the per-frame update order (docs/PHYSICS.md section 1) and the SW.game debug/test handle.
+/* Main loop frame(): the per-frame update order (docs/PHYSICS.md section 1).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, sim/flight-state.js, app/run-state.js, input/devices.js, sim/wind.js, audio/audio.js, ui/menus.js, ui/hud.js,
      sim/flight.js, sim/collision.js, sim/scoring.js, ui/scoreboard-ui.js, render/glider-model.js, input/input-state.js, modes/rivals.js,
      util/util.js, render/camera.js, render/gfx.js, modes/xc.js, config/gliders.js.
-   Used by: nothing calls into it; it starts the frame loop. SW.game is the handle the tests use.
+   Used by: nothing calls into it; it starts the frame loop.
 */
 'use strict';
 /* ---------- Main loop ---------- */
@@ -94,52 +94,3 @@ resetRun();
 refreshMenu();
 $('loading').hidden = true;
 requestAnimationFrame(frame);
-SW.game = {
-  turb,
-  WLEVELS,
-  get GL() {
-    return GL;
-  },
-  applyGlider,
-  GLIDERS,
-  updateHUD,
-  updateAudio,
-  initAudio,
-  S,
-  input,
-  get state() {
-    return state;
-  },
-  set state(v) {
-    state = v;
-  },
-  step,
-  stepLaunch,
-  measureProx,
-  checkGates,
-  updateScore,
-  resetRun,
-  get nextGate() {
-    return nextGate;
-  },
-  get hits() {
-    return hits;
-  },
-  crashCause: () => crashCause,
-  score,
-  collectPickups,
-  updateXC,
-  canLand,
-  land,
-  recordGhost,
-  setMode: m => {
-    mode = m;
-    E.setMode(m);
-  },
-  get elapsed() {
-    return elapsed;
-  },
-  set elapsed(v) {
-    elapsed = v;
-  }
-};

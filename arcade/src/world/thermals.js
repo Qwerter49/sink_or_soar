@@ -1,4 +1,4 @@
-/* Ground Horny: thermals for every world. Each thermal has a rising core, a ring of sink
+/* Thermals for every world. Each thermal has a rising core, a ring of sink
    around it, a cumulus cloud at its top and a pair of birds circling in it, so you can spot it.
    Uses: util/util.js, modes/xc.js, world/scatter.js, world/grass.js, world/engine-world.js,
      THREE (three.js r128, loaded from index.html).
