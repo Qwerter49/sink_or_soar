@@ -157,15 +157,6 @@
     })
   );
   detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping;
-  const softDot = shared(
-    canvasTex(64, 64, (g, w) => {
-      const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-      gr.addColorStop(0, 'rgba(255,255,255,1)');
-      gr.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = gr;
-      g.fillRect(0, 0, w, w);
-    })
-  );
   const cloudTex = shared(
     canvasTex(
       256,
@@ -185,21 +176,6 @@
           g.arc(x, y, r, 0, Math.PI * 2);
           g.fill();
         }
-      },
-      true
-    )
-  );
-  const glassTex = shared(
-    canvasTex(
-      256,
-      64,
-      (g, w, h) => {
-        g.fillStyle = '#c9c6bf';
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#29405a';
-        g.fillRect(0, 14, w, 30);
-        g.fillStyle = 'rgba(255,255,255,.25)';
-        for (let x = 0; x < w; x += 16) g.fillRect(x, 14, 2, 30);
       },
       true
     )
@@ -229,9 +205,7 @@
     FAR = {}; // MID: an optional middle-detail strip (world.mid), e.g. along a long ridge
   let boxes = [],
     boxHash = new Map(),
-    dynBoxes = [],
     cableSegs = [],
-    cables = [],
     updaters = [];
   let trees = [],
     treeHash = new Map(),
@@ -304,25 +278,17 @@
   }
 
   /* ---------- Terrain meshes ---------- */
-  function buildTerrain(G, uvScale, isFar, aoR, inner) {
-    // inner: finer grids drawn over this one (their area is sunk out of sight)
+  // The near grid's mesh, coloured by the world with baked sun shadows and a little darkening in the hollows (the rest: terrain-tiles.js).
+  function buildTerrain(G) {
     const geo = new THREE.PlaneGeometry(G.x1 - G.x0, G.z1 - G.z0, G.gx, G.gz);
     geo.rotateX(-Math.PI / 2);
     geo.translate((G.x0 + G.x1) / 2, 0, (G.z0 + G.z1) / 2);
     const P = geo.attributes.position,
-      UV = geo.attributes.uv;
+      UV = geo.attributes.uv,
+      aoR = 24; // m: how far around a point to look for higher ground
     for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i),
-        z = P.getZ(i);
-      let y = G.h[i];
-      for (const I of inner || [])
-        if (I.h && x > I.x0 + 15 && x < I.x1 - 15 && z > I.z0 + 15 && z < I.z1 - 15) {
-          const deep = x > I.x0 + 140 && x < I.x1 - 140 && z > I.z0 + 140 && z < I.z1 - 140;
-          y -= deep ? 3000 : 12;
-          break;
-        }
-      P.setY(i, y);
-      UV.setXY(i, x / uvScale, z / uvScale);
+      P.setY(i, G.h[i]);
+      UV.setXY(i, P.getX(i) / 16, P.getZ(i) / 16);
     }
     geo.computeVertexNormals();
     const N = geo.attributes.normal,
@@ -342,20 +308,29 @@
       cols[i * 3 + 2] = c.b * ao * lerp(tint[2], 1, vis);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    if (!isFar) G.cols = cols;
+    G.cols = cols;
     const mesh = new THREE.Mesh(geo, SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })));
-    if (SW.gfx) SW.gfx.applyTo(mesh, isFar ? 'far' : 'near');
-    mesh.receiveShadow = !isFar;
+    if (SW.gfx) SW.gfx.applyTo(mesh, 'near');
+    mesh.receiveShadow = true;
     worldGroup.add(mesh);
   }
 
   /* ---------- Obstacles ---------- */
-  function addBox(x, z, hw, hd, y0, y1, rot, kind, opts) {
-    const b = { x, z, hw, hd, y0, y1, c: Math.cos(rot || 0), s: Math.sin(rot || 0), r: Math.hypot(hw, hd), kind: kind || 'building' };
-    if (opts && opts.gate) b.gate = true;
-    if (opts && opts.dynamic) dynBoxes.push(b);
-    else boxes.push(b);
-    return b;
+  // A solid box: centre x, z, half sizes hw, hd, from y0 to y1 (m), turned by rot; kind names it when you hit it; gate: solid only in a race.
+  function addBox(x, z, hw, hd, y0, y1, rot, kind, gate) {
+    boxes.push({
+      x,
+      z,
+      hw,
+      hd,
+      y0,
+      y1,
+      c: Math.cos(rot || 0),
+      s: Math.sin(rot || 0),
+      r: Math.hypot(hw, hd),
+      kind: kind || 'building',
+      gate
+    });
   }
   function hashBoxes() {
     boxHash = new Map();
@@ -374,10 +349,7 @@
   }
   // Custom-shaped obstacle: o.fn(p) returns clearance in metres (negative = inside).
   function addObstacle(o) {
-    const b = { x: o.x, z: o.z, r: o.r, y0: o.y0, y1: o.y1, kind: o.kind || 'rock', fn: o.fn };
-    if (o.dynamic) dynBoxes.push(b);
-    else boxes.push(b);
-    return b;
+    boxes.push({ x: o.x, z: o.z, r: o.r, y0: o.y0, y1: o.y1, kind: o.kind || 'rock', fn: o.fn });
   }
   function boxDist(b, p) {
     const dx = p.x - b.x,
@@ -407,13 +379,6 @@
           }
         }
       }
-    for (const b of dynBoxes) {
-      const d = boxDist(b, p);
-      if (d < best) {
-        best = d;
-        kind = b.kind;
-      }
-    }
     E.lastKind = kind;
     return best;
   }
@@ -430,16 +395,9 @@
     }
     return best;
   }
-  let treeRound = false,
-    treeH = TREE_H;
+  // A tree's radius at height hy above its foot, m; s: its size.
   function treeRadius(hy, s) {
-    if (hy < 0 || hy > treeH * s) return -1;
-    if (treeRound) {
-      if (hy < 3 * s) return 0.45 * s;
-      const dy = hy - 6.5 * s,
-        r = 3.4 * s;
-      return Math.abs(dy) > r ? 0.45 * s : Math.sqrt(r * r - dy * dy) + 0.2;
-    }
+    if (hy < 0 || hy > TREE_H * s) return -1;
     if (hy < 2 * s) return 0.5 * s;
     return 3.1 * s * (1 - (hy - 2 * s) / (15 * s)) + 0.2;
   }
@@ -459,7 +417,7 @@
         for (const i of a) {
           const t = trees[i],
             hy = p.y - t.y,
-            top = treeH * t.s2;
+            top = TREE_H * t.s2;
           if (hy > top + 30 || hy < -2) continue;
           const hd = Math.hypot(p.x - t.x, p.z - t.z);
           const d = hy > top ? Math.hypot(Math.max(0, hd - 0.3), hy - top) : hd - treeRadius((hy * t.s) / t.s2, t.s);
@@ -487,113 +445,30 @@
     worldGroup.add(o);
     return o;
   };
-  const steelMat = () => new THREE.MeshLambertMaterial({ color: lin(0x6f757d) });
-  function tower(x, z, h) {
-    const g = gridH(x, z),
-      top = g + h,
-      steel = steelMat();
-    const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 4, h, 4), steel);
-    tw.position.set(x, g + h / 2, z);
-    tw.rotation.y = Math.PI / 4;
-    add(tw, true);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 2), steel);
-    arm.position.set(x, top, z);
-    add(arm, true);
-    addBox(x, z, 3.2, 3.2, g - 2, top, 0, 'cable car pylon');
-    addBox(x, z, 7, 1, top - 1, top + 1, 0, 'cable car pylon');
-    return top;
-  }
-  function addCable(o) {
+  // Power lines: a sagging wire over the anchors ({ x, y, z }) at each sideways offset (m); sags: share of each span's length; minClear: m, the
+  // least height over the ground.
+  function addCable({ anchors, sags, offsets, minClear }) {
     const ropeMat = new THREE.MeshLambertMaterial({ color: lin(0x2b2e33) });
-    const ropes = o.offsets.map(off => {
+    for (const off of offsets) {
       const pts = [];
-      for (let s = 0; s < o.anchors.length - 1; s++) {
-        const a = o.anchors[s],
-          b = o.anchors[s + 1],
+      for (let s = 0; s < anchors.length - 1; s++) {
+        const a = anchors[s],
+          b = anchors[s + 1],
           L = Math.hypot(b.x - a.x, b.z - a.z),
-          sag = L * o.sags[s],
+          sag = L * sags[s],
           N = Math.max(8, Math.ceil(L / 14));
         const nx = -(b.z - a.z) / (L || 1),
           nz = (b.x - a.x) / (L || 1);
         for (let i = s ? 1 : 0; i <= N; i++) {
           const t = i / N,
             p = new V3(lerp(a.x, b.x, t) + nx * off, lerp(a.y, b.y, t) - sag * 4 * t * (1 - t), lerp(a.z, b.z, t) + nz * off);
-          p.y = Math.max(p.y, gridH(p.x, p.z) + o.minClear);
+          p.y = Math.max(p.y, gridH(p.x, p.z) + minClear);
           pts.push(p);
         }
       }
       add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.22, 4, false), ropeMat));
-      const cum = [0];
-      for (let i = 1; i < pts.length; i++) {
-        const l = pts[i].distanceTo(pts[i - 1]);
-        cableSegs.push({ a: pts[i - 1], b: pts[i], l });
-        cum.push(cum[i - 1] + l);
-      }
-      return { pts, cum, total: cum[cum.length - 1] };
-    });
-    const cabMat = new THREE.MeshLambertMaterial({ color: lin(o.cabin.color) }),
-      winMat = new THREE.MeshLambertMaterial({ color: lin(0x1d2b3c) });
-    const cabGeo = new THREE.BoxGeometry(o.cabin.w, o.cabin.h, o.cabin.d),
-      steel = steelMat();
-    const cab = o.cabins.map(c => {
-      const grp = new THREE.Group();
-      const m = new THREE.Mesh(cabGeo, [cabMat, cabMat, cabMat, winMat, winMat, winMat]);
-      m.position.y = -o.cabin.hang;
-      m.castShadow = true;
-      grp.add(m);
-      const hg = new THREE.Mesh(new THREE.BoxGeometry(0.3, o.cabin.hang - o.cabin.h / 2, 0.3), steel);
-      hg.position.y = -(o.cabin.hang - o.cabin.h / 2) / 2;
-      grp.add(hg);
-      add(grp);
-      return { ...c, mesh: grp, box: addBox(0, 0, o.cabin.w / 2 + 0.2, o.cabin.d / 2 + 0.2, 0, 0, 0, 'gondola', { dynamic: true }) };
-    });
-    cables.push({ ropes, cabins: cab, mode: o.mode, speed: o.speed, hang: o.cabin.hang, ch: o.cabin.h });
-  }
-  function ropePoint(rope, t, out) {
-    const target = clamp(t, 0, 1) * rope.total,
-      cum = rope.cum;
-    let lo = 0,
-      hi = cum.length - 1;
-    while (hi - lo > 1) {
-      const m = (lo + hi) >> 1;
-      if (cum[m] > target) hi = m;
-      else lo = m;
+      for (let i = 1; i < pts.length; i++) cableSegs.push({ a: pts[i - 1], b: pts[i], l: pts[i].distanceTo(pts[i - 1]) });
     }
-    const a = rope.pts[lo],
-      b = rope.pts[hi],
-      f = (target - cum[lo]) / (cum[hi] - cum[lo] || 1);
-    out.lerpVectors(a, b, f);
-    return Math.atan2(b.x - a.x, b.z - a.z);
-  }
-  function updateCables(dt) {
-    for (const c of cables)
-      for (const k of c.cabins) {
-        const rope = c.ropes[k.rope];
-        if (c.mode === 'shuttle') {
-          k.t += (k.dir * dt * c.speed) / rope.total;
-          if (k.t > 1 || k.t < 0) {
-            k.dir = -k.dir;
-            k.t = clamp(k.t, 0, 1);
-          }
-        } else {
-          k.t += (dt * c.speed) / rope.total;
-          if (k.t > 1) {
-            k.t -= 1;
-            k.rope = 1 - k.rope;
-          }
-        }
-        const rot = ropePoint(c.ropes[k.rope], c.mode === 'loop' && k.rope === 1 ? 1 - k.t : k.t, k.mesh.position);
-        k.mesh.rotation.y = rot;
-        const y = k.mesh.position.y - c.hang;
-        Object.assign(k.box, {
-          x: k.mesh.position.x,
-          z: k.mesh.position.z,
-          y0: y - c.ch / 2 - 0.3,
-          y1: y + c.ch / 2 + 0.3,
-          c: Math.cos(rot),
-          s: Math.sin(rot)
-        });
-      }
   }
   const bodyGeo = (() => {
     const g = new THREE.BoxGeometry(1, 1, 1);
@@ -631,24 +506,6 @@
     bodies.frustumCulled = roofs.frustumCulled = false;
     add(bodies, true, true);
     add(roofs, true);
-  }
-  function church(cx, cz, wallHex) {
-    const cy = gridH(cx, cz),
-      wall = new THREE.MeshLambertMaterial({ color: lin(wallHex) });
-    const nave = new THREE.Mesh(bodyGeo, wall);
-    nave.scale.set(10, 9, 20);
-    nave.position.set(cx, cy - 1, cz);
-    add(nave, true, true);
-    const tw = new THREE.Mesh(bodyGeo, wall);
-    tw.scale.set(5, 11, 5);
-    tw.position.set(cx, cy + 6, cz - 8);
-    add(tw, true);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(3.2, 14, 4), new THREE.MeshLambertMaterial({ color: lin(0x3c3f44) }));
-    spire.position.set(cx, cy + 24, cz - 8);
-    spire.rotation.y = Math.PI / 4;
-    add(spire, true);
-    addBox(cx, cz, 5, 10, cy - 2, cy + 9, 0, 'church');
-    addBox(cx, cz - 8, 3, 3, cy - 2, cy + 31, 0, 'church spire');
   }
   /* Cloud puffs in one draw (lag pass). The worlds build each cumulus as a group of sprites sharing one material; every
      sprite was its own draw call (Henson's: ~2,300 puffs, ~370 draws a frame). mergePuffs swaps each such set for ONE mesh of camera-facing
@@ -747,19 +604,6 @@
     }
   }
   let puffT = 0;
-  function cloud(x, y, z, size, n, op) {
-    const mat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: op, depthWrite: false }),
-      grp = new THREE.Group(); // one material: mergePuffs draws the cloud at once
-    worldGroup.add(grp);
-    for (let i = 0; i < n; i++) {
-      const sp = new THREE.Sprite(mat);
-      const s = size * (0.6 + rand() * 0.6);
-      sp.scale.set(s, s * 0.55, 1);
-      sp.position.set(x + (rand() - 0.5) * size * 1.4, y + (rand() - 0.5) * size * 0.25, z + (rand() - 0.5) * size);
-      grp.add(sp);
-    }
-  }
-
   /* ---------- Gates ---------- */
   const poleGeo = (() => {
     const g = new THREE.CylinderGeometry(0.22, 0.22, 1, 8);
@@ -810,7 +654,7 @@
             panel.rotation.y = Math.atan2(dir.x, dir.z);
             gateGroup.add(panel);
             g.meshes.push(panel);
-            addBox(px, pz, 0.45, 0.45, py - 1, py + d.h, 0, 'gate pole', { gate: true });
+            addBox(px, pz, 0.45, 0.45, py - 1, py + d.h, 0, 'gate pole', true);
             addBox(
               px - right.x * 1.7 * sd,
               pz - right.z * 1.7 * sd,
@@ -820,7 +664,7 @@
               py + d.h - 0.5,
               Math.atan2(-right.z, right.x),
               'gate flag',
-              { gate: true }
+              true
             );
           }
         }
@@ -858,19 +702,6 @@
     g.translate(0, y + h / 2, 0);
     return g;
   };
-  function roundTree() {
-    const trunk = new THREE.CylinderGeometry(0.3, 0.5, 4, 5);
-    trunk.translate(0, 2, 0);
-    const a = new THREE.IcosahedronGeometry(3.4, 0);
-    a.translate(0, 6.5, 0);
-    const b = new THREE.IcosahedronGeometry(2.2, 0);
-    b.translate(1.2, 8.4, 0.6);
-    return mergeGeos([
-      [trunk, 0x6b4a2f],
-      [a, 0x55702e],
-      [b, 0x63803a]
-    ]);
-  }
   function tier(r, h, y0, seg) {
     const g = new THREE.ConeGeometry(r, h, seg, 1, true),
       P = g.attributes.position;
@@ -894,7 +725,7 @@
     [1.2, 3.8, 11.6],
     [0.6, 2.6, 14.4]
   ];
-  function spruce(snowy) {
+  function spruce() {
     const parts = [
       [
         (() => {
@@ -906,7 +737,6 @@
       ]
     ];
     TIERS.forEach(([r, h, y0], i) => parts.push([tier(r, h, y0, i < 3 ? 10 : 8), i % 2 ? 0x2f4f28 : 0x2b4a25]));
-    if (snowy) TIERS.slice(0, 4).forEach(([r, h, y0]) => parts.push([tier(r * 0.72, h * 0.42, y0 + h * 0.5, 10), 0xf3f6fa]));
     const g = mergeGeos(parts),
       P = g.attributes.position,
       C = g.attributes.color;
@@ -1032,26 +862,8 @@
     }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],
-      farGeo = treeRound
-        ? mergeGeos([
-            [
-              (() => {
-                const g = new THREE.IcosahedronGeometry(3.2, 0);
-                g.translate(0, 5, 0);
-                return g;
-              })(),
-              0x55702e
-            ]
-          ])
-        : mergeGeos(
-            world.snowyTrees
-              ? [
-                  [coneAt(2.8, 15, 1, 5), 0x2c4b26],
-                  [coneAt(1.7, 7, 8, 5), 0xeef2f7]
-                ]
-              : [[coneAt(2.8, 15, 1, 5), 0x2c4b26]]
-          );
-    instancedTiles(trees, treeRound ? roundTree() : spruce(world.snowyTrees), mat, 220, true, farGeo);
+      farGeo = mergeGeos([[coneAt(2.8, 15, 1, 5), 0x2c4b26]]);
+    instancedTiles(trees, spruce(), mat, 220, true, farGeo);
     for (let k = 0; k < world.farTrees * 10 && far.length < world.farTrees; k++) {
       const FB = world.treeFar || FAR,
         x = (rand() * 2 - 1) * 9000,
@@ -1102,119 +914,8 @@
       u.sunPosition.value.copy(SUN_DIR);
     }
   }
-  /* ---------- Rock meshes, pickups, updrafts ---------- */
-  // Position-based 3D jitter (same offset for shared positions, so faces never crack), strata colours from the world palette.
-  function rockMesh(geo, amp, place, keep) {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    const mesh = new THREE.Mesh(g, null);
-    place(mesh);
-    mesh.updateMatrixWorld(true);
-    const P = g.attributes.position,
-      wp = new V3(),
-      inv = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
-    for (let i = 0; i < P.count; i++) {
-      wp.set(P.getX(i), P.getY(i), P.getZ(i));
-      if (!keep || !keep(wp)) {
-        wp.applyMatrix4(mesh.matrixWorld);
-        const k = 0.045;
-        wp.x += vnoise(wp.y * k, wp.z * k) * amp;
-        wp.y += vnoise(wp.z * k + 7, wp.x * k) * amp * 0.6;
-        wp.z += vnoise(wp.x * k + 3, wp.y * k) * amp;
-        wp.applyMatrix4(inv);
-      }
-      P.setXYZ(i, wp.x, wp.y, wp.z);
-    }
-    g.computeVertexNormals();
-    const N = g.attributes.normal,
-      cols = new Float32Array(P.count * 3),
-      c = new THREE.Color(),
-      n = new V3(),
-      nm = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
-    for (let i = 0; i < P.count; i++) {
-      wp.set(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(mesh.matrixWorld);
-      n.set(N.getX(i), N.getY(i), N.getZ(i)).applyMatrix3(nm).normalize();
-      world.color(wp.x, wp.y, wp.z, n.y, c);
-      const lit = 0.75 + 0.25 * clamp(n.dot(SUN_DIR), 0, 1);
-      cols[i * 3] = c.r * lit;
-      cols[i * 3 + 1] = c.g * lit;
-      cols[i * 3 + 2] = c.b * lit;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    mesh.material = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    if (SW.gfx) SW.gfx.applyTo(mesh, 'rock');
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    worldGroup.add(mesh);
-    return mesh;
-  }
-  let pickups = [],
-    lifts = [];
+  let lifts = []; // the worlds' lift functions: (P) -> m/s
   const modeHooks = [];
-  const orbGeo = new THREE.IcosahedronGeometry(1.6, 1),
-    boostGeo = new THREE.TorusGeometry(7, 0.9, 8, 32);
-  function addPickup(o) {
-    const isOrb = o.type === 'orb';
-    const mat = new THREE.MeshBasicMaterial({ color: lin(isOrb ? 0x8ff7ff : 0xffc53a), transparent: true, opacity: 0.95 });
-    const mesh = new THREE.Mesh(isOrb ? orbGeo : boostGeo, mat);
-    mesh.position.copy(o.pos);
-    if (!isOrb && o.dir) mesh.lookAt(o.pos.clone().add(o.dir));
-    worldGroup.add(mesh);
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: softDot,
-        color: lin(isOrb ? 0x7fe8ff : 0xffd36a),
-        transparent: true,
-        opacity: 0.7,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      })
-    );
-    glow.scale.setScalar(isOrb ? 9 : 22);
-    mesh.add(glow);
-    pickups.push({
-      pos: o.pos.clone(),
-      r: o.r || (isOrb ? 4 : 8),
-      type: o.type,
-      value: o.value || 150,
-      mesh,
-      active: true,
-      t: 0,
-      spin: rand() * 6
-    });
-  }
-  function updatePickups(dt) {
-    for (const p of pickups) {
-      p.spin += dt;
-      if (p.type === 'orb') {
-        p.mesh.rotation.y = p.spin * 1.5;
-        p.mesh.position.y = p.pos.y + Math.sin(p.spin * 2) * 0.6;
-      }
-      if (!p.active && mode === 'free') {
-        p.t -= dt;
-        if (p.t <= 0) {
-          p.active = true;
-          p.mesh.visible = true;
-        }
-      }
-    }
-  }
-  function collect(pos) {
-    const got = [];
-    for (const p of pickups) {
-      if (!p.active || pos.distanceToSquared(p.pos) > p.r * p.r) continue;
-      p.active = false;
-      p.mesh.visible = false;
-      p.t = 25;
-      got.push(p);
-    }
-    return got;
-  }
-  function resetPickups() {
-    for (const p of pickups) {
-      p.active = true;
-      p.mesh.visible = true;
-    }
-  }
 
   function loadWorld(key) {
     startRenderer(); // (only the first world on a phone: see startRenderer)
@@ -1225,15 +926,10 @@
     worldGroup = new THREE.Group();
     scene.add(worldGroup);
     boxes = [];
-    dynBoxes = [];
     cableSegs = [];
-    cables = [];
     updaters = [];
-    pickups = [];
     lifts = [];
     modeHooks.length = 0;
-    treeRound = world.treeStyle === 'round';
-    treeH = treeRound ? 10.2 : TREE_H;
     rand = U.makeRand(world.seed);
     canopyTop = null;
     if (world.rollSun) world.rollSun(); // a world with a real sun picks today's time of day before the sky, light and baked shadows are made
@@ -1251,39 +947,30 @@
       v = gridSample(MID, x, z);
       return v === v ? v : world.height(x, z);
     });
-    buildTerrain(NEAR, 16, false, 24);
-    if (tiles) {
-      tiles.dispose();
-      tiles = null;
-    }
-    if (world.tiles) {
-      // streamed tiles for the middle and far ground (terrain-tiles.js); MID and FAR stay as height caches for sampleH
-      const lo = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })),
-        hi = SW.gfx ? SW.gfx.terrainMaterial('far') : null;
-      tiles = SW.terrainTiles({
-        THREE,
-        world,
-        group: worldGroup,
-        camera,
-        inner: [NEAR],
-        tint: world.shadowTint,
-        sunVis,
-        height: drawnH,
-        color: (x, y, z, ny, c) => {
-          // solid forest gets the canopy's darker green, so the ground past the canopy's ~3 km reads as the same woods
-          world.color(x, y, z, ny, c);
-          const cv = world.canopy ? world.canopy(x, z) : 0;
-          if (cv > 0.3) c.multiplyScalar(lerp(1, world.canopyFarK || 0.62, U.smooth(0.3, 0.62, cv)));
-          return c;
-        },
-        material: () => (hi && SW.gfx.quality === 'high' ? hi : lo)
-      });
-      E.tiles = tiles;
-    } else {
-      E.tiles = null;
-      if (MID.h) buildTerrain(MID, 50, true, 100, [NEAR]);
-      buildTerrain(FAR, 70, true, 200, [NEAR, MID]);
-    }
+    buildTerrain(NEAR);
+    if (tiles) tiles.dispose();
+    // streamed tiles for the middle and far ground (terrain-tiles.js); MID and FAR stay as height caches for sampleH
+    const lo = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })),
+      hi = SW.gfx ? SW.gfx.terrainMaterial('far') : null;
+    tiles = SW.terrainTiles({
+      THREE,
+      world,
+      group: worldGroup,
+      camera,
+      inner: [NEAR],
+      tint: world.shadowTint,
+      sunVis,
+      height: drawnH,
+      color: (x, y, z, ny, c) => {
+        // solid forest gets the canopy's darker green, so the ground past the canopy's ~3 km reads as the same woods
+        world.color(x, y, z, ny, c);
+        const cv = world.canopy ? world.canopy(x, z) : 0;
+        if (cv > 0.3) c.multiplyScalar(lerp(1, world.canopyFarK || 0.62, U.smooth(0.3, 0.62, cv)));
+        return c;
+      },
+      material: () => (hi && SW.gfx.quality === 'high' ? hi : lo)
+    });
+    E.tiles = tiles;
     buildGates(world.gates());
     world.build(api);
     worldGroup.traverse(o => {
@@ -1314,23 +1001,15 @@
     lin,
     add,
     addBox,
-    tower,
     addCable,
     chalets,
-    church,
-    cloud,
     canvasTex,
-    softDot,
     cloudTex,
-    glassTex,
     gridH,
     slopeAt,
-    nearCourse,
     rand: () => rand(),
     onUpdate: fn => updaters.push(fn),
     addObstacle,
-    rockMesh,
-    addPickup,
     setLift: fn => {
       lifts.push(fn);
     },
@@ -1338,7 +1017,7 @@
       lifts.push(fn);
     },
     sampleH,
-    drawnH: (x, z) => (tiles ? drawnH(x, z) : sampleH(x, z)),
+    drawnH,
     sunVis,
     setCanopy: fn => {
       canopyTop = fn;
@@ -1348,7 +1027,6 @@
       modeHooks.push(fn);
       fn(mode);
     },
-    group: () => worldGroup,
     SUN_DIR
   };
 
@@ -1377,8 +1055,6 @@
         if (tiles) tiles.update();
         updateTreeLod();
       }
-      updateCables(dt);
-      updatePickups(dt);
       if (vdt > 0) {
         for (const fn of updaters) fn(vdt);
         if ((puffT += vdt) > 0.5) {
@@ -1387,13 +1063,12 @@
         }
       }
     },
-    collect,
-    resetPickups,
+    collect: () => [], // (the sites have no pickups; src/sim/scoring.js still asks)
+    resetPickups() {},
     sampleH,
     sunVis,
     liftAt: p => cloudAir(p, liftRaw(p)), // (lift dies out at cloud base: cloudAir below)
-    cloudTurb,
-    liftRaw: p => liftRaw(p)
+    cloudTurb
   });
   // Every lift at p added up (and softened where a world asks: Lookout, Henson's), before the cloud base cut.
   function liftRaw(p) {
