@@ -124,6 +124,9 @@
     opacity: 0.85;
     text-wrap: balance; /* a line that needs two gets two of about the same length */
   }
+  #pSpeed .unit {
+    font-size: max(0.45em, 11px);
+  }
   /* Gate name, CAM, pause */
   #gateBar {
     align-self: start;
@@ -199,6 +202,7 @@
   #speedBar {
     justify-self: end;
     align-self: end;
+    min-width: 0; /* wider than its column when it has to be, instead of making the column and the panel above it wider */
   }
   #combo {
     align-self: end;
@@ -325,7 +329,7 @@
     --hud-track: 29vh;
     --hud-messages: 86px;
     --hud-prompt: 16px;
-    --hud-prompt-top: 60%;
+    --hud-prompt-top: 54%;
   }
   #pScore .tag,
   #pSpeed .tag {
