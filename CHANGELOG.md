@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 486 (SOS-192): the flight screens on phones, upright and sideways. Computers, tablets and the Arcade look as before.
+  - The HUD: before, upright on every phone the gate name, CAM and pause lay over the score and the speed, and those two over each other; sideways the vario lay on the score, and the VG rope on the sim speed buttons. Now each part has its own place in one grid, and long lines take a second line instead of running into the next panel.
+  - Upright: the gate name, CAM and pause have a line of their own at the top, the vario and the VG rope hang under the panels, and the middle and lower part of the screen are clear.
+  - Every button on the HUD takes a tap in an area of 44 px, the smallest print is 10 px (was 9), and the score, speed and wind panels no longer stop a finger that steers.
+  - Messages wrap instead of running off the screen, and STALL and the ramp and landing prompts stay clear of the instruments.
+  - Pause: everything fits without scrolling. Results: LAUNCH AGAIN and the other buttons are always in view, and sideways the tables stand beside your flight. Analysis: CLOSE stays on the screen, and the colour key is off the numbers.
+  - For developers: `src/dev/hud-sizes.html` shows every one of these screens at the sizes of twelve real phone screens and measures them.
 - DEV Build 485 (SOS-63, SOS-191): the Stunt Wing's leftover code is removed from the simulator. No menu there offered it, so nothing changes for players. The Arcade keeps its own.
 - DEV Build 484 (SOS-191): less code and a faster game, with nothing changed for players except the Milk Run. Full list and how it was checked: docs/SIZE-REPORT-484.md.
   - The Milk Run (a task on DEV only) is removed, and with it the second mountain that every flight built 51 km away.

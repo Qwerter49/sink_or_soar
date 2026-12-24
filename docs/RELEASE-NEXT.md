@@ -5,6 +5,7 @@ Draft for the next production release, made from `dev`. Production now: Build 48
 ## Waiting on DEV
 
 - Build 484: about a quarter less game code and map data, a faster start and lighter frames, and the same game (docs/SIZE-REPORT-484.md). The Milk Run is gone.
+- Build 486: the HUD, the prompts, the pause menu, the results and the flight analysis fit small phones, upright and sideways (`src/ui/hud-phone.css`, SOS-192). Computers and tablets look as before.
 
 Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 
@@ -15,6 +16,7 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the
 ## Check before shipping
 
 - `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`; the `tests/playtest` scripts for what changed.
+- `src/dev/hud-sizes.html` on the dev site: "nothing found" under every phone, upright and sideways, in each of its screens.
 - On a phone: whatever changed in the menus, and one launch and landing.
 
 ## Rollback from 483r

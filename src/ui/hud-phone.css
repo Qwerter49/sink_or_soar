@@ -27,7 +27,7 @@
        PHONE            (max-width: 620px), (max-height: 440px)
        upright          (max-width: 620px) and (min-height: 441px)
        sideways         (max-height: 440px)
-       tight upright    upright and at most 640px high       (small phones, or the browser's bars showing)
+       tight upright    upright and at most 640px high       (small phones, or the browser's bars showing); smallest: at most 500px
        tight sideways   sideways and at most 360px high, or at most 740px wide
 */
 
@@ -248,6 +248,7 @@
   :root {
     --hud-edge: 8px;
     --hud-messages: 180px;
+    --hud-prompt-top: 65%;
     --hud-prompt-side: 12px; /* the prompts stand below the instruments, so they have the whole width */
   }
   #hud {
@@ -288,6 +289,23 @@
     --hud-track: 22vh;
     --hud-prompt: 15px;
     --hud-prompt-top: 73%;
+  }
+}
+/* The smallest: 320 x 454, an iPhone SE set to large text, with Safari's bars. */
+@media (max-width: 359px) and (min-height: 441px) {
+  :root {
+    --hud-gate: 13px;
+  }
+}
+@media (max-width: 620px) and (min-height: 441px) and (max-height: 500px) {
+  :root {
+    --hud-track: 16vh;
+  }
+  #flash {
+    font-size: 20px;
+  }
+  #count.ready #countN {
+    margin-top: 0; /* TAP between the vario and the rope, clear of the wind box */
   }
 }
 

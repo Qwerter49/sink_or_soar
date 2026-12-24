@@ -95,6 +95,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 - **A new glider:** add it to `GLIDERS` in `src/config/gliders.js` (speeds, sink, handling, sizes) and to the class lists in `src/ui/menus.js` if it belongs to a class.
 - **A new site:** a world file in `src/world/worlds/` that sets `SW.worlds.<key>` (height, colours, lift, tasks, launch and landing), its data files, and their names in `src/world/world-files.js` in load order. Then `npm run site-cards`, so the phone menu knows the site.
 - **A new cross-country task:** add it to the world's `xcTasks` (turnpoints, goal, reference time; see the south valley tasks in `lookout.js`), add its key to `SW.SPORT` or `SW.OPEN` in `src/modes/comp.js`, and give it a menu name in `MODES` in `src/ui/menus.js`. Competitions use their own fixed lists (`SW.SPORT_COMP`, `SW.OPEN_COMP`). After any change to a site's texts or courses, run `npm run site-cards`.
+- **The HUD on phones:** `src/ui/hud-phone.css` lays it out as one grid; its header has the plan of it, upright and sideways, and what to change. Look at the result in `src/dev/hud-sizes.html` (serve the folder, or open `dev/src/dev/hud-sizes.html` on the web site): every screen at the sizes of real phones, with a list of what overlaps, is cut off or is too small to read or tap.
 - **A new menu page:** a `<section class="mpage" data-page="...">` in `index.html`, then open it with `menuPage('...')` in `src/ui/menus.js`.
 - **A setting:** read and write it with `store.get` / `store.set` (saved under `groundhorny.`).
 
@@ -139,9 +140,9 @@ src/world/worlds/     each site, what the sites share (site-parts.js: ground and
                       joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
 src/modes/            cross-country, competition, freestyle, rivals, spectate, highlights
 src/ui/               menus, HUD, settings, analysis, loading screen, styles (base.css: the look shared with the Arcade, styles.css: the
-                      simulator's own); pictures/ holds the phone menu's still picture
+                      simulator's own, hud-phone.css: the HUD, pause, results and analysis on phone screens); pictures/ holds the phone menu's still picture
 src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
-src/dev/              dev tools, hidden unless dev mode is on
+src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
 arcade/               the Arcade: only what differs from the simulator
 tools/check.mjs       syntax check for every script (also run by CI)
