@@ -18,29 +18,18 @@
 const CRASH = (() => {
   const TIER_V = [9, 14, 20]; // m/s of effective impact for tiers 1, 2, 3
   const GROUND_HIT = ['ground', 'whack', 'lawndart', 'balloon', 'belly'];
-  const C = {
-    on: false,
-    tier: 0,
-    eff: 0,
-    broke: [],
-    damage: '',
-    pieces: [],
-    wreck: null,
-    thrown: null,
-    cam: false,
-    camInit: false,
-    t: 0,
-    shake: 0,
-    fold: null,
-    geo: null,
-    swing: null,
-    cp: new V3(),
-    cf: new V3()
-  };
+  // What every crash starts from (reset puts these back).
+  const FRESH = { on: false, tier: 0, eff: 0, damage: '', wreck: null, thrown: null, swing: null, fold: null, cam: false, t: 0 };
+  // cp / cf: the crash camera's place and what it looks at; pieces: the broken tubes; geo: the player's own copy of the sail.
+  const C = { ...FRESH, broke: [], pieces: [], camInit: false, shake: 0, geo: null, cp: new V3(), cf: new V3() };
   const _a = new V3(),
     _b = new V3(),
     _c = new V3(),
     _n = new V3();
+
+  // Which side took the hit: 1 right, -1 left, 0 neither (probes 2..5 are the wings, 7 / 8 the side checks: src/sim/collision.js).
+  const sideOf = hit => ([2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : 0);
+  const anySide = () => (Math.random() < 0.5 ? -1 : 1);
 
   /* ---------- how hard ---------- */
   function groundN(x, z, out) {
@@ -96,33 +85,22 @@ const CRASH = (() => {
     const { A, BL, BR } = FRAME,
       big = tier >= 3 ? 1.6 : tier >= 2 ? 1.2 : 1,
       rnd = () => 0.75 + Math.random() * 0.5;
-    const down = sd =>
-      snap(
-        sd < 0 ? FRAME.dl : FRAME.dr,
-        A,
-        sd < 0 ? BL : BR,
-        0.045,
-        _a
-          .set(sd * 0.45, 0.25, 1)
-          .normalize()
-          .clone(),
-        0.55 * big * rnd(),
-        -0.5 * big * rnd()
-      );
-    const base = () => snap(FRAME.base, BL, BR, 0.04, _a.set(0, 0.55, 1).normalize().clone(), 0.5 * big * rnd(), -0.45 * big * rnd());
+    // Break tube along from .. to: bend is the way it kinks (unit vector), angA / angB how far its two halves turn (rad).
+    const down = sd => {
+      const bend = new V3(sd * 0.45, 0.25, 1).normalize();
+      snap(sd < 0 ? FRAME.dl : FRAME.dr, A, sd < 0 ? BL : BR, 0.045, bend, 0.55 * big * rnd(), -0.5 * big * rnd());
+    };
+    const base = () => snap(FRAME.base, BL, BR, 0.04, new V3(0, 0.55, 1).normalize(), 0.5 * big * rnd(), -0.45 * big * rnd());
     if (tier === 1) {
       // Side and wingtip hits (probes 2..5, the side checks 7/8) take a downtube on that side; a drop-in or a nose-in takes the base tube;
       // a whack is either.
-      const side = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : 0;
-      const dropIn = -S.vel.y > 0.8 * Math.hypot(S.vel.x, S.vel.z);
-      if (side) {
-        down(side);
-        C.broke.push(side < 0 ? 'left downtube' : 'right downtube');
-      } else if (dropIn || Math.random() < 0.5) {
+      const side = sideOf(hit),
+        dropIn = -S.vel.y > 0.8 * Math.hypot(S.vel.x, S.vel.z);
+      if (!side && (dropIn || Math.random() < 0.5)) {
         base();
         C.broke.push('base tube');
       } else {
-        const sd = Math.random() < 0.5 ? -1 : 1;
+        const sd = side || anySide();
         down(sd);
         C.broke.push(sd < 0 ? 'left downtube' : 'right downtube');
       }
@@ -140,7 +118,7 @@ const CRASH = (() => {
   let SG = 5.3; // the sail geometry's half span, as built
   function setupFold(hit) {
     SG = Math.abs(sailBase[0]);
-    const sd = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : Math.random() < 0.5 ? -1 : 1;
+    const sd = sideOf(hit) || anySide();
     C.fold = {
       k: 0,
       wings: [
@@ -248,15 +226,14 @@ const CRASH = (() => {
   /* ---------- canned motions ---------- */
   const DOWN = new V3(0, -1, 0),
     _sq = new Q(),
-    _e = new THREE.Euler(),
-    helmetOf = () => FIGURE.children.find(m => m.material === helmetMat); // (the helmet is in the pilot's figure: glider-model.js)
+    _e = new THREE.Euler();
   const ease = k => 1 - (1 - k) ** 3;
   let strap0 = null;
   // The wreck on the ground: slides along its track and settles nose-in, rolled onto the wingtip that hit (or a random one), in ~0.7 s.
   function wreckStart(tier, hit) {
     const yaw = Math.atan2(-S.vdir.x, -S.vdir.z),
       hl = Math.hypot(S.vel.x, S.vel.z),
-      side = [2, 4, 8].includes(hit) ? 1 : [3, 5, 7].includes(hit) ? -1 : Math.random() < 0.5 ? -1 : 1;
+      side = sideOf(hit) || anySide();
     const slide = Math.min(1.5 + hl * 0.15, tier >= 2 ? 6 : 4),
       dx = hl > 0.1 ? S.vel.x / hl : -Math.sin(yaw),
       dz = hl > 0.1 ? S.vel.z / hl : -Math.cos(yaw);
@@ -333,7 +310,7 @@ const CRASH = (() => {
       ax: new V3(-dz, 0, dx),
       air: true,
       t: 0,
-      rest: new Q().setFromEuler(_e.set(0, yaw + (Math.random() - 0.5), (Math.random() < 0.5 ? -1 : 1) * 80 * DEG, 'YXZ'))
+      rest: new Q().setFromEuler(_e.set(0, yaw + (Math.random() - 0.5), anySide() * 80 * DEG, 'YXZ'))
     };
   }
   function throwUpdate(dt) {
@@ -409,7 +386,7 @@ const CRASH = (() => {
     if (tier >= 3) throwStart();
     else swingStart(eff); // the pilot: thrown clear of a totaled glider, else a swing on the strap
     C.cam = settle || tier >= 3;
-    puff(S.pos, Math.min(1, eff / 20), cause === 'tree' ? 0x4f6b2f : GROUND_HIT.includes(cause) ? 0x9c8463 : 0x8a8a8a);
+    puff(S.pos, Math.min(1, eff / 20), cause === 'tree' ? 0x4f6b2f : ground ? 0x9c8463 : 0x8a8a8a);
     if (SW.audio.crunch) SW.audio.crunch(Math.min(1, eff / 18), tier ? tier + 1 : 0);
     C.damage =
       tier >= 3
@@ -510,28 +487,13 @@ const CRASH = (() => {
       strap.position.copy(strap0.p);
       strap.quaternion.copy(strap0.q);
     }
-    {
-      const hm = helmetOf();
-      if (hm) hm.position.set(0, 0.08, -1.25);
-    }
     for (const a of arms) a.arm.visible = a.hand.visible = true;
     for (const p of puffs) {
       p.live = false;
       p.s.visible = false;
     }
-    Object.assign(C, {
-      on: false,
-      tier: 0,
-      eff: 0,
-      broke: [],
-      damage: '',
-      wreck: null,
-      thrown: null,
-      swing: null,
-      fold: null,
-      cam: false,
-      t: 0
-    });
+    Object.assign(C, FRESH);
+    C.broke = [];
     if (!warm) prewarm();
   }
   return {
@@ -541,20 +503,11 @@ const CRASH = (() => {
     camOn,
     camera: camera3,
     reset,
-    get tier() {
-      return C.on ? C.tier : 0;
-    },
     get damage() {
       return C.on ? C.damage : '';
     },
-    get eff() {
-      return C.eff;
-    },
     get wreck() {
       return C.wreck;
-    },
-    get thrown() {
-      return C.thrown;
     },
     get swinging() {
       return !!C.swing;

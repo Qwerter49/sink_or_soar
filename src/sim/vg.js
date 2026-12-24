@@ -66,7 +66,6 @@ function applyVG() {
       L = STUNT_LOOSE,
       vT = STUNT_FULL_TRIM - STUNT_STEP * 4 * l;
     g.dragK = (STUNT_FULL_TRIM / vT) ** 2.31;
-    g.vTrimVG = vT;
     g.arcLD = lerp(b.arcLDLoose, b.arcLD, k); // glide: 14.5:1 loose to 16:1 full
     g.vStall = b.vStall - L.dStall * l;
     g.vRecover = b.vRecover - L.dStall * l;
@@ -82,11 +81,8 @@ function applyVG() {
   }
   g.pa = lerp(b.pa, fp.pa, k);
   g.pb = lerp(b.pb, fp.pb, k);
-  g.vBG = (g.pa / g.pb) ** 0.25;
-  g.LD = 1 / (2 * Math.sqrt(g.pa * g.pb));
+  derivePolar(g);
   g.vTrim = lerp(VT[0], VT[1], k);
-  g.minSink = 4 * g.pb * (g.pa / (3 * g.pb)) ** 0.75;
-  g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
   g.vStall = b.vStall + F.dStall * k;
   g.vRecover = b.vRecover + F.dRecover * k;
   g.vSlow = Math.min(b.vSlow, g.vStall * 1.08 + 0.75 * (g.vTrim - g.vStall * 1.08)); // bar out still slows you below trim

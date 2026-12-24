@@ -65,13 +65,13 @@ const GLIDERS = {
     vgDefault: 0.25,
     arcLD: 16,
     arcLDLoose: 14.5,
-    span: 5.3,
     vStall: 10,
     vRecover: 17,
     runSpeed: 17,
     turn: 3.0,
     ldK: 1.1
   },
+  // The Falcon's published numbers; the rest of its flight numbers are the Sport 3's (see below the table).
   falcon: {
     key: 'falcon',
     name: 'Falcon 4 170',
@@ -88,26 +88,6 @@ const GLIDERS = {
     va: 68 * KPH,
     vms: 29 * KPH,
     polar: [19 * MPHs, 215 * FPMs, 34 * MPHs, 530 * FPMs],
-    vStall: 7.0,
-    vRecover: 9.0,
-    turn: 2.5,
-    bankMax: 74 * DEG,
-    rollGain: 3.8,
-    rollMax: 1.9,
-    pRate: 1.25,
-    pGain: 3.0,
-    kV: 3.0,
-    kVd: 4.6,
-    dive: 40,
-    dragHi: 0.25,
-    loopRate: 1.75,
-    loopV: 1.0,
-    loopSkew: 1.3,
-    maxUp: 50 * DEG,
-    maxDn: 58 * DEG,
-    vSlow: 8.3,
-    stallSink: 2.2,
-    trimK: 1.08,
     ldK: 0.75
   },
   sport: {
@@ -141,9 +121,6 @@ const GLIDERS = {
     kVd: 4.6,
     dive: 44,
     dragHi: 0.25,
-    loopRate: 2.1,
-    loopV: 0.92,
-    loopSkew: 0.8,
     maxUp: 55 * DEG,
     maxDn: 62 * DEG,
     vSlow: 8.5,
@@ -214,17 +191,21 @@ const GLIDERS = {
     ldK: 1.06
   } // ldK: launch dive depth (src/sim/flight.js)
 };
+// The speeds and glide that follow from a glider's polar (pa, pb): best-glide speed, best glide ratio, min sink and its speed.
+function derivePolar(g) {
+  g.vBG = (g.pa / g.pb) ** 0.25;
+  g.LD = 1 / (2 * Math.sqrt(g.pa * g.pb));
+  g.minSink = 4 * g.pb * (g.pa / (3 * g.pb)) ** 0.75;
+  g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
+}
 for (const g of Object.values(GLIDERS))
   if (g.polar) {
-    Object.assign(g, fitPolar(...g.polar));
-    g.vBG = (g.pa / g.pb) ** 0.25;
-    g.LD = 1 / (2 * Math.sqrt(g.pa * g.pb));
+    derivePolar(Object.assign(g, fitPolar(...g.polar)));
+    // the game trims and dives 5-10 mph faster than the published numbers, which stay as the spec readout
     g.vTrim = g.vBG * g.trimK + 7 * MPHs;
     g.vFast = g.va + 8 * MPHs;
     g.vneSim = g.vne + 9 * MPHs;
-    g.runSpeed = g.vTrim * 1.12; // the game trims and dives 5-10 mph faster than the published numbers, which stay as the spec readout
-    g.minSink = 4 * g.pb * (g.pa / (3 * g.pb)) ** 0.75;
-    g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
+    g.runSpeed = g.vTrim * 1.12;
   }
 /* Min sink: Sport 3 with the VG loose 280 fpm, Falcon 290 fpm. Only the slow end of the polar rises: the fast point
      (polar[2], polar[3]) is kept and pa (the slow, induced part) grows until the polar's minimum sink is the target. */
@@ -245,10 +226,7 @@ function setMinSink(g, target) {
   }
   g.pa = lo;
   g.pb = (s2 - g.pa / v2) / (v2 * v2 * v2);
-  g.vBG = (g.pa / g.pb) ** 0.25;
-  g.LD = 1 / (2 * Math.sqrt(g.pa * g.pb));
-  g.minSink = 4 * g.pb * (g.pa / (3 * g.pb)) ** 0.75;
-  g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
+  derivePolar(g);
 }
 setMinSink(GLIDERS.sport, 272 * FPMs); // the polar minimum sits a bit below the vario reading: in the sim the wing flies a little off min-sink speed, so 272 reads ~280
 /* The Falcon flies almost exactly like the Sport 3 with its VG loose: it takes the Sport's flight numbers and the loose-VG
@@ -257,41 +235,10 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // the polar minimum sits a bit below the
   const f = GLIDERS.falcon,
     s = GLIDERS.sport;
   f.pub = { vne: f.vne, va: f.va, minSink: f.minSink, LD: f.LD, vBG: f.vBG };
-  for (const k of [
-    'polar',
-    'pa',
-    'pb',
-    'vBG',
-    'LD',
-    'minSink',
-    'vMinSink',
-    'vStall',
-    'vRecover',
-    'turn',
-    'bankMax',
-    'rollGain',
-    'rollMax',
-    'pRate',
-    'pGain',
-    'kV',
-    'kVd',
-    'dive',
-    'dragHi',
-    'loopRate',
-    'loopV',
-    'loopSkew',
-    'maxUp',
-    'maxDn',
-    'vSlow',
-    'stallSink',
-    'trimK',
-    'vne',
-    'va',
-    'vFast',
-    'vneSim',
-    'runSpeed'
-  ])
-    f[k] = s[k];
+  const shared =
+    'polar pa pb vBG LD minSink vMinSink vStall vRecover turn bankMax rollGain rollMax pRate pGain kV kVd dive dragHi maxUp maxDn vSlow ' +
+    'stallSink trimK vne va vFast vneSim runSpeed';
+  for (const k of shared.split(' ')) f[k] = s[k];
   // the Falcon is the gentle one. No aggressive bank (past 62 deg more roll makes a slipping turn, flight.js), no flat
   // spin (any stall recovers as a dive back to trim), and only small wingovers that never pass 115 deg of bank (wingover.js woBankMax).
   Object.assign(f, { noSpin: true, slipBank: 62 * DEG, hardBank: 90 * DEG, woBankMax: 115 * DEG, woN: 2.5, hiWindK: 0.6 }); // hiWindK: High wind upsets it 40% less
