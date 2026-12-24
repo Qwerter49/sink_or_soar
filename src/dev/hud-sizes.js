@@ -229,11 +229,12 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
 const pick = (name, from, first) => (from.includes(params.get(name)) ? params.get(name) : first);
 const scene = pick('scene', [...Object.keys(SCENES), 'all'], 'race'),
   hold = pick('hold', Object.keys(PHONES), 'upright'),
-  copy = pick('copy', Object.keys(COPIES), 'this');
+  copy = pick('copy', Object.keys(COPIES), 'this'),
+  phone = params.get('phone') || ''; // part of a phone's name: only those phones
 
 function link(change, text, on) {
   const a = document.createElement('a');
-  a.href = '?' + new URLSearchParams({ scene, hold, copy, ...change });
+  a.href = '?' + new URLSearchParams({ scene, hold, copy, ...(phone && { phone }), ...change });
   a.textContent = text;
   if (on) a.setAttribute('aria-current', 'true');
   return a;
@@ -320,5 +321,5 @@ async function checkAll(html) {
     .replace(/<script\b[\s\S]*?<\/script>/g, '')
     .replace('<head>', `<head><base href="${root}">`);
   if (scene === 'all') checkAll(html);
-  else PHONES[hold].forEach(phone => openPhone(html, scene, phone));
+  else PHONES[hold].filter(([name]) => name.includes(phone)).forEach(size => openPhone(html, scene, size));
 })();
