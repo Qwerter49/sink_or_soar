@@ -9,7 +9,7 @@
 (function () {
   'use strict';
   const E = SW.engine,
-    { renderer, scene, camera, sun } = E;
+    { scene, camera, sun } = E; // (E.renderer is null until the first world is built on a phone: engine-world.js startRenderer)
   const X = (SW.gfx = { quality: 'high' });
   const MOBILE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
 
@@ -49,7 +49,10 @@
   }
   const SIZE = 512,
     BASE = 8;
-  const detailTex = (() => {
+  // Made the first time High graphics draw a piece of ground: drawing it is slow, and the phone build (always Low) never needs it.
+  let detailMade = null;
+  const detailTex = () => detailMade || (detailMade = drawDetail());
+  function drawDetail() {
     const cv = document.createElement('canvas');
     cv.width = cv.height = SIZE;
     const g = cv.getContext('2d'),
@@ -81,10 +84,10 @@
     g.putImageData(img, 0, 0);
     const t = new THREE.CanvasTexture(cv);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
-    t.anisotropy = E.MAX_ANISO;
+    E.sharpen(t);
     t.swShared = true;
     return t;
-  })();
+  }
 
   /* ---------- Terrain / rock material ---------- */
   const SHARED = { uBump: { value: 1 } };
@@ -123,7 +126,7 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
     m.extensions = { derivatives: true };
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, {
-        tDetail: { value: detailTex },
+        tDetail: { value: detailTex() },
         uScaleA: { value: o.scaleA },
         uScaleB: { value: o.scaleB },
         uFade: { value: o.fade },
@@ -194,6 +197,7 @@ void main() {
     bloom = null;
   function buildComposer() {
     if (composer || !THREE.EffectComposer || !THREE.RenderPass || !THREE.UnrealBloomPass || !THREE.ShaderPass) return composer;
+    const renderer = E.renderer;
     try {
       const size = renderer.getDrawingBufferSize(new THREE.Vector2());
       const opts = { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat };
@@ -213,21 +217,23 @@ void main() {
   }
   function resize() {
     if (!composer) return;
-    composer.setPixelRatio(renderer.getPixelRatio());
+    composer.setPixelRatio(E.renderer.getPixelRatio());
     composer.setSize(window.innerWidth, window.innerHeight);
   }
   window.addEventListener('resize', resize);
 
   X.render = () => {
     if (X.quality === 'high' && composer) composer.render();
-    else renderer.render(scene, camera);
+    else E.renderer.render(scene, camera);
   };
   X.setQuality = q => {
     X.quality = q === 'low' || !SW.FEAT.highGfx ? 'low' : 'high'; // the phone build is always Low: no bloom pass, detail shader or 2048 shadow map
     const high = X.quality === 'high';
     SHARED.uBump.value = high ? 1 : 0;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? (MOBILE ? 1.5 : 1.5) : 1));
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    if (E.renderer) {
+      E.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? (MOBILE ? 1.5 : 1.5) : 1));
+      E.renderer.setSize(window.innerWidth, window.innerHeight, false);
+    }
     const ms = high ? 2048 : 1024;
     if (sun.shadow.mapSize.x !== ms) {
       sun.shadow.mapSize.set(ms, ms);
@@ -236,7 +242,7 @@ void main() {
         sun.shadow.map = null;
       }
     }
-    if (high) buildComposer();
+    if (high && E.renderer) buildComposer();
     swapAll();
     resize();
   };

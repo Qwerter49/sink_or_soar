@@ -19,3 +19,19 @@ Pass: average 30 or more throughout; 1% low 20 or more.
 | | | | | | | | |
 
 Note: the game drops itself to LOW graphics if a high-graphics flight runs under 28 fps for its first 6 s (`autoQuality`, src/ui/menus.js). Record the graphics the meter run ended on.
+
+## What a phone loads and runs before the menu (SOS-189)
+
+Phones open the menu on a still picture; the world is downloaded and built at launch (README, "How it fits together"). Measured with Node on a computer (`tests/page.cjs`, phone profile, Lookout), so the times only compare the two ways: a phone is slower at both.
+
+| Before the menu shows | DEV 482 | DEV 483 |
+| --- | --- | --- |
+| Game scripts to download, as GitHub Pages sends them (gzip) | 2.42 MB (79 files) | 0.32 MB (61 files), plus one still picture of 70 or 85 KB |
+| The same, unpacked | 3.94 MB | 0.86 MB |
+| Running the scripts and building the world | 3.6 to 4.3 s | 0.13 to 0.14 s |
+| Memory for scripts and map (JavaScript heap and arrays) | 105 MB | 11 MB |
+| 5 s on the menu | 300 frames simulated and drawn | none |
+
+At the first launch the other 2.12 MB (3.12 MB unpacked, 22 files) download and the world is built (3.0 to 3.4 s on that computer, without the download). Launching the same site again loads and builds nothing. three.js, Sky.js and the fonts come before the menu in both.
+
+Not measured: load times, memory and battery on a real phone.

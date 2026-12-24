@@ -62,6 +62,7 @@ const { start } = require('./playtest.cjs'),
 
 - The menus, buttons and instruments are not in the pictures. `screenText()` reads their words and leaves out what is hidden, but not where they sit or whether they overlap.
 - Touch, tilt, vibration, sound, full screen and controllers.
+- The phone's still menu and its loading at launch: here the world always loads with the page (`tests/phone-menu.cjs` tests those).
 - Speed. Time is simulated, so frame rates need a real device.
 - The PC's logarithmic depth and WebGL 2. Small flicker at long range, and the ripples in the shadow on the ramp and the grass, may look different on a real screen.
 - The weather, clouds and other pilots can differ a little between two builds even with the same seed, so compare builds by eye, not pixel by pixel.

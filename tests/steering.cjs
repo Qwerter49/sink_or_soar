@@ -1,5 +1,6 @@
 /* Steering switch test (SOS-180): with TILT picked only tilt flies the glider, with TOUCH picked only a finger does, and a device whose
-   tilt is missing or refused is flown by touch. Runs the real input files of the Simulator and of the Arcade on a small stand-in page, with
+   tilt is missing or refused is flown by touch. Also leaving the game and coming back (SOS-187): RESUME takes the way the phone is held as
+   level, and no finger, key or old tilt reading from before keeps steering. Runs the real input files of the Simulator and of the Arcade on a small stand-in page, with
    made-up fingers and tilt readings. No packages needed.
    Run: node tests/steering.cjs [rootDir]
    Uses: src/input/input-state.js, devices.js and steering.js, and the Arcade's copies. The rest of the game is stood in for below.
@@ -17,6 +18,7 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     timers = [],
     listeners = {},
     elements = {},
+    pageListeners = [],
     asked = { permission: 0 };
   function element(id = '') {
     const own = {},
@@ -61,7 +63,8 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
       createElement: () => element(),
       querySelectorAll: s => find[s] || [],
       getElementById: $,
-      addEventListener() {}
+      hidden: false,
+      addEventListener: (type, fn) => type === 'visibilitychange' && pageListeners.push(fn)
     },
     // The parts of the game that the input files read:
     $,
@@ -110,6 +113,18 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     fingerUp: (id, x, y, t = 100) => send('pointerup', { type: 'pointerup', pointerId: id, clientX: x, clientY: y, timeStamp: t }),
     key: (code, on) => run(`keys.${code} = ${on}`),
     fly: (seconds = 3) => run(`for (let i = 0; i < ${seconds * 60}; i++) readInput(1 / 60); input.roll`),
+    // As the game does it (src/ui/scoreboard-ui.js): leaving pauses the flight, and it stays paused on return until RESUME.
+    leave: () => {
+      page.document.hidden = true;
+      pageListeners.forEach(fn => fn());
+      run("state = 'paused'");
+    },
+    comeBack: () => {
+      page.document.hidden = false;
+      pageListeners.forEach(fn => fn());
+    },
+    resume: () => run("for (let i = 0; i < 60; i++) readInput(1 / 60); state = 'flying'"), // after a second on the pause menu
+    pitch: () => run('input.pitch'),
     timeOut: () => timers.splice(0).forEach(fn => fn && fn())
   };
 }
@@ -221,6 +236,59 @@ async function testGame(name, folder) {
       g.note.textContent
     );
   }
+
+  /* Leaving the game and coming back. The owner's phone, Build 481r: after switching apps the glider slowly pushed out, stalled and dived,
+     with almost no pitch control, until RECALIBRATE. The phone was held at another angle than at launch. */
+  g = startPage(folder);
+  g.tiltTo(0);
+  g.fly(1);
+  g.leave();
+  g.comeBack();
+  g.tiltTo(8, 30); // picked up again 30 degrees further back
+  g.resume();
+  check('back in the game on TILT: the new way of holding the phone is level', near0(g.fly(5)) && near0(g.pitch()), g.pitch());
+  g.tiltTo(8, 10);
+  g.fly();
+  const pulled = g.pitch();
+  g.tiltTo(8, 50);
+  g.fly();
+  check('and pitch works both ways from there', pulled > 0.3 && g.pitch() < -0.3, `${pulled}, ${g.pitch()}`);
+
+  g = startPage(folder);
+  g.tiltTo(0);
+  g.fly(1);
+  g.run("state = 'paused'"); // the pause button, without leaving the game
+  g.tiltTo(0, 30);
+  g.resume();
+  check('a pause without leaving: the phone does not move the bar meanwhile', near0(g.pitch()), g.pitch());
+  check('and RESUME sets the level too', near0(g.fly(5)) && near0(g.pitch()), g.pitch());
+
+  g = startPage(folder);
+  g.tiltTo(0, 30);
+  g.fly(1);
+  g.leave();
+  g.comeBack();
+  g.resume(); // no tilt reading since the return
+  check('no new reading yet: the old one does not steer', near0(g.fly(3)) && near0(g.pitch()), g.pitch());
+  g.timeOut();
+  check('and if none comes, the note says touch steers', touchForNow(g, /No tilt readings/), g.note.textContent);
+  g.tiltTo(0, -20);
+  g.fly();
+  check('the first new reading is level and tilt steers again', near0(g.pitch()) && g.note.hidden && g.run('steering.by()') === 'tilt', g.pitch());
+
+  g = startPage(folder, { saved: { steer: 'touch' } });
+  g.fingerDown(1, 400, 300);
+  g.fingerTo(1, 400, 200); // a long drag up: full push out
+  g.fly();
+  const pushed = g.pitch();
+  g.leave(); // the browser never says that the finger was lifted
+  g.comeBack();
+  g.resume();
+  check('back in the game on TOUCH: the old drag is gone', pushed < -0.5 && near0(g.fly(5)) && near0(g.pitch()), g.pitch());
+  g.fingerDown(2, 400, 200);
+  g.fingerTo(2, 400, 300);
+  g.fly();
+  check('and a new finger flies', g.pitch() > 0.3, g.pitch());
 
   g = startPage(folder, { touch: false });
   check('computer without a touch screen: no switch', g.row.hidden === true);

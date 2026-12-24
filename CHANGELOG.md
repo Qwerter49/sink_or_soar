@@ -2,6 +2,14 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 483r (2026-12-24): phones open the menu at once, and tilt is level after a pause
+
+DEV Builds 482 and 483 on top of 481r, at the owner's word. Held back on DEV: the Milk Run, the graphics level picker, and the rougher fall out of a thermal.
+
+- Phones: the menu opens on a still picture with nothing running behind it, and the world loads when a flight is launched, with a loading screen (SOS-189). About 2.1 MB less to download before the menu shows. The first launch of a visit waits for that download and shows its progress, with BACK; on a weak signal it says so and TRY AGAIN carries on with what is already there. After a flight the menu shows the picture again and the world stops, but stays in memory, so the same site launches again at once. Computers keep the live world behind the menu. The flying is unchanged.
+- Tilt after a pause or another app (SOS-187): RESUME takes the way you hold the phone as level. Before, the level from launch stayed, so a phone picked up at another angle held the bar pushed out: the glider stalled and dived with almost no pitch control until RECALIBRATE. A finger that was down when you left the game no longer keeps steering either. Simulator and Arcade.
+- Watching the other pilots (the WATCH button and V) is now a switch on the DEV screen, off by default (SOS-188).
+
 ## Build 481r (2026-12-22): the home menu on phones
 
 DEV Build 481 on top of 480r, at the owner's word after looking at it on a phone. Held back on DEV: the Milk Run, the graphics level picker, and the rougher fall out of a thermal.

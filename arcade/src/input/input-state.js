@@ -7,7 +7,8 @@
 'use strict';
 /* ---------- Input: tilt, touch, keyboard ---------- */
 const input = { roll: 0, pitch: 0 };
-// tilt.ok: a reading has come. tilt.levelled: level flight (cRoll, cPitch) was taken from a real reading (calibrate in devices.js).
+// tilt.ok: a reading has come. tilt.levelled: level flight (cRoll, cPitch) was taken from a real reading
+// (calibrate in devices.js); a pause and leaving the game clear it, so RESUME takes it anew.
 const tilt = { ok: false, levelled: false, roll: 0, pitch: 45, cRoll: 0, cPitch: 45 };
 const touch = { active: false, x0: 0, y0: 0, x: 0, y: 0, id: null };
 const camLook = { id: null, x0: 0, y0: 0, yaw0: 0, pit0: 0, yaw: 0, pit: 0, yawS: 0, pitS: 0 }; // second finger: look around the glider

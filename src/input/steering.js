@@ -10,7 +10,9 @@
      readInput() and the finger handling in input/devices.js ask steering.by(), so the two can never steer together.
    - Only the player changes the pick: the switch always shows it. While TILT is picked and no reading has come, a note under the switch says
      that touch steers for now and why; the first reading, however late, hands over to tilt. Once readings have come, a pause in them (the
-     app in the background, the screen turning) changes nothing.
+     screen turning) changes nothing.
+   - Leaving the game and coming back (another app, the phone locked) starts tilt afresh: it steers again from the first new reading, which
+     is there within moments. If none comes, touch steers and the note shows, as for a first reading.
    - Taps (run, prone, flare), the VG rope, keys and controllers are not part of this choice and work with both. Looking around: under TILT
      one finger slides the view, under TOUCH a second finger does.
    - Each menu holds an empty <span class="steerPick"> for the switch and a <p class="steerNote"> for the reason TILT is not working.
@@ -37,7 +39,8 @@ const steering = (() => {
   const saved = store.get('steer');
   let want = saved === 'tilt' || saved === 'touch' ? saved : START_WITH,
     problem = '', // why TILT is picked but no reading has come: '' (no problem known) or a key of WHY_NO_TILT
-    waiting = 0; // the timer that waits for a first tilt reading
+    waiting = 0, // the timer that waits for a first tilt reading
+    tiltBeforeLeaving = false; // tilt readings were coming when the player left the game
 
   const by = () => (want === 'tilt' && tilt.ok ? 'tilt' : 'touch');
   const tiltFailed = () => want === 'tilt' && !!problem && !tilt.ok;
@@ -74,6 +77,18 @@ const steering = (() => {
     clearTimeout(waiting);
     problem = inFrame ? 'framed' : why;
     sync();
+  }
+
+  // The game went to the background: the last reading says nothing about how the device is held on return, so forget it and its level.
+  function pageLeft() {
+    if (tilt.ok) tiltBeforeLeaving = true;
+    tilt.ok = false;
+    tilt.levelled = false;
+  }
+  // The game is back in view. Readings start again by themselves (onOrient in devices.js); say so if they don't.
+  function pageBack() {
+    if (tiltBeforeLeaving && want === 'tilt') waitForTilt();
+    tiltBeforeLeaving = false;
   }
 
   function choose(how) {
@@ -120,6 +135,8 @@ const steering = (() => {
     lookEarly,
     waitForTilt,
     noTilt,
+    pageLeft,
+    pageBack,
     wantsTilt: () => want === 'tilt',
     tiltFailed
   };

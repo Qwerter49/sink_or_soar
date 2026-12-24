@@ -1,6 +1,6 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 481r (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: Build 483r (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
 
@@ -8,13 +8,13 @@ Nothing new. Held back on DEV on purpose (docs/DEV-ONLY.md): the Milk Run, the g
 
 ## Switches that differ
 
-Before a release commit on `main`: no `SW_FEATURES` line (so the Milk Run and the rougher thermal fall-out are off), no graphics level picker in the start-up script (and its DEV screen row hidden), title "Sink or Soar", Lookout race mode off, build number with `r`.
+Before a release commit on `main`: no `SW_FEATURES` line (so the Milk Run and the rougher thermal fall-out are off), no graphics level picker in the start-up script (and its DEV screen row hidden), title "Sink or Soar", Lookout race mode off, build number with `r`. Leaving the graphics level picker out of the start-up script must keep the lines after it that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
-- `npm run check`, `npm run steering`, `npm run smoke`, `npm run controls`; the `tests/playtest` scripts for what changed.
+- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`; the `tests/playtest` scripts for what changed.
 - On a phone: whatever changed in the menus, and one launch and landing.
 
-## Rollback from 481r
+## Rollback from 483r
 
-Production returns to 480r by putting the game files of commit 7830854 back on `main`. 481r changed no saved data, only the phone layout of the home menu.
+Production returns to 481r by putting the game files of commit c05e7bf back on `main`. 483r adds one setting of its own (`groundhorny.devWatch`, the DEV screen's watch switch), which 481r ignores; competitions and bests are the same.
