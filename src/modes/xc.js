@@ -1,14 +1,11 @@
-/* Ground Horny: cross-country tasks. Fly from launch through each turnpoint cylinder in order,
-   then into goal. Thermals are the only way to stay up. Score = distance along the task, plus a
-   goal bonus that grows the faster you get there.
-   Uses: world/birds.js, world/canopy.js, world/worlds/milk-run.js, world/grass.js, util/util.js, world/cloud-base.js, modes/comp.js,
-     THREE (three.js r128, loaded from index.html).
+/* Cross-country tasks. Fly from launch through each turnpoint cylinder in order, then into goal. Thermals are the only way to stay up.
+   Score = distance along the task, plus a goal bonus that grows the faster you get there.
+   Uses: world/canopy.js, world/grass.js, util/util.js, world/cloud-base.js, modes/comp.js, THREE (three.js r128, loaded from index.html).
    Used by: 14 other files (most of the game).
 */
 (function () {
   'use strict';
   SW.worldHooks = SW.worldHooks || [];
-  // (The Arcade worlds' short xc tasks went with them to arcade/. Lookout and Henson's bring their own: world.xcTasks.)
   // Everyone launches together, then has START_T seconds to climb before the race clock starts.
   const X = (SW.xc = {
     task: null,
@@ -22,8 +19,8 @@
     started: false
   });
 
-  // A world can bring its own tasks: world.xcTasks maps a mode key to a task (Lookout: 'xc' sport class, 'xco' open class),
-  // or world.xcTask is a single task for 'xc'. X.task / points / legs / total follow the current mode.
+  // Each world brings its own tasks: world.xcTasks maps a mode key to a task ('xc' sport class, 'xco' open class). X.task / points / legs /
+  // total follow the current mode.
   X.tasks = {};
   X.has = k => !!X.tasks[k];
   // Draw only task k's turnpoints and goal (the others' 3D markers are hidden).
@@ -39,31 +36,36 @@
     X.legs = b.legs;
     X.total = b.total;
   };
+  const noTask = { task: null, points: [], legs: [], total: 0 };
+  // A task's points in order, the goal last, the length of the leg to each from launch or the one before (m), and the total.
+  function measure(world, t) {
+    const pts = [...t.tps, t.goal];
+    let prev = world.start,
+      total = 0;
+    const legs = pts.map(p => {
+      const leg = Math.hypot(p.x - prev.x, p.z - prev.z);
+      total += leg;
+      prev = p;
+      return leg;
+    });
+    return { pts, legs, total };
+  }
   SW.worldHooks.push((api, world) => {
-    const set = world.xcTasks || (world.xcTask ? { xc: world.xcTask } : {});
-    X.tasks = {};
-    X.task = null;
-    X.points = [];
-    X.legs = [];
-    X.total = 0;
+    Object.assign(X, noTask, { tasks: {} });
     const { THREE, lin } = api;
-    for (const [key, t] of Object.entries(set)) {
+    for (const [key, t] of Object.entries(world.xcTasks || {})) {
       const base = t.base || SW.cloudBase(world.key);
       const group = new THREE.Group();
       api.add(group);
-      const pts = [...t.tps, t.goal],
-        b = { task: t, points: [], legs: [], total: 0, group };
-      let prev = { x: world.start.x, z: world.start.z };
+      const { pts, legs, total } = measure(world, t),
+        b = { task: t, points: [], legs, total, group };
       pts.forEach((p, i) => {
-        const leg = Math.hypot(p.x - prev.x, p.z - prev.z);
-        b.legs.push(leg);
-        b.total += leg;
-        prev = p;
         const g = api.sampleH(p.x, p.z),
           h = base - g + 200,
-          isGoal = i === pts.length - 1;
+          isGoal = i === pts.length - 1,
+          color = lin(isGoal ? 0x38d27a : 0xffb300);
         const mat = new THREE.MeshBasicMaterial({
-          color: lin(isGoal ? 0x38d27a : 0xffb300),
+          color,
           transparent: true,
           opacity: 0.1,
           side: THREE.DoubleSide,
@@ -74,7 +76,7 @@
         cyl.position.set(p.x, g - 50 + h / 2, p.z);
         group.add(cyl);
         const ringMat = new THREE.LineBasicMaterial({
-          color: lin(isGoal ? 0x38d27a : 0xffb300),
+          color,
           transparent: true,
           opacity: 0.9,
           fog: false
@@ -127,49 +129,29 @@
     });
   });
 
-  /* Menu preview (picking a site must not rebuild the world). The task list of a world that is not built yet: just the task data, no 3D.
-     X.unpreview() puts the built world's own tasks back when the menu returns to the world that is loaded. */
-  X.preview = world => {
+  /* Tasks as data only, of a world that is not loaded or not built yet (no 3D). The loaded world's own are kept in X.real; X.unpreview() puts
+     them back. */
+  const keepReal = () => {
     if (!X.real) X.real = { tasks: X.tasks, task: X.task, points: X.points, legs: X.legs, total: X.total, key: X.key };
-    const set = world.xcTasks || (world.xcTask ? { xc: world.xcTask } : {}),
-      tasks = {};
-    for (const key of Object.keys(set)) {
-      const t = set[key];
-      let total = 0,
-        prev = { x: world.start.x, z: world.start.z };
-      for (const p of [...t.tps, t.goal]) {
-        total += Math.hypot(p.x - prev.x, p.z - prev.z);
-        prev = p;
-      }
-      tasks[key] = { task: t, points: [], legs: [], total, group: { visible: false } };
-    }
-    X.tasks = tasks;
-    X.task = null;
-    X.points = [];
-    X.legs = [];
-    X.total = 0;
+  };
+  // For the menu (picking a site must not rebuild the world): each task and its length.
+  X.preview = world => {
+    keepReal();
+    X.tasks = {};
+    for (const [key, t] of Object.entries(world.xcTasks || {}))
+      X.tasks[key] = { ...noTask, task: t, total: measure(world, t).total, group: { visible: false } };
+    Object.assign(X, noTask);
     X.select('xc');
   };
-  /* One task of a site that is not loaded, as data only (turnpoints, legs, total; no 3D): what the other pilots need to work a day out
-     without flying it (src/modes/rivals.js quickDay), for a 14-day competition's Henson's Gap days when you miss days or are out at Lookout.
-     X.unpreview() puts the loaded site's tasks back. */
+  // For the other pilots, one task with its turnpoints: what they need to work a day out without flying it (src/modes/rivals.js quickDay), for
+  // a 14-day competition's Henson's Gap days when you miss days or are out at Lookout.
   X.useData = (world, key) => {
-    if (!X.real) X.real = { tasks: X.tasks, task: X.task, points: X.points, legs: X.legs, total: X.total, key: X.key };
+    keepReal();
     const t = (world.xcTasks || {})[key];
     if (!t) return false;
-    const pts = [...t.tps, t.goal];
-    let prev = { x: world.start.x, z: world.start.z };
-    X.task = t;
-    X.key = key;
-    X.legs = [];
-    X.total = 0;
-    X.points = pts.map((p, i) => {
-      const leg = Math.hypot(p.x - prev.x, p.z - prev.z);
-      X.legs.push(leg);
-      X.total += leg;
-      prev = p;
-      return { ...p, g: 0, isGoal: i === pts.length - 1, mat: { opacity: 0.1 }, ringMat: { opacity: 0.9 } };
-    });
+    const { pts, legs, total } = measure(world, t);
+    const points = pts.map((p, i) => ({ ...p, g: 0, isGoal: i === pts.length - 1, mat: { opacity: 0.1 }, ringMat: { opacity: 0.9 } }));
+    Object.assign(X, { task: t, key, points, legs, total });
     return true;
   };
   X.unpreview = () => {

@@ -37,64 +37,22 @@
      when the leg follows the ridge. follower: waits after the start, then goes for the thermals other pilots are already circling in.
      minW: weakest climb taken (m/s); lowK: how early they start looking (x the skill's low point); leave: m below the top they leave;
      course: how much the line matters; quit: average climb (m/s) below which they give up a thermal; wait: s after the start;
-     fast: glide speed factor (and sink with it); mc: share of their usual climb they expect next (speed to fly, mcVf);
-     arrive, margin: height (m) and share of the glide kept in hand on final glide (finalGlide); commit: m higher they pick a field. */
+     fast: glide speed factor (and sink with it). How careful each is stands in CAUTION; a pilot's r.St holds both. */
   const STYLES = {
-    racer: { minW: 2.2, lowK: 1.0, leave: 250, course: 0.95, quit: 0.9, wait: 0, fast: 1.08, mc: 1, arrive: 45, margin: 0.05, commit: -10 },
-    gambler: {
-      minW: 2.0,
-      lowK: 0.8,
-      leave: 200,
-      course: 1.15,
-      quit: 0.8,
-      wait: 0,
-      fast: 1.04,
-      mc: 0.85,
-      arrive: 35,
-      margin: 0.03,
-      commit: -25
-    },
-    cautious: {
-      minW: 1.5,
-      lowK: 1.45,
-      leave: 70,
-      course: 0.35,
-      quit: 0.35,
-      wait: 75,
-      fast: 0.93,
-      mc: 0.45,
-      arrive: 160,
-      margin: 0.2,
-      commit: 60
-    },
-    ridge: {
-      minW: 1.9,
-      lowK: 1.0,
-      leave: 150,
-      course: 0.6,
-      quit: 0.7,
-      wait: 25,
-      fast: 1,
-      mc: 0.7,
-      arrive: 90,
-      margin: 0.1,
-      commit: 0,
-      ridge: true
-    },
-    follower: {
-      minW: 1.7,
-      lowK: 1.1,
-      leave: 150,
-      course: 0.55,
-      quit: 0.6,
-      wait: 100,
-      fast: 1,
-      mc: 0.65,
-      arrive: 110,
-      margin: 0.12,
-      commit: 0,
-      gaggle: true
-    }
+    racer: { minW: 2.2, lowK: 1.0, leave: 250, course: 0.95, quit: 0.9, wait: 0, fast: 1.08 },
+    gambler: { minW: 2.0, lowK: 0.8, leave: 200, course: 1.15, quit: 0.8, wait: 0, fast: 1.04 },
+    cautious: { minW: 1.5, lowK: 1.45, leave: 70, course: 0.35, quit: 0.35, wait: 75, fast: 0.93 },
+    ridge: { minW: 1.9, lowK: 1.0, leave: 150, course: 0.6, quit: 0.7, wait: 25, fast: 1, ridge: true },
+    follower: { minW: 1.7, lowK: 1.1, leave: 150, course: 0.55, quit: 0.6, wait: 100, fast: 1, gaggle: true }
+  };
+  /* mc: share of their usual climb they expect next (speed to fly, mcVf); arrive, margin: height (m) and share of the glide kept in hand on
+     final glide (finalGlide); commit: how much higher (m) they give up and pick a field (commitAGL). */
+  const CAUTION = {
+    racer: { mc: 1, arrive: 45, margin: 0.05, commit: -10 },
+    gambler: { mc: 0.85, arrive: 35, margin: 0.03, commit: -25 },
+    cautious: { mc: 0.45, arrive: 160, margin: 0.2, commit: 60 },
+    ridge: { mc: 0.7, arrive: 90, margin: 0.1, commit: 0 },
+    follower: { mc: 0.65, arrive: 110, margin: 0.12, commit: 0 }
   };
   // Day form: the chance of a bad day and of missing a thermal both fall steeply with skill.
   const BAD_DAY = s => 0.07 + 0.35 * Math.pow(1 - s, 1.3),
@@ -151,18 +109,8 @@
       mesh.visible = false;
       mesh.add(makeLabel(p.name));
       scene.add(mesh);
-      return {
-        ...p,
-        St: STYLES[p.style],
-        mesh,
-        pos: new THREE.Vector3(),
-        yaw: 0,
-        bank: 0,
-        mode: 'wait',
-        next: 0,
-        goalTime: 0,
-        seed: 0.3 + 1.7 * i
-      };
+      const St = { ...STYLES[p.style], ...CAUTION[p.style] };
+      return { ...p, St, mesh, pos: new THREE.Vector3(), yaw: 0, mode: 'wait', next: 0, goalTime: 0, seed: 0.3 + 1.7 * i };
     });
   };
 
@@ -179,21 +127,13 @@
       gV = B && B.vBG ? B.vBG / SP.vBG : 1,
       gS = B && B.LD ? (gV * SP.LD) / B.LD : 1;
     for (const r of R.list) {
-      r.mode = 'wait';
-      r.soft = false;
-      r.injured = false;
-      r.tier = 0;
-      r.vf = 1;
-      r.air = 0;
-      r.ridgeAvg = 1;
-      r.placed = false;
-      r.next = 0;
-      r.goalTime = 0;
-      r.th = null;
-      r.bank = 0;
-      r.disp = null;
+      const out = R.outNames.includes(r.name); // out of the competition, or missing days after a crash on an earlier day: doesn't fly
+      Object.assign(r, { mode: out ? 'out' : 'wait', dnf: out, placed: false, launched: false, lp: null, lt: 0, next: 0, goalTime: 0 });
+      Object.assign(r, { soft: false, injured: false, tier: 0, landKind: null, spotD: null, L: null, tag: '' }); // the landing
+      Object.assign(r, { th: null, avgC: 0, inT: 0, skip: [], ridgeAvg: 1, fg: false, fgVf: 1, fgT: 0 }); // climbs and final glide
+      Object.assign(r, { vf: 1, vfWant: 1, air: 0, uw: 0, cw2: 0, bank: 0, disp: null }); // the flying and the drawing
+      r.path = []; // 3D track every 2 s of the day clock, for the post-flight analysis
       r.mesh.visible = false;
-      r.path = []; // path: 3D track every 2 s of the day clock, for the post-flight analysis
       r.bad = Math.random() < BAD_DAY(r.skill); // a bad day: off the pace, and misses thermals
       const s = clamp(r.skill + (Math.random() - 0.5) * 0.12 - (r.bad ? 0.25 : 0), 0, 1);
       r.form = s;
@@ -204,29 +144,10 @@
       r.lowAGL = (750 - 250 * s) * St.lowK - (r.bad ? 150 : 0); // (a bad day: pushes on too low before looking)
       r.leave = St.leave + 60 * (1 - s);
       r.course = (0.2 + 0.7 * s) * St.course;
-      r.avgC = 0;
-      r.inT = 0;
       r.miss = MISS(r.skill) * (r.bad ? 3 : 1);
-      r.skip = [];
       r.sight = (700 + 1900 * s) * (r.bad ? 0.65 : 1); // how far away they spot a working thermal (m)
-      r.fg = false;
-      r.fgVf = 1;
-      r.fgT = 0;
-      r.vg = hasVG() ? 0.25 : 0;
-      r.vgWant = r.vg;
-      r.vfWant = 1;
-      r.L = null;
-      r.tag = '';
+      r.vg = r.vgWant = hasVG() ? 0.25 : 0;
       r.climbAvg = St.minW * 0.8;
-      r.uw = 0;
-      r.cw2 = 0;
-      r.landKind = null;
-      r.spotD = null;
-      r.launched = false;
-      r.lp = null;
-      r.lt = 0;
-      r.dnf = R.outNames.includes(r.name); // out of the competition, or missing days after a crash on an earlier day: doesn't fly
-      if (r.dnf) r.mode = 'out';
     }
     R.events.length = 0;
     R.pre = true;
@@ -234,7 +155,7 @@
 
   /* Off the ramp like you: the same launch dive as yours (src/sim/flight.js runLaunch/step: depth launchDiveDeg, eased in, held, eased out
      over ~1.4 s, shallower in a strong wind), flown as a point mass: the speed builds in the dive and is spent in the pull-out, with the
-     pilot's own drag (sinkAt). Then it settles to trim and the normal flying takes over. Under the launch they stay as low as they really are and have to find lift. */
+     pilot's own drag (sinkAt). Then it settles to trim and the normal flying takes over. */
   const D2R = Math.PI / 180;
   function launchDive(r) {
     const wk = Math.min(1, launchWK()),
@@ -261,11 +182,8 @@
       L.t += h;
       const rem = L.T - L.t;
       let gT;
-      if (rem > 0) {
-        const out = smooth(0, 1.4, rem),
-          dg = lerp(L.G0, L.G1, smooth(0, lerp(0.7, 1.1, L.wk), L.t)) * Math.min(1, out);
-        gT = -dg;
-      } else gT = clamp(-Math.atan(sinkAt(r, 1) / vT) + (0.5 * (L.v - vT)) / vT, -0.35, 0.25); // settling to trim: a little nose-up while still fast
+      if (rem > 0) gT = -(lerp(L.G0, L.G1, smooth(0, lerp(0.7, 1.1, L.wk), L.t)) * Math.min(1, smooth(0, 1.4, rem)));
+      else gT = clamp(-Math.atan(sinkAt(r, 1) / vT) + (0.5 * (L.v - vT)) / vT, -0.35, 0.25); // settling to trim: a little nose-up while still fast
       L.gam += clamp((gT - L.gam) * 1.4, -0.35, 0.35) * h;
       L.v = Math.max(vT * 0.8, L.v + (-G * Math.sin(L.gam) - (G * sinkAt(r, L.v / vT, 0)) / L.v) * h);
       _p.copy(r.pos);
@@ -291,9 +209,9 @@
     r.launched = true;
     r.y0 = r.pos.y;
   }
-  /* The pilots queue on the pad behind it, off to the side, and launch one at a time:
-     each in turn walks to the top of the ramp, runs down it and flies off the end, about 15 s apart, the first ~10 s after you go. */
-  /* Launch order (competition, src/modes/comp.js): the previous day's top score goes first. Pilots ahead of you have already
+  /* The pilots queue on the pad behind the ramp, off to the side, and launch one at a time: each in turn walks to the top of the ramp, runs
+     down it and flies off the end, about 15 s apart, the first ~10 s after you go.
+     Launch order (competition, src/modes/comp.js): the previous day's top score goes first. Pilots ahead of you have already
      launched by the time you stand on the ramp (flown through quickly when the day starts: R.pre); the rest follow you. */
   const RAMP_GAP = 15,
     RAMP_FIRST = 10,
@@ -361,7 +279,7 @@
   }
 
   // Best thermal for this pilot: weak pilots take the nearest, strong ones weigh it against the course.
-  // A world with its own lift (Lookout) lists its working thermals as { x, z, r, w (climb m/s), top } through world.rivalThermals(t).
+  // A world lists its working thermals as { x, z, r, w (climb m/s), top } through world.rivalThermals(t).
   let thList = null,
     thAt = -1e9;
   const rivalThermals = () => {
