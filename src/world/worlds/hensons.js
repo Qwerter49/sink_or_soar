@@ -326,7 +326,6 @@
       {
         mat,
         decal,
-        surface: surfaceGeo,
         quad,
         box,
         houseList,

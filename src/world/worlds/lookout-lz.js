@@ -386,10 +386,6 @@
         s = Math.sin(r);
       return toW(u + du * c - dv * s, v + du * s + dv * c);
     }; // a point du along the building's axis, dv across
-    const boxAt = (u, v, phi, du, dv, w, h, d, hex, y0) => {
-      const p = loc(u, v, phi, du, dv);
-      put(new THREE.BoxGeometry(w, h, d), hex, p.x, y0 + h / 2, p.z, rotOf(phi));
-    };
     const gable = (w, d, h) => {
       // a roof prism, ridge along x, base d wide, h high
       const hw = w / 2,
@@ -407,26 +403,25 @@
       for (const t of T) for (const k of t) a.push(...P6[k]);
       return surface(a);
     };
-    const roofAt = (u, v, phi, du, dv, w, d, h, hex, y0) => {
-      const p = loc(u, v, phi, du, dv);
-      put(gable(w, d, h), hex, p.x, y0, p.z, rotOf(phi));
-    };
-    const solid = (u, v, phi, w, d, y0, y1, kind) => {
-      const p = toW(u, v);
-      addBox(p.x, p.z, w / 2, d / 2, y0, y1, rotOf(phi), kind);
-    };
-    const g0 = (u, v) => {
-      const p = toW(u, v);
-      return gridH(p.x, p.z);
-    };
     for (const b of B) {
       const { u, v, phi } = b,
-        y = g0(u, v) - 0.3;
+        p = toW(u, v),
+        y = gridH(p.x, p.z) - 0.3; // the ground it stands on, a little sunk
+      // The parts of a building, in its own frame: du along its axis, dv across it, `up` m over its foot
+      const box = (du, dv, w, h, d, hex, up = 0) => {
+        const q0 = loc(u, v, phi, du, dv);
+        put(new THREE.BoxGeometry(w, h, d), hex, q0.x, y + up + h / 2, q0.z, rotOf(phi));
+      };
+      const roof = (w, d, h, hex, up, turn = 0) => {
+        const q0 = loc(u, v, phi + turn, 0, 0);
+        put(gable(w, d, h), hex, q0.x, y + up, q0.z, rotOf(phi + turn));
+      };
+      const solid = (w, d, top, kind) => addBox(p.x, p.z, w / 2, d / 2, y - 2, y + top, rotOf(phi), kind); // what a glider can hit
       if (b.k === 'town') {
         // two-storey townhouse units, alternating siding, one long roof
-        boxAt(u, v, phi, 0, 0, b.w, 7.2, b.d, [0xdcd2bf, 0xcfc4ae, 0xe4ddcd][b.i % 3], y);
-        roofAt(u, v, phi, 0, 0, b.w + 0.2, b.d + 1, 2.6, 0x5d6168, y + 7.2);
-        solid(u, v, phi, b.w, b.d, y - 2, y + 9.8, 'townhouses');
+        box(0, 0, b.w, 7.2, b.d, [0xdcd2bf, 0xcfc4ae, 0xe4ddcd][b.i % 3]);
+        roof(b.w + 0.2, b.d + 1, 2.6, 0x5d6168, 7.2);
+        solid(b.w, b.d, 9.8, 'townhouses');
       } else if (b.k === 'bunk') {
         // hang glider planform from above: nose, leading edges out to the tips, a lightly scalloped trailing edge
         const sh = new THREE.Shape();
@@ -444,59 +439,57 @@
         const eg = new THREE.ExtrudeGeometry(sh, { depth: 4.4, bevelEnabled: false });
         eg.rotateX(-Math.PI / 2); // shape y -> -z (forward), extruded up
         eg.rotateY(-Math.PI / 2); // nose along +x (the building's axis)
-        const p = toW(u, v);
         put(eg, 0xf6f6f2, p.x, y, p.z, rotOf(phi));
         const keel = new THREE.BoxGeometry(13, 0.6, 0.9);
         put(keel, 0xe2e2de, loc(u, v, phi, 0.5, 0).x, y + 4.6, loc(u, v, phi, 0.5, 0).z, rotOf(phi)); // the keel line on the roof
-        solid(u, v, phi, 11, 34, y - 2, y + 5.2, 'bunkhouse');
+        solid(11, 34, 5.2, 'bunkhouse');
       } else if (b.k === 'pav') {
         // open picnic pavilion: posts and a hip-ish roof
-        for (const du of [-4.6, 0, 4.6]) for (const dv of [-3.2, 3.2]) boxAt(u, v, phi, du, dv, 0.3, 3.2, 0.3, 0x6b4a32, y);
-        roofAt(u, v, phi, 0, 0, 11, 8, 2.2, 0x3f5a3a, y + 3.2);
-        boxAt(u, v, phi, 0, 0, 2.2, 0.8, 5, 0x7a5a3c, y); // a picnic table
-        solid(u, v, phi, 11, 8, y - 2, y + 5.4, 'pavilion');
+        for (const du of [-4.6, 0, 4.6]) for (const dv of [-3.2, 3.2]) box(du, dv, 0.3, 3.2, 0.3, 0x6b4a32);
+        roof(11, 8, 2.2, 0x3f5a3a, 3.2);
+        box(0, 0, 2.2, 0.8, 5, 0x7a5a3c); // a picnic table
+        solid(11, 8, 5.4, 'pavilion');
       } else if (b.k === 'rv') {
-        boxAt(u, v, phi, 0, 0, 10, 3.2, 2.6, 0xefeeea, y);
-        boxAt(u, v, phi, 0, 0, 9.6, 0.35, 2.66, 0x7a6a58, y + 1.3);
-        solid(u, v, phi, 10, 2.6, y - 2, y + 3.2, 'RV');
+        box(0, 0, 10, 3.2, 2.6, 0xefeeea);
+        box(0, 0, 9.6, 0.35, 2.66, 0x7a6a58, 1.3);
+        solid(10, 2.6, 3.2, 'RV');
       } else if (b.k === 'hangar') {
         const wall = b.white ? 0xe9e9e5 : 0xb3b7bb,
-          roof = b.white ? 0xdcdcd8 : 0x9aa0a6;
-        boxAt(u, v, phi, 0, 0, b.w, b.h, b.d, wall, y);
-        roofAt(u, v, phi, 0, 0, b.w + 0.4, b.d + 0.6, 1.8, roof, y + b.h);
-        boxAt(u, v, phi, 0, b.d / 2 + 0.05, b.w * 0.7, b.h * 0.8, 0.2, 0x5d6166, y); // the big door, facing the field
-        solid(u, v, phi, b.w, b.d, y - 2, y + b.h + 1.8, 'hangar');
+          roofing = b.white ? 0xdcdcd8 : 0x9aa0a6;
+        box(0, 0, b.w, b.h, b.d, wall);
+        roof(b.w + 0.4, b.d + 0.6, 1.8, roofing, b.h);
+        box(0, b.d / 2 + 0.05, b.w * 0.7, b.h * 0.8, 0.2, 0x5d6166); // the big door, facing the field
+        addBox(p.x, p.z, b.w / 2, b.d / 2, y - 2, y + b.h + 1.8, rotOf(phi), 'hangar');
       } else if (b.k === 'tall') {
-        boxAt(u, v, phi, 0, 0, 5.6, 10.5, 8, b.tone ? 0xc9b79c : 0x8b6a4e, y);
-        roofAt(u, v, phi + 90, 0, 0, 8.4, 6.2, 3, 0x4e4a48, y + 10.5);
-        boxAt(u, v, phi, 0, 4.05, 1.4, 2.2, 0.15, 0x5a4636, y);
-        boxAt(u, v, phi, 0, 4.05, 2.6, 1.2, 0.12, 0xdfe6ea, y + 5.5); // door and a big window toward the field
-        solid(u, v, phi, 5.6, 8, y - 2, y + 13.5, 'house');
+        box(0, 0, 5.6, 10.5, 8, b.tone ? 0xc9b79c : 0x8b6a4e);
+        roof(8.4, 6.2, 3, 0x4e4a48, 10.5, 90);
+        box(0, 4.05, 1.4, 2.2, 0.15, 0x5a4636);
+        box(0, 4.05, 2.6, 1.2, 0.12, 0xdfe6ea, 5.5); // door and a big window toward the field
+        solid(5.6, 8, 13.5, 'house');
       } else if (b.k === 'club') {
-        boxAt(u, v, phi, 0, 0, 20, 5.5, 12, 0xd8d2c4, y);
-        roofAt(u, v, phi, 0, 0, 20.6, 12.8, 3.2, 0x5b4b40, y + 5.5);
-        boxAt(u, v, phi, 0, 8.6, 18, 0.3, 5, 0x5b4b40, y + 3.2);
-        for (const du of [-8.5, 0, 8.5]) boxAt(u, v, phi, du, 10.8, 0.3, 3.2, 0.3, 0x6b4a32, y); // the porch facing the field
-        solid(u, v, phi, 20, 12, y - 2, y + 8.7, 'clubhouse');
+        box(0, 0, 20, 5.5, 12, 0xd8d2c4);
+        roof(20.6, 12.8, 3.2, 0x5b4b40, 5.5);
+        box(0, 8.6, 18, 0.3, 5, 0x5b4b40, 3.2);
+        for (const du of [-8.5, 0, 8.5]) box(du, 10.8, 0.3, 3.2, 0.3, 0x6b4a32); // the porch facing the field
+        solid(20, 12, 8.7, 'clubhouse');
       } else if (b.k === 'car') {
-        boxAt(u, v, phi, 0, 0, 4.4, 1.0, 1.8, b.c, y + 0.35);
-        boxAt(u, v, phi, -0.2, 0, 2.4, 0.6, 1.6, b.c, y + 1.35);
+        box(0, 0, 4.4, 1.0, 1.8, b.c, 0.35);
+        box(-0.2, 0, 2.4, 0.6, 1.6, b.c, 1.35);
       } else if (b.k === 'bath') {
-        boxAt(u, v, phi, 0, 0, 9, 3.4, 7, 0xcfc3ad, y);
-        roofAt(u, v, phi, 0, 0, 9.6, 7.6, 1.6, 0x6b625a, y + 3.4);
-        solid(u, v, phi, 9, 7, y - 2, y + 5, 'bathhouse');
+        box(0, 0, 9, 3.4, 7, 0xcfc3ad);
+        roof(9.6, 7.6, 1.6, 0x6b625a, 3.4);
+        solid(9, 7, 5, 'bathhouse');
       } else if (b.k === 'pool') {
-        boxAt(u, v, phi, 0, 0, 20, 0.5, 15, 0xd9d7d0, y);
-        boxAt(u, v, phi, 0, 0, 12, 0.56, 6, 0x3fa9d8, y + 0.01);
-        boxAt(u, v, phi, -8, 6, 4, 2.8, 3, 0xe6e1d4, y + 0.5); // pump house
+        box(0, 0, 20, 0.5, 15, 0xd9d7d0);
+        box(0, 0, 12, 0.56, 6, 0x3fa9d8, 0.01);
+        box(-8, 6, 4, 2.8, 3, 0xe6e1d4, 0.5); // pump house
       } else if (b.k === 'red') {
         // white farmhouse with a red roof
-        boxAt(u, v, phi, 0, 0, 15, 5, 9, 0xebe8e0, y);
-        roofAt(u, v, phi, 0, 0, 15.8, 10, 3.4, 0xa8322a, y + 5);
-        solid(u, v, phi, 15, 9, y - 2, y + 8.4, 'farmhouse');
+        box(0, 0, 15, 5, 9, 0xebe8e0);
+        roof(15.8, 10, 3.4, 0xa8322a, 5);
+        solid(15, 9, 8.4, 'farmhouse');
       } else if (b.k === 'fire') {
         // a stone ring with a big teepee of logs stacked in it
-        const p = toW(u, v);
         put(new THREE.CylinderGeometry(3.2, 3.4, 0.6, 20), 0x6f6c66, p.x, y + 0.3, p.z, 0);
         put(new THREE.CylinderGeometry(2.6, 2.6, 0.64, 18), 0x2b2724, p.x, y + 0.31, p.z, 0);
         for (let i = 0; i < 24; i++) {
@@ -517,11 +510,11 @@
           lg.rotateY(((i >> 1) * Math.PI) / 2);
           put(lg, (i >> 1) & 1 ? 0x5e4630 : 0x735638, p.x, y, p.z, 0);
         } // a log crib built up round the teepee
-        solid(u, v, 0, 6, 6, y - 2, y + 4, 'fire pit');
+        solid(6, 6, 4, 'fire pit');
       } else if (b.k === 'shed') {
-        boxAt(u, v, phi, 0, 0, 7, 3, 5, 0x9db8c4, y);
-        roofAt(u, v, phi, 0, 0, 7.4, 5.6, 1.2, 0x8aa4b0, y + 3);
-        solid(u, v, phi, 7, 5, y - 2, y + 4.2, 'shed');
+        box(0, 0, 7, 3, 5, 0x9db8c4);
+        roof(7.4, 5.6, 1.2, 0x8aa4b0, 3);
+        solid(7, 5, 4.2, 'shed');
       }
     }
     const g = new THREE.BufferGeometry();
