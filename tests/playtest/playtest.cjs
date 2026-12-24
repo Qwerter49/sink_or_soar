@@ -35,7 +35,7 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', save
 
   /* ---------- The page ---------- */
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, ''); // (comments name <script> tags)
-  const css = fs.readFileSync(path.join(root, 'src/ui/styles.css'), 'utf8');
+  const css = ['src/ui/base.css', 'src/ui/styles.css'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
   const markup = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<link[^>]*>/g, '');
   const dom = new JSDOM(markup, { url: 'http://localhost/?gfx=' + gfx, pretendToBeVisual: false });
   const win = dom.window,

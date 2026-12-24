@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../src/ui/base.css">
 <link rel="stylesheet" href="src/ui/styles.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
@@ -117,10 +118,10 @@
   </div>
 </div>
 
-<!-- Load order matters (classic scripts, no bundler yet). See docs/WALKTHROUGH.md.
-     1. three r128 + Sky.js from node_modules (npm three@0.128.0; do not upgrade)
+<!-- Load order matters (classic scripts, no bundler). ../src/ files are shared with the Simulator; src/ files are the Arcade's own.
+     1. three.js r128 and its add-ons (do not upgrade)
      2. util, worlds, scoreboard, sound engine, game-mode add-ons (medals, ghost, thermals, xc, rivals, scatter: they register
-        SW.worldHooks, so they load BEFORE the world engine), world engine, Lookout, gfx and grass (need SW.engine): self-contained IIFEs
+        SW.worldHooks, so they load BEFORE the world engine), world engine, gfx and grass (need SW.engine): self-contained IIFEs
      3. the game, split by system: these files share ONE global scope and must stay in this order -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
@@ -130,7 +131,11 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
-<script src="src/util/util.js"></script>
+<script>
+  // Setting for the files the Arcade shares with the simulator (../src/): no cloud shadows on the ground.
+  window.SW_FEATURES = { cloudShadows: false };
+</script>
+<script src="../src/util/util.js"></script>
 <script src="src/world/worlds/birg.js"></script>
 <script src="src/world/worlds/streif.js"></script>
 <script src="src/world/worlds/mystery.js"></script>
@@ -142,19 +147,20 @@
 <script src="src/modes/xc.js"></script>
 <script src="src/modes/rivals.js"></script>
 <script src="src/world/scatter.js"></script>
+<script src="../src/render/cloud-shade.js"></script>
 <script src="src/world/engine-world.js"></script>
-<script src="src/render/gfx.js"></script>
-<script src="src/world/grass.js"></script>
+<script src="../src/render/gfx.js"></script>
+<script src="../src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
 <script src="src/render/glider-model.js"></script>
-<script src="src/render/speed-streaks.js"></script>
-<script src="src/input/input-state.js"></script>
+<script src="../src/render/speed-streaks.js"></script>
+<script src="../src/input/input-state.js"></script>
 <script src="src/ui/settings.js"></script>
 <script src="src/sim/wind.js"></script>
 <script src="src/input/devices.js"></script>
-<script src="src/input/steering.js"></script>
+<script src="../src/input/steering.js"></script>
 <script src="src/audio/audio.js"></script>
-<script src="src/sim/flight-state.js"></script>
+<script src="../src/sim/flight-state.js"></script>
 <script src="src/config/gliders.js"></script>
 <script src="src/app/run-state.js"></script>
 <script src="src/sim/flight.js"></script>

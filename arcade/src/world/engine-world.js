@@ -1117,7 +1117,11 @@
     sun,
     SUN_DIR,
     skyObj,
-    MAX_ANISO,
+    // The sharpest filtering this graphics chip has, for textures seen at a slant (the shared src/render/gfx.js asks for it).
+    sharpen: t => {
+      t.anisotropy = MAX_ANISO;
+      return t;
+    },
     canvasTex,
     loadWorld,
     setMode,

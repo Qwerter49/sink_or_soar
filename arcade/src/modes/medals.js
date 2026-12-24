@@ -1,4 +1,4 @@
-/* Ground Horny: medals and unlocks. Race medals come from score thresholds per world;
+/* Medals and unlocks. Race medals come from score thresholds per world;
    cross-country medals from how far through the task you got. Medals unlock extra sails.
    Uses: util/util.js.
    Used by: render/glider-model.js, ui/menus.js.
@@ -25,8 +25,7 @@
 
   SW.medals = {
     NAMES,
-    UNLOCK: { sunset: 4, carbon: 9, gold: 15 },
-    // Worlds without thresholds (Lookout) earn no race medals.
+    // Worlds without thresholds earn no race medals.
     has: world => !!RACE[world],
     race: (world, score) => {
       const t = RACE[world];
@@ -35,7 +34,6 @@
     },
     // 1 = first turnpoint, 2 = every turnpoint, 3 = goal.
     xc: (next, tpCount, goal) => (goal ? 3 : next >= tpCount ? 2 : next >= 1 ? 1 : 0),
-    thresholds: world => RACE[world] || RACE.birg,
     get: (w, m) => read(key(w, m)),
     // Keeps the best medal; returns true when this one is new or better.
     award(w, m, medal) {

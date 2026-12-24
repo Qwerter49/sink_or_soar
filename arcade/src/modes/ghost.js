@@ -1,4 +1,4 @@
-/* Ground Horny: ghost racer. Records a race at 4 samples per second (time, position, rotation)
+/* Ghost racer. Records a race at 4 samples per second (time, position, rotation)
    plus the time at each gate, packs it as base64 Float32 so it fits in local storage and on the
    scoreboard, and plays a see-through glider back alongside you.
    Uses: util/util.js.
