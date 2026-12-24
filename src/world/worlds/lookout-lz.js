@@ -1,4 +1,4 @@
-/* Sink or Soar: the Lookout LZ (Lookout Mountain Flight Park, Lookout Valley) laid out from the owner's satellite photo.
+/* Sink or Soar: the Lookout LZ (Lookout Mountain Flight Park, Lookout Valley) laid out from a satellite photo.
    Everything here is in the LZ's own frame (lookout.js lzUV / lzXZ): u runs up the field to its north end, v points east, toward the
    mountain (the creek side); the non-launch side is v < 0. Positions are read off the photo in pixels and turned into the frame by P():
    the photo's field axis is lined up with u, its scale set so the field is the game's 610 m long, and each point is shifted by the photo
@@ -120,7 +120,7 @@
     [PL('600,1150 680,1142 690,1180 600,1190'), 'lawn'], // south tandem parking by the south pavilion
     [points('-296,-62 -296,62 -338,62 -344,0 -338,-62'), 'lawn'], // mown grass from the field's south end back to the tree row, only as wide as the field (the woods start behind the row)
     [points('-470,-515 -468,-400 -472,-300 -466,-245 -640,-238 -800,-232 -800,-560 -640,-540'), 'pasture'], // the two big fields south of the LZ, reaching further north: only a narrow band of woods
-    [points('-470,22 -466,120 -472,212 -640,220 -800,226 -800,8 -640,14'), 'hay'], //   between them and the LZ's tree row (the small field that was here is woods again)
+    [points('-470,22 -466,120 -472,212 -640,220 -800,226 -800,8 -640,14'), 'hay'], //   between them and the LZ's tree row
     [PL('815,250 850,300 862,400 880,470 892,530 860,530 850,450 835,360 800,290'), 'lawn']
   ]; // the neck's east side: open, only the creek's trees (too thick)
   const PAVED = [

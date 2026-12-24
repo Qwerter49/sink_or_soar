@@ -139,7 +139,7 @@
   const { LX, LZ: LZv, uv: lzUV, xz: lzXZ } = PARTS.lzFrame(LZC, TH),
     STRIP_HL = Math.hypot(MA[0] - MB[0], MA[1] - MB[1]) / 2 + 20,
     STRIP_HW = 12.5;
-  const lzM = (x, z) => Math.max(0, 1 + lzSD(x, z) / 150); // < 1 in the field; 1.5 is 75 m outside it (as the old oval's scale)
+  const lzM = (x, z) => Math.max(0, 1 + lzSD(x, z) / 150); // < 1 in the field; 1.5 is 75 m outside it
   const lzY = (x, z) => {
     const h = lzH(x, z);
     return h === h ? h : LZY;
@@ -330,6 +330,8 @@
         quad,
         box,
         houseList,
+        dropHouses,
+        rockBand,
         road,
         draped,
         pathPoints,
@@ -404,46 +406,27 @@
     }
     box(38, 64, 5, 1, 2, 'bench', 0, 0x7a6248);
     box(-28, 40, 5, 1, 2, 'bench', 0, 0x7a6248);
-    // Sandstone cap rock along the working face: a broken band of rock just under the lip.
-    {
-      const P = [],
-        Cc = [],
-        I = [],
-        cA = lin(0x857a63),
-        cB = lin(0x625c50),
-        c3 = new THREE.Color(); // weathered grey-brown sandstone (not the pale Sand Mtn band: it read as snow here)
-      let prev = -1;
-      for (let x = -2400; x <= 1400; x += 6) {
-        if (Math.abs(x) < 24) {
-          prev = -1;
-          continue;
-        }
-        const rz = rimZ(x),
-          sl = (rimZ(x + 3) - rimZ(x - 3)) / 6,
-          l = Math.hypot(1, sl),
-          nx = sl / l,
-          nz = -1 / l; // (nx, nz): out over the drop
-        const yTop = Math.max(H(x - nx * 6, rz - nz * 6), H(x, rz)) + 0.5,
-          yLow = H(x + nx * 35, rz + nz * 35);
-        if (yTop - yLow < 14 || vnoise(x * 0.006 + 2, 3.3) < -0.35) {
-          prev = -1;
-          continue;
-        }
-        const ht = Math.min(16, (yTop - yLow) * 0.45),
-          b0 = P.length / 3,
-          t = vnoise(x * 0.01, 1) * 0.5 + 0.5;
-        for (let j = 0; j <= 3; j++) {
-          const f = j / 3,
-            o = 1 + f * 3 + 1.5 * vnoise(x * 0.05 + j, 2);
-          P.push(x + nx * o, yTop - f * ht, rz + nz * o);
-          c3.copy(j % 2 ? cB : cA).multiplyScalar(0.85 + 0.25 * t - 0.12 * f);
-          Cc.push(c3.r, c3.g, c3.b);
-        }
-        if (prev >= 0) for (let j = 0; j < 3; j++) I.push(prev + j, b0 + j, prev + j + 1, prev + j + 1, b0 + j, b0 + j + 1);
-        prev = b0;
-      }
-      add(new THREE.Mesh(surfaceGeo(P, I, Cc), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, true);
+    // Sandstone cap rock along the working face: a broken band of weathered grey-brown rock just under the lip, none at the ramp.
+    const brow = [];
+    for (let x = -2400; x <= 1400; x += 6) {
+      const sl = (rimZ(x + 3) - rimZ(x - 3)) / 6,
+        l = Math.hypot(1, sl);
+      brow.push({ x, z: rimZ(x), nx: sl / l, nz: -1 / l, gap: Math.abs(x) < 24 || vnoise(x * 0.006 + 2, 3.3) < -0.35 });
     }
+    rockBand(brow, {
+      colors: [0x857a63, 0x625c50],
+      back: 6,
+      front: 35,
+      lift: 0.5,
+      minDrop: 14,
+      minTop: 0,
+      height: 16,
+      share: 0.45,
+      out: 1,
+      lean: 3,
+      rough: 1.5,
+      noise: () => [1, 2]
+    });
     // Roads
     const onGround = hex => mat(hex, { side: THREE.DoubleSide, ...decal(-3) });
     for (const [path, w, hex] of [
@@ -491,7 +474,7 @@
     if (HDS.some(S => S.D.bld && S.D.bld.length)) {
       // real buildings: inside a set's box the seeded houses give way to Overture footprints (ODbL, OpenStreetMap)
       const inBox = (x, z) => HDS.some(S => boxK(S.box, x, z, S.f) > 0.5);
-      for (let i = all.length - 1; i >= 0; i--) if (inBox(all[i].x, all[i].z)) all.splice(i, 1);
+      dropHouses(all, h => inBox(h.x, h.z));
       const seen = new Set(); // (the same building in two sets: one per 6 m cell)
       for (const S of HDS.slice().reverse())
         for (const [x, z, w, d, rot, hh] of S.D.bld) {

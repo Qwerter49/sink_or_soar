@@ -15,12 +15,12 @@
     PARTS = SW.siteParts,
     { points, bytes, bilinear, boxK } = PARTS;
   const CBASE = SW.CLOUD.base,
-    CLOUD_Y = CBASE + SW.CLOUD.up; // cloud base 6,000 ft (cumulus were at 1,520-1,680 m): every column reaches it, the engine fades the lift out under it
+    CLOUD_Y = CBASE + SW.CLOUD.up; // cloud base 6,000 ft: every column reaches it, the engine fades the lift out under it
   const RIM = 616,
     PADY = 616,
     LZY = 207,
     LZC = { x: 0, z: -1538 }; // LZ centre 0.9 mile (1,448 m) out from the launch brow
-  // The brow line (2026-12-08, from USGS/SRTM elevation tiles of the real ridge): metres the brow sits out in front of (+) or back behind (-) the
+  // The brow line (from USGS/SRTM elevation tiles of the real ridge): metres the brow sits out in front of (+) or back behind (-) the
   // launch brow, along the ridge (x, + = north-east). Straight to the south-west for 2.3 km then a deep cove; it swings steadily back to the north-east.
   const BROW = U.monotone(
     points(`
@@ -32,7 +32,7 @@
      "real" frame: a = metres along the ridge (compass 30 deg) from the launch brow, c = metres across it (compass 120 deg, + into the mountain).
      Within ~2 km of launch the hand-built terrain stays exactly as it was; beyond it the mountain, its brow, Cloudland Canyon, the point at
      Point Park, the valley's fields and towns and Sand Mountain come from the real data. Along the ridge the real distances are stretched or
-     squeezed so the landmarks sit where the owner placed them (Cloudland Canyon 3 mi south-west, Covenant College 6 mi and Point Park 9 mi north-east). */
+     squeezed so the landmarks sit where they belong in the game (Cloudland Canyon 3 mi south-west, Covenant College 6 mi and Point Park 9 mi north-east). */
   const LD = SW.lookoutData,
     DEM = LD.dem,
     demB = bytes(DEM.b64),
@@ -151,9 +151,9 @@
     const q = lzXZ(-310, 285);
     return { x: q.x, z: q.z, H: 30, s: 75 };
   })();
-  const halfW0 = u => lerp(76, 61, clamp((u + 305) / 610, 0, 1)); // (the old field's half width: still shapes the slope's foot, footR)
+  const halfW0 = u => lerp(76, 61, clamp((u + 305) / 610, 0, 1)); // (a plain half width of the field, which shapes the slope's foot, footR)
   const LZL = SW.lookoutLZ,
-    halfW = LZL.halfW; // (the field, its buildings and woods laid out from the owner's satellite photo: lookout-lz.js)
+    halfW = LZL.halfW; // (the field, its buildings and woods laid out from a satellite photo: lookout-lz.js)
   // How far out from the middle of the field: 1 on its edge, 2 at twice that. "Far away" (LZ_FAR) is all anyone asks beyond 4, so the slow
   // powers are left out there; keep LZ_FAR above every number lzM is compared with.
   const LZ_FAR = 4;
@@ -206,8 +206,8 @@
   const BG_LEN0 = U.makePath(
     BG_TOP.concat(points('-400,320 -560,450 -640,650 -670,880 -660,1100 -650,1260')).map(([x, r]) => [x, rimZ(x) - r]),
     5
-  ).length; // (the old road, which came down just south of the LZ: the house draws along it keep their count)
-  // the road now runs on along the ridge about 4x as far before it comes down, into the valley well south of the LZ's
+  ).length; // (a shorter road, coming down just south of the LZ: only the number of houses drawn along the road uses it)
+  // the road runs on along the ridge a long way before it comes down, into the valley well south of the LZ's
   // fields, almost as far as Trenton, where Creek Rd meets it (lookout-lz.js CREEK_S ends at its last point).
   const BG_J = lzXZ(...SW.lookoutLZ.CREEK_S[SW.lookoutLZ.CREEK_S.length - 1]);
   const BG_SPEC = [
@@ -227,7 +227,7 @@
   }
   const BGH = U.pointGrid(BGS, 40),
     BGW = U.pointGrid(BGS, 420); // coarse cells: the bench under the road finds the road from up to 420 m away (see benchDist)
-  /* Cabins and tiny homes along Burkhalter Gap Rd (from the owner's satellite photo of the slope below launch): groups of rental
+  /* Cabins and tiny homes along Burkhalter Gap Rd (from a satellite photo of the slope below launch): groups of rental
      cabins, tiny homes and treehouses beside the road, each a semi-reliable house thermal (strongest at the southern cabins). The photo is at
      the same 0.62 m a pixel as the LZ photo; each group sits as far along the game's road from where it passes launch as it does on the photo
      (the real road runs on along the slope; the game's bends down to the valley), on the same side (uphill / downhill), as far from the road. */
@@ -327,7 +327,7 @@
   // ~700 ft directly ahead of launch (bulldozed red-clay top like a construction site), growing to ~1,050 ft at the north end.
   const rowDv = (u, v) => v - (-520 + 70 * Math.sin(u / 260));
   const KNOBS = points('-650,26,300,130 -400,26,300,140 -120,60,300,165 136,116,330,205 480,185,380,225 820,212,420,250 1250,260,450,285') // [u, height m, sigma along, sigma across]
-    .map(([u, h, a, c]) => [u, h * 0.4, a * 0.85, c * 0.8]); //  40% as tall as they were, a little tighter
+    .map(([u, h, a, c]) => [u, h * 0.4, a * 0.85, c * 0.8]);
   const CON = 3; // KNOBS[3] is the red construction hill, the strongest thermal source
   const peaky = q => 0.75 * Math.exp(-q) + 0.25 * Math.exp(-4 * q); // a rounded hill with a slightly more defined top
   const knobG = (k, u, dv) => peaky(((u - KNOBS[k][0]) / KNOBS[k][2]) ** 2 + (dv / KNOBS[k][3]) ** 2);
@@ -1268,6 +1268,9 @@
         quad,
         box,
         houseList,
+        dropHouses,
+        put,
+        rockBand,
         road,
         draped,
         pathPoints,
@@ -1550,32 +1553,21 @@
       box(cx, cz, 150, 18, 26, 'Carter Hall', 0, stone);
       for (const dx of [-75, -25, 25, 75]) {
         box(cx + dx, cz, 12, 30, 12, 'Carter Hall tower', 0, stone);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(8.5, 9, 4), mat(roofC));
-        cap.rotation.y = Math.PI / 4;
-        cap.position.set(cx + dx, gridH(cx + dx, cz) + 34, cz);
-        add(cap, true);
+        put(new THREE.ConeGeometry(8.5, 9, 4), mat(roofC), cx + dx, gridH(cx + dx, cz) + 34, cz).rotation.y = Math.PI / 4;
       }
       points('-140,120,60,12,30 10,150,70,14,34 150,110,50,12,28 -60,240,80,10,30 110,260,46,16,46 -190,300,40,9,24').forEach(
         ([dx, dz, w, h, d], i) => box(cx + dx, cz + dz, w, h, d, 'Covenant College', 0, i % 2 ? 0xd8cbb4 : 0xc9b79b)
       );
-      const ch = new THREE.Mesh(new THREE.ConeGeometry(4, 22, 6), mat(0xf2f0ea));
-      ch.position.set(cx + 110, gridH(cx + 110, cz + 260) + 27, cz + 260);
-      add(ch, true); // the chapel spire
+      put(new THREE.ConeGeometry(4, 22, 6), mat(0xf2f0ea), cx + 110, gridH(cx + 110, cz + 260) + 27, cz + 260); // the chapel spire
     }
     {
       // Point Park on the northern tip: the stone gate and the tall granite column of the peace memorial at the point
       const px = X_END,
         pz = rimZ(px) + 170,
         g = gridH(px, pz);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(9, 11, 6, 16), mat(0xbdb8ad));
-      base.position.set(px, g + 3, pz);
-      add(base, true);
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 28, 14), mat(0xd3cfc6));
-      col.position.set(px, g + 20, pz);
-      add(col, true);
-      const top = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), mat(0xc2bdb2));
-      top.position.set(px, g + 35, pz);
-      add(top, true);
+      put(new THREE.CylinderGeometry(9, 11, 6, 16), mat(0xbdb8ad), px, g + 3, pz);
+      put(new THREE.CylinderGeometry(2.2, 2.6, 28, 14), mat(0xd3cfc6), px, g + 20, pz);
+      put(new THREE.SphereGeometry(3, 10, 8), mat(0xc2bdb2), px, g + 35, pz);
       addBox(px, pz, 6, 6, g - 2, g + 36, 0, 'peace memorial');
       box(px - 40, pz + 420, 30, 9, 10, 'Point Park gate', 0, 0xa9a196);
     }
@@ -1593,10 +1585,7 @@
       if (api.slopeAt(x, z) < 0.2 && mk(x, z, Math.atan2(10, rimZ(x + 5) - rimZ(x - 5)), rand() < 0.4, true)) n++;
     }
     // no houses on the brow by launch or left of the office (the draws above are kept, so the rest stay where they were)
-    for (let i = all.length - 1; i >= 0; i--) {
-      const h = all[i];
-      if (h.x > -480 && h.x < 330 && h.z < roadZ0(h.x) + 110) all.splice(i, 1);
-    }
+    dropHouses(all, h => h.x > -480 && h.x < 330 && h.z < roadZ0(h.x) + 110);
     for (const h of all) h.brow = true; // (re-laid below, after every seeded draw)
     LAUNCH_HOUSES = all;
     n = 0;
@@ -1805,9 +1794,13 @@
           g = H(x, z),
           seg = 6;
         for (let i = 0; i < seg; i++) {
-          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9 - i * 0.1, 1.2 - i * 0.1, hm / seg, 4), mat(i % 2 ? 0xf2f2f2 : 0xc8322a));
-          m.position.set(x, g + ((i + 0.5) * hm) / seg, z);
-          add(m, true);
+          put(
+            new THREE.CylinderGeometry(0.9 - i * 0.1, 1.2 - i * 0.1, hm / seg, 4),
+            mat(i % 2 ? 0xf2f2f2 : 0xc8322a),
+            x,
+            g + ((i + 0.5) * hm) / seg,
+            z
+          );
         }
         addBox(x, z, 2, 2, g - 2, g + hm, 0, 'radio mast');
       }
@@ -1816,7 +1809,7 @@
     {
       // The brow houses are re-laid from their own seed: one big house now and then between the brow and the road (the cliff side), small
       // clusters of 3-5 back from the road, and many more trees than houses.
-      for (let i = all.length - 1; i >= 0; i--) if (all[i].brow) all.splice(i, 1);
+      dropHouses(all, h => h.brow);
       const hr = U.makeRand(5151),
         clear = (x, z, d) => all.every(h => Math.hypot(h.x - x, h.z - z) > d);
       const put = (x, z, big) => {
@@ -1855,14 +1848,14 @@
         frame(h.x, h.z, _fr2);
         return rdW(_fr2[0], _fr2[1]) > 0.5;
       };
-      for (let i = all.length - 1; i >= 0; i--) if (inBox(all[i])) all.splice(i, 1);
+      dropHouses(all, inBox);
       const cab = cabins().list;
       for (const [a, c, w, d, rot, hh] of RDS.flatMap(S => S.D.bld)) {
         if (rdW(a, c) <= 0.5) continue;
         const p = realToGame(a, c),
           q = realToGame(a + Math.cos(rot) * 10, c + Math.sin(rot) * 10);
         const [hu, hv] = lzUV(p.x, p.z);
-        if (LZL.zoneK(hu, hv) > 0.2) continue; // the LZ keeps the layout from the owner's photo
+        if (LZL.zoneK(hu, hv) > 0.2) continue; // the LZ keeps the layout from the photo
         if (cab.some(k => Math.hypot(k.x - p.x, k.z - p.z) < 14)) continue; // the cabins along Burkhalter Gap Rd stay as placed
         // Carter Hall's campus and Point Park keep their hand-built landmarks
         if (Math.hypot(p.x - X_COV, p.z - rimZ(X_COV) - 200) < 330 || Math.hypot(p.x - X_END, p.z - rimZ(X_END) - 300) < 350) continue;
@@ -1883,10 +1876,7 @@
     }
     {
       // the LZ area's houses come from the photo (lookout-lz.js): the seeded ones that fell there are taken out, after every draw
-      for (let i = all.length - 1; i >= 0; i--) {
-        const [hu, hv] = lzUV(all[i].x, all[i].z);
-        if (LZL.zoneK(hu, hv) > 0.2) all.splice(i, 1);
-      }
+      dropHouses(all, h => LZL.zoneK(...lzUV(h.x, h.z)) > 0.2);
       for (const h of LZL.houses(lzXZ, TH, gridH)) all.push(h);
     }
     {
@@ -1905,64 +1895,37 @@
           d: c.kind === 't' ? 7 : c.kind === 'h' ? 5 : 9,
           h: c.kind === 't' ? 3 : 3.8
         });
-        if (lift) {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, lift + 1, 1.2), trunk);
-          m.position.set(c.x, y + lift / 2 - 0.5, c.z);
-          add(m, true);
-        }
+        if (lift) put(new THREE.BoxGeometry(1.2, lift + 1, 1.2), trunk, c.x, y + lift / 2 - 0.5, c.z);
       }
     }
-    for (let i = all.length - 1; i >= 0; i--) {
-      //  no house may sit on a road: New England Rd, Creek Rd and Burkhalter Gap Rd (after every draw, so the rest stay put)
-      const h = all[i],
-        r = Math.hypot(h.w, h.d) / 2 + 1,
-        [hu, hv] = lzUV(h.x, h.z);
-      if (roadDist(h.x, h.z)[0] < 3 + r || LZL.roadNear(hu, hv, r)) all.splice(i, 1);
-    }
+    // no house may sit on a road: New England Rd, Creek Rd and Burkhalter Gap Rd (after every draw, so the rest stay put)
+    dropHouses(all, h => {
+      const r = Math.hypot(h.w, h.d) / 2 + 1;
+      return roadDist(h.x, h.z)[0] < 3 + r || LZL.roadNear(...lzUV(h.x, h.z), r);
+    });
     api.chalets(all, 0x4a4a4e);
     // Bluffs: a band of pale sandstone cap rock where the ground breaks over along Sand Mountain's brow, so that the ridge reads as a clean
     // line from far away. (Lookout's own brow has its rock face, see cliffK.)
-    {
-      const P = [],
-        Cc = [],
-        I = [],
-        cA2 = lin(0xa69a7c),
-        cB2 = lin(0x7c7462),
-        c3 = new THREE.Color();
-      const band = pts => {
-        // pts: [{x, z, nx, nz}] along the brow, (nx, nz) pointing out over the drop
-        let prev = -1;
-        for (const p of pts) {
-          const yTop = Math.max(H(p.x - p.nx * 10, p.z - p.nz * 10), H(p.x, p.z)) + 0.8,
-            yLow = H(p.x + p.nx * 45, p.z + p.nz * 45);
-          if (yTop - yLow < 16 || yTop < 330) {
-            prev = -1;
-            continue;
-          }
-          const ht = Math.min(22, (yTop - yLow) * 0.5),
-            b0 = P.length / 3,
-            t = vnoise(p.x * 0.01, p.z * 0.01) * 0.5 + 0.5;
-          for (let j = 0; j <= 3; j++) {
-            const f = j / 3,
-              o = 2 + f * 4 + 2 * vnoise(p.x * 0.05 + j, p.z * 0.05);
-            P.push(p.x + p.nx * o, yTop - f * ht, p.z + p.nz * o);
-            c3.copy(j % 2 ? cB2 : cA2).multiplyScalar(0.85 + 0.25 * t - 0.12 * f);
-            Cc.push(c3.r, c3.g, c3.b);
-          }
-          if (prev >= 0) for (let j = 0; j < 3; j++) I.push(prev + j, b0 + j, prev + j + 1, prev + j + 1, b0 + j, b0 + j + 1);
-          prev = b0;
-        }
-      };
-      const Sb = [];
-      for (let x = OX(-12000); x <= OX(6500); x += 15) {
-        const sz = sandBrowZ(x),
-          sz2 = sandBrowZ(x + 5) - sandBrowZ(x - 5),
-          l = Math.hypot(10, sz2);
-        Sb.push({ x, z: sz, nx: -sz2 / l, nz: 10 / l });
-      }
-      band(Sb);
-      add(new THREE.Mesh(surfaceGeo(P, I, Cc), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, true);
+    const sandBrow = [];
+    for (let x = OX(-12000); x <= OX(6500); x += 15) {
+      const slope = sandBrowZ(x + 5) - sandBrowZ(x - 5),
+        l = Math.hypot(10, slope);
+      sandBrow.push({ x, z: sandBrowZ(x), nx: -slope / l, nz: 10 / l });
     }
+    rockBand(sandBrow, {
+      colors: [0xa69a7c, 0x7c7462],
+      back: 10,
+      front: 45,
+      lift: 0.8,
+      minDrop: 16,
+      minTop: 330,
+      height: 22,
+      share: 0.5,
+      out: 2,
+      lean: 4,
+      rough: 2,
+      noise: z => [z * 0.01, z * 0.05]
+    });
 
     {
       // Mown stripes across the LZ: ground texture with a known size helps judge height on the flare (8 m bands)

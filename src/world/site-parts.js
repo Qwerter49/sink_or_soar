@@ -232,6 +232,18 @@
       return { all, put };
     };
 
+    // Take out of a house list every house that test(house) picks
+    const dropHouses = (all, test) => {
+      for (let i = all.length - 1; i >= 0; i--) if (test(all[i])) all.splice(i, 1);
+    };
+    // A mesh at (x, y, z) that casts a shadow; returned so that it can still be turned
+    const put = (geometry, material, x, y, z) => {
+      const m = new THREE.Mesh(geometry, material);
+      m.position.set(x, y, z);
+      add(m, true);
+      return m;
+    };
+
     // A strip of quads: rows = [left x, y, z, right x, y, z], one row after the other
     const strip = (rows, material) => {
       const I = [];
@@ -261,6 +273,46 @@
         pts.push({ x: p.x, z: p.z, nx: -p.tz, nz: p.tx });
       }
       return pts;
+    };
+
+    /* A broken band of cap rock just under a brow, where the ground drops away. pts = [{ x, z, nx, nz, gap }] along the brow, (nx, nz) pointing
+       out over the drop; gap: true leaves the rock out there. look:
+         colors [hex, hex]   by turns down the face
+         back, front, lift   m: the band's top is the higher of the brow and `back` m behind it, plus lift; the drop is measured `front` m out
+         minDrop, minTop     m: no rock where the drop is smaller or the top lower
+         height, share       the band is `share` of the drop tall, `height` m at most
+         out, lean, rough    m: how far it stands out at the top, how much further at its foot, and how ragged it is
+         noise               z -> [a, b]: where along their second axis the tone and the raggedness are read from the noise */
+    const rockBand = (pts, look) => {
+      const P = [],
+        C = [],
+        I = [],
+        H = api.sampleH,
+        colors = look.colors.map(hex => lin(hex)),
+        c3 = new THREE.Color();
+      let prev = -1; // the first corner of the last column, -1 after a gap
+      for (const { x, z, nx, nz, gap } of pts) {
+        const top = Math.max(H(x - nx * look.back, z - nz * look.back), H(x, z)) + look.lift,
+          drop = top - H(x + nx * look.front, z + nz * look.front);
+        if (gap || drop < look.minDrop || top < look.minTop) {
+          prev = -1;
+          continue;
+        }
+        const ht = Math.min(look.height, drop * look.share),
+          b0 = P.length / 3,
+          [toneZ, roughZ] = look.noise(z),
+          t = vnoise(x * 0.01, toneZ) * 0.5 + 0.5;
+        for (let j = 0; j <= 3; j++) {
+          const f = j / 3,
+            o = look.out + f * look.lean + look.rough * vnoise(x * 0.05 + j, roughZ);
+          P.push(x + nx * o, top - f * ht, z + nz * o);
+          c3.copy(colors[j % 2]).multiplyScalar(0.85 + 0.25 * t - 0.12 * f);
+          C.push(c3.r, c3.g, c3.b);
+        }
+        if (prev >= 0) for (let j = 0; j < 3; j++) I.push(prev + j, b0 + j, prev + j + 1, prev + j + 1, b0 + j, b0 + j + 1);
+        prev = b0;
+      }
+      add(new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, true);
     };
 
     // The spot landing target: white and red rings of the given radii (m), biggest first, at (x, z) on ground height y
@@ -354,10 +406,13 @@
       quad,
       box,
       houseList,
+      dropHouses,
+      put,
       strip,
       road,
       draped,
       pathPoints,
+      rockBand,
       targetRings,
       mowStripes,
       stripeOverlay,
