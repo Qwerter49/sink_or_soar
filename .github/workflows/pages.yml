@@ -1,34 +1,35 @@
 name: Pages
 
-# Publishes both copies of the game to one GitHub Pages site (SOS-14, SOS-185):
+# Publishes the copies of the game to one GitHub Pages site (SOS-14, SOS-185):
 #   main branch -> https://qwerter49.github.io/sink_or_soar/       (the game people play)
 #   dev branch  -> https://qwerter49.github.io/sink_or_soar/dev/   (the build being tested)
-# A Pages site is replaced as a whole on every deploy, so each deploy collects both branches.
+#   dev-no-arcade branch -> https://qwerter49.github.io/sink_or_soar/no-arcade/   (the dev build without the Arcade)
+# A Pages site is replaced as a whole on every deploy, so each deploy collects every branch above.
 # One-time setup in the repo: Settings > Pages > Source: GitHub Actions. With "Deploy from a branch" GitHub also publishes main by itself
 # after every push to main, without the dev copy.
-# This file must be the same on both branches: a push runs the copy on the branch that was pushed.
+# This file must be the same on all of them: a push runs the copy on the branch that was pushed, and main's copy does the publishing.
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, dev-no-arcade]
   workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
-  actions: write # lets a push to dev start the deploy on main
+  actions: write # lets a push to another branch start the deploy on main
 
 jobs:
-  # A push to dev: only main may deploy to the site, so ask for this workflow to run there.
+  # A push to dev or dev-no-arcade: only main may deploy to the site, so ask for this workflow to run there.
   refresh:
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/dev-no-arcade'
     runs-on: ubuntu-latest
     steps:
       - run: gh workflow run pages.yml --ref main --repo "$GITHUB_REPOSITORY"
         env:
           GH_TOKEN: ${{ github.token }}
 
-  # On main (a push, a run started by hand, or one asked for by the job above): collect both branches and publish them.
+  # On main (a push, a run started by hand, or one asked for by the job above): collect the branches and publish them.
   deploy:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -42,17 +43,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: main
-      # The main game still goes out if the dev branch can't be fetched.
+      # The main game still goes out if one of the other branches can't be fetched.
       - uses: actions/checkout@v4
         continue-on-error: true
         with:
           ref: dev
           path: dev
+      - uses: actions/checkout@v4
+        continue-on-error: true
+        with:
+          ref: dev-no-arcade
+          path: no-arcade
       - name: Collect the game files
         run: |
-          mkdir -p _site/dev
-          (cd main && cp -r index.html src $(ls -d arcade 2>/dev/null) LICENSE ../_site/)
-          if [ -f dev/index.html ]; then (cd dev && cp -r index.html src $(ls -d arcade 2>/dev/null) LICENSE ../_site/dev/); fi
+          mkdir -p _site/dev _site/no-arcade
+          (cd main && cp -r index.html src arcade LICENSE ../_site/)
+          # A test copy may have no arcade folder.
+          for copy in dev no-arcade; do
+            if [ -f $copy/index.html ]; then (cd $copy && cp -r index.html src $(ls -d arcade 2>/dev/null) LICENSE ../_site/$copy/); fi
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site

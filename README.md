@@ -24,8 +24,9 @@ Play online:
 
 - **The game:** https://qwerter49.github.io/sink_or_soar/ (the `main` branch).
 - **The test copy:** https://qwerter49.github.io/sink_or_soar/dev/ (the `dev` branch: newer, may be unfinished, marked DEV on the menu, with saves of its own).
+- **The test copy without the Arcade:** https://qwerter49.github.io/sink_or_soar/no-arcade/ (the `dev-no-arcade` branch, marked NO ARCADE, with saves of its own).
 
-Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push to either branch; the addresses never change. The shared scoreboard only works on the game's claude.ai page.
+All are GitHub Pages, published by `.github/workflows/pages.yml` on every push to one of the branches; the addresses never change. The shared scoreboard only works on the game's claude.ai page.
 
 No build step and no install. The game is plain HTML, CSS and JavaScript; three.js r128 and fonts load from public CDNs, so you need an internet connection.
 

@@ -100,5 +100,22 @@ check(
   title.added === ' DEV' && page.document.title === 'Sink or Soar DEV' && /manifest-dev\.webmanifest$/.test(manifest.href)
 );
 
+// The copy without the Arcade: apart from the main game and from dev.
+{
+  const other = open('/sink_or_soar/no-arcade/', saves);
+  other.ls.setItem('groundhorny.steer', 'tilt');
+  const dev = open('/sink_or_soar/dev/', saves).ls;
+  check('no-arcade: its saves reach neither main nor dev', saves.getItem('groundhorny.steer') === 'touch' && dev.length === 0);
+  check('no-arcade: reads back what it saved', open('/sink_or_soar/no-arcade/', saves).ls.getItem('groundhorny.steer') === 'tilt');
+  check(
+    'no-arcade: marked on the menu, in the title and in the manifest',
+    other.title.added === ' NO ARCADE' &&
+      other.page.document.title === 'Sink or Soar NO ARCADE' &&
+      /manifest-no-arcade\.webmanifest$/.test(other.manifest.href)
+  );
+  other.ls.clear();
+  check('no-arcade: clear() leaves the main saves exactly as they were', JSON.stringify(saves) === before);
+}
+
 console.log(failed ? `${failed} of ${count} FAILED` : `all ${count} checks pass`);
 process.exit(failed ? 1 : 0);
