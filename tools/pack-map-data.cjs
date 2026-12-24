@@ -3,8 +3,9 @@
    To change a map: put a raw grid in the data file where the packed one was, and run this on the file. A raw grid is
      { "raw": base64, "w": cells to a row, "bytes": 1 or 2 }   heights, 2 = uint16 little-endian
      { "raw": base64, "w": cells to a row, "cover": 1 }        land cover, four 2-bit cells to a byte, lowest bits first
-   Grids that are packed already are read back and packed again, so a change to the coder needs only a run with the old src/util/unpack.js
-   in place to turn them into raw grids first (--raw), then one with the new. Every grid is unpacked again and compared before a file is written.
+   Grids that are packed already are read back and packed again. To change the coder itself, turn them all into raw grids first
+   (node tools/pack-map-data.cjs --raw), then change it here and in src/util/unpack.js, and pack them. Every grid is unpacked again and compared
+   before a file is written.
    The encoder below asks the same questions in the same order as src/util/unpack.js, which explains the format: change them together. */
 'use strict';
 const fs = require('fs'),

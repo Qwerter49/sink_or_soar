@@ -102,9 +102,9 @@
           NN = v[c - 2 * row];
         let guess = W + ((kN * (N - W) + kNW * (NW - W) + kNE * (NE - W) + kWW * (WW - W) + kNN * (NN - W) + 128) >> 8);
         guess = guess < 0 ? 0 : guess > max ? max : guess;
-        const zeros = (W ? 0 : 1) + (N ? 0 : 2);
+        const zeros = ((W - 1) >>> 31) | (((N - 1) >>> 31) << 1); // (v - 1) >>> 31 is 1 for 0 and 0 for more, without a branch: much faster here
         if (empty) {
-          const around = zeros + (NW ? 0 : 4) + (NE ? 0 : 8) + (WW ? 0 : 16) + (NN ? 0 : 32);
+          const around = zeros | (((NW - 1) >>> 31) << 2) | (((NE - 1) >>> 31) << 3) | (((WW - 1) >>> 31) << 4) | (((NN - 1) >>> 31) << 5);
           if (read(EMPTY + 16 * around + min(guess >> 3, 15))) {
             miss[c] = guess;
             continue;
@@ -120,9 +120,10 @@
         const digits = length > 2 ? length - 2 : 0,
           top = length > 1 ? 2 + read(DIGIT + 20 * (size >> 3) + length) : 1,
           rest = readPlain(digits + 1),
-          m = (top << digits) | (rest >> 1);
+          m = (top << digits) | (rest >> 1),
+          sign = -(rest & 1); // 0 or -1
         miss[c] = m;
-        v[c] = rest & 1 ? guess - m : guess + m;
+        v[c] = guess + ((m ^ sign) - sign); // guess + m or guess - m
       }
       v[end] = v[end - 1];
     }
