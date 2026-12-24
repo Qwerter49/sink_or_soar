@@ -429,7 +429,7 @@ function padView(g) {
     const v = srcVal(g, m ? m[i] : i);
     buttons.push({ pressed: v > 0.5, value: v });
   }
-  return { axes, buttons, vibrationActuator: g.vibrationActuator };
+  return { id: g.id, axes, buttons, vibrationActuator: g.vibrationActuator };
 }
 const allPads = () => (navigator.getGamepads ? navigator.getGamepads() : []);
 // The connected pad to use, as the browser gives it: one with the standard layout first.
@@ -544,21 +544,10 @@ function padTick() {
     b = i => !!(g.buttons[i] && g.buttons[i].pressed);
   const L = padDz(ax[0] || 0, ax[1] || 0),
     R = padDz(ax[2] || 0, ax[3] || 0);
-  const dUp = b(12),
-    dDn = b(13),
-    dLf = b(14),
-    dRt = b(15);
-  pad.lx = L[0];
-  pad.ly = L[1];
-  pad.rx = R[0];
-  pad.ry = R[1];
+  [pad.lx, pad.ly] = L;
+  [pad.rx, pad.ry] = R;
   // look: right stick (twin stick: D-pad instead), the camera code eases it back on its own once camLook.id is free and nothing is held
-  let lx = R[0],
-    ly = R[1];
-  if (pad.twin) {
-    lx = (dRt ? 1 : 0) - (dLf ? 1 : 0);
-    ly = (dDn ? 1 : 0) - (dUp ? 1 : 0);
-  }
+  const [lx, ly] = pad.twin ? [b(15) - b(14), b(13) - b(12)] : R;
   if (camLook.id === null && (lx || ly)) {
     camLook.yaw = clamp(lx * 1.2, -1.2, 1.2);
     camLook.pit = clamp(-ly * 1.2, -1.2, 1.2);
@@ -570,7 +559,7 @@ function padTick() {
     press[i] = d && !pad.prev[i];
     pad.prev[i] = d;
   }
-  if (padMenu(b, press, L)) return; // a menu or screen is open: the controller moves through it (below)
+  if (padMenu(press, L)) return; // a menu or screen is open: the controller moves through it (below)
   if (press[0]) {
     if (state === 'paused') togglePause();
     else launchTap();
@@ -637,7 +626,7 @@ function padFocus(e) {
   e.classList.add('padFocus');
   e.focus({ preventScroll: true });
 }
-function padMenu(b, press, L) {
+function padMenu(press, L) {
   const ovs = Array.from(document.querySelectorAll('.overlay')).filter(padVis);
   if (!ovs.length) {
     padFocus(null);
@@ -719,7 +708,12 @@ function padPulse(p) {
   if (!motor || !motor.playEffect) return;
   try {
     motor
-      .playEffect('dual-rumble', { startDelay: 0, duration: Math.min(600, on), strongMagnitude: clamp(on / 300, 0.25, 0.9), weakMagnitude: 0.5 })
+      .playEffect('dual-rumble', {
+        startDelay: 0,
+        duration: Math.min(600, on),
+        strongMagnitude: clamp(on / 300, 0.25, 0.9),
+        weakMagnitude: 0.5
+      })
       .catch(() => {});
   } catch (e) {
     /* unsupported */
@@ -926,7 +920,7 @@ function readInput(dt) {
   else if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
-  const fastSim = simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)
+  const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)
   if (kr || kp || b2key) keyHold.kb = 0.6;
   else keyHold.kb = Math.max(0, keyHold.kb - dt);
   const kb = keyHold.kb > 0 && !byDrag, // the bar is being flown on the keys (PC)
