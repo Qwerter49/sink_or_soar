@@ -294,6 +294,7 @@
 /* ---------- Sideways ---------- */
 @media (max-height: 440px) {
   :root {
+    --hud-panel: 160px; /* the least width of the score and speed panels */
     --hud-track: 30vh;
   }
   #hud {
@@ -307,9 +308,11 @@
   }
   #pScore {
     justify-self: start;
+    min-width: var(--hud-panel);
   }
   #pSpeed {
     justify-self: end;
+    min-width: var(--hud-panel);
   }
   #pSpeed .pair {
     white-space: nowrap;
@@ -329,6 +332,7 @@
     --hud-big: 25px;
     --hud-print: 11px;
     --hud-gate: 13px;
+    --hud-panel: 110px;
     --hud-track: 29vh;
     --hud-messages: 86px;
     --hud-prompt: 16px;
@@ -384,11 +388,9 @@
     padding: calc(10px + var(--sat)) calc(var(--pad) + var(--sar)) calc(10px + var(--sab)) calc(var(--pad) + var(--sal));
   }
   /* The card is as wide as the screen, so the shade behind it is even. */
-  #pauseMenu {
-    background: rgba(10, 22, 40, 0.74);
-  }
+  #pauseMenu,
   #result {
-    background: rgba(10, 22, 40, 0.82);
+    background: rgba(10, 22, 40, 0.84);
   }
   #pauseMenu .card,
   #result .card {
@@ -405,11 +407,11 @@
     max-width: none;
     font-size: 15px;
   }
-  /* The buttons: equal widths, as many to a line as fit, and tall enough for a finger. */
+  /* The buttons: equal widths and tall enough for a finger. Pause: 2 to a line upright, 4 sideways. Results: as many as fit. */
   #pauseMenu .card > .row:last-child,
   #result .card > .row:last-child {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+    grid-template-columns: repeat(2, 1fr);
     gap: 8px;
   }
   #result .card > .row:last-child {
@@ -433,10 +435,13 @@
     min-height: 100%;
   }
   #result .card > .row:last-child {
+    --left: calc(var(--pad) + var(--sal));
+    --right: calc(var(--pad) + var(--sar));
+    --below: calc(10px + var(--sab));
     position: sticky;
-    bottom: 0;
-    margin: auto calc(-1 * var(--pad)) calc(-10px - var(--sab)); /* over the screen's own padding, out to its edges */
-    padding: 8px var(--pad) calc(8px + var(--sab));
+    bottom: calc(-1 * var(--below));
+    margin: auto calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left)); /* over the screen's padding, out to its edges */
+    padding: 8px var(--right) var(--below) var(--left);
     background: #0e1c30;
   }
   #result .restable {
@@ -517,6 +522,9 @@
   }
 }
 @media (max-height: 440px) {
+  #pauseMenu .card > .row:last-child {
+    grid-template-columns: repeat(4, 1fr);
+  }
   /* Sideways the results use both halves of the screen: your flight on the left, everyone's table on the right. */
   #result .card {
     display: grid;
