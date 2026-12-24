@@ -1,0 +1,4 @@
+/* Guard: fails if a game build (phone, public or DEV) carries any part of the level editor. node tools/check-no-editor.mjs <game folder> */
+import fs from 'node:fs'; import path from 'node:path';
+const root = path.resolve(process.argv[2] || '.'), bad = []; const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (['.git', 'node_modules', 'level-editor'].includes(e.name)) continue; const p = path.join(d, e.name); if (e.isDirectory()) { if (e.name === 'editor') bad.push(path.relative(root, p) + '/ is in the build'); walk(p); } else if (/\.(html|js)$/.test(e.name) && /SOS_EDITOR|editor\/(editor|pre)\.js/.test(fs.readFileSync(p, 'utf8'))) bad.push(path.relative(root, p) + ' names the editor'); } }; walk(root);
+if (bad.length) { console.error('LEVEL EDITOR FOUND IN A GAME BUILD:\n' + bad.join('\n')); process.exit(1); } console.log('clean: no editor in this build');
