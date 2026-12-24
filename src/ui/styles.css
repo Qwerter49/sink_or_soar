@@ -1,6 +1,7 @@
 /* The simulator's own styles, loaded after base.css (the look it shares with the Arcade: colours, HUD panels, menus, cards, buttons).
    Scripts show and hide screens with the hidden attribute and switch looks with classes on <body> (for example .dev for dev mode and
    .sw-phone on <html> for the phone profile).
+   The HUD, pause, results and analysis on phone-size screens: hud-phone.css, loaded after this file.
 */
 /* WHACK!: any nose-first impact gets a big banner */
 #whack {
@@ -114,7 +115,7 @@
     background-image: url(pictures/menu-tall.jpg);
   }
 }
-/* Glide box: current L/D and the L/D needed to the next turnpoint, left of the wind box */
+/* Glide box: current L/D and the L/D needed to the next turnpoint, left of the wind box. (On phones: hud-phone.css, as for every HUD part.) */
 #ldBox {
   position: fixed;
   top: calc(98px + var(--sat));
@@ -156,15 +157,6 @@
 }
 #ldBox b.near {
   color: #ffd166;
-}
-@media (max-width: 620px) {
-  #ldBox {
-    top: calc(142px + var(--sat));
-    right: calc(10px + var(--sar));
-  }
-  #vgRope {
-    top: max(calc(190px + var(--sat)), calc(50% - 110px));
-  }
 }
 .board li.grp {
   display: block;
@@ -261,14 +253,6 @@
   font-size: 11px;
   line-height: 1;
 }
-@media (max-height: 440px) {
-  #vgRope .vt {
-    display: none;
-  }
-  #vgTrack {
-    height: min(32vh, 130px);
-  }
-}
 #speedBar {
   position: fixed;
   right: calc(10px + var(--sar));
@@ -364,21 +348,6 @@
 }
 #flareTape.now #ftVal {
   color: #7dffae;
-}
-/* Narrow screens (phone portrait): the bottom bar spans most of the width, so the speed buttons sit above it on the right. */
-@media (max-width: 620px) {
-  #speedBar {
-    bottom: calc(74px + var(--sab));
-  }
-  #speedBar button {
-    min-width: 42px;
-    height: 32px;
-    font-size: 14px;
-  }
-  #woaLabel {
-    bottom: calc(114px + var(--sab));
-    max-width: 70vw;
-  }
 }
 /* The day's results for every pilot (cross-country with the other pilots) and the competition totals */
 .restable {

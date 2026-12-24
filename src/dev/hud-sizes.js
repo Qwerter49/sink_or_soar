@@ -41,7 +41,7 @@ const COPIES = { this: '', main: '../', noArcade: '../no-arcade/' };
    Each scene gets the frame's page: put(id, text) sets a text, show(...ids) and hide(...ids) switch parts, q(selector) finds one. */
 const flight = p => {
   p.show('hud');
-  p.hide('menu', 'loading', 'still', 'combo', 'ldBox');
+  p.hide('menu', 'loading', 'still', 'combo', 'ldBox', 'pip');
   p.put('score', '4,250').put('timeL', 'TIME 4:32.10').put('spd', '34').put('uSpd', 'mph');
   p.put('agl', '1240').put('uAgl', 'ft').put('alt', '3,120').put('uAlt', 'ft').put('gateC', 'FREE FLIGHT');
   p.put('wLab', 'NNW HEADWIND').put('gsVal', '27').put('vVal', '+420').put('vUnit', 'ft/m');
