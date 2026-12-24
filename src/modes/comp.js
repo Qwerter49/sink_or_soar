@@ -75,20 +75,28 @@
   const legacyTasks = (cls, site) =>
     (cls === 'open' ? SW.OPEN_COMP : SW.SPORT_COMP).filter(k => siteHas(site, k) && SW.worlds[site]).map(k => [site, k]);
 
+  // This device's storage; where the browser blocks it (private mode) nothing is read and a competition lives for this visit only.
+  const read = key => {
+    try {
+      return localStorage.getItem(key);
+    } catch (e) {
+      return null;
+    }
+  };
+  const write = (key, text) => {
+    try {
+      localStorage.setItem(key, text);
+    } catch (e) {
+      /* private mode */
+    }
+  };
+  // A saved competition, or null.
   const load = KEY => {
     try {
-      const c = JSON.parse(localStorage.getItem(KEY));
-      if (c && Array.isArray(c.days)) return c;
+      const c = JSON.parse(read(KEY));
+      return c && Array.isArray(c.days) ? c : null;
     } catch (e) {
-      /* none yet */
-    }
-    return null;
-  };
-  const save = (KEY, c) => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(c));
-    } catch (e) {
-      /* private mode: lives for this visit only */
+      return null;
     }
   };
   const storageKey = (kind, cls, site) =>
@@ -98,7 +106,7 @@
         ? `comp7.${cls}.v1.${site}`
         : `${cls === 'sport' ? 'comp.sport.v1' : 'comp.v1'}${site === 'lookout' ? '' : '.' + site}`;
 
-  /* Recovery days (the owner, 2026-12-22): after a crash in a competition a pilot misses the next days, then flies again.
+  /* Recovery days: after a crash in a competition a pilot misses the next days, then flies again.
      tube: a broken tube (a snapped base tube or downtube, or the whole control frame), repaired overnight. injury: hurt in the crash.
      A totaled glider puts the pilot out for good. When more than one applies, the longest counts. Missed days score nothing. */
   const RECOVERY_DAYS = (SW.RECOVERY_DAYS = { tube: 1, injury: 3 });
@@ -138,14 +146,10 @@
       }
       return C;
     };
-    const sv = () => save(KEY, cur());
+    const sv = () => write(KEY, JSON.stringify(cur()));
     const n = () => cur().tasks.length;
     const task = i => cur().tasks[Math.max(0, Math.min(i, n() - 1))] || [site === 'both' ? 'lookout' : site, 'xc'];
     const api = {
-      kind,
-      cls,
-      site, // 'both' for a 14-day competition
-      key: KEY,
       get day() {
         return cur().day;
       },
@@ -163,7 +167,6 @@
       // remaining days are then worked out at once (src/ui/menus.js simDays), and a competition saved by an older build that ended by
       // an injury reads as over too.
       over: () => cur().day >= n() || cur().out.includes('YOU') || (cur().back.YOU || 0) >= n(),
-      started: () => cur().day > 0,
       order: () => cur().order.slice(), // names, first to launch first ('YOU' is you); empty on day 1 (you launch first)
       // Names not flying today ('YOU' is you): out for good, or still missing days (back on a later day).
       out: () => {
@@ -215,11 +218,7 @@
           .map(r => r.name);
         c.day++;
         sv();
-        try {
-          localStorage.setItem('comp.last', `${kind}:${site}:${cls}`);
-        } catch (e) {
-          /* private mode */
-        } // (the one flown last, for CONTINUE COMP on the home page)
+        write('comp.last', `${kind}:${site}:${cls}`); // (the one flown last, for CONTINUE COMP on the home page)
       },
       // The wind is the day's own: 75% Weak or Medium, 25% None or High, rolled when the day is first flown and kept for it.
       wind() {
@@ -272,33 +271,16 @@
 
   // comp.last as { kind, site, cls } (older builds saved '<site>:<class>', a 5-day competition), or null.
   SW.compLast = () => {
-    try {
-      const p = (localStorage.getItem('comp.last') || '').split(':');
-      if (p.length === 2) return { kind: 't5', site: p[0], cls: p[1] };
-      if (p.length === 3 && SW.COMP_KINDS[p[0]]) return { kind: p[0], site: p[1], cls: p[2] };
-    } catch (e) {
-      /* storage blocked */
-    }
-    return null;
+    const p = (read('comp.last') || '').split(':');
+    if (p.length === 2) return { kind: 't5', site: p[0], cls: p[1] };
+    return p.length === 3 && SW.COMP_KINDS[p[0]] ? { kind: p[0], site: p[1], cls: p[2] } : null;
   };
 
   // The kind of competition being flown (picked on the competition page; kept on this device).
+  const kindOr5 = k => (SW.COMP_KINDS[k] ? k : 't5');
   Object.defineProperty(SW, 'compKind', {
-    get() {
-      try {
-        const k = localStorage.getItem('comp.kind');
-        return SW.COMP_KINDS[k] ? k : 't5';
-      } catch (e) {
-        return 't5';
-      }
-    },
-    set(k) {
-      try {
-        localStorage.setItem('comp.kind', SW.COMP_KINDS[k] ? k : 't5');
-      } catch (e) {
-        /* private mode */
-      }
-    }
+    get: () => kindOr5(read('comp.kind')),
+    set: k => write('comp.kind', kindOr5(k))
   });
   // The site whose competition the menus and the flight mean: the one picked in the menu, else the one loaded.
   const wk = () => SW.menuWorld || (SW.engine && SW.engine.world ? SW.engine.world.key : 'lookout');

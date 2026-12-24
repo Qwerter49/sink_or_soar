@@ -1,5 +1,5 @@
-/* Freestyle mode ("a freestyle mode that points are based on tricks (wingovers, loops, barrel rolls on high end
-   gliders), swooping nearby things, extra points for swooping launch").
+/* Freestyle mode: points for tricks (wingovers, loops, barrel rolls on high end gliders) and for swooping close to things, with extra for
+   swooping the launch.
    Points come from two things, and they share one combo (score.combo x score.mult, banked when you leave it alone for a moment):
    - Tricks: wingovers (linked ones build a chain), loops (the RX and the Stunt Wing) and barrel rolls (the RX: GL.canRoll, and the Stunt
      Wing). Each one goes into the combo and raises the multiplier (award() in src/sim/tricks.js).
@@ -23,7 +23,10 @@ const FS_ZONE = 30,
 const FS_PASS = 6; // seconds of full-rate swoop per pass
 const FS_KIND = { ground: 1, tree: 1.4, cable: 2.5 }; // anything else the probes hit is a building or a structure: 1.8
 const FS_KIND_NAME = k => (k === 'ground' ? 'TERRAIN' : k === 'tree' ? 'TREES' : k === 'cable' ? 'CABLE' : 'BUILDING');
-const FS = {
+// A new flight. on: in a swoop now; then this pass: pts so far, min closest (m), vMax, t seconds in it, out seconds since it was last close,
+// kinds seconds near each kind of thing, launch / dive / sdive which bonuses it earned. diveAgo, sdAgo: s since the last dive / stall dive.
+// swoops, launchSwoops, diveSwoops, best, bestName: the flight's totals.
+const fsFresh = () => ({
   on: false,
   pts: 0,
   min: 99,
@@ -41,28 +44,9 @@ const FS = {
   diveSwoops: 0,
   best: 0,
   bestName: ''
-};
-function fsReset() {
-  Object.assign(FS, {
-    on: false,
-    pts: 0,
-    min: 99,
-    vMax: 0,
-    t: 0,
-    out: 0,
-    kinds: {},
-    launch: false,
-    dive: false,
-    diveAgo: 99,
-    sdive: false,
-    sdAgo: 99,
-    swoops: 0,
-    launchSwoops: 0,
-    diveSwoops: 0,
-    best: 0,
-    bestName: ''
-  });
-}
+});
+const FS = fsFresh();
+const fsReset = () => Object.assign(FS, fsFresh());
 // Near the launch: within 150 m of the start and not far above it (the take-off run itself is kept out by clearOfLaunch and airT).
 function fsAtLaunch() {
   const st = E.world && E.world.start;
@@ -81,8 +65,8 @@ function fsUpdate(dt) {
       Object.assign(FS, { on: true, pts: 0, min: 99, vMax: 0, t: 0, kinds: {}, launch: false, dive: FS.diveAgo < 4, sdive: FS.sdAgo < 4 });
     const c = 1 - Math.max(0, prox) / FS_ZONE,
       k = FS_KIND[S.proxKind] || 1.8;
-    /* A swoop is a pass, not ridge soaring (scoring audit, 2026-12-18): after FS_PASS seconds in one pass its rate halves every 3 s, and
-         the multiplier only builds in the first FS_PASS seconds. Before, skimming the ridge face in ridge lift scored ~600/s forever. */
+    /* A swoop is a pass, not ridge soaring: after FS_PASS seconds in one pass its rate halves every 3 s, and the multiplier only builds in
+         the first FS_PASS seconds. */
     const fade = FS.t < FS_PASS ? 1 : Math.pow(0.5, (FS.t - FS_PASS) / 3);
     const p = 140 * c * c * (S.v / 22) * k * score.mult * fade * dt;
     FS.pts += p;
@@ -134,12 +118,13 @@ function fsEndSwoop() {
   score.combo += bonus;
   score.outT = 0;
   FS.swoops++;
-  const name = `${tags.length ? tags.join(' ') + ' ' : ''}SWOOP · ${what} · ${Math.round(lenF(FS.min))} ${lenU()}`;
+  const swoop = `${[...tags, 'SWOOP'].join(' ')} · ${what}`,
+    name = `${swoop} · ${Math.round(lenF(FS.min))} ${lenU()}`;
   if (total > FS.best) {
     FS.best = total;
     FS.bestName = name;
   }
-  hlMark('swoop', `${tags.length ? tags.join(' ') + ' ' : ''}SWOOP · ${what}`, total, { dur: FS.t, min: FS.min, launch: FS.launch }); // (the highlight reel, src/modes/highlights.js)
+  hlMark('swoop', swoop, total, { dur: FS.t, min: FS.min, launch: FS.launch }); // (the highlight reel, src/modes/highlights.js)
   showFlash(`${name}  +${fmtN(total)}`, 'trick');
   beep(FS.launch ? 1175 : 880, 0.1, 0.14);
   if (FS.launch || FS.dive || FS.sdive) setTimeout(() => beep(1568, 0.16, 0.14), 100);

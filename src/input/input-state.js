@@ -5,9 +5,9 @@
 */
 'use strict';
 /* ---------- Input: tilt, touch, keyboard ---------- */
-/* The bar contract (SOS-22, flight control step 1, Build 437). input.pitch > 0 is pull-in (hands back: nose down, faster) and < 0 is push-out
+/* The bar contract. input.pitch > 0 is pull-in (hands back: nose down, faster) and < 0 is push-out
      (hands forward: nose up, slower) on every input path: keys, touch, tilt, two-hand bar, gamepad and twin stick. input.roll > 0 banks right.
-     bar.letGo (was input.rel) counts down while the bar eases back to trim after a release, so the sim can tell that from a fresh pull-in. */
+     bar.letGo counts down while the bar eases back to trim after a release, so the sim can tell that from a fresh pull-in. */
 const input = { roll: 0, pitch: 0, kb: false }; // kb: flown on the keyboard (PC)
 const bar = { letGo: 0 };
 // tilt.ok: a reading has come. tilt.levelled: level flight (cRoll, cPitch) was taken from a real reading
