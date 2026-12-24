@@ -46,8 +46,8 @@ Unpacking the tighter map data takes about 0.08 s longer on that computer. That 
 ## What was cut
 
 **The Milk Run, as the one system removed** (commit 6ec2c88). It was a task on DEV only, from Henson's Gap to Lookout. Because of it every flight on
-either site also built the other site's scenery 51 km away, past the distance the game draws from launch. Without it a flight has 17% (Lookout) to 31% (Henson's Gap) fewer
-objects to draw or skip each frame, and 411 KB of map data only the Milk Run used is gone. Lookout's Point Park course keeps the thermals north of
+either site also built the other site's scenery 51 km away, past the distance the game draws from launch. Without it a flight has 17% (Lookout) to
+31% (Henson's Gap) fewer objects in view, and 411 KB of map data only the Milk Run used is gone. Lookout's Point Park course keeps the thermals north of
 Lookout that came with it (`src/world/worlds/valley-thermals.js`). To put the Milk Run back: `git show 6ec2c88` has all of it; the later cuts touch
 some of the same files, so a plain `git revert` will ask about those.
 
@@ -82,13 +82,13 @@ some of the same files, so a plain `git revert` will ask about those.
 - **Recorded flights.** Eleven scripted sessions ran on Build 483 without the Milk Run and on Build 484: free flight at both sites on computer and phone
   settings, two cross-country courses, free flight scoring, a competition, menus and settings, watching other pilots, and crashes. They log the flight,
   the other pilots, the words on screen, results, saved data, the ground and the air at sample points, and everything in the 3D scene, and save pictures.
-  All eleven match to the last digit, apart from one list of file parts that names the two new shared files.
+  All eleven match to the last digit, apart from the build number and one list of the game's parts, which names the two new shared files.
 - **The Milk Run's removal** was compared with Build 483 itself. The flights matched except far from the site: the air beyond the site's own area (over
   3.8 km behind launch, or 9 km away) and where distant birds and clouds are, because the other site's thermals are gone.
 - **The Arcade.** A recording of its three worlds and modes matches.
 - **The repo's own tests** pass: syntax, launches on every glider, the control feel (900 samples, identical), tilt and touch steering, the phone's
   menus, and the DEV page.
-- **Saves:** the names and form of saved settings, bests, tracks and competitions are the same. A saved pick of the Milk Run falls back to a normal flight.
+- **Saves:** the names and form of saved settings, bests, tracks and competitions are the same. A saved pick of the Milk Run falls back to the competition, the first choice in the menu.
 
 Not checked, because it needs a real device: tilt and touch in the hand, how it sounds, frame rate and battery on a phone.
 
