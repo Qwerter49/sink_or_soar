@@ -21,6 +21,8 @@
   'use strict';
   const FOLDER = 'src/world/worlds/';
   const FILES = [
+    'site-air.js',
+    'site-parts.js',
     'lookout-data.js',
     'region-data.js',
     'lookout-hidem.js',

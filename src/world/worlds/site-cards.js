@@ -5,11 +5,13 @@
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 'use strict';
 SW.worldFileSizes = {
+  "src/world/worlds/site-air.js": 36626,
+  "src/world/worlds/site-parts.js": 18944,
   "src/world/worlds/lookout-data.js": 75725,
   "src/world/worlds/region-data.js": 130407,
   "src/world/worlds/lookout-hidem.js": 44634,
   "src/world/worlds/lookout-hidem2.js": 48923,
-  "src/world/worlds/lookout-lz.js": 30787,
+  "src/world/worlds/lookout-lz.js": 30794,
   "src/world/worlds/open-data/lookout-detail.js": 480104,
   "src/world/worlds/open-data/cloudland-detail.js": 419262,
   "src/world/worlds/open-data/covenant-detail.js": 53228,
@@ -18,15 +20,15 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 135646,
+  "src/world/worlds/lookout.js": 135660,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
   "src/world/worlds/open-data/hridge-detail.js": 121216,
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,
   "src/world/worlds/hensons-data.js": 141713,
   "src/world/worlds/hensons-lz-data.js": 53090,
-  "src/world/worlds/hensons.js": 50278,
+  "src/world/worlds/hensons.js": 50292,
   "src/world/worlds/joined.js": 5376,
-  "src/world/worlds/valley-thermals.js": 11838
+  "src/world/worlds/valley-thermals.js": 11845
 };
 Object.assign(SW.worlds, {
   lookout: {

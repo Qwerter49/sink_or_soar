@@ -9,7 +9,7 @@
    To change it: N (how many), the strengths S in roll() (m/s of rising air), TOP (how high they reach), RO_K (strength by wind level).
    It has its own random numbers (rnd): asking for one more or fewer moves every thermal after it, but nothing else in the game.
    Everything is in Lookout's frame: origin 34.89604 N -85.44618 W, x = metres along compass 30, z = metres along compass 120.
-   Uses: util/util.js, world/worlds/joined.js, world/worlds/region-data.js, world/site-air.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js,
+   Uses: util/util.js, world/worlds/joined.js, world/worlds/region-data.js, world/worlds/site-air.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js,
      world/worlds/lookout.js, THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js (SW.worldHooks), modes/rivals.js and world/birds.js (through Lookout's rivalThermals).
 */

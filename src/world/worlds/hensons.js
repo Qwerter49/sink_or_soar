@@ -5,7 +5,7 @@
    (USGS 1/3 arc-second) and ESA WorldCover, in an unwarped frame centred on the ramp (+x = compass 50 along the ridge, -z = compass 320).
    Lift: like Lookout's system, with ~50% more thermals, steady "house" thermals over the foothills in front of launch,
    and a much shorter stretch of ridge that works (about launch +-1.2 km; the escarpment bends away at Henson Gap).
-   Uses: util/util.js, world/site-parts.js, world/worlds/hensons-data.js, world/worlds/open-data/hvalley-detail.js, world/worlds/open-data/hridge-detail.js,
+   Uses: util/util.js, world/worlds/site-parts.js, world/worlds/hensons-data.js, world/worlds/open-data/hvalley-detail.js, world/worlds/open-data/hridge-detail.js,
      world/worlds/open-data/hlaunch-detail.js, world/worlds/hensons-lz-data.js, world/engine-world.js, sim/wind.js,
      render/cloud-shade.js, world/ridge-lift.js, world/worlds/joined.js, dev/dev-tools.js, THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js.
@@ -523,7 +523,7 @@
     buildLift(api, all);
   }
 
-  /* ---- Lift (docs/HENSONS.md): src/world/site-air.js has the machinery; here are Henson's places, numbers and mix ---- */
+  /* ---- Lift (docs/HENSONS.md): src/world/worlds/site-air.js has the machinery; here are Henson's places, numbers and mix ---- */
   const AIR = SW.siteAir;
   function buildLift(api, houses) {
     const { gridH } = api,
