@@ -1,0 +1,295 @@
+/* HUD sizes: shows the HUD and the flight screens at the sizes of real phones, and measures what goes wrong there.
+   Used by: src/dev/hud-sizes.html only; the game never loads it. Uses: index.html of the game (its markup and stylesheets).
+
+   How it works
+   - It downloads the game's own index.html, takes the scripts out, and puts the rest in one frame per phone. A frame is as large as the part of
+     the phone's screen the page really gets, so the stylesheets' size rules (@media) act as they do on that phone.
+   - A browser frame has no notch, so a phone's notch and home bar are passed on through the --sat, --sar, --sab and --sal properties (base.css).
+   - SCENES then fills in what the scripts would show, with the longest texts the game really makes.
+   - measure() lists the trouble under each phone: parts that lie over each other or off the screen, small print, and buttons too small to hit.
+
+   To change it
+   - Another phone: a line in PHONES. Another screen: an entry in SCENES. Another part to measure: PARTS.
+   What it can't show: the 3D view behind the HUD, tilt, and how the browser bars come and go. */
+'use strict';
+const params = new URLSearchParams(location.search);
+
+/* Width and height left for the page, in CSS pixels (from the phone makers' sizes less the browser's bars), and the notch insets
+   [top, right, bottom, left]. "Full" is the game in full screen, as Android shows it after LAUNCH; an iPhone's browser keeps its bars. */
+const PHONES = {
+  upright: [
+    ['iPhone SE, large text', 320, 454],
+    ['Android 360 x 640', 360, 560],
+    ['Galaxy S22 to S25, bars', 360, 660],
+    ['Galaxy S22 to S25, full', 360, 780, [28, 0, 0, 0]],
+    ['iPhone 13 mini', 375, 629],
+    ['iPhone 14, from home screen', 390, 844, [47, 0, 34, 0]]
+  ],
+  sideways: [
+    ['iPhone SE, large text', 568, 270],
+    ['Android 360 x 640, bars', 640, 280],
+    ['iPhone SE 2 and 3', 667, 331],
+    ['Galaxy S22 to S25, bars', 748, 315],
+    ['iPhone 13 mini', 812, 325, [0, 50, 21, 50]],
+    ['iPhone 14, from home screen', 844, 390, [0, 47, 21, 47]]
+  ]
+};
+// Copies of the game on the same web site to look at (.github/workflows/pages.yml), as paths from this copy's folder.
+const COPIES = { this: '', main: '../', noArcade: '../no-arcade/' };
+
+/* ---------- What each screen shows ----------
+   Each scene gets the frame's page: put(id, text) sets a text, show(...ids) and hide(...ids) switch parts, q(selector) finds one. */
+const flight = p => {
+  p.show('hud');
+  p.hide('menu', 'loading', 'still', 'combo', 'ldBox');
+  p.put('score', '4,250').put('timeL', 'TIME 4:32.10').put('spd', '34').put('uSpd', 'mph');
+  p.put('agl', '1240').put('uAgl', 'ft').put('alt', '3,120').put('uAlt', 'ft').put('gateC', 'FREE FLIGHT');
+  p.put('wLab', 'NNW HEADWIND').put('gsVal', '27').put('vVal', '+420').put('vUnit', 'ft/m');
+  p.q('#vFill').className = 'up';
+  p.q('#vFill').style.cssText = 'top:14%;height:36%';
+};
+const race = p => {
+  flight(p);
+  p.show('vgRope');
+  p.put('score', '12,480').put('timeL', 'TIME 12:34.56 · 14.3 KM · 3rd/12').put('gateC', 'TP 2/5 · NORTH OF FOOTHILLS').put('vgVal', '50%');
+  p.q('#vgLine').style.height = p.q('#vgKnot').style.top = '50%';
+};
+const prompt = (p, html, tap) => {
+  p.show('count').put('countN', tap ? 'TAP' : '');
+  p.q('#count').classList.add('ready');
+  p.q('#countS').innerHTML = html;
+};
+const flash = (p, text, kind) => {
+  p.put('flash', text);
+  p.q('#flash').className = `show ${kind}`;
+};
+const steerSwitch = p =>
+  p.all('.steerPick').forEach(box => {
+    box.innerHTML =
+      '<button class="opt opt-t" aria-pressed="true">TILT</button><button class="opt opt-t" aria-pressed="false">TOUCH</button>';
+  });
+const SCENES = {
+  free: flight,
+  race,
+  ramp: p => {
+    race(p);
+    p.put('gateC', 'START IN 4:59 · CLIMB!').put('timeL', 'PRE-START · 12 PILOTS · GET HIGH');
+    prompt(
+      p,
+      'DAY 1 · WIND MEDIUM · 1:30 PM · HOLD YOUR PHONE THE WAY YOU WANT TO FLY · TAP TO RUN' +
+        '<br><span class="lwGood">LAUNCH WIND 7 mph · STRAIGHT IN · GOOD</span>',
+      true
+    );
+  },
+  warnings: p => {
+    race(p);
+    p.show('stall');
+    flash(p, 'FLAT SPIN · CENTRE + PUSH TO RECOVER', 'bad');
+  },
+  everything: p => {
+    race(p);
+    p.show('combo', 'ldBox');
+    p.put('ldNow', '9.4').put('ldReq', '7.8').put('ldTo', 'TO NORTH OF FOOTHILLS').put('comboPts', '');
+    p.put('comboLab', 'AIR 12:34 · +1240 ft · 12.3 km · TP 2');
+  },
+  final: p => {
+    flight(p);
+    p.show('flareTape').put('ftVal', '9');
+    p.q('#ftBand').style.cssText = 'top:86%;height:6%';
+    p.q('#ftMark').style.top = '75%';
+    prompt(p, '<span class="lwGood">UPRIGHT · PUSH OUT HARD TO FLARE JUST BEFORE TOUCHDOWN</span>');
+  },
+  pause: p => {
+    race(p);
+    p.show('pauseMenu');
+    steerSwitch(p);
+  },
+  result: p => {
+    p.hide('hud', 'menu', 'loading', 'still');
+    p.show('result', 'resTable', 'resParts');
+    p.put('resTag', 'DAY 1 OF 7 · 3rd OVERALL').put('resTitle', '10,612 day pts').put('resSub', 'Landed safely, short of goal.');
+    p.put('resTimeL', 'AIRTIME').put('resTime', '42:18.30').put('resGatesL', 'TURNPOINTS').put('resGates', '3/6').put('resTop', '61 mph');
+    p.put('resBest', '11,040').put('btnAgain', 'FLY DAY 2');
+    for (const id of ['resLoops', 'resRolls']) p.q('#' + id).parentElement.hidden = true;
+    const row = (n, name, status, pts, you) =>
+      `<tr class="${you ? 'you' : ''}"><td>${n}</td><td>${name}</td><td>${status}</td><td>${pts}</td></tr>`;
+    const pilots = ['MARA', 'OSKAR', 'YOU', 'JONAS', 'PAULA', 'NINA'];
+    const table = (title, cell) =>
+      `<h3>${title}</h3><table><tbody>${pilots.map((n, i) => row(i + 1, n, cell(i), `${12 - i},612`, n === 'YOU')).join('')}</tbody></table>`;
+    p.q('#resTable').innerHTML =
+      table('DAY 1 · FAR RIM SOUTH · PLACE ×1000 + FLIGHT POINTS (UP TO 999)', i => (i < 2 ? 'GOAL 38:12' : `${24 - i}.4 km`)) +
+      table('TOTAL AFTER DAY 1 OF 7', () => '');
+    p.q('#resParts').innerHTML =
+      '<table><tbody>' +
+      [
+        ['Airtime', '42:18', '846'],
+        ['Height gained', '+3,120 ft', '624'],
+        ['Turnpoints', '3 of 6', '1,500'],
+        ['Landing', 'good', '300']
+      ]
+        .map(c => `<tr>${c.map(t => `<td>${t}</td>`).join('')}</tr>`)
+        .join('') +
+      '</tbody></table>';
+  },
+  analysis: p => {
+    p.hide('hud', 'menu', 'loading', 'still');
+    p.show('anal').put('analNow', '12:34 · 3,120 ft · +420 ft/m · 34 mph');
+    p.q('#analStats').innerHTML =
+      '<h3>FLIGHT</h3><dl class="anstats">' +
+      '<div><dt>Airtime</dt><dd>42:18</dd></div>'.repeat(10) +
+      '</dl><p class="fine">Best climb +640 ft/m</p>';
+    p.q('#analGraph').style.background = 'rgba(8,14,22,.78)';
+  }
+};
+
+/* ---------- The measuring ---------- */
+// The parts that must not lie over each other, by the name used in the notes.
+const PARTS = {
+  score: '#pScore',
+  speed: '#pSpeed',
+  'gate name': '#gateC',
+  CAM: '#btnCam',
+  pause: '#btnPause',
+  wind: '#windBox',
+  glide: '#ldBox',
+  vario: '#vario',
+  'VG rope': '#vgRope',
+  'sim speed': '#speedBar',
+  'bottom bar': '#combo',
+  'flare tape': '#flareTape',
+  message: '#flash',
+  STALL: '#stall',
+  prompt: '#countS'
+};
+const SMALLEST_PRINT = 10, // CSS pixels: anything smaller is hard to read at arm's length
+  SMALLEST_TAP = 44, // CSS pixels, each way: the size phone makers ask for
+  TOUCHING = 2; // CSS pixels two parts may share before it counts as lying over each other
+
+// The rectangle round what a part really draws: a box with a background as it is, bare text by its lines.
+function drawn(doc, el) {
+  if (el.id !== 'countS') return el.getBoundingClientRect();
+  const r = doc.createRange();
+  r.selectNodeContents(el);
+  return r.getBoundingClientRect();
+}
+const visible = el => !!el && el.getClientRects().length > 0;
+// How far a tap may land from the button's middle, each way, and still press it.
+function tapSize(doc, b) {
+  const r = b.getBoundingClientRect(),
+    cx = r.left + r.width / 2,
+    cy = r.top + r.height / 2,
+    hits = (x, y) => b.contains(doc.elementFromPoint(x, y));
+  const reach = (dx, dy) => {
+    let n = 0;
+    while (n < 60 && hits(cx + dx * (n + 1), cy + dy * (n + 1))) n++;
+    return n;
+  };
+  return [reach(-1, 0) + reach(1, 0) + 1, reach(0, -1) + reach(0, 1) + 1];
+}
+function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
+  const notes = [],
+    boxes = Object.entries(PARTS)
+      .map(([name, sel]) => [name, doc.querySelector(sel)])
+      .filter(([, el]) => visible(el))
+      .map(([name, el]) => [name, drawn(doc, el), el]);
+  const menuUp = ['#pauseMenu', '#result', '#anal'].map(s => doc.querySelector(s)).find(visible);
+  if (!menuUp)
+    boxes.forEach(([name, a], i) => {
+      if (a.left < left - 1 || a.top < top - 1 || a.right > w - right + 1 || a.bottom > h - bottom + 1)
+        notes.push(`${name} is cut off or under the notch`);
+      for (const [other, b] of boxes.slice(i + 1)) {
+        const across = Math.min(a.right, b.right) - Math.max(a.left, b.left),
+          down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+        if (across > TOUCHING && down > TOUCHING) notes.push(`${name} and ${other} overlap by ${Math.round(across)} x ${Math.round(down)}`);
+      }
+    });
+  const shown = menuUp || doc.querySelector('#hud');
+  for (const b of shown.querySelectorAll('button')) {
+    if (!visible(b)) continue;
+    const r = b.getBoundingClientRect(),
+      name = b.textContent.trim();
+    if (r.bottom > h - bottom + 1 || r.right > w - right + 1 || r.top < top - 1 || r.left < left - 1)
+      notes.push(`${name} is off the screen`);
+    else {
+      const [across, down] = tapSize(doc, b);
+      if (across < SMALLEST_TAP - 1 || down < SMALLEST_TAP - 1) notes.push(`${name}: tap area ${across} x ${down}`);
+    }
+  }
+  const small = new Set();
+  for (const el of shown.querySelectorAll('*')) {
+    const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+    if (own && visible(el) && parseFloat(doc.defaultView.getComputedStyle(el).fontSize) < SMALLEST_PRINT) small.add(el.textContent.trim());
+  }
+  if (small.size) notes.push(`smaller than ${SMALLEST_PRINT} px: ${[...small].join(', ')}`);
+  return notes;
+}
+
+/* ---------- The page ---------- */
+const pick = (name, from, first) => (from.includes(params.get(name)) ? params.get(name) : first);
+const scene = pick('scene', Object.keys(SCENES), 'race'),
+  hold = pick('hold', Object.keys(PHONES), 'upright'),
+  copy = pick('copy', Object.keys(COPIES), 'this');
+
+function link(change, text, on) {
+  const a = document.createElement('a');
+  a.href = '?' + new URLSearchParams({ scene, hold, copy, ...change });
+  a.textContent = text;
+  if (on) a.setAttribute('aria-current', 'true');
+  return a;
+}
+document
+  .getElementById('picks')
+  .append(
+    ...Object.keys(PHONES).map(k => link({ hold: k }, k, k === hold)),
+    '|',
+    ...Object.keys(SCENES).map(k => link({ scene: k }, k, k === scene)),
+    '|',
+    ...Object.keys(COPIES).map(k => link({ copy: k }, `copy: ${k}`, k === copy))
+  );
+
+function openPhone(html, [name, w, h, insets = [0, 0, 0, 0]]) {
+  const box = document.createElement('figure'),
+    cap = document.createElement('figcaption'),
+    frame = document.createElement('iframe'),
+    list = document.createElement('ul');
+  cap.textContent = `${name} · ${w} x ${h}`;
+  frame.width = w;
+  frame.height = h;
+  frame.title = cap.textContent;
+  list.className = 'notes';
+  box.style.width = `${w}px`;
+  box.append(cap, frame, list);
+  document.getElementById('phones').append(box);
+  const [t, r, b, l] = insets.map(n => `${n}px`);
+  frame.addEventListener('load', async () => {
+    const doc = frame.contentDocument,
+      q = s => doc.querySelector(s);
+    const p = {
+      q,
+      all: s => doc.querySelectorAll(s),
+      put: (id, text) => ((q('#' + id).textContent = text), p),
+      show: (...ids) => (ids.forEach(id => (q('#' + id).hidden = false)), p),
+      hide: (...ids) => (ids.forEach(id => (q('#' + id).hidden = true)), p)
+    };
+    SCENES[scene](p);
+    await doc.fonts.ready;
+    await new Promise(done => setTimeout(done, 400)); // the messages' fade-in
+    const notes = measure(doc, [w, h, insets]);
+    list.classList.toggle('ok', !notes.length);
+    list.append(...(notes.length ? notes : ['nothing found']).map(n => Object.assign(document.createElement('li'), { textContent: n })));
+  });
+  frame.srcdoc = html.replace(
+    '</body>',
+    `<style>:root{--sat:${t}!important;--sar:${r}!important;--sab:${b}!important;--sal:${l}!important}#c{display:none}</style></body>`
+  );
+}
+(async () => {
+  const root = new URL(`../../${COPIES[copy]}`, location.href),
+    page = await (await fetch(new URL('index.html', root))).text();
+  // Without its scripts the page is only markup and styles; <base> keeps its relative addresses pointing at the game's folder.
+  const html = page
+    .replace(/<!--[\s\S]*?-->/g, '') // comments first: they talk about script tags
+    .replace(/<script\b[\s\S]*?<\/script>/g, '')
+    .replace('<head>', `<head><base href="${root}">`);
+  PHONES[hold].forEach(phone => openPhone(html, phone));
+})();
