@@ -13,7 +13,7 @@
 */
 (function () {
   'use strict';
-  const { abs, min, clz32 } = Math;
+  const { min, clz32 } = Math;
   function base64Bytes(text) {
     const chars = atob(text),
       bytes = new Uint8Array(chars.length);
@@ -102,7 +102,7 @@
           NN = v[c - 2 * row];
         let guess = W + ((kN * (N - W) + kNW * (NW - W) + kNE * (NE - W) + kWW * (WW - W) + kNN * (NN - W) + 128) >> 8);
         guess = guess < 0 ? 0 : guess > max ? max : guess;
-        const zeros = ((W - 1) >>> 31) | (((N - 1) >>> 31) << 1); // (v - 1) >>> 31 is 1 for 0 and 0 for more, without a branch: much faster here
+        const zeros = ((W - 1) >>> 31) | (((N - 1) >>> 31) << 1); // (v - 1) >>> 31: 1 for 0, 0 for more
         if (empty) {
           const around = zeros | (((NW - 1) >>> 31) << 2) | (((NE - 1) >>> 31) << 3) | (((WW - 1) >>> 31) << 4) | (((NN - 1) >>> 31) << 5);
           if (read(EMPTY + 16 * around + min(guess >> 3, 15))) {
