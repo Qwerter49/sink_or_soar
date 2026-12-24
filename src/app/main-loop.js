@@ -182,10 +182,7 @@ function frame(t) {
 /* ---------- Start-up ---------- */
 // Open the menu for the saved site, once its tasks are known (from the built world, or on phones from the site's summary).
 function openFirstMenu() {
-  if (!modeOK(mode)) {
-    mode = 'free';
-    store.set('mode', mode);
-  }
+  fallbackMode();
   drawModes();
   E.setMode(mode);
   resetRun();

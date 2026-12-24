@@ -149,9 +149,9 @@ function autoQuality(dt) {
     showFlash('GRAPHICS SET TO LOW', false);
   }
 }
-/* The mode menu (just Race, Free flight and Cross country). On a world with classes (Lookout, Henson's Gap), Cross country
-     opens a CLASS row (Sport class, Open class); the class opens its TASK row: its tasks and its competition (comps = sport, comp = open); a
-     competition adds Continue / Restart (COMP). A world with a single task (the others) goes straight to it. */
+/* The mode menu: free flight, freestyle, race (sites that have one) and cross country. Cross country opens a CLASS row (sport, open) and
+     the class its TASK row. mode is the key of what is picked: free, trick, race, a task's key, or a class's competition (comps = sport,
+     comp = open), which adds a line on where it stands and RESTART. A site without classes has the one task 'xc'. */
 let xcCls = store.get('xcClass') === 'open' ? 'open' : 'sport';
 const classes = () => SW.xc.has('xco');
 const CLS = { sport: { list: SW.SPORT, comp: 'comps', last: 'lastSport' }, open: { list: SW.OPEN, comp: 'comp', last: 'lastOpen' } };
@@ -325,19 +325,12 @@ const refreshWindSubs = () =>
       const e = b.querySelector('.opt-s');
       if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]);
     });
-// Class gliders: open class (its tasks, its competition) flies only the open class glider; sport class
-// only the Falcon and the Sport 3. A glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
-// the open class glider is the Moyes Litespeed RX (it replaces the Stunt Wing there), and the Stunt Wing is banned at
-// Lookout and Henson's Gap in every mode; it stays on the other worlds.
-const gClass = () => classOf(mode),
-  OPEN_GL = 'rx',
-  SPORT_GL = ['falcon', 'sport'];
-const stuntBanned = () => worldKey === 'lookout' || worldKey === 'hensons';
-const gliderOK = k => {
-  if (k === 'stunt' && stuntBanned()) return false;
-  const c = gClass();
-  return !c || (c === 'open' ? k === OPEN_GL : SPORT_GL.includes(k));
-};
+// Class gliders: open class (its tasks, its competition) flies only the Moyes Litespeed RX, sport class only the Falcon and the Sport 3. A
+// glider a mode does not allow is not listed at all; the Stunt Wing is not for these sites. The other pilots fly copies of your glider.
+// To let a class fly another glider, add its key (src/config/gliders.js) here; refreshMenu says which one you get when yours is not allowed.
+const CLASS_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
+const gClass = () => classOf(mode);
+const gliderOK = k => k !== 'stunt' && (!gClass() || CLASS_GL[gClass()].includes(k));
 const drawGliders = () =>
   radioGroup(
     $('gliders'),
@@ -361,7 +354,7 @@ const getBest = () => {
   return isFinite(b) ? b : null;
 };
 function refreshMenu() {
-  if (!gliderOK(GL.key)) applyGlider(gClass() === 'open' ? OPEN_GL : 'sport'); // entering a class on a glider it does not allow: switch to its glider
+  if (!gliderOK(GL.key)) applyGlider(gClass() === 'open' ? 'rx' : 'sport'); // entering a class on a glider it does not allow: switch to its glider
   drawGliders();
   const w = SW.worlds[worldKey],
     b = getBest();
@@ -376,8 +369,14 @@ function refreshMenu() {
   drawWorlds();
   menuSync();
 }
-/* Picking a site only changes the menu (task list from the world's data, no 3D). The world is built once, at LAUNCH (ensureWorld).
+/* Picking a site (switchWorld) only changes the menu (task list from the world's data, no 3D). The world is built once, at LAUNCH (ensureWorld).
    SW.menuWorld: the picked site while it is not the one that is built. On phones that is also so at start-up, when none is. */
+// Go to free flight when the site picked has no race, task or competition of the saved kind.
+function fallbackMode() {
+  if (modeOK(mode)) return;
+  mode = 'free';
+  store.set('mode', mode);
+}
 function switchWorld(k) {
   worldKey = k;
   store.set('world', k);
@@ -388,10 +387,7 @@ function switchWorld(k) {
     SW.menuWorld = k;
     SW.xc.preview(SW.worlds[k]);
   }
-  if (!modeOK(mode)) {
-    mode = 'free';
-    store.set('mode', mode);
-  }
+  fallbackMode();
   drawModes();
   refreshMenu();
 }
@@ -431,10 +427,7 @@ function ensureWorld(cb, onBack) {
     SW.menuWorld = null;
     SW.xc.real = null;
     E.loadWorld(worldKey);
-    if (!modeOK(mode)) {
-      mode = 'free';
-      store.set('mode', mode);
-    }
+    fallbackMode();
     E.setMode(mode);
     resetRun();
     drawModes();
@@ -585,10 +578,10 @@ function simDays(until) {
   SW.rivals.restoreDay(keep.pilots);
   return from;
 }
-/* Everyone's points for the day, under the result: cross-country with the other pilots. In the competition the day is
-     added to the running totals (src/modes/comp.js) and the table shows the day and the totals; the next launch is the next day's task. */
 // Text made safe to put in html.
 const escHtml = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+/* Everyone's points for the day, under the result: cross-country with the other pilots. In the competition the day is
+     added to the running totals (src/modes/comp.js) and the table shows the day and the totals; the next launch is the next day's task. */
 function showDayTable(final) {
   const el = $('resTable'),
     X = SW.xc;
@@ -864,8 +857,7 @@ $('menuCard').addEventListener(
      sends one under way back to day 1, and END (two taps, here and on the home page) removes it, so another can be started.
      compSel is the pick: w site, c class, g glider, t kind. A 14-day competition has no site of its own; w then only says which site the
      5- and 7-day rows show. */
-const COMP_SITES = SW.COMP_SITES,
-  COMP_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
+const COMP_SITES = SW.COMP_SITES;
 // x names a competition: w site, c class, t kind (as compSel below)
 const compObj = x => SW.compOf(x.t, x.c, x.w);
 const compInfo = x => compObj(x).info();
@@ -885,14 +877,14 @@ const compSel = (() => {
   // the saved pick, else one under way (this site first), else this site and class, 5 days
   const s = (store.get('compSel') || '').split(':');
   const sel =
-    COMP_SITES.includes(s[0]) && COMP_GL[s[1]]
+    COMP_SITES.includes(s[0]) && CLASS_GL[s[1]]
       ? { w: s[0], c: s[1] }
       : compAll()
           .sort((a, b) => (b.w === worldKey) - (a.w === worldKey))
           .find(underWay) || { w: COMP_SITES.includes(worldKey) ? worldKey : 'lookout', c: xcCls };
   if (!COMP_SITES.includes(sel.w)) sel.w = COMP_SITES.includes(worldKey) ? worldKey : 'lookout';
   sel.t = SW.COMP_KINDS[s[3]] ? s[3] : sel.t || SW.compKind;
-  sel.g = COMP_GL[sel.c].includes(s[2]) ? s[2] : COMP_GL[sel.c].includes(GL.key) ? GL.key : COMP_GL[sel.c][0];
+  sel.g = CLASS_GL[sel.c].includes(s[2]) ? s[2] : CLASS_GL[sel.c].includes(GL.key) ? GL.key : CLASS_GL[sel.c][0];
   return sel;
 })();
 const compSave = () => store.set('compSel', `${compSel.w}:${compSel.c}:${compSel.g}:${compSel.t}`);
@@ -954,7 +946,7 @@ function compRow(id, attr, field, items) {
 function refreshComp() {
   const t = compSel.t,
     i = compInfo(compSel);
-  if (!COMP_GL[compSel.c].includes(compSel.g)) compSel.g = COMP_GL[compSel.c][0];
+  if (!CLASS_GL[compSel.c].includes(compSel.g)) compSel.g = CLASS_GL[compSel.c][0];
   compRow(
     'compKind',
     'ckind',
@@ -981,7 +973,7 @@ function refreshComp() {
     'compGl',
     'cgl',
     'g',
-    COMP_GL[compSel.c].map(k => ({ key: k, name: GLIDERS[k].name, sub: GLIDERS[k].sub }))
+    CLASS_GL[compSel.c].map(k => ({ key: k, name: GLIDERS[k].name, sub: GLIDERS[k].sub }))
   );
   $('compHead').textContent = compName(compSel);
   $('compState').textContent = compLine(i, t);
@@ -1073,7 +1065,7 @@ $('btnComp').addEventListener('click', () => {
     if (u.w !== 'both') compSel.w = u.w;
     compSel.c = u.c;
     compSel.t = u.t;
-    compSel.g = COMP_GL[u.c].includes(compSel.g) ? compSel.g : COMP_GL[u.c].includes(GL.key) ? GL.key : COMP_GL[u.c][0];
+    compSel.g = CLASS_GL[u.c].includes(compSel.g) ? compSel.g : CLASS_GL[u.c].includes(GL.key) ? GL.key : CLASS_GL[u.c][0];
     compSave();
   }
   refreshComp();

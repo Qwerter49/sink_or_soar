@@ -211,7 +211,7 @@ function startAirborne(where) {
 // Tug height: the horizon is at the pilot's eye, which hangs 1.3 m under the keel (helmetEyeLocal), so the tug flies 2.4 m BELOW the
 // glider's keel (up): eye level then crosses the tug at its cockpit, about 1.1 m above its wheels and 0.8 m under its wing. Same for every
 // glider. v: tow speed (m/s), rope: its length (m), after: seconds since the release.
-const TOW = (SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, t: 0, h: new V3(), tug: null, line: null, after: 0 });
+const TOW = (SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, h: new V3(), tug: null, line: null, after: 0 });
 function buildTug() {
   const g = new THREE.Group(),
     m = c => new THREE.MeshLambertMaterial({ color: c }),
@@ -261,7 +261,6 @@ function towStart(h) {
   if (!TOW.tug) buildTug();
   TOW.h.copy(h);
   TOW.on = true;
-  TOW.t = 0;
   TOW.after = 0;
   TOW.tug.position.copy(S.pos).addScaledVector(h, towGap());
   TOW.tug.position.y += TOW.up;
@@ -300,7 +299,6 @@ SW.towStep = dt => {
     TOW.on = false;
     return;
   }
-  TOW.t += dt;
   windAt(TOW.tug.position.y, _tw);
   TOW.tug.position.x += TOW.h.x * TOW.v * dt + (_tw.x || 0) * dt;
   TOW.tug.position.z += TOW.h.z * TOW.v * dt + (_tw.z || 0) * dt;

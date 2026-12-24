@@ -189,19 +189,16 @@ function updateHUD(dt) {
   if (!racing()) return;
   list.forEach((g, i) => {
     const sc = i === nextGate ? 1 + Math.sin(pulse) * 0.05 : 1;
-    if (g.state === 'hit') {
-      g.mat.color.setHex(0x1fa35a);
-      g.mat.opacity = 0.4;
-    } else if (g.state === 'miss') {
-      g.mat.color.setHex(0x777777);
-      g.mat.opacity = 0.3;
-    } else if (i === nextGate) {
-      g.mat.color.setHex(g.last ? 0xffffff : 0xffc21a);
-      g.mat.opacity = 1;
-    } else {
-      g.mat.color.setHex(0xe2231a);
-      g.mat.opacity = 0.9;
-    }
+    const [color, opacity] =
+      g.state === 'hit'
+        ? [0x1fa35a, 0.4]
+        : g.state === 'miss'
+          ? [0x777777, 0.3]
+          : i === nextGate
+            ? [g.last ? 0xffffff : 0xffc21a, 1]
+            : [0xe2231a, 0.9];
+    g.mat.color.setHex(color);
+    g.mat.opacity = opacity;
     if (g.type === 'ring') g.meshes[0].scale.setScalar(sc);
     else for (const m of g.meshes) m.scale.set(3 * sc, 3.4 * sc, 1);
   });
@@ -284,7 +281,7 @@ function xcHud() {
   el.comboLab.textContent = `${ffSummary()} · TP ${FF.tps}${FF.goal ? ' · GOAL' : ''}`;
   el.comboPts.textContent = '';
   el.comboFill.style.width = '0%';
-  el.combo.classList.remove('hot', 'lift');
+  el.combo.classList.remove('hot');
   updateStallAndDanger();
   updatePip();
 }
