@@ -41,7 +41,7 @@
     --hud-print: 12px; /* the line under them */
     --hud-label: 10px; /* the small words on the dark boxes: nothing on the HUD is smaller */
     --hud-gate: 15px; /* the gate or turnpoint name */
-    --hud-track: 32vh; /* height of the vario's scale and of the VG rope, at most 170px */
+    --hud-track: 24vh; /* height of the vario's scale and of the VG rope, at most 170px */
     --hud-messages: 100px; /* the top of the pop-up messages: just under the panels */
     --hud-prompt: 18px; /* TAP TO RUN and the landing prompts */
     --hud-prompt-top: 62%;
@@ -214,6 +214,7 @@
     top: calc(var(--hud-messages) + var(--sat));
     transform: translate(-50%, 0) scale(0.9);
     width: max-content;
+    font-size: clamp(24px, 3.6vw, 30px);
     max-width: calc(100vw - 2 * 70px - var(--sal) - var(--sar)); /* 70px: the vario and the VG rope */
     line-height: 1.1;
     white-space: normal;
@@ -223,7 +224,7 @@
     transform: translate(-50%, 0) scale(1);
   }
   #stall {
-    top: max(38%, calc(var(--hud-messages) + var(--sat) + 80px));
+    top: max(38%, calc(var(--hud-messages) + var(--sat) + 96px)); /* 96px: two lines of message, and half of STALL itself */
   }
   /* The prompts on the ramp and on final */
   #count.ready #countS {
@@ -246,7 +247,6 @@
 @media (max-width: 620px) and (min-height: 441px) {
   :root {
     --hud-edge: 8px;
-    --hud-track: 24vh;
     --hud-messages: 180px;
     --hud-prompt-side: 12px; /* the prompts stand below the instruments, so they have the whole width */
   }
@@ -293,6 +293,9 @@
 
 /* ---------- Sideways ---------- */
 @media (max-height: 440px) {
+  :root {
+    --hud-track: 30vh;
+  }
   #hud {
     grid-template-areas:
       'score bar speed'
@@ -350,7 +353,7 @@
     padding-block: 2px;
   }
   #flash {
-    font-size: 24px;
+    font-size: 22px;
     max-width: calc(100vw - 2 * 206px - var(--sal) - var(--sar)); /* 206px: the wind box beside it */
     min-width: min(230px, 40vw);
   }
