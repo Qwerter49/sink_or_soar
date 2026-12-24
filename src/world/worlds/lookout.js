@@ -1949,7 +1949,7 @@
     buildLift(api, thermHouses);
   }
 
-  /* ---- Lift (docs/THERMALS.md): src/world/worlds/site-air.js has the machinery; here are Lookout's places, numbers and mix ----
+  /* ---- Lift (docs/PHYSICS.md): src/world/worlds/site-air.js has the machinery; here are Lookout's places, numbers and mix ----
      Everything near the ground is small. Pockets have a strong core, a weak lift band out to their rim, then a ring of real sink just outside:
      you cannot fly a heading in constant lift, you have to find a core and turn in it. */
   const AIR = SW.siteAir;

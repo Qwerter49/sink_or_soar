@@ -14,7 +14,7 @@ Every file in this repo should be easy to read and safe to change by someone who
 - **Every file opens with a header:** what it is for, what uses it, and what it depends on (other files, globals, load order).
 - **Every complex piece explains** what it does, why, and how to modify it: which numbers to change, their units, safe ranges, and what else moves with them.
 - **Comments describe the code as it is now.** Who asked for a change and when belongs in CHANGELOG.md and git history. Keep a reason in a comment only when it still explains why the code is the way it is.
-- **Generated data files** (`*-data.js`, `*-detail.js`, `lookout-hidem*.js`) are not readable line by line. Their header gives the grid, units, source, licence, how `src/util/unpack.js` unpacks them, and how they are regenerated (or that the generator is not in the repo yet).
+- **Generated data files** (`*-data.js`, `*-detail.js`, `lookout-hidem*.js`) are not readable line by line. Their header gives the grid, units, source, licence, how `src/util/unpack.js` unpacks them, and how they are regenerated (or that the generator is not in the repo yet). `tools/pack-map-data.cjs` does the packing.
 
 ## Safety
 

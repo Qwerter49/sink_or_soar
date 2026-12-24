@@ -1,6 +1,6 @@
 /* Site air: the parts of the lift that the two flying sites share: one-shot thermal pockets, cycling columns, cloud thermals, cumulus and
    their shadows, cloud streets, picking thermal sources, and the sun's place in the sky.
-   Lookout and Henson's Gap each call SW.siteAir.make() once per world build and add their own places, numbers and mix (docs/THERMALS.md).
+   Lookout and Henson's Gap each call SW.siteAir.make() once per world build and add their own places, numbers and mix (docs/PHYSICS.md).
    Uses: util/util.js (at load); sim/wind.js, render/cloud-shade.js (in flight); THREE. Load it before the worlds.
    Used by: world/worlds/lookout.js, world/worlds/hensons.js, world/worlds/valley-thermals.js.
 

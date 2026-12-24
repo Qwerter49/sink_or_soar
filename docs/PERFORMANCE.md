@@ -34,4 +34,6 @@ Phones open the menu on a still picture; the world is downloaded and built at la
 
 At the first launch the other 2.12 MB (3.12 MB unpacked, 22 files) download and the world is built (3.0 to 3.4 s on that computer, without the download). Launching the same site again loads and builds nothing. three.js, Sky.js and the fonts come before the menu in both.
 
+Build 484 takes this down further: 2.0 MB to download in all instead of 2.45 MB, and a world built in about two thirds of the time (docs/SIZE-REPORT-484.md).
+
 Not measured: load times, memory and battery on a real phone.

@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 484 (SOS-191): less code and a faster game, with nothing changed for players except the Milk Run. Full list and how it was checked: docs/SIZE-REPORT-484.md.
+  - The Milk Run (a task on DEV only) is removed, and with it the second mountain that every flight built 51 km away.
+  - Repeated and unused code is gone from the simulator and the Arcade, which now share files. The map data is packed tighter, value for value the same.
+  - A site builds in about two thirds of the time, a frame takes about a quarter less work, and the first launch downloads about a fifth less.
 - The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
 
 ## Build 483r (2026-12-24): phones open the menu at once, and tilt is level after a pause

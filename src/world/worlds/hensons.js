@@ -523,7 +523,7 @@
     buildLift(api, all);
   }
 
-  /* ---- Lift (docs/HENSONS.md): src/world/worlds/site-air.js has the machinery; here are Henson's places, numbers and mix ---- */
+  /* ---- Lift (docs/PHYSICS.md): src/world/worlds/site-air.js has the machinery; here are Henson's places, numbers and mix ---- */
   const AIR = SW.siteAir;
   function buildLift(api, houses) {
     const { gridH } = api,

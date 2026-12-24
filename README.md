@@ -44,7 +44,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
 | Language | JavaScript (ES2020), HTML, CSS | The whole game | `index.html`, `src/`, `arcade/` |
-| Script loading | Classic `<script>` tags (60 in the simulator plus its 22 world files, 35 in the Arcade), no modules. On phones the world files come by `fetch` at the first launch, with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
+| Script loading | Classic `<script>` tags (59 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. On phones the world files come by `fetch` at the first launch, with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`) | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`) | Written in those files |
@@ -55,10 +55,10 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Saved data | `localStorage` | Settings, bests, flight tracks, competitions | Keys `groundhorny.*` (via `store` in `src/app/shared.js`), competitions under `comp.v1`, `comp.sport.v1` (and `.hensons`), `comp.last` (`src/modes/comp.js`) |
 | Shared scoreboard | The claude.ai artifact storage (`window.claude.use('db')`) | One best per pilot per board, read by everyone | `src/services/scoreboard.js`; offline (local bests only) anywhere else |
 | Fonts | Google Fonts: Barlow Condensed, JetBrains Mono | All text | `<link>` in `index.html` and `arcade/index.html` |
-| Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (a small inflate, no libraries) | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
+| Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (an arithmetic decoder that guesses each value from its neighbours, no libraries); written by `tools/pack-map-data.cjs` | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
 | Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use; `tests/phone-menu.cjs` presses through the menus on a stand-in page (`tests/page.cjs`) | `package.json` (`npm run smoke`, `npm run controls`, `npm run phone-menu`) |
 | Play-test | Node 22, `xvfb-run`, npm `three@0.128.0`, `gl`, `jsdom`, `@napi-rs/canvas` (own `package.json`) | `tests/playtest/` runs the real page with software 3D, presses buttons and keys as a player does and saves pictures, so a build can be seen before anyone plays it | [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) |
-| Tools | `tools/check.mjs`; `tools/make-site-cards.cjs` | Syntax check of every script; the sites' summary for the phone menu | `npm run check`; `npm run site-cards` |
+| Tools | `tools/check.mjs`; `tools/make-site-cards.cjs`; `tools/pack-map-data.cjs` | Syntax check of every script; the sites' summary for the phone menu; packs the map grids and proves that they unpack to the same values | `npm run check`; `npm run site-cards` |
 | CI | GitHub Actions | `Check` (syntax, phone menu, smoke and controls) on pushes to `main` and `dev` and on pull requests; `Pages` deploys both branches | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
 | Hosting | GitHub Pages: `main` at the site's root, `dev` under `/dev/` | Where people play and where builds are tested | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` of each branch. Repo setting: Settings > Pages > Source: GitHub Actions |
 
@@ -66,7 +66,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 
 | Data | Source | Licence | Files |
 | --- | --- | --- | --- |
-| Ground height, 10 to 150 m | AWS Terrain Tiles (USGS 3DEP and SRTM in the US) | Public domain (USGS) | `lookout-data.js`, `lookout-hidem*.js`, `hensons-data.js`, `region-data.js`, `milk-map-data.js` |
+| Ground height, 10 to 150 m | AWS Terrain Tiles (USGS 3DEP and SRTM in the US) | Public domain (USGS) | `lookout-data.js`, `lookout-hidem*.js`, `hensons-data.js`, `region-data.js` |
 | Ground height and tree heights, 1 m lidar | USGS 3D Elevation Program | Public domain | `open-data/*-detail.js`, `hensons-lz-data.js` |
 | Tree heights outside the lidar | Meta and WRI global canopy height v2 | CC BY 4.0 | some `open-data/*-detail.js` (see `open-data/LICENSE-DATA.md`) |
 | Land cover (forest, open, built, water) | ESA WorldCover 2021 | CC BY 4.0 | the `lc` grids in the data files |
@@ -78,7 +78,7 @@ Each data file starts with a comment giving its grid, units and source. The scri
 
 Start-up: `index.html` picks the graphics profile (phone or PC) before anything loads, then loads three.js, the helpers in `src/util/`, the data files, the worlds, the engine (`src/world/engine-world.js`) and the game parts in their listed order. `src/app/main-loop.js` loads last: it builds the chosen world and starts the frame loop.
 
-Phones start lighter (`SW.STILL_MENU`: every phone and tablet, and `?gfx=phone` on a computer). The menu opens on a still picture (`src/ui/pictures/`), with no world behind it, no 3D picture and no frame loop; its pages read the sites' names and courses from a summary (`src/world/worlds/site-cards.js`). A launch downloads the world files the first time (`src/world/world-files.js`), builds the picked site (`ensureWorld` in `src/ui/menus.js`, with the loading screen `src/ui/loading-screen.js`) and starts the loop. Back on the menu the loop stops again and the built world stays in memory, so the same site launches at once (`src/app/still-menu.js`). Every flight needs both sites' files, because they are one joined map.
+Phones start lighter (`SW.STILL_MENU`: every phone and tablet, and `?gfx=phone` on a computer). The menu opens on a still picture (`src/ui/pictures/`), with no world behind it, no 3D picture and no frame loop; its pages read the sites' names and courses from a summary (`src/world/worlds/site-cards.js`). A launch downloads the world files the first time (`src/world/world-files.js`), builds the picked site (`ensureWorld` in `src/ui/menus.js`, with the loading screen `src/ui/loading-screen.js`) and starts the loop. Back on the menu the loop stops again and the built world stays in memory, so the same site launches at once (`src/app/still-menu.js`). Every flight needs both sites' files, because each site's far ground is the other site's (`src/world/worlds/joined.js`).
 
 Each frame (`frame()` in `src/app/main-loop.js`):
 
@@ -122,9 +122,9 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 
 - **Simulator** (`index.html`): Lookout and Henson's Gap, both on real terrain and map data. The USA card offers COMPETITION (multi-day competitions with their own page; a crash can cost days: a broken tube 1, an injury 3, and a destroyed glider ends it, `SW.RECOVERY_DAYS` in `src/modes/comp.js`) or CUSTOM FLIGHT (site, flight type, task, glider and wind). Flight types: free flight, freestyle and cross-country tasks in a sport and an open class, flown against other pilots; free flight and freestyle can start from launch or on aerotow. Also highlights and flight analysis.
 - **Dev option:** watching the other pilots (WATCH button or V) in cross-country flights, switched on at DEV > Watch other pilots (`src/modes/spectate.js`).
-- **Off in public builds:** the Milk Run (the joined map between the two sites; `SW.FEAT.milkRun`) and Lookout race mode.
+- **Switched off:** Lookout race mode (`raceOff` in `lookout.js`). The Milk Run, a dev-only task between the two sites, was removed in Build 484 ([docs/SIZE-REPORT-484.md](docs/SIZE-REPORT-484.md) says how to put it back).
 - **Gliders:** Wills Wing Falcon 4 170, Sport 3 155, Litespeed RX 4, plus the arcade Stunt Wing.
-- **Arcade** (`arcade/`): a frozen copy of the original game (Birg, Streif, Mystery Park). It shares no code or saved data with the Simulator.
+- **Arcade** (`arcade/`): the original game (Birg, Streif, Mystery Park), kept as it was. Where it plays the same as the Simulator it loads the Simulator's own files (`arcade/index.html` lists them), so a change to one of those shows in both. Its saves are its own.
 
 ## Project layout
 
@@ -135,16 +135,19 @@ src/sim/              flight model, launch, landing, wingovers, VG, wind, scorin
 src/input/            keyboard, mouse, touch, tilt and gamepad
 src/render/           camera, glider model, effects
 src/world/            terrain engine, ridge lift, trees, birds
-src/world/worlds/     each site; *-data.js files hold terrain height and texture data
+src/world/worlds/     each site, what the sites share (site-parts.js: ground and building helpers, site-air.js: thermals and clouds,
+                      joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
 src/modes/            cross-country, competition, freestyle, rivals, spectate, highlights
-src/ui/               menus, HUD, settings, analysis, loading screen, styles; pictures/ holds the phone menu's still picture
+src/ui/               menus, HUD, settings, analysis, loading screen, styles (base.css: the look shared with the Arcade, styles.css: the
+                      simulator's own); pictures/ holds the phone menu's still picture
 src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
 src/dev/              dev tools, hidden unless dev mode is on
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
-arcade/               the frozen Arcade
+arcade/               the Arcade: only what differs from the simulator
 tools/check.mjs       syntax check for every script (also run by CI)
 tools/make-icons.cjs  makes the PNG icons from src/icons/icon.svg
 tools/make-site-cards.cjs  writes the sites' summary for the phone menu (src/world/worlds/site-cards.js)
+tools/pack-map-data.cjs  packs the map grids into the data files, and checks them
 tests/                smoke, controls, steering and phone menu tests, golden data; tests/playtest/ flies the game and saves pictures
 ```
 
@@ -167,7 +170,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `dev` is the DEV build that is tested before release, at https://qwerter49.github.io/sink_or_soar/dev/: one commit per DEV build (466, 467, ...). It may hold unfinished work.
 - A DEV build reaches production only when it has been tried and approved: its changes are brought onto `main` as one release commit, with the production switches below, an `r` build number in `src/app/version.js` and a CHANGELOG entry.
 - What stays on DEV and why: [docs/DEV-ONLY.md](docs/DEV-ONLY.md). The next release's draft notes: [docs/RELEASE-NEXT.md](docs/RELEASE-NEXT.md).
-- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.milkRun = true` and `SW_FEATURES.thermalFallout = true` (the Milk Run and the rougher fall out of a thermal are on there, off on `main`), and its page title ends in DEV. The graphics level picker (DEV screen and start-up script) is on `dev` only. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
+- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.thermalFallout = true` (the rougher fall out of a thermal is on there, off on `main`), and its page title ends in DEV. The graphics level picker (DEV screen and start-up script) is on `dev` only. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
 
 ## Writing code here
 

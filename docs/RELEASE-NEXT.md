@@ -4,11 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 48
 
 ## Waiting on DEV
 
-Nothing new. Held back on DEV on purpose (docs/DEV-ONLY.md): the Milk Run, the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
+- Build 484: about a quarter less game code and map data, a faster start and lighter frames, and the same game (docs/SIZE-REPORT-484.md). The Milk Run is gone.
+
+Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 
 ## Switches that differ
 
-Before a release commit on `main`: no `SW_FEATURES` line (so the Milk Run and the rougher thermal fall-out are off), no graphics level picker in the start-up script (and its DEV screen row hidden), title "Sink or Soar", Lookout race mode off, build number with `r`. Leaving the graphics level picker out of the start-up script must keep the lines after it that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the rougher thermal fall-out is off), no graphics level picker in the start-up script (and its DEV screen row hidden), title "Sink or Soar", Lookout race mode off, build number with `r`. Leaving the graphics level picker out of the start-up script must keep the lines after it that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
