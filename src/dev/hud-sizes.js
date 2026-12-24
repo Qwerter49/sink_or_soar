@@ -285,7 +285,9 @@ function openPhone(html, [name, w, h, insets = [0, 0, 0, 0]]) {
 }
 (async () => {
   const root = new URL(`../../${COPIES[copy]}`, location.href),
-    page = await (await fetch(new URL('index.html', root))).text();
+    fresh = path => fetch(new URL(path, root), { cache: 'reload' }), // past the browser's cache, and into it for the frames
+    page = await (await fresh('index.html')).text();
+  await Promise.all([...page.matchAll(/href="(src\/ui\/[^"]+\.css)"/g)].map(m => fresh(m[1])));
   // Without its scripts the page is only markup and styles; <base> keeps its relative addresses pointing at the game's folder.
   const html = page
     .replace(/<!--[\s\S]*?-->/g, '') // comments first: they talk about script tags

@@ -25,6 +25,9 @@
 <body>
 <nav id="picks" aria-label="What to show"></nav>
 <div id="phones"></div>
-<script src="hud-sizes.js"></script>
+<script>
+  // A web site's files stay in the browser's cache for some minutes: ask for the newest ones each time.
+  document.body.append(Object.assign(document.createElement('script'), { src: `hud-sizes.js?${Date.now()}` }));
+</script>
 </body>
 </html>
