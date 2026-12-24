@@ -192,7 +192,8 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
     boxes = Object.entries(PARTS)
       .map(([name, sel]) => [name, doc.querySelector(sel)])
       .filter(([, el]) => visible(el))
-      .map(([name, el]) => [name, drawn(doc, el), el]);
+      .map(([name, el]) => [name, drawn(doc, el)])
+      .filter(([, r]) => r.width > 0); // (no message just now: nothing to measure)
   const menuUp = ['#pauseMenu', '#result', '#anal'].map(s => doc.querySelector(s)).find(visible);
   if (!menuUp)
     boxes.forEach(([name, a], i) => {
