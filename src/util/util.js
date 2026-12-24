@@ -11,8 +11,6 @@
   SW.STILL_MENU = !!window.SW_STILL_MENU;
   // thermalFallout (2026-12-22: "hold back the thermals throwing you out from turbulence. That needs to be tested"): off unless a page sets
   // window.SW_FEATURES = { thermalFallout: true } (DEV does). Off = no fall-out rough patch for you or the other pilots, as in Build 476.
-  // milkRun ("remove milk run from the production build"): off unless a page sets window.SW_FEATURES = { milkRun: true }
-  // before this script (DEV does). Off = no Milk Run task in the menus, scoreboard or saved picks; the joined map and its lift are unchanged.
   // What the phone build leaves out, one switch each (window.SW_FEATURES, set by tools/build-phone.mjs, overrides): the desktop has all of them.
   SW.FEAT = Object.assign(
     {
@@ -25,13 +23,12 @@
       watch: true,
       highlights: true,
       realDetail: true,
-      milkRun: false,
       thermalFallout: false // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
     },
     window.SW_FEATURES || {}
   ); // (watch on the phone too since 2026-12-15: +16% while watching)
   /* Cloud base ("make lift practically die out at the base of a cloud ... impossible to fly in the middle of a cloud ...
-     bring cloud base up to 6000ft"). Lookout, Henson's and the milk run: every cumulus sits at base (its soft bottom near base, its group
+     bring cloud base up to 6000ft"). Lookout and Henson's: every cumulus sits at base (its soft bottom near base, its group
      drawn `up` metres higher), every thermal column reaches base, and the engine (cloudAir in engine-world.js) fades all lift out over
      the last `fade` metres below base. Above base you are in cloud: sinking, very rough air. A core still over `strong` m/s just under
      base (a few clouds a day) shakes you hard in the last few hundred feet and into the cloud, and carries you no higher. */

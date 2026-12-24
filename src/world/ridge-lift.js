@@ -1,7 +1,7 @@
 /* Ridge lift from the terrain itself ("any ridge getting the right amount of sun and wind hitting into its side should
-   produce some amount of ridge lift, more dramatic the larger the ridge ... not just Lookout ... especially the milk runs"; then "rotor on the
+   produce some amount of ridge lift, more dramatic the larger the ridge ... not just Lookout"; then "rotor on the
    leeside of ridges as well as in the wind shadow on flat plateaus on top of ridges").
-   One system for every slope in a world (Lookout, Henson's and the milk run between them), replacing the hand-drawn brow bands:
+   One system for every slope in a world (Lookout, Henson's and the ground between them), replacing the hand-drawn brow bands:
    - The ground is read lazily on a 100 m grid in 3.2 km tiles (only near where something asks for lift), cached per world build. Each cell
      keeps its slope vector, its crest height (highest ground within 600 m), its relief (crest over the lowest ground within 2 km) and how
      hard the sun bakes it (slope toward the sun x land cover).
@@ -13,11 +13,11 @@
    - Lee: where the wind blows down the slope the air sinks and churns (rotor), and behind a windward brow the flat top sits in its wind
      shadow: rough air low over the plateau, the bigger the face and the stronger the wind the further back.
    make(opts) per world, in that world's frame (call it inside build so a rebuild starts a fresh cache):
-     opts.height(x, z)  ground height (the world's composite height, so it covers the joined map and the milk run's corridor)
+     opts.height(x, z)  ground height (the world's composite height, so it covers the joined map)
      opts.xCompass      compass bearing of the frame's +x axis (z is +90); for the sun
      opts.sun()         { az, elev } in degrees (compass), or null
      opts.cover(x, z)   forest cover 0..1 (open ground heats better), optional
-     opts.share(x, z)   this world's share of the air at (x, z) on the joined map (the engine blends the two sites), optional
+     opts.share(x, z)   this site's share of the air at (x, z) on the joined map (0 over the other site), optional
      opts.faceK(x, z)   extra multiplier on a face's lift (Lookout: wooded stretches of brow with no rock make less), optional
    Returns { lift(P), turb(P), info(P) }. lift adds to SW.liftDbg.ridge for the dev viewer and audits.
    Uses: util/util.js, world/engine-world.js, sim/wind.js, dev/dev-tools.js.
@@ -389,7 +389,7 @@
     }
     function lift(P) {
       const k = opts.share ? opts.share(P.x, P.z) : 1;
-      if (k <= 0.001) return 0; // (where the joined map's other site owns the air the engine drops this anyway)
+      if (k <= 0.001) return 0;
       const q = info(P),
         L = q.lift - q.sink;
       if (SW.liftDbg) SW.liftDbg.ridge += L * k;

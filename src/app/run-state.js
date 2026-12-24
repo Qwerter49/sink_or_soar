@@ -6,7 +6,7 @@
 */
 'use strict';
 let state = 'menu',
-  mode = ['free', 'trick', 'race', 'comp', 'comps', ...SW.SPORT, ...SW.OPEN, ...SW.MILK].includes(store.get('mode'))
+  mode = ['free', 'trick', 'race', 'comp', 'comps', ...SW.SPORT, ...SW.OPEN].includes(store.get('mode'))
     ? store.get('mode')
     : 'comp',
   worldKey = SW.worlds[store.get('world')] ? store.get('world') : 'lookout'; // first launch: Lookout, open competition
@@ -22,12 +22,11 @@ const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs:
 const gates = () => E.gates;
 const racing = () => mode === 'race',
   isComp = () => mode === 'comp' || mode === 'comps',
-  xcMode = () => isComp() || SW.SPORT.includes(mode) || SW.OPEN.includes(mode) || SW.MILK.includes(mode); // SW.OPEN = the open class tasks, comp = all of them in turn (src/modes/comp.js)
+  xcMode = () => isComp() || SW.SPORT.includes(mode) || SW.OPEN.includes(mode); // SW.OPEN = the open class tasks, comp = all of them in turn (src/modes/comp.js)
 // A mode this world can fly (cross-country needs the world's task)
 const modeOK = m =>
   (m !== 'race' || !!(SW.worlds[SW.menuWorld || worldKey] || {}).race) &&
   (m !== 'xc' || !!SW.xc.task) &&
-  (!SW.MILK.includes(m) || SW.xc.has(m)) &&
   (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) &&
   (m !== 'comp' || SW.OPEN_COMP.slice(0, 5).every(k => SW.xc.has(k))) &&
   (m !== 'comps' || SW.SPORT_COMP.slice(0, 5).every(k => SW.xc.has(k)));
@@ -117,19 +116,15 @@ function resetRun() {
   {
     // competition days bring their own wind (SW.comp.wind); any other flight goes back to the wind picked in the menu
     const st = store.get('windLevel'),
-      lv = isComp() ? SW.comp.wind() : SW.MILK.includes(mode) ? 2 : st !== null && WLEVELS[+st] ? +st : wind.level; // milk run: always Medium, straight in at both ridges (the best day)
+      lv = isComp() ? SW.comp.wind() : st !== null && WLEVELS[+st] ? +st : wind.level;
     if (lv !== wind.level) {
       wind.level = lv;
       wind.on = lv > 0;
     }
-    wind.rollDay(lv, SW.MILK.includes(mode)); // the day's wind direction: sometimes cross (not the milk run: straight in, the owner)
+    wind.rollDay(lv); // the day's wind direction: sometimes cross
   }
   if (!E.world) return; // phones before the first launch: there is no world to stand in yet; ensureWorld (menus.js) calls this again
-  {
-    const milk = SW.MILK.includes(mode);
-    SW.gfx.lite(milk);
-    E.treeFar = milk || SW.FEAT.nearTreesOnly ? 4000 : 0;
-  } // (the phone build: trees within 4 km always) // the milk run: lighter graphics
+  E.treeFar = SW.FEAT.nearTreesOnly ? 4000 : 0; // m: phones draw trees within 4 km only (0 = all of them)
   if (E.world && E.world.newFlight) E.world.newFlight(); // a new thermal layout every flight (Lookout: docs/THERMALS.md)
   resetPilot();
   launchTries = 0;

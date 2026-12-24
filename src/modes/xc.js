@@ -48,7 +48,6 @@
     X.total = 0;
     const { THREE, lin } = api;
     for (const [key, t] of Object.entries(set)) {
-      if (!t) continue; // (a task that is not there on this load: the milk run needs the joined site)
       const base = t.base || SW.cloudBase(world.key);
       const group = new THREE.Group();
       api.add(group);
@@ -123,7 +122,7 @@
     api.onMode(m => {
       // (comp: today's open task, src/modes/comp.js)
       const k = SW.comps[m] ? SW.comps[m].taskKey() : m;
-      if (SW.comps[m] || SW.SPORT.includes(m) || SW.OPEN.includes(m) || SW.MILK.includes(m)) X.select(k);
+      if (SW.comps[m] || SW.SPORT.includes(m) || SW.OPEN.includes(m)) X.select(k);
       X.showOnly(k);
     });
   });
@@ -135,18 +134,7 @@
     const set = world.xcTasks || (world.xcTask ? { xc: world.xcTask } : {}),
       tasks = {};
     for (const key of Object.keys(set)) {
-      const t =
-        key === 'milk'
-          ? {
-              short: 'Milk run',
-              menu: 'to ' + (world.key === 'hensons' ? 'Lookout' : 'Henson\u2019s Gap'),
-              name: 'Milk run',
-              sub: '',
-              tps: [],
-              goal: world.start
-            }
-          : set[key];
-      if (!t) continue;
+      const t = set[key];
       let total = 0,
         prev = { x: world.start.x, z: world.start.z };
       for (const p of [...t.tps, t.goal]) {

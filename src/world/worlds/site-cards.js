@@ -9,7 +9,7 @@ SW.worldFileSizes = {
   "src/world/worlds/region-data.js": 164374,
   "src/world/worlds/lookout-hidem.js": 57700,
   "src/world/worlds/lookout-hidem2.js": 62925,
-  "src/world/worlds/lookout-lz.js": 36030,
+  "src/world/worlds/lookout-lz.js": 36215,
   "src/world/worlds/open-data/lookout-detail.js": 549260,
   "src/world/worlds/open-data/cloudland-detail.js": 490258,
   "src/world/worlds/open-data/covenant-detail.js": 66000,
@@ -18,15 +18,15 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 55846,
   "src/world/worlds/open-data/backm-detail.js": 46741,
   "src/world/worlds/open-data/backn-detail.js": 81063,
-  "src/world/worlds/lookout.js": 218341,
+  "src/world/worlds/lookout.js": 216719,
   "src/world/worlds/open-data/hvalley-detail.js": 173593,
   "src/world/worlds/open-data/hridge-detail.js": 183350,
   "src/world/worlds/open-data/hlaunch-detail.js": 115110,
   "src/world/worlds/hensons-data.js": 206912,
   "src/world/worlds/hensons-lz-data.js": 85580,
-  "src/world/worlds/hensons.js": 95625,
-  "src/world/worlds/joined.js": 7707,
-  "src/world/worlds/milk-run.js": 19127
+  "src/world/worlds/hensons.js": 95158,
+  "src/world/worlds/joined.js": 5557,
+  "src/world/worlds/valley-thermals.js": 12703
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -53,8 +53,7 @@ Object.assign(SW.worlds, {
       "xs9": {"name":"Lookout sport class: Cloudland and Sand Mountain","sub":"Cloudland Canyon, Sand Mtn south, 18 km · no Stunt Wing","ref":1320,"noStunt":true,"base":1830,"tps":[{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-5000,"z":-5923.2,"r":300,"name":"SAND MTN SOUTH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
       "xc7": {"name":"Lookout open class: far south brow","sub":"Cloudland, far south brow, I-59, Trenton, 27 km","ref":2040,"base":1830,"tps":[{"x":-3000,"z":-247.4,"r":250,"name":"SOUTH BROW"},{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-12000,"z":-417.8,"r":400,"name":"FAR SOUTH BROW"},{"x":-11000,"z":-3506.8,"r":400,"name":"I-59 FAR SOUTH"},{"x":-4000,"z":-4218.5,"r":300,"name":"TRENTON"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
       "xc8": {"name":"Lookout open class: south valley and Sand Mountain","sub":"Cloudland, I-59, Sand Mtn far south, Trenton, 27 km","ref":2160,"base":1830,"tps":[{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-9500,"z":-3871.8,"r":400,"name":"I-59 SOUTH"},{"x":-11500,"z":-6476.7,"r":400,"name":"SAND MTN FAR SOUTH"},{"x":-6500,"z":-6426.2,"r":400,"name":"SAND MTN SOUTH"},{"x":-4000,"z":-4218.5,"r":300,"name":"TRENTON"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
-      "xc9": {"name":"Lookout open class: south triangle","sub":"Cloudland, far south brow, Sand Mtn, launch, 32 km","ref":2700,"base":1830,"tps":[{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-12500,"z":-314.8,"r":400,"name":"FAR SOUTH BROW"},{"x":-8000,"z":-6575.3,"r":400,"name":"SAND MTN SOUTH"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}},
-      "milk": {}
+      "xc9": {"name":"Lookout open class: south triangle","sub":"Cloudland, far south brow, Sand Mtn, launch, 32 km","ref":2700,"base":1830,"tps":[{"x":-5609.3,"z":-150,"r":300,"name":"CLOUDLAND CANYON"},{"x":-12500,"z":-314.8,"r":400,"name":"FAR SOUTH BROW"},{"x":-8000,"z":-6575.3,"r":400,"name":"SAND MTN SOUTH"},{"x":0,"z":-129.9,"r":250,"name":"LAUNCH"}],"goal":{"x":8.4,"z":-1545.4,"r":150,"name":"LZ GOAL"}}
     }
   },
   hensons: {
@@ -79,8 +78,7 @@ Object.assign(SW.worlds, {
       "xs6": {"short":"Across the valley","name":"Henson’s sport class: across the valley","sub":"far rim south, launch, 18 km · no Stunt Wing","ref":1500,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-4000,"z":-7100,"r":400,"name":"FAR RIM SOUTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
       "xcn": {"short":"North ranges","name":"Henson’s open class: north ranges","sub":"far rim, north range, north brow, launch, 37 km","ref":3000,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":2000,"z":-9850,"r":400,"name":"FAR RIM"},{"x":9000,"z":-11850,"r":400,"name":"NORTH RANGE"},{"x":6000,"z":-1720,"r":300,"name":"NORTH BROW"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
       "xs7": {"short":"Dunlap and back","name":"Henson’s sport class: Dunlap and back","sub":"Dunlap, launch, 14 km · no Stunt Wing","ref":1100,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-2520,"z":-5307,"r":300,"name":"DUNLAP"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"},"noStunt":true},
-      "xc7": {"short":"South brow and far rim","name":"Henson’s open class: south brow and far rim","sub":"south brow, far rim south, launch, 24 km","ref":1900,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-5000,"z":1410,"r":300,"name":"SOUTH BROW"},{"x":-4000,"z":-7100,"r":400,"name":"FAR RIM SOUTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
-      "milk": {}
+      "xc7": {"short":"South brow and far rim","name":"Henson’s open class: south brow and far rim","sub":"south brow, far rim south, launch, 24 km","ref":1900,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-5000,"z":1410,"r":300,"name":"SOUTH BROW"},{"x":-4000,"z":-7100,"r":400,"name":"FAR RIM SOUTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}}
     }
   }
 });

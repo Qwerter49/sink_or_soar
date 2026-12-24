@@ -224,117 +224,6 @@
     rand = U.makeRand(1),
     mode = 'race';
   let tiles = null; // streamed terrain tiles, when the world asks for them (world.tiles)
-  /* Joined sites ("connect the maps"): a world can mount another site (world.mount = { key, ox, oz, th, weight }): the guest's
-     own code (build, lift, clouds, updates) runs unchanged in its own frame, placed at (ox, oz) and turned th radians. While guest code runs
-     (withMount) gridH / sampleH / slopeAt take guest coordinates, what it adds goes into a turned group, SW.wind answers in its frame and its
-     cloud shadows are collected for the host. weight(x, z) (host frame): 1 where the guest's lift and ground rule, 0 where the host's do. */
-  let mount = null,
-    mountCur = null;
-  const mToHost = (T, x, z, o) => {
-    o.x = T.ox + T.c * x - T.s * z;
-    o.z = T.oz + T.s * x + T.c * z;
-    return o;
-  };
-  const mToGuest = (T, x, z, o) => {
-    const dx = x - T.ox,
-      dz = z - T.oz;
-    o.x = T.c * dx + T.s * dz;
-    o.z = -T.s * dx + T.c * dz;
-    return o;
-  };
-  const _mq = { x: 0, z: 0 };
-  function withMount(T, fn) {
-    if (mountCur === T) return fn();
-    const prev = mountCur,
-      pw = SW.wind,
-      ps = SW.cloudShade.set;
-    mountCur = T;
-    SW.wind = T.wind;
-    SW.cloudShade.set = T.csSet;
-    mToGuest(T, camera.position.x, camera.position.z, _mq);
-    T.cam.position.set(_mq.x, camera.position.y, _mq.z);
-    try {
-      return fn();
-    } finally {
-      mountCur = prev;
-      SW.wind = pw;
-      SW.cloudShade.set = ps;
-    }
-  }
-  function makeMount(m) {
-    const T = {
-      key: m.key,
-      ox: m.ox,
-      oz: m.oz,
-      th: m.th,
-      c: Math.cos(m.th),
-      s: Math.sin(m.th),
-      weight: m.weight,
-      boxes: [],
-      dyn: [],
-      cables: [],
-      lifts: [],
-      shadows: []
-    };
-    T.group = new THREE.Group();
-    T.group.position.set(m.ox, 0, m.oz);
-    T.group.rotation.y = -m.th;
-    T.group.updateMatrixWorld(true);
-    const cam = { position: new V3() };
-    cam.getWorldPosition = v => v.copy(cam.position);
-    T.cam = cam;
-    const W = SW.wind,
-      rot = o => {
-        if (o && o.x !== undefined) {
-          const x = o.x,
-            z = o.z;
-          o.x = T.c * x + T.s * z;
-          o.z = -T.s * x + T.c * z;
-        }
-        return o;
-      };
-    T.wind = {
-      get level() {
-        return W.level;
-      },
-      get on() {
-        return W.on;
-      },
-      get t() {
-        return W.t;
-      },
-      get speed() {
-        return W.speed;
-      },
-      get from() {
-        return W.from;
-      },
-      get x() {
-        return T.c * W.x + T.s * W.z;
-      },
-      get z() {
-        return -T.s * W.x + T.c * W.z;
-      },
-      at: (y, out) => rot(W.at(y, out)),
-      mean: (y, out) => rot(W.mean(y, out)),
-      ground: (x, y, z, out) => {
-        mToHost(T, x, z, _mq);
-        return rot(W.ground(_mq.x, y, _mq.z, out));
-      }
-    };
-    T.csSet = list => {
-      T.shadows.length = 0;
-      for (const q of list) {
-        if (!(q.op > 0.005)) continue;
-        const o = q._h || (q._h = { x: 0, z: 0, r: 0, op: 0 });
-        mToHost(T, q.x, q.z, o);
-        o.r = q.r;
-        o.op = q.op;
-        T.shadows.push(o);
-      }
-    };
-    return T;
-  }
   const NEAR = {},
     MID = {},
     FAR = {}; // MID: an optional middle-detail strip (world.mid), e.g. along a long ridge
@@ -373,11 +262,6 @@
     return lerp(lerp(h[i], h[i + 1], tx), lerp(h[i + w], h[i + w + 1], tx), tz);
   }
   function gridH(x, z) {
-    if (mountCur) {
-      mToHost(mountCur, x, z, _mq);
-      x = _mq.x;
-      z = _mq.z;
-    }
     let v = gridSample(NEAR, x, z);
     if (v !== v) v = world.height(x, z);
     if (world.surface) {
@@ -387,11 +271,6 @@
     return v;
   } // world.surface: solid ground the grid cannot hold (cliff wall top)
   function sampleH(x, z) {
-    if (mountCur) {
-      mToHost(mountCur, x, z, _mq);
-      x = _mq.x;
-      z = _mq.z;
-    }
     let v = gridSample(NEAR, x, z);
     if (v === v) return v;
     v = gridSample(MID, x, z);
@@ -401,11 +280,6 @@
   }
   // The finest drawn ground: the near grid, the 40 m mid grid, else the world's own height (what the finest streamed tiles show).
   function drawnH(x, z) {
-    if (mountCur) {
-      mToHost(mountCur, x, z, _mq);
-      x = _mq.x;
-      z = _mq.z;
-    }
     let v = gridSample(NEAR, x, z);
     if (v === v) return v;
     v = gridSample(MID, x, z);
@@ -479,8 +353,7 @@
   function addBox(x, z, hw, hd, y0, y1, rot, kind, opts) {
     const b = { x, z, hw, hd, y0, y1, c: Math.cos(rot || 0), s: Math.sin(rot || 0), r: Math.hypot(hw, hd), kind: kind || 'building' };
     if (opts && opts.gate) b.gate = true;
-    if (mountCur) (opts && opts.dynamic ? mountCur.dyn : mountCur.boxes).push(b);
-    else if (opts && opts.dynamic) dynBoxes.push(b);
+    if (opts && opts.dynamic) dynBoxes.push(b);
     else boxes.push(b);
     return b;
   }
@@ -502,8 +375,7 @@
   // Custom-shaped obstacle: o.fn(p) returns clearance in metres (negative = inside).
   function addObstacle(o) {
     const b = { x: o.x, z: o.z, r: o.r, y0: o.y0, y1: o.y1, kind: o.kind || 'rock', fn: o.fn };
-    if (mountCur) (o.dynamic ? mountCur.dyn : mountCur.boxes).push(b);
-    else if (o.dynamic) dynBoxes.push(b);
+    if (o.dynamic) dynBoxes.push(b);
     else boxes.push(b);
     return b;
   }
@@ -542,24 +414,11 @@
         kind = b.kind;
       }
     }
-    if (mount && mount.dyn.length) {
-      mToGuest(mount, p.x, p.z, _mq);
-      _mp.set(_mq.x, p.y, _mq.z);
-      for (const b of mount.dyn) {
-        const d = boxDist(b, _mp);
-        if (d < best) {
-          best = d;
-          kind = b.kind;
-        }
-      }
-    }
     E.lastKind = kind;
     return best;
   }
   const _ab = new V3(),
-    _ap = new V3(),
-    _mp = new V3(),
-    _ml = new V3();
+    _ap = new V3();
   function cableClear(p) {
     let best = 1e9;
     for (const s of cableSegs) {
@@ -625,7 +484,7 @@
   const add = (o, cast, receive) => {
     o.castShadow = !!cast;
     o.receiveShadow = !!receive;
-    (mountCur ? mountCur.group : worldGroup).add(o);
+    worldGroup.add(o);
     return o;
   };
   const steelMat = () => new THREE.MeshLambertMaterial({ color: lin(0x6f757d) });
@@ -667,15 +526,7 @@
       const cum = [0];
       for (let i = 1; i < pts.length; i++) {
         const l = pts[i].distanceTo(pts[i - 1]);
-        cableSegs.push(
-          mountCur
-            ? {
-                a: pts[i - 1].clone().applyMatrix4(mountCur.group.matrixWorld),
-                b: pts[i].clone().applyMatrix4(mountCur.group.matrixWorld),
-                l
-              }
-            : { a: pts[i - 1], b: pts[i], l }
-        );
+        cableSegs.push({ a: pts[i - 1], b: pts[i], l });
         cum.push(cum[i - 1] + l);
       }
       return { pts, cum, total: cum[cum.length - 1] };
@@ -1085,7 +936,7 @@
       const d = Math.hypot(t.cx - cx, t.cz - cz) - t.rad;
       t.im.geometry = t.lo && d > LOD_NEAR ? t.lo : t.hi;
       t.im.castShadow = t.cast && d < SHADOW_NEAR;
-      t.im.visible = !(E.treeFar && d > E.treeFar); // the milk run draws trees only near you (the far forest is the terrain's canopy colour)
+      t.im.visible = !(E.treeFar && d > E.treeFar); // phones draw trees only near you (the far forest is the terrain's canopy colour)
     }
   }
   function tileGeo(geo, rad) {
@@ -1435,39 +1286,6 @@
     }
     buildGates(world.gates());
     world.build(api);
-    mount = null;
-    E.mount = null;
-    if (world.mount && SW.worlds[world.mount.key]) {
-      // the joined site, built in its own frame (see makeMount)
-      const T = (mount = E.mount = makeMount(world.mount)),
-        G = SW.worlds[T.key],
-        hostRand = rand;
-      worldGroup.add(T.group);
-      rand = U.makeRand(G.seed * 13 + 5);
-      if (G.rollSun) G.rollSun();
-      withMount(T, () => G.build(Object.assign({}, api, { camera: T.cam })));
-      rand = hostRand;
-      const o = { x: 0, z: 0 };
-      for (const b of T.boxes) {
-        // its fixed obstacles, moved into the host frame (an obstacle's own test still runs in the guest frame)
-        mToHost(T, b.x, b.z, o);
-        b.x = o.x;
-        b.z = o.z;
-        if (b.fn) {
-          const f = b.fn,
-            q = new V3();
-          b.fn = p => {
-            mToGuest(T, p.x, p.z, _mq);
-            return f(q.set(_mq.x, p.y, _mq.z));
-          };
-        } else {
-          const r = Math.atan2(b.s, b.c) - T.th;
-          b.c = Math.cos(r);
-          b.s = Math.sin(r);
-        }
-        boxes.push(b);
-      }
-    }
     worldGroup.traverse(o => {
       const m = o.material;
       if (m && (m.isMeshLambertMaterial || m.isMeshPhongMaterial)) SW.cloudShade.add(m);
@@ -1509,40 +1327,28 @@
     slopeAt,
     nearCourse,
     rand: () => rand(),
-    onUpdate: fn => {
-      if (mountCur) {
-        const T = mountCur;
-        updaters.push(dt => withMount(T, () => fn(dt)));
-      } else updaters.push(fn);
-    },
+    onUpdate: fn => updaters.push(fn),
     addObstacle,
     rockMesh,
     addPickup,
     setLift: fn => {
-      (mountCur ? mountCur.lifts : lifts).push(fn);
+      lifts.push(fn);
     },
     addLift: fn => {
-      (mountCur ? mountCur.lifts : lifts).push(fn);
+      lifts.push(fn);
     },
     sampleH,
     drawnH: (x, z) => (tiles ? drawnH(x, z) : sampleH(x, z)),
     sunVis,
     setCanopy: fn => {
-      if (!mountCur) canopyTop = fn;
+      canopyTop = fn;
     },
     camera,
     onMode: fn => {
-      if (mountCur) {
-        const T = mountCur,
-          f = m => withMount(T, () => fn(m));
-        modeHooks.push(f);
-        f(mode);
-      } else {
-        modeHooks.push(fn);
-        fn(mode);
-      }
+      modeHooks.push(fn);
+      fn(mode);
     },
-    group: () => (mountCur ? mountCur.group : worldGroup),
+    group: () => worldGroup,
     SUN_DIR
   };
 
@@ -1585,7 +1391,6 @@
     resetPickups,
     sampleH,
     sunVis,
-    withMount,
     liftAt: p => cloudAir(p, liftRaw(p)), // (lift dies out at cloud base: cloudAir below)
     cloudTurb,
     liftRaw: p => liftRaw(p)
@@ -1594,20 +1399,6 @@
   function liftRaw(p) {
     let L = 0;
     for (const fn of lifts) L += fn(p);
-    if (mount) {
-      // a joined site: the host's lift fades out over the guest's ground and the guest's fades in
-      const k = mount.weight(p.x, p.z);
-      if (k > 0) {
-        L *= 1 - k;
-        mToGuest(mount, p.x, p.z, _mq);
-        _ml.set(_mq.x, p.y, _mq.z);
-        let G = 0;
-        withMount(mount, () => {
-          for (const fn of mount.lifts) G += fn(_ml);
-        });
-        L += k * G;
-      }
-    }
     const w = E.world;
     return w && w.liftCap ? w.liftCap(p, L) : L;
   } // (a world may soften the strongest lift: Lookout)

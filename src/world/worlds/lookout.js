@@ -93,12 +93,7 @@
   const RG = SW.regionData,
     rgB = RG ? unb64(RG.dem) : null,
     rgL = RG ? unb64(RG.lc) : null;
-  const MM = SW.milkMap; // the milk run's real 40 m corridor (milk-map.js): first, when it is on
   function regionH(a, c) {
-    if (MM && MM.on) {
-      const v = MM.h(a, c);
-      if (v === v) return v;
-    }
     const fx = clamp((a - RG.a0) / RG.step, 0, RG.na - 1.001),
       fz = clamp((c - RG.c0) / RG.step, 0, RG.nc - 1.001),
       ix = fx | 0,
@@ -117,10 +112,6 @@
   const inDem = (a, c, m) =>
     a > DEM.a0 + m && c > DEM.c0 + m && a < DEM.a0 + (DEM.na - 1) * DEM.step - m && c < DEM.c0 + (DEM.nc - 1) * DEM.step - m;
   function realH100(a, c) {
-    if (MM && MM.on) {
-      const v = MM.h(a, c);
-      if (v === v) return v;
-    }
     if (!RG) return demH(a, c);
     const e = Math.min(a - DEM.a0, c - DEM.c0, DEM.a0 + (DEM.na - 1) * DEM.step - a, DEM.c0 + (DEM.nc - 1) * DEM.step - c);
     return e >= 800 ? demH(a, c) : e <= 0 ? regionH(a, c) : lerp(regionH(a, c), demH(a, c), e / 800);
@@ -144,30 +135,6 @@
   function realCover(a, c, out) {
     // [forest, open (fields), built, water] weights, blended between 50 m cells
     out[0] = out[1] = out[2] = out[3] = 0;
-    if (
-      MM &&
-      MM.on &&
-      !(a > LCD.a0 + 60 && c > LCD.c0 + 60 && a < LCD.a0 + (LCD.na - 2) * LCD.step && c < LCD.c0 + (LCD.nc - 2) * LCD.step)
-    ) {
-      // the milk run corridor (40 m)
-      const fx = (a - MM.a0) / MM.step,
-        fz = (c - MM.c0) / MM.step,
-        ix = Math.floor(fx),
-        iz = Math.floor(fz),
-        tx = fx - ix,
-        tz = fz - iz;
-      const k00 = MM.cover(ix, iz),
-        k10 = MM.cover(ix + 1, iz),
-        k01 = MM.cover(ix, iz + 1),
-        k11 = MM.cover(ix + 1, iz + 1);
-      if (k00 >= 0 && k10 >= 0 && k01 >= 0 && k11 >= 0) {
-        out[k00] += (1 - tx) * (1 - tz);
-        out[k10] += tx * (1 - tz);
-        out[k01] += (1 - tx) * tz;
-        out[k11] += tx * tz;
-        return out;
-      }
-    }
     if (RG && !(a > LCD.a0 + 60 && c > LCD.c0 + 60 && a < LCD.a0 + (LCD.na - 2) * LCD.step && c < LCD.c0 + (LCD.nc - 2) * LCD.step)) {
       // the region (150 m cells)
       const fx = (a - RG.a0) / RG.step,
@@ -4243,7 +4210,7 @@
         const J = SW.joined;
         if (!J) return 1;
         const o = J.L2H(x, z, shQ);
-        return SW.engine.world === SW.worlds.lookout ? 1 - J.HW(o.x, o.z) : 1 - J.HA(o.x, o.z);
+        return 1 - J.HW(o.x, o.z);
       },
       faceK: (x, z) => {
         const d = Math.abs(rimZ(x) - z);
@@ -4265,7 +4232,7 @@
         bigL = 0,
         cloudL = 0;
       // Ridge lift, lee sink and rotor ("one system everywhere"): src/world/ridge-lift.js reads every slope of the joined map
-      // (the brow, Sand Mountain, Raccoon, Walden, the milk run's ridges) from the ground itself, wind into the face x slope x ridge size x sun.
+      // (the brow, Sand Mountain, Raccoon, Walden) from the ground itself, wind into the face x slope x ridge size x sun.
       // It replaced the hand-drawn brow band and the Sand Mountain lee sink. (It adds itself to SW.liftDbg.ridge.)
       wallL = RL.lift(P);
       L += wallL;

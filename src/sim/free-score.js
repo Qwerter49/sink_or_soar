@@ -178,7 +178,7 @@ function ffCrash(cause) {
 }
 function ffLand(kind) {
   // at touchdown, before the run-out moves the pilot
-  const lz = (SW.milkRun && SW.milkRun.spot && SW.milkRun.spot()) || (E.world && E.world.lz) || SW.worlds.lookout.lz,
+  const lz = (E.world && E.world.lz) || SW.worlds.lookout.lz,
     d = Math.hypot(S.pos.x - lz.x, S.pos.z - lz.z);
   FF.spotD = d;
   FF.spot = Math.round(1000 * Math.pow(Math.max(0, 1 - d / 45), 1.3));

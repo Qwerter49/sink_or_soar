@@ -1845,9 +1845,7 @@
       sun: () => SUN,
       cover: canopyCover,
       share: (x, z) => {
-        const J = SW.joined;
-        if (!J) return 1;
-        return SW.engine.world === SW.worlds.hensons ? J.HA(x, z) : J.HW(x, z);
+        return SW.joined ? SW.joined.HA(x, z) : 1;
       }
     }));
     SW.ridgeLift.inst.hensons = RL; // (audits, dev viewer)

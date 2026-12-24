@@ -37,9 +37,9 @@ const wind = (SW.wind = { x: 0, z: 0, speed: 0, from: 0, level: wlev, on: wlev >
 const DAYX = { p: [0, 0.2, 0.3, 0.45, 0.55], max: [0, 15, 22, 32, 40] };
 wind.dayCross = 0;
 wind.dayOff = 0; // dayOff: what windAt actually adds (see there)
-wind.rollDay = (lv, straight) => {
+wind.rollDay = lv => {
   const r = Math.random;
-  wind.dayCross = straight || !DAYX.p[lv] || r() >= DAYX.p[lv] ? 0 : (r() < 0.5 ? -1 : 1) * DAYX.max[lv] * (0.45 + 0.55 * r());
+  wind.dayCross = !DAYX.p[lv] || r() >= DAYX.p[lv] ? 0 : (r() < 0.5 ? -1 : 1) * DAYX.max[lv] * (0.45 + 0.55 * r());
   wind.dayOff = wind.dayCross;
   return wind.dayCross;
 };

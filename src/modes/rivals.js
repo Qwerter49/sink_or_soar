@@ -806,7 +806,7 @@
       X = SW.xc,
       goal = X.points[X.points.length - 1],
       s = r.form;
-    let lz = field || (SW.milkRun && SW.milkRun.spot && SW.milkRun.spot()) || (w && w.lz) || null;
+    let lz = field || (w && w.lz) || null;
     if (!field && (!lz || Math.hypot(lz.x - goal.x, lz.z - goal.z) > 2500)) lz = { x: goal.x, z: goal.z };
     const g = E.groundAt(lz.x, lz.z),
       W = SW.wind && SW.wind.mean ? SW.wind.mean(g + 20, {}) : { x: 0, z: 0, speed: 0 },
@@ -1573,7 +1573,7 @@
   function landed(r) {
     // landing and spot, by skill: in goal at the LZ the good ones land well and close to the spot
     const s = r.form,
-      lz = (SW.milkRun && SW.milkRun.spot && SW.milkRun.spot()) || (quickSite || SW.engine.world || {}).lz; // (quickSite: R.quickDay at another site)
+      lz = (quickSite || SW.engine.world || {}).lz; // (quickSite: R.quickDay at another site)
     /* How it went: an injury ends their competition (lawn dart, stall drop, trees, rough ground); a whack only costs points.
        Worse for weaker pilots, in the bumps, in a strange field, and far worse where there was no field at all. */
     const L = r.L,

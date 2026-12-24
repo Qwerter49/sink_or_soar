@@ -48,8 +48,7 @@ const BEST_GROUPS = [
   ...(Object.values(SW.worlds).some(w => w.race) ? [['Race', ['race']]] : []),
   ['Sport tasks', SW.SPORT],
   ['Open tasks', SW.OPEN],
-  ['Competition', ['comp', 'comps']],
-  ...(SW.MILK.length ? [['Milk run', SW.MILK]] : [])
+  ['Competition', ['comp', 'comps']]
 ];
 // (bestSuffix: menus.js, next to bestKey)
 function renderBoard() {

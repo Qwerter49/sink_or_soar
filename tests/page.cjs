@@ -407,7 +407,7 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   page = {
     document,
     runScript(el) {
-      if (!el.textContent) return; // (a script with an address: only the milk run's data, not used here)
+      if (!el.textContent) return; // (a script with an address: not used here)
       try {
         run(el.textContent, (el.textContent.match(/sourceURL=(\S+)/) || [])[1]);
       } catch (e) {

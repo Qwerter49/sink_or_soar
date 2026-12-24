@@ -78,7 +78,8 @@ const NOSE_POP = 15,
 // Competition days: the day's wind and the time of day on the launch prompt (random comp wind, the sun at noon-2 pm).
 function dayLine() {
   if (!isComp()) return '';
-  const sun = SW.lookoutLift && SW.lookoutLift.sun,
+  const lift = E.world.key === 'hensons' ? SW.hensonsLift : SW.lookoutLift,
+    sun = lift && lift.sun,
     h = sun ? sun.hour : 13,
     hh = Math.floor(h),
     mm = Math.floor((h - hh) * 60);

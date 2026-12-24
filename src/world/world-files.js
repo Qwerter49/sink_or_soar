@@ -42,7 +42,7 @@
     'hensons-lz-data.js',
     'hensons.js',
     'joined.js',
-    'milk-run.js'
+    'valley-thermals.js'
   ].map(f => FOLDER + f);
   const PARALLEL = 4, // downloads at the same time: more gains little on a phone and makes each one slower
     STALL_MS = 20000; // no new bytes for this long: that download is given up

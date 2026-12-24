@@ -201,12 +201,10 @@ if (SW.STILL_MENU) {
   SW.menuWorld = worldKey;
   SW.xc.preview(SW.worlds[worldKey]);
   openFirstMenu();
-} else
-  SW.milkMap.want(SW.MILK.includes(mode), () => {
-    // (a milk run left picked: its own map's data first, milk-map.js)
-    E.loadWorld(worldKey);
-    openFirstMenu();
-  });
+} else {
+  E.loadWorld(worldKey);
+  openFirstMenu();
+}
 SW.game = {
   turb,
   WLEVELS,

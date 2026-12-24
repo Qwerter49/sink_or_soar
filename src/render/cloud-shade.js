@@ -59,8 +59,6 @@ float csShade(vec2 p) {
   function set(list, cam) {
     if (!SW.FEAT.cloudShadows) return; // (phone: no shadows, nothing to sort)
     if (cam) cam.getWorldPosition(_cam);
-    const M = SW.engine && SW.engine.mount;
-    if (M && M.shadows.length) list = list.concat(M.shadows); // a joined site's clouds (engine world.mount)
     const on = list.filter(s => s.op > 0.005);
     if (on.length > N) on.sort((a, b) => Math.hypot(a.x - _cam.x, a.z - _cam.z) - Math.hypot(b.x - _cam.x, b.z - _cam.z));
     for (let i = 0; i < N; i++) {

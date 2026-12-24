@@ -246,17 +246,5 @@ void main() {
     swapAll();
     resize();
   };
-  // The milk run ("simplify the graphics for the milk run"): Low quality while it is on, your setting back after.
-  let kept = null;
-  X.lite = on => {
-    if (on && !kept) {
-      kept = X.quality;
-      X.setQuality('low');
-    } else if (!on && kept) {
-      const q = kept;
-      kept = null;
-      X.setQuality(q);
-    }
-  };
   X.defaultQuality = MOBILE || !SW.FEAT.highGfx ? 'low' : 'high';
 })();

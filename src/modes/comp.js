@@ -20,12 +20,11 @@
    Each holds { day, days: [{ task, w, rows }], order, winds, out, tasks: [[site, key], ...] }. comp.last names the one flown last
    ('<kind>:<site or both>:<class>'; older builds wrote '<site>:<class>', read as a 5-day one).
    Uses: util/util.js, modes/xc.js, ui/menus.js, world/engine-world.js.
-   Used by: modes/xc.js, world/worlds/milk-run.js, app/run-state.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
+   Used by: modes/xc.js, app/run-state.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
 */
 (function () {
   'use strict';
   SW.SPORT = ['xc', 'xs2', 'xs3', 'xs4', 'xs5', 'xs6']; // sport class tasks. 'xc' = the first, and the only cross-country task elsewhere
-  SW.MILK = SW.FEAT.milkRun ? ['milk'] : []; // the milk run: Lookout <-> Henson's Gap on the joined map (src/world/worlds/milk-run.js)
   SW.OPEN = ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xcn']; // open class tasks (xs6 / xcn: Henson's only)
 
   // The task lists older builds flew in the competition (5 days at Lookout, 6 at Henson's Gap). Only a competition saved by an older build

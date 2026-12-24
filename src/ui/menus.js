@@ -68,8 +68,7 @@ const MODES = [
   { key: 'xc8', name: 'Open: South valley + Sand', sub: '' },
   { key: 'xc9', name: 'Open: South triangle', sub: '' },
   { key: 'comps', name: 'Sport competition', sub: '5 days' },
-  { key: 'comp', name: 'Open competition', sub: '5 days' },
-  { key: 'milk', name: 'Milk run', sub: 'to the other site' }
+  { key: 'comp', name: 'Open competition', sub: '5 days' }
 ];
 radioGroup(
   $('worlds'),
@@ -126,9 +125,8 @@ function autoQuality(dt) {
   }
 }
 /* The mode menu (just Race, Free flight and Cross country). On a world with classes (Lookout, Henson's Gap), Cross country
-     opens a CLASS row (Sport class, Open class); the class opens its TASK row: its tasks, the milk run (where the world has one) and its
-     competition (comps = sport, comp = open); a competition adds Continue / Restart (COMP). The milk run belongs to no class, so it is flown
-     in the class picked above it (xcCls), with that class's gliders. A world with a single task (the others) goes straight to it. */
+     opens a CLASS row (Sport class, Open class); the class opens its TASK row: its tasks and its competition (comps = sport, comp = open); a
+     competition adds Continue / Restart (COMP). A world with a single task (the others) goes straight to it. */
 let xcCls = store.get('xcClass') === 'open' ? 'open' : 'sport';
 const classes = () => SW.xc.has('xco');
 const CLS = { sport: { list: SW.SPORT, comp: 'comps', last: 'lastSport' }, open: { list: SW.OPEN, comp: 'comp', last: 'lastOpen' } };
@@ -141,7 +139,6 @@ function pickMode(k) {
     store.set('xcClass', xcCls);
     store.set(CLS[xcCls].last, k);
   }
-  // (the milk run has its own map (milk-map.js): the world is rebuilt for it at LAUNCH, see ensureWorld)
   E.setMode(k);
   resetRun();
   refreshMenu();
@@ -162,7 +159,7 @@ const taskSub = k => (SW.xc.tasks[k] && SW.xc.tasks[k].task.sub) || '';
 const lastIn = c => {
   const C = CLS[c],
     v = store.get(C.last);
-  return (C.list.includes(v) || v === C.comp || SW.MILK.includes(v)) && modeOK(v) ? v : C.list.find(modeOK);
+  return (C.list.includes(v) || v === C.comp) && modeOK(v) ? v : C.list.find(modeOK);
 };
 const modeList = () => {
   // the top row
@@ -187,7 +184,7 @@ function pickClass(c) {
   if (c === classOf(mode)) return;
   xcCls = c;
   store.set('xcClass', c);
-  pickMode(SW.MILK.includes(mode) ? mode : lastIn(c)); // on the milk run, changing class keeps the task and swaps the gliders
+  pickMode(lastIn(c));
 }
 function drawModes() {
   const cls = classOf(mode);
@@ -216,10 +213,7 @@ function drawModes() {
         cs = SW.comps[C.comp];
       radioGroup(
         $('tasks'),
-        [
-          ...C.list.filter(modeOK).map(k => ({ key: k, name: SHORT(MODE_NAME(k)), sub: taskSub(k).replace(' · no Stunt Wing', '') })),
-          ...SW.MILK.filter(modeOK).map(k => ({ key: k, name: 'Milk run', sub: SW.xc.tasks[k].task.menu })) // (a task, not a mode)
-        ],
+        C.list.filter(modeOK).map(k => ({ key: k, name: SHORT(MODE_NAME(k)), sub: taskSub(k).replace(' · no Stunt Wing', '') })),
         'task',
         mode,
         pickMode
@@ -324,7 +318,7 @@ const refreshWindSubs = () =>
       const e = b.querySelector('.opt-s');
       if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]);
     });
-// Class gliders: open class (its tasks, its competition, the milk run flown in it) flies only the open class glider; sport class
+// Class gliders: open class (its tasks, its competition) flies only the open class glider; sport class
 // only the Falcon and the Sport 3. A glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
 // the open class glider is the Moyes Litespeed RX (it replaces the Stunt Wing there), and the Stunt Wing is banned at
 // Lookout and Henson's Gap in every mode; it stays on the other worlds.
@@ -409,12 +403,10 @@ function switchWorld(k) {
 /* Have the picked site's world ready, then call cb (which launches, or opens the flight analysis). At once when it is already built.
    Otherwise the loading screen shows and, in order:
      1. phones, the first time: the world files are downloaded, then run (src/world/world-files.js), with a progress bar and BACK;
-     2. the milk run's map data, the first time a milk run is flown (DEV);
-     3. the world is built (E.loadWorld). That blocks the page for some seconds, so the screen says so before it starts.
+     2. the world is built (E.loadWorld). That blocks the page for some seconds, so the screen says so before it starts.
    When something fails the loading screen says what, with TRY AGAIN and BACK. onBack: anything the caller must put back on BACK. */
 function ensureWorld(cb, onBack) {
-  const milk = SW.MILK.includes(mode);
-  if (E.world && !SW.menuWorld && SW.milkMap.on === milk) {
+  if (E.world && !SW.menuWorld) {
     cb();
     return;
   }
@@ -477,7 +469,6 @@ function ensureWorld(cb, onBack) {
       await files();
       if (firstTime) loadingScreen.step('Step 3 of 3: building the mountain. The screen stands still for a few seconds.', 1);
       if (firstTime) await pause(40);
-      await new Promise(done => SW.milkMap.want(milk, done));
       build();
     } catch (e) {
       failed(e);
