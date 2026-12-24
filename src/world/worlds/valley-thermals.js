@@ -22,7 +22,7 @@
   const { smooth, clamp } = SW.util;
 
   /* ---------- Where: land cover and the lines the thermals follow ---------- */
-  const lcB = Uint8Array.from(atob(RG.lc), c => c.charCodeAt(0));
+  const lcB = RG.lc;
   // Land cover of the region (150 m cells): 0 forest, 1 open, 2 built, 3 water
   const cover = (x, z) => {
     const ia = Math.round((x - RG.a0) / RG.step),
@@ -198,8 +198,7 @@
       if (!f.on) continue;
       const agl = P.y - f.g0;
       if (agl < 6) continue;
-      L0 +=
-        f.S * RO_K[windLevel()] * f.life * smooth(6, 45, agl) * smooth(TOP, TOP - 220, P.y) * colLift(f, P, meanWind(P.y));
+      L0 += f.S * RO_K[windLevel()] * f.life * smooth(6, 45, agl) * smooth(TOP, TOP - 220, P.y) * colLift(f, P, meanWind(P.y));
     }
     return L0;
   }

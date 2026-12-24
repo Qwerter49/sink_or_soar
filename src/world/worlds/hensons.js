@@ -14,17 +14,11 @@
   'use strict';
   const U = SW.util,
     { lerp, smooth, fbm, vnoise, clamp } = U;
-  const D = SW.hensonsData,
-    unb64 = t => {
-      const b = atob(t),
-        o = new Uint8Array(b.length);
-      for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
-      return o;
-    };
-  const HI = Object.assign({}, D.hi, { B: new Uint16Array(unb64(D.hi.b64).buffer) }),
-    MD = Object.assign({}, D.mid, { B: unb64(D.mid.b64) });
-  const FR = Object.assign({}, D.far, { B: unb64(D.far.b64) }),
-    LCD = Object.assign({}, D.lc, { B: unb64(D.lc.b64) });
+  const D = SW.hensonsData;
+  const HI = Object.assign({}, D.hi, { B: D.hi.cells }),
+    MD = Object.assign({}, D.mid, { B: D.mid.cells });
+  const FR = Object.assign({}, D.far, { B: D.far.cells }),
+    LCD = Object.assign({}, D.lc, { B: D.lc.cells });
   const bil = (G, x, z, k0, k1) => {
     // bilinear sample of grid G (NaN outside), e = k0 + k1 * v
     const fx = (x - G.x0) / G.step,
@@ -83,11 +77,10 @@
     ? [SW.hvalleyDetail, SW.hridgeDetail, SW.hlaunchDetail]
         .filter(Boolean)
         .map(D => {
-          const S = { D, B: unb64(D.chm), f: D.fade || 200, a1: D.a0 + D.na * D.step, c1: D.c0 + D.nc * D.step, dem: null };
+          const S = { D, B: D.chm, f: D.fade || 200, a1: D.a0 + D.na * D.step, c1: D.c0 + D.nc * D.step, dem: null };
           if (D.dem) {
-            const b = unb64(D.dem.b64),
-              G = D.dem;
-            S.dem = new Uint16Array(b.buffer, b.byteOffset, b.byteLength >> 1);
+            const G = D.dem;
+            S.dem = G.cells;
             S.g = [G.a0, G.a0 + (G.na - 1) * G.step, G.c0, G.c0 + (G.nc - 1) * G.step];
           }
           return S;
@@ -229,8 +222,8 @@
   // a narrower mown strip along the tree row on its upper (south-west) side, the left side flying in from launch, and the field falls away
   // from that row 8-15 m to the main strip. lzUV / lzXZ: u along the main strip (toward its north-north-east end), v across it (+v toward launch).
   const LZD = SW.hensonsLZ,
-    LZH = Object.assign({}, LZD, { B: new Uint16Array(unb64(LZD.h).buffer) }),
-    LZS = { x0: LZD.x0, z0: LZD.z0, step: LZD.step * 2, nx: LZD.snx, nz: LZD.snz, B: unb64(LZD.sd) };
+    LZH = Object.assign({}, LZD, { B: LZD.h }),
+    LZS = { x0: LZD.x0, z0: LZD.z0, step: LZD.step * 2, nx: LZD.snx, nz: LZD.snz, B: LZD.sd };
   const lzH = (x, z) => bil(LZH, x, z, 150, 1 / 16); // the lidar ground (NaN outside its box)
   const lzBoxK = (x, z) => (lzH(x, z) === lzH(x, z) ? edgeK(LZH, x, z, 24) : 0); // 1 inside, fading to the scan over the box's last 120 m
   const lzSD = (x, z) => {

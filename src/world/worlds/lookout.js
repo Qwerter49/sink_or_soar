@@ -55,20 +55,14 @@
      Within ~2 km of launch the hand-built terrain stays exactly as it was; beyond it the mountain, its brow, Cloudland Canyon, the point at
      Point Park, the valley's fields and towns and Sand Mountain come from the real data. Along the ridge the real distances are stretched or
      squeezed so the landmarks sit where the owner placed them (Cloudland Canyon 3 mi south-west, Covenant College 6 mi and Point Park 9 mi north-east). */
-  const LD = SW.lookoutData,
-    unb64 = t => {
-      const b = atob(t),
-        o = new Uint8Array(b.length);
-      for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
-      return o;
-    };
+  const LD = SW.lookoutData;
   const DEM = LD.dem,
-    demB = unb64(DEM.b64),
+    demB = DEM.cells,
     LCD = LD.lc,
-    lcB = unb64(LCD.b64),
+    lcB = LCD.cells,
     BRD = LD.brow;
   // 30 m detail boxes: the open class route south (lookout-hidem.js) and the Point Park route north-east (lookout-hidem2.js).
-  const HDS = [SW.lookoutHiDem, SW.lookoutHiDem2].filter(Boolean).map(d => ({ d, B: unb64(d.b64) }));
+  const HDS = [SW.lookoutHiDem, SW.lookoutHiDem2].filter(Boolean).map(d => ({ d, B: d.cells }));
   function realH(a, c) {
     // real ground height (m)
     let h = null;
@@ -91,8 +85,8 @@
   }
   // The region out to Henson's Gap (region-data.js, 150 m, same real frame): beyond Lookout's own 100 m grid, and blended in over its last 800 m.
   const RG = SW.regionData,
-    rgB = RG ? unb64(RG.dem) : null,
-    rgL = RG ? unb64(RG.lc) : null;
+    rgB = RG ? RG.dem : null,
+    rgL = RG ? RG.lc : null;
   function regionH(a, c) {
     const fx = clamp((a - RG.a0) / RG.step, 0, RG.na - 1.001),
       fz = clamp((c - RG.c0) / RG.step, 0, RG.nc - 1.001),
@@ -1019,11 +1013,10 @@
       ]
         .filter(Boolean)
         .map(D => {
-          const S = { D, B: unb64(D.chm), a1: D.a0 + D.na * D.step, c1: D.c0 + D.nc * D.step, dem: null };
+          const S = { D, B: D.chm, a1: D.a0 + D.na * D.step, c1: D.c0 + D.nc * D.step, dem: null };
           if (D.dem) {
-            const b = unb64(D.dem.b64),
-              G = D.dem;
-            S.dem = new Uint16Array(b.buffer, b.byteOffset, b.byteLength >> 1);
+            const G = D.dem;
+            S.dem = G.cells;
             S.db = { D: { a0: G.a0, c0: G.c0 }, a1: G.a0 + (G.na - 1) * G.step, c1: G.c0 + (G.nc - 1) * G.step };
           }
           return S;

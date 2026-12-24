@@ -1,200 +1,166 @@
-/* Unpacks the map data files (2026-12-21, Build 424: smaller download, same maps). The big base64 grids in src/world/worlds/*-data.js,
-   lookout-hidem*.js and open-data/*-detail.js are stored as { $z: base64 of raw deflate, f: predictor, w: grid width, n: bytes }.
-   SW.unpack(obj) turns every such field back into the exact original base64 string when the data file runs, so the worlds read the
-   same data as before (checked byte for byte against the old files with node). Predictors: g1/g2 = left + up - up-left, l1/l2 = left
-   (1 = bytes, 2 = uint16 little-endian, stored as a low-byte plane then a high-byte plane). Synchronous: a small inflate, no libraries.
-   Uses: util/util.js.
-   Used by: 17 other files (most of the game).
+/* Unpacks the map grids in src/world/worlds/*-data.js, lookout-hidem*.js and open-data/*-detail.js, straight into typed arrays.
+   SW.unpack(obj) runs once as each data file loads and replaces every packed field in place. tools/pack-map-data.cjs writes them; it holds the
+   matching encoder, so change the two together and run it again (it compares every value with the source).
+
+   Height grids  { $z, w, n, bytes, step, max, k, empty }  become a Uint8Array (bytes 1) or Uint16Array (bytes 2) of n values, w to a row.
+     Each value is guessed from five neighbours already read (k: how much each one counts, in 1/256), and only the miss is stored.
+     step: every value is a multiple of it. max: the largest value / step. empty: 1 when a "this cell is 0" answer comes first (tree heights).
+   Land cover    { $z, w, n, cover: 1 }  becomes a Uint8Array of n bytes, four 2-bit cells in each (lowest bits first), w cells to a row.
+   $z is base64 of an arithmetic code: a chain of yes/no answers, each taking less room the better it was expected. How expected it is comes from
+   the answers given before in the same surroundings ("context"), which the reader learns as it goes. Whole numbers only, so every
+   device reads the same map.
+   Uses: util/util.js. Used by: the data files above.
 */
 (function () {
   'use strict';
-  // Raw inflate (RFC 1951), after Joergen Ibsen's tinf: stored, fixed and dynamic Huffman blocks.
-  function inflate(src, n) {
-    const out = new Uint8Array(n);
-    let op = 0,
-      ip = 0,
-      tag = 0,
-      cnt = 0;
-    const bit = () => {
-      if (!cnt) {
-        tag = src[ip++];
-        cnt = 8;
-      }
-      const b = tag & 1;
-      tag >>>= 1;
-      cnt--;
-      return b;
-    };
-    const bits = k => {
-      if (!k) return 0;
-      while (cnt < k) {
-        tag |= src[ip++] << cnt;
-        cnt += 8;
-      }
-      const v = tag & ((1 << k) - 1);
-      tag >>>= k;
-      cnt -= k;
-      return v;
-    };
-    const tree = () => ({ t: new Uint16Array(16), s: new Uint16Array(288) });
-    function build(T, lens, off, num) {
-      T.t.fill(0);
-      for (let i = 0; i < num; i++) T.t[lens[off + i]]++;
-      T.t[0] = 0;
-      const offs = new Uint16Array(16);
-      for (let i = 0, s = 0; i < 16; i++) {
-        offs[i] = s;
-        s += T.t[i];
-      }
-      for (let i = 0; i < num; i++) if (lens[off + i]) T.s[offs[lens[off + i]]++] = i;
+  const { abs, min, clz32 } = Math;
+  function base64Bytes(text) {
+    const chars = atob(text),
+      bytes = new Uint8Array(chars.length);
+    for (let i = 0; i < bytes.length; i++) bytes[i] = chars.charCodeAt(i);
+    return bytes;
+  }
+
+  /* ---------- The reader ---------- */
+  const odds = new Uint16Array(1 << 15); // odds[c]: how likely "yes" is in context c, of 65536
+  let source, // the packed bytes
+    at, // next byte
+    range, // size of the current interval, kept under 2^30 so that it stays a fast small integer
+    code; // where the stored number lies in it
+  function start(text) {
+    source = base64Bytes(text);
+    odds.fill(32768);
+    range = 0x3fffffff;
+    code = (source[0] << 24) | (source[1] << 16) | (source[2] << 8) | source[3];
+    at = 4;
+  }
+  function refill() {
+    while (range < 0x400000) {
+      range <<= 8;
+      code = (code << 8) | source[at++];
     }
-    function sym(T) {
-      let sum = 0,
-        cur = 0,
-        len = 0;
-      do {
-        cur = 2 * cur + bit();
-        len++;
-        sum += T.t[len];
-        cur -= T.t[len];
-      } while (cur >= 0);
-      return T.s[sum + cur];
+  }
+  // The next answer (1 or 0) in context c, whose odds then move 1/32 of the way to the answer.
+  function read(c) {
+    const chance = odds[c],
+      yes = (range >>> 15) * (chance >>> 1);
+    if (code < yes) {
+      range = yes;
+      odds[c] = chance + ((65535 - chance) >> 5);
+      if (range < 0x400000) refill();
+      return 1;
     }
-    const LB = new Uint16Array(30),
-      LBASE = new Uint16Array(30),
-      DB = new Uint16Array(30),
-      DBASE = new Uint16Array(30);
-    const base = (b, s, d, f) => {
-      for (let i = 0; i < d; i++) b[i] = 0;
-      for (let i = 0; i < 30 - d; i++) b[i + d] = (i / d) | 0;
-      for (let i = 0, x = f; i < 30; i++) {
-        s[i] = x;
-        x += 1 << b[i];
-      }
-    };
-    base(LB, LBASE, 4, 3);
-    base(DB, DBASE, 2, 1);
-    LB[28] = 0;
-    LBASE[28] = 258;
-    const fl = tree(),
-      fd = tree(),
-      lt = tree(),
-      dt = tree(),
-      lens = new Uint8Array(320);
-    for (let i = 0; i < 144; i++) lens[i] = 8;
-    for (let i = 144; i < 256; i++) lens[i] = 9;
-    for (let i = 256; i < 280; i++) lens[i] = 7;
-    for (let i = 280; i < 288; i++) lens[i] = 8;
-    build(fl, lens, 0, 288);
-    lens.fill(5, 0, 30);
-    build(fd, lens, 0, 30);
-    const CLO = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15];
-    function dyn() {
-      const hl = bits(5) + 257,
-        hd = bits(5) + 1,
-        hc = bits(4) + 4;
-      lens.fill(0, 0, 19);
-      for (let i = 0; i < hc; i++) lens[CLO[i]] = bits(3);
-      build(lt, lens, 0, 19);
-      for (let i = 0; i < hl + hd;) {
-        const s = sym(lt);
-        if (s < 16) lens[i++] = s;
-        else {
-          let r,
-            v = 0;
-          if (s === 16) {
-            v = lens[i - 1];
-            r = bits(2) + 3;
-          } else if (s === 17) r = bits(3) + 3;
-          else r = bits(7) + 11;
-          while (r--) lens[i++] = v;
+    range -= yes;
+    code -= yes;
+    odds[c] = chance - (chance >> 5);
+    if (range < 0x400000) refill();
+    return 0;
+  }
+  // A number of so many bits (up to 15) with no expectation.
+  function readPlain(bits) {
+    range >>>= bits;
+    const number = (code / range) | 0;
+    code -= number * range;
+    refill();
+    return number;
+  }
+
+  /* ---------- Height grids ---------- */
+  // Where each kind of question keeps its odds. A miss's length is its number of binary digits, 0 to 17.
+  const LENGTH = 0, // "is it longer than j digits", by the size of the misses around (48 levels) and which of W and N are 0 (4), x 20
+    DIGIT = 4000, // the second digit, by size and length (6 x 20)
+    EMPTY = 5000; // "is the cell 0", by which of six neighbours are 0 (64) and by the guess (16)
+  // level[v]: a size from 0 to 47 for v up to 4095, four levels to each doubling.
+  const level = new Uint8Array(4096);
+  for (let v = 0; v < 4096; v++) {
+    const digits = 32 - clz32(v);
+    level[v] = v < 4 ? v : min(47, 4 * (digits - 2) + ((v >> (digits - 3)) & 3));
+  }
+
+  // The length of a miss: starts at the length expected from the misses around and asks up or down from there.
+  function readLength(size, c) {
+    let length = size < 8 ? 0 : min(12, (size - 4) >> 2);
+    if (read(c + length)) {
+      do length++;
+      while (length < 17 && read(c + length));
+    } else while (length && !read(c + length - 1)) length--;
+    return length;
+  }
+  // The grid's values with a margin around (two rows above, two cells left, one right), so that its edges need no special case.
+  function readCells(v, row, max, k, empty) {
+    const miss = new Int32Array(v.length); // sizes of the misses
+    const [kN, kNW, kNE, kWW, kNN] = k;
+    for (let i = 2 * row; i < v.length; i += row) {
+      v[i] = v[i + 1] = v[i + 2 - row];
+      const end = i + row - 1;
+      for (let c = i + 2; c < end; c++) {
+        const W = v[c - 1],
+          N = v[c - row],
+          NW = v[c - row - 1],
+          NE = v[c - row + 1],
+          WW = v[c - 2],
+          NN = v[c - 2 * row];
+        let guess = W + ((kN * (N - W) + kNW * (NW - W) + kNE * (NE - W) + kWW * (WW - W) + kNN * (NN - W) + 128) >> 8);
+        guess = guess < 0 ? 0 : guess > max ? max : guess;
+        const zeros = (W ? 0 : 1) + (N ? 0 : 2);
+        if (empty) {
+          const around = zeros + (NW ? 0 : 4) + (NE ? 0 : 8) + (WW ? 0 : 16) + (NN ? 0 : 32);
+          if (read(EMPTY + 16 * around + min(guess >> 3, 15))) {
+            miss[c] = guess;
+            continue;
+          }
         }
-      }
-      build(lt, lens, 0, hl);
-      build(dt, lens, hl, hd);
-    }
-    function codes(L, D) {
-      for (;;) {
-        let s = sym(L);
-        if (s === 256) return;
-        if (s < 256) {
-          out[op++] = s;
+        const size = level[min(4095, 2 * (miss[c - 1] + miss[c - row]) + miss[c - row - 1] + miss[c - row + 1])],
+          length = readLength(size, LENGTH + 20 * (4 * size + zeros));
+        if (!length) {
+          v[c] = guess;
           continue;
         }
-        s -= 257;
-        const len = bits(LB[s]) + LBASE[s],
-          d = sym(D),
-          dist = bits(DB[d]) + DBASE[d];
-        for (let i = 0; i < len; i++, op++) out[op] = out[op - dist];
+        // The first digit is always 1, the second has its own odds, the rest and the sign are plain.
+        const digits = length > 2 ? length - 2 : 0,
+          top = length > 1 ? 2 + read(DIGIT + 20 * (size >> 3) + length) : 1,
+          rest = readPlain(digits + 1),
+          m = (top << digits) | (rest >> 1);
+        miss[c] = m;
+        v[c] = rest & 1 ? guess - m : guess + m;
       }
+      v[end] = v[end - 1];
     }
-    let last;
-    do {
-      last = bit();
-      const type = bits(2);
-      if (type === 0) {
-        ip -= cnt >> 3;
-        cnt = 0;
-        tag = 0;
-        const len = src[ip] | (src[ip + 1] << 8);
-        ip += 4;
-        out.set(src.subarray(ip, ip + len), op);
-        ip += len;
-        op += len;
-      } else if (type === 1) codes(fl, fd);
-      else if (type === 2) {
-        dyn();
-        codes(lt, dt);
-      } else throw new Error('unpack: bad block');
-    } while (!last);
-    if (op !== n) throw new Error('unpack: size ' + op + ' != ' + n);
+  }
+  function heights({ $z, w, n, bytes, step, max, k, empty }) {
+    const row = w + 3,
+      v = new Int32Array(row * (n / w + 2)),
+      out = bytes === 2 ? new Uint16Array(n) : new Uint8Array(n);
+    start($z);
+    readCells(v, row, max, k, empty === 1);
+    for (let o = 0, i = 2 * row + 2; o < n; i += row) for (let c = 0; c < w; c++) out[o++] = v[i + c] * step;
     return out;
   }
-  function unfilt(r, w, f) {
-    const el = f[1] === '2' ? 2 : 1,
-      g = f[0] === 'g';
-    if (el === 1) {
-      const o = r;
-      for (let i = 0; i < o.length; i++) {
-        const x = i % w,
-          up = i >= w;
-        const p = x ? (g && up ? o[i - 1] + o[i - w] - o[i - w - 1] : o[i - 1]) : up ? o[i - w] : 0;
-        o[i] = (o[i] + p) & 255;
-      }
-      return o;
+
+  // Each cell is two answers (high bit, low bit), with odds by six cells around it.
+  function landCover({ $z, w, n }) {
+    start($z);
+    const out = new Uint8Array(n),
+      cell = new Uint8Array(4 * n + 2 * w), // two empty rows first
+      cells = 4 * n + 2 * w;
+    for (let c = 2 * w; c < cells; c++) {
+      const near =
+          cell[c - 1] | (cell[c - w] << 2) | (cell[c - w + 1] << 4) | (cell[c - 2] << 6) | (cell[c - 2 * w] << 8) | (cell[c - w - 1] << 10),
+        high = read(4 * near),
+        low = read(4 * near + 1 + high),
+        o = c - 2 * w;
+      cell[c] = 2 * high + low;
+      out[o >> 2] |= cell[c] << (2 * (o & 3));
     }
-    const n = r.length >> 1,
-      v = new Uint16Array(n);
-    for (let i = 0; i < n; i++) {
-      const x = i % w,
-        up = i >= w;
-      const p = x ? (g && up ? v[i - 1] + v[i - w] - v[i - w - 1] : v[i - 1]) : up ? v[i - w] : 0;
-      v[i] = ((r[i] | (r[n + i] << 8)) + p) & 65535;
-    }
-    return new Uint8Array(v.buffer);
+    return out;
   }
-  const bytes = t => {
-    const b = atob(t),
-      o = new Uint8Array(b.length);
-    for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
-    return o;
-  };
-  const b64 = u => {
-    let s = '';
-    for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
-    return btoa(s);
-  };
-  function field(v) {
-    let u = inflate(bytes(v.$z), v.n);
-    if (v.f) u = unfilt(u, v.w, v.f);
-    return b64(u);
-  }
+
   SW.unpack = function unpack(o) {
-    if (o && typeof o === 'object')
-      for (const k of Object.keys(o)) {
-        const v = o[k];
-        if (v && typeof v === 'object') o[k] = typeof v.$z === 'string' ? field(v) : unpack(v);
-      }
+    for (const [key, field] of Object.entries(o)) {
+      if (!field || typeof field !== 'object' || Array.isArray(field)) continue; // (plain numbers and lists stay as they are)
+      if (field.$z) o[key] = field.cover ? landCover(field) : heights(field);
+      else unpack(field);
+    }
     return o;
   };
 })();
