@@ -119,14 +119,12 @@
   R.reset = () => {
     R.styleModels(); // the other gliders look like yours (src/render/glider-model.js)
     R.flying = false; // (a fly-out still running for the last flight is dropped: R.flyOut)
-    // On the Wills Wing gliders (Lookout) the other pilots fly at flex-wing speeds and sink rates, not the arcade wing's.
-    const flex = !GL.arcade;
     // The open class Litespeed RX glides better than the Sport 3 these numbers were set for: scale the pilots' speed by its
     // best-glide speed and their sink by its glide (loose VG polars, GLIDERS in src/config/gliders.js). Sport 3 and Falcon: 1 and 1.
-    const B = flex && GLIDERS[GL.key],
+    const B = GLIDERS[GL.key],
       SP = GLIDERS.sport,
-      gV = B && B.vBG ? B.vBG / SP.vBG : 1,
-      gS = B && B.LD ? (gV * SP.LD) / B.LD : 1;
+      gV = B.vBG ? B.vBG / SP.vBG : 1,
+      gS = B.LD ? (gV * SP.LD) / B.LD : 1;
     for (const r of R.list) {
       const out = R.outNames.includes(r.name); // out of the competition, or missing days after a crash on an earlier day: doesn't fly
       Object.assign(r, { mode: out ? 'out' : 'wait', dnf: out, placed: false, launched: false, lp: null, lt: 0, next: 0, goalTime: 0 });
@@ -140,8 +138,8 @@
       r.form = s;
       const St = r.St;
       r.ridgeRun = !!St.ridge || Math.random() < 0.25; // rides the ridge the whole way when the task follows it: the ridge stylists always, a quarter of the rest on any day
-      r.vG = (flex ? (11 + 2.5 * s) * gV : 23 + 8 * s) * St.fast;
-      r.sinkG = (flex ? (1.35 - 0.25 * s) * gS : 1.3 - 0.4 * s) * St.fast * St.fast; // flex: 25-30 mph, glide ~8.5-11:1
+      r.vG = (11 + 2.5 * s) * gV * St.fast;
+      r.sinkG = (1.35 - 0.25 * s) * gS * St.fast * St.fast; // 25-30 mph, glide ~8.5-11:1
       r.lowAGL = (750 - 250 * s) * St.lowK - (r.bad ? 150 : 0); // (a bad day: pushes on too low before looking)
       r.leave = St.leave + 60 * (1 - s);
       r.course = (0.2 + 0.7 * s) * St.course;
@@ -450,9 +448,8 @@
   const VF_MIN = 0.85,
     VF_MAX = 1.6,
     VF_FINAL = 1.75;
-  /* Top speed. A flex wing is flown no faster than ~85% of its VNE (Sport 3: ~45 mph); the arcade wings have little speed range
-     (1.25x their trim). */
-  const vfTop = (r, k) => Math.min(k, !GL.arcade && GL.vne ? (0.85 * GL.vne) / r.vG : 1.25);
+  /* Top speed. A flex wing is flown no faster than ~85% of its VNE (Sport 3: ~45 mph). */
+  const vfTop = (r, k) => Math.min(k, GL.vne ? (0.85 * GL.vne) / r.vG : 1.25);
   /* Speed to fly (MacCready): the airspeed that makes the best speed over the ground toward where they are going, counting the climb they
      expect at the next thermal (mc), the air they are in now (faster in sink, slower in lift) and the wind along their line (faster into a
      headwind). Racers set a high mc, the cautious a low one; everyone lowers it when they get low. Weaker pilots get it less right (closer

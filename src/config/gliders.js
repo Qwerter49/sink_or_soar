@@ -5,7 +5,7 @@
 */
 'use strict';
 /* ---------- Gliders ----------
-     'stunt' is the original arcade wing (loops, barrel rolls, fast). The Wills Wing gliders are built from the manufacturer's published
+     The Wills Wing gliders are built from the manufacturer's published
      specs: area, span, aspect ratio, weight, Vne, Va and Vms (min-sink speed) come from the spec pages, and the sink-rate curve is a fit
      through Wills Wing's two published polar points (V1/V2 in fpm @ mph, the "Falcon" row for the Falcon 4 and the "Sport 2" row for the
      Sport 3, which has no polar row of its own yet).  sink(v) = pa/v + pb*v^3   (induced + parasite).  Drag is taken straight from that curve,
@@ -49,25 +49,8 @@ const fitPolar = (v1, s1, v2, s2) => {
                       canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
      ldK 0.75-1.1           how deep the dive off the ramp is.
-   VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG.
-   The Stunt Wing (arcade: true) uses its own simpler model; only vStall, vRecover, runSpeed, turn, ldK, arcLD and the VG fields apply. */
+   VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG. */
 const GLIDERS = {
-  // Stunt wing VG: its stock setup is FULL VG and it launches at full (src/sim/vg.js).
-  stunt: {
-    key: 'stunt',
-    name: 'Stunt Wing',
-    sub: 'original · loops and rolls · VG',
-    arcade: true,
-    vg: true,
-    vgDefault: 0.25,
-    arcLD: 16,
-    arcLDLoose: 14.5,
-    vStall: 10,
-    vRecover: 17,
-    runSpeed: 17,
-    turn: 3.0,
-    ldK: 1.1
-  },
   // The Falcon's published numbers; the rest of its flight numbers are the Sport 3's (see below the table).
   falcon: {
     key: 'falcon',
@@ -249,13 +232,15 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
 })();
 // Dev testing glider: with dev mode on, every visit starts on the Litespeed RX (pick another in the menu for that visit)
 const devGL = (store.get('devMode') === '1' || /[?&]dev=1\b/.test(location.search)) && GLIDERS.rx ? 'rx' : null;
-let GL = GLIDERS[devGL || (GLIDERS[store.get('glider')] ? store.get('glider') : 'stunt')];
+// No glider picked yet (or one that is gone): start on the Sport 3, and on the Falcon in a first competition (src/ui/menus.js).
+const newPilot = !GLIDERS[store.get('glider')];
+let GL = GLIDERS[devGL || (newPilot ? 'sport' : store.get('glider'))];
 const polarSink = v => GL.pa / v + GL.pb * v * v * v;
 function applyGlider(key) {
-  GL = GLIDERS[key] || GLIDERS.stunt;
-  SPAN = GL.arcade ? 5.3 : GL.spanM / 2;
+  GL = GLIDERS[key] || GLIDERS.sport;
+  SPAN = GL.spanM / 2;
   const sx = SPAN / 5.3,
-    sz = GL.arcade ? 1 : GL.area / 20.7 / sx; // the stock wing is ~10.6 m span and ~20.7 m2
+    sz = GL.area / 20.7 / sx; // the wing is modelled at ~10.6 m span and ~20.7 m2
   rig.scale.set(sx, 1, sz);
   TURN = GL.turn;
   V_STALL = GL.vStall;
@@ -270,13 +255,6 @@ function refreshGliderSpec() {
   const e = $('gliderSpec');
   if (!e) return;
   const th = $('trickHint');
-  if (GL.arcade) {
-    e.textContent = 'Original arcade wing. Fast, forgiving, loops and barrel rolls.';
-    if (th)
-      th.textContent =
-        'Tilt hard back for a loop, hard sideways to roll. Bank and pull back partway for a wingover; reverse at the bottom to link them. ';
-    return;
-  }
   const P = GL.pub || GL,
     sp = v => `${spdF(v)} ${spdU()}`,
     a = imperial ? `${GL.areaFt} ft²` : `${GL.area} m²`,

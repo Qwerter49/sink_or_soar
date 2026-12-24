@@ -893,56 +893,35 @@
     // Wind (site guide: preferred 320, 280-350): 3 mph from the north on the valley floor veering to 25 mph from the NW (320) at ~4,300 ft.
     wind: { alt0: LZY, alt1: 1300, mph0: 3, mph1: 25, from0: 40, from1: 0, compass: 320 },
     // Cross-country: seven sport class and seven open class tasks (src/modes/comp.js says which fly in each competition). As at Lookout: the first
-    // turnpoint is on the working ridge (SOUTH RIDGE, 60 m out), the last is back over LAUNCH, goal is the LZ. Sport ~11-13 km, no Stunt Wing;
+    // turnpoint is on the working ridge (SOUTH RIDGE, 60 m out), the last is back over LAUNCH, goal is the LZ. Sport ~11-13 km;
     // open 19-31 km. Coordinates checked against the scan (valley floor 205-250 m, NE escarpment brow z ~ -1,600..-2,000, west side of the valley ~450 m).
     xcTasks: (() => {
       const R = { x: -700, z: rimZ(-700) - 60, r: 200, name: 'SOUTH RIDGE' },
         L = { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' },
         G = { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' };
-      const t = (short, name, sub, ref, tps, sport) =>
-        Object.assign({ short, name, sub, ref, base: 1830, tps: [R, ...tps, L], goal: G }, sport ? { noStunt: true } : {});
+      const t = (short, name, sub, ref, tps) => ({ short, name, sub, ref, base: 1830, tps: [R, ...tps, L], goal: G });
       const p = (x, z, r, name) => ({ x, z, r, name });
       return {
-        xc: t(
-          'Valley loop',
-          'Henson\u2019s sport class: valley loop',
-          'valley south, LZ fields east, launch, 11 km \u00b7 no Stunt Wing',
-          900,
-          [p(-1200, -3000, 250, 'VALLEY SOUTH'), p(1200, -2800, 250, 'LZ FIELDS EAST')],
-          true
-        ),
-        xs2: t(
-          'Across the gap',
-          'Henson\u2019s sport class: across the gap',
-          'north spur, valley north, launch, 12 km \u00b7 no Stunt Wing',
-          950,
-          [p(3000, -1660, 250, 'NORTH SPUR'), p(1800, -3000, 250, 'VALLEY NORTH')],
-          true
-        ),
-        xs3: t(
-          'South brow',
-          'Henson\u2019s sport class: south brow',
-          'south brow, valley south-west, launch, 11 km \u00b7 no Stunt Wing',
-          900,
-          [p(-2400, 450, 250, 'SOUTH BROW'), p(-2600, -2400, 250, 'VALLEY SW')],
-          true
-        ),
-        xs4: t(
-          'Valley triangle',
-          'Henson\u2019s sport class: valley triangle',
-          'triangle north, triangle south, launch, 12 km \u00b7 no Stunt Wing',
-          950,
-          [p(1600, -2900, 250, 'TRIANGLE NORTH'), p(-1500, -2900, 250, 'TRIANGLE SOUTH')],
-          true
-        ),
-        xs5: t(
-          'Over the back',
-          'Henson\u2019s sport class: over the back',
-          'plateau, plateau east, launch, 11 km \u00b7 no Stunt Wing',
-          900,
-          [p(800, 2600, 300, 'PLATEAU'), p(2600, 1800, 300, 'PLATEAU EAST')],
-          true
-        ),
+        xc: t('Valley loop', 'Henson\u2019s sport class: valley loop', 'valley south, LZ fields east, launch, 11 km', 900, [
+          p(-1200, -3000, 250, 'VALLEY SOUTH'),
+          p(1200, -2800, 250, 'LZ FIELDS EAST')
+        ]),
+        xs2: t('Across the gap', 'Henson\u2019s sport class: across the gap', 'north spur, valley north, launch, 12 km', 950, [
+          p(3000, -1660, 250, 'NORTH SPUR'),
+          p(1800, -3000, 250, 'VALLEY NORTH')
+        ]),
+        xs3: t('South brow', 'Henson\u2019s sport class: south brow', 'south brow, valley south-west, launch, 11 km', 900, [
+          p(-2400, 450, 250, 'SOUTH BROW'),
+          p(-2600, -2400, 250, 'VALLEY SW')
+        ]),
+        xs4: t('Valley triangle', 'Henson\u2019s sport class: valley triangle', 'triangle north, triangle south, launch, 12 km', 950, [
+          p(1600, -2900, 250, 'TRIANGLE NORTH'),
+          p(-1500, -2900, 250, 'TRIANGLE SOUTH')
+        ]),
+        xs5: t('Over the back', 'Henson\u2019s sport class: over the back', 'plateau, plateau east, launch, 11 km', 900, [
+          p(800, 2600, 300, 'PLATEAU'),
+          p(2600, 1800, 300, 'PLATEAU EAST')
+        ]),
         xco: t('Dunlap', 'Henson\u2019s open class: Dunlap and the far side', 'Dunlap, west ridge, launch, 19 km', 1550, [
           p(-2520, -5307, 300, 'DUNLAP'),
           p(-1000, -7700, 300, 'WEST RIDGE')
@@ -967,14 +946,9 @@
         // The XC day across the valley ("tasks going into the north ranges across the valley and back"): out over the
         // Sequatchie to the far wall (the Cumberland Plateau's rim, ~600 m, its brow traced at the 480 m contour of the scan), up it to the
         // north-east, and back. The far wall faces south-east, so in the usual north-west wind it is in the lee: thermals only over there.
-        xs6: t(
-          'Across the valley',
-          'Henson\u2019s sport class: across the valley',
-          'far rim south, launch, 18 km \u00b7 no Stunt Wing',
-          1500,
-          [p(-4000, -7100, 400, 'FAR RIM SOUTH')],
-          true
-        ),
+        xs6: t('Across the valley', 'Henson\u2019s sport class: across the valley', 'far rim south, launch, 18 km', 1500, [
+          p(-4000, -7100, 400, 'FAR RIM SOUTH')
+        ]),
         xcn: t('North ranges', 'Henson\u2019s open class: north ranges', 'far rim, north range, north brow, launch, 37 km', 3000, [
           p(2000, -9850, 400, 'FAR RIM'),
           p(9000, -11850, 400, 'NORTH RANGE'),
@@ -984,14 +958,9 @@
         // Sport: out to the town of Dunlap on the valley floor and straight back. Open: down the escarpment to the south brow, across the
         // Sequatchie to the far rim, and home. To change a course, move or add turnpoints with p(x, z, radius, name); x runs north-east along
         // the ridge, -z is out over the valley (see the coordinates note above xcTasks).
-        xs7: t(
-          'Dunlap and back',
-          'Henson\u2019s sport class: Dunlap and back',
-          'Dunlap, launch, 14 km \u00b7 no Stunt Wing',
-          1100,
-          [p(-2520, -5307, 300, 'DUNLAP')],
-          true
-        ),
+        xs7: t('Dunlap and back', 'Henson\u2019s sport class: Dunlap and back', 'Dunlap, launch, 14 km', 1100, [
+          p(-2520, -5307, 300, 'DUNLAP')
+        ]),
         xc7: t(
           'South brow and far rim',
           'Henson\u2019s open class: south brow and far rim',

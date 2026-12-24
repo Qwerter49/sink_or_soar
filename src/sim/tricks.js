@@ -5,7 +5,7 @@
 */
 'use strict';
 function trackTricks(dt, pr, rr) {
-  if (pr > (GL.arcade ? 0.9 : 0.5) && (GL.arcade || S.loopOn)) S.loopAcc += pr * dt;
+  if (pr > 0.5 && S.loopOn) S.loopAcc += pr * dt;
   else S.loopAcc = Math.max(0, S.loopAcc - dt * 1.5);
   if (S.loopAcc > Math.PI * 1.9) {
     S.loopAcc = 0;
@@ -13,8 +13,8 @@ function trackTricks(dt, pr, rr) {
     if (ffOn()) ffTrick('loop');
     else award('LOOP', 800, 1);
   }
-  if (!GL.arcade && !GL.canRoll) return; // no barrel rolls on the Wills Wing gliders (the RX rolls: GL.canRoll)
-  if (Math.abs(rr) > (GL.arcade ? 2 : GL.rollMax * 0.75)) S.rollAcc += rr * dt;
+  if (!GL.canRoll) return; // no barrel rolls on the Wills Wing gliders (the RX rolls: GL.canRoll)
+  if (Math.abs(rr) > GL.rollMax * 0.75) S.rollAcc += rr * dt;
   else S.rollAcc *= Math.exp(-dt * 2);
   if (Math.abs(S.rollAcc) > Math.PI * 1.9) {
     S.rollAcc = 0;

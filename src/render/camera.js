@@ -8,10 +8,10 @@
 */
 'use strict';
 /* ---------- Camera ---------- */
-/* Speed feel: the wind sound, speed streaks, FOV and buzz are set on a scale made for the Stunt Wing. feelV() maps each glider's own speed
-     range onto that scale: its trim reads as 13 m/s and its fast speed (Va + 8 mph) as 40 m/s. The Stunt Wing uses its raw speed. */
+/* Speed feel: the wind sound, speed streaks, FOV and buzz are set on one scale for every glider. feelV() maps each glider's own speed
+     range onto that scale: its trim reads as 13 m/s and its fast speed (Va + 8 mph) as 40 m/s. */
 function feelV() {
-  return GL.arcade || !GL.vFast ? S.v : Math.max(0, 13 + ((S.v - GL.vTrim) * 27) / Math.max(3, GL.vFast - GL.vTrim));
+  return !GL.vFast ? S.v : Math.max(0, 13 + ((S.v - GL.vTrim) * 27) / Math.max(3, GL.vFast - GL.vTrim));
 }
 // Stall hush, 0..1: up over 0.25 s as the wing stalls, held, then gone by ~1.8 s as the nose drops and the air comes rushing back.
 function stallHush() {

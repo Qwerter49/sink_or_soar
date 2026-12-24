@@ -123,7 +123,7 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 - **Simulator** (`index.html`): Lookout and Henson's Gap, both on real terrain and map data. The USA card offers COMPETITION (multi-day competitions with their own page; a crash can cost days: a broken tube 1, an injury 3, and a destroyed glider ends it, `SW.RECOVERY_DAYS` in `src/modes/comp.js`) or CUSTOM FLIGHT (site, flight type, task, glider and wind). Flight types: free flight, freestyle and cross-country tasks in a sport and an open class, flown against other pilots; free flight and freestyle can start from launch or on aerotow. Also highlights and flight analysis.
 - **Dev option:** watching the other pilots (WATCH button or V) in cross-country flights, switched on at DEV > Watch other pilots (`src/modes/spectate.js`).
 - **Switched off:** Lookout race mode (`raceOff` in `lookout.js`). The Milk Run, a dev-only task between the two sites, was removed in Build 484 ([docs/SIZE-REPORT-484.md](docs/SIZE-REPORT-484.md) says how to put it back).
-- **Gliders:** Wills Wing Falcon 4 170, Sport 3 155, Litespeed RX 4, plus the arcade Stunt Wing.
+- **Gliders:** Wills Wing Falcon 4 170, Sport 3 155, Litespeed RX 4. The Arcade has its own Stunt Wing.
 - **Arcade** (`arcade/`): the original game (Birg, Streif, Mystery Park), kept as it was. Where it plays the same as the Simulator it loads the Simulator's own files (`arcade/index.html` lists them), so a change to one of those shows in both. Its saves are its own.
 
 ## Project layout

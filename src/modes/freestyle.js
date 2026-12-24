@@ -1,8 +1,7 @@
 /* Freestyle mode: points for tricks (wingovers, loops, barrel rolls on high end gliders) and for swooping close to things, with extra for
    swooping the launch.
    Points come from two things, and they share one combo (score.combo x score.mult, banked when you leave it alone for a moment):
-   - Tricks: wingovers (linked ones build a chain), loops (the RX and the Stunt Wing) and barrel rolls (the RX: GL.canRoll, and the Stunt
-     Wing). Each one goes into the combo and raises the multiplier (award() in src/sim/tricks.js).
+   - Tricks: wingovers (linked ones build a chain), loops and barrel rolls (the RX: GL.canLoop, GL.canRoll). Each one goes into the combo and raises the multiplier (award() in src/sim/tricks.js).
    - Swoops: a pass close to something (the ground or a ridge, trees, buildings, cables), measured by the proximity probes
      (src/sim/collision.js, S.prox / S.proxKind). The closer and faster, the more it scores while you are in it, and what you swoop counts:
      trees and buildings more than open ground, cables the most. When the pass ends it gets its bonuses and a flash:

@@ -2511,7 +2511,7 @@
     rollSun = () => AIR.rollSun(SUN, SW.worlds.lookout.sun, 34.69, -85.36, 30);
 
   /* ---- Cross-country courses ----
-     sport(name, sub, ref, tps): about 10-18 km, no Stunt Wing. open(...): longer. ref: s, a good time. tps: the turnpoints in order; the goal is
+     sport(name, sub, ref, tps): about 10-18 km. open(...): longer. ref: s, a good time. tps: the turnpoints in order; the goal is
      always the LZ. Place a turnpoint with tp(x, z, radius, name), brow(x, metres out from the brow, ...) (60 m is in the ridge lift) or
      sand(x, metres in from Sand Mountain's brow, ...). x runs along compass 30 from launch, so south down the valley is -x; keep x over
      -12,500: the roads, towns and thermals end at about -13 km. Scoring: src/sim/free-score.js; climb window and start: src/modes/xc.js; which
@@ -2522,7 +2522,7 @@
       sand = (x, inn, r, name) => tp(x, onSand(x, sandBrowZ(x), inn), r, name);
     const goal = { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' };
     const open = (name, sub, ref, tps) => ({ name, sub, ref, base: 1830, tps, goal: { ...goal } }),
-      sport = (name, sub, ref, tps) => ({ ...open(name, sub + ' \u00b7 no Stunt Wing', ref, tps), noStunt: true });
+      sport = open; // (the same shape: the name says which class flies it)
     const NORTH = brow(805, 60, 200, 'NORTH RIDGE'),
       LAUNCH = brow(0, 40, 250, 'LAUNCH'),
       home = (...tps) => [{ ...NORTH }, ...tps, { ...LAUNCH }]; // the first turnpoint half a mile up the ridge, the last back over launch

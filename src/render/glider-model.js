@@ -168,7 +168,7 @@ function helmetEyeLocal(out) {
     ...cornerWires(rear, rear)
   ]);
   rig.add(FRAME.wires);
-  // Kingpost and top wires: the Falcon and Sport 3 have them; the RX is topless and the stunt wing keeps its look.
+  // Kingpost and top wires: the Falcon and Sport 3 have them; the RX is topless.
   const KT = new V3(0, 1.05, -0.4),
     king = new THREE.Group();
   king.add(rod(new V3(0, 0.12, -0.4), KT, 0.03, carbon));

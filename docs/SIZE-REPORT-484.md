@@ -69,6 +69,17 @@ some of the same files, so a plain `git revert` will ask about those.
 
 **Faster:** ground heights near roads, rims and landing fields are worked out once and remembered, instead of again for every tree and tile.
 
+## Build 485: the Stunt Wing
+
+A second, smaller system went in Build 485, in a commit of its own: the Stunt Wing's code in the simulator. It is the Arcade's wing. No simulator menu
+offered it, but the flight model, wingovers, tricks, VG, landing, camera and controls still asked at every step whether it was flying. About 100 lines
+and 6 KB are gone, and the flight code is simpler to read. The Arcade has its own Stunt Wing and keeps it.
+
+The same eleven recorded sessions match, except for the other pilots' models while they are still hidden behind the menu; they take their real look
+before each flight, as before. A new player, or one whose old save says Stunt Wing, starts on the same gliders as in Build 484.
+
+To put it back: `git revert` the commit "Remove the Stunt Wing's leftover code from the simulator".
+
 ## Why not half
 
 - About 60% of what is left is map data: real ground, trees and buildings. It is packed as tightly as this method can while keeping every value. Going
@@ -95,4 +106,5 @@ Not checked, because it needs a real device: tilt and touch in the hand, how it 
 ## For the level editor
 
 The level editor that reads the DEV build may need changes: map grids are now ready-made arrays called `cells` instead of base64 text in `b64`, the
-second mountain's `mount` and `withMount` are gone from the world engine, and the `SW.game` test handle is gone.
+second mountain's `mount` and `withMount` are gone from the world engine, and the `SW.game` test handle is gone. Since Build 485 a glider called
+`stunt` is unknown to the simulator and becomes the Sport 3.

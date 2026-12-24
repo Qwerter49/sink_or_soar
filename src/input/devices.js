@@ -915,9 +915,7 @@ function readInput(dt) {
     p = clamp(p + pp * g, -1, 1);
   }
   const k = Math.min(1, dt * (onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
-  if (GL.arcade)
-    p *= GL.inputK || 1; // stunt wing: looser VG = less sensitive bar (src/sim/vg.js)
-  else if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead
+  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
   const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)

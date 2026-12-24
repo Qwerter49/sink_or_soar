@@ -19,12 +19,12 @@
 // its end; up, turned, bankMax: highest path angle, heading swung through and most bank so far (for scoring); chain: linked wingovers; lastT:
 // when the last one counted, on clock; vStall: the stall speed at this load; mom: extra entry speed, 0..1.
 const WO = { vStall: 7, on: false, t: 0, gam: 0, n: 1, calm: 0, chain: 0, lastT: -99, clock: 0 }; // (the rest are set as one starts)
-const WO_N = { falcon: 3.0, sport: 3.0, stunt: 3.6, rx: 3.0 }; // most g the pilot can pull with the bar
+const WO_N = { falcon: 3.0, sport: 3.0, rx: 3.0 }; // most g the pilot can pull with the bar
 // Speed needed to start one, m/s. GL.woEasy (the Sport 3): less speed, less bank and less push.
-const woVEntry = () => (GL.arcade ? 15 : GL.woEasy ? Math.max(GL.vTrim * 1.08, V_STALL * 1.65) : Math.max(GL.vTrim * 1.12, V_STALL * 1.75));
+const woVEntry = () => (GL.woEasy ? Math.max(GL.vTrim * 1.08, V_STALL * 1.65) : Math.max(GL.vTrim * 1.12, V_STALL * 1.75));
 // On the keys a wingover needs a deliberate entry, clearly more speed (dive for it first) and a firmer push out, so a pushed-out thermal
 // turn stays a turn. Touch and tilt use the entry above.
-const woVEntryKb = () => (GL.arcade ? 18.5 : GL.woEasy ? Math.max(GL.vTrim * 1.2, V_STALL * 1.8) : Math.max(GL.vTrim * 1.3, V_STALL * 2.0));
+const woVEntryKb = () => (GL.woEasy ? Math.max(GL.vTrim * 1.2, V_STALL * 1.8) : Math.max(GL.vTrim * 1.3, V_STALL * 2.0));
 const WO_FAST_V = 1.5,
   WO_EASE_BANK = 12 * DEG,
   WO_EASE_PUSH = 0.18,
@@ -33,9 +33,9 @@ const WO_FAST_V = 1.5,
   WO_PUSH_MIN = 0.06; // faster = easier entry (see wingover())
 const WO_PUSH = 0.3,
   WO_PUSH_KB = 0.55; // how far the bar must be pushed out to start one (touch / tilt: 0.1 less)
-// The manoeuvre runs this much faster than the raw point-mass rates: about 3.5 s per linked wingover on the Sport 3 and Falcon, 4.2 s on the
-// stunt wing. Speed and height still come from step().
-const WO_TS = { falcon: 1.2, sport: 1.2, stunt: 1.35, rx: 1.2 };
+// The manoeuvre runs this much faster than the raw point-mass rates: about 3.5 s per linked wingover on the Sport 3 and Falcon.
+// Speed and height still come from step().
+const WO_TS = { falcon: 1.2, sport: 1.2, rx: 1.2 };
 const WO_FAST = 1.12, // the whole manoeuvre's speed, on top of WO_TS
   WO_LOAD = 0.95, // a little less lift while climbing: lower climbs, deeper and faster dives, more height lost
   WO_PIVOT = 1.0, // rad/s: the swivel round the low tip at the top
@@ -96,7 +96,7 @@ function wingover(dt, r, p, bank, gam) {
   const push = Math.max(0, -p);
   if (!WO.on) {
     const sim = typeof simSpeed !== 'undefined' ? simSpeed : 1,
-      x2 = sim === 2 && !WOA.on && !GL.arcade && !input.kb;
+      x2 = sim === 2 && !WOA.on && !input.kb;
     const kb = !!input.kb || (sim > 1 && !WOA.on && !x2); // the deliberate entry (woVEntryKb): on the keys, and at 5x / 10x, where a thermal turn with a little push-out would tip over
     const xc = typeof xcMode === 'function' && xcMode(),
       xk = xc ? 1.12 : 1; // (harder to start one in cross country: more speed, more bank and a firmer push)
@@ -116,8 +116,7 @@ function wingover(dt, r, p, bank, gam) {
         Math.sign(r) === Math.sign(bank) &&
         gam > -55 * DEG &&
         gam < 40 * DEG &&
-        !S.loopOn &&
-        !(GL.arcade && (S.hardR > 0.3 || S.hardP > 0.3)); // (the stunt wing's hard roll and hard pull stay a barrel roll and a loop)
+        !S.loopOn;
     if (!go) {
       _woQ0.copy(S.q);
       _woV0.copy(S.vdir);
@@ -153,8 +152,8 @@ function wingover(dt, r, p, bank, gam) {
   }
   WO.t += dt;
   const v = Math.max(S.v, 6),
-    vs = GL.arcade ? V_STALL * 0.72 : V_STALL,
-    vt = GL.arcade ? 16 : GL.vTrim; // (the stunt wing has a generous arcade stall speed)
+    vs = V_STALL,
+    vt = GL.vTrim;
   // The roll-in, climb and dive run 45% quicker; near the top (slow and nose up or swinging over) the clock eases back.
   const peak = U.smooth(vs * 2.3, vs * 1.7, v) * U.smooth(-5 * DEG, 20 * DEG, WO.gam);
   const dt1 = dt;
@@ -186,7 +185,7 @@ function wingover(dt, r, p, bank, gam) {
         Math.abs(phT),
         lerp(0, Math.min(94 * DEG, bTop), GL.woEasy ? U.smooth(vs * 2.2, vs * 1.6, v) : U.smooth(vs * 1.85, vs * 1.4, v))
       ); // close to the stall (sooner on the Sport 3) the high wing swings over by itself
-  const rate = (GL.arcade ? 2.4 : GL.rollMax) * 0.6 * clamp(v / (1.6 * vs), 0.6, 1.15);
+  const rate = GL.rollMax * 0.6 * clamp(v / (1.6 * vs), 0.6, 1.15);
   WO.phi += clamp((phT - WO.phi) * 2.2, -rate, rate) * dt + turb.roll * dt * 0.5;
   const bMax = GL.woBankMax || 125 * DEG;
   WO.phi = clamp(WO.phi, -bMax, bMax); // (Falcon: never past 115 deg)

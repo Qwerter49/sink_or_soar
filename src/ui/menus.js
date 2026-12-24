@@ -228,7 +228,7 @@ function drawModes() {
     );
     radioGroup(
       $('tasks'),
-      CLS[cls].list.filter(modeOK).map(k => ({ key: k, name: SHORT(MODE_NAME(k)), sub: taskSub(k).replace(' · no Stunt Wing', '') })),
+      CLS[cls].list.filter(modeOK).map(k => ({ key: k, name: SHORT(MODE_NAME(k)), sub: taskSub(k) })),
       'task',
       mode,
       pickMode
@@ -326,11 +326,11 @@ const refreshWindSubs = () =>
       if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]);
     });
 // Class gliders: open class (its tasks, its competition) flies only the Moyes Litespeed RX, sport class only the Falcon and the Sport 3. A
-// glider a mode does not allow is not listed at all; the Stunt Wing is not for these sites. The other pilots fly copies of your glider.
+// glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
 // To let a class fly another glider, add its key (src/config/gliders.js) here; refreshMenu says which one you get when yours is not allowed.
 const CLASS_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
 const gClass = () => classOf(mode);
-const gliderOK = k => k !== 'stunt' && (!gClass() || CLASS_GL[gClass()].includes(k));
+const gliderOK = k => !gClass() || CLASS_GL[gClass()].includes(k);
 const drawGliders = () =>
   radioGroup(
     $('gliders'),
@@ -884,7 +884,7 @@ const compSel = (() => {
           .find(underWay) || { w: COMP_SITES.includes(worldKey) ? worldKey : 'lookout', c: xcCls };
   if (!COMP_SITES.includes(sel.w)) sel.w = COMP_SITES.includes(worldKey) ? worldKey : 'lookout';
   sel.t = SW.COMP_KINDS[s[3]] ? s[3] : sel.t || SW.compKind;
-  sel.g = CLASS_GL[sel.c].includes(s[2]) ? s[2] : CLASS_GL[sel.c].includes(GL.key) ? GL.key : CLASS_GL[sel.c][0];
+  sel.g = CLASS_GL[sel.c].includes(s[2]) ? s[2] : !newPilot && CLASS_GL[sel.c].includes(GL.key) ? GL.key : CLASS_GL[sel.c][0];
   return sel;
 })();
 const compSave = () => store.set('compSel', `${compSel.w}:${compSel.c}:${compSel.g}:${compSel.t}`);

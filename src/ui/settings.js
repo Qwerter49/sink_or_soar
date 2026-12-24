@@ -16,7 +16,7 @@ let invertPitch = store.get('invert') === '1';
 });
 // Controls setting: REALISTIC (default, the layered bar model) or SIMPLISTIC (the original game's input + bar-to-bank / bar-to-pitch law, on the same glider physics).
 let ctlMode = store.get('ctl') === 'simple' ? 'simple' : 'real';
-const simpleCtl = () => ctlMode === 'simple' && !GL.arcade;
+const simpleCtl = () => ctlMode === 'simple';
 const setCtlMode = m => {
   ctlMode = m === 'simple' ? 'simple' : 'real';
   store.set('ctl', ctlMode);
