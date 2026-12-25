@@ -476,6 +476,7 @@
                 z = (j + 0.15 + 0.7 * r2) * st,
                 top = world.canopyTop(x, z);
               if (top < -1e8) continue;
+              if (X.max && X.countryYards.inHouse(x, z, 2)) continue; // (country-yards.js: no trunk stands inside a house)
               const ground = E.sampleH(x, z),
                 H = Math.max(3, top + 1.1 - ground + (r3 - 0.5) * 2.2);
               if (top - ground < 1.2) continue;

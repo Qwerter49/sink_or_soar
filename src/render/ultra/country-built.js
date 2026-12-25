@@ -3,9 +3,11 @@
      - past FAR m a house is no longer drawn: it is smaller than a few pixels there and would flicker, and the picture of the country (country.js)
        has its roof, in the same colour (roofAt), at the right brightness;
      - past ROAD_FAR m the same for the ribbons of roads and the creek;
+     - the cliffs along the brow of Lookout seen from the valley: their faces are a fine net of ledges there, dark with bright slits, so past
+       CRAG m they are drawn as what the eye makes of them: grey-brown stone with joints and beds, stains, and growth on the ledges;
      - the band of cap rock along Sand Mountain's brow broken up by trees, and as dark as weathered stone.
    Nothing moves that a glider can hit. When Max is switched off everything gets its old look back (undo).
-   To change: ROOFS and WALLS (linear light; the first number is how often it comes up), FAR, ROAD_FAR.
+   To change: ROOFS and WALLS (linear light; the first number is how often it comes up), FAR, ROAD_FAR, CRAG.
    Uses: render/ultra/core.js, surface.js (its stand-in materials, by way of ground.js), util/util.js, world/engine-world.js, THREE.
    Used by: render/ultra/country.js (roofAt). Load it after ground.js.
 */
@@ -16,13 +18,14 @@
     { hash, vnoise, smooth } = SW.util;
   const FAR = [3600, 4200], // m: houses shrink into the ground between these
     ROAD_FAR = 700, // m
+    CRAG = [260, 800], // m: here the drawn cliff takes over from the ledges
     FLAT = 17, // m: a building wider than this gets a low roof
     ROOFS = [
-      [0.3, 0.085, 0.085, 0.09], // charcoal shingles
-      [0.24, 0.15, 0.135, 0.12], // weathered brown
-      [0.2, 0.2, 0.195, 0.185], // light grey
-      [0.1, 0.15, 0.075, 0.055], // red-brown
-      [0.1, 0.28, 0.285, 0.285], // tin
+      [0.32, 0.08, 0.08, 0.085], // charcoal shingles
+      [0.28, 0.13, 0.115, 0.1], // weathered brown
+      [0.17, 0.165, 0.16, 0.15], // light grey
+      [0.09, 0.14, 0.075, 0.055], // red-brown
+      [0.08, 0.23, 0.235, 0.235], // tin
       [0.06, 0.07, 0.1, 0.075] // green tin
     ],
     WALLS = [
@@ -108,6 +111,27 @@
       `#include <clipping_planes_fragment>\n  if (length(vViewPosition) > ${ROAD_FAR.toFixed(1)}) discard;`
     );
   };
+  // Joints run down a cliff, beds along it. The sun hardly reaches these walls (they look north-west): most light comes from the sky and the woods below.
+  const crag = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace(
+      /vec3 outgoingLight = [^;]+;/,
+      all => `${all}
+  float swCr = smoothstep(${CRAG[0].toFixed(1)}, ${CRAG[1].toFixed(1)}, length(vViewPosition));
+  if (swCr > 0.0) { vec2 q = vec2(vMW.x + vMW.z * 0.7, vMW.y);
+    float joint = texture2D(tGround, q / vec2(61.0, 390.0)).a, thin = texture2D(tGround, q / vec2(19.0, 150.0) + 0.3).a, bed = texture2D(tGround, q / vec2(520.0, 47.0) + 0.6).a, moss = texture2D(tGround, q / vec2(97.0, 71.0) + 0.1).a;
+    float open = 0.35 + 0.65 * smoothstep(0.25, 0.7, joint * 0.6 + thin * 0.4) * (0.6 + 0.4 * smoothstep(0.3, 0.6, bed)); // how much sky a place on it sees
+    vec3 c = mix(vec3(0.15, 0.13, 0.105), vec3(0.24, 0.215, 0.175), smoothstep(0.3, 0.7, thin)) * mix(vec3(0.8, 0.82, 0.86), vec3(1.1, 1.0, 0.86), smoothstep(0.3, 0.7, bed));
+    c = mix(mix(c, vColor * 0.7, 0.3), vec3(0.036, 0.054, 0.022), 0.85 * smoothstep(0.5, 0.68, moss * 0.7 + bed * 0.3)); vec3 sunC = vec3(0.0), skyC = ambientLightColor;
+#if NUM_DIR_LIGHTS > 0
+    sunC = directionalLights[0].color;
+#endif
+#if NUM_HEMI_LIGHTS > 0
+    skyC += hemisphereLights[0].skyColor;
+#endif
+    vec3 n = normalize(normalize(vMN) + vec3(0.0, 0.8, 0.0)); if (dot(n, vMW - cameraPosition) > 0.0) n.xz = -n.xz;
+    outgoingLight = mix(outgoingLight, c * open * (skyC * 0.75 + sunC * (vec3(0.1, 0.105, 0.08) + 0.6 * max(dot(n, uSunD) - 0.35, 0.0))), swCr); }`
+    );
+  };
   function dress() {
     takeOff();
     if (!E.worldGroup) return;
@@ -115,6 +139,7 @@
       if (!o.isMesh || !o.material || !o.material.swUltra) return;
       const kind = o.geometry.type;
       if (o.userData.road || o.userData.stream) extend(o.material, 'road', cutFar);
+      else if (o.userData.crag) extend(o.material, 'crag', crag);
       else if (o.userData.bluff) bluff(o);
       else if (o.isInstancedMesh && o.count > 40 && kind !== 'BufferGeometry') {
         extend(o.material, 'far', shrink);

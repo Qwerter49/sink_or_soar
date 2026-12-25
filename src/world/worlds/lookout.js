@@ -1460,7 +1460,7 @@
       const mk = (P, C, I, side) => {
         return add(new THREE.Mesh(surfaceGeo(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side })), true, true);
       };
-      mk(FP, FC, FI, THREE.DoubleSide);
+      mk(FP, FC, FI, THREE.DoubleSide).userData.crag = true; // (for src/render/ultra/country-built.js)
       mk(TP, TC, TI, THREE.DoubleSide);
       // boulders at the foot and on the ledges
       const wr = U.makeRand(77),

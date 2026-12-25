@@ -26,7 +26,7 @@
       { pix: 16, n: 2048, src: 2 }
     ],
     MAP = 2048, // texels across the whole map
-    FROM = [240, 460], // m: here the picture takes over from the near ground
+    FROM = [140, 300], // m: here the picture takes over from the near ground
     A_FRAME = 8, // blocks painted in a frame at most, in ordinary flight
     READ_MS = 1.2, // ms a frame for reading the land where the browser has no time to spare
     PATIENCE = 40, // frames: while land is being read, the picture is painted again from it this often
@@ -34,6 +34,7 @@
     JUMP_MS = 900; // ms: then this long for reading the land at once
   const WHOLE = LEVELS.length, // the number of the whole map's level
     land = X.countryLand,
+    yards = X.countryYards,
     photo = X.countryPhoto;
   const mod = (a, n) => ((a % n) + n) % n;
 
@@ -60,6 +61,7 @@
     tGround: { value: null },
     tHard: { value: null },
     tPine: { value: null },
+    ...yards.U,
     uSun: { value: E.SUN_DIR }
   };
   const flat = new THREE.Camera();
@@ -157,6 +159,7 @@
     );
   }
   function update(x, z) {
+    yards.follow(x, z); // (first: the paint reads it)
     const jump = Math.hypot(x - lastX, z - lastZ) > JUMP;
     if (jump) land.update(x, z, JUMP_MS);
     else readSoon(x, z);
@@ -310,7 +313,8 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
   gl_FragColor = vec4(mix(vec3(0.09, 0.08, 0.05), vec3(0.018, 0.025, 0.017), c), max(c, b * 0.5)); }`,
     ROAD = `void main() { float x = abs(vR.x), h = vR.z * 0.5; bool big = vR.z > 20.0;
   vec2 s = normalize(vS) * (h + 20.0); // lane, below: 1 where there are trees on both sides
-  float wood = smoothstep(0.35, 0.6, texture2D(tLand, vP * uAt.xy + uAt.zw).r), r = cover(x, h),
+  float wood = 0.0; for (int i = 0; i < 4; i++) wood += 0.25 * texture2D(tLand, (vP + 14.0 * vec2(i < 2 ? 1.0 : -1.0, i % 2 < 1 ? 1.0 : -1.0)) * uAt.xy + uAt.zw).r; // (over a wide patch, or a road in the woods breaks up into pieces)
+  wood = smoothstep(0.4, 0.95, wood); float r = cover(x, h),
     lane = smoothstep(0.3, 0.6, min(texture2D(tLand, (vP + s) * uAt.xy + uAt.zw).r, texture2D(tLand, (vP - s) * uAt.xy + uAt.zw).r)), v = cover(x, h + (big ? 3.5 : 2.4));
   if (!big) v = max(r, v * (1.0 - 0.7 * lane));
   bool paved = vTint.r < vTint.b * 1.25;
@@ -319,18 +323,18 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
   if (paved) c *= 0.93 + 0.12 * cover(abs(abs(x - (big ? 6.0 : 0.0)) - 0.95), 0.4); else c = mix(c, grass, cover(x, 0.35) * 0.6); // wheel tracks
   c = mix(c, vec3(0.5, 0.49, 0.44), clamp(line, 0.0, 1.0)); if (big) c = mix(c, grass, cover(x, 2.6)); // the grass down the middle of a motorway
   if (!big) c *= 1.0 - 0.35 * lane;
-  float a = max(r, v * 0.75) * (1.0 - wood * 0.8); gl_FragColor = vec4(mix(grass, c, r / max(max(r, v * 0.75), 1e-3)), a); }`;
-  // Houses and other buildings: every solid box of the world that is one
-  const NOT = /gate|cliff|mast|rock|fire|pole/;
+  float a = max(r, v * 0.75) * (1.0 - wood * 0.72); gl_FragColor = vec4(mix(grass, c, r / max(max(r, v * 0.75), 1e-3)), a); }`;
+  // Houses and other buildings, with their yards (country-yards.js knows them)
   function buildings() {
     const at = [],
       size = [],
+      room = [],
       tint = [],
       c = [0, 0, 0];
-    for (const b of E.siteParts().boxes) {
-      if (b.fn || b.gate || NOT.test(b.kind) || b.hw < 1.4 || b.hd < 1.4) continue;
+    for (const b of yards.list()) {
       at.push(b.x, b.z, b.c, b.s);
-      size.push(b.hw, b.hd, Math.min(Math.max(2, b.y1 - E.sampleH(b.x, b.z)), 14));
+      size.push(b.hw, b.hd, Math.min(Math.max(2, b.top), 14));
+      room.push(b.room);
       if (b.kind === 'chicken house') c.fill(0.36);
       else X.countryBuilt.roofAt(b.x, b.z, b.hw / 0.62, c);
       tint.push(...c);
@@ -343,6 +347,7 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
       g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 4));
       g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(size), 3));
       g.setAttribute('tint', new THREE.InstancedBufferAttribute(new Float32Array(tint), 3));
+      g.setAttribute('room', new THREE.InstancedBufferAttribute(new Float32Array(room), 1));
       return g;
     };
     const cube = [];
@@ -353,13 +358,16 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
       overlay(
         make([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], [0, 1, 2, 0, 2, 3]),
         head +
-          `varying vec2 vQ; varying vec2 vS; varying vec2 vP; varying float vK;
-void main() { vec2 s = size.xy + 15.0; vQ = position.xz * s; vS = size.xy; vP = turn(vQ); vK = fract(at.x * 0.317 + at.y * 0.171); gl_Position = onMap(vP); }`,
-        `varying vec2 vQ; varying vec2 vS; varying vec2 vP; varying float vK; uniform sampler2D tGround; uniform sampler2D tLand; uniform vec4 uAt;
+          `attribute float room; varying vec2 vQ; varying vec2 vS; varying vec2 vP; varying float vK; varying float vR;
+void main() { vec2 s = size.xy + max(room + 6.0, 15.0); vQ = position.xz * s; vS = size.xy; vR = room; vP = turn(vQ); vK = fract(at.x * 0.317 + at.y * 0.171); gl_Position = onMap(vP); }`,
+        yards.GLSL +
+          `varying vec2 vQ; varying vec2 vS; varying vec2 vP; varying float vK; varying float vR; uniform sampler2D tGround; uniform sampler2D tLand; uniform vec4 uAt;
 void main() { vec2 d = abs(vQ) - vS; float o = length(max(d, 0.0)), n = texture2D(tGround, vP / 61.0).a, lawn = 1.0 - smoothstep(5.0, 12.0, o + 9.0 * (n - 0.5));
-  float dirt = max(1.0 - smoothstep(0.5, 3.5, o + 4.0 * (n - 0.5)), cover(abs(vQ.x - (vK - 0.5) * 6.0), 1.6) * step(0.0, vQ.y)) * 0.75;
-  vec3 c = mix(mix(vec3(0.062, 0.098, 0.03), vec3(0.11, 0.115, 0.048), vK), vK < 0.55 ? vec3(0.2, 0.165, 0.12) : vec3(0.16, 0.158, 0.15), dirt);
-  gl_FragColor = vec4(c * (0.85 + 0.3 * n), max(lawn * 0.8, dirt * lawn) * (1.0 - smoothstep(0.45, 0.8, texture2D(tLand, vP * uAt.xy + uAt.zw).r))); }`,
+  float wood = smoothstep(0.45, 0.8, texture2D(tLand, vP * uAt.xy + uAt.zw).r); // in the woods the lawn ends where the trees begin
+  wood *= uPix < 3.0 ? 1.0 - smoothstep(0.5, 0.62, swYard(vP)) : 0.2 + 0.8 * smoothstep(vR - 3.0, vR + 3.0, o);
+  float dirt = cover(abs(vQ.x - (vK - 0.5) * 6.0), 1.6) * step(0.0, vQ.y) * 0.75, bush = (1.0 - smoothstep(1.0, 2.6, o)) * smoothstep(0.4, 0.6, texture2D(tGround, vP.yx / 23.0).a); // the drive; shrubs along the walls
+  vec3 c = mix(mix(vec3(0.062, 0.098, 0.03), vec3(0.11, 0.115, 0.048), vK), vK < 0.55 ? vec3(0.2, 0.165, 0.12) : vec3(0.16, 0.158, 0.15), dirt); c = mix(c, vec3(0.036, 0.052, 0.022), bush);
+  gl_FragColor = vec4(c * (0.85 + 0.3 * n), max(lawn * 0.8, dirt * lawn) * (1.0 - wood)); }`,
         LAY,
         8
       ),
@@ -435,6 +443,10 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC) {
 `;
   /* The sheet of treetops is a smooth skin over the crowns, and seen at a low angle a flat picture on it smears. Up to RELIEF[1] m away the sight
      line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them. */
+  // The side of a wood, as seen from low down: along: the place across the sight line (m)
+  const SIDE = `vec4 swTrunks(vec3 at, float along) { vec2 e = vec2(distance(at, cameraPosition) * 0.0013, 0.0) / 1024.0;
+  vec4 t = textureGrad(tCrown, vec2(along, at.y * 1.4) / 1024.0, e, e.yx); return vec4(vec3(0.036, 0.055, 0.021) * (0.45 + 0.75 * t.b), 0.88 * min(1.0, t.r * 1.1) * 0.8); }
+`;
   const RELIEF = [1300, 2300], // m: full relief, none
     AMONG = `uniform sampler2D tCrown;
 vec4 swAmong(vec3 at, vec3 n) {
@@ -455,6 +467,15 @@ vec4 swAmong(vec3 at, vec3 n) {
       n1 = clamp((textureGrad(tCrown, s, g, g.yx).r + 0.05) / (textureLod(tCrown, s, 2.3).r + 0.05), 0.35, 1.9);
     m = mix(m, n1, 0.65 * low); c.a = min(c.a * mix(1.0, m, 0.75 * f), 0.88); c.rgb *= mix(1.0, m, 0.35 * f); }
   return c; }
+`;
+  /* Where a yard lies in the woods (country-yards.js) the sheet of treetops is cut open. From where the sight line meets the sheet it is followed
+     down to the ground, DEEP m lower: over nothing but yard the sheet is not there (what stands in the yard is drawn by itself); where it runs into
+     the trees round the yard you see their side. swWall: how far down that is, 0..1 (0: this is the top of the wood); swWallAt: the place. */
+  const DEEP = 10, // m
+    LOOK_DOWN = `  float swWall = 0.0; vec3 swWallAt = vGPos; vec3 swEye = normalize(vGPos - cameraPosition);
+  if (swNear < 0.5 && swYard(vGPos.xz) > 0.5) { vec2 go = swEye.xz / max(-swEye.y, 0.06);
+    for (int i = 1; i <= 6; i++) { float t = float(i) / 6.0; vec2 q = vGPos.xz + go * t * ${DEEP.toFixed(1)}; if (swYard(q) < 0.5) { swWall = t; swWallAt = vec3(q.x, vGPos.y - t * ${DEEP.toFixed(1)}, q.y); break; } }
+    if (swWall == 0.0) discard; }
 `;
   const CROWN = { value: null };
   const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
@@ -510,7 +531,7 @@ vec4 swAmong(vec3 at, vec3 n) {
     if (swK > 0.0) { vec4 ph = swPhoto(swP, swA, swB); float f = 1.0 - smoothstep(350.0, 900.0, gd); // (turf and leaves are finer than its texels)
       if (f > 0.0) { // (two looks, turned against each other: neither one's repeats line up into a weave)
         const mat2 A = mat2(0.86, 0.51, -0.51, 0.86) / 23.0, B = mat2(0.42, 0.907, -0.907, 0.42) / 6.7;
-        ph.rgb *= 1.0 + f * 0.6 * (textureGrad(tGround, A * swP, A * swA, A * swB).r + textureGrad(tGround, B * swP, B * swA, B * swB).r - 0.84); }
+        ph.rgb *= 1.0 + f * 0.9 * (textureGrad(tGround, A * swP, A * swA, A * swB).r - textureLod(tGround, A * swP, 6.5).r + textureGrad(tGround, B * swP, B * swA, B * swB).r - textureLod(tGround, B * swP, 7.5).r); }
       outgoingLight = mix(outgoingLight, swLit(ph, normalize(cameraPosition - vGPos), swSunC, swSkyC), swK); } }`
         );
     },
@@ -518,21 +539,27 @@ vec4 swAmong(vec3 at, vec3 n) {
     sheet(sh) {
       add(sh);
       sh.uniforms.tCrown = CROWN;
+      Object.assign(sh.uniforms, yards.U);
       sh.vertexShader =
         'varying vec3 vWoodN;\n' +
         sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal;');
-      sh.fragmentShader = 'varying vec3 vWoodN;\n' + sh.fragmentShader.replace('void main() {', AMONG + 'void main() {');
-      sh.fragmentShader = sh.fragmentShader.replace(
-        OUT,
-        DAY +
-          `  vec4 swC = swAmong(vGPos, normalize(vWoodN)); float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
+      sh.fragmentShader =
+        'varying vec3 vWoodN;\n' + sh.fragmentShader.replace('void main() {', yards.GLSL + AMONG + SIDE + 'void main() {');
+      sh.fragmentShader = sh.fragmentShader
+        .replace(/float swNear = [^\n]+/, all => all + '\n' + LOOK_DOWN)
+        .replace(
+          OUT,
+          DAY +
+            `  vec4 swC = swAmong(vGPos, normalize(vWoodN)); float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
   // Where a wood ends the sheet falls to the ground: there it is the wood's side that you see, not what lies beside it
   vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, normalize(cameraPosition - vGPos).y));
   if (swC.a < 0.9) swC.a = min(swC.a * mix(1.0, clamp(swN * 0.7 + 0.3, 0.45, 1.18), smoothstep(0.085, 0.055, swC.g)), 0.88); // (its hills and hollows are those of the treetops, not of a field beside them)
-  if (swSide > 0.0) { vec2 u = vec2(abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x, vGPos.y * 1.4), e = vec2(distance(vGPos, cameraPosition) * 0.0013, 0.0) / 1024.0;
-    vec4 t = textureGrad(tCrown, u / 1024.0, e, e.yx); swC = mix(swC, vec4(vec3(0.036, 0.055, 0.021) * (0.45 + 0.75 * t.b), 0.88 * min(1.0, t.r * 1.1) * 0.8), swSide); }
+  { float e = swYard(vGPos.xz); if (swWall == 0.0 && e > 0.2) swC = mix(swC, vec4(0.042, 0.064, 0.024, 0.45), smoothstep(0.2, 0.4, e) * smoothstep(0.055, 0.085, swC.g)); } // (treetops up to the very edge)
+  if (swSide > 0.0) swC = mix(swC, swTrunks(vGPos, abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x), swSide);
+  if (swWall > 0.0) { vec2 d = normalize(swEye.xz); swC = swTrunks(swWallAt, dot(swWallAt.xz, vec2(-d.y, d.x)));
+    swC.a = (0.16 + 1.5 * swC.a) * clamp(0.6 - 0.6 * dot(d, normalize(uSunD.xz + 1e-5)), 0.2, 1.0) * (1.0 - 0.6 * swWall); swC.rgb *= 1.35 - 0.5 * swWall; }
   vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC) * mix(1.0, 0.16, swNear);`
-      );
+        );
     }
   };
 
@@ -545,6 +572,7 @@ vec4 swAmong(vec3 at, vec3 n) {
       o.mesh.material.dispose();
     }
     paint.dispose();
+    yards.stop();
     land.stop();
     photo.stop();
     levels = over = paint = null;
@@ -553,6 +581,7 @@ vec4 swAmong(vec3 at, vec3 n) {
     stop();
     X.makeTextures();
     land.start();
+    yards.start();
     photo.start();
     const r = land.relief(),
       c = photo.crowns();
