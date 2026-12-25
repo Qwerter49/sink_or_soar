@@ -46,10 +46,99 @@
     fold = x => Math.pow(ridge(x), 1.7); // a narrower crest, as cloth folds
 
   /* ---------- Sleeves and trouser legs ----------
-     Straight along +y from the joint (y = 0); u goes round, a quarter turn at +z: the inside of the bend. */
-  function limb(kit, { r, len, from, bend, soft, deep = 1, bones, cuffs, seg, steps, slot: what, amp = 1, seed = 0 }) {
-    const R = curve(r);
-    let deepness = 0; // of the fold at the point just made (-1 the bottom .. 1 its crest)
+     Straight along +y from the joint (y = 0); u goes round, a quarter turn at +z: the inside of the bend.
+     Cloth folds where the body under it pulls: every fold here is a crest of its own from one place to another, sharp on top with a hollow
+     beside it, and fades out at both ends. A fold: [s, a, s, a, wide, high, bow]: where it starts and ends (s: m along the limb, a: turns
+     round it, 0.25 the inside of the bend, may pass 1), half its width and its height (m), and how far its middle bows along the limb (m). */
+  function pleat(folds, around, s, a) {
+    // the height of the cloth at s, a (m); around: m once round the limb
+    let h = 0;
+    for (const [s0, a0, s1, a1, wide, high, bow] of folds) {
+      const da = (a1 - a0) * around,
+        ds = s1 - s0,
+        L2 = da * da + ds * ds,
+        L = Math.sqrt(L2),
+        mid = (a0 + a1) / 2;
+      let q = a - mid;
+      q -= Math.round(q); // (the shorter way round)
+      const x = (q + mid - a0) * around,
+        t = limit((x * da + (s - s0) * ds) / L2, 0, 1),
+        off = (s - s0) * (da / L) - x * (ds / L) - (bow || 0) * 4 * t * (1 - t);
+      if (Math.abs(off) > wide * 5) continue;
+      const ends = smooth(0, 0.35, t) * (1 - smooth(0.6, 1, t)),
+        past = Math.hypot(x - da * t, s - s0 - ds * t) - Math.abs(off), // (beyond its ends)
+        k = off / wide;
+      if (past > wide) continue;
+      h += high * ends * (Math.exp(-(Math.abs(k) ** 1.5)) - 0.42 * Math.exp(-(((Math.abs(k) - 2.1) / 0.9) ** 2)));
+    }
+    return h;
+  }
+  /* The folds of a limb bent at `bend`: slanting ones that wind down from the joint above, crescents pressed together inside the bend, slanting
+     ones that cross below it, and loose ones where the cuff or the boot pushes the cloth up. rnd: the same numbers every time. */
+  function foldsOf(rnd, { top, bend, end, wide, high, turn }) {
+    const list = [],
+      around = (x, y) => x + (y - x) * rnd();
+    for (let i = 0; i < 7; i++) {
+      const a = (i + 0.7 * rnd()) / 7,
+        s = top + around(0, 0.3) * (bend - top);
+      list.push([
+        s,
+        a,
+        Math.min(bend - 0.015, s + around(0.45, 0.8) * (bend - top)),
+        a + turn * around(0.16, 0.42),
+        wide * around(0.7, 1.25),
+        high * around(0.6, 1.15),
+        around(-0.008, 0.008)
+      ]);
+    }
+    for (let k = -2; k <= 2; k++) {
+      // inside the bend: they run together at both sides of the joint
+      const w = around(0.15, 0.24),
+        s = bend + k * wide * 2.3 + around(-0.004, 0.004);
+      list.push([
+        bend + k * wide * 0.9,
+        0.25 - w,
+        bend + k * wide * 1.1,
+        0.25 + around(0.15, 0.24),
+        wide * 0.8,
+        high * (1.25 - 0.2 * Math.abs(k)),
+        s - bend - k * wide
+      ]);
+    }
+    const low = end - bend;
+    for (let i = 0; i < 7; i++) {
+      const a = (i + 0.8 * rnd()) / 7,
+        s = bend + around(0.06, 0.4) * low;
+      list.push([
+        s,
+        a,
+        s + around(0.25, 0.42) * low,
+        a + (i % 3 ? turn : -turn) * around(0.12, 0.34),
+        wide * around(0.6, 1.05),
+        high * around(0.45, 0.95),
+        around(-0.008, 0.008)
+      ]);
+    }
+    for (let i = 0; i < 6; i++) {
+      const a = (i * 0.37 + 0.2 * rnd()) % 1,
+        s = end - around(0.012, 0.022) * (1 + (i % 3) * 1.25);
+      list.push([
+        s,
+        a,
+        s + around(-0.012, 0.012),
+        a + around(0.28, 0.5),
+        wide * around(0.55, 0.8),
+        high * around(0.7, 1.05),
+        around(-0.006, 0.006)
+      ]);
+    }
+    return list;
+  }
+  function limb(kit, { r, len, from, bend, soft, deep = 1, bones, folds, seg, steps, slot: what, seed = 0 }) {
+    const R = curve(r),
+      list = foldsOf(SW.util.makeRand(4100 + seed), folds),
+      around = TAU * R(bend);
+    let deepness = 0; // of the cloth at the point just made (-1 in a hollow .. 1 on a crest)
     kit.sheet(
       seg,
       steps,
@@ -58,22 +147,9 @@
           s = lerp(from, len, v),
           c = Math.cos(a),
           n = Math.sin(a),
-          inner = 0.5 + 0.5 * n,
-          near = Math.exp(-(((s - bend) / soft) ** 2)),
-          // folds: pressed together inside the bend, pulled slantwise along the cloth elsewhere, bunched up at the cuff
-          press = near * Math.pow(inner, 1.1) * (fold((s - bend) / 0.026 + 0.4 * noise(c * 1.5 + seed, s * 9) + 0.12 * c) - 0.55) * 0.0115,
-          pull = noise(s * 13 + c * 1.1 + seed, n * 1.1 + s * 5) * noise(s * 5 + 7, c + n) * 0.017 * (1 - 0.6 * near * inner),
-          turn = a / TAU,
-          slant =
-            ((fold(s * 10 + turn + 0.8 * noise(s * 4 + seed, c * 0.8)) - 0.4) *
-              0.0085 *
-              smooth(-0.7, 0.2, noise(s * 6 + seed, n * 0.9 + 3)) +
-              (fold(s * 8 - 2 * turn + 0.7 * noise(s * 5, n + seed)) - 0.4) * 0.0065 * smooth(-0.5, 0.35, noise(c + 5, s * 7 + seed))) *
-            smooth(from + 0.06, from + 0.14, s),
-          bunch = (fold((s - cuffs) / 0.021 + 0.55 * noise(c + seed, n + s * 5)) - 0.45) * 0.0075 * Math.exp(-(((s - cuffs) / 0.05) ** 2)),
-          open = smooth(from + 0.07, from + 0.13, s),
-          rr = R(s) + (press + pull + slant + bunch) * amp * open;
-        deepness = limit((press + pull + slant + bunch) / 0.0065, -1, 1) * open;
+          h = (pleat(list, around, s, u) + 0.0016 * noise(s * 14 + seed, c * 1.4 + n * 0.8 + 3)) * smooth(from + 0.05, from + 0.1, s),
+          rr = R(s) + h;
+        deepness = limit(h / 0.0035, -1, 1);
         out.set(rr * c, s, rr * n * deep);
       },
       {
@@ -81,7 +157,7 @@
         turn: true,
         at: (u, v) => [u, lerp(from, len, v)],
         ao: (u, v) =>
-          (0.9 + 0.2 * deepness) * (1 - 0.35 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU))),
+          (0.84 + 0.16 * deepness) * (1 - 0.3 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU))),
         bone: (u, v) => bones(lerp(from, len, v))
       }
     );
@@ -101,15 +177,15 @@
       r: [
         [-0.06, 0.001],
         [-0.05, 0.034],
-        [-0.025, 0.044],
-        [0.02, 0.053],
-        [0.045, 0.059],
-        [0.07, 0.0625],
-        [0.12, 0.061],
-        [0.18, 0.057],
-        [0.27, 0.052],
-        [0.31, 0.051],
-        [0.37, 0.051],
+        [-0.025, 0.046],
+        [0.02, 0.0625],
+        [0.045, 0.067],
+        [0.075, 0.0665],
+        [0.12, 0.0635],
+        [0.18, 0.059],
+        [0.25, 0.0545],
+        [0.3, 0.052],
+        [0.36, 0.052],
         [0.43, 0.046],
         [0.47, 0.041],
         [0.5, 0.036],
@@ -120,9 +196,9 @@
       bend: BODY.upper,
       soft: 0.062,
       deep: 1.06,
-      cuffs: 0.425,
-      seg: 36,
-      steps: 96,
+      folds: { top: 0.03, bend: BODY.upper, end: 0.45, wide: 0.0095, high: 0.0085, turn: sd },
+      seg: 44,
+      steps: 92,
       slot: slot.suit,
       seed: sd * 3,
       bones: chain(ARM[sd], ELBOW)
@@ -175,10 +251,10 @@
     }
     const back = flat ? 0.012 : 0;
     const t = [
-      P(-0.017, W.y - 0.018, W.z - 0.012, 0.017),
-      P(-0.043, 0.026, hz + 0.02, 0.0155),
-      P(-0.05, -hy * 0.35, hz + 0.0115, 0.0132),
-      P(-0.041, -hy - 0.0105, hz - 0.012 - back, 0.0118)
+      P(-0.017, W.y - 0.018, W.z - 0.012, 0.0165),
+      P(-0.043, 0.03, hz + 0.018, 0.0136),
+      P(-0.053, -hy * 0.2, hz + 0.0105, 0.0116),
+      P(-0.043, -hy - 0.0092, hz - 0.013 - back, 0.0102)
     ];
     parts.push({ thumb: true, a: t[0], b: t[1] }, { thumb: true, a: t[1], b: t[2] }, { thumb: true, a: t[2], b: t[3] });
     return parts;
@@ -253,7 +329,36 @@
       K = [(hy + 0.018) * Math.sin(k0), -(hz + 0.018) * Math.cos(k0)],
       E_ = [HAND.wrist.y - K[0], HAND.wrist.z - K[1]],
       LL = E_[0] ** 2 + E_[1] ** 2;
+    // The thumb has places of its own: 2 its root .. 3 its tip, and how far to the side of its middle line (m), 0.1 taken off
+    const T_ = (hands[flat] || []).filter(p => p.thumb),
+      thumbAt = (x, y, z) => {
+        let best = 0.004,
+          out = null;
+        T_.forEach(({ a, b }, i) => {
+          const bx = b.x - a.x,
+            by = b.y - a.y,
+            bz = b.z - a.z,
+            L2 = bx * bx + by * by + bz * bz,
+            t = limit(((x - a.x) * bx + (y - a.y) * by + (z - a.z) * bz) / L2, 0, 1),
+            qx = x - a.x - bx * t,
+            qy = y - a.y - by * t,
+            qz = z - a.z - bz * t,
+            d = Math.hypot(qx, qy, qz) - (a.r + (b.r - a.r) * t);
+          if (d >= best || i + t < 0.55) return;
+          best = d;
+          // the side: across the thumb, at right angles to the way out from the bar
+          const oy = a.y + by * t,
+            oz = a.z + bz * t,
+            sx = by * oz - bz * oy,
+            sy = -bx * oz,
+            sz = bx * oy;
+          out = [(qx * sx + qy * sy + qz * sz) / (Math.hypot(sx, sy, sz) || 1) - 0.1, 2 + (i + t) / 3];
+        });
+        return out;
+      };
     const at_ = p => {
+      const thumb = p.y < 0.05 && p.x * sd < -0.028 ? thumbAt(p.x * sd, p.y, p.z) : null;
+      if (thumb) return thumb;
       const w = ((p.y - K[0]) * E_[0] + (p.z - K[1]) * E_[1]) / LL,
         a = (Math.atan2(p.y / (hy + 0.013), -p.z / (hz + 0.013)) / Math.PI) * 180,
         r = Math.hypot(p.y / (hy + 0.013), p.z / (hz + 0.013)); // (over 1.42: not a finger on the bar, the back of the hand)
@@ -265,7 +370,7 @@
       }
       return [p.x * sd, y];
     };
-    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.004, { slot: slot.hand, bone, at: at_ });
+    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0044, { slot: slot.hand, bone, at: at_ });
     // the cuff: a stiff gauntlet over the sleeve, a strap with a tab round the wrist
     const side = new Vec(1, 0, 0).addScaledVector(D, -D.x).normalize(),
       up = new Vec().crossVectors(D, side).normalize(),
@@ -369,7 +474,7 @@
     const B = { bone: HEAD },
       d = new Vec();
     // six faces of a cube blown up to the shell: no poles
-    const N = 28;
+    const N = 26;
     for (let f = 0; f < 6; f++)
       kit.sheet(
         N,
@@ -532,17 +637,24 @@
     const t = limit(((X_ - 0.045) * 0.135 + (z + 0.075) * 0.07) / (0.135 * 0.135 + 0.07 * 0.07), 0, 1);
     d = join(d, Math.hypot(X_ - 0.045 - 0.135 * t, y - lerp(0.052, 0.022, t), z + 0.075 - 0.07 * t) - lerp(0.04, 0.05, t), 0.05);
     d = join(d, Math.hypot(X_ - BODY.shoulder, y - 0.012, z - 0.002) - CAP, 0.035);
-    // cloth: folds from the armpits across the chest
+    // cloth: folds from the armpits across the chest, and from the neck out over the shoulder
+    const turn = Math.atan2(y - 0.012, z - 0.03) / TAU,
+      over = smooth(0.09, 0.125, X_) * (1 - 0.6 * smooth(0.19, 0.24, X_));
     return (
       d -
       (d < 0.02 && d > -0.02
         ? 0.004 * noise(x * 16 + z * 9, y * 16 + z * 6) +
-          0.0055 * (fold(z * 15 + X_ * 9 + 1.2 * noise(x * 7, y * 7 + z * 5)) - 0.4) * smooth(-0.02, 0.05, z) * smooth(0.02, 0.09, X_)
+          0.0055 *
+            (fold(z * 15 + X_ * 9 + 1.2 * noise(x * 7, y * 7 + z * 5)) - 0.4) *
+            smooth(-0.02, 0.05, z) *
+            smooth(0.02, 0.09, X_) *
+            (1 - over) +
+          0.0095 * (Math.pow(ridge(turn * 9 + X_ * 3.5 + 1.1 * noise(x * 7 + 2, turn * 7)), 2.6) - 0.3) * over
         : 0)
     );
   }
   function torso(kit) {
-    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.2], 0.0095, {
+    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.155], 0.0092, {
       slot: slot.chest,
       bone: p =>
         p.z > -0.045 || Math.abs(p.x) > 0.12 ? FIG : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))]
@@ -552,7 +664,7 @@
         // (the rest of it, down inside the harness)
         [0.5, 0.15, 0.1, 0.11, 0],
         [0.32, 0.166, 0.11, 0.124, 0],
-        [0.18, 0.172, 0.112, 0.124, 0]
+        [0.13, 0.172, 0.112, 0.124, 0]
       ],
       {
         slot: slot.chest,
@@ -670,7 +782,7 @@
     z < 0.42 ? FIG : z < 0.6 ? [FIG, POD1, smooth(0.42, 0.6, z)] : z < 0.82 ? POD1 : z < 1.04 ? [POD1, POD2, smooth(0.82, 1.04, z)] : POD2;
   function harness(kit) {
     const p = new Vec();
-    kit.sheet(60, 92, (u, v, out) => podPoint(((u % 1) + 1) % 1, limit(v, 0, 1), out), {
+    kit.sheet(56, 80, (u, v, out) => podPoint(((u % 1) + 1) % 1, limit(v, 0, 1), out), {
       slot: slot.pod,
       at: (u, v) => [u, v],
       bone: (u, v) => podBone(podPoint(u % 1, v, p).z)
@@ -1140,10 +1252,9 @@
       bend: BODY.thigh,
       soft: 0.085,
       deep: 1.05,
-      cuffs: 0.78,
-      seg: 28,
-      steps: 74,
-      amp: 1.5,
+      folds: { top: 0.0, bend: BODY.thigh, end: 0.8, wide: 0.014, high: 0.0115, turn: -sd },
+      seg: 26,
+      steps: 64,
       slot: slot.suit,
       seed: 9 + sd,
       bones: chain(at, KNEE)

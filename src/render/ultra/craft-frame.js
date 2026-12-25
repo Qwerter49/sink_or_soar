@@ -197,7 +197,7 @@
         .normalize(),
       mid = C.clone().addScaledVector(dir, 0.004);
     kit.box(0.052, 0.044, 0.036, 0.009, stand(mid, new Vec(0, 1, 0).addScaledVector(bar, 0.25), new Vec(0, 0, 1)), {
-      arcs: 4,
+      arcs: 3,
       slot: slot.tint,
       ...o
     });

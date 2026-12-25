@@ -30,27 +30,27 @@
     suit: { color: 0x656669, rough: 0.88, kind: 1 },
     chest: { color: 0x656669, rough: 0.88, kind: 11 }, // the suit without its panels
     accent: { color: 0x19a3d6, rough: 0.7, kind: 11, as: 'stripe' },
-    black: { color: 0x17181b, rough: 0.86, kind: 11 },
-    glove: { color: 0x1d1e21, rough: 0.6, kind: 5 },
-    hand: { color: 0x26272a, rough: 0.6, kind: 12 }, // the glove itself: its panels and seams
+    black: { color: 0x232428, rough: 0.86, kind: 11 },
+    glove: { color: 0x25262a, rough: 0.6, kind: 5 },
+    hand: { color: 0x303136, rough: 0.6, kind: 12 }, // the glove itself: its panels and seams
     palm: { color: 0x4b4d50, rough: 0.72, kind: 5 },
     helmet: { color: 0xf3f6f9, rough: 0.35, kind: 6, coat: 1, as: 'helmet' },
     visor: { color: 0x05070a, rough: 0.04, kind: 7 },
-    webbing: { color: 0x1a1b1e, rough: 0.8, kind: 2 },
+    webbing: { color: 0x2a2b2f, rough: 0.8, kind: 2 },
     loop: { color: 0x8d2f28, rough: 0.75, kind: 2 }, // the hang loop and the parachute handle
     alloy: { color: 0xc4c8cc, rough: 0.34, metal: 1, kind: 9 },
     dark: { color: 0x2b2d31, rough: 0.38, metal: 0.8, kind: 9 }, // black anodised
     steel: { color: 0xb9bbbd, rough: 0.24, metal: 1, kind: 0 },
     carbon: { color: 0x2a2b2e, rough: 0.42, metal: 0.55, kind: 3, coat: 1 },
-    grip: { color: 0x1c1c1e, rough: 0.9, kind: 8 },
-    plastic: { color: 0x1b1c1f, rough: 0.5, kind: 0 },
-    rubber: { color: 0x101113, rough: 0.72, kind: 0 },
+    grip: { color: 0x252527, rough: 0.9, kind: 8 },
+    plastic: { color: 0x232428, rough: 0.5, kind: 0 },
+    rubber: { color: 0x18191b, rough: 0.72, kind: 0 },
     white: { color: 0xe6e8ea, rough: 0.4, kind: 0 },
     screen: { color: 0xffffff, rough: 0.35, kind: 10, coat: 1 },
     sole: { color: 0x5b5a56, rough: 0.85, kind: 0 },
     boot: { color: 0x2c2b2a, rough: 0.7, kind: 5 },
     brass: { color: 0x9a7b3e, rough: 0.35, metal: 1, kind: 0 },
-    cone: { color: 0xdfe3e6, rough: 0.42, kind: 0, coat: 0.5, as: 'le' }, // the nose cone
+    cone: { color: 0xdfe3e6, rough: 0.36, kind: 13, coat: 0.5, as: 'le' }, // the nose cone
     pocket: { color: 0x1b2a45, rough: 0.75, kind: 11, as: 'te' }, // the cloth round the keel
     tint: { color: 0x808890, rough: 0.35, metal: 0.9, kind: 9 } // anodised in the scheme's colour (set by paint)
   };
@@ -184,38 +184,45 @@ void swGear(inout vec3 c) {
   if (kind == 1) { // flying suit: a seam under the arm, a coloured panel along the outside, a patch on the elbow; wrinkles and weave
     vec2 m = vec2(uv.x * 0.32, uv.y); float fx = f.x > 0.4 ? px : f.x * 0.32;
     vec4 w = texture2D(tCloth, m * vec2(3.1, 2.2)), w2 = texture2D(tCloth, m.yx * vec2(2.1, 2.6) + 0.4);
-    float a = abs(fract(uv.x + 0.25) - 0.5), panel = swStripe(a, 0.055, f.x > 0.4 ? 0.02 : f.x);
+    float a = abs(fract(uv.x + 0.25) - 0.5), panel = swStripe(a, 0.055, f.x > 0.4 ? 0.02 : f.x) * smoothstep(0.051, 0.053, uv.y);
     c = mix(c, uPaint[${slot.accent}] * 0.8, panel);
     float edge = (a - 0.055) * 0.32, s = swStitch(vec2(uv.y, abs(edge) - 0.0035), vec2(f.y, fx));
     float under = (abs(fract(uv.x - 0.25) - 0.5)) * 0.32; s = max(s, swStitch(vec2(uv.y, under - 0.004), vec2(f.y, fx)));
-    s *= smoothstep(0.044, 0.05, uv.y); c = mix(c, vec3(0.16), s * 0.5);
-    swH = w.r * 0.0014 + w2.g * 0.0042 - smoothstep(0.044, 0.05, uv.y) * (0.0012 * swStripe(edge, 0.0012, fx) + 0.0010 * swStripe(under, 0.0012, fx)) + s * 0.0003;
+    float arm = uv.y - 0.052; s = max(s * smoothstep(0.052, 0.054, uv.y), swStitch(vec2(uv.x * 0.4, arm - 0.004), vec2(fx, f.y)) * step(0.0, uv.y)); c = mix(c, vec3(0.16), s * 0.5); // arm: the seam where the sleeve is set in
+    swH = w.r * 0.0014 + w2.g * 0.0042 - smoothstep(0.044, 0.05, uv.y) * (0.0012 * swStripe(edge, 0.0012, fx) + 0.0010 * swStripe(under, 0.0012, fx)) - 0.0016 * swStripe(arm, 0.0016, f.y) + s * 0.0003; c *= 1.0 - 0.35 * swStripe(arm, 0.0010, f.y);
     vec4 t = texture2D(tCloth, m * 11.0); swH += t.b * 0.00012 * near; c *= (0.68 + 0.3 * w.r + 0.24 * w2.g) * (1.0 + 0.14 * (t.b - 0.5) * near); swSheen = 0.45; swGloss = 0.4;
   } else if (kind == 2) { // webbing: ribs across, thicker edges, a line of stitches
     float rib = cos(uv.y * 6.2832 / 0.0021 + 2.4 * abs(fract(uv.x * 1.0 / 0.012) - 0.5)), k = smoothstep(0.0016, 0.0005, f.y);
     swH = rib * 0.00022 * k; c *= 0.86 + 0.18 * rib * k; swSheen = 0.35; swGloss = 0.6;
   } else if (kind == 3) { // carbon twill under lacquer
     vec2 t = uv / 0.0021, q = floor(t), g = fract(t) - 0.5; float over = step(mod(q.x + q.y, 4.0), 1.5), k = smoothstep(0.0016, 0.0005, max(f.x, f.y));
-    swH = (over > 0.5 ? cos(g.x * 3.1416) : cos(g.y * 3.1416)) * 0.00016 * k; c *= mix(0.85, mix(0.55, 1.15, over), k);
+    swH = (over > 0.5 ? cos(g.x * 3.1416) : cos(g.y * 3.1416)) * 0.00009 * k; c *= mix(0.85, mix(0.55, 1.15, over), k);
     swRough = mix(0.5, 0.36, over * k);
   } else if (kind == 4) { // the harness: its picture says which colour; stitches and seams from its height
     vec3 m = texture2D(tPod, uv).rgb, h = texture2D(tPodMore, uv).rgb; vec2 q = vec2(uv.x * 1.0, uv.y * 1.5);
-    c = mix(c, uPaint[${slot.accent}], m.r); c = mix(c, vec3(0.022, 0.023, 0.026), m.g); c = mix(c, vec3(0.62, 0.64, 0.66), m.b);
+    c = mix(c, uPaint[${slot.accent}], m.r); c = mix(c, vec3(0.028, 0.029, 0.033), m.g); c = mix(c, vec3(0.62, 0.64, 0.66), m.b);
     vec4 w = texture2D(tCloth, q * vec2(1.2, 0.8)), t = texture2D(tCloth, q * 9.0);
     swH = (h.r - 0.5) * mix(0.007, 0.0025, smoothstep(0.0010, 0.0028, px)) + w.g * 0.0016 * (1.0 - m.g * 0.5) + w.r * 0.0004 + t.b * 0.00012 * near; swRough = mix(made.x, 0.88, m.g) + (h.g - 0.5) * 0.4;
     c *= 0.86 + 0.12 * w.r + 0.08 * w.g + 0.10 * (t.b - 0.5) * near; swSheen = 0.3; swGloss = 0.45;
   } else if (kind == 5) { // leather
     vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3) * sure; float k = smoothstep(0.0009, 0.0003, px) * sure;
     swH = g.a * 0.00022 * k + w.r * 0.0007; c *= 0.82 + 0.25 * mix(0.7, g.a, k) + 0.25 * (w.r - 0.5); swRough = made.x + 0.1 * (0.6 - g.a) * k; swSheen = 0.2;
+    if (slot == ${slot.glove}) { // the cuff: a bound edge with two rows of stitches, ribs where it bends
+      float flex = smoothstep(0.044, 0.047, uv.y) * smoothstep(0.069, 0.066, uv.y) * smoothstep(0.0024, 0.0010, f.y), rib = 0.5 + 0.5 * cos((uv.y - 0.0565) * 6.2832 / 0.0062), edge = smoothstep(0.0835, 0.0845, uv.y), s = max(swStitch(vec2(uv.x, uv.y - 0.0795), f), swStitch(vec2(uv.x, uv.y - 0.0735), f));
+      swH += flex * rib * 0.0013 + edge * 0.0009 + s * 0.0002; c *= mix(1.0, 0.7 + 0.45 * rib, flex); c = mix(c, vec3(0.055, 0.057, 0.062), edge); c = mix(c, vec3(0.30), s * 0.6); }
   } else if (kind == 12) { // a glove. uv.x: m across the hand, to the little finger; uv.y: 0 the knuckles, -1 -2 the joints, -3 the tips, +1 the wrist
     vec3 nr = normalize(vRestN); float y = uv.y, back = smoothstep(0.1, 0.45, dot(nr.yz, normalize(mix(normalize(vRest.yz + 1e-5), vec2(0.76, -0.65), smoothstep(-0.1, 0.25, y))))), fx = max(f.x, 1e-5);
-    vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3) * sure, t = texture2D(tCloth, flat_ * 14.0); float k = smoothstep(0.0009, 0.0003, px) * sure, grain = g.a, sew = 0.0;
+    vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3) * sure, t_ = texture2D(tCloth, flat_ * 14.0); float k = smoothstep(0.0009, 0.0003, px) * sure, grain = g.a, sew = 0.0;
     swH = w.r * 0.0008; c *= 0.85 + 0.3 * (w.r - 0.3); vec3 grey = vec3(0.115, 0.122, 0.135);
-    if (y < -0.12) { float mid = (fract(uv.x / 0.0214) - 0.5) * 0.0214, j = fract(-y), m = min(j, 1.0 - j) * 0.028; // m from the middle of the finger, from the nearest joint
+    if (y > 1.9) { float x = uv.x + 0.1, t = y - 2.0, over = smoothstep(0.1, 0.5, dot(nr.yz, normalize(vRest.yz + 1e-5))); // the thumb: two pads, creases at its joints, a seam down each side
+      float m = min(abs(t - 0.62), abs(t - 0.30)) * 0.10, pad = smoothstep(0.0036, 0.0052, m) * smoothstep(0.0076, 0.0062, abs(x)) * over * smoothstep(0.24, 0.3, t);
+      swH += pad * 0.0010 - 0.0007 * (swStripe(m, 0.0005, px) + swStripe(m - 0.0024, 0.0005, px)); c = mix(c, grey * (0.9 + 0.5 * (t_.b - 0.5) * k), pad * 0.8);
+      sew = swStitch(vec2(t * 0.10, abs(x) - 0.0085), vec2(px)); back = max(over, 0.45);
+    } else if (y < -0.12) { float mid = (fract(uv.x / 0.0214) - 0.5) * 0.0214, j = fract(-y), m = min(j, 1.0 - j) * 0.028; // m from the middle of the finger, from the nearest joint
       float pad = smoothstep(0.0036, 0.0052, m) * smoothstep(0.0078, 0.0064, abs(mid)) * back; swH += pad * 0.0009; c = mix(c, c * 1.35 + 0.004, pad);
       swH -= 0.0006 * back * (swStripe(m, 0.0004, px) + swStripe(m - 0.0021, 0.0004, px)); sew = swStitch(vec2(y * 0.028, abs(mid) - 0.0086), vec2(px)) * back * 0.7;
     } else { float m = y * 0.075, in_ = min(min(m - 0.006, 0.062 - m), 0.0345 - 0.16 * m - abs(uv.x)); // m inside the panel on the back of the hand
-      float panel = smoothstep(-px, px, in_) * back, rim = swStripe(in_, 0.0011, px) * back; c = mix(c, grey * (0.8 + 0.5 * (t.b - 0.5) * k), panel); grain = mix(grain, 0.7, panel); swH += t.b * 0.00012 * k * panel;
+      float panel = smoothstep(-px, px, in_) * back, rim = swStripe(in_, 0.0011, px) * back; c = mix(c, grey * (0.8 + 0.5 * (t_.b - 0.5) * k), panel); grain = mix(grain, 0.7, panel); swH += t_.b * 0.00012 * k * panel;
       c = mix(c, uPaint[${slot.accent}] * 0.9, rim); swH += 0.0007 * smoothstep(0.0, 0.0012, in_) * back; sew = swStitch(vec2(m + uv.x, in_ - 0.0034), vec2(px)) * back;
       float bar = min(min(m - 0.016, 0.036 - m), 0.021 - abs(uv.x)), rib = 0.5 + 0.5 * cos(m * 6.2832 / 0.0055) * smoothstep(0.0022, 0.0009, px); // a ribbed guard over the knuckles
       float guard = smoothstep(-px, px, bar) * back; c = mix(c, vec3(0.016), guard); swH += guard * (0.0010 + 0.0007 * rib); sew *= 1.0 - guard; }
@@ -239,6 +246,10 @@ void swGear(inout vec3 c) {
   else if (kind == 11) { vec4 t = texture2D(tCloth, flat_ * 11.0); vec3 k = an * an * an; k /= k.x + k.y + k.z;
     vec4 w = texture2D(tCloth, vRest.zy * 2.6) * k.x + texture2D(tCloth, vRest.xz * 2.6 + 0.3) * k.y + texture2D(tCloth, vRest.xy * 2.6 + 0.6) * k.z; float fold = w.g; near *= sure;
     swH = w.r * 0.0008 + fold * 0.0036 + t.b * 0.00012 * near; c *= (0.68 + 0.3 * w.r + 0.24 * fold) * (1.0 + 0.14 * (t.b - 0.5) * near); swSheen = 0.4; swGloss = 0.4; }
+  else if (kind == 13) { // the nose cone: film cloth like the front edge of the sail, a hem with two rows of stitches
+    vec2 q = 1.0 - abs(uv - 0.5) * 2.0; float rim = min(q.y * 0.10, q.x * 0.17); vec4 w = texture2D(tCloth, vRest.xz * vec2(2.2, 3.4));
+    float s = max(swStitch(vec2(vRest.x, rim - 0.0045), vec2(px)), swStitch(vec2(vRest.x, rim - 0.0125), vec2(px)));
+    swH = w.g * 0.0028 + w.r * 0.0010 + 0.0009 * smoothstep(0.016, 0.0145, rim) + s * 0.0002; c *= (0.54 + 0.06 * w.g) * (1.0 - 0.10 * smoothstep(0.0155, 0.0145, rim)); c = mix(c, vec3(0.45), s * 0.5); }
   else { float g = texture2D(tGround, flat_ * 3.0).a; swRough = clamp(made.x * (0.85 + 0.35 * g), 0.05, 1.0); c *= 0.96 + 0.06 * g; }
 }
 `;
@@ -252,7 +263,7 @@ void swGear(inout vec3 c) {
   // What stands between the craft and the sun out in the world (a cliff, trees): looked up FAR m toward the sun, so that the craft's own coarse shadow is not in it.
   const CLEAR = C.shadowmap_vertex.replace('shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias', 'uSunD * 14.0');
   if (hit < 0 || !CLEAR.includes('uSunD')) console.error('craft-gear.js: three.js changed its light pieces');
-  const VERT_PARS = `attribute vec3 aBone; attribute vec2 aWhat; uniform mat4 uBones[${BONES}]; uniform vec3 uSunD;
+  const VERT_PARS = `attribute vec3 aBone; attribute vec2 aWhat; uniform mat4 uBones[${BONES}]; uniform vec3 uSunD; uniform float uThin;
 varying vec3 vRest; varying vec3 vRestN; varying vec3 vCraft; varying vec2 vWhat; varying vec2 vGuv;
 `,
     SKIN = 'mat4 swB = uBones[int(aBone.x + 0.5)] * (1.0 - aBone.z) + uBones[int(aBone.y + 0.5)] * aBone.z;';
@@ -277,6 +288,8 @@ ${LIT}`
   }
   const UNDER = `
     float under = swSail(vCraft, normalize(vec3(swNG.x * 0.35, 1.0, swNG.z * 0.35)), 0.55).x * smoothstep(-0.55, 0.75, swNG.y) * 0.9; // the sail instead of the sky
+    vec3 round = swAround(uCamM * normal, 0.72) * PI; // the sky and the country on this side: brighter toward the sun's haze and the horizon, dark from below
+    irradiance = mix(irradiance, round, 0.8);
     vec3 lit = swSailColor(vec2(vCraft.x / uWing.x, 0.5), 1.2); irradiance = mix(irradiance, mix(vec3(dot(lit, vec3(0.3, 0.6, 0.1))), lit, 0.6) * PI, under);`;
 
   // A craft's own values: made once for each craft that is drawn this way.
@@ -303,6 +316,7 @@ ${LIT}`
       tScreen: T.screen
     };
   }
+  const THIN = { value: 0 }; // 0.45 of a pixel 1 m away (m)
   // The scheme's colours on the gear (sc: glider-model.js SCHEMES).
   function paint(V, sc) {
     NAMES.forEach((n, i) => {
@@ -321,14 +335,16 @@ ${LIT}`
     m.extensions = { derivatives: true };
     m.swUltra = true;
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, V, { uBones, tGround: { value: X.tex.ground } });
+      Object.assign(sh.uniforms, V, { uBones, uThin: THIN, tGround: { value: X.tex.ground } });
       sh.vertexShader =
         VERT_PARS +
         sh.vertexShader
           .replace('#include <beginnormal_vertex>', `${SKIN}\n  vec3 objectNormal = normalize(mat3(swB) * normal);`)
           .replace(
             '#include <begin_vertex>',
-            'vec3 transformed = (swB * vec4(position, 1.0)).xyz; vCraft = transformed; vRest = position; vRestN = normal; vWhat = aWhat; vGuv = uv;'
+            'vec3 transformed = (swB * vec4(position, 1.0)).xyz; vCraft = transformed; vRest = position; vRestN = normal; vWhat = aWhat; vGuv = uv;\n' +
+              // from a chase camera a tube or a strap is under two pixels wide and would break up into dashes: there everything is a little thicker
+              '  float swAway = -(modelViewMatrix * vec4(transformed, 1.0)).z; transformed += objectNormal * min(uThin * swAway * smoothstep(4.0, 12.0, swAway), 0.010);'
           )
           .replace('#include <shadowmap_vertex>', CLEAR);
       sh.fragmentShader = lightUp(
@@ -489,12 +505,17 @@ void main() { ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * (swB * 
     aim,
     frame(root) {
       drawAround(X.SHARED.uTime.value);
+      THIN.value = (0.9 * Math.tan((E.camera.fov * Math.PI) / 360)) / Math.max(1, X.targets() ? X.targets().h : 1080);
       const away = _v.setFromMatrixPosition(E.camera.matrixWorld).distanceTo(root.position) > SHADE.far;
       if (!shade.target || !away || ++shade.n % SHADE.skip === 0) drawShade(root);
     },
     // Max is off: give the large pictures back.
     free() {
-      if (env) env.dispose();
+      if (env) {
+        env.dispose();
+        envPass.dispose();
+      }
+      for (const t of [T.pod, T.podMore, T.screen]) if (t.value) t.value.dispose(); // (they are sent again when Max comes back)
       if (shade.target) {
         shade.target.depthTexture.dispose();
         shade.target.dispose();
