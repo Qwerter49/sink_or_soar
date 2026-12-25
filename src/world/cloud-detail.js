@@ -7,9 +7,10 @@
    Real cumulus always stand on working lift; what this file adds never does, and the other pilots and the birds do not see it.
    How it all fits together, what it costs and how to tune it: docs/CLOUDS.md. The drawing itself: src/render/cloud-puffs.js.
 
-   Three versions, picked by the graphics level (see LEVELS):
+   Four versions, picked by the graphics level (see LEVELS):
      ultra   PC Ultra. The wisps and the low cloud. Its cumulus are volumetric already, close up and from inside (render/ultra/clouds.js), so the
              small puffs and the white-out would only draw them twice.
+     max     PC Max. As ultra, and the tiny low cumulus are volumetric too (render/ultra/clouds-max.js draws what is put into its low).
      full    PC High. Everything above.
      light   phones and PC Low. A few plain wisps and tiny low cumulus; the big cumulus stay as the worlds draw them.
    Uses: util/util.js, render/cloud-puffs.js, render/cloud-shade.js, world/engine-world.js, render/gfx.js (all at load); sim/wind.js (in flight), THREE.
@@ -51,6 +52,8 @@
     }
   };
   LEVELS.ultra = { ...LEVELS.full, near: null, white: false };
+  // solid: the scraps at cloud base and the tiny low cumulus are volumetric too, and torn cloud hangs under the cumulus anyway (render/ultra/clouds-max.js)
+  LEVELS.max = { ...LEVELS.ultra, solid: true, under: null, base: { ...LEVELS.full.base, chance: 0.4, len: [120, 420] } };
   const KIDS = 7, // the most small puffs drawn for each big one of a cumulus
     ROLL = [40, 15], // m: how far the base of a cumulus rolls up and down, in waves of about 400 and 140 m
     LAYERS = 6.5, // about how many small puffs lie behind each other in the middle of a cumulus: more looks fuller and costs more
@@ -353,6 +356,7 @@
       if (near <= 0) return;
       const under = q(6) * q(6), // most of them close to base, a few well under it
         len = lerp(...long, q(7) * q(8)) * (0.8 + 0.4 * life);
+      if (level.solid) return SW.ultra.clouds.scrap(x, z, len * 0.5, lerp(60, 130, q(9)), near * life * lerp(0.6, 0.95, q(12)));
       addShred(
         x,
         b + top - deep * under,
@@ -455,7 +459,8 @@
     const V = meanWind(lowBase),
       vx = V.x,
       vz = V.z;
-    const thin = amount * lerp(0.5, 1, X.detail);
+    const thin = amount * lerp(0.5, 1, X.detail),
+      solid = level.solid ? SW.ultra.clouds.low : null;
     squares(level.low, thin, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
         x0 = (i + q(4)) * level.low.cell,
@@ -475,6 +480,10 @@
           size = wide * lerp(0.62, 0.36, p / n) * (0.8 + 0.4 * q(30 + p)),
           heap = n > 4 ? 0.3 : 0.1, // (few puffs lie side by side; many can stand on one another)
           rise = size * 0.24 + wide * heap * q(40 + p) * (1 - p / n);
+        if (solid) {
+          solid.put(x + out * Math.cos(a), z + out * Math.sin(a) * 0.8, size * 0.62, size * lerp(0.45, 0.95, q(40 + p)) * lerp(1.0, 0.45, p / n), near * life);
+          continue;
+        }
         layer.put(
           x + out * Math.cos(a),
           base + rise,
@@ -494,7 +503,7 @@
           1
         );
       }
-      addShred(x + wide * 0.4, base - 8, z, wide * 0.9, wide * 0.24, q(12) * 6.28, 1, near * life * 0.5, 0.7, q, null, 1);
+      if (!solid) addShred(x + wide * 0.4, base - 8, z, wide * 0.9, wide * 0.24, q(12) * 6.28, 1, near * life * 0.5, 0.7, q, null, 1);
     });
     /* Fog and shreds come in banks a kilometre or two long with clear air between them, not evenly spread: bank() is 0 between the banks and
        1 inside one. The more low cloud the flight has, the wider the banks. */
@@ -600,13 +609,14 @@
   // The version for this graphics level, or the one picked on the DEV screen.
   const wanted = () => {
     const look = X.pick.look !== 'auto' ? X.pick.look : SW.gfx.quality === 'high' ? 'full' : 'light';
-    return look === 'full' && SW.ultra && SW.ultra.on ? 'ultra' : look;
+    return look === 'full' && SW.ultra && SW.ultra.on ? (SW.ultra.max ? 'max' : 'ultra') : look;
   };
   let clock = 0;
   X.frame = () => {
     const w = E.world,
       off = !w || !w.cloudBase || !scene.fog.density; // (the flight analysis switches the haze off: it shows the plain sky)
     setLevel(wanted());
+    if (SW.ultra && SW.ultra.max) SW.ultra.clouds.startSmall(lowBase); // (also on a flight or a DEV screen level without any, or the last ones would stay)
     E.puffNear.value.set(...(!off && level && level.near ? level.near : [-2, -1]));
     if (layer) layer.mesh.visible = false;
     sheet.visible = false;
@@ -623,6 +633,7 @@
     const low = X.pick.low === 'auto' ? X.low : X.pick.low;
     amount = LOW_K[low];
     if (w.lowCloud) lowBase = lerp(w.lowCloud.base[0], w.lowCloud.base[1], hash(X.salt, 91));
+    if (level.solid) SW.ultra.clouds.low.base = lowBase;
     if (level.fine) guard();
     layer.start();
     const inside = (X.inside = level.near ? addCumulus() : 0);

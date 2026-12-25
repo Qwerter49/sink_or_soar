@@ -16,6 +16,7 @@
      fibres fades in between the CLOSE distances, so a cloud shows more detail the nearer you get.
    - Its light is worked out once by cloud-detail.js (how much cloud the sun shines through to reach it); the surface direction then adds
      the light and shade of the single billows.
+   On Max (the shader's MAX as well) fog is smoother and thins out over a longer way before it meets the ground or a tree.
    The plain version (fine = false: phones and PC Low) leaves out the fibres and the billows' light: one texture read a pixel instead of three. */
 (function () {
   'use strict';
@@ -163,6 +164,7 @@ uniform vec3 uSun; uniform vec3 uFog; // uFog: density, and the distances (m) be
 varying vec2 vP; varying vec2 vTile; varying vec4 vLook; varying vec3 vWorld; varying vec4 vGround; varying vec3 vSun; varying vec3 vFar;
 #ifdef ULTRA
   varying float vZ; // distance along the view (m)
+  varying float vDim; // Max: how dark it is in a big cloud's shade, where the sky's light is missing too, 0..1
   //HIDE
 #endif
 #include <common>
@@ -197,7 +199,8 @@ void main() {
   #ifdef ULTRA
     vZ = -mvPosition.z;
     vLook.x *= swClear(cameraPosition, mix(iPos.xyz, vWorld, 0.5));
-    vLook.y *= 1.0 - 0.7 * swUnder(iPos.xyz, uSun);
+    float under = swUnder(iPos.xyz, uSun); vLook.y *= 1.0 - 0.7 * under;
+    vDim = 1.0 - 0.5 * under * smoothstep(uMap.w - 420.0, uMap.w - 60.0, iPos.y);
   #endif
   #include <logdepthbuf_vertex>
 }`;
@@ -206,7 +209,7 @@ uniform sampler2D tShape; uniform sampler2D tFibre; uniform float uTime;
 uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uBlush; uniform vec3 uHaze; uniform vec3 uSun;
 varying vec2 vP; varying vec2 vTile; varying vec4 vLook; varying vec3 vWorld; varying vec4 vGround; varying vec3 vSun; varying vec3 vFar;
 #ifdef ULTRA
-  uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx; varying float vZ;
+  uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx; varying float vZ; varying float vDim;
   //AIR
 #endif
 #include <common>
@@ -224,9 +227,12 @@ void main() {
     vec3 fib = texture2D(tFibre, q * 0.5).rgb;
     p = clamp(p + (fib.rb - 0.5) * (vGround.z > 0.5 && vGround.z < 1.5 ? 0.07 : 0.2), -0.496, 0.496);
   #endif
-  #ifdef ULTRA
+  #ifdef MAX
+    // (which copy of the shape is told by the puff's size on the screen: left to the chip, the fibres' bends make it jump from pixel to pixel)
+    vec4 shape = textureLod(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5), clamp(log2(max(length(dFdx(vP)), length(dFdy(vP))) * TILE_PX), 0.0, 3.0) + (vGround.z > 0.5 ? SOFT : 1.6));
+  #elif defined(ULTRA)
     // (a softer copy of the shape, or its outline looks cut out with scissors against the volumetric clouds; wisps the softest)
-    vec4 shape = texture2D(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5), vGround.z > 0.5 ? 2.2 : 1.6);
+    vec4 shape = texture2D(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5), vGround.z > 0.5 ? SOFT : 1.6);
   #else
     vec4 shape = texture2D(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5));
   #endif
@@ -240,6 +246,9 @@ void main() {
     float fluff = (tear - 0.42) * 2.2;
     float torn = vGround.z > 1.5 ? 0.45 : 0.62;
     #ifdef ULTRA
+      #ifdef MAX
+        if (vGround.z > 1.5) torn = 0.2;
+      #endif
       if (vGround.z > 0.5 && vGround.z < 1.5) torn = 0.4; // (a wisp torn as hard as on High looks like splinters in the bright picture)
     #endif
     thick -= (fluff + 0.25) * (1.0 - thick) * torn;
@@ -251,12 +260,19 @@ void main() {
   if (vLook.z > -1000.0) a *= smoothstep(-34.0, 26.0, vWorld.y - vLook.z + 40.0 * (thick - 0.5)); // the flat, slightly ragged base
   if (vGround.x > -1000.0) a *= smoothstep(-6.0, 26.0, vWorld.y - vGround.x); // no hard line where a puff meets the ground
   #ifdef ULTRA
-    a *= smoothstep(0.0, 18.0, room);
+    #ifdef MAX
+      a *= smoothstep(0.0, vGround.z > 1.5 ? 60.0 : 24.0, room) * (vGround.z > 1.5 ? 0.85 : 1.0);
+    #else
+      a *= smoothstep(0.0, 18.0, room);
+    #endif
     a *= vGround.z > 0.5 ? 0.62 * smoothstep(0.0, 0.9, a) : smoothstep(0.0, 0.35, a); // softer: the bright picture shows thin edges more
   #endif
   if (a < 0.004) discard;
   light = clamp(light, 0.0, 1.0);
   vec3 col = mix(uShade, uLit, light) + uBlush * 4.0 * light * (1.0 - light);
+  #ifdef MAX
+    col *= vDim;
+  #endif
   #ifdef FINE
     // Looking toward the sun, thin edges glow.
     float toward = max(0.0, dot(normalize(vWorld - cameraPosition), uSun));
@@ -311,10 +327,12 @@ void main() {
     });
     const mesh = new THREE.Mesh(geo, mat);
     // Ultra on or off: another shader, other colours, and a layer of its own that render/ultra/post.js draws last.
-    let ultra = false;
-    function setUltra(on) {
-      if (on === ultra) return;
+    let ultra = false,
+      best = false; // Max
+    function setUltra(on, max) {
+      if (on === ultra && max === best) return;
       ultra = on;
+      best = max;
       const G = SW.ultra;
       if (on) {
         const { uAir, uSunD, uSunC } = G.SHARED;
@@ -322,13 +340,18 @@ void main() {
         mat.vertexShader = VERT.replace('//HIDE', () => G.clouds.HIDE_GLSL);
         mat.fragmentShader = FRAG.replace('//AIR', () => G.GLSL);
         mat.defines.ULTRA = 1;
+        mat.defines.SOFT = '2.2'; // (how much softer a copy of the shape wisps and fog use)
+        if (max) Object.assign(mat.defines, { MAX: 1, TILE_PX: TILES.fine.toFixed(1) });
+        else delete mat.defines.MAX;
       } else {
         mat.vertexShader = VERT;
         mat.fragmentShader = FRAG;
         delete mat.defines.ULTRA;
+        delete mat.defines.MAX;
       }
       uniforms.uLit.value.set(...(on ? ULTRA.LIT : LIT));
       uniforms.uShade.value.set(...(on ? ULTRA.SHADE : SHADE));
+      uniforms.uBlush.value.set(...(max ? [0, 0, 0] : BLUSH));
       mat.depthTest = !on;
       mat.needsUpdate = true;
       mesh.layers.set(on ? G.small.layer : 0);
@@ -369,7 +392,7 @@ void main() {
     }
     /* Sorts the puffs from far to near and hands them to the graphics chip. */
     function finish(camera, time, sun, haze, fog) {
-      setUltra(!!(SW.ultra && SW.ultra.on));
+      setUltra(!!(SW.ultra && SW.ultra.on), !!(SW.ultra && SW.ultra.max));
       mesh.visible = n > 0;
       geo.instanceCount = n;
       if (!n) return;

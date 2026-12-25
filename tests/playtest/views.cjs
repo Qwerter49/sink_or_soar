@@ -2,8 +2,11 @@
    Run (from anywhere; no window opens):
      node tests/playtest/views.cjs <picture folder> [--level max|ultra|high|low] [--views bar,grass,base] [--time] [--size 1920x1080]
                                    [--world lookout|hensons] [--root <game folder>] [--glider rx|sport|falcon]
+                                   [--passes] [--fly] [--set "code"]
    Without --views: all of them (gfx-rig.js, VIEWS). With --time it prints, for each view at full resolution, ms for a whole picture, of the
    graphics chip and of the processor. 60 frames a second leave 16.7 for each of the last two. Only one run measures at a time: the others wait.
+   --passes prints the ms of every full-screen pass; --fly takes a second picture (<view>-fly) after 40 frames of the camera flying and
+   turning; --set runs a line of code in the page before the views.
    Prints every error of the page, shader errors too, and ends with code 1 when there was one.
    Uses: browser.cjs, gfx-rig.js. */
 'use strict';
@@ -17,7 +20,7 @@ const out = words[0],
   level = opt('level', 'max'),
   root = opt('root', path.join(__dirname, '../..')),
   [width, height] = opt('size', '1920x1080').split('x').map(Number),
-  timed = words.includes('--time');
+  timed = words.includes('--time') || words.includes('--passes');
 
 // One measuring run at a time on this computer: a file that only one run can make.
 const LOCK = path.join(os.tmpdir(), 'sink-or-soar-timing.lock'),
@@ -67,6 +70,7 @@ async function main() {
       opt('world', 'lookout'),
       opt('glider', 'rx')
     );
+    if (opt('set')) await page.evaluate(opt('set') + '\n;1');
     for (const name of opt('views', names.join()).split(',')) {
       const picture = await page.call(async name => {
         RIG.view(name);
@@ -75,10 +79,18 @@ async function main() {
         return E.renderer.domElement.toDataURL('image/jpeg', 0.92);
       }, name);
       fs.writeFileSync(path.join(out, `${name}-${level}.jpg`), Buffer.from(picture.split(',')[1], 'base64'));
-      if (timed) {
+      if (words.includes('--time')) {
         const t = await page.call(() => RIG.time(0.7));
         console.log(`${name.padEnd(9)} whole ${t.frame}  graphics ${t.gpu}  processor ${t.cpu}`);
       } else console.log(name);
+      if (words.includes('--passes')) console.log((await page.call(() => RIG.passes())).map(([k, ms]) => `  ${k} ${ms}`).join('\n'));
+      if (words.includes('--fly')) {
+        const moved = await page.call(() => {
+          RIG.fly();
+          return E.renderer.domElement.toDataURL('image/jpeg', 0.92);
+        });
+        fs.writeFileSync(path.join(out, `${name}-fly-${level}.jpg`), Buffer.from(moved.split(',')[1], 'base64'));
+      }
     }
     const problems = [...page.errors, ...(await page.evaluate('[...new Set(PROBLEMS)]'))];
     if (problems.length) {
