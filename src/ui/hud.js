@@ -308,7 +308,8 @@ function updateGlare(dt) {
     glareT = 0.15;
     glareVis = facing > 0.6 ? clamp(E.sunVis(camera.position.x, camera.position.y, camera.position.z), 0, 1) : 0;
   }
-  const op = U.smooth(0.72, 0.97, facing) * glareVis;
+  // (Max draws the sun's glare itself, in the picture: render/ultra/lens.js)
+  const op = SW.ultra && SW.ultra.max ? 0 : U.smooth(0.72, 0.97, facing) * glareVis;
   glare.style.opacity = op.toFixed(3);
   if (op < 0.01) return;
   sunP.copy(camera.position).addScaledVector(SUN_DIR, 1000).project(camera);

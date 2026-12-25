@@ -32,6 +32,7 @@
     out = { value: new THREE.Vector2() }; // one pixel of the screen
   X.small = { layer: SMALL, uniforms: { tDepth: D.tDepth, uFar: D.uFar, uPx: px } }; // for render/cloud-puffs.js
   X.over = { layer: OVER, uniforms: { tDepth: D.tDepth, uFar: D.uFar, uPx: out } }; // for things drawn last, on the screen (dev/dev-tools.js)
+  X.view = { ...D, uPx: px }; // for passes of other files that read the depth picture (lens.js)
   X.scale = 1;
   X.exposure = 0.92;
 
@@ -62,11 +63,11 @@
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter
     });
-    s.samples = 4;
+    s.samples = X.max ? X.lens.SAMPLES : 4;
     s.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     T = { w, h, scene: s, mix: target(w, h), glow: [] };
     T.ao = target(w / 2, h / 2, { type: THREE.UnsignedByteType });
-    T.ao2 = target(w / 2, h / 2, { type: THREE.UnsignedByteType });
+    T.ao2 = target(X.max ? w : w / 2, X.max ? h : h / 2, { type: THREE.UnsignedByteType }); // (Max: contact.js)
     T.cloud = target(w / 2, h / 2);
     T.cloud2 = target(w / 2, h / 2);
     for (let i = 0; i < LEVELS; i++) T.glow.push(target(w >> (i + 1), h >> (i + 1)));
@@ -226,15 +227,20 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     const th = Math.tan((camera.fov * Math.PI) / 360);
     D.uTan.value.set(th * camera.aspect, th);
 
+    if (X.max) X.lens.before(T.w, T.h);
     r.setRenderTarget(T.scene);
     r.render(scene, camera);
+    if (X.max) X.lens.after();
     const run = (m, u, to) => {
       for (const k in u) m.uniforms[k].value = u[k];
       X.draw(m, to);
     };
     r.shadowMap.autoUpdate = false;
-    X.draw(M.ao, T.ao);
-    run(M.aoBlur, { t: T.ao.texture }, T.ao2);
+    if (X.max) X.contact.draw(T);
+    else {
+      X.draw(M.ao, T.ao);
+      run(M.aoBlur, { t: T.ao.texture }, T.ao2);
+    }
     X.draw(M.cloud, T.cloud);
     run(M.cloudBlur, { t: T.cloud.texture }, T.cloud2);
     run(M.mix, { tScene: T.scene.texture, tAO: T.ao2.texture, tCloud: T.cloud2.texture }, T.mix);
@@ -254,6 +260,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       r.autoClear = auto;
     };
     if (SW.cloudDetail && SW.cloudDetail.drawn) drawLayer(SMALL, T.mix);
+    if (X.max) X.lens.steady(T.mix);
     let from = T.mix;
     T.glow.forEach((g, i) => {
       M.down.uniforms.uS.value.set(1 / from.width, 1 / from.height);
@@ -264,7 +271,8 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       M.up.uniforms.uS.value.set(1 / T.glow[i].width, 1 / T.glow[i].height);
       run(M.up, { t: T.glow[i].texture }, T.glow[i - 1]);
     }
-    run(M.film, { t: T.mix.texture, tGlow: T.glow[0].texture, uExp: X.exposure }, null);
+    if (X.max) X.lens.develop(T.mix, T.glow[0], null);
+    else run(M.film, { t: T.mix.texture, tGlow: T.glow[0].texture, uExp: X.exposure }, null);
 
     drawLayer(OVER, null);
     r.shadowMap.autoUpdate = true;

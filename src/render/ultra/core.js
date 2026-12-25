@@ -7,6 +7,9 @@
      forest.js    trees and treetops made of leaves
      ground.js    ground, rock and building surfaces, grass
      craft.js     the glider's and pilot's materials
+     Max only: lens.js (a steady picture built up over frames, the meter, the film), sunlight.js (the glider's true shadow, the world's shadows,
+     light in the shade), farshade.js (the shadows of trees and houses farther off), contact.js (contact shading), around.js (what smooth things
+     mirror)
 
    The air. One formula gives the sky's colour and the haze over the ground, so the horizon has no seam. x is how much of the view the air
    along it fills, per colour: 1 - exp(-(blue scattering by the air + grey scattering by haze) x path). Air scatters blue most, so far hills

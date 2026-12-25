@@ -5,7 +5,7 @@
      await new Promise(r => document.head.append(Object.assign(document.createElement('script'), { src: 'tests/playtest/gfx-rig.js', onload: r })));
      RIG.start();            // hides the menu, picks a fixed sun (day 182, 1 pm) and weather, and builds the site again
      RIG.view('ridge');      // one of RIG.names. The ones for close by: bar, helmet, face, wing, grass, tree, cliff; for far off: base, down,
-                             // beside, valley
+                             // beside, valley; into the sun: glare
      await RIG.time();       // { frame, gpu, cpu, calls, tris }: ms for a whole picture, of the graphics chip, and of the page's draw calls
      await RIG.all();        // the times of every view
    gpu is null where the browser has no timer (Firefox, Safari).
@@ -94,6 +94,16 @@ window.RIG = (() => {
       hold(s.x, 1500, s.z - 900, E.SUN_DIR.x, E.SUN_DIR.z);
       const a = Math.atan2(E.SUN_DIR.z, E.SUN_DIR.x);
       return { at: v(S.pos.x - Math.cos(a) * 14, S.pos.y - 3, S.pos.z - Math.sin(a) * 14), to: v(S.pos.x, S.pos.y + 3, S.pos.z), fov: 75 };
+    },
+    // Into the sun, which is in the picture.
+    glare() {
+      const s = start(),
+        d = E.SUN_DIR,
+        a = Math.atan2(d.z, d.x);
+      hold(s.x + 200, E.gridH(s.x, s.z) + 60, s.z - 70, d.x, d.z);
+      const at = v(S.pos.x - Math.cos(a) * 12, S.pos.y - 2.5, S.pos.z - Math.sin(a) * 12),
+        up = Math.asin(d.y) * 0.62;
+      return { at, to: v(at.x + Math.cos(a) * 20, at.y + Math.tan(up) * 20, at.z + Math.sin(a) * 20), fov: 75 };
     },
     lz() {
       const q = lz();

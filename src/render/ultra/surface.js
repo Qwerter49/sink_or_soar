@@ -6,7 +6,7 @@
             sky it mirrors, thin: light shining through (cloth), own: the grain sits on the object (things that move), not on the place.
    X.dress(root, kindOf, worn) swaps every plain material under root and notes it in the list worn; X.undress(worn) puts them back.
    To change: KINDS.
-   Uses: render/ultra/core.js, textures.js, render/cloud-shade.js, THREE.
+   Uses: render/ultra/core.js, textures.js, around.js (Max), render/cloud-shade.js, THREE.
    Used by: render/ultra/ground.js (the world), render/ultra/craft.js (gliders).
 */
 (function () {
@@ -73,6 +73,8 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
             '#include <begin_vertex>\n  transformed.y += uFlap.x * (1.0 - uv.y) * (1.0 - uv.y) * sin(uTime * uFlap.y + position.x * 4.3 + position.z * 2.0);'
           );
       }
+      const mirrors = X.max && K.sky >= 0.5; // Max: smooth things mirror what is really round them (around.js)
+      Object.assign(sh.uniforms, X.around.U); // (on Ultra too: back on Max, three.js takes the shader it had and the values it made last)
       Object.assign(sh.uniforms, {
         tGround: { value: X.tex.ground },
         uKind: { value: new THREE.Vector4(K.grain, 1 / K.scale, K.stain, K.sky) },
@@ -94,6 +96,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
         `varying vec3 vMP; varying vec3 vMN; varying vec3 vMW; uniform sampler2D tGround; uniform vec4 uKind; uniform float uThin;\n` +
         X.BUMP_GLSL +
         X.NATURAL_GLSL +
+        (mirrors ? X.around.GLSL : '') +
         sh.fragmentShader
           .replace(
             '#include <color_fragment>',
@@ -122,7 +125,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
             '#include <aomap_fragment>',
             `#include <aomap_fragment>
   { vec3 v = normalize(vViewPosition), r = uCamM * reflect(-v, normal); float f = uKind.w * (0.045 + 0.955 * pow(1.0 - clamp(dot(v, normal), 0.0, 1.0), 5.0));
-    if (uAir.x > 0.5) { vec3 up = r.y > 0.0 ? swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) : vec3(0.05, 0.065, 0.03);
+    if (uAir.x > 0.5) { vec3 up = ${mirrors ? 'swAround(r, roughnessFactor)' : 'r.y > 0.0 ? swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) : vec3(0.05, 0.065, 0.03)'};
       reflectedLight.indirectSpecular += up * f * (1.0 - roughnessFactor * 0.7); }
 #if NUM_DIR_LIGHTS > 0
     if (uThin > 0.0) reflectedLight.directDiffuse += uThin * diffuseColor.rgb * directionalLights[0].color * max(0.0, -dot(normal, directionalLights[0].direction));
@@ -130,7 +133,8 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
   }`
           );
     };
-    X.own(m, 'sw-surface1' + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : ''));
+    // (every difference in the shader must be in its name, or three.js gives one kind the shader of another)
+    X.own(m, () => 'sw-surface1' + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : '') + (X.max && K.sky >= 0.5 ? 'm' : ''));
     return (by[kind] = SW.cloudShade.add(m));
   };
 
