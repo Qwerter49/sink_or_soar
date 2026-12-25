@@ -116,8 +116,13 @@ vec3 posAt(vec2 u) { float z = zAt(u); return vec3((u * 2.0 - 1.0) * uTan * z, -
       ),
       mix: X.pass(
         DEPTH +
-          `uniform sampler2D tScene; uniform sampler2D tAO; uniform sampler2D tCloud;
+          `uniform sampler2D tScene; uniform sampler2D tAO; uniform sampler2D tCloud; uniform sampler2D tMeta; uniform float uMaxClouds;
 void main() { vec3 c = texture2D(tScene, vUv).rgb; float z = zAt(vUv);
+  if (uMaxClouds > 0.5) { // Max: the clouds are there at full size (clouds-max.js); what is close by stands in front of them, in a little mist if the camera is in one
+    c *= mix(vec3(0.05, 0.06, 0.08), vec3(1.0), texture2D(tAO, vUv).r); vec4 q = texture2D(tCloud, vUv);
+    if (z < 90.0) { float thin = 0.0; for (int i = 0; i < 9; i++) thin += texture2D(tMeta, vUv + (vec2(i % 3, i / 3) - 1.0) * uPx * 7.0).g; thin = pow(clamp(thin / 9.0, 0.001, 1.0), z / 30.0);
+      q = mix(vec4(q.rgb / max(1.0 - q.a, 0.05) * (1.0 - thin), thin), q, smoothstep(70.0, 90.0, z)); }
+    gl_FragColor = vec4(min(max(c * q.a + q.rgb, 0.0), 200.0), 1.0); return; }
   // the half-size cloud picture: of the four nearest pixels, the ones at this pixel's distance, so no cloud bleeds over the glider's edges
   vec2 g = uPx * 2.0, f = fract(vUv / g - 0.5), o = (floor(vUv / g - 0.5) + 0.5) * g; vec4 k = vec4(0.0); float w = 0.0;
   for (int i = 0; i < 4; i++) { vec2 e = vec2(i == 1 || i == 3, i > 1), u = o + e * g; vec2 b = mix(1.0 - f, f, e);
@@ -125,7 +130,7 @@ void main() { vec3 c = texture2D(tScene, vUv).rgb; float z = zAt(vUv);
   if (z < 500.0) { k.a += 0.6; w += 0.6; } // (a wire or a sail's edge that the half-size picture missed: nothing in front of it)
   k /= w; c *= mix(vec3(0.05, 0.06, 0.08), vec3(1.0), texture2D(tAO, vUv).r);
   gl_FragColor = vec4(min(max(c * k.a + k.rgb, 0.0), 200.0), 1.0); }`,
-        { ...dz, tScene: { value: null }, tAO: { value: null }, tCloud: { value: null } }
+        { ...dz, tScene: { value: null }, tAO: { value: null }, tCloud: { value: null }, tMeta: { value: null }, uMaxClouds: { value: 0 } }
       ),
       down: X.pass(
         `uniform sampler2D t; uniform vec2 uS; uniform float uFirst; vec3 s(vec2 o) { vec3 c = texture2D(t, vUv + o * uS).rgb; return uFirst > 0.5 ? c / (1.0 + max(c.r, max(c.g, c.b)) * 0.15) : c; }
@@ -235,9 +240,22 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     r.shadowMap.autoUpdate = false;
     X.draw(M.ao, T.ao);
     run(M.aoBlur, { t: T.ao.texture }, T.ao2);
-    X.draw(M.cloud, T.cloud);
-    run(M.cloudBlur, { t: T.cloud.texture }, T.cloud2);
-    run(M.mix, { tScene: T.scene.texture, tAO: T.ao2.texture, tCloud: T.cloud2.texture }, T.mix);
+    const max = X.max && X.clouds.drawMax(D, T.w, T.h);
+    if (!max) {
+      X.draw(M.cloud, T.cloud);
+      run(M.cloudBlur, { t: T.cloud.texture }, T.cloud2);
+    }
+    run(
+      M.mix,
+      {
+        tScene: T.scene.texture,
+        tAO: T.ao2.texture,
+        tCloud: max ? max.sum : T.cloud2.texture,
+        tMeta: max ? max.meta : null,
+        uMaxClouds: max ? 1 : 0
+      },
+      T.mix
+    );
     // One more look at the scene, for one layer of it, over what is there.
     const drawLayer = (layer, to) => {
       const back = scene.background,

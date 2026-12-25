@@ -51,6 +51,7 @@
     }
   };
   LEVELS.ultra = { ...LEVELS.full, near: null, white: false };
+  LEVELS.max = { ...LEVELS.ultra, solid: true }; // solid: the tiny low cumulus are volumetric too (render/ultra/clouds-max.js)
   const KIDS = 7, // the most small puffs drawn for each big one of a cumulus
     ROLL = [40, 15], // m: how far the base of a cumulus rolls up and down, in waves of about 400 and 140 m
     LAYERS = 6.5, // about how many small puffs lie behind each other in the middle of a cumulus: more looks fuller and costs more
@@ -455,7 +456,9 @@
     const V = meanWind(lowBase),
       vx = V.x,
       vz = V.z;
-    const thin = amount * lerp(0.5, 1, X.detail);
+    const thin = amount * lerp(0.5, 1, X.detail),
+      solid = level.solid ? SW.ultra.clouds.low : null;
+    if (solid) solid.start(lowBase);
     squares(level.low, thin, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
         x0 = (i + q(4)) * level.low.cell,
@@ -475,6 +478,10 @@
           size = wide * lerp(0.62, 0.36, p / n) * (0.8 + 0.4 * q(30 + p)),
           heap = n > 4 ? 0.3 : 0.1, // (few puffs lie side by side; many can stand on one another)
           rise = size * 0.24 + wide * heap * q(40 + p) * (1 - p / n);
+        if (solid) {
+          solid.put(x + out * Math.cos(a), z + out * Math.sin(a) * 0.8, size * 0.62, size * lerp(0.4, 1, q(40 + p)) * lerp(1.1, 0.6, p / n), near * life);
+          continue;
+        }
         layer.put(
           x + out * Math.cos(a),
           base + rise,
@@ -494,7 +501,7 @@
           1
         );
       }
-      addShred(x + wide * 0.4, base - 8, z, wide * 0.9, wide * 0.24, q(12) * 6.28, 1, near * life * 0.5, 0.7, q, null, 1);
+      if (!solid) addShred(x + wide * 0.4, base - 8, z, wide * 0.9, wide * 0.24, q(12) * 6.28, 1, near * life * 0.5, 0.7, q, null, 1);
     });
     /* Fog and shreds come in banks a kilometre or two long with clear air between them, not evenly spread: bank() is 0 between the banks and
        1 inside one. The more low cloud the flight has, the wider the banks. */
@@ -600,7 +607,7 @@
   // The version for this graphics level, or the one picked on the DEV screen.
   const wanted = () => {
     const look = X.pick.look !== 'auto' ? X.pick.look : SW.gfx.quality === 'high' ? 'full' : 'light';
-    return look === 'full' && SW.ultra && SW.ultra.on ? 'ultra' : look;
+    return look === 'full' && SW.ultra && SW.ultra.on ? (SW.ultra.max ? 'max' : 'ultra') : look;
   };
   let clock = 0;
   X.frame = () => {

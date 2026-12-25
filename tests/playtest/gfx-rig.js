@@ -161,6 +161,36 @@ window.RIG = (() => {
       hold(x, base() + 130, z, E.SUN_DIR.z, -E.SUN_DIR.x);
       return { at: v(x + (x - c.x) * 0.02, base() + 134, z + (z - c.z) * 0.02), to: v(c.x, base() + 190, c.z), fov: 65 };
     },
+    // Clouds: one from 1.4 km off with the sun from the side, one against the sun from below, the ceiling from just under it, and inside one.
+    cumulus() {
+      const s = start(),
+        c = cloudBy(s.x, s.z - 900),
+        d = Math.hypot(E.SUN_DIR.x, E.SUN_DIR.z),
+        x = c.x + (E.SUN_DIR.z / d) * (c.r + 900),
+        z = c.z - (E.SUN_DIR.x / d) * (c.r + 900);
+      hold(x, base() - 40, z, c.x - x, c.z - z);
+      return { at: on(3, 1.5, -9), to: v(c.x, base() + 160, c.z), fov: 55 };
+    },
+    against() {
+      const s = start(),
+        c = cloudBy(s.x, s.z - 900),
+        up = 1100,
+        k = (base() + 420 - up) / E.SUN_DIR.y;
+      hold(c.x - E.SUN_DIR.x * k + 120, up, c.z - E.SUN_DIR.z * k + 120, 1, 0.2);
+      return { at: v(S.pos.x + 2, up - 4, S.pos.z + 6), to: v(S.pos.x + E.SUN_DIR.x * 9, up + 7, S.pos.z + E.SUN_DIR.z * 9 - 3), fov: 80 };
+    },
+    ceiling() {
+      const s = start(),
+        c = cloudBy(s.x, s.z - 900);
+      hold(c.x - 350, base() - 90, c.z + 250, 1, -0.6);
+      return { at: on(1.5, -1.5, -9), to: on(0, 3.5, 12), fov: 70 };
+    },
+    inside() {
+      const s = start(),
+        c = cloudBy(s.x, s.z - 900);
+      hold(c.x, base() + 90, c.z, 1, -0.6);
+      return { at: on(1.5, 1, -9), to: on(0, 0, 12), fov: 65 };
+    },
     valley() {
       const s = start();
       hold(s.x, 1000, s.z - 1200, -0.5, -1);
@@ -218,7 +248,15 @@ window.RIG = (() => {
   }
   function look(name) {
     camMode = 'chase';
+    // (the same thermals and clouds in every run: a new flight draws them from these two)
+    const random = Math.random,
+      now = Date.now;
+    Math.random = SW.util.makeRand(20261224);
+    Date.now = () => 1.7e12;
+    wind.t = 400;
     view = VIEWS[name]();
+    Math.random = random;
+    Date.now = now;
     RIG.now = name;
     for (let i = 0; i < 240; i++) {
       // let the streamed ground and forest round this place finish building
@@ -273,7 +311,7 @@ window.RIG = (() => {
     }
     return out;
   }
-  return { start: start0, view: look, time, all, names: Object.keys(VIEWS), hooked: false };
+  return { start: start0, view: look, time, all, camera: () => view, names: Object.keys(VIEWS), hooked: false };
 })();
 /* Which part of an Ultra picture costs what: the view's GPU ms with everything, then without each part in turn. */
 RIG.parts = async (seconds = 0.4) => {
@@ -298,4 +336,55 @@ RIG.parts = async (seconds = 0.4) => {
     on();
   }
   return out;
+};
+/* What each full-screen pass of an Ultra picture costs the graphics chip, ms (the middle of n pictures): [name, ms], in the order they are drawn.
+   Passes without a name count under their number in the picture. The scene itself is not in it. */
+RIG.passes = async (n = 40) => {
+  const X = SW.ultra,
+    gl = E.renderer.getContext(),
+    ext = gl.getExtension('EXT_disjoint_timer_query_webgl2'),
+    draw = X.draw,
+    px = new Uint8Array(4),
+    all = new Map();
+  let at = 0;
+  X.draw = (mat, target) => {
+    const q = gl.createQuery(),
+      name = mat.name || 'pass ' + at;
+    at++;
+    gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+    draw(mat, target);
+    gl.endQuery(ext.TIME_ELAPSED_EXT);
+    if (!all.has(name)) all.set(name, []);
+    all.get(name).push(q);
+  };
+  const fixed = X.fixed;
+  X.fixed = true;
+  for (let i = 0; i < n * 2; i++) {
+    if (i === n) all.clear(); // (the card comes up to speed)
+    at = 0;
+    SW.gfx.render();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+  }
+  X.draw = draw;
+  X.fixed = fixed;
+  await new Promise(r => setTimeout(r, 300));
+  const mid = a => +a.sort((x, y) => x - y)[a.length >> 1].toFixed(3);
+  return [...all].map(([k, qs]) => [k, mid(qs.map(q => gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6))]);
+};
+/* The view with the camera on the move, as in flight, for what a picture that builds up over several frames leaves behind (ghosts, smears):
+   side and ahead in m/s, turn in degrees a second, for n frames of 1/60 s. The last frame stays on the screen. */
+RIG.fly = (n = 40, { side = 12, ahead = 8, turn = 40 } = {}) => {
+  const c = RIG.camera(),
+    up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < n; i++) {
+    const to = c.to.clone().sub(c.at),
+      way = to.clone().setY(0).normalize(),
+      right = way.clone().cross(up),
+      step = way.multiplyScalar(ahead / 60).addScaledVector(right, side / 60);
+    to.applyAxisAngle(up, (-turn * Math.PI) / 180 / 60);
+    c.at.add(step);
+    c.to.copy(c.at).add(to);
+    SW.gfx.render();
+  }
 };
