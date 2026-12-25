@@ -26,7 +26,7 @@
     LAWN = 0.05, // m
     BLADE = 0.0042, // m wide
     HIGH = 90, // m over the ground: no grass is drawn from higher up
-    MIX = { stalk: 0.035, dead: 0.1, clover: 0.1, weed: 0.03, flower: 0.004 };
+    MIX = { stalk: 0.028, dead: 0.1, clover: 0.1, weed: 0.03, flower: 0.004 };
 
   const HEAD = [0, 0.45, 0.735, 0.79, 0.9]; // where the corners of a stalk with a seed head are
   /* ---------- One tile's shape ----------
@@ -150,7 +150,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   float px = d * 0.00115; // m: about one pixel there
   if (t < 1.5) {
     vec2 l = (ln + wind * t) * t * tall; transformed.xz += l; transformed.y += tall * t * (1.0 - 0.32 * dot(ln + wind, ln + wind) * t);
-    float w = uRing.w * part.w * (kind == 1.0 ? (t > 0.74 ? 4.4 - 2.4 * smoothstep(0.84, 1.0, t) : 1.0) : 1.0 - 0.55 * t * t);
+    float w = uRing.w * part.w * (kind == 1.0 ? (t > 0.74 ? 2.5 - 1.2 * smoothstep(0.84, 1.0, t) : 0.8) : 1.0 - 0.55 * t * t);
     transformed += across * part.x * max(w, px * 0.42) * step(0.001, here);
   } else { // a leaflet or a petal, flat on top of its stem
     float s = here * (t > 2.5 ? 1.0 : 1.0 + 0.4 * r); vec2 o = ln * s + across.xz * part.x * 0.011 * s;
@@ -160,7 +160,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   vec3 tone = swNatural(tint, swGreen(tint), clamp(dry + 0.28 * (r - 0.5) + 0.22 * (tuft - 0.5), 0.0, 1.0)) * (0.82 + 0.36 * mid) * (0.86 + 0.42 * fract(r * 13.7));
   float along = min(t, 1.0);
   tone *= mix(vec3(1.0), vec3(1.16, 1.06, 0.8), along * along); // tips turn a little yellow
-  if (kind == 1.0) tone = mix(tone, vec3(0.3, 0.235, 0.13) * (0.7 + 0.5 * fract(r * 7.3)), smoothstep(0.25, 0.8, t));
+  if (kind == 1.0) tone = mix(tone, vec3(0.25, 0.185, 0.1) * (0.6 + 0.6 * fract(r * 7.3)), smoothstep(0.25, 0.8, t));
   else if (kind == 2.0) tone = mix(vec3(0.3, 0.24, 0.135) * (0.55 + 0.6 * fract(r * 7.3)), tone, 0.45 * lawn);
   else if (kind == 3.0) tone *= vec3(0.72, 0.98, 0.8);
   else if (kind == 4.0) tone *= vec3(0.7, 0.86, 0.7);

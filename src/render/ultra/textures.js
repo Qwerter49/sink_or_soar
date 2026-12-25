@@ -65,7 +65,8 @@ vec4 cellsp(vec2 u, vec2 p, float jit) { // as cells, w: another number of the c
 `;
   X.NOISE = NOISE;
   // A tiling picture size px wide (and high px high), drawn by the shader frag, which can use NOISE. Returns its target: dispose() gives it back.
-  X.bake = (size, frag, uniforms, high = size) => {
+  // sharp: how well it is seen at a slant (anisotropy).
+  X.bake = (size, frag, uniforms, high = size, sharp = 8) => {
     const t = new THREE.WebGLRenderTarget(size, high, {
       wrapS: THREE.RepeatWrapping,
       wrapT: THREE.RepeatWrapping,
@@ -74,7 +75,7 @@ vec4 cellsp(vec2 u, vec2 p, float jit) { // as cells, w: another number of the c
       generateMipmaps: true,
       depthBuffer: false
     });
-    t.texture.anisotropy = 8;
+    t.texture.anisotropy = sharp;
     t.texture.swShared = true; // (a world that is taken down leaves it alone: engine-world.js disposeGroup)
     const m = X.pass(NOISE + frag, uniforms);
     X.draw(m, t);
