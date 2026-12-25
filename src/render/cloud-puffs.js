@@ -225,7 +225,10 @@ void main() {
     vec3 fib = texture2D(tFibre, q * 0.5).rgb;
     p = clamp(p + (fib.rb - 0.5) * (vGround.z > 0.5 && vGround.z < 1.5 ? 0.07 : 0.2), -0.496, 0.496);
   #endif
-  #ifdef ULTRA
+  #ifdef MAX
+    // (which copy of the shape is told by the puff's size on the screen: left to the chip, the fibres' bends make it jump from pixel to pixel)
+    vec4 shape = textureLod(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5), clamp(log2(max(length(dFdx(vP)), length(dFdy(vP))) * TILE_PX), 0.0, 3.0) + (vGround.z > 0.5 ? SOFT : 1.6));
+  #elif defined(ULTRA)
     // (a softer copy of the shape, or its outline looks cut out with scissors against the volumetric clouds; wisps the softest)
     vec4 shape = texture2D(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5), vGround.z > 0.5 ? SOFT : 1.6);
   #else
@@ -332,8 +335,8 @@ void main() {
         mat.vertexShader = VERT.replace('//HIDE', () => G.clouds.HIDE_GLSL);
         mat.fragmentShader = FRAG.replace('//AIR', () => G.GLSL);
         mat.defines.ULTRA = 1;
-        mat.defines.SOFT = max ? '3.0' : '2.2'; // (how much softer a copy of the shape wisps and fog use)
-        if (max) mat.defines.MAX = 1;
+        mat.defines.SOFT = '2.2'; // (how much softer a copy of the shape wisps and fog use)
+        if (max) Object.assign(mat.defines, { MAX: 1, TILE_PX: TILES.fine.toFixed(1) });
         else delete mat.defines.MAX;
       } else {
         mat.vertexShader = VERT;

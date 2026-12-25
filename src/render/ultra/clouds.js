@@ -63,13 +63,18 @@ float swShade(vec3 p) { // 0 in the sun .. 1 under a cloud
 `;
   // swClear(from, to): how much of a small thing at `to` still shows past the big clouds, 1 = all. 12 steps through the cloud layer, no billows.
   const HIDE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap;
+#ifdef MAX
+  #define HIDE_K 0.06
+#else
+  #define HIDE_K 0.02
+#endif
 ${INSIDE_GLSL}float swClear(vec3 from, vec3 to) {
   vec3 v = to - from, m; float y0 = uMap.w - ${SAG.toFixed(1)}, y1 = uMap.w + ${TALL.toFixed(1)}, a = 0.0, b = 1.0, sum = 0.0, h, up;
   if (abs(v.y) > 0.01) { float p = (y0 - from.y) / v.y, q = (y1 - from.y) / v.y; a = max(a, min(p, q)); b = min(b, max(p, q)); }
   else if (from.y < y0 || from.y > y1) return 1.0;
   if (b <= a) return 1.0;
   for (int i = 0; i < 12; i++) sum += smoothstep(0.35, 0.8, inside(from + v * mix(a, b, (float(i) + 0.5) / 12.0), h, up, m));
-  return exp(-sum / 12.0 * (b - a) * length(v) * 0.02);
+  return exp(-sum / 12.0 * (b - a) * length(v) * HIDE_K);
 }
 float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cloud, or under or in one
   vec2 q = (p.xz + sun.xz * max(uMap.w + 60.0 - p.y, 0.0) / max(sun.y, 0.15) - uMap.xy) * uMap.z, e = smoothstep(0.5, 0.42, abs(q));

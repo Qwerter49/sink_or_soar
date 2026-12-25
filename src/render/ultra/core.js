@@ -83,7 +83,8 @@ vec3 swSky(vec3 d) { // all the way out
     'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
     `if (uAir.x > 0.5) {
     float swM = length(vSwV); vec3 swD = uCamM * (vSwV / max(swM, 1e-3)), swT = swTau(swD, swM);
-    gl_FragColor.rgb = gl_FragColor.rgb * exp(-swT) + swScatter(swT, swD);
+    // (max: at the rim of a sliver of a triangle far off, colours worked out between its corners can come out under 0: blue specks on the horizon)
+    gl_FragColor.rgb = max(gl_FragColor.rgb, 0.0) * exp(-swT) + swScatter(swT, swD);
   } else gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`
   );
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'points', 'sprite', 'dashed', 'toon'])

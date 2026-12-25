@@ -164,6 +164,7 @@ float cloud(vec3 p, bool lo, float px, bool fine, out float d, out float h, out 
   float under = up + (n.r - 0.62) * 60.0 + (n.g - 0.4) * 50.0;
   crease = n.r;
   float crisp = smoothstep(0.02, 0.34, h);
+  d -= 9.0 * thin; // (no crumbs in the air beside a cloud)
   if (d < -${f(TOOTH)}) return 0.0;
   if (fine) {
     vec2 s = textureLod(tVol, q.zxy / ${f(FINE)} + n.g * 0.06, log2(max(px / k * ${f(N / FINE)}, 1.0))).rg;
