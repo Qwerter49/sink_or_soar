@@ -24,7 +24,7 @@
     MOST = 260; // whole trees of one kind at most
   // The levels of detail. Sprays: every how many-th of the skeleton's, their half size (m)
   const DETAIL = [
-    { every: 1, half: 0.72 }, // whole
+    { every: 1.05, half: 0.75 }, // whole
     { every: 2.9, half: 1.22 }, // to 270 m (forest.js: LOD)
     { every: 12, half: 2.2 }, // to FAR
     { every: 28, half: 3.1 } // beyond, single trees only
@@ -430,7 +430,7 @@
           // (thicker where it leaves the trunk, but its open end is hidden inside)
           t => lerp(l.r0, l.r1, t) * (1 + (l.twig ? 0 : 0.6 * Math.exp(-t * 14))) * (l.twig ? 1 : smooth(-0.05, 0.09, t)),
 
-          l.twig ? 4 : level ? 3 : 8,
+          l.twig || level ? 3 : 8,
           1,
           T.pine ? 1.4 : 1.1,
           T.pine,
@@ -441,7 +441,7 @@
     if (level && !T.bush)
       if (T.pine) {
         if (level > 1) B.lump({ x: 0, y: 10.4, z: 0 }, { x: 0.9, y: 4.6, z: 0.9 }, 0.3);
-      } else B.lump({ x: 0, y: 10.3, z: 0 }, { x: 2.05, y: 4.2, z: 2.05 }, 0.3, level < 2 ? 1 : 0);
+      } else B.lump({ x: 0, y: 10.3, z: 0 }, { x: 2.05, y: 4.2, z: 2.05 }, 0.42, level < 2 ? 1 : 0);
     // (from a little way off only the outside of the crown is made of leaves: the lump inside does for the rest)
     const low = woods && level < 3 ? [0, 5.5, 8][level] : 0,
       from = level && T.masses && !T.bush ? T.sprays.filter(s => !s.inner && s.b.y > low && s.light > 0.2) : T.sprays,
@@ -522,7 +522,8 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
   vAux = aux; vLeaf = uv; vFade = 1.0; vFoot = position.y * swS.y;
   if (aux.g > 0.0 && distance(swAt, uCamP) < 250.0) { float ph = dot(swAt.xz, vec2(0.071, 0.053)), g = 0.6 + 0.4 * sin(uTime * 0.37 + ph * 0.3);
     transformed.xz += aux.g * g * (0.14 * vec2(sin(uTime * 1.25 + ph + position.y * 0.3), cos(uTime * 1.02 + ph * 1.3 + position.x)) + 0.02 * vec2(sin(uTime * 5.3 + aux.b * 50.0), cos(uTime * 4.7 + aux.b * 70.0)));
-    transformed.y += aux.g * g * 0.05 * sin(uTime * 4.3 + aux.b * 40.0 + ph);
+    transformed.y += aux.g * g * 0.05 * sin(uTime * 4.3 + aux.b * 40.0 + ph); }
+  {
     if (uReach > 0.0) { float r = uReach * (0.7 + 0.24 * fract(sin(dot(swAt.xz, vec2(12.99, 78.23))) * 43758.5)), k = 1.0 - smoothstep(r, r + uReach * 0.06, distance(swAt, uCamP)); transformed = vec3(transformed.xz * k, transformed.y * k + 9.0 * (1.0 - k)).xzy; }
     if (uNear != 0.0) { float d = distance(uCamP, swAt + vec3(0.0, 8.0 * swS.y, 0.0)), r = abs(uNear);
       vFade = uNear > 0.0 ? smoothstep(r, r - ${BAND.toFixed(1)}, d) : smoothstep(r - ${(2 * BAND).toFixed(1)}, r - ${BAND.toFixed(1)}, d);
@@ -606,7 +607,8 @@ float swShade2() {
     vec3 px = dFdx(vSwV), py = dFdy(vSwV); vec2 ux = dFdx(vLeaf), uy = dFdy(vLeaf); float det = ux.x * uy.y - uy.x * ux.y;
     vec3 Ng = normalize(cross(px, py)), T = normalize((px * uy.y - py * ux.y) * sign(det) + 1e-9), B = normalize((py * ux.x - px * uy.x) * sign(det) + 1e-9);
     if (vLeaf.x < -50.0) { // the inside of a crown, seen between its leaves: leaves in deep shade
-      swN = normalize(vCrown); vec3 l = textureGrad(tLeaf, (BOUGH + fract(vec2(-60.0 - vLeaf.x, vLeaf.y))) / CELLS, ux / CELLS, uy / CELLS).rgb; diffuseColor.rgb = vColor * l * l * 2.6; swDeep = 0.7; }
+      if (vFade < 0.5) discard;
+      swN = normalize(vCrown); vec4 l = textureGrad(tLeaf, (BOUGH + fract(vec2(-60.0 - vLeaf.x, vLeaf.y))) / CELLS, ux * 0.25 / CELLS, uy * 0.25 / CELLS); diffuseColor.rgb = vColor * vec3(1.0, 1.0, 0.8) * l.rgb * mix(0.8, 2.4, l.a); swDeep = 0.9; }
     else if (leaf) {
       float edge = abs(dot(Ng, normalize(vSwV))); // (a spray seen from its edge would be a streak)
       float lod = max(0.0, 0.5 * log2(max(dot(ux * ATLAS, ux * ATLAS), dot(uy * ATLAS, uy * ATLAS))));
