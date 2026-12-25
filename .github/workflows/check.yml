@@ -2,7 +2,7 @@ name: Check
 
 on:
   push:
-    branches: [main, dev]
+    branches: [main, dev, check-494r]
   pull_request:
 
 jobs:
