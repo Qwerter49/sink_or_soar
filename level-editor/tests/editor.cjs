@@ -295,7 +295,8 @@ const PARTS = {
     return P;
   },
 
-  /* Edited games, as players would get them: on a computer, on a phone (worlds loaded at launch), and with no edits at all. */
+  /* Edited games, as players would get them, on a computer and on a phone (worlds loaded at launch); and with no edits at all, where the
+     site is built as the page opens (stillMenu: false), to compare it with the game. */
   async gameComputer(dir) {
     return game(dir, 'edited', false);
   },
@@ -303,13 +304,13 @@ const PARTS = {
     return game(dir, 'edited', true);
   },
   async gameUnedited(dir) {
-    const P = open(path.join(dir, 'unedited'));
+    const P = open(path.join(dir, 'unedited'), { stillMenu: false });
     P.run(FINGERPRINT);
     fs.writeFileSync(path.join(dir, 'unedited.txt'), P.run(SAME_START + 'fingerprint()'));
     return P;
   },
   async gamePlain(dir) {
-    const P = open(ROOT);
+    const P = open(ROOT, { stillMenu: false });
     P.run(FINGERPRINT);
     fs.writeFileSync(path.join(dir, 'plain.txt'), P.run(SAME_START + 'fingerprint()'));
     return P;
@@ -317,10 +318,8 @@ const PARTS = {
 };
 async function game(dir, folder, phone) {
   const P = open(path.join(dir, folder), { phone, saved: { world: 'lookout', mode: 'free', flights: 1 } });
-  if (phone) {
-    await P.click('#btnFlyLast');
-    ok('it launches', await P.wait(20, `state === 'ready'`), P.errors);
-  }
+  await P.click('#btnFlyLast');
+  ok('it launches', await P.wait(20, `state === 'ready'`), P.errors);
   const at = `(x, z, up) => E.boxClear(new THREE.Vector3(x, E.groundAt(x, z) + up, z))`;
   ok('the edits are in the site', P.run('SW.siteEdits.on && SW.siteEdits.items.length') === 6);
   ok('the hill stands', P.run('E.groundAt(-700, -1500) - SW.siteEdits.baseH(-700, -1500)') > 10);

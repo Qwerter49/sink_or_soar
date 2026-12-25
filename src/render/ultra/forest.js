@@ -594,10 +594,16 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
   g *= mix(vec3(0.5, 0.62, 0.78), vec3(1.75, 1.42, 1.02), t.a * t.a * 0.6 + t.a * 0.35); return g * (0.22 + 1.15 * smoothstep(0.0, 0.8, t.b)); }
 `;
 
-  // The shadow picture draws simpler shapes: leafy ones with fewer cards in the patches you are in, solid lumps past them.
-  const shadowMap = E.renderer.shadowMap,
+  // The shadow picture draws simpler shapes: leafy ones with fewer cards in the patches you are in, solid lumps past them. Hooked in once, when
+  // Ultra is first switched on (there is no renderer before the first world: E.renderer).
+  let drawShadows = null;
+  function hookShadows() {
+    if (drawShadows) return;
+    const shadowMap = E.renderer.shadowMap;
     drawShadows = shadowMap.render;
-  shadowMap.render = function (...a) {
+    shadowMap.render = shadowsWithTrees;
+  }
+  function shadowsWithTrees(...a) {
     const back = [];
     if (X.on && group)
       group.traverseVisible(o => {
@@ -615,13 +621,14 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
       back[i].geometry = back[i + 1];
       if (back[i].parent.userData.shadowOnly) back[i].count = 0; // nothing of it in the picture itself
     }
-  };
+  }
 
   X.forest = { look: () => look, woods: () => woods }; // for tests/playtest/gfx-rig.js and the console
   X.parts.push({
     set(on) {
       E.hideTrees(on);
       if (on) {
+        hookShadows();
         X.makeTextures();
         looks();
         if (E.world) build();

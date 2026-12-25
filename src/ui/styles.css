@@ -103,8 +103,8 @@
 .sw-still #loading {
   background: rgba(10, 22, 40, 0.93); /* the menu is still behind it: dark enough that its text doesn't compete */
 }
-/* The picture behind the menus on phones (src/app/still-menu.js), cut for each way of holding the phone. Computers never show it, so they
-   never download it. The colour is the picture's sky, for the moment before it arrives. */
+/* The picture behind the menus (src/app/still-menu.js): one for each way of holding a phone and a large one for computers. A browser downloads
+   only the one it shows. The colour is the picture's sky, for the moment before it arrives. */
 #still {
   position: fixed;
   inset: 0;
@@ -113,6 +113,11 @@
 @media (orientation: portrait) {
   #still {
     background-image: url(pictures/menu-tall.jpg);
+  }
+}
+@media (min-width: 1000px) and (min-height: 600px) and (orientation: landscape) {
+  #still {
+    background-image: url(pictures/menu-large.jpg);
   }
 }
 /* Glide box: current L/D and the L/D needed to the next turnpoint, left of the wind box. (On phones: hud-phone.css, as for every HUD part.) */

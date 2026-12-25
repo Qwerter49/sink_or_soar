@@ -6,17 +6,21 @@ The build in play is shown on the main menu and set in `src/app/version.js`; [CH
 
 ## Screenshots
 
-![A hang glider with an orange and white sail sweeps low past the launch ramp at Lookout Mountain while a second pilot launches behind it](docs/screenshots/launch-swoop.jpg)
+![A hang glider banked steeply beside a sunlit cumulus, the valley far below](docs/screenshots/wingover-cloud.jpg)
+
+*A wingover beside a cumulus, just over cloud base.*
+
+![A hang glider with an orange and white sail sweeps low past the launch ramp at Lookout Mountain, with a second pilot in the air just behind it](docs/screenshots/launch-swoop.jpg)
 
 *Swooping launch at Lookout Mountain, just as another pilot runs off the ramp.*
 
 | | |
 | --- | --- |
-| ![Four hang gliders at different heights circle above the valley and its landing fields](docs/screenshots/thermal-lookout.jpg) *Sharing a thermal on a competition day, with the landing field below.* | ![Five hang gliders spread through one thermal above a forested ridge](docs/screenshots/thermal-hensons.jpg) *A full thermal over the ridge at Henson's Gap.* |
+| ![Seven hang gliders at different heights, with cumulus above and wooded hills below](docs/screenshots/thermal-lookout.jpg) *Sharing a thermal on a competition day at Lookout.* | ![Six hang gliders over a wooded ridge, with fields, farms and cloud shadows behind](docs/screenshots/thermal-hensons.jpg) *A full thermal over the valley at Henson's Gap.* |
 | ![A hang glider banked almost vertical above the cliff edge, the road and the launch site](docs/screenshots/wingover.jpg) *A wingover above the brow.* | ![The view past the control bar in a left turn, with the launch ramp and the ridge ahead](docs/screenshots/helmet-cam.jpg) *The helmet cam, turning back toward launch.* |
 | ![A pilot in the air just past the end of the launch ramp, the valley to the left](docs/screenshots/launch-lookout.jpg) *Off the ramp at Lookout.* | ![A pilot upright under the glider a few metres above a mown field, the mountain behind](docs/screenshots/final-lookout.jpg) *Upright on final, with the ridge far above.* |
 
-All taken in the game on the PC graphics, without the instruments and name tags. `tests/playtest/screenshots.cjs` takes them again.
+All taken in the game on Ultra graphics, without the instruments and name tags. `node tests/playtest/screenshots.cjs <folder>` takes them again.
 
 ## Run it
 
@@ -35,7 +39,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Graphics are picked per device: Ultra on computers that can run it (SETTINGS has High and Low too), lighter on phones. Add `?gfx=full` or `?gfx=phone` to the address to choose by hand. The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
+Graphics are picked per device: Ultra on computers that can run it (SETTINGS has High and Low too), lighter on phones. Add `?gfx=full` or `?gfx=phone` to the address to choose by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
 
 ## Tech stack
 
@@ -44,7 +48,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
 | Language | JavaScript (ES2020), HTML, CSS | The whole game | `index.html`, `src/`, `arcade/` |
-| Script loading | Classic `<script>` tags (61 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. On phones the world files come by `fetch` at the first launch, with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
+| Script loading | Classic `<script>` tags (61 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`) | Written in those files |
@@ -77,9 +81,9 @@ Each data file starts with a comment giving its grid, units and source. The scri
 
 ## How it fits together
 
-Start-up: `index.html` picks the graphics profile (phone or PC) before anything loads, then loads three.js, the helpers in `src/util/`, the data files, the worlds, the engine (`src/world/engine-world.js`) and the game parts in their listed order. `src/app/main-loop.js` loads last: it builds the chosen world and starts the frame loop.
+Start-up: `index.html` picks the graphics profile (phone or PC) before anything loads, then loads three.js, the helpers in `src/util/`, the engine (`src/world/engine-world.js`) and the game parts in their listed order. `src/app/main-loop.js` loads last and opens the menu.
 
-Phones start lighter (`SW.STILL_MENU`: every phone and tablet, and `?gfx=phone` on a computer). The menu opens on a still picture (`src/ui/pictures/`), with no world behind it, no 3D picture and no frame loop; its pages read the sites' names and courses from a summary (`src/world/worlds/site-cards.js`). A launch downloads the world files the first time (`src/world/world-files.js`), builds the picked site (`ensureWorld` in `src/ui/menus.js`, with the loading screen `src/ui/loading-screen.js`) and starts the loop. Back on the menu the loop stops again and the built world stays in memory, so the same site launches at once (`src/app/still-menu.js`). Every flight needs both sites' files, because each site's far ground is the other site's (`src/world/worlds/joined.js`).
+No world is built for the menu (`SW.STILL_MENU`). It opens on a still picture (`src/ui/pictures/`), with no 3D picture and no frame loop; its pages read the sites' names and courses from a summary (`src/world/worlds/site-cards.js`). The world files come later (`src/world/world-files.js`): on a computer they download while the menu is open, on a phone at the first launch. A launch builds the picked site (`ensureWorld` in `src/ui/menus.js`, with the loading screen `src/ui/loading-screen.js`) and starts the loop. Back on the menu the loop stops again and the built world stays in memory, so the same site launches at once (`src/app/still-menu.js`). Every flight needs both sites' files, because each site's far ground is the other site's (`src/world/worlds/joined.js`).
 
 Each frame (`frame()` in `src/app/main-loop.js`):
 

@@ -1,8 +1,11 @@
 /* The world files (Lookout, Henson's Gap, the ground between them and their map data) and when they load.
-   Together they are about 2.6 MB of the game's 3.5 MB, so they are loaded in one of two ways:
-     - Computers: right here, as ordinary scripts in the listed order, while the page loads. The menu has the live world behind it.
-     - Phones (SW.STILL_MENU, src/util/util.js): not at start-up. The menu works from a small summary of the two sites (site-cards.js), and
-       the files are downloaded and run the first time a flight is launched, by SW.worldFiles.get(), called from ensureWorld (src/ui/menus.js).
+   Together they are about 2.6 MB of the game's 3.5 MB, so they do not load at start-up (SW.STILL_MENU, src/util/util.js): the menu works from
+   a small summary of the two sites (site-cards.js), and the files are run the first time a flight is launched, by SW.worldFiles.get(), called
+   from ensureWorld (src/ui/menus.js). When they are downloaded:
+     - Phones: at that launch, so a phone that only opens the menu spends no data on them.
+     - Computers: quietly as soon as the menu is there (ahead()), so that a launch only has to build the world.
+   Two kinds of page load them right here instead, as ordinary scripts in the listed order: one that shows the live world behind the menu
+   (?menu=live, index.html), and the game opened from the disk (file://), where a browser does not let a page fetch files.
    Every flight needs all of them, whichever site is picked: the two sites share one map of the valley (worlds/joined.js), each built on the
    other's ground, and the thermals between them reach Lookout's Point Park course (worlds/valley-thermals.js).
 
@@ -15,7 +18,7 @@
    Adding a world file: put it in FILES where it belongs in the order (data before the world that reads it), then run
    `node tools/make-site-cards.cjs` so that its size counts in the progress.
    Uses: util/util.js, world/worlds/site-cards.js (phones; it also holds the file sizes).
-   Used by: index.html, ui/menus.js, app/still-menu.js, tests/harness.cjs, tests/playtest/playtest.cjs, tools/make-site-cards.cjs.
+   Used by: index.html, app/main-loop.js, ui/menus.js, app/still-menu.js, tests/harness.cjs, tests/playtest/playtest.cjs, tools/make-site-cards.cjs.
 */
 (function () {
   'use strict';
@@ -49,9 +52,13 @@
   const PARALLEL = 4, // downloads at the same time: more gains little on a phone and makes each one slower
     STALL_MS = 20000; // no new bytes for this long: that download is given up
 
+  const WITH_PAGE = !SW.STILL_MENU || location.protocol === 'file:';
   const texts = new Map(); // file -> its text, downloaded and not run yet
   let ran = 0, // how many of FILES have run
     stopper = null, // ends the downloads under way
+    loading = null, // those downloads
+    part = 0, // how much of all the bytes has arrived, 0..1
+    tell = () => {}, // who wants to know
     going = null, // the get() under way
     lateFrom = 0; // SW.worldHooks from here on were registered by world files that loaded late
   /* World files register building steps (SW.worldHooks, see loadWorld in engine-world.js), which run in the order they were registered.
@@ -87,7 +94,19 @@
     }
   }
 
-  // Every file that is not here yet. onPart(0..1) is told how much of all the bytes has arrived.
+  // Every file that is not here yet, in one go for whoever asks: a launch joins the downloads that ahead() began. onPart(0..1) is told how much
+  // of all the bytes has arrived.
+  function downloads(onPart) {
+    tell = onPart;
+    if (loading) {
+      tell(part);
+      return loading;
+    }
+    const mine = (loading = downloadAll(p => tell((part = p))).finally(() => {
+      if (loading === mine) loading = null;
+    }));
+    return mine;
+  }
   async function downloadAll(onPart) {
     const sizes = SW.worldFileSizes || {},
       size = f => sizes[f] || 50000,
@@ -143,7 +162,7 @@
       if (SW.worldFiles.ready()) return Promise.resolve();
       if (!going) {
         if (!ran) lateFrom = SW.worldHooks.length;
-        const mine = (going = downloadAll(on.download)
+        const mine = (going = downloads(on.download)
           .then(() => runAll(on.run))
           .finally(() => {
             if (going === mine) going = null;
@@ -151,14 +170,19 @@
       }
       return going;
     },
+    // Computers: fetch the files while the player is on the menu. When that fails, the launch tries again and says so.
+    ahead() {
+      if (WITH_PAGE || window.SW_AUTO_PROFILE === 'phone' || ran || going) return;
+      downloads(() => {}).catch(() => {});
+    },
     // Give up the downloads under way (BACK on the loading screen). What has arrived is kept.
     stop() {
       if (stopper) stopper.abort();
-      going = null; // a launch pressed right after BACK starts afresh
+      going = loading = null; // a launch pressed right after BACK starts afresh
     }
   };
 
-  if (SW.STILL_MENU) document.write(`<script src="${FOLDER}site-cards.js"><\/script>`);
+  if (!WITH_PAGE) document.write(`<script src="${FOLDER}site-cards.js"><\/script>`);
   else {
     ran = FILES.length;
     document.write(FILES.map(f => `<script src="${f}"><\/script>`).join('\n'));

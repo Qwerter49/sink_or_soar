@@ -122,7 +122,7 @@ function resetRun() {
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
   }
-  if (!E.world) return; // phones before the first launch: there is no world to stand in yet; ensureWorld (menus.js) calls this again
+  if (!E.world) return; // before the first launch there is no world to stand in yet; ensureWorld (menus.js) calls this again
   E.treeFar = SW.FEAT.nearTreesOnly ? 4000 : 0; // m: phones draw trees within 4 km only (0 = all of them)
   if (E.world.newFlight) E.world.newFlight(); // a new thermal layout every flight (Lookout: docs/PHYSICS.md)
   resetPilot();

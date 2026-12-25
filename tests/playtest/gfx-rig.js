@@ -1,7 +1,7 @@
 /* Graphics rig: the same views on every build, in a real browser, with the time each picture takes the graphics chip.
    Node's software 3D (look.cjs) shows neither the PC's real picture nor its speed, so this runs inside the open game page.
 
-   Use: serve the repo, open http://localhost:8000/?gfx=full, wait for the menu, then in the browser's console:
+   Use: serve the repo, open http://localhost:8000/?gfx=full&menu=live, wait for the menu, then in the browser's console:
      await new Promise(r => document.head.append(Object.assign(document.createElement('script'), { src: 'tests/playtest/gfx-rig.js', onload: r })));
      RIG.start();            // hides the menu, picks a fixed sun (day 182, 1 pm) and weather, and builds the site again
      RIG.view('ridge');      // one of RIG.names. The ones for close by: bar, helmet, face, wing, grass, tree, cliff; for far off: base, down,
