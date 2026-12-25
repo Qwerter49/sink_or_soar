@@ -23,7 +23,8 @@
   const GLSL = `uniform sampler2D tAround;
 vec3 swAround(vec3 d, float rough) { return textureLod(tAround, vec2(atan(d.z, d.x) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5), log2(1.0 + rough * rough * ${f(SIZE[0] / 3.2, 1)})).rgb; }
 `;
-  const DRAW = () => `uniform sampler2D tGround; uniform vec3 uCam;
+  const DRAW = () => `#define MAX
+uniform sampler2D tGround; uniform vec3 uCam;
 ${X.GLSL}${X.clouds.HIDE_GLSL}
 void main() { vec2 a = (vUv - 0.5) * vec2(6.2831853, 3.1415927); vec3 d = vec3(cos(a.y) * cos(a.x), sin(a.y), cos(a.y) * sin(a.x)), c;
   if (d.y > 0.0) { c = swSky(d); vec2 p = d.xz / (d.y + 0.06); float s = texture2D(tGround, vec2(p.x * 0.05 + p.y * 0.03, p.y * 0.26 - p.x * 0.05)).a; // (thin high cloud: the streaks of core.js, softer)

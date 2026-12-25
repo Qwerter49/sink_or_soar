@@ -296,12 +296,22 @@
     X.own(m, 'sw-leaf-shadow1' + (solid ? 's' : ''));
     return m;
   }
-  let look = null; // { woods, single: { leaf, shadow } }
+  let look = null, // { woods, single: { leaf, shadow } }
+    plainLook = null;
+  // Max has shapes and materials of its own (max-trees.js); forms(): the shapes of this level, [kind][level of detail]. mats: those of the solid
+  // woods or of the single trees, which on Max have other shapes from afar
+  const forms = mats => (X.max ? X.maxTrees.make(casts)[mats === look.woods ? 'woods' : 'kinds'] : kinds);
   function looks() {
+    if (X.max) {
+      const F = X.maxTrees.make(casts);
+      look = F.looks = F.looks || F.look(REACH);
+      return;
+    }
+    look = plainLook;
     if (look) return;
     shapes();
     const both = reach => ({ leaf: leafMaterial(reach), shadow: leafShadow(reach), solid: leafShadow(reach, true) });
-    look = { woods: both(REACH), single: both(0) };
+    look = plainLook = { woods: both(REACH), single: both(0) };
   }
 
   /* ---------- Patches ---------- */
@@ -310,14 +320,14 @@
     _up = new V3(0, 1, 0),
     _c = new THREE.Color();
   // One patch of trees: list of { x, y, z, s, s2, rot, col, kind }. Returns { group, ims: [{ im, kind }], x, y, z, rad }.
-  function patchOf(list, mats, level, shapes = kinds) {
+  function patchOf(list, mats, level, shapes = forms(mats)) {
     if (!list.length) return null;
     const mid = new V3();
     for (const t of list) mid.add(_s.set(t.x, t.y, t.z));
     mid.divideScalar(list.length);
     let rad = 0;
     for (const t of list) rad = Math.max(rad, Math.hypot(t.x - mid.x, t.y - mid.y, t.z - mid.z));
-    const P = { group: new THREE.Group(), ims: [], x: mid.x, y: mid.y, z: mid.z, rad, level: -1 };
+    const P = { group: new THREE.Group(), ims: [], x: mid.x, y: mid.y, z: mid.z, rad, level: -1, list };
     P.group.position.copy(mid);
     for (let k = 0; k < shapes.length; k++) {
       const L = list.filter(t => t.kind === k);
@@ -346,8 +356,12 @@
     const lv = dist < LOD[0] ? 0 : dist < LOD[1] ? 1 : 2;
     if (lv !== P.level) {
       P.level = lv;
-      for (const a of P.ims) a.im.geometry = kinds[a.kind][lv];
+      for (const a of P.ims) {
+        a.im.geometry = forms(a.im.userData.mats)[a.kind][lv];
+        a.im.visible = lv < 2 || a.kind <= PINES; // (Max: no bushes from afar)
+      }
     }
+    if (X.max && shown) X.maxTrees.add(P, dist);
     const shade = dist < 105; // (the shadow picture reaches about that far)
     for (const { im } of P.ims) {
       im.castShadow = shade;
@@ -487,16 +501,20 @@
                 s = (kind.kind === PINES ? 1.15 : 1.35) * (0.85 + 0.4 * r2) * Math.min(1, H / 8);
               out.push({ x, y: ground + H - tall, z, s, s2: tall / 17, rot: r1 * 6.283, ...kind });
             }
-          return patchOf(out, look.woods);
+          return patchOf(X.max ? X.maxTrees.under(out, (x, z) => world.canopyTop(x, z) < -1e8) : out, look.woods);
         }
       });
     // single trees: far patches of all of them, each with its near patches
     const by = new Map();
-    for (const t of E.treeList()) {
+    for (const t of X.max ? E.treeList().concat(X.maxTrees.ledges()) : E.treeList()) {
       const i = Math.floor(t.x / (PATCH * COARSE)),
         j = Math.floor(t.z / (PATCH * COARSE)),
         k = i + ',' + j;
       if (!by.has(k)) by.set(k, []);
+      if (t.kind) {
+        by.get(k).push(t); // (a bush: max-trees.js)
+        continue;
+      }
       const r1 = hash(Math.round(t.x * 7), Math.round(t.z * 7)),
         r2 = hash(Math.round(t.z * 5) + 9, Math.round(t.x * 5)),
         sp = species(t.x, t.z, r1, r2),
@@ -515,6 +533,7 @@
     for (const list of by.values()) {
       const f = { p: patchOf(list, look.single, 2), fine: [], list };
       f.p.level = 2;
+      for (const a of f.p.ims) a.im.visible = a.kind <= PINES;
       group.add(f.p.group);
       far.push(f);
     }
@@ -527,7 +546,7 @@
       by.get(k).push(t);
     }
     for (const l of by.values()) {
-      const p = patchOf(l, look.single);
+      const p = patchOf(X.max ? X.maxTrees.under(l) : l, look.single);
       group.add(p.group);
       f.fine.push(p);
     }
@@ -547,7 +566,7 @@
         sh.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y -= 15.0 * (1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.93).toFixed(1)}, distance(vGPos, uCamP)));`
+  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y -= mix(45.0, 15.0, smoothstep(5.0, 30.0, uCamP.y - vGPos.y)${X.max ? ' * smoothstep(100.0, 150.0, distance(vGPos, uCamP))' : ''}) * (1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.93).toFixed(1)}, distance(vGPos, uCamP)));`
         );
       sh.fragmentShader =
         'varying vec3 vGPos; uniform sampler2D tCanopy;\n' +
@@ -645,9 +664,14 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
       if (on) {
         hookShadows();
         X.makeTextures();
+        if (X.max) X.maxPictures(true);
         looks();
         if (E.world) build();
       } else if (group) group.visible = false;
+      if (!on) {
+        X.maxTrees.hide();
+        X.maxPictures(false);
+      }
       if (SW.canopyStyle) SW.canopyStyle();
     },
     world() {
@@ -680,8 +704,10 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
         ball.center.set(f.p.x, f.p.y, f.p.z);
         ball.radius = f.p.rad + 14;
         f.p.group.visible = !near && d < 6500 && frustum.intersectsSphere(ball);
+        if (X.max && f.p.group.visible) X.maxTrees.far(f.p, d);
         for (const p of f.fine) dress(p, Math.max(0, Math.hypot(p.x - x, p.y - y, p.z - z) - p.rad), near);
       }
+      if (X.max) X.maxTrees.frame(frustum);
     }
   });
 })();

@@ -81,7 +81,7 @@
         return (L.meshes[name] = o);
       };
     add('body', man, true);
-    add('arms', man, false); // (too thin for the world's shadow picture; they do shade the pilot: castHere)
+    add('arms', man, true);
     add('frame', solid, true);
     const wires = add('wires', X.frameWork.wireMaterial(V, L.show), false, lines);
     wires.matrixWorld = C.root.matrixWorld;

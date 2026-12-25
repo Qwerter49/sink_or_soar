@@ -52,9 +52,22 @@ vec3 cells(vec2 u, float p, float jit) { // nearest point: distance, distance to
   for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec2 g = vec2(z, y), o = g + 0.5 + (h22(i + g, p) - 0.5) * jit - f; float d = dot(o, o);
     if (d < a) { b = a; a = d; id = h2(i + g + 11.0, p); } else if (d < b) b = d; }
   return vec3(sqrt(a), sqrt(b) - sqrt(a), id); }
+// The same with another count of cells across than up: p cells
+float h2p(vec2 i, vec2 p) { return h2(mod(i, p), 4096.0); }
+float vnp(vec2 u, vec2 p) { vec2 x = u * p, i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h2p(i, p), h2p(i + vec2(1, 0), p), f.x), mix(h2p(i + vec2(0, 1), p), h2p(i + vec2(1, 1), p), f.x), f.y); }
+float fbmp(vec2 u, vec2 p, int n) { float s = 0.0, a = 0.5, k = 0.0; for (int i = 0; i < 9; i++) { if (i >= n) break; s += a * vnp(u, p); k += a; a *= 0.55; p *= 2.0; } return s / k; }
+vec4 cellsp(vec2 u, vec2 p, float jit) { // as cells, w: another number of the cell
+  vec2 x = u * p, i = floor(x), f = fract(x), id = vec2(0.0); float a = 9.0, b = 9.0;
+  for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) { vec2 g = vec2(z, y), r = vec2(h2p(i + g, p), h2p(i + g + 57.0, p)), o = g + 0.5 + (r - 0.5) * jit - f; float d = dot(o, o);
+    if (d < a) { b = a; a = d; id = vec2(h2p(i + g + 11.0, p), h2p(i + g + 23.0, p)); } else if (d < b) b = d; }
+  return vec4(sqrt(a), sqrt(b) - sqrt(a), id); }
 `;
-  function bake(size, frag, uniforms) {
-    const t = new THREE.WebGLRenderTarget(size, size, {
+  X.NOISE = NOISE;
+  // A tiling picture size px wide (and high px high), drawn by the shader frag, which can use NOISE. Returns its target: dispose() gives it back.
+  // sharp: how well it is seen at a slant (anisotropy).
+  X.bake = (size, frag, uniforms, high = size, sharp = 8) => {
+    const t = new THREE.WebGLRenderTarget(size, high, {
       wrapS: THREE.RepeatWrapping,
       wrapT: THREE.RepeatWrapping,
       minFilter: THREE.LinearMipmapLinearFilter,
@@ -62,14 +75,15 @@ vec3 cells(vec2 u, float p, float jit) { // nearest point: distance, distance to
       generateMipmaps: true,
       depthBuffer: false
     });
-    t.texture.anisotropy = 8;
+    t.texture.anisotropy = sharp;
     t.texture.swShared = true; // (a world that is taken down leaves it alone: engine-world.js disposeGroup)
     const m = X.pass(NOISE + frag, uniforms);
     X.draw(m, t);
     E.renderer.setRenderTarget(null);
     m.dispose();
-    return t.texture;
-  }
+    return t;
+  };
+  const bake = (...a) => X.bake(...a).texture;
 
   function leafPicture(size) {
     /* Drawn on a canvas: a spray is a few forking twigs, each with a loose clump of small leaves (a cell is 2 to 3 m wide on the tree, a leaf

@@ -86,7 +86,8 @@
         aoK = 1 / (cell * 2.5);
       let yMin = 1e9,
         yMax = -1e9,
-        anyShown = false;
+        anyShown = false,
+        sunk = null; // which points lie deep under the near grid
       for (let j = 0; j < W; j++)
         for (let i = 0; i < W; i++) {
           const v = j * W + i,
@@ -99,6 +100,7 @@
             nl = 1 / Math.sqrt(gx * gx + 1 + gz * gz);
           const sink = sinkAt(x, z);
           if (sink < 3000) anyShown = true;
+          else (sunk = sunk || new Uint8Array(W * W))[v] = 1;
           pos[v * 3] = x;
           pos[v * 3 + 1] = y - sink;
           pos[v * 3 + 2] = z;
@@ -138,7 +140,18 @@
       g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
       g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
       g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-      g.setIndex(index);
+      if (sunk) {
+        // Cells deep under the fixed near grid are left out: nobody sees them, yet the graphics chip would paint them, a large part of the picture
+        const own = [],
+          deep = q => sunk[q < W * W ? q : edge(Math.floor((q - W * W) / W), (q - W * W) % W)]; // (a skirt goes with its edge)
+        for (let k = 0; k < index.count; k += 3) {
+          const a = index.getX(k),
+            b = index.getX(k + 1),
+            c = index.getX(k + 2);
+          if (!deep(a) || !deep(b) || !deep(c)) own.push(a, b, c);
+        }
+        g.setIndex(own);
+      } else g.setIndex(index);
       g.boundingBox = new THREE.Box3(new THREE.Vector3(x0, yMin - drop, z0), new THREE.Vector3(x0 + s, yMax, z0 + s));
       g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
       const mesh = new THREE.Mesh(g, o.material());
@@ -211,10 +224,13 @@
       for (const t of cache.values()) t.mesh.visible = false;
       const near = o.material(false),
         away = o.material(true);
+      // Inside a near grid no ground of a tile shows nearer than that grid's edge, even of the tile the camera is over
+      let clear = 0;
+      for (const I of o.inner) if (I.h) clear = Math.max(clear, Math.min(P.x - I.x0, I.x1 - P.x, P.z - I.z0, I.z1 - P.z) - 15);
       let verts = 0;
       for (const t of draw) {
         t.mesh.visible = t.shown;
-        const m = away !== near && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) > SW.ultra.FAR_TILE ? away : near;
+        const m = away !== near && Math.max(clear, dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P)) > SW.ultra.FAR_TILE ? away : near;
         if (t.mesh.material !== m) t.mesh.material = m;
         if (t.shown) verts += W * W;
       }

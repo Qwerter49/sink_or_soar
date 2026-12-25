@@ -29,7 +29,7 @@
   const mats = [],
     woodsK = { value: 1 }; // the worlds darken the woods of the streamed tiles for the plain look (canopyFarK, world/engine-world.js); this undoes it
   // far: for tiles more than FAR_TILE m away (a faster way to work out depth: X.quickDepth)
-  X.FAR_TILE = 900;
+  X.FAR_TILE = 450; // (cells of 40 m: depth is off by 0.4 m at most)
   X.groundMaterial = far => {
     if (mats[+!!far]) return mats[+!!far];
     const mat = (mats[+!!far] = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 6, specular: new THREE.Color(0x040404) }));
@@ -42,6 +42,7 @@
         tCanopy: { value: X.tex.canopy },
         uWoodsK: woodsK
       });
+      if (X.max) Object.assign(sh.uniforms, X.maxGround.uniforms());
       sh.vertexShader =
         'varying vec3 vGPos; varying vec3 vGNor;\n' +
         sh.vertexShader.replace(
@@ -52,6 +53,7 @@
         'varying vec3 vGPos; varying vec3 vGNor; uniform sampler2D tGround; uniform sampler2D tGroundN; uniform sampler2D tCanopy; uniform float uWoodsK;\n' +
         X.NATURAL_GLSL +
         X.CANOPY_GLSL +
+        (X.max ? X.maxGround.MEADOW_GLSL : '') +
         `
 // Stone from three sides: x height, yzw the way its slope leans
 vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
@@ -71,7 +73,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
   vec3 base = swNatural(vColor, green, dry);
   float n1 = 1.0 - smoothstep(12.0, 75.0, gd), n2 = 1.0 - smoothstep(60.0, 520.0, gd), n3 = 1.0 - smoothstep(350.0, 1300.0, gd);
   float steep = smoothstep(0.84, 0.66, gn.y), stone = max(steep, (1.0 - green) * 0.35);
-  if (steep < 1.0) { // turf and earth
+  if (steep < 1.0${X.max ? ' && gd > 32.0' : ''}) { // turf and earth
     vec4 a = texture2D(tGround, vGPos.xz / 3.1), b = texture2D(tGround, vGPos.zx / 13.7 + 0.3);
     float h = mix(mix(a.b, a.r, green), mix(b.b, b.r, green), 0.45);
     float hk = mix(0.42, h, max(n1, n2 * 0.75));
@@ -80,7 +82,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     vec2 s = (texture2D(tGroundN, vGPos.xz / 3.1).rg - 0.5) * n1 + (texture2D(tGroundN, vGPos.zx / 13.7 + 0.3).gr - 0.5) * n2 * 0.7;
     swTilt -= vec3(s.x, 0.0, s.y) * 0.75 * (1.0 - steep);
   }
-  if (stone > 0.02) { // stone: beds and cracks, lichen and dark streaks
+  if (stone > 0.02${X.max ? ' && gd > 32.0' : ''}) { // stone: beds and cracks, lichen and dark streaks
     vec3 w = pow(abs(gn), vec3(4.0)); w /= w.x + w.y + w.z;
     vec4 a = swRock(vGPos, w, 1.0 / 17.0), b = swRock(vGPos, w, 1.0 / 3.7);
     float h = mix(mix(0.42, a.x, max(n3, 0.35 * steep)), b.x, 0.4 * n2);
@@ -92,6 +94,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     base = mix(base, mix(swLeafy(vColor * min(uWoodsK, 0.13 / max(l, 0.001)) * (0.84 + 0.32 * swSoft(vGPos.xz / 88.0)), t, vGPos.xz), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
     swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.75, -t.g * 0.6) * (1.0 - nearK), woods);
   }
+  ${X.max ? 'swMeadow(vGPos, gn, vColor, swNatural(vColor, green, dry) * (0.82 + 0.36 * mid), max(green, swStraw(vColor)), woods, smoothstep(0.68, 0.5, gn.y) * (1.0 - 0.8 * woods), gd, base, swTilt);' : ''}
   diffuseColor.rgb = base;`
           )
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * swTilt);');
@@ -145,6 +148,14 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     shapes = null,
     look = null;
   function growGrass() {
+    if (X.max) {
+      X.maxWarm.start();
+      // blades instead of tufts (max-grass.js)
+      if (group) group.visible = false;
+      X.maxGrass.make();
+      X.maxTerrain.make();
+      return;
+    }
     if (!shapes) {
       shapes = [0, 1, 2, 3].map(c => [tuft(c)]);
       look = { leaf: X.leafy.material(GRASS_REACH, 'tuft', 0), shadow: null };
@@ -201,15 +212,18 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
 
   const worn = [];
   function kindOf(m, o) {
-    if (m.vertexColors && m.side === THREE.DoubleSide && !o.isInstancedMesh) return 'land';
+    if (m.vertexColors && m.side === THREE.DoubleSide && !o.isInstancedMesh) return X.max ? X.maxLand(o) : 'land';
+    if (X.max && m.vertexColors && m.flatShading) return 'rock'; // (the boulders under the cliff)
+    if (X.max && m.map && m.side === THREE.DoubleSide && !m.alphaTest && !m.transparent) return 'cloth'; // (the windsock)
     if (m.transparent) return m.map && !m.alphaTest ? 'mown' : null;
     const c = m.color;
-    return !m.map && !m.vertexColors && !o.isInstancedMesh && c.b > c.r * 1.35 && c.b < 0.12 ? 'glass' : 'wall'; // (dark blue: the windows of the buildings)
+    return !m.map && !m.vertexColors && !o.isInstancedMesh && c.b > c.r * 1.35 && c.b < 0.12 ? (X.max ? 'pane' : 'glass') : 'wall'; // (dark blue: the windows of the buildings)
   }
   function dressWorld() {
     const g = E.worldGroup;
     if (!g) return;
     X.dress(g, kindOf, worn);
+    if (X.max) X.maxMarkers(worn);
     count = g.children.length;
   }
   let count = 0;
@@ -224,6 +238,9 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
       } else {
         X.undress(worn);
         if (group) group.visible = false;
+        X.maxGrass.hide();
+        X.maxWarm.stop();
+        X.maxTerrain.free();
       }
     },
     world() {
@@ -235,6 +252,12 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     },
     frame() {
       if (E.worldGroup && E.worldGroup.children.length !== count) dressWorld(); // (something new was built)
+      if (X.max) {
+        X.maxWarm.frame();
+        const c = E.camera.matrixWorld.elements;
+        X.maxTerrain.update(c[12], c[14]);
+        return X.maxGrass.update();
+      }
       if (!grass) return;
       const p = E.camera.matrixWorld.elements,
         up = p[13] - E.groundAt(p[12], p[14]);

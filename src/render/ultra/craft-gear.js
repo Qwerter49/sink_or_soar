@@ -272,7 +272,7 @@ varying vec3 vRest; varying vec3 vRestN; varying vec3 vCraft; varying vec2 vWhat
     SKIN = 'mat4 swB = uBones[int(aBone.x + 0.5)] * (1.0 - aBone.z) + uBones[int(aBone.y + 0.5)] * aBone.z;';
   // Puts light(), used by the gear and the sail, into a standard material's fragment shader. own: extra code before the light is added up.
   function lightUp(frag, { ambient = '', after = '' } = {}) {
-    return frag
+    return ('#define SW_OWN_SHADE\n' + frag) // (its own shadow is worked out here: sunlight.js leaves its out)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = swRough;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = swMetal;')
       .replace(
