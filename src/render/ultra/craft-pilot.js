@@ -372,7 +372,7 @@
       }
       return [p.x * sd, y];
     };
-    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0044, { slot: slot.hand, bone, at: at_ });
+    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0046, { slot: slot.hand, bone, at: at_ });
     // the cuff: a stiff gauntlet over the sleeve, a strap with a tab round the wrist
     const side = new Vec(1, 0, 0).addScaledVector(D, -D.x).normalize(),
       up = new Vec().crossVectors(D, side).normalize(),
@@ -476,7 +476,7 @@
     const B = { bone: HEAD },
       d = new Vec();
     // six faces of a cube blown up to the shell: no poles
-    const N = 26;
+    const N = 24;
     for (let f = 0; f < 6; f++)
       kit.sheet(
         N,
@@ -656,7 +656,7 @@
     );
   }
   function torso(kit) {
-    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.155], 0.0092, {
+    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.155], 0.0102, {
       slot: slot.chest,
       bone: p =>
         p.z > -0.045 || Math.abs(p.x) > 0.12 ? FIG : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))]
