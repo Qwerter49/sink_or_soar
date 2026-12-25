@@ -359,7 +359,8 @@
       } else if (level === 0 || (level === 1 && !l.twig))
         B.limb(
           level || l.twig ? l.pts : finer(l.pts, 18),
-          t => lerp(l.r0, l.r1, t),
+          t => lerp(l.r0, l.r1, t) * (1 + (l.twig ? 0 : 0.5 * Math.exp(-t * 16))), // (thicker where it leaves the trunk)
+
           l.twig ? 4 : level ? 3 : 8,
           1,
           T.pine ? 1.4 : 1.1,
@@ -371,7 +372,7 @@
     if (level && !T.bush)
       if (T.pine) {
         if (level > 2) B.lump({ x: 0, y: 10.4, z: 0 }, { x: 0.9, y: 4.6, z: 0.9 }, 0.3);
-      } else B.lump({ x: 0, y: 10.6, z: 0 }, { x: 1.5, y: 3.4, z: 1.5 }, 0.5, level < 3 ? 1 : 0);
+      } else B.lump({ x: 0, y: 10.2, z: 0 }, { x: 1.45, y: 2.9, z: 1.45 }, 0.5, level < 3 ? 1 : 0);
     const n = T.sprays.length / D.every,
       rnd = makeRand(n | 0);
     // the outermost first: they hide the inner ones, which then need not be painted
@@ -522,7 +523,7 @@ float swShade2() {
     vec3 d = mix(all, one * side + all * 0.12, 0.72 * fine) * vAux.r * swDeep;
     vec3 H = normalize(swL + swV); d += vec3(0.028) * fine * step(0.0, nl) * pow(max(dot(swN, H), 0.0), 18.0) * side * vAux.r;
     reflectedLight.directDiffuse = swSun * d * swShadow;
-    reflectedLight.indirectDiffuse = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, sky) * (diffuseColor.rgb * vec3(1.4, 1.5, 0.75) + 0.003 * fine) * mix(vAux.r, 1.0, 0.2) * (0.4 + 0.6 * swDeep);
+    reflectedLight.indirectDiffuse = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, sky) * (diffuseColor.rgb * mix(vec3(1.4, 1.5, 0.75), vec3(1.15, 1.25, 0.6), fine) + 0.002 * fine) * mix(vAux.r, 1.0, 0.2) * (0.4 + 0.6 * swDeep);
   } else {
     float nl = dot(swN, swL);
     reflectedLight.directDiffuse = swSun * diffuseColor.rgb * max(nl, 0.0) * swShadow;
@@ -541,7 +542,7 @@ float swShade2() {
       float al = lf.a * (1.0 + (vLeaf.y < 0.5 && vLeaf.x < 0.5 ? 0.1 : 0.16) * lod), a = clamp((al - 0.48) / max(fwidth(al), 0.03) + 0.5, 0.0, 1.0) * vFade * smoothstep(0.35, 1.1, fogDepth) * smoothstep(0.1, 0.34, edge);
       if (a < 0.12) discard;
       diffuseColor.a = a; fine = 1.0 - smoothstep(24.0, 62.0, fogDepth);
-      if (fine > 0.0) { vec3 n = textureGrad(tLeafN, vLeaf, ux, uy).rgb; swDeep = mix(1.0, n.b * 1.3, fine); n.xy = (n.xy * 2.0 - 1.0) * 1.35; n.z = sqrt(max(0.06, 1.0 - dot(n.xy, n.xy)));
+      if (fine > 0.0) { vec3 n = textureGrad(tLeafN, vLeaf, ux, uy).rgb; swDeep = mix(1.0, n.b * (0.35 + 1.05 * n.b), fine); n.xy = (n.xy * 2.0 - 1.0) * 1.35; n.z = sqrt(max(0.06, 1.0 - dot(n.xy, n.xy)));
         swN = normalize(T * n.x + B * n.y + Ng * n.z); }
       else swN = Ng;
       vec3 c = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.12) * vec3(0.86, 0.84, 1.0) * lf.rgb * 1.75 * (0.9 + 0.2 * vAux.b); if (vLeaf.y < 0.5 && vLeaf.x < 0.5) c *= vec3(1.18, 1.0, 0.72); float odd = fract(vAux.b * 17.3); // each spray a little other: warmer, bluer, a few turning yellow

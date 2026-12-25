@@ -17,6 +17,7 @@
   let plain = null, // the game's own mesh, hidden on Max
     all = null, // the same ground with a hole
     fine = null,
+    spot = null,
     whole = null, // the untouched list of its faces
     G = null,
     at = null; // [ix, iz]: the hole's middle
@@ -24,7 +25,8 @@
   function free() {
     if (plain) plain.visible = true;
     if (all) {
-      if (all.parent) all.parent.remove(all, fine);
+      if (all.parent) all.parent.remove(all, fine, spot);
+      spot.geometry.dispose();
       all.geometry.dispose(); // (the plain mesh, whose corners it shares, sends its own to the graphics chip again when it is next drawn)
       fine.geometry.dispose();
     }
@@ -62,6 +64,11 @@
     fine = dress(new THREE.Mesh(f, X.groundMaterial(true)));
     fine.visible = false;
     plain.visible = false;
+    /* The tiles of ground that come near you use the slower ground material (world/terrain-tiles.js). None may be near now: this face without a
+       size has its shader made ready, and costs nothing. */
+    const dot = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'color']) dot.setAttribute(k, new THREE.BufferAttribute(new Float32Array(9), 3));
+    spot = dress(new THREE.Mesh(dot, X.groundMaterial(false)));
   }
   // The faces of the cells [ix - HOLE .. ix + HOLE) are taken out (or put back)
   function cut(ix, iz, out) {

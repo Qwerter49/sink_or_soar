@@ -149,6 +149,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     look = null;
   function growGrass() {
     if (X.max) {
+      X.maxWarm.start();
       // blades instead of tufts (max-grass.js)
       if (group) group.visible = false;
       X.maxGrass.make();
@@ -238,6 +239,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
         X.undress(worn);
         if (group) group.visible = false;
         X.maxGrass.hide();
+        X.maxWarm.stop();
         X.maxTerrain.free();
       }
     },
@@ -251,6 +253,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     frame() {
       if (E.worldGroup && E.worldGroup.children.length !== count) dressWorld(); // (something new was built)
       if (X.max) {
+        X.maxWarm.frame();
         const c = E.camera.matrixWorld.elements;
         X.maxTerrain.update(c[12], c[14]);
         return X.maxGrass.update();

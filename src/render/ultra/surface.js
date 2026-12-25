@@ -144,16 +144,19 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
        pixel, does not heed: they broke through in patches. So they are moved toward the camera here: by a share of the distance and a few cm. */
     if (src.polygonOffset) {
       const plain = m.onBeforeCompile,
-        [share, cm] = kind === 'mown' ? [0.003, 0.02] : [-0.0004 * src.polygonOffsetFactor, 0.004];
+        near = { value: kind === 'mown' ? new THREE.Vector2(0.003, 0.02) : new THREE.Vector2(-0.0004 * src.polygonOffsetFactor, 0.004) };
       m.onBeforeCompile = (sh, r) => {
         plain(sh, r);
-        sh.fragmentShader = sh.fragmentShader.replace(
-          '#include <logdepthbuf_fragment>',
-          THREE.ShaderChunk.logdepthbuf_fragment.replace(
-            'log2( vFragDepth )',
-            `log2( max( vFragDepth * ${(1 - share).toFixed(5)} - ${cm.toFixed(4)}, 1.0 ) )`
-          )
-        );
+        sh.uniforms.uNearer = near;
+        sh.fragmentShader =
+          'uniform vec2 uNearer;\n' +
+          sh.fragmentShader.replace(
+            '#include <logdepthbuf_fragment>',
+            THREE.ShaderChunk.logdepthbuf_fragment.replace(
+              'log2( vFragDepth )',
+              'log2( max( vFragDepth * ( 1.0 - uNearer.x ) - uNearer.y, 1.0 ) )'
+            )
+          );
       };
     }
     if (kind === 'cliff') {
@@ -167,9 +170,9 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
       m,
       () =>
         'sw-surface2' +
-        kind +
+        (kind === 'rock' ? 'land' : kind) + // (the same shader)
         (X.max ? X.maxKey(kind, src) : '') +
-        (src.polygonOffset ? src.polygonOffsetFactor : '') +
+        (src.polygonOffset ? 'n' : '') +
         (K.own ? 'o' : '') +
         (turf ? 't' : '') +
         (m.swFlap ? 'f' : '')

@@ -119,11 +119,103 @@
   diffuseColor = vec4(mix(vec3(0.045, 0.075, 0.02), vec3(0.2, 0.24, 0.1), step(0.5, dot(diffuseColor.rgb, vec3(0.4)))), 0.1);`,
     normal: ''
   };
+  // The shader of each look, by its number: it changes c, h, rough and glass (swBuilt)
+  const LOOK_GLSL = [
+    [
+      [1],
+      `{ // boards that lap over one another, 0.17 m
+float t = fract(p.y / 0.17), row = floor(p.y / 0.17), board = swH1(vec2(row, floor(q.x / 3.7 + swH1(vec2(row, 3.0)) * 7.0))), grain = mix(0.5, swT(vec2(q.x * 2.3, p.y * 95.0)), swFine(95.0, px)) * 0.6 + 0.4 * mix(0.5, swT(vec2(q.x * 9.0, p.y * 210.0)), swFine(210.0, px));
+float seam = swLine(fract(q.x / 3.7 + swH1(vec2(row, 3.0)) * 7.0) * 3.7, 0.004, px), lap = 1.0 - smoothstep(0.0, 0.10 + px * 4.0, t);
+c *= (0.86 + 0.24 * board) * (0.86 + 0.28 * grain) * (1.0 - 0.5 * lap * min(1.0, 0.012 / px) * swFine(5.9, px)) * (1.0 - 0.1 * (1.0 - swFine(5.9, px))) * (1.0 - 0.5 * seam) * (0.8 + 0.3 * streak);
+c = mix(c, vec3(dot(c, vec3(0.34))) * vec3(1.04, 1.0, 0.94), 0.35 * broad); h = 0.0012 * grain * swFine(9.0, px); rough = 0.85;
+if (house && f.z > 3.2 && f.w > 2.3) { // windows: every 2.9 m, on every floor
+  float cols = floor(f.z / 2.9), wide = f.z / cols, foot = f.w > 7.0 ? 0.3 : 1.0, floors = max(1.0, floor((f.w - foot) / 2.6)); vec2 id = vec2(floor(f.x / wide), floor((f.y - foot) / 2.6)), s = vec2(1.05, 1.3);
+  vec2 w = vec2(f.x - (id.x + 0.5) * wide + s.x * 0.5, f.y - foot - id.y * 2.6 - 0.85);
+  bool door = id.y == 0.0 && id.x == floor(cols * 0.5) && n.z > 0.2; if (door) { s = vec2(0.95, 2.1); w = vec2(f.x - (id.x + 0.5) * wide + s.x * 0.5, f.y - foot); }
+  if (id.y >= 0.0 && id.y < floors && w.x > 0.0 && w.y > 0.0 && w.x < s.x && w.y < s.y && swH1(id + floor(f.zw * 7.0)) > 0.12) {
+    if (door) { c = vec3(0.16, 0.07, 0.05) * (0.8 + 0.4 * swLine(min(w.x, s.x - w.x) - 0.17, 0.02, px)); h = 0.0; } else c = swPane(w, s, p, px, h, rough, glass); }
+  else { vec2 d = max(abs(w - s * 0.5) - s * 0.5, 0.0); if (id.y >= 0.0 && id.y < floors) c = mix(c, vec3(0.55, 0.54, 0.5), 1.0 - smoothstep(0.09 - px, 0.09 + px, length(d))); } } }`
+    ],
+    [
+      [2],
+      `{ // a deck: planks 0.14 m wide, screws at every joist, greyed by the weather
+float t = fract(q.x / 0.145), id = floor(q.x / 0.145), grain = mix(0.5, swT(vec2(q.x * 120.0, q.y * 3.0)), swFine(120.0, px)) * 0.6 + 0.4 * mix(0.5, swT(vec2(q.x * 260.0, q.y * 11.0)), swFine(260.0, px)), gap = swLine((t - 0.5) * 0.145 - 0.0725 * sign(t - 0.5), 0.004, px);
+vec2 s = vec2(abs(t - 0.5) * 0.145 - 0.045, (fract(q.y / 0.41) - 0.5) * 0.41); float screw = smoothstep(0.005 + px, 0.004, length(s)) * near;
+c = mix(c, vec3(0.27, 0.25, 0.225), 0.55 + 0.3 * swH1(vec2(id, 5.0))) * (0.72 + 0.4 * swH1(vec2(id, 9.0))) * (0.75 + 0.45 * mix(0.5, grain, near)) * (1.0 - 0.8 * gap) * (1.0 - 0.6 * screw); h = -0.012 * gap + 0.0015 * grain * near; rough = 0.8; }`
+    ],
+    [
+      [3],
+      `{ // metal roof: a seam every 0.42 m, down the slope
+float d = (fract(q.x / 0.42) - 0.5) * 0.42, seam = swLine(d, 0.012, px), side = smoothstep(0.012, 0.045, abs(d));
+c *= (0.9 + 0.2 * swH1(vec2(floor(q.x / 0.42), 2.0))) * (0.82 + 0.3 * streak) * mix(1.0, 0.7 + 0.45 * side, near); c = mix(c, vec3(0.2, 0.11, 0.06), 0.35 * smoothstep(0.72, 0.9, streak) * (1.0 - side * 0.5)); h = 0.022 * seam + 0.002 * swT(q * vec2(2.4, 0.8)); rough = 0.42; }`
+    ],
+    [
+      [4, 12],
+      `{ // ribbed metal: buildings, containers
+float every = look == 4 ? 0.3 : 0.26, d = abs(fract(q.x / every) - 0.5) * 2.0, rib = smoothstep(0.35, 0.6, d), rust = look == 4 ? 0.12 : 0.6;
+c *= (0.86 + 0.22 * streak) * (0.93 + 0.14 * broad) * mix(1.0, 0.9 + 0.16 * rib, near); c = mix(c, vec3(0.17, 0.075, 0.035) * (0.6 + 0.8 * fine), rust * smoothstep(0.62, 0.8, 0.55 * streak + 0.5 * mottle)); h = rib * (look == 4 ? 0.018 : 0.034); rough = look == 4 ? 0.5 : 0.62; }`
+    ],
+    [
+      [5],
+      `{ // shingles, 0.14 m rows, broken joints
+float row = floor(q.y / 0.14), t = fract(q.y / 0.14), x = q.x / 0.31 + swH1(vec2(row, 1.0)), tab = swH1(vec2(row, floor(x))), slot = swLine(fract(x) * 0.31, 0.006, px);
+c *= (0.68 + 0.6 * mix(0.5, tab, clamp(0.1 / px, 0.0, 1.0))) * (0.85 + 0.3 * mix(0.5, fine, near)) * (1.0 - 0.55 * max(slot, 1.0 - smoothstep(0.0, 0.09 + px * 4.0, t)) * min(1.0, 0.02 / px) * swFine(7.1, px)) * (0.8 + 0.35 * streak); rough = 0.95; }`
+    ],
+    [
+      [6],
+      `{
+float pit = smoothstep(0.75, 0.9, swT(q * 60.0)) * near; c *= (0.6 + 0.45 * mottle) * (0.75 + 0.35 * streak) * (1.0 - 0.35 * pit); h = -0.004 * pit + 0.003 * mottle; rough = 0.92; }`
+    ],
+    [
+      [7],
+      `{ // asphalt: stones in tar, worn pale where wheels run, cracks sealed with tar
+vec4 a = texture2D(m_scree, p.xz / 0.55); float jag = 0.35 * swT(p.xz * 5.0) + 0.12 * swT(p.xz * 17.0), crack = swLine(swCrack(swT(p.xz * 0.43 + jag * 0.5), px), 0.022, px) * smoothstep(0.45, 0.6, swT(p.xz * 0.05 + 3.0)), hair = swLine(swCrack(swT(p.xz * 1.1 + jag), px), 0.003, px) * smoothstep(0.55, 0.7, swT(p.xz * 0.19));
+c = vec3(0.086, 0.086, 0.088) * (0.84 + 0.28 * a.b * mix(1.0, a.r * 2.0, near)) * (0.72 + 0.5 * broad) * (0.85 + 0.3 * mottle); c = mix(c, vec3(0.018), 0.8 * crack); c *= 1.0 - 0.6 * hair * near; h = 0.006 * a.r * near - 0.006 * hair; rough = 0.93 - 0.25 * crack; }`
+    ],
+    [
+      [8],
+      `{
+vec4 a = texture2D(m_scree, p.xz / 2.3); c = mix(min(c, vec3(0.34)) * 0.6, vec3(0.21, 0.175, 0.125), 0.5) * (0.45 + 0.8 * a.b) * (0.4 + 0.7 * a.g) * (0.75 + 0.5 * broad); h = 0.012 * a.r * near; rough = 1.0; }`
+    ],
+    [
+      [9, 10],
+      `{ // the ramp: slabs of concrete laid on the hill, weathered
+vec4 a = texture2D(m_scree, p.xz / 0.7), big = texture2D(tGround, p.xz / 7.0); vec2 slab = vec2(2.83, 3.4), s = (fract(p.xz / slab) - 0.5) * slab, e = slab * 0.5 - abs(s); float id = swH1(floor(p.xz / slab));
+float joint = max(swLine(e.x, 0.011, px), swLine(e.y, 0.011, px)), edge = min(e.x, e.y), run = swT(vec2(p.x * 2.1, p.z * 0.16)) * 0.6 + 0.4 * swT(vec2(p.x * 7.0, p.z * 0.5));
+float crack = swLine(swCrack(swT(p.xz * vec2(0.52, 0.2) + 0.16 * swT(p.xz * 3.0) + 0.05 * swT(p.xz * 13.0) + id * 9.0), px), 0.0018, px) * smoothstep(0.6, 0.7, swT(p.xz * 0.27 + 8.0)) * (0.4 + 0.6 * swT(p.xz * 2.0)), broom = mix(0.5, swT(vec2(p.x * 1.5, p.z * 150.0)), swFine(150.0, px));
+float mildew = smoothstep(0.45, 0.85, 0.5 * run + 0.35 * big.a + 0.3 * swT(p.xz * 0.9)), scuff = smoothstep(0.55, 0.9, swT(p.xz * vec2(6.0, 1.4))) * exp(-p.x * p.x / 9.0);
+c = vec3(0.3, 0.285, 0.25) * (0.84 + 0.22 * id) * (0.72 + 0.5 * mottle) * (0.93 + 0.14 * broom) * mix(1.0, 0.7 + 0.6 * a.b, 0.55 * near);
+c = mix(c, vec3(0.085, 0.082, 0.07), 0.62 * mildew + 0.22 * smoothstep(0.28, 0.0, edge) * swT(p.xz * 3.0)); c *= 1.0 - 0.2 * scuff; c = mix(c, vec3(0.03, 0.028, 0.022), max(0.85 * joint, 0.8 * crack));
+if (look == 10) { float worn = smoothstep(0.36, 0.72, 0.5 * swT(p.xz * vec2(3.0, 9.0)) + 0.35 * fine + 0.3 * scuff); c = mix(vec3(0.23, 0.022, 0.016) * (0.8 + 0.4 * mottle), c, 0.75 * worn); }
+float hw = mix(uRamp.w, uRamp.z, clamp((p.z - uRamp.y) / (uRamp.x - uRamp.y), 0.0, 1.0)), rim = hw - abs(p.x) - 0.5 * swT(p.xz * 1.9) - 0.1 * swT(p.xz * 8.0); // earth and moss creep in from the sides
+if (p.z > uRamp.y) c = mix(c, vec3(0.07, 0.075, 0.03) * (0.6 + 0.7 * a.b), 0.8 * smoothstep(0.3, -0.05, rim)); else c *= 1.0 - 0.35 * smoothstep(0.5, 0.0, uRamp.w - abs(p.x));
+h = 0.0035 * a.r * near - 0.012 * joint - 0.006 * crack + 0.0008 * broom * near + 0.004 * mottle; rough = 0.93 - 0.15 * mildew; }`
+    ],
+    [
+      [11],
+      `{ // a door of level slats
+float t = fract(p.y / 0.46); c *= (0.85 + 0.2 * streak) * (1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.05 + 3.0 * px, t)) * swFine(2.2, px)) * (0.94 + 0.1 * t); rough = 0.5; }`
+    ],
+    [
+      [13],
+      `{
+float grain = mix(0.5, swT(vec2(q.x * 60.0, q.y * 3.0)), swFine(60.0, px)) * 0.6 + 0.4 * mix(0.5, swT(vec2(q.x * 150.0, q.y * 9.0)), swFine(150.0, px)); c = mix(c, vec3(dot(c, vec3(0.34))) * 1.25, 0.35) * (0.65 + 0.6 * grain) * (0.8 + 0.35 * broad); h = 0.004 * grain; rough = 0.9; }`
+    ],
+    [[14], `{ rough = 0.22; glass = 0.25; if (house && f.y > f.w * 0.35 && f.w < 0.7 && f.w > 0.5) { c = vec3(0.012); glass = 0.8; } }`],
+    [[15], `c = swPane(f.xy, f.zw, p, px, h, rough, glass);`],
+    [
+      [16],
+      `{ vec4 a = texture2D(m_turf, p.xz / 2.0); float thin = smoothstep(0.1, 0.5, a.a + 0.25 * swT(p.xz * 2.0)); c = mix(vec3(0.07, 0.085, 0.03), c * 0.8, 0.35 + 0.6 * thin) * (0.5 + 2.0 * a.g); h = 0.01 * a.a; rough = 0.95; }`
+    ]
+  ];
   /* swBuilt changes the colour c of a wall and gives what else its look needs: h, its relief (m); rough: 0 mirror .. 1 matt; glass: 1 where it
      mirrors the sky. p: the place (m), n: which way it faces, f: the attribute face, house: windows are drawn in, uRamp: the ramp's back and
      front z and half widths there. */
-  const WALL_GLSL = `
-uniform sampler2D m_scree; uniform sampler2D m_turf; uniform vec4 uRamp;
+  // looks: the numbers of those a shader needs
+  const wallGLSL = looks => {
+    const only = LOOK_GLSL.filter(([n]) => n.some(k => looks.includes(k)));
+    return `
+uniform sampler2D m_scree; uniform sampler2D m_turf; uniform vec4 uRamp; uniform float uLook;
 // How much of a pattern with f lines a metre can still be seen when a pixel is px m
 float swFine(float f, float px) { return 1.0 - smoothstep(0.22, 0.6, f * px); }
 // How far (m) it is to the nearest place where the noise n is one half: thin wandering cracks
@@ -137,60 +229,16 @@ vec3 swPane(vec2 q, vec2 s, vec3 p, float px, inout float h, inout float rough, 
 void swBuilt(int look, vec3 p, vec3 n, vec4 f, bool house, inout vec3 c, inout float h, inout float rough, inout float glass) {
   bool level = abs(n.y) > 0.985; vec3 T = level ? vec3(1.0, 0.0, 0.0) : normalize(cross(vec3(0.0, 1.0, 0.0), n)), B = level ? vec3(0.0, 0.0, 1.0) : cross(n, T);
   vec2 q = vec2(dot(p, T), dot(p, B)); float px = max(length(fwidth(p)) * 0.6, 1e-4), near = 1.0 - smoothstep(25.0, 70.0, length(p - cameraPosition));
-  float mottle = swVn(q * 1.7) * 0.6 + 0.4 * swVn(q * 5.3), broad = swVn(q * 0.31 + 5.0), fine = mix(0.5, swVn(q * 47.0), swFine(47.0, px)), streak = swVn(vec2(q.x * 3.7, q.y * 0.22)) * 0.65 + 0.35 * swVn(vec2(q.x * 13.0, q.y * 0.5));
-  if (look == 1) { // boards that lap over one another, 0.17 m
-    float t = fract(p.y / 0.17), row = floor(p.y / 0.17), board = swH1(vec2(row, floor(q.x / 3.7 + swH1(vec2(row, 3.0)) * 7.0))), grain = mix(0.5, swVn(vec2(q.x * 2.3, p.y * 95.0)), swFine(95.0, px)) * 0.6 + 0.4 * mix(0.5, swVn(vec2(q.x * 9.0, p.y * 210.0)), swFine(210.0, px));
-    float seam = swLine(fract(q.x / 3.7 + swH1(vec2(row, 3.0)) * 7.0) * 3.7, 0.004, px), lap = 1.0 - smoothstep(0.0, 0.10 + px * 4.0, t);
-    c *= (0.86 + 0.24 * board) * (0.86 + 0.28 * grain) * (1.0 - 0.5 * lap * min(1.0, 0.012 / px) * swFine(5.9, px)) * (1.0 - 0.1 * (1.0 - swFine(5.9, px))) * (1.0 - 0.5 * seam) * (0.8 + 0.3 * streak);
-    c = mix(c, vec3(dot(c, vec3(0.34))) * vec3(1.04, 1.0, 0.94), 0.35 * broad); h = 0.0012 * grain * swFine(9.0, px); rough = 0.85;
-    if (house && f.z > 3.2 && f.w > 2.3) { // windows: every 2.9 m, on every floor
-      float cols = floor(f.z / 2.9), wide = f.z / cols, foot = f.w > 7.0 ? 0.3 : 1.0, floors = max(1.0, floor((f.w - foot) / 2.6)); vec2 id = vec2(floor(f.x / wide), floor((f.y - foot) / 2.6)), s = vec2(1.05, 1.3);
-      vec2 w = vec2(f.x - (id.x + 0.5) * wide + s.x * 0.5, f.y - foot - id.y * 2.6 - 0.85);
-      bool door = id.y == 0.0 && id.x == floor(cols * 0.5) && n.z > 0.2; if (door) { s = vec2(0.95, 2.1); w = vec2(f.x - (id.x + 0.5) * wide + s.x * 0.5, f.y - foot); }
-      if (id.y >= 0.0 && id.y < floors && w.x > 0.0 && w.y > 0.0 && w.x < s.x && w.y < s.y && swH1(id + floor(f.zw * 7.0)) > 0.12) {
-        if (door) { c = vec3(0.16, 0.07, 0.05) * (0.8 + 0.4 * swLine(min(w.x, s.x - w.x) - 0.17, 0.02, px)); h = 0.0; } else c = swPane(w, s, p, px, h, rough, glass); }
-      else { vec2 d = max(abs(w - s * 0.5) - s * 0.5, 0.0); if (id.y >= 0.0 && id.y < floors) c = mix(c, vec3(0.55, 0.54, 0.5), 1.0 - smoothstep(0.09 - px, 0.09 + px, length(d))); } }
-  } else if (look == 2) { // a deck: planks 0.14 m wide, screws at every joist, greyed by the weather
-    float t = fract(q.x / 0.145), id = floor(q.x / 0.145), grain = mix(0.5, swVn(vec2(q.x * 120.0, q.y * 3.0)), swFine(120.0, px)) * 0.6 + 0.4 * mix(0.5, swVn(vec2(q.x * 260.0, q.y * 11.0)), swFine(260.0, px)), gap = swLine((t - 0.5) * 0.145 - 0.0725 * sign(t - 0.5), 0.004, px);
-    vec2 s = vec2(abs(t - 0.5) * 0.145 - 0.045, (fract(q.y / 0.41) - 0.5) * 0.41); float screw = smoothstep(0.005 + px, 0.004, length(s)) * near;
-    c = mix(c, vec3(0.27, 0.25, 0.225), 0.55 + 0.3 * swH1(vec2(id, 5.0))) * (0.72 + 0.4 * swH1(vec2(id, 9.0))) * (0.75 + 0.45 * mix(0.5, grain, near)) * (1.0 - 0.8 * gap) * (1.0 - 0.6 * screw); h = -0.012 * gap + 0.0015 * grain * near; rough = 0.8;
-  } else if (look == 3) { // metal roof: a seam every 0.42 m, down the slope
-    float d = (fract(q.x / 0.42) - 0.5) * 0.42, seam = swLine(d, 0.012, px), side = smoothstep(0.012, 0.045, abs(d));
-    c *= (0.9 + 0.2 * swH1(vec2(floor(q.x / 0.42), 2.0))) * (0.82 + 0.3 * streak) * mix(1.0, 0.7 + 0.45 * side, near); c = mix(c, vec3(0.2, 0.11, 0.06), 0.35 * smoothstep(0.72, 0.9, streak) * (1.0 - side * 0.5)); h = 0.022 * seam + 0.002 * swVn(q * vec2(2.4, 0.8)); rough = 0.42;
-  } else if (look == 4 || look == 12) { // ribbed metal: buildings, containers
-    float every = look == 4 ? 0.3 : 0.26, d = abs(fract(q.x / every) - 0.5) * 2.0, rib = smoothstep(0.35, 0.6, d), rust = look == 4 ? 0.12 : 0.6;
-    c *= (0.86 + 0.22 * streak) * (0.93 + 0.14 * broad) * mix(1.0, 0.9 + 0.16 * rib, near); c = mix(c, vec3(0.17, 0.075, 0.035) * (0.6 + 0.8 * fine), rust * smoothstep(0.62, 0.8, 0.55 * streak + 0.5 * mottle)); h = rib * (look == 4 ? 0.018 : 0.034); rough = look == 4 ? 0.5 : 0.62;
-  } else if (look == 5) { // shingles, 0.14 m rows, broken joints
-    float row = floor(q.y / 0.14), t = fract(q.y / 0.14), x = q.x / 0.31 + swH1(vec2(row, 1.0)), tab = swH1(vec2(row, floor(x))), slot = swLine(fract(x) * 0.31, 0.006, px);
-    c *= (0.68 + 0.6 * mix(0.5, tab, clamp(0.1 / px, 0.0, 1.0))) * (0.85 + 0.3 * mix(0.5, fine, near)) * (1.0 - 0.55 * max(slot, 1.0 - smoothstep(0.0, 0.09 + px * 4.0, t)) * min(1.0, 0.02 / px) * swFine(7.1, px)) * (0.8 + 0.35 * streak); rough = 0.95;
-  } else if (look == 6) {
-    float pit = smoothstep(0.75, 0.9, swVn(q * 60.0)) * near; c *= (0.6 + 0.45 * mottle) * (0.75 + 0.35 * streak) * (1.0 - 0.35 * pit); h = -0.004 * pit + 0.003 * mottle; rough = 0.92;
-  } else if (look == 7) { // asphalt: stones in tar, worn pale where wheels run, cracks sealed with tar
-    vec4 a = texture2D(m_scree, p.xz / 0.55); float jag = 0.35 * swVn(p.xz * 5.0) + 0.12 * swVn(p.xz * 17.0), crack = swLine(swCrack(swVn(p.xz * 0.43 + jag * 0.5), px), 0.022, px) * smoothstep(0.45, 0.6, swVn(p.xz * 0.05 + 3.0)), hair = swLine(swCrack(swVn(p.xz * 1.1 + jag), px), 0.003, px) * smoothstep(0.55, 0.7, swVn(p.xz * 0.19));
-    c = vec3(0.086, 0.086, 0.088) * (0.84 + 0.28 * a.b * mix(1.0, a.r * 2.0, near)) * (0.72 + 0.5 * broad) * (0.85 + 0.3 * mottle); c = mix(c, vec3(0.018), 0.8 * crack); c *= 1.0 - 0.6 * hair * near; h = 0.006 * a.r * near - 0.006 * hair; rough = 0.93 - 0.25 * crack;
-  } else if (look == 8) {
-    vec4 a = texture2D(m_scree, p.xz / 2.3); c = mix(min(c, vec3(0.34)) * 0.6, vec3(0.21, 0.175, 0.125), 0.5) * (0.45 + 0.8 * a.b) * (0.4 + 0.7 * a.g) * (0.75 + 0.5 * broad); h = 0.012 * a.r * near; rough = 1.0;
-  } else if (look == 9 || look == 10) { // the ramp: slabs of concrete laid on the hill, weathered
-    vec4 a = texture2D(m_scree, p.xz / 0.7), big = texture2D(tGround, p.xz / 7.0); vec2 slab = vec2(2.83, 3.4), s = (fract(p.xz / slab) - 0.5) * slab, e = slab * 0.5 - abs(s); float id = swH1(floor(p.xz / slab));
-    float joint = max(swLine(e.x, 0.011, px), swLine(e.y, 0.011, px)), edge = min(e.x, e.y), run = swVn(vec2(p.x * 2.1, p.z * 0.16)) * 0.6 + 0.4 * swVn(vec2(p.x * 7.0, p.z * 0.5));
-    float crack = swLine(swCrack(swVn(p.xz * vec2(0.52, 0.2) + 0.16 * swVn(p.xz * 3.0) + 0.05 * swVn(p.xz * 13.0) + id * 9.0), px), 0.0018, px) * smoothstep(0.6, 0.7, swVn(p.xz * 0.27 + 8.0)) * (0.4 + 0.6 * swVn(p.xz * 2.0)), broom = mix(0.5, swVn(vec2(p.x * 1.5, p.z * 150.0)), swFine(150.0, px));
-    float mildew = smoothstep(0.45, 0.85, 0.5 * run + 0.35 * big.a + 0.3 * swVn(p.xz * 0.9)), scuff = smoothstep(0.55, 0.9, swVn(p.xz * vec2(6.0, 1.4))) * exp(-p.x * p.x / 9.0);
-    c = vec3(0.3, 0.285, 0.25) * (0.84 + 0.22 * id) * (0.72 + 0.5 * mottle) * (0.93 + 0.14 * broom) * mix(1.0, 0.7 + 0.6 * a.b, 0.55 * near);
-    c = mix(c, vec3(0.085, 0.082, 0.07), 0.62 * mildew + 0.22 * smoothstep(0.28, 0.0, edge) * swVn(p.xz * 3.0)); c *= 1.0 - 0.2 * scuff; c = mix(c, vec3(0.03, 0.028, 0.022), max(0.85 * joint, 0.8 * crack));
-    if (look == 10) { float worn = smoothstep(0.42, 0.62, 0.5 * swVn(p.xz * vec2(3.0, 9.0)) + 0.35 * fine + 0.3 * scuff); c = mix(vec3(0.34, 0.028, 0.02) * (0.8 + 0.4 * mottle), c, 0.75 * worn); }
-    float hw = mix(uRamp.w, uRamp.z, clamp((p.z - uRamp.y) / (uRamp.x - uRamp.y), 0.0, 1.0)), rim = hw - abs(p.x) - 0.5 * swVn(p.xz * 1.9) - 0.1 * swVn(p.xz * 8.0); // earth and moss creep in from the sides
-    if (p.z > uRamp.y) c = mix(c, vec3(0.07, 0.075, 0.03) * (0.6 + 0.7 * a.b), 0.8 * smoothstep(0.3, -0.05, rim)); else c *= 1.0 - 0.35 * smoothstep(0.5, 0.0, uRamp.w - abs(p.x));
-    h = 0.0035 * a.r * near - 0.012 * joint - 0.006 * crack + 0.0008 * broom * near + 0.004 * mottle; rough = 0.93 - 0.15 * mildew;
-  } else if (look == 11) { // a door of level slats
-    float t = fract(p.y / 0.46); c *= (0.85 + 0.2 * streak) * (1.0 - 0.4 * (1.0 - smoothstep(0.0, 0.05 + 3.0 * px, t)) * swFine(2.2, px)) * (0.94 + 0.1 * t); rough = 0.5;
-  } else if (look == 13) {
-    float grain = mix(0.5, swVn(vec2(q.x * 60.0, q.y * 3.0)), swFine(60.0, px)) * 0.6 + 0.4 * mix(0.5, swVn(vec2(q.x * 150.0, q.y * 9.0)), swFine(150.0, px)); c = mix(c, vec3(dot(c, vec3(0.34))) * 1.25, 0.35) * (0.65 + 0.6 * grain) * (0.8 + 0.35 * broad); h = 0.004 * grain; rough = 0.9;
-  } else if (look == 14) { rough = 0.22; glass = 0.25; if (house && f.y > f.w * 0.35 && f.w < 0.7 && f.w > 0.5) { c = vec3(0.012); glass = 0.8; } }
-  else if (look == 15) c = swPane(f.xy, f.zw, p, px, h, rough, glass);
-  else if (look == 16) { vec4 a = texture2D(m_turf, p.xz / 2.0); float thin = smoothstep(0.1, 0.5, a.a + 0.25 * swVn(p.xz * 2.0)); c = mix(vec3(0.07, 0.085, 0.03), c * 0.8, 0.35 + 0.6 * thin) * (0.5 + 2.0 * a.g); h = 0.01 * a.a; rough = 0.95; }
-  else c *= (0.8 + 0.25 * mottle) * (0.85 + 0.2 * streak);
+  float mottle = swT(q * 1.7) * 0.6 + 0.4 * swT(q * 5.3), broad = swT(q * 0.31 + 5.0), fine = mix(0.5, swT(q * 47.0), swFine(47.0, px)), streak = swT(vec2(q.x * 3.7, q.y * 0.22)) * 0.65 + 0.35 * swT(vec2(q.x * 13.0, q.y * 0.5));
+${only
+  .map(
+    ([n, code]) => `  if (${n.map(k => 'look == ' + k).join(' || ')}) ${code}
+  else `
+  )
+  .join('')}c *= (0.8 + 0.25 * mottle) * (0.85 + 0.2 * streak);
 }
 `;
+  };
   const WALL = {
     vertPars: 'attribute vec4 face; varying vec4 vFace;\n#ifdef SW_LOOKS\nattribute float look; varying float vLook;\n#endif\n',
     vert: `
@@ -201,14 +249,18 @@ void swBuilt(int look, vec3 p, vec3 n, vec4 f, bool house, inout vec3 c, inout f
 #ifdef USE_INSTANCING
   { vec3 s = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vec2 k = abs(normal.x) > 0.5 ? s.zy : abs(normal.y) > 0.5 ? s.xz : s.xy; vFace = face * k.xyxy; }
 #endif`,
-    pars: () => 'varying vec4 vFace;\n#ifdef SW_LOOKS\nvarying float vLook;\n#endif\n' + X.maxGround.NOISE_GLSL + WALL_GLSL,
+    pars: looks =>
+      'varying vec4 vFace;\n#ifdef SW_LOOKS\nvarying float vLook;\n#endif\n' +
+      X.maxGround.NOISE_GLSL +
+      X.maxGround.PATCHY_GLSL +
+      wallGLSL(looks),
     color: (look, house) => `
   float swHigh = 0.0, swRough = roughness, swGlass = 0.0;
   { vec3 own = diffuse;
 #if defined(USE_COLOR) || defined(USE_INSTANCING_COLOR)
     own *= vColor;
 #endif
-    swBuilt(${look < 0 ? 'int(vLook + 0.5)' : look}, vMW, normalize(vMN), vFace, ${house}, own, swHigh, swRough, swGlass); diffuseColor.rgb = own; }`,
+    swBuilt(int(${look} + 0.5), vMW, normalize(vMN), vFace, ${house}, own, swHigh, swRough, swGlass); diffuseColor.rgb = own; }`,
     normal: '  normal = swBump(-vViewPosition, normal, swHigh * (1.0 - smoothstep(30.0, 90.0, swFar)));',
     rough: '  roughnessFactor = swRough;'
   };
@@ -249,39 +301,72 @@ void swBuilt(int look, vec3 p, vec3 n, vec4 f, bool house, inout vec3 c, inout f
       swap(band, X.surface(ribbon, 'cloth'));
     }
   };
+  /* One shader serves several looks (uLook says which): each takes the graphics chip a fifth of a second to get ready, and there would be
+     more than twenty of them. */
+  const GROUPS = [
+    [0, 2, 3, 4, 5, 6, 11, 12, 13],
+    [1, 15],
+    [9, 10],
+    [7, 8, 14, 16]
+  ];
+  // What a wall of this material is: its look (-1: one for each corner), its group, and whether windows are drawn in
+  function wallOf(kind, src) {
+    const c = src.color,
+      white = c.r > 0.99 && c.g > 0.99 && c.b > 0.99; // (houses, coloured one by one)
+    let look = kind === 'pane' ? 15 : src.vertexColors ? -1 : white ? 1 : lookOf(c.r, c.g, c.b);
+    if (look === 9 && !src.polygonOffset) look = 6;
+    if (src.map && src.polygonOffset) look = 8; // (a gravel lot: the world gave it a picture)
+    return { look, group: GROUPS.findIndex(g => g.includes(look)), house: !!src.vertexColors || white };
+  }
   X.maxSurface = (kind, src, sh) => {
     const K = { land: LAND, cliff: LAND, rock: LAND, mown: MOWN, wall: WALL, pane: WALL }[kind];
-    const lot = src.map && src.polygonOffset; // (a gravel lot: the world gave it a picture)
-    if (!K || (K === WALL && src.map && !lot)) return null;
-    let look = 0,
-      house = false;
-    if (K !== MOWN) Object.assign(sh.uniforms, X.maxGround.uniforms());
-    if (K === WALL) {
-      const c = src.color,
-        white = c.r > 0.99 && c.g > 0.99 && c.b > 0.99,
-        R = (E.world && E.world.ramp) || { zTop: 1, zEnd: 0, wF: 1, wB: 1 };
-      if (src.vertexColors) sh.defines = Object.assign(sh.defines || {}, { SW_LOOKS: '' });
-      look = kind === 'pane' ? 15 : src.vertexColors ? -1 : white ? 1 : lookOf(c.r, c.g, c.b);
-      if (look === 9 && !src.polygonOffset) look = 6;
-      if (lot) look = 8;
-      house = !!src.vertexColors || white;
-      sh.uniforms.uRamp = { value: new THREE.Vector4(R.zTop, R.zEnd, R.wB, R.wF) };
-    }
+    if (!K || (K === WALL && src.map && !src.polygonOffset)) return null;
+    if (K === MOWN) return { pars: K.pars(), color: K.color(), normal: K.normal };
+    Object.assign(sh.uniforms, X.maxGround.uniforms());
+    if (K === LAND) return { pars: K.pars(), color: K.color(), normal: K.normal };
+    const { look, group, house } = wallOf(kind, src),
+      R = (E.world && E.world.ramp) || { zTop: 1, zEnd: 0, wF: 1, wB: 1 };
+    if (look < 0) sh.defines = Object.assign(sh.defines || {}, { SW_LOOKS: '' });
+    sh.uniforms.uRamp = { value: new THREE.Vector4(R.zTop, R.zEnd, R.wB, R.wF) };
+    sh.uniforms.uLook = { value: look };
     return {
-      vertPars: K.vertPars || '',
-      vert: K.vert || '',
-      pars: K.pars(),
-      color: K.color(look, house),
+      vertPars: K.vertPars,
+      vert: K.vert,
+      pars: K.pars(look < 0 ? LOOKS.map((n, i) => i) : GROUPS[group]),
+      color: K.color(look < 0 ? 'vLook' : 'uLook', house),
       normal: K.normal,
-      rough: K.rough || '',
-      key: look + (house ? 'h' : '')
+      rough: K.rough
     };
   };
-  // Names a wall's shader in three.js's store of programs: one for each look
+  // Names a wall's shader in three.js's store of programs
   X.maxKey = (kind, src) => {
     if (kind !== 'wall' && kind !== 'pane') return '';
-    const c = src.color,
-      white = c.r > 0.99 && c.g > 0.99 && c.b > 0.99;
-    return 'L' + (src.vertexColors ? 'v' : white ? 'w' : lookOf(c.r, c.g, c.b)) + (src.map ? 'm' : '') + (src.polygonOffset ? 'p' : '');
+    const { group, house } = wallOf(kind, src);
+    return 'G' + group + (house ? 'h' : '') + (src.map ? 'm' : '');
+  };
+
+  /* ---------- Getting ready ----------
+     A shader is made when something is first drawn with it, which takes a moment. For the first pictures after Max is switched on, or a world is
+     built, everything is therefore drawn, in view or not, so that no flight stands still later when a house comes into sight. */
+  let hidden = null, // the meshes that are usually left out when they are not in view
+    left = 0;
+  X.maxWarm = {
+    start() {
+      X.maxWarm.stop();
+      hidden = [];
+      left = 2;
+      E.worldGroup.traverse(o => {
+        if (o.isMesh && o.frustumCulled) hidden.push(o);
+      });
+      for (const o of hidden) o.frustumCulled = false;
+    },
+    stop() {
+      for (const o of hidden || []) o.frustumCulled = true;
+      hidden = null;
+    },
+    frame() {
+      if (hidden && left-- <= 0) X.maxWarm.stop();
+    },
+    on: () => !!hidden
   };
 })();

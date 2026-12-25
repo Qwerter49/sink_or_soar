@@ -202,11 +202,15 @@ float swSoft(vec2 p) { return smoothstep(0.18, 0.82, 0.55 * swVn(p) + 0.3 * swVn
 `;
   /* Sandstone at the place p (m) whose surface faces n. own: the world's colour there; far: m from the camera, v: toward the camera.
      Gives its colour; tilt: how its relief leans (world). */
-  const STONE_GLSL = `
+  // Patchy noise as swVn, from the ground's own picture: a look-up is quicker than working it out, and the shaders are ready sooner
+  const PATCHY_GLSL = 'float swT(vec2 p) { return texture2D(tGround, p * 0.25).a; }\n';
+  const STONE_GLSL =
+    PATCHY_GLSL +
+    `
 uniform sampler2D m_rock; uniform sampler2D m_rockN;
 vec3 swStone(vec3 p, vec3 n, vec3 own, float far, vec3 v, out vec3 tilt, out float light) {
   bool xz = abs(n.x) > abs(n.z); vec3 across = xz ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0), out_ = xz ? vec3(sign(n.x), 0.0, 0.0) : vec3(0.0, 0.0, sign(n.z));
-  float a = dot(p, across), warp = 1.6 * (swVn(vec2(a, 3.0) / 37.0) - 0.5) + 0.5 * (swVn(vec2(a, 9.0) / 9.0) - 0.5);
+  float a = dot(p, across), warp = 1.6 * (swT(vec2(a, 3.0) / 37.0) - 0.5) + 0.5 * (swT(vec2(a, 9.0) / 9.0) - 0.5);
   vec2 u = vec2(a, p.y + warp) / ${ROCK.toFixed(1)}, dx = dFdx(u), dy = dFdy(u), b = vec2(a + 31.0, p.y - warp * 1.7) / 47.0, bx = dFdx(b), by = dFdy(b);
   float near = 1.0 - smoothstep(35.0, 60.0, far);
   if (near > 0.0) { // looking into the joints: step along the view until it is under the surface
@@ -217,13 +221,13 @@ vec3 swStone(vec3 p, vec3 n, vec3 own, float far, vec3 v, out vec3 tilt, out flo
   vec2 s = textureGrad(m_rockN, u, dx, dy).rg * 2.0 - 1.0, S = textureGrad(m_rockN, b, bx, by).rg * 2.0 - 1.0;
   tilt = -(across * (s.x * 1.1 + S.x * 1.3) + vec3(0.0, 1.0, 0.0) * (s.y * 1.1 + S.y * 1.3));
   light = r.g * mix(0.45, 1.0, R.g);
-  float tone = 0.6 * r.b + 0.4 * R.b, mottled = swVn(vec2(a, p.y) * 1.9), wide = swSoft(vec2(a, p.y * 2.0) / 17.0), grey = swSoft(vec2(a, p.y * 1.4) / 6.3 + 40.0);
+  float tone = 0.6 * r.b + 0.4 * R.b, mottled = swT(vec2(a, p.y) * 1.9), wide = texture2D(tGround, vec2(a, p.y * 2.0) / 68.0).a, grey = texture2D(tGround, vec2(a, p.y * 1.4) / 25.0 + 0.3).a;
   float l = dot(own, vec3(0.3, 0.6, 0.1));
   vec3 c = mix(vec3(0.34, 0.265, 0.175), vec3(0.235, 0.215, 0.185), clamp(grey * 0.75 + 0.35 * tone, 0.0, 1.0)) * (0.62 + 0.75 * tone); // fresh buff .. weathered grey
   c = mix(c, vec3(0.31, 0.15, 0.065) * (0.6 + 0.7 * r.r), smoothstep(0.35, 0.95, r.a * 0.7 + 0.5 * wide - 0.12) * 0.62); // iron
-  float run = swVn(vec2(a * 0.7 + 0.5 * warp, p.y * 0.06)) * 0.62 + 0.38 * swVn(vec2(a * 3.1, p.y * 0.16)); // water has run here: dark streaks from the lip
+  float run = swT(vec2(a * 0.7 + 0.5 * warp, p.y * 0.06)) * 0.62 + 0.38 * swT(vec2(a * 3.1, p.y * 0.16)); // water has run here: dark streaks from the lip
   c *= 1.0 - 0.42 * smoothstep(0.5, 0.85, run) * (0.35 + 0.65 * mottled);
-  c = mix(c, vec3(0.27, 0.29, 0.225) * (0.7 + 0.6 * r.r), smoothstep(0.6, 0.78, swVn(vec2(a, p.y) * 0.9 + 7.0) * 0.55 + 0.5 * mottled) * 0.5); // lichen
+  c = mix(c, vec3(0.27, 0.29, 0.225) * (0.7 + 0.6 * r.r), smoothstep(0.6, 0.78, texture2D(tGround, vec2(a, p.y) / 4.7 + 0.6).a * 0.55 + 0.5 * mottled) * 0.5); // lichen
   c = mix(c, vec3(0.05, 0.065, 0.022), smoothstep(0.45, 0.9, tilt.y * 0.8 + 0.6 * wide) * smoothstep(0.35, 0.7, n.y + 0.5 * wide) * 0.75); // moss on what is nearly level
   return c * (0.62 + 0.9 * min(l * 2.6, 0.75)) * (0.35 + 0.75 * light); }
 `;
@@ -243,17 +247,17 @@ void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, f
   if (steep > 0.0) { vec3 t; float l; vec3 c = swStone(p, n, own, far, normalize(cameraPosition - p), t, l); base = mix(base, c, steep); tilt = mix(tilt, t, steep); }
   if (green < 1.0) { float l = dot(own, vec3(0.3, 0.6, 0.1)); base = mix(base, mix(vec3(0.165, 0.132, 0.094), vec3(0.145) * own / max(l, 0.001), 0.6) * (0.5 + 1.1 * min(l * 2.4, 0.8)), (1.0 - green) * (1.0 - steep) * (1.0 - woods) * (1.0 - smoothstep(180.0, 420.0, far))); } // (bare ground from afar: the mean of its near picture)
   near *= 1.0 - steep; if (near <= 0.0) return;
-  float k = swVn(p.xz / 1.9), wood = smoothstep(0.35, 0.65, woods + 0.3 * (swVn(p.xz / 2.3) - 0.5)), bare = 1.0 - green; vec3 c = vec3(0.0), t = vec3(0.0); vec2 dx = dFdx(p.xz), dy = dFdy(p.xz);
+  float k = swT(p.xz / 1.9), wood = smoothstep(0.35, 0.65, woods + 0.3 * (swT(p.xz / 2.3) - 0.5)), bare = 1.0 - green; vec3 c = vec3(0.0), t = vec3(0.0); vec2 dx = dFdx(p.xz), dy = dFdy(p.xz);
   float h = 0.5;
-  bare = smoothstep(0.5, 0.75, bare + 0.35 * (swVn(p.xz / 1.3) - 0.5));
-  float blown = bare * smoothstep(0.5, 0.72, 0.7 * swSoft(p.xz / 6.0) + 0.45 * swVn(p.xz / 1.1)) * 0.85; bare -= blown; wood = max(wood, blown); // dead leaves gather in the hollows wood *= 1.0 - bare;
+  bare = smoothstep(0.5, 0.75, bare + 0.35 * (swT(p.xz / 1.3) - 0.5));
+  float blown = bare * smoothstep(0.5, 0.72, 0.7 * texture2D(tGround, p.xz / 24.0).a + 0.45 * texture2D(tGround, p.xz / 4.5 + 0.5).a) * 0.85; bare -= blown; wood = max(wood, blown); // dead leaves gather in the hollows wood *= 1.0 - bare;
   float grass = 1.0 - max(bare, wood);
   if (grass > 0.01) { vec2 u = p.xz / ${TURF.toFixed(2)}; dx /= ${TURF.toFixed(2)}; dy /= ${TURF.toFixed(2)};
     vec4 a = swMix(m_turf, u, dx, dy, k); vec3 s = swMix(m_turfN, u, dx, dy, k).rgb; dx *= ${TURF.toFixed(2)}; dy *= ${TURF.toFixed(2)};
     c += grass * grassy * a.rgb * vec3(4.5, 4.9, 4.7); t += grass * vec3(s.x * 2.0 - 1.0, 0.0, 1.0 - s.y * 2.0) * 0.9; }
   if (wood > 0.01) { vec2 u = p.xz / ${LITTER.toFixed(2)}; vec2 ex = dx / ${LITTER.toFixed(2)}, ey = dy / ${LITTER.toFixed(2)};
     vec4 a = swMix(m_litter, u, ex, ey, k); vec3 s = swMix(m_litterN, u, ex, ey, k).rgb;
-    c += wood * a.rgb * (0.62 + 0.5 * swSoft(p.xz / 5.0)); t += wood * vec3(s.x * 2.0 - 1.0, 0.0, 1.0 - s.y * 2.0) * 0.8; }
+    c += wood * a.rgb * (0.62 + 0.5 * texture2D(tGround, p.xz / 20.0 + 0.2).a); t += wood * vec3(s.x * 2.0 - 1.0, 0.0, 1.0 - s.y * 2.0) * 0.8; }
   if (bare > 0.01) { vec2 u = p.xz / ${SCREE.toFixed(2)}; vec2 ex = dx / ${SCREE.toFixed(2)}, ey = dy / ${SCREE.toFixed(2)};
     vec4 a = swMix(m_scree, u, ex, ey, k); vec2 s = swMix(m_rockN, u, ex, ey, k).ba * 2.0 - 1.0; float l = dot(own, vec3(0.3, 0.6, 0.1));
     vec3 own_ = 0.85 * mix(vec3(1.0), own / max(l, 0.001), 0.65) , stone = mix(vec3(0.3, 0.245, 0.17), vec3(0.24, 0.225, 0.2), a.b) * (0.5 + 0.8 * a.b) * mix(own_, vec3(1.0), 0.5), earth = vec3(0.13, 0.108, 0.08) * (0.5 + a.b) * own_;
@@ -261,5 +265,5 @@ void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, f
   base = mix(base, c, near); tilt = mix(tilt, t, near); }
 `;
 
-  X.maxGround = { make, free, uniforms, NOISE_GLSL, STONE_GLSL, MEADOW_GLSL, TURF, ROCK, SCREE };
+  X.maxGround = { make, free, uniforms, NOISE_GLSL, PATCHY_GLSL, STONE_GLSL, MEADOW_GLSL, TURF, ROCK, SCREE };
 })();

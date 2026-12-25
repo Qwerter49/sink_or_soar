@@ -126,15 +126,15 @@
   const cam = { value: { x: 0, y: 0, z: 0 } };
   const VERT =
     R => `attribute vec4 root; attribute vec4 part; attribute vec2 lean; attribute vec4 place; attribute vec4 slope; attribute vec3 tint;
-uniform float uTime; uniform vec3 uCamP; varying vec3 vTone; varying float vUp; varying vec3 vThin;
+uniform float uTime; uniform vec3 uCamP; uniform vec4 uRing; varying vec3 vTone; varying float vUp; varying vec3 vThin;
 ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   // place: x, y, z of the tile's middle, a quarter turn 0..3; slope: how the ground falls (dy/dx, dy/dz), 1 lawn .. 0 wild, how green
-  const MOVE = R => `
-  float turn = place.w, tile = ${R.tile.toFixed(2)};
+  const MOVE = () => `
+  float turn = place.w, tile = uRing.x;
   vec2 at = turn < 0.5 ? root.xy : turn < 1.5 ? vec2(root.y, -root.x) : turn < 2.5 ? -root.xy : vec2(-root.y, root.x), ln = turn < 0.5 ? lean : turn < 1.5 ? vec2(lean.y, -lean.x) : turn < 2.5 ? -lean : vec2(-lean.y, lean.x);
   at *= tile; vec3 foot = vec3(place.x + at.x, place.y + dot(at, slope.xy) - 0.012, place.z + at.y);
   float kind = root.w, r = root.z, t = part.y, d = distance(foot, uCamP);
-  float in_ = ${R.from ? `smoothstep(${R.from.toFixed(1)}, ${(R.from * 1.22).toFixed(1)}, d)` : '1.0'}, out_ = 1.0 - smoothstep(${(R.to * 0.72).toFixed(1)}, ${R.to.toFixed(1)}, d);
+  float in_ = uRing.y > 0.0 ? smoothstep(uRing.y, uRing.y * 1.22, d) : 1.0, out_ = 1.0 - smoothstep(uRing.z * 0.72, uRing.z, d);
   float here = clamp((min(in_, out_) * 1.25 - r) * 5.0, 0.0, 1.0); // blades come and go one by one
   float tuft = swVn(foot.xz * 3.1), wide_ = swVn(foot.xz * 0.23), patch_ = swVn(foot.xz * 0.61 + 9.0);
   float wild = mix(${TALL[0].toFixed(2)}, ${TALL[1].toFixed(2)}, smoothstep(0.1, 0.95, wide_ * 0.62 + patch_ * 0.4)) * (0.6 + 0.65 * tuft);
@@ -150,7 +150,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   float px = d * 0.00115; // m: about one pixel there
   if (t < 1.5) {
     vec2 l = (ln + wind * t) * t * tall; transformed.xz += l; transformed.y += tall * t * (1.0 - 0.32 * dot(ln + wind, ln + wind) * t);
-    float w = ${(BLADE * R.wide * 0.5).toFixed(5)} * part.w * (kind == 1.0 ? (t > 0.74 ? 4.4 - 2.4 * smoothstep(0.84, 1.0, t) : 1.0) : 1.0 - 0.55 * t * t);
+    float w = uRing.w * part.w * (kind == 1.0 ? (t > 0.74 ? 4.4 - 2.4 * smoothstep(0.84, 1.0, t) : 1.0) : 1.0 - 0.55 * t * t);
     transformed += across * part.x * max(w, px * 0.42) * step(0.001, here);
   } else { // a leaflet or a petal, flat on top of its stem
     float s = here * (t > 2.5 ? 1.0 : 1.0 + 0.4 * r); vec2 o = ln * s + across.xz * part.x * 0.011 * s;
@@ -166,16 +166,17 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   else if (kind == 4.0) tone *= vec3(0.7, 0.86, 0.7);
   else if (kind == 5.0 && t > 1.5) tone = fract(r * 311.0) > 0.3 ? vec3(0.62, 0.62, 0.58) : vec3(0.6, 0.42, 0.03);
   vTone = tone; vUp = t > 1.5 ? 0.9 : mix(t, 0.55 + 0.45 * t, lawn * 0.8); vThin = across;`;
-  function material(R, i) {
+  function material(R) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
       sh.uniforms.uTime = X.SHARED.uTime;
       sh.uniforms.uCamP = cam;
+      sh.uniforms.uRing = { value: new THREE.Vector4(R.tile, R.from, R.to, BLADE * R.wide * 0.5) }; // its tile (m), from, to (m), half a blade (m)
       sh.vertexShader =
-        VERT(R) +
+        VERT() +
         sh.vertexShader
           .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = normalize(vec3(-slope.x, 1.0, -slope.y));')
-          .replace('#include <begin_vertex>', MOVE(R))
+          .replace('#include <begin_vertex>', MOVE())
           .replace(
             '#include <lights_lambert_vertex>',
             `#include <lights_lambert_vertex>
@@ -196,7 +197,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
           .replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront * swFoot + vThin');
       X.quickDepth(sh);
     };
-    X.own(m, 'sw-maxgrass' + i);
+    X.own(m, 'sw-maxgrass');
     return X.cornerAir(SW.cloudShade.add(m));
   }
 
@@ -324,7 +325,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
             g.setAttribute(name, a);
             return a;
           };
-        const mesh = new THREE.Mesh(g, material(R, i));
+        const mesh = new THREE.Mesh(g, material(R));
         mesh.frustumCulled = false;
         mesh.receiveShadow = true;
         mesh.renderOrder = -2 + i * 0.1;
@@ -346,7 +347,8 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
       z = c[14];
     Object.assign(cam.value, { x, y, z });
     const up = y - E.groundAt(x, z);
-    group.visible = up < HIGH;
+    const warm = X.maxWarm.on();
+    group.visible = up < HIGH || warm;
     if (!group.visible) return;
     frustum.setFromProjectionMatrix(pv.multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse));
     for (const r of rings) {
@@ -378,6 +380,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
             r.slope.setXYZW(n, t.sx, t.sz, t.lawn, t.green);
             r.tint.setXYZ(n++, t.col[0], t.col[1], t.col[2]);
           }
+      if (!n && warm) r.place.setXYZW(n++, x, -1e5, z, 0); // (one tile far under the ground: max-build.js, X.maxWarm)
       r.mesh.geometry.instanceCount = n;
       r.mesh.visible = n > 0;
       if (!n) continue;
