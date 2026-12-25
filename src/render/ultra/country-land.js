@@ -7,7 +7,7 @@
      relief   the hills of the whole map, one point every ~45 m: sun = in the sun or in a hill's shadow, how much sky it sees, which way it leans;
               form = hollow or ridge (small and large), steepness, height.
    The fine grids move with the camera. A grid is a torus: the point at x lies at column (x / cell) mod n, so when the camera moves only
-   the new edge is read, a few blocks a frame (update). Reading one point takes 1 to 2 microseconds.
+   the new edge is read, a block or two a frame (update). Reading one point takes 1 to 2 microseconds.
    To change: GRIDS (cell m, n points a side: a multiple of BLOCK).
    Uses: render/ultra/core.js, textures.js (X.pass, X.draw), world/engine-world.js (sampleH, siteParts, the world's canopy, land and color), THREE.
    Used by: render/ultra/country.js.
@@ -22,7 +22,7 @@
       { cell: 24, n: 768 },
       { cell: 48, n: 704 }
     ],
-    BLOCK = 32, // points a side of the pieces a grid is read in
+    BLOCK = 16, // points a side of the pieces a grid is read in (about 0.4 ms each)
     RELIEF = 2048, // points across the map
     WHOLE = GRIDS.length; // the number of the whole map's grid in the list
 
@@ -32,10 +32,8 @@
     relief = null;
   const four = [0, 0, 0, 0],
     colour = new THREE.Color();
-  // The land at (x, z), into place i (bytes) of the two pictures of grid g.
-  function read(g, x, z, i) {
-    const A = g.land.image.data,
-      B = g.own.image.data;
+  // The land at (x, z), into place i (bytes) of the two pictures A (land) and B (own).
+  function read(A, B, x, z, i) {
     if (world.land) world.land(x, z, four);
     else four[0] = four[1] = four[2] = four[3] = 1; // (a world that does not say: its colours decide)
     A[i] = 255 * world.canopy(x, z);
@@ -93,7 +91,7 @@
       cell,
       n,
       blocks: n / BLOCK, // a side
-      have: new Map(), // place of a block in the torus -> the block of the land that is in it: 'i,j'
+      have: new Map(), // place of a block in the torus -> name() of the block of the land that is in it
       land: picture(n, n, THREE.RepeatWrapping),
       own: picture(n, n, THREE.RepeatWrapping),
       at: new THREE.Vector4(1 / (cell * n), 1 / (cell * n), 0.5 / n, 0.5 / n), // place on the map x, z (m) -> place in the textures: * xy + zw
@@ -110,18 +108,19 @@
         at: new THREE.Vector4(1 / (sx * w), 1 / (sz * h), (0.5 - F.x0 / sx) / w, (0.5 - F.z0 / sz) / h),
         size: new THREE.Vector2(w, h)
       };
-    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) read(all, F.x0 + i * sx, F.z0 + j * sz, (j * w + i) * 4);
-    all.land.needsUpdate = all.own.needsUpdate = true;
+    const A = all.land.image.data,
+      B = all.own.image.data;
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) read(A, B, F.x0 + i * sx, F.z0 + j * sz, (j * w + i) * 4);
     grids.push(all);
+    for (const g of grids) g.land.needsUpdate = g.own.needsUpdate = true;
   }
   const mod = (a, n) => ((a % n) + n) % n;
-  /* Read what is missing round (x, z), nearest first, for at most ms. Returns the pieces of land that are new: [{ grid, x0, z0, x1, z1 }] (m). */
-  let at = '';
-  function update(x, z, ms) {
-    const want = [],
-      fresh = [],
-      now = GRIDS.map(g => Math.round(x / (g.cell * BLOCK)) + ',' + Math.round(z / (g.cell * BLOCK))).join(' ');
-    if (now === at) return fresh; // (everything is there)
+  const name = (i, j) => (i + 32768) * 65536 + j + 32768;
+  let queue = [], // blocks to read: [how soon, grid, i, j], the first one last
+    at = '', // which blocks the camera was in when the queue was made
+    patch = null; // one block of land and own, on its way to the graphics chip
+  function plan(x, z) {
+    queue = [];
     for (let k = 0; k < WHOLE; k++) {
       const g = grids[k],
         size = g.cell * BLOCK,
@@ -130,26 +129,35 @@
         half = g.blocks / 2;
       for (let j = cj - half; j < cj + half; j++)
         for (let i = ci - half; i < ci + half; i++)
-          if (g.have.get(mod(j, g.blocks) * g.blocks + mod(i, g.blocks)) !== i + ',' + j)
-            want.push([Math.hypot((i + 0.5) * size - x, (j + 0.5) * size - z) + k * 1200, k, i, j]);
+          if (g.have.get(mod(j, g.blocks) * g.blocks + mod(i, g.blocks)) !== name(i, j))
+            queue.push([Math.hypot((i + 0.5) * size - x, (j + 0.5) * size - z) + k * 1200, k, i, j]);
     }
-    if (!want.length) at = now;
-    want.sort((a, b) => a[0] - b[0]);
-    const t0 = performance.now();
-    for (const [, k, i, j] of want) {
-      if (performance.now() - t0 > ms) break;
-      const g = grids[k],
+    queue.sort((a, b) => b[0] - a[0]);
+  }
+  /* Read what is missing round (x, z), nearest first, for at most ms. Returns true when there is new land. */
+  function update(x, z, ms) {
+    const now = GRIDS.map(g => Math.round(x / (g.cell * BLOCK)) + ',' + Math.round(z / (g.cell * BLOCK))).join(' ');
+    if (now !== at) plan(x, z);
+    at = now;
+    if (!queue.length) return false;
+    if (!patch) patch = [0, 1].map(() => picture(BLOCK, BLOCK, THREE.ClampToEdgeWrapping));
+    const t0 = performance.now(),
+      [A, B] = patch.map(t => t.image.data),
+      to = new THREE.Vector2();
+    while (queue.length && performance.now() - t0 < ms) {
+      const [, k, i, j] = queue.pop(),
+        g = grids[k],
         bi = mod(i, g.blocks),
         bj = mod(j, g.blocks),
         size = g.cell * BLOCK;
       for (let b = 0; b < BLOCK; b++)
-        for (let a = 0; a < BLOCK; a++)
-          read(g, i * size + a * g.cell, j * size + b * g.cell, ((bj * BLOCK + b) * g.n + bi * BLOCK + a) * 4);
-      g.have.set(bj * g.blocks + bi, i + ',' + j);
-      g.land.needsUpdate = g.own.needsUpdate = true;
-      fresh.push({ grid: k, x0: i * size, z0: j * size, x1: (i + 1) * size, z1: (j + 1) * size });
+        for (let a = 0; a < BLOCK; a++) read(A, B, i * size + a * g.cell, j * size + b * g.cell, (b * BLOCK + a) * 4);
+      to.set(bi * BLOCK, bj * BLOCK);
+      E.renderer.copyTextureToTexture(to, patch[0], g.land);
+      E.renderer.copyTextureToTexture(to, patch[1], g.own);
+      g.have.set(bj * g.blocks + bi, name(i, j));
     }
-    return fresh;
+    return true;
   }
   // Is all the land between these corners (m) in grid k?
   function ready(k, x0, z0, x1, z1) {
@@ -158,7 +166,7 @@
       size = g.cell * BLOCK;
     for (let j = Math.floor(z0 / size); j <= Math.floor(z1 / size); j++)
       for (let i = Math.floor(x0 / size); i <= Math.floor(x1 / size); i++)
-        if (g.have.get(mod(j, g.blocks) * g.blocks + mod(i, g.blocks)) !== i + ',' + j) return false;
+        if (g.have.get(mod(j, g.blocks) * g.blocks + mod(i, g.blocks)) !== name(i, j)) return false;
     return true;
   }
 
@@ -249,6 +257,7 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
     relief: () => relief,
     update,
     ready,
+    done: () => !queue.length, // nothing left to read round here
     // Read the world that is loaded now: its whole map at once (about 0.3 s), the rest with update.
     start() {
       X.countryLand.stop();
@@ -262,6 +271,7 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
         g.own.dispose();
       }
       grids = [];
+      queue = [];
       at = '';
       if (relief) {
         relief.sun.dispose();

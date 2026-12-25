@@ -28,7 +28,8 @@
     MAP = 2048, // texels across the whole map
     FROM = [240, 460], // m: here the picture takes over from the near ground
     A_FRAME = 8, // blocks painted in a frame at most, in ordinary flight
-    READ_MS = 2, // ms a frame for reading the land
+    READ_MS = 1.2, // ms a frame for reading the land where the browser has no time to spare
+    PATIENCE = 40, // frames: while land is being read, the picture is painted again from it this often
     JUMP = 1500, // m: farther than this from one frame to the next is a new flight: paint everything at once
     JUMP_MS = 900; // ms: then this long for reading the land at once
   const WHOLE = LEVELS.length, // the number of the whole map's level
@@ -42,7 +43,8 @@
     over = null, // { roads, yards, shades, trees }: scenes laid over it
     lastX = 1e9,
     lastZ = 1e9,
-    fresh = true;
+    fresh = true, // there may be something to paint
+    waited = 0; // frames with new land that is not in the picture yet
   const U = {
     uOff: { value: new THREE.Vector2() },
     uPix: { value: 1 },
@@ -136,9 +138,29 @@
     for (let k = l.src; k < land.WHOLE; k++) if (land.ready(k, i * s - m, j * s - m, (i + 1) * s + m, (j + 1) * s + m)) return k;
     return land.WHOLE;
   }
+  // Reading the land takes some seconds in all: it is done in the time the browser has left between two frames, or READ_MS a frame at worst.
+  let asked = false,
+    news = false; // land that is not in the picture yet
+  function readSoon(x, z) {
+    if (asked) return;
+    if (!window.requestIdleCallback) {
+      news = land.update(x, z, READ_MS) || news;
+      return;
+    }
+    asked = true;
+    requestIdleCallback(
+      left => {
+        asked = false;
+        if (levels) news = land.update(x, z, left.didTimeout ? READ_MS : Math.min(8, left.timeRemaining() - 1)) || news;
+      },
+      { timeout: 60 }
+    );
+  }
   function update(x, z) {
-    const jump = Math.hypot(x - lastX, z - lastZ) > JUMP,
-      news = land.update(x, z, jump ? JUMP_MS : READ_MS);
+    const jump = Math.hypot(x - lastX, z - lastZ) > JUMP;
+    if (jump) land.update(x, z, JUMP_MS);
+    else readSoon(x, z);
+    if (news) waited++;
     lastX = x;
     lastZ = z;
     let room = jump ? 1e9 : A_FRAME;
@@ -149,7 +171,11 @@
       l.key = key;
       return is;
     });
-    if (news.length || jump) fresh = true;
+    if (jump || waited > PATIENCE || (news && land.done())) {
+      fresh = true;
+      news = false;
+      waited = 0;
+    }
     if (!fresh && !moved.some(Boolean)) return;
     fresh = false;
     for (let k = levels.length - 1; k >= 0; k--) {
@@ -169,7 +195,11 @@
           if (same && had.src === l.src) continue;
           const src = sourceFor(l, i, j);
           if (same && had.src === src) continue;
-          list.push({ x: bx, y: by, i, j, src, d: Math.hypot((i + 0.5) * s - x, (j + 0.5) * s - z) + (same ? 1e6 : 0) });
+          // (nearest first, in groups of 4 x 2 that are painted in one go)
+          const gi = Math.floor(i / 4),
+            gj = Math.floor(j / 2),
+            far = Math.hypot((gi * 4 + 2) * s - x, (gj * 2 + 1) * s - z) + mod(gi * 7 + gj, 97) * 1e-3;
+          list.push({ x: bx, y: by, i, j, src, d: far + (same ? 1e6 : 0) });
         }
       if (!list.length) continue;
       const all = list.length <= room;
