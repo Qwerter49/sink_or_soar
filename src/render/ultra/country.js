@@ -11,7 +11,7 @@
    How it shows: the ground (ground.js) and the sheet of treetops (forest.js) ask X.country to finish their shaders. Both look up the same picture at
    the same place, so the forest, the fields and the far ground have one colour at every height. Light on it: open sky + sun x how much sun is painted.
    To change: FROM (where the near ground hands over), LEVELS, the light in SHOW.
-   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, country-yards.js, world/engine-world.js, THREE.
+   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, country-yards.js, max-terrain.js, world/engine-world.js, THREE.
    Used by: render/ultra/ground.js, render/ultra/forest.js. For tests: X.country.levels(), X.country.land, X.country.settle().
 */
 (function () {
@@ -594,7 +594,6 @@ vec4 swAmong(vec3 at, vec3 n) {
   /* ---------- On and off ---------- */
   function stop() {
     if (!levels) return;
-    nearGrid(null);
     grid = null;
     for (const l of levels) l.t.dispose();
     for (const o of over) {
@@ -634,21 +633,19 @@ vec4 swAmong(vec3 at, vec3 n) {
   }
   /* The world's fixed grid of fine ground round launch and LZ (some 4 x 3 km). From more than FROM[1] m away all it shows is the picture, so it can
      have the far ground's material then: cheaper, and good at any distance. */
-  let grid = null; // { mesh, box }
+  let grid = null; // the box round it
   function findGrid() {
     const { ground, near } = E.siteParts();
-    grid = ground && near && near.h ? { mesh: ground, box: new THREE.Box3() } : null;
-    if (!grid) return;
+    grid = null;
+    if (!ground || !near || !near.h) return;
     ground.geometry.computeBoundingBox();
-    grid.box.copy(ground.geometry.boundingBox).translate(ground.position);
+    grid = ground.geometry.boundingBox.clone().translate(ground.position);
   }
   function nearGrid(eye) {
-    if (!grid) return;
-    const now = grid.mesh.material,
-      a = X.groundMaterial(false),
-      b = X.groundMaterial(true),
-      want = eye && grid.box.distanceToPoint(eye) > FROM[1] + 20 ? b : a;
-    if (now !== want && (now === a || now === b)) grid.mesh.material = want;
+    const mesh = X.maxTerrain.grid(); // (what Max draws in the grid's place)
+    if (!grid || !mesh) return;
+    const want = X.groundMaterial(grid.distanceToPoint(eye) > FROM[1] + 20 ? 1 : 2);
+    if (mesh.material !== want) mesh.material = want;
   }
   const eye = new THREE.Vector3();
   X.parts.push({

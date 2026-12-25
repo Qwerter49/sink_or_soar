@@ -6,7 +6,7 @@
    The mown stripes on a field are a sheet of the world's own, laid on a smoother ground than the one that is drawn: it broke through in patches.
    drape() lays them on the drawn ground.
    To change: HOLE (cells each way from the camera), CUT (parts a cell), MOVE (cells you fly before the hole follows).
-   Uses: render/ultra/core.js, ground.js (groundMaterial), world/engine-world.js (E.siteParts), THREE. Used by: render/ultra/ground.js.
+   Uses: render/ultra/core.js, ground.js (groundMaterial), world/engine-world.js (E.siteParts), THREE. Used by: render/ultra/ground.js, country.js.
 */
 (function () {
   'use strict';
@@ -59,7 +59,7 @@
       plain.parent.add(m);
       return m;
     };
-    all = dress(new THREE.Mesh(g, X.groundMaterial(true)));
+    all = dress(new THREE.Mesh(g, X.groundMaterial(2)));
     const f = new THREE.BufferGeometry(),
       idx = [];
     for (const k of ['position', 'normal', 'color'])
@@ -70,7 +70,7 @@
         idx.push(a, a + W, a + 1, a + W, a + W + 1, a + 1);
       }
     f.setIndex(idx);
-    fine = dress(new THREE.Mesh(f, X.groundMaterial(true)));
+    fine = dress(new THREE.Mesh(f, X.groundMaterial(2)));
     fine.visible = false;
     plain.visible = false;
     /* The tiles of ground that come near you use the slower ground material (world/terrain-tiles.js). None may be near now: this face without a
@@ -183,5 +183,6 @@
     I.updateRange = { offset: lo * G.gx * 6, count: Math.max(0, (hi - lo) * G.gx * 6) };
     I.needsUpdate = true;
   }
-  X.maxTerrain = { make, free, update, heightAt: (x, z) => (plain ? heightAt(x, z) : null) };
+  // grid: the near ground but for the hole (country.js gives it the far ground's material from afar)
+  X.maxTerrain = { make, free, update, grid: () => all, heightAt: (x, z) => (plain ? heightAt(x, z) : null) };
 })();

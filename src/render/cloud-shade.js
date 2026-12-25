@@ -45,7 +45,7 @@ float csShade(vec2 p) {
           ? `#ifdef SW_MAX
   // Max: a cloud takes the sun away and leaves the light of the sky. (Open ground gets as dark as on Ultra; what was in the shade already does not get darker.)
   float swSunL = dot(reflectedLight.directDiffuse + reflectedLight.directSpecular, vec3(0.3, 0.6, 0.1)), swSkyL = dot(reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, vec3(0.3, 0.6, 0.1)),
-    swShare = swSunL / max(swSunL + swSkyL, 1e-5);
+    swShare = clamp(swSunL / max(swSunL + swSkyL, 1e-5), 0.0, 1.0);
   #define SW_UNDER mix(vec3(0.95, 1.05, 1.18), vec3(0.15, 0.18, 0.23), swShare)${
     solid
       ? `

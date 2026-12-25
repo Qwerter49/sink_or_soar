@@ -21,7 +21,7 @@
     UNKNOWN = 0.55;
   const f = (v, n = 4) => v.toFixed(n);
   const DEPTH = `uniform sampler2D tDepth; uniform float uFar; uniform vec2 uTan; uniform vec2 uPx; uniform float uTurn;
-float zAt(vec2 u) { return pow(uFar + 1.0, texture2D(tDepth, u).r) - 1.0; }
+float zAt(vec2 u) { return pow(uFar + 1.0, textureLod(tDepth, u, 0.0).r) - 1.0; }
 vec3 posAt(vec2 u) { float z = zAt(u); return vec3((u * 2.0 - 1.0) * uTan * z, -z); }
 vec3 normalAt(vec2 u, vec3 p) { vec3 r = posAt(u + vec2(uPx.x, 0)) - p, l = p - posAt(u - vec2(uPx.x, 0)), t = posAt(u + vec2(0, uPx.y)) - p, b = p - posAt(u - vec2(0, uPx.y));
   return normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b)); }

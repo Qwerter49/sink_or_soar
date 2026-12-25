@@ -193,9 +193,12 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
         sh.fragmentShader
           .replace('#include <shadowmask_pars_fragment>', X.SHADE2_GLSL)
           .replace('getShadowMask()', 'swShade2()')
-          .replace('#include <color_fragment>', 'float swFoot = mix(0.34, 1.12, vUp); diffuseColor.rgb = vTone;')
-          .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront * mix(0.3, 1.05, vUp)')
-          .replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront * swFoot + vThin');
+          .replace(
+            '#include <color_fragment>', // (at a thin blade's rim the values from its corners overshoot)
+            'float swUp = clamp(vUp, 0.0, 1.0), swFoot = mix(0.34, 1.12, swUp); diffuseColor.rgb = max(vTone, 0.0);'
+          )
+          .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'max(vIndirectFront, 0.0) * mix(0.3, 1.05, swUp)')
+          .replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'max(vLightFront * swFoot + vThin, 0.0)');
       X.quickDepth(sh);
     };
     X.own(m, 'sw-maxgrass');

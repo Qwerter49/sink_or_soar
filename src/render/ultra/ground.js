@@ -28,15 +28,17 @@
 
   const mats = [],
     woodsK = { value: 1 }; // the worlds darken the woods of the streamed tiles for the plain look (canopyFarK, world/engine-world.js); this undoes it
-  // far: for tiles more than FAR_TILE m away (a faster way to work out depth: X.quickDepth)
+  /* which: 0 or nothing, for the ground close by. 1 or true, for tiles more than FAR_TILE m away: a faster way to work out depth (X.quickDepth), and on
+     Max nothing but the picture of the country (country.js). 2, for Max: as 0 with that faster depth, for ground cut into small faces (max-terrain.js). */
   X.FAR_TILE = 450; // (cells of 40 m: depth is off by 0.4 m at most)
-  X.groundMaterial = far => {
-    if (mats[+!!far]) return mats[+!!far];
-    const mat = (mats[+!!far] = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 6, specular: new THREE.Color(0x040404) }));
+  X.groundMaterial = (which = 0) => {
+    const k = +which;
+    if (mats[k]) return mats[k];
+    const mat = (mats[k] = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 6, specular: new THREE.Color(0x040404) }));
     mat.swUltra = true;
     mat.extensions = { derivatives: true };
     mat.onBeforeCompile = sh => {
-      if (X.max && far) return X.country.farGround(sh); // Max: far off, a picture of the country from the air (country.js)
+      if (X.max && k === 1) return X.country.farGround(sh);
       Object.assign(sh.uniforms, {
         tGround: { value: X.tex.ground },
         tGroundN: { value: X.tex.groundN },
@@ -104,9 +106,9 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
           )
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * swTilt);');
       if (X.max) X.country.nearGround(sh);
-      if (far) X.quickDepth(sh);
+      if (k) X.quickDepth(sh);
     };
-    X.own(mat, 'sw-ground2' + (far ? 'f' : ''));
+    X.own(mat, 'sw-ground2' + ['', 'f', 'q'][k]);
     return SW.cloudShade.add(mat);
   };
 
