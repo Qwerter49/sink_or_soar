@@ -7,7 +7,8 @@
    that a crash can take away; the game hides its own tube and swaps in two broken halves, and here that part is shrunk to nothing.
 
    The wires are ribbons that turn to the camera. Thinner than a pixel, a ribbon stays one pixel wide and gets fainter instead, so a wire is
-   an even line at any distance and never a row of dots.
+   an even line at any distance and never a row of dots. They are drawn over the finished picture (post.js, X.overPicture) and look up by
+   themselves what stands in front of them: a line so thin is in no depth picture, and the clouds would be laid over it.
 
    The screen: a canvas of SCREEN.w x SCREEN.h, drawn again SCREEN.hz times a second with your own speed, height, climb, and the last minute's
    heights. Other pilots' screens show the same picture.
@@ -341,7 +342,7 @@
           out.y += Math.sign(c) * 0.004 * Math.min(1, Math.abs(c) * 6) * (1 - Math.pow(Math.abs(c), 12));
           out.z -= 0.006 * (1 - Math.abs(c) * k);
         },
-        { slot: slot.cone, turn: false }
+        { slot: slot.cone, turn: true }
       );
 
     // the base tube
@@ -637,7 +638,7 @@
     line(238);
     text('SPEED', 22, 260, 19, '#46525a');
     text(String(spdF(S.v || 0)), 118, 312, 62, '#10161a', 'right', 900);
-    text(spdU(), 22, 282, 18, '#46525a');
+    text(spdU(), 118, 260, 18, '#46525a', 'right');
     g.fillStyle = '#8b9691';
     g.fillRect(128, 238, 2, 88);
     text('ALTITUDE', 138, 260, 19, '#46525a');
@@ -698,39 +699,36 @@
   }
   // V: the craft's values (craft-gear.js); show: { value: Vector2 }: are the lower wires, the kingpost's wires there.
   function wireMaterial(V, show) {
-    const uniforms = Object.assign({}, X.SHARED, V, { uShow: show, uPx: { value: 0.001 }, logDepthBufFC: { value: 1 } });
+    const uniforms = Object.assign({}, X.SHARED, V, X.small.uniforms, { uShow: show, uPix: { value: 0.001 } }); // uPix: a pixel 1 m away (m)
     const m = new THREE.ShaderMaterial({
       uniforms,
       transparent: true,
       depthWrite: false,
+      depthTest: false,
       side: THREE.DoubleSide,
-      extensions: { derivatives: true, fragDepth: true },
-      vertexShader: `attribute vec3 aEnd; attribute vec3 aAt; uniform vec2 uShow; uniform float uPx; varying vec3 vCraft; varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire;
-#include <common>
-#include <logdepthbuf_pars_vertex>
+      extensions: { derivatives: true },
+      vertexShader: `attribute vec3 aEnd; attribute vec3 aAt; uniform vec2 uShow; uniform float uPix; varying vec3 vCraft; varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire;
 void main() { vCraft = position; vec4 p = modelViewMatrix * vec4(position, 1.0), q = modelViewMatrix * vec4(aEnd, 1.0);
-  vec3 d = normalize(q.xyz - p.xyz) * (aAt.y > 0.5 ? -1.0 : 1.0), n = normalize(cross(d, p.xyz)); float need = -p.z * uPx * 0.75, r = max(${WIRE}, need);
-  float on = aAt.z > 0.5 ? uShow.y : uShow.x; vAlong = d; vToEye = -p.xyz; vWire = vec3((aAt.y > 0.5 ? -aAt.x : aAt.x) * r / ${WIRE}, r / ${WIRE}, length(q.xyz - p.xyz) * aAt.y);
-  p.xyz += n * (aAt.y > 0.5 ? -aAt.x : aAt.x) * r * 1.35 * on; gl_Position = projectionMatrix * p; if (on < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
-  #include <logdepthbuf_vertex>
+  vec3 d = normalize(q.xyz - p.xyz) * (aAt.y > 0.5 ? -1.0 : 1.0), n = normalize(cross(d, p.xyz)); float need = max(-p.z, 0.05) * uPix * 0.62, r = max(${WIRE}, need);
+  float on = aAt.z > 0.5 ? uShow.y : uShow.x; vAlong = d; vToEye = -p.xyz; vWire = vec3((aAt.y > 0.5 ? -aAt.x : aAt.x) * (r + need) / ${WIRE}, r / ${WIRE}, length(q.xyz - p.xyz) * aAt.y);
+  p.xyz += n * (aAt.y > 0.5 ? -aAt.x : aAt.x) * (r + need) * on; gl_Position = projectionMatrix * p; if (on < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
-      fragmentShader: `varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire; uniform mat3 uCamM;
+      fragmentShader: `varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire; uniform mat3 uCamM; uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx;
 #include <common>
-#include <logdepthbuf_pars_fragment>
 ${X.GLSL}
 ${G.LIGHT_GLSL}
 void main() {
-  #include <logdepthbuf_fragment>
-  float s = vWire.x * 1.35, r = vWire.y, w = max(fwidth(s), 1e-4), cover = clamp((r - abs(s)) / w + 0.5, 0.0, 1.0) / r;
-  vec3 v = normalize(vToEye), d = normalize(vAlong), n = normalize(cross(d, v)); float x = clamp(s / r, -1.0, 1.0); vec3 up = normalize(cross(n, d));
+  float z = pow(uFar + 1.0, texture2D(tDepth, gl_FragCoord.xy * uPx).r) - 1.0; if (z < vToEye.z - 0.006 - 0.004 * vToEye.z) discard; // something in front
+  float s = vWire.x, r = vWire.y, w = max(length(vec2(dFdx(s), dFdy(s))), 1e-4), cover = clamp((r - abs(s)) / w + 0.5, 0.0, 1.0) / r;
+  vec3 v = normalize(vToEye), d = normalize(vAlong), n = normalize(cross(d, v)); float thin = smoothstep(0.35, 0.9, w), x = clamp(s / r, -1.0, 1.0) * (1.0 - thin); vec3 up = normalize(cross(n, d)); // thin: under 3 pixels across, one even light
   vec3 N = normalize(n * x + up * sqrt(max(0.0, 1.0 - x * x)));
-  float near = smoothstep(1.6, 1.0, r); // close enough to see the strands
+  float near = smoothstep(0.45, 0.2, w); // close enough to see the strands
   float lay = fract(vWire.z / 0.0052 + asin(x) * 0.42); N = normalize(N + d * near * 0.9 * (lay - 0.5)); float gap = mix(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.22, min(lay, 1.0 - lay)), near);
   vec3 S = normalize(uSunG * uViewG); // the sun in the camera's frame
   vec3 over = swSail(vCraft, uSunG, 0.01); float sun = (1.0 - over.x) * swShadow(vCraft);
   vec3 H = normalize(S + v); float along = dot(H, d);
-  vec3 c = swMirror(vCraft, reflect(-v, N), 0.35) * vec3(0.42, 0.42, 0.43) * gap;
-  c += uSunC * sun * (0.10 * max(dot(N, S), 0.0) * gap + 0.9 * pow(max(0.0, 1.0 - along * along), 90.0) * max(dot(N, H), 0.0) * gap);
+  vec3 c = mix(swMirror(vCraft, reflect(-v, N), 0.35), 0.5 * (swMirror(vCraft, reflect(-v, normalize(up + n)), 0.5) + swMirror(vCraft, reflect(-v, normalize(up - n)), 0.5)), thin) * vec3(0.42, 0.42, 0.43) * mix(gap, 0.8, thin);
+  c += uSunC * sun * (0.10 * mix(max(dot(N, S), 0.0), 0.6, thin) * gap + 0.9 * pow(max(0.0, 1.0 - along * along), 90.0) * mix(max(dot(N, H), 0.0), 0.5, thin) * gap);
   gl_FragColor = vec4(c, cover);
 }`
     });

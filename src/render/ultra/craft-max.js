@@ -19,6 +19,21 @@
     NEAR = [40, 46], // m: detailed from here on in, plain again from here on out
     LOOK = { most: 0.5, share: 0.55, ease: 2.5 }, // rad, part of the bank, 1/s
     STAND = -0.47; // m: how much higher the upright pilot's shoulders are than the game's figure has them (its middle)
+  // The wires of every craft: a scene of their own, drawn over the finished picture (post.js, X.overPicture).
+  const lines = new THREE.Scene(),
+    dressed = new Set();
+  lines.autoUpdate = false;
+  function drawLines(to) {
+    let any = false;
+    for (const C of dressed) any = (C.look.meshes.wires.visible = C.look.on && C.root.visible) || any;
+    if (!any) return;
+    const r = E.renderer,
+      auto = r.autoClear;
+    r.autoClear = false;
+    r.setRenderTarget(to);
+    r.render(lines, E.camera);
+    r.autoClear = auto;
+  }
   const keyNow = () => (X.bars[SW.baseTube.key] ? SW.baseTube.key : 'falcon');
 
   function dress(C, of) {
@@ -53,7 +68,7 @@
     L.legs = of(LEGS.g);
     const man = G.material(V, L.man),
       solid = G.material(V, L.solid),
-      add = (name, material, shadow) => {
+      add = (name, material, shadow, parent = C.root) => {
         const o = new THREE.Mesh(new THREE.BufferGeometry(), material);
         o.matrixAutoUpdate = false;
         o.receiveShadow = true;
@@ -61,13 +76,16 @@
         if (material.swDepth) o.customDepthMaterial = material.swDepth;
         o.frustumCulled = !C.own;
         o.visible = false;
-        C.root.add(o);
+        parent.add(o);
         return (L.meshes[name] = o);
       };
     add('body', man, true);
     add('arms', man, true);
     add('frame', solid, true);
-    add('wires', X.frameWork.wireMaterial(V, L.show), false).renderOrder = 3;
+    const wires = add('wires', X.frameWork.wireMaterial(V, L.show), false, lines);
+    wires.matrixWorld = C.root.matrixWorld;
+    wires.frustumCulled = false;
+    dressed.add(C);
     L.materials = { man, solid };
     // what is not drawn any more: the game's own parts and Ultra's
     for (const o of [...C.parts, ...C.added]) if (o.isMesh || o.isLine) L.off.push([o, o.layers.mask]);
@@ -158,7 +176,7 @@
     L.flap.value.set(C.own && S.stalled ? 0.045 : 0.0015 + 0.006 * limit(v / 40, 0, 1), 16 + v * 0.7);
     G.aim(L.V, root, Math.abs(sailBase[0]) * rig.scale.x, rig.scale.z, !locked, picture);
     const cam = E.camera;
-    M.wires.material.uniforms.uPx.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, X.targets() ? X.targets().h : 1080);
+    M.wires.material.uniforms.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, X.targets() ? X.targets().h : 1080);
   }
 
   X.craftMax = {
@@ -177,7 +195,7 @@
       show(C, false);
       for (const m of Object.values(L.meshes)) {
         G.drop(m);
-        C.root.remove(m);
+        m.parent.remove(m);
         m.material.dispose();
       }
       for (const m of Object.values(L.materials)) {
@@ -185,8 +203,10 @@
         m.swShade.dispose();
       }
       C.look = null;
+      dressed.delete(C);
     },
     frame(root) {
+      if (!X.overPicture.includes(drawLines)) X.overPicture.push(drawLines);
       X.frameWork.drawScreen(X.SHARED.uTime.value);
       G.frame(root);
     },

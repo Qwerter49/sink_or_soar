@@ -24,14 +24,15 @@
   const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15] }, // m: the box round the frame and the pilot, and its middle
     ENV = { w: 512, h: 256, every: 1.5 };
   /* kind: 0 plain, 1 flying suit, 2 webbing, 3 carbon, 4 harness (its picture), 5 glove leather, 6 helmet paint, 7 visor, 8 grip tape,
-     9 brushed metal, 10 screen, 11 soft cloth. as: the scheme colour it takes. */
+     9 brushed metal, 10 screen, 11 soft cloth, 12 a glove. as: the scheme colour it takes. */
   const SLOTS = {
     pod: { color: 0x1b2a45, rough: 0.62, kind: 4, as: 'pod' },
-    suit: { color: 0x33383f, rough: 0.82, kind: 1 },
-    chest: { color: 0x33383f, rough: 0.82, kind: 11 }, // the suit without its panels
+    suit: { color: 0x656669, rough: 0.88, kind: 1 },
+    chest: { color: 0x656669, rough: 0.88, kind: 11 }, // the suit without its panels
     accent: { color: 0x19a3d6, rough: 0.7, kind: 11, as: 'stripe' },
     black: { color: 0x17181b, rough: 0.86, kind: 11 },
     glove: { color: 0x1d1e21, rough: 0.6, kind: 5 },
+    hand: { color: 0x26272a, rough: 0.6, kind: 12 }, // the glove itself: its panels and seams
     palm: { color: 0x4b4d50, rough: 0.72, kind: 5 },
     helmet: { color: 0xf3f6f9, rough: 0.35, kind: 6, coat: 1, as: 'helmet' },
     visor: { color: 0x05070a, rough: 0.04, kind: 7 },
@@ -142,7 +143,8 @@ vec3 swSail(vec3 p, vec3 d, float soft) {
   vec3 q = p + d * t; float s = abs(q.x) / uWing.x, a = (-2.5 + 2.9 * s) * uWing.z, b = (0.95 - 0.1 * s) * uWing.z, w = 0.004 + soft * t;
   return vec3(smoothstep(0.03, 0.16, d.y) * smoothstep(-w, w, q.z - a) * smoothstep(-w, w, b - q.z) * smoothstep(-w, w, (1.0 - s) * uWing.x), q.x / uWing.x, clamp((q.z - a) / max(b - a, 0.05), 0.0, 1.0));
 }
-vec3 swSailColor(vec2 at, float blur) { vec3 c = textureLod(tSail, vec2(at.x * 0.5 + 0.5, 1.0 - at.y), blur).rgb; return c * c * uGlow; }
+vec3 swSailColor(vec2 at, float wide) { // the lit cloth from below, over a patch wide m across (a pixel of its picture is 2.5 mm)
+  vec3 c = textureLod(tSail, vec2(at.x * 0.5 + 0.5, 1.0 - at.y), clamp(log2(max(wide, 0.003) / 0.0025), 0.0, 9.0)).rgb; return c * c * uGlow; }
 float swShadow(vec3 p) { // the frame and the pilot between this point and the sun
   if (uOwn < 0.5) return 1.0;
   vec3 q = (uShadeM * vec4(p, 1.0)).xyz; if (any(greaterThan(abs(q - 0.5), vec3(0.499)))) return 1.0;
@@ -152,10 +154,10 @@ float swShadow(vec3 p) { // the frame and the pilot between this point and the s
 vec3 swAround(vec3 d, float rough) { return textureLod(tEnv, vec2(atan(d.z, d.x) * 0.1591549 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.3183099 + 0.5), 7.0 * sqrt(rough)).rgb; }
 vec3 swMirror(vec3 p, vec3 viewDir, float rough) { // what this point sees along a view-space direction: the sail overhead, or the world
   vec3 c = swAround(uCamM * viewDir, rough), s = swSail(p, uViewG * viewDir, 0.02 + rough * 0.6);
-  return s.x > 0.0 ? mix(c, swSailColor(s.yz, 2.0 + 5.0 * rough), s.x) : c;
+  return s.x > 0.0 ? mix(c, swSailColor(s.yz, (0.01 + rough * 0.9) * 1.6), s.x) : c;
 }
 float swStripe(float d, float w, float f) { return clamp((w + 0.5 * f - abs(d)) / f, 0.0, 1.0) * min(1.0, 2.0 * w / f); } // a line of half width w; f: how wide a pixel is there
-float swStitch(vec2 m, vec2 f) { float a = (fract(m.x / 0.0044) - 0.5) * 0.0044; return swStripe(m.y, 0.0006, f.y) * mix(0.64, swStripe(a, 0.0014, f.x), smoothstep(0.003, 0.001, f.x)); }
+float swStitch(vec2 m, vec2 f) { float a = (fract(m.x / 0.0044) - 0.5) * 0.0044; return swStripe(m.y, 0.0006, f.y) * mix(0.64, swStripe(a, 0.0014, f.x), smoothstep(0.0018, 0.0007, f.x)); }
 `;
   /* ---------- The gear ---------- */
   const v4 = f =>
@@ -170,7 +172,7 @@ varying vec3 vRest; varying vec3 vRestN; varying vec2 vWhat; varying vec2 vGuv;
 uniform vec3 uPaint[${NAMES.length}]; uniform sampler2D tPod; uniform sampler2D tPodMore; uniform sampler2D tScreen; uniform sampler2D tGround;
 const vec4 SW_MADE[${NAMES.length}] = ${v4(s => [s.rough, s.metal || 0, s.coat || 0, s.kind])};
 ${LIGHT_GLSL}
-float swH = 0.0, swRough = 0.5, swMetal = 0.0, swCoat = 0.0, swSheen = 0.0, swOpen = 1.0; // height of the fine relief (m), and what this point is made of
+float swH = 0.0, swRough = 0.5, swMetal = 0.0, swCoat = 0.0, swSheen = 0.0, swOpen = 1.0, swGloss = 1.0; // height of the fine relief (m), and what this point is made of
 void swGear(inout vec3 c) {
   int slot = int(vWhat.x + 0.5); vec4 made = SW_MADE[slot]; c = uPaint[slot];
   swRough = made.x; swMetal = made.y; swCoat = made.z; swOpen = vWhat.y; int kind = int(made.w + 0.5);
@@ -179,17 +181,17 @@ void swGear(inout vec3 c) {
   float near = smoothstep(0.0022, 0.0006, px);
   if (kind == 1) { // flying suit: a seam under the arm, a coloured panel along the outside, a patch on the elbow; wrinkles and weave
     vec2 m = vec2(uv.x * 0.32, uv.y); float fx = f.x > 0.4 ? px : f.x * 0.32;
-    vec4 w = texture2D(tCloth, m * vec2(3.1, 2.2)), w2 = texture2D(tCloth, m.yx * 1.3 + 0.4);
+    vec4 w = texture2D(tCloth, m * vec2(3.1, 2.2)), w2 = texture2D(tCloth, m.yx * vec2(2.1, 2.6) + 0.4);
     float a = abs(fract(uv.x + 0.25) - 0.5), panel = swStripe(a, 0.055, f.x > 0.4 ? 0.02 : f.x);
     c = mix(c, uPaint[${slot.accent}] * 0.8, panel);
     float edge = (a - 0.055) * 0.32, s = swStitch(vec2(uv.y, abs(edge) - 0.0035), vec2(f.y, fx));
     float under = (abs(fract(uv.x - 0.25) - 0.5)) * 0.32; s = max(s, swStitch(vec2(uv.y, under - 0.004), vec2(f.y, fx)));
-    c = mix(c, vec3(0.16), s * 0.5);
-    swH = w.r * 0.0011 + w2.g * 0.0022 - 0.0012 * swStripe(edge, 0.0012, fx) - 0.0010 * swStripe(under, 0.0012, fx) + s * 0.0003;
-    vec4 t = texture2D(tCloth, m * 11.0); swH += t.b * 0.00012 * near; c *= 0.86 + 0.22 * w.r + 0.12 * (t.b - 0.5) * near; swSheen = 0.5;
+    s *= smoothstep(0.044, 0.05, uv.y); c = mix(c, vec3(0.16), s * 0.5);
+    swH = w.r * 0.0014 + w2.g * 0.0042 - smoothstep(0.044, 0.05, uv.y) * (0.0012 * swStripe(edge, 0.0012, fx) + 0.0010 * swStripe(under, 0.0012, fx)) + s * 0.0003;
+    vec4 t = texture2D(tCloth, m * 11.0); swH += t.b * 0.00012 * near; c *= (0.68 + 0.3 * w.r + 0.24 * w2.g) * (1.0 + 0.14 * (t.b - 0.5) * near); swSheen = 0.45; swGloss = 0.4;
   } else if (kind == 2) { // webbing: ribs across, thicker edges, a line of stitches
     float rib = cos(uv.y * 6.2832 / 0.0021 + 2.4 * abs(fract(uv.x * 1.0 / 0.012) - 0.5)), k = smoothstep(0.0016, 0.0005, f.y);
-    swH = rib * 0.00022 * k; c *= 0.86 + 0.18 * rib * k; swSheen = 0.35;
+    swH = rib * 0.00022 * k; c *= 0.86 + 0.18 * rib * k; swSheen = 0.35; swGloss = 0.6;
   } else if (kind == 3) { // carbon twill under lacquer
     vec2 t = uv / 0.0021, q = floor(t), g = fract(t) - 0.5; float over = step(mod(q.x + q.y, 4.0), 1.5), k = smoothstep(0.0016, 0.0005, max(f.x, f.y));
     swH = (over > 0.5 ? cos(g.x * 3.1416) : cos(g.y * 3.1416)) * 0.00016 * k; c *= mix(0.85, mix(0.55, 1.15, over), k);
@@ -198,11 +200,25 @@ void swGear(inout vec3 c) {
     vec3 m = texture2D(tPod, uv).rgb, h = texture2D(tPodMore, uv).rgb; vec2 q = vec2(uv.x * 1.0, uv.y * 1.5);
     c = mix(c, uPaint[${slot.accent}], m.r); c = mix(c, vec3(0.012, 0.013, 0.015), m.g); c = mix(c, vec3(0.62, 0.64, 0.66), m.b);
     vec4 w = texture2D(tCloth, q * vec2(1.2, 0.8)), t = texture2D(tCloth, q * 9.0);
-    swH = (h.r - 0.5) * 0.008 + w.g * 0.0016 * (1.0 - m.g * 0.5) + w.r * 0.0004 + t.b * 0.00012 * near; swRough = mix(made.x, 0.88, m.g) + (h.g - 0.5) * 0.4;
-    c *= 0.9 + 0.12 * w.r + 0.10 * (t.b - 0.5) * near; swSheen = 0.35;
+    swH = (h.r - 0.5) * mix(0.007, 0.0025, smoothstep(0.0010, 0.0028, px)) + w.g * 0.0016 * (1.0 - m.g * 0.5) + w.r * 0.0004 + t.b * 0.00012 * near; swRough = mix(made.x, 0.88, m.g) + (h.g - 0.5) * 0.4;
+    c *= 0.86 + 0.12 * w.r + 0.08 * w.g + 0.10 * (t.b - 0.5) * near; swSheen = 0.3; swGloss = 0.45;
   } else if (kind == 5) { // leather
     vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3); float k = smoothstep(0.0009, 0.0003, px);
     swH = g.a * 0.00022 * k + w.r * 0.0007; c *= 0.82 + 0.25 * mix(0.7, g.a, k) + 0.25 * (w.r - 0.5); swRough = made.x + 0.1 * (0.6 - g.a) * k; swSheen = 0.2;
+  } else if (kind == 12) { // a glove. uv.x: m across the hand, to the little finger; uv.y: 0 the knuckles, -1 -2 the joints, -3 the tips, +1 the wrist
+    vec3 nr = normalize(vRestN); float back = smoothstep(0.1, 0.45, dot(nr.yz, normalize(vRest.yz + 1e-5))), y = uv.y, fx = max(f.x, 1e-5);
+    vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3), t = texture2D(tCloth, flat_ * 14.0); float k = smoothstep(0.0009, 0.0003, px), grain = g.a, sew = 0.0;
+    swH = w.r * 0.0008; c *= 0.85 + 0.3 * (w.r - 0.3); vec3 grey = vec3(0.115, 0.122, 0.135);
+    if (y < -0.12) { float mid = (fract(uv.x / 0.0214) - 0.5) * 0.0214, j = fract(-y), m = min(j, 1.0 - j) * 0.028; // m from the middle of the finger, from the nearest joint
+      float pad = smoothstep(0.0036, 0.0052, m) * smoothstep(0.0078, 0.0064, abs(mid)) * back; swH += pad * 0.0009; c = mix(c, c * 1.35 + 0.004, pad);
+      swH -= 0.0006 * back * (swStripe(m, 0.0004, px) + swStripe(m - 0.0021, 0.0004, px)); sew = swStitch(vec2(y * 0.028, abs(mid) - 0.0086), vec2(px)) * back * 0.7;
+    } else { float m = y * 0.075, in_ = min(min(m + 0.001, 0.062 - m), 0.0345 - 0.16 * m - abs(uv.x)); // m inside the panel on the back of the hand
+      float panel = smoothstep(-px, px, in_) * back, rim = swStripe(in_, 0.0011, px) * back; c = mix(c, grey * (0.8 + 0.5 * (t.b - 0.5) * k), panel); grain = mix(grain, 0.7, panel); swH += t.b * 0.00012 * k * panel;
+      c = mix(c, uPaint[${slot.accent}] * 0.9, rim); swH += 0.0007 * smoothstep(0.0, 0.0012, in_) * back; sew = swStitch(vec2(m + uv.x, in_ - 0.0034), vec2(px)) * back;
+      float bar = min(min(m - 0.012, 0.034 - m), 0.021 - abs(uv.x)), rib = 0.5 + 0.5 * cos(m * 6.2832 / 0.0055); // a ribbed guard over the knuckles
+      float guard = smoothstep(-px, px, bar) * back; c = mix(c, vec3(0.016), guard); swH += guard * (0.0010 + 0.0007 * rib); sew *= 1.0 - guard; }
+    c = mix(c, vec3(0.017, 0.018, 0.02) * 1.7, (1.0 - back) * 0.6); // the palm: another leather
+    swH += grain * 0.00020 * k + sew * 0.0003; c *= 0.86 + 0.18 * mix(0.75, grain, k); c = mix(c, vec3(0.32), sew * 0.55); swRough = made.x + 0.12 * (0.6 - grain) * k; swSheen = 0.2;
   } else if (kind == 6) { // helmet paint: a coloured sweep along the jaw, thin lines above it, a stripe over the crown
     vec3 p = vRest; float jaw = -0.030 + 0.30 * p.z + 1.1 * p.z * p.z, e = p.y - jaw, w = max(fwidth(e), 1e-5);
     vec3 two = uPaint[${slot.accent}], ink = vec3(0.012);
@@ -217,7 +233,9 @@ void swGear(inout vec3 c) {
   } else if (kind == 9) { // drawn metal: faint lines along it
     float g = texture2D(tGround, vec2(uv.y * 1.2, uv.x * 46.0)).a; swRough = made.x * (0.8 + 0.45 * g); c *= 0.94 + 0.1 * g;
   } else if (kind == 10) { vec3 s = texture2D(tScreen, uv).rgb; c = s * s * 0.95; }
-  else if (kind == 11) { vec4 w = texture2D(tCloth, flat_ * 3.0), t = texture2D(tCloth, flat_ * 11.0); swH = w.r * 0.0008 + t.b * 0.00012 * near; c *= 0.86 + 0.22 * w.r + 0.12 * (t.b - 0.5) * near; swSheen = 0.4; }
+  else if (kind == 11) { vec4 w = texture2D(tCloth, flat_ * 3.0), t = texture2D(tCloth, flat_ * 11.0); vec3 k = an * an * an; k /= k.x + k.y + k.z;
+    float fold = dot(k, vec3(texture2D(tCloth, vRest.zy * 2.4).g, texture2D(tCloth, vRest.xz * 2.4 + 0.3).g, texture2D(tCloth, vRest.xy * 2.4 + 0.6).g));
+    swH = w.r * 0.0008 + fold * 0.0036 + t.b * 0.00012 * near; c *= (0.68 + 0.3 * w.r + 0.24 * fold) * (1.0 + 0.14 * (t.b - 0.5) * near); swSheen = 0.4; swGloss = 0.4; }
   else { float g = texture2D(tGround, flat_ * 3.0).a; swRough = clamp(made.x * (0.85 + 0.35 * g), 0.05, 1.0); c *= 0.96 + 0.06 * g; }
 }
 `;
@@ -242,7 +260,7 @@ varying vec3 vRest; varying vec3 vRestN; varying vec3 vCraft; varying vec2 vWhat
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = swMetal;')
       .replace(
         '#include <lights_fragment_begin>',
-        `vec3 swNG = normalize(uViewG * normal), swNG0 = normalize(uViewG * geometryNormal), swSunLight = vec3(0.0);
+        `material.specularColor *= swGloss; vec3 swNG = normalize(uViewG * normal), swNG0 = normalize(uViewG * geometryNormal), swSunLight = vec3(0.0);
   vec3 swOver = swSail(vCraft, uSunG, 0.006); float swSun = (1.0 - swOver.x * SW_SAIL_SHUTS) * swShadow(vCraft + swNG0 * 0.005 + uSunG * 0.004);
 ${LIT}`
       )
@@ -256,7 +274,7 @@ ${LIT}`
   }
   const UNDER = `
     float under = swSail(vCraft, normalize(vec3(swNG.x * 0.35, 1.0, swNG.z * 0.35)), 0.55).x * smoothstep(-0.55, 0.75, swNG.y) * 0.9; // the sail instead of the sky
-    irradiance = mix(irradiance, swSailColor(vec2(vCraft.x / uWing.x, 0.5), 7.0) * PI, under);`;
+    irradiance = mix(irradiance, swSailColor(vec2(vCraft.x / uWing.x, 0.5), 1.2) * PI, under);`;
 
   // A craft's own values: made once for each craft that is drawn this way.
   function values(own) {

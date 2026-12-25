@@ -14,7 +14,7 @@
 (function () {
   'use strict';
   const X = SW.ultra,
-    { Kit, curve, stand } = X.shapes,
+    { Kit, curve, curves, stand } = X.shapes,
     { slot } = X.gear,
     { lerp, smooth, clamp: limit, vnoise } = SW.util,
     Vec = THREE.Vector3,
@@ -29,7 +29,7 @@
     thigh: 0.43,
     shin: 0.43,
     ankle: 0.085, // ankle to sole
-    end: 1.47 // shoulders to the end of the pod
+    end: 1.51 // shoulders to the end of the pod
   };
   /* Bones. An arm: the upper arm, three pieces of the elbow's curve, the forearm, the hand, the cuff; a leg: thigh, two of the knee, shin, foot. */
   const FIG = 0,
@@ -42,12 +42,14 @@
     LOOP = 29,
     RISER = 30;
   const noise = (x, y) => vnoise(x + 40, y + 40); // -1 .. 1
-  const ridge = x => 0.5 + 0.5 * Math.cos(x * TAU);
+  const ridge = x => 0.5 + 0.5 * Math.cos(x * TAU),
+    fold = x => Math.pow(ridge(x), 1.7); // a narrower crest, as cloth folds
 
   /* ---------- Sleeves and trouser legs ----------
      Straight along +y from the joint (y = 0); u goes round, a quarter turn at +z: the inside of the bend. */
   function limb(kit, { r, len, from, bend, soft, deep = 1, bones, cuffs, seg, steps, slot: what, amp = 1, seed = 0 }) {
     const R = curve(r);
+    let deepness = 0; // of the fold at the point just made (-1 the bottom .. 1 its crest)
     kit.sheet(
       seg,
       steps,
@@ -59,19 +61,24 @@
           inner = 0.5 + 0.5 * n,
           near = Math.exp(-(((s - bend) / soft) ** 2)),
           // folds: pressed together inside the bend, pulled slantwise along the cloth elsewhere, bunched up at the cuff
-          press = near * Math.pow(inner, 1.3) * (ridge((s - bend) / 0.023 + 0.35 * noise(c * 1.5 + seed, s * 9) + 0.1 * c) - 0.6) * 0.0085,
-          pull = noise(s * 13 + c * 1.1 + seed, n * 1.1 + s * 5) * noise(s * 5 + 7, c + n) * 0.011 * (1 - 0.6 * near * inner),
-          slant = (ridge(s * 9 + a / TAU + 0.7 * noise(s * 4 + seed, c * 0.8)) - 0.5) * 0.0032 * smooth(from + 0.06, from + 0.14, s),
-          bunch = (ridge((s - cuffs) / 0.019 + 0.5 * noise(c + seed, n + s * 5)) - 0.5) * 0.0055 * Math.exp(-(((s - cuffs) / 0.045) ** 2)),
+          press = near * Math.pow(inner, 1.1) * (fold((s - bend) / 0.026 + 0.4 * noise(c * 1.5 + seed, s * 9) + 0.12 * c) - 0.55) * 0.0115,
+          pull = noise(s * 13 + c * 1.1 + seed, n * 1.1 + s * 5) * noise(s * 5 + 7, c + n) * 0.017 * (1 - 0.6 * near * inner),
+          turn = a / TAU,
+          slant =
+            ((fold(s * 10 + turn + 0.8 * noise(s * 4 + seed, c * 0.8)) - 0.4) * 0.0085 * smooth(-0.7, 0.2, noise(s * 6 + seed, n * 0.9 + 3)) +
+              (fold(s * 8 - 2 * turn + 0.7 * noise(s * 5, n + seed)) - 0.4) * 0.0065 * smooth(-0.5, 0.35, noise(c + 5, s * 7 + seed))) *
+            smooth(from + 0.06, from + 0.14, s),
+          bunch = (fold((s - cuffs) / 0.021 + 0.55 * noise(c + seed, n + s * 5)) - 0.45) * 0.0075 * Math.exp(-(((s - cuffs) / 0.05) ** 2)),
           open = smooth(from, from + 0.05, s),
           rr = R(s) + (press + pull + slant + bunch) * amp * open;
+        deepness = limit((press + pull + slant + bunch) / 0.0065, -1, 1) * open;
         out.set(rr * c, s, rr * n * deep);
       },
       {
         slot: what,
         turn: true,
         at: (u, v) => [u, lerp(from, len, v)],
-        ao: (u, v) => 1 - 0.35 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU)),
+        ao: (u, v) => (0.8 + 0.3 * deepness) * (1 - 0.35 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU))),
         bone: (u, v) => bones(lerp(from, len, v))
       }
     );
@@ -91,23 +98,25 @@
       r: [
         [-0.06, 0.001],
         [-0.05, 0.034],
-        [-0.025, 0.055],
-        [0.02, 0.063],
-        [0.09, 0.059],
-        [0.18, 0.054],
-        [0.27, 0.05],
-        [0.31, 0.049],
-        [0.37, 0.0485],
-        [0.44, 0.0445],
-        [0.52, 0.039],
-        [0.58, 0.035]
+        [-0.025, 0.05],
+        [0.02, 0.058],
+        [0.07, 0.0625],
+        [0.12, 0.061],
+        [0.18, 0.057],
+        [0.27, 0.052],
+        [0.31, 0.051],
+        [0.37, 0.051],
+        [0.43, 0.046],
+        [0.47, 0.041],
+        [0.5, 0.036],
+        [0.52, 0.03]
       ],
-      len: BODY.upper + BODY.fore + 0.005,
+      len: BODY.upper + BODY.fore - 0.05,
       from: -0.06,
       bend: BODY.upper,
       soft: 0.062,
       deep: 1.06,
-      cuffs: 0.475,
+      cuffs: 0.425,
       seg: 40,
       steps: 116,
       slot: slot.suit,
@@ -234,7 +243,24 @@
       const k = smooth(-0.012, 0.03, rel.copy(p).sub(W).dot(D));
       return k <= 0 ? at + 5 : [at + 5, at + 6, k];
     };
-    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0025, { slot: slot.glove, bone });
+    // where a point is on the glove, for its seams (craft-gear.js, kind 12): across the hand in m, and along it from the knuckles
+    const A = flat ? [88, 22, -42, -76] : [122, 42, -28, -80],
+      k0 = (A[0] / 180) * Math.PI,
+      K = [(hy + 0.018) * Math.sin(k0), -(hz + 0.018) * Math.cos(k0)],
+      E_ = [HAND.wrist.y - K[0], HAND.wrist.z - K[1]],
+      LL = E_[0] ** 2 + E_[1] ** 2;
+    const at_ = p => {
+      const w = ((p.y - K[0]) * E_[0] + (p.z - K[1]) * E_[1]) / LL,
+        a = (Math.atan2(p.y / (hy + 0.013), -p.z / (hz + 0.013)) / Math.PI) * 180;
+      let y = Math.max(0, w);
+      if (a < A[0] && a > -110) {
+        let i = 0;
+        while (i < 2 && a < A[i + 1]) i++;
+        y = -(i + (A[i] - a) / (A[i] - A[i + 1]));
+      }
+      return [p.x * sd, y];
+    };
+    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0025, { slot: slot.hand, bone, at: at_ });
     // the cuff: a stiff gauntlet over the sleeve, a strap with a tab round the wrist
     const side = new Vec(1, 0, 0).addScaledVector(D, -D.x).normalize(),
       up = new Vec().crossVectors(D, side).normalize(),
@@ -453,7 +479,7 @@
             c = Math.cos(a);
           return at((limit(c * 1.6, -1, 1) * (w - h) + c * h) * k, Math.sin(a) * h * k, out, lift);
         };
-      kit.sheet(32, 1, (u, v, out) => pill(u, 1 - v, out, 0.0009), { slot: slot.black, ao: 0.06, ...B });
+      kit.sheet(32, 1, (u, v, out) => pill(u, 1 - v, out, 0.0009), { slot: slot.black, ao: 0.06, turn: true, ...B });
       kit.tube(
         (t, out) => pill(t % 1, 1, out, 0.0008),
         (t, out) => out.copy(pill(t % 1, 1, head, 0)).normalize(),
@@ -473,35 +499,62 @@
   }
 
   /* ---------- The body in its suit: shoulders, chest, neck ---------- */
+  /* The chest and the shoulders are one body: rings of these half sizes, a round shoulder (CAP) that the sleeve comes out of whichever way the
+     arm points, and the muscle from the neck out to it. */
+  const CHEST = curves([
+      // z, half width, half height back, belly, middle
+      [-0.13, 0.055, 0.06, 0.06, 0.045],
+      [-0.1, 0.07, 0.066, 0.066, 0.042],
+      [-0.075, 0.094, 0.073, 0.074, 0.03],
+      [-0.045, 0.138, 0.082, 0.084, 0.018],
+      [-0.005, 0.168, 0.094, 0.098, 0.01],
+      [0.045, 0.178, 0.108, 0.116, 0.004],
+      [0.12, 0.18, 0.118, 0.128, 0],
+      [0.26, 0.172, 0.113, 0.126, 0]
+    ]),
+    CAP = 0.0695; // m
+  function chestForm(x, y, z) {
+    const [w, up, down, mid] = CHEST(z),
+      h = y > mid ? up : down,
+      X_ = Math.abs(x),
+      k = Math.pow(Math.pow(X_ / w, 2.3) + Math.pow(Math.abs(y - mid) / h, 2.3), 1 / 2.3);
+    let d = (k - 1) * Math.min(w, h) * 0.92;
+    const join = (a, b, r) => {
+      const q = Math.max(r - Math.abs(a - b), 0) / r;
+      return Math.min(a, b) - q * q * r * 0.25;
+    };
+    // the muscle from the neck to the shoulder
+    const t = limit(((X_ - 0.045) * 0.135 + (z + 0.075) * 0.07) / (0.135 * 0.135 + 0.07 * 0.07), 0, 1);
+    d = join(d, Math.hypot(X_ - 0.045 - 0.135 * t, y - lerp(0.052, 0.022, t), z + 0.075 - 0.07 * t) - lerp(0.04, 0.05, t), 0.05);
+    d = join(d, Math.hypot(X_ - BODY.shoulder, y - 0.012, z - 0.002) - CAP, 0.035);
+    // cloth: folds from the armpits across the chest
+    return (
+      d -
+      (d < 0.02 && d > -0.02
+        ? 0.004 * noise(x * 16 + z * 9, y * 16 + z * 6) +
+          0.0055 * (fold(z * 15 + X_ * 9 + 1.2 * noise(x * 7, y * 7 + z * 5)) - 0.4) * smooth(-0.02, 0.05, z) * smooth(0.02, 0.09, X_)
+        : 0)
+    );
+  }
   function torso(kit) {
+    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.2], 0.0065, {
+      slot: slot.chest,
+      bone: p => (p.z > -0.045 || Math.abs(p.x) > 0.12 ? FIG : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))])
+    });
     kit.loft(
       [
-        [0.42, 0.15, 0.1, 0.11, 0],
-        [0.24, 0.17, 0.112, 0.128, 0],
-        [0.12, 0.188, 0.118, 0.125, 0],
-        [0.045, 0.2, 0.106, 0.108, 0.004],
-        [-0.005, 0.185, 0.092, 0.092, 0.01],
-        [-0.045, 0.135, 0.08, 0.08, 0.018],
-        [-0.075, 0.092, 0.072, 0.073, 0.03],
-        [-0.1, 0.072, 0.066, 0.066, 0.044]
+        // (the rest of it, down inside the harness)
+        [0.5, 0.15, 0.1, 0.11, 0],
+        [0.32, 0.166, 0.11, 0.124, 0],
+        [0.18, 0.172, 0.112, 0.124, 0]
       ],
       {
         slot: slot.chest,
-        seg: 56,
-        steps: 44,
-        square: 2.15,
+        seg: 40,
+        steps: 8,
+        square: 2.3,
         turn: true,
-        at: (u, v) => [u * 3 + 0.25, v * 0.5],
-        bone: (u, v) => (v < 0.86 ? FIG : [FIG, NECK, (v - 0.86) * 3.5]),
-        ao: (u, v) => 0.7 + 0.3 * smooth(0.5, 0.75, v),
-        bend(u, v, out, a) {
-          const s = 0.42 - v * 0.52;
-          const k =
-            (ridge(s * 16 + 1.3 * Math.sin(a * 2) + noise(Math.cos(a) * 2, s * 6)) - 0.5) * 0.0036 +
-            noise(Math.cos(a) * 3 + s * 9, Math.sin(a) * 3) * 0.004;
-          out.x *= 1 + k / 0.12;
-          out.y *= 1 + k / 0.12;
-        }
+        ao: 0.6
       }
     );
     // the neck in a warm tube, up into the helmet
@@ -551,15 +604,15 @@
     [0.19, 0.211, 0.142, 0.17, 0],
     [0.33, 0.198, 0.138, 0.172, 0],
     [0.47, 0.187, 0.13, 0.155, 0],
-    [0.62, 0.173, 0.119, 0.136, 0],
-    [0.8, 0.152, 0.106, 0.119, 0],
-    [0.99, 0.13, 0.095, 0.105, 0.001],
-    [1.17, 0.113, 0.088, 0.096, 0.003],
-    [1.32, 0.104, 0.086, 0.093, 0.004],
-    [1.41, 0.099, 0.084, 0.09, 0.005],
-    [1.452, 0.086, 0.073, 0.077, 0.005],
-    [1.468, 0.05, 0.043, 0.046, 0.005],
-    [1.47, 0.0, 0.0, 0.0, 0.005]
+    [0.62, 0.171, 0.114, 0.131, 0],
+    [0.8, 0.149, 0.097, 0.112, 0.002],
+    [0.99, 0.126, 0.081, 0.093, 0.004],
+    [1.17, 0.106, 0.069, 0.079, 0.006],
+    [1.32, 0.089, 0.061, 0.067, 0.008],
+    [1.42, 0.075, 0.055, 0.058, 0.008],
+    [1.48, 0.059, 0.046, 0.048, 0.007],
+    [1.505, 0.035, 0.028, 0.029, 0.006],
+    [1.51, 0.0, 0.0, 0.0, 0.006]
   ];
   const podZ = u => {
     // where its front edge is, round the opening: cut back for the arms, high on the chest, low at the nape
@@ -595,7 +648,7 @@
       f =
         0.0022 * noise(c * 2.2 + z * 3, s * 2.2 + z * 7) +
         0.003 * Math.exp(-(((z - 0.52) / 0.12) ** 2)) * (ridge(z * 14 + 1.1 * c + 0.8 * noise(c * 2, z * 9)) - 0.5) +
-        0.003 * smooth(0.9, 1.2, z) * (1 - smooth(1.3, 1.42, z)) * (ridge(z * 11 + 0.6 * s + noise(c * 1.5, z * 7)) - 0.5) +
+        0.003 * smooth(0.9, 1.2, z) * (1 - smooth(1.28, 1.36, z)) * (ridge(z * 11 + 0.6 * s + noise(c * 1.5, z * 7)) - 0.5) +
         lift;
     // the parachute's pouch on the belly and the fairing on the back
     const pouch = 0.02 * Math.exp(-(((z - 0.3) / 0.13) ** 4)) * smooth(0.45, 0.8, -s),
@@ -632,15 +685,38 @@
     );
     // straps over the shoulders, from the back to the chest, with a buckle on each
     for (const sd of [-1, 1]) {
+      const path = Array.from({ length: 41 }, (_, i) => {
+        // round the shoulder in the plane x = +-0.1, lying on the suit: from the back (+y) over the top (-z) to the chest (-y)
+        const a = lerp(-0.45, 3.45, i / 40),
+          x = lerp(0.112, 0.096, i / 40),
+          at = r => [x, 0.005 + r * Math.cos(a), 0.05 - r * Math.sin(a)];
+        let r = 0.05;
+        while (r < 0.24 && chestForm(...at(r)) < 0.003) r += 0.0015;
+        return r;
+      });
+      const top = path.map((_, i) => Math.max(...path.slice(Math.max(0, i - 4), i + 5))); // over the crests near by
       const run = (t, out) => {
-        // round the shoulder in the plane x = +-0.1: from the back (+y) over the top (-z) to the chest (-y)
-        const a = lerp(-0.25, 3.35, t);
-        return out.set(sd * lerp(0.112, 0.094, t), 0.005 + 0.103 * Math.cos(a), 0.035 - 0.117 * Math.sin(a));
+        const k = limit(t, 0, 1) * 40,
+          i = Math.min(39, Math.floor(k)),
+          // (evened out: a strap bridges the small folds)
+          mean = j => {
+            let s = 0,
+              n = 0;
+            for (let q = -9; q <= 9; q++) {
+              const w = (10 - Math.abs(q)) * (top[j + q] ? 1 : 0);
+              s += w * (top[j + q] || 0);
+              n += w;
+            }
+            return s / n + 0.002;
+          },
+          r = lerp(mean(i), mean(i + 1), k - i),
+          a = lerp(-0.45, 3.45, t);
+        return out.set(sd * lerp(0.112, 0.096, t), 0.005 + r * Math.cos(a), 0.05 - r * Math.sin(a));
       };
       kit.strap(
         run,
         (t, out) => {
-          const a = lerp(-0.25, 3.35, t);
+          const a = lerp(-0.45, 3.45, t);
           return out.set(sd * 0.35, Math.cos(a), -Math.sin(a));
         },
         0.05,
@@ -648,9 +724,13 @@
         { steps: 34, seg: 20, slot: slot.black, long: 0.36 }
       );
       kit.strap(
-        (t, out) => run(lerp(0.02, 0.98, t), out).multiplyScalar(1.035),
         (t, out) => {
-          const a = lerp(-0.18, 3.28, t);
+          const a = lerp(-0.37, 3.37, t);
+          run(lerp(0.02, 0.98, t), out);
+          return out.set(out.x, out.y + 0.004 * Math.cos(a), out.z - 0.004 * Math.sin(a));
+        },
+        (t, out) => {
+          const a = lerp(-0.37, 3.37, t);
           return out.set(sd * 0.35, Math.cos(a), -Math.sin(a));
         },
         0.024,
@@ -748,7 +828,7 @@
         [3, 0.4]
       ]) {
         trace(rel, pts);
-        rel.strokeStyle = `rgba(60,150,0,${a})`;
+        rel.strokeStyle = `rgba(88,150,0,${a})`;
         rel.lineWidth = w;
         rel.stroke();
       }
@@ -758,7 +838,7 @@
         trace(rel, moved);
         rel.setLineDash([4.2, 2.2]);
         rel.lineWidth = 1.7;
-        rel.strokeStyle = 'rgb(158,120,0)';
+        rel.strokeStyle = 'rgb(142,120,0)';
         rel.stroke();
         rel.setLineDash([]);
       }

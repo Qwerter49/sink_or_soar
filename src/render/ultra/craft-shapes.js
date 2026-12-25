@@ -277,7 +277,7 @@
       );
     }
     /* A body from a distance formula: sdf(x, y, z) in metres, less than 0 inside. lo, hi: the corners of the space it fits in; step: how fine (m).
-       o.slot(p) may depend on the place. */
+       o.slot(p) may depend on the place; o.at(p, n) -> the texture's place. */
     blob(sdf, lo, hi, step, o = {}) {
       const g = netOf(sdf, lo, hi, step),
         base = this.pos.length / 3,
@@ -299,7 +299,8 @@
         at.copy(p);
         const slot = typeof o.slot === 'function' ? o.slot(at) : o.slot || 0,
           bone = typeof o.bone === 'function' ? o.bone(at) : o.bone || 0;
-        this.point(p, n, at.x, at.y, slot, 0.25 + 0.75 * (open / 3), bone);
+        const t = o.at ? o.at(at, n) : [at.x, at.y];
+        this.point(p, n, t[0], t[1], slot, 0.25 + 0.75 * (open / 3), bone);
       }
       for (let i = 0; i < g.idx.length; i += 3)
         if (flip) this.idx.push(base + g.idx[i], base + g.idx[i + 2], base + g.idx[i + 1]);
@@ -365,6 +366,16 @@
         t2 = t * t,
         t3 = t2 * t;
       return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * m0 + (-2 * t3 + 3 * t2) * y1 + (t3 - t2) * m1;
+    };
+  }
+
+  // The same for several values at once: a table of [x, y1, y2, ...] -> x => [y1, y2, ...] (one list, used again on every call).
+  function curves(table) {
+    const F = table[0].slice(1).map((y, k) => curve(table.map(r => [r[0], r[k + 1]]))),
+      out = F.map(() => 0);
+    return x => {
+      for (let k = 0; k < F.length; k++) out[k] = F[k](x);
+      return out;
     };
   }
 
@@ -443,5 +454,5 @@
     Xa.normalize();
     return new THREE.Matrix4().makeBasis(Xa, Y, new Vec().crossVectors(Xa, Y)).setPosition(p);
   }
-  X.shapes = { Kit, rowsAt, curve, stand };
+  X.shapes = { Kit, rowsAt, curve, curves, stand };
 })();

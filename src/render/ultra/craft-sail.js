@@ -117,13 +117,13 @@ varying vec3 vSail; uniform vec4 uMade; // uMade: film or woven, light let throu
 ${'' /* the pieces of craft-gear.js: the light, lines and stitches */}
 #define SW_NO_SAIL
 ${G.LIGHT_GLSL}
-float swH = 0.0, swRough = 0.5, swMetal = 0.0, swCoat = 0.0, swOpen = 1.0; vec3 swThrough = vec3(0.0); // swThrough: the light that shines through here, part of the sun
+float swH = 0.0, swRough = 0.5, swMetal = 0.0, swCoat = 0.0, swOpen = 1.0, swGloss = 0.7; vec3 swThrough = vec3(0.0); // swThrough: the light that shines through here, part of the sun
 void swCloth(inout vec3 c) {
   float u = vSail.x, s = abs(u), cc = vSail.y, over = step(0.0, vSail.z), film = uMade.x;
   float front = -2.5 + 2.9 * s + 0.05 * pow(s, 6.0), chord = (0.98 - 0.1 * s - front) * uWing.z;
   vec2 m = vec2(u * uWing.x, cc * chord), f = max(fwidth(m), 1e-6); // m along the wing and back from the front edge
   c = pow(texture2D(tSail, vec2(u * 0.5 + 0.5, 1.0 - cc)).rgb, vec3(2.2));
-  float bay = uWing.x / ${RIBS}.0, rx = (fract(s * ${RIBS}.0 + 0.5) - 0.5) * bay * step(0.02, s); if (s > 0.995) rx = 1.0; // m to the nearest batten
+  float bay = uWing.x / ${RIBS}.0, rx = (fract(s * ${RIBS}.0 + 0.5) - 0.5) * bay; if (s > 0.995 || s < 0.5 / ${RIBS}.0) rx = 1.0; // m to the nearest batten
   float mylar = smoothstep(0.1797 + 0.001, 0.1797 - 0.001, cc); // the front edge is film on every glider
   // edges of the colours, as sailPicture() lays them: their distance in m
   float px = (0.5 - 0.5 * s) * 1024.0, t = (600.0 - sqrt(max(0.0, 360000.0 - 352.0 * px))) / 176.0, yb = (1.0 - t) * (1.0 - t) * 96.0 + 2.0 * t * (1.0 - t) * 176.0 + t * t * 206.0;
@@ -153,9 +153,9 @@ void swCloth(inout vec3 c) {
     vec2 q = m + uSunG.xz / max(abs(uSunG.y), 0.2) * 0.055 * (over > 0.5 ? -1.0 : 1.0); float qs = abs(q.x) / uWing.x, soft = 0.010 + f.y;
     float qr = (fract(qs * ${RIBS}.0 + 0.5) - 0.5) * bay, tube = swStripe(q.y - 0.085, 0.026, soft), k = qs / 0.56;
     float beam = k < 1.0 ? swStripe((q.y - mix(chord * 0.46, 0.13, k)) * 0.86, 0.030, soft) : 0.0;
-    tint *= (1.0 - 0.72 * max(tube, beam)) * (1.0 - 0.5 * swStripe(qr, 0.0075, 0.008 + f.x)) * mix(vec3(0.62), sqrt(max(c, 0.0)), 0.5);
+    tint *= (1.0 - 0.72 * max(tube, beam)) * (1.0 - 0.5 * swStripe(qr, 0.0075, 0.008 + f.x) * step(0.04, qs)) * mix(vec3(0.62), sqrt(max(c, 0.0)), 0.5);
   } else tint *= 1.0 - 0.55 * swStripe(rx, 0.006, 0.004 + f.x);
-  swThrough = tint;
+  swThrough = tint; c *= 1.0 - 0.8 * uMade.y; // (light that goes through does not come back)
 }
 `;
   // V: the craft's values (craft-gear.js); flap: { value: Vector2 }: how far the back edge trembles (m) and how fast (rad/s).
