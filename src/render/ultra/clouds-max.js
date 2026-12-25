@@ -33,12 +33,11 @@
     WIDE = 1300, // m: the size of one block of noise in the big billows
     FINE = 210, // m: and in the small ones
     TINY = 44, // m: and in the tiny ones, only close to the camera
-    BITE = 135, // m: how deep the big billows cut into a cloud's shape
+    BITE = 160, // m: how deep the big billows cut into a cloud's shape
     TOOTH = 34, // m: the small ones
     TIP = 6, // m: and the tiny ones
     BULGE = 38, // m: how far the heads of a cloud bulge out over its foot
     LEAN = 0.012, // m a m up, for every m/s of wind: how clouds lean with it
-    DEEP = 150, // m: how far the middle of a puff is inside
     EDGE = [7, 40], // m: from clear air to full cloud, at the tops and at base
     THICK = 0.1, // 1/m
     TOP = 720, // m: the highest cloud top over base (clouds.js, towers)
@@ -51,12 +50,12 @@
     NEAR = 80, // m: solid things closer than this stand in front of every cloud
     LOW_K = 0.32, // the tiny low clouds against the big ones
     LOW_THICK = 0.1, // 1/m: small clouds are no thicker than big ones, so you see a little way into them all round
-    LOW = { half: 6200, px: 512, max: 1500, top: 330, under: 40 }, // their map: m from the camera to its edge, px, the most puffs; their layer: m over and under their base
+    LOW = { half: 6200, px: 512, max: 1500, top: 330, under: 40, grow: 16 }, // their map: m from the camera to its edge, px, the most puffs; their layer: m over and under their base; m: how much wider and taller a puff is stamped, as its billows are cut out of it
     KEEP = 0.04; // the share of the new picture in a pixel that was not walked this frame
   const LIGHT = {
     sun: [3.5, 3.38, 3.2],
     sky: [0.62, 0.83, 1.14],
-    ground: [0.34, 0.36, 0.3]
+    ground: [0.3, 0.33, 0.32]
   };
   const v3 = a => `vec3(${a.map(n => n.toFixed(3)).join(', ')})`,
     f = n => (Number.isInteger(n) ? n.toFixed(1) : String(n));
@@ -132,8 +131,8 @@ void main() { vec3 u = vec3(gl_FragCoord.xy, uZ + 0.5) / ${f(N)};
     put(x, z, r, tall, strength) {
       if (!low.at || low.n >= LOW.max || strength < 0.01) return;
       const i = low.n++;
-      low.at.array.set([x, z, r, strength], i * 4);
-      low.tall.array[i] = tall;
+      low.at.array.set([x, z, r + LOW.grow, strength], i * 4);
+      low.tall.array[i] = tall + LOW.grow;
     }
   });
   const uLow = { value: new THREE.Vector4(0, 0, 0.5 / LOW.half, 600) }, // the low map's centre x and z, 1 / its width, its clouds' base (m)
@@ -154,9 +153,8 @@ float hull(vec3 p, bool lo, bool fine, float k, out float r, out float h, out fl
   vec4 m = lo ? textureLod(tLow, (p.xz - uLow.xy) * uLow.z + 0.5, 0.0) : textureLod(tMap, (p.xz - uMap.xy) * uMap.z + 0.5, 0.0);
   r = m.r;
   float top = max(m.g * 1000.0 / k, 30.0); h = up / top;
-  up += (m.b - 0.5) * (lo ? 0.0 : 64.0);
   if (r < 0.003) return -60.0;
-  return swMin((1.0 - (1.0 - r) * (1.0 - r)) * ${f(DEEP)} - 18.0 * smoothstep(0.2, 0.0, h), (top - up) * 0.75, 70.0); // (a little narrower at base)
+  return swMin(m.b * 1000.0 / k, (top - up) * 0.8, 60.0);
 }
 // How much cloud, 0..1. crease: 0 deep in a crease .. 1 on top of a billow; d: m inside (under 0: about how far off the cloud is)
 float cloud(vec3 p, bool lo, float px, bool fine, out float d, out float h, out float crease, out float up) {
@@ -166,18 +164,18 @@ float cloud(vec3 p, bool lo, float px, bool fine, out float d, out float h, out 
   vec3 q = (p + uFlow) / k;
   vec2 n = textureLod(tVol, q / ${f(WIDE)}, log2(max(px / k * ${f(N / WIDE)}, 1.0))).rg;
   d -= (1.0 - n.r) * ${f(BITE)} * mix(0.6, 1.0, smoothstep(0.0, 0.3, h)); // (the foot of a cloud is whole and wide)
-  float under = up + (n.r - 0.62) * 60.0 + (n.g - 0.4) * 50.0;
+  float under = up + (n.r - 0.62) * 30.0 + (n.g - 0.4) * 30.0;
   crease = n.r;
   float crisp = smoothstep(0.02, 0.34, h);
-  d -= 9.0 * thin; // (no crumbs in the air beside a cloud)
+  d -= 20.0 * thin; // (no crumbs in the air beside a cloud)
   if (d < -${f(TOOTH)}) return 0.0;
   if (fine) {
     vec2 s = textureLod(tVol, q.zxy / ${f(FINE)} + n.g * 0.06, log2(max(px / k * ${f(N / FINE)}, 1.0))).rg;
     d -= (1.0 - s.r) * ${f(TOOTH)} * mix(0.5, 1.0, crisp) - 5.0 + (1.0 - s.g) * (26.0 * (1.0 - crisp) + 26.0 * thin); // (low on the sides and where it is thin it frays instead)
-    under += (s.r - 0.5) * 26.0 + (s.g - 0.4) * 44.0; crease = crease * 0.55 + s.r * 0.45;
+    under += (s.r - 0.5) * 16.0 + (s.g - 0.4) * 30.0; crease = crease * 0.55 + s.r * 0.45;
     if (px < 1.6 * k) { float u = textureLod(tVol, q.yzx / ${f(TINY)}, log2(max(px / k * ${f(N / TINY)}, 1.0))).r, near = smoothstep(1.6, 0.5, px / k); d -= (1.0 - u) * ${f(TIP)} * near; crease = mix(crease, u, 0.25 * near); }
   } else d -= ${f(TOOTH * 0.4)};
-  return clamp(d / (lo ? ${f(EDGE[1])} : mix(${f(EDGE[1])}, ${f(EDGE[0])}, crisp)), 0.0, 1.0) * smoothstep(-24.0, 62.0, under);
+  return clamp(d / (lo ? ${f(EDGE[1])} : mix(${f(EDGE[1])}, ${f(EDGE[0])}, crisp)), 0.0, 1.0) * smoothstep(-16.0, 40.0, under);
 }
 // Torn cloud hanging under a big one: shreds that lean with height, thinner the lower they hang.
 float torn(vec3 p, float px) {
@@ -203,7 +201,9 @@ void main() {
     if (max(max(zAt(px + ivec2(14, 0)), zAt(px - ivec2(14, 0))), max(zAt(px + ivec2(0, 14)), zAt(px - ivec2(0, 14)))) * stretch < ${f(NEAR)}) dist = 45.0;
     else { sky = d.y > -0.004; dist = sky ? 1e6 : (uCam.y - 230.0) / -d.y; }
   } else if (sky) dist = 1e6;
-  float noise = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))) + floor(uFrame * 0.25) * 0.61803399 + uFrame * 0.25);
+  // two numbers 0..1 for each pixel, spread evenly over its neighbours and over the next frames
+  vec2 at4 = floor(gl_FragCoord.xy); float turn = floor(uFrame * 0.25);
+  float noise = fract(52.9829189 * fract(dot(at4, vec2(0.06711056, 0.00583715))) + turn * 0.75487767 + uFrame * 0.25), other = fract(52.9829189 * fract(dot(at4 + 47.0, vec2(0.00583715, 0.06711056))) + turn * 0.56984029 + uFrame * 0.25);
   float mu = dot(d, uSunD), pixel = uTan.y * 2.0 / uSize.y;
   vec3 col = vec3(0.0); float T = 1.0, T30 = 1.0, mean = 0.0, w = 0.0;
   // the two layers: where this view enters and leaves each, m
@@ -239,7 +239,7 @@ void main() {
       } else if (n > 0.004) {
         age += 1.0; if (T > 0.3 || age > 2.0) { age = 0.0; // (deep in, where little shows, the light of the step before will do)
         // cloud toward the sun: four samples, each in the middle of its own stretch, give or take, so that no steps show
-        float a, b, c, e, j = 0.75 + 0.5 * fract(noise + float(i) * 0.7548777), tau = cloud(p + uSunD * 9.0 * j * k, lo, t * pixel * 1.5, true, a, b, c, e) * 16.0;
+        float a, b, c, e, j = 0.75 + 0.5 * fract(other + float(i) * 0.7548777), tau = cloud(p + uSunD * 9.0 * j * k, lo, t * pixel * 1.5, true, a, b, c, e) * 16.0;
         tau += cloud(p + uSunD * 32.0 * j * k, lo, t * pixel * 2.0 + 6.0 * k, true, a, b, c, e) * 36.0;
         tau += cloud(p + uSunD * 100.0 * j * k, lo, 24.0 * k, false, a, b, c, e) * 100.0;
         tau += cloud(p + uSunD * 300.0 * j * k, lo, 60.0 * k, false, a, b, c, e) * 300.0;
@@ -265,7 +265,7 @@ void main() {
         if (dd < 0.0) go = max(go, min(-dd * 0.4, 60.0) * k);
         if (!lo) go = max(go, (textureLod(tFree, q, 0.0).r - 2.2) * CELL / max(length(d.xz), 0.02));
         else if (textureLod(tLow, q, 0.0).r < 0.001) go = max(go, 60.0); // (no low cloud is narrower)
-        go *= 0.8 + 0.2 * fract(noise * 13.7 + float(i) * 0.61803399); // (uneven strides: even ones would draw contour lines on the billows)
+        go *= 0.8 + 0.2 * fract(other + float(i) * 0.61803399); // (uneven strides: even ones would draw contour lines on the billows)
         t += go; went = go;
       }
     }
@@ -284,7 +284,7 @@ void main() {
 }`;
   // The build-up. gl_FragCoord: a pixel of the full picture.
   const BUILD = `uniform sampler2D tNew; uniform sampler2D tMeta; uniform sampler2D tOld; uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan;
-uniform vec2 uJit; uniform vec2 uSize; uniform mat4 uWas; uniform float uFresh;
+uniform vec2 uJit; uniform vec2 uSize; uniform mat4 uWas; uniform float uAge;
 void main() {
   vec2 pix = floor(gl_FragCoord.xy), g = (pix - uJit) * 0.5, i0 = floor(g), fr = g - i0; ivec2 last = textureSize(tNew, 0) - 1;
   float z = pow(uFar + 1.0, texelFetch(tDepth, ivec2(pix), 0).r) - 1.0; vec3 v = vec3((vUv * 2.0 - 1.0) * uTan, -1.0); float dist = z * length(v);
@@ -301,13 +301,14 @@ void main() {
     if (want > 0.0 && abs(m.z - want) > 0.4) calm = 0.0; // (an edge of something solid)
   }
   now /= w; at /= w; mean /= 8.0; sq = sqrt(max(sq / 8.0 - mean * mean, 0.0));
-  now = mix(now, mean, calm * mix(0.6, 0.12, smoothstep(700.0, 4000.0, at))); // (close by a cloud is soft, and any grain would show)
+  now = mix(now, mean, calm * mix(0.35, 0.1, smoothstep(700.0, 4000.0, at))); // (close by a cloud is soft, and any grain would show)
   bool mine = max(fr.x, fr.y) < 0.1; // this very pixel was walked in this frame
   vec3 p = uCam + normalize(uCamM * v) * at; vec4 was = uWas * vec4(p, 1.0); vec2 u = was.xy / was.w * 0.5 + 0.5;
-  float a = (mine ? 0.18 : ${f(KEEP)}) * mix(0.5, 1.0, min(length((u - vUv) * uSize), 1.0)); // (a still picture can take its time)
-  if (uFresh > 0.5 || was.w <= 0.0 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) { gl_FragColor = now; return; }
+  if (uAge < 0.5 || was.w <= 0.0 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) { gl_FragColor = mix(now, mean, 0.5 * calm); return; } // (new in the picture: soft rather than grainy)
+  float still = smoothstep(6.0, 0.5, length((u - vUv) * uSize)); // 1 where the picture moves less than half a pixel: it can take its time, and nothing can smear
+  float a = max((mine ? 0.18 : ${f(KEEP)}) * mix(1.0, 0.5, still), (mine ? 1.0 : 0.25) / (1.0 + uAge * 0.25)); // (after a jump to another view the first pictures count for more)
   vec4 old = texture2D(tOld, u);
-  vec4 room = sq * 1.35 + 0.004; old = clamp(old, min(mean, now) - room, max(mean, now) + room);
+  vec4 room = sq * mix(1.35, 3.0, still) + 0.004; old = clamp(old, min(mean, now) - room, max(mean, now) + room);
   gl_FragColor = mix(old, now, a);
 }`;
 
@@ -346,7 +347,7 @@ void main() {
       gl = r.getContext(),
       hw = Math.ceil(w / 2),
       hh = Math.ceil(h / 2);
-    T = { w, h, walk: picture(hw, hh), meta: picture(hw, hh), sums: [picture(w, h), picture(w, h)], at: 0, fresh: true };
+    T = { w, h, walk: picture(hw, hh), meta: picture(hw, hh), sums: [picture(w, h), picture(w, h)], at: 0, age: 0 }; // age: frames since the view last jumped
     // The walk draws two pictures at once. three.js r128 knows only one a target, so the second is hung onto the first one's frame by hand.
     r.setRenderTarget(T.meta);
     r.setRenderTarget(T.walk);
@@ -394,7 +395,7 @@ void main() {
       tMeta: { value: null },
       tOld: { value: null },
       uWas: { value: was },
-      uFresh: { value: 1 }
+      uAge: { value: 0 }
     });
     M.build.name = 'max clouds: build-up';
   }
@@ -405,7 +406,7 @@ void main() {
     materials(D);
     targets(w, h);
     const to = cam.getWorldDirection(_v);
-    if (lastAt.distanceTo(D.uCam.value) > 25 || lastTo.dot(to) < 0.9) T.fresh = true; // (another view, not a movement)
+    if (lastAt.distanceTo(D.uCam.value) > 25 || lastTo.dot(to) < 0.9) T.age = 0; // (another view, not a movement)
     lastAt.copy(D.uCam.value);
     lastTo.copy(to);
     frame = (frame + 1) % 1024;
@@ -419,10 +420,9 @@ void main() {
     B.tNew.value = T.walk.texture;
     B.tMeta.value = T.meta.texture;
     B.tOld.value = from.texture;
-    B.uFresh.value = T.fresh ? 1 : 0;
+    B.uAge.value = T.age++;
     X.draw(M.build, into);
     T.at = 1 - T.at;
-    T.fresh = false;
     was.multiplyMatrices(cam.projectionMatrix, _m.copy(cam.matrixWorld).invert());
     return { sum: into.texture, meta: T.meta.texture };
   };
@@ -455,9 +455,9 @@ void main() {
     const stamp = (frag, uniforms, where) =>
       new THREE.ShaderMaterial({
         uniforms,
-        vertexShader: `attribute vec4 at; attribute float tall; uniform vec4 uTo; uniform vec4 uLow; uniform vec4 uMap; uniform vec3 uSunD; varying vec4 vP;
-void main() { vP = vec4(position.xy, at.w, tall); vec2 c = at.xy${where}; gl_Position = vec4((c - uTo.xy + position.xy * at.z) * uTo.z * 2.0, 0.0, 1.0); }`,
-        fragmentShader: `varying vec4 vP; void main() { float d = 1.0 - dot(vP.xy, vP.xy); if (d <= 0.0) discard; ${frag} }`,
+        vertexShader: `attribute vec4 at; attribute float tall; uniform vec4 uTo; uniform vec4 uLow; uniform vec4 uMap; uniform vec3 uSunD; varying vec4 vP; varying float vW;
+void main() { vP = vec4(position.xy, at.w, tall); vW = at.z; vec2 c = at.xy${where}; gl_Position = vec4((c - uTo.xy + position.xy * at.z) * uTo.z * 2.0, 0.0, 1.0); }`,
+        fragmentShader: `varying vec4 vP; varying float vW; void main() { float d = 1.0 - dot(vP.xy, vP.xy); if (d <= 0.0) discard; ${frag} }`,
         blending: THREE.CustomBlending,
         blendEquation: THREE.MaxEquation,
         blendSrc: THREE.OneFactor,
@@ -469,7 +469,7 @@ void main() { vP = vec4(position.xy, at.w, tall); vec2 c = at.xy${where}; gl_Pos
     lowStamps = new THREE.Mesh(
       lowGeo,
       stamp(
-        'gl_FragColor = vec4(d * vP.z, sqrt(d) * vP.w / 1000.0 * (0.35 + 0.65 * vP.z), 0.5, 1.0);',
+        'gl_FragColor = vec4(d * vP.z, sqrt(d) * vP.w / 1000.0 * (0.35 + 0.65 * vP.z), vW * (1.0 - sqrt(1.0 - d * vP.z)) / 1000.0, 1.0);',
         { uTo: uLow, uLow, uMap: X.clouds.U.uMap, uSunD: X.SHARED.uSunD },
         ''
       )

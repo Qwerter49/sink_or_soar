@@ -119,7 +119,8 @@ vec3 posAt(vec2 u) { float z = zAt(u); return vec3((u * 2.0 - 1.0) * uTan * z, -
           `uniform sampler2D tScene; uniform sampler2D tAO; uniform sampler2D tCloud; uniform sampler2D tMeta; uniform float uMaxClouds;
 void main() { vec3 c = texture2D(tScene, vUv).rgb; float z = zAt(vUv);
   if (uMaxClouds > 0.5) { // Max: the clouds are there at full size (clouds-max.js); what is close by stands in front of them, in a little mist if the camera is in one
-    c *= mix(vec3(0.05, 0.06, 0.08), vec3(1.0), texture2D(tAO, vUv).r); vec4 q = texture2D(tCloud, vUv);
+    c *= mix(vec3(0.05, 0.06, 0.08), vec3(1.0), texture2D(tAO, vUv).r); vec2 e = uPx * 0.5;
+    vec4 q = (texture2D(tCloud, vUv + e) + texture2D(tCloud, vUv - e) + texture2D(tCloud, vUv + vec2(e.x, -e.y)) + texture2D(tCloud, vUv + vec2(-e.x, e.y))) * 0.25; // (each frame walks one pixel of four: this evens them out)
     if (z < 90.0) { float thin = 0.0; for (int i = 0; i < 9; i++) thin += texture2D(tMeta, vUv + (vec2(i % 3, i / 3) - 1.0) * uPx * 7.0).g; thin = pow(clamp(thin / 9.0, 0.001, 1.0), z / 30.0);
       q = mix(vec4(q.rgb / max(1.0 - q.a, 0.05) * (1.0 - thin), thin), q, smoothstep(70.0, 90.0, z)); }
     gl_FragColor = vec4(min(max(c * q.a + q.rgb, 0.0), 200.0), 1.0); return; }

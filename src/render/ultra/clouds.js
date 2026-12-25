@@ -33,6 +33,7 @@
     HALF = 16000, // m from the camera to the map's edge
     MAX = 4000, // puffs
     TALL = 760, // m
+    GROW = 55, // m: how much wider and taller Max stamps a puff, as its billows are cut out of it (BITE in clouds-max.js)
     PUFF_UP = 1.7, // a puff's height over base, in its radii
     SAG = 58, // m: how far the underside rolls above and below cloud base
     TATTERS = { deep: 210, thick: 0.75 }, // torn cloud under the underside: down to how far below cloud base (m), and how thick, 0 none .. 1
@@ -42,16 +43,16 @@
   const U = {
     tMap: { value: null },
     uMap: { value: new THREE.Vector4(0, 0, 0.5 / HALF, 1829) }, // the map's centre x and z, 1 / its width, cloud base height
-    uRim: { value: new THREE.Vector2(0.03, 0.42) }, // how deep under a cloud its shadow begins and is full (r of the map)
+    uRim: { value: new THREE.Vector3(0.03, 0.42, 0) }, // how deep under a cloud its shadow begins and is full; z: 0 = by r of the map, 1 = by b (Max)
     uLowY: { value: -1e4 } // Max: the base of the tiny low clouds (m), which shade the ground below it (channel a of the map; clouds-max.js)
   };
-  const SHADE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap; uniform float uLowY; uniform vec2 uRim;
+  const SHADE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap; uniform float uLowY; uniform vec3 uRim;
 float swShade(vec3 p) { // 0 in the sun .. 1 under a cloud
   if (p.y > uMap.w) return 0.0;
   vec2 q = (p.xz + uSunD.xz * (uMap.w + 60.0 - p.y) / max(uSunD.y, 0.15) - uMap.xy) * uMap.z;
   vec2 e = smoothstep(0.5, 0.42, abs(q));
   vec4 m = texture2D(tMap, q + 0.5);
-  return max(smoothstep(uRim.x, uRim.y, m.r), p.y < uLowY ? 0.8 * smoothstep(0.03, 0.5, m.a) : 0.0) * e.x * e.y;
+  return max(smoothstep(uRim.x, uRim.y, uRim.z > 0.5 ? m.b : m.r), p.y < uLowY ? 0.8 * smoothstep(0.03, 0.5, m.a) : 0.0) * e.x * e.y;
 }
 `;
   // What the cloud pass and the small clouds both need: how deep inside a cloud a point is, 0..1, before the billows are cut out.
@@ -60,7 +61,9 @@ float swShade(vec3 p) { // 0 in the sun .. 1 under a cloud
   m = texture2D(tMap, (p.xz - uMap.xy) * uMap.z + 0.5).rgb;
   float top = max(m.g * 1000.0, 40.0); up = p.y - uMap.w; h = up / top;
   if (m.r < 0.004 || h > 1.0) return 0.0;
+#ifndef MAX
   up += min((m.b - 0.5) * ${(2 * SAG).toFixed(1)}, top * 0.3) - 45.0 * (1.0 - smoothstep(0.0, 0.45, m.r)); // low where b is high, and up at the edges
+#endif
   return min(min(m.r * 2.1, (1.0 - h) * 1.7), 1.0) * smoothstep(-0.02, 0.09, up / top);
 }
 `;
@@ -102,22 +105,24 @@ float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cl
       uniforms: { uMap: U.uMap, uFlow, tGround: { value: null } },
       vertexShader: `attribute vec4 at; attribute float tall; uniform vec4 uMap; varying vec3 vP; varying float vR;
 #ifdef MAX
-  varying vec2 vW;
+  varying vec3 vW;
 #endif
 void main() { vec2 to = position.xy;
 #ifdef MAX
-  to *= 1.25; vW = at.xy + to * at.z; // (room for the bent outline)
+  float R = at.z + GROW * at.w; to *= 1.25; vW = vec3(at.xy + to * R, R); // (room for the bent outline)
+#else
+  float R = at.z;
 #endif
-  vP = vec3(to, at.w); vR = tall; gl_Position = vec4((at.xy - uMap.xy + to * at.z) * uMap.z * 2.0, 0.0, 1.0); }`,
+  vP = vec3(to, at.w); vR = tall; gl_Position = vec4((at.xy - uMap.xy + to * R) * uMap.z * 2.0, 0.0, 1.0); }`,
       /* On Max a puff is no round disc: noise bends its outline and raises and lowers its top, so that clouds and their shadows get lobes,
          bays and several heads. The noise goes with the wind, as the clouds do. */
       fragmentShader: `varying vec3 vP; varying float vR;
 #ifdef MAX
-  varying vec2 vW; uniform sampler2D tGround; uniform vec3 uFlow;
+  varying vec3 vW; uniform sampler2D tGround; uniform vec3 uFlow;
 #endif
 void main() { vec2 p = vP.xy; float top = vR;
 #ifdef MAX
-  vec2 w = vW + uFlow.xz; p += (vec2(texture2D(tGround, w / 1900.0, 1.0).a, texture2D(tGround, w.yx / 1900.0 + 0.37, 1.0).a) - 0.5) * 0.62;
+  vec2 w = vW.xy + uFlow.xz; p += (vec2(texture2D(tGround, w / 1900.0, 1.0).a, texture2D(tGround, w.yx / 1900.0 + 0.37, 1.0).a) - 0.5) * 0.62;
   top *= 0.55 + 0.7 * smoothstep(0.3, 0.72, texture2D(tGround, w / 1450.0 + 0.61, 1.5).a); // (smooth: heads are round)
 #endif
   float d = 1.0 - dot(p, p); if (d <= 0.0) discard;
@@ -125,7 +130,11 @@ void main() { vec2 p = vP.xy; float top = vR;
 #ifdef MAX
   r = clamp(d + (texture2D(tGround, w / 760.0 + 0.2).a - 0.5) * 0.3 * d * (2.0 - d), 0.001, 1.0); // (a ragged rim)
 #endif
-  gl_FragColor = vec4(r * vP.z, sqrt(d) * top * 0.001 * (0.35 + 0.65 * vP.z), 0.0, 0.0); }`,
+  gl_FragColor = vec4(r * vP.z, sqrt(d) * top * 0.001 * (0.35 + 0.65 * vP.z), 0.0, 0.0);
+#ifdef MAX
+  gl_FragColor.b = vW.z * (1.0 - sqrt(1.0 - r * vP.z)) * 0.001; // km in from the rim
+#endif
+}`,
       blending: THREE.CustomBlending,
       blendEquation: THREE.MaxEquation,
       blendSrc: THREE.OneFactor,
@@ -207,7 +216,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
         A[n * 4 + 1] = _p.z;
         A[n * 4 + 2] = s.at[i + 3] * k;
         A[n * 4 + 3] = Math.min(1, o * 1.06);
-        tall.array[n] = s.at[i + 3] * k * (up ? up[i / 4] : PUFF_UP);
+        tall.array[n] = s.at[i + 3] * k * (up ? up[i / 4] : PUFF_UP) + (up ? GROW * o : 0);
         n++;
       }
     }
@@ -224,7 +233,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     r.clear(true, false, false);
     waves.uniforms.tGround.value = stamps.material.uniforms.tGround.value = X.tex.ground;
     if (X.max) X.clouds.wind();
-    X.draw(waves, map);
+    if (!X.max) X.draw(waves, map); // (on Max b is how far inside a cloud a place is)
     if (n) {
       const auto = r.autoClear;
       r.autoClear = false;
@@ -387,10 +396,10 @@ void main() {
       }
       const m = stamps.material;
       if (!!m.defines.MAX !== X.max) {
-        m.defines = X.max ? { MAX: 1 } : {};
+        m.defines = X.max ? { MAX: 1, GROW: GROW.toFixed(1) } : {};
         m.needsUpdate = true;
       }
-      U.uRim.value.set(...(X.max ? [0.17, 0.34] : [0.03, 0.42])); // (the sun is half a degree wide: 1,500 m down a shadow's edge is still sharp)
+      U.uRim.value.set(...(X.max ? [0.04, 0.08, 1] : [0.03, 0.42, 0])); // (the sun is half a degree wide: 1,500 m down a shadow's edge is still sharp)
       E.showPuffs(false);
     },
     frame: drawMap
