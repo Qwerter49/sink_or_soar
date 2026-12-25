@@ -11,7 +11,7 @@ const V3 = THREE.Vector3,
   Q = THREE.Quaternion,
   DEG = Math.PI / 180,
   G = 9.81;
-const { scene, camera, renderer, sun, SUN_DIR, skyObj } = E;
+const { scene, camera, sun, SUN_DIR, skyObj } = E;
 const $ = id => document.getElementById(id);
 const fmtN = n => Math.round(n).toLocaleString('en-US');
 const fmt = t => {

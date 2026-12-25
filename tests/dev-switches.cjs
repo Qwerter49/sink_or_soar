@@ -1,0 +1,72 @@
+/* The switches on the DEV screen do what they say on the DEV page, on a phone and on a computer, also for someone who never turned dev mode on
+   (src/app/version.js, src/dev/dev-screen.js). Until Build 489 the DEV button showed, but the lift stayed invisible however it was switched.
+   In a production build (a number with an r) it first checks that players see none of this and that what stays on DEV is off (docs/DEV-ONLY.md),
+   then turns dev mode on with five taps on the title and goes on the same way.
+   Run: node tests/dev-switches.cjs          a phone and a computer at once
+        node tests/dev-switches.cjs phone    one of them
+   Uses: page.cjs, three (npm install). */
+'use strict';
+const device = process.argv[2];
+if (!device) {
+  const { spawn } = require('child_process');
+  for (const d of ['phone', 'computer'])
+    spawn(process.execPath, [__filename, d], { stdio: 'inherit' }).on('exit', code => {
+      if (code) process.exitCode = 1;
+    });
+  return;
+}
+const P = require('./page.cjs').open({ phone: device === 'phone' });
+let bad = 0;
+const check = (what, ok) => {
+  if (!ok) bad++;
+  console.log(`${device}: ${ok ? 'ok  ' : 'BAD '} ${what}`);
+};
+const press = selector => P.run(`document.querySelector('${selector}').click()`),
+  // (the stand-in page does not flip a checkbox when it is clicked, as a browser does)
+  flip = selector =>
+    P.run(`(b => { b.checked = !b.checked; b.dispatchEvent({ type: 'change' }); })(document.querySelector('${selector}'))`),
+  // the visible lift: whether it is drawn, and how many of its dots stand in lift of the kinds switched on
+  lift = () => P.run(`({ drawn: lvPts.visible, dots: lvA.filter(a => a > 0.05).length })`);
+
+(async () => {
+  await P.wait(1);
+  const devMode = () => P.run(`document.body.classList.contains('dev')`);
+  if (P.run(`typeof SW_BUILD.n`) !== 'number') {
+    check(`production build ${P.run('SW_BUILD.n')}: dev mode is off`, !devMode());
+    check('no rougher fall out of a thermal', P.run('SW.FEAT.thermalFallout') === false);
+    check('no graphics level picker', P.run(`document.getElementById('gfxDevRow').hidden && !window.SW_GFX_DEV`));
+    for (let i = 0; i < 5; i++) press('#gameTitle');
+  }
+  check('dev mode is on', devMode());
+  check(
+    'the DEV button shows on the menu',
+    !P.run(`document.getElementById('btnDev').classList.contains('devOnly') && !document.body.classList.contains('dev')`)
+  );
+  // Start under cloud base over launch, with nothing switched on: no lift to see.
+  press('#btnDev');
+  press('button[data-air="base"]');
+  for (let i = 0; i < 90 && P.run('state') !== 'flying'; i++) await P.wait(1);
+  check('flying at cloud base', P.run('state') === 'flying');
+  await P.wait(1);
+  check('no lift is drawn while both switches are off', !lift().drawn);
+  for (const kind of ['therm', 'ridge']) {
+    // to where there is lift of this kind: the core of a thermal, or in front of the brow in High wind
+    P.run(`(() => { const p = new V3(), D = SW.liftDbg; let best = 0, at = null; store.set('windLevel', '3'); wind.level = 3; E.update(1 / 60, 1 / 60);
+      const r = U.makeRand(4), st = E.world.start;
+      for (let i = 0; i < 4000; i++) { p.set(st.x + (r() - 0.5) * 5000, 0, st.z - 2500 * r()); p.y = E.groundAt(p.x, p.z) + 40 + 500 * r();
+        const [t, ridge, f, c] = liftParts(p), v = '${kind}' === 'ridge' ? ridge : t + c; if (v > best) { best = v; at = p.clone(); } }
+      S.pos.copy(at); return best; })()`);
+    flip(`input[data-lift="${kind}"]`);
+    await P.wait(1);
+    const now = lift();
+    check(`${kind === 'ridge' ? 'Show ridge lift' : 'Show thermals'} draws the lift (${now.dots} dots)`, now.drawn && now.dots > 50);
+    flip(`input[data-lift="${kind}"]`);
+    await P.wait(0.5);
+    check('...and switched off it goes away', !lift().drawn);
+  }
+  console.log(bad ? `${device}: ${bad} wrong` : `${device}: the DEV switches work`);
+  process.exit(bad ? 1 : 0);
+})().catch(e => {
+  console.error(device, e.stack);
+  process.exit(1);
+});

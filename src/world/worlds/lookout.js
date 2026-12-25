@@ -1,74 +1,45 @@
 /* World: Lookout (Lookout Mountain Flight Park, Rising Fawn GA). Built from published site numbers:
    launch 2,020 ft MSL / 1,340 ft AGL, NW-facing radial ramp, ridge runs SW-NE, LZ 2,000 ft long, ~1 mile out at ~680 ft.
    Uses: util/util.js, world/worlds/lookout-data.js, world/worlds/lookout-hidem.js, world/worlds/lookout-hidem2.js,
-     world/worlds/region-data.js, world/worlds/milk-map.js, world/worlds/lookout-lz.js, world/worlds/open-data/lookout-detail.js,
+     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/open-data/lookout-detail.js,
      world/worlds/open-data/cloudland-detail.js, world/worlds/open-data/covenant-detail.js, world/worlds/open-data/pointpark-detail.js,
      world/worlds/open-data/backl-detail.js, world/worlds/open-data/backs-detail.js, world/worlds/open-data/backm-detail.js,
      world/worlds/open-data/backn-detail.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js, world/ridge-lift.js,
      world/worlds/joined.js, dev/dev-tools.js, THREE (three.js r128, loaded from index.html).
-   Used by: modes/rivals.js, world/worlds/milk-run.js, sim/launch.js.
+   Used by: modes/rivals.js, sim/launch.js.
 */
 (function () {
   'use strict';
   const U = SW.util,
-    { lerp, smooth, fbm, vnoise, clamp } = U;
-  const CBASE = SW.CLOUD.base,
-    CLOUD_Y = CBASE + SW.CLOUD.up; // cloud base 6,000 ft (cumulus were at 1,520-1,680 m): every column reaches it, the engine fades the lift out under it
+    { lerp, smooth, fbm, vnoise, clamp } = U,
+    PARTS = SW.siteParts,
+    { points, bilinear, boxK } = PARTS;
+  const CBASE = SW.CLOUD.base; // cloud base 6,000 ft: every column reaches it, and its cloud carries the lift on (cloud-air.js)
   const RIM = 616,
     PADY = 616,
     LZY = 207,
     LZC = { x: 0, z: -1538 }; // LZ centre 0.9 mile (1,448 m) out from the launch brow
-  // The brow line (2026-12-08, from USGS/SRTM elevation tiles of the real ridge): metres the brow sits out in front of (+) or back behind (-) the
+  // The brow line (from USGS/SRTM elevation tiles of the real ridge): metres the brow sits out in front of (+) or back behind (-) the
   // launch brow, along the ridge (x, + = north-east). Straight to the south-west for 2.3 km then a deep cove; it swings steadily back to the north-east.
-  const BROW = U.monotone([
-    [-4000, -400],
-    [-3000, -400],
-    [-2800, -450],
-    [-2600, -250],
-    [-2400, 0],
-    [-2250, 30],
-    [-2000, 70],
-    [-1750, 70],
-    [-1500, 40],
-    [-1250, 20],
-    [-1000, 30],
-    [-750, 30],
-    [-500, 10],
-    [-250, 20],
-    [0, 0],
-    [250, -20],
-    [500, -30],
-    [750, -60],
-    [1000, -120],
-    [1250, -110],
-    [1500, -160],
-    [1750, -200],
-    [2000, -240],
-    [2250, -300],
-    [2500, -330],
-    [2750, -450],
-    [3000, -520],
-    [4000, -600]
-  ]);
+  const BROW = U.monotone(
+    points(`
+    -4000,-400 -3000,-400 -2800,-450 -2600,-250 -2400,0 -2250,30 -2000,70 -1750,70 -1500,40 -1250,20 -1000,30 -750,30 -500,10
+    -250,20 0,0 250,-20 500,-30 750,-60 1000,-120 1250,-110 1500,-160 1750,-200 2000,-240 2250,-300 2500,-330 2750,-450 3000,-520
+    4000,-600`)
+  );
   /* The real country around the flying site, from lookout-data.js (USGS/SRTM elevation, ESA WorldCover land cover), in the
      "real" frame: a = metres along the ridge (compass 30 deg) from the launch brow, c = metres across it (compass 120 deg, + into the mountain).
      Within ~2 km of launch the hand-built terrain stays exactly as it was; beyond it the mountain, its brow, Cloudland Canyon, the point at
      Point Park, the valley's fields and towns and Sand Mountain come from the real data. Along the ridge the real distances are stretched or
-     squeezed so the landmarks sit where the owner placed them (Cloudland Canyon 3 mi south-west, Covenant College 6 mi and Point Park 9 mi north-east). */
+     squeezed so the landmarks sit where they belong in the game (Cloudland Canyon 3 mi south-west, Covenant College 6 mi and Point Park 9 mi north-east). */
   const LD = SW.lookoutData,
-    unb64 = t => {
-      const b = atob(t),
-        o = new Uint8Array(b.length);
-      for (let i = 0; i < b.length; i++) o[i] = b.charCodeAt(i);
-      return o;
-    };
-  const DEM = LD.dem,
-    demB = unb64(DEM.b64),
+    DEM = LD.dem,
+    demB = DEM.cells,
     LCD = LD.lc,
-    lcB = unb64(LCD.b64),
+    lcG = { B: LCD.cells, nx: LCD.na, nz: LCD.nc },
     BRD = LD.brow;
   // 30 m detail boxes: the open class route south (lookout-hidem.js) and the Point Park route north-east (lookout-hidem2.js).
-  const HDS = [SW.lookoutHiDem, SW.lookoutHiDem2].filter(Boolean).map(d => ({ d, B: unb64(d.b64) }));
+  const HDS = [SW.lookoutHiDem, SW.lookoutHiDem2].filter(Boolean).map(d => ({ d, B: d.cells }));
   function realH(a, c) {
     // real ground height (m)
     let h = null;
@@ -76,14 +47,8 @@
       const fx = (a - d.a0) / d.step,
         fz = (c - d.c0) / d.step;
       if (fx < 0 || fz < 0 || fx >= d.na - 1 || fz >= d.nc - 1) continue;
-      const ix = fx | 0,
-        iz = fz | 0,
-        tx = fx - ix,
-        tz = fz - iz,
-        w = d.na,
-        i = iz * w + ix;
-      const hd = 170 + 2 * lerp(lerp(B[i], B[i + 1], tx), lerp(B[i + w], B[i + w + 1], tx), tz);
-      const e = Math.min(fx, fz, d.na - 1 - fx, d.nc - 1 - fz); // blend into the 100 m grid (or the other box) over the last ~10 cells of a box
+      const hd = 170 + 2 * bilinear(B, d.na, fx, fz),
+        e = Math.min(fx, fz, d.na - 1 - fx, d.nc - 1 - fz); // blend into the 100 m grid (or the other box) over the last ~10 cells of a box
       if (h === null) h = realH100(a, c);
       h = lerp(h, hd, Math.min(1, e / 10));
     }
@@ -91,159 +56,52 @@
   }
   // The region out to Henson's Gap (region-data.js, 150 m, same real frame): beyond Lookout's own 100 m grid, and blended in over its last 800 m.
   const RG = SW.regionData,
-    rgB = RG ? unb64(RG.dem) : null,
-    rgL = RG ? unb64(RG.lc) : null;
-  const MM = SW.milkMap; // the milk run's real 40 m corridor (milk-map.js): first, when it is on
-  function regionH(a, c) {
-    if (MM && MM.on) {
-      const v = MM.h(a, c);
-      if (v === v) return v;
-    }
-    const fx = clamp((a - RG.a0) / RG.step, 0, RG.na - 1.001),
-      fz = clamp((c - RG.c0) / RG.step, 0, RG.nc - 1.001),
-      ix = fx | 0,
-      iz = fz | 0,
-      tx = fx - ix,
-      tz = fz - iz,
-      w = RG.na,
-      i = iz * w + ix;
-    return 130 + 3 * lerp(lerp(rgB[i], rgB[i + 1], tx), lerp(rgB[i + w], rgB[i + w + 1], tx), tz);
-  }
-  const rgLcAt = (ia, ic) => {
-    if (ia < 0 || ic < 0 || ia >= RG.na || ic >= RG.nc) return 0;
-    const k = ic * RG.na + ia;
-    return (rgL[k >> 2] >> ((k & 3) * 2)) & 3;
-  };
+    rgB = RG ? RG.dem : null,
+    rgG = RG ? { B: RG.lc, nx: RG.na, nz: RG.nc } : null;
+  // height (m) from an elevation grid G (B its bytes: 130 m + 3 m a step), clamped to its edge
+  const gridHeight = (G, B, a, c) =>
+    130 + 3 * bilinear(B, G.na, clamp((a - G.a0) / G.step, 0, G.na - 1.001), clamp((c - G.c0) / G.step, 0, G.nc - 1.001));
+  const regionH = (a, c) => gridHeight(RG, rgB, a, c),
+    demH = (a, c) => gridHeight(DEM, demB, a, c);
   const inDem = (a, c, m) =>
     a > DEM.a0 + m && c > DEM.c0 + m && a < DEM.a0 + (DEM.na - 1) * DEM.step - m && c < DEM.c0 + (DEM.nc - 1) * DEM.step - m;
   function realH100(a, c) {
-    if (MM && MM.on) {
-      const v = MM.h(a, c);
-      if (v === v) return v;
-    }
     if (!RG) return demH(a, c);
     const e = Math.min(a - DEM.a0, c - DEM.c0, DEM.a0 + (DEM.na - 1) * DEM.step - a, DEM.c0 + (DEM.nc - 1) * DEM.step - c);
     return e >= 800 ? demH(a, c) : e <= 0 ? regionH(a, c) : lerp(regionH(a, c), demH(a, c), e / 800);
   }
-  function demH(a, c) {
-    const fx = clamp((a - DEM.a0) / DEM.step, 0, DEM.na - 1.001),
-      fz = clamp((c - DEM.c0) / DEM.step, 0, DEM.nc - 1.001),
-      ix = fx | 0,
-      iz = fz | 0,
-      tx = fx - ix,
-      tz = fz - iz,
-      w = DEM.na,
-      i = iz * w + ix;
-    return 130 + 3 * lerp(lerp(demB[i], demB[i + 1], tx), lerp(demB[i + w], demB[i + w + 1], tx), tz);
-  }
-  const lcAt = (ia, ic) => {
-    if (ia < 0 || ic < 0 || ia >= LCD.na || ic >= LCD.nc) return 0;
-    const k = ic * LCD.na + ia;
-    return (lcB[k >> 2] >> ((k & 3) * 2)) & 3;
-  };
   function realCover(a, c, out) {
-    // [forest, open (fields), built, water] weights, blended between 50 m cells
-    out[0] = out[1] = out[2] = out[3] = 0;
-    if (
-      MM &&
-      MM.on &&
-      !(a > LCD.a0 + 60 && c > LCD.c0 + 60 && a < LCD.a0 + (LCD.na - 2) * LCD.step && c < LCD.c0 + (LCD.nc - 2) * LCD.step)
-    ) {
-      // the milk run corridor (40 m)
-      const fx = (a - MM.a0) / MM.step,
-        fz = (c - MM.c0) / MM.step,
-        ix = Math.floor(fx),
-        iz = Math.floor(fz),
-        tx = fx - ix,
-        tz = fz - iz;
-      const k00 = MM.cover(ix, iz),
-        k10 = MM.cover(ix + 1, iz),
-        k01 = MM.cover(ix, iz + 1),
-        k11 = MM.cover(ix + 1, iz + 1);
-      if (k00 >= 0 && k10 >= 0 && k01 >= 0 && k11 >= 0) {
-        out[k00] += (1 - tx) * (1 - tz);
-        out[k10] += tx * (1 - tz);
-        out[k01] += (1 - tx) * tz;
-        out[k11] += tx * tz;
-        return out;
-      }
-    }
-    if (RG && !(a > LCD.a0 + 60 && c > LCD.c0 + 60 && a < LCD.a0 + (LCD.na - 2) * LCD.step && c < LCD.c0 + (LCD.nc - 2) * LCD.step)) {
-      // the region (150 m cells)
-      const fx = (a - RG.a0) / RG.step,
-        fz = (c - RG.c0) / RG.step,
-        ix = Math.floor(fx),
-        iz = Math.floor(fz),
-        tx = fx - ix,
-        tz = fz - iz;
-      out[rgLcAt(ix, iz)] += (1 - tx) * (1 - tz);
-      out[rgLcAt(ix + 1, iz)] += tx * (1 - tz);
-      out[rgLcAt(ix, iz + 1)] += (1 - tx) * tz;
-      out[rgLcAt(ix + 1, iz + 1)] += tx * tz;
-      return out;
-    }
-    const fx = (a - LCD.a0) / LCD.step,
-      fz = (c - LCD.c0) / LCD.step,
-      ix = Math.floor(fx),
-      iz = Math.floor(fz),
-      tx = fx - ix,
-      tz = fz - iz;
-    out[lcAt(ix, iz)] += (1 - tx) * (1 - tz);
-    out[lcAt(ix + 1, iz)] += tx * (1 - tz);
-    out[lcAt(ix, iz + 1)] += (1 - tx) * tz;
-    out[lcAt(ix + 1, iz + 1)] += tx * tz;
-    return out;
+    // [forest, open (fields), built, water] weights, blended between 50 m cells (150 m cells out in the region)
+    const inside = a > LCD.a0 + 60 && c > LCD.c0 + 60 && a < LCD.a0 + (LCD.na - 2) * LCD.step && c < LCD.c0 + (LCD.nc - 2) * LCD.step;
+    return RG && !inside
+      ? PARTS.blendCover(rgG, (a - RG.a0) / RG.step, (c - RG.c0) / RG.step, out)
+      : PARTS.blendCover(lcG, (a - LCD.a0) / LCD.step, (c - LCD.c0) / LCD.step, out);
   }
   const brS = (arr, a) => {
     const f = clamp((a - BRD.a0) / BRD.step, 0, arr.length - 1.001),
       i = f | 0;
     return lerp(arr[i], arr[i + 1], f - i);
   };
-  // REAL SCALE ("rebuild lookout to be closer to real life"): the game frame is now the real frame, no stretch along the ridge
-  // and no squeeze across the valley. Game x = real a; game z = real c less ~90 m (the launch brow sits at z = RZ0). WARP_OLD was the old
-  // stretch [game x, real a]; aOld() turns the old hand-placed x values (thermal areas, turnpoints) into real ones, so every course and lift
-  // source stays over the same real ground it was placed on.
-  const WARP_OLD = [
-    [-16000, -17700],
-    [-12000, -13270],
-    [-4828, -5300],
-    [-2000, -2000],
-    [0, 0],
-    [2000, 2000],
-    [9656, 6543],
-    [14484, 15613],
-    [17500, 21300]
-  ];
+  // The game frame is the real frame: game x = real a, game z = real c less ~90 m (the launch brow sits at z = RZ0). An earlier map was
+  // stretched along the ridge, and WARP_OLD holds that stretch [old game x, real a]: aOld() turns hand-placed old x values (thermal areas,
+  // turnpoints) into real ones.
+  const WARP_OLD = points('-16000,-17700 -12000,-13270 -4828,-5300 -2000,-2000 0,0 2000,2000 9656,6543 14484,15613 17500,21300');
   const aOld = U.monotone(WARP_OLD),
     OX = x => Math.round(aOld(x));
-  const aOf = x => x,
-    xOfA = a => a;
+  const xOfA = a => a;
   const wReal = x => smooth(1800, 2800, Math.abs(x)); // 0 = hand-built, 1 = real
   const browC = a => brS(BRD.L, a),
     sandC = a => brS(BRD.S, a);
   // + a little rock-scale wiggle away from launch
-  const rimRaw = x => -89.9 - lerp(BROW(x), -browC(aOf(x)), wReal(x)) + 8 * Math.sin(x / 90) * Math.min(1, Math.abs(x) / 200);
+  const rimRaw = x => -89.9 - lerp(BROW(x), -browC(x), wReal(x)) + 8 * Math.sin(x / 90) * Math.min(1, Math.abs(x) / 200);
   // Crest height along the ridge relative to launch (real: ~600-616 m to the south-west, sagging to ~570 m north-east of launch).
-  const CREST0 = U.monotone([
-    [-4000, 0],
-    [300, 0],
-    [500, -7],
-    [750, -23],
-    [1000, -30],
-    [1250, -25],
-    [1500, -31],
-    [2000, -39],
-    [2500, -50],
-    [3000, -38],
-    [4000, -38]
-  ]);
-  const CREST = x => lerp(CREST0(x), Math.max(brS(BRD.crest, aOf(x)), 300) + 14 - 616, wReal(x));
+  const CREST0 = U.monotone(points('-4000,0 300,0 500,-7 750,-23 1000,-30 1250,-25 1500,-31 2000,-39 2500,-50 3000,-38 4000,-38'));
+  const CREST = x => lerp(CREST0(x), Math.max(brS(BRD.crest, x), 300) + 14 - 616, wReal(x));
   const crestY = x => 616 + CREST(x);
   const RZ0 = rimRaw(0),
-    rimZ = x => lerp(rimRaw(x), RZ0, smooth(80, 40, Math.abs(x))); // the brow runs straight and square to the ramp for 40 m either side of launch
-  // Scenic Hwy along the west brow. ("the road should be right behind the launch ... about 10 feet [of grass] and then the
-  // road"): along the launch stretch it runs 27.5 m back from the brow (its edge 6 m behind the ramp top), easing back out to 110 m beyond.
-  // roadZ0 is the old line: the seeded house draws still use it so every later draw stays the same.
+    rimZ = U.memo(x => lerp(rimRaw(x), RZ0, smooth(80, 40, Math.abs(x)))); // the brow runs straight and square to the ramp for 40 m either side of launch
+  // Scenic Hwy along the west brow: along the launch stretch it runs 27.5 m back from the brow (its edge 6 m behind the ramp top), easing
+  // back out to 110 m beyond. roadZ0 is a straight 110 m line that only the seeded house draws use: changing it moves every later draw.
   const roadZ0 = x => rimZ(x) + 110;
   const roadZ = x => rimZ(x) + lerp(110, 27.5, smooth(-900, -560, x) * smooth(760, 420, x));
   // Two small foothills on the ridge slope between launch and LZ. North: 46% of the way, 400 ft north of the flight line, +150 ft. South:
@@ -257,130 +115,67 @@
       x = x0 + 400;
     return { x, z: rimZ(x) - r0, H, s: sd };
   }); // shifted a quarter mile north along the ridge, same distance below the brow
-  // (more of a slope, like the real ramp) 18 m at 36% (~20 deg); was 32 m at 22% // 32 m long, 22% grade, end of ramp at the brow
+  // The ramp: 18 m long at 36% (~20 deg), its end at the brow
   const RAMP = { zE: RZ0, zB: RZ0 + 18, wB: 7, wF: 17, slope: 0.36 };
-  // The lip is rounded ("should curve off the end of the mountain"): over the last 5 m the deck bends down, from 20 deg
+  // The lip is rounded: over the last 5 m the deck bends down, from 20 deg
   // to about 40 deg at the red line, instead of ending in a sharp edge.
   const RAMP_ROUND = 5,
     rampY = z => {
       const d = Math.max(0, RAMP_ROUND - (Math.min(z, RAMP.zB) - RAMP.zE));
       return PADY + RAMP.slope * (Math.min(z, RAMP.zB) - RAMP.zE) - 0.05 * d * d + 0.05 * RAMP_ROUND * RAMP_ROUND;
     };
-  // Past the red line the ramp does not just end over the cliff ("it should become a steep slope there that goes down the
-  // cliffside"): a concrete apron carries on down the face, steepening from ~40 to ~52 deg over 7 m, so the ground falls away under the
-  // pilot as the wing lifts them off instead of the run stopping at an edge.
-  // ("a steeper drop" after the red line): it now bends over much faster, ~40 deg at the line, ~55 by 2 m, ~70 deg by 7 m
-  // (13 m down; was 0.03, ~52 deg and 7.5 m down). APRON_C is the bend; the rock face under it solves the same curve (Dm cut, below).
+  // Past the red line a concrete apron carries on down the face, so the ground falls away under the pilot as the wing lifts them off instead
+  // of the run stopping at an edge: ~40 deg at the line, ~55 by 2 m, ~70 deg by 7 m (13 m down). APRON_C is the bend; the rock face under it
+  // solves the same curve (Dm cut, below).
   const APRON = 7,
     APRON_C = 0.14,
     apronY = z => {
       const u = clamp(RAMP.zE - z, 0, APRON);
       return rampY(RAMP.zE) - 0.86 * u - APRON_C * u * u;
     };
-  const rampW = (x, z) => {
-    const hw = lerp(RAMP.wF, RAMP.wB, clamp((z - RAMP.zE) / (RAMP.zB - RAMP.zE), 0, 1));
-    return smooth(hw + 4, hw, Math.abs(x)) * smooth(RAMP.zE - 3, RAMP.zE, z) * smooth(RAMP.zB + 4, RAMP.zB, z);
-  };
-  const prof = U.monotone([
-    [-4200, 215],
-    [-3600, 330],
-    [-3400, 547],
-    [-3000, 540],
-    [-2000, 556],
-    [-1500, 570],
-    [-1000, 546],
-    [-800, 550],
-    [-400, 578],
-    [-200, 598],
-    [-60, 614],
-    [-12, 616],
-    [-11, 604],
-    [0, 600],
-    [30, 578],
-    [80, 545],
-    [110, 527],
-    [400, 436],
-    [800, 300],
-    [1200, 207],
-    [1600, 207]
-    // (2026-12-08: from real elevation data: the top slopes gently down behind the brow; below the 12 m face the upper slope is steeper) //
-    // sheer 12 m rock face (a rock mesh with box colliders, see build()); the terrain grid is lowered from 12 m behind the lip and the foot
-    // blends into the ~18 deg ridge slope down to the LZ
-  ]);
+  const { halfW: rampHW, weight: rampW } = PARTS.fanRamp(RAMP);
+  // The ridge's profile [m in front of the brow, height m]. The top slopes gently down behind the brow. Below the lip stands a sheer 12 m rock face (a rock mesh with box colliders, see build());
+  // the terrain grid is lowered from 12 m behind the lip and the foot blends into the ~18 deg ridge slope down to the LZ.
+  const prof = U.monotone(
+    points(`
+    -4200,215 -3600,330 -3400,547 -3000,540 -2000,556 -1500,570 -1000,546 -800,550 -400,578 -200,598 -60,614 -12,616 -11,604 0,600
+    30,578 80,545 110,527 400,436 800,300 1200,207 1600,207`)
+  );
   const forestMask = (x, z) => smooth(-0.25, 0.15, fbm(x * 0.004 + 7, z * 0.004, 3));
   // LZ frame: long axis (u) nearly across the line of flight, tilted 15 deg toward north; v points toward the mountain.
   const TH = (15 * Math.PI) / 180,
-    LX = Math.cos(TH),
-    LZv = -Math.sin(TH),
-    PX = Math.sin(TH),
-    PZ = Math.cos(TH);
-  const lzUV = (x, z) => {
-    const dx = x - LZC.x,
-      dz = z - LZC.z;
-    return [dx * LX + dz * LZv, dx * PX + dz * PZ];
-  };
-  const lzXZ = (u, v) => ({ x: LZC.x + u * LX + v * PX, z: LZC.z + u * LZv + v * PZ });
+    { LX, LZ: LZv, uv: lzUV, xz: lzXZ } = PARTS.lzFrame(LZC, TH);
   //  a second little hill, half the size of the north one (HILLS[0]): level with the field's south end, ~200 ft up the ridge slope past the creek
   const HILL_S = (() => {
     const q = lzXZ(-310, 285);
     return { x: q.x, z: q.z, H: 30, s: 75 };
   })();
-  const halfW0 = u => lerp(76, 61, clamp((u + 305) / 610, 0, 1)); // (the old field's half width: still shapes the slope's foot, footR)
+  const halfW0 = u => lerp(76, 61, clamp((u + 305) / 610, 0, 1)); // (a plain half width of the field, which shapes the slope's foot, footR)
   const LZL = SW.lookoutLZ,
-    halfW = LZL.halfW; // (the field, its buildings and woods laid out from the owner's satellite photo: lookout-lz.js)
+    halfW = LZL.halfW; // (the field, its buildings and woods laid out from a satellite photo: lookout-lz.js)
+  // How far out from the middle of the field: 1 on its edge, 2 at twice that. "Far away" (LZ_FAR) is all anyone asks beyond 4, so the slow
+  // powers are left out there; keep LZ_FAR above every number lzM is compared with.
+  const LZ_FAR = 4;
   const lzM = (x, z) => {
     const [u, v] = lzUV(x, z);
+    if (Math.abs(u) > 305 * LZ_FAR || Math.abs(v) > halfW(u) * LZ_FAR) return LZ_FAR;
     return Math.pow(Math.pow(Math.abs(u) / 305, 6) + Math.pow(Math.abs(v) / halfW(u), 6), 1 / 6);
   };
   // The slope meets the valley floor 400 m (a quarter mile) short of the LZ's mountain edge, then it is flat to the LZ. Below the cliff the
   // slope is defined in t = 0 (foot of the face) .. 1 (valley floor).
-  const FLAT = 200,
-    ROW0 = 10,
-    ROW1 = 42; // flat approach length; the dense tree row (the creek) sits ROW0..ROW1 m out from the LZ edge
-  const profG = U.monotone([
-    [-4200, 215],
-    [-3600, 330],
-    [-3400, 547],
-    [-3000, 540],
-    [-2000, 556],
-    [-1500, 570],
-    [-1000, 546],
-    [-800, 550],
-    [-400, 578],
-    [-200, 598],
-    [-60, 612],
-    [-20, 614],
-    [0, 608],
-    [30, 586],
-    [80, 550],
-    [110, 527],
-    [400, 436],
-    [800, 300],
-    [1200, 207],
-    [1600, 207]
-  ]); // the brow where there is no cliff: a steep wooded slope instead of the rock face
-  const prof2 = U.monotone([
-    [0, 527],
-    [0.078, 491],
-    [0.165, 463],
-    [0.252, 436],
-    [0.426, 368],
-    [0.6, 300],
-    [0.774, 250],
-    [0.86, 225],
-    [0.948, 209],
-    [1, 207.6],
-    [1.1, 207],
-    [4, 207]
-  ]); // real profile, launch to LZ
+  const FLAT = 200; // flat approach length
+  const profG = U.monotone(
+    points(`
+    -4200,215 -3600,330 -3400,547 -3000,540 -2000,556 -1500,570 -1000,546 -800,550 -400,578 -200,598 -60,612 -20,614 0,608 30,586
+    80,550 110,527 400,436 800,300 1200,207 1600,207`)
+  ); // the brow where there is no cliff: a steep wooded slope instead of the rock face
+  const prof2 = U.monotone(
+    points('0,527 0.078,491 0.165,463 0.252,436 0.426,368 0.6,300 0.774,250 0.86,225 0.948,209 1,207.6 1.1,207 4,207')
+  ); // real profile, launch to LZ
   const footR = (x, z) => {
     const u = clamp(lzUV(x, z)[0], -420, 420),
       p = lzXZ(u, halfW0(u) + FLAT);
     return rimZ(p.x) - p.z;
-  };
-  const inRow = (uu, vv) => {
-    const hw = halfW(uu);
-    return vv > hw + ROW0 && vv < hw + ROW1 && Math.abs(uu) < 400;
   };
   const rowEnv = (x, z) => {
     const [uu, vv] = lzUV(x, z),
@@ -404,82 +199,34 @@
   let RLk = null;
   const shQ = { x: 0, z: 0 }; // this build's terrain ridge lift (src/world/ridge-lift.js): turbAt asks it for the lee rotor and the plateau wind shadow
   // Burkhalter Gap: a natural notch in the brow, far up-ridge (north-east) of launch
-  const BG_TOP = [
-    [1285, -120],
-    [1252, -30],
-    [1222, 60],
-    [1284, 140],
-    [1220, 200],
-    [1270, 250],
-    [1200, 262],
-    [1100, 250],
-    [900, 235],
-    [650, 232],
-    [400, 232],
-    [150, 232],
-    [0, 232],
-    [-200, 250]
-  ];
+  const BG_TOP = points(
+    '1285,-120 1252,-30 1222,60 1284,140 1220,200 1270,250 1200,262 1100,250 900,235 650,232 400,232 150,232 0,232 -200,250'
+  );
   const BG_LEN0 = U.makePath(
-    BG_TOP.concat([
-      [-400, 320],
-      [-560, 450],
-      [-640, 650],
-      [-670, 880],
-      [-660, 1100],
-      [-650, 1260]
-    ]).map(([x, r]) => [x, rimZ(x) - r]),
+    BG_TOP.concat(points('-400,320 -560,450 -640,650 -670,880 -660,1100 -650,1260')).map(([x, r]) => [x, rimZ(x) - r]),
     5
-  ).length; // (the old road, which came down just south of the LZ: the house draws along it keep their count)
-  // the road now runs on along the ridge about 4x as far before it comes down, into the valley well south of the LZ's
+  ).length; // (a shorter road, coming down just south of the LZ: only the number of houses drawn along the road uses it)
+  // the road runs on along the ridge a long way before it comes down, into the valley well south of the LZ's
   // fields, almost as far as Trenton, where Creek Rd meets it (lookout-lz.js CREEK_S ends at its last point).
   const BG_J = lzXZ(...SW.lookoutLZ.CREEK_S[SW.lookoutLZ.CREEK_S.length - 1]);
-  const BG_SPEC = BG_TOP.concat([
-    [-500, 262],
-    [-900, 268],
-    [-1300, 272],
-    [-1700, 275],
-    [-2100, 280],
-    [-2500, 285],
-    [-2900, 300],
-    [-3200, 340],
-    [-3420, 430],
-    [-3580, 560],
-    [-3700, 720],
-    [-3780, 880],
+  const BG_SPEC = [
+    ...BG_TOP,
+    ...points(`
+    -500,262 -900,268 -1300,272 -1700,275 -2100,280 -2500,285 -2900,300 -3200,340 -3420,430
+    -3580,560 -3700,720 -3780,880`),
     [BG_J.x, rimZ(BG_J.x) - BG_J.z]
-  ]); // [x, distance in front of the brow]; the road crosses the line of flight about 15% of the way from launch to the LZ
+  ]; // [x, distance in front of the brow]; the road crosses the line of flight about 15% of the way from launch to the LZ
   const BG_PTS = BG_SPEC.map(([x, r]) => [x, rimZ(x) - r]);
   const BG = U.makePath(BG_PTS, 5);
-  const gpc = U.monotone([
-    [-250, 616],
-    [-100, 592],
-    [0, 556],
-    [100, 515],
-    [250, 470],
-    [420, 430],
-    [650, 372],
-    [900, 318],
-    [1200, 255],
-    [1600, 209]
-  ]); // notch floor: only ever cuts, never fills
-  const BGS = [],
-    BGH = new Map();
+  const gpc = U.monotone(points('-250,616 -100,592 0,556 100,515 250,470 420,430 650,372 900,318 1200,255 1600,209')); // notch floor: only ever cuts, never fills
+  const BGS = []; // the road as a point every 6 m, s = metres along it
   for (let q = 0; q <= BG.length; q += 6) {
-    const p = BG.atS(q),
-      o = { x: p.x, z: p.z, s: q },
-      k = Math.floor(p.x / 40) + ',' + Math.floor(p.z / 40);
-    BGS.push(o);
-    if (!BGH.has(k)) BGH.set(k, []);
-    BGH.get(k).push(o);
+    const p = BG.atS(q);
+    BGS.push({ x: p.x, z: p.z, s: q });
   }
-  const BGW = new Map(); // coarse 420 m cells: lets the bench under the road find the road from up to 420 m away (see benchDist)
-  for (const o of BGS) {
-    const k = Math.floor(o.x / 420) + ',' + Math.floor(o.z / 420);
-    if (!BGW.has(k)) BGW.set(k, []);
-    BGW.get(k).push(o);
-  }
-  /* Cabins and tiny homes along Burkhalter Gap Rd (from the owner's satellite photo of the slope below launch): groups of rental
+  const BGH = U.pointGrid(BGS, 40),
+    BGW = U.pointGrid(BGS, 420); // coarse cells: the bench under the road finds the road from up to 420 m away (see benchDist)
+  /* Cabins and tiny homes along Burkhalter Gap Rd (from a satellite photo of the slope below launch): groups of rental
      cabins, tiny homes and treehouses beside the road, each a semi-reliable house thermal (strongest at the southern cabins). The photo is at
      the same 0.62 m a pixel as the LZ photo; each group sits as far along the game's road from where it passes launch as it does on the photo
      (the real road runs on along the slope; the game's bends down to the valley), on the same side (uphill / downhill), as far from the road. */
@@ -504,85 +251,28 @@
       }
       return bs;
     })();
+    // [name, thermal strength, 'photo x,photo y,kind ...']; kind c cabin, t tiny home, h treehouse
     const G = [
-      // [name, thermal strength, [photo x, y, kind]...]; kind c cabin, t tiny home, h treehouse
-      [
-        'Treetop Escapes',
-        0.6,
-        [
-          [1120, 75, 'h'],
-          [1145, 95, 'c'],
-          [1205, 105, 'c'],
-          [1225, 70, 'h'],
-          [1265, 45, 'c'],
-          [1195, 32, 'c']
-        ]
-      ],
-      [
-        'Red White and Blue Views',
-        0.5,
-        [
-          [1305, 305, 'c'],
-          [1255, 245, 'c'],
-          [1045, 415, 'c'],
-          [995, 515, 'c']
-        ]
-      ],
-      [
-        'tiny homes',
-        0.8,
-        [
-          [1160, 548, 't'],
-          [1176, 539, 't'],
-          [1192, 530, 't'],
-          [1208, 523, 't'],
-          [1224, 516, 't'],
-          [1215, 535, 'c']
-        ]
-      ],
-      [
-        'slope cabins',
-        0.5,
-        [
-          [1445, 540, 'c'],
-          [1510, 420, 'c'],
-          [1470, 470, 'c']
-        ]
-      ],
+      ['Treetop Escapes', 0.6, '1120,75,h 1145,95,c 1205,105,c 1225,70,h 1265,45,c 1195,32,c'],
+      ['Red White and Blue Views', 0.5, '1305,305,c 1255,245,c 1045,415,c 995,515,c'],
+      ['tiny homes', 0.8, '1160,548,t 1176,539,t 1192,530,t 1208,523,t 1224,516,t 1215,535,c'],
+      ['slope cabins', 0.5, '1445,540,c 1510,420,c 1470,470,c'],
       [
         'Scenic View Log Cabins',
         1.15,
-        [
-          [800, 900, 'c'],
-          [830, 860, 'c'],
-          [780, 1015, 'c'],
-          [700, 985, 'c'],
-          [685, 1045, 'c'],
-          [755, 1060, 'c'],
-          [745, 1125, 'c'],
-          [680, 1130, 'c'],
-          [780, 1110, 'c'],
-          [720, 1150, 't'],
-          [650, 1180, 't']
-        ]
+        '800,900,c 830,860,c 780,1015,c 700,985,c 685,1045,c 755,1060,c 745,1125,c 680,1130,c 780,1110,c 720,1150,t 650,1180,t'
       ],
-      [
-        'Canopy Treesort',
-        0.95,
-        [
-          [560, 935, 'h'],
-          [530, 960, 'h'],
-          [595, 958, 'h'],
-          [545, 990, 'c']
-        ]
-      ]
+      ['Canopy Treesort', 0.95, '560,935,h 530,960,h 595,958,h 545,990,c']
     ];
     CABINS = { list: [], groups: [] };
-    for (const [name, S, pts] of G) {
+    for (const [name, S, list] of G) {
+      const spots = list.split(' ').map(s => s.split(','));
       let gx = 0,
         gz = 0;
-      for (const [px, py, kind] of pts) {
-        const dx = px - PX0,
+      for (const [photoX, photoY, kind] of spots) {
+        const px = Number(photoX),
+          py = Number(photoY),
+          dx = px - PX0,
           dy = py - PY0,
           t = dx * ux + dy * uy,
           side = dy * ux - dx * uy; // side > 0: the launch (uphill) side
@@ -605,7 +295,7 @@
         gx += x;
         gz += z;
       }
-      CABINS.groups.push({ name, S, x: gx / pts.length, z: gz / pts.length, n: pts.length });
+      CABINS.groups.push({ name, S, x: gx / spots.length, z: gz / spots.length, n: spots.length });
     }
     return CABINS;
   }
@@ -618,57 +308,25 @@
     // [distance to the road, nearest road point], exact out to 420 m
     let d = 1e9,
       bo = null;
-    const i = Math.floor(x / 420),
-      j = Math.floor(z / 420);
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) {
-        const c = BGW.get(i + a + ',' + (j + b));
-        if (c)
-          for (const o of c) {
-            const e = (o.x - x) ** 2 + (o.z - z) ** 2;
-            if (e < d) {
-              d = e;
-              bo = o;
-            }
-          }
+    for (const o of BGW.near(x, z)) {
+      const e = (o.x - x) ** 2 + (o.z - z) ** 2;
+      if (e < d) {
+        d = e;
+        bo = o;
       }
+    }
     return [Math.sqrt(d), bo];
   }
   function roadDist(x, z) {
     // [distance to Burkhalter Gap Rd, arc length of nearest point]
-    let d = 1e9,
-      sn = 0,
-      bo = null;
-    const i = Math.floor(x / 40),
-      j = Math.floor(z / 40);
-    for (let a = -1; a <= 1; a++)
-      for (let b = -1; b <= 1; b++) {
-        const c = BGH.get(i + a + ',' + (j + b));
-        if (c)
-          for (const o of c) {
-            const e = Math.hypot(o.x - x, o.z - z);
-            if (e < d) {
-              d = e;
-              sn = o.s;
-              bo = o;
-            }
-          }
-      }
-    return [d, sn, bo];
+    const { d, p } = U.nearestOf(BGH.near(x, z), x, z);
+    return [d, p ? p.s : 0, p];
   }
   // Foothill "dragon tail" past the LZ: runs along the LZ's long axis. Summits (above valley floor): ~200 ft at the south tail end,
   // ~700 ft directly ahead of launch (bulldozed red-clay top like a construction site), growing to ~1,050 ft at the north end.
   const rowDv = (u, v) => v - (-520 + 70 * Math.sin(u / 260));
-  const KNOBS = [
-    [-650, 26, 300, 130],
-    [-400, 26, 300, 140],
-    [-120, 60, 300, 165],
-    [136, 116, 330, 205],
-    [480, 185, 380, 225],
-    [820, 212, 420, 250],
-    [1250, 260, 450, 285]
-  ] // [u, height m, sigma along, sigma across]
-    .map(([u, h, a, c]) => [u, h * 0.4, a * 0.85, c * 0.8]); //  40% as tall as they were, a little tighter
+  const KNOBS = points('-650,26,300,130 -400,26,300,140 -120,60,300,165 136,116,330,205 480,185,380,225 820,212,420,250 1250,260,450,285') // [u, height m, sigma along, sigma across]
+    .map(([u, h, a, c]) => [u, h * 0.4, a * 0.85, c * 0.8]);
   const CON = 3; // KNOBS[3] is the red construction hill, the strongest thermal source
   const peaky = q => 0.75 * Math.exp(-q) + 0.25 * Math.exp(-4 * q); // a rounded hill with a slightly more defined top
   const knobG = (k, u, dv) => peaky(((u - KNOBS[k][0]) / KNOBS[k][2]) ** 2 + (dv / KNOBS[k][3]) ** 2);
@@ -724,16 +382,15 @@
   // in between is squeezed across, keeping its fields, towns and I-59 in the same order.
   const RF = 1300,
     SF = 1000,
-    SAND_K = 1,
-    SAND_OLD = 0.668; // (real scale: Sand Mountain at its real distance; SAND_OLD for converting old spots)
+    SAND_OLD = 0.668; // how much closer Sand Mountain stood in the old map (OLD converts spots placed there)
   function frame(x, z, out) {
     // game (x, z) -> real [a, c, region]; region 0 Lookout, 1 valley, 2 Sand Mountain
-    const a = aOf(x),
+    const a = x,
       cb = browC(a),
       rz = rimZ(x),
       r = rz - z,
       sc = sandC(a),
-      zs = rz - SAND_K * (cb - sc);
+      zs = rz - (cb - sc);
     out[0] = a;
     if (r < RF) {
       out[1] = cb - r;
@@ -757,17 +414,14 @@
       cb = browC(a),
       rz = rimZ(x),
       sc = sandC(a),
-      zs = rz - SAND_K * (cb - sc);
+      zs = rz - (cb - sc);
     if (c > cb - RF) return rz - (cb - c);
     if (c < sc + SF) return zs + (c - sc);
     return lerp(rz - RF, zs + SF, (cb - RF - c) / (cb - RF - (sc + SF)));
   }
   const _fr = [0, 0, 0],
     _cv = [0, 0, 0, 0];
-  const sandBrowZ = x => {
-    const a = aOf(x);
-    return rimZ(x) - SAND_K * (browC(a) - sandC(a));
-  }; // Sand Mountain's east brow in game z
+  const sandBrowZ = x => rimZ(x) - (browC(x) - sandC(x)); // Sand Mountain's east brow in game z
   // A spot on Sand Mountain's plateau: from z0 on out (-z) to the first ground above 440 m, then `inn` m further in. The traced brow (sandC) is
   // coarse, and at real scale low ridges and coves sit in front of the plateau in places, so turnpoints are put on the real top this way.
   function onSand(x, z0, inn) {
@@ -803,16 +457,9 @@
   }
 
   const WALL = { x: 1650, back: -24, front: 0.5 };
-  // ("the top of launch should not be a sharp edge. The concrete slab should reach a little lower than the pilot's head height and then
-  // be a curved mound that blends into the grass up to the road"): the deck stops at DECK_Z (13.5 m up, ~1.6 m above the farthest-back start
-  // at 9 m), then the earth rolls over down to the plateau by MOUND_Z, just short of the road, with rounded flanks.
-  // ("the launch ramp is still too sharp at the top. That sharp concrete end should actually round out and go down towards
-  // the road"): from ROLL_Z (11 m up, past every start spot) the top keeps the ramp's slope and bends over in one smooth Hermite curve to the
-  // plateau (crest ~0.2 m higher, no kink), and the concrete itself follows it over the top and down the back to DECK_Z, where it meets the
-  // grass flush by MOUND_Z.
-  // ("the whole mound for launch can be lowered 3 feet, just make sure it's not too low to affect launch running for calm
-  // wind"): the roll now starts right at the calm-wind start spot (9 m up, `start.back` level 0) and ends 3 m sooner, so the crest is ~0.73 m
-  // (2.4 ft) lower; any lower would bend the ground under that start spot.
+  // The top of the launch is a rounded mound: from ROLL_Z (the calm-wind start spot, 9 m up, `start.back` level 0) it keeps the ramp's slope
+  // and bends over in one smooth Hermite curve to the plateau, and the concrete follows it over the top and down the back to DECK_Z, where it
+  // meets the grass flush by MOUND_Z. Starting the roll any lower would bend the ground under that start spot.
   const ROLL_Z = RAMP.zE + 9,
     MOUND_Z = RZ0 + 20,
     DECK_Z = MOUND_Z - 0.5;
@@ -827,7 +474,6 @@
       y0 = rampY(ROLL_Z);
     return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * L * RAMP.slope + (3 * t2 - 2 * t3) * PLAT0;
   };
-  const rampHW = z => lerp(RAMP.wF, RAMP.wB, clamp((z - RAMP.zE) / (RAMP.zB - RAMP.zE), 0, 1));
   const moundW = (x, z) => {
     const hw = rampHW(z),
       fl = lerp(4, 7, smooth(RZ0 + 8, RZ0 + 14, z));
@@ -844,24 +490,17 @@
      hand-built 12 m face keeps its look but loses about 30% of its length to wooded slope (NEAR_GAPS). Away from launch (|x| > WALL.x) the face is
      cut into the real terrain: the ground is lowered from just behind the lip (the 40 m grid cannot hold a wall), surface() supplies the cliff-top
      strip at the plateau's height, and build() draws the rock face and the strip. No face where the real ground has no drop (Cloudland's mouth). */
-  const NEAR_GAPS = [
-    [-1250, -1000],
-    [-650, -450],
-    [450, 650],
-    [1550, 1800]
-  ];
+  const NEAR_GAPS = points('-1250,-1000 -650,-450 450,650 1550,1800');
   const gapIn = (x, G) => {
     let k = 1;
     for (const [a, b] of G) if (x > a - 40 && x < b + 40) k = Math.min(k, 1 - smooth(a - 30, a + 10, x) * smooth(b + 30, b - 10, x));
     return k;
   };
-  const nearK = x => (Math.abs(x) > 1900 ? 1 : gapIn(x, NEAR_GAPS));
-  // The paraglider slope (launch site, 2026-12-18; buildLaunchSite): right of the ramp the brow is a grass slope, no rock face, no trees.
+  const nearK = U.memo(x => (Math.abs(x) > 1900 ? 1 : gapIn(x, NEAR_GAPS)));
   const PG = { a: 22, b: 40 }; // x from .. to (the ramp's front edge is at 17)
-  // ("it should just be that small grassy slope to the side of the ramp. It should not have an effect on the ridgeline around it"):
-  // the last ~24 m of the top right of the ramp tilts down 3 m to the lip as mown grass; the rock face below it stays as it is.
+  // The paraglider slope (see buildLaunchSite), a small grass slope beside the ramp with no trees: the last ~24 m of the top tilts down 3 m to
+  // the lip as mown grass; the rock face below it stays as it is.
   const pgK = x => 1 - smooth(PG.a - 4, PG.a + 2, x) * smooth(PG.b + 4, PG.b - 2, x); // 0 on the slope .. 1 away from it
-  const faceK = x => nearK(x); // where the brow has its rock face (the paraglider slope keeps it)
   const CL = { x0: OX(-11500), x1: X_END + 300, st: 10, k: null, hc: null, top: null, gaps: null };
   function clTable() {
     const rr = U.makeRand(4141),
@@ -911,7 +550,7 @@
     return lerp(CL[arr][i], CL[arr][i + 1], f - i);
   };
   // (none where a dem set gives the real brow: Cloudland)
-  const cliffK = x => (Math.abs(x) <= WALL.x || x <= CL.x0 || x >= CL.x1 ? 0 : clAt('k', x) * (1 - demX(x)));
+  const cliffK = U.memo(x => (Math.abs(x) <= WALL.x || x <= CL.x0 || x >= CL.x1 ? 0 : clAt('k', x) * (1 - demX(x))));
   SW.lookoutCliff = {
     get CL() {
       if (!CL.k) clTable();
@@ -921,12 +560,12 @@
     nearK: x => nearK(x)
   };
   const cliffTop = (x, z) => clAt('top', x) + 1.2 * fbm(x * 0.02, z * 0.02, 2) - 0.3; // the plateau strip behind the lip
-  // A bigger cliff ("probably 2-3 times as big as currently but it should look rockier and less uniform"). By launch the
-  // ground under the face drops a further 13-31 m below the old 12 m step, so the face stands ~25-45 m, its height wandering along the
-  // brow; the extra depth fades out down the talus by ~170 m out. Away from launch the cut-in face is cut CL_GROW x as deep as before.
+  // The height of the cliff. By launch the ground under the face drops a further 13-31 m below the 12 m step, so the face stands ~25-45 m, its
+  // height wandering along the brow; the extra depth fades out down the talus by ~170 m out. Away from launch the cut-in face is cut
+  // CL_GROW x as deep as the 14-30 m in clTable.
   const CL_GROW = 2;
   const nearDrop = x => 13 + 18 * clamp(0.5 + 0.6 * vnoise(x * 0.0055 + 2.3, 4.1) + 0.35 * vnoise(x * 0.019 + 7, 1.3), 0, 1);
-  const nearDropK = x => faceK(x) * smooth(1680, 1560, Math.abs(x)) * smooth(95, 135, Math.abs(x - GAPX)); // none in the wooded gaps or the Gap
+  const nearDropK = x => nearK(x) * smooth(1680, 1560, Math.abs(x)) * smooth(95, 135, Math.abs(x - GAPX)); // none in the wooded gaps or the Gap
   const nearDropAt = (x, r) => (r < -12.5 || r > 175 ? 0 : nearDropK(x) * nearDrop(x) * smooth(-12.5, -10.5, r) * (1 - smooth(4, 175, r)));
 
   function surface(x, z) {
@@ -937,7 +576,7 @@
       const r = rimZ(x) - z;
       return r > -88 && r < WALL.front ? cliffTop(x, z) : -1e9;
     }
-    if (Math.abs(x - GAPX) < 112 || faceK(x) < 0.5) return -1e9;
+    if (Math.abs(x - GAPX) < 112 || nearK(x) < 0.5) return -1e9;
     const r = rimZ(x) - z;
     let q = r > WALL.back && r < WALL.front ? wallTop(x, z) : -1e9;
     // (the deck only, toward the top: the mound beside it is lower)
@@ -995,7 +634,7 @@
     const Rf = r > 60 ? footR(x, z) : 1100,
       t = (r - 110) / Math.max(300, Rf - 110),
       fl = 1 - smooth(0.7, 0.97, t); // fl: the slope's roughness dies out toward the flat valley floor
-    const nk = r < 110 ? faceK(x) : 1;
+    const nk = r < 110 ? nearK(x) : 1;
     let h = r < 110 ? (nk < 1 ? lerp(profG(r), prof(r), nk) : prof(r)) : prof2(t); // (no cliff in the NEAR_GAPS: a wooded slope)
     h = LZY + (h - LZY) * (1 + CREST(x) / (PADY - LZY)); // the ridge is lower to the north-east
     h += smooth(40, -60, r) * smooth(-30, -90, r) * 6 * fbm(x * 0.004, z * 0.004, 3);
@@ -1032,7 +671,7 @@
     // ground)
     h = lerp(h, Math.max(h, earthY(z)), moundW(x, z) * smooth(RZ0 + 8, RZ0 + 12, z));
     const wR = wReal(x),
-      a = aOf(x);
+      a = x;
     if (wR > 0 && r < RF + 200) {
       // the real mountain: the plateau behind the brow (coves, Cloudland Canyon, the point) and the gullies down its face
       const hr = realH(a, browC(a) - r),
@@ -1060,14 +699,12 @@
     realCover(_fr[0], _fr[1], out);
     return RD ? rdCover(_fr[0], _fr[1], out) : out;
   }
-  /* Real map detail ("go ahead with the map rework"): inside the test box round launch and the LZ the forest
-     comes from USGS lidar (open-data/lookout-detail.js): where the trees really stand (their cover replaces WorldCover's forest weight)
-     and how tall they really are (canopyHAt, for canopy.js). Everything hand-made still wins: the brow, the cliff, the paraglider slope,
-     roads, the LZ and its photo layout all clear the canopy as before. Fades out over the last 300 m of the box. SW.FEAT.realDetail. */
-  // Each set (open-data/*-detail.js: Lookout, Cloudland, the light Covenant College and Point Park sets, and the backside's three) covers a
-  // box in the real frame: chm (tree heights), bld, pow, and optionally dem (ground). Cloudland
-  // Canyon ("add the detailed map data to cloudland Canyon and 1 mile around it, emphasizing the Ridge. The Ridge never
-  // looked right over there so don't prioritize previous Ridge work there"): its dem replaces the hand-made brow, face and cut-in cliff there.
+  /* Real map detail: inside each set's box the forest comes from USGS lidar: where the trees really stand (their cover replaces WorldCover's
+     forest weight) and how tall they really are (canopyHAt, for canopy.js). Everything hand-made still wins: the brow, the cliff, the
+     paraglider slope, roads, the LZ and its photo layout all clear the canopy. Fades out over the last 300 m of the box. SW.FEAT.realDetail.
+     Each set (open-data/*-detail.js: Lookout, Cloudland, the light Covenant College and Point Park sets, and the backside's) covers a box in
+     the real frame: chm (tree heights), bld (buildings) and optionally dem (ground). A dem replaces the hand-made brow, face and cut-in cliff
+     where it covers them (Cloudland Canyon). */
   const RDS = SW.FEAT.realDetail
     ? [
         SW.lookoutDetail,
@@ -1080,67 +717,30 @@
         SW.backnDetail
       ]
         .filter(Boolean)
-        .map(D => {
-          const S = { D, B: unb64(D.chm), a1: D.a0 + D.na * D.step, c1: D.c0 + D.nc * D.step, dem: null };
-          if (D.dem) {
-            const b = unb64(D.dem.b64),
-              G = D.dem;
-            S.dem = new Uint16Array(b.buffer, b.byteOffset, b.byteLength >> 1);
-            S.db = { D: { a0: G.a0, c0: G.c0 }, a1: G.a0 + (G.na - 1) * G.step, c1: G.c0 + (G.nc - 1) * G.step };
-          }
-          return S;
-        })
+        .map(PARTS.detailSet)
     : [];
   const RD = RDS.length ? RDS[0].D : null,
     DEMS = RDS.filter(S => S.dem);
-  const DEMX = DEMS.length ? [Math.min(...DEMS.map(S => S.D.a0)), Math.max(...DEMS.map(S => S.a1))] : [1e9, -1e9];
-  const boxW = (S, a, c, f) => {
-    const e = Math.min(a - S.D.a0, S.a1 - a, c - S.D.c0, S.c1 - c);
-    return e <= 0 ? 0 : smooth(0, f, e);
-  };
-  function rdBest(a, c) {
-    let best = null,
-      bw = 0;
-    for (const S of RDS) {
-      const w = boxW(S, a, c, 300);
+  const DEMX = DEMS.length ? [Math.min(...DEMS.map(S => S.D.a0)), Math.max(...DEMS.map(S => S.box.a1))] : [1e9, -1e9];
+  // The set a point is deepest inside, left in deepest.S, and its weight there (0..1, rising over `fade` m from the edge of box `key`)
+  const deepest = { S: null };
+  function deepestSet(sets, key, a, c, fade) {
+    let bw = 0;
+    deepest.S = null;
+    for (const S of sets) {
+      const w = boxK(S[key], a, c, fade);
       if (w > bw) {
         bw = w;
-        best = S;
+        deepest.S = S;
       }
     }
-    _rdS = best;
     return bw;
   }
-  let _rdS = null;
-  function rdW(a, c) {
-    return rdBest(a, c);
-  }
-  function rdChm(a, c) {
-    // canopy height (m) of the set rdW last picked, bilinear between 8 m cells
-    const S = _rdS,
-      D = S.D,
-      B = S.B;
-    const fx = clamp((a - D.a0) / D.step - 0.5, 0, D.na - 1.001),
-      fz = clamp((c - D.c0) / D.step - 0.5, 0, D.nc - 1.001),
-      ix = fx | 0,
-      iz = fz | 0,
-      tx = fx - ix,
-      tz = fz - iz,
-      w = D.na,
-      i = iz * w + ix;
-    return 0.2 * lerp(lerp(B[i], B[i + 1], tx), lerp(B[i + w], B[i + w + 1], tx), tz);
-  }
+  const rdW = (a, c) => deepestSet(RDS, 'box', a, c, 300);
   function rdCover(a, c, out) {
     const w = rdW(a, c);
     if (w <= 0) return out;
-    const f = lerp(out[0], smooth(3, 7, rdChm(a, c)), w),
-      rest = 1 - out[0],
-      k = rest > 1e-6 ? (1 - f) / rest : 0;
-    out[1] = rest > 1e-6 ? out[1] * k : 1 - f;
-    out[2] *= k;
-    out[3] *= k;
-    out[0] = f;
-    return out;
+    return PARTS.lidarForest(out, PARTS.treeHeight(deepest.S, a, c), w);
   }
   const _fr2 = [0, 0, 0],
     _frD = [0, 0, 0];
@@ -1149,39 +749,15 @@
         frame(x, z, _fr2);
         const w = rdW(_fr2[0], _fr2[1]);
         if (w <= 0) return def;
-        const h = rdChm(_fr2[0], _fr2[1]);
+        const h = PARTS.treeHeight(deepest.S, _fr2[0], _fr2[1]);
         return h < 4 ? def : lerp(def, Math.min(h, 34), w);
       }
     : null;
   // the real ground (dem sets): weight 0..1 (fades in over 400 m inside the box) and the height there, bilinear between 8 m cells
   const _dq = { w: 0, h: 0 };
   function demAt(a, c) {
-    _dq.w = 0;
-    let best = null,
-      bw = 0;
-    for (const S of DEMS) {
-      const w = boxW(S.db, a, c, 400);
-      if (w > bw) {
-        bw = w;
-        best = S;
-      }
-    } // (boxes overlap along the backside: the one a point is deepest inside)
-    for (const S of best ? [best] : []) {
-      const w = bw;
-      const G = S.D.dem,
-        A = S.dem,
-        fx = clamp((a - G.a0) / G.step, 0, G.na - 1.001),
-        fz = clamp((c - G.c0) / G.step, 0, G.nc - 1.001),
-        ix = fx | 0,
-        iz = fz | 0,
-        tx = fx - ix,
-        tz = fz - iz,
-        n = G.na,
-        i = iz * n + ix;
-      _dq.w = w;
-      _dq.h = 150 + lerp(lerp(A[i], A[i + 1], tx), lerp(A[i + n], A[i + n + 1], tx), tz) / 64;
-      break;
-    }
+    _dq.w = deepestSet(DEMS, 'demBox', a, c, 400); // (boxes overlap along the backside)
+    if (_dq.w > 0) _dq.h = PARTS.groundHeight(deepest.S, a, c);
     return _dq;
   }
   const demGame = (x, z) => {
@@ -1208,31 +784,11 @@
   let C = null;
   function color(x, y, z, ny, out) {
     if (!C) {
-      const l = U.lin;
-      C = {
-        forest: l(0x3f6b2c),
-        dark: l(0x2f5527),
-        sand: l(0xb4a78c),
-        rock: l(0x8c887e),
-        crop1: l(0x86a84a),
-        crop2: l(0xb0b660),
-        pasture: l(0x6f9a3d),
-        lz: l(0x7dba45),
-        lzD: l(0x6aa83a),
-        red: l(0xb4532e),
-        talus: l(0x6f6a58),
-        scrub: l(0x5a6a3a),
-        built: l(0x8d8a82),
-        roof: l(0x6b625a),
-        water: l(0x34575c),
-        hay: l(0xa3a35e),
-        plow: l(0x8c7350),
-        field: l(0x76a046)
-      };
+      C = PARTS.fieldColors({ sand: 0xb4a78c, rock: 0x8c887e, red: 0xb4532e });
     }
     const n = vnoise(x * 0.02, z * 0.02) * 0.5 + 0.5,
       r = rimZ(x) - z;
-    out.copy(C.forest).lerp(C.dark, smooth(0, 0.6, fbm(x * 0.0025 + 9, z * 0.0025, 3)) * 0.5);
+    PARTS.forestFloor(C, x, z, out);
     const [uu, vv] = lzUV(x, z),
       tt = (r - 110) / Math.max(300, footR(x, z) - 110),
       flatA = smooth(0.93, 1.03, tt) * smooth(-halfW(uu), 0, vv) * smooth(1300, 900, Math.abs(uu));
@@ -1243,13 +799,7 @@
       lerp(smooth(250, 225, y) * smooth(-0.2, 0.1, fbm(x * 0.003 + 3, z * 0.003, 3)), smooth(0.35, 0.75, cv[1] + cv[2] * 0.5), real),
       flatA
     );
-    const fx = x + 60 * vnoise(x * 0.004, z * 0.004 + 3),
-      fz = z + 60 * vnoise(x * 0.004 + 9, z * 0.004),
-      cell = U.hash(Math.floor(fx / 230), Math.floor(fz / 170)); // field to field: crops, hay, pasture, plough
-    out.lerp(
-      cell < 0.2 ? C.crop1 : cell < 0.32 ? C.crop2 : cell < 0.75 ? C.field : cell < 0.9 ? C.pasture : cell < 0.96 ? C.hay : C.plow,
-      farm * 0.85 * (0.85 + 0.15 * n)
-    ); // mostly green hay and pasture, as in the real valley
+    out.lerp(PARTS.cropColor(C, x, z), farm * 0.85 * (0.85 + 0.15 * n));
     if (real > 0) {
       out.lerp(C.built, smooth(0.3, 0.8, cv[2]) * real * (0.55 + 0.35 * U.hash(Math.floor(x / 30), Math.floor(z / 30))));
       out.lerp(C.water, smooth(0.35, 0.7, cv[3]) * real);
@@ -1259,7 +809,7 @@
     {
       const lt = smooth(2, -2, r) * smooth(-170, -130, r) * smooth(480, 380, Math.abs(x));
       if (lt > 0) out.lerp(C.pasture, lt * 0.92);
-    } // ("remove the brown patches from the green grass at launch"): plain grass on top by launch (no plough/hay/built cells, no bare banks)
+    } // plain grass on top by launch (no plough/hay/built cells, no bare banks)
     // under the face: broken talus the same colour as the foot of the rock, patched with scrub, thinning out into the forest floor over ~80
     // m (no bare pale band)
     const tn = vnoise(x * 0.09 + 5, z * 0.09) * 0.5 + 0.5,
@@ -1289,21 +839,35 @@
       }
     } // the LZ area (photo): pastures, hay, lawns; woods elsewhere
     const rg = redG(uu, vv);
-    if (rg > 0.3) out.lerp(C.red, smooth(0.3, 0.7, rg) * 0.9); // red clay, construction-site top (drawn over the LZ area's woods: the owner)
+    if (rg > 0.3) out.lerp(C.red, smooth(0.3, 0.7, rg) * 0.9); // red clay, construction-site top (drawn over the LZ area's woods)
     const m = lzM(x, z);
     if (m < 1.15) out.lerp(Math.floor(lzUV(x, z)[0] / 22) & 1 ? C.lz : C.lzD, smooth(1.15, 0.95, m));
     return out.multiplyScalar(1.1 * (0.9 + n * 0.2));
   }
 
+  /* What lies at (x, z), for the picture of the country from the air (src/render/ultra/country-land.js): out = [open fields, built up, water,
+     own], each 0..1. own: a place that is laid out by hand, where color() knows more than those three say (the slope below launch, the LZ area,
+     the red hill). Woods: canopy(). */
+  const _cvL = [0, 0, 0, 0];
+  function land(x, z, out) {
+    const cv = coverAt(x, z, _cvL),
+      [uu, vv] = lzUV(x, z);
+    out[0] = cv[1];
+    out[1] = cv[2];
+    out[2] = cv[3];
+    out[3] = Math.max(handMask(x, rimZ(x) - z), LZL.zoneK(uu, vv), smooth(2, 1.3, lzM(x, z)), smooth(0.15, 0.4, redG(uu, vv)));
+    return out;
+  }
+
+  // How much bigger the trees grow on the slope below launch (2.8 x at most, less right by the ramp's own line)
   const belowK = (x, r) =>
     1 +
     1.8 *
       (1 - 0.5 * smooth(15, 45, Math.abs(x)) * smooth(300, 160, Math.abs(x))) *
       smooth(4, 14, r) *
       smooth(320, 200, r) *
-      smooth(560, 420, Math.abs(x)); // (2.8x: the owner, "still taller") // ("the trees below launch should be twice as tall and big")
-  // (no stunted trees at the foot by launch) * (1 + 0.95 * rowEnv(x, z)) * belowK(x, rimZ(x) - z); // the creek-line trees stand about 75
-  // ft; treeNarrow evens their heights out // stunted trees at the foot of the face so the treetops stay well below the ramp
+      smooth(560, 420, Math.abs(x));
+  // stunted trees at the foot of the face so the treetops stay well below the ramp
   const treeScaleAt = (x, y, z) => lerp(0.5, 1, Math.max(smooth(8, 70, rimZ(x) - z), smooth(600, 420, Math.abs(x))));
   function treeDensity0(x, y, z, slope) {
     const r = rimZ(x) - z;
@@ -1320,7 +884,7 @@
     } // the real woods (their edges: the canopy covers the rest) and a few trees out in the fields
     if (pgK(x) < 0.5 && r > -30 && r < 1) return 0; // the paraglider slope: grass
     if (r > -24 && r < 1) return nearK(x) > 0.5 ? 0 : 0.6; // the cliff wall strip (wooded where there is no cliff)
-    if (r <= 1) return Math.abs(z - roadZ(x)) < 7 ? 0 : r > -300 ? 0.4 : 0.42; // ("more trees and less houses on top")
+    if (r <= 1) return Math.abs(z - roadZ(x)) < 7 ? 0 : r > -300 ? 0.4 : 0.42;
     const f = forestMask(x, z),
       edge = smooth(0, 9, r);
     if (r < 1450) {
@@ -1330,18 +894,7 @@
     return Math.max(0, f - 0.25) * 0.2;
   }
 
-  function openField(x, z) {
-    // a field you could land a hang glider in: in front of the brow, flat, no trees or woods
-    if (rimZ(x) - z < 250) return false;
-    const h = height(x, z),
-      sl =
-        (Math.abs(height(x + 15, z) - h) +
-          Math.abs(height(x - 15, z) - h) +
-          Math.abs(height(x, z + 15) - h) +
-          Math.abs(height(x, z - 15) - h)) /
-        60;
-    return sl < 0.1 && canopyCover(x, z) < 0.2 && treeDensity(x, h, z, sl) < 0.12;
-  }
+  const openField = (x, z) => PARTS.openField({ rimZ, height, canopyCover, treeDensity }, x, z);
   function treeDensity(x, y, z, slope) {
     const [uu, vv] = lzUV(x, z),
       w = LZL.zoneK(uu, vv);
@@ -1361,10 +914,7 @@
         smooth(1300, 900, Math.abs(uu));
     const d = clear >= 1 ? 0 : treeDensity0(x, y, z, slope) * (1 - clear);
     if (lzM(x, z) < 1.6) return Math.max(d, 0.7 * re);
-    const fx = ((x % 240) + 240) % 240,
-      fz = ((z % 180) + 180) % 180,
-      edgeD = Math.min(fx, 240 - fx, fz, 180 - fz); // field edges (the same 240 x 180 m fields as the crop colours)
-    const hedge = smooth(7, 2, edgeD) * smooth(0.05, 0.35, vnoise(x * 0.02 + 40, z * 0.02 - 7)) * 0.3; // broken hedgerows: runs of trees with gaps
+    const hedge = PARTS.hedgerow(x, z);
     const cc = canopyCover(x, z),
       solid = 1 - smooth(0.5, 0.85, cc); // inside the canopy there are no single trees, only along its edges
     // scattered trees, clumps and hedgerows out in the fields
@@ -1395,8 +945,7 @@
     const hand = handMask(x, r);
     let f = 0;
     if (hand < 1) {
-      const cv = coverAt(x, z, _cv2);
-      f = clamp(cv[0] + 0.35 * vnoise(x * 0.03 + 4, z * 0.03 - 1) * cv[0] * (1 - cv[0]) * 4, 0, 1);
+      f = PARTS.woodsCover(coverAt(x, z, _cv2)[0], x, z);
     }
     if (hand > 0) {
       const clear =
@@ -1411,7 +960,7 @@
   const _cv2 = [0, 0, 0, 0];
   const treeNarrow = (x, y, z) => rowEnv(x, z);
   const TGT = lzXZ(10, -5);
-  /* The race ("a race mode to Lookout going through the most interesting and close to objects route"). 12 gates, 7.3 km:
+  /* The race: 12 gates, 7.3 km, along the most interesting route close to things:
      off the ramp and down past the Burkhalter Gap Rd cabins and treehouses, back up under the launch deck, along the brow houses, into the
      Burkhalter Gap notch, then north-east along the face in the ridge lift past the houses on the 2 km bend, across the cove and over the
      lip onto Covenant College's lawn: the finish line is in front of Carter Hall (fly it under 25 m). Each ring: [x, metres out in front of
@@ -1440,11 +989,10 @@
     return out;
   }
 
-  /* The launch site ("model the launch site closer to" the real Lookout Mountain Flight Park; the ramp itself unchanged).
-     From the park's own pages: concrete radial ramp, a grassy paraglider launch slope beside it, an office with outside stairs, a flag
-     in the parking lot. Laid out here (no RNG): the office on the brow left of the ramp (two storeys, wood, a small deck hanging over the
-     cliff, stairs on its ramp side), three shipping containers and a big two-storey garage shop past it, a gravel lot toward Scenic Hwy, a mown set-up field behind the ramp top with gliders standing on their bars and picnic tables, dirt paths, a low rail
-     fence along the brow, and the paraglider slope (PG, a grass slope where the rock face stops) to the right of the ramp. */
+  /* The launch site, from the pages of the real Lookout Mountain Flight Park, laid out here with no random draws: the office on the brow left
+     of the ramp (two storeys, wood, a small deck hanging over the cliff, stairs on its ramp side), a big two-storey garage shop past it, a
+     gravel lot toward Scenic Hwy, gliders standing on their bars, a low rail fence along the brow, a net under the apron, and the paraglider
+     slope (PG, a grass slope at the top of the rock face) to the right of the ramp. */
   let LAUNCH_HOUSES = []; // the houses build() placed (rowTrees keeps its extra trees clear of them)
   function buildLaunchSite(api, mat, box) {
     const { THREE, add, addBox, gridH } = api,
@@ -1459,6 +1007,20 @@
       const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
       o.position.set(x, y, z);
       return add(o, true, true);
+    };
+    // The walls under a gable roof: a triangular prism, w long (along x), d deep and h high at its ridge
+    const gable = (w, d, h, m, x, y, z) => {
+      const sh = new THREE.Shape();
+      sh.moveTo(-d / 2, 0);
+      sh.lineTo(d / 2, 0);
+      sh.lineTo(0, h);
+      sh.lineTo(-d / 2, 0);
+      const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false });
+      g.rotateY(Math.PI / 2);
+      g.translate(-w / 2, 0, 0);
+      const o = new THREE.Mesh(g, m);
+      o.position.set(x, y, z);
+      add(o, true, true);
     };
     const tex = (w, h, draw) => {
       const t = api.canvasTex(w, h, draw, true);
@@ -1486,8 +1048,6 @@
         true
       );
     };
-    // ("the smooth grass behind launch should only extend about 10 feet and then the road"): no field or lot now; dirt paths to the road.
-    // ("remove the brown patches from the green grass at launch"): no dirt paths
     {
       const lz0 = Math.max(rimZ(-150), rimZ(-132), rimZ(-114)) + 6; // a gravel parking lot past the shop, to the south
       drape(
@@ -1506,7 +1066,7 @@
         [7, 3]
       );
     }
-    // The office (round 2): on the brow left of the ramp, its front wall just back from the lip; a deck a third of its
+    // The office: on the brow left of the ramp, its front wall just back from the lip; a deck a third of its
     // width, centred, hanging out over the cliff on struts; outside stairs on its ramp side, climbing from the front toward the back.
     const ox = -44,
       W = 16,
@@ -1524,19 +1084,7 @@
       const o = mk(W + 1.4, 0.3, len, roofM, ox, g0 + 6.8 + rh / 2, oz + (sd * half) / 2);
       o.rotation.x = sd * Math.atan2(rh, half);
     }
-    {
-      const sh = new THREE.Shape();
-      sh.moveTo(-D / 2, 0);
-      sh.lineTo(D / 2, 0);
-      sh.lineTo(0, rh);
-      sh.lineTo(-D / 2, 0);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: W, bevelEnabled: false });
-      g.rotateY(Math.PI / 2);
-      g.translate(-W / 2, 0, 0);
-      const o = new THREE.Mesh(g, wood);
-      o.position.set(ox, g0 + 6.8, oz);
-      add(o, true, true);
-    } // the gable ends
+    gable(W, D, rh, wood, ox, g0 + 6.8, oz);
     for (const fy of [1.7, 5])
       for (const dx of [-5.5, -2, 2, 5.5]) {
         mk(2.2, 1.5, 0.12, glass, ox + dx, g0 + fy + 0.3, oz - D / 2 - 0.02);
@@ -1574,21 +1122,18 @@
     addBox(ox, oz, W / 2 + 0.3, D / 2 + 0.3, g0 - 2, g0 + 6.8 + rh, 0, 'office');
     addBox(ox, dz0, DW / 2, DD / 2, dy - 0.5, dy + 1.1, 0, 'office');
     // Three shipping containers left of the office, and the big two-storey garage shop past them, toward the south.
+    // [x, turn (rad), colour, colour of its corrugation ribs]
     [
-      [-62, 0.05, 0x8e3a2e],
-      [-65, -0.02, 0x2f5f8a],
-      [-68, 0.03, 0x3f6f4a]
-    ].forEach(([cx, ry, hex], k) => {
+      [-62, 0.05, 0x8e3a2e, 0x7a3226],
+      [-65, -0.02, 0x2f5f8a, 0x284f74],
+      [-68, 0.03, 0x3f6f4a, 0x355e3e]
+    ].forEach(([cx, ry, hex, ribs], k) => {
       const cz = rimZ(cx) + 14 + k * 0.4,
         gy = gridH(cx, cz);
-      const o = mk(2.44, 2.6, 12.2, mat(hex), cx, gy + 1.3, cz);
-      o.rotation.y = ry;
+      mk(2.44, 2.6, 12.2, mat(hex), cx, gy + 1.3, cz).rotation.y = ry;
       addBox(cx, cz, 1.22, 6.1, gy - 1, gy + 2.6, ry, 'container');
-      for (let r = -5; r <= 5; r++) {
-        const g = mk(2.5, 2.3, 0.08, mat(hex === 0x8e3a2e ? 0x7a3226 : hex === 0x2f5f8a ? 0x284f74 : 0x355e3e), cx, gy + 1.3, cz + r * 1.1);
-        g.rotation.y = ry;
-      }
-    }); // corrugation ribs
+      for (let r = -5; r <= 5; r++) mk(2.5, 2.3, 0.08, mat(ribs), cx, gy + 1.3, cz + r * 1.1).rotation.y = ry;
+    });
     {
       const sx = -98,
         sz = Math.max(rimZ(sx - 12), rimZ(sx), rimZ(sx + 12)) + 7 + 15 / 2, // (not off the side of the cliff)
@@ -1609,19 +1154,7 @@
         const o = mk(SW_ + 1, 0.25, SD / 2 + 0.8, metalD, sx, gy + 8.5 + 0.9, sz + sd * (SD / 4 + 0.2));
         o.rotation.x = sd * 0.24;
       }
-      {
-        const sh = new THREE.Shape();
-        sh.moveTo(-SD / 2, 0);
-        sh.lineTo(SD / 2, 0);
-        sh.lineTo(0, 1.9);
-        sh.lineTo(-SD / 2, 0);
-        const g = new THREE.ExtrudeGeometry(sh, { depth: SW_, bevelEnabled: false });
-        g.rotateY(Math.PI / 2);
-        g.translate(-SW_ / 2, 0, 0);
-        const o = new THREE.Mesh(g, metal);
-        o.position.set(sx, gy + 8.5, sz);
-        add(o, true, true);
-      }
+      gable(SW_, SD, 1.9, metal, sx, gy + 8.5, sz);
       for (const dx of [-7, 0, 7]) mk(4.2, 4.4, 0.12, mat(0xdedfe0), sx + dx, gy + 2.2, sz - SD / 2 - 0.04); // roll-up doors (facing the brow)
       for (const dx of [-8, -3, 3, 8]) mk(2, 1.2, 0.12, glass, sx + dx, gy + 6.4, sz - SD / 2 - 0.04); // upper floor windows
       addBox(sx, sz, SW_ / 2, SD / 2, gy - 2, gy + 10.4, 0, 'shop');
@@ -1674,7 +1207,7 @@
     });
     // A low rail fence along the brow from the office to the ramp (none right of the ramp); posts every 2.5 m, two rails.
     {
-      // ("a small net at the very bottom of the ramp"): a catch net on two poles across the foot of the apron
+      // a catch net on two poles across the foot of the apron
       const nz = RAMP.zE - APRON - 0.2,
         ny = apronY(RAMP.zE - APRON),
         W = 2 * RAMP.wF + 3,
@@ -1694,7 +1227,7 @@
           c.stroke();
         }
       });
-      net.repeat.set(W / 2, H / 2); // ("the net should be perpendicular to the ramp and cliff"): it sticks straight out from the face, flat, H m deep
+      net.repeat.set(W / 2, H / 2); // it sticks straight out from the face, flat, H m deep
       const m = new THREE.Mesh(
         new THREE.PlaneGeometry(W, H),
         new THREE.MeshLambertMaterial({ map: net, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide })
@@ -1705,13 +1238,11 @@
       for (const sx of [-1, 1]) mk(0.12, 0.12, H + 0.6, mat(0x3a3c3e), (sx * W) / 2, ny - 0.45, nz - H / 2 + 0.3); // side booms out from the face
       mk(W, 0.07, 0.07, mat(0x2a2c2e), 0, ny - 0.45, nz - H + 0.02); // the outer edge rope
     }
-    const runs = [[-34.5, -21]],
-      posts = []; // (to the office's ramp side; none on the paraglider slope)
-    for (const [a, b] of runs)
-      for (let x = a; x <= b + 0.01; x += 2.5) {
-        const z = rimZ(x) + 4.5;
-        /* (back from the ragged lip) */ posts.push([x, gridH(x, z), z]);
-      }
+    const posts = []; // from the office's ramp side to the ramp, 4.5 m back from the ragged lip
+    for (let x = -34.5; x <= -21 + 0.01; x += 2.5) {
+      const z = rimZ(x) + 4.5;
+      posts.push([x, gridH(x, z), z]);
+    }
     const dm = new THREE.Object3D(),
       pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), woodD, posts.length);
     posts.forEach(([x, y, z], i) => {
@@ -1722,12 +1253,9 @@
       pm.setMatrixAt(i, dm.matrix);
     });
     add(pm, true);
-    const segs = [];
-    for (let i = 0; i + 1 < posts.length; i++) if (posts[i + 1][0] - posts[i][0] < 2.6) segs.push(i);
-    const rm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 0.05), wood, segs.length * 2);
-    segs.forEach((i, k) => {
-      const p = posts[i],
-        q = posts[i + 1],
+    const rm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 0.05), wood, (posts.length - 1) * 2);
+    posts.slice(1).forEach((q, k) => {
+      const p = posts[k],
         dx = q[0] - p[0],
         dyy = q[1] - p[1],
         dzz = q[2] - p[2],
@@ -1743,29 +1271,29 @@
     add(rm, true);
   }
   function build(api) {
-    // landing spot (dev: skip to final).: final up the field from its south end (runway 02 direction), 300 m out, same glide angle as
-    // before
+    // landing spot (dev: skip to final): final up the field from its south end (runway 02 direction), 300 m out
     SW.worlds.lookout.lz = { x: TGT.x, z: TGT.z, hx: LX, hz: LZv, out: 300, hgt: 40 };
-    const { THREE, lin, add, addBox, gridH } = api,
-      rand = api.rand;
-    const mat = (hex, o) => new THREE.MeshLambertMaterial(Object.assign({ color: lin(hex) }, o || {}));
-    const concrete = mat(0xb9b5ad),
-      onTop = { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+    const { THREE, lin, add, addBox, gridH, rand } = api,
+      {
+        mat,
+        decal,
+        surface: surfaceGeo,
+        quad,
+        box,
+        houseList,
+        dropHouses,
+        put,
+        rockBand,
+        road,
+        draped,
+        pathPoints,
+        targetRings,
+        mowStripes,
+        stripeOverlay,
+        windsock
+      } = PARTS.builder(api);
+    const concrete = mat(0xb9b5ad);
     // Ramp: top surface sits 5 cm above the baked-in ground. Red line at the end; takeoff triggers ~2 ft past it.
-    const quad = (z0, z1, w0, w1, y0, y1, hex, off) => {
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute([-w0, y0, z0, w0, y0, z0, -w1, y1, z1, w1, y1, z1], 3));
-      g.setIndex([0, 2, 1, 1, 2, 3]);
-      g.computeVertexNormals();
-      add(
-        new THREE.Mesh(
-          g,
-          mat(hex, Object.assign({ side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: off, polygonOffsetUnits: off }))
-        ),
-        false,
-        true
-      );
-    };
     {
       const zs = [],
         hw = rampHW;
@@ -1779,7 +1307,7 @@
     for (let u = 0; u < APRON; u += 1)
       quad(RAMP.zE - u, RAMP.zE - u - 1, RAMP.wF, RAMP.wF, apronY(RAMP.zE - u) + 0.05, apronY(RAMP.zE - u - 1) + 0.05, 0xa9a59d, -2); // the apron down the face
 
-    // Cliff: a ~25-45 m rock face along the brow by launch (12 m before 2026-12-16), deeper cut-in faces beyond. The terrain grid (10 m
+    // Cliff: a ~25-45 m rock face along the brow by launch, deeper cut-in faces beyond. The terrain grid (10 m
     // cells) cannot hold a vertical wall, so the face is its own mesh: stepped
     // strata, vertical cracks and bulges, a flared talus foot that merges into the ridge, loose boulders. Collision is a row of boxes at the lip
     // (the rock is cut back 0-2.5 m from that plane, so a collision is always "just in front of" rock you can see).
@@ -1799,7 +1327,7 @@
         if (a !== null && x1 - a > 20) out.push([a, x1]);
         return out;
       };
-      const vis = spans(-1650, 1650, 3, x => Math.abs(x - GAPX) >= 112 && faceK(x) > 0.5); // the hand-built face by launch, minus its wooded gaps
+      const vis = spans(-1650, 1650, 3, x => Math.abs(x - GAPX) >= 112 && nearK(x) > 0.5); // the hand-built face by launch, minus its wooded gaps
       // the cut-in face along the rest of the ridge
       const far = [...spans(CL.x0, -WALL.x - 3, 6, x => cliffK(x) > 0.5), ...spans(WALL.x + 3, CL.x1, 6, x => cliffK(x) > 0.5)];
       const cA = lin(0x8d7e62),
@@ -1812,7 +1340,7 @@
         cc = new THREE.Color(),
         cg = new THREE.Color();
       const nz = (a, b) => vnoise(a, b) * 0.5 + 0.5;
-      // (bigger and "rockier and less uniform") Uneven bedding that wanders and thickens along the brow, deep joints and
+      // Uneven bedding that wanders and thickens along the brow, deep joints and
       // chimneys, buttresses standing proud of recessed bays (the bays bite into the lip too, so the brow line is ragged), overhanging
       // roofs, and a talus foot only on the lowest ~30% of the face. Rock is always cut back behind the collision plane, never out in front.
       const Dm = (x, h, tv, hv, clean) => {
@@ -1846,7 +1374,6 @@
         TP = [],
         TC = [],
         TI = [];
-      let cols = 0;
       for (const [a, b, isFar] of [...vis, ...far.map(([a2, b2]) => [a2, b2, true])]) {
         const base0 = FP.length / 3,
           tb0 = TP.length / 3,
@@ -1881,7 +1408,7 @@
                 const u = clamp((-0.86 + Math.sqrt(0.7396 + 4 * APRON_C * Math.max(0, drop))) / (2 * APRON_C), 0, APRON + 4);
                 fz = Math.max(fz, RAMP.zE - u + 0.6);
               }
-            } // (under the apron: the rock stays behind it, the owner)
+            } // (under the apron: the rock stays behind it)
             if (j === 0) fzTop = fz;
             FP.push(x, y, fz);
             const L = Math.floor(Math.max(0, h + 2.2 * vnoise(x * 0.011 + 4, 2.3)) / 2.6),
@@ -1931,14 +1458,9 @@
         }
       }
       const mk = (P, C, I, side) => {
-        const g = new THREE.BufferGeometry();
-        g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-        g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3));
-        g.setIndex(I);
-        g.computeVertexNormals();
-        return add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side })), true, true);
+        return add(new THREE.Mesh(surfaceGeo(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side })), true, true);
       };
-      mk(FP, FC, FI, THREE.DoubleSide);
+      mk(FP, FC, FI, THREE.DoubleSide).userData.crag = true; // (for src/render/ultra/country-built.js)
       mk(TP, TC, TI, THREE.DoubleSide);
       // boulders at the foot and on the ledges
       const wr = U.makeRand(77),
@@ -1949,35 +1471,35 @@
         v3 = new THREE.Vector3(),
         sc = new THREE.Vector3(),
         eu = new THREE.Euler();
+      // One rock: a rough ball of radius rad at (x, z), its centre `sit` radii over the ground. Returns how many corners it added: paint() them
+      // with the colour in cc. skipDraws(n) passes over n random draws, so that leaving a rock out does not move the ones after it.
+      const rock = (x, z, rad, sit) => {
+        const g = new THREE.IcosahedronGeometry(1, 0);
+        eu.set(wr() * 6, wr() * 6, wr() * 6);
+        sc.set(rad * (0.8 + wr() * 0.5), rad * (0.55 + wr() * 0.4), rad * (0.8 + wr() * 0.5));
+        g.applyMatrix4(m4.compose(v3.set(x, gridH(x, z) + rad * sit, z), q.setFromEuler(eu), sc));
+        const pa = g.toNonIndexed().attributes.position.array;
+        for (let i = 0; i < pa.length; i++) BP.push(pa[i]);
+        return pa.length / 3;
+      };
+      const paint = n => {
+        for (let i = 0; i < n; i++) BC.push(cc.r, cc.g, cc.b);
+      };
+      const skipDraws = n => {
+        for (let i = 0; i < n; i++) wr();
+      };
       for (const [a, b] of vis)
         for (let x = a; x < b; x += 5 + wr() * 6) {
           const zf = rimZ(x) - FRONT - 2 - wr() * 12,
-            rad = 0.7 + Math.pow(wr(), 2) * 3.4; // (bigger blocks under the taller face)
+            rad = 0.7 + Math.pow(wr(), 2) * 3.4;
           if (Math.abs(x) < RAMP.wF + 6) {
-            wr();
-            wr();
-            wr();
-            wr();
-            wr();
-            wr();
-            wr();
-            wr();
+            skipDraws(8);
             continue;
           } // (none under the apron; the draws keep the rest where they were)
-          const g = new THREE.IcosahedronGeometry(1, 0);
-          eu.set(wr() * 6, wr() * 6, wr() * 6);
-          sc.set(rad * (0.8 + wr() * 0.5), rad * (0.55 + wr() * 0.4), rad * (0.8 + wr() * 0.5));
-          g.applyMatrix4(m4.compose(v3.set(x, gridH(x, zf) + rad * 0.15, zf), q.setFromEuler(eu), sc));
-          const ng = g.toNonIndexed();
-          ng.computeVertexNormals();
-          const pa = ng.attributes.position.array,
-            tone = 0.8 + wr() * 0.35,
-            tint = wr() < 0.5 ? cB : cA;
-          for (let i = 0; i < pa.length; i += 3) {
-            BP.push(pa[i], pa[i + 1], pa[i + 2]);
-            cc.copy(tint).multiplyScalar(tone);
-            BC.push(cc.r, cc.g, cc.b);
-          }
+          const n = rock(x, zf, rad, 0.15),
+            tone = 0.8 + wr() * 0.35;
+          cc.copy(wr() < 0.5 ? cB : cA).multiplyScalar(tone);
+          paint(n);
         }
       for (const [a, b] of vis)
         for (let x = a; x < b; x += 7 + wr() * 9) {
@@ -1985,39 +1507,20 @@
           const zf = rimZ(x) - FRONT - 8 - Math.pow(wr(), 1.6) * 70,
             rad = 0.35 + Math.pow(wr(), 3) * 1.4;
           if (Math.abs(x) < RAMP.wF + 6 && zf > RAMP.zE - APRON - 10) {
-            wr();
-            wr();
-            wr();
-            wr();
-            wr();
-            wr();
-            wr();
+            skipDraws(7);
             continue;
           }
-          const g = new THREE.IcosahedronGeometry(1, 0);
-          eu.set(wr() * 6, wr() * 6, wr() * 6);
-          sc.set(rad * (0.8 + wr() * 0.5), rad * (0.55 + wr() * 0.4), rad * (0.8 + wr() * 0.5));
-          g.applyMatrix4(m4.compose(v3.set(x, gridH(x, zf) + rad * 0.1, zf), q.setFromEuler(eu), sc));
-          const ng = g.toNonIndexed();
-          ng.computeVertexNormals();
-          const pa = ng.attributes.position.array,
+          const n = rock(x, zf, rad, 0.1),
             tone = 0.75 + wr() * 0.3;
           color(x, 0, zf, 1, cg);
-          for (let i = 0; i < pa.length; i += 3) {
-            BP.push(pa[i], pa[i + 1], pa[i + 2]);
-            cc.copy(cB).lerp(cg, 0.35).multiplyScalar(tone);
-            BC.push(cc.r, cc.g, cc.b);
-          }
+          cc.copy(cB).lerp(cg, 0.35).multiplyScalar(tone);
+          paint(n);
         }
-      const bg = new THREE.BufferGeometry();
-      bg.setAttribute('position', new THREE.Float32BufferAttribute(BP, 3));
-      bg.setAttribute('color', new THREE.Float32BufferAttribute(BC, 3));
-      bg.computeVertexNormals();
-      add(new THREE.Mesh(bg, new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), true, true);
+      add(new THREE.Mesh(surfaceGeo(BP, null, BC), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })), true, true);
       // colliders
       for (let x0 = -1650; x0 < 1650; x0 += 14) {
         const xc = x0 + 7;
-        if (Math.abs(xc - GAPX) < 112 || faceK(xc) < 0.5) continue;
+        if (Math.abs(xc - GAPX) < 112 || nearK(xc) < 0.5) continue;
         const rz = rimZ(xc),
           sl = (rimZ(xc + 4) - rimZ(xc - 4)) / 8,
           th = -Math.atan(sl),
@@ -2053,16 +1556,7 @@
         } else addBox(xc, zc, hw, hd, y0, top, th, 'cliff');
       }
     }
-    const box = (x, z, w, h, d, label, rot, hex) => {
-      const g = gridH(x, z),
-        m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(hex || 0xb9b5ad));
-      m.position.set(x, g + h / 2 - 0.5, z);
-      m.rotation.y = rot || 0;
-      add(m, true, true);
-      addBox(x, z, w / 2, d / 2, g - 2, g + h, rot || 0, label);
-    };
-    buildLaunchSite(api, mat, box); // the flight park office, set-up field, fences and paraglider slope (was a big plain lodge at x -88)
-    // (the old 'shop annex' box at x -136 is gone: the launch site's containers and shop stand there now)
+    buildLaunchSite(api, mat, box); // the flight park office, set-up field, fences and paraglider slope
     {
       // Covenant College, on the brow 6 miles north-east: Carter Hall (the long white "castle on the mountain" with its towers) and the campus behind it
       const cx = X_COV,
@@ -2072,51 +1566,29 @@
       box(cx, cz, 150, 18, 26, 'Carter Hall', 0, stone);
       for (const dx of [-75, -25, 25, 75]) {
         box(cx + dx, cz, 12, 30, 12, 'Carter Hall tower', 0, stone);
-        const cap = new THREE.Mesh(new THREE.ConeGeometry(8.5, 9, 4), mat(roofC));
-        cap.rotation.y = Math.PI / 4;
-        cap.position.set(cx + dx, gridH(cx + dx, cz) + 34, cz);
-        add(cap, true);
+        put(new THREE.ConeGeometry(8.5, 9, 4), mat(roofC), cx + dx, gridH(cx + dx, cz) + 34, cz).rotation.y = Math.PI / 4;
       }
-      [
-        [-140, 120, 60, 12, 30],
-        [10, 150, 70, 14, 34],
-        [150, 110, 50, 12, 28],
-        [-60, 240, 80, 10, 30],
-        [110, 260, 46, 16, 46],
-        [-190, 300, 40, 9, 24]
-      ].forEach(([dx, dz, w, h, d], i) => box(cx + dx, cz + dz, w, h, d, 'Covenant College', 0, i % 2 ? 0xd8cbb4 : 0xc9b79b));
-      const ch = new THREE.Mesh(new THREE.ConeGeometry(4, 22, 6), mat(0xf2f0ea));
-      ch.position.set(cx + 110, gridH(cx + 110, cz + 260) + 27, cz + 260);
-      add(ch, true); // the chapel spire
+      points('-140,120,60,12,30 10,150,70,14,34 150,110,50,12,28 -60,240,80,10,30 110,260,46,16,46 -190,300,40,9,24').forEach(
+        ([dx, dz, w, h, d], i) => box(cx + dx, cz + dz, w, h, d, 'Covenant College', 0, i % 2 ? 0xd8cbb4 : 0xc9b79b)
+      );
+      put(new THREE.ConeGeometry(4, 22, 6), mat(0xf2f0ea), cx + 110, gridH(cx + 110, cz + 260) + 27, cz + 260); // the chapel spire
     }
     {
       // Point Park on the northern tip: the stone gate and the tall granite column of the peace memorial at the point
       const px = X_END,
         pz = rimZ(px) + 170,
         g = gridH(px, pz);
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(9, 11, 6, 16), mat(0xbdb8ad));
-      base.position.set(px, g + 3, pz);
-      add(base, true);
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.6, 28, 14), mat(0xd3cfc6));
-      col.position.set(px, g + 20, pz);
-      add(col, true);
-      const top = new THREE.Mesh(new THREE.SphereGeometry(3, 10, 8), mat(0xc2bdb2));
-      top.position.set(px, g + 35, pz);
-      add(top, true);
+      put(new THREE.CylinderGeometry(9, 11, 6, 16), mat(0xbdb8ad), px, g + 3, pz);
+      put(new THREE.CylinderGeometry(2.2, 2.6, 28, 14), mat(0xd3cfc6), px, g + 20, pz);
+      put(new THREE.SphereGeometry(3, 10, 8), mat(0xc2bdb2), px, g + 35, pz);
       addBox(px, pz, 6, 6, g - 2, g + 36, 0, 'peace memorial');
       box(px - 40, pz + 420, 30, 9, 10, 'Point Park gate', 0, 0xa9a196);
     }
-    // the flight park round the LZ, the creek, Creek Rd and New England Rd (lookout-lz.js; was one hangar and a lane)
-    LZL.build({ THREE, add, addBox: api.addBox, gridH, lzXZ, TH, mat, LZY });
+    // the flight park round the LZ, the creek, Creek Rd and New England Rd (lookout-lz.js)
+    LZL.build(api, lzXZ, TH);
 
     // Houses: top of the ridge, slope/foothills, Burkhalter Gap Rd, Sand Mountain side of the LZ, resort cabins.
-    const all = [],
-      mk = (x, z, rot, wood, big) => {
-        const y = gridH(x, z);
-        if (all.some(h => Math.hypot(h.x - x, h.z - z) < 24)) return false;
-        all.push({ x, y, z, w: (big ? 10 : 8) + rand() * 5, d: (big ? 11 : 9) + rand() * 6, h: 5 + rand() * 3, rot, wood });
-        return true;
-      };
+    const { all, put: mk } = houseList();
     let n = 0;
     for (let k = 0; k < 900 && n < 120; k++) {
       // brow, both sides of Scenic Hwy
@@ -2126,10 +1598,7 @@
       if (api.slopeAt(x, z) < 0.2 && mk(x, z, Math.atan2(10, rimZ(x + 5) - rimZ(x - 5)), rand() < 0.4, true)) n++;
     }
     // no houses on the brow by launch or left of the office (the draws above are kept, so the rest stay where they were)
-    for (let i = all.length - 1; i >= 0; i--) {
-      const h = all[i];
-      if (h.x > -480 && h.x < 330 && h.z < roadZ0(h.x) + 110) all.splice(i, 1);
-    }
+    dropHouses(all, h => h.x > -480 && h.x < 330 && h.z < roadZ0(h.x) + 110);
     for (const h of all) h.brow = true; // (re-laid below, after every seeded draw)
     LAUNCH_HOUSES = all;
     n = 0;
@@ -2162,72 +1631,25 @@
       mk(q.x, q.z, Math.atan2(LX, LZv), rand() < 0.4, false);
     }
 
-    // Roads: Scenic Hwy, Burkhalter Gap Rd, and a lane along the Sand Mountain side of the LZ.
-    const ribbon = (pts, w, hex) => {
-      const pos = [],
-        idx = [];
-      pts.forEach((p, i) => {
-        pos.push(
-          p.x - (p.nx * w) / 2,
-          gridH(p.x - (p.nx * w) / 2, p.z - (p.nz * w) / 2) + 0.35,
-          p.z - (p.nz * w) / 2,
-          p.x + (p.nx * w) / 2,
-          gridH(p.x + (p.nx * w) / 2, p.z + (p.nz * w) / 2) + 0.35,
-          p.z + (p.nz * w) / 2
-        );
-        if (i) {
-          const a = (i - 1) * 2;
-          idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-        }
-      });
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      add(new THREE.Mesh(g, mat(hex, { side: THREE.DoubleSide })), false, true);
-    };
-    const hw = [],
-      bg = [],
-      lane = [];
+    // Roads: Scenic Hwy and Burkhalter Gap Rd (Creek Rd and New England Rd: lookout-lz.js)
+    const hw = [];
     for (let i = 0; i <= 170; i++) {
       const x = -1700 + (3400 * i) / 170;
       hw.push({ x, z: roadZ(x), nx: 0, nz: 1 });
     }
-    for (let s = 0; s <= BG.length; s += 7) {
-      const p = BG.atS(s);
-      bg.push({ x: p.x, z: p.z, nx: -p.tz, nz: p.tx });
-    }
-    ribbon(hw, 7, 0x4d4f53);
-    ribbon(bg, 6, 0x5a5a5c); // (the LZ lane is Creek Rd now, lookout-lz.js)
+    const nearRoad = hex => mat(hex, { side: THREE.DoubleSide });
+    road(hw, 7, nearRoad(0x4d4f53), draped(0.35));
+    road(pathPoints(BG, 7), 6, nearRoad(0x5a5a5c), draped(0.35));
 
     /* ---- The country beyond the flying site  ---- */
     const H = api.sampleH; // the drawn ground (the 40 m ridge strip and the far terrain are coarser than the exact height)
     const farRibbon = (pts, w, hex, lift) => {
       // a road on the coarse ground: sits a little higher, drawn over the terrain
       if (pts.length < 2) return;
-      const pos = [],
-        idx = [];
-      pts.forEach((p, i) => {
-        const ax = p.x - (p.nx * w) / 2,
-          az = p.z - (p.nz * w) / 2,
-          bx = p.x + (p.nx * w) / 2,
-          bz = p.z + (p.nz * w) / 2,
-          y = Math.max(H(ax, az), H(bx, bz), H(p.x, p.z)) + lift;
-        pos.push(ax, y, az, bx, y, bz);
-        if (i) {
-          const a = (i - 1) * 2;
-          idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-        }
+      road(pts, w, mat(hex, { side: THREE.DoubleSide, ...decal(-3) }), (p, ax, az, bx, bz) => {
+        const y = Math.max(H(ax, az), H(bx, bz), H(p.x, p.z)) + lift;
+        return [y, y];
       });
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-      g.setIndex(idx);
-      g.computeVertexNormals();
-      add(
-        new THREE.Mesh(g, mat(hex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })),
-        false,
-        true
-      );
     };
     const withNormals = pts =>
       pts.map((p, i) => {
@@ -2277,28 +1699,10 @@
     }
     // I-59 down Lookout Valley and I-24 on to Chattanooga, traced from the satellite land cover (real [a, c]).
     {
-      const I59 = [
-        [-16500, -350],
-        [-14500, -2250],
-        [-12500, -3000],
-        [-9000, -3875],
-        [-6500, -4000],
-        [-4000, -4125],
-        [-1500, -4075],
-        [250, -3950],
-        [1500, -4875],
-        [2250, -5125],
-        [4250, -4675],
-        [7000, -4375],
-        [7500, -3000],
-        [8500, -2200],
-        [9500, -2000],
-        [11000, -1625]
-      ];
-      const path = U.makePath(
-          I59.map(([a, c]) => [a, c]),
-          40
-        ),
+      const I59 = points(`
+        -16500,-350 -14500,-2250 -12500,-3000 -9000,-3875 -6500,-4000 -4000,-4125 -1500,-4075 250,-3950 1500,-4875 2250,-5125
+        4250,-4675 7000,-4375 7500,-3000 8500,-2200 9500,-2000 11000,-1625`);
+      const path = U.makePath(I59, 40),
         pts = [];
       for (let q = 0; q <= path.length; q += 40) {
         const p = path.atS(q),
@@ -2308,12 +1712,7 @@
       }
       const P = withNormals(pts);
       farRibbon(P, 24, 0x5b5c5f, 1.5);
-      farRibbon(
-        P.map(p => ({ x: p.x, z: p.z, nx: p.nx, nz: p.nz })),
-        2,
-        0xd8d4c4,
-        1.7
-      ); // the median
+      farRibbon(P, 2, 0xd8d4c4, 1.7); // the median
     }
     // Towns, neighbourhoods and farmsteads where the land cover is built up (Trenton, the Lookout Valley farms, homes on the plateau).
     {
@@ -2332,17 +1731,11 @@
     // Sand Mountain: chicken houses (long, low, pale tin-roofed barns, the hallmark of the mountain) and farmhouses in its fields, a road
     // along the top, the radio masts at its north end.
     {
-      const sandZ = x => {
-        const a = aOf(x),
-          cb = browC(a),
-          sc = sandC(a);
-        return rimZ(x) - SAND_K * (cb - sc);
-      }; // its brow
       const cv = [0, 0, 0, 0],
         barns = [];
       for (let k = 0; k < 4000 && barns.length < 170; k++) {
         const x = lerp(OX(-11800), OX(9000), rand()),
-          z = sandZ(x) - 300 - rand() * 7000;
+          z = sandBrowZ(x) - 300 - rand() * 7000;
         if (z < -16500) continue;
         coverAt(x, z, cv);
         if (cv[1] < 0.8 || api.slopeAt(x, z) > 0.12) continue;
@@ -2392,7 +1785,7 @@
       }
       // the road along the top of the mountain, about a mile back from its brow
       const top = [];
-      for (let x = OX(-11900); x <= OX(9000); x += 40) top.push({ x, z: sandZ(x) - 1600 - 250 * Math.sin(x / 1900) });
+      for (let x = OX(-11900); x <= OX(9000); x += 40) top.push({ x, z: sandBrowZ(x) - 1600 - 250 * Math.sin(x / 1900) });
       farRibbon(withNormals(top), 6, 0x55565a, 1.2);
       // GA-136 climbs from I-59 at Trenton up the face onto the mountain
       const t0 = xOfA(-4000),
@@ -2400,7 +1793,7 @@
       for (let k = 0; k <= 60; k++) {
         const f = k / 60,
           x = t0 - 600 * Math.sin(f * 3) - 200 * f,
-          z = lerp(gameZ(-4000, -4125), sandZ(t0) - 1600, f);
+          z = lerp(gameZ(-4000, -4125), sandBrowZ(t0) - 1600, f);
         climb.push({ x, z });
       }
       farRibbon(withNormals(climb), 6, 0x55565a, 1.2);
@@ -2410,23 +1803,26 @@
         [OX(4300), 120],
         [OX(5200), 170]
       ]) {
-        const z = sandZ(x) - 120,
+        const z = sandBrowZ(x) - 120,
           g = H(x, z),
           seg = 6;
         for (let i = 0; i < seg; i++) {
-          const m = new THREE.Mesh(new THREE.CylinderGeometry(0.9 - i * 0.1, 1.2 - i * 0.1, hm / seg, 4), mat(i % 2 ? 0xf2f2f2 : 0xc8322a));
-          m.position.set(x, g + ((i + 0.5) * hm) / seg, z);
-          add(m, true);
+          put(
+            new THREE.CylinderGeometry(0.9 - i * 0.1, 1.2 - i * 0.1, hm / seg, 4),
+            mat(i % 2 ? 0xf2f2f2 : 0xc8322a),
+            x,
+            g + ((i + 0.5) * hm) / seg,
+            z
+          );
         }
         addBox(x, z, 2, 2, g - 2, g + hm, 0, 'radio mast');
       }
     }
     const thermHouses = all.slice(); // (the house-clump thermals keep their old sources)
     {
-      // ("more trees and less houses on top of lookout. The houses should be individuals on the cliff side of the road and
-      // bigger and should be groups of houses on the non cliff side and smaller. Much more trees than houses"): the brow houses are re-laid
-      // from their own seed: one big house now and then between the brow and the road, small clusters of 3-5 back from the road.
-      for (let i = all.length - 1; i >= 0; i--) if (all[i].brow) all.splice(i, 1);
+      // The brow houses are re-laid from their own seed: one big house now and then between the brow and the road (the cliff side), small
+      // clusters of 3-5 back from the road, and many more trees than houses.
+      dropHouses(all, h => h.brow);
       const hr = U.makeRand(5151),
         clear = (x, z, d) => all.every(h => Math.hypot(h.x - x, h.z - z) > d);
       const put = (x, z, big) => {
@@ -2460,19 +1856,19 @@
       }
     }
     if (RD) {
-      // real buildings (MAP DEV): inside the test box the seeded and brow houses give way to Overture footprints (ODbL, OpenStreetMap)
+      // real buildings: inside the detail sets the seeded and brow houses give way to Overture footprints (ODbL, OpenStreetMap)
       const inBox = h => {
         frame(h.x, h.z, _fr2);
         return rdW(_fr2[0], _fr2[1]) > 0.5;
       };
-      for (let i = all.length - 1; i >= 0; i--) if (inBox(all[i])) all.splice(i, 1);
+      dropHouses(all, inBox);
       const cab = cabins().list;
       for (const [a, c, w, d, rot, hh] of RDS.flatMap(S => S.D.bld)) {
         if (rdW(a, c) <= 0.5) continue;
         const p = realToGame(a, c),
           q = realToGame(a + Math.cos(rot) * 10, c + Math.sin(rot) * 10);
         const [hu, hv] = lzUV(p.x, p.z);
-        if (LZL.zoneK(hu, hv) > 0.2) continue; // the LZ keeps the layout from the owner's photo
+        if (LZL.zoneK(hu, hv) > 0.2) continue; // the LZ keeps the layout from the photo
         if (cab.some(k => Math.hypot(k.x - p.x, k.z - p.z) < 14)) continue; // the cabins along Burkhalter Gap Rd stay as placed
         // Carter Hall's campus and Point Park keep their hand-built landmarks
         if (Math.hypot(p.x - X_COV, p.z - rimZ(X_COV) - 200) < 330 || Math.hypot(p.x - X_END, p.z - rimZ(X_END) - 300) < 350) continue;
@@ -2493,10 +1889,7 @@
     }
     {
       // the LZ area's houses come from the photo (lookout-lz.js): the seeded ones that fell there are taken out, after every draw
-      for (let i = all.length - 1; i >= 0; i--) {
-        const [hu, hv] = lzUV(all[i].x, all[i].z);
-        if (LZL.zoneK(hu, hv) > 0.2) all.splice(i, 1);
-      }
+      dropHouses(all, h => LZL.zoneK(...lzUV(h.x, h.z)) > 0.2);
       for (const h of LZL.houses(lzXZ, TH, gridH)) all.push(h);
     }
     {
@@ -2515,162 +1908,40 @@
           d: c.kind === 't' ? 7 : c.kind === 'h' ? 5 : 9,
           h: c.kind === 't' ? 3 : 3.8
         });
-        if (lift) {
-          const m = new THREE.Mesh(new THREE.BoxGeometry(1.2, lift + 1, 1.2), trunk);
-          m.position.set(c.x, y + lift / 2 - 0.5, c.z);
-          add(m, true);
-        }
+        if (lift) put(new THREE.BoxGeometry(1.2, lift + 1, 1.2), trunk, c.x, y + lift / 2 - 0.5, c.z);
       }
     }
-    for (let i = all.length - 1; i >= 0; i--) {
-      //  no house may sit on a road: New England Rd, Creek Rd and Burkhalter Gap Rd (after every draw, so the rest stay put)
-      const h = all[i],
-        r = Math.hypot(h.w, h.d) / 2 + 1,
-        [hu, hv] = lzUV(h.x, h.z);
-      if (roadDist(h.x, h.z)[0] < 3 + r || LZL.roadNear(hu, hv, r)) all.splice(i, 1);
-    }
+    // no house may sit on a road: New England Rd, Creek Rd and Burkhalter Gap Rd (after every draw, so the rest stay put)
+    dropHouses(all, h => {
+      const r = Math.hypot(h.w, h.d) / 2 + 1;
+      return roadDist(h.x, h.z)[0] < 3 + r || LZL.roadNear(...lzUV(h.x, h.z), r);
+    });
     api.chalets(all, 0x4a4a4e);
-    if (RDS.some(S => S.D.pow && S.D.pow.length)) {
-      // power lines (MAP DEV, Overture / OpenStreetMap; none since: "Remove powrlines"): wires on poles, a pole every ~110 m (transmission)
-      // or ~55 m (distribution)
-      const poleMat = new THREE.MeshLambertMaterial({ color: lin(0x6b5a46) }),
-        steel = new THREE.MeshLambertMaterial({ color: lin(0x8a8f96) }),
-        poles = [];
-      for (const ln of RDS.flatMap(S => S.D.pow || [])) {
-        const big = ln.k === 'power_line',
-          gap = big ? 110 : 55,
-          ph = big ? 22 : 11,
-          P = ln.p,
-          pts = [];
-        let next = 0; // distance along the line to the next pole, carried across the line's own vertices
-        for (let i = 0; i < P.length - 2; i += 2) {
-          const a0 = P[i],
-            c0 = P[i + 1],
-            a1 = P[i + 2],
-            c1 = P[i + 3],
-            L = Math.hypot(a1 - a0, c1 - c0);
-          for (; next < L; next += gap) pts.push([lerp(a0, a1, next / L), lerp(c0, c1, next / L)]);
-          next -= L;
-        }
-        pts.push([P[P.length - 2], P[P.length - 1]]);
-        const anchors = [];
-        for (const [a, c] of pts) {
-          if (rdW(a, c) <= 0.2) {
-            if (anchors.length > 1) {
-              addWire(anchors, big);
-            }
-            anchors.length = 0;
-            continue;
-          }
-          const g = realToGame(a, c),
-            y = gridH(g.x, g.z);
-          anchors.push({ x: g.x, y: y + ph, z: g.z });
-          poles.push([g.x, y, g.z, ph, big]);
-        }
-        if (anchors.length > 1) addWire(anchors, big);
-      }
-      function addWire(anchors, big) {
-        api.addCable({
-          anchors: anchors.slice(),
-          sags: anchors.map(() => 0.025),
-          offsets: big ? [-3.2, 0, 3.2] : [0],
-          minClear: 5,
-          cabins: [],
-          cabin: { color: 0x888888, w: 1, h: 1, d: 1, hang: 1 },
-          mode: 'loop',
-          speed: 0
-        });
-      }
-      const geo = new THREE.CylinderGeometry(0.18, 0.28, 1, 5);
-      geo.translate(0, 0.5, 0);
-      const im = new THREE.InstancedMesh(geo, poleMat, poles.length),
-        arm = new THREE.InstancedMesh(new THREE.BoxGeometry(8, 0.3, 0.3), steel, poles.length);
-      const m4 = new THREE.Matrix4();
-      poles.forEach(([x, y, z, h, big], i) => {
-        m4.makeScale(big ? 2.2 : 1, h, big ? 2.2 : 1).setPosition(x, y - 0.5, z);
-        im.setMatrixAt(i, m4);
-        m4.makeScale(big ? 1 : 0.35, 1, 1).setPosition(x, y + h - 0.6, z);
-        arm.setMatrixAt(i, m4);
-      });
-      im.frustumCulled = arm.frustumCulled = false;
-      add(im, true);
-      add(arm);
+    // Bluffs: a band of pale sandstone cap rock where the ground breaks over along Sand Mountain's brow, so that the ridge reads as a clean
+    // line from far away. (Lookout's own brow has its rock face, see cliffK.)
+    const sandBrow = [];
+    for (let x = OX(-12000); x <= OX(6500); x += 15) {
+      const slope = sandBrowZ(x + 5) - sandBrowZ(x - 5),
+        l = Math.hypot(10, slope);
+      sandBrow.push({ x, z: sandBrowZ(x), nx: -slope / l, nz: 10 / l });
     }
-    // Bluffs: the pale sandstone cap rock along the whole west brow of Lookout (beyond the hand-built cliff) and along Sand Mountain's brow.
-    // A band of rock where the ground breaks over, so both ridges read as clean lines from far away.
-    {
-      const P = [],
-        Cc = [],
-        I = [],
-        cA2 = lin(0xa69a7c),
-        cB2 = lin(0x7c7462),
-        c3 = new THREE.Color();
-      const band = (pts, dirS) => {
-        // pts: [{x, z, nx, nz}] along the brow, (nx, nz) pointing out over the drop
-        let prev = -1;
-        for (const p of pts) {
-          const yTop = Math.max(H(p.x - p.nx * 10, p.z - p.nz * 10), H(p.x, p.z)) + 0.8,
-            yLow = H(p.x + p.nx * 45, p.z + p.nz * 45);
-          if (yTop - yLow < 16 || yTop < 330) {
-            prev = -1;
-            continue;
-          }
-          const ht = Math.min(22, (yTop - yLow) * 0.5),
-            b0 = P.length / 3,
-            t = vnoise(p.x * 0.01, p.z * 0.01) * 0.5 + 0.5;
-          for (let j = 0; j <= 3; j++) {
-            const f = j / 3,
-              o = 2 + f * 4 + 2 * vnoise(p.x * 0.05 + j, p.z * 0.05);
-            P.push(p.x + p.nx * o, yTop - f * ht, p.z + p.nz * o);
-            c3.copy(j % 2 ? cB2 : cA2).multiplyScalar(0.85 + 0.25 * t - 0.12 * f);
-            Cc.push(c3.r, c3.g, c3.b);
-          }
-          if (prev >= 0) for (let j = 0; j < 3; j++) I.push(prev + j, b0 + j, prev + j + 1, prev + j + 1, b0 + j, b0 + j + 1);
-          prev = b0;
-        }
-      };
-      // (the Lookout brow now has its cut-in rock face, see cliffK; the old pale bluff band is only drawn on Sand Mountain)
-      const Sb = [];
-      for (let x = OX(-12000); x <= OX(6500); x += 15) {
-        const a = aOf(x),
-          sz = rimZ(x) - SAND_K * (browC(a) - sandC(a)),
-          sz2 = (() => {
-            const a2 = aOf(x + 5),
-              a1 = aOf(x - 5);
-            return rimZ(x + 5) - SAND_K * (browC(a2) - sandC(a2)) - (rimZ(x - 5) - SAND_K * (browC(a1) - sandC(a1)));
-          })(),
-          l = Math.hypot(10, sz2);
-        Sb.push({ x, z: sz, nx: -sz2 / l, nz: 10 / l });
-      }
-      band(Sb);
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(Cc, 3));
-      g.setIndex(I);
-      g.computeVertexNormals();
-      add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, true);
-    }
+    rockBand(sandBrow, {
+      colors: [0xa69a7c, 0x7c7462],
+      back: 10,
+      front: 45,
+      lift: 0.8,
+      minDrop: 16,
+      minTop: 330,
+      height: 22,
+      share: 0.5,
+      out: 2,
+      lean: 4,
+      rough: 2,
+      noise: z => [z * 0.01, z * 0.05]
+    });
 
     {
       // Mown stripes across the LZ: ground texture with a known size helps judge height on the flare (8 m bands)
-      const cv = document.createElement('canvas');
-      cv.width = 256;
-      cv.height = 32;
-      const g = cv.getContext('2d');
-      if (g && g.fillRect) {
-        for (let i = 0; i < 16; i++) {
-          g.fillStyle = i % 2 ? 'rgba(255,255,230,0.20)' : 'rgba(10,40,0,0.16)';
-          g.fillRect(i * 16, 0, 16, 32);
-        }
-        for (let k = 0; k < 900; k++) {
-          g.fillStyle = Math.random() < 0.5 ? 'rgba(0,30,0,0.12)' : 'rgba(255,255,220,0.10)';
-          g.fillRect(Math.random() * 256, Math.random() * 32, 1 + Math.random() * 2, 1);
-        }
-      }
-      const tex = new THREE.CanvasTexture(cv);
-      tex.wrapS = THREE.RepeatWrapping;
-      tex.repeat.set(1, 1);
-      tex.anisotropy = 4;
       const lzG = LZL.fieldGeo(
         THREE,
         (u, v) => {
@@ -2679,135 +1950,53 @@
         },
         0
       ); // (follows the field's outline)
-      const lzP = new THREE.Mesh(
-        lzG,
-        new THREE.MeshLambertMaterial({
-          map: tex,
-          transparent: true,
-          depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -1,
-          polygonOffsetUnits: -1
-        })
-      );
+      const lzP = stripeOverlay(lzG, mowStripes());
       lzP.position.set(LZC.x, LZY + 0.03, LZC.z);
-      lzP.renderOrder = 1;
       add(lzP, false, true);
     }
     // Spot landing target near LZ center; windsock a little closer to the mountain.
-    // the outer ring is 50 ft across (7.62 m radius), the others scaled to match (were 13/9/5/2 m); ("bigger"): 1.5x, 75 ft across
-    [
-      [11.43, 0xf4f4f4],
-      [7.92, 0xd9382b],
-      [4.4, 0xf4f4f4],
-      [1.76, 0xd9382b]
-    ].forEach(([rad, hex], i) => {
-      const d = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, 0.1, 48), mat(hex, onTop));
-      d.position.set(TGT.x, LZY + 0.06 + i * 0.03, TGT.z);
-      add(d, false, true);
-    });
-    const ws = lzXZ(-20, 45),
-      wg = gridH(ws.x, ws.z);
-    const SOCK_K = 1.5; // (half again as big)
-    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 11.5, 6), concrete);
-    pole.position.set(ws.x, wg + 5.75, ws.z);
-    add(pole, true);
-    /* The windsock: reads the ground wind at the LZ, as the glider will feel it there (SW.wind.ground: gusts and the LZ
-       rotor included). Standard sock: five orange/white bands; it stands straight out at 15 kt and lifts quickly in light air (half way up by ~5 kt).
-       Limp in calm air, the tip points the way the air is going (land facing the mouth), it swings and flutters in gusts. */
-    const sockTex = api.canvasTex(16, 128, (c, w, h) => {
-      for (let b = 0; b < 5; b++) {
-        c.fillStyle = b % 2 ? '#f6f6f2' : '#ff5a14';
-        c.fillRect(0, h - ((b + 1) * h) / 5, w, h / 5);
-      }
-    });
-    const sockGeo = new THREE.CylinderGeometry(0.32, 0.62, 4.6, 14, 5, true);
-    sockGeo.rotateX(Math.PI / 2);
-    sockGeo.translate(0, 0, 2.3); // mouth (wide) at the pole, tip downwind (+z)
-    const sock = new THREE.Mesh(sockGeo, new THREE.MeshLambertMaterial({ map: sockTex, side: THREE.DoubleSide }));
-    const hoop = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.04, 6, 18), concrete);
-    const sockPivot = new THREE.Group();
-    sockPivot.rotation.order = 'YXZ';
-    sockPivot.position.set(ws.x, wg + 11.1, ws.z);
-    sockPivot.scale.setScalar(SOCK_K);
-    sockPivot.add(sock, hoop);
-    add(sockPivot, true);
-    const wsk = {};
-    let sockT = 0,
-      sockYaw = null,
-      sockDroop = 1.4,
-      sockFill = 0;
-    api.onUpdate(dt => {
-      const W = SW.wind && SW.wind.ground ? SW.wind.ground(ws.x, wg + 11.1, ws.z, wsk) : { x: 0, z: 0, speed: 0 },
-        kt = W.speed * 1.944;
-      sockT += dt;
-      const k = Math.pow(clamp(kt / 15, 0, 1), 0.6),
-        ease = 1 - Math.exp(-dt * 2.5); // (the sock has a little inertia)
-      if (W.speed > 0.2) {
-        const y = Math.atan2(W.x, W.z);
-        if (sockYaw === null) sockYaw = y;
-        sockYaw += Math.atan2(Math.sin(y - sockYaw), Math.cos(y - sockYaw)) * ease;
-      }
-      sockFill += (k - sockFill) * ease;
-      sockDroop = (1 - sockFill) * 1.42; // ~81 deg below level when limp, level at 15 kt
-      sockPivot.rotation.y = (sockYaw || 0) + 0.09 * sockFill * Math.sin(sockT * (2 + 3 * sockFill)); // flutter: faster the more it fills
-      sockPivot.rotation.x = sockDroop + 0.05 * sockFill * Math.sin(sockT * 3.7 + 1);
-      sock.scale.set(lerp(0.6, 1, sockFill), lerp(0.6, 1, sockFill), lerp(0.85, 1, sockFill)); // a limp sock is collapsed
-    });
-    // (no scenery clouds: every cloud here sits on a working thermal )
+    targetRings([11.43, 7.92, 4.4, 1.76], TGT.x, LZY, TGT.z); // 75 ft across
+    const ws = lzXZ(-20, 45);
+    windsock(ws.x, ws.z, concrete);
+    // (every cumulus built here sits on a working thermal; the small clouds that are only to look at: src/world/cloud-detail.js)
 
-    // Lift: everything is small. Pockets have a strong core, a weak lift band out to their rim, then a ring of real sink just outside.
-    // Typical straight-line crossing of lift is a few seconds, so you cannot fly a heading in constant lift: you have to find a core and turn in it.
-    // thermRand(): the thermal layout's random numbers, 0..1. rollThermals() re-seeds it for every flight. Every draw has to stay in the
-    // same order: add new draws only at the end of rollThermals(), or every thermal after the change moves.
-    let thermRand = U.makeRand(2024);
-    const pocket = (d2, R, sink) => {
-      // lift (fraction of core strength) at squared distance d2 from the centre; positive out to R, sink from R to 2.2 R
-      const u2 = d2 / (R * R);
-      if (u2 >= 4.84) return 0;
-      if (u2 <= 1) return smooth(1, 0.45, Math.sqrt(u2)); // full strength in the core (inner ~45%), fading to nothing at the rim
-      const u = Math.sqrt(u2),
-        w = Math.sin((Math.PI * (u - 1)) / 1.2);
-      return -sink * w * w;
-    };
-    // Each pocket slowly builds, peaks and slowly fades (sin^2: no sudden starts or stops). In wind the floor goes away, so a drifting pocket has
-    // faded out completely before it re-forms back over its source (no jump). wsp = wind speed (m/s) at the pocket's height.
-    const life = (th, t, wsp) => {
-      const a = ((t + th.ph) % th.T) / th.T,
-        s = Math.sin(Math.PI * a),
-        fl = th.floor * smooth(1.5, 0.3, wsp || 0);
-      return fl + (1 - fl) * s * s;
-    };
-    /* One thermal pocket. The fields, and what changing them does:
-         x, z        where it stands, m (it drifts downwind from here as it ages)
-         radius      m: the lifting core; a ring of sink lies outside it, out to 2.2 x radius
-         strength    climb in the core, m/s, before the sun's heating (heatK) scales it
-         kind        'weak' | 'punch' | 'hot' | 'gen' | 'big': how its lift is shaped with height (see the lift code below)
-         sinkRing    how strong the sink ring is, as a fraction of the core's climb
-         cycleS      s: about half its life; it builds, peaks and fades over 2 x cycleS
-         floor       0..1: how much lift is left between cycles in calm air (wind takes the floor away)
-       The returned object keeps the short names the lift code reads (R, S, sink, T, ph). */
-    const thermal = ({ x, z, radius, strength, kind, sinkRing, cycleS, floor }) => ({
-      x,
-      z,
-      R: radius,
-      S: strength * heatK(x, z),
-      kind,
-      sink: sinkRing,
-      T: cycleS * 2,
-      ph: thermRand() * cycleS * 2,
-      floor
-    });
-    // 1) air right off launch: broad weak spots (~50 fpm) and tiny punchy pockets (500+ fpm), each ringed by sink. Columns that follow the ground.
-    /* Every flight rolls a new layout of the fixed-source thermals within the rules (the rules: docs/THERMALS.md).
-       The sources stay put (the foothill knobs, house clumps, the two little hills, the launch); where each pocket sits, how strong it is
-       and where it is in its cycle are new each time. */
-    const weak = [],
-      pockets = [],
-      therm = [],
-      big = [];
-    // Thermal sources on the foothill knobs: where each sits, how far out its pockets scatter (rad, m), how many pockets it gets (n),
-    // and their strength before the per-pocket spread (S, m/s). The construction hill is the strongest; the knobs further east are next.
+    buildLift(api, thermHouses);
+  }
+
+  /* ---- Lift (docs/PHYSICS.md): src/world/worlds/site-air.js has the machinery; here are Lookout's places, numbers and mix ----
+     Everything near the ground is small. Pockets have a strong core, a weak lift band out to their rim, then a ring of real sink just outside:
+     you cannot fly a heading in constant lift, you have to find a core and turn in it. */
+  const AIR = SW.siteAir;
+  function buildLift(api, thermHouses) {
+    const { gridH } = api,
+      { level, meanWind, windBox } = AIR;
+    // Low ground collects and heats the air that breaks away: 1 on the valley floor .. 0 on the mountain tops.
+    const lowK = (x, z) => 1 - smooth(0.12, 0.8, (gridH(x, z) - LZY) / (RIM - LZY));
+    const HEAT_REF = 0.9; // the average heat where thermals start (mostly wooded ridge and valley)
+    // A source on the valley floor gets up to +6%, one on the high ground down to -12%.
+    const heatK = (x, z) => clamp(1 + 0.5 * (sunHeat(x, z) / HEAT_REF - 1), 0.7, 1.25) * lerp(0.88, 1.06, lowK(x, z));
+    const air = AIR.make({
+        api,
+        seed: 2024,
+        sunDir: SW.worlds.lookout.sun,
+        cover: coverAt,
+        surface: (sunK, sum, total) => sunK * (sum / total),
+        heatK,
+        lowK,
+        leanS: (h, climb) => (0.3 * h) / climb,
+        // Mostly (4 in 5) the cloud thermals start out in the valley, the rest on the slope; then they drift up toward the ridge and with the wind.
+        cloudSpot: (o, h) => {
+          o.x = lerp(-2600, 2600, h(1));
+          o.z = h(7) < 0.8 ? lerp(RZ0 - 1350, RZ0 - 3600, h(2)) : lerp(RZ0 - 300, RZ0 - 1300, h(2));
+        },
+        cloudN: 6,
+        cloudGrow: [400, 1100]
+      }),
+      { rand, therm, big, thermal, col, cycle, inColumn, cloudGroup, sunHeat } = air;
+    const COL_TOP = CBASE + 120; // m: every column reaches cloud base; from there on its cloud carries the lift (cloud-air.js)
+
+    /* 1) Fixed sources: the foothill knobs (rad: how far out their pockets scatter, m; n: how many; S: strength, m/s; the construction hill is
+       the strongest, the knobs further east next) and the house clumps. */
     const hot = KNOBS.map((knob, i) => {
       const c = lzXZ(knob[0], -520 + 70 * Math.sin(knob[0] / 260));
       return {
@@ -2818,1449 +2007,455 @@
         S: i === CON ? 1 : i === 6 ? 0.9 : i >= 4 ? 0.82 : 0.55
       };
     });
-    const spaced = (x, z, d) => therm.every(q => Math.hypot(q.x - x, q.z - z) > (d || 80)); // pockets keep apart so one never runs into the next
-    const cells = new Map();
-    thermHouses.forEach(h => {
-      const k = Math.floor(h.x / 160) + ',' + Math.floor(h.z / 160),
-        c = cells.get(k) || { x: 0, z: 0, n: 0 };
-      c.x += h.x;
-      c.z += h.z;
-      c.n++;
-      cells.set(k, c);
-    });
-    const clumps = [...cells.values()]
-      .filter(c => c.n >= 3)
-      .sort((a, b) => b.n - a.n)
-      .slice(0, 16);
-    /* rollThermals(seed): a new layout of every thermal for one flight. The sources stay put; where each pocket sits, how strong it is and
-       where it is in its cycle are new each time (rules: docs/THERMALS.md). The parts run in this order and each draws from thermRand(),
-       so keep the order: add new draws only at the end. */
-    function rollThermals(seed) {
-      thermRand = U.makeRand(seed);
-      weak.length = pockets.length = therm.length = big.length = 0;
-      rollLaunchAir();
-      rollValleyThermals();
-      rollBigThermals();
-      rollRidgeFalseThermals();
-      rollCycles();
-      rollRoute(seed); // the open class route thermals (section 7 below), last so the draws above stay as they were
-      rollCabinThermals();
-      rollBumpThermals();
-      rollStreets(seed); // cloud streets (section 8), on their own random numbers
-    }
+    const clumps = air.houseClumps(thermHouses, 16);
+    const cloudVis = air.clouds.map(() => cloudGroup(14, 320, 260, 460, 130, 360, 0.6));
 
-    /* 1. Right off launch: broad weak spots (~50 fpm) and tiny punchy pockets (500+ fpm), each ringed by sink. */
-    function rollLaunchAir() {
-      for (let n = 0; n < 26; n++) {
-        const x = lerp(-700, 1000, thermRand()),
-          r = -30 + Math.pow(thermRand(), 1.4) * 560;
-        weak.push(
-          thermal({
-            x,
-            z: rimZ(x) - r,
-            radius: 24 + thermRand() * 12,
-            strength: 0.22 + thermRand() * 0.18,
-            kind: 'weak',
-            sinkRing: 0.7,
-            cycleS: 70 + thermRand() * 60,
-            floor: 0.35
-          })
-        );
-      }
-      for (let n = 0; n < 12; n++) {
-        const x = lerp(-500, 900, thermRand()),
-          r = 30 + thermRand() * 620;
-        pockets.push(
-          thermal({
-            x,
-            z: rimZ(x) - r,
-            radius: 9 + thermRand() * 3,
-            strength: 2.7 + thermRand() * 0.9,
-            kind: 'punch',
-            sinkRing: 0.4,
-            cycleS: 55 + thermRand() * 40,
-            floor: 0.55
-          })
-        );
-      }
-    }
-    /* 2. The valley: pockets clustered over the real sources (the red construction hill and the foothill knobs), house clumps and the two little hills. */
-    function rollValleyThermals() {
-      // 2) thermals in the valley: the red construction hill and the foothill row are the real sources, plus house clumps and the two little hills.
-      //    A cluster of small pockets over each source; each one drifts downwind as it ages, so a glider circling in one stays in it.
-      hot.forEach(src => {
-        // the foothill thermal on the same knob (within 250 m), if there is one: the pockets remember it (fh)
-        const nearestFh = fhTherms.reduce(
-            (best, f) => (Math.hypot(f.x - src.x, f.z - src.z) < Math.hypot(best.x - src.x, best.z - src.z) ? f : best),
-            fhTherms[0]
-          ),
-          sameKnob = nearestFh && Math.hypot(nearestFh.x - src.x, nearestFh.z - src.z) < 250;
-        for (let k = 0; k < src.n; k++) {
-          // a random spot within src.rad of the source, tried up to 40 times to keep 80 m from every other pocket
-          let angle,
-            dist,
-            tries = 0;
-          do {
-            angle = thermRand() * Math.PI * 2;
-            dist = Math.sqrt(thermRand()) * src.rad;
-          } while (!spaced(src.x + Math.cos(angle) * dist, src.z + Math.sin(angle) * dist) && ++tries < 40);
-          therm.push(
-            thermal({
-              x: src.x + Math.cos(angle) * dist,
-              z: src.z + Math.sin(angle) * dist,
-              radius: 27 + thermRand() * 7,
-              strength: src.S * (0.7 + 0.3 * thermRand()),
-              kind: 'hot',
-              sinkRing: 0.32,
-              cycleS: 85 + thermRand() * 60,
-              floor: 0.3
-            })
-          );
-          if (sameKnob) therm[therm.length - 1].fh = nearestFh;
-        }
-      });
-      // house clumps: c.x, c.z are summed positions of c.n houses (the clump's centre is c.x / c.n, c.z / c.n)
-      clumps.forEach(c => {
-        const belowLaunchK = 0.3 + 0.7 * smooth(500, 1100, Math.hypot(c.x / c.n, c.z / c.n - RZ0)); // clumps on the slope right below launch only trickle
-        for (let k = 0; k < 2; k++)
-          therm.push(
-            thermal({
-              x: c.x / c.n + (thermRand() - 0.5) * 120,
-              z: c.z / c.n + (thermRand() - 0.5) * 120,
-              radius: 24 + thermRand() * 7,
-              strength: (0.55 + 0.45 * thermRand()) * belowLaunchK,
-              kind: 'gen',
-              sinkRing: 0.3,
-              cycleS: 80 + thermRand() * 60,
-              floor: 0.25
-            })
-          );
-      });
-      HILLS.forEach(hill => {
-        for (let k = 0; k < 3; k++)
-          therm.push(
-            thermal({
-              x: hill.x + (thermRand() - 0.5) * 160,
-              z: hill.z + (thermRand() - 0.5) * 160,
-              radius: 25 + thermRand() * 7,
-              strength: 0.8 + 0.2 * thermRand(),
-              kind: 'gen',
-              sinkRing: 0.3,
-              cycleS: 90 + thermRand() * 50,
-              floor: 0.25
-            })
-          );
-      });
-    }
-    /* 3. The real ('big') thermals over the approach, the LZ, the brow and launch. */
-    function rollBigThermals() {
-      // 3) The real ('big') thermals over the approach: wide (120-160 m), broad smooth core, from ~10 m AGL (full by ~60 m), steady climbs.
-      //    Three on the slope coming down to the LZ, anywhere within half a mile either side of the LZ line and 300 m apart; two in the flat land
-      //    beside the LZ; two just off the brow anywhere within a mile of launch plus one close in on the ridge; one over launch (base 100 m over the brow).
-      const bigOK = (x, z, d) => big.every(q => Math.hypot(q.x - x, q.z - z) > d);
-      for (let n = 0, tries = 0; n < 3 && tries < 200; tries++) {
-        const x = (thermRand() - 0.5) * 1609,
-          f = 0.38 + 0.3 * thermRand(),
-          z = rimZ(x) - f * 1500;
-        if (!bigOK(x, z, 300)) continue;
-        big.push(
-          thermal({
-            x,
-            z,
-            radius: 120 + thermRand() * 30,
-            strength: 0.9 + 0.1 * thermRand(),
-            kind: 'big',
-            sinkRing: 0.25,
-            cycleS: 180 + thermRand() * 60,
-            floor: 0.65
-          })
-        );
-        n++;
-      }
-      for (let n = 0, tries = 0; n < 2 && tries < 200; tries++) {
-        const c = lzXZ((thermRand() - 0.5) * 1100, 180 + 160 * thermRand());
-        if (!bigOK(c.x, c.z, 350)) continue;
-        big.push(
-          thermal({
-            x: c.x,
-            z: c.z,
-            radius: 130 + thermRand() * 30,
-            strength: 0.9 + 0.1 * thermRand(),
-            kind: 'big',
-            sinkRing: 0.25,
-            cycleS: 180 + thermRand() * 60,
-            floor: 0.65
-          })
-        );
-        n++;
-      }
-      for (let n = 0, tries = 0; n < 2 && tries < 200; tries++) {
-        const x = (thermRand() < 0.5 ? -1 : 1) * (300 + thermRand() * 1300),
-          r = 130 + 70 * thermRand();
-        if (!bigOK(x, rimZ(x) - r, 400)) continue;
-        big.push(
-          thermal({
-            x,
-            z: rimZ(x) - r,
-            radius: 120 + thermRand() * 30,
-            strength: 0.9 + 0.1 * thermRand(),
-            kind: 'big',
-            sinkRing: 0.25,
-            cycleS: 180 + thermRand() * 60,
-            floor: 0.65
-          })
-        );
-        n++;
-      }
-      {
-        const x = (thermRand() < 0.5 ? -1 : 1) * (200 + thermRand() * 450),
-          r = 40 + 40 * thermRand();
-        big.push(
-          thermal({
-            x,
-            z: rimZ(x) - r,
-            radius: 120 + thermRand() * 30,
-            strength: 0.9 + 0.1 * thermRand(),
-            kind: 'big',
-            sinkRing: 0.25,
-            cycleS: 180 + thermRand() * 60,
-            floor: 0.65
-          })
-        );
-      } // close in, right on the ridge
-      {
-        const th = thermal({ x: 0, z: RZ0 - 40, radius: 130, strength: 1, kind: 'big', sinkRing: 0.2, cycleS: 200, floor: 0.75 });
-        th.y0 = RIM + 100;
-        big.push(th);
-      } // over launch: only reachable by riding the ridge lift up to it
-      therm.push(...big);
-    }
-    /* False thermals along the ridge and in Burkhalter Gap: small, punchy and short-lived. */
-    function rollRidgeFalseThermals() {
-      // False thermals along the ridge: three small punchy ones anywhere within a mile and a quarter of launch, and one in Burkhalter Gap.
-      for (let n = 0; n < 3; n++) {
-        const x = (thermRand() - 0.5) * 2 * 2000,
-          r = 90 + 50 * thermRand();
-        therm.push(
-          thermal({
-            x,
-            z: rimZ(x) - r,
-            radius: 16 + thermRand() * 4,
-            strength: 0.9,
-            kind: 'hot',
-            sinkRing: 0.45,
-            cycleS: 60 + thermRand() * 30,
-            floor: 0.5
-          })
-        );
-      }
-      therm.push(
-        thermal({
-          x: GAPX,
-          z: rimZ(GAPX) - 40,
-          radius: 22,
-          strength: 1,
-          kind: 'hot',
-          sinkRing: 0.45,
-          cycleS: 60 + thermRand() * 30,
-          floor: 0.5
-        })
-      );
-    }
-    /* New timings for the cycling thermals (clouds, ridge thermals, foothill thermals) and a new SALT for their pattern. */
-    function rollCycles() {
-      SALT = thermRand() * 1000; // the cycling thermals (cloud, ridge, foothill) get a new pattern too
-      clouds.forEach(c => {
-        c.T = 540 + thermRand() * 240;
-        c.ph = thermRand() * 780;
-      });
-      rtSlots.forEach(sl => {
-        sl.T = 600 + thermRand() * 240;
-        sl.ph = thermRand() * 900;
-      });
-      fhTherms.forEach(f => {
-        f.S = (3.6 + 1.0 * clamp((f.h - 9) / 90, 0, 1) * (0.6 + 0.4 * thermRand())) * f.hk;
-        f.R = 110 + 40 * thermRand();
-        f.T = 420 + 300 * thermRand();
-        f.ph = thermRand() * f.T;
-      });
-    }
-    /* House thermals over the Burkhalter Gap Rd cabins (drawn after the route so every earlier pocket stays where it was). */
-    function rollCabinThermals() {
-      // Burkhalter Gap Rd cabins: semi-reliable house thermals, a bit of lift there most of the time (floor 0.55),
-      // strongest over the southern log cabins. Drawn after everything else so every earlier pocket stays where it was.
-      cabins().groups.forEach(g => {
-        for (let k = 0; k < (g.S > 1 ? 3 : 2); k++)
-          therm.push(
-            thermal({
-              x: g.x + (thermRand() - 0.5) * 70,
-              z: g.z + (thermRand() - 0.5) * 70,
-              radius: 24 + thermRand() * 6,
-              strength: g.S * (0.85 + 0.15 * thermRand()),
-              kind: 'gen',
-              sinkRing: 0.3,
-              cycleS: 80 + thermRand() * 50,
-              floor: 0.55
-            })
-          );
-      });
-    }
-    /* House thermals off the two bumps. */
-    function rollBumpThermals() {
-      [HILLS[0], HILL_S].forEach(q => {
-        for (let k = 0; k < 2; k++)
-          therm.push(
-            thermal({
-              x: q.x + (thermRand() - 0.5) * 60,
-              z: q.z + (thermRand() - 0.5) * 60,
-              radius: 24 + thermRand() * 6,
-              strength: 0.9 + 0.1 * thermRand(),
-              kind: 'gen',
-              sinkRing: 0.3,
-              cycleS: 80 + thermRand() * 50,
-              floor: 0.55
-            })
-          );
-      }); // house thermals off the two bumps
-    }
-    let SALT = 0;
-    const bigCore = (d2, R) => {
-      const u = Math.sqrt(d2) / R;
-      return u <= 1 ? smooth(1, 0.7, u) : -Math.pow(Math.sin(Math.PI * Math.min(1, (u - 1) / 0.6)), 2);
-    }; // core full to 70% of R
-    const bigCap = y => (y >= CBASE ? 0 : lerp(1.6, 2.4, clamp((y - 207) / 410, 0, 1)) * smooth(CBASE, CBASE - 226, y)); // (to cloud base: was 1,676 m)
-    // 4) Cloud thermals: the strongest lift, under cumulus at ~5,000 ft. Each cloud forms over a trigger point, grows, drifts with
-    //    the wind and decays over 9-13 min; then a new one forms somewhere else. The column moves with the air at each height (so it leans downwind).
-    //    About a third are disconnected: only broken, unusable lift below 250-450 m AGL; the rest work from ~60 m AGL.
-    const CB = CBASE,
-      CL_DRIFT = 0.5,
-      ANA = 1.2,
-      anaDrift = () => ANA * [0.08, 0.6, 1, 1, 1][SW.wind ? SW.wind.level : 2], // upslope drift: almost none in calm air (they go nearly straight up)
-      hash = (a, b) => {
-        const v = Math.sin((a + SALT) * 127.1 + b * 311.7) * 43758.5453;
-        return v - Math.floor(v);
-      };
-    const shadowers = []; // every cumulus's shadow: { x, z, r, op }, drawn by the ground, canopy and tree shaders (src/render/cloud-shade.js)
-    const clouds = Array.from({ length: 6 }, (_, i) => ({ i, T: 540 + thermRand() * 240, ph: thermRand() * 780, st: {} })); // 9-13 min a cycle
-    function cloudState(c, t) {
-      // where and how strong the cloud's current cycle is
-      const tt = t + c.ph,
-        k = Math.floor(tt / c.T),
-        age = tt - k * c.T,
-        h = j => hash(c.i * 7.3 + j, k),
-        o = c.st;
-      // Mostly (4 in 5) they start out in the valley, the rest on the slope; then they drift up toward the ridge (upslope flow, ANA m/s) plus with the wind.
-      o.x = lerp(-2600, 2600, h(1));
-      o.z = h(7) < 0.8 ? lerp(RZ0 - 1350, RZ0 - 3600, h(2)) : lerp(RZ0 - 300, RZ0 - 1300, h(2));
-      o.age = age;
-      o.a = age / c.T;
-      // The column forms from the ground up (its top climbs to cloud base over the first 35% of the cycle) and dies from the ground up
-      // (its bottom climbs to cloud base over the last 35%). The cloud is there while the column reaches it.
-      o.top = smooth(0, 0.35, o.a);
-      o.bot = smooth(0.65, 1, o.a);
-      o.f = smooth(0.3, 0.42, o.a) * smooth(1, 0.9, o.a);
-      o.S0 = 0.75 + 0.25 * Math.sin(Math.PI * o.a);
-      if (o.kc !== k || o.salt !== SALT) {
-        o.kc = k;
-        o.salt = SALT;
-        o.hk = heatK(o.x, o.z);
-      } // sun heating at the trigger
-      o.S = (3.3 + 0.9 * h(3)) * o.hk;
-      o.R = 170 + 60 * h(4);
-      o.dis = h(5) < 0.35;
-      o.yU = o.dis ? 250 + 200 * h(6) : 60;
-      o.k = k;
-      return o;
-    }
-    const cwm = { x: 0, z: 0, speed: 0 };
-    clouds.forEach(c => {
-      // the cloud you see: a cluster of soft sprites at cloud base that swells and fades with the thermal under it
-      c.grp = new THREE.Group();
-      c.mat = new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false });
-      c.mat.color.setScalar(1.3); // no fog and extra bright: you can see them from launch
-      for (let j = 0; j < 14; j++) {
-        const sp = new THREE.Sprite(c.mat),
-          sz = 320 + thermRand() * 260;
-        sp.scale.set(sz, sz * 0.6, 1);
-        sp.position.set((thermRand() - 0.5) * 460, (thermRand() - 0.1) * 130, (thermRand() - 0.5) * 360);
-        c.grp.add(sp);
-      } // bigger and puffier: easy to spot from launch
-      add(c.grp);
-      // Its shadow on the ground: a soft dark patch draped over the terrain (a small grid whose points follow the ground), cast along the sun.
-      mkShadow(c);
-    });
-    // Cloud shadows (much more visible): a dark patch with a solid middle and a soft, lumpy edge, on every cumulus.
-    function mkShadow(c) {
-      c.cs = { x: 0, z: 0, r: 1, op: 0 };
-      shadowers.push(c.cs);
-      c.sh = {
-        set visible(v) {
-          if (!v) c.cs.op = 0;
-        }
-      };
-    }
-    function castShadow(c, cx, cy, cz, size, op) {
-      // the cloud at (cx, cy, cz), followed down the sun's rays to the ground
-      if (op <= 0.005 || !SW.FEAT.cloudShadows) {
-        c.cs.op = 0;
-        return;
-      } // (no cloud shadows on the phone: skip the ground lookup)
-      const g0 = gridH(cx, cz),
-        up = (cy - g0) / SUNV[1];
-      c.cs.x = cx - SUNV[0] * up;
-      c.cs.z = cz - SUNV[2] * up;
-      c.cs.r = size * 0.5;
-      c.cs.op = op;
-    }
-    const SUNV = (() => {
-      const v = SW.worlds.lookout.sun;
-      const l = Math.hypot(v[0], v[1], v[2]);
-      return [v[0] / l, v[1] / l, v[2] / l];
-    })();
-    // Sun heating: how hard the sun bakes the ground at (x, z), ~1 for flat open-ish ground. Slopes turned to the sun get more
-    // (the sun hits them square), slopes turned away less; open fields and towns heat best, woods less, water hardly at all. Every thermal's
-    // strength is tuned by the heat at its source (heatK), and the thermals that can wander pick the hotter spots.
-    const hcv = [0, 0, 0, 0];
-    function sunHeat(x, z) {
-      const e = 12,
-        gx = (gridH(x + e, z) - gridH(x - e, z)) / (2 * e),
-        gz = (gridH(x, z + e) - gridH(x, z - e)) / (2 * e);
-      const ins = clamp((-gx * SUNV[0] + SUNV[1] - gz * SUNV[2]) / Math.sqrt(1 + gx * gx + gz * gz) / SUNV[1], 0.3, 1.6); // vs flat ground
-      coverAt(x, z, hcv);
-      const tot = hcv[0] + hcv[1] + hcv[2] + hcv[3] || 1;
-      const surf = (0.85 * hcv[0] + 1.1 * hcv[1] + 1.2 * hcv[2] + 0.2 * hcv[3]) / tot;
-      return ins * surf;
-    }
-    const HEAT_REF = 0.9; // the average heat where thermals start (mostly wooded ridge and valley), so on average the lift is as strong as before
-    // Valleys ("thermals should in general generate in the valleys"): the low ground collects and heats the air that
-    // breaks away, so a source on the valley floor gets up to +6%, one on the high ground (mountain tops, Sand Mountain's plateau) down to -12%,
-    // and the thermals that pick their spot (route best()) lean toward low ground.
-    const lowK = (x, z) => 1 - smooth(0.12, 0.8, (gridH(x, z) - LZY) / (RIM - LZY)); // 1 on the valley floor .. 0 on the mountain tops
-    const heatK = (x, z) => clamp(1 + 0.5 * (sunHeat(x, z) / HEAT_REF - 1), 0.7, 1.25) * lerp(0.88, 1.06, lowK(x, z)); // a tune, not a rewrite
-    api.onUpdate(() => {
-      const t = SW.wind ? SW.wind.t : 0,
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(CB, cwm) : cwm;
-      for (const c of clouds) {
-        const o = cloudState(c, t),
-          cx = o.x + Vm.x * o.age * CL_DRIFT,
-          cz = o.z + (Vm.z * CL_DRIFT + anaDrift()) * o.age,
-          sc = 0.5 + 0.5 * o.f;
-        c.grp.position.set(cx, CLOUD_Y, cz);
-        c.grp.scale.setScalar(sc);
-        c.mat.opacity = smooth(0, 0.25, o.f);
-        castShadow(c, cx, CLOUD_Y, cz, 620 * sc, smooth(0, 0.35, o.f));
-      }
-    });
-    const cwl = { x: 0, z: 0, speed: 0 };
-    function cloudLift(P, t, agl) {
-      let L = 0;
-      const gnd = P.y - agl,
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(P.y, cwl) : cwl;
-      const top = smooth(CB + 80, CB - 60, P.y) * lerp(0.75, 1, smooth(400, 1100, P.y)); // (to base: the engine fades it out under the cloud)
-      if (top <= 0) return 0;
-      for (const c of clouds) {
-        const o = cloudState(c, t);
-        if (o.top <= 0 || o.bot >= 1) continue;
-        const cx = o.x + Vm.x * o.age * CL_DRIFT,
-          cz = o.z + (Vm.z * CL_DRIFT + anaDrift()) * o.age,
-          dx = P.x - cx,
-          dz = P.z - cz,
-          d2 = dx * dx + dz * dz;
-        if (d2 > 2.56 * o.R * o.R) continue;
-        const u = Math.sqrt(d2) / o.R,
-          core = u <= 1 ? smooth(1, 0.55, u) : -0.25 * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
-        // disconnected: broken and weak down low
-        const low = o.dis ? lerp(0.15 * (0.5 + 0.5 * Math.sin(t * 1.7 + c.i * 3)), 1, smooth(o.yU, o.yU + 100, agl)) : smooth(20, 90, agl);
-        const yt = gnd + (CB + 60 - gnd) * o.top,
-          yb = gnd + (CB + 60 - gnd) * o.bot - 30; // the live part of the column, between its bottom and its top
-        L += o.S * o.S0 * core * low * top * smooth(yb - 40, yb + 40, P.y) * smooth(yt + 40, yt - 60, P.y);
-      }
-      return L;
-    }
-    // 5) Ridge thermals: there are always (at least) two along the ridge, each in a random spot up to a mile either side
-    //    of launch. They start on the slope below the brow, come up through the ridge lift (flying the ridge you hit a band of harder lift:
-    //    that's the thermal) and go on up to ~6,000 ft, leaning downwind with height and topped by a cumulus you can see from launch.
-    //    More of them in Weak and Medium wind, where the wind does not break them up; in High they are fewer-per-slot strong and ragged.
-    // Each slot runs two staggered instances (each lives 70% of the slot's cycle: the next one is full grown before the last one fades), so
-    // a slot is never empty.
-    const RT_TOP = CBASE + 120,
-      RT_N = [2, 3, 4, 2, 2],
+    /* 2) Ridge thermals: always at least two along the ridge, each in a random spot up to a mile either side of launch. They start on the slope
+       below the brow, come up through the ridge lift and lean downwind under a cumulus you can see from launch. By wind level: RT_N slots, RT_K
+       strength. High wind tears at them. */
+    const RT_N = [2, 3, 4, 2, 2],
       RT_K = [0.85, 1, 1.15, 0.75, 0.6],
-      RT_MILE = 1609;
-    const rtSlots = Array.from({ length: 4 }, (_, i) => ({ i, T: 600 + thermRand() * 240, ph: thermRand() * 900, inst: [{}, {}] }));
-    const rtWl = () => (SW.wind ? SW.wind.level : 2);
-    function rtState(sl, j, t) {
-      // instance j (0/1) of slot sl: position, size, life (0..1) and how far up its column has grown
-      const o = sl.inst[j],
-        tt = t + sl.ph + j * sl.T * 0.5,
-        k = Math.floor(tt / sl.T),
-        a = (tt - k * sl.T) / sl.T,
-        h = q => hash(sl.i * 13.1 + j * 5.7 + q, k);
-      o.a = a;
-      o.k = k;
-      o.on = a < 0.7;
-      o.life = smooth(0, 0.1, a) * smooth(0.7, 0.6, a); // builds over ~1 min, holds, fades over ~1 min
-      o.top = smooth(0, 0.14, a);
-      o.bot = smooth(0.6, 0.7, a); // forms from the ground up, ends from the ground up
-      if (o.kc !== k || o.salt !== SALT) {
-        // a new cycle: the sun picks the hottest of three spots on the slope (cached for the cycle)
-        o.kc = k;
-        o.salt = SALT;
-        let bv = -1;
-        for (let q = 0; q < 3; q++) {
-          const x = lerp(-RT_MILE, RT_MILE, h(1 + 10 * q)),
-            r = 50 + 170 * h(2 + 10 * q),
-            z = rimZ(x) - r,
-            v = sunHeat(x, z) + 0.25 * h(8 + 10 * q);
-          if (v > bv) {
-            bv = v;
-            o.x = x;
-            o.r = r;
-            o.z = z;
-          }
-        }
-        o.g0 = gridH(o.x, o.z);
-        o.hk = heatK(o.x, o.z);
-      }
-      o.S = (2.7 + 0.8 * h(3)) * o.hk;
-      o.R = 85 + 45 * h(4);
-      o.age = a * sl.T;
-      return o;
-    }
-    const rtw = { x: 0, z: 0, speed: 0 };
-    const rtLean = (o, y, Vm) => {
-      const f = (0.3 * Math.max(0, y - o.g0)) / 2.5;
-      return [o.x + Vm.x * f, o.z + Vm.z * f];
-    }; // the column leans downwind with height
+      ridge = air.ridgeSlots(4, -1609, 1609, rimZ);
+    const eachRidge = (t, fn) => {
+      const n = RT_N[level()];
+      for (let s = 0; s < n; s++) for (let j = 0; j < 2; j++) fn(ridge.state(ridge.slots[s], j, t), s, j);
+    };
+    const ridgeWind = windBox();
     function ridgeThermLift(P, t, agl) {
-      if (P.y > RT_TOP || agl < 8) return 0;
-      const wl = rtWl(),
-        n = RT_N[wl],
-        K = RT_K[wl],
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(P.y, rtw) : rtw;
-      const capY = smooth(8, 50, agl) * smooth(RT_TOP, RT_TOP - 200, P.y);
+      if (P.y > COL_TOP || agl < 8) return 0;
+      const wl = level(),
+        Vm = meanWind(P.y, ridgeWind),
+        capY = smooth(8, 50, agl) * smooth(COL_TOP, COL_TOP - 200, P.y);
       let L = 0;
-      for (let s = 0; s < n; s++)
-        for (let j = 0; j < 2; j++) {
-          const o = rtState(rtSlots[s], j, t);
-          if (!o.on || o.life <= 0) continue;
-          const [cx, cz] = rtLean(o, P.y, Vm),
-            dx = P.x - cx,
-            dz = P.z - cz,
-            d2 = dx * dx + dz * dz;
-          if (d2 > 2.56 * o.R * o.R) continue;
-          const yt = o.g0 + (RT_TOP + 40 - o.g0) * o.top,
-            yb = o.g0 + (RT_TOP + 40 - o.g0) * o.bot - 30;
-          const u = Math.sqrt(d2) / o.R,
-            core = u <= 1 ? smooth(1, 0.6, u) : -0.2 * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
-          const rag = wl >= 3 ? 0.7 + 0.3 * Math.sin(t * 0.9 + s * 2.1 + j) * Math.sin(t * 0.37 + s) : 1; // High wind tears at them
-          L += o.S * K * rag * o.life * core * capY * smooth(yb - 40, yb + 40, P.y) * smooth(yt + 40, yt - 60, P.y);
-        }
+      eachRidge(t, (o, s, j) => {
+        if (!o.on || o.life <= 0 || !inColumn(o, P, Vm, COL_TOP, 0.6, 0.2, 2.5)) return;
+        const rag = wl >= 3 ? 0.7 + 0.3 * Math.sin(t * 0.9 + s * 2.1 + j) * Math.sin(t * 0.37 + s) : 1;
+        L += o.S * RT_K[wl] * rag * o.life * col.core * capY * col.lo * col.hi;
+      });
       return L;
     }
-    // Their cumulus: same soft sprites as the cloud thermals, at the top of the column, there while the column reaches up to it.
-    const rtClouds = [];
-    for (let s = 0; s < 4; s++)
-      for (let j = 0; j < 2; j++) {
-        const c = {
-          s,
-          j,
-          grp: new THREE.Group(),
-          mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false })
-        };
-        c.mat.color.setScalar(1.3);
-        for (let q = 0; q < 12; q++) {
-          const sp = new THREE.Sprite(c.mat),
-            sz = 300 + thermRand() * 220;
-          sp.scale.set(sz, sz * 0.55, 1);
-          sp.position.set((thermRand() - 0.5) * 360, (thermRand() - 0.1) * 110, (thermRand() - 0.5) * 300);
-          c.grp.add(sp);
-        }
-        add(c.grp);
-        mkShadow(c);
-        rtClouds.push(c);
-      }
-    const rtwc = { x: 0, z: 0, speed: 0 };
-    api.onUpdate(() => {
-      const t = SW.wind ? SW.wind.t : 0,
-        n = RT_N[rtWl()],
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(RT_TOP - 150, rtwc) : rtwc;
-      for (const c of rtClouds) {
-        if (c.s >= n) {
-          c.grp.visible = false;
-          c.sh.visible = false;
-          continue;
-        }
-        const o = rtState(rtSlots[c.s], c.j, t),
-          f = o.on ? smooth(0.08, 0.16, o.a) * smooth(0.7, 0.62, o.a) : 0;
-        c.grp.visible = f > 0.01;
-        if (!c.grp.visible) {
-          c.sh.visible = false;
-          continue;
-        }
-        const [cx, cz] = rtLean(o, CLOUD_Y, Vm);
-        c.grp.position.set(cx, CLOUD_Y, cz);
-        c.grp.scale.setScalar(0.45 + 0.55 * f);
-        c.mat.opacity = 0.95 * f;
-        castShadow(c, cx, CLOUD_Y, cz, 520 * (0.45 + 0.55 * f), f);
-      }
-    });
-    // 6) Foothill thermals: the sunny tops of the foothills past the LZ throw off some of the strongest thermals around
-    //    (core ~3.6-4.6 m/s, about cloud-thermal strength). One sits over each peak; each cycles on its own (on ~65% of the time: builds
-    //    from the ground up, holds, dies from the ground up), leans downwind with height, tops out near cloud base and wears a cumulus.
-    const FH_TOP = CBASE + 120,
-      FH_K = [1, 1, 1.05, 0.8, 0.65];
-    const fhTherms = [];
+    const ridgeVis = ridge.slots.flatMap(sl => [0, 1].map(j => ({ sl, j, c: cloudGroup(12, 300, 220, 360, 110, 300, 0.55) })));
+
+    /* 3) Foothill thermals: the sunny tops of the foothills past the LZ throw off some of the strongest thermals around (core 3.6-4.6 m/s).
+       One sits over each peak and cycles on its own, up about 65% of the time. */
+    const COL_K = [1, 1, 1.05, 0.8, 0.65], // strength by wind level, for these and the route thermals
+      fhTherms = [];
     KNOBS.forEach(([u, h]) => {
       if (h < 9) return;
-      const v = -520 + 70 * Math.sin(u / 260),
-        p = lzXZ(u, v);
+      const p = lzXZ(u, -520 + 70 * Math.sin(u / 260));
       fhTherms.push({ x: p.x, z: p.z, h });
     });
     CHAIN.forEach(k => {
-      if (k.h < 45) return;
-      fhTherms.push({ x: k.x, z: chainZ(k.x) + k.off, h: k.h });
+      if (k.h >= 45) fhTherms.push({ x: k.x, z: chainZ(k.x) + k.off, h: k.h });
     });
-    fhTherms.forEach((f, i) => {
+    const rollFoothills = () =>
+      fhTherms.forEach(f => {
+        f.S = (3.6 + 1.0 * clamp((f.h - 9) / 90, 0, 1) * (0.6 + 0.4 * rand())) * f.hk;
+        f.R = 110 + 40 * rand();
+        f.T = 420 + 300 * rand();
+        f.ph = rand() * f.T;
+      });
+    fhTherms.forEach(f => {
       f.g0 = gridH(f.x, f.z);
       f.hk = heatK(f.x, f.z);
-      f.S = 3.6 + 1.0 * clamp((f.h - 9) / 90, 0, 1) * (0.6 + 0.4 * thermRand());
-      f.R = 110 + 40 * thermRand();
-      f.T = 420 + 300 * thermRand();
-      f.ph = thermRand() * f.T;
-      f.i = i;
     });
-    const fhw = { x: 0, z: 0, speed: 0 };
-    function fhState(f, t) {
-      const a = ((t + f.ph) % f.T) / f.T;
-      f.a = a;
-      f.on = a < 0.65;
-      f.life = smooth(0, 0.1, a) * smooth(0.65, 0.55, a);
-      f.top = smooth(0, 0.15, a);
-      f.bot = smooth(0.55, 0.65, a);
-      return f;
-    }
-    const fhLean = (f, y, Vm) => {
-      const k = (0.3 * Math.max(0, y - f.g0)) / 2.8;
-      return [f.x + Vm.x * k, f.z + Vm.z * k];
-    };
-    function footThermLift(P, t, agl) {
-      // (only out over the valley: more than 1.1 km out from the brow, which near the LZ is z < -1,200 as before)
-      if (P.y > FH_TOP || agl < 6 || rimZ(P.x) - P.z < 1100) return 0;
-      const wl = SW.wind ? SW.wind.level : 2,
-        K = FH_K[wl],
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(P.y, fhw) : fhw,
-        capY = smooth(6, 45, agl) * smooth(FH_TOP, FH_TOP - 220, P.y);
+    rollFoothills();
+    // Lift at P from a list of cycling columns whose source is within reach (m) along the ridge.
+    const colWind = windBox();
+    function columnsLift(list, reach, P, t, agl) {
+      if (P.y > COL_TOP || agl < 6) return 0;
+      const K = COL_K[level()],
+        Vm = meanWind(P.y, colWind),
+        x = P.x - AIR.highLean(P.y)[0],
+        capY = smooth(6, 45, agl) * smooth(COL_TOP, COL_TOP - 220, P.y);
       let L = 0;
-      for (const f of fhTherms) {
-        const lx = Math.abs(P.x - f.x);
-        if (lx > 2000) continue;
-        fhState(f, t);
-        if (!f.on) continue;
-        const [cx, cz] = fhLean(f, P.y, Vm),
-          dx = P.x - cx,
-          dz = P.z - cz,
-          d2 = dx * dx + dz * dz;
-        if (d2 > 2.56 * f.R * f.R) continue;
-        const yt = f.g0 + (FH_TOP + 40 - f.g0) * f.top,
-          yb = f.g0 + (FH_TOP + 40 - f.g0) * f.bot - 30;
-        const u = Math.sqrt(d2) / f.R,
-          core = u <= 1 ? smooth(1, 0.55, u) : -0.25 * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
-        L += f.S * K * f.life * core * capY * smooth(yb - 40, yb + 40, P.y) * smooth(yt + 40, yt - 60, P.y);
+      for (const f of list) {
+        if (Math.abs(x - f.x) > reach || !cycle(f, t).on) continue;
+        if (inColumn(f, P, Vm, COL_TOP, 0.55, 0.25, 2.8)) L += f.S * K * f.life * col.core * capY * col.lo * col.hi;
       }
       return L;
     }
-    const fhClouds = fhTherms.map(f => {
-      const c = {
-        f,
-        grp: new THREE.Group(),
-        mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false })
-      };
-      c.mat.color.setScalar(1.3);
-      for (let q = 0; q < 8; q++) {
-        const sp = new THREE.Sprite(c.mat),
-          sz = 280 + thermRand() * 200;
-        sp.scale.set(sz, sz * 0.58, 1);
-        sp.position.set((thermRand() - 0.5) * 320, (thermRand() - 0.1) * 100, (thermRand() - 0.5) * 260);
-        c.grp.add(sp);
-      }
-      add(c.grp);
-      mkShadow(c);
-      return c;
-    });
-    const fhwc = { x: 0, z: 0, speed: 0 };
-    api.onUpdate(() => {
-      const t = SW.wind ? SW.wind.t : 0,
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(FH_TOP - 140, fhwc) : fhwc;
-      for (const c of fhClouds) {
-        const f = fhState(c.f, t),
-          k = f.on ? smooth(0.08, 0.16, f.a) * smooth(0.65, 0.57, f.a) : 0;
-        c.grp.visible = k > 0.01;
-        if (!c.grp.visible) {
-          c.sh.visible = false;
-          continue;
-        }
-        const [cx, cz] = fhLean(f, CLOUD_Y, Vm);
-        c.grp.position.set(cx, CLOUD_Y, cz);
-        c.grp.scale.setScalar(0.45 + 0.55 * k);
-        c.mat.opacity = 0.95 * k;
-        castShadow(c, cx, CLOUD_Y, cz, 440 * (0.45 + 0.55 * k), k);
-      }
-    });
-    // 7) Open class route thermals: lift for the long task south to Cloudland Canyon and back up Sand Mountain. Sources
-    //    picked from the real terrain every flight (rollRoute): sunny spots off the Lookout brow south-west of the hand-built ridge, the rims
-    //    and mouth of Cloudland Canyon, open fields and towns on the valley floor (land cover), and fields on Sand Mountain's plateau.
-    //    Each cycles like the foothill thermals (on ~65%: builds from the ground up, holds, dies from the ground up), leans downwind,
-    //    tops out near cloud base and wears a cumulus. Nothing here is within a mile of launch, so the home site flies as before.
-    const RO_TOP = CBASE + 120,
-      RO_K = [1, 1, 1.05, 0.8, 0.65],
-      RO_N0 = 102,
+    const columnVis = f => ({ f, c: cloudGroup(8, 280, 200, 320, 100, 260) }),
+      footVis = fhTherms.map(columnVis);
+
+    /* 4) Route thermals for the cross-country courses, from Cloudland Canyon to Point Park and over Sand Mountain. Sources are picked from the
+       real terrain every flight; each cycles like the foothill thermals. RO_N0 of them on the layout's random numbers, then SO_N more down the
+       south valley (past Cloudland, as far as the traced map goes: x -13 km) on their own, so that a change there leaves the others alone.
+       A row: [how many, tries, where]. Every course needs lift on and off its line; add rows at the end. */
+    const RO_N0 = 102,
       SO_N = 30,
-      roTherms = Array.from({ length: RO_N0 + SO_N }, (_, i) => ({ i, x: 1e9, z: 1e9, g0: 0, S: 0, R: 100, T: 600, ph: 0 }));
-    const roCv = [0, 0, 0, 0],
-      openAt = (x, z) => {
-        coverAt(x, z, roCv);
-        return roCv[1] + roCv[2];
-      }; // fields + towns heat best
-    /* Helpers for picking route thermal sources (they draw from thermRand, so the order of calls matters).
-       pick(n, gen, tries): up to n spots from gen() (tries attempts, 60 by default), each at least 500 m from the others; gen may return null.
-       best(gen, m, lw): of m tries of gen() (6 by default), the spot with the most sun heating plus lw x how low the ground is, plus a little
-       chance, so thermals lean toward sunny open fields and valley floors. */
-    const pick = (n, gen, tries) => {
-      const out = [];
-      for (let k = 0; k < (tries || 60) && out.length < n; k++) {
-        const p = gen();
-        if (p && out.every(q => Math.hypot(q.x - p.x, q.z - p.z) > 500)) out.push(p);
-      }
-      return out;
-    };
-    const best = (gen, m, lw = 0.5) => {
-      let b = null,
-        bv = -1;
-      for (let k = 0; k < (m || 6); k++) {
-        const p = gen(),
-          v = sunHeat(p.x, p.z) + 0.2 * thermRand() + lw * lowK(p.x, p.z);
-        if (v > bv) {
-          bv = v;
-          b = p;
-        }
-      }
-      return b;
-    }; // lean toward the hottest ground (sun on open fields) and the low ground (valleys)
-    // Route thermal sources, part 1: The first sources: off the brow south-west of launch, Cloudland Canyon, the valley floor and Sand Mountain.
-    function routeSourcesHome() {
-      return [
-        ...pick(5, () => {
-          const x = lerp(OX(-5600), OX(-1900), thermRand()),
-            r = 60 + 200 * thermRand(),
-            z = rimZ(x) - r;
-          return gridH(x, rimZ(x) + 30) > crestY(x) - 90 ? { x, z, S: 2.8 + 0.8 * thermRand() } : null;
-        }), // off the brow
-        ...pick(2, () => {
-          const q = OLD(lerp(-5800, -4700, thermRand()), lerp(-500, 400, thermRand())),
-            x = q.x,
-            z = q.z;
-          return { x, z, S: 2.9 + 0.7 * thermRand() };
-        }), // Cloudland Canyon: the rims and the mouth
-        ...pick(
-          10,
-          () =>
-            best(() => {
-              const x = lerp(OX(-6600), OX(-1400), thermRand()),
-                f = lerp(0.1, 0.9, thermRand()),
-                z = lerp(rimZ(x) - RF, sandBrowZ(x) + SF, f);
-              return { x, z, S: 2.6 + 0.8 * thermRand() };
-            }),
-          120
-        ), // the valley floor, down past Cloudland (more)
-        ...pick(
-          4,
-          () =>
-            best(() => {
-              const x = lerp(OX(-1000), OX(700), thermRand()),
-                z = lerp(sandBrowZ(x) + 500, -1950, thermRand());
-              return { x, z, S: 2.6 + 0.8 * thermRand() };
-            }),
-          80
-        ), // the glide home from Sand Mountain to the LZ
-        ...pick(5, () =>
+      roTherms = air.routeThermals(RO_N0 + SO_N);
+    const midV = (x, f) => lerp(rimZ(x) - RF, sandBrowZ(x) + SF, f), // across the valley floor: 0 = foot of Lookout's face, 1 = foot of Sand Mountain's
+      onBrow = x => gridH(x, rimZ(x) + 30) > crestY(x) - 90, // not where the brow drops into a gap
+      LOW = 0.5; // how much the valley sources lean toward low ground
+    const home = air.sources(rand, 500),
+      ROUTE = (({ spot, best, between: b }) => {
+        const old = (x0, x1, z0, z1, S0, S1) => () => {
+          const q = OLD(b(x0, x1), b(z0, z1));
+          return { x: q.x, z: q.z, S: S0 + S1 * rand() };
+        }; // places in the older, smaller map's frame
+        return [
+          [5, 60, spot(OX(-5600), OX(-1900), x => rimZ(x) - (60 + 200 * rand()), 2.8, 0.8, onBrow)], // off the brow
+          [2, 60, old(-5800, -4700, -500, 400, 2.9, 0.7)], // Cloudland Canyon: the rims and the mouth
+          [
+            10,
+            120,
+            best(
+              spot(OX(-6600), OX(-1400), x => midV(x, b(0.1, 0.9)), 2.6, 0.8),
+              LOW
+            )
+          ], // the valley floor, down past Cloudland
+          [
+            4,
+            80,
+            best(
+              spot(OX(-1000), OX(700), x => b(sandBrowZ(x) + 500, -1950), 2.6, 0.8),
+              LOW
+            )
+          ], // the glide home from Sand Mountain
+          [
+            5,
+            60,
+            best(
+              spot(OX(-4200), OX(600), x => sandBrowZ(x) - 150 - 1100 * rand(), 3.0, 0.8),
+              0
+            )
+          ], // Sand Mountain's plateau
+          // The Point Park route north-east
+          [8, 60, spot(OX(2600), OX(14000), x => rimZ(x) - (60 + 220 * rand()), 2.8, 0.8, onBrow)], // off the brow up to the point
+          [2, 60, spot(OX(13800), OX(14800), x => rimZ(x) + b(-250, 300), 3.0, 0.7)], // the point itself
+          [
+            10,
+            120,
+            best(
+              spot(OX(2600), OX(13500), x => rimZ(x) - b(900, 3600), 2.6, 0.8),
+              LOW
+            )
+          ], // Lookout Valley's floor
+          [
+            2,
+            60,
+            best(
+              spot(OX(1700), OX(2600), () => b(-700, -1600), 2.6, 0.8),
+              LOW
+            )
+          ], // the last valley glide back toward launch
+          [
+            4,
+            60,
+            best(
+              spot(OX(3000), OX(13500), x => rimZ(x) + b(300, 1500), 2.8, 0.8),
+              LOW
+            )
+          ], // fields on top behind the brow
+          // The Sand Mountain, ridge and triangle tasks
+          [
+            7,
+            100,
+            best(
+              spot(OX(-4500), OX(3200), x => sandBrowZ(x) - b(200, 1800), 2.8, 0.8),
+              0
+            )
+          ],
+          [
+            3,
+            80,
+            best(
+              spot(OX(-1200), OX(2400), x => midV(x, b(0.2, 0.8)), 2.6, 0.8),
+              LOW
+            )
+          ],
+          [
+            4,
+            100,
+            best(
+              spot(OX(-2500), OX(1500), x => sandBrowZ(x) - b(900, 2100), 2.8, 0.8),
+              0
+            )
+          ], // deep on Sand Mountain
+          [
+            2,
+            60,
+            best(
+              spot(OX(1200), OX(3000), x => sandBrowZ(x) - b(150, 700), 2.8, 0.7),
+              0
+            )
+          ], // where the crossing arrives
+          [3, 60, spot(OX(-4500), OX(-3300), x => rimZ(x) - (80 + 220 * rand()), 2.9, 0.7)], // the south cove, where ridge lift is weak
+          [1, 60, spot(OX(14000), OX(14700), x => rimZ(x) + b(-100, 200), 3.0, 0.6)], // the tip of the point, where the ridge lift ends
+          [
+            3,
+            60,
+            best(
+              spot(OX(9800), OX(14000), x => rimZ(x) - b(100, 900), 2.8, 0.7),
+              LOW
+            )
+          ], // Covenant to the point
+          [4, 60, spot(OX(1700), OX(8200), x => rimZ(x) - (60 + 400 * rand()), 2.8, 0.7)], // the brow north of launch, for calm air
+          [
+            3,
+            80,
+            best(
+              spot(OX(-6000), OX(2000), x => midV(x, b(0.15, 0.85)), 2.7, 0.8),
+              LOW
+            )
+          ], // more on both valley floors
+          [
+            3,
+            80,
+            best(
+              spot(OX(2600), OX(13000), x => rimZ(x) - b(1000, 3200), 2.7, 0.8),
+              LOW
+            )
+          ],
+          [
+            3,
+            80,
+            best(
+              spot(400, 2400, () => b(-6800, -8000), 2.8, 0.7),
+              LOW
+            )
+          ], // the cove in Sand Mountain
+          [
+            2,
+            80,
+            best(
+              spot(-1600, 300, () => b(-4500, -5300), 2.8, 0.7),
+              LOW
+            )
+          ], // the foot of Sand Mountain's brow by the hop
+          [
+            2,
+            80,
+            best(
+              spot(1600, 2600, () => b(-3400, -4600), 2.7, 0.7),
+              LOW
+            )
+          ], // the valley toward the cove
+          [2, 60, spot(11800, 13400, x => rimZ(x) - (80 + 300 * rand()), 2.9, 0.6)], // the brow short of Point Park
+          [1, 60, spot(15000, 15600, x => rimZ(x) - (100 + 250 * rand()), 2.9, 0.6)], // off Point Park
+          [
+            2,
+            80,
+            best(
+              spot(500, 2300, () => b(-8300, -9100), 2.9, 0.7),
+              0
+            )
+          ], // Sand Mountain's plateau north of the cove
+          [1, 60, old(-5600, -4900, -300, 100, 2.9, 0.6)] // Cloudland's mouth, on the open-class line
+        ];
+      })(home);
+    let southRand = null;
+    const south = air.sources(() => southRand(), 550),
+      SOUTH = (({ spot, best, between: b }) => [
+        [
+          12,
+          150,
           best(
-            () => {
-              const x = lerp(OX(-4200), OX(600), thermRand()),
-                z = sandBrowZ(x) - 150 - 1100 * thermRand();
-              return { x, z, S: 3.0 + 0.8 * thermRand() };
-            },
-            6,
-            0
+            spot(-13000, -6600, x => midV(x, b(0.1, 0.9)), 2.6, 0.8),
+            LOW
           )
-        ) // Sand Mountain's plateau
-      ];
-    }
-    // Route thermal sources, part 2: The Point Park route north-east.
-    function routeSourcesPointPark() {
-      return [
-        // The Point Park route north-east, drawn after the ones above so their layout stays as it was:
-        ...pick(8, () => {
-          const x = lerp(OX(2600), OX(14000), thermRand()),
-            r = 60 + 220 * thermRand(),
-            z = rimZ(x) - r;
-          return gridH(x, rimZ(x) + 30) > crestY(x) - 90 ? { x, z, S: 2.8 + 0.8 * thermRand() } : null;
-        }), // off the brow up to the point
-        ...pick(2, () => {
-          const x = lerp(OX(13800), OX(14800), thermRand()),
-            z = rimZ(x) + lerp(-250, 300, thermRand());
-          return { x, z, S: 3.0 + 0.7 * thermRand() };
-        }), // the point itself
-        ...pick(
-          10,
-          () =>
-            best(() => {
-              const x = lerp(OX(2600), OX(13500), thermRand()),
-                z = rimZ(x) - lerp(900, 3600, thermRand());
-              return { x, z, S: 2.6 + 0.8 * thermRand() };
-            }),
-          120
-        ), // Lookout Valley's floor
-        ...pick(2, () =>
-          best(() => {
-            const x = lerp(OX(1700), OX(2600), thermRand()),
-              z = lerp(-700, -1600, thermRand());
-            return { x, z, S: 2.6 + 0.8 * thermRand() };
-          })
-        ), // the last valley glide back toward launch
-        ...pick(4, () =>
-          best(() => {
-            const x = lerp(OX(3000), OX(13500), thermRand()),
-              z = rimZ(x) + lerp(300, 1500, thermRand());
-            return { x, z, S: 2.8 + 0.8 * thermRand() };
-          })
-        ) // fields on the mountain top behind the brow
-      ];
-    }
-    // Route thermal sources, part 3: The Sand Mountain, ridge and triangle tasks.
-    function routeSourcesSandMountain() {
-      return [
-        // The Sand Mountain, ridge and triangle tasks: more of Sand Mountain's plateau, and the valley in front of launch.
-        ...pick(
+        ], // the valley floor
+        [7, 80, spot(-13000, -6200, x => rimZ(x) - (60 + 240 * southRand()), 2.8, 0.8, onBrow)], // off the brow
+        [
           7,
-          () =>
-            best(
-              () => {
-                const x = lerp(OX(-4500), OX(3200), thermRand()),
-                  z = sandBrowZ(x) - lerp(200, 1800, thermRand());
-                return { x, z, S: 2.8 + 0.8 * thermRand() };
-              },
-              6,
-              0
-            ),
-          100
-        ),
-        ...pick(
-          3,
-          () =>
-            best(() => {
-              const x = lerp(OX(-1200), OX(2400), thermRand()),
-                z = lerp(rimZ(x) - RF, sandBrowZ(x) + SF, lerp(0.2, 0.8, thermRand()));
-              return { x, z, S: 2.6 + 0.8 * thermRand() };
-            }),
-          80
-        )
-      ];
-    }
-    // Route thermal sources, part 4: Gaps the course audit found.
-    function routeSourcesGaps() {
-      return [
-        // Gaps the course audit found (every course needs lift on and off its line):
-        ...pick(
-          4,
-          () =>
-            best(
-              () => {
-                const x = lerp(OX(-2500), OX(1500), thermRand()),
-                  z = sandBrowZ(x) - lerp(900, 2100, thermRand());
-                return { x, z, S: 2.8 + 0.8 * thermRand() };
-              },
-              6,
-              0
-            ),
-          100
-        ), // deep on Sand Mountain (its centre turnpoint)
-        ...pick(2, () =>
+          100,
           best(
-            () => {
-              const x = lerp(OX(1200), OX(3000), thermRand()),
-                z = sandBrowZ(x) - lerp(150, 700, thermRand());
-              return { x, z, S: 2.8 + 0.7 * thermRand() };
-            },
-            6,
+            spot(-13000, -5600, x => sandBrowZ(x) - b(150, 1600), 2.8, 0.8),
             0
           )
-        ), // just over Sand Mountain's brow, where the crossing arrives
-        ...pick(3, () => {
-          const x = lerp(OX(-4500), OX(-3300), thermRand()),
-            z = rimZ(x) - (80 + 220 * thermRand());
-          return { x, z, S: 2.9 + 0.7 * thermRand() };
-        }), // the south cove, where the ridge lift is weak
-        ...pick(1, () => {
-          const x = lerp(OX(14000), OX(14700), thermRand()),
-            z = rimZ(x) + lerp(-100, 200, thermRand());
-          return { x, z, S: 3.0 + 0.6 * thermRand() };
-        }), // the tip of the point, where the ridge lift ends
-        ...pick(3, () =>
-          best(() => {
-            const x = lerp(OX(9800), OX(14000), thermRand()),
-              z = rimZ(x) - lerp(100, 900, thermRand());
-            return { x, z, S: 2.8 + 0.7 * thermRand() };
-          })
-        ), // Covenant to the point: the thinnest stretch
-        ...pick(4, () => {
-          const x = lerp(OX(1700), OX(8200), thermRand()),
-            z = rimZ(x) - (60 + 400 * thermRand());
-          return { x, z, S: 2.8 + 0.7 * thermRand() };
-        }) // the brow north of launch: in calm air there is no ridge lift to carry you
-      ];
-    }
-    // Route thermal sources, part 5: More on both valley floors.
-    function routeSourcesValleys() {
-      return [
-        // Valleys (thermals should in general come off the valley floors): more of them on both valley floors
-        ...pick(
-          3,
-          () =>
-            best(() => {
-              const x = lerp(OX(-6000), OX(2000), thermRand()),
-                z = lerp(rimZ(x) - RF, sandBrowZ(x) + SF, lerp(0.15, 0.85, thermRand()));
-              return { x, z, S: 2.7 + 0.8 * thermRand() };
-            }),
-          80
-        ),
-        ...pick(
-          3,
-          () =>
-            best(() => {
-              const x = lerp(OX(2600), OX(13000), thermRand()),
-                z = rimZ(x) - lerp(1000, 3200, thermRand());
-              return { x, z, S: 2.7 + 0.8 * thermRand() };
-            }),
-          80
-        )
-      ];
-    }
-    // Route thermal sources, part 6: Real scale: Sand Mountain at its real distance and the longer ridge to Point Park.
-    function routeSourcesRealScale() {
-      return [
-        // Real scale (2026-12-13): Sand Mountain sits at its real distance, with the deep cove north of the hop (x 500..2500, brow out at z -8200),
-        // and the ridge to Point Park is 1.6x longer. These fill the gaps the course audit found there (real-frame spots, not OX).
-        ...pick(
-          3,
-          () =>
-            best(() => {
-              const x = lerp(400, 2400, thermRand()),
-                z = lerp(-6800, -8000, thermRand());
-              return { x, z, S: 2.8 + 0.7 * thermRand() };
-            }, 6),
-          80
-        ), // the cove in Sand Mountain
-        ...pick(
-          2,
-          () =>
-            best(() => {
-              const x = lerp(-1600, 300, thermRand()),
-                z = lerp(-4500, -5300, thermRand());
-              return { x, z, S: 2.8 + 0.7 * thermRand() };
-            }, 6),
-          80
-        ), // the foot of Sand Mountain's brow by the hop
-        ...pick(
-          2,
-          () =>
-            best(() => {
-              const x = lerp(1600, 2600, thermRand()),
-                z = lerp(-3400, -4600, thermRand());
-              return { x, z, S: 2.7 + 0.7 * thermRand() };
-            }, 6),
-          80
-        ), // the valley toward the cove
-        ...pick(2, () => {
-          const x = lerp(11800, 13400, thermRand()),
-            z = rimZ(x) - (80 + 300 * thermRand());
-          return { x, z, S: 2.9 + 0.6 * thermRand() };
-        }), // the brow short of Point Park
-        ...pick(1, () => {
-          const x = lerp(15000, 15600, thermRand()),
-            z = rimZ(x) - (100 + 250 * thermRand());
-          return { x, z, S: 2.9 + 0.6 * thermRand() };
-        }), // off Point Park
-        ...pick(
-          2,
-          () =>
-            best(
-              () => {
-                const x = lerp(500, 2300, thermRand()),
-                  z = lerp(-8300, -9100, thermRand());
-                return { x, z, S: 2.9 + 0.7 * thermRand() };
-              },
-              6,
-              0
-            ),
-          80
-        ), // Sand Mountain's plateau north of the cove
-        ...pick(1, () => {
-          const q = OLD(lerp(-5600, -4900, thermRand()), lerp(-300, 100, thermRand()));
-          return { x: q.x, z: q.z, S: 2.9 + 0.6 * thermRand() };
-        }) // Cloudland's mouth, on the open-class line
-      ];
-    }
+        ], // Sand Mountain's plateau
+        [
+          4,
+          60,
+          best(
+            spot(-10500, -6500, x => rimZ(x) + b(250, 1200), 2.8, 0.7),
+            0
+          )
+        ] // behind the brow, south of the canyon
+      ])(south);
     function rollRoute(seed) {
-      const pts = [
-        ...routeSourcesHome(),
-        ...routeSourcesPointPark(),
-        ...routeSourcesSandMountain(),
-        ...routeSourcesGaps(),
-        ...routeSourcesValleys(),
-        ...routeSourcesRealScale()
-      ]; // every source, in draw order: keep the order or the thermals move
+      const pts = ROUTE.flatMap(row => home.pick(...row));
+      for (let i = 0; i < RO_N0; i++) home.place(roTherms[i], pts[i]);
+      southRand = U.makeRand(((seed || 0) ^ 0x2b5c1) >>> 0);
+      const out = [];
+      for (const row of SOUTH) out.push(...south.pick(...row, out));
+      for (let i = 0; i < SO_N; i++) south.place(roTherms[RO_N0 + i], out[i]);
+    }
+    const southPuffs = U.makeRand(7171); // (the south clouds' own numbers)
+    const routeVis = roTherms.map((f, i) =>
+      i < RO_N0 ? columnVis(f) : { f, c: cloudGroup(8, 280, 200, 320, 100, 260, 0.58, southPuffs) }
+    );
+
+    /* 5) Cloud streets. On a street day most of the ordinary route thermals do not get going. */
+    const ST = air.streets([4000, -1500], 14000, (rr, seed) => {
+      const sq = U.makeRand((seed ^ 0x5017) >>> 0);
       roTherms.forEach((f, i) => {
-        const p = i < RO_N0 ? pts[i] : null;
-        if (!p) {
-          f.x = f.z = 1e9;
-          f.S = 0;
-          return;
-        }
-        f.x = p.x;
-        f.z = p.z;
-        f.S = p.S * heatK(p.x, p.z);
-        f.g0 = gridH(p.x, p.z);
-        f.R = 105 + 45 * thermRand();
-        f.T = 480 + 300 * thermRand();
-        f.ph = thermRand() * f.T;
+        if ((i < RO_N0 ? rr : sq)() < 0.6) f.S = 0;
       });
-      rollSouth(seed); // (Build 464) the south valley thermals, on their own random numbers so every thermal above stays as it was
-    }
-    /* South down the valley (tasks "more south down the valley flying, going over Cloudland and such, especially for
-       open class"): SO_N more route thermals past Cloudland Canyon, as far as the traced map goes (x -13 km; roads and towns end at ~-13.2 km,
-       the 100 m ground, land cover and brow trace at -16 km). The valley floor, the brow south of the canyon, the plateau behind it and Sand
-       Mountain's plateau south. Own random numbers (seed): the 102 thermals above keep their places and timing. */
-    function rollSouth(seed) {
-      const sr = U.makeRand(((seed || 0) ^ 0x2b5c1) >>> 0),
-        out = [];
-      const add = (n, gen, tries, d) => {
-        for (let k = 0, m = 0; k < (tries || 80) && m < n; k++) {
-          const p = gen();
-          if (p && out.every(q => Math.hypot(q.x - p.x, q.z - p.z) > (d || 550))) {
-            out.push(p);
-            m++;
-          }
-        }
-      };
-      const best = (gen, m, lw) => {
-        let b = null,
-          bv = -1;
-        for (let k = 0; k < m; k++) {
-          const p = gen(),
-            v = sunHeat(p.x, p.z) + 0.2 * sr() + lw * lowK(p.x, p.z);
-          if (v > bv) {
-            bv = v;
-            b = p;
-          }
-        }
-        return b;
-      };
-      add(
-        12,
-        () =>
-          best(
-            () => {
-              const x = lerp(-13000, -6600, sr()),
-                z = lerp(rimZ(x) - RF, sandBrowZ(x) + SF, lerp(0.1, 0.9, sr()));
-              return { x, z, S: 2.6 + 0.8 * sr() };
-            },
-            6,
-            0.5
-          ),
-        150
-      ); // the valley floor
-      add(
-        7,
-        () => {
-          const x = lerp(-13000, -6200, sr()),
-            r = 60 + 240 * sr(),
-            z = rimZ(x) - r;
-          return gridH(x, rimZ(x) + 30) > crestY(x) - 90 ? { x, z, S: 2.8 + 0.8 * sr() } : null;
-        },
-        80
-      ); // off the brow
-      add(
-        7,
-        () =>
-          best(
-            () => {
-              const x = lerp(-13000, -5600, sr()),
-                z = sandBrowZ(x) - lerp(150, 1600, sr());
-              return { x, z, S: 2.8 + 0.8 * sr() };
-            },
-            6,
-            0
-          ),
-        100
-      ); // Sand Mountain's plateau
-      add(
-        4,
-        () =>
-          best(
-            () => {
-              const x = lerp(-10500, -6500, sr()),
-                z = rimZ(x) + lerp(250, 1200, sr());
-              return { x, z, S: 2.8 + 0.7 * sr() };
-            },
-            6,
-            0
-          ),
-        60
-      ); // the plateau behind the brow, south of the canyon
-      for (let i = 0; i < SO_N; i++) {
-        const f = roTherms[RO_N0 + i],
-          p = out[i];
-        if (!p) {
-          f.x = f.z = 1e9;
-          f.S = 0;
-          continue;
-        }
-        f.x = p.x;
-        f.z = p.z;
-        f.S = p.S * heatK(p.x, p.z);
-        f.g0 = gridH(p.x, p.z);
-        f.R = 105 + 45 * sr();
-        f.T = 480 + 300 * sr();
-        f.ph = sr() * f.T;
-      }
-    }
-    const row = { x: 0, z: 0, speed: 0 };
-    function roState(f, t) {
-      const a = ((t + f.ph) % f.T) / f.T;
-      f.a = a;
-      f.on = a < 0.65 && f.S > 0;
-      f.life = smooth(0, 0.1, a) * smooth(0.65, 0.55, a);
-      f.top = smooth(0, 0.15, a);
-      f.bot = smooth(0.55, 0.65, a);
-      return f;
-    }
-    const roLean = (f, y, Vm) => {
-      const k = (0.3 * Math.max(0, y - f.g0)) / 2.8;
-      return [f.x + Vm.x * k, f.z + Vm.z * k];
-    };
-    function routeThermLift(P, t, agl) {
-      if (P.y > RO_TOP || agl < 6 || P.x > X_END + 1500) return 0;
-      const wl = SW.wind ? SW.wind.level : 2,
-        K = RO_K[wl],
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(P.y, row) : row,
-        capY = smooth(6, 45, agl) * smooth(RO_TOP, RO_TOP - 220, P.y);
-      let L = 0;
-      for (const f of roTherms) {
-        if (Math.abs(P.x - f.x) > 1500) continue;
-        roState(f, t);
-        if (!f.on) continue;
-        const [cx, cz] = roLean(f, P.y, Vm),
-          dx = P.x - cx,
-          dz = P.z - cz,
-          d2 = dx * dx + dz * dz;
-        if (d2 > 2.56 * f.R * f.R) continue;
-        const yt = f.g0 + (RO_TOP + 40 - f.g0) * f.top,
-          yb = f.g0 + (RO_TOP + 40 - f.g0) * f.bot - 30;
-        const u = Math.sqrt(d2) / f.R,
-          core = u <= 1 ? smooth(1, 0.55, u) : -0.25 * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
-        L += f.S * K * f.life * core * capY * smooth(yb - 40, yb + 40, P.y) * smooth(yt + 40, yt - 60, P.y);
-      }
-      return L;
-    }
-    const soCr = U.makeRand(7171); // (the south clouds' own numbers: the clouds above keep theirs)
-    const roClouds = roTherms.map((f, i) => {
-      const R = i < RO_N0 ? thermRand : soCr,
-        c = {
-          f,
-          grp: new THREE.Group(),
-          mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false })
-        };
-      c.mat.color.setScalar(1.3);
-      for (let q = 0; q < 8; q++) {
-        const sp = new THREE.Sprite(c.mat),
-          sz = 280 + R() * 200;
-        sp.scale.set(sz, sz * 0.58, 1);
-        sp.position.set((R() - 0.5) * 320, (R() - 0.1) * 100, (R() - 0.5) * 260);
-        c.grp.add(sp);
-      }
-      add(c.grp);
-      mkShadow(c);
-      return c;
     });
-    const rowc = { x: 0, z: 0, speed: 0 };
+    api.addLift(ST.lift);
+
+    // Every frame: the clouds and their shadows, then the nearest shadows go to the shaders.
+    const visWind = windBox();
     api.onUpdate(() => {
-      const t = SW.wind ? SW.wind.t : 0,
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(RO_TOP - 140, rowc) : rowc;
-      for (const c of roClouds) {
-        const f = roState(c.f, t),
-          k = f.on ? smooth(0.08, 0.16, f.a) * smooth(0.65, 0.57, f.a) : 0;
-        c.grp.visible = k > 0.01;
-        if (!c.grp.visible) {
-          c.sh.visible = false;
-          continue;
-        }
-        const [cx, cz] = roLean(f, CLOUD_Y, Vm);
-        c.grp.position.set(cx, CLOUD_Y, cz);
-        c.grp.scale.setScalar(0.45 + 0.55 * k);
-        c.mat.opacity = 0.95 * k;
-        castShadow(c, cx, CLOUD_Y, cz, 440 * (0.45 + 0.55 * k), k);
+      const t = AIR.now(),
+        n = RT_N[level()],
+        Vm = meanWind(CBASE - 30, visWind);
+      air.showCloudThermals(cloudVis, t);
+      for (const { sl, j, c } of ridgeVis) {
+        const o = ridge.state(sl, j, t);
+        air.showColumnCloud(c, o, sl.i < n ? air.cloudK(o, 0.62, 0.7) : 0, Vm, 2.5, 520, RT_K[level()]);
       }
+      const Vc = meanWind(CBASE - 20, visWind);
+      // Where a column gives no lift under base (columnsLift's callers below: foothill ones near the brow, route ones past Point Park), its
+      // cloud gives none either.
+      const s = f => (0.3 * (CBASE - SW.cloudAir.REACH - f.g0)) / 2.8,
+        offBrow = f => rimZ(f.x + Vc.x * s(f)) - (f.z + Vc.z * s(f)) >= 1100,
+        inReach = f => f.x + Vc.x * s(f) <= X_END + 1500;
+      const show = (list, works, reach) => {
+        for (const { f, c } of list) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vc, 2.8, 440, works(f) ? COL_K[level()] : 0, reach);
+      };
+      show(footVis, offBrow, 2000);
+      show(routeVis, inReach, 1500);
+      ST.show();
+      SW.cloudShade.set(air.shadowers, api.camera);
     });
-    // 8) Cloud streets: lines of cumulus lined up with the wind at cloud base, a long band of lift under each (strongest
-    //    under the puffs, which drift along the line with the wind) and strong sink in the bands between streets. Most days have none; some
-    //    have one or two; on rare days (~1 in 12) the sky is mostly streets and many of the ordinary thermals are suppressed. They need wind:
-    //    none in calm air, at most a couple in light wind. Spacing 2.6-3.4 km, lift band ~350 m either side of the line, 1.8-2.8 m/s; sink
-    //    between 0.9-1.4 m/s, from ~100 m above the ground up to cloud base. Each street's puffs cast shadows and are on the pilots' list.
-    const ST = { day: 'none', list: [], dx: 0, dz: 1 },
-      STREET_W = 350,
-      ST_LEN = 9000;
-    const stDir = () => {
-      const V = SW.wind && SW.wind.mean ? SW.wind.mean(CB - 200, stw) : null;
-      if (!V || V.speed < 1.5) return null;
-      ST.dx = V.x / V.speed;
-      ST.dz = V.z / V.speed;
-      return V;
-    };
-    const stw = { x: 0, z: 0, speed: 0 };
-    const stGroups = [];
-    function rollStreets(seed) {
-      const rr = U.makeRand((seed ^ 0x51ee7) >>> 0),
-        wl = SW.wind ? SW.wind.level : 2,
-        d = rr();
-      ST.day = wl === 0 ? 'none' : d < 0.08 && wl >= 2 ? 'streets' : d < 0.4 ? 'some' : 'none';
-      ST.list = [];
-      const V = stDir();
-      if (!V) ST.day = 'none';
-      if (ST.day !== 'none') {
-        const px = -ST.dz,
-          pz = ST.dx; // across the wind
-        const span = 3000 * (0.87 + 0.26 * rr()),
-          n = ST.day === 'streets' ? 8 : 1 + (rr() < 0.4 ? 1 : 0);
-        // across-wind offsets of the course country's centre (x ~ 4,000) and extent (~ +-11 km along the ridge)
-        const c0 = 4000 * px + -1500 * pz,
-          first = ST.day === 'streets' ? c0 - span * 3.5 + span * rr() : c0 + (rr() - 0.5) * 14000;
-        for (let i = 0; i < n; i++)
-          ST.list.push({ c: first + i * span, S: 1.8 + 1.0 * rr(), sink: 0.9 + 0.5 * rr(), ph: rr() * 100, half: span / 2 });
-        if (ST.day === 'streets') {
-          roTherms.forEach((f, i) => {
-            if (i < RO_N0 && rr() < 0.6) f.S = 0;
-          });
-          const sq = U.makeRand((seed ^ 0x5017) >>> 0);
-          for (let i = RO_N0; i < roTherms.length; i++) if (sq() < 0.6) roTherms[i].S = 0;
-        } // a street day: many ordinary thermals do not get going
-      }
-      // the puffs you see (and their shadows): rebuilt for the day
-      stGroups.forEach(g => {
-        if (g.grp.parent) g.grp.parent.remove(g.grp);
-        g.mat.dispose();
-        g.cs.forEach(c => {
-          const i = shadowers.indexOf(c);
-          if (i >= 0) shadowers.splice(i, 1);
-        });
-      });
-      stGroups.length = 0;
-      ST.list.forEach(st => {
-        const grp = new THREE.Group(),
-          mat = new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0.92, depthWrite: false, fog: false });
-        mat.color.setScalar(1.25);
-        const g = { st, grp, mat, cs: [] };
-        for (let a = -ST_LEN; a <= ST_LEN; a += 420) {
-          const k = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(a / 700 + st.ph));
-          if (k < 0.62 && rr() < 0.5) continue; // gaps in the line
-          for (let q = 0; q < 3; q++) {
-            const sp = new THREE.Sprite(mat),
-              sz = (260 + rr() * 220) * k;
-            sp.scale.set(sz, sz * 0.55, 1);
-            sp.position.set(a + (rr() - 0.5) * 200, (rr() - 0.2) * 90, (rr() - 0.5) * 260);
-            grp.add(sp);
-          }
-          if (Math.round(a / 420) % 2 === 0) {
-            const c = { x: 0, z: 0, r: 1, op: 0, a, k };
-            shadowers.push(c);
-            g.cs.push(c);
-          }
-        }
-        add(grp);
-        stGroups.push(g);
-      });
+
+    /* rollThermals(seed): a new layout of every thermal for one flight. The sources stay put; where each pocket sits, how strong it is and
+       where it is in its cycle are new each time. The parts draw random numbers in this order: add new draws only at the end. */
+    function rollThermals(seed) {
+      air.reseed(seed);
+      air.rollLaunchAir(rimZ, [26, -700, 1000], [12, -500, 900]);
+      rollValleyThermals();
+      rollBigThermals();
+      rollRidgeFalseThermals();
+      air.rollClouds();
+      ridge.roll();
+      rollFoothills();
+      rollRoute(seed);
+      rollHouseThermals();
+      ST.roll(seed);
     }
-    // Lift (+) or sink (-) from the streets at P.
-    function streetLift(P) {
-      if (!ST.list.length) return 0;
-      const V = stDir();
-      if (!V) return 0;
-      const agl = P.y - gridH(P.x, P.z);
-      if (agl < 60 || P.y > CB + 40) return 0;
-      const px = -ST.dz,
-        pz = ST.dx,
-        c = P.x * px + P.z * pz,
-        a = P.x * ST.dx + P.z * ST.dz,
-        t = SW.wind ? SW.wind.t : 0;
-      let best = null,
-        bd = 1e9;
-      for (const st of ST.list) {
-        const d = Math.abs(c - st.c);
-        if (d < bd) {
-          bd = d;
-          best = st;
+    // The valley: small pockets clustered over the foothill knobs, house clumps and the two little hills.
+    function rollValleyThermals() {
+      const spaced = (x, z) => therm.every(q => Math.hypot(q.x - x, q.z - z) > 80); // pockets keep apart so one never runs into the next
+      const KNOB = { radius: [27, 7], strength: [0.7, 0.3], sinkRing: 0.32, cycleS: [85, 60], floor: 0.3 };
+      hot.forEach(src => {
+        // the foothill thermal on the same knob (within 250 m), if there is one: the pockets remember it (fh)
+        const off = f => Math.hypot(f.x - src.x, f.z - src.z),
+          nearestFh = fhTherms.reduce((best, f) => (off(f) < off(best) ? f : best), fhTherms[0]),
+          sameKnob = nearestFh && off(nearestFh) < 250;
+        for (let k = 0; k < src.n; k++) {
+          // a random spot within src.rad of the source, tried up to 40 times to keep 80 m from every other pocket
+          let x,
+            z,
+            tries = 0;
+          do {
+            const angle = rand() * Math.PI * 2,
+              dist = Math.sqrt(rand()) * src.rad;
+            x = src.x + Math.cos(angle) * dist;
+            z = src.z + Math.sin(angle) * dist;
+          } while (!spaced(x, z) && ++tries < 40);
+          const th = thermal('hot', x, z, KNOB, src.S);
+          if (sameKnob) th.fh = nearestFh;
+          therm.push(th);
         }
-      }
-      if (Math.abs(a) > ST_LEN + 1500) return 0;
-      const endK = smooth(ST_LEN + 1500, ST_LEN, Math.abs(a)),
-        top = smooth(CB + 40, CB - 120, P.y);
-      if (bd < STREET_W) {
-        // under the street: the puffs drift along it with the wind (stronger under a puff)
-        const puff = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin((a - V.speed * 0.6 * t) / 700 + best.ph));
-        return best.S * puff * (1 - (bd / STREET_W) ** 2) * smooth(80, 450, agl) * top * endK;
-      }
-      const lone = ST.list.length === 1,
-        half = lone ? 1300 : best.half;
-      if (bd > half) return 0; // (a lone street: sink only beside it)
-      const f = clamp((bd - STREET_W) / (half - STREET_W), 0, 1); // 0 at the street's edge .. 1 half way to the next (or 1.3 km out from a lone one)
-      return -best.sink * (lone ? Math.sin(Math.PI * f) : Math.sin((Math.PI / 2) * f)) * smooth(60, 250, agl) * top * endK;
+      });
+      const CLUMP = { radius: [24, 7], strength: [0.55, 0.45], sinkRing: 0.3, cycleS: [80, 60], floor: 0.25 };
+      clumps.forEach(c => {
+        const belowLaunchK = 0.3 + 0.7 * smooth(500, 1100, Math.hypot(c.x / c.n, c.z / c.n - RZ0)); // on the slope right below launch they only trickle
+        air.scatter('gen', 2, c.x / c.n, c.z / c.n, 120, CLUMP, belowLaunchK);
+      });
+      const HILL = { radius: [25, 7], strength: [0.8, 0.2], sinkRing: 0.3, cycleS: [90, 50], floor: 0.25 };
+      HILLS.forEach(hill => air.scatter('gen', 3, hill.x, hill.z, 160, HILL));
     }
-    api.addLift(streetLift);
-    api.onUpdate(() => {
-      // the puffs sit at cloud base along each line; their shadows follow the ones near you
-      if (!stGroups.length) return;
-      const V = stDir(),
-        on = !!V;
-      for (const g of stGroups) {
-        g.grp.visible = on;
-        if (!on) {
-          g.cs.forEach(c => {
-            c.op = 0;
-          });
-          continue;
-        }
-        const px = -ST.dz,
-          pz = ST.dx,
-          ang = Math.atan2(ST.dx, ST.dz);
-        g.grp.position.set(px * g.st.c, CLOUD_Y, pz * g.st.c);
-        g.grp.rotation.set(0, ang - Math.PI / 2, 0); // the sprites' local x runs along the wind
-        if (!SW.FEAT.cloudShadows) {
-          g.cs.forEach(c => {
-            c.op = 0;
-          });
-          continue;
-        }
-        for (const c of g.cs) {
-          const x = px * g.st.c + ST.dx * c.a,
-            z = pz * g.st.c + ST.dz * c.a,
-            g0 = gridH(x, z),
-            up = (CLOUD_Y - g0) / SUNV[1];
-          c.x = x - SUNV[0] * up;
-          c.z = z - SUNV[2] * up;
-          c.r = 260 * c.k;
-          c.op = 0.55 * c.k;
-        }
+    /* The real ('big') thermals over the approach: wide, with a broad smooth core, full by ~60 m above the ground, steady climbs. */
+    function rollBigThermals() {
+      const SMALLER = { radius: [120, 30], strength: [0.9, 0.1], sinkRing: 0.25, cycleS: [180, 60], floor: 0.65 },
+        WIDER = { ...SMALLER, radius: [130, 30] };
+      // on the slope coming down to the LZ, within half a mile either side of its line
+      const slope = () => {
+        const x = (rand() - 0.5) * 1609,
+          f = 0.38 + 0.3 * rand();
+        return { x, z: rimZ(x) - f * 1500 };
+      };
+      // just off the brow, x0 to x0 + x1 m either side of launch and r0 to r0 + r1 m out
+      const offBrow = (x0, x1, r0, r1) => () => {
+        const x = (rand() < 0.5 ? -1 : 1) * (x0 + rand() * x1);
+        return { x, z: rimZ(x) - (r0 + r1 * rand()) };
+      };
+      air.addBig(3, SMALLER, slope, 300);
+      air.addBig(2, WIDER, () => lzXZ((rand() - 0.5) * 1100, 180 + 160 * rand()), 350); // the flat land beside the LZ
+      air.addBig(2, SMALLER, offBrow(300, 1300, 130, 70), 400);
+      air.addBig(1, SMALLER, offBrow(200, 450, 40, 40)); // close in, right on the ridge
+      air.addOverLaunch(RZ0 - 40, RIM + 100);
+      therm.push(...big);
+    }
+    // False thermals, small, punchy and short-lived: three within a mile and a quarter of launch and one in Burkhalter Gap.
+    function rollRidgeFalseThermals() {
+      for (let n = 0; n < 3; n++) {
+        const x = (rand() - 0.5) * 2 * 2000,
+          r = 90 + 50 * rand();
+        therm.push(thermal('hot', x, rimZ(x) - r, AIR.FALSE));
       }
-    });
-    api.onUpdate(() => SW.cloudShade.set(shadowers, api.camera)); // the nearest shadows go to the shaders
+      therm.push(thermal('hot', GAPX, rimZ(GAPX) - 40, AIR.GAP));
+    }
+    // House thermals over the Burkhalter Gap Rd cabins (strongest over the southern log cabins) and off the two bumps: a bit of lift there most
+    // of the time.
+    function rollHouseThermals() {
+      const HOUSE = { radius: [24, 6], strength: [0.85, 0.15], sinkRing: 0.3, cycleS: [80, 50], floor: 0.55 };
+      cabins().groups.forEach(g => air.scatter('gen', g.S > 1 ? 3 : 2, g.x, g.z, 70, HOUSE, g.S));
+      [HILLS[0], HILL_S].forEach(q => air.scatter('gen', 2, q.x, q.z, 60, { ...HOUSE, strength: [0.9, 0.1] }));
+    }
     rollThermals(2024); // the first layout; then a new one every flight
     SW.worlds.lookout.newFlight = () => rollThermals(Math.floor(Math.random() * 1e9));
-    SW.lookoutLift = { weak, pockets, therm, hot, big, clouds, streets: ST, sun: SUN, sunHeat };
-    SW.lookoutLift.foothill = fhTherms;
-    SW.lookoutLift.route = roTherms;
-    // The other cross-country pilots (src/modes/rivals.js) climb in the thermals working right now: ridge, cloud, foothill, approach and route thermals.
-    // These are the same thermals you fly (the lift functions above); g0 + lk say how the column leans downwind with height (core at height y =
-    // source + wind(y) * lk * (y - g0)), so the pilots look for the core where it really is. Their climb is the real lift where they fly.
+
+    // The thermals working at time t, for the other cross-country pilots and the birds (the same ones you fly): those worth stopping for.
     SW.worlds.lookout.rivalThermals = t => {
       const out = [],
-        wl = SW.wind ? SW.wind.level : 2,
-        Vm = SW.wind && SW.wind.mean ? SW.wind.mean(CB, cwm) : cwm;
-      for (const f of roTherms) {
-        roState(f, t);
-        if (f.on && f.life > 0.3)
-          out.push({ x: f.x, z: f.z, r: f.R, w: f.S * RO_K[wl] * f.life, top: CBASE - 30, g0: f.g0, lk: 0.3 / 2.8 });
-      }
-      for (const f of fhTherms) {
-        fhState(f, t);
-        if (f.on && f.life > 0.3)
-          out.push({ x: f.x, z: f.z, r: f.R, w: f.S * FH_K[wl] * f.life, top: CBASE - 30, g0: f.g0, lk: 0.3 / 2.8 });
-      }
-      for (let s = 0; s < RT_N[wl]; s++)
-        for (let j = 0; j < 2; j++) {
-          const o = rtState(rtSlots[s], j, t);
-          if (o.on && o.life > 0.3)
-            out.push({ x: o.x, z: o.z, r: o.R, w: o.S * RT_K[wl] * o.life, top: CBASE - 30, g0: o.g0, lk: 0.3 / 2.5 });
-        }
-      for (const c of clouds) {
-        const o = cloudState(c, t);
-        if (o.top > 0.5 && o.bot < 0.3 && !o.dis) {
-          const x = o.x + Vm.x * o.age * CL_DRIFT,
-            z = o.z + (Vm.z * CL_DRIFT + anaDrift()) * o.age,
-            g = gridH(x, z);
-          out.push({
-            x,
-            z,
-            r: o.R,
-            w: o.S * o.S0,
-            top: CB - 60,
-            ymin: g + (CB + 60 - g) * o.bot + 60,
-            cd: { ox: o.x, oz: o.z, age: o.age, k: CL_DRIFT, ana: anaDrift() }
-          });
-        }
-      } // (cd: the column moves with the air at each height) // (cloud thermals: only from their base up)
-      for (const th of big) {
-        const k = life(th, t);
-        if (k > 0.5 && !th.y0)
-          out.push({ x: th.x, z: th.z, r: th.R, w: 2.0 * th.S * k, top: CBASE - 230, dage: ((t + th.ph) % th.T) - th.T / 2 });
-      } // (dage: drifts with the wind as it ages)
-      if (ST.list.length && stDir())
-        for (const st of ST.list)
-          for (let a = -ST_LEN; a <= ST_LEN; a += 900) {
+        wl = level();
+      for (const f of [...roTherms, ...fhTherms]) air.seeColumn(out, cycle(f, t), COL_K[wl], 2.8);
+      eachRidge(t, o => air.seeColumn(out, o, RT_K[wl], 2.5));
+      air.seeCloudsAndBig(out, t, CBASE - 230);
+      if (ST.ST.list.length && ST.wind())
+        for (const st of ST.ST.list)
+          for (let a = -ST.LEN; a <= ST.LEN; a += 900) {
             // cloud streets: a point under each stretch of the line
-            const x = -ST.dz * st.c + ST.dx * a,
-              z = ST.dx * st.c + ST.dz * a;
+            const x = -ST.ST.dz * st.c + ST.ST.dx * a,
+              z = ST.ST.dx * st.c + ST.ST.dz * a;
             if (x < OX(-9000) || x > X_END + 1500) continue;
-            out.push({ x, z, r: STREET_W, w: st.S * 0.8, top: CB - 60, ymin: gridH(x, z) + 250 });
+            out.push({ x, z, r: ST.WIDE, w: st.S * 0.8, top: CBASE - 60, ymin: gridH(x, z) + 250 });
           }
-      return out.filter(q => q.w >= 1.5); // the ones worth stopping for (each pilot's strategy has its own limit: src/modes/rivals.js)
+      return out.filter(q => q.w >= 1.5); // (m/s; each pilot's strategy has its own limit: src/modes/rivals.js)
     };
-    SW.lookoutLift.geo = { rimZ, crestY, sandBrowZ, wReal }; // (tests and the dev viewer)
-    SW.lookoutLift.ridgeTherm = { slots: rtSlots, state: rtState };
-    // Thermal strength by altitude (m above sea level -> peak core lift, m/s): weak in the valley, stronger with height; 1.27 m/s (250 fpm) at launch
-    // altitude for generic air and never more below it. Hot sources reach ~610 fpm at launch height. Both peak ~3 m/s near 4,500 ft, gone by 5,500 ft.
-    const thP = U.monotone([
-      [207, 0.25],
-      [616, 1.27],
-      [1005, 2.3],
-      [1372, 3.0]
-    ]);
-    // (Build 429: up to cloud base like every other thermal; was gone by 5,500 ft)
-    const thCap = y => (y >= CBASE ? 0 : thP(clamp(y, 207, 1372)) * smooth(CBASE, CBASE - 226, y));
-    const hotP = U.monotone([
-      [207, 0.55],
-      [420, 2.0],
-      [616, 3.1],
-      [1005, 3.6],
-      [1372, 3.8]
-    ]);
-    const hotCap = y => (y >= CBASE ? 0 : hotP(clamp(y, 207, 1372)) * smooth(CBASE, CBASE - 226, y));
-    const wr = { x: 0, z: 0, speed: 0 },
-      wr2 = { x: 0, z: 0, speed: 0 },
-      wm = { x: 0, z: 0, speed: 0 },
-      WREF = 6.0;
-    const LZ_PROF = U.monotone([
-      [61, 0],
-      [100, 0.5],
-      [152, 1.2],
-      [213, 2.4],
-      [300, 2.8],
-      [457, 3.3],
-      [520, 2.2],
-      [610, 0]
-    ]); // LZ lift (m/s) by height above the field
-    // A wooded stretch of brow with no rock face makes less ridge lift (0.72), then much less ("where there
-    // isn't a strong cliff side on the ridge the ridge lift should be much weaker"): NO_ROCK_K of the rock-face lift there.
-    const NO_ROCK_K = 0.3,
+    SW.lookoutLift = { sun: SUN, geo: { rimZ, crestY, sandBrowZ, wReal } }; // for the launch prompt and the other pilots
+
+    /* Thermal strength by altitude (m above sea level -> peak core lift, m/s): weak in the valley, stronger with height; 1.27 m/s (250 fpm) at
+       launch altitude for generic air. Hot sources reach ~610 fpm there. All fade out under cloud base. */
+    const CAPS = {
+      gen: air.heightCap(
+        [
+          [207, 0.25],
+          [616, 1.27],
+          [1005, 2.3],
+          [1372, 3.0]
+        ],
+        226
+      ),
+      hot: air.heightCap(
+        [
+          [207, 0.55],
+          [420, 2.0],
+          [616, 3.1],
+          [1005, 3.6],
+          [1372, 3.8]
+        ],
+        226
+      ),
+      big: air.bigHeightCap(207, 410, 226)
+    };
+    const NO_ROCK_K = 0.3, // a wooded stretch of brow with no rock face makes this share of the rock face's ridge lift
       // (the real ground's own slopes drive the lift where a dem set covers the brow)
       gapK = x => lerp(lerp(NO_ROCK_K, 1, Math.abs(x) <= WALL.x ? nearK(x) : cliffK(x)), 1, demX(x));
     const RL = (RLk = SW.ridgeLift.make({
@@ -4272,7 +2467,7 @@
         const J = SW.joined;
         if (!J) return 1;
         const o = J.L2H(x, z, shQ);
-        return SW.engine.world === SW.worlds.lookout ? 1 - J.HW(o.x, o.z) : 1 - J.HA(o.x, o.z);
+        return 1 - J.HW(o.x, o.z);
       },
       faceK: (x, z) => {
         const d = Math.abs(rimZ(x) - z);
@@ -4280,223 +2475,218 @@
       }
     }));
     SW.ridgeLift.inst.lookout = RL; // (audits, dev viewer)
+    // The big thermals are columns that lean downwind with height; the pockets drift downwind with their age (s).
+    let liftY = 0;
+    const drift = (th, age) => {
+      if (th.kind !== 'big') return age;
+      if (th.g0 === undefined) th.g0 = gridH(th.x, th.z);
+      return (0.3 * Math.max(0, liftY - th.g0)) / 2.8;
+    };
+    const faceWind = AIR.faceWindAt(RIM);
     api.setLift(P => {
-      let L = 0;
-      const t = SW.wind ? SW.wind.t : 0,
+      const t = AIR.now(),
         r = rimZ(P.x) - P.z,
-        sl = (rimZ(P.x + 5) - rimZ(P.x - 5)) / 10;
-      const W = SW.wind && SW.wind.at ? SW.wind.at(RIM, wr) : null; // ridge lift is driven by the wind at ridge height blowing into the face, gusts included
-      const intoF = w => clamp((w.z - w.x * sl) / Math.sqrt(1 + sl * sl) / WREF, 0, 1.4),
-        wfS = W ? intoF(SW.wind.mean(RIM, wr2)) : 0;
-      // into-face wind as a fraction of High: the steady wind plus a third of the gusts, so the lift is steady
-      const wf = W ? Math.min(1.2, wfS + 0.35 * (intoF(W) - wfS)) : 0;
-      let wallL = 0,
-        bigL = 0,
-        cloudL = 0;
-      // Ridge lift, lee sink and rotor ("one system everywhere"): src/world/ridge-lift.js reads every slope of the joined map
-      // (the brow, Sand Mountain, Raccoon, Walden, the milk run's ridges) from the ground itself, wind into the face x slope x ridge size x sun.
-      // It replaced the hand-drawn brow band and the Sand Mountain lee sink. (It adds itself to SW.liftDbg.ridge.)
-      wallL = RL.lift(P);
-      L += wallL;
-      // in Medium/High the face air swamps the random pockets and sink rings near launch
+        wf = faceWind((rimZ(P.x + 5) - rimZ(P.x - 5)) / 10),
+        agl = P.y - gridH(P.x, P.z),
+        D = SW.liftDbg; // (the dev lift viewer's sums)
+      // Ridge lift, lee sink and rotor: ridge-lift.js reads every slope of the joined map (it adds itself to SW.liftDbg.ridge)
+      const wallL = RL.lift(P);
+      let L = wallL;
+      // in Medium and High wind the face air swamps the random pockets and sink rings near launch
       const wallK = 1 - 0.8 * smooth(0.45, 0.8, wf) * smooth(320, 160, r) * smooth(-20, 20, r);
-      const agl = P.y - gridH(P.x, P.z);
-      L = launchAirLift(L, P, t, agl, wallK); // the patchy air near launch
-      ({ L, bigL } = valleyPocketLift(L, bigL, P, t, agl)); // valley pockets and the big approach thermals
-      ({ L, bigL } = lzColumnLift(L, bigL, P)); // the column over the LZ
-      {
-        const ag = P.y - gridH(P.x, P.z);
-        if (ag > 15) {
-          cloudL = cloudLift(P, t, ag);
-          L += cloudL;
-          if (SW.liftDbg) SW.liftDbg.cloud += cloudL;
-        }
-      } // the cloud thermals (the strongest lift)
-      {
-        const ag = P.y - gridH(P.x, P.z);
-        const rtL = ridgeThermLift(P, t, ag) + footThermLift(P, t, ag) + routeThermLift(P, t, ag);
-        L += rtL;
-        bigL += rtL;
-      } // the ridge and foothill thermals
-      if (SW.liftDbg) SW.liftDbg.false += L - wallL - bigL - cloudL; // (dev lift viewer: the small punchy pockets are the false thermals)
+      L = air.launchAirLift(L, P, t, agl, wallK);
+      /* Valley pockets and the big approach thermals. Each pocket forms over its source, breaks up once the wind has carried it a few hundred
+         metres and dies out in the lee rotor and the wind shadow behind a brow. A knob's pockets work in the gaps between its foothill
+         thermal's cycles, not inside its core. */
+      const ri = P.y < CBASE ? RL.info(P) : null,
+        leeK = ri ? 1 - smooth(0.1, 0.6, Math.max(ri.lee, ri.shadow)) : 1;
+      liftY = P.y;
+      const fade = (th, age, Vm) =>
+        leeK * (th.fh ? 1 - cycle(th.fh, t).life : 1) * smooth(800, 450, th.kind === 'big' ? 0 : Vm.speed * age);
+      // small punchy pulses along Burkhalter Gap Rd
+      const roadPulse = cap => {
+        const [d, sn] = roadDist(P.x, P.z);
+        if (d >= 45 || agl >= 300) return 0;
+        const pulse = Math.pow(Math.max(0, Math.sin(t * 2.6 + sn * 0.05)), 3);
+        return (0.8 * pulse * smooth(45, 12, d) * smooth(8, 50, agl) * smooth(300, 150, agl)) / cap;
+      };
+      const q = air.pocketLift(P, t, agl, CAPS, drift, fade, roadPulse);
+      L += q.big;
+      L += q.small;
+      const lzL = AIR.lzLift(P.y - LZY, lzM(P.x, P.z));
+      L += lzL;
+      const cloudL = agl > 15 ? air.cloudLift(P, t, agl) : 0;
+      L += cloudL;
+      if (D) D.cloud += cloudL;
+      // Foothill thermals only out over the valley (over 1.1 km from the brow); route thermals not past Point Park. (Near base: where the column
+      // was at SW.cloudAir.REACH under it.)
+      const [hx, hz] = AIR.highLean(P.y),
+        rCol = hx || hz ? rimZ(P.x - hx) - (P.z - hz) : r;
+      const columns =
+        ridgeThermLift(P, t, agl) +
+        (rCol < 1100 ? 0 : columnsLift(fhTherms, 2000, P, t, agl)) +
+        (P.x - hx > X_END + 1500 ? 0 : columnsLift(roTherms, 1500, P, t, agl));
+      L += columns;
+      if (D) D.false += L - wallL - (q.big + lzL + columns) - cloudL; // the small punchy pockets are the false thermals
       return L;
     });
-
-    /* Lift parts for the function above. Each takes the running total L (and bigL, the part shown as "big" in the dev lift viewer) and
-       returns it with its own lift added, in the same order as before, so the sums stay exactly the same. */
-    // The patchy air near launch (8 to 360 m above the ground): the weak spots and punchy pockets from rollLaunchAir().
-    function launchAirLift(L, P, t, agl, wallK) {
-      if (agl > 8 && agl < 360) {
-        // patchy air near launch
-        const eW = smooth(12, 50, agl) * smooth(330, 210, agl) * wallK,
-          eP = smooth(15, 60, agl) * smooth(260, 160, agl) * wallK;
-        for (const w of weak) {
-          const dx = P.x - w.x,
-            dz = P.z - w.z,
-            d2 = dx * dx + dz * dz;
-          if (d2 < 7000) L += eW * w.S * life(w, t) * pocket(d2, w.R, w.sink);
-        }
-        for (const q of pockets) {
-          const dx = P.x - q.x,
-            dz = P.z - q.z,
-            d2 = dx * dx + dz * dz;
-          if (d2 < 900) L += eP * q.S * life(q, t) * pocket(d2, q.R, q.sink);
-        }
-      }
-      return L;
-    }
-    // The valley pockets (rollValleyThermals, rollRidgeFalseThermals, rollCabinThermals ...) and the big approach thermals
-    // (rollBigThermals): each pocket drifts downwind as it ages and fades out in the lee of a brow. Sums are capped where pockets overlap.
-    function valleyPocketLift(L, bigL, P, t, agl) {
-      const cap = thCap(P.y),
-        hc = hotCap(P.y);
-      if (cap > 0) {
-        const widen = 1 + 0.15 * clamp((P.y - 300) / 1100, 0, 1); // pockets broaden a little with height
-        const Vm = SW.wind && SW.wind.mean ? SW.wind.mean(P.y, wm) : wm; // pockets drift downwind with the air as they age
-        // Build 429 (fix the hand-placed thermals that clash with the weather): each pocket forms over its source and only then drifts
-        // downwind (it used to start upwind of it), breaks up once the wind has carried it a few hundred metres, and dies out in the lee
-        // rotor and the wind shadow behind a brow (ridge-lift.js), as the weather's own air does there.
-        const ri = RL.info(P),
-          leeK = 1 - smooth(0.1, 0.6, Math.max(ri.lee, ri.shadow));
-        let pos = 0,
-          neg = 0,
-          hpos = 0,
-          hneg = 0,
-          bpos = 0,
-          bneg = 0;
-        for (const th of therm) {
-          const big = th.kind === 'big',
-            age = (t + th.ph) % th.T,
-            dr = big ? (0.3 * Math.max(0, P.y - (th.g0 === undefined ? (th.g0 = gridH(th.x, th.z)) : th.g0))) / 2.8 : age,
-            cx = th.x + Vm.x * dr,
-            cz = th.z + Vm.z * dr,
-            R = th.R * widen,
-            dx = P.x - cx,
-            dz = P.z - cz,
-            d2 = dx * dx + dz * dz; // (big: the wide approach thermals are columns that lean downwind with height like the weather's, rather than drift)
-          if (d2 > 4.84 * R * R) continue;
-          if (th.y0 && P.y < th.y0) continue; // a thermal with a base (over launch)
-          const gone = big ? 0 : Vm.speed * age,
-            far = 450,
-            // (fhOff: a knob's pockets work in the gaps between its foothill thermal's cycles, not inside its core)
-            fhOff = th.fh ? 1 - fhState(th.fh, t).life : 1;
-          const v =
-            leeK *
-            fhOff *
-            smooth(far + 350, far, gone) *
-            (th.y0 ? smooth(th.y0, th.y0 + 50, P.y) : 1) *
-            th.S *
-            life(th, t, Vm.speed) *
-            (th.kind === 'big' ? (d2 > 2.56 * R * R ? 0 : (u => (u > 0 ? u : u * th.sink))(bigCore(d2, R))) : pocket(d2, R, th.sink));
-          if (th.kind === 'big') {
-            if (v > 0) bpos += v;
-            else bneg += v;
-          } else if (th.kind === 'hot') {
-            if (v > 0) hpos += v;
-            else hneg += v;
-          } else if (v > 0) pos += v;
-          else neg += v;
-        }
-        const [d, sn] = roadDist(P.x, P.z); // small punchy pulses along Burkhalter Gap Rd
-        if (d < 45 && agl < 300)
-          pos +=
-            (0.8 *
-              Math.pow(Math.max(0, Math.sin(t * 2.6 + sn * 0.05)), 3) *
-              smooth(45, 12, d) *
-              smooth(8, 50, agl) *
-              smooth(300, 150, agl)) /
-            cap;
-        bigL = (Math.min(bpos, 1) + Math.max(bneg, -0.5)) * bigCap(P.y) * smooth(5, 60, agl);
-        L += bigL; // the real approach thermals
-        L +=
-          // caps hold where pockets overlap; weaker right near the ground
-          (Math.min(pos, 1) * cap + Math.max(neg, -0.5) * cap + Math.min(hpos, 1) * hc + Math.max(hneg, -0.5) * hc) * smooth(15, 220, agl);
-      }
-      return { L, bigL };
-    }
-    function lzColumnLift(L, bigL, P) {
-      {
-        // Lift over the LZ: none below 200 ft AGL, then it builds steadily up to 1,500 ft. Below 500 ft it only bothers a landing
-        // (~1.2 m/s at most, under a glider's sink); from ~700 ft it is enough to climb out (~2.4 m/s); strongest ~3.3 m/s at 1,500 ft, gone by ~2,000 ft.
-        const ag = P.y - LZY,
-          m = lzM(P.x, P.z),
-          wide = 1.5 + 0.5 * smooth(61, 457, ag); // the column widens a little with height
-        if (m < wide && ag > 61 && ag < 610) {
-          const lzL = LZ_PROF(ag) * smooth(wide, wide - 0.5, m);
-          L += lzL;
-          bigL += lzL;
-        }
-      }
-      return { L, bigL };
-    }
   }
 
-  /* The sun: the real sun over Lookout Mountain on a soaring day between April and September, some time between noon and
-     2 pm (Eastern Daylight Time), picked every time the world loads. It lights the sky and the ground, casts the cloud shadows and heats the
-     ground (sunHeat in build: slopes facing it and open fields make the best thermals). NOAA's approximate solar position. */
-  const SUN = { doy: 152, hour: 13, elev: 70, az: 160 };
-  function sunAt(doy, hour) {
-    // hour = EDT (UTC-4) clock time; returns [x, y, z] in the game frame (+x = compass 30, +z = compass 120)
-    const LAT = (34.69 * Math.PI) / 180,
-      LON = -85.36,
-      g = ((2 * Math.PI) / 365) * (doy - 1 + (hour + 4 - 12) / 24);
-    const eq =
-      229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
-    const dec =
-      0.006918 -
-      0.399912 * Math.cos(g) +
-      0.070257 * Math.sin(g) -
-      0.006758 * Math.cos(2 * g) +
-      0.000907 * Math.sin(2 * g) -
-      0.002697 * Math.cos(3 * g) +
-      0.00148 * Math.sin(3 * g);
-    const tst = hour * 60 + eq + 4 * LON + 240,
-      ha = ((tst / 4 - 180) * Math.PI) / 180;
-    const ce = Math.sin(LAT) * Math.sin(dec) + Math.cos(LAT) * Math.cos(dec) * Math.cos(ha),
-      el = Math.asin(clamp(ce, -1, 1));
-    const az = Math.atan2(Math.sin(ha), Math.cos(ha) * Math.sin(LAT) - Math.tan(dec) * Math.cos(LAT)) + Math.PI; // from north, clockwise
-    SUN.elev = (el * 180) / Math.PI;
-    SUN.az = (az * 180) / Math.PI;
-    const h = Math.cos(el),
-      b = az - (30 * Math.PI) / 180;
-    return [h * Math.cos(b), Math.sin(el), h * Math.sin(b)];
-  }
-  function rollSun() {
-    SUN.doy = 91 + Math.floor(Math.random() * 183);
-    SUN.hour = 12 + 2 * Math.random();
-    const v = sunAt(SUN.doy, SUN.hour),
-      s = SW.worlds.lookout.sun;
-    s[0] = v[0];
-    s[1] = v[1];
-    s[2] = v[2];
-  }
-  const OPEN_TP = { cc: OLD(-5100, -150), sand: OLD(-300, -3900) }; // open class turnpoints (see xcOpen)
+  // The sun over Lookout Mountain, picked every time the world loads: it lights the sky and the ground, casts the cloud shadows and heats the
+  // ground (slopes facing it and open fields make the best thermals).
+  const SUN = { doy: 152, hour: 13, elev: 70, az: 160 },
+    rollSun = () => AIR.rollSun(SUN, SW.worlds.lookout.sun, 34.69, -85.36, 30);
 
-  /* South valley turnpoints ("3 new tasks for sport and open at Lookout ... more south down the valley flying,
-     going over cloudland and such especially for open class"). Real places in the real frame (x = metres along compass 30 from the launch
-     brow, so south down the valley is -x): Cloudland Canyon's mouth (OPEN_TP.cc), the brow south of the canyon, Trenton where GA-136 meets
-     I-59 (a -4,000, c -4,125, the same point the road trace uses), I-59 further down the valley (its traced line), and Sand Mountain's
-     plateau across the valley. Nothing past x -12.5 km: the roads, towns and the south thermals end at about -13 km. */
-  const midV = (x, f) => lerp(rimZ(x) - RF, sandBrowZ(x) + SF, f); // across the valley floor: 0 = foot of Lookout's face, 1 = foot of Sand Mountain's
-  const I59C = a =>
-    U.monotone([
-      [-12500, -3000],
-      [-9000, -3875],
-      [-6500, -4000],
-      [-4000, -4125]
-    ])(a); // I-59's line down the valley (real c)
-  const SOUTH_TP = {
-    brow: x => ({ x, z: rimZ(x) - 60 }), // in the ridge lift off the brow
-    trenton: () => ({ x: xOfA(-4000), z: gameZ(-4000, -4125) }),
-    i59: a => ({ x: xOfA(a), z: gameZ(a, I59C(a)) }),
-    sand: (x, inn) => ({ x, z: onSand(x, sandBrowZ(x), inn) })
-  };
+  /* ---- Cross-country courses ----
+     sport(name, sub, ref, tps): about 10-18 km. open(...): longer. ref: s, a good time. tps: the turnpoints in order; the goal is
+     always the LZ. Place a turnpoint with tp(x, z, radius, name), brow(x, metres out from the brow, ...) (60 m is in the ridge lift) or
+     sand(x, metres in from Sand Mountain's brow, ...). x runs along compass 30 from launch, so south down the valley is -x; keep x over
+     -12,500: the roads, towns and thermals end at about -13 km. Scoring: src/sim/free-score.js; climb window and start: src/modes/xc.js; which
+     courses fly in each competition: src/modes/comp.js. */
+  function courses() {
+    const tp = (x, z, r, name) => ({ x, z, r, name }),
+      brow = (x, out, r, name) => tp(x, rimZ(x) - out, r, name),
+      sand = (x, inn, r, name) => tp(x, onSand(x, sandBrowZ(x), inn), r, name);
+    const goal = { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' };
+    const open = (name, sub, ref, tps) => ({ name, sub, ref, base: 1830, tps, goal: { ...goal } }),
+      sport = open; // (the same shape: the name says which class flies it)
+    const NORTH = brow(805, 60, 200, 'NORTH RIDGE'),
+      LAUNCH = brow(0, 40, 250, 'LAUNCH'),
+      home = (...tps) => [{ ...NORTH }, ...tps, { ...LAUNCH }]; // the first turnpoint half a mile up the ridge, the last back over launch
+    const cc = OLD(-5100, -150),
+      canyon = name => tp(cc.x, cc.z, 300, name), // Cloudland Canyon's mouth
+      sm = OLD(-300, -3900),
+      foothills = lzXZ(480, -520);
+    // I-59 down the valley (its traced line, real frame) and Trenton, where GA-136 meets it
+    const I59C = U.monotone([
+        [-12500, -3000],
+        [-9000, -3875],
+        [-6500, -4000],
+        [-4000, -4125]
+      ]),
+      i59 = (a, r, name) => tp(xOfA(a), gameZ(a, I59C(a)), r, name),
+      trenton = () => tp(xOfA(-4000), gameZ(-4000, -4125), 300, 'TRENTON');
+    return {
+      xc: sport('Lookout valley loop', 'valley loop, 10 km', 900, [
+        { ...NORTH },
+        brow(-1609, 60, 200, 'SOUTH RIDGE'), // a mile south along the ridge
+        tp(-1400, -1650, 250, 'SOUTH FIELD'), // an open field in the valley south of the LZ
+        tp(foothills.x + 1609 * Math.cos(Math.PI / 6), foothills.z - 1609 * Math.sin(Math.PI / 6), 250, 'NORTH OF FOOTHILLS') // a mile due north of them
+      ]),
+      xco: open(
+        'Lookout open class',
+        'Cloudland, Sand Mtn, launch, 18 km',
+        1500,
+        home(canyon('CLOUDLAND CANYON N'), tp(sm.x, onSand(sm.x, sm.z, 200), 300, 'SAND MOUNTAIN'))
+      ),
+      xcp: open(
+        'Lookout open class: Point Park',
+        'Covenant, Point Park, valley, launch, 31 km',
+        2600,
+        home(
+          brow(X_COV, 60, 300, 'COVENANT COLLEGE'),
+          brow(X_END, -100, 400, 'POINT PARK'), // over the peace memorial on the point
+          brow(OX(8000), 2400, 300, 'LOOKOUT VALLEY') // the middle of the valley floor on the way home
+        )
+      ),
+      xcs: open(
+        'Lookout open class: Sand Mountain',
+        'Sand Mtn north, centre, south, launch, 18 km',
+        1600,
+        home(
+          sand(OX(2200), 500, 300, 'SAND MTN NORTH'),
+          sand(-800, 400, 300, 'SAND MTN CENTRE'),
+          sand(OX(-3800), 600, 300, 'SAND MTN SOUTH')
+        )
+      ),
+      xcr: open(
+        'Lookout open class: ridge north and south',
+        'north brow 3 mi, south brow 2.5 mi, launch, 18 km',
+        1500,
+        home(brow(OX(4828), 60, 300, 'NORTH BROW'), brow(OX(-4000), 60, 300, 'SOUTH BROW'))
+      ),
+      xct: open(
+        'Lookout open class: big triangle',
+        'north brow, Sand Mtn, south brow, launch, 22 km',
+        1900,
+        home(
+          brow(OX(4500), 80, 300, 'TRIANGLE NORTH'),
+          sand(800, 300, 300, 'TRIANGLE WEST \u00b7 SAND MTN'),
+          brow(OX(-3800), 80, 300, 'TRIANGLE SOUTH')
+        )
+      ),
+      xs2: sport(
+        'Lookout sport class: north ridge',
+        'north brow, valley north, launch, 10 km',
+        900,
+        home(brow(OX(3400), 60, 250, 'NORTH BROW'), brow(2000, 1700, 250, 'VALLEY NORTH'))
+      ),
+      xs3: sport(
+        'Lookout sport class: south ridge',
+        'south brow, valley south, launch, 10 km',
+        900,
+        home(brow(OX(-2800), 60, 250, 'SOUTH BROW'), brow(-2000, 1700, 250, 'VALLEY SOUTH'))
+      ),
+      xs4: sport(
+        'Lookout sport class: valley triangle',
+        'valley north, valley south, launch, 10 km',
+        900,
+        home(brow(1700, 2300, 250, 'TRIANGLE NORTH'), brow(-1700, 2300, 250, 'TRIANGLE SOUTH'))
+      ),
+      xs5: sport(
+        'Lookout sport class: Sand Mountain hop',
+        'Sand Mtn brow, launch, 10 km',
+        900,
+        home({ ...hop(), r: 300, name: 'SAND MTN BROW' }) // straight across the valley
+      ),
+      // South down the valley: free flights only
+      xs7: sport('Lookout sport class: Cloudland Canyon', 'south brow, Cloudland Canyon, Trenton, 15 km', 960, [
+        brow(-3000, 60, 250, 'SOUTH BROW'),
+        canyon('CLOUDLAND CANYON'),
+        trenton()
+      ]),
+      xs8: sport('Lookout sport class: south valley', 'south brow, Cloudland brow, I-59, Trenton, 18 km', 1380, [
+        brow(-3000, 60, 250, 'SOUTH BROW'),
+        brow(-6800, 60, 300, 'CLOUDLAND BROW'),
+        i59(-7500, 300, 'I-59 SOUTH'),
+        trenton()
+      ]),
+      xs9: sport('Lookout sport class: Cloudland and Sand Mountain', 'Cloudland Canyon, Sand Mtn south, 18 km', 1320, [
+        canyon('CLOUDLAND CANYON'),
+        sand(-5000, 300, 300, 'SAND MTN SOUTH')
+      ]),
+      xc7: open('Lookout open class: far south brow', 'Cloudland, far south brow, I-59, Trenton, 27 km', 2040, [
+        brow(-3000, 60, 250, 'SOUTH BROW'),
+        canyon('CLOUDLAND CANYON'),
+        brow(-12000, 60, 400, 'FAR SOUTH BROW'),
+        i59(-11000, 400, 'I-59 FAR SOUTH'),
+        trenton()
+      ]),
+      xc8: open('Lookout open class: south valley and Sand Mountain', 'Cloudland, I-59, Sand Mtn far south, Trenton, 27 km', 2160, [
+        canyon('CLOUDLAND CANYON'),
+        i59(-9500, 400, 'I-59 SOUTH'),
+        sand(-11500, 400, 400, 'SAND MTN FAR SOUTH'),
+        sand(-6500, 400, 400, 'SAND MTN SOUTH'),
+        trenton()
+      ]),
+      xc9: open('Lookout open class: south triangle', 'Cloudland, far south brow, Sand Mtn, launch, 32 km', 2700, [
+        canyon('CLOUDLAND CANYON'),
+        brow(-12500, 60, 400, 'FAR SOUTH BROW'),
+        sand(-8000, 400, 400, 'SAND MTN SOUTH'),
+        { ...LAUNCH }
+      ])
+    };
+  }
   SW.worlds.lookout = {
     key: 'lookout',
     name: 'Lookout',
     sub: '2,020 ft · 1,340 ft AGL',
     tag: 'LOOKOUT MTN · GA',
-    cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb)
+    cloudBase: SW.CLOUD.base, // where the clouds take over the lift (engine-world.js cloudAir / cloudTurb, cloud-air.js)
+    // Low cloud and fog to look at (src/world/cloud-detail.js). base: the lowest and highest this flight's tiny cumulus can have their bases,
+    // m above sea level (launch is at 616); fogUnder: valley fog only on ground lower than this, m; slope: shreds only on hillsides steeper than this;
+    // valley: which way the valley runs (rad; 0 = along x), so the fog lies along it.
+    lowCloud: { base: [430, 800], fogUnder: 275, slope: 0.2, valley: 0 },
     blurb:
       'Run down the concrete radial ramp at McCarty\u2019s Bluff, work the lift along the sandstone brow, then glide the forested ridge past Burkhalter Gap to the flight park LZ.',
     seed: 31,
@@ -4624,252 +2814,8 @@
       (Math.abs(x) < RAMP.wF + 12 && z > RAMP.zE - 8 && z < RAMP.zB + 30) ||
       // (and the launch site: set-up field, office, gravel lot) // no tufts on the ramp and launch pad, or in the mown LZ
       (x > -152 && x < 38 && z > RZ0 - 4 && z < RZ0 + 25),
-    // Cross-country: five points, in order. Ridge turnpoints sit 60 m out from the brow, in the ridge lift. Scored with the
-    // free-flight points plus big turnpoint/goal points (src/sim/free-score.js); no rival pilots here (solo). Climb window before the start: src/modes/xc.js.
-    xcTask: {
-      name: 'Lookout valley loop',
-      sub: 'valley loop, 10 km · no Stunt Wing',
-      ref: 900,
-      noStunt: true,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' }, // half a mile north along the ridge
-        { x: -1609, z: rimZ(-1609) - 60, r: 200, name: 'SOUTH RIDGE' }, // a mile south along the ridge
-        { x: -1400, z: -1650, r: 250, name: 'SOUTH FIELD' }, // an open field in the valley south of the LZ
-        {
-          x: lzXZ(480, -520).x + 1609 * Math.cos(Math.PI / 6),
-          z: lzXZ(480, -520).z - 1609 * Math.sin(Math.PI / 6),
-          r: 250,
-          name: 'NORTH OF FOOTHILLS'
-        }
-      ], // a mile due north of the foothills behind the LZ (north = +x cos30, -z sin30 here)
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    // Open class task: same first turnpoint, then south down the ridge to the north end of Cloudland Canyon, across the
-    // valley to Sand Mountain, back north along Sand Mountain, back over launch, and goal at the LZ. Coordinates checked against the terrain (canyon mouth
-    // opens at x ~ -5,700; Sand Mountain's brow runs at z ~ -3,400 here).
-    xcOpen: {
-      name: 'Lookout open class',
-      sub: 'Cloudland, Sand Mtn, launch, 18 km',
-      ref: 1500,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON N' },
-        { x: OPEN_TP.sand.x, z: onSand(OPEN_TP.sand.x, OPEN_TP.sand.z, 200), r: 300, name: 'SAND MOUNTAIN' },
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ], // last turnpoint back over launch, then goal at the LZ
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    // Second open class task: the same first turnpoint, then north-east up the ridge to Covenant College and out to
-    // Point Park on the mountain's northern tip, back down Lookout Valley, over launch, and goal at the LZ.
-    xcPoint: {
-      name: 'Lookout open class: Point Park',
-      sub: 'Covenant, Point Park, valley, launch, 31 km',
-      ref: 2600,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { x: X_COV, z: rimZ(X_COV) - 60, r: 300, name: 'COVENANT COLLEGE' }, // in the ridge lift in front of Carter Hall
-        { x: X_END, z: rimZ(X_END) + 100, r: 400, name: 'POINT PARK' }, // over the peace memorial on the point
-        { x: OX(8000), z: rimZ(OX(8000)) - 2400, r: 300, name: 'LOOKOUT VALLEY' }, // the middle of the valley floor on the way home
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    // Three more open class tasks, all starting at NORTH RIDGE and ending over launch, then goal at the LZ:
-    // a tour out over Sand Mountain's plateau, the ridge both ways (north then south), and a big triangle across the valley.
-    xcSand: {
-      name: 'Lookout open class: Sand Mountain',
-      sub: 'Sand Mtn north, centre, south, launch, 18 km',
-      ref: 1600,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { x: OX(2200), z: onSand(OX(2200), sandBrowZ(OX(2200)), 500), r: 300, name: 'SAND MTN NORTH' },
-        { x: -800, z: onSand(-800, sandBrowZ(-800), 400), r: 300, name: 'SAND MTN CENTRE' },
-        { x: OX(-3800), z: onSand(OX(-3800), sandBrowZ(OX(-3800)), 600), r: 300, name: 'SAND MTN SOUTH' },
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcRidge: {
-      name: 'Lookout open class: ridge north and south',
-      sub: 'north brow 3 mi, south brow 2.5 mi, launch, 18 km',
-      ref: 1500,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { x: OX(4828), z: rimZ(OX(4828)) - 60, r: 300, name: 'NORTH BROW' },
-        { x: OX(-4000), z: rimZ(OX(-4000)) - 60, r: 300, name: 'SOUTH BROW' },
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcTri: {
-      name: 'Lookout open class: big triangle',
-      sub: 'north brow, Sand Mtn, south brow, launch, 22 km',
-      ref: 1900,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { x: OX(4500), z: rimZ(OX(4500)) - 80, r: 300, name: 'TRIANGLE NORTH' },
-        { x: 800, z: onSand(800, sandBrowZ(800), 300), r: 300, name: 'TRIANGLE WEST · SAND MTN' },
-        { x: OX(-3800), z: rimZ(OX(-3800)) - 80, r: 300, name: 'TRIANGLE SOUTH' },
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    // Four more sport class tasks: the open class style (NORTH RIDGE first, back over LAUNCH last, goal at the LZ) at about the
-    // valley loop's length (~10 km). No Stunt Wing, like the valley loop.
-    xcGap: {
-      name: 'Lookout sport class: north ridge',
-      sub: 'north brow, valley north, launch, 10 km · no Stunt Wing',
-      ref: 900,
-      noStunt: true,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { x: OX(3400), z: rimZ(OX(3400)) - 60, r: 250, name: 'NORTH BROW' }, // past Burkhalter Gap, in the ridge lift
-        { x: 2000, z: rimZ(2000) - 1700, r: 250, name: 'VALLEY NORTH' }, // fields on the valley floor
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcSouth: {
-      name: 'Lookout sport class: south ridge',
-      sub: 'south brow, valley south, launch, 10 km · no Stunt Wing',
-      ref: 900,
-      noStunt: true,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { x: OX(-2800), z: rimZ(OX(-2800)) - 60, r: 250, name: 'SOUTH BROW' },
-        { x: -2000, z: rimZ(-2000) - 1700, r: 250, name: 'VALLEY SOUTH' },
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcVTri: {
-      name: 'Lookout sport class: valley triangle',
-      sub: 'valley north, valley south, launch, 10 km · no Stunt Wing',
-      ref: 900,
-      noStunt: true,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { x: 1700, z: rimZ(1700) - 2300, r: 250, name: 'TRIANGLE NORTH' },
-        { x: -1700, z: rimZ(-1700) - 2300, r: 250, name: 'TRIANGLE SOUTH' },
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcHop: {
-      name: 'Lookout sport class: Sand Mountain hop',
-      sub: 'Sand Mtn brow, launch, 10 km · no Stunt Wing',
-      ref: 900,
-      noStunt: true,
-      base: 1830,
-      tps: [
-        { x: 805, z: rimZ(805) - 60, r: 200, name: 'NORTH RIDGE' },
-        { ...hop(), r: 300, name: 'SAND MTN BROW' }, // just over Sand Mountain's brow, straight across the valley
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    /* Six south valley tasks (Build 464), free flights only for now (src/modes/comp.js: the competitions keep the tasks they
-       had). Sport class (Falcon, Sport 3, no Stunt Wing): 12-17 km. Open class (Litespeed RX): 26-34 km, deep south. All goal at the LZ. */
-    xcCloud: {
-      name: 'Lookout sport class: Cloudland Canyon',
-      sub: 'south brow, Cloudland Canyon, Trenton, 15 km \u00b7 no Stunt Wing',
-      ref: 960,
-      noStunt: true,
-      base: 1830,
-      tps: [
-        { ...SOUTH_TP.brow(-3000), r: 250, name: 'SOUTH BROW' },
-        { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
-        { ...SOUTH_TP.trenton(), r: 300, name: 'TRENTON' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcSVal: {
-      name: 'Lookout sport class: south valley',
-      sub: 'south brow, Cloudland brow, I-59, Trenton, 18 km \u00b7 no Stunt Wing',
-      ref: 1380,
-      noStunt: true,
-      base: 1830,
-      tps: [
-        { ...SOUTH_TP.brow(-3000), r: 250, name: 'SOUTH BROW' },
-        { ...SOUTH_TP.brow(-6800), r: 300, name: 'CLOUDLAND BROW' },
-        { ...SOUTH_TP.i59(-7500), r: 300, name: 'I-59 SOUTH' },
-        { ...SOUTH_TP.trenton(), r: 300, name: 'TRENTON' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcCSand: {
-      name: 'Lookout sport class: Cloudland and Sand Mountain',
-      sub: 'Cloudland Canyon, Sand Mtn south, 18 km \u00b7 no Stunt Wing',
-      ref: 1320,
-      noStunt: true,
-      base: 1830,
-      tps: [
-        { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
-        { ...SOUTH_TP.sand(-5000, 300), r: 300, name: 'SAND MTN SOUTH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcFar: {
-      name: 'Lookout open class: far south brow',
-      sub: 'Cloudland, far south brow, I-59, Trenton, 27 km',
-      ref: 2040,
-      base: 1830,
-      tps: [
-        { ...SOUTH_TP.brow(-3000), r: 250, name: 'SOUTH BROW' },
-        { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
-        { ...SOUTH_TP.brow(-12000), r: 400, name: 'FAR SOUTH BROW' },
-        { ...SOUTH_TP.i59(-11000), r: 400, name: 'I-59 FAR SOUTH' },
-        { ...SOUTH_TP.trenton(), r: 300, name: 'TRENTON' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcSSand: {
-      name: 'Lookout open class: south valley and Sand Mountain',
-      sub: 'Cloudland, I-59, Sand Mtn far south, Trenton, 27 km',
-      ref: 2160,
-      base: 1830,
-      tps: [
-        { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
-        { ...SOUTH_TP.i59(-9500), r: 400, name: 'I-59 SOUTH' },
-        { ...SOUTH_TP.sand(-11500, 400), r: 400, name: 'SAND MTN FAR SOUTH' },
-        { ...SOUTH_TP.sand(-6500, 400), r: 400, name: 'SAND MTN SOUTH' },
-        { ...SOUTH_TP.trenton(), r: 300, name: 'TRENTON' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    xcSTri: {
-      name: 'Lookout open class: south triangle',
-      sub: 'Cloudland, far south brow, Sand Mtn, launch, 32 km',
-      ref: 2700,
-      base: 1830,
-      tps: [
-        { x: OPEN_TP.cc.x, z: OPEN_TP.cc.z, r: 300, name: 'CLOUDLAND CANYON' },
-        { ...SOUTH_TP.brow(-12500), r: 400, name: 'FAR SOUTH BROW' },
-        { ...SOUTH_TP.sand(-8000, 400), r: 400, name: 'SAND MTN SOUTH' },
-        { x: 0, z: rimZ(0) - 40, r: 250, name: 'LAUNCH' }
-      ],
-      goal: { x: TGT.x, z: TGT.z, r: 150, name: 'LZ GOAL' }
-    },
-    /* Strong lift is rare (1,200 fpm+ almost never, never close to the ridge or low; only high up in a thermal's core).
-       Where lifts overlap (thermal + ridge + pockets) they no longer simply add up: above a knee the total is squeezed toward a ceiling
-       that grows with height above the ground (~3.6 m/s low down to ~6.2 m/s from ~1,000 m up) and is lower near the brow. */
-    liftCap(P, L) {
-      if (L <= 0) return L;
-      const agl = P.y - height(P.x, P.z),
-        nearR = smooth(600, 150, Math.abs(rimZ(P.x) - P.z)) * smooth(1000, 350, agl);
-      const cap = lerp(3.6, 6.2, smooth(150, 1100, agl)) - 1.0 * nearR,
-        knee = 0.75 * cap;
-      return L <= knee ? L : knee + (cap - knee) * Math.tanh((L - knee) / (cap - knee));
-    },
+    xcTasks: courses(),
+    liftCap: (P, L) => AIR.liftCap(L, P.y - height(P.x, P.z), rimZ(P.x) - P.z),
     /* Landing (final prompt, upright, flare, touchdown): down in the valley, never on the ridge, and (landing
        out) any open, flat field in front of the ridge, wherever the flight ends up: no trees or woods, gentle slope. Not on the mountain behind launch. */
     landable: (x, z) => height(x, z) < LZY + 60 || openField(x, z),
@@ -4878,6 +2824,7 @@
     surface,
     standTop,
     color,
+    land,
     treeDensity,
     treeScaleAt,
     treeNarrow,
@@ -4907,36 +2854,12 @@
           return false;
         }
       : null,
-    // Extra turbulence (added to 1 as a multiplier) behind the brow: the rotor over the top grows the further back and the lower you are.
+    // Extra turbulence (added to 1 as a multiplier): the rotor low over the LZ, where the gusts can be stronger than the wind itself, else the
+    // lee rotor behind every ridge and the wind shadow over the top behind a brow (ridge-lift.js).
     turbAt(P) {
       if (!SW.wind || !SW.wind.at) return 0;
-      // Rotor over the LZ: low over the field the air churns; the gusts can be stronger than the wind itself, so its direction
-      // switches and you get blown around. In direct proportion to the wind there (none in calm air), strongest below ~150 ft.
-      const m = lzM(P.x, P.z);
-      if (m < 1.8 && P.y < LZY + 220) {
-        const Wl = SW.wind.mean(LZY + 30, turbW);
-        return 4 * clamp(Wl.speed / 1.7, 0, 1.6) * smooth(1.8, 1.1, m) * smooth(LZY + 220, LZY + 45, P.y);
-      }
-      return RLk ? RLk.turb(P) : 0; // the lee rotor behind every ridge and the wind shadow over the top behind a brow (ridge-lift.js)
+      const lz = AIR.lzRotor(lzM(P.x, P.z), P.y, LZY);
+      return lz !== null ? lz : RLk ? RLk.turb(P) : 0;
     }
-  };
-  const turbW = {};
-  SW.worlds.lookout.xcTasks = {
-    xc: SW.worlds.lookout.xcTask,
-    xco: SW.worlds.lookout.xcOpen,
-    xcp: SW.worlds.lookout.xcPoint,
-    xcs: SW.worlds.lookout.xcSand,
-    xcr: SW.worlds.lookout.xcRidge,
-    xct: SW.worlds.lookout.xcTri,
-    xs2: SW.worlds.lookout.xcGap,
-    xs3: SW.worlds.lookout.xcSouth,
-    xs4: SW.worlds.lookout.xcVTri,
-    xs5: SW.worlds.lookout.xcHop,
-    xs7: SW.worlds.lookout.xcCloud,
-    xs8: SW.worlds.lookout.xcSVal,
-    xs9: SW.worlds.lookout.xcCSand,
-    xc7: SW.worlds.lookout.xcFar,
-    xc8: SW.worlds.lookout.xcSSand,
-    xc9: SW.worlds.lookout.xcSTri
   };
 })();

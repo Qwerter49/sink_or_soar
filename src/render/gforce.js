@@ -21,11 +21,7 @@
     nPrev = 1,
     sinceHigh = 9,
     vigEl = null;
-  const clampK = (x, a, b) => Math.max(a, Math.min(b, x));
-  const sm = (a, b, x) => {
-    const t = clampK((x - a) / (b - a), 0, 1);
-    return t * t * (3 - 2 * t);
-  };
+  const sm = SW.util.smooth;
   function vibrate(p) {
     if (gf.vibOn)
       try {
@@ -83,7 +79,7 @@
     if (_a.lengthSq() > 60 * 60) return; // a jump (reset, teleport), not a load
     _a.y += G0;
     _up.set(0, 1, 0).applyQuaternion(S.q);
-    const nRaw = clampK(_a.dot(_up) / G0, -2, 6);
+    const nRaw = SW.util.clamp(_a.dot(_up) / G0, -2, 6);
     gf.n += (nRaw - gf.n) * (1 - Math.exp(-dt / 0.15));
     const n = gf.n;
     gf.load = sm(1.1, 4, n);

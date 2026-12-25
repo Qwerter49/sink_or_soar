@@ -1,11 +1,11 @@
-/* Spectator mode: follow another pilot's flight without flying it. The first step toward AFK flying.
+/* Spectator mode: follow another pilot's flight without flying it.
    WATCH (gate bar) or V, in cross-country with the other pilots: from the start (you sit out and the day runs on), in the air (your glider
    waits where it is while your race clock runs on) or just after you land (the result waits until you come back).
    While watching: ◀ ▶ (or the arrow keys, A/D, [ ]) pick a pilot, AUTO follows the race leader, BACK / V / Esc goes back to your glider.
    5x / 10x and the camera button work as usual (CAM: chase or the pilot's own view). Drag looks around the pilot.
    A dev option: offered only with DEV > Watch other pilots ticked (off by default). Players see no button, and V does nothing.
-   FREE (G): no pilot, a free camera flying anywhere over the map ("like the analysis but godmode controls"):
-   arrows / WASD fly along the view, drag the mouse to look, Q / E (PageDown / PageUp) down / up, wheel = speed (starts at 400 m/s, 10..6000; the owner: "way too slow"), Shift = 5x.
+   FREE (G): no pilot, a free camera flying anywhere over the map:
+   arrows / WASD fly along the view, drag the mouse to look, Q / E (PageDown / PageUp) down / up, wheel = speed (starts at 400 m/s, 10..6000), Shift = 5x.
    Every pilot in the air leaves a trail of their flight path while watching (from r.path, every 2 s of the day, plus where they are now).
    State lives in WATCH (src/app/run-state.js); state === 'watch' while on. Loads after the camera, HUD and menus (shared global scope).
    Uses: app/shared.js, util/util.js, app/run-state.js, modes/xc.js, modes/rivals.js, sim/flight-state.js, input/input-state.js,
@@ -19,7 +19,7 @@ const wCam = { pos: new V3(), dir: new V3(0, 0, -1), up: new V3(0, 1, 0), vz: 0,
   _wp = new V3(),
   _wl = new V3(),
   _wd = new V3();
-const W_AIR = r => r.mode !== 'down' && r.mode !== 'out' && r.mode !== 'wait' && r.mode !== 'walk' && r.mode !== 'run';
+const W_AIR = r => !/^(down|out|wait|walk|run)$/.test(r.mode);
 const W_MODE = {
   wait: 'WAITING TO LAUNCH',
   walk: 'WALKING UP THE RAMP',
@@ -32,7 +32,6 @@ const W_MODE = {
   down: 'LANDED',
   out: 'LANDED OUT'
 };
-const W_STYLE = { racer: 'racer', gambler: 'gambler', cautious: 'cautious', ridge: 'ridge runner', follower: 'follower' };
 /* The DEV screen switch, saved as 'devWatch'. It counts while the DEV screen can be reached: in dev mode, and always on a DEV build (a plain
    build number, src/app/version.js), so a tick left over from dev mode shows a player nothing. To give WATCH back
    to every player, make watchAllowed return true (and put V back into src/ui/howto.js and the README's key list). */
@@ -41,23 +40,33 @@ watchBox.checked = store.get('devWatch') === '1';
 watchBox.addEventListener('change', () => store.set('devWatch', watchBox.checked ? '1' : '0'));
 const watchAllowed = () => watchBox.checked && (document.body.classList.contains('dev') || typeof SW_BUILD.n === 'number');
 const watchable = () => watchAllowed() && SW.FEAT.watch && xcMode() && !!SW.xc.task && !SW.xc.task.solo && SW.rivals.list.length > 0;
+const yourGoalTime = () => (SW.xc.reachedGoal ? SW.xc.goalTime : 0);
+// The view straight ahead again.
+const lookAhead = () => {
+  camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
+};
+// The camera's near plane (m) at once, and its field of view (deg) eased over about half a second.
+function setLens(near, fov, dt) {
+  const zoom = Math.abs(camera.fov - fov) > 0.05;
+  if (zoom) camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 3 + 0.02));
+  if (zoom || camera.near !== near) {
+    camera.near = near;
+    camera.updateProjectionMatrix();
+  }
+}
 const afterFlight = () => state === 'landed' || (state === 'crashed' && S.airT > 0); // (not a blown launch: that puts you back on the ramp)
 const canWatch = () => watchable() && (state === 'ready' || state === 'flying' || afterFlight());
 const watched = () => SW.rivals.list[WATCH.i] || SW.rivals.list[0];
 const youDist = () => (WATCH.from === 'ready' ? 0 : SW.xc.distance(S.pos));
 function leader() {
   // best placed pilot still in the air (else the best placed one)
-  const st = SW.rivals.standings(youDist(), SW.xc.reachedGoal ? SW.xc.goalTime : 0).filter(q => !q.you),
-    L = SW.rivals.list;
-  const row =
-    st.find(q => {
-      const r = L.find(p => p.name === q.name);
-      return r && W_AIR(r);
-    }) || st[0];
-  const i = row ? L.findIndex(p => p.name === row.name) : -1;
-  if (i >= 0) return i;
-  const air = L.findIndex(W_AIR);
-  return air >= 0 ? air : 0; // (nobody launched yet: the first one in the air, else the first in the queue)
+  const L = SW.rivals.list,
+    order = SW.rivals
+      .standings(youDist(), yourGoalTime())
+      .filter(q => !q.you)
+      .map(q => L.findIndex(p => p.name === q.name));
+  const best = order.find(i => W_AIR(L[i])) ?? order[0];
+  return best ?? Math.max(0, L.findIndex(W_AIR)); // (nobody launched yet: the first one in the air, else the first in the queue)
 }
 function pick(i, snap) {
   const n = SW.rivals.list.length;
@@ -78,7 +87,7 @@ function startWatch() {
   document.body.classList.add('watching');
   WATCH.free = false;
   $('wFree').classList.remove('on');
-  camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
+  lookAhead();
   pick(WATCH.auto ? leader() : WATCH.i, true);
   showFlash(`WATCHING ${watched().name}`, false);
 }
@@ -90,7 +99,7 @@ function stopWatch() {
   SW.rivals.focus = null;
   SW.xc.started = WATCH.started; // your own start (updateXC sets it again when your clock reaches it)
   state = WATCH.from;
-  camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
+  lookAhead();
   snapCamera();
   const p = WATCH.pending;
   WATCH.pending = null;
@@ -117,18 +126,9 @@ function watchCamera(dt) {
     k = dt > 0 ? 1 - Math.exp(-dt * 3) : 0;
   if (wCam.lastY !== null && dt > 0) wCam.vz = lerp(wCam.vz, (p.y - wCam.lastY) / dt, 1 - Math.exp(-dt * 1.5)); // (vario, ~1 s smoothing)
   wCam.lastY = p.y;
-  {
-    const yw = SW.rivals.drawYaw(r);
-    _wd.set(-Math.sin(yw), 0, -Math.cos(yw));
-  } // heading as drawn (forward = -Z)
+  const yw = SW.rivals.drawYaw(r);
+  _wd.set(-Math.sin(yw), 0, -Math.cos(yw)); // heading as drawn (forward = -Z)
   updateLook(dt);
-  {
-    const nw = !SW.FEAT.logDepth && camMode !== 'helmet' ? 1 : 0.3;
-    if (camera.near !== nw) {
-      camera.near = nw;
-      camera.updateProjectionMatrix();
-    }
-  } // (as updateCamera)
   if (camMode === 'helmet') {
     // the pilot's view: at the head, looking along the heading, rolled with the wing; their glider hidden
     camera.position.copy(p).addScaledVector(_wd, -0.4);
@@ -166,11 +166,8 @@ function watchCamera(dt) {
     camera.up.set(0, 1, 0);
     camera.lookAt(_wp.copy(p).addScaledVector(_wd, 3));
   }
-  const fov = camMode === 'helmet' ? 78 : 62;
-  if (Math.abs(camera.fov - fov) > 0.05) {
-    camera.fov = lerp(camera.fov, fov, Math.min(1, dt * 3 + 0.02));
-    camera.updateProjectionMatrix();
-  }
+  const helmet = camMode === 'helmet';
+  setLens(!SW.FEAT.logDepth && !helmet ? 1 : 0.3, helmet ? 78 : 62, dt); // (near as updateCamera)
 }
 /* Free camera: flies where you point it, at its own speed (real time, whatever the sim speed), never into the ground. */
 const FC = { pos: new V3(), yaw: 0, pit: -0.25, spd: 400, t: 0, drag: null },
@@ -189,7 +186,7 @@ function setFree(on) {
     FC.yaw = Math.atan2(-_fv.x, -_fv.z);
     FC.pit = Math.asin(clamp(_fv.y, -0.99, 0.99));
     FC.t = 0;
-    camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
+    lookAhead();
     SW.rivals.focus = null;
     showFlash('FREE CAMERA', false);
   } else {
@@ -218,17 +215,7 @@ function freeCamera() {
   camera.position.copy(FC.pos);
   camera.up.set(0, 1, 0);
   camera.lookAt(_wp.copy(FC.pos).add(_fv));
-  {
-    const nw = SW.FEAT.logDepth ? 0.3 : 1;
-    if (camera.near !== nw) {
-      camera.near = nw;
-      camera.updateProjectionMatrix();
-    }
-  }
-  if (Math.abs(camera.fov - 65) > 0.05) {
-    camera.fov = lerp(camera.fov, 65, Math.min(1, dt * 3 + 0.02));
-    camera.updateProjectionMatrix();
-  }
+  setLens(SW.FEAT.logDepth ? 0.3 : 1, 65, dt);
 }
 const cv = $('c'); // mouse look while free: drag to turn and tilt (it stays where you leave it)
 cv.addEventListener('pointerdown', e => {
@@ -274,10 +261,7 @@ const trIdx = (() => {
 function trailsOn(on) {
   const L = SW.rivals.list;
   if (on && trails.length !== L.length) {
-    for (const T of trails) {
-      scene.remove(T.line);
-      scene.remove(T.rib);
-    }
+    for (const T of trails) scene.remove(T.line, T.rib);
     trails.length = 0;
     L.forEach((r, i) => {
       const col = new THREE.Color().setHSL(i / L.length, 0.9, 0.58);
@@ -355,13 +339,13 @@ function updateTrails() {
     T.rib.geometry.attributes.position.needsUpdate = true;
   }
 }
+const mmss = t => fmt(t).replace(/\.\d+$/, ''); // a clock without its tenths
 // The WATCH button, the pilot panel and AUTO (switches to the leader when it has led for ~6 s, or ~3 s after the one you watch lands).
 let wUiT = 0;
 function updateWatchUI() {
   if (state === 'watch' && !watchAllowed()) stopWatch(); // switched off on the DEV screen while watching: back to your own glider
   const can = state === 'watch' || canWatch();
   if (wEl.btn.hidden === can) wEl.btn.hidden = !can;
-  wEl.btn.classList.remove('hot'); // (no end-of-flight watch prompt any more)
   if (!WATCH.on) {
     if (trails.some(T => T.line.visible || T.rib.visible)) trailsOn(false);
     return;
@@ -377,7 +361,7 @@ function updateWatchUI() {
       g = E.groundAt(FC.pos.x, FC.pos.z);
     wEl.name.textContent = 'FREE CAMERA';
     wEl.l1.textContent = `ARROWS / WASD FLY · DRAG LOOK · Q E DOWN UP · WHEEL SPEED ${Math.round(spdF(FC.spd))} ${spdU()} · SHIFT 5×`;
-    wEl.l2.textContent = `ALT ${fmtN(lenF(FC.pos.y))} ${lenU()} · AGL ${fmtN(lenF(FC.pos.y - g))} ${lenU()} · ${up} PILOT${up === 1 ? '' : 'S'} IN THE AIR · DAY ${fmt(rivalT).replace(/\.\d+$/, '')}`;
+    wEl.l2.textContent = `ALT ${fmtN(lenF(FC.pos.y))} ${lenU()} · AGL ${fmtN(lenF(FC.pos.y - g))} ${lenU()} · ${up} PILOT${up === 1 ? '' : 'S'} IN THE AIR · DAY ${mmss(rivalT)}`;
     return;
   }
   if (WATCH.auto && state === 'watch') {
@@ -389,38 +373,32 @@ function updateWatchUI() {
   const r = watched(),
     X = SW.xc,
     L = SW.rivals.list;
-  const st = SW.rivals.standings(youDist(), X.reachedGoal ? X.goalTime : 0),
+  const st = SW.rivals.standings(youDist(), yourGoalTime()),
     place = st.findIndex(q => q.name === r.name) + 1;
-  const g = E.groundAt(r.pos.x, r.pos.z),
-    agl = Math.max(0, r.pos.y - g),
-    vz = W_AIR(r) ? wCam.vz : 0;
+  const agl = Math.max(0, r.pos.y - E.groundAt(r.pos.x, r.pos.z)),
+    air = W_AIR(r),
+    vz = air ? wCam.vz : 0,
+    size = Math.abs(vz);
   wEl.name.textContent = `${r.name} · ${L.indexOf(r) + 1}/${L.length}`;
-  const vzT = imperial
-    ? `${vz < 0 ? '-' : '+'}${Math.round(Math.abs(vz) * 196.85)} fpm`
-    : `${vz < 0 ? '-' : '+'}${Math.abs(vz).toFixed(1)} m/s`;
-  const vgT =
-    W_AIR(r) && r.launched && typeof GL !== 'undefined' && GL.vg
-      ? ` · VG ${['LOOSE', '1/4', '1/2', '3/4', 'FULL'][Math.round(clamp(r.vg || 0, 0, 1) * 4)]}`
-      : ''; // (do they use VG?)
-  const spdT =
-    W_AIR(r) && r.launched
-      ? ` · ${imperial ? `${Math.round(r.vG * (r.vf || 1) * 2.237)} mph` : `${Math.round(r.vG * (r.vf || 1) * 3.6)} km/h`}${vgT}`
-      : '';
-  wEl.l1.textContent = `${r.tag || W_MODE[r.mode] || r.mode.toUpperCase()}${W_AIR(r) ? ` ${vzT}` : ''}${spdT} · ALT ${fmtN(lenF(r.pos.y))} ${lenU()} · AGL ${fmtN(lenF(agl))} ${lenU()}`;
+  const climbT = ` ${vz < 0 ? '-' : '+'}${imperial ? `${Math.round(size * 196.85)} fpm` : `${size.toFixed(1)} m/s`}`;
+  const vgT = GL.vg ? ` · VG ${['LOOSE', '1/4', '1/2', '3/4', 'FULL'][Math.round(clamp(r.vg || 0, 0, 1) * 4)]}` : '';
+  const v = r.vG * (r.vf || 1),
+    spdT = air && r.launched ? ` · ${imperial ? `${Math.round(v * 2.237)} mph` : `${Math.round(v * 3.6)} km/h`}${vgT}` : '';
+  wEl.l1.textContent = `${r.tag || W_MODE[r.mode] || r.mode.toUpperCase()}${air ? climbT : ''}${spdT} · ALT ${fmtN(lenF(r.pos.y))} ${lenU()} · AGL ${fmtN(lenF(agl))} ${lenU()}`;
   const tp = r.goalTime ? null : X.points[Math.min(r.next, X.points.length - 1)];
-  const goalT = r.goalTime ? `GOAL ${fmt(r.goalTime).replace(/\.\d+$/, '')}` : '';
+  const goalT = r.goalTime ? `GOAL ${mmss(r.goalTime)}` : '';
   const tpT = !r.launched
     ? ''
     : !X.started
-      ? `START IN ${fmt(Math.max(0, X.START_T - rivalT)).replace(/\.\d+$/, '')}`
+      ? `START IN ${mmss(Math.max(0, X.START_T - rivalT))}`
       : tp
         ? `${tp.isGoal ? 'GOAL' : `TP ${r.next + 1}/${X.points.length - 1}`} ${tp.name} ${(Math.max(0, Math.hypot(tp.x - r.pos.x, tp.z - r.pos.z) - tp.r) / 1000).toFixed(1)} km`
         : '';
   wEl.l2.textContent = [
-    W_STYLE[r.style] || r.style,
+    r.style === 'ridge' ? 'ridge runner' : r.style,
     goalT || tpT,
     place ? `${ordinal(place)} of ${st.length}` : '',
-    `DAY ${fmt(rivalT).replace(/\.\d+$/, '')}`
+    `DAY ${mmss(rivalT)}`
   ]
     .filter(Boolean)
     .join(' · ');

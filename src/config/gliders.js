@@ -5,13 +5,12 @@
 */
 'use strict';
 /* ---------- Gliders ----------
-     'stunt' is the original arcade wing (loops, barrel rolls, fast). The Wills Wing gliders are built from the manufacturer's published
+     The Wills Wing gliders are built from the manufacturer's published
      specs: area, span, aspect ratio, weight, Vne, Va and Vms (min-sink speed) come from the spec pages, and the sink-rate curve is a fit
      through Wills Wing's two published polar points (V1/V2 in fpm @ mph, the "Falcon" row for the Falcon 4 and the "Sport 2" row for the
      Sport 3, which has no polar row of its own yet).  sink(v) = pa/v + pb*v^3   (induced + parasite).  Drag is taken straight from that curve,
      so steady glide angle at any speed is exactly sink/speed.  The bar commands airspeed (push out = slow, pull in = fast) and the nose
-     follows: faster than commanded = zoom climb, slower = dive.  Loops are possible but hard (they need near top speed and a firm pull),
-     wingovers can go nearly inverted with enough speed, and there are no barrel rolls. */
+     follows: faster than commanded = zoom climb, slower = dive. */
 const MPHs = 0.44704,
   FPMs = 0.00508,
   KPH = 1 / 3.6;
@@ -46,32 +45,13 @@ const fitPolar = (v1, s1, v2, s2) => {
      dive 40-46             extra dive, in degrees, at a full pull-in.
    Stalls and tricks:
      stallSink 2.0-2.2      extra sink while stalled, m/s.
-     loopV 0.92-1.0         a loop needs speed above top speed x loopV. loopRate 1.75-2.1 rad/s: pitch rate in a loop. loopSkew 0.8-1.3: how
-                            lopsided the loop is. canLoop / canRoll turn loops and barrel rolls on (RX only).
+     loopV            a loop needs speed above top speed x loopV. loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
+                      canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
      ldK 0.75-1.1           how deep the dive off the ramp is.
-   VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG.
-   The Stunt Wing (arcade: true) uses its own simpler model; only vStall, vRecover, runSpeed, turn, ldK, arcLD and the VG fields apply. */
-// hardBank: the most bank full roll reaches at speed, gentler down the range (RX 135, Sport 3 115, Falcon slips at 62;
-// the Stunt Wing keeps its own arcade bank). src/sim/flight.js bankCap.
+   VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG. */
 const GLIDERS = {
-  // Stunt wing VG: its stock setup is FULL VG and it launches at full (src/sim/vg.js).
-  stunt: {
-    key: 'stunt',
-    name: 'Stunt Wing',
-    sub: 'original · loops and rolls · VG',
-    arcade: true,
-    vg: true,
-    vgDefault: 0.25,
-    arcLD: 16,
-    arcLDLoose: 14.5,
-    span: 5.3,
-    vStall: 10,
-    vRecover: 17,
-    runSpeed: 17,
-    turn: 3.0,
-    ldK: 1.1
-  },
+  // The Falcon's published numbers; the rest of its flight numbers are the Sport 3's (see below the table).
   falcon: {
     key: 'falcon',
     name: 'Falcon 4 170',
@@ -88,26 +68,6 @@ const GLIDERS = {
     va: 68 * KPH,
     vms: 29 * KPH,
     polar: [19 * MPHs, 215 * FPMs, 34 * MPHs, 530 * FPMs],
-    vStall: 7.0,
-    vRecover: 9.0,
-    turn: 2.5,
-    bankMax: 74 * DEG,
-    rollGain: 3.8,
-    rollMax: 1.9,
-    pRate: 1.25,
-    pGain: 3.0,
-    kV: 3.0,
-    kVd: 4.6,
-    dive: 40,
-    dragHi: 0.25,
-    loopRate: 1.75,
-    loopV: 1.0,
-    loopSkew: 1.3,
-    maxUp: 50 * DEG,
-    maxDn: 58 * DEG,
-    vSlow: 8.3,
-    stallSink: 2.2,
-    trimK: 1.08,
     ldK: 0.75
   },
   sport: {
@@ -141,9 +101,6 @@ const GLIDERS = {
     kVd: 4.6,
     dive: 44,
     dragHi: 0.25,
-    loopRate: 2.1,
-    loopV: 0.92,
-    loopSkew: 0.8,
     maxUp: 55 * DEG,
     maxDn: 62 * DEG,
     vSlow: 8.5,
@@ -214,17 +171,21 @@ const GLIDERS = {
     ldK: 1.06
   } // ldK: launch dive depth (src/sim/flight.js)
 };
+// The speeds and glide that follow from a glider's polar (pa, pb): best-glide speed, best glide ratio, min sink and its speed.
+function derivePolar(g) {
+  g.vBG = (g.pa / g.pb) ** 0.25;
+  g.LD = 1 / (2 * Math.sqrt(g.pa * g.pb));
+  g.minSink = 4 * g.pb * (g.pa / (3 * g.pb)) ** 0.75;
+  g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
+}
 for (const g of Object.values(GLIDERS))
   if (g.polar) {
-    Object.assign(g, fitPolar(...g.polar));
-    g.vBG = (g.pa / g.pb) ** 0.25;
-    g.LD = 1 / (2 * Math.sqrt(g.pa * g.pb));
+    derivePolar(Object.assign(g, fitPolar(...g.polar)));
+    // the game trims and dives 5-10 mph faster than the published numbers, which stay as the spec readout
     g.vTrim = g.vBG * g.trimK + 7 * MPHs;
     g.vFast = g.va + 8 * MPHs;
     g.vneSim = g.vne + 9 * MPHs;
-    g.runSpeed = g.vTrim * 1.12; // the game trims and dives 5-10 mph faster than the published numbers, which stay as the spec readout
-    g.minSink = 4 * g.pb * (g.pa / (3 * g.pb)) ** 0.75;
-    g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
+    g.runSpeed = g.vTrim * 1.12;
   }
 /* Min sink: Sport 3 with the VG loose 280 fpm, Falcon 290 fpm. Only the slow end of the polar rises: the fast point
      (polar[2], polar[3]) is kept and pa (the slow, induced part) grows until the polar's minimum sink is the target. */
@@ -245,53 +206,19 @@ function setMinSink(g, target) {
   }
   g.pa = lo;
   g.pb = (s2 - g.pa / v2) / (v2 * v2 * v2);
-  g.vBG = (g.pa / g.pb) ** 0.25;
-  g.LD = 1 / (2 * Math.sqrt(g.pa * g.pb));
-  g.minSink = 4 * g.pb * (g.pa / (3 * g.pb)) ** 0.75;
-  g.vMinSink = (g.pa / (3 * g.pb)) ** 0.25;
+  derivePolar(g);
 }
-setMinSink(GLIDERS.sport, 272 * FPMs); // the polar minimum sits a bit below the vario reading: in the sim the wing flies a little off min-sink speed, so 272 reads ~280
+setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little off min-sink speed, so 272 reads ~280 on the vario)
 /* The Falcon flies almost exactly like the Sport 3 with its VG loose: it takes the Sport's flight numbers and the loose-VG
      trim (20 mph) and near-stall bands from src/sim/vg.js. Its own published specs stay in pub for the spec readout. */
 (() => {
   const f = GLIDERS.falcon,
     s = GLIDERS.sport;
   f.pub = { vne: f.vne, va: f.va, minSink: f.minSink, LD: f.LD, vBG: f.vBG };
-  for (const k of [
-    'polar',
-    'pa',
-    'pb',
-    'vBG',
-    'LD',
-    'minSink',
-    'vMinSink',
-    'vStall',
-    'vRecover',
-    'turn',
-    'bankMax',
-    'rollGain',
-    'rollMax',
-    'pRate',
-    'pGain',
-    'kV',
-    'kVd',
-    'dive',
-    'dragHi',
-    'loopRate',
-    'loopV',
-    'loopSkew',
-    'maxUp',
-    'maxDn',
-    'vSlow',
-    'stallSink',
-    'trimK',
-    'vne',
-    'va',
-    'vFast',
-    'vneSim',
-    'runSpeed'
-  ])
-    f[k] = s[k];
+  const shared =
+    'polar pa pb vBG LD minSink vMinSink vStall vRecover turn bankMax rollGain rollMax pRate pGain kV kVd dive dragHi maxUp maxDn vSlow ' +
+    'stallSink trimK vne va vFast vneSim runSpeed';
+  for (const k of shared.split(' ')) f[k] = s[k];
   // the Falcon is the gentle one. No aggressive bank (past 62 deg more roll makes a slipping turn, flight.js), no flat
   // spin (any stall recovers as a dive back to trim), and only small wingovers that never pass 115 deg of bank (wingover.js woBankMax).
   Object.assign(f, { noSpin: true, slipBank: 62 * DEG, hardBank: 90 * DEG, woBankMax: 115 * DEG, woN: 2.5, hiWindK: 0.6 }); // hiWindK: High wind upsets it 40% less
@@ -305,13 +232,15 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // the polar minimum sits a bit below the
 })();
 // Dev testing glider: with dev mode on, every visit starts on the Litespeed RX (pick another in the menu for that visit)
 const devGL = (store.get('devMode') === '1' || /[?&]dev=1\b/.test(location.search)) && GLIDERS.rx ? 'rx' : null;
-let GL = GLIDERS[devGL || (GLIDERS[store.get('glider')] ? store.get('glider') : 'stunt')];
+// No glider picked yet (or one that is gone): start on the Sport 3, and on the Falcon in a first competition (src/ui/menus.js).
+const newPilot = !GLIDERS[store.get('glider')];
+let GL = GLIDERS[devGL || (newPilot ? 'sport' : store.get('glider'))];
 const polarSink = v => GL.pa / v + GL.pb * v * v * v;
 function applyGlider(key) {
-  GL = GLIDERS[key] || GLIDERS.stunt;
-  SPAN = GL.arcade ? 5.3 : GL.spanM / 2;
+  GL = GLIDERS[key] || GLIDERS.sport;
+  SPAN = GL.spanM / 2;
   const sx = SPAN / 5.3,
-    sz = GL.arcade ? 1 : GL.area / 20.7 / sx; // the stock wing is ~10.6 m span and ~20.7 m2
+    sz = GL.area / 20.7 / sx; // the wing is modelled at ~10.6 m span and ~20.7 m2
   rig.scale.set(sx, 1, sz);
   TURN = GL.turn;
   V_STALL = GL.vStall;
@@ -319,6 +248,7 @@ function applyGlider(key) {
   RUN_SPEED = GL.runSpeed;
   store.set('glider', GL.key);
   if (SW.setKing) SW.setKing(GL.key); // kingpost on the Falcon and Sport 3 (src/render/glider-model.js)
+  if (SW.baseTube) SW.baseTube.set(GL.key); // each glider's own base tube (src/render/base-tube.js)
   document.querySelectorAll('[data-glider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.glider === GL.key)));
   refreshGliderSpec();
 }
@@ -326,13 +256,6 @@ function refreshGliderSpec() {
   const e = $('gliderSpec');
   if (!e) return;
   const th = $('trickHint');
-  if (GL.arcade) {
-    e.textContent = 'Original arcade wing. Fast, forgiving, loops and barrel rolls.';
-    if (th)
-      th.textContent =
-        'Tilt hard back for a loop, hard sideways to roll. Bank and pull back partway for a wingover; reverse at the bottom to link them. ';
-    return;
-  }
   const P = GL.pub || GL,
     sp = v => `${spdF(v)} ${spdU()}`,
     a = imperial ? `${GL.areaFt} ft²` : `${GL.area} m²`,

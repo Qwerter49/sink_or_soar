@@ -18,11 +18,7 @@ function makeCards(H) {
       { name, sub, tag, blurb, cloudBase, race } = w;
     H.run('wind.level = 2'); // the launch point moves a few metres with the wind; Medium is the middle
     const card = (cards[key] = { key, name, sub, tag, blurb, cloudBase, race, start: { x: w.start.x, z: metres(w.start.z) }, xcTasks: {} });
-    for (const [k, t] of Object.entries(w.xcTasks)) {
-      // The milk run's course is only known on the joined map; the menu makes its own line for it (X.preview in src/modes/xc.js).
-      if (k === 'milk') card.xcTasks.milk = {};
-      else card.xcTasks[k] = { ...t, tps: t.tps.map(point), goal: point(t.goal) };
-    }
+    for (const [k, t] of Object.entries(w.xcTasks)) card.xcTasks[k] = { ...t, tps: t.tps.map(point), goal: point(t.goal) };
   }
   return JSON.parse(JSON.stringify(cards)); // (drops what is undefined, as the file does)
 }

@@ -10,16 +10,16 @@
      wind.at(y) = the wind at altitude y (m above sea level), gusts and lulls included: {x, z, speed, from}. x/z = the way the air is moving (m/s);
      from = degrees clockwise from the launch heading that the wind blows FROM (0 = dead headwind, 90 = from the right).
      wind.mean(y) = the same without the cycles (the steady wind thermals drift with). wind.t = wind clock in seconds.
-     A world supplies  world.wind = { alt0, alt1, mph0, mph1, from0, from1, compass }; no profile = steady wind at the chosen speed at every height. */
+     A world supplies  world.wind = { alt0, alt1, mph0, mph1, from0, from1, compass }; no profile = steady wind at the chosen speed at every height.
+     The profile ends at alt1. Over the clouds of a world with a cloud base the wind picks up again (ALOFT), as fast as it did on average from
+     the valley to cloud base (wind.shear()): that is what makes the side lift by the clouds (src/world/cloud-air.js). */
 const MPH = 0.44704;
-// turb ("too much turbulence at high winds, 70% less; in general too high"): was 0.35 / 0.7 / 1.0, now 0.15 / 0.25 / 0.3
-// (-57% / -64% / -70%). Cloud turbulence (E.cloudTurb) is separate and unchanged.
+// Each level: mph at launch before windEase, cyc how much the wind ebbs and flows (share), dir how far it swings (deg), turb how rough it is.
 const WLEVELS = [
   { key: '0', name: 'None', mph: 0, cyc: 0, dir: 0, turb: 0 },
   { key: '1', name: 'Weak', mph: 5, cyc: 0.55, dir: 14, turb: 0.15 },
   { key: '2', name: 'Medium', mph: 10, cyc: 0.45, dir: 11, turb: 0.25 },
   { key: '3', name: 'High', mph: 15, cyc: 0.4, dir: 8, turb: 0.3 },
-  // Very strong ("one more wind setting for 18 mph at launch"): 27 mph before windEase = 18 mph at launch after it.
   { key: '4', name: 'Very strong', mph: 27, cyc: 0.38, dir: 7, turb: 0.36 }
 ];
 /* Wind 25% lighter, on a log scale so it bites harder the stronger the wind: 15 mph -> 11.3 (-25%), 25 mph -> 16.9
@@ -29,17 +29,16 @@ const windEase = sp => (sp > 0 ? sp * Math.min(1, 0.75 * Math.pow(sp / (15 * MPH
 const storedW = store.get('windLevel');
 let wlev = storedW !== null && WLEVELS[+storedW] ? +storedW : store.get('wind') === '0' ? 0 : 2;
 const wind = (SW.wind = { x: 0, z: 0, speed: 0, from: 0, level: wlev, on: wlev > 0, t: 0 });
-/* Cross days ("the possibility of more cross winds on stronger and stronger wind days ... both to the north and south ...
-     they shouldn't always be more cross, just have the ability to. Part of each day's randomization"). Each flight rolls the day's overall
-     wind direction: most days straight up the ridge as before, some days swung off to one side, more often and further the stronger the
-     wind. dayCross (deg, + = from the right) is how far the launch wind sits off the usual side (windAt turns the whole column by dayOff); the launch cycles still come straight up the slope now and then
-     (launch.js). Per level None..Very strong: chance of a cross day, and the most it swings. */
+/* Cross days: each flight rolls the day's overall wind direction: most days straight up the ridge, some days swung off to one side, more
+     often and further the stronger the wind. dayCross (deg, + = from the right) is how far the launch wind sits off the usual side (windAt
+     turns the whole column by dayOff); the launch cycles still come straight up the slope now and then (launch.js). DAYX, per level
+     None..Very strong: the chance of a cross day, and the most it swings (deg). */
 const DAYX = { p: [0, 0.2, 0.3, 0.45, 0.55], max: [0, 15, 22, 32, 40] };
 wind.dayCross = 0;
 wind.dayOff = 0; // dayOff: what windAt actually adds (see there)
-wind.rollDay = (lv, straight) => {
+wind.rollDay = lv => {
   const r = Math.random;
-  wind.dayCross = straight || !DAYX.p[lv] || r() >= DAYX.p[lv] ? 0 : (r() < 0.5 ? -1 : 1) * DAYX.max[lv] * (0.45 + 0.55 * r());
+  wind.dayCross = !DAYX.p[lv] || r() >= DAYX.p[lv] ? 0 : (r() < 0.5 ? -1 : 1) * DAYX.max[lv] * (0.45 + 0.55 * r());
   wind.dayOff = wind.dayCross;
   return wind.dayCross;
 };
@@ -54,7 +53,20 @@ const launchAlt = () => {
   }
   return wRef;
 };
+const ALOFT = { from: 150, most: 1200 }; // m over cloud base where the wind starts to grow again, and for how many metres
 const _wh = new V3();
+/* How much the steady wind grows with height between the valley and cloud base, m/s per m (0 without a profile or a cloud base). */
+wind.shear = () => {
+  const w = E.world,
+    prof = w && w.wind,
+    L = WLEVELS[wind.level];
+  if (!prof || !w.cloudBase || !L.mph) return 0;
+  const ya = launchAlt(),
+    f = clamp(((ya === null ? prof.alt0 : ya) - prof.alt0) / (prof.alt1 - prof.alt0), 0, 1),
+    ref = lerp(prof.mph0, prof.mph1, f),
+    speed = mph => windEase(((L.mph * mph) / ref) * MPH);
+  return Math.max(0, speed(prof.mph1) - speed(prof.mph0)) / (w.cloudBase - prof.alt0);
+};
 function windAt(y, out, steady) {
   out = out || {};
   const prof = E.world && E.world.wind,
@@ -78,6 +90,8 @@ function windAt(y, out, steady) {
       wind.dayOff = wind.dayCross;
     }
     sp = windEase(sp);
+    const aloft = prof && E.world.cloudBase ? y - E.world.cloudBase - ALOFT.from : 0;
+    if (aloft > 0) sp += wind.shear() * Math.min(aloft, ALOFT.most);
     from += wind.dayOff;
     if (!steady) {
       // the wind ebbs and flows: ~40 s swells, ~24 s and ~9 s gusts, a slow swing in direction; higher air lags a little
@@ -103,13 +117,17 @@ wind.mean = (y, out) => windAt(y, out, true);
 /* The wind a glider would feel at a point near the ground (a windsock): the gusty wind at that height plus the same
      horizontal turbulence the flight model adds there (the world's rotor included), without the pilot-only parts (lift, time since launch). */
 const _gp = new V3();
+// Everyday chop is 30% of full strength; the rest only arrives as rare, slow-building gust fronts (0..1), and only in High wind and up.
+function gustFront() {
+  const g = 0.5 * Math.sin(wind.t * 0.043 + 1.3) + 0.3 * Math.sin(wind.t * 0.071 + 4.1) + 0.2 * Math.sin(wind.t * 0.117 + 2.2);
+  return wind.level >= 3 ? U.smooth(0.55, 0.93, g) : 0;
+}
 wind.ground = (x, y, z, out) => {
   out = windAt(y, out);
   const L = WLEVELS[wind.level];
   if (!L.turb) return out;
   const t = wind.t + x * 0.011 + z * 0.007,
-    g = 0.5 * Math.sin(wind.t * 0.043 + 1.3) + 0.3 * Math.sin(wind.t * 0.071 + 4.1) + 0.2 * Math.sin(wind.t * 0.117 + 2.2);
-  const burst = wind.level >= 3 ? U.smooth(0.55, 0.93, g) : 0,
+    burst = gustFront(),
     tw = E.world && E.world.turbAt ? E.world.turbAt(_gp.set(x, y, z)) : 0;
   const I = (1 + tw) * L.turb * (0.3 + 0.7 * burst) * (0.7 + (0.3 * out.speed) / Math.max(L.mph * MPH, 1));
   out.x += I * 1.2 * tn(4, t);
@@ -125,13 +143,13 @@ const tn = (k, t) =>
     0.3 * Math.sin(t * 5.1 + k * 1.9 + 2) +
     0.2 * Math.sin(t * 9.7 + k * 5.5)) /
   0.54;
+// High wind and up: gusts, chop and crosses reach the wing x GL.hiWindK (the Falcon rides it ~40% calmer).
+const hiWindK = () => (wind.level >= 3 && GL.hiWindK ? GL.hiWindK : 1);
 const turb = { w: 0, roll: 0, pitch: 0, x: 0, z: 0, I: 0 };
 function turbulence() {
   const L = WLEVELS[wind.level],
     t = wind.t + S.pos.x * 0.011 + S.pos.z * 0.007;
-  // everyday chop is 30% of the old strength; the full old strength only arrives as rare, slow-building gust fronts, and only in High wind
-  const g = 0.5 * Math.sin(wind.t * 0.043 + 1.3) + 0.3 * Math.sin(wind.t * 0.071 + 4.1) + 0.2 * Math.sin(wind.t * 0.117 + 2.2),
-    burst = wind.level >= 3 ? U.smooth(0.55, 0.93, g) : 0;
+  const burst = gustFront();
   turb.burst = burst;
   if (SW.ridgeLift) SW.ridgeLift.rot = 0; // (turbAt sets it again where there is rotor)
   const tw = E.world && E.world.turbAt ? E.world.turbAt(S.pos) : 0; // a world can make some air rougher (Lookout: the rotor behind the brow)
@@ -143,17 +161,17 @@ function turbulence() {
     (1 + 0.3 * Math.min(Math.abs(S.lift), 2.5)) *
     clamp((S.airT - 3) / 4, 0, 1) *
     (0.7 + (0.3 * wind.speed) / Math.max(L.mph * MPH, 1)); // low and in strong lift or sink is rougher; calm at takeoff
-  if (wind.level >= 3 && GL.hiWindK) turb.I *= GL.hiWindK; // the Falcon rides the strongest wind ~40% calmer
+  turb.I *= hiWindK();
   if (E.cloudTurb) turb.I += E.cloudTurb(S.pos) * clamp((S.airT - 3) / 4, 0, 1); // in cloud, or a very strong core punching into it (engine-world.js), whatever the wind
   turb.w = turb.I * 0.75 * tn(1, t);
   turb.roll = turb.I * 0.4 * tn(2, t);
   turb.pitch = turb.I * 0.16 * tn(3, t);
   turb.x = turb.I * 1.2 * tn(4, t);
   turb.z = turb.I * 1.2 * tn(5, t);
-  /* Rotor hits (Build 427): in the lee rotor, at the foot of a steep face and in the shadow over a plateau the air does not just chop, it
+  /* Rotor hits: in the lee rotor, at the foot of a steep face and in the shadow over a plateau the air does not just chop, it
        hits: every ~0.85 s a chance of a short (~0.4 s) blow, mostly a sudden drop, with a kick in bank and pitch. More and harder hits the
        stronger the rotor (ridge-lift.js: it grows faster than the wind). */
-  const rot = ((SW.ridgeLift && SW.ridgeLift.rot) || 0) * clamp((S.airT - 3) / 4, 0, 1) * (wind.level >= 3 && GL.hiWindK ? GL.hiWindK : 1);
+  const rot = ((SW.ridgeLift && SW.ridgeLift.rot) || 0) * clamp((S.airT - 3) / 4, 0, 1) * hiWindK();
   turb.rot = rot;
   if (rot > 0.02) {
     const D = 0.85,
@@ -170,7 +188,7 @@ function turbulence() {
     }
   }
 }
-/* Falling out of a thermal (SOS-170). Circling, the circle slides off the core and the thermal's lift under the glider drops away fast:
+/* Falling out of a thermal. Circling, the circle slides off the core and the thermal's lift under the glider drops away fast:
    a short burst of bumps (height, bank and pitch, mostly down), then a brief nose drop that recovers by itself. Pushing out holds it off.
    It never stalls or spins the wing on its own, and it fades out near the ground, so it is not felt just off launch or on final.
    Detection, once a step (thermalFallout, from step() in src/sim/flight.js):
@@ -182,7 +200,7 @@ function turbulence() {
    off. Not upright, in a wingover, stalled, spinning, or in the first FALLOUT.afterLaunch seconds; FALLOUT.cooldown seconds between two.
    Strength A (0..1) grows with how strong the thermal was (FO.slow; FALLOUT.liftFull for full), times the height factor near the ground.
    The other pilots use the same numbers at their "falling out" step (src/modes/rivals.js fallOut).
-   Only with SW.FEAT.thermalFallout on (DEV for now, src/util/util.js); off, thermals fly as before it (Build 476).
+   Only with SW.FEAT.thermalFallout on (DEV for now, src/util/util.js).
    Make it rougher or gentler with bumpW / bumpRoll / bumpPitch / dive; more or less often with dropK, dropMin and outLift. */
 const FALLOUT = {
   circle: 0.12, // rad/s: average turn rate that counts as circling (a 60 m circle at trim turns ~0.2 rad/s)
@@ -206,8 +224,9 @@ const FALLOUT = {
   rivalM: 6, // the other pilots: metres lost at full strength (the dive and the bumps)
   quickCost: 0.02 // a quickly simulated day (rivals.js quickDayAt): goal chance x (1 - this), goal time x (1 + 1.5 x this)
 };
-const FO = { fast: 0, slow: 0, turn: 0, turnS: 0, hd: null, cd: 0, t: -1, A: 0 };
+const FO = {};
 const resetFallout = () => Object.assign(FO, { fast: 0, slow: 0, turn: 0, turnS: 0, hd: null, cd: 0, t: -1, A: 0 }); // a new flight (resetPilot)
+resetFallout();
 // Strength of a fall-out from the thermal's climb (m/s) and the height above the ground (m): 0 (none) or minA..1.
 const falloutStrength = (lift, agl) => clamp(lift / FALLOUT.liftFull, FALLOUT.minA, 1) * U.smooth(FALLOUT.lowNone, FALLOUT.lowFull, agl);
 function thermalFallout(dt, woOn) {

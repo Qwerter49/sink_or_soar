@@ -1,6 +1,6 @@
 /* Menu options: invert dive, imperial units (spdF/lenF/spdU/lenU/applyUnits), vario sound toggle.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, render/gforce.js, util/util.js.
+   Uses: app/shared.js, render/gforce.js, render/vario.js, util/util.js.
    Used by: 15 other files (most of the game).
 */
 'use strict';
@@ -16,7 +16,7 @@ let invertPitch = store.get('invert') === '1';
 });
 // Controls setting: REALISTIC (default, the layered bar model) or SIMPLISTIC (the original game's input + bar-to-bank / bar-to-pitch law, on the same glider physics).
 let ctlMode = store.get('ctl') === 'simple' ? 'simple' : 'real';
-const simpleCtl = () => ctlMode === 'simple' && !GL.arcade;
+const simpleCtl = () => ctlMode === 'simple';
 const setCtlMode = m => {
   ctlMode = m === 'simple' ? 'simple' : 'real';
   store.set('ctl', ctlMode);
@@ -26,7 +26,7 @@ const spdF = v => Math.round(imperial ? v * 2.23694 : v * 3.6),
   lenF = m => (imperial ? m * 3.28084 : m),
   spdU = () => (imperial ? 'mph' : 'km/h'),
   lenU = () => (imperial ? 'ft' : 'm');
-// (SOS-9, Build 435) distances (km or miles) and climb rates (m/s or fpm) follow the units setting too
+// Distances (km or miles) and climb rates (m/s or fpm) follow the units setting too
 const distF = m => (imperial ? m / 1609.344 : m / 1000),
   distU = () => (imperial ? 'mi' : 'km'),
   dist1 = m => `${distF(m).toFixed(1)} ${distU()}`,
@@ -40,8 +40,7 @@ const applyUnits = () => {
     ['uWind', spdU()],
     ['uGs', spdU()]
   ]) {
-    const e = $(id);
-    if (e) e.textContent = u;
+    $(id).textContent = u;
   }
 };
 $('optImperial').checked = imperial;
@@ -51,7 +50,7 @@ $('optImperial').addEventListener('change', e => {
   store.set('imperial', imperial ? '1' : '0');
   applyUnits();
   refreshGliderSpec();
-  if (typeof refreshWindSubs === 'function') refreshWindSubs();
+  refreshWindSubs();
 });
 let varioOn = store.get('vario') !== '0';
 const syncVario = () => {
@@ -65,10 +64,27 @@ const setVario = on => {
   syncVario();
 };
 $('optVario').addEventListener('change', e => setVario(e.target.checked));
-$('vario').addEventListener('pointerdown', e => {
-  e.stopPropagation();
-  setVario(!varioOn);
-}); // tap the gauge to mute or unmute
+/* The gauge on the HUD: tap it to mute or unmute; hold it to look at the instrument on the bar for as long as the finger is down (helmet cam:
+   src/render/vario.js). */
+{
+  const TAP_MS = 300;
+  let since = 0,
+    timer = 0;
+  $('vario').addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    since = performance.now();
+    clearTimeout(timer);
+    timer = setTimeout(() => (SW.vario.held = true), TAP_MS);
+  });
+  for (const t of ['pointerup', 'pointercancel'])
+    window.addEventListener(t, () => {
+      if (!since) return;
+      clearTimeout(timer);
+      if (t === 'pointerup' && performance.now() - since < TAP_MS) setVario(!varioOn);
+      since = 0;
+      SW.vario.held = false;
+    });
+}
 syncVario();
 {
   const ov = $('optVib');

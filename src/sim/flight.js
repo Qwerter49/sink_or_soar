@@ -5,17 +5,36 @@
    Used by: modes/rivals.js, app/run-state.js, app/main-loop.js.
 */
 'use strict';
-/* Cliff launch: the pilot stands on the very edge, leans the glider forward, takes two steps and
-     dives off nose-down. The dive builds speed fast; then the glider flies out of it on its own. */
-const WO_SINK = { falcon: 11, sport: 6.5, rx: 5.8 }; // extra sink in a wingover, m/s (see below)
+const WO_SINK = { falcon: 11, sport: 6.5, rx: 5.8 }; // m/s: extra sink in a wingover (updateSpeed): raise it to lose more height
+/* Cliff launch (LEAN_* and DIVE_*): the pilot stands on the very edge, leans the glider forward, takes two steps and dives off nose-down.
+   The dive builds speed fast; then the glider flies out of it on its own. */
 const PP_T = 1.0,
   PP_DEG = 30 * DEG,
-  PP_RATE = 1.0; // push out, then pull in: memory s, extra dive, extra nose-down rate (see step())
+  PP_RATE = 1.0; // push out, then pull in: memory s, extra dive, extra nose-down rate (noseTarget)
 const LEAN_T = 0.55,
   LEAN_STEP = 2.2,
   DIVE_PITCH = 45 * DEG,
   DIVE_SPEED = 13,
   DIVE_HOLD = 1.4;
+const headYaw = () => Math.atan2(-S.heading.x, -S.heading.z);
+// Turn the glider to pitch, yaw and roll (rad; nose up +, right wing down -).
+const setAttitude = (pitch, yaw, roll) => S.q.setFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ'));
+// Take the bar's position now as neutral (at the start of the run and at take-off).
+function centreBar() {
+  calibrate();
+  touch.x0 = touch.x;
+  touch.y0 = touch.y;
+  input.roll = 0;
+  input.pitch = 0;
+}
+// The feet leave the ground: hand over from the launch to the flight.
+function takeOff() {
+  state = 'flying';
+  centreBar();
+  S.airT = 0;
+  S.vario = 0;
+  S.upright = true;
+}
 function stepLaunch(dt) {
   if (S.edgeD < 0) {
     runLaunch(dt);
@@ -23,7 +42,7 @@ function stepLaunch(dt) {
   }
   S.launchT += dt;
   const k = clamp(S.launchT / LEAN_T, 0, 1),
-    yaw = Math.atan2(-S.heading.x, -S.heading.z);
+    yaw = headYaw();
   // Lean and step until the ground has fallen away under the pilot (or 3 s, whichever first).
   const over = E.groundAt(S.pos.x, S.pos.z) < S.launchG - 3;
   if ((k < 1 || !over) && S.launchT < 3) {
@@ -31,20 +50,12 @@ function stepLaunch(dt) {
     S.pos.addScaledVector(S.heading, S.v * dt);
     S.pos.y = Math.max(E.groundAt(S.pos.x, S.pos.z), S.launchG - 0.3 * k) + 2.7;
     if (!launchControl(dt, 2 * S.v)) return; // launch wind on the wing (src/sim/launch.js); the step off loads the wing like a run
-    S.q.setFromEuler(new THREE.Euler(lerp(standAtt(), -25, k * k) * DEG, yaw, -S.lB * DEG, 'YXZ')); // (from the standing angle)
+    setAttitude(lerp(standAtt(), -25, k * k) * DEG, yaw, -S.lB * DEG);
     S.agl = 0;
     return;
   }
-  state = 'flying';
-  calibrate();
-  touch.x0 = touch.x;
-  touch.y0 = touch.y;
-  input.roll = 0;
-  input.pitch = 0;
-  S.airT = 0;
-  S.vario = 0;
-  S.upright = true; // same hand-over as the ramp launch (launch guard and assist start now)
-  S.q.setFromEuler(new THREE.Euler(-DIVE_PITCH, yaw, 0, 'YXZ'));
+  takeOff();
+  setAttitude(-DIVE_PITCH, yaw, 0);
   S.vdir.copy(S.heading).multiplyScalar(Math.cos(DIVE_PITCH)).setY(-Math.sin(DIVE_PITCH)).normalize();
   S.v = DIVE_SPEED;
   S.prevV = S.v;
@@ -53,15 +64,12 @@ function stepLaunch(dt) {
   beep(1040, 0.2, 0.14);
   vibrate(50);
 }
-// The glider's attitude on the run, deg nose up ("far too high ... lowered at least 30%, so in head cam the tip of the
-// glider is an inch above the horizon", lower again in wind to penetrate). Was 10 - 7 wk + lA; a nose lift (S.lA) still shows, at 0.7x.
 /* Launch dive depth off the ramp, deg nose down: launchDiveDeg(wk, ldK), wk = launchWK() (0 calm .. 1 very strong), ldK = the glider's
-   GL.ldK. Pulling in adds LD_P x ldK x lerp(1, 0.45, wk) degrees (step(), launch dive).
+   GL.ldK. Pulling in adds LD_P x ldK x lerp(1, 0.45, wk) degrees (launchPitch).
    - High and Very strong wind (wk >= LD_FULL_WK): LD_G x ldK x lerp(1, 0.45, wk), at least 7 + 6 wk. The wing lifts off slow and noses
      over to keep its speed.
-   - Lighter wind: the dive eases from that toward LD_CALM x ldK in calm air, so a calm launch leaves with the nose close to the horizon
-     (a steep calm dive looked too aggressive). LD_CALM is about the shallowest dive that keeps flying speed with the bar neutral; below
-     ~5 deg the Falcon slows toward the stall over the first seconds.
+   - Lighter wind: eased from that toward LD_CALM x ldK in calm air, so a calm launch leaves with the nose close to the horizon. LD_CALM is
+     about the shallowest dive that keeps flying speed with the bar neutral; below ~5 deg the Falcon slows toward the stall.
    The other pilots use the same function (src/modes/rivals.js launchDive). */
 let LD_G = 26,
   LD_P = 48;
@@ -77,10 +85,8 @@ function launchDiveDeg(wk, ldK) {
    - standAtt: standing at the start, before the run. In calm air a pilot holds the wing about level, the nose just above the horizon;
      in a strong wind the nose is held down into the wind. STAND.calm is the calm angle; from launchWK() = STAND.fullWK (High wind) up it
      is the same as runAtt, and Weak / Medium blend between the two.
-   On the run the pitch moves from standAtt to runAtt (eased, no snap), finished STAND.lipM metres before the end of the ramp: the wing
-   can lift off from 6 m before the end where the ground drops away (runLaunch, 'steep'), and it must leave at the running angle, so
-   everything after take-off is as before. The run is 4 to 10 m long (longer the
-   calmer: start.back in the world files). Where there is no ramp, the blend takes STAND.runM metres.
+   On the run the pitch eases from standAtt to runAtt, finished STAND.lipM metres before the end of the ramp: the wing can lift off from 6 m
+   before the end where the ground drops away (runLaunch, 'steep'). Where there is no ramp, the blend takes STAND.runM metres.
    Change STAND.calm to hold the wing higher or lower on a calm day. */
 const STAND = {
   calm: 3, // deg: standing pitch in calm air (+ = nose up)
@@ -103,7 +109,7 @@ function holdStance(dt) {
   const f = _stF.set(0, 0, -1).applyQuaternion(S.q),
     now = Math.asin(clamp(f.y, -1, 1)) / DEG,
     to = now + (standAtt() - now) * Math.min(1, dt * 4);
-  S.q.setFromEuler(new THREE.Euler(to * DEG, Math.atan2(-S.heading.x, -S.heading.z), 0, 'YXZ'));
+  setAttitude(to * DEG, headYaw(), 0);
 }
 const _stF = new THREE.Vector3();
 // The player's pitch so far along the run (runD metres), with their nose input.
@@ -116,45 +122,29 @@ function runLaunch(dt) {
     rl = E.world.start.runLen;
   S.runD = (S.runD || 0) + S.v * dt;
   if (!launchControl(dt, S.v)) return; // launch wind on the wing: hold the nose level and the wings flat (src/sim/launch.js)
-  // ("the jolt immediately after launch"): running down the ramp the pilot drops 5 m/s, 13 m/s over the rounded lip, and
-  // take-off used to stop that dead (a level path). Now the wing lifts off as soon as the ground falls away faster than the ramp (the lip),
-  // and it leaves along the path it was really on; the launch dive then eases it from there into the gentle dive (S.ldG0 -> S.ldG).
+  // Running down the ramp the pilot drops 5 m/s, 13 m/s over the rounded lip. The wing lifts off as soon as the ground falls away faster than
+  // the ramp (the lip) and it has flying speed, along the path it was really on; the launch dive eases it from there (S.ldG0 -> S.ldG).
   const gA = E.groundAt(S.pos.x + S.heading.x * 0.6, S.pos.z + S.heading.z * 0.6),
-    steep = rl && S.runD > rl - 6 && (g - gA) / 0.6 > 0.5 && S.v + Math.max(0, LW.head || 0) > V_STALL * 1.3; // (and only once it is flying speed)
+    steep = rl && S.runD > rl - 6 && (g - gA) / 0.6 > 0.5 && S.v + Math.max(0, LW.head || 0) > V_STALL * 1.3;
   if (rl ? S.runD >= rl || steep : g < S.launchG - 3) {
-    state = 'flying';
-    calibrate();
-    touch.x0 = touch.x;
-    touch.y0 = touch.y;
-    input.roll = 0;
-    input.pitch = 0;
-    S.airT = 0;
-    S.prevV = S.v;
-    S.vario = 0;
-    S.upright = true;
+    takeOff();
     S.proneWait = false;
-    const yaw = Math.atan2(-S.heading.x, -S.heading.z);
     // Off the ramp in a dive: every launch leaves nose down, more so the stronger the wind (S.lwK); the dive holds for a
     // moment (S.ldT, deeper with pull-in) until you push out, and in a strong wind the push-out then climbs fast (step()).
     const wk = (S.lwK = launchWK()),
       dv = (2 + 2 * wk) * DEG;
-    // ("the pilot sort of drops off at first, it should dive, not drop"): it leaves with the attitude it was run at,
-    // the path only just starting down, and the nose then flies down into the dive over about half a second (the S.ldT pitch below).
-    {
-      const y0 = S.pos.y;
-      S.pos.y = Math.max(g + 2.7, y0 + (S.runVy || 0) * dt);
-    } // (this frame still moves down as the last run frame did: no one-frame hitch)
+    // It leaves with the attitude it was run at, the path only just starting down; the nose then flies down into the dive over about half
+    // a second (launchPitch). This frame still moves down as the last run frame did, so there is no hitch.
+    S.pos.y = Math.max(g + 2.7, S.pos.y + (S.runVy || 0) * dt);
     const pa = clamp(Math.atan2(Math.max(0, -(S.runVy || 0)), S.v), dv, 24 * DEG); // the path it was on, running down the ramp
-    // (the attitude of the last run frame: no jump)
-    S.q.setFromEuler(new THREE.Euler((S.runAtt != null ? S.runAtt : runAtt()) * DEG, yaw, -0.6 * S.lB * DEG, 'YXZ'));
+    setAttitude((S.runAtt != null ? S.runAtt : runAtt()) * DEG, headYaw(), -0.6 * S.lB * DEG);
     S.v = Math.max(Math.hypot(S.v, S.runVy || 0), V_STALL * 1.25);
-    S.prevV = S.v; // (it only lifts off once it is flying: in a strong wind the airspeed is well above the run speed)
+    S.prevV = S.v;
     S.vdir.copy(S.heading).multiplyScalar(Math.cos(pa)).setY(-Math.sin(pa)).normalize();
     S.ldK = (GL.ldK || 1) * lerp(1, 0.45, wk);
     S.ldT = S.ldT0 = 3.4 + 0.8 * wk;
     S.ldG = launchDiveDeg(wk, GL.ldK || 1) * DEG;
-    // (strong wind: it leaves slow, so it noses over sooner to keep its speed) // ("more forward than down", and a longer launch before you
-    // really have the glider)
+    // (strong wind: it leaves slow, so it noses over sooner to keep its speed)
     S.ldG0 = Math.max(pa, dv + (2 + 7 * wk) * DEG);
     showFlash('AIRBORNE', 'trick');
     beep(1040, 0.2, 0.14);
@@ -173,7 +163,7 @@ function runLaunch(dt) {
         )
       : rampAtt(S.runD);
     S.runAtt = S.runAtt == null ? ra : S.runAtt + (ra - S.runAtt) * Math.min(1, dt * 8);
-    S.q.setFromEuler(new THREE.Euler(S.runAtt * DEG, Math.atan2(-S.heading.x, -S.heading.z), -S.lB * DEG, 'YXZ'));
+    setAttitude(S.runAtt * DEG, headYaw(), -S.lB * DEG);
   }
 }
 let rr_buf = 0,
@@ -232,7 +222,7 @@ function step(dt) {
   updateVertical(dt, c.mush, slip, fl, woOn);
   moveGlider(dt, pr, woOn ? 0 : rr);
 }
-/* 1. Stall. too slow, or too slow for the attitude (steep nose-up, or over the top / upside down): the wing stalls. */
+/* 1. Stall: too slow, or too slow for the attitude (steep nose-up, or over the top / upside down): the wing stalls. */
 // Stall numbers. Speeds are fractions of the glider's stall speed (GL.vStall, m/s).
 const FULL_STALL_K = 0.88, // the light stall (mushing, no STALL warning) spans vStall x 0.88 .. vStall; below it the wing fully stalls
   LIGHT_STALL_MAX_S = 2, // s: hanging in a light stall longer than this becomes a full stall
@@ -243,14 +233,12 @@ const FULL_STALL_K = 0.88, // the light stall (mushing, no STALL warning) spans 
   RECOVER_NOSE_DOWN = -10 * DEG, // a full stall recovers once the speed is back over V_RECOVER with the nose at least this far down...
   RECOVER_WAIT_S = 2.4; // ...and after at least this long (Wills Wing gliders; raise it for longer, sloppier stalls)
 function updateStall(dt, bank, gam, fastSim) {
-  // too slow, or too slow for the attitude (steep nose-up, or over the top / upside down): the wing stalls
-  // Light stall vs full stall: just under the stall speed the wing only goes light, mushes and lets the nose drop
-  // (S.lightSt, no STALL); the full stall comes 12% further down, or after 2 s of hanging in a light stall. (Upright / flaring and the
-  // stunt wing keep the single stall.)
+  // Just under the stall speed the wing only goes light, mushes and lets the nose drop (S.lightSt, no STALL); the full stall comes 12%
+  // further down, or after 2 s of hanging in a light stall. (Upright / flaring keeps the single stall. At 2x sim speed a
+  // wingover keeps the light-stall margin over the top, as at 1x; normal flight at 2x has none.)
   const vSt = WO.on ? WO.vStall : V_STALL,
-    soft = !GL.arcade && !S.upright && (!fastSim || (WO.on && simSpeed === 2)),
+    soft = !S.upright && (!fastSim || (WO.on && simSpeed === 2)),
     lightNow = soft && !S.stalled && S.v < vSt && S.v >= vSt * FULL_STALL_K;
-  // (2x sim speed: a wingover keeps the light-stall margin over the top, as at 1x, instead of stalling there. Normal flight at 2x is unchanged.)
   // A light stall is a swoop tool: you keep control, the nose drops hard, and once the wing flies again it carries on
   // into a steep dive (pushDive). S.lightStall = in one now (read by the freestyle scoring); S.swoopDive = the dive it led to.
   const lsWas = S.lightSt || 0;
@@ -263,7 +251,7 @@ function updateStall(dt, bank, gam, fastSim) {
   if (S.swoopDive && !(S.pdT > 0)) S.swoopDive = false;
   if (
     ((soft ? S.v < vSt * FULL_STALL_K || S.lightSt > LIGHT_STALL_MAX_S : S.v < vSt) ||
-      (!GL.arcade && S.v < V_STALL * ATTITUDE_STALL_K && (Math.abs(bank) > ATTITUDE_STALL_BANK || gam > ATTITUDE_STALL_CLIMB) && !WO.on)) &&
+      (S.v < V_STALL * ATTITUDE_STALL_K && (Math.abs(bank) > ATTITUDE_STALL_BANK || gam > ATTITUDE_STALL_CLIMB) && !WO.on)) &&
     !S.stalled
   ) {
     S.stalled = true;
@@ -274,14 +262,13 @@ function updateStall(dt, bank, gam, fastSim) {
     }
   } // (a flare stalls the wing at touchdown: no warning)
   if (S.stalled) S.stallT = (S.stallT || 0) + dt;
-  if (S.stalled && S.v > V_RECOVER && gam < RECOVER_NOSE_DOWN && (GL.arcade || S.stallT > RECOVER_WAIT_S)) {
+  if (S.stalled && S.v > V_RECOVER && gam < RECOVER_NOSE_DOWN && S.stallT > RECOVER_WAIT_S) {
     S.stalled = false;
-    if (!GL.arcade) pushDive(1.5 + S.stallT);
+    pushDive(1.5 + S.stallT);
   } // a real stall: the nose drops and the wing mushes for a couple of seconds before it flies again
 }
-/* 2. Flat spin entry. */
+/* 2. Flat spin entry: stalled while banked, still holding the turn hard and pushing out. */
 function startSpinIfHeld(bank) {
-  // Stall while banked, still holding the turn hard and pulling the nose up: the glider drops into a flat spin.
   if (S.stalled && !S.spin && !GL.noSpin && Math.abs(bank) > SPIN_BANK && input.roll * Math.sign(bank) > 0.65 && input.pitch < -0.35) {
     S.spin = Math.sign(bank);
     S.spinRec = 0;
@@ -301,11 +288,11 @@ const UPRIGHT_ROLL_BOOST = 0.6, // upright (after launch, on final) the roll is 
      r, p   roll and pitch input after softening (-1 .. 1; p > 0 = pulled in)
      ug     roll authority, 1 prone .. 1.6 upright (the body hangs low and swings the bar further)
      mush   0 flying cleanly .. 1 at the edge of the stall; ma = 1 - 0.6 x mush scales the roll and pitch rates down near the stall
-     looping, ARC (the simple bar-to-bank law: Stunt Wing, or SIMPLISTIC controls), gb (the glide angle at this speed, deg) */
+     looping, ARC (the simple bar-to-bank law of the SIMPLISTIC controls), gb (the glide angle at this speed, deg) */
 function readControls(dt) {
-  S.airT = (S.airT || 0) + dt; // (no launch guard: full control from the moment you leave the ground)
-  S.upK = lerp(S.upK || 0, S.upright ? 1 : 0, Math.min(1, dt * 3)); // upright in the harness (after launch, on final): hands on the down tubes
-  const ug = 1 + UPRIGHT_ROLL_BOOST * S.upK; // ...turning is noticeably easier (more roll authority: the body hangs low and swings the bar further)...
+  S.airT = (S.airT || 0) + dt;
+  S.upK = lerp(S.upK || 0, S.upright ? 1 : 0, Math.min(1, dt * 3));
+  const ug = 1 + UPRIGHT_ROLL_BOOST * S.upK;
   // just off launch the pilot is still getting into the harness: small roll inputs do almost nothing, only a firm one turns along the
   // ridge; full control over ~3.5 s
   const lH =
@@ -313,24 +300,24 @@ function readControls(dt) {
       ? lerp(0.7 * Math.abs(input.roll), 1, U.smooth(0.3, LAUNCH_SETTLE_S, S.airT))
       : 1;
   const r = clamp((S.stalled ? input.roll * STALLED_ROLL : input.roll) * lH, -1, 1),
-    p = input.pitch * (1 - UPRIGHT_PITCH_CUT * S.upK); // ...and pulling in and pushing out is harder (the flare reads the bar directly)
-  // Wills Wing gliders can loop, but only with a lot of speed and a firm pull: it has to start near top speed, and the climb bleeds off
+    p = input.pitch * (1 - UPRIGHT_PITCH_CUT * S.upK);
+  // The RX can loop, but only with a lot of speed and a firm pull: it has to start near top speed, and the climb bleeds off
   // about 2g/rate of speed, so a late or lazy pull runs out of energy over the top.
-  if (!GL.arcade && GL.canLoop) {
+  if (GL.canLoop) {
     if (S.loopOn) {
       if (p > -0.5 || Math.abs(r) > 0.6 || S.v < GL.vFast * 0.4 || S.stalled) S.loopOn = false;
     } else if (S.hardP > 0.3 && Math.abs(r) < 0.3 && !S.stalled && S.v > GL.vFast * GL.loopV && _u.y > 0.5) S.loopOn = true;
-  } // a loop is a straight pull (only on a Wills Wing glider with canLoop: none: the Falcon and Sport 3 no longer loop)
+  } // a loop is a straight pull (gliders with GL.canLoop: the RX)
   const mush = S.stalled ? 0 : S.lightSt > 0 ? 1 : U.smooth(V_STALL * (GL.mushHi || 1.5), V_STALL * 1.08, S.v),
     ma = 1 - MUSH_RATE_CUT * mush; // near the stall the wing goes mushy: slow to respond, sinking
   S.hardR = Math.abs(r) > HARD ? (S.hardR || 0) + dt : 0;
   S.hardP = p < -HARD ? (S.hardP || 0) + dt : 0; // how long the control has been held at its limit
-  const looping = GL.arcade ? !S.stalled && S.hardP > 0.3 && S.v > 12 : !!S.loopOn;
-  // SIMPLISTIC controls (menu CONTROLS): the original game's bar-to-bank / bar-to-pitch law and plain input (devices.js) on this glider's
-  // own physics. ARC = use that law (the Stunt Wing always does).
-  const ARC = GL.arcade || simpleCtl(),
+  const looping = !!S.loopOn;
+  // ARC: the simple bar-to-bank / bar-to-pitch law, which the SIMPLISTIC setting (menu CONTROLS) puts on any glider, on that
+  // glider's own physics.
+  const ARC = simpleCtl(),
     // (gb: the glide angle the nose holds at trim, deg)
-    gb = GL.arcade ? arcGlideDeg() : Math.asin(clamp(polarSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.9)) / DEG;
+    gb = Math.asin(clamp(polarSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.9)) / DEG;
   S.warn =
     state === 'flying' && !S.stalled && S.airT > 3
       ? clamp((V_STALL * (GL.warnHi || 1.3) - S.v) / (V_STALL * ((GL.warnHi || 1.3) - 1)), 0, 1)
@@ -343,12 +330,9 @@ function rollRate(dt, c, bank, fastSim, woOn) {
   // Wingover: with full roll while fast (above manoeuvring speed Va) the wing can be thrown past vertical, up to 140 deg of bank; as the
   // speed bleeds off in the turn the limit eases back to 86 deg and the wing rolls out
   S.vPeak = Math.max(S.v, (S.vPeak || S.v) - 5 * dt);
-  const vEff = S.vPeak; // the speed you rolled in with counts for a moment while it bleeds off, so a wingover can be carried over the top
-  // Hard bank ("the suddenness of the transition to the hard bank"; "less hard for each performance decrease in glider"):
-  // full roll at speed banks past the normal limit up to GL.hardBank (RX 135, Sport 3 115 deg; it was 176 deg, near inverted, for all
-  // three). The extra bank comes in smoothly with how far the bar is over (|r| 0.55 -> 1) and with speed over a wide band around Va
-  // (was a 0.5 -> 0.8 roll and 0.78 -> 1.0 Va step, which threw the wing from ~77 to ~175 deg in about a second), and past the normal
-  // limit the wing rolls on slowly (hardEase below). The Stunt Wing (arcade) is untouched.
+  const vEff = S.vPeak; // the speed you rolled in with counts for a moment, so a wingover can be carried over the top
+  // Hard bank: full roll at speed banks past the normal limit up to GL.hardBank. The extra bank comes in smoothly with how far the bar is
+  // over (|r| 0.55 -> 1) and with speed over a wide band around Va, and past the normal limit the wing rolls on slowly (hardEase below).
   const bankN = ARC ? 0 : Math.min(GL.bankMax, 86 * DEG),
     hardB = GL.hardBank || 176 * DEG;
   const hk = ARC || S.stalled ? 0 : U.smooth(0.55, 1.0, Math.abs(r)) * U.smooth(GL.va * 0.72, GL.va * 1.1, vEff);
@@ -358,37 +342,30 @@ function rollRate(dt, c, bank, fastSim, woOn) {
   // Turns want a little pull-in: at trim with the bar neutral or pushed out the wing rolls in slowly and banks less
   // (a wide, slow turn); a little pull-in, or the speed it brings, gives the full roll rate and bank.
   const tEase = ARC || fastSim ? 1 : Math.max(U.smooth(-0.05, 0.3, p), U.smooth(GL.vTrim, GL.vTrim * 1.35, S.v)),
-    rEase0 = lerp(0.75, 1, tEase); // (softened after the controls test: was 0.55 / 0.7)
+    rEase0 = lerp(0.75, 1, tEase);
   if (!ARC) bankCap *= lerp(0.85, 1, tEase);
-  // Bar let go in a turn (snaps back too fast): the wing comes back level slowly on its own; rolling the other way still rolls it out briskly.
-  let slip = 0;
-  if (GL.slipBank && !ARC) {
-    slip = U.smooth(0, 0.35, (Math.abs(r) * bankCap) / GL.slipBank - 1);
-  }
-  // Slipping turn ("more of a slipping turn effect if you turn too hard and pull in too much"), every glider but the
-  // Stunt Wing: hard roll with the bar pulled well in and the wing steep slips toward the low wing: the heading turns less, it sinks
-  // more, it slides sideways and the wing shudders (the effects are below, where slip is used).
+  let slip = GL.slipBank && !ARC ? U.smooth(0, 0.35, (Math.abs(r) * bankCap) / GL.slipBank - 1) : 0;
+  // Slipping turn: hard roll with the bar pulled well in and the wing steep slips toward the low wing: the
+  // heading turns less, it sinks more, it slides sideways and the wing shudders (where slip is used below).
   if (!ARC && !S.stalled)
     slip = Math.max(slip, U.smooth(0.6, 1.0, Math.abs(r)) * U.smooth(0.2, 0.75, p) * U.smooth(bankN * 0.6, bankN, Math.abs(bank)));
   S.slip = slip;
-  // Bank target: the stick sets it; the Falcon's slip limit only clips it (it no longer scales the whole stick down).
+  // Bank target: the stick sets it; the Falcon's slip limit only clips it.
   let tgtB = GL.slipBank && !ARC ? clamp(r * bankCap, -GL.slipBank, GL.slipBank) : r * bankCap;
-  // 5x / 10x (thermalling there "too easy to dive and stall"): the wing banks 5-10x as fast on screen, so a thumb overshoots
-  // past vertical and the nose falls through. There the bank stops at 62 deg (plenty to core a thermal); wingovers are left alone.
+  // Fast sim speeds: the wing banks that much faster on screen, so a thumb would overshoot past vertical and the nose fall through. There
+  // the bank stops at 62 deg (plenty to core a thermal); wingovers are left alone.
   if (fastSim && !ARC && !WO.on) tgtB = clamp(tgtB, -62 * DEG, 62 * DEG);
   // Let go of the bar or ease it back toward centre: the wing levels slowly on its own (x0.55 centred, x0.75 easing off); rolling the
   // other way keeps the full rate. The neutral-bar roll-in ease (rEase) applies only while rolling in.
   const rollingIn = Math.abs(tgtB) > Math.abs(bank) && tgtB * bank >= 0;
-  // (still too hard: easing the bar back also rolls out gently; rolling the other way is still brisk)
   const ro = !ARC && !fastSim && !rollingIn && r * bank >= -0.01 && Math.abs(bank) < 100 * DEG ? (Math.abs(r) < 0.08 ? 0.55 : 0.75) : 1,
     // (past the normal bank limit the wing rolls on slowly into the hard bank)
     hardEase = rollingIn && !ARC ? lerp(1, 0.4, U.smooth(bankN - 4 * DEG, bankN + 16 * DEG, Math.abs(bank))) : 1,
     rEase = rollingIn ? rEase0 * hardEase : 1;
   // pulling while rolling in: the roll-in is a little slower so the nose can climb before the wing is thrown over
   const rs = 1 - 0.5 * U.smooth(0.3, 0.8, -p) * U.smooth(115 * DEG, 80 * DEG, Math.abs(bank));
-  // Barrel roll ("barrel rolls on high end gliders"): on a glider with GL.canRoll (the RX), full roll held at speed
-  // (past Va) takes the wing past vertical as before, and once it is over 150 deg it keeps rolling, right round, instead of hanging
-  // inverted. Let the roll go, run out of speed, stall, loop or wingover and it stops. (No other glider changes.)
+  // Barrel roll, on a glider with GL.canRoll (the RX): full roll held at speed (past Va) takes the wing past vertical, and once it is over
+  // 150 deg it keeps rolling, right round. Let the roll go, run out of speed, stall, loop or wingover and it stops.
   if (GL.canRoll && !ARC) {
     if (S.rollOn) {
       if (Math.abs(r) < HARD || S.stalled || S.v < V_STALL * 1.5 || looping || woOn) S.rollOn = false;
@@ -403,24 +380,12 @@ function rollRate(dt, c, bank, fastSim, woOn) {
     )
       S.rollOn = true;
   }
-  const rr = S.rollOn
-    ? Math.sign(r) * GL.rollMax * ma + turb.roll
-    : !ARC
-      ? (looping ? r * 0.6 + turb.roll + GL.loopSkew * 0.55 * Math.sin(S.loopAcc * 0.5 + 0.6) : 0) +
-        (looping
-          ? 0
-          : clamp(
-              (tgtB - bank) * GL.rollGain * ug * rEase * ro,
-              -GL.rollMax * rs * ma * ug * rEase * ro,
-              GL.rollMax * rs * ma * ug * rEase * ro
-            ) + turb.roll)
-      : ARC && !GL.arcade
-        ? clamp((r * 80 * DEG - bank) * 3 * ug, -2.4 * ma * ug, 2.4 * ma * ug)
-        : !S.stalled && S.hardR > 0.3 && S.v > 12
-          ? Math.sign(r) * 2.5 * Math.min(1, S.v / 18)
-          : looping
-            ? r * 1.2
-            : clamp((r * 80 * DEG - bank) * 3 * (GL.rollK || 1) * ug, -2.4 * (GL.rollK || 1) * ma * ug, 2.4 * (GL.rollK || 1) * ma * ug);
+  const most = GL.rollMax * rs * ma * ug * rEase * ro;
+  let rr;
+  if (S.rollOn) rr = Math.sign(r) * GL.rollMax * ma + turb.roll;
+  else if (!ARC && looping) rr = r * 0.6 + turb.roll + GL.loopSkew * 0.55 * Math.sin(S.loopAcc * 0.5 + 0.6);
+  else if (!ARC) rr = clamp((tgtB - bank) * GL.rollGain * ug * rEase * ro, -most, most) + turb.roll;
+  else rr = clamp((r * 80 * DEG - bank) * 3 * ug, -2.4 * ma * ug, 2.4 * ma * ug);
   return { rr, slip };
 }
 /* 6. Deep push-out held. */
@@ -451,19 +416,14 @@ function pitchRate(dt, c, bank, gam, fastSim, fl) {
     pr = 0; // stalling at the bottom of a good flare: the wing parachutes, nose up
   else if (S.stalled)
     // (Wills Wing / Moyes: the longer it hangs stalled, the steeper the nose drops)
-    pr = clamp((-(38 + (GL.arcade ? 0 : 14 * U.smooth(0.5, 3.5, S.stallT))) * DEG - gam) * 3, -2.2, 2.2) * (_u.y < 0 ? -1 : 1) - 0.4;
+    pr = clamp((-(38 + 14 * U.smooth(0.5, 3.5, S.stallT)) * DEG - gam) * 3, -2.2, 2.2) * (_u.y < 0 ? -1 : 1) - 0.4;
   else if (looping)
-    pr = GL.arcade
-      ? 1.65 * Math.min(1, S.v / 22)
-      : // a Wills Wing loop is lopsided: the pull is uneven and the wing leans, never a perfect circle
-        GL.loopRate * Math.min(1, S.v / (GL.vFast * 0.6)) * (1 - 0.3 * GL.loopSkew * Math.sin(S.loopAcc * 0.9 + 0.4));
+    // a loop is lopsided: the pull is uneven and the wing leans, never a perfect circle
+    pr = GL.loopRate * Math.min(1, S.v / (GL.vFast * 0.6)) * (1 - 0.3 * GL.loopSkew * Math.sin(S.loopAcc * 0.9 + 0.4));
   else if (ARC)
     pr =
-      clamp(
-        ((p >= 0 ? -gb - p * 48 : -gb - p * 22 * (1 - mush)) * DEG - gam - (p > -0.4 ? 20 * DEG * mush : 0)) * 2.4 * (GL.pitchK || 1),
-        -1.6 * (GL.pitchK || 1),
-        1.6 * ma * (GL.pitchK || 1)
-      ) * _u.y; // mushy and slow: the nose will not come up; let go and it dives to regain speed
+      clamp(((p >= 0 ? -gb - p * 48 : -gb - p * 22 * (1 - mush)) * DEG - gam - (p > -0.4 ? 20 * DEG * mush : 0)) * 2.4, -1.6, 1.6 * ma) *
+      _u.y; // mushy and slow: the nose will not come up; let go and it dives to regain speed
   else pr = pitchFromBar(dt, c, bank, gam, fastSim);
   // the flare rounds out to a level path (no zoom); the speed goes into drag and a balloon
   if (fl > 0 && !S.stalled && !S.dart) pr = clamp((FLARE_GAM - gam) * 2.4, -1.6, 1.6) * Math.max(_u.y, 0);
@@ -491,19 +451,17 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
   // bar out: slower; bar fully out and held: below stall speed
   const { vc0, vc, dm } = commandedSpeed(dt, p, pe, gam, fastSim);
   let { gt, ppK } = noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim);
-  if (typeof simSpeed !== 'undefined' && simSpeed > 1) {
-    // 5x / 10x sim speed (the Sport 3 and Falcon were unflyable in pitch): a held bar would dive
-    // or zoom for 5-10x as long in sim time as you held it, so here the bar simply sets a glide speed (pulled in: up to the fast speed, pushed out: slower)
-    // and the wing settles onto it smoothly, with no remembered dive speed and no zoom. 1x is untouched.
-    // Thermalling at 5x / 10x ("too easy to dive and stall" turning in thermals): the target speed never drops below a
-    // margin over the stall speed in this bank (it rises with the load), and a wing that is slower than its target noses down firmly.
+  if (fastSim) {
+    // Fast sim speeds: a held bar would dive or zoom for that much longer in sim time than you held it, so here the bar simply sets a glide
+    // speed (pulled in: up to the fast speed, pushed out: slower) and the wing settles onto it, with no remembered dive speed and no zoom.
+    // The target speed never drops below a margin over the stall speed in this bank (it rises with the load), and a wing slower than its
+    // target noses down firmly.
     const vBank = (V_STALL * 1.18) / Math.sqrt(Math.max(0.35, Math.cos(Math.min(Math.abs(bank), 75 * DEG))));
     const vcF = Math.max(pe < 0 ? vc0 : lerp(GL.vTrim, GL.vFast, p), pe < -0.7 ? 0 : vBank);
     S.vHold = vcF;
     gt = clamp(-g0 + (S.v - vcF) * (S.v < vcF ? GL.kVd : GL.kV * 0.6) * DEG, -GL.maxDn, 15 * DEG);
-    // 2x ("should be able to hold a dive more at 2x"): a firm pull-in (from ~0.2) holds the same dive angle as at 1x for as
-    // long as it is held, instead of levelling off once the fast speed is reached. Neutral, pushed out and the light pull-in of a thermal
-    // turn are untouched, and letting go still settles onto the glide speed as above. 5x / 10x unchanged.
+    // 2x: a firm pull-in (from ~0.2) holds the same dive angle as at 1x for as long as it is held, instead of levelling off once the fast
+    // speed is reached.
     if (simSpeed === 2 && p > 0.2) gt = lerp(gt, Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG)), U.smooth(0.2, 0.45, p));
   }
   // the zoom tops out gracefully as the speed runs low instead of pitching into a stall; low over landable ground (below ~50 ft, landing)
@@ -521,7 +479,7 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
     S.pdT -= dt * (p < -0.3 && S.pdT < S.pdT0 * 0.5 ? 2 : 1); // (pushing out shortens only its second half)
     if (S.v > GL.va * (1 + 0.15 * inK)) S.pdT = 0;
   }
-  // Bar let go after a dive (releasing "far too hard", worst on a landing approach): the nose comes back up to the trim
+  // Bar let go after a dive: the nose comes back up to the trim
   // glide gently instead of pitching straight up; a deliberate push-out still answers at full rate.
   if (!fastSim && !(S.pdT > 0) && gt > gam && Math.abs(p) < 0.2) pk *= lerp(0.55, 1, U.smooth(0.05, 0.2, Math.abs(p)));
   if (ppK > 0 && gt < gam) pk *= 1 + PP_RATE * ppK; // (the push-then-pull dive: quicker nose-down)
@@ -545,17 +503,15 @@ function commandedSpeed(dt, p, pe, gam, fastSim) {
   } // (bar easing back after a release: hold the speed you have, so it bleeds off gently instead of ballooning)
   S.vHold = Math.max(vc0, (S.vHold || vc0) - (S.vhRel > 0 ? HOLD_BLEED_RELEASED : HOLD_BLEED) * dt); // ...and bleeds away only slowly once you let go
   if (S.vhRel > 0 && !(bar.letGo > 0)) S.vhRel -= dt;
-  // Feathering a dive ("pulling up a little bit" in a dive should just ease the dive, not climb hard). S.dvMem: 1 while
-  // diving on a firm pull-in, fading over ~1.5 s once the bar is near neutral or out. While it lasts, a lighter pull-in keeps a
-  // proportionally shallower dive (it used to snap almost level below ~0.25), and a small push-out eases the nose up gently: the zoom
-  // builds with the push (full push still zooms as before). Outside a dive nothing changes.
+  // Feathering a dive (pulling up a little should just ease it, not climb hard). S.dvMem: 1 while diving on a firm pull-in, fading over
+  // ~1.5 s once the bar is near neutral or out. While it lasts, a lighter pull-in keeps a proportionally shallower dive, and a small
+  // push-out eases the nose up gently: the zoom builds with the push. Outside a dive nothing changes.
   S.dvMem = fastSim
     ? 0
     : p > 0.3 && gam < -12 * DEG
       ? 1
       : Math.max(0, (S.dvMem || 0) - (p > 0.05 ? 0 : (dt / DIVE_MEMORY_S) * (S.v < GL.vTrim * 1.2 ? 1 : 0.2))); // (it lasts while the dive's extra speed does)
   const dm = S.dvMem;
-  // (blended: letting the bar out a touch no longer jumps the target speed)
   const vc = lerp(S.vHold, vc0, U.smooth(lerp(0.02, 0.1, dm), lerp(0.15, 0.6, dm), -pe));
   return { vc0, vc, dm };
 }
@@ -574,9 +530,8 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim) {
     -GL.maxDn,
     Math.min(GL.maxUp, MAX_ZOOM)
   ); // pulling in at speed zooms steeply (up to ~75 deg) and the climb eases off as the speed bleeds away
-  // Push out, then pull in: a pull-in within ~PP_T s of a push-out dives quicker and deeper than a plain pull
-  // (up to PP_DEG more, nose rate up to x(1 + PP_RATE)); a plain pull-in is exactly as before (stable-329). S.pushMem: how hard the
-  // last push was (0..1), fading over PP_T s once the bar is no longer pushed out.
+  // Push out, then pull in: a pull-in within ~PP_T s of a push-out dives quicker and deeper than a plain pull (up to PP_DEG more, nose rate
+  // up to x(1 + PP_RATE)). S.pushMem: how hard the last push was (0..1), fading over PP_T s once the bar is no longer pushed out.
   S.pushMem = fastSim ? 0 : p < -0.3 ? Math.max(S.pushMem || 0, U.smooth(0.3, 0.9, -p)) : Math.max(0, (S.pushMem || 0) - dt / PP_T);
   const ppK = p > 0 ? (S.pushMem || 0) * U.smooth(0.1, 0.5, p) : 0;
   if (p > 0)
@@ -585,14 +540,11 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim) {
       Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG + PP_DEG * ppK)),
       U.smooth(lerp(0.08, 0, dm), lerp(0.35, 0.1, dm), p)
     );
-  // (feathering: the climb out of a dive grows with the push) // pushing the bar in is a dive angle like the stunt wing: held as long as
-  // you hold it, not just until a target speed is reached
+  // (pulling in is a dive angle, held as long as you hold it. Feathering: the climb out of a dive grows with the push)
   if (dm > 0 && p < 0.05) gt = Math.min(gt, lerp(gt, lerp(4, 74, U.smooth(0.15, 0.8, -p)) * DEG, dm));
-  // Pitch damping ("less bobble heady to control, especially pitch, especially on PC"): with the bar back near neutral
-  // after a dive or a push-out the nose used to swing well past the trim glide (a dive let go zoomed ~15 deg above it, a push-out let go
-  // dropped ~11 deg below) and then crept back. The target now leans against the speed's rate of change (speeding up: nose a bit higher,
-  // slowing down: a bit lower), which damps that swing so the nose settles onto trim; and below trim speed with the bar near neutral the
-  // nose no longer dives as hard to get its speed back (kVd eases to kV x0.8 well above the stall). A held bar is untouched.
+  // Pitch damping: with the bar back near neutral after a dive or a push-out the nose would swing well past the trim glide and creep back.
+  // The target leans against the speed's rate of change (speeding up: nose a bit higher, slowing down: a bit lower), so the nose settles
+  // onto trim. A held bar is untouched.
   const vDotRaw = dt > 0 && S.vPrevD != null ? (S.v - S.vPrevD) / dt : 0;
   S.vPrevD = S.v;
   S.vDot = lerp(S.vDot || 0, clamp(vDotRaw, -15, 15), Math.min(1, dt / 0.25));
@@ -601,14 +553,12 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim) {
 }
 /* 8. Launch: the dive off the ramp or cliff, and the zoom after a strong-wind launch. Returns the pitch rate, changed or not. */
 function launchPitch(dt, pr, p, gam) {
-  // Cliff dive: hold the nose down for a moment after leaving the edge, unless the pilot pulls out.
   if (S.ldT > 0) {
-    // launch dive (runLaunch): the nose flies smoothly down into it (no drop), holds it, and holding the bar in keeps it going
     S.ldT -= dt * (p > 0.2 ? 0.4 : 1);
     if ((p < -0.25 && S.airT > 1.2) || S.stalled) S.ldT = 0;
     else {
-      // ("a gradual dive off ramp and then a gradual pull back up"): the dive angle eases in over the first second, holds,
-      // then eases back to level over the last ~1.4 s, so the run-out into flight is one smooth curve. Holding the bar in keeps it deep.
+      // Launch dive (runLaunch): the angle eases in over the first second, holds, then eases back to level over the last ~1.4 s, so the
+      // run-out into flight is one smooth curve. Holding the bar in keeps it deep and makes it last.
       // The nose eases into the dive over 0.7 s in calm air, 1.1 s in a strong wind; how deep it goes is launchDiveDeg (shallow in calm air).
       const el = S.ldT0 - S.ldT,
         out = U.smooth(0, 1.4, S.ldT) + (p > 0.2 ? 0.6 * (1 - U.smooth(0, 1.4, S.ldT)) : 0),
@@ -623,6 +573,7 @@ function launchPitch(dt, pr, p, gam) {
     if (zG > gam) pr = Math.max(pr, clamp((zG - gam) * 3, 0, 1.8) * Math.max(_u.y, 0));
   }
   if (S.diveT > 0) {
+    // cliff dive: hold the nose down for a moment after leaving the edge, unless the pilot pushes out
     S.diveT -= dt;
     if (p > -0.4 && !S.stalled) pr = clamp((-DIVE_PITCH - gam) * 3, -2, 2) * _u.y;
   }
@@ -634,7 +585,7 @@ function wingBuffet(pr, slip, woOn) {
     rr_buf = 0.4 * S.warn * Math.sin(S.airT * 23);
     pr += 0.3 * S.warn * Math.sin(S.airT * 17 + 1);
   } else rr_buf = 0;
-  if (slip > 0.05 && !woOn) rr_buf += 0.35 * slip * Math.sin(S.airT * 13) + 0.2 * slip * Math.sin(S.airT * 29 + 2); // (a slipping turn: the wing shudders)
+  if (slip > 0.05 && !woOn) rr_buf += 0.35 * slip * Math.sin(S.airT * 13) + 0.2 * slip * Math.sin(S.airT * 29 + 2);
   return pr;
 }
 /* 10. Rotate: pitch about the wing's span, roll about the keel, then turn the heading with the bank (a coordinated turn: rate =
@@ -653,30 +604,20 @@ function rotateGlider(dt, pr, rr, slip) {
 /* 11. Speed: gravity along the path minus drag. Drag comes from the glider's own polar (sink = pa / v + pb x v^3), loaded by bank and
    pull-up; past the never-exceed speed GL.dragHi adds a steep extra drag. */
 function updateSpeed(dt, pr, fl, woOn) {
-  let drag;
-  if (GL.arcade) {
-    const load = woOn ? 1 + 0.45 * Math.abs(WO.n - 1) : 1 + ((Math.abs(pr) * S.v) / G) * 0.2 + Math.abs(_r.y) * 0.4;
-    drag = (xcMode() && !ffOn() ? K_XC : K_DRAG) * (GL.dragK || 1) * arcGlideK() * S.v * S.v * load; // (dragK: stunt VG looser = slower trim, src/sim/vg.js)
-    if (S.v > 40) drag += (S.v - 40) * 0.6;
-  } else {
-    // drag straight off the glider's own polar; banking and pulling up load the wing and raise the induced part
-    const n2 = woOn
-      ? // (no slow-down as a wingover starts; the min-sink polar change does not add wingover drag)
-        1.4 + 0.4 * (WO.n * WO.n - 1) * U.smooth(0.2, 1.0, WO.t) * Math.min(1, (GL.pa0 || GL.pa) / GL.pa)
-      : 1 + 1.0 * _r.y * _r.y + ((Math.abs(pr) * S.v) / G) * 0.25;
-    // a clean wing at speed: less drag, so a dive's energy lasts through a wingover
-    drag = (G * ((GL.pa * n2) / S.v + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
-    if (S.v > GL.vneSim) drag += (S.v - GL.vneSim) * GL.dragHi;
-  }
+  // drag straight off the glider's own polar; banking and pulling up load the wing and raise the induced part
+  const n2 = woOn
+    ? // (eased in as a wingover starts; on the published polar's induced drag: setMinSink, src/config/gliders.js)
+      1.4 + 0.4 * (WO.n * WO.n - 1) * U.smooth(0.2, 1.0, WO.t) * Math.min(1, (GL.pa0 || GL.pa) / GL.pa)
+    : 1 + 1.0 * _r.y * _r.y + ((Math.abs(pr) * S.v) / G) * 0.25;
+  // a clean wing at speed: less drag, so a dive's energy lasts through a wingover
+  let drag = (G * ((GL.pa * n2) / S.v + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
+  if (S.v > GL.vneSim) drag += (S.v - GL.vneSim) * GL.dragHi;
   S.v = clamp(S.v + (-G * S.vdir.y - drag - FLARE_DRAG * S.v * fl) * dt, 5, 66); // flaring (src/sim/landing.js): the wing at high angle bleeds speed fast...
   S.vel.copy(S.vdir).multiplyScalar(S.v);
-  // Wingover height loss ("you don't lose nearly any altitude"; "a big increase in drag that causes the glider to drop
-  // more", less for each step up in glider: Falcon ~1000 ft over 5 linked wingovers, Litespeed ~600). While a wingover is on, the loaded,
-  // draggy wing sinks steadily (WO_SINK, m/s), easing in as it starts and out as it settles. Height only: the speed, load and bank are
-  // untouched, so the climb, the pull-out and linking fly exactly as before, and the dive is no longer or faster. Normal flight is untouched.
-  // Node sim of linked AUTO WO: Falcon ~550 ft per 5, Sport 3 ~510 ("the sport shouldn't be worse than the falcon"), RX ~450 (was 100-140).
-  // (RX perfect, Falcon ~2x too much: halved.)
-  if (woOn && !GL.arcade) S.vel.y -= (WO_SINK[GL.key] || 0) * U.smooth(0, 0.6, WO.t) * (1 - U.smooth(0, 0.5, WO.calm));
+  // Wingover height loss: while one is on, the loaded, draggy wing sinks steadily (WO_SINK, m/s), easing in as it starts and out as it
+  // settles. Height only: the speed, load and bank are untouched. Linked AUTO WO loses about 550 ft per 5 on the Falcon, 510 on the Sport 3
+  // and 450 on the RX.
+  if (woOn) S.vel.y -= (WO_SINK[GL.key] || 0) * U.smooth(0, 0.6, WO.t) * (1 - U.smooth(0, 0.5, WO.calm));
 }
 /* 12. Up and down: everything that adds to or takes from the climb rate besides the glide itself. */
 function updateVertical(dt, mush, slip, fl, woOn) {
@@ -684,11 +625,11 @@ function updateVertical(dt, mush, slip, fl, woOn) {
   if (D) D.ridge = D.false = D.cloud = 0;
   S.lift = E.liftAt(S.pos);
   S.thermLift = D ? S.lift - D.ridge - D.false : S.lift; // the thermal lift alone (for thermalFallout, src/sim/wind.js)
-  S.vel.y += S.lift + turb.w - (xcMode() && !ffOn() && GL.arcade ? 0.2 : 0); // (Lookout cross-country flies exactly like free flight)
+  S.vel.y += S.lift + turb.w;
   if (S.upright) S.vel.y -= UPRIGHT_SINK; // still upright after take-off (src/sim/launch.js)
   if (fl > 0) S.vel.y += FLARE_LIFT * fl * Math.max(0, S.v - V_STALL * 0.7); // ...and turns what speed is left into a brief balloon
-  if (S.stalled) S.vel.y -= GL.arcade ? 3 : GL.stallSink;
-  else S.vel.y -= (GL.arcade ? 1.5 : 1.1) * mush + 1.6 * slip + (S.lightSt > 0 ? 0.5 : 0); // (a slipping turn sinks)
+  if (S.stalled) S.vel.y -= GL.stallSink;
+  else S.vel.y -= 1.1 * mush + 1.6 * slip + (S.lightSt > 0 ? 0.5 : 0); // (a slipping turn sinks)
   if (slip > 0 && !S.stalled && !woOn) {
     const sb = -_r.y,
       sh = Math.hypot(_r.x, _r.z) || 1;
@@ -700,22 +641,21 @@ function updateVertical(dt, mush, slip, fl, woOn) {
     S.vel.x *= 0.5;
     S.vel.z *= 0.5;
     S.vel.y = -Math.min(FLARE_SINKMAX, FLARE_SINK0 + FLARE_SINKG * S.flareSt);
-  } // the wing parachutes you down, never faster than a firm landing // stalled low in the flare: dropping, faster the longer the fall
+  } // stalled low in the flare: the wing parachutes you down, faster the longer the fall but never faster than a firm landing
 }
 /* 13. Move: along the velocity, then with the wind; vario and trick tracking. rollForTricks: the roll rate (0 in a wingover). */
 function moveGlider(dt, pr, rollForTricks) {
   S.pos.addScaledVector(S.vel, dt);
   if (state === 'flying' && S.airT < 8 && S.prox < 6)
-    // (it only ever cancels the sink, never lifts:, "a bump back up right off launch") // launch cushion: for the first few seconds the air
-    // under the lip holds you off the slope and trees
+    // launch cushion: for the first few seconds the air under the lip holds you off the slope and trees (it only cancels sink, never lifts)
     S.pos.y += Math.min(Math.min((6 - S.prox) * 2, 3) * clamp(1 - (S.airT - 4) / 4, 0, 1), Math.max(0, -S.vel.y)) * dt;
   const wk = S.diveT > 0 ? 0 : 1; // cliff launch: the wind does not push you back onto the lip during the first dive off the edge
   windAt(S.pos.y, wind);
   S.pos.x += (wind.x + turb.x) * dt * wk;
   S.pos.z += (wind.z + turb.z) * dt * wk;
   S.gs = Math.hypot(S.vel.x + wind.x + turb.x, S.vel.z + wind.z + turb.z); // the whole air mass carries you
-  // (SOS-3, Build 430) Just off the ramp in a strong wind the glider can hang almost still over it, or drift back up it: for the first 3 s
-  // after take-off, its feet never sink into the ramp (the pilot's feet skim it, as a real pilot takes a step). Only ever cancels the sink.
+  // Just off the ramp in a strong wind the glider can hang almost still over it, or drift back up it: for the first 3 s after take-off its
+  // feet never sink into the ramp (the pilot's feet skim it, as a real pilot takes a step).
   if (state === 'flying' && S.ldT0 && S.airT < 3) {
     const fy = E.groundAt(S.pos.x, S.pos.z) + 2.7;
     if (S.pos.y < fy) S.pos.y = fy;
@@ -723,12 +663,10 @@ function moveGlider(dt, pr, rollForTricks) {
   // (a prone tap made while still over the ramp: launch.js)
   if (S.proneWait && state === 'flying' && (S.airT >= 3 || S.pos.y - E.groundAt(S.pos.x, S.pos.z) >= 3.4)) goProne();
   S.climb = S.vel.y;
-  {
-    // total-energy vario: vertical speed plus the height-equivalent of speed gained or lost, so pulling up or diving does not fake lift
-    const te = clamp(S.vel.y + (S.v * (S.v - S.prevV)) / Math.max(dt, 1e-3) / G, -15, 15);
-    S.prevV = S.v;
-    S.vario += (te - S.vario) * (1 - Math.exp(-dt / 0.6));
-  }
+  // total-energy vario: vertical speed plus the height-equivalent of speed gained or lost, so pulling up or diving does not fake lift
+  const te = clamp(S.vel.y + (S.v * (S.v - S.prevV)) / Math.max(dt, 1e-3) / G, -15, 15);
+  S.prevV = S.v;
+  S.vario += (te - S.vario) * (1 - Math.exp(-dt / 0.6));
   if (state === 'flying') {
     S.maxV = Math.max(S.maxV, S.v);
     trackTricks(dt, pr, rollForTricks);
@@ -745,7 +683,7 @@ function stepSpin(dt) {
   let yaw = Math.atan2(-_f.x, -_f.z) - S.spin * rate * dt;
   const wob = Math.sin(elapsed * 7) * 4 * DEG,
     out = S.spinRec >= SPIN_EXIT;
-  S.q.setFromEuler(new THREE.Euler(out ? -55 * DEG : -14 * DEG + wob, yaw, -S.spin * 18 * DEG + wob, 'YXZ'));
+  setAttitude(out ? -55 * DEG : -14 * DEG + wob, yaw, -S.spin * 18 * DEG + wob);
   axes();
   _hf.set(_f.x, 0, _f.z).normalize();
   S.vel.copy(_hf).multiplyScalar(3).setY(-SPIN_SINK);

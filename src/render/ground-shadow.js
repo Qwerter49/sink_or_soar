@@ -2,7 +2,7 @@
    casts it. High up it is faint, wide and blurry; coming down it darkens, shrinks to the glider's size and sharpens, and it slides in
    toward the glider (the sun is not overhead), touching it at touchdown. Not shown in the menu or while very high.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, app/run-state.js, render/gfx.js, util/util.js, sim/flight-state.js, render/glider-model.js,
+   Uses: app/shared.js, app/run-state.js, render/gfx.js, render/ultra/sunlight.js (Max), util/util.js, sim/flight-state.js, render/glider-model.js,
      THREE (three.js r128, loaded from index.html).
    Used by: app/main-loop.js.
 */
@@ -65,7 +65,8 @@ function updateGroundShadow() {
   p.copy(S.pos).addScaledVector(sd, -t);
   p.y = E.groundAt(p.x, p.z) + 0.08;
   const h = Math.max(0, S.pos.y - 2.7 - p.y + 0.08); // height of the pilot's feet above the shadow
-  const a = on ? 0.62 * U.smooth(90, 3, h) : 0,
+  const cue = SW.ultra && SW.ultra.max ? SW.ultra.sunlight.painted() : 1; // (Max draws the true shadow sharp: this one only fills in for it)
+  const a = on ? 0.62 * U.smooth(90, 3, h) * cue : 0,
     sharpK = U.smooth(14, 2, h);
   mS.visible = mB.visible = a > 0.005;
   if (!mS.visible) return;

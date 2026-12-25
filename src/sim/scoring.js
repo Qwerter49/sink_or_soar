@@ -1,4 +1,4 @@
-/* Proximity combo scoring, gates, pickups (K-BOOST lives here), crash/finish.
+/* Proximity combo scoring, gates, crash/finish.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/run-state.js, sim/flight-state.js, input/input-state.js, app/shared.js, audio/audio.js, sim/tricks.js, config/gliders.js,
      sim/landing.js, modes/xc.js, util/util.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
@@ -82,24 +82,6 @@ function checkGates() {
   }
   g.prevS = s;
 }
-function collectPickups() {
-  for (const p of E.collect(S.pos)) {
-    if (p.type === 'boost') {
-      S.v = GL.arcade ? Math.min(S.v + 14, 62) : Math.min(S.v + 5, GL.vne * 1.1);
-      showFlash('BOOST', 'trick');
-      beep(700, 0.06, 0.12);
-      setTimeout(() => beep(1400, 0.2, 0.12), 60);
-    } else {
-      score.orbs++;
-      score.mult = Math.min(10, score.mult + 0.25);
-      score.combo += p.value * score.mult;
-      score.outT = 0;
-      showFlash(`ORB  +${fmtN(p.value * score.mult)}`, 'trick');
-      beep(1250, 0.08, 0.12);
-      setTimeout(() => beep(1660, 0.1, 0.1), 70);
-    }
-  }
-}
 /* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
 const SAFE_CRASH = ['whack', 'belly', 'launch-pop', 'launch-nose', 'launch-wing'];
@@ -137,7 +119,7 @@ function canLand() {
   return landingOk(); // upright and flared on time (src/sim/landing.js)
 }
 /* The result screen, ms after the touchdown or crash. On a cross-country day with other pilots the rest of the day is flown out first (it
-     decides your placing); that now starts right away, a slice a frame (SW.rivals.flyOut), instead of freezing the game once the screen is due. */
+     decides your placing), right away and a slice a frame (SW.rivals.flyOut), so the game never freezes. */
 function resultAfter(kind, ms, lost) {
   const t0 = performance.now(),
     go = () => setTimeout(() => showResult(kind, lost), Math.max(0, ms - (performance.now() - t0)));
@@ -163,7 +145,6 @@ function land() {
   showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : 'LANDED', 'trick');
   beep(660, 0.12, 0.12);
   setTimeout(() => beep(990, 0.18, 0.12), 120);
-  // (no "watch the others" pause and prompt, and the result comes up quickly: "far too long a delay after landing".)
   if (!wasFinished) resultAfter(xcMode() ? 'xc' : racing() ? 'landed' : 'end', 450);
 }
 let startBeep = 0;

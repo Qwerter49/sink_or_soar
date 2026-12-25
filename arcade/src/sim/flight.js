@@ -5,6 +5,8 @@
    Used by: audio/audio.js, app/main-loop.js.
 */
 'use strict';
+const K_DRAG = 0.0011, // drag of the wing (x speed squared), and in cross-country flights
+  K_XC = 0.00045;
 /* Cliff launch: the pilot stands on the very edge, leans the glider forward, takes two steps and
      dives off nose-down. The dive builds speed fast; then the glider flies out of it on its own. */
 const LEAN_T = 0.55,

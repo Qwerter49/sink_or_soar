@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/ui/styles.css">
+<link rel="stylesheet" href="src/ui/base.css"><link rel="stylesheet" href="src/ui/styles.css"><link rel="stylesheet" href="src/ui/hud-phone.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
 <div id="gVig" style="position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2"></div>
@@ -30,10 +30,12 @@
 <div id="hud" hidden>
   <div id="danger"></div>
   <div class="panel" id="pScore"><span class="tag">SCORE</span><div class="big" id="score">0</div><div class="small" id="timeL">TIME 0:00.00</div></div>
-  <div class="panel" id="pSpeed"><span class="tag">SPEED</span><div class="big"><span id="spd">0</span><span class="unit" id="uSpd">km/h</span></div><div class="small">AGL <span id="agl">0</span> <span id="uAgl">m</span> · ALT <span id="alt">0</span> <span id="uAlt">m</span></div></div>
+  <div class="panel" id="pSpeed"><span class="tag">SPEED</span><div class="big"><span id="spd">0</span><span class="unit" id="uSpd">km/h</span></div><div class="small"><span class="pair">AGL <span id="agl">0</span> <span id="uAgl">m</span></span><span class="dot"> · </span><span class="pair">ALT <span id="alt">0</span> <span id="uAlt">m</span></span></div></div>
+  <div id="hudAir">
   <div id="windBox" title="Wind: the arrow shows where the air is going relative to your heading (pointing down = headwind). Ground speed is your speed over the ground."><svg viewBox="-12 -12 24 24" width="28" height="28"><g id="wArrow"><path d="M0 -9 L6 0 L2 0 L2 9 L-2 9 L-2 0 L-6 0 Z" fill="#fff"/></g></svg><div><div class="wt" id="wLab">HEADWIND</div><div><b id="wVal">8</b><span class="wu" id="uWind">mph</span></div></div><div class="wg"><div class="wt">GROUND</div><div><b id="gsVal">0</b><span class="wu" id="uGs">mph</span></div></div></div>
   <div id="ldBox" title="Glide: your glide ratio over the ground for the last ~15 s, and the glide ratio you need to reach the next turnpoint (green = you are making it)."><div><div class="wt">GLIDE</div><b id="ldNow">--</b></div><div class="wg"><div class="wt" id="ldTo">TO TP</div><b id="ldReq">--</b></div></div>
-  <div id="vario" role="button" aria-label="Vario, tap to mute" title="Vario: bar = vertical speed, yellow notch = rising air. Tap to mute."><span class="vt">VARIO</span><span id="vVal">+0.0</span><span id="vUnit">m/s</span><div id="vTrack"><div id="vFill"></div><div id="vLift" hidden></div><div id="vZero"></div></div><span id="vSnd">&#9834;</span></div>
+  </div>
+  <div id="vario" role="button" aria-label="Vario, tap to mute, hold to look at the vario on the bar" title="Vario: bar = vertical speed, yellow notch = rising air. Tap to mute, hold to look at the vario on the bar (helmet cam)."><span class="vt">VARIO</span><span id="vVal">+0.0</span><span id="vUnit">m/s</span><div id="vTrack"><div id="vFill"></div><div id="vLift" hidden></div><div id="vZero"></div></div><span id="vSnd">&#9834;</span></div>
   <div id="vgRope" hidden role="slider" aria-label="VG rope: drag down to pull VG on" title="VG: drag the rope down to tighten (keys T Y U I O = loose, 1/4, 1/2, 3/4, full)"><span class="vt">VG</span><div id="vgTrack"><i style="top:25%"></i><i style="top:50%"></i><i style="top:75%"></i><i style="top:100%"></i><div id="vgTgt" hidden></div><div id="vgLine"></div><div id="vgKnot"></div></div><span id="vgVal">LOOSE</span></div>
   <div id="speedBar"><button id="btnSpeed2" aria-pressed="false" title="Simulation speed 2x (click again for 1x)">2×</button><button id="btnSpeed5" aria-pressed="false" title="Simulation speed 5x (click again for 1x)">5×</button><button id="btnSpeed10" aria-pressed="false" title="Simulation speed 10x (click again for 1x)">10×</button></div>
   <div id="woaLabel" hidden></div>
@@ -45,7 +47,6 @@
   <div id="flash"></div>
   <div id="whack" aria-live="assertive"></div>
   <div id="stall" hidden>STALL</div>
-  <div id="hint" hidden></div>
 </div>
 
 <div id="count" hidden><div id="countN">3</div><div id="countS">GET READY TO RUN</div></div>
@@ -150,6 +151,7 @@
         <button id="btnPadSetup" type="button">SET UP BUTTONS</button>
         <label class="toggle"><input type="checkbox" id="optPadTwin"> Twin stick (both sticks are your two hands on the bar)</label></div></div>
       <div class="pick"><span>GRAPHICS</span><div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap:8px"></div></div>
+      <div class="pick"><span>VARIO</span><div class="row varioPick"></div></div>
       <div class="pick"><span>CONTROLS</span><div class="row" id="ctlModes" role="radiogroup" aria-label="Flight controls" style="gap:8px"></div></div>
       <div class="pick"><span>SAIL</span><div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap:8px"></div></div>
       <div class="row"><button class="btn ghost" id="btnHudMenu">HUD SETTINGS</button><button class="btn ghost devOnly" id="btnDev">DEV</button></div>
@@ -204,17 +206,19 @@
       <button class="btn ghost" id="btnDevFinal" title="Jump to final approach now">SKIP TO FINAL (NOW)</button>
       <button class="btn ghost" data-air="l1000" title="Start flying 1000 ft over launch">1000 FT OVER LAUNCH</button>
       <button class="btn ghost" data-air="l2000" title="Start flying 2000 ft over launch">2000 FT OVER LAUNCH</button>
+      <button class="btn ghost" data-air="l7500" title="Start on tow 7500 ft over launch, high above the clouds, toward one that your shadow will cross">7500 FT OVER LAUNCH</button>
       <button class="btn ghost" data-air="base" title="Start flying just under cloud base over launch">CLOUD BASE OVER LAUNCH</button>
       <button class="btn ghost" data-air="cov" title="Start flying just under cloud base over Covenant College (Lookout)">CLOUD BASE OVER COVENANT</button>
       <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
+    <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> Show the FPS meter, at the bottom of the screen: average and slowest 1% of frames over the last 5 s</label></div>
     <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
     <div class="row"><span class="eyebrow">OTHER PILOTS</span><label class="toggle"><input type="checkbox" id="optWatch"> Watch other pilots: a WATCH button (or V) in cross-country flights follows another pilot, or a free camera</label></div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: left thumb and right thumb on each half of the screen</label></div>
     <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons: on-screen buttons set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
     <div class="row" id="gfxDevRow" hidden><span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span><div class="row" id="gfxDevPick" style="gap:8px"></div><span class="fine" id="gfxDevNote"></span></div>
-    <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> FPS meter: average and slowest 1% of frames over the last 5 s (docs/PERFORMANCE.md)</label></div>
+    <div class="row"><span class="eyebrow">CLOUDS</span><div class="row" id="cloudLookPick" role="radiogroup" aria-label="Clouds near you" style="gap:8px"></div><div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap:8px"></div><span class="fine">AUTO: full on PC High, light on phones and PC Low. Shows at once</span></div>
     <div class="row"><button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button></div>
   </div>
 </div>
@@ -224,6 +228,7 @@
     <span class="eyebrow">HUD SETTINGS</span>
     <h2>What's on screen</h2>
     <div class="row hudOpts" id="hudOpts"></div>
+    <div class="pick"><span>ON THE BAR</span><div class="row varioPick"></div></div>
     <div class="row"><button class="btn" id="btnHudBack">BACK</button></div>
   </div>
 </div>
@@ -248,7 +253,7 @@
   </div>
 </div>
 
-<div id="reel" hidden><div id="reelFade"></div><div class="reelBars"></div><div id="reelCap"></div><div id="reelProg"><div id="reelBar"></div></div><button class="btn ghost" id="reelSave" hidden>● SAVE REEL</button><button class="btn ghost" id="reelSkip">SKIP ▶▶</button></div>
+<div id="reel" hidden><div id="reelFade"></div><div class="reelBars"></div><div id="reelProg"><div id="reelBar"></div></div><button class="btn ghost" id="reelSave" hidden>● SAVE REEL</button><button class="btn ghost" id="reelSkip">SKIP ▶▶</button></div>
 
 <div id="anal" hidden>
   <div id="analView" aria-label="3D view of your flight: drag to turn, scroll or pinch to zoom"></div>
@@ -297,10 +302,11 @@
   const device = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
   window.SW_AUTO_PROFILE = device; // (the DEV screen names it: AUTO)
   if (pick !== 'phone' && pick !== 'full') pick = device;
-  /* Phones: the menu shows a still picture, and the world is downloaded and built when a flight is launched (src/world/world-files.js,
-     src/app/still-menu.js). On for every phone and tablet, also one flying on PC graphics, and for the phone graphics on a computer
-     (?gfx=phone), so it can be tried there. */
-  window.SW_STILL_MENU = device === 'phone' || pick === 'phone';
+  /* The menu shows a still picture, and the world is downloaded and built when a flight is launched (src/world/world-files.js,
+     src/app/still-menu.js), on phones and computers alike. On a computer ?menu=live in the address, or SW_LIVE_MENU set by a page of tools
+     (the level editor, tests/playtest), builds the world at once instead and shows it behind the menu. */
+  const live = !!window.SW_LIVE_MENU || new URLSearchParams(location.search).get('menu') === 'live';
+  window.SW_STILL_MENU = device === 'phone' || pick === 'phone' || !live;
   if (window.SW_STILL_MENU) document.documentElement.classList.add('sw-still');
   if (pick === 'phone') { window.SW_PROFILE = 'phone'; document.documentElement.classList.add('sw-phone'); }
 })();
@@ -313,23 +319,33 @@
 <script src="src/services/scoreboard.js"></script>
 <script src="src/audio/sound-engine.js"></script>
 <script src="src/world/cloud-base.js"></script>
+<script src="src/world/cloud-air.js"></script>
 <script src="src/modes/xc.js"></script>
 <script src="src/modes/comp.js"></script>
 <script src="src/world/birds.js"></script>
 <script src="src/modes/rivals.js"></script>
 <script src="src/render/cloud-shade.js"></script>
+<script src="src/render/glory.js"></script>
 <script src="src/world/terrain-tiles.js"></script>
 <script src="src/world/engine-world.js"></script>
 <script src="src/world/ridge-lift.js"></script>
 <script src="src/world/canopy.js"></script>
-<script src="src/world/worlds/milk-map.js"></script>
-<!-- Lookout and Henson's Gap, with their map data (22 files, listed in world-files.js). Computers load them right here; phones load a small
+<!-- Lookout and Henson's Gap, with their map data (24 files, listed in world-files.js). Computers load them right here; phones load a small
      summary of the sites for the menus, and the files themselves when a flight is launched. -->
 <script src="src/world/world-files.js"></script>
 <script src="src/render/gfx.js"></script>
+<script src="src/render/cloud-puffs.js"></script>
+<script src="src/world/cloud-detail.js"></script>
+<script>/* Ultra graphics (src/render/ultra/core.js says what each file does): for the PC graphics only, phones never download it. */
+window.SW_ULTRA = names => { if (window.SW_PROFILE !== 'phone') document.write(names.map(f => `<script src="${'src/render/ultra/' + f}.js"><\/script>`).join('')); };
+SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'max-leaves', 'max-trees', 'max-ground', 'max-grass', 'forest', 'surface', 'max-build', 'max-terrain', 'country-land', 'country-yards', 'country-photo', 'country', 'ground', 'country-built', 'lens', 'sunlight', 'farshade', 'contact', 'around']);</script>
 <script src="src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
 <script src="src/render/glider-model.js"></script>
+<script src="src/render/base-tube.js"></script>
+<script src="src/render/vario-screen.js"></script>
+<script src="src/render/vario.js"></script>
+<script>SW_ULTRA(['craft', 'craft-shapes', 'craft-gear', 'craft-sail', 'craft-pilot', 'craft-frame', 'craft-max']);</script>
 <script src="src/render/speed-streaks.js"></script>
 <script src="src/input/input-state.js"></script>
 <script src="src/ui/settings.js"></script>
@@ -345,6 +361,8 @@
 <script src="src/sim/launch.js"></script>
 <script src="src/sim/landing.js"></script>
 <script src="src/sim/vg.js"></script>
+<script src="src/sim/flight-computer.js"></script>
+<script src="src/render/vg-rope.js"></script>
 <script src="src/render/streamer.js"></script>
 <script src="src/sim/tricks.js"></script>
 <script src="src/sim/collision.js"></script>

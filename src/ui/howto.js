@@ -1,5 +1,5 @@
 'use strict';
-/* HOW TO FLY (friends release, Phase 4): one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
+/* HOW TO FLY: one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
    The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')).
    Uses: nothing from the other game files. (The STEERING switch it describes is src/input/steering.js.)
    Used by: nothing calls into it; it hooks its own HOW TO FLY buttons (home screen, pause menu, crash result).
@@ -16,12 +16,12 @@
   const PC = [
     'Arrow keys or W A S D steer. Hold a key longer for a bigger input.',
     'Down or S pulls in (faster), up or W pushes out (slower). SETTINGS can flip this.',
-    'Drag the mouse to look around. C changes camera, P or Esc pauses.'
+    'Drag the mouse to look around. C changes camera, P or Esc pauses. In the helmet cam, hold Q (left) or E (right) to look at the vario on that side.'
   ];
   const PAD = [
     'Left stick flies the bar: left and right bank, up and down push out or pull in like the W and S keys. SETTINGS can flip this.',
     'Right stick looks around. A starts your run, goes prone or upright and flares. While flying, hold A for 2x speed, B for 5x and Y for 10x. X changes camera. Start pauses.',
-    'Hold LT or RT to let the VG out or pull it on (squeeze harder for faster); LB and RB move it a quarter per press. D-pad up, down and left toggle 5x, 10x and 2x. SETTINGS > CONTROLLER sets stick sensitivity and TWIN STICK: the sticks are your two hands on the bar, and it takes both. Both left or right shifts your weight to turn; twisting the bar (one stick down, the other up) banks harder, into a hard bank at speed. Both down pulls in, both up pushes out; one stick alone gives half. Pull in, then sweep both round and up in a J to start a wingover that way.'
+    'In the helmet cam, hold LT to look at a vario on the left of the bar, RT on the right. LB and RB let the VG out or pull it on, a quarter per press. D-pad up, down and left toggle 5x, 10x and 2x. SETTINGS > CONTROLLER sets stick sensitivity and TWIN STICK: the sticks are your two hands on the bar, and it takes both. Both left or right shifts your weight to turn; twisting the bar (one stick down, the other up) banks harder, into a hard bank at speed. Both down pulls in, both up pushes out; one stick alone gives half. Pull in, then sweep both round and up in a J to start a wingover that way.'
   ];
   const padOn = () => {
     try {
@@ -63,8 +63,10 @@
       () => [
         'Ridge lift: fly along the slope the wind blows up, close to the hill and facing the wind.',
         'Thermals: rising air under clouds and where birds circle. When the vario beeps, turn tight and stay in it.',
+        `The THERMAL NAV on the bar draws bubbles behind you: red is lift, blue is sink, bigger is stronger. Circling, move your turn toward the amber ring. ${touch() ? 'Hold a finger on the VARIO gauge in the helmet cam to look at it. ' : ''}SETTINGS and HUD SETTINGS pick the vario and its side.`,
         'The vario shows climb or sink. Wind and glide boxes show the breeze and how far you go per height lost. HUD SETTINGS shows or hides them.',
-        'Below cloud base lift fades; inside a cloud the air is rough, so leave before the base.'
+        'A strong cloud can suck you in. It is rough and white in there: pull in and fly out of the side before you reach the base.',
+        'In Medium wind or more, smooth lift stands on the upwind side of a cloud. Slide out into it just under the base and climb beside the cloud.'
       ]
     ],
     [
@@ -129,7 +131,6 @@
     document.getElementById('howto').hidden = true;
     if (from) document.getElementById(from).hidden = false;
   });
-  document.getElementById('btnHowHome').addEventListener('click', () => window.openHowTo());
-  document.getElementById('btnHowPause').addEventListener('click', () => window.openHowTo());
+  for (const id of ['btnHowHome', 'btnHowPause']) document.getElementById(id).addEventListener('click', () => window.openHowTo());
   document.getElementById('btnHowRes').addEventListener('click', () => window.openHowTo(window.__howCrash || 'landing'));
 })();

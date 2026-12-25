@@ -1,6 +1,6 @@
-/* Freestyle highlight reel ("a 30 second edit of your best parts of the performance as a drone style cinematic camera.
-   If there's a great landing end with that, if there's a loop or great set of wing overs show that"; crashes are bloopers; it plays from a
-   HIGHLIGHTS button on the result screen, never by itself; no music, only the game's own sounds).
+/* Freestyle highlight reel: a ~30 s edit of the best parts of a freestyle flight (loops, wingover sets, swoops, a good landing; a crash is
+   the blooper) filmed by a drone-style camera. It plays from a HIGHLIGHTS button on the result screen, never by itself; no music, only the
+   game's own sounds.
    - Recorder: while a freestyle run is on, 20 samples a second of game time of what is DRAWN (glider position and attitude after the flare
      and launch flutter, the pilot's body pose, speed, proximity) go into one fixed Float32Array ring (the last 30 minutes, 2.6 MB, made
      once). It only reads the flight state, so the sim and the golden traces do not change.
@@ -20,32 +20,21 @@
 */
 'use strict';
 const HL_HZ = 20,
-  HL_DT = 1 / HL_HZ,
   HL_N = 30 * 60 * HL_HZ,
   HL_F = 19; // values per sample (see hlRecord)
 // A sample: 0 t, 1-3 glider position, 4-7 glider quaternion, 8-10 pilot body position, 11-13 pilot body rotation, 14 S.pose,
 // 15 speed as felt (feelV), 16 proximity (S.prox), 17 flags (1 upright)
-const HL = {
-  buf: null,
-  w: 0,
-  clock: 0,
-  lastT: -1,
-  on: false,
-  endT: null,
-  marks: [],
-  crash: null,
-  launchT: null,
-  reel: null,
-  prev: null,
-  blooper: false
-};
+// What starts afresh each flight: w samples written, clock and lastT the recording's time now and at the last sample, endT when it landed.
+const hlFresh = () => ({ w: 0, clock: 0, lastT: -1, endT: null, marks: [], crash: null, launchT: null });
+// on: this flight is recorded; flight counts them; reel: the one playing; prev: the state to go back to; blooper: the crash is replaying.
+const HL = { buf: null, on: false, flight: 0, reel: null, prev: null, blooper: false, ...hlFresh() };
 const _hq = new THREE.Quaternion(),
   _hq2 = new THREE.Quaternion(),
   _hv = new THREE.Vector3();
 function hlReset() {
   HL.on = !!SW.FEAT.highlights && freestyle();
-  HL.flight = (HL.flight || 0) + 1;
-  Object.assign(HL, { w: 0, clock: 0, lastT: -1, endT: null, marks: [], crash: null, launchT: null });
+  HL.flight++;
+  Object.assign(HL, hlFresh());
   if (HL.on && !HL.buf) HL.buf = new Float32Array(HL_N * HL_F);
 }
 // Each frame, after the flight pose and the flare pose (main-loop.js). reps: the sim speed (5x / 10x run that much game time a frame).
@@ -58,23 +47,17 @@ function hlRecord(dt, reps) {
   else if (state === 'landed' && HL.endT != null && HL.clock - HL.endT < 6)
     HL.clock += dt; // the flare, touchdown and standing up
   else return;
-  if (HL.clock - HL.lastT < HL_DT * 0.999) return;
+  if (HL.clock - HL.lastT < (1 / HL_HZ) * 0.999) return;
   HL.lastT = HL.clock;
   const o = (HL.w % HL_N) * HL_F,
     B = HL.buf,
     p = glider.position,
     q = glider.quaternion;
+  // (the last one: the wind sound's headwind cue, src/audio/audio.js)
   B[o] = HL.clock;
-  B[o + 1] = p.x;
-  B[o + 2] = p.y;
-  B[o + 3] = p.z;
-  B[o + 4] = q.x;
-  B[o + 5] = q.y;
-  B[o + 6] = q.z;
-  B[o + 7] = q.w;
-  B[o + 8] = body.position.x;
-  B[o + 9] = body.position.y;
-  B[o + 10] = body.position.z;
+  p.toArray(B, o + 1);
+  q.toArray(B, o + 4);
+  body.position.toArray(B, o + 8);
   B[o + 11] = body.rotation.x;
   B[o + 12] = body.rotation.y;
   B[o + 13] = body.rotation.z;
@@ -82,20 +65,18 @@ function hlRecord(dt, reps) {
   B[o + 15] = feelV();
   B[o + 16] = S.prox;
   B[o + 17] = S.upright ? 1 : 0;
-  B[o + 18] = airCue(); // the wind sound's headwind cue (src/audio/audio.js)
+  B[o + 18] = airCue();
   HL.w++;
 }
 // A moment worth showing. kind: loop, roll, wo, swoop, land, crash.
 function hlMark(kind, name, pts, extra) {
   if (!HL.on) return;
-  HL.marks.push(Object.assign({ kind, name, pts: pts || 0, t: HL.clock, x: S.pos.x, y: S.pos.y, z: S.pos.z }, extra || {}));
+  HL.marks.push({ kind, name, pts: pts || 0, t: HL.clock, ...extra });
   if (kind === 'land') HL.endT = HL.clock;
 }
 /* ---------- reading the recording ---------- */
 const hlLo = () => Math.max(0, HL.w - HL_N);
 const hlT = i => HL.buf[(i % HL_N) * HL_F];
-const hlT0 = () => (HL.w ? hlT(hlLo()) : 0),
-  hlT1 = () => (HL.w ? hlT(HL.w - 1) : 0);
 function hlIdx(t) {
   // the last sample at or before t (clamped)
   let lo = hlLo(),
@@ -109,36 +90,32 @@ function hlIdx(t) {
   }
   return lo;
 }
-// Blend between the two samples around t. out: { p, q, bp, br (x, y, z), pose, v, prox, up }
-function hlSample(t, out) {
+// The two samples around t: where they start in the buffer (a, b), and L(n), value n blended between them (k 0..1).
+function hlAround(t) {
   const i = hlIdx(t),
-    j = Math.min(HL.w - 1, i + 1),
     B = HL.buf,
     a = (i % HL_N) * HL_F,
-    b = (j % HL_N) * HL_F;
-  const k = j > i ? clamp((t - B[a]) / Math.max(1e-4, B[b] - B[a]), 0, 1) : 0,
-    L = n => B[a + n] + (B[b + n] - B[a + n]) * k;
-  out.p.set(L(1), L(2), L(3));
-  _hq.set(B[a + 4], B[a + 5], B[a + 6], B[a + 7]);
-  _hq2.set(B[b + 4], B[b + 5], B[b + 6], B[b + 7]);
-  out.q.copy(_hq).slerp(_hq2, k);
-  out.bp.set(L(8), L(9), L(10));
-  out.br.set(L(11), L(12), L(13));
-  out.pose = L(14);
-  out.v = L(15);
-  out.prox = L(16);
-  out.up = B[a + 17] > 0.5;
-  out.air = L(18);
-  return out;
+    b = (Math.min(HL.w - 1, i + 1) % HL_N) * HL_F,
+    k = a !== b ? clamp((t - B[a]) / Math.max(1e-4, B[b] - B[a]), 0, 1) : 0;
+  return { a, b, k, L: n => B[a + n] + (B[b + n] - B[a + n]) * k };
+}
+// The whole pose at t, into HLS.
+function hlSample(t) {
+  const { a, b, k, L } = hlAround(t),
+    B = HL.buf;
+  HLS.p.set(L(1), L(2), L(3));
+  HLS.q.copy(_hq.fromArray(B, a + 4)).slerp(_hq2.fromArray(B, b + 4), k);
+  HLS.bp.set(L(8), L(9), L(10));
+  HLS.br.set(L(11), L(12), L(13));
+  HLS.pose = L(14);
+  HLS.v = L(15);
+  HLS.prox = L(16);
+  HLS.air = L(18);
+  return HLS;
 }
 function hlPos(t, out) {
-  const i = hlIdx(t),
-    j = Math.min(HL.w - 1, i + 1),
-    B = HL.buf,
-    a = (i % HL_N) * HL_F,
-    b = (j % HL_N) * HL_F,
-    k = j > i ? clamp((t - B[a]) / Math.max(1e-4, B[b] - B[a]), 0, 1) : 0;
-  return out.set(B[a + 1] + (B[b + 1] - B[a + 1]) * k, B[a + 2] + (B[b + 2] - B[a + 2]) * k, B[a + 3] + (B[b + 3] - B[a + 3]) * k);
+  const { L } = hlAround(t);
+  return out.set(L(1), L(2), L(3));
 }
 function hlHead(t, out) {
   // flat direction of travel around t (unit), or the glider's nose when it hardly moves
@@ -147,7 +124,7 @@ function hlHead(t, out) {
   out.sub(_hv);
   out.y = 0;
   if (out.lengthSq() < 0.04) {
-    out.set(0, 0, -1).applyQuaternion(hlSample(t, HLS).q);
+    out.set(0, 0, -1).applyQuaternion(hlSample(t).q);
     out.y = 0;
   }
   return out.lengthSq() > 1e-6 ? out.normalize() : out.set(0, 0, -1);
@@ -173,8 +150,7 @@ const HLS = {
   pose: 0,
   v: 0,
   prox: 99,
-  air: 0,
-  up: false
+  air: 0
 };
 
 /* ---------- the crash, kept for the blooper ---------- */
@@ -203,22 +179,21 @@ function hlPutS(s) {
   S.landAnim = s.landAnim;
   S.noseUp = s.noseUp;
 }
+// Run fn with random standing in for Math.random.
+function hlWithRandom(random, fn) {
+  const real = Math.random;
+  Math.random = () => random(real);
+  try {
+    return fn();
+  } finally {
+    Math.random = real;
+  }
+}
 CRASH.start = function () {
   if (!HL.on || state === 'replay') return _crashStart();
   const snap = hlSnapS(),
-    rnd = [],
-    mr = Math.random;
-  Math.random = () => {
-    const v = mr();
-    rnd.push(v);
-    return v;
-  };
-  let r;
-  try {
-    r = _crashStart();
-  } finally {
-    Math.random = mr;
-  }
+    rnd = [];
+  const r = hlWithRandom(real => rnd[rnd.push(real()) - 1], _crashStart);
   HL.crash = { t: HL.clock, snap, rnd, anim: S.airT > 0 && !/^launch/.test(snap.cause) };
   hlMark('crash', snap.cause, 0);
   return r;
@@ -233,14 +208,8 @@ function hlBlooperStart() {
   if (!c.anim) return;
   hlPutS(c.snap);
   let i = 0;
-  const mr = Math.random;
-  Math.random = () => (i < c.rnd.length ? c.rnd[i++] : mr());
-  try {
-    _crashStart();
-  } finally {
-    Math.random = mr;
-    hlPutS(keep);
-  }
+  hlWithRandom(real => (i < c.rnd.length ? c.rnd[i++] : real()), _crashStart);
+  hlPutS(keep);
 }
 
 /* ---------- picking the moments ---------- */
@@ -248,16 +217,15 @@ const HL_W = { loop: 1.3, roll: 1.1, wo: 1.2, swoop: 1 };
 const HL_SHOT = { loop: 'orbit', roll: 'lead', wo: 'track', swoop: 'flyby', land: 'dolly', crash: 'blooper', launch: 'reveal' };
 const HL_LEN = 30,
   HL_SLOW = 0.8; // seconds of reel; about what a slow-motion moment adds
+// The stretch of flight a moment needs, s before and after its mark (a swoop's depends on how long the pass was).
+const HL_AROUND = { loop: [4.5, 1.5], roll: [3.5, 1.2], wo: [4, 1.2] };
 function hlWin(m) {
-  // the stretch of flight a moment needs
-  if (m.kind === 'loop') return [m.t - 4.5, m.t + 1.5];
-  if (m.kind === 'roll') return [m.t - 3.5, m.t + 1.2];
-  if (m.kind === 'wo') return [m.t - 4, m.t + 1.2];
   if (m.kind === 'swoop') {
     const s = m.t - 0.5 - m.dur;
     return [Math.max(s - 2, m.t + 0.5 - 7), m.t + 0.5];
   }
-  return null;
+  const w = HL_AROUND[m.kind];
+  return w && [m.t - w[0], m.t + w[1]];
 }
 function hlWeight(m) {
   let w = HL_W[m.kind] || 1;
@@ -268,10 +236,11 @@ function hlWeight(m) {
   }
   return w;
 }
+const hlGood = m => m.name === 'perfect' || m.name === 'firm'; // a landing worth showing
 function hlPick() {
-  if (!HL.w || HL.w < 10) return null;
-  const t0 = hlT0(),
-    t1 = hlT1(),
+  if (HL.w < 10) return null;
+  const t0 = hlT(hlLo()),
+    t1 = hlT(HL.w - 1),
     clips = [];
   for (const m of HL.marks) {
     const W = hlWin(m);
@@ -304,7 +273,7 @@ function hlPick() {
   const last = HL.marks[HL.marks.length - 1];
   if (HL.crash && last && last.kind === 'crash')
     end = { a: Math.max(t0, HL.crash.t - 5), b: HL.crash.t + (HL.crash.anim ? 4.5 : 1.5), kind: 'crash', items: [last] };
-  else if (last && last.kind === 'land' && (last.name === 'perfect' || last.name === 'firm'))
+  else if (last && last.kind === 'land' && hlGood(last))
     end = { a: Math.max(t0, last.t - 6), b: Math.min(t1, last.t + 4), kind: 'land', items: [last] };
   if (end) {
     // a swoop or trick right before the landing or the crash: its own clip, cut straight into the ending
@@ -316,7 +285,7 @@ function hlPick() {
         if (c.b - c.a < 2.5) c.gone = true;
       }
   }
-  let budget = HL_LEN - (end ? end.b - end.a + HL_SLOW : 0);
+  const budget = HL_LEN - (end ? end.b - end.a + HL_SLOW : 0);
   const pool = merged.filter(c => !c.gone && c.b - c.a >= 2.5);
   /* Pick by rank (the same kind again counts less) while each clip's shortest cut still fits, then share the time left out so the
        clips grow back toward their full length. Shortest cuts: a loop needs all of it; a wingover set 6 s, a swoop 4.5 s, a roll 4 s. */
@@ -354,9 +323,8 @@ function hlPick() {
     }
   }
   for (const c of picks) c.a = c.b - c.len; // (cut from the front: the end of a moment is the best part)
-  budget = spare;
   if (!picks.length && !end) return null;
-  if (HL.launchT != null && budget >= 5) {
+  if (HL.launchT != null && spare >= 5) {
     // the launch opens the reel when there is room
     const a = Math.max(t0, HL.launchT),
       b = a + 5;
@@ -364,20 +332,12 @@ function hlPick() {
   }
   picks.sort((p, q) => p.a - q.a);
   if (end) picks.push(end);
-  for (const c of picks) hlCaption(c);
+  for (const c of picks) hlFilming(c);
   return picks;
 }
-function hlCaption(c) {
-  const top = (c.items || []).filter(m => m.kind === c.kind).sort((p, q) => q.pts - p.pts)[0],
-    pts = (c.items || []).reduce((s, m) => s + m.pts, 0);
+// How a clip is filmed: which shot (render/drone-cam.js), and where it slows down.
+function hlFilming(c) {
   c.shot = HL_SHOT[c.kind] || 'track';
-  if (c.kind === 'land') c.cap = `${c.items[0].name === 'perfect' ? 'PERFECT LANDING' : 'LANDED'}`;
-  else if (c.kind === 'crash') c.cap = `BLOOPER · ${(typeof CAUSE !== 'undefined' && CAUSE[c.items[0].name]) || 'CRASHED'}`.toUpperCase();
-  else if (c.kind === 'launch') c.cap = 'LAUNCH';
-  else if (c.kind === 'wo') {
-    const n = c.items.filter(m => m.kind === 'wo').length;
-    c.cap = `${n > 1 ? `WINGOVER SET ×${n}` : 'WINGOVER'}  +${fmtN(pts)}`;
-  } else c.cap = `${top ? top.name : c.kind.toUpperCase()}  +${fmtN(pts)}`;
   // slow motion: the top of a loop, the closest moment of a swoop, the flare
   c.slow = [];
   if (c.kind === 'loop') c.slow.push(hlFind(c.a, c.b, o => HL.buf[o + 2]));
@@ -385,10 +345,10 @@ function hlCaption(c) {
   if (c.kind === 'land') c.slow.push(c.items[0].t - 0.5);
   if (c.kind === 'crash' && HL.crash) c.slow.push(HL.crash.t + 0.15);
 }
-const hlCan = () => !!(HL.on && HL.w > 10 && HL.marks.some(m => m.kind !== 'land' || m.name === 'perfect' || m.name === 'firm'));
+const hlCan = () => !!(HL.on && HL.w > 10 && HL.marks.some(m => m.kind !== 'land' || hlGood(m)));
 
 /* ---------- the player ---------- */
-const hlEl = { box: $('reel'), cap: $('reelCap'), fade: $('reelFade'), bar: $('reelBar') };
+const hlEl = { box: $('reel'), fade: $('reelFade'), bar: $('reelBar') };
 function hlPlay(save) {
   const clips = hlPick();
   if (!clips) {
@@ -397,10 +357,7 @@ function hlPlay(save) {
   }
   // Every first watch records itself, so SAVE REEL never has to play the reel again. Once this flight's video
   // exists, watching again just plays. save === true (SAVE REEL with no video yet): record and save at the end.
-  if (REC.flight !== HL.flight) {
-    REC.blob = null;
-    REC.flight = HL.flight;
-  }
+  recNewFlight();
   REC.want = save === true;
   if (!REC.blob && recOk()) recStart();
   if (save === true && !REC.on) {
@@ -437,10 +394,6 @@ function hlNext() {
   R.tf = c.a;
   R.fade = 0.3;
   droneSetup(c);
-  hlEl.cap.textContent = c.cap;
-  hlEl.cap.classList.remove('on');
-  void hlEl.cap.offsetWidth;
-  hlEl.cap.classList.add('on');
 }
 function hlRate(R) {
   // slow motion near the clip's slow points
@@ -472,7 +425,7 @@ function hlReplayPose(dt) {
     if (!HL.blooper) hlBlooperStart();
     return;
   } // from the impact on the crash animation runs
-  hlSample(R.tf, HLS);
+  hlSample(R.tf);
   glider.position.copy(HLS.p);
   glider.quaternion.copy(HLS.q);
   body.position.copy(HLS.bp);
@@ -497,24 +450,21 @@ function hlAudio() {
     vario: false
   };
 }
+const twoBeeps = (hz, len, vol, wait, hz2, len2) => {
+  beep(hz, len, vol);
+  setTimeout(() => beep(hz2, len2, vol), wait);
+};
 function hlBeeps(c, t0, t1) {
-  for (const m of c.items || []) {
+  for (const m of c.items) {
     if (!(m.t > t0 && m.t <= t1)) continue;
-    if (m.kind === 'swoop') {
-      beep(m.launch ? 1175 : 880, 0.1, 0.14);
-      setTimeout(() => beep(1568, 0.16, 0.14), 100);
-    } else if (m.kind === 'land') {
-      beep(660, 0.12, 0.12);
-      setTimeout(() => beep(990, 0.18, 0.12), 120);
-    } else if (m.kind !== 'crash') {
-      beep(990, 0.1, 0.15);
-      setTimeout(() => beep(1480, 0.16, 0.15), 100);
-    }
+    if (m.kind === 'swoop') twoBeeps(m.launch ? 1175 : 880, 0.1, 0.14, 100, 1568, 0.16);
+    else if (m.kind === 'land') twoBeeps(660, 0.12, 0.12, 120, 990, 0.18);
+    else if (m.kind !== 'crash') twoBeeps(990, 0.1, 0.15, 100, 1480, 0.16);
   }
 }
 const hlCrashDt = dt => (state === 'replay' && HL.reel ? dt * HL.reel.rate : dt); // the blooper's slow motion
 function hlStop(done) {
-  recEnd(done === true);
+  recEnd(done);
   if (HL.crash && HL.crash.anim) {
     // put the wreck back as the crash left it
     if (!HL.blooper) hlBlooperStart();
@@ -528,12 +478,14 @@ function hlStop(done) {
   state = HL.prev || 'landed';
   result.hidden = false;
 }
-/* ---------- SAVE REEL: record the reel to a video file (auto-record on first watch 2026-12-20) ----------
+/* ---------- SAVE REEL: record the reel to a video file ----------
      The first watch of a flight's reel records it (SAVE REEL during playback saves when it ends; SAVE REEL after a finished watch saves
-     at once; SAVE REEL with no video plays and records, then saves). While it plays a 2D canvas copies each rendered frame (scaled down, with the bars, caption, fade and
+     at once; SAVE REEL with no video plays and records, then saves). While it plays a 2D canvas copies each rendered frame (scaled down, with the bars, fade and
      progress line the DOM overlay would show) into MediaRecorder together with the game's sound (a MediaStreamDestination off the
      master gain). mp4 where the browser can, else webm. Saving: the artifact frame refuses downloads, so claude.use('downloads')
      (needs the capability declared on the artifact), else a plain download link (localhost, the PC dev server). */
+// on: recording now; want: save it when the reel ends; blob: this flight's video; cv, cx: the canvas copied into; dst: the sound's tap;
+// flight: the flight blob belongs to; saving: a save is under way; w, h: the video's size.
 const REC = {
   on: false,
   want: false,
@@ -549,23 +501,13 @@ const REC = {
   w: 0,
   h: 0
 };
-const recMime = () => {
-  if (!window.MediaRecorder) return '';
-  for (const m of [
-    'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-    'video/mp4',
-    'video/webm;codecs=vp9,opus',
-    'video/webm;codecs=vp8,opus',
-    'video/webm'
-  ]) {
-    try {
-      if (MediaRecorder.isTypeSupported(m)) return m;
-    } catch (e) {
-      /* next */
-    }
-  }
-  return '';
-};
+// The best video format this browser records ('' for none).
+const recMime = () =>
+  (window.MediaRecorder &&
+    ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(
+      m => MediaRecorder.isTypeSupported(m)
+    )) ||
+  '';
 const recBtn = $('btnSaveReel'),
   recOk = () => !!recMime() && !!HTMLCanvasElement.prototype.captureStream;
 function recLabel() {
@@ -576,20 +518,22 @@ function recLabel() {
   rs.textContent = REC.want ? 'SAVES AT THE END ✓' : '● SAVE REEL';
   rs.disabled = REC.want;
 }
+// A video belongs to the flight it shows: drop the last flight's.
+function recNewFlight() {
+  if (REC.flight !== HL.flight) REC.blob = null;
+  REC.flight = HL.flight;
+}
 function recShowBtn() {
   // beside HIGHLIGHTS on the result screen (menus.js showResult sets btnHighlights first)
   const ok = !$('btnHighlights').hidden && recOk();
-  if (REC.flight !== HL.flight) {
-    REC.blob = null;
-    REC.flight = HL.flight;
-  }
+  recNewFlight();
   recBtn.hidden = !ok;
   recLabel();
 }
 function recStart() {
   const mime = recMime(),
     src = SW.engine.renderer.domElement;
-  if (!mime || REC.on) return false;
+  if (!mime || REC.on) return;
   try {
     const W = Math.min(src.width, SW.PHONE ? 960 : 1280) & ~1,
       H = Math.round((W * src.height) / src.width) & ~1;
@@ -609,20 +553,16 @@ function recStart() {
       if (at) stream.addTrack(at);
     }
     REC.chunks = [];
-    REC.blob = null;
     REC.mime = mime;
-    REC.flight = HL.flight;
     REC.rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: SW.PHONE ? 2500000 : 4500000, audioBitsPerSecond: 96000 });
     REC.rec.ondataavailable = e => {
       if (e.data && e.data.size) REC.chunks.push(e.data);
     };
     REC.rec.start(1000);
     REC.on = true;
-    return true;
   } catch (e) {
     recClean();
     if (REC.want) showFlash('CANNOT RECORD HERE', 'bad');
-    return false;
   }
 }
 function recClean() {
@@ -665,7 +605,6 @@ function recEnd(done) {
 function hlFrame() {
   if (!REC.on || !HL.reel) return;
   const R = HL.reel,
-    c = R.clips[R.i],
     cx = REC.cx,
     W = REC.w,
     H = REC.h,
@@ -674,21 +613,6 @@ function hlFrame() {
   cx.fillStyle = '#000';
   cx.fillRect(0, 0, W, bar);
   cx.fillRect(0, H - bar, W, bar);
-  if (c) {
-    const ct = R.tf - c.a,
-      a = ct < 0.4 ? ct / 0.4 : ct < 2.6 ? 1 : Math.max(0, (3.2 - ct) / 0.6);
-    if (a > 0) {
-      cx.globalAlpha = a;
-      cx.fillStyle = '#fff';
-      cx.font = `800 ${Math.round(Math.max(16, W * 0.03))}px system-ui, sans-serif`;
-      cx.shadowColor = 'rgba(0,0,0,0.7)';
-      cx.shadowBlur = 8;
-      cx.textBaseline = 'alphabetic';
-      cx.fillText(c.cap, W * 0.04, H - bar - 18);
-      cx.shadowBlur = 0;
-      cx.globalAlpha = 1;
-    }
-  }
   cx.fillStyle = '#ffd34d';
   cx.fillRect(0, H - bar - 3, W * Math.min(1, R.shown / R.total), 3);
   const f = +hlEl.fade.style.opacity;
@@ -705,8 +629,9 @@ async function recSave() {
   REC.saving = true;
   recLabel();
   try {
-    const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null;
-    if (!dl && window.claude && window.claude.use) {
+    const inApp = window.claude && window.claude.use,
+      dl = inApp ? await window.claude.use('downloads') : null;
+    if (inApp && !dl) {
       showFlash('SAVING IS ONLY FOR THE OWNER IN THIS APP: USE THE PC BUILD', 'bad');
     } else if (dl) {
       await dl.save({ filename: name, data: REC.blob });
@@ -723,14 +648,8 @@ async function recSave() {
       showFlash('REEL SAVED TO DOWNLOADS', 'trick');
     }
   } catch (e) {
-    showFlash(
-      e && e.code === 'declined'
-        ? 'SAVE CANCELLED'
-        : e && e.code === 'host_unavailable'
-          ? 'THIS APP CANNOT SAVE FILES: OPEN IT IN A BROWSER'
-          : 'SAVE FAILED',
-      'bad'
-    );
+    const why = { declined: 'SAVE CANCELLED', host_unavailable: 'THIS APP CANNOT SAVE FILES: OPEN IT IN A BROWSER' };
+    showFlash(why[e && e.code] || 'SAVE FAILED', 'bad');
   }
   REC.saving = false;
   recLabel();
@@ -762,4 +681,4 @@ window.addEventListener(
   },
   true
 );
-SW.highlights = { REC, frame: hlFrame, recShow: recShowBtn, HL, pick: hlPick, play: hlPlay, stop: hlStop, can: hlCan, sample: hlSample };
+SW.highlights = { frame: hlFrame, recShow: recShowBtn };

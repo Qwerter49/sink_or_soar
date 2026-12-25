@@ -14,14 +14,14 @@
        too early                  : you balloon up, run out of speed and stall in from height.
      Landing prone (never went upright) is a belly landing on the base bar: a crash. */
 const INJURE_VY = 8.5; // m/s: a lawn dart that hits the ground descending faster than this injures the pilot (0 points)
-const FINAL_AGL = 15.24,
-  FLARE_AGL = 8,
-  FLARE_DRAG = 0.45,
-  FLARE_LIFT = 0.12,
-  FLARE_SINK0 = 1.26,
-  FLARE_SINKG = 1.8,
-  FLARE_SINKMAX = 4.1,
-  /* held-flare parachute 80% faster (was 0.7 / 1.0 / 2.3) */ FLARE_GAM = 4 * DEG;
+const FINAL_AGL = 15.24, // m (50 ft): below this a tap goes upright
+  FLARE_AGL = 8, // m: below this a hard push-out is a flare
+  FLARE_DRAG = 0.45, // 1/s: how fast a full flare bleeds the speed off
+  FLARE_LIFT = 0.12, // the balloon: m/s of climb per m/s of speed left over 0.7 x stall
+  FLARE_SINK0 = 1.26, // m/s: the parachuting sink of a stalled, held flare: at first...
+  FLARE_SINKG = 1.8, // ...m/s more per second...
+  FLARE_SINKMAX = 4.1, // ...up to this
+  FLARE_GAM = 4 * DEG; // the path the flare rounds out to
 const quietWarn = () => S.upright && S.agl < FINAL_AGL * 2; // upright low down (final, flare, just off launch): no stall warnings, you are meant to be slow
 /* Landing only happens where the world allows it (Lookout lands in the valley only, never on the ridge); worlds without landableland anywhere. */
 const landArea = () => {
@@ -52,7 +52,7 @@ function landingOk() {
   if (S.vel.y < -(S.flareSt > 0 ? FLARE_SINKMAX + 0.3 : 3.8)) {
     crashCause = 'balloon';
     return false;
-  } // (a held flare parachuting down at its own capped sink lands firm, not a crash) // dropped in: flared too high, stalled
+  } // dropped in: flared too high, stalled (a held flare parachuting down at its own capped sink lands firm)
   if (S.v > V_STALL * 1.3) {
     crashCause = 'whack';
     S.landAnim = { kind: 'whack', t: 0 };
@@ -65,8 +65,14 @@ function landingOk() {
      hanging straight down under it. Flaring: the nose goes up with the push, almost straight up in a full flare. After touchdown:
        perfect: the wing comes down from vertical while the pilot stands; runout: the pilot runs it out, the wing settling;
        whack: the nose slams into the ground and the pilot is thrown forward onto the bar. */
-const _qn = new THREE.Quaternion(),
-  _axX = new THREE.Vector3(1, 0, 0);
+const _qn = new THREE.Quaternion();
+// Swing the body's place about the hang point by a (rad, the angle taken out of its pitch), so it stays under it in the world. up: m added.
+function swingBody(a, up) {
+  const y = body.position.y,
+    z = body.position.z;
+  body.position.y = y * Math.cos(a) + z * Math.sin(a) + up;
+  body.position.z = -y * Math.sin(a) + z * Math.cos(a);
+}
 function updateFlarePose(dt) {
   const A = S.landAnim;
   let tgt = 0,
@@ -104,17 +110,13 @@ function updateFlarePose(dt) {
   }
   S.noseUp = lerp(S.noseUp || 0, tgt, Math.min(1, dt * rate));
   const a = S.noseUp;
-  if (Math.abs(a) > 1e-4) glider.quaternion.multiply(_qn.setFromAxisAngle(_axX, a));
+  if (Math.abs(a) > 1e-4) glider.quaternion.multiply(_qn.setFromAxisAngle(AX, a));
   body.rotation.x += -a + lean; // the pilot hangs plumb (or is thrown forward)
-  const by = body.position.y,
-    bz = body.position.z; // keep the pilot under the hang point in the world: rotate its local offset back
-  body.position.y = by * Math.cos(a) + bz * Math.sin(a) + bob;
-  body.position.z = -by * Math.sin(a) + bz * Math.cos(a);
+  swingBody(a, bob);
 }
 /* Height tape on final: the feet's height above the ground on a 0-12 m scale, with this glider's flare window in green. */
-const DART_AGL = 6.5,
-  dartAGL = () => DART_AGL; // m (float down from up to 20 ft; was 2): stalling in a flare higher than this (a balloon) lawn darts (src/sim/flight.js); lower, the wing parachutes in
-const FLARE_WIN = { falcon: [1.0, 1.6], sport: [1.0, 1.6], rx: [1.0, 1.6], stunt: [0.3, 0.55] },
+const dartAGL = () => 6.5; // m: stalling in a flare higher than this (a balloon) lawn darts (src/sim/flight.js); lower, the wing parachutes in
+const FLARE_WIN = { falcon: [1.0, 1.6], sport: [1.0, 1.6], rx: [1.0, 1.6] },
   FT_MAX = 12,
   ftEl = { box: $('flareTape'), band: $('ftBand'), mark: $('ftMark'), val: $('ftVal') };
 function updateFlareTape() {
@@ -131,7 +133,7 @@ function updateFlareTape() {
 }
 /* The final-approach prompt (shown in the middle of the screen, see updateLaunchUI). */
 function landingCue(tap) {
-  if (onFinal()) return [`FINAL · ${tap} TO GO UPRIGHT` + (firstFlights() ? ' · SLOWS YOU FOR LANDING' : ''), false];
+  if (onFinal()) return [`FINAL · ${tap} TO GO UPRIGHT`, false];
   if (S.upright && state === 'flying' && S.airT > 8 && S.agl < FINAL_AGL && landArea())
     return ['UPRIGHT · PUSH OUT HARD TO FLARE JUST BEFORE TOUCHDOWN', true];
   return null;

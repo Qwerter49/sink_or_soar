@@ -2,6 +2,23 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 494r (2026-12-25): Ultra and Max graphics, clouds you can climb beside, and a vario with a thermal assistant
+
+DEV Builds 484 to 494 on top of 483r, at the owner's word. Held back on DEV: the graphics level picker on the DEV screen, and the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over. What each DEV build changed, in full, is in this file at commit 57b623c.
+
+- Graphics on computers: a new level, ULTRA, and it is what computers now start on. Haze and softer light, clouds with depth and sunbeams, trees with leaves, standing grass, and gliders and pilots with real detail. A computer that had High saved starts on Ultra once; pick High again and it stays. MAX, in SETTINGS > GRAPHICS, is a level above it for strong graphics cards; its first start takes about a minute. The game lowers its resolution, and then the level, when a computer is too slow (docs/PERFORMANCE.md, docs/MAX-PLAN.md).
+- Clouds: fluffy edges and flat grey bases close up, wisps round cloud base, and low cloud and valley fog at Lookout. Phones get a light version (SOS-193, docs/CLOUDS.md).
+- The air round the clouds, at both sites: a strong thermal pulls you up into the cloud, where it is white and rough, and from Medium wind up there is smooth lift on a cloud's upwind side that carries you above cloud base. Away from clouds the air above base is still. Lower than about 1,150 ft under base the lift has not changed.
+- The pilot's glory: over a sunlit cloud, your glider's shadow with rings of rainbow light round it, on every graphics level (SOS-194).
+- A new instrument on the bar, THERMAL NAV: a map with your bank angle, red bubbles where you climbed and blue where you sank, and a ring on the core of the thermal. The vario from before stays as CLASSIC. SETTINGS > VARIO, or HUD SETTINGS in flight, picks the instrument and its side (SOS-195, docs/VARIO.md).
+- Look at the instrument in the helmet cam: hold LT or RT on a controller, Q or E on a keyboard, or a finger on the VARIO gauge on phones. The triggers no longer move the VG; LB and RB do.
+- The VG rope on the Sport 3 and the Litespeed RX gets longer as you pull VG on and streams in the wind. The base tubes have their real shapes: curved on the RX, slightly bent on the Sport 3, straight on the Falcon.
+- Phones: the score, speed, vario and buttons no longer lie over each other, upright or sideways, and pause, results, analysis and HUD SETTINGS fit small screens (SOS-192).
+- The menu: computers show a still picture too, so it opens sooner, and the site is built at the first launch. New pictures.
+- A site builds in about two thirds of the time and its first download is about a fifth smaller (SOS-191, docs/SIZE-REPORT-484.md). The Milk Run, switched off in production since 436.1r, is removed.
+- The clips in the highlights have no titles any more, on the screen and in SAVE REEL.
+- For developers: the level editor is in the repo (level-editor/README.md).
+
 ## Build 483r (2026-12-24): phones open the menu at once, and tilt is level after a pause
 
 DEV Builds 482 and 483 on top of 481r, at the owner's word. Held back on DEV: the Milk Run, the graphics level picker, and the rougher fall out of a thermal.

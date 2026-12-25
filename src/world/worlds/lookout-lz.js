@@ -1,4 +1,4 @@
-/* Sink or Soar: the Lookout LZ (Lookout Mountain Flight Park, Lookout Valley) laid out from the owner's satellite photo.
+/* Sink or Soar: the Lookout LZ (Lookout Mountain Flight Park, Lookout Valley) laid out from a satellite photo.
    Everything here is in the LZ's own frame (lookout.js lzUV / lzXZ): u runs up the field to its north end, v points east, toward the
    mountain (the creek side); the non-launch side is v < 0. Positions are read off the photo in pixels and turned into the frame by P():
    the photo's field axis is lined up with u, its scale set so the field is the game's 610 m long, and each point is shifted by the photo
@@ -6,13 +6,14 @@
    same photo, so the field is narrow at the north end (the neck by the hangars), widest in the middle and tighter again at the south end.
    lookout.js asks this file for: halfW, the canopy and single trees around the field (woods right up to its ends), the ground colours
    (pastures, hay, lawns, gravel), the creek line, and build() draws the buildings, roads, creek and the mown field.
-   Uses: util/util.js, THREE (three.js r128, loaded from index.html).
+   Uses: util/util.js, world/worlds/site-parts.js, THREE (three.js r128, loaded from index.html).
    Used by: world/worlds/lookout.js.
 */
 (function () {
   'use strict';
   const U = SW.util,
-    { smooth, clamp, lerp } = U;
+    { smooth, clamp, lerp } = U,
+    { points } = SW.siteParts;
 
   // ---- Photo (1496 x 1219 px, north up) to the field frame ----
   const S = 0.612,
@@ -28,23 +29,9 @@
     return [S * (dx * NX + dy * NY), S * (dx * EX + dy * EY)];
   };
   // The mown field's west and east edges across the photo [y, west x, east x] (west: Creek Rd and the park; east: the creek woods)
-  const EDGES = [
-    [250, 655, 830],
-    [300, 650, 815],
-    [350, 645, 835],
-    [400, 618, 855],
-    [425, 612, 860],
-    [470, 590, 862],
-    [530, 565, 865],
-    [600, 545, 875],
-    [650, 535, 880],
-    [750, 585, 880],
-    [850, 590, 870],
-    [950, 572, 830],
-    [1050, 552, 740],
-    [1100, 543, 700],
-    [1150, 530, 650]
-  ];
+  const EDGES = points(`
+    250,655,830 300,650,815 350,645,835 400,618,855 425,612,860 470,590,862 530,565,865 600,545,875 650,535,880 750,585,880
+    850,590,870 950,572,830 1050,552,740 1100,543,700 1150,530,650`);
   const HW = [],
     CC = [];
   for (const [y, w, e] of EDGES) {
@@ -71,403 +58,76 @@
     const [u, v] = raw(px, py);
     return [u, v - tab(CC, u)];
   };
-  const PL = a => a.map(p => P(p[0], p[1]));
+  const PL = text => points(text).map(([px, py]) => P(px, py)); // photo points as text (see points in site-parts.js) to the field frame
   const fieldEdge = u => halfW(u) * Math.pow(Math.max(0, 1 - Math.pow(Math.min(1, Math.abs(u) / 305), 6)), 1 / 6); // where the mown grass ends (lzM = 1)
 
   // ---- The photo's features (pixels) ----
-  const CREEK = PL([
-    [1195, 40],
-    [1205, 120],
-    [1150, 185],
-    [1080, 215],
-    [1000, 255],
-    [930, 290],
-    [902, 330],
-    [893, 370],
-    [895, 420],
-    [904, 470],
-    [914, 520],
-    [922, 560],
-    [935, 610],
-    [945, 660],
-    [955, 720],
-    [962, 790],
-    [955, 850],
-    [940, 900],
-    [930, 950],
-    [932, 1010],
-    [940, 1070],
-    [950, 1130],
-    [948, 1219]
-  ]);
+  const CREEK = PL(`
+    1195,40 1205,120 1150,185 1080,215 1000,255 930,290 902,330 893,370 895,420 904,470 914,520 922,560 935,610 945,660 955,720
+    962,790 955,850 940,900 930,950 932,1010 940,1070 950,1130 948,1219`);
   // Creek Rd south of the photo (field frame): down the valley between the two big fields to where Burkhalter Gap Rd comes off the
   // mountain, almost as far south as Trenton. Its last point is Burkhalter's (lookout.js BG_SPEC ends there).
-  const CREEK_S = [
-    [-420, -85],
-    [-520, -100],
-    [-650, -105],
-    [-800, -100],
-    [-1000, -95],
-    [-1300, -110],
-    [-1600, -150],
-    [-2000, -250],
-    [-2400, -360],
-    [-2800, -470],
-    [-3200, -560],
-    [-3550, -620],
-    [-3850, -650]
-  ];
+  const CREEK_S = points(`
+    -420,-85 -520,-100 -650,-105 -800,-100 -1000,-95 -1300,-110 -1600,-150 -2000,-250 -2400,-360 -2800,-470 -3200,-560 -3550,-620
+    -3850,-650`);
   const ROADS = [
     // [points, width m, colour, kind]
     [
-      PL([
-        [600, 134],
-        [575, 155],
-        [562, 210],
-        [558, 300],
-        [556, 370],
-        [538, 425],
-        [522, 470],
-        [515, 510],
-        [496, 545],
-        [482, 600],
-        [470, 660],
-        [474, 720],
-        [505, 748],
-        [524, 770],
-        [526, 820],
-        [524, 862],
-        [522, 950],
-        [512, 1000],
-        [505, 1040],
-        [498, 1065],
-        [490, 1108],
-        [484, 1153],
-        [478, 1195],
-        [470, 1219]
-      ]),
+      PL(`
+        600,134 575,155 562,210 558,300 556,370 538,425 522,470 515,510 496,545 482,600 470,660 474,720 505,748 524,770 526,820
+        524,862 522,950 512,1000 505,1040 498,1065 490,1108 484,1153 478,1195 470,1219`),
       5,
       0x9c917b,
       'creek'
     ], // Creek Rd: behind every building on the west side
+    [PL('600,134 660,133 720,138 780,150 840,168 890,198 915,232'), 5, 0x9c917b, 'creekN'], // Creek Rd along the north end, behind the townhouses
     [
-      PL([
-        [600, 134],
-        [660, 133],
-        [720, 138],
-        [780, 150],
-        [840, 168],
-        [890, 198],
-        [915, 232]
-      ]),
-      5,
-      0x9c917b,
-      'creekN'
-    ], // Creek Rd along the north end, behind the townhouses
-    [
-      [
-        [300, -800],
-        [297, -720],
-        [292, -640],
-        [283, -545],
-        [292, -440],
-        [265, -372],
-        [205, -332],
-        [145, -318],
-        [92, -312]
-      ].concat(
-        PL([
-          [195, 570],
-          [208, 620],
-          [218, 680],
-          [238, 745],
-          [253, 780],
-          [266, 820],
-          [282, 850],
-          [305, 860],
-          [400, 861],
-          [470, 862],
-          [524, 862]
-        ])
+      points('300,-800 297,-720 292,-640 283,-545 292,-440 265,-372 205,-332 145,-318 92,-312').concat(
+        PL('195,570 208,620 218,680 238,745 253,780 266,820 282,850 305,860 400,861 470,862 524,862')
       ),
       6,
       0x56585c,
       'ne'
     ], // New England Rd: from Creek Rd west over the foothills, north of the red clay top; it ends at Creek Rd
-    [
-      PL([
-        [240, 762],
-        [190, 765],
-        [150, 768]
-      ]),
-      4.5,
-      0x5e5f62,
-      'side'
-    ],
-    [
-      PL([
-        [565, 205],
-        [530, 190],
-        [500, 180],
-        [470, 168]
-      ]),
-      4,
-      0x8f8672,
-      'fagan'
-    ], // Fagan Dr
-    [
-      PL([
-        [1385, 580],
-        [1300, 632],
-        [1228, 700],
-        [1170, 775],
-        [1152, 850],
-        [1143, 915],
-        [1140, 1000]
-      ]),
-      3.5,
-      0x9b8a6a,
-      'julene'
-    ], // Julene Ln, past the red-roof house
-    [
-      PL([
-        [640, 1175],
-        [700, 1110],
-        [760, 1045],
-        [820, 975],
-        [870, 905],
-        [905, 870]
-      ]),
-      3,
-      0xa8946f,
-      'track'
-    ], // the dirt track across the south end
-    [
-      PL([
-        [485, 1195],
-        [560, 1190],
-        [640, 1175]
-      ]),
-      3.5,
-      0xa8946f,
-      'south'
-    ],
+    [PL('240,762 190,765 150,768'), 4.5, 0x5e5f62, 'side'],
+    [PL('565,205 530,190 500,180 470,168'), 4, 0x8f8672, 'fagan'], // Fagan Dr
+    [PL('1385,580 1300,632 1228,700 1170,775 1152,850 1143,915 1140,1000'), 3.5, 0x9b8a6a, 'julene'], // Julene Ln, past the red-roof house
+    [PL('640,1175 700,1110 760,1045 820,975 870,905 905,870'), 3, 0xa8946f, 'track'], // the dirt track across the south end
+    [PL('485,1195 560,1190 640,1175'), 3.5, 0xa8946f, 'south'],
     [[P(470, 1219)].concat(CREEK_S), 5, 0x9c917b, 'creekS']
   ]; // Creek Rd on south through the valley, between the two big fields, to Burkhalter Gap Rd
   const OPEN = [
     // [polygon, ground kind]: everything else in the LZ area is woods
     [
-      PL([
-        [540, 150],
-        [890, 190],
-        [905, 240],
-        [870, 300],
-        [700, 250],
-        [660, 300],
-        [650, 1185],
-        [560, 1196],
-        [480, 1200],
-        [480, 1100],
-        [495, 880],
-        [475, 720],
-        [470, 560],
-        [500, 480],
-        [535, 380],
-        [548, 250]
-      ]),
+      PL(`
+        540,150 890,190 905,240 870,300 700,250 660,300 650,1185 560,1196 480,1200 480,1100 495,880 475,720 470,560 500,480 535,380
+        548,250`),
       'lawn'
     ], // the flight park: the strip between Creek Rd and the field
     [
-      PL([
-        [930, 335],
-        [1000, 290],
-        [1100, 245],
-        [1190, 222],
-        [1235, 235],
-        [1285, 300],
-        [1330, 385],
-        [1350, 470],
-        [1375, 550],
-        [1385, 575],
-        [1300, 630],
-        [1225, 700],
-        [1180, 745],
-        [1100, 748],
-        [1050, 745],
-        [990, 650],
-        [950, 530],
-        [905, 430],
-        [905, 360]
-      ]),
+      PL(`
+        930,335 1000,290 1100,245 1190,222 1235,235 1285,300 1330,385 1350,470 1375,550 1385,575 1300,630 1225,700 1180,745 1100,748
+        1050,745 990,650 950,530 905,430 905,360`),
       'pasture'
     ], // the big field before Lookout (east of the creek)
-    [
-      PL([
-        [1040, 770],
-        [1110, 776],
-        [1150, 790],
-        [1215, 740],
-        [1265, 760],
-        [1290, 800],
-        [1280, 900],
-        [1160, 915],
-        [1040, 905],
-        [1015, 850]
-      ]),
-      'pasture'
-    ], // and its south field by the red-roof house
-    [
-      PL([
-        [1240, 40],
-        [1300, 20],
-        [1400, 10],
-        [1420, 30],
-        [1400, 100],
-        [1370, 180],
-        [1320, 260],
-        [1290, 290],
-        [1250, 260],
-        [1230, 200],
-        [1240, 120]
-      ]),
-      'hay'
-    ],
-    [
-      PL([
-        [160, 990],
-        [240, 975],
-        [470, 1000],
-        [490, 1050],
-        [478, 1219],
-        [160, 1219],
-        [150, 1100]
-      ]),
-      'pasture'
-    ], // west of Creek Rd, south of New England Rd
-    [
-      PL([
-        [210, 868],
-        [480, 868],
-        [495, 985],
-        [220, 975]
-      ]),
-      'hay'
-    ],
-    [
-      PL([
-        [245, 560],
-        [345, 555],
-        [360, 700],
-        [250, 705]
-      ]),
-      'pasture'
-    ],
-    [
-      PL([
-        [300, 705],
-        [470, 712],
-        [470, 765],
-        [300, 760]
-      ]),
-      'lawn'
-    ],
-    [
-      PL([
-        [150, 755],
-        [240, 755],
-        [250, 830],
-        [150, 840]
-      ]),
-      'lawn'
-    ],
-    [
-      PL([
-        [600, 1150],
-        [680, 1142],
-        [690, 1180],
-        [600, 1190]
-      ]),
-      'lawn'
-    ], // south tandem parking by the south pavilion
-    [
-      [
-        [-296, -62],
-        [-296, 62],
-        [-338, 62],
-        [-344, 0],
-        [-338, -62]
-      ],
-      'lawn'
-    ], // mown grass from the field's south end back to the tree row, only as wide as the field (the woods start behind the row)
-    [
-      [
-        [-470, -515],
-        [-468, -400],
-        [-472, -300],
-        [-466, -245],
-        [-640, -238],
-        [-800, -232],
-        [-800, -560],
-        [-640, -540]
-      ],
-      'pasture'
-    ], // the two big fields south of the LZ, reaching further north: only a narrow band of woods
-    [
-      [
-        [-470, 22],
-        [-466, 120],
-        [-472, 212],
-        [-640, 220],
-        [-800, 226],
-        [-800, 8],
-        [-640, 14]
-      ],
-      'hay'
-    ], //   between them and the LZ's tree row (the small field that was here is woods again)
-    [
-      PL([
-        [815, 250],
-        [850, 300],
-        [862, 400],
-        [880, 470],
-        [892, 530],
-        [860, 530],
-        [850, 450],
-        [835, 360],
-        [800, 290]
-      ]),
-      'lawn'
-    ]
+    [PL('1040,770 1110,776 1150,790 1215,740 1265,760 1290,800 1280,900 1160,915 1040,905 1015,850'), 'pasture'], // and its south field by the red-roof house
+    [PL('1240,40 1300,20 1400,10 1420,30 1400,100 1370,180 1320,260 1290,290 1250,260 1230,200 1240,120'), 'hay'],
+    [PL('160,990 240,975 470,1000 490,1050 478,1219 160,1219 150,1100'), 'pasture'], // west of Creek Rd, south of New England Rd
+    [PL('210,868 480,868 495,985 220,975'), 'hay'],
+    [PL('245,560 345,555 360,700 250,705'), 'pasture'],
+    [PL('300,705 470,712 470,765 300,760'), 'lawn'],
+    [PL('150,755 240,755 250,830 150,840'), 'lawn'],
+    [PL('600,1150 680,1142 690,1180 600,1190'), 'lawn'], // south tandem parking by the south pavilion
+    [points('-296,-62 -296,62 -338,62 -344,0 -338,-62'), 'lawn'], // mown grass from the field's south end back to the tree row, only as wide as the field (the woods start behind the row)
+    [points('-470,-515 -468,-400 -472,-300 -466,-245 -640,-238 -800,-232 -800,-560 -640,-540'), 'pasture'], // the two big fields south of the LZ, reaching further north: only a narrow band of woods
+    [points('-470,22 -466,120 -472,212 -640,220 -800,226 -800,8 -640,14'), 'hay'], //   between them and the LZ's tree row
+    [PL('815,250 850,300 862,400 880,470 892,530 860,530 850,450 835,360 800,290'), 'lawn']
   ]; // the neck's east side: open, only the creek's trees (too thick)
   const PAVED = [
     // flat draped slabs: [polygon, colour]
-    [
-      PL([
-        [568, 215],
-        [640, 222],
-        [636, 372],
-        [568, 380]
-      ]),
-      0xb2a58a
-    ], // RV park gravel (west of the field edge)
-    [
-      PL([
-        [495, 555],
-        [536, 557],
-        [538, 622],
-        [495, 624]
-      ]),
-      0x6c6c6a
-    ], // clubhouse parking lot
-    [
-      PL([
-        [522, 660],
-        [535, 660],
-        [535, 690],
-        [522, 690]
-      ]),
-      0xc98a5a
-    ]
+    [PL('568,215 640,222 636,372 568,380'), 0xb2a58a], // RV park gravel (west of the field edge)
+    [PL('495,555 536,557 538,622 495,624'), 0x6c6c6a], // clubhouse parking lot
+    [PL('522,660 535,660 535,690 522,690'), 0xc98a5a]
   ]; // clay court
 
   // ---- Buildings (field frame): b = { k: kind, u, v, phi (deg from +u toward +v), ... } ----
@@ -492,20 +152,7 @@
   B.push({ k: 'pav', u: 282, v: 8, phi: 90 }, { k: 'pav', u: -300, v: 2, phi: 90 }); // a pavilion at each end, in the middle of the end
   // RV park: a column of RVs on the field side, rows among the trees
   for (let y = 306; y <= 366; y += 12) at(624, y, { k: 'rv', phi: 90 });
-  for (const [x, y] of [
-    [577, 228],
-    [589, 229],
-    [601, 231],
-    [613, 233],
-    [620, 276],
-    [630, 277],
-    [578, 324],
-    [592, 326],
-    [607, 328],
-    [604, 352],
-    [618, 354],
-    [583, 293]
-  ])
+  for (const [x, y] of points('577,228 589,229 601,231 613,233 620,276 630,277 578,324 592,326 607,328 604,352 618,354 583,293'))
     at(x, y, { k: 'rv', phi: 0 });
   at(574, 390, { k: 'hangar', w: 15, d: 20, h: 7 });
   at(572, 424, { k: 'hangar', w: 18, d: 24, h: 8 });
@@ -517,76 +164,25 @@
     const [u] = P(538, 536);
     B.push({ k: 'fire', u, v: -fieldEdge(u) + 15, phi: 0 });
   } // a big fire pit built up with wood, ~50 ft into the field from the clubhouse
-  for (const [x, y, c] of [
-    [500, 565, 0xb8262a],
-    [500, 575, 0x2a3e6b],
-    [500, 590, 0xd8d8d4],
-    [500, 600, 0x222326],
-    [530, 570, 0x8a8f96],
-    [530, 585, 0x6b2a20],
-    [530, 605, 0xe8e6de],
-    [515, 615, 0x34503a]
-  ])
+  for (const [x, y, c] of points(`
+    500,565,0xb8262a 500,575,0x2a3e6b 500,590,0xd8d8d4 500,600,0x222326 530,570,0x8a8f96 530,585,0x6b2a20 530,605,0xe8e6de
+    515,615,0x34503a`))
     at(x, y, { k: 'car', c, phi: 90 });
   at(495, 643, { k: 'hangar', w: 19, d: 13, h: 6.5, white: true });
   at(503, 678, { k: 'bath' });
   at(527, 716, { k: 'pool' });
   // the row of houses along Creek Rd south of the pool
-  for (const [x, y] of [
-    [552, 752],
-    [549, 766],
-    [547, 780],
-    [549, 794],
-    [552, 808],
-    [555, 822],
-    [554, 838],
-    [537, 948],
-    [536, 971],
-    [533, 992],
-    [531, 1015],
-    [525, 1038],
-    [519, 1063],
-    [515, 1087],
-    [511, 1108],
-    [508, 1132],
-    [505, 1153]
-  ]) {
+  for (const [x, y] of points(`
+    552,752 549,766 547,780 549,794 552,808 555,822 554,838 537,948 536,971 533,992 531,1015 525,1038 519,1063 515,1087 511,1108
+    508,1132 505,1153`)) {
     const [u, v] = P(x, y);
     HOUSES.push({ u, v, phi: 90, w: 12, d: 6, h: 3.6, wood: false });
   }
   // New England Rd and the houses around it; Fagan Dr and the furniture shop at the top of the photo
-  for (const [x, y, big, wood] of [
-    [87, 420, 1, 0],
-    [70, 392, 0, 1],
-    [15, 495, 1, 0],
-    [160, 771, 0, 0],
-    [178, 798, 1, 0],
-    [322, 792, 1, 0],
-    [290, 702, 0, 1],
-    [437, 645, 1, 0],
-    [410, 628, 0, 1],
-    [370, 634, 0, 0],
-    [460, 790, 1, 0],
-    [440, 772, 0, 0],
-    [258, 885, 1, 0],
-    [285, 884, 0, 1],
-    [118, 890, 1, 0],
-    [385, 935, 1, 0],
-    [232, 908, 0, 0],
-    [30, 985, 1, 1],
-    [500, 440, 1, 1],
-    [486, 452, 0, 0],
-    [505, 196, 1, 0],
-    [478, 172, 0, 1],
-    [515, 78, 1, 0],
-    [560, 100, 1, 0],
-    [495, 120, 0, 0],
-    [305, 150, 1, 1],
-    [180, 690, 0, 1],
-    [150, 610, 1, 0],
-    [330, 830, 0, 0],
-    [420, 840, 1, 1]
-  ]) {
+  for (const [x, y, big, wood] of points(`
+    87,420,1,0 70,392,0,1 15,495,1,0 160,771,0,0 178,798,1,0 322,792,1,0 290,702,0,1 437,645,1,0 410,628,0,1 370,634,0,0 460,790,1,0
+    440,772,0,0 258,885,1,0 285,884,0,1 118,890,1,0 385,935,1,0 232,908,0,0 30,985,1,1 500,440,1,1 486,452,0,0 505,196,1,0
+    478,172,0,1 515,78,1,0 560,100,1,0 495,120,0,0 305,150,1,1 180,690,0,1 150,610,1,0 330,830,0,0 420,840,1,1`)) {
     const [u, v] = P(x, y);
     HOUSES.push({ u, v, phi: ((x * 7 + y * 3) % 40) - 20, w: big ? 13 : 9, d: big ? 10 : 7.5, h: big ? 5.5 : 4.2, wood: !!wood });
   }
@@ -595,15 +191,20 @@
 
   // ---- Geometry queries (field frame) ----
   const segD = (pts, u, v) => {
-    let d = 1e9;
+    let d = 1e9,
+      d2 = 1e18;
     for (let i = 1; i < pts.length; i++) {
       const [au, av] = pts[i - 1],
         [bu, bv] = pts[i],
         du = bu - au,
         dv = bv - av,
         l2 = du * du + dv * dv,
-        t = l2 ? clamp(((u - au) * du + (v - av) * dv) / l2, 0, 1) : 0;
-      d = Math.min(d, Math.hypot(u - au - t * du, v - av - t * dv));
+        t = l2 ? clamp(((u - au) * du + (v - av) * dv) / l2, 0, 1) : 0,
+        eu = u - au - t * du,
+        ev = v - av - t * dv;
+      if (eu * eu + ev * ev > d2) continue; // (plainly farther: no need for the slow exact distance)
+      d = Math.min(d, Math.hypot(eu, ev));
+      d2 = d * d * (1 + 1e-12);
     }
     return d;
   };
@@ -726,7 +327,6 @@
       smooth(780, 640, Math.abs(u))
     );
   };
-  const fieldK = m => smooth(1.06, 1.0, m); // 1 on the mown field
   // canopy (solid woods) in the LZ area: everywhere that is not open ground, the field or the creek's single trees
   const canopy = (u, v, m) => {
     const o = openAt(u, v);
@@ -750,11 +350,12 @@
   };
 
   // ---- Building ----
-  function build(ctx) {
-    const { THREE, add, addBox, gridH, lzXZ, TH, mat, LZY } = ctx;
-    const toW = (u, v) => lzXZ(u, v),
+  // api: the engine's building kit; lzXZ: the field frame to world points; TH: the field's heading (rad)
+  function build(api, lzXZ, TH) {
+    const { THREE, lin, add, addBox, gridH } = api,
+      { mat, decal, surface, strip, isRoad } = SW.siteParts.builder(api),
+      toW = lzXZ,
       rotOf = phi => TH - (phi * Math.PI) / 180;
-    const lin = c => new THREE.Color(c).convertSRGBToLinear();
     // all the solid buildings go into one vertex-coloured mesh (one draw call)
     const pos = [],
       nor = [],
@@ -785,14 +386,9 @@
         s = Math.sin(r);
       return toW(u + du * c - dv * s, v + du * s + dv * c);
     }; // a point du along the building's axis, dv across
-    const boxAt = (u, v, phi, du, dv, w, h, d, hex, y0) => {
-      const p = loc(u, v, phi, du, dv);
-      put(new THREE.BoxGeometry(w, h, d), hex, p.x, y0 + h / 2, p.z, rotOf(phi));
-    };
     const gable = (w, d, h) => {
       // a roof prism, ridge along x, base d wide, h high
-      const g = new THREE.BufferGeometry(),
-        hw = w / 2,
+      const hw = w / 2,
         hd = d / 2,
         P6 = [
           [-hw, 0, -hd],
@@ -802,42 +398,30 @@
           [-hw, 0, hd],
           [hw, 0, hd]
         ];
-      const T = [
-          [0, 3, 2],
-          [0, 2, 1],
-          [4, 5, 2],
-          [4, 2, 3],
-          [0, 4, 3],
-          [1, 2, 5],
-          [0, 1, 5],
-          [0, 5, 4]
-        ],
+      const T = points('0,3,2 0,2,1 4,5,2 4,2,3 0,4,3 1,2,5 0,1,5 0,5,4'),
         a = [];
       for (const t of T) for (const k of t) a.push(...P6[k]);
-      g.setAttribute('position', new THREE.Float32BufferAttribute(a, 3));
-      g.computeVertexNormals();
-      return g;
-    };
-    const roofAt = (u, v, phi, du, dv, w, d, h, hex, y0) => {
-      const p = loc(u, v, phi, du, dv);
-      put(gable(w, d, h), hex, p.x, y0, p.z, rotOf(phi));
-    };
-    const solid = (u, v, phi, w, d, y0, y1, kind) => {
-      const p = toW(u, v);
-      addBox(p.x, p.z, w / 2, d / 2, y0, y1, rotOf(phi), kind);
-    };
-    const g0 = (u, v) => {
-      const p = toW(u, v);
-      return gridH(p.x, p.z);
+      return surface(a);
     };
     for (const b of B) {
       const { u, v, phi } = b,
-        y = g0(u, v) - 0.3;
+        p = toW(u, v),
+        y = gridH(p.x, p.z) - 0.3; // the ground it stands on, a little sunk
+      // The parts of a building, in its own frame: du along its axis, dv across it, `up` m over its foot
+      const box = (du, dv, w, h, d, hex, up = 0) => {
+        const q0 = loc(u, v, phi, du, dv);
+        put(new THREE.BoxGeometry(w, h, d), hex, q0.x, y + up + h / 2, q0.z, rotOf(phi));
+      };
+      const roof = (w, d, h, hex, up, turn = 0) => {
+        const q0 = loc(u, v, phi + turn, 0, 0);
+        put(gable(w, d, h), hex, q0.x, y + up, q0.z, rotOf(phi + turn));
+      };
+      const solid = (w, d, top, kind) => addBox(p.x, p.z, w / 2, d / 2, y - 2, y + top, rotOf(phi), kind); // what a glider can hit
       if (b.k === 'town') {
         // two-storey townhouse units, alternating siding, one long roof
-        boxAt(u, v, phi, 0, 0, b.w, 7.2, b.d, [0xdcd2bf, 0xcfc4ae, 0xe4ddcd][b.i % 3], y);
-        roofAt(u, v, phi, 0, 0, b.w + 0.2, b.d + 1, 2.6, 0x5d6168, y + 7.2);
-        solid(u, v, phi, b.w, b.d, y - 2, y + 9.8, 'townhouses');
+        box(0, 0, b.w, 7.2, b.d, [0xdcd2bf, 0xcfc4ae, 0xe4ddcd][b.i % 3]);
+        roof(b.w + 0.2, b.d + 1, 2.6, 0x5d6168, 7.2);
+        solid(b.w, b.d, 9.8, 'townhouses');
       } else if (b.k === 'bunk') {
         // hang glider planform from above: nose, leading edges out to the tips, a lightly scalloped trailing edge
         const sh = new THREE.Shape();
@@ -855,59 +439,57 @@
         const eg = new THREE.ExtrudeGeometry(sh, { depth: 4.4, bevelEnabled: false });
         eg.rotateX(-Math.PI / 2); // shape y -> -z (forward), extruded up
         eg.rotateY(-Math.PI / 2); // nose along +x (the building's axis)
-        const p = toW(u, v);
         put(eg, 0xf6f6f2, p.x, y, p.z, rotOf(phi));
         const keel = new THREE.BoxGeometry(13, 0.6, 0.9);
         put(keel, 0xe2e2de, loc(u, v, phi, 0.5, 0).x, y + 4.6, loc(u, v, phi, 0.5, 0).z, rotOf(phi)); // the keel line on the roof
-        solid(u, v, phi, 11, 34, y - 2, y + 5.2, 'bunkhouse');
+        solid(11, 34, 5.2, 'bunkhouse');
       } else if (b.k === 'pav') {
         // open picnic pavilion: posts and a hip-ish roof
-        for (const du of [-4.6, 0, 4.6]) for (const dv of [-3.2, 3.2]) boxAt(u, v, phi, du, dv, 0.3, 3.2, 0.3, 0x6b4a32, y);
-        roofAt(u, v, phi, 0, 0, 11, 8, 2.2, 0x3f5a3a, y + 3.2);
-        boxAt(u, v, phi, 0, 0, 2.2, 0.8, 5, 0x7a5a3c, y); // a picnic table
-        solid(u, v, phi, 11, 8, y - 2, y + 5.4, 'pavilion');
+        for (const du of [-4.6, 0, 4.6]) for (const dv of [-3.2, 3.2]) box(du, dv, 0.3, 3.2, 0.3, 0x6b4a32);
+        roof(11, 8, 2.2, 0x3f5a3a, 3.2);
+        box(0, 0, 2.2, 0.8, 5, 0x7a5a3c); // a picnic table
+        solid(11, 8, 5.4, 'pavilion');
       } else if (b.k === 'rv') {
-        boxAt(u, v, phi, 0, 0, 10, 3.2, 2.6, 0xefeeea, y);
-        boxAt(u, v, phi, 0, 0, 9.6, 0.35, 2.66, 0x7a6a58, y + 1.3);
-        solid(u, v, phi, 10, 2.6, y - 2, y + 3.2, 'RV');
+        box(0, 0, 10, 3.2, 2.6, 0xefeeea);
+        box(0, 0, 9.6, 0.35, 2.66, 0x7a6a58, 1.3);
+        solid(10, 2.6, 3.2, 'RV');
       } else if (b.k === 'hangar') {
         const wall = b.white ? 0xe9e9e5 : 0xb3b7bb,
-          roof = b.white ? 0xdcdcd8 : 0x9aa0a6;
-        boxAt(u, v, phi, 0, 0, b.w, b.h, b.d, wall, y);
-        roofAt(u, v, phi, 0, 0, b.w + 0.4, b.d + 0.6, 1.8, roof, y + b.h);
-        boxAt(u, v, phi, 0, b.d / 2 + 0.05, b.w * 0.7, b.h * 0.8, 0.2, 0x5d6166, y); // the big door, facing the field
-        solid(u, v, phi, b.w, b.d, y - 2, y + b.h + 1.8, 'hangar');
+          roofing = b.white ? 0xdcdcd8 : 0x9aa0a6;
+        box(0, 0, b.w, b.h, b.d, wall);
+        roof(b.w + 0.4, b.d + 0.6, 1.8, roofing, b.h);
+        box(0, b.d / 2 + 0.05, b.w * 0.7, b.h * 0.8, 0.2, 0x5d6166); // the big door, facing the field
+        addBox(p.x, p.z, b.w / 2, b.d / 2, y - 2, y + b.h + 1.8, rotOf(phi), 'hangar');
       } else if (b.k === 'tall') {
-        boxAt(u, v, phi, 0, 0, 5.6, 10.5, 8, b.tone ? 0xc9b79c : 0x8b6a4e, y);
-        roofAt(u, v, phi + 90, 0, 0, 8.4, 6.2, 3, 0x4e4a48, y + 10.5);
-        boxAt(u, v, phi, 0, 4.05, 1.4, 2.2, 0.15, 0x5a4636, y);
-        boxAt(u, v, phi, 0, 4.05, 2.6, 1.2, 0.12, 0xdfe6ea, y + 5.5); // door and a big window toward the field
-        solid(u, v, phi, 5.6, 8, y - 2, y + 13.5, 'house');
+        box(0, 0, 5.6, 10.5, 8, b.tone ? 0xc9b79c : 0x8b6a4e);
+        roof(8.4, 6.2, 3, 0x4e4a48, 10.5, 90);
+        box(0, 4.05, 1.4, 2.2, 0.15, 0x5a4636);
+        box(0, 4.05, 2.6, 1.2, 0.12, 0xdfe6ea, 5.5); // door and a big window toward the field
+        solid(5.6, 8, 13.5, 'house');
       } else if (b.k === 'club') {
-        boxAt(u, v, phi, 0, 0, 20, 5.5, 12, 0xd8d2c4, y);
-        roofAt(u, v, phi, 0, 0, 20.6, 12.8, 3.2, 0x5b4b40, y + 5.5);
-        boxAt(u, v, phi, 0, 8.6, 18, 0.3, 5, 0x5b4b40, y + 3.2);
-        for (const du of [-8.5, 0, 8.5]) boxAt(u, v, phi, du, 10.8, 0.3, 3.2, 0.3, 0x6b4a32, y); // the porch facing the field
-        solid(u, v, phi, 20, 12, y - 2, y + 8.7, 'clubhouse');
+        box(0, 0, 20, 5.5, 12, 0xd8d2c4);
+        roof(20.6, 12.8, 3.2, 0x5b4b40, 5.5);
+        box(0, 8.6, 18, 0.3, 5, 0x5b4b40, 3.2);
+        for (const du of [-8.5, 0, 8.5]) box(du, 10.8, 0.3, 3.2, 0.3, 0x6b4a32); // the porch facing the field
+        solid(20, 12, 8.7, 'clubhouse');
       } else if (b.k === 'car') {
-        boxAt(u, v, phi, 0, 0, 4.4, 1.0, 1.8, b.c, y + 0.35);
-        boxAt(u, v, phi, -0.2, 0, 2.4, 0.6, 1.6, b.c, y + 1.35);
+        box(0, 0, 4.4, 1.0, 1.8, b.c, 0.35);
+        box(-0.2, 0, 2.4, 0.6, 1.6, b.c, 1.35);
       } else if (b.k === 'bath') {
-        boxAt(u, v, phi, 0, 0, 9, 3.4, 7, 0xcfc3ad, y);
-        roofAt(u, v, phi, 0, 0, 9.6, 7.6, 1.6, 0x6b625a, y + 3.4);
-        solid(u, v, phi, 9, 7, y - 2, y + 5, 'bathhouse');
+        box(0, 0, 9, 3.4, 7, 0xcfc3ad);
+        roof(9.6, 7.6, 1.6, 0x6b625a, 3.4);
+        solid(9, 7, 5, 'bathhouse');
       } else if (b.k === 'pool') {
-        boxAt(u, v, phi, 0, 0, 20, 0.5, 15, 0xd9d7d0, y);
-        boxAt(u, v, phi, 0, 0, 12, 0.56, 6, 0x3fa9d8, y + 0.01);
-        boxAt(u, v, phi, -8, 6, 4, 2.8, 3, 0xe6e1d4, y + 0.5); // pump house
+        box(0, 0, 20, 0.5, 15, 0xd9d7d0);
+        box(0, 0, 12, 0.56, 6, 0x3fa9d8, 0.01);
+        box(-8, 6, 4, 2.8, 3, 0xe6e1d4, 0.5); // pump house
       } else if (b.k === 'red') {
         // white farmhouse with a red roof
-        boxAt(u, v, phi, 0, 0, 15, 5, 9, 0xebe8e0, y);
-        roofAt(u, v, phi, 0, 0, 15.8, 10, 3.4, 0xa8322a, y + 5);
-        solid(u, v, phi, 15, 9, y - 2, y + 8.4, 'farmhouse');
+        box(0, 0, 15, 5, 9, 0xebe8e0);
+        roof(15.8, 10, 3.4, 0xa8322a, 5);
+        solid(15, 9, 8.4, 'farmhouse');
       } else if (b.k === 'fire') {
         // a stone ring with a big teepee of logs stacked in it
-        const p = toW(u, v);
         put(new THREE.CylinderGeometry(3.2, 3.4, 0.6, 20), 0x6f6c66, p.x, y + 0.3, p.z, 0);
         put(new THREE.CylinderGeometry(2.6, 2.6, 0.64, 18), 0x2b2724, p.x, y + 0.31, p.z, 0);
         for (let i = 0; i < 24; i++) {
@@ -928,11 +510,11 @@
           lg.rotateY(((i >> 1) * Math.PI) / 2);
           put(lg, (i >> 1) & 1 ? 0x5e4630 : 0x735638, p.x, y, p.z, 0);
         } // a log crib built up round the teepee
-        solid(u, v, 0, 6, 6, y - 2, y + 4, 'fire pit');
+        solid(6, 6, 4, 'fire pit');
       } else if (b.k === 'shed') {
-        boxAt(u, v, phi, 0, 0, 7, 3, 5, 0x9db8c4, y);
-        roofAt(u, v, phi, 0, 0, 7.4, 5.6, 1.2, 0x8aa4b0, y + 3);
-        solid(u, v, phi, 7, 5, y - 2, y + 4.2, 'shed');
+        box(0, 0, 7, 3, 5, 0x9db8c4);
+        roof(7.4, 5.6, 1.2, 0x8aa4b0, 3);
+        solid(7, 5, 4.2, 'shed');
       }
     }
     const g = new THREE.BufferGeometry();
@@ -941,11 +523,9 @@
     g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
     add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })), true, true);
 
+    const onGround = hex => mat(hex, { side: THREE.DoubleSide, ...decal(-2) });
     // roads and the creek: ribbons draped on the ground
     const ribbon = (pts, w, hex, lift) => {
-      const P2 = [],
-        I = [];
-      let n = 0;
       const dense = [];
       for (let k = 1; k < pts.length; k++) {
         const [au, av] = pts[k - 1],
@@ -953,35 +533,22 @@
           m = Math.max(1, Math.ceil(Math.hypot(bu - au, bv - av) / 6));
         for (let s = k === 1 ? 0 : 1; s <= m; s++) dense.push([lerp(au, bu, s / m), lerp(av, bv, s / m)]);
       }
-      dense.forEach((p, i) => {
+      const rows = dense.map((p, i) => {
         const a = dense[Math.max(0, i - 1)],
           b = dense[Math.min(dense.length - 1, i + 1)],
           tu = b[0] - a[0],
           tv = b[1] - a[1],
           l = Math.hypot(tu, tv) || 1,
           nu = ((-tv / l) * w) / 2,
-          nv = ((tu / l) * w) / 2;
-        const L = toW(p[0] + nu, p[1] + nv),
+          nv = ((tu / l) * w) / 2,
+          L = toW(p[0] + nu, p[1] + nv),
           R = toW(p[0] - nu, p[1] - nv);
-        P2.push(L.x, gridH(L.x, L.z) + lift, L.z, R.x, gridH(R.x, R.z) + lift, R.z);
-        if (i) {
-          const q0 = (i - 1) * 2;
-          I.push(q0, q0 + 1, q0 + 2, q0 + 1, q0 + 3, q0 + 2);
-        }
-        n++;
+        return [L.x, gridH(L.x, L.z) + lift, L.z, R.x, gridH(R.x, R.z) + lift, R.z];
       });
-      const rg = new THREE.BufferGeometry();
-      rg.setAttribute('position', new THREE.Float32BufferAttribute(P2, 3));
-      rg.setIndex(I);
-      rg.computeVertexNormals();
-      add(
-        new THREE.Mesh(rg, mat(hex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-        false,
-        true
-      );
+      return strip(rows, onGround(hex));
     };
-    for (const [pts, w, hex] of ROADS) ribbon(pts, w, hex, 0.3);
-    ribbon(CREEK, 6, 0x33504f, 0.12); // Lookout Creek (muddy green), under its trees
+    for (const [pts, w, hex] of ROADS) isRoad(ribbon(pts, w, hex, 0.3), w);
+    ribbon(CREEK, 6, 0x33504f, 0.12).userData.stream = 6; // (its width, for src/render/ultra/country.js) Lookout Creek (muddy green), under its trees
     // gravel and asphalt slabs
     for (const [poly, hex] of PAVED) {
       const sh = new THREE.Shape(poly.map(([u, v]) => new THREE.Vector2(u, v))),
@@ -992,18 +559,14 @@
         p.setXYZ(i, w.x, gridH(w.x, w.z) + 0.22, w.z);
       }
       sg.computeVertexNormals();
-      add(
-        new THREE.Mesh(sg, mat(hex, { side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-        false,
-        true
-      );
+      add(new THREE.Mesh(sg, onGround(hex)), false, true);
     }
   }
   // The berm behind the windsock: the field's east side, where the windsock stands, is ~5 ft above the rest; a short bank just west of
   // the sock, and a slight slope down to the west below it (flat again by the spot). Height above LZY on the field (lookout.js height() adds it).
   const SOCK_V = 45,
     fieldRise = (u, v) => -(1.5 * smooth(SOCK_V - 16, SOCK_V - 5, v) + 0.3 * smooth(10, SOCK_V - 16, v)) * smooth(310, 250, Math.abs(u));
-  // The mown field's stripe overlay: follows the field's outline (was a 610 x 136 m rectangle) and the ground (fieldRise)
+  // The mown field's stripe overlay: follows the field's outline and the ground (fieldRise)
   function fieldGeo(THREE, lzXZ, y) {
     const P2 = [],
       UV = [],
@@ -1057,19 +620,7 @@
       const p = lzXZ(u, v);
       out.push({ x: p.x, z: p.z, s, s2: s * (0.9 + 0.2 * rr()) });
     };
-    for (const [x, y] of [
-      [575, 262],
-      [590, 276],
-      [612, 262],
-      [604, 306],
-      [626, 314],
-      [584, 346],
-      [617, 340],
-      [570, 300],
-      [596, 360],
-      [630, 250],
-      [655, 250]
-    ]) {
+    for (const [x, y] of points('575,262 590,276 612,262 604,306 626,314 584,346 617,340 570,300 596,360 630,250 655,250')) {
       const [u, v] = P(x + (rr() - 0.5) * 6, y + (rr() - 0.5) * 6);
       if (free(u, v, 7)) add2(u, v, 0.75 + 0.35 * rr());
     }

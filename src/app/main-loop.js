@@ -1,10 +1,10 @@
-/* Main loop frame(): the per-frame update order (docs/PHYSICS.md section 1) and the SW.game debug/test handle.
+/* Main loop frame(): the per-frame update order (docs/PHYSICS.md section 1).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/run-state.js, modes/spectate.js, render/glider-model.js, sim/flight-state.js, app/shared.js, util/util.js, input/devices.js,
      sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
-     render/ground-shadow.js, modes/rivals.js, render/drone-cam.js, ui/hud.js, audio/audio.js, render/streamer.js, render/gfx.js,
-     ui/menus.js, world/worlds/milk-map.js, app/still-menu.js, modes/comp.js, config/gliders.js,
+     render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js, audio/audio.js, render/streamer.js, render/gfx.js,
+     ui/menus.js, app/still-menu.js, modes/comp.js, config/gliders.js,
      THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
 */
@@ -55,13 +55,13 @@ const _flQ = new THREE.Quaternion(),
   _flE = new THREE.Euler();
 let launchFlutterT = 0,
   launchFlutterK = 0; // (the launch flutter, below)
-// Start the frame loop: once when the game has loaded, and on phones again each time the main menu is left (src/app/still-menu.js).
+// Start the frame loop: once when the game has loaded, and again each time the main menu is left (src/app/still-menu.js).
 function startFrames() {
   last = performance.now();
   requestAnimationFrame(frame);
 }
 function frame(t) {
-  if (stillMenu.rest()) return; // a phone on the main menu: nothing runs until the next launch
+  if (stillMenu.rest()) return; // the main menu: nothing runs until the next launch
   requestAnimationFrame(frame);
   const dt = clamp((t - last) / 1000, 0, 0.05);
   last = t;
@@ -91,7 +91,7 @@ function frame(t) {
         flogStep(dt);
       } // the flight log for the post-flight analysis (src/ui/analysis.js)
       step(dt);
-      if (SW.towStep) SW.towStep(dt);
+      SW.towStep(dt);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
       if (measureProx() < 0) {
         if (canLand()) land();
@@ -99,13 +99,12 @@ function frame(t) {
       } else if (state === 'flying') {
         updateScore(dt);
         checkGates();
-        collectPickups();
         updateXC();
         rumble(dt);
-        updateHint();
       }
     }
   }
+  SW.computer.step(); // what the instrument on the bar knows (src/sim/flight-computer.js)
   const prone = !(state === 'menu' || state === 'ready' || state === 'launch' || landed || S.upright);
   S.pose = lerp(S.pose, prone ? 1 : 0, Math.min(1, dt * 3));
   glider.position.copy(S.pos);
@@ -122,8 +121,7 @@ function frame(t) {
     _visQ.w = 2;
     glider.quaternion.copy(S.q);
   }
-  // ("you should be able to feel the wind slightly on launch on higher and higher wind ... flutter, yaw and tilt ... a
-  // little shake like flying at higher speeds to show the pressure of holding the nose down") Visual only, standing and on the run: the wing
+  // Wind you can feel on the ramp. Visual only, standing and on the run: the wing
   // drawn with a small wander in yaw and bank plus a quick buzz in pitch, growing with the airflow (headwind + run speed). Nothing in the sim changes.
   launchFlutterK =
     state === 'ready' || state === 'launch' ? U.smooth(0.5, 9, Math.max(0, LW.head) + 0.5 * Math.hypot(S.vel.x, S.vel.z)) : 0;
@@ -142,7 +140,7 @@ function frame(t) {
   }
   body.rotation.set((1 - S.pose) * 90 * DEG, 0, 0); // (all three: a crash swings the pilot about other axes too, src/render/crash-fx.js)
   body.position.set(input.roll * 0.35 * S.pose, -1.55, -input.pitch * 0.35 * S.pose);
-  launchHangPose(); // standing, running and just off launch the pilot hangs plumb (src/sim/launch.js, SOS-3)
+  launchHangPose(); // standing, running and just off launch the pilot hangs plumb (src/sim/launch.js)
   updateFlarePose(dt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
   touchdownEase(dt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
   if (state === 'replay') hlReplayPose(dt);
@@ -153,20 +151,18 @@ function frame(t) {
   if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries))
     rivalT += dt * reps;
   SW.rivals.update(state === 'paused' ? 0 : dt * reps, rivalT, rivalsOn);
-  if (state === 'analysis' || state === 'replay') setPilotSelfVisible(true); // (Build 467: the reel and the analysis film you from outside, so the body shows even if you flew in helmet cam)
+  if (state === 'analysis' || state === 'replay') setPilotSelfVisible(true); // (the reel and the analysis film you from outside, so the body shows even if you flew in helmet cam)
   if (state === 'analysis') updateAnalysis(dt);
   else if (state === 'replay') droneCamera(dt);
   else if (state === 'watch') watchCamera(Math.min(0.25, dt * reps));
   else updateCamera(Math.min(0.25, dt * (1 + (visFastS - 1) * visFastK))); // the chase camera keeps up at higher sim speeds
   updateStreaks();
   updateSun(); // the sun's shadow box and the sky dome follow the pilot
-  if (state !== 'menu' && state !== 'loading') {
-    updateGlare(dt);
-  } else {
-    glare.style.opacity = '0';
-  }
+  // (the frame stops above while loading, so state is never 'loading' here)
+  if (state !== 'menu') updateGlare(dt);
+  else glare.style.opacity = '0';
   if (state !== 'menu' && state !== 'analysis' && state !== 'replay') updateHUD(dt);
-  if (state !== 'menu' && state !== 'loading') {
+  if (state !== 'menu') {
     updateLaunchUI();
     updateFlareTape();
   }
@@ -176,6 +172,8 @@ function frame(t) {
   CRASH.post();
   updateStreamer(t / 1000);
   updateVGUI(t / 1000);
+  SW.vgRope.frame(dt); // the loose end of the VG rope (src/render/vg-rope.js)
+  SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
   SW.gfx.render();
   if (state === 'replay') SW.highlights.frame(); // (SAVE REEL: copy the frame into the recording)
@@ -185,10 +183,7 @@ function frame(t) {
 /* ---------- Start-up ---------- */
 // Open the menu for the saved site, once its tasks are known (from the built world, or on phones from the site's summary).
 function openFirstMenu() {
-  if (!modeOK(mode)) {
-    mode = 'free';
-    store.set('mode', mode);
-  }
+  fallbackMode();
   drawModes();
   E.setMode(mode);
   resetRun();
@@ -197,67 +192,9 @@ function openFirstMenu() {
   startFrames();
 }
 if (SW.STILL_MENU) {
-  // Phones: no world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
+  // No world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
   SW.menuWorld = worldKey;
   SW.xc.preview(SW.worlds[worldKey]);
-  openFirstMenu();
-} else
-  SW.milkMap.want(SW.MILK.includes(mode), () => {
-    // (a milk run left picked: its own map's data first, milk-map.js)
-    E.loadWorld(worldKey);
-    openFirstMenu();
-  });
-SW.game = {
-  turb,
-  WLEVELS,
-  get GL() {
-    return GL;
-  },
-  applyGlider,
-  GLIDERS,
-  updateHUD,
-  updateAudio,
-  initAudio,
-  S,
-  input,
-  get state() {
-    return state;
-  },
-  set state(v) {
-    state = v;
-  },
-  step,
-  stepLaunch,
-  launchTap,
-  goUpright,
-  skipToFinal,
-  LW,
-  launchWindGrade,
-  updateLaunchWind,
-  measureProx,
-  checkGates,
-  updateScore,
-  resetRun,
-  get nextGate() {
-    return nextGate;
-  },
-  get hits() {
-    return hits;
-  },
-  crashCause: () => crashCause,
-  score,
-  collectPickups,
-  updateXC,
-  canLand,
-  land,
-  setMode: m => {
-    mode = m;
-    E.setMode(m);
-  },
-  get elapsed() {
-    return elapsed;
-  },
-  set elapsed(v) {
-    elapsed = v;
-  }
-};
+  window.addEventListener('load', () => SW.worldFiles.ahead()); // (computers: the map downloads while the menu is open)
+} else E.loadWorld(worldKey);
+openFirstMenu();

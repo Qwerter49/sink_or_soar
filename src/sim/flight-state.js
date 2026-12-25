@@ -12,15 +12,8 @@ let TURN = 3.0,
   V_STALL = 10,
   V_RECOVER = 17,
   RUN_SPEED = 17;
-const K_DRAG = 0.0011,
-  K_XC = 0.00045,
-  HARD = 0.9,
+const HARD = 0.9,
   RUN_ACCEL = 11;
-/* Stunt wing glide (the best glide of all the gliders). Hands off, the arcade wing holds a fixed glide path; GL.arcLD sets
-     it (16:1 at full VG, 14.5:1 loose; Sport 3 full VG ~13.9, Falcon ~9.6). Its drag is scaled with the path's sine so the hands-off speeds
-     (52.6 mph full, 5 mph slower each quarter of VG looser) stay exactly as they were at the old 4 degree path. */
-const arcGlideDeg = () => Math.atan(1 / (GL.arcLD || 1 / Math.tan(4 * DEG))) / DEG;
-const arcGlideK = () => Math.sin(arcGlideDeg() * DEG) / Math.sin(4 * DEG);
 const SPIN_RATE = 2.3,
   SPIN_SINK = 11,
   SPIN_BANK = 30 * DEG,

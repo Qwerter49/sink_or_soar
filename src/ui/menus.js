@@ -1,7 +1,7 @@
 /* Menus: world/mode/glider/wind/colour pickers, pause menu, result screen.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, util/util.js, app/run-state.js, render/gfx.js, ui/settings.js, ui/hud.js, modes/xc.js, modes/comp.js,
-     render/glider-model.js, sim/wind.js, config/gliders.js, sim/free-score.js, world/worlds/milk-map.js,
+     render/glider-model.js, sim/wind.js, config/gliders.js, sim/free-score.js,
      world/world-files.js, ui/loading-screen.js, app/still-menu.js, modes/rivals.js,
      sim/flight-state.js, sim/scoring.js, modes/freestyle.js, ui/analysis.js, modes/highlights.js, input/devices.js, audio/audio.js.
    Used by: modes/comp.js, ui/settings.js, app/run-state.js, sim/launch.js, sim/scoring.js, ui/scoreboard-ui.js, dev/dev-tools.js,
@@ -13,88 +13,124 @@ const menu = $('menu'),
   pauseMenu = $('pauseMenu'),
   result = $('result'),
   count = $('count');
+// A <span> with a class and plain text, as the option buttons use for their lines.
+function span(cls, text) {
+  const s = document.createElement('span');
+  s.className = cls;
+  s.textContent = text;
+  return s;
+}
+/* Fill container with one option button for each item { key, name, sub, swatch }: sub is the small second line, swatch a CSS background shown
+   as a sail. The key goes in data-<attr>, current is the picked key, and onPick(key) runs on a tap. */
 function radioGroup(container, items, attr, current, onPick) {
   container.innerHTML = '';
   items.forEach(it => {
     const b = document.createElement('button');
-    b.className = (it.swatch ? 'swatch' : 'opt') + (it.locked ? ' locked' : '');
+    b.className = it.swatch ? 'swatch' : 'opt';
     b.setAttribute('role', 'radio');
     b.dataset[attr] = it.key;
     b.setAttribute('aria-checked', String(it.key === current));
     if (it.swatch) {
-      const s = document.createElement('span');
-      s.className = 'sail';
+      const s = span('sail', '');
       s.style.background = it.swatch;
       b.append(s);
     }
-    const t = document.createElement('span');
-    t.className = 'opt-t';
-    t.textContent = it.name;
-    b.append(t);
-    if (it.sub) {
-      const sub = document.createElement('span');
-      sub.className = 'opt-s';
-      sub.textContent = it.sub;
-      b.append(sub);
-    }
+    b.append(span('opt-t', it.name));
+    if (it.sub) b.append(span('opt-s', it.sub));
     b.addEventListener('click', () => {
-      container.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
+      checkRadio(container, attr, it.key);
       onPick(it.key);
     });
     container.append(b);
   });
 }
+// Mark the option with this key as the picked one, without calling onPick.
+function checkRadio(container, attr, key) {
+  container.querySelectorAll('[role=radio]').forEach(x => x.setAttribute('aria-checked', String(x.dataset[attr] === key)));
+}
+/* A button that needs two taps (RESTART, END): the first tap arms it for 3 s and the button says so; a second tap in that time does it.
+   redraw: draws the button again (its words ask armed()). stillShown: whether it is still on screen when the 3 s are over. */
+function twoTaps(redraw, stillShown = () => true) {
+  let until = 0; // performance.now() time the arming ends; 0 = not armed
+  const armed = () => until > performance.now();
+  function tap(act) {
+    if (armed()) {
+      until = 0;
+      act();
+      return;
+    }
+    until = performance.now() + 3000;
+    redraw();
+    setTimeout(() => {
+      if (!until || armed()) return;
+      until = 0;
+      if (stillShown()) redraw();
+    }, 3100);
+  }
+  return { armed, tap };
+}
 // Every flying mode (the scoreboard lists them all). The menu groups the cross-country tasks under Sport class and Open class (drawModes).
 const MODES = [
-  { key: 'free', name: 'Free flight', sub: 'thermals, no gates' },
-  { key: 'race', name: 'Race', sub: 'gates against the clock' },
-  { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' },
-  { key: 'xc', name: 'Cross-country', sub: 'turnpoints' },
-  { key: 'xs2', name: 'Sport: North ridge', sub: '' },
-  { key: 'xs3', name: 'Sport: South ridge', sub: '' },
-  { key: 'xs4', name: 'Sport: Valley triangle', sub: '' },
-  { key: 'xs5', name: 'Sport: Sand Mtn hop', sub: '' },
-  { key: 'xco', name: 'Open: Cloudland + Sand', sub: '' },
-  { key: 'xcp', name: 'Open: Point Park', sub: '' },
-  { key: 'xcs', name: 'Open: Sand Mountain', sub: '' },
-  { key: 'xcr', name: 'Open: Ridge N + S', sub: '' },
-  { key: 'xct', name: 'Open: Big triangle', sub: '' },
-  { key: 'xs6', name: 'Sport: Across the valley', sub: '' },
-  { key: 'xcn', name: 'Open: North ranges', sub: '' },
-  { key: 'xs7', name: 'Sport: Cloudland Canyon', sub: '' },
-  { key: 'xs8', name: 'Sport: South valley', sub: '' },
-  { key: 'xs9', name: 'Sport: Cloudland + Sand', sub: '' },
-  { key: 'xc7', name: 'Open: Far south brow', sub: '' },
-  { key: 'xc8', name: 'Open: South valley + Sand', sub: '' },
-  { key: 'xc9', name: 'Open: South triangle', sub: '' },
-  { key: 'comps', name: 'Sport competition', sub: '5 days' },
-  { key: 'comp', name: 'Open competition', sub: '5 days' },
-  { key: 'milk', name: 'Milk run', sub: 'to the other site' }
+  { key: 'free', name: 'Free flight' },
+  { key: 'race', name: 'Race' },
+  { key: 'trick', name: 'Freestyle' },
+  { key: 'xc', name: 'Cross-country' },
+  { key: 'xs2', name: 'Sport: North ridge' },
+  { key: 'xs3', name: 'Sport: South ridge' },
+  { key: 'xs4', name: 'Sport: Valley triangle' },
+  { key: 'xs5', name: 'Sport: Sand Mtn hop' },
+  { key: 'xco', name: 'Open: Cloudland + Sand' },
+  { key: 'xcp', name: 'Open: Point Park' },
+  { key: 'xcs', name: 'Open: Sand Mountain' },
+  { key: 'xcr', name: 'Open: Ridge N + S' },
+  { key: 'xct', name: 'Open: Big triangle' },
+  { key: 'xs6', name: 'Sport: Across the valley' },
+  { key: 'xcn', name: 'Open: North ranges' },
+  { key: 'xs7', name: 'Sport: Cloudland Canyon' },
+  { key: 'xs8', name: 'Sport: South valley' },
+  { key: 'xs9', name: 'Sport: Cloudland + Sand' },
+  { key: 'xc7', name: 'Open: Far south brow' },
+  { key: 'xc8', name: 'Open: South valley + Sand' },
+  { key: 'xc9', name: 'Open: South triangle' },
+  { key: 'comps', name: 'Sport competition' },
+  { key: 'comp', name: 'Open competition' }
 ];
-radioGroup(
-  $('worlds'),
-  Object.values(SW.worlds).map(w => ({ key: w.key, name: w.name, sub: w.sub })),
-  'world',
-  worldKey,
-  k => {
-    if (k !== worldKey) switchWorld(k);
-  }
-);
-let quality = store.get('gfx') === 'low' || store.get('gfx') === 'high' ? store.get('gfx') : SW.gfx.defaultQuality;
+const drawWorlds = () =>
+  radioGroup(
+    $('worlds'),
+    Object.values(SW.worlds).map(w => ({ key: w.key, name: w.name, sub: w.sub })),
+    'world',
+    worldKey,
+    k => {
+      if (k !== worldKey) switchWorld(k);
+    }
+  );
+drawWorlds();
+let quality = SW.gfx.levels().includes(store.get('gfx')) ? store.get('gfx') : SW.gfx.defaultQuality();
+// High was the best look before there was Ultra: a computer that saved High starts on Ultra once (never over a level picked in DEV).
+if (quality === 'high' && SW.gfx.defaultQuality() === 'ultra' && !store.get('gfxUltra') && !window.SW_GFX_DEV) quality = 'ultra';
+store.set('gfxUltra', '1');
 SW.gfx.setQuality(quality);
+/* The first start on Max makes some 140 shaders, which takes up to a minute; the browser keeps them for the next time. The loading screen says so
+   (ensureWorld). Picked with a world already built there would be no loading screen, so the page starts afresh then. */
+const maxIsNew = () => quality === 'max' && store.get('maxMade') !== String(SW_BUILD.n);
+function setQuality(k) {
+  quality = k;
+  store.set('gfx', k);
+  if (maxIsNew() && E.renderer && SW.STILL_MENU) return location.reload();
+  SW.gfx.setQuality(k);
+}
 radioGroup(
   $('quality'),
   [
-    { key: 'high', name: 'High', sub: 'best look' },
-    { key: 'low', name: 'Low', sub: 'smoother on phones' }
-  ],
+    { key: 'max', name: 'Max', sub: 'for strong graphics cards' },
+    { key: 'ultra', name: 'Ultra', sub: 'realistic' },
+    { key: 'high', name: 'High', sub: 'for older computers' },
+    { key: 'low', name: 'Low', sub: 'smoothest' }
+  ].filter(l => SW.gfx.levels().includes(l.key)),
   'q',
   quality,
-  k => {
-    quality = k;
-    store.set('gfx', k);
-    SW.gfx.setQuality(k);
-  }
+  setQuality
 );
 radioGroup(
   $('ctlModes'),
@@ -104,31 +140,37 @@ radioGroup(
   ],
   'c',
   ctlMode,
-  k => setCtlMode(k)
+  setCtlMode
 );
+/* Steps the graphics down when this computer is too slow for them, going by the first seconds of flying, measured 6 s at a time.
+   Max and Ultra first lower their own resolution (render/ultra/post.js), so they get three goes: Max steps down to Ultra, and Ultra to High,
+   at once under 24 frames a second, or when the third 6 s are still under 42. High steps down to Low when its first 6 s are under 28. A level
+   that passes is kept. */
+const STEP_DOWN = { max: 'ultra', ultra: 'high', high: 'low' };
 let fpsT = 0,
   fpsN = 0,
+  fpsGoes = 0,
   autoDone = false;
 function autoQuality(dt) {
-  if (autoDone || quality !== 'high' || state !== 'flying' || window.SW_GFX_DEV) return; // (Build 465: never over a level picked in DEV)
+  if (autoDone || quality === 'low' || state !== 'flying' || window.SW_GFX_DEV) return; // (never over a level picked in DEV)
   fpsT += dt;
   fpsN++;
   if (fpsT < 6) return;
-  autoDone = true;
-  if (fpsN / fpsT < 28) {
-    quality = 'low';
-    store.set('gfx', 'low');
-    SW.gfx.setQuality('low');
-    $('quality')
-      .querySelectorAll('[role=radio]')
-      .forEach(x => x.setAttribute('aria-checked', String(x.dataset.q === 'low')));
-    showFlash('GRAPHICS SET TO LOW', false);
-  }
+  const fps = fpsN / fpsT,
+    ultra = quality === 'ultra' || quality === 'max',
+    last = !ultra || ++fpsGoes === 3;
+  fpsT = fpsN = 0;
+  if (fps < (ultra ? (last ? 42 : 24) : 28)) {
+    const to = STEP_DOWN[quality];
+    fpsGoes = 0;
+    setQuality(to);
+    checkRadio($('quality'), 'q', to);
+    showFlash(`GRAPHICS SET TO ${to.toUpperCase()}`, false);
+  } else autoDone = last;
 }
-/* The mode menu (just Race, Free flight and Cross country). On a world with classes (Lookout, Henson's Gap), Cross country
-     opens a CLASS row (Sport class, Open class); the class opens its TASK row: its tasks, the milk run (where the world has one) and its
-     competition (comps = sport, comp = open); a competition adds Continue / Restart (COMP). The milk run belongs to no class, so it is flown
-     in the class picked above it (xcCls), with that class's gliders. A world with a single task (the others) goes straight to it. */
+/* The mode menu: free flight, freestyle, race (sites that have one) and cross country. Cross country opens a CLASS row (sport, open) and
+     the class its TASK row. mode is the key of what is picked: free, trick, race, a task's key, or a class's competition (comps = sport,
+     comp = open), which adds a line on where it stands and RESTART. A site without classes has the one task 'xc'. */
 let xcCls = store.get('xcClass') === 'open' ? 'open' : 'sport';
 const classes = () => SW.xc.has('xco');
 const CLS = { sport: { list: SW.SPORT, comp: 'comps', last: 'lastSport' }, open: { list: SW.OPEN, comp: 'comp', last: 'lastOpen' } };
@@ -141,11 +183,10 @@ function pickMode(k) {
     store.set('xcClass', xcCls);
     store.set(CLS[xcCls].last, k);
   }
-  // (the milk run has its own map (milk-map.js): the world is rebuilt for it at LAUNCH, see ensureWorld)
   E.setMode(k);
   resetRun();
   refreshMenu();
-  if (typeof drawModes === 'function') drawModes();
+  drawModes();
 }
 const SHORT = n => n.replace(/^(Sport|Open): /, ''); // the task row sits under its class already
 const MODE_NAME = k =>
@@ -162,18 +203,18 @@ const taskSub = k => (SW.xc.tasks[k] && SW.xc.tasks[k].task.sub) || '';
 const lastIn = c => {
   const C = CLS[c],
     v = store.get(C.last);
-  return (C.list.includes(v) || v === C.comp || SW.MILK.includes(v)) && modeOK(v) ? v : C.list.find(modeOK);
+  return (C.list.includes(v) || v === C.comp) && modeOK(v) ? v : C.list.find(modeOK);
 };
 const modeList = () => {
   // the top row
   const rows = [
     { key: 'free', name: 'Free flight', sub: 'thermals, no gates' },
     { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' }
-  ]; // (Freestyle:, src/modes/freestyle.js)
+  ];
   if (modeOK('race')) {
     const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race;
     rows.push({ key: 'race', name: R.name, sub: R.sub });
-  } // (Lookout's race:, gates in world.gates)
+  }
   if (classes()) rows.push({ key: 'xc', name: 'Cross country', sub: 'sport or open class' });
   else if (modeOK('xc')) rows.push({ key: 'xc', name: 'Cross country', sub: 'turnpoints' });
   return rows;
@@ -187,116 +228,95 @@ function pickClass(c) {
   if (c === classOf(mode)) return;
   xcCls = c;
   store.set('xcClass', c);
-  pickMode(SW.MILK.includes(mode) ? mode : lastIn(c)); // on the milk run, changing class keeps the task and swaps the gliders
+  pickMode(lastIn(c));
 }
 function drawModes() {
   const cls = classOf(mode);
   radioGroup($('modes'), modeList(), 'mode', topOf(mode), pickTop);
-  const kp = $('classPick'),
-    tp = $('taskPick'),
-    cp = $('compPick');
-  if (kp) {
-    kp.hidden = !cls;
-    if (cls)
-      radioGroup(
-        $('classes'),
-        [
-          { key: 'sport', name: 'Sport class', sub: `Falcon, Sport 3 · ${SW.SPORT.filter(modeOK).length} tasks · ${kmSpan(SW.SPORT)}` },
-          { key: 'open', name: 'Open class', sub: `Litespeed RX · ${SW.OPEN.filter(modeOK).length} tasks · ${kmSpan(SW.OPEN)}` }
-        ],
-        'cls',
-        cls,
-        pickClass
-      );
+  $('classPick').hidden = $('taskPick').hidden = !cls;
+  if (cls) {
+    radioGroup(
+      $('classes'),
+      [
+        { key: 'sport', name: 'Sport class', sub: `Falcon, Sport 3 · ${SW.SPORT.filter(modeOK).length} tasks · ${kmSpan(SW.SPORT)}` },
+        { key: 'open', name: 'Open class', sub: `Litespeed RX · ${SW.OPEN.filter(modeOK).length} tasks · ${kmSpan(SW.OPEN)}` }
+      ],
+      'cls',
+      cls,
+      pickClass
+    );
+    radioGroup(
+      $('tasks'),
+      CLS[cls].list.filter(modeOK).map(k => ({ key: k, name: SHORT(MODE_NAME(k)), sub: taskSub(k) })),
+      'task',
+      mode,
+      pickMode
+    );
   }
-  if (tp) {
-    tp.hidden = !cls;
-    if (cls) {
-      const C = CLS[cls],
-        cs = SW.comps[C.comp];
-      radioGroup(
-        $('tasks'),
-        [
-          ...C.list.filter(modeOK).map(k => ({ key: k, name: SHORT(MODE_NAME(k)), sub: taskSub(k).replace(' · no Stunt Wing', '') })),
-          ...SW.MILK.filter(modeOK).map(k => ({ key: k, name: 'Milk run', sub: SW.xc.tasks[k].task.menu })) // (a task, not a mode)
-        ],
-        'task',
-        mode,
-        pickMode
-      ); // (Build 460: competitions moved to their own page, USA > COMPETITION)
-    }
-  }
-  if (cp) {
-    cp.hidden = !isComp();
-    if (isComp()) drawComp();
-  }
-  const wp = $('winds') && $('winds').closest('.pick');
-  if (wp) wp.hidden = isComp(); // a competition day brings its own wind
+  $('compPick').hidden = !isComp();
+  if (isComp()) drawComp();
+  $('windPick').hidden = isComp(); // a competition day brings its own wind
 }
-let restartArm = 0;
+const restartArm = twoTaps(drawComp, isComp);
+/* A competition's restart button (task page and competition page). label: its words before the first tap; restart: what clears it. */
+function restartButton(id, label, arm, restart) {
+  const b = document.createElement('button');
+  b.className = 'opt';
+  b.id = id;
+  b.append(span('opt-t', arm.armed() ? 'TAP AGAIN TO RESTART' : label), span('opt-s', 'back to day 1, totals cleared'));
+  b.addEventListener('click', () =>
+    arm.tap(() => {
+      restart();
+      compChanged('COMPETITION RESTARTED');
+    })
+  );
+  return b;
+}
+// After a competition was restarted or ended: set its mode up again and redraw the menus.
+function compChanged(text) {
+  if (isComp()) {
+    E.setMode(mode);
+    resetRun();
+  }
+  refreshMenu();
+  drawModes();
+  showFlash(text, false);
+  refreshComp();
+}
 function drawComp() {
   const box = $('compBtns');
   box.innerHTML = '';
   const C = SW.comp,
     started = C.day > 0 && !C.over();
-  const info = document.createElement('span');
-  info.className = 'opt-s compInfo';
-  info.textContent = C.over()
-    ? 'The last competition is over. Launching starts a new one.'
-    : started
-      ? `Day ${C.day + 1} of ${C.nDays()} next · ${SHORT(MODE_NAME(C.taskKey()))}. Launching continues it.`
-      : `Day 1 of ${C.nDays()} · ${SHORT(MODE_NAME(C.taskKey()))}. Wind is random each day.`;
-  box.append(info);
-  if (started || C.over()) {
-    const b = document.createElement('button');
-    b.className = 'opt';
-    b.id = 'btnCompRestart';
-    b.innerHTML = `<span class="opt-t">${restartArm > performance.now() ? 'TAP AGAIN TO RESTART' : 'Restart'}</span><span class="opt-s">back to day 1, totals cleared</span>`;
-    b.addEventListener('click', () => {
-      if (restartArm > performance.now()) {
-        restartArm = 0;
-        C.reset();
-        E.setMode(mode);
-        resetRun();
-        refreshMenu();
-        drawModes();
-        showFlash('COMPETITION RESTARTED', false);
-        return;
-      }
-      restartArm = performance.now() + 3000;
-      drawComp();
-      setTimeout(() => {
-        if (restartArm && restartArm <= performance.now()) {
-          restartArm = 0;
-          if (isComp()) drawComp();
-        }
-      }, 3100);
-    });
-    box.append(b);
-  }
+  const next = SHORT(MODE_NAME(C.taskKey()));
+  box.append(
+    span(
+      'opt-s compInfo',
+      C.over()
+        ? 'The last competition is over. Launching starts a new one.'
+        : started
+          ? `Day ${C.day + 1} of ${C.nDays()} next · ${next}. Launching continues it.`
+          : `Day 1 of ${C.nDays()} · ${next}. Wind is random each day.`
+    )
+  );
+  if (started || C.over()) box.append(restartButton('btnCompRestart', 'Restart', restartArm, () => C.reset()));
 }
 drawModes();
-function buildSwatches() {
-  radioGroup(
-    $('swatches'),
-    Object.entries(SCHEMES).map(([key, sc]) => ({
-      key,
-      name: sc.name,
-      locked: false,
-      sub: '',
-      swatch: `linear-gradient(180deg,${sc.le} 0 26%,${sc.body} 26% 58%,${sc.te} 58%)`
-    })),
-    'scheme',
-    schemeKey,
-    applyScheme
-  );
-}
-buildSwatches();
+radioGroup(
+  $('swatches'),
+  Object.entries(SCHEMES).map(([key, sc]) => ({
+    key,
+    name: sc.name,
+    swatch: `linear-gradient(180deg,${sc.le} 0 26%,${sc.body} 26% 58%,${sc.te} 58%)`
+  })),
+  'scheme',
+  schemeKey,
+  applyScheme
+);
 applyScheme(schemeKey);
 const windItems = WLEVELS.map(l => ({ key: l.key, name: l.name, sub: WIND_SUB(l) }));
 radioGroup($('winds'), windItems, 'wind', String(wind.level), k => {
-  wind.level = +k;
-  wind.on = wind.level > 0;
+  setWind(+k);
   store.set('windLevel', k);
   updateWind();
 });
@@ -324,19 +344,12 @@ const refreshWindSubs = () =>
       const e = b.querySelector('.opt-s');
       if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]);
     });
-// Class gliders: open class (its tasks, its competition, the milk run flown in it) flies only the open class glider; sport class
-// only the Falcon and the Sport 3. A glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
-// the open class glider is the Moyes Litespeed RX (it replaces the Stunt Wing there), and the Stunt Wing is banned at
-// Lookout and Henson's Gap in every mode; it stays on the other worlds.
-const gClass = () => classOf(mode),
-  OPEN_GL = 'rx',
-  SPORT_GL = ['falcon', 'sport'];
-const stuntBanned = () => worldKey === 'lookout' || worldKey === 'hensons';
-const gliderOK = k => {
-  if (k === 'stunt' && stuntBanned()) return false;
-  const c = gClass();
-  return !c || (c === 'open' ? k === OPEN_GL : SPORT_GL.includes(k));
-};
+// Class gliders: open class (its tasks, its competition) flies only the Moyes Litespeed RX, sport class only the Falcon and the Sport 3. A
+// glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
+// To let a class fly another glider, add its key (src/config/gliders.js) here; refreshMenu says which one you get when yours is not allowed.
+const CLASS_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
+const gClass = () => classOf(mode);
+const gliderOK = k => !gClass() || CLASS_GL[gClass()].includes(k);
 const drawGliders = () =>
   radioGroup(
     $('gliders'),
@@ -349,17 +362,18 @@ const drawGliders = () =>
   );
 drawGliders();
 applyGlider(GL.key);
-const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(worldKey, mode, SW.towOn && SW.towOn())}`; // (Lookout free flight has its own scoring since 2026-12-09)
-// Save-key versions: .v2 free flight (2026-12-09) and freestyle (scoring audit 2026-12-18), .v3 cross-country and comps (task scoring, 2026-12-18).
-function bestSuffix(w, m, tow) {
-  return (m === 'race' || m === 'trick' || m === 'free' ? '.v2' : '.v3') + (tow ? '.tow' : '');
-} // (race .v2: the new Lookout course, 2026-12-21)
+// The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
+// that start on tow are kept apart (.tow).
+const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn())}`;
+function bestSuffix(m, tow) {
+  return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '');
+}
 const getBest = () => {
   const b = parseFloat(store.get(bestKey()));
   return isFinite(b) ? b : null;
 };
 function refreshMenu() {
-  if (!gliderOK(GL.key)) applyGlider(gClass() === 'open' ? OPEN_GL : 'sport'); // entering a class on a glider it does not allow: switch to its glider
+  if (!gliderOK(GL.key)) applyGlider(gClass() === 'open' ? 'rx' : 'sport'); // entering a class on a glider it does not allow: switch to its glider
   drawGliders();
   const w = SW.worlds[worldKey],
     b = getBest();
@@ -369,26 +383,19 @@ function refreshMenu() {
     (gClass()
       ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'only the Litespeed RX' : 'the Falcon or the Sport 3'}; pick the other class in the task step for other gliders.`
       : '') + (isComp() ? ' A competition day brings its own wind.' : '');
-  {
-    const lp = $('launchPick');
-    if (lp) lp.hidden = !(mode === 'free' || mode === 'trick');
-  }
+  $('launchPick').hidden = !(mode === 'free' || mode === 'trick');
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.` : '';
-  radioGroup(
-    $('worlds'),
-    Object.values(SW.worlds).map(x => ({ key: x.key, name: x.name, sub: x.sub })),
-    'world',
-    worldKey,
-    k2 => {
-      if (k2 !== worldKey) switchWorld(k2);
-    }
-  );
-  if (typeof menuSync === 'function') menuSync();
-  const tagEl = $('pScore').querySelector('.tag');
-  if (tagEl) tagEl.textContent = xcMode() && !ffOn() ? 'DISTANCE' : 'SCORE';
+  drawWorlds();
+  menuSync();
 }
-/* Picking a site only changes the menu (task list from the world's data, no 3D). The world is built once, at LAUNCH (ensureWorld).
+/* Picking a site (switchWorld) only changes the menu (task list from the world's data, no 3D). The world is built once, at LAUNCH (ensureWorld).
    SW.menuWorld: the picked site while it is not the one that is built. On phones that is also so at start-up, when none is. */
+// Go to free flight when the site picked has no race, task or competition of the saved kind.
+function fallbackMode() {
+  if (modeOK(mode)) return;
+  mode = 'free';
+  store.set('mode', mode);
+}
 function switchWorld(k) {
   worldKey = k;
   store.set('world', k);
@@ -399,22 +406,17 @@ function switchWorld(k) {
     SW.menuWorld = k;
     SW.xc.preview(SW.worlds[k]);
   }
-  if (!modeOK(mode)) {
-    mode = 'free';
-    store.set('mode', mode);
-  }
+  fallbackMode();
   drawModes();
   refreshMenu();
 }
 /* Have the picked site's world ready, then call cb (which launches, or opens the flight analysis). At once when it is already built.
    Otherwise the loading screen shows and, in order:
-     1. phones, the first time: the world files are downloaded, then run (src/world/world-files.js), with a progress bar and BACK;
-     2. the milk run's map data, the first time a milk run is flown (DEV);
-     3. the world is built (E.loadWorld). That blocks the page for some seconds, so the screen says so before it starts.
+     1. the first time: the world files are downloaded, then run (src/world/world-files.js), with a progress bar and BACK;
+     2. the world is built (E.loadWorld). That blocks the page for some seconds, so the screen says so before it starts.
    When something fails the loading screen says what, with TRY AGAIN and BACK. onBack: anything the caller must put back on BACK. */
 function ensureWorld(cb, onBack) {
-  const milk = SW.MILK.includes(mode);
-  if (E.world && !SW.menuWorld && SW.milkMap.on === milk) {
+  if (E.world && !SW.menuWorld) {
     cb();
     return;
   }
@@ -444,10 +446,7 @@ function ensureWorld(cb, onBack) {
     SW.menuWorld = null;
     SW.xc.real = null;
     E.loadWorld(worldKey);
-    if (!modeOK(mode)) {
-      mode = 'free';
-      store.set('mode', mode);
-    }
+    fallbackMode();
     E.setMode(mode);
     resetRun();
     drawModes();
@@ -475,9 +474,13 @@ function ensureWorld(cb, onBack) {
     await pause(40);
     try {
       await files();
-      if (firstTime) loadingScreen.step('Step 3 of 3: building the mountain. The screen stands still for a few seconds.', 1);
-      if (firstTime) await pause(40);
-      await new Promise(done => SW.milkMap.want(milk, done));
+      if (maxIsNew())
+        loadingScreen.step(
+          'First start on Max: making its graphics. The screen stands still for up to a minute; next time it takes seconds.',
+          1
+        );
+      else if (firstTime) loadingScreen.step('Step 3 of 3: building the mountain. The screen stands still for a few seconds.', 1);
+      if (firstTime || maxIsNew()) await pause(40);
       build();
     } catch (e) {
       failed(e);
@@ -485,16 +488,19 @@ function ensureWorld(cb, onBack) {
     }
     state = 'menu';
     cb();
-    stillMenu.whenDrawn(loadingScreen.close);
+    stillMenu.whenDrawn(() => {
+      if (quality === 'max') store.set('maxMade', String(SW_BUILD.n));
+      loadingScreen.close();
+    });
   }
   start();
 }
 
+// What the result screen says you hit or did wrong, by crash cause (the kind of thing hit, or how the launch or landing failed).
 const CAUSE = {
   ground: 'Hit the ground',
   tree: 'Clipped a tree',
   chalet: 'Hit a building',
-  station: 'Hit the cable car station',
   'cable car pylon': 'Hit a cable car pylon',
   gondola: 'Hit a gondola',
   cable: 'Caught the cable',
@@ -502,22 +508,7 @@ const CAUSE = {
   'church spire': 'Hit the church spire',
   'gate pole': 'Hit a gate pole',
   'gate flag': 'Hit a gate flag',
-  'safety net': 'Went into the safety net',
-  'finish arch': 'Hit the finish arch',
-  grandstand: 'Hit the grandstand',
-  'start hut': 'Hit the start hut',
   office: 'Hit the flight park office',
-  'gondola station': 'Hit the gondola station',
-  'stone arch': 'Hit the stone arch',
-  'rock fin': 'Hit the rock fin',
-  hoodoo: 'Hit a hoodoo',
-  butte: 'Hit the butte',
-  'floating island': 'Hit a floating island',
-  'stone wheel': 'Caught by the stone wheel',
-  'wheel stand': 'Hit the wheel stand',
-  balloon: 'Hit a balloon',
-  'needle spire': 'Hit the needle',
-  'finish stone': 'Hit the finish stones',
   rock: 'Hit the rock',
   cliff: 'Hit the cliff',
   'launch-pop': 'Blew the launch: the nose popped up',
@@ -584,8 +575,7 @@ function simDays(until) {
     if (site === E.world.key)
       E.setMode(mode); // that day's task
     else away = X.useData(SW.worlds[site], SW.comp.taskKey()) || away; // (its task as data only; nothing is loaded)
-    wind.level = SW.comp.wind(); // that day's wind (as resetRun would set it)
-    wind.on = wind.level > 0;
+    setWind(SW.comp.wind()); // that day's wind
     X.reset();
     SW.rivals.order = SW.comp.order();
     SW.rivals.outNames = SW.comp.out();
@@ -615,6 +605,8 @@ function simDays(until) {
   SW.rivals.restoreDay(keep.pilots);
   return from;
 }
+// Text made safe to put in html.
+const escHtml = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
 /* Everyone's points for the day, under the result: cross-country with the other pilots. In the competition the day is
      added to the running totals (src/modes/comp.js) and the table shows the day and the totals; the next launch is the next day's task. */
 function showDayTable(final) {
@@ -624,7 +616,7 @@ function showDayTable(final) {
   el.innerHTML = '';
   $('btnAgain').textContent = 'LAUNCH AGAIN';
   delete $('resTitle').dataset.comp;
-  if (!xcMode() || !X.task || X.task.solo || !ffOn()) return null;
+  if (!xcMode() || !X.task) return null;
   let rows = SW.rivals.results({ pts: final, dist: X.distance(S.pos), goalTime: X.reachedGoal ? X.goalTime : 0 });
   if (isComp()) {
     // your crash: an injury scores nothing that day; what it costs in days comes from youRecovery (the rows' miss / why / out)
@@ -633,75 +625,64 @@ function showDayTable(final) {
       tier = S.crashTier || 0,
       what = hurt ? 'INJURED' : tier >= 3 ? 'GLIDER DESTROYED' : tier === 2 ? 'BROKE THE FRAME' : tier === 1 ? 'BROKE A TUBE' : '';
     rows = rows.map(r => (r.you ? { ...r, ...rec, status: what ? `${what} · ${r.status}` : r.status, injured: hurt } : r));
-  }
-  if (isComp()) {
     rows = compDayPts(rows);
     const me = rows.find(r => r.you);
     if (me) $('resTitle').dataset.comp = me.pts;
   }
-  const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
   const table = (title, list, cols) =>
-    `<h3>${esc(title)}</h3><table><tbody>${list
+    `<h3>${escHtml(title)}</h3><table><tbody>${list
       .map(
         (r, i) =>
-          `<tr class="${r.you ? 'you' : ''}"><td>${i + 1}</td><td>${esc(r.name)}</td>${cols(r)
-            .map(c => `<td>${esc(c)}</td>`)
+          `<tr class="${r.you ? 'you' : ''}"><td>${i + 1}</td><td>${escHtml(r.name)}</td>${cols(r)
+            .map(c => `<td>${escHtml(c)}</td>`)
             .join('')}</tr>`
       )
       .join('')}</tbody></table>`;
+  const placePts = r => (rows.length - r.place + 1) * 1000; // (1,000 for each place)
   let html = table(
       isComp() ? `DAY ${SW.comp.day + 1} · ${X.task.name.replace(/^Lookout /, '')} · PLACE ×1000 + FLIGHT POINTS (UP TO 999)` : 'TODAY',
       rows,
       r =>
-        isComp()
-          ? r.dnf || r.injured
+        !isComp()
+          ? [r.status, fmtN(r.pts)]
+          : r.dnf || r.injured
             ? [r.status, '-', '0']
-            : [r.status, `${fmtN((rows.length - r.place + 1) * 1000)} + ${fmtN(r.pts - (rows.length - r.place + 1) * 1000)}`, fmtN(r.pts)]
-          : [r.status, fmtN(r.pts)]
+            : [r.status, `${fmtN(placePts(r))} + ${fmtN(r.pts - placePts(r))}`, fmtN(r.pts)]
     ),
     tag = null;
   if (isComp() && !SW.comp.done()) {
     const day = SW.comp.day + 1,
       n = SW.comp.nDays();
+    // Adds the competition's standings so far under a title; returns your place in them ("3rd").
+    const standings = title => {
+      const tot = SW.comp.totals();
+      html += table(title, tot, r => [fmtN(r.pts)]);
+      return ordinal(tot.findIndex(r => r.you) + 1);
+    };
+    const why = () => ({ totaled: 'GLIDER DESTROYED', tube: 'REPAIRS' })[SW.comp.why('YOU')] || 'INJURED',
+      outTag = place => `${why()} · OUT OF THE COMPETITION · ${place}`;
     SW.comp.recordDay(rows);
-    const tot = SW.comp.totals(),
-      me = tot.findIndex(r => r.you) + 1;
-    html += table(SW.comp.done() ? 'FINAL STANDINGS' : `TOTAL AFTER DAY ${day} OF ${n}`, tot, r => [fmtN(r.pts)]);
-    const outTag = () => (SW.comp.why('YOU') === 'totaled' ? 'GLIDER DESTROYED' : SW.comp.why('YOU') === 'tube' ? 'REPAIRS' : 'INJURED');
+    const place = standings(SW.comp.done() ? 'FINAL STANDINGS' : `TOTAL AFTER DAY ${day} OF ${n}`);
+    let again = 'NEW COMPETITION'; // the words on the launch button
     if (SW.comp.done()) {
-      tag = SW.comp.outForGood('YOU')
-        ? `${outTag()} · OUT OF THE COMPETITION · ${ordinal(me)}`
-        : me === 1
-          ? 'COMPETITION WINNER'
-          : `COMPETITION OVER · ${ordinal(me)}`;
-      $('btnAgain').textContent = 'NEW COMPETITION';
+      tag = SW.comp.outForGood('YOU') ? outTag(place) : place === '1st' ? 'COMPETITION WINNER' : `COMPETITION OVER · ${place}`;
     } else if (SW.comp.over()) {
       // out for good, or the days you must miss reach the end: the others fly the remaining days now and the final standings show here
-      const fromDay = simDays(),
-        fin = SW.comp.totals(),
-        place = fin.findIndex(r => r.you) + 1;
-      html += table(`FINAL STANDINGS · THE OTHER PILOTS FLEW ${dayList(fromDay, n).toUpperCase()} WITHOUT YOU`, fin, r => [fmtN(r.pts)]);
-      tag = `${outTag()} · OUT OF THE COMPETITION · ${ordinal(place)}`;
-      $('btnAgain').textContent = 'NEW COMPETITION';
-    } else if (SW.comp.backOn('YOU')) {
-      // missing days: the others fly them now; you are back on the first day you can fly
-      const back = SW.comp.backOn('YOU'),
-        fromDay = simDays(back),
-        tot2 = SW.comp.totals(),
-        place = tot2.findIndex(r => r.you) + 1;
-      html += table(
-        `TOTAL AFTER DAY ${back} OF ${n} · THE OTHER PILOTS FLEW ${dayList(fromDay, back).toUpperCase()} WITHOUT YOU`,
-        tot2,
-        r => [fmtN(r.pts)]
-      );
-      tag = `${outTag()} · BACK ON DAY ${back + 1} · ${ordinal(place)} OVERALL`;
-      $('btnAgain').textContent = `FLY DAY ${back + 1}`;
-      E.setMode(mode);
+      const fromDay = simDays();
+      tag = outTag(standings(`FINAL STANDINGS · THE OTHER PILOTS FLEW ${dayList(fromDay, n).toUpperCase()} WITHOUT YOU`));
     } else {
-      tag = `DAY ${day} OF ${n} · ${ordinal(me)} OVERALL`;
-      $('btnAgain').textContent = `FLY DAY ${day + 1}`;
-      E.setMode(mode);
-    } // tomorrow's task
+      const back = SW.comp.backOn('YOU');
+      if (back) {
+        // missing days: the others fly them now; you are back on the first day you can fly
+        const fromDay = simDays(back);
+        tag = `${why()} · BACK ON DAY ${back + 1} · ${standings(
+          `TOTAL AFTER DAY ${back} OF ${n} · THE OTHER PILOTS FLEW ${dayList(fromDay, back).toUpperCase()} WITHOUT YOU`
+        )} OVERALL`;
+      } else tag = `DAY ${day} OF ${n} · ${place} OVERALL`;
+      again = `FLY DAY ${(back || day) + 1}`;
+      E.setMode(mode); // the next day's task
+    }
+    $('btnAgain').textContent = again;
   }
   el.innerHTML = html;
   el.hidden = false;
@@ -728,39 +709,23 @@ function showResult(kind, lost) {
     sub,
     partsRows = null;
   const why = `${CAUSE[crashCause] || 'Crashed'} at ${spdF(S.v)} ${spdU()}.${CRASH.damage ? ' ' + CRASH.damage : ''}`; // (what broke: src/render/crash-fx.js)
-  if (xcMode() && !ffOn()) {
-    final = SW.xc.score(S.pos, elapsed);
-    const km = SW.xc.distance(S.pos) / 1000,
-      tot = SW.xc.total / 1000;
-    tag = SW.xc.reachedGoal ? 'GOAL' : kind === 'crash' ? 'CRASHED' : 'LANDED OUT';
-    const place = xcPlace(),
-      n = SW.rivals.count(),
-      bonus = SW.xc.reachedGoal ? (n - place) * 250 : 0;
-    final += bonus;
-    if (SW.xc.reachedGoal && place === 1) tag = 'WINNER';
-    if (!SW.xc.started) sub = 'The race had not started yet. Stay up in the climb window until the start.';
-    else
-      sub = SW.xc.reachedGoal
-        ? `Made goal ${ordinal(place)} of ${n} in ${fmt(SW.xc.goalTime)} on a ${dist1(tot * 1000)} task${bonus ? `, +${bonus} placing bonus` : ''}.`
-        : `${distF(km * 1000).toFixed(1)} of ${dist1(tot * 1000)}. ${kind === 'crash' ? why : 'Landed safely.'}`;
-  } else if (ffOn()) {
-    // Lookout free flight: the flight scored on its own terms (src/sim/free-score.js)
-    if (xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.finishDay(rivalT); // the other pilots fly out the day first: placing is final
+  if (ffOn()) {
+    // free flight and cross-country: the flight scored on its own terms (src/sim/free-score.js)
+    if (xcMode() && SW.xc.task) SW.rivals.finishDay(rivalT); // the other pilots fly out the day first: placing is final
     const parts = ffParts();
     final = ffTotal();
     tag = kind === 'crash' ? 'CRASHED' : 'LANDED';
     if (xcMode()) {
-      // Lookout cross-country: free-flight points with the turnpoints on top
-      tag = SW.xc.reachedGoal ? (!SW.xc.task.solo && xcPlace() === 1 ? 'WINNER' : 'GOAL') : kind === 'crash' ? 'CRASHED' : 'LANDED OUT';
+      // cross-country: free-flight points with the turnpoints on top
+      tag = SW.xc.reachedGoal ? (xcPlace() === 1 ? 'WINNER' : 'GOAL') : kind === 'crash' ? 'CRASHED' : 'LANDED OUT';
       if (!SW.xc.started) parts.unshift(['Start', 0, 'the task had not started (climb window)']);
     }
-    const why1 =
+    sub =
       kind === 'crash'
         ? why + (FF.landPts < 0 ? '' : ' No landing points.')
         : xcMode() && !SW.xc.reachedGoal
           ? 'Landed safely, short of goal.'
           : 'Landed safely.'; // one sentence on why
-    sub = why1;
     partsRows = parts.filter(q => q[1] > 0 || /Airtime|Landing|Spot|Turnpoints|Start|Placing/.test(q[0]));
   } else {
     const timeBonus = kind === 'finish' ? Math.max(0, Math.round((E.world.timeBase - total) * 30)) : 0;
@@ -782,7 +747,7 @@ function showResult(kind, lost) {
   if (freestyle()) {
     sub = `${sub}\n${fsSummary()}`;
   } // (the swoops and tricks: src/modes/freestyle.js)
-  if (S.injured || (ffOn() && xcMode() && youInjured())) {
+  if (S.injured || (xcMode() && youInjured())) {
     final = 0;
     tag = 'INJURED';
     sub = `${why} The pilot is injured: no points for this flight.`;
@@ -805,31 +770,21 @@ function showResult(kind, lost) {
   } // your best flight's track, for the scoreboard's analysis
   if (dayTag) tag = dayTag + (isBest ? ' · NEW BEST' : ''); // (competition day)
   $('btnHighlights').hidden = !(freestyle() && hlCan()); // (the highlight reel: src/modes/highlights.js)
-  if (SW.highlights) SW.highlights.recShow(); // (SAVE REEL beside it)
+  SW.highlights.recShow(); // (SAVE REEL beside it)
   $('resTag').textContent = tag;
   $('resSub').textContent = sub;
   $('resSub').style.whiteSpace = freestyle() ? 'pre-line' : '';
   $('resTitle').textContent = $('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`; // (competition: placement-first day points; the flight points below are the secondary part)
-  {
-    // the score breakdown as a small table (free flight, cross-country, competition)
-    const esc = t => String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]),
-      pr = $('resParts');
-    pr.hidden = !partsRows;
-    pr.innerHTML = partsRows
-      ? `<table><tbody>${partsRows.map(([a, p, v]) => `<tr><td>${esc(a)}</td><td>${esc(String(v))}</td><td>${esc(fmtN(p))}</td></tr>`).join('')}</tbody></table>`
-      : '';
-    const tile = (id, on) => {
-      $(id).parentElement.hidden = !on;
-    }; // only the numbers that mean something for this flight
-    tile('resTime', true);
-    tile('resGates', racing() || xcMode());
-    tile('resTop', true);
-    tile('resLoops', racing() || freestyle());
-    tile('resRolls', racing() || freestyle());
-    tile('resBest', true);
-    $('resTimeL').textContent = racing() ? 'TIME' : 'AIRTIME';
-    $('resGatesL').textContent = racing() ? 'GATES' : 'TURNPOINTS';
-  }
+  // the score breakdown as a small table (free flight, cross-country, competition)
+  $('resParts').hidden = !partsRows;
+  $('resParts').innerHTML = partsRows
+    ? `<table><tbody>${partsRows.map(([a, p, v]) => `<tr><td>${escHtml(a)}</td><td>${escHtml(v)}</td><td>${escHtml(fmtN(p))}</td></tr>`).join('')}</tbody></table>`
+    : '';
+  // only the numbers that mean something for this flight
+  $('resGates').parentElement.hidden = !(racing() || xcMode());
+  $('resLoops').parentElement.hidden = $('resRolls').parentElement.hidden = !(racing() || freestyle());
+  $('resTimeL').textContent = racing() ? 'TIME' : 'AIRTIME';
+  $('resGatesL').textContent = racing() ? 'GATES' : 'TURNPOINTS';
   $('resTime').textContent = fmt(total);
   $('resGates').textContent = racing()
     ? `${hits}/${list.length}`
@@ -846,9 +801,10 @@ function showResult(kind, lost) {
   $('btnAgain').focus();
 }
 
-/* ---------- Menu as steps (Friends release Phase 3) ----------
-     Home (SIMULATOR / ARCADE cards) -> Site -> Flight type -> [Task, cross-country and competition only] -> Glider and wind.
-     LAUNCH only appears on the last step; picking an option on Site, Type or Task auto-advances. Settings is its own page. The pickers above are unchanged; only which one is on screen changes. */
+/* ---------- Menu as steps ----------
+     Home (USA / EUROPE cards) -> Site -> Flight type -> [Task, cross-country only] -> Glider and wind.
+     LAUNCH only appears on the last step; picking an option on Site, Type or Task moves on by itself. Settings and Competition are pages of
+     their own. The pickers above fill the pages; this part only decides which page is on screen. */
 const TYPE_HELP = {
   free: 'Fly where you like. Points for airtime, height, distance and a good landing. No gates.',
   trick: 'Loops, rolls, wingovers and low swoops score points. Show off.',
@@ -856,6 +812,12 @@ const TYPE_HELP = {
 };
 let menuPg = 'home';
 const stepList = () => ['site', 'type', ...(classes() && xcMode() ? ['task'] : []), 'gear'];
+// The step n steps on from the page shown; undefined past either end, and on a page that is no step.
+const stepFrom = n => {
+  const st = stepList(),
+    i = st.indexOf(menuPg);
+  return i < 0 ? undefined : st[i + n];
+};
 function menuPage(p) {
   menuPg = p;
   document.querySelectorAll('#menuCard .mpage').forEach(e => {
@@ -869,9 +831,9 @@ function menuSync() {
     i = st.indexOf(menuPg),
     inStep = i >= 0;
   $('stepBar').hidden = !(inStep || menuPg === 'settings' || menuPg === 'comp');
-  $('btnFly').hidden = !(inStep && i === st.length - 1);
+  $('btnFly').hidden = !(inStep && !stepFrom(1));
   $('btnCompGo').hidden = menuPg !== 'comp'; // (the competition's start sits where LAUNCH does)
-  $('btnStepNext').hidden = !inStep || i === st.length - 1; // NEXT only on a step that has one after it
+  $('btnStepNext').hidden = !stepFrom(1); // NEXT only on a step that has one after it
   if (menuPg !== 'comp') $('btnCompEnd').hidden = true; // (refreshComp shows it on the competition page while one is under way)
   $('btnStepBack').textContent = menuPg === 'settings' ? 'DONE' : 'BACK';
   $('stepDots').textContent = inStep ? `STEP ${i + 1} OF ${st.length}` : '';
@@ -885,7 +847,7 @@ function menuSync() {
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)
 }
-/* A real past flight on this device: the launch counter (since Build 400), or, for saves older than that, a best score or a competition day. */
+/* A real past flight on this device: the launch counter or, for saves older than the counter, a best score or a competition day. */
 function hasFlown() {
   if ((parseInt(store.get('flights') || '0', 10) || 0) > 0) return true;
   try {
@@ -909,9 +871,8 @@ $('menuCard').addEventListener(
       box = b.parentElement && b.parentElement.id;
     if (!(from === 'site' || from === 'type' || (from === 'task' && box === 'tasks'))) return;
     setTimeout(() => {
-      const st = stepList(),
-        i = st.indexOf(menuPg);
-      if (menuPg === from && i >= 0 && i < st.length - 1) menuPage(st[i + 1]);
+      const next = stepFrom(1);
+      if (menuPg === from && next) menuPage(next);
     }, 140);
   },
   true
@@ -923,53 +884,53 @@ $('menuCard').addEventListener(
      sends one under way back to day 1, and END (two taps, here and on the home page) removes it, so another can be started.
      compSel is the pick: w site, c class, g glider, t kind. A 14-day competition has no site of its own; w then only says which site the
      5- and 7-day rows show. */
-const COMP_SITES = SW.COMP_SITES,
-  COMP_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
-const ord = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-const compObj = (w, c, t) => SW.compOf(t, c, w);
-const compInfo = (w, c, t) => compObj(w, c, t).info();
+const COMP_SITES = SW.COMP_SITES;
+// x names a competition: w site, c class, t kind (as compSel below)
+const compObj = x => SW.compOf(x.t, x.c, x.w);
+const compInfo = x => compObj(x).info();
+const underWay = x => {
+  const i = compInfo(x);
+  return i.started && !i.done;
+};
+const className = c => (c === 'open' ? 'Open' : 'Sport');
 // Every competition the menus can show: each kind and class, and for 5 and 7 days each site.
 const compAll = () =>
   Object.keys(SW.COMP_KINDS).flatMap(t =>
     (t === 't14' ? ['both'] : COMP_SITES.filter(w => SW.worlds[w])).flatMap(w => ['sport', 'open'].map(c => ({ w, c, t })))
   );
-const compName = (w, c, t) =>
-  `${c === 'open' ? 'Open' : 'Sport'} class, ${SW.COMP_KINDS[t].name}${t === 't14' ? '' : ' at ' + (SW.worlds[w] ? SW.worlds[w].name : w)}`;
+const compName = ({ w, c, t }) =>
+  `${className(c)} class, ${SW.COMP_KINDS[t].name}${t === 't14' ? '' : ' at ' + (SW.worlds[w] ? SW.worlds[w].name : w)}`;
 const compSel = (() => {
   // the saved pick, else one under way (this site first), else this site and class, 5 days
   const s = (store.get('compSel') || '').split(':');
   const sel =
-    COMP_SITES.includes(s[0]) && COMP_GL[s[1]]
+    COMP_SITES.includes(s[0]) && CLASS_GL[s[1]]
       ? { w: s[0], c: s[1] }
       : compAll()
           .sort((a, b) => (b.w === worldKey) - (a.w === worldKey))
-          .find(x => {
-            const i = compInfo(x.w, x.c, x.t);
-            return i.started && !i.done;
-          }) || { w: COMP_SITES.includes(worldKey) ? worldKey : 'lookout', c: xcCls };
+          .find(underWay) || { w: COMP_SITES.includes(worldKey) ? worldKey : 'lookout', c: xcCls };
   if (!COMP_SITES.includes(sel.w)) sel.w = COMP_SITES.includes(worldKey) ? worldKey : 'lookout';
   sel.t = SW.COMP_KINDS[s[3]] ? s[3] : sel.t || SW.compKind;
-  sel.g = COMP_GL[sel.c].includes(s[2]) ? s[2] : COMP_GL[sel.c].includes(GL.key) ? GL.key : COMP_GL[sel.c][0];
+  sel.g = CLASS_GL[sel.c].includes(s[2]) ? s[2] : !newPilot && CLASS_GL[sel.c].includes(GL.key) ? GL.key : CLASS_GL[sel.c][0];
   return sel;
 })();
 const compSave = () => store.set('compSel', `${compSel.w}:${compSel.c}:${compSel.g}:${compSel.t}`);
-const selObj = () => compObj(compSel.w, compSel.c, compSel.t);
 function compLine(i, t) {
   if (!i.n) return 'No competition at this site for this class.';
   const missed =
     i.missed && i.missed.length
       ? ` You missed ${dayList(i.missed[0], i.missed[i.missed.length - 1])}${i.why === 'tube' ? ' for repairs' : i.why === 'injury' ? ' injured' : ''}.`
       : '';
+  const placed = i.place ? `ou placed ${ordinal(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : '',
+    fresh = ' NEW starts a new competition from day 1.';
   if (i.done && i.out)
-    return `Finished: ${i.why === 'totaled' ? 'your glider was destroyed' : 'you were injured'}, which ended your competition${i.place ? `. You placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : ''}. NEW starts a new competition from day 1.`;
-  if (i.done && missed)
-    return `Finished:${missed}${i.place ? ` You placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points.` : ''} NEW starts a new competition from day 1.`;
-  if (i.done)
-    return `Finished${i.place ? `: you placed ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points` : ''}. NEW starts a new competition from day 1.`;
+    return `Finished: ${i.why === 'totaled' ? 'your glider was destroyed' : 'you were injured'}, which ended your competition${placed && `. Y${placed}`}.${fresh}`;
+  if (i.done && missed) return `Finished:${missed}${placed && ` Y${placed}.`}${fresh}`;
+  if (i.done) return `Finished${placed && `: y${placed}`}.${fresh}`;
   if (!i.started)
     return `${i.n} days, one task a day${t === 't14' ? ': Lookout first, then Henson\u2019s Gap' : ''}. Not started yet: START flies day 1.`;
   const lead = i.place > 1 && i.lead ? ` ${i.lead[0]} leads with ${fmtN(i.lead[1])}.` : i.place === 1 ? ' You lead.' : '';
-  return `Day ${i.day} of ${i.n} flown.${missed} You are ${ord(i.place)} of ${i.of} with ${fmtN(i.pts)} points.${lead} CONTINUE flies day ${i.day + 1}.`;
+  return `Day ${i.day} of ${i.n} flown.${missed} You are ${ordinal(i.place)} of ${i.of} with ${fmtN(i.pts)} points.${lead} CONTINUE flies day ${i.day + 1}.`;
 }
 const compShort = x => (x.started && !x.done ? `day ${x.day + 1} of ${x.n} next` : x.done ? 'finished' : `${x.n} days`);
 function compHowText() {
@@ -987,147 +948,85 @@ function compHowText() {
     .map(t => `<li>${t}</li>`)
     .join('');
 }
-/* END COMP: two taps (the first arms it for 3 s and the button says so), as RESTART does. Ends the competition picked on this page, or
-     on the home page the one its red button continues. The home page then offers the next one under way, if any. */
-let compArm = 0,
-  endArm = { home: 0, page: 0 };
-function armEnd(where, onEnd) {
-  if (endArm[where] > performance.now()) {
-    endArm[where] = 0;
-    onEnd();
-    return;
-  }
-  endArm[where] = performance.now() + 3000;
-  refreshComp();
-  setTimeout(() => {
-    if (endArm[where] && endArm[where] <= performance.now()) {
-      endArm[where] = 0;
-      refreshComp();
-    }
-  }, 3100);
-}
+/* The two-tap buttons: RESTART, and END on this page (endArm.page) or beside the home page's red button (endArm.home). END ends the
+     competition picked here, or the one the red button continues; the home page then offers the next one under way, if any. */
+const compArm = twoTaps(refreshComp, () => menuPg === 'comp'),
+  endArm = { home: twoTaps(refreshComp), page: twoTaps(refreshComp) };
 function endComp(x) {
-  compObj(x.w, x.c, x.t).end();
-  if (isComp()) {
-    E.setMode(mode);
-    resetRun();
-  }
-  refreshMenu();
-  drawModes();
-  showFlash('COMPETITION ENDED', false);
-  refreshComp();
+  compObj(x).end();
+  compChanged('COMPETITION ENDED');
 }
-const endLabel = where => (endArm[where] > performance.now() ? 'TAP AGAIN' : 'END');
+// Show or hide an END button, with the words for its first or second tap.
+function drawEnd(btn, arm, show) {
+  btn.hidden = !show;
+  btn.textContent = arm.armed() ? 'TAP AGAIN' : 'END';
+  btn.setAttribute('aria-label', arm.armed() ? 'Tap again to end this competition' : 'End this competition');
+}
+// One row of options on the competition page. field: the part of compSel it sets (w, c, g or t). The other rows depend on all but the glider.
+function compRow(id, attr, field, items) {
+  radioGroup($(id), items, attr, compSel[field], k => {
+    compSel[field] = k;
+    compSave();
+    if (field !== 'g') refreshComp();
+  });
+}
 function refreshComp() {
   const t = compSel.t,
-    i = compInfo(compSel.w, compSel.c, t);
-  if (!COMP_GL[compSel.c].includes(compSel.g)) compSel.g = COMP_GL[compSel.c][0];
-  radioGroup(
-    $('compKind'),
-    Object.entries(SW.COMP_KINDS).map(([k, d]) => {
-      const x = compInfo(compSel.w, compSel.c, k);
-      return { key: k, name: d.name, sub: x.started ? compShort(x) : d.sub };
-    }),
+    i = compInfo(compSel);
+  if (!CLASS_GL[compSel.c].includes(compSel.g)) compSel.g = CLASS_GL[compSel.c][0];
+  compRow(
+    'compKind',
     'ckind',
-    t,
-    k => {
-      compSel.t = k;
-      compSave();
-      refreshComp();
-    }
+    't',
+    Object.entries(SW.COMP_KINDS).map(([k, d]) => {
+      const x = compInfo({ ...compSel, t: k });
+      return { key: k, name: d.name, sub: x.started ? compShort(x) : d.sub };
+    })
   );
-  radioGroup(
-    $('compCls'),
-    ['sport', 'open'].map(c => ({ key: c, name: c === 'open' ? 'Open class' : 'Sport class', sub: compShort(compInfo(compSel.w, c, t)) })),
+  compRow(
+    'compCls',
     'ccls',
-    compSel.c,
-    k => {
-      compSel.c = k;
-      compSave();
-      refreshComp();
-    }
+    'c',
+    ['sport', 'open'].map(c => ({ key: c, name: `${className(c)} class`, sub: compShort(compInfo({ ...compSel, c })) }))
   );
   $('compSiteRow').hidden = t === 't14'; // (14 days: both sites, in order)
-  radioGroup(
-    $('compSite'),
-    COMP_SITES.filter(w => SW.worlds[w]).map(w => ({ key: w, name: SW.worlds[w].name, sub: compShort(compInfo(w, compSel.c, t)) })),
+  compRow(
+    'compSite',
     'csite',
-    compSel.w,
-    k => {
-      compSel.w = k;
-      compSave();
-      refreshComp();
-    }
+    'w',
+    COMP_SITES.filter(w => SW.worlds[w]).map(w => ({ key: w, name: SW.worlds[w].name, sub: compShort(compInfo({ ...compSel, w })) }))
   );
-  radioGroup(
-    $('compGl'),
-    COMP_GL[compSel.c].map(k => ({ key: k, name: GLIDERS[k].name, sub: GLIDERS[k].sub })),
+  compRow(
+    'compGl',
     'cgl',
-    compSel.g,
-    k => {
-      compSel.g = k;
-      compSave();
-    }
+    'g',
+    CLASS_GL[compSel.c].map(k => ({ key: k, name: GLIDERS[k].name, sub: GLIDERS[k].sub }))
   );
-  $('compHead').textContent = compName(compSel.w, compSel.c, t);
+  $('compHead').textContent = compName(compSel);
   $('compState').textContent = compLine(i, t);
-  {
-    const [label, aria] = !i.started
-      ? ['START', 'Start the competition, day 1']
-      : i.done
-        ? ['NEW', 'Start a new competition, day 1']
-        : ['CONTINUE', `Continue the competition, day ${i.day + 1}`];
-    $('btnCompGo').textContent = label;
-    $('btnCompGo').setAttribute('aria-label', aria);
-  } // (short labels so it fits the bottom bar; the box above says what it does)
+  // (short labels so it fits the bottom bar; the box above says what it does)
+  const [label, aria] = !i.started
+    ? ['START', 'Start the competition, day 1']
+    : i.done
+      ? ['NEW', 'Start a new competition, day 1']
+      : ['CONTINUE', `Continue the competition, day ${i.day + 1}`];
+  $('btnCompGo').textContent = label;
+  $('btnCompGo').setAttribute('aria-label', aria);
   $('btnCompGo').disabled = !i.n;
   const under = i.started && !i.done;
-  $('btnCompEnd').hidden = !under || menuPg !== 'comp';
-  $('btnCompEnd').textContent = endLabel('page');
-  $('btnCompEnd').setAttribute(
-    'aria-label',
-    endArm.page > performance.now() ? 'Tap again to end this competition' : 'End this competition'
-  );
-  const others = compAll()
-    .filter(x => !(x.w === (t === 't14' ? 'both' : compSel.w) && x.c === compSel.c && x.t === t))
-    .filter(x => {
-      const j = compInfo(x.w, x.c, x.t);
-      return j.started && !j.done;
-    });
+  drawEnd($('btnCompEnd'), endArm.page, under && menuPg === 'comp');
+  const others = compAll().filter(x => !(x.w === (t === 't14' ? 'both' : compSel.w) && x.c === compSel.c && x.t === t) && underWay(x));
   $('compOthers').textContent = others.length
-    ? 'Also under way: ' + others.map(x => `${compName(x.w, x.c, x.t)}, day ${compInfo(x.w, x.c, x.t).day + 1} next`).join('; ') + '.'
+    ? 'Also under way: ' + others.map(x => `${compName(x)}, day ${compInfo(x).day + 1} next`).join('; ') + '.'
     : '';
-  const rr = $('compRestartRow');
-  rr.innerHTML = '';
-  if (under) {
-    const b = document.createElement('button');
-    b.className = 'opt';
-    b.id = 'btnCompRestart2';
-    b.innerHTML = `<span class="opt-t">${compArm > performance.now() ? 'TAP AGAIN TO RESTART' : 'Restart this competition'}</span><span class="opt-s">back to day 1, totals cleared</span>`;
-    b.addEventListener('click', () => {
-      if (compArm > performance.now()) {
-        compArm = 0;
+  $('compRestartRow').innerHTML = '';
+  if (under)
+    $('compRestartRow').append(
+      restartButton('btnCompRestart2', 'Restart this competition', compArm, () => {
         compSetup();
         SW.comp.reset();
-        E.setMode(mode);
-        resetRun();
-        refreshMenu();
-        drawModes();
-        showFlash('COMPETITION RESTARTED', false);
-        refreshComp();
-        return;
-      }
-      compArm = performance.now() + 3000;
-      refreshComp();
-      setTimeout(() => {
-        if (compArm && compArm <= performance.now()) {
-          compArm = 0;
-          if (menuPg === 'comp') refreshComp();
-        }
-      }, 3100);
-    });
-    rr.append(b);
-  }
+      })
+    );
   $('compHow').innerHTML = compHowText();
   compHome();
 }
@@ -1135,38 +1034,29 @@ function refreshComp() {
      Its line names the one it opens: the one under way flown last (comp.last, saved when a day is recorded), else this site's first.
      END beside it ends that one (two taps). */
 function compUnderway() {
-  const all = compAll().filter(x => {
-    const i = compInfo(x.w, x.c, x.t);
-    return i.started && !i.done;
-  });
+  const all = compAll().filter(underWay);
   const L = SW.compLast(),
     last = L ? all.find(x => x.t === L.kind && x.w === L.site && x.c === L.cls) : null;
   return last || all.find(x => x.w === worldKey) || all[0] || null;
 }
 function compHome() {
-  const u = compUnderway(),
-    t = $('btnComp').querySelector('.flyT');
-  if (t) t.textContent = u ? 'CONTINUE COMP' : 'COMPETITION';
+  const u = compUnderway();
+  $('btnComp').querySelector('.flyT').textContent = u ? 'CONTINUE COMP' : 'COMPETITION';
   if (u) {
-    const i = compInfo(u.w, u.c, u.t),
-      where = u.t === 't14' ? SW.worlds[compObj(u.w, u.c, u.t).taskWorld()].name : SW.worlds[u.w].name;
-    $('compSub').textContent = `${u.c === 'open' ? 'Open' : 'Sport'}, ${where}: day ${i.day + 1} of ${i.n}`;
-  } else $('compSub').textContent = 'a task a day, points add up';
-  $('btnComp').setAttribute(
-    'aria-label',
-    u ? `Continue competition: ${compName(u.w, u.c, u.t)}, day ${compInfo(u.w, u.c, u.t).day + 1}` : 'Competition'
-  );
-  $('btnCompEndHome').hidden = !u;
-  $('btnCompEndHome').textContent = endLabel('home');
-  $('btnCompEndHome').setAttribute(
-    'aria-label',
-    endArm.home > performance.now() ? 'Tap again to end this competition' : 'End this competition'
-  );
+    const i = compInfo(u),
+      site = SW.worlds[u.t === 't14' ? compObj(u).taskWorld() : u.w].name;
+    $('compSub').textContent = `${className(u.c)}, ${site}: day ${i.day + 1} of ${i.n}`;
+    $('btnComp').setAttribute('aria-label', `Continue competition: ${compName(u)}, day ${i.day + 1}`);
+  } else {
+    $('compSub').textContent = 'a task a day, points add up';
+    $('btnComp').setAttribute('aria-label', 'Competition');
+  }
+  drawEnd($('btnCompEndHome'), endArm.home, !!u);
 }
 // Set the game up for the picked competition: its kind, its next day's site (a 14-day one changes site after day 7), class and glider.
 function compSetup() {
   SW.compKind = compSel.t;
-  const w = compSel.t === 't14' ? selObj().nextWorld() : compSel.w;
+  const w = compSel.t === 't14' ? compObj(compSel).nextWorld() : compSel.w;
   if (worldKey !== w) switchWorld(w);
   pickMode(compSel.c === 'open' ? 'comp' : 'comps');
   if (gliderOK(compSel.g) && GL.key !== compSel.g) {
@@ -1191,12 +1081,10 @@ $('btnCompGo').addEventListener('click', () => {
   requestWake();
   perm.then(() => ensureWorld(beginCountdown));
 });
-$('btnCompEnd').addEventListener('click', () =>
-  armEnd('page', () => endComp({ w: compSel.t === 't14' ? 'both' : compSel.w, c: compSel.c, t: compSel.t }))
-);
+$('btnCompEnd').addEventListener('click', () => endArm.page.tap(() => endComp(compSel)));
 $('btnCompEndHome').addEventListener('click', () => {
   const u = compUnderway();
-  if (u) armEnd('home', () => endComp(u));
+  if (u) endArm.home.tap(() => endComp(u));
 });
 $('btnComp').addEventListener('click', () => {
   const u = compUnderway();
@@ -1204,7 +1092,7 @@ $('btnComp').addEventListener('click', () => {
     if (u.w !== 'both') compSel.w = u.w;
     compSel.c = u.c;
     compSel.t = u.t;
-    compSel.g = COMP_GL[u.c].includes(compSel.g) ? compSel.g : COMP_GL[u.c].includes(GL.key) ? GL.key : COMP_GL[u.c][0];
+    compSel.g = CLASS_GL[u.c].includes(compSel.g) ? compSel.g : CLASS_GL[u.c].includes(GL.key) ? GL.key : CLASS_GL[u.c][0];
     compSave();
   }
   refreshComp();
@@ -1218,20 +1106,11 @@ $('btnSim').addEventListener('click', () => {
 }); // (custom flight: competitions live on their own page now)
 $('btnFlyLast').addEventListener('click', () => $('btnFly').click());
 $('btnSettings').addEventListener('click', () => menuPage('settings'));
-$('btnHudMenu').addEventListener('click', () => {
-  drawHudOpts();
-  menu.hidden = true;
-  $('hudSet').hidden = false;
-});
-$('btnStepBack').addEventListener('click', () => {
-  const st = stepList(),
-    i = st.indexOf(menuPg);
-  menuPage(i > 0 ? st[i - 1] : 'home');
-});
+$('btnHudMenu').addEventListener('click', () => openHudSet(menu));
+$('btnStepBack').addEventListener('click', () => menuPage(stepFrom(-1) || 'home'));
 $('btnStepNext').addEventListener('click', () => {
-  const st = stepList(),
-    i = st.indexOf(menuPg);
-  if (i >= 0 && i < st.length - 1) menuPage(st[i + 1]);
+  const next = stepFrom(1);
+  if (next) menuPage(next);
 });
 document.title = 'Sink or Soar';
 menuSync();

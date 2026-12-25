@@ -9,8 +9,7 @@
 const hud = $('hud'),
   flash = $('flash');
 let flashTO = 0;
-// Pop-ups that only chatter ("remove as many pop ups as you can"): status lines with nothing to act on are dropped here, so no
-// caller needs changing. Kept: points, gates, turnpoints, goal, misses, warnings, crash damage, landing grade and errors.
+// Pop-ups that only chatter: status lines with nothing to act on are dropped here, so no caller needs to know. Shown: points, gates, turnpoints, goal, misses, warnings, crash damage, landing grade and errors.
 const QUIET_FLASH = /^(GO!|AIRBORNE|CLIFF DIVE!|RECOVERED|LEVEL SET|HELMET CAM|CHASE CAM|FREE CAMERA|WATCHING |BOOST$)/;
 function showFlash(text, kind) {
   if (QUIET_FLASH.test(String(text))) return;
@@ -21,27 +20,18 @@ function showFlash(text, kind) {
   clearTimeout(flashTO);
   flashTO = setTimeout(() => flash.classList.remove('show'), 1300);
 }
-const rivalNews = ev =>
-  ev.type === 'injured'
-    ? `${ev.name} CRASHED · INJURED`
-    : ev.type === 'whack'
-      ? `${ev.name} WHACKED`
-      : ev.type === 'out'
-        ? `${ev.name} LANDED OUT`
-        : `${ev.name} MADE GOAL`; // (the other pilots' news, src/modes/rivals.js)
+const whackEl = $('whack');
 function showWhack(text) {
-  const w = $('whack');
-  if (!w) return;
-  w.textContent = text || 'WHACK!';
-  w.classList.remove('show');
-  void w.offsetWidth;
-  w.classList.add('show');
+  whackEl.textContent = text || 'WHACK!';
+  whackEl.classList.remove('show');
+  void whackEl.offsetWidth; // (makes the browser start the animation again)
+  whackEl.classList.add('show');
 }
+// Once it has played, or a new run starts: otherwise showing the HUD again replays it.
 function clearWhack() {
-  const w = $('whack');
-  if (w) w.classList.remove('show');
-} // (once it has played, or a new run starts: otherwise showing the HUD again replays it)
-if ($('whack')) $('whack').addEventListener('animationend', clearWhack);
+  whackEl.classList.remove('show');
+}
+whackEl.addEventListener('animationend', clearWhack);
 function vibrate(p) {
   try {
     if (navigator.vibrate) navigator.vibrate(p);
@@ -85,11 +75,8 @@ function updatePip() {
   const list = gates();
   if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
   else if (state === 'flying' && xcMode() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
-  if (!target) {
-    pip.hidden = true;
-    return;
-  }
-  pip.hidden = false;
+  pip.hidden = !target;
+  if (!target) return;
   placeMarker(pip, pipA, target);
   pipD.textContent = tp
     ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - tp.r) / 1000).toFixed(1)} km`
@@ -103,7 +90,6 @@ const el = {
   alt: $('alt'),
   gate: $('gateC'),
   stall: $('stall'),
-  hint: $('hint'),
   combo: $('combo'),
   comboLab: $('comboLab'),
   comboPts: $('comboPts'),
@@ -175,17 +161,12 @@ function updateHUD(dt) {
       : nextGate >= list.length
         ? 'FINISH'
         : `GATE ${nextGate + 1}/${list.length}`;
-  el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn()); // (only the full stall: no NEAR STALL warning)
-  if (!el.stall.hidden) {
-    el.stall.textContent = 'STALL';
-    el.stall.style.background = '';
-    el.stall.style.animationPlayState = '';
-  }
+  updateStallAndDanger();
   const flying = state === 'flying',
     c = flying ? clamp(1 - S.prox / ZONE, 0, 1) * clearOfLaunch() : 0;
   if (ffOn()) {
     el.score.textContent = fmtN(ffTotal());
-    el.comboLab.textContent = `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${dist1(FF.dist)} · OUT ${dist1(FF.far)}`;
+    el.comboLab.textContent = `${ffSummary()} · OUT ${dist1(FF.far)}`;
     el.comboPts.textContent = FF.tris.length ? `△ ${FF.tris.length}` : '';
     el.comboFill.style.width = '0%';
     el.combo.classList.remove('hot');
@@ -203,31 +184,27 @@ function updateHUD(dt) {
     el.comboFill.style.width = `${c * 100}%`;
     el.combo.classList.toggle('hot', flying && S.prox < HOT && clearOfLaunch() >= 1);
   }
-  el.danger.style.opacity = flying ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0;
   pulse += dt * 5;
   if (!racing()) return;
   list.forEach((g, i) => {
     const sc = i === nextGate ? 1 + Math.sin(pulse) * 0.05 : 1;
-    if (g.state === 'hit') {
-      g.mat.color.setHex(0x1fa35a);
-      g.mat.opacity = 0.4;
-    } else if (g.state === 'miss') {
-      g.mat.color.setHex(0x777777);
-      g.mat.opacity = 0.3;
-    } else if (i === nextGate) {
-      g.mat.color.setHex(g.last ? 0xffffff : 0xffc21a);
-      g.mat.opacity = 1;
-    } else {
-      g.mat.color.setHex(0xe2231a);
-      g.mat.opacity = 0.9;
-    }
+    const [color, opacity] =
+      g.state === 'hit'
+        ? [0x1fa35a, 0.4]
+        : g.state === 'miss'
+          ? [0x777777, 0.3]
+          : i === nextGate
+            ? [g.last ? 0xffffff : 0xffc21a, 1]
+            : [0xe2231a, 0.9];
+    g.mat.color.setHex(color);
+    g.mat.opacity = opacity;
     if (g.type === 'ring') g.meshes[0].scale.setScalar(sc);
     else for (const m of g.meshes) m.scale.set(3 * sc, 3.4 * sc, 1);
   });
   updatePip();
 }
 
-/* Glide box ("a hud icon showing both current l/d and l/d to next task"). L/D now = ground covered / height lost,
+/* Glide box: the glide ratio (L/D) now and the one needed to reach the next task point. L/D now = ground covered / height lost,
      both measured over the last 15 s like a flight computer (an instant value jumps around with every bump). Needed L/D = distance to the edge of
      the next turnpoint's cylinder / height above the ground there; on other flights the target is the landing field. Green when your
      current glide makes it, amber when it is close (within 15%), red when it doesn't. */
@@ -275,73 +252,45 @@ function updateGlideBox(dt) {
 }
 
 function xcHud() {
-  const tp = SW.xc.target(),
-    c = S.climb;
-  const solo = ffOn(); // Lookout: points, no rivals
-  el.score.textContent = solo ? fmtN(ffTotal()) : dist1(SW.xc.distance(S.pos));
-  if (!SW.xc.started) {
-    const left = Math.max(0, SW.xc.START_T - elapsed),
+  const X = SW.xc,
+    tp = X.target(),
+    pilots = SW.rivals.count();
+  el.score.textContent = fmtN(ffTotal());
+  if (!X.started) {
+    const left = Math.max(0, X.START_T - elapsed),
       m = Math.floor(left / 60),
       sec = Math.ceil(left - m * 60);
     el.gate.textContent = `START IN ${sec === 60 ? m + 1 : m}:${String(sec % 60).padStart(2, '0')} · CLIMB!`;
-    el.time.textContent = solo
-      ? SW.xc.task.solo
-        ? 'PRE-START · GET HIGH'
-        : `PRE-START · ${SW.rivals.count()} PILOTS · GET HIGH`
-      : `PRE-START · ${SW.rivals.count()} PILOTS`;
+    el.time.textContent = `PRE-START · ${pilots} PILOTS · GET HIGH`;
     lastPlace = 0;
-    return solo ? soloXcHud() : finishXcHud(c);
-  }
-  if (solo) {
-    el.time.textContent = `TIME ${fmt(SW.xc.raceTime(elapsed))} · ${(SW.xc.distance(S.pos) / 1000).toFixed(1)} KM`;
-    if (!SW.xc.task.solo) {
-      // Lookout with the other pilots: your place too
-      const place = xcPlace();
-      el.time.textContent += ` · ${ordinal(place)}/${SW.rivals.count()}`;
-      if (state === 'flying') {
-        SW.rivals.events.shift();
-        lastPlace = place;
-      } // (other pilots' news and place changes no longer pop up, 2026-12-21: your place is in the time line)
+  } else {
+    const place = xcPlace();
+    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${(X.distance(S.pos) / 1000).toFixed(1)} KM · ${ordinal(place)}/${pilots}`;
+    if (state === 'flying') {
+      SW.rivals.events.shift(); // (the other pilots' news is not shown: your place is in the time line)
+      lastPlace = place;
     }
-    el.gate.textContent = SW.xc.reachedGoal
+    el.gate.textContent = X.reachedGoal
       ? 'GOAL ✓  LAND IT'
       : tp
-        ? `${tp.isGoal ? 'GOAL' : `TP ${SW.xc.next + 1}/${SW.xc.points.length - 1}`} · ${tp.name}`
+        ? `${tp.isGoal ? 'GOAL' : `TP ${X.next + 1}/${X.points.length - 1}`} · ${tp.name}`
         : 'CROSS-COUNTRY';
-    return soloXcHud();
   }
-  const place = xcPlace();
-  el.time.textContent = `TIME ${fmt(SW.xc.raceTime(elapsed))} · ${ordinal(place)} OF ${SW.rivals.count()}`;
-  if (state === 'flying') {
-    SW.rivals.events.shift();
-    lastPlace = place; // (no pop-ups for other pilots' news or place changes, 2026-12-21)
-  }
-  el.gate.textContent = SW.xc.reachedGoal
-    ? 'GOAL ✓  LAND IT'
-    : tp
-      ? `${tp.isGoal ? 'GOAL' : `TP ${SW.xc.next + 1}/${SW.xc.points.length - 1}`} · ${tp.name}`
-      : 'CROSS-COUNTRY';
-  finishXcHud(c);
-}
-// Lookout cross-country: the bottom bar shows the free-flight summary like free flight; the Lookout vario on the left is the only vario.
-function soloXcHud() {
-  el.comboLab.textContent = `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${dist1(FF.dist)} · TP ${FF.tps}${FF.goal ? ' · GOAL' : ''}`;
+  // the bottom bar shows the flight so far, as in free flight; the vario on the left is the only vario
+  el.comboLab.textContent = `${ffSummary()} · TP ${FF.tps}${FF.goal ? ' · GOAL' : ''}`;
   el.comboPts.textContent = '';
   el.comboFill.style.width = '0%';
-  el.combo.classList.remove('hot', 'lift');
-  el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn());
-  el.danger.style.opacity = state === 'flying' ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0; // (never on the ramp or just off it)
+  el.combo.classList.remove('hot');
+  updateStallAndDanger();
   updatePip();
 }
-function finishXcHud(c) {
-  el.comboLab.textContent = c > 0.2 ? 'CLIMBING' : c < -2.5 ? 'SINKING' : 'VARIO';
-  el.comboPts.textContent = `${c >= 0 ? '+' : '−'}${vzS(Math.abs(c))}`;
-  el.comboFill.style.width = `${clamp(c / 5, 0, 1) * 100}%`;
-  el.combo.classList.remove('hot');
-  el.combo.classList.toggle('lift', c > 0.2);
-  el.stall.hidden = !(S.stalled && state === 'flying' && !quietWarn());
-  el.danger.style.opacity = state === 'flying' ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0; // (never on the ramp or just off it)
-  updatePip();
+// Time in the air, height gained and distance, for the bottom bar.
+const ffSummary = () => `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.round(lenF(FF.gain))} ${lenU()} · ${dist1(FF.dist)}`;
+// The STALL warning (a full stall only) and the red screen edge near terrain (never on the ramp or just off it).
+function updateStallAndDanger() {
+  const flying = state === 'flying';
+  el.stall.hidden = !(S.stalled && flying && !quietWarn());
+  el.danger.style.opacity = flying ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0;
 }
 
 /* ---------- Sun glare ---------- */
@@ -359,7 +308,8 @@ function updateGlare(dt) {
     glareT = 0.15;
     glareVis = facing > 0.6 ? clamp(E.sunVis(camera.position.x, camera.position.y, camera.position.z), 0, 1) : 0;
   }
-  const op = U.smooth(0.72, 0.97, facing) * glareVis;
+  // (Max draws the sun's glare itself, in the picture: render/ultra/lens.js)
+  const op = SW.ultra && SW.ultra.max ? 0 : U.smooth(0.72, 0.97, facing) * glareVis;
   glare.style.opacity = op.toFixed(3);
   if (op < 0.01) return;
   sunP.copy(camera.position).addScaledVector(SUN_DIR, 1000).project(camera);
@@ -387,16 +337,13 @@ const HUD_OPTS = [
   ['pip', 'Gate / turnpoint pointer', true],
   ['speedBar', 'Sim speed buttons', true],
   ['flash', 'Pop-up messages', true]
-]; // (the Tips toggle went with the start-of-flight tips, 2026-12-21)
+];
 const hudShown = (id, def) => {
   const v = store.get('hud.' + id);
   return v === null ? def : v === '1';
 };
 function applyHud() {
-  for (const [id, , def] of HUD_OPTS) {
-    const e = $(id);
-    if (e) e.classList.toggle('hudOff', !hudShown(id, def));
-  }
+  for (const [id, , def] of HUD_OPTS) $(id).classList.toggle('hudOff', !hudShown(id, def));
 }
 function drawHudOpts() {
   const box = $('hudOpts');
@@ -415,11 +362,13 @@ function drawHudOpts() {
     box.append(l);
   }
 }
-$('btnHud').addEventListener('click', () => {
+// Open HUD SETTINGS from the pause menu or the settings page (fromCard: the overlay to hide meanwhile).
+function openHudSet(fromCard) {
   drawHudOpts();
-  $('pauseMenu').hidden = true;
+  fromCard.hidden = true;
   $('hudSet').hidden = false;
-});
+}
+$('btnHud').addEventListener('click', () => openHudSet($('pauseMenu')));
 $('btnHudBack').addEventListener('click', () => {
   $('hudSet').hidden = true;
   if (state === 'paused') $('pauseMenu').hidden = false;

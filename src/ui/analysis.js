@@ -1,4 +1,4 @@
-/* Post-flight analysis ("a SeeYou style post flight analysis, with a 3D view of your flight and a timeline").
+/* Post-flight analysis, in the style of SeeYou: a 3D view of your flight and a timeline.
    The flight is logged once a second of sim time (flogStep, called by the main loop while flying). From the result screen, ANALYSIS opens
    a full-screen view: the track drawn in 3D over the world, coloured by climb and sink, with its shadow on the ground and thin drop lines;
    drag to orbit, wheel or pinch to zoom. Along the bottom a timeline of altitude (ground under it), speed and vario: tap or drag it to move
@@ -14,10 +14,7 @@
 const FLOG = { pts: [], acc: 0, tps: [], lastNext: 0, task: null };
 function flogReset() {
   FLOG.pts.length = 0;
-  FLOG.acc = 1;
-  FLOG.tps = [];
-  FLOG.lastNext = 0;
-  FLOG.task = null;
+  Object.assign(FLOG, { acc: 1, tps: [], lastNext: 0, task: null });
 }
 function flogPush() {
   const p = FLOG.pts,
@@ -34,21 +31,29 @@ function flogStep(dt) {
     FLOG.acc = 0;
     flogPush();
   }
-  if (xcMode() && SW.xc.task) FLOG.task = SW.xc.task.name;
-  if (xcMode() && SW.xc.task && SW.xc.next !== FLOG.lastNext) {
+  if (!xcMode()) return;
+  const X = SW.xc;
+  if (X.task) FLOG.task = X.task.name;
+  if (X.task && X.next !== FLOG.lastNext) {
     // a turnpoint reached
-    const p = SW.xc.points[FLOG.lastNext];
+    const p = X.points[FLOG.lastNext];
     if (p) FLOG.tps.push({ t: elapsed, name: p.name });
-    FLOG.lastNext = SW.xc.next;
+    FLOG.lastNext = X.next;
     flogPush();
   }
-  if (xcMode() && SW.xc.reachedGoal && !FLOG.tps.some(q => q.goal)) {
-    const p = SW.xc.points[SW.xc.points.length - 1];
+  if (X.reachedGoal && !FLOG.tps.some(q => q.goal)) {
+    const p = X.points[X.points.length - 1];
     FLOG.tps.push({ t: elapsed, name: p ? p.name : 'GOAL', goal: true });
   }
 }
 
 /* ---------- Analysis of the log ---------- */
+// An angle (rad) brought into -PI..PI.
+function wrapPi(d) {
+  while (d > Math.PI) d -= 2 * Math.PI;
+  while (d < -Math.PI) d += 2 * Math.PI;
+  return d;
+}
 function analyse(P = FLOG.pts) {
   // P: your log, or a pilot's track made into the same points (pilotPts)
   const A = { thermals: [], glides: [] };
@@ -56,10 +61,7 @@ function analyse(P = FLOG.pts) {
   // turn rate (rad/s), smoothed over ~8 s: circling when it stays above ~7 deg/s
   const tr = P.map((q, i) => {
     if (!i) return 0;
-    let d = q.hd - P[i - 1].hd;
-    while (d > Math.PI) d -= 2 * Math.PI;
-    while (d < -Math.PI) d += 2 * Math.PI;
-    return d / Math.max(0.2, q.t - P[i - 1].t);
+    return wrapPi(q.hd - P[i - 1].hd) / Math.max(0.2, q.t - P[i - 1].t);
   });
   const circ = P.map((q, i) => {
     let a = 0,
@@ -79,21 +81,12 @@ function analyse(P = FLOG.pts) {
       b = P[j],
       dur = b.t - a.t;
     if (c && dur >= 20) A.circT = (A.circT || 0) + dur;
-    if (c && dur >= 20 && b.y > a.y)
-      A.thermals.push({
-        i0: i,
-        i1: j,
-        t0: a.t,
-        dur,
-        gain: b.y - a.y,
-        climb: (b.y - a.y) / dur,
-        top: Math.max(...P.slice(i, j + 1).map(q => q.y))
-      });
+    if (c && dur >= 20 && b.y > a.y) A.thermals.push({ t0: a.t, dur, gain: b.y - a.y, climb: (b.y - a.y) / dur });
     else if (!c && dur >= 30) {
       let d = 0;
       for (let k = i + 1; k <= j; k++) d += Math.hypot(P[k].x - P[k - 1].x, P[k].z - P[k - 1].z);
       const loss = a.y - b.y;
-      A.glides.push({ i0: i, i1: j, t0: a.t, dur, dist: d, loss, ld: loss > 1 ? d / loss : Infinity, v: d / dur });
+      A.glides.push({ t0: a.t, dist: d, loss, ld: loss > 1 ? d / loss : Infinity, v: d / dur });
     }
     i = j + 1;
   }
@@ -132,21 +125,19 @@ function analyse(P = FLOG.pts) {
     worst,
     avgV: dist / Math.max(1, l.t - f.t)
   });
-  const tc = A.thermals.reduce((s, q) => s + q.dur, 0),
-    tg = A.thermals.reduce((s, q) => s + Math.max(0, q.gain), 0);
+  const total = (list, f) => list.reduce((s, q) => s + f(q), 0);
+  const tc = total(A.thermals, q => q.dur),
+    loss = total(A.glides, q => q.loss);
   A.circPct = A.dur > 0 ? (A.circT || 0) / A.dur : 0;
-  A.thGain = tg;
-  A.thClimb = tc > 0 ? A.thermals.reduce((s, q) => s + q.gain, 0) / tc : 0;
-  const gd = A.glides.reduce((s, q) => s + q.dist, 0),
-    gl = A.glides.reduce((s, q) => s + q.loss, 0);
-  A.glideLD = gl > 1 ? gd / gl : Infinity;
+  A.thGain = total(A.thermals, q => Math.max(0, q.gain));
+  A.thClimb = tc > 0 ? total(A.thermals, q => q.gain) / tc : 0;
+  A.glideLD = loss > 1 ? total(A.glides, q => q.dist) / loss : Infinity;
   return A;
 }
 
 /* ---------- Units ---------- */
 const fAlt = m => `${fmtN(Math.round(lenF(m)))} ${lenU()}`,
   fV = v => `${spdF(v)} ${spdU()}`;
-const fVz = w => (imperial ? `${Math.round(w * 196.85)} fpm` : `${w.toFixed(1)} m/s`);
 const fDist = m => (imperial ? `${(m / 1609.34).toFixed(1)} mi` : `${(m / 1000).toFixed(1)} km`);
 const fT = s => {
   s = Math.max(0, Math.round(s));
@@ -159,15 +150,17 @@ const fLD = x => (isFinite(x) ? `${x.toFixed(1)}:1` : 'level');
 
 /* ---------- Colours: SeeYou-like climb / sink scale ---------- */
 const _c = new THREE.Color();
+const cssHex = col => '#' + col.toString(16).padStart(6, '0'); // 0xff4fd8 -> '#ff4fd8'
+// m/s and colour: strong sink blue, sink cyan, level white, climb yellow, strong climb red
+const VZ_STOPS = [
+  [-3, 0x2244ff],
+  [-1.2, 0x33ccff],
+  [0, 0xf2f2f2],
+  [1.2, 0xffd400],
+  [3, 0xff2a00]
+];
 function vzColor(w, out) {
-  // strong sink blue, sink cyan, level white, climb yellow, strong climb red
-  const stops = [
-    [-3, 0x2244ff],
-    [-1.2, 0x33ccff],
-    [0, 0xf2f2f2],
-    [1.2, 0xffd400],
-    [3, 0xff2a00]
-  ];
+  const stops = VZ_STOPS;
   if (w <= stops[0][0]) return out.setHex(stops[0][1]);
   for (let k = 1; k < stops.length; k++)
     if (w <= stops[k][0]) {
@@ -181,7 +174,8 @@ function vzColor(w, out) {
 /* ---------- The analysis screen ---------- */
 const AN = {
   on: false,
-  prev: null,
+  prev: null, // the game state to go back to on CLOSE
+  riv: [], // the other pilots' lines (buildRivals)
   grp: null,
   marker: null,
   drop: null,
@@ -200,95 +194,76 @@ const AN = {
 const anEl = $('anal'),
   anCv = $('analGraph'),
   anView = $('analView');
+// A geometry from flat lists of numbers: x, y, z a corner, and r, g, b a corner when col is given.
+function geoOf(pos, col) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  if (col) g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  return g;
+}
+// Add a line, mesh or marker to grp, drawn wherever the camera looks (the tracks are far larger than one view).
+function addTo(grp, obj, renderOrder = 0) {
+  obj.frustumCulled = false;
+  obj.renderOrder = renderOrder; // (higher: drawn later, over the others)
+  grp.add(obj);
+  return obj;
+}
+// Fill AN.grp with your track and what goes with it. AN.L lists the parts the LAYERS panel can switch, by its key in LAY.
 function buildTrack() {
   const P = FLOG.pts,
     grp = new THREE.Group(),
     pos = [],
     col = [],
-    sp = [],
-    dp = [];
-  for (const q of P) {
-    pos.push(q.x, q.y, q.z);
-    vzColor(q.vz, _c);
-    col.push(_c.r, _c.g, _c.b);
-    sp.push(q.x, q.g + 1.5, q.z);
-  }
-  const lg = new THREE.BufferGeometry();
-  lg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  lg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const line = new THREE.Line(lg, new THREE.LineBasicMaterial({ vertexColors: true, fog: false, toneMapped: false, depthTest: false }));
-  line.frustumCulled = false;
-  line.renderOrder = 4;
-  grp.add(line); // yours: drawn over everything
-  // a fat ribbon so the track reads from far away: the same path drawn as a vertical band 6 m tall
-  const rp = [],
-    rc = [],
-    ri = [];
+    ground = [],
+    drops = [],
+    ribPos = [], // a fat ribbon so the track reads from far away: the same path drawn as a vertical band 6 m tall
+    ribCol = [],
+    ribIdx = [];
   P.forEach((q, k) => {
-    rp.push(q.x, q.y + 3, q.z, q.x, q.y - 3, q.z);
     vzColor(q.vz, _c);
-    rc.push(_c.r, _c.g, _c.b, _c.r * 0.7, _c.g * 0.7, _c.b * 0.7);
+    pos.push(q.x, q.y, q.z);
+    col.push(_c.r, _c.g, _c.b);
+    ground.push(q.x, q.g + 1.5, q.z);
+    if (k % 10 === 0) drops.push(q.x, q.y, q.z, q.x, q.g, q.z); // drop lines every 10 s
+    ribPos.push(q.x, q.y + 3, q.z, q.x, q.y - 3, q.z);
+    ribCol.push(_c.r, _c.g, _c.b, _c.r * 0.7, _c.g * 0.7, _c.b * 0.7);
     if (k) {
       const a = 2 * k - 2;
-      ri.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      ribIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
     }
   });
-  const rg = new THREE.BufferGeometry();
-  rg.setAttribute('position', new THREE.Float32BufferAttribute(rp, 3));
-  rg.setAttribute('color', new THREE.Float32BufferAttribute(rc, 3));
-  rg.setIndex(ri);
-  const rib = new THREE.Mesh(
-    rg,
-    new THREE.MeshBasicMaterial({
-      vertexColors: true,
-      side: THREE.DoubleSide,
-      fog: false,
-      toneMapped: false,
-      transparent: true,
-      opacity: 0.95,
-      depthTest: false
-    })
+  // your track is drawn over everything
+  const onTop = { vertexColors: true, fog: false, toneMapped: false, depthTest: false };
+  const line = addTo(grp, new THREE.Line(geoOf(pos, col), new THREE.LineBasicMaterial(onTop)), 4);
+  const ribGeo = geoOf(ribPos, ribCol);
+  ribGeo.setIndex(ribIdx);
+  AN.rib = addTo(
+    grp,
+    new THREE.Mesh(ribGeo, new THREE.MeshBasicMaterial({ ...onTop, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })),
+    4
   );
-  rib.renderOrder = 4;
   AN.ribH = 3;
-  rib.frustumCulled = false;
-  grp.add(rib);
-  const sg = new THREE.BufferGeometry();
-  sg.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3));
-  const sh = new THREE.Line(sg, new THREE.LineBasicMaterial({ color: 0x202020, transparent: true, opacity: 0.55, fog: false }));
-  sh.frustumCulled = false;
-  grp.add(sh);
-  AN.L = { track: [line, rib], shadow: [sh] }; // the track's shadow on the ground
-  for (let k = 0; k < P.length; k += 10) {
-    const q = P[k];
-    dp.push(q.x, q.y, q.z, q.x, q.g, q.z);
-  }
-  const dg = new THREE.BufferGeometry();
-  dg.setAttribute('position', new THREE.Float32BufferAttribute(dp, 3));
-  const dl = new THREE.LineSegments(dg, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.18, fog: false }));
-  dl.frustumCulled = false;
-  grp.add(dl);
-  AN.L.drops = [dl];
-  AN.rib = rib; // drop lines every 10 s
-  // turnpoint markers where they were reached
-  const mk = new THREE.Mesh(
-    new THREE.SphereGeometry(9, 16, 12),
-    new THREE.MeshBasicMaterial({ color: 0xff00ff, fog: false, toneMapped: false })
+  const faint = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, fog: false });
+  const shadow = addTo(grp, new THREE.Line(geoOf(ground), faint(0x202020, 0.55))); // the track's shadow on the ground
+  const dropLines = addTo(grp, new THREE.LineSegments(geoOf(drops), faint(0xffffff, 0.18)));
+  AN.L = { track: [line, AN.rib], shadow: [shadow], drops: [dropLines] };
+  // the marker that moves with the timeline, and its own drop line
+  AN.marker = ball(9, 16, 12, 0xff00ff);
+  AN.marker.renderOrder = 3;
+  grp.add(AN.marker);
+  AN.drop = addTo(
+    grp,
+    new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]),
+      new THREE.LineBasicMaterial({ color: 0xff00ff, fog: false })
+    )
   );
-  mk.renderOrder = 3;
-  grp.add(mk);
-  const drop = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]),
-    new THREE.LineBasicMaterial({ color: 0xff00ff, fog: false })
-  );
-  drop.frustumCulled = false;
-  grp.add(drop);
   scene.add(grp);
   AN.grp = grp;
-  AN.marker = mk;
-  AN.drop = drop;
   buildRivals(grp);
 }
+const ball = (r, w, h, color) =>
+  new THREE.Mesh(new THREE.SphereGeometry(r, w, h), new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false }));
 /* The other pilots: each one's whole day as a thin line in its own colour, with a marker and name tag that move with the timeline. */
 const RIV_COL = [0xff4fd8, 0x9b6bff, 0x7dff3a, 0x22e0c8, 0xff9e3d, 0xc8a26b, 0x5fa8ff, 0xff6f91, 0xd4ff5c, 0xb0b0b0];
 function nameTag(txt, col) {
@@ -302,7 +277,7 @@ function nameTag(txt, col) {
     c.lineWidth = 7;
     c.strokeStyle = 'rgba(0,0,0,0.8)';
     c.strokeText(txt, 128, 44);
-    c.fillStyle = '#' + col.toString(16).padStart(6, '0');
+    c.fillStyle = cssHex(col);
     c.fillText(txt, 128, 44);
   }
   const sp = new THREE.Sprite(
@@ -313,45 +288,44 @@ function nameTag(txt, col) {
 }
 function buildRivals(grp) {
   AN.riv = [];
-  const R = SW.rivals,
-    list = AN.cmp ? AN.cmp : R && R.list && FLOG.task ? R.list : [];
+  const list = AN.saved || !FLOG.task ? [] : SW.rivals.list; // (a saved flight shows only yours)
   list.forEach((r, k) => {
     const P = r.path || [];
     if (P.length < 2) return;
     const col = RIV_COL[k % RIV_COL.length],
       g = new THREE.Group();
-    const lg = new THREE.BufferGeometry().setFromPoints(P.map(q => new V3(q.x, q.y, q.z)));
-    const line = new THREE.Line(
-      lg,
-      new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.55, fog: false, toneMapped: false })
+    addTo(
+      g,
+      new THREE.Line(
+        new THREE.BufferGeometry().setFromPoints(P.map(q => new V3(q.x, q.y, q.z))),
+        new THREE.LineBasicMaterial({ color: col, transparent: true, opacity: 0.55, fog: false, toneMapped: false })
+      )
     );
-    line.frustumCulled = false;
-    g.add(line);
-    const m = new THREE.Mesh(
-      new THREE.SphereGeometry(6, 12, 8),
-      new THREE.MeshBasicMaterial({ color: col, fog: false, toneMapped: false })
-    );
-    g.add(m);
-    const tag = nameTag(r.name, col);
-    g.add(tag);
+    const m = ball(6, 12, 8, col),
+      tag = nameTag(r.name, col);
+    g.add(m, tag);
     grp.add(g);
-    AN.riv.push({ r, P, g, m, tag, col, on: true });
+    AN.riv.push({ r, P, g, m, tag, col });
   });
 }
-function rivalAt(P, rt) {
-  // position on a rival's path at day-clock time rt (null before launch)
-  if (!P.length || rt < P[0].t) return null;
-  if (rt >= P[P.length - 1].t) return P[P.length - 1];
+/* Where time t falls in P (points with a rising t, t inside them): the point before, the point after, and how far between them (0..1). */
+function between(P, t) {
   let lo = 0,
     hi = P.length - 1;
   while (hi - lo > 1) {
     const m = (lo + hi) >> 1;
-    if (P[m].t <= rt) lo = m;
+    if (P[m].t <= t) lo = m;
     else hi = m;
   }
   const a = P[lo],
-    b = P[hi],
-    f = (rt - a.t) / Math.max(1e-6, b.t - a.t);
+    b = P[hi];
+  return [a, b, (t - a.t) / Math.max(1e-6, b.t - a.t)];
+}
+// A pilot's position at day-clock time rt (null before their launch).
+function rivalAt(P, rt) {
+  if (!P.length || rt < P[0].t) return null;
+  if (rt >= P[P.length - 1].t) return P[P.length - 1];
+  const [a, b, f] = between(P, rt);
   return { x: lerp(a.x, b.x, f), y: lerp(a.y, b.y, f), z: lerp(a.z, b.z, f) };
 }
 function freeTrack() {
@@ -368,29 +342,12 @@ function sampleAt(t) {
   if (!P.length) return null;
   if (t <= P[0].t) return P[0];
   if (t >= P[P.length - 1].t) return P[P.length - 1];
-  let lo = 0,
-    hi = P.length - 1;
-  while (hi - lo > 1) {
-    const m = (lo + hi) >> 1;
-    if (P[m].t <= t) lo = m;
-    else hi = m;
-  }
-  const a = P[lo],
-    b = P[hi],
-    f = (t - a.t) / Math.max(1e-6, b.t - a.t);
-  return {
-    t,
-    rt: lerp(a.rt, b.rt, f),
-    x: lerp(a.x, b.x, f),
-    y: lerp(a.y, b.y, f),
-    z: lerp(a.z, b.z, f),
-    g: lerp(a.g, b.g, f),
-    v: lerp(a.v, b.v, f),
-    vz: lerp(a.vz, b.vz, f),
-    i: lo
-  };
+  const [a, b, f] = between(P, t),
+    q = { t };
+  for (const k of ['rt', 'x', 'y', 'z', 'g', 'v', 'vz']) q[k] = lerp(a[k], b[k], f);
+  return q;
 }
-// Another pilot's track as log points ("the analysis should show the stats of the selected pilot not just me"), on your timeline.
+// Another pilot's track as log points, on your timeline: their stats are worked out the same way as yours.
 function pilotPts(v) {
   const f = FLOG.pts[0],
     off = f && f.rt != null ? f.t - f.rt : 0,
@@ -422,7 +379,7 @@ function pilotPts(v) {
   return out.slice(a, b + 1);
 }
 function selPilot() {
-  const n = (AN.riv || []).length;
+  const n = AN.riv.length;
   return LAY.pilots === 'one' && n ? AN.riv[clamp(AN.one || 0, 0, n - 1)] : null;
 }
 function renderStats() {
@@ -430,9 +387,8 @@ function renderStats() {
     el = $('analStats');
   if (v && !v.A) v.A = analyse(pilotPts(v));
   el.innerHTML =
-    (v
-      ? `<p class="anwho"><b style="color:#${v.col.toString(16).padStart(6, '0')}">${v.r.name}</b> <button class="lay" data-me="1">Show mine</button></p>`
-      : '') + statsHTML(v ? v.A : AN.A, v);
+    (v ? `<p class="anwho"><b style="color:${cssHex(v.col)}">${v.r.name}</b> <button class="lay" data-me="1">Show mine</button></p>` : '') +
+    statsHTML(v ? v.A : AN.A, v);
   el.querySelectorAll('label[data-riv]').forEach(l =>
     l.addEventListener('click', () => {
       AN.one = +l.dataset.riv;
@@ -451,25 +407,49 @@ function renderStats() {
 }
 function statsHTML(A, v) {
   const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+  // a table with a heading row and one line for each q in list; a tap on a line jumps to time at(q)
+  const table = (heads, list, at, cells) =>
+    list.length
+      ? `<table class="antab"><tr>${heads.map(t => `<th>${t}</th>`).join('')}</tr>${list
+          .map(
+            (q, k) =>
+              `<tr data-t="${at(q)}">${cells(q, k)
+                .map(t => `<td>${t}</td>`)
+                .join('')}</tr>`
+          )
+          .join('')}</table>`
+      : '';
   let h = `<h3>FLIGHT</h3><dl class="anstats">${row('Time', fT(A.dur || 0))}${row('Track', fDist(A.dist || 0))}${row('Launch to landing', fDist(A.straight || 0))}${row('Max height', fAlt(A.top || 0))}
-      ${row('Max gain', fAlt(A.gain || 0))}${row('Best 20 s climb', fVz(A.best20 > -1e8 ? A.best20 : 0))}${row('Worst 20 s', fVz(A.worst < 1e8 ? A.worst : 0))}${row('Top speed', fV(A.vmax || 0))}${row('Average speed', fV(A.avgV || 0))}</dl>`;
-  h += `<h3>THERMALS · ${A.thermals.length}</h3><dl class="anstats">${row('Average climb', fVz(A.thClimb || 0))}${row('Height gained', fAlt(A.thGain || 0))}${row('Time circling', `${Math.round(100 * (A.circPct || 0))}%`)}</dl>`;
-  if (A.thermals.length)
-    h += `<table class="antab"><tr><th>#</th><th>at</th><th>for</th><th>gain</th><th>avg</th></tr>${A.thermals.map((q, k) => `<tr data-t="${q.t0}"><td>${k + 1}</td><td>${fT(q.t0)}</td><td>${fT(q.dur)}</td><td>${fAlt(q.gain)}</td><td>${fVz(q.climb)}</td></tr>`).join('')}</table>`;
+      ${row('Max gain', fAlt(A.gain || 0))}${row('Best 20 s climb', vzS(A.best20 > -1e8 ? A.best20 : 0))}${row('Worst 20 s', vzS(A.worst < 1e8 ? A.worst : 0))}${row('Top speed', fV(A.vmax || 0))}${row('Average speed', fV(A.avgV || 0))}</dl>`;
+  h += `<h3>THERMALS · ${A.thermals.length}</h3><dl class="anstats">${row('Average climb', vzS(A.thClimb || 0))}${row('Height gained', fAlt(A.thGain || 0))}${row('Time circling', `${Math.round(100 * (A.circPct || 0))}%`)}</dl>`;
+  h += table(
+    ['#', 'at', 'for', 'gain', 'avg'],
+    A.thermals,
+    q => q.t0,
+    (q, k) => [k + 1, fT(q.t0), fT(q.dur), fAlt(q.gain), vzS(q.climb)]
+  );
   h += `<h3>GLIDES · ${A.glides.length}</h3><dl class="anstats">${row('Average glide', fLD(A.glideLD))}</dl>`;
-  if (A.glides.length)
-    h += `<table class="antab"><tr><th>#</th><th>at</th><th>dist</th><th>L/D</th><th>speed</th></tr>${A.glides.map((q, k) => `<tr data-t="${q.t0}"><td>${k + 1}</td><td>${fT(q.t0)}</td><td>${fDist(q.dist)}</td><td>${fLD(q.ld)}</td><td>${fV(q.v)}</td></tr>`).join('')}</table>`;
+  h += table(
+    ['#', 'at', 'dist', 'L/D', 'speed'],
+    A.glides,
+    q => q.t0,
+    (q, k) => [k + 1, fT(q.t0), fDist(q.dist), fLD(q.ld), fV(q.v)]
+  );
   if (v) {
     const r = v.r;
     h += `<h3>TASK</h3><p class="fine">${r.goalTime ? `GOAL in ${fT(r.goalTime)}` : r.mode === 'out' || r.mode === 'down' || v.P[v.P.length - 1].end ? 'Landed out' : 'Still flying when you landed'}</p>`;
   } else if (FLOG.task) {
     h += `<h3>TASK</h3><p class="fine">${FLOG.task}</p>`;
-    h += FLOG.tps.length
-      ? `<table class="antab"><tr><th>turnpoint</th><th>reached</th></tr>${FLOG.tps.map(q => `<tr data-t="${q.t}"><td>${q.name}</td><td>${fT(q.t)}</td></tr>`).join('')}</table>`
-      : '<p class="fine">No turnpoints reached.</p>';
+    h +=
+      table(
+        ['turnpoint', 'reached'],
+        FLOG.tps,
+        q => q.t,
+        q => [q.name, fT(q.t)]
+      ) || '<p class="fine">No turnpoints reached.</p>';
   }
-  if (AN.riv && AN.riv.length)
-    h += `<h3>PILOTS</h3><div class="anpil">${AN.riv.map((v, k) => `<label data-riv="${k}"><i style="background:#${v.col.toString(16).padStart(6, '0')}"></i>${v.r.name}<span>${v.r.goalTime ? 'GOAL' : `${(Math.hypot(v.P[v.P.length - 1].x - v.P[0].x, v.P[v.P.length - 1].z - v.P[0].z) / 1000).toFixed(1)} km out`}</span></label>`).join('')}</div>`;
+  if (AN.riv.length)
+    h += `<h3>PILOTS</h3><div class="anpil">${AN.riv.map((v, k) => `<label data-riv="${k}"><i style="background:${cssHex(v.col)}"></i>${v.r.name}<span>${v.r.goalTime ? 'GOAL' : `${(Math.hypot(v.P[v.P.length - 1].x - v.P[0].x, v.P[v.P.length - 1].z - v.P[0].z) / 1000).toFixed(1)} km out`}</span></label>`).join('')}</div>`;
   return h;
 }
 function openAnalysis() {
@@ -478,12 +458,11 @@ function openAnalysis() {
     return;
   }
   flogPush(); // the last moment (landing or crash)
-  AN.cmp = null;
   AN.back = 'result';
   result.hidden = true;
   startAnalysis();
 }
-/* Saved flights (analysis from the scoreboard, your best against the best of the pilot you tap). A track is packed every
+/* Saved flights (analysis of your bests from MY BESTS). A track is packed every
      2 s as int16 x, y, z in 2 m steps (6 bytes a point, base64): about 5 KB for a half-hour flight. */
 function packTrack() {
   flogPush();
@@ -521,8 +500,8 @@ function unpackTrack(b64) {
     return null;
   }
 }
-// Open a saved flight as "yours" (the timeline, stats and coloured track) with others drawn as pilots' lines. back = the overlay to return to.
-function openSaved(mine, others, back) {
+// Open a saved flight as "yours" (the timeline, stats and coloured track). back = the overlay to return to.
+function openSaved(mine, back) {
   if (!mine) {
     showFlash('NO SAVED FLIGHT', 'bad');
     return;
@@ -548,7 +527,6 @@ function openSaved(mine, others, back) {
       hd: p ? Math.atan2(q.x - p.x, -(q.z - p.z)) : 0
     });
   });
-  AN.cmp = others.map(o => ({ name: o.name, goalTime: 0, path: o.pts.map(q => ({ t: q.t, x: q.x, y: q.y, z: q.z })) }));
   AN.back = back;
   $(back).hidden = true;
   startAnalysis();
@@ -561,30 +539,33 @@ function startAnalysis() {
   AN.A = analyse();
   AN.prev = state;
   state = 'analysis';
-  stillMenu.wake(); // phones: the frame loop stood still on the menu
+  stillMenu.wake(); // the frame loop stood still on the menu
   AN.on = true;
-  AN.play = false;
+  setPlay(false);
   AN.t = FLOG.pts[0].t;
   AN.follow = false;
   hud.hidden = true;
   anEl.hidden = false;
   buildTrack();
   AN.yaw = Math.atan2(-S.heading.x, -S.heading.z) + 0.8;
-  AN.one = clamp(AN.one || 0, 0, Math.max(0, (AN.riv || []).length - 1));
+  AN.one = clamp(AN.one || 0, 0, Math.max(0, AN.riv.length - 1));
   drawLayers(); // (draws the stats: yours, or the pilot picked in Pilots: One)
-  $('analPlay').textContent = '▶ PLAY';
   drawGraph();
   fitView(true); // (after the stats panel and timeline are drawn: the fit uses the space they leave)
 }
-/* ("start out zoomed in and centred on my track, taking as much of the screen as possible with the whole track"):
-     fit YOUR whole track into the free part of the screen (left of the stats panel, between the top bar and the timeline). The points
+/* Fit YOUR whole track into the free part of the screen (left of the stats panel, between the top bar and the timeline). The points
      are projected through the real camera, so perspective and the 31 deg tilt are allowed for; the closest distance that still shows
      every point wins, and the track is then slid to the middle of the free area. On opening, the compass direction that shows the
-     track largest is picked (12 tried); the FIT button keeps the direction you turned to. (Was: the busiest 1.2 km patch of all tracks.) */
-const _fp = new V3();
+     track largest is picked (12 tried); the FIT button keeps the direction you turned to. */
+const _fp = new V3(),
+  _op = new V3();
+// Where the camera stands to look at tgt from compass direction yaw, d metres away, at the current tilt (AN.pit).
+function orbitPos(tgt, yaw, d) {
+  const ce = Math.cos(AN.pit);
+  return _op.set(tgt.x + Math.sin(yaw) * ce * d, tgt.y + Math.sin(AN.pit) * d, tgt.z + Math.cos(yaw) * ce * d);
+}
 function fitView(pickYaw) {
-  AN.follow = false;
-  $('analFollow').classList.remove('on');
+  stopFollow();
   AN.pit = 0.55;
   const P = FLOG.pts,
     n = P.length,
@@ -592,20 +573,7 @@ function fitView(pickYaw) {
     pts = [];
   for (let k = 0; k < n; k += stp) pts.push(P[k]);
   pts.push(P[n - 1]);
-  let x0 = 1e9,
-    x1 = -1e9,
-    z0 = 1e9,
-    z1 = -1e9,
-    y0 = 1e9,
-    y1 = -1e9;
-  for (const q of pts) {
-    x0 = Math.min(x0, q.x);
-    x1 = Math.max(x1, q.x);
-    z0 = Math.min(z0, q.z);
-    z1 = Math.max(z1, q.z);
-    y0 = Math.min(y0, q.y);
-    y1 = Math.max(y1, q.y);
-  }
+  const middle = new THREE.Box3().setFromPoints(pts).getCenter(new V3());
   viewOffset();
   camera.fov = 55;
   camera.updateProjectionMatrix();
@@ -613,20 +581,16 @@ function fitView(pickYaw) {
     H = window.innerHeight,
     F = freeArea(),
     m = Math.min(28, 0.05 * Math.min(W, H));
-  const L = F.l + m,
+  const L = m,
     R = F.r - m,
     T = F.t + m,
     B = F.b - m;
-  const place = (tgt, yaw, d) => {
-    const ce = Math.cos(AN.pit);
-    camera.position.set(tgt.x + Math.sin(yaw) * ce * d, tgt.y + Math.sin(AN.pit) * d, tgt.z + Math.cos(yaw) * ce * d);
+  const box = (tgt, yaw, d) => {
+    // the track's screen box at this view (px), or null when a point is behind the camera
+    camera.position.copy(orbitPos(tgt, yaw, d));
     camera.up.set(0, 1, 0);
     camera.lookAt(tgt);
     camera.updateMatrixWorld();
-  };
-  const box = (tgt, yaw, d) => {
-    // the track's screen box at this view (px), or null when a point is behind the camera
-    place(tgt, yaw, d);
     let a = 1e9,
       b = -1e9,
       c = 1e9,
@@ -646,7 +610,7 @@ function fitView(pickYaw) {
   const fits = bx => bx && bx.b - bx.a <= R - L && bx.e - bx.c <= B - T;
   const solve = yaw => {
     // closest distance whose screen box fits the free area, with the track recentred into it
-    const tgt = new V3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
+    const tgt = middle.clone();
     let d = 300;
     for (let it = 0; it < 3; it++) {
       let lo = 40,
@@ -695,26 +659,22 @@ function freeArea() {
   const r = !st.hidden && st.offsetWidth ? st.getBoundingClientRect().left : W,
     t = top ? top.getBoundingClientRect().bottom : 0,
     b = !anCv.hidden && anCv.offsetHeight ? anCv.getBoundingClientRect().top : H;
-  return { l: 0, r: r < W * 0.4 ? W : r, t, b };
+  return { r: r < W * 0.4 ? W : r, t, b };
 }
 function viewOffset() {
-  // move the picture's centre to the middle of the free area (left of the stats panel, between the top bar and the timeline)
+  // move the picture's centre to the middle of the free area
   const W = window.innerWidth,
     H = window.innerHeight,
-    st = $('analStats'),
-    top = anEl.querySelector('.analTop');
-  const r = !st.hidden && st.offsetWidth ? st.getBoundingClientRect().left : W,
-    t = top ? top.getBoundingClientRect().bottom : 0,
-    b = !anCv.hidden && anCv.offsetHeight ? anCv.getBoundingClientRect().top : H;
-  const fx = clamp(r < W * 0.4 ? W / 2 : r / 2, W * 0.3, W / 2),
-    fy = clamp((t + b) / 2, H * 0.3, H * 0.7);
+    F = freeArea(),
+    fx = clamp(F.r / 2, W * 0.3, W / 2),
+    fy = clamp((F.t + F.b) / 2, H * 0.3, H * 0.7);
   camera.setViewOffset(W, H, W / 2 - fx, H / 2 - fy, W, H);
   camera.updateProjectionMatrix();
 }
 function closeAnalysis() {
   if (!AN.on) return;
   AN.on = false;
-  AN.play = false;
+  setPlay(false);
   freeTrack();
   camera.clearViewOffset();
   camera.updateProjectionMatrix();
@@ -741,57 +701,46 @@ function updateAnalysis(dt) {
     AN.t += dt * AN.rate;
     if (AN.t >= tEnd) {
       AN.t = tEnd;
-      AN.play = false;
-      $('analPlay').textContent = '▶ PLAY';
+      setPlay(false);
     }
     drawGraph();
   }
   const q = sampleAt(AN.t);
   if (!q) return;
   AN.marker.position.set(q.x, q.y, q.z);
-  AN.marker.scale.setScalar(Math.max(0.6, AN.dist / 1500));
   const pa = AN.drop.geometry.attributes.position;
   pa.setXYZ(0, q.x, q.y, q.z);
   pa.setXYZ(1, q.x, q.g, q.z);
   pa.needsUpdate = true;
   glider.position.set(q.x, q.y, q.z);
-  const sc = Math.max(0.6, AN.dist / 1500);
-  {
-    // your ribbon keeps about the same width on screen however far you zoom out
-    const h = clamp(AN.dist / 300, 3, 60);
-    if (Math.abs(h - AN.ribH) > AN.ribH * 0.15) {
-      const a = AN.rib.geometry.attributes.position,
-        P = FLOG.pts;
-      for (let k = 0; k < P.length; k++) {
-        a.setY(2 * k, P[k].y + h);
-        a.setY(2 * k + 1, P[k].y - h);
-      }
-      a.needsUpdate = true;
-      AN.ribH = h;
-    }
+  const sc = Math.max(0.6, AN.dist / 1500); // markers and names grow as you zoom out
+  AN.marker.scale.setScalar(sc);
+  // your ribbon keeps about the same width on screen however far you zoom out
+  const h = clamp(AN.dist / 300, 3, 60);
+  if (Math.abs(h - AN.ribH) > AN.ribH * 0.15) {
+    const a = AN.rib.geometry.attributes.position;
+    P.forEach((p, k) => {
+      a.setY(2 * k, p.y + h);
+      a.setY(2 * k + 1, p.y - h);
+    });
+    a.needsUpdate = true;
+    AN.ribH = h;
   }
   for (const k in AN.L) for (const o of AN.L[k]) o.visible = LAY[k];
-  AN.riv &&
-    AN.riv.forEach((v, k) => {
-      v.on = LAY.pilots === 'all' || (LAY.pilots === 'one' && k === AN.one);
-    });
-  for (const v of AN.riv || []) {
-    v.g.visible = v.on;
-    if (!v.on) continue;
-    v.tag.visible = LAY.tags;
+  AN.riv.forEach((v, k) => {
+    v.g.visible = LAY.pilots === 'all' || (LAY.pilots === 'one' && k === AN.one);
+    if (!v.g.visible) return;
     const p = rivalAt(v.P, q.rt);
     v.m.visible = !!p;
     v.tag.visible = !!p && LAY.tags;
-    if (!p) continue;
+    if (!p) return;
     v.m.position.set(p.x, p.y, p.z);
     v.m.scale.setScalar(sc);
     v.tag.position.set(p.x, p.y + 22 * sc, p.z);
     v.tag.scale.set(60 * sc, 15 * sc, 1);
-  }
+  });
   if (AN.follow || AN.play) AN.tgt.lerp(_v.set(q.x, q.y, q.z), Math.min(1, dt * 3));
-  const ce = Math.cos(AN.pit),
-    d = AN.dist;
-  camera.position.set(AN.tgt.x + Math.sin(AN.yaw) * ce * d, AN.tgt.y + Math.sin(AN.pit) * d, AN.tgt.z + Math.cos(AN.yaw) * ce * d);
+  camera.position.copy(orbitPos(AN.tgt, AN.yaw, AN.dist));
   const gy = E.groundAt(camera.position.x, camera.position.z) + 20;
   if (camera.position.y < gy) camera.position.y = gy;
   camera.up.set(0, 1, 0);
@@ -800,9 +749,13 @@ function updateAnalysis(dt) {
     camera.fov = 55;
     camera.updateProjectionMatrix();
   }
-  $('analNow').textContent = `${fT(q.t)} · ${fAlt(q.y)} · ${fVz(q.vz)} · ${fV(q.v)} · ${fAlt(q.y - q.g)} AGL`;
+  $('analNow').textContent = `${fT(q.t)} · ${fAlt(q.y)} · ${vzS(q.vz)} · ${fV(q.v)} · ${fAlt(q.y - q.g)} AGL`;
 }
 const _v = new V3();
+const vzCss = w => {
+  vzColor(w, _c);
+  return `rgb(${(_c.r * 255) | 0},${(_c.g * 255) | 0},${(_c.b * 255) | 0})`;
+};
 /* the timeline graph */
 function drawGraph() {
   const P = FLOG.pts;
@@ -858,8 +811,7 @@ function drawGraph() {
   // altitude coloured by vario
   c.lineWidth = 2.2;
   for (let k = 1; k < P.length; k++) {
-    vzColor(P[k].vz, _c);
-    c.strokeStyle = `rgb(${(_c.r * 255) | 0},${(_c.g * 255) | 0},${(_c.b * 255) | 0})`;
+    c.strokeStyle = vzCss(P[k].vz);
     c.beginPath();
     c.moveTo(X(P[k - 1].t), Y(P[k - 1].y));
     c.lineTo(X(P[k].t), Y(P[k].y));
@@ -867,8 +819,7 @@ function drawGraph() {
   }
   // vario bars along the bottom
   for (const q of P) {
-    vzColor(q.vz, _c);
-    c.fillStyle = `rgb(${(_c.r * 255) | 0},${(_c.g * 255) | 0},${(_c.b * 255) | 0})`;
+    c.fillStyle = vzCss(q.vz);
     const h = clamp(q.vz / 4, -1, 1) * 12;
     c.fillRect(X(q.t) - 1, H - 16 - Math.max(0, h), 2, Math.abs(h) || 1);
   }
@@ -888,7 +839,6 @@ function drawGraph() {
   const cx = X(AN.t);
   c.fillStyle = '#ff00ff';
   c.fillRect(cx - 1, 0, 2, H);
-  AN.X = X;
   AN.tr = [t0, t1];
 }
 function scrubTo(ev) {
@@ -899,12 +849,19 @@ function scrubTo(ev) {
   AN.follow = true;
   drawGraph();
 }
+function setPlay(on) {
+  AN.play = on;
+  $('analPlay').textContent = on ? '❚❚ PAUSE' : '▶ PLAY';
+}
+function stopFollow() {
+  AN.follow = false;
+  $('analFollow').classList.remove('on');
+}
 let scrubbing = false;
 anCv.addEventListener('pointerdown', e => {
   e.stopPropagation();
   scrubbing = true;
-  AN.play = false;
-  $('analPlay').textContent = '▶ PLAY';
+  setPlay(false);
   anCv.setPointerCapture && anCv.setPointerCapture(e.pointerId);
   scrubTo(e);
 });
@@ -914,7 +871,6 @@ anCv.addEventListener('pointermove', e => {
 anCv.addEventListener('pointerup', () => {
   scrubbing = false;
 });
-// orbit and zoom in the 3D view
 // Map controls (zoom and pan). Mouse: drag pans, right-drag or Shift+drag orbits and tilts, wheel zooms toward the pointer.
 // Touch: one finger pans; two fingers pinch to zoom, twist to turn and slide up or down together to tilt.
 function pan(dx, dy) {
@@ -924,8 +880,7 @@ function pan(dx, dy) {
     fk = k / Math.max(0.35, Math.sin(AN.pit));
   AN.tgt.x += -c * dx * k - s * dy * fk;
   AN.tgt.z += s * dx * k - c * dy * fk;
-  AN.follow = false;
-  $('analFollow').classList.remove('on');
+  stopFollow();
   AN.tgt.y = Math.max(AN.tgt.y, E.groundAt(AN.tgt.x, AN.tgt.z));
 }
 function orbit(dx, dy) {
@@ -965,10 +920,7 @@ anView.addEventListener('pointermove', e => {
       my = (a.y + b.y) / 2;
     if (AN.pinch) {
       zoomBy(AN.pinch.d / Math.max(1, d));
-      let da = ang - AN.pinch.ang;
-      while (da > Math.PI) da -= 2 * Math.PI;
-      while (da < -Math.PI) da += 2 * Math.PI;
-      AN.yaw += da;
+      AN.yaw += wrapPi(ang - AN.pinch.ang);
       AN.pit = clamp(AN.pit + (my - AN.pinch.my) * 0.005, 0.05, 1.5);
     }
     AN.pinch = { d, ang, my };
@@ -995,8 +947,7 @@ $('analFit').addEventListener('click', () => fitView());
 $('analPlay').addEventListener('click', () => {
   const P = FLOG.pts;
   if (AN.t >= P[P.length - 1].t - 0.5) AN.t = P[0].t;
-  AN.play = !AN.play;
-  $('analPlay').textContent = AN.play ? '❚❚ PAUSE' : '▶ PLAY';
+  setPlay(!AN.play);
 });
 $('analRate').addEventListener('click', () => {
   AN.rate = AN.rate === 20 ? 60 : AN.rate === 60 ? 5 : 20;
@@ -1048,15 +999,15 @@ function drawLayers() {
   anEl.classList.toggle('noGraph', !LAY.graph);
   if (AN.on) viewOffset();
   const el = $('analLayers'),
-    n = (AN.riv || []).length,
-    one = n ? AN.riv[clamp(AN.one || 0, 0, n - 1)] : null;
+    n = AN.riv.length,
+    one = selPilot();
   const tg = (k, label) => `<button class="lay${LAY[k] ? ' on' : ''}" data-lay="${k}">${label}</button>`;
   el.innerHTML =
     `<div class="layRow">${tg('track', 'Your track')}${tg('shadow', 'Shadow')}${tg('drops', 'Drop lines')}${tg('graph', 'Timeline')}${tg('stats', 'Stats')}</div>` +
     (n
       ? `<div class="layRow"><span>PILOTS</span>${['all', 'me', 'one'].map(m => `<button class="lay${LAY.pilots === m ? ' on' : ''}" data-pm="${m}">${m === 'all' ? 'All' : m === 'me' ? 'Just me' : 'One'}</button>`).join('')}${tg('tags', 'Names')}</div>` +
-        (LAY.pilots === 'one' && one
-          ? `<div class="layRow"><button class="lay" data-step="-1">◀</button><b style="color:#${one.col.toString(16).padStart(6, '0')}">${one.r.name}</b><button class="lay" data-step="1">▶</button></div>`
+        (one
+          ? `<div class="layRow"><button class="lay" data-step="-1">◀</button><b style="color:${cssHex(one.col)}">${one.r.name}</b><button class="lay" data-step="1">▶</button></div>`
           : '')
       : '');
   el.querySelectorAll('[data-lay]').forEach(b => b.addEventListener('click', () => setLay(b.dataset.lay, !LAY[b.dataset.lay])));
@@ -1075,18 +1026,4 @@ $('analLayBtn').addEventListener('click', () => {
   el.style.top = `${anEl.querySelector('.analTop').offsetHeight + 4}px`;
   $('analLayBtn').classList.toggle('on', !el.hidden);
 });
-SW.analysis = {
-  FLOG,
-  analyse,
-  open: openAnalysis,
-  openSaved,
-  pack: packTrack,
-  unpack: unpackTrack,
-  close: closeAnalysis,
-  get on() {
-    return AN.on;
-  },
-  get riv() {
-    return AN.riv;
-  }
-};
+SW.analysis = { openSaved, pack: packTrack, unpack: unpackTrack, close: closeAnalysis };

@@ -1,4 +1,4 @@
-/* Ground Horny: rival pilots for cross-country. Five AI gliders launch with you and fly the same
+/* Rival pilots for cross-country. Five AI gliders launch with you and fly the same
    task: glide toward the next turnpoint, top up in thermals when they get low, and land in goal.
    Each has a skill level that sets glide speed, sink, how well they climb and how they pick thermals.
    Rivals are drawn as copies of your glider in other sail colours, with a name tag above them.

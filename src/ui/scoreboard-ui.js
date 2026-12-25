@@ -35,7 +35,7 @@ function postRun(kind, final, total) {
     if (r.posted) resBoard.textContent = 'Posted to the scoreboard.';
   });
 }
-/* ---------- MY BESTS (Friends release Phase 5) ----------
+/* ---------- MY BESTS ----------
      Two tabs (Lookout, Henson's), one list grouped by flight type. Rows come from the saved bests (store 'best.<world>.<mode>[.v2]',
      date 'bestdate.<...>', track 'track.best.<...>'); tasks never flown are not listed. Tap a row for its flight analysis. */
 let boardWorld = worldKey;
@@ -48,10 +48,8 @@ const BEST_GROUPS = [
   ...(Object.values(SW.worlds).some(w => w.race) ? [['Race', ['race']]] : []),
   ['Sport tasks', SW.SPORT],
   ['Open tasks', SW.OPEN],
-  ['Competition', ['comp', 'comps']],
-  ...(SW.MILK.length ? [['Milk run', SW.MILK]] : [])
+  ['Competition', ['comp', 'comps']]
 ];
-// (bestSuffix: menus.js, next to bestKey)
 function renderBoard() {
   if (boardEl.hidden) return;
   boardList.innerHTML = '';
@@ -59,33 +57,34 @@ function renderBoard() {
   BEST_GROUPS.forEach(([title, modes]) => {
     const rows = modes
       .map(m => {
-        const k = `best.${boardWorld}.${m}${bestSuffix(boardWorld, m)}`,
+        const k = `best.${boardWorld}.${m}${bestSuffix(m)}`,
           v = parseFloat(store.get(k));
         return isFinite(v) && v > 0 ? { m, k, v, d: store.get('date.' + k) } : null;
       })
       .filter(Boolean);
     if (!rows.length) return;
     any = true;
-    const h = document.createElement('li');
-    h.className = 'grp';
-    h.textContent = title;
-    boardList.append(h);
+    boardList.append(note('grp', title));
     rows.forEach(r => {
       const li = document.createElement('li'),
         t = store.get('track.' + r.k),
         tr = t ? SW.analysis.unpack(t) : null;
-      li.append(cell(MODE_NAME(r.m), 'cs'), cell(fmtN(r.v), 'sc'), cell(r.d || '', 'tm'));
-      if (tr) li.append(analBtn(() => SW.analysis.openSaved(tr, [], 'board')));
+      li.append(span('cs', MODE_NAME(r.m)), span('sc', fmtN(r.v)), span('tm', r.d || ''));
+      if (tr) li.append(analBtn(() => SW.analysis.openSaved(tr, 'board')));
       boardList.append(li);
     });
   });
   if (!any) {
-    const li = document.createElement('li');
-    li.className = 'empty';
-    li.textContent = `No flights saved at ${SW.worlds[boardWorld].name} yet. Fly one and your best shows here.`;
-    boardList.append(li);
+    boardList.append(note('empty', `No flights saved at ${SW.worlds[boardWorld].name} yet. Fly one and your best shows here.`));
   }
   boardNote.textContent = 'Saved on this device only.';
+}
+// A list line that is only words: a group's title, or the empty list's.
+function note(cls, text) {
+  const li = document.createElement('li');
+  li.className = cls;
+  li.textContent = text;
+  return li;
 }
 function analBtn(go) {
   const b = document.createElement('button');
@@ -95,14 +94,8 @@ function analBtn(go) {
     b.disabled = true;
     b.title = 'Load this site from the menu first to see the flight over it';
   }
-  b.addEventListener('click', () => ensureWorld(go)); // (phones: the site is loaded first if no flight has done that yet)
+  b.addEventListener('click', () => ensureWorld(go)); // (the site is loaded first if no flight has done that yet)
   return b;
-}
-function cell(text, cls) {
-  const s = document.createElement('span');
-  s.className = cls;
-  s.textContent = text;
-  return s;
 }
 const boardWorldList = () =>
   Object.values(SW.worlds)
@@ -117,9 +110,7 @@ function openBoard(from) {
   boardEl.hidden = false;
   $(from).hidden = true;
   boardWorld = SW.worlds[worldKey] && boardWorldList().some(w => w.key === worldKey) ? worldKey : 'lookout';
-  $('boardWorlds')
-    .querySelectorAll('[role=radio]')
-    .forEach(x => x.setAttribute('aria-checked', String(x.dataset.bworld === boardWorld)));
+  checkRadio($('boardWorlds'), 'bworld', boardWorld);
   renderBoard();
   $('btnBoardClose').focus();
 }
@@ -165,11 +156,10 @@ function beginCountdown() {
   hud.hidden = false;
   count.hidden = true;
   $('btnEnd').hidden = racing();
-  state = 'ready';
-  stillMenu.wake(); // phones: the frame loop stood still on the menu
-  hintShown = false; // stand at the start; a tap starts the run (src/sim/launch.js)
+  state = 'ready'; // stand at the start; a tap starts the run (src/sim/launch.js)
+  stillMenu.wake(); // the frame loop stood still on the menu
   beep(520, 0.1, 0.12);
-  if (SW.towOn && SW.towOn() && !SW._towing && typeof startAirborne === 'function') {
+  if (SW.towOn() && !SW._towing) {
     SW._towing = true;
     try {
       startAirborne('l2000');
@@ -192,13 +182,18 @@ $('btnAgain').addEventListener('click', () => {
   if (isComp()) compNextDay(beginCountdown);
   else beginCountdown();
 });
-$('btnMenu').addEventListener('click', () => {
+// Back to the home page from a flight (pause menu) or its result.
+function toMenu() {
   result.hidden = true;
+  pauseMenu.hidden = true;
+  hud.hidden = true;
   menu.hidden = false;
   menuPage('home');
   state = 'menu';
   resetRun();
-});
+}
+$('btnMenu').addEventListener('click', toMenu);
+$('btnQuit').addEventListener('click', toMenu);
 function togglePause() {
   if (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch') {
     prevState = state;
@@ -229,41 +224,7 @@ $('btnEnd').addEventListener('click', () => {
   state = 'ended';
   showResult('end');
 });
-$('btnQuit').addEventListener('click', () => {
-  pauseMenu.hidden = true;
-  hud.hidden = true;
-  menu.hidden = false;
-  menuPage('home');
-  state = 'menu';
-  resetRun();
-});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden && (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch')) togglePause();
   if (!document.hidden && wakeLock === null && state !== 'menu') requestWake();
 });
-let hintShown = false;
-function updateHint() {
-  if (state !== 'flying' || hintShown) return;
-  hintShown = true;
-  const coarse = window.matchMedia && matchMedia('(pointer:coarse)').matches;
-  if (!firstFlights()) return; // longer tips: first 3 flights only (src/sim/launch.js)
-  const thermalTip = 'Thermals sit under the clouds and where birds circle. Circle tight when the vario beeps.';
-  el.hint.textContent =
-    steering.by() === 'tilt'
-      ? 'Tilt your phone to steer. Pull in to go fast, push out to slow down.'
-      : coarse
-        ? 'Drag up to climb, down to dive, sideways to bank.'
-        : 'Arrow keys or WASD steer. C switches camera.';
-  if (xcMode()) el.hint.textContent = thermalTip;
-  else if (!racing()) el.hint.textContent += ' ' + thermalTip;
-  el.hint.textContent += ' Pause for HOW TO FLY.';
-  el.hint.hidden = false;
-  // Gone after 3 s, or as soon as you start flying the bar (the start-up pop-ups lingered into the flight).
-  const t0 = performance.now(),
-    off = () => {
-      if (el.hint.hidden) return;
-      if (performance.now() - t0 > 3000 || Math.abs(input.roll) > 0.25 || Math.abs(input.pitch) > 0.25) el.hint.hidden = true;
-      else setTimeout(off, 150);
-    };
-  setTimeout(off, 600);
-}

@@ -1,14 +1,17 @@
-/* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly. (Friends release Phase 1)
+/* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly.
+   On the DEV page (a plain build number: app/version.js) dev mode is always on, so every switch on the screen does what it says.
    Uses: app/shared.js, util/util.js, render/gfx.js, app/run-state.js, render/camera.js, THREE (three.js r128, loaded from index.html).
-   Used by: nothing calls into it; it hooks the title taps and the dev screen's own buttons.
+   Used by: app/version.js (SW.devPage); else it hooks the title taps and the dev screen's own buttons.
 */
 'use strict';
 (() => {
   const $ = id => document.getElementById(id),
     scr = $('devScreen');
+  let always = false; // the DEV page
   const setDev = on => {
-    document.body.classList.toggle('dev', on);
+    document.body.classList.toggle('dev', on || always);
     store.set('devMode', on ? '1' : '0');
+    if (always) return;
     if (!on) {
       scr.hidden = true;
       const b = $('btnAutoWO');
@@ -22,8 +25,12 @@
     document.body.appendChild(d);
     setTimeout(() => d.remove(), 1500);
   };
-  const q = /[?&]dev=1\b/.test(location.search);
-  setDev(q || store.get('devMode') === '1');
+  setDev(/[?&]dev=1\b/.test(location.search) || store.get('devMode') === '1');
+  SW.devPage = () => {
+    always = true;
+    document.body.classList.add('dev');
+    $('btnDevOff').hidden = true; // (it could turn nothing off here)
+  };
   let taps = [];
   $('gameTitle').addEventListener('click', () => {
     const t = performance.now();
@@ -31,6 +38,10 @@
     taps.push(t);
     if (taps.length >= 5) {
       taps = [];
+      if (always) {
+        toast('Dev mode is always on here');
+        return;
+      }
       const on = !document.body.classList.contains('dev');
       setDev(on);
       toast(on ? 'Dev mode on' : 'Dev mode off');
@@ -59,7 +70,7 @@
     toast('Dev mode off');
     back();
   });
-  // FPS meter (SOS-8, Build 432): dev only. Frame times from its own requestAnimationFrame loop; every 0.5 s shows the 5 s average fps and
+  // FPS meter: dev only. Frame times from its own requestAnimationFrame loop; every 0.5 s shows the 5 s average fps and
   // the 1% low (fps of the slowest 1% of frames), the numbers docs/PERFORMANCE.md asks for. Off: no element, no loop.
   {
     const box = $('optFps');
@@ -85,7 +96,8 @@
         w.sort((a, b) => b - a);
         const k = Math.max(1, Math.round(n / 100)),
           slow = w.slice(0, k).reduce((a, b) => a + b, 0) / k;
-        el.textContent = `${SW.gfxLevelName ? SW.gfxLevelName() + ' · ' : ''}${((1000 * n) / sum).toFixed(0)} FPS · 1% LOW ${(1000 / slow).toFixed(0)} · WORST ${(1000 / w[0]).toFixed(0)}`;
+        el.firstChild.textContent = `${((1000 * n) / sum).toFixed(0)} FPS`;
+        el.lastChild.textContent = `1% LOW ${(1000 / slow).toFixed(0)} · WORST ${(1000 / w[0]).toFixed(0)}${SW.gfxLevelName ? ' · ' + SW.gfxLevelName() : ''}`;
       }
       requestAnimationFrame(tick);
     };
@@ -95,10 +107,10 @@
       if (on && !el) {
         el = document.createElement('div');
         el.id = 'fpsMeter';
-        el.className = 'devOnly';
-        el.style.cssText =
-          'position:fixed;left:6px;top:6px;z-index:99;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;pointer-events:none';
+        el.className = 'devOnly'; // (its look and place: #fpsMeter in ui/styles.css)
+        el.innerHTML = '<b>-- FPS</b> <span>measuring</span>';
         document.body.appendChild(el);
+        shown = 0;
         ts = [];
         last = 0;
         requestAnimationFrame(tick);
@@ -110,9 +122,9 @@
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
   }
-  /* Graphics level ("add the other graphics options to dev for phone I want to see how it runs if at all"). Every level the
-     game has, on any device: PHONE (the phone build), PC LOW, PC HIGH, and PC HIGH + EFFECTS (PC High plus the glow and colour pass, whose
-     scripts load only for it). AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
+  /* Graphics level. Every level the
+     game has, on any device: PHONE (the phone build), PC LOW, PC HIGH, PC HIGH + EFFECTS (PC High plus the glow and colour pass, whose
+     scripts load only for it), PC ULTRA and PC MAX. AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
      turns the FPS meter on; flight settings, bests and competitions are untouched. If a load with a picked level dies before 15 s of
      flying, the next open comes back on AUTO (index.html) and says so here. Only from the main menu: a reload mid-flight would drop the flight. */
   {
@@ -121,13 +133,30 @@
       ['phone', 'PHONE', 'the phone build'],
       ['pclow', 'PC LOW', 'PC build, Low'],
       ['pchigh', 'PC HIGH', 'PC build, High'],
-      ['pcfx', 'PC HIGH + EFFECTS', 'High plus glow and colour, +24 KB']
+      ['pcfx', 'PC HIGH + EFFECTS', 'High plus glow and colour, +24 KB'],
+      ['pcultra', 'PC ULTRA', 'PC build, Ultra'],
+      ['pcmax', 'PC MAX', 'PC build, Max']
     ];
     const cur = window.SW_GFX_DEV || 'auto',
       fx = () => !!(window.SW_GFX_FX && THREE.EffectComposer && SW.gfx.quality === 'high');
     SW.gfxLevelName = () =>
-      (window.SW_PROFILE === 'phone' ? 'PHONE' : SW.gfx.quality === 'high' ? (fx() ? 'PC HIGH + FX' : 'PC HIGH') : 'PC LOW') +
-      (cur === 'auto' ? ' (AUTO)' : '');
+      (window.SW_PROFILE === 'phone'
+        ? 'PHONE'
+        : SW.ultra && SW.ultra.on
+          ? SW.ultra.max
+            ? 'PC MAX'
+            : 'PC ULTRA'
+          : SW.gfx.quality === 'high'
+            ? fx()
+              ? 'PC HIGH + FX'
+              : 'PC HIGH'
+            : 'PC LOW') + (cur === 'auto' ? ' (AUTO)' : '');
+    // Copy one saved setting over another; a setting that is not saved clears the other.
+    const copyKey = (from, to) => {
+      const v = localStorage.getItem('groundhorny.' + from);
+      if (v) localStorage.setItem('groundhorny.' + to, v);
+      else localStorage.removeItem('groundhorny.' + to);
+    };
     const pick = k => {
       if (scr.dataset.from !== 'menu') return;
       try {
@@ -135,26 +164,18 @@
         if (k === 'auto') {
           ls.removeItem('groundhorny.gfxDev');
           ls.removeItem('groundhorny.gfxBoot');
-          const prev = ls.getItem('groundhorny.gfxPrevProfile'),
-            pq = ls.getItem('groundhorny.gfxPrevQ');
-          if (prev) ls.setItem('groundhorny.profile', prev);
-          else ls.removeItem('groundhorny.profile');
-          if (pq) ls.setItem('groundhorny.gfx', pq);
-          else ls.removeItem('groundhorny.gfx');
+          copyKey('gfxPrevProfile', 'profile');
+          copyKey('gfxPrevQ', 'gfx');
           ls.removeItem('groundhorny.gfxPrevProfile');
           ls.removeItem('groundhorny.gfxPrevQ');
         } else {
           if (!ls.getItem('groundhorny.gfxDev')) {
-            const p0 = ls.getItem('groundhorny.profile'),
-              q0 = ls.getItem('groundhorny.gfx'); // what to go back to
-            if (p0) ls.setItem('groundhorny.gfxPrevProfile', p0);
-            else ls.removeItem('groundhorny.gfxPrevProfile');
-            if (q0) ls.setItem('groundhorny.gfxPrevQ', q0);
-            else ls.removeItem('groundhorny.gfxPrevQ');
+            copyKey('profile', 'gfxPrevProfile'); // what to go back to
+            copyKey('gfx', 'gfxPrevQ');
           }
           ls.setItem('groundhorny.gfxDev', k);
           ls.removeItem('groundhorny.gfxBoot');
-          if (k !== 'phone') ls.setItem('groundhorny.gfx', k === 'pclow' ? 'low' : 'high');
+          if (k !== 'phone') ls.setItem('groundhorny.gfx', { pclow: 'low', pcultra: 'ultra', pcmax: 'max' }[k] || 'high');
         }
         store.set('fpsMeter', '1');
       } catch (e) {
@@ -223,7 +244,51 @@
       requestAnimationFrame(t);
     }
   }
-  // Helmet cam buttons (tilt; Build 455: also field of view, forward / back and up / down). Dev only, on the left edge. Each row
+  /* Clouds near the camera (src/world/cloud-detail.js): which version is drawn, and how much low cloud the flight has. AUTO is what players
+     get. A pick shows at once, also in the air, so a level can be compared with the FPS meter on. The full version can be tried on a phone here. */
+  {
+    const C = SW.cloudDetail,
+      ROWS = {
+        look: [
+          ['auto', 'AUTO'],
+          ['old', 'OLD LOOK'],
+          ['light', 'LIGHT'],
+          ['full', 'FULL']
+        ],
+        low: [
+          ['auto', 'BY THE DAY'],
+          ['none', 'NO LOW CLOUD'],
+          ['some', 'SOME'],
+          ['lots', 'LOTS']
+        ]
+      },
+      KEYS = { look: 'cloudLook', low: 'cloudLow' };
+    const draw = () => {
+      for (const what of ['look', 'low']) {
+        const row = $(what === 'look' ? 'cloudLookPick' : 'cloudLowPick');
+        row.innerHTML = '';
+        for (const [key, name] of ROWS[what]) {
+          const b = document.createElement('button');
+          b.className = 'opt';
+          b.setAttribute('role', 'radio');
+          b.setAttribute('aria-checked', String(C.pick[what] === key));
+          b.innerHTML = `<span class="opt-t">${name}</span>`;
+          b.addEventListener('click', () => {
+            C.pick[what] = key;
+            store.set(KEYS[what], key);
+            draw();
+          });
+          row.append(b);
+        }
+      }
+    };
+    for (const what of ['look', 'low']) {
+      const saved = store.get(KEYS[what]);
+      if (ROWS[what].some(r => r[0] === saved)) C.pick[what] = saved;
+    }
+    draw();
+  }
+  // Helmet cam buttons (tilt, field of view, forward / back and up / down). Dev only, on the left edge. Each row
   // shows its value from today's setting (SW.helmetTilt, render/camera.js); RESET puts all four back. Camera only, not the flying.
   {
     const box = $('optHelmTilt');

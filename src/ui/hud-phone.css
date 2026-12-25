@@ -1,0 +1,710 @@
+/* The flight screens on phones: the HUD, the prompts in the middle of the screen, the pause menu, the results and the flight analysis.
+   Loaded last (after base.css and styles.css), by the simulator only; the Arcade has its own HUD. Larger windows never use this file: there
+   each HUD part keeps the fixed place it has in base.css and styles.css.
+   See it: src/dev/hud-sizes.html shows every screen at the sizes of real phones and lists what overlaps, is cut off or is too small.
+
+   ---------- How it works ----------
+   On a phone the HUD is one grid over the whole screen, inside the notch and home bar. Each part has a named place in it, so parts push each
+   other along instead of lying over each other, and a part that is switched off (HUD SETTINGS) or not in use leaves its place to the others.
+
+     Upright                                   Sideways
+       bar    bar      gate name, CAM, pause     score  bar  speed
+       score  speed                              vario  air  air
+       air    air      glide, wind               vario   .   vg       the VG rope, and the sim speed buttons under it
+       vario  vg                                 combo combo sim
+       sim    sim      sim speed buttons
+       combo  combo    the bottom score bar
+
+   Everything stays on the screen at every size; nothing folds away. When room runs out, in this order: the longest lines go onto two lines
+   (the race line under the score, AGL and ALT, the gate name), then the TIGHT sizes below make the panels and tracks smaller, and sideways
+   the sim speed buttons move beside the rope.
+   The panels let touches through to the glider: only buttons, the vario (tap to mute) and the VG rope take a finger.
+
+   ---------- To change it ----------
+   - Move a part: its name in the two grid-template-areas lists.
+   - Sizes: the --hud-* properties, once for every phone and once more where a screen is TIGHT. CSS pixels.
+   - Which windows count as a phone: the @media lines. They are written out each time, because CSS can't name them:
+       PHONE            (max-width: 620px), (max-height: 440px)
+       upright          (max-width: 620px) and (min-height: 441px)
+       sideways         (max-height: 440px)
+       tight upright    upright and at most 640px high       (small phones, or the browser's bars showing); smallest: at most 500px
+       tight sideways   sideways and at most 360px high, or at most 740px wide; smallest: at most 560px wide
+*/
+
+/* ---------- Every phone ---------- */
+@media (max-width: 620px), (max-height: 440px) {
+  :root {
+    --hud-edge: 10px; /* from the edge of the screen (inside the notch) */
+    --hud-gap: 6px; /* between two parts */
+    --hud-tag: 12px; /* the words SCORE and SPEED */
+    --hud-big: clamp(22px, 4.4vw, 34px); /* the score and the speed */
+    --hud-print: 12px; /* the line under them */
+    --hud-label: 10px; /* the small words on the dark boxes: nothing on the HUD is smaller */
+    --hud-gate: 15px; /* the gate or turnpoint name */
+    --hud-track: 24vh; /* height of the vario's scale and of the VG rope, at most 170px */
+    --hud-messages: 180px; /* the top of the pop-up messages: just under the panels */
+    --hud-prompt: 18px; /* TAP TO RUN and the landing prompts */
+    --hud-prompt-top: 62%;
+    --hud-prompt-side: 124px; /* kept free left and right of a prompt: the vario and the flare tape */
+  }
+
+  #hud {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    gap: var(--hud-gap);
+    padding: calc(var(--hud-edge) + var(--sat)) calc(var(--hud-edge) + var(--sar)) calc(var(--hud-edge) + var(--sab))
+      calc(var(--hud-edge) + var(--sal));
+    pointer-events: none;
+  }
+  #hud button,
+  #vario,
+  #vgRope {
+    pointer-events: auto;
+  }
+  /* From its fixed place on larger windows to its place in the grid. */
+  #pScore,
+  #pSpeed,
+  #gateBar,
+  #windBox,
+  #ldBox,
+  #vario,
+  #vgRope,
+  #flareTape,
+  #speedBar,
+  #combo {
+    position: relative;
+    inset: auto;
+    transform: none;
+  }
+  #pScore {
+    grid-area: score;
+  }
+  #pSpeed {
+    grid-area: speed;
+  }
+  #gateBar {
+    grid-area: bar;
+  }
+  #hudAir {
+    grid-area: air;
+  }
+  #vario,
+  #flareTape {
+    grid-area: vario;
+  }
+  #vgRope {
+    grid-area: vg;
+  }
+  #speedBar {
+    grid-area: sim;
+  }
+  #combo {
+    grid-area: combo;
+  }
+
+  /* Score and speed */
+  #pScore,
+  #pSpeed {
+    min-width: 0;
+    align-self: start;
+  }
+  #pScore .tag,
+  #pSpeed .tag {
+    font-size: var(--hud-tag);
+  }
+  #pScore .big,
+  #pSpeed .big {
+    font-size: var(--hud-big);
+  }
+  #pScore .small,
+  #pSpeed .small {
+    font-size: var(--hud-print);
+    line-height: 1.3;
+    opacity: 0.85;
+    text-wrap: balance; /* a line that needs two gets two of about the same length */
+  }
+  #pSpeed .unit {
+    font-size: max(0.45em, 11px);
+  }
+  /* Gate name, CAM, pause */
+  #gateBar {
+    align-self: start;
+    justify-content: center;
+  }
+  #gateC {
+    font-size: var(--hud-gate);
+    line-height: 1.2;
+    white-space: normal;
+    text-align: center;
+    text-wrap: balance;
+  }
+  /* Buttons: a finger may land a little beside them. ::after is an invisible edge that makes the button 44px to a finger, not to the eye. */
+  #gateBar button,
+  #speedBar button {
+    position: relative;
+    flex: none;
+  }
+  #gateBar button::after,
+  #speedBar button::after {
+    content: '';
+    position: absolute;
+    inset: -6px -3px;
+  }
+  #btnPause::after {
+    inset: -6px -5px -6px -3px;
+  }
+  /* Wind and glide: side by side, the wind on the right */
+  #hudAir {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-start;
+    align-items: stretch;
+    gap: var(--hud-gap);
+    min-width: 0;
+  }
+  #windBox {
+    flex: none;
+  }
+  #ldBox,
+  #ldBox .wg {
+    min-width: 0;
+  }
+  #windBox .wt,
+  #ldBox .wt {
+    font-size: var(--hud-label);
+    letter-spacing: 0.06em;
+    opacity: 0.85;
+  }
+  /* Vario, flare tape and VG rope */
+  #vario,
+  #flareTape,
+  #vgRope {
+    align-self: start;
+  }
+  #flareTape {
+    margin-left: 60px; /* right of the vario, which has the same place in the grid */
+  }
+  #vgRope {
+    justify-self: end;
+  }
+  #vTrack,
+  #vgTrack,
+  #ftTrack {
+    height: min(var(--hud-track), 170px);
+  }
+  #vUnit,
+  #flareTape .vt {
+    font-size: var(--hud-label);
+    letter-spacing: 0;
+    opacity: 0.8;
+  }
+  #speedBar {
+    justify-self: end;
+    align-self: end;
+    min-width: 0; /* wider than its column when it has to be, instead of making the column and the panel above it wider */
+  }
+  #combo {
+    align-self: end;
+    justify-self: center;
+  }
+
+  /* Messages: under the panels, on as many lines as they need. STALL has a place of its own below them. */
+  #flash {
+    top: calc(var(--hud-messages) + var(--sat));
+    transform: translate(-50%, 0) scale(0.9);
+    width: max-content;
+    font-size: clamp(24px, 3.6vw, 30px);
+    max-width: calc(100vw - 2 * 70px - var(--sal) - var(--sar)); /* 70px: the vario and the VG rope */
+    line-height: 1.1;
+    white-space: normal;
+    text-wrap: balance;
+  }
+  #flash.show {
+    transform: translate(-50%, 0) scale(1);
+  }
+  #stall {
+    top: max(38%, calc(var(--hud-messages) + var(--sat) + 96px)); /* 96px: two lines of message, and half of STALL itself */
+  }
+  /* The prompts on the ramp and on final */
+  #count.ready #countS {
+    top: var(--hud-prompt-top);
+    padding: 0 calc(var(--hud-prompt-side) + var(--sar)) 0 calc(var(--hud-prompt-side) + var(--sal));
+    font-size: var(--hud-prompt);
+    line-height: 1.35;
+    letter-spacing: 0.06em;
+    text-wrap: balance;
+  }
+  #woaLabel {
+    max-width: 70vw;
+  }
+  #watchBox .wrow {
+    flex-wrap: wrap;
+  }
+  #watchBox button {
+    min-width: 44px;
+    height: 44px;
+  }
+}
+
+/* ---------- Upright ---------- */
+@media (max-width: 620px) and (min-height: 441px) {
+  :root {
+    --hud-edge: 8px;
+    --hud-messages: calc(154px + 1.2 * var(--hud-big)); /* 180px, and more where a wider screen makes the panels higher */
+    --hud-prompt-top: 65%;
+    --hud-prompt-side: 12px; /* the prompts stand below the instruments, so they have the whole width */
+  }
+  #hud {
+    grid-template-areas:
+      'bar bar'
+      'score speed'
+      'air air'
+      'vario vg'
+      'sim sim'
+      'combo combo';
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  body.watching {
+    --hud-messages: 212px; /* under the watch box, which may take two lines of buttons */
+  }
+  #gateC {
+    margin-right: auto; /* the name on the left, the buttons on the right */
+    padding-block: 7px; /* as high as the buttons beside it */
+  }
+  #pScore,
+  #pSpeed {
+    align-self: stretch; /* the two panels are equally high */
+  }
+  /* AGL and ALT under each other, in the half of the screen the panel has. */
+  #pSpeed .pair {
+    display: block;
+  }
+  #pSpeed .dot {
+    display: none;
+  }
+  #hudAir {
+    justify-content: space-between;
+  }
+  #combo {
+    width: 100%;
+  }
+}
+@media (max-width: 620px) and (min-height: 441px) and (max-height: 640px) {
+  :root {
+    --hud-track: 22vh;
+    --hud-prompt: 15px;
+    --hud-prompt-top: 73%;
+  }
+}
+/* The smallest: 320 x 454, an iPhone SE set to large text, with Safari's bars. */
+@media (max-width: 359px) and (min-height: 441px) {
+  :root {
+    --hud-gate: 13px;
+  }
+  #flash {
+    font-size: 20px; /* the longest message on two lines, clear of STALL */
+  }
+}
+@media (max-width: 620px) and (min-height: 441px) and (max-height: 500px) {
+  :root {
+    --hud-track: 16vh;
+  }
+  #flash {
+    font-size: 20px;
+  }
+  #count.ready #countN {
+    margin-top: 0; /* TAP between the vario and the rope, clear of the wind box */
+  }
+}
+
+/* ---------- Sideways ---------- */
+@media (max-height: 440px) {
+  :root {
+    --hud-panel: 160px; /* the least width of the score and speed panels */
+    --hud-messages: 112px;
+    --hud-track: 30vh;
+  }
+  #hud {
+    grid-template-areas:
+      'score bar speed'
+      'vario air air'
+      'vario . vg'
+      'combo combo sim';
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: 1fr auto 1fr; /* the bar gets the width it needs, the panels share the rest: it stays in the middle */
+  }
+  body.watching {
+    --hud-messages: 164px; /* under the watch box */
+  }
+  #pScore {
+    justify-self: start;
+    min-width: var(--hud-panel);
+  }
+  #pSpeed {
+    justify-self: end;
+    min-width: var(--hud-panel);
+  }
+  #pSpeed .pair {
+    white-space: nowrap;
+  }
+  #vgRope .vt {
+    display: none;
+  }
+  #flash {
+    max-width: max(230px, calc(100vw - 2 * 206px - var(--sal) - var(--sar))); /* 206px: the wind box beside it */
+  }
+  #combo {
+    grid-column: 1 / -1;
+    width: min(360px, calc(100vw - 2 * 176px - var(--sal) - var(--sar))); /* 176px: the sim speed buttons on the right */
+  }
+}
+@media (max-height: 360px), (max-height: 440px) and (max-width: 740px) {
+  :root {
+    --hud-edge: 8px;
+    --hud-tag: 11px;
+    --hud-big: 25px;
+    --hud-print: 11px;
+    --hud-gate: 13px;
+    --hud-panel: 110px;
+    --hud-track: 29vh;
+    --hud-messages: 88px;
+    --hud-prompt: 16px;
+    --hud-prompt-top: 54%;
+  }
+  #pScore .tag,
+  #pSpeed .tag {
+    padding-block: 1px;
+  }
+  #pScore .big,
+  #pSpeed .big,
+  #pScore .small,
+  #pSpeed .small {
+    padding-inline: 9px;
+  }
+  #gateC {
+    max-width: 26vw; /* a long turnpoint name takes a second line before it squeezes the panels */
+    padding-inline: 8px;
+  }
+  #windBox,
+  #ldBox {
+    padding-block: 2px;
+  }
+  #flash {
+    font-size: 22px;
+  }
+  #stall {
+    font-size: 26px;
+  }
+  /* The rope runs down to the bottom edge and the sim speed buttons stand left of it; the bottom bar gets the line below both. */
+  #speedBar {
+    grid-area: vg;
+  }
+  #vgRope:not([hidden]):not(.hudOff) + #speedBar {
+    margin-right: 60px;
+  }
+  #combo {
+    width: min(360px, 100%);
+  }
+  #comboLab {
+    font-size: 13px;
+  }
+}
+/* The smallest sideways: 533 x 270, a small Android set to large display size, with the browser's bars. */
+@media (max-height: 440px) and (max-width: 560px) {
+  :root {
+    --hud-track: 25vh;
+    --hud-messages: 106px; /* under a score panel of three lines */
+    --hud-prompt: 14px;
+    --hud-prompt-top: max(54%, 150px); /* under the wind box */
+  }
+  #count.ready #countS {
+    padding-inline: 124px 72px; /* the vario and the flare tape on the left, only the VG rope on the right */
+  }
+  /* Messages stand in the middle of the room between the vario and the wind box, not in the middle of the screen. */
+  #flash {
+    left: calc(50% - 60px);
+    max-width: calc(100vw - 270px);
+    font-size: 20px;
+  }
+  #stall {
+    top: calc(var(--hud-messages) + var(--sat) + 70px); /* two lines of message, and half of STALL itself: above the sim speed buttons */
+  }
+}
+
+/* ---------- Pause, HUD SETTINGS, results, analysis and the highlight reel ---------- */
+@media (max-width: 620px), (max-height: 440px) {
+  #pauseMenu,
+  #result,
+  #hudSet {
+    --pad: 12px; /* from the screen's sides to the card */
+    padding: calc(10px + var(--sat)) calc(var(--pad) + var(--sar)) calc(10px + var(--sab)) calc(var(--pad) + var(--sal));
+  }
+  /* The card is as wide as the screen, so the shade behind it is even. */
+  #pauseMenu,
+  #result,
+  #hudSet {
+    background: rgba(10, 22, 40, 0.84);
+  }
+  #pauseMenu .card,
+  #result .card,
+  #hudSet .card {
+    width: 100%;
+    max-width: none;
+    gap: 8px;
+  }
+  #pauseMenu h2,
+  #result h2,
+  #hudSet h2 {
+    font-size: 30px;
+  }
+  /* HUD SETTINGS: the switches in even columns, 2 or 3 upright and 4 or more sideways, each as large as a finger needs. */
+  #hudOpts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 4px 8px;
+  }
+  #hudOpts .toggle,
+  #pauseMenu .toggle {
+    min-height: 44px;
+    line-height: 1.15;
+  }
+  #hudOpts .toggle input,
+  #pauseMenu .toggle input {
+    flex: none;
+  }
+  #hudSet .pick {
+    display: none; /* the vario on the bar: picked in SETTINGS, so that this page still fits */
+  }
+  #hudSet .btn {
+    min-height: 44px;
+    padding-block: 4px;
+    font-size: 18px;
+  }
+  #pauseMenu .lede,
+  #result .lede {
+    max-width: none;
+    font-size: 15px;
+  }
+  /* The buttons: equal widths and tall enough for a finger. Pause: 2 to a line upright, 4 sideways. Results: as many as fit. */
+  #pauseMenu .card > .row:last-child,
+  #result .card > .row:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  #result .card > .row:last-child {
+    grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  }
+  #pauseMenu .card > .row:last-child .btn,
+  #result .card > .row:last-child .btn {
+    min-height: 44px;
+    padding: 4px 6px;
+    font-size: 16px;
+    line-height: 1.05;
+    letter-spacing: 0.06em;
+    box-shadow: none;
+  }
+  #pauseMenu .steerPick .opt {
+    min-height: 44px;
+    justify-content: center;
+  }
+  /* The results scroll as one page, with the buttons always in view on the bottom edge. */
+  #result .card {
+    min-height: 100%;
+  }
+  #result .card > .row:last-child {
+    --left: calc(var(--pad) + var(--sal));
+    --right: calc(var(--pad) + var(--sar));
+    --below: calc(10px + var(--sab));
+    position: sticky;
+    bottom: calc(-1 * var(--below));
+    margin: auto calc(-1 * var(--right)) calc(-1 * var(--below)) calc(-1 * var(--left)); /* over the screen's padding, out to its edges */
+    padding: 8px var(--right) var(--below) var(--left);
+    background: #0e1c30;
+  }
+  #result .restable {
+    max-height: none;
+    overflow: visible;
+  }
+  #result .restable table {
+    font-size: 13px;
+  }
+  #result .restable td {
+    padding-inline: 4px;
+  }
+  #result .stats div {
+    padding: 3px 8px 4px;
+  }
+  #result .stats dt {
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+  #result .stats dd {
+    font-size: 15px;
+  }
+
+  /* Analysis: every button stays on the screen, clear of the notch, and the colour key stands beside the numbers instead of on them. */
+  .analTop {
+    padding: calc(8px + var(--sat)) calc(10px + var(--sar)) 6px calc(10px + var(--sal));
+  }
+  .analBtns {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .analBtns .btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 4px 6px;
+    letter-spacing: 0.08em;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  #anal {
+    --graph: clamp(70px, 18vh, 124px); /* height of the timeline at the bottom */
+  }
+  #analGraph {
+    left: calc(8px + var(--sal));
+    width: calc(100% - 16px - var(--sal) - var(--sar));
+    height: var(--graph);
+  }
+  #analStats {
+    right: calc(8px + var(--sar));
+    bottom: calc(var(--graph) + 16px + var(--sab));
+  }
+  .analKey {
+    left: calc(10px + var(--sal));
+    bottom: calc(var(--graph) + 16px + var(--sab));
+  }
+
+  #reelSkip {
+    right: calc(14px + var(--sar));
+  }
+  #reelSave {
+    right: calc(120px + var(--sar));
+  }
+}
+@media (max-width: 620px) and (min-height: 441px) {
+  /* Upright: LAUNCH AGAIN has a line of its own, the other buttons share the next. */
+  #result #btnAgain {
+    grid-column: 1 / -1;
+  }
+  #analStats {
+    height: 28vh;
+  }
+  .analKey {
+    bottom: calc(var(--graph) + 28vh + 22px + var(--sab));
+  }
+  #anal.noGraph .analKey {
+    bottom: calc(28vh + 46px + var(--sab));
+  }
+  /* The numbers switched off (LAYERS), as they are at first on a phone held upright: the key comes down to the timeline. */
+  #analStats[hidden] + .analKey {
+    bottom: calc(var(--graph) + 16px + var(--sab));
+  }
+  #anal.noGraph #analStats[hidden] + .analKey {
+    bottom: calc(10px + var(--sab));
+  }
+  #analLayers {
+    top: calc(140px + var(--sat)); /* below the buttons, which may take two lines */
+  }
+}
+@media (max-height: 440px) {
+  #pauseMenu .card > .row:last-child {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  /* HUD SETTINGS sideways: BACK stands beside the title, so the switches have the height. */
+  #hudSet .card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  #hudSet .eyebrow {
+    justify-self: start;
+  }
+  #hudSet .card > .row:last-child {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
+  #hudOpts {
+    grid-area: 3 / 1 / auto / -1;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); /* four from 533px, so nothing scrolls */
+  }
+  /* Sideways the results use both halves of the screen: your flight on the left, everyone's table on the right. */
+  #result .card {
+    display: grid;
+    grid-template-areas:
+      'tag table'
+      'title table'
+      'sub table'
+      'stats table'
+      'parts table'
+      'note table'
+      'buttons buttons';
+    grid-template-rows: repeat(5, auto) 1fr auto;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+    gap: 6px 14px;
+  }
+  #resTag {
+    grid-area: tag;
+    justify-self: start;
+  }
+  #resTitle {
+    grid-area: title;
+  }
+  #resSub {
+    grid-area: sub;
+  }
+  #result .stats {
+    grid-area: stats;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  #resParts {
+    grid-area: parts;
+  }
+  #resTable,
+  #resTable[hidden] + #resParts {
+    grid-area: table;
+    align-self: start;
+  }
+  #resBoard {
+    grid-area: note;
+  }
+  #result .card > .row:last-child {
+    grid-area: buttons;
+  }
+  /* The analysis buttons on one line: the time and height beside them take a second line when they must, and CLOSE says what this is. */
+  .analTop {
+    flex-wrap: nowrap;
+  }
+  .analTop .eyebrow {
+    display: none;
+  }
+  #analNow {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .analBtns {
+    flex-wrap: nowrap;
+  }
+  .analKey {
+    flex-wrap: wrap;
+    max-width: calc(100vw - min(300px, 44vw) - 34px - var(--sal) - var(--sar)); /* up to the numbers on the right */
+  }
+  .analHelp {
+    flex-basis: 100%; /* under the colours */
+    margin-left: 6px;
+  }
+  #analStats {
+    top: 62px;
+    left: auto;
+    width: min(300px, 44vw);
+    height: auto;
+  }
+  #analLayers {
+    left: calc(8px + var(--sal));
+    top: 62px;
+  }
+}

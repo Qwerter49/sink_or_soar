@@ -1,4 +1,4 @@
-/* Ground Horny: sound. Three wind layers (low rumble, sail whistle, terrain hiss) driven by
+/* Sound. Three wind layers (low rumble, sail whistle, terrain hiss) driven by
    speed and proximity, a vario that beeps faster and higher as you climb, a sink tone,
    a sail flutter when stalled, a whoosh when you skim past something, and short blips.
    Uses: util/util.js.

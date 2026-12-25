@@ -1,7 +1,6 @@
-/* Ground Horny: renderer, atmosphere and world building (terrain with baked sun shadows,
-   solid trees, buildings, cables, gates). Exposes SW.engine for game.js.
-   Uses: util/util.js, sim/wind.js, render/cloud-shade.js, render/gfx.js, world/birds.js, world/terrain-tiles.js, modes/xc.js,
-     world/canopy.js, world/worlds/milk-run.js, world/grass.js, THREE (three.js r128, loaded from index.html).
+/* Renderer, atmosphere and world building (terrain with baked sun shadows, solid trees, buildings, power lines, gates). Exposes SW.engine for game.js.
+   Uses: util/util.js, sim/wind.js, render/cloud-shade.js, render/glory.js, render/gfx.js, world/birds.js, world/terrain-tiles.js, modes/xc.js,
+     world/canopy.js, world/grass.js, THREE (three.js r128, loaded from index.html).
    Used by: 15 other files (most of the game).
 */
 (function () {
@@ -14,8 +13,8 @@
 
   /* ---------- Renderer, camera, lights, sky ---------- */
   const canvas = document.getElementById('c');
-  // Phone build (SW.PHONE, 2026-12-14 lag pass): no logarithmic depth. It writes depth per pixel, which turns off the GPU's early depth test, so
-  // every hidden pixel (ground under trees and canopy) was fully shaded: ~19% of the frame. Its job (no flicker from 0.3 m to 40 km) is done on
+  // Phone build (SW.PHONE): no logarithmic depth. It writes depth per pixel, which turns off the GPU's early depth test, so
+  // every hidden pixel (ground under trees and canopy) would be fully shaded: ~19% of the frame. Its job (no flicker from 0.3 m to 40 km) is done on
   // the phone by a 1 m near plane in the chase cam (camera.js keeps 0.3 m for the helmet cam).
   const MOBILE = !!(window.matchMedia && window.matchMedia('(pointer:coarse)').matches);
   /* The renderer (the browser's 3D picture, and the graphics memory behind it) is made by startRenderer(): at start-up where the menu has the
@@ -38,7 +37,7 @@
     renderer = r;
     const most = r.capabilities.getMaxAnisotropy();
     for (const t of waitingTextures.splice(0)) t.anisotropy = most;
-    if (SW.gfx) SW.gfx.setQuality(SW.gfx.quality); // the picked quality's resolution, which waited for the renderer
+    if (SW.gfx) SW.gfx.setQuality(SW.gfx.picked || SW.gfx.quality); // the picked quality's resolution, which waited for the renderer
   }
   /* The sharpest filtering this graphics chip has, for textures seen at a slant (ground, signs). The chip's limit is known only once there is
      a renderer, so textures made before that wait in a list. */
@@ -157,15 +156,6 @@
     })
   );
   detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping;
-  const softDot = shared(
-    canvasTex(64, 64, (g, w) => {
-      const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2);
-      gr.addColorStop(0, 'rgba(255,255,255,1)');
-      gr.addColorStop(1, 'rgba(255,255,255,0)');
-      g.fillStyle = gr;
-      g.fillRect(0, 0, w, w);
-    })
-  );
   const cloudTex = shared(
     canvasTex(
       256,
@@ -185,21 +175,6 @@
           g.arc(x, y, r, 0, Math.PI * 2);
           g.fill();
         }
-      },
-      true
-    )
-  );
-  const glassTex = shared(
-    canvasTex(
-      256,
-      64,
-      (g, w, h) => {
-        g.fillStyle = '#c9c6bf';
-        g.fillRect(0, 0, w, h);
-        g.fillStyle = '#29405a';
-        g.fillRect(0, 14, w, 30);
-        g.fillStyle = 'rgba(255,255,255,.25)';
-        for (let x = 0; x < w; x += 16) g.fillRect(x, 14, 2, 30);
       },
       true
     )
@@ -224,131 +199,19 @@
     rand = U.makeRand(1),
     mode = 'race';
   let tiles = null; // streamed terrain tiles, when the world asks for them (world.tiles)
-  /* Joined sites ("connect the maps"): a world can mount another site (world.mount = { key, ox, oz, th, weight }): the guest's
-     own code (build, lift, clouds, updates) runs unchanged in its own frame, placed at (ox, oz) and turned th radians. While guest code runs
-     (withMount) gridH / sampleH / slopeAt take guest coordinates, what it adds goes into a turned group, SW.wind answers in its frame and its
-     cloud shadows are collected for the host. weight(x, z) (host frame): 1 where the guest's lift and ground rule, 0 where the host's do. */
-  let mount = null,
-    mountCur = null;
-  const mToHost = (T, x, z, o) => {
-    o.x = T.ox + T.c * x - T.s * z;
-    o.z = T.oz + T.s * x + T.c * z;
-    return o;
-  };
-  const mToGuest = (T, x, z, o) => {
-    const dx = x - T.ox,
-      dz = z - T.oz;
-    o.x = T.c * dx + T.s * dz;
-    o.z = -T.s * dx + T.c * dz;
-    return o;
-  };
-  const _mq = { x: 0, z: 0 };
-  function withMount(T, fn) {
-    if (mountCur === T) return fn();
-    const prev = mountCur,
-      pw = SW.wind,
-      ps = SW.cloudShade.set;
-    mountCur = T;
-    SW.wind = T.wind;
-    SW.cloudShade.set = T.csSet;
-    mToGuest(T, camera.position.x, camera.position.z, _mq);
-    T.cam.position.set(_mq.x, camera.position.y, _mq.z);
-    try {
-      return fn();
-    } finally {
-      mountCur = prev;
-      SW.wind = pw;
-      SW.cloudShade.set = ps;
-    }
-  }
-  function makeMount(m) {
-    const T = {
-      key: m.key,
-      ox: m.ox,
-      oz: m.oz,
-      th: m.th,
-      c: Math.cos(m.th),
-      s: Math.sin(m.th),
-      weight: m.weight,
-      boxes: [],
-      dyn: [],
-      cables: [],
-      lifts: [],
-      shadows: []
-    };
-    T.group = new THREE.Group();
-    T.group.position.set(m.ox, 0, m.oz);
-    T.group.rotation.y = -m.th;
-    T.group.updateMatrixWorld(true);
-    const cam = { position: new V3() };
-    cam.getWorldPosition = v => v.copy(cam.position);
-    T.cam = cam;
-    const W = SW.wind,
-      rot = o => {
-        if (o && o.x !== undefined) {
-          const x = o.x,
-            z = o.z;
-          o.x = T.c * x + T.s * z;
-          o.z = -T.s * x + T.c * z;
-        }
-        return o;
-      };
-    T.wind = {
-      get level() {
-        return W.level;
-      },
-      get on() {
-        return W.on;
-      },
-      get t() {
-        return W.t;
-      },
-      get speed() {
-        return W.speed;
-      },
-      get from() {
-        return W.from;
-      },
-      get x() {
-        return T.c * W.x + T.s * W.z;
-      },
-      get z() {
-        return -T.s * W.x + T.c * W.z;
-      },
-      at: (y, out) => rot(W.at(y, out)),
-      mean: (y, out) => rot(W.mean(y, out)),
-      ground: (x, y, z, out) => {
-        mToHost(T, x, z, _mq);
-        return rot(W.ground(_mq.x, y, _mq.z, out));
-      }
-    };
-    T.csSet = list => {
-      T.shadows.length = 0;
-      for (const q of list) {
-        if (!(q.op > 0.005)) continue;
-        const o = q._h || (q._h = { x: 0, z: 0, r: 0, op: 0 });
-        mToHost(T, q.x, q.z, o);
-        o.r = q.r;
-        o.op = q.op;
-        T.shadows.push(o);
-      }
-    };
-    return T;
-  }
   const NEAR = {},
     MID = {},
     FAR = {}; // MID: an optional middle-detail strip (world.mid), e.g. along a long ridge
   let boxes = [],
     boxHash = new Map(),
-    dynBoxes = [],
     cableSegs = [],
-    cables = [],
     updaters = [];
   let trees = [],
     treeHash = new Map(),
     gates = [],
     gateGroup = null,
-    corridor = [];
+    corridor = [],
+    ground = null; // the near ground's mesh
   const TREE_CELL = 16,
     BOX_CELL = 48,
     TREE_H = 17;
@@ -373,11 +236,6 @@
     return lerp(lerp(h[i], h[i + 1], tx), lerp(h[i + w], h[i + w + 1], tx), tz);
   }
   function gridH(x, z) {
-    if (mountCur) {
-      mToHost(mountCur, x, z, _mq);
-      x = _mq.x;
-      z = _mq.z;
-    }
     let v = gridSample(NEAR, x, z);
     if (v !== v) v = world.height(x, z);
     if (world.surface) {
@@ -387,11 +245,6 @@
     return v;
   } // world.surface: solid ground the grid cannot hold (cliff wall top)
   function sampleH(x, z) {
-    if (mountCur) {
-      mToHost(mountCur, x, z, _mq);
-      x = _mq.x;
-      z = _mq.z;
-    }
     let v = gridSample(NEAR, x, z);
     if (v === v) return v;
     v = gridSample(MID, x, z);
@@ -401,11 +254,6 @@
   }
   // The finest drawn ground: the near grid, the 40 m mid grid, else the world's own height (what the finest streamed tiles show).
   function drawnH(x, z) {
-    if (mountCur) {
-      mToHost(mountCur, x, z, _mq);
-      x = _mq.x;
-      z = _mq.z;
-    }
     let v = gridSample(NEAR, x, z);
     if (v === v) return v;
     v = gridSample(MID, x, z);
@@ -430,59 +278,65 @@
   }
 
   /* ---------- Terrain meshes ---------- */
-  function buildTerrain(G, uvScale, isFar, aoR, inner) {
-    // inner: finer grids drawn over this one (their area is sunk out of sight)
+  const HOLLOW_R = 24; // m: how far around a point to look for higher ground
+  // The near ground's colour at (x, y, z), into c: the world's own, darker in the hollows and in the sun's shadow. ny: the normal's up part.
+  function shadeGround(x, y, z, ny, c) {
+    const tint = world.shadowTint;
+    world.color(x, y, z, ny, c);
+    const vis = sunVis(x, y, z);
+    const conc = (sampleH(x + HOLLOW_R, z) + sampleH(x - HOLLOW_R, z) + sampleH(x, z + HOLLOW_R) + sampleH(x, z - HOLLOW_R)) / 4 - y;
+    const ao = 1 - clamp(conc / (HOLLOW_R * 2.5), 0, 0.3);
+    c.r = c.r * ao * lerp(tint[0], 1, vis);
+    c.g = c.g * ao * lerp(tint[1], 1, vis);
+    c.b = c.b * ao * lerp(tint[2], 1, vis);
+    return c;
+  }
+  // The near grid's mesh, with its colours baked in (the rest of the ground: terrain-tiles.js).
+  function buildTerrain(G) {
     const geo = new THREE.PlaneGeometry(G.x1 - G.x0, G.z1 - G.z0, G.gx, G.gz);
     geo.rotateX(-Math.PI / 2);
     geo.translate((G.x0 + G.x1) / 2, 0, (G.z0 + G.z1) / 2);
     const P = geo.attributes.position,
       UV = geo.attributes.uv;
     for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i),
-        z = P.getZ(i);
-      let y = G.h[i];
-      for (const I of inner || [])
-        if (I.h && x > I.x0 + 15 && x < I.x1 - 15 && z > I.z0 + 15 && z < I.z1 - 15) {
-          const deep = x > I.x0 + 140 && x < I.x1 - 140 && z > I.z0 + 140 && z < I.z1 - 140;
-          y -= deep ? 3000 : 12;
-          break;
-        }
-      P.setY(i, y);
-      UV.setXY(i, x / uvScale, z / uvScale);
+      P.setY(i, G.h[i]);
+      UV.setXY(i, P.getX(i) / 16, P.getZ(i) / 16);
     }
     geo.computeVertexNormals();
     const N = geo.attributes.normal,
       cols = new Float32Array(P.count * 3),
-      c = new THREE.Color(),
-      tint = world.shadowTint;
+      c = new THREE.Color();
     for (let i = 0; i < P.count; i++) {
-      const x = P.getX(i),
-        z = P.getZ(i),
-        y = G.h[i];
-      world.color(x, y, z, N.getY(i), c);
-      const vis = sunVis(x, y, z);
-      const conc = (sampleH(x + aoR, z) + sampleH(x - aoR, z) + sampleH(x, z + aoR) + sampleH(x, z - aoR)) / 4 - y;
-      const ao = 1 - clamp(conc / (aoR * 2.5), 0, 0.3);
-      cols[i * 3] = c.r * ao * lerp(tint[0], 1, vis);
-      cols[i * 3 + 1] = c.g * ao * lerp(tint[1], 1, vis);
-      cols[i * 3 + 2] = c.b * ao * lerp(tint[2], 1, vis);
+      shadeGround(P.getX(i), G.h[i], P.getZ(i), N.getY(i), c);
+      cols[i * 3] = c.r;
+      cols[i * 3 + 1] = c.g;
+      cols[i * 3 + 2] = c.b;
     }
     geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    if (!isFar) G.cols = cols;
+    G.cols = cols;
     const mesh = new THREE.Mesh(geo, SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })));
-    if (SW.gfx) SW.gfx.applyTo(mesh, isFar ? 'far' : 'near');
-    mesh.receiveShadow = !isFar;
+    if (SW.gfx) SW.gfx.applyTo(mesh, 'near');
+    mesh.receiveShadow = true;
     worldGroup.add(mesh);
+    ground = mesh;
   }
 
   /* ---------- Obstacles ---------- */
-  function addBox(x, z, hw, hd, y0, y1, rot, kind, opts) {
-    const b = { x, z, hw, hd, y0, y1, c: Math.cos(rot || 0), s: Math.sin(rot || 0), r: Math.hypot(hw, hd), kind: kind || 'building' };
-    if (opts && opts.gate) b.gate = true;
-    if (mountCur) (opts && opts.dynamic ? mountCur.dyn : mountCur.boxes).push(b);
-    else if (opts && opts.dynamic) dynBoxes.push(b);
-    else boxes.push(b);
-    return b;
+  // A solid box: centre x, z, half sizes hw, hd, from y0 to y1 (m), turned by rot; kind names it when you hit it; gate: solid only in a race.
+  function addBox(x, z, hw, hd, y0, y1, rot, kind, gate) {
+    boxes.push({
+      x,
+      z,
+      hw,
+      hd,
+      y0,
+      y1,
+      c: Math.cos(rot || 0),
+      s: Math.sin(rot || 0),
+      r: Math.hypot(hw, hd),
+      kind: kind || 'building',
+      gate
+    });
   }
   function hashBoxes() {
     boxHash = new Map();
@@ -501,11 +355,7 @@
   }
   // Custom-shaped obstacle: o.fn(p) returns clearance in metres (negative = inside).
   function addObstacle(o) {
-    const b = { x: o.x, z: o.z, r: o.r, y0: o.y0, y1: o.y1, kind: o.kind || 'rock', fn: o.fn };
-    if (mountCur) (o.dynamic ? mountCur.dyn : mountCur.boxes).push(b);
-    else if (o.dynamic) dynBoxes.push(b);
-    else boxes.push(b);
-    return b;
+    boxes.push({ x: o.x, z: o.z, r: o.r, y0: o.y0, y1: o.y1, kind: o.kind || 'rock', fn: o.fn });
   }
   function boxDist(b, p) {
     const dx = p.x - b.x,
@@ -535,31 +385,11 @@
           }
         }
       }
-    for (const b of dynBoxes) {
-      const d = boxDist(b, p);
-      if (d < best) {
-        best = d;
-        kind = b.kind;
-      }
-    }
-    if (mount && mount.dyn.length) {
-      mToGuest(mount, p.x, p.z, _mq);
-      _mp.set(_mq.x, p.y, _mq.z);
-      for (const b of mount.dyn) {
-        const d = boxDist(b, _mp);
-        if (d < best) {
-          best = d;
-          kind = b.kind;
-        }
-      }
-    }
     E.lastKind = kind;
     return best;
   }
   const _ab = new V3(),
-    _ap = new V3(),
-    _mp = new V3(),
-    _ml = new V3();
+    _ap = new V3();
   function cableClear(p) {
     let best = 1e9;
     for (const s of cableSegs) {
@@ -571,16 +401,9 @@
     }
     return best;
   }
-  let treeRound = false,
-    treeH = TREE_H;
+  // A tree's radius at height hy above its foot, m; s: its size.
   function treeRadius(hy, s) {
-    if (hy < 0 || hy > treeH * s) return -1;
-    if (treeRound) {
-      if (hy < 3 * s) return 0.45 * s;
-      const dy = hy - 6.5 * s,
-        r = 3.4 * s;
-      return Math.abs(dy) > r ? 0.45 * s : Math.sqrt(r * r - dy * dy) + 0.2;
-    }
+    if (hy < 0 || hy > TREE_H * s) return -1;
     if (hy < 2 * s) return 0.5 * s;
     return 3.1 * s * (1 - (hy - 2 * s) / (15 * s)) + 0.2;
   }
@@ -600,7 +423,7 @@
         for (const i of a) {
           const t = trees[i],
             hy = p.y - t.y,
-            top = treeH * t.s2;
+            top = TREE_H * t.s2;
           if (hy > top + 30 || hy < -2) continue;
           const hd = Math.hypot(p.x - t.x, p.z - t.z);
           const d = hy > top ? Math.hypot(Math.max(0, hd - 0.3), hy - top) : hd - treeRadius((hy * t.s) / t.s2, t.s);
@@ -625,124 +448,33 @@
   const add = (o, cast, receive) => {
     o.castShadow = !!cast;
     o.receiveShadow = !!receive;
-    (mountCur ? mountCur.group : worldGroup).add(o);
+    worldGroup.add(o);
     return o;
   };
-  const steelMat = () => new THREE.MeshLambertMaterial({ color: lin(0x6f757d) });
-  function tower(x, z, h) {
-    const g = gridH(x, z),
-      top = g + h,
-      steel = steelMat();
-    const tw = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 4, h, 4), steel);
-    tw.position.set(x, g + h / 2, z);
-    tw.rotation.y = Math.PI / 4;
-    add(tw, true);
-    const arm = new THREE.Mesh(new THREE.BoxGeometry(14, 1.4, 2), steel);
-    arm.position.set(x, top, z);
-    add(arm, true);
-    addBox(x, z, 3.2, 3.2, g - 2, top, 0, 'cable car pylon');
-    addBox(x, z, 7, 1, top - 1, top + 1, 0, 'cable car pylon');
-    return top;
-  }
-  function addCable(o) {
+  // Power lines: a sagging wire over the anchors ({ x, y, z }) at each sideways offset (m); sags: share of each span's length; minClear: m, the
+  // least height over the ground.
+  function addCable({ anchors, sags, offsets, minClear }) {
     const ropeMat = new THREE.MeshLambertMaterial({ color: lin(0x2b2e33) });
-    const ropes = o.offsets.map(off => {
+    for (const off of offsets) {
       const pts = [];
-      for (let s = 0; s < o.anchors.length - 1; s++) {
-        const a = o.anchors[s],
-          b = o.anchors[s + 1],
+      for (let s = 0; s < anchors.length - 1; s++) {
+        const a = anchors[s],
+          b = anchors[s + 1],
           L = Math.hypot(b.x - a.x, b.z - a.z),
-          sag = L * o.sags[s],
+          sag = L * sags[s],
           N = Math.max(8, Math.ceil(L / 14));
         const nx = -(b.z - a.z) / (L || 1),
           nz = (b.x - a.x) / (L || 1);
         for (let i = s ? 1 : 0; i <= N; i++) {
           const t = i / N,
             p = new V3(lerp(a.x, b.x, t) + nx * off, lerp(a.y, b.y, t) - sag * 4 * t * (1 - t), lerp(a.z, b.z, t) + nz * off);
-          p.y = Math.max(p.y, gridH(p.x, p.z) + o.minClear);
+          p.y = Math.max(p.y, gridH(p.x, p.z) + minClear);
           pts.push(p);
         }
       }
       add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 2, 0.22, 4, false), ropeMat));
-      const cum = [0];
-      for (let i = 1; i < pts.length; i++) {
-        const l = pts[i].distanceTo(pts[i - 1]);
-        cableSegs.push(
-          mountCur
-            ? {
-                a: pts[i - 1].clone().applyMatrix4(mountCur.group.matrixWorld),
-                b: pts[i].clone().applyMatrix4(mountCur.group.matrixWorld),
-                l
-              }
-            : { a: pts[i - 1], b: pts[i], l }
-        );
-        cum.push(cum[i - 1] + l);
-      }
-      return { pts, cum, total: cum[cum.length - 1] };
-    });
-    const cabMat = new THREE.MeshLambertMaterial({ color: lin(o.cabin.color) }),
-      winMat = new THREE.MeshLambertMaterial({ color: lin(0x1d2b3c) });
-    const cabGeo = new THREE.BoxGeometry(o.cabin.w, o.cabin.h, o.cabin.d),
-      steel = steelMat();
-    const cab = o.cabins.map(c => {
-      const grp = new THREE.Group();
-      const m = new THREE.Mesh(cabGeo, [cabMat, cabMat, cabMat, winMat, winMat, winMat]);
-      m.position.y = -o.cabin.hang;
-      m.castShadow = true;
-      grp.add(m);
-      const hg = new THREE.Mesh(new THREE.BoxGeometry(0.3, o.cabin.hang - o.cabin.h / 2, 0.3), steel);
-      hg.position.y = -(o.cabin.hang - o.cabin.h / 2) / 2;
-      grp.add(hg);
-      add(grp);
-      return { ...c, mesh: grp, box: addBox(0, 0, o.cabin.w / 2 + 0.2, o.cabin.d / 2 + 0.2, 0, 0, 0, 'gondola', { dynamic: true }) };
-    });
-    cables.push({ ropes, cabins: cab, mode: o.mode, speed: o.speed, hang: o.cabin.hang, ch: o.cabin.h });
-  }
-  function ropePoint(rope, t, out) {
-    const target = clamp(t, 0, 1) * rope.total,
-      cum = rope.cum;
-    let lo = 0,
-      hi = cum.length - 1;
-    while (hi - lo > 1) {
-      const m = (lo + hi) >> 1;
-      if (cum[m] > target) hi = m;
-      else lo = m;
+      for (let i = 1; i < pts.length; i++) cableSegs.push({ a: pts[i - 1], b: pts[i], l: pts[i].distanceTo(pts[i - 1]) });
     }
-    const a = rope.pts[lo],
-      b = rope.pts[hi],
-      f = (target - cum[lo]) / (cum[hi] - cum[lo] || 1);
-    out.lerpVectors(a, b, f);
-    return Math.atan2(b.x - a.x, b.z - a.z);
-  }
-  function updateCables(dt) {
-    for (const c of cables)
-      for (const k of c.cabins) {
-        const rope = c.ropes[k.rope];
-        if (c.mode === 'shuttle') {
-          k.t += (k.dir * dt * c.speed) / rope.total;
-          if (k.t > 1 || k.t < 0) {
-            k.dir = -k.dir;
-            k.t = clamp(k.t, 0, 1);
-          }
-        } else {
-          k.t += (dt * c.speed) / rope.total;
-          if (k.t > 1) {
-            k.t -= 1;
-            k.rope = 1 - k.rope;
-          }
-        }
-        const rot = ropePoint(c.ropes[k.rope], c.mode === 'loop' && k.rope === 1 ? 1 - k.t : k.t, k.mesh.position);
-        k.mesh.rotation.y = rot;
-        const y = k.mesh.position.y - c.hang;
-        Object.assign(k.box, {
-          x: k.mesh.position.x,
-          z: k.mesh.position.z,
-          y0: y - c.ch / 2 - 0.3,
-          y1: y + c.ch / 2 + 0.3,
-          c: Math.cos(rot),
-          s: Math.sin(rot)
-        });
-      }
   }
   const bodyGeo = (() => {
     const g = new THREE.BoxGeometry(1, 1, 1);
@@ -781,30 +513,23 @@
     add(bodies, true, true);
     add(roofs, true);
   }
-  function church(cx, cz, wallHex) {
-    const cy = gridH(cx, cz),
-      wall = new THREE.MeshLambertMaterial({ color: lin(wallHex) });
-    const nave = new THREE.Mesh(bodyGeo, wall);
-    nave.scale.set(10, 9, 20);
-    nave.position.set(cx, cy - 1, cz);
-    add(nave, true, true);
-    const tw = new THREE.Mesh(bodyGeo, wall);
-    tw.scale.set(5, 11, 5);
-    tw.position.set(cx, cy + 6, cz - 8);
-    add(tw, true);
-    const spire = new THREE.Mesh(new THREE.ConeGeometry(3.2, 14, 4), new THREE.MeshLambertMaterial({ color: lin(0x3c3f44) }));
-    spire.position.set(cx, cy + 24, cz - 8);
-    spire.rotation.y = Math.PI / 4;
-    add(spire, true);
-    addBox(cx, cz, 5, 10, cy - 2, cy + 9, 0, 'church');
-    addBox(cx, cz - 8, 3, 3, cy - 2, cy + 31, 0, 'church spire');
-  }
-  /* Cloud puffs in one draw (lag pass). The worlds build each cumulus as a group of sprites sharing one material; every
-     sprite was its own draw call (Henson's: ~2,300 puffs, ~370 draws a frame). mergePuffs swaps each such set for ONE mesh of camera-facing
+  /* Cloud puffs in one draw. The worlds build each cumulus as a group of sprites sharing one material; every
+     sprite would be its own draw call (Henson's: ~2,300 puffs). mergePuffs swaps each such set for ONE mesh of camera-facing
      quads that look the same (same texture, colour, opacity and fog; the group's position, scale, turn and visibility still drive it, and the
      sprite material's opacity and colour are copied every frame, so the worlds' code is unchanged). Run on load and twice a second (worlds
-     rebuild some clouds every flight). */
-  const puffMats = new Map();
+     rebuild some clouds every flight).
+     Close to the camera src/world/cloud-detail.js can draw these clouds in more detail. It finds them in E.puffSets and sets E.puffNear: a
+     puff nearer than x m is not drawn here, and it comes in between x and y m. (-2, -1) = every puff is drawn here.
+     Ultra draws them as volumetric clouds instead (render/ultra/clouds.js), and hides all of these with showPuffs(false). */
+  const puffMats = new Map(),
+    // every merged cloud: { mesh, grp: the world's group it is in, mat: the world's sprite material, at: x, y, z, radius of each puff }
+    puffSets = [],
+    puffNear = { value: new THREE.Vector2(-2, -1) };
+  let puffsShown = true;
+  function showPuffs(on) {
+    puffsShown = on;
+    for (const pm of puffMats.values()) pm.visible = on;
+  }
   function puffMaterial(sm) {
     let pm = puffMats.get(sm);
     if (pm) return pm;
@@ -818,14 +543,30 @@
       fog: sm.fog
     });
     pm.onBeforeCompile = sh => {
+      sh.uniforms.uPuffNear = puffNear;
+      Object.assign(sh.uniforms, SW.glory.U); // (your shadow and the rings round it: src/render/glory.js)
       sh.vertexShader =
-        'attribute vec2 corner;\n' +
+        'attribute vec2 corner; uniform vec2 uPuffNear; varying float vPuffK; varying vec3 vPuffAt;\n' +
         sh.vertexShader.replace(
           '#include <project_vertex>',
-          'vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);\n  mvPosition.xy += corner * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz));\n  gl_Position = projectionMatrix * mvPosition;'
+          `vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
+  vPuffK = smoothstep(uPuffNear.x, uPuffNear.y, length(mvPosition.xyz));
+  mvPosition.xy += corner * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)) * step(0.004, vPuffK);
+  vPuffAt = (mvPosition.xyz - viewMatrix[3].xyz) * mat3(viewMatrix); // (from the camera's view back into the world)
+  gl_Position = projectionMatrix * mvPosition;`
+        );
+      sh.fragmentShader =
+        'varying float vPuffK; varying vec3 vPuffAt;\n' +
+        SW.glory.GLSL +
+        sh.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+  diffuseColor.a *= vPuffK;
+  diffuseColor.rgb = swGlory(diffuseColor.rgb, swGloFlat(vPuffAt, -viewMatrix[3].xyz * mat3(viewMatrix)), ${SW.glory.LOOK.FLAT.toFixed(1)}, ${SW.glory.LOOK.SHADOW.flat.toFixed(2)});`
         );
     };
-    pm.customProgramCacheKey = () => 'gh-puff1';
+    pm.customProgramCacheKey = () => 'gh-puff4';
+    pm.visible = puffsShown;
     sm.addEventListener('dispose', () => {
       pm.dispose();
       puffMats.delete(sm);
@@ -834,6 +575,7 @@
     return pm;
   }
   function mergePuffs(root) {
+    for (let i = puffSets.length - 1; i >= 0; i--) if (!puffSets[i].grp.parent) puffSets.splice(i, 1);
     const sets = [];
     root.traverse(o => {
       if (!o.children.length || o.isScene) return;
@@ -886,29 +628,22 @@
       g.boundingBox = null;
       const pm = puffMaterial(sm),
         mesh = new THREE.Mesh(g, pm);
-      mesh.renderOrder = list[0].renderOrder;
+      mesh.renderOrder = list[0].renderOrder - 0.5; // (the distant clouds first, then everything else that is see-through)
       mesh.onBeforeRender = () => {
         pm.opacity = sm.opacity;
         pm.color.copy(sm.color);
       };
       for (const s of list) grp.remove(s);
       grp.add(mesh);
+      puffSets.push({
+        mesh,
+        grp,
+        mat: sm,
+        at: Float32Array.from(list.flatMap(s => [s.position.x, s.position.y, s.position.z, s.scale.x / 2]))
+      });
     }
   }
   let puffT = 0;
-  function cloud(x, y, z, size, n, op) {
-    const mat = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: op, depthWrite: false }),
-      grp = new THREE.Group(); // one material: mergePuffs draws the cloud at once
-    worldGroup.add(grp);
-    for (let i = 0; i < n; i++) {
-      const sp = new THREE.Sprite(mat);
-      const s = size * (0.6 + rand() * 0.6);
-      sp.scale.set(s, s * 0.55, 1);
-      sp.position.set(x + (rand() - 0.5) * size * 1.4, y + (rand() - 0.5) * size * 0.25, z + (rand() - 0.5) * size);
-      grp.add(sp);
-    }
-  }
-
   /* ---------- Gates ---------- */
   const poleGeo = (() => {
     const g = new THREE.CylinderGeometry(0.22, 0.22, 1, 8);
@@ -959,7 +694,7 @@
             panel.rotation.y = Math.atan2(dir.x, dir.z);
             gateGroup.add(panel);
             g.meshes.push(panel);
-            addBox(px, pz, 0.45, 0.45, py - 1, py + d.h, 0, 'gate pole', { gate: true });
+            addBox(px, pz, 0.45, 0.45, py - 1, py + d.h, 0, 'gate pole', true);
             addBox(
               px - right.x * 1.7 * sd,
               pz - right.z * 1.7 * sd,
@@ -969,7 +704,7 @@
               py + d.h - 0.5,
               Math.atan2(-right.z, right.x),
               'gate flag',
-              { gate: true }
+              true
             );
           }
         }
@@ -1007,19 +742,6 @@
     g.translate(0, y + h / 2, 0);
     return g;
   };
-  function roundTree() {
-    const trunk = new THREE.CylinderGeometry(0.3, 0.5, 4, 5);
-    trunk.translate(0, 2, 0);
-    const a = new THREE.IcosahedronGeometry(3.4, 0);
-    a.translate(0, 6.5, 0);
-    const b = new THREE.IcosahedronGeometry(2.2, 0);
-    b.translate(1.2, 8.4, 0.6);
-    return mergeGeos([
-      [trunk, 0x6b4a2f],
-      [a, 0x55702e],
-      [b, 0x63803a]
-    ]);
-  }
   function tier(r, h, y0, seg) {
     const g = new THREE.ConeGeometry(r, h, seg, 1, true),
       P = g.attributes.position;
@@ -1043,7 +765,7 @@
     [1.2, 3.8, 11.6],
     [0.6, 2.6, 14.4]
   ];
-  function spruce(snowy) {
+  function spruce() {
     const parts = [
       [
         (() => {
@@ -1055,7 +777,6 @@
       ]
     ];
     TIERS.forEach(([r, h, y0], i) => parts.push([tier(r, h, y0, i < 3 ? 10 : 8), i % 2 ? 0x2f4f28 : 0x2b4a25]));
-    if (snowy) TIERS.slice(0, 4).forEach(([r, h, y0]) => parts.push([tier(r * 0.72, h * 0.42, y0 + h * 0.5, 10), 0xf3f6fa]));
     const g = mergeGeos(parts),
       P = g.attributes.position,
       C = g.attributes.color;
@@ -1075,6 +796,15 @@
     lodZ = 1e9;
   const LOD_NEAR = 420,
     SHADOW_NEAR = 300;
+  /* Ultra draws trees of its own in the same places (render/ultra/forest.js): hideTrees(true) hides these, treeList() is where they all stand:
+     { x, y, z, s, s2: width and height scales, rot, col }. */
+  let treesHidden = false,
+    farTreeList = [];
+  function hideTrees(on) {
+    treesHidden = on;
+    lodX = lodZ = 1e9;
+    if (on) for (const t of treeTiles) t.im.visible = false;
+  }
   function updateTreeLod() {
     const cx = camera.position.x,
       cz = camera.position.z;
@@ -1085,7 +815,7 @@
       const d = Math.hypot(t.cx - cx, t.cz - cz) - t.rad;
       t.im.geometry = t.lo && d > LOD_NEAR ? t.lo : t.hi;
       t.im.castShadow = t.cast && d < SHADOW_NEAR;
-      t.im.visible = !(E.treeFar && d > E.treeFar); // the milk run draws trees only near you (the far forest is the terrain's canopy colour)
+      t.im.visible = !treesHidden && !(E.treeFar && d > E.treeFar); // phones draw trees only near you (the far forest is the terrain's canopy colour)
     }
   }
   function tileGeo(geo, rad) {
@@ -1126,7 +856,7 @@
       im.position.set(cx, cy, cz);
       im.castShadow = cast;
       im.frustumCulled = true; // (r128's InstancedMesh turns culling off; the tile's sphere is set, so off-screen tiles cost nothing)
-      treeTiles.push({ im, hi: g, lo, cx, cz, rad, cast });
+      treeTiles.push({ im, hi: g, lo, cx, cz, rad, cast, list: arr }); // (list: the tile's trees, in the order they are drawn)
       arr.forEach((t, i) => {
         q.setFromAxisAngle(up, t.rot);
         m.compose(p.set(t.x - cx, t.y - cy, t.z - cz), q, s.set(t.s, t.s2, t.s));
@@ -1137,6 +867,14 @@
       if (im.instanceColor) im.instanceColor.needsUpdate = true;
       worldGroup.add(im);
     }
+  }
+  // Add a tree to the ones you can hit ({ x, y, z, s, s2 }: its foot, m, and its sizes across and up).
+  const treeKey = t => Math.floor(t.x / TREE_CELL) * 65536 + Math.floor(t.z / TREE_CELL);
+  function addTree(t) {
+    const key = treeKey(t);
+    if (!treeHash.has(key)) treeHash.set(key, []);
+    treeHash.get(key).push(trees.length);
+    trees.push(t);
   }
   function plantTrees() {
     trees = [];
@@ -1155,10 +893,7 @@
         // hand-placed rows (e.g. a creek line of tall trees)
         const y = gridH(q.x, q.z),
           t = { x: q.x, y: y - 0.5, z: q.z, s: q.s, s2: q.s2, rot: rand() * 6.28, col: treeCol(q.x, y, q.z) };
-        const key = Math.floor(q.x / TREE_CELL) * 65536 + Math.floor(q.z / TREE_CELL);
-        if (!treeHash.has(key)) treeHash.set(key, []);
-        treeHash.get(key).push(trees.length);
-        trees.push(t);
+        addTree(t);
       }
     for (let k = 0; k < world.treeCount * 14 && trees.length < world.treeCount; k++) {
       const x = lerp(NEAR.x0 + 20, NEAR.x1 - 20, rand()),
@@ -1173,34 +908,12 @@
       const ts = (world.treeScale || 1) * (world.treeScaleAt ? world.treeScaleAt(x, y, z) : 1),
         s = lerp(0.65 + rand() * 0.7, 1, 0.6 * (world.treeNarrow ? world.treeNarrow(x, y, z) : 0)) * ts,
         s2 = s * (0.9 + rand() * 0.3);
-      const t = { x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) };
-      const key = Math.floor(x / TREE_CELL) * 65536 + Math.floor(z / TREE_CELL);
-      if (!treeHash.has(key)) treeHash.set(key, []);
-      treeHash.get(key).push(trees.length);
-      trees.push(t);
+      addTree({ x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) });
     }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],
-      farGeo = treeRound
-        ? mergeGeos([
-            [
-              (() => {
-                const g = new THREE.IcosahedronGeometry(3.2, 0);
-                g.translate(0, 5, 0);
-                return g;
-              })(),
-              0x55702e
-            ]
-          ])
-        : mergeGeos(
-            world.snowyTrees
-              ? [
-                  [coneAt(2.8, 15, 1, 5), 0x2c4b26],
-                  [coneAt(1.7, 7, 8, 5), 0xeef2f7]
-                ]
-              : [[coneAt(2.8, 15, 1, 5), 0x2c4b26]]
-          );
-    instancedTiles(trees, treeRound ? roundTree() : spruce(world.snowyTrees), mat, 220, true, farGeo);
+      farGeo = mergeGeos([[coneAt(2.8, 15, 1, 5), 0x2c4b26]]);
+    instancedTiles(trees, spruce(), mat, 220, true, farGeo);
     for (let k = 0; k < world.farTrees * 10 && far.length < world.farTrees; k++) {
       const FB = world.treeFar || FAR,
         x = (rand() * 2 - 1) * 9000,
@@ -1211,6 +924,7 @@
       const s = (0.8 + rand() * 0.8) * (world.treeScale || 1);
       far.push({ x, y: y - 1, z, s, s2: s, rot: 0, col: treeCol(x, y, z) });
     }
+    farTreeList = SW.FEAT.farTrees ? far : [];
     if (SW.FEAT.farTrees) instancedTiles(far, farGeo, mat, 1500, false); // the phone build draws no far trees (the terrain's forest colour shows from afar)
   }
 
@@ -1251,138 +965,24 @@
       u.sunPosition.value.copy(SUN_DIR);
     }
   }
-  /* ---------- Rock meshes, pickups, updrafts ---------- */
-  // Position-based 3D jitter (same offset for shared positions, so faces never crack), strata colours from the world palette.
-  function rockMesh(geo, amp, place, keep) {
-    const g = geo.index ? geo.toNonIndexed() : geo;
-    const mesh = new THREE.Mesh(g, null);
-    place(mesh);
-    mesh.updateMatrixWorld(true);
-    const P = g.attributes.position,
-      wp = new V3(),
-      inv = new THREE.Matrix4().copy(mesh.matrixWorld).invert();
-    for (let i = 0; i < P.count; i++) {
-      wp.set(P.getX(i), P.getY(i), P.getZ(i));
-      if (!keep || !keep(wp)) {
-        wp.applyMatrix4(mesh.matrixWorld);
-        const k = 0.045;
-        wp.x += vnoise(wp.y * k, wp.z * k) * amp;
-        wp.y += vnoise(wp.z * k + 7, wp.x * k) * amp * 0.6;
-        wp.z += vnoise(wp.x * k + 3, wp.y * k) * amp;
-        wp.applyMatrix4(inv);
-      }
-      P.setXYZ(i, wp.x, wp.y, wp.z);
-    }
-    g.computeVertexNormals();
-    const N = g.attributes.normal,
-      cols = new Float32Array(P.count * 3),
-      c = new THREE.Color(),
-      n = new V3(),
-      nm = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
-    for (let i = 0; i < P.count; i++) {
-      wp.set(P.getX(i), P.getY(i), P.getZ(i)).applyMatrix4(mesh.matrixWorld);
-      n.set(N.getX(i), N.getY(i), N.getZ(i)).applyMatrix3(nm).normalize();
-      world.color(wp.x, wp.y, wp.z, n.y, c);
-      const lit = 0.75 + 0.25 * clamp(n.dot(SUN_DIR), 0, 1);
-      cols[i * 3] = c.r * lit;
-      cols[i * 3 + 1] = c.g * lit;
-      cols[i * 3 + 2] = c.b * lit;
-    }
-    g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
-    mesh.material = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true }));
-    if (SW.gfx) SW.gfx.applyTo(mesh, 'rock');
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    worldGroup.add(mesh);
-    return mesh;
-  }
-  let pickups = [],
-    lifts = [];
+  let lifts = []; // the worlds' lift functions: (P) -> m/s
   const modeHooks = [];
-  const orbGeo = new THREE.IcosahedronGeometry(1.6, 1),
-    boostGeo = new THREE.TorusGeometry(7, 0.9, 8, 32);
-  function addPickup(o) {
-    const isOrb = o.type === 'orb';
-    const mat = new THREE.MeshBasicMaterial({ color: lin(isOrb ? 0x8ff7ff : 0xffc53a), transparent: true, opacity: 0.95 });
-    const mesh = new THREE.Mesh(isOrb ? orbGeo : boostGeo, mat);
-    mesh.position.copy(o.pos);
-    if (!isOrb && o.dir) mesh.lookAt(o.pos.clone().add(o.dir));
-    worldGroup.add(mesh);
-    const glow = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: softDot,
-        color: lin(isOrb ? 0x7fe8ff : 0xffd36a),
-        transparent: true,
-        opacity: 0.7,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      })
-    );
-    glow.scale.setScalar(isOrb ? 9 : 22);
-    mesh.add(glow);
-    pickups.push({
-      pos: o.pos.clone(),
-      r: o.r || (isOrb ? 4 : 8),
-      type: o.type,
-      value: o.value || 150,
-      mesh,
-      active: true,
-      t: 0,
-      spin: rand() * 6
-    });
-  }
-  function updatePickups(dt) {
-    for (const p of pickups) {
-      p.spin += dt;
-      if (p.type === 'orb') {
-        p.mesh.rotation.y = p.spin * 1.5;
-        p.mesh.position.y = p.pos.y + Math.sin(p.spin * 2) * 0.6;
-      }
-      if (!p.active && mode === 'free') {
-        p.t -= dt;
-        if (p.t <= 0) {
-          p.active = true;
-          p.mesh.visible = true;
-        }
-      }
-    }
-  }
-  function collect(pos) {
-    const got = [];
-    for (const p of pickups) {
-      if (!p.active || pos.distanceToSquared(p.pos) > p.r * p.r) continue;
-      p.active = false;
-      p.mesh.visible = false;
-      p.t = 25;
-      got.push(p);
-    }
-    return got;
-  }
-  function resetPickups() {
-    for (const p of pickups) {
-      p.active = true;
-      p.mesh.visible = true;
-    }
-  }
 
   function loadWorld(key) {
     startRenderer(); // (only the first world on a phone: see startRenderer)
     if (worldGroup) disposeGroup(worldGroup);
+    puffSets.length = 0;
     world = SW.worlds[key];
     SW.cloudShade.clear();
     SW.birdMarks = null;
     worldGroup = new THREE.Group();
     scene.add(worldGroup);
     boxes = [];
-    dynBoxes = [];
     cableSegs = [];
-    cables = [];
     updaters = [];
-    pickups = [];
     lifts = [];
+    SW.cloudAir.clear();
     modeHooks.length = 0;
-    treeRound = world.treeStyle === 'round';
-    treeH = treeRound ? 10.2 : TREE_H;
     rand = U.makeRand(world.seed);
     canopyTop = null;
     if (world.rollSun) world.rollSun(); // a world with a real sun picks today's time of day before the sky, light and baked shadows are made
@@ -1400,74 +1000,32 @@
       v = gridSample(MID, x, z);
       return v === v ? v : world.height(x, z);
     });
-    buildTerrain(NEAR, 16, false, 24);
-    if (tiles) {
-      tiles.dispose();
-      tiles = null;
-    }
-    if (world.tiles) {
-      // streamed tiles for the middle and far ground (terrain-tiles.js); MID and FAR stay as height caches for sampleH
-      const lo = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })),
-        hi = SW.gfx ? SW.gfx.terrainMaterial('far') : null;
-      tiles = SW.terrainTiles({
-        THREE,
-        world,
-        group: worldGroup,
-        camera,
-        inner: [NEAR],
-        tint: world.shadowTint,
-        sunVis,
-        height: drawnH,
-        color: (x, y, z, ny, c) => {
-          // solid forest gets the canopy's darker green, so the ground past the canopy's ~3 km reads as the same woods
-          world.color(x, y, z, ny, c);
-          const cv = world.canopy ? world.canopy(x, z) : 0;
-          if (cv > 0.3) c.multiplyScalar(lerp(1, world.canopyFarK || 0.62, U.smooth(0.3, 0.62, cv)));
-          return c;
-        },
-        material: () => (hi && SW.gfx.quality === 'high' ? hi : lo)
-      });
-      E.tiles = tiles;
-    } else {
-      E.tiles = null;
-      if (MID.h) buildTerrain(MID, 50, true, 100, [NEAR]);
-      buildTerrain(FAR, 70, true, 200, [NEAR, MID]);
-    }
+    buildTerrain(NEAR);
+    if (tiles) tiles.dispose();
+    // streamed tiles for the middle and far ground (terrain-tiles.js); MID and FAR stay as height caches for sampleH
+    const lo = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: detailTex })),
+      hi = SW.gfx ? SW.gfx.terrainMaterial('far') : null;
+    tiles = SW.terrainTiles({
+      THREE,
+      world,
+      group: worldGroup,
+      camera,
+      inner: [NEAR],
+      tint: world.shadowTint,
+      sunVis,
+      height: drawnH,
+      color: (x, y, z, ny, c) => {
+        // solid forest gets the canopy's darker green, so the ground past the canopy's ~3 km reads as the same woods
+        world.color(x, y, z, ny, c);
+        const cv = world.canopy ? world.canopy(x, z) : 0;
+        if (cv > 0.3) c.multiplyScalar(lerp(1, world.canopyFarK || 0.62, U.smooth(0.3, 0.62, cv)));
+        return c;
+      },
+      material: far => (SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial(far) : hi && SW.gfx.quality === 'high' ? hi : lo)
+    });
+    E.tiles = tiles;
     buildGates(world.gates());
     world.build(api);
-    mount = null;
-    E.mount = null;
-    if (world.mount && SW.worlds[world.mount.key]) {
-      // the joined site, built in its own frame (see makeMount)
-      const T = (mount = E.mount = makeMount(world.mount)),
-        G = SW.worlds[T.key],
-        hostRand = rand;
-      worldGroup.add(T.group);
-      rand = U.makeRand(G.seed * 13 + 5);
-      if (G.rollSun) G.rollSun();
-      withMount(T, () => G.build(Object.assign({}, api, { camera: T.cam })));
-      rand = hostRand;
-      const o = { x: 0, z: 0 };
-      for (const b of T.boxes) {
-        // its fixed obstacles, moved into the host frame (an obstacle's own test still runs in the guest frame)
-        mToHost(T, b.x, b.z, o);
-        b.x = o.x;
-        b.z = o.z;
-        if (b.fn) {
-          const f = b.fn,
-            q = new V3();
-          b.fn = p => {
-            mToGuest(T, p.x, p.z, _mq);
-            return f(q.set(_mq.x, p.y, _mq.z));
-          };
-        } else {
-          const r = Math.atan2(b.s, b.c) - T.th;
-          b.c = Math.cos(r);
-          b.s = Math.sin(r);
-        }
-        boxes.push(b);
-      }
-    }
     worldGroup.traverse(o => {
       const m = o.material;
       if (m && (m.isMeshLambertMaterial || m.isMeshPhongMaterial)) SW.cloudShade.add(m);
@@ -1483,6 +1041,7 @@
     plantTrees();
     E.world = world;
     E.gates = gates;
+    if (SW.ultra) SW.ultra.world();
   }
   function setMode(m) {
     mode = m;
@@ -1496,53 +1055,32 @@
     lin,
     add,
     addBox,
-    tower,
     addCable,
     chalets,
-    church,
-    cloud,
     canvasTex,
-    softDot,
     cloudTex,
-    glassTex,
     gridH,
     slopeAt,
-    nearCourse,
     rand: () => rand(),
-    onUpdate: fn => {
-      if (mountCur) {
-        const T = mountCur;
-        updaters.push(dt => withMount(T, () => fn(dt)));
-      } else updaters.push(fn);
-    },
+    onUpdate: fn => updaters.push(fn),
     addObstacle,
-    rockMesh,
-    addPickup,
     setLift: fn => {
-      (mountCur ? mountCur.lifts : lifts).push(fn);
+      lifts.push(fn);
     },
     addLift: fn => {
-      (mountCur ? mountCur.lifts : lifts).push(fn);
+      lifts.push(fn);
     },
     sampleH,
-    drawnH: (x, z) => (tiles ? drawnH(x, z) : sampleH(x, z)),
+    drawnH,
     sunVis,
     setCanopy: fn => {
-      if (!mountCur) canopyTop = fn;
+      canopyTop = fn;
     },
     camera,
     onMode: fn => {
-      if (mountCur) {
-        const T = mountCur,
-          f = m => withMount(T, () => fn(m));
-        modeHooks.push(f);
-        f(mode);
-      } else {
-        modeHooks.push(fn);
-        fn(mode);
-      }
+      modeHooks.push(fn);
+      fn(mode);
     },
-    group: () => (mountCur ? mountCur.group : worldGroup),
     SUN_DIR
   };
 
@@ -1553,9 +1091,16 @@
     scene,
     camera,
     sun,
+    hemi,
+    showPuffs,
+    hideTrees,
+    // (without the trees that site edits took away, and the ones they draw themselves: those have no colour here)
+    treeList: () => trees.filter(t => t.col && t.y > -1e6).concat(farTreeList),
     SUN_DIR,
     skyObj,
     gradSky,
+    puffSets,
+    puffNear,
     canvasTex,
     loadWorld,
     setMode,
@@ -1565,14 +1110,12 @@
     treeClear,
     cableClear,
     // vdt: time for the visual-only work (terrain tiles, tree LOD, the worlds' updaters: clouds, windsocks, birds, cloud shadows). At 5x / 10x the
-    // main loop runs it once a frame with the whole frame's time, not once per sim step (smoother 10x); at 1x vdt = dt as before.
+    // main loop runs it once a frame with the whole frame's time, not once per sim step (smoother 10x); at 1x vdt = dt.
     update(dt, vdt = dt) {
       if (vdt > 0) {
         if (tiles) tiles.update();
         updateTreeLod();
       }
-      updateCables(dt);
-      updatePickups(dt);
       if (vdt > 0) {
         for (const fn of updaters) fn(vdt);
         if ((puffT += vdt) > 0.5) {
@@ -1581,63 +1124,41 @@
         }
       }
     },
-    collect,
-    resetPickups,
     sampleH,
     sunVis,
-    withMount,
-    liftAt: p => cloudAir(p, liftRaw(p)), // (lift dies out at cloud base: cloudAir below)
-    cloudTurb,
-    liftRaw: p => liftRaw(p)
+    liftAt: cloudAir, // (what the clouds do to the air near and over cloud base: cloudAir below)
+    cloudTurb
   });
   // Every lift at p added up (and softened where a world asks: Lookout, Henson's), before the cloud base cut.
   function liftRaw(p) {
     let L = 0;
     for (const fn of lifts) L += fn(p);
-    if (mount) {
-      // a joined site: the host's lift fades out over the guest's ground and the guest's fades in
-      const k = mount.weight(p.x, p.z);
-      if (k > 0) {
-        L *= 1 - k;
-        mToGuest(mount, p.x, p.z, _mq);
-        _ml.set(_mq.x, p.y, _mq.z);
-        let G = 0;
-        withMount(mount, () => {
-          for (const fn of mount.lifts) G += fn(_ml);
-        });
-        L += k * G;
-      }
-    }
     const w = E.world;
     return w && w.liftCap ? w.liftCap(p, L) : L;
   } // (a world may soften the strongest lift: Lookout)
-  /* Cloud base (SW.CLOUD, util.js; worlds with cloudBase): rising air fades out over the last ~100 m below base, so even a strong climb
-     tops out ~30-50 m (100-160 ft) under the cloud. Above base, in the cloud, the air sinks (1.5 m/s at base to 4 m/s 200 m in) whatever was under it. */
-  function cloudAir(p, L) {
-    const w = E.world,
-      b = w && w.cloudBase;
-    if (!b || p.y < b - SW.CLOUD.fade) return L;
-    if (L > 0) L *= U.smooth(b + 10, b - SW.CLOUD.fade, p.y);
-    if (p.y > b) L -= U.lerp(1.5, 4, U.smooth(b, b + 200, p.y));
-    return L;
+  /* The climb of the air at p, m/s, clouds included (worlds with a cloudBase). Up to SW.cloudAir.REACH under base it is the lift of the site
+     alone. From there up src/world/cloud-air.js takes over: strong thermals pull on into their cloud, there is smooth lift upwind of a cloud
+     on a windy day and sink round it, and the clear air over base is still. */
+  function cloudAir(p) {
+    const b = E.world && E.world.cloudBase;
+    if (!b) return liftRaw(p);
+    return SW.cloudAir.lift(p, b, p.y < b ? liftRaw(p) : 0, SW.liftDbg);
   }
-  /* How rough the cloud makes the air at p (added to the turbulence strength, src/sim/wind.js): inside the cloud always very rough; just under
-     base only where a very strong core (over SW.CLOUD.strong, measured just under base) is still punching up into it. */
+  /* How rough the clouds make the air at p (added to the turbulence strength, src/sim/wind.js): very rough inside one, a little in the sink
+     downwind of it; and just under base where a very strong core (over SW.CLOUD.strong, measured just under base) punches up into it. */
   const _cq = new V3();
   function cloudTurb(p) {
-    const w = E.world,
-      b = w && w.cloudBase;
+    const b = E.world && E.world.cloudBase;
     if (!b || p.y < b - 250) return 0;
-    const inC = U.smooth(b - 10, b + 90, p.y);
-    let core = 0;
-    if (p.y < b + 250) {
-      const raw = liftRaw(_cq.set(p.x, b - 70, p.z));
-      core = U.smooth(SW.CLOUD.strong, SW.CLOUD.strong + 1.2, raw) * U.smooth(b - 250, b - 40, p.y) * U.smooth(b + 250, b + 80, p.y);
-    }
-    return Math.max(2.4 * inC, 3.2 * core);
+    const cloud = SW.cloudAir.rough(p, b);
+    if (p.y > b + 40) return cloud;
+    const raw = liftRaw(_cq.set(p.x, b - SW.CLOUD.fade, p.z)),
+      core = U.smooth(SW.CLOUD.strong, SW.CLOUD.strong + 1.2, raw) * U.smooth(b - 250, b - 40, p.y) * U.smooth(b + 40, b - 20, p.y);
+    return Math.max(cloud, 3.2 * core);
   }
   // A live getter (Object.assign would copy only its value at startup).
   Object.defineProperty(E, 'mode', { get: () => mode });
+  Object.defineProperty(E, 'worldGroup', { get: () => worldGroup });
   // Colour of the nearest near-terrain vertex (linear RGB, shading included), or null outside it.
   E.nearColor = (x, z, out) => {
     const G = NEAR;
@@ -1652,4 +1173,59 @@
     return out;
   };
   E.slopeAt = (x, z) => slopeAt(x, z);
+
+  /* ---------- For the level editor ----------
+     What level-editor/ may read and change of the site that is loaded. The game itself never calls these. The editor reaches into the engine
+     only through here, SW.xc.addTask (modes/xc.js), tiles.redo (terrain-tiles.js), SW.canopy (canopy.js) and reset() of a ridge lift
+     (ridge-lift.js), so inside the engine anything can be renamed or rebuilt as long as these keep doing what they say.
+     Test after a change here: npm run editor. */
+  /* Live, not copies. near / mid / far: the height grids (h: heights, row by row). group: everything drawn. ground: the near ground's mesh.
+     boxes, trees, cables: what you can hit; after a change to boxes call hashBoxes. treeTiles: the trees as drawn, see instancedTiles.
+     Meshes with userData.sys (terrain, canopy) are redone by their own code, not moved by hand. */
+  E.siteParts = () => ({
+    near: NEAR,
+    mid: MID,
+    far: FAR,
+    group: worldGroup,
+    ground,
+    gateGroup,
+    tiles,
+    boxes,
+    hashBoxes,
+    trees,
+    treeTiles,
+    treeH: TREE_H,
+    addTree,
+    // Take out the trees added after the first n.
+    cutTrees(n) {
+      for (let i = n; i < trees.length; i++) {
+        const list = treeHash.get(treeKey(trees[i]));
+        list.splice(list.indexOf(i), 1);
+      }
+      trees.length = n;
+    },
+    cables: cableSegs,
+    shadeGround,
+    // The site is changed and ready: Ultra, which made its own trees and grass when the site was built, makes them again.
+    redress() {
+      if (SW.ultra) SW.ultra.world();
+    }
+  });
+  // Swap the race's gates for another list, or stand the same ones on changed ground (defs: as world.gates() returns them).
+  E.setGates = defs => {
+    if (gateGroup) disposeGates();
+    let kept = 0;
+    for (const b of boxes) if (!b.gate) boxes[kept++] = b;
+    boxes.length = kept;
+    buildGates(defs);
+    hashBoxes();
+    E.gates = gates;
+  };
+  function disposeGates() {
+    worldGroup.remove(gateGroup);
+    gateGroup.traverse(o => {
+      if (o.geometry && o.geometry !== poleGeo && o.geometry !== panelGeo) o.geometry.dispose();
+      if (o.material) o.material.dispose(); // (the pole's picture is shared: it stays)
+    });
+  }
 })();

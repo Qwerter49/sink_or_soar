@@ -1,0 +1,35 @@
+<!doctype html>
+<!-- The game's HUD and flight screens at the sizes of real phones, side by side: open this page to check a HUD change before anyone flies it.
+     It shows the real page markup (index.html) and the real stylesheets, with made-up numbers and no 3D world. How it works, how to add a phone
+     or a screen, and what the notes under each phone mean: src/dev/hud-sizes.js.
+     Addresses: ?scene=race (which screen; all = check every one), ?hold=upright or sideways (which phones), ?copy=main or noArcade (that copy of the game instead),
+     ?phone=Galaxy (only the phones with this in their name). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>HUD sizes · Sink or Soar DEV</title>
+<style>
+  body { margin: 0; padding: 8px 10px; background: #26303c; color: #e8eef5; font: 13px/1.35 system-ui, sans-serif; }
+  nav { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 8px; align-items: center; }
+  nav a { color: #cfe3ff; padding: 3px 7px; border: 1px solid #55677c; border-radius: 4px; text-decoration: none; }
+  nav a[aria-current] { background: #e8eef5; color: #17202b; }
+  #phones { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+  figure { margin: 0; }
+  figcaption { font-weight: 700; margin-bottom: 3px; }
+  iframe { display: block; border: 0; background: #7ea9d4; }
+  h2 { font-size: 15px; margin: 10px 0 0; }
+  .notes { margin: 4px 0 0; padding-left: 16px; color: #ffcf9a; }
+  .notes.ok { color: #9fe6b0; list-style: none; padding: 0; }
+</style>
+</head>
+<body>
+<nav id="picks" aria-label="What to show"></nav>
+<div id="phones"></div>
+<script>
+  // A web site's files stay in the browser's cache for some minutes: ask for the newest ones each time.
+  document.body.append(Object.assign(document.createElement('script'), { src: `hud-sizes.js?${Date.now()}` }));
+</script>
+</body>
+</html>
