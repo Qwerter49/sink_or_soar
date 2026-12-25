@@ -36,14 +36,16 @@
     DEEP = 150, // m: how far the middle of a puff is inside
     EDGE = [7, 40], // m: from clear air to full cloud, at the tops and at base
     THICK = 0.1, // 1/m
-    TOP = 1300, // m: the highest cloud top over base
-    TATTERS = 210, // m: how far torn cloud hangs under base
+    TOP = 720, // m: the highest cloud top over base (clouds.js, towers)
+    SHREDS = 4000, // m: torn cloud is looked for no farther off than this
+    TATTERS = 170, // m: how far torn cloud hangs under base
     RAGGED = 0.4, // and how thick it is, 0..1
     STEPS = 110, // the most steps along one view
     STEP = [15, 0.0065], // m: a step in a cloud, and more by this share of the distance
     FAR = 15500, // m: no cloud is drawn farther off
     NEAR = 80, // m: solid things closer than this stand in front of every cloud
-    LOW_K = 0.3, // the tiny low clouds against the big ones
+    LOW_K = 0.32, // the tiny low clouds against the big ones
+    LOW_THICK = 0.1, // 1/m: small clouds are no thicker than big ones, so you see a little way into them all round
     LOW = { half: 6200, px: 512, max: 1500, top: 330, under: 40 }, // their map: m from the camera to its edge, px, the most puffs; their layer: m over and under their base
     KEEP = 0.04; // the share of the new picture in a pixel that was not walked this frame
   const LIGHT = {
@@ -138,10 +140,12 @@ void main() { vec3 u = vec3(gl_FragCoord.xy, uZ + 0.5) / ${f(N)};
 uniform highp sampler3D tVol; uniform sampler2D tFree; uniform sampler2D tLow; uniform vec4 uLow; uniform vec3 uFlow; uniform vec2 uLean;
 float swMin(float a, float b, float k) { float q = max(k - abs(a - b), 0.0) / k; return min(a, b) - q * q * k * 0.25; }
 // m inside the big shape of the cloud, from its sides and top (under 0: outside); r: how far in from its rim, 0..1
-float hull(vec3 p, bool lo, float k, out float r, out float h, out float up) {
+float hull(vec3 p, bool lo, bool fine, float k, out float r, out float h, out float up) {
   up = (p.y - (lo ? uLow.w : uMap.w)) / k;
   // The map is a plan from above. Its heads bulge, lean and hang over: the plan is moved about more the higher up.
-  vec3 q = (p + uFlow) / k; p.xz -= k * (uLean * up + vec2(sin(q.y / 74.0 + q.z / 170.0), sin(q.y / 61.0 - q.x / 190.0 + 2.0)) * ${f(BULGE)} * smoothstep(-40.0, 220.0, up));
+  vec2 to = uLean * up;
+  if (fine) { vec3 q = (p + uFlow) / k; to += vec2(sin(q.y / 74.0 + q.z / 170.0), sin(q.y / 61.0 - q.x / 190.0 + 2.0)) * ${f(BULGE)} * smoothstep(-40.0, 220.0, up); }
+  p.xz -= k * to;
   vec4 m = lo ? textureLod(tLow, (p.xz - uLow.xy) * uLow.z + 0.5, 0.0) : textureLod(tMap, (p.xz - uMap.xy) * uMap.z + 0.5, 0.0);
   r = m.r;
   float top = max(m.g * 1000.0 / k, 30.0); h = up / top;
@@ -152,7 +156,7 @@ float hull(vec3 p, bool lo, float k, out float r, out float h, out float up) {
 // How much cloud, 0..1. crease: 0 deep in a crease .. 1 on top of a billow; d: m inside (under 0: about how far off the cloud is)
 float cloud(vec3 p, bool lo, float px, bool fine, out float d, out float h, out float crease, out float up) {
   float k = lo ? ${f(LOW_K)} : 1.0, r; crease = 1.0;
-  d = hull(p, lo, k, r, h, up);
+  d = hull(p, lo, fine, k, r, h, up); float thin = lo ? 1.0 : smoothstep(65.0, 10.0, d); // (where the cloud is thin it is torn, not heaped)
   if (d <= 0.0 || up < -${f(TATTERS)}) return 0.0;
   vec3 q = (p + uFlow) / k;
   vec2 n = textureLod(tVol, q / ${f(WIDE)}, log2(max(px / k * ${f(N / WIDE)}, 1.0))).rg;
@@ -163,18 +167,19 @@ float cloud(vec3 p, bool lo, float px, bool fine, out float d, out float h, out 
   if (d < -${f(TOOTH)}) return 0.0;
   if (fine) {
     vec2 s = textureLod(tVol, q.zxy / ${f(FINE)} + n.g * 0.06, log2(max(px / k * ${f(N / FINE)}, 1.0))).rg;
-    d -= (1.0 - s.r) * ${f(TOOTH)} * mix(0.5, 1.0, crisp) - 5.0 + (1.0 - s.g) * 26.0 * (1.0 - crisp); // (low on the sides it frays instead)
+    d -= (1.0 - s.r) * ${f(TOOTH)} * mix(0.5, 1.0, crisp) - 5.0 + (1.0 - s.g) * (26.0 * (1.0 - crisp) + 26.0 * thin); // (low on the sides and where it is thin it frays instead)
     under += (s.r - 0.5) * 26.0 + (s.g - 0.4) * 44.0; crease = crease * 0.55 + s.r * 0.45;
     if (px < 1.6 * k) { float u = textureLod(tVol, q.yzx / ${f(TINY)}, log2(max(px / k * ${f(N / TINY)}, 1.0))).r, near = smoothstep(1.6, 0.5, px / k); d -= (1.0 - u) * ${f(TIP)} * near; crease = mix(crease, u, 0.25 * near); }
   } else d -= ${f(TOOTH * 0.4)};
-  return clamp(d / mix(${f(EDGE[1])}, ${f(EDGE[0])}, crisp), 0.0, 1.0) * smoothstep(-24.0, 62.0, under);
+  return clamp(d / (lo ? ${f(EDGE[1])} : mix(${f(EDGE[1])}, ${f(EDGE[0])}, crisp)), 0.0, 1.0) * smoothstep(-24.0, 62.0, under);
 }
 // Torn cloud hanging under a big one: shreds that lean with height, thinner the lower they hang.
 float torn(vec3 p, float px) {
   float deep = clamp((uMap.w + 20.0 - p.y) / ${f(TATTERS)}, 0.0, 1.0), r = textureLod(tMap, (p.xz - uMap.xy) * uMap.z + 0.5, 0.0).r;
   if (r < 0.02) return 0.0;
   vec3 q = p + uFlow; vec2 g = textureLod(tVol, vec3(q.x + p.y * 0.8, q.y * 1.9, q.z) / 640.0, log2(max(px * ${f(N / 640)}, 1.0))).rg;
-  return clamp((g.g * 0.75 + g.r * 0.25 - mix(0.62, 0.9, deep)) * 4.0, 0.0, 1.0) * ${f(RAGGED)} * (1.0 - deep) * smoothstep(0.02, 0.35, r);
+  float s = textureLod(tVol, vec3(q.z, q.y * 1.6, q.x + p.y * 0.6) / 170.0, log2(max(px * ${f(N / 170)}, 1.0))).g;
+  return clamp((g.g * 0.55 + g.r * 0.12 + s * 0.33 - mix(0.56, 0.84, deep)) * 4.0, 0.0, 1.0) * ${f(RAGGED)} * (1.0 - deep) * smoothstep(0.02, 0.35, r);
 }
 `;
   const WALK = `uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform vec2 uJit; uniform float uFrame; uniform float uSteps; uniform vec2 uSize;
@@ -202,37 +207,37 @@ void main() {
   if (tLowOn < 0.5) B = vec2(0.0, -1.0);
   bool first = B.y > B.x && (A.y <= A.x || B.x < A.x); // which comes first
   vec3 ph = vec3(mix(hg(mu, 0.8), hg(mu, -0.15), 0.62), mix(hg(mu, 0.5), 1.0, 0.6), 1.0);
-  float left = uSteps;
+  float left = uSteps, age = 9.0; vec3 L = vec3(0.0); // (age: how many steps ago L, the light here, was worked out)
   for (int leg = 0; leg < 2; leg++) {
     bool lo = (leg == 0) == first; vec2 R = lo ? B : A; if (R.y <= R.x || T < 0.02) continue;
-    float k = lo ? ${f(LOW_K)} : 1.0, t = R.x, small = max(${f(STEP[0])} * k, t * ${f(STEP[1])});
-    t += noise * small;
+    float k = lo ? ${f(LOW_K)} : 1.0, dense = lo ? ${f(LOW_THICK)} : ${f(THICK)}, t = R.x, small = max(${f(STEP[0])} * k, t * ${f(STEP[1])});
+    t += noise * small; age = 9.0;
     vec4 M = lo ? uLow : uMap; float went = 0.0;
     for (int i = 0; i < ${STEPS}; i++) {
-      if (left < 0.0 || t > R.y || T < 0.015) break;
+      if (left < 0.0 || t > R.y || T < 0.04) break;
       left -= 1.0;
       float ds = max(${f(STEP[0])} * k, t * ${f(STEP[1])}), dd, h, crease, up; vec3 p = uCam + d * t; ds *= 0.55 + 1.6 * (1.0 - T);
       vec2 q = (p.xz - M.xy) * M.z + 0.5;
       float over = lo ? 1e3 : p.y - uMap.w, n = 0.0, rag = 0.0; // m over cloud base
       if (over > -85.0) n = cloud(p, lo, t * pixel, true, dd, h, crease, up); else { dd = 0.0; ds *= 1.8; }
-      if (over < 20.0) { rag = torn(p, t * pixel); ds = max(ds, 22.0); }
+      if (over < 20.0 && t < ${f(SHREDS)}) { rag = torn(p, t * pixel); ds = max(ds, 22.0); }
       if (n > 0.03 && went > 0.0) { // it came in from clear air: find the edge, and begin there
         float in_ = 0.0, out_ = went, x, y, z_, u_; // m back from here
         for (int j = 0; j < 3; j++) { float m = (in_ + out_) * 0.5; if (cloud(uCam + d * (t - m), lo, t * pixel, true, x, y, z_, u_) > 0.03) in_ = m; else out_ = m; }
-        t += noise * ds - in_; went = 0.0; continue;
+        t += (0.25 + 0.5 * noise) * ds - in_; went = 0.0; continue;
       }
       if (rag > n && rag > 0.004) { // (a shred: in the shade of its cloud, or in the sun beside it)
-        float lit = 1.0 - swShade(vec3(p.x, uMap.w - 1.0, p.z)), a1 = 1.0 - exp(-rag * ${f(THICK)} * ds);
-        col += T * a1 * (${v3(LIGHT.sun)} * (0.05 + (0.3 + 0.25 * ph.x) * lit) + ${v3(LIGHT.sky)} * 0.28 + ${v3(LIGHT.ground)} * 0.55);
+        float lit = 1.0 - smoothstep(0.0, 0.45, textureLod(tMap, (p.xz + uSunD.xz * 60.0 - uMap.xy) * uMap.z + 0.5, 0.0).r), a1 = 1.0 - exp(-rag * ${f(THICK)} * ds);
+        col += T * a1 * (${v3(LIGHT.sun)} * (0.03 + (0.22 + 0.25 * ph.x) * lit) + ${v3(LIGHT.sky)} * 0.28 + ${v3(LIGHT.ground)} * 0.55);
         mean += t * T * a1; w += T * a1; T *= 1.0 - a1; if (t < 30.0) T30 = T; went = 0.0; t += ds;
       } else if (n > 0.004) {
-        // cloud toward the sun: five samples, each in the middle of its own stretch, give or take, so that no steps show
-        float a, b, c, e, j = 0.55 + 0.9 * fract(noise + float(i) * 0.7548777), tau = cloud(p + uSunD * 9.0 * j * k, lo, t * pixel * 1.5, true, a, b, c, e) * 16.0;
-        tau += cloud(p + uSunD * 28.0 * j * k, lo, t * pixel * 2.0 + 6.0 * k, true, a, b, c, e) * 28.0;
-        tau += cloud(p + uSunD * 74.0 * j * k, lo, 20.0 * k, false, a, b, c, e) * 62.0;
-        tau += cloud(p + uSunD * 170.0 * j * k, lo, 40.0 * k, false, a, b, c, e) * 130.0;
-        tau += cloud(p + uSunD * 380.0 * j * k, lo, 80.0 * k, false, a, b, c, e) * 260.0;
-        tau *= ${f(THICK)}; went = 0.0;
+        age += 1.0; if (T > 0.3 || age > 2.0) { age = 0.0; // (deep in, where little shows, the light of the step before will do)
+        // cloud toward the sun: four samples, each in the middle of its own stretch, give or take, so that no steps show
+        float a, b, c, e, j = 0.75 + 0.5 * fract(noise + float(i) * 0.7548777), tau = cloud(p + uSunD * 9.0 * j * k, lo, t * pixel * 1.5, true, a, b, c, e) * 16.0;
+        tau += cloud(p + uSunD * 32.0 * j * k, lo, t * pixel * 2.0 + 6.0 * k, true, a, b, c, e) * 36.0;
+        tau += cloud(p + uSunD * 100.0 * j * k, lo, 24.0 * k, false, a, b, c, e) * 100.0;
+        tau += cloud(p + uSunD * 300.0 * j * k, lo, 60.0 * k, false, a, b, c, e) * 300.0;
+        tau *= dense * k; went = 0.0;
         float nook = smoothstep(0.15, 0.75, crease);
         // straight from the sun, bounced a few times, bounced many times
         float s = (exp(-tau) * ph.x * 0.9 + exp(-tau * 0.25) * ph.y * 0.33 + 0.12 / (1.0 + 0.16 * tau)) * mix(0.4, 1.0, nook);
@@ -241,9 +246,10 @@ void main() {
         // the underside sees the ground, the sides half of each, the top the sky
         float high = clamp(h, 0.0, 1.0);
         vec3 amb = ${v3(LIGHT.sky)} * mix(0.07, mix(0.34, 0.72, high), side) * mix(0.3, 1.0, nook) + ${v3(LIGHT.ground)} * (1.0 - high) * 0.62;
-        vec3 L = ${v3(LIGHT.sun)} * s + amb;
-        if (lo) L *= mix(vec3(1.0), vec3(0.42, 0.47, 0.56), swShade(p));
-        float a1 = 1.0 - exp(-n * ${f(THICK)} / k * ds);
+        L = ${v3(LIGHT.sun)} * s + amb;
+        if (lo) L *= 0.8 * mix(vec3(1.0), vec3(0.42, 0.47, 0.56), swShade(p));
+        }
+        float a1 = 1.0 - exp(-n * dense * ds);
         col += T * a1 * L; mean += t * T * a1; w += T * a1; T *= 1.0 - a1;
         if (t < 30.0) T30 = T;
         t += ds;
@@ -258,6 +264,7 @@ void main() {
       }
     }
   }
+  if (T < 0.04) { col /= 1.0 - T; T = 0.0; } // (as good as none shows through)
   float far = sky ? 9000.0 : min(dist, 9000.0), at = w > 0.0 ? mean / w : far;
   if (w > 0.0) { // the haze in front of the cloud
     vec3 tau = swTau(d, at); col = col * exp(-tau) + swScatter(tau, d) * (1.0 - T);

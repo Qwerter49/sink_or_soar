@@ -109,11 +109,15 @@ void main() { vec2 to = position.xy;
 #endif
 void main() { vec2 p = vP.xy; float top = vR;
 #ifdef MAX
-  vec2 w = vW + uFlow.xz; p += (vec2(texture2D(tGround, w / 1900.0).a, texture2D(tGround, w.yx / 1900.0 + 0.37).a) - 0.5) * 0.62;
+  vec2 w = vW + uFlow.xz; p += (vec2(texture2D(tGround, w / 1900.0, 1.0).a, texture2D(tGround, w.yx / 1900.0 + 0.37, 1.0).a) - 0.5) * 0.62;
   top *= 0.55 + 0.7 * smoothstep(0.3, 0.72, texture2D(tGround, w / 1450.0 + 0.61, 1.5).a); // (smooth: heads are round)
 #endif
   float d = 1.0 - dot(p, p); if (d <= 0.0) discard;
-  gl_FragColor = vec4(d * vP.z, sqrt(d) * top * 0.001 * (0.35 + 0.65 * vP.z), 0.0, 0.0); }`,
+  float r = d;
+#ifdef MAX
+  r = clamp(d + (texture2D(tGround, w / 760.0 + 0.2).a - 0.5) * 0.3 * d * (2.0 - d), 0.001, 1.0); // (a ragged rim)
+#endif
+  gl_FragColor = vec4(r * vP.z, sqrt(d) * top * 0.001 * (0.35 + 0.65 * vP.z), 0.0, 0.0); }`,
       blending: THREE.CustomBlending,
       blendEquation: THREE.MaxEquation,
       blendSrc: THREE.OneFactor,
@@ -152,8 +156,8 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     free = null; // the two pictures of clear air: [along x, the whole of it]
   const _p = new THREE.Vector3(),
     _s = new THREE.Vector3();
-  /* Max: no two clouds are alike. Some stand up as towers, some stay flat, and the middle of a cloud is higher than its rim. Gives each puff's
-     top over base, in its radii; worked out once for a cloud. */
+  /* Max: no two clouds are alike. Some stand up as towers, some stay flat, and the middle of a cloud is higher than its rim, but none is much
+     higher than it is wide. Gives each puff's top over base, in its radii; worked out once for a cloud. */
   const heights = new WeakMap();
   function towers(s) {
     let h = heights.get(s.mesh);
@@ -167,7 +171,8 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
       const own = hash(i * 13 + 5, s.mesh.id * 3 + 1),
         k = street ? hash(((i / 3) | 0) * 17 + 1, s.mesh.id) : who, // (a street is many clouds: three puffs each)
         off = street ? 0.4 : Math.min(1, Math.hypot(s.at[i * 4] - c.x, s.at[i * 4 + 2] - c.z) / 260);
-      h[i] = lerp(1.0, 1.9, k * k * k) * lerp(1.15, 0.75, off) * lerp(0.6, 1.3, own);
+      h[i] = lerp(1.0, 1.8, k * k * k) * lerp(1.2, 0.75, off) * lerp(0.7, 1.25, own);
+      h[i] = Math.min(h[i], (street ? 480 : Math.min(560, s.mesh.geometry.boundingSphere.radius * 1.05)) / s.at[i * 4 + 3]);
     }
     heights.set(s.mesh, h);
     return h;

@@ -479,7 +479,7 @@
           heap = n > 4 ? 0.3 : 0.1, // (few puffs lie side by side; many can stand on one another)
           rise = size * 0.24 + wide * heap * q(40 + p) * (1 - p / n);
         if (solid) {
-          solid.put(x + out * Math.cos(a), z + out * Math.sin(a) * 0.8, size * 0.62, size * lerp(0.4, 1, q(40 + p)) * lerp(1.1, 0.6, p / n), near * life);
+          solid.put(x + out * Math.cos(a), z + out * Math.sin(a) * 0.8, size * 0.62, size * lerp(0.45, 0.95, q(40 + p)) * lerp(1.0, 0.45, p / n), near * life);
           continue;
         }
         layer.put(
