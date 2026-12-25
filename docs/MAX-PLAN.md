@@ -20,9 +20,11 @@ Max is the level above Ultra (SETTINGS > GRAPHICS), first playable in DEV Build 
 6. **The cliff's outline** is smooth: ledges and joints are painted on, not cut in.
 7. **Houses in the woods** have a clearing from afar that closes as you come within about 500 m.
 8. **Hedges, bushes and ponds** in the fields are flat below about 150 m.
+9. **The slope at the Henson's Gap launch** has blurry dark patches and a fine weave in the grass.
 
 ## Around it
 
 1. Screenshots in the README on Max: `node tests/playtest/screenshots.cjs <folder> --level max`.
 2. A column for Max in the table of [CLOUDS.md](CLOUDS.md).
-3. Decide whether strong computers should start on Max. Now everyone starts on Ultra, and Max is picked by hand.
+3. DEV > GRAPHICS LEVEL says PC HIGH on the menu whatever is picked, because nothing is drawn there yet. In flight it is right.
+4. Decide whether strong computers should start on Max. Now everyone starts on Ultra, and Max is picked by hand.
