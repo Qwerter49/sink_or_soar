@@ -113,7 +113,7 @@ function skipToFinal() {
      it, heading out the launch direction) or 3000 ft over the landing zone (into the wind), prone at trim speed. Works on any world:
      launch = the world's start, LZ = the world's lz or the landing spot skip-to-final finds.
      7500 ft is about 2,300 ft over the cloud tops, for looking down on them: there the tug heads so that your shadow crosses the nearest
-     cloud below, with the pilot's glory round it (render/glory.js). */
+     cloud below. Let go and come down to within 1,500 ft of it to see the pilot's glory round the shadow (render/glory.js). */
 const FT = 0.3048,
   OVER_LAUNCH = { l1000: 1000, l2000: 2000, l7500: 7500 }; // ft
 /* The heading h, straight and level from p (V3) at the tow speed, that takes your shadow over the grown cloud below it can reach first, and after

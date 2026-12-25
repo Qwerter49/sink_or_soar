@@ -96,7 +96,8 @@ float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cl
   /* ---------- The map of puffs ---------- */
   const at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage), // x, z, radius, strength
     tall = new THREE.InstancedBufferAttribute(new Float32Array(MAX), 1).setUsage(THREE.DynamicDrawUsage), // m: the puff's top over base
-    geo = new THREE.InstancedBufferGeometry();
+    geo = new THREE.InstancedBufferGeometry(),
+    puffs = (X.clouds.puffs = { at, tall, n: 0 }); // n: how many of them are in use (render/glory.js reads these too)
   geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3));
   geo.setIndex([0, 1, 2, 0, 2, 3]);
   geo.setAttribute('at', at);
@@ -239,7 +240,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
       A.set([x, z, r, strength], n * 4);
       tall.array[n++] = up + GROW * strength;
     }
-    geo.instanceCount = n;
+    geo.instanceCount = puffs.n = n;
     at.needsUpdate = true;
     at.updateRange.count = n * 4;
     tall.needsUpdate = true;
@@ -366,8 +367,8 @@ void main() {
         tau += dense(p + uSunD * 360.0, false, hh) * 200.0;
         tau *= ${DENSE.toFixed(4)};
         // light that has bounced about inside the cloud reaches deep: a second, slower fade
-        float own = swGloShade(p), straight = exp(-tau) * (1.0 - own); // the glider's shadow; what is left of the light that comes straight from the sun
-        float sun = (0.72 * straight * phase + 0.34 * exp(-tau * 0.22) * (1.0 - 0.85 * own)) * (1.0 - 0.55 * exp(-n * 5.0) * (1.0 - max(mu, 0.0)));
+        float straight = exp(-tau); // of the light that comes straight from the sun
+        float sun = (0.72 * straight * phase + 0.34 * exp(-tau * 0.22)) * (1.0 - 0.55 * exp(-n * 5.0) * (1.0 - max(mu, 0.0)));
         vec3 amb = mix(vec3(0.3, 0.35, 0.41), vec3(0.6, 0.78, 1.02), clamp(h, 0.0, 1.0));
         vec3 L = vec3(3.5, 3.38, 3.2) * sun + amb * 0.95;
         float k = 1.0 - exp(-n * ${DENSE.toFixed(4)} * ds);
@@ -378,8 +379,8 @@ void main() {
         t += max(ds * 1.5, clear + (noise - 0.5) * ds);
       }
     }
-    if (w > 0.0) { // the glory (straight light makes up half of a thick cloud's, seen with the sun behind you), and the haze in front of the cloud
-      col = swGloRings(col, uCam + d * (mean / w), min(2.0 * direct / w, 1.0));
+    if (w > 0.0) { // the glider's shadow and the glory (straight light makes up half of a thick cloud's, seen with the sun behind you), and the haze in front of the cloud
+      col = swGlory(col, uCam + d * (mean / w), min(2.0 * direct / w, 1.0), ${SW.glory.LOOK.SHADOW.bright.toFixed(2)});
       vec3 tau = swTau(d, mean / w); col = col * exp(-tau) + swScatter(tau, d) * (1.0 - T);
       float edge = smoothstep(15500.0, 11500.0, mean / w); col *= edge; T = mix(1.0, T, edge);
     }

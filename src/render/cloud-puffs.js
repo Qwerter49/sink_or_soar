@@ -272,12 +272,12 @@ void main() {
     a *= vGround.z > 0.5 ? 0.62 * smoothstep(0.0, 0.9, a) : smoothstep(0.0, 0.35, a); // softer: the bright picture shows thin edges more
   #endif
   if (a < 0.004) discard;
-  light = clamp(light, 0.0, 1.0) * (1.0 - 0.7 * swGloShade(vWorld)); // (the glider's own shadow)
-  vec3 col = swGloRings(mix(uShade, uLit, light) + uBlush * 4.0 * light * (1.0 - light), vWorld,
+  light = clamp(light, 0.0, 1.0);
+  vec3 col = swGlory(mix(uShade, uLit, light) + uBlush * 4.0 * light * (1.0 - light), swGloFlat(vWorld, cameraPosition), // (the glider's shadow and the rings round it)
   #ifdef ULTRA
-    light);
+    light, ${SW.glory.LOOK.SHADOW.bright.toFixed(2)});
   #else
-    min(light * ${SW.glory.LOOK.PUFFS.toFixed(1)}, 1.2));
+    min(light * ${SW.glory.LOOK.PUFFS.toFixed(1)}, 1.2), ${SW.glory.LOOK.SHADOW.flat.toFixed(2)});
   #endif
   #ifdef MAX
     col *= vDim;

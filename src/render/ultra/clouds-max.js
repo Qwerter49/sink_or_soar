@@ -249,10 +249,10 @@ void main() {
         tau += cloud(p + uSunD * 100.0 * j * k, lo, 24.0 * k, false, a, b, c, e) * 100.0;
         tau += clamp((hull(p + uSunD * 300.0 * j * k, lo, false, k, a, b, c) - 20.0) * 0.007, 0.0, 1.0) * 300.0; // (so far off only the big shape counts, and its edge is soft, or it would show as a patch)
         tau *= dense * k; went = 0.0;
-        float nook = smoothstep(0.15, 0.75, crease), own = swGloShade(p); // (own: the glider's shadow)
-        straight = exp(-tau) * (1.0 - own);
+        float nook = smoothstep(0.15, 0.75, crease);
+        straight = exp(-tau);
         // straight from the sun, bounced a few times, bounced many times
-        float s = (straight * ph.x * 0.84 + exp(-tau * 0.25) * (1.0 - 0.85 * own) * ph.y * 0.33 + 0.12 / (1.0 + 0.16 * tau)) * mix(0.25, 1.0, nook);
+        float s = (straight * ph.x * 0.84 + exp(-tau * 0.25) * ph.y * 0.33 + 0.12 / (1.0 + 0.16 * tau)) * mix(0.25, 1.0, nook);
         float side = smoothstep(-10.0, 130.0, up); s *= mix(0.32, 1.0, side); // (what comes through to the underside has lost its way)
         s *= 1.0 - 0.3 * exp(-max(dd, 0.0) / ${f(EDGE[0])}) * (1.0 - max(mu, 0.0)); // (a thin rim has not caught much light yet)
         // the underside sees the ground, the sides half of each, the top the sky
@@ -278,8 +278,8 @@ void main() {
   }
   if (T < 0.04) { col /= 1.0 - T; T = 0.0; } // (as good as none shows through)
   float far = sky ? 9000.0 : min(dist, 9000.0), at = w > 0.0 ? mean / w : far;
-  if (w > 0.0) { // the glory (straight light makes up half of a thick cloud's, seen with the sun behind you), and the haze in front of the cloud
-    col = swGloRings(col, uCam + d * at, min(2.0 * direct / w, 1.0));
+  if (w > 0.0) { // the glider's shadow and the glory (straight light makes up half of a thick cloud's, seen with the sun behind you), and the haze in front of the cloud
+    col = swGlory(col, uCam + d * at, min(2.0 * direct / w, 1.0), ${SW.glory.LOOK.SHADOW.bright.toFixed(2)});
     vec3 tau = swTau(d, at); col = col * exp(-tau) + swScatter(tau, d) * (1.0 - T);
     float edge = smoothstep(${f(FAR)}, ${f(FAR - 3500)}, at); col *= edge; T = mix(1.0, T, edge);
   }

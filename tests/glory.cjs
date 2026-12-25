@@ -1,5 +1,6 @@
-// Pilot's glory test: the rings are where measured ones are, the wing's shadow lies where the sun puts it, and the DEV start 7,500 ft over launch
-// begins on tow at that height and takes your shadow over a cloud (src/render/glory.js, src/dev/dev-tools.js).
+// Pilot's glory test: the rings are where measured ones are, they show only within 1,500 ft of a cloud that your shadow lies on, the wing's shadow
+// lies where the sun puts it, and the DEV start 7,500 ft over launch begins on tow at that height and takes your shadow over a cloud
+// (src/render/glory.js, src/dev/dev-tools.js).
 // Run: node tests/glory.cjs           both sites at once
 //      node tests/glory.cjs lookout   one site, with its numbers
 // It can't see colours or clouds: tests/playtest/glory.cjs takes pictures.
@@ -60,22 +61,36 @@ for (let level = 0; level < 5; level++) {
   sum += ` ${r.met.toFixed(0)}`;
 }
 
-/* 3. The shadow. A sunbeam that passes 3 m right of the hang point and 0.5 m behind it must read as just that, 300 m farther on, at any bank. */
+/* 3. When it shows. The glider is moved along the sunbeam that ends on a cloud, to m metres from where the cloud begins, or far off to the side. */
+H.run(`E.world.lowCloud = null; // (only the big clouds)
+  var reach = m => { const R = SW.glory.LOOK.RANGE, was = R[1]; R[1] = 3000; const d = SW.glory.toCloud(); R[1] = was; return d - (m || 0); };
+  var move = (m, side = 0) => { S.pos.addScaledVector(E.SUN_DIR, -m); S.pos.x += side; glider.position.copy(S.pos); glider.updateMatrixWorld(true); };
+  var showing = () => { state = 'menu'; SW.glory.frame(); state = 'flying'; SW.glory.frame(); return SW.glory.U.uGloEye.value.w; }; // (a break first: then it does not fade in)`);
+H.run(`wind.level = 1; startAirborne('l7500');
+  for (let i = 0; i < 90 * 30; i++) { if (i % 15 === 0) { move(0); if (reach() < 2000) break; } wind.t += 1 / 30; E.update(1 / 30, 1 / 30); step(1 / 30); }`);
+check('cloud down the sunbeam from the start, m', H.run('reach()'), 460, 2000);
+check('no glory from the start, high over the clouds', H.run('showing()'), 0, 0);
+for (const [ft, lo, hi] of [
+  [1600, 0, 0],
+  [1300, 0.2, 0.9],
+  [1000, 1, 1],
+  [400, 1, 1]
+])
+  check(`glory ${ft} ft from the cloud`, H.run(`move(reach(${ft * 0.3048})); showing()`), lo, hi);
+
+/* 4. The shadow. A sunbeam that passes 3 m right of the hang point and 0.5 m behind it must read as just that 300 m farther on, at any bank; far off
+      the shadow is drawn larger, so that it stays LOOK.WIDE to the eye. */
 for (const bank of [0, 0.6, -0.8]) {
   const [x, z, w] =
-    H.run(`(() => { S.q.setFromEuler(new THREE.Euler(0.1, 0.7, ${bank}, 'YXZ')); glider.quaternion.copy(S.q); glider.position.copy(S.pos); SW.glory.frame();
-    const U = SW.glory.U, p = new V3(3, 0, 0.5).applyQuaternion(glider.quaternion).add(U.uGloAt.value).addScaledVector(E.SUN_DIR, -300).sub(U.uGloAt.value);
-    return [p.dot(U.uGloX.value), p.dot(U.uGloZ.value), U.uGloEye.value.w]; })()`);
+    H.run(`(() => { S.q.setFromEuler(new THREE.Euler(0.1, 0.7, ${bank}, 'YXZ')); glider.quaternion.copy(S.q); showing(); const U = SW.glory.U,
+    larger = Math.max(1, U.uGloWing.value.w * SW.glory.LOOK.WIDE * DEG / (2 * SPAN)), p = new V3(3, 0, 0.5).applyQuaternion(glider.quaternion).addScaledVector(E.SUN_DIR, -300);
+    return [p.dot(U.uGloX.value) * larger, p.dot(U.uGloZ.value) * larger, U.uGloEye.value.w]; })()`);
   check(`bank ${bank}: across the wing, m`, x, 2.99, 3.01);
   check(`bank ${bank}: along the wing, m`, z, 0.49, 0.51);
-  check(`bank ${bank}: the glory shows over the clouds`, w, 0.99, 1);
+  check(`bank ${bank}: the glory shows`, w, 1, 1);
 }
-if (H.run('E.world.cloudBase') > 0) {
-  const under = H.run(
-    'SW.cloudDetail.pick.low = "none"; S.pos.y = E.world.cloudBase - 600; glider.position.copy(S.pos); SW.glory.frame(); SW.glory.U.uGloEye.value.w'
-  );
-  check('under every cloud the shaders skip it', under, 0, 0);
-}
+check('no glory with the shadow beside every cloud', H.run('for (let i = 0; i < 400 && reach() < 460; i++) move(0, 50); showing()'), 0, 0);
+check('no glory under the clouds', H.run('S.pos.y = E.world.cloudBase - 600; move(0); showing()'), 0, 0);
 console.log(
   `${site}: reddest rings at ${reddest.map(a => a.toFixed(1)).join(', ')} degrees; the shadow meets a cloud after (s, wind None to Very strong):${sum}`
 );

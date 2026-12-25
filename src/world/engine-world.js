@@ -562,10 +562,10 @@
           '#include <map_fragment>',
           `#include <map_fragment>
   diffuseColor.a *= vPuffK;
-  diffuseColor.rgb = swGloRings(diffuseColor.rgb, vPuffAt, ${SW.glory.LOOK.FLAT.toFixed(1)}) * (1.0 - 0.6 * swGloShade(vPuffAt));`
+  diffuseColor.rgb = swGlory(diffuseColor.rgb, swGloFlat(vPuffAt, -viewMatrix[3].xyz * mat3(viewMatrix)), ${SW.glory.LOOK.FLAT.toFixed(1)}, ${SW.glory.LOOK.SHADOW.flat.toFixed(2)});`
         );
     };
-    pm.customProgramCacheKey = () => 'gh-puff3';
+    pm.customProgramCacheKey = () => 'gh-puff4';
     pm.visible = puffsShown;
     sm.addEventListener('dispose', () => {
       pm.dispose();

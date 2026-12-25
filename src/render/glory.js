@@ -2,20 +2,26 @@
 
    What it looks like and where the numbers come from: docs/CLOUDS.md, "The pilot's glory". In short: water drops send a little sunlight straight
    back the way it came, brightest in rings round the point opposite the sun, which is where your own shadow lies. So the rings are the same
-   size to the eye however far the cloud is, blue inside and red outside, while the shadow in the middle shrinks and blurs with distance.
+   size to the eye however far the cloud is, blue inside and red outside. The shadow in the middle shrinks and blurs with distance; here it does so
+   less than in life, so that it can always be seen.
 
-   How it works. Nothing is drawn by this file. It keeps a few numbers up to date every frame (frame()), and the shaders that draw clouds ask two
-   questions with them (GLSL):
-     swGloShade(p)          how much of the sun the glider takes away from a place p on a cloud, 0..1
-     swGloRings(col, p, k)  the colour col of the cloud at p with the rings laid over it; k: how much of its light comes straight from the sun,
-                            0..1 (there are no rings in the shade)
+   When you see it: only within about 1,500 ft of the cloud (LOOK.RANGE), only in sunlight, and only while your shadow lies on the cloud, so that
+   the glider's shadow is always in the middle of the rings.
+
+   How it works. Nothing is drawn by this file. It keeps a few numbers up to date every frame (frame()): where the glider, the pilot's eye and the
+   sun are, how far down the sunbeam the cloud begins (toCloud()), and how much of the glory shows. The shaders that draw clouds hand each point of
+   a cloud to one function (GLSL):
+     swGlory(col, p, lit, dark)  the colour col of the cloud at the place p with the rings and the glider's shadow laid over it; lit: how much of its light
+                           comes straight from the sun, 0..1 (there are no rings in the shade); dark: how dark the shadow is (LOOK.SHADOW)
+     swGloFlat(p, cam)     for clouds drawn as flat pictures: p moved along the view from cam to where the cloud begins, so that the pictures that
+                           lie one behind the other all show the shadow in the same place
    The rings go round the shadow of the pilot's head (uGloEye), in the helmet cam and in the chase cam alike. In life the middle is the shadow
    of whoever looks: in the helmet cam that is the same point; a chase cam would see them round its own shadow, 12 m behind the glider's.
    The clouds that ask: render/ultra/clouds.js (Ultra), clouds-max.js (Max), render/cloud-puffs.js (the clouds near you on High, and the small ones
    on every level) and the distant look in world/engine-world.js (phones, Low, and High farther off).
-   While you are under every cloud uGloEye.w is 0 and the shaders skip all of it.
+   While no glory shows uGloEye.w is 0 and the shaders skip all of it.
 
-   To change: LOOK below. DROPS makes the rings larger or smaller, BRIGHT and COLOUR stronger or fainter.
+   To change: LOOK below. DROPS makes the rings larger or smaller, BRIGHT and COLOUR stronger or fainter, RANGE sets from how far they show.
    Uses: util/util.js, THREE (three.js r128, loaded from index.html); in flight also world/engine-world.js, world/cloud-detail.js,
      app/run-state.js (state), render/glider-model.js (glider, rig, SPAN, helmetEyeLocal).
    Used by: render/gfx.js (frame(), once a frame before drawing), and the files that draw clouds, named above.
@@ -26,15 +32,18 @@
 
   /* ---------- Numbers to tune ---------- */
   const LOOK = {
-    DROPS: 5, // thousandths of a mm: the radius of the cloud's drops. The first red ring is 24 / DROPS degrees from the middle (4.8 here); 5 to 12 is real
+    DROPS: 10, // thousandths of a mm: the radius of the cloud's drops. The first red ring is 24 / DROPS degrees from the middle (2.4 here); 5 to 12 is real
     BRIGHT: 0.4, // how much brighter the rings are than the cloud (natural logs). As in life: about 0.2
     COLOUR: 3.4, // how strong their colours are. As in life: about 0.2
     PUFFS: 2.4, // on the puffs near you on High: how much of the rings a puff shows, times how sunlit it is
     FLAT: 0.9, // on the flat white clouds of phones, Low and the distance: how much of the rings they show
-    SHADE: 0.94, // how much of the sun the glider takes away (a little comes through the sail)
-    NEAR: [25, 90] // m from the pilot: no rings nearer than the first, all of them from the second on (so that no mist beside you turns rainbow)
+    NEAR: [25, 90], // m from the pilot: no rings nearer than the first, all of them from the second on (so that no mist beside you turns rainbow)
+    RANGE: [340, 460], // m from the glider to the cloud: all of the glory up to the first (1,100 ft), none from the second on (1,500 ft)
+    SHADOW: { flat: 0.65, bright: 0.9 }, // how dark the glider's shadow is, 0 none .. 1 black; bright: in the bright picture of Ultra and Max, which washes it out
+    BLUR: 0.4, // how soft the shadow's edges are. As in life: 1, but then it is only a smudge from 1,000 ft up
+    WIDE: 3.2 // degrees: the shadow never looks narrower than this. In life it is down to 1.2 at 1,500 ft, a speck on a phone
   };
-  const SUN = 0.00465, // rad: half the sun's width. A shadow's edge is 1 m wide 110 m on, so far down the glider's is only a smudge
+  const SUN = 0.00465, // rad: half the sun's width. A shadow's edge is 1 m wide 110 m on
     WING = { nose: -2.5, sweep: 2.9, tail: 0.95 }; // m along the glider (+ = back): the sail's front edge in the middle, how far back it runs to the tip, its back edge
 
   /* ---------- The colours of the rings ----------
@@ -68,35 +77,39 @@
     // How far across the wing, and how far back along it, a sunbeam passes that ends at p: dot(p - uGloAt, these), m
     uGloX: { value: new THREE.Vector3(1, 0, 0) },
     uGloZ: { value: new THREE.Vector3(0, 0, 1) },
-    uGloWing: { value: new THREE.Vector3(5, 1, 1) } // half span (m), how much larger than drawn the sail is, how much wider the sun's blur lies on the tilted wing
+    // half span (m); how much larger than drawn the sail is; how soft the shadow's edges are (m on the wing); m along the sunbeam to the cloud
+    uGloWing: { value: new THREE.Vector4(5, 1, 1, 100) }
   };
   const f = v => v.toFixed(4);
   const GLSL = `
-uniform sampler2D tGloRings; uniform vec4 uGloEye; uniform vec3 uGloSun; uniform vec3 uGloAt; uniform vec3 uGloX; uniform vec3 uGloZ; uniform vec3 uGloWing;
-float swGloShade(vec3 p) {
-  if (uGloEye.w <= 0.0) return 0.0;
-  vec3 v = p - uGloAt; float down = -dot(v, uGloSun); // m from the glider along the sun's rays
-  if (down < 2.0) return 0.0;
-  float x = abs(dot(v, uGloX)), z = dot(v, uGloZ), half_ = uGloWing.x, soft = max(down * ${f(SUN)}, 0.1) * uGloWing.z;
+uniform sampler2D tGloRings; uniform vec4 uGloEye; uniform vec3 uGloSun; uniform vec3 uGloAt; uniform vec3 uGloX; uniform vec3 uGloZ; uniform vec4 uGloWing;
+float swGloShade(vec3 p) { // how much of the sun the sail covers, seen from p: 0..1
+  vec3 v = p - uGloAt; if (dot(v, uGloSun) > -2.0) return 0.0;
+  float x = abs(dot(v, uGloX)), z = dot(v, uGloZ), half_ = uGloWing.x, soft = uGloWing.z;
   if (x > half_ + soft) return 0.0;
-  // The share of the sun's disc that the sail covers: a step at each edge, as wide as the sun's blur, one taken from the other. So far down, where the
-  // blur is wider than the wing, it comes out faint by itself.
+  // A step at each edge, as wide as the sun's blur, one taken from the other.
   float out_ = min(x / half_, 1.0), front = uGloWing.y * (${f(WING.nose)} + ${f(WING.sweep)} * out_), back = uGloWing.y * ${f(WING.tail)};
   float along = smoothstep(-soft, soft, z - front) - smoothstep(-soft, soft, z - back);
-  float across = smoothstep(-soft, soft, x + half_) - smoothstep(-soft, soft, x - half_);
-  return ${f(LOOK.SHADE)} * uGloEye.w * max(along, 0.0) * across;
+  return max(along, 0.0) * (smoothstep(-soft, soft, x + half_) - smoothstep(-soft, soft, x - half_));
 }
-vec3 swGloRings(vec3 col, vec3 p, float lit) {
+vec3 swGloFlat(vec3 p, vec3 cam) {
+  float from = dot(uGloAt - cam, uGloSun), to = dot(uGloAt - p, uGloSun); // m down the sunbeam from the glider, of the camera and of p
+  if (abs(to - uGloWing.w) > 300.0) return p; // (another cloud)
+  return cam + (p - cam) * (uGloWing.w - from) / max(to - from, 1.0);
+}
+vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
   if (uGloEye.w <= 0.0) return col;
   vec3 v = p - uGloEye.xyz; float down = -dot(v, uGloSun);
   if (down <= 0.0) return col;
   float angle = length(v + uGloSun * down) / down; // from the point opposite the sun (its tangent, which is the angle in rad so close to it)
   float place = angle * ${f(((180 / Math.PI) * (LOOK.DROPS / TABLE.drops)) / TABLE.angle)}; // 0..1 along the table
   if (place >= 1.0) return col;
+  float much = uGloEye.w * smoothstep(${f(LOOK.NEAR[0])}, ${f(LOOK.NEAR[1])}, down) * smoothstep(300.0, 150.0, down - uGloWing.w); // (none on a cloud far below this one)
   vec3 ring = texture2D(tGloRings, vec2(place, 0.5)).rgb * ${f(TABLE.high - TABLE.low)} + ${f(TABLE.low)};
-  float much = uGloEye.w * lit * smoothstep(${f(LOOK.NEAR[0])}, ${f(LOOK.NEAR[1])}, down), most = max(ring.r, max(ring.g, ring.b));
+  float most = max(ring.r, max(ring.g, ring.b));
   // Colour is laid on by taking the other colours away: a cloud is close to the brightest white there is, and more light would only go white.
-  return col * exp(much * (${f(LOOK.BRIGHT)} * dot(ring, vec3(0.2126, 0.7152, 0.0722)) - ${f(LOOK.COLOUR)} * (most - ring)));
+  col *= exp(much * lit * (${f(LOOK.BRIGHT)} * dot(ring, vec3(0.2126, 0.7152, 0.0722)) - ${f(LOOK.COLOUR)} * (most - ring)));
+  return col * (1.0 - dark * uGloEye.w * swGloShade(p));
 }
 `;
 
@@ -106,9 +119,11 @@ vec3 swGloRings(vec3 col, vec3 p, float lit) {
     up = new THREE.Vector3(),
     back = new THREE.Vector3(),
     SHOWN = ['flying', 'finished', 'launch', 'ready', 'replay', 'paused']; // the states in which your own glider is in the air or about to be
-  let sun = 0, // 0..1: how much of the sun reaches you, eased
-    clear = 1, // where that is going
-    looked = -1, // s: when the sky was last searched for a cloud before the sun; under 0: not since the last break
+  let shown = 0, // 0..1: how much of the glory shows, eased
+    goal = 0, // where that is going
+    far = 100, // m along the sunbeam from the glider to the cloud, eased
+    first = 100, // where that is going
+    looked = -1, // s: when the sky was last searched for clouds; under 0: not since the last break
     last = 0;
 
   /* Is there a cloud between the glider and the sun? Only a pilot under the big clouds can be in the shade of one. 1 = sun, 0 = shade. */
@@ -134,35 +149,102 @@ vec3 swGloRings(vec3 col, vec3 p, float lit) {
     }
     return 1 - shade;
   }
-  // Is there any cloud lower than the glider: the big ones, or on a flight with low cloud (world/cloud-detail.js) those.
-  function cloudBelow(y) {
-    const w = SW.engine.world,
-      D = SW.cloudDetail,
-      low = w.lowCloud && D && (D.pick.low === 'auto' ? D.low : D.pick.low) !== 'none';
-    return !!w.cloudBase && (low || y > w.cloudBase - 250); // (torn cloud hangs that far under the base)
+  /* The clouds near the sunbeam, as simple bodies: [x, y, z, radius, height]. With a height it is a dome of that height on the level y (how Ultra and
+     Max build a cloud from its puffs), without one a ball round y. */
+  const bodies = [];
+  function gather() {
+    const E = SW.engine,
+      G = SW.ultra && SW.ultra.on && SW.ultra.clouds,
+      small = SW.cloudDetail && SW.cloudDetail.layer(),
+      g = glider.position,
+      add = (x, y, z, r, tall = 0) => {
+        if (Math.abs(x - g.x) < r + LOOK.RANGE[1] && Math.abs(z - g.z) < r + LOOK.RANGE[1]) bodies.push([x, y, z, r, tall]);
+      };
+    bodies.length = 0;
+    if (G) {
+      // (the billows cut away about a quarter of a puff)
+      const domes = ({ at, tall, n }, base) => {
+        for (let i = 0; i < n; i++)
+          if (at.array[i * 4 + 3] > 0.35)
+            add(
+              at.array[i * 4],
+              base,
+              at.array[i * 4 + 1],
+              0.85 * at.array[i * 4 + 2],
+              0.75 * tall.array[i] * (0.35 + 0.65 * at.array[i * 4 + 3])
+            );
+      };
+      domes(G.puffs, E.world.cloudBase);
+      if (SW.ultra.max && G.low.at) domes(G.low, G.low.base);
+    } else {
+      for (const { mat, grp, at } of E.puffSets) {
+        if (mat.opacity < 0.35 || !grp.visible) continue;
+        grp.updateWorldMatrix(true, false);
+        const e = grp.matrixWorld.elements,
+          k = Math.hypot(e[0], e[2]);
+        for (let i = 0; i < at.length; i += 4)
+          add(
+            e[0] * at[i] + e[8] * at[i + 2] + e[12],
+            at[i + 1] * e[5] + e[13],
+            e[2] * at[i] + e[10] * at[i + 2] + e[14],
+            0.5 * k * at[i + 3]
+          );
+      }
+    }
+    // The small puffs: tiny low clouds, and on High the big ones close up
+    if (small) {
+      const { puffs, SIZE } = small;
+      for (let i = 0; i < small.count() * SIZE; i += SIZE)
+        if (puffs[i + 7] === 0 && puffs[i + 8] > 0.5)
+          add(puffs[i], puffs[i + 1], puffs[i + 2], 0.33 * Math.min(puffs[i + 3], puffs[i + 4]));
+    }
+  }
+  /* How far down the sunbeam past the glider the first cloud begins, m: Infinity when there is none as near as RANGE. That is where the glider's
+     shadow lies. */
+  function toCloud() {
+    gather();
+    const g = glider.position,
+      s = SW.engine.SUN_DIR;
+    for (let m = 0; m < LOOK.RANGE[1]; m += 10) {
+      const x = g.x - s.x * m,
+        y = g.y - s.y * m,
+        z = g.z - s.z * m;
+      for (const [cx, cy, cz, r, tall] of bodies) {
+        const out = ((x - cx) ** 2 + (z - cz) ** 2) / (r * r),
+          up = (y - cy) / (tall || r);
+        if (out < 1 && (!tall || up > 0) && out + up * up < 1) return m;
+      }
+    }
+    return Infinity;
   }
 
   function frame() {
     const E = SW.engine,
       now = performance.now() / 1000,
       dt = clamp(now - last, 0, 0.5),
-      on = !!E.world && SHOWN.includes(state) && cloudBelow(glider.position.y);
+      on = !!E.world && SHOWN.includes(state);
     last = now;
     if (!on) {
       U.uGloEye.value.w = 0;
       looked = -1;
       return;
     }
-    if (looked < 0) sun = clear = inSun();
-    else sun += clamp(clear - sun, -dt * 1.5, dt * 1.5); // (in or out of a shadow in two thirds of a second)
-    if (looked < 0 || now - looked > 0.25) {
+    const s = E.SUN_DIR,
+      fresh = looked < 0;
+    if (fresh || now - looked > 0.1) {
       looked = now;
-      clear = inSun();
+      const m = toCloud();
+      goal = m < LOOK.RANGE[1] ? smooth(LOOK.RANGE[1], LOOK.RANGE[0], m) * inSun() : 0;
+      if (goal > 0) first = Math.max(m, 5);
+      if (shown === 0) far = first; // (it begins at the right size)
     }
-    const s = E.SUN_DIR;
+    shown = fresh ? goal : shown + clamp(goal - shown, -dt * 1.5, dt * 1.5); // (there or gone in two thirds of a second)
+    far += (first - far) * (fresh ? 1 : 1 - Math.exp(-dt * 4));
+    U.uGloEye.value.w = shown;
+    if (!(shown > 0)) return;
     glider.updateMatrixWorld();
     helmetEyeLocal(eye).applyMatrix4(glider.matrixWorld);
-    U.uGloEye.value.set(eye.x, eye.y, eye.z, sun);
+    U.uGloEye.value.set(eye.x, eye.y, eye.z, shown);
     U.uGloSun.value.copy(s);
     U.uGloAt.value.setFromMatrixPosition(glider.matrixWorld);
     /* The wing as a flat plate. From p on a cloud a sunbeam runs back up and meets that plate; the plate's right and back axes tell where. The part of
@@ -170,10 +252,17 @@ vec3 swGloRings(vec3 col, vec3 p, float lit) {
     glider.matrixWorld.extractBasis(right, up, back);
     let tilt = s.dot(up);
     if (Math.abs(tilt) < 0.2) tilt = tilt < 0 ? -0.2 : 0.2; // (edge on to the sun: a thin shadow, not an endless one)
-    U.uGloX.value.copy(right).addScaledVector(up, -s.dot(right) / tilt);
-    U.uGloZ.value.copy(back).addScaledVector(up, -s.dot(back) / tilt);
-    U.uGloWing.value.set(SPAN, rig.scale.z, 1 / Math.max(Math.abs(tilt), 0.35));
+    const larger = Math.max(1, (far * LOOK.WIDE * (Math.PI / 180)) / (2 * SPAN)); // (WIDE)
+    U.uGloX.value
+      .copy(right)
+      .addScaledVector(up, -s.dot(right) / tilt)
+      .divideScalar(larger);
+    U.uGloZ.value
+      .copy(back)
+      .addScaledVector(up, -s.dot(back) / tilt)
+      .divideScalar(larger);
+    U.uGloWing.value.set(SPAN, rig.scale.z, Math.max(far * SUN * LOOK.BLUR, 0.1) / larger / Math.max(Math.abs(tilt), 0.35), far);
   }
 
-  SW.glory = { U, GLSL, LOOK, TABLE, frame };
+  SW.glory = { U, GLSL, LOOK, TABLE, frame, toCloud };
 })();

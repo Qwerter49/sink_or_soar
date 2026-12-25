@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 493: the pilot's glory is less obvious. The rings are half the size, show only within about 1,500 ft of a cloud, and only while your glider's shadow lies on it; the shadow in the middle is clearer.
 - DEV Build 492: the pilot's glory. Fly over a sunlit cloud and look down away from the sun, best in the helmet cam: your glider's shadow lies on it with rings of rainbow light round it. On every graphics level. What it is, the sources and the numbers to change: docs/CLOUDS.md.
   - New start on the DEV screen: 7500 FT OVER LAUNCH, on tow about 2,300 ft over the cloud tops. The tug heads so that your shadow crosses a cloud within seconds; tap to let go. AEROTOW in the custom flight menu stays at 2,000 ft.
   - For developers: `npm run glory`, `tools/make-glory-table.mjs`, and the play-test tool now draws Ultra and Max too (`tests/playtest/glory.cjs`).
