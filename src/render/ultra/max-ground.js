@@ -245,6 +245,8 @@ uniform sampler2D m_turf; uniform sampler2D m_turfN; uniform sampler2D m_litter;
 // A tiling picture without its grid: two pieces of it from elsewhere, changing over by the noise k
 vec4 swMix(sampler2D t, vec2 u, vec2 dx, vec2 dy, float k) { float l = k * 7.0, i = floor(l), f = fract(l);
   vec4 a = textureGrad(t, u + sin(vec2(3.0, 7.0) * i), dx, dy); if (f < 0.25) return a; vec4 b = textureGrad(t, u + sin(vec2(3.0, 7.0) * (i + 1.0)), dx, dy); return mix(a, b, smoothstep(0.25, 1.0, f)); }
+// Only the small patches of the noise picture (what is under an eighth of it), so that they do not repeat every few metres
+float swSpeck(vec2 u) { return clamp(0.5 + 1.5 * (texture2D(m_patchy, u).r - textureLod(m_patchy, u, 6.0).r), 0.0, 1.0); }
 void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, float steep, float far, inout vec3 base, inout vec3 tilt) {
   float near = 1.0 - smoothstep(${(NEAR_GROUND * 0.35).toFixed(1)}, ${NEAR_GROUND.toFixed(1)}, far);
   steep *= 1.0 - smoothstep(320.0, 460.0, far); // (farther off the ground's own shader does it)
@@ -252,7 +254,7 @@ void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, f
   // Bare ground does not stay bare: weeds, low brush and moss grow over it in patches, the more so where the world's own colour is not bright sand
   // (and over the floor of the woods, where a road or a slide lets the light in)
   float open_ = max(1.0 - green, woods) * (1.0 - steep), weeds = 0.0; vec3 weed = vec3(0.0);
-  if (open_ > 0.0) { float l = dot(own, vec3(0.3, 0.6, 0.1)), a = texture2D(m_patchy, p.xz / 61.0 + 0.7).r, b = texture2D(m_patchy, p.zx / 14.3 + 0.2).r, c = texture2D(m_patchy, p.xz / 5.1).r, d = texture2D(m_patchy, p.zx / 1.7).r;
+  if (open_ > 0.0) { float l = dot(own, vec3(0.3, 0.6, 0.1)), a = texture2D(m_patchy, p.xz / 61.0 + 0.7).r, b = texture2D(m_patchy, p.zx / 14.3 + 0.2).r, c = swSpeck(mat2(0.8, 0.6, -0.6, 0.8) * p.xz / 23.0), d = swSpeck(mat2(0.28, 0.96, -0.96, 0.28) * p.xz / 11.0);
     weeds = smoothstep(0.42, 0.6, 0.36 * a + 0.38 * b + 0.26 * mix(c, d, 0.35) + 0.12 * smoothstep(0.42, 0.2, l)) * 0.92;
     weed = mix(vec3(0.036, 0.05, 0.018), vec3(0.092, 0.088, 0.038), clamp(1.6 * c - 0.55 + 0.7 * (b - 0.5), 0.0, 1.0)) * (0.7 + 0.35 * a + 0.35 * d);
     vec3 bare_ = mix(vec3(0.125, 0.106, 0.078), vec3(0.112) * own / max(l, 0.001), 0.45) * (0.55 + 0.9 * min(l * 2.4, 0.8)) * (0.72 + 0.56 * b); // (from afar: the mean of the near picture)
@@ -264,7 +266,7 @@ void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, f
   bare = smoothstep(0.5, 0.75, bare + 0.35 * (swT(p.xz / 1.3) - 0.5));
   float blown = bare * smoothstep(0.5, 0.72, 0.7 * texture2D(m_patchy, p.xz / 24.0).r + 0.45 * texture2D(m_patchy, p.xz / 4.5 + 0.5).r) * 0.85; bare -= blown; wood = max(wood, blown); // dead leaves gather in the hollows
   float grass = 1.0 - max(bare, wood);
-  if (grass > 0.01) { float v = 0.6 * texture2D(m_patchy, p.xz / 27.0 + 0.4).r + 0.4 * texture2D(m_patchy, p.zx / 6.3).r; // (no lawn is all one green)
+  if (grass > 0.01) { float v = 0.6 * texture2D(m_patchy, p.xz / 27.0 + 0.4).r + 0.4 * texture2D(m_patchy, mat2(0.8, 0.6, -0.6, 0.8) * p.xz / 17.0).r; // (no lawn is all one green)
     grassy *= (0.8 + 0.4 * v) * mix(vec3(1.08, 1.0, 0.86), vec3(0.93, 1.0, 1.05), v); vec2 u = p.xz / ${TURF.toFixed(2)}; dx /= ${TURF.toFixed(2)}; dy /= ${TURF.toFixed(2)};
     vec4 a = swMix(m_turf, u, dx, dy, k); vec3 s = swMix(m_turfN, u, dx, dy, k).rgb; dx *= ${TURF.toFixed(2)}; dy *= ${TURF.toFixed(2)};
     c += grass * mix(grassy, weed, weeds * smoothstep(0.0, 0.5, open_)) * a.rgb * vec3(4.5, 4.9, 4.7); t += grass * vec3(s.x * 2.0 - 1.0, 0.0, 1.0 - s.y * 2.0) * 0.9; }

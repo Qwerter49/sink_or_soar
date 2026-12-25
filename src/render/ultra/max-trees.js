@@ -608,7 +608,7 @@ float swShade2() {
     vec3 Ng = normalize(cross(px, py)), T = normalize((px * uy.y - py * ux.y) * sign(det) + 1e-9), B = normalize((py * ux.x - px * uy.x) * sign(det) + 1e-9);
     if (vLeaf.x < -50.0) { // the inside of a crown, seen between its leaves: leaves in deep shade
       if (vFade < 0.5) discard;
-      swN = normalize(vCrown); vec4 l = textureGrad(tLeaf, (BOUGH + fract(vec2(-60.0 - vLeaf.x, vLeaf.y))) / CELLS, ux * 0.25 / CELLS, uy * 0.25 / CELLS); diffuseColor.rgb = vColor * vec3(1.0, 1.0, 0.8) * l.rgb * mix(0.8, 2.4, l.a); swDeep = 0.9; }
+      swN = normalize(vCrown); vec4 l = textureGrad(tLeaf, (BOUGH + 0.5 + 0.3 * (abs(fract(vec2(-60.0 - vLeaf.x, vLeaf.y) * 0.7) * 4.0 - 2.0) - 1.0)) / CELLS, ux * 0.3 / CELLS, uy * 0.3 / CELLS); diffuseColor.rgb = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.25) * vec3(1.0, 0.98, 0.9) * l.rgb * mix(0.35, 1.15, l.a); swDeep = 0.9; }
     else if (leaf) {
       float edge = abs(dot(Ng, normalize(vSwV))); // (a spray seen from its edge would be a streak)
       float lod = max(0.0, 0.5 * log2(max(dot(ux * ATLAS, ux * ATLAS), dot(uy * ATLAS, uy * ATLAS))));
