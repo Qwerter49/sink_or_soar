@@ -35,6 +35,7 @@
   X.view = { ...D, uPx: px }; // for passes of other files that read the depth picture (lens.js)
   X.scale = 1;
   X.exposure = 0.92;
+  X.overPicture = []; // f(target): what Max draws over the finished light, clouds and all, before the glow (the gliders' wires: craft-max.js)
 
   let T = null,
     M = null;
@@ -89,9 +90,9 @@ vec3 posAt(vec2 u) { float z = zAt(u); return vec3((u * 2.0 - 1.0) * uTan * z, -
          with distance (0.7 m close by, tree-sized far off). */
       ao: X.pass(
         DEPTH +
-          `void main() {
-  vec3 p = posAt(vUv); float z = -p.z; if (z > 1800.0) { gl_FragColor = vec4(1.0); return; }
-  vec3 r = posAt(vUv + vec2(uPx.x, 0)) - p, l = p - posAt(vUv - vec2(uPx.x, 0)), u = posAt(vUv + vec2(0, uPx.y)) - p, b = p - posAt(vUv - vec2(0, uPx.y));
+          `void main() { vec2 U = vUv + 0.25 * uPx; // (the middle of a half-size pixel is the edge between two full ones: always the same one of them)
+  vec3 p = posAt(U); float z = -p.z; if (z > 1800.0) { gl_FragColor = vec4(1.0); return; }
+  vec3 r = posAt(U + vec2(uPx.x, 0)) - p, l = p - posAt(U - vec2(uPx.x, 0)), u = posAt(U + vec2(0, uPx.y)) - p, b = p - posAt(U - vec2(0, uPx.y));
   vec3 n = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(u.z) < abs(b.z) ? u : b));
   float R = 0.7 + z * 0.022, a = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), o = 0.0;
   vec2 s = min(R / (z * uTan), vec2(0.12));
@@ -280,6 +281,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     };
     if (SW.cloudDetail && SW.cloudDetail.drawn) drawLayer(SMALL, T.mix);
     if (X.max) X.lens.steady(T.mix);
+    for (const f of X.overPicture) f(T.mix);
     let from = T.mix;
     T.glow.forEach((g, i) => {
       M.down.uniforms.uS.value.set(1 / from.width, 1 / from.height);

@@ -332,7 +332,7 @@ window.RIG = (() => {
     }
     return out;
   }
-  return { start: start0, view: look, time, all, camera: () => view, names: Object.keys(VIEWS), hooked: false };
+  return { start: start0, view: look, time, all, camera: () => view, names: Object.keys(VIEWS), views: VIEWS, on, hold, hooked: false };
 })();
 /* Which part of an Ultra picture costs what: the view's GPU ms with everything, then without each part in turn. */
 RIG.parts = async (seconds = 0.4) => {

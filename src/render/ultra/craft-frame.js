@@ -1,0 +1,763 @@
+/* Max graphics: the glider's frame, seen from arm's length: uprights with a streamlined section, the base tube with its grips, machined corner
+   fittings with bolts, pins and cable ends, the keel, the nose, the kingpost of the Falcon and the Sport 3, and the flight instrument with a
+   screen that works. One geometry for each glider, built when it is first flown on Max (craft-shapes.js), and one draw call; the wires are
+   another.
+
+   Everything is in the glider's own frame, in real metres (the game's rig, render/glider-model.js FRAME, times its scale). BONES: the parts
+   that a crash can take away; the game hides its own tube and swaps in two broken halves, and here that part is shrunk to nothing.
+
+   The wires are ribbons that turn to the camera. Thinner than a pixel, a ribbon stays one pixel wide and gets fainter instead, so a wire is
+   an even line at any distance and never a row of dots. They are drawn over the finished picture (post.js, X.overPicture) and look up by
+   themselves what stands in front of them: a line so thin is in no depth picture, and the clouds would be laid over it.
+
+   The screen: a canvas of SCREEN.w x SCREEN.h, drawn again SCREEN.hz times a second with your own speed, height, climb, and the last minute's
+   heights. Other pilots' screens show the same picture.
+
+   To change: TUBES (the uprights' section and what they are made of), BARS in craft.js (the base tubes), VARIO (the instrument), WIRE.
+   Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, craft-sail.js, craft.js (X.bars), render/glider-model.js, base-tube.js,
+     sim/flight-state.js (S), ui/settings.js (units), util/util.js, THREE.
+   Used by: render/ultra/craft.js.
+*/
+(function () {
+  'use strict';
+  const X = SW.ultra,
+    { Kit, stand } = X.shapes,
+    G = X.gear,
+    { slot } = G,
+    { lerp, smooth, clamp: limit } = SW.util,
+    Vec = THREE.Vector3,
+    M4 = THREE.Matrix4,
+    TAU = Math.PI * 2;
+  const BONES = { still: 0, left: 1, right: 2, base: 3, king: 4 };
+  // half: half the upright's thickness; front, back: how far it reaches ahead of and behind its middle line (m)
+  const TUBES = {
+    falcon: { half: 0.0145, front: 0.0145, back: 0.0145, slot: 'alloy' },
+    sport: { half: 0.0145, front: 0.024, back: 0.031, slot: 'alloy' },
+    rx: { half: 0.0145, front: 0.026, back: 0.034, slot: 'carbon' }
+  };
+  const WIRE = 0.0013, // m: half its thickness
+    KEEL_Y = -0.032, // m
+    VARIO = { t: 0.8, w: 0.088, h: 0.146, d: 0.021, lift: 0.086, face: [-0.42, 0.56, 0.72] }, // t: its place on the bar; face: which way it looks
+    SCREEN = { w: 288, h: 480, hz: 4 };
+
+  const up = (x, y, z) => (t, out) => out.set(x, y, z);
+  const between = (a, b) => (t, out) => out.lerpVectors(a, b, t);
+  const round = r => (u, t, xy) => {
+    xy[0] = Math.cos(u * TAU) * r;
+    xy[1] = Math.sin(u * TAU) * r;
+  };
+  // An upright's outline: round in front (the outline's y), drawn out behind. more: m added all round.
+  const wingTube =
+    (T, more = 0) =>
+    (u, t, xy) => {
+      const c = Math.cos(u * TAU),
+        s = Math.sin(u * TAU);
+      xy[0] = c * (T.half + more) * (s > 0 || T.back === T.front ? 1 : 1 - 0.55 * s * s);
+      xy[1] = s * ((s > 0 ? T.front : T.back) + more);
+    };
+  // A bolt through p along d: a hexagon head on washers at one end, a nut with thread showing at the other. L: m between them.
+  function bolt(kit, p, d, L, r, o = {}) {
+    const at = stand(p, d),
+      h = L / 2;
+    kit.lathe(
+      [
+        [r * 2.1, h],
+        [r * 2.1, h + r * 0.35],
+        [r, h + r * 0.35]
+      ],
+      at,
+      { sides: 18, slot: slot.steel, ...o }
+    );
+    kit.lathe(
+      [
+        [r * 1.75, h + r * 0.35],
+        [r * 1.75, h + r * 1.4],
+        [r * 1.5, h + r * 1.62],
+        [0, h + r * 1.62]
+      ],
+      at,
+      { sides: 6, slot: slot.steel, ...o }
+    );
+    kit.lathe(
+      [
+        [0, -h - r * 2.6],
+        [r * 0.9, -h - r * 2.5],
+        [r, -h - r * 2.3],
+        [r, -h - r * 1.9]
+      ],
+      at,
+      { sides: 14, slot: slot.steel, ...o }
+    );
+    kit.lathe(
+      [
+        [r * 0.9, -h - r * 2.1],
+        [r * 1.55, -h - r * 2.05],
+        [r * 1.75, -h - r * 1.7],
+        [r * 1.75, -h - r * 0.35],
+        [r * 2.1, -h - r * 0.35],
+        [r * 2.1, -h]
+      ],
+      at,
+      { sides: 6, slot: slot.steel, ...o }
+    );
+  }
+  /* The end of a cable at p, leaving along d (both ends are the same): a steel tang from the bolt, a thimble in the cable's loop, the pressed
+     sleeve and a bit of shrink hose. Returns where the plain cable starts. n: about across the tang. */
+  function cableEnd(kit, p, d, n, o = {}) {
+    const at = stand(p, d, n);
+    kit.box(0.013, 0.05, 0.0026, 0.001, at.clone().multiply(new M4().setPosition(0, 0.021, 0)), { arcs: 2, slot: slot.steel, ...o });
+    kit.place(at);
+    kit.lathe(
+      [
+        [0.0052, -0.0055],
+        [0.0052, 0.0055]
+      ],
+      new M4().makeRotationX(Math.PI / 2).setPosition(0, 0.042, 0),
+      { sides: 9, slot: slot.steel, ...o }
+    );
+    const loop = (t, out) => {
+      const a = (t - 0.5) * 4.6,
+        s = Math.sin(a),
+        c = -Math.cos(a);
+      return out
+        .set(s * 0.0068, 0.0445 + c * 0.0068 + 0.011 * smooth(0.55, 1, Math.abs(t - 0.5) * 2), 0)
+        .setX(s * 0.0068 * (1 - 0.72 * smooth(0.6, 1, Math.abs(t - 0.5) * 2)));
+    };
+    kit.tube(loop, up(0, 0, 1), 0.0019, { steps: 14, seg: 5, slot: slot.steel, ...o });
+    kit.lathe(
+      [
+        [0.0022, 0.059],
+        [0.0036, 0.0598],
+        [0.0036, 0.0645],
+        [0.003, 0.0655],
+        [0.0036, 0.0665],
+        [0.0036, 0.0715],
+        [0.003, 0.0725],
+        [0.0036, 0.0735],
+        [0.0036, 0.079],
+        [0.0022, 0.0798]
+      ],
+      new M4(),
+      { sides: 9, slot: slot.brass, ...o }
+    );
+    kit.lathe(
+      [
+        [0.0023, 0.0795],
+        [0.0023, 0.118],
+        [0.0014, 0.119]
+      ],
+      new M4(),
+      { sides: 9, slot: slot.rubber, ...o }
+    );
+    kit.place(null);
+    return p.clone().addScaledVector(d, 0.06);
+  }
+
+  // A corner of the control frame. sd: -1 left, 1 right; wires: directions of the cables that end there.
+  function corner(kit, sd, C, A, T, B, point, wires) {
+    const o = { bone: BONES.base },
+      side = { bone: sd < 0 ? BONES.left : BONES.right },
+      dir = new Vec().subVectors(A, C).normalize(),
+      flatBar = B.carbon,
+      end = flatBar ? [0.0245, 0.0185] : [0.0185, 0.0185];
+    // the sleeve on the bar
+    kit.sweep(
+      (t, out) => point(sd * lerp(0.915, 0.992, t), out),
+      up(0, 1, 0),
+      (u, t, xy) => {
+        const k = 1 - 0.1 * Math.pow(Math.abs(2 * t - 1), 10);
+        xy[0] = Math.cos(u * TAU) * end[0] * k;
+        xy[1] = Math.sin(u * TAU) * end[1] * k;
+      },
+      { steps: 10, seg: 26, caps: true, slot: slot.dark, round: 0.13, long: 0.06, ...o }
+    );
+    // the sleeve in the upright, with a bright ring where they meet
+    const along = (a, b) => (t, out) => out.copy(C).addScaledVector(dir, lerp(a, b, t));
+    kit.sweep(along(0.012, 0.088), up(0, 0, -1), wingTube(T, 0.0032), {
+      steps: 3,
+      seg: 30,
+      caps: true,
+      slot: slot.dark,
+      round: 0.15,
+      long: 0.08,
+      ...side
+    });
+    kit.sweep(along(0.088, 0.0915), up(0, 0, -1), wingTube(T, 0.0018), {
+      steps: 2,
+      seg: 30,
+      caps: true,
+      slot: slot.tint,
+      round: 0.15,
+      long: 0.004,
+      ...side
+    });
+    // the knuckle: a milled block in the scheme's colour, and the bolt through it
+    const bar = point(sd * 0.98, new Vec())
+        .sub(C)
+        .normalize(),
+      mid = C.clone().addScaledVector(dir, 0.004);
+    kit.box(0.052, 0.044, 0.036, 0.009, stand(mid, new Vec(0, 1, 0).addScaledVector(bar, 0.25), new Vec(0, 0, 1)), {
+      arcs: 3,
+      slot: slot.tint,
+      ...o
+    });
+    bolt(kit, C.clone().addScaledVector(dir, 0.004), new Vec(0, 0, -1), 0.038, 0.0042, o);
+    bolt(kit, C.clone().addScaledVector(dir, 0.062), new Vec(0, 0, -1), T.front + T.back + 0.004, 0.0026, side);
+    // the quick pin that opens the frame, with its ring
+    const pin = point(sd * 0.945, new Vec());
+    kit.lathe(
+      [
+        [0.0028, 0],
+        [0.0028, end[1] + 0.004],
+        [0.0062, end[1] + 0.004],
+        [0.0062, end[1] + 0.011],
+        [0.0045, end[1] + 0.0125],
+        [0, end[1] + 0.0125]
+      ],
+      new M4().setPosition(pin),
+      { sides: 16, slot: slot.steel, ...o }
+    );
+    kit.tube(
+      (t, out) =>
+        out.set(
+          pin.x + Math.cos(t * TAU) * 0.0095,
+          pin.y + end[1] + 0.0135 + Math.sin(t * TAU) * 0.002,
+          pin.z + 0.009 + Math.sin(t * TAU) * 0.0095
+        ),
+      up(0, 1, 0),
+      0.0009,
+      { steps: 24, seg: 6, slot: slot.steel, ...o }
+    );
+    return wires.map((d, i) =>
+      cableEnd(kit, C.clone().add(new Vec(0, 0.002 + 0.004 * i, i === 0 ? -0.021 : 0.021)), d, new Vec(-sd, 0.3, 0), o)
+    );
+  }
+
+  const shapes = {}; // glider -> { solid, wires, kingWires }
+  function build(key) {
+    if (shapes[key]) return shapes[key];
+    if (X.sail) X.sail.use(key);
+    const kit = new Kit(),
+      Sc = rig.scale,
+      real = p => p.clone().multiply(Sc),
+      A = real(FRAME.A),
+      T = TUBES[key],
+      B = X.bars[key],
+      base = { bone: BONES.base },
+      point = (t, out) => SW.baseTube.point(t, out).multiply(Sc),
+      half = Math.abs(sailBase[0]) * Sc.x,
+      wires = [],
+      king = [];
+    // the uprights
+    for (const sd of [-1, 1]) {
+      const C = real(sd < 0 ? FRAME.BL : FRAME.BR),
+        d = new Vec().subVectors(C, A).normalize(),
+        o = { bone: sd < 0 ? BONES.left : BONES.right },
+        L = A.distanceTo(C);
+      kit.sweep((t, out) => out.copy(A).addScaledVector(d, lerp(0.05, L - 0.06, t)), up(0, 0, -1), wingTube(T), {
+        steps: 8,
+        seg: 36,
+        slot: slot[T.slot],
+        round: 0.14,
+        long: L,
+        ...o
+      });
+      // the top: a sleeve with a flat tongue bolted between the plates on the keel
+      kit.sweep((t, out) => out.copy(A).addScaledVector(d, lerp(0.035, 0.115, t)), up(0, 0, -1), wingTube(T, 0.003), {
+        steps: 3,
+        seg: 30,
+        caps: true,
+        slot: slot.dark,
+        round: 0.15,
+        long: 0.08,
+        ...o
+      });
+      bolt(kit, A.clone().addScaledVector(d, 0.09), new Vec(0, 0, -1), T.front + T.back + 0.004, 0.0026, o);
+    }
+    // the apex: two plates, a saddle under the keel and the bolts
+    for (const z of [-0.02, 0.02])
+      kit.box(0.074, 0.088, 0.005, 0.002, new M4().setPosition(A.x, A.y - 0.012, A.z + z), { slot: slot.tint });
+    kit.box(0.05, 0.02, 0.13, 0.006, new M4().setPosition(0, KEEL_Y - 0.024, A.z), { slot: slot.dark });
+    for (const sd of [-1, 1]) bolt(kit, new Vec(sd * 0.021, A.y - 0.036, A.z), new Vec(0, 0, -1), 0.046, 0.0036);
+    // the keel, its end cap, and the cloth pocket that holds it to the sail
+    const z0 = -2.42 * Sc.z,
+      z1 = 1.32 * Sc.z;
+    kit.sweep((t, out) => out.set(0, KEEL_Y, lerp(z0, z1, t)), up(0, 1, 0), round(0.021), {
+      steps: 4,
+      seg: 28,
+      slot: slot.alloy,
+      round: 0.132,
+      long: z1 - z0
+    });
+    kit.lathe(
+      [
+        [0.0225, -0.012],
+        [0.0225, 0.022],
+        [0.02, 0.026],
+        [0, 0.026]
+      ],
+      stand(new Vec(0, KEEL_Y, z1), new Vec(0, 0, 1)),
+      { sides: 26, slot: slot.rubber }
+    );
+    if (X.sail)
+      kit.sheet(
+        20,
+        30,
+        (u, v, out) => {
+          // round under the keel and up both sides into the sail
+          const z = lerp(-2.02, 0.72, v) * Sc.z,
+            top = Math.max(KEEL_Y + 0.03, X.sail.rootY(z / Sc.z) - 0.003),
+            q = (u - 0.5) * 2,
+            b = Math.abs(q);
+          if (b < 0.5) {
+            const a = (q / 0.5) * (Math.PI / 2);
+            out.set(Math.sin(a) * 0.0232, KEEL_Y - Math.cos(a) * 0.0232, z);
+          } else {
+            const k = (b - 0.5) * 2;
+            out.set(Math.sign(q) * (0.0232 + 0.02 * k * k * k), lerp(KEEL_Y, top, k), z);
+          }
+          out.x += Math.sign(q) * 0.0012 * Math.sin(z * 60 + b * 3) * smooth(0.3, 0.6, b);
+        },
+        { slot: slot.pocket, turn: true, ao: u => 1 - 0.6 * smooth(0.6, 1, Math.abs(u - 0.5) * 2) }
+      );
+    // the nose: plates that hold the front tubes, under a moulded cone
+    const nose = new Vec(0, KEEL_Y - 0.026, -2.3 * Sc.z);
+    kit.box(0.115, 0.005, 0.13, 0.002, new M4().setPosition(nose), { slot: slot.tint });
+    for (const [x, z] of [
+      [0, -0.045],
+      [-0.036, 0.035],
+      [0.036, 0.035]
+    ])
+      bolt(kit, nose.clone().add(new Vec(x, 0.006, z)), new Vec(0, -1, 0), 0.018, 0.0036);
+    if (X.sail)
+      kit.sheet(
+        32,
+        22,
+        (u, v, out) => {
+          // over the front edge from below to above, a little outside the sail, its rim round
+          const q = (u - 0.5) * 2,
+            c = (v - 0.5) * 2,
+            k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(q), 3)), 0.5);
+          // (its back edge is one curve: drawn in a little beside the middle, where the wing is swept back)
+          const reach = Math.pow(Math.abs(c) * k, 1.8) * (0.105 - 0.032 * Math.abs(q));
+          X.sail.skin(c < 0 ? -1 : 1, (q * 0.17) / half, reach, out);
+          out.multiply(Sc);
+          out.y += Math.sign(c) * 0.004 * Math.min(1, Math.abs(c) * 6) * (1 - Math.pow(Math.abs(c), 12));
+          out.z -= 0.006 * (1 - Math.abs(c) * k);
+        },
+        { slot: slot.cone, turn: true }
+      );
+
+    // the base tube
+    const tubeIn = (u, t, xy) => {
+      const s = Math.abs(2 * t - 1),
+        a = u * TAU,
+        c = Math.cos(a),
+        k = B.carbon ? 1 - 0.36 * smooth(0.76, 0.96, s) : 1;
+      xy[0] = B.half[0] * k * c;
+      xy[1] = B.half[1] * Math.sin(a) * (B.carbon ? 1 + 0.42 * c * k : 1);
+    };
+    kit.sweep((t, out) => point(lerp(-0.99, 0.99, t), out), up(0, 1, 0), tubeIn, {
+      steps: 44,
+      seg: 30,
+      slot: B.carbon ? slot.carbon : slot.alloy,
+      round: B.carbon ? 0.15 : 0.091,
+      long: 1.5,
+      ...base
+    });
+    const [g0, g1] = B.grip;
+    for (const sd of [-1, 1]) {
+      kit.sweep(
+        (t, out) => point(sd * lerp(g0, g1, t), out),
+        up(0, 1, 0),
+        (u, t, xy) => {
+          const k = (1 + 0.05 * 4 * t * (1 - t)) * (1 - 0.12 * Math.pow(Math.abs(2 * t - 1), 40));
+          xy[0] = Math.cos(u * TAU) * B.gripHalf[0] * k;
+          xy[1] = Math.sin(u * TAU) * B.gripHalf[1] * k;
+        },
+        { steps: 22, seg: 24, caps: true, slot: slot.grip, round: 2.6 * (B.gripHalf[0] + B.gripHalf[1]), long: (g1 - g0) * 0.75, ...base }
+      );
+      for (const t of [g0, g1])
+        kit.sweep(
+          (k, out) => point(sd * (t + (k - 0.5) * 0.011), out),
+          up(0, 1, 0),
+          (u, k, xy) => {
+            const f = 1 - 0.05 * Math.pow(Math.abs(2 * k - 1), 6);
+            xy[0] = Math.cos(u * TAU) * (B.gripHalf[0] + 0.0013) * f;
+            xy[1] = Math.sin(u * TAU) * (B.gripHalf[1] + 0.0013) * f;
+          },
+          { steps: 4, seg: 24, caps: true, slot: slot.tint, round: 0.12, long: 0.008, ...base }
+        );
+    }
+    // the corners and the cables: to the nose, to the leading edge, to the back of the keel
+    const noseEnd = new Vec(0, KEEL_Y - 0.034, -2.3 * Sc.z),
+      back = new Vec(0, KEEL_Y - 0.02, 0.9 * Sc.z);
+    for (const sd of [-1, 1]) {
+      const C = real(sd < 0 ? FRAME.BL : FRAME.BR),
+        wing = X.sail ? X.sail.skin(-1, sd * 0.55, 0.2, new Vec()).multiply(Sc) : new Vec(sd * 0.55 * half, -0.1, -0.85 * Sc.z);
+      wing.y -= 0.02;
+      const ends = [noseEnd.clone().setX(sd * 0.03), wing, back.clone().setX(sd * 0.016)],
+        dirs = ends.map(e => new Vec().subVectors(e, C).normalize()),
+        starts = corner(kit, sd, C, A, T, B, point, dirs);
+      ends.forEach((e, i) => {
+        const d = new Vec().subVectors(starts[i], e).normalize();
+        wires.push([starts[i], cableEnd(kit, e, d, new Vec(0, 0, 1))]);
+      });
+    }
+    kit.box(0.05, 0.012, 0.03, 0.004, new M4().setPosition(back.x, back.y - 0.002, back.z), { slot: slot.dark });
+    // the kingpost and its cables
+    if (key !== 'rx') {
+      const K = { bone: BONES.king },
+        foot = new Vec(0, KEEL_Y + 0.01, -0.4 * Sc.z), // (on the keel, through the sail)
+        top = new Vec(0, 1.05, -0.4 * Sc.z);
+      kit.sweep(between(foot, top), up(0, 0, -1), wingTube({ half: 0.0125, front: 0.0165, back: 0.021 }), {
+        steps: 4,
+        seg: 28,
+        slot: slot.alloy,
+        round: 0.1,
+        long: 1,
+        ...K
+      });
+      kit.lathe(
+        [
+          [0.022, -0.03],
+          [0.022, 0.012],
+          [0.017, 0.024],
+          [0, 0.026]
+        ],
+        new M4().setPosition(top),
+        { sides: 22, slot: slot.plastic, ...K }
+      );
+      bolt(kit, top.clone().setY(1.035), new Vec(1, 0, 0), 0.044, 0.0032, K);
+      for (const e of [new Vec(0, 0.02, -2.42), new Vec(0, 0.0, 0.92), new Vec(-0.55, 0, 0), new Vec(0.55, 0, 0)]) {
+        const to = e.x ? X.sail.skin(1, e.x, 0.16, new Vec()).multiply(Sc) : e.clone().multiply(Sc),
+          from = top.clone().add(new Vec(Math.sign(e.x) * 0.024, -0.016, e.x ? 0 : Math.sign(e.z + 0.4) * 0.024)),
+          d = new Vec().subVectors(to, from).normalize();
+        king.push([cableEnd(kit, from, d, new Vec(0, 1, 0.3), K), cableEnd(kit, to, d.clone().negate(), new Vec(0, 0, 1), K)]);
+      }
+    }
+    // the cord that tightens the sail in flight (VG): down the right upright to a cleat near the bar
+    if (key !== 'falcon') {
+      const C = real(FRAME.BR),
+        d = new Vec().subVectors(C, A).normalize(),
+        L = A.distanceTo(C),
+        o = { bone: BONES.right },
+        in_ = new Vec(-1, 0, 0).addScaledVector(d, d.x).normalize();
+      kit.tube(
+        (t, out) =>
+          out
+            .copy(A)
+            .addScaledVector(d, lerp(0.12, L - 0.2, t))
+            .addScaledVector(in_, T.half + 0.004)
+            .setZ(lerp(A.z, C.z, lerp(0.12, L - 0.2, t) / L) + 0.012),
+        up(0, 0, 1),
+        0.0021,
+        { steps: 10, seg: 8, slot: slot.palm, ...o }
+      );
+      const at = new Vec()
+        .copy(A)
+        .addScaledVector(d, L - 0.2)
+        .addScaledVector(in_, T.half + 0.008);
+      at.z += 0.012;
+      kit.box(0.016, 0.052, 0.022, 0.004, stand(at, d), { slot: slot.plastic, ...o });
+      kit.tube(
+        (t, out) =>
+          out
+            .copy(at)
+            .addScaledVector(d, 0.02 + 0.09 * Math.sin(t * Math.PI))
+            .addScaledVector(in_, 0.008 + 0.012 * Math.sin(t * Math.PI))
+            .setZ(at.z + (t - 0.5) * 0.03),
+        up(1, 0, 0),
+        0.0021,
+        { steps: 24, seg: 7, slot: slot.palm, ...o }
+      );
+    }
+    instrument(kit, point, B);
+    shapes[key] = {
+      solid: kit.geometry(),
+      wires: ribbons([...wires.map(w => [...w, 0]), ...king.map(w => [...w, 1])]),
+      count: kit.triangles
+    };
+    return shapes[key];
+  }
+
+  /* ---------- The instrument ---------- */
+  function instrument(kit, point, B) {
+    const o = { bone: BONES.base },
+      P = point(VARIO.t, new Vec()),
+      Q = point(VARIO.t + 0.02, new Vec())
+        .sub(P)
+        .normalize(),
+      n = new Vec(...VARIO.face).normalize(),
+      x = new Vec(0, 1, 0).cross(n).normalize(),
+      y = new Vec().crossVectors(n, x),
+      mid = P.clone().add(new Vec(0, VARIO.lift, -0.03)),
+      M = new M4().makeBasis(x, y, n).setPosition(mid),
+      { w, h, d } = VARIO,
+      put = (a, b, c) => new M4().setPosition(a, b, c);
+    kit.place(M);
+    kit.box(w, h, d, 0.0085, put(0, 0, 0), { arcs: 4, slot: slot.plastic, ...o });
+    kit.box(w + 0.003, h - 0.03, 0.006, 0.0028, put(0, 0, -0.001), { slot: slot.rubber, ...o }); // a rubber band round it
+    // the glass: the whole front, its corners round
+    kit.sheet(
+      20,
+      28,
+      (u, v, out) => {
+        const a = (u - 0.5) * 2,
+          b = (v - 0.5) * 2,
+          W = w / 2 - 0.0045,
+          H = h / 2 - 0.0125,
+          r = 0.005,
+          // (a rounded box: near the corners the sides give way)
+          k = Math.max(0, Math.abs(b) * H - (H - r)),
+          wide = W - (r - Math.sqrt(Math.max(0, r * r - k * k)));
+        out.set(a * wide, b * H + 0.006, d / 2 + 0.0008);
+      },
+      { slot: slot.screen, ...o }
+    );
+    for (const i of [-1, 0, 1])
+      kit.box(0.018, 0.0078, 0.006, 0.0025, put(i * 0.024, -h / 2 + 0.0095, d / 2 - 0.0008), { slot: slot.rubber, ...o });
+    kit.lathe(
+      [
+        [0.0045, 0],
+        [0.0045, 0.014],
+        [0.0035, 0.016],
+        [0, 0.016]
+      ],
+      put(-w / 2 + 0.014, h / 2 - 0.001, -0.002),
+      { sides: 14, slot: slot.rubber, ...o }
+    ); // the aerial
+    kit.place(null);
+    // its arm: a ball in a socket on a clamp round the bar
+    const ball = mid
+      .clone()
+      .addScaledVector(n, -d / 2 - 0.012)
+      .addScaledVector(y, -0.03);
+    kit.ball(ball.x, ball.y, ball.z, 0.0135, 0.0135, 0.0135, { seg: 18, slot: slot.rubber, ...o });
+    const foot = P.clone().add(new Vec(0, B.half[1] + 0.006, 0)),
+      arm = new Vec().subVectors(ball, foot);
+    kit.lathe(
+      [
+        [0.0125, 0],
+        [0.0095, arm.length() * 0.35],
+        [0.0085, arm.length() * 0.7],
+        [0.0125, arm.length()]
+      ],
+      stand(foot, arm),
+      { sides: 18, slot: slot.plastic, ...o }
+    );
+    const k = B.carbon ? 0.72 : 1; // (the bar is narrower here)
+    kit.sweep(
+      (t, out) => out.copy(P).addScaledVector(Q, lerp(-0.016, 0.016, t)),
+      up(0, 1, 0),
+      (u, t, xy) => {
+        const f = 1 - 0.08 * Math.pow(Math.abs(2 * t - 1), 8);
+        xy[0] = Math.cos(u * TAU) * (B.half[0] * lerp(1, k, 0.55) + 0.0045) * f;
+        xy[1] = Math.sin(u * TAU) * (B.half[1] * 1.12 + 0.0055) * f;
+      },
+      { steps: 8, seg: 30, caps: true, slot: slot.plastic, ...o }
+    );
+  }
+  let screen = null,
+    drawnAt = -9,
+    track = []; // the last heights (m)
+  function drawScreen(now) {
+    if (now - drawnAt < 1 / SCREEN.hz && now >= drawnAt) return;
+    drawnAt = now;
+    if (!screen) {
+      const c = document.createElement('canvas');
+      c.width = SCREEN.w;
+      c.height = SCREEN.h;
+      screen = { g: c.getContext('2d'), t: new THREE.CanvasTexture(c) };
+      screen.t.anisotropy = 8;
+      screen.t.swShared = true;
+      G.T.screen.value = screen.t;
+    }
+    const { g } = screen,
+      W = SCREEN.w,
+      H = SCREEN.h,
+      flying = typeof state !== 'undefined' && (state === 'flying' || state === 'paused'),
+      vz = Number.isFinite(S.vario) ? S.vario : 0;
+    if (flying && state !== 'paused') track.push(S.pos.y);
+    if (track.length > 240) track = track.slice(-240);
+    if (state === 'ready') track.length = 0;
+    const text = (s, x, y, size, color = '#10161a', align = 'left', weight = 700) => {
+      g.fillStyle = color;
+      g.font = `${weight} ${size}px "Arial Narrow", Arial, sans-serif`;
+      g.textAlign = align;
+      g.fillText(s, x, y);
+    };
+    g.fillStyle = '#050607'; // the black border under the glass
+    g.fillRect(0, 0, W, H);
+    g.fillStyle = '#dfe4de';
+    g.fillRect(14, 16, W - 28, H - 32);
+    // top line: clock and battery
+    g.fillStyle = '#24313a';
+    g.fillRect(14, 16, W - 28, 30);
+    const clock = 13 * 3600 + (typeof elapsed !== 'undefined' ? elapsed : 0);
+    text(`${Math.floor(clock / 3600)}:${String(Math.floor(clock / 60) % 60).padStart(2, '0')}`, 24, 39, 22, '#eef3f0');
+    g.strokeStyle = '#eef3f0';
+    g.lineWidth = 2;
+    g.strokeRect(W - 60, 24, 32, 14);
+    g.fillStyle = '#8fd694';
+    g.fillRect(W - 58, 26, 23, 10);
+    g.fillStyle = '#eef3f0';
+    g.fillRect(W - 27, 28, 3, 6);
+    // climb: the big number and the bar beside it
+    const top = 52,
+      tall = 180,
+      full = 5, // m/s
+      mid = top + tall / 2,
+      good = '#138a43',
+      bad = '#b3321f';
+    g.fillStyle = '#c3cac5';
+    g.fillRect(20, top, 40, tall);
+    g.fillStyle = vz >= 0 ? good : bad;
+    const bar = (limit(vz / full, -1, 1) * tall) / 2;
+    g.fillRect(20, bar > 0 ? mid - bar : mid, 40, Math.abs(bar));
+    g.fillStyle = '#10161a';
+    for (let i = -5; i <= 5; i++) g.fillRect(20, mid - (i * tall) / 10 - 1, i ? 10 : 40, i ? 2 : 3);
+    const climb = (vz < 0 ? '-' : '+') + (imperial ? Math.round(Math.abs(vz) * 19.685) * 10 : Math.abs(vz).toFixed(1));
+    text('CLIMB', 74, 78, 19, '#46525a');
+    text(climb, W - 22, 154, imperial ? 78 : 96, vz >= 0 ? '#0c5f2e' : '#8b2414', 'right', 900);
+    text(imperial ? 'fpm' : 'm/s', W - 22, 180, 22, '#46525a', 'right');
+    let mean = 0;
+    if (track.length > 40)
+      mean = (track[track.length - 1] - track[Math.max(0, track.length - 80)]) / (Math.min(80, track.length - 1) / SCREEN.hz);
+    text('avg 20 s', 74, 224, 19, '#46525a');
+    text(
+      (mean < 0 ? '-' : '+') + (imperial ? Math.round(Math.abs(mean) * 19.685) * 10 : Math.abs(mean).toFixed(1)),
+      W - 22,
+      224,
+      28,
+      '#10161a',
+      'right'
+    );
+    // speed and height
+    const line = y => {
+      g.fillStyle = '#8b9691';
+      g.fillRect(14, y, W - 28, 2);
+    };
+    line(238);
+    text('SPEED', 22, 258, 16, '#46525a');
+    text(String(spdF(S.v || 0)), 118, 312, 62, '#10161a', 'right', 900);
+    text(spdU(), 120, 258, 16, '#46525a', 'right');
+    g.fillStyle = '#8b9691';
+    g.fillRect(128, 238, 2, 88);
+    text('ALTITUDE', 138, 260, 19, '#46525a');
+    text(Math.round(lenF(S.pos.y)).toLocaleString('en-US'), W - 20, 312, 46, '#10161a', 'right', 900);
+    text(lenU(), W - 20, 262, 18, '#46525a', 'right');
+    line(326);
+    // the last minute's heights
+    const y0 = 334,
+      y1 = H - 24;
+    if (track.length > 2) {
+      let lo = Math.min(...track),
+        hi = Math.max(...track);
+      const pad = Math.max(8, (hi - lo) * 0.15);
+      lo -= pad;
+      hi += pad;
+      g.beginPath();
+      track.forEach((h, i) => {
+        const px = 20 + ((W - 40) * (i + 240 - track.length)) / 240,
+          py = y1 - ((h - lo) / (hi - lo)) * (y1 - y0);
+        if (i) g.lineTo(px, py);
+        else g.moveTo(px, py);
+      });
+      g.strokeStyle = '#1c6fb8';
+      g.lineWidth = 4;
+      g.stroke();
+      g.lineTo(W - 20, y1);
+      g.lineTo(20 + ((W - 40) * (240 - track.length)) / 240, y1);
+      g.fillStyle = 'rgba(28,111,184,.22)';
+      g.fill();
+    } else text('GPS 3D FIX', W / 2, 400, 24, '#46525a', 'center');
+    text('LAST MIN', 22, y0 + 16, 16, '#46525a');
+    screen.t.needsUpdate = true;
+  }
+
+  /* ---------- The wires ---------- */
+  function ribbons(list) {
+    const pos = [],
+      end = [],
+      at = [],
+      idx = [];
+    for (const [a, b, king] of list)
+      for (let k = 0; k < 4; k++) {
+        const t = k >> 1,
+          p = t ? b : a,
+          q = t ? a : b,
+          s = k & 1 ? 1 : -1;
+        pos.push(p.x, p.y, p.z);
+        end.push(q.x, q.y, q.z);
+        at.push(t ? -s : s, t, king);
+        if (!k) idx.push(pos.length / 3 - 1, pos.length / 3, pos.length / 3 + 1, pos.length / 3 + 1, pos.length / 3, pos.length / 3 + 2);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('aEnd', new THREE.Float32BufferAttribute(end, 3));
+    g.setAttribute('aAt', new THREE.Float32BufferAttribute(at, 3));
+    g.setIndex(idx);
+    return g;
+  }
+  // V: the craft's values (craft-gear.js); show: { value: Vector2 }: are the lower wires, the kingpost's wires there.
+  function wireMaterial(V, show) {
+    const uniforms = Object.assign({}, X.SHARED, V, X.small.uniforms, { uShow: show, uPix: { value: 0.001 } }); // uPix: a pixel 1 m away (m)
+    const m = new THREE.ShaderMaterial({
+      uniforms,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      side: THREE.DoubleSide,
+      extensions: { derivatives: true },
+      vertexShader: `attribute vec3 aEnd; attribute vec3 aAt; uniform vec2 uShow; uniform float uPix; varying vec3 vCraft; varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire;
+void main() { vCraft = position; vec4 p = modelViewMatrix * vec4(position, 1.0), q = modelViewMatrix * vec4(aEnd, 1.0);
+  vec3 d = normalize(q.xyz - p.xyz) * (aAt.y > 0.5 ? -1.0 : 1.0), n = normalize(cross(d, p.xyz)); float need = max(-p.z, 0.05) * uPix * 0.62, r = max(${WIRE}, need);
+  float on = aAt.z > 0.5 ? uShow.y : uShow.x; vAlong = d; vToEye = -p.xyz; vWire = vec3((aAt.y > 0.5 ? -aAt.x : aAt.x) * (r + need) / ${WIRE}, r / ${WIRE}, length(q.xyz - p.xyz) * aAt.y);
+  p.xyz += n * (aAt.y > 0.5 ? -aAt.x : aAt.x) * (r + need) * on; gl_Position = projectionMatrix * p; if (on < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`,
+      fragmentShader: `varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire; uniform mat3 uCamM; uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx;
+#include <common>
+${X.GLSL}
+${G.LIGHT_GLSL}
+void main() {
+  float z = pow(uFar + 1.0, texture2D(tDepth, gl_FragCoord.xy * uPx).r) - 1.0; if (z < vToEye.z - 0.006 - 0.004 * vToEye.z) discard; // something in front
+  float s = vWire.x, r = vWire.y, w = max(length(vec2(dFdx(s), dFdy(s))), 1e-4), cover = clamp((r - abs(s)) / w + 0.5, 0.0, 1.0) / r;
+  vec3 v = normalize(vToEye), d = normalize(vAlong), n = normalize(cross(d, v)); float thin = smoothstep(0.35, 0.9, w), x = clamp(s / r, -1.0, 1.0) * (1.0 - thin); vec3 up = normalize(cross(n, d)); // thin: under 3 pixels across, one even light
+  vec3 N = normalize(n * x + up * sqrt(max(0.0, 1.0 - x * x)));
+  float near = smoothstep(0.45, 0.2, w); // close enough to see the strands
+  float lay = fract(vWire.z / 0.0052 + asin(x) * 0.42); N = normalize(N + d * near * 0.9 * (lay - 0.5)); float gap = mix(1.0, 0.45 + 0.55 * smoothstep(0.0, 0.22, min(lay, 1.0 - lay)), near);
+  vec3 S = normalize(uSunG * uViewG); // the sun in the camera's frame
+  vec3 over = swSail(vCraft, uSunG, 0.01); float sun = (1.0 - over.x) * swShadow(vCraft);
+  vec3 H = normalize(S + v); float along = dot(H, d);
+  vec3 c = mix(swMirror(vCraft, reflect(-v, N), 0.35), 0.5 * (swMirror(vCraft, reflect(-v, normalize(up + n)), 0.5) + swMirror(vCraft, reflect(-v, normalize(up - n)), 0.5)), thin) * vec3(0.42, 0.42, 0.43) * mix(gap, 0.8, thin);
+  c += uSunC * sun * (0.10 * mix(max(dot(N, S), 0.0), 0.6, thin) * gap + 0.9 * pow(max(0.0, 1.0 - along * along), 90.0) * mix(max(dot(N, H), 0.0), 0.5, thin) * gap);
+  gl_FragColor = vec4(c, cover);
+}`
+    });
+    m.swUltra = true;
+    return m;
+  }
+
+  /* ---------- Every frame ---------- */
+  const one = new M4();
+  // of: finds the craft's own copy of one of the game's parts
+  function pose(B, of) {
+    const show = (k, on) => (on ? B.set(one.elements, k * 16) : B.fill(0, k * 16, k * 16 + 16));
+    show(BONES.still, true);
+    show(BONES.left, of(FRAME.dl).visible);
+    show(BONES.right, of(FRAME.dr).visible);
+    show(BONES.base, of(FRAME.base).visible);
+    show(BONES.king, of(FRAME.king).visible);
+  }
+  X.frameWork = {
+    build,
+    pose,
+    wireMaterial,
+    TUBES,
+    drawScreen,
+    free() {
+      if (screen) screen.t.dispose();
+    }
+  };
+})();
