@@ -69,6 +69,9 @@ void main() { float z = zAt(vUv); if (z > 1800.0) { gl_FragColor = vec4(1.0); re
       for (int i = 0; i < 9; i++) { float t = (float(i) + off) / 9.0; vec3 r = from + uSunV * far * t * t; float d = -r.z - zAt(r.xy / (-r.z * uTan) * 0.5 + 0.5);
         if (d > 0.0015 * z && d < thick) { sun = smoothstep(0.55, 1.0, t); break; } }
       sun = mix(1.0, sun, smoothstep(0.3, 0.5, share) * smoothstep(${f(RAY.until)}, ${f(RAY.until * 0.5)}, z)); } }
+  // a pixel at the rim of something much nearer (the wing before the woods) is partly that thing: what lies behind must not darken it
+  float me = texture2D(tDepth, vUv).r, near = min(min(texture2D(tDepth, vUv + vec2(uPx.x, 0.0)).r, texture2D(tDepth, vUv - vec2(uPx.x, 0.0)).r), min(texture2D(tDepth, vUv + vec2(0.0, uPx.y)).r, texture2D(tDepth, vUv - vec2(0.0, uPx.y)).r));
+  if ((me - near) * log2(uFar + 1.0) > 1.0 && near * log2(uFar + 1.0) < 5.4) { ao = mix(ao, 1.0, 0.85); sun = 1.0; } // (half as far or less, and within 40 m)
   float light = share * sun * mix(1.0, ao, 0.3) + (1.0 - share) * ao;
   gl_FragColor = vec4(clamp((light - 0.06) / 0.94, 0.0, 1.0)); }`, // (post.js mixes from 0.06)
         { ...D, tWide: { value: null }, tScene: { value: null }, uSunV }

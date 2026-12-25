@@ -73,7 +73,8 @@ float csShade(vec2 p) {
       patch(sh, !m.transparent && !m.alphaToCoverage);
     };
     m.customProgramCacheKey = () =>
-      (prevKey ? prevKey.call(m) : '') + (SW.ultra && SW.ultra.max && (m.transparent || m.alphaToCoverage) ? '|cloudshade1c' : '|cloudshade1'); // (asked each time: Ultra and Max name theirs differently)
+      (prevKey ? prevKey.call(m) : '') +
+      (SW.ultra && SW.ultra.max && (m.transparent || m.alphaToCoverage) ? '|cloudshade1c' : '|cloudshade1'); // (asked each time: Ultra and Max name theirs differently)
     return m;
   }
   const _cam = new THREE.Vector3();

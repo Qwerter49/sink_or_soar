@@ -35,9 +35,11 @@
   const f = (v, n = 4) => v.toFixed(n);
 
   /* ---------- 1. Steady ---------- */
-  // Very bright light counts for less here, so that a glint does not make a jagged edge: values are kept as c / (1 + the largest / 4).
-  const PACK = `vec3 pack(vec3 c) { return c / (1.0 + 0.25 * max(c.r, max(c.g, c.b))); }
-vec3 unpack(vec3 c) { return c / max(1.0 - 0.25 * max(c.r, max(c.g, c.b)), 0.004); }
+  /* Bright light counts for less here: white cloth in the sun is 30 times as bright as the woods behind it, and with a plain mean every pixel
+     that it covers by a third would look white, in steps. Values are kept as c / (1 + WHITE x the largest). */
+  const WHITE = 0.75,
+    PACK = `vec3 pack(vec3 c) { return c / (1.0 + ${f(WHITE)} * max(c.r, max(c.g, c.b))); }
+vec3 unpack(vec3 c) { return c / max(1.0 - ${f(WHITE)} * max(c.r, max(c.g, c.b)), 0.004); }
 `;
   const STEADY = `uniform sampler2D tNow; uniform sampler2D tOld; uniform sampler2D tDepth; uniform float uFar; uniform vec2 uTan; uniform vec2 uPx;
 uniform vec2 uJit; uniform mat4 uWorld; uniform mat4 uCraft; uniform mat4 uBox; uniform float uFresh;
@@ -69,7 +71,8 @@ void main() {
   vec3 room = m2 * mix(1.6, 1.0, min(fast * 0.5, 1.0)) + 0.0004, a = max(lo, m1 - room), g = min(hi, m1 + room), mid = 0.5 * (a + g), r = 0.5 * (g - a) + 1e-5, q = (o - mid) / r;
   float out_ = max(abs(q.x), max(abs(q.y), abs(q.z))); if (out_ > 1.0) o = mid + (o - mid) / out_;
   float keep = mix(${f(KEEP[0])}, ${f(KEEP[1])}, min(fast / 24.0, 1.0));
-  if (was.a > 0.01 + 1.7 / c.w) keep = 0.0; // the glider, or its rim, was here and has moved on (a: 1 / how far, so what is near counts most)
+  if (was.a > 0.01 + 1.7 / c.w) { // the glider, or its rim, was here (a: 1 / how far, so what is near counts most). Has it moved on, over what lies behind?
+    vec4 g = uCraft * vec4((vUv * 2.0 - 1.0) * uTan / was.a, -1.0 / was.a, 1.0); if (length((g.xy / g.w * 0.5 + 0.5 - u) / uPx) > 1.0) keep = 0.0; }
   gl_FragColor = vec4(rgb(mix(sum, o, keep)), 1.0 / (z + 0.1));
 }`;
   /* From there back to light as it is, and a little sharper. The stronger the contrast already is, the less: a smooth edge must not become a
@@ -96,7 +99,7 @@ vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colo
   c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * max(c, 1e-6);
   c = clamp((log2(c) + 12.47393) / 16.5, 0.0, 1.0); vec3 a = c * c, b = a * a;
   c = 15.5 * b * a - 40.14 * b * c + 31.96 * b - 6.868 * a * c + 0.4298 * a + 0.1191 * c - 0.00232;
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = pow(max(c, 0.0), vec3(uLook.x)); l = pow(max(l, 0.0), uLook.x); c = max(mix(vec3(l), c, uLook.y), 0.0) * uLook.z;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = pow(max(c, 0.0), vec3(uLook.x)); l = pow(max(l, 0.0), uLook.x); c = max(mix(vec3(l), c, mix(0.8, uLook.y, smoothstep(0.0, 0.14, l))), 0.0) * uLook.z; // (less colour in the darkest tones)
   return mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * c; }
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * ${f(GLOW)};

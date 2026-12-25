@@ -82,7 +82,11 @@ float swCraftShade() {
     'vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif',
     'vDirectionalShadowCoord[ i ] ) : 1.0;\n\t\t#endif\n#ifdef SW_CRAFT_SHADE\n\t\tif (receiveShadow) directLight.color *= swCraftShade();\n#endif'
   );
-  swap('shadowmask_pars_fragment', 'return shadow;', '#ifdef SW_CRAFT_SHADE\n\tif (receiveShadow) shadow *= swCraftShade();\n#endif\n\treturn shadow;');
+  swap(
+    'shadowmask_pars_fragment',
+    'return shadow;',
+    '#ifdef SW_CRAFT_SHADE\n\tif (receiveShadow) shadow *= swCraftShade();\n#endif\n\treturn shadow;'
+  );
   swap(
     'lights_pars_begin',
     'vec3 getHemisphereLightIrradiance(',
@@ -96,7 +100,8 @@ float swCraftShade() {
 \t\t{ float low = 0.62 - 0.5 * dotNL; irradiance += uBounce * max(low, 0.0) * smoothstep(${f(BOUNCE.reach)}, 1.5, distance(geometry.position, uBounceAt)); }
 #endif`
   );
-  for (const k of ['lambert', 'phong', 'standard', 'physical', 'toon']) if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, U);
+  for (const k of ['lambert', 'phong', 'standard', 'physical', 'toon'])
+    if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, U);
 
   /* ---------- The glider's shadow picture ----------
      Drawn by three.js's own shadow pass, with a lamp that is not in the scene and the glider as all there is. */
