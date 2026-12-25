@@ -65,11 +65,13 @@
           pull = noise(s * 13 + c * 1.1 + seed, n * 1.1 + s * 5) * noise(s * 5 + 7, c + n) * 0.017 * (1 - 0.6 * near * inner),
           turn = a / TAU,
           slant =
-            ((fold(s * 10 + turn + 0.8 * noise(s * 4 + seed, c * 0.8)) - 0.4) * 0.0085 * smooth(-0.7, 0.2, noise(s * 6 + seed, n * 0.9 + 3)) +
+            ((fold(s * 10 + turn + 0.8 * noise(s * 4 + seed, c * 0.8)) - 0.4) *
+              0.0085 *
+              smooth(-0.7, 0.2, noise(s * 6 + seed, n * 0.9 + 3)) +
               (fold(s * 8 - 2 * turn + 0.7 * noise(s * 5, n + seed)) - 0.4) * 0.0065 * smooth(-0.5, 0.35, noise(c + 5, s * 7 + seed))) *
             smooth(from + 0.06, from + 0.14, s),
           bunch = (fold((s - cuffs) / 0.021 + 0.55 * noise(c + seed, n + s * 5)) - 0.45) * 0.0075 * Math.exp(-(((s - cuffs) / 0.05) ** 2)),
-          open = smooth(from, from + 0.05, s),
+          open = smooth(from + 0.07, from + 0.13, s),
           rr = R(s) + (press + pull + slant + bunch) * amp * open;
         deepness = limit((press + pull + slant + bunch) / 0.0065, -1, 1) * open;
         out.set(rr * c, s, rr * n * deep);
@@ -78,7 +80,8 @@
         slot: what,
         turn: true,
         at: (u, v) => [u, lerp(from, len, v)],
-        ao: (u, v) => (0.8 + 0.3 * deepness) * (1 - 0.35 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU))),
+        ao: (u, v) =>
+          (0.8 + 0.3 * deepness) * (1 - 0.35 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU))),
         bone: (u, v) => bones(lerp(from, len, v))
       }
     );
@@ -117,8 +120,8 @@
       soft: 0.062,
       deep: 1.06,
       cuffs: 0.425,
-      seg: 40,
-      steps: 116,
+      seg: 36,
+      steps: 96,
       slot: slot.suit,
       seed: sd * 3,
       bones: chain(ARM[sd], ELBOW)
@@ -251,16 +254,17 @@
       LL = E_[0] ** 2 + E_[1] ** 2;
     const at_ = p => {
       const w = ((p.y - K[0]) * E_[0] + (p.z - K[1]) * E_[1]) / LL,
-        a = (Math.atan2(p.y / (hy + 0.013), -p.z / (hz + 0.013)) / Math.PI) * 180;
+        a = (Math.atan2(p.y / (hy + 0.013), -p.z / (hz + 0.013)) / Math.PI) * 180,
+        r = Math.hypot(p.y / (hy + 0.013), p.z / (hz + 0.013)); // (over 1.42: not a finger on the bar, the back of the hand)
       let y = Math.max(0, w);
-      if (a < A[0] && a > -110) {
+      if (a < A[0] && a > -110 && r < 1.42) {
         let i = 0;
         while (i < 2 && a < A[i + 1]) i++;
         y = -(i + (A[i] - a) / (A[i] - A[i + 1]));
       }
       return [p.x * sd, y];
     };
-    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0025, { slot: slot.hand, bone, at: at_ });
+    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.004, { slot: slot.hand, bone, at: at_ });
     // the cuff: a stiff gauntlet over the sleeve, a strap with a tab round the wrist
     const side = new Vec(1, 0, 0).addScaledVector(D, -D.x).normalize(),
       up = new Vec().crossVectors(D, side).normalize(),
@@ -364,7 +368,7 @@
     const B = { bone: HEAD },
       d = new Vec();
     // six faces of a cube blown up to the shell: no poles
-    const N = 40;
+    const N = 28;
     for (let f = 0; f < 6; f++)
       kit.sheet(
         N,
@@ -396,18 +400,18 @@
       const bulge = 0.0055 * (1 - s * s) + 0.003;
       return out.addScaledVector(d, bulge);
     };
-    kit.sheet(56, 20, (u, v, out) => visor(u, v, out, 0), {
+    kit.sheet(44, 14, (u, v, out) => visor(u, v, out, 0), {
       slot: slot.visor,
       turn: true,
       ...B,
-      us: Array.from({ length: 57 }, (_, i) => 0.5 - 0.5 * Math.cos((i / 56) * Math.PI))
+      us: Array.from({ length: 45 }, (_, i) => 0.5 - 0.5 * Math.cos((i / 44) * Math.PI))
     });
     // its edge: a dark seal all round
     const edge = (t, out) => {
       const q = (((t % 1) + 1) % 1) * 2;
       return q < 1 ? visor(q, 1, out, -0.0012) : visor(2 - q, 0, out, -0.0012);
     };
-    kit.tube(edge, (t, out) => out.copy(edge(t, head)).normalize(), 0.0028, { steps: 120, seg: 8, slot: slot.rubber, ...B });
+    kit.tube(edge, (t, out) => out.copy(edge(t, head)).normalize(), 0.0028, { steps: 88, seg: 6, slot: slot.rubber, ...B });
     // where the visor turns: a disc on each side
     for (const sd of [-1, 1]) {
       const p = shell(look(sd * 1.5, 0.13, d), new Vec(), 0.002),
@@ -430,7 +434,7 @@
       const az = t * TAU;
       return shell(look(az, lowEdge(az) - 0.02, d), out, 0.0005);
     };
-    kit.tube(rim, (t, out) => out.set(0, 1, 0), 0.0045, { steps: 90, seg: 10, slot: slot.rubber, ...B });
+    kit.tube(rim, (t, out) => out.set(0, 1, 0), 0.0045, { steps: 64, seg: 7, slot: slot.rubber, ...B });
     kit.sheet(
       40,
       8,
@@ -484,7 +488,7 @@
         (t, out) => pill(t % 1, 1, out, 0.0008),
         (t, out) => out.copy(pill(t % 1, 1, head, 0)).normalize(),
         0.0015,
-        { steps: 44, seg: 6, slot: slot.plastic, ...B }
+        { steps: 32, seg: 5, slot: slot.plastic, ...B }
       );
     }
     // the strap under the chin
@@ -537,9 +541,10 @@
     );
   }
   function torso(kit) {
-    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.2], 0.0065, {
+    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.2], 0.0095, {
       slot: slot.chest,
-      bone: p => (p.z > -0.045 || Math.abs(p.x) > 0.12 ? FIG : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))])
+      bone: p =>
+        p.z > -0.045 || Math.abs(p.x) > 0.12 ? FIG : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))]
     });
     kit.loft(
       [
@@ -664,14 +669,14 @@
     z < 0.42 ? FIG : z < 0.6 ? [FIG, POD1, smooth(0.42, 0.6, z)] : z < 0.82 ? POD1 : z < 1.04 ? [POD1, POD2, smooth(0.82, 1.04, z)] : POD2;
   function harness(kit) {
     const p = new Vec();
-    kit.sheet(72, 116, (u, v, out) => podPoint(((u % 1) + 1) % 1, limit(v, 0, 1), out), {
+    kit.sheet(60, 92, (u, v, out) => podPoint(((u % 1) + 1) % 1, limit(v, 0, 1), out), {
       slot: slot.pod,
       at: (u, v) => [u, v],
       bone: (u, v) => podBone(podPoint(u % 1, v, p).z)
     });
     // piping round the opening, and the soft lining inside it
     const edge = (t, out) => podPoint(((t % 1) + 1) % 1, 0, out, 0.001);
-    kit.tube(edge, (t, out) => out.set(0, 0, 1), 0.0052, { steps: 100, seg: 10, slot: slot.accent });
+    kit.tube(edge, (t, out) => out.set(0, 0, 1), 0.0052, { steps: 80, seg: 8, slot: slot.accent });
     kit.sheet(
       60,
       6,
@@ -685,16 +690,33 @@
     );
     // straps over the shoulders, from the back to the chest, with a buckle on each
     for (const sd of [-1, 1]) {
+      const lean = [];
       const path = Array.from({ length: 41 }, (_, i) => {
         // round the shoulder in the plane x = +-0.1, lying on the suit: from the back (+y) over the top (-z) to the chest (-y)
         const a = lerp(-0.45, 3.45, i / 40),
-          x = lerp(0.112, 0.096, i / 40),
-          at = r => [x, 0.005 + r * Math.cos(a), 0.05 - r * Math.sin(a)];
-        let r = 0.05;
-        while (r < 0.24 && chestForm(...at(r)) < 0.003) r += 0.0015;
-        return r;
+          x = lerp(0.112, 0.096, i / 40);
+        const reach = dx => {
+          let r = 0.05;
+          while (r < 0.24 && chestForm(x + dx, 0.005 + r * Math.cos(a), 0.05 - r * Math.sin(a)) < 0.003) r += 0.0015;
+          return r;
+        };
+        const inner = reach(-0.02),
+          outer = reach(0.02);
+        lean[i] = (inner - outer) / 0.04;
+        return Math.max(reach(0), (inner + outer) / 2);
       });
-      const top = path.map((_, i) => Math.max(...path.slice(Math.max(0, i - 4), i + 5))); // over the crests near by
+      const top = path.map((_, i) => Math.max(...path.slice(Math.max(0, i - 2), i + 3))), // over the crests near by
+        // which way the strap faces: it lies on the slope from the neck to the shoulder
+        facing = (a, out) => {
+          const i = limit(((a + 0.45) / 3.9) * 40, 0, 40);
+          let s = 0,
+            n = 0;
+          for (let q = Math.max(0, Math.round(i) - 5); q <= Math.min(40, Math.round(i) + 5); q++) {
+            s += lean[q];
+            n++;
+          }
+          return out.set(sd * limit(s / n, -0.2, 1.2), Math.cos(a), -Math.sin(a)).normalize();
+        };
       const run = (t, out) => {
         const k = limit(t, 0, 1) * 40,
           i = Math.min(39, Math.floor(k)),
@@ -716,26 +738,24 @@
       kit.strap(
         run,
         (t, out) => {
-          const a = lerp(-0.45, 3.45, t);
-          return out.set(sd * 0.35, Math.cos(a), -Math.sin(a));
+          return facing(lerp(-0.45, 3.45, t), out);
         },
         0.05,
         0.007,
-        { steps: 34, seg: 20, slot: slot.black, long: 0.36 }
+        { steps: 28, seg: 14, slot: slot.black, long: 0.36 }
       );
       kit.strap(
         (t, out) => {
           const a = lerp(-0.37, 3.37, t);
           run(lerp(0.02, 0.98, t), out);
-          return out.set(out.x, out.y + 0.004 * Math.cos(a), out.z - 0.004 * Math.sin(a));
+          return out.addScaledVector(facing(a, new Vec()), 0.004);
         },
         (t, out) => {
-          const a = lerp(-0.37, 3.37, t);
-          return out.set(sd * 0.35, Math.cos(a), -Math.sin(a));
+          return facing(lerp(-0.37, 3.37, t), out);
         },
         0.024,
         0.003,
-        { steps: 34, slot: slot.webbing, long: 0.36 }
+        { steps: 28, seg: 12, slot: slot.webbing, long: 0.36 }
       );
       const b = run(0.8, new Vec()).multiplyScalar(1.06);
       kit.box(0.036, 0.026, 0.006, 0.0025, stand(b, new Vec(0, 0.35, 1), new Vec(sd * 0.3, -1, 0.3)), { slot: slot.plastic });
@@ -1086,8 +1106,8 @@
       soft: 0.085,
       deep: 1.05,
       cuffs: 0.78,
-      seg: 32,
-      steps: 92,
+      seg: 28,
+      steps: 74,
       amp: 1.5,
       slot: slot.suit,
       seed: 9 + sd,
@@ -1105,10 +1125,10 @@
       [-0.186, 0.033, 0.011, 0.032, -0.046],
       [-0.2, 0.0, 0, 0, -0.046]
     ];
-    kit.loft(sole, { slot: slot.boot, seg: 32, steps: 40, square: 2.4, turn: true, ...B });
+    kit.loft(sole, { slot: slot.boot, seg: 24, steps: 26, square: 2.4, turn: true, ...B });
     kit.loft(
       sole.map(([z, w]) => [z * 1.03, w ? w + 0.004 : 0, 0.012, 0.012, -BODY.ankle + 0.012]),
-      { slot: slot.sole, seg: 28, steps: 30, square: 5, turn: true, ...B }
+      { slot: slot.sole, seg: 20, steps: 16, square: 5, turn: true, ...B }
     );
     kit.sweep(
       (t, out) => out.set(0, lerp(-0.01, 0.085, t), 0.012 + 0.004 * t),
@@ -1203,8 +1223,12 @@
   }
   const put = (B, k, m) => B.set(m.elements, k * 16);
   /* A bent limb from a over a joint to b. L1, L2: its two lengths; out: which way the joint sticks out; stops: where its bones are along it.
-     The middle line is rounded at the joint. Leaves the joint in v[0], and the directions of the two parts in v[1], v[2]. */
-  function bendLimb(B, first, a, b, L1, L2, out, stops) {
+     long: stretched by this much. The middle line is rounded at the joint. Leaves the joint in v[0], and the directions of the two parts in v[1], v[2]. */
+  function bendLimb(B, first, a, b, L1, L2, out, stops, long = 1) {
+    if (long !== 1) {
+      L1 *= long;
+      L2 *= long;
+    }
     const joint = v[0],
       d1 = v[1],
       d2 = v[2],
@@ -1225,8 +1249,8 @@
     n.crossVectors(side, d).normalize(); // across the bend
     const last = stops.length - 1;
     for (let k = 0; k <= last; k++) {
-      const s = stops[k] - L1,
-        R = stops[last] - L1, // half the length of the curve
+      const s = stops[k] * long - L1,
+        R = stops[last] * long - L1, // half the length of the curve
         t = limit((s + R) / (2 * R), 0, 1);
       // a curve that leaves along d1 and arrives along d2
       T.copy(d1)
@@ -1237,7 +1261,7 @@
         .addScaledVector(d1, -R * (1 - t) * (1 - t))
         .addScaledVector(d2, R * t * t);
       Z.crossVectors(n, T);
-      setBone(B, first + k, n, T, Z, at, stops[k]);
+      setBone(B, first + k, n, T.multiplyScalar(long), Z, at, stops[k]);
     }
   }
   /* Sets the bones of craft C. C: { own, bones, figure (the game's figure), torn (the pilot is off the glider), arms, legs, up (0 prone .. 1 upright),
@@ -1334,16 +1358,17 @@
           S_.copy(A.shoulder);
         }
       }
-      // the wrist, and the shoulder drawn along if the arm is too short
+      // the wrist; an arm that is too short grows a little, then the shoulder is drawn along
       W.copy(H)
         .addScaledVector(Xh, HAND.wrist.x * sd)
         .addScaledVector(Yh, HAND.wrist.y)
         .addScaledVector(Zh, HAND.wrist.z);
       const d = P.subVectors(W, S_),
         far = d.length(),
-        most = (BODY.upper + BODY.fore) * (C.helmet ? 0.985 : 0.992);
+        long = limit(far / ((BODY.upper + BODY.fore) * (C.helmet ? 0.985 : 0.992)), 1, C.helmet ? 1 : 1.25),
+        most = (BODY.upper + BODY.fore) * long * (C.helmet ? 0.985 : 0.992);
       if (far > most) S_.addScaledVector(d, (far - most) / far);
-      bendLimb(B, first_, S_, W, BODY.upper, BODY.fore, out, ELBOW);
+      bendLimb(B, first_, S_, W, BODY.upper, BODY.fore, out, ELBOW, long);
       setBone(B, first_ + 5, Xh, Yh, Zh, H);
       // the cuff follows the forearm: the hand's frame, turned the shortest way
       const rest = P.copy(HAND.toElbow);

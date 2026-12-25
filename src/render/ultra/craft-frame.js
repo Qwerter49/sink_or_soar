@@ -113,7 +113,7 @@
         [0.0052, 0.0055]
       ],
       new M4().makeRotationX(Math.PI / 2).setPosition(0, 0.042, 0),
-      { sides: 14, slot: slot.steel, ...o }
+      { sides: 9, slot: slot.steel, ...o }
     );
     const loop = (t, out) => {
       const a = (t - 0.5) * 4.6,
@@ -123,7 +123,7 @@
         .set(s * 0.0068, 0.0445 + c * 0.0068 + 0.011 * smooth(0.55, 1, Math.abs(t - 0.5) * 2), 0)
         .setX(s * 0.0068 * (1 - 0.72 * smooth(0.6, 1, Math.abs(t - 0.5) * 2)));
     };
-    kit.tube(loop, up(0, 0, 1), 0.0019, { steps: 22, seg: 7, slot: slot.steel, ...o });
+    kit.tube(loop, up(0, 0, 1), 0.0019, { steps: 14, seg: 5, slot: slot.steel, ...o });
     kit.lathe(
       [
         [0.0022, 0.059],
@@ -138,7 +138,7 @@
         [0.0022, 0.0798]
       ],
       new M4(),
-      { sides: 14, slot: slot.brass, ...o }
+      { sides: 9, slot: slot.brass, ...o }
     );
     kit.lathe(
       [
@@ -147,7 +147,7 @@
         [0.0014, 0.119]
       ],
       new M4(),
-      { sides: 10, slot: slot.rubber, ...o }
+      { sides: 9, slot: slot.rubber, ...o }
     );
     kit.place(null);
     return p.clone().addScaledVector(d, 0.06);
@@ -236,6 +236,7 @@
   const shapes = {}; // glider -> { solid, wires, kingWires }
   function build(key) {
     if (shapes[key]) return shapes[key];
+    if (X.sail) X.sail.use(key);
     const kit = new Kit(),
       Sc = rig.scale,
       real = p => p.clone().multiply(Sc),
@@ -300,12 +301,12 @@
     );
     if (X.sail)
       kit.sheet(
-        26,
-        40,
+        20,
+        30,
         (u, v, out) => {
           // round under the keel and up both sides into the sail
           const z = lerp(-2.02, 0.72, v) * Sc.z,
-            top = Math.max(KEEL_Y + 0.03, X.sail.rootY(z / Sc.z) + 0.012),
+            top = Math.max(KEEL_Y + 0.03, X.sail.rootY(z / Sc.z) - 0.003),
             q = (u - 0.5) * 2,
             b = Math.abs(q);
           if (b < 0.5) {
@@ -330,8 +331,8 @@
       bolt(kit, nose.clone().add(new Vec(x, 0.006, z)), new Vec(0, -1, 0), 0.018, 0.0036);
     if (X.sail)
       kit.sheet(
-        44,
-        30,
+        32,
+        22,
         (u, v, out) => {
           // over the front edge from below to above, a little outside the sail, its rim round
           const q = (u - 0.5) * 2,
@@ -355,8 +356,8 @@
       xy[1] = B.half[1] * Math.sin(a) * (B.carbon ? 1 + 0.42 * c * k : 1);
     };
     kit.sweep((t, out) => point(lerp(-0.99, 0.99, t), out), up(0, 1, 0), tubeIn, {
-      steps: 60,
-      seg: 40,
+      steps: 44,
+      seg: 30,
       slot: B.carbon ? slot.carbon : slot.alloy,
       round: B.carbon ? 0.15 : 0.091,
       long: 1.5,
@@ -372,7 +373,7 @@
           xy[0] = Math.cos(u * TAU) * B.gripHalf[0] * k;
           xy[1] = Math.sin(u * TAU) * B.gripHalf[1] * k;
         },
-        { steps: 40, seg: 30, caps: true, slot: slot.grip, round: 2.6 * (B.gripHalf[0] + B.gripHalf[1]), long: (g1 - g0) * 0.75, ...base }
+        { steps: 22, seg: 24, caps: true, slot: slot.grip, round: 2.6 * (B.gripHalf[0] + B.gripHalf[1]), long: (g1 - g0) * 0.75, ...base }
       );
       for (const t of [g0, g1])
         kit.sweep(
@@ -383,7 +384,7 @@
             xy[0] = Math.cos(u * TAU) * (B.gripHalf[0] + 0.0013) * f;
             xy[1] = Math.sin(u * TAU) * (B.gripHalf[1] + 0.0013) * f;
           },
-          { steps: 6, seg: 30, caps: true, slot: slot.tint, round: 0.12, long: 0.008, ...base }
+          { steps: 4, seg: 24, caps: true, slot: slot.tint, round: 0.12, long: 0.008, ...base }
         );
     }
     // the corners and the cables: to the nose, to the leading edge, to the back of the keel
@@ -405,7 +406,7 @@
     // the kingpost and its cables
     if (key !== 'rx') {
       const K = { bone: BONES.king },
-        foot = new Vec(0, 0.05, -0.4 * Sc.z),
+        foot = new Vec(0, KEEL_Y + 0.01, -0.4 * Sc.z), // (on the keel, through the sail)
         top = new Vec(0, 1.05, -0.4 * Sc.z);
       kit.sweep(between(foot, top), up(0, 0, -1), wingTube({ half: 0.0125, front: 0.0165, back: 0.021 }), {
         steps: 4,
@@ -636,9 +637,9 @@
       g.fillRect(14, y, W - 28, 2);
     };
     line(238);
-    text('SPEED', 22, 260, 19, '#46525a');
+    text('SPEED', 22, 258, 16, '#46525a');
     text(String(spdF(S.v || 0)), 118, 312, 62, '#10161a', 'right', 900);
-    text(spdU(), 118, 260, 18, '#46525a', 'right');
+    text(spdU(), 120, 258, 16, '#46525a', 'right');
     g.fillStyle = '#8b9691';
     g.fillRect(128, 238, 2, 88);
     text('ALTITUDE', 138, 260, 19, '#46525a');
@@ -751,6 +752,7 @@ void main() {
     build,
     pose,
     wireMaterial,
+    TUBES,
     drawScreen,
     free() {
       if (screen) screen.t.dispose();

@@ -178,7 +178,7 @@ void swGear(inout vec3 c) {
   swRough = made.x; swMetal = made.y; swCoat = made.z; swOpen = vWhat.y; int kind = int(made.w + 0.5);
   vec2 uv = vGuv, f = max(fwidth(uv), 1e-6); float px = length(vViewPosition) * 0.0011; // px: about the size of a pixel here (m)
   vec3 an = abs(normalize(vRestN)); vec2 flat_ = an.y > max(an.x, an.z) ? vRest.xz : an.x > an.z ? vRest.zy : vRest.xy;
-  float near = smoothstep(0.0022, 0.0006, px);
+  float near = smoothstep(0.0022, 0.0006, px), big = max(an.x, max(an.y, an.z)), sure = smoothstep(0.02, 0.14, 2.0 * big + min(an.x, min(an.y, an.z)) - an.x - an.y - an.z); // sure: 0 where flat_ changes sides
   if (kind == 1) { // flying suit: a seam under the arm, a coloured panel along the outside, a patch on the elbow; wrinkles and weave
     vec2 m = vec2(uv.x * 0.32, uv.y); float fx = f.x > 0.4 ? px : f.x * 0.32;
     vec4 w = texture2D(tCloth, m * vec2(3.1, 2.2)), w2 = texture2D(tCloth, m.yx * vec2(2.1, 2.6) + 0.4);
@@ -203,11 +203,11 @@ void swGear(inout vec3 c) {
     swH = (h.r - 0.5) * mix(0.007, 0.0025, smoothstep(0.0010, 0.0028, px)) + w.g * 0.0016 * (1.0 - m.g * 0.5) + w.r * 0.0004 + t.b * 0.00012 * near; swRough = mix(made.x, 0.88, m.g) + (h.g - 0.5) * 0.4;
     c *= 0.86 + 0.12 * w.r + 0.08 * w.g + 0.10 * (t.b - 0.5) * near; swSheen = 0.3; swGloss = 0.45;
   } else if (kind == 5) { // leather
-    vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3); float k = smoothstep(0.0009, 0.0003, px);
+    vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3) * sure; float k = smoothstep(0.0009, 0.0003, px) * sure;
     swH = g.a * 0.00022 * k + w.r * 0.0007; c *= 0.82 + 0.25 * mix(0.7, g.a, k) + 0.25 * (w.r - 0.5); swRough = made.x + 0.1 * (0.6 - g.a) * k; swSheen = 0.2;
   } else if (kind == 12) { // a glove. uv.x: m across the hand, to the little finger; uv.y: 0 the knuckles, -1 -2 the joints, -3 the tips, +1 the wrist
-    vec3 nr = normalize(vRestN); float back = smoothstep(0.1, 0.45, dot(nr.yz, normalize(vRest.yz + 1e-5))), y = uv.y, fx = max(f.x, 1e-5);
-    vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3), t = texture2D(tCloth, flat_ * 14.0); float k = smoothstep(0.0009, 0.0003, px), grain = g.a, sew = 0.0;
+    vec3 nr = normalize(vRestN); float y = uv.y, back = smoothstep(0.1, 0.45, dot(nr.yz, normalize(mix(normalize(vRest.yz + 1e-5), vec2(0.76, -0.65), smoothstep(-0.1, 0.25, y))))), fx = max(f.x, 1e-5);
+    vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3) * sure, t = texture2D(tCloth, flat_ * 14.0); float k = smoothstep(0.0009, 0.0003, px) * sure, grain = g.a, sew = 0.0;
     swH = w.r * 0.0008; c *= 0.85 + 0.3 * (w.r - 0.3); vec3 grey = vec3(0.115, 0.122, 0.135);
     if (y < -0.12) { float mid = (fract(uv.x / 0.0214) - 0.5) * 0.0214, j = fract(-y), m = min(j, 1.0 - j) * 0.028; // m from the middle of the finger, from the nearest joint
       float pad = smoothstep(0.0036, 0.0052, m) * smoothstep(0.0078, 0.0064, abs(mid)) * back; swH += pad * 0.0009; c = mix(c, c * 1.35 + 0.004, pad);
@@ -233,8 +233,8 @@ void swGear(inout vec3 c) {
   } else if (kind == 9) { // drawn metal: faint lines along it
     float g = texture2D(tGround, vec2(uv.y * 1.2, uv.x * 46.0)).a; swRough = made.x * (0.8 + 0.45 * g); c *= 0.94 + 0.1 * g;
   } else if (kind == 10) { vec3 s = texture2D(tScreen, uv).rgb; c = s * s * 0.95; }
-  else if (kind == 11) { vec4 w = texture2D(tCloth, flat_ * 3.0), t = texture2D(tCloth, flat_ * 11.0); vec3 k = an * an * an; k /= k.x + k.y + k.z;
-    float fold = dot(k, vec3(texture2D(tCloth, vRest.zy * 2.4).g, texture2D(tCloth, vRest.xz * 2.4 + 0.3).g, texture2D(tCloth, vRest.xy * 2.4 + 0.6).g));
+  else if (kind == 11) { vec4 t = texture2D(tCloth, flat_ * 11.0); vec3 k = an * an * an; k /= k.x + k.y + k.z;
+    vec4 w = texture2D(tCloth, vRest.zy * 2.6) * k.x + texture2D(tCloth, vRest.xz * 2.6 + 0.3) * k.y + texture2D(tCloth, vRest.xy * 2.6 + 0.6) * k.z; float fold = w.g; near *= sure;
     swH = w.r * 0.0008 + fold * 0.0036 + t.b * 0.00012 * near; c *= (0.68 + 0.3 * w.r + 0.24 * fold) * (1.0 + 0.14 * (t.b - 0.5) * near); swSheen = 0.4; swGloss = 0.4; }
   else { float g = texture2D(tGround, flat_ * 3.0).a; swRough = clamp(made.x * (0.85 + 0.35 * g), 0.05, 1.0); c *= 0.96 + 0.06 * g; }
 }
@@ -274,7 +274,7 @@ ${LIT}`
   }
   const UNDER = `
     float under = swSail(vCraft, normalize(vec3(swNG.x * 0.35, 1.0, swNG.z * 0.35)), 0.55).x * smoothstep(-0.55, 0.75, swNG.y) * 0.9; // the sail instead of the sky
-    irradiance = mix(irradiance, swSailColor(vec2(vCraft.x / uWing.x, 0.5), 1.2) * PI, under);`;
+    vec3 lit = swSailColor(vec2(vCraft.x / uWing.x, 0.5), 1.2); irradiance = mix(irradiance, mix(vec3(dot(lit, vec3(0.3, 0.6, 0.1))), lit, 0.6) * PI, under);`;
 
   // A craft's own values: made once for each craft that is drawn this way.
   function values(own) {

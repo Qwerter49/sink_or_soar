@@ -5,8 +5,8 @@
    how the pilot lies or stands and what is broken.
    In a crash the game folds its own sail, and that one is shown then.
    To change: NEAR (m), LOOK (how far the head turns into a turn).
-   Uses: render/ultra/core.js, craft-gear.js, craft-pilot.js, craft-frame.js, craft-sail.js, render/glider-model.js, sim/flight-state.js (S),
-     config/gliders.js (GL), util/util.js, THREE.
+   Uses: render/ultra/core.js, craft-gear.js, craft-pilot.js, craft-frame.js, craft-sail.js, surface.js, render/glider-model.js, sim/flight-state.js (S),
+     util/util.js, THREE.
    Used by: render/ultra/craft.js.
 */
 (function () {
@@ -91,6 +91,24 @@
     for (const o of [...C.parts, ...C.added]) if (o.isMesh || o.isLine) L.off.push([o, o.layers.mask]);
     if (C.own) for (const n of ['body', 'arms', 'frame']) G.castHere(L.meshes[n]);
   }
+  /* A crash puts broken halves in the place of a tube (render/crash-fx.js, snap): as thick as the tube was, and made of the same. */
+  const HALVES = { alloy: 0xaeb3b8, carbon: 0x26282c }; // 0xrrggbb
+  let kids = 0; // how many parts the game's glider had when it was last looked through
+  function dressHalves(key) {
+    if (rig.children.length === kids) return;
+    kids = rig.children.length;
+    const T = X.frameWork.TUBES[key];
+    if (typeof HALVES[T.slot] === 'number')
+      HALVES[T.slot] = X.surface(new THREE.MeshLambertMaterial({ color: SW.util.lin(HALVES[T.slot]) }), 'metal');
+    for (const g of rig.children)
+      if (g.isGroup && g.children.length === 1 && g.children[0].isMesh && !g.name) {
+        const m = g.children[0];
+        m.material = HALVES[T.slot];
+        m.castShadow = true;
+        if (m.geometry.type === 'CylinderGeometry')
+          m.scale.set((T.half * 1.5) / m.geometry.parameters.radiusTop, 1, (T.half * 1.5) / m.geometry.parameters.radiusTop);
+      }
+  }
   // The glider changed, or this craft was just dressed: its shapes.
   function shape(C, L) {
     const key = keyNow();
@@ -171,6 +189,7 @@
     X.frameWork.pose(L.solid, L.of);
     L.show.value.set(L.of(FRAME.wires).visible ? 1 : 0, L.of(FRAME.king).visible ? 1 : 0);
     M.sail.visible = !locked;
+    if (C.own) dressHalves(L.key);
     if (C.own) C.sail.layers.mask = locked ? 1 : 0;
     const v = C.own ? S.v : 14;
     L.flap.value.set(C.own && S.stalled ? 0.045 : 0.0015 + 0.006 * limit(v / 40, 0, 1), 16 + v * 0.7);

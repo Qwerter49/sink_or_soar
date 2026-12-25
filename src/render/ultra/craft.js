@@ -609,6 +609,12 @@
         if (C.bare) C.bare.dispose();
         C.bare = sailPicture(SCHEMES[(C.bareOf = key)], C.own ? 4096 : 2048, true);
       }
+      if (C.own && sailLocked && C.cloth.map !== C.bare) {
+        // a crash folds the game's own sail: it wears the same colours
+        C.cloth.map = C.bare;
+        C.cloth.needsUpdate = true;
+        C.cloth.swFlap.value.set(0, 0);
+      }
       X.craftMax.pose(C, dt, C.bare, key);
       return;
     }

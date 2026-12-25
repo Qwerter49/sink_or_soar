@@ -48,7 +48,7 @@
   // How high the cloth is over the keel at z (rig's frame): the lower skin, or the upper one behind it.
   function rootY(z) {
     const c = (z + 2.5) / 3.48;
-    return skin(c < low - 0.01 ? -1 : 1, 0.008, Math.max(0, Math.min(1, c)), _p).y;
+    return skin(c < low + 0.03 ? -1 : 1, 0.008, Math.max(0, Math.min(1, c)), _p).y;
   }
 
   const shapes = {};
@@ -56,8 +56,8 @@
     if (shapes[key]) return shapes[key];
     low = SKINS[key];
     const NS = RIBS * 8,
-      TOP = 30,
-      LOW = 22,
+      TOP = 24,
+      LOW = 16,
       W = NS * 2 + 1,
       pos = [],
       nor = [],
@@ -201,5 +201,5 @@ void swCloth(inout vec3 c) {
     m.customProgramCacheKey = () => 'sw-sail';
     return SW.cloudShade.add(m);
   }
-  X.sail = { skin, rootY, build, material, SKINS };
+  X.sail = { skin, rootY, use: key => (low = SKINS[key]), build, material, SKINS };
 })();
