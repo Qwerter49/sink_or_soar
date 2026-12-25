@@ -210,13 +210,13 @@
       <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
+    <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> Show the FPS meter, at the bottom of the screen: average and slowest 1% of frames over the last 5 s</label></div>
     <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
     <div class="row"><span class="eyebrow">OTHER PILOTS</span><label class="toggle"><input type="checkbox" id="optWatch"> Watch other pilots: a WATCH button (or V) in cross-country flights follows another pilot, or a free camera</label></div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: left thumb and right thumb on each half of the screen</label></div>
     <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons: on-screen buttons set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
     <div class="row" id="gfxDevRow"><span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span><div class="row" id="gfxDevPick" style="gap:8px"></div><span class="fine" id="gfxDevNote"></span></div>
     <div class="row"><span class="eyebrow">CLOUDS</span><div class="row" id="cloudLookPick" role="radiogroup" aria-label="Clouds near you" style="gap:8px"></div><div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap:8px"></div><span class="fine">AUTO: full on PC High, light on phones and PC Low. Shows at once</span></div>
-    <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> FPS meter: average and slowest 1% of frames over the last 5 s (docs/PERFORMANCE.md)</label></div>
     <div class="row"><button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button></div>
   </div>
 </div>
@@ -361,6 +361,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'post', 'forest', 'surface', 'ground']);
 <script src="src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
 <script src="src/render/glider-model.js"></script>
+<script src="src/render/base-tube.js"></script>
 <script>SW_ULTRA(['craft']);</script>
 <script src="src/render/speed-streaks.js"></script>
 <script src="src/input/input-state.js"></script>

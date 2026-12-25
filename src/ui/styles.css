@@ -765,6 +765,41 @@ body:not(.dev) .devOnly {
   margin-top: 10px;
   align-items: center;
 }
+#fpsMeter {
+  position: fixed;
+  left: 50%;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+  background: rgba(10, 22, 40, 0.88);
+  color: #fff;
+  font:
+    600 12px/1.2 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 4px 10px;
+  border-radius: 6px;
+  z-index: 99;
+  pointer-events: none;
+}
+/* Above the bottom score bar when that is on (HUD SETTINGS) */
+body:has(#combo:not(.hudOff)) #fpsMeter {
+  bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+}
+/* Phones (the same screens as in hud-phone.css): above the sim speed buttons, and above the score bar as well when that is on */
+@media (max-width: 620px), (max-height: 440px) {
+  #fpsMeter {
+    bottom: calc(50px + env(safe-area-inset-bottom, 0px));
+  }
+  body:has(#combo:not(.hudOff)) #fpsMeter {
+    bottom: calc(102px + env(safe-area-inset-bottom, 0px));
+  }
+}
+#fpsMeter b {
+  font-size: 17px;
+  color: #ffd23c;
+  margin-right: 4px;
+}
 #devToast {
   position: fixed;
   left: 50%;

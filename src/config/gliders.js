@@ -248,6 +248,7 @@ function applyGlider(key) {
   RUN_SPEED = GL.runSpeed;
   store.set('glider', GL.key);
   if (SW.setKing) SW.setKing(GL.key); // kingpost on the Falcon and Sport 3 (src/render/glider-model.js)
+  if (SW.baseTube) SW.baseTube.set(GL.key); // each glider's own base tube (src/render/base-tube.js)
   document.querySelectorAll('[data-glider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.glider === GL.key)));
   refreshGliderSpec();
 }

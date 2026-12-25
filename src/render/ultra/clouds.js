@@ -3,14 +3,20 @@
    bodies of cloud, in the same places and at the same size.
 
    How: every frame all puffs are stamped from above onto a small map round the camera (r: how deep inside a cloud, g: how high its top is over
-   base, km). The cloud pass (half resolution) then walks along each pixel's view through the layer between base and TALL above it: where the
-   map has a cloud, 3D noise cuts the billows out of it, and a few steps toward the sun tell how lit it is. The same map gives the shadows
-   on the ground (SW.cloudShade, render/cloud-shade.js) and the sunbeams between them in the haze.
+   base, km, b: how low its underside hangs there, 0 high .. 1 low). The cloud pass (half resolution) then walks along each pixel's view
+   through the layer from TATTERS.deep under base to TALL above it: where the map has a cloud, 3D noise cuts the billows out of it, and a few
+   steps toward the sun tell how lit it is. A second small map holds how far it is to the nearest cloud, so the walk crosses clear air in long
+   strides: without it a view along the layer uses up its steps after 2.5 km, and the clouds beyond are missing. The first map also gives the
+   shadows on the ground (SW.cloudShade, render/cloud-shade.js) and the sunbeams between them in the haze.
+
+   The underside is not flat: it rolls up and down by SAG in slow waves, curls up toward the cloud's edge, and torn cloud (TATTERS) hangs under
+   it. Lift, the height where it ends and the shadows still go by the one cloud base.
 
    The wisps, tiny low cumulus and fog of world/cloud-detail.js are too small for the map. They stay billboards (render/cloud-puffs.js), which
    post.js lays over this picture; HIDE_GLSL tells them how much of a volumetric cloud stands in front of them.
 
-   To change: DENSE (thicker, harder clouds), STEPS (quality against speed), PUFF_UP (taller clouds), BEAMS (stronger sunbeams).
+   To change: SAG and TATTERS (the underside), DENSE (thicker, harder clouds), STEPS (quality against speed), PUFF_UP (taller clouds), BEAMS
+   (stronger sunbeams).
    Uses: render/ultra/core.js, textures.js, world/engine-world.js (E.puffSets), util/util.js, THREE. Used by: render/ultra/post.js, render/cloud-shade.js.
 */
 (function () {
@@ -18,12 +24,15 @@
   const X = SW.ultra,
     E = SW.engine,
     MAP = 512, // px
+    FREE = 256, // px: the map of clear air
     HALF = 16000, // m from the camera to the map's edge
     MAX = 4000, // puffs
     TALL = 760, // m
     PUFF_UP = 1.7, // a puff's height over base, in its radii
+    SAG = 58, // m: how far the underside rolls above and below cloud base
+    TATTERS = { deep: 210, thick: 0.75 }, // torn cloud under the underside: down to how far below cloud base (m), and how thick, 0 none .. 1
     DENSE = 0.045, // 1/m
-    STEPS = 64,
+    STEPS = 200, // the most steps along one view (about 60 on average; only a view along a row of clouds needs so many)
     BEAMS = 0.5;
   const U = {
     tMap: { value: null },
@@ -38,21 +47,23 @@ float swShade(vec3 p) { // 0 in the sun .. 1 under a cloud
 }
 `;
   // What the cloud pass and the small clouds both need: how deep inside a cloud a point is, 0..1, before the billows are cut out.
-  const INSIDE_GLSL = `float inside(vec3 p, out float h) {
-  vec2 m = texture2D(tMap, (p.xz - uMap.xy) * uMap.z + 0.5).rg;
-  h = (p.y - uMap.w) / max(m.g * 1000.0, 40.0);
-  if (m.r < 0.004 || h < -0.02 || h > 1.0) return 0.0;
-  return min(min(m.r * 2.1, (1.0 - h) * 1.7), 1.0) * smoothstep(-0.02, 0.07, h);
+  // up: height over the underside at that spot (m); h: height over cloud base, 1 = the cloud's top; m: the map there.
+  const INSIDE_GLSL = `float inside(vec3 p, out float h, out float up, out vec3 m) {
+  m = texture2D(tMap, (p.xz - uMap.xy) * uMap.z + 0.5).rgb;
+  float top = max(m.g * 1000.0, 40.0); up = p.y - uMap.w; h = up / top;
+  if (m.r < 0.004 || h > 1.0) return 0.0;
+  up += min((m.b - 0.5) * ${(2 * SAG).toFixed(1)}, top * 0.3) - 45.0 * (1.0 - smoothstep(0.0, 0.45, m.r)); // low where b is high, and up at the edges
+  return min(min(m.r * 2.1, (1.0 - h) * 1.7), 1.0) * smoothstep(-0.02, 0.09, up / top);
 }
 `;
   // swClear(from, to): how much of a small thing at `to` still shows past the big clouds, 1 = all. 12 steps through the cloud layer, no billows.
   const HIDE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap;
 ${INSIDE_GLSL}float swClear(vec3 from, vec3 to) {
-  vec3 v = to - from; float y0 = uMap.w, y1 = uMap.w + ${TALL.toFixed(1)}, a = 0.0, b = 1.0, sum = 0.0, h;
+  vec3 v = to - from, m; float y0 = uMap.w - ${SAG.toFixed(1)}, y1 = uMap.w + ${TALL.toFixed(1)}, a = 0.0, b = 1.0, sum = 0.0, h, up;
   if (abs(v.y) > 0.01) { float p = (y0 - from.y) / v.y, q = (y1 - from.y) / v.y; a = max(a, min(p, q)); b = min(b, max(p, q)); }
   else if (from.y < y0 || from.y > y1) return 1.0;
   if (b <= a) return 1.0;
-  for (int i = 0; i < 12; i++) sum += smoothstep(0.35, 0.8, inside(from + v * mix(a, b, (float(i) + 0.5) / 12.0), h));
+  for (int i = 0; i < 12; i++) sum += smoothstep(0.35, 0.8, inside(from + v * mix(a, b, (float(i) + 0.5) / 12.0), h, up, m));
   return exp(-sum / 12.0 * (b - a) * length(v) * 0.02);
 }
 float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cloud, or under or in one
@@ -90,8 +101,33 @@ void main() { float d = 1.0 - dot(vP.xy, vP.xy); if (d <= 0.0) discard;
     })
   );
   stamps.frustumCulled = false;
+  // Laid down before the stamps: the waves of the underside, bent so that they flow into one another, and slowly on the move.
+  const waves = X.pass(
+    `uniform sampler2D tGround; uniform vec4 uMap; uniform float uTime;
+void main() { vec2 p = uMap.xy + (vUv - 0.5) / uMap.z + vec2(uTime * 2.0, uTime * 0.7);
+  vec2 bend = vec2(texture2D(tGround, p / 5200.0).a, texture2D(tGround, p.yx / 5200.0 + 0.37).a) - 0.5;
+  float a = texture2D(tGround, (p + bend * 1500.0) / 4300.0 + uTime * 0.0004).a, b = texture2D(tGround, (p.yx + bend * 900.0) / 1500.0).a;
+  gl_FragColor = vec4(0.0, 0.0, clamp(0.5 + (a * 0.62 + b * 0.38 - 0.5) * 2.2, 0.0, 1.0), 1.0); }`,
+    { tGround: { value: null }, uMap: U.uMap, uTime: X.SHARED.uTime }
+  );
+  /* Clear air: how far it is to the nearest cloud, in pixels of this map (CELL m), up to 9. First along x, then along z. */
+  const CELL = (2 * HALF) / FREE,
+    freeX = X.pass(
+      `uniform sampler2D tMap;
+void main() { float best = 9.0; for (int i = -8; i <= 8; i++) if (texture2D(tMap, vUv + vec2(float(i) / ${FREE}.0, 0.0)).r > 0.001) best = min(best, abs(float(i)));
+  gl_FragColor = vec4(best); }`,
+      { tMap: U.tMap }
+    ),
+    freeZ = X.pass(
+      `uniform sampler2D tFree;
+void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, length(vec2(texture2D(tFree, vUv + vec2(0.0, float(i) / ${FREE}.0)).r, float(i))));
+  gl_FragColor = vec4(best); }`,
+      { tFree: { value: null } }
+    ),
+    uFree = { value: null };
   const flat = new THREE.Camera();
-  let map = null;
+  let map = null,
+    free = null; // the two pictures of clear air: [along x, the whole of it]
   const _p = new THREE.Vector3(),
     _s = new THREE.Vector3();
   function drawMap() {
@@ -127,12 +163,16 @@ void main() { float d = 1.0 - dot(vP.xy, vP.xy); if (d <= 0.0) discard;
     r.setClearColor(0, 0);
     r.setRenderTarget(map);
     r.clear(true, false, false);
+    waves.uniforms.tGround.value = X.tex.ground;
+    X.draw(waves, map);
     if (n) {
       const auto = r.autoClear;
       r.autoClear = false;
       r.render(stamps, flat);
       r.autoClear = auto;
     }
+    X.draw(freeX, free[0]);
+    X.draw(freeZ, free[1]);
     r.setRenderTarget(null);
     r.setClearColor(old, oldA);
   }
@@ -191,14 +231,24 @@ void main() { float d = 1.0 - dot(vP.xy, vP.xy); if (d <= 0.0) discard;
     if (mat) return mat;
     mat = X.pass(
       `precision highp sampler3D;
-uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform float uTime; uniform float uSteps;
+uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform sampler2D tFree; uniform float uTime; uniform float uSteps;
 ${X.GLSL}${SHADE_GLSL}${INSIDE_GLSL}float dense(vec3 p, bool fine, out float h) {
-  float d = inside(p, h); if (d <= 0.0) return 0.0;
+  float up; vec3 m; float d = inside(p, h, up, m);
   vec3 q = p + vec3(uTime * 2.0, -uTime * 0.8, uTime);
+  float rag = 0.0;
+  if (up < 70.0 && m.r > 0.02) { // torn cloud: long shreds that lean with height, thinner the lower they hang
+    float deep = clamp(-(p.y - uMap.w) / ${TATTERS.deep.toFixed(1)}, 0.0, 1.0);
+    if (deep < 1.0) {
+      float f = texture(tVol, vec3(q.x + p.y * 0.9, q.y * 2.6, q.z) / 620.0).r * 0.62 + texture(tVol, vec3(q.z, q.y * 1.7, q.x + p.y * 0.7) / 170.0).r * 0.38;
+      if (fine) f -= (1.0 - texture(tVol, q.yzx / 52.0).r) * 0.22 - 0.08;
+      rag = clamp((f - mix(0.54, 0.84, deep)) * 4.0, 0.0, 1.0) * ${TATTERS.thick.toFixed(2)} * smoothstep(0.02, 0.22, m.r) * (1.0 - deep);
+    }
+  }
+  if (d <= 0.0) return rag;
   float n = texture(tVol, q / 1150.0).r * 0.55 + texture(tVol, q / 390.0).r * 0.45;
   d -= (1.0 - n) * 0.98;
   if (fine && d > -0.12) d -= (1.0 - texture(tVol, q / 118.0).r) * 0.3 + (1.0 - texture(tVol, q.zxy / 41.0).r) * 0.12 - 0.17;
-  return clamp(d * 3.2, 0.0, 1.0);
+  return max(rag, clamp(d * 3.2, 0.0, 1.0));
 }
 float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }
 float bayer(vec2 p) { p = mod(p, 2.0); return (p.x * 2.0 + p.y * 3.0 - 4.0 * p.x * p.y) * 0.25; } // 0, 1/2, 3/4, 1/4: each of the 16 starts once in 4 x 4 pixels
@@ -208,14 +258,14 @@ void main() {
   float dist = z * length(v), noise = (bayer(floor(gl_FragCoord.xy * 0.5)) * 0.25 + bayer(floor(gl_FragCoord.xy)) + 0.03125);
   bool sky = z > uFar * 0.98; if (sky) dist = 1e6;
   vec3 col = vec3(0.0); float T = 1.0, mu = dot(d, uSunD);
-  float y0 = uMap.w - 15.0, y1 = uMap.w + ${TALL.toFixed(1)}, a = (y0 - uCam.y) / d.y, b = (y1 - uCam.y) / d.y;
+  float y0 = uMap.w - ${TATTERS.deep.toFixed(1)}, y1 = uMap.w + ${TALL.toFixed(1)}, a = (y0 - uCam.y) / d.y, b = (y1 - uCam.y) / d.y;
   float t0 = max(min(a, b), 0.0), t1 = min(max(a, b), min(dist, 15500.0));
   if (abs(d.y) < 1e-4) { t0 = 0.0; t1 = uCam.y > y0 && uCam.y < y1 ? min(dist, 15500.0) : -1.0; }
   if (t1 > t0) {
     float t = t0 + noise * max(30.0, t0 * 0.012), mean = 0.0, w = 0.0, phase = mix(hg(mu, 0.62), hg(mu, -0.2), 0.45);
-    for (int i = 0; i < 96; i++) {
+    for (int i = 0; i < ${STEPS}; i++) {
       if (float(i) >= uSteps || t > t1 || T < 0.02) break;
-      float ds = max(26.0, t * 0.0125), h; vec3 p = uCam + d * t;
+      float ds = max(26.0, t * 0.008), h; vec3 p = uCam + d * t;
       float n = dense(p, true, h);
       if (n > 0.01) {
         float hh, tau = 0.0; // how much cloud lies between here and the sun
@@ -231,7 +281,10 @@ void main() {
         float k = 1.0 - exp(-n * ${DENSE.toFixed(4)} * ds);
         col += T * k * L; mean += t * T * k; w += T * k; T *= 1.0 - k;
         t += ds;
-      } else t += ds * 1.5;
+      } else { // clear air: on to where the next cloud can begin (1.5 pixels less, as far as that map can be off)
+        float clear = (texture2D(tFree, (p.xz - uMap.xy) * uMap.z + 0.5).r - 1.5) * ${CELL.toFixed(1)} / max(length(d.xz), 0.02);
+        t += max(ds * 1.5, clear + (noise - 0.5) * ds);
+      }
     }
     if (w > 0.0) { // the haze in front of the cloud
       vec3 tau = swTau(d, mean / w); col = col * exp(-tau) + swScatter(tau, d) * (1.0 - T);
@@ -244,7 +297,7 @@ void main() {
   col -= T * swScatter(swTau(d, reach), d) * min(dark / 12.0, 1.0) * ${BEAMS.toFixed(2)};
   gl_FragColor = vec4(col, T);
 }`,
-      Object.assign({ tVol: { value: makeNoise() }, uSteps: { value: STEPS } }, depthUniforms, U, X.SHARED)
+      Object.assign({ tVol: { value: makeNoise() }, tFree: uFree, uSteps: { value: STEPS } }, depthUniforms, U, X.SHARED)
     );
     X.clouds.steps = k => (mat.uniforms.uSteps.value = Math.round(STEPS * k));
     return mat;
@@ -253,13 +306,18 @@ void main() {
   X.parts.push({
     set(on) {
       if (on && !map) {
-        map = new THREE.WebGLRenderTarget(MAP, MAP, {
-          type: THREE.HalfFloatType,
-          minFilter: THREE.LinearFilter,
-          magFilter: THREE.LinearFilter,
-          depthBuffer: false
-        });
+        const picture = size =>
+          new THREE.WebGLRenderTarget(size, size, {
+            type: THREE.HalfFloatType,
+            minFilter: THREE.LinearFilter,
+            magFilter: THREE.LinearFilter,
+            depthBuffer: false
+          });
+        map = picture(MAP);
+        free = [picture(FREE), picture(FREE)];
         U.tMap.value = map.texture;
+        freeZ.uniforms.tFree.value = free[0].texture;
+        uFree.value = free[1].texture;
       }
       E.showPuffs(!on);
     },

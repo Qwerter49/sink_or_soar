@@ -3,7 +3,9 @@
      - single trees: the engine's own list (E.treeList: place, size, colour). Hardwoods and pines take the place of its cones.
      - the solid woods: the game draws them as one sheet of treetops (world/canopy.js). Round the camera (REACH) a treetop now stands on every
        few metres of that sheet, its top at the sheet's height, and the sheet itself sinks into the shade below them. Farther out the sheet
-       shows, with a picture of treetops on it (canopyMaterial); past ~3 km the ground itself does (ground.js).
+       shows, with a picture of treetops on it (canopyMaterial); past ~3 km the ground itself does (ground.js). All three have the same
+       colour, so that nothing shows where one takes over. REACH counts the height too: from higher up than that no single treetop is
+       drawn, only the picture.
 
    A tree is a trunk, a dark core, and "cards": small flat pictures of leaf sprays set all through the crown, lit as if the crown were round. Three
    levels of detail with fewer, larger cards. All cards of a kind are drawn by one material (leafMaterial).
@@ -23,7 +25,8 @@
     LOD = [80, 270], // m: full detail within the first, middle within the second
     SPACING = 7.4, // m
     PATCH = 124, // m
-    COARSE = 3; // patches a side of a far patch
+    COARSE = 3, // patches a side of a far patch
+    WOODS = 0.185; // how bright the picture of the treetops is: as the single treetops look from above
   // Sunlit leaf colours (linear light): hardwoods from dark oak to yellow-green poplar, then pine.
   const PALETTE = [
       [0.045, 0.07, 0.025],
@@ -213,7 +216,7 @@
 
   /* ---------- The leaf material ----------
      Lit per corner (cheap), as if the crown were a round body: a soft step from sun to shade, plus light that shines through the leaves when
-     you look toward the sun. fade: treetops shrink away between 88% and 100% of REACH. */
+     you look toward the sun. fade: treetops shrink away one by one between 70% and 100% of REACH, so that no edge shows. */
   const VERT = `attribute vec3 aux; varying vec3 vAux; varying vec2 vLeaf; uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uFold;
 `;
   const MOVE = `#include <begin_vertex>
@@ -226,7 +229,7 @@
   { float ph = dot(swAt.xz, vec2(0.071, 0.053)), g = 0.6 + 0.4 * sin(uTime * 0.37 + ph * 0.3);
     transformed.xz += aux.g * g * 0.16 * vec2(sin(uTime * 1.25 + ph + position.y * 0.3), cos(uTime * 1.02 + ph * 1.3 + position.x));
     transformed.y += aux.g * g * 0.05 * sin(uTime * 4.3 + aux.b * 40.0 + ph);
-    if (uReach > 0.0) { float k = 1.0 - smoothstep(uReach * 0.88, uReach, distance(swAt.xz, uCamP.xz)); transformed = vec3(transformed.xz * k, transformed.y * k + uFold * (1.0 - k)).xzy; } }`;
+    if (uReach > 0.0) { float r = uReach * (0.7 + 0.24 * fract(sin(dot(swAt.xz, vec2(12.99, 78.23))) * 43758.5)), k = 1.0 - smoothstep(r, r + uReach * 0.06, distance(swAt, uCamP)); transformed = vec3(transformed.xz * k, transformed.y * k + uFold * (1.0 - k)).xzy; } }`;
   const CUT = `
   if (vLeaf.x > -0.5) { vec4 lf = texture2D(tLeaf, vLeaf); float lod = max(0.0, log2(length(fwidth(vLeaf)) * 724.0));
     float a = clamp((lf.a * (1.0 + 0.1 * lod) - 0.45) / max(fwidth(lf.a), 0.02) + 0.5, 0.0, 1.0); if (a < 0.25) discard; diffuseColor.a = a;
@@ -368,7 +371,8 @@
     for (const a of P.ims) a.im.dispose();
   }
 
-  /* Patches of size m within reach m of the camera, made by build(ix, iz) -> a patch or null. each(patch, distance) dresses the ones in reach.
+  /* Patches of size m within reach m of the camera, made by build(ix, iz) -> a patch or null. each(patch, distance over the ground) dresses the
+     ones in reach; update's within (m) can make that less for now, 0 = none.
      Building takes at most `ms` a frame; after a jump (a new flight) up to JUMP_MS at once. */
   const JUMP_MS = 450;
   X.stream = ({ parent, size, reach, build, each, ms, forget }) => {
@@ -377,22 +381,22 @@
     let lx = 1e9,
       lz = 1e9;
     return {
-      update(x, z, on = true) {
+      update(x, z, within = reach) {
         const jump = Math.hypot(x - lx, z - lz) > reach,
           t0 = performance.now(),
           want = [];
         lx = x;
         lz = z;
         for (const P of have.values()) if (P.p) P.p.group.visible = false;
-        if (!on) return;
-        const i0 = Math.floor((x - reach) / size),
-          i1 = Math.floor((x + reach) / size),
-          j0 = Math.floor((z - reach) / size),
-          j1 = Math.floor((z + reach) / size);
+        if (within <= 0) return;
+        const i0 = Math.floor((x - within) / size),
+          i1 = Math.floor((x + within) / size),
+          j0 = Math.floor((z - within) / size),
+          j1 = Math.floor((z + within) / size);
         for (let i = i0; i <= i1; i++)
           for (let j = j0; j <= j1; j++) {
             const d = Math.hypot(Math.max(i * size - x, 0, x - (i + 1) * size), Math.max(j * size - z, 0, z - (j + 1) * size));
-            if (d > reach) continue;
+            if (d > within) continue;
             const h = have.get(key(i, j));
             if (h) {
               if (h.p) each(h.p, d);
@@ -453,7 +457,10 @@
         reach: REACH,
         ms: 3,
         forget: 260,
-        each: (p, d) => dress(p, d, true),
+        each(p, d) {
+          const far = Math.hypot(d, Math.max(0, cam.value.y - p.y - 20)); // (20 m: about the treetops)
+          dress(p, far, far < REACH);
+        },
         build(pi, pj) {
           const out = [],
             n = Math.round(PATCH / SPACING),
@@ -531,22 +538,22 @@
     if (sheet) return sheet;
     const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 4, specular: new THREE.Color(0x050604) });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { tCanopy: { value: X.tex.canopy }, tGround: { value: X.tex.ground }, uCamP: cam });
+      Object.assign(sh.uniforms, { tCanopy: { value: X.tex.canopy }, uCamP: cam });
       sh.vertexShader =
         'varying vec3 vGPos; uniform vec3 uCamP;\n' +
         sh.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y -= 15.0 * (1.0 - smoothstep(${(REACH * 0.78).toFixed(1)}, ${(REACH * 0.98).toFixed(1)}, distance(vGPos.xz, uCamP.xz)));`
+  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y -= 15.0 * (1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.93).toFixed(1)}, distance(vGPos, uCamP)));`
         );
       sh.fragmentShader =
-        'varying vec3 vGPos; uniform sampler2D tCanopy; uniform sampler2D tGround;\n' +
+        'varying vec3 vGPos; uniform sampler2D tCanopy;\n' +
         X.CANOPY_GLSL +
         sh.fragmentShader
           .replace(
             '#include <color_fragment>',
-            `vec4 swC = swTops(vGPos.xz); float swNear = 1.0 - smoothstep(${(REACH * 0.8).toFixed(1)}, ${REACH.toFixed(1)}, distance(vGPos, cameraPosition));
-  diffuseColor.rgb = swLeafy(vColor, swC) * mix(1.0, 0.16, swNear);`
+            `vec4 swC = swTops(vGPos.xz, dFdx(vGPos.xz), dFdy(vGPos.xz)); float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));
+  diffuseColor.rgb = swLeafy(vColor, swC, vGPos.xz) * mix(1.0, 0.16, swNear);`
           )
           .replace(
             '#include <normal_fragment_maps>',
@@ -554,16 +561,37 @@
           );
       X.quickDepth(sh);
     };
-    m.customProgramCacheKey = () => 'sw-canopy1';
+    m.extensions = { derivatives: true };
+    m.customProgramCacheKey = () => 'sw-canopy2';
     return (sheet = SW.cloudShade.add(m));
   };
-  /* swTops: slope (rg), height (b) and tree number (a) of the treetops at a place; two turned copies of the picture take turns, so that its
-     repeat never shows. swLeafy: the colour of woods, from the world's own colour c for them. */
+  /* The woods from above, for the sheet and the far ground. From high up any picture that is laid out in a grid shows as a weave, so nothing here
+     repeats:
+     swSoft: soft patches, 0..1, about 1 across, worked out from the place itself.
+     swTops: slope (rg), height (b) and tree number (a) of the treetops at a place p (m; px, py: its change from pixel to pixel). The picture is
+       cut into triangles of about 60 m, each with a piece of it from somewhere else, turned another way; the higher treetop wins at the seams.
+     swLeafy: the colour of woods, from the world's own colour c for them. */
   X.CANOPY_GLSL = `
-vec4 swTops(vec2 p) { vec2 q = p / 108.0; float k = smoothstep(0.47, 0.53, texture2D(tGround, p / 700.0).a);
-  vec4 a = texture2D(tCanopy, q), b = texture2D(tCanopy, vec2(q.y, -q.x) * 0.87 + 0.31); a.rg = (a.rg - 0.5) * 2.0; b.rg = (b.rg - 0.5) * 2.0; b.rg = vec2(-b.g, b.r); return mix(a, b, k); }
-vec3 swLeafy(vec3 c, vec4 t) { float l = dot(c, vec3(0.25, 0.65, 0.1)); vec3 g = mix(c, l * vec3(0.9, 1.22, 0.46), 0.88) * 0.43;
-  g *= mix(vec3(0.66, 0.76, 0.9), vec3(1.42, 1.22, 0.96), t.a); return g * (0.22 + 1.15 * smoothstep(0.0, 0.8, t.b)); }
+float swH1(vec2 i) { vec3 q = fract(i.xyx * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float swVn(vec2 x) { vec2 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(swH1(i), swH1(i + vec2(1.0, 0.0)), f.x), mix(swH1(i + vec2(0.0, 1.0)), swH1(i + 1.0), f.x), f.y); }
+float swSoft(vec2 p) { return smoothstep(0.18, 0.82, 0.55 * swVn(p) + 0.3 * swVn(mat2(0.8, 0.6, -0.6, 0.8) * p * 2.17 + 31.7) + 0.15 * swVn(mat2(0.28, 0.96, -0.96, 0.28) * p * 4.6 + 7.3)); }
+vec4 swPiece(vec2 q, vec2 c, vec2 dx, vec2 dy) { float a = swH1(c) * 6.2832, k = cos(a), s = sin(a); mat2 R = mat2(k, s, -s, k);
+  vec4 t = textureGrad(tCanopy, R * q + vec2(swH1(c + 17.3), swH1(c + 41.9)), R * dx, R * dy); t.rg = (t.rg * 2.0 - 1.0) * R; return t; }
+vec4 swTops(vec2 p, vec2 px, vec2 py) {
+  vec2 q = p / 108.0, dx = px / 108.0, dy = py / 108.0, g = vec2(q.x - 0.57735 * q.y, 1.1547 * q.y) * 1.8, i = floor(g), f = g - i, a, b, c;
+  float z = 1.0 - f.x - f.y; vec3 w;
+  if (z > 0.0) { w = vec3(z, f.y, f.x); a = i; b = i + vec2(0.0, 1.0); c = i + vec2(1.0, 0.0); }
+  else { w = vec3(-z, 1.0 - f.y, 1.0 - f.x); a = i + 1.0; b = i + vec2(1.0, 0.0); c = i + vec2(0.0, 1.0); }
+  w = max(w - 0.1, 0.0);
+  vec4 sum = vec4(0.0), t; float n = 0.0, k;
+  if (w.x > 0.0) { t = swPiece(q, a, dx, dy); k = w.x * (0.35 + t.b); k *= k; k *= k; k *= k; sum += t * k; n += k; }
+  if (w.y > 0.0) { t = swPiece(q, b, dx, dy); k = w.y * (0.35 + t.b); k *= k; k *= k; k *= k; sum += t * k; n += k; }
+  if (w.z > 0.0) { t = swPiece(q, c, dx, dy); k = w.z * (0.35 + t.b); k *= k; k *= k; k *= k; sum += t * k; n += k; }
+  return sum / max(n, 1e-12); }
+vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); vec3 g = mix(c, l * vec3(0.72, 1.2, 0.46), 0.88) * ${WOODS.toFixed(3)};
+  g *= mix(vec3(0.8, 0.86, 0.95), vec3(1.22, 1.13, 1.0), swSoft(p / 620.0)) * (0.84 + 0.32 * swSoft(p.yx / 170.0)); // stands of other trees
+  g *= mix(vec3(0.5, 0.62, 0.78), vec3(1.75, 1.42, 1.02), t.a * t.a * 0.6 + t.a * 0.35); return g * (0.22 + 1.15 * smoothstep(0.0, 0.8, t.b)); }
 `;
 
   // The shadow picture draws simpler shapes: leafy ones with fewer cards in the patches you are in, solid lumps past them.
@@ -613,7 +641,16 @@ vec3 swLeafy(vec3 c, vec4 t) { float l = dot(c, vec3(0.25, 0.65, 0.1)); vec3 g =
       if (!group) return;
       group.visible = true;
       frustum.setFromProjectionMatrix(pv.multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse));
-      if (woods) woods.update(x, z, y - E.sampleH(x, z) < 1400);
+      if (woods) {
+        // The higher over the woods, the smaller the circle of single treetops. Over the woods: over the highest ground round here.
+        let top = E.sampleH(x, z);
+        for (let i = 0; i < 12; i++) {
+          const r = i % 2 ? REACH * 0.9 : REACH * 0.45;
+          top = Math.max(top, E.sampleH(x + r * Math.cos(i * 0.5236), z + r * Math.sin(i * 0.5236)));
+        }
+        const up = Math.max(0, y - top - 40);
+        woods.update(x, z, up < REACH ? Math.sqrt(REACH * REACH - up * up) : 0);
+      }
       for (const f of far) {
         const d = Math.hypot(f.p.x - x, f.p.z - z) - f.p.rad,
           near = d < LOD[1] + 60;

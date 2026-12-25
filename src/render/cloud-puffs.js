@@ -224,7 +224,12 @@ void main() {
     vec3 fib = texture2D(tFibre, q * 0.5).rgb;
     p = clamp(p + (fib.rb - 0.5) * (vGround.z > 0.5 && vGround.z < 1.5 ? 0.07 : 0.2), -0.496, 0.496);
   #endif
-  vec4 shape = texture2D(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5));
+  #ifdef ULTRA
+    // (a softer copy of the shape, or its outline looks cut out with scissors against the volumetric clouds; wisps the softest)
+    vec4 shape = texture2D(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5), vGround.z > 0.5 ? 2.2 : 1.6);
+  #else
+    vec4 shape = texture2D(tShape, (vTile + p + 0.5) * vec2(0.25, 0.5));
+  #endif
   float thick = shape.r, light = vLook.y;
   #ifdef FINE
     float tear = mix(fib.r, 1.0 - fib.g, vGround.z > 0.5 ? 0.3 : 0.35);
@@ -233,7 +238,11 @@ void main() {
       tear = mix(tear, 0.62 * tear + 0.38 * (0.5 * fine.b + 0.5 * (1.0 - fine.g)), vFar.x);
     }
     float fluff = (tear - 0.42) * 2.2;
-    thick -= (fluff + 0.25) * (1.0 - thick) * (vGround.z > 1.5 ? 0.45 : 0.62);
+    float torn = vGround.z > 1.5 ? 0.45 : 0.62;
+    #ifdef ULTRA
+      if (vGround.z > 0.5 && vGround.z < 1.5) torn = 0.4; // (a wisp torn as hard as on High looks like splinters in the bright picture)
+    #endif
+    thick -= (fluff + 0.25) * (1.0 - thick) * torn;
     vec3 n = vec3(shape.gb * 2.0 - 1.0, 0.0);
     n.z = sqrt(max(0.0, 1.0 - dot(n.xy, n.xy)));
     light = light * (0.78 + 0.5 * dot(n, vSun)) - 0.12 * fluff * light;
@@ -243,7 +252,7 @@ void main() {
   if (vGround.x > -1000.0) a *= smoothstep(-6.0, 26.0, vWorld.y - vGround.x); // no hard line where a puff meets the ground
   #ifdef ULTRA
     a *= smoothstep(0.0, 18.0, room);
-    a *= vGround.z > 0.5 ? 0.75 * smoothstep(0.0, 0.7, a) : smoothstep(0.0, 0.35, a); // softer: the bright picture shows thin edges more
+    a *= vGround.z > 0.5 ? 0.62 * smoothstep(0.0, 0.9, a) : smoothstep(0.0, 0.35, a); // softer: the bright picture shows thin edges more
   #endif
   if (a < 0.004) discard;
   light = clamp(light, 0.0, 1.0);

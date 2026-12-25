@@ -29,6 +29,7 @@
   const px = { value: new THREE.Vector2() }, // one pixel of the scene picture
     out = { value: new THREE.Vector2() }; // one pixel of the screen
   X.small = { layer: SMALL, uniforms: { tDepth: D.tDepth, uFar: D.uFar, uPx: px } }; // for render/cloud-puffs.js
+  X.over = { layer: OVER, uniforms: { tDepth: D.tDepth, uFar: D.uFar, uPx: out } }; // for things drawn last, on the screen (dev/dev-tools.js)
   X.scale = 1;
   X.exposure = 0.92;
 

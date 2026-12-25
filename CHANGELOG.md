@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 489: the first round after flying Ultra. The flying is unchanged.
+  - Base tubes: the Litespeed RX has the curved carbon speed bar of a topless race glider, the Sport 3 a slightly bent bar and the Falcon a straight one. On Ultra they have grips, corner fittings and the instrument hanging from the bar. The hands hold the bar where it is, the other pilots' too, and a bar that snaps in a crash breaks along its own curve.
+  - Cloud base (Ultra and High): the undersides roll and hang unevenly, with torn cloud under them on Ultra, and many more wisps hang and drift below. Phones and Low keep the clouds they had.
+  - Far clouds (Ultra) stay in view at cloud base and between the clouds. In Build 488 those more than about 2.5 km away were missing there.
+  - The ground from high up (Ultra): no more repeating pattern in the woods, and no line where the ground turned darker 3 km away. Single trees now fade into the woods by distance, height included, so from cloud base the whole forest is one simpler surface.
+  - DEV > LIFT > Show thermals and Show ridge lift can be seen again on Ultra.
+  - The FPS meter stands at the bottom in the middle, bigger and on a dark background, and its switch is near the top of the DEV screen.
 - DEV, after Build 488 (SOS-192): the rest of the flight screens on small phones. Computers and tablets look as before.
   - HUD SETTINGS: an even dark background instead of words lying on the HUD, the switches in even columns with 44 px to tap, and everything fits without scrolling.
   - Pause: the "Invert pull in" switch is 44 px high to a finger (was 26).

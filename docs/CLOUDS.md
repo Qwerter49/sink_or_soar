@@ -1,17 +1,18 @@
 # Clouds
 
-How the clouds work, what each graphics level draws, what it costs, and which numbers to change. Added with DEV Build 487 (SOS-193); Ultra with Build 488.
+How the clouds work, what each graphics level draws, what it costs, and which numbers to change. Added with DEV Build 487 (SOS-193); Ultra with Build 488; uneven bases and the wisps under each cloud with Build 489.
 
 ## In short
 
 | | PC Ultra | PC High | Phones and PC Low |
 | --- | --- | --- | --- |
 | Cumulus on the thermals | volumetric at every distance (`src/render/ultra/clouds.js`) | close-up look within about 2 km, the simple look beyond | the simple look, as before |
-| Wisps at cloud base | as PC High | many, up to 2.4 km away | a few, up to 1.7 km |
+| Wisps at cloud base | as PC High, with softer edges | many, up to 2.4 km away, and more hanging under each cumulus, up to 2.6 km | a few, up to 1.7 km |
+| The underside of a cumulus | rolls and hangs unevenly, with torn cloud under it | rolls unevenly, close up | flat, as before |
 | Low cloud at Lookout | as PC High | tiny cumulus, shreds on the slopes, thin fog in the valley | a few tiny cumulus and shreds |
 | Inside a cloud | the volumetric cloud itself closes in | the view goes white with distance | the simple puffs, as before |
 
-**Only cumulus at cloud base mean lift.** The wisps, the low cumulus and the fog are there to be looked at: no lift, no bumps, no shadow on the ground, and the other pilots and the birds do not see them. How to tell them apart in the air: lift is under the big clouds with a flat base at 6,000 ft and a shadow (PC). Torn shreds, and anything lower, mean nothing.
+**Only cumulus at cloud base mean lift.** The wisps, the low cumulus and the fog are there to be looked at: no lift, no bumps, no shadow on the ground, and the other pilots and the birds do not see them. How to tell them apart in the air: lift is under the big clouds with their base at about 6,000 ft and a shadow (PC). On a computer the base looks uneven, but lift still ends at one height. Torn shreds, and anything lower, mean nothing.
 
 ## The parts
 
@@ -19,16 +20,17 @@ How the clouds work, what each graphics level draws, what it costs, and which nu
 2. **The distant look** (`mergePuffs` in `src/world/engine-world.js`). The billboards of a cloud are drawn in one go, in one flat white, without light or shade.
 3. **Shadows on the ground** (`src/render/cloud-shade.js`), PC only: they cost phones about 13% of a frame.
 4. **What is drawn near the camera** (`src/world/cloud-detail.js`). Decides, every frame, which small puffs, wisps, low clouds and fog are there. Nothing is stored: each small cloud belongs to a square of the map and a turn of that square's clock, and both together give its place, size and shape. It takes no random numbers from the thermals, so the lift is laid out as before. (three.js draws an id from `Math.random` for every object it makes, so a play-test with a fixed seed gets other gusts with the clouds than without.)
-5. **How it is drawn** (`src/render/cloud-puffs.js`). One mesh with up to 2,600 billboards, sorted from far to near, in one draw. Each has a shape (a round billow or a torn wisp), fibres that tear its edge, and its own sunlight.
+5. **How it is drawn** (`src/render/cloud-puffs.js`). One mesh with up to 3,600 billboards, sorted from far to near, in one draw. Each has a shape (a round billow or a torn wisp), fibres that tear its edge, and its own sunlight.
 
 Close to the camera (1.7 to 2.4 km) the distant look of a puff fades out as the close-up one fades in, so a cloud never changes at once.
 
-**On Ultra** the volumetric clouds take the place of parts 2, 3 and the close-up cumulus, and no white-out is needed. The small clouds are drawn after them, by `post.js`, into the same bright picture: with Ultra's haze, darker in the shadow of a cumulus, softened where they meet the ground, and hidden behind a volumetric cloud that stands in front (`HIDE_GLSL` in `src/render/ultra/clouds.js`).
+**On Ultra** the volumetric clouds take the place of parts 2, 3 and the close-up cumulus, and no white-out is needed. The small clouds are drawn after them, by `post.js`, into the same bright picture: with Ultra's haze, a softer outline, darker in the shadow of a cumulus, softened where they meet the ground, and hidden behind a volumetric cloud that stands in front (`HIDE_GLSL` in `src/render/ultra/clouds.js`). The volumetric clouds are drawn by walking along each line of sight. A small map of how far it is to the nearest cloud lets the walk cross clear air in long strides, so that clouds up to about 15 km away also show while you fly just under base or between the clouds.
 
 ## What it is modelled on
 
 - **How often there is fog:** Chattanooga's airport, across the mountain in the next valley, had heavy fog on 33 days a year on average: 5.8 in October, 3 to 4 in each of September, November, December and January, and 1.5 in April ([NOAA annual summary, 1997](https://s3.ca-central-1.amazonaws.com/climate-mirror/ftp.ncdc.noaa.gov/pub/data/lcd/annual/1997/1997CHA.pdf)).
 - **Valley fog:** on clear nights cold air drains off the mountains and collects in the valley, and the fog is thickest around sunrise, with the mountain tops standing above it ([National Weather Service](https://www.weather.gov/safety/fog-mountain-valley)). After sunrise it breaks up from below and seems to lift ([University of British Columbia](https://www.eoas.ubc.ca/courses/atsc113/snow/met_concepts/06-met_concepts/06d-valley-cloud-fog/)).
+- **Uneven bases:** the waves of the underside (about 400 and 140 m long on PC High) stand still in the air and the cloud drifts through them, so the base keeps changing. This is a look, not a model of the air.
 - **Wisps:** the small torn clouds called fractus or scud have no clear base and change quickly; ragged tufts also rise from forests after rain ([Wikipedia](https://en.wikipedia.org/wiki/Fractus_cloud)).
 - **Fog on the mountain itself:** in the battle of November 1863 fog lay on the slopes of Lookout Mountain all day, thickest on the bench below the cliffs ([Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Lookout_Mountain)).
 - **Cloud base:** pilots flying from Lookout wrote of bases at 8,300 ft ([2015](https://lucasridley.com/2015/05/04/first-repeat-of-record-hang-gliding-flight/)) and over 8,000 ft ([undated, posted in 2015](https://thelistservearchive.com/2015/05/31/getting-high/)) on very good days. The game keeps its 6,000 ft.
@@ -65,6 +67,8 @@ A graphics chip pays for clouds by the layer: every puff that covers a pixel is 
 
 On Ultra (GTX 980 Ti, 1600 x 900, low cloud on lots, 800 to 900 puffs) the small clouds add up to about 1.6 ms to a frame, up to 0.5 of it on the graphics card.
 
+The table is from Build 487. With the wisps under the clouds (Build 489) PC High draws up to about 2,650 puffs in the fullest views, instead of 1,700. Beside a cloud at base on the same computer (1600 x 900, low cloud on lots, six clouds) a whole frame took 8.9 ms on High and 10.8 on Ultra, against 8.2 and 10.7 with Build 488. The clouds of the runs were not the same ones, so differences under a millisecond mean little.
+
 **Not measured: frame rates.** Those need real devices ([PERFORMANCE.md](PERFORMANCE.md)). To protect slow computers, the full version thins itself out: after 2.5 s under 28 frames a second with a lot of cloud in view it drops to 60% of the detail, then 36%, down to 20%, and stays there for that visit (`guard` in `cloud-detail.js`).
 
 ## Looking at it
@@ -77,6 +81,9 @@ On Ultra (GTX 980 Ti, 1600 x 900, low cloud on lots, 800 to 900 puffs) the small
 
 | To get | Change | Where |
 | --- | --- | --- |
+| More or fewer wisps under each cumulus | `chance`, `range` (m) and `puffs` of `under` in `LEVELS.full` | `cloud-detail.js` |
+| A flatter or rougher base on PC High | `ROLL` (m) | `cloud-detail.js` |
+| A flatter or rougher base on Ultra | `SAG` (m), and `TATTERS` for the torn cloud under it | `src/render/ultra/clouds.js` |
 | More or fewer wisps, low cumulus, shreds, fog | `chance` (0 to 1) and `cell` (m: smaller squares hold more) in `LEVELS` | `cloud-detail.js` |
 | Foggier or clearer days | `LOW_DAYS` | `cloud-detail.js` |
 | Where low cloud can be | `lowCloud` of the site | `lookout.js` |

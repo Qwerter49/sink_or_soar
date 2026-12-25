@@ -4,7 +4,7 @@ Target for pilot builds: **30 fps or better** at Lookout on a mid-range laptop a
 
 ## How to measure
 
-1. Turn on dev mode (tap the title 5 times), open DEV, tick **FPS meter**. A small readout shows in the top left: the average fps and the 1% low (the fps of the slowest 1% of frames) over the last 5 seconds.
+1. Turn on dev mode (tap the title 5 times), open DEV, tick **FPS meter**. A small readout shows at the bottom of the screen, in the middle: the average fps and the 1% low (the fps of the slowest 1% of frames) over the last 5 seconds.
 2. Lookout Mountain, Free flight, Falcon 4, Medium wind, default graphics for the device (full on PC, phone profile on phones).
 3. Launch, fly the ridge to the right for 60 s, then turn back over launch. Read the meter every ~15 s; note the lowest average and the lowest 1% low.
 4. Repeat once with 5x sim speed on for 20 s (the heaviest case).

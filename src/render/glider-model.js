@@ -88,7 +88,10 @@ const UPRIGHT_DROP = 0.2, // m: how much lower the upright pilot hangs (8 in)
 FIGURE.name = 'figure';
 let hangDrop = 0; // m: the drop right now (0 prone .. UPRIGHT_DROP upright)
 const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], ph: 0, lastT: 0, lp: new V3(), on: 0, lift: 0, liftS: 0 }; // your pilot's legs (poseLegs)
-const FRAME = {}; // the control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR
+/* The control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR.
+   grip: how far the hands' place on a curved base tube is from the straight line between the corners (m, in the glider's frame), gripTurn: how
+   the bar is turned there on the right (rad); both from src/render/base-tube.js, 0 for a straight bar. */
+const FRAME = { grip: new V3(), gripTurn: 0 };
 // Helmet cam: you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay (updatePilot).
 function setPilotSelfVisible(v) {
   body.visible = v;
@@ -151,6 +154,7 @@ function helmetEyeLocal(out) {
   FRAME.dl = rod(A, BL, 0.045, carbon);
   FRAME.dr = rod(A, BR, 0.045, carbon);
   FRAME.base = rod(BL, BR, 0.04, carbon);
+  FRAME.base.name = 'bar'; // (found by name in the rival copies: SW.rivals.styleModels below)
   Object.assign(FRAME, { A, BL, BR, mat: carbon });
   rig.add(FRAME.dl, FRAME.dr, FRAME.base, strap);
   // Bracing wires: one line from `from` to each point of `to`.
@@ -368,7 +372,9 @@ function poseArm(a, b, drop, pz, eyeK) {
     .add(b.position);
   if (eyeK > 0) _sh.lerp(_ad.set(_eye.x + a.sd * 0.22, _eye.y - 0.28, _eye.z + 0.14), eyeK);
   const dn = lerp(0.52, 1, pz);
-  _hd.set(a.sd * lerp(0.75 * dn, 0.42, pz) * rig.scale.x, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * rig.scale.z);
+  _hd
+    .set(a.sd * lerp(0.75 * dn, 0.42, pz) * rig.scale.x, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * rig.scale.z)
+    .addScaledVector(FRAME.grip, pz);
   _ad.subVectors(_hd, _sh);
   a.arm.position.copy(_sh).addScaledVector(_ad, 0.5);
   a.arm.scale.set(1, _ad.length(), 1);
@@ -520,14 +526,21 @@ function poseRivalPilot(m, up, pitch, sp, dt) {
 }
 SW.rivals.posePilot = poseRivalPilot;
 SW.rivals.init(scene, makeRival);
-/* The other pilots' gliders look like the one you fly: the same size (rig scale) and the kingpost on the Falcon and Sport 3. Their copies
+/* The other pilots' gliders look like the one you fly: the same size (rig scale), the same base tube, and the kingpost on the Falcon and Sport 3. Their copies
    were made when this file loaded, before a glider was picked, so they are matched again every time a flight is set up (SW.rivals.reset
    calls this). Looks only: how they fly comes from the glider numbers in SW.rivals.reset. */
 SW.rivals.styleModels = () => {
   for (const r of SW.rivals.list) {
     const rr = r.mesh.getObjectByName('rig'),
-      kk = r.mesh.getObjectByName('kingpost');
+      kk = r.mesh.getObjectByName('kingpost'),
+      bar = r.mesh.getObjectByName('bar');
     if (rr) rr.scale.copy(rig.scale);
+    if (bar) {
+      bar.geometry = SW.baseTube ? SW.baseTube.geo : FRAME.base.geometry;
+      bar.position.copy(FRAME.base.position);
+      bar.quaternion.copy(FRAME.base.quaternion);
+    }
+    r.mesh.userData.pilot.key = ''; // (their hands: posed again, on this glider's bar)
     if (kk) kk.visible = FRAME.king.visible;
   }
 };

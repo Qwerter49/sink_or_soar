@@ -408,6 +408,29 @@ const lvMat = new THREE.ShaderMaterial({
   fragmentShader:
     'varying vec3 vC; varying float vA;\n#include <logdepthbuf_pars_fragment>\nvoid main(){\n#include <logdepthbuf_fragment>\nvec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(vC, vA * (1.0 - r * r)); }'
 });
+/* Ultra lights the scene in high dynamic range and lays its clouds over the finished picture: there the dots would come out pale and vanish
+   behind any cloud. So on Ultra they are drawn last, with its labels, in the same colours as on High (SW.ultra.over, render/ultra/post.js), and
+   find out themselves whether the ground, a tree or a glider stands in front of them. Clouds do not hide them. */
+const LV_PLAIN = { vert: lvMat.vertexShader, frag: lvMat.fragmentShader };
+let lvUltra = false;
+function lvSetUltra(on) {
+  lvUltra = on;
+  if (on) Object.assign(lvMat.uniforms, SW.ultra.over.uniforms);
+  lvMat.vertexShader = on
+    ? LV_PLAIN.vert
+        .replace('void main(){', 'varying float vZ;\nvoid main(){')
+        .replace('gl_Position = projectionMatrix * mv;', 'gl_Position = projectionMatrix * mv; vZ = -mv.z;')
+    : LV_PLAIN.vert;
+  lvMat.fragmentShader = on
+    ? LV_PLAIN.frag.replace(
+        'void main(){',
+        'uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx; varying float vZ;\nvoid main(){\nif (vZ > pow(uFar + 1.0, texture2D(tDepth, gl_FragCoord.xy * uPx).r) - 1.0) discard;'
+      )
+    : LV_PLAIN.frag;
+  lvMat.depthTest = !on;
+  lvMat.needsUpdate = true;
+  lvPts.layers.set(on ? SW.ultra.over.layer : 0);
+}
 const lvPts = new THREE.Points(lvGeo, lvMat);
 lvPts.frustumCulled = false;
 lvPts.visible = false;
@@ -453,6 +476,8 @@ function updateLiftViewer(dt) {
     lvOn = false;
     return;
   }
+  const ultra = !!(SW.ultra && SW.ultra.on);
+  if (ultra !== lvUltra) lvSetUltra(ultra);
   if (!lvOn) {
     for (let i = 0; i < LV_N; i++) lvSpawn(i);
     lvOn = true;

@@ -60,9 +60,12 @@ const CRASH = (() => {
 
   /* ---------- breaking tubes ---------- */
   // Hide the tube and put two halves in its place, each hinged at its own end and kinked toward bend: the snap animates in updateParts.
+  // The base tube breaks along its own curve (src/render/base-tube.js), the others are straight rods of radius r.
   function snap(tube, P, Qp, r, bend, angA, angB) {
     tube.visible = false;
-    const M = new V3().copy(P).lerp(Qp, 0.38 + Math.random() * 0.24);
+    const curved = tube === FRAME.base && SW.baseTube,
+      at = 0.38 + Math.random() * 0.24, // where it breaks, 0 .. 1 of the way from P to Qp
+      M = curved ? curved.point(2 * at - 1, new V3()) : new V3().copy(P).lerp(Qp, at);
     for (const [end, ang] of [
       [P, angA],
       [Qp, angB]
@@ -70,7 +73,11 @@ const CRASH = (() => {
       const piv = new THREE.Group(),
         d = new V3().subVectors(M, end);
       piv.position.copy(end);
-      piv.add(rod(new V3(), d, r, FRAME.mat));
+      if (curved) {
+        const half = end === P ? curved.piece(-1, 2 * at - 1) : curved.piece(2 * at - 1, 1);
+        half.position.copy(end).negate(); // (its shape is in the rig's frame, the hinge stands at the corner)
+        piv.add(half);
+      } else piv.add(rod(new V3(), d, r, FRAME.mat));
       const ax = new V3().crossVectors(d.normalize(), bend).normalize();
       rig.add(piv);
       C.pieces.push({ piv, ax, ang });

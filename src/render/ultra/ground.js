@@ -1,7 +1,8 @@
 /* Ultra graphics: the ground.
    X.groundMaterial() draws every piece of terrain (the near grid and the streamed tiles). The world still says what is where, through its
    vertex colours; the material reads them as grass, woods, rock or bare earth, gives each its natural colour, and adds what a colour cannot
-   say: turf, stone and soil with relief close to you, patches and dry spots farther away, treetops on far woods.
+   say: turf, stone and soil with relief close to you, patches and dry spots farther away, treetops on far woods. The pictures with a grid
+   (turf, stone) are only for close by: farther off they would show as a weave, so there everything comes from patterns that never repeat.
    Grass stands up out of the turf within GRASS_REACH of the camera, not on mown ground. Everything the world built (buildings, ramp, roads,
    cliffs) gets its Ultra material here too (surface.js).
    To change: X.NATURAL_GLSL in surface.js with naturalJS here (colours), GRASS_REACH (m), GRASS_STEP (m between tufts).
@@ -25,7 +26,8 @@
     return { green, col: [l * lerp(0.33, 0.48, dry), l * lerp(0.45, 0.47, dry), l * lerp(0.16, 0.22, dry)] };
   }
 
-  const mats = [];
+  const mats = [],
+    woodsK = { value: 1 }; // the worlds darken the woods of the streamed tiles for the plain look (canopyFarK, world/engine-world.js); this undoes it
   // far: for tiles more than FAR_TILE m away (a faster way to work out depth: X.quickDepth)
   X.FAR_TILE = 900;
   X.groundMaterial = far => {
@@ -37,7 +39,8 @@
       Object.assign(sh.uniforms, {
         tGround: { value: X.tex.ground },
         tGroundN: { value: X.tex.groundN },
-        tCanopy: { value: X.tex.canopy }
+        tCanopy: { value: X.tex.canopy },
+        uWoodsK: woodsK
       });
       sh.vertexShader =
         'varying vec3 vGPos; varying vec3 vGNor;\n' +
@@ -46,7 +49,7 @@
           '#include <project_vertex>\n  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNor = mat3(modelMatrix) * objectNormal;'
         );
       sh.fragmentShader =
-        'varying vec3 vGPos; varying vec3 vGNor; uniform sampler2D tGround; uniform sampler2D tGroundN; uniform sampler2D tCanopy;\n' +
+        'varying vec3 vGPos; varying vec3 vGNor; uniform sampler2D tGround; uniform sampler2D tGroundN; uniform sampler2D tCanopy; uniform float uWoodsK;\n' +
         X.NATURAL_GLSL +
         X.CANOPY_GLSL +
         `
@@ -61,39 +64,40 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
           .replace(
             '#include <color_fragment>',
             `vec3 gn = normalize(vGNor), swTilt = vec3(0.0); float gd = length(vGPos - cameraPosition);
-  float mid = texture2D(tGround, vGPos.xz / 173.0).a, wide = texture2D(tGround, vGPos.xz / 1130.0 + 0.2).a, green = swGreen(vColor);
+  vec2 swPx = dFdx(vGPos.xz), swPy = dFdy(vGPos.xz);
+  float mid = swSoft(vGPos.xz / 43.0), wide = swSoft(vGPos.xz / 290.0 + 9.0), green = swGreen(vColor);
   float woods = green * (1.0 - smoothstep(0.15, 0.225, vColor.g));
   float dry = clamp(0.62 * mid + 0.5 * wide - 0.18, 0.0, 1.0);
   vec3 base = swNatural(vColor, green, dry);
-  float n1 = 1.0 - smoothstep(12.0, 75.0, gd), n2 = 1.0 - smoothstep(60.0, 520.0, gd);
+  float n1 = 1.0 - smoothstep(12.0, 75.0, gd), n2 = 1.0 - smoothstep(60.0, 520.0, gd), n3 = 1.0 - smoothstep(350.0, 1300.0, gd);
   float steep = smoothstep(0.84, 0.66, gn.y), stone = max(steep, (1.0 - green) * 0.35);
   if (steep < 1.0) { // turf and earth
     vec4 a = texture2D(tGround, vGPos.xz / 3.1), b = texture2D(tGround, vGPos.zx / 13.7 + 0.3);
     float h = mix(mix(a.b, a.r, green), mix(b.b, b.r, green), 0.45);
     float hk = mix(0.42, h, max(n1, n2 * 0.75));
     base *= mix(vec3(1.0), vec3(0.42 + 1.36 * hk) * mix(vec3(1.0), vec3(1.12, 1.0, 0.86), (a.a - 0.5) * n1), 1.0 - steep);
-    base *= 0.82 + 0.36 * mix(b.a, mid, 0.5);
+    base *= 0.82 + 0.36 * mix(mid, b.a, 0.5 * n2);
     vec2 s = (texture2D(tGroundN, vGPos.xz / 3.1).rg - 0.5) * n1 + (texture2D(tGroundN, vGPos.zx / 13.7 + 0.3).gr - 0.5) * n2 * 0.7;
     swTilt -= vec3(s.x, 0.0, s.y) * 0.75 * (1.0 - steep);
   }
   if (stone > 0.02) { // stone: beds and cracks, lichen and dark streaks
     vec3 w = pow(abs(gn), vec3(4.0)); w /= w.x + w.y + w.z;
     vec4 a = swRock(vGPos, w, 1.0 / 17.0), b = swRock(vGPos, w, 1.0 / 3.7);
-    float h = mix(a.x, b.x, 0.4 * n2);
+    float h = mix(mix(0.42, a.x, max(n3, 0.35 * steep)), b.x, 0.4 * n2);
     vec3 r = mix(base, dot(base, vec3(0.333)) * vec3(1.06, 1.0, 0.9), 0.4) * (0.3 + 1.5 * h);
-    base = mix(base, r, steep); swTilt -= (a.yzw * 1.5 + b.yzw * n2) * stone;
+    base = mix(base, r, steep); swTilt -= (a.yzw * 1.5 * n3 + b.yzw * n2) * stone;
   }
   if (woods > 0.01) { // far woods: treetops, and under them close by the shade of the forest floor
-    vec4 t = swTops(vGPos.xz); float nearK = 1.0 - smoothstep(450.0, 640.0, gd);
-    base = mix(base, mix(swLeafy(vColor * 1.45, t), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
-    swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.5, -t.g * 0.6) * (1.0 - nearK), woods);
+    vec4 t = swTops(vGPos.xz, swPx, swPy); float l = dot(vColor, vec3(0.25, 0.65, 0.1)), nearK = 1.0 - smoothstep(450.0, 640.0, gd);
+    base = mix(base, mix(swLeafy(vColor * min(uWoodsK, 0.13 / max(l, 0.001)) * (0.84 + 0.32 * swSoft(vGPos.xz / 88.0)), t, vGPos.xz), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
+    swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.75, -t.g * 0.6) * (1.0 - nearK), woods);
   }
   diffuseColor.rgb = base;`
           )
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * swTilt);');
       if (far) X.quickDepth(sh);
     };
-    mat.customProgramCacheKey = () => 'sw-ground1' + (far ? 'f' : '');
+    mat.customProgramCacheKey = () => 'sw-ground2' + (far ? 'f' : '');
     return SW.cloudShade.add(mat);
   };
 
@@ -209,10 +213,12 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     count = g.children.length;
   }
   let count = 0;
+  const readWorld = () => (woodsK.value = E.world.canopy ? 1 / (E.world.canopyFarK || 0.62) : 1);
   X.grassLook = () => look; // for tests/playtest/gfx-rig.js
   X.parts.push({
     set(on) {
       if (on && E.world) {
+        readWorld();
         dressWorld();
         growGrass();
       } else {
@@ -223,6 +229,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     world() {
       if (!X.on) return;
       X.undress(worn);
+      readWorld();
       dressWorld();
       growGrass();
     },

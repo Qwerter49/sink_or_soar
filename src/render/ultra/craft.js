@@ -3,10 +3,12 @@
    better shapes (each in the old part's own frame, so every pose fits) and materials, and adds what was missing:
      - the sail: a wing with an upper and a lower skin, ribs and a scalloped back edge, its picture drawn finer with seams and stitching.
        In a crash the game folds its own sail; that one is shown then.
-     - the frame: slim streamlined uprights, a round bar with grips, the keel, a nose cone, and a flight instrument on the bar.
+     - the frame: slim streamlined uprights, the keel, a nose cone, and each glider's own base tube along the line render/base-tube.js gives
+       it (BARS): a carbon speed bar shaped like a wing on the Litespeed RX, alloy tubes on the others, with grips, corner fittings and a
+       flight instrument.
      - the pilot: a racing harness, shoulders, a helmet with a visor that faces where the pilot looks, arms with elbows, gloves, boots.
-   To change: RIBS, THICK (the wing's shape), the tables of rings in harness() and helmet() (m).
-   Uses: render/ultra/core.js, surface.js, render/glider-model.js, modes/rivals.js, util/util.js, THREE.
+   To change: RIBS, THICK (the wing's shape), BARS (the base tubes), the tables of rings TORSO and TAIL, helmet() (m).
+   Uses: render/ultra/core.js, surface.js, render/glider-model.js, base-tube.js, modes/rivals.js, util/util.js, THREE.
    Used by: nothing else (it registers itself with core.js).
 */
 (function () {
@@ -312,12 +314,7 @@
         return g.applyMatrix4(mesh.matrix.clone().invert()); // from the figure's frame to the part's own
       };
     const bars = {
-      up: () => new THREE.CylinderGeometry(1, 1, 1, 16).scale(0.015, FRAME.A.distanceTo(FRAME.BL), 0.029),
-      bar: () => {
-        const L = FRAME.BL.distanceTo(FRAME.BR),
-          grip = x => new THREE.CylinderGeometry(0.021, 0.021, L * 0.26, 16).translate(0, x, 0);
-        return join([new THREE.CylinderGeometry(0.0165, 0.0165, L, 16), grip(-0.42), grip(0.42)]);
-      }
+      up: () => new THREE.CylinderGeometry(1, 1, 1, 16).scale(0.015, FRAME.A.distanceTo(FRAME.BL), 0.029)
     };
     parts = {
       wing: wing(half),
@@ -349,7 +346,6 @@
         [head, H.shell],
         [FRAME.dl, bars.up()],
         [FRAME.dr, bars.up()],
-        [FRAME.base, bars.bar()],
         [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8).translate(0, -0.625, 0)]
       ],
       visor: H.visor,
@@ -385,16 +381,112 @@
         ball(0, -0.055, 1.32, 0.024, 0.024, 0.03),
         ball(0, -0.05, -0.55, 0.035, 0.045, 0.06)
       ]),
-      nose: ball(0, -0.01, -2.4, 0.17, 0.05, 0.13),
-      vario: join([
-        new THREE.BoxGeometry(0.085, 0.12, 0.022).rotateX(-0.75).translate(0.5, -1.74, -1.075),
-        ball(0.5, -1.785, -1.05, 0.016, 0.02, 0.02)
-      ]),
-      screen: new THREE.PlaneGeometry(0.068, 0.085).rotateX(-0.75).translate(0.5, -1.7315, -1.0645)
+      nose: ball(0, -0.01, -2.4, 0.17, 0.05, 0.13)
     };
     for (const l of LEGS.l) parts.swaps.push([l.th, parts.thigh], [l.sh, parts.shin], [l.so, parts.boot]);
     for (const a of arms) parts.swaps.push([a.arm, parts.none], [a.hand, parts.none]);
     return parts;
+  }
+
+  /* ---------- The base tube ----------
+     half: half its depth and half its height (m); grip: where the grips are (t, as in render/base-tube.js), gripHalf: their half depth and
+     height; carbon: woven carbon instead of alloy. The hands hold the bar at t = 0.56. */
+  const BARS = {
+      falcon: { half: [0.0145, 0.0145], grip: [0.2, 0.82], gripHalf: [0.021, 0.021] },
+      sport: { half: [0.0145, 0.0145], grip: [0.34, 0.76], gripHalf: [0.0185, 0.0185] },
+      rx: { half: [0.032, 0.0125], grip: [0.38, 0.74], gripHalf: [0.0345, 0.0165], carbon: true }
+    },
+    VARIO = 0.86; // t of the instrument
+  const barSets = {}; // glider -> its shapes
+  function barSet() {
+    const T = SW.baseTube,
+      key = BARS[T.key] ? T.key : 'falcon';
+    if (barSets[key]) return barSets[key];
+    const B = BARS[key],
+      // carbon: round in front, thin at the back, and narrower toward the corner fittings
+      tube = (t, a, o) => {
+        const s = Math.abs(t),
+          c = Math.cos(a),
+          k = B.carbon ? 1 - 0.36 * smooth(0.76, 0.96, s) : 1;
+        o[0] = B.half[0] * k * c;
+        o[1] = B.half[1] * Math.sin(a) * (B.carbon ? 1 + 0.42 * c * k : 1);
+      },
+      // a sleeve: half depth and height, a little fuller in its middle
+      sleeve =
+        (h, t0, t1, full = 0) =>
+        (t, a, o) => {
+          const q = (t - t0) / (t1 - t0),
+            k = 1 + full * 4 * q * (1 - q);
+          o[0] = h[0] * k * Math.cos(a);
+          o[1] = h[1] * k * Math.sin(a);
+        },
+      both = f => [f(-1), f(1)],
+      on = (h, t0, t1, full, steps = 2, seg = 20) =>
+        both(sd => T.sweep(Math.min(sd * t0, sd * t1), Math.max(sd * t0, sd * t1), sleeve(h, sd * t0, sd * t1, full), steps, seg)),
+      [g0, g1] = B.grip,
+      ring = [B.gripHalf[0] + 0.0012, B.gripHalf[1] + 0.0012],
+      end = B.carbon ? [0.0235, 0.0175] : [0.018, 0.018],
+      at = T.point(VARIO, new Vec()),
+      spot = g => g.translate(at.x, at.y, at.z);
+    // the corners: a sleeve on the bar, one up the upright, the knuckle between them and its bolt
+    const corner = sd => {
+      const C = sd < 0 ? FRAME.BL : FRAME.BR,
+        up = new Vec().subVectors(FRAME.A, C).normalize(),
+        q = new THREE.Quaternion().setFromUnitVectors(new Vec(0, 1, 0), up),
+        put = (g, d) => g.applyMatrix4(new THREE.Matrix4().compose(C.clone().addScaledVector(up, d), q, new Vec(1, 1, 1)));
+      return [
+        put(new THREE.CylinderGeometry(1, 1, 0.1, 20).scale(0.0185, 1, 0.034), 0.05),
+        ball(C.x, C.y, C.z, 0.024, 0.02, 0.034),
+        new THREE.CylinderGeometry(0.008, 0.008, 0.078, 10).rotateX(Math.PI / 2).translate(C.x, C.y, C.z)
+      ];
+    };
+    return (barSets[key] = {
+      section: tube,
+      tube: T.sweep(-1, 1, tube, 48, 24),
+      made: X.surface(B.carbon ? M.carbon : M.tube, B.carbon ? 'shell' : 'metal'),
+      grip: join(on(B.gripHalf, g0, g1, 0.05, 10)),
+      trim: join([...on(ring, g0 - 0.008, g0, 0), ...on(ring, g1, g1 + 0.008, 0), ...on(end, 0.93, 1, 0), ...corner(-1), ...corner(1)]),
+      vario: join([
+        spot(new THREE.BoxGeometry(0.085, 0.12, 0.022).rotateX(-0.75).translate(0, 0.06, -0.025)),
+        spot(ball(0, 0.012, 0, 0.018, 0.022, 0.03))
+      ]),
+      screen: spot(new THREE.PlaneGeometry(0.068, 0.085).rotateX(-0.75).translate(0, 0.0685, -0.0145))
+    });
+  }
+  // Gives craft C the bar of the glider now flown; every frame, because the game puts its plain one back when the glider changes.
+  function fitBar(C) {
+    const b = barSet();
+    if (C.bar.geometry === b.tube) return;
+    C.bar.geometry = b.tube;
+    C.bar.material = b.made;
+    C.bar.userData.section = b.section; // (for a snapped bar: SW.baseTube.piece)
+    for (const k of ['grip', 'trim', 'vario', 'screen']) C.kit[k].geometry = b[k];
+  }
+
+  // Woven carbon: a 2 x 2 twill, 1 cm to a tile. From farther off than a few metres it is one dark grey.
+  function weave() {
+    const cv = document.createElement('canvas'),
+      N = 64,
+      q = N / 4;
+    cv.width = cv.height = N;
+    const g = cv.getContext('2d');
+    for (let y = 0; y < 4; y++)
+      for (let x = 0; x < 4; x++) {
+        const over = (x + y) % 4 < 2,
+          s = over ? g.createLinearGradient(x * q, 0, (x + 1) * q, 0) : g.createLinearGradient(0, y * q, 0, (y + 1) * q);
+        s.addColorStop(0, over ? '#2b2e34' : '#15171b');
+        s.addColorStop(0.5, over ? '#4a4f58' : '#23262b');
+        s.addColorStop(1, over ? '#2b2e34' : '#15171b');
+        g.fillStyle = s;
+        g.fillRect(x * q, y * q, q, q);
+      }
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(100, 100); // (uv is in metres)
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 8;
+    t.swShared = true;
+    return t;
   }
 
   const mat = (hex, more) => new THREE.MeshLambertMaterial(Object.assign({ color: SW.util.lin(hex) }, more));
@@ -404,6 +496,9 @@
     kit: mat(0x1c1f25),
     visor: mat(0x0b1016),
     alloy: mat(0x8f969e),
+    tube: mat(0xaab0b7),
+    carbon: mat(0xffffff, { map: weave() }),
+    rubber: mat(0x15171a),
     box: mat(0x1a1d22),
     screen: mat(0x9fb39a),
     nose: mat(0xe9ecef)
@@ -445,8 +540,18 @@
     C.fine = add(rg, p.wing, C.plain, 'cloth', true);
     add(rg, p.keel, M.alloy, 'metal', true);
     add(rg, p.nose, M.nose, 'shell');
-    add(rg, p.vario, M.box, 'shell');
-    add(rg, p.screen, M.screen, 'glass');
+    // the base tube; what sits on it hangs from it, so it goes when the bar snaps
+    C.bar = of(FRAME.base);
+    C.undo.push(() => {
+      C.bar.geometry = SW.baseTube.geo;
+      delete C.bar.userData.section;
+    });
+    C.kit = {
+      grip: add(C.bar, p.none, M.rubber, 'fabric', true),
+      trim: add(C.bar, p.none, M.alloy, 'metal'),
+      vario: add(C.bar, p.none, M.box, 'shell'),
+      screen: add(C.bar, p.none, M.screen, 'glass')
+    };
     add(C.fig, p.shoulders, M.suit, 'fabric', true);
     add(C.fig, p.kit, M.kit, 'fabric', true);
     add(hm, p.visor, M.visor, 'glass');
@@ -485,6 +590,7 @@
     m.quaternion.setFromUnitVectors(UP_, aim.multiplyScalar(1 / Math.max(L, 1e-5)));
   }
   function pose(C) {
+    fitBar(C);
     const locked = C.own && sailLocked;
     C.fine.visible = !locked;
     C.sail.visible = locked;
@@ -516,6 +622,7 @@
       between(a.up, elbow, a0);
       between(a.lo, a1, elbow);
       a.fist.position.copy(a1);
+      a.fist.rotation.y = a.sd * FRAME.gripTurn * (1 - u); // along the bar
       a.up.visible = a.lo.visible = a.fist.visible = m.visible;
     }
   }

@@ -84,7 +84,8 @@
         w.sort((a, b) => b - a);
         const k = Math.max(1, Math.round(n / 100)),
           slow = w.slice(0, k).reduce((a, b) => a + b, 0) / k;
-        el.textContent = `${SW.gfxLevelName ? SW.gfxLevelName() + ' · ' : ''}${((1000 * n) / sum).toFixed(0)} FPS · 1% LOW ${(1000 / slow).toFixed(0)} · WORST ${(1000 / w[0]).toFixed(0)}`;
+        el.firstChild.textContent = `${((1000 * n) / sum).toFixed(0)} FPS`;
+        el.lastChild.textContent = `1% LOW ${(1000 / slow).toFixed(0)} · WORST ${(1000 / w[0]).toFixed(0)}${SW.gfxLevelName ? ' · ' + SW.gfxLevelName() : ''}`;
       }
       requestAnimationFrame(tick);
     };
@@ -94,10 +95,10 @@
       if (on && !el) {
         el = document.createElement('div');
         el.id = 'fpsMeter';
-        el.className = 'devOnly';
-        el.style.cssText =
-          'position:fixed;left:6px;top:6px;z-index:99;font:600 11px/1.2 system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.45);padding:2px 6px;border-radius:4px;pointer-events:none';
+        el.className = 'devOnly'; // (its look and place: #fpsMeter in ui/styles.css)
+        el.innerHTML = '<b>-- FPS</b> <span>measuring</span>';
         document.body.appendChild(el);
+        shown = 0;
         ts = [];
         last = 0;
         requestAnimationFrame(tick);

@@ -1,6 +1,6 @@
 /* Cloud detail: what the clouds look like round the camera. Four things, all for the eye only (no lift, no bumps, no shadows):
-     - Cumulus close up: within NEAR metres the worlds' flat cumulus puffs give way to many small sunlit ones, with a flat base and torn edges.
-     - Wisps at cloud base: small shreds that form, stretch and fade a little under and beside the cumulus.
+     - Cumulus close up: within NEAR metres the worlds' flat cumulus puffs give way to many small sunlit ones, with an uneven base and torn edges.
+     - Wisps at cloud base: shreds that form, stretch and fade, some hanging under each cumulus and some in the clear air beside them.
      - Low cloud: tiny cumulus far below cloud base, shreds on the wooded slopes and thin fog in the valley's hollows. Only at a site that asks
        for it (world.lowCloud: Lookout), and more on some flights than on others.
      - The white-out: inside a cloud the view goes white with distance.
@@ -29,9 +29,10 @@
   const LEVELS = {
     full: {
       fine: true,
-      max: 2600, // the most puffs in one frame
+      max: 3600, // the most puffs in one frame (the fullest views need about 2,650; past it the low clouds, added last, would go missing)
       near: [1700, 2400], // cumulus are drawn close-up under the first, as distant ones over the second
-      base: { cell: 400, range: 2400, chance: 0.8, puffs: 4 },
+      base: { cell: 380, range: 2400, chance: 0.8, puffs: 4, len: [90, 380], top: 40, deep: 340 }, // len: m; from `top` m over cloud base to `deep` m lower
+      under: { range: 2600, chance: 0.6, puffs: 3 }, // chance: of each of the two places for a shred under every big puff
       low: { cell: 750, range: 5600, chance: 0.5, puffs: 9 },
       slope: { cell: 260, range: 3600, chance: 1, puffs: 3 },
       fog: { cell: 420, range: 5200, chance: 1 },
@@ -41,7 +42,8 @@
       fine: false,
       max: 160,
       near: null,
-      base: { cell: 600, range: 1700, chance: 0.4, puffs: 2 },
+      base: { cell: 600, range: 1700, chance: 0.4, puffs: 2, len: [80, 340], top: 45, deep: 260 },
+      under: null,
       low: { cell: 1000, range: 3600, chance: 0.3, puffs: 4 },
       slope: { cell: 380, range: 1900, chance: 0.8, puffs: 1 },
       fog: null,
@@ -50,6 +52,7 @@
   };
   LEVELS.ultra = { ...LEVELS.full, near: null, white: false };
   const KIDS = 7, // the most small puffs drawn for each big one of a cumulus
+    ROLL = [40, 15], // m: how far the base of a cumulus rolls up and down, in waves of about 400 and 140 m
     LAYERS = 6.5, // about how many small puffs lie behind each other in the middle of a cumulus: more looks fuller and costs more
     WHITE = { fog: 0.017, color: new THREE.Color(0.83, 0.84, 0.86) }; // inside a cloud: how thick (about 90 m of sight) and its colour, as shown on screen
   // How much low cloud a flight gets, by wind level None .. Very strong: the chance of none and of some; the rest is lots. Wind mixes it away.
@@ -244,8 +247,11 @@
             wide = (j ? 1 : lerp(1.2, 1, smooth(1500, 900, d))) * (count < KIDS ? 1.15 : 1);
           if (!kids[q + 3]) continue;
           const px = e[0] * x + e[8] * z + e[12],
-            py = base + (up + kids[q + 1]) * scale, // (a small cumulus keeps its base at cloud base)
-            pz = e[2] * x + e[10] * z + e[14];
+            pz = e[2] * x + e[10] * z + e[14],
+            // The base is not flat: it rolls. The waves stand still in the air and the cloud drifts through them, so its underside keeps flowing.
+            roll = scale * (ROLL[0] * vnoise(px / 400, pz / 400) + ROLL[1] * vnoise(px / 140, pz / 140)),
+            under = base + roll * smooth(260, 40, up + kids[q + 1]), // (only the low puffs, not the heads)
+            py = under + (up + kids[q + 1]) * scale; // (a small cumulus keeps its base at cloud base)
           layer.put(
             px,
             py,
@@ -257,7 +263,7 @@
             kids[q + 7],
             k * far * (kids[q + 7] ? 0.6 : 0.92),
             kids[q + 8],
-            kids[q + 7] ? -1e4 : base,
+            kids[q + 7] ? -1e4 : under,
             kids[q + 9],
             -1e4,
             0,
@@ -308,7 +314,7 @@
         aside = (q(20 + p) - 0.5) * len * 0.22,
         px = x + dx * along - dz * aside,
         pz = z + dz * along + dx * aside,
-        size = n > 1 ? len * (0.5 + 0.3 * q(30 + p)) : len;
+        size = n > 1 ? len * ((kind === 1 && level.fine ? 0.72 : 0.5) + 0.3 * q(30 + p)) : len; // (wisps overlap well, so that they read as one shred)
       layer.put(
         px,
         y + (q(40 + p) - 0.5) * thick * 0.9 + (ground ? ground.gx * (px - x) + ground.gz * (pz - z) : 0),
@@ -333,7 +339,7 @@
   /* ---------- Wisps at cloud base ---------- */
   function addBaseWisps() {
     const b = E.world.cloudBase,
-      { range, puffs } = level.base;
+      { range, puffs, len: long, top, deep } = level.base;
     if (!b || cam.y < b - 1500) return; // (too small to see from lower down)
     const V = meanWind(b),
       vx = V.x,
@@ -346,10 +352,10 @@
         near = inRange(x, z, range);
       if (near <= 0) return;
       const under = q(6) * q(6), // most of them close to base, a few well under it
-        len = lerp(80, 340, q(7) * q(8)) * (0.8 + 0.4 * life);
+        len = lerp(...long, q(7) * q(8)) * (0.8 + 0.4 * life);
       addShred(
         x,
-        b + 45 - 260 * under,
+        b + top - deep * under,
         z,
         len,
         len * lerp(0.26, 0.5, q(9)),
@@ -362,6 +368,60 @@
         0
       );
     });
+  }
+
+  /* Torn cloud under the cumulus: two places for a shred under every big puff of a cloud, each with a clock of its own. A shred forms, is drawn
+     up toward the base while it stretches, and fades; it travels with its cloud. */
+  function addUnderWisps() {
+    const b = E.world.cloudBase;
+    if (!b || !level.under || cam.y < b - 1500) return;
+    const { range, chance, puffs } = level.under,
+      t = SW.wind ? SW.wind.t : 0,
+      V = meanWind(b),
+      shear = Math.atan2(V.z, V.x),
+      share = chance * lerp(0.4, 1, X.detail);
+    for (const { mat, grp, mesh, at } of E.puffSets) {
+      const strength = mat.opacity;
+      if (strength < 0.15 || !shownAll(grp)) continue;
+      const e = grp.matrixWorld.elements,
+        scale = Math.hypot(e[0], e[1], e[2]),
+        ball = mesh.geometry.boundingSphere;
+      if (Math.hypot(e[12] - cam.x, e[14] - cam.z) > range + (ball ? ball.center.length() + ball.radius : 3000) * scale) continue;
+      for (let i = 0; i < at.length; i += 4) {
+        const bx = e[0] * at[i] + e[8] * at[i + 2] + e[12],
+          bz = e[2] * at[i] + e[10] * at[i + 2] + e[14],
+          near = inRange(bx, bz, range);
+        if (near <= 0) continue;
+        for (let c = 0; c < 2; c++) {
+          const T = 100 + 70 * pick(mesh.id, i + c, 5, 1), // s: how long a shred lasts
+            tt = (t + 5000) / T + pick(mesh.id, i + c, 5, 2),
+            k = Math.floor(tt) * 8 + 5,
+            a = tt - Math.floor(tt),
+            q = n => pick(mesh.id, i + c, k, n);
+          if (q(3) > share) continue;
+          const life = smooth(0, 0.3, a) * smooth(1, 0.65, a),
+            r = at[i + 3] * scale,
+            out = r * 0.95 * Math.sqrt(q(4)),
+            way = q(5) * 6.28,
+            low = q(6) * q(6), // most of them just under the base, a few well below it
+            len = lerp(110, 330, q(7) * q(8)) * (0.75 + 0.5 * a);
+          addShred(
+            bx + out * Math.cos(way),
+            b - lerp(5, 230, low) + 50 * (a - 0.5),
+            bz + out * Math.sin(way),
+            len,
+            len * lerp(0.32, 0.62, q(9)),
+            shear + (q(10) - 0.5) * 1.6,
+            puffs,
+            near * life * strength * lerp(0.55, 0.95, q(12)),
+            lerp(0.5, 0.8, q(13)) + 0.15 * low,
+            q,
+            null,
+            0
+          );
+        }
+      }
+    }
   }
 
   /* ---------- Low cloud ---------- */
@@ -567,6 +627,7 @@
     layer.start();
     const inside = (X.inside = level.near ? addCumulus() : 0);
     addBaseWisps();
+    addUnderWisps();
     addLowCloud();
     X.drawn = layer.count();
     layer.finish(camera, t, E.SUN_DIR, haze, w.fog);
