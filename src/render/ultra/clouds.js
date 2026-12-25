@@ -34,6 +34,7 @@
     MAX = 4000, // puffs
     TALL = 760, // m
     GROW = 55, // m: how much wider and taller Max stamps a puff, as its billows are cut out of it (BITE in clouds-max.js)
+    AROUND = 320, // m: Max: how far round a puff the map tells the way to it, for long strides through clear air
     PUFF_UP = 1.7, // a puff's height over base, in its radii
     SAG = 58, // m: how far the underside rolls above and below cloud base
     TATTERS = { deep: 210, thick: 0.75 }, // torn cloud under the underside: down to how far below cloud base (m), and how thick, 0 none .. 1
@@ -109,7 +110,7 @@ float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cl
 #endif
 void main() { vec2 to = position.xy;
 #ifdef MAX
-  float R = at.z + GROW * at.w; to *= 1.25; vW = vec3(at.xy + to * R, R); // (room for the bent outline)
+  float R = at.z + GROW * at.w; to *= 1.0 + AROUND / R; vW = vec3(at.xy + to * R, R); // (room for the bent outline and the air round it)
 #else
   float R = at.z;
 #endif
@@ -127,7 +128,7 @@ void main() { vec2 p = vP.xy; float top = vR;
 #endif
   float d = 1.0 - dot(p, p);
 #ifdef MAX
-  vec2 e = abs(vP.xy); d = min(d, (1.25 - max(e.x, e.y)) * 3.0); // (an outline bent out over the square would be cut off straight)
+  if (d <= 0.0) { gl_FragColor = vec4(0.0, 0.0, vW.z * (1.0 - length(p)) * 0.001, 0.0); return; } // (clear air: km to the rim, under 0)
 #endif
   if (d <= 0.0) discard;
   float r = d;
@@ -202,6 +203,8 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
   /* Max: scraps of cloud at cloud base, that belong to no cumulus. world/cloud-detail.js says where, every frame: x, z, radius, height over base
      (m), strength 0..1. They are stamped as small puffs, so little is left of them when the billows are cut out. */
   const scraps = [];
+  // Empties the map that is being drawn on: no cloud within m metres. (three.js can only clear to colours of 0 and more.)
+  X.clouds.wipe = m => E.renderer.getContext().clearBufferfv(WebGL2RenderingContext.COLOR, 0, [0, 0, -m / 1000, 0]);
   X.clouds.scrap = (...s) => s[4] > 0.05 && scraps.push(s);
   X.clouds.noScraps = () => (scraps.length = 0);
   function drawMap() {
@@ -246,9 +249,11 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     r.setClearColor(0, 0);
     r.setRenderTarget(map);
     r.clear(true, false, false);
+    // on Max b is how far inside a cloud a place is, km, and under 0 how far off the next one is: here, farther than the stamps reach
+    if (X.max) X.clouds.wipe(AROUND - 40);
     waves.uniforms.tGround.value = stamps.material.uniforms.tGround.value = X.tex.ground;
     if (X.max) X.clouds.wind();
-    if (!X.max) X.draw(waves, map); // (on Max b is how far inside a cloud a place is)
+    if (!X.max) X.draw(waves, map);
     if (n) {
       const auto = r.autoClear;
       r.autoClear = false;
@@ -411,7 +416,7 @@ void main() {
       }
       const m = stamps.material;
       if (!!m.defines.MAX !== X.max) {
-        m.defines = X.max ? { MAX: 1, GROW: GROW.toFixed(1) } : {};
+        m.defines = X.max ? { MAX: 1, GROW: GROW.toFixed(1), AROUND: AROUND.toFixed(1) } : {};
         m.needsUpdate = true;
       }
       U.uRim.value.set(...(X.max ? [0.04, 0.08, 1] : [0.03, 0.42, 0])); // (the sun is half a degree wide: 1,500 m down a shadow's edge is still sharp)
