@@ -81,7 +81,7 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
   /* ---------- The paint ---------- */
   const PAINT = `uniform vec2 uOff; uniform float uPix; // the place (m) of the target's first corner, and the size of a texel (m)
 uniform sampler2D tLand; uniform sampler2D tOwn; uniform vec4 uAt; uniform vec2 uLandN; uniform float uCell;
-uniform sampler2D tSun; uniform sampler2D tForm; uniform vec4 uMap;
+uniform sampler2D tSun; uniform sampler2D tForm; uniform vec4 uMap; uniform vec4 uKnown; // uKnown: the scanned land, x z of two corners (country-land.js makes up what lies past it)
 uniform sampler2D tGround; uniform sampler2D tHard; uniform sampler2D tPine; uniform vec3 uSun;
 ${X.NATURAL_GLSL}
 ${X.countryYards.GLSL}
@@ -203,7 +203,9 @@ void main() {
   vec2 mu = (p - uMap.xy) / uMap.zw; vec4 hill = texture2D(tSun, mu), form = texture2D(tForm, mu);
   vec3 n = vec3(hill.b * 2.0 - 1.0, 0.0, hill.a * 2.0 - 1.0); n.y = sqrt(max(0.05, 1.0 - dot(n, n)));
   float steep = form.b, hollow = clamp((form.r - 0.5) * 2.0, -1.0, 1.0), open = L.y, built = L.z, wet = L.w, sun = 1.0, sky = 1.0;
-  Plot P = plotAt(p); vec3 wood; vec4 top; woodsLook(p, P, form, steep, wood, top);
+  Plot P = plotAt(p); vec3 wood; vec4 top;
+  float past = max(max(uKnown.x - p.x, p.x - uKnown.z), max(uKnown.y - p.y, p.y - uKnown.w)); // the made-up land has no woodlots of its own: some of its fields are woods
+  if (past > 0.0) L.x = max(L.x, step(hs(P.id + ivec2(5, 77)), 0.36) * smoothstep(0.0, 900.0, past)); woodsLook(p, P, form, steep, wood, top);
   vec4 has = step(keys(P), vec4(0.55)), sd = sides(P, P.q);
 
   // what is neither field nor town nor water nor wood: brush and thin grass
@@ -217,6 +219,10 @@ void main() {
     float sh = max(hedge(P, has, P.q + s * 2.5, p + uSun.xz * 2.5), hedge(P, has, P.q + s * 5.0, p + uSun.xz * 5.0)) * farm;
     sun *= 1.0 - 0.8 * sh * (1.0 - h) * fine(12.0); col = mix(col, wood * 0.95, h); sun = mix(sun, mix(0.55, top.r * 1.25, fine(6.0)), h); sky *= mix(1.0, top.g, h);
   }
+  float gap = 0.0; // 1: a narrow opening in the woods, along a road or a stream
+  if (uPix < 10.0) {
+    vec4 near = vec4(texture2D(tLand, (p + vec2(30.0, 0.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p - vec2(30.0, 0.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p + vec2(0.0, 30.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p - vec2(0.0, 30.0)) * uAt.xy + uAt.zw).r);
+    gap = smoothstep(0.35, 0.65, max(min(near.x, near.y), min(near.z, near.w))) * (1.0 - wet) * (1.0 - yd); built *= 1.0 - 0.9 * gap; }
   if (built > 0.05) { vec4 t = townLook(P, p, top); float k = smoothstep(0.3, 0.55, built + 0.12 * (nz(p, 45.0) - 0.5)); col = mix(col, t.rgb, k); sun = mix(sun, t.a, k); }
   { // lanes: on the lines between the blocks, most of them, where the land is open and not steep
     vec4 o = abs(vec4(P.q.x - P.out0.x, P.out1.x - P.q.x, P.q.y - P.out0.y, P.out1.y - P.q.y)); ivec4 kk = floatBitsToInt(vec4(P.out0.x, P.out1.x, P.out0.y, P.out1.y));
@@ -230,7 +236,7 @@ void main() {
     float g = swGreen(c), a = nz(p, 90.0), b = nz(p, 13.0); vec3 m = swNatural(c, g, clamp(0.2 + 0.7 * a, 0.0, 1.0)); float red = smoothstep(1.5, 3.0, c.r / max(c.g, 0.01));
     float worn = nz(p, 19.0) * 0.6 + nz(p.yx, 7.0) * 0.4; red = smoothstep(0.42, 0.62, red * 0.8 + 0.75 * (worn - 0.5)); // (grass creeps in from the sides)
     if (c.r > c.g) m = mix(mix(vec3(0.07, 0.085, 0.034), vec3(0.12, 0.105, 0.055), worn), m, 0.2);
-    m = mix(m, mix(vec3(0.155, 0.085, 0.052), vec3(0.23, 0.155, 0.105), nz(p, 30.0)) * (0.7 + 0.6 * worn) * (1.0 + 0.18 * cover(abs(fract(nz(p, 70.0) * 5.0) - 0.5) * 14.0, 1.2)), red); // red clay, graded and washed, with tracks
+    m = mix(m, mix(vec3(0.13, 0.068, 0.04), vec3(0.195, 0.122, 0.078), nz(p, 30.0)) * (0.7 + 0.6 * worn) * (1.0 + 0.18 * cover(abs(fract(nz(p, 70.0) * 5.0) - 0.5) * 14.0, 1.2)), red); // red clay, graded and washed, with tracks
     float t = dot(m, vec3(0.333)); m *= 1.0 - 0.38 * smoothstep(0.06, 0.13, t) * (1.0 - red);
     vec2 pw = p + 5.0 * vec2(vn(p / 31.0 + 2.0), vn(p.yx / 31.0 - 5.0)); float turf = g * smoothstep(0.03, 0.06, t) * (1.0 - red), weed = smoothstep(0.5, 0.62, nz(pw, 7.0) * 0.6 + nz(pw.yx, 31.0) * 0.4);
     m *= 1.0 + 0.15 * passes(P.q.x, P.q.y, 9.0, P.id * 0) * turf; // mown up and down, the whole field the same way
@@ -244,9 +250,7 @@ void main() {
   if (uPix < 10.0 && wk < 1.0) { for (int i = 1; i <= 6; i++) { float t = lng * float(i) / 6.0; vec2 q = p + away * t; float c = texture2D(tLand, (q + wob) * uAt.xy + uAt.zw).r * (1.0 - yard(q)), h = smoothstep(0.32, 0.5, c) * (11.0 + 6.0 * textureLod(tHard, q / ${TILE.toFixed(1)}, max(log2(uPix * 2.0), 0.0)).a); shut = max(shut, smoothstep(-1.5, 1.5, h - slope * t)); }
     sun *= 1.0 - 0.9 * shut * fine(max(lng, 4.0) * 1.6); }
   sky *= 1.0 - 0.45 * smoothstep(0.1, 0.4, L.x) * (1.0 - wk);
-  if (uPix < 10.0 && wk < 1.0) { // a narrow gap in the woods, along a road or a stream: overgrown, and seldom in the sun
-    vec4 near = vec4(texture2D(tLand, (p + vec2(30.0, 0.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p - vec2(30.0, 0.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p + vec2(0.0, 30.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p - vec2(0.0, 30.0)) * uAt.xy + uAt.zw).r);
-    float k = max(min(near.x, near.y), min(near.z, near.w)); k = smoothstep(0.35, 0.65, k) * (1.0 - wet) * (1.0 - yd); col = mix(col, wood * 1.15, 0.6 * k * (1.0 - smoothstep(0.1, 0.4, built))); sun *= 1.0 - 0.45 * k; sky *= 1.0 - 0.25 * k; }
+  col = mix(col, wood * 1.15, 0.72 * gap); sun *= 1.0 - 0.45 * gap; sky *= 1.0 - 0.25 * gap; // overgrown, and seldom in the sun
   // the woods
   col = mix(col, wood, wk); sun = mix(sun, top.r, wk); sky = mix(sky, top.g, wk);
   float ndl = max(dot(n, uSun), 0.0); ndl = mix(ndl, mix(uSun.y, ndl, 0.8), wk);

@@ -44,7 +44,11 @@
     const F = world.far,
       past = smooth(0, 1500, Math.max(F.x0 - x, x - F.x1, F.z0 - z, z - F.z1));
     if (past > 0) {
-      const open = smooth(0.05, 0.3, vnoise(x * 0.0005 + 3, z * 0.0005) + 0.55 * vnoise(x * 0.0019, z * 0.0019 + 7));
+      const open = smooth(
+        0.08,
+        0.3,
+        0.8 * vnoise(x * 0.0005 + 3, z * 0.0005) + 0.6 * vnoise(x * 0.0017, z * 0.0017 + 7) + 0.45 * vnoise(x * 0.0041 + 9, z * 0.0041)
+      );
       A[i] = lerp(A[i], 255 * (1 - open), past);
       A[i + 1] = lerp(A[i + 1], 255 * open, past);
       A[i + 2] *= 1 - past;

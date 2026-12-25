@@ -58,6 +58,7 @@
     tSun: { value: null },
     tForm: { value: null },
     uMap: { value: new THREE.Vector4(0, 0, 1, 1) },
+    uKnown: { value: new THREE.Vector4() },
     tGround: { value: null },
     tHard: { value: null },
     tPine: { value: null },
@@ -445,7 +446,7 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC) {
      line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them. */
   // The side of a wood, as seen from low down: along: the place across the sight line (m)
   const SIDE = `vec4 swTrunks(vec3 at, float along) { vec2 e = vec2(distance(at, cameraPosition) * 0.0013, 0.0) / 1024.0;
-  vec4 t = textureGrad(tCrown, vec2(along, at.y * 1.4) / 1024.0, e, e.yx); return vec4(vec3(0.036, 0.055, 0.021) * (0.45 + 0.75 * t.b), 0.88 * min(1.0, t.r * 1.1) * 0.8); }
+  vec4 t = textureGrad(tCrown, vec2(along, at.y * 1.4) / 1024.0, e, e.yx); return vec4(vec3(0.042, 0.064, 0.024) * (0.5 + 0.75 * t.b), 0.12 + 0.95 * min(0.7, t.r)); }
 `;
   const RELIEF = [1300, 2300], // m: full relief, none
     AMONG = `uniform sampler2D tCrown;
@@ -473,7 +474,7 @@ vec4 swAmong(vec3 at, vec3 n) {
      the trees round the yard you see their side. swWall: how far down that is, 0..1 (0: this is the top of the wood); swWallAt: the place. */
   const DEEP = 10, // m
     LOOK_DOWN = `  float swWall = 0.0; vec3 swWallAt = vGPos; vec3 swEye = normalize(vGPos - cameraPosition);
-  if (swNear < 0.5 && swYard(vGPos.xz) > 0.5) { vec2 go = swEye.xz / max(-swEye.y, 0.06);
+  if (swNear < 0.5 && swEye.y < -0.14 && swYard(vGPos.xz) > 0.5) { vec2 go = swEye.xz / -swEye.y; // (lower than 8 degrees you see over a yard, not into it)
     for (int i = 1; i <= 6; i++) { float t = float(i) / 6.0; vec2 q = vGPos.xz + go * t * ${DEEP.toFixed(1)}; if (swYard(q) < 0.5) { swWall = t; swWallAt = vec3(q.x, vGPos.y - t * ${DEEP.toFixed(1)}, q.y); break; } }
     if (swWall == 0.0) discard; }
 `;
@@ -493,6 +494,17 @@ vec4 swAmong(vec3 at, vec3 n) {
   };
   const needsPlace = `varying vec3 vGPos;\n`;
   X.country = {
+    // For tests: read all the land round the camera and paint all of it now (ms at most), so that a picture does not depend on how long it waited.
+    settle(ms = 6000) {
+      if (!levels) return;
+      const p = E.camera.matrixWorld.elements,
+        t0 = performance.now();
+      do land.update(p[12], p[14], 200);
+      while (!land.done() && performance.now() - t0 < ms);
+      fresh = news = true;
+      do update(p[12], p[14]);
+      while (fresh && performance.now() - t0 < 2 * ms);
+    },
     FROM,
     levels: () => levels,
     land,
@@ -555,9 +567,9 @@ vec4 swAmong(vec3 at, vec3 n) {
   vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, normalize(cameraPosition - vGPos).y));
   if (swC.a < 0.9) swC.a = min(swC.a * mix(1.0, clamp(swN * 0.7 + 0.3, 0.45, 1.18), smoothstep(0.085, 0.055, swC.g)), 0.88); // (its hills and hollows are those of the treetops, not of a field beside them)
   { float e = swYard(vGPos.xz); if (swWall == 0.0 && e > 0.2) swC = mix(swC, vec4(0.042, 0.064, 0.024, 0.45), smoothstep(0.2, 0.4, e) * smoothstep(0.055, 0.085, swC.g)); } // (treetops up to the very edge)
-  if (swSide > 0.0) swC = mix(swC, swTrunks(vGPos, abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x), swSide);
+  if (swSide > 0.0) swC = mix(swC, swTrunks(vGPos, abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x) * vec4(1.0, 1.0, 1.0, 0.75), swSide);
   if (swWall > 0.0) { vec2 d = normalize(swEye.xz); swC = swTrunks(swWallAt, dot(swWallAt.xz, vec2(-d.y, d.x)));
-    swC.a = (0.16 + 1.5 * swC.a) * clamp(0.6 - 0.6 * dot(d, normalize(uSunD.xz + 1e-5)), 0.2, 1.0) * (1.0 - 0.6 * swWall); swC.rgb *= 1.35 - 0.5 * swWall; }
+    swC.a *= clamp(0.6 - 0.6 * dot(d, normalize(uSunD.xz + 1e-5)), 0.2, 1.0) * (0.9 - 0.75 * swWall); swC.rgb *= 1.1 - 0.5 * swWall; }
   vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC) * mix(1.0, 0.16, swNear);`
         );
     }
@@ -588,6 +600,8 @@ vec4 swAmong(vec3 at, vec3 n) {
     U.tSun.value = r.sun.texture;
     U.tForm.value = r.form.texture;
     U.uMap.value.copy(r.map);
+    const F = E.world.far;
+    U.uKnown.value.set(F.x0, F.z0, F.x1, F.z1);
     U.tHard.value = CROWN.value = c.hard.texture;
     U.tPine.value = c.pine.texture;
     U.tGround.value = X.tex.ground;

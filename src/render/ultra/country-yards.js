@@ -37,7 +37,7 @@
     };
   // How far the trees keep away from a house on average, m: large round large ones
   function roomAt(r, wide) {
-    return wide > 15 ? 12 + 9 * r : wide > 3.5 ? 6 + 10 * r * r : 3 + 3 * r;
+    return wide > 15 ? 21 + 12 * r : wide > 3.5 ? 15 + 13 * r * r : 7 + 4 * r;
   }
   function findHouses() {
     list = [];
@@ -48,7 +48,7 @@
         [p, q, t, u] = [1, 2, 3, 4].map(k => hash(Math.round(b.x * 5) + k * 31, Math.round(b.z * 5) - k)),
         room = (h.room = roomAt(p, Math.max(b.hw, b.hd)));
       // the lot: wider on one side than on the others (its middle against the house's, and what it has over the house's half size, m)
-      h.lot = [(q - 0.5) * 1.5 * room, (t - 0.5) * 1.5 * room, room * (0.35 + 0.9 * u), room * (0.35 + 0.9 * (1 - u))];
+      h.lot = [(q - 0.5) * room, (t - 0.5) * room, room * (0.5 + 0.7 * u), room * (0.5 + 0.7 * (1 - u))];
       list.push(h);
       const r = Math.hypot(h.hw, h.hd);
       for (let i = Math.floor((h.x - r) / CELL); i <= Math.floor((h.x + r) / CELL); i++)
@@ -100,7 +100,7 @@ void main() { vec2 q = position.xz * (size.xy + size.z * 2.0 + 16.0); vQ = q; vS
   gl_Position = vec4((vP - uOff) / ${SPAN.toFixed(1)} * 2.0 - 1.0, 0.0, 1.0); }`,
         fragmentShader: `uniform sampler2D tGround; varying vec2 vQ; varying vec3 vS; varying vec4 vL; varying vec2 vP;
 void main() { float o = length(max(abs(vQ) - vS.xy, 0.0)), l = length(max(abs(vQ - vL.xy) - vS.xy - vL.zw, 0.0)), n = texture2D(tGround, vP / 83.0).a - 0.5;
-  gl_FragColor = vec4(clamp(0.5 + max(1.0 + 20.0 * n - l, 3.0 - o) / ${SOFT.toFixed(1)}, 0.0, 1.0)); }`,
+  gl_FragColor = vec4(clamp(0.5 + max(1.0 + 20.0 * n - l, 0.4 * vS.z - o) / ${SOFT.toFixed(1)}, 0.0, 1.0)); }`,
         side: THREE.DoubleSide,
         depthTest: false,
         depthWrite: false,

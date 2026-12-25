@@ -238,6 +238,10 @@ window.RIG = (() => {
       if (view) camera.position.copy(view.at);
       E.update(0, 0.02);
     }
+    if (SW.ultra && SW.ultra.max && SW.ultra.country) {
+      camera.updateMatrixWorld(); // (Max: the country is read and painted over some seconds; have it done)
+      SW.ultra.country.settle();
+    }
     return name;
   }
   /* Draws the view over and over without waiting for the screen, and waits for the chip after each picture. A browser window in the background

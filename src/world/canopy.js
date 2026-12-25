@@ -3,6 +3,7 @@
    (and optional world.canopyH, world.canopyCol). The sheet is cut into square tiles that all sample the same functions, so neighbouring tiles
    join edge to edge and any number of them add up to one canopy. 800 m tiles, two levels of detail, each built when first needed:
      near  8 m cells (within ~650 m), mid 25 m cells (within ~3 km); further away the terrain's forest colour is enough.
+   On Max the mid tiles close over gaps too narrow for their cells (closeGaps): a road through the woods is drawn on them instead.
    Single trees still stand along the edges of the canopy and out in the open (the world's treeDensity thins them where the canopy is solid).
    The canopy is solid: world.canopyTop feeds the engine's tree collision.
    Uses: modes/xc.js, world/birds.js, world/grass.js, util/util.js, render/cloud-shade.js,
@@ -90,6 +91,38 @@
     const plain = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: crownTex })),
       ultra = () => (SW.ultra && SW.ultra.on ? SW.ultra.canopyMaterial() : null); // Ultra: treetops with real relief, and no shadow of the sheet
     //   itself, because single treetops stand on it near you (render/ultra/forest.js)
+    /* Where a road runs through the woods, only some points of a coarse tile fall into the gap: the sheet dipped to the ground there and rose again,
+       a row of teeth along the road. A point with woods on two opposite sides joins them. */
+    let closed = !!(SW.ultra && SW.ultra.max); // the tiles are made for Max
+    function closeGaps(CV, H, w, x0, z0, cell) {
+      const c0 = CV.slice(),
+        h0 = H.slice(),
+        at = (i, j) => {
+          if (i >= 0 && j >= 0 && i < w && j < w) return [c0[j * w + i], h0[j * w + i]];
+          const x = x0 + i * cell, // (past the edge: the neighbouring tile must come to the same height)
+            z = z0 + j * cell,
+            c = cover(x, z);
+          return [c, c > 0.6 ? ground(x, z) + hgt(x, z) * edge(c) - 0.6 : 0];
+        };
+      for (let j = 0; j < w; j++)
+        for (let i = 0; i < w; i++) {
+          const k = j * w + i;
+          if (c0[k] > 0.6) continue;
+          for (const [a, b] of [
+            [1, 0],
+            [0, 1],
+            [1, 1],
+            [1, -1]
+          ]) {
+            const [c1, h1] = at(i - a, j - b);
+            if (c1 <= 0.6) continue;
+            const [c2, h2] = at(i + a, j + b);
+            if (c2 <= 0.6) continue;
+            CV[k] = 1;
+            H[k] = Math.max(H[k], (h1 + h2) / 2);
+          }
+        }
+    }
     /* A tile is built as a generator that yields after every row, because a near tile
        (100 x 100 cells, every point a ground + forest lookup) takes 10-18 ms on a desktop and several times that on a phone.
        update() runs builds for a couple of ms a frame and the tile shows when it is done (the coarser level stays up meanwhile). */
@@ -112,6 +145,7 @@
         yield;
       }
       if (!any) return null;
+      if (closed && cell > 12) closeGaps(CV, H, w, x0, z0, cell);
       const pos = [],
         cols = [],
         uv = [],
@@ -254,6 +288,17 @@
     }
     // The graphics level changed: dress every tile for it.
     SW.canopyStyle = () => {
+      const max = !!(SW.ultra && SW.ultra.max);
+      if (max !== closed) {
+        closed = max;
+        job = null;
+        for (const S of subs) {
+          if (S.mid) S.mid.dispose();
+          S.mid = undefined;
+          if (S.lod === 'mid') S.lod = '-'; // (built again just below)
+        }
+        update(true);
+      }
       for (const S of subs)
         if (S.mesh) {
           S.mesh.material = ultra() || plain;
