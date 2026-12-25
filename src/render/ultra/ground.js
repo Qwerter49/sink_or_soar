@@ -66,7 +66,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
             '#include <color_fragment>',
             `vec3 swTilt = vec3(0.0); float gd = length(vGPos - cameraPosition);
 #ifdef SW_COUNTRY
-  if (gd < ${X.country.FROM[1].toFixed(1)}) // (Max: farther off the picture of the country is all there is to see)
+  if (gd < SW_COUNTRY) // (Max: farther off the picture of the country is all there is to see)
 #endif
   { vec3 gn = normalize(vGNor);
   vec2 swPx = dFdx(vGPos.xz), swPy = dFdy(vGPos.xz);

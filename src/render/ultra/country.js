@@ -443,15 +443,17 @@ vec4 swAmong(vec3 at, vec3 n) {
   if (k <= 0.0) return swPhoto(p, px, py);
   vec2 d = normalize(v.xz); float e = max(length(px), length(py)), one = far * 0.0013; // one: a pixel's width there (m)
   vec2 gx = vec2(-d.y, d.x) * max(one, min(length(px), length(py))), gy = d * mix(e, min(e, one * 2.2), k);
-  float reach = 24.0 * k, h; vec2 q = p; vec4 c;
-  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; vec2 s = p + d * reach * (0.7 - h); c = swPhoto(s, gx, gy); float t = smoothstep(0.1, 0.66, c.a);
-    q = s; if (t >= h) break; }
+  float reach = 24.0 * k, h = 1.0, t, over = 0.08; vec2 q = p; vec4 c = vec4(0.0), last;
+  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; last = c; q = p + d * reach * (0.7 - h); c = swPhoto(q, gx, gy); t = smoothstep(0.1, 0.66, c.a);
+    if (t >= h) { // hit, somewhere between the last step (over: how far that one was above the crowns) and this one
+      float w = over / max(over + t - h, 1e-3); if (i > 0) c = mix(last, c, w); h += (1.0 - w) / 12.0; q = p + d * reach * (0.7 - h); break; }
+    over = h - t; }
   float f = k * (1.0 - smoothstep(750.0, 1400.0, far)) * smoothstep(0.085, 0.055, c.g); // the sprays of leaves on a crown, finer than the picture's texels
   if (f > 0.0) { // on top of a crown laid flat, on its side standing up (a picture from above has nothing to say about sides)
     vec2 g = vec2(one, 0.0) / 1024.0, u = q / 1024.0, s = vec2(d.x * d.x > 0.5 ? q.y : q.x, at.y + h * 9.0) / 1024.0;
     float a = textureGrad(tCrown, u, gx / 1024.0, gy / 1024.0).r, b = textureLod(tCrown, u, 2.6).r, m = clamp((a + 0.05) / (b + 0.05), 0.3, 2.0),
       n1 = clamp((textureGrad(tCrown, s, g, g.yx).r + 0.05) / (textureLod(tCrown, s, 2.3).r + 0.05), 0.35, 1.9);
-    m = mix(m, n1, 0.65 * low); c.a = 0.12 + (c.a - 0.12) * mix(1.0, m, 0.85 * f); c.rgb *= mix(1.0, m, 0.4 * f); }
+    m = mix(m, n1, 0.65 * low); c.a = 0.12 + (c.a - 0.12) * mix(1.0, m, 0.75 * f); c.rgb *= mix(1.0, m, 0.35 * f); }
   return c; }
 `;
   const CROWN = { value: null };
@@ -497,7 +499,7 @@ vec4 swAmong(vec3 at, vec3 n) {
     nearGround(sh) {
       add(sh);
       sh.fragmentShader =
-        '#define SW_COUNTRY\n' +
+        `#define SW_COUNTRY ${FROM[1].toFixed(1)}\n` + // (ground.js draws nothing of its own past this distance)
         sh.fragmentShader.replace(
           OUT,
           all =>

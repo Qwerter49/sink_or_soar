@@ -185,7 +185,7 @@ void woodsLook(vec2 p, Plot P, vec4 form, float steep, out vec3 col, out vec4 to
   float gully = abs(nz(p + 500.0, 75.0) - 0.5) * 2.0; col *= 1.0 - 0.34 * smoothstep(0.1, 0.4, steep) * (1.0 - smoothstep(0.0, 0.34, gully)); // the runs that water cuts into a slope
   float young = step(hs(P.id + ivec2(71, 9)), 0.06) * (1.0 - smoothstep(0.16, 0.24, steep)); // felled some years ago: young trees
   col = mix(col, vec3(0.066, 0.092, 0.032), young * 0.5); top.rg = mix(top.rg, vec2(0.6, 0.88), young * 0.45);
-  col *= vec3(0.76, 0.87, 0.8); // as the single treetops look that stand nearer by (forest.js)
+  col *= vec3(0.79, 0.86, 0.75); // as the single treetops look that stand nearer by (forest.js)
   col *= 1.0 + 0.2 * (nz(p.yx + 40.0, max(uPix * 2.5, 6.0)) - 0.5) * mean; } // (from far, crowns still leave a grain)
 
 void main() {
@@ -217,7 +217,9 @@ void main() {
     if (k > 0.0) { vec3 verge = vec3(0.115, 0.12, 0.052), road = who < 0.36 ? vec3(0.125, 0.123, 0.12) : vec3(0.23, 0.19, 0.14); float w = who < 0.36 ? 2.9 : 2.1; col = mix(col, verge, cover(d, w + 3.0) * 0.8 * k); float c = cover(d, w) * k; col = mix(col, road, c); sun = mix(sun, 1.0, max(c, 0.6 * cover(d, w + 3.0) * k)); }
   }
   if (own.a > 0.01) { // laid out by hand: the world's own colour
-    vec3 c = own.rgb / own.a; c *= c; float g = swGreen(c), a = nz(p, 90.0), b = nz(p, 13.0); vec3 m = swNatural(c, g, clamp(0.2 + 0.7 * a, 0.0, 1.0)); float red = smoothstep(1.5, 3.0, c.r / max(c.g, 0.01));
+    vec3 c = own.rgb / own.a; c *= c;
+    if (c.r > c.g) { vec4 o = soft4(tOwn, (p + 38.0 * (vec2(nz(p, 40.0), nz(p.yx + 70.0, 40.0)) - 0.5)) * uAt.xy + uAt.zw); c = o.rgb / max(o.a, 0.01); c *= c; } // (bare clay has no even edge)
+    float g = swGreen(c), a = nz(p, 90.0), b = nz(p, 13.0); vec3 m = swNatural(c, g, clamp(0.2 + 0.7 * a, 0.0, 1.0)); float red = smoothstep(1.5, 3.0, c.r / max(c.g, 0.01));
     float worn = nz(p, 19.0) * 0.6 + nz(p.yx, 7.0) * 0.4; red = smoothstep(0.42, 0.62, red * 0.8 + 0.75 * (worn - 0.5)); // (grass creeps in from the sides)
     if (c.r > c.g) m = mix(mix(vec3(0.07, 0.085, 0.034), vec3(0.12, 0.105, 0.055), worn), m, 0.2);
     m = mix(m, mix(vec3(0.155, 0.085, 0.052), vec3(0.23, 0.155, 0.105), nz(p, 30.0)) * (0.7 + 0.6 * worn) * (1.0 + 0.18 * cover(abs(fract(nz(p, 70.0) * 5.0) - 0.5) * 14.0, 1.2)), red); // red clay, graded and washed, with tracks
