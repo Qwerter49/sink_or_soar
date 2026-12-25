@@ -26,6 +26,11 @@
     CUT = { move: 15, turn: 0.86 }, // m, cos: a camera that moves or turns more than this between two frames has cut to another view
     BOX = { mid: [0, -0.85, -0.6], half: [1.04, 2.3, 2.9] }, // the box round a glider: x in half spans, the others in m
     SHARP = 0.32;
+  const METER = { key: -1.35, share: 0.3, least: 0.8, most: 1.4, time: 1.6 }, // key: log2 of the brightness that needs no correction; share: how much of a difference is evened out; s
+    SUN = { ring: 0.05, wide: 0.02, time: 0.12 }, // the light that the glass spreads over the picture when the sun shows; s
+    GLOW = 0.05,
+    GRAIN = 0.008,
+    VIGNETTE = 0.1;
   const f = (v, n = 4) => v.toFixed(n);
 
   /* ---------- 1. Steady ---------- */
@@ -74,6 +79,34 @@ void main() { vec3 c = texture2D(t, vUv).rgb, a = texture2D(t, vUv + vec2(0.0, u
   float k = ${f(SHARP)} * sqrt(clamp(lo / max(hi, 1e-4), 0.0, 1.0)), s = clamp(lc + (4.0 * lc - la - lb - ld - le) * k, lo * 0.9, hi * 1.1);
   gl_FragColor = vec4(unpack(max(c * (s / max(lc, 1e-4)), 0.0)), 1.0); }`;
 
+  /* ---------- 2. The meter ----------
+     One pixel: r = how bright the view is (log2, the mean of 16 x 9 places, the middle counts double), g = how much of the sun's disc shows. */
+  const LOOK = `uniform sampler2D t; uniform sampler2D tOld; uniform vec3 uSun; uniform vec2 uEase; // uSun: where on the screen, and is it ahead
+void main() { float s = 0.0, w = 0.0;
+  for (int y = 0; y < 9; y++) for (int x = 0; x < 16; x++) { vec2 u = (vec2(x, y) + 0.5) / vec2(16.0, 9.0); float k = 1.0 + smoothstep(0.7, 0.1, length(u - 0.5) * 1.6);
+    s += k * log2(clamp(dot(texture2D(t, u).rgb, vec3(0.2126, 0.7152, 0.0722)), 0.01, 8.0)); w += k; }
+  float sun = 0.0; if (uSun.z > 0.0 && max(abs(uSun.x - 0.5), abs(uSun.y - 0.5)) < 0.52)
+    for (int i = 0; i < 8; i++) { float a = float(i) * 2.4; sun += smoothstep(6.0, 20.0, texture2D(t, uSun.xy + vec2(cos(a) * 0.5625, sin(a)) * 0.0028 * sqrt(float(i))).g) / 8.0; }
+  vec4 was = texture2D(tOld, vec2(0.5)); gl_FragColor = vec4(mix(was.r, s / w, uEase.x), mix(was.g, sun, uEase.y), 0.0, 1.0); }`;
+
+  /* ---------- 3. The film ---------- */
+  const FILM = `uniform sampler2D t; uniform sampler2D tGlow; uniform sampler2D tMeter; uniform float uExp; uniform vec2 uTan; uniform vec3 uSunV; uniform float uTime; uniform vec4 uLook;
+vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colours turn pale the way film does
+  c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * max(c, 1e-6);
+  c = clamp((log2(c) + 12.47393) / 16.5, 0.0, 1.0); vec3 a = c * c, b = a * a;
+  c = 15.5 * b * a - 40.14 * b * c + 31.96 * b - 6.868 * a * c + 0.4298 * a + 0.1191 * c - 0.00232;
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = pow(max(c, 0.0), vec3(uLook.x)); l = pow(max(l, 0.0), uLook.x); c = max(mix(vec3(l), c, uLook.y), 0.0) * uLook.z;
+  return mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * c; }
+float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * ${f(GLOW)};
+  if (m.g > 0.002) { float a = acos(clamp(dot(normalize(vec3((vUv * 2.0 - 1.0) * uTan, -1.0)), uSunV), -1.0, 1.0)); // the sun shines into the glass
+    c += m.g * vec3(3.5, 3.3, 3.0) * (${f(SUN.ring)} * exp(-a * 9.0) + ${f(SUN.wide)} * exp(-a * 2.2)); }
+  c = film(c * uExp * clamp(exp2((${f(METER.key)} - m.r) * ${f(METER.share)}), ${f(METER.least)}, ${f(METER.most)}));
+  vec2 v = vUv - 0.5; c *= 1.0 - ${f(VIGNETTE)} * smoothstep(0.35, 0.95, length(v * vec2(1.2, 1.0)));
+  float n = grain(gl_FragCoord.xy + fract(uTime) * 617.0) + grain(gl_FragCoord.yx + 71.0 + fract(uTime) * 391.0) - 1.0; // (more in the middle tones, as on a sensor)
+  float l = dot(c, vec3(0.3, 0.6, 0.1)); c += n * (${f(GRAIN, 5)} * (0.4 + 2.4 * l * (1.0 - l)));
+  gl_FragColor = vec4(c, 1.0); }`;
+
   const radical = (i, base) => {
     let s = 0,
       k = 1;
@@ -104,12 +137,12 @@ void main() { vec3 c = texture2D(t, vUv).rgb, a = texture2D(t, vUv + vec2(0.0, u
   function targets(w, h) {
     if (T && T.w === w && T.h === h) return;
     free();
-    T = { w, h, old: [picture(w, h), picture(w, h)], at: 0 };
+    T = { w, h, old: [picture(w, h), picture(w, h)], at: 0, light: [picture(1, 1), picture(1, 1)], lit: 0 };
     fresh = true;
   }
   function free() {
     if (!T) return;
-    for (const t of T.old) t.dispose();
+    for (const t of [...T.old, ...T.light]) t.dispose();
     T = null;
   }
 
@@ -118,10 +151,24 @@ void main() { vec3 c = texture2D(t, vUv).rgb, a = texture2D(t, vUv + vec2(0.0, u
     const D = X.view; // (depth and camera, for shaders: post.js)
     M = {
       steady: X.pass(STEADY, { ...D, tNow: { value: null }, tOld: { value: null }, uJit, uWorld, uCraft, uBox, uFresh }),
-      show: X.pass(SHOW, { t: { value: null }, uPx: D.uPx })
+      show: X.pass(SHOW, { t: { value: null }, uPx: D.uPx }),
+      meter: X.pass(LOOK, { t: { value: null }, tOld: { value: null }, uSun: { value: new V3() }, uEase: { value: new THREE.Vector2() } }),
+      film: X.pass(FILM, {
+        t: { value: null },
+        tGlow: { value: null },
+        tMeter: { value: null },
+        uExp: { value: 1 },
+        uTan: D.uTan,
+        uSunV: { value: new V3() },
+        uTime: X.SHARED.uTime,
+        uLook: { value: new THREE.Vector4(1.6, 1.22, 1.24, 0) }
+      })
     };
+    X.lens.M = M;
     M.steady.name = 'max lens: steady';
     M.show.name = 'max lens: show';
+    M.meter.name = 'max lens: meter';
+    M.film.name = 'max lens: film';
   }
 
   const keepP = [0, 0];
@@ -188,6 +235,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb, a = texture2D(t, vUv + vec2(0.0, u
     _m.makeScale(_v.x, _v.y, _v.z).multiply(uBox.value.makeTranslation(-BOX.mid[0], -BOX.mid[1], -BOX.mid[2]));
     uBox.value.multiplyMatrices(_m, _n);
     uFresh.value = fresh ? 1 : 0;
+    if (fresh) start = true;
     const from = T.old[T.at],
       into = T.old[1 - T.at];
     M.steady.uniforms.tNow.value = now.texture;
@@ -201,7 +249,34 @@ void main() { vec3 c = texture2D(t, vUv).rgb, a = texture2D(t, vUv + vec2(0.0, u
     lastCraft.copy(G);
   }
 
-  X.lens = { SAMPLES, before, after, steady, free, cut: () => (fresh = true) };
+  let last = 0,
+    start = true; // the first picture after a cut: no easing
+  // pic: the finished light; glow: its glow; to: the screen (null) or a target.
+  function develop(pic, glow, to) {
+    const m = M.meter.uniforms,
+      p = M.film.uniforms,
+      now = performance.now() / 1000,
+      dt = Math.min(0.2, now - last),
+      cam = E.camera;
+    last = now;
+    _v.copy(E.SUN_DIR).transformDirection(cam.matrixWorldInverse);
+    p.uSunV.value.copy(_v);
+    const th = X.view.uTan.value;
+    m.uSun.value.set((-_v.x / _v.z / th.x) * 0.5 + 0.5, (-_v.y / _v.z / th.y) * 0.5 + 0.5, _v.z < 0 ? 1 : 0);
+    m.uEase.value.set(...(start ? [1, 1] : [1 - Math.exp(-dt / METER.time), 1 - Math.exp(-dt / SUN.time)]));
+    start = false;
+    m.t.value = pic.texture;
+    m.tOld.value = T.light[T.lit].texture;
+    T.lit = 1 - T.lit;
+    X.draw(M.meter, T.light[T.lit]);
+    p.t.value = pic.texture;
+    p.tGlow.value = glow.texture;
+    p.tMeter.value = T.light[T.lit].texture;
+    p.uExp.value = X.exposure;
+    X.draw(M.film, to);
+  }
+
+  X.lens = { SAMPLES, before, after, steady, develop, free, cut: () => (fresh = true), targets: () => T };
   X.parts.push({
     set() {
       free();

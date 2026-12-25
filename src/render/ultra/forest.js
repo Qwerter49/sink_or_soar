@@ -600,7 +600,7 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
   function hookShadows() {
     if (drawShadows) return;
     const shadowMap = E.renderer.shadowMap;
-    drawShadows = shadowMap.render;
+    drawShadows = X.drawShadows = shadowMap.render; // (three.js's own pass, also for sunlight.js)
     shadowMap.render = shadowsWithTrees;
   }
   function shadowsWithTrees(...a) {

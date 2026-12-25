@@ -268,7 +268,8 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       M.up.uniforms.uS.value.set(1 / T.glow[i].width, 1 / T.glow[i].height);
       run(M.up, { t: T.glow[i].texture }, T.glow[i - 1]);
     }
-    run(M.film, { t: T.mix.texture, tGlow: T.glow[0].texture, uExp: X.exposure }, null);
+    if (X.max) X.lens.develop(T.mix, T.glow[0], null);
+    else run(M.film, { t: T.mix.texture, tGlow: T.glow[0].texture, uExp: X.exposure }, null);
 
     drawLayer(OVER, null);
     r.shadowMap.autoUpdate = true;
