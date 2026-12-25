@@ -97,6 +97,7 @@ float swCraftShade() {
     'vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight );',
     `vec3 irradiance = mix( hemiLight.groundColor, hemiLight.skyColor, hemiDiffuseWeight );
 #ifdef SW_MAX
+\t\tirradiance = vec3(0.0); // (the light probe is in its place; shaders that read hemisphereLights themselves still find it)
 \t\t{ float low = 0.62 - 0.5 * dotNL; irradiance += uBounce * max(low, 0.0) * smoothstep(${f(BOUNCE.reach)}, 1.5, distance(geometry.position, uBounceAt)); }
 #endif`
   );
@@ -340,7 +341,6 @@ float swCraftShade() {
     frame() {
       if (!X.max) return;
       U.uCraftT.value = (U.uCraftT.value + 0.618034) % 1;
-      E.hemi.intensity = 0; // (the probe is in its place; core.js light() sets it again when the level or the world changes)
       shade();
       bounce();
     }

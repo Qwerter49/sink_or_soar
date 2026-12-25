@@ -44,18 +44,18 @@ float csShade(vec2 p) {
         ultra
           ? `#ifdef SW_MAX
   // Max: a cloud takes the sun away and leaves the light of the sky. (Open ground gets as dark as on Ultra; what was in the shade already does not get darker.)
-  { const vec3 k = vec3(0.3, 0.6, 0.1); float sun = dot(reflectedLight.directDiffuse + reflectedLight.directSpecular, k), sky = dot(reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, k),
-      share = sun / max(sun + sky, 1e-5), shade = swShade(vCSPos);
-    gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(0.95, 1.05, 1.18), vec3(0.15, 0.18, 0.23), share), shade);${
-      solid
-        ? `
-    gl_FragColor.a = 0.92 * share * (1.0 - 0.9 * shade); // (for contact.js: how much of the light is the sun's; 1 would mean "not told")`
-        : ''
-    }
+  float swSunL = dot(reflectedLight.directDiffuse + reflectedLight.directSpecular, vec3(0.3, 0.6, 0.1)), swSkyL = dot(reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, vec3(0.3, 0.6, 0.1)),
+    swShare = swSunL / max(swSunL + swSkyL, 1e-5);
+  #define SW_UNDER mix(vec3(0.95, 1.05, 1.18), vec3(0.15, 0.18, 0.23), swShare)${
+    solid
+      ? `
+  gl_FragColor.a = 0.92 * swShare * (1.0 - 0.9 * swShade(vCSPos)); // (for contact.js: how much of the light is the sun's; 1 would mean "not told")`
+      : ''
   }
 #else
-  if (uAir.x > 0.5) gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.36, 0.46), swShade(vCSPos));
+  #define SW_UNDER vec3(0.3, 0.36, 0.46)
 #endif
+  if (uAir.x > 0.5) gl_FragColor.rgb *= mix(vec3(1.0), SW_UNDER, swShade(vCSPos));
 #include <fog_fragment>
   if (uAir.x < 0.5) gl_FragColor.rgb *= 1.0 - uCSk * csShade(vCSPos.xz);`
           : '#include <fog_fragment>\n  gl_FragColor.rgb *= 1.0 - uCSk * csShade(vCSPos.xz);'

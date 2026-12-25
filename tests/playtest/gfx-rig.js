@@ -5,7 +5,7 @@
      await new Promise(r => document.head.append(Object.assign(document.createElement('script'), { src: 'tests/playtest/gfx-rig.js', onload: r })));
      RIG.start();            // hides the menu, picks a fixed sun (day 182, 1 pm) and weather, and builds the site again
      RIG.view('ridge');      // one of RIG.names. The ones for close by: bar, helmet, face, wing, grass, tree, cliff; for far off: base, down,
-                             // beside, valley
+                             // beside, valley; into the sun: glare
      await RIG.time();       // { frame, gpu, cpu, calls, tris }: ms for a whole picture, of the graphics chip, and of the page's draw calls
      await RIG.all();        // the times of every view
    gpu is null where the browser has no timer (Firefox, Safari).

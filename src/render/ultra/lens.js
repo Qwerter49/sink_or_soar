@@ -10,7 +10,8 @@
      2. meter(): how bright the view is, and whether the sun shows, both followed slowly (a picture of one pixel, so the processor never waits).
      3. develop(): exposure, veil and stars of the sun, the film's response, grain.
 
-   To change: KEEP (steadier against sharper in motion), SHARP, FILM (exposure, contrast, colour), SUN (the veil), GRAIN, VIGNETTE.
+   To change: KEEP (steadier against sharper in motion), SHARP, METER (how far the exposure follows), FILM_LOOK (exposure, contrast, colour), SUN (the
+     veil), GRAIN, VIGNETTE.
    Uses: render/ultra/core.js, textures.js (pass, draw), post.js (X.view: depth and camera), render/glider-model.js (glider), modes/rivals.js, THREE.
    Used by: render/ultra/post.js.
 */
@@ -99,7 +100,7 @@ vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colo
   c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * max(c, 1e-6);
   c = clamp((log2(c) + 12.47393) / 16.5, 0.0, 1.0); vec3 a = c * c, b = a * a;
   c = 15.5 * b * a - 40.14 * b * c + 31.96 * b - 6.868 * a * c + 0.4298 * a + 0.1191 * c - 0.00232;
-  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = pow(max(c, 0.0), vec3(uLook.x)); l = pow(max(l, 0.0), uLook.x); c = max(mix(vec3(l), c, mix(0.8, uLook.y, smoothstep(0.0, 0.14, l))), 0.0) * uLook.z; // (less colour in the darkest tones)
+  float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = pow(max(c, 0.0), vec3(uLook.x)); l = pow(max(l, 0.0), uLook.x); c = max(mix(vec3(l), c, mix(0.6, uLook.y, smoothstep(0.0, 0.16, l))), 0.0) * uLook.z; // (less colour in the darkest tones)
   return mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116) * c; }
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * ${f(GLOW)};
