@@ -20,7 +20,7 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 135604,
+  "src/world/worlds/lookout.js": 136118,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
   "src/world/worlds/open-data/hridge-detail.js": 121216,
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,

@@ -1,7 +1,7 @@
 /* Ultra graphics: the picture. The scene is drawn in high dynamic range (light as bright as it is, with 4 samples a pixel), and then:
      1. contact shading (half resolution): corners, the ground under trees and gear, the pilot under the sail get less of the open sky;
      2. the volumetric clouds and sunbeams (half resolution, render/ultra/clouds.js);
-     3. both laid over the scene, following its edges;
+     3. both laid over the scene, following its edges, and the small clouds (render/cloud-puffs.js) over that;
      4. glow: very bright light spreads, as in a lens;
      5. film: exposure, a film-like response (bright colours go pale instead of flat), a little colour grading, sharpening and grain.
    Labels and markers that must always show (materials with depthTest off) are drawn last, straight on the screen, so none of this touches them.
@@ -16,6 +16,7 @@
     E = SW.engine,
     { scene, camera } = E,
     OVER = 1, // the layer of labels and markers
+    SMALL = 2, // the layer of the small clouds
     BUDGET = 12.5, // ms of the graphics chip a frame (60 frames a second leave 16.7 for everything)
     MIN_SCALE = 0.6,
     LEVELS = 6; // sizes of glow
@@ -27,6 +28,7 @@
   };
   const px = { value: new THREE.Vector2() }, // one pixel of the scene picture
     out = { value: new THREE.Vector2() }; // one pixel of the screen
+  X.small = { layer: SMALL, uniforms: { tDepth: D.tDepth, uFar: D.uFar, uPx: px } }; // for render/cloud-puffs.js
   X.scale = 1;
   X.exposure = 0.92;
 
@@ -224,6 +226,22 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     X.draw(M.cloud, T.cloud);
     run(M.cloudBlur, { t: T.cloud.texture }, T.cloud2);
     run(M.mix, { tScene: T.scene.texture, tAO: T.ao2.texture, tCloud: T.cloud2.texture }, T.mix);
+    // One more look at the scene, for one layer of it, over what is there.
+    const drawLayer = (layer, to) => {
+      const back = scene.background,
+        auto = r.autoClear;
+      scene.background = null;
+      r.autoClear = false;
+      camera.layers.set(layer);
+      scene.autoUpdate = false; // (everything is where it was a moment ago)
+      r.setRenderTarget(to);
+      r.render(scene, camera);
+      scene.autoUpdate = true;
+      camera.layers.set(0);
+      scene.background = back;
+      r.autoClear = auto;
+    };
+    if (SW.cloudDetail && SW.cloudDetail.drawn) drawLayer(SMALL, T.mix);
     let from = T.mix;
     T.glow.forEach((g, i) => {
       M.down.uniforms.uS.value.set(1 / from.width, 1 / from.height);
@@ -236,17 +254,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     }
     run(M.film, { t: T.mix.texture, tGlow: T.glow[0].texture, uExp: X.exposure }, null);
 
-    const back = scene.background,
-      auto = r.autoClear;
-    scene.background = null;
-    r.autoClear = false;
-    camera.layers.set(OVER);
-    scene.autoUpdate = false; // (everything is where it was a moment ago)
-    r.render(scene, camera);
-    scene.autoUpdate = true;
-    camera.layers.set(0);
-    scene.background = back;
-    r.autoClear = auto;
+    drawLayer(OVER, null);
     r.shadowMap.autoUpdate = true;
     if (q) gl.endQuery(timer.TIME_ELAPSED_EXT);
   };

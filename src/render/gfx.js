@@ -224,6 +224,7 @@ void main() {
   window.addEventListener('resize', resize);
 
   X.render = () => {
+    if (SW.cloudDetail) SW.cloudDetail.frame(); // the clouds near the camera, now that it has its final place (src/world/cloud-detail.js)
     if (SW.ultra && SW.ultra.on) SW.ultra.render();
     else if (X.quality === 'high' && composer) composer.render();
     else E.renderer.render(scene, camera);

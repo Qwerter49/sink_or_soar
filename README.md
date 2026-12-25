@@ -44,10 +44,10 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
 | Language | JavaScript (ES2020), HTML, CSS | The whole game | `index.html`, `src/`, `arcade/` |
-| Script loading | Classic `<script>` tags (59 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. On phones the world files come by `fetch` at the first launch, with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
+| Script loading | Classic `<script>` tags (61 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. On phones the world files come by `fetch` at the first launch, with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
-| Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`) | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`) | Written in those files |
+| Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`) | Written in those files |
 | Ultra graphics (computers) | Our own WebGL 2 shaders and generated textures and shapes, no downloads | Haze and sky, volumetric clouds, HDR picture, leaf-card trees, ground, grass, glider and pilot | `src/render/ultra/` (8 files; `core.js` says what each does), loaded by `index.html` unless the phone graphics are picked; switched by `SW.gfx.setQuality('ultra')` |
 | Post-processing | three.js r128 `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass` | Glow and colour grade on High (`src/render/gfx.js`) | The Arcade always loads them; the simulator only for the DEV level PC HIGH + EFFECTS (`index.html`, dev branch) |
 | Audio | Web Audio API, all sound made in code (oscillators, filtered noise) | Wind, vario, flutter, creak, crash | `src/audio/sound-engine.js`, `src/audio/audio.js` |
@@ -87,7 +87,7 @@ Each frame (`frame()` in `src/app/main-loop.js`):
 2. Step the simulation once per sim speed (1x, 2x, 5x or 10x): wind and world (`src/sim/wind.js`, `E.update`), then by state: standing, the launch run (`src/sim/launch.js`), or flying (`step()` in `src/sim/flight.js`), with landing or crash checks, scoring and the cross-country task.
 3. Pose what is drawn: glider attitude, the pilot (prone or upright, legs, arms: `src/render/glider-model.js`), launch flutter, flare and landing (`src/sim/landing.js`), the highlight recorder (`src/modes/highlights.js`), crash effects (`src/render/crash-fx.js`).
 4. Move the other pilots (`src/modes/rivals.js`), then the camera (chase or helmet cam `src/render/camera.js`, the reel's drone camera, spectating, or the analysis).
-5. Update the HUD, audio and effects, and render (`SW.gfx.render`, `src/render/gfx.js`).
+5. Update the HUD, audio and effects, and render (`SW.gfx.render`, `src/render/gfx.js`), after working out the clouds near the camera (`src/world/cloud-detail.js`; [docs/CLOUDS.md](docs/CLOUDS.md)).
 
 The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready, launch, flying, finished (goal reached, still in the air), landed, crashed, ended (flight ended from the pause menu), paused, watch, replay, analysis).
 
@@ -135,8 +135,8 @@ index.html            Simulator entry page; scripts load in a fixed order (see t
 src/app/              main loop, run state, shared helpers, build stamp (version.js)
 src/sim/              flight model, launch, landing, wingovers, VG, wind, scoring
 src/input/            keyboard, mouse, touch, tilt and gamepad
-src/render/           camera, glider model, effects
-src/world/            terrain engine, ridge lift, trees, birds
+src/render/           camera, glider model, effects, how the near clouds are drawn (cloud-puffs.js)
+src/world/            terrain engine, ridge lift, trees, birds, which clouds are drawn near the camera (cloud-detail.js)
 src/world/worlds/     each site, what the sites share (site-parts.js: ground and building helpers, site-air.js: thermals and clouds,
                       joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
 src/modes/            cross-country, competition, freestyle, rivals, spectate, highlights
@@ -176,7 +176,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 
 ## Writing code here
 
-Every file should be readable by someone new to the project: see [docs/CODE-STANDARD.md](docs/CODE-STANDARD.md). How the flight works and which numbers to change: [docs/PHYSICS.md](docs/PHYSICS.md) and the tuning guide above `GLIDERS` in `src/config/gliders.js`. Why some numbers are what they are (dated play-test notes moved out of the comments): [docs/DESIGN-NOTES.md](docs/DESIGN-NOTES.md). More detail on releases and testing: [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+Every file should be readable by someone new to the project: see [docs/CODE-STANDARD.md](docs/CODE-STANDARD.md). How the flight works and which numbers to change: [docs/PHYSICS.md](docs/PHYSICS.md) and the tuning guide above `GLIDERS` in `src/config/gliders.js`. How the clouds work, what they cost and how to tune them: [docs/CLOUDS.md](docs/CLOUDS.md). Why some numbers are what they are (dated play-test notes moved out of the comments): [docs/DESIGN-NOTES.md](docs/DESIGN-NOTES.md). More detail on releases and testing: [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Saved data
 

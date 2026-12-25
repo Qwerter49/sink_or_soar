@@ -228,6 +228,50 @@
       requestAnimationFrame(t);
     }
   }
+  /* Clouds near the camera (src/world/cloud-detail.js): which version is drawn, and how much low cloud the flight has. AUTO is what players
+     get. A pick shows at once, also in the air, so a level can be compared with the FPS meter on. The full version can be tried on a phone here. */
+  {
+    const C = SW.cloudDetail,
+      ROWS = {
+        look: [
+          ['auto', 'AUTO'],
+          ['old', 'OLD LOOK'],
+          ['light', 'LIGHT'],
+          ['full', 'FULL']
+        ],
+        low: [
+          ['auto', 'BY THE DAY'],
+          ['none', 'NO LOW CLOUD'],
+          ['some', 'SOME'],
+          ['lots', 'LOTS']
+        ]
+      },
+      KEYS = { look: 'cloudLook', low: 'cloudLow' };
+    const draw = () => {
+      for (const what of ['look', 'low']) {
+        const row = $(what === 'look' ? 'cloudLookPick' : 'cloudLowPick');
+        row.innerHTML = '';
+        for (const [key, name] of ROWS[what]) {
+          const b = document.createElement('button');
+          b.className = 'opt';
+          b.setAttribute('role', 'radio');
+          b.setAttribute('aria-checked', String(C.pick[what] === key));
+          b.innerHTML = `<span class="opt-t">${name}</span>`;
+          b.addEventListener('click', () => {
+            C.pick[what] = key;
+            store.set(KEYS[what], key);
+            draw();
+          });
+          row.append(b);
+        }
+      }
+    };
+    for (const what of ['look', 'low']) {
+      const saved = store.get(KEYS[what]);
+      if (ROWS[what].some(r => r[0] === saved)) C.pick[what] = saved;
+    }
+    draw();
+  }
   // Helmet cam buttons (tilt, field of view, forward / back and up / down). Dev only, on the left edge. Each row
   // shows its value from today's setting (SW.helmetTilt, render/camera.js); RESET puts all four back. Camera only, not the flying.
   {

@@ -46,7 +46,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
         map: src.map,
         vertexColors: src.vertexColors,
         side: src.side,
-        flatShading: src.flatShading,
+        flatShading: !!src.flatShading,
         transparent: src.transparent,
         opacity: src.opacity * (K.faint || 1),
         alphaTest: src.alphaTest,

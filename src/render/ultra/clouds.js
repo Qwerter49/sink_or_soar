@@ -7,6 +7,9 @@
    map has a cloud, 3D noise cuts the billows out of it, and a few steps toward the sun tell how lit it is. The same map gives the shadows
    on the ground (SW.cloudShade, render/cloud-shade.js) and the sunbeams between them in the haze.
 
+   The wisps, tiny low cumulus and fog of world/cloud-detail.js are too small for the map. They stay billboards (render/cloud-puffs.js), which
+   post.js lays over this picture; HIDE_GLSL tells them how much of a volumetric cloud stands in front of them.
+
    To change: DENSE (thicker, harder clouds), STEPS (quality against speed), PUFF_UP (taller clouds), BEAMS (stronger sunbeams).
    Uses: render/ultra/core.js, textures.js, world/engine-world.js (E.puffSets), util/util.js, THREE. Used by: render/ultra/post.js, render/cloud-shade.js.
 */
@@ -34,7 +37,30 @@ float swShade(vec3 p) { // 0 in the sun .. 1 under a cloud
   return smoothstep(0.03, 0.42, texture2D(tMap, q + 0.5).r) * e.x * e.y;
 }
 `;
-  X.clouds = { U, SHADE_GLSL };
+  // What the cloud pass and the small clouds both need: how deep inside a cloud a point is, 0..1, before the billows are cut out.
+  const INSIDE_GLSL = `float inside(vec3 p, out float h) {
+  vec2 m = texture2D(tMap, (p.xz - uMap.xy) * uMap.z + 0.5).rg;
+  h = (p.y - uMap.w) / max(m.g * 1000.0, 40.0);
+  if (m.r < 0.004 || h < -0.02 || h > 1.0) return 0.0;
+  return min(min(m.r * 2.1, (1.0 - h) * 1.7), 1.0) * smoothstep(-0.02, 0.07, h);
+}
+`;
+  // swClear(from, to): how much of a small thing at `to` still shows past the big clouds, 1 = all. 12 steps through the cloud layer, no billows.
+  const HIDE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap;
+${INSIDE_GLSL}float swClear(vec3 from, vec3 to) {
+  vec3 v = to - from; float y0 = uMap.w, y1 = uMap.w + ${TALL.toFixed(1)}, a = 0.0, b = 1.0, sum = 0.0, h;
+  if (abs(v.y) > 0.01) { float p = (y0 - from.y) / v.y, q = (y1 - from.y) / v.y; a = max(a, min(p, q)); b = min(b, max(p, q)); }
+  else if (from.y < y0 || from.y > y1) return 1.0;
+  if (b <= a) return 1.0;
+  for (int i = 0; i < 12; i++) sum += smoothstep(0.35, 0.8, inside(from + v * mix(a, b, (float(i) + 0.5) / 12.0), h));
+  return exp(-sum / 12.0 * (b - a) * length(v) * 0.02);
+}
+float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cloud, or under or in one
+  vec2 q = (p.xz + sun.xz * max(uMap.w + 60.0 - p.y, 0.0) / max(sun.y, 0.15) - uMap.xy) * uMap.z, e = smoothstep(0.5, 0.42, abs(q));
+  return smoothstep(0.03, 0.42, texture2D(tMap, q + 0.5).r) * e.x * e.y;
+}
+`;
+  X.clouds = { U, SHADE_GLSL, HIDE_GLSL };
 
   /* ---------- The map of puffs ---------- */
   const at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage), // x, z, radius, strength
@@ -77,7 +103,7 @@ void main() { float d = 1.0 - dot(vP.xy, vP.xy); if (d <= 0.0) discard;
     U.uMap.value.set(cx, cz, 0.5 / HALF, (E.world && E.world.cloudBase) || 1829);
     let n = 0;
     for (const s of E.puffSets) {
-      const o = s.sm.opacity;
+      const o = s.mat.opacity;
       if (!s.grp.visible || !s.grp.parent || o < 0.01) continue;
       s.grp.updateMatrixWorld();
       const k = s.grp.matrixWorld.getMaxScaleOnAxis(),
@@ -166,14 +192,7 @@ void main() { float d = 1.0 - dot(vP.xy, vP.xy); if (d <= 0.0) discard;
     mat = X.pass(
       `precision highp sampler3D;
 uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform float uTime; uniform float uSteps;
-${X.GLSL}${SHADE_GLSL}
-float inside(vec3 p, out float h) {
-  vec2 m = texture2D(tMap, (p.xz - uMap.xy) * uMap.z + 0.5).rg;
-  h = (p.y - uMap.w) / max(m.g * 1000.0, 40.0);
-  if (m.r < 0.004 || h < -0.02 || h > 1.0) return 0.0;
-  return min(min(m.r * 2.1, (1.0 - h) * 1.7), 1.0) * smoothstep(-0.02, 0.07, h);
-}
-float dense(vec3 p, bool fine, out float h) {
+${X.GLSL}${SHADE_GLSL}${INSIDE_GLSL}float dense(vec3 p, bool fine, out float h) {
   float d = inside(p, h); if (d <= 0.0) return 0.0;
   vec3 q = p + vec3(uTime * 2.0, -uTime * 0.8, uTime);
   float n = texture(tVol, q / 1150.0).r * 0.55 + texture(tVol, q / 390.0).r * 0.45;
