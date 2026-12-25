@@ -28,6 +28,7 @@
   const SLOTS = {
     pod: { color: 0x1b2a45, rough: 0.62, kind: 4, as: 'pod' },
     suit: { color: 0x33383f, rough: 0.82, kind: 1 },
+    chest: { color: 0x33383f, rough: 0.82, kind: 11 }, // the suit without its panels
     accent: { color: 0x19a3d6, rough: 0.7, kind: 11, as: 'stripe' },
     black: { color: 0x17181b, rough: 0.86, kind: 11 },
     glove: { color: 0x1d1e21, rough: 0.6, kind: 5 },
@@ -139,7 +140,7 @@ vec3 swSail(vec3 p, vec3 d, float soft) {
   float t = (uWing.w - p.y) / d.y; float x = (p.x + d.x * t) / uWing.x; t = (uWing.w - 0.16 * min(x * x, 1.5) - p.y) / d.y;
   if (t <= 0.0) return vec3(0.0);
   vec3 q = p + d * t; float s = abs(q.x) / uWing.x, a = (-2.5 + 2.9 * s) * uWing.z, b = (0.95 - 0.1 * s) * uWing.z, w = 0.004 + soft * t;
-  return vec3(smoothstep(-w, w, q.z - a) * smoothstep(-w, w, b - q.z) * smoothstep(-w, w, (1.0 - s) * uWing.x), q.x / uWing.x, clamp((q.z - a) / max(b - a, 0.05), 0.0, 1.0));
+  return vec3(smoothstep(0.03, 0.16, d.y) * smoothstep(-w, w, q.z - a) * smoothstep(-w, w, b - q.z) * smoothstep(-w, w, (1.0 - s) * uWing.x), q.x / uWing.x, clamp((q.z - a) / max(b - a, 0.05), 0.0, 1.0));
 }
 vec3 swSailColor(vec2 at, float blur) { vec3 c = textureLod(tSail, vec2(at.x * 0.5 + 0.5, 1.0 - at.y), blur).rgb; return c * c * uGlow; }
 float swShadow(vec3 p) { // the frame and the pilot between this point and the sun

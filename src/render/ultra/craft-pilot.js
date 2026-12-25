@@ -41,7 +41,7 @@
     LEG = { 1: 19, [-1]: 24 },
     LOOP = 29,
     RISER = 30;
-  const noise = (x, y) => vnoise(x + 40, y + 40) * 2 - 1;
+  const noise = (x, y) => vnoise(x + 40, y + 40); // -1 .. 1
   const ridge = x => 0.5 + 0.5 * Math.cos(x * TAU);
 
   /* ---------- Sleeves and trouser legs ----------
@@ -91,16 +91,16 @@
       r: [
         [-0.06, 0.001],
         [-0.05, 0.034],
-        [-0.025, 0.056],
-        [0.02, 0.066],
-        [0.09, 0.063],
-        [0.18, 0.057],
-        [0.27, 0.0525],
-        [0.31, 0.051],
-        [0.37, 0.051],
-        [0.44, 0.0465],
-        [0.52, 0.04],
-        [0.58, 0.036]
+        [-0.025, 0.055],
+        [0.02, 0.063],
+        [0.09, 0.059],
+        [0.18, 0.054],
+        [0.27, 0.05],
+        [0.31, 0.049],
+        [0.37, 0.0485],
+        [0.44, 0.0445],
+        [0.52, 0.039],
+        [0.58, 0.035]
       ],
       len: BODY.upper + BODY.fore + 0.005,
       from: -0.06,
@@ -417,73 +417,48 @@
       },
       { slot: slot.black, ao: (u, v) => 0.75 - 0.5 * v, ...B }
     );
-    // air inlets: two over the brow, three slots in the jaw
-    const scoop = (az, el, wide, long, high) => {
-      const p = shell(look(az, el, d), new Vec(), -0.0015),
-        n = shell(look(az, el, d), new Vec(), 1)
-          .sub(p)
-          .normalize(),
-        fwd = new Vec(0, 0, -1).addScaledVector(n, n.z).normalize(),
-        s = new Vec().crossVectors(fwd, n);
+    // air inlets: two over the brow, three slots in the jaw. at(x, y): a place x m to the right and y m up the shell from (az, el)
+    const near = (az, el) => (x, y, out, lift) => shell(look(az + x / (0.135 * Math.cos(el)), el + y / 0.14, d), out, lift);
+    for (const sd of [-1, 1]) {
+      const at = near(sd * 0.4, 0.92),
+        wide = v => 0.0135 * Math.pow(1 - v, 0.55) * (0.75 + 0.5 * v),
+        high = v => 0.0085 * Math.pow(1 - v, 1.3);
       kit.sheet(
         18,
-        12,
-        (u, v, out) => {
-          const a = (u - 0.5) * Math.PI,
-            w = wide * Math.pow(Math.sin(Math.PI * Math.min(0.5 + v * 0.5, 1)), 0.6),
-            h = high * Math.pow(1 - v, 1.4) * Math.cos(a) - 0.001;
-          out
-            .copy(p)
-            .addScaledVector(s, Math.sin(a) * w)
-            .addScaledVector(fwd, long * (0.5 - v))
-            .addScaledVector(n, h - 0.9 * ((v - 0.35) * long) ** 2);
-        },
-        { slot: slot.plastic, turn: true, ...B }
-      );
-      kit.sheet(
-        12,
-        3,
+        14,
         (u, v, out) => {
           const a = (u - 0.5) * Math.PI;
-          out
-            .copy(p)
-            .addScaledVector(s, Math.sin(a) * wide * (1 - v))
-            .addScaledVector(fwd, long * 0.5 - 0.012 * v)
-            .addScaledVector(n, (high * Math.cos(a) - 0.001) * (1 - v));
+          return at(Math.sin(a) * wide(v), 0.055 * v, out, Math.cos(a) * high(v) - 0.0006);
         },
-        { slot: slot.black, ao: 0.12, ...B }
+        { slot: slot.plastic, ...B }
       );
-    };
-    scoop(0.42, 0.98, 0.013, 0.05, 0.0085);
-    scoop(-0.42, 0.98, 0.013, 0.05, 0.0085);
+      kit.sheet(
+        18,
+        2,
+        (u, v, out) => {
+          const a = (u - 0.5) * Math.PI;
+          return at(Math.sin(a) * wide(0) * (1 - 0.1 * v), 0.0045 * v, out, (Math.cos(a) * high(0) - 0.0006) * (1 - 0.9 * v));
+        },
+        { slot: slot.black, ao: 0.1, turn: true, ...B }
+      );
+    }
     for (const [az, el, w, h] of [
-      [0, -0.62, 0.03, 0.0052],
-      [0.42, -0.55, 0.017, 0.0044],
-      [-0.42, -0.55, 0.017, 0.0044]
+      [0, -0.66, 0.026, 0.0048],
+      [0.36, -0.6, 0.014, 0.0042],
+      [-0.36, -0.6, 0.014, 0.0042]
     ]) {
-      const p = shell(look(az, el, d), new Vec(), 0.0009),
-        n = p
-          .clone()
-          .setY(p.y * 0.4)
-          .normalize(),
-        s = new Vec(0, 1, 0).cross(n).normalize(),
-        up = new Vec().crossVectors(n, s);
-      const pill = (u, k, out) => {
-        const a = u * TAU,
-          c = Math.cos(a),
-          e = Math.sin(a);
-        return out
-          .copy(p)
-          .addScaledVector(s, (Math.sign(c) * (w - h) * smooth(0, 0.3, Math.abs(c)) + c * h) * k)
-          .addScaledVector(up, e * h * k)
-          .addScaledVector(n, -14 * (Math.sign(c) * (w - h) * smooth(0, 0.3, Math.abs(c))) ** 2 * k * k);
-      };
-      kit.sheet(28, 1, (u, v, out) => pill(u, 1 - v, out), { slot: slot.black, ao: 0.08, ...B });
+      const at = near(az, el),
+        pill = (u, k, out, lift) => {
+          const a = u * TAU,
+            c = Math.cos(a);
+          return at((limit(c * 1.6, -1, 1) * (w - h) + c * h) * k, Math.sin(a) * h * k, out, lift);
+        };
+      kit.sheet(32, 1, (u, v, out) => pill(u, 1 - v, out, 0.0009), { slot: slot.black, ao: 0.06, ...B });
       kit.tube(
-        (t, out) => pill(t, 1, out),
-        (t, out) => out.copy(n),
-        0.0016,
-        { steps: 40, seg: 6, slot: slot.plastic, ...B }
+        (t, out) => pill(t % 1, 1, out, 0.0008),
+        (t, out) => out.copy(pill(t % 1, 1, head, 0)).normalize(),
+        0.0015,
+        { steps: 44, seg: 6, slot: slot.plastic, ...B }
       );
     }
     // the strap under the chin
@@ -511,7 +486,7 @@
         [-0.1, 0.072, 0.066, 0.066, 0.044]
       ],
       {
-        slot: slot.suit,
+        slot: slot.chest,
         seg: 56,
         steps: 44,
         square: 2.15,
@@ -1273,7 +1248,7 @@
           .normalize();
         Zh.set(0, 0, 1).addScaledVector(Xh, -Zh.dot(Xh)).normalize();
         Yh.crossVectors(Zh, Xh).normalize();
-        out.set(sd, lerp(0.05, -0.75, u), lerp(0.5, 0.15, u));
+        out.set(sd, lerp(0.1, -0.75, u), lerp(0.75, 0.15, u));
         if (C.helmet) {
           out.set(sd * 0.9, -0.75, 0.1);
           S_.copy(A.shoulder);
