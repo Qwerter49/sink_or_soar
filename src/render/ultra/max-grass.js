@@ -26,7 +26,7 @@
     LAWN = 0.05, // m
     BLADE = 0.0042, // m wide
     HIGH = 90, // m over the ground: no grass is drawn from higher up
-    MIX = { stalk: 0.028, dead: 0.1, clover: 0.1, weed: 0.03, flower: 0.004 };
+    MIX = { stalk: 0.028, dead: 0.1, clover: 0.1, weed: 0.03, flower: 0.0025 };
 
   const HEAD = [0, 0.45, 0.735, 0.79, 0.9]; // where the corners of a stalk with a seed head are
   /* ---------- One tile's shape ----------
@@ -97,7 +97,7 @@
         }
       } else if (kind === 4) for (let j = 0; j < 5; j++) strip(0.42 + 0.2 * rnd(), 4.2 + 2 * rnd(), a + j * 1.257, 1.4, 3);
       else {
-        strip(0.95, 0.4, a, 0.12, 2);
+        strip(0.95, 0.4, a, 0, 2); // (upright, so that the head knows where its stem ends)
         for (let j = 0; j < 7; j++) {
           const b = a + j * 0.898,
             i0 = root.length / 4;
@@ -148,13 +148,14 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   vec2 wind = vec2(0.75, 0.55) * bend + 0.05 * vec2(sin(uTime * 4.1 + r * 40.0), cos(uTime * 3.6 + r * 60.0)) * (1.0 - lawn);
   vec3 transformed = foot, across = dot(ln, ln) < 1e-8 ? vec3(1.0, 0.0, 0.0) : vec3(-ln.y, 0.0, ln.x) / length(ln), thin = across;
   float px = d * 0.00115; // m: about one pixel there
-  if (t < 1.5) {
-    vec2 l = (ln + wind * t) * t * tall; transformed.xz += l; transformed.y += tall * t * (1.0 - 0.32 * dot(ln + wind, ln + wind) * t);
+  if (t < 1.5) { // a blade arches over
+    vec2 l = (ln * (0.4 + 0.75 * t) + wind * t) * t * tall; transformed.xz += l; transformed.y += tall * t * (1.0 - 0.32 * dot(ln + wind, ln + wind) * t);
     float w = uRing.w * part.w * (kind == 1.0 ? (t > 0.74 ? 2.5 - 1.2 * smoothstep(0.84, 1.0, t) : 0.8) : 1.0 - 0.55 * t * t);
     transformed += across * part.x * max(w, px * 0.42) * step(0.001, here);
   } else { // a leaflet or a petal, flat on top of its stem
     float s = here * (t > 2.5 ? 1.0 : 1.0 + 0.4 * r); vec2 o = ln * s + across.xz * part.x * 0.011 * s;
-    transformed += vec3(o.x + wind.x * 0.3 * tall, tall + 0.004 * r - (t < 2.5 ? 0.15 * length(o) : 0.0), o.y + wind.y * 0.3 * tall);
+    if (t < 2.5) transformed += vec3(o.x + wind.x * 0.3 * tall, tall + 0.004 * r - 0.15 * length(o), o.y + wind.y * 0.3 * tall);
+    else transformed += vec3(o.x + wind.x * tall, tall * (1.0 - 0.32 * dot(wind, wind)) + 0.35 * length(o) + 0.6 * dot(o, cos(r * vec2(31.0, 57.0))), o.y + wind.y * tall); // (cupped, and nodding some way)
   }
   float mid = swSoft(foot.xz / 43.0), dry = clamp(0.62 * mid + 0.5 * swSoft(foot.xz / 290.0 + 9.0) - 0.18, 0.0, 1.0);
   vec3 tone = swNatural(tint, swGreen(tint), clamp(dry + 0.28 * (r - 0.5) + 0.22 * (tuft - 0.5), 0.0, 1.0)) * (0.82 + 0.36 * mid) * (0.86 + 0.42 * fract(r * 13.7));
@@ -164,7 +165,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   else if (kind == 2.0) tone = mix(vec3(0.3, 0.24, 0.135) * (0.55 + 0.6 * fract(r * 7.3)), tone, 0.45 * lawn);
   else if (kind == 3.0) tone *= vec3(0.72, 0.98, 0.8);
   else if (kind == 4.0) tone *= vec3(0.7, 0.86, 0.7);
-  else if (kind == 5.0 && t > 1.5) tone = fract(r * 311.0) > 0.3 ? vec3(0.62, 0.62, 0.58) : vec3(0.6, 0.42, 0.03);
+  else if (kind == 5.0 && t > 1.5) tone = dot(lean, lean) < 1e-8 ? vec3(0.3, 0.19, 0.03) : fract(r * 311.0) > 0.3 ? vec3(0.4, 0.4, 0.38) : vec3(0.42, 0.29, 0.03);
   vTone = tone; vUp = t > 1.5 ? 0.9 : mix(t, 0.55 + 0.45 * t, lawn * 0.8); vThin = across;`;
   function material(R) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });

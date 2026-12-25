@@ -689,6 +689,7 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
         ball.center.set(f.p.x, f.p.y, f.p.z);
         ball.radius = f.p.rad + 14;
         f.p.group.visible = !near && d < 6500 && frustum.intersectsSphere(ball);
+        if (X.max && f.p.group.visible) X.maxTrees.far(f.p, d);
         for (const p of f.fine) dress(p, Math.max(0, Math.hypot(p.x - x, p.y - y, p.z - z) - p.rad), near);
       }
       if (X.max) X.maxTrees.frame(frustum);

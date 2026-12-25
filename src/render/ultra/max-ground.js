@@ -262,9 +262,10 @@ void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, f
   float k = swT(p.xz / 1.9), wood = smoothstep(0.35, 0.65, woods + 0.3 * (swT(p.xz / 2.3) - 0.5)), bare = (1.0 - green) * (1.0 - weeds); wood *= 1.0 - weeds; vec3 c = vec3(0.0), t = vec3(0.0); vec2 dx = dFdx(p.xz), dy = dFdy(p.xz);
   float h = 0.5;
   bare = smoothstep(0.5, 0.75, bare + 0.35 * (swT(p.xz / 1.3) - 0.5));
-  float blown = bare * smoothstep(0.5, 0.72, 0.7 * texture2D(m_patchy, p.xz / 24.0).r + 0.45 * texture2D(m_patchy, p.xz / 4.5 + 0.5).r) * 0.85; bare -= blown; wood = max(wood, blown); // dead leaves gather in the hollows wood *= 1.0 - bare;
+  float blown = bare * smoothstep(0.5, 0.72, 0.7 * texture2D(m_patchy, p.xz / 24.0).r + 0.45 * texture2D(m_patchy, p.xz / 4.5 + 0.5).r) * 0.85; bare -= blown; wood = max(wood, blown); // dead leaves gather in the hollows
   float grass = 1.0 - max(bare, wood);
-  if (grass > 0.01) { vec2 u = p.xz / ${TURF.toFixed(2)}; dx /= ${TURF.toFixed(2)}; dy /= ${TURF.toFixed(2)};
+  if (grass > 0.01) { float v = 0.6 * texture2D(m_patchy, p.xz / 27.0 + 0.4).r + 0.4 * texture2D(m_patchy, p.zx / 6.3).r; // (no lawn is all one green)
+    grassy *= (0.8 + 0.4 * v) * mix(vec3(1.08, 1.0, 0.86), vec3(0.93, 1.0, 1.05), v); vec2 u = p.xz / ${TURF.toFixed(2)}; dx /= ${TURF.toFixed(2)}; dy /= ${TURF.toFixed(2)};
     vec4 a = swMix(m_turf, u, dx, dy, k); vec3 s = swMix(m_turfN, u, dx, dy, k).rgb; dx *= ${TURF.toFixed(2)}; dy *= ${TURF.toFixed(2)};
     c += grass * mix(grassy, weed, weeds * smoothstep(0.0, 0.5, open_)) * a.rgb * vec3(4.5, 4.9, 4.7); t += grass * vec3(s.x * 2.0 - 1.0, 0.0, 1.0 - s.y * 2.0) * 0.9; }
   if (wood > 0.01) { vec2 u = p.xz / ${LITTER.toFixed(2)}; vec2 ex = dx / ${LITTER.toFixed(2)}, ey = dy / ${LITTER.toFixed(2)};

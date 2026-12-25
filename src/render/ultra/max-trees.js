@@ -18,18 +18,20 @@
     E = SW.engine,
     { makeRand, lerp, smooth, hash } = SW.util,
     V3 = THREE.Vector3;
-  const NEAR = 40, // m: whole trees within this of the camera
+  const FAR = 750, // m
+    NEAR = 40, // m: whole trees within this of the camera
     BAND = 5, // m: over which one form fades into the other
     MOST = 260; // whole trees of one kind at most
   // The levels of detail. Sprays: every how many-th of the skeleton's, their half size (m)
   const DETAIL = [
     { every: 1, half: 0.72 }, // whole
-    { every: 2.5, half: 1.16 }, // to 270 m (forest.js: LOD)
-    { every: 12, half: 2.2 } // beyond
+    { every: 2.9, half: 1.22 }, // to 270 m (forest.js: LOD)
+    { every: 12, half: 2.2 }, // to FAR
+    { every: 28, half: 3.1 } // beyond, single trees only
   ];
 
   /* ---------- Shapes ---------- */
-  const CORE = -60; // uv.x of the dark inside of a crown, and less: how far round it, then uv.y how far up, in leaf pictures
+  const CORE = -60; // uv.x of the inside of a crown, about; and uv.y: its place on a leaf picture that is laid through it aslant
   function builder() {
     const pos = [],
       corner = [],
@@ -135,8 +137,8 @@
             q.set(c.x + m.x * r.x, c.y + m.y * r.y, c.z + m.z * r.z),
             zero,
             m,
-            CORE - 5 * (0.5 + Math.atan2(m.z, m.x) / 6.283),
-            (m.y + 1) * 2.2,
+            CORE + 1.9 * m.x + 1.2 * m.z,
+            2 * m.y + 1.1 * m.z - 0.7 * m.x,
             light,
             0,
             0.5
@@ -439,9 +441,9 @@
     if (level && !T.bush)
       if (T.pine) {
         if (level > 1) B.lump({ x: 0, y: 10.4, z: 0 }, { x: 0.9, y: 4.6, z: 0.9 }, 0.3);
-      } else B.lump({ x: 0, y: 10.3, z: 0 }, { x: 2.0, y: 4.0, z: 2.0 }, 0.22, level < 2 ? 1 : 0);
+      } else B.lump({ x: 0, y: 10.3, z: 0 }, { x: 2.05, y: 4.2, z: 2.05 }, 0.3, level < 2 ? 1 : 0);
     // (from a little way off only the outside of the crown is made of leaves: the lump inside does for the rest)
-    const low = woods ? [0, 5.5, 8][level] : 0,
+    const low = woods && level < 3 ? [0, 5.5, 8][level] : 0,
       from = level && T.masses && !T.bush ? T.sprays.filter(s => !s.inner && s.b.y > low && s.light > 0.2) : T.sprays,
       n = from.length / D.every,
       rnd = makeRand(n | 0);
@@ -693,8 +695,8 @@ float swShade2() {
     // (forest.js asks for three levels, the finest for the patch you are in: the trees there that are not drawn whole are 40 m off or more)
     const levels = woods =>
       trees.map((T, i) => {
-        const [near, far] = [1, 2].map(l => shape(T, l, cells(i), 1, woods));
-        return [near, near, far];
+        const [near, far, farthest] = [1, 2, 3].map(l => shape(T, l, cells(i), 1, woods));
+        return [near, near, far, farthest];
       });
     forms = { whole: trees.map((T, i) => shape(T, 0, cells(i))), kinds: levels(false), woods: levels(true) };
     const B = bush(71),
@@ -726,7 +728,7 @@ float swShade2() {
     _c = new THREE.Color();
   function add(P, dist) {
     if (!P.list || dist > NEAR + 4) return;
-    if (!P.small) P.small = ferns(P.list);
+    if (!P.all) P.all = P.list.concat(ferns(P.list));
     close.push(P);
   }
 
@@ -829,7 +831,7 @@ float swShade2() {
     const n = whole.map(() => 0);
     const near = [];
     for (const P of close)
-      for (const t of P.list.concat(P.small)) {
+      for (const t of P.all) {
         const dx = t.x - x,
           dz = t.z - z,
           dy = t.y + 8 * t.s2 - y,
@@ -857,9 +859,16 @@ float swShade2() {
     });
     close = [];
   }
+  // A large patch of far single trees, d m off: ever simpler shapes
+  function far(P, d) {
+    const lv = d < FAR ? 2 : 3;
+    if (P.level === lv) return;
+    P.level = lv;
+    for (const a of P.ims) if (forms.kinds[a.kind][lv]) a.im.geometry = forms.kinds[a.kind][lv];
+  }
   function hide() {
     if (group && group.parent) group.parent.remove(group);
     close = [];
   }
-  X.maxTrees = { make, add, frame, hide, under, ledges, whole: () => whole };
+  X.maxTrees = { make, add, frame, far, hide, under, ledges, whole: () => whole };
 })();
