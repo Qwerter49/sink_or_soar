@@ -159,6 +159,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 
 - `node tools/check.mjs` checks every script for syntax errors.
 - `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
+- `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).

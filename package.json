@@ -12,6 +12,7 @@
     "phone-menu": "node tests/phone-menu.cjs",
     "site-cards": "node tools/make-site-cards.cjs",
     "dev-site": "node tests/dev-site.cjs",
+    "dev-switches": "node tests/dev-switches.cjs",
     "editor": "node level-editor/tests/editor.cjs"
   },
   "devDependencies": {

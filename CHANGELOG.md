@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV, after Build 489: DEV > LIFT > Show thermals and Show ridge lift draw their particles again, on phones and computers. The switches showed on the DEV page but did nothing unless dev mode had been turned on with five taps on the title; the FPS meter and the two-hand bar had the same fault. On the DEV page dev mode is now always on. `npm run dev-switches` checks it on every push.
 - DEV, after Build 489: the air round the clouds, at Lookout and Henson's Gap. How it works, the numbers and the sources: docs/CLOUDS.md.
   - Cloud suck: a strong thermal no longer dies out at cloud base. It gets stronger, pulls you into the cloud and carries you to its top, about 1,150 ft higher. It is rough and white in there; pull in and fly straight to get out.
   - Lift beside the clouds: from Medium wind up, smooth lift stands on the upwind side of a cumulus, and you can climb above cloud base in it: a little in Medium wind, more in High, and in Very strong wind to about the height of the cloud's top. None in calm or Weak wind.

@@ -1,6 +1,6 @@
 /* The build shown on the main menu. Set by hand for each build: n is the build number (a plain number on DEV, a string like '464.1r' on
    production) and at is when it was made, in UTC. (The stamp tool that should write this is not in the repo yet: SOS-12.)
-   Uses: util/util.js.
+   Uses: util/util.js, dev/dev-screen.js (SW.devPage).
    Used by: dev/dev-tools.js.
 */
 'use strict';
@@ -30,10 +30,7 @@ window.SW_FEEDBACK_FORM = 'https://docs.google.com/forms/d/e/1FAIpQLSdQvVrZve-88
     w.hidden = false;
   }
 })();
-/* On the DEV page (a plain build number, no 'r') the DEV button always shows on the main menu's settings and in the pause menu, dev mode
-   on or off (dev settings reachable from the pause menu). Stable builds (436r etc.) keep it behind dev mode. */
-if (typeof SW_BUILD.n === 'number')
-  for (const id of ['btnDevPause', 'btnDev']) {
-    const e = document.getElementById(id);
-    if (e) e.classList.remove('devOnly');
-  }
+/* On the DEV page (a plain build number, no 'r') dev mode is always on: the DEV button shows on the main menu's settings and in the pause
+   menu, and its switches work. (Until Build 489 only the button showed with dev mode off, and the FPS meter and the visible lift stayed
+   hidden, however they were set.) Stable builds (436r etc.) keep it all behind dev mode. */
+if (typeof SW_BUILD.n === 'number' && SW.devPage) SW.devPage();

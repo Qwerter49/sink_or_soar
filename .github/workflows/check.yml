@@ -18,6 +18,8 @@ jobs:
         run: node tools/check.mjs
       - name: Dev site (the dev copy never touches the game's saves)
         run: node tests/dev-site.cjs
+      - name: DEV switches (the visible lift shows when it is switched on, on a phone and a computer)
+        run: node tests/dev-switches.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
         run: node tests/phone-menu.cjs
       - name: Smoke (load the whole page headless, fly a launch on each glider)
