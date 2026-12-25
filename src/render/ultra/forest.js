@@ -352,7 +352,7 @@
     ball = new THREE.Sphere(),
     pv = new THREE.Matrix4();
   function dress(P, dist, shown) {
-    const lv = dist < LOD[0] ? 0 : dist < LOD[1] ? 1 : 2;
+    const lv = dist < (X.max ? X.maxTrees.FULL : LOD[0]) ? 0 : dist < LOD[1] ? 1 : 2;
     if (lv !== P.level) {
       P.level = lv;
       for (const a of P.ims) {

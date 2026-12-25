@@ -167,7 +167,7 @@ void swBuilt(int look, vec3 p, vec3 n, vec4 f, bool house, inout vec3 c, inout f
     float pit = smoothstep(0.75, 0.9, swVn(q * 60.0)) * near; c *= (0.6 + 0.45 * mottle) * (0.75 + 0.35 * streak) * (1.0 - 0.35 * pit); h = -0.004 * pit + 0.003 * mottle; rough = 0.92;
   } else if (look == 7) { // asphalt: stones in tar, worn pale where wheels run, cracks sealed with tar
     vec4 a = texture2D(m_scree, p.xz / 0.55); float jag = 0.35 * swVn(p.xz * 5.0) + 0.12 * swVn(p.xz * 17.0), crack = swLine(swCrack(swVn(p.xz * 0.43 + jag * 0.5), px), 0.022, px) * smoothstep(0.45, 0.6, swVn(p.xz * 0.05 + 3.0)), hair = swLine(swCrack(swVn(p.xz * 1.1 + jag), px), 0.003, px) * smoothstep(0.55, 0.7, swVn(p.xz * 0.19));
-    c = vec3(0.086, 0.086, 0.088) * (0.72 + 0.5 * a.b * mix(1.0, a.r * 2.0, near)) * (0.72 + 0.5 * broad) * (0.85 + 0.3 * mottle); c = mix(c, vec3(0.018), 0.8 * crack); c *= 1.0 - 0.6 * hair * near; h = 0.006 * a.r * near - 0.006 * hair; rough = 0.93 - 0.25 * crack;
+    c = vec3(0.086, 0.086, 0.088) * (0.84 + 0.28 * a.b * mix(1.0, a.r * 2.0, near)) * (0.72 + 0.5 * broad) * (0.85 + 0.3 * mottle); c = mix(c, vec3(0.018), 0.8 * crack); c *= 1.0 - 0.6 * hair * near; h = 0.006 * a.r * near - 0.006 * hair; rough = 0.93 - 0.25 * crack;
   } else if (look == 8) {
     vec4 a = texture2D(m_scree, p.xz / 2.3); c = mix(c * 0.6, vec3(0.21, 0.175, 0.125), 0.5) * (0.45 + 0.8 * a.b) * (0.4 + 0.7 * a.g) * (0.75 + 0.5 * broad); h = 0.012 * a.r * near; rough = 1.0;
   } else if (look == 9 || look == 10) { // the ramp: slabs of concrete laid on the hill, weathered

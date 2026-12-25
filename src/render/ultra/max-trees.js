@@ -18,19 +18,20 @@
     E = SW.engine,
     { makeRand, lerp, smooth, hash } = SW.util,
     V3 = THREE.Vector3;
-  const NEAR = 40, // m: whole trees within this of the camera
+  const FULL = 50, // m: patches this near have the finest form (forest.js: LOD)
+    NEAR = 40, // m: whole trees within this of the camera
     BAND = 5, // m: over which one form fades into the other
     MOST = 260; // whole trees of one kind at most
   // Sprays of each level: every how many-th of the skeleton's, their half size (m)
   const DETAIL = [
     { every: 1, half: 0.72 }, // whole
-    { every: 1.7, half: 0.8 }, // to 80 m
+    { every: 1.8, half: 0.8 }, // to FULL
     { every: 4.2, half: 1.2 }, // to 270 m
     { every: 15, half: 2.0 } // beyond
   ];
 
   /* ---------- Shapes ---------- */
-  const CORE = -100; // uv.x of the dark inside of far trees
+  const CORE = -60; // uv.x of the dark inside of a crown, and less: how far round it, then uv.y how far up, in leaf pictures
   function builder() {
     const pos = [],
       corner = [],
@@ -124,7 +125,16 @@
         for (let i = 0; i < p.count; i++) {
           idx.push(at());
           m.fromBufferAttribute(p, i);
-          put(q.set(c.x + m.x * r.x, c.y + m.y * r.y, c.z + m.z * r.z), zero, m, CORE, 0, light, 0, 0.5);
+          put(
+            q.set(c.x + m.x * r.x, c.y + m.y * r.y, c.z + m.z * r.z),
+            zero,
+            m,
+            CORE - 5 * (0.5 + Math.atan2(m.z, m.x) / 6.283),
+            (m.y + 1) * 2.2,
+            light,
+            0,
+            0.5
+          );
         }
       },
       done() {
@@ -284,7 +294,7 @@
   function bush(seed) {
     const rnd = makeRand(seed),
       T = { limbs: [], sprays: [], pine: 0, bush: true };
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 120; i++) {
       const a = i * 2.39996 + rnd(),
         y = 0.04 + 0.62 * Math.pow(rnd(), 1.15),
         R = 0.5 * Math.sqrt(rnd()) * (1.1 - 0.7 * y) + 0.05;
@@ -364,9 +374,12 @@
       } else B.lump({ x: 0, y: 10.6, z: 0 }, { x: 1.5, y: 3.4, z: 1.5 }, 0.5, level < 3 ? 1 : 0);
     const n = T.sprays.length / D.every,
       rnd = makeRand(n | 0);
-    for (let i = 0; i < n; i++) {
-      const s = T.sprays[Math.floor(i * D.every)],
-        clump = level > 0 || i % 3 === 0;
+    // the outermost first: they hide the inner ones, which then need not be painted
+    const picked = [];
+    for (let i = 0; i < n; i++) picked.push(T.sprays[Math.floor(i * D.every)]);
+    picked.sort((a, b) => b.sway - a.sway);
+    for (const [i, s] of picked.entries()) {
+      const clump = level > 0 || i % 3 === 0;
       B.spray(
         s.b,
         s.d,
@@ -468,6 +481,34 @@ float swShade2() {
 #endif
 }
 `;
+  /* Haze and the clouds' shadows worked out at the corners instead of in every pixel: for things made of faces that are small for their distance,
+     leaves and blades. Wrap a material with it after SW.cloudShade.add. */
+  X.cornerAir = m => {
+    const prev = m.onBeforeCompile,
+      ground = X.clouds.SHADE_GLSL;
+    m.onBeforeCompile = function (sh, r) {
+      prev.call(this, sh, r);
+      sh.vertexShader =
+        'varying vec3 vClear; varying vec3 vHaze; uniform mat3 uCamM;\n' +
+        X.GLSL +
+        ground +
+        sh.vertexShader.replace(
+          '#include <fog_vertex>',
+          `#include <fog_vertex>
+  { float m = length(vSwV); vec3 d = uCamM * (vSwV / max(m, 1e-3)), t = swTau(d, m); vClear = exp(-t) * mix(vec3(1.0), vec3(0.3, 0.36, 0.46), swShade(vCSPos)); vHaze = swScatter(t, d); }`
+        );
+      const a = sh.fragmentShader.indexOf('if (uAir.x > 0.5) gl_FragColor.rgb *= mix('),
+        end = 'csShade(vCSPos.xz);',
+        b = sh.fragmentShader.indexOf(end, a);
+      if (a < 0 || b < 0) return; // (cloud-shade.js has changed: haze per pixel then)
+      sh.fragmentShader =
+        'varying vec3 vClear; varying vec3 vHaze;\n' +
+        sh.fragmentShader.slice(0, a) +
+        'gl_FragColor.rgb = gl_FragColor.rgb * vClear + vHaze;' +
+        sh.fragmentShader.slice(b + end.length);
+    };
+    return m;
+  };
   // The sun's side and the shade side of a leaf, and light through it. N toward the viewer (view space), c its colour
   const LIT = `
   vec3 swL = directionalLights[0].direction, swV = normalize(-vSwV), swSun = directionalLights[0].color;
@@ -489,16 +530,17 @@ float swShade2() {
   }`;
   const PICK = `
   bool leaf = vLeaf.x >= 0.0 || vLeaf.x < -50.0; vec3 swN; float swDeep = 1.0, fine = 0.0;
-  { vec3 px = dFdx(vSwV), py = dFdy(vSwV); vec2 ux = dFdx(vLeaf), uy = dFdy(vLeaf); float det = ux.x * uy.y - uy.x * ux.y;
+  { vec4 lf = texture2D(tLeaf, vLeaf); // (here, for all: the plain look-up is much faster than one with given slopes)
+    vec3 px = dFdx(vSwV), py = dFdy(vSwV); vec2 ux = dFdx(vLeaf), uy = dFdy(vLeaf); float det = ux.x * uy.y - uy.x * ux.y;
     vec3 Ng = normalize(cross(px, py)), T = normalize((px * uy.y - py * ux.y) * sign(det) + 1e-9), B = normalize((py * ux.x - px * uy.x) * sign(det) + 1e-9);
     if (vLeaf.x < -50.0) { // the inside of a crown, seen between its leaves: leaves in deep shade
-      swN = normalize(vCrown); vec2 u = vCrown.xy * 1.6; vec3 l = textureGrad(tLeaf, vec2(0.25, 0.5) + fract(u) * vec2(0.25, 0.5), dFdx(u) * 0.25, dFdy(u) * 0.5).rgb; diffuseColor.rgb = vColor * l * 1.5; swDeep = 0.7; }
+      swN = normalize(vCrown); vec3 l = textureGrad(tLeaf, vec2(0.25, 0.5) + fract(vec2(-60.0 - vLeaf.x, vLeaf.y)) * vec2(0.25, 0.5), ux * 0.25, uy * 0.5).rgb; diffuseColor.rgb = vColor * l * l * 2.6; swDeep = 0.7; }
     else if (leaf) {
       float edge = abs(dot(Ng, normalize(vSwV))); // (a spray seen from its edge would be a streak)
-      vec4 lf = textureGrad(tLeaf, vLeaf, ux, uy); float lod = max(0.0, 0.5 * log2(max(dot(ux, ux) * ${(4096 * 4096).toFixed(1)}, dot(uy, uy) * ${(2048 * 2048).toFixed(1)})));
+      float lod = max(0.0, 0.5 * log2(max(dot(ux, ux) * ${(4096 * 4096).toFixed(1)}, dot(uy, uy) * ${(2048 * 2048).toFixed(1)})));
       float al = lf.a * (1.0 + (vLeaf.y < 0.5 && vLeaf.x < 0.5 ? 0.1 : 0.16) * lod), a = clamp((al - 0.48) / max(fwidth(al), 0.03) + 0.5, 0.0, 1.0) * vFade * smoothstep(0.35, 1.1, fogDepth) * smoothstep(0.1, 0.34, edge);
       if (a < 0.12) discard;
-      diffuseColor.a = a; fine = 1.0 - smoothstep(30.0, 85.0, fogDepth);
+      diffuseColor.a = a; fine = 1.0 - smoothstep(24.0, 62.0, fogDepth);
       if (fine > 0.0) { vec3 n = textureGrad(tLeafN, vLeaf, ux, uy).rgb; swDeep = mix(1.0, n.b * 1.3, fine); n.xy = (n.xy * 2.0 - 1.0) * 1.35; n.z = sqrt(max(0.06, 1.0 - dot(n.xy, n.xy)));
         swN = normalize(T * n.x + B * n.y + Ng * n.z); }
       else swN = Ng;
@@ -552,7 +594,7 @@ float swShade2() {
       X.quickDepth(sh);
     };
     X.own(m, 'sw-maxleaf1');
-    return SW.cloudShade.add(m);
+    return X.cornerAir(SW.cloudShade.add(m));
   }
   function shadowMaterial(reach, solid) {
     const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
@@ -580,8 +622,8 @@ float swShade2() {
     forms = { whole: trees.map((T, i) => shape(T, 0, cells(i))), kinds: trees.map((T, i) => [1, 2, 3].map(l => shape(T, l, cells(i)))) };
     const B = bush(71),
       leaves = ['bush', 'bush'];
-    forms.whole.push(shape(B, 0, leaves, 5.6), shape(fern(5), 0, ['fern', 'fern'], 11));
-    const low = [shape(B, 1, leaves, 6.2), shape(B, 2, leaves, 6.6)]; // (from farther off than those there are no bushes: forest.js, dress)
+    forms.whole.push(shape(B, 0, leaves, 3.7), shape(fern(5), 0, ['fern', 'fern'], 11));
+    const low = [shape(B, 1, leaves, 4), shape(B, 2, leaves, 4.6)]; // (from farther off than those there are no bushes: forest.js, dress)
     forms.kinds.push([low[0], low[1], low[1]]);
     for (const g of low) casts.set(g, { leafy: low[1], solid: low[1] });
     forms.kinds.slice(0, trees.length).forEach((k, i) => {
@@ -742,5 +784,5 @@ float swShade2() {
     if (group && group.parent) group.parent.remove(group);
     close = [];
   }
-  X.maxTrees = { make, add, frame, hide, under, ledges, whole: () => whole };
+  X.maxTrees = { FULL, make, add, frame, hide, under, ledges, whole: () => whole };
 })();

@@ -331,7 +331,7 @@ void main() {
       film = new THREE.WebGLMultisampleRenderTarget(px * 2, px * 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }),
       out = [0, 1].map(() => {
         const t = new THREE.WebGLRenderTarget(px * cols, px * rows, small);
-        t.texture.anisotropy = tile ? 8 : 4;
+        t.texture.anisotropy = tile ? 8 : 2;
         t.texture.swShared = true;
         t.texture.generateMipmaps = false; // (once, after the last picture)
         return t;

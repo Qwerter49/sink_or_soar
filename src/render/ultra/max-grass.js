@@ -197,7 +197,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
       X.quickDepth(sh);
     };
     X.own(m, 'sw-maxgrass' + i);
-    return SW.cloudShade.add(m);
+    return X.cornerAir(SW.cloudShade.add(m));
   }
 
   /* ---------- What lies on the ground ----------
