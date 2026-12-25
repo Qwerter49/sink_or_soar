@@ -28,5 +28,7 @@ jobs:
         run: node tests/controls.cjs
       - name: Cloud lift (the air round the clouds, at both sites and every wind level)
         run: node tests/cloud-lift.cjs
+      - name: Pilot's glory (the rings, the wing's shadow, the 7,500 ft start, at both sites and every wind level)
+        run: node tests/glory.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs

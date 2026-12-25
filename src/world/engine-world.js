@@ -1,5 +1,5 @@
 /* Renderer, atmosphere and world building (terrain with baked sun shadows, solid trees, buildings, power lines, gates). Exposes SW.engine for game.js.
-   Uses: util/util.js, sim/wind.js, render/cloud-shade.js, render/gfx.js, world/birds.js, world/terrain-tiles.js, modes/xc.js,
+   Uses: util/util.js, sim/wind.js, render/cloud-shade.js, render/glory.js, render/gfx.js, world/birds.js, world/terrain-tiles.js, modes/xc.js,
      world/canopy.js, world/grass.js, THREE (three.js r128, loaded from index.html).
    Used by: 15 other files (most of the game).
 */
@@ -544,20 +544,28 @@
     });
     pm.onBeforeCompile = sh => {
       sh.uniforms.uPuffNear = puffNear;
+      Object.assign(sh.uniforms, SW.glory.U); // (your shadow and the rings round it: src/render/glory.js)
       sh.vertexShader =
-        'attribute vec2 corner; uniform vec2 uPuffNear; varying float vPuffK;\n' +
+        'attribute vec2 corner; uniform vec2 uPuffNear; varying float vPuffK; varying vec3 vPuffAt;\n' +
         sh.vertexShader.replace(
           '#include <project_vertex>',
           `vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.0);
   vPuffK = smoothstep(uPuffNear.x, uPuffNear.y, length(mvPosition.xyz));
   mvPosition.xy += corner * vec2(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz)) * step(0.004, vPuffK);
+  vPuffAt = (mvPosition.xyz - viewMatrix[3].xyz) * mat3(viewMatrix); // (from the camera's view back into the world)
   gl_Position = projectionMatrix * mvPosition;`
         );
       sh.fragmentShader =
-        'varying float vPuffK;\n' +
-        sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vPuffK;');
+        'varying float vPuffK; varying vec3 vPuffAt;\n' +
+        SW.glory.GLSL +
+        sh.fragmentShader.replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+  diffuseColor.a *= vPuffK;
+  diffuseColor.rgb = swGloRings(diffuseColor.rgb, vPuffAt, ${SW.glory.LOOK.FLAT.toFixed(1)}) * (1.0 - 0.6 * swGloShade(vPuffAt));`
+        );
     };
-    pm.customProgramCacheKey = () => 'gh-puff2';
+    pm.customProgramCacheKey = () => 'gh-puff3';
     pm.visible = puffsShown;
     sm.addEventListener('dispose', () => {
       pm.dispose();

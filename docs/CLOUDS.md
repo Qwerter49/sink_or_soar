@@ -1,6 +1,6 @@
 # Clouds
 
-How the clouds work, what each graphics level draws, what it costs, and which numbers to change. Added with DEV Build 487 (SOS-193); Ultra with Build 488; uneven bases and the wisps under each cloud with Build 489.
+How the clouds work, what each graphics level draws, what it costs, and which numbers to change. Added with DEV Build 487 (SOS-193); Ultra with Build 488; uneven bases and the wisps under each cloud with Build 489; the pilot's glory with Build 492.
 
 ## In short
 
@@ -64,6 +64,31 @@ The other pilots stay out of the clouds: near base they pull in and take less an
 
 **Where the game bends this:** the side lift is much closer to the cloud than the 1 to 2 km of that one mapped wave. The game's clouds are smaller, and a hang glider would lose too much height on the way out. How fast cloud suck grows and how rough a cloud is are choices for the game, not measurements. Lift on the sunny side, which pilots report, is left out because no measurements were found.
 
+## The pilot's glory
+
+Look down at a sunlit cloud with the sun behind you: your glider's shadow lies on it, and round the shadow stand rings of coloured light. Pilots call it the pilot's glory. The code is `src/render/glory.js`; the clouds ask it for the shadow and the rings where they are drawn.
+
+**To see it:** DEV > 7500 FT OVER LAUNCH. The tug heads so that your shadow crosses the nearest cloud, in most starts within 15 seconds. In the helmet cam drag the view down and away from the sun. (The shadow lies as far down as the sun is up, 45 to 78 degrees; the chase cam does not look down far enough when the sun is high.) A tap lets go of the tow; closer to the cloud the shadow is larger.
+
+**What it is like in life, and here too:**
+
+- **Where:** round the point straight opposite the sun, which is where your own shadow lies ([Atmospheric Optics](https://atoptics.co.uk/droplets/glorair.htm)). Everyone sees their own: a passenger at the back sees it round the tail.
+- **Its size** depends only on the cloud's drops. The red rings lie 24, 37, 56 and 76 degrees from the middle, divided by the drops' radius in thousandths of a millimetre ([Laven 2005](https://gblanc.fr/IMG/pdf/laven2005.pdf)). Cloud drops are 4 to 25 ([Hong Kong Observatory](https://www.hko.gov.hk/en/education/earth-science/optical-phenomena/00348-the-mysterious-glory.html)), so the first ring is 1 to 6 degrees out. Blue is inside, red outside.
+- **Near and far:** the rings are as large to the eye on a cloud 50 m away as on one 2 km away. The shadow is not: it shrinks with distance, and since the sun is half a degree wide its edges blur, by 1 m for every 110 m. From 7,500 ft over launch the glider's shadow is only a smudge in the middle of the rings; just over the tops it is a clear wing ([near and far, simulated](https://atoptics.co.uk/droplets/gloim23.htm)).
+- **Only in sunlight:** no rings on the shaded parts of a cloud, and none while a cloud stands between you and the sun.
+
+**Where the game bends this:**
+
+- **Stronger colours.** A glory is vivid only when the drops are nearly all of one size, within 5 to 10%. Real cumulus has drops of 8 to 9 near the top that differ by 25 to 35% ([measured near Istanbul](https://acp.copernicus.org/articles/15/2009/2015/acp-15-2009-2015.pdf)), so over cumulus one mostly sees a pale glow with a reddish edge. The game takes drops of 5, nearly all alike, and lays the colours on more strongly than life. That is a choice: `COLOUR` and `BRIGHT` at about 0.2 give a true one.
+- **The chase cam** would in life see the rings round its own shadow, 12 m behind the glider's. The game keeps them round the pilot's.
+- **Only your own.** The other pilots cast no shadow on the clouds.
+
+**The colours** are worked out, not painted: `tools/make-glory-table.mjs` computes how round water drops scatter sunlight back (Mie's exact answer) and prints the table `RINGS` in `glory.js`.
+
+**Which graphics levels have it: all of them,** because it costs next to nothing. In software 3D the same view took 731.8 ms with it and 724.0 without on Ultra, 144.2 and 142.7 on High, 91.4 and 92.4 on phone graphics: at most about 1%. While you are under every cloud the shaders skip it. Ultra and Max also darken the inside of the cloud along the wing's shadow. On High the rings lie on the close-up puffs; on phones, Low and in the distance on the flat white look, so there they are a little plainer.
+
+**Seen so far** in pictures from `tests/playtest/glory.cjs` on Max, Ultra, High, Low and phone graphics, in both cameras, level and in steep turns. Not yet on a real graphics card or phone, and no frame rates.
+
 ## What it is modelled on
 
 - **How often there is fog:** Chattanooga's airport, across the mountain in the next valley, had heavy fog on 33 days a year on average: 5.8 in October, 3 to 4 in each of September, November, December and January, and 1.5 in April ([NOAA annual summary, 1997](https://s3.ca-central-1.amazonaws.com/climate-mirror/ftp.ncdc.noaa.gov/pub/data/lcd/annual/1997/1997CHA.pdf)).
@@ -113,9 +138,11 @@ The table is from Build 487. With the wisps under the clouds (Build 489) PC High
 
 - **DEV > CLOUDS** switches at once, also in the air: AUTO, OLD LOOK, LIGHT or FULL, and the low cloud BY THE DAY, NO LOW CLOUD, SOME or LOTS. With the FPS meter on, that shows what each costs on a device; FULL also works on a phone. On Ultra, FULL is what players get, and OLD LOOK and LIGHT change only the small clouds. The slow-computer guard is off while a look is picked by hand.
 - **DEV > CLOUD BASE OVER LAUNCH** starts a flight 100 ft under the clouds.
+- **DEV > 7500 FT OVER LAUNCH** starts a flight on tow about 2,300 ft over the cloud tops, where the pilot's glory is.
 - `npm run cloud-lift` measures the air round the clouds at both sites and every wind level, and fails when it is not as described above.
 - **DEV > LIFT > Show ridge lift** also shows the side lift, and Show thermals the cores in the clouds.
 - `tests/playtest/clouds.cjs` takes pictures from launch, over the valley, at base and in a cloud, and prints the layers.
+- `tests/playtest/glory.cjs` takes pictures of the glory on any graphics level, Ultra and Max included; `npm run glory` checks its rings, the wing's shadow and the 7,500 ft start.
 
 ## What to change
 
@@ -133,6 +160,9 @@ The table is from Build 487. With the wisps under the clouds (Build 489) PC High
 | Where low cloud can be | `lowCloud` of the site | `lookout.js` |
 | Fuller or cheaper cumulus | `LAYERS` (6.5; 4 to 9 is sensible) and `KIDS` | `cloud-detail.js` |
 | The close-up look from farther away | `near` in `LEVELS.full`; the cost grows with it | `cloud-detail.js` |
+| Larger or smaller glory rings | `DROPS` in `LOOK` (5 to 12 is real; larger drops, smaller rings) | `src/render/glory.js` |
+| Stronger or paler glory | `COLOUR` and `BRIGHT` in `LOOK`; for the clouds of High `PUFFS`, of phones and Low `FLAT` | `src/render/glory.js` |
+| More or fewer rings, purer colours | run `node tools/make-glory-table.mjs [radius] [spread]` and paste its table | `src/render/glory.js` |
 | Colours | `LIT`, `SHADE`, `BLUSH` | `cloud-puffs.js` |
 | Colours on Ultra | `ULTRA` | `cloud-puffs.js` |
 | Softer or more torn edges | the `0.62` in the line that takes `fluff` off `thick` | `cloud-puffs.js` |

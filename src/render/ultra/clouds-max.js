@@ -24,7 +24,7 @@
 
    To change: BITE, TOOTH and TIP (m: how deep the billows cut; with BITE also GROW in clouds.js), EDGE (m: soft or crisp), THICK (1/m), LIGHT (the light), STEP (quality against
    speed), KEEP (how long pictures build up), STEPS (too few, and the clouds behind the first ones go missing just under base).
-   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js (U, SHADE_GLSL), THREE. Used by: render/ultra/post.js, world/cloud-detail.js.
+   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js (U, SHADE_GLSL), render/glory.js (your shadow and the rings round it), THREE. Used by: render/ultra/post.js, world/cloud-detail.js.
 */
 (function () {
   'use strict';
@@ -193,7 +193,7 @@ float torn(vec3 p, float px) {
   const WALK = `uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform vec2 uJit; uniform float uFrame; uniform float uSteps; uniform vec2 uSize;
 layout(location = 0) out vec4 oLight; // the clouds' light (less the haze light they keep off the air), and how much shows through them
 layout(location = 1) out vec4 oMeta;  // m to the cloud, how much shows through its first 30 m, log2 of m to the solid thing behind
-${X.GLSL}${X.clouds.SHADE_GLSL}${FIELD}
+${X.GLSL}${X.clouds.SHADE_GLSL}${SW.glory.GLSL}${FIELD}
 float hg(float mu, float g) { float g2 = g * g; return (1.0 - g2) / pow(1.0 + g2 - 2.0 * g * mu, 1.5); }
 float zAt(ivec2 q) { return pow(uFar + 1.0, texelFetch(tDepth, clamp(q, ivec2(0), ivec2(uSize) - 1), 0).r) - 1.0; }
 void main() {
@@ -209,7 +209,7 @@ void main() {
   vec2 at4 = floor(gl_FragCoord.xy); float turn = floor(uFrame * 0.25);
   float noise = fract(52.9829189 * fract(dot(at4, vec2(0.06711056, 0.00583715))) + turn * 0.75487767 + uFrame * 0.25), other = fract(52.9829189 * fract(dot(at4 + 47.0, vec2(0.00583715, 0.06711056))) + turn * 0.56984029 + uFrame * 0.25);
   float mu = dot(d, uSunD), pixel = uTan.y * 2.0 / uSize.y;
-  vec3 col = vec3(0.0); float T = 1.0, T30 = 1.0, mean = 0.0, w = 0.0;
+  vec3 col = vec3(0.0); float T = 1.0, T30 = 1.0, mean = 0.0, w = 0.0, direct = 0.0; // (direct: the part of it that is lit straight from the sun)
   // the two layers: where this view enters and leaves each, m
   float hi0 = uMap.w - ${f(TATTERS)}, hi1 = uMap.w + ${f(TOP)}, lo0 = uLow.w - ${f(LOW.under)}, lo1 = uLow.w + ${f(LOW.top)}, inv = 1.0 / (abs(d.y) < 1e-4 ? 1e-4 : d.y);
   vec2 A = (vec2(hi0, hi1) - uCam.y) * inv, B = (vec2(lo0, lo1) - uCam.y) * inv;
@@ -217,7 +217,7 @@ void main() {
   if (tLowOn < 0.5) B = vec2(0.0, -1.0);
   bool first = B.y > B.x && (A.y <= A.x || B.x < A.x); // which comes first
   vec3 ph = vec3(mix(hg(mu, 0.8), hg(mu, -0.15), 0.62), mix(hg(mu, 0.5), 1.0, 0.6), 1.0);
-  float left = uSteps, age = 9.0; vec3 L = vec3(0.0); // (age: how many steps ago L, the light here, was worked out)
+  float left = uSteps, age = 9.0, straight = 0.0; vec3 L = vec3(0.0); // (age: how many steps ago L, the light here, and straight, its part right from the sun, were worked out)
   for (int leg = 0; leg < 2; leg++) {
     bool lo = (leg == 0) == first; vec2 R = lo ? B : A; if (R.y <= R.x || T < 0.02) continue;
     float k = lo ? ${f(LOW_K)} : 1.0, dense = lo ? ${f(LOW_THICK)} : ${f(THICK)}, t = R.x, small = max(${f(STEP[0])} * k, t * ${f(STEP[1])});
@@ -239,7 +239,7 @@ void main() {
       if (rag > n && rag > 0.004) { // (a shred: in the shade of its cloud, or in the sun beside it)
         float lit = 1.0 - smoothstep(0.0, 0.45, textureLod(tMap, (p.xz + uSunD.xz * 60.0 - uMap.xy) * uMap.z + 0.5, 0.0).r), a1 = 1.0 - exp(-rag * ${f(THICK)} * strip);
         col += T * a1 * (${v3(LIGHT.sun)} * (0.03 + (0.15 + 0.22 * ph.x) * lit) + ${v3(LIGHT.sky)} * 0.28 + ${v3(LIGHT.ground)} * 0.55);
-        mean += t * T * a1; w += T * a1; T *= 1.0 - a1; if (t < 30.0) T30 = T; went = 0.0; t += strip;
+        mean += t * T * a1; direct += T * a1 * lit * 0.4; w += T * a1; T *= 1.0 - a1; if (t < 30.0) T30 = T; went = 0.0; t += strip;
       } else if (n > 0.004) {
         ds = mix(max(ds, wide * 1.6), ds, smoothstep(0.02, 0.4, n)); // (long steps where it is thin)
         age += 1.0; if (T > 0.3 || age > 2.0) { age = 0.0; // (deep in, where little shows, the light of the step before will do)
@@ -249,19 +249,20 @@ void main() {
         tau += cloud(p + uSunD * 100.0 * j * k, lo, 24.0 * k, false, a, b, c, e) * 100.0;
         tau += clamp((hull(p + uSunD * 300.0 * j * k, lo, false, k, a, b, c) - 20.0) * 0.007, 0.0, 1.0) * 300.0; // (so far off only the big shape counts, and its edge is soft, or it would show as a patch)
         tau *= dense * k; went = 0.0;
-        float nook = smoothstep(0.15, 0.75, crease);
+        float nook = smoothstep(0.15, 0.75, crease), own = swGloShade(p); // (own: the glider's shadow)
+        straight = exp(-tau) * (1.0 - own);
         // straight from the sun, bounced a few times, bounced many times
-        float s = (exp(-tau) * ph.x * 0.84 + exp(-tau * 0.25) * ph.y * 0.33 + 0.12 / (1.0 + 0.16 * tau)) * mix(0.25, 1.0, nook);
+        float s = (straight * ph.x * 0.84 + exp(-tau * 0.25) * (1.0 - 0.85 * own) * ph.y * 0.33 + 0.12 / (1.0 + 0.16 * tau)) * mix(0.25, 1.0, nook);
         float side = smoothstep(-10.0, 130.0, up); s *= mix(0.32, 1.0, side); // (what comes through to the underside has lost its way)
         s *= 1.0 - 0.3 * exp(-max(dd, 0.0) / ${f(EDGE[0])}) * (1.0 - max(mu, 0.0)); // (a thin rim has not caught much light yet)
         // the underside sees the ground, the sides half of each, the top the sky
         float high = clamp(h, 0.0, 1.0);
         vec3 amb = ${v3(LIGHT.sky)} * mix(0.07, mix(0.36, 0.76, high), side) * (0.2 + 1.1 * crease * crease) + ${v3(LIGHT.ground)} * (1.0 - high) * (0.3 + 0.45 * crease);
         L = ${v3(LIGHT.sun)} * s + amb;
-        if (lo) L *= 0.78 * mix(vec3(1.0), vec3(0.42, 0.47, 0.56), swShade(p));
+        if (lo) { float under = swShade(p); L *= 0.78 * mix(vec3(1.0), vec3(0.42, 0.47, 0.56), under); straight *= 1.0 - under; }
         }
         float a1 = 1.0 - exp(-n * dense * ds);
-        col += T * a1 * L; mean += t * T * a1; w += T * a1; T *= 1.0 - a1;
+        col += T * a1 * L; mean += t * T * a1; direct += T * a1 * straight; w += T * a1; T *= 1.0 - a1;
         if (t < 30.0) T30 = T;
         t += ds;
       } else {
@@ -277,7 +278,8 @@ void main() {
   }
   if (T < 0.04) { col /= 1.0 - T; T = 0.0; } // (as good as none shows through)
   float far = sky ? 9000.0 : min(dist, 9000.0), at = w > 0.0 ? mean / w : far;
-  if (w > 0.0) { // the haze in front of the cloud
+  if (w > 0.0) { // the glory (straight light makes up half of a thick cloud's, seen with the sun behind you), and the haze in front of the cloud
+    col = swGloRings(col, uCam + d * at, min(2.0 * direct / w, 1.0));
     vec3 tau = swTau(d, at); col = col * exp(-tau) + swScatter(tau, d) * (1.0 - T);
     float edge = smoothstep(${f(FAR)}, ${f(FAR - 3500)}, at); col *= edge; T = mix(1.0, T, edge);
   }
@@ -380,6 +382,7 @@ void main() {
       {
         ...shared,
         ...U,
+        ...SW.glory.U,
         ...X.SHARED,
         tVol: { value: vol },
         tFree: uFree,

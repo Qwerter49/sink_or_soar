@@ -1,7 +1,7 @@
 /* Cloud puffs: draws the clouds near the camera. One mesh, one draw: up to `max` soft, sunlit billboards, sorted from far to near every
    frame, so that they blend correctly over one another. What to draw and where is decided in src/world/cloud-detail.js; how the whole cloud
    system fits together is in docs/CLOUDS.md.
-   Uses: util/util.js, world/engine-world.js, THREE (three.js r128, loaded from index.html).
+   Uses: util/util.js, world/engine-world.js, render/glory.js (your shadow and the rings round it), THREE (three.js r128, loaded from index.html).
      On Ultra also render/ultra/core.js (the air), clouds.js (HIDE_GLSL) and post.js (SW.ultra.small).
    Used by: world/cloud-detail.js.
 
@@ -212,7 +212,7 @@ void main() {
 uniform sampler2D tShape; uniform sampler2D tFibre; uniform float uTime;
 uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uBlush; uniform vec3 uHaze; uniform vec3 uSun;
 varying vec2 vP; varying vec2 vTile; varying vec4 vLook; varying vec3 vWorld; varying vec4 vGround; varying vec3 vSun; varying vec3 vFar;
-#ifdef ULTRA
+${SW.glory.GLSL}#ifdef ULTRA
   uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx; varying float vZ; varying float vDim;
   //AIR
 #endif
@@ -272,8 +272,13 @@ void main() {
     a *= vGround.z > 0.5 ? 0.62 * smoothstep(0.0, 0.9, a) : smoothstep(0.0, 0.35, a); // softer: the bright picture shows thin edges more
   #endif
   if (a < 0.004) discard;
-  light = clamp(light, 0.0, 1.0);
-  vec3 col = mix(uShade, uLit, light) + uBlush * 4.0 * light * (1.0 - light);
+  light = clamp(light, 0.0, 1.0) * (1.0 - 0.7 * swGloShade(vWorld)); // (the glider's own shadow)
+  vec3 col = swGloRings(mix(uShade, uLit, light) + uBlush * 4.0 * light * (1.0 - light), vWorld,
+  #ifdef ULTRA
+    light);
+  #else
+    min(light * ${SW.glory.LOOK.PUFFS.toFixed(1)}, 1.2));
+  #endif
   #ifdef MAX
     col *= vDim;
   #endif
@@ -319,7 +324,8 @@ void main() {
       uShade: { value: new THREE.Vector3(...SHADE) },
       uBlush: { value: new THREE.Vector3(...BLUSH) },
       uHaze: { value: new THREE.Color(1, 1, 1) },
-      uFog: { value: new THREE.Vector3(0, CLOSE[0], CLOSE[1]) }
+      uFog: { value: new THREE.Vector3(0, CLOSE[0], CLOSE[1]) },
+      ...SW.glory.U
     };
     const mat = new THREE.ShaderMaterial({
       vertexShader: VERT,

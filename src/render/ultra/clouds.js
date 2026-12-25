@@ -21,7 +21,7 @@
 
    To change: SAG and TATTERS (the underside), DENSE (thicker, harder clouds), STEPS (quality against speed), PUFF_UP (taller clouds), BEAMS
    (stronger sunbeams).
-   Uses: render/ultra/core.js, textures.js, world/engine-world.js (E.puffSets), util/util.js, THREE. Used by: render/ultra/post.js, render/cloud-shade.js.
+   Uses: render/ultra/core.js, textures.js, render/glory.js (your shadow and the rings round it), world/engine-world.js (E.puffSets), util/util.js, THREE. Used by: render/ultra/post.js, render/cloud-shade.js.
 */
 (function () {
   'use strict';
@@ -323,7 +323,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     mat = X.pass(
       `precision highp sampler3D;
 uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform sampler2D tFree; uniform float uTime; uniform float uSteps;
-${X.GLSL}${SHADE_GLSL}${INSIDE_GLSL}float dense(vec3 p, bool fine, out float h) {
+${X.GLSL}${SHADE_GLSL}${SW.glory.GLSL}${INSIDE_GLSL}float dense(vec3 p, bool fine, out float h) {
   float up; vec3 m; float d = inside(p, h, up, m);
   vec3 q = p + vec3(uTime * 2.0, -uTime * 0.8, uTime);
   float rag = 0.0;
@@ -353,7 +353,7 @@ void main() {
   float t0 = max(min(a, b), 0.0), t1 = min(max(a, b), min(dist, 15500.0));
   if (abs(d.y) < 1e-4) { t0 = 0.0; t1 = uCam.y > y0 && uCam.y < y1 ? min(dist, 15500.0) : -1.0; }
   if (t1 > t0) {
-    float t = t0 + noise * max(30.0, t0 * 0.012), mean = 0.0, w = 0.0, phase = mix(hg(mu, 0.62), hg(mu, -0.2), 0.45);
+    float t = t0 + noise * max(30.0, t0 * 0.012), mean = 0.0, w = 0.0, direct = 0.0, phase = mix(hg(mu, 0.62), hg(mu, -0.2), 0.45);
     for (int i = 0; i < ${STEPS}; i++) {
       if (float(i) >= uSteps || t > t1 || T < 0.02) break;
       float ds = max(26.0, t * 0.008), h; vec3 p = uCam + d * t;
@@ -366,18 +366,20 @@ void main() {
         tau += dense(p + uSunD * 360.0, false, hh) * 200.0;
         tau *= ${DENSE.toFixed(4)};
         // light that has bounced about inside the cloud reaches deep: a second, slower fade
-        float sun = (0.72 * exp(-tau) * phase + 0.34 * exp(-tau * 0.22)) * (1.0 - 0.55 * exp(-n * 5.0) * (1.0 - max(mu, 0.0)));
+        float own = swGloShade(p), straight = exp(-tau) * (1.0 - own); // the glider's shadow; what is left of the light that comes straight from the sun
+        float sun = (0.72 * straight * phase + 0.34 * exp(-tau * 0.22) * (1.0 - 0.85 * own)) * (1.0 - 0.55 * exp(-n * 5.0) * (1.0 - max(mu, 0.0)));
         vec3 amb = mix(vec3(0.3, 0.35, 0.41), vec3(0.6, 0.78, 1.02), clamp(h, 0.0, 1.0));
         vec3 L = vec3(3.5, 3.38, 3.2) * sun + amb * 0.95;
         float k = 1.0 - exp(-n * ${DENSE.toFixed(4)} * ds);
-        col += T * k * L; mean += t * T * k; w += T * k; T *= 1.0 - k;
+        col += T * k * L; mean += t * T * k; direct += T * k * straight; w += T * k; T *= 1.0 - k;
         t += ds;
       } else { // clear air: on to where the next cloud can begin (1.5 pixels less, as far as that map can be off)
         float clear = (texture2D(tFree, (p.xz - uMap.xy) * uMap.z + 0.5).r - 1.5) * ${CELL.toFixed(1)} / max(length(d.xz), 0.02);
         t += max(ds * 1.5, clear + (noise - 0.5) * ds);
       }
     }
-    if (w > 0.0) { // the haze in front of the cloud
+    if (w > 0.0) { // the glory (straight light makes up half of a thick cloud's, seen with the sun behind you), and the haze in front of the cloud
+      col = swGloRings(col, uCam + d * (mean / w), min(2.0 * direct / w, 1.0));
       vec3 tau = swTau(d, mean / w); col = col * exp(-tau) + swScatter(tau, d) * (1.0 - T);
       float edge = smoothstep(15500.0, 11500.0, mean / w); col *= edge; T = mix(1.0, T, edge);
     }
@@ -388,7 +390,7 @@ void main() {
   col -= T * swScatter(swTau(d, reach), d) * min(dark / 12.0, 1.0) * ${BEAMS.toFixed(2)};
   gl_FragColor = vec4(col, T);
 }`,
-      Object.assign({ tVol: { value: makeNoise() }, tFree: uFree, uSteps: { value: STEPS } }, depthUniforms, U, X.SHARED)
+      Object.assign({ tVol: { value: makeNoise() }, tFree: uFree, uSteps: { value: STEPS } }, depthUniforms, U, SW.glory.U, X.SHARED)
     );
     X.clouds.steps = k => (mat.uniforms.uSteps.value = Math.round(STEPS * k));
     return mat;

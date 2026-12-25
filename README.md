@@ -48,10 +48,10 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
 | Language | JavaScript (ES2020), HTML, CSS | The whole game | `index.html`, `src/`, `arcade/` |
-| Script loading | Classic `<script>` tags (62 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
+| Script loading | Classic `<script>` tags (63 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
-| Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`) | Written in those files |
+| Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`), the pilot's glory on all clouds (`src/render/glory.js`) | Written in those files |
 | Ultra graphics (computers) | Our own WebGL 2 shaders and generated textures and shapes, no downloads | Haze and sky, volumetric clouds, HDR picture, leaf-card trees, ground, grass, glider and pilot | `src/render/ultra/` (8 files; `core.js` says what each does), loaded by `index.html` unless the phone graphics are picked; switched by `SW.gfx.setQuality('ultra')` |
 | Post-processing | three.js r128 `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass` | Glow and colour grade on High (`src/render/gfx.js`) | The Arcade always loads them; the simulator only for the DEV level PC HIGH + EFFECTS (`index.html`, dev branch) |
 | Audio | Web Audio API, all sound made in code (oscillators, filtered noise) | Wind, vario, flutter, creak, crash | `src/audio/sound-engine.js`, `src/audio/audio.js` |
@@ -62,8 +62,8 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Fonts | Google Fonts: Barlow Condensed, JetBrains Mono | All text | `<link>` in `index.html` and `arcade/index.html` |
 | Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (an arithmetic decoder that guesses each value from its neighbours, no libraries); written by `tools/pack-map-data.cjs` | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
 | Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use; `tests/phone-menu.cjs` presses through the menus on a stand-in page (`tests/page.cjs`) | `package.json` (`npm run smoke`, `npm run controls`, `npm run phone-menu`) |
-| Play-test | Node 22, `xvfb-run`, npm `three@0.128.0`, `gl`, `jsdom`, `@napi-rs/canvas` (own `package.json`) | `tests/playtest/` runs the real page with software 3D, presses buttons and keys as a player does and saves pictures, so a build can be seen before anyone plays it | [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) |
-| Tools | `tools/check.mjs`; `tools/make-site-cards.cjs`; `tools/pack-map-data.cjs` | Syntax check of every script; the sites' summary for the phone menu; packs the map grids and proves that they unpack to the same values | `npm run check`; `npm run site-cards` |
+| Play-test | Node 22, `xvfb-run`, npm `three@0.128.0`, `gl` 10 (WebGL 2, for Ultra and Max), `jsdom`, `@napi-rs/canvas` (own `package.json`) | `tests/playtest/` runs the real page with software 3D, presses buttons and keys as a player does and saves pictures, so a build can be seen before anyone plays it | [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) |
+| Tools | `tools/check.mjs`; `tools/make-site-cards.cjs`; `tools/pack-map-data.cjs`; `tools/make-glory-table.mjs` | Syntax check of every script; the sites' summary for the phone menu; packs the map grids and proves that they unpack to the same values; the colours of the pilot's glory, from how water drops scatter light | `npm run check`; `npm run site-cards` |
 | CI | GitHub Actions | `Check` (syntax, phone menu, smoke and controls) on pushes to `main` and `dev` and on pull requests; `Pages` deploys both branches | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
 | Hosting | GitHub Pages: `main` at the site's root, `dev` under `/dev/` | Where people play and where builds are tested | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` of each branch. Repo setting: Settings > Pages > Source: GitHub Actions |
 
@@ -139,7 +139,8 @@ index.html            Simulator entry page; scripts load in a fixed order (see t
 src/app/              main loop, run state, shared helpers, build stamp (version.js)
 src/sim/              flight model, launch, landing, wingovers, VG, wind, scoring
 src/input/            keyboard, mouse, touch, tilt and gamepad
-src/render/           camera, glider model, effects, how the near clouds are drawn (cloud-puffs.js)
+src/render/           camera, glider model, effects, how the near clouds are drawn (cloud-puffs.js), your shadow and its rainbow rings on
+                      the clouds (glory.js)
 src/world/            terrain engine, ridge lift, trees, birds, which clouds are drawn near the camera (cloud-detail.js)
 src/world/worlds/     each site, what the sites share (site-parts.js: ground and building helpers, site-air.js: thermals and clouds,
                       joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
@@ -154,6 +155,7 @@ tools/check.mjs       syntax check for every script (also run by CI)
 tools/make-icons.cjs  makes the PNG icons from src/icons/icon.svg
 tools/make-site-cards.cjs  writes the sites' summary for the phone menu (src/world/worlds/site-cards.js)
 tools/pack-map-data.cjs  packs the map grids into the data files, and checks them
+tools/make-glory-table.mjs  works out the colours of the pilot's glory
 tests/                smoke, controls, steering and phone menu tests, golden data; tests/playtest/ flies the game and saves pictures
 ```
 
@@ -165,6 +167,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
 - `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
+- `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).
 - `npm run phone-menu` presses through the phone's menus with no world behind them, launches both sites, quits, breaks the download, and flies a 14-day competition over its change of site.

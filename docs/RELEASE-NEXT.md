@@ -10,6 +10,7 @@ Draft for the next production release, made from `dev`. Production now: Build 48
 - After Build 489: cloud suck and lift beside the clouds (docs/CLOUDS.md). Before it ships: the owner flies it, and a competition or two with the other pilots.
 - Build 491: the Max graphics level, picked by hand (docs/MAX-PLAN.md lists what is open before it ships).
 - Build 488: the Ultra graphics level, which computers start on (`src/render/ultra/`, docs/PERFORMANCE.md). Before it ships: the frame rate on screen, and a weaker computer stepping down to High.
+- Build 492: the pilot's glory, your shadow and its rainbow rings on the clouds, on every graphics level (docs/CLOUDS.md), no titles on the clips in the highlights, and a DEV start 7,500 ft over launch. Before it ships: the owner flies it, once on a computer and once on a phone.
 
 Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 
@@ -19,7 +20,7 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the
 
 ## Check before shipping
 
-- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
+- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 

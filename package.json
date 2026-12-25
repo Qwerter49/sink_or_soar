@@ -9,6 +9,7 @@
     "controls": "node tests/controls.cjs",
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
+    "glory": "node tests/glory.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "site-cards": "node tools/make-site-cards.cjs",
     "dev-site": "node tests/dev-site.cjs",

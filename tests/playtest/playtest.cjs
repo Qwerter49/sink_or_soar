@@ -25,10 +25,12 @@ const FRAME_MS = 1000 / 60; // the simulated frame time; the game clamps a frame
    out    where shot() saves pictures
    width, height   picture size, px (small is quicker)
    gfx    'phone' or 'full': the graphics profile, as ?gfx= in the address
+   level  'max', 'ultra', 'high' or 'low': the graphics level, as in SETTINGS > GRAPHICS (these need gfx 'full'). Max and Ultra are drawn with
+          WebGL 2, all in the processor: about a second a picture of 640 x 360, and the first one on Max takes most of a minute
    saved  settings to start with, by their name in the game's store: { windLevel: '2', world: 'hensons' }
    storage  localStorage keys to start with, as they are (competitions are saved this way): { 'comp.v1': {...} }
    seed   another number gives other weather and rivals */
-function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', saved = {}, storage = {}, seed = 1 }) {
+function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', level = null, saved = {}, storage = {}, seed = 1 }) {
   const g = global,
     errors = [];
   seedRandom(seed);
@@ -114,13 +116,15 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', save
   /* ---------- three.js, drawing into the software WebGL picture ---------- */
   const THREE = require('three');
   define('THREE', Object.assign({}, THREE));
-  const gl = createGL(width, height, { preserveDrawingBuffer: true, antialias: true });
+  const best = level === 'ultra' || level === 'max',
+    canvas = doc.getElementById('c'),
+    gl = createGL(width, height, { preserveDrawingBuffer: true, antialias: !best }, { contextType: best ? 'webgl2' : 'webgl' });
   if (!gl) throw new Error('No WebGL: run this through xvfb-run (see PLAYTEST.md)');
-  gl.canvas = doc.getElementById('c'); // three.js asks the picture for its canvas
-  Object.assign(gl.canvas, { width, height });
-  // No logarithmic depth: this WebGL can't write depth per pixel. shot() moves the near plane instead.
+  Object.assign(canvas, { width, height });
+  if (best) define('WebGL2RenderingContext', gl.constructor); // (three.js and the game ask for it by name)
+  // Without WebGL 2 no logarithmic depth: that WebGL can't write depth per pixel. shot() moves the near plane instead.
   g.THREE.WebGLRenderer = function (o) {
-    return new THREE.WebGLRenderer({ ...o, context: gl, logarithmicDepthBuffer: false });
+    return new THREE.WebGLRenderer({ ...o, canvas, context: gl, logarithmicDepthBuffer: best });
   };
   const skyFile = path.join(path.dirname(require.resolve('three/package.json')), 'examples/js/objects/Sky.js');
   vm.runInThisContext(fs.readFileSync(skyFile, 'utf8'), { filename: 'Sky.js' });
@@ -145,6 +149,8 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', save
   const run = code => vm.runInThisContext(code);
   const draw = g.SW.gfx.render;
   g.SW.gfx.render = () => {}; // drawn on request only (shot)
+  if (level) g.SW.gfx.setQuality(level);
+  if (best) g.SW.ultra.fixed = true; // full resolution, however long a picture takes
 
   /* ---------- Playing ---------- */
   function frame() {
@@ -215,7 +221,8 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', save
   }
   /* Draw the game and save a picture (JPEG). With no view: exactly what the player's camera sees, without the page's texts and buttons.
      view: { at: [right, up, ahead], look: [right, up, ahead], fov } puts the camera beside the glider: metres from the hang point, turned
-     with the way the glider points but kept level. view.object: follow another object (such as another pilot's glider) instead. */
+     with the way the glider points but kept level. view.object: follow another object (such as another pilot's glider) instead.
+     view.world: at and look are places in the game's own frame, metres. */
   function shot(name, view) {
     const cam = g.SW.engine.camera,
       keep = { p: cam.position.clone(), q: cam.quaternion.clone(), u: cam.up.clone(), near: cam.near, fov: cam.fov };
@@ -224,20 +231,26 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', save
         ahead = new THREE.Vector3(0, 0, -1).applyQuaternion(o.quaternion).setY(0).normalize(),
         right = new THREE.Vector3(-ahead.z, 0, ahead.x);
       const place = ([r, u, a]) =>
-        o.position
-          .clone()
-          .addScaledVector(right, r)
-          .addScaledVector(ahead, a)
-          .add(new THREE.Vector3(0, u, 0));
+        view.world
+          ? new THREE.Vector3(r, u, a)
+          : o.position
+              .clone()
+              .addScaledVector(right, r)
+              .addScaledVector(ahead, a)
+              .add(new THREE.Vector3(0, u, 0));
       cam.position.copy(place(view.at));
       cam.position.y = Math.max(cam.position.y, g.SW.engine.groundAt(cam.position.x, cam.position.z) + 0.5); // (never from under the ground)
       cam.up.set(0, 1, 0);
       cam.lookAt(place(view.look || [0, 0, 0]));
       cam.fov = view.fov || 50;
     }
-    cam.near = view || run('camMode') === 'helmet' ? 0.3 : 1;
+    cam.near = best || view || run('camMode') === 'helmet' ? 0.3 : 1;
     cam.updateProjectionMatrix();
-    draw();
+    // Ultra and Max build their picture up from a few in a row.
+    for (let i = level === 'max' ? 12 : best ? 2 : 1; i > 0; i--) {
+      if (best) clock.now += FRAME_MS;
+      draw();
+    }
     const px = new Uint8Array(width * height * 4);
     gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, px);
     const cv = createCanvas(width, height),

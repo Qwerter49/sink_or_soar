@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 492: the pilot's glory. Fly over a sunlit cloud and look down away from the sun, best in the helmet cam: your glider's shadow lies on it with rings of rainbow light round it. On every graphics level. What it is, the sources and the numbers to change: docs/CLOUDS.md.
+  - New start on the DEV screen: 7500 FT OVER LAUNCH, on tow about 2,300 ft over the cloud tops. The tug heads so that your shadow crosses a cloud within seconds; tap to let go. AEROTOW in the custom flight menu stays at 2,000 ft.
+  - For developers: `npm run glory`, `tools/make-glory-table.mjs`, and the play-test tool now draws Ultra and Max too (`tests/playtest/glory.cjs`).
 - DEV, after Build 491: the clips in the highlights have no titles any more (LOOP, WINGOVER SET, points and so on), on the screen and in the video that SAVE REEL makes.
 - DEV Build 491: Max, a graphics level above Ultra for strong graphics cards. Pick it in SETTINGS > GRAPHICS; everyone still starts on Ultra. The flying is unchanged. What is left to do: docs/MAX-PLAN.md.
   - The glider and the pilot close up: cloth with folds and seams, gloves, a helmet whose visor mirrors the sky, a sail with panels and stitches that glows from behind, thin even wires, an instrument with a real screen, and a sharp true shadow of it all on the ground.
