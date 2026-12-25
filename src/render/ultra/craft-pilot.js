@@ -1,0 +1,1332 @@
+/* Max graphics: the pilot. A person of 1.80 m in a racing harness: helmet with a visor, flying suit, gloves with fingers round the bar, a pod
+   with a parachute, zip and straps, boots. All modelled by formula (craft-shapes.js) once, the first time Max is on, and shared by every craft.
+
+   The game's own pilot (render/glider-model.js) stays in charge of the pose: this file reads where its body, arms and shoes are and sets the
+   bones of the detailed one to match. Its proportions are its own, though (the game's figure is 2.4 m long), so the two differ in this:
+     - prone, the shoulders hang over the bar and the hang strap meets the harness at the hips, just behind the control frame's top
+     - upright, the pilot stands close behind the uprights with the hands on them at chest height, and the feet are where the game puts its shoes
+   A pilot's own frame P: the middle between the shoulder joints; -z to the head, +z to the feet, +y the back, x to the right.
+
+   To change: BODY (lengths), the tables of rings (z, half width, half height toward the back, toward the belly, middle), HAND, HOLD (poses).
+   Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, render/glider-model.js, base-tube.js, util/util.js, THREE.
+   Used by: render/ultra/craft.js.
+*/
+(function () {
+  'use strict';
+  const X = SW.ultra,
+    { Kit, curve, stand } = X.shapes,
+    { slot } = X.gear,
+    { lerp, smooth, clamp: limit, vnoise } = SW.util,
+    Vec = THREE.Vector3,
+    M4 = THREE.Matrix4,
+    TAU = Math.PI * 2;
+  const BODY = {
+    shoulder: 0.185, // m: from the middle to a shoulder joint
+    upper: 0.3, // shoulder to elbow
+    fore: 0.27, // elbow to wrist
+    hip: 0.5, // shoulders to hips
+    hipHalf: 0.085,
+    thigh: 0.43,
+    shin: 0.43,
+    ankle: 0.085, // ankle to sole
+    end: 1.47 // shoulders to the end of the pod
+  };
+  /* Bones. An arm: the upper arm, three pieces of the elbow's curve, the forearm, the hand, the cuff; a leg: thigh, two of the knee, shin, foot. */
+  const FIG = 0,
+    HEAD = 1,
+    NECK = 2,
+    POD1 = 3,
+    POD2 = 4,
+    ARM = { 1: 5, [-1]: 12 },
+    LEG = { 1: 19, [-1]: 24 },
+    LOOP = 29,
+    RISER = 30;
+  const noise = (x, y) => vnoise(x + 40, y + 40) * 2 - 1;
+  const ridge = x => 0.5 + 0.5 * Math.cos(x * TAU);
+
+  /* ---------- Sleeves and trouser legs ----------
+     Straight along +y from the joint (y = 0); u goes round, a quarter turn at +z: the inside of the bend. */
+  function limb(kit, { r, len, from, bend, soft, deep = 1, bones, cuffs, seg, steps, slot: what, amp = 1, seed = 0 }) {
+    const R = curve(r);
+    kit.sheet(
+      seg,
+      steps,
+      (u, v, out) => {
+        const a = u * TAU,
+          s = lerp(from, len, v),
+          c = Math.cos(a),
+          n = Math.sin(a),
+          inner = 0.5 + 0.5 * n,
+          near = Math.exp(-(((s - bend) / soft) ** 2)),
+          // folds: pressed together inside the bend, pulled slantwise along the cloth elsewhere, bunched up at the cuff
+          press = near * Math.pow(inner, 1.3) * (ridge((s - bend) / 0.023 + 0.35 * noise(c * 1.5 + seed, s * 9) + 0.1 * c) - 0.6) * 0.0085,
+          pull = noise(s * 13 + c * 1.1 + seed, n * 1.1 + s * 5) * noise(s * 5 + 7, c + n) * 0.011 * (1 - 0.6 * near * inner),
+          slant = (ridge(s * 9 + a / TAU + 0.7 * noise(s * 4 + seed, c * 0.8)) - 0.5) * 0.0032 * smooth(from + 0.06, from + 0.14, s),
+          bunch = (ridge((s - cuffs) / 0.019 + 0.5 * noise(c + seed, n + s * 5)) - 0.5) * 0.0055 * Math.exp(-(((s - cuffs) / 0.045) ** 2)),
+          open = smooth(from, from + 0.05, s),
+          rr = R(s) + (press + pull + slant + bunch) * amp * open;
+        out.set(rr * c, s, rr * n * deep);
+      },
+      {
+        slot: what,
+        turn: true,
+        at: (u, v) => [u, lerp(from, len, v)],
+        ao: (u, v) => 1 - 0.35 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU)),
+        bone: (u, v) => bones(lerp(from, len, v))
+      }
+    );
+  }
+  // Which bones an arm or a leg follows at s along it: stops are the middles of the bones across the joint.
+  const chain = (first, stops) => s => {
+    if (s <= stops[0]) return first;
+    for (let k = 1; k < stops.length; k++)
+      if (s < stops[k]) return [first + k - 1, first + k, (s - stops[k - 1]) / (stops[k] - stops[k - 1])];
+    return first + stops.length - 1;
+  };
+  const ELBOW = [BODY.upper - 0.062, BODY.upper - 0.024, BODY.upper, BODY.upper + 0.024, BODY.upper + 0.062], // m along the arm
+    KNEE = [BODY.thigh - 0.07, BODY.thigh - 0.022, BODY.thigh + 0.022, BODY.thigh + 0.07];
+
+  function sleeve(kit, sd) {
+    limb(kit, {
+      r: [
+        [-0.06, 0.001],
+        [-0.05, 0.034],
+        [-0.025, 0.056],
+        [0.02, 0.066],
+        [0.09, 0.063],
+        [0.18, 0.057],
+        [0.27, 0.0525],
+        [0.31, 0.051],
+        [0.37, 0.051],
+        [0.44, 0.0465],
+        [0.52, 0.04],
+        [0.58, 0.036]
+      ],
+      len: BODY.upper + BODY.fore + 0.005,
+      from: -0.06,
+      bend: BODY.upper,
+      soft: 0.062,
+      deep: 1.06,
+      cuffs: 0.475,
+      seg: 40,
+      steps: 116,
+      slot: slot.suit,
+      seed: sd * 3,
+      bones: chain(ARM[sd], ELBOW)
+    });
+  }
+
+  /* ---------- A gloved hand ----------
+     Its frame: the bar runs along x through the middle, y up, z back toward the pilot; the little finger at +x (left hand: at -x).
+     hz, hy: half the bar's depth and height at the grip (m). */
+  const HAND = {
+    toElbow: new Vec(0.1, 0.78, 0.62).normalize(), // which way the forearm leaves, as modelled
+    wrist: new Vec(0.003, 0.083, 0.069) // m
+  };
+  const hands = {}; // 'flat' or 'round' -> the formula's parts
+  function handForm(flat, hz, hy) {
+    const P = (x, y, z, r) => ({ x, y, z, r }),
+      parts = [],
+      fingers = [
+        [-0.0325, 0.96, 1, 0.0],
+        [-0.0108, 1.04, 1, 0.003],
+        [0.0108, 0.99, 0.98, 0.002],
+        [0.0312, 0.84, 0.88, -0.003]
+      ]; // x, length, thickness, how much higher its knuckle
+    const ring = (deg, off) => {
+      const a = (deg / 180) * Math.PI;
+      return [(hy + off) * Math.sin(a), -(hz + off) * Math.cos(a)];
+    };
+    // knuckle, two joints, tip: degrees round the bar (0 the front, 90 the top), and how far off its surface (m)
+    const path = flat
+      ? [
+          [88, 0.0165],
+          [22, 0.0115],
+          [-42, 0.013],
+          [-76, 0.0115]
+        ]
+      : [
+          [122, 0.0185],
+          [42, 0.0135],
+          [-28, 0.0122],
+          [-80, 0.0115]
+        ];
+    const W = HAND.wrist;
+    for (const [x, len, fat, up] of fingers) {
+      const p = path.map(([deg, off], i) => {
+        const [y, z] = ring(i ? lerp(path[0][0], deg, 0.5 + 0.5 * len) : deg, off * (i ? 1 : 1) + (i ? 0 : up));
+        return P(x * (i ? 1 : 1.02), y, z, [0.0128, 0.0118, 0.0108, 0.0098][i] * fat);
+      });
+      parts.push({ finger: true, a: p[0], b: p[1] }, { finger: true, a: p[1], b: p[2] }, { finger: true, a: p[2], b: p[3] });
+      parts.push({ palm: true, a: P(W.x + x * 0.62, W.y - 0.008, W.z - 0.006, 0.0135), b: { ...p[0], r: 0.0135 * fat } });
+    }
+    const back = flat ? 0.012 : 0;
+    const t = [
+      P(-0.017, W.y - 0.018, W.z - 0.012, 0.017),
+      P(-0.043, 0.026, hz + 0.02, 0.0155),
+      P(-0.05, -hy * 0.35, hz + 0.0115, 0.0132),
+      P(-0.041, -hy - 0.0105, hz - 0.012 - back, 0.0118)
+    ];
+    parts.push({ thumb: true, a: t[0], b: t[1] }, { thumb: true, a: t[1], b: t[2] }, { thumb: true, a: t[2], b: t[3] });
+    return parts;
+  }
+  function handShape(sd, flat, hz, hy) {
+    const parts = (hands[flat] = hands[flat] || handForm(flat, hz, hy)),
+      W = HAND.wrist,
+      D = HAND.toElbow;
+    // distance to a stick with a round end of another size at each end
+    const stick = (x, y, z, a, b) => {
+      const bx = b.x - a.x,
+        by = b.y - a.y,
+        bz = b.z - a.z,
+        t = limit(((x - a.x) * bx + (y - a.y) * by + (z - a.z) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+      stick.t = t;
+      return Math.hypot(x - a.x - bx * t, y - a.y - by * t, z - a.z - bz * t) - (a.r + (b.r - a.r) * t);
+    };
+    const blend = (a, b, k) => {
+      const h = Math.max(k - Math.abs(a - b), 0) / k;
+      return Math.min(a, b) - h * h * k * 0.25;
+    };
+    return (X_, y, z) => {
+      const x = X_ * sd;
+      let fingers = 9,
+        palm = 9,
+        thumb = 9;
+      for (const p of parts) {
+        const d = stick(x, y, z, p.a, p.b),
+          t = stick.t;
+        if (p.finger) {
+          // padding on the back of each piece of finger, and the glove's creases at the joints
+          const pad =
+            d < 0.004
+              ? 0.0011 *
+                smooth(0.12, 0.3, t) *
+                (1 - smooth(0.7, 0.9, t)) *
+                smooth(-0.002, 0.006, Math.hypot(y / (hy + 0.012), z / (hz + 0.012)) * 0.02 - 0.0205)
+              : 0;
+          fingers = blend(fingers, d - pad, 0.0035);
+        } else if (p.palm) palm = blend(palm, d, 0.014);
+        else thumb = blend(thumb, d, 0.006);
+      }
+      // the wrist: wider than it is thick, toward the elbow
+      const qx = x - W.x,
+        qy = y - W.y,
+        qz = z - W.z,
+        along = limit(qx * D.x + qy * D.y + qz * D.z, -0.025, 0.05),
+        wx = qx - D.x * along,
+        wy = qy - D.y * along,
+        wz = qz - D.z * along,
+        wrist = (Math.hypot(wx * 0.74, wy, wz) - 0.0225) * 0.92;
+      let d = blend(blend(palm, wrist, 0.03), fingers, 0.007);
+      d = blend(d, thumb, 0.011);
+      return d;
+    };
+  }
+  function hand(kit, sd, flat, hz, hy) {
+    const f = handShape(sd, flat, hz, hy),
+      at = ARM[sd],
+      D = HAND.toElbow.clone(),
+      W = HAND.wrist.clone(),
+      rel = new Vec();
+    D.x *= sd;
+    W.x *= sd;
+    const bone = p => {
+      const k = smooth(-0.012, 0.03, rel.copy(p).sub(W).dot(D));
+      return k <= 0 ? at + 5 : [at + 5, at + 6, k];
+    };
+    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0025, { slot: slot.glove, bone });
+    // the cuff: a stiff gauntlet over the sleeve, a strap with a tab round the wrist
+    const side = new Vec(1, 0, 0).addScaledVector(D, -D.x).normalize(),
+      up = new Vec().crossVectors(D, side).normalize(),
+      path = (from, to) => (v, out) => out.copy(W).addScaledVector(D, lerp(from, to, v)),
+      upAt = (v, out) => out.copy(up),
+      B = { bone: at + 6 };
+    const cuff = curve([
+      [0, 0.0265],
+      [0.12, 0.0295],
+      [0.3, 0.033],
+      [0.6, 0.0415],
+      [0.9, 0.0465],
+      [0.96, 0.0475],
+      [1, 0.045]
+    ]);
+    kit.sweep(
+      path(0.006, 0.095),
+      upAt,
+      (u, t, xy) => {
+        const a = u * TAU,
+          r = cuff(t) + 0.0011 * noise(Math.cos(a) * 2 + t * 6, Math.sin(a) * 2) * smooth(0.1, 0.4, t);
+        xy[0] = Math.cos(a) * r * lerp(1.22, 1.04, t);
+        xy[1] = Math.sin(a) * r;
+      },
+      { seg: 36, steps: 22, slot: slot.glove, round: 0.27, long: 0.09, ...B }
+    );
+    kit.sweep(
+      path(0.095, 0.0955),
+      upAt,
+      (u, t, xy) => {
+        const r = lerp(0.0448, 0.038, t);
+        xy[0] = Math.cos(u * TAU) * r * 1.04;
+        xy[1] = Math.sin(u * TAU) * r;
+      },
+      { seg: 36, steps: 2, slot: slot.black, ao: 0.4, ...B }
+    );
+    const ring = (from, to, thick, what, u0 = 0, u1 = 1, lift = 0) =>
+      kit.sweep(
+        path(from, to),
+        upAt,
+        (u, t, xy) => {
+          const a = lerp(u0, u1, u) * TAU,
+            k = (from + (to - from) * t - 0.006) / 0.089,
+            r = cuff(k) + thick * Math.pow(Math.max(0, 1 - (2 * t - 1) ** 6), 0.4) + lift - 0.0006;
+          xy[0] = Math.cos(a) * r * lerp(1.22, 1.04, k);
+          xy[1] = Math.sin(a) * r;
+        },
+        { seg: 36, steps: 8, slot: what, round: 0.24, long: Math.abs(to - from), ...B }
+      );
+    ring(0.014, 0.04, 0.0026, slot.webbing);
+    ring(0.0165, 0.0375, 0.0022, slot.accent, 0.13, 0.3, 0.0022);
+  }
+
+  /* ---------- Helmet ----------
+     In the head's own frame: the face to -z, the crown to +y. A racing shell: full face, drawn out to the back. */
+  const head = new Vec();
+  function shell(d, out, lift = 0) {
+    // d: a direction; out: the shell's place there; lift: m outside it
+    const { x, y, z } = d,
+      back = Math.max(0, z),
+      front = Math.max(0, -z),
+      jaw = smooth(-0.02, -0.5, y) * smooth(0.1, 0.75, front),
+      brow = Math.exp(-(((y - 0.42) / 0.07) ** 2)) * smooth(0.35, 0.8, front),
+      tail = smooth(0.25, 0.95, back) * Math.exp(-(((y - 0.12) / 0.42) ** 2));
+    const k = Math.pow(Math.pow(Math.abs(x), 2.25) + Math.pow(Math.abs(y), 2.25) + Math.pow(Math.abs(z), 2.25), -1 / 2.25);
+    let px = x * k * 0.121 * (1 - 0.1 * jaw) * (1 - 0.22 * tail),
+      py = y * k * (y > 0 ? 0.13 : 0.142),
+      pz = z * k * (z > 0 ? 0.158 + 0.035 * tail : 0.143 + 0.018 * jaw + 0.005 * brow);
+    // cheeks: a shallow hollow behind the jaw
+    px *= 1 - 0.05 * Math.exp(-(((y + 0.3) / 0.16) ** 2) - ((z - 0.25) / 0.3) ** 2);
+    // the opening below, higher at the nape
+    const low = -0.118 + 0.3 * Math.max(0, pz) - 0.05 * Math.max(0, -pz - 0.08);
+    if (py < low) {
+      const t = limit((low - py) / 0.03, 0, 1);
+      py = low + 0.016 * t;
+      px *= 1 - 0.1 * t;
+      pz *= 1 - 0.1 * t;
+    }
+    const L = Math.hypot(px, py, pz);
+    return out.set(px, py, pz).multiplyScalar((L + lift) / L);
+  }
+  // Compass direction az (0 the face, + to the right) and height el (rad) as a direction.
+  const look = (az, el, out) => out.set(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el));
+  const lowEdge = az => {
+    // where the shell ends below, as a height el
+    let a = -1.5,
+      b = 0;
+    const p = new Vec();
+    for (let i = 0; i < 22; i++) {
+      const m = (a + b) / 2;
+      shell(look(az, m, head), p);
+      const y0 = head.y,
+        k = Math.pow(Math.pow(Math.abs(head.x), 2.25) + Math.pow(Math.abs(y0), 2.25) + Math.pow(Math.abs(head.z), 2.25), -1 / 2.25),
+        low = -0.118 + 0.3 * Math.max(0, p.z) - 0.05 * Math.max(0, -p.z - 0.08);
+      if (y0 * k * 0.142 < low) a = m;
+      else b = m;
+    }
+    return b;
+  };
+  function helmet(kit) {
+    const B = { bone: HEAD },
+      d = new Vec();
+    // six faces of a cube blown up to the shell: no poles
+    const N = 40;
+    for (let f = 0; f < 6; f++)
+      kit.sheet(
+        N,
+        N,
+        (u, v, out) => {
+          const a = Math.tan((u - 0.5) * 1.5708),
+            b = Math.tan((v - 0.5) * 1.5708);
+          if (f === 0) d.set(1, b, -a);
+          else if (f === 1) d.set(-1, b, a);
+          else if (f === 2) d.set(a, 1, -b);
+          else if (f === 3) d.set(a, -1, b);
+          else if (f === 4) d.set(a, b, 1);
+          else d.set(-a, b, -1);
+          shell(d.normalize(), out);
+        },
+        { slot: slot.helmet, ...B }
+      );
+    // the visor: larger than the opening, its corners round
+    const HALF = 1.42, // rad to each side
+      top = u => 0.44 - 0.2 * u * u,
+      bottom = u => -0.3 + 0.24 * u * u,
+      pinch = u => Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 7)), 0.32);
+    const visor = (u, v, out, lift) => {
+      const s = limit(u, 0, 1) * 2 - 1,
+        mid = (top(s) + bottom(s)) / 2,
+        half = ((top(s) - bottom(s)) / 2) * pinch(s);
+      look(s * HALF, mid + (limit(v, 0, 1) * 2 - 1) * half, d);
+      shell(d, out, lift);
+      const bulge = 0.0055 * (1 - s * s) + 0.003;
+      return out.addScaledVector(d, bulge);
+    };
+    kit.sheet(56, 20, (u, v, out) => visor(u, v, out, 0), {
+      slot: slot.visor,
+      turn: true,
+      ...B,
+      us: Array.from({ length: 57 }, (_, i) => 0.5 - 0.5 * Math.cos((i / 56) * Math.PI))
+    });
+    // its edge: a dark seal all round
+    const edge = (t, out) => {
+      const q = (((t % 1) + 1) % 1) * 2;
+      return q < 1 ? visor(q, 1, out, -0.0012) : visor(2 - q, 0, out, -0.0012);
+    };
+    kit.tube(edge, (t, out) => out.copy(edge(t, head)).normalize(), 0.0028, { steps: 120, seg: 8, slot: slot.rubber, ...B });
+    // where the visor turns: a disc on each side
+    for (const sd of [-1, 1]) {
+      const p = shell(look(sd * 1.5, 0.13, d), new Vec(), 0.002),
+        n = d.clone().setZ(0.05).normalize();
+      kit.lathe(
+        [
+          [0.0185, -0.006],
+          [0.0185, 0.0035],
+          [0.017, 0.0055],
+          [0.0075, 0.0062],
+          [0.0065, 0.004],
+          [0, 0.004]
+        ],
+        stand(p, n),
+        { sides: 28, slot: slot.plastic, ...B }
+      );
+    }
+    // the trim along the lower edge, and the lining inside
+    const rim = (t, out) => {
+      const az = t * TAU;
+      return shell(look(az, lowEdge(az) - 0.02, d), out, 0.0005);
+    };
+    kit.tube(rim, (t, out) => out.set(0, 1, 0), 0.0045, { steps: 90, seg: 10, slot: slot.rubber, ...B });
+    kit.sheet(
+      40,
+      8,
+      (u, v, out) => {
+        rim(u, out);
+        out.multiplyScalar(1);
+        out.x *= 1 - 0.62 * v;
+        out.z = lerp(out.z, 0.01, 0.62 * v);
+        out.y += 0.045 * Math.sin(v * 1.5708);
+      },
+      { slot: slot.black, ao: (u, v) => 0.75 - 0.5 * v, ...B }
+    );
+    // air inlets: two over the brow, three slots in the jaw
+    const scoop = (az, el, wide, long, high) => {
+      const p = shell(look(az, el, d), new Vec(), -0.0015),
+        n = shell(look(az, el, d), new Vec(), 1)
+          .sub(p)
+          .normalize(),
+        fwd = new Vec(0, 0, -1).addScaledVector(n, n.z).normalize(),
+        s = new Vec().crossVectors(fwd, n);
+      kit.sheet(
+        18,
+        12,
+        (u, v, out) => {
+          const a = (u - 0.5) * Math.PI,
+            w = wide * Math.pow(Math.sin(Math.PI * Math.min(0.5 + v * 0.5, 1)), 0.6),
+            h = high * Math.pow(1 - v, 1.4) * Math.cos(a) - 0.001;
+          out
+            .copy(p)
+            .addScaledVector(s, Math.sin(a) * w)
+            .addScaledVector(fwd, long * (0.5 - v))
+            .addScaledVector(n, h - 0.9 * ((v - 0.35) * long) ** 2);
+        },
+        { slot: slot.plastic, turn: true, ...B }
+      );
+      kit.sheet(
+        12,
+        3,
+        (u, v, out) => {
+          const a = (u - 0.5) * Math.PI;
+          out
+            .copy(p)
+            .addScaledVector(s, Math.sin(a) * wide * (1 - v))
+            .addScaledVector(fwd, long * 0.5 - 0.012 * v)
+            .addScaledVector(n, (high * Math.cos(a) - 0.001) * (1 - v));
+        },
+        { slot: slot.black, ao: 0.12, ...B }
+      );
+    };
+    scoop(0.42, 0.98, 0.013, 0.05, 0.0085);
+    scoop(-0.42, 0.98, 0.013, 0.05, 0.0085);
+    for (const [az, el, w, h] of [
+      [0, -0.62, 0.03, 0.0052],
+      [0.42, -0.55, 0.017, 0.0044],
+      [-0.42, -0.55, 0.017, 0.0044]
+    ]) {
+      const p = shell(look(az, el, d), new Vec(), 0.0009),
+        n = p
+          .clone()
+          .setY(p.y * 0.4)
+          .normalize(),
+        s = new Vec(0, 1, 0).cross(n).normalize(),
+        up = new Vec().crossVectors(n, s);
+      const pill = (u, k, out) => {
+        const a = u * TAU,
+          c = Math.cos(a),
+          e = Math.sin(a);
+        return out
+          .copy(p)
+          .addScaledVector(s, (Math.sign(c) * (w - h) * smooth(0, 0.3, Math.abs(c)) + c * h) * k)
+          .addScaledVector(up, e * h * k)
+          .addScaledVector(n, -14 * (Math.sign(c) * (w - h) * smooth(0, 0.3, Math.abs(c))) ** 2 * k * k);
+      };
+      kit.sheet(28, 1, (u, v, out) => pill(u, 1 - v, out), { slot: slot.black, ao: 0.08, ...B });
+      kit.tube(
+        (t, out) => pill(t, 1, out),
+        (t, out) => out.copy(n),
+        0.0016,
+        { steps: 40, seg: 6, slot: slot.plastic, ...B }
+      );
+    }
+    // the strap under the chin
+    for (const sd of [-1, 1])
+      kit.strap(
+        (t, out) => out.set(sd * lerp(0.098, 0.012, t), lerp(-0.085, -0.158, Math.sin(t * 1.5708)), lerp(0.012, -0.052, t)),
+        (t, out) => out.set(sd * (1 - t), -0.4 - t, 0),
+        0.018,
+        0.002,
+        { steps: 12, slot: slot.webbing, bone: HEAD, long: 0.13 }
+      );
+  }
+
+  /* ---------- The body in its suit: shoulders, chest, neck ---------- */
+  function torso(kit) {
+    kit.loft(
+      [
+        [0.42, 0.15, 0.1, 0.11, 0],
+        [0.24, 0.17, 0.112, 0.128, 0],
+        [0.12, 0.188, 0.118, 0.125, 0],
+        [0.045, 0.2, 0.106, 0.108, 0.004],
+        [-0.005, 0.185, 0.092, 0.092, 0.01],
+        [-0.045, 0.135, 0.08, 0.08, 0.018],
+        [-0.075, 0.092, 0.072, 0.073, 0.03],
+        [-0.1, 0.072, 0.066, 0.066, 0.044]
+      ],
+      {
+        slot: slot.suit,
+        seg: 56,
+        steps: 44,
+        square: 2.15,
+        turn: true,
+        at: (u, v) => [u * 3 + 0.25, v * 0.5],
+        bone: (u, v) => (v < 0.86 ? FIG : [FIG, NECK, (v - 0.86) * 3.5]),
+        ao: (u, v) => 0.7 + 0.3 * smooth(0.5, 0.75, v),
+        bend(u, v, out, a) {
+          const s = 0.42 - v * 0.52;
+          const k =
+            (ridge(s * 16 + 1.3 * Math.sin(a * 2) + noise(Math.cos(a) * 2, s * 6)) - 0.5) * 0.0036 +
+            noise(Math.cos(a) * 3 + s * 9, Math.sin(a) * 3) * 0.004;
+          out.x *= 1 + k / 0.12;
+          out.y *= 1 + k / 0.12;
+        }
+      }
+    );
+    // the neck in a warm tube, up into the helmet
+    kit.loft(
+      [
+        [-0.05, 0.068, 0.062, 0.062, 0.03],
+        [-0.085, 0.064, 0.06, 0.062, 0.042],
+        [-0.13, 0.063, 0.062, 0.063, 0.06],
+        [-0.18, 0.066, 0.066, 0.066, 0.075],
+        [-0.215, 0.07, 0.07, 0.07, 0.08]
+      ],
+      {
+        slot: slot.black,
+        seg: 36,
+        steps: 26,
+        square: 2,
+        turn: true,
+        ao: (u, v) => 0.85 - 0.5 * v,
+        bone: (u, v) => (v < 0.45 ? [FIG, NECK, v / 0.45] : NECK),
+        bend(u, v, out, a) {
+          const k = (ridge(v * 5.2 + 0.4 * Math.sin(a + 1) + 0.5 * noise(Math.cos(a) * 1.5, v * 3)) - 0.5) * 0.006;
+          out.x *= 1 + k / 0.065;
+          out.y += (k / 0.065) * (out.y - 0.05);
+        }
+      }
+    );
+    // the suit's collar: a stand-up band with a zip
+    kit.sweep(
+      (t, out) => out.set(0, lerp(0.024, 0.046, t), lerp(-0.068, -0.108, t)),
+      (t, out) => out.set(0, 1, 0),
+      (u, t, xy) => {
+        const r = 0.0735 + 0.003 * Math.sin(t * Math.PI) - 0.006 * smooth(0.85, 1, t);
+        xy[0] = Math.cos(u * TAU) * r;
+        xy[1] = Math.sin(u * TAU) * r;
+      },
+      { slot: slot.suit, seg: 40, steps: 8, bone: [FIG, NECK, 0.55], at: (u, v) => [u * 1.5, v * 0.04] }
+    );
+  }
+
+  /* ---------- The harness ----------
+     A pod from the chest to the boots. u goes round (0 the right side, a quarter turn the back), v along: its picture (podPicture) goes by the
+     same two. */
+  const POD = [
+    // z, half width, half height back, belly, middle
+    [0.0, 0.206, 0.128, 0.13, 0],
+    [0.075, 0.214, 0.138, 0.15, 0],
+    [0.19, 0.211, 0.142, 0.17, 0],
+    [0.33, 0.198, 0.138, 0.172, 0],
+    [0.47, 0.187, 0.13, 0.155, 0],
+    [0.62, 0.173, 0.119, 0.136, 0],
+    [0.8, 0.152, 0.106, 0.119, 0],
+    [0.99, 0.13, 0.095, 0.105, 0.001],
+    [1.17, 0.113, 0.088, 0.096, 0.003],
+    [1.32, 0.104, 0.086, 0.093, 0.004],
+    [1.41, 0.099, 0.084, 0.09, 0.005],
+    [1.452, 0.086, 0.073, 0.077, 0.005],
+    [1.468, 0.05, 0.043, 0.046, 0.005],
+    [1.47, 0.0, 0.0, 0.0, 0.005]
+  ];
+  const podZ = u => {
+    // where its front edge is, round the opening: cut back for the arms, high on the chest, low at the nape
+    const c = Math.abs(Math.cos(u * TAU)),
+      s = Math.sin(u * TAU);
+    return 0.112 * Math.pow(c, 2.4) + (s > 0 ? 0.03 : 0.012) * Math.abs(s);
+  };
+  const podAt = X.shapes.rowsAt(POD);
+  const row = [0, 0, 0, 0, 0];
+  const podV = z => {
+    // v of a place z along the pod
+    let a = 0,
+      b = 1;
+    for (let i = 0; i < 24; i++) {
+      const m = (a + b) / 2;
+      podAt(m, row);
+      if (row[0] < z) a = m;
+      else b = m;
+    }
+    return a;
+  };
+  function podPoint(u, v, out, lift = 0) {
+    // the front edge is slanted: v = 0 lies on it
+    podAt(v, row);
+    const z0 = podZ(u),
+      z = v < 0.3 ? row[0] + z0 * (1 - v / 0.3) ** 1.5 : row[0];
+    if (z !== row[0]) podAt(podV(z), row);
+    const a = u * TAU,
+      c = Math.cos(a),
+      s = Math.sin(a),
+      e = 2 / 2.35,
+      // tight cloth: faint hollows between the ribs of its stiffeners, a few folds at the hips
+      f =
+        0.0022 * noise(c * 2.2 + z * 3, s * 2.2 + z * 7) +
+        0.003 * Math.exp(-(((z - 0.52) / 0.12) ** 2)) * (ridge(z * 14 + 1.1 * c + 0.8 * noise(c * 2, z * 9)) - 0.5) +
+        0.003 * smooth(0.9, 1.2, z) * (1 - smooth(1.3, 1.42, z)) * (ridge(z * 11 + 0.6 * s + noise(c * 1.5, z * 7)) - 0.5) +
+        lift;
+    // the parachute's pouch on the belly and the fairing on the back
+    const pouch = 0.02 * Math.exp(-(((z - 0.3) / 0.13) ** 4)) * smooth(0.45, 0.8, -s),
+      spine = 0.012 * Math.exp(-(((z - 0.2) / 0.22) ** 2)) * smooth(0.6, 1, s);
+    out.set(
+      Math.sign(c) * Math.pow(Math.abs(c), e) * Math.max(0, row[1] + (row[1] > 0.02 ? f : 0)),
+      row[4] + Math.sign(s) * Math.pow(Math.abs(s), e) * Math.max(0, (s > 0 ? row[2] + spine : row[3] + pouch) + (row[1] > 0.02 ? f : 0)),
+      z
+    );
+    return out;
+  }
+  const podBone = z =>
+    z < 0.42 ? FIG : z < 0.6 ? [FIG, POD1, smooth(0.42, 0.6, z)] : z < 0.82 ? POD1 : z < 1.04 ? [POD1, POD2, smooth(0.82, 1.04, z)] : POD2;
+  function harness(kit) {
+    const p = new Vec();
+    kit.sheet(72, 116, (u, v, out) => podPoint(((u % 1) + 1) % 1, limit(v, 0, 1), out), {
+      slot: slot.pod,
+      at: (u, v) => [u, v],
+      bone: (u, v) => podBone(podPoint(u % 1, v, p).z)
+    });
+    // piping round the opening, and the soft lining inside it
+    const edge = (t, out) => podPoint(((t % 1) + 1) % 1, 0, out, 0.001);
+    kit.tube(edge, (t, out) => out.set(0, 0, 1), 0.0052, { steps: 100, seg: 10, slot: slot.accent });
+    kit.sheet(
+      60,
+      6,
+      (u, v, out) => {
+        edge(u, out);
+        out.x *= 1 - 0.1 * v;
+        out.y *= 1 - 0.1 * v;
+        out.z += 0.06 * v;
+      },
+      { slot: slot.black, turn: true, ao: (u, v) => 0.7 - 0.5 * v }
+    );
+    // straps over the shoulders, from the back to the chest, with a buckle on each
+    for (const sd of [-1, 1]) {
+      const run = (t, out) => {
+        // round the shoulder in the plane x = +-0.1: from the back (+y) over the top (-z) to the chest (-y)
+        const a = lerp(-0.25, 3.35, t);
+        return out.set(sd * lerp(0.112, 0.094, t), 0.005 + 0.103 * Math.cos(a), 0.035 - 0.117 * Math.sin(a));
+      };
+      kit.strap(
+        run,
+        (t, out) => {
+          const a = lerp(-0.25, 3.35, t);
+          return out.set(sd * 0.35, Math.cos(a), -Math.sin(a));
+        },
+        0.05,
+        0.007,
+        { steps: 34, seg: 20, slot: slot.black, long: 0.36 }
+      );
+      kit.strap(
+        (t, out) => run(lerp(0.02, 0.98, t), out).multiplyScalar(1.035),
+        (t, out) => {
+          const a = lerp(-0.18, 3.28, t);
+          return out.set(sd * 0.35, Math.cos(a), -Math.sin(a));
+        },
+        0.024,
+        0.003,
+        { steps: 34, slot: slot.webbing, long: 0.36 }
+      );
+      const b = run(0.8, new Vec()).multiplyScalar(1.06);
+      kit.box(0.036, 0.026, 0.006, 0.0025, stand(b, new Vec(0, 0.35, 1), new Vec(sd * 0.3, -1, 0.3)), { slot: slot.plastic });
+    }
+    // the main zip's slider, the parachute's handle, a pocket and a short line with a toggle on the chest
+    const on = (u, z, lift) => podPoint(u, podV(z), new Vec(), lift);
+    kit.box(0.012, 0.022, 0.006, 0.002, stand(on(0.75, 0.11, 0.004), new Vec(0, 0, 1), new Vec(0, -1, 0)), { slot: slot.steel });
+    kit.strap(
+      (t, out) => out.copy(on(0.75, 0.125 + 0.045 * t, 0.006 + 0.004 * Math.sin(t * 3))),
+      (t, out) => out.set(0, -1, 0),
+      0.009,
+      0.002,
+      { steps: 6, slot: slot.loop, long: 0.045 }
+    );
+    {
+      const a = on(0.655, 0.2, 0.001),
+        b = on(0.655, 0.345, 0.001),
+        n = new Vec(-0.62, -0.78, 0).normalize();
+      kit.strap(
+        (t, out) => out.lerpVectors(a, b, t).addScaledVector(n, 0.002 + 0.02 * Math.pow(Math.sin(t * Math.PI), 0.7)),
+        (t, out) => out.copy(n),
+        0.026,
+        0.0045,
+        { steps: 20, slot: slot.loop, long: 0.16 }
+      );
+    }
+    // the back plate: where the main strap comes out
+    kit.sheet(
+      24,
+      20,
+      (u, v, out) => {
+        const a = (u - 0.5) * 2,
+          b = (v - 0.5) * 2,
+          k = Math.pow(1 - Math.pow(Math.abs(a), 4), 0.25);
+        podPoint(
+          0.25 + a * 0.042,
+          podV(0.31 + 0.19 * b * k),
+          out,
+          0.0055 * Math.pow(Math.max(0, 1 - Math.max(Math.abs(a), Math.abs(b)) ** 8), 0.5)
+        );
+      },
+      { slot: slot.black, ao: u => 0.6 + 0.4 * smooth(0.02, 0.2, Math.abs(u - 0.5)), bone: FIG }
+    );
+  }
+  /* The harness's picture. Two canvases, both u round and v along (1.5 m): where which colour is (red: the scheme's stripe colour, green: black
+     cordura, blue: light print), and the relief (red: height, 0.5 flat, 8 mm in all; green: roughness, 0.5 as made). */
+  function podPicture() {
+    if (X.gear.T.pod.value) return;
+    const W = 1024,
+      H = 2048,
+      make = back => {
+        const c = document.createElement('canvas');
+        c.width = W;
+        c.height = H;
+        const g = c.getContext('2d');
+        g.fillStyle = back;
+        g.fillRect(0, 0, W, H);
+        return g;
+      },
+      col = make('#000'),
+      rel = make('rgb(128,128,0)'),
+      y = z => podV(z) * H; // (rows of pixels from the front; the texture is not flipped)
+    // a path given by [u, z] points, smooth
+    const trace = (g, pts) => {
+      g.beginPath();
+      pts.forEach(([u, z], i) => {
+        const px = u * W,
+          py = y(z);
+        if (!i) return g.moveTo(px, py);
+        const [u0, z0] = pts[i - 1],
+          mx = ((u0 + u) / 2) * W,
+          my = (y(z0) + py) / 2;
+        g.quadraticCurveTo(u0 * W, y(z0), mx, my);
+        if (i === pts.length - 1) g.lineTo(px, py);
+      });
+    };
+    const area = (pts, style) => {
+      trace(col, pts);
+      col.closePath();
+      col.fillStyle = style;
+      col.fill();
+    };
+    // a seam: the cloth pulled in along it, a row of stitches on each side
+    const seam = (pts, rows = 2) => {
+      rel.lineCap = 'round';
+      for (const [w, a] of [
+        [26, 0.05],
+        [16, 0.09],
+        [8, 0.16],
+        [3, 0.4]
+      ]) {
+        trace(rel, pts);
+        rel.strokeStyle = `rgba(60,150,0,${a})`;
+        rel.lineWidth = w;
+        rel.stroke();
+      }
+      for (let k = 0; k < rows; k++) {
+        const off = rows === 1 ? 0 : (k * 2 - 1) * 5.5;
+        const moved = pts.map(([u, z]) => [u + off / W, z]);
+        trace(rel, moved);
+        rel.setLineDash([4.2, 2.2]);
+        rel.lineWidth = 1.7;
+        rel.strokeStyle = 'rgb(158,120,0)';
+        rel.stroke();
+        rel.setLineDash([]);
+      }
+    };
+    // black: the belly round the zip, the boot, the edge at the chest
+    area(
+      [
+        [0.655, -0.02],
+        [0.66, 0.3],
+        [0.69, 0.7],
+        [0.7, 1.1],
+        [0.7, 1.5],
+        [0.8, 1.5],
+        [0.8, 1.1],
+        [0.81, 0.7],
+        [0.84, 0.3],
+        [0.845, -0.02]
+      ],
+      '#0f0'
+    );
+    col.fillStyle = '#0f0';
+    col.fillRect(0, y(1.345), W, H);
+    // the stripe colour: a blade along each flank, from the arm to the boot, and a thin one under it
+    for (const m of [u => u, u => 0.5 - u]) {
+      const w = ([u, z]) => [(m(u) + 1) % 1, z];
+      const blade = [
+          [0.115, 0.0],
+          [0.085, 0.3],
+          [0.055, 0.7],
+          [0.03, 1.02],
+          [0.018, 1.3],
+          [-0.012, 1.3],
+          [-0.02, 1.0],
+          [-0.035, 0.6],
+          [-0.06, 0.25],
+          [-0.075, 0.0]
+        ],
+        thin = [
+          [-0.092, 0.0],
+          [-0.08, 0.25],
+          [-0.052, 0.6],
+          [-0.034, 1.0],
+          [-0.026, 1.24],
+          [-0.036, 1.24],
+          [-0.046, 1.0],
+          [-0.066, 0.6],
+          [-0.096, 0.25],
+          [-0.108, 0.0]
+        ];
+      // (the right flank lies across u = 0: drawn at both ends of the picture)
+      for (const shift of [0, 1])
+        for (const [pts, style] of [
+          [blade, '#f00'],
+          [thin, '#00f']
+        ]) {
+          const q = pts.map(w);
+          area(
+            q.map(([u, z]) => [(u > 0.75 ? u - 1 : u) + shift, z]),
+            style
+          );
+        }
+      for (const shift of [0, 1])
+        for (const side of [blade.slice(0, 5), blade.slice(5)])
+          seam(
+            side.map(p => {
+              const [u, z] = w(p);
+              return [(u > 0.75 ? u - 1 : u) + shift, z];
+            })
+          );
+    }
+    // seams: down the back, across at the hips and the knees, along the black belly
+    seam([
+      [0.25, 0.52],
+      [0.25, 1.34]
+    ]);
+    seam([
+      [0.17, 0.02],
+      [0.165, 0.4],
+      [0.185, 0.9],
+      [0.2, 1.34]
+    ]);
+    seam([
+      [0.33, 0.02],
+      [0.335, 0.4],
+      [0.315, 0.9],
+      [0.3, 1.34]
+    ]);
+    seam([
+      [0.655, 0.0],
+      [0.66, 0.3],
+      [0.69, 0.7],
+      [0.7, 1.34]
+    ]);
+    seam([
+      [0.845, 0.0],
+      [0.84, 0.3],
+      [0.81, 0.7],
+      [0.8, 1.34]
+    ]);
+    for (const z of [0.5, 0.92, 1.345])
+      seam(
+        Array.from({ length: 13 }, (_, i) => [i / 12, z + 0.02 * Math.sin((i / 12) * TAU * 2)]),
+        1
+      );
+    // the zip: a flat tape, two rows of teeth
+    const zx = 0.75 * W;
+    rel.fillStyle = 'rgb(112,150,0)';
+    rel.fillRect(zx - 11, y(0.02), 22, y(1.3) - y(0.02));
+    for (let q = y(0.02); q < y(1.3); q += 4) {
+      rel.fillStyle = 'rgb(176,40,0)';
+      rel.fillRect(zx - 3.4 + (((q / 4) | 0) % 2 ? 0 : 2.6), q, 4.4, 2.4);
+    }
+    for (const dx of [-14, 14])
+      seam(
+        [
+          [(zx + dx) / W, 0.02],
+          [(zx + dx) / W, 1.3]
+        ],
+        1
+      );
+    // the boot: a harder shell with a ridge
+    rel.fillStyle = 'rgba(128,60,0,.8)';
+    rel.fillRect(0, y(1.36), W, H);
+    // the maker's mark on both flanks: a gull over a word, reading from the front on the right and from the back on the left
+    const mark = (u, turn) => {
+      for (const [g, style] of [
+        [col, '#00f'],
+        [rel, 'rgba(140,60,0,.6)']
+      ]) {
+        g.save();
+        g.translate(u * W, y(0.71));
+        g.transform(0, turn, turn, 0, 0, 0); // (seen from outside the picture is mirrored)
+        g.scale(0.8, 1);
+        g.fillStyle = style;
+        g.font = 'italic 900 58px Arial, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        if (g.letterSpacing !== undefined) g.letterSpacing = '7px';
+        g.fillText('SOAR', 0, 0);
+        g.font = '700 17px Arial, sans-serif';
+        g.fillText('RACE POD', 6, 38);
+        g.lineWidth = 7;
+        g.strokeStyle = style;
+        g.beginPath();
+        g.moveTo(-205, 8);
+        g.quadraticCurveTo(-165, -34, -132, 2);
+        g.quadraticCurveTo(-100, -34, -92, -16);
+        g.stroke();
+        g.restore();
+      }
+    };
+    for (const u of [0.012, 1.012]) mark(u, -1);
+    mark(0.488, 1);
+    // washing label and size tag by the opening
+    col.fillStyle = '#00f';
+    col.fillRect(0.6 * W, y(0.05), 20, 34);
+    const tex = g => {
+      const t = new THREE.CanvasTexture(g.canvas);
+      t.flipY = false;
+      t.wrapS = THREE.RepeatWrapping;
+      t.anisotropy = 8;
+      t.swShared = true;
+      return t;
+    };
+    X.gear.T.pod.value = tex(col);
+    X.gear.T.podMore.value = tex(rel);
+  }
+
+  /* ---------- Hang loop, carabiner, riser ----------
+     LOOP: from the keel (y = 0) down to the carabiner, LOOP_L long, stretched to fit. RISER: its frame sits on the back, y up along the strap. */
+  const RISE = 0.34, // m: the strap from the back to the carabiner's foot
+    HOOK = 0.112, // m: the carabiner
+    LOOP_L = 0.8;
+  function strap(kit) {
+    for (const [z, w, what, r] of [
+      [-0.006, 0.03, slot.webbing, 0.0],
+      [0.012, 0.026, slot.loop, 0.006]
+    ])
+      for (const sd of [-1, 1])
+        kit.strap(
+          (t, out) =>
+            out.set(
+              sd * (0.004 + (0.021 + r) * Math.pow(Math.abs(1 - t * 1.02), 2.2) + 0.003 * Math.sin(t * Math.PI)),
+              -LOOP_L * t + (r ? -0.004 : 0),
+              z
+            ),
+          (t, out) => out.set(1, 0, 0),
+          w,
+          0.0032,
+          { steps: 22, slot: what, bone: LOOP, long: LOOP_L }
+        );
+    const B = { bone: RISER };
+    // the riser: two layers of webbing sewn together, spreading into the back plate
+    for (const sd of [-1, 1])
+      kit.strap(
+        (t, out) => out.set(sd * (0.0025 + 0.02 * Math.pow(1 - t, 5)), lerp(-0.045, RISE + 0.012, t), 0),
+        (t, out) => out.set(1, 0, 0),
+        0.034,
+        0.0036,
+        { steps: 24, slot: slot.webbing, long: RISE, ...B }
+      );
+    kit.box(0.014, 0.05, 0.036, 0.003, new M4().setPosition(0, RISE - 0.07, 0), { slot: slot.black, ...B });
+    // the carabiner: a pear of 11 mm steel with a gate and a locking sleeve
+    const ring = (t, out) => {
+      const a = t * TAU,
+        s = Math.sin(a),
+        c = Math.cos(a);
+      return out.set(0, RISE + HOOK / 2 + c * (HOOK / 2 - 0.004), s * (0.0295 + 0.008 * c));
+    };
+    kit.tube(ring, (t, out) => out.set(1, 0, 0), 0.0055, { steps: 56, seg: 14, slot: slot.steel, ...B });
+    kit.lathe(
+      [
+        [0.0072, -0.02],
+        [0.0085, -0.018],
+        [0.0085, 0.013],
+        [0.0072, 0.015]
+      ],
+      new M4().makeRotationX(-0.1).setPosition(0, RISE + HOOK * 0.52, 0.0312),
+      { sides: 18, slot: slot.dark, ...B }
+    );
+  }
+
+  /* ---------- Legs and boots ----------
+     The foot's frame: the ankle in the middle, the toes to -z, up along +y. */
+  function leg(kit, sd) {
+    const at = LEG[sd];
+    limb(kit, {
+      r: [
+        [-0.09, 0.001],
+        [-0.075, 0.05],
+        [-0.03, 0.083],
+        [0.05, 0.088],
+        [0.2, 0.08],
+        [0.36, 0.068],
+        [0.43, 0.065],
+        [0.5, 0.064],
+        [0.58, 0.066],
+        [0.7, 0.06],
+        [0.8, 0.057],
+        [0.835, 0.058]
+      ],
+      len: BODY.thigh + BODY.shin - 0.03,
+      from: -0.09,
+      bend: BODY.thigh,
+      soft: 0.085,
+      deep: 1.05,
+      cuffs: 0.78,
+      seg: 32,
+      steps: 92,
+      amp: 1.5,
+      slot: slot.suit,
+      seed: 9 + sd,
+      bones: chain(at, KNEE)
+    });
+    const B = { bone: at + 4 };
+    const sole = [
+      [0.071, 0.0, 0, 0, 0],
+      [0.066, 0.024, 0.045, 0.036, -0.046],
+      [0.03, 0.036, 0.078, 0.036, -0.046],
+      [-0.01, 0.0385, 0.082, 0.036, -0.046],
+      [-0.055, 0.04, 0.062, 0.036, -0.046],
+      [-0.105, 0.0455, 0.036, 0.036, -0.046],
+      [-0.15, 0.0465, 0.022, 0.035, -0.046],
+      [-0.186, 0.033, 0.011, 0.032, -0.046],
+      [-0.2, 0.0, 0, 0, -0.046]
+    ];
+    kit.loft(sole, { slot: slot.boot, seg: 32, steps: 40, square: 2.4, turn: true, ...B });
+    kit.loft(
+      sole.map(([z, w]) => [z * 1.03, w ? w + 0.004 : 0, 0.012, 0.012, -BODY.ankle + 0.012]),
+      { slot: slot.sole, seg: 28, steps: 30, square: 5, turn: true, ...B }
+    );
+    kit.sweep(
+      (t, out) => out.set(0, lerp(-0.01, 0.085, t), 0.012 + 0.004 * t),
+      (t, out) => out.set(0, 0, 1),
+      (u, t, xy) => {
+        const r = 0.043 + 0.006 * smooth(0.7, 0.86, t) - 0.008 * smooth(0.9, 1, t);
+        xy[0] = Math.cos(u * TAU) * r;
+        xy[1] = Math.sin(u * TAU) * r * 1.15;
+      },
+      { slot: slot.boot, seg: 30, steps: 14, round: 0.28, long: 0.1, ...B }
+    );
+    for (let i = 0; i < 5; i++)
+      kit.tube(
+        (t, out) => {
+          const a = (t - 0.5) * 1.9,
+            z = -0.018 - i * 0.017;
+          return out.set(
+            Math.sin(a) * 0.036,
+            -0.046 + (0.084 - i * 0.0098) * Math.pow(Math.max(0, Math.cos(a * 0.98)), 0.8),
+            z - 0.006 * Math.cos(a)
+          );
+        },
+        (t, out) => out.set(0, 1, 0),
+        0.0022,
+        { steps: 12, seg: 6, slot: slot.palm, ...B }
+      );
+  }
+
+  /* ---------- Putting it together ---------- */
+  let shapes = null; // { body, arms: { flat, round } }
+  function build(flat, hz, hy) {
+    podPicture();
+    if (!shapes) {
+      const kit = new Kit();
+      torso(kit);
+      harness(kit);
+      helmet(kit);
+      strap(kit);
+      leg(kit, 1);
+      leg(kit, -1);
+      shapes = { body: kit.geometry(), arms: {}, count: kit.triangles };
+    }
+    const k = flat ? 'flat' : 'round';
+    if (!shapes.arms[k]) {
+      const kit = new Kit();
+      for (const sd of [1, -1]) {
+        sleeve(kit, sd);
+        hand(kit, sd, k === 'flat', hz, hy);
+      }
+      shapes.arms[k] = kit.geometry();
+      shapes.count += kit.triangles;
+    }
+    return { body: shapes.body, arms: shapes.arms[k] };
+  }
+
+  /* ---------- Poses ----------
+     Everything below is worked out in the glider's own frame (craft: S for the game's own words). */
+  const HOLD = {
+    ahead: 0.075, // m: prone, how far behind the shoulders the hands are on the bar
+    up: 0.045, // m: prone, how far above the body's middle the shoulders lie
+    close: -0.3, // m: upright, how far ahead of the hang point the pilot stands
+    reach: 0.7 // upright, how far down the uprights the hands are (0 the top .. 1 the bar)
+  };
+  const v = Array.from({ length: 24 }, () => new Vec()),
+    m0 = new M4(),
+    m1 = new M4(),
+    q0 = new THREE.Quaternion(),
+    q1 = new THREE.Quaternion(),
+    e0 = new THREE.Euler();
+  const figure = new M4(), // from P to the glider
+    base = new M4();
+  // Bone k of B: the matrix that takes modelled points (whose own middle is at rest, unturned) to their place.
+  function setBone(B, k, X_, Y, Z, at, rest = 0) {
+    // a frame of three directions at a place; rest: how far along y the piece was modelled
+    const o = k * 16;
+    B[o] = X_.x;
+    B[o + 1] = X_.y;
+    B[o + 2] = X_.z;
+    B[o + 3] = 0;
+    B[o + 4] = Y.x;
+    B[o + 5] = Y.y;
+    B[o + 6] = Y.z;
+    B[o + 7] = 0;
+    B[o + 8] = Z.x;
+    B[o + 9] = Z.y;
+    B[o + 10] = Z.z;
+    B[o + 11] = 0;
+    B[o + 12] = at.x - Y.x * rest;
+    B[o + 13] = at.y - Y.y * rest;
+    B[o + 14] = at.z - Y.z * rest;
+    B[o + 15] = 1;
+  }
+  const put = (B, k, m) => B.set(m.elements, k * 16);
+  /* A bent limb from a over a joint to b. L1, L2: its two lengths; out: which way the joint sticks out; stops: where its bones are along it.
+     The middle line is rounded at the joint. Leaves the joint in v[0], and the directions of the two parts in v[1], v[2]. */
+  function bendLimb(B, first, a, b, L1, L2, out, stops) {
+    const joint = v[0],
+      d1 = v[1],
+      d2 = v[2],
+      d = v[3].subVectors(b, a),
+      side = v[4],
+      n = v[5],
+      T = v[6],
+      Z = v[7],
+      at = v[8];
+    const L = limit(d.length(), Math.abs(L1 - L2) + 0.01, (L1 + L2) * 0.9995);
+    d.normalize();
+    side.copy(out).addScaledVector(d, -out.dot(d)).normalize();
+    const x = (L * L + L1 * L1 - L2 * L2) / (2 * L),
+      h = Math.sqrt(Math.max(0, L1 * L1 - x * x));
+    joint.copy(a).addScaledVector(d, x).addScaledVector(side, h);
+    d1.subVectors(joint, a).normalize();
+    d2.subVectors(b, joint).normalize();
+    n.crossVectors(side, d).normalize(); // across the bend
+    const last = stops.length - 1;
+    for (let k = 0; k <= last; k++) {
+      const s = stops[k] - L1,
+        R = stops[last] - L1, // half the length of the curve
+        t = limit((s + R) / (2 * R), 0, 1);
+      // a curve that leaves along d1 and arrives along d2
+      T.copy(d1)
+        .multiplyScalar(1 - t)
+        .addScaledVector(d2, t)
+        .normalize();
+      at.copy(joint)
+        .addScaledVector(d1, -R * (1 - t) * (1 - t))
+        .addScaledVector(d2, R * t * t);
+      Z.crossVectors(n, T);
+      setBone(B, first + k, n, T, Z, at, stops[k]);
+    }
+  }
+  /* Sets the bones of craft C. C: { own, bones, figure (the game's figure), torn (the pilot is off the glider), arms, legs, up (0 prone .. 1 upright),
+     helmet (you look out of this head), turn (rad, the head's), rig (its scale), feet } */
+  function pose(C) {
+    const B = C.bones,
+      u = C.up,
+      sz = C.scale.z,
+      sx = C.scale.x,
+      handZ = -1.05 * sz + FRAME.grip.z,
+      P = v[9],
+      Q = v[10];
+    // P in the figure's frame: prone and upright, and lower or higher so that the soles meet the ground
+    const py = lerp(HOLD.up, HOLD.close, u),
+      pz = lerp(handZ + HOLD.ahead, C.stand, u);
+    base.copy(C.frame); // the game's figure in the glider's frame
+    figure.copy(base).multiply(m0.makeTranslation(0, py, pz));
+    put(B, FIG, figure);
+
+    // the head: looks ahead, whatever the body does; the neck goes half way with it
+    e0.set(lerp(0.06, -1.5, u), -C.turn * (1 - u), 0, 'YXZ');
+    q0.setFromEuler(e0);
+    if (u > 0.01) q0.premultiply(q1.setFromAxisAngle(P.set(0, 0, 1), C.turn * u));
+    P.set(0, lerp(0.118, -0.012, u), lerp(-0.232, -0.268, u));
+    m0.makeRotationFromQuaternion(q0).setPosition(P);
+    put(B, HEAD, m1.multiplyMatrices(figure, m0));
+    q0.slerp(q1.set(0, 0, 0, 1), 0.5);
+    Q.set(0, 0.052, -0.11); // the neck turns about this
+    m0.makeRotationFromQuaternion(q0);
+    P.copy(Q).applyMatrix4(m0).sub(Q).negate();
+    P.y += lerp(0, -0.03, u);
+    put(B, NECK, m1.multiplyMatrices(figure, m0.setPosition(P)));
+
+    // the pod below the hips: in line prone, trailing behind the legs upright, empty and flat then
+    const fold = (z, ang, thin) => {
+      m0.makeTranslation(0, 0, z).multiply(m1.makeRotationX(-ang));
+      m1.makeScale(1, thin, 1).setPosition(0, 0, -z);
+      return m0.multiply(m1);
+    };
+    m1.multiplyMatrices(figure, fold(BODY.hip, 0.62 * u, 1 - 0.25 * u));
+    put(B, POD1, m1);
+    base.copy(m1);
+    put(B, POD2, m1.multiplyMatrices(base, fold(0.93, 0.7 * u, 1 - 0.15 * u)));
+
+    // the strap: from the keel to the harness
+    {
+      const back = P.set(0, lerp(0.15, 0.135, u), lerp(0.33, 0.12, u)).applyMatrix4(figure),
+        top = Q.set(0, -0.08, -0.55 * sz + 0.1),
+        Y = v[12].subVectors(top, back),
+        L = Math.max(0.5, Y.length()),
+        Xa = v[13].set(1, 0, 0),
+        Z = v[14];
+      Y.multiplyScalar(1 / L);
+      Xa.addScaledVector(Y, -Y.x).normalize();
+      Z.crossVectors(Xa, Y);
+      setBone(B, RISER, Xa, Y, Z, back);
+      const stretch = (L - RISE - HOOK + 0.012) / LOOP_L;
+      setBone(B, LOOP, Xa, v[15].copy(Y).multiplyScalar(stretch), Z, top);
+      if (C.torn) B.fill(0, LOOP * 16, RISER * 16 + 16);
+    }
+
+    for (const A of C.arms) {
+      const sd = A.sd,
+        first_ = ARM[sd],
+        S_ = v[16].set(sd * BODY.shoulder, 0.012, 0.002).applyMatrix4(figure),
+        H = v[17],
+        out = v[18],
+        Xh = v[19],
+        Yh = v[20],
+        Zh = v[21],
+        W = v[22];
+      if (C.torn) {
+        // thrown clear: one arm flung up, one down
+        H.set(sd * 0.3, 0.05, sd > 0 ? -0.42 : 0.38).applyMatrix4(figure);
+        Xh.set(sd, 0, 0).transformDirection(figure);
+        Yh.set(0, 0, sd > 0 ? 1 : -1).transformDirection(figure);
+        Zh.crossVectors(Xh, Yh);
+        out.set(sd * 0.4, 1, 0.2).transformDirection(figure);
+      } else {
+        // the hand: on the bar prone, on the upright standing. Its frame: x along what it holds (the little finger outward, or down), z back
+        const dn = lerp(HOLD.reach, 1, 1 - u);
+        H.set(sd * lerp(0.75 * dn, 0.42, 1 - u) * sx, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * sz).addScaledVector(FRAME.grip, 1 - u);
+        if (C.helmet) H.copy(A.hand);
+        const g = FRAME.gripTurn,
+          tube = v[23].set(sd * 0.75 * sx, -1.78, -0.5 * sz).normalize();
+        Xh.set(Math.cos(g), 0, -Math.sin(g) * sd)
+          .lerp(tube.multiplyScalar(sd), u * u * (3 - 2 * u))
+          .normalize();
+        Zh.set(0, 0, 1).addScaledVector(Xh, -Zh.dot(Xh)).normalize();
+        Yh.crossVectors(Zh, Xh).normalize();
+        out.set(sd, lerp(0.05, -0.75, u), lerp(0.5, 0.15, u));
+        if (C.helmet) {
+          out.set(sd * 0.9, -0.75, 0.1);
+          S_.copy(A.shoulder);
+        }
+      }
+      // the wrist, and the shoulder drawn along if the arm is too short
+      W.copy(H)
+        .addScaledVector(Xh, HAND.wrist.x * sd)
+        .addScaledVector(Yh, HAND.wrist.y)
+        .addScaledVector(Zh, HAND.wrist.z);
+      const d = P.subVectors(W, S_),
+        far = d.length(),
+        most = (BODY.upper + BODY.fore) * (C.helmet ? 0.985 : 0.992);
+      if (far > most) S_.addScaledVector(d, (far - most) / far);
+      bendLimb(B, first_, S_, W, BODY.upper, BODY.fore, out, ELBOW);
+      setBone(B, first_ + 5, Xh, Yh, Zh, H);
+      // the cuff follows the forearm: the hand's frame, turned the shortest way
+      const rest = P.copy(HAND.toElbow);
+      rest.x *= sd;
+      const now = Q.set(0, 0, 0).addScaledVector(Xh, rest.x).addScaledVector(Yh, rest.y).addScaledVector(Zh, rest.z);
+      q0.setFromUnitVectors(now.normalize(), out.copy(v[2]).negate());
+      const Xc = Xh.applyQuaternion(q0),
+        Yc = Yh.applyQuaternion(q0),
+        Zc = Zh.applyQuaternion(q0);
+      const o = (first_ + 6) * 16,
+        w = HAND.wrist;
+      setBone(B, first_ + 6, Xc, Yc, Zc, W);
+      B[o + 12] -= Xc.x * w.x * sd + Yc.x * w.y + Zc.x * w.z;
+      B[o + 13] -= Xc.y * w.x * sd + Yc.y * w.y + Zc.y * w.z;
+      B[o + 14] -= Xc.z * w.x * sd + Yc.z * w.y + Zc.z * w.z;
+    }
+
+    for (const L of C.legs) {
+      const at = LEG[L.sd];
+      if (!L.shown) {
+        B.fill(0, at * 16, at * 16 + 80);
+        continue;
+      }
+      const hip = P.set(L.sd * BODY.hipHalf, -0.005, BODY.hip).applyMatrix4(figure),
+        ankle = Q.copy(L.ankle).applyMatrix4(C.frame),
+        out = v[18].set(L.sd * 0.12, -1, 0.1).transformDirection(C.frame);
+      // too far away for the leg: it hangs straight
+      const d = v[19].subVectors(ankle, hip),
+        far = d.length(),
+        most = (BODY.thigh + BODY.shin) * 0.998;
+      if (far > most) ankle.addScaledVector(d, (most - far) / far);
+      bendLimb(B, at, hip, ankle, BODY.thigh, BODY.shin, out, KNEE);
+      // the foot: level on the ground, else hanging with the shin
+      const Yf = v[20].set(0, 0, -1).transformDirection(C.frame).lerp(v[2].clone().negate(), L.loose).normalize(),
+        Zf = v[21].set(L.sd * -0.12, 1, 0).transformDirection(C.frame);
+      Zf.addScaledVector(Yf, -Zf.dot(Yf)).normalize();
+      setBone(B, at + 4, v[22].crossVectors(Yf, Zf), Yf, Zf, ankle);
+    }
+  }
+  X.pilot = { BODY, build, pose, FIG, HEAD };
+})();

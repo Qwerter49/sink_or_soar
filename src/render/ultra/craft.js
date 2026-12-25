@@ -7,9 +7,10 @@
        it (BARS): a carbon speed bar shaped like a wing on the Litespeed RX, alloy tubes on the others, with grips, corner fittings and a
        flight instrument.
      - the pilot: a racing harness, shoulders, a helmet with a visor that faces where the pilot looks, arms with elbows, gloves, boots.
+   On Max your own craft, and others close by, then get the detailed parts of craft-max.js instead; this file says when.
    To change: RIBS, THICK (the wing's shape), BARS (the base tubes), the tables of rings TORSO and TAIL, helmet() (m).
-   Uses: render/ultra/core.js, surface.js, render/glider-model.js, base-tube.js, modes/rivals.js, util/util.js, THREE.
-   Used by: nothing else (it registers itself with core.js).
+   Uses: render/ultra/core.js, surface.js, render/glider-model.js, base-tube.js, modes/rivals.js, util/util.js, craft-max.js, THREE.
+   Used by: craft-frame.js and craft-max.js (X.bars), else nothing (it registers itself with core.js).
 */
 (function () {
   'use strict';
@@ -154,7 +155,8 @@
     return g;
   }
   // The sail's picture: the colours of the scheme as the game lays them out, with panels, seams, stitching and reinforcements.
-  function sailPicture(sc, w) {
+  // bare: only the colours (Max draws the sewing itself, craft-sail.js).
+  function sailPicture(sc, w, bare = false) {
     const h = w / 4,
       cv = document.createElement('canvas');
     cv.width = w;
@@ -194,6 +196,11 @@
     fill(sc.le, 0, 0, 1024, 46);
     fill(sc.tip, 0, 0, 62, 256);
     fill(sc.tip, 962, 0, 62, 256);
+    const t = new THREE.CanvasTexture(cv);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 8;
+    t.swShared = true;
+    if (bare) return t;
     // panels take the light a little differently
     for (let i = 0; i < 2 * RIBS; i++)
       fill(`rgba(${i % 2 ? '255,255,255' : '0,0,0'},${0.015 + 0.02 * rnd()})`, (i * 512) / RIBS, 0, 512 / RIBS, 256);
@@ -216,10 +223,6 @@
         L = 30 + rnd() * 90;
       line(x, y, x + L, y + (x < 512 ? 1 : -1) * L * 0.25, `rgba(${rnd() < 0.5 ? '0,0,0' : '255,255,255'},.035)`, 3 + 4 * rnd());
     }
-    const t = new THREE.CanvasTexture(cv);
-    t.encoding = THREE.sRGBEncoding;
-    t.anisotropy = 8;
-    t.swShared = true;
     return t;
   }
 
@@ -397,6 +400,7 @@
       rx: { half: [0.032, 0.0125], grip: [0.38, 0.74], gripHalf: [0.0345, 0.0165], carbon: true }
     },
     VARIO = 0.86; // t of the instrument
+  X.bars = BARS;
   const barSets = {}; // glider -> its shapes
   function barSet() {
     const T = SW.baseTube,
@@ -563,10 +567,14 @@
         lo: add(root, p.foreArm, M.suit, 'fabric', true),
         fist: add(root, p.fist, M.glove, 'fabric', true)
       });
+    C.of = of;
+    C.parts = NODES.map(of);
     crafts.push(C);
     return C;
   }
   function strip(C) {
+    if (C.look) X.craftMax.strip(C);
+    if (C.bare) C.bare.dispose();
     for (const o of C.added) o.parent.remove(o);
     for (const u of C.undo) u();
     C.head.rotation.x = 0;
@@ -589,8 +597,21 @@
     m.scale.set(1, L * 1.06, 1);
     m.quaternion.setFromUnitVectors(UP_, aim.multiplyScalar(1 / Math.max(L, 1e-5)));
   }
-  function pose(C) {
+  function pose(C, dt) {
     fitBar(C);
+    // Max: the detailed craft for your own and for others close by
+    const fine = X.max && X.craftMax.near(C);
+    if (fine && !C.look) X.craftMax.dress(C, C.of);
+    if (C.look) X.craftMax.show(C, fine);
+    if (fine) {
+      const key = C.own ? schemeKey : C.scheme;
+      if (C.bareOf !== key) {
+        if (C.bare) C.bare.dispose();
+        C.bare = sailPicture(SCHEMES[(C.bareOf = key)], C.own ? 4096 : 2048, true);
+      }
+      X.craftMax.pose(C, dt, C.bare, key);
+      return;
+    }
     const locked = C.own && sailLocked;
     C.fine.visible = !locked;
     C.sail.visible = locked;
@@ -636,10 +657,12 @@
       } else {
         for (const C of crafts) strip(C);
         crafts.length = 0;
+        X.craftMax.free();
       }
     },
-    frame() {
-      for (const C of crafts) if (C.own || C.root.visible) pose(C);
+    frame(dt) {
+      for (const C of crafts) if (C.own || C.root.visible) pose(C, dt);
+      if (X.max) X.craftMax.frame(glider);
     }
   });
 })();
