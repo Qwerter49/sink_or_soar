@@ -1,5 +1,7 @@
 /* The switches on the DEV screen do what they say on the DEV page, on a phone and on a computer, also for someone who never turned dev mode on
    (src/app/version.js, src/dev/dev-screen.js). Until Build 489 the DEV button showed, but the lift stayed invisible however it was switched.
+   In a production build (a number with an r) it first checks that players see none of this and that what stays on DEV is off (docs/DEV-ONLY.md),
+   then turns dev mode on with five taps on the title and goes on the same way.
    Run: node tests/dev-switches.cjs          a phone and a computer at once
         node tests/dev-switches.cjs phone    one of them
    Uses: page.cjs, three (npm install). */
@@ -28,7 +30,14 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
 
 (async () => {
   await P.wait(1);
-  check('this is the DEV page (a plain build number)', P.run(`typeof SW_BUILD.n`) === 'number');
+  const devMode = () => P.run(`document.body.classList.contains('dev')`);
+  if (P.run(`typeof SW_BUILD.n`) !== 'number') {
+    check(`production build ${P.run('SW_BUILD.n')}: dev mode is off`, !devMode());
+    check('no rougher fall out of a thermal', P.run('SW.FEAT.thermalFallout') === false);
+    check('no graphics level picker', P.run(`document.getElementById('gfxDevRow').hidden && !window.SW_GFX_DEV`));
+    for (let i = 0; i < 5; i++) press('#gameTitle');
+  }
+  check('dev mode is on', devMode());
   check(
     'the DEV button shows on the menu',
     !P.run(`document.getElementById('btnDev').classList.contains('devOnly') && !document.body.classList.contains('dev')`)

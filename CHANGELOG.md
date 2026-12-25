@@ -4,82 +4,24 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
-- DEV Build 494: a new vario on the bar with a thermal assistant, a look at it on the triggers, and a VG rope. The flying is unchanged. All of it, with the sources: docs/VARIO.md.
-  - THERMAL NAV, the new instrument and the default: a map with your bank angle, and bubbles behind you, red in lift and blue in sink, bigger where it is stronger. While you circle it zooms in and an amber ring marks the core. It also shows climb and average, altitude, height over launch and over the ground, wind, the thermal you are in, the glide, and the next turnpoint with the height you would arrive at. The vario from before stays as CLASSIC.
-  - SETTINGS > VARIO, or HUD SETTINGS in flight, picks the instrument and its side, left or right.
-  - In the helmet cam, hold the trigger on the vario's side to look at it (LT left, RT right; Q and E on a keyboard; a finger on the VARIO gauge on phones). The triggers do not move the VG any more; LB and RB do.
-  - VG rope: on the Sport 3 and the Litespeed RX the cord comes out of a cleat on the right of the base tube. Its loose end gets longer as you pull VG on, has a mark for each quarter, and streams in the wind.
-  - On every graphics level, with the finest instrument and cleat on Max.
-  - For developers: `npm run vario` and `tests/playtest/vario.cjs`.
-- DEV Build 493: the pilot's glory is less obvious. The rings are half the size, show only within about 1,500 ft of a cloud, and only while your glider's shadow lies on it; the shadow in the middle is clearer.
-- DEV Build 492: the pilot's glory. Fly over a sunlit cloud and look down away from the sun, best in the helmet cam: your glider's shadow lies on it with rings of rainbow light round it. On every graphics level. What it is, the sources and the numbers to change: docs/CLOUDS.md.
-  - New start on the DEV screen: 7500 FT OVER LAUNCH, on tow about 2,300 ft over the cloud tops. The tug heads so that your shadow crosses a cloud within seconds; tap to let go. AEROTOW in the custom flight menu stays at 2,000 ft.
-  - For developers: `npm run glory`, `tools/make-glory-table.mjs`, and the play-test tool now draws Ultra and Max too (`tests/playtest/glory.cjs`).
-- DEV, after Build 491: the clips in the highlights have no titles any more (LOOP, WINGOVER SET, points and so on), on the screen and in the video that SAVE REEL makes.
-- DEV Build 491: Max, a graphics level above Ultra for strong graphics cards. Pick it in SETTINGS > GRAPHICS; everyone still starts on Ultra. The flying is unchanged. What is left to do: docs/MAX-PLAN.md.
-  - The glider and the pilot close up: cloth with folds and seams, gloves, a helmet whose visor mirrors the sky, a sail with panels and stitches that glows from behind, thin even wires, an instrument with a real screen, and a sharp true shadow of it all on the ground.
-  - The country from high up: fields, roads, yards and woods as on an aerial photograph, from about 150 m up to cloud base, with clearer air.
-  - Clouds with billows down to the smallest, dark flat bases and torn scraps under them.
-  - Close to the ground: grass of single blades, trees with leaves and bark, sandstone in beds, weathered buildings and ramp.
-  - The light: skylight from all round, shadows of trees out to 400 m, glare round the sun, and a picture that no longer crawls in motion.
-  - It costs about as much as Ultra: 5 to 13 ms a picture on a GTX 980 Ti at 1920 x 1080 (docs/PERFORMANCE.md). The first start on it takes about a minute, once; the loading screen says so.
-  - Ultra too: no more faint lines on bright smooth surfaces, and no blue specks on the horizon.
-- DEV Build 490: a lighter menu, new pictures, and the two changes after Build 489 below it.
-  - Computers no longer build the world for the menu; phones already did not. A still picture stands behind it and nothing runs, so the menu is there sooner and the computer rests. The map downloads quietly meanwhile, and the first launch builds the site (a few seconds, with the loading screen). Back on the menu the world is kept, so flying the same site again starts at once.
-  - Ultra lowers its resolution only when frames really come late. Before, a graphics card that had slowed itself down to save power could be taken for a weak one, and the picture went soft for no reason.
-  - New screenshots in the README, all on Ultra, with a wingover beside a cloud. The pictures behind the menu are new too.
-  - For developers: `tests/playtest/screenshots.cjs` and `views.cjs` take pictures and timings of the real game on the real graphics card in a hidden Chrome (`browser.cjs`). `?menu=live` builds the world at once, as before.
-- DEV, after Build 489: DEV > LIFT > Show thermals and Show ridge lift draw their particles again, on phones and computers. The switches showed on the DEV page but did nothing unless dev mode had been turned on with five taps on the title; the FPS meter and the two-hand bar had the same fault. On the DEV page dev mode is now always on. `npm run dev-switches` checks it on every push.
-- DEV, after Build 489: the air round the clouds, at Lookout and Henson's Gap. How it works, the numbers and the sources: docs/CLOUDS.md.
-  - Cloud suck: a strong thermal no longer dies out at cloud base. It gets stronger, pulls you into the cloud and carries you to its top, about 1,150 ft higher. It is rough and white in there; pull in and fly straight to get out.
-  - Lift beside the clouds: from Medium wind up, smooth lift stands on the upwind side of a cumulus, and you can climb above cloud base in it: a little in Medium wind, more in High, and in Very strong wind to about the height of the cloud's top. None in calm or Weak wind.
-  - Sink round the clouds, widest downwind. Away from clouds the air over base is still: before, all of it sank and was rough, blue sky too.
-  - The wind goes on growing above the clouds, and the big clouds sit a little downwind of their thermals.
-  - The other pilots stay out of the clouds, as before. Lower than about 1,150 ft under base the lift has not changed.
-  - For developers: `npm run cloud-lift` measures all this, also on every push.
-- DEV Build 489: the first round after flying Ultra. The flying is unchanged.
-  - Base tubes: the Litespeed RX has the curved carbon speed bar of a topless race glider, the Sport 3 a slightly bent bar and the Falcon a straight one. On Ultra they have grips, corner fittings and the instrument hanging from the bar. The hands hold the bar where it is, the other pilots' too, and a bar that snaps in a crash breaks along its own curve.
-  - Cloud base (Ultra and High): the undersides roll and hang unevenly, with torn cloud under them on Ultra, and many more wisps hang and drift below. Phones and Low keep the clouds they had.
-  - Far clouds (Ultra) stay in view at cloud base and between the clouds. In Build 488 those more than about 2.5 km away were missing there.
-  - The ground from high up (Ultra): no more repeating pattern in the woods, and no line where the ground turned darker 3 km away. Single trees now fade into the woods by distance, height included, so from cloud base the whole forest is one simpler surface.
-  - DEV > LIFT > Show thermals and Show ridge lift can be seen again on Ultra.
-  - The FPS meter stands at the bottom in the middle, bigger and on a dark background, and its switch is near the top of the DEV screen.
-- DEV, after Build 488 (SOS-192): the rest of the flight screens on small phones. Computers and tablets look as before.
-  - HUD SETTINGS: an even dark background instead of words lying on the HUD, the switches in even columns with 44 px to tap, and everything fits without scrolling.
-  - Pause: the "Invert pull in" switch is 44 px high to a finger (was 26).
-  - The narrowest phones (320 px upright, 480 to 560 px sideways, as with Android's large display size): messages stay clear of STALL, the score and the wind box, and the ramp prompt stays clear of the sim speed buttons.
-  - Watching other pilots (DEV screen switch): buttons of 44 px, and messages stand under the watch box.
-  - For developers: `src/dev/hud-sizes.html` also shows HUD SETTINGS and the watch view, has three more screen sizes, and measures the switches too.
-- DEV Build 488: a new graphics level for computers, ULTRA, and it is what computers now start on. High, Low, phones and the Arcade look as before. The flying is unchanged.
-  - The air: haze that turns far hills blue, a sky to match it, volumetric clouds with sunbeams, softer light with real highlights, contact shadows, and a film-like picture.
-  - The land: trees made of leaves that move in the wind, woods that look like woods from above, standing grass, natural turf, rock and soil with relief close up, and weathered surfaces on buildings and ramps.
-  - Your glider and the other pilots': a wing with thickness, ribs and seams that the sun shines through, slimmer tubes, a keel and nose cone, an instrument on the bar, a racing harness, a helmet with a visor, and arms with elbows and gloves.
-  - The clouds of Build 487 on Ultra: the wisps at cloud base, the tiny low cumulus and the valley fog are there too, in Ultra's light and haze. The cumulus and the view inside them are Ultra's own volumetric clouds.
-  - SETTINGS > GRAPHICS has Ultra, High and Low. A computer that had High saved starts on Ultra once; pick High again and it stays.
-  - Ultra lowers its own resolution first when the graphics card falls behind. If a flight still runs slowly in its first 18 seconds, the game steps down to High, and from there to Low as before.
-  - Measured on a GTX 980 Ti at 1920 x 1080: docs/PERFORMANCE.md.
-- DEV Build 487 (SOS-193): new clouds. How they work, what they cost and how to tune them: docs/CLOUDS.md.
-  - PC High: within about 2 km a cumulus is drawn as a heap of small sunlit puffs with a flat grey base and torn, fluffy edges, and shows more detail the closer you get. Farther ones look as before.
-  - Wisps form and fade around cloud base, at Lookout and Henson's Gap.
-  - Lookout has low cloud on most flights, more in light wind: tiny cumulus far below cloud base, shreds on the wooded slopes and thin fog in the valley. It keeps clear of launch and the landing field.
-  - Inside a cloud the view goes white with distance (PC High).
-  - Phones and PC Low get a few wisps and tiny low clouds, and otherwise the clouds they had.
-  - The flying is unchanged: the new small clouds have no lift, and the other pilots do not use them. Lift is still only under the cumulus at cloud base.
-  - DEV > CLOUDS compares the looks at once, with the FPS meter on if you like.
-- For developers: the level editor works with the current build again, and opens straight on the game in this folder (level-editor/README.md). `npm run editor`, also run on every push, fails if a build breaks it. Nothing changes for players.
-- DEV Build 486 (SOS-192): the flight screens on phones, upright and sideways. Computers, tablets and the Arcade look as before.
-  - The HUD: before, upright on every phone the gate name, CAM and pause lay over the score and the speed, and those two over each other; sideways the vario lay on the score, and the VG rope on the sim speed buttons. Now each part has its own place in one grid, and long lines take a second line instead of running into the next panel.
-  - Upright: the gate name, CAM and pause have a line of their own at the top, the vario and the VG rope hang under the panels, and the middle and lower part of the screen are clear.
-  - Every button on the HUD takes a tap in an area of 44 px, the smallest print is 10 px (was 9), and the score, speed and wind panels no longer stop a finger that steers.
-  - Messages wrap instead of running off the screen, and STALL and the ramp and landing prompts stay clear of the instruments.
-  - Pause: everything fits without scrolling. Results: LAUNCH AGAIN and the other buttons are always in view, and sideways the tables stand beside your flight. Analysis: CLOSE stays on the screen, and the colour key is off the numbers.
-  - For developers: `src/dev/hud-sizes.html` shows every one of these screens at the sizes of twelve real phone screens and measures them.
-- DEV Build 485 (SOS-63, SOS-191): the Stunt Wing's leftover code is removed from the simulator. No menu there offered it, so nothing changes for players. The Arcade keeps its own.
-- DEV Build 484 (SOS-191): less code and a faster game, with nothing changed for players except the Milk Run. Full list and how it was checked: docs/SIZE-REPORT-484.md.
-  - The Milk Run (a task on DEV only) is removed, and with it the second mountain that every flight built 51 km away.
-  - Repeated and unused code is gone from the simulator and the Arcade, which now share files. The map data is packed tighter, value for value the same.
-  - A site builds in about two thirds of the time, a frame takes about a quarter less work, and the first launch downloads about a fifth less.
 - The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
+
+## Build 494r (2026-12-25): Ultra and Max graphics, clouds you can climb beside, and a vario with a thermal assistant
+
+DEV Builds 484 to 494 on top of 483r, at the owner's word. Held back on DEV: the graphics level picker on the DEV screen, and the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over. What each DEV build changed, in full, is in this file at commit 57b623c.
+
+- Graphics on computers: a new level, ULTRA, and it is what computers now start on. Haze and softer light, clouds with depth and sunbeams, trees with leaves, standing grass, and gliders and pilots with real detail. A computer that had High saved starts on Ultra once; pick High again and it stays. MAX, in SETTINGS > GRAPHICS, is a level above it for strong graphics cards; its first start takes about a minute. The game lowers its resolution, and then the level, when a computer is too slow (docs/PERFORMANCE.md, docs/MAX-PLAN.md).
+- Clouds: fluffy edges and flat grey bases close up, wisps round cloud base, and low cloud and valley fog at Lookout. Phones get a light version (SOS-193, docs/CLOUDS.md).
+- The air round the clouds, at both sites: a strong thermal pulls you up into the cloud, where it is white and rough, and from Medium wind up there is smooth lift on a cloud's upwind side that carries you above cloud base. Away from clouds the air above base is still. Lower than about 1,150 ft under base the lift has not changed.
+- The pilot's glory: over a sunlit cloud, your glider's shadow with rings of rainbow light round it, on every graphics level (SOS-194).
+- A new instrument on the bar, THERMAL NAV: a map with your bank angle, red bubbles where you climbed and blue where you sank, and a ring on the core of the thermal. The vario from before stays as CLASSIC. SETTINGS > VARIO, or HUD SETTINGS in flight, picks the instrument and its side (SOS-195, docs/VARIO.md).
+- Look at the instrument in the helmet cam: hold LT or RT on a controller, Q or E on a keyboard, or a finger on the VARIO gauge on phones. The triggers no longer move the VG; LB and RB do.
+- The VG rope on the Sport 3 and the Litespeed RX gets longer as you pull VG on and streams in the wind. The base tubes have their real shapes: curved on the RX, slightly bent on the Sport 3, straight on the Falcon.
+- Phones: the score, speed, vario and buttons no longer lie over each other, upright or sideways, and pause, results, analysis and HUD SETTINGS fit small screens (SOS-192).
+- The menu: computers show a still picture too, so it opens sooner, and the site is built at the first launch. New pictures.
+- A site builds in about two thirds of the time and its first download is about a fifth smaller (SOS-191, docs/SIZE-REPORT-484.md). The Milk Run, switched off in production since 436.1r, is removed.
+- The clips in the highlights have no titles any more, on the screen and in SAVE REEL.
+- For developers: the level editor is in the repo (level-editor/README.md).
 
 ## Build 483r (2026-12-24): phones open the menu at once, and tilt is level after a pause
 

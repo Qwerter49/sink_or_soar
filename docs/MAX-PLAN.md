@@ -1,8 +1,8 @@
 # Max graphics: what is left to do
 
-Max is the level above Ultra (SETTINGS > GRAPHICS), first playable in DEV Build 491. This is the list of known work, the most useful first. Times are on a GTX 980 Ti at 1920 x 1080; 60 frames a second leave 16.7 ms.
+Max is the level above Ultra (SETTINGS > GRAPHICS), first playable in DEV Build 491 and in production since 494r, where it is picked by hand. This is the list of known work, the most useful first. Times are on a GTX 980 Ti at 1920 x 1080; 60 frames a second leave 16.7 ms.
 
-## Before it goes to production
+## Still open since it went to production
 
 1. **The first start takes about a minute** on the computer above, once in each browser and again after a change to the shaders; later starts take about 10 s. The loading screen says so now. Shorten it: fewer shaders than the 140 there are, or several made at the same time.
 2. **A second pair of eyes on the code.** Each part was read by its own second builder. Nobody has reviewed the joined whole (about 10,000 new lines in `src/render/ultra/`).
