@@ -49,6 +49,11 @@
     const y = E.sampleH(x, z),
       gx = E.sampleH(x + 6, z) - y,
       gz = E.sampleH(x, z + 6) - y;
+    if (A[i] < 100 && world.treeDensity) {
+      // Woods that the game plants tree by tree (the top of the mountain, the foot of the cliff): open woods in the picture
+      const trees = world.treeDensity(x, y, z, Math.hypot(gx, gz) / 6);
+      A[i] = Math.max(A[i], trees > 0.18 ? 255 * Math.min(0.62, 0.3 + 0.34 * trees) : 0);
+    }
     world.color(x, y, z, 6 / Math.sqrt(gx * gx + gz * gz + 36), colour);
     B[i] = 255 * k * Math.sqrt(Math.min(1, Math.max(0, colour.r)));
     B[i + 1] = 255 * k * Math.sqrt(Math.min(1, Math.max(0, colour.g)));
@@ -90,9 +95,12 @@
   }
   const mod = (a, n) => ((a % n) + n) % n;
   /* Read what is missing round (x, z), nearest first, for at most ms. Returns the pieces of land that are new: [{ grid, x0, z0, x1, z1 }] (m). */
+  let at = '';
   function update(x, z, ms) {
     const want = [],
-      fresh = [];
+      fresh = [],
+      now = GRIDS.map(g => Math.round(x / (g.cell * BLOCK)) + ',' + Math.round(z / (g.cell * BLOCK))).join(' ');
+    if (now === at) return fresh; // (everything is there)
     for (let k = 0; k < WHOLE; k++) {
       const g = grids[k],
         size = g.cell * BLOCK,
@@ -104,7 +112,7 @@
           if (g.have.get(mod(j, g.blocks) * g.blocks + mod(i, g.blocks)) !== i + ',' + j)
             want.push([Math.hypot((i + 0.5) * size - x, (j + 0.5) * size - z) + k * 1200, k, i, j]);
     }
-    if (!want.length) return fresh;
+    if (!want.length) at = now;
     want.sort((a, b) => a[0] - b[0]);
     const t0 = performance.now();
     for (const [, k, i, j] of want) {
@@ -226,6 +234,7 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
         g.own.dispose();
       }
       grids = [];
+      at = '';
       if (relief) {
         relief.sun.dispose();
         relief.form.dispose();

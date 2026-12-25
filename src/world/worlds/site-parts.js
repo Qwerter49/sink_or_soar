@@ -311,7 +311,9 @@
         if (prev >= 0) for (let j = 0; j < 3; j++) I.push(prev + j, b0 + j, prev + j + 1, prev + j + 1, b0 + j, b0 + j + 1);
         prev = b0;
       }
-      add(new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, true);
+      const mesh = new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      mesh.userData.bluff = true; // (for src/render/ultra/country-built.js)
+      add(mesh, false, true);
     };
 
     // The spot landing target: white and red rings of the given radii (m), biggest first, at (x, z) on ground height y

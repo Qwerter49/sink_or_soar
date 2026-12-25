@@ -1,8 +1,8 @@
 /* Max graphics, the far country, part 3: showing it. Everything on the ground farther off than FROM m is drawn from a picture of the country from the
    air, which the graphics chip paints as you fly (country-photo.js paints it, country-land.js knows what the land is).
 
-   The picture is a stack of LEVELS round the camera: 2048 x 2048 texels of 1 m, of 2 m, 4 m, 8 m and 16 m, and one of the whole map (~45 m). Each is
-   a torus: the place x lies at column (x / texel) mod 2048, so when the camera moves only the new edge is painted, in blocks of BLOCK texels, a few a
+   The picture is a stack of LEVELS round the camera: texels of 1 m out to 2 km, of 2 m to 4 km, 8 m to 7 km, 16 m to 15 km, and one of the whole
+   map (~45 m). Each is a torus: the place x lies at column (x / texel) mod n, so when the camera moves only the new edge is painted, in blocks of BLOCK texels, a few a
    frame. The sun stands still in a flight, so its shadows are painted too, and the finished picture has its smaller copies (mipmaps) made by the
    graphics chip: far off, a texture lookup gives the true average of what is there. That is why nothing flickers at the horizon.
    Over the paint go the things the world built: roads (meshes with userData.road), and round houses and trees their yards and shadows.
@@ -17,15 +17,21 @@
   'use strict';
   const X = SW.ultra,
     E = SW.engine;
-  const N = 2048, // texels a side
-    BLOCK = 128, // texels a side of a piece that is painted at once
-    PIX = [1, 2, 4, 8, 16], // m a texel, level by level; then the whole map
+  const BLOCK = 128, // texels a side of a piece that is painted at once
+    // Level by level: m a texel, texels a side, and which grid of the land it is painted from (country-land.js). Then the whole map.
+    LEVELS = [
+      { pix: 1, n: 4096, src: 0 },
+      { pix: 2, n: 4096, src: 1 },
+      { pix: 8, n: 2048, src: 1 },
+      { pix: 16, n: 2048, src: 2 }
+    ],
+    MAP = 2048, // texels across the whole map
     FROM = [170, 330], // m: here the picture takes over from the near ground
     A_FRAME = 8, // blocks painted in a frame at most, in ordinary flight
     READ_MS = 2, // ms a frame for reading the land
     JUMP = 1500, // m: farther than this from one frame to the next is a new flight: paint everything at once
     JUMP_MS = 900; // ms: then this long for reading the land at once
-  const BLOCKS = N / BLOCK,
+  const WHOLE = LEVELS.length, // the number of the whole map's level
     land = X.countryLand,
     photo = X.countryPhoto;
   const mod = (a, n) => ((a % n) + n) % n;
@@ -40,7 +46,7 @@
   const U = {
     uOff: { value: new THREE.Vector2() },
     uPix: { value: 1 },
-    uTo: { value: new THREE.Vector2(N, N) }, // texels of the target
+    uTo: { value: new THREE.Vector2(1, 1) }, // texels of the target
     tLand: { value: null },
     tOwn: { value: null },
     uAt: { value: null },
@@ -71,14 +77,15 @@
   }
   function makeLevels() {
     const map = land.relief().map,
-      h = Math.round((N * map.w) / map.z);
-    levels = PIX.map((pix, k) => ({ k, pix, w: N, h: N, t: target(N, N), have: new Map() }));
-    levels.push({ k: PIX.length, pix: map.z / N, w: N, h, t: target(N, h), have: new Map(), whole: map });
+      h = Math.round((MAP * map.w) / map.z);
+    levels = LEVELS.map(({ pix, n, src }) => ({ pix, w: n, h: n, src, t: target(n, n), have: new Map() }));
+    levels.push({ pix: map.z / MAP, w: MAP, h, src: land.WHOLE, t: target(MAP, h), have: new Map(), whole: map });
     levels.forEach((l, k) => (SHOWN['tP' + k].value = l.t.texture));
     SHOWN.uPMap.value.copy(map);
   }
   // Paint blocks [{ x, y, i, j, src }] of a level: x, y their place in the target, i, j their place on the map, src the grid of the land to use.
-  function paintBlocks(l, blocks) {
+  // finish: these are the last for now, so make the smaller copies of the picture too.
+  function paintBlocks(l, blocks, finish) {
     // Neighbours that lie side by side on the map too are painted as one piece
     const rects = [],
       left = new Map(blocks.map(b => [b.x + ',' + b.y, b]));
@@ -112,7 +119,7 @@
       else U.uOff.value.set((a.i - a.x) * BLOCK * l.pix, (a.j - a.y) * BLOCK * l.pix);
       l.t.scissor.set(a.x * BLOCK, a.y * BLOCK, w * BLOCK, h * BLOCK);
       const scenes = over.filter(o => l.pix <= o.upTo),
-        last = n === rects.length - 1;
+        last = finish && n === rects.length - 1;
       tex.generateMipmaps = last && !scenes.length;
       X.draw(paint, l.t);
       scenes.forEach((o, k) => {
@@ -122,13 +129,11 @@
     });
     R.autoClear = auto;
   }
-  // The land's grid that a level is painted from when it is read, and until then
-  const SRC = PIX.map(p => (p <= 2 ? 0 : p <= 8 ? 1 : 2));
+  // The land's grid to paint a block from: the level's own, or a coarser one while that is not read yet.
   function sourceFor(l, i, j) {
-    if (l.whole) return land.WHOLE;
     const s = BLOCK * l.pix,
       m = 70;
-    for (let k = SRC[l.k]; k < land.WHOLE; k++) if (land.ready(k, i * s - m, j * s - m, (i + 1) * s + m, (j + 1) * s + m)) return k;
+    for (let k = l.src; k < land.WHOLE; k++) if (land.ready(k, i * s - m, j * s - m, (i + 1) * s + m, (j + 1) * s + m)) return k;
     return land.WHOLE;
   }
   function update(x, z) {
@@ -161,20 +166,21 @@
             by = mod(j, ny),
             had = l.have.get(by * nx + bx),
             same = had && had.i === i && had.j === j;
-          if (same && had.src === (l.whole ? land.WHOLE : SRC[k])) continue;
+          if (same && had.src === l.src) continue;
           const src = sourceFor(l, i, j);
           if (same && had.src === src) continue;
           list.push({ x: bx, y: by, i, j, src, d: Math.hypot((i + 0.5) * s - x, (j + 0.5) * s - z) + (same ? 1e6 : 0) });
         }
       if (!list.length) continue;
-      if (list.length > room) {
+      const all = list.length <= room;
+      if (!all) {
         list.sort((a, b) => a.d - b.d);
         list.length = Math.max(0, room);
         fresh = true; // (more to do in the next frame)
         if (!list.length) continue;
       }
       room -= list.length;
-      paintBlocks(l, list);
+      paintBlocks(l, list, all);
       for (const b of list) l.have.set(b.y * nx + b.x, { i: b.i, j: b.j, src: b.src });
     }
     E.renderer.setRenderTarget(null);
@@ -279,11 +285,16 @@ void main() { float x = abs(vR.x), h = vR.z * 0.5; bool big = vR.z > 20.0;
   const NOT = /gate|cliff|mast|rock|fire|pole/;
   function buildings() {
     const at = [],
-      size = [];
+      size = [],
+      tint = [],
+      c = [0, 0, 0];
     for (const b of E.siteParts().boxes) {
       if (b.fn || b.gate || NOT.test(b.kind) || b.hw < 1.4 || b.hd < 1.4) continue;
       at.push(b.x, b.z, b.c, b.s);
-      size.push(b.hw, b.hd, Math.max(2, b.y1 - E.sampleH(b.x, b.z)));
+      size.push(b.hw, b.hd, Math.min(Math.max(2, b.y1 - E.sampleH(b.x, b.z)), 14));
+      if (b.kind === 'chicken house') c.fill(0.36);
+      else X.countryBuilt.roofAt(b.x, b.z, b.hw / 0.62, c);
+      tint.push(...c);
     }
     if (!at.length) return [];
     const make = (positions, index) => {
@@ -292,6 +303,7 @@ void main() { float x = abs(vR.x), h = vR.z * 0.5; bool big = vR.z > 20.0;
       g.setIndex(index);
       g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 4));
       g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(size), 3));
+      g.setAttribute('tint', new THREE.InstancedBufferAttribute(new Float32Array(tint), 3));
       return g;
     };
     const cube = [];
@@ -318,6 +330,16 @@ void main() { vec2 d = abs(vQ) - vS; float o = length(max(d, 0.0)), n = texture2
         `void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.17); }`,
         SHADE,
         4
+      ),
+      // the roof itself, a little larger than a texel at least and then paler: far off, a house is not drawn any more
+      overlay(
+        make([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], [0, 1, 2, 0, 2, 3]),
+        head +
+          `attribute vec3 tint; varying vec2 vQ; varying vec2 vS; varying vec3 vTint;
+void main() { vec2 s = size.xy + uPix; vQ = position.xz * s; vS = size.xy; vTint = tint; gl_Position = onMap(turn(vQ)); }`,
+        `varying vec2 vQ; varying vec2 vS; varying vec3 vTint; void main() { vec2 d = abs(vQ); gl_FragColor = vec4(vTint, cover(d.x, vS.x) * cover(d.y, vS.y)); }`,
+        LAY,
+        40
       )
     ];
   }
@@ -348,7 +370,8 @@ void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e
 
   /* ---------- Showing it ---------- */
   const SHOWN = { uPAt: { value: new THREE.Vector2() }, uPMap: { value: new THREE.Vector4(0, 0, 1, 1) } };
-  for (let k = 0; k <= PIX.length; k++) SHOWN['tP' + k] = { value: null };
+  for (let k = 0; k <= WHOLE; k++) SHOWN['tP' + k] = { value: null };
+  const REACHES = LEVELS.map(l => l.pix * (l.n / 2 - BLOCK / 2 - 30)); // m from the camera that each level is good for
   // swPhoto(p, px, py): the picture at the place p (m); px, py: its change from pixel to pixel. swLit: its colour in the light of the day; v: toward
   // the eye. Looking away from the sun you see the sunny side of every crown, toward it the shady one; water mirrors the sky and glints.
   const SHOW = `${Object.keys(SHOWN)
@@ -356,17 +379,32 @@ void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e
     .map(k => `uniform sampler2D ${k};`)
     .join(' ')} uniform vec2 uPAt; uniform vec4 uPMap;
 vec4 swLevel(int k, vec2 p, vec2 px, vec2 py) {
-${PIX.map((pix, k) => `  if (k == ${k}) return textureGrad(tP${k}, p / ${(N * pix).toFixed(1)}, px / ${(N * pix).toFixed(1)}, py / ${(N * pix).toFixed(1)});`).join('\n')}
-  return textureGrad(tP${PIX.length}, (p - uPMap.xy) / uPMap.zw, px / uPMap.zw, py / uPMap.zw); }
+${LEVELS.map(({ pix, n }, k) => `  if (k == ${k}) return textureGrad(tP${k}, p / ${(n * pix).toFixed(1)}, px / ${(n * pix).toFixed(1)}, py / ${(n * pix).toFixed(1)});`).join('\n')}
+  return textureGrad(tP${WHOLE}, (p - uPMap.xy) / uPMap.zw, px / uPMap.zw, py / uPMap.zw); }
 vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
-  vec2 d = abs(p - uPAt); float f = log2(max(max(d.x, d.y), 1.0) / ${(N / 2 - BLOCK / 2 - 30).toFixed(1)}), k = clamp(ceil(f), 0.0, ${PIX.length.toFixed(1)}), t = smoothstep(-0.2, 0.0, f - k);
-  vec4 c = swLevel(int(k), p, px, py); if (t > 0.0 && k < ${PIX.length.toFixed(1)}) c = mix(c, swLevel(int(k) + 1, p, px, py), t); return c; }
+  vec2 e = abs(p - uPAt); float d = max(e.x, e.y), r = 1e9; int k = ${WHOLE};
+${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${r.toFixed(1)}) { k = ${k}; r = ${r.toFixed(1)}; }`).join('\n')}
+  vec4 c = swLevel(k, p, px, py); float t = smoothstep(0.86, 1.0, d / r); if (t > 0.0) c = mix(c, swLevel(k + 1, p, px, py), t); return c; }
 vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
   float s = clamp((ph.a - 0.12) / 0.88, 0.0, 1.0), wet = 1.0 - smoothstep(0.03, 0.11, ph.a), mu = dot(v, uSunD);
   s = pow(s, mix(1.28, 0.8, 0.5 + 0.5 * mu));
   vec3 c = ph.rgb * (skyC + sunC * s);
   if (wet > 0.0) { vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0)); float f = 0.02 + 0.98 * pow(1.0 - clamp(v.y, 0.0, 1.0), 5.0), g = max(dot(r, uSunD), 0.0);
     c = mix(c, ph.rgb * (skyC + sunC * 0.9) * (1.0 - f) + swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) * f + sunC * (1.6 * pow(g, 900.0) + 0.16 * pow(g, 60.0)) * (0.2 + 0.8 * f), wet); }
+  return c; }
+`;
+  /* The sheet of treetops is a smooth skin over the crowns, and seen at a low angle a flat picture on it smears. Up to RELIEF[1] m away the sight
+     line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them. */
+  const RELIEF = [1300, 2300], // m: full relief, none
+    AMONG = `vec4 swAmong(vec3 at, vec3 n) {
+  vec2 p = at.xz, px = dFdx(p), py = dFdy(p); vec3 v = at - cameraPosition; float far = length(v); v /= far;
+  float k = 1.0 - smoothstep(${RELIEF[0].toFixed(1)}, ${RELIEF[1].toFixed(1)}, far), low = 1.0 - smoothstep(0.3, 0.62, dot(-v, n)); k *= low;
+  if (k <= 0.0) return swPhoto(p, px, py);
+  vec2 d = normalize(v.xz); float e = max(length(px), length(py)), one = far * 0.0013; // one: a pixel's width there (m)
+  vec2 gx = vec2(-d.y, d.x) * max(one, min(length(px), length(py))), gy = d * mix(e, min(e, one * 2.2), k);
+  float reach = 24.0 * k, h = 1.0, was = 0.0, top = 1.0; vec2 q = p - d * reach * 0.3; vec4 c;
+  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; vec2 s = p + d * reach * (0.7 - h); c = swPhoto(s, gx, gy); float t = smoothstep(0.14, 0.66, c.a);
+    if (t >= h) break; was = h - t; q = s; }
   return c; }
 `;
   const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
@@ -422,11 +460,14 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
     // The sheet of treetops (forest.js; swNear: 1 where single trees stand on it).
     sheet(sh) {
       add(sh);
+      sh.vertexShader =
+        'varying vec3 vWoodN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal;');
+      sh.fragmentShader = 'varying vec3 vWoodN;\n' + sh.fragmentShader.replace('void main() {', AMONG + 'void main() {');
       sh.fragmentShader = sh.fragmentShader.replace(
         OUT,
         DAY +
-          `  vec2 swP = vGPos.xz; vec4 swC = swPhoto(swP, dFdx(swP), dFdy(swP)); float swN = dot(normal, directionalLights[0].direction) / max(uSunD.y, 0.2);
-  swC.a = 0.12 + (swC.a - 0.12) * clamp(swN * 0.9 + 0.1, 0.35, 1.25);
+          `  vec4 swC = swAmong(vGPos, normalize(vWoodN)); float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
+  swC.a = 0.12 + (swC.a - 0.12) * clamp(swN * 0.7 + 0.3, 0.45, 1.18);
   vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC, vec3(0.0)) * mix(1.0, 0.16, swNear);`
       );
     }

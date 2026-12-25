@@ -88,7 +88,7 @@ float vn(vec2 p) { ivec2 i = ivec2(floor(p)); vec2 f = fract(p); f = f * f * (3.
   return mix(mix(hs(i), hs(i + ivec2(1, 0)), f.x), mix(hs(i + ivec2(0, 1)), hs(i + ivec2(1, 1)), f.x), f.y) * 2.0 - 1.0; }
 float nz(vec2 p, float w) { // soft noise, 0..1, in patches some w m wide
   vec2 q = p / (w * 4.0); float l = max(log2(uPix * 256.0 / w), 0.0);
-  return smoothstep(0.2, 0.8, 0.5 * (textureLod(tGround, q, l).a + textureLod(tGround, mat2(0.8, 0.6, -0.6, 0.8) * q * 0.731 + 0.37, l).a)); }
+  return smoothstep(0.2, 0.8, 0.5 * (textureLod(tGround, mat2(0.878, 0.479, -0.479, 0.878) * q, l).a + textureLod(tGround, mat2(0.362, 0.932, -0.932, 0.362) * q * 0.731 + 0.37, l).a)); }
 vec4 soft4(sampler2D t, vec2 u) { // a texture of the land without its squares (B-spline)
   vec2 g = u * uLandN - 0.5, f = fract(g); g -= f; vec2 e = 1.0 - f, w0 = e * e * e / 6.0, w1 = (4.0 - 6.0 * f * f + 3.0 * f * f * f) / 6.0, w3 = f * f * f / 6.0, a = w0 + w1, b = 1.0 - a;
   vec2 p = (g - 0.5 + w1 / a) / uLandN, q = (g + 1.5 + w3 / b) / uLandN;
@@ -168,20 +168,21 @@ vec4 townLook(Plot P, vec2 p, vec4 top) {
   col = mix(col, vec3(0.135, 0.133, 0.13), cover(st, 3.4)); // the streets
   return vec4(col, shade); }
 
-void woodsLook(vec2 p, vec4 form, float steep, out vec3 col, out vec4 top) {
+void woodsLook(vec2 p, Plot P, vec4 form, float steep, out vec3 col, out vec4 top) {
   // stands of pine among the hardwoods, and stands of other hardwoods: where species() in forest.js has them
-  float pk = smoothstep(0.12, 0.5, vn(p * 0.006 + vec2(11.0, -4.0))) * 0.7 + 0.1, st = vn(p * 0.011 + vec2(7.0, 0.0)) * 0.5 + 0.5, l = max(log2(uPix * 2.0) - 0.35, 0.0), mean = smoothstep(1.5, 5.0, uPix);
+  vec2 w = p + 55.0 * (vec2(nz(p + 900.0, 110.0), nz(p.yx + 400.0, 110.0)) - 0.5); // (their edges wander)
+  float pk = smoothstep(0.05, 0.62, vn(w * 0.006 + vec2(11.0, -4.0)) + 0.25 * (nz(p, 60.0) - 0.5)) * 0.7 + 0.1, st = mix(0.5, vn(w * 0.011 + vec2(7.0, 0.0)) * 0.5 + 0.5, 0.75), l = max(log2(uPix * 2.0) - 0.35, 0.0), mean = smoothstep(1.5, 5.0, uPix);
   vec4 a = textureLod(tHard, p / ${TILE.toFixed(1)}, l), b = textureLod(tPine, p / ${TILE.toFixed(1)}, l);
-  float pine = smoothstep(0.5, 0.66, pk + 0.2 * (a.b - 0.5)); top = mix(a, b, pine);
+  float pine = smoothstep(0.5, 0.72, pk + 0.3 * (nz(p.yx, 24.0) - 0.5)); b.r = min(1.0, b.r * 1.3); top = mix(a, b, pine);
   float isPine = mix(mix(smoothstep(0.03, -0.03, a.b - pk * 0.8), pk, mean), 1.0, pine), t = clamp(st * 0.6 + top.b * 0.4, 0.0, 1.0) * 4.0;
   col = t < 1.0 ? mix(vec3(0.045, 0.07, 0.025), vec3(0.056, 0.084, 0.028), t) : t < 2.0 ? mix(vec3(0.056, 0.084, 0.028), vec3(0.072, 0.096, 0.032), t - 1.0) : t < 3.0 ? mix(vec3(0.072, 0.096, 0.032), vec3(0.05, 0.078, 0.034), t - 2.0) : mix(vec3(0.05, 0.078, 0.034), vec3(0.088, 0.1, 0.036), t - 3.0);
-  col = mix(col, vec3(0.03, 0.05, 0.028), isPine * 0.85); col *= 0.72 + 0.56 * mix(top.b, 0.5, 0.35);
+  col = mix(col, vec3(0.034, 0.055, 0.029), isPine * 0.8); col *= 0.72 + 0.56 * mix(top.b, 0.5, 0.35);
   col *= mix(vec3(0.8, 0.87, 0.95), vec3(1.2, 1.12, 0.98), nz(p, 330.0)) * (0.84 + 0.32 * nz(p.yx, 90.0));
   float hollow = clamp((form.r - 0.5) * 2.0, -1.0, 1.0), deep = clamp((form.g - 0.5) * 2.0, -1.0, 1.0), k = clamp(0.6 * hollow + 0.7 * deep, -1.0, 1.0);
   col *= k > 0.0 ? mix(vec3(1.0), vec3(0.66, 0.76, 0.8), k) : mix(vec3(1.0), vec3(1.26, 1.17, 1.0), -k);
   float gully = abs(nz(p + 500.0, 75.0) - 0.5) * 2.0; col *= 1.0 - 0.34 * smoothstep(0.1, 0.4, steep) * (1.0 - smoothstep(0.0, 0.34, gully)); // the runs that water cuts into a slope
-  vec2 y = p / 390.0 + 0.16 * vec2(vn(p / 420.0), vn(p / 420.0 + 5.0)); float young = step(hs(ivec2(floor(y)) + 71), 0.07) * (1.0 - smoothstep(0.16, 0.24, steep)); // felled some years ago: young trees
-  col = mix(col, vec3(0.074, 0.1, 0.034), young * 0.6); top.rg = mix(top.rg, vec2(0.62, 0.9), young * 0.55);
+  float young = step(hs(P.id + ivec2(71, 9)), 0.06) * (1.0 - smoothstep(0.16, 0.24, steep)); // felled some years ago: young trees
+  col = mix(col, vec3(0.066, 0.092, 0.032), young * 0.5); top.rg = mix(top.rg, vec2(0.6, 0.88), young * 0.45);
   col *= 1.0 + 0.2 * (nz(p.yx + 40.0, max(uPix * 2.5, 6.0)) - 0.5) * mean; } // (from far, crowns still leave a grain)
 
 void main() {
@@ -191,8 +192,8 @@ void main() {
   vec2 mu = (p - uMap.xy) / uMap.zw; vec4 hill = texture2D(tSun, mu), form = texture2D(tForm, mu);
   vec3 n = vec3(hill.b * 2.0 - 1.0, 0.0, hill.a * 2.0 - 1.0); n.y = sqrt(max(0.05, 1.0 - dot(n, n)));
   float steep = form.b, hollow = clamp((form.r - 0.5) * 2.0, -1.0, 1.0), open = L.y, built = L.z, wet = L.w, sun = 1.0, sky = 1.0;
-  vec3 wood; vec4 top; woodsLook(p, form, steep, wood, top);
-  Plot P = plotAt(p); vec4 has = step(keys(P), vec4(0.55)), sd = sides(P, P.q);
+  Plot P = plotAt(p); vec3 wood; vec4 top; woodsLook(p, P, form, steep, wood, top);
+  vec4 has = step(keys(P), vec4(0.55)), sd = sides(P, P.q);
 
   // what is neither field nor town nor water nor wood: brush and thin grass
   vec3 col = mix(vec3(0.062, 0.078, 0.03), vec3(0.115, 0.1, 0.055), nz(p, 40.0) * 0.7 + 0.3 * smoothstep(0.2, 0.5, steep)) * (0.8 + 0.4 * nz(p, 7.0));
@@ -214,7 +215,10 @@ void main() {
   }
   if (own.a > 0.01) { // laid out by hand: the world's own colour
     vec3 c = own.rgb / own.a; c *= c; float g = swGreen(c), a = nz(p, 90.0), b = nz(p, 13.0); vec3 m = swNatural(c, g, clamp(0.2 + 0.7 * a, 0.0, 1.0)); float red = smoothstep(1.5, 3.0, c.r / max(c.g, 0.01));
-    m = mix(m, mix(vec3(0.2, 0.1, 0.055), vec3(0.27, 0.17, 0.105), nz(p, 22.0)) * (0.8 + 0.4 * nz(p.yx, 5.0)), red); // red clay, graded and washed
+    m = mix(m, mix(vec3(0.165, 0.082, 0.048), vec3(0.225, 0.135, 0.085), nz(p, 22.0)) * (0.75 + 0.5 * nz(p.yx, 6.0)), red); // red clay, graded and washed
+    vec2 z = P.hi - P.lo; float v = z.x > z.y ? P.q.y : P.q.x, t = dot(m, vec3(0.333)); m *= 1.0 - 0.28 * smoothstep(0.07, 0.13, t) * (1.0 - red);
+    m *= 1.0 + 0.09 * clamp(2.5 * sin(v / 9.0 * 3.1416), -1.0, 1.0) * fine(10.0) * g * smoothstep(0.035, 0.07, t) * step(0.35, hs(P.id + 9)); // mown in swaths
+    m = mix(m, m * vec3(0.7, 0.8, 0.72), smoothstep(0.55, 0.85, nz(p, 8.0)) * 0.45 * g * fine(12.0));
     col = mix(col, m * (0.8 + 0.28 * b + 0.12 * nz(p, 3.5)), smoothstep(0.0, 0.5, own.a)); sun = mix(sun, 1.0, own.a); }
   // the ground beside a wood: the trees' shadow, and less sky
   float slope = uSun.y / max(length(uSun.xz), 0.05); vec2 away = normalize(uSun.xz + 1e-5); float wk = smoothstep(0.36, 0.44, L.x + 0.26 * (top.a - 0.45) * fine(9.0)), shut = 0.0, lng = min(17.0 / slope, 60.0);
@@ -228,10 +232,11 @@ void main() {
   float a = 0.12 + 0.88 * clamp(sun, 0.0, 1.0);
   // water, with a bare rim
   float w = smoothstep(0.42, 0.56, wet) * (1.0 - wk); col = mix(col, vec3(0.14, 0.11, 0.075), smoothstep(0.3, 0.45, wet) * (1.0 - wk) * 0.7);
-  { float h = hs(P.id + ivec2(31, 7)); vec2 z = P.hi - P.lo; if (h < 0.17 && farm > 0.5 && min(z.x, z.y) > 90.0) { // a farm pond
-      vec2 o = P.q - P.lo - z * (0.3 + 0.4 * vec2(hs(P.id + 3), hs(P.id + 4))); float r = 11.0 + 90.0 * h, d = length(o * vec2(1.0, 1.35 - h * 3.0)) + 7.0 * (nz(p, 24.0) - 0.5) - r, e = max(uPix * 0.6, 0.7);
-      col = mix(col, vec3(0.15, 0.115, 0.075), smoothstep(5.0 + e, 1.0, d) * 0.7 * (1.0 - wk)); w = max(w, smoothstep(e, -e, d) * (1.0 - wk)); } }
-  col = mix(col, mix(vec3(0.02, 0.033, 0.026), vec3(0.045, 0.05, 0.032), nz(p, 200.0) * 0.6), w); sky = mix(sky, 1.0, w);
+  { float h = hs(P.id + ivec2(31, 7)); vec2 z = P.hi - P.lo; if (h < 0.09 && farm > 0.5 && min(z.x, z.y) > 90.0) { // a farm pond
+      vec2 o = P.q - P.lo - z * (0.3 + 0.4 * vec2(hs(P.id + 3), hs(P.id + 4))); float r = 8.0 + 190.0 * h * h / 0.09, d = length(o * vec2(1.0, 0.75 + 7.0 * h)), e = max(uPix * 0.6, 0.7), dam = o.y + r * 0.62;
+      d += (10.0 + r * 0.5) * (nz(p, 26.0) - 0.5) - r; d = max(d, -dam); // (one side straight: the dam)
+      col = mix(col, vec3(0.125, 0.1, 0.066), smoothstep(2.2 + e, 0.0, d) * 0.6 * (1.0 - wk)); w = max(w, smoothstep(e, -e, d) * (1.0 - wk)); } }
+  col = mix(col, mix(vec3(0.02, 0.033, 0.026), vec3(0.05, 0.052, 0.03), nz(p, 200.0) * 0.6), w); sky = mix(sky, 1.0, w);
   gl_FragColor = vec4(max(col * sky, 0.0), mix(a, 0.0, w)); }`;
 
   X.countryPhoto = {
