@@ -81,7 +81,7 @@
         turn: true,
         at: (u, v) => [u, lerp(from, len, v)],
         ao: (u, v) =>
-          (0.8 + 0.3 * deepness) * (1 - 0.35 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU))),
+          (0.9 + 0.2 * deepness) * (1 - 0.35 * Math.exp(-(((lerp(from, len, v) - bend) / soft) ** 2)) * (0.5 + 0.5 * Math.sin(u * TAU))),
         bone: (u, v) => bones(lerp(from, len, v))
       }
     );
@@ -101,8 +101,9 @@
       r: [
         [-0.06, 0.001],
         [-0.05, 0.034],
-        [-0.025, 0.05],
-        [0.02, 0.058],
+        [-0.025, 0.044],
+        [0.02, 0.053],
+        [0.045, 0.059],
         [0.07, 0.0625],
         [0.12, 0.061],
         [0.18, 0.057],
@@ -979,6 +980,43 @@
         ],
         1
       );
+    // the parachute's container on the left of the belly: a flap with a hem all round, held by two pins, and its label
+    {
+      const box = [0.592, 0.15, 0.7, 0.435], // u, z of its corners
+        r = 0.018,
+        loop = [
+          [box[0] + r, box[1]],
+          [box[2] - r, box[1]],
+          [box[2], box[1] + 0.03],
+          [box[2], box[3] - 0.03],
+          [box[2] - r, box[3]],
+          [box[0] + r, box[3]],
+          [box[0], box[3] - 0.03],
+          [box[0], box[1] + 0.03],
+          [box[0] + r, box[1]]
+        ];
+      area(loop, '#0f0');
+      seam(loop);
+      seam(
+        [
+          [box[0], 0.275],
+          [0.646, 0.262],
+          [box[2], 0.275]
+        ],
+        1
+      );
+      rel.fillStyle = 'rgb(168,20,0)';
+      for (const u of [0.612, 0.68]) rel.fillRect(u * W - 7, y(0.272) - 7, 14, 14);
+      col.fillStyle = '#00f';
+      col.fillRect(0.622 * W, y(0.405), 0.05 * W, 4);
+      col.save();
+      col.translate(0.646 * W, y(0.386));
+      col.scale(-1, 1); // (seen from outside the picture is mirrored)
+      col.font = '700 19px Arial, sans-serif';
+      col.textAlign = 'center';
+      col.fillText('RESERVE', 0, 0);
+      col.restore();
+    }
     // the boot: a harder shell with a ridge
     rel.fillStyle = 'rgba(128,60,0,.8)';
     rel.fillRect(0, y(1.36), W, H);
@@ -1012,9 +1050,6 @@
     };
     for (const u of [0.012, 1.012]) mark(u, -1);
     mark(0.488, 1);
-    // washing label and size tag by the opening
-    col.fillStyle = '#00f';
-    col.fillRect(0.6 * W, y(0.05), 20, 34);
     const tex = g => {
       const t = new THREE.CanvasTexture(g.canvas);
       t.flipY = false;

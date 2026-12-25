@@ -137,25 +137,26 @@ void swCloth(inout vec3 c) {
   vec4 broad = texture2D(tCloth, vec2(m.x * 0.42 + m.y * 0.16 * sign(u), m.y * 0.85)), fine = texture2D(tCloth, m * vec2(1.6, 0.5) + 0.3);
   float at = exp(-abs(dFront) / 0.045) + exp(-abs(dBack) / 0.04) + exp(-max(dHem, 0.0) / 0.05), by = exp(-max(abs(rx) - 0.013, 0.0) / 0.028);
   float puck = texture2D(tCloth, vec2(m.x * 6.5, m.y * 0.9)).r * at + texture2D(tCloth, vec2(m.y * 5.0, rx * 1.5 + floor(s * 12.0 + 0.5) * 0.17)).r * by;
-  swH = broad.g * mix(0.0042, 0.0026, film) + fine.r * 0.0011 + puck * 0.0011 + 0.0034 * exp(-rx * rx / 0.00005) * over + 0.0005 * (pocket + seam + hem) + 0.0003 * sew;
+  float soft = 0.006 + f.x + f.y, fineSew = smoothstep(0.0016, 0.0006, max(f.x, f.y)); // (relief that is thinner than a pixel would only sparkle)
+  swH = broad.g * mix(0.0042, 0.0034, film) + fine.r * 0.0011 + puck * 0.0011 + 0.0034 * exp(-rx * rx / 0.00005) * over + 0.0006 * (swStripe(rx, 0.0155, soft) + swStripe(dHem - 0.010, 0.012, soft) + swStripe(dFront + 0.006, 0.010, soft) + swStripe(dBack, 0.008, soft)) + 0.0003 * sew * fineSew;
   // threads: woven cloth, or the net inside the film
-  float close = smoothstep(0.0022, 0.0008, max(f.x, f.y)); vec4 weave = texture2D(tCloth, m * 13.0);
+  float close = smoothstep(0.0009, 0.0003, max(f.x, f.y)); vec4 weave = texture2D(tCloth, m * 13.0);
   float net = 0.0;
   if (film > 0.5 && mylar < 0.5) { const float P = 0.0095; vec2 g1 = vec2(m.x * 0.8 + m.y * 0.6, m.x * 0.8 - m.y * 0.6), fg = f.x * 0.8 + vec2(f.y * 0.6);
     net = max(swStripe((fract(g1.x / P) - 0.5) * P, 0.0004, fg.x), swStripe((fract(g1.y / P) - 0.5) * P, 0.0004, fg.y)); net = max(net, 0.8 * swStripe((fract(m.x / (P * 1.25)) - 0.5) * P * 1.25, 0.0004, f.x)); }
   else swH += weave.b * 0.00010 * close * (1.0 - mylar);
-  c *= 0.965 + 0.05 * broad.g + 0.05 * (weave.b - 0.5) * close * (1.0 - film); c = mix(c, c * 0.94, max(pocket, max(seam, hem)) * 0.6);
+  c *= 0.965 + 0.05 * broad.g + 0.05 * (weave.b - 0.5) * close * (1.0 - film); c = mix(c, c * 0.88, max(pocket, max(seam, hem)) * 0.6);
   c = mix(c, c * 0.9 + 0.015, net * 0.5); c = mix(c, mix(vec3(0.62), vec3(0.06), step(0.35, dot(c, vec3(0.3, 0.6, 0.1)))), sew * 0.55);
   float shine = max(mylar, film * 0.75); swRough = mix(0.68, 0.33, shine); swCoat = 0.5 * mylar + 0.28 * film * (1.0 - mylar);
   // light from behind: doubled cloth lets less through; between the skins stand the front tube, the crossbar and the battens
   vec3 tint = mix(c, sqrt(c), 0.25) * uMade.y * (1.0 - 0.45 * max(pocket, max(seam, hem))) * (1.0 - 0.25 * net) * (1.0 - 0.4 * sew);
   if (cc < uMade.z) { // two skins
-    vec2 q = m + uSunG.xz / max(abs(uSunG.y), 0.2) * 0.055 * (over > 0.5 ? -1.0 : 1.0); float qs = abs(q.x) / uWing.x, soft = 0.010 + f.y;
+    vec2 q = m + uSunG.xz / max(abs(uSunG.y), 0.2) * 0.055 * (over > 0.5 ? -1.0 : 1.0); float qs = abs(q.x) / uWing.x; soft = 0.010 + f.y;
     float qr = (fract(qs * ${RIBS}.0 + 0.5) - 0.5) * bay, tube = swStripe(q.y - 0.085, 0.026, soft), k = qs / 0.56;
     float beam = k < 1.0 ? swStripe((q.y - mix(chord * 0.46, 0.13, k)) * 0.86, 0.030, soft) : 0.0;
     tint *= (1.0 - 0.72 * max(tube, beam)) * (1.0 - 0.5 * swStripe(qr, 0.0075, 0.008 + f.x) * step(0.04, qs)) * mix(vec3(0.62), sqrt(max(c, 0.0)), 0.5);
   } else tint *= 1.0 - 0.55 * swStripe(rx, 0.006, 0.004 + f.x);
-  swThrough = tint; c *= 1.0 - 0.8 * uMade.y; // (light that goes through does not come back)
+  swThrough = tint; c *= 1.0 - 0.95 * uMade.y; // (light that goes through does not come back)
 }
 `;
   // V: the craft's values (craft-gear.js); flap: { value: Vector2 }: how far the back edge trembles (m) and how fast (rad/s).

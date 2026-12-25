@@ -50,7 +50,7 @@
     sole: { color: 0x5b5a56, rough: 0.85, kind: 0 },
     boot: { color: 0x2c2b2a, rough: 0.7, kind: 5 },
     brass: { color: 0x9a7b3e, rough: 0.35, metal: 1, kind: 0 },
-    cone: { color: 0xdfe3e6, rough: 0.42, kind: 0, coat: 0.5 }, // the nose cone
+    cone: { color: 0xdfe3e6, rough: 0.42, kind: 0, coat: 0.5, as: 'le' }, // the nose cone
     pocket: { color: 0x1b2a45, rough: 0.75, kind: 11, as: 'te' }, // the cloth round the keel
     tint: { color: 0x808890, rough: 0.35, metal: 0.9, kind: 9 } // anodised in the scheme's colour (set by paint)
   };
@@ -60,13 +60,15 @@
   /* ---------- Pictures ---------- */
   // Cloth: r fine wrinkles, g broad folds, b woven threads, a leather grain. All tile.
   const CLOTH = `
-float h2(vec2 i, float p) { i = mod(i, p); vec3 q = fract(vec3(i.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
-float vn(vec2 x, float p) { vec2 i = floor(x), f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+float h2(vec2 i, vec2 p) { i = mod(i, p); vec3 q = fract(vec3(i.xyx) * vec3(0.1031, 0.1030, 0.0973)); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float h2(vec2 i, float p) { return h2(i, vec2(p)); }
+float vn(vec2 x, vec2 p) { vec2 i = floor(x), f = fract(x); f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
   return mix(mix(h2(i, p), h2(i + vec2(1, 0), p), f.x), mix(h2(i + vec2(0, 1), p), h2(i + vec2(1, 1), p), f.x), f.y); }
+float vn(vec2 x, float p) { return vn(x, vec2(p)); }
 float fbm(vec2 u, float p) { return (vn(u * p, p) * 0.55 + vn(u * p * 2.0, p * 2.0) * 0.28 + vn(u * p * 4.0, p * 4.0) * 0.17); }
 float crease(float n) { float r = 1.0 - abs(2.0 * n - 1.0); return r * r * (3.0 - 2.0 * r); }
 void main() { vec2 u = vUv, w = vec2(fbm(u, 5.0), fbm(u + 0.37, 5.0)) - 0.5;
-  float broad = crease(vn((u + w * 0.22) * vec2(4.0, 5.0), 20.0)) * 0.7 + 0.3 * vn(u * 6.0 + 3.0, 6.0);
+  float broad = crease(vn((u + w * 0.22) * vec2(4.0, 5.0), vec2(4.0, 5.0))) * 0.7 + 0.3 * vn(u * 6.0 + 3.0, 6.0);
   float fine = crease(fbm(u + w * 0.12 + 0.2, 9.0)) * 0.6 + crease(fbm(u + w * 0.2 + 0.6, 17.0)) * 0.4;
   vec2 t = u * 128.0, c = floor(t), f = fract(t) - 0.5; float over = mod(c.x + c.y, 2.0);
   float thread = (over > 0.5 ? cos(f.x * 3.14159) * (0.75 + 0.25 * cos(f.y * 6.2832)) : cos(f.y * 3.14159) * (0.75 + 0.25 * cos(f.x * 6.2832))) * (0.8 + 0.2 * h2(c, 128.0));
@@ -178,7 +180,7 @@ void swGear(inout vec3 c) {
   swRough = made.x; swMetal = made.y; swCoat = made.z; swOpen = vWhat.y; int kind = int(made.w + 0.5);
   vec2 uv = vGuv, f = max(fwidth(uv), 1e-6); float px = length(vViewPosition) * 0.0011; // px: about the size of a pixel here (m)
   vec3 an = abs(normalize(vRestN)); vec2 flat_ = an.y > max(an.x, an.z) ? vRest.xz : an.x > an.z ? vRest.zy : vRest.xy;
-  float near = smoothstep(0.0022, 0.0006, px), big = max(an.x, max(an.y, an.z)), sure = smoothstep(0.02, 0.14, 2.0 * big + min(an.x, min(an.y, an.z)) - an.x - an.y - an.z); // sure: 0 where flat_ changes sides
+  float near = smoothstep(0.0012, 0.0004, px), big = max(an.x, max(an.y, an.z)), sure = smoothstep(0.02, 0.14, 2.0 * big + min(an.x, min(an.y, an.z)) - an.x - an.y - an.z); // sure: 0 where flat_ changes sides
   if (kind == 1) { // flying suit: a seam under the arm, a coloured panel along the outside, a patch on the elbow; wrinkles and weave
     vec2 m = vec2(uv.x * 0.32, uv.y); float fx = f.x > 0.4 ? px : f.x * 0.32;
     vec4 w = texture2D(tCloth, m * vec2(3.1, 2.2)), w2 = texture2D(tCloth, m.yx * vec2(2.1, 2.6) + 0.4);
@@ -198,7 +200,7 @@ void swGear(inout vec3 c) {
     swRough = mix(0.5, 0.36, over * k);
   } else if (kind == 4) { // the harness: its picture says which colour; stitches and seams from its height
     vec3 m = texture2D(tPod, uv).rgb, h = texture2D(tPodMore, uv).rgb; vec2 q = vec2(uv.x * 1.0, uv.y * 1.5);
-    c = mix(c, uPaint[${slot.accent}], m.r); c = mix(c, vec3(0.012, 0.013, 0.015), m.g); c = mix(c, vec3(0.62, 0.64, 0.66), m.b);
+    c = mix(c, uPaint[${slot.accent}], m.r); c = mix(c, vec3(0.022, 0.023, 0.026), m.g); c = mix(c, vec3(0.62, 0.64, 0.66), m.b);
     vec4 w = texture2D(tCloth, q * vec2(1.2, 0.8)), t = texture2D(tCloth, q * 9.0);
     swH = (h.r - 0.5) * mix(0.007, 0.0025, smoothstep(0.0010, 0.0028, px)) + w.g * 0.0016 * (1.0 - m.g * 0.5) + w.r * 0.0004 + t.b * 0.00012 * near; swRough = mix(made.x, 0.88, m.g) + (h.g - 0.5) * 0.4;
     c *= 0.86 + 0.12 * w.r + 0.08 * w.g + 0.10 * (t.b - 0.5) * near; swSheen = 0.3; swGloss = 0.45;
@@ -212,10 +214,10 @@ void swGear(inout vec3 c) {
     if (y < -0.12) { float mid = (fract(uv.x / 0.0214) - 0.5) * 0.0214, j = fract(-y), m = min(j, 1.0 - j) * 0.028; // m from the middle of the finger, from the nearest joint
       float pad = smoothstep(0.0036, 0.0052, m) * smoothstep(0.0078, 0.0064, abs(mid)) * back; swH += pad * 0.0009; c = mix(c, c * 1.35 + 0.004, pad);
       swH -= 0.0006 * back * (swStripe(m, 0.0004, px) + swStripe(m - 0.0021, 0.0004, px)); sew = swStitch(vec2(y * 0.028, abs(mid) - 0.0086), vec2(px)) * back * 0.7;
-    } else { float m = y * 0.075, in_ = min(min(m + 0.001, 0.062 - m), 0.0345 - 0.16 * m - abs(uv.x)); // m inside the panel on the back of the hand
+    } else { float m = y * 0.075, in_ = min(min(m - 0.006, 0.062 - m), 0.0345 - 0.16 * m - abs(uv.x)); // m inside the panel on the back of the hand
       float panel = smoothstep(-px, px, in_) * back, rim = swStripe(in_, 0.0011, px) * back; c = mix(c, grey * (0.8 + 0.5 * (t.b - 0.5) * k), panel); grain = mix(grain, 0.7, panel); swH += t.b * 0.00012 * k * panel;
       c = mix(c, uPaint[${slot.accent}] * 0.9, rim); swH += 0.0007 * smoothstep(0.0, 0.0012, in_) * back; sew = swStitch(vec2(m + uv.x, in_ - 0.0034), vec2(px)) * back;
-      float bar = min(min(m - 0.012, 0.034 - m), 0.021 - abs(uv.x)), rib = 0.5 + 0.5 * cos(m * 6.2832 / 0.0055); // a ribbed guard over the knuckles
+      float bar = min(min(m - 0.016, 0.036 - m), 0.021 - abs(uv.x)), rib = 0.5 + 0.5 * cos(m * 6.2832 / 0.0055) * smoothstep(0.0022, 0.0009, px); // a ribbed guard over the knuckles
       float guard = smoothstep(-px, px, bar) * back; c = mix(c, vec3(0.016), guard); swH += guard * (0.0010 + 0.0007 * rib); sew *= 1.0 - guard; }
     c = mix(c, vec3(0.017, 0.018, 0.02) * 1.7, (1.0 - back) * 0.6); // the palm: another leather
     swH += grain * 0.00020 * k + sew * 0.0003; c *= 0.86 + 0.18 * mix(0.75, grain, k); c = mix(c, vec3(0.32), sew * 0.55); swRough = made.x + 0.12 * (0.6 - grain) * k; swSheen = 0.2;
@@ -226,6 +228,7 @@ void swGear(inout vec3 c) {
     float x = abs(p.x), top = smoothstep(0.05, 0.07, p.y + 0.35 * max(p.z, 0.0)), wx = max(fwidth(x), 1e-5), hw = 0.013 + 0.05 * max(p.z + 0.06, 0.0);
     c = mix(c, ink, top * clamp(0.5 + (hw - x) / wx, 0.0, 1.0)); c = mix(c, two, top * swStripe(x - hw - 0.005, 0.0016, wx));
     vec4 g = texture2D(tCloth, flat_ * 2.0); swCoat = 1.0; swRough = 0.4; swSheen = 0.0; c *= 0.97 + 0.03 * g.g;
+    float under = smoothstep(-0.80, -0.86, vRestN.y) * step(p.y, -0.075); c = mix(c, vec3(0.012), under); swCoat = 1.0 - under; swRough = mix(0.4, 0.95, under); swOpen *= 1.0 - 0.8 * under; // looking up into it: the lining
   } else if (kind == 7) { swRough = 0.03; swMetal = 0.0; swCoat = 1.0; }
   else if (kind == 8) { // grip tape wound round the bar, each turn over the last
     float t = fract((uv.y + uv.x * 0.18) / 0.026), k = texture2D(tCloth, uv * 7.0).a, n = smoothstep(0.0010, 0.0003, px);

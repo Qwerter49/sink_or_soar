@@ -3,9 +3,10 @@
    pilot's body, the arms, the frame, the wires and the sail (craft-pilot.js, craft-frame.js, craft-sail.js). The old parts stay where they are
    and the game goes on moving, hiding and breaking them; they are only taken off the layer that is drawn. Each frame this file reads from them
    how the pilot lies or stands and what is broken.
-   In a crash the game folds its own sail, and that one is shown then.
+   In a crash the game folds its own sail, and that one is shown then; the broken halves of tubes get the thickness and metal of the real ones.
+   The wires are drawn last, over the finished picture (drawLines).
    To change: NEAR (m), LOOK (how far the head turns into a turn).
-   Uses: render/ultra/core.js, craft-gear.js, craft-pilot.js, craft-frame.js, craft-sail.js, surface.js, render/glider-model.js, sim/flight-state.js (S),
+   Uses: render/ultra/core.js, post.js (X.overPicture), craft-gear.js, craft-pilot.js, craft-frame.js, craft-sail.js, surface.js, render/glider-model.js, sim/flight-state.js (S),
      util/util.js, THREE.
    Used by: render/ultra/craft.js.
 */

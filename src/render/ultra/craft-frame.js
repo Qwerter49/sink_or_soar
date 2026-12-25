@@ -338,7 +338,9 @@
           const q = (u - 0.5) * 2,
             c = (v - 0.5) * 2,
             k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(q), 3)), 0.5);
-          X.sail.skin(c < 0 ? -1 : 1, (q * 0.17) / half, Math.pow(Math.abs(c) * k, 1.8) * 0.105, out);
+          // (its back edge is one curve: drawn in a little beside the middle, where the wing is swept back)
+          const reach = Math.pow(Math.abs(c) * k, 1.8) * (0.105 - 0.032 * Math.abs(q));
+          X.sail.skin(c < 0 ? -1 : 1, (q * 0.17) / half, reach, out);
           out.multiply(Sc);
           out.y += Math.sign(c) * 0.004 * Math.min(1, Math.abs(c) * 6) * (1 - Math.pow(Math.abs(c), 12));
           out.z -= 0.006 * (1 - Math.abs(c) * k);
