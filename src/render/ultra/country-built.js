@@ -2,7 +2,7 @@
      - roofs in the colours roofs have (all of them are one grey otherwise), walls too, and big buildings with a flat roof instead of a mountain of one;
      - past FAR m a house is no longer drawn: it is smaller than a few pixels there and would flicker, and the picture of the country (country.js)
        has its roof, in the same colour (roofAt), at the right brightness;
-     - past ROAD_FAR m the same for the road ribbons;
+     - past ROAD_FAR m the same for the ribbons of roads and the creek;
      - the band of cap rock along Sand Mountain's brow broken up by trees, and as dark as weathered stone.
    Nothing moves that a glider can hit. When Max is switched off everything gets its old look back (undo).
    To change: ROOFS and WALLS (linear light; the first number is how often it comes up), FAR, ROAD_FAR.
@@ -22,13 +22,13 @@
       [0.24, 0.15, 0.135, 0.12], // weathered brown
       [0.2, 0.2, 0.195, 0.185], // light grey
       [0.1, 0.15, 0.075, 0.055], // red-brown
-      [0.1, 0.36, 0.37, 0.37], // bright tin
+      [0.1, 0.28, 0.285, 0.285], // tin
       [0.06, 0.07, 0.1, 0.075] // green tin
     ],
     WALLS = [
-      [0.34, 0.5, 0.49, 0.46], // white boards
-      [0.24, 0.36, 0.31, 0.24], // beige
-      [0.2, 0.2, 0.1, 0.07], // brick
+      [0.36, 0.42, 0.41, 0.385], // white boards
+      [0.28, 0.32, 0.28, 0.22], // beige
+      [0.14, 0.17, 0.095, 0.07], // brick
       [0.12, 0.19, 0.12, 0.075], // wood
       [0.1, 0.27, 0.29, 0.3] // grey-blue
     ];
@@ -40,7 +40,7 @@
   function roofAt(x, z, wide, out) {
     const i = Math.round(x * 3),
       j = Math.round(z * 3),
-      p = wide > FLAT ? ROOFS[hash(i, j) < 0.6 ? 2 : 4] : pick(ROOFS, hash(i, j)),
+      p = wide > FLAT ? ROOFS[[2, 1, 4, 0][Math.floor(hash(i, j) * 3.99)]] : pick(ROOFS, hash(i, j)),
       k = 0.8 + 0.4 * hash(j, i + 9);
     for (let q = 0; q < 3; q++) out[q] = p[q + 1] * k;
     return out;
@@ -114,7 +114,7 @@
     E.worldGroup.traverse(o => {
       if (!o.isMesh || !o.material || !o.material.swUltra) return;
       const kind = o.geometry.type;
-      if (o.userData.road) extend(o.material, 'road', cutFar);
+      if (o.userData.road || o.userData.stream) extend(o.material, 'road', cutFar);
       else if (o.userData.bluff) bluff(o);
       else if (o.isInstancedMesh && o.count > 40 && kind !== 'BufferGeometry') {
         extend(o.material, 'far', shrink);

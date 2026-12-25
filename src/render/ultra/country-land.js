@@ -15,7 +15,8 @@
 (function () {
   'use strict';
   const X = SW.ultra,
-    E = SW.engine;
+    E = SW.engine,
+    { vnoise, smooth, lerp } = SW.util;
   const GRIDS = [
       { cell: 8, n: 640 },
       { cell: 24, n: 768 },
@@ -41,6 +42,16 @@
     A[i + 1] = 255 * four[0];
     A[i + 2] = 255 * four[1];
     A[i + 3] = 255 * four[2];
+    // Past the edge of the scanned land the ground goes on to the horizon as nothing but woods: fields here and there
+    const F = world.far,
+      past = smooth(0, 1500, Math.max(F.x0 - x, x - F.x1, F.z0 - z, z - F.z1));
+    if (past > 0) {
+      const open = smooth(0.05, 0.3, vnoise(x * 0.0005 + 3, z * 0.0005) + 0.55 * vnoise(x * 0.0019, z * 0.0019 + 7));
+      A[i] = lerp(A[i], 255 * (1 - open), past);
+      A[i + 1] = lerp(A[i + 1], 255 * open, past);
+      A[i + 2] *= 1 - past;
+      A[i + 3] *= 1 - past;
+    }
     const k = four[3];
     if (k < 0.004) {
       B[i] = B[i + 1] = B[i + 2] = B[i + 3] = 0;
@@ -66,8 +77,18 @@
     t.wrapS = t.wrapT = wrap;
     return t;
   }
+  // All the ground that is drawn (the streamed tiles reach farther than the scanned land)
+  function wholeMap() {
+    const T = world.tiles,
+      F = world.far;
+    if (!T) return F;
+    const s = T.cell * 32 * 2 ** (T.levels - 1), // a root tile, m (32 cells a side: terrain-tiles.js)
+      x1 = T.x0 + T.roots[0] * s,
+      z1 = T.z0 + T.roots[1] * s;
+    return { x0: T.x0, z0: T.z0, x1, z1, gx: Math.round((x1 - T.x0) / 160), gz: Math.round((z1 - T.z0) / 160) };
+  }
   function makeGrids() {
-    const F = world.far;
+    const F = wholeMap();
     grids = GRIDS.map(({ cell, n }) => ({
       cell,
       n,
@@ -178,7 +199,8 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
   gl_FragColor = vec4((a / 8.0 - h) / 12.0 + 0.5, (b / 8.0 - h) / 90.0 + 0.5, length(g), h / 1000.0); }`; // (over 0.5: a hollow)
   function makeRelief() {
     const { mid, far } = E.siteParts(),
-      map = new THREE.Vector4(far.x0, far.z0, far.x1 - far.x0, far.z1 - far.z0),
+      W = wholeMap(),
+      map = new THREE.Vector4(W.x0, W.z0, W.x1 - W.x0, W.z1 - W.z0),
       w = RELIEF,
       h = Math.round((RELIEF * map.w) / map.z),
       box = G => new THREE.Vector4(G.x0, G.z0, 1 / G.sx, 1 / G.sz),
@@ -202,7 +224,13 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
       };
     draw(
       HEIGHT,
-      { tFar: { value: tFar }, tMid: { value: tMid }, uFar: { value: box(far) }, uMid: { value: box(hasMid ? mid : far) }, uMap: { value: map } },
+      {
+        tFar: { value: tFar },
+        tMid: { value: tMid },
+        uFar: { value: box(far) },
+        uMid: { value: box(hasMid ? mid : far) },
+        uMap: { value: map }
+      },
       high
     );
     const u = { tH: { value: high.texture }, uMap: { value: map }, uSun: { value: s }, uTop: { value: world.maxH + 10 } };

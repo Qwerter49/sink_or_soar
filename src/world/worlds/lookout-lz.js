@@ -548,7 +548,7 @@
       return strip(rows, onGround(hex));
     };
     for (const [pts, w, hex] of ROADS) isRoad(ribbon(pts, w, hex, 0.3), w);
-    ribbon(CREEK, 6, 0x33504f, 0.12); // Lookout Creek (muddy green), under its trees
+    ribbon(CREEK, 6, 0x33504f, 0.12).userData.stream = 6; // (its width, for src/render/ultra/country.js) Lookout Creek (muddy green), under its trees
     // gravel and asphalt slabs
     for (const [poly, hex] of PAVED) {
       const sh = new THREE.Shape(poly.map(([u, v]) => new THREE.Vector2(u, v))),

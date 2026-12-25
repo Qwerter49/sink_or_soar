@@ -26,7 +26,7 @@
       { pix: 16, n: 2048, src: 2 }
     ],
     MAP = 2048, // texels across the whole map
-    FROM = [170, 330], // m: here the picture takes over from the near ground
+    FROM = [240, 460], // m: here the picture takes over from the near ground
     A_FRAME = 8, // blocks painted in a frame at most, in ordinary flight
     READ_MS = 2, // ms a frame for reading the land
     JUMP = 1500, // m: farther than this from one frame to the next is a new flight: paint everything at once
@@ -221,6 +221,7 @@ float cover(float d, float hw) { float a = max(uPix * 0.5, 0.35); return min(hw,
       blendSrcAlpha: THREE.ZeroFactor,
       blendDstAlpha: THREE.OneFactor
     },
+    WET = { ...LAY, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }, // (water: no sun in it, see country-photo.js)
     SHADE = {
       blendSrc: THREE.ZeroFactor,
       blendDst: THREE.OneFactor,
@@ -229,13 +230,14 @@ float cover(float d, float hw) { float a = max(uPix * 0.5, 0.35); return min(hw,
       blendEquation: THREE.AddEquation,
       blendEquationAlpha: THREE.MinEquation
     };
-  function roads() {
+  // The strips that lie on the ground: key 'road' or 'stream' in a mesh's userData is their width (m). frag, blend: as in overlay.
+  function strips(key, frag, blend) {
     const pos = [],
       side = [],
       col = [],
       idx = [];
     E.worldGroup.traverse(o => {
-      const w = o.userData.road;
+      const w = o.userData[key];
       if (!w || w < 2.6) return; // (the pale strip down the middle of the motorway: ROAD draws a median)
       const p = o.geometry.attributes.position,
         c = o.material.color;
@@ -266,21 +268,28 @@ float cover(float d, float hw) { float a = max(uPix * 0.5, 0.35); return min(hw,
     g.setIndex(idx);
     return overlay(
       g,
-      `attribute vec4 side; attribute vec3 tint; varying vec3 vR; varying vec3 vTint; varying vec2 vP;
-void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.xy * h; vR = vec3(side.z * h, position.z, side.w); vTint = tint; vP = p; gl_Position = onMap(p); }`,
-      `varying vec3 vR; varying vec3 vTint; varying vec2 vP; uniform sampler2D tLand; uniform vec4 uAt;
-void main() { float x = abs(vR.x), h = vR.z * 0.5; bool big = vR.z > 20.0;
-  float wood = smoothstep(0.35, 0.6, texture2D(tLand, vP * uAt.xy + uAt.zw).r), r = cover(x, h), v = cover(x, h + (big ? 5.0 : 2.8));
-  bool paved = vTint.r < vTint.b * 1.25;
-  vec3 c = paved ? vec3(0.128, 0.127, 0.126) : vec3(0.235, 0.195, 0.145), grass = vec3(0.105, 0.115, 0.047);
-  float line = big ? cover(abs(x - h + 0.9), 0.1) + cover(abs(x - 4.3), 0.1) + cover(abs(x - 7.7), 0.09) * step(0.7, fract(vR.y / 12.2)) : paved ? cover(abs(x - h + 0.45), 0.07) + cover(abs(x), 0.1) : 0.0;
-  if (paved) c *= 0.93 + 0.12 * cover(abs(abs(x - (big ? 6.0 : 0.0)) - 0.95), 0.4); else c = mix(c, grass, cover(x, 0.35) * 0.6); // wheel tracks
-  c = mix(c, vec3(0.5, 0.49, 0.44), clamp(line, 0.0, 1.0)); if (big) c = mix(c, grass, cover(x, 3.4)); // the grass down the middle of a motorway
-  float a = max(r, v * 0.75) * (1.0 - wood * 0.8); gl_FragColor = vec4(mix(grass, c, r / max(max(r, v * 0.75), 1e-3)), a); }`,
-      LAY,
+      `attribute vec4 side; attribute vec3 tint; varying vec3 vR; varying vec3 vTint; varying vec2 vP; varying vec2 vS;
+void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.xy * h; vS = side.xy * side.z; vR = vec3(side.z * h, position.z, side.w); vTint = tint; vP = p; gl_Position = onMap(p); }`,
+      `varying vec3 vR; varying vec3 vTint; varying vec2 vP; varying vec2 vS; uniform sampler2D tLand; uniform vec4 uAt;
+` + frag,
+      blend,
       1e9
     );
   }
+  const STREAM = `void main() { float c = cover(abs(vR.x), vR.z * 0.5), b = cover(abs(vR.x), vR.z * 0.5 + 2.5);
+  gl_FragColor = vec4(mix(vec3(0.1, 0.085, 0.055), vec3(0.03, 0.04, 0.028), c), max(c, b * 0.5)); }`,
+    ROAD = `void main() { float x = abs(vR.x), h = vR.z * 0.5; bool big = vR.z > 20.0;
+  vec2 s = normalize(vS) * (h + 20.0); // lane, below: 1 where there are trees on both sides
+  float wood = smoothstep(0.35, 0.6, texture2D(tLand, vP * uAt.xy + uAt.zw).r), r = cover(x, h),
+    lane = smoothstep(0.3, 0.6, min(texture2D(tLand, (vP + s) * uAt.xy + uAt.zw).r, texture2D(tLand, (vP - s) * uAt.xy + uAt.zw).r)), v = cover(x, h + (big ? 3.5 : 2.4));
+  if (!big) v = max(r, v * (1.0 - 0.7 * lane));
+  bool paved = vTint.r < vTint.b * 1.25;
+  vec3 c = big ? vec3(0.21, 0.208, 0.203) : paved ? vec3(0.138, 0.137, 0.136) : vec3(0.235, 0.195, 0.145), grass = vec3(0.092, 0.108, 0.043);
+  float line = big ? cover(abs(x - h + 0.9), 0.1) + cover(abs(x - 4.3), 0.1) + cover(abs(x - 7.7), 0.09) * step(0.7, fract(vR.y / 12.2)) : paved ? cover(abs(x - h + 0.45), 0.07) + cover(abs(x), 0.1) : 0.0;
+  if (paved) c *= 0.93 + 0.12 * cover(abs(abs(x - (big ? 6.0 : 0.0)) - 0.95), 0.4); else c = mix(c, grass, cover(x, 0.35) * 0.6); // wheel tracks
+  c = mix(c, vec3(0.5, 0.49, 0.44), clamp(line, 0.0, 1.0)); if (big) c = mix(c, grass, cover(x, 2.6)); // the grass down the middle of a motorway
+  if (!big) c *= 1.0 - 0.35 * lane;
+  float a = max(r, v * 0.75) * (1.0 - wood * 0.8); gl_FragColor = vec4(mix(grass, c, r / max(max(r, v * 0.75), 1e-3)), a); }`;
   // Houses and other buildings: every solid box of the world that is one
   const NOT = /gate|cliff|mast|rock|fire|pole/;
   function buildings() {
@@ -326,7 +335,8 @@ void main() { vec2 d = abs(vQ) - vS; float o = length(max(d, 0.0)), n = texture2
       ),
       overlay(
         make(cube, [0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5]),
-        head + `uniform vec3 uSun; void main() { gl_Position = onMap(turn(position.xz * size.xy) - uSun.xz / max(uSun.y, 0.2) * size.z * position.y); }`,
+        head +
+          `uniform vec3 uSun; void main() { gl_Position = onMap(turn(position.xz * size.xy) - uSun.xz / max(uSun.y, 0.2) * size.z * position.y); }`,
         `void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.17); }`,
         SHADE,
         4
@@ -385,7 +395,7 @@ vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
   vec2 e = abs(p - uPAt); float d = max(e.x, e.y), r = 1e9; int k = ${WHOLE};
 ${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${r.toFixed(1)}) { k = ${k}; r = ${r.toFixed(1)}; }`).join('\n')}
   vec4 c = swLevel(k, p, px, py); float t = smoothstep(0.86, 1.0, d / r); if (t > 0.0) c = mix(c, swLevel(k + 1, p, px, py), t); return c; }
-vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
+vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC) {
   float s = clamp((ph.a - 0.12) / 0.88, 0.0, 1.0), wet = 1.0 - smoothstep(0.03, 0.11, ph.a), mu = dot(v, uSunD);
   s = pow(s, mix(1.28, 0.8, 0.5 + 0.5 * mu));
   vec3 c = ph.rgb * (skyC + sunC * s);
@@ -396,17 +406,25 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
   /* The sheet of treetops is a smooth skin over the crowns, and seen at a low angle a flat picture on it smears. Up to RELIEF[1] m away the sight
      line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them. */
   const RELIEF = [1300, 2300], // m: full relief, none
-    AMONG = `vec4 swAmong(vec3 at, vec3 n) {
+    AMONG = `uniform sampler2D tCrown;
+vec4 swAmong(vec3 at, vec3 n) {
   vec2 p = at.xz, px = dFdx(p), py = dFdy(p); vec3 v = at - cameraPosition; float far = length(v); v /= far;
   float k = 1.0 - smoothstep(${RELIEF[0].toFixed(1)}, ${RELIEF[1].toFixed(1)}, far), low = 1.0 - smoothstep(0.3, 0.62, dot(-v, n)); k *= low;
   if (k <= 0.0) return swPhoto(p, px, py);
   vec2 d = normalize(v.xz); float e = max(length(px), length(py)), one = far * 0.0013; // one: a pixel's width there (m)
   vec2 gx = vec2(-d.y, d.x) * max(one, min(length(px), length(py))), gy = d * mix(e, min(e, one * 2.2), k);
-  float reach = 24.0 * k, h = 1.0, was = 0.0, top = 1.0; vec2 q = p - d * reach * 0.3; vec4 c;
-  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; vec2 s = p + d * reach * (0.7 - h); c = swPhoto(s, gx, gy); float t = smoothstep(0.14, 0.66, c.a);
-    if (t >= h) break; was = h - t; q = s; }
+  float reach = 24.0 * k, h; vec2 q = p; vec4 c;
+  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; vec2 s = p + d * reach * (0.7 - h); c = swPhoto(s, gx, gy); float t = smoothstep(0.1, 0.66, c.a);
+    q = s; if (t >= h) break; }
+  float f = k * (1.0 - smoothstep(750.0, 1400.0, far)) * smoothstep(0.085, 0.055, c.g); // the sprays of leaves on a crown, finer than the picture's texels
+  if (f > 0.0) { // on top of a crown laid flat, on its side standing up (a picture from above has nothing to say about sides)
+    vec2 g = vec2(one, 0.0) / 1024.0, u = q / 1024.0, s = vec2(d.x * d.x > 0.5 ? q.y : q.x, at.y + h * 9.0) / 1024.0;
+    float a = textureGrad(tCrown, u, gx / 1024.0, gy / 1024.0).r, b = textureLod(tCrown, u, 2.6).r, m = clamp((a + 0.05) / (b + 0.05), 0.3, 2.0),
+      n1 = clamp((textureGrad(tCrown, s, g, g.yx).r + 0.05) / (textureLod(tCrown, s, 2.3).r + 0.05), 0.35, 1.9);
+    m = mix(m, n1, 0.65 * low); c.a = 0.12 + (c.a - 0.12) * mix(1.0, m, 0.85 * f); c.rgb *= mix(1.0, m, 0.4 * f); }
   return c; }
 `;
+  const CROWN = { value: null };
   const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
     DAY = `vec3 swSunC = vec3(0.0), swSkyC = ambientLightColor;
 #if NUM_DIR_LIGHTS > 0
@@ -430,7 +448,10 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
       add(sh);
       sh.vertexShader =
         needsPlace +
-        sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+        sh.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+        );
       sh.fragmentShader =
         needsPlace +
         sh.fragmentShader
@@ -438,7 +459,7 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
           .replace(
             OUT,
             DAY +
-              `  vec2 swP = vGPos.xz; vec3 outgoingLight = swLit(swPhoto(swP, dFdx(swP), dFdy(swP)), normalize(cameraPosition - vGPos), swSunC, swSkyC, vec3(0.0));`
+              `  vec2 swP = vGPos.xz; vec3 outgoingLight = swLit(swPhoto(swP, dFdx(swP), dFdy(swP)), normalize(cameraPosition - vGPos), swSunC, swSkyC);`
           );
       X.quickDepth(sh);
     },
@@ -454,21 +475,25 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
             '\n' +
             DAY +
             `  { float swK = smoothstep(${FROM[0].toFixed(1)}, ${FROM[1].toFixed(1)}, gd); vec2 swP = vGPos.xz, swA = dFdx(swP), swB = dFdy(swP);
-    if (swK > 0.0) outgoingLight = mix(outgoingLight, swLit(swPhoto(swP, swA, swB), normalize(cameraPosition - vGPos), swSunC, swSkyC, vec3(0.0)), swK); }`
+    if (swK > 0.0) { vec4 ph = swPhoto(swP, swA, swB); float f = 1.0 - smoothstep(350.0, 900.0, gd); // (turf and leaves are finer than its texels)
+      if (f > 0.0) ph.rgb *= 1.0 + f * 0.75 * (textureGrad(tGround, swP.yx / 13.7 + 0.3, swA.yx / 13.7, swB.yx / 13.7).r + textureGrad(tGround, swP / 5.1, swA / 5.1, swB / 5.1).r - 0.84);
+      outgoingLight = mix(outgoingLight, swLit(ph, normalize(cameraPosition - vGPos), swSunC, swSkyC), swK); } }`
         );
     },
     // The sheet of treetops (forest.js; swNear: 1 where single trees stand on it).
     sheet(sh) {
       add(sh);
+      sh.uniforms.tCrown = CROWN;
       sh.vertexShader =
-        'varying vec3 vWoodN;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal;');
+        'varying vec3 vWoodN;\n' +
+        sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal;');
       sh.fragmentShader = 'varying vec3 vWoodN;\n' + sh.fragmentShader.replace('void main() {', AMONG + 'void main() {');
       sh.fragmentShader = sh.fragmentShader.replace(
         OUT,
         DAY +
           `  vec4 swC = swAmong(vGPos, normalize(vWoodN)); float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
   swC.a = 0.12 + (swC.a - 0.12) * clamp(swN * 0.7 + 0.3, 0.45, 1.18);
-  vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC, vec3(0.0)) * mix(1.0, 0.16, swNear);`
+  vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC) * mix(1.0, 0.16, swNear);`
       );
     }
   };
@@ -496,11 +521,11 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
     U.tSun.value = r.sun.texture;
     U.tForm.value = r.form.texture;
     U.uMap.value.copy(r.map);
-    U.tHard.value = c.hard.texture;
+    U.tHard.value = CROWN.value = c.hard.texture;
     U.tPine.value = c.pine.texture;
     U.tGround.value = X.tex.ground;
     paint = X.pass(photo.PAINT, U);
-    over = [...buildings(), roads(), trees()].filter(Boolean); // (yards and shadows first, roads over them)
+    over = [...buildings(), strips('road', ROAD, LAY), strips('stream', STREAM, WET), trees()].filter(Boolean); // (yards and shadows first)
     makeLevels();
     lastX = 1e9;
   }

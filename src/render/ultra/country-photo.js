@@ -40,8 +40,9 @@ void main() { best = 0.0; id = 0.0; vec2 u = vUv;
 #ifdef PINE
   dome(u, 186.0, 0.93, 0.0); dome(u, 251.0, 0.7, 41.0);
 #else
-  dome(u, 83.0, 0.62, 0.0); dome(u, 121.0, 0.75, 41.0); dome(u, 187.0, 0.8, 87.0);
+  dome(u, 83.0, 0.62, 0.0); dome(u, 121.0, 0.8, 41.0); dome(u, 187.0, 0.92, 87.0);
 #endif
+  float up = best; best = 0.0; float who = id; dome(u, 293.0, 0.95, 19.0); best = min(best, 1.6) + 1.2 + 1.5 * fbm(u, 97.0, 3); if (up > best) { best = up; id = who; } // (saplings fill the gaps: a summer wood is closed)
   vec3 s = cells(u, 470.0, 0.95), l = cells(u + 0.37, 1100.0, 0.95); // sprays of leaves on the crowns
   if (best > 0.0) best += 0.85 * (1.0 - smoothstep(0.0, 0.8, s.x)) + 0.4 * (1.0 - smoothstep(0.0, 0.8, l.x));
   gl_FragColor = vec4(best, id, 0.0, 1.0); }`;
@@ -140,10 +141,11 @@ vec3 fieldLook(Plot P, vec2 p, float hollow) {
     col = mix(vec3(0.036, 0.066, 0.017), vec3(0.06, 0.088, 0.024), r) * (0.9 + 0.2 * b); col *= 1.0 + 0.13 * sin(v / 6.1 * 6.2832) * fine(6.0); col = mix(col, vec3(0.16, 0.12, 0.075), 0.5 * smoothstep(0.7, 0.9, nz(p, 45.0))); col = mix(col, pale, cover(abs(rim - 4.0), 3.0));
   } else if (kind < 0.875) { // stubble
     col = mix(vec3(0.21, 0.175, 0.095), vec3(0.15, 0.14, 0.07), b); col *= 1.0 + 0.08 * sin(v / 9.5 * 6.2832) * fine(9.0);
-  } else if (kind < 0.915) { // ploughed, red-brown clay
-    col = mix(vec3(0.15, 0.085, 0.05), vec3(0.105, 0.068, 0.044), a) * (0.85 + 0.3 * b); col *= 1.0 + 0.1 * sin(v / 7.3 * 6.2832) * fine(7.0);
+  } else if (kind < 0.9) { // ploughed, red-brown clay
+    col = mix(vec3(0.125, 0.077, 0.049), vec3(0.092, 0.064, 0.044), a) * (0.85 + 0.3 * b); col *= 1.0 + 0.1 * sin(v / 7.3 * 6.2832) * fine(7.0);
   } else { // gone to brush
-    float s = smoothstep(0.42, 0.6, nz(p, 9.0)) * fine(14.0); col = mix(mix(lush, pale, 0.5 + 0.5 * b), vec3(0.035, 0.05, 0.02), max(s, 0.4 * (1.0 - fine(14.0))) * 0.8); }
+    vec4 t = textureLod(tHard, p.yx / 700.0 + 0.3, max(log2(uPix * 2.9), 0.0)); float s = smoothstep(0.3, 0.55, t.a) * smoothstep(0.3, 0.65, nz(p, 34.0) + 0.35 * (t.b - 0.5)); // bushes, cedars
+    col = mix(mix(lush, pale, 0.4 + 0.6 * b) * (0.8 + 0.3 * c), vec3(0.04, 0.058, 0.024) * (0.45 + 1.1 * t.r + 0.3 * t.b), max(s * fine(10.0), 0.35 * (1.0 - fine(10.0)))); }
   if (kind < 0.8) { float g = cover(abs(abs(sd.x - 7.0 - 3.0 * b) - 0.85), 0.42) * step(0.45, r2); col = mix(col, vec3(0.19, 0.15, 0.1), g * 0.55); } // the track along one side: two ruts
   return col * (0.93 + 0.14 * c); }
 
@@ -183,6 +185,7 @@ void woodsLook(vec2 p, Plot P, vec4 form, float steep, out vec3 col, out vec4 to
   float gully = abs(nz(p + 500.0, 75.0) - 0.5) * 2.0; col *= 1.0 - 0.34 * smoothstep(0.1, 0.4, steep) * (1.0 - smoothstep(0.0, 0.34, gully)); // the runs that water cuts into a slope
   float young = step(hs(P.id + ivec2(71, 9)), 0.06) * (1.0 - smoothstep(0.16, 0.24, steep)); // felled some years ago: young trees
   col = mix(col, vec3(0.066, 0.092, 0.032), young * 0.5); top.rg = mix(top.rg, vec2(0.6, 0.88), young * 0.45);
+  col *= vec3(0.76, 0.87, 0.8); // as the single treetops look that stand nearer by (forest.js)
   col *= 1.0 + 0.2 * (nz(p.yx + 40.0, max(uPix * 2.5, 6.0)) - 0.5) * mean; } // (from far, crowns still leave a grain)
 
 void main() {
@@ -215,16 +218,24 @@ void main() {
   }
   if (own.a > 0.01) { // laid out by hand: the world's own colour
     vec3 c = own.rgb / own.a; c *= c; float g = swGreen(c), a = nz(p, 90.0), b = nz(p, 13.0); vec3 m = swNatural(c, g, clamp(0.2 + 0.7 * a, 0.0, 1.0)); float red = smoothstep(1.5, 3.0, c.r / max(c.g, 0.01));
-    m = mix(m, mix(vec3(0.165, 0.082, 0.048), vec3(0.225, 0.135, 0.085), nz(p, 22.0)) * (0.75 + 0.5 * nz(p.yx, 6.0)), red); // red clay, graded and washed
+    float worn = nz(p, 19.0) * 0.6 + nz(p.yx, 7.0) * 0.4; red = smoothstep(0.42, 0.62, red * 0.8 + 0.75 * (worn - 0.5)); // (grass creeps in from the sides)
+    if (c.r > c.g) m = mix(mix(vec3(0.07, 0.085, 0.034), vec3(0.12, 0.105, 0.055), worn), m, 0.2);
+    m = mix(m, mix(vec3(0.155, 0.085, 0.052), vec3(0.23, 0.155, 0.105), nz(p, 30.0)) * (0.7 + 0.6 * worn) * (1.0 + 0.18 * cover(abs(fract(nz(p, 70.0) * 5.0) - 0.5) * 14.0, 1.2)), red); // red clay, graded and washed, with tracks
     vec2 z = P.hi - P.lo; float v = z.x > z.y ? P.q.y : P.q.x, t = dot(m, vec3(0.333)); m *= 1.0 - 0.28 * smoothstep(0.07, 0.13, t) * (1.0 - red);
     m *= 1.0 + 0.09 * clamp(2.5 * sin(v / 9.0 * 3.1416), -1.0, 1.0) * fine(10.0) * g * smoothstep(0.035, 0.07, t) * step(0.35, hs(P.id + 9)); // mown in swaths
     m = mix(m, m * vec3(0.7, 0.8, 0.72), smoothstep(0.55, 0.85, nz(p, 8.0)) * 0.45 * g * fine(12.0));
-    col = mix(col, m * (0.8 + 0.28 * b + 0.12 * nz(p, 3.5)), smoothstep(0.0, 0.5, own.a)); sun = mix(sun, 1.0, own.a); }
+    col = mix(col, m * (0.8 + 0.28 * b + 0.12 * nz(p, 3.5)), smoothstep(0.0, 0.5, own.a)); sun = mix(sun, 1.0, own.a);
+    vec4 u = textureLod(tHard, p / 760.0 + 0.6, max(log2(uPix * 2.7), 0.0)); // the world has a wood's floor here, but no wood: young growth
+    float bush = (1.0 - smoothstep(0.12, 0.2, dot(c, vec3(0.25, 0.65, 0.1)))) * smoothstep(0.0, 0.5, own.a) * (1.0 - red) * mix(0.75, smoothstep(0.12, 0.3, u.a), fine(8.0));
+    col = mix(col, wood * (0.85 + 0.3 * u.b), bush); sun = mix(sun, min(1.0, u.r * 1.35), bush); sky *= mix(1.0, u.g, bush); }
   // the ground beside a wood: the trees' shadow, and less sky
   float slope = uSun.y / max(length(uSun.xz), 0.05); vec2 away = normalize(uSun.xz + 1e-5); float wk = smoothstep(0.36, 0.44, L.x + 0.26 * (top.a - 0.45) * fine(9.0)), shut = 0.0, lng = min(17.0 / slope, 60.0);
   if (uPix < 10.0 && wk < 1.0) { for (int i = 1; i <= 6; i++) { float t = lng * float(i) / 6.0; vec2 q = p + away * t; float c = texture2D(tLand, (q + wob) * uAt.xy + uAt.zw).r, h = smoothstep(0.32, 0.5, c) * (11.0 + 6.0 * textureLod(tHard, q / ${TILE.toFixed(1)}, max(log2(uPix * 2.0), 0.0)).a); shut = max(shut, smoothstep(-1.5, 1.5, h - slope * t)); }
     sun *= 1.0 - 0.9 * shut * fine(max(lng, 4.0) * 1.6); }
   sky *= 1.0 - 0.45 * smoothstep(0.1, 0.4, L.x) * (1.0 - wk);
+  if (uPix < 10.0 && wk < 1.0) { // a narrow gap in the woods, along a road or a stream: overgrown, and seldom in the sun
+    vec4 near = vec4(texture2D(tLand, (p + vec2(30.0, 0.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p - vec2(30.0, 0.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p + vec2(0.0, 30.0)) * uAt.xy + uAt.zw).r, texture2D(tLand, (p - vec2(0.0, 30.0)) * uAt.xy + uAt.zw).r);
+    float k = max(min(near.x, near.y), min(near.z, near.w)); k = smoothstep(0.35, 0.65, k) * (1.0 - wet); col = mix(col, wood * 1.15, 0.6 * k * (1.0 - smoothstep(0.1, 0.4, built))); sun *= 1.0 - 0.45 * k; sky *= 1.0 - 0.25 * k; }
   // the woods
   col = mix(col, wood, wk); sun = mix(sun, top.r, wk); sky = mix(sky, top.g, wk);
   float ndl = max(dot(n, uSun), 0.0); ndl = mix(ndl, mix(uSun.y, ndl, 0.8), wk);
