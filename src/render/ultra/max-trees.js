@@ -559,10 +559,10 @@ float swShade2() {
       diffuseColor.rgb = c * (0.45 + 0.75 * h); diffuseColor.a = vFade; if (vFade < 0.12) discard;
     } }`;
   const uniforms = (reach, near) => ({
-    tLeaf: { value: X.maxTex.leaves },
-    tLeafN: { value: X.maxTex.leavesN },
-    tBark: { value: X.maxTex.bark },
-    tBarkN: { value: X.maxTex.barkN },
+    tLeaf: X.maxSlot('leaves'),
+    tLeafN: X.maxSlot('leavesN'),
+    tBark: X.maxSlot('bark'),
+    tBarkN: X.maxSlot('barkN'),
     uTime: X.SHARED.uTime,
     uCamP: cam,
     uReach: { value: reach },

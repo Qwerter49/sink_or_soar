@@ -94,7 +94,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     base = mix(base, mix(swLeafy(vColor * min(uWoodsK, 0.13 / max(l, 0.001)) * (0.84 + 0.32 * swSoft(vGPos.xz / 88.0)), t, vGPos.xz), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
     swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.75, -t.g * 0.6) * (1.0 - nearK), woods);
   }
-  ${X.max ? 'swMeadow(vGPos, gn, vColor, swNatural(vColor, 1.0, dry) * (0.82 + 0.36 * mid), green, woods, smoothstep(0.68, 0.5, gn.y) * (1.0 - 0.8 * woods), gd, base, swTilt);' : ''}
+  ${X.max ? 'swMeadow(vGPos, gn, vColor, swNatural(vColor, green, dry) * (0.82 + 0.36 * mid), max(green, swStraw(vColor)), woods, smoothstep(0.68, 0.5, gn.y) * (1.0 - 0.8 * woods), gd, base, swTilt);' : ''}
   diffuseColor.rgb = base;`
           )
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * swTilt);');
@@ -213,6 +213,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
   function kindOf(m, o) {
     if (m.vertexColors && m.side === THREE.DoubleSide && !o.isInstancedMesh) return X.max ? X.maxLand(o) : 'land';
     if (X.max && m.vertexColors && m.flatShading) return 'rock'; // (the boulders under the cliff)
+    if (X.max && m.map && m.side === THREE.DoubleSide && !m.alphaTest && !m.transparent) return 'cloth'; // (the windsock)
     if (m.transparent) return m.map && !m.alphaTest ? 'mown' : null;
     const c = m.color;
     return !m.map && !m.vertexColors && !o.isInstancedMesh && c.b > c.r * 1.35 && c.b < 0.12 ? (X.max ? 'pane' : 'glass') : 'wall'; // (dark blue: the windows of the buildings)
@@ -221,6 +222,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     const g = E.worldGroup;
     if (!g) return;
     X.dress(g, kindOf, worn);
+    if (X.max) X.maxMarkers(worn);
     count = g.children.length;
   }
   let count = 0;

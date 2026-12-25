@@ -108,8 +108,8 @@
     color: () => `
   vec3 swLean = vec3(0.0);
   { vec3 n = normalize(vMN) * (gl_FrontFacing ? 1.0 : -1.0); float mid = swSoft(vMW.xz / 43.0), dry = clamp(0.62 * mid + 0.5 * swSoft(vMW.xz / 290.0 + 9.0) - 0.18, 0.0, 1.0);
-    float green = swGreen(vColor) * smoothstep(0.45, 0.75, n.y), steep = smoothstep(0.66, 0.46, n.y + 0.12 * (swVn(vMW.xz / 1.7) - 0.5));
-    swMeadow(vMW, n, vColor, swNatural(vColor, 1.0, dry) * (0.82 + 0.36 * mid), green, 0.0, steep, length(vMW - cameraPosition), diffuseColor.rgb, swLean); }`,
+    float g = swGreen(vColor), green = max(g, swStraw(vColor)) * smoothstep(0.45, 0.75, n.y), steep = smoothstep(0.66, 0.46, n.y + 0.12 * (swVn(vMW.xz / 1.7) - 0.5));
+    swMeadow(vMW, n, vColor, swNatural(vColor, g, dry) * (0.82 + 0.36 * mid), green, 0.0, steep, length(vMW - cameraPosition), diffuseColor.rgb, swLean); }`,
     normal: '  normal = normalize(normal + mat3(viewMatrix) * swLean);'
   };
   const MOWN = {
@@ -169,7 +169,7 @@ void swBuilt(int look, vec3 p, vec3 n, vec4 f, bool house, inout vec3 c, inout f
     vec4 a = texture2D(m_scree, p.xz / 0.55); float jag = 0.35 * swVn(p.xz * 5.0) + 0.12 * swVn(p.xz * 17.0), crack = swLine(swCrack(swVn(p.xz * 0.43 + jag * 0.5), px), 0.022, px) * smoothstep(0.45, 0.6, swVn(p.xz * 0.05 + 3.0)), hair = swLine(swCrack(swVn(p.xz * 1.1 + jag), px), 0.003, px) * smoothstep(0.55, 0.7, swVn(p.xz * 0.19));
     c = vec3(0.086, 0.086, 0.088) * (0.84 + 0.28 * a.b * mix(1.0, a.r * 2.0, near)) * (0.72 + 0.5 * broad) * (0.85 + 0.3 * mottle); c = mix(c, vec3(0.018), 0.8 * crack); c *= 1.0 - 0.6 * hair * near; h = 0.006 * a.r * near - 0.006 * hair; rough = 0.93 - 0.25 * crack;
   } else if (look == 8) {
-    vec4 a = texture2D(m_scree, p.xz / 2.3); c = mix(c * 0.6, vec3(0.21, 0.175, 0.125), 0.5) * (0.45 + 0.8 * a.b) * (0.4 + 0.7 * a.g) * (0.75 + 0.5 * broad); h = 0.012 * a.r * near; rough = 1.0;
+    vec4 a = texture2D(m_scree, p.xz / 2.3); c = mix(min(c, vec3(0.34)) * 0.6, vec3(0.21, 0.175, 0.125), 0.5) * (0.45 + 0.8 * a.b) * (0.4 + 0.7 * a.g) * (0.75 + 0.5 * broad); h = 0.012 * a.r * near; rough = 1.0;
   } else if (look == 9 || look == 10) { // the ramp: slabs of concrete laid on the hill, weathered
     vec4 a = texture2D(m_scree, p.xz / 0.7), big = texture2D(tGround, p.xz / 7.0); vec2 slab = vec2(2.83, 3.4), s = (fract(p.xz / slab) - 0.5) * slab, e = slab * 0.5 - abs(s); float id = swH1(floor(p.xz / slab));
     float joint = max(swLine(e.x, 0.011, px), swLine(e.y, 0.011, px)), edge = min(e.x, e.y), run = swVn(vec2(p.x * 2.1, p.z * 0.16)) * 0.6 + 0.4 * swVn(vec2(p.x * 7.0, p.z * 0.5));
@@ -222,9 +222,37 @@ void swBuilt(int look, vec3 p, vec3 n, vec4 f, bool house, inout vec3 c, inout f
     for (let i = 0; i < n.count; i += Math.max(1, n.count >> 9), k++) up += Math.abs(n.getY(i));
     return up / k < 0.55 ? 'cliff' : 'land';
   };
+  // The wind markers at the launch (render/streamer.js) belong to no world: cloth and metal for them too
+  let ribbon = null;
+  X.maxMarkers = worn => {
+    if (typeof streamers === 'undefined') return;
+    const swap = (o, m) => {
+      worn.push([o, o.material, o.castShadow]);
+      o.material = m;
+    };
+    X.dress(sockGrp, m => (m.map ? 'cloth' : 'metal'), worn);
+    for (const s of streamers) {
+      X.dress(s.g, () => 'metal', worn);
+      const band = s.g.children[1],
+        at = band.geometry;
+      if (!at.attributes.normal)
+        at.setAttribute(
+          'normal',
+          new THREE.BufferAttribute(
+            new Float32Array(at.attributes.position.count * 3).map((v, i) => (i % 3 === 1 ? 1 : 0)),
+            3
+          )
+        );
+      if (band.material.swUltra) continue;
+      ribbon =
+        ribbon || new THREE.MeshLambertMaterial({ color: new THREE.Color(0.75, 0.09, 0.012), side: THREE.DoubleSide, flatShading: true });
+      swap(band, X.surface(ribbon, 'cloth'));
+    }
+  };
   X.maxSurface = (kind, src, sh) => {
     const K = { land: LAND, cliff: LAND, rock: LAND, mown: MOWN, wall: WALL, pane: WALL }[kind];
-    if (!K || (K === WALL && src.map)) return null;
+    const lot = src.map && src.polygonOffset; // (a gravel lot: the world gave it a picture)
+    if (!K || (K === WALL && src.map && !lot)) return null;
     let look = 0,
       house = false;
     if (K !== MOWN) Object.assign(sh.uniforms, X.maxGround.uniforms());
@@ -235,6 +263,7 @@ void swBuilt(int look, vec3 p, vec3 n, vec4 f, bool house, inout vec3 c, inout f
       if (src.vertexColors) sh.defines = Object.assign(sh.defines || {}, { SW_LOOKS: '' });
       look = kind === 'pane' ? 15 : src.vertexColors ? -1 : white ? 1 : lookOf(c.r, c.g, c.b);
       if (look === 9 && !src.polygonOffset) look = 6;
+      if (lot) look = 8;
       house = !!src.vertexColors || white;
       sh.uniforms.uRamp = { value: new THREE.Vector4(R.zTop, R.zEnd, R.wB, R.wF) };
     }

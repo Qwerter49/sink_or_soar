@@ -1,7 +1,8 @@
 /* Max graphics: pictures of leaves and bark for the trees near you.
    Every leaf is a small bent shape of its own. A spray (a twig with its leaves) is modelled from them, and the graphics chip photographs it once,
    from the front, at start-up. So leaves overlap, turn and shade each other in the picture as they do on a tree, and nothing is downloaded.
-   SW.ultra.maxTex (made by X.maxLeaves(), given back by X.maxLeavesFree()):
+   SW.ultra.maxTex (made by X.maxPictures(true), given back by X.maxPictures(false); X.maxSlot(name) is the uniform that always holds the present
+   one, so a material goes on working after the pictures were given back and made again):
      leaves   4 x 2 pictures (CELLS below): rgb colour against the tree's own green, a cut-out
      leavesN  the same places: rg which way the leaf there faces (0.5 = toward you), b how much light reaches it between the others
      bark     r oak bark's height, g pine bark's, b lichen, a stains
@@ -22,7 +23,17 @@
     BARK = 1024; // px
   // Which picture is where (max-trees.js asks for them by name). spray: a twig from the bottom middle up. clump: the outside of a crown, all over.
   X.CELLS = { oak: 0, oakClump: 1, ash: 2, ashClump: 3, pine: 4, pineClump: 5, bush: 6, fern: 7 };
-  X.maxTex = X.maxTex || {};
+  X.maxTex = {};
+  const slots = {};
+  X.maxSlot = name => (slots[name] = slots[name] || { value: X.maxTex[name] || null });
+  // Notes new pictures by name, or that they are gone: { name: texture or null }
+  X.maxPut = list => {
+    for (const [name, t] of Object.entries(list)) {
+      if (t) X.maxTex[name] = t;
+      else delete X.maxTex[name];
+      X.maxSlot(name).value = t;
+    }
+  };
 
   /* ---------- Modelling ---------- */
   // A picture is -1..1 each way; z comes toward you.
@@ -423,18 +434,26 @@ void main() {
         grow(M, makeRand(300 + i * 7));
       })
     });
-    [T.leaves, T.leavesN] = pictures.map(t => t.texture);
     targets.push(...pictures);
     const bark = X.bake(BARK, BARK_F),
       slopes = X.bake(BARK, BARK_N, { t: { value: bark.texture } });
     targets.push(bark, slopes);
-    T.bark = bark.texture;
-    T.barkN = slopes.texture;
+    X.maxPut({ leaves: pictures[0].texture, leavesN: pictures[1].texture, bark: bark.texture, barkN: slopes.texture });
     return T;
   };
-  X.maxLeavesFree = () => {
+  const free = () => {
     for (const t of targets) t.dispose();
     targets.length = 0;
-    for (const k of ['leaves', 'leavesN', 'bark', 'barkN']) delete X.maxTex[k];
+    X.maxPut({ leaves: null, leavesN: null, bark: null, barkN: null });
+  };
+  // All of Max's pictures, about 250 MB on the graphics card: made when Max is switched on, given back when it is left
+  X.maxPictures = on => {
+    if (on) {
+      X.maxLeaves();
+      X.maxGround.make();
+    } else {
+      free();
+      X.maxGround.free();
+    }
   };
 })();

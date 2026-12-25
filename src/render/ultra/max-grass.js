@@ -157,7 +157,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
     transformed += vec3(o.x + wind.x * 0.3 * tall, tall + 0.004 * r - (t < 2.5 ? 0.15 * length(o) : 0.0), o.y + wind.y * 0.3 * tall);
   }
   float mid = swSoft(foot.xz / 43.0), dry = clamp(0.62 * mid + 0.5 * swSoft(foot.xz / 290.0 + 9.0) - 0.18, 0.0, 1.0);
-  vec3 tone = swNatural(tint, 1.0, clamp(dry + 0.28 * (r - 0.5) + 0.22 * (tuft - 0.5), 0.0, 1.0)) * (0.82 + 0.36 * mid) * (0.86 + 0.42 * fract(r * 13.7));
+  vec3 tone = swNatural(tint, swGreen(tint), clamp(dry + 0.28 * (r - 0.5) + 0.22 * (tuft - 0.5), 0.0, 1.0)) * (0.82 + 0.36 * mid) * (0.86 + 0.42 * fract(r * 13.7));
   float along = min(t, 1.0);
   tone *= mix(vec3(1.0), vec3(1.16, 1.06, 0.8), along * along); // tips turn a little yellow
   if (kind == 1.0) tone = mix(tone, vec3(0.3, 0.235, 0.13) * (0.7 + 0.5 * fract(r * 7.3)), smoothstep(0.25, 0.8, t));
@@ -265,7 +265,10 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
     };
   function green(c) {
     const s = SW.util.smooth;
-    return s(0.08, 0.42, (c[1] - c[0]) / Math.max(c[1], 0.001)) * s(0, 0.3, (c[1] - c[2]) / Math.max(c[1], 0.001));
+    // (as swGreen in surface.js and swStraw in max-ground.js)
+    const fresh = s(0.08, 0.42, (c[1] - c[0]) / Math.max(c[1], 0.001)) * s(0, 0.3, (c[1] - c[2]) / Math.max(c[1], 0.001)),
+      straw = s(0.42, 0.6, 1 - c[2] / Math.max(Math.min(c[0], c[1]), 0.001)) * (1 - s(1.12, 1.3, c[0] / Math.max(c[1], 0.001)));
+    return Math.max(fresh, straw);
   }
   function makeTile(R, i, j) {
     const s = R.tile,

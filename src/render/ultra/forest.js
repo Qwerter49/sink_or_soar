@@ -648,10 +648,14 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
       if (on) {
         hookShadows();
         X.makeTextures();
+        if (X.max) X.maxPictures(true);
         looks();
         if (E.world) build();
       } else if (group) group.visible = false;
-      if (!on) X.maxTrees.hide();
+      if (!on) {
+        X.maxTrees.hide();
+        X.maxPictures(false);
+      }
       if (SW.canopyStyle) SW.canopyStyle();
     },
     world() {

@@ -155,7 +155,8 @@ void main() { vec2 u = vUv; float earth = fbmp(u, vec2(12.0), 7), top = 0.2 + 0.
   vec2 b = vec2(texture2D(t2, vUv + vec2(e, 0)).r - texture2D(t2, vUv - vec2(e, 0)).r, texture2D(t2, vUv + vec2(0, e)).r - texture2D(t2, vUv - vec2(0, e)).r);
   gl_FragColor = clamp(vec4(a * 9.0, b * 5.0) * 0.5 + 0.5, 0.0, 1.0); }`;
 
-  const targets = [];
+  const targets = [],
+    NAMES = ['turf', 'turfN', 'litter', 'litterN', 'rock', 'rockN', 'scree'];
   function make() {
     const T = X.maxTex;
     if (T.turf) return T;
@@ -169,22 +170,25 @@ void main() { vec2 u = vUv; float earth = fbmp(u, vec2(12.0), 7), top = 0.2 + 0.
     rh.dispose();
     sh.dispose();
     targets.push(...turf, ...litter, rock, scree, rockN);
-    [T.turf, T.turfN] = turf.map(t => t.texture);
-    [T.litter, T.litterN] = litter.map(t => t.texture);
-    T.rock = rock.texture;
-    T.rockN = rockN.texture;
-    T.scree = scree.texture;
+    X.maxPut({
+      turf: turf[0].texture,
+      turfN: turf[1].texture,
+      litter: litter[0].texture,
+      litterN: litter[1].texture,
+      rock: rock.texture,
+      rockN: rockN.texture,
+      scree: scree.texture
+    });
     return T;
   }
   function free() {
     for (const t of targets) t.dispose();
     targets.length = 0;
-    for (const k of ['turf', 'turfN', 'litter', 'litterN', 'rock', 'rockN', 'scree']) delete X.maxTex[k];
+    for (const k of NAMES) X.maxPut({ [k]: null });
   }
   const uniforms = () => {
-    const T = make(),
-      U = {};
-    for (const k of ['turf', 'turfN', 'litter', 'litterN', 'rock', 'rockN', 'scree']) U['m_' + k] = { value: T[k] };
+    const U = {};
+    for (const k of NAMES) U['m_' + k] = X.maxSlot(k);
     return U;
   };
 
@@ -227,6 +231,8 @@ vec3 swStone(vec3 p, vec3 n, vec3 own, float far, vec3 v, out vec3 tilt, out flo
   const MEADOW_GLSL =
     STONE_GLSL +
     `
+// Hay and dry grass: yellow, not green, but no bare ground either (that is grey or brown)
+float swStraw(vec3 c) { return smoothstep(0.42, 0.6, 1.0 - c.b / max(min(c.r, c.g), 0.001)) * smoothstep(1.3, 1.12, c.r / max(c.g, 0.001)); }
 uniform sampler2D m_turf; uniform sampler2D m_turfN; uniform sampler2D m_litter; uniform sampler2D m_litterN; uniform sampler2D m_scree;
 // A tiling picture without its grid: two pieces of it from elsewhere, changing over by the noise k
 vec4 swMix(sampler2D t, vec2 u, vec2 dx, vec2 dy, float k) { float l = k * 7.0, i = floor(l), f = fract(l);
@@ -235,11 +241,12 @@ void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, f
   float near = 1.0 - smoothstep(${(NEAR_GROUND * 0.35).toFixed(1)}, ${NEAR_GROUND.toFixed(1)}, far);
   steep *= 1.0 - smoothstep(320.0, 460.0, far); // (farther off the ground's own shader does it)
   if (steep > 0.0) { vec3 t; float l; vec3 c = swStone(p, n, own, far, normalize(cameraPosition - p), t, l); base = mix(base, c, steep); tilt = mix(tilt, t, steep); }
-  if (green < 1.0) { float l = dot(own, vec3(0.3, 0.6, 0.1)); base = mix(base, mix(vec3(0.2, 0.158, 0.11), vec3(0.17) * own / max(l, 0.001), 0.6) * (0.5 + 1.1 * min(l * 2.4, 0.8)), (1.0 - green) * (1.0 - steep) * (1.0 - woods) * (1.0 - smoothstep(180.0, 420.0, far))); } // (bare ground from afar: the mean of its near picture)
+  if (green < 1.0) { float l = dot(own, vec3(0.3, 0.6, 0.1)); base = mix(base, mix(vec3(0.165, 0.132, 0.094), vec3(0.145) * own / max(l, 0.001), 0.6) * (0.5 + 1.1 * min(l * 2.4, 0.8)), (1.0 - green) * (1.0 - steep) * (1.0 - woods) * (1.0 - smoothstep(180.0, 420.0, far))); } // (bare ground from afar: the mean of its near picture)
   near *= 1.0 - steep; if (near <= 0.0) return;
   float k = swVn(p.xz / 1.9), wood = smoothstep(0.35, 0.65, woods + 0.3 * (swVn(p.xz / 2.3) - 0.5)), bare = 1.0 - green; vec3 c = vec3(0.0), t = vec3(0.0); vec2 dx = dFdx(p.xz), dy = dFdy(p.xz);
   float h = 0.5;
-  bare = smoothstep(0.5, 0.75, bare + 0.35 * (swVn(p.xz / 1.3) - 0.5)); wood *= 1.0 - bare;
+  bare = smoothstep(0.5, 0.75, bare + 0.35 * (swVn(p.xz / 1.3) - 0.5));
+  float blown = bare * smoothstep(0.5, 0.72, 0.7 * swSoft(p.xz / 6.0) + 0.45 * swVn(p.xz / 1.1)) * 0.85; bare -= blown; wood = max(wood, blown); // dead leaves gather in the hollows wood *= 1.0 - bare;
   float grass = 1.0 - max(bare, wood);
   if (grass > 0.01) { vec2 u = p.xz / ${TURF.toFixed(2)}; dx /= ${TURF.toFixed(2)}; dy /= ${TURF.toFixed(2)};
     vec4 a = swMix(m_turf, u, dx, dy, k); vec3 s = swMix(m_turfN, u, dx, dy, k).rgb; dx *= ${TURF.toFixed(2)}; dy *= ${TURF.toFixed(2)};
@@ -249,7 +256,7 @@ void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, f
     c += wood * a.rgb * (0.62 + 0.5 * swSoft(p.xz / 5.0)); t += wood * vec3(s.x * 2.0 - 1.0, 0.0, 1.0 - s.y * 2.0) * 0.8; }
   if (bare > 0.01) { vec2 u = p.xz / ${SCREE.toFixed(2)}; vec2 ex = dx / ${SCREE.toFixed(2)}, ey = dy / ${SCREE.toFixed(2)};
     vec4 a = swMix(m_scree, u, ex, ey, k); vec2 s = swMix(m_rockN, u, ex, ey, k).ba * 2.0 - 1.0; float l = dot(own, vec3(0.3, 0.6, 0.1));
-    vec3 own_ = mix(vec3(1.0), own / max(l, 0.001), 0.65) , stone = mix(vec3(0.3, 0.245, 0.17), vec3(0.24, 0.225, 0.2), a.b) * (0.5 + 0.8 * a.b) * mix(own_, vec3(1.0), 0.5), earth = vec3(0.13, 0.108, 0.08) * (0.5 + a.b) * own_;
+    vec3 own_ = 0.85 * mix(vec3(1.0), own / max(l, 0.001), 0.65) , stone = mix(vec3(0.3, 0.245, 0.17), vec3(0.24, 0.225, 0.2), a.b) * (0.5 + 0.8 * a.b) * mix(own_, vec3(1.0), 0.5), earth = vec3(0.13, 0.108, 0.08) * (0.5 + a.b) * own_;
     c += bare * mix(stone, earth, a.a) * (0.25 + 0.85 * a.g) * (0.55 + 1.1 * min(l * 2.4, 0.8)); t += bare * vec3(-s.x, 0.0, -s.y) * 0.9; }
   base = mix(base, c, near); tilt = mix(tilt, t, near); }
 `;
