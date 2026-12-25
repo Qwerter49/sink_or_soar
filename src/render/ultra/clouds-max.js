@@ -264,7 +264,7 @@ void main() {
         float go = max(ds * 1.4, strip);
         if (dd < 0.0) go = max(go, min(-dd * 0.4, 60.0) * k);
         if (!lo) go = max(go, (textureLod(tFree, q, 0.0).r - 2.2) * CELL / max(length(d.xz), 0.02));
-        else if (textureLod(tLow, q, 0.0).r < 0.001) go = max(go, 40.0);
+        else if (textureLod(tLow, q, 0.0).r < 0.001) go = max(go, 60.0); // (no low cloud is narrower)
         go *= 0.8 + 0.2 * fract(noise * 13.7 + float(i) * 0.61803399); // (uneven strides: even ones would draw contour lines on the billows)
         t += go; went = go;
       }
