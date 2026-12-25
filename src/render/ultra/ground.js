@@ -92,8 +92,8 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     vec3 r = mix(base, dot(base, vec3(0.333)) * vec3(1.06, 1.0, 0.9), 0.4) * (0.3 + 1.5 * h);
     base = mix(base, r, steep); swTilt -= (a.yzw * 1.5 * n3 + b.yzw * n2) * stone;
   }
-  if (woods > 0.01) { // far woods: treetops, and under them close by the shade of the forest floor
-    vec4 t = swTops(vGPos.xz, swPx, swPy); float l = dot(vColor, vec3(0.25, 0.65, 0.1)), nearK = 1.0 - smoothstep(450.0, 640.0, gd);
+  if (woods > 0.01) { // far woods: treetops (Max: from the picture of the country, before nearK lets them in), and under them close by the shade of the forest floor
+    vec4 t = ${X.max ? 'vec4(0.0)' : 'swTops(vGPos.xz, swPx, swPy)'}; float l = dot(vColor, vec3(0.25, 0.65, 0.1)), nearK = 1.0 - smoothstep(450.0, 640.0, gd);
     base = mix(base, mix(swLeafy(vColor * min(uWoodsK, 0.13 / max(l, 0.001)) * (0.84 + 0.32 * swSoft(vGPos.xz / 88.0)), t, vGPos.xz), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
     swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.75, -t.g * 0.6) * (1.0 - nearK), woods);
   }

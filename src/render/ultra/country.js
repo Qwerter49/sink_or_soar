@@ -424,17 +424,26 @@ void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e
   const REACHES = LEVELS.map(l => l.pix * (l.n / 2 - BLOCK / 2 - 30)); // m from the camera that each level is good for
   // swPhoto(p, px, py): the picture at the place p (m); px, py: its change from pixel to pixel. swLit: its colour in the light of the day; v: toward
   // the eye. Looking away from the sun you see the sunny side of every crown, toward it the shady one; water mirrors the sky and glints.
-  const SHOW = `${Object.keys(SHOWN)
-    .filter(k => k.startsWith('tP'))
-    .map(k => `uniform sampler2D ${k};`)
-    .join(' ')} uniform vec2 uPAt; uniform vec4 uPMap;
+  const fixed = v => v.toFixed(1),
+    look = (k, { pix, n }) => `textureGrad(tP${k}, p / ${fixed(n * pix)}, px / ${fixed(n * pix)}, py / ${fixed(n * pix)})`;
+  const PICTURE = `${LEVELS.map((l, k) => `uniform sampler2D tP${k};`).join(' ')} uniform sampler2D tP${WHOLE}; uniform vec2 uPAt; uniform vec4 uPMap;
 vec4 swLevel(int k, vec2 p, vec2 px, vec2 py) {
-${LEVELS.map(({ pix, n }, k) => `  if (k == ${k}) return textureGrad(tP${k}, p / ${(n * pix).toFixed(1)}, px / ${(n * pix).toFixed(1)}, py / ${(n * pix).toFixed(1)});`).join('\n')}
+${LEVELS.map((l, k) => `  if (k == ${k}) return ${look(k, l)};`).join('\n')}
   return textureGrad(tP${WHOLE}, (p - uPMap.xy) / uPMap.zw, px / uPMap.zw, py / uPMap.zw); }
 vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
   vec2 e = abs(p - uPAt); float d = max(e.x, e.y), r = 1e9; int k = ${WHOLE};
-${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${r.toFixed(1)}) { k = ${k}; r = ${r.toFixed(1)}; }`).join('\n')}
+${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${fixed(r)}) { k = ${k}; r = ${fixed(r)}; }`).join('\n')}
   vec4 c = swLevel(k, p, px, py); float t = smoothstep(0.86, 1.0, d / r); if (t > 0.0) c = mix(c, swLevel(k + 1, p, px, py), t); return c; }
+`;
+  /* The same for the ground close by, from the two finest levels alone: a shader can read 16 textures at most, and that one has many of its own.
+     They reach to 3.9 km; the near grid is drawn with the far ground's material from farther off (nearGrid). */
+  const PICTURE_NEAR = `uniform sampler2D tP0; uniform sampler2D tP1; uniform vec2 uPAt;
+vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
+  vec2 e = p - uPAt; float t = smoothstep(0.86, 1.0, max(abs(e.x), abs(e.y)) / ${fixed(REACHES[0])}); vec4 c = vec4(0.0);
+  if (t < 1.0) c = ${look(0, LEVELS[0])}; if (t == 0.0) return c;
+  p = uPAt + clamp(e, -${fixed(REACHES[1])}, ${fixed(REACHES[1])}); return mix(c, ${look(1, LEVELS[1])}, t); }
+`;
+  const SHOW = `
 vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the part of it that is not the sun's
   float s = min(ph.a / 0.88, 1.0), wet = smoothstep(0.9, 0.98, ph.a), mu = dot(v, uSunD);
   s = pow(s, mix(1.28, 0.8, 0.5 + 0.5 * mu));
@@ -489,9 +498,9 @@ vec4 swAmong(vec3 at, vec3 n) {
   swSkyC += hemisphereLights[0].skyColor;
 #endif
 `;
-  const add = sh => {
+  const add = (sh, picture = PICTURE) => {
     Object.assign(sh.uniforms, SHOWN);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + SHOW);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + picture + SHOW);
   };
   // The rest of the shader (cloud shadows, contact shading) may ask three.js's own sums how much of the light is the sun's
   const SHARES = ` reflectedLight.directDiffuse = outgoingLight - swSh; reflectedLight.indirectDiffuse = swSh; reflectedLight.directSpecular = reflectedLight.indirectSpecular = vec3(0.0);`;
@@ -534,7 +543,7 @@ vec4 swAmong(vec3 at, vec3 n) {
     },
     // The ground closer by (ground.js; vGPos the place, gd its distance): the picture takes over between FROM[0] and FROM[1].
     nearGround(sh) {
-      add(sh);
+      add(sh, PICTURE_NEAR);
       sh.fragmentShader =
         `#define SW_COUNTRY ${FROM[1].toFixed(1)}\n` + // (ground.js draws nothing of its own past this distance)
         sh.fragmentShader.replace(
@@ -585,6 +594,8 @@ vec4 swAmong(vec3 at, vec3 n) {
   /* ---------- On and off ---------- */
   function stop() {
     if (!levels) return;
+    nearGrid(null);
+    grid = null;
     for (const l of levels) l.t.dispose();
     for (const o of over) {
       o.mesh.geometry.dispose();
@@ -618,8 +629,28 @@ vec4 swAmong(vec3 at, vec3 n) {
     paint = X.pass(photo.PAINT, U);
     over = [...buildings(), strips('road', ROAD, LAY), strips('stream', STREAM, WET), trees()].filter(Boolean); // (yards and shadows first)
     makeLevels();
+    findGrid();
     lastX = 1e9;
   }
+  /* The world's fixed grid of fine ground round launch and LZ (some 4 x 3 km). From more than FROM[1] m away all it shows is the picture, so it can
+     have the far ground's material then: cheaper, and good at any distance. */
+  let grid = null; // { mesh, box }
+  function findGrid() {
+    const { ground, near } = E.siteParts();
+    grid = ground && near && near.h ? { mesh: ground, box: new THREE.Box3() } : null;
+    if (!grid) return;
+    ground.geometry.computeBoundingBox();
+    grid.box.copy(ground.geometry.boundingBox).translate(ground.position);
+  }
+  function nearGrid(eye) {
+    if (!grid) return;
+    const now = grid.mesh.material,
+      a = X.groundMaterial(false),
+      b = X.groundMaterial(true),
+      want = eye && grid.box.distanceToPoint(eye) > FROM[1] + 20 ? b : a;
+    if (now !== want && (now === a || now === b)) grid.mesh.material = want;
+  }
+  const eye = new THREE.Vector3();
   X.parts.push({
     set(on) {
       if (on && X.max && E.world) start();
@@ -633,6 +664,7 @@ vec4 swAmong(vec3 at, vec3 n) {
       const p = E.camera.matrixWorld.elements;
       SHOWN.uPAt.value.set(p[12], p[14]);
       update(p[12], p[14]);
+      nearGrid(eye.set(p[12], p[13], p[14]));
     }
   });
 })();
