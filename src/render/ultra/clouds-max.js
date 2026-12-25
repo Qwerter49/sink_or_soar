@@ -203,7 +203,7 @@ void main() {
   bool sky = z > uFar * 0.98;
   if (dist < ${f(NEAR)}) { // close by: what lies behind it matters only near its edge
     if (max(max(zAt(px + ivec2(14, 0)), zAt(px - ivec2(14, 0))), max(zAt(px + ivec2(0, 14)), zAt(px - ivec2(0, 14)))) * stretch < ${f(NEAR)}) dist = 45.0;
-    else { sky = d.y > -0.004; dist = sky ? 1e6 : (uCam.y - 230.0) / -d.y; }
+    else { sky = d.y > -0.004; dist = sky ? 1e6 : max((uCam.y - 230.0) / -d.y, ${f(NEAR)}); } // (230 m: about the valley's floor; over the landing field you are lower than that)
   } else if (sky) dist = 1e6;
   // two numbers 0..1 for each pixel, spread evenly over its neighbours and over the next frames
   vec2 at4 = floor(gl_FragCoord.xy); float turn = floor(uFrame * 0.25);

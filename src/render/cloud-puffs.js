@@ -200,6 +200,10 @@ void main() {
     vZ = -mvPosition.z;
     vLook.x *= swClear(cameraPosition, mix(iPos.xyz, vWorld, 0.5));
     float under = swUnder(iPos.xyz, uSun); vLook.y *= 1.0 - 0.7 * under;
+    #ifdef MAX
+      // thin fog lies flat: from far above you look through less of it, and in the shadow of a cloud it is hardly there (it would only be a grey smear)
+      if (iShape.w > 1.5) vLook.x *= (1.0 - 0.6 * smoothstep(250.0, 1000.0, cameraPosition.y - iPos.y)) * (1.0 - 0.55 * under);
+    #endif
     vDim = 1.0 - 0.5 * under * smoothstep(uMap.w - 420.0, uMap.w - 60.0, iPos.y);
   #endif
   #include <logdepthbuf_vertex>

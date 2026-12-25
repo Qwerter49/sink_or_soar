@@ -249,6 +249,11 @@ vec4 swMix(sampler2D t, vec2 u, vec2 dx, vec2 dy, float k) { float l = k * 7.0, 
 float swSpeck(vec2 u) { return clamp(0.5 + 1.5 * (texture2D(m_patchy, u).r - textureLod(m_patchy, u, 6.0).r), 0.0, 1.0); }
 void swMeadow(vec3 p, vec3 n, vec3 own, vec3 grassy, float green, float woods, float steep, float far, inout vec3 base, inout vec3 tilt) {
   float near = 1.0 - smoothstep(${(NEAR_GROUND * 0.35).toFixed(1)}, ${NEAR_GROUND.toFixed(1)}, far);
+  // Grass past the reach of the near pictures is not one even green either: tufts, worn and lush patches, dry spots
+  float lawn = smoothstep(20.0, 75.0, far) * (1.0 - 0.7 * smoothstep(180.0, 460.0, far)) * green * (1.0 - woods) * (1.0 - steep);
+  if (lawn > 0.0) { mat2 turn = mat2(0.8, 0.6, -0.6, 0.8); vec2 q = turn * p.xz; float spot = texture2D(m_patchy, q / 74.0 + 0.4).r;
+    float v = 0.3 * swT(p.xz / 0.8) + 0.32 * swT(q / 2.6 + 3.0) + 0.38 * swT(p.zx / 9.0 + 7.0); base *= mix(1.0, 0.6 + 0.8 * v, lawn);
+    base = mix(base, base * vec3(1.3, 1.06, 0.78), lawn * smoothstep(0.5, 0.8, 0.6 * spot + 0.4 * v)); }
   steep *= 1.0 - smoothstep(320.0, 460.0, far); // (farther off the ground's own shader does it)
   if (steep > 0.0) { vec3 t; float l; vec3 c = swStone(p, n, own, far, normalize(cameraPosition - p), t, l); base = mix(base, c, steep); tilt = mix(tilt, t, steep); }
   // Bare ground does not stay bare: weeds, low brush and moss grow over it in patches, the more so where the world's own colour is not bright sand
