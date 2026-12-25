@@ -1,0 +1,211 @@
+/* Max graphics: the lens and the film. What Max does with the finished light of the scene, in the place of Ultra's last pass (post.js):
+
+     1. steady(): a finer and steadier picture. Every frame the scene is drawn with the camera moved by a part of a pixel (before(), JITTER),
+        and the frames before are kept: moved to where the same spot is now, and mixed with the new one. So an edge, a leaf or a far roof is
+        looked at in 8 x SAMPLES places instead of 4, and does not crawl or flicker as you fly.
+        Where a spot was: the world stands still, so its depth and the two cameras tell; whatever is in the box round the glider nearest to the
+        camera moves as that glider does. What the old picture says is held within the colours round the pixel in the new one, and is dropped
+        where the glider has just moved away, so nothing trails behind the wing.
+        The clouds, the wires and all else that is laid over the scene take no notice of the moved camera.
+     2. meter(): how bright the view is, and whether the sun shows, both followed slowly (a picture of one pixel, so the processor never waits).
+     3. develop(): exposure, veil and stars of the sun, the film's response, grain.
+
+   To change: KEEP (steadier against sharper in motion), SHARP, FILM (exposure, contrast, colour), SUN (the veil), GRAIN, VIGNETTE.
+   Uses: render/ultra/core.js, textures.js (pass, draw), post.js (X.view: depth and camera), render/glider-model.js (glider), modes/rivals.js, THREE.
+   Used by: render/ultra/post.js.
+*/
+(function () {
+  'use strict';
+  const X = SW.ultra,
+    E = SW.engine,
+    M4 = THREE.Matrix4,
+    V3 = THREE.Vector3;
+  const SAMPLES = 2, // a pixel, each frame (Ultra: 4)
+    JITTER = 8, // frames until the camera's small moves start again
+    KEEP = [0.94, 0.86], // the old picture's share: standing still, moving fast
+    CUT = { move: 15, turn: 0.86 }, // m, cos: a camera that moves or turns more than this between two frames has cut to another view
+    BOX = { mid: [0, -0.85, -0.6], half: [1.04, 2.3, 2.9] }, // the box round a glider: x in half spans, the others in m
+    SHARP = 0.32;
+  const f = (v, n = 4) => v.toFixed(n);
+
+  /* ---------- 1. Steady ---------- */
+  // Very bright light counts for less here, so that a glint does not make a jagged edge: values are kept as c / (1 + the largest / 4).
+  const PACK = `vec3 pack(vec3 c) { return c / (1.0 + 0.25 * max(c.r, max(c.g, c.b))); }
+vec3 unpack(vec3 c) { return c / max(1.0 - 0.25 * max(c.r, max(c.g, c.b)), 0.004); }
+`;
+  const STEADY = `uniform sampler2D tNow; uniform sampler2D tOld; uniform sampler2D tDepth; uniform float uFar; uniform vec2 uTan; uniform vec2 uPx;
+uniform vec2 uJit; uniform mat4 uWorld; uniform mat4 uCraft; uniform mat4 uBox; uniform float uFresh;
+${PACK}vec3 ycc(vec3 c) { return vec3(dot(c, vec3(0.25, 0.5, 0.25)), 0.5 * (c.r - c.b), dot(c, vec3(-0.25, 0.5, -0.25))); }
+vec3 rgb(vec3 y) { float t = y.x - y.z; return vec3(t + y.y, y.x + y.z, t - y.y); }
+vec4 old(vec2 u) { // a smooth curve through 4 x 4 pixels, in five looks: the old picture stays sharp although it is moved every frame
+  vec2 s = u / uPx, c = floor(s - 0.5) + 0.5, f = s - c;
+  vec2 a = f * (-0.5 + f * (1.0 - 0.5 * f)), b = 1.0 + f * f * (1.5 * f - 2.5), d = f * (0.5 + f * (2.0 - 1.5 * f)), e = f * f * (0.5 * f - 0.5), m = b + d;
+  vec2 p0 = (c - 1.0) * uPx, p1 = (c + d / m) * uPx, p2 = (c + 2.0) * uPx; vec4 mid = texture2D(tOld, p1);
+  vec3 o = texture2D(tOld, vec2(p1.x, p0.y)).rgb * m.x * a.y + texture2D(tOld, vec2(p0.x, p1.y)).rgb * a.x * m.y + mid.rgb * m.x * m.y
+    + texture2D(tOld, vec2(p2.x, p1.y)).rgb * e.x * m.y + texture2D(tOld, vec2(p1.x, p2.y)).rgb * m.x * e.y;
+  return vec4(o / (m.x * a.y + a.x * m.y + m.x * m.y + e.x * m.y + m.x * e.y), mid.a);
+}
+void main() {
+  // the nearest thing in reach decides how this pixel moved: so the edge of the wing goes with the wing
+  vec2 at = vUv; float d = texture2D(tDepth, vUv).r;
+  for (int i = 0; i < 4; i++) { vec2 u = vUv + vec2(i < 2 ? -1.0 : 1.0, i == 0 || i == 2 ? -1.0 : 1.0) * uPx; float e = texture2D(tDepth, u).r; if (e < d) { d = e; at = u; } }
+  float z = pow(uFar + 1.0, d) - 1.0; vec4 v = vec4((at * 2.0 - 1.0) * uTan * z, -z, 1.0);
+  vec3 b = abs((uBox * v).xyz); vec4 c = max(b.x, max(b.y, b.z)) < 1.0 ? uCraft * v : uWorld * v;
+  vec2 u = vUv + c.xy / c.w * 0.5 + 0.5 - at;
+  // the new picture: the 3 x 3 pixels round this one, by how close to its middle each was really looked at; and how much they differ
+  vec3 sum = vec3(0.0), m1 = vec3(0.0), m2 = vec3(0.0), lo = vec3(9.0), hi = vec3(-9.0); float w = 0.0; ivec2 me = ivec2(gl_FragCoord.xy), last = textureSize(tNow, 0) - 1;
+  for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 o = vec2(x, y) + uJit; vec3 s = ycc(pack(texelFetch(tNow, clamp(me + ivec2(x, y), ivec2(0), last), 0).rgb));
+    float k = exp(-2.2 * dot(o, o)); sum += s * k; w += k; m1 += s; m2 += s * s; lo = min(lo, s); hi = max(hi, s); }
+  sum /= w; m1 /= 9.0; m2 = sqrt(max(m2 / 9.0 - m1 * m1, 0.0));
+  if (uFresh > 0.5 || c.w <= 0.0 || min(u.x, u.y) < 0.0 || max(u.x, u.y) > 1.0) { gl_FragColor = vec4(rgb(sum), 1.0 / (z + 0.1)); return; }
+  vec4 was = old(u); vec3 o = ycc(was.rgb); float fast = length((u - vUv) / uPx);
+  // hold what was within what is here now
+  vec3 room = m2 * mix(1.6, 1.0, min(fast * 0.5, 1.0)) + 0.0004, a = max(lo, m1 - room), g = min(hi, m1 + room), mid = 0.5 * (a + g), r = 0.5 * (g - a) + 1e-5, q = (o - mid) / r;
+  float out_ = max(abs(q.x), max(abs(q.y), abs(q.z))); if (out_ > 1.0) o = mid + (o - mid) / out_;
+  float keep = mix(${f(KEEP[0])}, ${f(KEEP[1])}, min(fast / 24.0, 1.0));
+  if (was.a > 0.01 + 1.7 / c.w) keep = 0.0; // the glider, or its rim, was here and has moved on (a: 1 / how far, so what is near counts most)
+  gl_FragColor = vec4(rgb(mix(sum, o, keep)), 1.0 / (z + 0.1));
+}`;
+  /* From there back to light as it is, and a little sharper. The stronger the contrast already is, the less: a smooth edge must not become a
+     stepped one again. */
+  const SHOW = `uniform sampler2D t; uniform vec2 uPx; ${PACK}
+void main() { vec3 c = texture2D(t, vUv).rgb, a = texture2D(t, vUv + vec2(0.0, uPx.y)).rgb, b = texture2D(t, vUv - vec2(0.0, uPx.y)).rgb, d = texture2D(t, vUv + vec2(uPx.x, 0.0)).rgb, e = texture2D(t, vUv - vec2(uPx.x, 0.0)).rgb;
+  const vec3 L = vec3(0.25, 0.65, 0.1); float lc = dot(c, L), la = dot(a, L), lb = dot(b, L), ld = dot(d, L), le = dot(e, L), lo = min(lc, min(min(la, lb), min(ld, le))), hi = max(lc, max(max(la, lb), max(ld, le)));
+  float k = ${f(SHARP)} * sqrt(clamp(lo / max(hi, 1e-4), 0.0, 1.0)), s = clamp(lc + (4.0 * lc - la - lb - ld - le) * k, lo * 0.9, hi * 1.1);
+  gl_FragColor = vec4(unpack(max(c * (s / max(lc, 1e-4)), 0.0)), 1.0); }`;
+
+  const radical = (i, base) => {
+    let s = 0,
+      k = 1;
+    for (; i > 0; i = Math.floor(i / base)) {
+      k /= base;
+      s += k * (i % base);
+    }
+    return s;
+  };
+  const PLACES = Array.from({ length: JITTER }, (_, i) => [radical(i + 1, 2) - 0.5, radical(i + 1, 3) - 0.5]); // (evenly spread over a pixel)
+
+  let T = null, // { w, h, old: two pictures, at, light: two pictures of one pixel }
+    M = null,
+    turn = 0,
+    fresh = true;
+  const uJit = { value: new THREE.Vector2() },
+    uWorld = { value: new M4() },
+    uCraft = { value: new M4() },
+    uBox = { value: new M4() },
+    uFresh = { value: 1 };
+  const picture = (w, h) =>
+    new THREE.WebGLRenderTarget(w, h, {
+      type: THREE.HalfFloatType,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false
+    });
+  function targets(w, h) {
+    if (T && T.w === w && T.h === h) return;
+    free();
+    T = { w, h, old: [picture(w, h), picture(w, h)], at: 0 };
+    fresh = true;
+  }
+  function free() {
+    if (!T) return;
+    for (const t of T.old) t.dispose();
+    T = null;
+  }
+
+  function materials() {
+    if (M) return;
+    const D = X.view; // (depth and camera, for shaders: post.js)
+    M = {
+      steady: X.pass(STEADY, { ...D, tNow: { value: null }, tOld: { value: null }, uJit, uWorld, uCraft, uBox, uFresh }),
+      show: X.pass(SHOW, { t: { value: null }, uPx: D.uPx })
+    };
+    M.steady.name = 'max lens: steady';
+    M.show.name = 'max lens: show';
+  }
+
+  const keepP = [0, 0];
+  // Moves the camera by a part of a pixel for the drawing of the scene (w x h px); after() puts it back.
+  function before(w, h) {
+    const P = E.camera.projectionMatrix.elements,
+      [x, y] = PLACES[(turn = (turn + 1) % JITTER)];
+    keepP[0] = P[8];
+    keepP[1] = P[9];
+    P[8] += (2 * x) / w;
+    P[9] += (2 * y) / h;
+    uJit.value.set(x, y);
+  }
+  function after() {
+    const P = E.camera.projectionMatrix.elements;
+    P[8] = keepP[0];
+    P[9] = keepP[1];
+  }
+
+  const eye = new V3(),
+    to = new V3(),
+    lastEye = new V3(1e9, 0, 0),
+    lastTo = new V3(),
+    lastView = new M4(), // from the world to the last frame's screen
+    lastCraft = new M4(),
+    _m = new M4(),
+    _n = new M4(),
+    _v = new V3();
+  let craft = null;
+  // The glider nearest to the camera: yours, or the one you watch.
+  function nearest() {
+    let best = glider,
+      d = glider.position.distanceToSquared(eye);
+    for (const r of (SW.rivals && SW.rivals.list) || [])
+      if (r.mesh.visible) {
+        const q = r.mesh.position.distanceToSquared(eye);
+        if (q < d) {
+          d = q;
+          best = r.mesh;
+        }
+      }
+    return best;
+  }
+  /* now: the scene with everything that moves with the world laid over it. The steady picture goes back into it. */
+  function steady(now) {
+    materials();
+    targets(now.width, now.height);
+    const cam = E.camera,
+      C = cam.matrixWorld;
+    eye.setFromMatrixPosition(C);
+    cam.getWorldDirection(to);
+    if (eye.distanceTo(lastEye) > CUT.move || to.dot(lastTo) < CUT.turn) fresh = true;
+    lastEye.copy(eye);
+    lastTo.copy(to);
+    const g = nearest(),
+      G = g.matrixWorld;
+    if (g !== craft) lastCraft.copy(G);
+    craft = g;
+    uWorld.value.multiplyMatrices(lastView, C);
+    _n.copy(G).invert().multiply(C); // from the camera to the glider
+    uCraft.value.multiplyMatrices(lastView, _m.multiplyMatrices(lastCraft, _n));
+    const half = Math.abs(sailBase[0]) * rig.scale.x;
+    _v.set(1 / (BOX.half[0] * half), 1 / BOX.half[1], 1 / BOX.half[2]);
+    _m.makeScale(_v.x, _v.y, _v.z).multiply(uBox.value.makeTranslation(-BOX.mid[0], -BOX.mid[1], -BOX.mid[2]));
+    uBox.value.multiplyMatrices(_m, _n);
+    uFresh.value = fresh ? 1 : 0;
+    const from = T.old[T.at],
+      into = T.old[1 - T.at];
+    M.steady.uniforms.tNow.value = now.texture;
+    M.steady.uniforms.tOld.value = from.texture;
+    X.draw(M.steady, into);
+    M.show.uniforms.t.value = into.texture;
+    X.draw(M.show, now);
+    T.at = 1 - T.at;
+    fresh = false;
+    lastView.multiplyMatrices(cam.projectionMatrix, _m.copy(C).invert());
+    lastCraft.copy(G);
+  }
+
+  X.lens = { SAMPLES, before, after, steady, free, cut: () => (fresh = true) };
+  X.parts.push({
+    set() {
+      free();
+      fresh = true;
+    }
+  });
+})();
