@@ -5,7 +5,7 @@
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 'use strict';
 SW.worldFileSizes = {
-  "src/world/worlds/site-air.js": 36625,
+  "src/world/worlds/site-air.js": 39152,
   "src/world/worlds/site-parts.js": 18944,
   "src/world/worlds/lookout-data.js": 75725,
   "src/world/worlds/region-data.js": 130407,
@@ -20,15 +20,15 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 136118,
+  "src/world/worlds/lookout.js": 136903,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
   "src/world/worlds/open-data/hridge-detail.js": 121216,
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,
   "src/world/worlds/hensons-data.js": 141713,
   "src/world/worlds/hensons-lz-data.js": 53090,
-  "src/world/worlds/hensons.js": 49728,
+  "src/world/worlds/hensons.js": 49835,
   "src/world/worlds/joined.js": 5376,
-  "src/world/worlds/valley-thermals.js": 11845
+  "src/world/worlds/valley-thermals.js": 12603
 };
 Object.assign(SW.worlds, {
   lookout: {

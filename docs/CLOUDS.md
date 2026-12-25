@@ -12,11 +12,11 @@ How the clouds work, what each graphics level draws, what it costs, and which nu
 | Low cloud at Lookout | as PC High | tiny cumulus, shreds on the slopes, thin fog in the valley | a few tiny cumulus and shreds |
 | Inside a cloud | the volumetric cloud itself closes in | the view goes white with distance | the simple puffs, as before |
 
-**Only cumulus at cloud base mean lift.** The wisps, the low cumulus and the fog are there to be looked at: no lift, no bumps, no shadow on the ground, and the other pilots and the birds do not see them. How to tell them apart in the air: lift is under the big clouds with their base at about 6,000 ft and a shadow (PC). On a computer the base looks uneven, but lift still ends at one height. Torn shreds, and anything lower, mean nothing.
+**Only cumulus at cloud base mean lift.** The wisps, the low cumulus and the fog are there to be looked at: no lift, no bumps, no shadow on the ground, and the other pilots and the birds do not see them. How to tell them apart in the air: lift is under the big clouds with their base at about 6,000 ft and a shadow (PC), and on a windy day beside them too. On a computer the base looks uneven, but for the lift it is one height. Torn shreds, and anything lower, mean nothing.
 
 ## The parts
 
-1. **Where the lift is** (`src/world/worlds/site-air.js`, `valley-thermals.js`). Each working thermal gets a cumulus: 8 to 14 soft billboards, 280 to 580 m wide, that grow, drift and fade with it. All sit at 1,829 m (6,000 ft, `SW.CLOUD` in `src/util/util.js`). Cloud streets are long lines of the same puffs. Lift ends at base, and above it the air sinks and is rough (`cloudAir`, `cloudTurb` in `src/world/engine-world.js`). None of this changed.
+1. **Where the lift is** (`src/world/worlds/site-air.js`, `valley-thermals.js`). Each working thermal gets a cumulus: 8 to 14 soft billboards, 280 to 580 m wide, that grow, drift and fade with it. All sit at 1,829 m (6,000 ft, `SW.CLOUD` in `src/util/util.js`). Cloud streets are long lines of the same puffs. What the air does from just under base up is in "The air round a cumulus" below (`src/world/cloud-air.js`).
 2. **The distant look** (`mergePuffs` in `src/world/engine-world.js`). The billboards of a cloud are drawn in one go, in one flat white, without light or shade.
 3. **Shadows on the ground** (`src/render/cloud-shade.js`), PC only: they cost phones about 13% of a frame.
 4. **What is drawn near the camera** (`src/world/cloud-detail.js`). Decides, every frame, which small puffs, wisps, low clouds and fog are there. Nothing is stored: each small cloud belongs to a square of the map and a turn of that square's clock, and both together give its place, size and shape. It takes no random numbers from the thermals, so the lift is laid out as before. (three.js draws an id from `Math.random` for every object it makes, so a play-test with a fixed seed gets other gusts with the clouds than without.)
@@ -25,6 +25,44 @@ How the clouds work, what each graphics level draws, what it costs, and which nu
 Close to the camera (1.7 to 2.4 km) the distant look of a puff fades out as the close-up one fades in, so a cloud never changes at once.
 
 **On Ultra** the volumetric clouds take the place of parts 2, 3 and the close-up cumulus, and no white-out is needed. The small clouds are drawn after them, by `post.js`, into the same bright picture: with Ultra's haze, a softer outline, darker in the shadow of a cumulus, softened where they meet the ground, and hidden behind a volumetric cloud that stands in front (`HIDE_GLSL` in `src/render/ultra/clouds.js`). The volumetric clouds are drawn by walking along each line of sight. A small map of how far it is to the nearest cloud lets the walk cross clear air in long strides, so that clouds up to about 15 km away also show while you fly just under base or between the clouds.
+
+## The air round a cumulus
+
+From 350 m (1,150 ft) under base upward the clouds decide what the air does. Lower down it is the thermals and the ridges alone.
+
+| Where | What the air does |
+| --- | --- |
+| **In the core, near base** | Cloud suck: from 250 m under base the lift of a strong thermal grows, up to a fifth more at base |
+| **In the cloud** | The core goes on up, up to half as strong again and never over 6.5 m/s (1,280 fpm), and dies out at the top, about 350 m (1,150 ft) over base. Very rough. On phones and PC Low the bumps start a little before the view goes white |
+| **Upwind side** | Side lift, in wind only: smooth, best about 200 m (650 ft) out from the edge, from under base to well over the top |
+| **Downwind side** | Sink of about 0.7 m/s, starting inside the cloud, and more behind the side lift, where the air comes down again. A little rough |
+| **The other sides, and every side in calm air** | Sink of about 0.8 m/s, gone within one cloud radius |
+| **Clear air over base, away from clouds** | Still |
+
+A thermal without a cloud over it still ends at base. The core stands upwind of the cloud's middle, more so in stronger wind.
+
+**How strong the side lift is** follows from how much the wind grows from the valley to cloud base. Over the clouds it goes on growing at the same rate (`ALOFT` in `src/sim/wind.js`; before, it stopped at 4,000 ft).
+
+| Wind | Growth, per km of height | Side lift at its best | What a glider can do there |
+| --- | --- | --- | --- |
+| None, Weak | 0 and 2.0 m/s | none | nothing to gain |
+| Medium | 3.4 m/s | 1.8 m/s | the Sport 3 climbs slowly, mostly to 45 to 80 m (150 to 270 ft) over base before the cloud fades, the RX to about 200 m (650 ft); the Falcon about holds its height at base |
+| High | 4.6 m/s | 2.0 m/s | the Sport 3 climbs at about 140 fpm, to 60 to 170 m (200 to 560 ft) over base; the Falcon less |
+| Very strong | 7.3 m/s | 2.8 m/s | the Sport 3 climbs at about 260 fpm, to 210 to 380 m (700 to 1,250 ft) over base, about the cloud's top; the glider has to be flown fast to stay there |
+
+The last column is an autopilot at good clouds that had just grown up. A cloud lasts about 4 to 6 minutes, which is what ends the climb. At other clouds it sank: neighbours spoil each other's lift, and a cloud can be too young or too small.
+
+**How to climb beside a cloud**, in Medium wind or more: take the core up to just under base, leave it on the upwind side, facing the wind, and beat along the cloud as along a ridge. **How to get out of one:** pull in and hold one direction; from the core it takes about 20 seconds.
+
+The other pilots stay out of the clouds: near base they pull in and take less and less of the lift.
+
+**What it is modelled on**
+
+- **Side lift.** Glider pilots call it a thermal wave or cumulus wave. [Kuettner (1970)](https://ts.ostiv.org/index.php/op/article/view/1704) describes the climb outside the cloud, on the upwind side only, and compares it to slope soaring: the cloud carries slow air up from the ground, so the faster wind above has to go over it. [Kuettner (1985)](https://ts.ostiv.org/index.php/op/article/view/2006) has the numbers: wind that grows by 3 to 10 m/s per km, peaks of 2 to 3 m/s, and one wave mapped by nine pilots, about 5 km wide and 2 km deep, best 1 to 2 km upwind of the cloud.
+- **The sinking half** behind the cloud: simulations by [Hauf and Clark (1987)](https://ts.journals.publicknowledgeproject.org/index.php/ts/article/download/805/763/3081).
+- **The sink round a cloud, and the core upwind of the middle:** [191 flights through clouds over Germany and Austria](https://acp.copernicus.org/articles/19/9769/2019/). The mean out to 20% of the cloud's width was -0.4 m/s upwind, -0.7 downwind and -0.8 across the wind. In the cloud they met draughts of all kinds, up to about 5 m/s.
+
+**Where the game bends this:** the side lift is much closer to the cloud than the 1 to 2 km of that one mapped wave. The game's clouds are smaller, and a hang glider would lose too much height on the way out. How fast cloud suck grows and how rough a cloud is are choices for the game, not measurements. Lift on the sunny side, which pilots report, is left out because no measurements were found.
 
 ## What it is modelled on
 
@@ -75,12 +113,18 @@ The table is from Build 487. With the wisps under the clouds (Build 489) PC High
 
 - **DEV > CLOUDS** switches at once, also in the air: AUTO, OLD LOOK, LIGHT or FULL, and the low cloud BY THE DAY, NO LOW CLOUD, SOME or LOTS. With the FPS meter on, that shows what each costs on a device; FULL also works on a phone. On Ultra, FULL is what players get, and OLD LOOK and LIGHT change only the small clouds. The slow-computer guard is off while a look is picked by hand.
 - **DEV > CLOUD BASE OVER LAUNCH** starts a flight 100 ft under the clouds.
+- `npm run cloud-lift` measures the air round the clouds at both sites and every wind level, and fails when it is not as described above.
+- **DEV > LIFT > Show ridge lift** also shows the side lift, and Show thermals the cores in the clouds.
 - `tests/playtest/clouds.cjs` takes pictures from launch, over the valley, at base and in a cloud, and prints the layers.
 
 ## What to change
 
 | To get | Change | Where |
 | --- | --- | --- |
+| Stronger or weaker cloud suck | `SUCK` | `cloud-air.js` |
+| Side lift: how strong at each wind, how far out, how high | `SIDE` | `cloud-air.js` |
+| The sink round the clouds | `SKIRT` | `cloud-air.js` |
+| How rough it is in a cloud | `ROUGH` (1.8) | `cloud-air.js` |
 | More or fewer wisps under each cumulus | `chance`, `range` (m) and `puffs` of `under` in `LEVELS.full` | `cloud-detail.js` |
 | A flatter or rougher base on PC High | `ROLL` (m) | `cloud-detail.js` |
 | A flatter or rougher base on Ultra | `SAG` (m), and `TATTERS` for the torn cloud under it | `src/render/ultra/clouds.js` |

@@ -10,7 +10,9 @@
      wind.at(y) = the wind at altitude y (m above sea level), gusts and lulls included: {x, z, speed, from}. x/z = the way the air is moving (m/s);
      from = degrees clockwise from the launch heading that the wind blows FROM (0 = dead headwind, 90 = from the right).
      wind.mean(y) = the same without the cycles (the steady wind thermals drift with). wind.t = wind clock in seconds.
-     A world supplies  world.wind = { alt0, alt1, mph0, mph1, from0, from1, compass }; no profile = steady wind at the chosen speed at every height. */
+     A world supplies  world.wind = { alt0, alt1, mph0, mph1, from0, from1, compass }; no profile = steady wind at the chosen speed at every height.
+     The profile ends at alt1. Over the clouds of a world with a cloud base the wind picks up again (ALOFT), as fast as it did on average from
+     the valley to cloud base (wind.shear()): that is what makes the side lift by the clouds (src/world/cloud-air.js). */
 const MPH = 0.44704;
 // Each level: mph at launch before windEase, cyc how much the wind ebbs and flows (share), dir how far it swings (deg), turb how rough it is.
 const WLEVELS = [
@@ -51,7 +53,20 @@ const launchAlt = () => {
   }
   return wRef;
 };
+const ALOFT = { from: 150, most: 1200 }; // m over cloud base where the wind starts to grow again, and for how many metres
 const _wh = new V3();
+/* How much the steady wind grows with height between the valley and cloud base, m/s per m (0 without a profile or a cloud base). */
+wind.shear = () => {
+  const w = E.world,
+    prof = w && w.wind,
+    L = WLEVELS[wind.level];
+  if (!prof || !w.cloudBase || !L.mph) return 0;
+  const ya = launchAlt(),
+    f = clamp(((ya === null ? prof.alt0 : ya) - prof.alt0) / (prof.alt1 - prof.alt0), 0, 1),
+    ref = lerp(prof.mph0, prof.mph1, f),
+    speed = mph => windEase(((L.mph * mph) / ref) * MPH);
+  return Math.max(0, speed(prof.mph1) - speed(prof.mph0)) / (w.cloudBase - prof.alt0);
+};
 function windAt(y, out, steady) {
   out = out || {};
   const prof = E.world && E.world.wind,
@@ -75,6 +90,8 @@ function windAt(y, out, steady) {
       wind.dayOff = wind.dayCross;
     }
     sp = windEase(sp);
+    const aloft = prof && E.world.cloudBase ? y - E.world.cloudBase - ALOFT.from : 0;
+    if (aloft > 0) sp += wind.shear() * Math.min(aloft, ALOFT.most);
     from += wind.dayOff;
     if (!steady) {
       // the wind ebbs and flows: ~40 s swells, ~24 s and ~9 s gusts, a slow swing in direction; higher air lags a little

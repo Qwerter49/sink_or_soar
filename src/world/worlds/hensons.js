@@ -547,7 +547,7 @@
       }),
       { rand, between, therm, big, thermal, col, cycle, inColumn, cloudGroup } = air;
     const CB = SW.CLOUD.base,
-      COL_TOP = CB + 120, // m: every column reaches cloud base; the engine fades the lift out under it
+      COL_TOP = CB + 120, // m: every column reaches cloud base; from there on its cloud carries the lift (cloud-air.js)
       RT_TOP = CB + 150;
     const clumps = air.houseClumps(
       houses.filter(h => Math.hypot(h.x, h.z + 1500) <= 4500),
@@ -713,13 +713,13 @@
       const Vm = meanWind(CB + SW.CLOUD.up, visWind);
       for (const { sl, j, c } of ridgeVis) {
         const o = ridge.state(sl, j, t);
-        air.showColumnCloud(c, o, sl.i < n ? air.cloudK(o, 0.62, 0.7) : 0, Vm, 2.5, 520);
+        air.showColumnCloud(c, o, sl.i < n ? air.cloudK(o, 0.62, 0.7) : 0, Vm, 2.5, 520, RT_K[level()]);
       }
       for (const { sl, j, c } of houseVis) {
         const o = houseState(sl, j, t);
-        air.showColumnCloud(c, o, air.cloudK(o, 0.67, 0.75, 0.06), Vm, 2.8, 480);
+        air.showColumnCloud(c, o, air.cloudK(o, 0.67, 0.75, 0.06), Vm, 2.8, 480, HOUSE_K[level()], 1600);
       }
-      for (const { f, c } of routeVis) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vm, 2.8, 440);
+      for (const { f, c } of routeVis) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vm, 2.8, 440, RO_K[level()], 1500);
       ST.show();
       SW.cloudShade.set(air.shadowers, api.camera);
     });
@@ -791,12 +791,13 @@
     const colWind = windBox();
     function columnsLift(P, t, agl) {
       const w = level(),
-        Vm = meanWind(P.y, colWind);
+        Vm = meanWind(P.y, colWind),
+        x = P.x - AIR.highLean(P.y)[0];
       let L = 0;
       if (P.y < COL_TOP) {
         const capY = smooth(6, 40, agl) * smooth(COL_TOP, COL_TOP - 220, P.y);
         for (const sl of house) {
-          if (Math.abs(P.x - sl.kx) > 1600) continue;
+          if (Math.abs(x - sl.kx) > 1600) continue;
           for (let j = 0; j < 2; j++) {
             const o = houseState(sl, j, t);
             if (o.on && o.life > 0 && inColumn(o, P, Vm, COL_TOP, 0.6, 0.22, 2.8))
@@ -817,7 +818,7 @@
       if (P.y < COL_TOP) {
         const capY = smooth(6, 45, agl) * smooth(COL_TOP, COL_TOP - 220, P.y);
         for (const f of roTherms) {
-          if (Math.abs(P.x - f.x) > 1500 || !cycle(f, t).on) continue;
+          if (Math.abs(x - f.x) > 1500 || !cycle(f, t).on) continue;
           if (inColumn(f, P, Vm, COL_TOP, 0.55, 0.25, 2.8)) L += f.S * RO_K[w] * f.life * capY * (col.core * col.lo * col.hi);
         }
       }
@@ -848,7 +849,7 @@
     name: 'Henson’s Gap',
     sub: '2,380 ft · 1,420 ft AGL',
     tag: 'HENSON GAP · TN',
-    cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb)
+    cloudBase: SW.CLOUD.base, // where the clouds take over the lift (engine-world.js cloudAir / cloudTurb, cloud-air.js)
     blurb:
       'Run off the Tree Toppers’ radial ramp on Walden Ridge, work the short ridge and the house thermals over the foothills, and glide out over the Sequatchie Valley to the big field below.',
     seed: 47,

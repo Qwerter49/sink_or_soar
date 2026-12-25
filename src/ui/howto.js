@@ -64,7 +64,8 @@
         'Ridge lift: fly along the slope the wind blows up, close to the hill and facing the wind.',
         'Thermals: rising air under clouds and where birds circle. When the vario beeps, turn tight and stay in it.',
         'The vario shows climb or sink. Wind and glide boxes show the breeze and how far you go per height lost. HUD SETTINGS shows or hides them.',
-        'Below cloud base lift fades; inside a cloud the air is rough, so leave before the base.'
+        'A strong cloud can suck you in. It is rough and white in there: pull in and fly out of the side before you reach the base.',
+        'In Medium wind or more, smooth lift stands on the upwind side of a cloud. Slide out into it just under the base and climb beside the cloud.'
       ]
     ],
     [

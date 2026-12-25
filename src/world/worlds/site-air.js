@@ -1,7 +1,7 @@
 /* Site air: the parts of the lift that the two flying sites share: one-shot thermal pockets, cycling columns, cloud thermals, cumulus and
    their shadows, cloud streets, picking thermal sources, and the sun's place in the sky.
    Lookout and Henson's Gap each call SW.siteAir.make() once per world build and add their own places, numbers and mix (docs/PHYSICS.md).
-   Uses: util/util.js (at load); sim/wind.js, render/cloud-shade.js (in flight); THREE. Load it before the worlds.
+   Uses: util/util.js (at load); world/cloud-air.js, sim/wind.js, render/cloud-shade.js (in flight); THREE. Load it before the worlds.
    Used by: world/worlds/lookout.js, world/worlds/hensons.js, world/worlds/valley-thermals.js.
 
    A thermal here is one of two kinds:
@@ -79,6 +79,19 @@
     const cap = lerp(3.6, 6.2, smooth(150, 1100, agl)) - 1.0 * nearR,
       knee = 0.75 * cap;
     return L <= knee ? L : knee + (cap - knee) * Math.tanh((L - knee) / (cap - knee));
+  }
+
+  /* How far a column leans, [x, z] in m, between SW.cloudAir.REACH under cloud base and height y, for a climb rate (m/s). The sites drop a
+     thermal some way from its source; near base they shift that limit by this much, so that one still working at REACH under base gets to its
+     cloud. 0 lower down. */
+  const highWind = windBox(),
+    high = [0, 0];
+  function highLean(y, climb = 2.8) {
+    const s = (0.3 * Math.max(0, y - (SW.CLOUD.base - SW.cloudAir.REACH))) / climb,
+      Vm = s > 0 ? meanWind(y, highWind) : highWind;
+    high[0] = s > 0 ? Vm.x * s : 0;
+    high[1] = s > 0 ? Vm.z * s : 0;
+    return high;
   }
 
   // The rotor low over a landing field: m = place in the field (1 = its edge, lzM), y and lzY in m. In direct proportion to the wind there.
@@ -418,16 +431,19 @@
       return mat;
     };
     /* A cumulus of n puffs, s0 to s0 + s1 m wide (flat: height / width), in a box of sx x sy x sz m. rnd: its random numbers.
-       Returns { grp, mat, cs: its shadow }. */
+       Returns { grp, mat, cs: its shadow, air: what it does to the air (cloud-air.js) }. */
     function cloudGroup(n, s0, s1, sx, sy, sz, flat = 0.58, rnd = rand) {
-      const c = { grp: new THREE.Group(), mat: puffMaterial(0, 1.3), cs: { x: 0, z: 0, r: 1, op: 0 } };
+      const c = { grp: new THREE.Group(), mat: puffMaterial(0, 1.3), cs: { x: 0, z: 0, r: 1, op: 0 }, air: null },
+        puffs = [];
       for (let j = 0; j < n; j++) {
         const sp = new THREE.Sprite(c.mat),
           size = s0 + rnd() * s1;
         sp.scale.set(size, size * flat, 1);
         sp.position.set((rnd() - 0.5) * sx, (rnd() - 0.1) * sy, (rnd() - 0.5) * sz);
+        puffs.push([sp.position.x, sp.position.z, size / 2]);
         c.grp.add(sp);
       }
+      c.air = SW.cloudAir.make(puffs);
       api.add(c.grp);
       shadowers.push(c.cs);
       return c;
@@ -442,16 +458,21 @@
       s.r = r;
       s.op = op;
     }
-    // Shows cloud c over the column f, grown to k (0..1); size: m across when full.
-    function showColumnCloud(c, f, k, Vm, climb, size) {
+    /* Shows cloud c over the column f, grown to k (0..1); size: m across when full. K: how strong the wind lets such columns be (0..1.2).
+       reach: how far along x from its source the site counts the column (m): one that leans farther before it gets near base (highLean) gives no
+       lift there, so its cloud gives none either. */
+    function showColumnCloud(c, f, k, Vm, climb, size, K, reach = 1e9) {
       c.grp.visible = k > 0.01;
       c.cs.op = 0;
+      c.air.k = 0;
       if (!c.grp.visible) return;
       const [x, z] = lean(f, CLOUD_Y, Vm, climb),
         sc = 0.45 + 0.55 * k;
       c.grp.position.set(x, CLOUD_Y, z);
       c.grp.scale.setScalar(sc);
       c.mat.opacity = 0.95 * k;
+      const works = Math.abs(lean(f, CB - SW.cloudAir.REACH, Vm, climb)[0] - f.x) <= reach;
+      SW.cloudAir.set(c.air, x, z, sc, k, works ? f.S * f.life * K : 0, f.R, leanS(1, climb));
       castShadow(c.cs, x, z, size * sc * 0.5, k);
     }
     // How grown the cloud over a column is, 0..1: it shows from born and shrinks from full to gone (shares of the column's cycle).
@@ -518,14 +539,18 @@
       }
       return L;
     }
-    // Moves and fades the cumulus (from cloudGroup, in the order of clouds) over the cloud thermals.
+    // Moves and fades the cumulus (from cloudGroup, in the order of clouds) over the cloud thermals, the middle a little downwind of the core.
     const cw2 = windBox();
     function showCloudThermals(groups, t) {
       const Vm = meanWind(CB, cw2);
       groups.forEach((c, i) => {
         const o = cloudState(clouds[i], t),
-          [x, z] = drifted(o, Vm),
-          sc = 0.5 + 0.5 * o.f;
+          [cx, cz] = drifted(o, Vm),
+          sc = 0.5 + 0.5 * o.f,
+          fwd = SW.cloudAir.ahead(Vm.speed, c.air.R * sc),
+          x = cx + (Vm.speed > 0 ? Vm.x / Vm.speed : 0) * fwd,
+          z = cz + (Vm.speed > 0 ? Vm.z / Vm.speed : 0) * fwd;
+        SW.cloudAir.set(c.air, x, z, sc, o.f, o.S * o.S0 * o.f, o.R, 0, fwd);
         c.grp.position.set(x, CLOUD_Y, z);
         c.grp.scale.setScalar(sc);
         c.mat.opacity = smooth(0, 0.25, o.f);
@@ -577,22 +602,26 @@
             const i = shadowers.indexOf(c);
             if (i >= 0) shadowers.splice(i, 1);
           });
+          g.air.forEach(q => SW.cloudAir.list.splice(SW.cloudAir.list.indexOf(q.c), 1));
         });
         groups.length = 0;
         ST.list.forEach(st => {
           const grp = new THREE.Group(),
             mat = puffMaterial(0.92, 1.25),
-            g = { st, grp, mat, cs: [] };
+            g = { st, grp, mat, cs: [], air: [] };
           for (let a = -LEN; a <= LEN; a += 420) {
             const k = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(a / 700 + st.ph));
             if (k < 0.62 && rr() < 0.5) continue; // gaps in the line
+            const puffs = [];
             for (let q = 0; q < 3; q++) {
               const sp = new THREE.Sprite(mat),
                 size = (260 + rr() * 220) * k;
               sp.scale.set(size, size * 0.55, 1);
               sp.position.set(a + (rr() - 0.5) * 200, (rr() - 0.2) * 90, (rr() - 0.5) * 260);
+              puffs.push([sp.position.x - a, sp.position.z, size / 2]);
               grp.add(sp);
             }
+            g.air.push({ a, c: SW.cloudAir.make(puffs, false) }); // (no side lift: the wind blows along the line)
             if (Math.round(a / 420) % 2 === 0) {
               const c = { x: 0, z: 0, r: 1, op: 0, a, k };
               shadowers.push(c);
@@ -603,12 +632,14 @@
           groups.push(g);
         });
       }
+      // How strong street st is a m along its line now, m/s: strongest under the puffs, which drift along it with the wind.
+      const streetLift = (st, a) => st.S * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin((a - w.speed * 0.6 * now()) / 700 + st.ph)));
       // Lift (+) or sink (-) from the streets at P, m/s.
       function lift(P) {
         const V = ST.list.length ? wind() : null;
         if (!V) return 0;
         const agl = P.y - gridH(P.x, P.z);
-        if (agl < 60 || P.y > CB + 40) return 0;
+        if (agl < 60 || P.y > CB + 120) return 0;
         const c = P.x * -ST.dz + P.z * ST.dx,
           a = P.x * ST.dx + P.z * ST.dz;
         let best = null,
@@ -622,7 +653,7 @@
         }
         if (Math.abs(a) > LEN + 1500) return 0;
         const endK = smooth(LEN + 1500, LEN, Math.abs(a)),
-          top = smooth(CB + 40, CB - 120, P.y);
+          top = smooth(CB + 120, CB - 100, P.y); // (at base the street's clouds take over)
         if (bd < WIDE) {
           // under the street: the puffs drift along it with the wind
           const puff = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin((a - V.speed * 0.6 * now()) / 700 + best.ph));
@@ -643,6 +674,10 @@
           if (on) {
             g.grp.position.set(-ST.dz * g.st.c, CLOUD_Y, ST.dx * g.st.c);
             g.grp.rotation.set(0, Math.atan2(ST.dx, ST.dz) - Math.PI / 2, 0); // the sprites' local x runs along the wind
+          }
+          for (const { a, c } of g.air) {
+            SW.cloudAir.turn(c, ST.dx, ST.dz);
+            SW.cloudAir.set(c, ST.dx * a - ST.dz * g.st.c, ST.dz * a + ST.dx * g.st.c, 1, on ? 1 : 0, streetLift(g.st, a), WIDE, 0);
           }
           for (const c of g.cs) castShadow(c, -ST.dz * g.st.c + ST.dx * c.a, ST.dx * g.st.c + ST.dz * c.a, 260 * c.k, on ? 0.55 * c.k : 0);
         }
@@ -782,5 +817,21 @@
     };
   }
 
-  SW.siteAir = { ...SPECS, level, now, meanWind, windBox, faceWindAt, rollSun, liftCap, lzRotor, lzLift, cycle, col, columnShape, make };
+  SW.siteAir = {
+    ...SPECS,
+    level,
+    now,
+    meanWind,
+    windBox,
+    faceWindAt,
+    rollSun,
+    liftCap,
+    highLean,
+    lzRotor,
+    lzLift,
+    cycle,
+    col,
+    columnShape,
+    make
+  };
 })();

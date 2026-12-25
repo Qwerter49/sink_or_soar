@@ -8,9 +8,11 @@
     "smoke": "node tests/smoke.cjs",
     "controls": "node tests/controls.cjs",
     "steering": "node tests/steering.cjs",
+    "cloud-lift": "node tests/cloud-lift.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "site-cards": "node tools/make-site-cards.cjs",
     "dev-site": "node tests/dev-site.cjs",
+    "dev-switches": "node tests/dev-switches.cjs",
     "editor": "node level-editor/tests/editor.cjs"
   },
   "devDependencies": {

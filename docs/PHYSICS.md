@@ -47,7 +47,7 @@ Every glider is one entry in `GLIDERS` in `src/config/gliders.js`. The guide abo
 
 - **Wind:** `src/sim/wind.js`. The day's wind level (`WLEVELS`), how it grows with height, gusts and turbulence.
 - **Ridge lift:** `src/world/ridge-lift.js`. Air pushed up where the wind meets a slope; its tuning block says what each number does.
-- **Thermals:** each world places its own (`lookout.js`, `hensons.js`) with the shared machinery in `src/world/worlds/site-air.js`, read through `liftRaw` in `src/world/engine-world.js`. Lift fades out at cloud base (`src/world/cloud-base.js`). The wisps, low cumulus and fog near the camera are only to look at (docs/CLOUDS.md).
+- **Thermals:** each world places its own (`lookout.js`, `hensons.js`) with the shared machinery in `src/world/worlds/site-air.js`, read through `liftRaw` in `src/world/engine-world.js`. Near and over cloud base `src/world/cloud-air.js` takes over: cloud suck, lift on the upwind side of a cloud in wind, and sink round it (docs/CLOUDS.md). The wisps, low cumulus and fog near the camera are only to look at (docs/CLOUDS.md).
 - `E.liftAt(position)` adds them up and is what the flight step reads.
 
 ## 5. Changing the feel safely
