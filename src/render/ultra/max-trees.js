@@ -356,6 +356,17 @@
       else B.lump({ x: 0, y: 10.4, z: 0 }, { x: 1.9, y: 3.9, z: 1.9 }, 0.3);
     return B.done();
   }
+  // The crown's shadow close to you: a few large sprays, for light and dark patches on the ground at a small cost
+  function shade(T, cells) {
+    const B = builder(),
+      every = T.sprays.length / 58;
+    for (let i = 0; i < 58; i++) {
+      const s = T.sprays[Math.floor(i * every)];
+      B.spray(s.b, s.d, s.f, s.n, 1.25, X.CELLS[cells[1]], 1, s.sway, (i * 0.618) % 1, 0);
+    }
+    B.limb([new V3(0, -0.8, 0), new V3(0, 10, 0)], () => 0.25, 4, 1, 1, 0, () => 1);
+    return B.done();
+  }
   // More points at the foot of the trunk, for the flare
   const densify = pts => [
     pts[0],
@@ -516,7 +527,7 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
       cells = i => (i < 2 ? LEAF_CELLS[i] : PINE_CELLS);
     forms = { whole: trees.map((T, i) => shape(T, 0, cells(i))), kinds: trees.map((T, i) => [1, 2, 3].map(l => shape(T, l, cells(i)))) };
     forms.kinds.forEach((k, i) => {
-      const c = { leafy: k[0], solid: lumps(trees[i]) };
+      const c = { leafy: shade(trees[i], cells(i)), solid: lumps(trees[i]) };
       for (const g of k) casts.set(g, c);
     });
     const both = reach => ({ leaf: material(reach, -NEAR), shadow: shadowMaterial(reach), solid: shadowMaterial(reach, true) });
@@ -597,7 +608,7 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
     if (group && group.parent) group.parent.remove(group);
     close = [];
   }
-  X.maxTrees = { make, add, frame, hide };
+  X.maxTrees = { make, add, frame, hide, whole: () => whole };
   void hash;
   void bush;
 })();

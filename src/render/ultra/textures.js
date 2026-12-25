@@ -63,6 +63,7 @@ vec4 cellsp(vec2 u, vec2 p, float jit) { // as cells, w: another number of the c
     if (d < a) { b = a; a = d; id = vec2(h2p(i + g + 11.0, p), h2p(i + g + 23.0, p)); } else if (d < b) b = d; }
   return vec4(sqrt(a), sqrt(b) - sqrt(a), id); }
 `;
+  X.NOISE = NOISE;
   // A tiling picture size px wide (and high px high), drawn by the shader frag, which can use NOISE. Returns its target: dispose() gives it back.
   X.bake = (size, frag, uniforms, high = size) => {
     const t = new THREE.WebGLRenderTarget(size, high, {

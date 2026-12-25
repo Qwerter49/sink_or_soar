@@ -97,13 +97,14 @@
         }
         idx.push(i, i + 1, i + 2);
       },
-      // The see-through parts get the leaves' average colour, so that small copies of the picture have no dark rim
-      ground() {
+      // What lies behind everything. Kind 3 in a cut-out: its see-through parts get the leaves' average colour, so that small copies of the
+      // picture have no dark rim
+      back(kind, tone = 1, z = -2) {
         const i = pos.length / 3;
-        pos.push(-1, -1, -2, 1, -1, -2, 1, 1, -2, -1, 1, -2);
+        pos.push(-1, -1, z, 1, -1, z, 1, 1, z, -1, 1, z);
         for (let k = 0; k < 4; k++) {
           nor.push(0, 0, 1);
-          at.push(0, 0, 1, 3);
+          at.push(0, 0, tone, kind);
         }
         idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
       },
@@ -281,108 +282,117 @@
   ];
 
   /* ---------- Taking the pictures ---------- */
-  const SHOOT_V = `attribute vec4 at; varying vec4 vAt; varying vec3 vN; varying float vZ;
-void main() { vAt = at; vN = normal; vZ = position.z; gl_Position = vec4(position.xy, -position.z * 0.4, 1.0); }`,
-    SHOOT_F = `varying vec4 vAt; varying vec3 vN; varying float vZ; uniform float uSlopes;
+  /* Kinds of surface (the fourth number of a corner): 0 a leaf, 1 a twig, 2 a needle, 3 the see-through back of a cut-out.
+     For the ground's pictures (max-ground.js): 4 a dead leaf, 5 a blade of grass, 6 straw, 7 bare soil, 8 a clover leaflet. */
+  const SHOOT_V = `attribute vec4 at; varying vec4 vAt; varying vec3 vN; varying vec3 vP; uniform vec2 uShift;
+void main() { vAt = at; vN = normal; vP = position; gl_Position = vec4(position.xy + uShift, -position.z * 0.4, 1.0); }`,
+    SHOOT_F = `varying vec4 vAt; varying vec3 vN; varying vec3 vP; uniform float uSlopes; uniform float uReal;
 void main() {
   vec3 n = normalize(vN); float back = step(n.z, 0.0); n *= 1.0 - 2.0 * back; // (the underside of a leaf that is turned over)
   float u = vAt.x, v = vAt.y, kind = vAt.w;
-  if (uSlopes > 1.5) { gl_FragColor = vec4(kind > 2.5 ? 0.0 : clamp(0.5 + 0.55 * vZ, 0.02, 1.0)); return; }
-  if (kind > 2.5) { gl_FragColor = uSlopes > 0.5 ? vec4(0.5, 0.5, 0.6, 0.0) : vec4(0.4, 0.42, 0.38, 0.0); return; }
+  bool leaf = kind < 0.5 || (kind > 3.5 && kind < 4.5);
+  if (uSlopes > 1.5) { gl_FragColor = vec4(kind > 2.5 && kind < 3.5 ? 0.0 : clamp(0.5 + 0.55 * vP.z, 0.02, 1.0)); return; }
+  if (kind > 2.5 && kind < 3.5) { gl_FragColor = uSlopes > 0.5 ? vec4(0.5, 0.5, 0.6, 0.0) : vec4(0.4, 0.42, 0.38, 0.0); return; }
+  float soil = kind > 6.5 && kind < 7.5 ? fbmp(vP.xy * 0.5 + 0.5, vec2(24.0), 6) : 0.0;
   if (uSlopes > 0.5) { // side veins stand up a little
-    if (kind < 0.5) { float w = sin((v * 9.0 - abs(u) * 2.2) * 6.2832); n.xy += w * 0.09 * vec2(sign(u), 0.3); n = normalize(n); }
+    if (leaf) { float w = sin((v * 9.0 - abs(u) * 2.2) * 6.2832); n.xy += w * 0.09 * vec2(sign(u), 0.3); n = normalize(n); }
+    if (soil > 0.0) n.xy += 0.0;
     gl_FragColor = vec4(n.xy * 0.5 + 0.5, 1.0, 1.0); return; }
   vec3 c;
-  if (kind < 0.5) {
+  if (leaf) {
     float rib = 1.0 - smoothstep(0.02, 0.09, abs(u)), vein = smoothstep(0.86, 1.0, sin((v * 9.0 - abs(u) * 2.2) * 6.2832)) * (1.0 - abs(u));
-    c = vec3(0.6, 0.6, 0.58) * vAt.z; // against the tree's green
+    c = kind < 0.5 ? vec3(0.6, 0.6, 0.58) * vAt.z : mix(vec3(0.1, 0.055, 0.032), mix(vec3(0.34, 0.2, 0.1), vec3(0.4, 0.33, 0.24), fract(vAt.z * 7.0)), vAt.z); // green: against the tree's own; dead: as it is
     c *= mix(vec3(1.0), vec3(1.32, 1.24, 1.3), clamp(rib * 0.8 + vein * 0.35, 0.0, 1.0));
     c *= mix(vec3(1.0), vec3(1.2, 1.05, 0.8), smoothstep(0.6, 1.0, abs(u)) * 0.5 + smoothstep(0.85, 1.0, v) * 0.6); // edges and tip
     c = mix(c, c * vec3(1.2, 1.12, 1.45) + 0.03, back * 0.8); // the underside is paler
-  } else if (kind < 1.5) c = vec3(0.62, 0.36, 0.7) * vAt.z * (0.6 + 0.4 * n.z);
-  else c = mix(vec3(0.46, 0.44, 0.44), vec3(0.62, 0.64, 0.56), v) * vAt.z;
+  } else if (kind < 1.5) c = vec3(0.62, 0.36, 0.7) * vAt.z * (0.6 + 0.4 * n.z) * mix(vec3(1.0), vec3(0.75, 0.95, 0.33), uReal);
+  else if (kind < 2.5) c = mix(vec3(0.46, 0.44, 0.44), vec3(0.62, 0.64, 0.56), v) * vAt.z;
+  else if (kind < 5.5) c = mix(vec3(0.3, 0.27, 0.28), vec3(0.38, 0.38, 0.33), v) * vAt.z * (0.86 + 0.28 * (0.5 + 0.5 * u)) * mix(vec3(1.0), vec3(0.75, 1.1, 0.45), uReal); // (from here on a third of the turf's own colour)
+  else if (kind < 6.5) c = mix(vec3(0.62, 0.42, 0.6), vec3(0.85, 0.56, 0.78), v) * vAt.z * mix(vec3(1.0), vec3(1.0, 0.95, 0.4), uReal);
+  else if (kind < 7.5) c = vAt.z > 0.5 ? vec3(0.17, 0.115, 0.2) * (0.4 + 1.2 * soil) : vec3(0.05, 0.036, 0.024) * (0.4 + 1.2 * soil);
+  else c = vec3(0.3, 0.36, 0.3) * vAt.z * (1.0 + 0.45 * smoothstep(0.08, 0.0, abs(v - 0.55 + abs(u) * 0.15)));
   gl_FragColor = vec4(c, 1.0);
 }`;
-  function shoot() {
-    const T = X.maxTex,
-      r = E.renderer,
-      auto = r.autoClear;
-    const film = new THREE.WebGLMultisampleRenderTarget(CELL * 2, CELL * 2, {
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter
-    });
-    const atlas = () => {
-      const t = new THREE.WebGLRenderTarget(CELL * COLS, CELL * ROWS, {
+  /* Photographs models from the front into two pictures (targets): out[0] colours, out[1] which way the surface faces (rg) and how much light
+     reaches it (b). shots: [grow(M, i), ...]; cols, rows: how they are laid out; px: the size of one. tile: the model goes on past the edges,
+     so that the picture repeats; real: straw and twigs in their own colours, not against a green; high: true puts the surface's height in out[0]'s a (else that is the cut-out). */
+  X.photograph = ({ shots, px, cols = 1, rows = 1, tile = false, high = false, dark = 0.42, real = false }) => {
+    const r = E.renderer,
+      auto = r.autoClear,
+      wrap = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
+      small = {
+        wrapS: wrap,
+        wrapT: wrap,
         minFilter: THREE.LinearMipmapLinearFilter,
         magFilter: THREE.LinearFilter,
         generateMipmaps: true,
         depthBuffer: false
-      });
-      t.texture.anisotropy = 4;
-      t.texture.swShared = true;
-      t.texture.generateMipmaps = false; // (once, after the last picture)
-      return t;
-    };
-    const out = [atlas(), atlas()],
-      /* How much light reaches a leaf: less where the leaves round it, near and far, stand higher (tZ: heights; its smaller copies are their means). */
-      high = new THREE.WebGLRenderTarget(CELL, CELL, {
-        minFilter: THREE.LinearMipmapLinearFilter,
-        magFilter: THREE.LinearFilter,
-        generateMipmaps: true,
-        depthBuffer: false
+      },
+      film = new THREE.WebGLMultisampleRenderTarget(px * 2, px * 2, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }),
+      out = [0, 1].map(() => {
+        const t = new THREE.WebGLRenderTarget(px * cols, px * rows, small);
+        t.texture.anisotropy = tile ? 8 : 4;
+        t.texture.swShared = true;
+        t.texture.generateMipmaps = false; // (once, after the last picture)
+        return t;
       }),
-      flat = X.pass('uniform sampler2D t; void main() { gl_FragColor = texture2D(t, vUv); }', { t: { value: film.texture } }),
-      copy = X.pass(
+      heights = new THREE.WebGLRenderTarget(px, px, small),
+      plain = X.pass('uniform sampler2D t; void main() { gl_FragColor = texture2D(t, vUv); }', { t: { value: film.texture } }),
+      // How much light reaches a leaf: less where the leaves round it, near and far, stand higher (tZ: heights; its smaller copies are their means)
+      print = X.pass(
         `uniform sampler2D t; uniform sampler2D tZ; uniform float uSlopes; void main() { vec4 c = texture2D(t, vUv); float z = texture2D(tZ, vUv).r, o = 0.0;
   for (int i = 2; i < 8; i++) o += max(0.0, textureLod(tZ, vUv, float(i)).r - z + 0.02) * (i < 5 ? 1.5 : 1.0);
   float l = exp(-o * 1.7) * smoothstep(-0.1, 0.75, z); if (c.a < 0.5) l = 0.5;
-  if (uSlopes > 0.5) c.b = l; else c.rgb *= mix(0.42, 1.12, l); gl_FragColor = c; }`,
-        { t: { value: film.texture }, tZ: { value: high.texture }, uSlopes: { value: 0 } }
+  if (uSlopes > 0.5) c.b = l; else { c.rgb *= mix(${dark.toFixed(2)}, 1.12, l); ${high ? 'c.a = z;' : ''} } gl_FragColor = c; }`,
+        { t: { value: film.texture }, tZ: { value: heights.texture }, uSlopes: { value: 0 } }
       ),
       mat = new THREE.ShaderMaterial({
-        uniforms: { uSlopes: { value: 0 } },
+        uniforms: { uSlopes: { value: 0 }, uReal: { value: real ? 1 : 0 }, uShift: { value: new THREE.Vector2() } },
         vertexShader: SHOOT_V,
-        fragmentShader: SHOOT_F,
+        fragmentShader: X.NOISE + SHOOT_F,
         side: THREE.DoubleSide,
         fog: false
       }),
       scene = new THREE.Scene(),
-      cam = new THREE.Camera();
-    r.autoClear = true;
-    SPRAYS.forEach((grow, i) => {
+      cam = new THREE.Camera(),
+      shoot = what => {
+        mat.uniforms.uSlopes.value = what;
+        r.setRenderTarget(film);
+        r.autoClear = true;
+        const n = tile ? 1 : 0;
+        for (let y = -n; y <= n; y++)
+          for (let x = -n; x <= n; x++) {
+            mat.uniforms.uShift.value.set(2 * x, 2 * y);
+            r.render(scene, cam);
+            r.autoClear = false;
+          }
+      };
+    shots.forEach((grow, i) => {
       const M = model();
-      M.ground();
-      grow(M, makeRand(300 + i * 7));
+      grow(M, i);
       const mesh = new THREE.Mesh(M.done(), mat);
       mesh.frustumCulled = false;
       scene.add(mesh);
-      mat.uniforms.uSlopes.value = 2;
-      r.setRenderTarget(film);
-      r.render(scene, cam);
-      X.draw(flat, high);
+      shoot(2);
+      X.draw(plain, heights);
       out.forEach((t, k) => {
-        mat.uniforms.uSlopes.value = copy.uniforms.uSlopes.value = k;
-        r.setRenderTarget(film);
-        r.render(scene, cam);
-        t.viewport.set((i % COLS) * CELL, (i < COLS ? 1 : 0) * CELL, CELL, CELL);
+        shoot(k);
+        print.uniforms.uSlopes.value = k;
+        t.viewport.set((i % cols) * px, (rows - 1 - Math.floor(i / cols)) * px, px, px);
         t.scissor.copy(t.viewport);
         t.scissorTest = true;
-        if (i === SPRAYS.length - 1) t.texture.generateMipmaps = true;
-        X.draw(copy, t);
+        if (i === shots.length - 1) t.texture.generateMipmaps = true;
+        X.draw(print, t);
       });
       scene.remove(mesh);
       mesh.geometry.dispose();
     });
     r.autoClear = auto;
     r.setRenderTarget(null);
-    film.dispose();
-    high.dispose();
-    flat.dispose();
-    mat.dispose();
-    copy.dispose();
-    [T.leaves, T.leavesN] = out.map(t => t.texture);
-    targets.push(...out);
-  }
+    for (const d of [film, heights, plain, print, mat]) d.dispose();
+    return out;
+  };
+  X.leafShapes = SHAPES;
 
   /* ---------- Bark ---------- */
   const BARK_F = `void main() { vec2 u = vUv;
@@ -404,7 +414,17 @@ void main() {
   X.maxLeaves = () => {
     const T = X.maxTex;
     if (T.leaves) return T;
-    shoot();
+    const pictures = X.photograph({
+      px: CELL,
+      cols: COLS,
+      rows: ROWS,
+      shots: SPRAYS.map((grow, i) => M => {
+        M.back(3);
+        grow(M, makeRand(300 + i * 7));
+      })
+    });
+    [T.leaves, T.leavesN] = pictures.map(t => t.texture);
+    targets.push(...pictures);
     const bark = X.bake(BARK, BARK_F),
       slopes = X.bake(BARK, BARK_N, { t: { value: bark.texture } });
     targets.push(bark, slopes);

@@ -554,7 +554,7 @@
         sh.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y -= 15.0 * (1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.93).toFixed(1)}, distance(vGPos, uCamP)));`
+  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y -= mix(45.0, 15.0, smoothstep(5.0, 30.0, uCamP.y - vGPos.y)) * (1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.93).toFixed(1)}, distance(vGPos, uCamP)));`
         );
       sh.fragmentShader =
         'varying vec3 vGPos; uniform sampler2D tCanopy;\n' +

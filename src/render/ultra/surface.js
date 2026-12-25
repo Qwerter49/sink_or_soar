@@ -73,6 +73,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
             '#include <begin_vertex>\n  transformed.y += uFlap.x * (1.0 - uv.y) * (1.0 - uv.y) * sin(uTime * uFlap.y + position.x * 4.3 + position.z * 2.0);'
           );
       }
+      const more = X.max && X.maxSurface ? X.maxSurface(kind, src, sh) : null; // Max: more of everything (max-build.js)
       Object.assign(sh.uniforms, {
         tGround: { value: X.tex.ground },
         uKind: { value: new THREE.Vector4(K.grain, 1 / K.scale, K.stain, K.sky) },
@@ -94,6 +95,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
         `varying vec3 vMP; varying vec3 vMN; varying vec3 vMW; uniform sampler2D tGround; uniform vec4 uKind; uniform float uThin;\n` +
         X.BUMP_GLSL +
         X.NATURAL_GLSL +
+        (more ? more.pars : '') +
         sh.fragmentShader
           .replace(
             '#include <color_fragment>',
@@ -112,12 +114,14 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
   if (swR > 0.0) { float a = texture2D(tGround, swP / 17.0).g, b = texture2D(tGround, swP / 4.3 + 0.3).g, h = mix(a, b, 0.45);
     diffuseColor.rgb *= mix(1.0, 0.25 + 1.55 * h, swR); swH = mix(swH, h * 5.0, swR); }`
       : ''
-  }`
+  }${more ? more.color : ''}`
           )
           .replace(
             '#include <normal_fragment_maps>',
-            '#include <normal_fragment_maps>\n  if (uKind.x * swNear > 0.01) normal = swBump(-vViewPosition, normal, swH * uKind.x * swNear * 0.02 / uKind.y);'
+            '#include <normal_fragment_maps>\n' +
+              (more ? more.normal : '  if (uKind.x * swNear > 0.01) normal = swBump(-vViewPosition, normal, swH * uKind.x * swNear * 0.02 / uKind.y);')
           )
+          .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (more ? more.rough || '' : ''))
           .replace(
             '#include <aomap_fragment>',
             `#include <aomap_fragment>
@@ -130,7 +134,20 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
   }`
           );
     };
-    X.own(m, 'sw-surface1' + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : ''));
+    /* Sheets that lie on the ground (roads, the ramp, the mown stripes) say so with polygonOffset, which the game's depth, worked out per
+       pixel, does not heed: they broke through in patches. So they are moved toward the camera here: by a share of the distance and a few cm. */
+    if (src.polygonOffset) {
+      const plain = m.onBeforeCompile,
+        [share, cm] = kind === 'mown' ? [0.003, 0.02] : [-0.0004 * src.polygonOffsetFactor, 0.004];
+      m.onBeforeCompile = (sh, r) => {
+        plain(sh, r);
+        sh.fragmentShader = sh.fragmentShader.replace(
+          '#include <logdepthbuf_fragment>',
+          THREE.ShaderChunk.logdepthbuf_fragment.replace('log2( vFragDepth )', `log2( max( vFragDepth * ${(1 - share).toFixed(5)} - ${cm.toFixed(4)}, 1.0 ) )`)
+        );
+      };
+    }
+    X.own(m, 'sw-surface2' + kind + (src.polygonOffset ? src.polygonOffsetFactor : '') + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : ''));
     return (by[kind] = SW.cloudShade.add(m));
   };
 
