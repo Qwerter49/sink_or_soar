@@ -119,7 +119,8 @@ function setQuality(k) {
 radioGroup(
   $('quality'),
   [
-    { key: 'ultra', name: 'Ultra', sub: 'most realistic' },
+    { key: 'max', name: 'Max', sub: 'for strong graphics cards' },
+    { key: 'ultra', name: 'Ultra', sub: 'realistic' },
     { key: 'high', name: 'High', sub: 'for older computers' },
     { key: 'low', name: 'Low', sub: 'smoothest' }
   ].filter(l => SW.gfx.levels().includes(l.key)),
@@ -138,8 +139,10 @@ radioGroup(
   setCtlMode
 );
 /* Steps the graphics down when this computer is too slow for them, going by the first seconds of flying, measured 6 s at a time.
-   Ultra first lowers its own resolution (render/ultra/post.js), so it gets three goes: it steps down to High at once under 24 frames a
-   second, or when the third 6 s are still under 42. High steps down to Low when its first 6 s are under 28. A level that passes is kept. */
+   Max and Ultra first lower their own resolution (render/ultra/post.js), so they get three goes: Max steps down to Ultra, and Ultra to High,
+   at once under 24 frames a second, or when the third 6 s are still under 42. High steps down to Low when its first 6 s are under 28. A level
+   that passes is kept. */
+const STEP_DOWN = { max: 'ultra', ultra: 'high', high: 'low' };
 let fpsT = 0,
   fpsN = 0,
   fpsGoes = 0,
@@ -150,11 +153,12 @@ function autoQuality(dt) {
   fpsN++;
   if (fpsT < 6) return;
   const fps = fpsN / fpsT,
-    ultra = quality === 'ultra',
+    ultra = quality === 'ultra' || quality === 'max',
     last = !ultra || ++fpsGoes === 3;
   fpsT = fpsN = 0;
   if (fps < (ultra ? (last ? 42 : 24) : 28)) {
-    const to = ultra ? 'high' : 'low';
+    const to = STEP_DOWN[quality];
+    fpsGoes = 0;
     setQuality(to);
     checkRadio($('quality'), 'q', to);
     showFlash(`GRAPHICS SET TO ${to.toUpperCase()}`, false);

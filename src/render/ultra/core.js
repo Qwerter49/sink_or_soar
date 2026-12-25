@@ -1,5 +1,5 @@
 /* Ultra graphics, the core: what every part of it shares. Computers only (index.html loads this folder only for the PC graphics).
-   Ultra is one level above High. Its parts, one file each:
+   Ultra is one level above High, and Max is Ultra with more of everything (SW.ultra.max; "The switch" below). Its parts, one file each:
      core.js      the switch, the light and air of the day, and the haze in every material (this file)
      textures.js  surface patterns (grass, rock, soil, treetops, leaves), drawn by the graphics chip at start-up
      clouds.js    volumetric cumulus where the game's own clouds are, and their shadows
@@ -78,23 +78,35 @@ vec3 swSky(vec3 d) { // all the way out
   for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'points', 'sprite', 'dashed', 'toon'])
     if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, SHARED);
 
-  /* ---------- The switch ---------- */
-  const parts = [];
+  /* ---------- The switch ----------
+     on: Ultra or Max is what the game draws now; max: it is Max. A material whose shader differs on Max is made with own(m, key): its shader is
+     then built again when the level changes (read X.max in onBeforeCompile), and key names the shader in three.js's store of programs. */
+  const parts = [],
+    owned = [];
   const X = (SW.ultra = {
     on: false,
+    max: false,
+    own(m, key) {
+      owned.push(m);
+      m.customProgramCacheKey = () => (typeof key === 'function' ? key() : key) + (X.max ? '+max' : '');
+      return m;
+    },
     AIR,
     SHARED,
     GLSL,
-    parts, // each: { set(on), frame(dt), world() }, all optional
+    parts, // each: { set(on), frame(dt), world() }, all optional. Between Ultra and Max every part is set off, then on again
     /* Can this computer do it: WebGL 2 with drawing into half-float pictures. Slow chips are found out in flight (autoQuality, ui/menus.js). */
     able() {
       const r = E.renderer;
       return !!(r && r.capabilities && r.capabilities.isWebGL2 === true && r.extensions.get('EXT_color_buffer_float'));
     },
-    set(on) {
+    set(on, max = false) {
       on = !!on && X.able();
-      if (on === X.on) return on;
+      max = on && !!max;
+      if (on === X.on && max === X.max) return on;
+      if (on && X.on) for (const p of parts) if (p.set) p.set(false);
       X.on = on;
+      X.max = max;
       const r = E.renderer;
       SHARED.uAir.value.x = on ? 1 : 0;
       r.toneMapping = on ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; // (Ultra's film response is in post.js)
@@ -103,6 +115,7 @@ vec3 swSky(vec3 d) { // all the way out
       E.scene.traverse(o => {
         for (const m of o.material ? [].concat(o.material) : []) m.needsUpdate = true;
       });
+      for (const m of owned) m.needsUpdate = true; // (also those that are not in the scene just now)
       return on;
     },
     // A world was built (engine-world.js loadWorld): give its new objects their Ultra look.

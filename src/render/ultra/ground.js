@@ -97,7 +97,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * swTilt);');
       if (far) X.quickDepth(sh);
     };
-    mat.customProgramCacheKey = () => 'sw-ground2' + (far ? 'f' : '');
+    X.own(mat, 'sw-ground2' + (far ? 'f' : ''));
     return SW.cloudShade.add(mat);
   };
 

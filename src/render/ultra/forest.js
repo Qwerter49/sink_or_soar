@@ -279,7 +279,7 @@
           .replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront');
       X.quickDepth(sh);
     };
-    m.customProgramCacheKey = () => (picture ? 'sw-tuft3' : 'sw-leaf3');
+    X.own(m, picture ? 'sw-tuft3' : 'sw-leaf3');
     return SW.cloudShade.add(m);
   }
   function leafShadow(reach, solid) {
@@ -293,7 +293,7 @@
         'varying vec3 vAux; varying vec2 vLeaf; uniform sampler2D tLeaf;\n' +
         sh.fragmentShader.replace('#include <map_fragment>', 'if (vLeaf.x > -0.5 && texture2D(tLeaf, vLeaf).a < 0.4) discard;');
     };
-    m.customProgramCacheKey = () => 'sw-leaf-shadow1' + (solid ? 's' : '');
+    X.own(m, 'sw-leaf-shadow1' + (solid ? 's' : ''));
     return m;
   }
   let look = null; // { woods, single: { leaf, shadow } }
@@ -562,7 +562,7 @@
       X.quickDepth(sh);
     };
     m.extensions = { derivatives: true };
-    m.customProgramCacheKey = () => 'sw-canopy2';
+    X.own(m, 'sw-canopy2');
     return (sheet = SW.cloudShade.add(m));
   };
   /* The woods from above, for the sheet and the far ground. From high up any picture that is laid out in a grid shows as a weave, so nothing here

@@ -1,14 +1,17 @@
 /* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly.
+   On the DEV page (a plain build number: app/version.js) dev mode is always on, so every switch on the screen does what it says.
    Uses: app/shared.js, util/util.js, render/gfx.js, app/run-state.js, render/camera.js, THREE (three.js r128, loaded from index.html).
-   Used by: nothing calls into it; it hooks the title taps and the dev screen's own buttons.
+   Used by: app/version.js (SW.devPage); else it hooks the title taps and the dev screen's own buttons.
 */
 'use strict';
 (() => {
   const $ = id => document.getElementById(id),
     scr = $('devScreen');
+  let always = false; // the DEV page
   const setDev = on => {
-    document.body.classList.toggle('dev', on);
+    document.body.classList.toggle('dev', on || always);
     store.set('devMode', on ? '1' : '0');
+    if (always) return;
     if (!on) {
       scr.hidden = true;
       const b = $('btnAutoWO');
@@ -23,6 +26,11 @@
     setTimeout(() => d.remove(), 1500);
   };
   setDev(/[?&]dev=1\b/.test(location.search) || store.get('devMode') === '1');
+  SW.devPage = () => {
+    always = true;
+    document.body.classList.add('dev');
+    $('btnDevOff').hidden = true; // (it could turn nothing off here)
+  };
   let taps = [];
   $('gameTitle').addEventListener('click', () => {
     const t = performance.now();
@@ -30,6 +38,10 @@
     taps.push(t);
     if (taps.length >= 5) {
       taps = [];
+      if (always) {
+        toast('Dev mode is always on here');
+        return;
+      }
       const on = !document.body.classList.contains('dev');
       setDev(on);
       toast(on ? 'Dev mode on' : 'Dev mode off');
@@ -112,7 +124,7 @@
   }
   /* Graphics level. Every level the
      game has, on any device: PHONE (the phone build), PC LOW, PC HIGH, PC HIGH + EFFECTS (PC High plus the glow and colour pass, whose
-     scripts load only for it), and PC ULTRA. AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
+     scripts load only for it), PC ULTRA and PC MAX. AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
      turns the FPS meter on; flight settings, bests and competitions are untouched. If a load with a picked level dies before 15 s of
      flying, the next open comes back on AUTO (index.html) and says so here. Only from the main menu: a reload mid-flight would drop the flight. */
   {
@@ -122,7 +134,8 @@
       ['pclow', 'PC LOW', 'PC build, Low'],
       ['pchigh', 'PC HIGH', 'PC build, High'],
       ['pcfx', 'PC HIGH + EFFECTS', 'High plus glow and colour, +24 KB'],
-      ['pcultra', 'PC ULTRA', 'PC build, Ultra']
+      ['pcultra', 'PC ULTRA', 'PC build, Ultra'],
+      ['pcmax', 'PC MAX', 'PC build, Max']
     ];
     const cur = window.SW_GFX_DEV || 'auto',
       fx = () => !!(window.SW_GFX_FX && THREE.EffectComposer && SW.gfx.quality === 'high');
@@ -130,7 +143,9 @@
       (window.SW_PROFILE === 'phone'
         ? 'PHONE'
         : SW.ultra && SW.ultra.on
-          ? 'PC ULTRA'
+          ? SW.ultra.max
+            ? 'PC MAX'
+            : 'PC ULTRA'
           : SW.gfx.quality === 'high'
             ? fx()
               ? 'PC HIGH + FX'
@@ -160,7 +175,7 @@
           }
           ls.setItem('groundhorny.gfxDev', k);
           ls.removeItem('groundhorny.gfxBoot');
-          if (k !== 'phone') ls.setItem('groundhorny.gfx', k === 'pclow' ? 'low' : k === 'pcultra' ? 'ultra' : 'high');
+          if (k !== 'phone') ls.setItem('groundhorny.gfx', { pclow: 'low', pcultra: 'ultra', pcmax: 'max' }[k] || 'high');
         }
         store.set('fpsMeter', '1');
       } catch (e) {

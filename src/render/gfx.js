@@ -231,13 +231,13 @@ void main() {
   };
   X.setQuality = q => {
     X.picked = q;
-    // 'ultra' is High with src/render/ultra/ on top: X.quality stays 'high' there, SW.ultra.on tells them apart
+    // 'ultra' and 'max' are High with src/render/ultra/ on top: X.quality stays 'high' there, SW.ultra.on and SW.ultra.max tell them apart
     X.quality = q === 'low' || !SW.FEAT.highGfx ? 'low' : 'high'; // the phone build is always Low: no bloom pass, detail shader or 2048 shadow map
     const high = X.quality === 'high';
     let ultra = false;
     SHARED.uBump.value = high ? 1 : 0;
     if (E.renderer) {
-      if (SW.ultra) ultra = SW.ultra.set(q === 'ultra');
+      if (SW.ultra) ultra = SW.ultra.set(q === 'ultra' || q === 'max', q === 'max');
       E.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1));
       E.renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
@@ -255,6 +255,7 @@ void main() {
   };
   // What this device can pick from (SETTINGS > GRAPHICS), best first, and what it starts on.
   // (Functions: SW.ultra loads after this file.)
-  X.levels = () => (SW.ultra && (!E.renderer || SW.ultra.able()) ? ['ultra', 'high', 'low'] : ['high', 'low']);
-  X.defaultQuality = () => (MOBILE || !SW.FEAT.highGfx ? 'low' : X.levels()[0]);
+  // Max is only for who picks it: it asks for a strong graphics card.
+  X.levels = () => (SW.ultra && (!E.renderer || SW.ultra.able()) ? ['max', 'ultra', 'high', 'low'] : ['high', 'low']);
+  X.defaultQuality = () => (MOBILE || !SW.FEAT.highGfx ? 'low' : X.levels().find(l => l !== 'max'));
 })();

@@ -58,8 +58,7 @@ float csShade(vec2 p) {
       if (prev) prev.call(this, sh, r);
       patch(sh);
     };
-    const pk = prevKey ? prevKey.call(m) : '';
-    m.customProgramCacheKey = () => pk + '|cloudshade1';
+    m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|cloudshade1'; // (asked each time: Ultra and Max name theirs differently)
     return m;
   }
   const _cam = new THREE.Vector3();

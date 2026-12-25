@@ -285,7 +285,7 @@
 (() => {
   let pick = null;
   /* DEV graphics levels: DEV > GRAPHICS LEVEL
-     stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx | pcultra) and reloads. While one is picked, groundhorny.gfxBoot = 'pending' from the
+     stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx | pcultra | pcmax) and reloads. While one is picked, groundhorny.gfxBoot = 'pending' from the
      start of each load until 15 s of flying (src/dev/dev-screen.js clears it). A load that never got there (the browser crashed or the page
      died) finds it still pending and goes back to this device's normal pick, so a level that kills the phone can't get stuck. */
   try {

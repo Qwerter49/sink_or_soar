@@ -6,8 +6,9 @@
      5. film: exposure, a film-like response (bright colours go pale instead of flat), a little colour grading, sharpening and grain.
    Labels and markers that must always show (materials with depthTest off) are drawn last, straight on the screen, so none of this touches them.
 
-   Speed: SW.ultra.scale (MIN_SCALE..1) is the share of the full resolution the scene is drawn at. adapt() lowers it when the graphics chip
-   needs longer than BUDGET ms and raises it again when there is room, so a slower card loses a little sharpness instead of frames.
+   Speed: SW.ultra.scale (MIN_SCALE..1) is the share of the full resolution the scene is drawn at. adapt() lowers it when frames come late and
+   the graphics chip needs longer than BUDGET ms, and raises it again when there is room, so a slower card loses a little sharpness instead of
+   frames. Both are asked, as a card that has little to do slows itself down to save power: its times go up while every frame is still on time.
    Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, THREE. Used by: render/gfx.js (SW.ultra.render).
 */
 (function () {
@@ -18,6 +19,7 @@
     OVER = 1, // the layer of labels and markers
     SMALL = 2, // the layer of the small clouds
     BUDGET = 12.5, // ms of the graphics chip a frame (60 frames a second leave 16.7 for everything)
+    LATE = 17.6, // ms from one frame to the next, on average: longer is under 57 frames a second
     MIN_SCALE = 0.6,
     LEVELS = 6; // sizes of glow
   const D = {
@@ -175,11 +177,19 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
   let timer = null,
     waiting = [],
     slow = 0,
-    since = 0;
+    since = 0,
+    lastDraw = 0,
+    gap = 0; // ms from one frame to the next, on average
+  function pace() {
+    const now = performance.now(),
+      d = now - lastDraw;
+    lastDraw = now;
+    if (d < 200) gap = gap ? gap * 0.95 + d * 0.05 : d; // (longer: the game stood still)
+  }
   function adapt(ms) {
     X.gpuMs = X.gpuMs ? X.gpuMs * 0.9 + ms * 0.1 : ms;
     if (++since < 45 || X.fixed) return; // (let a change settle)
-    slow = X.gpuMs > BUDGET ? slow + 1 : X.gpuMs < BUDGET * 0.62 ? slow - 1 : 0;
+    slow = X.gpuMs > BUDGET && gap > LATE ? slow + 1 : X.gpuMs < BUDGET * (gap > LATE ? 0.62 : 0.8) ? slow - 1 : 0;
     if (slow > 20 && X.scale > MIN_SCALE) X.scale = Math.max(MIN_SCALE, Math.min(X.scale - 0.1, X.scale * Math.sqrt(BUDGET / X.gpuMs)));
     else if (slow < -120 && X.scale < 1) X.scale = Math.min(1, X.scale + 0.1);
     else return;
@@ -201,6 +211,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     X.makeTextures();
     materials();
     targets();
+    pace();
     readTimers(gl);
     if (timer === null) timer = gl.getExtension('EXT_disjoint_timer_query_webgl2') || false;
     const q = timer && !X.fixed && waiting.length < 4 && !gl.getQuery(timer.TIME_ELAPSED_EXT, gl.CURRENT_QUERY) ? gl.createQuery() : null;

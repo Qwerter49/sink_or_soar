@@ -4,11 +4,12 @@
    Use: serve the repo, open http://localhost:8000/?gfx=full, wait for the menu, then in the browser's console:
      await new Promise(r => document.head.append(Object.assign(document.createElement('script'), { src: 'tests/playtest/gfx-rig.js', onload: r })));
      RIG.start();            // hides the menu, picks a fixed sun (day 182, 1 pm) and weather, and builds the site again
-     RIG.view('ridge');      // one of RIG.names
+     RIG.view('ridge');      // one of RIG.names. The ones for close by: bar, helmet, face, wing, grass, tree, cliff; for far off: base, down,
+                             // beside, valley
      await RIG.time();       // { frame, gpu, cpu, calls, tris }: ms for a whole picture, of the graphics chip, and of the page's draw calls
      await RIG.all();        // the times of every view
    gpu is null where the browser has no timer (Firefox, Safari).
-   Uses: the game's globals (E, S, camera, glider, placeFlying, state). Used by: people, by hand. Not loaded by the game.
+   Uses: the game's globals (E, S, camera, glider, placeFlying, state). Used by: views.cjs, and people by hand. Not loaded by the game.
 */
 'use strict';
 window.RIG = (() => {
@@ -25,7 +26,28 @@ window.RIG = (() => {
   }
   const start = () => E.world.start;
   const lz = () => E.world.lz || findLandingSpot();
-  // Each view places the glider, then returns where the camera is and looks: { at, to, fov }.
+  // The camera at a place on the glider, metres right, up and ahead of the hang point as the glider is turned.
+  const on = (r, u, a) => {
+    glider.position.copy(S.pos);
+    glider.quaternion.copy(S.q);
+    glider.updateMatrixWorld(true);
+    return glider.localToWorld(v(r, u, -a));
+  };
+  // The nearest big cumulus to a place: its middle on the ground and how far it reaches (m).
+  function cloudBy(x, z) {
+    const list = E.puffSets
+      .filter(s => s.grp.visible && s.grp.parent && s.mat.opacity > 0.6 && s.mesh.geometry.boundingSphere.radius < 1500)
+      .map(s => {
+        const b = s.mesh.geometry.boundingSphere,
+          c = b.center.clone().applyMatrix4(s.mesh.matrixWorld);
+        return { x: c.x, z: c.z, r: b.radius };
+      })
+      .filter(c => c.r > 380 && Math.hypot(c.x, c.z) > 60);
+    const far = c => Math.hypot(c.x - x, c.z - z);
+    return list.sort((p, q) => far(p) - far(q))[0] || { x: x + 900, z, r: 400 };
+  }
+  const base = () => E.world.cloudBase;
+  // Each view places the glider, then returns where the camera is and looks: { at, to, fov }. null: where the game puts it.
   const VIEWS = {
     ramp() {
       freshRun();
@@ -78,6 +100,72 @@ window.RIG = (() => {
       hold(q.x + 60, E.groundAt(q.x + 60, q.z + 90) + 14, q.z + 90, -0.5, -1);
       return { at: v(S.pos.x + 5, S.pos.y + 2, S.pos.z + 11), to: v(S.pos.x - 5, S.pos.y - 2, S.pos.z - 10), fov: 65 };
     },
+    // Close by: the hands on the bar, the pilot's own view, the pilot's face, the sail from just under it, the turf from a pilot's height
+    // lying on the ground, a tree and the cliff from a few metres.
+    bar() {
+      const s = start();
+      hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
+      return { at: on(0.05, -1.5, 1.75), to: on(0.42, -1.8, 1.0), fov: 42 };
+    },
+    helmet() {
+      const s = start();
+      hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
+      camMode = 'helmet'; // the game's own helmet cam: it needs a few frames to get there
+      return null;
+    },
+    face() {
+      const s = start();
+      hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
+      return { at: on(0.75, -1.35, 2.1), to: on(0, -1.55, 0.5), fov: 45 };
+    },
+    wing() {
+      const s = start();
+      hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
+      return { at: on(1.6, 1.1, 2.2), to: on(-0.6, 0, -0.6), fov: 55 };
+    },
+    grass() {
+      const q = lz();
+      hold(q.x + 70, E.groundAt(q.x + 70, q.z + 40) + 4.5, q.z + 40, -0.5, -1);
+      return { at: ground(q.x + 150, q.z + 130, 0.45), to: ground(q.x + 140, q.z + 120, 0.1), fov: 60 };
+    },
+    tree() {
+      const s = start(),
+        t = E.treeList()
+          .map(k => ({ k, d: Math.hypot(k.x - s.x - 40, k.z - s.z - 40) }))
+          .sort((a, b) => a.d - b.d)[0].k;
+      hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
+      return { at: ground(t.x + 6, t.z + 5, 2.2), to: ground(t.x, t.z, 3.4), fov: 60 };
+    },
+    cliff() {
+      const s = start();
+      hold(s.x + 46, S.pos.y - 9, s.z - 40, 1, -0.05);
+      return { at: v(s.x + 34, E.gridH(s.x, s.z) - 6, s.z - 46), to: v(s.x + 60, E.gridH(s.x, s.z) - 12, s.z - 8), fov: 60 };
+    },
+    // Far off, from cloud base: out along the base, down at the country, a cumulus from beside it, and the valley from 1,000 m.
+    base() {
+      const s = start();
+      hold(s.x, base() - 60, s.z - 900, 0.6, -1);
+      return { at: on(1.2, 1.4, -8), to: on(0, -0.2, 20), fov: 65 };
+    },
+    down() {
+      const s = start();
+      hold(s.x, base() - 60, s.z - 900, 0.6, -1);
+      return { at: on(3, 2.5, -7), to: on(-1, -5, 9), fov: 65 };
+    },
+    beside() {
+      const s = start(),
+        c = cloudBy(s.x, s.z - 900),
+        d = Math.hypot(E.SUN_DIR.x, E.SUN_DIR.z), // (from the sunny side)
+        x = c.x + (E.SUN_DIR.x / d) * (c.r + 260),
+        z = c.z + (E.SUN_DIR.z / d) * (c.r + 260);
+      hold(x, base() + 130, z, E.SUN_DIR.z, -E.SUN_DIR.x);
+      return { at: v(x + (x - c.x) * 0.02, base() + 134, z + (z - c.z) * 0.02), to: v(c.x, base() + 190, c.z), fov: 65 };
+    },
+    valley() {
+      const s = start();
+      hold(s.x, 1000, s.z - 1200, -0.5, -1);
+      return { at: on(1, 1.6, -8), to: on(0, -2.2, 14), fov: 65 };
+    },
     field() {
       const q = lz();
       hold(q.x + 70, E.groundAt(q.x + 70, q.z + 40) + 4.5, q.z + 40, -0.5, -1);
@@ -129,11 +217,12 @@ window.RIG = (() => {
     }
   }
   function look(name) {
+    camMode = 'chase';
     view = VIEWS[name]();
     RIG.now = name;
     for (let i = 0; i < 240; i++) {
       // let the streamed ground and forest round this place finish building
-      camera.position.copy(view.at);
+      if (view) camera.position.copy(view.at);
       E.update(0, 0.02);
     }
     return name;

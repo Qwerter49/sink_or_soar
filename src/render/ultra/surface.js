@@ -130,7 +130,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
   }`
           );
     };
-    m.customProgramCacheKey = () => 'sw-surface1' + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : '');
+    X.own(m, 'sw-surface1' + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : ''));
     return (by[kind] = SW.cloudShade.add(m));
   };
 
