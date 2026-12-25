@@ -296,12 +296,21 @@
     X.own(m, 'sw-leaf-shadow1' + (solid ? 's' : ''));
     return m;
   }
-  let look = null; // { woods, single: { leaf, shadow } }
+  let look = null, // { woods, single: { leaf, shadow } }
+    plainLook = null;
+  // Max has shapes and materials of its own (max-trees.js); forms(): the shapes of this level, [kind][level of detail]
+  const forms = () => (X.max ? X.maxTrees.make(casts).kinds : kinds);
   function looks() {
+    if (X.max) {
+      const F = X.maxTrees.make(casts);
+      look = F.looks = F.looks || F.look(REACH);
+      return;
+    }
+    look = plainLook;
     if (look) return;
     shapes();
     const both = reach => ({ leaf: leafMaterial(reach), shadow: leafShadow(reach), solid: leafShadow(reach, true) });
-    look = { woods: both(REACH), single: both(0) };
+    look = plainLook = { woods: both(REACH), single: both(0) };
   }
 
   /* ---------- Patches ---------- */
@@ -310,14 +319,14 @@
     _up = new V3(0, 1, 0),
     _c = new THREE.Color();
   // One patch of trees: list of { x, y, z, s, s2, rot, col, kind }. Returns { group, ims: [{ im, kind }], x, y, z, rad }.
-  function patchOf(list, mats, level, shapes = kinds) {
+  function patchOf(list, mats, level, shapes = forms()) {
     if (!list.length) return null;
     const mid = new V3();
     for (const t of list) mid.add(_s.set(t.x, t.y, t.z));
     mid.divideScalar(list.length);
     let rad = 0;
     for (const t of list) rad = Math.max(rad, Math.hypot(t.x - mid.x, t.y - mid.y, t.z - mid.z));
-    const P = { group: new THREE.Group(), ims: [], x: mid.x, y: mid.y, z: mid.z, rad, level: -1 };
+    const P = { group: new THREE.Group(), ims: [], x: mid.x, y: mid.y, z: mid.z, rad, level: -1, list };
     P.group.position.copy(mid);
     for (let k = 0; k < shapes.length; k++) {
       const L = list.filter(t => t.kind === k);
@@ -346,8 +355,9 @@
     const lv = dist < LOD[0] ? 0 : dist < LOD[1] ? 1 : 2;
     if (lv !== P.level) {
       P.level = lv;
-      for (const a of P.ims) a.im.geometry = kinds[a.kind][lv];
+      for (const a of P.ims) a.im.geometry = forms()[a.kind][lv];
     }
+    if (X.max && shown) X.maxTrees.add(P, dist);
     const shade = dist < 105; // (the shadow picture reaches about that far)
     for (const { im } of P.ims) {
       im.castShadow = shade;
@@ -633,6 +643,7 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
         looks();
         if (E.world) build();
       } else if (group) group.visible = false;
+      if (!on) X.maxTrees.hide();
       if (SW.canopyStyle) SW.canopyStyle();
     },
     world() {
@@ -667,6 +678,7 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
         f.p.group.visible = !near && d < 6500 && frustum.intersectsSphere(ball);
         for (const p of f.fine) dress(p, Math.max(0, Math.hypot(p.x - x, p.y - y, p.z - z) - p.rad), near);
       }
+      if (X.max) X.maxTrees.frame(frustum);
     }
   });
 })();

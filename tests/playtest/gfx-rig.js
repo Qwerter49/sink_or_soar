@@ -4,6 +4,7 @@
    Use: serve the repo, open http://localhost:8000/?gfx=full&menu=live, wait for the menu, then in the browser's console:
      await new Promise(r => document.head.append(Object.assign(document.createElement('script'), { src: 'tests/playtest/gfx-rig.js', onload: r })));
      RIG.start();            // hides the menu, picks a fixed sun (day 182, 1 pm) and weather, and builds the site again
+     RIG.from({ at: new THREE.Vector3(...), to: ..., fov: 60 }); // the last view's place, with the camera somewhere else
      RIG.view('ridge');      // one of RIG.names. The ones for close by: bar, helmet, face, wing, grass, tree, cliff; for far off: base, down,
                              // beside, valley
      await RIG.time();       // { frame, gpu, cpu, calls, tris }: ms for a whole picture, of the graphics chip, and of the page's draw calls
@@ -220,12 +221,19 @@ window.RIG = (() => {
     camMode = 'chase';
     view = VIEWS[name]();
     RIG.now = name;
+    settle();
+    return name;
+  }
+  const from = v => {
+    view = v;
+    settle();
+  };
+  function settle() {
     for (let i = 0; i < 240; i++) {
       // let the streamed ground and forest round this place finish building
       if (view) camera.position.copy(view.at);
       E.update(0, 0.02);
     }
-    return name;
   }
   /* Draws the view over and over without waiting for the screen, and waits for the chip after each picture. A browser window in the background
      is held to a few frames a second, and the graphics card then slows itself down to save power, so timing ordinary frames says nothing. */
@@ -273,7 +281,7 @@ window.RIG = (() => {
     }
     return out;
   }
-  return { start: start0, view: look, time, all, names: Object.keys(VIEWS), hooked: false };
+  return { start: start0, view: look, from, time, all, names: Object.keys(VIEWS), hooked: false };
 })();
 /* Which part of an Ultra picture costs what: the view's GPU ms with everything, then without each part in turn. */
 RIG.parts = async (seconds = 0.4) => {
