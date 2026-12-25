@@ -39,7 +39,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Graphics are picked per device: Ultra on computers that can run it (SETTINGS has High and Low too), lighter on phones. Add `?gfx=full` or `?gfx=phone` to the address to choose by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
+Graphics are picked per device: Ultra on computers that can run it (SETTINGS has Max for strong graphics cards, and High and Low too), lighter on phones. Add `?gfx=full` or `?gfx=phone` to the address to choose by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
 
 ## Tech stack
 
@@ -48,7 +48,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
 | Language | JavaScript (ES2020), HTML, CSS | The whole game | `index.html`, `src/`, `arcade/` |
-| Script loading | Classic `<script>` tags (61 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
+| Script loading | Classic `<script>` tags (62 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`) | Written in those files |

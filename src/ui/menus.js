@@ -111,9 +111,13 @@ let quality = SW.gfx.levels().includes(store.get('gfx')) ? store.get('gfx') : SW
 if (quality === 'high' && SW.gfx.defaultQuality() === 'ultra' && !store.get('gfxUltra') && !window.SW_GFX_DEV) quality = 'ultra';
 store.set('gfxUltra', '1');
 SW.gfx.setQuality(quality);
+/* The first start on Max makes some 140 shaders, which takes up to a minute; the browser keeps them for the next time. The loading screen says so
+   (ensureWorld). Picked with a world already built there would be no loading screen, so the page starts afresh then. */
+const maxIsNew = () => quality === 'max' && store.get('maxMade') !== String(SW_BUILD.n);
 function setQuality(k) {
   quality = k;
   store.set('gfx', k);
+  if (maxIsNew() && E.renderer && SW.STILL_MENU) return location.reload();
   SW.gfx.setQuality(k);
 }
 radioGroup(
@@ -470,8 +474,13 @@ function ensureWorld(cb, onBack) {
     await pause(40);
     try {
       await files();
-      if (firstTime) loadingScreen.step('Step 3 of 3: building the mountain. The screen stands still for a few seconds.', 1);
-      if (firstTime) await pause(40);
+      if (maxIsNew())
+        loadingScreen.step(
+          'First start on Max: making its graphics. The screen stands still for up to a minute; next time it takes seconds.',
+          1
+        );
+      else if (firstTime) loadingScreen.step('Step 3 of 3: building the mountain. The screen stands still for a few seconds.', 1);
+      if (firstTime || maxIsNew()) await pause(40);
       build();
     } catch (e) {
       failed(e);
@@ -479,7 +488,10 @@ function ensureWorld(cb, onBack) {
     }
     state = 'menu';
     cb();
-    stillMenu.whenDrawn(loadingScreen.close);
+    stillMenu.whenDrawn(() => {
+      if (quality === 'max') store.set('maxMade', String(SW_BUILD.n));
+      loadingScreen.close();
+    });
   }
   start();
 }

@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 491: Max, a graphics level above Ultra for strong graphics cards. Pick it in SETTINGS > GRAPHICS; everyone still starts on Ultra. The flying is unchanged. What is left to do: docs/MAX-PLAN.md.
+  - The glider and the pilot close up: cloth with folds and seams, gloves, a helmet whose visor mirrors the sky, a sail with panels and stitches that glows from behind, thin even wires, an instrument with a real screen, and a sharp true shadow of it all on the ground.
+  - The country from high up: fields, roads, yards and woods as on an aerial photograph, from about 150 m up to cloud base, with clearer air.
+  - Clouds with billows down to the smallest, dark flat bases and torn scraps under them.
+  - Close to the ground: grass of single blades, trees with leaves and bark, sandstone in beds, weathered buildings and ramp.
+  - The light: skylight from all round, shadows of trees out to 400 m, glare round the sun, and a picture that no longer crawls in motion.
+  - It costs about as much as Ultra: 5 to 13 ms a picture on a GTX 980 Ti at 1920 x 1080 (docs/PERFORMANCE.md). The first start on it takes about a minute, once; the loading screen says so.
+  - Ultra too: no more faint lines on bright smooth surfaces, and no blue specks on the horizon.
 - DEV Build 490: a lighter menu, new pictures, and the two changes after Build 489 below it.
   - Computers no longer build the world for the menu; phones already did not. A still picture stands behind it and nothing runs, so the menu is there sooner and the computer rests. The map downloads quietly meanwhile, and the first launch builds the site (a few seconds, with the loading screen). Back on the menu the world is kept, so flying the same site again starts at once.
   - Ultra lowers its resolution only when frames really come late. Before, a graphics card that had slowed itself down to save power could be taken for a weak one, and the picture went soft for no reason.

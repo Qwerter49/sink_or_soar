@@ -35,6 +35,22 @@ Ten seconds of flight, one frame after the other with nothing overlapping: Ultra
 
 Ultra aims at 12.5 ms on the graphics card (`BUDGET`, src/render/ultra/post.js) and lowers its resolution, down to 60%, to stay there.
 
+### Max (DEV Build 491)
+
+The same computer at 1920 x 1080, full resolution, ms a picture, one run each. Runs differ by up to about 1 ms.
+
+| View | Ultra: graphics card | Ultra: processor | Max: graphics card | Max: processor |
+| --- | --- | --- | --- | --- |
+| On the ramp | 13.8 | 11.9 | 12.8 | 10.7 |
+| Standing pilot, close | 9.3 | 10.1 | 10.9 | 7.5 |
+| Along the ridge | 9.2 | 8.3 | 9.0 | 7.0 |
+| Helmet cam | 11.3 | 9.8 | 11.4 | 7.8 |
+| Low over the landing field | 6.5 | 8.3 | 9.5 | 7.7 |
+| At cloud base | 6.1 | 6.9 | 6.6 | 5.8 |
+| Right under a cloud | 7.5 | 7.1 | 8.1 | 6.0 |
+
+`node tests/playtest/views.cjs <folder> --level max --time` measures it again.
+
 ## What a phone loads and runs before the menu (SOS-189)
 
 Phones open the menu on a still picture; the world is downloaded and built at launch (README, "How it fits together"). Since Build 490 computers do the same, except that the map downloads while the menu is open. Measured with Node on a computer (`tests/page.cjs`, phone profile, Lookout), so the times only compare the two ways: a phone is slower at both.
