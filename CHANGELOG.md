@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 494: a new vario on the bar with a thermal assistant, a look at it on the triggers, and a VG rope. The flying is unchanged. All of it, with the sources: docs/VARIO.md.
+  - THERMAL NAV, the new instrument and the default: a map with your bank angle, and bubbles behind you, red in lift and blue in sink, bigger where it is stronger. While you circle it zooms in and an amber ring marks the core. It also shows climb and average, altitude, height over launch and over the ground, wind, the thermal you are in, the glide, and the next turnpoint with the height you would arrive at. The vario from before stays as CLASSIC.
+  - SETTINGS > VARIO, or HUD SETTINGS in flight, picks the instrument and its side, left or right.
+  - In the helmet cam, hold the trigger on the vario's side to look at it (LT left, RT right; Q and E on a keyboard; a finger on the VARIO gauge on phones). The triggers do not move the VG any more; LB and RB do.
+  - VG rope: on the Sport 3 and the Litespeed RX the cord comes out of a cleat on the right of the base tube. Its loose end gets longer as you pull VG on, has a mark for each quarter, and streams in the wind.
+  - On every graphics level, with the finest instrument and cleat on Max.
+  - For developers: `npm run vario` and `tests/playtest/vario.cjs`.
 - DEV Build 493: the pilot's glory is less obvious. The rings are half the size, show only within about 1,500 ft of a cloud, and only while your glider's shadow lies on it; the shadow in the middle is clearer.
 - DEV Build 492: the pilot's glory. Fly over a sunlit cloud and look down away from the sun, best in the helmet cam: your glider's shadow lies on it with rings of rainbow light round it. On every graphics level. What it is, the sources and the numbers to change: docs/CLOUDS.md.
   - New start on the DEV screen: 7500 FT OVER LAUNCH, on tow about 2,300 ft over the cloud tops. The tug heads so that your shadow crosses a cloud within seconds; tap to let go. AEROTOW in the custom flight menu stays at 2,000 ft.

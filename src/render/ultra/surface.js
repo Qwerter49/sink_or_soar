@@ -23,6 +23,7 @@
     stream: { grain: 0, scale: 6, stain: 0.5, rough: 0.35, sky: 0.12 }, // (Max: trees stand over it, so it mirrors little sky)
     cloth: { grain: 0.12, scale: 0.5, stain: 0.12, rough: 0.6, sky: 0.25, thin: 0.55, own: true },
     fabric: { grain: 0.35, scale: 0.16, stain: 0.25, rough: 0.85, sky: 0.1, own: true },
+    lcd: { grain: 0, scale: 0.6, stain: 0, rough: 0.4, sky: 0.12, own: true }, // the instrument's screen: easy to read, a little shine
     shell: { grain: 0, scale: 0.6, stain: 0.05, rough: 0.22, sky: 0.8, own: true },
     metal: { grain: 0, scale: 0.4, stain: 0.12, rough: 0.32, sky: 0.9, own: true }
   };

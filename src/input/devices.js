@@ -304,6 +304,7 @@ function barFilter(ax, v, t, direct, kb, k, dt, sn) {
 /* ---------- Gamepad (PC; GameSir Nova = standard XInput layout) ----------
      Left stick flies the bar (X roll, Y pitch, up = same as W), right stick looks around (eases back like the mouse), A = the tap
      (run / prone / upright / resume), Start pauses (B resumes), X changes camera, LB / RB loosen / tighten the VG, D-pad up / down 5x / 10x.
+     LT / RT look at the instrument on that side of the bar (render/vario.js reads pad.trig).
      Held while flying prone: A = 2x, B = 5x, Y = 10x (PAD_HOLD below).
      Optional TWIN STICK (Settings): left stick Y = left hand, right stick Y = right hand, mixed by handMix(); D-pad looks.
      The sticks are polled once a frame by padTick (only while a pad is connected) and read by readInput like keys and touch. */
@@ -331,6 +332,7 @@ const pad = {
   rx: 0,
   ry: 0,
   act: 0,
+  trig: [0, 0], // how far LT and RT are squeezed, 0..1
   prev: [],
   hold: {}, // seconds each PAD_HOLD button has been held
   sens: store.get('padSens') || 'normal',
@@ -534,7 +536,7 @@ function padTick() {
   const g = padPick();
   if (!g) {
     pad.on = false;
-    pad.lx = pad.ly = pad.rx = pad.ry = 0;
+    pad.lx = pad.ly = pad.rx = pad.ry = pad.trig[0] = pad.trig[1] = 0;
     padRaf = 0;
     padSync();
     return;
@@ -546,6 +548,8 @@ function padTick() {
     R = padDz(ax[2] || 0, ax[3] || 0);
   [pad.lx, pad.ly] = L;
   [pad.rx, pad.ry] = R;
+  pad.trig[0] = (g.buttons[6] && g.buttons[6].value) || 0;
+  pad.trig[1] = (g.buttons[7] && g.buttons[7].value) || 0;
   // look: right stick (twin stick: D-pad instead), the camera code eases it back on its own once camLook.id is free and nothing is held
   const [lx, ly] = pad.twin ? [b(15) - b(14), b(13) - b(12)] : R;
   if (camLook.id === null && (lx || ly)) {
@@ -595,16 +599,6 @@ function padTick() {
   if (state === 'flying' || state === 'ready' || state === 'launch') {
     if (press[4]) setVG(vgS.target - 0.25); // LB: one click looser (a quarter)
     if (press[5]) setVG(vgS.target + 0.25); // RB: one click tighter
-    // LT / RT held: the VG runs looser / tighter for as long as the trigger is held, like pulling the rope; a full
-    // squeeze goes end to end in about 2.5 s, a light squeeze slower.
-    {
-      const now = performance.now(),
-        fdt = Math.min(0.05, (now - (pad.tVG || now)) / 1000),
-        tv = i => (g.buttons[i] && g.buttons[i].value) || 0;
-      pad.tVG = now;
-      if (tv(6) > 0.05) setVG(vgS.target - 0.4 * tv(6) * fdt);
-      if (tv(7) > 0.05) setVG(vgS.target + 0.4 * tv(7) * fdt);
-    }
     if (!pad.twin) {
       if (press[12]) document.getElementById('btnSpeed5').click();
       if (press[13]) document.getElementById('btnSpeed10').click();

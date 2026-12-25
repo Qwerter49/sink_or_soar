@@ -4,12 +4,12 @@
      - the sail: a wing with an upper and a lower skin, ribs and a scalloped back edge, its picture drawn finer with seams and stitching.
        In a crash the game folds its own sail; that one is shown then.
      - the frame: slim streamlined uprights, the keel, a nose cone, and each glider's own base tube along the line render/base-tube.js gives
-       it (BARS): a carbon speed bar shaped like a wing on the Litespeed RX, alloy tubes on the others, with grips, corner fittings and a
-       flight instrument.
+       it (BARS): a carbon speed bar shaped like a wing on the Litespeed RX, alloy tubes on the others, with grips, corner fittings and the
+       flight instrument that was picked (render/vario.js).
      - the pilot: a racing harness, shoulders, a helmet with a visor that faces where the pilot looks, arms with elbows, gloves, boots.
    On Max your own craft, and others close by, then get the detailed parts of craft-max.js instead; this file says when.
    To change: RIBS, THICK (the wing's shape), BARS (the base tubes), the tables of rings TORSO and TAIL, helmet() (m).
-   Uses: render/ultra/core.js, surface.js, render/glider-model.js, base-tube.js, modes/rivals.js, util/util.js, craft-max.js, THREE.
+   Uses: render/ultra/core.js, surface.js, render/glider-model.js, base-tube.js, vario.js, vario-screen.js, modes/rivals.js, util/util.js, craft-max.js, THREE.
    Used by: craft-frame.js and craft-max.js (X.bars), else nothing (it registers itself with core.js).
 */
 (function () {
@@ -303,8 +303,14 @@
   /* ---------- Fitting them ----------
      The game's nodes in the order traverse() meets them, taken before anything is added: a rival is a copy, so its nodes are the same ones in the
      same order. */
-  const NODES = [];
-  glider.traverse(o => NODES.push(o));
+  // Parts that look after their own look (userData.apart: the instrument of render/vario.js, the cleat of render/vg-rope.js) are left out.
+  function nodesOf(o, list = []) {
+    if (o.userData.apart) return list;
+    list.push(o);
+    for (const c of o.children) nodesOf(c, list);
+    return list;
+  }
+  const NODES = nodesOf(glider);
   const [torso, stripe, tail, head] = FIGURE.children,
     [tailPod, tailStripe] = tail.children;
   let parts = null;
@@ -395,11 +401,10 @@
      half: half its depth and half its height (m); grip: where the grips are (t, as in render/base-tube.js), gripHalf: their half depth and
      height; carbon: woven carbon instead of alloy. The hands hold the bar at t = 0.56. */
   const BARS = {
-      falcon: { half: [0.0145, 0.0145], grip: [0.2, 0.82], gripHalf: [0.021, 0.021] },
-      sport: { half: [0.0145, 0.0145], grip: [0.34, 0.76], gripHalf: [0.0185, 0.0185] },
-      rx: { half: [0.032, 0.0125], grip: [0.38, 0.74], gripHalf: [0.0345, 0.0165], carbon: true }
-    },
-    VARIO = 0.86; // t of the instrument
+    falcon: { half: [0.0145, 0.0145], grip: [0.2, 0.82], gripHalf: [0.021, 0.021] },
+    sport: { half: [0.0145, 0.0145], grip: [0.34, 0.76], gripHalf: [0.0185, 0.0185] },
+    rx: { half: [0.032, 0.0125], grip: [0.38, 0.74], gripHalf: [0.0345, 0.0165], carbon: true }
+  };
   X.bars = BARS;
   const barSets = {}; // glider -> its shapes
   function barSet() {
@@ -429,9 +434,7 @@
         both(sd => T.sweep(Math.min(sd * t0, sd * t1), Math.max(sd * t0, sd * t1), sleeve(h, sd * t0, sd * t1, full), steps, seg)),
       [g0, g1] = B.grip,
       ring = [B.gripHalf[0] + 0.0012, B.gripHalf[1] + 0.0012],
-      end = B.carbon ? [0.0235, 0.0175] : [0.018, 0.018],
-      at = T.point(VARIO, new Vec()),
-      spot = g => g.translate(at.x, at.y, at.z);
+      end = B.carbon ? [0.0235, 0.0175] : [0.018, 0.018];
     // the corners: a sleeve on the bar, one up the upright, the knuckle between them and its bolt
     const corner = sd => {
       const C = sd < 0 ? FRAME.BL : FRAME.BR,
@@ -449,22 +452,25 @@
       tube: T.sweep(-1, 1, tube, 48, 24),
       made: X.surface(B.carbon ? M.carbon : M.tube, B.carbon ? 'shell' : 'metal'),
       grip: join(on(B.gripHalf, g0, g1, 0.05, 10)),
-      trim: join([...on(ring, g0 - 0.008, g0, 0), ...on(ring, g1, g1 + 0.008, 0), ...on(end, 0.93, 1, 0), ...corner(-1), ...corner(1)]),
-      vario: join([
-        spot(new THREE.BoxGeometry(0.085, 0.12, 0.022).rotateX(-0.75).translate(0, 0.06, -0.025)),
-        spot(ball(0, 0.012, 0, 0.018, 0.022, 0.03))
-      ]),
-      screen: spot(new THREE.PlaneGeometry(0.068, 0.085).rotateX(-0.75).translate(0, 0.0685, -0.0145))
+      trim: join([...on(ring, g0 - 0.008, g0, 0), ...on(ring, g1, g1 + 0.008, 0), ...on(end, 0.93, 1, 0), ...corner(-1), ...corner(1)])
     });
   }
   // Gives craft C the bar of the glider now flown; every frame, because the game puts its plain one back when the glider changes.
   function fitBar(C) {
-    const b = barSet();
+    const b = barSet(),
+      v = SW.vario.shapes(); // the instrument that was picked, on its side (render/vario.js)
+    if (C.kit.vario.geometry !== v.body)
+      for (const [k, part] of [
+        ['vario', 'body'],
+        ['bumper', 'bumper'],
+        ['screen', 'glass']
+      ])
+        C.kit[k].geometry = v[part];
     if (C.bar.geometry === b.tube) return;
     C.bar.geometry = b.tube;
     C.bar.material = b.made;
     C.bar.userData.section = b.section; // (for a snapped bar: SW.baseTube.piece)
-    for (const k of ['grip', 'trim', 'vario', 'screen']) C.kit[k].geometry = b[k];
+    for (const k of ['grip', 'trim']) C.kit[k].geometry = b[k];
   }
 
   // Woven carbon: a 2 x 2 twill, 1 cm to a tile. From farther off than a few metres it is one dark grey.
@@ -504,17 +510,18 @@
     carbon: mat(0xffffff, { map: weave() }),
     rubber: mat(0x15171a),
     box: mat(0x1a1d22),
-    screen: mat(0x9fb39a),
+    bumper: mat(SW.vario.AMBER),
+    screen: mat(0xffffff, { map: SW.varioScreen.get() }), // (brighter than white paper: see below)
     nose: mat(0xe9ecef)
   };
+  M.screen.color.multiplyScalar(1.8); // the screen is lit from behind
   // What each of the game's materials is made of
   const kindOf = m => (m.side === THREE.DoubleSide ? 'cloth' : m === FRAME.mat ? 'metal' : 'fabric');
 
   const crafts = []; // each: { root, nodes, worn, undo, sail, fine, arms, own }
   function fit(root, own, scheme) {
     const p = build(),
-      nodes = [];
-    root.traverse(o => nodes.push(o));
+      nodes = nodesOf(root);
     const of = o => nodes[NODES.indexOf(o)],
       C = { root, own, scheme, worn: [], undo: [], added: [], arms: [] },
       add = (parent, geo, m, kind, cast) => {
@@ -553,8 +560,9 @@
     C.kit = {
       grip: add(C.bar, p.none, M.rubber, 'fabric', true),
       trim: add(C.bar, p.none, M.alloy, 'metal'),
-      vario: add(C.bar, p.none, M.box, 'shell'),
-      screen: add(C.bar, p.none, M.screen, 'glass')
+      vario: add(C.bar, p.none, M.box, 'fabric'),
+      bumper: add(C.bar, p.none, M.bumper, 'fabric'),
+      screen: add(C.bar, p.none, M.screen, 'lcd')
     };
     add(C.fig, p.shoulders, M.suit, 'fabric', true);
     add(C.fig, p.kit, M.kit, 'fabric', true);

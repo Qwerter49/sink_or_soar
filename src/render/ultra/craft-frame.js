@@ -10,12 +10,12 @@
    an even line at any distance and never a row of dots. They are drawn over the finished picture (post.js, X.overPicture) and look up by
    themselves what stands in front of them: a line so thin is in no depth picture, and the clouds would be laid over it.
 
-   The screen: a canvas of SCREEN.w x SCREEN.h, drawn again SCREEN.hz times a second with your own speed, height, climb, and the last minute's
-   heights. Other pilots' screens show the same picture.
+   The instrument is the one that was picked (render/vario.js: its size, place and side); its screen is the picture of render/vario-screen.js. Other
+   pilots carry the same one with the same picture.
 
-   To change: TUBES (the uprights' section and what they are made of), BARS in craft.js (the base tubes), VARIO (the instrument), WIRE.
-   Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, craft-sail.js, craft.js (X.bars), render/glider-model.js, base-tube.js,
-     sim/flight-state.js (S), ui/settings.js (units), util/util.js, THREE.
+   To change: TUBES (the uprights' section and what they are made of), BARS in craft.js (the base tubes), WIRE.
+   Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, craft-sail.js, craft.js (X.bars), render/glider-model.js, base-tube.js, vario.js,
+     vg-rope.js, util/util.js, THREE.
    Used by: render/ultra/craft.js.
 */
 (function () {
@@ -24,7 +24,7 @@
     { Kit, stand } = X.shapes,
     G = X.gear,
     { slot } = G,
-    { lerp, smooth, clamp: limit } = SW.util,
+    { lerp, smooth } = SW.util,
     Vec = THREE.Vector3,
     M4 = THREE.Matrix4,
     TAU = Math.PI * 2;
@@ -36,9 +36,7 @@
     rx: { half: 0.0145, front: 0.026, back: 0.034, slot: 'carbon' }
   };
   const WIRE = 0.0013, // m: half its thickness
-    KEEL_Y = -0.032, // m
-    VARIO = { t: 0.8, w: 0.088, h: 0.146, d: 0.021, lift: 0.086, face: [-0.42, 0.56, 0.72] }, // t: its place on the bar; face: which way it looks
-    SCREEN = { w: 288, h: 480, hz: 4 };
+    KEEL_Y = -0.032; // m
 
   const up = (x, y, z) => (t, out) => out.set(x, y, z);
   const between = (a, b) => (t, out) => out.lerpVectors(a, b, t);
@@ -233,9 +231,10 @@
     );
   }
 
-  const shapes = {}; // glider -> { solid, wires, kingWires }
+  const shapes = {}; // glider and instrument -> { solid, wires, count }
+  const shapeKey = key => `${key} ${SW.vario.kind} ${SW.vario.side}`;
   function build(key) {
-    if (shapes[key]) return shapes[key];
+    if (shapes[shapeKey(key)]) return shapes[shapeKey(key)];
     if (X.sail) X.sail.use(key);
     const kit = new Kit(),
       Sc = rig.scale,
@@ -436,105 +435,137 @@
         king.push([cableEnd(kit, from, d, new Vec(0, 1, 0.3), K), cableEnd(kit, to, d.clone().negate(), new Vec(0, 0, 1), K)]);
       }
     }
-    // the cord that tightens the sail in flight (VG): down the right upright to a cleat near the bar
-    if (key !== 'falcon') {
-      const C = real(FRAME.BR),
-        d = new Vec().subVectors(C, A).normalize(),
-        L = A.distanceTo(C),
-        o = { bone: BONES.right },
-        in_ = new Vec(-1, 0, 0).addScaledVector(d, d.x).normalize();
-      kit.tube(
-        (t, out) =>
-          out
-            .copy(A)
-            .addScaledVector(d, lerp(0.12, L - 0.2, t))
-            .addScaledVector(in_, T.half + 0.004)
-            .setZ(lerp(A.z, C.z, lerp(0.12, L - 0.2, t) / L) + 0.012),
-        up(0, 0, 1),
-        0.0021,
-        { steps: 10, seg: 8, slot: slot.palm, ...o }
-      );
-      const at = new Vec()
-        .copy(A)
-        .addScaledVector(d, L - 0.2)
-        .addScaledVector(in_, T.half + 0.008);
-      at.z += 0.012;
-      kit.box(0.016, 0.052, 0.022, 0.004, stand(at, d), { slot: slot.plastic, ...o });
-      kit.tube(
-        (t, out) =>
-          out
-            .copy(at)
-            .addScaledVector(d, 0.02 + 0.09 * Math.sin(t * Math.PI))
-            .addScaledVector(in_, 0.008 + 0.012 * Math.sin(t * Math.PI))
-            .setZ(at.z + (t - 0.5) * 0.03),
-        up(1, 0, 0),
-        0.0021,
-        { steps: 24, seg: 7, slot: slot.palm, ...o }
-      );
-    }
-    instrument(kit, point, B);
-    shapes[key] = {
+    // the VG rope: down the right upright, round a pulley at the corner, to the cleat on the bar (its loose end: render/vg-rope.js)
+    if (key !== 'falcon') vgCord(kit, T);
+    instrument(kit, B);
+    shapes[shapeKey(key)] = {
       solid: kit.geometry(),
       wires: ribbons([...wires.map(w => [...w, 0]), ...king.map(w => [...w, 1])]),
       count: kit.triangles
     };
-    return shapes[key];
+    return shapes[shapeKey(key)];
   }
 
-  /* ---------- The instrument ---------- */
-  function instrument(kit, point, B) {
-    const o = { bone: BONES.base },
-      P = point(VARIO.t, new Vec()),
-      Q = point(VARIO.t + 0.02, new Vec())
-        .sub(P)
-        .normalize(),
-      n = new Vec(...VARIO.face).normalize(),
-      x = new Vec(0, 1, 0).cross(n).normalize(),
-      y = new Vec().crossVectors(n, x),
-      mid = P.clone().add(new Vec(0, VARIO.lift, -0.03)),
-      M = new M4().makeBasis(x, y, n).setPosition(mid),
-      { w, h, d } = VARIO,
-      put = (a, b, c) => new M4().setPosition(a, b, c);
-    kit.place(M);
-    kit.box(w, h, d, 0.0085, put(0, 0, 0), { arcs: 4, slot: slot.plastic, ...o });
-    kit.box(w + 0.003, h - 0.03, 0.006, 0.0028, put(0, 0, -0.001), { slot: slot.rubber, ...o }); // a rubber band round it
-    // the glass: the whole front, its corners round
-    kit.sheet(
-      20,
-      28,
-      (u, v, out) => {
-        const a = (u - 0.5) * 2,
-          b = (v - 0.5) * 2,
-          W = w / 2 - 0.0045,
-          H = h / 2 - 0.0125,
-          r = 0.005,
-          // (a rounded box: near the corners the sides give way)
-          k = Math.max(0, Math.abs(b) * H - (H - r)),
-          wide = W - (r - Math.sqrt(Math.max(0, r * r - k * k)));
-        out.set(a * wide, b * H + 0.006, d / 2 + 0.0008);
-      },
-      { slot: slot.screen, ...o }
-    );
-    for (const i of [-1, 0, 1])
-      kit.box(0.018, 0.0078, 0.006, 0.0025, put(i * 0.024, -h / 2 + 0.0095, d / 2 - 0.0008), { slot: slot.rubber, ...o });
+  /* ---------- The VG rope's fixed part ---------- */
+  function vgCord(kit, T) {
+    const L = SW.vgRope.line(),
+      { r } = SW.vgRope.ROPE,
+      A = FRAME.A.clone().multiply(rig.scale),
+      C = FRAME.BR.clone().multiply(rig.scale),
+      d = new Vec().subVectors(C, A).normalize(),
+      len = A.distanceTo(C),
+      o = { bone: BONES.right },
+      b = { bone: BONES.base },
+      at = (m, out) =>
+        out
+          .copy(A)
+          .addScaledVector(d, m)
+          .add(new Vec(0, 0, -T.front - r)), // (the front of the upright: the pilot hardly sees it)
+      last = at(len - 0.11, new Vec());
+    kit.tube((t, out) => at(lerp(0.12, len - 0.11, t), out), up(0, 0, 1), r * 0.85, { steps: 10, seg: 8, slot: slot.cord, ...o });
+    const path = new THREE.CatmullRomCurve3([
+      last,
+      L.pulley.clone().add(new Vec(0.008, 0.014, 0)),
+      L.pulley.clone().add(new Vec(-0.012, 0.012, 0)),
+      L.cleat
+    ]);
+    kit.tube((t, out) => path.getPoint(t, out), up(0, 0, 1), r, { steps: 26, seg: 8, slot: slot.cord, ...b });
+    // the pulley: a wheel between two cheeks, on a bolt through the bar's end sleeve
+    for (const z of [-0.0075, 0.0075])
+      kit.box(0.022, 0.032, 0.0022, 0.001, new M4().setPosition(L.pulley.x, L.pulley.y - 0.004, L.pulley.z + z), {
+        slot: slot.steel,
+        ...b
+      });
     kit.lathe(
       [
-        [0.0045, 0],
-        [0.0045, 0.014],
-        [0.0035, 0.016],
-        [0, 0.016]
+        [0, -0.0055],
+        [0.0125, -0.0055],
+        [0.0095, 0],
+        [0.0125, 0.0055],
+        [0, 0.0055]
       ],
-      put(-w / 2 + 0.014, h / 2 - 0.001, -0.002),
-      { sides: 14, slot: slot.rubber, ...o }
-    ); // the aerial
+      stand(L.pulley, new Vec(0, 0, 1)),
+      { sides: 24, slot: slot.white, ...b }
+    );
+    bolt(kit, L.pulley, new Vec(0, 0, -1), 0.018, 0.0026, b);
+    // the cleat: a base on the bar and two toothed jaws that close on the rope
+    const turn = stand(L.cleat, new Vec(0, 1, 0), new Vec().crossVectors(L.inward, new Vec(0, 1, 0))), // (its x along the bar)
+      put = (x, y, z) => turn.clone().multiply(new M4().setPosition(x, y, z));
+    kit.box(0.056, 0.011, 0.034, 0.003, put(0, -0.0135, 0), { arcs: 3, slot: slot.dark, ...b });
+    for (const z of [-1, 1]) {
+      kit.box(0.036, 0.015, 0.0085, 0.0025, put(0, 0, z * 0.0095), { arcs: 3, slot: slot.plastic, ...b });
+      for (let i = 0; i < 5; i++)
+        kit.box(0.0022, 0.013, 0.0018, 0.0004, put(-0.013 + i * 0.0065, 0, z * 0.005), { slot: slot.steel, ...b });
+      bolt(kit, new Vec(-0.0005, 0.004, z * 0.011).applyMatrix4(turn), new Vec(0, 1, 0), 0.012, 0.0019, b);
+    }
+  }
+
+  /* ---------- The instrument ----------
+     The one that was picked, on its side of the bar (render/vario.js): here with its glass, keys, joint and clamp worked out. */
+  function instrument(kit, B) {
+    const V = SW.vario,
+      o = { bone: BONES.base },
+      P = V.place(),
+      { w, h, d, bumper } = V.KINDS[V.kind],
+      Q = SW.baseTube
+        .point(P.sd * 0.82, new Vec())
+        .multiply(rig.scale)
+        .sub(P.bar)
+        .normalize(), // along the bar
+      n = new Vec().setFromMatrixColumn(P.m, 2),
+      y = new Vec().setFromMatrixColumn(P.m, 1),
+      mid = new Vec().setFromMatrixPosition(P.m),
+      put = (a, b, c) => new M4().setPosition(a, b, c);
+    kit.place(P.m);
+    kit.box(w, h, d, 0.0085, put(0, 0, 0), { arcs: 4, slot: slot.plastic, ...o });
+    if (bumper) {
+      // a thick rubber edge all round, fuller at the four corners
+      kit.box(w + 0.006, h + 0.006, d * 0.5, 0.004, put(0, 0, -0.0015), { arcs: 3, slot: slot.bumper, ...o });
+      for (const a of [-1, 1])
+        for (const b of [-1, 1])
+          kit.box(0.024, 0.024, d * 0.86, 0.006, put(a * (w / 2 - 0.0088), b * (h / 2 - 0.0088), -0.0008), {
+            arcs: 4,
+            slot: slot.bumper,
+            ...o
+          });
+      // two keys on the side, for a gloved thumb
+      for (const b of [0.028, 0.004])
+        kit.box(0.006, 0.016, 0.007, 0.002, put(-P.sd * (w / 2 + 0.003), b, -0.0015), { slot: slot.rubber, ...o });
+    } else kit.box(w + 0.003, h - 0.03, 0.006, 0.0028, put(0, 0, -0.001), { slot: slot.rubber, ...o }); // a rubber band round it
+    // the glass: the whole front. Its corners are round, so near them each row is a little shorter, and shows that much less of the picture.
+    const R = 0.005,
+      W = P.w / 2,
+      H = P.h / 2,
+      share = v => {
+        const k = Math.max(0, Math.abs(v - 0.5) * P.h - (H - R));
+        return (W - (R - Math.sqrt(Math.max(0, R * R - k * k)))) / W; // how much of the width is there
+      },
+      ends = [0, 0.08, 0.2, 0.4, 0.65, 1].map(k => (k * R) / P.h), // rows close together round a corner
+      rows = [...ends, ...[...Array(17).keys()].map(i => lerp(R / P.h, 1 - R / P.h, (i + 1) / 18)), ...ends.map(e => 1 - e).reverse()];
+    kit.sheet(20, rows.length - 1, (u, v, out) => out.set((u - 0.5) * 2 * W * share(v), (v - 0.5) * P.h + 0.006, d / 2 + 0.0008), {
+      slot: slot.screen,
+      vs: rows,
+      at: (u, v) => [0.5 + (u - 0.5) * share(v), v],
+      ...o
+    });
+    for (const i of [-1, 0, 1])
+      kit.box(0.018, 0.0078, 0.006, 0.0025, put(i * 0.024, -h / 2 + 0.0095, d / 2 - 0.0008), { slot: slot.rubber, ...o });
+    if (!bumper)
+      kit.lathe(
+        [
+          [0.0045, 0],
+          [0.0045, 0.014],
+          [0.0035, 0.016],
+          [0, 0.016]
+        ],
+        put(-w / 2 + 0.014, h / 2 - 0.001, -0.002),
+        { sides: 14, slot: slot.rubber, ...o }
+      ); // the aerial
     kit.place(null);
     // its arm: a ball in a socket on a clamp round the bar
-    const ball = mid
-      .clone()
-      .addScaledVector(n, -d / 2 - 0.012)
-      .addScaledVector(y, -0.03);
+    const ball = P.back;
     kit.ball(ball.x, ball.y, ball.z, 0.0135, 0.0135, 0.0135, { seg: 18, slot: slot.rubber, ...o });
-    const foot = P.clone().add(new Vec(0, B.half[1] + 0.006, 0)),
+    const foot = P.bar.clone().add(new Vec(0, B.half[1] + 0.006, 0)),
       arm = new Vec().subVectors(ball, foot);
     kit.lathe(
       [
@@ -548,7 +579,7 @@
     );
     const k = B.carbon ? 0.72 : 1; // (the bar is narrower here)
     kit.sweep(
-      (t, out) => out.copy(P).addScaledVector(Q, lerp(-0.016, 0.016, t)),
+      (t, out) => out.copy(P.bar).addScaledVector(Q, lerp(-0.016, 0.016, t)),
       up(0, 1, 0),
       (u, t, xy) => {
         const f = 1 - 0.08 * Math.pow(Math.abs(2 * t - 1), 8);
@@ -557,123 +588,6 @@
       },
       { steps: 8, seg: 30, caps: true, slot: slot.plastic, ...o }
     );
-  }
-  let screen = null,
-    drawnAt = -9,
-    track = []; // the last heights (m)
-  function drawScreen(now) {
-    if (now - drawnAt < 1 / SCREEN.hz && now >= drawnAt) return;
-    drawnAt = now;
-    if (!screen) {
-      const c = document.createElement('canvas');
-      c.width = SCREEN.w;
-      c.height = SCREEN.h;
-      screen = { g: c.getContext('2d'), t: new THREE.CanvasTexture(c) };
-      screen.t.anisotropy = 8;
-      screen.t.swShared = true;
-      G.T.screen.value = screen.t;
-    }
-    const { g } = screen,
-      W = SCREEN.w,
-      H = SCREEN.h,
-      flying = typeof state !== 'undefined' && (state === 'flying' || state === 'paused'),
-      vz = Number.isFinite(S.vario) ? S.vario : 0;
-    if (flying && state !== 'paused') track.push(S.pos.y);
-    if (track.length > 240) track = track.slice(-240);
-    if (state === 'ready') track.length = 0;
-    const text = (s, x, y, size, color = '#10161a', align = 'left', weight = 700) => {
-      g.fillStyle = color;
-      g.font = `${weight} ${size}px "Arial Narrow", Arial, sans-serif`;
-      g.textAlign = align;
-      g.fillText(s, x, y);
-    };
-    g.fillStyle = '#050607'; // the black border under the glass
-    g.fillRect(0, 0, W, H);
-    g.fillStyle = '#dfe4de';
-    g.fillRect(14, 16, W - 28, H - 32);
-    // top line: clock and battery
-    g.fillStyle = '#24313a';
-    g.fillRect(14, 16, W - 28, 30);
-    const clock = 13 * 3600 + (typeof elapsed !== 'undefined' ? elapsed : 0);
-    text(`${Math.floor(clock / 3600)}:${String(Math.floor(clock / 60) % 60).padStart(2, '0')}`, 24, 39, 22, '#eef3f0');
-    g.strokeStyle = '#eef3f0';
-    g.lineWidth = 2;
-    g.strokeRect(W - 60, 24, 32, 14);
-    g.fillStyle = '#8fd694';
-    g.fillRect(W - 58, 26, 23, 10);
-    g.fillStyle = '#eef3f0';
-    g.fillRect(W - 27, 28, 3, 6);
-    // climb: the big number and the bar beside it
-    const top = 52,
-      tall = 180,
-      full = 5, // m/s
-      mid = top + tall / 2,
-      good = '#138a43',
-      bad = '#b3321f';
-    g.fillStyle = '#c3cac5';
-    g.fillRect(20, top, 40, tall);
-    g.fillStyle = vz >= 0 ? good : bad;
-    const bar = (limit(vz / full, -1, 1) * tall) / 2;
-    g.fillRect(20, bar > 0 ? mid - bar : mid, 40, Math.abs(bar));
-    g.fillStyle = '#10161a';
-    for (let i = -5; i <= 5; i++) g.fillRect(20, mid - (i * tall) / 10 - 1, i ? 10 : 40, i ? 2 : 3);
-    const climb = (vz < 0 ? '-' : '+') + (imperial ? Math.round(Math.abs(vz) * 19.685) * 10 : Math.abs(vz).toFixed(1));
-    text('CLIMB', 74, 78, 19, '#46525a');
-    text(climb, W - 22, 154, imperial ? 78 : 96, vz >= 0 ? '#0c5f2e' : '#8b2414', 'right', 900);
-    text(imperial ? 'fpm' : 'm/s', W - 22, 180, 22, '#46525a', 'right');
-    let mean = 0;
-    if (track.length > 40)
-      mean = (track[track.length - 1] - track[Math.max(0, track.length - 80)]) / (Math.min(80, track.length - 1) / SCREEN.hz);
-    text('avg 20 s', 74, 224, 19, '#46525a');
-    text(
-      (mean < 0 ? '-' : '+') + (imperial ? Math.round(Math.abs(mean) * 19.685) * 10 : Math.abs(mean).toFixed(1)),
-      W - 22,
-      224,
-      28,
-      '#10161a',
-      'right'
-    );
-    // speed and height
-    const line = y => {
-      g.fillStyle = '#8b9691';
-      g.fillRect(14, y, W - 28, 2);
-    };
-    line(238);
-    text('SPEED', 22, 258, 16, '#46525a');
-    text(String(spdF(S.v || 0)), 118, 312, 62, '#10161a', 'right', 900);
-    text(spdU(), 120, 258, 16, '#46525a', 'right');
-    g.fillStyle = '#8b9691';
-    g.fillRect(128, 238, 2, 88);
-    text('ALTITUDE', 138, 260, 19, '#46525a');
-    text(Math.round(lenF(S.pos.y)).toLocaleString('en-US'), W - 20, 312, 46, '#10161a', 'right', 900);
-    text(lenU(), W - 20, 262, 18, '#46525a', 'right');
-    line(326);
-    // the last minute's heights
-    const y0 = 334,
-      y1 = H - 24;
-    if (track.length > 2) {
-      let lo = Math.min(...track),
-        hi = Math.max(...track);
-      const pad = Math.max(8, (hi - lo) * 0.15);
-      lo -= pad;
-      hi += pad;
-      g.beginPath();
-      track.forEach((h, i) => {
-        const px = 20 + ((W - 40) * (i + 240 - track.length)) / 240,
-          py = y1 - ((h - lo) / (hi - lo)) * (y1 - y0);
-        if (i) g.lineTo(px, py);
-        else g.moveTo(px, py);
-      });
-      g.strokeStyle = '#1c6fb8';
-      g.lineWidth = 4;
-      g.stroke();
-      g.lineTo(W - 20, y1);
-      g.lineTo(20 + ((W - 40) * (240 - track.length)) / 240, y1);
-      g.fillStyle = 'rgba(28,111,184,.22)';
-      g.fill();
-    } else text('GPS 3D FIX', W / 2, 400, 24, '#46525a', 'center');
-    text('LAST MIN', 22, y0 + 16, 16, '#46525a');
-    screen.t.needsUpdate = true;
   }
 
   /* ---------- The wires ---------- */
@@ -755,9 +669,6 @@ void main() {
     pose,
     wireMaterial,
     TUBES,
-    drawScreen,
-    free() {
-      if (screen) screen.t.dispose();
-    }
+    key: shapeKey // (another instrument, or on the other side: other shapes)
   };
 })();

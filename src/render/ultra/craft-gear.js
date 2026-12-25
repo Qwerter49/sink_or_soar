@@ -24,6 +24,7 @@
     E = SW.engine,
     lin = SW.util.lin,
     BONES = 32;
+  const SCREEN_LIGHT = 1.25; // how bright white is on the instrument's screen (sunlight is 3.5)
   const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15], far: 7, none: 80, skip: [2, 3] }, // m: the box round the frame and the pilot, and its middle; it is drawn every 2nd frame, from far m on every 3rd, from none m on no more
     ENV = { w: 512, h: 256, every: 1.5 };
   /* kind: 0 plain, 1 flying suit, 2 webbing, 3 carbon, 4 harness (its picture), 5 glove leather, 6 helmet paint, 7 visor, 8 grip tape,
@@ -49,7 +50,9 @@
     plastic: { color: 0x232428, rough: 0.5, kind: 0 },
     rubber: { color: 0x18191b, rough: 0.72, kind: 0 },
     white: { color: 0xe6e8ea, rough: 0.4, kind: 0 },
-    screen: { color: 0xffffff, rough: 0.35, kind: 10, coat: 1 },
+    screen: { color: 0xffffff, rough: 0.5, kind: 10, coat: 0.45 },
+    bumper: { color: SW.vario.AMBER, rough: 0.62, kind: 0 }, // the instrument's rubber edge
+    cord: { color: 0xf0b91e, rough: 0.75, kind: 0 }, // the VG rope (render/vg-rope.js COLOR.rope)
     sole: { color: 0x5b5a56, rough: 0.85, kind: 0 },
     boot: { color: 0x2c2b2a, rough: 0.7, kind: 5 },
     brass: { color: 0x9a7b3e, rough: 0.35, metal: 1, kind: 0 },
@@ -177,7 +180,7 @@ varying vec3 vRest; varying vec3 vRestN; varying vec2 vWhat; varying vec2 vGuv;
 uniform vec3 uPaint[${NAMES.length}]; uniform sampler2D tPod; uniform sampler2D tPodMore; uniform sampler2D tScreen; uniform sampler2D tGround;
 const vec4 SW_MADE[${NAMES.length}] = ${v4(s => [s.rough, s.metal || 0, s.coat || 0, s.kind])};
 ${LIGHT_GLSL}
-float swH = 0.0, swRough = 0.5, swMetal = 0.0, swCoat = 0.0, swSheen = 0.0, swOpen = 1.0, swGloss = 1.0; // height of the fine relief (m), and what this point is made of
+vec3 swLit = vec3(0.0); float swH = 0.0, swRough = 0.5, swMetal = 0.0, swCoat = 0.0, swSheen = 0.0, swOpen = 1.0, swGloss = 1.0; // height of the fine relief (m), and what this point is made of
 void swGear(inout vec3 c) {
   int slot = int(vWhat.x + 0.5); vec4 made = SW_MADE[slot]; c = uPaint[slot];
   swRough = made.x; swMetal = made.y; swCoat = made.z; swOpen = vWhat.y; int kind = int(made.w + 0.5);
@@ -245,7 +248,7 @@ void swGear(inout vec3 c) {
     swH = 0.0009 * t * smoothstep(1.0, 0.93, t) + k * 0.00025 * n; c *= (0.75 + 0.5 * k * n) * (0.55 + 0.45 * smoothstep(0.0, 0.10, t)); swSheen = 0.2;
   } else if (kind == 9) { // drawn metal: faint lines along it
     float g = texture2D(tGround, vec2(uv.y * 1.2, uv.x * 46.0)).a; swRough = made.x * (0.8 + 0.45 * g); c *= 0.94 + 0.1 * g;
-  } else if (kind == 10) { vec3 s = texture2D(tScreen, uv).rgb; c = s * s * 0.95; }
+  } else if (kind == 10) { vec3 s = texture2D(tScreen, uv).rgb; c = s * s * 0.12; swLit = s * s * ${SCREEN_LIGHT.toFixed(2)}; } // lit from behind, so it reads in any light
   else if (kind == 11) { vec4 t = texture2D(tCloth, flat_ * 11.0); vec3 k = an * an * an; k /= k.x + k.y + k.z;
     vec4 w = texture2D(tCloth, vRest.zy * 2.6) * k.x + texture2D(tCloth, vRest.xz * 2.6 + 0.3) * k.y + texture2D(tCloth, vRest.xy * 2.6 + 0.6) * k.z; float fold = w.g; near *= sure;
     swH = w.r * 0.0008 + fold * 0.0036 + t.b * 0.00012 * near; c *= (0.68 + 0.3 * w.r + 0.24 * fold) * (1.0 + 0.14 * (t.b - 0.5) * near); swSheen = 0.4; swGloss = 0.4; }
@@ -355,7 +358,7 @@ ${LIT}`
           X.BUMP_GLSL +
           sh.fragmentShader
             .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GEAR_PARS())
-            .replace('#include <color_fragment>', 'swGear(diffuseColor.rgb);')
+            .replace('#include <color_fragment>', 'swGear(diffuseColor.rgb); totalEmissiveRadiance += swLit;')
             .replace(
               '#include <normal_fragment_maps>',
               'vec3 swSmooth = normal; if (swH != 0.0) normal = swBump(-vViewPosition, normal, swH);'

@@ -291,7 +291,13 @@ function addCanvas2D(win) {
     if (type !== '2d') return null;
     const w = this.width,
       h = this.height;
-    if (!this.real || this.real.width !== w || this.real.height !== h) this.real = createCanvas(w, h);
+    if (!this.real || this.real.width !== w || this.real.height !== h) {
+      this.real = createCanvas(w, h);
+      // one of the page's canvases drawn onto another: the real one behind it (the ground on the instrument's map)
+      const g = this.real.getContext('2d'),
+        drawImage = g.drawImage;
+      g.drawImage = (from, ...at) => drawImage.call(g, from.real || from, ...at);
+    }
     return this.real.getContext('2d');
   };
 }

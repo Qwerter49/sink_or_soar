@@ -6,7 +6,7 @@
    In a crash the game folds its own sail, and that one is shown then; the broken halves of tubes get the thickness and metal of the real ones.
    The wires are drawn last, over the finished picture (drawLines).
    To change: NEAR (m), LOOK (how far the head turns into a turn).
-   Uses: render/ultra/core.js, post.js (X.overPicture), craft-gear.js, craft-pilot.js, craft-frame.js, craft-sail.js, surface.js, render/glider-model.js, sim/flight-state.js (S),
+   Uses: render/ultra/core.js, post.js (X.overPicture), craft-gear.js, craft-pilot.js, craft-frame.js, craft-sail.js, surface.js, render/glider-model.js, vario-screen.js, sim/flight-state.js (S),
      util/util.js, THREE.
    Used by: render/ultra/craft.js.
 */
@@ -112,9 +112,17 @@
   }
   // The glider changed, or this craft was just dressed: its shapes.
   function shape(C, L) {
-    const key = keyNow();
+    const key = keyNow(),
+      frame = X.frameWork.key(key);
+    if (L.key === key && L.frame !== frame) {
+      // only the instrument is another one
+      L.meshes.frame.geometry = X.frameWork.build(key).solid;
+      L.meshes.frame.geometry.boundingSphere = new THREE.Sphere(new Vec(0, -0.8, 0), 3.2);
+      L.frame = frame;
+    }
     if (L.key === key && (!C.own || L.meshes.sail)) return;
     L.key = key;
+    L.frame = frame;
     const B = X.bars[key],
       flat = !!B.carbon,
       P = X.pilot.build(flat, ...(flat ? B.gripHalf : [0.0195, 0.0195])),
@@ -227,7 +235,7 @@
     },
     frame(root) {
       if (!X.overPicture.includes(drawLines)) X.overPicture.push(drawLines);
-      X.frameWork.drawScreen(X.SHARED.uTime.value);
+      G.T.screen.value = SW.varioScreen.get();
       G.frame(root);
     },
     free: G.free

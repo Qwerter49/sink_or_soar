@@ -1,7 +1,7 @@
 /* Chase camera, look-around, FOV, shake, streak and sun updates.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js, render/gforce.js, util/util.js,
-     render/glider-model.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
+     render/glider-model.js, render/vario.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
      THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, input/devices.js, audio/audio.js, app/run-state.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      dev/dev-screen.js, modes/spectate.js, render/crash-fx.js, modes/highlights.js, app/main-loop.js.
@@ -335,7 +335,9 @@ function helmetView(dt) {
   else helmetQ.slerp(camera.quaternion, 1 - Math.exp(-dt * 11)); // (5x / 10x: much steadier)
   camera.quaternion.copy(helmetQ);
   const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (g-force: the view narrows under load, widens when light)
+  SW.vario.unzoom();
   easeFov(hf, dt);
+  SW.vario.lean(dt); // a trigger, Q or E: the head goes over to the instrument on the bar (render/vario.js)
 }
 function updateStreaks() {
   const op = state === 'flying' ? clamp((feelV() - 22) / 25, 0, 0.5) * (1 - stallHush()) : 0;

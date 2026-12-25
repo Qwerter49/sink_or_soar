@@ -3,7 +3,7 @@
    Uses: app/run-state.js, modes/spectate.js, render/glider-model.js, sim/flight-state.js, app/shared.js, util/util.js, input/devices.js,
      sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
-     render/ground-shadow.js, modes/rivals.js, render/drone-cam.js, ui/hud.js, audio/audio.js, render/streamer.js, render/gfx.js,
+     render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js, audio/audio.js, render/streamer.js, render/gfx.js,
      ui/menus.js, app/still-menu.js, modes/comp.js, config/gliders.js,
      THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
@@ -104,6 +104,7 @@ function frame(t) {
       }
     }
   }
+  SW.computer.step(); // what the instrument on the bar knows (src/sim/flight-computer.js)
   const prone = !(state === 'menu' || state === 'ready' || state === 'launch' || landed || S.upright);
   S.pose = lerp(S.pose, prone ? 1 : 0, Math.min(1, dt * 3));
   glider.position.copy(S.pos);
@@ -171,6 +172,8 @@ function frame(t) {
   CRASH.post();
   updateStreamer(t / 1000);
   updateVGUI(t / 1000);
+  SW.vgRope.frame(dt); // the loose end of the VG rope (src/render/vg-rope.js)
+  SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
   SW.gfx.render();
   if (state === 'replay') SW.highlights.frame(); // (SAVE REEL: copy the frame into the recording)

@@ -474,6 +474,9 @@
   #pauseMenu .toggle input {
     flex: none;
   }
+  #hudSet .pick {
+    display: none; /* the vario on the bar: picked in SETTINGS, so that this page still fits */
+  }
   #hudSet .btn {
     min-height: 44px;
     padding-block: 4px;

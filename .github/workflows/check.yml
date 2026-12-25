@@ -30,5 +30,7 @@ jobs:
         run: node tests/cloud-lift.cjs
       - name: Pilot's glory (the rings, the wing's shadow, the 7,500 ft start, at both sites and every wind level)
         run: node tests/glory.cjs
+      - name: Vario and VG rope (both sides, the triggers, the core of a thermal, the rope's length)
+        run: node tests/vario.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs

@@ -680,6 +680,13 @@
 .hudOpts {
   gap: 6px 14px;
 }
+/* The vario on the bar: which one, and its side (src/render/vario.js fills every .varioPick) */
+.varioPick {
+  gap: 8px 22px;
+}
+.varioSet {
+  gap: 8px;
+}
 /* Spectator mode (src/modes/spectate.js): your own instruments hide, the watched pilot's panel shows */
 #btnWatch {
   height: 32px;

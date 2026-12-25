@@ -11,6 +11,7 @@ Draft for the next production release, made from `dev`. Production now: Build 48
 - Build 491: the Max graphics level, picked by hand (docs/MAX-PLAN.md lists what is open before it ships).
 - Build 488: the Ultra graphics level, which computers start on (`src/render/ultra/`, docs/PERFORMANCE.md). Before it ships: the frame rate on screen, and a weaker computer stepping down to High.
 - Builds 492 and 493: the pilot's glory, your shadow and its rainbow rings on the clouds, on every graphics level (docs/CLOUDS.md), no titles on the clips in the highlights, and a DEV start 7,500 ft over launch. The owner flew Build 493 and says it looks right. Before it ships: frame rates over the clouds on a real phone.
+- Build 494: the THERMAL NAV vario with its thermal assistant, left or right on the bar, the triggers to look at it, and the VG rope (docs/VARIO.md). Before it ships: the owner flies it with a controller, and a frame rate from a real phone and a real computer.
 
 Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 
@@ -20,7 +21,7 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the
 
 ## Check before shipping
 
-- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
+- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 
