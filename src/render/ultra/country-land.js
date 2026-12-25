@@ -117,7 +117,8 @@
   const mod = (a, n) => ((a % n) + n) % n;
   const name = (i, j) => (i + 32768) * 65536 + j + 32768;
   let queue = [], // blocks to read: [how soon, grid, i, j], the first one last
-    at = '', // which blocks the camera was in when the queue was made
+    atI = 1e9, // which block the camera was in when the queue was made
+    atJ = 1e9,
     patch = null; // one block of land and own, on its way to the graphics chip
   function plan(x, z) {
     queue = [];
@@ -136,9 +137,10 @@
   }
   /* Read what is missing round (x, z), nearest first, for at most ms. Returns true when there is new land. */
   function update(x, z, ms) {
-    const now = GRIDS.map(g => Math.round(x / (g.cell * BLOCK)) + ',' + Math.round(z / (g.cell * BLOCK))).join(' ');
-    if (now !== at) plan(x, z);
-    at = now;
+    const s = GRIDS[0].cell * BLOCK; // (the finest grid's blocks lie within those of the others)
+    if (Math.round(x / s) !== atI || Math.round(z / s) !== atJ) plan(x, z);
+    atI = Math.round(x / s);
+    atJ = Math.round(z / s);
     if (!queue.length) return false;
     if (!patch) patch = [0, 1].map(() => picture(BLOCK, BLOCK, THREE.ClampToEdgeWrapping));
     const t0 = performance.now(),
@@ -258,6 +260,8 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
     update,
     ready,
     done: () => !queue.length, // nothing left to read round here
+    still: (x, z) =>
+      !queue.length && Math.abs(x / (GRIDS[0].cell * BLOCK) - atI) <= 0.5 && Math.abs(z / (GRIDS[0].cell * BLOCK) - atJ) <= 0.5,
     // Read the world that is loaded now: its whole map at once (about 0.3 s), the rest with update.
     start() {
       X.countryLand.stop();
@@ -272,7 +276,7 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
       }
       grids = [];
       queue = [];
-      at = '';
+      atI = atJ = 1e9;
       if (relief) {
         relief.sun.dispose();
         relief.form.dispose();

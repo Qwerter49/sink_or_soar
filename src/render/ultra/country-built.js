@@ -158,8 +158,8 @@
       if (on && X.max) dress();
       else takeOff();
     },
+    // (Also after the level editor changed something: the same things then stand there still, already dressed. dress takes that off first.)
     world() {
-      undo = []; // (the old world is gone)
       if (X.max) dress();
     }
   });

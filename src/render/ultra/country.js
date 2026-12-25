@@ -2,8 +2,8 @@
    air, which the graphics chip paints as you fly (country-photo.js paints it, country-land.js knows what the land is).
 
    The picture is a stack of LEVELS round the camera: texels of 1 m out to 2 km, of 2 m to 4 km, 8 m to 7 km, 16 m to 15 km, and one of the whole
-   map (~45 m). Each is a torus: the place x lies at column (x / texel) mod n, so when the camera moves only the new edge is painted, in blocks of BLOCK texels, a few a
-   frame. The sun stands still in a flight, so its shadows are painted too, and the finished picture has its smaller copies (mipmaps) made by the
+   map (~50 m). Each is a torus: the place x lies at column (x / texel) mod n, so when the camera moves only the new edge is painted, in blocks
+   of BLOCK texels, a few a frame. In all about 300 MB on the graphics card, given back when Max is switched off. The sun stands still in a flight, so its shadows are painted too, and the finished picture has its smaller copies (mipmaps) made by the
    graphics chip: far off, a texture lookup gives the true average of what is there. That is why nothing flickers at the horizon.
    Over the paint go the things the world built: roads (meshes with userData.road), and round houses and trees their yards and shadows.
 
@@ -11,7 +11,7 @@
    the same place, so the forest, the fields and the far ground have one colour at every height. Light on it: open sky + sun x how much sun is painted.
    To change: FROM (where the near ground hands over), LEVELS, the light in SHOW.
    Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, world/engine-world.js, THREE.
-   Used by: render/ultra/ground.js, render/ultra/forest.js. Tools: X.country.levels() for tests.
+   Used by: render/ultra/ground.js, render/ultra/forest.js. For tests: X.country.levels(), X.country.land.
 */
 (function () {
   'use strict';
@@ -40,7 +40,7 @@
   /* ---------- Painting ---------- */
   let levels = null, // [{ pix, w, h, t: render target, have: block in the torus -> { i, j, src }, whole }]
     paint = null, // the base material
-    over = null, // { roads, yards, shades, trees }: scenes laid over it
+    over = null, // [{ scene, mesh, upTo }]: what is laid over it, on levels with texels up to upTo m
     lastX = 1e9,
     lastZ = 1e9,
     fresh = true, // there may be something to paint
@@ -142,7 +142,7 @@
   let asked = false,
     news = false; // land that is not in the picture yet
   function readSoon(x, z) {
-    if (asked) return;
+    if (asked || land.still(x, z)) return;
     if (!window.requestIdleCallback) {
       news = land.update(x, z, READ_MS) || news;
       return;
@@ -251,7 +251,7 @@ float cover(float d, float hw) { float a = max(uPix * 0.5, 0.35); return min(hw,
       blendSrcAlpha: THREE.ZeroFactor,
       blendDstAlpha: THREE.OneFactor
     },
-    WET = { ...LAY, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }, // (water: no sun in it, see country-photo.js)
+    WET = { ...LAY, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor }, // (1 = water: country-photo.js)
     SHADE = {
       blendSrc: THREE.ZeroFactor,
       blendDst: THREE.OneFactor,
@@ -307,7 +307,7 @@ void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.x
     );
   }
   const STREAM = `void main() { float c = cover(abs(vR.x), vR.z * 0.5), b = cover(abs(vR.x), vR.z * 0.5 + 2.5);
-  gl_FragColor = vec4(mix(vec3(0.1, 0.085, 0.055), vec3(0.03, 0.04, 0.028), c), max(c, b * 0.5)); }`,
+  gl_FragColor = vec4(mix(vec3(0.09, 0.08, 0.05), vec3(0.018, 0.025, 0.017), c), max(c, b * 0.5)); }`,
     ROAD = `void main() { float x = abs(vR.x), h = vR.z * 0.5; bool big = vR.z > 20.0;
   vec2 s = normalize(vS) * (h + 20.0); // lane, below: 1 where there are trees on both sides
   float wood = smoothstep(0.35, 0.6, texture2D(tLand, vP * uAt.xy + uAt.zw).r), r = cover(x, h),
@@ -367,7 +367,7 @@ void main() { vec2 d = abs(vQ) - vS; float o = length(max(d, 0.0)), n = texture2
         make(cube, [0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5]),
         head +
           `uniform vec3 uSun; void main() { gl_Position = onMap(turn(position.xz * size.xy) - uSun.xz / max(uSun.y, 0.2) * size.z * position.y); }`,
-        `void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.17); }`,
+        `void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.05); }`,
         SHADE,
         4
       ),
@@ -402,7 +402,7 @@ void main() { vec2 s = size.xy + uPix; vQ = position.xz * s; vS = size.xy; vTint
       `attribute vec3 at; attribute vec2 size; uniform vec3 uSun; varying vec3 vQ;
 void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e-5), c = vec2(-d.y, d.x); float r = size.x + uPix, l = length(s) * 0.36; // (from the middle of the crown down to its foot)
   vec2 q = position.xz * vec2(l + r, r); vQ = vec3(q, l); gl_Position = onMap(at.xy - s * 0.62 + d * q.x + c * q.y); }`,
-      `varying vec3 vQ; void main() { float d = length(vec2(max(abs(vQ.x) - vQ.z, 0.0), vQ.y)); gl_FragColor = vec4(0.0, 0.0, 0.0, mix(1.0, 0.2, 1.0 - smoothstep(1.2, 3.4, d))); }`,
+      `varying vec3 vQ; void main() { float d = length(vec2(max(abs(vQ.x) - vQ.z, 0.0), vQ.y)); gl_FragColor = vec4(0.0, 0.0, 0.0, mix(1.0, 0.09, 1.0 - smoothstep(1.2, 3.4, d))); }`,
       SHADE,
       2
     );
@@ -426,7 +426,7 @@ vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
 ${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${r.toFixed(1)}) { k = ${k}; r = ${r.toFixed(1)}; }`).join('\n')}
   vec4 c = swLevel(k, p, px, py); float t = smoothstep(0.86, 1.0, d / r); if (t > 0.0) c = mix(c, swLevel(k + 1, p, px, py), t); return c; }
 vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC) {
-  float s = clamp((ph.a - 0.12) / 0.88, 0.0, 1.0), wet = 1.0 - smoothstep(0.03, 0.11, ph.a), mu = dot(v, uSunD);
+  float s = min(ph.a / 0.88, 1.0), wet = smoothstep(0.9, 0.98, ph.a), mu = dot(v, uSunD);
   s = pow(s, mix(1.28, 0.8, 0.5 + 0.5 * mu));
   vec3 c = ph.rgb * (skyC + sunC * s);
   if (wet > 0.0) { vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0)); float f = 0.02 + 0.98 * pow(1.0 - clamp(v.y, 0.0, 1.0), 5.0), g = max(dot(r, uSunD), 0.0);
@@ -444,16 +444,16 @@ vec4 swAmong(vec3 at, vec3 n) {
   vec2 d = normalize(v.xz); float e = max(length(px), length(py)), one = far * 0.0013; // one: a pixel's width there (m)
   vec2 gx = vec2(-d.y, d.x) * max(one, min(length(px), length(py))), gy = d * mix(e, min(e, one * 2.2), k);
   float reach = 24.0 * k, h = 1.0, t, over = 0.08; vec2 q = p; vec4 c = vec4(0.0), last;
-  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; last = c; q = p + d * reach * (0.7 - h); c = swPhoto(q, gx, gy); t = smoothstep(0.1, 0.66, c.a);
+  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; last = c; q = p + d * reach * (0.7 - h); c = swPhoto(q, gx, gy); t = smoothstep(0.0, 0.6, c.a);
     if (t >= h) { // hit, somewhere between the last step (over: how far that one was above the crowns) and this one
       float w = over / max(over + t - h, 1e-3); if (i > 0) c = mix(last, c, w); h += (1.0 - w) / 12.0; q = p + d * reach * (0.7 - h); break; }
     over = h - t; }
-  float f = k * (1.0 - smoothstep(750.0, 1400.0, far)) * smoothstep(0.085, 0.055, c.g); // the sprays of leaves on a crown, finer than the picture's texels
+  float f = k * (1.0 - smoothstep(750.0, 1400.0, far)) * smoothstep(0.085, 0.055, c.g) * step(c.a, 0.9); // the sprays of leaves on a crown, finer than the picture's texels
   if (f > 0.0) { // on top of a crown laid flat, on its side standing up (a picture from above has nothing to say about sides)
     vec2 g = vec2(one, 0.0) / 1024.0, u = q / 1024.0, s = vec2(d.x * d.x > 0.5 ? q.y : q.x, at.y + h * 9.0) / 1024.0;
     float a = textureGrad(tCrown, u, gx / 1024.0, gy / 1024.0).r, b = textureLod(tCrown, u, 2.6).r, m = clamp((a + 0.05) / (b + 0.05), 0.3, 2.0),
       n1 = clamp((textureGrad(tCrown, s, g, g.yx).r + 0.05) / (textureLod(tCrown, s, 2.3).r + 0.05), 0.35, 1.9);
-    m = mix(m, n1, 0.65 * low); c.a = 0.12 + (c.a - 0.12) * mix(1.0, m, 0.75 * f); c.rgb *= mix(1.0, m, 0.35 * f); }
+    m = mix(m, n1, 0.65 * low); c.a = min(c.a * mix(1.0, m, 0.75 * f), 0.88); c.rgb *= mix(1.0, m, 0.35 * f); }
   return c; }
 `;
   const CROWN = { value: null };
@@ -508,7 +508,9 @@ vec4 swAmong(vec3 at, vec3 n) {
             DAY +
             `  { float swK = smoothstep(${FROM[0].toFixed(1)}, ${FROM[1].toFixed(1)}, gd); vec2 swP = vGPos.xz, swA = dFdx(swP), swB = dFdy(swP);
     if (swK > 0.0) { vec4 ph = swPhoto(swP, swA, swB); float f = 1.0 - smoothstep(350.0, 900.0, gd); // (turf and leaves are finer than its texels)
-      if (f > 0.0) ph.rgb *= 1.0 + f * 0.75 * (textureGrad(tGround, swP.yx / 13.7 + 0.3, swA.yx / 13.7, swB.yx / 13.7).r + textureGrad(tGround, swP / 5.1, swA / 5.1, swB / 5.1).r - 0.84);
+      if (f > 0.0) { // (two looks, turned against each other: neither one's repeats line up into a weave)
+        const mat2 A = mat2(0.86, 0.51, -0.51, 0.86) / 23.0, B = mat2(0.42, 0.907, -0.907, 0.42) / 6.7;
+        ph.rgb *= 1.0 + f * 0.6 * (textureGrad(tGround, A * swP, A * swA, A * swB).r + textureGrad(tGround, B * swP, B * swA, B * swB).r - 0.84); }
       outgoingLight = mix(outgoingLight, swLit(ph, normalize(cameraPosition - vGPos), swSunC, swSkyC), swK); } }`
         );
     },
@@ -524,7 +526,11 @@ vec4 swAmong(vec3 at, vec3 n) {
         OUT,
         DAY +
           `  vec4 swC = swAmong(vGPos, normalize(vWoodN)); float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
-  swC.a = 0.12 + (swC.a - 0.12) * clamp(swN * 0.7 + 0.3, 0.45, 1.18);
+  // Where a wood ends the sheet falls to the ground: there it is the wood's side that you see, not what lies beside it
+  vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, normalize(cameraPosition - vGPos).y));
+  if (swC.a < 0.9) swC.a = min(swC.a * mix(1.0, clamp(swN * 0.7 + 0.3, 0.45, 1.18), smoothstep(0.085, 0.055, swC.g)), 0.88); // (its hills and hollows are those of the treetops, not of a field beside them)
+  if (swSide > 0.0) { vec2 u = vec2(abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x, vGPos.y * 1.4), e = vec2(distance(vGPos, cameraPosition) * 0.0013, 0.0) / 1024.0;
+    vec4 t = textureGrad(tCrown, u / 1024.0, e, e.yx); swC = mix(swC, vec4(vec3(0.036, 0.055, 0.021) * (0.45 + 0.75 * t.b), 0.88 * min(1.0, t.r * 1.1) * 0.8), swSide); }
   vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC) * mix(1.0, 0.16, swNear);`
       );
     }

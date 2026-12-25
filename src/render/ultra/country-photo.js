@@ -1,6 +1,6 @@
 /* Max graphics, the far country, part 2: the paint. X.countryPhoto.PAINT is a shader that draws the country as an aerial photograph sees it, from
    the textures of country-land.js: rgb = colour (without sunlight, times the open sky a place sees), a = how much sun falls on it (hills', woods'
-   and trees' shadows, the slope of the ground): 0.12 none .. 1 all of it, 0 = water. country.js calls it for a small piece of land at a time.
+   and trees' shadows, the slope of the ground): 0 none .. 0.88 all of it, 1 = water. country.js calls it for a small piece of land at a time.
    What there is in it, in the order it is laid down (GLSL functions of PAINT):
      plotAt      cuts the land into fields: blocks some 600 x 420 m between lanes, each split a few times along straight lines, as farms are
      fieldLook   what grows on a field: pasture, hay (mown in swaths, some with bales), maize, stubble, ploughed clay, brush; with wear, wet hollows
@@ -142,7 +142,7 @@ vec3 fieldLook(Plot P, vec2 p, float hollow) {
   } else if (kind < 0.875) { // stubble
     col = mix(vec3(0.21, 0.175, 0.095), vec3(0.15, 0.14, 0.07), b); col *= 1.0 + 0.08 * sin(v / 9.5 * 6.2832) * fine(9.0);
   } else if (kind < 0.9) { // ploughed, red-brown clay
-    col = mix(vec3(0.125, 0.077, 0.049), vec3(0.092, 0.064, 0.044), a) * (0.85 + 0.3 * b); col *= 1.0 + 0.1 * sin(v / 7.3 * 6.2832) * fine(7.0);
+    col = mix(vec3(0.115, 0.079, 0.049), vec3(0.086, 0.065, 0.044), a) * (0.85 + 0.3 * b); col *= 1.0 + 0.1 * sin(v / 7.3 * 6.2832) * fine(7.0);
   } else { // gone to brush
     vec4 t = textureLod(tHard, p.yx / 700.0 + 0.3, max(log2(uPix * 2.9), 0.0)); float s = smoothstep(0.3, 0.55, t.a) * smoothstep(0.3, 0.65, nz(p, 34.0) + 0.35 * (t.b - 0.5)); // bushes, cedars
     col = mix(mix(lush, pale, 0.4 + 0.6 * b) * (0.8 + 0.3 * c), vec3(0.04, 0.058, 0.024) * (0.45 + 1.1 * t.r + 0.3 * t.b), max(s * fine(10.0), 0.35 * (1.0 - fine(10.0)))); }
@@ -242,15 +242,15 @@ void main() {
   col = mix(col, wood, wk); sun = mix(sun, top.r, wk); sky = mix(sky, top.g, wk);
   float ndl = max(dot(n, uSun), 0.0); ndl = mix(ndl, mix(uSun.y, ndl, 0.8), wk);
   sun *= hill.r * ndl; sky *= mix(0.55, 1.0, smoothstep(0.35, 0.95, hill.g));
-  float a = 0.12 + 0.88 * clamp(sun, 0.0, 1.0);
+  float a = 0.88 * clamp(sun, 0.0, 1.0);
   // water, with a bare rim
   float w = smoothstep(0.42, 0.56, wet) * (1.0 - wk); col = mix(col, vec3(0.14, 0.11, 0.075), smoothstep(0.3, 0.45, wet) * (1.0 - wk) * 0.7);
   { float h = hs(P.id + ivec2(31, 7)); vec2 z = P.hi - P.lo; if (h < 0.09 && farm > 0.5 && min(z.x, z.y) > 90.0) { // a farm pond
       vec2 o = P.q - P.lo - z * (0.3 + 0.4 * vec2(hs(P.id + 3), hs(P.id + 4))); float r = 8.0 + 190.0 * h * h / 0.09, d = length(o * vec2(1.0, 0.75 + 7.0 * h)), e = max(uPix * 0.6, 0.7), dam = o.y + r * 0.62;
       d += (10.0 + r * 0.5) * (nz(p, 26.0) - 0.5) - r; d = max(d, -dam); // (one side straight: the dam)
       col = mix(col, vec3(0.125, 0.1, 0.066), smoothstep(2.2 + e, 0.0, d) * 0.6 * (1.0 - wk)); w = max(w, smoothstep(e, -e, d) * (1.0 - wk)); } }
-  col = mix(col, mix(vec3(0.02, 0.033, 0.026), vec3(0.05, 0.052, 0.03), nz(p, 200.0) * 0.6), w); sky = mix(sky, 1.0, w);
-  gl_FragColor = vec4(max(col * sky, 0.0), mix(a, 0.0, w)); }`;
+  col = mix(col, mix(vec3(0.009, 0.016, 0.012), vec3(0.03, 0.033, 0.019), nz(p, 200.0) * 0.7), w); sky = mix(sky, 1.0, w);
+  gl_FragColor = vec4(max(col * sky, 0.0), mix(a, 1.0, w)); }`;
 
   X.countryPhoto = {
     PAINT,

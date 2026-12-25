@@ -207,6 +207,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
 
   const worn = [];
   function kindOf(m, o) {
+    if (X.max && o.userData.stream) return 'stream';
     if (m.vertexColors && m.side === THREE.DoubleSide && !o.isInstancedMesh) return 'land';
     if (m.transparent) return m.map && !m.alphaTest ? 'mown' : null;
     const c = m.color;
