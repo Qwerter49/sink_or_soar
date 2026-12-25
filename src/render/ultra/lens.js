@@ -29,7 +29,7 @@
     SHARP = 0.32;
   const METER = { key: -1.35, share: 0.33, least: 0.8, most: 1.5, time: 1.6 }, // key: log2 of the brightness that needs no correction; share: how much of a difference is evened out; s
     SUN = { core: 1.5, ring: 0.09, wide: 0.022, star: 0.26, time: 0.12 }, // the sun's light that the glass spreads: close round it, wide, all over; six faint rays; s
-    FILM_LOOK = { expose: 1.45, contrast: 1.85, colour: 1.17, gain: 1.06 }, // expose: times SW.ultra.exposure
+    FILM_LOOK = { expose: 1.48, contrast: 1.65, colour: 1.15, gain: 1.055 }, // expose: times SW.ultra.exposure
     GLOW = 0.05,
     GRAIN = 0.008,
     VIGNETTE = 0.1;

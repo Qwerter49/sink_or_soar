@@ -74,7 +74,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
           );
       }
       const mirrors = X.max && K.sky >= 0.5; // Max: smooth things mirror what is really round them (around.js)
-      if (mirrors) Object.assign(sh.uniforms, X.around.U);
+      Object.assign(sh.uniforms, X.around.U); // (on Ultra too: back on Max, three.js takes the shader it had and the values it made last)
       Object.assign(sh.uniforms, {
         tGround: { value: X.tex.ground },
         uKind: { value: new THREE.Vector4(K.grain, 1 / K.scale, K.stain, K.sky) },
@@ -133,7 +133,8 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
   }`
           );
     };
-    X.own(m, 'sw-surface1' + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : ''));
+    // (every difference in the shader must be in its name, or three.js gives one kind the shader of another)
+    X.own(m, () => 'sw-surface1' + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : '') + (X.max && K.sky >= 0.5 ? 'm' : ''));
     return (by[kind] = SW.cloudShade.add(m));
   };
 
