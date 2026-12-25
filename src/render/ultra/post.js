@@ -164,7 +164,6 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
         { t: { value: null }, tGlow: { value: null }, uExp: { value: 1 }, uPx: px, uOut: out, uTime: X.SHARED.uTime }
       )
     };
-    M.cloud = X.clouds.material({ ...D, uCamM: X.SHARED.uCamM });
   }
 
   /* Labels and markers go to their own layer. New ones turn up in flight (name tags, turnpoints), so the scene is looked through twice a
@@ -243,6 +242,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     run(M.aoBlur, { t: T.ao.texture }, T.ao2);
     const max = X.max && X.clouds.drawMax(D, T.w, T.h);
     if (!max) {
+      M.cloud = M.cloud || X.clouds.material({ ...D, uCamM: X.SHARED.uCamM }); // (Max never needs it, and its noise takes a while to make)
       X.draw(M.cloud, T.cloud);
       run(M.cloudBlur, { t: T.cloud.texture }, T.cloud2);
     }

@@ -616,7 +616,7 @@
     const w = E.world,
       off = !w || !w.cloudBase || !scene.fog.density; // (the flight analysis switches the haze off: it shows the plain sky)
     setLevel(wanted());
-    if (level && level.solid) SW.ultra.clouds.startSmall(lowBase); // (also on a flight without any, or the last ones would stay)
+    if (SW.ultra && SW.ultra.max) SW.ultra.clouds.startSmall(lowBase); // (also on a flight or a DEV screen level without any, or the last ones would stay)
     E.puffNear.value.set(...(!off && level && level.near ? level.near : [-2, -1]));
     if (layer) layer.mesh.visible = false;
     sheet.visible = false;

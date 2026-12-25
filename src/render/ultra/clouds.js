@@ -16,7 +16,8 @@
    post.js lays over this picture; HIDE_GLSL tells them how much of a volumetric cloud stands in front of them.
 
    Max draws its clouds with clouds-max.js instead of the cloud pass here, from the same map, which then is finer, has lobed puffs instead of
-   round ones (MAX in the stamps' shader) and heads of different heights (towers), and gives sharper shadows (uRim).
+   round ones (MAX in the stamps' shader) and heads of different heights (towers), and gives sharper shadows (uRim). Its b is another thing:
+   how many km inside a cloud a place is, and under 0 how far off the next cloud is. Small scraps of cloud at base are stamped too (scrap).
 
    To change: SAG and TATTERS (the underside), DENSE (thicker, harder clouds), STEPS (quality against speed), PUFF_UP (taller clouds), BEAMS
    (stronger sunbeams).

@@ -4,9 +4,10 @@
    How a picture is made:
      1. Billows. One block of 3D noise (N x N x N, made once by the graphics chip): r = heaps of round domes at three sizes, as a cauliflower;
         g = soft wisps. Laid over a cloud at two sizes (WIDE and FINE m) it gives billows from 300 m down to a few metres.
-     2. The walk (half resolution). Along each view through the clouds: the map says how many metres a point is inside the big shape of a cloud
-        (hull; its heads bulge and lean with the wind), the billows are cut out of that, and what is left has a sharp edge at the top, a soft
-        one near base, and is torn where it is thin. Light: how much cloud lies toward the sun, light that has bounced about inside (three
+     2. The walk (half resolution). Along each view through the clouds: the map (b) says how many metres a point is inside the big shape of a
+        cloud (hull; its heads bulge and lean with the wind), the billows are cut out of that, and what is left has a sharp edge at the top, a
+        soft one near base, and is torn where it is thin. Outside, the map says how far the nearest cloud is, so clear air is crossed in long
+        strides (rim, bare): most of the time goes into the clear sky between clouds, not into the clouds. Light: how much cloud lies toward the sun, light that has bounced about inside (three
         slower and slower fades), sky from above, ground from below, less of both in the creases, and little of the sky on the underside.
         Shreds (torn) hang under base.
      3. The build-up (full resolution). Every frame walks another pixel of each 2 x 2 and starts its steps somewhere else; the pictures before
@@ -14,14 +15,14 @@
         grain. What the last frames say is held within what this one sees round the pixel, so nothing is left behind.
    The glider, the pilot and all else nearer than NEAR are not in the clouds' picture at all: they are laid over it, so they cannot smear it.
 
-   Two layers are walked: the cumulus at cloud base, and the tiny ones far below (X.clouds.low, filled by world/cloud-detail.js), which are the
+   Two layers are walked: the cumulus and the scraps between them at cloud base, and the tiny ones far below (X.clouds.low, filled by world/cloud-detail.js), which are the
    same clouds LOW_K times as large, on a map of their own.
 
    The outline of a cloud from above, its heads and how high they are come from the map: clouds.js (MAX in the stamps, towers).
 
-   What it costs (GTX 980 Ti, 1920 x 1080): the walk 1.1 ms from the ridge, 3 beside or near clouds, 5 right under one; the build-up 0.2.
+   What it costs (GTX 980 Ti, 1920 x 1080): the walk 1.0 ms from the ridge, 2.5 beside or near clouds, 4 right under one; the build-up 0.2.
 
-   To change: BITE and TOOTH (m: how deep the billows cut), EDGE (m: soft or crisp), THICK (1/m), LIGHT (the light), STEP (quality against
+   To change: BITE, TOOTH and TIP (m: how deep the billows cut; with BITE also GROW in clouds.js), EDGE (m: soft or crisp), THICK (1/m), LIGHT (the light), STEP (quality against
    speed), KEEP (how long pictures build up), STEPS (too few, and the clouds behind the first ones go missing just under base).
    Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js (U, SHADE_GLSL), THREE. Used by: render/ultra/post.js, world/cloud-detail.js.
 */
@@ -34,11 +35,11 @@
     FINE = 210, // m: and in the small ones
     TINY = 44, // m: and in the tiny ones, only close to the camera
     BITE = 160, // m: how deep the big billows cut into a cloud's shape
-    TOOTH = 34, // m: the small ones
-    TIP = 6, // m: and the tiny ones
+    TOOTH = 44, // m: the small ones
+    TIP = 11, // m: and the tiny ones
     BULGE = 38, // m: how far the heads of a cloud bulge out over its foot
     LEAN = 0.012, // m a m up, for every m/s of wind: how clouds lean with it
-    EDGE = [7, 40], // m: from clear air to full cloud, at the tops and at base
+    EDGE = [5, 40], // m: from clear air to full cloud, at the tops and at base
     THICK = 0.1, // 1/m
     TOP = 720, // m: the highest cloud top over base (clouds.js, towers)
     SHREDS = 4000, // m: torn cloud is looked for no farther off than this
@@ -174,8 +175,8 @@ float cloud(vec3 p, bool lo, float px, bool fine, out float d, out float h, out 
   if (fine) {
     vec2 s = textureLod(tVol, q.zxy / ${f(FINE)} + n.g * 0.06, log2(max(px / k * ${f(N / FINE)}, 1.0))).rg;
     d -= (1.0 - s.r) * ${f(TOOTH)} * mix(0.5, 1.0, crisp) - 5.0 + (1.0 - s.g) * (26.0 * (1.0 - crisp) + 26.0 * thin); // (low on the sides and where it is thin it frays instead)
-    under += (s.r - 0.5) * 16.0 + (s.g - 0.4) * 30.0; crease = crease * 0.55 + s.r * 0.45;
-    if (px < 1.6 * k) { float u = textureLod(tVol, q.yzx / ${f(TINY)}, log2(max(px / k * ${f(N / TINY)}, 1.0))).r, near = smoothstep(1.6, 0.5, px / k); d -= (1.0 - u) * ${f(TIP)} * near; crease = mix(crease, u, 0.25 * near); }
+    under += (s.r - 0.5) * 16.0 + (s.g - 0.4) * 30.0; crease = crease * 0.45 + s.r * 0.55;
+    if (px < 1.6 * k) { float u = textureLod(tVol, q.yzx / ${f(TINY)}, log2(max(px / k * ${f(N / TINY)}, 1.0))).r, near = smoothstep(1.6, 0.5, px / k); d -= (1.0 - u) * ${f(TIP)} * near; crease = mix(crease, u, 0.35 * near); }
   } else d -= ${f(TOOTH * 0.4)};
   return clamp(d / mix(${f(EDGE[1])}, lo ? ${f(EDGE[0] * 2.5)} : ${f(EDGE[0])}, crisp), 0.0, 1.0) * smoothstep(-16.0, 40.0, under);
 }
@@ -305,7 +306,7 @@ void main() {
     if (want > 0.0 && abs(m.z - want) > 0.4) calm = 0.0; // (an edge of something solid)
   }
   now /= w; at /= w; mean /= 8.0; sq = sqrt(max(sq / 8.0 - mean * mean, 0.0));
-  now = mix(now, mean, calm * mix(0.35, 0.1, smoothstep(700.0, 4000.0, at))); // (close by a cloud is soft, and any grain would show)
+  now = mix(now, mean, calm * mix(0.2, 0.08, smoothstep(700.0, 4000.0, at))); // (close by a cloud is soft, and any grain would show)
   bool mine = max(fr.x, fr.y) < 0.1; // this very pixel was walked in this frame
   vec3 p = uCam + normalize(uCamM * v) * at; vec4 was = uWas * vec4(p, 1.0); vec2 u = was.xy / was.w * 0.5 + 0.5;
   if (uAge < 0.5 || was.w <= 0.0 || u.x < 0.0 || u.y < 0.0 || u.x > 1.0 || u.y > 1.0) { gl_FragColor = mix(now, mean, 0.5 * calm); return; } // (new in the picture: soft rather than grainy)
@@ -432,10 +433,15 @@ void main() {
   };
   // The billows go with the wind, as the clouds do, and slowly rise. Called by clouds.js before it draws the map.
   const windBox = { x: 0, z: 0, speed: 0 };
+  let clock = 0;
   X.clouds.wind = () => {
     const t = X.SHARED.uTime.value,
       wind = SW.wind && SW.wind.mean ? SW.wind.mean(1829, windBox) : windBox;
-    flow.set(-(wind.x || 0) * 0.5 * t, -0.7 * t, -(wind.z || 0) * 0.5 * t);
+    const dt = Math.min(Math.max(t - clock, 0), 0.25); // (added up bit by bit, so that no change of the wind makes the billows jump)
+    clock = t;
+    flow.x -= (wind.x || 0) * 0.5 * dt;
+    flow.y -= 0.7 * dt;
+    flow.z -= (wind.z || 0) * 0.5 * dt;
     lean.set((wind.x || 0) * LEAN, (wind.z || 0) * LEAN);
   };
 
