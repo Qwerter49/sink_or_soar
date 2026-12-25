@@ -131,11 +131,18 @@ window.RIG = (() => {
     },
     tree() {
       const s = start(),
-        t = E.treeList()
-          .map(k => ({ k, d: Math.hypot(k.x - s.x - 40, k.z - s.z - 40) }))
-          .sort((a, b) => a.d - b.d)[0].k;
+        list = E.treeList(),
+        t = list.map(k => ({ k, d: Math.hypot(k.x - s.x - 40, k.z - s.z - 40) })).sort((a, b) => a.d - b.d)[0].k;
       hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
-      return { at: ground(t.x + 6, t.z + 5, 2.2), to: ground(t.x, t.z, 3.4), fov: 60 };
+      // from 8 m off, on the side where the next tree is farthest from the camera
+      let best = null;
+      for (let i = 0; i < 24; i++) {
+        const x = t.x + 8 * Math.cos(i * 0.2618),
+          z = t.z + 8 * Math.sin(i * 0.2618),
+          room = Math.min(...list.map(k => Math.hypot(k.x - x, k.z - z)).filter(d => d > 0));
+        if (!best || room > best.room + 0.01) best = { x, z, room };
+      }
+      return { at: ground(best.x, best.z, 1.8), to: ground(t.x, t.z, 3.6), fov: 60 };
     },
     cliff() {
       const s = start();

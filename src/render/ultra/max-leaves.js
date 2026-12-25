@@ -3,7 +3,7 @@
    from the front, at start-up. So leaves overlap, turn and shade each other in the picture as they do on a tree, and nothing is downloaded.
    SW.ultra.maxTex (made by X.maxPictures(true), given back by X.maxPictures(false); X.maxSlot(name) is the uniform that always holds the present
    one, so a material goes on working after the pictures were given back and made again):
-     leaves   4 x 2 pictures (CELLS below): rgb colour against the tree's own green, a cut-out
+     leaves   4 x 3 pictures (CELLS below): rgb colour against the tree's own green, a cut-out
      leavesN  the same places: rg which way the leaf there faces (0.5 = toward you), b how much light reaches it between the others
      bark     r oak bark's height, g pine bark's, b lichen, a stains
      barkN    slopes of those heights: rg oak, ba pine
@@ -19,10 +19,12 @@
     V3 = THREE.Vector3;
   const CELL = 1024, // px a side of one picture
     COLS = 4,
-    ROWS = 2,
+    ROWS = 3,
     BARK = 1024; // px
-  // Which picture is where (max-trees.js asks for them by name). spray: a twig from the bottom middle up. clump: the outside of a crown, all over.
-  X.CELLS = { oak: 0, oakClump: 1, ash: 2, ashClump: 3, pine: 4, pineClump: 5, bush: 6, fern: 7 };
+  /* Which picture is where (max-trees.js asks for them by name). spray: a twig from the bottom middle up. clump: twig ends, for leaves close by.
+     bough: a few metres of the outside of a crown, domes of leaves with dark between them, for trees a little way off. */
+  X.CELLS = { oak: 0, oakClump: 1, ash: 2, ashClump: 3, pine: 4, pineClump: 5, bush: 6, fern: 7, oakBough: 8, ashBough: 9, pineBough: 10, bushBough: 11 };
+  X.LEAF_ATLAS = { cols: COLS, rows: ROWS, px: CELL };
   X.maxTex = {};
   const slots = {};
   X.maxSlot = name => (slots[name] = slots[name] || { value: X.maxTex[name] || null });
@@ -162,7 +164,7 @@
       M.leaf(b.clone().add(new V3(0, 0, z)), f.normalize(), tilt(rnd, 1.1), L, SHAPES[o.shape], {
         fold: 0.12 + 0.4 * rnd(),
         curl: 0.05 + 0.35 * rnd(),
-        tone: 0.72 + 0.36 * rnd() + (rnd() < 0.05 ? 0.35 : 0),
+        tone: 0.64 + 0.5 * rnd() + (rnd() < 0.05 ? 0.35 : 0),
         steps: o.steps
       });
     };
@@ -206,9 +208,43 @@
           {
             fold: 0.1 + 0.4 * rnd(),
             curl: 0.05 + 0.3 * rnd(),
-            tone: 0.72 + 0.36 * rnd() + (rnd() < 0.04 ? 0.35 : 0),
+            tone: 0.62 + 0.52 * rnd() + (rnd() < 0.04 ? 0.35 : 0),
             steps: o.steps
           }
+        );
+      }
+    }
+  }
+  /* A bough: the outside of a crown from a little way off. Domes of leaves of several sizes, the near ones over the far ones, each leaf facing
+     out of its dome, so that every dome is lit from its own side and has shade under it. */
+  function bough(M, rnd, o) {
+    const n = new V3(),
+      f = new V3();
+    for (let i = 0; i < o.domes; i++) {
+      const q = Math.sqrt((i + 0.35) / o.domes),
+        a = i * 2.39996 + rnd() * 0.7,
+        r = q * (0.62 + 0.2 * rnd()),
+        R = o.size * (0.65 + 0.7 * rnd()),
+        z = (rnd() - 0.5) * 1.15,
+        tone = 0.9 + 0.2 * rnd(),
+        c = new V3(Math.cos(a) * r, Math.sin(a) * r, z - R * 0.7);
+      for (let k = 0; k < o.each; k++) {
+        const v = 1 - 1.25 * ((k + rnd()) / o.each), // how much the place on the dome faces you
+          b = k * 2.39996 + rnd(),
+          s = Math.sqrt(Math.max(0, 1 - v * v));
+        n.set(Math.cos(b) * s, Math.sin(b) * s, v);
+        f.set(Math.cos(b) + (rnd() - 0.5) * 1.6, Math.sin(b) + (rnd() - 0.5) * 1.6, 0);
+        f.addScaledVector(n, -0.75 * f.dot(n)).normalize();
+        M.leaf(
+          c.clone().addScaledVector(n, R * (0.82 + 0.26 * rnd())),
+          f,
+          n
+            .clone()
+            .add(new V3((rnd() - 0.5) * 0.9, (rnd() - 0.5) * 0.9, 0.12))
+            .normalize(),
+          o.leaf * (0.7 + 0.55 * rnd()),
+          SHAPES[o.shape],
+          { fold: 0.1 + 0.3 * rnd(), curl: 0.1 + 0.3 * rnd(), tone: tone * (0.6 + 0.6 * rnd()), steps: o.steps }
         );
       }
     }
@@ -289,7 +325,11 @@
     (M, r) => pine(M, r, { tufts: 15, needles: 130, long: 0.25, wide: 0.0036 }),
     (M, r) => pine(M, r, { clump: true, tufts: 74, needles: 64, long: 0.16, wide: 0.0042 }),
     (M, r) => spray(M, r, { shape: 'round', twigs: 22, long: 0.92, step: 0.062, leaf: 0.12, top: 0.8, steps: 7 }),
-    (M, r) => fern(M, r)
+    (M, r) => fern(M, r),
+    (M, r) => bough(M, r, { shape: 'oak', domes: 30, size: 0.25, each: 78, leaf: 0.092, steps: 4 }),
+    (M, r) => bough(M, r, { shape: 'ash', domes: 36, size: 0.225, each: 74, leaf: 0.088, steps: 4 }),
+    (M, r) => pine(M, r, { clump: true, tufts: 90, needles: 60, long: 0.15, wide: 0.0055 }),
+    (M, r) => bough(M, r, { shape: 'round', domes: 34, size: 0.255, each: 84, leaf: 0.08, steps: 4 })
   ];
 
   /* ---------- Taking the pictures ---------- */
@@ -317,7 +357,7 @@ void main() {
     c *= mix(vec3(1.0), vec3(1.2, 1.05, 0.8), smoothstep(0.6, 1.0, abs(u)) * 0.5 + smoothstep(0.85, 1.0, v) * 0.6); // edges and tip
     c = mix(c, c * vec3(1.2, 1.12, 1.45) + 0.03, back * 0.8); // the underside is paler
   } else if (kind < 1.5) c = vec3(0.62, 0.36, 0.7) * vAt.z * (0.6 + 0.4 * n.z) * mix(vec3(1.0), vec3(0.75, 0.95, 0.33), uReal);
-  else if (kind < 2.5) c = mix(vec3(0.46, 0.44, 0.44), vec3(0.62, 0.64, 0.56), v) * vAt.z;
+  else if (kind < 2.5) c = mix(vec3(0.54, 0.44, 0.32), vec3(0.73, 0.64, 0.4), v) * vAt.z;
   else if (kind < 5.5) c = mix(vec3(0.3, 0.27, 0.28), vec3(0.38, 0.38, 0.33), v) * vAt.z * (0.86 + 0.28 * (0.5 + 0.5 * u)) * mix(vec3(1.0), vec3(0.75, 1.1, 0.45), uReal); // (from here on a third of the turf's own colour)
   else if (kind < 6.5) c = mix(vec3(0.62, 0.42, 0.6), vec3(0.85, 0.56, 0.78), v) * vAt.z * mix(vec3(1.0), vec3(1.0, 0.95, 0.4), uReal);
   else if (kind < 7.5) c = vAt.z > 0.5 ? vec3(0.17, 0.115, 0.2) * (0.4 + 1.2 * soil) : vec3(0.05, 0.036, 0.024) * (0.4 + 1.2 * soil);
@@ -326,8 +366,8 @@ void main() {
 }`;
   /* Photographs models from the front into two pictures (targets): out[0] colours, out[1] which way the surface faces (rg) and how much light
      reaches it (b). shots: [grow(M, i), ...]; cols, rows: how they are laid out; px: the size of one. tile: the model goes on past the edges,
-     so that the picture repeats; real: straw and twigs in their own colours, not against a green; high: true puts the surface's height in out[0]'s a (else that is the cut-out). */
-  X.photograph = ({ shots, px, cols = 1, rows = 1, tile = false, high = false, dark = 0.42, real = false }) => {
+     so that the picture repeats; dark: how dark it is deep between the leaves, one number or one for each shot; flat: from this shot on, what lies lower is not darker for that alone; real: straw and twigs in their own colours, not against a green; high: true puts the surface's height in out[0]'s a (else that is the cut-out). */
+  X.photograph = ({ shots, px, cols = 1, rows = 1, tile = false, high = false, dark = 0.42, flat = 99, real = false }) => {
     const r = E.renderer,
       auto = r.autoClear,
       wrap = tile ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
@@ -351,11 +391,11 @@ void main() {
       plain = X.pass('uniform sampler2D t; void main() { gl_FragColor = texture2D(t, vUv); }', { t: { value: film.texture } }),
       // How much light reaches a leaf: less where the leaves round it, near and far, stand higher (tZ: heights; its smaller copies are their means)
       print = X.pass(
-        `uniform sampler2D t; uniform sampler2D tZ; uniform float uSlopes; void main() { vec4 c = texture2D(t, vUv); float z = texture2D(tZ, vUv).r, o = 0.0;
+        `uniform sampler2D t; uniform sampler2D tZ; uniform float uSlopes; uniform float uDark; uniform float uDeep; void main() { vec4 c = texture2D(t, vUv); float z = texture2D(tZ, vUv).r, o = 0.0;
   for (int i = 2; i < 8; i++) o += max(0.0, textureLod(tZ, vUv, float(i)).r - z + 0.02) * (i < 5 ? 1.5 : 1.0);
-  float l = exp(-o * 1.7) * smoothstep(-0.1, 0.75, z); if (c.a < 0.5) l = 0.5;
-  if (uSlopes > 0.5) c.b = l; else { c.rgb *= mix(${dark.toFixed(2)}, 1.12, l); ${high ? 'c.a = z;' : ''} } gl_FragColor = c; }`,
-        { t: { value: film.texture }, tZ: { value: heights.texture }, uSlopes: { value: 0 } }
+  float l = exp(-o * mix(3.6, 1.7, uDeep)) * mix(1.0, smoothstep(-0.1, 0.75, z), uDeep); if (c.a < 0.5) l = 0.5;
+  if (uSlopes > 0.5) c.b = l; else { c.rgb *= mix(uDark, 1.12, l); ${high ? 'c.a = z;' : ''} } gl_FragColor = c; }`,
+        { t: { value: film.texture }, tZ: { value: heights.texture }, uSlopes: { value: 0 }, uDark: { value: 0 }, uDeep: { value: 1 } }
       ),
       mat = new THREE.ShaderMaterial({
         uniforms: { uSlopes: { value: 0 }, uReal: { value: real ? 1 : 0 }, uShift: { value: new THREE.Vector2() } },
@@ -384,6 +424,8 @@ void main() {
       const mesh = new THREE.Mesh(M.done(), mat);
       mesh.frustumCulled = false;
       scene.add(mesh);
+      print.uniforms.uDark.value = [].concat(dark)[i] || [].concat(dark)[0];
+      print.uniforms.uDeep.value = i < flat ? 1 : 0.3;
       shoot(2);
       X.draw(plain, heights);
       out.forEach((t, k) => {
@@ -429,6 +471,8 @@ void main() {
       px: CELL,
       cols: COLS,
       rows: ROWS,
+      dark: SPRAYS.map((s, i) => (i < X.CELLS.oakBough ? 0.36 : 0.16)),
+      flat: X.CELLS.oakBough,
       shots: SPRAYS.map((grow, i) => M => {
         M.back(3);
         grow(M, makeRand(300 + i * 7));

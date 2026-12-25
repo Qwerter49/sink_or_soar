@@ -25,9 +25,9 @@
   // Sprays of each level: every how many-th of the skeleton's, their half size (m)
   const DETAIL = [
     { every: 1, half: 0.72 }, // whole
-    { every: 1.8, half: 0.8 }, // to FULL
-    { every: 4.2, half: 1.2 }, // to 270 m
-    { every: 15, half: 2.0 } // beyond
+    { every: 1, half: 0.76 }, // to FULL
+    { every: 1.5, half: 0.98 }, // to 270 m
+    { every: 7, half: 1.9 } // beyond
   ];
 
   /* ---------- Shapes ---------- */
@@ -58,8 +58,9 @@
         side.crossVectors(d, f).normalize();
         face.crossVectors(side, d).normalize();
         const flip = rnd > 0.5 ? -1 : 1,
-          x0 = (cell % 4) / 4,
-          y0 = cell < 4 ? 0.5 : 0,
+          { cols: CO, rows: RO } = X.LEAF_ATLAS,
+          x0 = (cell % CO) / CO,
+          y0 = 1 - (Math.floor(cell / CO) + 1) / RO,
           cols = bend ? [-1, 0, 1] : [-1, 1],
           rows = bend ? [0, 0.5, 1] : [0, 1],
           i0 = at();
@@ -70,15 +71,15 @@
               .addScaledVector(side, u * half)
               .addScaledVector(face, bend ? -half * (0.3 * Math.abs(u) + bend * v * v) : 0);
             m.copy(n)
-              .addScaledVector(side, u * 0.3)
-              .addScaledVector(d, (v - 0.5) * 0.5)
+              .addScaledVector(side, u * 0.34)
+              .addScaledVector(d, (v - 0.5) * 0.6)
               .normalize();
             put(
               b,
               q,
               m,
-              x0 + 0.25 * (0.004 + 0.992 * (0.5 + 0.5 * u * flip)),
-              y0 + 0.5 * (0.004 + 0.992 * v),
+              x0 + (0.004 + 0.992 * (0.5 + 0.5 * u * flip)) / CO,
+              y0 + (0.004 + 0.992 * v) / RO,
               light,
               sway * (0.4 + 0.6 * v),
               rnd
@@ -151,17 +152,62 @@
     };
   }
 
+  /* How much light reaches each spray, and from where. masses: [{ c, r }], the leafy bodies of the tree (ellipsoids). From every spray RAYS lines
+     go out in all directions and lose light on their way through the masses. light: what arrives, 1 on the outside of the crown; n: the middle
+     direction it comes from, which the sun is then held against. So domes have a sunny and a shady side, and the clefts between them are dark. */
+  const RAYS = 72,
+    THICK = 0.85; // how much a metre of leaves takes
+  function seen(T, masses) {
+    const rays = [];
+    for (let i = 0; i < RAYS; i++) {
+      const y = 1 - (2 * (i + 0.5)) / RAYS,
+        q = Math.sqrt(1 - y * y);
+      rays.push(new V3(Math.cos(i * 2.39996) * q, y, Math.sin(i * 2.39996) * q));
+    }
+    const sum = new V3(),
+      stretch = 1.35; // (a tree is stretched sideways by about so much: s against s2 in forest.js)
+    for (const s of T.sprays) {
+      let all = 0;
+      sum.set(0, 0, 0);
+      for (const d of rays) {
+        let through = 0;
+        for (const { c, r } of masses) {
+          // the piece of the line inside this ellipsoid: a t² + 2 b t + k = 0
+          const x = (s.b.x - c.x) / r.x,
+            y = (s.b.y - c.y) / r.y,
+            z = (s.b.z - c.z) / r.z,
+            dx = d.x / stretch / r.x,
+            dy = d.y / r.y,
+            dz = d.z / stretch / r.z,
+            a = dx * dx + dy * dy + dz * dz,
+            b = x * dx + y * dy + z * dz,
+            k = x * x + y * y + z * z - 1,
+            D = b * b - a * k;
+          if (D <= 0) continue;
+          const q = Math.sqrt(D),
+            t1 = (-b + q) / a;
+          if (t1 > 0) through += t1 - Math.max(0, (-b - q) / a);
+        }
+        const l = Math.exp(-THICK * through) * (d.y > 0 ? 1 : 1 + 0.55 * d.y); // (less comes up from below)
+        all += l;
+        sum.addScaledVector(d, l);
+      }
+      s.light = lerp(0.1, 1, smooth(0.02, 0.44, all / RAYS));
+      if (sum.lengthSq() > 1e-6) s.n.lerp(sum.normalize(), 0.7).normalize();
+    }
+    return T;
+  }
+
   /* The skeleton of a tree in the engine's size: 17 tall and 3.1 wide each way at scale 1.
-     { limbs: [{ pts, r0, r1, big }], sprays: [{ b, d, f, n, light, size }], mid, wide, high } */
+     { limbs: [{ pts, r0, r1, big }], sprays: [{ b, d, f, n, light, size, inner }], masses } */
   function hardwood(seed) {
     const rnd = makeRand(seed),
-      T = { limbs: [], sprays: [], pine: 0 },
-      mid = new V3(0, 10.4, 0),
+      T = { limbs: [], sprays: [], masses: [], pine: 0 },
       // how far out the crown reaches at a height and a side of the tree
       reach = (y, a) =>
-        3.55 *
-        Math.sqrt(Math.max(0.02, 1 - Math.pow((y - 10.2) / (y > 10.2 ? 6.9 : 6.6), 2))) *
-        (0.84 + 0.17 * Math.sin(a * 3 + seed) + 0.12 * Math.sin(a * 5 - seed * 2 + y * 0.6));
+        3.6 *
+        Math.sqrt(Math.max(0.02, 1 - Math.pow((y - 10.2) / (y > 10.2 ? 6.7 : 6.9), 2))) *
+        (0.9 + 0.13 * Math.sin(a * 3 + seed) + 0.09 * Math.sin(a * 5 - seed * 2 + y * 0.6));
     const trunk = [];
     for (let i = 0; i <= 9; i++) {
       const t = i / 9;
@@ -173,83 +219,104 @@
       return trunk[k].clone().lerp(trunk[k + 1], t - k);
     };
     T.limbs.push({ pts: trunk, r0: 0.34, r1: 0.03, trunk: true });
-    const spray = (b, d, size) => {
-      const e = new V3(b.x / 3.7, (b.y - mid.y) / 6.6, b.z / 3.7),
-        depth = Math.min(1, e.length()),
-        n = new V3(e.x, e.y * 0.8 + 0.2, e.z).normalize();
+    // The crown: domes of leaves (as a cauliflower has), each on a limb, large and small ones, round a looser middle
+    const DOMES = 27;
+    for (let i = 0; i < DOMES; i++) {
+      const y = 1 - (1.72 * (i + 0.4)) / DOMES,
+        a = i * 2.39996 + rnd() * 0.6,
+        r = lerp(0.95, 1.55, rnd()) * (y > 0.8 ? 0.85 : 1),
+        h = 10.3 + y * (6.75 - r * 1.15) + (rnd() - 0.5) * 0.5,
+        R = Math.max(0, reach(h, a) - r * 0.86) * (0.9 + 0.2 * rnd());
+      T.masses.push({ c: new V3(Math.cos(a) * R, h, Math.sin(a) * R), r: new V3(r, r * 1.22, r) });
+    }
+    const domes = T.masses.slice();
+    T.masses.push({ c: new V3(0, 10.4, 0), r: new V3(1.7, 4.4, 1.7) });
+    const spray = (b, d, n, size, inner) => {
+      const depth = Math.min(1, Math.hypot(b.x / 3.7, (b.y - 10.4) / 6.6, b.z / 3.7));
       T.sprays.push({
         b,
         d: d
           .clone()
           .add(new V3((rnd() - 0.5) * 0.7, (rnd() - 0.45) * 0.6, (rnd() - 0.5) * 0.7))
           .normalize(),
-        f: new V3(e.x * 0.5 + (rnd() - 0.5) * 1.3, 0.75 + 0.3 * e.y, e.z * 0.5 + (rnd() - 0.5) * 1.3).normalize(),
-        n,
-        light: lerp(0.4, 1, smooth(0.3, 0.98, depth)) * lerp(0.75, 1, smooth(4.5, 11, b.y)),
+        // leaves turn to the light: up and outward, no two sprays alike
+        f: new V3(n.x * 0.75 + (rnd() - 0.5) * 0.95, n.y * 0.6 + 0.42, n.z * 0.75 + (rnd() - 0.5) * 0.95).normalize(),
+        n: n.clone(),
+        light: 1,
         sway: depth,
-        size
+        size,
+        inner
       });
     };
-    const N = 13;
-    for (let i = 0; i < N; i++) {
-      const t = (i + 0.3 * rnd()) / N,
-        y0 = lerp(4.1, 12.6, Math.pow(t, 0.95)),
-        a = i * 2.39996 + rnd() * 0.5,
-        y1 = Math.min(16, y0 + lerp(0.6, 3.6, t) + rnd() * 1.6),
-        R = reach(y1, a) * (0.82 + 0.16 * rnd()),
+    // the domes' outsides
+    const n = new V3();
+    for (const [k, m] of domes.entries()) {
+      const each = Math.round(19 * m.r.x);
+      for (let i = 0; i < each; i++) {
+        const y = 1 - (1.5 * (i + 0.5)) / each,
+          a = i * 2.39996 + rnd() * 0.8 + k,
+          q = Math.sqrt(1 - y * y);
+        n.set(Math.cos(a) * q, y, Math.sin(a) * q);
+        const b = m.c.clone().add(new V3(n.x * m.r.x, n.y * m.r.y, n.z * m.r.z).multiplyScalar(0.8 + 0.2 * rnd()));
+        if (domes.some(o => o !== m && Math.hypot((b.x - o.c.x) / o.r.x, (b.y - o.c.y) / o.r.y, (b.z - o.c.z) / o.r.z) < 0.74)) continue; // (inside another dome)
+        spray(b, new V3(n.x, 0.35 + n.y * 0.5, n.z), n, 0.95 + 0.2 * rnd(), false);
+      }
+    }
+    // a limb to every other dome, twigs on it, and leaves that hang on those inside the crown
+    const ends = domes
+      .filter((m, i) => (i % 2 === 0 || m.c.y < 7) && Math.hypot(m.c.x, m.c.z) > 0.9) // (the trunk itself carries the top ones)
+      .sort((p, q) => p.c.y - q.c.y);
+    ends.forEach((m, i) => {
+      const t = i / ends.length,
+        p3 = m.c.clone(),
+        y0 = Math.min(lerp(3.7, 12.4, t), p3.y - 0.7),
         p0 = up(y0),
-        p3 = new V3(Math.cos(a) * R, y1, Math.sin(a) * R),
         pts = [];
       for (let k = 0; k <= 5; k++) {
         const q = k / 5,
           p = p0.clone().lerp(p3, q);
-        p.y += Math.sin(q * 3.1416) * lerp(0.5, -0.25, t) + (k ? (rnd() - 0.5) * 0.25 : 0);
-        p.x += k && k < 5 ? (rnd() - 0.5) * 0.35 : 0;
-        p.z += k && k < 5 ? (rnd() - 0.5) * 0.35 : 0;
+        p.y += Math.sin(q * 3.1416) * lerp(-0.45, -0.7, t) + (k > 1 && k < 5 ? (rnd() - 0.5) * 0.3 : 0); // (out first, then up)
+        p.x += k && k < 5 ? (rnd() - 0.5) * 0.4 : 0;
+        p.z += k && k < 5 ? (rnd() - 0.5) * 0.4 : 0;
         pts.push(p);
       }
-      T.limbs.push({ pts, r0: lerp(0.15, 0.07, t), r1: 0.018, from: y0 });
+      T.limbs.push({ pts, r0: lerp(0.15, 0.07, t), r1: 0.022, from: y0 });
       const dir = p3.clone().sub(p0).normalize();
-      for (let k = 0; k < 7; k++) {
-        const q = 0.3 + (0.7 * (k + rnd() * 0.5)) / 7,
+      for (let k = 0; k < 6; k++) {
+        const q = 0.35 + (0.65 * (k + rnd() * 0.5)) / 6,
           j = Math.min(4, Math.floor(q * 5)),
           b = pts[j].clone().lerp(pts[j + 1], q * 5 - j),
           s = k % 2 ? 1 : -1,
-          d = new V3(-dir.z * s, 0.28 + 0.4 * rnd(), dir.x * s).addScaledVector(dir, 0.75).normalize(),
-          L = (1.35 - 0.55 * q) * (0.8 + 0.5 * rnd()),
-          e = b.clone().addScaledVector(d, L);
+          d = new V3(-dir.z * s, 0.2 + 0.5 * rnd(), dir.x * s).addScaledVector(dir, 0.8).normalize(),
+          e = b.clone().addScaledVector(d, m.r.x * (0.75 + 0.4 * rnd()));
         T.limbs.push({
           pts: [
             b,
             b
               .clone()
               .lerp(e, 0.5)
-              .add(new V3(0, 0.08, 0)),
+              .add(new V3(0, -0.06, 0)),
             e
           ],
           r0: 0.035,
-          r1: 0.008,
+          r1: 0.007,
           twig: true
         });
-        for (let m = 0; m < 4; m++)
-          spray(b.clone().lerp(e, 0.25 + 0.25 * m), d.clone().addScaledVector(new V3(-d.z, 0, d.x), (m % 2 ? 1 : -1) * 0.8), 1);
+        for (let w = 0; w < 3; w++)
+          spray(
+            b.clone().lerp(e, 0.4 + 0.3 * w),
+            d.clone().addScaledVector(new V3(-d.z, 0, d.x), (w % 2 ? 1 : -1) * 0.8),
+            new V3(d.x, 0.7, d.z).normalize(),
+            0.9,
+            true
+          );
       }
-      for (let m = 0; m < 3; m++) spray(pts[4].clone().lerp(pts[5], m / 2), dir, 1.05);
-    }
-    // the outside: sprays that close the crown between the limbs, thick on top
-    for (let i = 0; i < 210; i++) {
-      const y = 1 - (1.8 * (i + 0.5)) / 210,
-        a = i * 2.39996 + rnd(),
-        h = 10.2 + y * 6.6,
-        R = reach(h, a) * (0.74 + 0.24 * rnd()),
-        b = new V3(Math.cos(a) * R, h - 0.3, Math.sin(a) * R);
-      spray(b, new V3(Math.cos(a) * 0.8, 0.35 + y * 0.7, Math.sin(a) * 0.8), 1.05);
-    }
-    return T;
+    });
+    return seen(T, T.masses);
   }
   function pineTree(seed) {
     const rnd = makeRand(seed),
-      T = { limbs: [], sprays: [], pine: 1 },
+      T = { limbs: [], sprays: [], masses: [], pine: 1 },
       trunk = [];
     for (let i = 0; i <= 9; i++) {
       const t = i / 9;
@@ -269,6 +336,7 @@
         m = b.clone().lerp(e, 0.5);
       m.y -= 0.12 * L;
       T.limbs.push({ pts: [b, m, e], r0: lerp(0.055, 0.02, t), r1: 0.01, from: y, twig: i % 2 });
+      T.masses.push({ c: e.clone().lerp(b, 0.35), r: new V3(0.6 * L + 0.1, 0.42, 0.6 * L + 0.1) });
       const n = Math.max(4, Math.round(L * 5));
       for (let k = 0; k < n; k++) {
         const q = 0.32 + (0.68 * (k + 0.6)) / n,
@@ -288,7 +356,7 @@
         });
       }
     }
-    return T;
+    return seen(T, T.masses);
   }
   // A bush: sprays from near the ground up. In the trees' units too: 17 tall at scale 1, so that one 1.7 m high has scale 0.1
   function bush(seed) {
@@ -328,12 +396,12 @@
     }
     return T;
   }
-  const PINE_CELLS = ['pine', 'pineClump'],
+  const PINE_CELLS = ['pine', 'pineClump', 'pineBough'],
     LEAF_CELLS = [
-      ['oak', 'oakClump'],
-      ['ash', 'ashClump']
+      ['oak', 'oakClump', 'oakBough'],
+      ['ash', 'ashClump', 'ashBough']
     ];
-  // One level of detail of a skeleton. level: DETAIL's; cells: the names of its two pictures
+  // One level of detail of a skeleton. level: DETAIL's; cells: the names of its pictures: a twig, twig ends, a bough
   function shape(T, level, cells, half = 1) {
     const B = builder(),
       D = DETAIL[level],
@@ -359,7 +427,8 @@
       } else if (level === 0 || (level === 1 && !l.twig))
         B.limb(
           level || l.twig ? l.pts : finer(l.pts, 18),
-          t => lerp(l.r0, l.r1, t) * (1 + (l.twig ? 0 : 0.5 * Math.exp(-t * 16))), // (thicker where it leaves the trunk)
+          // (thicker where it leaves the trunk, but its open end is hidden inside)
+          t => lerp(l.r0, l.r1, t) * (1 + (l.twig ? 0 : 0.6 * Math.exp(-t * 14))) * (l.twig ? 1 : smooth(-0.05, 0.09, t)),
 
           l.twig ? 4 : level ? 3 : 8,
           1,
@@ -372,22 +441,24 @@
     if (level && !T.bush)
       if (T.pine) {
         if (level > 2) B.lump({ x: 0, y: 10.4, z: 0 }, { x: 0.9, y: 4.6, z: 0.9 }, 0.3);
-      } else B.lump({ x: 0, y: 10.2, z: 0 }, { x: 1.45, y: 2.9, z: 1.45 }, 0.5, level < 3 ? 1 : 0);
-    const n = T.sprays.length / D.every,
+      } else B.lump({ x: 0, y: 10.3, z: 0 }, { x: 2.0, y: 4.0, z: 2.0 }, 0.22, level < 3 ? 1 : 0);
+    // (from a little way off only the outside of the crown is made of leaves: the lump inside does for the rest)
+    const from = level && T.sprays.some(s => s.inner) ? T.sprays.filter((s, i) => !s.inner || (level < 2 && i % 3 === 0)) : T.sprays,
+      n = from.length / D.every,
       rnd = makeRand(n | 0);
     // the outermost first: they hide the inner ones, which then need not be painted
     const picked = [];
-    for (let i = 0; i < n; i++) picked.push(T.sprays[Math.floor(i * D.every)]);
+    for (let i = 0; i < n; i++) picked.push(from[Math.floor(i * D.every)]);
     picked.sort((a, b) => b.sway - a.sway);
     for (const [i, s] of picked.entries()) {
-      const clump = level > 0 || i % 3 === 0;
+      const cell = level ? 2 : i % 3;
       B.spray(
         s.b,
         s.d,
         s.f,
         s.n,
         D.half * half * s.size * (0.8 + 0.4 * rnd()),
-        C[clump ? 1 : 0],
+        C[cell],
         s.light,
         s.sway,
         rnd(),
@@ -402,7 +473,7 @@
       every = T.sprays.length / 58;
     for (let i = 0; i < 58; i++) {
       const s = T.sprays[Math.floor(i * every)];
-      B.spray(s.b, s.d, s.f, s.n, 1.25, X.CELLS[cells[1]], 1, s.sway, (i * 0.618) % 1, 0);
+      B.spray(s.b, s.d, s.f, s.n, 1.25, X.CELLS[cells[2]], 1, s.sway, (i * 0.618) % 1, 0);
     }
     B.limb(
       [new V3(0, -0.8, 0), new V3(0, 10, 0)],
@@ -430,11 +501,7 @@
   function lumps(T) {
     const B = builder();
     if (T.pine) for (let i = 0; i < 4; i++) B.lump({ x: 0, y: 6.6 + i * 2.7, z: 0 }, { x: 2.5 - i * 0.6, y: 1.7, z: 2.5 - i * 0.6 }, 1);
-    else {
-      B.lump({ x: 0, y: 11.6, z: 0 }, { x: 2.5, y: 4.4, z: 2.5 }, 1);
-      for (let i = 0; i < 6; i++)
-        B.lump({ x: Math.cos(i * 1.05) * 1.75, y: 7.4 + ((i * 7) % 5), z: Math.sin(i * 1.05) * 1.75 }, { x: 1.6, y: 2.2, z: 1.6 }, 1);
-    }
+    else for (const m of T.masses) B.lump(m.c, m.r, 1);
     B.limb(
       [new V3(0, -0.8, 0), new V3(0, 9, 0)],
       () => 0.25,
@@ -516,37 +583,49 @@ float swShade2() {
   float swCrown = dot(normalize(vCrown), swL), swShadow = swShade2();
   vec3 swUpV = hemisphereLights[0].direction;
   if (leaf) {
-    float nl = dot(swN, swL), wrap = clamp((swCrown + 0.35) / 1.35, 0.0, 1.0), sky = 0.5 + 0.5 * dot(mix(normalize(vCrown), swN, 0.35 * fine), swUpV);
+    float nl = dot(swN, swL), wrap = clamp((dot(normalize(mix(normalize(vCrown), swN, 0.6)), swL) + 0.12) / 1.12, 0.0, 1.0), sky = 0.5 + 0.5 * dot(mix(normalize(vCrown), swN, 0.35), swUpV);
     vec3 thru = diffuseColor.rgb * vec3(1.05, 1.25, 0.45);
-    vec3 one = diffuseColor.rgb * max(nl, 0.0) * 1.5 + thru * max(-nl, 0.0) * 1.25, all = diffuseColor.rgb * (0.12 + 0.88 * wrap) + thru * (0.1 + 0.55 * pow(max(dot(-swV, swL), 0.0), 3.0));
+    vec3 one = diffuseColor.rgb * max(nl, 0.0) * 1.3 + thru * max(-nl, 0.0) * 1.15, all = diffuseColor.rgb * (0.12 + 0.88 * wrap) + thru * (0.1 + 0.55 * pow(max(dot(-swV, swL), 0.0), 3.0));
     float side = smoothstep(-0.75, 0.25, swCrown);
     vec3 d = mix(all, one * side + all * 0.12, 0.72 * fine) * vAux.r * swDeep;
     vec3 H = normalize(swL + swV); d += vec3(0.028) * fine * step(0.0, nl) * pow(max(dot(swN, H), 0.0), 18.0) * side * vAux.r;
     reflectedLight.directDiffuse = swSun * d * swShadow;
-    reflectedLight.indirectDiffuse = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, sky) * (diffuseColor.rgb * mix(vec3(1.4, 1.5, 0.75), vec3(1.15, 1.25, 0.6), fine) + 0.002 * fine) * mix(vAux.r, 1.0, 0.2) * (0.4 + 0.6 * swDeep);
+    // the sky, the sunlit ground below, and the green light that the leaves round it hand on to one another
+    reflectedLight.indirectDiffuse = (mix(hemisphereLights[0].groundColor * 1.8, hemisphereLights[0].skyColor, sky) * (diffuseColor.rgb * mix(vec3(1.4, 1.5, 0.75), vec3(1.15, 1.25, 0.6), fine) + 0.002 * fine) * mix(vAux.r, 1.0, 0.25) + swSun * diffuseColor.rgb * vec3(0.085, 0.1, 0.05)) * (0.4 + 0.6 * swDeep);
   } else {
     float nl = dot(swN, swL);
     reflectedLight.directDiffuse = swSun * diffuseColor.rgb * max(nl, 0.0) * swShadow;
-    reflectedLight.indirectDiffuse = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, 0.5 + 0.5 * dot(swN, swUpV)) * diffuseColor.rgb * vAux.r;
+    vec3 round_ = mix(hemisphereLights[0].groundColor * 1.8, hemisphereLights[0].skyColor, 0.5 + 0.5 * dot(swN, swUpV));
+    reflectedLight.indirectDiffuse = (mix(vec3(dot(round_, vec3(0.33))), round_, 0.45) + swSun * vec3(0.05, 0.052, 0.036)) * diffuseColor.rgb * vAux.r;
   }`;
+  // The atlas in the shader: its size in px, in pictures; where the oak bough is; whether a place on it is a picture of needles (row 2, 1 and 2; row 3, 3)
+  const ATLAS = () => {
+    const { cols, rows, px } = X.LEAF_ATLAS,
+      at = X.CELLS.oakBough;
+    return `#define ATLAS vec2(${cols * px}.0, ${rows * px}.0)
+#define CELLS vec2(${cols}.0, ${rows}.0)
+#define BOUGH vec2(${at % cols}.0, ${rows - 1 - Math.floor(at / cols)}.0)
+#define NEEDLES (vLeaf.y < 0.3333 ? abs(vLeaf.x - 0.625) < 0.125 : vLeaf.y < 0.6667 && vLeaf.x < 0.5)
+`;
+  };
   const PICK = `
   bool leaf = vLeaf.x >= 0.0 || vLeaf.x < -50.0; vec3 swN; float swDeep = 1.0, fine = 0.0;
-  { vec4 lf = texture2D(tLeaf, vLeaf); // (here, for all: the plain look-up is much faster than one with given slopes)
+  { vec4 lf = texture2D(tLeaf, vLeaf, -0.6); // (here, for all: the plain look-up is much faster than one with given slopes)
     vec3 px = dFdx(vSwV), py = dFdy(vSwV); vec2 ux = dFdx(vLeaf), uy = dFdy(vLeaf); float det = ux.x * uy.y - uy.x * ux.y;
     vec3 Ng = normalize(cross(px, py)), T = normalize((px * uy.y - py * ux.y) * sign(det) + 1e-9), B = normalize((py * ux.x - px * uy.x) * sign(det) + 1e-9);
     if (vLeaf.x < -50.0) { // the inside of a crown, seen between its leaves: leaves in deep shade
-      swN = normalize(vCrown); vec3 l = textureGrad(tLeaf, vec2(0.25, 0.5) + fract(vec2(-60.0 - vLeaf.x, vLeaf.y)) * vec2(0.25, 0.5), ux * 0.25, uy * 0.5).rgb; diffuseColor.rgb = vColor * l * l * 2.6; swDeep = 0.7; }
+      swN = normalize(vCrown); vec3 l = textureGrad(tLeaf, (BOUGH + fract(vec2(-60.0 - vLeaf.x, vLeaf.y))) / CELLS, ux / CELLS, uy / CELLS).rgb; diffuseColor.rgb = vColor * l * l * 2.6; swDeep = 0.7; }
     else if (leaf) {
       float edge = abs(dot(Ng, normalize(vSwV))); // (a spray seen from its edge would be a streak)
-      float lod = max(0.0, 0.5 * log2(max(dot(ux, ux) * ${(4096 * 4096).toFixed(1)}, dot(uy, uy) * ${(2048 * 2048).toFixed(1)})));
-      float al = lf.a * (1.0 + (vLeaf.y < 0.5 && vLeaf.x < 0.5 ? 0.1 : 0.16) * lod), a = clamp((al - 0.48) / max(fwidth(al), 0.03) + 0.5, 0.0, 1.0) * vFade * smoothstep(0.35, 1.1, fogDepth) * smoothstep(0.1, 0.34, edge);
+      float lod = max(0.0, 0.5 * log2(max(dot(ux * ATLAS, ux * ATLAS), dot(uy * ATLAS, uy * ATLAS))));
+      float al = lf.a * (1.0 + (NEEDLES ? 0.1 : 0.16) * lod), a = clamp((al - 0.48) / max(fwidth(al), 0.03) + 0.5, 0.0, 1.0) * vFade * smoothstep(0.35, 0.8, fogDepth) * smoothstep(0.07, 0.2, edge);
       if (a < 0.12) discard;
       diffuseColor.a = a; fine = 1.0 - smoothstep(24.0, 62.0, fogDepth);
-      if (fine > 0.0) { vec3 n = textureGrad(tLeafN, vLeaf, ux, uy).rgb; swDeep = mix(1.0, n.b * (0.35 + 1.05 * n.b), fine); n.xy = (n.xy * 2.0 - 1.0) * 1.35; n.z = sqrt(max(0.06, 1.0 - dot(n.xy, n.xy)));
-        swN = normalize(T * n.x + B * n.y + Ng * n.z); }
-      else swN = Ng;
-      vec3 c = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.12) * vec3(0.86, 0.84, 1.0) * lf.rgb * 1.75 * (0.9 + 0.2 * vAux.b); if (vLeaf.y < 0.5 && vLeaf.x < 0.5) c *= vec3(1.18, 1.0, 0.72); float odd = fract(vAux.b * 17.3); // each spray a little other: warmer, bluer, a few turning yellow
-      c *= mix(vec3(0.9, 0.96, 1.0), vec3(1.12, 1.03, 0.92), odd); if (odd > 0.985) c *= vec3(1.3, 1.08, 0.8);
+      // close by which way each leaf faces, from farther off which way each dome of leaves does
+      vec3 n = texture2D(tLeafN, vLeaf, -0.6).rgb; swDeep = mix(1.0, n.b * (0.35 + 1.05 * n.b), fine); n.xy = (n.xy * 2.0 - 1.0) * mix(2.2, 1.35, fine); n.z = sqrt(max(0.06, 1.0 - dot(n.xy, n.xy)));
+      swN = normalize(T * n.x + B * n.y + Ng * n.z);
+      vec3 c = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.12) * vec3(0.87, 0.85, 0.82) * lf.rgb * 1.7 * (0.95 + 0.1 * vAux.b); float odd = fract(vAux.b * 17.3); // each spray a little other: warmer, bluer
+      c *= mix(vec3(0.95, 0.98, 1.0), vec3(1.06, 1.015, 0.96), odd);
       diffuseColor.rgb = c;
     } else {
       vec2 u = vec2(-1.0 - vLeaf.x, vLeaf.y); ux.x = -ux.x; uy.x = -uy.x; T = -T;
@@ -585,6 +664,7 @@ float swShade2() {
             'vCrown = normalize(transformedNormal); vLightFront = vIndirectFront = vLightBack = vIndirectBack = vec3(0.0);'
           );
       sh.fragmentShader =
+        ATLAS() +
         'varying vec3 vAux; varying vec2 vLeaf; varying vec3 vCrown; varying float vFade; varying float vFoot; uniform sampler2D tLeaf; uniform sampler2D tLeafN; uniform sampler2D tBark; uniform sampler2D tBarkN;\n' +
         sh.fragmentShader
           .replace('#include <map_fragment>', PICK)
@@ -622,8 +702,8 @@ float swShade2() {
       cells = i => (i < 2 ? LEAF_CELLS[i] : PINE_CELLS);
     forms = { whole: trees.map((T, i) => shape(T, 0, cells(i))), kinds: trees.map((T, i) => [1, 2, 3].map(l => shape(T, l, cells(i)))) };
     const B = bush(71),
-      leaves = ['bush', 'bush'];
-    forms.whole.push(shape(B, 0, leaves, 3.7), shape(fern(5), 0, ['fern', 'fern'], 11));
+      leaves = ['bush', 'bush', 'bushBough'];
+    forms.whole.push(shape(B, 0, leaves, 3.7), shape(fern(5), 0, ['fern', 'fern', 'fern'], 11));
     const low = [shape(B, 1, leaves, 4), shape(B, 2, leaves, 4.6)]; // (from farther off than those there are no bushes: forest.js, dress)
     forms.kinds.push([low[0], low[1], low[1]]);
     for (const g of low) casts.set(g, { leafy: low[1], solid: low[1] });
