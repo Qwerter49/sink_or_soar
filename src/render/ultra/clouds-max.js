@@ -27,13 +27,16 @@
   const N = 128, // the noise block's side
     WIDE = 1300, // m: the size of one block of noise in the big billows
     FINE = 210, // m: and in the small ones
+    TINY = 44, // m: and in the tiny ones, only close to the camera
     BITE = 135, // m: how deep the big billows cut into a cloud's shape
-    TOOTH = 26, // m: and the small ones
+    TOOTH = 34, // m: the small ones
+    TIP = 6, // m: and the tiny ones
     DEEP = 170, // m: how far the middle of a puff is inside
-    EDGE = [10, 42], // m: from clear air to full cloud, at the tops and at base
+    EDGE = [7, 40], // m: from clear air to full cloud, at the tops and at base
     THICK = 0.075, // 1/m
     TOP = 1300, // m: the highest cloud top over base
     TATTERS = 210, // m: how far torn cloud hangs under base
+    RAGGED = 0.4, // and how thick it is, 0..1
     STEPS = 110, // the most steps along one view
     STEP = [15, 0.0065], // m: a step in a cloud, and more by this share of the distance
     FAR = 15500, // m: no cloud is drawn farther off
@@ -151,14 +154,22 @@ float cloud(vec3 p, bool lo, float px, bool fine, out float d, out float h, out 
   d -= (1.0 - n.r) * ${f(BITE)};
   float under = up + (n.r - 0.62) * 46.0;
   crease = n.r;
+  float crisp = smoothstep(0.02, 0.34, h);
   if (d < -${f(TOOTH)}) return 0.0;
   if (fine) {
-    float s = textureLod(tVol, q.zxy / ${f(FINE)} + n.g * 0.06, log2(max(px / k * ${f(N / FINE)}, 1.0))).r;
-    d -= (1.0 - s) * ${f(TOOTH)} * mix(0.55, 1.0, smoothstep(0.0, 0.3, h)) - 4.0; crease = crease * 0.62 + s * 0.38;
-    under += (s - 0.5) * 16.0;
+    vec2 s = textureLod(tVol, q.zxy / ${f(FINE)} + n.g * 0.06, log2(max(px / k * ${f(N / FINE)}, 1.0))).rg;
+    d -= (1.0 - s.r) * ${f(TOOTH)} * mix(0.5, 1.0, crisp) - 5.0 + (1.0 - s.g) * 26.0 * (1.0 - crisp); // (low on the sides it frays instead)
+    under += (s.r - 0.5) * 14.0 + (s.g - 0.5) * 22.0; crease = crease * 0.55 + s.r * 0.45;
+    if (px < 1.6 * k) { float u = textureLod(tVol, q.yzx / ${f(TINY)}, log2(max(px / k * ${f(N / TINY)}, 1.0))).r, near = smoothstep(1.6, 0.5, px / k); d -= (1.0 - u) * ${f(TIP)} * near; crease = mix(crease, u, 0.25 * near); }
   } else d -= ${f(TOOTH * 0.4)};
-  float soft = smoothstep(0.0, 0.32, h), w = mix(${f(EDGE[1])}, ${f(EDGE[0])}, soft);
-  return clamp(d / w, 0.0, 1.0) * smoothstep(-20.0, 34.0, under);
+  return clamp(d / mix(${f(EDGE[1])}, ${f(EDGE[0])}, crisp), 0.0, 1.0) * smoothstep(-20.0, 34.0, under);
+}
+// Torn cloud hanging under a big one: shreds that lean with height, thinner the lower they hang.
+float torn(vec3 p, float px) {
+  float deep = clamp((uMap.w + 20.0 - p.y) / ${f(TATTERS)}, 0.0, 1.0), r = textureLod(tMap, (p.xz - uMap.xy) * uMap.z + 0.5, 0.0).r;
+  if (r < 0.02) return 0.0;
+  vec3 q = p + uFlow; vec2 g = textureLod(tVol, vec3(q.x + p.y * 0.8, q.y * 1.9, q.z) / 640.0, log2(max(px * ${f(N / 640)}, 1.0))).rg;
+  return clamp((g.g * 0.75 + g.r * 0.25 - mix(0.62, 0.9, deep)) * 4.0, 0.0, 1.0) * ${f(RAGGED)} * (1.0 - deep) * smoothstep(0.02, 0.35, r);
 }
 `;
   const WALK = `uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform vec2 uJit; uniform float uFrame; uniform float uSteps; uniform vec2 uSize;
@@ -197,13 +208,19 @@ void main() {
       left -= 1.0;
       float ds = max(${f(STEP[0])} * k, t * ${f(STEP[1])}), dd, h, crease; vec3 p = uCam + d * t; ds *= 0.55 + 1.6 * (1.0 - T);
       vec2 q = (p.xz - M.xy) * M.z + 0.5;
-      float n = cloud(p, lo, t * pixel, true, dd, h, crease);
+      float over = lo ? 1e3 : p.y - uMap.w, n = 0.0, rag = 0.0; // m over cloud base
+      if (over > -85.0) n = cloud(p, lo, t * pixel, true, dd, h, crease); else { dd = 0.0; ds *= 1.8; }
+      if (over < 20.0) { rag = torn(p, t * pixel); ds = max(ds, 22.0); }
       if (n > 0.03 && went > 0.0) { // it came in from clear air: find the edge, and begin there
         float in_ = 0.0, out_ = went, x, y, z_; // m back from here
         for (int j = 0; j < 3; j++) { float m = (in_ + out_) * 0.5; if (cloud(uCam + d * (t - m), lo, t * pixel, true, x, y, z_) > 0.03) in_ = m; else out_ = m; }
         t += noise * ds - in_; went = 0.0; continue;
       }
-      if (n > 0.004) {
+      if (rag > n && rag > 0.004) { // (a shred: in the shade of its cloud, or in the sun beside it)
+        float lit = 1.0 - swShade(vec3(p.x, uMap.w - 1.0, p.z)), a1 = 1.0 - exp(-rag * ${f(THICK)} * ds);
+        col += T * a1 * (${v3(LIGHT.sun)} * (0.05 + (0.3 + 0.25 * ph.x) * lit) + ${v3(LIGHT.sky)} * 0.28 + ${v3(LIGHT.ground)} * 0.55);
+        mean += t * T * a1; w += T * a1; T *= 1.0 - a1; if (t < 30.0) T30 = T; went = 0.0; t += ds;
+      } else if (n > 0.004) {
         // cloud toward the sun: five samples, each in the middle of its own stretch, give or take, so that no steps show
         float a, b, c, j = 0.55 + 0.9 * fract(noise + float(i) * 0.7548777), tau = cloud(p + uSunD * 9.0 * j * k, lo, t * pixel * 1.5, true, a, b, c) * 16.0;
         tau += cloud(p + uSunD * 28.0 * j * k, lo, t * pixel * 2.0 + 6.0 * k, true, a, b, c) * 28.0;
@@ -211,12 +228,12 @@ void main() {
         tau += cloud(p + uSunD * 170.0 * j * k, lo, 40.0 * k, false, a, b, c) * 130.0;
         tau += cloud(p + uSunD * 380.0 * j * k, lo, 80.0 * k, false, a, b, c) * 260.0;
         tau *= ${f(THICK)}; went = 0.0;
-        float nook = smoothstep(0.12, 0.72, crease);
+        float nook = smoothstep(0.15, 0.75, crease);
         // straight from the sun, bounced a few times, bounced many times
-        float s = exp(-tau) * ph.x * 0.72 + exp(-tau * 0.3) * ph.y * 0.13 * mix(0.4, 1.0, nook) + 0.17 / (1.0 + 0.12 * tau) * mix(0.5, 1.0, nook);
-        s *= 1.0 - 0.3 * exp(-dd / ${f(EDGE[0])}) * (1.0 - max(mu, 0.0)); // (a thin rim has not caught much light yet)
+        float s = (exp(-tau) * ph.x * 0.74 + exp(-tau * 0.3) * ph.y * 0.13 + 0.17 / (1.0 + 0.12 * tau)) * mix(0.42, 1.0, nook);
+        s *= 1.0 - 0.3 * exp(-max(dd, 0.0) / ${f(EDGE[0])}) * (1.0 - max(mu, 0.0)); // (a thin rim has not caught much light yet)
         float high = clamp(h, 0.0, 1.0);
-        vec3 amb = ${v3(LIGHT.sky)} * mix(0.25, 0.72, high) * mix(0.3, 1.0, nook) + ${v3(LIGHT.ground)} * (1.0 - high) * 0.75;
+        vec3 amb = ${v3(LIGHT.sky)} * mix(0.25, 0.72, high) * mix(0.3, 1.0, nook) + ${v3(LIGHT.ground)} * (1.0 - high) * 0.62;
         vec3 L = ${v3(LIGHT.sun)} * s + amb;
         if (lo) L *= mix(vec3(1.0), vec3(0.42, 0.47, 0.56), swShade(p));
         float a1 = 1.0 - exp(-n * ${f(THICK)} / k * ds);
