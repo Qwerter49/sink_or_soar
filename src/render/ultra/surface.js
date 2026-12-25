@@ -24,10 +24,11 @@
   };
   X.KINDS = KINDS;
   /* Colours of the world (made for the plain look: bright, very green) to natural ones. green: 0 bare .. 1 grass; dry: 0 lush .. 1 dry.
-     Very bright greens are brought closer to the others. The grass tufts do the same sum (naturalJS in ground.js). */
+     Very bright greens are brought closer to the others. The grass tufts do the same sum (naturalJS in ground.js).
+   max(c, 0): at the edge of a far, slanting triangle the card works a colour out for a point just past it, which can come out below zero. */
   X.NATURAL_GLSL = `
 float swGreen(vec3 c) { return smoothstep(0.08, 0.42, (c.g - c.r) / max(c.g, 0.001)) * smoothstep(0.0, 0.3, (c.g - c.b) / max(c.g, 0.001)); }
-vec3 swNatural(vec3 c, float green, float dry) { float l = dot(c, vec3(0.25, 0.65, 0.1)), k = l / (1.0 + 2.2 * l);
+vec3 swNatural(vec3 c, float green, float dry) { c = max(c, 0.0); float l = dot(c, vec3(0.25, 0.65, 0.1)), k = l / (1.0 + 2.2 * l);
   vec3 g = k * mix(vec3(0.33, 0.45, 0.16), vec3(0.48, 0.47, 0.22), dry), b = mix(vec3(l), c, 0.8) * vec3(0.66, 0.62, 0.62); return mix(b, g, green); }
 `;
   // Bumps from a height h (m) that is only known per pixel: its change across the screen tilts the surface.

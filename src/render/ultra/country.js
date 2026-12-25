@@ -1,0 +1,481 @@
+/* Max graphics, the far country, part 3: showing it. Everything on the ground farther off than FROM m is drawn from a picture of the country from the
+   air, which the graphics chip paints as you fly (country-photo.js paints it, country-land.js knows what the land is).
+
+   The picture is a stack of LEVELS round the camera: 2048 x 2048 texels of 1 m, of 2 m, 4 m, 8 m and 16 m, and one of the whole map (~45 m). Each is
+   a torus: the place x lies at column (x / texel) mod 2048, so when the camera moves only the new edge is painted, in blocks of BLOCK texels, a few a
+   frame. The sun stands still in a flight, so its shadows are painted too, and the finished picture has its smaller copies (mipmaps) made by the
+   graphics chip: far off, a texture lookup gives the true average of what is there. That is why nothing flickers at the horizon.
+   Over the paint go the things the world built: roads (meshes with userData.road), and round houses and trees their yards and shadows.
+
+   How it shows: the ground (ground.js) and the sheet of treetops (forest.js) ask X.country to finish their shaders. Both look up the same picture at
+   the same place, so the forest, the fields and the far ground have one colour at every height. Light on it: open sky + sun x how much sun is painted.
+   To change: FROM (where the near ground hands over), LEVELS, the light in SHOW.
+   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, world/engine-world.js, THREE.
+   Used by: render/ultra/ground.js, render/ultra/forest.js. Tools: X.country.levels() for tests.
+*/
+(function () {
+  'use strict';
+  const X = SW.ultra,
+    E = SW.engine;
+  const N = 2048, // texels a side
+    BLOCK = 128, // texels a side of a piece that is painted at once
+    PIX = [1, 2, 4, 8, 16], // m a texel, level by level; then the whole map
+    FROM = [170, 330], // m: here the picture takes over from the near ground
+    A_FRAME = 8, // blocks painted in a frame at most, in ordinary flight
+    READ_MS = 2, // ms a frame for reading the land
+    JUMP = 1500, // m: farther than this from one frame to the next is a new flight: paint everything at once
+    JUMP_MS = 900; // ms: then this long for reading the land at once
+  const BLOCKS = N / BLOCK,
+    land = X.countryLand,
+    photo = X.countryPhoto;
+  const mod = (a, n) => ((a % n) + n) % n;
+
+  /* ---------- Painting ---------- */
+  let levels = null, // [{ pix, w, h, t: render target, have: block in the torus -> { i, j, src }, whole }]
+    paint = null, // the base material
+    over = null, // { roads, yards, shades, trees }: scenes laid over it
+    lastX = 1e9,
+    lastZ = 1e9,
+    fresh = true;
+  const U = {
+    uOff: { value: new THREE.Vector2() },
+    uPix: { value: 1 },
+    uTo: { value: new THREE.Vector2(N, N) }, // texels of the target
+    tLand: { value: null },
+    tOwn: { value: null },
+    uAt: { value: null },
+    uLandN: { value: null },
+    uCell: { value: 8 },
+    tSun: { value: null },
+    tForm: { value: null },
+    uMap: { value: new THREE.Vector4(0, 0, 1, 1) },
+    tGround: { value: null },
+    tHard: { value: null },
+    tPine: { value: null },
+    uSun: { value: E.SUN_DIR }
+  };
+  const flat = new THREE.Camera();
+  function target(w, h) {
+    const t = new THREE.WebGLRenderTarget(w, h, {
+      wrapS: w === h ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
+      wrapT: w === h ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      generateMipmaps: true,
+      depthBuffer: false
+    });
+    t.texture.internalFormat = 'SRGB8_ALPHA8'; // (dark colours get finer steps; the chip turns it back into linear light)
+    t.texture.anisotropy = 16;
+    t.scissorTest = true;
+    return t;
+  }
+  function makeLevels() {
+    const map = land.relief().map,
+      h = Math.round((N * map.w) / map.z);
+    levels = PIX.map((pix, k) => ({ k, pix, w: N, h: N, t: target(N, N), have: new Map() }));
+    levels.push({ k: PIX.length, pix: map.z / N, w: N, h, t: target(N, h), have: new Map(), whole: map });
+    levels.forEach((l, k) => (SHOWN['tP' + k].value = l.t.texture));
+    SHOWN.uPMap.value.copy(map);
+  }
+  // Paint blocks [{ x, y, i, j, src }] of a level: x, y their place in the target, i, j their place on the map, src the grid of the land to use.
+  function paintBlocks(l, blocks) {
+    // Neighbours that lie side by side on the map too are painted as one piece
+    const rects = [],
+      left = new Map(blocks.map(b => [b.x + ',' + b.y, b]));
+    const fits = (b, a, dx, dy) => b && b.i - a.i === dx && b.j - a.j === dy && b.src === a.src;
+    for (const a of blocks) {
+      if (!left.has(a.x + ',' + a.y)) continue;
+      let w = 1,
+        h = 1;
+      while (fits(left.get(a.x + w + ',' + a.y), a, w, 0)) w++;
+      grow: for (;;) {
+        for (let k = 0; k < w; k++) if (!fits(left.get(a.x + k + ',' + (a.y + h)), a, k, h)) break grow;
+        h++;
+      }
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) left.delete(a.x + x + ',' + (a.y + y));
+      rects.push({ a, w, h });
+    }
+    const R = E.renderer,
+      auto = R.autoClear,
+      tex = l.t.texture;
+    R.autoClear = false;
+    U.uPix.value = l.pix;
+    U.uTo.value.set(l.w, l.h);
+    rects.forEach(({ a, w, h }, n) => {
+      const g = land.grid(a.src);
+      U.tLand.value = g.land;
+      U.tOwn.value = g.own;
+      U.uAt.value = g.at;
+      U.uLandN.value = g.size;
+      U.uCell.value = g.cell;
+      if (l.whole) U.uOff.value.set(l.whole.x, l.whole.y);
+      else U.uOff.value.set((a.i - a.x) * BLOCK * l.pix, (a.j - a.y) * BLOCK * l.pix);
+      l.t.scissor.set(a.x * BLOCK, a.y * BLOCK, w * BLOCK, h * BLOCK);
+      const scenes = over.filter(o => l.pix <= o.upTo),
+        last = n === rects.length - 1;
+      tex.generateMipmaps = last && !scenes.length;
+      X.draw(paint, l.t);
+      scenes.forEach((o, k) => {
+        tex.generateMipmaps = last && k === scenes.length - 1; // (the smaller copies, once, at the end)
+        R.render(o.scene, flat);
+      });
+    });
+    R.autoClear = auto;
+  }
+  // The land's grid that a level is painted from when it is read, and until then
+  const SRC = PIX.map(p => (p <= 2 ? 0 : p <= 8 ? 1 : 2));
+  function sourceFor(l, i, j) {
+    if (l.whole) return land.WHOLE;
+    const s = BLOCK * l.pix,
+      m = 70;
+    for (let k = SRC[l.k]; k < land.WHOLE; k++) if (land.ready(k, i * s - m, j * s - m, (i + 1) * s + m, (j + 1) * s + m)) return k;
+    return land.WHOLE;
+  }
+  function update(x, z) {
+    const jump = Math.hypot(x - lastX, z - lastZ) > JUMP,
+      news = land.update(x, z, jump ? JUMP_MS : READ_MS);
+    lastX = x;
+    lastZ = z;
+    let room = jump ? 1e9 : A_FRAME;
+    const moved = levels.map(l => {
+      const s = BLOCK * l.pix,
+        key = l.whole ? 'all' : Math.round(x / s) + ',' + Math.round(z / s),
+        is = l.key !== key;
+      l.key = key;
+      return is;
+    });
+    if (news.length || jump) fresh = true;
+    if (!fresh && !moved.some(Boolean)) return;
+    fresh = false;
+    for (let k = levels.length - 1; k >= 0; k--) {
+      const l = levels[k],
+        list = [],
+        nx = Math.ceil(l.w / BLOCK),
+        ny = Math.ceil(l.h / BLOCK),
+        s = BLOCK * l.pix,
+        i0 = l.whole ? 0 : Math.round(x / s) - nx / 2,
+        j0 = l.whole ? 0 : Math.round(z / s) - ny / 2;
+      for (let j = j0; j < j0 + ny; j++)
+        for (let i = i0; i < i0 + nx; i++) {
+          const bx = mod(i, nx),
+            by = mod(j, ny),
+            had = l.have.get(by * nx + bx),
+            same = had && had.i === i && had.j === j;
+          if (same && had.src === (l.whole ? land.WHOLE : SRC[k])) continue;
+          const src = sourceFor(l, i, j);
+          if (same && had.src === src) continue;
+          list.push({ x: bx, y: by, i, j, src, d: Math.hypot((i + 0.5) * s - x, (j + 0.5) * s - z) + (same ? 1e6 : 0) });
+        }
+      if (!list.length) continue;
+      if (list.length > room) {
+        list.sort((a, b) => a.d - b.d);
+        list.length = Math.max(0, room);
+        fresh = true; // (more to do in the next frame)
+        if (!list.length) continue;
+      }
+      room -= list.length;
+      paintBlocks(l, list);
+      for (const b of list) l.have.set(b.y * nx + b.x, { i: b.i, j: b.j, src: b.src });
+    }
+    E.renderer.setRenderTarget(null);
+  }
+
+  /* ---------- What the world built, from above ---------- */
+  const PLACE = `uniform vec2 uOff; uniform float uPix; uniform vec2 uTo;
+vec4 onMap(vec2 p) { return vec4((p - uOff) / (uPix * uTo) * 2.0 - 1.0, 0.0, 1.0); }
+`;
+  const cover = `uniform float uPix;
+float cover(float d, float hw) { float a = max(uPix * 0.5, 0.35); return min(hw, a) / a * (1.0 - smoothstep(max(hw, a) - a, max(hw, a) + a, d)); }
+`;
+  const overlay = (geo, vertexShader, fragmentShader, blend, upTo) => {
+    const m = new THREE.Mesh(
+      geo,
+      new THREE.ShaderMaterial({
+        uniforms: U,
+        vertexShader: PLACE + vertexShader,
+        fragmentShader: cover + fragmentShader,
+        side: THREE.DoubleSide,
+        depthTest: false,
+        depthWrite: false,
+        transparent: true,
+        blending: THREE.CustomBlending,
+        ...blend
+      })
+    );
+    m.frustumCulled = false;
+    const scene = new THREE.Scene();
+    scene.add(m);
+    scene.autoUpdate = false;
+    return { scene, upTo, mesh: m };
+  };
+  // Colour goes over what is there; how much sun it gets stays. And: only the darker of two shadows counts.
+  const LAY = {
+      blendSrc: THREE.SrcAlphaFactor,
+      blendDst: THREE.OneMinusSrcAlphaFactor,
+      blendSrcAlpha: THREE.ZeroFactor,
+      blendDstAlpha: THREE.OneFactor
+    },
+    SHADE = {
+      blendSrc: THREE.ZeroFactor,
+      blendDst: THREE.OneFactor,
+      blendSrcAlpha: THREE.OneFactor,
+      blendDstAlpha: THREE.OneFactor,
+      blendEquation: THREE.AddEquation,
+      blendEquationAlpha: THREE.MinEquation
+    };
+  function roads() {
+    const pos = [],
+      side = [],
+      col = [],
+      idx = [];
+    E.worldGroup.traverse(o => {
+      const w = o.userData.road;
+      if (!w || w < 2.6) return; // (the pale strip down the middle of the motorway: ROAD draws a median)
+      const p = o.geometry.attributes.position,
+        c = o.material.color;
+      let along = 0;
+      for (let i = 0; i + 1 < p.count; i += 2) {
+        const ax = p.getX(i),
+          az = p.getZ(i),
+          bx = p.getX(i + 1),
+          bz = p.getZ(i + 1),
+          mx = (ax + bx) / 2,
+          mz = (az + bz) / 2,
+          l = Math.hypot(bx - ax, bz - az) || 1,
+          at = pos.length / 3;
+        if (i) along += Math.hypot(mx - (p.getX(i - 2) + p.getX(i - 1)) / 2, mz - (p.getZ(i - 2) + p.getZ(i - 1)) / 2);
+        for (const s of [-1, 1]) {
+          pos.push(mx, mz, along);
+          side.push((s * (bx - ax)) / l, (s * (bz - az)) / l, s, w);
+          col.push(c.r, c.g, c.b);
+        }
+        if (i) idx.push(at - 2, at, at - 1, at - 1, at, at + 1);
+      }
+    });
+    if (!idx.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('side', new THREE.Float32BufferAttribute(side, 4));
+    g.setAttribute('tint', new THREE.Float32BufferAttribute(col, 3));
+    g.setIndex(idx);
+    return overlay(
+      g,
+      `attribute vec4 side; attribute vec3 tint; varying vec3 vR; varying vec3 vTint; varying vec2 vP;
+void main() { float h = side.w * 0.5 + 5.0 + uPix; vec2 p = position.xy + side.xy * h; vR = vec3(side.z * h, position.z, side.w); vTint = tint; vP = p; gl_Position = onMap(p); }`,
+      `varying vec3 vR; varying vec3 vTint; varying vec2 vP; uniform sampler2D tLand; uniform vec4 uAt;
+void main() { float x = abs(vR.x), h = vR.z * 0.5; bool big = vR.z > 20.0;
+  float wood = smoothstep(0.35, 0.6, texture2D(tLand, vP * uAt.xy + uAt.zw).r), r = cover(x, h), v = cover(x, h + (big ? 5.0 : 2.8));
+  bool paved = vTint.r < vTint.b * 1.25;
+  vec3 c = paved ? vec3(0.128, 0.127, 0.126) : vec3(0.235, 0.195, 0.145), grass = vec3(0.105, 0.115, 0.047);
+  float line = big ? cover(abs(x - h + 0.9), 0.1) + cover(abs(x - 4.3), 0.1) + cover(abs(x - 7.7), 0.09) * step(0.7, fract(vR.y / 12.2)) : paved ? cover(abs(x - h + 0.45), 0.07) + cover(abs(x), 0.1) : 0.0;
+  if (paved) c *= 0.93 + 0.12 * cover(abs(abs(x - (big ? 6.0 : 0.0)) - 0.95), 0.4); else c = mix(c, grass, cover(x, 0.35) * 0.6); // wheel tracks
+  c = mix(c, vec3(0.5, 0.49, 0.44), clamp(line, 0.0, 1.0)); if (big) c = mix(c, grass, cover(x, 3.4)); // the grass down the middle of a motorway
+  float a = max(r, v * 0.75) * (1.0 - wood * 0.8); gl_FragColor = vec4(mix(grass, c, r / max(max(r, v * 0.75), 1e-3)), a); }`,
+      LAY,
+      1e9
+    );
+  }
+  // Houses and other buildings: every solid box of the world that is one
+  const NOT = /gate|cliff|mast|rock|fire|pole/;
+  function buildings() {
+    const at = [],
+      size = [];
+    for (const b of E.siteParts().boxes) {
+      if (b.fn || b.gate || NOT.test(b.kind) || b.hw < 1.4 || b.hd < 1.4) continue;
+      at.push(b.x, b.z, b.c, b.s);
+      size.push(b.hw, b.hd, Math.max(2, b.y1 - E.sampleH(b.x, b.z)));
+    }
+    if (!at.length) return [];
+    const make = (positions, index) => {
+      const g = new THREE.InstancedBufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      g.setIndex(index);
+      g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 4));
+      g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(size), 3));
+      return g;
+    };
+    const cube = [];
+    for (const y of [0, 1]) for (const z of [-1, 1]) for (const x of [-1, 1]) cube.push(x, y, z);
+    const head = `attribute vec4 at; attribute vec3 size; vec2 turn(vec2 q) { return vec2(q.x * at.z + q.y * at.w, q.y * at.z - q.x * at.w) + at.xy; }
+`;
+    return [
+      overlay(
+        make([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], [0, 1, 2, 0, 2, 3]),
+        head +
+          `varying vec2 vQ; varying vec2 vS; varying vec2 vP; varying float vK;
+void main() { vec2 s = size.xy + 15.0; vQ = position.xz * s; vS = size.xy; vP = turn(vQ); vK = fract(at.x * 0.317 + at.y * 0.171); gl_Position = onMap(vP); }`,
+        `varying vec2 vQ; varying vec2 vS; varying vec2 vP; varying float vK; uniform sampler2D tGround; uniform sampler2D tLand; uniform vec4 uAt;
+void main() { vec2 d = abs(vQ) - vS; float o = length(max(d, 0.0)), n = texture2D(tGround, vP / 61.0).a, lawn = 1.0 - smoothstep(5.0, 12.0, o + 9.0 * (n - 0.5));
+  float dirt = max(1.0 - smoothstep(0.5, 3.5, o + 4.0 * (n - 0.5)), cover(abs(vQ.x - (vK - 0.5) * 6.0), 1.6) * step(0.0, vQ.y)) * 0.75;
+  vec3 c = mix(mix(vec3(0.062, 0.098, 0.03), vec3(0.11, 0.115, 0.048), vK), vK < 0.55 ? vec3(0.2, 0.165, 0.12) : vec3(0.16, 0.158, 0.15), dirt);
+  gl_FragColor = vec4(c * (0.85 + 0.3 * n), max(lawn * 0.8, dirt * lawn) * (1.0 - smoothstep(0.45, 0.8, texture2D(tLand, vP * uAt.xy + uAt.zw).r))); }`,
+        LAY,
+        8
+      ),
+      overlay(
+        make(cube, [0, 1, 3, 0, 3, 2, 4, 5, 7, 4, 7, 6, 0, 1, 5, 0, 5, 4, 2, 3, 7, 2, 7, 6, 0, 2, 6, 0, 6, 4, 1, 3, 7, 1, 7, 5]),
+        head + `uniform vec3 uSun; void main() { gl_Position = onMap(turn(position.xz * size.xy) - uSun.xz / max(uSun.y, 0.2) * size.z * position.y); }`,
+        `void main() { gl_FragColor = vec4(0.0, 0.0, 0.0, 0.17); }`,
+        SHADE,
+        4
+      )
+    ];
+  }
+  // Single trees: the shadow each throws
+  function trees() {
+    const at = [],
+      size = [];
+    for (const t of E.treeList()) {
+      at.push(t.x, t.z, 0);
+      size.push(2.9 * t.s, 15 * t.s2);
+    }
+    if (!at.length) return null;
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 3));
+    g.setAttribute('size', new THREE.InstancedBufferAttribute(new Float32Array(size), 2));
+    return overlay(
+      g,
+      `attribute vec3 at; attribute vec2 size; uniform vec3 uSun; varying vec3 vQ;
+void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e-5), c = vec2(-d.y, d.x); float r = size.x + uPix, l = length(s) * 0.36; // (from the middle of the crown down to its foot)
+  vec2 q = position.xz * vec2(l + r, r); vQ = vec3(q, l); gl_Position = onMap(at.xy - s * 0.62 + d * q.x + c * q.y); }`,
+      `varying vec3 vQ; void main() { float d = length(vec2(max(abs(vQ.x) - vQ.z, 0.0), vQ.y)); gl_FragColor = vec4(0.0, 0.0, 0.0, mix(1.0, 0.2, 1.0 - smoothstep(1.2, 3.4, d))); }`,
+      SHADE,
+      2
+    );
+  }
+
+  /* ---------- Showing it ---------- */
+  const SHOWN = { uPAt: { value: new THREE.Vector2() }, uPMap: { value: new THREE.Vector4(0, 0, 1, 1) } };
+  for (let k = 0; k <= PIX.length; k++) SHOWN['tP' + k] = { value: null };
+  // swPhoto(p, px, py): the picture at the place p (m); px, py: its change from pixel to pixel. swLit: its colour in the light of the day; v: toward
+  // the eye. Looking away from the sun you see the sunny side of every crown, toward it the shady one; water mirrors the sky and glints.
+  const SHOW = `${Object.keys(SHOWN)
+    .filter(k => k.startsWith('tP'))
+    .map(k => `uniform sampler2D ${k};`)
+    .join(' ')} uniform vec2 uPAt; uniform vec4 uPMap;
+vec4 swLevel(int k, vec2 p, vec2 px, vec2 py) {
+${PIX.map((pix, k) => `  if (k == ${k}) return textureGrad(tP${k}, p / ${(N * pix).toFixed(1)}, px / ${(N * pix).toFixed(1)}, py / ${(N * pix).toFixed(1)});`).join('\n')}
+  return textureGrad(tP${PIX.length}, (p - uPMap.xy) / uPMap.zw, px / uPMap.zw, py / uPMap.zw); }
+vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
+  vec2 d = abs(p - uPAt); float f = log2(max(max(d.x, d.y), 1.0) / ${(N / 2 - BLOCK / 2 - 30).toFixed(1)}), k = clamp(ceil(f), 0.0, ${PIX.length.toFixed(1)}), t = smoothstep(-0.2, 0.0, f - k);
+  vec4 c = swLevel(int(k), p, px, py); if (t > 0.0 && k < ${PIX.length.toFixed(1)}) c = mix(c, swLevel(int(k) + 1, p, px, py), t); return c; }
+vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, vec3 px) {
+  float s = clamp((ph.a - 0.12) / 0.88, 0.0, 1.0), wet = 1.0 - smoothstep(0.03, 0.11, ph.a), mu = dot(v, uSunD);
+  s = pow(s, mix(1.28, 0.8, 0.5 + 0.5 * mu));
+  vec3 c = ph.rgb * (skyC + sunC * s);
+  if (wet > 0.0) { vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0)); float f = 0.02 + 0.98 * pow(1.0 - clamp(v.y, 0.0, 1.0), 5.0), g = max(dot(r, uSunD), 0.0);
+    c = mix(c, ph.rgb * (skyC + sunC * 0.9) * (1.0 - f) + swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) * f + sunC * (1.6 * pow(g, 900.0) + 0.16 * pow(g, 60.0)) * (0.2 + 0.8 * f), wet); }
+  return c; }
+`;
+  const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
+    DAY = `vec3 swSunC = vec3(0.0), swSkyC = ambientLightColor;
+#if NUM_DIR_LIGHTS > 0
+  swSunC = directionalLights[0].color;
+#endif
+#if NUM_HEMI_LIGHTS > 0
+  swSkyC += hemisphereLights[0].skyColor;
+#endif
+`;
+  const add = sh => {
+    Object.assign(sh.uniforms, SHOWN);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + SHOW);
+  };
+  const needsPlace = `varying vec3 vGPos;\n`;
+  X.country = {
+    FROM,
+    levels: () => levels,
+    land,
+    // The ground more than X.FAR_TILE m away: nothing but the picture.
+    farGround(sh) {
+      add(sh);
+      sh.vertexShader =
+        needsPlace +
+        sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader =
+        needsPlace +
+        sh.fragmentShader
+          .replace('#include <color_fragment>', '')
+          .replace(
+            OUT,
+            DAY +
+              `  vec2 swP = vGPos.xz; vec3 outgoingLight = swLit(swPhoto(swP, dFdx(swP), dFdy(swP)), normalize(cameraPosition - vGPos), swSunC, swSkyC, vec3(0.0));`
+          );
+      X.quickDepth(sh);
+    },
+    // The ground closer by (ground.js; vGPos the place, gd its distance): the picture takes over between FROM[0] and FROM[1].
+    nearGround(sh) {
+      add(sh);
+      sh.fragmentShader =
+        '#define SW_COUNTRY\n' +
+        sh.fragmentShader.replace(
+          OUT,
+          all =>
+            all +
+            '\n' +
+            DAY +
+            `  { float swK = smoothstep(${FROM[0].toFixed(1)}, ${FROM[1].toFixed(1)}, gd); vec2 swP = vGPos.xz, swA = dFdx(swP), swB = dFdy(swP);
+    if (swK > 0.0) outgoingLight = mix(outgoingLight, swLit(swPhoto(swP, swA, swB), normalize(cameraPosition - vGPos), swSunC, swSkyC, vec3(0.0)), swK); }`
+        );
+    },
+    // The sheet of treetops (forest.js; swNear: 1 where single trees stand on it).
+    sheet(sh) {
+      add(sh);
+      sh.fragmentShader = sh.fragmentShader.replace(
+        OUT,
+        DAY +
+          `  vec2 swP = vGPos.xz; vec4 swC = swPhoto(swP, dFdx(swP), dFdy(swP)); float swN = dot(normal, directionalLights[0].direction) / max(uSunD.y, 0.2);
+  swC.a = 0.12 + (swC.a - 0.12) * clamp(swN * 0.9 + 0.1, 0.35, 1.25);
+  vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC, vec3(0.0)) * mix(1.0, 0.16, swNear);`
+      );
+    }
+  };
+
+  /* ---------- On and off ---------- */
+  function stop() {
+    if (!levels) return;
+    for (const l of levels) l.t.dispose();
+    for (const o of over) {
+      o.mesh.geometry.dispose();
+      o.mesh.material.dispose();
+    }
+    paint.dispose();
+    land.stop();
+    photo.stop();
+    levels = over = paint = null;
+  }
+  function start() {
+    stop();
+    X.makeTextures();
+    land.start();
+    photo.start();
+    const r = land.relief(),
+      c = photo.crowns();
+    U.tSun.value = r.sun.texture;
+    U.tForm.value = r.form.texture;
+    U.uMap.value.copy(r.map);
+    U.tHard.value = c.hard.texture;
+    U.tPine.value = c.pine.texture;
+    U.tGround.value = X.tex.ground;
+    paint = X.pass(photo.PAINT, U);
+    over = [...buildings(), roads(), trees()].filter(Boolean); // (yards and shadows first, roads over them)
+    makeLevels();
+    lastX = 1e9;
+  }
+  X.parts.push({
+    set(on) {
+      if (on && X.max && E.world) start();
+      else stop();
+    },
+    world() {
+      if (X.max) start();
+    },
+    frame() {
+      if (!levels) return;
+      const p = E.camera.matrixWorld.elements;
+      SHOWN.uPAt.value.set(p[12], p[14]);
+      update(p[12], p[14]);
+    }
+  });
+})();

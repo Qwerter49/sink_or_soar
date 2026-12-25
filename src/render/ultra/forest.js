@@ -552,13 +552,16 @@
         sh.fragmentShader
           .replace(
             '#include <color_fragment>',
-            `vec4 swC = swTops(vGPos.xz, dFdx(vGPos.xz), dFdy(vGPos.xz)); float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));
+            X.max
+              ? `float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));`
+              : `vec4 swC = swTops(vGPos.xz, dFdx(vGPos.xz), dFdy(vGPos.xz)); float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));
   diffuseColor.rgb = swLeafy(vColor, swC, vGPos.xz) * mix(1.0, 0.16, swNear);`
           )
           .replace(
             '#include <normal_fragment_maps>',
-            'normal = normalize(normal + mat3(viewMatrix) * vec3(-swC.r * 0.6, 0.75, -swC.g * 0.6));'
+            X.max ? '' : 'normal = normalize(normal + mat3(viewMatrix) * vec3(-swC.r * 0.6, 0.75, -swC.g * 0.6));'
           );
+      if (X.max) X.country.sheet(sh); // (Max: the same picture of the country as the far ground)
       X.quickDepth(sh);
     };
     m.extensions = { derivatives: true };

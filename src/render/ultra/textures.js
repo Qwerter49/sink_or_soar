@@ -53,6 +53,7 @@ vec3 cells(vec2 u, float p, float jit) { // nearest point: distance, distance to
     if (d < a) { b = a; a = d; id = h2(i + g + 11.0, p); } else if (d < b) b = d; }
   return vec3(sqrt(a), sqrt(b) - sqrt(a), id); }
 `;
+  X.NOISE = NOISE; // for country-photo.js
   function bake(size, frag, uniforms) {
     const t = new THREE.WebGLRenderTarget(size, size, {
       wrapS: THREE.RepeatWrapping,

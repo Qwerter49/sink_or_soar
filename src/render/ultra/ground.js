@@ -6,7 +6,7 @@
    Grass stands up out of the turf within GRASS_REACH of the camera, not on mown ground. Everything the world built (buildings, ramp, roads,
    cliffs) gets its Ultra material here too (surface.js).
    To change: X.NATURAL_GLSL in surface.js with naturalJS here (colours), GRASS_REACH (m), GRASS_STEP (m between tufts).
-   Uses: render/ultra/core.js, textures.js, forest.js (stream, leafy, CANOPY_GLSL), surface.js, world/engine-world.js, render/cloud-shade.js, THREE.
+   Uses: render/ultra/core.js, textures.js, forest.js (stream, leafy, CANOPY_GLSL), surface.js, country.js (Max: the far ground), world/engine-world.js, render/cloud-shade.js, THREE.
    Used by: render/gfx.js (groundMaterial), world/engine-world.js (groundMaterial).
 */
 (function () {
@@ -36,6 +36,7 @@
     mat.swUltra = true;
     mat.extensions = { derivatives: true };
     mat.onBeforeCompile = sh => {
+      if (X.max && far) return X.country.farGround(sh); // Max: far off, a picture of the country from the air (country.js)
       Object.assign(sh.uniforms, {
         tGround: { value: X.tex.ground },
         tGroundN: { value: X.tex.groundN },
@@ -63,7 +64,11 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
         sh.fragmentShader
           .replace(
             '#include <color_fragment>',
-            `vec3 gn = normalize(vGNor), swTilt = vec3(0.0); float gd = length(vGPos - cameraPosition);
+            `vec3 swTilt = vec3(0.0); float gd = length(vGPos - cameraPosition);
+#ifdef SW_COUNTRY
+  if (gd < ${X.country.FROM[1].toFixed(1)}) // (Max: farther off the picture of the country is all there is to see)
+#endif
+  { vec3 gn = normalize(vGNor);
   vec2 swPx = dFdx(vGPos.xz), swPy = dFdy(vGPos.xz);
   float mid = swSoft(vGPos.xz / 43.0), wide = swSoft(vGPos.xz / 290.0 + 9.0), green = swGreen(vColor);
   float woods = green * (1.0 - smoothstep(0.15, 0.225, vColor.g));
@@ -92,9 +97,10 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     base = mix(base, mix(swLeafy(vColor * min(uWoodsK, 0.13 / max(l, 0.001)) * (0.84 + 0.32 * swSoft(vGPos.xz / 88.0)), t, vGPos.xz), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
     swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.75, -t.g * 0.6) * (1.0 - nearK), woods);
   }
-  diffuseColor.rgb = base;`
+  diffuseColor.rgb = base; }`
           )
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * swTilt);');
+      if (X.max) X.country.nearGround(sh);
       if (far) X.quickDepth(sh);
     };
     X.own(mat, 'sw-ground2' + (far ? 'f' : ''));

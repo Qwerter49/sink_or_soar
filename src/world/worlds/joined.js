@@ -38,7 +38,7 @@
   SW.joined = { L2H, H2L, HW, HA, TH, OX, OZ };
 
   const own = {}; // the sites' own functions (the composites below call these, never each other)
-  const KEYS = ['height', 'surface', 'color', 'treeDensity', 'treeScaleAt', 'canopy', 'landable', 'liftCap', 'turbAt', 'noGrass'];
+  const KEYS = ['height', 'surface', 'color', 'treeDensity', 'treeScaleAt', 'canopy', 'landable', 'liftCap', 'turbAt', 'noGrass', 'land'];
   for (const W of [L, H]) {
     own[W.key] = {};
     for (const k of KEYS) own[W.key][k] = W[k];
@@ -50,7 +50,8 @@
       g = own[guest.key],
       q = { x: 0, z: 0 },
       cT = new THREE.Color(),
-      PG = new THREE.Vector3();
+      PG = new THREE.Vector3(),
+      own4 = [0, 0, 0, 0];
     const at = (x, z) => {
       const k = wG(x, z);
       if (k > 0) toG(x, z, q);
@@ -75,6 +76,15 @@
       h.color(x, y, z, ny, out);
       g.color(gx, y, gz, ny, cT);
       return out.lerp(cT, k);
+    };
+    host.land = (x, z, out) => {
+      const k = at(x, z);
+      if (k <= 0) return h.land(x, z, out);
+      g.land(q.x, q.z, out);
+      if (k >= 1) return out;
+      h.land(x, z, own4);
+      for (let i = 0; i < 4; i++) out[i] = lerp(own4[i], out[i], k);
+      return out;
     };
     host.treeDensity = (x, y, z, sl) => {
       const k = at(x, z);
