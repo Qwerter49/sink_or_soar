@@ -9,9 +9,7 @@ const { start } = require('./playtest.cjs'),
 const [root, out, mapped] = process.argv.slice(2);
 // A standard pad: buttons 0 A, 1 B, 3 Y. Mapped: a non-standard pad whose Y is raw button 7, set up in SETTINGS > CONTROLLER.
 const Y_RAW = mapped ? 7 : 3;
-const storage = mapped
-  ? { ['groundhorny.padMap:Test pad']: JSON.stringify({ 0: 0, 1: 1, 2: 2, 3: Y_RAW, 9: 9 }) }
-  : {};
+const storage = mapped ? { ['groundhorny.padMap:Test pad']: JSON.stringify({ 0: 0, 1: 1, 2: 2, 3: Y_RAW, 9: 9 }) } : {};
 const P = start({ root, out, saved: { glider: 'falcon', windLevel: 1 }, storage });
 if (P.errors.length) console.log('Scripts that failed to load:\n' + P.errors.join('\n'));
 P.run(`window.__pad = { id: 'Test pad', index: 0, connected: true, mapping: '${mapped ? '' : 'standard'}', axes: [0, 0, 0, 0],
@@ -21,7 +19,8 @@ P.run(`window.__pad = { id: 'Test pad', index: 0, connected: true, mapping: '${m
 const btn = (i, on) => P.run(`window.__pad.buttons[${i}] = { pressed: ${on}, value: ${on ? 1 : 0} }`);
 const speed = () => P.run('simSpeed');
 const report = [];
-const check = (what, got, want) => report.push((got === want ? 'ok   ' : 'FAIL ') + what + ': ' + got + (got === want ? '' : ' (want ' + want + ')'));
+const check = (what, got, want) =>
+  report.push((got === want ? 'ok   ' : 'FAIL ') + what + ': ' + got + (got === want ? '' : ' (want ' + want + ')'));
 (async () => {
   await freeFlight(P);
   P.run("typeof padTick === 'function' && !pad.on && padTick()"); // (in case the connect event was missed)

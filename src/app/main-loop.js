@@ -55,13 +55,13 @@ const _flQ = new THREE.Quaternion(),
   _flE = new THREE.Euler();
 let launchFlutterT = 0,
   launchFlutterK = 0; // (the launch flutter, below)
-// Start the frame loop: once when the game has loaded, and on phones again each time the main menu is left (src/app/still-menu.js).
+// Start the frame loop: once when the game has loaded, and again each time the main menu is left (src/app/still-menu.js).
 function startFrames() {
   last = performance.now();
   requestAnimationFrame(frame);
 }
 function frame(t) {
-  if (stillMenu.rest()) return; // a phone on the main menu: nothing runs until the next launch
+  if (stillMenu.rest()) return; // the main menu: nothing runs until the next launch
   requestAnimationFrame(frame);
   const dt = clamp((t - last) / 1000, 0, 0.05);
   last = t;
@@ -189,8 +189,9 @@ function openFirstMenu() {
   startFrames();
 }
 if (SW.STILL_MENU) {
-  // Phones: no world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
+  // No world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
   SW.menuWorld = worldKey;
   SW.xc.preview(SW.worlds[worldKey]);
+  window.addEventListener('load', () => SW.worldFiles.ahead()); // (computers: the map downloads while the menu is open)
 } else E.loadWorld(worldKey);
 openFirstMenu();

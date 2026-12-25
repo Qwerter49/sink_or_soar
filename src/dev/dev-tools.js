@@ -351,7 +351,7 @@ document.querySelectorAll('button[data-air]').forEach(b =>
     ensureWorld(
       () => startAirborne(b.dataset.air),
       () => (menu.hidden = false)
-    ); // (phones: the site may not be loaded yet)
+    ); // (the site may not be loaded yet)
   })
 );
 
@@ -529,7 +529,7 @@ $('btnDevFinal').addEventListener('click', () => {
 $('btnDevFinal2').addEventListener('click', () => {
   if (state === 'loading') return;
   initAudio();
-  ensureWorld(skipToFinal, () => (menu.hidden = false)); // (phones: the site may not be loaded yet)
+  ensureWorld(skipToFinal, () => (menu.hidden = false)); // (the site may not be loaded yet)
 });
 [
   ['therm', 'liftTherm'],

@@ -37,7 +37,7 @@ Ultra aims at 12.5 ms on the graphics card (`BUDGET`, src/render/ultra/post.js) 
 
 ## What a phone loads and runs before the menu (SOS-189)
 
-Phones open the menu on a still picture; the world is downloaded and built at launch (README, "How it fits together"). Measured with Node on a computer (`tests/page.cjs`, phone profile, Lookout), so the times only compare the two ways: a phone is slower at both.
+Phones open the menu on a still picture; the world is downloaded and built at launch (README, "How it fits together"). Since Build 490 computers do the same, except that the map downloads while the menu is open. Measured with Node on a computer (`tests/page.cjs`, phone profile, Lookout), so the times only compare the two ways: a phone is slower at both.
 
 | Before the menu shows | DEV 482 | DEV 483 |
 | --- | --- | --- |

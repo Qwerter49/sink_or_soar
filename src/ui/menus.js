@@ -408,7 +408,7 @@ function switchWorld(k) {
 }
 /* Have the picked site's world ready, then call cb (which launches, or opens the flight analysis). At once when it is already built.
    Otherwise the loading screen shows and, in order:
-     1. phones, the first time: the world files are downloaded, then run (src/world/world-files.js), with a progress bar and BACK;
+     1. the first time: the world files are downloaded, then run (src/world/world-files.js), with a progress bar and BACK;
      2. the world is built (E.loadWorld). That blocks the page for some seconds, so the screen says so before it starts.
    When something fails the loading screen says what, with TRY AGAIN and BACK. onBack: anything the caller must put back on BACK. */
 function ensureWorld(cb, onBack) {

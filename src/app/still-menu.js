@@ -1,7 +1,7 @@
-/* The still menu (phones and tablets: SW.STILL_MENU, src/util/util.js): a picture behind the menus instead of the live world, and nothing
+/* The still menu (SW.STILL_MENU, src/util/util.js): a picture behind the menus instead of the live world, and nothing
    running there. The frame loop (src/app/main-loop.js) stops while the main menu is open: no simulation, thermals, other pilots, drawing or
    wind sound. A world that was already built stays in memory, so launching the same site again needs no loading.
-   Computers keep the live world behind the menu; there every function here does nothing.
+   Pages of tools can keep the live world behind the menu (?menu=live, index.html); there every function here does nothing.
 
    How it hangs together:
      - rest() is asked at the start of every frame. On the main menu it shows the picture, lets the sound fade, and answers true: the loop
@@ -11,8 +11,9 @@
      - The picture also stays up while a world loads, because the loop is still stopped then, and until the flight's first frame has been
        drawn: that one can take a while on a phone (the graphics chip gets every shader and texture). whenDrawn(fn) runs fn at that moment;
        the loading screen closes with it.
-   To change the picture: src/ui/pictures/menu-wide.jpg (sideways) and menu-tall.jpg (upright), set at #still in src/ui/styles.css. They were
-   cut from docs/screenshots/launch-swoop.jpg; keep each under about 90 KB, since every phone downloads one before its first menu.
+   To change the picture: src/ui/pictures/menu-wide.jpg (phones, sideways), menu-tall.jpg (upright) and menu-large.jpg (computers), set at
+   #still in src/ui/styles.css. tests/playtest/screenshots.cjs takes them (scene wingover-cloud). Keep the first two under about 90 KB, since
+   every phone downloads one before its first menu, and the large one under about 400 KB.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: util/util.js, app/shared.js, app/run-state.js, audio/audio.js, app/main-loop.js (startFrames).
    Used by: app/main-loop.js, ui/menus.js, ui/scoreboard-ui.js, ui/analysis.js.
@@ -60,7 +61,7 @@ const stillMenu = (() => {
       frames = 0;
       startFrames();
     },
-    // Once the 3D view is on the screen; at once where it always is (computers) or already is.
+    // Once the 3D view is on the screen; at once where it already is.
     whenDrawn(fn) {
       if (SW.STILL_MENU && frames < 2) waiting.push(fn);
       else fn();

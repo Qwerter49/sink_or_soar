@@ -154,7 +154,10 @@ const PARTS = {
       real = sites.makeCards(H),
       realSizes = sites.fileSizes(H);
     check('site-cards.js matches the real sites (else: node tools/make-site-cards.cjs)', JSON.stringify(cards) === JSON.stringify(real));
-    check('its file sizes are right to 10%', Object.entries(realSizes).every(([f, n]) => Math.abs(sizes[f] - n) < 0.1 * n));
+    check(
+      'its file sizes are right to 10%',
+      Object.entries(realSizes).every(([f, n]) => Math.abs(sizes[f] - n) < 0.1 * n)
+    );
 
     P.run(STEADY);
     P.run('startLaunch()');
@@ -190,7 +193,9 @@ const PARTS = {
   async competition() {
     if (!hasThree()) return;
     const P = open({ saved: { compSel: 'lookout:open:rx:t14' } });
-    P.run(`SW.compKind = 't14'; for (let d = 0; d < 6; d++) SW.compOf('t14', 'open').recordDay([{ name: 'YOU', pts: 9000 }, { name: 'B', pts: 100 }]); refreshComp()`);
+    P.run(
+      `SW.compKind = 't14'; for (let d = 0; d < 6; d++) SW.compOf('t14', 'open').recordDay([{ name: 'YOU', pts: 9000 }, { name: 'B', pts: 100 }]); refreshComp()`
+    );
     check(
       'home page: CONTINUE COMP',
       P.text('#btnComp').startsWith('CONTINUE COMP') && /day 7 of 14/.test(P.text('#compSub')),
@@ -217,7 +222,8 @@ const PARTS = {
   /* ---------- A saved flight's analysis from MY BESTS, before any launch ---------- */
   async analysis() {
     if (!hasThree()) return;
-    const flight = 'FLOG.pts = Array.from({ length: 60 }, (_, i) => ({ t: 2 * i, rt: 2 * i, x: 5 * i, y: 700, z: -100 - 9 * i, g: 300, v: 12, vz: 0, hd: 0 }))';
+    const flight =
+      'FLOG.pts = Array.from({ length: 60 }, (_, i) => ({ t: 2 * i, rt: 2 * i, x: 5 * i, y: 700, z: -100 - 9 * i, g: 300, v: 12, vz: 0, hd: 0 }))';
     const P = open({ saved: { world: 'lookout', mode: 'free', scoresReset: '2026-12-13', 'best.lookout.free.v2': 1234 } });
     P.run(`${flight}; store.set('track.best.lookout.free.v2', SW.analysis.pack()); FLOG.pts.length = 0`);
     await P.click('MY BESTS');
@@ -242,13 +248,32 @@ const PARTS = {
     check('BACK: the menu still works', onStillMenu(P));
   },
 
-  /* ---------- A computer, and the world it builds at start-up ---------- */
+  /* ---------- A computer: the same menu, but the map downloads while it is open ---------- */
   async computer() {
     if (!hasThree()) return;
-    const P = open({ phone: false, saved: { world: 'lookout', mode: 'free', windLevel: 0 } });
+    const P = open({ phone: false, saved: { world: 'lookout', mode: 'free', windLevel: 0, flights: 1 } });
+    await P.wait(1);
+    check('a computer opens on the still picture too, with no world', onStillMenu(P) && !P.run('E.world') && !P.run('E.renderer'));
+    P.run('SW.worldFiles.ahead()'); // (the page calls it when it has loaded)
+    await P.wait(1);
+    const files = P.run('SW.worldFiles.list.length');
+    check('the map downloads meanwhile, and nothing is built', P.net.files.length === files && !P.run('E.world'), P.net.files.length);
+    check('nothing runs behind the menu', await nothingRuns(P));
+    await P.click('#btnFlyLast');
+    await P.wait(3);
+    check('a launch builds the site and stands on the ramp', P.run(LOADED) && P.run("E.world.key === 'lookout'") && !P.shows('#still'));
+    check('and downloads nothing twice', P.net.files.length === files, P.net.files.length);
+    await quitToMenu(P);
+    check('back on the menu nothing runs', onStillMenu(P) && (await nothingRuns(P)));
+    check('no errors', !P.errors.length, P.errors);
+  },
+  // A page of tools (?menu=live) builds its world at start-up and shows it behind the menu.
+  async liveMenu() {
+    if (!hasThree()) return;
+    const P = open({ phone: false, stillMenu: false, saved: { world: 'lookout', mode: 'free', windLevel: 0 } });
     await P.wait(1);
     check(
-      'a computer has the live world behind the menu',
+      'with ?menu=live the world is behind the menu',
       P.run("E.world.key === 'lookout' && state === 'menu'") && P.draws > 30 && !P.shows('#still')
     );
     check('and downloads nothing later', P.net.bytes === 0 && P.run('SW.worldFiles.ready()'));
