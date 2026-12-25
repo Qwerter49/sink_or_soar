@@ -14,7 +14,7 @@
     { lerp, smooth, fbm, vnoise, clamp } = U,
     PARTS = SW.siteParts,
     { points, bilinear, boxK } = PARTS;
-  const CBASE = SW.CLOUD.base; // cloud base 6,000 ft: every column reaches it, the engine fades the lift out under it
+  const CBASE = SW.CLOUD.base; // cloud base 6,000 ft: every column reaches it, and its cloud carries the lift on (cloud-air.js)
   const RIM = 616,
     PADY = 616,
     LZY = 207,
@@ -1979,7 +1979,7 @@
         cloudGrow: [400, 1100]
       }),
       { rand, therm, big, thermal, col, cycle, inColumn, cloudGroup, sunHeat } = air;
-    const COL_TOP = CBASE + 120; // m: every column reaches cloud base; the engine fades the lift out under it
+    const COL_TOP = CBASE + 120; // m: every column reaches cloud base; from there on its cloud carries the lift (cloud-air.js)
 
     /* 1) Fixed sources: the foothill knobs (rad: how far out their pockets scatter, m; n: how many; S: strength, m/s; the construction hill is
        the strongest, the knobs further east next) and the house clumps. */
@@ -2052,10 +2052,11 @@
       if (P.y > COL_TOP || agl < 6) return 0;
       const K = COL_K[level()],
         Vm = meanWind(P.y, colWind),
+        x = P.x - AIR.highLean(P.y)[0],
         capY = smooth(6, 45, agl) * smooth(COL_TOP, COL_TOP - 220, P.y);
       let L = 0;
       for (const f of list) {
-        if (Math.abs(P.x - f.x) > reach || !cycle(f, t).on) continue;
+        if (Math.abs(x - f.x) > reach || !cycle(f, t).on) continue;
         if (inColumn(f, P, Vm, COL_TOP, 0.55, 0.25, 2.8)) L += f.S * K * f.life * col.core * capY * col.lo * col.hi;
       }
       return L;
@@ -2290,10 +2291,19 @@
       air.showCloudThermals(cloudVis, t);
       for (const { sl, j, c } of ridgeVis) {
         const o = ridge.state(sl, j, t);
-        air.showColumnCloud(c, o, sl.i < n ? air.cloudK(o, 0.62, 0.7) : 0, Vm, 2.5, 520);
+        air.showColumnCloud(c, o, sl.i < n ? air.cloudK(o, 0.62, 0.7) : 0, Vm, 2.5, 520, RT_K[level()]);
       }
       const Vc = meanWind(CBASE - 20, visWind);
-      for (const { f, c } of [...footVis, ...routeVis]) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vc, 2.8, 440);
+      // Where a column gives no lift under base (columnsLift's callers below: foothill ones near the brow, route ones past Point Park), its
+      // cloud gives none either.
+      const s = f => (0.3 * (CBASE - SW.cloudAir.REACH - f.g0)) / 2.8,
+        offBrow = f => rimZ(f.x + Vc.x * s(f)) - (f.z + Vc.z * s(f)) >= 1100,
+        inReach = f => f.x + Vc.x * s(f) <= X_END + 1500;
+      const show = (list, works, reach) => {
+        for (const { f, c } of list) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vc, 2.8, 440, works(f) ? COL_K[level()] : 0, reach);
+      };
+      show(footVis, offBrow, 2000);
+      show(routeVis, inReach, 1500);
       ST.show();
       SW.cloudShade.set(air.shadowers, api.camera);
     });
@@ -2494,11 +2504,14 @@
       const cloudL = agl > 15 ? air.cloudLift(P, t, agl) : 0;
       L += cloudL;
       if (D) D.cloud += cloudL;
-      // Foothill thermals only out over the valley (over 1.1 km from the brow); route thermals not past Point Park.
+      // Foothill thermals only out over the valley (over 1.1 km from the brow); route thermals not past Point Park. (Near base: where the column
+      // was at SW.cloudAir.REACH under it.)
+      const [hx, hz] = AIR.highLean(P.y),
+        rCol = hx || hz ? rimZ(P.x - hx) - (P.z - hz) : r;
       const columns =
         ridgeThermLift(P, t, agl) +
-        (r < 1100 ? 0 : columnsLift(fhTherms, 2000, P, t, agl)) +
-        (P.x > X_END + 1500 ? 0 : columnsLift(roTherms, 1500, P, t, agl));
+        (rCol < 1100 ? 0 : columnsLift(fhTherms, 2000, P, t, agl)) +
+        (P.x - hx > X_END + 1500 ? 0 : columnsLift(roTherms, 1500, P, t, agl));
       L += columns;
       if (D) D.false += L - wallL - (q.big + lzL + columns) - cloudL; // the small punchy pockets are the false thermals
       return L;
@@ -2655,7 +2668,7 @@
     name: 'Lookout',
     sub: '2,020 ft · 1,340 ft AGL',
     tag: 'LOOKOUT MTN · GA',
-    cloudBase: SW.CLOUD.base, // lift dies out at cloud base, rough sinking air in cloud (engine-world.js cloudAir / cloudTurb)
+    cloudBase: SW.CLOUD.base, // where the clouds take over the lift (engine-world.js cloudAir / cloudTurb, cloud-air.js)
     // Low cloud and fog to look at (src/world/cloud-detail.js). base: the lowest and highest this flight's tiny cumulus can have their bases,
     // m above sea level (launch is at 616); fogUnder: valley fog only on ground lower than this, m; slope: shreds only on hillsides steeper than this;
     // valley: which way the valley runs (rad; 0 = along x), so the fog lies along it.

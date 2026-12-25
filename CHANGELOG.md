@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV, after Build 489: the air round the clouds, at Lookout and Henson's Gap. How it works, the numbers and the sources: docs/CLOUDS.md.
+  - Cloud suck: a strong thermal no longer dies out at cloud base. It gets stronger, pulls you into the cloud and carries you to its top, about 1,150 ft higher. It is rough and white in there; pull in and fly straight to get out.
+  - Lift beside the clouds: from Medium wind up, smooth lift stands on the upwind side of a cumulus, and you can climb above cloud base in it: a little in Medium wind, more in High, and in Very strong wind to about the height of the cloud's top. None in calm or Weak wind.
+  - Sink round the clouds, widest downwind. Away from clouds the air over base is still: before, all of it sank and was rough, blue sky too.
+  - The wind goes on growing above the clouds, and the big clouds sit a little downwind of their thermals.
+  - The other pilots stay out of the clouds, as before. Lower than about 1,150 ft under base the lift has not changed.
+  - For developers: `npm run cloud-lift` measures all this, also on every push.
 - DEV Build 489: the first round after flying Ultra. The flying is unchanged.
   - Base tubes: the Litespeed RX has the curved carbon speed bar of a topless race glider, the Sport 3 a slightly bent bar and the Falcon a straight one. On Ultra they have grips, corner fittings and the instrument hanging from the bar. The hands hold the bar where it is, the other pilots' too, and a bar that snaps in a crash breaks along its own curve.
   - Cloud base (Ultra and High): the undersides roll and hang unevenly, with torn cloud under them on Ultra, and many more wisps hang and drift below. Phones and Low keep the clouds they had.

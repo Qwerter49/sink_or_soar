@@ -973,6 +973,7 @@
     cableSegs = [];
     updaters = [];
     lifts = [];
+    SW.cloudAir.clear();
     modeHooks.length = 0;
     rand = U.makeRand(world.seed);
     canopyTop = null;
@@ -1117,7 +1118,7 @@
     },
     sampleH,
     sunVis,
-    liftAt: p => cloudAir(p, liftRaw(p)), // (lift dies out at cloud base: cloudAir below)
+    liftAt: cloudAir, // (what the clouds do to the air near and over cloud base: cloudAir below)
     cloudTurb
   });
   // Every lift at p added up (and softened where a world asks: Lookout, Henson's), before the cloud base cut.
@@ -1127,30 +1128,25 @@
     const w = E.world;
     return w && w.liftCap ? w.liftCap(p, L) : L;
   } // (a world may soften the strongest lift: Lookout)
-  /* Cloud base (SW.CLOUD, util.js; worlds with cloudBase): rising air fades out over the last ~100 m below base, so even a strong climb
-     tops out ~30-50 m (100-160 ft) under the cloud. Above base, in the cloud, the air sinks (1.5 m/s at base to 4 m/s 200 m in) whatever was under it. */
-  function cloudAir(p, L) {
-    const w = E.world,
-      b = w && w.cloudBase;
-    if (!b || p.y < b - SW.CLOUD.fade) return L;
-    if (L > 0) L *= U.smooth(b + 10, b - SW.CLOUD.fade, p.y);
-    if (p.y > b) L -= U.lerp(1.5, 4, U.smooth(b, b + 200, p.y));
-    return L;
+  /* The climb of the air at p, m/s, clouds included (worlds with a cloudBase). Up to SW.cloudAir.REACH under base it is the lift of the site
+     alone. From there up src/world/cloud-air.js takes over: strong thermals pull on into their cloud, there is smooth lift upwind of a cloud
+     on a windy day and sink round it, and the clear air over base is still. */
+  function cloudAir(p) {
+    const b = E.world && E.world.cloudBase;
+    if (!b) return liftRaw(p);
+    return SW.cloudAir.lift(p, b, p.y < b ? liftRaw(p) : 0, SW.liftDbg);
   }
-  /* How rough the cloud makes the air at p (added to the turbulence strength, src/sim/wind.js): inside the cloud always very rough; just under
-     base only where a very strong core (over SW.CLOUD.strong, measured just under base) is still punching up into it. */
+  /* How rough the clouds make the air at p (added to the turbulence strength, src/sim/wind.js): very rough inside one, a little in the sink
+     downwind of it; and just under base where a very strong core (over SW.CLOUD.strong, measured just under base) punches up into it. */
   const _cq = new V3();
   function cloudTurb(p) {
-    const w = E.world,
-      b = w && w.cloudBase;
+    const b = E.world && E.world.cloudBase;
     if (!b || p.y < b - 250) return 0;
-    const inC = U.smooth(b - 10, b + 90, p.y);
-    let core = 0;
-    if (p.y < b + 250) {
-      const raw = liftRaw(_cq.set(p.x, b - 70, p.z));
-      core = U.smooth(SW.CLOUD.strong, SW.CLOUD.strong + 1.2, raw) * U.smooth(b - 250, b - 40, p.y) * U.smooth(b + 250, b + 80, p.y);
-    }
-    return Math.max(2.4 * inC, 3.2 * core);
+    const cloud = SW.cloudAir.rough(p, b);
+    if (p.y > b + 40) return cloud;
+    const raw = liftRaw(_cq.set(p.x, b - SW.CLOUD.fade, p.z)),
+      core = U.smooth(SW.CLOUD.strong, SW.CLOUD.strong + 1.2, raw) * U.smooth(b - 250, b - 40, p.y) * U.smooth(b + 40, b - 20, p.y);
+    return Math.max(cloud, 3.2 * core);
   }
   // A live getter (Object.assign would copy only its value at startup).
   Object.defineProperty(E, 'mode', { get: () => mode });

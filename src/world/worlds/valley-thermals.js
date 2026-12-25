@@ -9,8 +9,8 @@
    To change it: N (how many), the strengths S in roll() (m/s of rising air), TOP (how high they reach), RO_K (strength by wind level).
    It has its own random numbers (rnd): asking for one more or fewer moves every thermal after it, but nothing else in the game.
    Everything is in Lookout's frame: origin 34.89604 N -85.44618 W, x = metres along compass 30, z = metres along compass 120.
-   Uses: util/util.js, world/worlds/joined.js, world/worlds/region-data.js, world/worlds/site-air.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js,
-     world/worlds/lookout.js, THREE (three.js r128, loaded from index.html).
+   Uses: util/util.js, world/cloud-air.js, world/worlds/joined.js, world/worlds/region-data.js, world/worlds/site-air.js, world/engine-world.js,
+     sim/wind.js, render/cloud-shade.js, world/worlds/lookout.js, THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js (SW.worldHooks), modes/rivals.js and world/birds.js (through Lookout's rivalThermals).
 */
 (function () {
@@ -84,7 +84,7 @@
 
   /* ---------- The field of thermals ---------- */
   const N = 200,
-    TOP = SW.CLOUD.base + 120, // m: where the lift ends
+    TOP = SW.CLOUD.base + 120, // m: where the columns end; from cloud base on their clouds carry the lift (cloud-air.js)
     CLOUD_Y = SW.CLOUD.base + SW.CLOUD.up, // m: where the clouds are drawn
     RO_K = [1, 1, 1.05, 0.8, 0.65], // strength by wind level, None .. Very strong
     LEAN = 0.3 / 2.8; // metres downwind per metre of height and m/s of wind
@@ -169,9 +169,12 @@
   function lift(P) {
     if (P.y >= TOP) return 0;
     let L0 = 0;
-    const t = SW.wind ? SW.wind.t : 0;
+    const t = SW.wind ? SW.wind.t : 0,
+      [hx, hz] = SW.siteAir.highLean(P.y),
+      x = P.x - hx,
+      z = P.z - hz;
     for (const f of F) {
-      if (Math.abs(P.x - f.x) > 1500 || Math.abs(P.z - f.z) > 1500) continue;
+      if (Math.abs(x - f.x) > 1500 || Math.abs(z - f.z) > 1500) continue;
       cyc(f, t);
       if (!f.on) continue;
       const agl = P.y - f.g0;
@@ -198,19 +201,23 @@
   function makeCloud(f) {
     const { THREE } = api;
     const c = {
-      f,
-      grp: new THREE.Group(),
-      mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false }),
-      shadow: { x: 0, z: 0, r: 1, op: 0 }
-    };
+        f,
+        grp: new THREE.Group(),
+        mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false }),
+        shadow: { x: 0, z: 0, r: 1, op: 0 },
+        air: null // what it does to the air (cloud-air.js)
+      },
+      puffs = [];
     c.mat.color.setScalar(1.3);
     for (let j = 0; j < 3; j++) {
       const sp = new THREE.Sprite(c.mat),
         s = 300 + rnd() * 220;
       sp.scale.set(s, s * 0.58, 1);
       sp.position.set((rnd() - 0.5) * 320, (rnd() - 0.1) * 100, (rnd() - 0.5) * 260);
+      puffs.push([sp.position.x, sp.position.z, s / 2]);
       c.grp.add(sp);
     }
+    c.air = SW.cloudAir.make(puffs);
     c.grp.visible = false;
     api.add(c.grp);
     shadows.push(c.shadow);
@@ -224,6 +231,7 @@
     if (k <= 0.01 || Math.abs(f.x - cp.x) > 16000 || Math.abs(f.z - cp.z) > 16000) {
       c.grp.visible = false;
       c.shadow.op = 0;
+      c.air.k = 0;
       return;
     }
     const [cx, cz] = lean(f, CLOUD_Y, Vm),
@@ -233,6 +241,10 @@
     c.grp.position.set(cx, CLOUD_Y, cz);
     c.grp.scale.setScalar(size);
     c.mat.opacity = 0.95 * k;
+    // (lift() drops a thermal 1500 m from its source: one that leans farther before it gets near base has no lift there, and its cloud none either)
+    const [bx, bz] = lean(f, SW.CLOUD.base - SW.cloudAir.REACH, Vm),
+      works = Math.abs(bx - f.x) <= 1500 && Math.abs(bz - f.z) <= 1500;
+    SW.cloudAir.set(c.air, cx, cz, size, k, works ? f.S * f.life * RO_K[windLevel()] : 0, f.R, LEAN);
     c.shadow.x = cx - SUN.x * down;
     c.shadow.z = cz - SUN.z * down;
     c.shadow.r = 220 * size;

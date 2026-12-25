@@ -10,7 +10,7 @@
    shadows on the ground (SW.cloudShade, render/cloud-shade.js) and the sunbeams between them in the haze.
 
    The underside is not flat: it rolls up and down by SAG in slow waves, curls up toward the cloud's edge, and torn cloud (TATTERS) hangs under
-   it. Lift, the height where it ends and the shadows still go by the one cloud base.
+   it. The lift (src/world/cloud-air.js) and the shadows still go by the one cloud base.
 
    The wisps, tiny low cumulus and fog of world/cloud-detail.js are too small for the map. They stay billboards (render/cloud-puffs.js), which
    post.js lays over this picture; HIDE_GLSL tells them how much of a volumetric cloud stands in front of them.

@@ -24,5 +24,7 @@ jobs:
         run: node tests/smoke.cjs
       - name: Controls (scripted flights match the golden traces)
         run: node tests/controls.cjs
+      - name: Cloud lift (the air round the clouds, at both sites and every wind level)
+        run: node tests/cloud-lift.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs

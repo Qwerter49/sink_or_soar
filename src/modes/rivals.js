@@ -70,7 +70,13 @@
   const onRamp = r => r.mode === 'wait' || r.mode === 'walk' || r.mode === 'run';
   const isDown = r => r.mode === 'down' || r.mode === 'out';
   const aglOf = r => r.pos.y - SW.engine.groundAt(r.pos.x, r.pos.z); // height over the ground (m)
-  const airAt = r => SW.engine.liftAt(_p.copy(r.pos)); // the real air where they are: lift > 0, sink < 0 (m/s)
+  /* The real air where they are: lift > 0, sink < 0 (m/s). They stay out of the clouds: over the last 100 m under base they pull in and take
+     less and less of the lift, and at base none. */
+  const airAt = r => {
+    const L = SW.engine.liftAt(_p.copy(r.pos)),
+      b = SW.cloudBase(SW.engine.world.key);
+    return L > 0 ? L * smooth(b + 10, b - SW.CLOUD.fade, r.pos.y) : L;
+  };
   // An angle brought into -PI..PI.
   const wrap = a => {
     while (a > Math.PI) a -= 2 * Math.PI;
