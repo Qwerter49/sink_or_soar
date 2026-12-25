@@ -106,7 +106,10 @@ const drawWorlds = () =>
     }
   );
 drawWorlds();
-let quality = ['low', 'high'].includes(store.get('gfx')) ? store.get('gfx') : SW.gfx.defaultQuality;
+let quality = SW.gfx.levels().includes(store.get('gfx')) ? store.get('gfx') : SW.gfx.defaultQuality();
+// High was the best look before there was Ultra: a computer that saved High starts on Ultra once (never over a level picked in DEV).
+if (quality === 'high' && SW.gfx.defaultQuality() === 'ultra' && !store.get('gfxUltra') && !window.SW_GFX_DEV) quality = 'ultra';
+store.set('gfxUltra', '1');
 SW.gfx.setQuality(quality);
 function setQuality(k) {
   quality = k;
@@ -116,9 +119,10 @@ function setQuality(k) {
 radioGroup(
   $('quality'),
   [
-    { key: 'high', name: 'High', sub: 'best look' },
-    { key: 'low', name: 'Low', sub: 'smoother on phones' }
-  ],
+    { key: 'ultra', name: 'Ultra', sub: 'most realistic' },
+    { key: 'high', name: 'High', sub: 'for older computers' },
+    { key: 'low', name: 'Low', sub: 'smoothest' }
+  ].filter(l => SW.gfx.levels().includes(l.key)),
   'q',
   quality,
   setQuality
@@ -133,21 +137,28 @@ radioGroup(
   ctlMode,
   setCtlMode
 );
-// Turns High graphics to Low, once, when the first 6 s of flying run below 28 frames a second.
+/* Steps the graphics down when this computer is too slow for them, going by the first seconds of flying, measured 6 s at a time.
+   Ultra first lowers its own resolution (render/ultra/post.js), so it gets three goes: it steps down to High at once under 24 frames a
+   second, or when the third 6 s are still under 42. High steps down to Low when its first 6 s are under 28. A level that passes is kept. */
 let fpsT = 0,
   fpsN = 0,
+  fpsGoes = 0,
   autoDone = false;
 function autoQuality(dt) {
-  if (autoDone || quality !== 'high' || state !== 'flying' || window.SW_GFX_DEV) return; // (never over a level picked in DEV)
+  if (autoDone || quality === 'low' || state !== 'flying' || window.SW_GFX_DEV) return; // (never over a level picked in DEV)
   fpsT += dt;
   fpsN++;
   if (fpsT < 6) return;
-  autoDone = true;
-  if (fpsN / fpsT < 28) {
-    setQuality('low');
-    checkRadio($('quality'), 'q', 'low');
-    showFlash('GRAPHICS SET TO LOW', false);
-  }
+  const fps = fpsN / fpsT,
+    ultra = quality === 'ultra',
+    last = !ultra || ++fpsGoes === 3;
+  fpsT = fpsN = 0;
+  if (fps < (ultra ? (last ? 42 : 24) : 28)) {
+    const to = ultra ? 'high' : 'low';
+    setQuality(to);
+    checkRadio($('quality'), 'q', to);
+    showFlash(`GRAPHICS SET TO ${to.toUpperCase()}`, false);
+  } else autoDone = last;
 }
 /* The mode menu: free flight, freestyle, race (sites that have one) and cross country. Cross country opens a CLASS row (sport, open) and
      the class its TASK row. mode is the key of what is picked: free, trick, race, a task's key, or a class's competition (comps = sport,

@@ -35,7 +35,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Graphics are picked per device: full on PC, lighter on phones. Add `?gfx=full` or `?gfx=phone` to the address to choose by hand. The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
+Graphics are picked per device: Ultra on computers that can run it (SETTINGS has High and Low too), lighter on phones. Add `?gfx=full` or `?gfx=phone` to the address to choose by hand. The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
 
 ## Tech stack
 
@@ -48,6 +48,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`) | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`) | Written in those files |
+| Ultra graphics (computers) | Our own WebGL 2 shaders and generated textures and shapes, no downloads | Haze and sky, volumetric clouds, HDR picture, leaf-card trees, ground, grass, glider and pilot | `src/render/ultra/` (8 files; `core.js` says what each does), loaded by `index.html` unless the phone graphics are picked; switched by `SW.gfx.setQuality('ultra')` |
 | Post-processing | three.js r128 `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass` | Glow and colour grade on High (`src/render/gfx.js`) | The Arcade always loads them; the simulator only for the DEV level PC HIGH + EFFECTS (`index.html`, dev branch) |
 | Audio | Web Audio API, all sound made in code (oscillators, filtered noise) | Wind, vario, flutter, creak, crash | `src/audio/sound-engine.js`, `src/audio/audio.js` |
 | Input | Pointer Events, keyboard, DeviceOrientation (tilt), Gamepad API, Vibration API and gamepad rumble (`vibrationActuator`) | Flying, looking around, menus | `src/input/devices.js`, `src/input/steering.js` (tilt or touch), `src/input/input-state.js` |

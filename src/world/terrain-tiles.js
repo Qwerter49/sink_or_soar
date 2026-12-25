@@ -41,7 +41,7 @@
   }
 
   /* o: { THREE, world, group, height(x, z) drawn-ground height, color(x, y, z, ny, out), sunVis(x, y, z), tint, inner: [grid] drawn over
-     the tiles (their area sinks out of sight), camera, material() -> the current terrain material } */
+     the tiles (their area sinks out of sight), camera, material(far) -> the current terrain material, far: for tiles a long way off } */
   SW.terrainTiles = function (o) {
     const { THREE, world, group, camera } = o,
       T = world.tiles,
@@ -208,10 +208,12 @@
         if (t) select(t, P);
       }
       for (const t of cache.values()) t.mesh.visible = false;
-      const m = o.material();
+      const near = o.material(false),
+        away = o.material(true);
       let verts = 0;
       for (const t of draw) {
         t.mesh.visible = t.shown;
+        const m = away !== near && dist(t.L, t.ix, t.iz, t.yMin, t.yMax, P) > SW.ultra.FAR_TILE ? away : near;
         if (t.mesh.material !== m) t.mesh.material = m;
         if (t.shown) verts += W * W;
       }

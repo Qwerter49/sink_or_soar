@@ -1,0 +1,237 @@
+/* Ultra graphics, the core: what every part of it shares. Computers only (index.html loads this folder only for the PC graphics).
+   Ultra is one level above High. Its parts, one file each:
+     core.js      the switch, the light and air of the day, and the haze in every material (this file)
+     textures.js  surface patterns (grass, rock, soil, treetops, leaves), drawn by the graphics chip at start-up
+     clouds.js    volumetric cumulus where the game's own clouds are, and their shadows
+     post.js      the picture: HDR, contact shading, clouds and sunbeams, glow, film response
+     forest.js    trees and treetops made of leaves
+     ground.js    ground, rock and building surfaces, grass
+     craft.js     the glider's and pilot's materials
+
+   The air. One formula gives the sky's colour and the haze over the ground, so the horizon has no seam. x is how much of the view the air
+   along it fills, per colour: 1 - exp(-(blue scattering by the air + grey scattering by haze) x path). Air scatters blue most, so far hills
+   turn blue and a long path (the horizon) goes white. The numbers to change are in AIR below.
+
+   How it reaches every material: three.js builds its materials' shaders from named pieces (THREE.ShaderChunk) when they are first drawn. The
+   fog pieces are replaced here, and the shared values are added to the built-in materials' uniform lists. three.js copies vectors in those
+   lists but keeps plain objects and typed arrays as they are, so SHARED is one set of values for all of them. While Ultra is off, uAir.x is 0
+   and the fog is the ordinary one.
+   Uses: world/engine-world.js, render/gfx.js, THREE (three.js r128, loaded from index.html).
+   Used by: the rest of this folder, render/gfx.js, render/cloud-shade.js, world/engine-world.js.
+*/
+(function () {
+  'use strict';
+  const E = SW.engine;
+  const AIR = {
+    blue: [5.8e-6, 13.5e-6, 33.1e-6], // 1/m: scattering of red, green and blue by clean air (real values)
+    air: 8000, // m: the height over which clean air thins out
+    haze: 1.7e-5, // 1/m: scattering by haze at the valley floor. Up: milky summer day; down: crisp autumn day
+    hazeTop: 750, // m: the height over which the haze thins out
+    floor: 200, // m: height of the valley floor above the sea
+    bright: 2.2, // how bright the lit air is, against sunlight of 3 (sun.intensity)
+    knee: 1.55 // up: a darker, bluer horizon
+  };
+  const xyz = (x, y, z, w) => ({ x, y, z, w }); // (a plain object, so that three.js does not copy it)
+  const SHARED = {
+    uAir: { value: xyz(0, AIR.haze, AIR.hazeTop, 0) }, // x: Ultra on (0 or 1), y: haze, z: its height, w: the camera's height over the floor
+    uSunD: { value: xyz(0, 1, 0) }, // toward the sun
+    uSunC: { value: xyz(1, 1, 1) }, // the lit air's colour x brightness
+    uCamM: { value: new Float32Array(9) }, // turns view directions into world directions
+    uTime: { value: 0 } // s
+  };
+
+  // The colour and the clearness of the air: swAir(d, m) for a path of m metres along the world direction d.
+  const GLSL = `
+uniform vec4 uAir; uniform vec3 uSunD; uniform vec3 uSunC;
+#ifndef SW_AIR
+#define SW_AIR
+const vec3 SW_BLUE = vec3(${AIR.blue.map(v => v.toExponential(3)).join(', ')});
+float swGlow(float mu) { mu = max(mu, 0.0); return 1.0 + 0.55 * pow(mu, 5.0) + 1.6 * pow(mu, 48.0) + 4.0 * pow(mu, 700.0); }
+vec3 swScatter(vec3 tau, vec3 d) {
+  vec3 x = 1.0 - exp(-tau);
+  return uSunC * swGlow(dot(d, uSunD)) * x / (1.0 + ${AIR.knee.toFixed(2)} * x);
+}
+vec3 swTau(vec3 d, float m) { // up to a point m metres away
+  float k = d.y * m / uAir.z, thin = abs(k) > 0.001 ? (1.0 - exp(-clamp(k, -20.0, 20.0))) / k : 1.0;
+  return SW_BLUE * m + uAir.y * exp(-uAir.w / uAir.z) * thin * m;
+}
+vec3 swSky(vec3 d) { // all the way out
+  float y = max(d.y, 0.0), long_ = 1.0 / (y + 0.025 * exp(-11.0 * y));
+  return swScatter(SW_BLUE * ${AIR.air.toFixed(1)} * long_ + uAir.y * uAir.z * exp(-uAir.w / uAir.z) * min(long_, 30.0), d);
+}
+#endif
+`;
+  const C = THREE.ShaderChunk;
+  C.fog_pars_vertex = C.fog_pars_vertex.replace('varying float fogDepth;', 'varying float fogDepth; varying vec3 vSwV;');
+  C.fog_vertex = C.fog_vertex.replace('fogDepth = - mvPosition.z;', 'fogDepth = - mvPosition.z; vSwV = mvPosition.xyz;');
+  C.fog_pars_fragment = C.fog_pars_fragment.replace(
+    'varying float fogDepth;',
+    'varying float fogDepth; varying vec3 vSwV; uniform mat3 uCamM;\n' + GLSL
+  );
+  C.fog_fragment = C.fog_fragment.replace(
+    'gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );',
+    `if (uAir.x > 0.5) {
+    float swM = length(vSwV); vec3 swD = uCamM * (vSwV / max(swM, 1e-3)), swT = swTau(swD, swM);
+    gl_FragColor.rgb = gl_FragColor.rgb * exp(-swT) + swScatter(swT, swD);
+  } else gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );`
+  );
+  for (const k of ['basic', 'lambert', 'phong', 'standard', 'physical', 'points', 'sprite', 'dashed', 'toon'])
+    if (THREE.ShaderLib[k]) Object.assign(THREE.ShaderLib[k].uniforms, SHARED);
+
+  /* ---------- The switch ---------- */
+  const parts = [];
+  const X = (SW.ultra = {
+    on: false,
+    AIR,
+    SHARED,
+    GLSL,
+    parts, // each: { set(on), frame(dt), world() }, all optional
+    /* Can this computer do it: WebGL 2 with drawing into half-float pictures. Slow chips are found out in flight (autoQuality, ui/menus.js). */
+    able() {
+      const r = E.renderer;
+      return !!(r && r.capabilities && r.capabilities.isWebGL2 === true && r.extensions.get('EXT_color_buffer_float'));
+    },
+    set(on) {
+      on = !!on && X.able();
+      if (on === X.on) return on;
+      X.on = on;
+      const r = E.renderer;
+      SHARED.uAir.value.x = on ? 1 : 0;
+      r.toneMapping = on ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; // (Ultra's film response is in post.js)
+      for (const p of parts) if (p.set) p.set(on);
+      if (E.world) light();
+      E.scene.traverse(o => {
+        for (const m of o.material ? [].concat(o.material) : []) m.needsUpdate = true;
+      });
+      return on;
+    },
+    // A world was built (engine-world.js loadWorld): give its new objects their Ultra look.
+    world() {
+      markers();
+      for (const p of parts) if (p.world) p.world();
+      light();
+    },
+    frame() {
+      const now = performance.now() / 1000,
+        dt = Math.min(0.1, now - X.t0);
+      X.t0 = now;
+      SHARED.uTime.value = now % 3600;
+      const cam = E.camera;
+      cam.updateMatrixWorld();
+      SHARED.uCamM.value.set(new THREE.Matrix3().setFromMatrix4(cam.matrixWorld).elements);
+      SHARED.uAir.value.w = Math.max(0, cam.matrixWorld.elements[13] - AIR.floor);
+      for (const p of parts) if (p.frame) p.frame(dt);
+    },
+    t0: 0
+  });
+
+  /* The game's depth is logarithmic, which three.js works out per pixel; the graphics card then cannot tell a hidden pixel before it has shaded
+     it. X.quickDepth(sh), for a material's onBeforeCompile, works it out at the corners instead, so hidden pixels cost next to nothing. Right
+     only for faces that are small for their distance: leaves, treetops, far ground (a 40 m face 800 m away is off by 0.25 m). */
+  X.quickDepth = sh => {
+    sh.vertexShader =
+      'uniform float logDepthBufFC;\n' +
+      sh.vertexShader
+        .replace(
+          '#include <logdepthbuf_vertex>',
+          `#ifdef USE_LOGDEPTHBUF
+  if (projectionMatrix[2][3] == -1.0) gl_Position.z = (log2(max(1e-6, gl_Position.w + 1.0)) * logDepthBufFC - 1.0) * gl_Position.w;
+#endif`
+        )
+        .replace('#include <logdepthbuf_pars_vertex>', '');
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <logdepthbuf_fragment>', '')
+      .replace('#include <logdepthbuf_pars_fragment>', '');
+  };
+
+  /* Turnpoint cylinders are thin see-through colour. Laid over light as it is (instead of over the finished picture) the same tint would drown
+     the shadows, so in Ultra they are fainter; their rings stay. */
+  function markers() {
+    for (const t of Object.values((SW.xc && SW.xc.tasks) || {}))
+      for (const p of t.points || []) if (p.mat) p.mat.onBeforeCompile = markerShader;
+  }
+  const markerShader = sh => {
+    sh.uniforms.uAir = SHARED.uAir;
+    sh.fragmentShader =
+      'uniform vec4 uAir;\n' +
+      sh.fragmentShader.replace('#include <premultiplied_alpha_fragment>', 'if (uAir.x > 0.5) gl_FragColor.a *= 0.22;');
+  };
+
+  /* ---------- The day's light ---------- */
+  // Sunlight is warmer and dimmer the lower the sun; the open sky fills the shade with blue, the ground sends back a little green-brown.
+  function light() {
+    const w = E.world;
+    if (!w) return;
+    const hemi = E.hemi,
+      sun = E.sun;
+    if (!X.on) {
+      sun.color.copy(SW.util.lin(w.sunColor));
+      sun.intensity = w.sunInt;
+      hemi.color.copy(SW.util.lin(w.hemi[0]));
+      hemi.groundColor.copy(SW.util.lin(w.hemi[1]));
+      hemi.intensity = w.hemi[2];
+      E.gradSky.visible = !!w.skyGrad;
+      E.skyObj.visible = !w.skyGrad;
+      dome.visible = false;
+      return;
+    }
+    const s = E.SUN_DIR,
+      long_ = 1 / (Math.max(0.05, s.y) + 0.02),
+      c = AIR.blue.map(b => Math.exp(-b * AIR.air * 0.8 * long_));
+    sun.color.setRGB(c[0], c[1], c[2]).multiplyScalar(1 / c[0]);
+    sun.intensity = 3.5;
+    hemi.color.setRGB(0.5, 0.72, 1.0);
+    hemi.groundColor.setRGB(0.16, 0.17, 0.09);
+    hemi.intensity = 0.95;
+    Object.assign(SHARED.uSunD.value, { x: s.x, y: s.y, z: s.z });
+    const b = AIR.bright;
+    Object.assign(SHARED.uSunC.value, { x: b * 0.86, y: b * 0.98, z: b * 1.12 });
+    E.gradSky.visible = E.skyObj.visible = false;
+    dome.visible = true;
+  }
+
+  /* ---------- The sky ---------- */
+  // A dome round the camera: the air's own colour all the way out, thin high ice cloud, and the sun's disc.
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(15000, 48, 24),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: Object.assign({ tNoise: { value: null } }, SHARED),
+      vertexShader: `varying vec3 vD;
+#include <common>
+void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+gl_Position.z = gl_Position.w * 0.99999; // behind everything
+}`,
+      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime;
+#include <common>
+${GLSL}
+void main() {
+  vec3 d = normalize(vD), c = swSky(d);
+  float mu = dot(d, uSunD);
+  if (d.y > 0.02) { // cirrus, ~9 km up: streaks drawn out along the high wind
+    vec2 p = d.xz / (d.y + 0.06) + uTime * 0.00004;
+    float warp = texture2D(tNoise, p * 0.035).a;
+    float s = texture2D(tNoise, vec2(p.x * 0.05 + p.y * 0.03, p.y * 0.26 - p.x * 0.05) + warp * 0.22).a;
+    float f = texture2D(tNoise, vec2(p.x * 0.16, p.y * 0.9) + warp * 0.6).a;
+    float k = smoothstep(0.46, 0.92, s * 0.72 + f * 0.36) * smoothstep(0.42, 0.68, texture2D(tNoise, p * 0.021 + 0.37).a) * smoothstep(0.02, 0.22, d.y);
+    c = mix(c, uSunC * (0.5 + 0.25 * swGlow(mu)), k * 0.42);
+  }
+  c += vec3(60.0, 56.0, 48.0) * smoothstep(0.999955, 0.99998, mu);
+  gl_FragColor = vec4(c, 1.0);
+}`
+    })
+  );
+  dome.renderOrder = 1; // last of the solid things: only where nothing else is
+  dome.frustumCulled = false;
+  dome.visible = false;
+  E.scene.add(dome);
+  X.dome = dome;
+  parts.push({
+    frame() {
+      dome.position.setFromMatrixPosition(E.camera.matrixWorld);
+      dome.material.uniforms.tNoise.value = X.tex.ground;
+    }
+  });
+})();

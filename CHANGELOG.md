@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 487: a new graphics level for computers, ULTRA, and it is what computers now start on. High, Low, phones and the Arcade look as before. The flying is unchanged.
+  - The air: haze that turns far hills blue, a sky to match it, volumetric clouds with sunbeams, softer light with real highlights, contact shadows, and a film-like picture.
+  - The land: trees made of leaves that move in the wind, woods that look like woods from above, standing grass, natural turf, rock and soil with relief close up, and weathered surfaces on buildings and ramps.
+  - Your glider and the other pilots': a wing with thickness, ribs and seams that the sun shines through, slimmer tubes, a keel and nose cone, an instrument on the bar, a racing harness, a helmet with a visor, and arms with elbows and gloves.
+  - SETTINGS > GRAPHICS has Ultra, High and Low. A computer that had High saved starts on Ultra once; pick High again and it stays.
+  - Ultra lowers its own resolution first when the graphics card falls behind. If a flight still runs slowly in its first 18 seconds, the game steps down to High, and from there to Low as before.
+  - Measured on a GTX 980 Ti at 1920 x 1080: docs/PERFORMANCE.md.
 - DEV Build 486 (SOS-192): the flight screens on phones, upright and sideways. Computers, tablets and the Arcade look as before.
   - The HUD: before, upright on every phone the gate name, CAM and pause lay over the score and the speed, and those two over each other; sideways the vario lay on the score, and the VG rope on the sim speed buttons. Now each part has its own place in one grid, and long lines take a second line instead of running into the next panel.
   - Upright: the gate name, CAM and pause have a line of their own at the top, the vario and the VG rope hang under the panels, and the middle and lower part of the screen are clear.

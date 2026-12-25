@@ -110,8 +110,8 @@
     set(store.get('fpsMeter') === '1');
   }
   /* Graphics level. Every level the
-     game has, on any device: PHONE (the phone build), PC LOW, PC HIGH, and PC HIGH + EFFECTS (PC High plus the glow and colour pass, whose
-     scripts load only for it). AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
+     game has, on any device: PHONE (the phone build), PC LOW, PC HIGH, PC HIGH + EFFECTS (PC High plus the glow and colour pass, whose
+     scripts load only for it), and PC ULTRA. AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
      turns the FPS meter on; flight settings, bests and competitions are untouched. If a load with a picked level dies before 15 s of
      flying, the next open comes back on AUTO (index.html) and says so here. Only from the main menu: a reload mid-flight would drop the flight. */
   {
@@ -120,13 +120,21 @@
       ['phone', 'PHONE', 'the phone build'],
       ['pclow', 'PC LOW', 'PC build, Low'],
       ['pchigh', 'PC HIGH', 'PC build, High'],
-      ['pcfx', 'PC HIGH + EFFECTS', 'High plus glow and colour, +24 KB']
+      ['pcfx', 'PC HIGH + EFFECTS', 'High plus glow and colour, +24 KB'],
+      ['pcultra', 'PC ULTRA', 'PC build, Ultra']
     ];
     const cur = window.SW_GFX_DEV || 'auto',
       fx = () => !!(window.SW_GFX_FX && THREE.EffectComposer && SW.gfx.quality === 'high');
     SW.gfxLevelName = () =>
-      (window.SW_PROFILE === 'phone' ? 'PHONE' : SW.gfx.quality === 'high' ? (fx() ? 'PC HIGH + FX' : 'PC HIGH') : 'PC LOW') +
-      (cur === 'auto' ? ' (AUTO)' : '');
+      (window.SW_PROFILE === 'phone'
+        ? 'PHONE'
+        : SW.ultra && SW.ultra.on
+          ? 'PC ULTRA'
+          : SW.gfx.quality === 'high'
+            ? fx()
+              ? 'PC HIGH + FX'
+              : 'PC HIGH'
+            : 'PC LOW') + (cur === 'auto' ? ' (AUTO)' : '');
     // Copy one saved setting over another; a setting that is not saved clears the other.
     const copyKey = (from, to) => {
       const v = localStorage.getItem('groundhorny.' + from);
@@ -151,7 +159,7 @@
           }
           ls.setItem('groundhorny.gfxDev', k);
           ls.removeItem('groundhorny.gfxBoot');
-          if (k !== 'phone') ls.setItem('groundhorny.gfx', k === 'pclow' ? 'low' : 'high');
+          if (k !== 'phone') ls.setItem('groundhorny.gfx', k === 'pclow' ? 'low' : k === 'pcultra' ? 'ultra' : 'high');
         }
         store.set('fpsMeter', '1');
       } catch (e) {
