@@ -12,7 +12,8 @@
    Trees stand in square patches. stream() builds the patches round the camera a few ms a frame and keeps them for when you come back.
 
    To change: PALETTE (leaf colours), REACH and LOD (how far the detail goes, m), SPACING (m between treetops of the solid woods).
-   Uses: render/ultra/core.js, textures.js, world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle), render/cloud-shade.js, util/util.js, THREE.
+   Uses: render/ultra/core.js, textures.js, country.js and country-yards.js (Max), world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle),
+     render/cloud-shade.js, util/util.js, THREE.
    Used by: render/ultra/ground.js (stream), farshade.js (eachCaster), world/canopy.js (canopyMaterial).
 */
 (function () {
@@ -493,6 +494,7 @@
                 z = (j + 0.15 + 0.7 * r2) * st,
                 top = world.canopyTop(x, z);
               if (top < -1e8) continue;
+              if (X.max && X.countryYards.inHouse(x, z, 2)) continue; // (country-yards.js: no trunk stands inside a house)
               const ground = E.sampleH(x, z),
                 H = Math.max(3, top + 1.1 - ground + (r3 - 0.5) * 2.2);
               if (top - ground < 1.2) continue;
@@ -574,13 +576,16 @@
         sh.fragmentShader
           .replace(
             '#include <color_fragment>',
-            `vec4 swC = swTops(vGPos.xz, dFdx(vGPos.xz), dFdy(vGPos.xz)); float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));
+            X.max
+              ? `float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));`
+              : `vec4 swC = swTops(vGPos.xz, dFdx(vGPos.xz), dFdy(vGPos.xz)); float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));
   diffuseColor.rgb = swLeafy(vColor, swC, vGPos.xz) * mix(1.0, 0.16, swNear);`
           )
           .replace(
             '#include <normal_fragment_maps>',
-            'normal = normalize(normal + mat3(viewMatrix) * vec3(-swC.r * 0.6, 0.75, -swC.g * 0.6));'
+            X.max ? '' : 'normal = normalize(normal + mat3(viewMatrix) * vec3(-swC.r * 0.6, 0.75, -swC.g * 0.6));'
           );
+      if (X.max) X.country.sheet(sh); // (Max: the same picture of the country as the far ground)
       X.quickDepth(sh);
     };
     m.extensions = { derivatives: true };

@@ -141,7 +141,12 @@ vec3 swSky(vec3 d) { // all the way out
       E.scene.traverse(o => {
         for (const m of o.material ? [].concat(o.material) : []) m.needsUpdate = true;
       });
-      for (const m of owned) m.needsUpdate = true; // (also those that are not in the scene just now)
+      /* Also those that are not in the scene just now. dispose: three.js otherwise finds the shader it made when the game was on this level
+         before, and leaves onBeforeCompile out: what that adds to sh.uniforms for this level only would then be missing. */
+      for (const m of owned) {
+        m.dispose();
+        m.needsUpdate = true;
+      }
       return on;
     },
     // A world was built (engine-world.js loadWorld): give its new objects their Ultra look.

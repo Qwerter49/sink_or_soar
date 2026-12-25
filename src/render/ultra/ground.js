@@ -6,7 +6,7 @@
    Grass stands up out of the turf within GRASS_REACH of the camera, not on mown ground. Everything the world built (buildings, ramp, roads,
    cliffs) gets its Ultra material here too (surface.js).
    To change: X.NATURAL_GLSL in surface.js with naturalJS here (colours), GRASS_REACH (m), GRASS_STEP (m between tufts).
-   Uses: render/ultra/core.js, textures.js, forest.js (stream, leafy, CANOPY_GLSL), surface.js, world/engine-world.js, render/cloud-shade.js, THREE.
+   Uses: render/ultra/core.js, textures.js, forest.js (stream, leafy, CANOPY_GLSL), surface.js, country.js (Max: the far ground), world/engine-world.js, render/cloud-shade.js, THREE.
    Used by: render/gfx.js (groundMaterial), world/engine-world.js (groundMaterial).
 */
 (function () {
@@ -36,6 +36,7 @@
     mat.swUltra = true;
     mat.extensions = { derivatives: true };
     mat.onBeforeCompile = sh => {
+      if (X.max && far) return X.country.farGround(sh); // Max: far off, a picture of the country from the air (country.js)
       Object.assign(sh.uniforms, {
         tGround: { value: X.tex.ground },
         tGroundN: { value: X.tex.groundN },
@@ -65,7 +66,11 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
         sh.fragmentShader
           .replace(
             '#include <color_fragment>',
-            `vec3 gn = normalize(vGNor), swTilt = vec3(0.0); float gd = length(vGPos - cameraPosition);
+            `vec3 swTilt = vec3(0.0); float gd = length(vGPos - cameraPosition);
+#ifdef SW_COUNTRY
+  if (gd < SW_COUNTRY) // (Max: farther off the picture of the country is all there is to see)
+#endif
+  { vec3 gn = normalize(vGNor);
   vec2 swPx = dFdx(vGPos.xz), swPy = dFdy(vGPos.xz);
   float mid = swSoft(vGPos.xz / 43.0), wide = swSoft(vGPos.xz / 290.0 + 9.0), green = swGreen(vColor);
   float woods = green * (1.0 - smoothstep(0.15, 0.225, vColor.g));
@@ -89,15 +94,16 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     vec3 r = mix(base, dot(base, vec3(0.333)) * vec3(1.06, 1.0, 0.9), 0.4) * (0.3 + 1.5 * h);
     base = mix(base, r, steep); swTilt -= (a.yzw * 1.5 * n3 + b.yzw * n2) * stone;
   }
-  if (woods > 0.01) { // far woods: treetops, and under them close by the shade of the forest floor
-    vec4 t = swTops(vGPos.xz, swPx, swPy); float l = dot(vColor, vec3(0.25, 0.65, 0.1)), nearK = 1.0 - smoothstep(450.0, 640.0, gd);
+  if (woods > 0.01) { // far woods: treetops (Max: from the picture of the country, before nearK lets them in), and under them close by the shade of the forest floor
+    vec4 t = ${X.max ? 'vec4(0.0)' : 'swTops(vGPos.xz, swPx, swPy)'}; float l = dot(vColor, vec3(0.25, 0.65, 0.1)), nearK = 1.0 - smoothstep(450.0, 640.0, gd);
     base = mix(base, mix(swLeafy(vColor * min(uWoodsK, 0.13 / max(l, 0.001)) * (0.84 + 0.32 * swSoft(vGPos.xz / 88.0)), t, vGPos.xz), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
     swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.75, -t.g * 0.6) * (1.0 - nearK), woods);
   }
   ${X.max ? 'swMeadow(vGPos, gn, vColor, swNatural(vColor, green, dry) * (0.82 + 0.36 * mid), max(green, swStraw(vColor)), woods, smoothstep(0.68, 0.5, gn.y) * (1.0 - 0.8 * woods), gd, base, swTilt);' : ''}
-  diffuseColor.rgb = base;`
+  diffuseColor.rgb = base; }`
           )
           .replace('#include <normal_fragment_maps>', 'normal = normalize(normal + mat3(viewMatrix) * swTilt);');
+      if (X.max) X.country.nearGround(sh);
       if (far) X.quickDepth(sh);
     };
     X.own(mat, 'sw-ground2' + (far ? 'f' : ''));
@@ -212,6 +218,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
 
   const worn = [];
   function kindOf(m, o) {
+    if (X.max && o.userData.stream) return 'stream';
     if (m.vertexColors && m.side === THREE.DoubleSide && !o.isInstancedMesh) return X.max ? X.maxLand(o) : 'land';
     if (X.max && m.vertexColors && m.flatShading) return 'rock'; // (the boulders under the cliff)
     if (X.max && m.map && m.side === THREE.DoubleSide && !m.alphaTest && !m.transparent) return 'cloth'; // (the windsock)

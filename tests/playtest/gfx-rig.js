@@ -6,7 +6,7 @@
      RIG.start();            // hides the menu, picks a fixed sun (day 182, 1 pm) and weather, and builds the site again
      RIG.from({ at: new THREE.Vector3(...), to: ..., fov: 60 }); // the last view's place, with the camera somewhere else
      RIG.view('ridge');      // one of RIG.names. The ones for close by: bar, helmet, face, wing, grass, tree, cliff; for far off: base, down,
-                             // beside, valley; into the sun: glare
+                              // beside, valley; low over the farms: farms, final; into the sun: glare
      await RIG.time();       // { frame, gpu, cpu, calls, tris }: ms for a whole picture, of the graphics chip, and of the page's draw calls
      await RIG.all();        // the times of every view
    gpu is null where the browser has no timer (Firefox, Safari).
@@ -225,6 +225,19 @@ window.RIG = (() => {
       hold(s.x, 1000, s.z - 1200, -0.5, -1);
       return { at: on(1, 1.6, -8), to: on(0, -2.2, 14), fov: 65 };
     },
+    // Low over the valley's farms: 260 m up, and 90 m up on the way in to the landing field.
+    farms() {
+      const s = start(),
+        x = s.x - 1500,
+        z = s.z - 2300;
+      hold(x, E.groundAt(x, z) + 260, z, -1, -0.35);
+      return { at: on(2, 1.8, -8), to: on(0, -3.4, 14), fov: 65 };
+    },
+    final() {
+      const q = lz();
+      hold(q.x + 700, E.groundAt(q.x + 700, q.z + 160) + 90, q.z + 160, -1, -0.2);
+      return { at: on(1.5, 1.7, -8), to: on(0, -1.6, 14), fov: 65 };
+    },
     field() {
       const q = lz();
       hold(q.x + 70, E.groundAt(q.x + 70, q.z + 40) + 4.5, q.z + 40, -0.5, -1);
@@ -299,6 +312,10 @@ window.RIG = (() => {
       // let the streamed ground and forest round this place finish building
       if (view) camera.position.copy(view.at);
       E.update(0, 0.02);
+    }
+    if (SW.ultra && SW.ultra.max && SW.ultra.country) {
+      camera.updateMatrixWorld(); // (Max: the country is read and painted over some seconds; have it done)
+      SW.ultra.country.settle();
     }
   }
   /* Draws the view over and over without waiting for the screen, and waits for the chip after each picture. A browser window in the background

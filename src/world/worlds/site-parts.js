@@ -241,18 +241,26 @@
       for (let a = 0; a < (rows.length - 1) * 2; a += 2) I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
       return add(new THREE.Mesh(surface(rows.flat(), I), material), false, true);
     };
+    // (userData.road: its width in m, for the picture of the country from the air: src/render/ultra/country.js)
+    const isRoad = (mesh, w) => {
+      mesh.userData.road = w;
+      return mesh;
+    };
     // A road w m wide along pts ({ x, z, nx, nz }, n the unit vector across it). edgeY(p, ax, az, bx, bz) gives the heights [left, right] of its edges.
     const road = (pts, w, material, edgeY) =>
-      strip(
-        pts.map(p => {
-          const ax = p.x - (p.nx * w) / 2,
-            az = p.z - (p.nz * w) / 2,
-            bx = p.x + (p.nx * w) / 2,
-            bz = p.z + (p.nz * w) / 2,
-            [ya, yb] = edgeY(p, ax, az, bx, bz);
-          return [ax, ya, az, bx, yb, bz];
-        }),
-        material
+      isRoad(
+        strip(
+          pts.map(p => {
+            const ax = p.x - (p.nx * w) / 2,
+              az = p.z - (p.nz * w) / 2,
+              bx = p.x + (p.nx * w) / 2,
+              bz = p.z + (p.nz * w) / 2,
+              [ya, yb] = edgeY(p, ax, az, bx, bz);
+            return [ax, ya, az, bx, yb, bz];
+          }),
+          material
+        ),
+        w
       );
     // edgeY for a road whose edges each lie `lift` m over the drawn ground
     const draped = lift => (p, ax, az, bx, bz) => [gridH(ax, az) + lift, gridH(bx, bz) + lift];
@@ -303,7 +311,9 @@
         if (prev >= 0) for (let j = 0; j < 3; j++) I.push(prev + j, b0 + j, prev + j + 1, prev + j + 1, b0 + j, b0 + j + 1);
         prev = b0;
       }
-      add(new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, true);
+      const mesh = new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      mesh.userData.bluff = true; // (for src/render/ultra/country-built.js)
+      add(mesh, false, true);
     };
 
     // The spot landing target: white and red rings of the given radii (m), biggest first, at (x, z) on ground height y
@@ -400,6 +410,7 @@
       dropHouses,
       put,
       strip,
+      isRoad,
       road,
       draped,
       pathPoints,

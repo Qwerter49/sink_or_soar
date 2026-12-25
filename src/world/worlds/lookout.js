@@ -845,6 +845,20 @@
     return out.multiplyScalar(1.1 * (0.9 + n * 0.2));
   }
 
+  /* What lies at (x, z), for the picture of the country from the air (src/render/ultra/country-land.js): out = [open fields, built up, water,
+     own], each 0..1. own: a place that is laid out by hand, where color() knows more than those three say (the slope below launch, the LZ area,
+     the red hill). Woods: canopy(). */
+  const _cvL = [0, 0, 0, 0];
+  function land(x, z, out) {
+    const cv = coverAt(x, z, _cvL),
+      [uu, vv] = lzUV(x, z);
+    out[0] = cv[1];
+    out[1] = cv[2];
+    out[2] = cv[3];
+    out[3] = Math.max(handMask(x, rimZ(x) - z), LZL.zoneK(uu, vv), smooth(2, 1.3, lzM(x, z)), smooth(0.15, 0.4, redG(uu, vv)));
+    return out;
+  }
+
   // How much bigger the trees grow on the slope below launch (2.8 x at most, less right by the ramp's own line)
   const belowK = (x, r) =>
     1 +
@@ -1446,7 +1460,7 @@
       const mk = (P, C, I, side) => {
         return add(new THREE.Mesh(surfaceGeo(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side })), true, true);
       };
-      mk(FP, FC, FI, THREE.DoubleSide);
+      mk(FP, FC, FI, THREE.DoubleSide).userData.crag = true; // (for src/render/ultra/country-built.js)
       mk(TP, TC, TI, THREE.DoubleSide);
       // boulders at the foot and on the ledges
       const wr = U.makeRand(77),
@@ -2810,6 +2824,7 @@
     surface,
     standTop,
     color,
+    land,
     treeDensity,
     treeScaleAt,
     treeNarrow,

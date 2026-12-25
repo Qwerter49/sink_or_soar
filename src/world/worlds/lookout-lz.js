@@ -353,7 +353,7 @@
   // api: the engine's building kit; lzXZ: the field frame to world points; TH: the field's heading (rad)
   function build(api, lzXZ, TH) {
     const { THREE, lin, add, addBox, gridH } = api,
-      { mat, decal, surface, strip } = SW.siteParts.builder(api),
+      { mat, decal, surface, strip, isRoad } = SW.siteParts.builder(api),
       toW = lzXZ,
       rotOf = phi => TH - (phi * Math.PI) / 180;
     // all the solid buildings go into one vertex-coloured mesh (one draw call)
@@ -545,10 +545,10 @@
           R = toW(p[0] - nu, p[1] - nv);
         return [L.x, gridH(L.x, L.z) + lift, L.z, R.x, gridH(R.x, R.z) + lift, R.z];
       });
-      strip(rows, onGround(hex));
+      return strip(rows, onGround(hex));
     };
-    for (const [pts, w, hex] of ROADS) ribbon(pts, w, hex, 0.3);
-    ribbon(CREEK, 6, 0x33504f, 0.12); // Lookout Creek (muddy green), under its trees
+    for (const [pts, w, hex] of ROADS) isRoad(ribbon(pts, w, hex, 0.3), w);
+    ribbon(CREEK, 6, 0x33504f, 0.12).userData.stream = 6; // (its width, for src/render/ultra/country.js) Lookout Creek (muddy green), under its trees
     // gravel and asphalt slabs
     for (const [poly, hex] of PAVED) {
       const sh = new THREE.Shape(poly.map(([u, v]) => new THREE.Vector2(u, v))),

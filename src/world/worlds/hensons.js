@@ -264,6 +264,20 @@
     }
     return out.multiplyScalar(1.1 * (0.9 + n * 0.2));
   }
+  // What lies at (x, z), as in lookout.js: [open fields, built up, water, own]; own: the LZ, the set-up area and the bare lip by launch
+  const _cvL = [0, 0, 0, 0];
+  function land(x, z, out) {
+    const cv = coverAt(x, z, _cvL);
+    out[0] = cv[1];
+    out[1] = cv[2];
+    out[2] = cv[3];
+    out[3] = Math.max(
+      smooth(16, 6, lzSD(x, z)),
+      smooth(110, 80, Math.hypot(x, z - (RAMP.zB + 24))),
+      U.bump(rimZ(x) - z, -8, 42, 14) * smooth(1800, 1600, Math.abs(x))
+    );
+    return out;
+  }
   // launch clearing and the air in front of the ramp
   const clearing = (x, z) => Math.hypot(x, z - 40) < 60 || (Math.abs(x) < 26 && z > RAMP.zE - 30 && z < RAMP.zB + 50);
   const openField = (x, z) => PARTS.openField({ rimZ, height, canopyCover, treeDensity }, x, z);
@@ -981,6 +995,7 @@
     surface,
     standTop,
     color,
+    land,
     treeDensity,
     treeScaleAt,
     gates,
