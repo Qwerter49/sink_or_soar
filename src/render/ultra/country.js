@@ -3,15 +3,16 @@
 
    The picture is a stack of LEVELS round the camera: texels of 1 m out to 2 km, of 2 m to 4 km, 8 m to 7 km, 16 m to 15 km, and one of the whole
    map (~50 m). Each is a torus: the place x lies at column (x / texel) mod n, so when the camera moves only the new edge is painted, in blocks
-   of BLOCK texels, a few a frame. In all about 300 MB on the graphics card, given back when Max is switched off. The sun stands still in a flight, so its shadows are painted too, and the finished picture has its smaller copies (mipmaps) made by the
-   graphics chip: far off, a texture lookup gives the true average of what is there. That is why nothing flickers at the horizon.
+   of BLOCK texels, a few a frame. In all about 320 MB on the graphics card, given back when Max is switched off. The sun stands still in a flight,
+   so its shadows are painted too, and the finished picture has its smaller copies (mipmaps) made by the graphics chip: far off, a texture lookup
+   gives the true average of what is there. That is why nothing flickers at the horizon.
    Over the paint go the things the world built: roads (meshes with userData.road), and round houses and trees their yards and shadows.
 
    How it shows: the ground (ground.js) and the sheet of treetops (forest.js) ask X.country to finish their shaders. Both look up the same picture at
    the same place, so the forest, the fields and the far ground have one colour at every height. Light on it: open sky + sun x how much sun is painted.
    To change: FROM (where the near ground hands over), LEVELS, the light in SHOW.
-   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, world/engine-world.js, THREE.
-   Used by: render/ultra/ground.js, render/ultra/forest.js. For tests: X.country.levels(), X.country.land.
+   Uses: render/ultra/core.js, textures.js (X.pass, X.draw), country-land.js, country-photo.js, country-yards.js, world/engine-world.js, THREE.
+   Used by: render/ultra/ground.js, render/ultra/forest.js. For tests: X.country.levels(), X.country.land, X.country.settle().
 */
 (function () {
   'use strict';
@@ -434,12 +435,12 @@ vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
   vec2 e = abs(p - uPAt); float d = max(e.x, e.y), r = 1e9; int k = ${WHOLE};
 ${REACHES.map((r, k) => `  ${k ? 'else ' : ''}if (d < ${r.toFixed(1)}) { k = ${k}; r = ${r.toFixed(1)}; }`).join('\n')}
   vec4 c = swLevel(k, p, px, py); float t = smoothstep(0.86, 1.0, d / r); if (t > 0.0) c = mix(c, swLevel(k + 1, p, px, py), t); return c; }
-vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC) {
+vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the part of it that is not the sun's
   float s = min(ph.a / 0.88, 1.0), wet = smoothstep(0.9, 0.98, ph.a), mu = dot(v, uSunD);
   s = pow(s, mix(1.28, 0.8, 0.5 + 0.5 * mu));
-  vec3 c = ph.rgb * (skyC + sunC * s);
+  vec3 c = ph.rgb * (skyC + sunC * s); sky = ph.rgb * skyC;
   if (wet > 0.0) { vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0)); float f = 0.02 + 0.98 * pow(1.0 - clamp(v.y, 0.0, 1.0), 5.0), g = max(dot(r, uSunD), 0.0);
-    c = mix(c, ph.rgb * (skyC + sunC * 0.9) * (1.0 - f) + swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) * f + sunC * (1.6 * pow(g, 900.0) + 0.16 * pow(g, 60.0)) * (0.2 + 0.8 * f), wet); }
+    vec3 m = swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) * f; c = mix(c, ph.rgb * (skyC + sunC * 0.9) * (1.0 - f) + m + sunC * (1.6 * pow(g, 900.0) + 0.16 * pow(g, 60.0)) * (0.2 + 0.8 * f), wet); sky = mix(sky, sky * (1.0 - f) + m, wet); }
   return c; }
 `;
   /* The sheet of treetops is a smooth skin over the crowns, and seen at a low angle a flat picture on it smears. Up to RELIEF[1] m away the sight
@@ -492,6 +493,8 @@ vec4 swAmong(vec3 at, vec3 n) {
     Object.assign(sh.uniforms, SHOWN);
     sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + SHOW);
   };
+  // The rest of the shader (cloud shadows, contact shading) may ask three.js's own sums how much of the light is the sun's
+  const SHARES = ` reflectedLight.directDiffuse = outgoingLight - swSh; reflectedLight.indirectDiffuse = swSh; reflectedLight.directSpecular = reflectedLight.indirectSpecular = vec3(0.0);`;
   const needsPlace = `varying vec3 vGPos;\n`;
   X.country = {
     // For tests: read all the land round the camera and paint all of it now (ms at most), so that a picture does not depend on how long it waited.
@@ -524,7 +527,8 @@ vec4 swAmong(vec3 at, vec3 n) {
           .replace(
             OUT,
             DAY +
-              `  vec2 swP = vGPos.xz; vec3 outgoingLight = swLit(swPhoto(swP, dFdx(swP), dFdy(swP)), normalize(cameraPosition - vGPos), swSunC, swSkyC);`
+              `  vec2 swP = vGPos.xz; vec3 swSh; vec3 outgoingLight = swLit(swPhoto(swP, dFdx(swP), dFdy(swP)), normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh);` +
+              SHARES
           );
       X.quickDepth(sh);
     },
@@ -544,7 +548,8 @@ vec4 swAmong(vec3 at, vec3 n) {
       if (f > 0.0) { // (two looks, turned against each other: neither one's repeats line up into a weave)
         const mat2 A = mat2(0.86, 0.51, -0.51, 0.86) / 23.0, B = mat2(0.42, 0.907, -0.907, 0.42) / 6.7;
         ph.rgb *= 1.0 + f * 0.9 * (textureGrad(tGround, A * swP, A * swA, A * swB).r - textureLod(tGround, A * swP, 6.5).r + textureGrad(tGround, B * swP, B * swA, B * swB).r - textureLod(tGround, B * swP, 7.5).r); }
-      outgoingLight = mix(outgoingLight, swLit(ph, normalize(cameraPosition - vGPos), swSunC, swSkyC), swK); } }`
+      vec3 swSh, l = swLit(ph, normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh); outgoingLight = mix(outgoingLight, l, swK);
+      reflectedLight.directDiffuse = mix(reflectedLight.directDiffuse, l - swSh, swK); reflectedLight.indirectDiffuse = mix(reflectedLight.indirectDiffuse, swSh, swK); } }`
         );
     },
     // The sheet of treetops (forest.js; swNear: 1 where single trees stand on it).
@@ -564,13 +569,15 @@ vec4 swAmong(vec3 at, vec3 n) {
           DAY +
             `  vec4 swC = swAmong(vGPos, normalize(vWoodN)); float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
   // Where a wood ends the sheet falls to the ground: there it is the wood's side that you see, not what lies beside it
-  vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, normalize(cameraPosition - vGPos).y));
+  vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, -swEye.y));
+  swSide = max(swSide, max(smoothstep(0.94, 0.82, abs(swF.y)) * smoothstep(0.052, 0.075, swC.g), smoothstep(0.76, 0.6, abs(swF.y))) * (1.0 - smoothstep(0.5, 0.8, -swEye.y))); // (a field's colour must not run up the trees, nor a crown be drawn out down their side)
   if (swC.a < 0.9) swC.a = min(swC.a * mix(1.0, clamp(swN * 0.7 + 0.3, 0.45, 1.18), smoothstep(0.085, 0.055, swC.g)), 0.88); // (its hills and hollows are those of the treetops, not of a field beside them)
   { float e = swYard(vGPos.xz); if (swWall == 0.0 && e > 0.2) swC = mix(swC, vec4(0.042, 0.064, 0.024, 0.45), smoothstep(0.2, 0.4, e) * smoothstep(0.055, 0.085, swC.g)); } // (treetops up to the very edge)
   if (swSide > 0.0) swC = mix(swC, swTrunks(vGPos, abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x) * vec4(1.0, 1.0, 1.0, 0.75), swSide);
   if (swWall > 0.0) { vec2 d = normalize(swEye.xz); swC = swTrunks(swWallAt, dot(swWallAt.xz, vec2(-d.y, d.x)));
     swC.a *= clamp(0.6 - 0.6 * dot(d, normalize(uSunD.xz + 1e-5)), 0.2, 1.0) * (0.9 - 0.75 * swWall); swC.rgb *= 1.1 - 0.5 * swWall; }
-  vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC) * mix(1.0, 0.16, swNear);`
+  vec3 swSh; vec3 outgoingLight = swLit(swC, normalize(cameraPosition - vGPos), swSunC, swSkyC, swSh) * mix(1.0, 0.16, swNear); swSh *= mix(1.0, 0.16, swNear);` +
+            SHARES
         );
     }
   };
@@ -588,6 +595,9 @@ vec4 swAmong(vec3 at, vec3 n) {
     land.stop();
     photo.stop();
     levels = over = paint = null;
+    for (const k of ['tLand', 'tOwn', 'tSun', 'tForm', 'tHard', 'tPine']) U[k].value = null; // (they hold the whole land's numbers)
+    for (let k = 0; k <= WHOLE; k++) SHOWN['tP' + k].value = null;
+    CROWN.value = null;
   }
   function start() {
     stop();

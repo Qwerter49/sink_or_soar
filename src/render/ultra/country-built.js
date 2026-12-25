@@ -132,13 +132,22 @@
     outgoingLight = mix(outgoingLight, c * open * (skyC * 0.75 + sunC * (vec3(0.1, 0.105, 0.08) + 0.6 * max(dot(n, uSunD) - 0.35, 0.0))), swCr); }`
     );
   };
+  // The creek: brown-green water, as the picture has it farther off
+  const creek = sh => {
+    cutFar(sh);
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <color_fragment>',
+      '#include <color_fragment>\n  diffuseColor.rgb = vec3(0.034, 0.036, 0.021);'
+    );
+  };
   function dress() {
     takeOff();
     if (!E.worldGroup) return;
     E.worldGroup.traverse(o => {
       if (!o.isMesh || !o.material || !o.material.swUltra) return;
       const kind = o.geometry.type;
-      if (o.userData.road || o.userData.stream) extend(o.material, 'road', cutFar);
+      if (o.userData.road) extend(o.material, 'road', cutFar);
+      else if (o.userData.stream) extend(o.material, 'creek', creek);
       else if (o.userData.crag) extend(o.material, 'crag', crag);
       else if (o.userData.bluff) bluff(o);
       else if (o.isInstancedMesh && o.count > 40 && kind !== 'BufferGeometry') {

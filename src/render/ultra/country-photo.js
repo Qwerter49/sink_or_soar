@@ -12,7 +12,7 @@
    a height. Everything is laid out from the place itself, so every level of the picture shows the same thing, and nothing repeats.
    Detail too fine for a texel of uPix m fades to its average.
    To change: the colours (linear light, 0..1) are where they are used; how often a thing comes up is the number its random number is compared to.
-   Uses: render/ultra/core.js, textures.js (X.bake), surface.js (NATURAL_GLSL), THREE. Used by: render/ultra/country.js.
+   Uses: render/ultra/core.js, textures.js (X.pass, X.draw, X.NOISE), surface.js (NATURAL_GLSL), country-yards.js, THREE. Used by: render/ultra/country.js.
 */
 (function () {
   'use strict';

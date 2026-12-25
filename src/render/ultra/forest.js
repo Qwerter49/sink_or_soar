@@ -12,7 +12,8 @@
    Trees stand in square patches. stream() builds the patches round the camera a few ms a frame and keeps them for when you come back.
 
    To change: PALETTE (leaf colours), REACH and LOD (how far the detail goes, m), SPACING (m between treetops of the solid woods).
-   Uses: render/ultra/core.js, textures.js, world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle), render/cloud-shade.js, util/util.js, THREE.
+   Uses: render/ultra/core.js, textures.js, country.js and country-yards.js (Max), world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle),
+     render/cloud-shade.js, util/util.js, THREE.
    Used by: render/ultra/ground.js (stream), world/canopy.js (canopyMaterial).
 */
 (function () {

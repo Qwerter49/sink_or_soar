@@ -17,7 +17,7 @@
     land: { grain: 0.6, scale: 1.4, stain: 0.4, rough: 1, sky: 0.05 }, // ground that a world built as objects: turf where it is green, stone where it is steep
     mown: { grain: 0, scale: 3, stain: 0.3, rough: 1, sky: 0, faint: 0.1 }, // the landing field's stripes: a see-through sheet over the turf
     glass: { grain: 0, scale: 3, stain: 0.1, rough: 0.12, sky: 1 },
-    stream: { grain: 0, scale: 6, stain: 0.5, rough: 0.35, sky: 0.3 }, // (Max: trees stand over it, so it mirrors little sky)
+    stream: { grain: 0, scale: 6, stain: 0.5, rough: 0.35, sky: 0.12 }, // (Max: trees stand over it, so it mirrors little sky)
     cloth: { grain: 0.12, scale: 0.5, stain: 0.12, rough: 0.6, sky: 0.25, thin: 0.55, own: true },
     fabric: { grain: 0.35, scale: 0.16, stain: 0.25, rough: 0.85, sky: 0.1, own: true },
     shell: { grain: 0, scale: 0.6, stain: 0.05, rough: 0.22, sky: 0.8, own: true },
