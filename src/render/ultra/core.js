@@ -83,6 +83,7 @@ vec3 swSky(vec3 d) { // all the way out
      then built again when the level changes (read X.max in onBeforeCompile), and key names the shader in three.js's store of programs. */
   const parts = [],
     owned = [];
+  let guess = null; // able() before there is a renderer
   const X = (SW.ultra = {
     on: false,
     max: false,
@@ -98,7 +99,15 @@ vec3 swSky(vec3 d) { // all the way out
     /* Can this computer do it: WebGL 2 with drawing into half-float pictures. Slow chips are found out in flight (autoQuality, ui/menus.js). */
     able() {
       const r = E.renderer;
-      return !!(r && r.capabilities && r.capabilities.isWebGL2 === true && r.extensions.get('EXT_color_buffer_float'));
+      if (r) return !!(r.capabilities && r.capabilities.isWebGL2 === true && r.extensions.get('EXT_color_buffer_float'));
+      if (guess === null) {
+        // No world yet, so no renderer (the menu): ask with a small canvas, once, and give it back.
+        const gl = document.createElement('canvas').getContext('webgl2'),
+          lose = gl && gl.getExtension('WEBGL_lose_context');
+        guess = !!(gl && gl.getExtension('EXT_color_buffer_float'));
+        if (lose) lose.loseContext();
+      }
+      return guess;
     },
     set(on, max = false) {
       on = !!on && X.able();

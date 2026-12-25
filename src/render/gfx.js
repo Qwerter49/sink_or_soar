@@ -256,6 +256,6 @@ void main() {
   // What this device can pick from (SETTINGS > GRAPHICS), best first, and what it starts on.
   // (Functions: SW.ultra loads after this file.)
   // Max is only for who picks it: it asks for a strong graphics card.
-  X.levels = () => (SW.ultra && (!E.renderer || SW.ultra.able()) ? ['max', 'ultra', 'high', 'low'] : ['high', 'low']);
+  X.levels = () => (SW.ultra && SW.ultra.able() ? ['max', 'ultra', 'high', 'low'] : ['high', 'low']);
   X.defaultQuality = () => (MOBILE || !SW.FEAT.highGfx ? 'low' : X.levels().find(l => l !== 'max'));
 })();

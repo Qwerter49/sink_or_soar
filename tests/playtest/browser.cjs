@@ -17,7 +17,7 @@ const fs = require('fs'),
   os = require('os'),
   path = require('path'),
   http = require('http'),
-  { spawn } = require('child_process');
+  { spawn, spawnSync } = require('child_process');
 
 const BROWSERS = [
   process.env.BROWSER_PATH, // another place: set this
@@ -107,8 +107,11 @@ function makePlayer() {
       : all.find(e => said(e) === want) || all.find(e => said(e).startsWith(want)) || all.find(e => said(e).includes(want));
     if (!el) throw new Error(`"${what}" is not on the screen. Buttons: ${all.map(words).join(' / ')}`);
     el.click();
-    await new Promise(r => clock.realTimeout(r, 0));
-    tick(0.1);
+    // The page's own promises finish between two ticks. A launch that has to load or build a site first takes many.
+    do {
+      await new Promise(r => clock.realTimeout(r, 0));
+      tick(0.1);
+    } while (run('state') === 'loading');
   }
   /* A picture of the game, without the page's texts and buttons: a JPEG as a data: address, width x height px, scaled down from the larger
      picture the page draws. view as in playtest.cjs: { at, look, fov } in metres right, up, ahead of the glider or of view.object. */
@@ -176,6 +179,19 @@ function serve(root) {
   return new Promise(done => server.listen(0, '127.0.0.1', () => done({ port: server.address().port, close: () => server.close() })));
 }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// An empty browser profile. Those that earlier runs could not delete (the browser holds its files a little longer than it runs) go now.
+function newProfile() {
+  const PREFIX = 'sink-or-soar-profile-',
+    OLD = 20 * 60e3; // ms: no run takes this long
+  for (const name of fs.readdirSync(os.tmpdir()).filter(n => n.startsWith(PREFIX)))
+    try {
+      const dir = path.join(os.tmpdir(), name);
+      if (Date.now() - fs.statSync(dir).mtimeMs > OLD) fs.rmSync(dir, { recursive: true, force: true });
+    } catch (e) {
+      /* still in use */
+    }
+  return fs.mkdtempSync(path.join(os.tmpdir(), PREFIX));
+}
 
 /* Start the server and the browser. width, height: how large the page draws, px. Returns:
      load({ seed, saved, storage, clock })  a tab with the game in it, on its menu: { call(fn, ...args) } runs a function inside the page (it may use
@@ -185,7 +201,7 @@ async function open({ root, width, height }) {
   const exe = BROWSERS.find(f => f && fs.existsSync(f));
   if (!exe) throw new Error('No Chrome or Edge found: put its place in the environment variable BROWSER_PATH');
   const site = await serve(root),
-    profile = fs.mkdtempSync(path.join(os.tmpdir(), 'sink-or-soar-'));
+    profile = newProfile();
   const browser = spawn(
     exe,
     [
@@ -248,7 +264,7 @@ async function open({ root, width, height }) {
     await tell('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
     await tell('Page.addScriptToEvaluateOnNewDocument', { source: `(${beforePage})(${JSON.stringify(options)})` });
     const loaded = new Promise(done => heard.push(m => m.sessionId === sessionId && m.method === 'Page.loadEventFired' && done()));
-    await tell('Page.navigate', { url: `http://127.0.0.1:${site.port}/?gfx=full` });
+    await tell('Page.navigate', { url: `http://127.0.0.1:${site.port}/?gfx=full&menu=live` });
     await loaded;
     if (options.clock !== 'real') await evaluate(`window.P = (${makePlayer})(); 1`);
     return {
@@ -262,12 +278,17 @@ async function open({ root, width, height }) {
     const gone = new Promise(done => browser.once('exit', done));
     send('Browser.close').catch(() => {});
     await Promise.race([gone, sleep(5000)]);
-    if (browser.exitCode === null) browser.kill();
+    if (browser.exitCode === null) {
+      // (a page still busy does not hear it: end it with its helpers)
+      if (process.platform === 'win32') spawnSync('taskkill', ['/PID', String(browser.pid), '/T', '/F'], { stdio: 'ignore' });
+      else browser.kill('SIGKILL');
+      await Promise.race([gone, sleep(3000)]);
+    }
     site.close();
     try {
       fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
     } catch (e) {
-      console.log('The browser still holds its throw-away profile: ' + profile);
+      /* a later run deletes it (newProfile) */
     }
   }
   return { load, close };

@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 490: switches that work, a lighter menu, and new pictures. The flying is unchanged.
+  - The DEV screen's switches work on the DEV page. The FPS meter, Show thermals, Show ridge lift, the helmet cam buttons and the two-hand bar stayed hidden there unless dev mode had been turned on with five taps on the title. On the DEV page dev mode is now always on.
+  - Computers no longer build the world for the menu; phones already did not. A still picture stands behind it and nothing runs, so the menu is there sooner and the computer rests. The map downloads quietly meanwhile, and the first launch builds the site (a few seconds, with the loading screen). Back on the menu the world is kept, so flying the same site again starts at once.
+  - Ultra lowers its resolution only when frames really come late. Before, a graphics card that had slowed itself down to save power could be taken for a weak one, and the picture went soft for no reason.
+  - New screenshots in the README, all on Ultra, with a wingover beside a cloud. The pictures behind the menu are new too.
+  - For developers: `tests/playtest/screenshots.cjs` and `views.cjs` take pictures and timings of the real game on the real graphics card in a hidden Chrome (`browser.cjs`). `?menu=live` builds the world at once, as before.
 - DEV Build 489: the first round after flying Ultra. The flying is unchanged.
   - Base tubes: the Litespeed RX has the curved carbon speed bar of a topless race glider, the Sport 3 a slightly bent bar and the Falcon a straight one. On Ultra they have grips, corner fittings and the instrument hanging from the bar. The hands hold the bar where it is, the other pilots' too, and a bar that snaps in a crash breaks along its own curve.
   - Cloud base (Ultra and High): the undersides roll and hang unevenly, with torn cloud under them on Ultra, and many more wisps hang and drift below. Phones and Low keep the clouds they had.

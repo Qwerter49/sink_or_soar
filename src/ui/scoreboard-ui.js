@@ -94,7 +94,7 @@ function analBtn(go) {
     b.disabled = true;
     b.title = 'Load this site from the menu first to see the flight over it';
   }
-  b.addEventListener('click', () => ensureWorld(go)); // (phones: the site is loaded first if no flight has done that yet)
+  b.addEventListener('click', () => ensureWorld(go)); // (the site is loaded first if no flight has done that yet)
   return b;
 }
 const boardWorldList = () =>
@@ -157,7 +157,7 @@ function beginCountdown() {
   count.hidden = true;
   $('btnEnd').hidden = racing();
   state = 'ready'; // stand at the start; a tap starts the run (src/sim/launch.js)
-  stillMenu.wake(); // phones: the frame loop stood still on the menu
+  stillMenu.wake(); // the frame loop stood still on the menu
   beep(520, 0.1, 0.12);
   if (SW.towOn() && !SW._towing) {
     SW._towing = true;
