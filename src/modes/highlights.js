@@ -332,20 +332,12 @@ function hlPick() {
   }
   picks.sort((p, q) => p.a - q.a);
   if (end) picks.push(end);
-  for (const c of picks) hlCaption(c);
+  for (const c of picks) hlFilming(c);
   return picks;
 }
-function hlCaption(c) {
-  const top = c.items.filter(m => m.kind === c.kind).sort((p, q) => q.pts - p.pts)[0],
-    pts = c.items.reduce((s, m) => s + m.pts, 0);
+// How a clip is filmed: which shot (render/drone-cam.js), and where it slows down.
+function hlFilming(c) {
   c.shot = HL_SHOT[c.kind] || 'track';
-  if (c.kind === 'land') c.cap = c.items[0].name === 'perfect' ? 'PERFECT LANDING' : 'LANDED';
-  else if (c.kind === 'crash') c.cap = `BLOOPER · ${CAUSE[c.items[0].name] || 'CRASHED'}`.toUpperCase();
-  else if (c.kind === 'launch') c.cap = 'LAUNCH';
-  else if (c.kind === 'wo') {
-    const n = c.items.filter(m => m.kind === 'wo').length;
-    c.cap = `${n > 1 ? `WINGOVER SET ×${n}` : 'WINGOVER'}  +${fmtN(pts)}`;
-  } else c.cap = `${top ? top.name : c.kind.toUpperCase()}  +${fmtN(pts)}`;
   // slow motion: the top of a loop, the closest moment of a swoop, the flare
   c.slow = [];
   if (c.kind === 'loop') c.slow.push(hlFind(c.a, c.b, o => HL.buf[o + 2]));
@@ -356,7 +348,7 @@ function hlCaption(c) {
 const hlCan = () => !!(HL.on && HL.w > 10 && HL.marks.some(m => m.kind !== 'land' || hlGood(m)));
 
 /* ---------- the player ---------- */
-const hlEl = { box: $('reel'), cap: $('reelCap'), fade: $('reelFade'), bar: $('reelBar') };
+const hlEl = { box: $('reel'), fade: $('reelFade'), bar: $('reelBar') };
 function hlPlay(save) {
   const clips = hlPick();
   if (!clips) {
@@ -402,10 +394,6 @@ function hlNext() {
   R.tf = c.a;
   R.fade = 0.3;
   droneSetup(c);
-  hlEl.cap.textContent = c.cap;
-  hlEl.cap.classList.remove('on');
-  void hlEl.cap.offsetWidth;
-  hlEl.cap.classList.add('on');
 }
 function hlRate(R) {
   // slow motion near the clip's slow points
@@ -492,7 +480,7 @@ function hlStop(done) {
 }
 /* ---------- SAVE REEL: record the reel to a video file ----------
      The first watch of a flight's reel records it (SAVE REEL during playback saves when it ends; SAVE REEL after a finished watch saves
-     at once; SAVE REEL with no video plays and records, then saves). While it plays a 2D canvas copies each rendered frame (scaled down, with the bars, caption, fade and
+     at once; SAVE REEL with no video plays and records, then saves). While it plays a 2D canvas copies each rendered frame (scaled down, with the bars, fade and
      progress line the DOM overlay would show) into MediaRecorder together with the game's sound (a MediaStreamDestination off the
      master gain). mp4 where the browser can, else webm. Saving: the artifact frame refuses downloads, so claude.use('downloads')
      (needs the capability declared on the artifact), else a plain download link (localhost, the PC dev server). */
@@ -617,7 +605,6 @@ function recEnd(done) {
 function hlFrame() {
   if (!REC.on || !HL.reel) return;
   const R = HL.reel,
-    c = R.clips[R.i],
     cx = REC.cx,
     W = REC.w,
     H = REC.h,
@@ -626,21 +613,6 @@ function hlFrame() {
   cx.fillStyle = '#000';
   cx.fillRect(0, 0, W, bar);
   cx.fillRect(0, H - bar, W, bar);
-  if (c) {
-    const ct = R.tf - c.a,
-      a = ct < 0.4 ? ct / 0.4 : ct < 2.6 ? 1 : Math.max(0, (3.2 - ct) / 0.6);
-    if (a > 0) {
-      cx.globalAlpha = a;
-      cx.fillStyle = '#fff';
-      cx.font = `800 ${Math.round(Math.max(16, W * 0.03))}px system-ui, sans-serif`;
-      cx.shadowColor = 'rgba(0,0,0,0.7)';
-      cx.shadowBlur = 8;
-      cx.textBaseline = 'alphabetic';
-      cx.fillText(c.cap, W * 0.04, H - bar - 18);
-      cx.shadowBlur = 0;
-      cx.globalAlpha = 1;
-    }
-  }
   cx.fillStyle = '#ffd34d';
   cx.fillRect(0, H - bar - 3, W * Math.min(1, R.shown / R.total), 3);
   const f = +hlEl.fade.style.opacity;

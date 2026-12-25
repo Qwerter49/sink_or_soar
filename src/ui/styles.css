@@ -965,7 +965,7 @@ body:has(#combo:not(.hudOff)) #fpsMeter {
 .fine a {
   color: #8fd0ff;
 }
-/* Freestyle highlight reel (src/modes/highlights.js): letterbox bars, a caption per clip, progress, SKIP */
+/* Freestyle highlight reel (src/modes/highlights.js): letterbox bars, progress, SKIP */
 #reel {
   position: fixed;
   inset: 0;
@@ -992,38 +992,6 @@ body:has(#combo:not(.hudOff)) #fpsMeter {
   inset: 0;
   background: #000;
   opacity: 0;
-}
-#reelCap {
-  position: absolute;
-  left: 4vw;
-  bottom: calc(8vh + 18px);
-  font:
-    800 clamp(16px, 3.2vw, 30px)/1.1 system-ui,
-    sans-serif;
-  letter-spacing: 0.06em;
-  color: #fff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
-  opacity: 0;
-  transform: translateX(-12px);
-}
-#reelCap.on {
-  animation: reelCap 3.2s ease-out forwards;
-}
-@keyframes reelCap {
-  0% {
-    opacity: 0;
-    transform: translateX(-12px);
-  }
-  12% {
-    opacity: 1;
-    transform: none;
-  }
-  80% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
 }
 #reelProg {
   position: absolute;
