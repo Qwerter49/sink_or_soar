@@ -419,6 +419,9 @@
               have.delete(k);
             }
       },
+      all(f) {
+        for (const h of have.values()) if (h.p) f(h.p);
+      },
       clear() {
         for (const h of have.values()) if (h.p) drop(h.p, parent);
         have.clear();
@@ -623,7 +626,19 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
     }
   }
 
-  X.forest = { look: () => look, woods: () => woods }; // for tests/playtest/gfx-rig.js and the console
+  /* For the shadows farther off (farshade.js): f(instanced trees, the plain lumps that stand for one of them) for all within reach m of (x, z). */
+  function eachCaster(x, z, reach, f) {
+    const show = P => {
+      if (Math.hypot(P.x - x, P.z - z) - P.rad > reach) return;
+      for (const { im } of P.ims) {
+        const c = casts.get(im.geometry);
+        if (c && im.visible) f(im, c.solid);
+      }
+    };
+    if (woods) woods.all(show);
+    for (const f of far) show(f.p);
+  }
+  X.forest = { eachCaster, look: () => look, woods: () => woods }; // (the last two for tests/playtest/gfx-rig.js and the console)
   X.parts.push({
     set(on) {
       E.hideTrees(on);
