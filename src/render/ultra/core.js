@@ -251,7 +251,16 @@ void main() {
     float s = texture2D(tNoise, vec2(p.x * 0.05 + p.y * 0.03, p.y * 0.26 - p.x * 0.05) + warp * 0.22).a;
     float f = texture2D(tNoise, vec2(p.x * 0.16, p.y * 0.9) + warp * 0.6).a;
     float k = smoothstep(0.46, 0.92, s * 0.72 + f * 0.36) * smoothstep(0.42, 0.68, texture2D(tNoise, p * 0.021 + 0.37).a) * smoothstep(0.02, 0.22, d.y);
+    if (uAir.x > 1.5) { // Max: the streaks fall apart into fine fibres, and curl at their ends
+      vec2 q = p + vec2(0.0, warp * warp * 1.6);
+      float g = texture2D(tNoise, vec2(q.x * 0.33 + q.y * 0.12, q.y * 2.3 - q.x * 0.3) + warp * 0.9).a, h = texture2D(tNoise, vec2(q.x * 0.9, q.y * 5.5 - q.x * 0.5) + warp * 1.7).a;
+      k *= 0.35 + 1.25 * smoothstep(0.2, 0.85, g * 0.62 + h * 0.38);
+    }
     c = mix(c, uSunC * (0.5 + 0.25 * swGlow(mu)), k * 0.42);
+  }
+  if (uAir.x > 1.5) { // Max: the sun burns out the sky round it, as it does for a camera
+    float far = max(1.0 - mu, 0.0); // (half the square of the angle to the sun, rad)
+    c += vec3(1.0, 0.95, 0.87) * (22.0 * exp(-far / 9e-5) + 2.2 * exp(-far / 1.2e-3) + 0.45 * exp(-far / 9e-3));
   }
   c += vec3(60.0, 56.0, 48.0) * smoothstep(0.999955, 0.99998, mu);
   gl_FragColor = vec4(c, 1.0);

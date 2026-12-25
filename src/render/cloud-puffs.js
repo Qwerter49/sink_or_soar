@@ -164,6 +164,7 @@ uniform vec3 uSun; uniform vec3 uFog; // uFog: density, and the distances (m) be
 varying vec2 vP; varying vec2 vTile; varying vec4 vLook; varying vec3 vWorld; varying vec4 vGround; varying vec3 vSun; varying vec3 vFar;
 #ifdef ULTRA
   varying float vZ; // distance along the view (m)
+  varying float vDim; // Max: how dark it is in a big cloud's shade, where the sky's light is missing too, 0..1
   //HIDE
 #endif
 #include <common>
@@ -198,7 +199,8 @@ void main() {
   #ifdef ULTRA
     vZ = -mvPosition.z;
     vLook.x *= swClear(cameraPosition, mix(iPos.xyz, vWorld, 0.5));
-    vLook.y *= 1.0 - 0.7 * swUnder(iPos.xyz, uSun);
+    float under = swUnder(iPos.xyz, uSun); vLook.y *= 1.0 - 0.7 * under;
+    vDim = 1.0 - 0.5 * under * smoothstep(uMap.w - 420.0, uMap.w - 60.0, iPos.y);
   #endif
   #include <logdepthbuf_vertex>
 }`;
@@ -207,7 +209,7 @@ uniform sampler2D tShape; uniform sampler2D tFibre; uniform float uTime;
 uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uBlush; uniform vec3 uHaze; uniform vec3 uSun;
 varying vec2 vP; varying vec2 vTile; varying vec4 vLook; varying vec3 vWorld; varying vec4 vGround; varying vec3 vSun; varying vec3 vFar;
 #ifdef ULTRA
-  uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx; varying float vZ;
+  uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx; varying float vZ; varying float vDim;
   //AIR
 #endif
 #include <common>
@@ -268,6 +270,9 @@ void main() {
   if (a < 0.004) discard;
   light = clamp(light, 0.0, 1.0);
   vec3 col = mix(uShade, uLit, light) + uBlush * 4.0 * light * (1.0 - light);
+  #ifdef MAX
+    col *= vDim;
+  #endif
   #ifdef FINE
     // Looking toward the sun, thin edges glow.
     float toward = max(0.0, dot(normalize(vWorld - cameraPosition), uSun));

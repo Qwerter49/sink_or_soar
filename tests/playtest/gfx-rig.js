@@ -179,6 +179,17 @@ window.RIG = (() => {
       hold(c.x - E.SUN_DIR.x * k + 120, up, c.z - E.SUN_DIR.z * k + 120, 1, 0.2);
       return { at: v(S.pos.x + 2, up - 4, S.pos.z + 6), to: v(S.pos.x + E.SUN_DIR.x * 9, up + 7, S.pos.z + E.SUN_DIR.z * 9 - 3), fov: 80 };
     },
+    // The sun itself, high in the sky, past the wing.
+    glare() {
+      const s = start();
+      hold(s.x + 1500, 1250, s.z - 2300, E.SUN_DIR.x, E.SUN_DIR.z);
+      const d = E.SUN_DIR;
+      return {
+        at: v(S.pos.x - 6, S.pos.y - 7, S.pos.z + 1),
+        to: v(S.pos.x - 6 + d.x * 9, S.pos.y - 7 + d.y * 9 - 2.5, S.pos.z + 1 + d.z * 9),
+        fov: 75
+      };
+    },
     ceiling() {
       const s = start(),
         c = cloudBy(s.x, s.z - 900);
