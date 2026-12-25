@@ -29,11 +29,14 @@
     hazeTop: 750, // m: the height over which the haze thins out
     floor: 200, // m: height of the valley floor above the sea
     bright: 2.2, // how bright the lit air is, against sunlight of 3 (sun.intensity)
-    knee: 1.55 // up: a darker, bluer horizon
+    knee: 1.55, // up: a darker, bluer horizon
+    /* On Max the haze lies as on a real summer day: evenly mixed by the thermals from the valley up to a lid just over cloud base, and gone
+       soon above it. From high up its top is a pale line all round, with deep blue over it. */
+    max: { haze: 2.3e-5, lid: 1750, fade: 260, light: [1.85, 2.3, 2.85], knee: 1.2 } // 1/m; m over the valley floor; m: how soon it is gone over the lid; the lit air's colour
   };
   const xyz = (x, y, z, w) => ({ x, y, z, w }); // (a plain object, so that three.js does not copy it)
   const SHARED = {
-    uAir: { value: xyz(0, AIR.haze, AIR.hazeTop, 0) }, // x: Ultra on (0 or 1), y: haze, z: its height, w: the camera's height over the floor
+    uAir: { value: xyz(0, AIR.haze, AIR.hazeTop, 0) }, // x: 0 off, 1 Ultra, 2 Max; y: haze, z: its height, w: the camera's height over the floor
     uSunD: { value: xyz(0, 1, 0) }, // toward the sun
     uSunC: { value: xyz(1, 1, 1) }, // the lit air's colour x brightness
     uCamM: { value: new Float32Array(9) }, // turns view directions into world directions
@@ -49,14 +52,22 @@ const vec3 SW_BLUE = vec3(${AIR.blue.map(v => v.toExponential(3)).join(', ')});
 float swGlow(float mu) { mu = max(mu, 0.0); return 1.0 + 0.55 * pow(mu, 5.0) + 1.6 * pow(mu, 48.0) + 4.0 * pow(mu, 700.0); }
 vec3 swScatter(vec3 tau, vec3 d) {
   vec3 x = 1.0 - exp(-tau);
-  return uSunC * swGlow(dot(d, uSunD)) * x / (1.0 + ${AIR.knee.toFixed(2)} * x);
+  return uSunC * swGlow(dot(d, uSunD)) * x / (1.0 + (uAir.x > 1.5 ? ${AIR.max.knee.toFixed(2)} : ${AIR.knee.toFixed(2)}) * x);
 }
+const float SW_FADE = ${AIR.max.fade.toFixed(1)};
 vec3 swTau(vec3 d, float m) { // up to a point m metres away
+  if (uAir.x > 1.5) { // Max: even up to the lid, thinning out over it
+    float a = uAir.w, b = a + d.y * m, e = exp(-max(a - uAir.z, 0.0) / SW_FADE);
+    if (abs(b - a) > 1.0) e = (min(b, uAir.z) - min(a, uAir.z) + SW_FADE * (e - exp(-max(b - uAir.z, 0.0) / SW_FADE))) / (b - a);
+    return SW_BLUE * m + uAir.y * e * m;
+  }
   float k = d.y * m / uAir.z, thin = abs(k) > 0.001 ? (1.0 - exp(-clamp(k, -20.0, 20.0))) / k : 1.0;
   return SW_BLUE * m + uAir.y * exp(-uAir.w / uAir.z) * thin * m;
 }
 vec3 swSky(vec3 d) { // all the way out
   float y = max(d.y, 0.0), long_ = 1.0 / (y + 0.025 * exp(-11.0 * y));
+  if (uAir.x > 1.5) return swScatter(SW_BLUE * ${AIR.air.toFixed(1)} * long_
+    + uAir.y * (max(uAir.z - uAir.w, 0.0) + SW_FADE * exp(-max(uAir.w - uAir.z, 0.0) / SW_FADE)) * long_, d);
   return swScatter(SW_BLUE * ${AIR.air.toFixed(1)} * long_ + uAir.y * uAir.z * exp(-uAir.w / uAir.z) * min(long_, 30.0), d);
 }
 #endif
@@ -117,7 +128,7 @@ vec3 swSky(vec3 d) { // all the way out
       X.on = on;
       X.max = max;
       const r = E.renderer;
-      SHARED.uAir.value.x = on ? 1 : 0;
+      Object.assign(SHARED.uAir.value, { x: on ? (max ? 2 : 1) : 0, y: max ? AIR.max.haze : AIR.haze, z: max ? AIR.max.lid : AIR.hazeTop });
       r.toneMapping = on ? THREE.NoToneMapping : THREE.ACESFilmicToneMapping; // (Ultra's film response is in post.js)
       for (const p of parts) if (p.set) p.set(on);
       if (E.world) light();
@@ -206,8 +217,9 @@ vec3 swSky(vec3 d) { // all the way out
     hemi.groundColor.setRGB(0.16, 0.17, 0.09);
     hemi.intensity = 0.95;
     Object.assign(SHARED.uSunD.value, { x: s.x, y: s.y, z: s.z });
-    const b = AIR.bright;
-    Object.assign(SHARED.uSunC.value, { x: b * 0.86, y: b * 0.98, z: b * 1.12 });
+    const b = AIR.bright,
+      [x, y, z] = X.max ? AIR.max.light : [b * 0.86, b * 0.98, b * 1.12];
+    Object.assign(SHARED.uSunC.value, { x, y, z });
     E.gradSky.visible = E.skyObj.visible = false;
     dome.visible = true;
   }

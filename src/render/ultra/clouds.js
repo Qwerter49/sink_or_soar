@@ -39,15 +39,16 @@
   const U = {
     tMap: { value: null },
     uMap: { value: new THREE.Vector4(0, 0, 0.5 / HALF, 1829) }, // the map's centre x and z, 1 / its width, cloud base height
+    uRim: { value: new THREE.Vector2(0.03, 0.42) }, // how deep under a cloud its shadow begins and is full (r of the map)
     uLowY: { value: -1e4 } // Max: the base of the tiny low clouds (m), which shade the ground below it (channel a of the map; clouds-max.js)
   };
-  const SHADE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap; uniform float uLowY;
+  const SHADE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap; uniform float uLowY; uniform vec2 uRim;
 float swShade(vec3 p) { // 0 in the sun .. 1 under a cloud
   if (p.y > uMap.w) return 0.0;
   vec2 q = (p.xz + uSunD.xz * (uMap.w + 60.0 - p.y) / max(uSunD.y, 0.15) - uMap.xy) * uMap.z;
   vec2 e = smoothstep(0.5, 0.42, abs(q));
   vec4 m = texture2D(tMap, q + 0.5);
-  return max(smoothstep(0.03, 0.42, m.r), p.y < uLowY ? 0.8 * smoothstep(0.03, 0.5, m.a) : 0.0) * e.x * e.y;
+  return max(smoothstep(uRim.x, uRim.y, m.r), p.y < uLowY ? 0.8 * smoothstep(0.03, 0.5, m.a) : 0.0) * e.x * e.y;
 }
 `;
   // What the cloud pass and the small clouds both need: how deep inside a cloud a point is, 0..1, before the billows are cut out.
@@ -75,8 +76,9 @@ float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cl
   return smoothstep(0.03, 0.42, texture2D(tMap, q + 0.5).r) * e.x * e.y;
 }
 `;
-  const uFree = { value: null };
-  X.clouds = { U, SHADE_GLSL, HIDE_GLSL, uFree, BEAMS, CELL: (2 * HALF) / FREE };
+  const uFree = { value: null },
+    uFlow = { value: new THREE.Vector3() }; // Max: how far the noise has moved with the wind, m (clouds-max.js)
+  X.clouds = { U, uFlow, SHADE_GLSL, HIDE_GLSL, uFree, BEAMS, CELL: (2 * HALF) / FREE };
 
   /* ---------- The map of puffs ---------- */
   const at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage), // x, z, radius, strength
@@ -89,15 +91,29 @@ float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cl
   const stamps = new THREE.Mesh(
     geo,
     new THREE.ShaderMaterial({
-      uniforms: { uMap: U.uMap },
-      vertexShader: `attribute vec4 at; attribute float tall; uniform vec4 uMap; varying vec3 vP;
-void main() { vP = vec3(position.xy, at.z); vP.z = at.w; gl_Position = vec4((at.xy - uMap.xy + position.xy * at.z) * uMap.z * 2.0, 0.0, 1.0); vR = tall; }`.replace(
-        'varying vec3 vP;',
-        'varying vec3 vP; varying float vR;'
-      ),
+      uniforms: { uMap: U.uMap, uFlow, tGround: { value: null } },
+      vertexShader: `attribute vec4 at; attribute float tall; uniform vec4 uMap; varying vec3 vP; varying float vR;
+#ifdef MAX
+  varying vec2 vW;
+#endif
+void main() { vec2 to = position.xy;
+#ifdef MAX
+  to *= 1.25; vW = at.xy + to * at.z; // (room for the bent outline)
+#endif
+  vP = vec3(to, at.w); vR = tall; gl_Position = vec4((at.xy - uMap.xy + to * at.z) * uMap.z * 2.0, 0.0, 1.0); }`,
+      /* On Max a puff is no round disc: noise bends its outline and raises and lowers its top, so that clouds and their shadows get lobes,
+         bays and several heads. The noise goes with the wind, as the clouds do. */
       fragmentShader: `varying vec3 vP; varying float vR;
-void main() { float d = 1.0 - dot(vP.xy, vP.xy); if (d <= 0.0) discard;
-  gl_FragColor = vec4(d * vP.z, sqrt(d) * vR * 0.001 * (0.35 + 0.65 * vP.z), 0.0, 0.0); }`,
+#ifdef MAX
+  varying vec2 vW; uniform sampler2D tGround; uniform vec3 uFlow;
+#endif
+void main() { vec2 p = vP.xy; float top = vR;
+#ifdef MAX
+  vec2 w = vW + uFlow.xz; p += (vec2(texture2D(tGround, w / 1900.0).a, texture2D(tGround, w.yx / 1900.0 + 0.37).a) - 0.5) * 0.62;
+  top *= 0.55 + 0.7 * smoothstep(0.3, 0.72, texture2D(tGround, w / 1450.0 + 0.61, 1.5).a); // (smooth: heads are round)
+#endif
+  float d = 1.0 - dot(p, p); if (d <= 0.0) discard;
+  gl_FragColor = vec4(d * vP.z, sqrt(d) * top * 0.001 * (0.35 + 0.65 * vP.z), 0.0, 0.0); }`,
       blending: THREE.CustomBlending,
       blendEquation: THREE.MaxEquation,
       blendSrc: THREE.OneFactor,
@@ -151,7 +167,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
       const own = hash(i * 13 + 5, s.mesh.id * 3 + 1),
         k = street ? hash(((i / 3) | 0) * 17 + 1, s.mesh.id) : who, // (a street is many clouds: three puffs each)
         off = street ? 0.4 : Math.min(1, Math.hypot(s.at[i * 4] - c.x, s.at[i * 4 + 2] - c.z) / 260);
-      h[i] = lerp(1.0, 2.0, k * k * k) * lerp(1.1, 0.8, off) * lerp(0.55, 1.5, own);
+      h[i] = lerp(1.0, 1.9, k * k * k) * lerp(1.15, 0.75, off) * lerp(0.6, 1.3, own);
     }
     heights.set(s.mesh, h);
     return h;
@@ -193,7 +209,8 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     r.setClearColor(0, 0);
     r.setRenderTarget(map);
     r.clear(true, false, false);
-    waves.uniforms.tGround.value = X.tex.ground;
+    waves.uniforms.tGround.value = stamps.material.uniforms.tGround.value = X.tex.ground;
+    if (X.max) X.clouds.wind();
     X.draw(waves, map);
     if (n) {
       const auto = r.autoClear;
@@ -355,6 +372,12 @@ void main() {
         freeZ.uniforms.tFree.value = free[0].texture;
         uFree.value = free[1].texture;
       }
+      const m = stamps.material;
+      if (!!m.defines.MAX !== X.max) {
+        m.defines = X.max ? { MAX: 1 } : {};
+        m.needsUpdate = true;
+      }
+      U.uRim.value.set(...(X.max ? [0.17, 0.34] : [0.03, 0.42])); // (the sun is half a degree wide: 1,500 m down a shadow's edge is still sharp)
       E.showPuffs(false);
     },
     frame: drawMap
