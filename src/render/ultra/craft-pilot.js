@@ -7,7 +7,9 @@
      - upright, the pilot stands close behind the uprights with the hands on them at chest height, and the feet are where the game puts its shoes
    A pilot's own frame P: the middle between the shoulder joints; -z to the head, +z to the feet, +y the back, x to the right.
 
-   To change: BODY (lengths), the tables of rings (z, half width, half height toward the back, toward the belly, middle), HAND, HOLD (poses).
+   The suit's folds are real shape: each is a crest from one place to another (pleat, foldsOf), so an elbow has its own and no two are alike.
+
+   To change: BODY (lengths), the tables of rings (z, half width, half height toward the back, toward the belly, middle), HAND, HOLD (poses), `folds` in sleeve() and leg() (m).
    Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, render/glider-model.js, base-tube.js, util/util.js, THREE.
    Used by: render/ultra/craft.js.
 */

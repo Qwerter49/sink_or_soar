@@ -7,9 +7,12 @@
    The light, all worked out in the craft's own frame:
      sun      shut out by the sail (its outline, by formula, for every craft) and, on your own glider, by the pilot and the frame: a small
               shadow picture of their own (SHADE.px over SHADE.reach metres: 3 mm sharp; the world's shadow picture has 6 cm pixels)
-     sky      less of it under the sail, whose glowing underside lights the pilot instead
+     sky      from all round: the picture below, smeared, looked up along the surface's own direction, so that every side of an arm or a helmet has its
+              own light (blue from above, pale from the horizon, green from the woods). Under the sail its glowing underside takes the sky's place
      mirrored a small picture of the world all round (the sky's own colours, clouds, hazy hills, woods and fields below), drawn every
               ENV.every s, sharp for a visor and smeared for matt things; and the sail above, in its own colours
+
+   From a chase camera thin tubes and straps are drawn a little thicker (THIN), or they would break up into dashes.
 
    To change: SLOTS (colours, 0xrrggbb; rough 0 mirror .. 1 matt; metal; coat: clear lacquer on top), SHADE, ENV.
    Uses: render/ultra/core.js, textures.js, render/cloud-shade.js, THREE.
@@ -21,7 +24,7 @@
     E = SW.engine,
     lin = SW.util.lin,
     BONES = 32;
-  const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15], far: 7, skip: 3 }, // m: the box round the frame and the pilot, and its middle; from far m on it is drawn every skip-th frame only
+  const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15], far: 7, none: 80, skip: [2, 3] }, // m: the box round the frame and the pilot, and its middle; it is drawn every 2nd frame, from far m on every 3rd, from none m on no more
     ENV = { w: 512, h: 256, every: 1.5 };
   /* kind: 0 plain, 1 flying suit, 2 webbing, 3 carbon, 4 harness (its picture), 5 glove leather, 6 helmet paint, 7 visor, 8 grip tape,
      9 brushed metal, 10 screen, 11 soft cloth, 12 a glove. as: the scheme colour it takes. */
@@ -208,7 +211,7 @@ void swGear(inout vec3 c) {
     vec4 g = texture2D(tCloth, flat_ * 9.0), w = texture2D(tCloth, flat_ * 4.0 + 0.3) * sure; float k = smoothstep(0.0009, 0.0003, px) * sure;
     swH = g.a * 0.00022 * k + w.r * 0.0007; c *= 0.82 + 0.25 * mix(0.7, g.a, k) + 0.25 * (w.r - 0.5); swRough = made.x + 0.1 * (0.6 - g.a) * k; swSheen = 0.2;
     if (slot == ${slot.glove}) { // the cuff: a bound edge with two rows of stitches, ribs where it bends
-      float flex = smoothstep(0.044, 0.047, uv.y) * smoothstep(0.069, 0.066, uv.y) * smoothstep(0.0024, 0.0010, f.y), rib = 0.5 + 0.5 * cos((uv.y - 0.0565) * 6.2832 / 0.0062), edge = smoothstep(0.0835, 0.0845, uv.y), s = max(swStitch(vec2(uv.x, uv.y - 0.0795), f), swStitch(vec2(uv.x, uv.y - 0.0735), f));
+      float flex = smoothstep(0.044, 0.047, uv.y) * smoothstep(0.069, 0.066, uv.y) * smoothstep(0.0015, 0.0007, f.y), rib = 0.5 + 0.5 * cos((uv.y - 0.0565) * 6.2832 / 0.0062), edge = smoothstep(0.0835, 0.0845, uv.y), s = max(swStitch(vec2(uv.x, uv.y - 0.0795), f), swStitch(vec2(uv.x, uv.y - 0.0735), f));
       swH += flex * rib * 0.0013 + edge * 0.0009 + s * 0.0002; c *= mix(1.0, 0.7 + 0.45 * rib, flex); c = mix(c, vec3(0.055, 0.057, 0.062), edge); c = mix(c, vec3(0.30), s * 0.6); }
   } else if (kind == 12) { // a glove. uv.x: m across the hand, to the little finger; uv.y: 0 the knuckles, -1 -2 the joints, -3 the tips, +1 the wrist
     vec3 nr = normalize(vRestN); float y = uv.y, back = smoothstep(0.1, 0.45, dot(nr.yz, normalize(mix(normalize(vRest.yz + 1e-5), vec2(0.76, -0.65), smoothstep(-0.1, 0.25, y))))), fx = max(f.x, 1e-5);
@@ -506,8 +509,8 @@ void main() { ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * (swB * 
     frame(root) {
       drawAround(X.SHARED.uTime.value);
       THIN.value = (0.9 * Math.tan((E.camera.fov * Math.PI) / 360)) / Math.max(1, X.targets() ? X.targets().h : 1080);
-      const away = _v.setFromMatrixPosition(E.camera.matrixWorld).distanceTo(root.position) > SHADE.far;
-      if (!shade.target || !away || ++shade.n % SHADE.skip === 0) drawShade(root);
+      const away = _v.setFromMatrixPosition(E.camera.matrixWorld).distanceTo(root.position);
+      if (!shade.target || (away < SHADE.none && ++shade.n % SHADE.skip[away > SHADE.far ? 1 : 0] === 0)) drawShade(root);
     },
     // Max is off: give the large pictures back.
     free() {

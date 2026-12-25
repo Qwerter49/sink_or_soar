@@ -145,7 +145,7 @@ void swCloth(inout vec3 c) {
   if (film > 0.5 && mylar < 0.5) { const float P = 0.0095; vec2 g1 = vec2(m.x * 0.8 + m.y * 0.6, m.x * 0.8 - m.y * 0.6), fg = f.x * 0.8 + vec2(f.y * 0.6);
     net = max(swStripe((fract(g1.x / P) - 0.5) * P, 0.0004, fg.x), swStripe((fract(g1.y / P) - 0.5) * P, 0.0004, fg.y)); net = max(net, 0.8 * swStripe((fract(m.x / (P * 1.25)) - 0.5) * P * 1.25, 0.0004, f.x)); }
   else swH += weave * 0.00010 * close * (1.0 - mylar);
-  float worn = texture2D(tCloth, m * 0.31 + 0.6).g, lot = fract(sin(floor(s * ${RIBS}.0) * 12.9898 + step(0.0, dBack) * 7.0 + sign(u)) * 43758.5); // no two panels came off the same roll, and no sail is new
+  float worn = fine.g, lot = fract(sin(floor(s * ${RIBS}.0) * 12.9898 + step(0.0, dBack) * 7.0 + sign(u)) * 43758.5); // no two panels came off the same roll, and no sail is new
   c *= (0.94 + 0.05 * broad.g + 0.05 * (weave - 0.5) * close * (1.0 - film)) * (0.95 + 0.06 * worn) * (0.97 + 0.04 * lot); c = mix(c, c * 0.80, max(pocket, max(seam, hem)) * 0.7);
   swH += 0.012 * (0.5 - 0.5 * cos(s * ${RIBS}.0 * 6.2832)) * smoothstep(0.02, 0.3, cc) * (1.0 - 0.5 * s); // the cloth stands up between the battens
   c = mix(c, c * 0.9 + 0.015, net * 0.5); c = mix(c, mix(vec3(0.62), vec3(0.06), step(0.35, dot(c, vec3(0.3, 0.6, 0.1)))), sew * 0.55);
