@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), '../..')),
   SKIP = ['.git', 'node_modules', 'level-editor'],
-  SIGNS = /SOS_EDITOR|editorNeeds|editor\/(editor|pre|needs|own-saves)\.js/,
+  SIGNS = /SOS_EDITOR|editorNeeds|editor\/(editor|pre|needs|own-saves|no-ultra)\.js/,
   bad = [];
 (function walk(dir) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

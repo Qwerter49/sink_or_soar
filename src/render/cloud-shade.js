@@ -30,12 +30,21 @@ float csShade(vec2 p) {
   function patch(sh) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'varying vec3 vCSPos;\n' + sh.vertexShader.replace('#include <project_vertex>', VERT);
+    const ultra = SW.ultra && SW.ultra.clouds; // Ultra: the shadows of the volumetric clouds, on the ground before the haze (render/ultra/clouds.js)
+    if (ultra) {
+      Object.assign(sh.uniforms, ultra.U);
+      sh.fragmentShader = sh.fragmentShader.replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + ultra.SHADE_GLSL);
+    }
     // after the fog: haze would otherwise wash a shadow out a few hundred metres away, and from the air you see them for miles
     sh.fragmentShader =
       PARS +
       sh.fragmentShader.replace(
         '#include <fog_fragment>',
-        '#include <fog_fragment>\n  gl_FragColor.rgb *= 1.0 - uCSk * csShade(vCSPos.xz);'
+        ultra
+          ? `if (uAir.x > 0.5) gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.36, 0.46), swShade(vCSPos));
+#include <fog_fragment>
+  if (uAir.x < 0.5) gl_FragColor.rgb *= 1.0 - uCSk * csShade(vCSPos.xz);`
+          : '#include <fog_fragment>\n  gl_FragColor.rgb *= 1.0 - uCSk * csShade(vCSPos.xz);'
       );
   }
   const base = THREE.Material.prototype.onBeforeCompile;

@@ -14,6 +14,8 @@ There is nothing to build. The page reads the game's own `index.html` each time 
 build that is checked out. After a pull, reload the page.
 
 - Your work is kept in the browser, for each site. Use File to export it, and to open it again somewhere else.
+- The editor uses High graphics, never Ultra: Ultra plants its own trees and grass once, when a site loads, so it would not follow your changes.
+  A game with your edits in it has Ultra as usual.
 - Test flights do not touch the game's saves or best scores in that browser.
 
 ## How it stays in step with the game

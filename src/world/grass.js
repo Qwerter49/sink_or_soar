@@ -1,5 +1,5 @@
 /* Grass tufts. A field of crossed-blade tufts that follows the camera across green
-   ground, shown only on High quality and only when you are low enough to see it. Not solid.
+   ground, shown only on High quality (Ultra grows its own: render/ultra/ground.js) and only when you are low enough to see it. Not solid.
    Uses: modes/xc.js, world/birds.js, world/canopy.js, util/util.js, world/engine-world.js, render/gfx.js,
      THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js.
@@ -114,7 +114,7 @@
     }
     api.onUpdate(() => {
       const cam = E.camera.position;
-      const show = SW.gfx && SW.gfx.quality === 'high' && cam.y - E.groundAt(cam.x, cam.z) < SHOW_AGL;
+      const show = SW.gfx && SW.gfx.quality === 'high' && !(SW.ultra && SW.ultra.on) && cam.y - E.groundAt(cam.x, cam.z) < SHOW_AGL;
       mesh.visible = !!show;
       if (show && Math.hypot(cam.x - cx, cam.z - cz) > 14) rebuild(cam.x, cam.z);
     });

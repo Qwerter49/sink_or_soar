@@ -1,15 +1,15 @@
 # Clouds
 
-How the clouds work, what each graphics level draws, what it costs, and which numbers to change. Added with DEV Build 487 (SOS-193).
+How the clouds work, what each graphics level draws, what it costs, and which numbers to change. Added with DEV Build 487 (SOS-193); Ultra with Build 488.
 
 ## In short
 
-| | PC High | Phones and PC Low |
-| --- | --- | --- |
-| Cumulus on the thermals | close-up look within about 2 km, the simple look beyond | the simple look, as before |
-| Wisps at cloud base | many, up to 2.4 km away | a few, up to 1.7 km |
-| Low cloud at Lookout | tiny cumulus, shreds on the slopes, thin fog in the valley | a few tiny cumulus and shreds |
-| Inside a cloud | the view goes white with distance | the simple puffs, as before |
+| | PC Ultra | PC High | Phones and PC Low |
+| --- | --- | --- | --- |
+| Cumulus on the thermals | volumetric at every distance (`src/render/ultra/clouds.js`) | close-up look within about 2 km, the simple look beyond | the simple look, as before |
+| Wisps at cloud base | as PC High | many, up to 2.4 km away | a few, up to 1.7 km |
+| Low cloud at Lookout | as PC High | tiny cumulus, shreds on the slopes, thin fog in the valley | a few tiny cumulus and shreds |
+| Inside a cloud | the volumetric cloud itself closes in | the view goes white with distance | the simple puffs, as before |
 
 **Only cumulus at cloud base mean lift.** The wisps, the low cumulus and the fog are there to be looked at: no lift, no bumps, no shadow on the ground, and the other pilots and the birds do not see them. How to tell them apart in the air: lift is under the big clouds with a flat base at 6,000 ft and a shadow (PC). Torn shreds, and anything lower, mean nothing.
 
@@ -22,6 +22,8 @@ How the clouds work, what each graphics level draws, what it costs, and which nu
 5. **How it is drawn** (`src/render/cloud-puffs.js`). One mesh with up to 2,600 billboards, sorted from far to near, in one draw. Each has a shape (a round billow or a torn wisp), fibres that tear its edge, and its own sunlight.
 
 Close to the camera (1.7 to 2.4 km) the distant look of a puff fades out as the close-up one fades in, so a cloud never changes at once.
+
+**On Ultra** the volumetric clouds take the place of parts 2, 3 and the close-up cumulus, and no white-out is needed. The small clouds are drawn after them, by `post.js`, into the same bright picture: with Ultra's haze, darker in the shadow of a cumulus, softened where they meet the ground, and hidden behind a volumetric cloud that stands in front (`HIDE_GLSL` in `src/render/ultra/clouds.js`).
 
 ## What it is modelled on
 
@@ -61,11 +63,13 @@ A graphics chip pays for clouds by the layer: every puff that covers a pixel is 
 
 (The PC and phone columns are different days, so compare each with its own old look.) A layer of the close-up look also reads the graphics memory two or three times instead of once. So at cloud base PC High does several times the cloud work it did, and phones do about the same as before. Working out what to draw takes about 0.3 to 0.9 ms a frame on the computer the tests ran on, and making the textures about 0.4 s there, once, while the site loads (0.1 s for the light version).
 
+On Ultra (GTX 980 Ti, 1600 x 900, low cloud on lots, 800 to 900 puffs) the small clouds add up to about 1.6 ms to a frame, up to 0.5 of it on the graphics card.
+
 **Not measured: frame rates.** Those need real devices ([PERFORMANCE.md](PERFORMANCE.md)). To protect slow computers, the full version thins itself out: after 2.5 s under 28 frames a second with a lot of cloud in view it drops to 60% of the detail, then 36%, down to 20%, and stays there for that visit (`guard` in `cloud-detail.js`).
 
 ## Looking at it
 
-- **DEV > CLOUDS** switches at once, also in the air: AUTO, OLD LOOK, LIGHT or FULL, and the low cloud BY THE DAY, NO LOW CLOUD, SOME or LOTS. With the FPS meter on, that shows what each costs on a device; FULL also works on a phone. The slow-computer guard is off while a look is picked by hand.
+- **DEV > CLOUDS** switches at once, also in the air: AUTO, OLD LOOK, LIGHT or FULL, and the low cloud BY THE DAY, NO LOW CLOUD, SOME or LOTS. With the FPS meter on, that shows what each costs on a device; FULL also works on a phone. On Ultra, FULL is what players get, and OLD LOOK and LIGHT change only the small clouds. The slow-computer guard is off while a look is picked by hand.
 - **DEV > CLOUD BASE OVER LAUNCH** starts a flight 100 ft under the clouds.
 - `tests/playtest/clouds.cjs` takes pictures from launch, over the valley, at base and in a cloud, and prints the layers.
 
@@ -79,12 +83,13 @@ A graphics chip pays for clouds by the layer: every puff that covers a pixel is 
 | Fuller or cheaper cumulus | `LAYERS` (6.5; 4 to 9 is sensible) and `KIDS` | `cloud-detail.js` |
 | The close-up look from farther away | `near` in `LEVELS.full`; the cost grows with it | `cloud-detail.js` |
 | Colours | `LIT`, `SHADE`, `BLUSH` | `cloud-puffs.js` |
+| Colours on Ultra | `ULTRA` | `cloud-puffs.js` |
 | Softer or more torn edges | the `0.62` in the line that takes `fluff` off `thick` | `cloud-puffs.js` |
 | How far you see in a cloud | `WHITE.fog` (0.017 is about 90 m) | `cloud-detail.js` |
 
 ## Next, for high-end PCs
 
-The planned Ultra setting (SOS-48) can build on this. In the order that should show most for the work:
+Ultra (Build 488) does all three for the cumulus. For the small clouds, and on PC High, they are still open:
 
 1. Shadows of the near clouds on each other, and sunbeams through the gaps.
 2. Real volumes: walking through the cloud along each line of sight (ray marching), at half resolution. It is the look of modern flight simulators, and costs too much for PC High; it needs WebGL 2 and a strong graphics card.

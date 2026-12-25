@@ -37,7 +37,7 @@
     renderer = r;
     const most = r.capabilities.getMaxAnisotropy();
     for (const t of waitingTextures.splice(0)) t.anisotropy = most;
-    if (SW.gfx) SW.gfx.setQuality(SW.gfx.quality); // the picked quality's resolution, which waited for the renderer
+    if (SW.gfx) SW.gfx.setQuality(SW.gfx.picked || SW.gfx.quality); // the picked quality's resolution, which waited for the renderer
   }
   /* The sharpest filtering this graphics chip has, for textures seen at a slant (ground, signs). The chip's limit is known only once there is
      a renderer, so textures made before that wait in a list. */
@@ -519,10 +519,17 @@
      sprite material's opacity and colour are copied every frame, so the worlds' code is unchanged). Run on load and twice a second (worlds
      rebuild some clouds every flight).
      Close to the camera src/world/cloud-detail.js can draw these clouds in more detail. It finds them in E.puffSets and sets E.puffNear: a
-     puff nearer than x m is not drawn here, and it comes in between x and y m. (-2, -1) = every puff is drawn here. */
+     puff nearer than x m is not drawn here, and it comes in between x and y m. (-2, -1) = every puff is drawn here.
+     Ultra draws them as volumetric clouds instead (render/ultra/clouds.js), and hides all of these with showPuffs(false). */
   const puffMats = new Map(),
-    puffSets = [], // every merged mesh: { mesh, mat: the world's sprite material }
+    // every merged cloud: { mesh, grp: the world's group it is in, mat: the world's sprite material, at: x, y, z, radius of each puff }
+    puffSets = [],
     puffNear = { value: new THREE.Vector2(-2, -1) };
+  let puffsShown = true;
+  function showPuffs(on) {
+    puffsShown = on;
+    for (const pm of puffMats.values()) pm.visible = on;
+  }
   function puffMaterial(sm) {
     let pm = puffMats.get(sm);
     if (pm) return pm;
@@ -551,6 +558,7 @@
         sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  diffuseColor.a *= vPuffK;');
     };
     pm.customProgramCacheKey = () => 'gh-puff2';
+    pm.visible = puffsShown;
     sm.addEventListener('dispose', () => {
       pm.dispose();
       puffMats.delete(sm);
@@ -559,6 +567,7 @@
     return pm;
   }
   function mergePuffs(root) {
+    for (let i = puffSets.length - 1; i >= 0; i--) if (!puffSets[i].grp.parent) puffSets.splice(i, 1);
     const sets = [];
     root.traverse(o => {
       if (!o.children.length || o.isScene) return;
@@ -618,7 +627,12 @@
       };
       for (const s of list) grp.remove(s);
       grp.add(mesh);
-      puffSets.push({ mesh, mat: sm });
+      puffSets.push({
+        mesh,
+        grp,
+        mat: sm,
+        at: Float32Array.from(list.flatMap(s => [s.position.x, s.position.y, s.position.z, s.scale.x / 2]))
+      });
     }
   }
   let puffT = 0;
@@ -774,6 +788,15 @@
     lodZ = 1e9;
   const LOD_NEAR = 420,
     SHADOW_NEAR = 300;
+  /* Ultra draws trees of its own in the same places (render/ultra/forest.js): hideTrees(true) hides these, treeList() is where they all stand:
+     { x, y, z, s, s2: width and height scales, rot, col }. */
+  let treesHidden = false,
+    farTreeList = [];
+  function hideTrees(on) {
+    treesHidden = on;
+    lodX = lodZ = 1e9;
+    if (on) for (const t of treeTiles) t.im.visible = false;
+  }
   function updateTreeLod() {
     const cx = camera.position.x,
       cz = camera.position.z;
@@ -784,7 +807,7 @@
       const d = Math.hypot(t.cx - cx, t.cz - cz) - t.rad;
       t.im.geometry = t.lo && d > LOD_NEAR ? t.lo : t.hi;
       t.im.castShadow = t.cast && d < SHADOW_NEAR;
-      t.im.visible = !(E.treeFar && d > E.treeFar); // phones draw trees only near you (the far forest is the terrain's canopy colour)
+      t.im.visible = !treesHidden && !(E.treeFar && d > E.treeFar); // phones draw trees only near you (the far forest is the terrain's canopy colour)
     }
   }
   function tileGeo(geo, rad) {
@@ -893,6 +916,7 @@
       const s = (0.8 + rand() * 0.8) * (world.treeScale || 1);
       far.push({ x, y: y - 1, z, s, s2: s, rot: 0, col: treeCol(x, y, z) });
     }
+    farTreeList = SW.FEAT.farTrees ? far : [];
     if (SW.FEAT.farTrees) instancedTiles(far, farGeo, mat, 1500, false); // the phone build draws no far trees (the terrain's forest colour shows from afar)
   }
 
@@ -988,7 +1012,7 @@
         if (cv > 0.3) c.multiplyScalar(lerp(1, world.canopyFarK || 0.62, U.smooth(0.3, 0.62, cv)));
         return c;
       },
-      material: () => (hi && SW.gfx.quality === 'high' ? hi : lo)
+      material: far => (SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial(far) : hi && SW.gfx.quality === 'high' ? hi : lo)
     });
     E.tiles = tiles;
     buildGates(world.gates());
@@ -1008,6 +1032,7 @@
     plantTrees();
     E.world = world;
     E.gates = gates;
+    if (SW.ultra) SW.ultra.world();
   }
   function setMode(m) {
     mode = m;
@@ -1057,6 +1082,11 @@
     scene,
     camera,
     sun,
+    hemi,
+    showPuffs,
+    hideTrees,
+    // (without the trees that site edits took away, and the ones they draw themselves: those have no colour here)
+    treeList: () => trees.filter(t => t.col && t.y > -1e6).concat(farTreeList),
     SUN_DIR,
     skyObj,
     gradSky,
@@ -1124,6 +1154,7 @@
   }
   // A live getter (Object.assign would copy only its value at startup).
   Object.defineProperty(E, 'mode', { get: () => mode });
+  Object.defineProperty(E, 'worldGroup', { get: () => worldGroup });
   // Colour of the nearest near-terrain vertex (linear RGB, shading included), or null outside it.
   E.nearColor = (x, z, out) => {
     const G = NEAR;
@@ -1170,7 +1201,11 @@
       trees.length = n;
     },
     cables: cableSegs,
-    shadeGround
+    shadeGround,
+    // The site is changed and ready: Ultra, which made its own trees and grass when the site was built, makes them again.
+    redress() {
+      if (SW.ultra) SW.ultra.world();
+    }
   });
   // Swap the race's gates for another list, or stand the same ones on changed ground (defs: as world.gates() returns them).
   E.setGates = defs => {

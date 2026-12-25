@@ -87,7 +87,9 @@
       autumn = U.lin(0x6d7838),
       pine = U.lin(0x2f4a2e),
       cc = world.canopyCol;
-    const mat = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: crownTex }));
+    const plain = SW.cloudShade.add(new THREE.MeshLambertMaterial({ vertexColors: true, map: crownTex })),
+      ultra = () => (SW.ultra && SW.ultra.on ? SW.ultra.canopyMaterial() : null); // Ultra: treetops with real relief, and no shadow of the sheet
+    //   itself, because single treetops stand on it near you (render/ultra/forest.js)
     /* A tile is built as a generator that yields after every row, because a near tile
        (100 x 100 cells, every point a ground + forest lookup) takes 10-18 ms on a desktop and several times that on a phone.
        update() runs builds for a couple of ms a frame and the tile shows when it is done (the coarser level stays up meanwhile). */
@@ -185,14 +187,15 @@
     function show(S, lod) {
       const g = lod ? S[lod] : null;
       if (g && !S.mesh) {
-        S.mesh = new THREE.Mesh(g, mat);
+        S.mesh = new THREE.Mesh(g, ultra() || plain);
+        S.mesh.renderOrder = ultra() ? -2 : 0; // (Ultra: after the trees, before the ground)
         S.mesh.userData.sys = true; // (the level editor leaves it alone: E.siteParts in engine-world.js)
         api.add(S.mesh, false, true);
       }
       if (S.mesh) {
         if (g) {
           S.mesh.geometry = g;
-          S.mesh.castShadow = lod === 'near';
+          S.mesh.castShadow = lod === 'near' && !ultra();
         }
         S.mesh.visible = !!g;
       }
@@ -249,12 +252,21 @@
         }
       }
     }
+    // The graphics level changed: dress every tile for it.
+    SW.canopyStyle = () => {
+      for (const S of subs)
+        if (S.mesh) {
+          S.mesh.material = ultra() || plain;
+          S.mesh.renderOrder = ultra() ? -2 : 0;
+          S.mesh.castShadow = S.lod === 'near' && !ultra();
+        }
+    };
     update(true);
     api.onUpdate(() => update(false));
-    // For the level editor: the woods' material (to hide them) and building the canopy again over changed ground or forest.
+    // For the level editor: the woods' material below Ultra (to hide them) and building the canopy again over changed ground or forest.
     // rects: [x0, z0, x1, z1] areas, m.
     SW.canopy = {
-      mat,
+      mat: plain,
       redo(rects) {
         for (const S of subs) {
           if (!rects.some(r => r[0] <= S.x0 + SUB && r[2] >= S.x0 && r[1] <= S.z0 + SUB && r[3] >= S.z0)) continue;

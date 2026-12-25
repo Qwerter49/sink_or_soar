@@ -19,6 +19,7 @@ SW.editorNeeds = {
     'E.siteParts().addTree',
     'E.siteParts().cutTrees',
     'E.siteParts().hashBoxes',
+    'E.siteParts().redress',
     'E.siteParts().ground.geometry',
     'E.siteParts().treeTiles[0].list',
     'SW.canopy.redo',

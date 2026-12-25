@@ -1556,6 +1556,7 @@
     const R = S.allRects();
     if (R.length) S.refresh(R);
     else S.itemsChanged();
+    P.parts.redress();
   };
   for (const k in S.data) raceMenu(k, S.data[k]);
   if (Object.values(S.data).some(d => d && d.items && d.items.some(i => i.t === 'tp'))) listTask();

@@ -2,7 +2,12 @@
    frame, so that they blend correctly over one another. What to draw and where is decided in src/world/cloud-detail.js; how the whole cloud
    system fits together is in docs/CLOUDS.md.
    Uses: util/util.js, world/engine-world.js, THREE (three.js r128, loaded from index.html).
+     On Ultra also render/ultra/core.js (the air), clouds.js (HIDE_GLSL) and post.js (SW.ultra.small).
    Used by: world/cloud-detail.js.
+
+   On Ultra (the shader's ULTRA) the puffs are drawn after the volumetric clouds, straight into the bright picture: they compare their distance
+   with the scene's themselves, which also softens where they meet a slope or a tree, take the haze of Ultra's air, and hide behind the
+   volumetric clouds.
 
    How a puff gets its look:
    - Its shape comes from one of 8 tiles in a texture made here in code: 4 round billows (cumulus, fog) and 4 torn, stringy ones (wisps).
@@ -24,7 +29,8 @@
   // Colours in linear light, before tone mapping (1.3 is the flat white of the distant clouds).
   const LIT = [3.4, 3.35, 3.28], // the sunlit side: a warm white
     SHADE = [0.36, 0.47, 0.68], // the underside: a soft blue grey
-    BLUSH = [0.08, 0.0, 0.03]; // added where light turns to shade: a hint of pink
+    BLUSH = [0.08, 0.0, 0.03], // added where light turns to shade: a hint of pink
+    ULTRA = { LIT: [2.3, 2.25, 2.16], SHADE: [0.62, 0.74, 0.92] }; // the same two on Ultra, to match its volumetric clouds
 
   /* ---------- Textures ---------- */
   // Smooth noise that repeats every p cells, 0..1; salt picks another pattern.
@@ -155,6 +161,10 @@ attribute vec4 iLook;   // opacity, sunlight 0..1, height of the cloud's flat ba
 attribute vec4 iGround; // ground height under the centre (m; under -1000: far below), its slope along x and z, haze 0..1
 uniform vec3 uSun; uniform vec3 uFog; // uFog: density, and the distances (m) between which the finest fibres fade out
 varying vec2 vP; varying vec2 vTile; varying vec4 vLook; varying vec3 vWorld; varying vec4 vGround; varying vec3 vSun; varying vec3 vFar;
+#ifdef ULTRA
+  varying float vZ; // distance along the view (m)
+  //HIDE
+#endif
 #include <common>
 #include <logdepthbuf_pars_vertex>
 void main() {
@@ -184,16 +194,29 @@ void main() {
   vFar = vec3(1.0 - smoothstep(uFog.y, uFog.z, dist), 1.0 - exp(-hazy * hazy), iPos.w);
   vec4 mvPosition = viewMatrix * vec4(vWorld, 1.0);
   gl_Position = projectionMatrix * mvPosition;
+  #ifdef ULTRA
+    vZ = -mvPosition.z;
+    vLook.x *= swClear(cameraPosition, mix(iPos.xyz, vWorld, 0.5));
+    vLook.y *= 1.0 - 0.7 * swUnder(iPos.xyz, uSun);
+  #endif
   #include <logdepthbuf_vertex>
 }`;
   const FRAG = `
 uniform sampler2D tShape; uniform sampler2D tFibre; uniform float uTime;
 uniform vec3 uLit; uniform vec3 uShade; uniform vec3 uBlush; uniform vec3 uHaze; uniform vec3 uSun;
 varying vec2 vP; varying vec2 vTile; varying vec4 vLook; varying vec3 vWorld; varying vec4 vGround; varying vec3 vSun; varying vec3 vFar;
+#ifdef ULTRA
+  uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx; varying float vZ;
+  //AIR
+#endif
 #include <common>
 #include <logdepthbuf_pars_fragment>
 void main() {
   if (max(abs(vP.x), abs(vP.y)) > 0.496) discard;
+  #ifdef ULTRA
+    float room = pow(uFar + 1.0, texture2D(tDepth, gl_FragCoord.xy * uPx).r) - 1.0 - vZ; // m to the solid thing behind
+    if (room <= 0.0) discard;
+  #endif
   vec2 p = vP;
   #ifdef FINE
     // The fibres lie over the puff at a size of their own and creep slowly, so the edge keeps changing. They also pull the shape itself about.
@@ -218,6 +241,10 @@ void main() {
   float a = smoothstep(0.02, vGround.z > 0.5 ? 0.95 : 0.6, thick) * vLook.x; // (wisps and fog stay thin)
   if (vLook.z > -1000.0) a *= smoothstep(-34.0, 26.0, vWorld.y - vLook.z + 40.0 * (thick - 0.5)); // the flat, slightly ragged base
   if (vGround.x > -1000.0) a *= smoothstep(-6.0, 26.0, vWorld.y - vGround.x); // no hard line where a puff meets the ground
+  #ifdef ULTRA
+    a *= smoothstep(0.0, 18.0, room);
+    a *= vGround.z > 0.5 ? 0.75 * smoothstep(0.0, 0.7, a) : smoothstep(0.0, 0.35, a); // softer: the bright picture shows thin edges more
+  #endif
   if (a < 0.004) discard;
   light = clamp(light, 0.0, 1.0);
   vec3 col = mix(uShade, uLit, light) + uBlush * 4.0 * light * (1.0 - light);
@@ -230,7 +257,13 @@ void main() {
   #include <logdepthbuf_fragment>
   #include <tonemapping_fragment>
   #include <encodings_fragment>
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, vFar.y * vGround.y); // (three.js r128 lays its haze over the finished colour too)
+  #ifdef ULTRA
+    vec3 way = vWorld - cameraPosition; float m = length(way); way /= m;
+    vec3 air = swTau(way, m);
+    gl_FragColor.rgb = gl_FragColor.rgb * exp(-air) + swScatter(air, way);
+  #else
+    gl_FragColor.rgb = mix(gl_FragColor.rgb, uHaze, vFar.y * vGround.y); // (three.js r128 lays its haze over the finished colour too)
+  #endif
 }`;
 
   /* ---------- The mesh ----------
@@ -268,6 +301,29 @@ void main() {
       depthWrite: false
     });
     const mesh = new THREE.Mesh(geo, mat);
+    // Ultra on or off: another shader, other colours, and a layer of its own that render/ultra/post.js draws last.
+    let ultra = false;
+    function setUltra(on) {
+      if (on === ultra) return;
+      ultra = on;
+      const G = SW.ultra;
+      if (on) {
+        const { uAir, uSunD, uSunC } = G.SHARED;
+        Object.assign(uniforms, { uAir, uSunD, uSunC }, G.clouds.U, G.small.uniforms);
+        mat.vertexShader = VERT.replace('//HIDE', () => G.clouds.HIDE_GLSL);
+        mat.fragmentShader = FRAG.replace('//AIR', () => G.GLSL);
+        mat.defines.ULTRA = 1;
+      } else {
+        mat.vertexShader = VERT;
+        mat.fragmentShader = FRAG;
+        delete mat.defines.ULTRA;
+      }
+      uniforms.uLit.value.set(...(on ? ULTRA.LIT : LIT));
+      uniforms.uShade.value.set(...(on ? ULTRA.SHADE : SHADE));
+      mat.depthTest = !on;
+      mat.needsUpdate = true;
+      mesh.layers.set(on ? G.small.layer : 0);
+    }
     mesh.frustumCulled = false;
     mesh.visible = false;
     mesh.name = 'near clouds';
@@ -304,6 +360,7 @@ void main() {
     }
     /* Sorts the puffs from far to near and hands them to the graphics chip. */
     function finish(camera, time, sun, haze, fog) {
+      setUltra(!!(SW.ultra && SW.ultra.on));
       mesh.visible = n > 0;
       geo.instanceCount = n;
       if (!n) return;

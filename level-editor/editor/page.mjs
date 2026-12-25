@@ -3,6 +3,7 @@
    It depends on two things in the game's page, found by the script's name whatever else changes around them:
      - src/world/world-files.js, the script that loads every world: the edit layer goes right after it
      - src/app/main-loop.js, the last game script: the editor goes right after it
+   The page also leaves out Ultra graphics (editor/no-ultra.js).
    Used by: level-editor/index.html, tools/build-editor.mjs. Test: npm run editor. */
 const HERE = 'level-editor/';
 const script = file => `<script src="${HERE}${file}"></script>`;
@@ -25,7 +26,7 @@ const tag = file => `<script[^>]*src="${file.replace(/\./g, '\\.')}"[^>]*></scri
 
 /* html: the game's index.html. base: where the game is, seen from the page that shows this ('' = the same folder). */
 export function editorPage(html, base = '') {
-  const first = (base ? `<base href="${base}">` : '') + script('editor/own-saves.js');
+  const first = (base ? `<base href="${base}">` : '') + script('editor/own-saves.js') + script('editor/no-ultra.js');
   html = after(html, '<head>', first, '<head>');
   html = after(html, tag('src/world/world-files.js'), '\n' + LAYER, 'world-files.js');
   html = after(html, tag('src/app/main-loop.js'), '\n' + EDITOR, 'main-loop.js');

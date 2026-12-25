@@ -1,0 +1,212 @@
+/* Graphics rig: the same views on every build, in a real browser, with the time each picture takes the graphics chip.
+   Node's software 3D (look.cjs) shows neither the PC's real picture nor its speed, so this runs inside the open game page.
+
+   Use: serve the repo, open http://localhost:8000/?gfx=full, wait for the menu, then in the browser's console:
+     await new Promise(r => document.head.append(Object.assign(document.createElement('script'), { src: 'tests/playtest/gfx-rig.js', onload: r })));
+     RIG.start();            // hides the menu, picks a fixed sun (day 182, 1 pm) and weather, and builds the site again
+     RIG.view('ridge');      // one of RIG.names
+     await RIG.time();       // { frame, gpu, cpu, calls, tris }: ms for a whole picture, of the graphics chip, and of the page's draw calls
+     await RIG.all();        // the times of every view
+   gpu is null where the browser has no timer (Firefox, Safari).
+   Uses: the game's globals (E, S, camera, glider, placeFlying, state). Used by: people, by hand. Not loaded by the game.
+*/
+'use strict';
+window.RIG = (() => {
+  let view = null,
+    timing = null;
+  const v = (x, y, z) => new THREE.Vector3(x, y, z);
+  const ground = (x, z, up) => v(x, E.groundAt(x, z) + up, z);
+  // Fly level at this point toward (dx, dz), then stop the clock there.
+  function hold(x, y, z, dx, dz) {
+    freshRun();
+    placeFlying(v(dx, 0, dz).normalize(), x, y, z);
+    S.pose = 1;
+    state = 'paused';
+  }
+  const start = () => E.world.start;
+  const lz = () => E.world.lz || findLandingSpot();
+  // Each view places the glider, then returns where the camera is and looks: { at, to, fov }.
+  const VIEWS = {
+    ramp() {
+      freshRun();
+      const s = start();
+      return { at: v(s.x + 15, S.pos.y + 3.5, s.z + 24), to: v(s.x - 3, S.pos.y - 2, s.z - 8), fov: 60 };
+    },
+    glider() {
+      const s = start();
+      hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
+      return { at: v(S.pos.x - 5.5, S.pos.y + 1.6, S.pos.z + 6), to: v(S.pos.x, S.pos.y - 0.7, S.pos.z), fov: 55 };
+    },
+    pilot() {
+      const s = start();
+      hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
+      return { at: v(S.pos.x + 1.9, S.pos.y - 1.1, S.pos.z + 1.7), to: v(S.pos.x + 0.35, S.pos.y - 1.55, S.pos.z), fov: 55 };
+    },
+    standing() {
+      freshRun();
+      const s = start();
+      return { at: v(s.x + 2.6, S.pos.y - 0.6, s.z - 3.2), to: v(s.x, S.pos.y - 1.2, s.z), fov: 55 };
+    },
+    under() {
+      const s = start();
+      hold(s.x + 60, E.gridH(s.x, s.z) + 45, s.z - 90, 1, -0.35);
+      return { at: v(S.pos.x + 4, S.pos.y - 3.2, S.pos.z - 4), to: v(S.pos.x, S.pos.y - 0.6, S.pos.z), fov: 60 };
+    },
+    ridge() {
+      const s = start();
+      hold(s.x + 200, E.gridH(s.x, s.z) + 60, s.z - 70, 1, -0.1);
+      return { at: v(S.pos.x - 13, S.pos.y + 3, S.pos.z + 1.3), to: v(S.pos.x + 10, S.pos.y, S.pos.z), fov: 65 };
+    },
+    canopy() {
+      const s = start();
+      hold(s.x + 260, E.gridH(s.x + 260, s.z - 200) + 32, s.z - 200, 0.8, -0.6);
+      return { at: v(S.pos.x - 9.5, S.pos.y + 3, S.pos.z + 7), to: v(S.pos.x + 8, S.pos.y - 2.5, S.pos.z - 6), fov: 65 };
+    },
+    high() {
+      const s = start();
+      hold(s.x, 1500, s.z - 900, -0.4, -1);
+      return { at: v(S.pos.x + 5, S.pos.y + 3.5, S.pos.z + 12), to: v(S.pos.x - 4, S.pos.y - 1, S.pos.z - 10), fov: 65 };
+    },
+    sun() {
+      const s = start();
+      hold(s.x, 1500, s.z - 900, E.SUN_DIR.x, E.SUN_DIR.z);
+      const a = Math.atan2(E.SUN_DIR.z, E.SUN_DIR.x);
+      return { at: v(S.pos.x - Math.cos(a) * 14, S.pos.y - 3, S.pos.z - Math.sin(a) * 14), to: v(S.pos.x, S.pos.y + 3, S.pos.z), fov: 75 };
+    },
+    lz() {
+      const q = lz();
+      hold(q.x + 60, E.groundAt(q.x + 60, q.z + 90) + 14, q.z + 90, -0.5, -1);
+      return { at: v(S.pos.x + 5, S.pos.y + 2, S.pos.z + 11), to: v(S.pos.x - 5, S.pos.y - 2, S.pos.z - 10), fov: 65 };
+    },
+    field() {
+      const q = lz();
+      hold(q.x + 70, E.groundAt(q.x + 70, q.z + 40) + 4.5, q.z + 40, -0.5, -1);
+      return { at: ground(S.pos.x + 6, S.pos.z + 9, 1.7), to: v(S.pos.x - 2, S.pos.y - 1.5, S.pos.z - 5), fov: 60 };
+    }
+  };
+  function start0(world = 'lookout') {
+    const seeded = SW.util.makeRand(20261224),
+      real = Math.random;
+    Math.random = () => 0.5; // (the sun: SW.siteAir.rollSun)
+    E.loadWorld(world);
+    Math.random = seeded; // the same flight every time
+    wind.t = 400;
+    mode = 'free';
+    E.setMode(mode);
+    resetRun();
+    Math.random = real;
+    document.head.append(
+      Object.assign(document.createElement('style'), {
+        textContent: 'body > *:not(canvas):not(#glare) { display: none !important }'
+      })
+    );
+    if (!RIG.hooked) {
+      const draw = SW.gfx.render,
+        gl = E.renderer.getContext(),
+        ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+      SW.gfx.render = () => {
+        if (view) {
+          camera.position.copy(view.at);
+          camera.up.set(0, 1, 0);
+          camera.lookAt(view.to);
+          camera.fov = view.fov;
+          camera.near = 0.3;
+          camera.updateProjectionMatrix();
+          skyObj.position.copy(camera.position);
+          E.gradSky.position.copy(camera.position);
+        }
+        const T = timing;
+        if (!T || !ext) return draw();
+        const q = gl.createQuery();
+        gl.beginQuery(ext.TIME_ELAPSED_EXT, q);
+        const t0 = performance.now();
+        draw();
+        T.cpu.push(performance.now() - t0);
+        gl.endQuery(ext.TIME_ELAPSED_EXT);
+        T.q.push(q);
+      };
+      RIG.hooked = true;
+    }
+  }
+  function look(name) {
+    view = VIEWS[name]();
+    RIG.now = name;
+    for (let i = 0; i < 240; i++) {
+      // let the streamed ground and forest round this place finish building
+      camera.position.copy(view.at);
+      E.update(0, 0.02);
+    }
+    return name;
+  }
+  /* Draws the view over and over without waiting for the screen, and waits for the chip after each picture. A browser window in the background
+     is held to a few frames a second, and the graphics card then slows itself down to save power, so timing ordinary frames says nothing. */
+  async function time(seconds = 1.5) {
+    const gl = E.renderer.getContext(),
+      px = new Uint8Array(4),
+      one = () => {
+        const t0 = performance.now();
+        SW.gfx.render();
+        const cpu = performance.now() - t0;
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); // (returns when the picture is done)
+        return [cpu, performance.now() - t0];
+      };
+    const cpu = [],
+      all = [],
+      q = [];
+    for (const [until, keep] of [
+      [seconds, false], // the card comes up to speed
+      [seconds, true]
+    ]) {
+      const t0 = performance.now();
+      while (performance.now() - t0 < until * 1000) {
+        timing = keep ? { q, cpu: [] } : null;
+        const [c, a] = one();
+        if (keep) {
+          cpu.push(c);
+          all.push(a);
+        }
+      }
+    }
+    timing = null;
+    await new Promise(r => setTimeout(r, 200));
+    const ms = q.filter(k => gl.getQueryParameter(k, gl.QUERY_RESULT_AVAILABLE)).map(k => gl.getQueryParameter(k, gl.QUERY_RESULT) / 1e6);
+    q.forEach(k => gl.deleteQuery(k));
+    const mid = a => (a.length ? +a.sort((x, y) => x - y)[a.length >> 1].toFixed(2) : null),
+      R = E.renderer.info.render;
+    return { frame: mid(all), gpu: mid(ms), cpu: mid(cpu), calls: R.calls, tris: R.triangles };
+  }
+  async function all(seconds = 1.5) {
+    const out = {};
+    for (const k of Object.keys(VIEWS)) {
+      look(k);
+      out[k] = await time(seconds);
+    }
+    return out;
+  }
+  return { start: start0, view: look, time, all, names: Object.keys(VIEWS), hooked: false };
+})();
+/* Which part of an Ultra picture costs what: the view's GPU ms with everything, then without each part in turn. */
+RIG.parts = async (seconds = 0.4) => {
+  const L = SW.ultra.forest.look(),
+    sun = E.sun,
+    hide = m => [() => (m.visible = false), () => (m.visible = true)],
+    out = {};
+  const tries = {
+    all: [() => {}, () => {}],
+    shadows: [() => (sun.castShadow = false), () => (sun.castShadow = true)],
+    woods: hide(L.woods.leaf),
+    trees: hide(L.single.leaf),
+    ground: hide(SW.ultra.groundMaterial()),
+    sheet: hide(SW.ultra.canopyMaterial()),
+    grass: hide(SW.ultra.grassLook().leaf),
+    again: [() => {}, () => {}]
+  };
+  for (const [k, [off, on]] of Object.entries(tries)) {
+    off();
+    for (let i = 0; i < 5; i++) SW.gfx.render();
+    out[k] = (await RIG.time(seconds)).gpu;
+    on();
+  }
+  return out;
+};

@@ -85,6 +85,11 @@ const PARTS = {
     P.run('var keep = E.setGates; delete E.setGates');
     ok('something gone from the game is named', P.run('SW.editorNeeds.missing().join()') === 'SW.engine.setGates');
     P.run('E.setGates = keep');
+    ok(
+      'Ultra graphics stay out of the editor',
+      P.run(`!SW.ultra && quality === 'high' && !SW.gfx.levels().includes('ultra')`),
+      P.run('quality')
+    );
 
     // the list against the code, both ways
     const code = ['editor/editor.js', 'editor/needs.js', 'editor/pre.js', 'src/world/site-edits.js', 'src/world/site-pieces.js']
@@ -321,6 +326,12 @@ async function game(dir, folder, phone) {
   ok('the hill stands', P.run('E.groundAt(-700, -1500) - SW.siteEdits.baseH(-700, -1500)') > 10);
   ok('the barn is solid', P.run(`(${at})(-300, -1754, 2)`) <= 0);
   ok('the task can be flown', P.run('SW.xc.has(SW.siteEdits.TASK)'));
+  if (!phone) {
+    P.run(`var T = E.siteParts().trees, planted = 0; T[0].y = -1e7; T.push({ x: 0, y: 0, z: 0, s: 1, s2: 1 }); var UL = E.treeList();
+      SW.ultra.parts.push({ world: () => planted++ }); E.loadWorld('lookout');`);
+    ok('Ultra leaves out trees that edits took away or draw themselves', P.run('UL.length && UL.every(t => t.col && t.y > -1e6)'));
+    ok('Ultra plants again once the edits are in', P.run('planted') === 2, P.run('planted'));
+  }
   ok('no editor in it', !P.run('window.SOS_EDITOR || SW.editorNeeds'));
   return P;
 }

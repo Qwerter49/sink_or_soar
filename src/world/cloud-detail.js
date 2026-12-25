@@ -7,7 +7,9 @@
    Real cumulus always stand on working lift; what this file adds never does, and the other pilots and the birds do not see it.
    How it all fits together, what it costs and how to tune it: docs/CLOUDS.md. The drawing itself: src/render/cloud-puffs.js.
 
-   Two versions, picked by the graphics level (see LEVELS):
+   Three versions, picked by the graphics level (see LEVELS):
+     ultra   PC Ultra. The wisps and the low cloud. Its cumulus are volumetric already, close up and from inside (render/ultra/clouds.js), so the
+             small puffs and the white-out would only draw them twice.
      full    PC High. Everything above.
      light   phones and PC Low. A few plain wisps and tiny low cumulus; the big cumulus stay as the worlds draw them.
    Uses: util/util.js, render/cloud-puffs.js, render/cloud-shade.js, world/engine-world.js, render/gfx.js (all at load); sim/wind.js (in flight), THREE.
@@ -46,6 +48,7 @@
       white: false
     }
   };
+  LEVELS.ultra = { ...LEVELS.full, near: null, white: false };
   const KIDS = 7, // the most small puffs drawn for each big one of a cumulus
     LAYERS = 6.5, // about how many small puffs lie behind each other in the middle of a cumulus: more looks fuller and costs more
     WHITE = { fog: 0.017, color: new THREE.Color(0.83, 0.84, 0.86) }; // inside a cloud: how thick (about 90 m of sight) and its colour, as shown on screen
@@ -535,7 +538,10 @@
     if (X.detail > SLOW.least) X.detail = Math.max(SLOW.least, X.detail * SLOW.step);
   }
   // The version for this graphics level, or the one picked on the DEV screen.
-  const wanted = () => (X.pick.look !== 'auto' ? X.pick.look : SW.gfx.quality === 'high' ? 'full' : 'light');
+  const wanted = () => {
+    const look = X.pick.look !== 'auto' ? X.pick.look : SW.gfx.quality === 'high' ? 'full' : 'light';
+    return look === 'full' && SW.ultra && SW.ultra.on ? 'ultra' : look;
+  };
   let clock = 0;
   X.frame = () => {
     const w = E.world,

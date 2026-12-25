@@ -285,7 +285,7 @@
 (() => {
   let pick = null;
   /* DEV graphics levels: DEV > GRAPHICS LEVEL
-     stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx) and reloads. While one is picked, groundhorny.gfxBoot = 'pending' from the
+     stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx | pcultra) and reloads. While one is picked, groundhorny.gfxBoot = 'pending' from the
      start of each load until 15 s of flying (src/dev/dev-screen.js clears it). A load that never got there (the browser crashed or the page
      died) finds it still pending and goes back to this device's normal pick, so a level that kills the phone can't get stuck. */
   try {
@@ -355,9 +355,13 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/render/gfx.js"></script>
 <script src="src/render/cloud-puffs.js"></script>
 <script src="src/world/cloud-detail.js"></script>
+<script>/* Ultra graphics (src/render/ultra/core.js says what each file does): for the PC graphics only, phones never download it. */
+window.SW_ULTRA = names => { if (window.SW_PROFILE !== 'phone') document.write(names.map(f => `<script src="${'src/render/ultra/' + f}.js"><\/script>`).join('')); };
+SW_ULTRA(['core', 'textures', 'clouds', 'post', 'forest', 'surface', 'ground']);</script>
 <script src="src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
 <script src="src/render/glider-model.js"></script>
+<script>SW_ULTRA(['craft']);</script>
 <script src="src/render/speed-streaks.js"></script>
 <script src="src/input/input-state.js"></script>
 <script src="src/ui/settings.js"></script>

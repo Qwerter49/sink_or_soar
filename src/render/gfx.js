@@ -155,8 +155,9 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
   X.applyTo = (mesh, which) => {
     const hi = X.terrainMaterial(which);
     swaps.push({ mesh, lo: mesh.material, hi });
-    if (X.quality === 'high') mesh.material = hi;
+    if (X.quality === 'high') mesh.material = ultraGround() || hi;
   };
+  const ultraGround = () => (SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial() : null);
   function swapAll() {
     for (let i = swaps.length - 1; i >= 0; i--) {
       const w = swaps[i];
@@ -166,7 +167,7 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
         swaps.splice(i, 1);
         continue;
       }
-      w.mesh.material = X.quality === 'high' ? w.hi : w.lo;
+      w.mesh.material = X.quality === 'high' ? ultraGround() || w.hi : w.lo;
     }
   }
   X.terrainMaterial = which =>
@@ -224,18 +225,23 @@ void main() {
 
   X.render = () => {
     if (SW.cloudDetail) SW.cloudDetail.frame(); // the clouds near the camera, now that it has its final place (src/world/cloud-detail.js)
-    if (X.quality === 'high' && composer) composer.render();
+    if (SW.ultra && SW.ultra.on) SW.ultra.render();
+    else if (X.quality === 'high' && composer) composer.render();
     else E.renderer.render(scene, camera);
   };
   X.setQuality = q => {
+    X.picked = q;
+    // 'ultra' is High with src/render/ultra/ on top: X.quality stays 'high' there, SW.ultra.on tells them apart
     X.quality = q === 'low' || !SW.FEAT.highGfx ? 'low' : 'high'; // the phone build is always Low: no bloom pass, detail shader or 2048 shadow map
     const high = X.quality === 'high';
+    let ultra = false;
     SHARED.uBump.value = high ? 1 : 0;
     if (E.renderer) {
+      if (SW.ultra) ultra = SW.ultra.set(q === 'ultra');
       E.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1));
       E.renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
-    const ms = high ? 2048 : 1024;
+    const ms = ultra ? 4096 : high ? 2048 : 1024;
     if (sun.shadow.mapSize.x !== ms) {
       sun.shadow.mapSize.set(ms, ms);
       if (sun.shadow.map) {
@@ -247,5 +253,8 @@ void main() {
     swapAll();
     resize();
   };
-  X.defaultQuality = MOBILE || !SW.FEAT.highGfx ? 'low' : 'high';
+  // What this device can pick from (SETTINGS > GRAPHICS), best first, and what it starts on.
+  // (Functions: SW.ultra loads after this file.)
+  X.levels = () => (SW.ultra && (!E.renderer || SW.ultra.able()) ? ['ultra', 'high', 'low'] : ['high', 'low']);
+  X.defaultQuality = () => (MOBILE || !SW.FEAT.highGfx ? 'low' : X.levels()[0]);
 })();

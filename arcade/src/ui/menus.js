@@ -56,7 +56,7 @@ radioGroup(
     if (k !== worldKey) switchWorld(k);
   }
 );
-let quality = store.get('gfx') === 'low' || store.get('gfx') === 'high' ? store.get('gfx') : SW.gfx.defaultQuality;
+let quality = store.get('gfx') === 'low' || store.get('gfx') === 'high' ? store.get('gfx') : SW.gfx.defaultQuality();
 SW.gfx.setQuality(quality);
 radioGroup(
   $('quality'),
