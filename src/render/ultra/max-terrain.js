@@ -3,6 +3,8 @@
    you nearly all of it is: by trees, grass, the cliff. X.quickDepth (core.js) does it at the corners, but needs faces that are small for their
    distance. So on Max the near ground (10 m cells) is drawn as two shapes: all of it with a hole round the camera, and that hole filled with
    the same ground cut finer (2 m cells). Both lie exactly on the 10 m ground, with the same colours. It saves 1 to 2 ms a picture.
+   The mown stripes on a field are a sheet of the world's own, laid on a smoother ground than the one that is drawn: it broke through in patches.
+   drape() lays them on the drawn ground.
    To change: HOLE (cells each way from the camera), CUT (parts a cell), MOVE (cells you fly before the hole follows).
    Uses: render/ultra/core.js, ground.js (groundMaterial), world/engine-world.js (E.siteParts), THREE. Used by: render/ultra/ground.js.
 */
@@ -13,6 +15,7 @@
   const HOLE = 8,
     CUT = 5,
     MOVE = 2,
+    ABOVE = 0.03, // m: the stripes over the ground
     W = 2 * HOLE * CUT + 3; // points a side of the fine piece: one part more than the hole on every side, so that no crack shows
   let plain = null, // the game's own mesh, hidden on Max
     all = null, // the same ground with a hole
@@ -21,8 +24,14 @@
     whole = null, // the untouched list of its faces
     G = null,
     at = null; // [ix, iz]: the hole's middle
+  const draped = []; // [mesh, its own shape]
 
   function free() {
+    for (const [o, plain] of draped) {
+      if (o.geometry !== plain) o.geometry.dispose();
+      o.geometry = plain;
+    }
+    draped.length = 0;
     if (plain) plain.visible = true;
     if (all) {
       if (all.parent) all.parent.remove(all, fine, spot);
@@ -69,6 +78,41 @@
     const dot = new THREE.BufferGeometry();
     for (const k of ['position', 'normal', 'color']) dot.setAttribute(k, new THREE.BufferAttribute(new Float32Array(9), 3));
     spot = dress(new THREE.Mesh(dot, X.groundMaterial(false)));
+    drape();
+  }
+  // The height of the drawn ground: the face of the cell that the place is on
+  function heightAt(x, z) {
+    const p = plain.geometry.attributes.position.array,
+      w = G.gx + 1,
+      u = (x - G.x0) / G.sx,
+      v = (z - G.z0) / G.sz,
+      i = Math.floor(u),
+      j = Math.floor(v);
+    if (i < 0 || j < 0 || i >= G.gx || j >= G.gz) return null;
+    const a = (j * w + i) * 3 + 1,
+      b = a + w * 3,
+      fu = u - i,
+      fv = v - j;
+    return fu + fv <= 1
+      ? p[a] + (p[a + 3] - p[a]) * fu + (p[b] - p[a]) * fv
+      : p[b + 3] + (p[b] - p[b + 3]) * (1 - fu) + (p[a + 3] - p[b + 3]) * (1 - fv);
+  }
+  function drape() {
+    E.worldGroup.updateMatrixWorld(true);
+    E.worldGroup.traverse(o => {
+      const m = o.material;
+      if (!o.isMesh || !m || !m.transparent || !m.map || m.alphaTest || !m.polygonOffset) return;
+      const g = o.geometry.clone(),
+        p = g.attributes.position,
+        t = o.matrixWorld.elements; // (these sheets are moved, never turned)
+      for (let i = 0; i < p.count; i++) {
+        const h = heightAt(p.getX(i) + t[12], p.getZ(i) + t[14]);
+        if (h !== null) p.setY(i, h + ABOVE - t[13]);
+      }
+      g.computeVertexNormals();
+      draped.push([o, o.geometry]);
+      o.geometry = g;
+    });
   }
   // The faces of the cells [ix - HOLE .. ix + HOLE) are taken out (or put back)
   function cut(ix, iz, out) {
@@ -139,5 +183,5 @@
     I.updateRange = { offset: lo * G.gx * 6, count: Math.max(0, (hi - lo) * G.gx * 6) };
     I.needsUpdate = true;
   }
-  X.maxTerrain = { make, free, update };
+  X.maxTerrain = { make, free, update, heightAt: (x, z) => (plain ? heightAt(x, z) : null) };
 })();

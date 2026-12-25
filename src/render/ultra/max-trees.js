@@ -1,11 +1,11 @@
 /* Max graphics: the trees near you.
    The places, sizes and kinds of the trees are forest.js's; this file gives them other shapes and another material:
-     - A tree is grown as a skeleton (grow): a trunk with a flare at its foot, limbs, side branches, and sprays of leaves on them. The four
-       levels of detail come from the same skeleton, so a tree keeps its shape when one takes over from another.
+     - A tree is grown as a skeleton (hardwood, pineTree): a trunk with a flare at its foot, limbs, side branches, and a crown of leafy domes set
+       with sprays. How much light reaches each spray, and from where, is worked out once (seen). The three levels of detail come from the same
+       skeleton, so a tree keeps its shape when one takes over from another.
      - The trees within NEAR m of the camera are drawn whole: every branch, leaves as bent sprays (max-leaves.js has their pictures), one mesh
        for each kind, filled anew as you move (near, frame). In their patches those same trees fade out in the shader (uNear).
      - Leaves are lit one by one: a leaf that faces the sun is bright, one with the sun behind it glows, and what is deep in the crown is dim.
-       There is no dark core to show through.
      - Sizes of leaves and trunks are true metres however the game stretches a tree (attribute corner).
    Beside the trees grow bushes (under), under them ferns, and bushes on the ledges of the cliff (ledges). You cannot hit them.
 
@@ -18,16 +18,14 @@
     E = SW.engine,
     { makeRand, lerp, smooth, hash } = SW.util,
     V3 = THREE.Vector3;
-  const FULL = 50, // m: patches this near have the finest form (forest.js: LOD)
-    NEAR = 40, // m: whole trees within this of the camera
+  const NEAR = 40, // m: whole trees within this of the camera
     BAND = 5, // m: over which one form fades into the other
     MOST = 260; // whole trees of one kind at most
-  // Sprays of each level: every how many-th of the skeleton's, their half size (m)
+  // The levels of detail. Sprays: every how many-th of the skeleton's, their half size (m)
   const DETAIL = [
     { every: 1, half: 0.72 }, // whole
-    { every: 1, half: 0.76 }, // to FULL
-    { every: 1.5, half: 0.98 }, // to 270 m
-    { every: 7, half: 1.9 } // beyond
+    { every: 2.5, half: 1.16 }, // to 270 m (forest.js: LOD)
+    { every: 12, half: 2.2 } // beyond
   ];
 
   /* ---------- Shapes ---------- */
@@ -122,10 +120,17 @@
       lump(c, r, light, detail = 0) {
         const g = new THREE.IcosahedronGeometry(1, detail),
           p = g.attributes.position,
-          zero = new V3();
+          zero = new V3(),
+          had = new Map(); // (three.js gives every face corners of its own; shared ones are a fifth of the work)
         for (let i = 0; i < p.count; i++) {
-          idx.push(at());
           m.fromBufferAttribute(p, i);
+          const key = [m.x, m.y, m.z].map(v => Math.round(v * 1e4)).join();
+          if (had.has(key)) {
+            idx.push(had.get(key));
+            continue;
+          }
+          had.set(key, at());
+          idx.push(at());
           put(
             q.set(c.x + m.x * r.x, c.y + m.y * r.y, c.z + m.z * r.z),
             zero,
@@ -402,7 +407,8 @@
       ['ash', 'ashClump', 'ashBough']
     ];
   // One level of detail of a skeleton. level: DETAIL's; cells: the names of its pictures: a twig, twig ends, a bough
-  function shape(T, level, cells, half = 1) {
+  // woods: a tree among others, seen from above: without its lower leaves, which nobody sees
+  function shape(T, level, cells, half = 1, woods = false) {
     const B = builder(),
       D = DETAIL[level],
       C = cells.map(c => X.CELLS[c]),
@@ -410,23 +416,15 @@
     for (const l of T.limbs) {
       if (l.trunk) {
         const flare =
-          level < 2
+          level < 1
             ? (t, a) => 0.55 * Math.pow(Math.max(0, 1 - t * 9.2), 1.6) * (0.75 + 0.35 * Math.sin(a * 5 + T.sprays.length))
             : t => 0.4 * Math.max(0, 1 - t * 9);
         const R = (t, a) => lerp(l.r0, l.r1, Math.pow(t, 0.85)) * (1 + flare(t, a));
-        if (level < 3)
-          B.limb(
-            level < 1 ? finer(l.pts, 44) : level < 2 ? densify(l.pts) : l.pts.filter((p, i) => i % 3 === 0),
-            R,
-            [14, 7, 5][level],
-            [3, 3, 3][level],
-            T.pine ? 1.9 : 1.55,
-            T.pine,
-            light
-          );
-      } else if (level === 0 || (level === 1 && !l.twig))
+        if (level < 2)
+          B.limb(level ? l.pts.filter((p, i) => i % 3 === 0) : finer(l.pts, 44), R, level ? 5 : 14, 3, T.pine ? 1.9 : 1.55, T.pine, light);
+      } else if (level === 0 || (level === 1 && !l.twig && !woods && l.from < 7))
         B.limb(
-          level || l.twig ? l.pts : finer(l.pts, 18),
+          l.twig ? l.pts : level ? l.pts.filter((p, i) => i % 2 === 0 || i > 4) : finer(l.pts, 18),
           // (thicker where it leaves the trunk, but its open end is hidden inside)
           t => lerp(l.r0, l.r1, t) * (1 + (l.twig ? 0 : 0.6 * Math.exp(-t * 14))) * (l.twig ? 1 : smooth(-0.05, 0.09, t)),
 
@@ -440,10 +438,11 @@
     // the dark inside: it hides the crown's far side, which the graphics chip then need not paint
     if (level && !T.bush)
       if (T.pine) {
-        if (level > 2) B.lump({ x: 0, y: 10.4, z: 0 }, { x: 0.9, y: 4.6, z: 0.9 }, 0.3);
-      } else B.lump({ x: 0, y: 10.3, z: 0 }, { x: 2.0, y: 4.0, z: 2.0 }, 0.22, level < 3 ? 1 : 0);
+        if (level > 1) B.lump({ x: 0, y: 10.4, z: 0 }, { x: 0.9, y: 4.6, z: 0.9 }, 0.3);
+      } else B.lump({ x: 0, y: 10.3, z: 0 }, { x: 2.0, y: 4.0, z: 2.0 }, 0.22, level < 2 ? 1 : 0);
     // (from a little way off only the outside of the crown is made of leaves: the lump inside does for the rest)
-    const from = level && T.sprays.some(s => s.inner) ? T.sprays.filter((s, i) => !s.inner || (level < 2 && i % 3 === 0)) : T.sprays,
+    const low = woods ? [0, 5.5, 8][level] : 0,
+      from = level && T.masses && !T.bush ? T.sprays.filter(s => !s.inner && s.b.y > low && s.light > 0.2) : T.sprays,
       n = from.length / D.every,
       rnd = makeRand(n | 0);
     // the outermost first: they hide the inner ones, which then need not be painted
@@ -451,7 +450,7 @@
     for (let i = 0; i < n; i++) picked.push(from[Math.floor(i * D.every)]);
     picked.sort((a, b) => b.sway - a.sway);
     for (const [i, s] of picked.entries()) {
-      const cell = level ? 2 : i % 3;
+      const cell = level ? 2 : i % 5 === 4 ? 2 : i % 2;
       B.spray(
         s.b,
         s.d,
@@ -488,20 +487,11 @@
   }
   // A smooth line of n + 1 points. (Close by, long faces would also be drawn at a wrong depth: X.quickDepth)
   const finer = (pts, n) => new THREE.CatmullRomCurve3(pts).getPoints(n);
-  // More points at the foot of the trunk, for the flare
-  const densify = pts => [
-    pts[0],
-    pts[0].clone().lerp(pts[1], 0.35),
-    pts[0].clone().lerp(pts[1], 0.7),
-    pts[1],
-    pts[1].clone().lerp(pts[2], 0.5),
-    ...pts.slice(2)
-  ];
   // A crown as a few plain lumps: what a tree a little way off casts its shadow with
   function lumps(T) {
     const B = builder();
     if (T.pine) for (let i = 0; i < 4; i++) B.lump({ x: 0, y: 6.6 + i * 2.7, z: 0 }, { x: 2.5 - i * 0.6, y: 1.7, z: 2.5 - i * 0.6 }, 1);
-    else for (const m of T.masses) B.lump(m.c, m.r, 1);
+    else for (const [i, m] of T.masses.entries()) if (i % 3 === 0) B.lump(m.c, m.r.clone().multiplyScalar(1.15), 1); // (the last one is the middle of the crown)
     B.limb(
       [new V3(0, -0.8, 0), new V3(0, 9, 0)],
       () => 0.25,
@@ -528,7 +518,7 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
   float swK = pow(swS.x * swS.x * swS.y, 0.3333);
   vec3 transformed = position + corner * swK / swS;
   vAux = aux; vLeaf = uv; vFade = 1.0; vFoot = position.y * swS.y;
-  { float ph = dot(swAt.xz, vec2(0.071, 0.053)), g = 0.6 + 0.4 * sin(uTime * 0.37 + ph * 0.3);
+  if (aux.g > 0.0 && distance(swAt, uCamP) < 250.0) { float ph = dot(swAt.xz, vec2(0.071, 0.053)), g = 0.6 + 0.4 * sin(uTime * 0.37 + ph * 0.3);
     transformed.xz += aux.g * g * (0.14 * vec2(sin(uTime * 1.25 + ph + position.y * 0.3), cos(uTime * 1.02 + ph * 1.3 + position.x)) + 0.02 * vec2(sin(uTime * 5.3 + aux.b * 50.0), cos(uTime * 4.7 + aux.b * 70.0)));
     transformed.y += aux.g * g * 0.05 * sin(uTime * 4.3 + aux.b * 40.0 + ph);
     if (uReach > 0.0) { float r = uReach * (0.7 + 0.24 * fract(sin(dot(swAt.xz, vec2(12.99, 78.23))) * 43758.5)), k = 1.0 - smoothstep(r, r + uReach * 0.06, distance(swAt, uCamP)); transformed = vec3(transformed.xz * k, transformed.y * k + 9.0 * (1.0 - k)).xzy; }
@@ -618,13 +608,13 @@ float swShade2() {
     else if (leaf) {
       float edge = abs(dot(Ng, normalize(vSwV))); // (a spray seen from its edge would be a streak)
       float lod = max(0.0, 0.5 * log2(max(dot(ux * ATLAS, ux * ATLAS), dot(uy * ATLAS, uy * ATLAS))));
-      float al = lf.a * (1.0 + (NEEDLES ? 0.1 : 0.16) * lod), a = clamp((al - 0.48) / max(fwidth(al), 0.03) + 0.5, 0.0, 1.0) * vFade * smoothstep(0.35, 0.8, fogDepth) * smoothstep(0.07, 0.2, edge);
+      float al = lf.a * (1.0 + (NEEDLES ? 0.1 : 0.16) * lod), a = clamp((al - 0.48) / max(fwidth(al), 0.03) + 0.5, 0.0, 1.0) * vFade * smoothstep(0.35, 0.8, fogDepth) * smoothstep(0.07, 0.2, edge * mix(1.0, 0.5, smoothstep(8.0, 25.0, fogDepth)));
       if (a < 0.12) discard;
       diffuseColor.a = a; fine = 1.0 - smoothstep(24.0, 62.0, fogDepth);
       // close by which way each leaf faces, from farther off which way each dome of leaves does
       vec3 n = texture2D(tLeafN, vLeaf, -0.6).rgb; swDeep = mix(1.0, n.b * (0.35 + 1.05 * n.b), fine); n.xy = (n.xy * 2.0 - 1.0) * mix(2.2, 1.35, fine); n.z = sqrt(max(0.06, 1.0 - dot(n.xy, n.xy)));
       swN = normalize(T * n.x + B * n.y + Ng * n.z);
-      vec3 c = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.12) * vec3(0.87, 0.85, 0.82) * lf.rgb * 1.7 * (0.95 + 0.1 * vAux.b); float odd = fract(vAux.b * 17.3); // each spray a little other: warmer, bluer
+      vec3 c = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.2) * vec3(0.88, 0.85, 0.84) * lf.rgb * 1.7 * (0.95 + 0.1 * vAux.b); float odd = fract(vAux.b * 17.3); // each spray a little other: warmer, bluer
       c *= mix(vec3(0.95, 0.98, 1.0), vec3(1.06, 1.015, 0.96), odd);
       diffuseColor.rgb = c;
     } else {
@@ -700,16 +690,22 @@ float swShade2() {
     X.maxLeaves();
     const trees = [hardwood(11), hardwood(29), pineTree(5)],
       cells = i => (i < 2 ? LEAF_CELLS[i] : PINE_CELLS);
-    forms = { whole: trees.map((T, i) => shape(T, 0, cells(i))), kinds: trees.map((T, i) => [1, 2, 3].map(l => shape(T, l, cells(i)))) };
+    // (forest.js asks for three levels, the finest for the patch you are in: the trees there that are not drawn whole are 40 m off or more)
+    const levels = woods =>
+      trees.map((T, i) => {
+        const [near, far] = [1, 2].map(l => shape(T, l, cells(i), 1, woods));
+        return [near, near, far];
+      });
+    forms = { whole: trees.map((T, i) => shape(T, 0, cells(i))), kinds: levels(false), woods: levels(true) };
     const B = bush(71),
       leaves = ['bush', 'bush', 'bushBough'];
     forms.whole.push(shape(B, 0, leaves, 3.7), shape(fern(5), 0, ['fern', 'fern', 'fern'], 11));
-    const low = [shape(B, 1, leaves, 4), shape(B, 2, leaves, 4.6)]; // (from farther off than those there are no bushes: forest.js, dress)
-    forms.kinds.push([low[0], low[1], low[1]]);
-    for (const g of low) casts.set(g, { leafy: low[1], solid: low[1] });
-    forms.kinds.slice(0, trees.length).forEach((k, i) => {
-      const c = { leafy: shade(trees[i], cells(i)), solid: lumps(trees[i]) };
-      for (const g of k) casts.set(g, c);
+    const low = shape(B, 1, leaves, 4.2); // (from farther than 270 m there are no bushes: forest.js, dress)
+    for (const k of [forms.kinds, forms.woods]) k.push([low, low, low]);
+    casts.set(low, { leafy: low, solid: low });
+    trees.forEach((T, i) => {
+      const c = { leafy: shade(T, cells(i)), solid: lumps(T) };
+      for (const g of forms.kinds[i].concat(forms.woods[i])) casts.set(g, c);
     });
     const both = reach => ({ leaf: material(reach, -NEAR), shadow: shadowMaterial(reach), solid: shadowMaterial(reach, true) });
     forms.look = reach => ({ woods: both(reach), single: both(0) });
@@ -865,5 +861,5 @@ float swShade2() {
     if (group && group.parent) group.parent.remove(group);
     close = [];
   }
-  X.maxTrees = { FULL, make, add, frame, hide, under, ledges, whole: () => whole };
+  X.maxTrees = { make, add, frame, hide, under, ledges, whole: () => whole };
 })();

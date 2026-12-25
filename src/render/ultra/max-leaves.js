@@ -23,7 +23,20 @@
     BARK = 1024; // px
   /* Which picture is where (max-trees.js asks for them by name). spray: a twig from the bottom middle up. clump: twig ends, for leaves close by.
      bough: a few metres of the outside of a crown, domes of leaves with dark between them, for trees a little way off. */
-  X.CELLS = { oak: 0, oakClump: 1, ash: 2, ashClump: 3, pine: 4, pineClump: 5, bush: 6, fern: 7, oakBough: 8, ashBough: 9, pineBough: 10, bushBough: 11 };
+  X.CELLS = {
+    oak: 0,
+    oakClump: 1,
+    ash: 2,
+    ashClump: 3,
+    pine: 4,
+    pineClump: 5,
+    bush: 6,
+    fern: 7,
+    oakBough: 8,
+    ashBough: 9,
+    pineBough: 10,
+    bushBough: 11
+  };
   X.LEAF_ATLAS = { cols: COLS, rows: ROWS, px: CELL };
   X.maxTex = {};
   const slots = {};

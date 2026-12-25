@@ -298,8 +298,9 @@
   }
   let look = null, // { woods, single: { leaf, shadow } }
     plainLook = null;
-  // Max has shapes and materials of its own (max-trees.js); forms(): the shapes of this level, [kind][level of detail]
-  const forms = () => (X.max ? X.maxTrees.make(casts).kinds : kinds);
+  // Max has shapes and materials of its own (max-trees.js); forms(): the shapes of this level, [kind][level of detail]. mats: those of the solid
+  // woods or of the single trees, which on Max have other shapes from afar
+  const forms = mats => (X.max ? X.maxTrees.make(casts)[mats === look.woods ? 'woods' : 'kinds'] : kinds);
   function looks() {
     if (X.max) {
       const F = X.maxTrees.make(casts);
@@ -319,7 +320,7 @@
     _up = new V3(0, 1, 0),
     _c = new THREE.Color();
   // One patch of trees: list of { x, y, z, s, s2, rot, col, kind }. Returns { group, ims: [{ im, kind }], x, y, z, rad }.
-  function patchOf(list, mats, level, shapes = forms()) {
+  function patchOf(list, mats, level, shapes = forms(mats)) {
     if (!list.length) return null;
     const mid = new V3();
     for (const t of list) mid.add(_s.set(t.x, t.y, t.z));
@@ -352,11 +353,11 @@
     ball = new THREE.Sphere(),
     pv = new THREE.Matrix4();
   function dress(P, dist, shown) {
-    const lv = dist < (X.max ? X.maxTrees.FULL : LOD[0]) ? 0 : dist < LOD[1] ? 1 : 2;
+    const lv = dist < LOD[0] ? 0 : dist < LOD[1] ? 1 : 2;
     if (lv !== P.level) {
       P.level = lv;
       for (const a of P.ims) {
-        a.im.geometry = forms()[a.kind][lv];
+        a.im.geometry = forms(a.im.userData.mats)[a.kind][lv];
         a.im.visible = lv < 2 || a.kind <= PINES; // (Max: no bushes from afar)
       }
     }
