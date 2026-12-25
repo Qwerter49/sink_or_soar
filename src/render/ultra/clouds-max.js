@@ -246,7 +246,7 @@ void main() {
         s *= 1.0 - 0.3 * exp(-max(dd, 0.0) / ${f(EDGE[0])}) * (1.0 - max(mu, 0.0)); // (a thin rim has not caught much light yet)
         // the underside sees the ground, the sides half of each, the top the sky
         float high = clamp(h, 0.0, 1.0);
-        vec3 amb = ${v3(LIGHT.sky)} * mix(0.07, mix(0.34, 0.72, high), side) * mix(0.3, 1.0, nook) + ${v3(LIGHT.ground)} * (1.0 - high) * 0.62;
+        vec3 amb = ${v3(LIGHT.sky)} * mix(0.07, mix(0.36, 0.76, high), side) * (0.2 + 1.1 * crease * crease) + ${v3(LIGHT.ground)} * (1.0 - high) * (0.3 + 0.45 * crease);
         L = ${v3(LIGHT.sun)} * s + amb;
         if (lo) L *= 0.8 * mix(vec3(1.0), vec3(0.42, 0.47, 0.56), swShade(p));
         }
@@ -285,15 +285,16 @@ void main() {
   float z = pow(uFar + 1.0, texelFetch(tDepth, ivec2(pix), 0).r) - 1.0; vec3 v = vec3((vUv * 2.0 - 1.0) * uTan, -1.0); float dist = z * length(v);
   float want = dist < ${f(NEAR)} ? -1.0 : z > uFar * 0.98 ? log2(1e6 + 1.0) : log2(dist + 1.0);
   vec4 now = vec4(0.0), mean = vec4(0.0), sq = vec4(0.0), lo = vec4(1e9), hi = vec4(-1e9); float w = 0.0, at = 0.0;
-  for (int y = -1; y <= 2; y++) for (int x = -1; x <= 2; x++) {
-    if ((x == -1 || x == 2) && (y == -1 || y == 2)) continue;
-    ivec2 q = clamp(ivec2(i0) + ivec2(x, y), ivec2(0), last); vec4 c = texelFetch(tNew, q, 0);
+  ivec2 n0 = ivec2(i0), side = ivec2(step(0.5, fr));
+  for (int i = 0; i < 4; i++) { // the four nearest make the new picture; four more, one on each side, help to tell what is likely here
+    ivec2 o = i == 0 ? ivec2(-1, side.y) : i == 1 ? ivec2(2, 1 - side.y) : i == 2 ? ivec2(side.x, -1) : ivec2(1 - side.x, 2);
+    vec4 far = texelFetch(tNew, clamp(n0 + o, ivec2(0), last), 0); mean += far; sq += far * far;
+    int x = i & 1, y = i >> 1; ivec2 q = clamp(n0 + ivec2(x, y), ivec2(0), last); vec4 c = texelFetch(tNew, q, 0);
     mean += c; sq += c * c;
-    if (x < 0 || y < 0 || x > 1 || y > 1) continue;
     vec4 m = texelFetch(tMeta, q, 0); vec2 e = vec2(x, y), b = mix(1.0 - fr, fr, e);
     float k = (b.x * b.y + 0.01) * (want < 0.0 ? 1.0 : 1.0 / (0.02 + abs(m.z - want))); now += c * k; at += m.x * k; w += k;
   }
-  now /= w; at /= w; mean /= 12.0; sq = sqrt(max(sq / 12.0 - mean * mean, 0.0));
+  now /= w; at /= w; mean /= 8.0; sq = sqrt(max(sq / 8.0 - mean * mean, 0.0));
   bool mine = max(fr.x, fr.y) < 0.1; // this very pixel was walked in this frame
   vec3 p = uCam + normalize(uCamM * v) * at; vec4 was = uWas * vec4(p, 1.0); vec2 u = was.xy / was.w * 0.5 + 0.5;
   float a = (mine ? 0.18 : ${f(KEEP)}) * mix(0.5, 1.0, min(length((u - vUv) * uSize), 1.0)); // (a still picture can take its time)
