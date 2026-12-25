@@ -64,11 +64,11 @@ void main() { float z = zAt(vUv); if (z > 1800.0) { gl_FragColor = vec4(1.0); re
   if (z < ${f(RAY.until)}) { vec3 p = posAt(vUv), n = normalAt(vUv, p); float turn = turnAt(gl_FragCoord.xy);
     if (z < ${f(NEAR)}) ao *= mix(clamp(1.0 - shut(vUv, p, n, 0.05 + z * 0.012, 0.05, turn, 8) * ${f(DARK)}, 0.0, 1.0), 1.0, smoothstep(${f(NEAR * 0.6)}, ${f(NEAR)}, z));
     float nl = dot(n, uSunV);
-    if (a < 0.95 && share > 0.08 && nl > 0.02) { // toward the sun, step by step, longer and longer steps
+    if (share > 0.3 && (nl > 0.02 || a > 0.95)) { // toward the sun, step by step, longer and longer steps
       float far = min(${f(RAY.least)} + z * ${f(RAY.slope)}, ${f(RAY.most)}), off = fract(turn * 0.15915), thick = 0.02 + z * 0.012; vec3 from = p + n * (0.002 + z * 0.0012);
       for (int i = 0; i < 9; i++) { float t = (float(i) + off) / 9.0; vec3 r = from + uSunV * far * t * t; float d = -r.z - zAt(r.xy / (-r.z * uTan) * 0.5 + 0.5);
         if (d > 0.0015 * z && d < thick) { sun = smoothstep(0.55, 1.0, t); break; } }
-      sun = mix(sun, 1.0, smoothstep(${f(RAY.until * 0.5)}, ${f(RAY.until)}, z)); } }
+      sun = mix(1.0, sun, smoothstep(0.3, 0.5, share) * smoothstep(${f(RAY.until)}, ${f(RAY.until * 0.5)}, z)); } }
   float light = share * sun * mix(1.0, ao, 0.3) + (1.0 - share) * ao;
   gl_FragColor = vec4(clamp((light - 0.06) / 0.94, 0.0, 1.0)); }`, // (post.js mixes from 0.06)
         { ...D, tWide: { value: null }, tScene: { value: null }, uSunV }
