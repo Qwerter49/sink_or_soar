@@ -140,6 +140,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   float wild = mix(${TALL[0].toFixed(2)}, ${TALL[1].toFixed(2)}, smoothstep(0.1, 0.95, wide_ * 0.62 + patch_ * 0.4)) * (0.6 + 0.65 * tuft);
   float tall = mix(wild, ${LAWN.toFixed(3)} * (0.7 + 0.6 * tuft), slope.z), lawn = slope.z;
   if (lawn > 0.5 && (kind == 1.0 || kind == 5.0)) here = 0.0;
+  if (lawn > 0.5 && kind == 2.0) here *= step(0.62, fract(r * 91.0));
   if (kind > 2.5 && patch_ + 0.25 * r < (kind < 3.5 ? 0.62 : 0.5)) here = 0.0; // clover and weeds keep together
   here *= step(0.35 + 0.3 * swVn(foot.xz * 1.7), slope.w);
   tall *= part.z * here;
@@ -160,10 +161,10 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   float along = min(t, 1.0);
   tone *= mix(vec3(1.0), vec3(1.16, 1.06, 0.8), along * along); // tips turn a little yellow
   if (kind == 1.0) tone = mix(tone, vec3(0.3, 0.235, 0.13) * (0.7 + 0.5 * fract(r * 7.3)), smoothstep(0.25, 0.8, t));
-  else if (kind == 2.0) tone = vec3(0.3, 0.24, 0.135) * (0.55 + 0.6 * fract(r * 7.3));
+  else if (kind == 2.0) tone = mix(vec3(0.3, 0.24, 0.135) * (0.55 + 0.6 * fract(r * 7.3)), tone, 0.45 * lawn);
   else if (kind == 3.0) tone *= vec3(0.72, 0.98, 0.8);
   else if (kind == 4.0) tone *= vec3(0.7, 0.86, 0.7);
-  else if (kind == 5.0 && t > 1.5) tone = fract(r * 311.0) > 0.45 ? vec3(0.62, 0.62, 0.58) : vec3(0.6, 0.42, 0.03);
+  else if (kind == 5.0 && t > 1.5) tone = fract(r * 311.0) > 0.3 ? vec3(0.62, 0.62, 0.58) : vec3(0.6, 0.42, 0.03);
   vTone = tone; vUp = t > 1.5 ? 0.9 : mix(t, 0.55 + 0.45 * t, lawn * 0.8); vThin = across;`;
   function material(R, i) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
@@ -188,6 +189,8 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
       sh.fragmentShader =
         'varying vec3 vTone; varying float vUp; varying vec3 vThin;\n' +
         sh.fragmentShader
+          .replace('#include <shadowmask_pars_fragment>', X.SHADE2_GLSL)
+          .replace('getShadowMask()', 'swShade2()')
           .replace('#include <color_fragment>', 'float swFoot = mix(0.34, 1.12, vUp); diffuseColor.rgb = vTone;')
           .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront * mix(0.3, 1.05, vUp)')
           .replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront * swFoot + vThin');
@@ -200,10 +203,12 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   /* ---------- What lies on the ground ----------
      Roads, the ramp and other sheets are drawn over the ground, a little higher: no blade may stand through them. Every cell (1 m) under such
      a sheet is noted, once for each world. */
-  let sheets = null;
+  let sheets = null,
+    of = null; // the world they were noted in
   const cell = (x, z) => Math.floor(x) * 131072 + Math.floor(z);
   function noteSheets() {
     sheets = new Set();
+    of = E.world;
     const a = new THREE.Vector3(),
       b = new THREE.Vector3(),
       c = new THREE.Vector3(),
@@ -326,7 +331,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
       for (const r of rings) group.add(r.mesh);
     }
     for (const r of rings) r.tiles.clear();
-    noteSheets();
+    if (of !== E.world) noteSheets();
     E.scene.add(group);
     group.visible = true;
   }
@@ -386,5 +391,10 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   function hide() {
     if (group && group.parent) group.parent.remove(group);
   }
-  X.maxGrass = { make, update, hide, rings: () => rings };
+  // Is a road, the ramp or another sheet over the ground at a place
+  function paved(x, z) {
+    if (!sheets || of !== E.world) noteSheets();
+    return sheets.has(cell(x, z));
+  }
+  X.maxGrass = { make, update, hide, paved, rings: () => rings };
 })();

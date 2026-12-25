@@ -355,7 +355,10 @@
     const lv = dist < LOD[0] ? 0 : dist < LOD[1] ? 1 : 2;
     if (lv !== P.level) {
       P.level = lv;
-      for (const a of P.ims) a.im.geometry = forms()[a.kind][lv];
+      for (const a of P.ims) {
+        a.im.geometry = forms()[a.kind][lv];
+        a.im.visible = lv < 2 || a.kind <= PINES; // (Max: no bushes from afar)
+      }
     }
     if (X.max && shown) X.maxTrees.add(P, dist);
     const shade = dist < 105; // (the shadow picture reaches about that far)
@@ -494,16 +497,20 @@
                 s = (kind.kind === PINES ? 1.15 : 1.35) * (0.85 + 0.4 * r2) * Math.min(1, H / 8);
               out.push({ x, y: ground + H - tall, z, s, s2: tall / 17, rot: r1 * 6.283, ...kind });
             }
-          return patchOf(out, look.woods);
+          return patchOf(X.max ? X.maxTrees.under(out, (x, z) => world.canopyTop(x, z) < -1e8) : out, look.woods);
         }
       });
     // single trees: far patches of all of them, each with its near patches
     const by = new Map();
-    for (const t of E.treeList()) {
+    for (const t of X.max ? E.treeList().concat(X.maxTrees.ledges()) : E.treeList()) {
       const i = Math.floor(t.x / (PATCH * COARSE)),
         j = Math.floor(t.z / (PATCH * COARSE)),
         k = i + ',' + j;
       if (!by.has(k)) by.set(k, []);
+      if (t.kind) {
+        by.get(k).push(t); // (a bush: max-trees.js)
+        continue;
+      }
       const r1 = hash(Math.round(t.x * 7), Math.round(t.z * 7)),
         r2 = hash(Math.round(t.z * 5) + 9, Math.round(t.x * 5)),
         sp = species(t.x, t.z, r1, r2),
@@ -522,6 +529,7 @@
     for (const list of by.values()) {
       const f = { p: patchOf(list, look.single, 2), fine: [], list };
       f.p.level = 2;
+      for (const a of f.p.ims) a.im.visible = a.kind <= PINES;
       group.add(f.p.group);
       far.push(f);
     }
@@ -534,7 +542,7 @@
       by.get(k).push(t);
     }
     for (const l of by.values()) {
-      const p = patchOf(l, look.single);
+      const p = patchOf(X.max ? X.maxTrees.under(l) : l, look.single);
       group.add(p.group);
       f.fine.push(p);
     }

@@ -210,11 +210,11 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
 
   const worn = [];
   function kindOf(m, o) {
-    if (m.vertexColors && m.side === THREE.DoubleSide && !o.isInstancedMesh)
-      return X.max && o.geometry.attributes.position.count < 12 ? 'fabric' : 'land'; // (a few corners: the sails set up at the launch)
+    if (m.vertexColors && m.side === THREE.DoubleSide && !o.isInstancedMesh) return X.max ? X.maxLand(o) : 'land';
+    if (X.max && m.vertexColors && m.flatShading) return 'rock'; // (the boulders under the cliff)
     if (m.transparent) return m.map && !m.alphaTest ? 'mown' : null;
     const c = m.color;
-    return !m.map && !m.vertexColors && !o.isInstancedMesh && c.b > c.r * 1.35 && c.b < 0.12 ? 'glass' : 'wall'; // (dark blue: the windows of the buildings)
+    return !m.map && !m.vertexColors && !o.isInstancedMesh && c.b > c.r * 1.35 && c.b < 0.12 ? (X.max ? 'pane' : 'glass') : 'wall'; // (dark blue: the windows of the buildings)
   }
   function dressWorld() {
     const g = E.worldGroup;

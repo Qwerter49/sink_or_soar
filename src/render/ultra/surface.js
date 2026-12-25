@@ -15,8 +15,11 @@
   const KINDS = {
     wall: { grain: 0.5, scale: 1.4, stain: 0.55, rough: 0.9, sky: 0.12 },
     land: { grain: 0.6, scale: 1.4, stain: 0.4, rough: 1, sky: 0.05 }, // ground that a world built as objects: turf where it is green, stone where it is steep
+    cliff: { grain: 0.6, scale: 1.4, stain: 0.4, rough: 1, sky: 0.05 }, // Max: as land, for a face made of small cells
+    rock: { grain: 0.6, scale: 1.4, stain: 0.4, rough: 1, sky: 0.05 }, // Max: boulders
     mown: { grain: 0, scale: 3, stain: 0.3, rough: 1, sky: 0, faint: 0.1 }, // the landing field's stripes: a see-through sheet over the turf
     glass: { grain: 0, scale: 3, stain: 0.1, rough: 0.12, sky: 1 },
+    pane: { grain: 0, scale: 3, stain: 0.1, rough: 0.12, sky: 1 }, // Max: a window of a building
     cloth: { grain: 0.12, scale: 0.5, stain: 0.12, rough: 0.6, sky: 0.25, thin: 0.55, own: true },
     fabric: { grain: 0.35, scale: 0.16, stain: 0.25, rough: 0.85, sky: 0.1, own: true },
     shell: { grain: 0, scale: 0.6, stain: 0.05, rough: 0.22, sky: 0.8, own: true },
@@ -40,7 +43,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
     let by = cache.get(src);
     if (!by) cache.set(src, (by = {}));
     if (by[kind]) return by[kind];
-    const turf = kind === 'land',
+    const turf = kind === 'land' || kind === 'cliff' || kind === 'rock',
       K = KINDS[kind], // (uCamM, uAir and swSky come with the fog: core.js)
       m = new THREE.MeshStandardMaterial({
         map: src.map,
@@ -80,6 +83,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
         uThin: { value: K.thin || 0 }
       });
       sh.vertexShader =
+        (more ? more.vertPars || '' : '') +
         'varying vec3 vMP; varying vec3 vMN; varying vec3 vMW;\n' +
         sh.vertexShader.replace(
           '#include <project_vertex>',
@@ -89,7 +93,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
     p = instanceMatrix * p; n = mat3(instanceMatrix) * n;
 #endif
     vMW = (modelMatrix * p).xyz;
-    ${K.own ? 'vMP = position; vMN = objectNormal;' : 'vMP = vMW; vMN = mat3(modelMatrix) * n;'} }`
+    ${K.own ? 'vMP = position; vMN = objectNormal;' : 'vMP = vMW; vMN = mat3(modelMatrix) * n;'} }${more ? more.vert || '' : ''}`
         );
       sh.fragmentShader =
         `varying vec3 vMP; varying vec3 vMN; varying vec3 vMW; uniform sampler2D tGround; uniform vec4 uKind; uniform float uThin;\n` +
@@ -119,13 +123,15 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
           .replace(
             '#include <normal_fragment_maps>',
             '#include <normal_fragment_maps>\n' +
-              (more ? more.normal : '  if (uKind.x * swNear > 0.01) normal = swBump(-vViewPosition, normal, swH * uKind.x * swNear * 0.02 / uKind.y);')
+              (more
+                ? more.normal
+                : '  if (uKind.x * swNear > 0.01) normal = swBump(-vViewPosition, normal, swH * uKind.x * swNear * 0.02 / uKind.y);')
           )
           .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + (more ? more.rough || '' : ''))
           .replace(
             '#include <aomap_fragment>',
             `#include <aomap_fragment>
-  { vec3 v = normalize(vViewPosition), r = uCamM * reflect(-v, normal); float f = uKind.w * (0.045 + 0.955 * pow(1.0 - clamp(dot(v, normal), 0.0, 1.0), 5.0));
+  { vec3 v = normalize(vViewPosition), r = uCamM * reflect(-v, normal); float f = ${more && more.rough ? 'max(uKind.w, swGlass)' : 'uKind.w'} * (0.045 + 0.955 * pow(1.0 - clamp(dot(v, normal), 0.0, 1.0), 5.0));
     if (uAir.x > 0.5) { vec3 up = r.y > 0.0 ? swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) : vec3(0.05, 0.065, 0.03);
       reflectedLight.indirectSpecular += up * f * (1.0 - roughnessFactor * 0.7); }
 #if NUM_DIR_LIGHTS > 0
@@ -143,11 +149,31 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
         plain(sh, r);
         sh.fragmentShader = sh.fragmentShader.replace(
           '#include <logdepthbuf_fragment>',
-          THREE.ShaderChunk.logdepthbuf_fragment.replace('log2( vFragDepth )', `log2( max( vFragDepth * ${(1 - share).toFixed(5)} - ${cm.toFixed(4)}, 1.0 ) )`)
+          THREE.ShaderChunk.logdepthbuf_fragment.replace(
+            'log2( vFragDepth )',
+            `log2( max( vFragDepth * ${(1 - share).toFixed(5)} - ${cm.toFixed(4)}, 1.0 ) )`
+          )
         );
       };
     }
-    X.own(m, 'sw-surface2' + kind + (src.polygonOffset ? src.polygonOffsetFactor : '') + (K.own ? 'o' : '') + (turf ? 't' : '') + (m.swFlap ? 'f' : ''));
+    if (kind === 'cliff') {
+      const plain = m.onBeforeCompile;
+      m.onBeforeCompile = (sh, r) => {
+        plain(sh, r);
+        X.quickDepth(sh); // (what trees hide of it need not be painted)
+      };
+    }
+    X.own(
+      m,
+      () =>
+        'sw-surface2' +
+        kind +
+        (X.max ? X.maxKey(kind, src) : '') +
+        (src.polygonOffset ? src.polygonOffsetFactor : '') +
+        (K.own ? 'o' : '') +
+        (turf ? 't' : '') +
+        (m.swFlap ? 'f' : '')
+    );
     return (by[kind] = SW.cloudShade.add(m));
   };
 
@@ -159,9 +185,10 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
       if (!o.isMesh || !m || m.swUltra || !m.isMeshLambertMaterial || m.swKeep) return;
       const kind = kindOf(m, o);
       if (!kind) return;
+      if (X.max && (kind === 'wall' || kind === 'pane')) X.maxFaces(o);
       worn.push([o, m, o.castShadow]);
       o.material = X.surface(m, kind);
-      if (kind === 'land') o.castShadow = false; // (open sheets: they would only shade themselves, in stripes. The sun behind the hills is in their colours)
+      if (kind === 'land' || kind === 'cliff') o.castShadow = false; // (open sheets: they would only shade themselves, in stripes. The sun behind the hills is in their colours)
     });
   };
   X.undress = worn => {

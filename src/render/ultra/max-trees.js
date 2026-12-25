@@ -7,9 +7,9 @@
      - Leaves are lit one by one: a leaf that faces the sun is bright, one with the sun behind it glows, and what is deep in the crown is dim.
        There is no dark core to show through.
      - Sizes of leaves and trunks are true metres however the game stretches a tree (attribute corner).
-   Under and beside the trees grow bushes and ferns (bushesFor). You cannot hit them.
+   Beside the trees grow bushes (under), under them ferns, and bushes on the ledges of the cliff (ledges). You cannot hit them.
 
-   To change: NEAR (m), DETAIL (how many sprays and how large at each level), GREEN (colours), bushesFor.
+   To change: NEAR (m), DETAIL (how many sprays and how large at each level), PICK (colours), under and ferns (how many, how high).
    Uses: render/ultra/core.js, textures.js, max-leaves.js, util/util.js, render/cloud-shade.js, THREE. Used by: render/ultra/forest.js.
 */
 (function () {
@@ -280,24 +280,40 @@
     }
     return T;
   }
-  // A bush, 1 unit tall and about 1.3 wide: sprays from near the ground up
+  // A bush: sprays from near the ground up. In the trees' units too: 17 tall at scale 1, so that one 1.7 m high has scale 0.1
   function bush(seed) {
     const rnd = makeRand(seed),
-      T = { limbs: [], sprays: [], pine: 0 };
-    for (let i = 0; i < 46; i++) {
-      const t = (i + 0.5) / 46,
-        a = i * 2.39996 + rnd(),
-        y = 0.05 + 0.6 * Math.pow(rnd(), 1.2),
-        R = 0.42 * Math.sqrt(rnd()) + 0.08,
-        lean = 1 - y;
+      T = { limbs: [], sprays: [], pine: 0, bush: true };
+    for (let i = 0; i < 60; i++) {
+      const a = i * 2.39996 + rnd(),
+        y = 0.04 + 0.62 * Math.pow(rnd(), 1.15),
+        R = 0.5 * Math.sqrt(rnd()) * (1.1 - 0.7 * y) + 0.05;
       T.sprays.push({
-        b: new V3(Math.cos(a) * R, y * 0.8, Math.sin(a) * R),
-        d: new V3(Math.cos(a) * lean, 0.6 + 0.5 * y, Math.sin(a) * lean).normalize(),
-        f: new V3(Math.cos(a) * 0.5 + (rnd() - 0.5), 0.7, Math.sin(a) * 0.5 + (rnd() - 0.5)).normalize(),
-        n: new V3(Math.cos(a) * 0.7, 0.35 + 0.8 * y, Math.sin(a) * 0.7).normalize(),
-        light: lerp(0.4, 1, smooth(0, 0.6, y)) * (0.8 + 0.2 * t),
-        sway: 0.5 * y,
+        b: new V3(Math.cos(a) * R, y, Math.sin(a) * R).multiplyScalar(17),
+        d: new V3(Math.cos(a) * (1.1 - y), 0.45 + 0.7 * y, Math.sin(a) * (1.1 - y)).normalize(),
+        f: new V3(Math.cos(a) * 0.4 + (rnd() - 0.5) * 1.3, 0.75, Math.sin(a) * 0.4 + (rnd() - 0.5) * 1.3).normalize(),
+        n: new V3(Math.cos(a) * 0.7, 0.3 + 0.9 * y, Math.sin(a) * 0.7).normalize(),
+        light: lerp(0.42, 1, smooth(0, 0.55, y)),
+        sway: 3 * y,
         size: 1
+      });
+    }
+    return T;
+  }
+  // A fern: fronds that arch out from one root, 17 tall as well
+  function fern(seed) {
+    const rnd = makeRand(seed),
+      T = { limbs: [], sprays: [], pine: 0, bush: true };
+    for (let i = 0; i < 7; i++) {
+      const a = i * 0.898 + rnd() * 0.5;
+      T.sprays.push({
+        b: new V3(0, 0, 0),
+        d: new V3(Math.cos(a), 0.55 + 0.5 * rnd(), Math.sin(a)).normalize(),
+        f: new V3(-Math.cos(a) * 0.4, 1, -Math.sin(a) * 0.4).normalize(),
+        n: new V3(Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3).normalize(),
+        light: 0.85,
+        sway: 2,
+        size: 0.8 + 0.4 * rnd()
       });
     }
     return T;
@@ -322,7 +338,7 @@
         const R = (t, a) => lerp(l.r0, l.r1, Math.pow(t, 0.85)) * (1 + flare(t, a));
         if (level < 3)
           B.limb(
-            level < 2 ? densify(l.pts) : l.pts.filter((p, i) => i % 3 === 0),
+            level < 1 ? finer(l.pts, 44) : level < 2 ? densify(l.pts) : l.pts.filter((p, i) => i % 3 === 0),
             R,
             [14, 7, 5][level],
             [3, 3, 3][level],
@@ -331,8 +347,21 @@
             light
           );
       } else if (level === 0 || (level === 1 && !l.twig))
-        B.limb(l.pts, t => lerp(l.r0, l.r1, t), l.twig ? 4 : level ? 4 : 7, 1, T.pine ? 1.4 : 1.1, T.pine, light);
+        B.limb(
+          level || l.twig ? l.pts : finer(l.pts, 18),
+          t => lerp(l.r0, l.r1, t),
+          l.twig ? 4 : level ? 3 : 8,
+          1,
+          T.pine ? 1.4 : 1.1,
+          T.pine,
+          light
+        );
     }
+    // the dark inside: it hides the crown's far side, which the graphics chip then need not paint
+    if (level && !T.bush)
+      if (T.pine) {
+        if (level > 2) B.lump({ x: 0, y: 10.4, z: 0 }, { x: 0.9, y: 4.6, z: 0.9 }, 0.3);
+      } else B.lump({ x: 0, y: 10.6, z: 0 }, { x: 1.5, y: 3.4, z: 1.5 }, 0.5, level < 3 ? 1 : 0);
     const n = T.sprays.length / D.every,
       rnd = makeRand(n | 0);
     for (let i = 0; i < n; i++) {
@@ -351,9 +380,6 @@
         level ? 0 : 0.12 + 0.3 * rnd()
       );
     }
-    if (level === 3 && !T.bush)
-      if (T.pine) B.lump({ x: 0, y: 10.4, z: 0 }, { x: 0.9, y: 4.6, z: 0.9 }, 0.3);
-      else B.lump({ x: 0, y: 10.4, z: 0 }, { x: 1.9, y: 3.9, z: 1.9 }, 0.3);
     return B.done();
   }
   // The crown's shadow close to you: a few large sprays, for light and dark patches on the ground at a small cost
@@ -364,9 +390,19 @@
       const s = T.sprays[Math.floor(i * every)];
       B.spray(s.b, s.d, s.f, s.n, 1.25, X.CELLS[cells[1]], 1, s.sway, (i * 0.618) % 1, 0);
     }
-    B.limb([new V3(0, -0.8, 0), new V3(0, 10, 0)], () => 0.25, 4, 1, 1, 0, () => 1);
+    B.limb(
+      [new V3(0, -0.8, 0), new V3(0, 10, 0)],
+      () => 0.25,
+      4,
+      1,
+      1,
+      0,
+      () => 1
+    );
     return B.done();
   }
+  // A smooth line of n + 1 points. (Close by, long faces would also be drawn at a wrong depth: X.quickDepth)
+  const finer = (pts, n) => new THREE.CatmullRomCurve3(pts).getPoints(n);
   // More points at the foot of the trunk, for the flare
   const densify = pts => [
     pts[0],
@@ -418,10 +454,24 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
     if (uNear != 0.0) { float d = distance(uCamP, swAt + vec3(0.0, 8.0 * swS.y, 0.0)), r = abs(uNear);
       vFade = uNear > 0.0 ? smoothstep(r, r - ${BAND.toFixed(1)}, d) : smoothstep(r - ${(2 * BAND).toFixed(1)}, r - ${BAND.toFixed(1)}, d);
       if (vFade <= 0.0) transformed = vec3(0.0, -2.0, 0.0); } }`;
+  /* The sun's shadow from two looks at the shadow picture instead of three.js's seventeen: enough for leaves and blades, whose edges are finer
+     than any shadow's. */
+  X.SHADE2_GLSL = `
+float swShade2() {
+#if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
+  vec3 s = vDirectionalShadowCoord[0].xyz / vDirectionalShadowCoord[0].w; s.z += directionalLightShadows[0].shadowBias;
+  if (s.x < 0.0 || s.y < 0.0 || s.x > 1.0 || s.y > 1.0 || s.z > 1.0) return 1.0;
+  vec2 e = vec2(0.6, 0.35) / directionalLightShadows[0].shadowMapSize;
+  return 0.5 * (texture2DCompare(directionalShadowMap[0], s.xy + e, s.z) + texture2DCompare(directionalShadowMap[0], s.xy - e, s.z));
+#else
+  return 1.0;
+#endif
+}
+`;
   // The sun's side and the shade side of a leaf, and light through it. N toward the viewer (view space), c its colour
   const LIT = `
   vec3 swL = directionalLights[0].direction, swV = normalize(-vSwV), swSun = directionalLights[0].color;
-  float swCrown = dot(normalize(vCrown), swL), swShadow = getShadowMask();
+  float swCrown = dot(normalize(vCrown), swL), swShadow = swShade2();
   vec3 swUpV = hemisphereLights[0].direction;
   if (leaf) {
     float nl = dot(swN, swL), wrap = clamp((swCrown + 0.35) / 1.35, 0.0, 1.0), sky = 0.5 + 0.5 * dot(mix(normalize(vCrown), swN, 0.35 * fine), swUpV);
@@ -431,7 +481,7 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
     vec3 d = mix(all, one * side + all * 0.12, 0.72 * fine) * vAux.r * swDeep;
     vec3 H = normalize(swL + swV); d += vec3(0.028) * fine * step(0.0, nl) * pow(max(dot(swN, H), 0.0), 18.0) * side * vAux.r;
     reflectedLight.directDiffuse = swSun * d * swShadow;
-    reflectedLight.indirectDiffuse = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, sky) * (diffuseColor.rgb * vec3(1.45, 1.6, 1.1) + 0.006 * fine) * mix(vAux.r, 1.0, 0.2) * (0.4 + 0.6 * swDeep);
+    reflectedLight.indirectDiffuse = mix(hemisphereLights[0].groundColor, hemisphereLights[0].skyColor, sky) * (diffuseColor.rgb * vec3(1.4, 1.5, 0.75) + 0.003 * fine) * mix(vAux.r, 1.0, 0.2) * (0.4 + 0.6 * swDeep);
   } else {
     float nl = dot(swN, swL);
     reflectedLight.directDiffuse = swSun * diffuseColor.rgb * max(nl, 0.0) * swShadow;
@@ -441,7 +491,8 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
   bool leaf = vLeaf.x >= 0.0 || vLeaf.x < -50.0; vec3 swN; float swDeep = 1.0, fine = 0.0;
   { vec3 px = dFdx(vSwV), py = dFdy(vSwV); vec2 ux = dFdx(vLeaf), uy = dFdy(vLeaf); float det = ux.x * uy.y - uy.x * ux.y;
     vec3 Ng = normalize(cross(px, py)), T = normalize((px * uy.y - py * ux.y) * sign(det) + 1e-9), B = normalize((py * ux.x - px * uy.x) * sign(det) + 1e-9);
-    if (vLeaf.x < -50.0) { swN = normalize(vCrown); diffuseColor.rgb = vColor * 0.45; swDeep = 0.6; }
+    if (vLeaf.x < -50.0) { // the inside of a crown, seen between its leaves: leaves in deep shade
+      swN = normalize(vCrown); vec2 u = vCrown.xy * 1.6; vec3 l = textureGrad(tLeaf, vec2(0.25, 0.5) + fract(u) * vec2(0.25, 0.5), dFdx(u) * 0.25, dFdy(u) * 0.5).rgb; diffuseColor.rgb = vColor * l * 1.5; swDeep = 0.7; }
     else if (leaf) {
       float edge = abs(dot(Ng, normalize(vSwV))); // (a spray seen from its edge would be a streak)
       vec4 lf = textureGrad(tLeaf, vLeaf, ux, uy); float lod = max(0.0, 0.5 * log2(max(dot(ux, ux) * ${(4096 * 4096).toFixed(1)}, dot(uy, uy) * ${(2048 * 2048).toFixed(1)})));
@@ -495,6 +546,7 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
         sh.fragmentShader
           .replace('#include <map_fragment>', PICK)
           .replace('#include <color_fragment>', '')
+          .replace('#include <shadowmask_pars_fragment>', X.SHADE2_GLSL)
           .replace('* getShadowMask()', '')
           .replace('#include <aomap_fragment>', LIT);
       X.quickDepth(sh);
@@ -526,7 +578,13 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
     const trees = [hardwood(11), hardwood(29), pineTree(5)],
       cells = i => (i < 2 ? LEAF_CELLS[i] : PINE_CELLS);
     forms = { whole: trees.map((T, i) => shape(T, 0, cells(i))), kinds: trees.map((T, i) => [1, 2, 3].map(l => shape(T, l, cells(i)))) };
-    forms.kinds.forEach((k, i) => {
+    const B = bush(71),
+      leaves = ['bush', 'bush'];
+    forms.whole.push(shape(B, 0, leaves, 5.6), shape(fern(5), 0, ['fern', 'fern'], 11));
+    const low = [shape(B, 1, leaves, 6.2), shape(B, 2, leaves, 6.6)]; // (from farther off than those there are no bushes: forest.js, dress)
+    forms.kinds.push([low[0], low[1], low[1]]);
+    for (const g of low) casts.set(g, { leafy: low[1], solid: low[1] });
+    forms.kinds.slice(0, trees.length).forEach((k, i) => {
       const c = { leafy: shade(trees[i], cells(i)), solid: lumps(trees[i]) };
       for (const g of k) casts.set(g, c);
     });
@@ -548,7 +606,83 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
     _s = new V3(),
     _c = new THREE.Color();
   function add(P, dist) {
-    if (P.list && dist < NEAR + 4) close.push(P);
+    if (!P.list || dist > NEAR + 4) return;
+    if (!P.small) P.small = ferns(P.list);
+    close.push(P);
+  }
+
+  /* ---------- What grows under them ---------- */
+  const BUSH = 3, // their numbers among the kinds: hardwoods 0 and 1, the pine 2
+    FERN = 4;
+  const free = (x, z) => !(E.world.noGrass && E.world.noGrass(x, z)) && !X.maxGrass.paved(x, z);
+  // One low plant at a place: H m high, green as the trees there
+  const plant = (x, z, H, wide, kind, col, r) => ({
+    x,
+    y: E.groundAt(x, z) - 0.08,
+    z,
+    s: (H / 17) * wide,
+    s2: H / 17,
+    rot: r * 6.283,
+    kind,
+    col: [col[0] * (0.8 + 0.25 * r), col[1] * 0.92, col[2] * 0.85]
+  });
+  /* The trees of a patch with bushes beside them. open(x, z): is there no wood at that place (deep in the woods nobody would see a bush);
+     none: these trees stand in the open. */
+  function under(list, open) {
+    const out = list.slice();
+    for (const t of list) {
+      if (t.kind >= BUSH) continue;
+      const r1 = hash(Math.round(t.x * 3), Math.round(t.z * 3) + 5);
+      if (open) {
+        if (!open(t.x + 8, t.z) && !open(t.x - 8, t.z) && !open(t.x, t.z + 8) && !open(t.x, t.z - 8)) continue;
+      } else if (r1 > 0.7) continue;
+      for (let k = 0; k < (r1 < 0.35 || open ? 2 : 1); k++) {
+        const r2 = hash(Math.round(t.x * 5) + k * 31, Math.round(t.z * 7)),
+          r3 = hash(Math.round(t.z * 9) + k * 17, Math.round(t.x * 4)),
+          a = r2 * 6.283,
+          d = 1.2 + 3 * r3,
+          x = t.x + Math.cos(a) * d,
+          z = t.z + Math.sin(a) * d;
+        if (free(x, z)) out.push(plant(x, z, 0.6 + 1.9 * r3 * r3 + 0.5 * r2, 1.1 + 0.6 * r1, BUSH, t.col, r2));
+      }
+    }
+    return out;
+  }
+  // Ferns under the trees, only drawn close to you
+  function ferns(list) {
+    const out = [];
+    for (const t of list) {
+      if (t.kind >= BUSH) continue;
+      for (let k = 0; k < 3; k++) {
+        const r1 = hash(Math.round(t.x * 3) + k * 41, Math.round(t.z * 3) + 9),
+          r2 = hash(Math.round(t.z * 6) + 3, Math.round(t.x * 6) + k * 23),
+          d = 0.7 + 3.4 * r1,
+          x = t.x + Math.cos(r2 * 6.283) * d,
+          z = t.z + Math.sin(r2 * 6.283) * d;
+        if (r1 + r2 < 1.25 && free(x, z)) out.push(plant(x, z, 0.35 + 0.35 * r2, 1, FERN, [0.075, 0.1, 0.03], r1));
+      }
+    }
+    return out;
+  }
+  // Bushes that hold on to the ledges and the lip of the cliff
+  function ledges() {
+    const out = [];
+    E.worldGroup.traverse(o => {
+      const m = o.material;
+      if (!o.isMesh || o.isInstancedMesh || !m || !m.vertexColors || m.side !== THREE.DoubleSide || X.maxLand(o) !== 'cliff') return;
+      const p = o.geometry.attributes.position,
+        n = o.geometry.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        const r = hash(i, 77);
+        if (r > 0.05 || Math.abs(n.getY(i)) < 0.45) continue;
+        const x = p.getX(i),
+          y = p.getY(i),
+          z = p.getZ(i),
+          H = 0.5 + 1.3 * hash(i, 31);
+        out.push({ x, y: y - 0.15, z, s: (H / 17) * 1.3, s2: H / 17, rot: r * 120, kind: BUSH, col: [0.07, 0.09, 0.034] });
+      }
+    });
+    return out;
   }
   function frame(frustum) {
     const c = E.camera.matrixWorld.elements,
@@ -576,7 +710,7 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
     const n = whole.map(() => 0);
     const near = [];
     for (const P of close)
-      for (const t of P.list) {
+      for (const t of P.list.concat(P.small)) {
         const dx = t.x - x,
           dz = t.z - z,
           dy = t.y + 8 * t.s2 - y,
@@ -608,7 +742,5 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
     if (group && group.parent) group.parent.remove(group);
     close = [];
   }
-  X.maxTrees = { make, add, frame, hide, whole: () => whole };
-  void hash;
-  void bush;
+  X.maxTrees = { make, add, frame, hide, under, ledges, whole: () => whole };
 })();
