@@ -33,7 +33,7 @@
     knee: 1.55, // up: a darker, bluer horizon
     /* On Max the haze lies as on a real summer day: evenly mixed by the thermals from the valley up to a lid just over cloud base, and gone
        soon above it. From high up its top is a pale line all round, with deep blue over it. */
-    max: { haze: 2.3e-5, lid: 1750, fade: 260, light: [1.85, 2.3, 2.85], knee: 1.2 } // 1/m; m over the valley floor; m: how soon it is gone over the lid; the lit air's colour
+    max: { haze: 1.9e-5, lid: 1750, fade: 260, light: [2.02, 2.36, 2.8], knee: 0.95 } // 1/m; m over the valley floor; m: how soon it is gone over the lid; the lit air's colour
   };
   const xyz = (x, y, z, w) => ({ x, y, z, w }); // (a plain object, so that three.js does not copy it)
   const SHARED = {

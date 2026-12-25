@@ -52,7 +52,8 @@
     }
   };
   LEVELS.ultra = { ...LEVELS.full, near: null, white: false };
-  LEVELS.max = { ...LEVELS.ultra, solid: true }; // solid: the tiny low cumulus are volumetric too (render/ultra/clouds-max.js)
+  // solid: the scraps at cloud base and the tiny low cumulus are volumetric too, and torn cloud hangs under the cumulus anyway (render/ultra/clouds-max.js)
+  LEVELS.max = { ...LEVELS.ultra, solid: true, under: null, base: { ...LEVELS.full.base, chance: 0.4, len: [120, 420] } };
   const KIDS = 7, // the most small puffs drawn for each big one of a cumulus
     ROLL = [40, 15], // m: how far the base of a cumulus rolls up and down, in waves of about 400 and 140 m
     LAYERS = 6.5, // about how many small puffs lie behind each other in the middle of a cumulus: more looks fuller and costs more
@@ -355,6 +356,7 @@
       if (near <= 0) return;
       const under = q(6) * q(6), // most of them close to base, a few well under it
         len = lerp(...long, q(7) * q(8)) * (0.8 + 0.4 * life);
+      if (level.solid) return SW.ultra.clouds.scrap(x, z, len * 0.5, lerp(60, 130, q(9)), near * life * lerp(0.6, 0.95, q(12)));
       addShred(
         x,
         b + top - deep * under,
@@ -459,7 +461,6 @@
       vz = V.z;
     const thin = amount * lerp(0.5, 1, X.detail),
       solid = level.solid ? SW.ultra.clouds.low : null;
-    if (solid) solid.start(lowBase);
     squares(level.low, thin, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
         x0 = (i + q(4)) * level.low.cell,
@@ -615,6 +616,7 @@
     const w = E.world,
       off = !w || !w.cloudBase || !scene.fog.density; // (the flight analysis switches the haze off: it shows the plain sky)
     setLevel(wanted());
+    if (level && level.solid) SW.ultra.clouds.startSmall(lowBase); // (also on a flight without any, or the last ones would stay)
     E.puffNear.value.set(...(!off && level && level.near ? level.near : [-2, -1]));
     if (layer) layer.mesh.visible = false;
     sheet.visible = false;
@@ -631,6 +633,7 @@
     const low = X.pick.low === 'auto' ? X.low : X.pick.low;
     amount = LOW_K[low];
     if (w.lowCloud) lowBase = lerp(w.lowCloud.base[0], w.lowCloud.base[1], hash(X.salt, 91));
+    if (level.solid) SW.ultra.clouds.low.base = lowBase;
     if (level.fine) guard();
     layer.start();
     const inside = (X.inside = level.near ? addCumulus() : 0);

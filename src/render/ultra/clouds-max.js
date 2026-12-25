@@ -116,7 +116,7 @@ void main() { vec3 u = vec3(gl_FragCoord.xy, uZ + 0.5) / ${f(N)};
   }
 
   /* ---------- The map of the tiny low clouds ----------
-     Filled every frame by world/cloud-detail.js: low.start(base), low.put() for every puff. Same meaning as the big map: r how deep inside, g the
+     Filled every frame by world/cloud-detail.js: startSmall(base), low.put() for every puff. Same meaning as the big map: r how deep inside, g the
      top's height over their base (km). Their shadows go into the big map (channel a), moved along the sun's ray so that what looks up a shadow
      there finds them. */
   const low = (X.clouds.low = {
@@ -124,10 +124,6 @@ void main() { vec3 u = vec3(gl_FragCoord.xy, uZ + 0.5) / ${f(N)};
     at: null, // x, z, radius, strength of each puff
     tall: null, // m: its top over the base
     base: 600,
-    start(base) {
-      low.n = 0;
-      low.base = base;
-    },
     put(x, z, r, tall, strength) {
       if (!low.at || low.n >= LOW.max || strength < 0.01) return;
       const i = low.n++;
@@ -135,6 +131,11 @@ void main() { vec3 u = vec3(gl_FragCoord.xy, uZ + 0.5) / ${f(N)};
       low.tall.array[i] = tall + LOW.grow;
     }
   });
+  X.clouds.startSmall = base => {
+    low.n = 0;
+    low.base = base;
+    X.clouds.noScraps();
+  };
   const uLow = { value: new THREE.Vector4(0, 0, 0.5 / LOW.half, 600) }, // the low map's centre x and z, 1 / its width, its clouds' base (m)
     tLow = { value: null };
 
@@ -242,12 +243,12 @@ void main() {
         float a, b, c, e, j = 0.75 + 0.5 * fract(other + float(i) * 0.7548777), tau = cloud(p + uSunD * 9.0 * j * k, lo, t * pixel * 1.5, true, a, b, c, e) * 16.0;
         tau += cloud(p + uSunD * 32.0 * j * k, lo, t * pixel * 2.0 + 6.0 * k, true, a, b, c, e) * 36.0;
         tau += cloud(p + uSunD * 100.0 * j * k, lo, 24.0 * k, false, a, b, c, e) * 100.0;
-        tau += cloud(p + uSunD * 300.0 * j * k, lo, 60.0 * k, false, a, b, c, e) * 300.0;
+        tau += clamp((hull(p + uSunD * 300.0 * j * k, lo, false, k, a, b, c) - 20.0) * 0.007, 0.0, 1.0) * 300.0; // (so far off only the big shape counts, and its edge is soft, or it would show as a patch)
         tau *= dense * k; went = 0.0;
         float nook = smoothstep(0.15, 0.75, crease);
         // straight from the sun, bounced a few times, bounced many times
-        float s = (exp(-tau) * ph.x * 0.9 + exp(-tau * 0.25) * ph.y * 0.33 + 0.12 / (1.0 + 0.16 * tau)) * mix(0.4, 1.0, nook);
-        float side = smoothstep(-10.0, 130.0, up); s *= mix(0.4, 1.0, side); // (what comes through to the underside has lost its way)
+        float s = (exp(-tau) * ph.x * 0.84 + exp(-tau * 0.25) * ph.y * 0.33 + 0.12 / (1.0 + 0.16 * tau)) * mix(0.25, 1.0, nook);
+        float side = smoothstep(-10.0, 130.0, up); s *= mix(0.32, 1.0, side); // (what comes through to the underside has lost its way)
         s *= 1.0 - 0.3 * exp(-max(dd, 0.0) / ${f(EDGE[0])}) * (1.0 - max(mu, 0.0)); // (a thin rim has not caught much light yet)
         // the underside sees the ground, the sides half of each, the top the sky
         float high = clamp(h, 0.0, 1.0);
@@ -515,6 +516,7 @@ void main() { vP = vec4(position.xy, at.w, tall); vW = at.z; vec2 c = at.xy${whe
       if (on && X.max) return;
       freeTargets();
       low.n = 0;
+      X.clouds.U.uLowY.value = -1e4;
       if (lowMap) {
         for (const t of [lowGeo, lowStamps.material, lowShade.material, lowMap]) t.dispose();
         lowMap = low.at = low.tall = null;

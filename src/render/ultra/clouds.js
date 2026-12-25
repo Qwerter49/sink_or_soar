@@ -125,13 +125,18 @@ void main() { vec2 p = vP.xy; float top = vR;
   vec2 w = vW.xy + uFlow.xz; p += (vec2(texture2D(tGround, w / 1900.0, 1.0).a, texture2D(tGround, w.yx / 1900.0 + 0.37, 1.0).a) - 0.5) * 0.62;
   top *= 0.55 + 0.7 * smoothstep(0.3, 0.72, texture2D(tGround, w / 1450.0 + 0.61, 1.5).a); // (smooth: heads are round)
 #endif
-  float d = 1.0 - dot(p, p); if (d <= 0.0) discard;
+  float d = 1.0 - dot(p, p);
+#ifdef MAX
+  vec2 e = abs(vP.xy); d = min(d, (1.25 - max(e.x, e.y)) * 3.0); // (an outline bent out over the square would be cut off straight)
+#endif
+  if (d <= 0.0) discard;
   float r = d;
 #ifdef MAX
   r = clamp(d + (texture2D(tGround, w / 760.0 + 0.2).a - 0.5) * 0.3 * d * (2.0 - d), 0.001, 1.0); // (a ragged rim)
 #endif
   gl_FragColor = vec4(r * vP.z, sqrt(d) * top * 0.001 * (0.35 + 0.65 * vP.z), 0.0, 0.0);
 #ifdef MAX
+  gl_FragColor.g *= sqrt(d) * (2.0 - d); // (a round shoulder: a dome that ended in a wall would show as straight edges where two puffs meet)
   gl_FragColor.b = vW.z * (1.0 - sqrt(1.0 - r * vP.z)) * 0.001; // km in from the rim
 #endif
 }`,
@@ -194,6 +199,11 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     heights.set(s.mesh, h);
     return h;
   }
+  /* Max: scraps of cloud at cloud base, that belong to no cumulus. world/cloud-detail.js says where, every frame: x, z, radius, height over base
+     (m), strength 0..1. They are stamped as small puffs, so little is left of them when the billows are cut out. */
+  const scraps = [];
+  X.clouds.scrap = (...s) => s[4] > 0.05 && scraps.push(s);
+  X.clouds.noScraps = () => (scraps.length = 0);
   function drawMap() {
     const cam = E.camera.matrixWorld.elements,
       px = (2 * HALF) / map.width,
@@ -219,6 +229,11 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
         tall.array[n] = s.at[i + 3] * k * (up ? up[i / 4] : PUFF_UP) + (up ? GROW * o : 0);
         n++;
       }
+    }
+    for (const [x, z, r, up, strength] of X.max ? scraps : []) {
+      if (n >= MAX) break;
+      A.set([x, z, r, strength], n * 4);
+      tall.array[n++] = up + GROW * strength;
     }
     geo.instanceCount = n;
     at.needsUpdate = true;
