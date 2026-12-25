@@ -28,7 +28,7 @@
        upright          (max-width: 620px) and (min-height: 441px)
        sideways         (max-height: 440px)
        tight upright    upright and at most 640px high       (small phones, or the browser's bars showing); smallest: at most 500px
-       tight sideways   sideways and at most 360px high, or at most 740px wide
+       tight sideways   sideways and at most 360px high, or at most 740px wide; smallest: at most 560px wide
 */
 
 /* ---------- Every phone ---------- */
@@ -241,12 +241,17 @@
   #watchBox .wrow {
     flex-wrap: wrap;
   }
+  #watchBox button {
+    min-width: 44px;
+    height: 44px;
+  }
 }
 
 /* ---------- Upright ---------- */
 @media (max-width: 620px) and (min-height: 441px) {
   :root {
     --hud-edge: 8px;
+    --hud-messages: calc(154px + 1.2 * var(--hud-big)); /* 180px, and more where a wider screen makes the panels higher */
     --hud-prompt-top: 65%;
     --hud-prompt-side: 12px; /* the prompts stand below the instruments, so they have the whole width */
   }
@@ -260,6 +265,9 @@
       'combo combo';
     grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  body.watching {
+    --hud-messages: 212px; /* under the watch box, which may take two lines of buttons */
   }
   #gateC {
     margin-right: auto; /* the name on the left, the buttons on the right */
@@ -295,6 +303,9 @@
   :root {
     --hud-gate: 13px;
   }
+  #flash {
+    font-size: 20px; /* the longest message on two lines, clear of STALL */
+  }
 }
 @media (max-width: 620px) and (min-height: 441px) and (max-height: 500px) {
   :root {
@@ -323,6 +334,9 @@
       'combo combo sim';
     grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-columns: 1fr auto 1fr; /* the bar gets the width it needs, the panels share the rest: it stays in the middle */
+  }
+  body.watching {
+    --hud-messages: 164px; /* under the watch box */
   }
   #pScore {
     justify-self: start;
@@ -397,8 +411,29 @@
     font-size: 13px;
   }
 }
+/* The smallest sideways: 533 x 270, a small Android set to large display size, with the browser's bars. */
+@media (max-height: 440px) and (max-width: 560px) {
+  :root {
+    --hud-track: 25vh;
+    --hud-messages: 106px; /* under a score panel of three lines */
+    --hud-prompt: 14px;
+    --hud-prompt-top: max(54%, 150px); /* under the wind box */
+  }
+  #count.ready #countS {
+    padding-inline: 124px 72px; /* the vario and the flare tape on the left, only the VG rope on the right */
+  }
+  /* Messages stand in the middle of the room between the vario and the wind box, not in the middle of the screen. */
+  #flash {
+    left: calc(50% - 60px);
+    max-width: calc(100vw - 270px);
+    font-size: 20px;
+  }
+  #stall {
+    top: calc(var(--hud-messages) + var(--sat) + 70px); /* two lines of message, and half of STALL itself: above the sim speed buttons */
+  }
+}
 
-/* ---------- Pause, results, analysis and the highlight reel ---------- */
+/* ---------- Pause, HUD SETTINGS, results, analysis and the highlight reel ---------- */
 @media (max-width: 620px), (max-height: 440px) {
   #pauseMenu,
   #result,
@@ -408,18 +443,41 @@
   }
   /* The card is as wide as the screen, so the shade behind it is even. */
   #pauseMenu,
-  #result {
+  #result,
+  #hudSet {
     background: rgba(10, 22, 40, 0.84);
   }
   #pauseMenu .card,
-  #result .card {
+  #result .card,
+  #hudSet .card {
     width: 100%;
     max-width: none;
     gap: 8px;
   }
   #pauseMenu h2,
-  #result h2 {
+  #result h2,
+  #hudSet h2 {
     font-size: 30px;
+  }
+  /* HUD SETTINGS: the switches in even columns, 2 or 3 upright and 4 or more sideways, each as large as a finger needs. */
+  #hudOpts {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+    gap: 4px 8px;
+  }
+  #hudOpts .toggle,
+  #pauseMenu .toggle {
+    min-height: 44px;
+    line-height: 1.15;
+  }
+  #hudOpts .toggle input,
+  #pauseMenu .toggle input {
+    flex: none;
+  }
+  #hudSet .btn {
+    min-height: 44px;
+    padding-block: 4px;
+    font-size: 18px;
   }
   #pauseMenu .lede,
   #result .lede {
@@ -553,6 +611,22 @@
 @media (max-height: 440px) {
   #pauseMenu .card > .row:last-child {
     grid-template-columns: repeat(4, 1fr);
+  }
+  /* HUD SETTINGS sideways: BACK stands beside the title, so the switches have the height. */
+  #hudSet .card {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  #hudSet .eyebrow {
+    justify-self: start;
+  }
+  #hudSet .card > .row:last-child {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
+  #hudOpts {
+    grid-area: 3 / 1 / auto / -1;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); /* four from 533px, so nothing scrolls */
   }
   /* Sideways the results use both halves of the screen: your flight on the left, everyone's table on the right. */
   #result .card {

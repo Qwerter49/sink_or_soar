@@ -20,13 +20,16 @@ const params = new URLSearchParams(location.search);
 const PHONES = {
   upright: [
     ['iPhone SE, large text', 320, 454],
+    ['Android, large display size', 320, 568],
     ['Android 360 x 640', 360, 560],
     ['Galaxy S22 to S25, bars', 360, 660],
     ['Galaxy S22 to S25, full', 360, 780, [28, 0, 0, 0]],
     ['iPhone 13 mini', 375, 629],
-    ['iPhone 14, from home screen', 390, 844, [47, 0, 34, 0]]
+    ['iPhone 14, from home screen', 390, 844, [47, 0, 34, 0]],
+    ['Widest that counts as a phone', 620, 700]
   ],
   sideways: [
+    ['Android, large display size', 533, 270],
     ['iPhone SE, large text', 568, 270],
     ['Android 360 x 640, bars', 640, 280],
     ['iPhone SE 2 and 3', 667, 331],
@@ -105,6 +108,33 @@ const SCENES = {
     p.show('pauseMenu');
     steerSwitch(p);
   },
+  hudset: p => {
+    race(p);
+    p.show('hudSet');
+    // The switches as HUD_OPTS in src/ui/hud.js names them.
+    p.q('#hudOpts').innerHTML = [
+      'Score and time',
+      'Speed and height',
+      'Wind and ground speed',
+      'Glide ratio (GLIDE box)',
+      'Vario',
+      'VG rope',
+      'Flare height tape',
+      'Bottom score bar',
+      'Gate / turnpoint pointer',
+      'Sim speed buttons',
+      'Pop-up messages'
+    ]
+      .map(name => `<label class="toggle"><input type="checkbox" checked> ${name}</label>`)
+      .join('');
+  },
+  watch: p => {
+    race(p);
+    p.show('btnWatch').put('btnWatch', 'BACK');
+    p.q('body').classList.add('watching');
+    p.put('wName', 'OSKAR').put('wLine1', '3rd/12 · 14.3 km · TP 2/5').put('wLine2', '3,120 ft · +420 ft/m · 34 mph');
+    flash(p, 'WATCHING OSKAR', '');
+  },
   result: p => {
     p.hide('hud', 'menu', 'loading', 'still');
     p.show('result', 'resTable', 'resParts');
@@ -158,6 +188,7 @@ const PARTS = {
   'sim speed': '#speedBar',
   'bottom bar': '#combo',
   'flare tape': '#flareTape',
+  'watch box': '#watchBox',
   message: '#flash',
   STALL: '#stall',
   prompt: '#countS'
@@ -194,7 +225,7 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
       .filter(([, el]) => visible(el))
       .map(([name, el]) => [name, drawn(doc, el)])
       .filter(([, r]) => r.width > 0); // (no message just now: nothing to measure)
-  const menuUp = ['#pauseMenu', '#result', '#anal'].map(s => doc.querySelector(s)).find(visible);
+  const menuUp = ['#pauseMenu', '#hudSet', '#result', '#anal'].map(s => doc.querySelector(s)).find(visible);
   if (!menuUp)
     boxes.forEach(([name, a], i) => {
       if (a.left < left - 1 || a.top < top - 1 || a.right > w - right + 1 || a.bottom > h - bottom + 1)
@@ -206,7 +237,7 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
       }
     });
   const shown = menuUp || doc.querySelector('#hud');
-  for (const b of shown.querySelectorAll('button')) {
+  for (const b of shown.querySelectorAll('button, .toggle')) {
     if (!visible(b)) continue;
     const r = b.getBoundingClientRect(),
       name = b.textContent.trim();

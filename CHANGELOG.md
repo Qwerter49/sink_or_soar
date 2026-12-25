@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV, after Build 488 (SOS-192): the rest of the flight screens on small phones. Computers and tablets look as before.
+  - HUD SETTINGS: an even dark background instead of words lying on the HUD, the switches in even columns with 44 px to tap, and everything fits without scrolling.
+  - Pause: the "Invert pull in" switch is 44 px high to a finger (was 26).
+  - The narrowest phones (320 px upright, 480 to 560 px sideways, as with Android's large display size): messages stay clear of STALL, the score and the wind box, and the ramp prompt stays clear of the sim speed buttons.
+  - Watching other pilots (DEV screen switch): buttons of 44 px, and messages stand under the watch box.
+  - For developers: `src/dev/hud-sizes.html` also shows HUD SETTINGS and the watch view, has three more screen sizes, and measures the switches too.
 - DEV Build 488: a new graphics level for computers, ULTRA, and it is what computers now start on. High, Low, phones and the Arcade look as before. The flying is unchanged.
   - The air: haze that turns far hills blue, a sky to match it, volumetric clouds with sunbeams, softer light with real highlights, contact shadows, and a film-like picture.
   - The land: trees made of leaves that move in the wind, woods that look like woods from above, standing grass, natural turf, rock and soil with relief close up, and weathered surfaces on buildings and ramps.
