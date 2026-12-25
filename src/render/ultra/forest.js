@@ -13,7 +13,7 @@
 
    To change: PALETTE (leaf colours), REACH and LOD (how far the detail goes, m), SPACING (m between treetops of the solid woods).
    Uses: render/ultra/core.js, textures.js, world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle), render/cloud-shade.js, util/util.js, THREE.
-   Used by: render/ultra/ground.js (stream), world/canopy.js (canopyMaterial).
+   Used by: render/ultra/ground.js (stream), farshade.js (eachCaster), world/canopy.js (canopyMaterial).
 */
 (function () {
   'use strict';

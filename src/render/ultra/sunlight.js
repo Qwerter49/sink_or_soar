@@ -71,8 +71,8 @@ float swOwnShade(float turn) {
   vec3 n = cross(dFdx(vSwV), dFdy(vSwV)), q = (uCraftS * vec4(vSwV, 1.0)).xyz; // vSwV: this point seen from the camera (core.js)
   if (uCraftK.w < 0.5 || q.z < 0.0 || min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
   if (q.z < 1.0) { n = normalize(n); q = (uCraftS * vec4(vSwV + n * 0.007, 1.0)).xyz; } // (on the glider itself: a hair off the surface)
-  float down = q.z * uCraftK.z, near = min(q.z - 0.012 / uCraftK.z, 0.9999), sum = 0.0, // (1: nothing was drawn there; the ground is often farther off than the picture is deep)
-     k = 0.0, lit = 0.0;
+  // near: at most just under 1, which means that nothing was drawn there (the ground is often farther off than the picture is deep)
+  float down = q.z * uCraftK.z, near = min(q.z - 0.012 / uCraftK.z, 0.9999), sum = 0.0, k = 0.0, lit = 0.0;
   vec2 wide = max(down * ${f(CRAFT.half)}, 0.012) * uCraftK.xy;
   if (down < 9.0) { // no edge anywhere near: all sun, or none
     ivec2 r = clamp(ivec2(q.xy * vec2(${RANGE})), ivec2(0), ivec2(${RANGE}) - 1) + ivec2(${ROOM.range});
@@ -131,7 +131,7 @@ float swCraftShade() { // the glider's shadow, and those farther off
 
   /* ---------- The glider's shadow picture ----------
      Drawn by three.js's own shadow pass, with a lamp that is not in the scene and the glider as all there is. */
-  let turn = 0;
+  let turn = 0; // 0..1: how the pattern of the look-ups lies in this frame
   const lamp = new THREE.DirectionalLight(0xffffff, 1),
     shadow = lamp.shadow,
     only = new THREE.Object3D(); // holds the glider for that pass, without being its parent
