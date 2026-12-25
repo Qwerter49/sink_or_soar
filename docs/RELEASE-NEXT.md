@@ -10,7 +10,7 @@ Draft for the next production release, made from `dev`. Production now: Build 48
 - After Build 489: cloud suck and lift beside the clouds (docs/CLOUDS.md). Before it ships: the owner flies it, and a competition or two with the other pilots.
 - Build 491: the Max graphics level, picked by hand (docs/MAX-PLAN.md lists what is open before it ships).
 - Build 488: the Ultra graphics level, which computers start on (`src/render/ultra/`, docs/PERFORMANCE.md). Before it ships: the frame rate on screen, and a weaker computer stepping down to High.
-- Builds 492 and 493: the pilot's glory, your shadow and its rainbow rings on the clouds, on every graphics level (docs/CLOUDS.md), no titles on the clips in the highlights, and a DEV start 7,500 ft over launch. Before it ships: the owner flies it, once on a computer and once on a phone.
+- Builds 492 and 493: the pilot's glory, your shadow and its rainbow rings on the clouds, on every graphics level (docs/CLOUDS.md), no titles on the clips in the highlights, and a DEV start 7,500 ft over launch. The owner flew Build 493 and says it looks right. Before it ships: frame rates over the clouds on a real phone.
 
 Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 

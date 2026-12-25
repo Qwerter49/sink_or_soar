@@ -90,7 +90,7 @@ Look down at a sunlit cloud with the sun behind you: your glider's shadow lies o
 
 **Which graphics levels have it: all of them,** because it costs next to nothing. In software 3D the same view took 731.8 ms with it and 724.0 without on Ultra, 144.2 and 142.7 on High, 91.4 and 92.4 on phone graphics: at most about 1%. While it does not show the shaders skip it. On High the rings lie on the close-up puffs; on phones, Low and in the distance on the flat white look, so there they are a little plainer. The search for the cloud takes the processor 0.1 to 0.2 ms, ten times a second.
 
-**Seen so far:** the owner flew Build 492. Build 493 has been seen in pictures only: phone, Low, High and Ultra graphics at 1,600 ft (nothing), 1,300, 900 and 300 ft (`tests/playtest/glory.cjs`), Max at about 650 and 1,300 ft. No frame rates yet.
+**Seen so far:** the owner flew Builds 492 and 493 and says the halo of 493 looks right (2026-12-25). In pictures: phone, Low, High and Ultra graphics at 1,600 ft (nothing), 1,300, 900 and 300 ft (`tests/playtest/glory.cjs`), Max at about 650 and 1,300 ft. No frame rates yet.
 
 ## What it is modelled on
 
