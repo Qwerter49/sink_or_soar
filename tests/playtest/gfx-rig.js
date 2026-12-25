@@ -95,6 +95,16 @@ window.RIG = (() => {
       const a = Math.atan2(E.SUN_DIR.z, E.SUN_DIR.x);
       return { at: v(S.pos.x - Math.cos(a) * 14, S.pos.y - 3, S.pos.z - Math.sin(a) * 14), to: v(S.pos.x, S.pos.y + 3, S.pos.z), fov: 75 };
     },
+    // Into the sun, which is in the picture.
+    glare() {
+      const s = start(),
+        d = E.SUN_DIR,
+        a = Math.atan2(d.z, d.x);
+      hold(s.x + 200, E.gridH(s.x, s.z) + 60, s.z - 70, d.x, d.z);
+      const at = v(S.pos.x - Math.cos(a) * 12, S.pos.y - 2.5, S.pos.z - Math.sin(a) * 12),
+        up = Math.asin(d.y) * 0.62;
+      return { at, to: v(at.x + Math.cos(a) * 20, at.y + Math.tan(up) * 20, at.z + Math.sin(a) * 20), fov: 75 };
+    },
     lz() {
       const q = lz();
       hold(q.x + 60, E.groundAt(q.x + 60, q.z + 90) + 14, q.z + 90, -0.5, -1);

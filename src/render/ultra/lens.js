@@ -26,8 +26,9 @@
     CUT = { move: 15, turn: 0.86 }, // m, cos: a camera that moves or turns more than this between two frames has cut to another view
     BOX = { mid: [0, -0.85, -0.6], half: [1.04, 2.3, 2.9] }, // the box round a glider: x in half spans, the others in m
     SHARP = 0.32;
-  const METER = { key: -1.35, share: 0.3, least: 0.8, most: 1.4, time: 1.6 }, // key: log2 of the brightness that needs no correction; share: how much of a difference is evened out; s
-    SUN = { ring: 0.05, wide: 0.02, time: 0.12 }, // the light that the glass spreads over the picture when the sun shows; s
+  const METER = { key: -1.35, share: 0.33, least: 0.8, most: 1.5, time: 1.6 }, // key: log2 of the brightness that needs no correction; share: how much of a difference is evened out; s
+    SUN = { core: 1.5, ring: 0.09, wide: 0.022, star: 0.26, time: 0.12 }, // the sun's light that the glass spreads: close round it, wide, all over; six faint rays; s
+    FILM_LOOK = { expose: 1.45, contrast: 1.85, colour: 1.17, gain: 1.06 }, // expose: times SW.ultra.exposure
     GLOW = 0.05,
     GRAIN = 0.008,
     VIGNETTE = 0.1;
@@ -100,7 +101,8 @@ vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colo
 float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * ${f(GLOW)};
   if (m.g > 0.002) { float a = acos(clamp(dot(normalize(vec3((vUv * 2.0 - 1.0) * uTan, -1.0)), uSunV), -1.0, 1.0)); // the sun shines into the glass
-    c += m.g * vec3(3.5, 3.3, 3.0) * (${f(SUN.ring)} * exp(-a * 9.0) + ${f(SUN.wide)} * exp(-a * 2.2)); }
+    vec2 r = (vUv * 2.0 - 1.0) * uTan + uSunV.xy / uSunV.z; float ray = pow(abs(cos(3.0 * atan(r.y, r.x) + 0.5)), 40.0);
+    c += m.g * vec3(3.5, 3.3, 3.0) * (${f(SUN.core)} * exp(-a * 30.0) + ${f(SUN.ring)} * exp(-a * 7.0) + ${f(SUN.wide)} * exp(-a * 1.8) + ${f(SUN.star)} * ray * exp(-a * 18.0)); }
   c = film(c * uExp * clamp(exp2((${f(METER.key)} - m.r) * ${f(METER.share)}), ${f(METER.least)}, ${f(METER.most)}));
   vec2 v = vUv - 0.5; c *= 1.0 - ${f(VIGNETTE)} * smoothstep(0.35, 0.95, length(v * vec2(1.2, 1.0)));
   float n = grain(gl_FragCoord.xy + fract(uTime) * 617.0) + grain(gl_FragCoord.yx + 71.0 + fract(uTime) * 391.0) - 1.0; // (more in the middle tones, as on a sensor)
@@ -161,7 +163,7 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
         uTan: D.uTan,
         uSunV: { value: new V3() },
         uTime: X.SHARED.uTime,
-        uLook: { value: new THREE.Vector4(1.6, 1.22, 1.24, 0) }
+        uLook: { value: new THREE.Vector4(FILM_LOOK.contrast, FILM_LOOK.colour, FILM_LOOK.gain, 0) }
       })
     };
     X.lens.M = M;
@@ -272,7 +274,7 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
     p.t.value = pic.texture;
     p.tGlow.value = glow.texture;
     p.tMeter.value = T.light[T.lit].texture;
-    p.uExp.value = X.exposure;
+    p.uExp.value = X.exposure * FILM_LOOK.expose;
     X.draw(M.film, to);
   }
 

@@ -27,7 +27,8 @@ float csShade(vec2 p) {
   return s;
 }
 `;
-  function patch(sh) {
+  // solid: nothing shows through the material, so on Max its alpha is free to tell contact.js how much of its light is the sun's
+  function patch(sh, solid) {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = 'varying vec3 vCSPos;\n' + sh.vertexShader.replace('#include <project_vertex>', VERT);
     const ultra = SW.ultra && SW.ultra.clouds; // Ultra: the shadows of the volumetric clouds, on the ground before the haze (render/ultra/clouds.js)
@@ -41,7 +42,20 @@ float csShade(vec2 p) {
       sh.fragmentShader.replace(
         '#include <fog_fragment>',
         ultra
-          ? `if (uAir.x > 0.5) gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.36, 0.46), swShade(vCSPos));
+          ? `#ifdef SW_MAX
+  // Max: a cloud takes the sun away and leaves the light of the sky. (Open ground gets as dark as on Ultra; what was in the shade already does not get darker.)
+  { const vec3 k = vec3(0.3, 0.6, 0.1); float sun = dot(reflectedLight.directDiffuse + reflectedLight.directSpecular, k), sky = dot(reflectedLight.indirectDiffuse + reflectedLight.indirectSpecular, k),
+      share = sun / max(sun + sky, 1e-5), shade = swShade(vCSPos);
+    gl_FragColor.rgb *= mix(vec3(1.0), mix(vec3(0.95, 1.05, 1.18), vec3(0.15, 0.18, 0.23), share), shade);${
+      solid
+        ? `
+    gl_FragColor.a = 0.92 * share * (1.0 - 0.9 * shade); // (for contact.js: how much of the light is the sun's; 1 would mean "not told")`
+        : ''
+    }
+  }
+#else
+  if (uAir.x > 0.5) gl_FragColor.rgb *= mix(vec3(1.0), vec3(0.3, 0.36, 0.46), swShade(vCSPos));
+#endif
 #include <fog_fragment>
   if (uAir.x < 0.5) gl_FragColor.rgb *= 1.0 - uCSk * csShade(vCSPos.xz);`
           : '#include <fog_fragment>\n  gl_FragColor.rgb *= 1.0 - uCSk * csShade(vCSPos.xz);'
@@ -56,9 +70,10 @@ float csShade(vec2 p) {
       prevKey = prev ? m.customProgramCacheKey : null;
     m.onBeforeCompile = function (sh, r) {
       if (prev) prev.call(this, sh, r);
-      patch(sh);
+      patch(sh, !m.transparent && !m.alphaToCoverage);
     };
-    m.customProgramCacheKey = () => (prevKey ? prevKey.call(m) : '') + '|cloudshade1'; // (asked each time: Ultra and Max name theirs differently)
+    m.customProgramCacheKey = () =>
+      (prevKey ? prevKey.call(m) : '') + (SW.ultra && SW.ultra.max && (m.transparent || m.alphaToCoverage) ? '|cloudshade1c' : '|cloudshade1'); // (asked each time: Ultra and Max name theirs differently)
     return m;
   }
   const _cam = new THREE.Vector3();

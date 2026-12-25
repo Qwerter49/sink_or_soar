@@ -67,7 +67,7 @@
     s.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
     T = { w, h, scene: s, mix: target(w, h), glow: [] };
     T.ao = target(w / 2, h / 2, { type: THREE.UnsignedByteType });
-    T.ao2 = target(w / 2, h / 2, { type: THREE.UnsignedByteType });
+    T.ao2 = target(X.max ? w : w / 2, X.max ? h : h / 2, { type: THREE.UnsignedByteType }); // (Max: contact.js)
     T.cloud = target(w / 2, h / 2);
     T.cloud2 = target(w / 2, h / 2);
     for (let i = 0; i < LEVELS; i++) T.glow.push(target(w >> (i + 1), h >> (i + 1)));
@@ -236,8 +236,11 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       X.draw(m, to);
     };
     r.shadowMap.autoUpdate = false;
-    X.draw(M.ao, T.ao);
-    run(M.aoBlur, { t: T.ao.texture }, T.ao2);
+    if (X.max) X.contact.draw(T);
+    else {
+      X.draw(M.ao, T.ao);
+      run(M.aoBlur, { t: T.ao.texture }, T.ao2);
+    }
     X.draw(M.cloud, T.cloud);
     run(M.cloudBlur, { t: T.cloud.texture }, T.cloud2);
     run(M.mix, { tScene: T.scene.texture, tAO: T.ao2.texture, tCloud: T.cloud2.texture }, T.mix);

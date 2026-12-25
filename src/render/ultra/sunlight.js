@@ -27,6 +27,7 @@
     M4 = THREE.Matrix4;
   const CRAFT = {
       px: [2048, 1024],
+      coarse: 8, // px of it to one of the small picture that says where there is an edge at all
       box: { x: 1.04, y: [-3.05, 1.25], z: [-2.95, 2.25] }, // the glider: half spans; m under and over, ahead of and behind the hang point
       pad: 0.6, // m: room for the soft edge
       deep: 14, // m along the sun's rays that the picture holds
@@ -42,6 +43,7 @@
   /* ---------- The shaders ---------- */
   const U = {
     tCraftS: { value: null },
+    tCraftR: { value: null }, // the small one: r the nearest, g the farthest depth round a spot
     uCraftS: { value: new Float32Array(16) }, // from the camera's view to the picture: x, y 0..1, z 0..1 along the rays
     uCraftK: { value: { x: 0, y: 0, z: CRAFT.deep, w: 0 } }, // 1 / its width and height (m), its depth (m), is it there
     uCraftT: { value: 0 }, // turns the look-up pattern a little every frame (lens.js evens it out)
@@ -53,13 +55,14 @@
   const SHADOW = `
 #if defined(SW_MAX) && defined(USE_FOG) && defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0 && !defined(SW_OWN_SHADE)
 #define SW_CRAFT_SHADE
-uniform sampler2D tCraftS; uniform mat4 uCraftS; uniform vec4 uCraftK; uniform float uCraftT;
+uniform sampler2D tCraftS; uniform sampler2D tCraftR; uniform mat4 uCraftS; uniform vec4 uCraftK; uniform float uCraftT;
 float swCraftShade() {
   vec3 n = cross(dFdx(vSwV), dFdy(vSwV)), q = (uCraftS * vec4(vSwV, 1.0)).xyz; // vSwV: this point seen from the camera (core.js)
   if (uCraftK.w < 0.5 || q.z < 0.0 || min(q.x, q.y) < 0.0 || max(q.x, q.y) > 1.0) return 1.0;
   if (q.z < 1.0) { n = normalize(n); q = (uCraftS * vec4(vSwV + n * 0.007, 1.0)).xyz; } // (on the glider itself: a hair off the surface)
   float down = q.z * uCraftK.z, near = q.z - 0.012 / uCraftK.z, turn = 6.2832 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))) + uCraftT), sum = 0.0, k = 0.0, lit = 0.0;
-  vec2 wide = max(down * ${f(CRAFT.half)}, 0.012) * uCraftK.xy;
+  vec2 wide = max(down * ${f(CRAFT.half)}, 0.012) * uCraftK.xy, range = texture2D(tCraftR, q.xy).rg;
+  if (down < 9.0) { if (range.r >= near) return 1.0; if (range.g < near) return ${f(CRAFT.through)}; } // no edge anywhere near: all sun, or none
   for (int i = 0; i < 8; i++) { float a = turn + float(i) * 2.4, d = texture2D(tCraftS, q.xy + vec2(cos(a), sin(a)) * sqrt((float(i) + 0.5) / 8.0) * wide).r; if (d < near) { sum += d; k += 1.0; } }
   if (k < 0.5) return 1.0;
   wide = max((q.z - sum / k) * uCraftK.z * ${f(CRAFT.half)}, 0.0035) * uCraftK.xy;
@@ -97,12 +100,15 @@ float swCraftShade() {
 
   /* ---------- The glider's shadow picture ----------
      Drawn by three.js's own shadow pass, with a lamp that is not in the scene and the glider as all there is. */
+  let draws = false; // (X.draw is a render inside a render: no shadow pass of its own)
   const lamp = new THREE.DirectionalLight(0xffffff, 1),
     shadow = lamp.shadow,
     only = new THREE.Object3D(); // holds the glider for that pass, without being its parent
   shadow.mapSize.set(...CRAFT.px);
   only.matrixAutoUpdate = false;
-  let target = null;
+  let target = null,
+    range = null,
+    rangePass = null;
   const gx = new V3(),
     s = new V3(),
     x = new V3(),
@@ -118,6 +124,23 @@ float swCraftShade() {
     d.clone = () => d; // (each new material copies its uniforms, textures too, but there must be only this one)
     shadow.map = target;
     U.tCraftS.value = d;
+    const k = CRAFT.coarse;
+    range = new THREE.WebGLRenderTarget(w / k, h / k, {
+      type: THREE.FloatType,
+      minFilter: THREE.NearestFilter,
+      magFilter: THREE.NearestFilter,
+      depthBuffer: false
+    });
+    range.texture.clone = () => range.texture;
+    U.tCraftR.value = range.texture;
+    // (every other pixel of the spot and of a rim as wide as itself: nothing there is thinner than two)
+    rangePass = X.pass(
+      `uniform sampler2D t; void main() { ivec2 p = ivec2(gl_FragCoord.xy) * ${k} - ${k}, last = ivec2(${w - 1}, ${h - 1}); float lo = 1.0, hi = 0.0;
+  for (int y = 0; y < ${(3 * k) / 2}; y++) for (int x = 0; x < ${(3 * k) / 2}; x++) { float d = texelFetch(t, clamp(p + ivec2(x, y) * 2 + (y & 1), ivec2(0), last), 0).r; lo = min(lo, d); hi = max(hi, d); }
+  gl_FragColor = vec4(lo, hi, 0.0, 1.0); }`,
+      { t: U.tCraftS }
+    );
+    rangePass.name = 'max sunlight: range';
   }
   makeTarget(); // (no memory of the graphics card is used before it is drawn)
   function drawCraft() {
@@ -150,6 +173,11 @@ float swCraftShade() {
     lamp.target.matrixWorld.setPosition(mid);
     only.children = [glider];
     three([lamp], only, E.camera);
+    const to = E.renderer.getRenderTarget();
+    draws = true;
+    X.draw(rangePass, range);
+    draws = false;
+    E.renderer.setRenderTarget(to);
     U.uCraftS.value.set(_m.multiplyMatrices(shadow.matrix, E.camera.matrixWorld).elements);
     Object.assign(U.uCraftK.value, { x: 0.5 / w, y: 0.5 / h, w: 1 });
   }
@@ -186,6 +214,7 @@ float swCraftShade() {
     trees = map.render.bind(map);
     three = X.drawShadows.bind(map);
     map.render = (lights, scene, camera) => {
+      if (draws) return;
       if (!X.max || scene !== E.scene || !map.autoUpdate || !lights.length) return trees(lights, scene, camera);
       drawWorld(lights, scene, camera);
       if (glider.visible && glider.parent) drawCraft();
@@ -267,18 +296,22 @@ float swCraftShade() {
 
   /* How much of the painted shadow, the height cue of render/ground-shadow.js, is wanted: 0 while the true shadow is in the picture (two
      shadows look wrong, and the true one tells the height as well), 1 while it is out of view. */
-  let cue = 1;
+  let cue = 1,
+    cueAt = 0;
   function painted() {
-    const g = glider.position;
+    const g = glider.position,
+      now = performance.now() / 1000,
+      step = Math.min(1, (now - cueAt) * 2.5); // (0.4 s)
     let t = 0;
+    cueAt = now;
     for (let i = 0; i < 4; i++) {
       p.copy(g).addScaledVector(E.SUN_DIR, -t);
       t = Math.max(0, t + (p.y - E.groundAt(p.x, p.z)) / Math.max(0.2, E.SUN_DIR.y));
     }
-    const low = g.y - E.groundAt(g.x, g.z) < 4;
+    if (g.y - E.groundAt(g.x, g.z) < 4) return (cue = 0);
     p.copy(g).addScaledVector(E.SUN_DIR, -t).project(E.camera);
-    const want = low || (t < CRAFT.fade[0] && p.z < 1 && Math.max(Math.abs(p.x), Math.abs(p.y)) < 0.95) ? 0 : 1;
-    return (cue += Math.sign(want - cue) * Math.min(0.04, Math.abs(want - cue)));
+    const want = t < CRAFT.fade[0] && p.z < 1 && Math.max(Math.abs(p.x), Math.abs(p.y)) < 0.95 ? 0 : 1;
+    return (cue += Math.sign(want - cue) * Math.min(step, Math.abs(want - cue)));
   }
 
   X.sunlight = { U, painted };
@@ -296,6 +329,7 @@ float swCraftShade() {
         E.scene.remove(probe);
         target.dispose();
         target.depthTexture.dispose();
+        range.dispose();
       }
     },
     frame() {
