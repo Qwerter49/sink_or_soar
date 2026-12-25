@@ -10,7 +10,8 @@
 
    The air. One formula gives the sky's colour and the haze over the ground, so the horizon has no seam. x is how much of the view the air
    along it fills, per colour: 1 - exp(-(blue scattering by the air + grey scattering by haze) x path). Air scatters blue most, so far hills
-   turn blue and a long path (the horizon) goes white. The numbers to change are in AIR below.
+   turn blue and a long path (the horizon) goes white. The numbers to change are in AIR below; Max has some of its own (AIR.max): there the
+   haze is a layer with a lid just over cloud base, as on a real summer day.
 
    How it reaches every material: three.js builds its materials' shaders from named pieces (THREE.ShaderChunk) when they are first drawn. The
    fog pieces are replaced here, and the shared values are added to the built-in materials' uniform lists. three.js copies vectors in those

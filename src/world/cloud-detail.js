@@ -7,9 +7,10 @@
    Real cumulus always stand on working lift; what this file adds never does, and the other pilots and the birds do not see it.
    How it all fits together, what it costs and how to tune it: docs/CLOUDS.md. The drawing itself: src/render/cloud-puffs.js.
 
-   Three versions, picked by the graphics level (see LEVELS):
+   Four versions, picked by the graphics level (see LEVELS):
      ultra   PC Ultra. The wisps and the low cloud. Its cumulus are volumetric already, close up and from inside (render/ultra/clouds.js), so the
              small puffs and the white-out would only draw them twice.
+     max     PC Max. As ultra, and the tiny low cumulus are volumetric too (render/ultra/clouds-max.js draws what is put into its low).
      full    PC High. Everything above.
      light   phones and PC Low. A few plain wisps and tiny low cumulus; the big cumulus stay as the worlds draw them.
    Uses: util/util.js, render/cloud-puffs.js, render/cloud-shade.js, world/engine-world.js, render/gfx.js (all at load); sim/wind.js (in flight), THREE.

@@ -5,9 +5,10 @@
      1. Billows. One block of 3D noise (N x N x N, made once by the graphics chip): r = heaps of round domes at three sizes, as a cauliflower;
         g = soft wisps. Laid over a cloud at two sizes (WIDE and FINE m) it gives billows from 300 m down to a few metres.
      2. The walk (half resolution). Along each view through the clouds: the map says how many metres a point is inside the big shape of a cloud
-        (hull), the billows are cut out of that, and what is left has a sharp edge at the top and a soft one near base. Light: how much cloud
-        lies toward the sun, light that has bounced about inside (three slower and slower fades), sky from above, ground from below, less of
-        both in the creases.
+        (hull; its heads bulge and lean with the wind), the billows are cut out of that, and what is left has a sharp edge at the top, a soft
+        one near base, and is torn where it is thin. Light: how much cloud lies toward the sun, light that has bounced about inside (three
+        slower and slower fades), sky from above, ground from below, less of both in the creases, and little of the sky on the underside.
+        Shreds (torn) hang under base.
      3. The build-up (full resolution). Every frame walks another pixel of each 2 x 2 and starts its steps somewhere else; the pictures before
         are moved to where the same bit of cloud is now, and the new one is mixed in. So the cloud ends up with all its pixels and without
         grain. What the last frames say is held within what this one sees round the pixel, so nothing is left behind.
@@ -16,8 +17,12 @@
    Two layers are walked: the cumulus at cloud base, and the tiny ones far below (X.clouds.low, filled by world/cloud-detail.js), which are the
    same clouds LOW_K times as large, on a map of their own.
 
+   The outline of a cloud from above, its heads and how high they are come from the map: clouds.js (MAX in the stamps, towers).
+
+   What it costs (GTX 980 Ti, 1920 x 1080): the walk 1.1 ms from the ridge, 3 beside or near clouds, 5 right under one; the build-up 0.2.
+
    To change: BITE and TOOTH (m: how deep the billows cut), EDGE (m: soft or crisp), THICK (1/m), LIGHT (the light), STEP (quality against
-   speed), KEEP (how long pictures build up).
+   speed), KEEP (how long pictures build up), STEPS (too few, and the clouds behind the first ones go missing just under base).
    Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js (U, SHADE_GLSL), THREE. Used by: render/ultra/post.js, world/cloud-detail.js.
 */
 (function () {
@@ -40,7 +45,7 @@
     SHREDS = 4000, // m: torn cloud is looked for no farther off than this
     TATTERS = 170, // m: how far torn cloud hangs under base
     RAGGED = 0.4, // and how thick it is, 0..1
-    STEPS = 110, // the most steps along one view
+    STEPS = 150, // the most steps along one view
     STEP = [15, 0.0065], // m: a step in a cloud, and more by this share of the distance
     FAR = 15500, // m: no cloud is drawn farther off
     NEAR = 80, // m: solid things closer than this stand in front of every cloud
@@ -219,18 +224,18 @@ void main() {
       left -= 1.0;
       float ds = max(${f(STEP[0])} * k, t * ${f(STEP[1])}), dd, h, crease, up; vec3 p = uCam + d * t; ds *= 0.55 + 1.6 * (1.0 - T);
       vec2 q = (p.xz - M.xy) * M.z + 0.5;
-      float over = lo ? 1e3 : p.y - uMap.w, n = 0.0, rag = 0.0; // m over cloud base
+      float over = lo ? 1e3 : p.y - uMap.w, n = 0.0, rag = 0.0, strip = ds; // m over cloud base
       if (over > -85.0) n = cloud(p, lo, t * pixel, true, dd, h, crease, up); else { dd = 0.0; ds *= 1.8; }
-      if (over < 20.0 && t < ${f(SHREDS)}) { rag = torn(p, t * pixel); ds = max(ds, 22.0); }
-      if (n > 0.03 && went > 0.0) { // it came in from clear air: find the edge, and begin there
+      if (over < 20.0 && t < ${f(SHREDS)}) { rag = torn(p, t * pixel); strip = max(ds, 24.0 + t * 0.02); ds = max(ds, 24.0); }
+      if (n > 0.25 && went > 0.0 && T > 0.25) { // it came in from clear air: find the edge, and begin there
         float in_ = 0.0, out_ = went, x, y, z_, u_; // m back from here
         for (int j = 0; j < 3; j++) { float m = (in_ + out_) * 0.5; if (cloud(uCam + d * (t - m), lo, t * pixel, true, x, y, z_, u_) > 0.03) in_ = m; else out_ = m; }
         t += (0.25 + 0.5 * noise) * ds - in_; went = 0.0; continue;
       }
       if (rag > n && rag > 0.004) { // (a shred: in the shade of its cloud, or in the sun beside it)
-        float lit = 1.0 - smoothstep(0.0, 0.45, textureLod(tMap, (p.xz + uSunD.xz * 60.0 - uMap.xy) * uMap.z + 0.5, 0.0).r), a1 = 1.0 - exp(-rag * ${f(THICK)} * ds);
-        col += T * a1 * (${v3(LIGHT.sun)} * (0.03 + (0.22 + 0.25 * ph.x) * lit) + ${v3(LIGHT.sky)} * 0.28 + ${v3(LIGHT.ground)} * 0.55);
-        mean += t * T * a1; w += T * a1; T *= 1.0 - a1; if (t < 30.0) T30 = T; went = 0.0; t += ds;
+        float lit = 1.0 - smoothstep(0.0, 0.45, textureLod(tMap, (p.xz + uSunD.xz * 60.0 - uMap.xy) * uMap.z + 0.5, 0.0).r), a1 = 1.0 - exp(-rag * ${f(THICK)} * strip);
+        col += T * a1 * (${v3(LIGHT.sun)} * (0.03 + (0.15 + 0.22 * ph.x) * lit) + ${v3(LIGHT.sky)} * 0.28 + ${v3(LIGHT.ground)} * 0.55);
+        mean += t * T * a1; w += T * a1; T *= 1.0 - a1; if (t < 30.0) T30 = T; went = 0.0; t += strip;
       } else if (n > 0.004) {
         age += 1.0; if (T > 0.3 || age > 2.0) { age = 0.0; // (deep in, where little shows, the light of the step before will do)
         // cloud toward the sun: four samples, each in the middle of its own stretch, give or take, so that no steps show
@@ -256,7 +261,7 @@ void main() {
         t += ds;
       } else {
         // clear air: on to where the next cloud can begin
-        float go = ds * 1.4;
+        float go = max(ds * 1.4, strip);
         if (dd < 0.0) go = max(go, min(-dd * 0.4, 60.0) * k);
         if (!lo) go = max(go, (textureLod(tFree, q, 0.0).r - 2.2) * CELL / max(length(d.xz), 0.02));
         else if (textureLod(tLow, q, 0.0).r < 0.001) go = max(go, 40.0);
@@ -284,7 +289,7 @@ void main() {
   vec2 pix = floor(gl_FragCoord.xy), g = (pix - uJit) * 0.5, i0 = floor(g), fr = g - i0; ivec2 last = textureSize(tNew, 0) - 1;
   float z = pow(uFar + 1.0, texelFetch(tDepth, ivec2(pix), 0).r) - 1.0; vec3 v = vec3((vUv * 2.0 - 1.0) * uTan, -1.0); float dist = z * length(v);
   float want = dist < ${f(NEAR)} ? -1.0 : z > uFar * 0.98 ? log2(1e6 + 1.0) : log2(dist + 1.0);
-  vec4 now = vec4(0.0), mean = vec4(0.0), sq = vec4(0.0), lo = vec4(1e9), hi = vec4(-1e9); float w = 0.0, at = 0.0;
+  vec4 now = vec4(0.0), mean = vec4(0.0), sq = vec4(0.0), lo = vec4(1e9), hi = vec4(-1e9); float w = 0.0, at = 0.0, calm = 1.0;
   ivec2 n0 = ivec2(i0), side = ivec2(step(0.5, fr));
   for (int i = 0; i < 4; i++) { // the four nearest make the new picture; four more, one on each side, help to tell what is likely here
     ivec2 o = i == 0 ? ivec2(-1, side.y) : i == 1 ? ivec2(2, 1 - side.y) : i == 2 ? ivec2(side.x, -1) : ivec2(1 - side.x, 2);
@@ -293,8 +298,10 @@ void main() {
     mean += c; sq += c * c;
     vec4 m = texelFetch(tMeta, q, 0); vec2 e = vec2(x, y), b = mix(1.0 - fr, fr, e);
     float k = (b.x * b.y + 0.01) * (want < 0.0 ? 1.0 : 1.0 / (0.02 + abs(m.z - want))); now += c * k; at += m.x * k; w += k;
+    if (want > 0.0 && abs(m.z - want) > 0.4) calm = 0.0; // (an edge of something solid)
   }
   now /= w; at /= w; mean /= 8.0; sq = sqrt(max(sq / 8.0 - mean * mean, 0.0));
+  now = mix(now, mean, calm * mix(0.6, 0.12, smoothstep(700.0, 4000.0, at))); // (close by a cloud is soft, and any grain would show)
   bool mine = max(fr.x, fr.y) < 0.1; // this very pixel was walked in this frame
   vec3 p = uCam + normalize(uCamM * v) * at; vec4 was = uWas * vec4(p, 1.0); vec2 u = was.xy / was.w * 0.5 + 0.5;
   float a = (mine ? 0.18 : ${f(KEEP)}) * mix(0.5, 1.0, min(length((u - vUv) * uSize), 1.0)); // (a still picture can take its time)

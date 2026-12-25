@@ -15,6 +15,9 @@
    The wisps, tiny low cumulus and fog of world/cloud-detail.js are too small for the map. They stay billboards (render/cloud-puffs.js), which
    post.js lays over this picture; HIDE_GLSL tells them how much of a volumetric cloud stands in front of them.
 
+   Max draws its clouds with clouds-max.js instead of the cloud pass here, from the same map, which then is finer, has lobed puffs instead of
+   round ones (MAX in the stamps' shader) and heads of different heights (towers), and gives sharper shadows (uRim).
+
    To change: SAG and TATTERS (the underside), DENSE (thicker, harder clouds), STEPS (quality against speed), PUFF_UP (taller clouds), BEAMS
    (stronger sunbeams).
    Uses: render/ultra/core.js, textures.js, world/engine-world.js (E.puffSets), util/util.js, THREE. Used by: render/ultra/post.js, render/cloud-shade.js.
