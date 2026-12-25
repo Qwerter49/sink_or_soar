@@ -140,12 +140,12 @@ void swCloth(inout vec3 c) {
   float soft = 0.006 + f.x + f.y, fineSew = smoothstep(0.0016, 0.0006, max(f.x, f.y)); // (relief that is thinner than a pixel would only sparkle)
   swH = broad.g * mix(0.0042, 0.0034, film) + fine.r * 0.0011 + puck * 0.0011 + 0.0034 * exp(-rx * rx / 0.00005) * over + 0.0006 * (swStripe(rx, 0.0155, soft) + swStripe(dHem - 0.010, 0.012, soft) + swStripe(dFront + 0.006, 0.010, soft) + swStripe(dBack, 0.008, soft)) + 0.0003 * sew * fineSew;
   // threads: woven cloth, or the net inside the film
-  float close = smoothstep(0.0009, 0.0003, max(f.x, f.y)); vec4 weave = texture2D(tCloth, m * 13.0);
+  float close = smoothstep(0.0009, 0.0003, max(f.x, f.y)); float weave = close > 0.0 ? textureLod(tCloth, m * 13.0, max(0.0, log2(max(f.x, f.y) * 13312.0))).b : 0.5; // (its level by hand: it is only looked up close by)
   float net = 0.0;
   if (film > 0.5 && mylar < 0.5) { const float P = 0.0095; vec2 g1 = vec2(m.x * 0.8 + m.y * 0.6, m.x * 0.8 - m.y * 0.6), fg = f.x * 0.8 + vec2(f.y * 0.6);
     net = max(swStripe((fract(g1.x / P) - 0.5) * P, 0.0004, fg.x), swStripe((fract(g1.y / P) - 0.5) * P, 0.0004, fg.y)); net = max(net, 0.8 * swStripe((fract(m.x / (P * 1.25)) - 0.5) * P * 1.25, 0.0004, f.x)); }
-  else swH += weave.b * 0.00010 * close * (1.0 - mylar);
-  c *= 0.965 + 0.05 * broad.g + 0.05 * (weave.b - 0.5) * close * (1.0 - film); c = mix(c, c * 0.88, max(pocket, max(seam, hem)) * 0.6);
+  else swH += weave * 0.00010 * close * (1.0 - mylar);
+  c *= 0.965 + 0.05 * broad.g + 0.05 * (weave - 0.5) * close * (1.0 - film); c = mix(c, c * 0.88, max(pocket, max(seam, hem)) * 0.6);
   c = mix(c, c * 0.9 + 0.015, net * 0.5); c = mix(c, mix(vec3(0.62), vec3(0.06), step(0.35, dot(c, vec3(0.3, 0.6, 0.1)))), sew * 0.55);
   float shine = max(mylar, film * 0.75); swRough = mix(0.68, 0.33, shine); swCoat = 0.5 * mylar + 0.28 * film * (1.0 - mylar);
   // light from behind: doubled cloth lets less through; between the skins stand the front tube, the crossbar and the battens
@@ -177,7 +177,7 @@ void swCloth(inout vec3 c) {
           )
           .replace('#include <shadowmap_vertex>', G.CLEAR);
       sh.fragmentShader = G.lightUp(
-        '#define SW_SAIL_SHUTS 0.0\n' +
+        '#define SW_SAIL_SHUTS 0.0\n#define SW_SHADED (vSail.z > 0.0)\n' + // (the frame hangs under the lower skin: only the upper one has anything over it)
           X.BUMP_GLSL +
           sh.fragmentShader
             .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + SAIL_GLSL)

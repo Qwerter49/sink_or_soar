@@ -21,7 +21,7 @@
     E = SW.engine,
     lin = SW.util.lin,
     BONES = 32;
-  const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15] }, // m: the box round the frame and the pilot, and its middle
+  const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15], far: 7, skip: 3 }, // m: the box round the frame and the pilot, and its middle; from far m on it is drawn every skip-th frame only
     ENV = { w: 512, h: 256, every: 1.5 };
   /* kind: 0 plain, 1 flying suit, 2 webbing, 3 carbon, 4 harness (its picture), 5 glove leather, 6 helmet paint, 7 visor, 8 grip tape,
      9 brushed metal, 10 screen, 11 soft cloth, 12 a glove. as: the scheme colour it takes. */
@@ -264,7 +264,7 @@ varying vec3 vRest; varying vec3 vRestN; varying vec3 vCraft; varying vec2 vWhat
       .replace(
         '#include <lights_fragment_begin>',
         `material.specularColor *= swGloss; vec3 swNG = normalize(uViewG * normal), swNG0 = normalize(uViewG * geometryNormal), swSunLight = vec3(0.0);
-  vec3 swOver = swSail(vCraft, uSunG, 0.006); float swSun = (1.0 - swOver.x * SW_SAIL_SHUTS) * swShadow(vCraft + swNG0 * 0.005 + uSunG * 0.004);
+  vec3 swOver = swSail(vCraft, uSunG, 0.006); float swSun = (1.0 - swOver.x * SW_SAIL_SHUTS) * (SW_SHADED ? swShadow(vCraft + swNG0 * 0.005 + uSunG * 0.004) : 1.0);
 ${LIT}`
       )
       .replace(
@@ -332,7 +332,7 @@ ${LIT}`
           )
           .replace('#include <shadowmap_vertex>', CLEAR);
       sh.fragmentShader = lightUp(
-        '#define SW_SAIL_SHUTS 1.0\n' +
+        '#define SW_SAIL_SHUTS 1.0\n#define SW_SHADED true\n' +
           X.BUMP_GLSL +
           sh.fragmentShader
             .replace('#include <fog_pars_fragment>', '#include <fog_pars_fragment>\n' + GEAR_PARS())
@@ -387,6 +387,7 @@ void main() { ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * (swB * 
     scene: new THREE.Scene(),
     cam: new THREE.OrthographicCamera(-SHADE.reach / 2, SHADE.reach / 2, SHADE.reach / 2, -SHADE.reach / 2, 0.5, 12),
     target: null,
+    n: 0,
     list: []
   };
   shade.scene.autoUpdate = false;
@@ -488,7 +489,8 @@ void main() { ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * (swB * 
     aim,
     frame(root) {
       drawAround(X.SHARED.uTime.value);
-      drawShade(root);
+      const away = _v.setFromMatrixPosition(E.camera.matrixWorld).distanceTo(root.position) > SHADE.far;
+      if (!shade.target || !away || ++shade.n % SHADE.skip === 0) drawShade(root);
     },
     // Max is off: give the large pictures back.
     free() {
