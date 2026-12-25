@@ -10,7 +10,8 @@
     "steering": "node tests/steering.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "site-cards": "node tools/make-site-cards.cjs",
-    "dev-site": "node tests/dev-site.cjs"
+    "dev-site": "node tests/dev-site.cjs",
+    "editor": "node level-editor/tests/editor.cjs"
   },
   "devDependencies": {
     "three": "0.128.0"

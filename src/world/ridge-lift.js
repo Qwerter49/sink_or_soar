@@ -399,7 +399,12 @@
       SW.ridgeLift.rot = q.rot * T.JOLT;
       return q.wf * (T.ROTOR * q.lee + T.SHADOW * q.shadow + T.BASE_T * q.base);
     }
-    return { lift, turb, info, sample, tiles: () => Dc.size };
+    // reset: forget the ground looked up so far, after it changed (the level editor)
+    const reset = () => {
+      Hc.clear();
+      Dc.clear();
+    };
+    return { lift, turb, info, sample, tiles: () => Dc.size, reset };
   }
   SW.ridgeLift = { make, inst: {}, rot: 0 };
 })();

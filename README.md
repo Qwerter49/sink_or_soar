@@ -160,6 +160,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `node tools/check.mjs` checks every script for syntax errors.
 - `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
+- `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).
 - `npm run phone-menu` presses through the phone's menus with no world behind them, launches both sites, quits, breaks the download, and flies a 14-day competition over its change of site.
 - Play every new build before handing it over: [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) flies it in Node and saves pictures to look at (`look.cjs` for every build, plus a short script for the new feature).
 - Before a pilot build: run [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), measure with [docs/PERFORMANCE.md](docs/PERFORMANCE.md), send [docs/PILOT-NOTE.md](docs/PILOT-NOTE.md).

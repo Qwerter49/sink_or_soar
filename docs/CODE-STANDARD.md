@@ -20,5 +20,5 @@ Every file in this repo should be easy to read and safe to change by someone who
 
 - **The game must play the same after a tidy-up.** Do layout-only changes separately from restructuring.
 - **Prove a layout-only change** by comparing the parsed code before and after.
-- **After any restructuring or rename,** run `npm run check`, `npm run smoke` and `npm run controls`. The scripts share one global scope, so check every use, in both `index.html` files too.
+- **After any restructuring or rename,** run `npm run check`, `npm run smoke`, `npm run controls` and `npm run editor`. The scripts share one global scope, so check every use, in both `index.html` files too.
 - **Menus and competitions have no automated test yet** (backlog SOS-155), so change them with extra care and say what was checked by hand.

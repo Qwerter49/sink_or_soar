@@ -82,6 +82,10 @@ class Element {
     this.append(n);
     return n;
   }
+  replaceChildren(...nodes) {
+    for (const c of [...this.childNodes]) c.remove();
+    this.append(...nodes);
+  }
   remove() {
     if (this.parentElement) this.parentElement.childNodes = this.parentElement.childNodes.filter(c => c !== this);
     this.parentElement = null;
@@ -226,7 +230,8 @@ function parseInto(parent, html) {
         }
     } else {
       const el = new Element(tag);
-      for (const [, k, , a, b, c] of attrs.matchAll(/([\w:-]+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) el.attributes[k] = plain(a ?? b ?? c ?? '');
+      for (const [, k, , a, b, c] of attrs.matchAll(/([\w:-]+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g))
+        el.attributes[k] = plain(a ?? b ?? c ?? '');
       if (tag === 'input') el.value = el.attributes.value || '';
       at.append(el);
       if (!VOID.has(tag.toLowerCase()) && !/\/\s*$/.test(attrs)) at = el;
@@ -305,8 +310,7 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
     if (!String(url).startsWith('src/')) return new Promise(() => {});
     const refused = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
     if (signal && signal.aborted) throw refused();
-    if (net.mode === 'stalled')
-      return new Promise((_, no) => signal.addEventListener('abort', () => no(refused())));
+    if (net.mode === 'stalled') return new Promise((_, no) => signal.addEventListener('abort', () => no(refused())));
     if (net.mode === 'offline' && net.partly-- <= 0) throw new TypeError('Failed to fetch');
     const data = fs.readFileSync(path.join(root, url));
     net.bytes += data.length;
@@ -326,7 +330,10 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
         return store.size;
       }
     },
-    { ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: (_, k) => ({ value: store.get(k), enumerable: true, configurable: true }) }
+    {
+      ownKeys: () => [...store.keys()],
+      getOwnPropertyDescriptor: (_, k) => ({ value: store.get(k), enumerable: true, configurable: true })
+    }
   );
   const sound = { state: 'none', made: 0 };
   const counts = { frames: 0, draws: 0, renderers: 0 };
@@ -398,7 +405,8 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
 
   /* ---------- Scripts ---------- */
   const queue = [];
-  const scripts = text => [...text.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].map(([, a, code]) => ({ src: (a.match(/src="([^"]+)"/) || [])[1], code }));
+  const scripts = text =>
+    [...text.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].map(([, a, code]) => ({ src: (a.match(/src="([^"]+)"/) || [])[1], code }));
   document.write = text => queue.unshift(...scripts(text)); // a script that writes script tags: they run next
   const start = { bytes: 0, files: 0 }; // what the page itself loads
   function run(code, filename) {
@@ -418,7 +426,7 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   queue.push(...scripts(html));
   while (queue.length) {
     const { src, code } = queue.shift();
-    if (src && !src.startsWith('src/')) continue; // three.js and Sky.js: above
+    if (/^https?:/.test(src)) continue; // three.js and Sky.js: above
     if (src && stillMenu !== undefined) g.SW_STILL_MENU = stillMenu; // (set by the page's own start-up script, before the first file)
     const text = src ? fs.readFileSync(path.join(root, src), 'utf8') : code;
     if (src) {
