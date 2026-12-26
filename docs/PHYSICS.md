@@ -28,7 +28,7 @@ In order (each step is its own function, listed in the comment above `step()`):
 1. **Read the attitude.** Bank and flight-path angle (`gam`, nose up positive) come from the glider's body axes.
 2. **Stall.** Below the stall speed the wing first goes light (`S.lightSt`: it mushes, the nose drops, you keep control). About 12% slower, or after 2 s in a light stall, it fully stalls (`S.stalled`). A full stall that is held while banked and pulled up turns into a flat spin (`stepSpin`). Recovery needs speed above `V_RECOVER` and the nose down.
 3. **Shape the controls.** The raw bar is softened for the situation: just off launch, upright on final, stalled, at high sim speeds, and so on. Each softening has its own comment.
-4. **Roll.** The bar sets a target bank (`tgtB`): up to `GL.bankMax`, and at speed with full roll up to `GL.hardBank`. The bank moves toward it at `GL.rollGain`, never faster than `GL.rollMax` rad/s. Wingovers (`src/sim/wingover.js`), loops and barrel rolls take over the roll and pitch when they are on.
+4. **Roll.** The bar sets a target bank (`tgtB`): up to `GL.bankMax`, and at speed with full roll up to `GL.hardBank`. The bank moves toward it at `GL.rollGain`, never faster than `GL.rollMax` rad/s. Both are scaled by the airspeed (`rollAuthority`): all of it from 1.4 x trim speed up, 35% at trim, and 8% from 0.93 x trim down, so a slow glider has to pull in for speed before it rolls, in or out. Holding the bar against a bank rolls out slightly slower than the same bar rolls in from level (`ROLL_UPHILL`: 7% at 45 degrees). Wingovers (`src/sim/wingover.js`), loops and barrel rolls take over the roll and pitch when they are on.
 5. **Pitch.** The bar commands an airspeed, not an attitude: pushed out asks for slower than trim (down to `GL.vSlow`), pulled in asks for faster. The nose target is the glide angle at the current speed plus a correction for being too fast or too slow (`GL.kV`, `GL.kVd`, in degrees per m/s), kept between `-GL.maxDn` and `GL.maxUp`. The nose moves toward that target at `GL.pGain`, capped at `GL.pRate` rad/s. Faster than commanded zooms up; slower dives.
 6. **Turn.** The heading turns with the bank, like a real coordinated turn: rate = g × sin(bank) / speed × `TURN` (the glider's `turn` number). A slipping turn turns less and sinks more.
 7. **Speed.** `S.v` changes by gravity along the path minus drag: `dv/dt = -G × vdir.y - drag`.
@@ -55,6 +55,7 @@ Every glider is one entry in `GLIDERS` in `src/config/gliders.js`. The guide abo
 1. Change one number at a time, in the glider table or the named constant at the top of the file.
 2. Run the checks from the repo root:
    - `node tests/smoke.cjs`: every script loads and each glider flies off the ramp.
+   - `node tests/roll.cjs`: the roll at each airspeed.
    - `node tests/controls.cjs`: each glider flies the same scripted bar inputs; the trace must match `tests/golden/controls.json`.
 3. If the controls test fails, the feel changed. If you meant it to, run `node tests/controls.cjs . --update` and commit the new golden file with the change, saying what changed and why.
 4. Fly it. Numbers can't tell you how it feels on a phone.

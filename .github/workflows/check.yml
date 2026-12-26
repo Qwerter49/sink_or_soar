@@ -26,6 +26,8 @@ jobs:
         run: node tests/smoke.cjs
       - name: Controls (scripted flights match the golden traces)
         run: node tests/controls.cjs
+      - name: Roll (how much roll the bar has at each speed, on every glider)
+        run: node tests/roll.cjs
       - name: Cloud lift (the air round the clouds, at both sites and every wind level)
         run: node tests/cloud-lift.cjs
       - name: Pilot's glory (the rings, the wing's shadow, the 7,500 ft start, at both sites and every wind level)

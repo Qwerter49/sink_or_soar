@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 499: the roll follows the airspeed, on every glider (`rollAuthority` in `src/sim/flight.js`, docs/PHYSICS.md section 2). SIMPLISTIC controls and wingovers, loops and barrel rolls under way are unchanged.
+  - From 1.4 x trim speed up, rolling in is as before. Toward trim the wing gets slower to answer: at trim the bar has about a third of the roll rate it had. Below trim it has next to nothing, for rolling in or out: pull in for speed first.
+  - Letting go of the bar levels the wing more slowly at low speed too.
+  - Rolling out against a bank is a little harder than rolling in from level, up to 10% (7% at 45 degrees). Before, a gentle bar rolled out of a bank faster than it rolled in, at every speed.
+  - New test: `npm run roll`. The control traces (`tests/golden/controls.json`) are updated for the new feel.
 - DEV Build 498 (SOS-196), from the owner's flight of Build 497. The flying is unchanged.
   - The instrument stands on an arm, 44 cm ahead of the base tube. In the helmet cam it is in the picture without turning your head, at trim and with the bar pulled in up to a bit more than half way (docs/VARIO.md).
   - The control frame shakes 80% less in the helmet cam at speed and low over the ground (`BUZZ` in `src/render/camera.js`).
