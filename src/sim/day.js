@@ -9,9 +9,10 @@
 
    To change the weather, edit a curve in BY_HOUR: each is a list of [hour, value], with straight lines between them. Hours are on the clock on
    the wall, 13.5 = 1:30 PM. tests/day.cjs holds the values the plan promises and fails when a curve leaves them.
-   What reads it so far: the DEV screen's TIME OF DAY slider (src/dev/dev-screen.js). The weather itself is hooked up step by step.
+   What reads it so far: the clock of a Full day (src/modes/full-day.js, src/ui/setup-area.js) and the DEV screen's TIME OF DAY slider. The
+   weather itself is hooked up step by step.
    Uses: util/util.js.
-   Used by: dev/dev-screen.js. */
+   Used by: modes/full-day.js, ui/setup-area.js, ui/hud.js, ui/scoreboard-ui.js, input/devices.js, app/run-state.js, dev/dev-screen.js. */
 (function () {
   'use strict';
   const { linear } = SW.util;

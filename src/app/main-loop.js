@@ -6,7 +6,7 @@
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
      render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js,
      audio/audio.js, render/streamer.js, render/gfx.js, render/gfx-options.js,
-     ui/menus.js, app/still-menu.js, modes/comp.js, config/gliders.js,
+     ui/menus.js, ui/setup-area.js, app/still-menu.js, modes/comp.js, config/gliders.js,
      THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
 */
@@ -194,6 +194,7 @@ function drawPicture(t, dt) {
   else if (state === 'replay') droneCamera(dt);
   else if (state === 'watch') watchCamera(Math.min(0.25, dt * reps));
   else updateCamera(Math.min(0.25, dt * (1 + (visFastS - 1) * visFastK))); // the chase camera keeps up at higher sim speeds
+  setupArea.step(dt, reps); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
   updateStreaks();
   updateSun(); // the sun's shadow box and the sky dome follow the pilot
   // (the frame stops above while loading, so state is never 'loading' here)

@@ -34,6 +34,7 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
   if (P.run(`typeof SW_BUILD.n`) !== 'number') {
     check(`production build ${P.run('SW_BUILD.n')}: dev mode is off`, !devMode());
     check('no rougher fall out of a thermal', P.run('SW.FEAT.thermalFallout') === false);
+    check('no Full day while it is being built', P.run('SW.FEAT.fullDay') === false);
     check('no DEV graphics level running', P.run('!window.SW_GFX_DEV'));
     for (let i = 0; i < 5; i++) press('#gameTitle');
   }

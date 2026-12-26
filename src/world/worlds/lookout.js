@@ -1159,7 +1159,7 @@
       for (const dx of [-8, -3, 3, 8]) mk(2, 1.2, 0.12, glass, sx + dx, gy + 6.4, sz - SD / 2 - 0.04); // upper floor windows
       addBox(sx, sz, SW_ / 2, SD / 2, gy - 2, gy + 10.4, 0, 'shop');
     }
-    // Hang gliders set up left of the ramp (none to its right), standing on their base bars, nose into the wind toward the brow.
+    // Two hang gliders set up behind the office, standing on their base bars, nose toward the brow: out of the way of the set-up area (`setup` below).
     const sails = [
       ['#1e6fd0', '#f2f2f2'],
       ['#e8462a', '#ffd24a'],
@@ -1167,8 +1167,8 @@
       ['#f2f2f2', '#d0214e']
     ];
     [
-      [-19, Z0 + 9, 0.1],
-      [-21, Z0 + 16, -0.08]
+      [-41, oz + D / 2 + 5, 0.1],
+      [-53, oz + D / 2 + 4, -0.08]
     ].forEach(([gx, gz, yaw], i) => {
       const grp = new THREE.Group(),
         g = new THREE.BufferGeometry(),
@@ -2803,6 +2803,14 @@
       get runLen() {
         return this.back + 1.2;
       } /* (takeoff ~1 m down the apron, as the ground falls away) */
+    },
+    /* The set-up area of a Full day (src/ui/setup-area.js), left of the ramp. The trees between the office and the ramp and the ramp's own bank
+       hide the valley farther back, so you stand past the end of the rail fence, about 12 ft from the edge, with your glider behind you on the left.
+       you: where you stand and which way you look at first (look: rad clockwise from straight out over the valley); glider: where your own
+       glider is parked, by its hang point, and the way its nose points (yaw: rad to the left of straight out). */
+    setup: {
+      you: { x: -19.4, z: rimZ(-19.4) + 3.6, look: -0.15 },
+      glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 }
     },
     timeBase: 600, // (the race: 30 points a second under 10 minutes)
     // (race mode off for now, back on the backlog as SOS-47.) Rename raceOff back to race to bring the menu row back.

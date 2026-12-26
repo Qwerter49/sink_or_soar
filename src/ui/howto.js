@@ -1,7 +1,7 @@
 'use strict';
 /* HOW TO FLY: one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
    The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')).
-   Uses: nothing from the other game files. (The STEERING switch it describes is src/input/steering.js.)
+   Uses: util/util.js (SW.FEAT). (The STEERING switch it describes is src/input/steering.js.)
    Used by: nothing calls into it; it hooks its own HOW TO FLY buttons (home screen, pause menu, crash result).
 */
 (() => {
@@ -80,6 +80,16 @@
       ]
     ],
     [
+      'day',
+      'FULL DAY (LOOKOUT, FREE FLIGHT)',
+      () => [
+        'One day from sunrise at 7 AM to sunset at 8 PM, picked under DAY beside the wind. Fly as often as you like; the points of all flights add up.',
+        `You start at the set-up area. A minute of waiting there or on the ramp is half an hour of the day. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
+        'In the air the day runs in real time. An hour after a landing or a crash you are back on top.',
+        'END THE DAY closes it early. The day is saved, so you can leave after any flight and go on later.'
+      ]
+    ],
+    [
       'vg',
       'SPEED (VG) AND SPEEDS',
       () => [
@@ -103,6 +113,7 @@
   function build() {
     box.innerHTML = '';
     for (const [id, title, f] of SECS) {
+      if (id === 'day' && !SW.FEAT.fullDay) continue; // (on DEV only so far)
       const s = document.createElement('section');
       s.id = 'ht-' + id;
       const h = document.createElement('h3');

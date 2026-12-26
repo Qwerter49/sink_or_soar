@@ -93,7 +93,7 @@ Each frame (`frame()` in `src/app/main-loop.js`):
 4. Move the other pilots (`src/modes/rivals.js`), then the camera (chase or helmet cam `src/render/camera.js`, at the drawn pilot's own eyes; `src/render/own-body.js` for what is close to them, the reel's drone camera, spectating, or the analysis).
 5. Update the HUD, audio and effects, and render (`SW.gfx.render`, `src/render/gfx.js`), after working out the clouds near the camera (`src/world/cloud-detail.js`; [docs/CLOUDS.md](docs/CLOUDS.md)).
 
-The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready, launch, flying, finished (goal reached, still in the air), landed, crashed, ended (flight ended from the pause menu), paused, watch, replay, analysis).
+The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready, launch, flying, finished (goal reached, still in the air), landed, crashed, ended (flight ended from the pause menu), paused, watch, replay, analysis, setup (a Full day's set-up area, `src/ui/setup-area.js`)).
 
 ## Common changes
 
@@ -103,7 +103,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 - **The HUD on phones:** `src/ui/hud-phone.css` lays it out as one grid; its header has the plan of it, upright and sideways, and what to change. Look at the result in `src/dev/hud-sizes.html` (serve the folder, or open `dev/src/dev/hud-sizes.html` on the web site): every screen at the sizes of real phones, with a list of what overlaps, is cut off or is too small to read or tap. CHECK ALL goes through all of them at once.
 - **A new menu page:** a `<section class="mpage" data-page="...">` in `index.html`, then open it with `menuPage('...')` in `src/ui/menus.js`.
 - **A graphics setting:** an entry in `OPTIONS` in `src/render/gfx-options.js`, and `SW.gfxOptions.get('its name')` where it counts. The page in SETTINGS draws itself from that list (`src/ui/graphics-settings.js`).
-- **The full summer day:** `BY_HOUR` in `src/sim/day.js` holds its fog, cloud base, wind and lift by the hour, and `PACE` how fast it goes by. [docs/FULL-DAY.md](docs/FULL-DAY.md) is the plan and says which steps are built.
+- **The full summer day:** `BY_HOUR` in `src/sim/day.js` holds its fog, cloud base, wind and lift by the hour, and `PACE` how fast it goes by. [docs/FULL-DAY.md](docs/FULL-DAY.md) is the plan and says which steps are built. The rules (an hour from a landing to being back on top, when the day is over) are `src/modes/full-day.js`; where you stand while you wait is `setup` in `src/world/worlds/lookout.js`.
 - **The instrument on the bar and the VG rope:** [docs/VARIO.md](docs/VARIO.md) says what they show, how they work and which numbers to change.
 - **A setting:** read and write it with `store.get` / `store.set` (saved under `groundhorny.`).
 
@@ -121,16 +121,18 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 | Pause | P or Esc |
 | Look around (in the chase cam the camera circles the glider; looking up takes it underneath) | Drag the mouse |
 | Look at the vario on the bar (helmet cam) | Hold Q on the left, E on the right |
+| Full day, at the set-up area: speed up the day, go to the ramp, end the day | Hold F, Space, E twice (B on the ramp goes back) |
 
 **Phone:** steer by tilt or by touch, one at a time. The STEERING switch (home screen, SETTINGS and pause menu; `src/input/steering.js`) picks. TILT: lean the phone sideways to bank, forward or back to dive or climb, and slide a finger to look around. The way it is held at launch, and at each RESUME, is level. TOUCH: drag on the screen, and slide a second finger to look around. New players start on TILT. Only the player changes the pick; while no tilt reading reaches the game (no sensor, the browser refuses it, or the app that shows the game blocks it, as the Claude app does), touch steers and a note under the switch says why. Tap to launch, go prone and flare. Drag the rope on screen for VG. In the helmet cam, hold a finger on the VARIO gauge to look at the vario on the bar; a tap mutes it.
 
-**Controller:** any gamepad (SETTINGS > CONTROLLER sets it up, with button setup for controllers without the standard layout). Left stick flies the bar, right stick looks, A launches, goes prone and flares, X changes camera, Start pauses. LB / RB let the VG out or pull it on, a quarter per press. In the helmet cam, squeeze the trigger on the vario's side (LT left, RT right) to look at it: the further you squeeze, the closer you look. While flying, hold A for 2x speed, B for 5x and Y for 10x. TWIN STICK uses both sticks as your two hands on the bar. The menus work with the controller too.
+**Controller:** any gamepad (SETTINGS > CONTROLLER sets it up, with button setup for controllers without the standard layout). Left stick flies the bar, right stick looks, A launches, goes prone and flares, X changes camera, Start pauses. LB / RB let the VG out or pull it on, a quarter per press. In the helmet cam, squeeze the trigger on the vario's side (LT left, RT right) to look at it: the further you squeeze, the closer you look. While flying, hold A for 2x speed, B for 5x and Y for 10x. TWIN STICK uses both sticks as your two hands on the bar. At the set-up area of a Full day: A goes to the ramp, hold X speeds up the day, B twice ends it, and B on the ramp goes back. The menus work with the controller too.
 
 The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landing and VG.
 
 ## What's in the game
 
 - **Simulator** (`index.html`): Lookout and Henson's Gap, both on real terrain and map data. The USA card offers COMPETITION (multi-day competitions with their own page; a crash can cost days: a broken tube 1, an injury 3, and a destroyed glider ends it, `SW.RECOVERY_DAYS` in `src/modes/comp.js`) or CUSTOM FLIGHT (site, flight type, task, glider and wind). Flight types: free flight, freestyle and cross-country tasks in a sport and an open class, flown against other pilots; free flight and freestyle can start from launch or on aerotow. Also highlights and flight analysis.
+- **Full day** (free flight at Lookout, on `dev` while it is being built): one day from sunrise to sunset, flight after flight, with a set-up area at the cliff where you wait and speed up the day ([docs/FULL-DAY.md](docs/FULL-DAY.md)).
 - **Dev option:** watching the other pilots (WATCH button or V) in cross-country flights, switched on at DEV > Watch other pilots (`src/modes/spectate.js`).
 - **Switched off:** Lookout race mode (`raceOff` in `lookout.js`). The Milk Run, a dev-only task between the two sites, was removed in Build 484 ([docs/SIZE-REPORT-484.md](docs/SIZE-REPORT-484.md) says how to put it back).
 - **Gliders:** Wills Wing Falcon 4 170, Sport 3 155, Litespeed RX 4. The Arcade has its own Stunt Wing.
@@ -148,8 +150,8 @@ src/render/           camera, glider model, effects, the graphics levels (gfx.js
 src/world/            terrain engine, ridge lift, trees, birds, which clouds are drawn near the camera (cloud-detail.js)
 src/world/worlds/     each site, what the sites share (site-parts.js: ground and building helpers, site-air.js: thermals and clouds,
                       joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
-src/modes/            cross-country, competition, freestyle, rivals, spectate, highlights
-src/ui/               menus, HUD, settings, analysis, loading screen, styles (base.css: the look shared with the Arcade, styles.css: the
+src/modes/            cross-country, competition, freestyle, the full day (full-day.js), rivals, spectate, highlights
+src/ui/               menus, HUD, the full day's set-up area (setup-area.js), settings, analysis, loading screen, styles (base.css: the look shared with the Arcade, styles.css: the
                       simulator's own, hud-phone.css: the HUD, pause, results and analysis on phone screens); pictures/ holds the phone menu's still picture
 src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones
@@ -174,6 +176,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run pull-in` checks that a light pull on the bar adds a little speed without dropping the nose, on every glider and by touch.
 - `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
 - `npm run day` checks that the full summer day's clock says what docs/FULL-DAY.md promises, and that every other flight stays at midday.
+- `npm run full-day` plays a Full day through on a phone's page: the set-up area and its buttons, the clock's paces, flights that count and flights that don't, the end of the day, and what is kept between visits.
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
 - `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).
 - `npm run follow-cam` checks that the chase cam keeps the glider and the pilot in the middle of the picture while you look around, in the air, over trees, on the ramp and on landing.
@@ -193,7 +196,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `dev` is the DEV build that is tested before release, at https://qwerter49.github.io/sink_or_soar/dev/: one commit per DEV build (466, 467, ...). It may hold unfinished work.
 - A DEV build reaches production only when it has been tried and approved: its changes are brought onto `main` as one release commit, with the production switches below, an `r` build number in `src/app/version.js` and a CHANGELOG entry.
 - What stays on DEV and why: [docs/DEV-ONLY.md](docs/DEV-ONLY.md). The next release's draft notes: [docs/RELEASE-NEXT.md](docs/RELEASE-NEXT.md).
-- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.thermalFallout = true` (the rougher fall out of a thermal is on there, off on `main`), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
+- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.thermalFallout = true` and `SW_FEATURES.fullDay = true` (the rougher fall out of a thermal and the unfinished Full day are on there, off on `main`), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
 
 ## Writing code here
 

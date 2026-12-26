@@ -22,6 +22,8 @@ jobs:
         run: node tests/dev-switches.cjs
       - name: The day's clock (the full summer day's numbers match the plan, every other flight stays at midday)
         run: node tests/day.cjs
+      - name: Full day (one day played through on a phone's page, from the set-up area to the sunset; Midday stays as it was)
+        run: node tests/full-day.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
         run: node tests/phone-menu.cjs
       - name: Smoke (load the whole page headless, fly a launch on each glider)

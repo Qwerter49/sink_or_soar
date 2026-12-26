@@ -1,7 +1,7 @@
 /* Chase camera, look-around, FOV, shake, streak and sun updates.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: render/gfx-options.js, config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js,
-     render/gforce.js, util/util.js, render/glider-model.js, render/own-body.js, render/vario.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
+     render/gforce.js, util/util.js, render/glider-model.js, render/own-body.js, render/vario.js, ui/setup-area.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
      THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, input/devices.js, audio/audio.js, app/run-state.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      dev/dev-screen.js, modes/spectate.js, render/crash-fx.js, modes/highlights.js, app/main-loop.js.
@@ -192,6 +192,10 @@ function updateCamera(dt) {
     camera.updateProjectionMatrix();
   }
   setPilotSelfVisible(camMode !== 'helmet');
+  if (atSetup) {
+    setupArea.look(dt); // standing at the set-up area of a Full day (src/ui/setup-area.js)
+    return;
+  }
   updateLook(dt);
   if (CRASH.camOn()) {
     setPilotSelfVisible(true);
@@ -277,11 +281,11 @@ function updateCamera(dt) {
      view angles (yawS/pitS): the input is first squeezed through a soft limit (it slows into its end stop), then eased toward. */
 const LOOK = { chase: { yaw: 150 * DEG, up: 85 * DEG, down: 60 * DEG }, helmet: { yaw: 110 * DEG, up: 35 * DEG, down: 70 * DEG } };
 const softLim = (v, lo, hi) => (v >= 0 ? hi * Math.tanh(v / hi) : lo * Math.tanh(v / lo));
-function updateLook(dt) {
-  const L = LOOK[camMode === 'helmet' ? 'helmet' : 'chase'];
+// L: how far the view turns (as in LOOK). back: how fast it eases back when let go (1/s; 0 = it stays).
+function updateLook(dt, L = LOOK[camMode === 'helmet' ? 'helmet' : 'chase'], back = 2) {
   if (camLook.id === null && !camLook.mouse) {
-    camLook.yaw *= Math.exp(-dt * 2);
-    camLook.pit *= Math.exp(-dt * 2);
+    camLook.yaw *= Math.exp(-dt * back);
+    camLook.pit *= Math.exp(-dt * back);
   } // let go and the view eases back
   const ty = softLim(camLook.yaw * L.yaw * 1.25, L.yaw, L.yaw),
     tp = softLim(camLook.pit * (camLook.pit >= 0 ? L.up : L.down) * 1.25, L.down, L.up);

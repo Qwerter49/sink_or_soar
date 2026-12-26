@@ -1,0 +1,269 @@
+/* A Full day at Lookout, played through on a phone's page without a picture: the pick in the menu, the set-up area and its buttons, the clock at
+   its three paces, flights that count and flights that don't, the end of the day, and what is kept between visits. And that nobody who leaves
+   the pick on Midday meets any of it (src/modes/full-day.js, src/ui/setup-area.js, docs/FULL-DAY.md).
+   Run: node tests/full-day.cjs            every part, each in its own process
+        node tests/full-day.cjs day        one of them
+   Uses: page.cjs, three (npm install). How it looks: tests/playtest/full-day.cjs. */
+'use strict';
+const { open } = require('./page.cjs');
+
+let failed = 0;
+function check(what, ok, got) {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok   ' : 'FAIL '}${what}${ok || got === undefined ? '' : ` (got ${JSON.stringify(got)})`}`);
+}
+const near = (a, b, by) => Math.abs(a - b) <= by;
+const MINUTE = 1 / 60; // hours
+
+// What a player's fingers and keys do.
+const act = P => ({
+  hour: () => P.run('SW.day.hour'),
+  state: () => P.run('state'),
+  key: (type, code, key) =>
+    P.run(`window.dispatchEvent({ type: '${type}', code: '${code}', key: '${key}', preventDefault() {}, stopPropagation() {} })`),
+  finger: (type, id) =>
+    P.run(`document.getElementById('${id}').dispatchEvent({ type: '${type}', preventDefault() {}, stopPropagation() {} })`),
+  // Through the menu to the last page, in free flight at Lookout
+  async lastPage() {
+    await P.click('CUSTOM FLIGHT');
+    await P.click('Lookout');
+    await P.click('Free flight');
+  },
+  // The bar held as a pilot does on the run, then hands off
+  steady: () =>
+    P.run(`readInput = () => {
+      input.pitch = state === 'launch' ? clamp(0.12 + S.lA / 12, -1, 1) : 0;
+      input.roll = state === 'launch' ? clamp(-S.lB / 10, -1, 1) : 0;
+    }`),
+  // Touch down on the landing field where the glider is now (landing itself has tests of its own)
+  async touchDown() {
+    P.run(`S.pos.set(E.world.lz.x, E.groundAt(E.world.lz.x, E.world.lz.z) + 2.7, E.world.lz.z); land()`);
+    await P.wait(3);
+  }
+});
+
+const PARTS = {
+  /* ---------- Midday: as it always was ---------- */
+  async midday() {
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+      A = act(P);
+    await A.lastPage();
+    check('the last page offers Midday and Full day', /Midday/.test(P.text('#dayKinds')) && /Full day/.test(P.text('#dayKinds')));
+    check('Midday is picked when nothing was', P.run(`!SW.fullDay.picked() && document.querySelector('#dayKinds [data-day=mid]').getAttribute('aria-checked')`) === 'true'); // prettier-ignore
+    check('the button says LAUNCH', P.text('#btnFly') === 'LAUNCH');
+    await P.click('#btnFly');
+    await P.wait(60, "state === 'ready'");
+    await P.wait(0.5);
+    check('LAUNCH stands you on the ramp', A.state() === 'ready');
+    check('no clock, no set-up area, no way to it', !P.run('SW.day.on') && !P.shows('#setup') && !P.shows('#btnSetup'));
+    check('the bar on top says FREE FLIGHT', P.text('#gateC') === 'FREE FLIGHT', P.text('#gateC'));
+    check('its best score keeps its old place', P.run('bestKey()') === 'best.lookout.free.v2', P.run('bestKey()'));
+    await A.touchDown();
+    check('a flight is not written into a day', !P.store.has('groundhorny.fullDay') && P.text('#btnAgain') === 'LAUNCH AGAIN');
+    await P.click('#btnMenu');
+    // Only free flight at Lookout has the choice.
+    await P.click('CUSTOM FLIGHT');
+    await P.click('Lookout');
+    await P.click('Freestyle');
+    check('freestyle has no Full day', !P.shows('#dayPick'));
+    P.run(`store.set('dayKind', 'full')`);
+    check('...even when it is picked for free flight', !P.run('SW.fullDay.picked()'));
+    P.run(`switchWorld('hensons'); pickMode('free')`);
+    check('nor has Henson\u2019s Gap', !P.run('SW.fullDay.picked()') && !P.shows('#dayPick'));
+    check('no errors on the way', !P.errors.length, P.errors);
+  },
+
+  /* ---------- One day from sunrise to END THE DAY ---------- */
+  async day() {
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, glider: 'falcon', launchKind: 'tow' } }),
+      A = act(P);
+    await A.lastPage();
+    await P.click('Full day');
+    check('the button says START DAY, and the aerotow row goes', P.text('#btnFly') === 'START DAY' && !P.shows('#launchPick'));
+    await P.click('#btnFly');
+    await P.wait(60, "state === 'setup'");
+    await P.wait(0.5); // (the first pictures up there)
+    check('the day starts at the set-up area at 7 AM', A.state() === 'setup' && near(A.hour(), 7, 2 * MINUTE), A.hour());
+    check('its buttons and the pause button show', ['#btnDayEnd', '#btnDayRush', '#btnToRamp', '#btnPause'].every(P.shows));
+    check('the pilot is not drawn, the glider is', P.run('!body.visible && !strap.visible && glider.visible'));
+    const eye = P.run(
+      `({ up: camera.position.y - E.groundAt(camera.position.x, camera.position.z), out: E.world.setup.you.z - E.world.start.z })`
+    );
+    check('you look out of your own eyes, 1.7 m up', near(eye.up, 1.7, 0.01), eye);
+
+    // The three paces
+    let h = A.hour();
+    await P.wait(10);
+    check('waiting 10 s is 5 minutes', near(A.hour() - h, 5 * MINUTE, 0.2 * MINUTE), (A.hour() - h) * 60);
+    h = A.hour();
+    A.finger('pointerdown', 'btnDayRush');
+    await P.wait(2.5);
+    P.run(`window.dispatchEvent({ type: 'pointerup', pointerId: 1 })`);
+    check('SPEED UP THE DAY: 2.5 s are half an hour', near(A.hour() - h, 0.5, 0.02), A.hour() - h);
+    h = A.hour();
+    await P.wait(2);
+    check('let go, and it is back to waiting', near(A.hour() - h, 1 * MINUTE, 0.2 * MINUTE), (A.hour() - h) * 60);
+    h = A.hour();
+    A.key('keydown', 'KeyF', 'f');
+    await P.wait(1);
+    A.key('keyup', 'KeyF', 'f');
+    check('F does the same on a keyboard', near(A.hour() - h, 0.2, 0.02), A.hour() - h);
+    await P.click('#btnPause');
+    h = A.hour();
+    await P.wait(5);
+    check('the pause menu stops the day', A.hour() === h && P.shows('#pauseMenu'));
+    check('...and offers no flight to end', !P.shows('#btnEnd') && !P.shows('#btnRestart'));
+    await P.click('#btnResume');
+    check('RESUME goes back to the set-up area', A.state() === 'setup');
+
+    // To the ramp and back
+    await P.click('#btnToRamp');
+    await P.wait(1);
+    check('TO THE RAMP: ready to launch', A.state() === 'ready' && !P.run('atSetup') && P.shows('#btnSetup'));
+    check(
+      'you stand exactly where a Midday flight starts',
+      P.run('Math.hypot(S.pos.x - E.world.start.x, S.pos.z - E.world.start.z) < 1e-9 && body.visible')
+    );
+    check('the bar on top has the time', /^FULL DAY \u00b7 \d+:\d\d AM$/.test(P.text('#gateC')), P.text('#gateC'));
+    h = A.hour();
+    await P.wait(10);
+    check('waiting on the ramp is waiting too', near(A.hour() - h, 5 * MINUTE, 0.2 * MINUTE));
+    await P.click('#btnSetup');
+    await P.wait(1);
+    check('SET-UP leads back', A.state() === 'setup');
+    A.key('keydown', 'Space', ' ');
+    await P.wait(1);
+    check('Space goes to the ramp, not over the edge', A.state() === 'ready', A.state());
+
+    // A flight that is left does not count
+    A.steady();
+    const launched = A.hour();
+    P.run('launchTap()');
+    await P.wait(15, "state === 'flying' && S.airT > 2");
+    check('launched', A.state() === 'flying', A.state());
+    h = A.hour();
+    await P.wait(12);
+    check('flying is real time', near((A.hour() - h) * 3600, 12, 0.5), (A.hour() - h) * 3600);
+    P.run('SW.setSimSpeed(10)');
+    h = A.hour();
+    await P.wait(3);
+    check('10x takes the day along', near((A.hour() - h) * 3600, 30, 1), (A.hour() - h) * 3600);
+    P.run('SW.setSimSpeed(1)');
+    await P.click('#btnPause');
+    check('in the air END FLIGHT is there', P.shows('#btnEnd') && P.shows('#btnRestart'));
+    await P.click('#btnQuit');
+    check('MENU: back to midday and no clock', A.state() === 'menu' && !P.run('SW.day.on'));
+    await P.click('#btnFlyLast');
+    await P.wait(5, "state === 'setup'");
+    check('FLY AGAIN: back on top, at the time of the launch', A.state() === 'setup' && near(A.hour(), launched, 2 * MINUTE), [A.hour(), launched]); // prettier-ignore
+    check('...with no flight written down', P.run('SW.fullDay.info().flights.length') === 0);
+
+    // Two that do
+    for (const n of [1, 2]) {
+      await P.click('#btnToRamp');
+      await P.wait(1);
+      P.run('launchTap()');
+      await P.wait(15, "state === 'flying' && S.airT > 2");
+      const down = A.hour();
+      await A.touchDown();
+      check(`flight ${n}: an hour later`, near(A.hour() - down, 1, 0.01), A.hour() - down);
+      check(`flight ${n} stands in the day\u2019s table`, P.run('SW.fullDay.info().flights.length') === n && /YOUR DAY SO FAR/.test(P.text('#resTable'))); // prettier-ignore
+      await P.click('BACK ON TOP');
+      await P.wait(1);
+      check('BACK ON TOP: the set-up area', A.state() === 'setup');
+    }
+    check('the best flight has a list of its own', P.store.has('groundhorny.best.lookout.free.v2.day') && !P.store.has('groundhorny.best.lookout.free.v2')); // prettier-ignore
+
+    // END THE DAY takes two taps
+    await P.click('#btnDayEnd');
+    check('END THE DAY asks once more', P.text('#btnDayEnd').startsWith('TAP AGAIN') && A.state() === 'setup');
+    await P.click('#btnDayEnd');
+    const day = P.run('SW.fullDay.info()');
+    check('the day is over, with its points added up', day.over && day.pts === day.flights[0].pts + day.flights[1].pts && day.pts > 0, day);
+    check('the results show the day, not one flight', P.shows('#result') && /DAY OVER/.test(P.text('#resTag')) && !P.shows('#resStats') && !P.shows('#btnAnalysis')); // prettier-ignore
+    check('the best day is kept', +P.store.get('groundhorny.best.lookout.free.v2.day.total') === day.pts);
+    await P.click('#btnResBoard');
+    check('MY BESTS lists the day', /Full day/.test(P.text('#boardList')) && /Best day/.test(P.text('#boardList')), P.text('#boardList'));
+    await P.click('#btnBoardClose');
+    await P.click('NEW DAY');
+    await P.wait(1);
+    check('NEW DAY starts at 7 AM with no flights', near(A.hour(), 7, 2 * MINUTE) && P.run('SW.fullDay.info().flights.length') === 0);
+    check('no errors on the way', !P.errors.length, P.errors);
+  },
+
+  /* ---------- A day kept from the last visit, and the sunset ---------- */
+  async sunset() {
+    const kept = { hour: 19.2, over: false, wind: { level: 1, cross: 9 }, flights: [{ at: 14, air: 1800, pts: 900, how: 'LANDED' }] },
+      P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, dayKind: 'full', fullDay: JSON.stringify(kept) } }),
+      A = act(P);
+    await A.lastPage();
+    check(
+      'the menu says where the day stands',
+      P.text('#btnFly') === 'CONTINUE' && /7:12 PM/.test(P.text('#gearNote')),
+      P.text('#gearNote')
+    );
+    await P.click('#btnFly');
+    await P.wait(60, "state === 'setup'");
+    await P.wait(0.5); // (the first pictures up there)
+    check('the day goes on at 7:12 PM', near(A.hour(), 19.2, 2 * MINUTE), A.hour());
+    check('...with the wind direction it had', P.run('wind.dayCross') === 9 && P.run('wind.dayOff') === 9);
+    // In the air at sunset: the flight goes on, and its landing ends the day.
+    await P.click('#btnToRamp');
+    await P.wait(1);
+    A.steady();
+    P.run('launchTap()');
+    await P.wait(15, "state === 'flying' && S.airT > 2");
+    P.run('SW.day.start(19.9999)');
+    await P.wait(5);
+    check('sunset does not end a flight', A.state() === 'flying' && P.run('SW.day.over'));
+    await A.touchDown();
+    check('landing after it ends the day', /DAY OVER/.test(P.text('#resTag')) && P.text('#btnAgain') === 'NEW DAY', P.text('#resTag'));
+    check('both flights count', P.run('SW.fullDay.info().flights.length') === 2 && P.run('SW.fullDay.info().pts') > 900);
+    // Standing on top at sunset: the day is over by itself.
+    await P.click('NEW DAY');
+    await P.wait(1);
+    P.run('SW.day.start(19.99)');
+    await P.wait(3);
+    check(
+      'waiting past sunset ends the day',
+      P.run('SW.fullDay.info().over') && P.shows('#result') && /No flights/.test(P.text('#resSub'))
+    );
+    // A controller at the set-up area, and a blown launch
+    await P.click('NEW DAY');
+    await P.wait(1);
+    const h = A.hour();
+    P.run('setupArea.pad([], i => i === 2)');
+    await P.wait(1);
+    P.run('setupArea.pad([], () => false)');
+    check('controller: X held speeds up the day', near(A.hour() - h, 0.2, 0.02), A.hour() - h);
+    P.run('setupArea.pad([true], () => false)');
+    await P.wait(1);
+    check('controller: A goes to the ramp', A.state() === 'ready');
+    const before = A.hour();
+    P.run(`state = 'launch'`);
+    await P.wait(0.1);
+    P.run(`blowLaunch('launch-pop')`);
+    await P.wait(4);
+    check('a blown launch costs an hour and no points', near(A.hour() - before, 1, 0.02) && P.run(`SW.fullDay.info().flights[0].how`) === 'BLOWN LAUNCH', P.run('SW.fullDay.info()')); // prettier-ignore
+    check('no errors on the way', !P.errors.length, P.errors);
+  }
+};
+
+(async () => {
+  const only = process.argv[2];
+  if (only) {
+    await PARTS[only]();
+    process.exit(failed ? 1 : 0);
+  }
+  const { spawn } = require('child_process');
+  for (const part of Object.keys(PARTS)) {
+    let text = '';
+    const run = spawn(process.execPath, [__filename, part]);
+    run.stdout.on('data', d => (text += d));
+    run.stderr.on('data', d => (text += d));
+    run.on('exit', code => {
+      console.log(`--- ${part}\n${text}`);
+      if (code) process.exitCode = 1;
+    });
+  }
+})();

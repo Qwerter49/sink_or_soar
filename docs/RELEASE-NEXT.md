@@ -4,7 +4,11 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 517, waiting on the owner's flight and word:
+Build 518, waiting on the owner's flight and word:
+
+- The two display gliders at Lookout stand behind the office, out of the view from the ramp. Full day itself stays on DEV (docs/DEV-ONLY.md).
+
+Build 517, waiting on the same:
 
 - The separate graphics settings (docs/PERFORMANCE.md, "The separate graphics settings").
 

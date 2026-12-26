@@ -40,7 +40,7 @@
   <div id="speedBar"><button id="btnSpeed2" aria-pressed="false" title="Simulation speed 2x (click again for 1x)">2×</button><button id="btnSpeed5" aria-pressed="false" title="Simulation speed 5x (click again for 1x)">5×</button><button id="btnSpeed10" aria-pressed="false" title="Simulation speed 10x (click again for 1x)">10×</button></div>
   <div id="woaLabel" hidden></div>
   <div id="flareTape" hidden aria-hidden="true"><span class="vt">HEIGHT</span><div id="ftTrack"><div id="ftBand"></div><div id="ftMark"></div></div><span id="ftVal">0</span></div>
-  <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnCam" aria-label="Switch camera">CAM</button><button id="btnPause" aria-label="Pause">II</button></div>
+  <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><button id="btnCam" aria-label="Switch camera">CAM</button><button id="btnPause" aria-label="Pause">II</button></div>
   <div id="combo"><div id="comboTop"><span id="comboLab">FLY LOW FOR POINTS</span><span id="comboPts"></span></div><div id="comboBar"><div id="comboFill"></div></div></div>
   <div id="pip"><div class="ring"></div><div class="arrow" id="pipA"></div><div id="pipD"></div></div>
   <div id="watchBox"><div class="wrow"><button id="wPrev" aria-label="Previous pilot">&#9664;</button><div id="wName">PILOT</div><button id="wNext" aria-label="Next pilot">&#9654;</button><button id="wAuto" aria-pressed="true" title="Follow the race leader">AUTO</button><button id="wFree" aria-pressed="false" title="No pilot: fly a free camera around the map (G)">FREE</button><button id="wBack" title="Back to your own glider (V or Esc)">BACK</button></div><div id="wLine1"></div><div id="wLine2"></div></div>
@@ -48,6 +48,17 @@
   <div id="whack" aria-live="assertive"></div>
   <div id="stall" hidden>STALL</div>
 </div>
+
+<!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
+<div id="setup" hidden>
+  <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div></div>
+  <div id="setupBtns">
+    <button class="btn ghost" id="btnDayEnd"><span>END THE DAY</span><small></small></button>
+    <button class="btn ghost" id="btnDayRush"><span>SPEED UP THE DAY</span><small></small></button>
+    <button class="btn" id="btnToRamp"><span>TO THE RAMP</span><small></small></button>
+  </div>
+</div>
+<div id="dayFade" aria-hidden="true"></div>
 
 <div id="count" hidden><div id="countN">3</div><div id="countS">GET READY TO RUN</div></div>
 <!-- Phones: the picture behind the menus while no world is running (src/app/still-menu.js). -->
@@ -115,6 +126,7 @@
       <h2>Glider and wind</h2>
       <div class="pick"><span>GLIDER</span><div class="row" id="gliders" role="radiogroup" aria-label="Glider" style="gap:8px"></div></div>
       <div class="pick" id="windPick"><span>WIND</span><div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap:8px"></div></div>
+      <div class="pick" id="dayPick" hidden><span>DAY</span><div class="row" id="dayKinds" role="radiogroup" aria-label="Day" style="gap:8px"></div></div>
       <div class="pick" id="launchPick" hidden><span>LAUNCH</span><div class="row" id="launchKinds" role="radiogroup" aria-label="Launch" style="gap:8px"></div></div>
       <p class="fine" id="gearNote"></p>
       <p class="fine" id="gliderSpec"></p>
@@ -258,7 +270,7 @@
     <p class="lede" id="resSub"></p>
     <div class="restable" id="resTable" hidden></div>
     <div class="restable resparts" id="resParts" hidden></div>
-    <dl class="stats">
+    <dl class="stats" id="resStats">
       <div><dt id="resTimeL">TIME</dt><dd id="resTime">0:00</dd></div>
       <div><dt id="resGatesL">GATES</dt><dd id="resGates">0</dd></div>
       <div><dt>TOP SPEED</dt><dd id="resTop">0</dd></div>
@@ -358,9 +370,9 @@
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
-<script>/* DEV only (the dev branch): the rougher fall out of a thermal is on here. main (production) leaves this out, so SW.FEAT.thermalFallout
-   stays false there (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true });</script>
+<script>/* DEV only (the dev branch): the rougher fall out of a thermal and the unfinished Full day are on here. main (production) leaves this out,
+   so SW.FEAT.thermalFallout and SW.FEAT.fullDay stay false there (docs/DEV-ONLY.md). */
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, fullDay: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day.js"></script>
@@ -370,6 +382,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/world/cloud-air.js"></script>
 <script src="src/modes/xc.js"></script>
 <script src="src/modes/comp.js"></script>
+<script src="src/modes/full-day.js"></script>
 <script src="src/world/birds.js"></script>
 <script src="src/modes/rivals.js"></script>
 <script src="src/render/cloud-shade.js"></script>
@@ -440,6 +453,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'max-leaves', 'max
 <script src="src/ui/loading-screen.js"></script>
 <script src="src/app/still-menu.js"></script>
 <script src="src/app/version.js"></script>
+<script src="src/ui/setup-area.js"></script>
 <script src="src/app/main-loop.js"></script>
 
 </body></html>

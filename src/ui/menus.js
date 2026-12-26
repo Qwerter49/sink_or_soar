@@ -3,7 +3,7 @@
    Uses: app/shared.js, util/util.js, app/run-state.js, render/gfx.js, render/gfx-options.js, ui/settings.js, ui/hud.js, modes/xc.js, modes/comp.js,
      render/glider-model.js, sim/wind.js, config/gliders.js, sim/free-score.js,
      world/world-files.js, ui/loading-screen.js, app/still-menu.js, modes/rivals.js,
-     sim/flight-state.js, sim/scoring.js, modes/freestyle.js, ui/analysis.js, modes/highlights.js, input/devices.js, audio/audio.js.
+     sim/day.js, modes/full-day.js, ui/setup-area.js, sim/flight-state.js, sim/scoring.js, modes/freestyle.js, ui/analysis.js, modes/highlights.js, input/devices.js, audio/audio.js.
    Used by: modes/comp.js, ui/settings.js, app/run-state.js, sim/launch.js, sim/scoring.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      ui/analysis.js, modes/spectate.js, modes/highlights.js, app/main-loop.js.
 */
@@ -320,7 +320,7 @@ radioGroup($('winds'), windItems, 'wind', String(wind.level), k => {
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
-SW.towOn = () => (mode === 'free' || mode === 'trick') && store.get('launchKind') === 'tow';
+SW.towOn = () => (mode === 'free' || mode === 'trick') && store.get('launchKind') === 'tow' && !SW.fullDay.picked();
 radioGroup(
   $('launchKinds'),
   [
@@ -334,6 +334,37 @@ radioGroup(
     refreshMenu();
   }
 );
+// Which day a free flight at Lookout has: Midday, or the Full day from sunrise to sunset (src/modes/full-day.js).
+function drawDays() {
+  const d = SW.fullDay.info(),
+    under = d.started && !d.over;
+  $('dayPick').hidden = !SW.fullDay.offered();
+  radioGroup(
+    $('dayKinds'),
+    [
+      { key: 'mid', name: 'Midday', sub: 'noon to 2 PM' },
+      { key: 'full', name: 'Full day', sub: under ? `under way, ${SW.day.text(d.hour)}` : 'sunrise to sunset' }
+    ],
+    'day',
+    SW.fullDay.picked() ? 'full' : 'mid',
+    k => {
+      SW.fullDay.pick(k === 'full');
+      refreshMenu();
+    }
+  );
+  $('btnFly').textContent = !SW.fullDay.picked() ? 'LAUNCH' : under ? 'CONTINUE' : 'START DAY';
+}
+function dayNote() {
+  const d = SW.fullDay.info(),
+    n = d.flights.length;
+  return (
+    (d.started && !d.over
+      ? `Your day stands at ${SW.day.text(d.hour)}, with ${n} flight${n === 1 ? '' : 's'} and ${fmtN(d.pts)} points. `
+      : '') +
+    'Fly as often as you like from 7 AM to 8 PM. Waiting on top, a minute is half an hour; flying is real time; an hour after a landing you are back on top. ' +
+    'Still being built: the clock runs, but the sun, fog, wind and lift stay as at midday.'
+  );
+}
 const refreshWindSubs = () =>
   $('winds')
     .querySelectorAll('[role=radio]')
@@ -360,10 +391,10 @@ const drawGliders = () =>
 drawGliders();
 applyGlider(GL.key);
 // The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
-// that start on tow are kept apart (.tow).
-const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn())}`;
-function bestSuffix(m, tow) {
-  return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '');
+// that start on tow (.tow) and those of a Full day (.day) are kept apart.
+const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn(), SW.fullDay.picked())}`;
+function bestSuffix(m, tow, day) {
+  return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '') + (day ? '.day' : '');
 }
 const getBest = () => {
   const b = parseFloat(store.get(bestKey()));
@@ -379,8 +410,11 @@ function refreshMenu() {
   $('gearNote').textContent =
     (gClass()
       ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'only the Litespeed RX' : 'the Falcon or the Sport 3'}; pick the other class in the task step for other gliders.`
-      : '') + (isComp() ? ' A competition day brings its own wind.' : '');
-  $('launchPick').hidden = !(mode === 'free' || mode === 'trick');
+      : '') +
+    (isComp() ? ' A competition day brings its own wind.' : '') +
+    (SW.fullDay.picked() ? dayNote() : '');
+  drawDays();
+  $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked();
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.` : '';
   drawWorlds();
   menuSync();
@@ -685,6 +719,13 @@ function showDayTable(final) {
   el.hidden = false;
   return tag;
 }
+// The parts of the results screen that belong to one flight. Hidden when it shows a whole Full day (src/ui/setup-area.js endDay).
+function flightParts(on) {
+  $('resStats').hidden = $('btnAnalysis').hidden = !on;
+  if (on) return;
+  for (const id of ['resParts', 'btnHowRes', 'btnHighlights', 'btnSaveReel']) $(id).hidden = true;
+  $('resBoard').textContent = '';
+}
 function showResult(kind, lost) {
   if (WATCH.on) {
     WATCH.pending = [kind, lost];
@@ -693,6 +734,7 @@ function showResult(kind, lost) {
   hud.hidden = true;
   result.hidden = false;
   pauseMenu.hidden = true;
+  flightParts(true);
   $('btnHowRes').hidden = kind !== 'crash';
   window.__howCrash = /^launch/.test(crashCause)
     ? 'launch'
@@ -753,7 +795,7 @@ function showResult(kind, lost) {
     const rt = recoveryText(youRecovery(), SW.comp.day + 1, SW.comp.nDays());
     if (rt) sub = `${sub}\n${rt}`;
   } // (what the crash costs you in the competition: days missed, or the end of it)
-  const dayTag = showDayTable(final);
+  const dayTag = showDayTable(final) || setupArea.flightDone(final, tag); // (a competition day, or a flight of a Full day)
   let best = getBest();
   const counts = racing() ? kind === 'finish' : final > 0;
   const isBest = counts && final > 0 && (best === null || final > best);
@@ -840,7 +882,7 @@ function menuSync() {
     if (e && j >= 0) e.textContent = `STEP ${j + 1} OF ${st.length}`;
   });
   $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || '';
-  const sum = `${SW.worlds[worldKey].name} · ${MODE_NAME(mode)} · ${GL.name}${isComp() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
+  const sum = `${SW.worlds[worldKey].name} · ${MODE_NAME(mode)} · ${GL.name}${isComp() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}${SW.fullDay.picked() ? ' · Full day' : ''}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)
 }

@@ -1,6 +1,6 @@
 /* HUD: speed/alt/vario/wind boxes, gate pip, combo meter, flash messages, hints.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, input/devices.js, app/run-state.js, modes/xc.js, util/util.js, sim/flight-state.js, ui/settings.js, sim/wind.js,
+   Uses: app/shared.js, input/devices.js, sim/day.js, app/run-state.js, modes/xc.js, util/util.js, sim/flight-state.js, ui/settings.js, sim/wind.js,
      modes/freestyle.js, sim/landing.js, sim/scoring.js, input/input-state.js, sim/free-score.js, modes/rivals.js, render/glider-model.js.
    Used by: 17 other files (most of the game).
 */
@@ -157,7 +157,9 @@ function updateHUD(dt) {
   el.gate.textContent = freestyle()
     ? 'FREESTYLE'
     : !racing()
-      ? 'FREE FLIGHT'
+      ? SW.day.on
+        ? `FULL DAY \u00b7 ${SW.day.text(SW.day.hour)}`
+        : 'FREE FLIGHT'
       : nextGate >= list.length
         ? 'FINISH'
         : `GATE ${nextGate + 1}/${list.length}`;

@@ -85,6 +85,24 @@ const SCENES = {
       true
     );
   },
+  // The set-up area of a Full day (src/ui/setup-area.js), with its longest texts.
+  setup: p => {
+    p.hide('menu', 'loading', 'still');
+    p.show('hud', 'setup');
+    p.q('body').classList.add('atSetup');
+    p.put('setupTime', '12:41 PM').put('setupLine', 'Early morning · Very strong wind · 12 flights so far');
+    p.q('#setupSun').style.left = '44%';
+    p.q('#btnDayRush small').textContent = 'HOLD';
+  },
+  dayramp: p => {
+    race(p);
+    p.show('btnSetup').put('gateC', 'FULL DAY · 12:41 PM').put('timeL', 'TIME 0:00.00');
+    prompt(
+      p,
+      'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · TAP TO RUN<br><span class="lwGood">LAUNCH WIND 7 mph · STRAIGHT IN · GOOD</span>',
+      true
+    );
+  },
   warnings: p => {
     race(p);
     p.show('stall');
@@ -204,6 +222,11 @@ const PARTS = {
   speed: '#pSpeed',
   'gate name': '#gateC',
   CAM: '#btnCam',
+  'SET-UP': '#btnSetup',
+  clock: '#setupClock',
+  'END THE DAY': '#btnDayEnd',
+  'SPEED UP': '#btnDayRush',
+  'TO THE RAMP': '#btnToRamp',
   pause: '#btnPause',
   wind: '#windBox',
   glide: '#ldBox',
@@ -260,7 +283,7 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
         if (across > TOUCHING && down > TOUCHING) notes.push(`${name} and ${other} overlap by ${Math.round(across)} x ${Math.round(down)}`);
       }
     });
-  const shown = menuUp || doc.querySelector('#hud');
+  const shown = menuUp || [doc.querySelector('#setup'), doc.querySelector('#hud')].find(visible);
   for (const b of shown.querySelectorAll('button, .toggle')) {
     if (!visible(b)) continue;
     const r = b.getBoundingClientRect(),

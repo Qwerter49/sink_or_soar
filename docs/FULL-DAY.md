@@ -5,7 +5,8 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | Step | State |
 | --- | --- |
 | 1. The clock | Build 514: `src/sim/day.js`, DEV > TIME OF DAY |
-| 2 to 10 | Not built yet |
+| 2. Set-up area | Build 518: `src/modes/full-day.js`, `src/ui/setup-area.js`. The clock runs, but the sun, the fog, the wind and the lift stay as at midday |
+| 3 to 10 | Not built yet |
 
 ## The short version
 
@@ -148,13 +149,15 @@ Today's cores rise at 500 to 900 ft a minute, and the gliders sink at about 280.
 
 Full day begins at 7 AM at the set-up area, not on the ramp.
 
-- **Where you stand:** left of the ramp behind the rail fence, about 25 ft from the edge, next to your own glider. You look out over the valley and can look around.
-- **The two display gliders** stand on that very spot now. They move back beside the office, out of the view.
+- **Where you stand:** left of the ramp, past the end of the rail fence and about 12 ft from the edge, with the valley open in front of you. Your own glider is parked behind you on the left. You can look around to both sides, up and down.
+- **The two display gliders** stood near that spot. They are behind the office now, in every kind of flight.
 - **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from 7 AM to 8 PM would take 26 minutes.
 - **SPEED UP THE DAY:** hold it and an hour goes by in about 5 seconds. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.
 - **TO THE RAMP:** a short fade, and you stand on the ramp with the glider on, as today. A button takes you back to the set-up area.
-- **On screen:** the time and one plain line, such as "9:40 AM, calm" or "6:30 PM, glass-off".
+- **On screen:** the time, a bar that shows how far the day has come, and one plain line. For now that line is the part of the day, the wind pick and your flights so far. With step 6 it says what the air does, such as "9:40 AM, calm" or "6:30 PM, glass-off".
+- **Keys:** hold F to speed up, Space for the ramp, E twice to end the day, B on the ramp to go back. On a controller: hold X, A, B twice, and B on the ramp.
 - **After a flight:** a landing, or a crash, costs an hour. Then you stand at the set-up area again, on the same day.
+- **Leaving a flight** from the pause menu, or starting it over, undoes it: you are back on top at the time you launched.
 - **The end of the day:** press END THE DAY whenever you like, or fly until sunset at 8 PM. Then you see the day's flights and their points added up. The day is saved between visits, so you can stop after any flight and come back.
 
 In the air the clock runs in real time. The game's own 2x to 10x speed moves the day along with it. Thermals, gusts and clouds live at their normal pace all day, on the ground too. Only the slow change through the day is sped up while you wait.
@@ -194,7 +197,7 @@ Each step is one build on dev that can be flown before the next one starts. Midd
 | Step | What you will see | How it is tested |
 | --- | --- | --- |
 | 1. The clock | Nothing new in the game. A time slider on the DEV screen shows the day's numbers | The recorded flights match to the last digit, and the numbers match this plan at every hour |
-| 2. Set-up area | You start behind the fence, the clock runs, the button speeds it up, and you go to the ramp. An hour after landing you are back on top, until the day is over. Display gliders moved | Pictures from the spot on every graphics level, and buttons on touch, keys and controller |
+| 2. Set-up area | You start at the edge beside the ramp, the clock runs, the button speeds it up, and you go to the ramp. An hour after landing you are back on top, until the day is over. Display gliders moved | Pictures from the spot on every graphics level, and buttons on touch, keys and controller |
 | 3. Sun and sky | Sunrise behind you, sunset over Sand Mountain, and the colors in between | Pictures at eight hours on every graphics level |
 | 4. Mountain shadows (**riskiest**) | Lookout's shadow slides off the valley in the morning, and Sand Mountain's comes across it in the evening | The times the sun reaches launch, the slopes and the landing field match the worked-out ones. Frame times before and after |
 | 5. Max | The far country follows the sun on Max | Pictures at eight hours, frame times while it repaints |
@@ -210,7 +213,9 @@ Step 1 changes nothing you can feel, and everything else hangs on it. From step 
 
 Read on dev at Build 512.
 
-- **The clock** is a new file that turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
+- **On DEV only** until the last step: `SW.FEAT.fullDay` (src/util/util.js, set in index.html).
+- **The mode** is src/modes/full-day.js (its rules and what is saved) and src/ui/setup-area.js (the place, its buttons, and the clock's pace). `SW.day.on` says whether a Full day is under way. `npm run full-day` plays one through; tests/playtest/full-day.cjs takes its pictures.
+- **The clock** is src/sim/day.js, which turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
 - **Cloud base** is one fixed number (SW.CLOUD.base), copied when the page loads in lookout.js and site-air.js. It has to be read live.
 - **The heat of the ground** is worked out once from one sun, in site-air.js for thermals and in ridge-lift.js for the ridge. Each needs a value by the hour.
 - **Wind:** windAt in wind.js takes the share of the pick, the night wind near the slope and the landing field's share. Rough thermal edges need their own setting, since roughness is zero today when the wind pick is None.

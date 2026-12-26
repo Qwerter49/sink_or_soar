@@ -1,6 +1,6 @@
 /* Game state machine variable, race/free mode, run bookkeeping, score object, resetRun().
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: modes/comp.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
+   Uses: modes/comp.js, sim/day.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
      render/gfx.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
    Used by: 29 other files (most of the game).
 */
@@ -14,7 +14,8 @@ let landed = false,
   nextGate = 0,
   hits = 0,
   prevState = 'flying',
-  crashCause = '';
+  crashCause = '',
+  atSetup = false; // standing at the set-up area of a Full day (src/ui/setup-area.js), also while a menu lies over it
 const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0 };
 const gates = () => E.gates;
 const racing = () => mode === 'race',
@@ -30,6 +31,7 @@ const modeOK = m =>
 
 /* The pilot back at the start, standing ready: also used for another launch attempt the same day (blown launch in cross-country). */
 function resetPilot() {
+  atSetup = false;
   resetFallout(); // (src/sim/wind.js)
   camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
   finK = 0;
@@ -115,6 +117,7 @@ function setWind(level) {
   wind.on = level > 0;
 }
 function resetRun() {
+  SW.day.stop(); // midday, unless a Full day starts its clock right after this (src/modes/full-day.js begin)
   {
     // competition days bring their own wind (SW.comp.wind); any other flight goes back to the wind picked in the menu
     const st = store.get('windLevel'),

@@ -2,7 +2,7 @@
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: services/scoreboard.js, util/util.js, app/shared.js, app/run-state.js, modes/xc.js, sim/flight-state.js, ui/analysis.js,
      modes/comp.js, ui/menus.js, ui/hud.js, audio/audio.js, dev/dev-tools.js, input/devices.js, input/input-state.js, render/camera.js,
-     sim/scoring.js, sim/launch.js, app/still-menu.js.
+     sim/scoring.js, sim/launch.js, app/still-menu.js, sim/day.js, modes/full-day.js, ui/setup-area.js.
    Used by: input/devices.js, sim/launch.js, ui/menus.js, dev/dev-tools.js, app/main-loop.js.
 */
 'use strict';
@@ -44,6 +44,13 @@ const boardEl = $('board'),
   boardNote = $('boardNote');
 const BEST_GROUPS = [
   ['Free flight', ['free']],
+  [
+    'Full day',
+    [
+      { key: 'free.v2.day', name: 'Best flight' },
+      { key: 'free.v2.day.total', name: 'Best day, all flights' }
+    ]
+  ], // (src/modes/full-day.js)
   ['Freestyle', ['trick']],
   ...(Object.values(SW.worlds).some(w => w.race) ? [['Race', ['race']]] : []),
   ['Sport tasks', SW.SPORT],
@@ -57,9 +64,9 @@ function renderBoard() {
   BEST_GROUPS.forEach(([title, modes]) => {
     const rows = modes
       .map(m => {
-        const k = `best.${boardWorld}.${m}${bestSuffix(m)}`,
+        const k = `best.${boardWorld}.${m.key || m + bestSuffix(m)}`,
           v = parseFloat(store.get(k));
-        return isFinite(v) && v > 0 ? { m, k, v, d: store.get('date.' + k) } : null;
+        return isFinite(v) && v > 0 ? { name: m.name || MODE_NAME(m), k, v, d: store.get('date.' + k) } : null;
       })
       .filter(Boolean);
     if (!rows.length) return;
@@ -69,7 +76,7 @@ function renderBoard() {
       const li = document.createElement('li'),
         t = store.get('track.' + r.k),
         tr = t ? SW.analysis.unpack(t) : null;
-      li.append(span('cs', MODE_NAME(r.m)), span('sc', fmtN(r.v)), span('tm', r.d || ''));
+      li.append(span('cs', r.name), span('sc', fmtN(r.v)), span('tm', r.d || ''));
       if (tr) li.append(analBtn(() => SW.analysis.openSaved(tr, 'board')));
       boardList.append(li);
     });
@@ -157,6 +164,7 @@ function beginCountdown() {
   count.hidden = true;
   $('btnEnd').hidden = racing();
   state = 'ready'; // stand at the start; a tap starts the run (src/sim/launch.js)
+  if (SW.fullDay.picked()) setupArea.enter(SW._towing); // a Full day starts at the set-up area (_towing: a DEV start in the air)
   stillMenu.wake(); // the frame loop stood still on the menu
   beep(520, 0.1, 0.12);
   if (SW.towOn() && !SW._towing) {
@@ -195,9 +203,14 @@ function toMenu() {
 $('btnMenu').addEventListener('click', toMenu);
 $('btnQuit').addEventListener('click', toMenu);
 function togglePause() {
-  if (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch') {
+  if (['flying', 'ready', 'launch', 'watch', 'setup'].includes(state)) {
     prevState = state;
     state = 'paused';
+    // On top in a Full day there is no flight to end or to fly again; the level is taken on the ramp.
+    const onTop = SW.day.on && (prevState === 'setup' || prevState === 'ready');
+    $('btnEnd').hidden = racing() || onTop;
+    $('btnRestart').hidden = onTop;
+    $('btnResume').parentElement.classList.toggle('fewer', onTop);
     pauseMenu.hidden = false;
     steering.sync(); // (RECALIBRATE only while tilt steers)
     $('btnResume').focus();
@@ -225,6 +238,6 @@ $('btnEnd').addEventListener('click', () => {
   showResult('end');
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch')) togglePause();
+  if (document.hidden && ['flying', 'ready', 'launch', 'watch', 'setup'].includes(state)) togglePause();
   if (!document.hidden && wakeLock === null && state !== 'menu') requestWake();
 });

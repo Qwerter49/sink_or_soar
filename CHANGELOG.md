@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 518 (SOS-201): Full day, a new pick in free flight at Lookout, step 2 of ten (docs/FULL-DAY.md). The clock runs, but the sun, the fog, the wind and the lift stay as at midday until their steps are built. On DEV only (docs/DEV-ONLY.md). Midday stays the pick you get, and flies as before.
+  - You start at 7 AM at the set-up area, looking out over the cliff with your own glider parked behind you. Drag, the arrow keys or the right stick look around.
+  - A minute of waiting there or on the ramp is half an hour of the day. Hold SPEED UP THE DAY (F, or X on a controller) and an hour goes by in 5 seconds. TO THE RAMP (Space, A) puts you on the ramp, SET-UP (B) takes you back.
+  - Flying runs in real time. An hour after a landing or a crash you are back on top. Your day so far stands under each flight's points.
+  - END THE DAY (E or B, twice) or the sunset closes the day and adds up its points. The day is saved between visits. Best flight and best day have their own places in MY BESTS.
+  - The two display gliders moved behind the office, in every kind of flight.
+  - New test: `npm run full-day`, and pictures with tests/playtest/full-day.cjs.
 - DEV Build 517 (SOS-200): on a phone held sideways, GRAPHICS SETTINGS needs one line less, so it fits on most phones without scrolling.
 - DEV Build 516 (SOS-200): GRAPHICS SETTINGS hides the instruments while it is open in a flight, so only the world is behind it, and on the narrowest phones each setting's choices stay on one line.
 - DEV Build 515 (SOS-200): the graphics can be set one by one, in SETTINGS > GRAPHICS SETTINGS and under GRAPHICS in the pause menu. Left alone, the game looks and flies as before (docs/PERFORMANCE.md).

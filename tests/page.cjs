@@ -66,6 +66,9 @@ class Element {
   get firstElementChild() {
     return this.children[0] || null;
   }
+  get lastElementChild() {
+    return this.children[this.children.length - 1] || null;
+  }
   get parentNode() {
     return this.parentElement;
   }

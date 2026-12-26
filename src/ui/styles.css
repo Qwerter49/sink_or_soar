@@ -740,7 +740,8 @@ body:has(#gfxSet:not([hidden])) :is(#hud, #count) {
   gap: 8px;
 }
 /* Spectator mode (src/modes/spectate.js): your own instruments hide, the watched pilot's panel shows */
-#btnWatch {
+#btnWatch,
+#btnSetup {
   height: 32px;
   padding: 0 10px;
   border-radius: 3px;
@@ -1070,6 +1071,134 @@ body:has(.overlay:not([hidden])) .nudge {
 }
 .fine a {
   color: #8fd0ff;
+}
+/* The set-up area of a Full day (src/ui/setup-area.js): the clock on top, the buttons on the bottom edge, the view between them. Of the
+   flight's HUD only the pause button stays. */
+body.atSetup #hud > :not(#gateBar),
+body.atSetup #gateBar > :not(#btnPause) {
+  display: none;
+}
+body.atSetup #gateBar {
+  position: fixed;
+  inset: calc(10px + var(--sat)) calc(12px + var(--sar)) auto auto;
+  transform: none;
+}
+#setup {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(10px + var(--sat)) calc(12px + var(--sar)) calc(14px + var(--sab)) calc(12px + var(--sal));
+  pointer-events: none; /* dragging looks around; only the buttons take a finger */
+}
+#setupClock {
+  align-self: flex-start;
+  min-width: 210px;
+  max-width: calc(100% - 60px); /* the pause button stands on the right */
+  box-sizing: border-box;
+  padding: 6px 14px 10px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+}
+#setupTime {
+  display: block;
+  font-size: 34px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+#setupLine {
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+/* The day as a line from sunrise to sunset, the sun standing at the time it is */
+#setupDay {
+  position: relative;
+  height: 3px;
+  margin: 9px 5px 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+#setupSun {
+  position: absolute;
+  top: -4px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+#setupBtns {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 10px;
+}
+#setupBtns .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 6px 18px;
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+#setupBtns .btn.ghost {
+  background: var(--glass);
+}
+#setupBtns small {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+#setupBtns small:empty {
+  display: none;
+}
+/* Held down for a long time: no text selection, no menu of the browser, no scrolling under the finger. */
+#btnDayRush {
+  flex: 1;
+  max-width: 340px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#setupBtns #btnDayRush.on {
+  background: var(--warn);
+  color: #111;
+}
+@media (max-width: 620px) and (min-height: 441px) {
+  /* Upright: SPEED UP THE DAY has a line of its own, the other two share the next. */
+  #setupBtns {
+    flex-wrap: wrap;
+  }
+  #setupBtns .btn {
+    flex: 1 1 40%;
+    font-size: 16px;
+  }
+  #setupBtns #btnDayRush {
+    order: -1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+/* The dark between the set-up area and the ramp (FADE_MS in src/ui/setup-area.js) */
+#dayFade {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+#dayFade.on {
+  opacity: 1;
 }
 /* Freestyle highlight reel (src/modes/highlights.js): letterbox bars, progress, SKIP */
 #reel {
