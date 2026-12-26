@@ -8,7 +8,7 @@ Build 500, waiting on the owner's flight and word:
 
 - The never-exceed speed and a 30 degree steepest dive on every glider (CHANGELOG.md).
 
-To try before it ships, on each glider: a long full dive; the launch dive in strong wind; a swoop out of a light stall; a wingover out of a full dive, and a loop and a barrel roll on the RX. To decide: the RX's top speed, 62 mph (truck-tested) or 53 (placard).
+To try before it ships, on each glider: a long full dive; the launch dive in strong wind; a swoop out of a light stall; a wingover out of a full dive, and a loop and a barrel roll on the RX. The RX's top speed is 62 mph (truck-tested), not the placard's 53: the owner's choice.
 
 Build 499, waiting on the same:
 
