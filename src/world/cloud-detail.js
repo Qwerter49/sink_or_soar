@@ -467,8 +467,8 @@
       vz = V.z;
     const thin = amount * lerp(0.5, 1, X.detail),
       solid = level.solid ? SW.ultra.clouds.low : null;
-    // (in a Full day they come and go with the big ones)
-    squares(level.low, thin * SW.day.now.cover, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
+    // (none in a Full day, whose clouds follow the hour: src/sim/day.js)
+    squares(level.low, SW.day.on ? 0 : thin, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
         x0 = (i + q(4)) * level.low.cell,
         z0 = (j + q(5)) * level.low.cell,

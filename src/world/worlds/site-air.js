@@ -153,7 +153,7 @@
     const u = Math.sqrt(d2) / R;
     col.core = u <= 1 ? smooth(1, coreK, u) : -sinkK * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
     live(f, f.g0, top + 40, P.y);
-    feelEdge(u, f.S * f.life);
+    feelEdge(u, f.S * f.life, col.lo * col.hi);
     return true;
   }
   // col.lo, col.hi for a column from ground g to top (m), grown to f.top and died to f.bot (0..1).
@@ -165,11 +165,11 @@
   }
 
   // A Full day: notes how close to the edge of a thermal the point is that the lift was asked for (u: radii from its middle; climb: m/s in its
-  // core), for src/sim/flight.js, as the parts of the lift are noted. col.lo and col.hi have to be of that thermal.
-  function feelEdge(u, climb) {
+  // core; there: 0 above or below it .. 1 well inside its height), for src/sim/flight.js, as the parts of the lift are noted.
+  function feelEdge(u, climb, there) {
     if (!SW.day.on) return;
     const D = SW.liftDbg;
-    D.edge = Math.max(D.edge || 0, SW.dayLift.nearEdge(u, climb) * col.lo * col.hi);
+    D.edge = Math.max(D.edge || 0, SW.dayLift.nearEdge(u, climb) * there);
   }
 
   /* The air tools for one build of a site. What the site gives:
@@ -361,6 +361,7 @@
           (th.kind === 'big' ? bigCore(d2, R, th.sink) : pocket(d2, R, th.sink)) *
           SW.dayLift.works(th);
         if (th.kind === 'big') {
+          feelEdge(Math.sqrt(d2) / R, 2 * th.S * life(th, t, Vm.speed) * SW.dayLift.works(th), 1);
           if (v > 0) bpos += v;
           else bneg += v;
         } else if (th.kind === 'hot') {
@@ -574,7 +575,7 @@
         const low = o.dis ? lerp(0.15 * (0.5 + 0.5 * Math.sin(t * 1.7 + c.i * 3)), 1, smooth(o.yU, o.yU + 100, agl)) : smooth(20, 90, agl);
         live(o, ground, base() + 60, P.y);
         const works = SW.dayLift.works(c);
-        feelEdge(u, o.S * works);
+        feelEdge(u, o.S * works, col.lo * col.hi);
         L += o.S * o.S0 * core * low * top * col.lo * col.hi * works;
       }
       return L;

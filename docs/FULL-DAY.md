@@ -10,7 +10,8 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | 4. Mountain shadows | Build 526: `src/world/hill-shadows.js`, `src/render/hill-shade.js`. Lookout's shadow draws back over the valley in the morning and Sand Mountain's comes across in the evening, on every graphics level. On Max, the shade of the trees and the light on the slopes in the far country are still those of midday (step 5) |
 | 6. Wind | Build 530: `src/sim/day-wind.js`. The night wind from behind, the day wind building, and a rough landing field from 2 to 4 PM |
 | 7. Thermals and clouds | Build 531: `src/sim/day-lift.js`. An empty sky and still air until 11, first clouds toward Sand Mountain, over Lookout from about 1 PM, today's thermals from 2 PM, few and flat clouds at 5, and cloud base climbing all day |
-| 5, 8 to 10 | Not built yet |
+| 8. Glass-off | Build 532: `glassOff` in `src/sim/day-lift.js`. From 6 PM smooth, gentle lift along the whole ridge, on every wind pick, until just before sunset |
+| 5, 9 and 10 | Not built yet |
 
 ## The short version
 
@@ -198,7 +199,7 @@ The game needs two separate settings for roughness, because the owner describes 
 
 Today's cores rise at 500 to 900 ft a minute, and the gliders sink at about 280. So the first ones at 11:30 barely hold you up, and only the best of them take you higher.
 
-**The glass-off** is new lift, not a thermal. It starts at 6, is full from 6:30 to 7:15 and fades out just before 8.
+**The glass-off** is new lift, not a thermal. It starts at 6, is at its best from 6:30 to 7:15 and fades out just before 8.
 
 - **Where:** the whole length of the ridge, from the cliff edge to about half a mile out, and weaker over the valley.
 - **How strong:** enough for a slow, smooth climb of about 100 ft a minute, up to roughly 1,500 ft over launch.
@@ -277,6 +278,7 @@ Read on dev at Build 512.
 - **The light** is src/render/day-light.js: its curves `BY_HOUR` hold the colors as shares of midday's light, so 1 is today's look. `SW.dayLight.now` is that light while a Full day is on and null otherwise. When the day ends, `E.setAtmosphere` puts the world's own light back, to the last digit. Ultra and Max take it in core.js, `light()`: `uSunK` and `uSkyK` are sunlight and skylight against midday's, `uDusk` the warm band along the horizon. tests/playtest/day-light.cjs draws the same view at every hour.
 - **Two suns:** `E.SUN_DIR` moves with the clock. `E.PAINT_SUN` stays at midday, and everything painted once is painted with it: the ground's colors and the far country on Max, where step 5 takes over. The midday shadows that sunVis bakes into the ground stay there: the midday sun is so high that they cover 18 of 24,000 points round launch, and no tree.
 - **The clock** is src/sim/day.js, which turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
+- **Glass-off** (built): `glassOff` in src/sim/day-lift.js, added in setLift of lookout.js. `GLASS` holds its strength, how far out and how high it reaches; `glass` in day.js its hours. It counts as ridge lift, so nothing takes it for a thermal, and hawks hang in it along the ridge. A test pilot climbs 75 to 150 ft a minute in it at 6:45 PM without any wind, and gets about 1,600 ft over launch in 40 minutes.
 - **Thermals and clouds** (built): src/sim/day-lift.js. Every thermal gets its turn in a line when the flight's thermals are laid out (`deal`, from rollThermals in lookout.js and roll in valley-thermals.js): `starts`, by the heat of a 10 AM sun and how far it is from Lookout, and `stops`, by a 5 PM sun. `places` in day.js is how far along the line they work, `cover` how far along they have a cloud. The strengths and the cycles are those of midday, times `strength`. `npm run day-lift` measures it.
 - **Cloud base** (built) is `SW.day.now.base`, read live; `SW.CLOUD.base` is midday's. The wind's own profile still goes by midday's base.
 - **Edges** (built): SW.liftDbg.edge says how close to a thermal's edge the glider is, and wind.js adds `EDGE.rough` in day-lift.js for what the edges have over the open air. The owner asked for more turbulence in the first thermals. Half as rough again as today's edges, as first planned, could not be felt, because today's are nearly smooth; so it is a good deal rougher, on every wind pick.

@@ -191,10 +191,11 @@ const setupArea = (() => {
     const way = off > 90 ? 'from behind, wait' : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
     return `${spdF(speed)} ${spdU()} ${way}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
   }
-  // ...and what lifts: the thermals of the hour (src/sim/day-lift.js), or nothing to say.
+  // ...and what lifts: the thermals of the hour or the glass-off (src/sim/day-lift.js), or nothing to say.
   function liftWords() {
     const h = SW.day.hour,
-      { strength } = SW.day.now;
+      { strength, glass } = SW.day.now;
+    if (glass > 0.3) return ', smooth lift along the ridge';
     if (strength < 0.1) return '';
     return h < 12.5 ? ', first thermals' : h < 13.5 ? ', thermals building' : strength > 0.8 ? ', strong thermals' : ', thermals fading';
   }

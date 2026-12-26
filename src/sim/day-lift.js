@@ -1,5 +1,5 @@
-/* The thermals of the full summer day at Lookout: which of them are working at this hour, how strong they are, which have a cloud, and how rough
-   their edges are (docs/FULL-DAY.md, "Thermals and the glass-off"). The numbers by the hour are curves in src/sim/day.js; this file says what they
+/* The lift of the full summer day at Lookout. The thermals: which of them are working at this hour, how strong they are, which have a cloud, and
+   how rough their edges are. And the glass-off, the smooth lift of the evening (docs/FULL-DAY.md, "Thermals and the glass-off"). The numbers by the hour are curves in src/sim/day.js; this file says what they
    do. In every other flight (Midday) all of them work and nothing here changes anything: the answers are plain ones.
 
    How it works:
@@ -12,12 +12,16 @@
      - Clouds go the same way, by `cover`: none in the morning, the first small ones just after 11 toward Sand Mountain, none over Lookout before
        about 1 PM, and in the evening a few that outlive their thermals.
 
-   To change: the hours in day.js; which sun sets the order, and how much luck there is in it, in ORDER; how rough the edges are in EDGE.
+   The glass-off: after 6 PM the mountain gives up the heat it stored, and the air rises gently along all of Lookout, without a bump, on every wind
+   pick. It is a little more than a glider sinks, so you can soar in it anywhere along the ridge until just before sunset.
+
+   To change: the hours in day.js; which sun sets the order, and how much luck there is in it, in ORDER; how rough the edges are in EDGE; how
+   strong the glass-off is, how high and how far out it reaches in GLASS.
    Uses: util/util.js, sim/day.js.
    Used by: world/worlds/site-air.js, world/worlds/lookout.js, world/worlds/valley-thermals.js, sim/flight.js, sim/wind.js. */
 (function () {
   'use strict';
-  const { hash, smooth } = SW.util,
+  const { hash, lerp, smooth } = SW.util,
     day = SW.day,
     RAD = Math.PI / 180;
 
@@ -35,6 +39,16 @@
       from: [0.45, 0.85], // in radii from the middle: smooth core up to the first, all of it from the second...
       to: [1.5, 1.05], // ...and none any more at the first
       climb: [0.2, 1] // m/s: a thermal of the first has no edge to feel, one of the second all of it
+    },
+    // The glass-off at its best (`glass` in day.js says how much of it there is)
+    GLASS = {
+      strength: 2.2, // m/s: the gliders sink 1.4 to 1.8, so this is a climb of 50 to 120 ft a minute
+      out: [800, 1500], // m out from the cliff's edge: all of it to the first (half a mile), only the valley's share from the second
+      valley: 0.3, // that share: over the valley the air only holds you up a little
+      behind: [40, 250], // m back from the edge over the mountain top: all of it to the first, none from the second
+      ground: [8, 45], // m over the slopes: it starts at the first and is whole at the second
+      floor: [60, 160], // m over the valley floor, the same: a landing there is as in still air
+      top: [300, 800] // m over launch: whole up to the first, gone at the second. You stop climbing at about 1,500 ft
     };
 
   /* ---------- Who works when ---------- */
@@ -74,5 +88,14 @@
      a lot from 11:30 to 1, nothing in the afternoon. */
   const edgeRough = near => EDGE.rough * Math.max(0, day.now.edges - day.now.gusts) * near;
 
-  SW.dayLift = { deal, works, cloud, nearEdge, edgeRough, ORDER, EDGE };
+  /* ---------- The glass-off ---------- */
+  // Its lift, m/s, at a point `out` m out from the cliff's edge (below 0: back over the mountain), `over` m over launch and `agl` m over the ground.
+  function glassOff(out, over, agl) {
+    const G = GLASS,
+      ridge = smooth(G.out[1], G.out[0], out), // 1 along the ridge .. 0 out over the valley
+      across = lerp(G.valley * smooth(...G.floor, agl), smooth(...G.ground, agl), ridge) * smooth(-G.behind[1], -G.behind[0], out);
+    return G.strength * day.now.glass * across * smooth(G.top[1], G.top[0], over);
+  }
+
+  SW.dayLift = { deal, works, cloud, nearEdge, edgeRough, glassOff, ORDER, EDGE, GLASS };
 })();

@@ -1,4 +1,4 @@
-/* The thermals and clouds of a Full day at Lookout (src/sim/day-lift.js) do what the plan says (docs/FULL-DAY.md, "Thermals and the glass-off"),
+/* The thermals, clouds and the glass-off of a Full day at Lookout (src/sim/day-lift.js) do what the plan says (docs/FULL-DAY.md, "Thermals and the glass-off"),
    and a midday flight has the ones it always had.
    Run: node tests/day-lift.cjs [rootDir]
    Uses: harness.cjs. */
@@ -100,7 +100,36 @@ check(
   !peakEdge && !lateEdge && !middayEdge
 );
 
-// 3. Every thermal has its turn, and at midday none is held back
-const turns = H.run(`setHour(null); [SW.dayLift.works({}), SW.dayLift.cloud({}), SW.dayLift.edgeRough(1), S.thermEdge]`);
-check('midday: every thermal and its cloud at full, no rough edges added', turns.join() === '1,1,0,0');
+/* 3. The glass-off: beats of 3 km along the ridge, 150 m out from the edge (or `out`), starting 60 m over launch. Returns the climb in feet a
+   minute, the highest point over launch in feet, and the strongest turbulence. */
+H.run(`var beat = (glider, pick, hour, minutes = 3, out = 150) => { applyGlider(glider); setHour(hour, pick); let way = 1, bumps = 0, top = 0, t = 0;
+    placeFlying(new V3(1, 0, 0), 0, S.launchG + 60, geo.rimZ(0) - out); const from = S.pos.y;
+    for (; t < minutes * 60 && state === 'flying'; t += 1 / 60) {
+      if (Math.abs(S.pos.x) > 1500) way = -Math.sign(S.pos.x);
+      const tooFar = geo.rimZ(S.pos.x) - S.pos.z - out, want = Math.atan2(clamp(tooFar / 150, -0.6, 0.6), way); let turn = want - Math.atan2(S.vdir.z, S.vdir.x);
+      turn -= Math.round(turn / (2 * Math.PI)) * 2 * Math.PI; wing.set(1, 0, 0).applyQuaternion(S.q);
+      input.pitch = 0; input.roll = clamp((clamp(turn * 0.9, -0.5, 0.5) + Math.asin(clamp(wing.y, -1, 1))) * 3, -1, 1); flyStep(1 / 60, 0);
+      if (hour !== null) SW.day.tick(1 / 60, 1); bumps = Math.max(bumps, turb.I); top = Math.max(top, S.pos.y); }
+    return { fpm: Math.round((S.pos.y - from) * 196.85 / t), top: Math.round((top - S.launchG) * 3.28), bumps }; };`);
+const beat = (...how) => H.run(`beat(${how.map(v => JSON.stringify(v)).join()})`);
+for (const glider of ['falcon', 'sport', 'rx']) {
+  const { fpm: rate, bumps } = beat(glider, 0, 18.75);
+  check(`6:45 PM, no wind, ${glider}: climbs ${rate} ft a minute along the ridge, without a bump`, rate > 20 && rate < 200 && bumps < 0.01);
+}
+{
+  const { fpm: rate, bumps } = beat('falcon', 2, 18.75);
+  check(`...in Medium wind ${rate}, still smooth`, rate > 60 && rate < 250 && bumps < 0.03);
+  const { fpm: valley } = beat('falcon', 0, 18.75, 3, 2500);
+  check(`...out over the valley it sinks ${-valley}, slower than the 290 of still air`, valley > -240 && valley < -100);
+  const { top } = beat('falcon', 0, 18.5, 40);
+  check(`...and in 40 minutes gets ${top} ft over launch`, top > 1100 && top < 1700);
+  const [before, after] = [beat('falcon', 0, 17.5, 1), beat('falcon', 0, 19.93, 1)];
+  check(`at 5:30 PM and just before sunset it only sinks (${-before.fpm}, ${-after.fpm})`, before.fpm < -240 && after.fpm < -150);
+}
+
+// 4. Every thermal has its turn, and at midday none is held back
+const turns = H.run(
+  `setHour(null); [SW.dayLift.works({}), SW.dayLift.cloud({}), SW.dayLift.edgeRough(1), S.thermEdge, SW.dayLift.glassOff(100, 100, 100)]`
+);
+check('midday: every thermal and its cloud at full, no rough edges added, no glass-off', turns.join() === '1,1,0,0,0');
 process.exit(bad ? 1 : 0);

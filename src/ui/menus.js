@@ -364,7 +364,8 @@ function dayNote() {
     'Fly as often as you like from 7 AM to 8 PM. Waiting on top, a minute is half an hour; flying is real time; an hour after a landing you are back on top. ' +
     'The wind you pick is the average at launch from 2 to 4 PM; before 9:30 AM it blows from behind. ' +
     'Thermals start at 11, small and rough, and are strongest from 2 to 4 PM. ' +
-    'Still being built: the morning fog and the evening lift along the ridge.'
+    'After 6 the whole ridge gives off smooth, gentle lift until just before sunset at 8. ' +
+    'Still being built: the morning fog.'
   );
 }
 const refreshWindSubs = () =>
