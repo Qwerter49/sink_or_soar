@@ -24,7 +24,8 @@
     JUMP = 150, // m: farther than this from the middle of the last picture: all at once
     HIGH = 380, // m
     DEEP = 1800, // m along the sun's rays
-    LOOK = 0.5; // s between two counts of the trees
+    LOOK = 0.5, // s between two counts of the trees
+    SUN_STEP = Math.cos((0.5 * Math.PI) / 180); // how far the sun may move from one picture to the next: half a degree, its own width
   const thing = () =>
     new THREE.ShaderMaterial({
       vertexShader: `void main() { vec4 p = vec4(position, 1.0);
@@ -45,6 +46,7 @@
     shown = new M4(), // from the world to the picture that shows: 0..1
     next = new M4(),
     at = new V3(1e9, 0, 0), // the middle of the last picture begun
+    sunThen = new V3(0, 1, 0), // and its sun
     c = new V3(),
     x = new V3(),
     y = new V3(),
@@ -84,6 +86,7 @@
     count = list.length;
     for (const h of houses) if (Math.hypot(h.x - c.x, h.z - c.z) - h.r < REACH) list.push([h.o, null]);
     at.copy(c);
+    sunThen.copy(E.SUN_DIR);
     // the sun's view of the ground under the camera, on whole pixels, so that the shadows' edges stay where they are from picture to picture
     const s = E.SUN_DIR,
       px = (2 * REACH) / ROOM.far;
@@ -150,7 +153,12 @@
       if (['off', 'low'].includes(SW.gfxOptions.get('shadows')) || c.y - E.groundAt(c.x, c.z) > HIGH) return reset();
       const gone = Math.hypot(c.x - at.x, c.z - at.z);
       if (gone > JUMP) begin();
-      else if (!job && (gone > STEP || (X.t0 - looked > LOOK && ((looked = X.t0), countTrees() !== count)))) begin();
+      // (the sun moves in a Full day: the picture is drawn again whenever it has gone SUN_STEP on)
+      else if (
+        !job &&
+        (gone > STEP || sunThen.dot(E.SUN_DIR) < SUN_STEP || (X.t0 - looked > LOOK && ((looked = X.t0), countTrees() !== count)))
+      )
+        begin();
       if (job) draw(gone > JUMP ? 1e9 : A_FRAME);
       if (U.uFarK.value.y) U.uFarS.value.set(_m.multiplyMatrices(shown, E.camera.matrixWorld).elements);
     }

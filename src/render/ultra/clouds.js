@@ -55,7 +55,8 @@ float swShade(vec3 p) { // 0 in the sun .. 1 under a cloud
   vec2 q = (p.xz + uSunD.xz * (uMap.w + 60.0 - p.y) / max(uSunD.y, 0.15) - uMap.xy) * uMap.z;
   vec2 e = smoothstep(0.5, 0.42, abs(q));
   vec4 m = texture2D(tMap, q + 0.5);
-  return max(smoothstep(uRim.x, uRim.y, uRim.z > 0.5 ? m.b : m.r), p.y < uLowY ? 0.8 * smoothstep(0.03, 0.5, m.a) : 0.0) * e.x * e.y;
+  // (the last factor: a sun close to the horizon throws no more shadows of clouds. 1 from 30 degrees up; as SHADOW_FADE in day-light.js)
+  return max(smoothstep(uRim.x, uRim.y, uRim.z > 0.5 ? m.b : m.r), p.y < uLowY ? 0.8 * smoothstep(0.03, 0.5, m.a) : 0.0) * e.x * e.y * smoothstep(0.1, 0.5, uSunD.y);
 }
 `;
   // What the cloud pass and the small clouds both need: how deep inside a cloud a point is, 0..1, before the billows are cut out.
@@ -325,7 +326,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     if (mat) return mat;
     mat = X.pass(
       `precision highp sampler3D;
-uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform sampler2D tFree; uniform float uTime; uniform float uSteps; uniform float uBeams;
+uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform sampler2D tFree; uniform float uTime; uniform float uSteps; uniform float uBeams; uniform vec4 uSunK; uniform vec3 uSkyK;
 ${X.GLSL}${SHADE_GLSL}${SW.glory.GLSL}${INSIDE_GLSL}float dense(vec3 p, bool fine, out float h) {
   float up; vec3 m; float d = inside(p, h, up, m);
   vec3 q = p + vec3(uTime * 2.0, -uTime * 0.8, uTime);
@@ -372,7 +373,7 @@ void main() {
         float straight = exp(-tau); // of the light that comes straight from the sun
         float sun = (0.72 * straight * phase + 0.34 * exp(-tau * 0.22)) * (1.0 - 0.55 * exp(-n * 5.0) * (1.0 - max(mu, 0.0)));
         vec3 amb = mix(vec3(0.3, 0.35, 0.41), vec3(0.6, 0.78, 1.02), clamp(h, 0.0, 1.0));
-        vec3 L = vec3(3.5, 3.38, 3.2) * sun + amb * 0.95;
+        vec3 L = vec3(3.5, 3.38, 3.2) * uSunK.rgb * sun + amb * uSkyK * 0.95;
         float k = 1.0 - exp(-n * ${DENSE.toFixed(4)} * ds);
         col += T * k * L; mean += t * T * k; direct += T * k * straight; w += T * k; T *= 1.0 - k;
         t += ds;

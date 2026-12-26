@@ -64,7 +64,7 @@
     tHard: { value: null },
     tPine: { value: null },
     ...yards.U,
-    uSun: { value: E.SUN_DIR }
+    uSun: { value: E.PAINT_SUN }
   };
   const flat = new THREE.Camera();
   function target(w, h) {
@@ -443,7 +443,7 @@ vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
   if (t < 1.0) c = ${look(0, LEVELS[0])}; if (t == 0.0) return c;
   p = uPAt + clamp(e, -${fixed(REACHES[1])}, ${fixed(REACHES[1])}); return mix(c, ${look(1, LEVELS[1])}, t); }
 `;
-  const SHOW = `
+  const SHOW = `uniform vec4 uSunK;
 vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the part of it that is not the sun's
   float s = min(ph.a / 0.88, 1.0), wet = smoothstep(0.9, 0.98, ph.a), mu = dot(v, uSunD);
   s = pow(s, mix(1.28, 0.8, 0.5 + 0.5 * mu));
@@ -492,7 +492,7 @@ vec4 swAmong(vec3 at, vec3 n) {
   const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
     DAY = `vec3 swSunC = vec3(0.0), swSkyC = ambientLightColor;
 #if NUM_DIR_LIGHTS > 0
-  swSunC = directionalLights[0].color;
+  swSunC = directionalLights[0].color * uSunK.w; // (the picture has the midday sun in it: a lower one gives level land less)
 #endif
 #if NUM_HEMI_LIGHTS > 0
   swSkyC += hemisphereLights[0].skyColor;

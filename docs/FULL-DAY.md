@@ -5,8 +5,9 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | Step | State |
 | --- | --- |
 | 1. The clock | Build 514: `src/sim/day.js`, DEV > TIME OF DAY |
-| 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js`. The clock runs, but the sun, the fog, the wind and the lift stay as at midday |
-| 3 to 10 | Not built yet |
+| 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js` |
+| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The mountains' own shadows, the fog, the wind, the lift and the number of clouds stay as at midday |
+| 4 to 10 | Not built yet |
 
 ## The short version
 
@@ -206,7 +207,7 @@ Full day begins at 7 AM at the set-up area, not on the ramp.
 - **Where you stand:** close to the ramp on its left, about 5 ft from the edge, with the valley open in front of you. Your own glider is parked behind you on the left. You can look around to both sides, up and down.
 - **The two display gliders** stood near that spot. They are behind the office now, in every kind of flight.
 - **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from 7 AM to 8 PM would take 26 minutes.
-- **SPEED UP THE DAY:** hold it and an hour goes by in about 5 seconds. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.
+- **SPEED UP THE DAY:** hold it and an hour goes by in 2.5 seconds, the whole day in half a minute. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.
 - **TO THE RAMP:** a short fade, and you stand on the ramp with the glider on, as today. A button takes you back to the set-up area.
 - **On screen:** the time, a bar that shows how far the day has come, and one plain line. For now that line is the part of the day, the wind pick and your flights so far. With step 6 it says what the air does, such as "9:40 AM, calm" or "6:30 PM, glass-off".
 - **Keys:** hold F to speed up, Space for the ramp, E twice to end the day, B on the ramp to go back. On a controller: hold X, A, B twice, and B on the ramp.
@@ -234,7 +235,7 @@ The weather itself is cheap: a few numbers looked up as the clock moves. The cos
 
 | Part | How it works | Computer | Phone |
 | --- | --- | --- | --- |
-| Sky, haze and light colors | Repainted a little every second or two | Next to nothing | The same |
+| Sky, haze and light colors | The light is set for each picture. The sky's dome is painted again once a minute of the day: every 2 seconds while you wait, once a minute in the air (built, Build 521) | Next to nothing | The same: 0.2 ms a painting on a computer |
 | Mountain shadows on the ground | One small map holds two times for each spot: when the sun reaches it and when it leaves. Every surface looks itself up | One more lookup per dot on screen | Looked up per corner of the ground, not per dot. About 0.2 MB more to download |
 | Cloud shadows | As today, but they stretch and slide away from the clouds as the sun sinks | No change | None, as today |
 | Valley fog | Haze that is thick below a set height, with soft puffs on top | Puffs only when you are near | The haze only, no puffs |
@@ -269,12 +270,14 @@ Read on dev at Build 512.
 
 - **On DEV only** until the last step: `SW.FEAT.fullDay` (src/util/util.js, set in index.html).
 - **The mode** is src/modes/full-day.js (its rules and what is saved) and src/ui/setup-area.js (the place, its buttons, and the clock's pace). `SW.day.on` says whether a Full day is under way. `npm run full-day` plays one through; tests/playtest/full-day.cjs takes its pictures.
+- **The light** is src/render/day-light.js: its curves `BY_HOUR` hold the colors as shares of midday's light, so 1 is today's look. `SW.dayLight.now` is that light while a Full day is on and null otherwise. When the day ends, `E.setAtmosphere` puts the world's own light back, to the last digit. Ultra and Max take it in core.js, `light()`: `uSunK` and `uSkyK` are sunlight and skylight against midday's, `uDusk` the warm band along the horizon. tests/playtest/day-light.cjs draws the same view at every hour.
+- **Two suns:** `E.SUN_DIR` moves with the clock. `E.PAINT_SUN` stays at midday, and everything painted once is painted with it: the ground's colors, the hills' shadows, and the far country on Ultra and Max. Steps 4 and 5 take over from there. Until then the cliff's midday shadow is still on it in the evening.
 - **The clock** is src/sim/day.js, which turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
 - **Cloud base** is one fixed number (SW.CLOUD.base), copied when the page loads in lookout.js and site-air.js. It has to be read live.
 - **The heat of the ground** is worked out once from one sun, in site-air.js for thermals and in ridge-lift.js for the ridge. Each needs a value by the hour.
 - **Wind:** windAt in wind.js takes the share of the pick, the night wind near the slope and the landing field's share. Rough thermal edges need their own setting, since roughness is zero today when the wind pick is None.
 - **Shadows:** sunVis in engine-world.js bakes them into the near ground and the trees, and terrain-tiles.js into the far ground. Almost every material already passes through cloud-shade.js, so the map of times can be read there. On Max, country-land.js and country-photo.js paint them.
-- **Low sun:** cloud shadows and the Max paint divide by the sun's height, so both need a floor near sunrise and sunset.
+- **Low sun:** cloud shadows and the Max paint divide by the sun's height, so both need a floor near sunrise and sunset. The cloud shadows have one since step 3, and they fade between 30 and 6 degrees.
 
 ## Sources
 

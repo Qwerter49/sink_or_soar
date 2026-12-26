@@ -1,9 +1,10 @@
 /* A Full day at Lookout, played through on a phone's page without a picture: the pick in the menu, the set-up area and its buttons, the clock at
-   its three paces, flights that count and flights that don't, the end of the day, and what is kept between visits. And that nobody who leaves
-   the pick on Midday meets any of it (src/modes/full-day.js, src/ui/setup-area.js, docs/FULL-DAY.md).
+   its three paces, flights that count and flights that don't, the end of the day, what is kept between visits, and the sun and its light at every
+   hour. And that nobody who leaves the pick on Midday meets any of it (src/modes/full-day.js, src/ui/setup-area.js, src/render/day-light.js,
+   docs/FULL-DAY.md).
    Run: node tests/full-day.cjs            every part, each in its own process
         node tests/full-day.cjs day        one of them
-   Uses: page.cjs, three (npm install). How it looks: tests/playtest/full-day.cjs. */
+   Uses: page.cjs, three (npm install). How it looks: tests/playtest/full-day.cjs and day-light.cjs. */
 'use strict';
 const { open } = require('./page.cjs');
 
@@ -112,7 +113,7 @@ const PARTS = {
     A.finger('pointerdown', 'btnDayRush');
     await P.wait(2.5);
     P.run(`window.dispatchEvent({ type: 'pointerup', pointerId: 1 })`);
-    check('SPEED UP THE DAY: 2.5 s are half an hour', near(A.hour() - h, 0.5, 0.02), A.hour() - h);
+    check('SPEED UP THE DAY: 2.5 s are an hour', near(A.hour() - h, 1, 0.03), A.hour() - h);
     h = A.hour();
     await P.wait(2);
     check('let go, and it is back to waiting', near(A.hour() - h, 1 * MINUTE, 0.2 * MINUTE), (A.hour() - h) * 60);
@@ -120,7 +121,7 @@ const PARTS = {
     A.key('keydown', 'KeyF', 'f');
     await P.wait(1);
     A.key('keyup', 'KeyF', 'f');
-    check('F does the same on a keyboard', near(A.hour() - h, 0.2, 0.02), A.hour() - h);
+    check('F does the same on a keyboard', near(A.hour() - h, 0.4, 0.03), A.hour() - h);
     await P.click('#btnPause');
     h = A.hour();
     await P.wait(5);
@@ -204,6 +205,103 @@ const PARTS = {
     check('no errors on the way', !P.errors.length, P.errors);
   },
 
+  /* ---------- The sun and its light (src/render/day-light.js) ---------- */
+  async light() {
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+      A = act(P);
+    // Everything that this step of the plan changes, in one string: the lamps, the sky's paint, the haze, the clouds' light, the painted sun
+    const all = () =>
+      P.run(`JSON.stringify([E.SUN_DIR, E.PAINT_SUN, E.sun.color, E.sun.intensity, E.hemi.color, E.hemi.groundColor, E.hemi.intensity,
+        E.scene.fog.color, E.scene.fog.density, E.scene.background, E.renderer.toneMappingExposure, E.air, SW.cloudShade.uniforms.uCSk.value,
+        [...E.gradSky.geometry.attributes.color.array]])`);
+    await A.lastPage();
+    await P.click('Midday');
+    await P.click('#btnFly');
+    await P.wait(60, "state === 'ready'");
+    await P.wait(0.5);
+    const midday = all(),
+      painted = P.run('JSON.stringify([E.PAINT_SUN, [0, 300, -900, 2500].map(z => E.sunVis(z / 3, E.groundAt(z / 3, z), z))])');
+    check('Midday: one sun for everything, and no disc in the sky', P.run(`E.SUN_DIR.equals(E.PAINT_SUN) && !SW.dayLight.now && !E.scene.getObjectByName('the sun')`)); // prettier-ignore
+    await P.click('#btnPause');
+    await P.click('#btnQuit');
+    await P.click('CUSTOM FLIGHT');
+    await P.click('Lookout');
+    await P.click('Free flight');
+    await P.click('Full day');
+    await P.click('#btnFly');
+    await P.wait(60, "state === 'setup'");
+    await P.wait(0.5);
+
+    // Where the sun stands: x to the right of launch, z behind it
+    const at = async hour => {
+      P.run(`SW.day.start(${hour})`);
+      await P.wait(0.1);
+      return P.run(`({ x: E.SUN_DIR.x, y: E.SUN_DIR.y, z: E.SUN_DIR.z, sun: E.sun.color.clone(), sky: E.hemi.color.clone(), haze: E.air.haze.clone(),
+        exposure: E.renderer.toneMappingExposure })`);
+    };
+    const dawn = await at(7.1),
+      ten = await at(10),
+      two = await at(14),
+      evening = await at(19),
+      last = await at(19.9);
+    check('sunrise is behind launch, a little to the right', dawn.z > 0.6 && dawn.x > 0.3 && dawn.y < 0.05, dawn);
+    check('it climbs behind you and is high up on the left at 2 PM', ten.z > 0.6 && ten.y > 0.5 && two.y > 0.85 && two.x < 0, [ten, two]);
+    check('it sets over the valley, a little left of straight out', last.z < -0.9 && last.x < -0.2 && last.y < 0.05, last);
+    const far = P.run(`(() => { const s = E.scene.getObjectByName('the sun'), d = s.position.clone().sub(camera.position).normalize();
+      return { seen: s.visible, off: d.angleTo(E.SUN_DIR) }; })()`);
+    check('the sun\u2019s disc is in the sky, where its light comes from', far.seen && far.off < 1e-3, far);
+    const warmth = c => c.r / c.b;
+    check(
+      'its light is warm in the evening and warmer at sunset',
+      warmth(evening.sun) > 1.5 * warmth(two.sun) && warmth(last.sun) > warmth(evening.sun)
+    );
+    check('the sky is dimmer at sunset, and your eyes open up', last.sky.g < 0.6 * two.sky.g && last.exposure > 1.5 * two.exposure);
+    const kept = JSON.parse(midday);
+    check('2 PM has the colours of Midday', ['sun', 'sky'].every((k, i) => two[k].getHex() === kept[i ? 4 : 2]) && two.exposure === kept[10], [two.exposure, kept[10]]); // prettier-ignore
+    check(
+      'what is painted into the land stays as at midday',
+      P.run('JSON.stringify([E.PAINT_SUN, [0, 300, -900, 2500].map(z => E.sunVis(z / 3, E.groundAt(z / 3, z), z))])') === painted
+    );
+    // The clouds' shadows lie on the far side from the sun (computers only: phones have none)
+    P.run('SW.FEAT.cloudShadows = true');
+    const side = async hour => {
+      await at(hour);
+      await P.wait(0.2);
+      return P.run(
+        `(() => { const S = SW.cloudShade.uniforms, n = S.uCSn.value; return n && S.uCS.value.slice(0, n).map(v => [v.x, v.y]); })()`
+      );
+    };
+    const noon = await side(14),
+      six = await side(18);
+    check('the clouds\u2019 shadows move with the sun', !!noon && !!six && JSON.stringify(noon) !== JSON.stringify(six));
+
+    // The sky is painted again once a minute of the day, no more
+    await at(9);
+    const paints = () => P.run('E.gradSky.geometry.attributes.color.version');
+    let before = paints();
+    await P.wait(10); // (5 minutes of the day)
+    check('waiting 10 s paints the sky about 5 times', near(paints() - before, 5, 1), paints() - before);
+    await P.click('#btnToRamp');
+    await P.wait(1);
+    A.steady();
+    P.run('launchTap()');
+    await P.wait(15, "state === 'flying' && S.airT > 2");
+    before = paints();
+    await P.wait(10);
+    check('in the air hardly at all', paints() - before <= 1, paints() - before);
+
+    // Back to a Midday flight: everything is as it was, to the last digit
+    await P.click('#btnPause');
+    await P.click('#btnQuit');
+    P.run('SW.fullDay.pick(false)');
+    await P.click('#btnFlyLast');
+    await P.wait(20, "state === 'ready'");
+    await P.wait(0.5);
+    check('a Midday flight after it has exactly the old light', !P.run('SW.day.on') && all() === midday);
+    check('...and no disc in the sky', !P.run(`E.scene.getObjectByName('the sun').visible`));
+    check('no errors on the way', !P.errors.length, P.errors);
+  },
+
   /* ---------- A day kept from the last visit, and the sunset ---------- */
   async sunset() {
     const kept = { hour: 19.2, over: false, wind: { level: 1, cross: 9 }, flights: [{ at: 14, air: 1800, pts: 900, how: 'LANDED' }] },
@@ -248,7 +346,7 @@ const PARTS = {
     P.run('setupArea.pad([], i => i === 2)');
     await P.wait(1);
     P.run('setupArea.pad([], () => false)');
-    check('controller: X held speeds up the day', near(A.hour() - h, 0.2, 0.02), A.hour() - h);
+    check('controller: X held speeds up the day', near(A.hour() - h, 0.4, 0.03), A.hour() - h);
     P.run('setupArea.pad([true], () => false)');
     await P.wait(1);
     check('controller: A goes to the ramp', A.state() === 'ready');

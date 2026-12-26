@@ -84,7 +84,7 @@
       'FULL DAY (LOOKOUT, FREE FLIGHT)',
       () => [
         'One day from sunrise at 7 AM to sunset at 8 PM, picked under DAY beside the wind. Fly as often as you like; the points of all flights add up.',
-        `You start at the set-up area. A minute of waiting there or on the ramp is half an hour of the day. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
+        `You start at the set-up area. A minute of waiting there or on the ramp is half an hour of the day. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
         'In the air the day runs in real time. An hour after a landing or a crash you are back on top.',
         'END THE DAY closes it early. The day is saved, so you can leave after any flight and go on later.'
       ]

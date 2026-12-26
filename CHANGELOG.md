@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 521 (SOS-201): the sun and the sky of a Full day, step 3 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - The sun rises behind launch, crosses behind you and sets over Sand Mountain. You can see it in the sky, on phones too.
+  - The light, the ground, the trees, the haze and the clouds take its color: pink at sunrise, gold in the evening, orange at sunset. Trees and houses near you throw long shadows, and on computers the clouds' shadows move too.
+  - SPEED UP THE DAY is twice as fast: an hour in 2.5 seconds.
+  - Not yet: the mountains' own shadows stay where they are at midday, and so do the fog, the wind, the lift and the number of clouds.
+  - New pictures with tests/playtest/day-light.cjs, and `npm run full-day` checks the sun, its colors, and that midday comes back to the last digit.
 - DEV Build 520: much less wobble at launch. The view, the ramp and the ground no longer shake. A crosswind tips the upwind side of the wing up with a slow rock, and a wind straight up the slope barely moves it.
 - DEV Build 519 (SOS-201): a clear view over the cliff from the set-up area of a Full day. You stand closer to the edge and to the ramp, so the tree between the office and the ramp no longer fills the left of the picture on phones, Low and High. Nothing else changes.
 - DEV Build 518 (SOS-201): Full day, a new pick in free flight at Lookout, step 2 of ten (docs/FULL-DAY.md). The clock runs, but the sun, the fog, the wind and the lift stay as at midday until their steps are built. On DEV only (docs/DEV-ONLY.md). Midday stays the pick you get, and flies as before.

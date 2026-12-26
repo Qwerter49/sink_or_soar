@@ -243,6 +243,8 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
       cam.up.set(0, 1, 0);
       cam.lookAt(place(view.look || [0, 0, 0]));
       cam.fov = view.fov || 50;
+      cam.updateMatrixWorld();
+      run('SW.dayLight && SW.dayLight.frame(); updateSun()'); // the sky, the sun and the haze as seen from there
     }
     // The game's own near plane where depth is logarithmic, as in the game; else what a phone has (src/render/own-body.js NEAR, camera.js).
     if (view || !best) cam.near = view || run('camMode') === 'helmet' ? 0.3 : 1;

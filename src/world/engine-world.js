@@ -66,10 +66,25 @@
   sun.castShadow = true;
   sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 1600 });
-  sun.shadow.bias = -0.0004;
+  const SHADOW_BIAS = -0.0004; // how much nearer to the sun a surface counts than it is, or it would lie in its own shadow (share of near to far)
+  sun.shadow.bias = SHADOW_BIAS;
   sun.shadow.normalBias = 0.6;
   scene.add(sun, sun.target);
-  const SUN_DIR = new V3(0, 1, 0);
+  /* Two suns. SUN_DIR is where the sun stands now, for everything that is worked out anew for each picture. PAINT_SUN is the sun that light and
+     shade are painted with once, when a world is built or a stretch of it comes into view (ground colours, hill shadows, Ultra's far country):
+     always the world's own midday sun, so all the pieces match whatever the time. Only a Full day (render/day-light.js) moves them apart. */
+  const SUN_DIR = new V3(0, 1, 0),
+    PAINT_SUN = new V3(0, 1, 0);
+  /* The air now: the haze's colour and thickness (1/m), how dark the clouds' shadows are, how much light the fog on
+     the valley floor gets, and the light on the clouds' sunny and shady sides (all x their usual). setAtmosphere() sets it from the world; a Full day changes it as the hours go by. */
+  const air = {
+    haze: new THREE.Color(),
+    fog: 0,
+    shadows: 1,
+    low: 1,
+    cloudLit: new THREE.Color(1, 1, 1),
+    cloudShade: new THREE.Color(1, 1, 1)
+  };
 
   let skyObj;
   if (THREE.Sky) {
@@ -106,13 +121,18 @@
     scene.add(m);
     return m;
   })();
-  function paintSky(sg) {
-    const p = gradSky.geometry.attributes.position,
+  /* Paints it. sg: { top, mid, hor: overhead, 10 degrees up and at the horizon; sun: the glow round the sun }, each 0xrrggbb or a THREE.Color.
+     band (a low sun, render/day-light.js): warm light along the horizon, strongest under the sun: { color, share(toward, up): how much of it, 0..1 },
+     where toward runs from 0 opposite the sun to 1 under it, and up is the sine of the height over the horizon. */
+  function paintSky(sg, band) {
+    const color = v => (v.isColor ? v : lin(v)),
+      p = gradSky.geometry.attributes.position,
       col = gradSky.geometry.attributes.color,
-      top = lin(sg.top),
-      mid = lin(sg.mid),
-      hor = lin(sg.hor),
-      glow = lin(sg.sun || 0xfff6e0),
+      top = color(sg.top),
+      mid = color(sg.mid),
+      hor = color(sg.hor),
+      glow = color(sg.sun || 0xfff6e0),
+      flat = Math.hypot(SUN_DIR.x, SUN_DIR.z) || 1,
       c = new THREE.Color(),
       v = new V3();
     for (let i = 0; i < p.count; i++) {
@@ -121,6 +141,10 @@
       if (e < 0.18) c.copy(hor).lerp(mid, e / 0.18);
       else c.copy(mid).lerp(top, Math.pow((e - 0.18) / 0.82, 0.7));
       if (v.y < 0) c.copy(hor);
+      if (band) {
+        const along = (v.x * SUN_DIR.x + v.z * SUN_DIR.z) / (flat * (Math.hypot(v.x, v.z) || 1));
+        c.lerp(band.color, band.share((1 + along) / 2, e));
+      }
       const s = Math.max(0, v.dot(SUN_DIR));
       c.lerp(glow, 0.55 * Math.pow(s, 24) + 0.25 * Math.pow(s, 4)); // the bright patch around the sun
       col.setXYZ(i, c.r, c.g, c.b);
@@ -261,14 +285,14 @@
     return v === v ? (world.fine ? world.fine(x, z, v) : v) : world.height(x, z);
   }
   const slopeAt = (x, z) => (Math.abs(gridH(x + 5, z) - gridH(x - 5, z)) + Math.abs(gridH(x, z + 5) - gridH(x, z - 5))) / 10;
-  // Soft terrain self-shadow: march toward the sun over the height field.
-  function sunVis(x, y, z) {
+  // How much of the sun the hills leave at a place, 0..1: a walk toward it over the height field. from: the sun that light is painted with, or SUN_DIR.
+  function sunVis(x, y, z, from = PAINT_SUN) {
     let vis = 1,
       t = 5;
     for (let i = 0; i < 46; i++) {
-      const py = y + SUN_DIR.y * t + 2;
+      const py = y + from.y * t + 2;
       if (py > world.maxH) break;
-      const k = (py - sampleH(x + SUN_DIR.x * t, z + SUN_DIR.z * t)) / (t * 0.05 + 1.5);
+      const k = (py - sampleH(x + from.x * t, z + from.z * t)) / (t * 0.05 + 1.5);
       if (k < vis) {
         vis = k;
         if (vis <= 0) return 0;
@@ -632,7 +656,7 @@
       mesh.renderOrder = list[0].renderOrder - 0.5; // (the distant clouds first, then everything else that is see-through)
       mesh.onBeforeRender = () => {
         pm.opacity = sm.opacity;
-        pm.color.copy(sm.color);
+        pm.color.copy(sm.color).multiply(air.cloudLit);
       };
       for (const s of list) grp.remove(s);
       grp.add(mesh);
@@ -950,6 +974,11 @@
   }
   function setAtmosphere(w) {
     const haze = lin(w.haze);
+    air.haze.copy(haze);
+    air.fog = w.fog;
+    air.shadows = air.low = 1;
+    air.cloudLit.setRGB(1, 1, 1);
+    air.cloudShade.setRGB(1, 1, 1);
     scene.fog.color.copy(haze);
     scene.fog.density = w.fog;
     scene.background = haze;
@@ -959,7 +988,9 @@
     hemi.intensity = w.hemi[2];
     sun.color.copy(lin(w.sunColor));
     sun.intensity = w.sunInt;
+    sun.shadow.bias = SHADOW_BIAS;
     SUN_DIR.set(w.sun[0], w.sun[1], w.sun[2]).normalize();
+    PAINT_SUN.copy(SUN_DIR);
     gradSky.visible = !!w.skyGrad;
     skyObj.visible = !w.skyGrad;
     if (w.skyGrad) paintSky(w.skyGrad);
@@ -1104,6 +1135,11 @@
     // (without the trees that site edits took away, and the ones they draw themselves: those have no colour here)
     treeList: () => trees.filter(t => t.col && t.y > -1e6).concat(farTreeList),
     SUN_DIR,
+    PAINT_SUN,
+    air,
+    SHADOW_BIAS,
+    setAtmosphere,
+    paintSky,
     skyObj,
     gradSky,
     puffSets,

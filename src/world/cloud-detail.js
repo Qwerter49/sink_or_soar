@@ -115,7 +115,8 @@
      Each merged cumulus (E.puffSets) gets its small puffs worked out once, the first time it comes near: where they sit, how big they are and
      how much sun reaches them through the rest of the cloud. */
   const DROP = [0, 5, 3, 6, 1, 2, 4]; // which of the small puffs go first when the detail goes down: the highest numbers
-  const shapes = new WeakMap(); // a cumulus's mesh -> { big, kids }
+  const shapes = new WeakMap(), // a cumulus's mesh -> { big, kids, n, sun: where the sun stood when its light was worked out }
+    SUN_STEP = Math.cos((6 * Math.PI) / 180); // how far the sun may move (a Full day) before a cloud's light is worked out again
   const BIG = 5, // numbers per big puff: x, y, z, width, height (m, in the cloud's own frame)
     KID = 10; // per small one: x, y, z, width, height, tile, turn, streak, light, random number
   // How much cloud lies at a point of the cloud made of these big puffs: about 1 in the middle of one, more where several overlap.
@@ -132,9 +133,11 @@
     }
     return sum;
   }
+  let lit = false; // a cloud got new light in this frame
   function cumulusShape(set) {
     let shape = shapes.get(set.mesh);
-    if (shape) return shape;
+    if (shape && (lit || shape.sun.dot(E.SUN_DIR) > SUN_STEP)) return shape;
+    if (shape) lit = true; // (one cloud a frame: it takes a few ms)
     const at = set.mesh.geometry.attributes,
       n = at.position.count / 4,
       big = new Float32Array(n * BIG),
@@ -204,7 +207,7 @@
         sz = z + 0.5 * w * Math.sin(a);
       kids.push(sx, sy, sz, len, len * 0.36, 4 + (i & 3), a + 1.2, 1, 0.75 * sunlight(sx, sy + 40, sz), rnd(i, 104));
     }
-    shape = { big, kids: new Float32Array(kids), n };
+    shape = { big, kids: new Float32Array(kids), n, sun: E.SUN_DIR.clone() };
     shapes.set(set.mesh, shape);
     return shape;
   }
@@ -218,6 +221,7 @@
     const [full, none] = level.near,
       base = SW.CLOUD.base;
     let inside = 0;
+    lit = false;
     for (const set of E.puffSets) {
       const strength = set.mat.opacity,
         mesh = set.mesh;
@@ -328,7 +332,7 @@
         turn + (q(70 + p) - 0.5) * 0.7,
         kind,
         alpha * (0.7 + 0.3 * q(80 + p)),
-        light,
+        kind === 2 ? light * E.air.low : light, // (fog lies on the ground and gets no more sun than that)
         -1e4,
         q(90 + p),
         ground ? ground.h + ground.gx * (px - x) + ground.gz * (pz - z) : -1e4,
@@ -544,14 +548,15 @@
      Inside a cloud the haze of the world thickens and turns white, so the ground and other gliders fade with distance; a white sheet behind
      everything covers the sky, which has no haze of its own. white: 0..1, eased over about half a second. */
   let white = 0;
-  const haze = new THREE.Color();
+  const haze = new THREE.Color(),
+    inCloud = new THREE.Color(); // the colour in there now
   const sheet = (() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); // one triangle over the whole screen
     const m = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: WHITE.color }, uK: { value: 0 } },
+        uniforms: { uColor: { value: inCloud }, uK: { value: 0 } },
         vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.99999, 1.0); }', // (at the far end, so everything solid covers it)
         fragmentShader: 'uniform vec3 uColor; uniform float uK;\nvoid main() { gl_FragColor = vec4(uColor, uK); }',
         transparent: true,
@@ -570,11 +575,12 @@
     const want = 1 - Math.exp(-1.6 * inside);
     white += (want - white) * Math.min(1, dt * 4);
     if (white < 0.003) white = 0;
-    scene.fog.density = lerp(E.world.fog, WHITE.fog, white * white);
-    scene.fog.color.copy(haze).lerp(WHITE.color, white);
+    scene.fog.density = lerp(E.air.fog, WHITE.fog, white * white);
+    inCloud.copy(WHITE.color).multiply(E.air.cloudLit); // (white at midday, golden in the evening)
+    scene.fog.color.copy(haze).lerp(inCloud, white);
     sheet.visible = white > 0;
     sheet.material.uniforms.uK.value = white;
-    SW.cloudShade.uniforms.uCSk.value = shadeK * (1 - white); // (the clouds' shadows on the ground are drawn over the haze: they go too)
+    SW.cloudShade.uniforms.uCSk.value = shadeK * E.air.shadows * (1 - white); // (the clouds' shadows on the ground are drawn over the haze: they go too)
   }
 
   /* ---------- Each frame ---------- */
@@ -621,7 +627,7 @@
     if (layer) layer.mesh.visible = false;
     sheet.visible = false;
     if (off) return;
-    haze.copy(lin(w.haze));
+    haze.copy(E.air.haze);
     const t = SW.wind ? SW.wind.t : 0,
       dt = clamp(t - clock, 0, 0.5);
     clock = t;
@@ -641,7 +647,7 @@
     addUnderWisps();
     addLowCloud();
     X.drawn = layer.count();
-    layer.finish(camera, t, E.SUN_DIR, haze, w.fog);
+    layer.finish(camera, t, E.SUN_DIR, haze, E.air.fog);
     if (level.white) showWhite(inside, dt);
   };
   X.layer = () => layer; // (for the tests)

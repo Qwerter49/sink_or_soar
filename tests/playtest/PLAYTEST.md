@@ -42,6 +42,7 @@ Then **open the pictures and look at them**. A run without errors only says that
 - `bar.cjs`: the base tube by itself from above, the front and the side, the hands on it from outside, at rest and pushing, pulling and rolling, and in the helmet cam, another pilot's bar, the VG rope over it and a snapped bar, on any glider and graphics level (docs/PILOT-POSE.md).
 - `follow.cjs`: the chase cam with the player looking up, down, to both sides and behind, on the ramp, in level flight, in a turn, low over the trees, on final and after the landing, with a cross on the middle of every picture. `size=260x520` shows it as a phone held upright does.
 - `full-day.cjs`: a Full day at Lookout: the set-up area as you see it to every side, your parked glider and the display gliders from outside, the ramp, a flight, and the texts at each stop to the end of the day, on any glider and graphics level (docs/FULL-DAY.md).
+- `day-light.cjs`: the light of a Full day: the same view at every hour you give it, from the set-up area, toward the sun, back at the cliff or over the valley, on any graphics level (docs/FULL-DAY.md).
 - `comps.cjs`: the competitions: the page's choices, a 14-day competition across the change of site, END, an injury before the change, the 5- and 7-day task lists, and competitions saved by an older build (`old`, run on its own).
 
 ## Look at the new feature

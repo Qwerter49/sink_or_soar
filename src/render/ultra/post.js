@@ -320,7 +320,9 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       }
     }
     const glow = glowing ? T.glow[0] : BLACK,
-      exposure = X.exposure * OPT.light();
+      // A Full day: your eyes open up in dim light. (Max's meter in lens.js sees to a part of that itself)
+      eye = SW.dayLight.now ? SW.dayLight.now.eye ** (X.max ? 0.5 : 1) : 1,
+      exposure = X.exposure * eye * OPT.light();
     if (X.max) X.lens.develop(T.mix, glow, null, exposure, finish);
     else run(M.film, { t: T.mix.texture, tGlow: glow.texture, uExp: exposure, uFinish: finish }, null);
 

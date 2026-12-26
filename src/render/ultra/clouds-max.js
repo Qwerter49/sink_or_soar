@@ -190,7 +190,7 @@ float torn(vec3 p, float px) {
   return clamp((most - (1.0 - s) * 0.33) * 4.0, 0.0, 1.0) * ${f(RAGGED)} * (1.0 - deep) * smoothstep(0.02, 0.35, r);
 }
 `;
-  const WALK = `uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform vec2 uJit; uniform float uFrame; uniform float uSteps; uniform vec2 uSize;
+  const WALK = `uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform vec2 uJit; uniform float uFrame; uniform float uSteps; uniform vec2 uSize; uniform vec4 uSunK; uniform vec3 uSkyK;
 layout(location = 0) out vec4 oLight; // the clouds' light (less the haze light they keep off the air), and how much shows through them
 layout(location = 1) out vec4 oMeta;  // m to the cloud, how much shows through its first 30 m, log2 of m to the solid thing behind
 ${X.GLSL}${X.clouds.SHADE_GLSL}${SW.glory.GLSL}${FIELD}
@@ -238,7 +238,7 @@ void main() {
       }
       if (rag > n && rag > 0.004) { // (a shred: in the shade of its cloud, or in the sun beside it)
         float lit = 1.0 - smoothstep(0.0, 0.45, textureLod(tMap, (p.xz + uSunD.xz * 60.0 - uMap.xy) * uMap.z + 0.5, 0.0).r), a1 = 1.0 - exp(-rag * ${f(THICK)} * strip);
-        col += T * a1 * (${v3(LIGHT.sun)} * (0.03 + (0.15 + 0.22 * ph.x) * lit) + ${v3(LIGHT.sky)} * 0.28 + ${v3(LIGHT.ground)} * 0.55);
+        col += T * a1 * (${v3(LIGHT.sun)} * uSunK.rgb * (0.03 + (0.15 + 0.22 * ph.x) * lit) + (${v3(LIGHT.sky)} * 0.28 + ${v3(LIGHT.ground)} * 0.55) * uSkyK);
         mean += t * T * a1; direct += T * a1 * lit * 0.4; w += T * a1; T *= 1.0 - a1; if (t < 30.0) T30 = T; went = 0.0; t += strip;
       } else if (n > 0.004) {
         ds = mix(max(ds, wide * 1.6), ds, smoothstep(0.02, 0.4, n)); // (long steps where it is thin)
@@ -258,7 +258,7 @@ void main() {
         // the underside sees the ground, the sides half of each, the top the sky
         float high = clamp(h, 0.0, 1.0);
         vec3 amb = ${v3(LIGHT.sky)} * mix(0.07, mix(0.36, 0.76, high), side) * (0.2 + 1.1 * crease * crease) + ${v3(LIGHT.ground)} * (1.0 - high) * (0.3 + 0.45 * crease);
-        L = ${v3(LIGHT.sun)} * s + amb;
+        L = ${v3(LIGHT.sun)} * uSunK.rgb * s + amb * uSkyK;
         if (lo) { float under = swShade(p); L *= 0.78 * mix(vec3(1.0), vec3(0.42, 0.47, 0.56), under); straight *= 1.0 - under; }
         }
         float a1 = 1.0 - exp(-n * dense * ds);

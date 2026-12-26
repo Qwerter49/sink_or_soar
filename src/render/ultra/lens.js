@@ -95,7 +95,7 @@ void main() { float s = 0.0, w = 0.0;
   vec4 was = texture2D(tOld, vec2(0.5)); gl_FragColor = vec4(mix(was.r, s / w, uEase.x), mix(was.g, sun, uEase.y), 0.0, 1.0); }`;
 
   /* ---------- 3. The film ---------- */
-  const FILM = `uniform sampler2D t; uniform sampler2D tGlow; uniform sampler2D tMeter; uniform float uExp; uniform vec2 uTan; uniform vec3 uSunV; uniform float uTime; uniform vec4 uLook; // uLook: contrast, colour, gain, and 1 for grain and dark corners or 0 without (render/gfx-options.js: film)
+  const FILM = `uniform sampler2D t; uniform sampler2D tGlow; uniform sampler2D tMeter; uniform float uExp; uniform vec2 uTan; uniform vec3 uSunV; uniform vec4 uSunK; uniform float uTime; uniform vec4 uLook; // uLook: contrast, colour, gain, and 1 for grain and dark corners or 0 without (render/gfx-options.js: film)
 vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colours turn pale the way film does
   c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * max(c, 1e-6);
   c = clamp((log2(c) + 12.47393) / 16.5, 0.0, 1.0); vec3 a = c * c, b = a * a;
@@ -106,7 +106,7 @@ float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 
 void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * ${f(GLOW)};
   if (m.g > 0.002) { float a = acos(clamp(dot(normalize(vec3((vUv * 2.0 - 1.0) * uTan, -1.0)), uSunV), -1.0, 1.0)); // the sun shines into the glass
     vec2 r = (vUv * 2.0 - 1.0) * uTan + uSunV.xy / uSunV.z; float ray = pow(abs(cos(3.0 * atan(r.y, r.x) + 0.5)), 40.0);
-    c += m.g * vec3(3.5, 3.3, 3.0) * (${f(SUN.core)} * exp(-a * 30.0) + ${f(SUN.ring)} * exp(-a * 7.0) + ${f(SUN.wide)} * exp(-a * 1.8) + ${f(SUN.star)} * ray * exp(-a * 18.0)); }
+    c += m.g * vec3(3.5, 3.3, 3.0) * uSunK.rgb * (${f(SUN.core)} * exp(-a * 30.0) + ${f(SUN.ring)} * exp(-a * 7.0) + ${f(SUN.wide)} * exp(-a * 1.8) + ${f(SUN.star)} * ray * exp(-a * 18.0)); }
   c = film(c * uExp * clamp(exp2((${f(METER.key)} - m.r) * ${f(METER.share)}), ${f(METER.least)}, ${f(METER.most)}));
   vec2 v = vUv - 0.5; c *= 1.0 - ${f(VIGNETTE)} * uLook.w * smoothstep(0.35, 0.95, length(v * vec2(1.2, 1.0)));
   float n = grain(gl_FragCoord.xy + fract(uTime) * 617.0) + grain(gl_FragCoord.yx + 71.0 + fract(uTime) * 391.0) - 1.0; // (more in the middle tones, as on a sensor)
@@ -166,6 +166,7 @@ void main() { vec2 m = texture2D(tMeter, vec2(0.5)).rg; vec3 c = texture2D(t, vU
         uExp: { value: 1 },
         uTan: D.uTan,
         uSunV: { value: new V3() },
+        uSunK: X.SHARED.uSunK, // (a low sun's glare is red and weak)
         uTime: X.SHARED.uTime,
         uLook: { value: new THREE.Vector4(FILM_LOOK.contrast, FILM_LOOK.colour, FILM_LOOK.gain, 1) }
       })

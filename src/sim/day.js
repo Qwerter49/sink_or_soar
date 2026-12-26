@@ -24,7 +24,7 @@
   const PACE = {
     air: 1, // flying: real time
     wait: 30, // on top, before a launch: a real minute is half an hour
-    rush: 720 // holding SPEED UP THE DAY: an hour in 5 seconds
+    rush: 1440 // holding SPEED UP THE DAY: an hour in 2.5 seconds
   };
   const LZ_ASL = 207.3; // m above sea level: the landing field. Heights through the day are measured from it
   const FT = 0.3048,

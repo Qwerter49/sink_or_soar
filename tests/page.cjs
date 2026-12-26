@@ -408,8 +408,9 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
     THREE.WebGLRenderer = function () {
       if (!webgl) throw new Error('Error creating WebGL context.');
       counts.renderers++;
-      const quiet = harmless();
-      return new Proxy({}, { get: (_, k) => (k === 'render' ? () => counts.draws++ : quiet), set: () => true });
+      const quiet = harmless(),
+        kept = { render: () => counts.draws++ }; // and what the game sets on it (the exposure)
+      return new Proxy(kept, { get: (_, k) => (k in kept ? kept[k] : quiet) });
     };
     THREE.Sky = undefined; // (the game then paints its own simple sky dome)
   }

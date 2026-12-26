@@ -64,7 +64,7 @@ check(`sunrise at 7:00 (${rise.el.toFixed(2)} deg up at ${rise.az.toFixed(0)})`,
 check(`highest at 1:30 PM (${noon.el.toFixed(1)} deg)`, near(noon.el, 64, 1) && near(noon.az, 180, 0.5));
 check(`sunset at 8:00 (${set.el.toFixed(2)} deg up at ${set.az.toFixed(0)})`, near(set.el, -0.83, 0.1) && near(set.az, 282, 1.5));
 
-// 4. The clock: real time in the air, half an hour a minute on top, an hour in five seconds with the button held, and it stops at sunset
+// 4. The clock: real time in the air, half an hour a minute on top, an hour in two and a half seconds with the button held, and it stops at sunset
 D.start(12);
 D.tick(60, D.PACE.air);
 check('a minute of flying is a minute', near(D.hour, 12 + 1 / 60, 1e-9));
@@ -72,8 +72,8 @@ D.start(12);
 D.tick(60, D.PACE.wait);
 check('a minute of waiting is half an hour', near(D.hour, 12.5, 1e-9));
 D.start(12);
-for (let i = 0; i < 300; i++) D.tick(1 / 60, D.PACE.rush);
-check('five seconds with the button held is an hour', near(D.hour, 13, 1e-6));
+for (let i = 0; i < 150; i++) D.tick(1 / 60, D.PACE.rush);
+check('two and a half seconds with the button held is an hour', near(D.hour, 13, 1e-6));
 check('the numbers follow the clock', near(D.now.base, D.at(13).base, 0.01));
 D.start(19.99);
 D.tick(3600, D.PACE.air);

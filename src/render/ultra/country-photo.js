@@ -62,7 +62,7 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
         high = new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, type: THREE.HalfFloatType }),
         out = new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true }),
         a = X.pass(define + X.NOISE + HEIGHTS),
-        b = X.pass(LIT, { tH: { value: high.texture }, uSun: { value: E.SUN_DIR } });
+        b = X.pass(LIT, { tH: { value: high.texture }, uSun: { value: E.PAINT_SUN } });
       X.draw(a, high);
       X.draw(b, out);
       high.dispose();
@@ -268,7 +268,7 @@ void main() {
   X.countryPhoto = {
     PAINT,
     crowns: () => crowns,
-    start: makeCrowns, // (for the day's sun: SUN_DIR)
+    start: makeCrowns, // (for the painted sun: E.PAINT_SUN)
     stop: freeCrowns
   };
 })();

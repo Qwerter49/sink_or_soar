@@ -116,6 +116,9 @@
       const cam = E.camera.position;
       const show = SW.gfx && SW.gfx.quality === 'high' && !(SW.ultra && SW.ultra.on) && cam.y - E.groundAt(cam.x, cam.z) < SHOW_AGL;
       mesh.visible = !!show;
+      if (SW.dayLight.now)
+        mat.color.copy(SW.dayLight.now.ground); // (a Full day: as bright as the ground it stands on)
+      else mat.color.setRGB(1, 1, 1);
       if (show && Math.hypot(cam.x - cx, cam.z - cz) > 14) rebuild(cam.x, cam.z);
     });
   });

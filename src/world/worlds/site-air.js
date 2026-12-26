@@ -452,9 +452,11 @@
     function castShadow(s, x, z, r, op) {
       s.op = 0;
       if (op <= 0.005 || !SW.FEAT.cloudShadows) return;
-      const up = (CLOUD_Y - gridH(x, z)) / SUNV[1];
-      s.x = x - SUNV[0] * up;
-      s.z = z - SUNV[2] * up;
+      // The sun of midday, or where it stands now in a Full day. (A low sun throws no shadow farther than five times the cloud's height)
+      const [sx, sy, sz] = SW.day.on ? api.SUN_DIR.toArray() : SUNV,
+        up = (CLOUD_Y - gridH(x, z)) / Math.max(0.2, sy);
+      s.x = x - sx * up;
+      s.z = z - sz * up;
       s.r = r;
       s.op = op;
     }
