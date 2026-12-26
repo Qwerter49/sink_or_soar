@@ -6,12 +6,13 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | --- | --- |
 | 1. The clock | Build 514: `src/sim/day.js`. DEV > TIME OF DAY moves a running Full day to any hour since Build 528 |
 | 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js` |
-| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The fog stays as at midday |
+| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. |
 | 4. Mountain shadows | Build 526: `src/world/hill-shadows.js`, `src/render/hill-shade.js`. Lookout's shadow draws back over the valley in the morning and Sand Mountain's comes across in the evening, on every graphics level. On Max, the shade of the trees and the light on the slopes in the far country are still those of midday (step 5) |
 | 6. Wind | Build 530: `src/sim/day-wind.js`. The night wind from behind, the day wind building, and a rough landing field from 2 to 4 PM |
 | 7. Thermals and clouds | Build 531: `src/sim/day-lift.js`. An empty sky and still air until 11, first clouds toward Sand Mountain, over Lookout from about 1 PM, today's thermals from 2 PM, few and flat clouds at 5, and cloud base climbing all day |
 | 8. Glass-off | Build 532: `glassOff` in `src/sim/day-lift.js`. From 6 PM smooth, gentle lift along the whole ridge, on every wind pick, until just before sunset |
-| 5, 9 and 10 | Not built yet |
+| 9. Fog | Build 533: `src/render/valley-fog.js`, and `src/render/ultra/fog.js` for Ultra and Max. A white sea as thick as cloud fills the valley at sunrise and hides the landing field until 8 to 9:30, by the wind pick. It clings to the shaded west slope, breaks up from about 9 and is gone by 10:30 |
+| 5 and 10 | Not built yet |
 
 ## The short version
 
@@ -113,7 +114,7 @@ The valley's fog burns off where it lies. On Lookout it hangs on: it stays longe
 
 | Time | Where the fog sits on Lookout | From the set-up area |
 | --- | --- | --- |
-| 7 AM | Against the wooded foot, up to about 400 ft. The night wind runs down the slope and keeps everything above it clear | A flat white sea 850 ft below you. Lookout's spurs run into it like a shore |
+| 7 AM | Against the wooded foot, up to about 400 ft, with banks in the trees above it, up to about 900 ft | A flat white sea 850 ft below you. Lookout's spurs run into it like a shore |
 | 8 AM | The same. The valley has sun now, Lookout's face doesn't | The far side starts to glow and stir, your side is still flat and gray |
 | 8:30 AM | The spurs get sun first. Scraps start to climb their trees. Hollows are still full, up to 600 ft | Tongues of fog between the spurs |
 | 9 AM | The night wind has died. A band lies along the slope from the foot to about 700 ft, thickest in the hollows | The middle of the valley opens, with a white rim left along Lookout |
@@ -133,7 +134,7 @@ The valley's fog burns off where it lies. On Lookout it hangs on: it stays longe
 **Why it differs from the valley's fog:**
 
 - In the valley the ground warms under the fog, which thins from below and opens in the middle. On the mountain the first warm air runs up the slope and takes the fog's edge along. That fog isn't burnt off, it is moved, and rising air cools, so it lasts longer.
-- With the wind on the face the scraps are pushed up and torn apart sooner. More than about 12 mph makes a low gray cloud out of it instead of fog. That fits the wind picks: full on None, Weak and Medium, thin on High, scraps on Very strong.
+- With the wind on the face the scraps are pushed up and torn apart sooner. More than about 12 mph makes a low gray cloud out of it instead of fog. That fits the wind picks: the more wind, the thinner the fog and the sooner it goes.
 - A cap on the brow, with launch itself in fog, comes on days when the fog is deeper than the mountain. This day's fog is only 400 ft deep, so launch stays clear.
 
 **What backs it:**
@@ -154,12 +155,15 @@ Not found: a webcam series, or a pilot's report with times, of fog on this slope
 - **Shreds on the wooded slopes:** pieces 650 to 1,600 ft long that lie level along the hillside just over the trees, form, climb a little and fade. That is the look of 9:30. Phones get fewer and simpler ones, only within about a mile.
 - **Thin fog on the valley floor:** banks with clear air between them, on computers only. That is the look of 9:00, not the full valley of 7:00.
 
-**What step 9 has to add:**
+**What step 9 added** (Build 533, `src/render/valley-fog.js`):
 
-- The full valley: the haze under a set height, as planned below, with its edge against the slopes.
-- A height band for the shreds that follows the clock. Now they lie anywhere on the slope, the same all flight long.
-- Hollows before spurs. The map of step 4 knows when the sun reaches each spot, so a simple rule does both: fog stays on a spot until about half an hour after its first sun.
-- Fog in front of launch. The game keeps low cloud 1,400 ft away from the air in front of launch and from the landing field, which is right where you look from the set-up area. On this morning it has to come closer.
+- The full valley, as thick as a cloud (you see about 90 m in it): a map from above says for every place how much fog lies there, how high its top is and whether the sun is on it. Everything that is drawn looks up how much of that fog lies in front of it, in a few steps along the view. That gives the fog a real edge against the slopes and hills that stand out of it as islands, on phones too.
+- A height band for the shreds that follows the clock (`SCRAPS`). In a midday flight they lie anywhere on the slope, the same all flight long.
+- Hollows before spurs. The map of step 4 knows when the sun reaches each spot, so a simple rule does both: fog stays on a spot until so long after its first sun, about 1 hour 40 minutes out in the valley, 1 hour 30 minutes at Lookout's foot and up to half an hour more in a hollow (`CLEAR`). Lookout's own foot gets its first sun last, so its fog is the last to go.
+- Fog that clings to the west slope (`CLING`), the owner's wish of the same day: banks among the trees above the sea, thickest and longest where the sun comes last, under the cliffs and in the hollows. The layer is thinner than the map's dots are far apart, so it isn't walked through like the sea: each dot of ground and tree gets the fog that lies over it.
+- Fog in front of launch. The game keeps low cloud 1,400 ft away from the air in front of launch and from the landing field, which is right where you look from the set-up area. In a Full day it comes as close as 200 to 500 ft, and the fog that clings to the slope right up to the foot of the cliff. Launch itself stays above it.
+
+Flying and landing in it: from inside you see about 300 ft at sunrise and twice as far at 10. It has no lift, no bumps and no effect on the wind; the calm air it needs is what the wind of that hour already is.
 
 ## Wind and roughness
 
@@ -174,7 +178,7 @@ Not found: a webcam series, or a pilot's report with times, of fog on this slope
 | Very strong | 7 mph | 18 mph | 13 mph | 11 mph | 6 mph |
 
 - **The night wind** is the same on every pick: 3 to 4 mph from behind launch at 7 AM, gone by 9:30. None keeps it too, and is calm for the rest of the day.
-- **Fog** fills the valley on None, Weak and Medium. High leaves it thin and Very strong leaves only scraps, because wind mixes fog away.
+- **Fog** fills the valley on every pick at sunrise, thicker and longer the less wind the day has, because wind mixes fog away. The owner asked for the landing field to stay hidden from launch until at least 8, usually 9: it shows from 9:35 on None, 9:25 on Weak, 9:10 on Medium, 8:40 on High and 8:10 on Very strong.
 - **Direction** after the night wind is what the game has now, days with a cross wind included.
 - **The landing field** gets more of the wind in the afternoon than it does today. The park's page suggests about two thirds of the wind at launch, and the plan starts at 60%.
 
@@ -243,10 +247,10 @@ The weather itself is cheap: a few numbers looked up as the clock moves. The cos
 | Sky, haze and light colors | The light is set for each picture. The sky's dome is painted again once a minute of the day: every 2 seconds while you wait, once a minute in the air (built, Build 521) | Next to nothing | The same: 0.2 ms a painting on a computer |
 | Mountain shadows on the ground | One map holds, for each spot, what stands between it and the sun in the morning and in the afternoon: how high, and how far off. Everything that is drawn looks itself up, corner by corner. The map is worked out when the first Full day of a visit begins (built, Build 526) | Half a second of work, spread over the first pictures; 5 MB on the graphics chip | The same. Nothing more to download. Drawing takes a few percent longer in the test tool, which has no graphics chip; a real phone still has to tell |
 | Cloud shadows | As today, but they stretch and slide away from the clouds as the sun sinks | No change | None, as today |
-| Valley fog | Haze that is thick below a set height, with soft puffs on top | Puffs only when you are near | The haze only, no puffs |
+| Valley fog | A map of where it lies and how high, painted anew as the clock moves (2 ms). Everything that is drawn adds up the fog in front of it in 4 to 14 steps (built, Build 533) | While there is fog, a picture on High takes about a fifth longer in the test tool, which has no graphics chip. Nothing after 10:42 AM | The same share, in 4 steps |
 | Far country on Max | Today it is painted once with the shadows in it. It has to be repainted bit by bit as the sun moves | The heaviest part, Max only | Not on phones |
 
-Phones get the same weather, hours and buttons, with flat fog and no cloud shadows.
+Phones get the same weather, hours and buttons, without cloud shadows.
 
 **The riskiest part is the mountain shadows.** The ground near launch, the far ground, the trees, the houses and the far country on Max all have to change together, or the shadows won't match. So everything asks one map, with the same sun that moves the clouds' shadows. The map avoids working the shadows out again and again, which a phone could not do.
 
@@ -284,6 +288,7 @@ Read on dev at Build 512.
 - **Edges** (built): SW.liftDbg.edge says how close to a thermal's edge the glider is, and wind.js adds `EDGE.rough` in day-lift.js for what the edges have over the open air. The owner asked for more turbulence in the first thermals. Half as rough again as today's edges, as first planned, could not be felt, because today's are nearly smooth; so it is a good deal rougher, on every wind pick.
 - **Wind** (built): src/sim/day-wind.js. `windAt(y)` in wind.js gives the pick's share of the hour at a height, `windHere(P)` adds the night wind, which lies on slopes only: ask that one for a place. The landing field's own share is the curve `valley` in day.js, its roughness `field`, everybody else's `gusts`. Where you stand on the ramp goes by the wind of the hour (`stepUp`). `npm run day-wind` measures it.
 - **Shadows:** src/world/hill-shadows.js works out the map from the game's three height grids, and src/render/hill-shade.js has every lit material read it, through the pieces that three.js builds its shaders from. A shader that reads the sun's lamp itself has to multiply it by `swHill()`. What is not lit at all (the grass on High, coloured by `lightGrass` in day-light.js) asks `SW.hillShade.at(x, y, z)`. The sun reaches the landing field at about 8:10 AM and leaves it at about 7:20 PM; it comes over the brow onto the face between 8:20 and 8:55. On Max, country-land.js and country-photo.js paint the far country's own light and shade, which step 5 has to move.
+- **Fog** (built): src/render/valley-fog.js. `paint` writes the map (how much, how high, how sunlit), `swValleyFog` in the shaders reads it, `shred` tells cloud-detail.js where a scrap may hang on the slope. On phones, Low and High it is a piece of the haze every material has; three.js does not tell every kind of material where the camera is, so that piece works it out from `viewMatrix`. Ultra and Max do it once for the whole picture in src/render/ultra/fog.js. `FOG`, `CLEAR`, `CLING`, `BY_WIND` and `SCRAPS` hold its numbers, `fog` in day.js its thickness by the hour. `npm run day-fog` measures it.
 - **Low sun on the land:** the lamp gets stronger as the sun sinks (`CATCH` in day-light.js), because real grass and woods stand up into the light while the game's ground is flat, and the ground loses its shine (`SHINE` in hill-shade.js), which toward a low sun looked like wet sand.
 - **Low sun and shadows:** cloud shadows and the Max paint divide by the sun's height, so both need a floor near sunrise and sunset. The cloud shadows have one since step 3, and they fade between 30 and 6 degrees.
 

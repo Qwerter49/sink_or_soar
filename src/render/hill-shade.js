@@ -8,7 +8,7 @@
 
    How it reaches every material: three.js builds its shaders from named pieces (THREE.ShaderChunk). The pieces that all lit materials share get a few
    lines more here, before anything is drawn:
-     in the vertex shader     vHill = how much of the sun this corner gets, 0..1 (swHillSun)
+     in the vertex shader     vHill = how much of the sun this corner gets, 0..1 (swHillSun, and swUnderFog from render/valley-fog.js)
      in the fragment shader   swHill() = the same for this dot; the sun's lamp x that, the sky's light x swHillSky(that)
    A shader that reads directionalLights[0] or hemisphereLights[0] itself (some of render/ultra/) has to do the same.
    Any flight but a Full day has uHillK.y = 0, and then swHill() is exactly 1: nothing changes.
@@ -17,8 +17,8 @@
    the first Full day of a visit begins.
 
    To change: EDGE (how soft the shadows' edges are), SKY (how dark they are), A_FRAME (ms of work a frame), FADE.
-   Uses: world/hill-shadows.js, world/engine-world.js (E.siteParts: the height grids), sim/day.js, util/util.js, THREE (three.js r128, index.html).
-   Used by: render/day-light.js (frame, off, at), render/ultra/ (swHill and swHillSky in the shaders). Tests: tests/full-day.cjs. */
+   Uses: render/valley-fog.js (load it before), world/hill-shadows.js, world/engine-world.js (E.siteParts: the height grids), sim/day.js, util/util.js, THREE (three.js r128, index.html).
+   Used by: render/day-light.js (frame, off, at), render/valley-fog.js (firstSun), render/ultra/ (swHill and swHillSky in the shaders). Tests: tests/full-day.cjs. */
 (function () {
   'use strict';
   const EDGE = {
@@ -70,7 +70,8 @@ float swHillSun(highp vec3 p) { // how much of the sun the hills leave at the pl
 	#ifdef USE_INSTANCING
 		hill = instanceMatrix * hill;
 	#endif
-	vHill = swHillSun( ( modelMatrix * hill ).xyz ); }
+	hill = modelMatrix * hill;
+	vHill = swHillSun( hill.xyz ) * swUnderFog( hill.xyz ); } // (in the shade of the hills, or under the valley's morning fog)
 #ifdef LAMBERT
 	vIndirectFront *= swHillSky( vHill );
 	#ifdef DOUBLE_SIDED
@@ -85,7 +86,7 @@ float swHillSun(highp vec3 p) { // how much of the sun the hills leave at the pl
     if (!C[name].includes(from)) console.error('hill-shade.js: three.js changed its piece ' + name);
     C[name] = C[name].replace(from, () => to);
   }
-  C.shadowmap_pars_vertex = VERTEX + SKY_LEFT + C.shadowmap_pars_vertex;
+  C.shadowmap_pars_vertex = VERTEX + SW.valleyFog.UNDER + SKY_LEFT + C.shadowmap_pars_vertex;
   C.shadowmap_vertex += CORNER;
   const READ = `varying float vHill; uniform highp vec4 uHillK;
 float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out between the corners, where 1 can come out as 0.9999999)
@@ -215,12 +216,8 @@ float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out
     frame(hour, sun, 1e9);
     K.y = ready ? 1 : 0;
   }
-  // The same sum as in the shader, for the few things that are coloured by the program itself: how much of the sun a place gets, 0..1.
-  function at(x, y, z) {
-    if (!K.y) return 1;
-    x += ON.x;
-    y += ON.y;
-    z += ON.z;
+  // What stands between (x, z) and the sun, from the map as the shader reads it: [its height, how far off it is] in m. which: 0 morning, 1 afternoon.
+  function wallAt(x, z, which) {
     let L = parts[0];
     for (const part of parts) if (x > part.x0 && z > part.z0 && x < part.x1 && z < part.z1) L = part; // the finest grid that has it
     const data = map.image.data,
@@ -231,14 +228,33 @@ float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out
       wall = [0, 0];
     for (let q = 0; q < 4; q++) {
       const share = (q & 1 ? fx - ix : 1 - fx + ix) * (q >> 1 ? fz - iz : 1 - fz + iz),
-        i = ((L.y + iz + (q >> 1)) * size.w + ix + (q & 1)) * 4 + 2 * K.z;
+        i = ((L.y + iz + (q >> 1)) * size.w + ix + (q & 1)) * 4 + 2 * which;
       wall[0] += share * fromHalf(data[i]);
       wall[1] += share * fromHalf(data[i + 1]);
     }
-    const reach = wall[0] - wall[1] * K.x,
-      soft = EDGE.least + EDGE.wide * wall[1];
-    return SW.util.lerp(1, SW.util.smooth(-soft, 0, y - reach), K.y);
+    return wall;
+  }
+  // The same sum as in the shader, for the few things that are coloured by the program itself: how much of the sun a place gets, 0..1.
+  function at(x, y, z) {
+    if (!K.y) return 1;
+    const [high, far] = wallAt(x + ON.x, z + ON.z, K.z),
+      soft = EDGE.least + EDGE.wide * far;
+    return SW.util.lerp(1, SW.util.smooth(-soft, 0, y + ON.y - (high - far * K.x)), K.y);
+  }
+  /* The hour when the sun first shines on a place, y m above the sea; null while the map isn't ready. The sun of the morning climbs steadily, so the
+     hour is the one when it stands as high as the top of what is in the way. */
+  function firstSun(x, y, z) {
+    if (!ready) return null;
+    const [high, far] = wallAt(x, z, 0),
+      up = far > 1 ? (Math.atan2(high - y, far) * 180) / Math.PI : 0;
+    let [early, late] = [SW.day.SUNRISE, NOON];
+    for (let i = 0; i < 9; i++) {
+      const mid = (early + late) / 2;
+      if (SW.day.sunAt(mid).el < up) early = mid;
+      else late = mid;
+    }
+    return (early + late) / 2;
   }
 
-  SW.hillShade = { frame, off, settle, at, SKY, uniforms: U };
+  SW.hillShade = { frame, off, settle, at, firstSun, SKY, uniforms: U };
 })();

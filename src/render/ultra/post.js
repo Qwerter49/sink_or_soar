@@ -1,7 +1,7 @@
 /* Ultra graphics: the picture. The scene is drawn in high dynamic range (light as bright as it is, with 4 samples a pixel), and then:
      1. contact shading (half resolution): corners, the ground under trees and gear, the pilot under the sail get less of the open sky;
      2. the volumetric clouds and sunbeams (half resolution, render/ultra/clouds.js);
-     3. both laid over the scene, following its edges, and the small clouds (render/cloud-puffs.js) over that;
+     3. both laid over the scene, following its edges, then a Full day's morning fog (fog.js) and the small clouds (render/cloud-puffs.js);
      4. glow: very bright light spreads, as in a lens;
      5. film: exposure, a film-like response (bright colours go pale instead of flat), a little colour grading, sharpening and grain.
    Labels and markers that must always show (materials with depthTest off) are drawn last, straight on the screen, so none of this touches them.
@@ -12,7 +12,7 @@
    A RESOLUTION picked by hand is kept as it is, and a FRAME RATE limit gives the card more time (pace, adapt).
    The player can switch off the contact shading, the sunbeams, the glow, the 4 samples a pixel and the film's grain and dark corners, and set the
    brightness (render/gfx-options.js). What is off is not drawn, and a plain white or black picture stands in for it.
-   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, render/gfx-options.js, THREE. Used by: render/gfx.js (SW.ultra.render).
+   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, fog.js, render/gfx-options.js, THREE. Used by: render/gfx.js (SW.ultra.render).
 */
 (function () {
   'use strict';
@@ -289,6 +289,7 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       },
       T.mix
     );
+    X.fog.draw(T.mix); // (the morning of a Full day: fog.js)
     // One more look at the scene, for one layer of it, over what is there.
     const drawLayer = (layer, to) => {
       const back = scene.background,

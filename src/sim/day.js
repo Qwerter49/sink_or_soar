@@ -34,7 +34,7 @@
     MPH = 0.44704; // to m and m/s
 
   /* The weather by the hour.
-       fog       0..1, how full of fog the valley is
+       fog       0..1, how thick the valley's morning fog is
        base      ft above the landing field: cloud base, and the height thermals reach
        wind      share of the wind pick at launch (the pick is the average from 2 to 4 PM)
        valley    share of the wind at launch that reaches the valley floor (at midday the site's own wind profile says that)
@@ -51,7 +51,7 @@
   const ROUGH = [[9.5, 0], [10, 0.03], [10.5, 0.05], [11, 0.12], [11.5, 0.22], [12, 0.35], [12.5, 0.5], [13, 0.65], [13.5, 0.8], [14, 0.9], [14.5, 0.97], [15, 1], [15.5, 0.97], [16, 0.9], [16.5, 0.75], [17, 0.55], [17.5, 0.38], [18, 0.25], [18.5, 0.14], [19, 0.06], [19.5, 0.02], [20, 0]]; // prettier-ignore
   const FIELD_PEAK = 1.5; // the landing field at its roughest, x today's flights
   const BY_HOUR = {
-    fog: [[7.5, 1], [8, 0.9], [8.5, 0.7], [9, 0.45], [9.5, 0.2], [10, 0.08], [10.5, 0.02], [11, 0]], // prettier-ignore
+    fog: [[8, 1], [8.5, 0.95], [9, 0.8], [9.5, 0.5], [10, 0.25], [10.5, 0.08], [11, 0]], // prettier-ignore
     base: [[11, 2500], [11.5, 2900], [13, 4000], [14, 4750], [15, 5500], [16, 6250], [17, 6900], [18, 7000]], // prettier-ignore
     wind: [[8, 0], [8.5, 0.05], [9, 0.1], [9.5, 0.22], [10, 0.38], [10.5, 0.46], [11, 0.55], [11.5, 0.65], [12, 0.75], [12.5, 0.83], [13, 0.9], [13.5, 0.96], [14, 1], [16, 1], [16.5, 0.93], [17, 0.85], [17.5, 0.78], [18, 0.7], [18.5, 0.65], [19, 0.6], [19.5, 0.5], [20, 0.4]], // prettier-ignore
     valley: [[10, 0], [11, 0.25], [12, 0.4], [13, 0.5], [14, 0.6], [16, 0.6], [17, 0.5], [18, 0.4], [19, 0.3], [20, 0.2]], // prettier-ignore

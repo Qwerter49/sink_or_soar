@@ -365,7 +365,7 @@ function dayNote() {
     'The wind you pick is the average at launch from 2 to 4 PM; before 9:30 AM it blows from behind. ' +
     'Thermals start at 11, small and rough, and are strongest from 2 to 4 PM. ' +
     'After 6 the whole ridge gives off smooth, gentle lift until just before sunset at 8. ' +
-    'Still being built: the morning fog.'
+    'At sunrise fog fills the valley and hides the landing field until 8 to 9:30, longer with less wind.'
   );
 }
 const refreshWindSubs = () =>

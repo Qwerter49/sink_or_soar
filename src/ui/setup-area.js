@@ -191,6 +191,13 @@ const setupArea = (() => {
     const way = off > 90 ? 'from behind, wait' : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
     return `${spdF(speed)} ${spdU()} ${way}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
   }
+  // ...the fog in the valley (src/render/valley-fog.js: it hides the landing field until FOG_LIFTS by wind pick, None .. Very strong)...
+  const FOG_LIFTS = [9.6, 9.4, 9.2, 8.7, 8.2];
+  function fogWords() {
+    const h = SW.day.hour,
+      lifts = FOG_LIFTS[SW.wind.level];
+    return h < lifts ? ', the valley full of fog' : h < Math.min(lifts + 1, 10.25) ? ', fog lifting' : '';
+  }
   // ...and what lifts: the thermals of the hour or the glass-off (src/sim/day-lift.js), or nothing to say.
   function liftWords() {
     const h = SW.day.hour,
@@ -215,7 +222,7 @@ const setupArea = (() => {
       n = SW.fullDay.info().flights.length,
       [rush, ramp, end] = hints();
     write($('setupTime'), SW.day.text(h));
-    write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${liftWords()}${n ? ` \u00b7 ${flightsWord(n)} so far` : ''}`);
+    write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${fogWords()}${liftWords()}${n ? ` \u00b7 ${flightsWord(n)} so far` : ''}`);
     $('setupSun').style.left = `${((h - SW.day.SUNRISE) / (SW.day.SUNSET - SW.day.SUNRISE)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, ramp);

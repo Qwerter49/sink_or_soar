@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 533 (SOS-201): the morning fog of a Full day, step 9 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - At sunrise the whole valley is a white sea, 400 to 500 ft deep and as thick as a cloud, with the knobs standing out of it as islands. The sun lights it from about 8, it breaks up from about 9, holds out longest along Lookout, and is as good as gone by 10:30.
+  - The less wind the day has, the thicker the fog and the longer it stays. From launch you see the landing field from 9:35 with no wind, 9:25 on Weak, 9:10 on Medium, 8:40 on High and 8:10 on Very strong.
+  - Banks of it cling to the woods on Lookout's west slope, most and longest where the sun comes last: under the cliffs and in the hollows.
+  - Fly down into it and you see about 300 ft, with the sun only a glow. Launch and the set-up area always stand above it.
+  - It is the same on every graphics level: phones, Low and High draw it as part of the haze, Ultra and Max in more steps and with torn edges.
+  - The line at the set-up area says when the valley is full of fog and when it lifts.
+  - New test: `npm run day-fog`.
 - DEV Build 532 (SOS-201): the glass-off of a Full day, step 8 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - After 6 PM the air rises gently and without a bump along all of Lookout, on every wind pick, None included. It is best from 6:30 to 7:15 and gone just before sunset at 8.
   - It climbs 75 to 150 ft a minute from the cliff's edge to half a mile out, up to about 1,500 ft over launch. Over the valley it only holds you up a little, and near the ground it does nothing, so you can still land.
