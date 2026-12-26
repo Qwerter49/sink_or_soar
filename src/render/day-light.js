@@ -13,8 +13,7 @@
      5. moves the hills' shadows (render/hill-shade.js) and the morning's fog (render/valley-fog.js).
    Ultra and Max have a sky and an air of their own: render/ultra/core.js reads SW.dayLight.now for them, in light().
 
-   What it does not do yet, because it is painted into the land once: the shade of the trees and the light on the slopes in Max's far country. They
-   stay those of midday (E.PAINT_SUN) until the next step of the plan.
+   Max's far country is a painted picture with the sun in it: render/ultra/country.js paints it anew as the sun moves on.
 
    To change the colours: the curves in BY_HOUR. To see them: tests/playtest/day-light.cjs draws a flight's view at every hour you give it.
    Uses: util/util.js, sim/day.js, world/engine-world.js, render/hill-shade.js, render/valley-fog.js, render/cloud-puffs.js (it reads E.air),

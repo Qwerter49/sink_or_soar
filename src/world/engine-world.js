@@ -71,7 +71,7 @@
   sun.shadow.normalBias = 0.6;
   scene.add(sun, sun.target);
   /* Two suns. SUN_DIR is where the sun stands now, for everything that is worked out anew for each picture. PAINT_SUN is the sun that light and
-     shade are painted with once, when a world is built or a stretch of it comes into view (ground colours, hill shadows, Ultra's far country):
+     shade are painted with once, when a world is built or a stretch of it comes into view (ground colours, hill shadows, Max's far country in a midday flight):
      always the world's own midday sun, so all the pieces match whatever the time. Only a Full day (render/day-light.js) moves them apart. */
   const SUN_DIR = new V3(0, 1, 0),
     PAINT_SUN = new V3(0, 1, 0);

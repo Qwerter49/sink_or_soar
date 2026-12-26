@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 535 (SOS-201): the far country on Max follows the sun of a Full day, step 5 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - The light on the slopes and the shade of treetops, woods, hedges and houses miles away move with the clock. Until now they stayed those of midday.
+  - The picture of the country is painted anew a little at a time. While the day is sped up it runs a few seconds behind.
+  - The torn shreds and thin fog banks of a midday flight are gone from a Full day, on every graphics level. Build 534 still had them.
 - DEV Build 534 (SOS-201): the fog of a Full day looks better on Ultra and Max.
   - The fog on the slope below launch has real depth: near trees stand clear before misty ones, where before it ended in hard cut-outs around the nearest leaves. On phones, Low and High it fades in with distance.
   - The fog's edges are smooth: they were stippled with a dot pattern.

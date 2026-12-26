@@ -460,15 +460,14 @@
   }
   function addLowCloud() {
     const site = E.world.lowCloud;
-    if (!site || amount <= 0) return;
+    if (!site || amount <= 0 || SW.day.on) return; // (a Full day has its own morning fog, render/valley-fog.js, and a clear sky after it)
     // Tiny cumulus: a few round puffs on a flat base. They all share the flight's low base, as real ones do, a little higher or lower.
     const V = meanWind(lowBase),
       vx = V.x,
       vz = V.z;
     const thin = amount * lerp(0.5, 1, X.detail),
       solid = level.solid ? SW.ultra.clouds.low : null;
-    // (none in a Full day, whose clouds follow the hour: src/sim/day.js)
-    squares(level.low, SW.day.on ? 0 : thin, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
+    squares(level.low, thin, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
         x0 = (i + q(4)) * level.low.cell,
         z0 = (j + q(5)) * level.low.cell,
