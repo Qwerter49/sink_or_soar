@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 510: a real top speed and a steepest dive for every glider, from the owner's manuals (docs/PHYSICS.md section 3).
+  - No dive goes past the never-exceed speed, however hard and long you pull in: Falcon 48 mph, Sport 3 53 mph, Litespeed RX 62 mph. Before, a held dive reached 100 mph on the Falcon and up to 124 on the RX.
+  - The nose goes no further down than 30 degrees, the pitch limit in all three manuals. Before, it went to 54 to 70. Only a full stall's nose drop, spins, loops and wingovers go steeper, and they keep to the top speed too.
+  - Wingovers, and the RX's loops and barrel rolls, still work. New test: `npm run top-speed`.
 - DEV Build 509: the roll follows the airspeed, on every glider (`rollAuthority` in `src/sim/flight.js`, docs/PHYSICS.md section 2). SIMPLISTIC controls and wingovers, loops and barrel rolls under way are unchanged.
   - From 1.4 x trim speed up, rolling in is as before. Toward trim the wing gets slower to answer: at trim the bar has about a third of the roll rate it had. Below trim it has next to nothing, for rolling in or out: pull in for speed first.
   - Letting go of the bar levels the wing more slowly at low speed too.

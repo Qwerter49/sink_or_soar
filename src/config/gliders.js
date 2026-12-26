@@ -26,14 +26,15 @@ const fitPolar = (v1, s1, v2, s2) => {
    Real specs (from the maker's spec page; applyGlider() derives trim, best-glide and top speed from them):
      area / areaFt, spanM / spanFt, ar, kg / lb   sail area, span, aspect ratio, weight. Shown on the glider card; area and spanM also size
                       the 3D wing, and spanM sets how fast a wingover can swing round. Weight and aspect ratio feed nothing else.
-     vne, va, vms     never-exceed, manoeuvring and min-sink speeds. va sets where hard bank and wingovers open up; top speed is va + 8 mph.
+     vne, va, vms     never-exceed, manoeuvring and min-sink speeds. va sets where hard bank and wingovers open up; vne is
+                      also the top speed (vMax). From the owner's manuals: docs/PHYSICS.md section 3.
      polar            two measured points [v1, sink1, v2, sink2]; fitPolar() turns them into pa, pb. This IS the glide performance:
                       move a point and the glide ratio at every speed moves with it.
    Speeds the pilot feels (m/s):
      vStall 7-8      stall speed. vSlow (in use 8.3-9.4) is the slowest the bar holds pushed out; keep it above vStall.
      vRecover 9-10   speed needed to fly out of a full stall.
      trimK 1.08      hands-off trim = best-glide speed x trimK + 7 mph. Higher = faster hands-off.
-     dragHi 0.22-0.25  extra drag per m/s above the never-exceed speed: how hard the top speed is capped.
+     vMax             top speed: no dive goes past it (updateSpeed in src/sim/flight.js). It is the glider's own vne.
    Roll and turn:
      bankMax 74-78 deg      most bank in a normal turn. hardBank 115-135 deg: full roll at speed (leave out for no hard bank).
      rollGain 3.0-3.8       how fast the bank chases the target (per second). rollMax 1.9-2.2 rad/s: the fastest it ever rolls.
@@ -41,11 +42,12 @@ const fitPolar = (v1, s1, v2, s2) => {
    Pitch (the bar asks for a speed; the nose finds the angle that gives it):
      kV 3.0, kVd 4.6        degrees of nose change per m/s too fast (kV) or too slow (kVd). Higher = twitchier speed hold.
      pGain 2.7-3.0          how fast the nose chases its target. pRate 1.25-1.45 rad/s: the fastest the nose moves.
-     maxUp 50-55 deg, maxDn 58-62 deg   steepest climb and dive the bar can ask for.
-     dive 40-46             extra dive, in degrees, at a full pull-in.
+     maxUp 50-55 deg       steepest climb the bar can ask for.
+     maxDn 30 deg           steepest dive: the nose-down limit in all three owner's manuals (limitDive in src/sim/flight.js).
+     dive 40-46             extra dive, in degrees, at a full pull-in, up to maxDn: higher reaches the limit with less bar.
    Stalls and tricks:
      stallSink 2.0-2.2      extra sink while stalled, m/s.
-     loopV            a loop needs speed above top speed x loopV. loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
+     loopV            a loop needs speed above vFast (va + 8 mph) x loopV. loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
                       canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
      ldK 0.75-1.1           how deep the dive off the ramp is.
@@ -100,9 +102,8 @@ const GLIDERS = {
     kV: 3.0,
     kVd: 4.6,
     dive: 44,
-    dragHi: 0.25,
     maxUp: 55 * DEG,
-    maxDn: 62 * DEG,
+    maxDn: 30 * DEG,
     vSlow: 8.5,
     stallSink: 2.0,
     trimK: 1.08,
@@ -112,7 +113,8 @@ const GLIDERS = {
        Vne 100 kph, Va 74 kph, trim 37 kph, stall 29 kph, best glide 15:1 at 48 kph, 10:1 at 77 kph. Those two glide points are the FULL VG
        polar (30 mph 176 fpm, 48 mph 422 fpm: 15:1 and 10:1); loose VG (the polar here) floats a little better slow and sinks much more fast
        (13:1 at 27 mph). VG trims 23 mph loose to 33 mph full (src/sim/vg.js vgTrim/vgFull). It is a kingposted performance wing: heavier and
-       slower in roll than the Sport 3, a wider turn, a higher stall, a much better glide at speed. It loops (GL.canLoop): dive past vFast*loopV and pull hard. */
+       slower in roll than the Sport 3, a wider turn, a higher stall, a much better glide at speed. It loops (GL.canLoop): dive past vFast*loopV and pull hard.
+       Vne 100 kph (62 mph) is the truck-tested figure in Moyes' specification table; the placard in the same manual says 85 kph (53 mph). */
   rx: {
     key: 'rx',
     name: 'Litespeed RX 4',
@@ -159,12 +161,11 @@ const GLIDERS = {
     kV: 3.0,
     kVd: 4.6,
     dive: 46,
-    dragHi: 0.22,
     loopRate: 2.1,
     loopV: 0.92,
     loopSkew: 0.8,
     maxUp: 55 * DEG,
-    maxDn: 62 * DEG,
+    maxDn: 30 * DEG,
     vSlow: 9.4,
     stallSink: 2.2,
     trimK: 1.08,
@@ -184,7 +185,7 @@ for (const g of Object.values(GLIDERS))
     // the game trims and dives 5-10 mph faster than the published numbers, which stay as the spec readout
     g.vTrim = g.vBG * g.trimK + 7 * MPHs;
     g.vFast = g.va + 8 * MPHs;
-    g.vneSim = g.vne + 9 * MPHs;
+    g.vMax = g.vne;
     g.runSpeed = g.vTrim * 1.12;
   }
 /* Min sink: Sport 3 with the VG loose 280 fpm, Falcon 290 fpm. Only the slow end of the polar rises: the fast point
@@ -216,8 +217,8 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
     s = GLIDERS.sport;
   f.pub = { vne: f.vne, va: f.va, minSink: f.minSink, LD: f.LD, vBG: f.vBG };
   const shared =
-    'polar pa pb vBG LD minSink vMinSink vStall vRecover turn bankMax rollGain rollMax pRate pGain kV kVd dive dragHi maxUp maxDn vSlow ' +
-    'stallSink trimK vne va vFast vneSim runSpeed';
+    'polar pa pb vBG LD minSink vMinSink vStall vRecover turn bankMax rollGain rollMax pRate pGain kV kVd dive maxUp maxDn vSlow ' +
+    'stallSink trimK vne va vFast runSpeed';
   for (const k of shared.split(' ')) f[k] = s[k];
   // the Falcon is the gentle one. No aggressive bank (past 62 deg more roll makes a slipping turn, flight.js), no flat
   // spin (any stall recovers as a dive back to trim), and only small wingovers that never pass 115 deg of bank (wingover.js woBankMax).
@@ -225,6 +226,7 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
   f.pa = s.pa0;
   setMinSink(f, 281 * FPMs);
   f.pub.minSink = 290 * FPMs; // reads ~290 fpm on the vario (see setMinSink)
+  f.vMax = f.pub.vne; // (its own top speed, 77 km/h, not the Sport 3's)
   f.vTrim = 20 * MPHs;
   f.vSlow = Math.min(s.vSlow, f.vStall * 1.08 + 0.75 * (f.vTrim - f.vStall * 1.08));
   f.mushHi = 1.18;

@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 509, waiting on the owner's flight and word:
+Build 510, waiting on the owner's flight and word:
+
+- The never-exceed speed and a 30 degree steepest dive on every glider (CHANGELOG.md).
+
+To try before it ships, on each glider: a long full dive; the launch dive in strong wind; a swoop out of a light stall; a wingover out of a full dive, and a loop and a barrel roll on the RX. The RX's top speed is 62 mph (truck-tested), not the placard's 53: the owner's choice.
+
+Build 509, waiting on the same:
 
 - The roll follows the airspeed: slow to answer at trim, next to nothing below it (CHANGELOG.md).
 
