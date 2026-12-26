@@ -832,6 +832,10 @@ body:has(#combo:not(.hudOff)) #fpsMeter {
   user-select: none;
   -webkit-user-select: none;
 }
+/* They belong to the flight: in a menu they would lie over its buttons */
+body:has(.overlay:not([hidden])) .nudge {
+  display: none;
+}
 .nudge div {
   display: flex;
   align-items: center;
