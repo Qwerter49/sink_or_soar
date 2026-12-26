@@ -1,74 +1,197 @@
-/* The base tube: the bar the pilot holds, from corner to corner of the control frame. Each glider has its own (BARS): straight on the Falcon,
-   a little bent on the Sport 3, and on the Litespeed RX the curved speed bar of a topless race glider, whose middle reaches ahead of
-   the corners. This file gives the bar its line and its plain shape on every graphics level; the hands (glider-model.js poseArm) and a
-   snapped bar (crash-fx.js) follow the same line, and Ultra lays its finer bar along it (render/ultra/craft.js). Drawing only: the flying,
-   the crash checks and the helmet cam know nothing of it. The Arcade does not load it and keeps its straight bar.
+/* The base tube: the bar the pilot holds, from corner to corner of the control frame. All of them have the bend of a real speed bar. Seen from
+   above, on each side, from the corner to the middle:
+     the end      straight and wide; the instrument and the VG cleat sit here
+     the grip     slim, running forward and inward at about 36 degrees: here the hands hold it, their thumbs on the thumb rest at its inner end
+     the shoulder slim, forward at about 16 degrees
+     the middle   straight, wide again, about 14 cm ahead of the corners
+   On the Falcon it is a round tube bent to that line. On the Sport 3 and the Litespeed RX it is a moulded wing section: round in front, thin at
+   the back, wide at the ends and in the middle.
+
+   This file gives the bar its line (point), its outline (section) and its shape on every graphics level (sweep). The hands (glider-model.js
+   handAt), the instrument, the VG cleat and a snapped bar (crash-fx.js) follow the same line. Drawing only: the flying and the crash checks know nothing
+   of it. The Arcade has its own glider and keeps a straight bar.
    A place on the bar is t: -1 the left corner, 0 the middle, 1 the right corner.
-   To change: BARS.
+   To change: BEND (the line), WING (the outline of the wing section), BARS (which glider has what), HAND (where the hands hold it).
    Uses: render/glider-model.js (FRAME, rig), THREE (three.js r128, loaded from index.html).
-   Used by: config/gliders.js (SW.baseTube.set), render/crash-fx.js, render/ultra/craft.js.
+   Used by: config/gliders.js (SW.baseTube.set), render/vario.js, vg-rope.js, crash-fx.js, render/ultra/craft.js, craft-frame.js, craft-max.js.
 */
 'use strict';
 SW.baseTube = (() => {
-  /* bow: how far the middle reaches ahead of the corners (m); drop: how far it hangs under them (m); pow: how the bend is spread, 2 = evenly,
-     more = a flatter middle and more bend toward the corners; half: half its depth (front to back) and half its height, as High, Low and
-     phones draw it (m; thicker than a real one, so that it still shows from the chase cam). */
+  /* The line, as [t, how far ahead of the corners, round], from the corner to the middle; the same for both sides. How far ahead is a part of the bar's
+     length (about 1.4 m), so the angles are the same on every glider. The line is straight between two of these places and bends evenly over `round`
+     (in t) on both sides of each. A larger `round` is a softer bend; two bends must not run into each other. */
+  const BEND = [
+    [1, 0],
+    [0.635, 0, 0.03], // the end meets the grip
+    [0.42, 0.077, 0.055], // the grip meets the shoulder
+    [0.276, 0.097, 0.05], // the shoulder meets the middle
+    [0, 0.097]
+  ];
+  const SOFT = 1.8; // a tube of metal can't be bent as sharply as carbon is moulded: its bends are this much longer
+
+  /* The outline of the wing section: [t, m ahead of the line, m behind it]. In between it changes softly. The step at 0.45 is the thumb rest: a lip at the back
+     of the bar. A hand (9 cm) just fits between it and the wide end. */
+  const WING = [
+    [0, 0.0205, 0.0475], // the middle, 68 mm wide
+    [0.235, 0.0205, 0.0475],
+    [0.293, 0.019, 0.0185],
+    [0.405, 0.0185, 0.0175],
+    [0.443, 0.018, 0.034], // the thumb rest
+    [0.456, 0.0175, 0.033],
+    [0.495, 0.017, 0.0165],
+    [0.605, 0.017, 0.0165], // the grip, 34 mm
+    [0.66, 0.0355, 0.037],
+    [1, 0.0355, 0.037] // the end, 73 mm
+  ];
+  const HIGH = 0.0122; // m: half the wing section's height
+  const FAR = 0.006; // m: High, Low and phones draw a bar this much thicker all round than it is, so that it still shows from the chase cam
+
+  // round: a tube, half its thickness (m). carbon: a wing section of woven carbon.
   const BARS = {
-    falcon: { bow: 0, drop: 0, pow: 2, half: [0.032, 0.032] },
-    sport: { bow: 0.055, drop: 0, pow: 2, half: [0.032, 0.032] },
-    rx: { bow: 0.15, drop: 0.03, pow: 2.5, half: [0.046, 0.026] }
+    falcon: { round: 0.0145 },
+    sport: { carbon: true },
+    rx: { carbon: true }
   };
-  const HAND = 0.56; // t of the pilot's hands (0.42 of the 0.75 m from the middle to a corner: poseArm)
-  const X = { key: '', bar: BARS.falcon, geo: null, point, sweep, set, piece };
+  const HAND = 0.545; // t of the middle of the pilot's hands: half way along the grip
+
+  const X = { key: '', bar: BARS.falcon, geo: null, HAND, FAR, point, along, section, width, thick, rows, sweep, set, piece };
   const made = {}; // glider -> its plain bar
 
-  // The bar's centre line at t, in the frame of rig (which is scaled to each glider, so real metres are divided by its scale).
+  /* ---------- The line ---------- */
+  // How far the bar reaches ahead of the corners at t (a part of its length).
+  function ahead(t, soft) {
+    t = Math.abs(t);
+    let i = 1;
+    while (i < BEND.length - 1 && t < BEND[i][0]) i++; // t lies between the places i - 1 and i
+    const slope = k => (BEND[k][1] - BEND[k - 1][1]) / (BEND[k][0] - BEND[k - 1][0]);
+    let a = BEND[i][1] + slope(i) * (t - BEND[i][0]);
+    // near a bend: a parabola that leaves both straight lines without a kink
+    for (const k of [i - 1, i]) {
+      if (k < 1 || k > BEND.length - 2) continue;
+      const r = BEND[k][2] * soft,
+        off = r - Math.abs(t - BEND[k][0]);
+      if (off > 0) a += ((slope(k) - slope(k + 1)) * off * off) / (4 * r);
+    }
+    return a;
+  }
+  // The place on the line at t, in the frame of rig (which is scaled to each glider, so real metres are divided by its scale).
   function point(t, out) {
-    const { bow, drop, pow } = X.bar,
-      k = 1 - Math.pow(Math.abs(t), pow);
+    const long = (FRAME.BR.x - FRAME.BL.x) * rig.scale.x;
     out.lerpVectors(FRAME.BL, FRAME.BR, (t + 1) / 2);
-    out.y -= (drop * k) / rig.scale.y;
-    out.z -= (bow * k) / rig.scale.z;
+    out.z -= (ahead(t, X.bar.round ? SOFT : 1) * long) / rig.scale.z;
     return out;
   }
-  /* A skin along the bar from t = from to t = to, closed at both ends. section(t, a, out) gives its outline there: a is the angle round it
-     (0 the front, a quarter turn the top), out[0] how far ahead of the centre line, out[1] how far above it (m). uv: metres along and around. */
-  function sweep(from, to, section, steps = 12, seg = 8) {
+  // Which way the bar runs at t, toward the right corner, in the glider's own frame (a unit vector).
+  const _a = new V3();
+  function along(t, out) {
+    point(t - 0.004, _a);
+    return point(t + 0.004, out)
+      .sub(_a)
+      .multiply(rig.scale)
+      .normalize();
+  }
+
+  /* ---------- The outline ---------- */
+  // How wide the bar is at t: [m ahead of the line, m behind it].
+  const _w = [0, 0];
+  function width(t) {
+    if (X.bar.round) return _w.fill(X.bar.round);
+    t = Math.abs(t);
+    let i = 1;
+    while (i < WING.length - 1 && t > WING[i][0]) i++;
+    const [t0, f0, b0] = WING[i - 1],
+      [t1, f1, b1] = WING[i],
+      k = U.smooth(t0, t1, t);
+    _w[0] = lerp(f0, f1, k);
+    _w[1] = lerp(b0, b1, k);
+    return _w;
+  }
+  /* The bar's outline at t, at the angle a round it (0 the front, a quarter turn the top): o[0] m ahead of the line, o[1] m above it.
+     more: m added all round (a sleeve, a clamp, or the thicker bar of High). */
+  function section(t, a, o, more = 0) {
+    const c = Math.cos(a),
+      s = Math.sin(a),
+      r = X.bar.round;
+    if (r) {
+      o[0] = (r + more) * c;
+      o[1] = (r + more) * s;
+      return;
+    }
+    const [front, back] = width(t),
+      half = (front + back) / 2,
+      // where it is wide it is a wing: thickest a third of the way back, thin behind. Where it is slim: an oval
+      wing = U.smooth(0.018, 0.032, half),
+      q = (1 - c) / 2, // 0 the front edge .. 1 the back edge
+      foil = 2.969 * Math.sqrt(q) - 1.26 * q - 3.516 * q * q + 2.843 * q ** 3 - 1.036 * q ** 4, // (the NACA four-digit outline, its thickest place = 1)
+      oval = Math.abs(s);
+    o[0] = (front - back) / 2 + (half + more) * c;
+    o[1] = Math.sign(s) * (HIGH * lerp(oval, 0.72 * foil + 0.28 * oval, wing) + more * oval);
+  }
+  // Half the bar's height at t (m), over the line itself: what stands on it stands this much higher.
+  const _o = [0, 0];
+  function thick(t) {
+    if (X.bar.round) return X.bar.round;
+    const [front, back] = width(t),
+      c = -(front - back) / (front + back); // (the angle at which the outline crosses the line)
+    section(t, Math.acos(Math.max(-1, Math.min(1, c))), _o);
+    return _o[1];
+  }
+
+  /* ---------- Its skin ---------- */
+  /* The t of the rings that a skin from t = from to t = to is built in: close together where the bar bends or changes its width, far apart where it
+     is straight. fine: how many rings for each step of the plain bar. */
+  const RINGS = [0, 0.12, 0.235, 0.264, 0.293, 0.35, 0.405, 0.424, 0.443, 0.456, 0.475, 0.495, 0.55, 0.605, 0.624, 0.642, 0.66, 0.82, 1];
+  function rows(from, to, fine = 1) {
+    const all = [
+        ...RINGS.slice(1)
+          .reverse()
+          .map(t => -t),
+        ...RINGS
+      ],
+      list = [from];
+    for (let i = 1; i < all.length; i++)
+      for (let k = 1; k <= fine; k++) {
+        const t = lerp(all[i - 1], all[i], k / fine);
+        if (t > from + 0.002 && t < to - 0.002) list.push(t);
+      }
+    list.push(to);
+    return list;
+  }
+  /* A skin along the bar over the rings at `list` (rows, above), closed at both ends. outline(t, a, out) gives its outline there, as section does.
+     seg: corners in a ring. uv: metres along and around. */
+  function sweep(list, outline, seg = 8) {
     const pos = [],
       uv = [],
       idx = [],
       ring = seg + 1,
+      steps = list.length - 1,
       S = rig.scale,
       P = new V3(),
       A = new V3(),
       B = new V3(),
-      ahead = new V3(),
+      front = new V3(),
       up = new V3(),
       o = [0, 0];
-    let along = 0;
+    let far = 0;
     const last = new V3();
     for (let j = 0; j <= steps; j++) {
-      const t = lerp(from, to, j / steps);
+      const t = list[j];
       point(t, P).multiply(S);
-      point(t - 0.01, A).multiply(S);
-      point(t + 0.01, B)
-        .multiply(S)
-        .sub(A)
-        .normalize(); // B: the direction of the bar, toward +x
-      ahead.crossVectors(UP, B).normalize();
-      up.crossVectors(B, ahead);
-      if (j) along += P.distanceTo(last);
+      along(t, B);
+      front.crossVectors(UP, B).normalize();
+      up.crossVectors(B, front);
+      if (j) far += P.distanceTo(last);
       last.copy(P);
       let around = 0,
         y0 = 0,
         z0 = 0;
       for (let i = 0; i <= seg; i++) {
-        section(t, ((i % seg) / seg) * Math.PI * 2, o);
+        outline(t, ((i % seg) / seg) * Math.PI * 2, o);
         if (i) around += Math.hypot(o[0] - z0, o[1] - y0);
         [z0, y0] = o;
-        A.copy(P).addScaledVector(ahead, o[0]).addScaledVector(up, o[1]).divide(S);
+        A.copy(P).addScaledVector(front, o[0]).addScaledVector(up, o[1]).divide(S);
         pos.push(A.x, A.y, A.z);
-        uv.push(along, around);
+        uv.push(far, around);
         if (j < steps && i < seg) {
           const q = j * ring + i;
           idx.push(q, q + 1, q + ring, q + 1, q + ring + 1, q + ring);
@@ -83,7 +206,7 @@ SW.baseTube = (() => {
       [steps, 0]
     ]) {
       const c = pos.length / 3;
-      point(row ? to : from, P);
+      point(list[row], P);
       pos.push(P.x, P.y, P.z);
       uv.push(0, 0);
       for (let i = 0; i <= seg; i++) {
@@ -107,25 +230,24 @@ SW.baseTube = (() => {
     }
     return g;
   }
-  const plain = (t, a, o) => {
-    o[0] = X.bar.half[0] * Math.cos(a);
-    o[1] = X.bar.half[1] * Math.sin(a);
-  };
+  // As High, Low and phones draw it.
+  const plain = (t, a, o) => section(t, a, o, FAR);
 
-  // The glider changed (applyGlider, after it sized the rig): its bar, and where the hands go on it.
+  // The glider changed (applyGlider, after it sized the rig): its bar, and where and how the hands go on it.
   function set(key) {
     X.key = key;
     X.bar = BARS[key] || BARS.falcon;
-    X.geo = made[key] || (made[key] = sweep(-1, 1, plain));
+    X.geo = made[key] || (made[key] = sweep(rows(-1, 1), plain, 10));
     FRAME.base.geometry = X.geo;
     const P = point(HAND, new V3()),
-      Q = point(HAND + 0.02, new V3());
+      way = along(HAND, new V3());
+    FRAME.hold = HAND;
     FRAME.grip.set(0, (P.y - FRAME.BR.y) * rig.scale.y, (P.z - FRAME.BR.z) * rig.scale.z);
-    FRAME.gripTurn = Math.atan2((P.z - Q.z) * rig.scale.z, (Q.x - P.x) * rig.scale.x);
+    FRAME.gripTurn = Math.atan2(-way.z, way.x);
   }
   // A broken-off part of the bar as it is drawn now (Ultra keeps its own outline in userData.section).
   function piece(from, to) {
-    return new THREE.Mesh(sweep(from, to, FRAME.base.userData.section || plain, 8, 12), FRAME.base.material);
+    return new THREE.Mesh(sweep(rows(from, to), FRAME.base.userData.section || plain, 12), FRAME.base.material);
   }
 
   FRAME.base.position.set(0, 0, 0); // (its shape is in the rig's own frame, not along a rod)

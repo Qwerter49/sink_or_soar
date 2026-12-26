@@ -24,7 +24,7 @@ SW.vario = (() => {
     thermal: { name: 'Thermal Nav', w: 0.1, h: 0.176, d: 0.017, bumper: true }
   };
   const EDGE = { x: 0.009, y: 0.025, up: 0.006 }, // m: case less glass, across and down, and how far the glass sits above the middle
-    PLACE = 0.9, // the clamp on the bar, 0 the middle .. 1 the corner; the hands hold it at 0.56
+    PLACE = 0.9, // the clamp on the bar, 0 the middle .. 1 the corner; the hands hold it at 0.545
     /* The pod reaches ahead from the corner, as on real gliders, so that the instrument is still ahead of the pilot's eyes when the bar is pulled in a bit: it
        is in the picture then without turning the head. All in m. */
     POD = {
@@ -85,13 +85,14 @@ SW.vario = (() => {
 
   /* ---------- Where it hangs ---------- */
   /* In the glider's own frame, real metres: { m: the matrix that puts a case centred on 0 there, its glass toward +z and its top toward +y;
-     bar: the middle of the bar at the clamp; tail: the same point, seen from the case; w, h: the glass }. */
+     t, bar: the clamp on the bar (base-tube.js), and the middle of the bar there; tail: the same point, seen from the case; w, h: the glass }. */
   let placed = null;
   function place() {
     if (placed && placed.key === key()) return placed;
     const K = KINDS[X.kind],
       sd = X.side === 'left' ? -1 : 1,
-      bar = SW.baseTube.point(sd * PLACE, new V3()).multiply(rig.scale),
+      t = sd * PLACE,
+      bar = SW.baseTube.point(t, new V3()).multiply(rig.scale),
       hands = FRAME.BR.z * rig.scale.z + FRAME.grip.z, // (z of the bar where they hold it)
       by = X.moved,
       mid = new V3(bar.x - sd * POD.in + by.side * INCH, bar.y + POD.up + by.up * INCH, hands - POD.ahead - by.out * INCH),
@@ -104,6 +105,7 @@ SW.vario = (() => {
     return (placed = {
       key: key(),
       sd,
+      t,
       bar,
       tail: bar.clone().applyMatrix4(new THREE.Matrix4().copy(m).invert()),
       m,
@@ -158,9 +160,6 @@ SW.vario = (() => {
       curveSegments: 5
     }).translate(0, 0, b - d / 2);
   }
-  // A shape made along y, turned to point along d (a unit vector).
-  const turned = (geo, d) =>
-    geo.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new Q().setFromUnitVectors(new V3(0, 1, 0), d)));
   // Several shapes as one, from real metres into the frame of rig, which is stretched for each glider.
   function join(list) {
     const pos = [],
@@ -209,12 +208,8 @@ SW.vario = (() => {
     for (const part of made ? ['body', 'bumper', 'glass'] : []) made[part].dispose();
     const K = KINDS[X.kind],
       P = place(),
-      along = SW.baseTube
-        .point(P.sd * (PLACE + 0.02), new V3())
-        .multiply(rig.scale)
-        .sub(P.bar)
-        .normalize(), // (the bar is curved)
-      grip = turned(new THREE.CylinderGeometry(0.0215, 0.0215, 0.05, 18), along).translate(P.bar.x, P.bar.y, P.bar.z);
+      T = SW.baseTube,
+      grip = T.sweep(T.rows(P.t - 0.035, P.t + 0.035), (t, a, o) => T.section(t, a, o, T.FAR + 0.0025), 18).scale(...rig.scale.toArray()); // (round the bar)
     made = {
       key: key(),
       body: join([slab(K.w, K.h, K.d, 0.01).applyMatrix4(P.m), podShape().applyMatrix4(P.m), grip]),

@@ -8,7 +8,9 @@
    on a thin rope: much across it, little along it. In flight that lays it back and a little down, in still air it hangs, and it lashes about in
    gusts. Drawing only: nothing here touches the flying.
 
-   To change: ROPE (m, kg/m), where the cleat sits in PLACE (0 the middle of the bar .. 1 the corner), colours in COLOR.
+   From the cleat it lies slantwise over the top of the bar to its back edge, and hangs from there.
+
+   To change: ROPE (m, kg/m), where the cleat sits in PLACE (0 the middle of the bar .. 1 the corner), LIP, colours in COLOR.
    Uses: app/shared.js, render/glider-model.js (FRAME, glider, rig, scene), render/base-tube.js, sim/vg.js (vgS, vgOn), sim/flight-state.js (S),
      sim/wind.js, app/run-state.js (state), THREE. Ultra and Max: SW.ultra.surface.
    Used by: app/main-loop.js (frame), render/ultra/craft-frame.js (PLACE, line: Max builds its own cleat and pulley).
@@ -26,6 +28,7 @@ SW.vgRope = (() => {
       gust: 0.06 // how much of the airspeed the eddies behind the bar add from side to side
     },
     PLACE = { cleat: 0.885, pulley: 0.965, up: 0.42 }, // on the bar; up: m of cord shown on the upright
+    LIP = 0.1, // m of rope from the cleat, slantwise over the bar, to its back edge, where it hangs down
     COLOR = { rope: 0xf0b91e, mark: 0x15171a, knot: 0xd0392b, block: 0x1d2024 }, // 0xrrggbb
     N = 18, // points
     STEP = 1 / 180, // s
@@ -42,7 +45,8 @@ SW.vgRope = (() => {
 
   /* ---------- Where the cord runs ----------
      In the glider's own frame, real metres: down the front of the right upright, round the pulley at the corner, along the bar to the cleat.
-     Returns { up, pulley, cleat, inward (along the bar to the middle), over (m the cleat stands over the middle of the bar) }. */
+     Returns { up, pulley, cleat, inward (along the bar to the middle), over (m the cleat stands over the middle of the bar), lip (where the rope
+     leaves the bar, from the cleat), bar: the bar as the rope meets it, seen from the cleat: { front, back: m to its edges, top: m up to its top } }. */
   let fixed = null;
   function line() {
     const slim = !!(SW.ultra && SW.ultra.on), // (Ultra's uprights are half as thick)
@@ -53,17 +57,26 @@ SW.vgRope = (() => {
       C = FRAME.BR.clone().multiply(rig.scale),
       upright = A.sub(C).normalize(),
       over = 0.026,
+      more = ROPE.r + (slim ? 0 : SW.baseTube.FAR),
+      [front, back] = SW.baseTube.width(PLACE.cleat),
       pulley = at(PLACE.pulley).add(new V3(0, over, 0)),
-      cleat = at(PLACE.cleat).add(new V3(0, over, 0));
+      cleat = at(PLACE.cleat).add(new V3(0, over, 0)),
+      inward = at(PLACE.cleat - 0.03)
+        .sub(at(PLACE.cleat))
+        .normalize(),
+      bar = { front: front + more, back: back + more, top: SW.baseTube.thick(PLACE.cleat) + more - over };
     return (fixed = {
       key,
       over,
+      bar,
+      lip: inward
+        .clone()
+        .multiplyScalar(Math.sqrt(LIP ** 2 - bar.back ** 2 - bar.top ** 2))
+        .add(new V3(0, bar.top, bar.back)),
       up: C.addScaledVector(upright, PLACE.up).add(new V3(0, 0, slim ? -0.033 : -0.052)),
       pulley,
       cleat,
-      inward: at(PLACE.cleat - 0.03)
-        .sub(at(PLACE.cleat))
-        .normalize()
+      inward
     });
   }
 
@@ -109,12 +122,14 @@ SW.vgRope = (() => {
 
   /* ---------- How it flies ---------- */
   const _anchor = new V3(),
-    _in = new V3(),
+    _lip = new V3(),
     _air = new V3(),
     _rel = new V3(),
     _t = new V3(),
     _d = new V3(),
     _side = new V3(),
+    _above = new V3(), // up off the bar, and back from it
+    _behind = new V3(),
     _g = new V3(0, -G, 0),
     _acc = new V3(),
     _vel0 = new V3(),
@@ -149,18 +164,24 @@ SW.vgRope = (() => {
     }
     _vel0.copy(S.vel);
     _pos0.copy(glider.position);
-    _in.copy(L.inward).transformDirection(glider.matrixWorld);
+    _lip.copy(L.lip).applyQuaternion(glider.quaternion);
     _side.set(1, 0, 0).transformDirection(glider.matrixWorld);
+    _above.set(0, 1, 0).transformDirection(glider.matrixWorld);
+    _behind.set(0, 0, 1).transformDirection(glider.matrixWorld);
     const drag = (0.5 * AIR * 2 * ROPE.r) / ROPE.heavy,
       floor = E.groundAt(_anchor.x, _anchor.z) + 0.03 - _anchor.y;
     if (!X.hung) {
-      // new on the bar: straight out behind, or straight down in still air
+      // new on the bar: from its edge straight out behind, or straight down in still air
       _t.copy(_air)
         .normalize()
         .multiplyScalar(_air.length() > 3 ? 1 : 0);
       _t.y -= _air.length() > 3 ? 0.4 : 1;
       _t.normalize();
-      P.forEach((q, i) => (q.p.copy(_t).multiplyScalar(seg * i), q.v.set(0, 0, 0)));
+      P.forEach((q, i) => {
+        q.p.copy(_lip).multiplyScalar(Math.min(1, (seg * i) / LIP));
+        q.p.addScaledVector(_t, Math.max(0, seg * i - LIP));
+        q.v.set(0, 0, 0);
+      });
       X.hung = true;
     }
     owed = Math.min(owed + dt, 0.05);
@@ -185,10 +206,10 @@ SW.vgRope = (() => {
         q.v.addScaledVector(_g, STEP).addScaledVector(_acc, -STEP);
         q.p.addScaledVector(q.v, STEP);
       }
-      // hold the distances; the first piece leaves the cleat along the bar
+      // hold the distances; what lies on the bar is drawn toward its place there
       for (let k = 0; k < 7; k++) {
         P[0].p.set(0, 0, 0);
-        P[1].p.lerp(_d.copy(_in).multiplyScalar(seg), 0.12);
+        for (let i = 1; seg * i <= LIP; i++) P[i].p.lerp(_d.copy(_lip).multiplyScalar((seg * i) / LIP), 0.12);
         for (let i = 1; i < N; i++) {
           _d.subVectors(P[i].p, P[i - 1].p);
           const l = _d.length() || 1e-6;
@@ -206,6 +227,15 @@ SW.vgRope = (() => {
             least = 1.95 * seg; // (at most 26 degrees from one piece to the next)
           if (l < least) P[i].p.addScaledVector(_d, (0.5 * (least - l)) / l);
         }
+      }
+      // it does not go through the bar: up to its edge the rope lies on top, and what hangs there stays behind it
+      for (let i = 1; i < N; i++) {
+        const p = P[i].p,
+          into = L.bar.top - p.dot(_above), // m below its top
+          ahead = L.bar.back - p.dot(_behind); // m ahead of its back edge
+        if (into <= 0 || ahead <= 0) continue;
+        if (seg * i <= LIP) p.addScaledVector(_above, into);
+        else if (into < 0.045 && ahead < L.bar.front + L.bar.back) p.addScaledVector(_behind, ahead);
       }
       for (let i = 1; i < N; i++) {
         const q = P[i];

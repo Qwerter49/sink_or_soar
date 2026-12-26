@@ -207,7 +207,8 @@
 
   /* ---------- A gloved hand ----------
      Its frame: the bar runs along x through the middle, y up, z back toward the pilot; the little finger at +x (left hand: at -x).
-     hz, hy: half the bar's depth and height at the grip (m). */
+     hz, hy: half the bar's depth and height at the grip (m). The hand is made of sticks from a to b, each with a radius at both ends (handForm); Ultra's
+     simpler hand (craft.js) uses the same ones. */
   const HAND = {
     toElbow: new Vec(0.1, 0.78, 0.62).normalize(), // which way the forearm leaves, as modelled
     wrist: new Vec(0.003, 0.083, 0.069) // m
@@ -249,13 +250,20 @@
       parts.push({ finger: true, a: p[0], b: p[1] }, { finger: true, a: p[1], b: p[2] }, { finger: true, a: p[2], b: p[3] });
       parts.push({ palm: true, a: P(W.x + x * 0.62, W.y - 0.008, W.z - 0.006, 0.0135), b: { ...p[0], r: 0.0135 * fat } });
     }
-    const back = flat ? 0.012 : 0;
-    const t = [
-      P(-0.017, W.y - 0.018, W.z - 0.012, 0.0165),
-      P(-0.043, 0.03, hz + 0.018, 0.0136),
-      P(-0.053, -hy * 0.2, hz + 0.0105, 0.0116),
-      P(-0.043, -hy - 0.0092, hz - 0.013 - back, 0.0102)
-    ];
+    // the thumb: round a tube it closes from behind and below; on a flat bar it lies along the back edge, its tip on the thumb rest (base-tube.js WING)
+    const t = flat
+      ? [
+          P(-0.017, W.y - 0.018, W.z - 0.012, 0.0165),
+          P(-0.041, 0.041, hz + 0.025, 0.0138),
+          P(-0.064, 0.0255, hz + 0.013, 0.012),
+          P(-0.087, 0.0185, hz + 0.003, 0.0105)
+        ]
+      : [
+          P(-0.017, W.y - 0.018, W.z - 0.012, 0.0165),
+          P(-0.043, 0.03, hz + 0.018, 0.0136),
+          P(-0.053, -hy * 0.2, hz + 0.0105, 0.0116),
+          P(-0.043, -hy - 0.0092, hz - 0.013, 0.0102)
+        ];
     parts.push({ thumb: true, a: t[0], b: t[1] }, { thumb: true, a: t[1], b: t[2] }, { thumb: true, a: t[2], b: t[3] });
     return parts;
   }
@@ -357,7 +365,7 @@
         return out;
       };
     const at_ = p => {
-      const thumb = p.y < 0.05 && p.x * sd < -0.028 ? thumbAt(p.x * sd, p.y, p.z) : null;
+      const thumb = p.y < (flat ? 0.058 : 0.05) && p.x * sd < -0.028 ? thumbAt(p.x * sd, p.y, p.z) : null;
       if (thumb) return thumb;
       const w = ((p.y - K[0]) * E_[0] + (p.z - K[1]) * E_[1]) / LL,
         a = (Math.atan2(p.y / (hy + 0.013), -p.z / (hz + 0.013)) / Math.PI) * 180,
@@ -370,7 +378,12 @@
       }
       return [p.x * sd, y];
     };
-    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0046, { slot: slot.hand, bone, at: at_ });
+    const inner = flat ? 0.102 : 0.068; // m: how far the hand reaches toward the middle of the bar, with its thumb
+    kit.blob(f, [sd > 0 ? -inner : -0.068, -hy - 0.034, -hz - 0.034], [sd > 0 ? 0.068 : inner, 0.132, 0.118], 0.0046, {
+      slot: slot.hand,
+      bone,
+      at: at_
+    });
     // the cuff: a stiff gauntlet over the sleeve, a strap with a tab round the wrist
     const side = new Vec(1, 0, 0).addScaledVector(D, -D.x).normalize(),
       up = new Vec().crossVectors(D, side).normalize(),
@@ -1502,13 +1515,7 @@
         // the hand: on the bar prone, on the upright standing. Its frame: x along what it holds (the little finger outward, or down), z back
         const u = is.hands[handOf(sd)]; // (of this hand: 0 on the bar .. 1 on the upright)
         H.copy(A.hand);
-        const g = FRAME.gripTurn,
-          tube = v[23].set(sd * 0.75 * C.scale.x, -1.78, -0.5 * sz).normalize();
-        Xh.set(Math.cos(g), 0, -Math.sin(g) * sd)
-          .lerp(tube.multiplyScalar(sd), u * u * (3 - 2 * u))
-          .normalize();
-        Zh.set(0, 0, 1).addScaledVector(Xh, -Zh.dot(Xh)).normalize();
-        Yh.crossVectors(Zh, Xh).normalize();
+        handWay(sd, u, Xh, Yh, Zh);
         S_.copy(A.shoulder);
         out.copy(A.way);
       }
@@ -1570,5 +1577,5 @@
       setBone(B, at + 4, v[22].crossVectors(Yf, Zf), Yf, Zf, ankle);
     }
   }
-  X.pilot = { BODY, build, pose, FIG, HEAD };
+  X.pilot = { BODY, build, pose, FIG, HEAD, HAND, handForm };
 })();

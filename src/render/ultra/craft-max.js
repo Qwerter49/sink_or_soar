@@ -96,16 +96,19 @@
   function dressHalves(key) {
     if (rig.children.length === kids) return;
     kids = rig.children.length;
-    const T = X.frameWork.TUBES[key];
-    if (typeof HALVES[T.slot] === 'number')
-      HALVES[T.slot] = X.surface(new THREE.MeshLambertMaterial({ color: SW.util.lin(HALVES[T.slot]) }), 'metal');
+    const T = X.frameWork.TUBES[key],
+      made = of => {
+        if (typeof HALVES[of] === 'number')
+          HALVES[of] = X.surface(new THREE.MeshLambertMaterial({ color: SW.util.lin(HALVES[of]) }), 'metal');
+        return HALVES[of];
+      };
     for (const g of rig.children)
       if (g.isGroup && g.children.length === 1 && g.children[0].isMesh && !g.name) {
-        const m = g.children[0];
-        m.material = HALVES[T.slot];
+        const m = g.children[0],
+          upright = m.geometry.type === 'CylinderGeometry'; // (else a half of the base tube)
+        m.material = made(upright ? T.slot : X.bars[key].carbon ? 'carbon' : 'alloy');
         m.castShadow = true;
-        if (m.geometry.type === 'CylinderGeometry')
-          m.scale.set((T.half * 1.5) / m.geometry.parameters.radiusTop, 1, (T.half * 1.5) / m.geometry.parameters.radiusTop);
+        if (upright) m.scale.set((T.half * 1.5) / m.geometry.parameters.radiusTop, 1, (T.half * 1.5) / m.geometry.parameters.radiusTop);
       }
   }
   // The glider changed, or this craft was just dressed: its shapes.
@@ -123,7 +126,7 @@
     L.frame = frame;
     const B = X.bars[key],
       flat = !!B.carbon,
-      P = X.pilot.build(flat, ...(flat ? B.gripHalf : [0.0195, 0.0195])),
+      P = X.pilot.build(flat, ...B.hand),
       F = X.frameWork.build(key),
       M = L.meshes,
       sphere = (g, r, y) => (g.boundingSphere = new THREE.Sphere(new Vec(0, y, 0), r));

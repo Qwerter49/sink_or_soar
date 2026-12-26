@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 499, waiting on the owner's flight and word:
+Build 500, waiting on the owner's flight and word:
+
+- The base tubes bent like a real speed bar, with the hands on the angled part (docs/PILOT-POSE.md, "The bar and the hands on it").
+
+To try before it ships: each glider in the helmet cam looking down at the bar, at trim, pulled in and pushed out; the hands from outside; the VG rope loose and at full VG on the Sport 3 and the Litespeed RX.
+
+Build 499, waiting on the same:
 
 - The instrument in a pod at the corner of the base tube, and the pilot higher in the control frame when upright (CHANGELOG.md).
 

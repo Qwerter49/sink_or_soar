@@ -3,8 +3,8 @@
    better shapes (each in the old part's own frame, so every pose fits) and materials, and adds what was missing:
      - the sail: a wing with an upper and a lower skin, ribs and a scalloped back edge, its picture drawn finer with seams and stitching.
        In a crash the game folds its own sail; that one is shown then.
-     - the frame: slim streamlined uprights, the keel, a nose cone, and each glider's own base tube along the line render/base-tube.js gives
-       it (BARS): a carbon speed bar shaped like a wing on the Litespeed RX, alloy tubes on the others, with grips, corner fittings and the
+     - the frame: slim streamlined uprights, the keel, a nose cone, and the base tube that render/base-tube.js shapes for each glider
+       (BARS): a flat carbon speed bar on the Sport 3 and the Litespeed RX, a bent alloy tube with grips on the Falcon, with corner fittings and the
        flight instrument that was picked (render/vario.js).
      - the pilot: a racing harness, shoulders, a helmet with a visor that faces where the pilot looks, arms with elbows, gloves, boots.
    On Max your own craft, and others close by, then get the detailed parts of craft-max.js instead; this file says when.
@@ -291,13 +291,25 @@
       14
     );
   };
-  // A gloved fist round a tube that runs along x
-  const fist = () =>
-    join([
-      ball(0, -0.002, 0, 0.046, 0.036, 0.038),
-      ball(0, 0.012, 0.03, 0.043, 0.03, 0.036),
-      ball(0.03, -0.012, -0.018, 0.018, 0.022, 0.03)
-    ]);
+  /* A gloved right hand on a bar that runs along x: the sticks of Max's hand (craft-pilot.js handForm), as plain round ones. flat: a wing section, the thumb
+     along its back; else a tube. half: half the bar's depth and height there (m). */
+  const glove = (flat, half) => {
+    const list = [],
+      along = new Vec(),
+      turn = new THREE.Quaternion();
+    for (const { a, b } of X.pilot.handForm(flat, ...half)) {
+      along.set(b.x - a.x, b.y - a.y, b.z - a.z);
+      const long = along.length();
+      turn.setFromUnitVectors(UP_, along.multiplyScalar(1 / long));
+      list.push(
+        new THREE.CylinderGeometry(b.r, a.r, long, 9, 1, true)
+          .applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(turn))
+          .translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+      );
+      for (const p of [a, b]) list.push(new THREE.SphereGeometry(p.r, 9, 6).translate(p.x, p.y, p.z));
+    }
+    return join(list);
+  };
   const boot = () =>
     join([ball(0, 0.035, 0, 0.048, 0.075, 0.045), ball(0, -0.055, 0.008, 0.046, 0.08, 0.034), ball(0, 0.04, -0.045, 0.045, 0.05, 0.06)]);
 
@@ -381,7 +393,6 @@
       ]),
       upperArm: limb(0.043, 0.052, 0.058),
       foreArm: limb(0.03, 0.042, 0.042),
-      fist: fist(),
       thigh: limb(0.056, 0.074, 0.08),
       shin: limb(0.04, 0.058, 0.052),
       boot: boot(),
@@ -399,12 +410,12 @@
   }
 
   /* ---------- The base tube ----------
-     half: half its depth and half its height (m); grip: where the grips are (t, as in render/base-tube.js), gripHalf: their half depth and
-     height; carbon: woven carbon instead of alloy. The hands hold the bar at t = 0.56. */
+     Its line and its outline are those of render/base-tube.js, in their real thickness. Here: hand: half the depth and half the height of what the hands
+     close round (m); grip: from where to where a round bar is wrapped for the hands (t), if it is; carbon: woven carbon instead of alloy. */
   const BARS = {
-    falcon: { half: [0.0145, 0.0145], grip: [0.2, 0.82], gripHalf: [0.021, 0.021] },
-    sport: { half: [0.0145, 0.0145], grip: [0.34, 0.76], gripHalf: [0.0185, 0.0185] },
-    rx: { half: [0.032, 0.0125], grip: [0.38, 0.74], gripHalf: [0.0345, 0.0165], carbon: true }
+    falcon: { hand: [0.0175, 0.0175], grip: [0.462, 0.618] },
+    sport: { hand: [0.0168, 0.0122], carbon: true },
+    rx: { hand: [0.0168, 0.0122], carbon: true }
   };
   X.bars = BARS;
   const barSets = {}; // glider -> its shapes
@@ -413,29 +424,13 @@
       key = BARS[T.key] ? T.key : 'falcon';
     if (barSets[key]) return barSets[key];
     const B = BARS[key],
-      // carbon: round in front, thin at the back, and narrower toward the corner fittings
-      tube = (t, a, o) => {
-        const s = Math.abs(t),
-          c = Math.cos(a),
-          k = B.carbon ? 1 - 0.36 * smooth(0.76, 0.96, s) : 1;
-        o[0] = B.half[0] * k * c;
-        o[1] = B.half[1] * Math.sin(a) * (B.carbon ? 1 + 0.42 * c * k : 1);
-      },
-      // a sleeve: half depth and height, a little fuller in its middle
-      sleeve =
-        (h, t0, t1, full = 0) =>
-        (t, a, o) => {
-          const q = (t - t0) / (t1 - t0),
-            k = 1 + full * 4 * q * (1 - q);
-          o[0] = h[0] * k * Math.cos(a);
-          o[1] = h[1] * k * Math.sin(a);
-        },
-      both = f => [f(-1), f(1)],
-      on = (h, t0, t1, full, steps = 2, seg = 20) =>
-        both(sd => T.sweep(Math.min(sd * t0, sd * t1), Math.max(sd * t0, sd * t1), sleeve(h, sd * t0, sd * t1, full), steps, seg)),
-      [g0, g1] = B.grip,
-      ring = [B.gripHalf[0] + 0.0012, B.gripHalf[1] + 0.0012],
-      end = B.carbon ? [0.0235, 0.0175] : [0.018, 0.018];
+      // a sleeve round the bar from t0 to t1 on both sides, `more` m thicker than it
+      on = (t0, t1, more, fine = 1) =>
+        [-1, 1].map(sd =>
+          T.sweep(T.rows(Math.min(sd * t0, sd * t1), Math.max(sd * t0, sd * t1), fine), (t, a, o) => T.section(t, a, o, more), 24)
+        ),
+      wrap = B.hand[0] - (T.bar.round || 0), // m: how thick the grip is
+      [g0, g1] = B.grip || [];
     // the corners: a sleeve on the bar, one up the upright, the knuckle between them and its bolt
     const corner = sd => {
       const C = sd < 0 ? FRAME.BL : FRAME.BR,
@@ -449,11 +444,17 @@
       ];
     };
     return (barSets[key] = {
-      section: tube,
-      tube: T.sweep(-1, 1, tube, 48, 24),
+      glove: glove(!!B.carbon, B.hand),
+      section: T.section,
+      tube: T.sweep(T.rows(-1, 1, 4), T.section, 28),
       made: X.surface(B.carbon ? M.carbon : M.tube, B.carbon ? 'shell' : 'metal'),
-      grip: join(on(B.gripHalf, g0, g1, 0.05, 10)),
-      trim: join([...on(ring, g0 - 0.008, g0, 0), ...on(ring, g1, g1 + 0.008, 0), ...on(end, 0.93, 1, 0), ...corner(-1), ...corner(1)])
+      grip: B.grip ? join(on(g0, g1, wrap, 3)) : parts.none,
+      trim: join([
+        ...(B.grip ? [...on(g0 - 0.008, g0, wrap + 0.0012), ...on(g1, g1 + 0.008, wrap + 0.0012)] : []),
+        ...on(0.945, 1, 0.0022),
+        ...corner(-1),
+        ...corner(1)
+      ])
     });
   }
   // Gives craft C the bar of the glider now flown; every frame, because the game puts its plain one back when the glider changes.
@@ -472,6 +473,7 @@
     C.bar.material = b.made;
     C.bar.userData.section = b.section; // (for a snapped bar: SW.baseTube.piece)
     for (const k of ['grip', 'trim']) C.kit[k].geometry = b[k];
+    for (const a of C.arms) a.fist.geometry = b.glove;
   }
 
   // Woven carbon: a 2 x 2 twill, 1 cm to a tile. From farther off than a few metres it is one dark grey.
@@ -574,7 +576,7 @@
         arm: of(a.arm),
         up: add(root, p.upperArm, M.suit, 'fabric', true),
         lo: add(root, p.foreArm, M.suit, 'fabric', true),
-        fist: add(root, p.fist, M.glove, 'fabric', true)
+        fist: add(root, p.none, M.glove, 'fabric', true) // (its shape comes with the bar: fitBar)
       });
     C.of = of;
     C.parts = NODES.map(of);
@@ -593,7 +595,10 @@
   }
 
   const aim = new Vec(),
-    UP_ = new Vec(0, 1, 0);
+    UP_ = new Vec(0, 1, 0),
+    way = [new Vec(), new Vec(), new Vec()], // how a hand lies (glider-model.js handWay)
+    lies = new THREE.Matrix4(),
+    wrist = new Vec();
   function between(m, from, to) {
     aim.subVectors(to, from);
     const L = aim.length();
@@ -641,10 +646,19 @@
     C.shoulders.visible = !(C.own && SW.ownBody.on); // (the neck and collar: you look out over them)
     for (const a of C.arms) {
       const { shoulder, elbow, hand } = a.arm.userData.at; // (glider-model.js poseArm)
+      handWay(a.sd, is.hands[handOf(a.sd)], ...way);
+      // the forearm ends at the wrist, which lies over and behind what the hand holds
+      const at = X.pilot.HAND.wrist;
+      wrist
+        .copy(hand)
+        .addScaledVector(way[0], at.x * a.sd)
+        .addScaledVector(way[1], at.y)
+        .addScaledVector(way[2], at.z);
       between(a.up, elbow, shoulder);
-      between(a.lo, hand, elbow);
+      between(a.lo, wrist, elbow);
       a.fist.position.copy(hand);
-      a.fist.rotation.y = a.sd * FRAME.gripTurn * (1 - is.hands[handOf(a.sd)]); // along the bar
+      a.fist.quaternion.setFromRotationMatrix(lies.makeBasis(...way));
+      a.fist.scale.x = a.sd; // (the left one is the right one in a mirror)
       a.up.visible = a.lo.visible = a.fist.visible = a.arm.visible;
     }
   }

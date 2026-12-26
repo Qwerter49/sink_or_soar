@@ -3,6 +3,7 @@
    instrument. In every one of them
      - the camera is in the head of the pilot that the chase cam shows, and it moves smoothly
      - the arms keep their lengths, from the shoulders to the hands on the bar, and no shoulder is pulled out farther than a shoulder goes
+     - the hands hold the angled part of the base tube, square to it, between the thumb rest and the wide end
      - the pilot hangs from the strap, clear of the bar
      - looking down you never see your own back or harness
      - at trim, pushed out and half pulled in the instrument is in the picture without turning the head, and at speed the control frame hardly shakes
@@ -54,7 +55,7 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
       o.pulled = Math.max(o.pulled, shoulder.distanceTo(shoulderJoint(body, a.sd, v)));
       o.elbow = Math.min(o.elbow, (elbow.clone().sub(shoulder).angleTo(hand.clone().sub(elbow))) / DEG);
     }
-    o.strap = strap.scale.y * 1.25;
+    o.strap = v.set(0, 1.25 * strap.scale.y, 0).applyQuaternion(strap.quaternion).multiply(rig.scale).length(); // (it hangs in rig, which is stretched)
     o.step = eyeWas ? eye.distanceTo(eyeWas) : 0;
     eyeWas = eye;
     if (whole) {
@@ -140,8 +141,26 @@ const MOVES = {
 };
 for (const glider of ['falcon', 'sport', 'rx']) {
   H.run(`applyGlider('${glider}'); freshRun(); startAirborne('l7500'); SW.tow.on = false; S.upright = false; S.pose = 1; tick(60)`);
+  // the bar (src/render/base-tube.js), in shares of its length and mm: its middle ahead of the corners, and round the hand
+  const bar =
+    H.run(`(() => { const T = SW.baseTube, at = t => T.point(t, new V3()).multiply(rig.scale), end = at(1), long = 2 * end.x, wide = t => 1000 * (T.width(t)[0] + T.width(t)[1]),
+    way = T.along(T.HAND, new V3()), hand = handAt(1, 1, new V3()), x = new V3(); handWay(1, 0, x, new V3(), new V3());
+    return { ahead: (end.z - at(0).z) / long, turn: Math.atan2(way.z, way.x) / DEG, off: hand.distanceTo(at(T.HAND)), square: x.angleTo(way) / DEG, left: Math.abs(at(-0.5).z - at(0.5).z),
+      grip: wide(T.HAND), rest: wide(0.45), end: wide(0.8), room: 1000 * at(0.605).distanceTo(at(0.475)) }; })()`);
+  check(glider, 'the bar', 'its middle ahead of the corners, of its length', bar.ahead, 0.09, 0.104);
+  check(glider, 'the bar', 'the hands on the angled part, deg', bar.turn, 33, 39);
+  check(glider, 'the bar', 'a hand off its line', bar.off, 0, 0.001);
+  check(glider, 'the bar', 'a hand not square to it, deg', bar.square, 0, 1);
+  check(glider, 'the bar', 'left and right differ by', bar.left, 0, 0.001);
+  check(glider, 'the bar', 'the grip, mm wide', bar.grip, 28, 38);
+  check(glider, 'the bar', 'room for a hand on it, mm', bar.room, 85, 130);
+  // flat with a thumb rest, or on the Falcon a round tube
+  check(glider, 'the bar', 'the thumb rest sticks out by, mm', bar.rest - bar.grip, ...(glider === 'falcon' ? [0, 0] : [10, 22]));
+  check(glider, 'the bar', 'the end, mm wide', bar.end, ...(glider === 'falcon' ? [28, 30] : [65, 80]));
   for (const [name, [held, frames, from]] of Object.entries(MOVES)) {
-    H.run(`held = [0, 0]; tick(${from ? 0 : 200}); held = [${from ? 1 : 0}, 0]; tick(${from ? 200 : 1}); eyeWas = worst = null; held = ${JSON.stringify(held)}; tick(${frames}, true)`);
+    H.run(
+      `held = [0, 0]; tick(${from ? 0 : 200}); held = [${from ? 1 : 0}, 0]; tick(${from ? 200 : 1}); eyeWas = worst = null; held = ${JSON.stringify(held)}; tick(${frames}, true)`
+    );
     const now = H.run('see(true)'),
       worst = H.run('worst'),
       ahead = held.length === 2; // (the head not turned)
@@ -158,8 +177,10 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     // where the owner wants the eyes (docs/DESIGN-NOTES.md: 0.2 m behind the bar at trim, 0.43 m past it pulled in)
     if (name === 'trim') check(glider, name, 'the eyes behind the bar', now.eyeBehind, 0.14, 0.24);
     if (name === 'pulled in') check(glider, name, 'the eyes behind the bar', now.eyeBehind, -0.47, -0.3);
-    if (['trim', 'pushed out', 'half pulled in'].includes(name)) check(glider, name, 'the glass in the view, 1: at its edge', H.run('glassOut()'), 0, 1);
-    if (['trim', 'pushed out', 'half pulled in', 'pulled in'].includes(name)) check(glider, name, 'the glass turned from the eyes, deg', H.run('glassTurned()'), 0, 45);
+    if (['trim', 'pushed out', 'half pulled in'].includes(name))
+      check(glider, name, 'the glass in the view, 1: at its edge', H.run('glassOut()'), 0, 1);
+    if (['trim', 'pushed out', 'half pulled in', 'pulled in'].includes(name))
+      check(glider, name, 'the glass turned from the eyes, deg', H.run('glassTurned()'), 0, 45);
     if (name === 'pulled in') check(glider, name, 'the bar shakes in the view by', H.run('shakes(60)'), 0, 0.005);
     if (name === 'pushed out') check(glider, name, 'the eyes behind the bar', now.eyeBehind, 0.21, 0.42);
   }

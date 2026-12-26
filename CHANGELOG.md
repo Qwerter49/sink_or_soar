@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 500 (SOS-198): the base tubes have the bend of a real speed bar, after a photo of one. The flying is unchanged.
+  - All three gliders: straight ends, an angled part on each side (36 degrees) and a straight middle 14 cm ahead of the corners. On the Sport 3 and the Litespeed RX it is a flat carbon wing section, wide at the ends and in the middle and slim where the hands are, with a thumb rest. On the Falcon it is a round tube bent to the same line (`src/render/base-tube.js`).
+  - The hands hold the angled part, square to it, and on the flat bars the thumbs lie on the thumb rests. On Ultra the hands have fingers now, as on Max.
+  - The VG rope lies over the wide end of the bar and hangs from its back edge instead of going through it. The corner sleeves, the instrument's clamp and a snapped bar have the new shape.
 - DEV Build 499 (SOS-196), after photos from the owner. The flying is unchanged.
   - The instrument sits in a carbon pod at the corner of the base tube, pointing ahead, as on race gliders. In the helmet cam it is in the picture without turning your head, from pushed out to half way pulled in, and the look at it works as before (docs/VARIO.md). It replaces the arm of Build 498.
   - DEV > VARIO: buttons over the flight that move the instrument up / down, in / out and left / right, and tilt, turn and lean its glass, to find the best place. RESET puts it back, COPY copies the numbers (`SW.vario.move`, `nudgePanel` in `src/dev/dev-screen.js`; the helmet cam's buttons use the same panel now and go on while you hold them).

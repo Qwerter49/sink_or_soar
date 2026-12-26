@@ -38,6 +38,24 @@ So at trim, looking straight ahead, the bar and the hands are under your chin an
 
 Turning the head moves the eyes a little, because they sit in front of the neck: `EYE`, and `HEAD_SHARE` for how much of a look is done by the head (the rest by the eyes). `src/render/own-body.js` hides your own head and draws what is closer to the camera than it could otherwise show.
 
+## The bar and the hands on it
+
+Every glider's base tube has the bend of a real speed bar (`src/render/base-tube.js`). From a corner to the middle, seen from above:
+
+| Part | Shape | From the middle, 0 to 1 |
+| --- | --- | --- |
+| The end | straight; the VG cleat and the instrument sit here | 1 to 0.64 |
+| The grip | runs forward and inward at 36 degrees: here the hands hold it | 0.64 to 0.42 |
+| The shoulder | runs on at 16 degrees | 0.42 to 0.28 |
+| The middle | straight, 14 cm ahead of the corners | 0.28 to 0 |
+
+- **Falcon:** a round tube, 29 mm thick, wrapped where the hands are. Its bends are softer, as a bent tube's are.
+- **Sport 3 and Litespeed RX:** a moulded wing section of carbon, about 24 mm high, round in front and thin at the back. It is 73 mm wide at the ends, 68 mm in the middle and 34 mm at the grip. At the inner end of the grip a lip sticks out at the back: the thumb rest.
+
+Seen from the front all of them are level. A hand just fits between the thumb rest and the wide end (`HAND`). It lies square to the angled part (`handWay` in glider-model.js), and on a flat bar the thumb lies along the back edge with its tip on the rest (`handForm` in ultra/craft-pilot.js, for Ultra and Max; High and phones draw a simpler hand).
+
+The line is `BEND`, the outline of the flat bars `WING`. High, Low and phones draw the bar 6 mm thicker all round (`FAR`), so that it still shows from the chase cam. Pictures: `tests/playtest/bar.cjs`.
+
 ## What is worked out, and what is a number
 
 Worked out from the joints, so that nothing slides or stretches:
@@ -67,13 +85,14 @@ What the owner, a pilot, asked for is in [DESIGN-NOTES.md](DESIGN-NOTES.md). It 
 - **Lookout Mountain Flight Park, mountain launch guide**: the glider rests on the shoulders and slack straps are fine; speed up smoothly, run all the way off, don't jump.
 - **Sonoma Wings, on slope launches**: the weight goes forward into the harness, not down; long strides, feet low.
 - **Wills Wing, hang height**: 55 inches (1.40 m) from the hang point to the base tube, the body 2 to 3 inches clear of the bar, lying level to slightly head down. In the game it is a little closer, about an inch, pulled right in.
+- **A photo of a real carbon speed bar from above**, sent by the owner: the bend, the widths and the thumb rest were measured in it. The drawn outline is within 5 mm of it. The photo shows no height, so the bar is drawn level.
 - **Photos of pilots in flight from the side**: at trim the head is right over the bar and the elbows are bent.
 - **Photos of launches from the side**, from the owner. On the run: the shoulders 10 cm ahead of the uprights, the hands 20 cm under the shoulders, the elbows 28 cm behind them and a little lower. Just off the ramp: the strap slants back by 18 degrees, the shoulders are 33 cm behind the uprights with the hands level with them, the torso leans about 45 degrees, one leg is stretched out behind, the other knee bent. How high in the control frame, measured from its top: on the run the shoulders 0.86 m and the eyes 0.64 m, hanging 1.10 m and 0.95 m. Since Build 499 the game has 0.85 to 1.0 m and 0.6 to 0.8 m on the run, and 1.05 m and 0.85 m hanging.
 
 ## Checking it
 
 - `npm run pilot-pose` (tests/pilot-pose.cjs) flies a launch and a landing on each glider: straight legs, the hard lean, feet that don't slide, a tight strap, a gradual change, arms of the right length, elbows where a person's go, the shoulders as high in the control frame as in the photos, the eye in the head, and no jumps.
-- `npm run own-body` (tests/own-body.cjs) flies 15 moves in the helmet cam on each glider: the eye in the head, arm bones that keep their length, hands on the bar, no trunk in view when looking down, the body clear of the bar.
+- `npm run own-body` (tests/own-body.cjs) flies 15 moves in the helmet cam on each glider: the eye in the head, arm bones that keep their length, hands on the angled part of the bar, no trunk in view when looking down, the body clear of the bar.
 - `tests/playtest/arms.cjs` takes pictures of the prone helmet cam, and with `side` the same moments from outside with the eye marked in red.
 - `tests/playtest/pilot.cjs` makes sheets of pictures of all of it from the side, the front, the chase cam and the helmet cam, on any glider, wind and graphics level.
 - `tests/playtest/feet.cjs` measures the soles against the drawn ground.

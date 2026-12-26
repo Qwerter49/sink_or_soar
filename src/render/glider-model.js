@@ -92,9 +92,9 @@ let PILOT_HELMET = null; // the helmet's mesh
 const PILOT = SW.pilotPose.fresh(), // your own pose right now
   LEGS = { g: null, tail: null, hipZ: SW.pilotPose.BODY.torso, l: [] }; // the legs' group, the back half of the harness on its hinge, each leg's parts
 /* The control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR.
-   grip: how far the hands' place on a curved base tube is from the straight line between the corners (m, in the glider's frame), gripTurn: how
-   the bar is turned there on the right (rad); both from src/render/base-tube.js, 0 for a straight bar. */
-const FRAME = { grip: new V3(), gripTurn: 0 };
+   hold: where the hands are on the base tube (0 the middle .. 1 the corner), grip: how far that place is from the straight line between the corners
+   (m, in the glider's frame), gripTurn: how the bar is turned there on the right (rad); all three from src/render/base-tube.js. */
+const FRAME = { hold: 0.545, grip: new V3(), gripTurn: 0 };
 /* Helmet cam (v false): you look out of the pilot's own head, so the helmet and the hang strap behind it are not drawn. The rest of the body is where the
    chase cam shows it. */
 function setPilotSelfVisible(v) {
@@ -279,8 +279,7 @@ function stepInFigure(v, lean, f, y) {
 /* The head, in the figure's frame. bent: how far it is bent back from the line of the torso (rad): 0 a prone pilot looks straight down, PI / 2 straight
    ahead; less than 0 the chin comes to the chest. The neck takes half of that bend, so the head swings on it: up and back, or down and forward. */
 const NECK = { from: [-0.012, -0.03], long: 0.238 }; // m: where it begins (y, z), and from there to the middle of the head
-const headPlace = (bent, out) =>
-  out.set(0, NECK.from[0] + NECK.long * Math.sin(bent / 2), NECK.from[1] - NECK.long * Math.cos(bent / 2));
+const headPlace = (bent, out) => out.set(0, NECK.from[0] + NECK.long * Math.sin(bent / 2), NECK.from[1] - NECK.long * Math.cos(bent / 2));
 /* Your eyes, in the glider's frame: in the head of the pilot that the chase cam shows. gaze: the way they look, as a camera has it (-z ahead, +y up; in the
    glider's frame too). Turn it and the head goes along, HEAD_SHARE of the way (the eyes themselves do the rest), and the neck bends with it: looking down takes
    your eyes down and forward. Without it: straight ahead. */
@@ -397,8 +396,23 @@ const _hd = new V3(),
 function handAt(sd, pz, out, grip = PILOT.grip) {
   const dn = lerp(grip, 1, pz);
   return out
-    .set(sd * lerp(0.75 * dn, 0.42, pz) * rig.scale.x, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * rig.scale.z)
+    .set(sd * 0.75 * lerp(dn, FRAME.hold, pz) * rig.scale.x, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * rig.scale.z)
     .addScaledVector(FRAME.grip, pz);
+}
+/* How the hand on side sd lies on what it holds, as three unit vectors in the glider's frame. x: along it, from the right, with the little finger outward on the
+   bar and down on the upright (on the left the other way round); y: up off it; z: back toward the pilot. up: 0 on the base tube, square to it where it is
+   bent .. 1 on the upright. For the finer hands of Ultra and Max. */
+function handWay(sd, up, x, y, z) {
+  const g = FRAME.gripTurn;
+  _ad
+    .set(sd * 0.75 * rig.scale.x, -1.78, -0.5 * rig.scale.z)
+    .normalize()
+    .multiplyScalar(sd);
+  x.set(Math.cos(g), 0, -Math.sin(g) * sd)
+    .lerp(_ad, up * up * (3 - 2 * up))
+    .normalize();
+  z.set(0, 0, 1).addScaledVector(x, -x.z).normalize();
+  y.crossVectors(z, x).normalize();
 }
 // Which hand of a pose a side has: the right one lets go of the bar first (the vario hangs on the left unless you move it).
 const handOf = sd => (sd > 0 ? 0 : 1);

@@ -43,7 +43,7 @@ Units follow SETTINGS.
 
 ### The VG rope
 
-The Sport 3 and the Litespeed RX have one (the Falcon has no VG). The cord comes down the front of the right upright, round a pulley, and through a cleat near the end of the bar. What you have pulled through hangs free behind it: 1 ft with the VG loose, about 5.4 ft at full VG. It hangs down in still air, streams back in flight, whips about a little, and feels the g of a turn. The black bands say how much is on: one comes out of the cleat at a quarter, two at half, three at three quarters, a long one at full.
+The Sport 3 and the Litespeed RX have one (the Falcon has no VG). The cord comes down the front of the right upright, round a pulley, and through a cleat near the end of the bar. What you have pulled through lies slantwise over the wide end of the bar and hangs free from its back edge: 1 ft with the VG loose, about 5.4 ft at full VG. It hangs down in still air, streams back in flight, whips about a little, and feels the g of a turn. The black bands say how much is on: one comes out of the cleat at a quarter, two at half, three at three quarters, a long one at full.
 
 ## What real ones do
 
@@ -89,6 +89,7 @@ The Sport 3 and the Litespeed RX have one (the Falcon has no VG). The cord comes
 | Size and place of the instruments | `KINDS`, `PLACE` in `vario.js` |
 | How close you look, and how the look follows the trigger | `LOOK` in `vario.js` |
 | Length, weight and gusts of the rope | `ROPE` in `vg-rope.js` |
+| How much of it lies on the bar | `LIP` in `vg-rope.js` |
 
 After a change: `npm run vario`, and the pictures of `tests/playtest/vario.cjs` (tests/playtest/PLAYTEST.md).
 
