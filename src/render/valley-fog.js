@@ -22,7 +22,7 @@
    what each wind pick makes of it in BY_WIND, and what a less foggy day does in LEAST; what hangs on the slope in CLING; its colours in COLOURS.
    Uses: util/util.js, sim/day.js, world/engine-world.js, render/hill-shade.js, sim/wind.js, THREE (three.js r128, index.html). Load it before
      hill-shade.js is used and before anything is drawn.
-   Used by: render/day-light.js (frame, off), render/hill-shade.js (the shader piece), render/ultra/fog.js. */
+   Used by: render/day-light.js (frame, off), render/hill-shade.js (the shader piece), render/ultra/fog.js, render/fog-glory.js. */
 (function () {
   'use strict';
   const { clamp, lerp, smooth, linear, vnoise } = SW.util;
@@ -366,16 +366,17 @@ void main() { vec4 fog = swValleyFog(cameraPosition, normalize((vec4(vWay, 0.0) 
   }
 
   /* ---------- For the program itself ---------- */
-  // The fog at (x, z) now: { amount 0..1, top m above the sea, clings 0..1 }.
-  const here = { amount: 0, top: 0, clings: 0 };
+  // The fog at (x, z) now: { amount 0..1, top m above the sea, clings 0..1, sun: how much of the sun is on it 0..1 }.
+  const here = { amount: 0, top: 0, clings: 0, sun: 0 };
   function at(x, z) {
     const i = clamp(Math.floor(((x - BOX.x0) / BOX.w) * W), 0, W - 1),
       j = clamp(Math.floor(((z - BOX.z0) / BOX.d) * D), 0, D - 1),
       k = (j * W + i) * 4;
-    here.amount = here.top = here.clings = 0;
+    here.amount = here.top = here.clings = here.sun = 0;
     if (U.uValleyFog.value.x > 0) {
       const { data } = picture[0].image;
       here.amount = data[k] / 255;
+      here.sun = data[k + 2] / 255;
       here.clings = data[k + 3] / 255;
       here.top = LOW + (SPAN * data[k + 1]) / 255;
     }
@@ -388,6 +389,7 @@ void main() { vec4 fog = swValleyFog(cameraPosition, normalize((vec4(vWay, 0.0) 
     at,
     uniforms: U,
     PARTS,
+    VIEW,
     UNDER,
     FOG,
     LOW,

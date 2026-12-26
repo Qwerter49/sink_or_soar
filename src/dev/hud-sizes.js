@@ -90,7 +90,7 @@ const SCENES = {
     p.hide('menu', 'loading', 'still');
     p.show('hud', 'setup');
     p.q('body').classList.add('atSetup');
-    p.put('setupTime', '12:41 PM').put('setupLine', 'Early morning · 3 mph from behind, wait, a little fog in the valley · 12 flights so far');
+    p.put('setupTime', '12:41 PM').put('setupLine', 'Early morning · 3 mph from behind, don\'t launch, a little fog in the valley · 12 flights so far');
     p.q('#setupSun').style.left = '44%';
     p.q('#btnDayRush small').textContent = 'HOLD';
   },

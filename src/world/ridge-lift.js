@@ -296,7 +296,7 @@
         r.sink += T.LEE_SINK * sp * lee2;
       }
       // the morning of a Full day: the night wind runs down the slope, and the air over it sinks (src/sim/day-wind.js)
-      if (SW.day.now.night > 0) r.sink -= SW.dayWind.nightOver(c.gx, c.gz, P.y - opts.height(P.x, P.z), cT).y;
+      if (SW.day.now.night) r.sink -= SW.dayWind.nightOver(c.gx, c.gz, P.y - opts.height(P.x, P.z), cT).y;
       // how hard the rotor hits: grows faster than the wind (light winds barely, strong winds hard)
       r.rot = Math.min(1.3, Math.pow(wf, 1.5) * (r.lee + 1.1 * r.base + 0.4 * r.shadow));
       return r;

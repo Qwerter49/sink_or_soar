@@ -140,7 +140,10 @@
         D = SW.day.at(hour),
         sun = SW.day.sunAt(hour),
         launch = windEase(WLEVELS[wind.level].mph * MPH), // m/s, the wind pick
-        from = D.night > 0.02 ? `, and ${(D.night / MPH).toFixed(1)} mph from behind` : '';
+        from =
+          Math.abs(D.night) > 0.02
+            ? `, and ${Math.abs(D.night / MPH).toFixed(1)} mph ${D.night > 0 ? 'from behind' : 'more up the hill'}`
+            : '';
       $('devDayNow').textContent = [
         SW.day.text(hour),
         `sun ${Math.round(sun.el)}\u00b0 up, at ${Math.round(sun.az)}\u00b0`,

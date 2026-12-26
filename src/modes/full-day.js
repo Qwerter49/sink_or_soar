@@ -10,9 +10,9 @@
    Saved on this device, in the game's store:
      dayKind   'full' or 'mid': which day is picked in the menu
      dayFog    'chance', 'thick', 'light' or 'none': the morning fog picked in the menu (FOG)
-     fullDay   { hour, over, wind: { level, cross }, fog: { pick, foggy }, flights: [{ at, air, pts, how }] }: the clock (13.5 = 1:30 PM), whether
-               the day is over, the wind pick with its direction for the day (deg), the fog pick with how foggy the day is (0..1), and each
-               flight: launched at, seconds in the air, points, how it ended
+     fullDay   { hour, over, wind: { level, cross }, morning: { pick, kind, foggy, fromBehind }, flights: [{ at, air, pts, how }] }: the clock
+               (13.5 = 1:30 PM), whether the day is over, the wind pick with its direction for the day (deg), the fog pick with the morning it
+               gave (rollMorning), and each flight: launched at, seconds in the air, points, how it ended
      best.lookout.free.v2.day        the best single flight (ui/menus.js bestKey)
      best.lookout.free.v2.day.total  the best whole day
    Uses: util/util.js, sim/day.js; once the game runs: app/shared.js (store), app/run-state.js (mode, worldKey), sim/wind.js.
@@ -23,21 +23,42 @@
     MODE = 'free',
     BACK_UP_S = 3600, // of the day: from a landing to standing on top again
     BEST_DAY = `best.${SITE}.${MODE}.v2.day.total`;
-  /* How foggy the morning is, 0 none .. 1 the most there is (render/valley-fog.js), for each pick in the menu. By chance: 7 days in 10 have fog,
-     anywhere from a few banks to a full valley. To change the chance: CHANCE; how little a foggy day can have: LEAST. */
-  const CHANCE = 0.7,
-    LEAST = 0.2;
-  const FOG = {
-    chance: (random = Math.random) => (random() < CHANCE ? LEAST + (1 - LEAST) * random() : 0),
-    thick: () => 1,
-    light: () => 0.35,
-    none: () => 0
+  /* What kind of morning it is: how the air moves at launch at sunrise, and how foggy the valley is. The two belong together, as in life: a clear,
+     still night lets cold air run down the mountain into the valley, where it fills up with fog, and a breeze from the valley stirs that fog away.
+       chance  how many mornings are like this (together 1)
+       foggy   how many of those have fog. Over all mornings that is 0.7
+       fog     how much fog those have, from the least to the most: 0 none .. 1 all there can be (render/valley-fog.js)
+       behind  mph: the wind from behind at launch at sunrise, from the least to the most; below 0 a headwind. Gone by 10 (`night` in sim/day.js) */
+  const MORNINGS = {
+    downhill: { chance: 0.5, foggy: 0.85, fog: [0.4, 1], behind: [2, 6] }, // the night wind runs down the mountain
+    calm: { chance: 0.3, foggy: 0.75, fog: [0.2, 1], behind: [0, 0] },
+    headwind: { chance: 0.2, foggy: 0.25, fog: [0.2, 0.5], behind: [-2, -5] } // a light one
   };
+  const FOG = { chance: null, thick: 1, light: 0.35, none: 0 }; // the picks in the menu: how much fog, or null: by chance
+  const MPH = 0.44704; // m/s
+
+  const between = ([least, most], random) => least + (most - least) * random();
+  /* A morning for a fog pick. By chance: the kinds as often as their `chance`. With a picked fog the kinds that go with it come up more often:
+     with fog 6 in 10 have the night wind and hardly any a headwind, without fog half have a headwind. */
+  function rollMorning(pick, random = Math.random) {
+    const picked = FOG[pick],
+      kinds = Object.keys(MORNINGS),
+      often = kinds.map(kind => {
+        const { chance, foggy } = MORNINGS[kind];
+        return chance * (picked === null ? 1 : picked > 0 ? foggy : 1 - foggy);
+      });
+    let left = random() * often.reduce((sum, share) => sum + share, 0),
+      i = 0;
+    while (i < kinds.length - 1 && (left -= often[i]) >= 0) i++;
+    const m = MORNINGS[kinds[i]],
+      foggy = picked !== null ? picked : random() < m.foggy ? between(m.fog, random) : 0;
+    return { pick, kind: kinds[i], foggy, fromBehind: between(m.behind, random) * MPH };
+  }
 
   const day = SW.day;
   let rec = null, // the record, once read
     launched = null; // the hour of the launch, while a flight is on
-  const fresh = () => ({ hour: day.DAWN, over: false, wind: null, fog: null, flights: [] });
+  const fresh = () => ({ hour: day.DAWN, over: false, wind: null, morning: null, flights: [] });
   function record() {
     if (rec) return rec;
     try {
@@ -58,12 +79,13 @@
     else r.wind = { level: wind.level, cross: wind.dayCross };
   }
 
-  // And one morning's fog, until another one is picked.
-  function keepFog() {
+  // And one morning, until another fog is picked.
+  function keepMorning() {
     const r = record(),
       pick = SW.fullDay.fogPick();
-    if (!r.fog || r.fog.pick !== pick) r.fog = { pick, foggy: FOG[pick]() };
-    day.foggy = r.fog.foggy;
+    if (!r.morning || r.morning.pick !== pick) r.morning = rollMorning(pick);
+    day.foggy = r.morning.foggy;
+    day.fromBehind = r.morning.fromBehind;
   }
 
   // Close the day, and keep its points when they are the best so far.
@@ -86,14 +108,15 @@
     pick(full) {
       store.set('dayKind', full ? 'full' : 'mid');
     },
-    FOG,
-    fogPick: () => (FOG[store.get('dayFog')] ? store.get('dayFog') : 'chance'),
+    MORNINGS,
+    rollMorning,
+    fogPick: () => (store.get('dayFog') in FOG ? store.get('dayFog') : 'chance'),
     pickFog: pick => store.set('dayFog', pick),
     // Start the day, or go on with the one under way. Call it after resetRun(), which stops the clock and rolls the wind.
     begin() {
       if (record().over) rec = fresh();
       keepWind();
-      keepFog();
+      keepMorning();
       day.start(rec.hour);
       launched = null;
       save();

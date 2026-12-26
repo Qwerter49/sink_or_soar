@@ -72,6 +72,8 @@ Look down at a sunlit cloud with the sun behind you: your glider's shadow lies o
 
 **When it shows** (the owner, 2026-12-25, after flying Build 492): only within about 1,500 ft of the cloud, measured along the sunbeam; it fades in from there to 1,100 ft. And only while your glider's shadow lies on the cloud, so that the shadow is always in the middle of the rings. `toCloud()` in `glory.js` looks ten times a second how far down the sunbeam the first cloud begins.
 
+**On the morning fog** of a Full day it shows too, from farther off, because the sun is low and your shadow falls far out (`RANGE` in `src/render/fog-glory.js`; docs/FULL-DAY.md). Phones, Low and High lay the rings over the fog as a see-through disc; Ultra and Max work them into the fog itself.
+
 **What it is like in life, and here too:**
 
 - **Where:** round the point straight opposite the sun, which is where your own shadow lies ([Atmospheric Optics](https://atoptics.co.uk/droplets/glorair.htm)). Everyone sees their own: a passenger at the back sees it round the tail.

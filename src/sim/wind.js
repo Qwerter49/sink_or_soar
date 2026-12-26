@@ -130,7 +130,7 @@ wind.mean = (y, out) => windAt(y, out, true);
 // The wind at a place P: what windAt says for its height, and near a slope the night wind of a Full day's morning on top.
 function windHere(P, out, steady) {
   out = windAt(P.y, out, steady);
-  return SW.day.now.night > 0 ? SW.dayWind.addNight(out, P.x, P.y, P.z, wind.t) : out;
+  return SW.day.now.night ? SW.dayWind.addNight(out, P.x, P.y, P.z, wind.t) : out;
 }
 /* The wind a glider would feel at a point near the ground (a windsock): the gusty wind at that height plus the same
      horizontal turbulence the flight model adds there (the world's rotor included), without the pilot-only parts (lift, time since launch). */

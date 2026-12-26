@@ -1,7 +1,7 @@
 /* Launch: the 'ready' state (stand at the start until a tap starts the run), the launch wind cycles, nose and wing control on the run,
    blown launches, and going prone after take-off (a second tap).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: sim/day.js, sim/day-wind.js, sim/flight-state.js, sim/flight.js, sim/landing.js, sim/wind.js, app/shared.js, app/run-state.js, world/worlds/lookout.js, util/util.js, config/gliders.js,
+   Uses: sim/day.js, sim/day-wind.js, sim/tail-launch.js, sim/flight-state.js, sim/flight.js, sim/landing.js, sim/wind.js, app/shared.js, app/run-state.js, world/worlds/lookout.js, util/util.js, config/gliders.js,
      input/input-state.js, audio/audio.js, input/devices.js, dev/dev-tools.js, render/glider-model.js, ui/settings.js,
      THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js, input/devices.js, app/run-state.js, sim/flight.js, sim/landing.js, render/streamer.js, ui/scoreboard-ui.js,
@@ -47,10 +47,10 @@ function launchWindIn(ahead, out) {
   out.from =
     lerp(_lw.from, 0.5 * (_lw.from - wind.dayOff), straight) +
     swell * L.cross * (1 - 0.6 * straight) * (0.65 * Math.sin(t * 0.19 + ph[3]) + 0.35 * Math.sin(t * 0.53 + ph[1]));
-  if (SW.day.now.night > 0) nightAtLaunch(out, t);
+  if (SW.day.now.night) nightAtLaunch(out, t);
   return out;
 }
-// The morning of a Full day: the night wind runs down the mountain and comes from behind. clock: on the wind's clock.
+// The morning of a Full day: the night wind runs down the mountain and comes from behind, or a light headwind up it. clock: on the wind's clock.
 const _ln = {};
 function nightAtLaunch(out, clock) {
   const { x, z, dx, dz } = E.world.start,
@@ -84,7 +84,13 @@ function launchWindGrade() {
   const f = Math.abs(((LW.from + 540) % 360) - 180) > 90 ? 180 : Math.abs(LW.from),
     side = LW.from > 0 ? 'RIGHT' : 'LEFT';
   if (SW.day.on) {
-    if (LW.head < -0.4) return ['FROM BEHIND \u00b7 WAIT', false]; // (the night wind; it is gone by 9:30)
+    if (LW.head < -0.4) {
+      // the night wind, which is gone by 10 (src/sim/tail-launch.js: what it does to a launch)
+      const risk = SW.tailLaunch.grade(-LW.head);
+      return risk === 'fine'
+        ? ['LIGHT FROM BEHIND \u00b7 OK', true]
+        : [`FROM BEHIND \u00b7 ${risk === 'risky' ? 'RISKY' : "DON'T LAUNCH"}`, false];
+    }
     if (f >= 25 && LW.speed < 1.5) return [`LIGHT CROSS FROM THE ${side}`, true];
   }
   if (f >= 60) return [`STRONG CROSS FROM THE ${side}`, false];
@@ -129,6 +135,7 @@ function launchControl(dt, vRun) {
     (Math.max(NOSE_IN + 3, (12 - 3 * launchWK()) * q + hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting - pb) - S.lA) *
     dt; // a strong gust is more than the bar can hold
   S.lB += 3 * (hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + 22 * input.roll - S.lB) * dt; // and so is a strong cross
+  if (SW.day.on) SW.tailLaunch.run(dt); // (a run with the wind from behind has to be a tidy one)
   if (S.lA > NOSE_POP) return blowLaunch('launch-pop');
   if (S.lA < NOSE_IN) return blowLaunch('launch-nose');
   if (Math.abs(S.lB) > WING_UP) return blowLaunch('launch-wing');

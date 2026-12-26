@@ -27,6 +27,7 @@
     "arcade": "node tests/arcade.cjs",
     "day": "node tests/day.cjs",
     "day-wind": "node tests/day-wind.cjs",
+    "tail-launch": "node tests/tail-launch.cjs",
     "day-lift": "node tests/day-lift.cjs",
     "day-fog": "node tests/day-fog.cjs",
     "full-day": "node tests/full-day.cjs",

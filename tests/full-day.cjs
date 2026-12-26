@@ -24,6 +24,8 @@ const act = P => ({
     P.run(`window.dispatchEvent({ type: '${type}', code: '${code}', key: '${key}', preventDefault() {}, stopPropagation() {} })`),
   finger: (type, id) =>
     P.run(`document.getElementById('${id}').dispatchEvent({ type: '${type}', preventDefault() {}, stopPropagation() {} })`),
+  // Every new day begins calm, so that a launch before 10 doesn't hang on the wind from behind (that has a test of its own: tail-launch.cjs)
+  calmMornings: () => P.run('SW.fullDay.MORNINGS.downhill.chance = SW.fullDay.MORNINGS.headwind.chance = 0'),
   // Through the menu to the last page, in free flight at Lookout
   async lastPage() {
     await P.click('CUSTOM FLIGHT');
@@ -78,6 +80,7 @@ const PARTS = {
   async day() {
     const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, glider: 'falcon', launchKind: 'tow' } }),
       A = act(P);
+    A.calmMornings();
     await A.lastPage();
     await P.click('Full day');
     check('the button says START DAY, and the aerotow row goes', P.text('#btnFly') === 'START DAY' && !P.shows('#launchPick'));
@@ -417,7 +420,7 @@ const PARTS = {
 
   /* ---------- A day kept from the last visit, and the dusk ---------- */
   async sunset() {
-    const kept = { hour: 19.2, over: false, wind: { level: 1, cross: 9 }, flights: [{ at: 14, air: 1800, pts: 900, how: 'LANDED' }] },
+    const kept = { hour: 19.2, over: false, wind: { level: 1, cross: 9 }, morning: { pick: 'chance', kind: 'downhill', foggy: 0.6, fromBehind: 1.5 }, flights: [{ at: 14, air: 1800, pts: 900, how: 'LANDED' }] }, // prettier-ignore
       P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, dayKind: 'full', fullDay: JSON.stringify(kept) } }),
       A = act(P);
     await A.lastPage();
@@ -431,6 +434,7 @@ const PARTS = {
     await P.wait(0.5); // (the first pictures up there)
     check('the day goes on at 7:12 PM', near(A.hour(), 19.2, 2 * MINUTE), A.hour());
     check('...with the wind direction it had', P.run('wind.dayCross') === 9 && P.run('wind.dayOff') === 9);
+    check('...and with the morning it had', P.run('SW.day.foggy') === 0.6 && P.run('SW.day.fromBehind') === 1.5);
     // In the air at dusk, 20 minutes after sunset: the flight goes on, and its landing ends the day.
     await P.click('#btnToRamp');
     await P.wait(1);

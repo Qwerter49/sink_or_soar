@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 539 (SOS-201): the mornings of a Full day differ, a launch with the wind from behind is risky, and the fog shows the pilot's glory (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - Half of all mornings begin with the wind from behind, now 2 to 6 mph and different each day, 3 in 10 are calm, and 2 in 10 have a headwind of 2 to 5 mph. It goes with the fog: mornings with the wind from behind are mostly foggy, those with a headwind mostly clear. A day keeps its morning.
+  - Launching with the wind from behind can fail. With too little air over the wing the glider falls off the edge with one wing down, and has to get its speed back before it meets the trees. An autopilot that starts at any moment gets away at 2 mph with 94% of its launches on the Falcon, 75% on the Sport and 53% on the RX, at 3 mph with few, and at 6 mph with none. Before, the wind from behind cost about 13 ft and nothing else.
+  - The wind from behind comes in puffs. Starting in a lull is what makes a launch at 2 mph safe.
+  - The line on the ramp and the one at the set-up area say how it stands for the glider you fly: OK, RISKY or DON'T LAUNCH.
+  - The pilot's glory on the morning fog, on every graphics level: rings round your glider's shadow, opposite the sun, from about 8:15 until the fog is gone. The sun is low then, so on fog they show from up to about 4,900 ft off, on clouds from 1,500 ft as before.
+  - The glider's shadow stays in the middle of the rings when the sun shines along the wing. It could slip off to the side.
 - DEV Build 538 (SOS-201): a more beautiful sunrise and sunset in a Full day, and a day that begins before the one and ends after the other (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - The day runs from 6:40 AM to 8:20 PM, 20 minutes before sunrise to 20 minutes after sunset. A flight that is still up then may land.
   - Before sunrise a pink belt with the earth's grey-blue shadow under it lies over the fog and Sand Mountain. At sunset gold lies along the horizon, rose light stands high over it, and the overhead sky turns deep blue. The cliffs glow orange and then red in the last sun.

@@ -40,7 +40,8 @@
        base      ft above the landing field: cloud base, and the height thermals reach
        wind      share of the wind pick at launch (the pick is the average from 2 to 4 PM)
        valley    share of the wind at launch that reaches the valley floor (at midday the site's own wind profile says that)
-       night     0..1 of NIGHT_WIND, the wind that runs down the mountain and comes from behind at launch
+       night     0..1 of the morning's own air on the slope (SW.day.fromBehind): as a rule the night wind, which runs down the mountain and comes
+                 from behind at launch
        field     how rough the landing field is, x today's flights
        gusts     how gusty launch and the open air are, x today's flights
        strength, places, width    thermals: how strong, how many of the places they start from are working, how wide; x today's flights
@@ -49,7 +50,6 @@
        veil      how much of the thin ice cloud high up there is (on Ultra and Max), x today's flights
        edges     how rough the edge of a thermal is, x today's flights
        glass     0..1, the smooth evening lift along the ridge */
-  const NIGHT_WIND = 3.5 * MPH; // m/s
   const ROUGH = [[9.5, 0], [10, 0.03], [10.5, 0.05], [11, 0.12], [11.5, 0.22], [12, 0.35], [12.5, 0.5], [13, 0.65], [13.5, 0.8], [14, 0.9], [14.5, 0.97], [15, 1], [15.5, 0.97], [16, 0.9], [16.5, 0.75], [17, 0.55], [17.5, 0.38], [18, 0.25], [18.5, 0.14], [19, 0.06], [19.5, 0.02], [20, 0]]; // prettier-ignore
   const FIELD_PEAK = 1.5; // the landing field at its roughest, x today's flights
   const BY_HOUR = {
@@ -94,7 +94,7 @@
     out.hour = hour;
     for (const name in curve) out[name] = curve[name](hour);
     out.base = LZ_ASL + out.base * FT; // m above sea level, the game's own heights
-    out.night *= NIGHT_WIND; // m/s
+    out.night *= day.fromBehind; // m/s
     return out;
   }
   const at = hour => fill(hour, {});
@@ -131,7 +131,9 @@
     at,
     sunAt,
     now: MIDDAY, // the numbers right now. Read from it every time: do not keep a copy
-    foggy: 1, // how much morning fog this Full day has: 0 none .. 1 the most there is (modes/full-day.js rolls it, render/valley-fog.js draws it)
+    // What kind of morning this Full day has. modes/full-day.js rolls both.
+    foggy: 1, // how much fog: 0 none .. 1 the most there is (render/valley-fog.js draws it)
+    fromBehind: 3.5 * MPH, // m/s: the wind from behind at launch at sunrise; 0 calm, below 0 a light headwind (sim/day-wind.js)
     get on() {
       return day.now !== MIDDAY;
     },

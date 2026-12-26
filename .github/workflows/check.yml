@@ -24,6 +24,8 @@ jobs:
         run: node tests/day.cjs
       - name: The wind of a Full day by the hour, and midday's as it was
         run: node tests/day-wind.cjs
+      - name: Launching with the wind from behind on a Full day's morning is as risky as it should be
+        run: node tests/tail-launch.cjs
       - name: The thermals and clouds of a Full day by the hour, and midday's as they were
         run: node tests/day-lift.cjs
       - name: The morning fog of a Full day by the hour, and none at midday

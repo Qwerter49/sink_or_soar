@@ -22,9 +22,10 @@
    While no glory shows uGloEye.w is 0 and the shaders skip all of it.
 
    To change: LOOK below. DROPS makes the rings larger or smaller, BRIGHT and COLOUR stronger or fainter, RANGE sets from how far they show.
-   Uses: util/util.js, THREE (three.js r128, loaded from index.html); in flight also world/engine-world.js, world/cloud-detail.js,
-     app/run-state.js (state), render/glider-model.js (glider, rig, SPAN, ownEye).
-   Used by: render/gfx.js (frame(), once a frame before drawing), and the files that draw clouds, named above.
+   On the morning fog of a Full day the glory shows too: render/fog-glory.js.
+   Uses: util/util.js, sim/day.js, THREE (three.js r128, loaded from index.html); in flight also world/engine-world.js, world/cloud-detail.js,
+     render/fog-glory.js, app/run-state.js (state), render/glider-model.js (glider, rig, SPAN, ownEye).
+   Used by: render/gfx.js (frame(), once a frame before drawing), render/fog-glory.js, and the files that draw clouds, named above.
 */
 (function () {
   'use strict';
@@ -81,6 +82,8 @@
     uGloWing: { value: new THREE.Vector4(5, 1, 1, 100) }
   };
   const f = v => v.toFixed(4);
+  // How wide the rings are: the tangent of the angle from the middle, x this, is the place along the table, 0..1
+  const WIDTH = ((180 / Math.PI) * (LOOK.DROPS / TABLE.drops)) / TABLE.angle;
   const GLSL = `
 uniform sampler2D tGloRings; uniform vec4 uGloEye; uniform vec3 uGloSun; uniform vec3 uGloAt; uniform vec3 uGloX; uniform vec3 uGloZ; uniform vec4 uGloWing;
 float swGloShade(vec3 p) { // how much of the sun the sail covers, seen from p: 0..1
@@ -92,6 +95,8 @@ float swGloShade(vec3 p) { // how much of the sun the sail covers, seen from p: 
   float along = smoothstep(-soft, soft, z - front) - smoothstep(-soft, soft, z - back);
   return max(along, 0.0) * (smoothstep(-soft, soft, x + half_) - smoothstep(-soft, soft, x - half_));
 }
+// The light of the rings at a place along the table: more or less than the cloud's even white
+vec3 swGloRing(float place) { return texture2D(tGloRings, vec2(place, 0.5)).rgb * ${f(TABLE.high - TABLE.low)} + ${f(TABLE.low)}; }
 vec3 swGloFlat(vec3 p, vec3 cam) {
   float from = dot(uGloAt - cam, uGloSun), to = dot(uGloAt - p, uGloSun); // m down the sunbeam from the glider, of the camera and of p
   if (abs(to - uGloWing.w) > 300.0) return p; // (another cloud)
@@ -102,10 +107,10 @@ vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
   vec3 v = p - uGloEye.xyz; float down = -dot(v, uGloSun);
   if (down <= 0.0) return col;
   float angle = length(v + uGloSun * down) / down; // from the point opposite the sun (its tangent, which is the angle in rad so close to it)
-  float place = angle * ${f(((180 / Math.PI) * (LOOK.DROPS / TABLE.drops)) / TABLE.angle)}; // 0..1 along the table
+  float place = angle * ${f(WIDTH)};
   if (place >= 1.0) return col;
   float much = uGloEye.w * smoothstep(${f(LOOK.NEAR[0])}, ${f(LOOK.NEAR[1])}, down) * smoothstep(300.0, 150.0, down - uGloWing.w); // (none on a cloud far below this one)
-  vec3 ring = texture2D(tGloRings, vec2(place, 0.5)).rgb * ${f(TABLE.high - TABLE.low)} + ${f(TABLE.low)};
+  vec3 ring = swGloRing(place);
   float most = max(ring.r, max(ring.g, ring.b));
   // Colour is laid on by taking the other colours away: a cloud is close to the brightest white there is, and more light would only go white.
   col *= exp(much * lit * (${f(LOOK.BRIGHT)} * dot(ring, vec3(0.2126, 0.7152, 0.0722)) - ${f(LOOK.COLOUR)} * (most - ring)));
@@ -120,6 +125,7 @@ vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
     back = new THREE.Vector3(),
     SHOWN = ['flying', 'finished', 'launch', 'ready', 'replay', 'paused']; // the states in which your own glider is in the air or about to be
   let shown = 0, // 0..1: how much of the glory shows, eased
+    onFog = false, // is it on the morning fog (render/fog-glory.js), not on a cloud?
     goal = 0, // where that is going
     far = 100, // m along the sunbeam from the glider to the cloud, eased
     first = 100, // where that is going
@@ -226,6 +232,7 @@ vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
     last = now;
     if (!on) {
       U.uGloEye.value.w = 0;
+      if (onFog) SW.fogGlory.draw(0, far, glider.position, E.SUN_DIR);
       looked = -1;
       return;
     }
@@ -233,14 +240,27 @@ vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
       fresh = looked < 0;
     if (fresh || now - looked > 0.1) {
       looked = now;
-      const m = toCloud();
+      let m = toCloud();
       goal = m < LOOK.RANGE[1] ? smooth(LOOK.RANGE[1], LOOK.RANGE[0], m) * inSun() : 0;
+      if (SW.day.on) {
+        // a Full day: no cloud on the way, but perhaps the morning's fog
+        const fog = goal > 0 ? null : SW.fogGlory.reach(glider.position, s);
+        if (fog && fog.much > 0) {
+          goal = fog.much;
+          m = fog.m;
+        }
+        if (goal > 0) onFog = !!fog;
+      }
       if (goal > 0) first = Math.max(m, 5);
       if (shown === 0) far = first; // (it begins at the right size)
     }
     shown = fresh ? goal : shown + clamp(goal - shown, -dt * 1.5, dt * 1.5); // (there or gone in two thirds of a second)
     far += (first - far) * (fresh ? 1 : 1 - Math.exp(-dt * 4));
     U.uGloEye.value.w = shown;
+    if (SW.day.on || onFog) {
+      onFog = onFog && SW.day.on;
+      SW.fogGlory.draw(onFog ? shown : 0, far, glider.position, s);
+    }
     if (!(shown > 0)) return;
     glider.updateMatrixWorld();
     ownEye(eye).applyMatrix4(glider.matrixWorld);
@@ -251,7 +271,12 @@ vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
        each axis that leans with the beam is taken off, so that one dot product does it. */
     glider.matrixWorld.extractBasis(right, up, back);
     let tilt = s.dot(up);
-    if (Math.abs(tilt) < 0.2) tilt = tilt < 0 ? -0.2 : 0.2; // (edge on to the sun: a thin shadow, not an endless one)
+    if (Math.abs(tilt) < 0.2) {
+      // edge on to the sun: a thin shadow, not an endless one. The plate leans toward the sun a little, so its shadow stays in the middle of the rings
+      const lean = tilt < 0 ? -0.2 : 0.2;
+      up.addScaledVector(s, lean - tilt);
+      tilt = lean;
+    }
     const larger = Math.max(1, (far * LOOK.WIDE * (Math.PI / 180)) / (2 * SPAN)); // (WIDE)
     U.uGloX.value
       .copy(right)
@@ -264,5 +289,5 @@ vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
     U.uGloWing.value.set(SPAN, rig.scale.z, Math.max(far * SUN * LOOK.BLUR, 0.1) / larger / Math.max(Math.abs(tilt), 0.35), far);
   }
 
-  SW.glory = { U, GLSL, LOOK, TABLE, frame, toCloud };
+  SW.glory = { U, GLSL, WIDTH, LOOK, TABLE, frame, toCloud };
 })();

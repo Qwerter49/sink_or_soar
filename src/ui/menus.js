@@ -564,6 +564,7 @@ const CAUSE = {
   'launch-pop': 'Blew the launch: the nose popped up',
   'launch-nose': 'Blew the launch: the nose went in',
   'launch-wing': 'Blew the launch: the wind lifted a wing',
+  'launch-tail': 'Blew the launch: with the wind from behind the wing had too little air',
   belly: 'Belly landing: go upright on final (tap below 50 ft)',
   whack: 'Whacked: flared too late',
   balloon: 'Flared too early: ballooned and stalled in',
@@ -766,7 +767,8 @@ function showResult(kind, lost) {
     tag,
     sub,
     partsRows = null;
-  const why = `${CAUSE[crashCause] || 'Crashed'} at ${spdF(S.v)} ${spdU()}.${CRASH.damage ? ' ' + CRASH.damage : ''}`; // (what broke: src/render/crash-fx.js)
+  const speed = crashCause === 'launch-tail' ? '' : ` at ${spdF(S.v)} ${spdU()}`; // (its sentence speaks of the wind, and this isn't the wind's speed)
+  const why = `${CAUSE[crashCause] || 'Crashed'}${speed}.${CRASH.damage ? ' ' + CRASH.damage : ''}`; // (what broke: src/render/crash-fx.js)
   if (ffOn()) {
     // free flight and cross-country: the flight scored on its own terms (src/sim/free-score.js)
     if (xcMode() && SW.xc.task) SW.rivals.finishDay(rivalT); // the other pilots fly out the day first: placing is final

@@ -125,7 +125,7 @@ function runLaunch(dt) {
   // Running down the ramp the pilot drops 5 m/s, 13 m/s over the rounded lip. The wing lifts off as soon as the ground falls away faster than
   // the ramp (the lip) and it has flying speed, along the path it was really on; the launch dive eases it from there (S.ldG0 -> S.ldG).
   const gA = E.groundAt(S.pos.x + S.heading.x * 0.6, S.pos.z + S.heading.z * 0.6),
-    tail = SW.day.on ? Math.max(0, -LW.head) : 0, // m/s: wind from behind, on the morning of a Full day. The wing has that much less air over it
+    tail = SW.day.on ? Math.max(0, -LW.head) : 0, // m/s: wind from behind, on some mornings of a Full day. The wing has that much less air over it
     steep = rl && S.runD > rl - 6 && (g - gA) / 0.6 > 0.5 && S.v + Math.max(0, LW.head || 0) - tail > V_STALL * 1.3;
   if (rl ? S.runD >= rl || steep : g < S.launchG - 3) {
     takeOff();
@@ -147,6 +147,12 @@ function runLaunch(dt) {
     S.ldG = launchDiveDeg(wk, GL.ldK || 1) * DEG;
     // (strong wind: it leaves slow, so it noses over sooner to keep its speed)
     S.ldG0 = Math.max(pa, dv + (2 + 7 * wk) * DEG);
+    if (SW.tailLaunch.leave(tail)) {
+      // too little air over the wing: it falls off the ramp instead (src/sim/tail-launch.js)
+      showFlash('NOT ENOUGH AIR!', 'bad');
+      beep(300, 0.3, 0.12);
+      return;
+    }
     showFlash('AIRBORNE', 'trick');
     beep(1040, 0.2, 0.14);
   } else {
@@ -266,9 +272,10 @@ function updateStall(dt, bank, gam, fastSim) {
     }
   } // (a flare stalls the wing at touchdown: no warning)
   if (S.stalled) S.stallT = (S.stallT || 0) + dt;
-  if (S.stalled && S.v > V_RECOVER && gam < RECOVER_NOSE_DOWN && S.stallT > RECOVER_WAIT_S) {
+  if (S.stalled && S.v > V_RECOVER && gam < RECOVER_NOSE_DOWN && S.stallT > (S.stallWait || RECOVER_WAIT_S)) {
     S.stalled = false;
-    pushDive(1.5 + S.stallT);
+    pushDive(S.stallWait ? S.stallT : 1.5 + S.stallT);
+    S.stallWait = 0;
   } // a real stall: the nose drops and the wing mushes for a couple of seconds before it flies again
 }
 /* 2. Flat spin entry: stalled while banked, still holding the turn hard and pushing out. */
@@ -725,9 +732,10 @@ function updateVertical(dt, mush, slip, fl, woOn) {
 /* 13. Move: along the velocity, then with the wind; vario and trick tracking. rollForTricks: the roll rate (0 in a wingover). */
 function moveGlider(dt, pr, rollForTricks) {
   S.pos.addScaledVector(S.vel, dt);
-  if (state === 'flying' && S.airT < 8 && S.prox < 6)
+  if (state === 'flying' && S.airT < 8 && S.prox < 6 && !S.missing)
     // launch cushion: for the first few seconds the air under the lip holds you off the slope and trees (it only cancels sink, never lifts)
     S.pos.y += Math.min(Math.min((6 - S.prox) * 2, 3) * clamp(1 - (S.airT - 4) / 4, 0, 1), Math.max(0, -S.vel.y)) * dt;
+  if (S.missing) SW.tailLaunch.fall(dt); // off the ramp with too little air (src/sim/tail-launch.js)
   const wk = S.diveT > 0 ? 0 : 1; // cliff launch: the wind does not push you back onto the lip during the first dive off the edge
   windHere(S.pos, wind);
   const wx = wind.x * S.gradK + turb.x, // (slower near the ground: src/sim/ground-effect.js)

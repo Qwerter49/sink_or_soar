@@ -182,13 +182,15 @@ const setupArea = (() => {
 
   /* ---------- Texts and buttons ---------- */
   const partOfDay = h => (h < 9 ? 'Early morning' : h < 12 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : 'Evening');
-  // The steady wind at launch in a few words: "3 mph from behind, wait", "8 mph up the hill, gusty".
+  // The steady wind at launch in a few words: "3 mph from behind, risky", "8 mph up the hill, gusty".
+  const RISK = { fine: '', risky: ', risky', no: ", don't launch" }; // (src/sim/tail-launch.js: for the glider you fly)
   const air = {};
   function airWords() {
     const { speed, from } = SW.dayWind.atLaunch(air),
       off = Math.abs(from);
     if (speed < 0.4) return 'calm';
-    const way = off > 90 ? 'from behind, wait' : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
+    const way =
+      off > 90 ? 'from behind' + RISK[SW.tailLaunch.grade(speed)] : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
     return `${spdF(speed)} ${spdU()} ${way}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
   }
   // ...the fog in the valley (src/render/valley-fog.js: at its thickest it hides the landing field until FOG_LIFTS by wind pick, None .. Very strong)...

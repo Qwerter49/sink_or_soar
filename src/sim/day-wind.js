@@ -7,7 +7,10 @@
         a share of what blows at launch (`valley`): the morning air lies still down there until the sun has stirred it up.
         How much it swells and swings follows `gusts`, and never dies quite (SWELL).
      2. The night wind (`night`): cool air that runs down every slope, so at launch it comes from behind, on every wind pick. It is a thin
-        layer over the slope (NIGHT.deep), and it sinks with the ground: over Lookout's face the air goes down with it.
+        layer over the slope (NIGHT.deep), and it sinks with the ground: over Lookout's face the air goes down with it. It comes in puffs,
+        with lulls between them that a pilot can wait for.
+        Not every morning has it (MORNINGS in modes/full-day.js): on some the slope is calm, and on some `night` is below 0, and the same layer of
+        air moves up the slope instead: a light headwind.
 
    To change: the hours in day.js; how thick the night wind is and which slopes have it in NIGHT.
    Uses: util/util.js, sim/day.js; once the game runs: world/engine-world.js (E.world.slopeAt, gridH), sim/wind.js (windAt, windEase, WLEVELS, MPH), sim/flight-state.js (S).
@@ -23,8 +26,11 @@
       deep: [25, 90], // m over the ground: full up to the first, gone at the second
       slope: [0.03, 0.15], // rise per metre: ground flatter than the first has none, as steep as the second all of it
       steepest: 0.45, // rise per metre: over a cliff the air does not sink faster than on this slope
-      breath: 0.12, // how much it comes and goes (share)...
-      every: 0.23 // ...rad/s: about every 27 s
+      // How it comes and goes, as waves of the wind's clock: [share of it, rad/s]. A lull about every 27 s, and puffs of 9 s
+      puffs: [
+        [0.16, 0.23],
+        [0.14, 0.71]
+      ]
     };
 
   /* The steady speed at a height, from the speeds of a midday with the same pick (all m/s): here, at launch and on the valley floor.
@@ -36,16 +42,14 @@
   // How much of the wind's swells, gusts and swings there is now: 1 at midday and at the peak of a Full day.
   const swell = () => lerp(SWELL, 1, day.now.gusts);
 
+  // How strong the puffs are right now, x the night wind: about 0.7 in a lull .. 1.3.
+  const puff = clock => NIGHT.puffs.reduce((sum, [share, pace]) => sum + share * Math.sin(clock * pace), 1);
   /* The night wind over ground that rises gx, gz per metre (toward +x, +z), up m over it, at `clock` on the wind's clock.
-     Writes the way the air moves to `out`: x, z along the ground, y up (it is sinking, so below 0), m/s. */
+     Writes the way the air moves to `out`: x, z along the ground, y up (it is sinking, so below 0), m/s. A morning's light headwind: the other way. */
   const run = { x: 0, y: 0, z: 0 };
   function nightOver(gx, gz, up, clock, out = run) {
     const slope = Math.hypot(gx, gz),
-      speed =
-        day.now.night *
-        smooth(NIGHT.slope[0], NIGHT.slope[1], slope) *
-        smooth(NIGHT.deep[1], NIGHT.deep[0], up) *
-        (1 + NIGHT.breath * Math.sin(clock * NIGHT.every));
+      speed = day.now.night * smooth(NIGHT.slope[0], NIGHT.slope[1], slope) * smooth(NIGHT.deep[1], NIGHT.deep[0], up) * puff(clock);
     out.x = slope > 0 ? (-gx / slope) * speed : 0;
     out.z = slope > 0 ? (-gz / slope) * speed : 0;
     out.y = -Math.min(slope, NIGHT.steepest) * speed;

@@ -17,7 +17,7 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 
 ## The short version
 
-- **Morning:** you start at the set-up area, looking over the cliff at a valley full of fog, with a light wind from behind you. By 9:30 the fog has thinned, that wind is gone, and it stays smooth until 11.
+- **Morning:** you start at the set-up area, looking over the cliff. On most days the valley is full of fog and a light wind comes from behind you; on others it is calm, or there is a slight headwind and no fog. By 10 all that is as good as gone, and it stays smooth until 11.
 - **Midday:** weak, rough thermals start at 11. The first small clouds form shortly after, toward Sand Mountain and then over the valley, and reach Lookout at about 1 PM. At 2 PM you have today's thermals at full strength.
 - **Afternoon:** cloud base climbs from 4,000 ft above the landing field at 1 PM to almost 7,000 ft at 5 PM. Wind and the landing field are at their roughest from 2 to 4 PM, and most of the lift is gone by 5.
 - **Evening:** after 6 the ridge gives up its heat, with smooth, light lift along its whole length while the sun goes down over Sand Mountain.
@@ -132,7 +132,7 @@ The valley's fog burns off where it lies. On Lookout it hangs on: it stays longe
 | Hollows, 400 to 1,000 ft up | 9:10 to 9:25, the deepest after 10 |
 | The strip under the cliffs, 1,000 to 1,200 ft up | 9:05 on the spurs, 9:55 in the hollows, some of it after 10:30 |
 
-**How foggy a day is** (Build 536): the tables here are a day with all the fog there can be. The pick FOG offers that (Thick), Light, None, and By chance: 7 days in 10 have fog, each its own amount (`FOG` in src/modes/full-day.js), and the day keeps it. Less fog is thinner, shallower and gone sooner, and leaves more of the valley clear (`LEAST` in valley-fog.js). Competitions have no fog, as the owner asked.
+**How foggy a day is** (Build 536): the tables here are a day with all the fog there can be. The pick FOG offers that (Thick), Light, None, and By chance: 7 days in 10 have fog, each its own amount, which goes with the kind of morning (`MORNINGS` in src/modes/full-day.js), and the day keeps it. Less fog is thinner, shallower and gone sooner, and leaves more of the valley clear (`LEAST` in valley-fog.js). Competitions have no fog, as the owner asked.
 
 **Why it differs from the valley's fog:**
 
@@ -165,6 +165,8 @@ Not found: a webcam series, or a pilot's report with times, of fog on this slope
 - Fog that clings to the west slope (`CLING`), the owner's wish of the same day: banks among the trees above the sea, thickest and longest where the sun comes last, under the cliffs and in the hollows. The layer is thinner than the map's dots are far apart, so it isn't walked through like the sea: each dot of ground and tree gets the fog that lies over it. On Ultra and Max it is walked through up to half a mile off (Build 534), so the trees below launch stand in it one behind the other. The torn shreds of a midday flight are not drawn in a Full day.
 - Fog in front of launch. In a midday flight the game keeps low cloud 1,400 ft away from the air in front of launch and from the landing field, which is right where you look from the set-up area. In a Full day the fog that clings to the slope comes right up to the foot of the cliff. Launch itself stays above it.
 
+**The pilot's glory on the fog** (the owner's wish, Build 539, `src/render/fog-glory.js`): your glider's shadow on the white sea with rainbow rings round it, opposite the sun, which is out over the valley and down. It shows from about 8:15, when the sun over Lookout reaches the fog in front of you, until the fog there is gone. The sun is low then, so your shadow falls far out: at launch height about 3,000 ft at 8:30. That is why it shows from farther off on fog than on a cloud, all of it within 2,600 ft and none beyond 4,900. How it works and what it is in life: docs/CLOUDS.md.
+
 Flying and landing in it: from inside you see about 300 ft at sunrise and twice as far at 10. It has no lift, no bumps and no effect on the wind; the calm air it needs is what the wind of that hour already is.
 
 ## Wind and roughness
@@ -179,10 +181,42 @@ Flying and landing in it: from inside you see about 300 ft at sunrise and twice 
 | High | 4 mph | 11 mph | 8 mph | 7 mph | 4 mph |
 | Very strong | 7 mph | 18 mph | 13 mph | 11 mph | 6 mph |
 
-- **The night wind** is the same on every pick: 3 to 4 mph from behind launch at 7 AM, gone by 9:30. None keeps it too, and is calm for the rest of the day.
+- **The night wind** is the same on every pick: on a morning that has it, 2 to 6 mph from behind launch at 7 AM, half of that at 8:30, gone by 10. None keeps it too, and is calm for the rest of the day. The tables here show an average one, 3.5 mph. It comes in puffs, up to 30% more or less than its average, with a lull about every half minute.
 - **Fog** fills the valley on every pick at sunrise, thicker and longer the less wind the day has, because wind mixes fog away. The owner asked for the landing field to stay hidden from launch until at least 8, usually 9: it shows from 9:35 on None, 9:25 on Weak, 9:10 on Medium, 8:40 on High and 8:10 on Very strong.
 - **Direction** after the night wind is what the game has now, days with a cross wind included.
 - **The landing field** gets more of the wind in the afternoon than it does today. The park's page suggests about two thirds of the wind at launch, and the plan starts at 60%.
+
+### The kinds of mornings
+
+Set by the owner on 2026-12-26 (Build 539, `MORNINGS` in src/modes/full-day.js): half of all mornings have the wind from behind, 3 in 10 are calm, 2 in 10 have a light headwind, and that goes with the fog. A day keeps its morning, whatever happens in it.
+
+| Morning | How often | Wind at launch at 7 AM | With fog | How much fog, of the most there can be |
+| --- | --- | --- | --- | --- |
+| Night wind | 50% | 2 to 6 mph from behind | 85% of them | 40 to 100% |
+| Calm | 30% | none | 75% of them | 20 to 100% |
+| Headwind | 20% | 2 to 5 mph up the hill | 25% of them | 20 to 50% |
+
+Together that keeps fog at 7 mornings in 10. The reason is the same in life: a clear, still night lets cold air run down the slopes into the valley, where fog forms in it, and a breeze stirs both away. The headwind lies on the slope only, like the night wind, and fades by 10 while the day's own wind comes up. With a picked FOG the mornings that go with it come up more often: with Thick or Light about 6 in 10 have the night wind and 7 in 100 a headwind, with None half have a headwind.
+
+### Launching with the wind from behind
+
+The owner, 2026-12-26: "A 6 mph tail is virtually unlaunchable. A 2 is risky especially on heavier (higher performant) gliders." (`src/sim/tail-launch.js`, Build 539.)
+
+The wing flies on the air that meets it from the front. Each glider can make up for a little wind from behind on a clean run: the Falcon for 1.6 mph, the Sport for 1.4, the RX for 0.9, by their weight. A nose held high or a low wing on the run takes away from that. What is still missing at the end of the ramp decides how it goes: the wing leaves slower and stalled, one side of it drops, and the glider falls until it has its speed back. Below are 130 ft of cliff and then trees. A little too little costs up to 35 ft and a fright. Much too little ends in the treetops, which counts as a blown launch and costs the hour that every flight does.
+
+Launches that fly away, of an autopilot that starts at any moment, and in brackets of one that waits for a lull:
+
+| Wind from behind, on average | Falcon 4 | Sport 3 | Litespeed RX |
+| --- | --- | --- | --- |
+| 1 mph | 100% | 100% | 100% |
+| 2 mph | 94% (100%) | 75% (100%) | 53% (100%) |
+| 3 mph | 13% (59%) | 13% (88%) | 3% (3%) |
+| 4 mph | 0% | 0 to 8% | 0% |
+| 6 mph | 0% | 0% | 0% |
+
+The line on the ramp says LIGHT FROM BEHIND, OK, or FROM BEHIND, RISKY, or DON'T LAUNCH, for the wind of the moment and the glider you fly. Waiting is the cure: the night wind is down to half by 8:30.
+
+### How rough it is
 
 The game needs two separate settings for roughness, because the owner describes two things that peak at different times:
 
@@ -228,7 +262,7 @@ Full day begins at 6:40 AM at the set-up area, not on the ramp: 20 minutes befor
 
 In the air the clock runs in real time. The game's own 2x to 10x speed moves the day along with it. Thermals, gusts and clouds live at their normal pace all day, on the ground too. Only the slow change through the day is sped up while you wait.
 
-Early in the morning you may launch, but the wind is from behind. The launch line then says so and tells you to wait. A launch works all the same, but you leave with less air over the wing and sink along the face. The last launch is at sunset. A flight that is still up then may fly on to its landing, and that ends the day.
+Early in the morning you may launch, but often the wind is from behind, and then it is a risk ("Launching with the wind from behind"). The last launch is at sunset. A flight that is still up then may fly on to its landing, and that ends the day.
 
 ## What stays the same
 

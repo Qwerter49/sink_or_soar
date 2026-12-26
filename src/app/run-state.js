@@ -83,6 +83,8 @@ function resetPilot() {
   S.stallT = 0;
   S.pose = 0;
   S.stalled = false;
+  S.stallWait = 0; // s a stall lasts at least, when it isn't the usual one (src/sim/tail-launch.js)
+  S.missing = 0; // m/s of air that the wing missed at the end of the ramp (the same)
   S.spin = 0;
   S.spinRec = 0;
   S.spinAcc = 0;

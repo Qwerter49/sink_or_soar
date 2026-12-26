@@ -1,6 +1,6 @@
 /* The morning fog of a Full day at Lookout (src/render/valley-fog.js) comes and goes as the plan says (docs/FULL-DAY.md, "How the fog leaves the
-   mountain"), a day can have less of it or none (modes/full-day.js), and no
-   other flight has any.
+   mountain"), a day can have less of it or none, together with the kind of morning it is (modes/full-day.js), the pilot's glory shows on it
+   (render/fog-glory.js), and no other flight has any.
    Run: node tests/day-fog.cjs
    Uses: page.cjs, three (npm install). How it looks: tests/playtest/full-day.cjs. */
 'use strict';
@@ -101,7 +101,12 @@ const PICKS = ['None', 'Weak', 'Medium', 'High', 'Very strong'];
   );
   // 3. How foggy the day is: by chance 7 in 10, each its own amount; less fog is thinner and gone sooner
   const lot = P.run('SW.day.foggy') === 1,
-    days = P.run('Array.from({ length: 4000 }, () => SW.fullDay.FOG.chance())'),
+    mornings = pick => P.run(`Array.from({ length: 8000 }, () => SW.fullDay.rollMorning('${pick}'))`),
+    share = (list, is) => list.filter(is).length / list.length,
+    about = (value, want) => Math.abs(value - want) < 0.03,
+    kind = name => m => m.kind === name;
+  const all = mornings('chance'),
+    days = all.map(m => m.foggy),
     foggy = days.filter(f => f > 0);
   check('Thick has all of it', lot);
   check('by chance 7 days in 10 have fog', Math.abs(foggy.length / days.length - 0.7) < 0.04);
@@ -116,7 +121,40 @@ const PICKS = ['None', 'Weak', 'Medium', 'High', 'Very strong'];
   check('less of it is gone sooner', less[0.35].late.valley < 0.3 * less[0.7].late.valley && less[0.7].late.valley < less[1].late.valley);
   check('with None there is none', less[0].early.thick === 0);
 
-  // 4. None in any other flight, nor later in the day
+  // The kinds of mornings, and that they go with the fog
+  check('half the mornings have the wind from behind, 3 in 10 are calm, 2 in 10 have a headwind', about(share(all, kind('downhill')), 0.5) && about(share(all, kind('calm')), 0.3) && about(share(all, kind('headwind')), 0.2)); // prettier-ignore
+  const mph = all.map(m => [m.kind, m.fromBehind / 0.44704]);
+  check(
+    'the wind from behind is 2 to 6 mph, the headwind 2 to 5',
+    mph.every(([k, v]) => (k === 'calm' ? v === 0 : k === 'downhill' ? v >= 2 && v <= 6 : v <= -2 && v >= -5))
+  );
+  const clear = all.filter(m => !m.foggy),
+    white = all.filter(m => m.foggy);
+  check('a headwind is rare on a foggy morning and common on a clear one', share(white, kind('headwind')) < 0.1 && share(clear, kind('headwind')) > 0.4); // prettier-ignore
+  check(
+    'a picked fog gets the mornings that go with it',
+    share(mornings('thick'), kind('downhill')) > 0.55 && about(share(mornings('none'), kind('headwind')), 0.5)
+  );
+  check('...and always its own amount', mornings('light').every(m => m.foggy === 0.35) && mornings('none').every(m => m.foggy === 0)); // prettier-ignore
+
+  // 4. The pilot's glory on it: opposite the sun once that shines on the fog, not in the mountain's shadow, not from far off, not without fog
+  const glory = (hour, x, y, z) => {
+    at(hour);
+    return P.run(`(() => { const r = SW.fogGlory.reach({ x: ${x}, y: ${y}, z: ${z} }, E.SUN_DIR); return { m: r.m, much: r.much }; })()`);
+  };
+  const [good, dawn, high, late] = [
+    glory(8.75, 0, 640, -900),
+    glory(7.4, 0, 640, -900),
+    glory(8.5, 0, 1500, -900),
+    glory(10.9, 0, 640, -900)
+  ];
+  check(`8:45 AM, over the valley at launch height: a glory on the fog ${Math.round(good.m)} m off`, good.much > 0.8 && good.m > 300 && good.m < 1200); // prettier-ignore
+  check(
+    'none before the sun gets there, none from 3,000 ft over launch, none when the fog is gone',
+    !dawn.much && !high.much && !late.much
+  );
+
+  // 5. No fog in any other flight, nor later in the day
   check('none at 1 PM and at 7:30 PM', at(13).thick === 0 && at(19.5).thick === 0);
   at(8);
   P.run('SW.day.stop(); SW.dayLight.frame()');

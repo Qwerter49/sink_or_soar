@@ -69,16 +69,22 @@ check(`7:30 AM: "${says(7.5)[0]}"`, says(7.5)[0].startsWith('FROM BEHIND') && !s
 check(`9:05 AM: "${says(9.08)[0]}"`, says(9.08)[0] === 'CALM');
 check(`6 PM: "${says(18)[0]}"`, says(18)[1]);
 
-// 4. Launching anyway, with the wind from behind, works and costs height
-const launch = hour =>
-  H.run(`setHour(0, ${hour}); SW.dayWind.stepUp(0); resetPilot(); state = 'ready'; wind.t = 0; for (let i = 0; i < 30; i++) flyStep(1 / 60, 0); startLaunch();
-    var top = S.pos.y; for (let t = 0; t < 12 && (state === 'launch' || state === 'flying'); t += 1 / 60) {
-      input.pitch = state === 'launch' ? 0.28 + S.lA * 0.05 : 0; input.roll = state === 'launch' ? -S.lB * 0.12 : 0; flyStep(1 / 60, 0); }
-    [state, top - S.pos.y]`);
-const [calm, behind] = [launch(10), launch(7)];
+// 4. A morning with a light headwind instead, and a calm one (which kind it is: modes/full-day.js; launching in it: tail-launch.cjs)
+const morning = (mph, hour) => {
+  H.run(`SW.day.fromBehind = ${mph} * MPH`);
+  const a = air(0, hour);
+  H.run('SW.day.fromBehind = 3.5 * MPH');
+  return +mph && a.head / 0.44704;
+};
 check(
-  `a launch at 7 AM: ${behind[0]}, ${behind[1].toFixed(0)} m lower after 12 s (${calm[1].toFixed(0)} m at 10 AM)`,
-  behind[0] === 'flying' && behind[1] > calm[1] + 1
+  `a headwind morning of 4 mph: ${morning(-4, 7).toFixed(1)} mph up the hill at 7, gone by 10`,
+  near(morning(-4, 7), 4, 0.1) && Math.abs(morning(-4, 10)) < 0.01
+);
+check('a calm morning is calm', Math.abs(morning(0, 7)) < 0.01);
+const puffs = H.run(`(() => { setHour(0, 7); const v = []; for (let t = 0; t < 300; t += 0.5) { wind.t = t; launchWindIn(0, {}); updateLaunchWind(0); v.push(-LW.head / MPH); } return [Math.min(...v), Math.max(...v)]; })()`); // prettier-ignore
+check(
+  `the wind from behind comes in puffs: ${puffs.map(v => v.toFixed(1)).join(' to ')} mph`,
+  puffs[0] < 0.8 * 3.5 && puffs[1] > 1.2 * 3.5
 );
 
 // 5. A midday flight
