@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 513, waiting on the owner's flight and word:
+Build 515, waiting on the owner's flight and word:
+
+- The separate graphics settings (docs/PERFORMANCE.md, "The separate graphics settings").
+
+To try before it ships, on a phone and a computer: each setting from the pause menu; the frame rate with a limit and with each resolution; brightness on the phone; a controller through the page; a slow computer with one setting picked by hand.
+
+Build 513, waiting on the same:
 
 - The wind gradient, ground effect and round-out on landing (CHANGELOG.md).
 
@@ -97,7 +103,7 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the
 
 ## Check before shipping
 
-- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run own-body`, `npm run follow-cam`, `npm run pilot-pose`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
+- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run graphics`, `npm run own-body`, `npm run follow-cam`, `npm run pilot-pose`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 

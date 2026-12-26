@@ -285,8 +285,8 @@ void main() {
   }
   // sunbeams: the haze under a cloud gets no sun and sends none on
   float dark = 0.0;
-  for (int i = 0; i < 6; i++) { float s = (float(i) + noise) / 6.0; dark += swShade(uCam + d * far * s * s) * (2.0 * s); }
-  col -= T * swScatter(swTau(d, far), d) * min(dark / 6.0, 1.0) * BEAMS;
+  if (uBeams > 0.0) for (int i = 0; i < 6; i++) { float s = (float(i) + noise) / 6.0; dark += swShade(uCam + d * far * s * s) * (2.0 * s); }
+  col -= T * swScatter(swTau(d, far), d) * min(dark / 6.0, 1.0) * uBeams;
   oLight = vec4(col, T); oMeta = vec4(at, T30, log2(dist + 1.0), 0.0);
 }`;
   // The build-up. gl_FragCoord: a pixel of the full picture.
@@ -371,14 +371,12 @@ void main() {
   function materials(D) {
     if (M) return;
     vol = vol || makeNoise();
-    const { U, uFree, BEAMS, CELL } = X.clouds,
+    const { U, uFree, CELL } = X.clouds,
       lowOn = { value: 0 },
       shared = { ...D, uCamM: X.SHARED.uCamM, uJit, uSize };
     M = { lowOn };
     M.walk = X.pass(
-      WALK.replace(/BEAMS/g, f(BEAMS))
-        .replace(/CELL/g, f(CELL))
-        .replace('uniform vec2 uSize;', 'uniform vec2 uSize; uniform float tLowOn;'),
+      WALK.replace(/CELL/g, f(CELL)).replace('uniform vec2 uSize;', 'uniform vec2 uSize; uniform float tLowOn; uniform float uBeams;'),
       {
         ...shared,
         ...U,

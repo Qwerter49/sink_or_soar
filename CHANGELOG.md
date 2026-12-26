@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 515 (SOS-200): the graphics can be set one by one, in SETTINGS > GRAPHICS SETTINGS and under GRAPHICS in the pause menu. Left alone, the game looks and flies as before (docs/PERFORMANCE.md).
+  - The graphics level fills these in, and each can be changed by itself: resolution, shadows, tree distance, ambient occlusion, glow, sunbeams, anti-aliasing and dark corners (with the film grain). The page says which ones are yours, and BACK TO (the level) puts them back. Picking a level does too.
+  - The same on every level: frame rate (no limit, 30, 60 or 120), brightness (60 to 140%) and field of view (40 to 80 degrees).
+  - The page lists only what the graphics in use have. Phones: no 150% resolution, no high shadows, and of the effects anti-aliasing and dark corners.
+  - The game still lowers the graphics level by itself when it runs slowly, but not while you have set one of the level's settings by hand. Then it tells you once, and the page says what helps.
+  - The frame rate limit skips pictures, not steps of the flight: the same input flies the same line. New test: `npm run graphics`.
 - DEV Build 514 (SOS-201): the clock of the full summer day at Lookout, step 1 of ten (docs/FULL-DAY.md, the plan). Nothing in the game changes yet.
   - `src/sim/day.js` turns the time of day into the numbers of the plan: sun, fog, cloud base, wind, thermals and the evening glass-off, from sunrise at 7 AM to sunset at 8 PM. Every flight still gets midday, with the numbers it always had.
   - DEV > TIME OF DAY: a slider that shows those numbers for any time.

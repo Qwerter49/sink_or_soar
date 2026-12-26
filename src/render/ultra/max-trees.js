@@ -634,23 +634,23 @@ float swShade2() {
       c = mix(c, vec3(0.05, 0.07, 0.025), (1.0 - smoothstep(0.1, 1.4, vFoot + b.a)) * 0.65); // moss at the foot
       diffuseColor.rgb = c * (0.45 + 0.75 * h); diffuseColor.a = vFade; if (vFade < 0.12) discard;
     } }`;
-  const uniforms = (reach, near) => ({
+  const uniforms = (within, near) => ({
     tLeaf: X.maxSlot('leaves'),
     tLeafN: X.maxSlot('leavesN'),
     tBark: X.maxSlot('bark'),
     tBarkN: X.maxSlot('barkN'),
     uTime: X.SHARED.uTime,
     uCamP: cam,
-    uReach: { value: reach },
+    uReach: within,
     uNear: { value: near }
   });
-  // reach: as in forest.js; near: whole trees > 0, those in patches < 0, bushes 0
-  function material(reach, near) {
+  // within: { value: m }, as in forest.js; near: whole trees > 0, those in patches < 0, bushes 0
+  function material(within, near) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     m.alphaToCoverage = true;
     m.extensions = { derivatives: true };
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, uniforms(reach, near));
+      Object.assign(sh.uniforms, uniforms(within, near));
       sh.vertexShader =
         VERT +
         sh.vertexShader
@@ -673,10 +673,10 @@ float swShade2() {
     X.own(m, 'sw-maxleaf1');
     return X.cornerAir(SW.cloudShade.add(m));
   }
-  function shadowMaterial(reach, solid) {
+  function shadowMaterial(within, solid) {
     const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, uniforms(reach, 0));
+      Object.assign(sh.uniforms, uniforms(within, 0));
       sh.vertexShader =
         VERT + sh.vertexShader.replace('#include <begin_vertex>', MOVE.replace('vAux = aux;', 'vAux = aux; vCrown = vec3(0.0);'));
       X.quickDepth(sh);
@@ -713,8 +713,8 @@ float swShade2() {
       const c = { leafy: shade(T, cells(i)), solid: lumps(T) };
       for (const g of forms.kinds[i].concat(forms.woods[i])) casts.set(g, c);
     });
-    const both = reach => ({ leaf: material(reach, -NEAR), shadow: shadowMaterial(reach), solid: shadowMaterial(reach, true) });
-    forms.look = reach => ({ woods: both(reach), single: both(0) });
+    const both = within => ({ leaf: material(within, -NEAR), shadow: shadowMaterial(within), solid: shadowMaterial(within, true) });
+    forms.look = within => ({ woods: both(within), single: both({ value: 0 }) });
     return forms;
   }
 
@@ -817,7 +817,7 @@ float swShade2() {
     Object.assign(cam.value, { x, y, z });
     if (!forms) return;
     if (!whole) {
-      const mat = material(0, NEAR);
+      const mat = material({ value: 0 }, NEAR);
       group = new THREE.Group();
       whole = forms.whole.map(g => {
         const im = new THREE.InstancedMesh(g, mat, MOST);

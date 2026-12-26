@@ -1,7 +1,7 @@
 /* Chase camera, look-around, FOV, shake, streak and sun updates.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js, render/gforce.js, util/util.js,
-     render/glider-model.js, render/own-body.js, render/vario.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
+   Uses: render/gfx-options.js, config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js,
+     render/gforce.js, util/util.js, render/glider-model.js, render/own-body.js, render/vario.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
      THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, input/devices.js, audio/audio.js, app/run-state.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      dev/dev-screen.js, modes/spectate.js, render/crash-fx.js, modes/highlights.js, app/main-loop.js.
@@ -82,6 +82,10 @@ const snapCamera = () => {
   camTrack.set(S.heading.x, 0, S.heading.z).normalize();
   chaseSnap = true;
 };
+// A view's own field of view (deg) with the player's FIELD OF VIEW added (render/gfx-options.js): for the views from your glider and from another
+// pilot's (modes/spectate.js). The reel, the crash and the analysis keep their own framing.
+const WIDEST = 115; // deg: more would bend the edges of the picture out of shape
+const widened = fov => Math.min(WIDEST, fov + SW.gfxOptions.get('fov'));
 // Ease the camera's field of view toward fov (deg); at once with snap.
 function easeFov(fov, dt, snap) {
   if (Math.abs(camera.fov - fov) <= 0.05) return;
@@ -266,7 +270,7 @@ function updateCamera(dt) {
   look.lerp(_mid, looking); // while looking around the glider is the centre of the view
   camera.lookAt(look);
   const fov = lerp(clamp(60 + (feelV() - 17) * 0.65, 58, 92), 64, kk); // steady FOV in wingovers: no zoom pumping
-  easeFov(fov, dt, chaseSnap);
+  easeFov(widened(fov), dt, chaseSnap);
   chaseSnap = false;
 }
 /* yaw > 0 looks right, pit > 0 looks up. Look-around targets (camLook.yaw/pit, about -1..1, from the mouse or a second finger) become smooth
@@ -342,7 +346,7 @@ function helmetView(dt) {
   camera.quaternion.copy(helmetQ);
   const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (g-force: the view narrows under load, widens when light)
   SW.vario.unzoom();
-  easeFov(hf, dt);
+  easeFov(widened(hf), dt);
   glider.updateMatrixWorld(true);
   SW.vario.look(dt, eyesTo); // a trigger, Q or E: the head turns to the instrument on the bar (render/vario.js)
   eyesTo();

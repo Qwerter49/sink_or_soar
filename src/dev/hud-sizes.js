@@ -128,6 +128,30 @@ const SCENES = {
       .map(name => `<label class="toggle"><input type="checkbox" checked> ${name}</label>`)
       .join('');
   },
+  gfxset: p => {
+    race(p);
+    p.show('gfxSet', 'btnGfxLevel');
+    p.put('gfxNow', 'PHONE GRAPHICS with your changes: resolution, tree distance, dark corners.').put(
+      'btnGfxLevel',
+      'BACK TO PHONE GRAPHICS'
+    );
+    // The lines and switches as a phone shows them: OPTIONS in src/render/gfx-options.js, drawn by src/ui/graphics-settings.js.
+    const line = (name, inside) => `<div class="pick"><span>${name}</span><div class="row">${inside}</div></div>`,
+      choice = words => words.map((w, i) => `<button class="opt" role="radio" aria-checked="${!i}">${w}</button>`).join(''),
+      word = w => `<span class="opt-t">${w}</span>`,
+      number = v => `<button class="opt opt-t">\u2212</button><output class="gfxValue">${v}</output><button class="opt opt-t">+</button>`;
+    p.q('#gfxRows').innerHTML =
+      line('RESOLUTION', choice([word('Auto') + '<span class="opt-s">67%</span>', word('50%'), word('75%'), word('100%')])) +
+      line('SHADOWS', choice(['Off', 'Low', 'Medium'].map(word))) +
+      line('TREE DISTANCE', choice(['Near', 'Normal', 'Far'].map(word))) +
+      line('FRAME RATE', choice(['No limit', '30', '60', '120'].map(word))) +
+      line('BRIGHTNESS', number('100%')) +
+      line('FIELD OF VIEW', number('60\u00b0'));
+    p.q('#gfxEffects').innerHTML = ['Anti-aliasing', 'Dark corners']
+      .map(name => `<label class="toggle"><input type="checkbox" checked><span>${name}</span></label>`)
+      .join('');
+    p.show('btnGfxReload').put('gfxNote', 'Anti-aliasing changes when the game loads again, which ends this flight.');
+  },
   watch: p => {
     race(p);
     p.show('btnWatch').put('btnWatch', 'BACK');
@@ -225,7 +249,7 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
       .filter(([, el]) => visible(el))
       .map(([name, el]) => [name, drawn(doc, el)])
       .filter(([, r]) => r.width > 0); // (no message just now: nothing to measure)
-  const menuUp = ['#pauseMenu', '#hudSet', '#result', '#anal'].map(s => doc.querySelector(s)).find(visible);
+  const menuUp = ['#pauseMenu', '#hudSet', '#gfxSet', '#result', '#anal'].map(s => doc.querySelector(s)).find(visible);
   if (!menuUp)
     boxes.forEach(([name, a], i) => {
       if (a.left < left - 1 || a.top < top - 1 || a.right > w - right + 1 || a.bottom > h - bottom + 1)

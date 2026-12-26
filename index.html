@@ -151,12 +151,13 @@
         <button id="btnPadSetup" type="button">SET UP BUTTONS</button>
         <label class="toggle"><input type="checkbox" id="optPadTwin"> Twin stick (both sticks are your two hands on the bar)</label></div></div>
       <div class="pick"><span>GRAPHICS</span><div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap:8px"></div></div>
+      <p class="fine" id="gfxMix" hidden></p>
       <div class="pick"><span>CLOUDS</span><div class="row" id="cloudLookPick" role="radiogroup" aria-label="Clouds near you" style="gap:8px"></div></div>
       <div class="pick"><span>LOW CLOUD</span><div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap:8px"></div></div>
       <div class="pick"><span>VARIO</span><div class="row varioPick"></div></div>
       <div class="pick"><span>CONTROLS</span><div class="row" id="ctlModes" role="radiogroup" aria-label="Flight controls" style="gap:8px"></div></div>
       <div class="pick"><span>SAIL</span><div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap:8px"></div></div>
-      <div class="row"><button class="btn ghost" id="btnHudMenu">HUD SETTINGS</button><button class="btn ghost devOnly" id="btnDev">DEV</button></div>
+      <div class="row"><button class="btn ghost" id="btnGfxMenu">GRAPHICS SETTINGS</button><button class="btn ghost" id="btnHudMenu">HUD SETTINGS</button><button class="btn ghost devOnly" id="btnDev">DEV</button></div>
     </section>
 
     <div class="stepbar" id="stepBar">
@@ -184,6 +185,7 @@
       <button class="btn ghost" id="btnRestart">RESTART</button>
       <button class="btn ghost" id="btnQuit">MENU</button>
       <button class="btn ghost" id="btnHud">HUD SETTINGS</button>
+      <button class="btn ghost" id="btnGfx">GRAPHICS</button>
       <button class="btn ghost" id="btnHowPause">HOW TO FLY</button>
       <button class="btn ghost devOnly" id="btnDevPause">DEV</button>
     </div>
@@ -233,6 +235,19 @@
     <div class="row hudOpts" id="hudOpts"></div>
     <div class="pick"><span>ON THE BAR</span><div class="row varioPick"></div></div>
     <div class="row"><button class="btn" id="btnHudBack">BACK</button></div>
+  </div>
+</div>
+
+<!-- The graphics settings one by one, from SETTINGS and from the pause menu (src/ui/graphics-settings.js fills it from src/render/gfx-options.js). -->
+<div class="overlay" id="gfxSet" hidden>
+  <div class="card">
+    <span class="eyebrow">GRAPHICS SETTINGS</span>
+    <h2>The picture</h2>
+    <div class="gfxNow"><p class="fine" id="gfxNow" aria-live="polite"></p><button class="opt opt-t" id="btnGfxLevel" hidden></button></div>
+    <div class="gfxRows" id="gfxRows"></div>
+    <div class="gfxEffects" id="gfxEffects"></div>
+    <div class="gfxNow" id="gfxNotes"><p class="fine" id="gfxNote"></p><button class="opt opt-t" id="btnGfxReload" hidden>RELOAD NOW</button></div>
+    <div class="row"><button class="btn" id="btnGfxBack">BACK</button></div>
   </div>
 </div>
 
@@ -360,6 +375,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/render/cloud-shade.js"></script>
 <script src="src/render/glory.js"></script>
 <script src="src/world/terrain-tiles.js"></script>
+<script src="src/render/gfx-options.js"></script>
 <script src="src/world/engine-world.js"></script>
 <script src="src/world/ridge-lift.js"></script>
 <script src="src/world/canopy.js"></script>

@@ -1,6 +1,6 @@
 /* Menus: world/mode/glider/wind/colour pickers, pause menu, result screen.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, util/util.js, app/run-state.js, render/gfx.js, ui/settings.js, ui/hud.js, modes/xc.js, modes/comp.js,
+   Uses: app/shared.js, util/util.js, app/run-state.js, render/gfx.js, render/gfx-options.js, ui/settings.js, ui/hud.js, modes/xc.js, modes/comp.js,
      render/glider-model.js, sim/wind.js, config/gliders.js, sim/free-score.js,
      world/world-files.js, ui/loading-screen.js, app/still-menu.js, modes/rivals.js,
      sim/flight-state.js, sim/scoring.js, modes/freestyle.js, ui/analysis.js, modes/highlights.js, input/devices.js, audio/audio.js.
@@ -133,7 +133,10 @@ radioGroup(
 /* Steps the graphics down when this computer is too slow for them, going by the first seconds of flying, measured 6 s at a time.
    Max and Ultra first lower their own resolution (render/ultra/post.js), so they get three goes: Max steps down to Ultra, and Ultra to High,
    at once under 24 frames a second, or when the third 6 s are still under 42. High steps down to Low when its first 6 s are under 28. A level
-   that passes is kept. */
+   that passes is kept.
+   With a FRAME RATE limit the numbers are at most 85% of the limit, since no more pictures than that are asked for.
+   A player who picked any of the level's settings by hand (render/gfx-options.js) is in charge: the level stays, and the game only says, once, that it is
+   slow and where to change that. */
 const STEP_DOWN = { max: 'ultra', ultra: 'high', high: 'low' };
 let fpsT = 0,
   fpsN = 0,
@@ -148,7 +151,13 @@ function autoQuality(dt) {
     ultra = quality === 'ultra' || quality === 'max',
     last = !ultra || ++fpsGoes === 3;
   fpsT = fpsN = 0;
-  if (fps < (ultra ? (last ? 42 : 24) : 28)) {
+  const least = ultra ? (last ? 42 : 24) : 28,
+    limit = SW.gfxOptions.get('fps');
+  if (fps < (limit ? Math.min(least, 0.85 * limit) : least)) {
+    if (SW.gfxOptions.byHand().length) {
+      autoDone = SW.gfxOptions.slow = true; // (the GRAPHICS SETTINGS page says what helps)
+      return showFlash('RUNNING SLOWLY: SEE GRAPHICS IN THE PAUSE MENU', false);
+    }
     const to = STEP_DOWN[quality];
     fpsGoes = 0;
     setQuality(to);

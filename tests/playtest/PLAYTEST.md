@@ -35,6 +35,7 @@ Then **open the pictures and look at them**. A run without errors only says that
   - `views.cjs`: the views of `gfx-rig.js` on any graphics level, as pictures and, with `--time`, in milliseconds.
 - `clouds.cjs`: the clouds from launch, over the valley, at cloud base and in a cloud, on the PC or the phone graphics, with how much they cost to draw beside the old look (docs/CLOUDS.md).
 - `glory.cjs`: the pilot's glory from 7,500 ft over launch and from close over a cloud, in the chase and the helmet cam, on any graphics level (docs/CLOUDS.md).
+- `graphics.cjs`: the separate graphics settings, one changed at a time from the pause menu, on the ramp or in the air, on any graphics level (docs/PERFORMANCE.md).
 - `vario.cjs`: the instrument on the bar in a climb and on a task, the look at it at each quarter of the trigger, and the VG rope loose and pulled, on any graphics level (docs/VARIO.md).
 - `pilot.cjs`: the pilot from the ramp to the ground as sheets of small pictures: waiting, the run, push off, hanging, prone, upright, the flare and standing, from the side, the front, close by for the arms and elbows, the chase cam and the helmet cam (ahead and down), on any glider, wind, site and graphics level (docs/PILOT-POSE.md).
 - `arms.cjs`: the prone helmet cam, with the bar at trim, pulled in, pushed out hard and the weight to each side, looking ahead, down, to the sides and at the vario, on any graphics level. With `side` as the last word, the same moments from outside, the eye marked in red and the edges of the view in yellow.

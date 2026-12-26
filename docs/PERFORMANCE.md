@@ -18,7 +18,29 @@ Pass: average 30 or more throughout; 1% low 20 or more.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | | | | | | | | |
 
-Note: the game steps its own graphics down (`autoQuality`, src/ui/menus.js). Ultra goes to High when a flight's first 6 s run under 24 fps, or its third 6 s under 42; High goes to Low when 6 s run under 28. Record the graphics the meter run ended on.
+Note: the game steps its own graphics down (`autoQuality`, src/ui/menus.js). Ultra goes to High when a flight's first 6 s run under 24 fps, or its third 6 s under 42; High goes to Low when 6 s run under 28. Record the graphics the meter run ended on, and set everything in GRAPHICS SETTINGS back to the level first.
+
+## The separate graphics settings
+
+SETTINGS > GRAPHICS SETTINGS, or GRAPHICS in the pause menu. The level fills in the settings of the first table; one picked by hand stays as it is while the others follow the level, until another level or BACK TO (the level) is picked. The settings of the second table are the player's own on every level. The list is `OPTIONS` in src/render/gfx-options.js.
+
+| Of the level | Choices | What it does | What it costs |
+| --- | --- | --- | --- |
+| Resolution | Auto, 50, 75, 100%, on computers 150% | The pixels drawn, of those the screen has. Auto is the level's own; on Ultra and Max it goes down by itself when the graphics card is late | The most of all: 50% is a quarter of the pixels |
+| Shadows | Off, Low, Medium, on computers High | The size of the shadow picture: 1024, 2048 or 4096. Off leaves the soft shadow under the glider. The phone graphics and Low have Low, High has Medium, Ultra and Max have High | Everything near is drawn once more for it, so Off helps the processor too |
+| Tree distance | Near, Normal, Far | How far trees are drawn, and drawn in detail: half, as the level has it, or 1.6 times. On Ultra and Max 320, 640 or 1,024 m of single trees | More with every step, most on Ultra and Max |
+| Ambient occlusion, Sunbeams | on, off (Ultra, Max) | Shade in corners and under things; light shafts under the clouds | Some, on the graphics card |
+| Glow | on, off (Ultra, Max, High + Effects) | Light spreading round the sun and bright cloud | Little |
+| Anti-aliasing | on, off (not on Max, which can't do without) | Smooth edges. Below Ultra the browser fixes it when the game loads, so the page says so and has RELOAD NOW | Some, most on phones |
+| Dark corners (and film grain on Ultra and Max) | on, off | The finish of the picture | Next to nothing |
+
+| Of the player | Choices | What it does |
+| --- | --- | --- |
+| Frame rate | No limit, 30, 60, 120 | The most pictures a second (`pictureDue`, src/app/main-loop.js). The flight is worked out at every tick of the screen as before, so the limit changes nothing about the flying |
+| Brightness | 60 to 140% | Ultra and Max: the exposure. Below them: the page's own filter over the picture |
+| Field of view | 40 to 80 degrees, 60 as built | Added to what each camera has; the widening with speed stays |
+
+**With the game's own steps down:** while one of the first table is picked by hand, the game leaves the level alone. When a flight runs slowly it says so once and the page says what helps most. With only the player's own settings changed it steps down as above; with a frame rate limit, it counts as slow only what is under 85% of the limit too.
 
 ## Ultra graphics on a computer (DEV Build 488)
 

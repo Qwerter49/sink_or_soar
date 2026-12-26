@@ -433,11 +433,12 @@
   }
 }
 
-/* ---------- Pause, HUD SETTINGS, results, analysis and the highlight reel ---------- */
+/* ---------- Pause, HUD and GRAPHICS SETTINGS, results, analysis and the highlight reel ---------- */
 @media (max-width: 620px), (max-height: 440px) {
   #pauseMenu,
   #result,
-  #hudSet {
+  #hudSet,
+  #gfxSet {
     --pad: 12px; /* from the screen's sides to the card */
     padding: calc(10px + var(--sat)) calc(var(--pad) + var(--sar)) calc(10px + var(--sab)) calc(var(--pad) + var(--sal));
   }
@@ -447,16 +448,21 @@
   #hudSet {
     background: rgba(10, 22, 40, 0.84);
   }
+  #gfxSet {
+    background: rgba(10, 22, 40, 0.62); /* thinner: the picture behind it shows what a change does */
+  }
   #pauseMenu .card,
   #result .card,
-  #hudSet .card {
+  #hudSet .card,
+  #gfxSet .card {
     width: 100%;
     max-width: none;
     gap: 8px;
   }
   #pauseMenu h2,
   #result h2,
-  #hudSet h2 {
+  #hudSet h2,
+  #gfxSet h2 {
     font-size: 30px;
   }
   /* HUD SETTINGS: the switches in even columns, 2 or 3 upright and 4 or more sideways, each as large as a finger needs. */
@@ -477,10 +483,34 @@
   #hudSet .pick {
     display: none; /* the vario on the bar: picked in SETTINGS, so that this page still fits */
   }
-  #hudSet .btn {
+  #hudSet .btn,
+  #gfxSet .btn {
     min-height: 44px;
     padding-block: 4px;
     font-size: 18px;
+  }
+  /* GRAPHICS SETTINGS: everything as large as a finger needs. */
+  #gfxSet .gfxRows .pick {
+    grid-template-columns: 76px 1fr;
+  }
+  #gfxSet .row {
+    gap: 6px;
+  }
+  #gfxSet .opt {
+    min-height: 44px;
+    padding: 4px 10px;
+    align-items: center;
+  }
+  #gfxSet .toggle {
+    min-height: 44px;
+    line-height: 1.15;
+  }
+  #gfxSet .toggle input {
+    flex: none;
+  }
+  #gfxSet .gfxEffects {
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0 12px;
   }
   #pauseMenu .lede,
   #result .lede {
@@ -615,17 +645,40 @@
   #pauseMenu .card > .row:last-child {
     grid-template-columns: repeat(4, 1fr);
   }
-  /* HUD SETTINGS sideways: BACK stands beside the title, so the switches have the height. */
-  #hudSet .card {
+  /* HUD and GRAPHICS SETTINGS sideways: BACK stands beside the title, so the switches have the height. */
+  #hudSet .card,
+  #gfxSet .card {
     display: grid;
     grid-template-columns: 1fr auto;
   }
-  #hudSet .eyebrow {
+  #hudSet .eyebrow,
+  #gfxSet .eyebrow {
     justify-self: start;
   }
   #hudSet .card > .row:last-child {
     grid-area: 1 / 2 / span 2;
     align-self: center;
+  }
+  /* GRAPHICS SETTINGS: the level beside the title, the settings in two columns under them. */
+  #gfxSet h2 {
+    display: none; /* (the red label says it) */
+  }
+  #gfxSet .card > .row:last-child {
+    grid-area: 1 / 2 / span 2;
+    align-self: center;
+  }
+  #gfxSet .card > div:not(:last-child):not(#gfxNotes) {
+    grid-column: 1 / -1;
+  }
+  #gfxSet .card > .gfxNow:first-of-type {
+    grid-area: 2 / 1;
+  }
+  #gfxSet .gfxRows {
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 6px 14px;
+  }
+  #gfxNotes {
+    grid-column: 1 / -1;
   }
   #hudOpts {
     grid-area: 3 / 1 / auto / -1;

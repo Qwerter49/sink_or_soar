@@ -46,6 +46,7 @@
     tMap: { value: null },
     uMap: { value: new THREE.Vector4(0, 0, 0.5 / HALF, 1829) }, // the map's centre x and z, 1 / its width, cloud base height
     uRim: { value: new THREE.Vector3(0.03, 0.42, 0) }, // how deep under a cloud its shadow begins and is full; z: 0 = by r of the map, 1 = by b (Max)
+    uBeams: { value: BEAMS }, // how strong the sunbeams are; 0: switched off (beams below)
     uLowY: { value: -1e4 } // Max: the base of the tiny low clouds (m), which shade the ground below it (channel a of the map; clouds-max.js)
   };
   const SHADE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap; uniform float uLowY; uniform vec3 uRim;
@@ -91,7 +92,8 @@ float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cl
 `;
   const uFree = { value: null },
     uFlow = { value: new THREE.Vector3() }; // Max: how far the noise has moved with the wind, m (clouds-max.js)
-  X.clouds = { U, uFlow, SHADE_GLSL, HIDE_GLSL, uFree, BEAMS, CELL: (2 * HALF) / FREE };
+  X.clouds = { U, uFlow, SHADE_GLSL, HIDE_GLSL, uFree, CELL: (2 * HALF) / FREE };
+  X.clouds.beams = on => (U.uBeams.value = on ? BEAMS : 0); // SUNBEAMS in GRAPHICS SETTINGS (render/gfx-options.js)
 
   /* ---------- The map of puffs ---------- */
   const at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage), // x, z, radius, strength
@@ -323,7 +325,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     if (mat) return mat;
     mat = X.pass(
       `precision highp sampler3D;
-uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform sampler2D tFree; uniform float uTime; uniform float uSteps;
+uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform sampler2D tFree; uniform float uTime; uniform float uSteps; uniform float uBeams;
 ${X.GLSL}${SHADE_GLSL}${SW.glory.GLSL}${INSIDE_GLSL}float dense(vec3 p, bool fine, out float h) {
   float up; vec3 m; float d = inside(p, h, up, m);
   vec3 q = p + vec3(uTime * 2.0, -uTime * 0.8, uTime);
@@ -387,8 +389,8 @@ void main() {
   }
   // sunbeams: the haze under a cloud gets no sun and sends none on
   float reach = min(dist, 9000.0), dark = 0.0;
-  for (int i = 0; i < 12; i++) { float s = (float(i) + noise) / 12.0; dark += swShade(uCam + d * reach * s * s) * (2.0 * s); }
-  col -= T * swScatter(swTau(d, reach), d) * min(dark / 12.0, 1.0) * ${BEAMS.toFixed(2)};
+  if (uBeams > 0.0) for (int i = 0; i < 12; i++) { float s = (float(i) + noise) / 12.0; dark += swShade(uCam + d * reach * s * s) * (2.0 * s); }
+  col -= T * swScatter(swTau(d, reach), d) * min(dark / 12.0, 1.0) * uBeams;
   gl_FragColor = vec4(col, T);
 }`,
       Object.assign({ tVol: { value: makeNoise() }, tFree: uFree, uSteps: { value: STEPS } }, depthUniforms, U, SW.glory.U, X.SHARED)

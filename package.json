@@ -19,6 +19,7 @@
     "follow-cam": "node tests/follow-cam.cjs",
     "pilot-pose": "node tests/pilot-pose.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
+    "graphics": "node tests/graphics-settings.cjs",
     "site-cards": "node tools/make-site-cards.cjs",
     "dev-site": "node tests/dev-site.cjs",
     "day": "node tests/day.cjs",

@@ -271,6 +271,7 @@ float swCraftShade() { // the glider's shadow, and those farther off
     map.render = (lights, scene, camera) => {
       if (!X.max) return trees(lights, scene, camera);
       if (scene !== E.scene || !map.autoUpdate) return; // (X.draw and the like, a drawing inside the drawing: no shadows of its own)
+      if (!SW.gfx.shadowsOn) return (U.uCraftK.value.w = 0); // (SHADOWS switched off: render/gfx.js setShadows)
       drawWorld(lights, scene, camera);
       if (glider.visible && glider.parent) drawCraft();
       else U.uCraftK.value.w = 0;

@@ -12,8 +12,9 @@
    Trees stand in square patches. stream() builds the patches round the camera a few ms a frame and keeps them for when you come back.
 
    To change: PALETTE (leaf colours), REACH and LOD (how far the detail goes, m), SPACING (m between treetops of the solid woods).
+   The player's TREE DISTANCE (render/gfx-options.js) sets reach, the share of REACH in use; frame() sees a change and plants the woods anew.
    Uses: render/ultra/core.js, textures.js, country.js and country-yards.js (Max), world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle),
-     render/cloud-shade.js, util/util.js, THREE.
+     render/cloud-shade.js, render/gfx-options.js, util/util.js, THREE.
    Used by: render/ultra/ground.js (stream), farshade.js (eachCaster), world/canopy.js (canopyMaterial).
 */
 (function () {
@@ -22,8 +23,10 @@
     E = SW.engine,
     { makeRand, hash, vnoise, smooth, lerp } = SW.util,
     V3 = THREE.Vector3;
-  const REACH = 640, // m
+  const REACH = 640, // m, with TREE DISTANCE on Normal
+    reach = { value: REACH }, // m, as picked: one value for every material that needs it
     LOD = [80, 270], // m: full detail within the first, middle within the second
+    SINGLE = 6500, // m: how far the trees out in the open are drawn, with TREE DISTANCE on Normal
     SPACING = 7.4, // m
     PATCH = 124, // m
     COARSE = 3, // patches a side of a far patch
@@ -217,7 +220,8 @@
 
   /* ---------- The leaf material ----------
      Lit per corner (cheap), as if the crown were a round body: a soft step from sun to shade, plus light that shines through the leaves when
-     you look toward the sun. fade: treetops shrink away one by one between 70% and 100% of REACH, so that no edge shows. */
+     you look toward the sun. fade: treetops shrink away one by one between 70% and 100% of their reach, so that no edge shows.
+     within, below: { value: that reach in m, or 0 for trees that stand at any distance }. */
   const VERT = `attribute vec3 aux; varying vec3 vAux; varying vec2 vLeaf; uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uFold;
 `;
   const MOVE = `#include <begin_vertex>
@@ -237,19 +241,19 @@
     diffuseColor.rgb = lf.rgb * 1.6; }
   else diffuseColor.rgb = vLeaf.x > -1.5 ? vec3(0.5, 0.55, 0.32) : vec3(1.0);`;
   // picture: a name in X.tex; fold: the height (m, before scaling) that a plant shrinks to at the edge of reach
-  const uniforms = (reach, picture = 'leaves', fold = 9) => ({
+  const uniforms = (within, picture = 'leaves', fold = 9) => ({
     tLeaf: { value: X.tex[picture] },
     uTime: X.SHARED.uTime,
     uCamP: cam,
-    uReach: { value: reach },
+    uReach: within,
     uFold: { value: fold }
   });
-  function leafMaterial(reach, picture, fold) {
+  function leafMaterial(within, picture, fold) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     m.alphaToCoverage = true;
     m.extensions = { derivatives: true };
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, uniforms(reach, picture, fold));
+      Object.assign(sh.uniforms, uniforms(within, picture, fold));
       sh.vertexShader =
         VERT +
         sh.vertexShader.replace('#include <begin_vertex>', MOVE).replace(
@@ -283,10 +287,10 @@
     X.own(m, picture ? 'sw-tuft3' : 'sw-leaf3');
     return SW.cloudShade.add(m);
   }
-  function leafShadow(reach, solid) {
+  function leafShadow(within, solid) {
     const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, uniforms(reach));
+      Object.assign(sh.uniforms, uniforms(within));
       sh.vertexShader = VERT + sh.vertexShader.replace('#include <begin_vertex>', MOVE);
       X.quickDepth(sh);
       if (solid) return;
@@ -305,14 +309,14 @@
   function looks() {
     if (X.max) {
       const F = X.maxTrees.make(casts);
-      look = F.looks = F.looks || F.look(REACH);
+      look = F.looks = F.looks || F.look(reach);
       return;
     }
     look = plainLook;
     if (look) return;
     shapes();
-    const both = reach => ({ leaf: leafMaterial(reach), shadow: leafShadow(reach), solid: leafShadow(reach, true) });
-    look = plainLook = { woods: both(REACH), single: both(0) };
+    const both = within => ({ leaf: leafMaterial(within), shadow: leafShadow(within), solid: leafShadow(within, true) });
+    look = plainLook = { woods: both(reach), single: both({ value: 0 }) };
   }
 
   /* ---------- Patches ---------- */
@@ -353,8 +357,10 @@
   const frustum = new THREE.Frustum(),
     ball = new THREE.Sphere(),
     pv = new THREE.Matrix4();
+  // Where the middle detail ends (m): nearer with a shorter reach, but not farther with a longer one, which would cost more than the far trees.
+  const middle = () => LOD[1] * Math.min(1, reach.value / REACH);
   function dress(P, dist, shown) {
-    const lv = dist < LOD[0] ? 0 : dist < LOD[1] ? 1 : 2;
+    const lv = dist < LOD[0] ? 0 : dist < middle() ? 1 : 2;
     if (lv !== P.level) {
       P.level = lv;
       for (const a of P.ims) {
@@ -363,7 +369,7 @@
       }
     }
     if (X.max && shown) X.maxTrees.add(P, dist);
-    const shade = dist < 105; // (the shadow picture reaches about that far)
+    const shade = dist < 105 && SW.gfx.shadowsOn; // (the shadow picture reaches about that far)
     for (const { im } of P.ims) {
       im.castShadow = shade;
       if (im.userData.n) im.count = im.userData.n;
@@ -460,6 +466,7 @@
     far = [], // far patches of single trees: { p, fine: [patch] }
     sheetOn = true;
   function build() {
+    reach.value = wanted();
     if (group && group.parent) group.parent.remove(group);
     group = new THREE.Group();
     E.scene.add(group);
@@ -472,12 +479,12 @@
       woods = X.stream({
         parent: group,
         size: PATCH,
-        reach: REACH,
+        reach: reach.value,
         ms: 3,
-        forget: 260,
+        forget: Math.round(260 * Math.max(1, (reach.value / REACH) ** 2)), // patches: more than there are within reach
         each(p, d) {
           const far = Math.hypot(d, Math.max(0, cam.value.y - p.y - 20)); // (20 m: about the treetops)
-          dress(p, far, far < REACH);
+          dress(p, far, far < reach.value);
         },
         build(pi, pj) {
           const out = [],
@@ -562,23 +569,23 @@
     if (sheet) return sheet;
     const m = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 4, specular: new THREE.Color(0x050604) });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, { tCanopy: { value: X.tex.canopy }, uCamP: cam });
+      Object.assign(sh.uniforms, { tCanopy: { value: X.tex.canopy }, uCamP: cam, uReach: reach });
       sh.vertexShader =
-        'varying vec3 vGPos; uniform vec3 uCamP;\n' +
+        'varying vec3 vGPos; uniform vec3 uCamP; uniform float uReach;\n' +
         sh.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
-  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y -= mix(45.0, 15.0, smoothstep(5.0, 30.0, uCamP.y - vGPos.y)${X.max ? ' * smoothstep(100.0, 150.0, distance(vGPos, uCamP))' : ''}) * (1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.93).toFixed(1)}, distance(vGPos, uCamP)));`
+  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; transformed.y -= mix(45.0, 15.0, smoothstep(5.0, 30.0, uCamP.y - vGPos.y)${X.max ? ' * smoothstep(100.0, 150.0, distance(vGPos, uCamP))' : ''}) * (1.0 - smoothstep(uReach * 0.7, uReach * 0.93, distance(vGPos, uCamP)));`
         );
       sh.fragmentShader =
-        'varying vec3 vGPos; uniform sampler2D tCanopy;\n' +
+        'varying vec3 vGPos; uniform sampler2D tCanopy; uniform float uReach;\n' +
         X.CANOPY_GLSL +
         sh.fragmentShader
           .replace(
             '#include <color_fragment>',
             X.max
-              ? `float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));`
-              : `vec4 swC = swTops(vGPos.xz, dFdx(vGPos.xz), dFdy(vGPos.xz)); float swNear = 1.0 - smoothstep(${(REACH * 0.7).toFixed(1)}, ${(REACH * 0.9).toFixed(1)}, distance(vGPos, cameraPosition));
+              ? 'float swNear = 1.0 - smoothstep(uReach * 0.7, uReach * 0.9, distance(vGPos, cameraPosition));'
+              : `vec4 swC = swTops(vGPos.xz, dFdx(vGPos.xz), dFdy(vGPos.xz)); float swNear = 1.0 - smoothstep(uReach * 0.7, uReach * 0.9, distance(vGPos, cameraPosition));
   diffuseColor.rgb = swLeafy(vColor, swC, vGPos.xz) * mix(1.0, 0.16, swNear);`
           )
           .replace(
@@ -631,6 +638,7 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
     shadowMap.render = shadowsWithTrees;
   }
   function shadowsWithTrees(...a) {
+    if (!SW.gfx.shadowsOn) return; // (SHADOWS switched off: nothing to draw)
     const back = [];
     if (X.on && group)
       group.traverseVisible(o => {
@@ -662,7 +670,9 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
     if (woods) woods.all(show);
     for (const f of far) show(f.p);
   }
-  X.forest = { eachCaster, look: () => look, woods: () => woods }; // (the last two for tests/playtest/gfx-rig.js and the console)
+  X.forest = { eachCaster, reach, look: () => look, woods: () => woods }; // (the last two for tests/playtest/gfx-rig.js and the console)
+  // TREE DISTANCE as picked now, in m.
+  const wanted = () => REACH * SW.gfxOptions.treeReach();
   X.parts.push({
     set(on) {
       E.hideTrees(on);
@@ -690,25 +700,26 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
         z = c[14];
       Object.assign(cam.value, { x, y, z });
       if (!group) return;
+      if (reach.value !== wanted()) build();
       group.visible = true;
       frustum.setFromProjectionMatrix(pv.multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse));
       if (woods) {
         // The higher over the woods, the smaller the circle of single treetops. Over the woods: over the highest ground round here.
         let top = E.sampleH(x, z);
         for (let i = 0; i < 12; i++) {
-          const r = i % 2 ? REACH * 0.9 : REACH * 0.45;
+          const r = reach.value * (i % 2 ? 0.9 : 0.45);
           top = Math.max(top, E.sampleH(x + r * Math.cos(i * 0.5236), z + r * Math.sin(i * 0.5236)));
         }
         const up = Math.max(0, y - top - 40);
-        woods.update(x, z, up < REACH ? Math.sqrt(REACH * REACH - up * up) : 0);
+        woods.update(x, z, up < reach.value ? Math.sqrt(reach.value ** 2 - up * up) : 0);
       }
       for (const f of far) {
         const d = Math.hypot(f.p.x - x, f.p.z - z) - f.p.rad,
-          near = d < LOD[1] + 60;
+          near = d < middle() + 60;
         if (near && !f.fine.length) split(f);
         ball.center.set(f.p.x, f.p.y, f.p.z);
         ball.radius = f.p.rad + 14;
-        f.p.group.visible = !near && d < 6500 && frustum.intersectsSphere(ball);
+        f.p.group.visible = !near && d < SINGLE * (reach.value / REACH) && frustum.intersectsSphere(ball);
         if (X.max && f.p.group.visible) X.maxTrees.far(f.p, d);
         for (const p of f.fine) dress(p, Math.max(0, Math.hypot(p.x - x, p.y - y, p.z - z) - p.rad), near);
       }

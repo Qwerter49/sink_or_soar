@@ -4,7 +4,8 @@
    Trees, houses and the sun stand still, so a picture stays good while you fly on: a new one is begun when you are STEP m from the middle of the
    last, or when more trees have been planted, and drawn over some frames, A_FRAME things at a time, beside the one that shows. That is why there are
    two (ROOM in sunlight.js). After a jump (a new flight, a cut to somewhere else) the whole picture is drawn at once.
-   Higher than HIGH m over the ground nothing within reach is near enough to need it.
+   Higher than HIGH m over the ground nothing within reach is near enough to need it. With the player's SHADOWS on Low or Off there is none
+   (render/gfx-options.js).
 
    To change: STEP, A_FRAME; how far and how soft: FAR and swFarShade in sunlight.js.
    Uses: render/ultra/core.js, sunlight.js (piece, U, ROOM, FAR), forest.js (eachCaster), world/engine-world.js (worldGroup, SUN_DIR, groundAt), THREE.
@@ -146,7 +147,7 @@
     frame() {
       if (!X.max || !E.world || !E.worldGroup) return;
       c.setFromMatrixPosition(E.camera.matrixWorld);
-      if (c.y - E.groundAt(c.x, c.z) > HIGH) return reset();
+      if (['off', 'low'].includes(SW.gfxOptions.get('shadows')) || c.y - E.groundAt(c.x, c.z) > HIGH) return reset();
       const gone = Math.hypot(c.x - at.x, c.z - at.z);
       if (gone > JUMP) begin();
       else if (!job && (gone > STEP || (X.t0 - looked > LOOK && ((looked = X.t0), countTrees() !== count)))) begin();

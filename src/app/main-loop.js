@@ -1,9 +1,11 @@
-/* Main loop frame(): the per-frame update order (docs/PHYSICS.md section 1).
+/* Main loop frame(): the update order (docs/PHYSICS.md section 1). Each time the screen asks for a picture, flyStep() takes the flight one step on, and
+   drawPicture() shows it, unless the player's FRAME RATE limit says that it is too soon for another picture (pictureDue).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/run-state.js, modes/spectate.js, render/glider-model.js, sim/flight-state.js, app/shared.js, util/util.js, input/devices.js,
      sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
-     render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js, audio/audio.js, render/streamer.js, render/gfx.js,
+     render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js,
+     audio/audio.js, render/streamer.js, render/gfx.js, render/gfx-options.js,
      ui/menus.js, app/still-menu.js, modes/comp.js, config/gliders.js,
      THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
@@ -55,6 +57,23 @@ const _flQ = new THREE.Quaternion(),
   _flE = new THREE.Euler();
 let launchFlutterT = 0,
   launchFlutterK = 0; // (the launch flutter, below)
+/* The player's FRAME RATE limit (render/gfx-options.js). The screen asks for a picture 60, 90, 120 or more times a second. frame() flies every one of
+   those steps as ever, so the flight is the same with any limit, and only leaves out the drawing, which is nearly all of the work.
+   pictureDue(t): is it time for the next picture? t: ms. A screen whose rate is no multiple of the limit gets pictures that are unevenly spaced but
+   come to the limit on average (30 on a 75 Hz screen: every 2nd and 3rd step in turn). */
+const TOO_SOON = 2; // ms: this much before its time counts as on time, because the screen's steps come a little early or late
+let nextPicture = 0; // ms
+function pictureDue(t) {
+  const limit = SW.gfxOptions.get('fps');
+  if (!limit) return true;
+  const early = nextPicture - t,
+    every = 1000 / limit;
+  if (early > TOO_SOON && early < 1000) return false; // (1 s and more: the clock was set back)
+  // on time: count from now, or small errors would add up to a missed picture; late: count from when it was due, to catch up
+  nextPicture = early > -TOO_SOON || early < -every ? t + every : nextPicture + every;
+  return true;
+}
+let undrawn = 0; // s flown since the last picture
 // Start the frame loop: once when the game has loaded, and again each time the main menu is left (src/app/still-menu.js).
 function startFrames() {
   last = performance.now();
@@ -63,16 +82,26 @@ function startFrames() {
 function frame(t) {
   if (stillMenu.rest()) return; // the main menu: nothing runs until the next launch
   requestAnimationFrame(frame);
-  const dt = clamp((t - last) / 1000, 0, 0.05);
+  const dt = clamp((t - last) / 1000, 0, 0.05), // s
+    due = pictureDue(t),
+    since = undrawn + dt; // s since the last picture
   last = t;
   if (state === 'loading') return;
+  undrawn = due ? 0 : since;
+  flyStep(dt, due ? since : 0);
+  if (due) drawPicture(t, since);
+}
+// How many times over the flight runs at the sim speed picked (buttons bottom right): 1x, 2x, 5x or 10x, each at the normal step.
+const simRepeats = () => (state === 'menu' || state === 'paused' ? 1 : simSpeed);
+// One step of the flight: dt s. seen: the s since the last picture, for the parts of the world that are only looked at, or 0 if none is drawn now.
+function flyStep(dt, seen) {
   readInput(dt);
-  // Sim speed (buttons bottom right): 1x, 2x, 5x or 10x runs the whole simulation that many times per frame, at the normal step.
-  const reps = state === 'menu' || state === 'paused' ? 1 : simSpeed;
+  const reps = simRepeats();
   for (let i = 0; i < reps; i++) {
-    if (state !== 'paused') {
+    if (state === 'paused') E.updatePaused();
+    else {
       wind.t += dt;
-      E.update(dt, i === 0 ? dt * reps : 0);
+      E.update(dt, i === 0 ? seen * reps : 0);
       updateLaunchWind(dt);
     } // (the visual-only world work once a frame)
     updateVG(dt);
@@ -104,6 +133,10 @@ function frame(t) {
       }
     }
   }
+}
+// Everything that is seen: the poses, the other pilots, the cameras, the instruments, the sound, and the picture itself. dt: s since the last one.
+function drawPicture(t, dt) {
+  const reps = simRepeats();
   SW.computer.step(); // what the instrument on the bar knows (src/sim/flight-computer.js)
   const prone = !(state === 'menu' || state === 'ready' || state === 'launch' || landed || S.upright);
   changePose(prone, dt); // (src/render/glider-model.js)

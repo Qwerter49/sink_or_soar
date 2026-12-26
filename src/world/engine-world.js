@@ -23,9 +23,10 @@
   let renderer = null;
   function startRenderer() {
     if (renderer) return;
+    E.canvasAA = SW.gfxOptions.canvasAA(); // smooth edges below Ultra: fixed once the picture is made (render/gfx-options.js)
     const r = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: E.canvasAA,
       powerPreference: 'high-performance',
       logarithmicDepthBuffer: SW.FEAT.logDepth
     });
@@ -790,12 +791,15 @@
     }
     return g;
   }
-  // Tiles near the camera use the detailed tree and cast shadows; distant tiles use a simple cone.
+  // Tiles near the camera use the detailed tree and cast shadows; distant tiles use a simple cone. The player's TREE DISTANCE moves both where the
+  // cones begin and where trees end (render/gfx-options.js treeReach).
   let treeTiles = [],
     lodX = 1e9,
-    lodZ = 1e9;
+    lodZ = 1e9,
+    lodK = 1; // the tree distance the tiles were last dressed for
   const LOD_NEAR = 420,
-    SHADOW_NEAR = 300;
+    SHADOW_NEAR = 300,
+    NEAR_ENDS = 9000; // m, times treeReach: where trees end on a computer with TREE DISTANCE on Near
   /* Ultra draws trees of its own in the same places (render/ultra/forest.js): hideTrees(true) hides these, treeList() is where they all stand:
      { x, y, z, s, s2: width and height scales, rot, col }. */
   let treesHidden = false,
@@ -807,15 +811,18 @@
   }
   function updateTreeLod() {
     const cx = camera.position.x,
-      cz = camera.position.z;
-    if (Math.hypot(cx - lodX, cz - lodZ) < 25) return;
+      cz = camera.position.z,
+      k = SW.gfxOptions.treeReach();
+    if (k === lodK && Math.hypot(cx - lodX, cz - lodZ) < 25) return;
     lodX = cx;
     lodZ = cz;
+    lodK = k;
+    const last = E.treeFar || (k < 1 ? NEAR_ENDS : 0); // m: no trees farther off than k times this; 0 = all of them
     for (const t of treeTiles) {
       const d = Math.hypot(t.cx - cx, t.cz - cz) - t.rad;
-      t.im.geometry = t.lo && d > LOD_NEAR ? t.lo : t.hi;
+      t.im.geometry = t.lo && d > LOD_NEAR * k ? t.lo : t.hi;
       t.im.castShadow = t.cast && d < SHADOW_NEAR;
-      t.im.visible = !treesHidden && !(E.treeFar && d > E.treeFar); // phones draw trees only near you (the far forest is the terrain's canopy colour)
+      t.im.visible = !treesHidden && !(last && d > last * k); // phones draw trees only near you (the far forest is the terrain's canopy colour)
     }
   }
   function tileGeo(geo, rad) {
@@ -1123,6 +1130,11 @@
           mergePuffs(scene);
         }
       }
+    },
+    // The game is paused: the world stands still, but the trees follow a new TREE DISTANCE at once. (updaters marked whilePaused: canopy.js)
+    updatePaused() {
+      updateTreeLod();
+      for (const fn of updaters) if (fn.whilePaused) fn(0);
     },
     sampleH,
     sunVis,
