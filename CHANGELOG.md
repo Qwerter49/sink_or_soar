@@ -2,6 +2,14 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 503r (2026-12-26): graphics picks in SETTINGS
+
+On top of 494r, only the graphics change of DEV Build 503; the other DEV builds since 494r are not in it.
+
+- Computers: SETTINGS > GRAPHICS has MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and PHONE.
+- Phones: with dev mode on, DEV > GRAPHICS LEVEL has PHONE, PC LOW, PC HIGH and PC HIGH + EFFECTS.
+- Every device: CLOUDS and LOW CLOUD are in SETTINGS (the FULL cloud look needs dev mode on a phone).
+
 ## Build 494r (2026-12-25): Ultra and Max graphics, clouds you can climb beside, and a vario with a thermal assistant
 
 DEV Builds 484 to 494 on top of 483r, at the owner's word. Held back on DEV: the graphics level picker on the DEV screen, and the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over. What each DEV build changed, in full, is in this file at commit 57b623c.

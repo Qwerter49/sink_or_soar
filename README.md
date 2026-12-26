@@ -39,7 +39,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Graphics are picked per device: Ultra on computers that can run it (SETTINGS has Max for strong graphics cards, and High and Low too), lighter on phones. Add `?gfx=full` or `?gfx=phone` to the address to choose by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
+Graphics are picked per device: Ultra on computers that can run it (SETTINGS > GRAPHICS has every level, from Max for strong graphics cards to the phone graphics). Phones and tablets get the phone graphics; in dev mode they can try the PC levels below Ultra. On a computer `?gfx=full` or `?gfx=phone` in the address chooses by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
 
 ## Tech stack
 
@@ -53,7 +53,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`), the pilot's glory on all clouds (`src/render/glory.js`) | Written in those files |
 | Ultra graphics (computers) | Our own WebGL 2 shaders and generated textures and shapes, no downloads | Haze and sky, volumetric clouds, HDR picture, leaf-card trees, ground, grass, glider and pilot | `src/render/ultra/` (8 files; `core.js` says what each does), loaded by `index.html` unless the phone graphics are picked; switched by `SW.gfx.setQuality('ultra')` |
-| Post-processing | three.js r128 `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass` | Glow and colour grade on High (`src/render/gfx.js`) | The Arcade always loads them; the simulator only for the DEV level PC HIGH + EFFECTS (`index.html`, dev branch) |
+| Post-processing | three.js r128 `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass` | Glow and colour grade on High (`src/render/gfx.js`) | The Arcade always loads them; the simulator only for HIGH + EFFECTS, picked in SETTINGS on a computer |
 | Audio | Web Audio API, all sound made in code (oscillators, filtered noise) | Wind, vario, flutter, creak, crash | `src/audio/sound-engine.js`, `src/audio/audio.js` |
 | Input | Pointer Events, keyboard, DeviceOrientation (tilt), Gamepad API, Vibration API and gamepad rumble (`vibrationActuator`) | Flying, looking around, menus | `src/input/devices.js`, `src/input/steering.js` (tilt or touch), `src/input/input-state.js` |
 | Screen | Fullscreen API, Screen Wake Lock | Full screen at flight start and screen kept awake; no orientation lock | `src/ui/scoreboard-ui.js` |
@@ -185,7 +185,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `dev` is the DEV build that is tested before release, at https://qwerter49.github.io/sink_or_soar/dev/: one commit per DEV build (466, 467, ...). It may hold unfinished work.
 - A DEV build reaches production only when it has been tried and approved: its changes are brought onto `main` as one release commit, with the production switches below, an `r` build number in `src/app/version.js` and a CHANGELOG entry.
 - What stays on DEV and why: [docs/DEV-ONLY.md](docs/DEV-ONLY.md). The next release's draft notes: [docs/RELEASE-NEXT.md](docs/RELEASE-NEXT.md).
-- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.thermalFallout = true` (the rougher fall out of a thermal is on there, off on `main`), and its page title ends in DEV. The graphics level picker (DEV screen and start-up script) is on `dev` only. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
+- Switches that differ on purpose: `dev`'s `index.html` sets `SW_FEATURES.thermalFallout = true` (the rougher fall out of a thermal is on there, off on `main`), and its page title ends in DEV. Lookout race mode is off on both (`raceOff` in `lookout.js`). Dev panels show only in dev mode on both.
 
 ## Writing code here
 

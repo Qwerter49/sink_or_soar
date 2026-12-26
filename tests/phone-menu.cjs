@@ -90,9 +90,9 @@ const PARTS = {
     check('MY BESTS opens', /No flights saved/.test(P.text('#boardList')));
     await P.click('#btnBoardClose');
     await P.click('SETTINGS');
-    await P.click('Low');
-    await P.click('High');
-    check('SETTINGS: the graphics choice is kept', P.store.get('groundhorny.gfx') === 'high', P.store.get('groundhorny.gfx'));
+    check('SETTINGS: no PC graphics on a phone', P.run(`document.getElementById('quality').closest('.pick').hidden`));
+    await P.click('Old look');
+    check('SETTINGS: the cloud choice is kept', P.store.get('groundhorny.cloudLook') === 'old', P.store.get('groundhorny.cloudLook'));
     await P.click('#btnHudMenu');
     await P.click('#btnHudBack');
     await P.click('#btnStepBack');

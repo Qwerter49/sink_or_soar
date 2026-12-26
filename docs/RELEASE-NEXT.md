@@ -1,10 +1,10 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 494r (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: Build 503r (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
 
-Nothing new. Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
+Nothing new. Held back on DEV on purpose (docs/DEV-ONLY.md): the rougher fall out of a thermal, which the owner wants to test first.
 
 ## Not checked before 494r went out
 
@@ -18,7 +18,7 @@ The owner gave the word for 494r with these still open. Look at them in the game
 
 ## Switches that differ
 
-Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the rougher thermal fall-out is off), no graphics level picker in the start-up script (and its DEV screen row hidden), title "Sink or Soar", Lookout race mode off, build number with `r`. Leaving the graphics level picker out of the start-up script must keep the lines after it that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the rougher thermal fall-out is off), title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 

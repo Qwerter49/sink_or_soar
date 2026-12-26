@@ -122,20 +122,19 @@
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
   }
-  /* Graphics level. Every level the
-     game has, on any device: PHONE (the phone build), PC LOW, PC HIGH, PC HIGH + EFFECTS (PC High plus the glow and colour pass, whose
-     scripts load only for it), PC ULTRA and PC MAX. AUTO is this device's normal pick. A pick reloads the page (the build is chosen at start, index.html) and
-     turns the FPS meter on; flight settings, bests and competitions are untouched. If a load with a picked level dies before 15 s of
-     flying, the next open comes back on AUTO (index.html) and says so here. Only from the main menu: a reload mid-flight would drop the flight. */
+  /* Graphics level, phones only (computers have every level in SETTINGS): PHONE (the phone build), PC LOW, PC HIGH and PC HIGH + EFFECTS
+     (PC High plus the glow and colour pass, whose scripts load only for it). PC Ultra and Max are too much for a phone. AUTO is the normal
+     pick. A pick reloads the page (the build is chosen at start, index.html) and turns the FPS meter on; flight settings, bests and
+     competitions are untouched. If a load with a picked level dies before 15 s of flying, the next open comes back on AUTO (index.html) and
+     says so here. Only from the main menu: a reload mid-flight would drop the flight. */
   {
+    $('gfxDevRow').hidden = window.SW_AUTO_PROFILE !== 'phone';
     const LV = [
       ['auto', 'AUTO', 'this device\u2019s normal'],
       ['phone', 'PHONE', 'the phone build'],
       ['pclow', 'PC LOW', 'PC build, Low'],
       ['pchigh', 'PC HIGH', 'PC build, High'],
-      ['pcfx', 'PC HIGH + EFFECTS', 'High plus glow and colour, +24 KB'],
-      ['pcultra', 'PC ULTRA', 'PC build, Ultra'],
-      ['pcmax', 'PC MAX', 'PC build, Max']
+      ['pcfx', 'PC HIGH + EFFECTS', 'High plus glow and colour, +24 KB']
     ];
     const cur = window.SW_GFX_DEV || 'auto',
       fx = () => !!(window.SW_GFX_FX && THREE.EffectComposer && SW.gfx.quality === 'high');
@@ -175,7 +174,7 @@
           }
           ls.setItem('groundhorny.gfxDev', k);
           ls.removeItem('groundhorny.gfxBoot');
-          if (k !== 'phone') ls.setItem('groundhorny.gfx', { pclow: 'low', pcultra: 'ultra', pcmax: 'max' }[k] || 'high');
+          if (k !== 'phone') ls.setItem('groundhorny.gfx', k === 'pclow' ? 'low' : 'high');
         }
         store.set('fpsMeter', '1');
       } catch (e) {
@@ -243,50 +242,6 @@
       };
       requestAnimationFrame(t);
     }
-  }
-  /* Clouds near the camera (src/world/cloud-detail.js): which version is drawn, and how much low cloud the flight has. AUTO is what players
-     get. A pick shows at once, also in the air, so a level can be compared with the FPS meter on. The full version can be tried on a phone here. */
-  {
-    const C = SW.cloudDetail,
-      ROWS = {
-        look: [
-          ['auto', 'AUTO'],
-          ['old', 'OLD LOOK'],
-          ['light', 'LIGHT'],
-          ['full', 'FULL']
-        ],
-        low: [
-          ['auto', 'BY THE DAY'],
-          ['none', 'NO LOW CLOUD'],
-          ['some', 'SOME'],
-          ['lots', 'LOTS']
-        ]
-      },
-      KEYS = { look: 'cloudLook', low: 'cloudLow' };
-    const draw = () => {
-      for (const what of ['look', 'low']) {
-        const row = $(what === 'look' ? 'cloudLookPick' : 'cloudLowPick');
-        row.innerHTML = '';
-        for (const [key, name] of ROWS[what]) {
-          const b = document.createElement('button');
-          b.className = 'opt';
-          b.setAttribute('role', 'radio');
-          b.setAttribute('aria-checked', String(C.pick[what] === key));
-          b.innerHTML = `<span class="opt-t">${name}</span>`;
-          b.addEventListener('click', () => {
-            C.pick[what] = key;
-            store.set(KEYS[what], key);
-            draw();
-          });
-          row.append(b);
-        }
-      }
-    };
-    for (const what of ['look', 'low']) {
-      const saved = store.get(KEYS[what]);
-      if (ROWS[what].some(r => r[0] === saved)) C.pick[what] = saved;
-    }
-    draw();
   }
   // Helmet cam buttons (tilt, field of view, forward / back and up / down). Dev only, on the left edge. Each row
   // shows its value from today's setting (SW.helmetTilt, render/camera.js); RESET puts all four back. Camera only, not the flying.
