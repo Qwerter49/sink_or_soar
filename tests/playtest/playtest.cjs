@@ -244,7 +244,8 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
       cam.lookAt(place(view.look || [0, 0, 0]));
       cam.fov = view.fov || 50;
     }
-    cam.near = best || view || run('camMode') === 'helmet' ? 0.3 : 1;
+    // The game's own near plane where depth is logarithmic, as in the game; else what a phone has (src/render/own-body.js NEAR, camera.js).
+    if (view || !best) cam.near = view || run('camMode') === 'helmet' ? 0.3 : 1;
     cam.updateProjectionMatrix();
     // Ultra and Max build their picture up from a few in a row.
     for (let i = level === 'max' ? 12 : best ? 2 : 1; i > 0; i--) {

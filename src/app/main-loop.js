@@ -151,7 +151,8 @@ function frame(t) {
   if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries))
     rivalT += dt * reps;
   SW.rivals.update(state === 'paused' ? 0 : dt * reps, rivalT, rivalsOn);
-  if (state === 'analysis' || state === 'replay') setPilotSelfVisible(true); // (the reel and the analysis film you from outside, so the body shows even if you flew in helmet cam)
+  // (these look at you from outside, so the whole pilot shows even if you flew in the helmet cam)
+  if (['analysis', 'replay', 'watch'].includes(state)) setPilotSelfVisible(true);
   if (state === 'analysis') updateAnalysis(dt);
   else if (state === 'replay') droneCamera(dt);
   else if (state === 'watch') watchCamera(Math.min(0.25, dt * reps));

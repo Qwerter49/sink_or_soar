@@ -1413,7 +1413,8 @@
     }
   }
   /* Sets the bones of craft C. C: { own, bones, figure (the game's figure), torn (the pilot is off the glider), arms, legs, up (0 prone .. 1 upright),
-     helmet (you look out of this head), turn (rad, the head's), rig (its scale), feet } */
+     helmet (you look out of this head: the chest and the shoulders are where render/own-body.js says, and head, neck and strap are not drawn), turn (rad,
+     the head's), rig (its scale), feet } */
   function pose(C) {
     const B = C.bones,
       u = C.up,
@@ -1427,6 +1428,7 @@
       pz = lerp(handZ + HOLD.ahead, C.stand, u);
     base.copy(C.frame); // the game's figure in the glider's frame
     figure.copy(base).multiply(m0.makeTranslation(0, py, pz));
+    if (C.helmet) figure.makeRotationFromQuaternion(SW.ownBody.turn).setPosition(SW.ownBody.mid).multiply(m0.makeTranslation(0, -0.012, -0.002));
     put(B, FIG, figure);
 
     // the head: looks ahead, whatever the body does; the neck goes half way with it
@@ -1471,6 +1473,14 @@
       if (C.torn) B.fill(0, LOOP * 16, RISER * 16 + 16);
     }
 
+    if (C.helmet) {
+      // what is not drawn is shrunk to one point, inside the chest or on the back. The top of the chest follows the neck half way, so it folds in
+      // there and stays out of the view ahead
+      const nothing = v[12].set(0, 0, 0);
+      for (const k of [HEAD, NECK]) setBone(B, k, nothing, nothing, nothing, Q.set(0, 0, -0.04).applyMatrix4(figure));
+      for (const k of [LOOP, RISER]) setBone(B, k, nothing, nothing, nothing, Q.set(0, 0.15, 0.33).applyMatrix4(figure));
+    }
+
     for (const A of C.arms) {
       const sd = A.sd,
         first_ = ARM[sd],
@@ -1513,7 +1523,7 @@
         .addScaledVector(Zh, HAND.wrist.z);
       const d = P.subVectors(W, S_),
         far = d.length(),
-        long = limit(far / ((BODY.upper + BODY.fore) * (C.helmet ? 0.985 : 0.992)), 1, C.helmet ? 1 : 1.25),
+        long = limit(far / ((BODY.upper + BODY.fore) * (C.helmet ? 0.985 : 0.992)), 1, C.helmet ? 1.35 : 1.25),
         most = (BODY.upper + BODY.fore) * long * (C.helmet ? 0.985 : 0.992);
       if (far > most) S_.addScaledVector(d, (far - most) / far);
       bendLimb(B, first_, S_, W, BODY.upper, BODY.fore, out, ELBOW, long);

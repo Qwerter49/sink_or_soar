@@ -564,7 +564,11 @@
       bumper: add(C.bar, p.none, M.bumper, 'fabric'),
       screen: add(C.bar, p.none, M.screen, 'lcd')
     };
-    add(C.fig, p.shoulders, M.suit, 'fabric', true);
+    C.shoulders = add(C.fig, p.shoulders, M.suit, 'fabric', true);
+    if (own) {
+      SW.ownBody.wear(X.surface(M.suit, 'fabric'));
+      C.undo.push(() => SW.ownBody.wear(null));
+    }
     add(C.fig, p.kit, M.kit, 'fabric', true);
     add(hm, p.visor, M.visor, 'glass');
     for (const a of arms)
@@ -641,8 +645,9 @@
       v = C.own ? S.v : 14;
     f.set(locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1), 16 + v * 0.7);
     // upright (the figure hangs lower then): the pilot looks forward from an upright body, prone: up from a lying one
-    const u = limit(C.fig.position.z / UPRIGHT_DROP, 0, 1);
+    const u = limit((C.own ? hangDrop : C.fig.position.z) / UPRIGHT_DROP, 0, 1); // (your own figure lies elsewhere in the helmet cam)
     C.head.rotation.x = -1.4 * u;
+    C.shoulders.visible = !(C.own && SW.ownBody.on); // (in your helmet cam they are own-body.js's, and the neck would stand in the view)
     for (const a of C.arms) {
       // the game's straight arm says where the shoulder and the hand are; the elbow goes out and back
       const m = a.arm;

@@ -1,6 +1,6 @@
 /* The 3D glider and pilot model (sail texture, frame, harness), colour schemes.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, util/util.js, world/engine-world.js, render/gfx.js, modes/rivals.js, modes/xc.js,
+   Uses: app/shared.js, util/util.js, world/engine-world.js, render/gfx.js, render/own-body.js (once it runs), modes/rivals.js, modes/xc.js,
      THREE (three.js r128, loaded from index.html).
    Used by: 17 other files (most of the game).
 */
@@ -43,9 +43,11 @@ function drawSail(sc) {
     true
   );
 }
+// m: tubes and arms are built in rings no farther apart than this, so that one that passes your face is drawn right (own-body.js, closeUp)
+const PIECE = 0.25;
 function rod(a, b, r, mat) {
   const d = new V3().subVectors(b, a),
-    m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 6), mat);
+    m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, d.length(), 6, Math.ceil(d.length() / PIECE)), mat);
   m.position.copy(a).addScaledVector(d, 0.5);
   m.quaternion.setFromUnitVectors(new V3(0, 1, 0), d.normalize());
   return m;
@@ -82,21 +84,25 @@ let strap = null;
 /* Upright, the pilot hangs lower in the harness than prone: at the old height the upright pilot sat too high in the control frame.
    The drawn figure (pod, boot, helmet, legs) sits in FIGURE inside body and slides UPRIGHT_DROP towards the feet as the pilot comes
    upright. body itself, the frame the physics, the helmet cam and the highlights use, does not move, so none of them change.
-   The arms and the hang strap follow the drop outside the helmet cam (updatePilot). */
+   The arms and the hang strap follow the drop. In your own helmet cam the figure is put where your eyes are instead (render/own-body.js). */
 const UPRIGHT_DROP = 0.2, // m: how much lower the upright pilot hangs (8 in)
   FIGURE = new THREE.Group();
 FIGURE.name = 'figure';
-let hangDrop = 0; // m: the drop right now (0 prone .. UPRIGHT_DROP upright)
+let PILOT_HELMET = null, // the helmet's mesh
+  hangDrop = 0; // m: the drop right now (0 prone .. UPRIGHT_DROP upright)
 const LEGS = { g: null, tail: null, hipZ: 0.12, l: [], ph: 0, lastT: 0, lp: new V3(), on: 0, lift: 0, liftS: 0 }; // your pilot's legs (poseLegs)
 /* The control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR.
    grip: how far the hands' place on a curved base tube is from the straight line between the corners (m, in the glider's frame), gripTurn: how
    the bar is turned there on the right (rad); both from src/render/base-tube.js, 0 for a straight bar. */
 const FRAME = { grip: new V3(), gripTurn: 0 };
-// Helmet cam: you are the pilot's head, so your own body and the hang strap are not drawn. The arms stay (updatePilot).
+/* Helmet cam (v false): you are the pilot's head, so your own helmet and the hang strap are not drawn. The rest of the body is drawn where your
+   eyes say it is (render/own-body.js, posed in updatePilot); the legs are left out (updatePilot). */
 function setPilotSelfVisible(v) {
-  body.visible = v;
+  body.visible = true;
+  PILOT_HELMET.visible = v;
   if (strap) strap.visible = v;
   for (const a of arms) a.arm.visible = a.hand.visible = true;
+  SW.ownBody.set(!v);
 }
 /* Where the prone pilot's eye is, in the glider's frame. At neutral bar it sits a little behind the base tube; pulling in slides it forward
      past the bar, pushing out slides it back, as the body swings on the hang strap. Sideways it follows the weight shift. Scales with the
@@ -215,7 +221,7 @@ function helmetEyeLocal(out) {
   part(tail, stripe.geometry, stripeMat, [0.31, 0.11, 0.45], [0, 0.1, 0.38], false);
   LEGS.tail = tail;
   LEGS.hipZ = HIP_Z;
-  part(FIGURE, new THREE.SphereGeometry(0.22, 14, 10), helmetMat, [1, 1, 1], [0, 0.08, -1.25], false);
+  PILOT_HELMET = part(FIGURE, new THREE.SphereGeometry(0.22, 14, 10), helmetMat, [1, 1, 1], [0, 0.08, -1.25], false);
   body.add(FIGURE);
   body.position.set(0, -1.55, 0);
   glider.add(body);
@@ -239,7 +245,7 @@ function helmetEyeLocal(out) {
     }
   }
   for (const sd of [-1, 1]) {
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 1, 6), suit);
+    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 1, 6, 1 / PIECE), suit);
     arm.castShadow = true;
     const hand = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), suit);
     glider.add(arm, hand);
@@ -359,22 +365,25 @@ function poseLegs(t) {
 }
 const _sh = new V3(),
   _hd = new V3(),
-  _ad = new V3(),
-  _eye = new V3();
-/* Draw one arm (a: { arm, hand, sd }) from the shoulder on the hanging body b to the hand on the control frame. drop: how far the figure
-   hangs below the body's origin (m). pz: 1 prone, hands on the base tube; 0 upright, hands part way up the down tubes (from the apex at
-   (0,-0.02,-0.55) to the corners at (+-0.75,-1.8,-1.05)). The bar scales with the glider. eyeK > 0 (your helmet cam): the shoulders move
-   to just under and beside the eye (_eye). */
-function poseArm(a, b, drop, pz, eyeK) {
-  _sh
-    .set(a.sd * 0.24, 0.12, -0.95 + drop)
-    .applyQuaternion(b.quaternion)
-    .add(b.position);
-  if (eyeK > 0) _sh.lerp(_ad.set(_eye.x + a.sd * 0.22, _eye.y - 0.28, _eye.z + 0.14), eyeK);
+  _ad = new V3();
+/* Where the hand on side sd (-1 left, 1 right) holds the control frame, in the glider's frame. pz: 1 prone, hands on the base tube; 0 upright,
+   hands part way up the down tubes (from the apex at (0,-0.02,-0.55) to the corners at (+-0.75,-1.8,-1.05)). The bar scales with the glider. */
+function handAt(sd, pz, out) {
   const dn = lerp(0.52, 1, pz);
-  _hd
-    .set(a.sd * lerp(0.75 * dn, 0.42, pz) * rig.scale.x, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * rig.scale.z)
+  return out
+    .set(sd * lerp(0.75 * dn, 0.42, pz) * rig.scale.x, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * rig.scale.z)
     .addScaledVector(FRAME.grip, pz);
+}
+/* Draw one arm (a: { arm, hand, sd }) from the shoulder on the hanging body b to the hand on the control frame (handAt). drop: how far the
+   figure hangs below the body's origin (m). own: in your helmet cam, where that shoulder is instead (render/own-body.js, the glider's frame). */
+function poseArm(a, b, drop, pz, own) {
+  if (own) _sh.copy(own);
+  else
+    _sh
+      .set(a.sd * 0.24, 0.12, -0.95 + drop)
+      .applyQuaternion(b.quaternion)
+      .add(b.position);
+  handAt(a.sd, pz, _hd);
   _ad.subVectors(_hd, _sh);
   a.arm.position.copy(_sh).addScaledVector(_ad, 0.5);
   a.arm.scale.set(1, _ad.length(), 1);
@@ -418,14 +427,15 @@ function aimStrap() {
   strap.quaternion.setFromUnitVectors(_down, _harnessW.multiplyScalar(1 / L));
   strap.scale.set(1, L / 1.25, 1);
 }
+// 0 upright, hands on the down tubes .. 1 prone, hands on the base tube (handAt).
+const handsProne = () => U.smooth(0.15, 0.85, S.pose || 0);
 function updatePilot(t) {
-  // Your own helmet cam: nothing hangs lower, so the view and your arms stay put; hk: how prone you are in it (0..1).
-  const ownHelmet = typeof camMode !== 'undefined' && camMode === 'helmet' && !['watch', 'replay', 'analysis'].includes(state),
-    hk = ownHelmet ? U.smooth(0.2, 0.9, S.pose || 0) : 0;
-  if (hk > 0) helmetEyeLocal(_eye);
+  const own = SW.ownBody.on ? SW.ownBody : null; // your own helmet cam: the body goes where your eyes are
   // Upright: the figure hangs lower (UPRIGHT_DROP, eased in with the same curve as the legs). Toward the feet is +z in the body's frame.
   hangDrop = UPRIGHT_DROP * (1 - U.smooth(0.08, 0.75, clamp(S.pose || 0, 0, 1)));
   FIGURE.position.set(0, 0, hangDrop);
+  FIGURE.quaternion.set(0, 0, 0, 1);
+  FIGURE.scale.set(1, 1, 1);
   poseLegs(t); // (may lift the figure, LEGS.lift, when the ground is close under the feet)
   LEGS.liftS = Math.max(LEGS.lift, LEGS.liftS - 0.02); // what is drawn: eased, so the figure never jumps
   if (LEGS.liftS) {
@@ -433,8 +443,12 @@ function updatePilot(t) {
     FIGURE.updateMatrixWorld(true);
   }
   aimStrap();
-  const shDrop = ownHelmet ? 0 : FIGURE.position.z;
-  for (const a of arms) poseArm(a, body, shDrop, U.smooth(0.15, 0.85, S.pose || 0), hk);
+  const drop = FIGURE.position.z;
+  if (own) {
+    own.pose();
+    LEGS.g.visible = false;
+  }
+  for (const a of arms) poseArm(a, body, drop, handsProne(), own && own.shoulders[a.sd]);
   if (!sailGeo || sailLocked) return;
   const P = sailGeo.attributes.position.array,
     high = SW.gfx && SW.gfx.quality === 'high';
@@ -522,7 +536,7 @@ function poseRivalPilot(m, up, pitch, sp, dt) {
   }
   // arms: hands on the base tube prone, part way up the down tubes upright (as updatePilot)
   P.rb.updateMatrix();
-  for (const a of P.arms) poseArm(a, P.rb, P.fig.position.z, U.smooth(0.15, 0.85, 1 - up), 0);
+  for (const a of P.arms) poseArm(a, P.rb, P.fig.position.z, U.smooth(0.15, 0.85, 1 - up), null);
 }
 SW.rivals.posePilot = poseRivalPilot;
 SW.rivals.init(scene, makeRival);

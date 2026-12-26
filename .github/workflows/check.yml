@@ -32,5 +32,7 @@ jobs:
         run: node tests/glory.cjs
       - name: Vario and VG rope (both sides, the triggers, the core of a thermal, the rope's length)
         run: node tests/vario.cjs
+      - name: Your own arms in the helmet cam (joined to you and to the bar in every push, on every glider)
+        run: node tests/own-body.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs

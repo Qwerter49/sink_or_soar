@@ -1,7 +1,7 @@
 /* Chase camera, look-around, FOV, shake, streak and sun updates.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js, render/gforce.js, util/util.js,
-     render/glider-model.js, render/vario.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
+     render/glider-model.js, render/own-body.js, render/vario.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
      THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, input/devices.js, audio/audio.js, app/run-state.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      dev/dev-screen.js, modes/spectate.js, render/crash-fx.js, modes/highlights.js, app/main-loop.js.
@@ -91,6 +91,7 @@ function easeFov(fov, dt, snap) {
 function updateCamera(dt) {
   SW.gf.update(dt); // g-force load for the helmet sink, grey edges, sound and vibration (render/gforce.js)
   if (state === 'menu' || state === 'loading') {
+    setPilotSelfVisible(true);
     orbitA += dt * 0.08;
     camera.up.set(0, 1, 0);
     camera.position.set(S.pos.x + Math.sin(orbitA) * 26, S.pos.y + 6, S.pos.z + Math.cos(orbitA) * 26);
@@ -105,7 +106,9 @@ function updateCamera(dt) {
     _u.set(0, 1, 0).applyQuaternion(glider.quaternion);
     _r.set(1, 0, 0).applyQuaternion(glider.quaternion);
   } // 5x / 10x: the camera goes with the wing as it is drawn (smoothed: main-loop.js)
-  const near = !SW.FEAT.logDepth && camMode !== 'helmet' ? 1 : 0.3; // phone: no log depth, so a 1 m near plane in the chase cam
+  // Phones have no logarithmic depth, so their near plane lies farther out. In the helmet cam your own arms are close to it (render/own-body.js).
+  const own = SW.ownBody.NEAR,
+    near = camMode === 'helmet' ? (SW.FEAT.logDepth ? own.computer : own.phone) : SW.FEAT.logDepth ? 0.3 : 1;
   if (camera.near !== near) {
     camera.near = near;
     camera.updateProjectionMatrix();
@@ -282,11 +285,8 @@ function helmetView(dt) {
   if (_hpQ.w === 2 || dt <= 0 || state !== 'flying') _hpQ.copy(S.q);
   else slerpKeepYaw(_hpQ, S.q, 1 - Math.exp(-dt * 3));
   helmetEyeLocal(_hlR);
-  _hlR.x += 0.12 * Math.sin(yw);
-  _hp
-    .copy(_hlR)
-    .applyQuaternion(visFastK > 0.005 && state === 'flying' ? glider.quaternion : _hpQ)
-    .add(S.pos); // (5x / 10x: the wing as drawn, smoothed)
+  const hangQ = visFastK > 0.005 && state === 'flying' ? glider.quaternion : _hpQ; // (5x / 10x: the wing as drawn, smoothed)
+  _hp.copy(_hlR).applyQuaternion(hangQ).add(S.pos);
   // Upright (final, flare, landing) the head is the pilot's own helmet: the flare pitches the wing and swings the body (src/sim/landing.js),
   // so take the eye from the body itself, blended in as the pilot comes upright. Never below the ground.
   const upK = 1 - U.smooth(0.2, 0.9, S.pose || 0);
@@ -297,6 +297,7 @@ function helmetView(dt) {
     _hp.lerp(_hlR, upK);
   }
   _hp.add(_hlR.set(0, helmetTilt.up * 0.0254, -(HELM_BASE.fwd + helmetTilt.fwd) * 0.0254).applyQuaternion(glider.quaternion));
+  SW.ownBody.hold(_hp); // never farther from the bar than the arms reach (render/own-body.js)
   const gy = E.groundAt(_hp.x, _hp.z) + 0.5;
   if (_hp.y < gy) _hp.y = gy;
   _hlD.copy(_f);
@@ -328,6 +329,9 @@ function helmetView(dt) {
   }
   camera.position.x += 0.5 * Math.sin(tt * 31) * sh;
   camera.position.y += 0.5 * Math.sin(tt * 23 + 1) * sh;
+  // Everything up to here moves the whole pilot; a turn of the neck moves only the head, a little to that side (prone).
+  SW.ownBody.neck.copy(camera.position);
+  camera.position.add(_hlR.set(0.12 * Math.sin(yw) * (1 - upK), 0, 0).applyQuaternion(hangQ));
   camera.lookAt(_hlR.copy(camera.position).addScaledVector(_hlD, 30));
   // The head steadies the view a little: it follows the wing's every twitch only over ~0.1 s, so turbulence and key taps no longer jerk it.
   if (helmetQ.w === 2 || dt <= 0) helmetQ.copy(camera.quaternion);

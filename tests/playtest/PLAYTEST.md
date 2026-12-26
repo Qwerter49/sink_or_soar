@@ -35,7 +35,8 @@ Then **open the pictures and look at them**. A run without errors only says that
   - `views.cjs`: the views of `gfx-rig.js` on any graphics level, as pictures and, with `--time`, in milliseconds.
 - `clouds.cjs`: the clouds from launch, over the valley, at cloud base and in a cloud, on the PC or the phone graphics, with how much they cost to draw beside the old look (docs/CLOUDS.md).
 - `glory.cjs`: the pilot's glory from 7,500 ft over launch and from close over a cloud, in the chase and the helmet cam, on any graphics level (docs/CLOUDS.md).
-- `vario.cjs`: the instrument on the bar in a climb and on a task, and the VG rope loose and pulled, on any graphics level (docs/VARIO.md).
+- `vario.cjs`: the instrument on the bar in a climb and on a task, the look at it at each quarter of the trigger, and the VG rope loose and pulled, on any graphics level (docs/VARIO.md).
+- `arms.cjs`: your own arms and shoulders in the helmet cam, with the bar at trim, pulled in and pushed out hard, looking ahead, down, to the sides and at the vario, on any graphics level.
 - `comps.cjs`: the competitions: the page's choices, a 14-day competition across the change of site, END, an injury before the change, the 5- and 7-day task lists, and competitions saved by an older build (`old`, run on its own).
 
 ## Look at the new feature

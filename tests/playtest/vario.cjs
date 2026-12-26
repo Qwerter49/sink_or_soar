@@ -1,7 +1,8 @@
 /* Pictures of the instrument on the bar and of the VG rope (docs/VARIO.md), on any graphics level. A pilot climbs in a real thermal near launch, going
    by the core that the THERMAL NAV marks.
    Run: xvfb-run -a node vario.cjs <game folder> <picture folder> [level: max, ultra, high, low or phone] [side: left or right] [kind: thermal or classic]
-          [what: all, thermal, task or rope]     (set up: PLAYTEST.md)
+          [what: all, thermal, trigger, task or rope]     (set up: PLAYTEST.md)
+     trigger   the helmet cam with the trigger on its side squeezed a quarter, half, three quarters and all the way
      thermal   the helmet cam in the climb, then the look at the instrument
      task      the look at it on a cross-country flight, gliding to the first turnpoint
      rope      the VG rope from the side, loose and at full VG, and in the helmet cam
@@ -50,6 +51,14 @@ if (what === 'all' || what === 'thermal') {
   look(false);
   const c = JSON.parse(P.run('JSON.stringify([SW.computer.thermal && SW.computer.thermal.avg, S.vario])'));
   console.log(`climb in it ${c.map(v => (v === null ? '-' : v.toFixed(1))).join(', now ')} m/s`);
+}
+if (what === 'trigger') {
+  P.run('autoBank = 0; pad.on = true');
+  for (const part of [0, 0.25, 0.5, 0.75, 1]) {
+    P.run(`pad.trig[${side === 'left' ? 0 : 1}] = ${part}`);
+    P.tick(1);
+    P.shot(name(`trigger-${part * 100}`));
+  }
 }
 if (what === 'task') {
   P.run('autoBank = 0; elapsed = SW.xc.START_T + 1');

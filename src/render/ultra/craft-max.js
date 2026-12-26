@@ -174,7 +174,7 @@
     P.torn = L.body.parent !== root;
     if (P.torn) P.frame.premultiply(_m.copy(root.matrixWorld).invert());
     P.up = C.own ? 1 - smooth(0.1, 0.8, limit(S.pose || 0, 0, 1)) : limit(L.figure.position.z / UPRIGHT_DROP, 0, 1);
-    P.helmet = C.own && !L.body.visible && !P.torn;
+    P.helmet = C.own && SW.ownBody.on && !P.torn;
     const bank = -Math.asin(limit(root.matrixWorld.elements[1], -1, 1));
     P.turn += (limit(bank * LOOK.share, -LOOK.most, LOOK.most) - P.turn) * Math.min(1, dt * LOOK.ease);
     let held = false;

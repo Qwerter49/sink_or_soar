@@ -4,7 +4,14 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Nothing new. Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
+Build 495, waiting on the owner's flight and word:
+
+- The look at the vario follows how far the trigger is squeezed (docs/VARIO.md).
+- Your own arms in the helmet cam: whole right up to the camera, and joined to your shoulders and the bar however hard you push out (`src/render/own-body.js`).
+
+To try before it ships: both triggers of a real controller, pulled slowly; a hard push-out on each glider; frame rates looking down at your own arms and chest on Max.
+
+Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 
 ## Not checked before 494r went out
 
@@ -14,7 +21,7 @@ The owner gave the word for 494r with these still open. Look at them in the game
 - Frame rates on computers other than the owner's: Ultra on a laptop, and a weaker computer stepping down from Ultra to High by itself.
 - A controller: LT and RT looking at the vario on both sides, LB and RB for the VG.
 - A competition or two with the other pilots in the new lift round the clouds.
-- Max: the list in docs/MAX-PLAN.md, and the pilot's sleeves, which look torn at the ends in the helmet cam.
+- Max: the list in docs/MAX-PLAN.md. (The pilot's sleeves that looked torn at the ends in the helmet cam: fixed on DEV in Build 495.)
 
 ## Switches that differ
 
@@ -22,7 +29,7 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the
 
 ## Check before shipping
 
-- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
+- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run own-body`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 

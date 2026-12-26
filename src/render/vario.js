@@ -1,17 +1,18 @@
 /* The flight instrument on the base tube: which one it is, on which side it hangs, and the look at it from the helmet cam.
      KINDS    the two instruments: CLASSIC, and the THERMAL NAV with its map and thermal assistant. Their faces: src/render/vario-screen.js
      side     left or right on the bar, mirrored
-     the look hold the trigger on its side (LT left, RT right), Q or E, or a finger on the HUD's vario: in the helmet cam the head leans over to
-              the instrument until its glass fills most of the view. Let go and it swings back. A trigger squeezed half way looks half way.
+     the look squeeze the trigger on its side (LT left, RT right): in the helmet cam the head goes over to the instrument as far as the trigger is
+              squeezed, from a glance to its glass filling most of the view, and stays there while the trigger does. Q, E and a finger on the
+              HUD's vario are all or nothing.
    Picked in SETTINGS and in HUD SETTINGS (every .varioPick on the page gets the buttons), saved as varioKind and varioSide.
 
    This file gives the instrument its place and its shapes. High, Low and phones draw it here (plain). On Ultra craft.js lays the same shapes on the
    bar of every glider, and on Max craft-frame.js builds a finer one in the same place.
 
-   To change: KINDS (sizes, m), PLACE (where on the bar), LOOK (how close the head comes, how fast).
+   To change: KINDS (sizes, m), PLACE (where on the bar), LOOK (how close the head comes, how it follows the trigger).
    Uses: app/shared.js, render/glider-model.js (FRAME, glider, rig), render/base-tube.js, render/vario-screen.js, input/devices.js (pad),
      input/input-state.js (keys), app/run-state.js (state), THREE.
-   Used by: render/camera.js (lean), app/main-loop.js (frame), ui/settings.js (hold), render/ultra/craft.js and craft-frame.js (KINDS, place, shapes).
+   Used by: render/camera.js (lean), render/own-body.js (leaned), app/main-loop.js (frame), ui/settings.js (hold), render/ultra/craft.js and craft-frame.js (KINDS, place, shapes).
 */
 'use strict';
 SW.vario = (() => {
@@ -28,8 +29,11 @@ SW.vario = (() => {
       most: 0.92, // and of its width at most (phones held upright)
       near: 0.46, // m from the glass that the head would like to come to...
       lean: 0.3, // ...but it leans no farther than this (m)
-      in: 9, // 1/s: how fast the head goes there
-      out: 7 // and back
+      // How the look follows the trigger. Its travel from slack to full (0..1) is the look from nothing to all of it, evenly.
+      slack: 0.04, // (worn triggers do not come back all the way to 0, or reach 1)
+      full: 0.96,
+      quick: 14, // 1/s: how closely the head follows. Up: snappier; down: calmer (at 14 it is about 0.15 s behind a moving trigger)
+      turn: 1.8 // the head turns a little ahead of the zoom, so that the instrument moves evenly to the middle of the view (1: with it; more: earlier)
     },
     AMBER = 0xd98a1a; // 0xrrggbb: the bumper
 
@@ -40,7 +44,8 @@ SW.vario = (() => {
     kind: saved('varioKind', ['classic', 'thermal'], 'thermal'),
     side: saved('varioSide', ['left', 'right'], 'left'), // (left: clear of the VG rope, which is always on the right)
     held: false, // a finger rests on the HUD's vario
-    looking: 0, // 0..1: how far the head has leaned over
+    looking: 0, // 0..1: how far the head has gone over
+    leaned: new V3(), // and how far that has moved it (m, in the world)
     key,
     place,
     shapes,
@@ -187,7 +192,7 @@ SW.vario = (() => {
       plain.glass.material.needsUpdate = true;
     }
     const helmet = camMode === 'helmet' && !['watch', 'replay', 'analysis'].includes(state);
-    if (!helmet) X.looking = 0;
+    if (!helmet) X.looking = speed = 0;
     if (helmet && X.kind === 'thermal' && state !== 'paused') SW.varioScreen.work();
     sinceDrawn += dt;
     const hz = X.looking > 0.1 ? HZ.look : !helmet ? HZ.far : SW.PHONE ? HZ.phone : HZ.helmet;
@@ -198,13 +203,26 @@ SW.vario = (() => {
   }
 
   /* ---------- The look ---------- */
-  // How much the player asks for it now, 0..1.
+  // How much of it the player asks for now, 0..1.
+  let wanted = 0;
   function asked() {
-    if (state === 'paused') return X.looking > 0.5 ? 1 : 0; // (as it was)
+    if (state === 'paused') return wanted; // (as it was)
     if (!['ready', 'launch', 'flying', 'finished', 'landed'].includes(state)) return 0;
     const left = X.side === 'left',
       trigger = pad.on ? pad.trig[left ? 0 : 1] : 0; // (the trigger of the other side has nothing to look at)
-    return Math.max(U.smooth(0.08, 0.7, trigger), keys[left ? 'KeyQ' : 'KeyE'] || X.held ? 1 : 0);
+    return keys[left ? 'KeyQ' : 'KeyE'] || X.held ? 1 : clamp((trigger - LOOK.slack) / (LOOK.full - LOOK.slack), 0, 1);
+  }
+  /* The head goes where the trigger says as if drawn by a spring that never overshoots: it starts and stops softly, holds still when the trigger does,
+     and follows a slow squeeze all the way. (The exact motion of that spring over dt seconds, so it is the same at every frame rate.) */
+  let speed = 0; // 1/s: how fast X.looking changes
+  function follow(dt) {
+    const w = LOOK.quick,
+      gone = Math.exp(-w * dt),
+      off = X.looking - wanted,
+      push = (speed + w * off) * dt;
+    X.looking = wanted + (off + push) * gone;
+    speed = (speed - w * push) * gone;
+    if (wanted === 0 && X.looking < 0.002) X.looking = speed = 0;
   }
   const _at = new V3(),
     _out = new V3(),
@@ -213,26 +231,30 @@ SW.vario = (() => {
     _turn = new THREE.Matrix4(),
     _q = new THREE.Quaternion();
   let wideFov = 0; // the helmet cam's own field of view (deg), put back at the start of each frame (unzoom)
-  /* The helmet cam has put the camera where the head is (camera.js helmetView); this leans it over to the instrument. dt: s. */
+  /* The helmet cam has put the camera where the head is (camera.js helmetView); this takes it over to the instrument, X.looking of the way. dt: s. */
   function lean(dt) {
-    const want = asked();
-    X.looking += (want - X.looking) * (1 - Math.exp(-dt * (want > X.looking ? LOOK.in : LOOK.out)));
-    if (X.looking < 0.003) X.looking = 0;
+    wanted = asked();
+    follow(dt);
     wideFov = camera.fov;
+    X.leaned.set(0, 0, 0);
     if (!X.looking) return;
-    const P = place(),
-      k = U.smooth(0, 1, X.looking);
+    const P = place();
     glider.updateMatrixWorld(true);
     _at.set(0, EDGE.up, 0).applyMatrix4(P.m).applyMatrix4(glider.matrixWorld);
     _out.setFromMatrixColumn(P.m, 2).transformDirection(glider.matrixWorld);
     _up.setFromMatrixColumn(P.m, 1).transformDirection(glider.matrixWorld);
+    // closer
     _go.copy(_at).addScaledVector(_out, LOOK.near).sub(camera.position);
-    camera.position.addScaledVector(_go, k * Math.min(1, LOOK.lean / Math.max(0.01, _go.length())));
-    camera.quaternion.slerp(_q.setFromRotationMatrix(_turn.lookAt(camera.position, _at, _up)), k);
+    X.leaned.copy(_go).multiplyScalar(X.looking * Math.min(1, LOOK.lean / Math.max(0.01, _go.length())));
+    camera.position.add(X.leaned);
+    // toward it
+    camera.quaternion.slerp(_q.setFromRotationMatrix(_turn.lookAt(camera.position, _at, _up)), 1 - Math.pow(1 - Math.min(1, X.looking), LOOK.turn));
+    // and zoomed in, every step by the same factor (even steps in degrees would leave most of the zoom to the end)
     const far = camera.position.distanceTo(_at),
       tall = Math.max(P.h / LOOK.fill, P.w / (LOOK.most * camera.aspect)),
-      close = (2 * Math.atan(tall / 2 / far)) / DEG;
-    camera.fov = lerp(wideFov, Math.min(wideFov, close), k);
+      wide = Math.tan((wideFov * DEG) / 2),
+      close = Math.min(wide, tall / 2 / far);
+    camera.fov = (2 * Math.atan(wide * Math.pow(close / wide, X.looking))) / DEG;
     camera.updateProjectionMatrix();
   }
   // Before the next frame's camera: the view as wide as the helmet cam had it.

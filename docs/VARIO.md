@@ -11,7 +11,9 @@ Two instruments hang from the base tube, picked in SETTINGS > VARIO, or in HUD S
 
 It hangs on the left unless you pick the right, because the VG rope is always on the right.
 
-**Looking at it.** In the helmet cam, hold the trigger on its side (LT left, RT right) and your head turns and leans to it; let go and you look ahead again. A half-pulled trigger looks half way. The trigger on the other side does nothing. On a keyboard hold Q (left) or E (right), on a phone hold a finger on the VARIO gauge of the HUD. The triggers used to work the VG; that is on LB and RB now, a quarter for each press.
+**Looking at it.** In the helmet cam, squeeze the trigger on its side (LT left, RT right) and your head goes over to it, as far as you squeeze: a light touch is a glance, half way brings the instrument about half way in from the side, all the way fills most of the view with it. Hold the trigger anywhere and the look stays there; let go and you look ahead again. The trigger on the other side does nothing. On a keyboard hold Q (left) or E (right), on a phone hold a finger on the VARIO gauge of the HUD: these are all or nothing. The triggers used to work the VG; that is on LB and RB now, a quarter for each press.
+
+A controller that tells the game only whether a trigger is down, not how far, can only look all the way. One whose triggers were set up by hand (SETTINGS > CONTROLLER > Set up buttons) and still jump there should be set up once more.
 
 ### What the THERMAL NAV shows
 
@@ -65,6 +67,8 @@ The Sport 3 and the Litespeed RX have one (the Falcon has no VG). The cord comes
 - `src/render/vario.js` (`SW.vario`) has the two instruments' shapes, the side, the settings, and the look at them. On Max the case is built in `src/render/ultra/craft-frame.js`.
 - `src/render/vg-rope.js` (`SW.vgRope`) is a chain of 18 points with the weight and the drag of a thin rope.
 
+**The look** goes evenly over the trigger's travel: each tenth of it (between `slack` and `full`) brings the glass about a tenth of the way to the middle of the view and makes it bigger by the same factor. Until Build 495 two S-curves lay on top of each other, so nearly all of the look happened between a quarter and a half of the travel. The head follows the trigger about 0.15 s behind, without overshooting. `tests/vario.cjs` checks every tenth, for both instruments on both sides.
+
 **The core** is the place that explains best how the climb changed round the last turns: a least-squares fit of the climb against where each bubble is now, laid over a thermal of ordinary width. Fewer than 14 samples, or a climb that is the same all round, give no ring.
 
 **Drift.** Real thermals drift with the wind, so real bubbles do too. The game's thermals lean and drift with only a part of it (0.3 to 0.5, `src/world/worlds/site-air.js`), so the bubbles take on 0.25 of the wind, the share that led test pilots best to the lift. With the whole wind the ring was no better than ignoring it.
@@ -79,11 +83,11 @@ The Sport 3 and the Litespeed RX have one (the Falcon has no VG). The cord comes
 | Drift, and how the core is found | `CORE` in `flight-computer.js` |
 | Size of the bubbles, the map's width, the colours | `BUBBLE`, `VIEW`, `INK` in `vario-screen.js` |
 | Size and place of the instruments | `KINDS`, `PLACE` in `vario.js` |
-| How close and how fast you look | `LOOK` in `vario.js` |
+| How close you look, and how the look follows the trigger | `LOOK` in `vario.js` |
 | Length, weight and gusts of the rope | `ROPE` in `vg-rope.js` |
 
 After a change: `npm run vario`, and the pictures of `tests/playtest/vario.cjs` (tests/playtest/PLAYTEST.md).
 
 ## Not checked yet
 
-Frame rates on a real computer and phone, and the triggers of a real controller. In Node the rope costs about 0.2 ms a frame and the map's ground under 1 ms while it is being drawn.
+Frame rates on a real computer and phone, and the triggers of a real controller (the tests squeeze made-up ones). In Node the rope costs about 0.2 ms a frame and the map's ground under 1 ms while it is being drawn.

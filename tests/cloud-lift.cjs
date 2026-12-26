@@ -95,7 +95,8 @@ const r = H.run(`(() => {
       if (E.liftAt(at) !== L) res.low++;
       CA.list.push(...list);
     }
-    for (let i = 0; i < 2500; i++) {
+    // (few places are clear of every cloud, and how many are hit goes with the sky, which one more 3D object in the game is enough to change)
+    for (let i = 0; i < 10000; i++) {
       spot(base + 1, base + 900);
       if (CA.list.some(c => c.k > 0 && Math.hypot(c.x - at.x, c.z - at.z) < 4 * c.R * c.size + 260)) continue;
       res.stillN++;

@@ -1,6 +1,6 @@
-/* The instrument on the bar and the VG rope (docs/VARIO.md): the triggers and keys that look at it, on both sides; that the triggers leave the VG
-   alone; the numbers of the flight computer; that a pilot who turns toward the core it marks climbs better than one who holds a steady turn; and
-   the rope's length and lie.
+/* The instrument on the bar and the VG rope (docs/VARIO.md): the triggers and keys that look at it, on both sides, and that the look follows how far
+   a trigger is squeezed; that the triggers leave the VG alone; the numbers of the flight computer; that a pilot who turns toward the core it marks
+   climbs better than one who holds a steady turn; and the rope's length and lie.
    Run: node tests/vario.cjs           everything, both sites at once (about 25 s)
         node tests/vario.cjs lookout   one site */
 'use strict';
@@ -58,9 +58,26 @@ for (const kind of ['classic', 'thermal'])
     const s = H.run('seen()');
     check(`${name}: the glass fills this much of the view`, s.tall, 0.6, 0.72);
     check(`${name}: and stands in its middle`, s.off, 0, 0.02);
-    squeeze(mine[0] * 0.3, mine[1] * 0.3);
+    // a tenth more of the trigger at a time: the glass comes evenly nearer to the middle of the view and grows evenly
+    const steps = [];
+    for (let t = 0; t <= 10; t++) {
+      const v = 0.04 + 0.092 * t; // (LOOK.slack to LOOK.full)
+      squeeze(mine[0] * v, mine[1] * v);
+      H.run('show(60)');
+      steps.push({ ...H.run('seen()'), looking: H.run('SW.vario.looking') });
+    }
+    const all = steps[10].tall / steps[0].tall;
+    for (let t = 1; t <= 10; t++) {
+      const [a, b] = [steps[t - 1], steps[t]];
+      check(`${name}: looking with the trigger at ${t} tenths`, b.looking, t / 10 - 0.01, t / 10 + 0.01);
+      check(`${name}: how much nearer to the middle tenth ${t} brings the glass, of all the way`, (a.off - b.off) / steps[0].off, 0.01, 0.2);
+      check(`${name}: how much bigger it makes it, of all the zoom`, Math.log(b.tall / a.tall) / Math.log(all), 0.02, 0.2);
+    }
+    H.run('show(120)');
+    check(`${name}: the trigger held still, the look too`, Math.abs(H.run('SW.vario.looking') - steps[10].looking), 0, 0.001);
+    squeeze(mine[0] * 0.5, mine[1] * 0.5);
     H.run('show(60)');
-    check(`${name}: a light squeeze looks part of the way`, H.run('SW.vario.looking'), 0.1, 0.6);
+    check(`${name}: let half way out, the look goes half way back`, H.run('SW.vario.looking'), 0.48, 0.52);
     squeeze(mine[1], mine[0]);
     H.run('show(90)');
     check(`${name}: the other trigger does nothing`, H.run('SW.vario.looking'), 0, 0);
@@ -70,6 +87,16 @@ for (const kind of ['classic', 'thermal'])
     check(`${name}: its key does the same`, H.run('SW.vario.looking'), 0.98, 1);
     H.run('keys.KeyQ = keys.KeyE = false; show(60)');
   }
+/* A controller that reports its triggers as axes, set up by hand (SETTINGS > CONTROLLER > Set up buttons): caught at a third of the way, they still
+   have to count all the way. */
+const axis = v => H.run(`padView({ id: 'axes', mapping: '', axes: [0, 0, 0, 0, ${v}], buttons: [] }).buttons[6].value`),
+  savedMap = (rest, at) => H.run(`padMaps[padMapKey({ id: 'axes' })] = { 6: { a: 4, rest: ${rest}, at: ${at} } }; 0`);
+savedMap(-1, -0.4);
+check('trigger axis from -1, at rest', axis(-1), 0, 0);
+check('half pulled', axis(0), 0.5, 0.5);
+check('pulled', axis(1), 1, 1);
+savedMap(0, -0.55);
+check('trigger axis from 0 down, half pulled', axis(-0.5), 0.5, 0.5);
 /* 2. The triggers leave the VG alone; the bumpers still move it a quarter. */
 H.run('setVG(0.5); show(90)');
 squeeze(1, 1);

@@ -304,7 +304,7 @@ function barFilter(ax, v, t, direct, kb, k, dt, sn) {
 /* ---------- Gamepad (PC; GameSir Nova = standard XInput layout) ----------
      Left stick flies the bar (X roll, Y pitch, up = same as W), right stick looks around (eases back like the mouse), A = the tap
      (run / prone / upright / resume), Start pauses (B resumes), X changes camera, LB / RB loosen / tighten the VG, D-pad up / down 5x / 10x.
-     LT / RT look at the instrument on that side of the bar (render/vario.js reads pad.trig).
+     LT / RT look at the instrument on that side of the bar, as far as they are squeezed (render/vario.js reads pad.trig).
      Held while flying prone: A = 2x, B = 5x, Y = 10x (PAD_HOLD below).
      Optional TWIN STICK (Settings): left stick Y = left hand, right stick Y = right hand, mixed by handMix(); D-pad looks.
      The sticks are polled once a frame by padTick (only while a pad is connected) and read by readInput like keys and touch. */
@@ -407,6 +407,11 @@ function savePadMap(g, map) {
   store.set(padMapKey(g), map ? JSON.stringify(map) : '');
   padMaps[padMapKey(g)] = map;
 }
+const PAD_LT = 6,
+  PAD_RT = 7;
+/* A trigger that reads as an axis runs from its rest to the far end of the axis. When it is set up it is caught on the way there (padSetup), so what
+   is saved as `at` only says which way it goes: this puts the end of its travel there, or a trigger pulled part of the way would count as full. */
+const fullTravel = c => (c && typeof c === 'object' && Math.abs(c.rest) <= 1.05 ? { ...c, at: Math.sign(c.at - c.rest) || 1 } : c);
 const srcVal = (g, c) => {
   // a mapped control's value 0..1: a button, or an axis moved from rest toward where it was when set up
   if (c == null) return 0;
@@ -428,7 +433,7 @@ function padView(g) {
   });
   const buttons = [];
   for (let i = 0; i < 17; i++) {
-    const v = srcVal(g, m ? m[i] : i);
+    const v = srcVal(g, m ? (i === PAD_LT || i === PAD_RT ? fullTravel(m[i]) : m[i]) : i);
     buttons.push({ pressed: v > 0.5, value: v });
   }
   return { id: g.id, axes, buttons, vibrationActuator: g.vibrationActuator };
@@ -460,8 +465,10 @@ function padSetup() {
   document.body.append(box);
   const map = {},
     snap = g => ({ a: Array.from(g.axes), b: g.buttons.map(b => b.pressed) });
+  const TRIGGER_WAIT = 40; // frames
   let i = 0,
     rest = null,
+    held = 0, // frames that a trigger's button has been down
     wait = true;
   const show = () => {
     $('padWizT').textContent = i + 1 + ' / ' + PAD_SLOTS.length + ': ' + PAD_SLOTS[i][0];
@@ -474,6 +481,7 @@ function padSetup() {
   };
   const next = () => {
     i++;
+    held = 0;
     wait = true;
     if (i >= PAD_SLOTS.length) {
       savePadMap(g0, map);
@@ -511,12 +519,15 @@ function padSetup() {
         ai = j;
       }
     });
-    const slot = PAD_SLOTS[i][1];
+    const slot = PAD_SLOTS[i][1],
+      trigger = slot === PAD_LT || slot === PAD_RT;
     if (typeof slot === 'string') {
       if (ai < 0) return;
       map[slot] = { a: ai, rest: 0, mid: 0, at: Math.sign(s.a[ai] - rest.a[ai]) };
     } // a stick: its axis and which way is right / down
-    else if (bi >= 0) map[slot] = bi;
+    // Many controllers report a trigger twice: as a button (on or off) and as an axis (how far). The axis is the better one, so wait a moment for it.
+    else if (trigger && bi >= 0 && ai < 0 && ++held < TRIGGER_WAIT) return;
+    else if (bi >= 0 && !(trigger && ai >= 0)) map[slot] = bi;
     else if (ai >= 0)
       map[slot] = { a: ai, rest: rest.a[ai], at: s.a[ai] }; // a trigger or D-pad that reads as an axis
     else return;
@@ -548,8 +559,8 @@ function padTick() {
     R = padDz(ax[2] || 0, ax[3] || 0);
   [pad.lx, pad.ly] = L;
   [pad.rx, pad.ry] = R;
-  pad.trig[0] = (g.buttons[6] && g.buttons[6].value) || 0;
-  pad.trig[1] = (g.buttons[7] && g.buttons[7].value) || 0;
+  pad.trig[0] = (g.buttons[PAD_LT] && g.buttons[PAD_LT].value) || 0;
+  pad.trig[1] = (g.buttons[PAD_RT] && g.buttons[PAD_RT].value) || 0;
   // look: right stick (twin stick: D-pad instead), the camera code eases it back on its own once camLook.id is free and nothing is held
   const [lx, ly] = pad.twin ? [b(15) - b(14), b(13) - b(12)] : R;
   if (camLook.id === null && (lx || ly)) {
