@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 537 (SOS-201): the Full day on phones, step 10 of ten as far as it goes without a real phone (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - After a landing the results, the flight analysis and the highlight reel keep the light you landed in. The clock moves on by its hour when you are back on top. Before, the light jumped an hour ahead the moment you landed.
+  - The phone sizes page (src/dev/hud-sizes.html) shows the last setup page with the DAY and FOG picks, and the longest line of the set-up area.
 - DEV Build 536 (SOS-201): the sun of a Full day sets behind the mountains, and the morning fog differs from day to day (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - The sun goes down behind Sand Mountain on every graphics level. On phones, Low and High it hung in front of the ridge and stopped just over the horizon; on Ultra and Max it only stopped there.
   - FOG, a new pick under DAY: Thick (the fog of Build 533, the most there is), Light, None, or By chance, which you get if you change nothing: 7 mornings in 10 have fog, each its own amount. A day keeps its fog.

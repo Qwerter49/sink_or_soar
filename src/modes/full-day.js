@@ -114,14 +114,14 @@
       launched = day.hour;
       SW.fullDay.keepHour();
     },
-    // A flight is over. how: a few words on how it ended. Then it is an hour later.
+    /* A flight is over. how: a few words on how it ended. You are back on top an hour later: the clock moves on when you stand there again (begin),
+       so that the results, the analysis and the highlight reel keep the light you landed in. */
     recordFlight(pts, airSeconds, how) {
       const r = record();
       r.flights.push({ at: launched === null ? day.hour : launched, air: Math.round(airSeconds), pts: Math.round(pts), how });
       launched = null;
-      day.tick(BACK_UP_S, 1);
-      r.hour = day.hour;
-      if (day.over) close();
+      r.hour = Math.min(day.SUNSET, day.hour + BACK_UP_S / 3600);
+      if (r.hour >= day.SUNSET) close();
       save();
     },
     end() {

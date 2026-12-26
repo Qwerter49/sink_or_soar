@@ -13,7 +13,7 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | 7. Thermals and clouds | Build 531: `src/sim/day-lift.js`. An empty sky and still air until 11, first clouds toward Sand Mountain, over Lookout from about 1 PM, today's thermals from 2 PM, few and flat clouds at 5, and cloud base climbing all day |
 | 8. Glass-off | Build 532: `glassOff` in `src/sim/day-lift.js`. From 6 PM smooth, gentle lift along the whole ridge, on every wind pick, until just before sunset |
 | 9. Fog | Build 533: `src/render/valley-fog.js`, and `src/render/ultra/fog.js` for Ultra and Max. A white sea as thick as cloud fills the valley at sunrise and hides the landing field until 8 to 9:30, by the wind pick. It clings to the shaded west slope, breaks up from about 9 and is gone by 10:30 |
-| 10 | Not built yet |
+| 10. Phones and finish | Build 537, as far as it goes without a real phone: the results and the highlight reel keep the light you landed in, and the setup page and the set-up area are measured at real phones' sizes. On phone graphics a picture costs about 15% more while there is fog and a few percent more at other hours, and the day's own work takes 0.2 ms a frame (measured in the test tool). **Left: the frame rate on a real phone** |
 
 ## The short version
 

@@ -180,11 +180,11 @@ const PARTS = {
       await P.wait(15, "state === 'flying' && S.airT > 2");
       const down = A.hour();
       await A.touchDown();
-      check(`flight ${n}: an hour later`, near(A.hour() - down, 1, 0.01), A.hour() - down);
+      check(`flight ${n}: the results keep the light you landed in`, near(A.hour() - down, 0, 0.01), A.hour() - down);
       check(`flight ${n} stands in the day\u2019s table`, P.run('SW.fullDay.info().flights.length') === n && /YOUR DAY SO FAR/.test(P.text('#resTable'))); // prettier-ignore
       await P.click('BACK ON TOP');
       await P.wait(1);
-      check('BACK ON TOP: the set-up area', A.state() === 'setup');
+      check('BACK ON TOP: the set-up area, an hour later', A.state() === 'setup' && near(A.hour() - down, 1, 0.03), A.hour() - down);
     }
     check('the best flight has a list of its own', P.store.has('groundhorny.best.lookout.free.v2.day') && !P.store.has('groundhorny.best.lookout.free.v2')); // prettier-ignore
 
@@ -456,7 +456,7 @@ const PARTS = {
     await P.wait(0.1);
     P.run(`blowLaunch('launch-pop')`);
     await P.wait(4);
-    check('a blown launch costs an hour and no points', near(A.hour() - before, 1, 0.02) && P.run(`SW.fullDay.info().flights[0].how`) === 'BLOWN LAUNCH', P.run('SW.fullDay.info()')); // prettier-ignore
+    check('a blown launch costs an hour and no points', near(P.run('SW.fullDay.info().hour') - before, 1, 0.02) && P.run(`SW.fullDay.info().flights[0].how`) === 'BLOWN LAUNCH', P.run('SW.fullDay.info()')); // prettier-ignore
     check('no errors on the way', !P.errors.length, P.errors);
   }
 };

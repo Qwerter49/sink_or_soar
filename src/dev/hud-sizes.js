@@ -90,9 +90,27 @@ const SCENES = {
     p.hide('menu', 'loading', 'still');
     p.show('hud', 'setup');
     p.q('body').classList.add('atSetup');
-    p.put('setupTime', '12:41 PM').put('setupLine', 'Early morning · Very strong wind · 12 flights so far');
+    p.put('setupTime', '12:41 PM').put('setupLine', 'Early morning · 3 mph from behind, wait, a little fog in the valley · 12 flights so far');
     p.q('#setupSun').style.left = '44%';
     p.q('#btnDayRush small').textContent = 'HOLD';
+  },
+  // The last page of the flight setup with its most rows: a Full day at Lookout (src/ui/menus.js drawDays). It may scroll.
+  gear: p => {
+    p.hide('loading', 'still', 'hud');
+    p.show('menu', 'dayPick', 'fogPick');
+    p.all('.mpage').forEach(page => (page.hidden = page.dataset.page !== 'gear'));
+    const fill = (id, options) =>
+      (p.q('#' + id).innerHTML = options
+        .map(
+          ([name, sub], i) =>
+            `<button class="opt" role="radio" aria-checked="${!i}"><span class="opt-t">${name}</span><span class="opt-s">${sub}</span></button>`
+        )
+        .join(''));
+    fill('gliders', [['Falcon 4', 'single surface'], ['Sport 3', 'sport'], ['Litespeed RX', 'topless']]); // prettier-ignore
+    fill('winds', [['None', 'calm'], ['Weak', '10 mph'], ['Medium', '15 mph'], ['High', '20 mph'], ['Very strong', '25 mph']]); // prettier-ignore
+    fill('dayKinds', [['Midday', 'noon to 2 PM'], ['Full day', 'under way, 12:41 PM']]); // prettier-ignore
+    fill('dayFogs', [['By chance', '7 mornings in 10'], ['Thick', 'the whole valley'], ['Light', 'thin, and gone early'], ['None', 'clear all day']]); // prettier-ignore
+    p.put('btnFly', 'START DAY');
   },
   dayramp: p => {
     race(p);
@@ -272,7 +290,7 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
       .filter(([, el]) => visible(el))
       .map(([name, el]) => [name, drawn(doc, el)])
       .filter(([, r]) => r.width > 0); // (no message just now: nothing to measure)
-  const menuUp = ['#pauseMenu', '#hudSet', '#gfxSet', '#result', '#anal'].map(s => doc.querySelector(s)).find(visible);
+  const menuUp = ['#pauseMenu', '#hudSet', '#gfxSet', '#result', '#anal', '#menu'].map(s => doc.querySelector(s)).find(visible);
   if (!menuUp)
     boxes.forEach(([name, a], i) => {
       if (a.left < left - 1 || a.top < top - 1 || a.right > w - right + 1 || a.bottom > h - bottom + 1)
@@ -288,6 +306,7 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
     if (!visible(b)) continue;
     const r = b.getBoundingClientRect(),
       name = b.textContent.trim();
+    if (b.closest('.mpage') && (r.bottom > h - bottom || r.top < top)) continue; // (a page of the menu scrolls)
     if (r.bottom > h - bottom + 1 || r.right > w - right + 1 || r.top < top - 1 || r.left < left - 1)
       notes.push(`${name} is off the screen`);
     else {
