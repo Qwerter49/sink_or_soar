@@ -123,12 +123,13 @@
 
     <section class="mpage" data-page="gear" hidden>
       <span class="eyebrow" id="gearStep">LAST STEP</span>
-      <h2>Glider and wind</h2>
+      <h2 id="gearTitle">Glider and wind</h2>
       <div class="pick"><span>GLIDER</span><div class="row" id="gliders" role="radiogroup" aria-label="Glider" style="gap:8px"></div></div>
       <div class="pick" id="windPick"><span>WIND</span><div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap:8px"></div></div>
-      <div class="pick" id="dayPick" hidden><span>DAY</span><div class="row" id="dayKinds" role="radiogroup" aria-label="Day" style="gap:8px"></div></div>
       <div class="pick" id="fogPick" hidden><span>FOG</span><div class="row" id="dayFogs" role="radiogroup" aria-label="Morning fog" style="gap:8px"></div></div>
       <div class="pick" id="launchPick" hidden><span>LAUNCH</span><div class="row" id="launchKinds" role="radiogroup" aria-label="Launch" style="gap:8px"></div></div>
+      <p class="compState" id="dayCompState" hidden></p>
+      <div class="row" id="dayCompRow" style="gap:8px"></div>
       <p class="fine" id="gearNote"></p>
       <p class="fine" id="gliderSpec"></p>
       <p class="fine" id="bestMenu"></p>
@@ -143,6 +144,7 @@
       <div class="pick" id="compSiteRow"><span>SITE</span><div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap:8px"></div></div>
       <div class="pick"><span>GLIDER</span><div class="row" id="compGl" role="radiogroup" aria-label="Competition glider" style="gap:8px"></div></div>
       <p class="fine" id="compOthers"></p>
+      <div class="row" id="dayCompLink" hidden><button class="opt" id="btnDayComp"><span class="opt-t">Daily comp</span><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button></div>
       <div class="row" id="compRestartRow" style="gap:8px"></div>
       <div class="compHow"><span class="eyebrow">HOW IT WORKS</span><ul id="compHow"></ul></div>
     </section>
@@ -280,7 +282,7 @@
       <div><dt>BEST</dt><dd id="resBest">-</dd></div>
     </dl>
     <p class="fine" id="resBoard" aria-live="polite"></p>
-    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
+    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnDayAnalysis" hidden>DAY ANALYSIS</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
   </div>
 </div>
 
@@ -288,11 +290,11 @@
 
 <div id="anal" hidden>
   <div id="analView" aria-label="3D view of your flight: drag to turn, scroll or pinch to zoom"></div>
-  <div class="analTop"><span class="eyebrow">FLIGHT ANALYSIS</span><span id="analNow"></span>
+  <div class="analTop"><span class="eyebrow" id="analTitle">FLIGHT ANALYSIS</span><span id="analNow"></span>
     <span class="analBtns"><button class="btn ghost" id="analPlay">▶ PLAY</button><button class="btn ghost" id="analRate">20x</button><button class="btn ghost" id="analFollow">FOLLOW</button><button class="btn ghost" id="analFit">FIT</button><button class="btn ghost" id="analLayBtn">LAYERS</button><button class="btn" id="analClose">CLOSE</button></span></div>
   <div id="analLayers" hidden></div>
   <div id="analStats"></div>
-  <div class="analKey"><i style="background:#2244ff"></i>sink <i style="background:#f2f2f2"></i>level <i style="background:#ffd400"></i>climb <i style="background:#ff2a00"></i>strong<span class="analHelp">drag: pan · right-drag / two fingers: turn and tilt · scroll / pinch: zoom</span></div>
+  <div class="analKey"><span class="analVz"><i style="background:#2244ff"></i>sink <i style="background:#f2f2f2"></i>level <i style="background:#ffd400"></i>climb <i style="background:#ff2a00"></i>strong</span><span class="analHelp">drag: pan · right-drag / two fingers: turn and tilt · scroll / pinch: zoom</span></div>
   <canvas id="analGraph" aria-label="Timeline: altitude, speed and vario. Tap or drag to move through the flight."></canvas>
 </div>
 
@@ -385,6 +387,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/world/cloud-air.js"></script>
 <script src="src/modes/xc.js"></script>
 <script src="src/modes/comp.js"></script>
+<script src="src/modes/day-rivals.js"></script>
 <script src="src/modes/full-day.js"></script>
 <script src="src/world/birds.js"></script>
 <script src="src/modes/rivals.js"></script>

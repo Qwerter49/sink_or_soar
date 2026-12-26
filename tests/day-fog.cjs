@@ -17,8 +17,7 @@ const PICKS = ['None', 'Weak', 'Medium', 'High', 'Very strong'];
   await P.wait(2);
   await P.click('CUSTOM FLIGHT');
   await P.click('Lookout');
-  await P.click('Free flight');
-  await P.click('Full day');
+  await P.click('Daily flying');
   await P.click('Thick'); // all the fog there can be
   await P.click('#btnFly');
   await P.wait(60, "state === 'setup'");

@@ -90,14 +90,14 @@ const SCENES = {
     p.hide('menu', 'loading', 'still');
     p.show('hud', 'setup');
     p.q('body').classList.add('atSetup');
-    p.put('setupTime', '12:41 PM').put('setupLine', 'Early morning · 3 mph from behind, don\'t launch, a little fog in the valley · 12 flights so far');
+    p.put('setupTime', '12:41 PM · day 2 of 5').put('setupLine', 'Early morning · 3 mph from behind, don\'t launch, a little fog in the valley · 12 mph by 2 PM · 2 flights, 1:12:40'); // prettier-ignore
     p.q('#setupSun').style.left = '44%';
     p.q('#btnDayRush small').textContent = 'HOLD';
   },
-  // The last page of the flight setup with its most rows: a Full day at Lookout (src/ui/menus.js drawDays). It may scroll.
+  // The last page of the flight setup with its most rows: Daily flying at Lookout (src/ui/menus.js drawDays). It may scroll.
   gear: p => {
     p.hide('loading', 'still', 'hud');
-    p.show('menu', 'dayPick', 'fogPick');
+    p.show('menu', 'fogPick');
     p.all('.mpage').forEach(page => (page.hidden = page.dataset.page !== 'gear'));
     const fill = (id, options) =>
       (p.q('#' + id).innerHTML = options
@@ -107,14 +107,13 @@ const SCENES = {
         )
         .join(''));
     fill('gliders', [['Falcon 4', 'single surface'], ['Sport 3', 'sport'], ['Litespeed RX', 'topless']]); // prettier-ignore
-    fill('winds', [['None', 'calm'], ['Weak', '10 mph'], ['Medium', '15 mph'], ['High', '20 mph'], ['Very strong', '25 mph']]); // prettier-ignore
-    fill('dayKinds', [['Midday', 'noon to 2 PM'], ['Full day', 'under way, 12:41 PM']]); // prettier-ignore
+    p.hide('windPick');
     fill('dayFogs', [['By chance', '7 mornings in 10'], ['Thick', 'the whole valley'], ['Light', 'thin, and gone early'], ['None', 'clear all day']]); // prettier-ignore
     p.put('btnFly', 'START DAY');
   },
   dayramp: p => {
     race(p);
-    p.show('btnSetup').put('gateC', 'FULL DAY · 12:41 PM').put('timeL', 'TIME 0:00.00');
+    p.show('btnSetup').put('gateC', 'DAY 2 OF 5 · 12:41 PM').put('timeL', 'TIME 0:00.00');
     prompt(
       p,
       'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · TAP TO RUN<br><span class="lwGood">LAUNCH WIND 7 mph · STRAIGHT IN · GOOD</span>',

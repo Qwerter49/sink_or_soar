@@ -45,10 +45,11 @@ const boardEl = $('board'),
 const BEST_GROUPS = [
   ['Free flight', ['free']],
   [
-    'Full day',
+    'Daily flying',
     [
       { key: 'free.v2.day', name: 'Best flight' },
-      { key: 'free.v2.day.total', name: 'Best day, all flights' }
+      { key: 'free.v2.day.total', name: 'Best day, all flights' },
+      { key: 'free.v2.day.air', name: 'Most time in the air in a day', show: s => SW.fullDay.inAir(s) }
     ]
   ], // (src/modes/full-day.js)
   ['Freestyle', ['trick']],
@@ -66,7 +67,7 @@ function renderBoard() {
       .map(m => {
         const k = `best.${boardWorld}.${m.key || m + bestSuffix(m)}`,
           v = parseFloat(store.get(k));
-        return isFinite(v) && v > 0 ? { name: m.name || MODE_NAME(m), k, v, d: store.get('date.' + k) } : null;
+        return isFinite(v) && v > 0 ? { name: m.name || MODE_NAME(m), k, v, show: m.show || fmtN, d: store.get('date.' + k) } : null;
       })
       .filter(Boolean);
     if (!rows.length) return;
@@ -76,7 +77,7 @@ function renderBoard() {
       const li = document.createElement('li'),
         t = store.get('track.' + r.k),
         tr = t ? SW.analysis.unpack(t) : null;
-      li.append(span('cs', r.name), span('sc', fmtN(r.v)), span('tm', r.d || ''));
+      li.append(span('cs', r.name), span('sc', r.show(r.v)), span('tm', r.d || ''));
       if (tr) li.append(analBtn(() => SW.analysis.openSaved(tr, 'board')));
       boardList.append(li);
     });
@@ -156,6 +157,8 @@ function beginCountdown() {
     SW.comp.reset();
     E.setMode(mode);
   } // the last competition is over (every day flown, or you were injured): start a new one
+  if (SW.fullDay.picked() && setupArea.backToResults()) return;
+  if (SW.fullDay.picked()) SW.fullDay.nextDay(); // (a day that is over makes way for the next: resetRun asks for its wind)
   resetRun();
   menu.hidden = true;
   result.hidden = true;
@@ -187,6 +190,7 @@ $('btnFly').addEventListener('click', () => {
 });
 $('btnAgain').addEventListener('click', () => {
   initAudio();
+  if (setupArea.again()) return; // (a flight ended the day: the day's results come before the next one)
   if (isComp()) compNextDay(beginCountdown);
   else beginCountdown();
 });

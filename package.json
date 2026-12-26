@@ -31,6 +31,7 @@
     "day-lift": "node tests/day-lift.cjs",
     "day-fog": "node tests/day-fog.cjs",
     "full-day": "node tests/full-day.cjs",
+    "daily": "node tests/daily.cjs",
     "dev-switches": "node tests/dev-switches.cjs",
     "editor": "node level-editor/tests/editor.cjs"
   },

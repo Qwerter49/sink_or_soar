@@ -158,7 +158,7 @@ function updateHUD(dt) {
     ? 'FREESTYLE'
     : !racing()
       ? SW.day.on
-        ? `FULL DAY \u00b7 ${SW.day.text(SW.day.hour)}`
+        ? `${SW.fullDay.comp() ? `DAY ${SW.fullDay.info().no} OF ${SW.fullDay.COMP_DAYS}` : 'DAILY'} \u00b7 ${SW.day.text(SW.day.hour)}`
         : 'FREE FLIGHT'
       : nextGate >= list.length
         ? 'FINISH'

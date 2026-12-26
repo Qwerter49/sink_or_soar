@@ -91,6 +91,7 @@ function crash() {
     state = 'landed';
     return;
   }
+  S.hitTree = crashCause === 'tree'; // (whatever the crash is called in the end: a tree ends a day of daily flying, ui/setup-area.js)
   if (S.missing > 0 && S.airT < 8) crashCause = 'launch-tail'; // it fell off the ramp, whatever it hit then (src/sim/tail-launch.js)
   state = 'crashed';
   vibrate([60, 40, 160]);

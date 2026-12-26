@@ -94,6 +94,7 @@
     out.hour = hour;
     for (const name in curve) out[name] = curve[name](hour);
     out.base = LZ_ASL + out.base * FT; // m above sea level, the game's own heights
+    out.wind *= day.blow;
     out.night *= day.fromBehind; // m/s
     return out;
   }
@@ -130,6 +131,7 @@
     LZ_ASL,
     at,
     sunAt,
+    blow: 1, // how much stronger than its wind level the day's own wind blows, x (modes/full-day.js begin)
     now: MIDDAY, // the numbers right now. Read from it every time: do not keep a copy
     // What kind of morning this Full day has. modes/full-day.js rolls both.
     foggy: 1, // how much fog: 0 none .. 1 the most there is (render/valley-fog.js draws it)
@@ -149,6 +151,7 @@
     },
     stop() {
       day.now = MIDDAY;
+      day.blow = 1;
     },
     // Move the clock on: seconds of real time at a pace (PACE). After dusk it stands still: a flight that is still up lands in the last light.
     tick(seconds, pace) {

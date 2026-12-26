@@ -191,7 +191,11 @@ const MODE_NAME = k =>
   (k === 'xc' && SW.xc.has('xco') ? 'Sport: Valley loop' : (MODES.find(m => m.key === k) || { name: k }).name);
 const classOf = m =>
   !classes() || !xcMode() ? null : SW.OPEN.includes(m) || m === 'comp' ? 'open' : SW.SPORT.includes(m) || m === 'comps' ? 'sport' : xcCls;
-const topOf = m => (m === 'free' || m === 'trick' || m === 'race' ? m : 'xc');
+// The top row's keys: the modes themselves, 'xc' for every task, and the two ways of flying a whole day, which are free flights to the rest of the
+// game (src/modes/full-day.js): 'day' Daily flying, 'daycomp' the Daily comp.
+const DAY_TYPES = { day: 'full', daycomp: 'comp' };
+const topOf = m =>
+  m === 'free' && SW.fullDay.picked() ? (SW.fullDay.comp() ? 'daycomp' : 'day') : m === 'free' || m === 'trick' || m === 'race' ? m : 'xc';
 const kmSpan = L => {
   const d = L.filter(k => SW.xc.tasks[k]).map(k => Math.round(distF(SW.xc.tasks[k].total)));
   return d.length ? (Math.min(...d) === Math.max(...d) ? `${d[0]} ${distU()}` : `${Math.min(...d)}-${Math.max(...d)} ${distU()}`) : '';
@@ -208,6 +212,13 @@ const modeList = () => {
     { key: 'free', name: 'Free flight', sub: 'thermals, no gates' },
     { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' }
   ];
+  if (SW.FEAT.fullDay && worldKey === 'lookout')
+    rows.splice(
+      1,
+      0,
+      { key: 'day', name: 'Daily flying', sub: 'sunrise to sunset, as many flights as you like' },
+      { key: 'daycomp', name: 'Daily comp', sub: '5 days against 5 pilots: time in the air and height' }
+    );
   if (modeOK('race')) {
     const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race;
     rows.push({ key: 'race', name: R.name, sub: R.sub });
@@ -217,7 +228,10 @@ const modeList = () => {
   return rows;
 };
 function pickTop(k) {
-  if (k !== 'xc') pickMode(k);
+  if (k === 'free' || DAY_TYPES[k]) {
+    SW.fullDay.pick(DAY_TYPES[k] || 'mid');
+    pickMode('free');
+  } else if (k !== 'xc') pickMode(k);
   else if (classes()) pickMode(lastIn(xcCls));
   else pickMode('xc');
 }
@@ -252,7 +266,7 @@ function drawModes() {
   }
   $('compPick').hidden = !isComp();
   if (isComp()) drawComp();
-  $('windPick').hidden = isComp(); // a competition day brings its own wind
+  $('windPick').hidden = isComp() || SW.fullDay.picked(); // a competition day brings its own wind, and so does a day of daily flying
 }
 const restartArm = twoTaps(drawComp, isComp);
 /* A competition's restart button (task page and competition page). label: its words before the first tap; restart: what clears it. */
@@ -334,25 +348,15 @@ radioGroup(
     refreshMenu();
   }
 );
-// Which day a free flight at Lookout has: Midday, or the Full day from sunrise to sunset (src/modes/full-day.js).
+const dayCompArm = twoTaps(refreshMenu, () => SW.fullDay.comp());
+// The last page for the two flight types that fly a whole day: the fog, where the comp stands, and the button's words.
 function drawDays() {
-  const d = SW.fullDay.info(),
+  const comp = SW.fullDay.comp(),
+    d = SW.fullDay.info(),
     under = d.started && !d.over;
-  $('dayPick').hidden = !SW.fullDay.offered();
-  radioGroup(
-    $('dayKinds'),
-    [
-      { key: 'mid', name: 'Midday', sub: 'noon to 2 PM' },
-      { key: 'full', name: 'Full day', sub: under ? `under way, ${SW.day.text(d.hour)}` : 'sunrise to sunset' }
-    ],
-    'day',
-    SW.fullDay.picked() ? 'full' : 'mid',
-    k => {
-      SW.fullDay.pick(k === 'full');
-      refreshMenu();
-    }
-  );
-  $('fogPick').hidden = !SW.fullDay.picked();
+  $('windPick').hidden = isComp() || SW.fullDay.picked();
+  $('gearTitle').textContent = SW.fullDay.picked() ? 'Your glider' : 'Glider and wind'; // (the day brings its wind)
+  $('fogPick').hidden = !SW.fullDay.picked() || comp;
   radioGroup(
     $('dayFogs'),
     [
@@ -368,17 +372,50 @@ function drawDays() {
       refreshMenu();
     }
   );
-  $('btnFly').textContent = !SW.fullDay.picked() ? 'LAUNCH' : under ? 'CONTINUE' : 'START DAY';
+  $('btnFly').textContent = !SW.fullDay.picked()
+    ? 'LAUNCH'
+    : under
+      ? 'CONTINUE'
+      : !comp
+        ? 'START DAY'
+        : SW.fullDay.waiting()
+          ? `SEE DAY ${d.no}`
+          : d.compOver
+            ? 'NEW COMP'
+            : `START DAY ${d.done + 1}`;
+  $('dayCompState').hidden = !comp;
+  $('dayCompRow').innerHTML = '';
+  if (!comp) return;
+  $('dayCompState').textContent = dayCompLine(d, under);
+  if ((d.done && !d.compOver) || under)
+    $('dayCompRow').append(restartButton('btnDayCompRestart', 'Restart', dayCompArm, SW.fullDay.restartComp));
+}
+// Where the Daily comp stands, in a sentence or two.
+function dayCompLine(d, under) {
+  const all = SW.fullDay.standings(),
+    you = all.findIndex(r => r.you),
+    n = SW.fullDay.COMP_DAYS;
+  const placed = d.done
+    ? `${ordinal(you + 1)} of ${all.length} with ${fmtN(all[you].pts)} points and ${SW.fullDay.inAir(all[you].air)} in the air`
+    : '';
+  if (d.compOver) return `The last comp is over: you came ${placed}. NEW COMP starts another from day 1.`;
+  if (SW.fullDay.waiting()) return `Day ${d.no} of ${n} is over for you. SEE DAY ${d.no} shows how the others did.`;
+  const today = under ? `Day ${d.done + 1} of ${n} is under way, ${SW.day.text(d.hour)}.` : `Day ${d.done + 1} of ${n} is next.`;
+  return today + (placed ? ` You are ${placed}.` : '');
 }
 function dayNote() {
   const d = SW.fullDay.info(),
     n = d.flights.length;
   return (
-    (d.started && !d.over
-      ? `Your day stands at ${SW.day.text(d.hour)}, with ${n} flight${n === 1 ? '' : 's'} and ${fmtN(d.pts)} points. `
+    (d.started && !d.over && !SW.fullDay.comp()
+      ? `Your day stands at ${SW.day.text(d.hour)}, with ${n} flight${n === 1 ? '' : 's'}, ${SW.fullDay.inAir(d.air)} in the air and ${fmtN(d.pts)} points. `
+      : '') +
+    (SW.fullDay.comp()
+      ? 'Five days in a row against five other pilots. Each day the most time in the air is worth 1,000 points, and so is the most height over launch; everyone else gets their share of that. The most points after day 5 wins. '
       : '') +
     'Fly as often as you like from 6:40 AM, just before sunrise, to 8:20 PM, just after sunset. Waiting on top, a minute is half an hour; flying is real time; an hour after a landing you are back on top. ' +
-    'The wind you pick is the average at launch from 2 to 4 PM; before 9:30 AM it blows from behind. ' +
+    'A broken tube takes 4 hours to mend. Anything worse, an injury, or hitting a tree ends the day. ' +
+    'Every day has a wind of its own, mostly 4 to 12 mph and seldom calm or very strong; before 9:30 AM it blows from behind. ' +
     'Thermals start at 11, small and rough, and are strongest from 2 to 4 PM. ' +
     'After 6 the whole ridge gives off smooth, gentle lift until just before sunset. ' +
     'Morning fog is gone by 10:30. When it is thick it hides the landing field until 8 to 9:30, longer with less wind.'
@@ -666,7 +703,9 @@ function showDayTable(final) {
   el.hidden = true;
   el.innerHTML = '';
   $('btnAgain').textContent = 'LAUNCH AGAIN';
+  $('btnAgain').disabled = false;
   delete $('resTitle').dataset.comp;
+  delete $('resTitle').dataset.day;
   if (!xcMode() || !X.task) return null;
   let rows = SW.rivals.results({ pts: final, dist: X.distance(S.pos), goalTime: X.reachedGoal ? X.goalTime : 0 });
   if (isComp()) {
@@ -742,6 +781,7 @@ function showDayTable(final) {
 // The parts of the results screen that belong to one flight. Hidden when it shows a whole Full day (src/ui/setup-area.js endDay).
 function flightParts(on) {
   $('resStats').hidden = $('btnAnalysis').hidden = !on;
+  $('btnDayAnalysis').hidden = true; // (setup-area.js shows it with a day's results)
   if (on) return;
   for (const id of ['resParts', 'btnHowRes', 'btnHighlights', 'btnSaveReel']) $(id).hidden = true;
   $('resBoard').textContent = '';
@@ -816,7 +856,10 @@ function showResult(kind, lost) {
     const rt = recoveryText(youRecovery(), SW.comp.day + 1, SW.comp.nDays());
     if (rt) sub = `${sub}\n${rt}`;
   } // (what the crash costs you in the competition: days missed, or the end of it)
-  const dayTag = showDayTable(final) || setupArea.flightDone(final, tag); // (a competition day, or a flight of a Full day)
+  const compTag = showDayTable(final),
+    flown = setupArea.flightDone(final, tag), // (a flight of a day of daily flying: { tag, note })
+    dayTag = compTag || (flown && flown.tag);
+  if (flown && flown.note) sub = `${sub} ${flown.note}`;
   let best = getBest();
   const counts = racing() ? kind === 'finish' : final > 0;
   const isBest = counts && final > 0 && (best === null || final > best);
@@ -834,7 +877,8 @@ function showResult(kind, lost) {
   $('resTag').textContent = tag;
   $('resSub').textContent = sub;
   $('resSub').style.whiteSpace = freestyle() ? 'pre-line' : '';
-  $('resTitle').textContent = $('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`; // (competition: placement-first day points; the flight points below are the secondary part)
+  $('resTitle').textContent =
+    $('resTitle').dataset.day || ($('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`); // (competition: placement-first day points; the flight points below are the secondary part)
   // the score breakdown as a small table (free flight, cross-country, competition)
   $('resParts').hidden = !partsRows;
   $('resParts').innerHTML = partsRows
@@ -845,7 +889,7 @@ function showResult(kind, lost) {
   $('resLoops').parentElement.hidden = $('resRolls').parentElement.hidden = !(racing() || freestyle());
   $('resTimeL').textContent = racing() ? 'TIME' : 'AIRTIME';
   $('resGatesL').textContent = racing() ? 'GATES' : 'TURNPOINTS';
-  $('resTime').textContent = fmt(total);
+  $('resTime').textContent = flown ? SW.fullDay.inAir(FF.air) : fmt(total); // (a day of daily flying counts from leaving the ramp, as its table does; `total` has the launch run in it)
   $('resGates').textContent = racing()
     ? `${hits}/${list.length}`
     : xcMode()
@@ -866,6 +910,9 @@ function showResult(kind, lost) {
      LAUNCH only appears on the last step; picking an option on Site, Type or Task moves on by itself. Settings and Competition are pages of
      their own. The pickers above fill the pages; this part only decides which page is on screen. */
 const TYPE_HELP = {
+  day: 'One day at Lookout from dawn to dusk, with its own wind, sun and thermals. Fly as often as you like and see what the day adds up to.',
+  daycomp:
+    'Five days in a row at Lookout against five other pilots, for the most time in the air and the greatest height. As many flights a day as you can fit in.',
   free: 'Fly where you like. Points for airtime, height, distance and a good landing. No gates.',
   trick: 'Loops, rolls, wingovers and low swoops score points. Show off.',
   xc: 'Fly a course around turnpoints with other pilots. Goal first scores most; landing out still counts distance.'
@@ -903,7 +950,7 @@ function menuSync() {
     if (e && j >= 0) e.textContent = `STEP ${j + 1} OF ${st.length}`;
   });
   $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || '';
-  const sum = `${SW.worlds[worldKey].name} · ${MODE_NAME(mode)} · ${GL.name}${isComp() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}${SW.fullDay.picked() ? ' · Full day' : ''}`;
+  const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? (SW.fullDay.comp() ? 'Daily comp' : 'Daily flying') : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)
 }
@@ -1087,6 +1134,7 @@ function refreshComp() {
         SW.comp.reset();
       })
     );
+  $('dayCompLink').hidden = !SW.FEAT.fullDay;
   $('compHow').innerHTML = compHowText();
   compHome();
 }
@@ -1158,6 +1206,13 @@ $('btnComp').addEventListener('click', () => {
   refreshComp();
   menuPage('comp');
 }); // (opens on the one under way, flown last)
+// The Daily comp has a flight type of its own; this leads there from the competition page.
+$('btnDayComp').addEventListener('click', () => {
+  if (state === 'loading') return;
+  if (worldKey !== 'lookout') switchWorld('lookout');
+  pickTop('daycomp');
+  menuPage('gear');
+});
 SW._compReady = true;
 refreshComp();
 $('btnSim').addEventListener('click', () => {

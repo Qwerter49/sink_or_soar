@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 540: Daily flying and the Daily comp, two new flight types at Lookout (docs/DAILY-FLYING.md). They take the place of the Full day pick in free flight, which is always Midday now and flies as before.
+  - Each day has a wind of its own from a bell curve: mostly weak to high, seldom calm or very strong.
+  - A broken tube takes 4 hours to mend, any other landing 1. Hitting a tree ends the day whatever breaks, and so does a broken control frame, a destroyed glider or an injury.
+  - The end of a day shows your total time in the air, and DAY ANALYSIS lays all its flights over each other. Every flight keeps an ANALYSIS of its own in the day's table.
+  - Daily comp: five days in a row against five other pilots, for the most time in the air and the greatest height. They are pilots of the cross-country competitions, in the sky with you: they launch, thermal, soar the ridge and land by your rules and your clock.
+  - MY BESTS lists the most time in the air in a day.
 - DEV Build 539 (SOS-201): the mornings of a Full day differ, a launch with the wind from behind is risky, and the fog shows the pilot's glory (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - Half of all mornings begin with the wind from behind, now 2 to 6 mph and different each day, 3 in 10 are calm, and 2 in 10 have a headwind of 2 to 5 mph. It goes with the fog: mornings with the wind from behind are mostly foggy, those with a headwind mostly clear. A day keeps its morning.
   - Launching with the wind from behind can fail. With too little air over the wing the glider falls off the edge with one wing down, and has to get its speed back before it meets the trees. An autopilot that starts at any moment gets away at 2 mph with 94% of its launches on the Falcon, 75% on the Sport and 53% on the RX, at 3 mph with few, and at 6 mph with none. Before, the wind from behind cost about 13 ft and nothing else.

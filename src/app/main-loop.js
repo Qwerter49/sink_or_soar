@@ -184,7 +184,9 @@ function drawPicture(t, dt) {
   const rivalsOn = xcMode() && !['menu', 'loading', 'analysis'].includes(state); // (the analysis draws its own markers)
   if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries))
     rivalT += dt * reps;
-  SW.rivals.update(state === 'paused' ? 0 : dt * reps, rivalT, rivalsOn);
+  if (SW.dayRivals.on())
+    SW.dayRivals.frame(state === 'paused' ? 0 : dt * reps); // (the Daily comp: src/modes/day-rivals.js)
+  else SW.rivals.update(state === 'paused' ? 0 : dt * reps, rivalT, rivalsOn);
   // (these look at you from outside, so the whole pilot shows even if you flew in the helmet cam)
   if (['analysis', 'replay', 'watch'].includes(state)) setPilotSelfVisible(true);
   if (state === 'analysis') updateAnalysis(dt);

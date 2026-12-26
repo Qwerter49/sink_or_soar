@@ -42,6 +42,7 @@ function resetPilot() {
   S.fl = 0;
   S.dart = false;
   S.injured = false;
+  S.hitTree = false;
   S.crashTier = 0; // (the last crash's tier: src/sim/scoring.js crash)
   ffReset();
   clearWhack();
@@ -121,9 +122,9 @@ function setWind(level) {
 function resetRun() {
   SW.day.stop(); // midday, unless a Full day starts its clock right after this (src/modes/full-day.js begin)
   {
-    // competition days bring their own wind (SW.comp.wind); any other flight goes back to the wind picked in the menu
+    // competition days and daily flying bring their own wind (SW.comp.wind, SW.fullDay.windLevel); any other flight goes back to the wind picked in the menu
     const st = store.get('windLevel'),
-      lv = isComp() ? SW.comp.wind() : st !== null && WLEVELS[+st] ? +st : wind.level;
+      lv = isComp() ? SW.comp.wind() : SW.fullDay.picked() ? SW.fullDay.windLevel() : st !== null && WLEVELS[+st] ? +st : wind.level;
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
   }
@@ -142,6 +143,7 @@ function resetRun() {
   SW.xc.reset();
   SW.rivals.order = isComp() ? SW.comp.order() : null;
   SW.rivals.outNames = isComp() ? SW.comp.out() : [];
+  SW.dayRivals.stop(); // (the Daily comp's own come back in SW.fullDay.begin)
   SW.rivals.reset();
   rivalT = 0;
   lastPlace = 0;

@@ -34,6 +34,8 @@ jobs:
         run: node tests/arcade.cjs
       - name: Full day (one day played through on a phone's page, from the set-up area to the sunset; Midday stays as it was)
         run: node tests/full-day.cjs
+      - name: Daily flying and the Daily comp (the wind's bell curve, repairs, the analyses, five days against the other pilots)
+        run: node tests/daily.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
         run: node tests/phone-menu.cjs
       - name: Smoke (load the whole page headless, fly a launch on each glider)

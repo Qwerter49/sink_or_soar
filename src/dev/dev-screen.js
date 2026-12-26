@@ -160,7 +160,7 @@
         .filter(Boolean)
         .join(' \u00b7 ');
       fly.hidden = SW.day.on;
-      fly.textContent = `FLY A FULL DAY FROM ${SW.day.text(hour)}`;
+      fly.textContent = `FLY THE DAY FROM ${SW.day.text(hour)}`;
     };
     let peek = 0; // the timer that brings the screen back
     const peekNow = () => {
@@ -187,8 +187,8 @@
     fly.addEventListener('click', () => {
       if (state === 'loading') return;
       if (worldKey !== 'lookout') switchWorld('lookout');
+      if (store.get('dayKind') !== 'comp') SW.fullDay.pick('full');
       pickMode('free');
-      SW.fullDay.pick(true);
       SW.fullDay.setHour(+box.value);
       scr.hidden = true;
       $('btnFly').click();

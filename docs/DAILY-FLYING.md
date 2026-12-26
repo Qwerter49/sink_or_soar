@@ -1,0 +1,71 @@
+# Daily flying and the Daily comp
+
+Two flight types at Lookout that fly a whole day from 6:40 AM to 8:20 PM, on the clock and weather of [FULL-DAY.md](FULL-DAY.md). On DEV only, under the same switch (`SW.FEAT.fullDay`).
+
+## The rules
+
+| | Daily flying | Daily comp |
+| --- | --- | --- |
+| Length | One day | Five days in a row |
+| Against | Your own best days | Five other pilots |
+| What counts | Time in the air, height and points | Time in the air and height |
+| Flights a day | As many as fit | As many as fit |
+
+| How a flight ends | Back on top |
+| --- | --- |
+| Landing, or a crash that breaks nothing | 1 hour later |
+| One broken tube (a downtube or the base tube) | 4 hours later, in place of the 1 |
+| Hitting a tree, whatever breaks | The day is over |
+| Broken control frame, destroyed glider, or an injury | The day is over |
+
+- A repair that would last past dusk ends the day too.
+- In the comp the glider is mended overnight: whatever ended a day, you fly the next.
+- A crash into the ground that the other competitions call an injury does not end the day by itself; what broke decides. Only a flight whose results say INJURED does.
+
+## The wind
+
+Each day draws a speed from a bell curve: 8 mph in the middle, 4 mph standard deviation, never over 20 (`WIND` in `src/modes/full-day.js`). It is the average at launch from 2 to 4 PM.
+
+| Day | Mph | Share of days |
+| --- | --- | --- |
+| Calm | under 2.4 | 8% |
+| Weak | 2.4 to 6.4 | 26% |
+| Medium | 6.4 to 9.6 | 32% |
+| High | 9.6 to 14 | 29% |
+| Very strong | over 14 | 5% |
+
+The game's air has five wind levels. A day is flown on the nearest one, and `SW.day.blow` makes that level's wind as much stronger or weaker as the day's own speed asks for.
+
+## The analyses
+
+- **Each flight:** ANALYSIS on its results screen, and later from the button beside it in the day's table.
+- **The day:** DAY ANALYSIS at the end lays all flights over each other, each from its launch and in its own color, on the map and on the timeline (`openDay` in `src/ui/analysis.js`). Tap a flight to see it alone.
+- Tracks are kept until the next day starts.
+
+## The comp's points
+
+Each day the most time in the air is worth 1,000 points and the most height over launch 1,000. Everybody else gets their share of that. The most points after day 5 wins; the end also names who had the most time in the air and who got highest.
+
+## The five other pilots
+
+MARA, LIA, NINA, PAULA and SUKI: every other one of the ten pilots of the cross-country competitions, with the same skills, styles and good and bad days (`PILOTS` in `src/modes/rivals.js`). They fly copies of your glider.
+
+- **They are in the sky with you.** They launch off the ramp, circle in the thermals, soar the ridge, use the glass-off and land, flown by the cross-country pilots' own code in the air that you fly in. `R.free` in rivals.js marks what differs without a task: they stay near launch, keep the landing field in reach, and never go further behind the edge than a quarter of their height over launch.
+- **They keep your rules:** an hour between flights, four for a broken tube, and trees, an injury or a worse crash end their day.
+- **They keep your clock.** In the air it runs in real time. On top it runs as fast as the day does. While you look at your results they fly on behind the screen, so that they are an hour further when you are back on top.
+- **When you end a day,** they fly the rest of it before the results show. The button shows their clock meanwhile. A whole day takes a computer about 5 seconds; a phone needs longer (not measured on a real one).
+- A flight you leave from the pause menu never happened for them either.
+
+What they got out of a day, in hours in the air (4 to 5 days each, Sport 3, measured with the test tool):
+
+| Pilot | 8 mph | 12 mph | 17 mph |
+| --- | --- | --- | --- |
+| MARA | 5.4 | 4.6 | 6.6 |
+| LIA | 5.6 | 5.8 | 6.4 |
+| NINA | 5.2 | 5.0 | 5.6 |
+| PAULA | 3.4 | 4.1 | 5.4 |
+| SUKI | 2.9 | 2.4 | 5.7 |
+
+On very strong days the weaker ones often end in the trees. Their day (when they launch, what is kept) is `src/modes/day-rivals.js`.
+
+`npm run daily` checks all of this.

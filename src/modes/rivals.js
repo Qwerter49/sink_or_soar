@@ -7,10 +7,12 @@
    Every pilot is scored like you (src/sim/free-score.js): turnpoints, goal, placing, distance, spot and landing. R.finishDay() flies
    the rest of the day fast when you land, so the result screen shows everyone.
    Rivals are drawn as copies of your glider in other sail colours, with a name tag above them.
+   Free flying (R.free, set by src/modes/day-rivals.js for the Daily comp): the same pilots without a task. They stay near launch, climb in what they find,
+   soar the ridge, and go to the landing field when they get low. Everything about how they fly is shared; `free` below marks what differs.
    Uses: util/util.js, world/engine-world.js, world/worlds/lookout.js, world/worlds/hensons.js, sim/wind.js, sim/launch.js, sim/flight.js,
      config/gliders.js, world/cloud-base.js, world/birds.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, app/run-state.js, sim/scoring.js, sim/free-score.js, ui/hud.js, ui/menus.js, ui/analysis.js,
-     modes/spectate.js, app/main-loop.js.
+     modes/spectate.js, modes/day-rivals.js, app/main-loop.js.
 */
 (function () {
   'use strict';
@@ -58,6 +60,10 @@
   const BAD_DAY = s => 0.07 + 0.35 * Math.pow(1 - s, 1.3),
     MISS = s => 0.03 + 0.35 * Math.pow(1 - s, 1.5);
   const R = (SW.rivals = { list: [], events: [] });
+  // Free flying: null, or { home: { x, y, z } (where they glide back to between climbs; y: the height of launch), down (true: everybody goes to land) }.
+  R.free = null;
+  const live = () => SW.xc.started || !!R.free; // choosing their own climbs: past the start of a task, or free flying
+  const pace = () => (R.free ? clamp(SW.day.now.strength, 0.3, 1) : 1); // free flying: a climb worth taking is a weaker one while the day's thermals are weak
   const _p = new THREE.Vector3();
   let shown = false;
   // The brow of the ridge of the world being flown (for ridge soaring), or null.
@@ -121,38 +127,48 @@
     });
   };
 
+  // How a pilot flies today, from their form (0..1, their skill as the day finds it), bad day and ridge running. R.reset rolls these.
+  R.setForm = (r, { form: s, bad, ridgeRun }) => {
+    const B = GLIDERS[GL.key],
+      SP = GLIDERS.sport,
+      gV = B.vBG ? B.vBG / SP.vBG : 1,
+      gS = B.LD ? (gV * SP.LD) / B.LD : 1,
+      St = r.St;
+    Object.assign(r, { form: s, bad, ridgeRun });
+    // The open class Litespeed RX glides better than the Sport 3 these numbers were set for: scale the pilots' speed by its best-glide speed and
+    // their sink by its glide (loose VG polars, GLIDERS in src/config/gliders.js). Sport 3 and Falcon: 1 and 1.
+    r.vG = (11 + 2.5 * s) * gV * St.fast;
+    r.sinkG = (1.35 - 0.25 * s) * gS * St.fast * St.fast; // 25-30 mph, glide ~8.5-11:1
+    r.lowAGL = (750 - 250 * s) * St.lowK - (r.bad ? 150 : 0); // (a bad day: pushes on too low before looking)
+    r.leave = St.leave + 60 * (1 - s);
+    r.course = (0.2 + 0.7 * s) * St.course;
+    r.miss = MISS(r.skill) * (r.bad ? 3 : 1);
+    r.sight = (700 + 1900 * s) * (r.bad ? 0.65 : 1); // how far away they spot a working thermal (m)
+    r.vg = r.vgWant = hasVG() ? 0.25 : 0;
+    r.climbAvg = St.minW * 0.8;
+  };
+  // On top, ready to launch, with nothing of the last flight left.
+  R.readyUp = r => {
+    Object.assign(r, { mode: 'wait', dnf: false, placed: false, launched: false, lp: null, lt: 0, next: 0, goalTime: 0 });
+    Object.assign(r, { soft: false, injured: false, tier: 0, landKind: null, spotD: null, L: null, tag: '' }); // the landing
+    Object.assign(r, { th: null, avgC: 0, inT: 0, skip: [], ridgeAvg: 1, fg: false, fgVf: 1, fgT: 0 }); // climbs and final glide
+    Object.assign(r, { vf: 1, vfWant: 1, air: 0, uw: 0, cw2: 0, bank: 0, disp: null }); // the flying and the drawing
+  };
   R.outNames = []; // competition: pilots not flying today (out for good, or missing days: src/modes/comp.js); run-state sets it each day
   R.reset = () => {
     R.styleModels(); // the other gliders look like yours (src/render/glider-model.js)
     R.flying = false; // (a fly-out still running for the last flight is dropped: R.flyOut)
-    // The open class Litespeed RX glides better than the Sport 3 these numbers were set for: scale the pilots' speed by its
-    // best-glide speed and their sink by its glide (loose VG polars, GLIDERS in src/config/gliders.js). Sport 3 and Falcon: 1 and 1.
-    const B = GLIDERS[GL.key],
-      SP = GLIDERS.sport,
-      gV = B.vBG ? B.vBG / SP.vBG : 1,
-      gS = B.LD ? (gV * SP.LD) / B.LD : 1;
     for (const r of R.list) {
       const out = R.outNames.includes(r.name); // out of the competition, or missing days after a crash on an earlier day: doesn't fly
-      Object.assign(r, { mode: out ? 'out' : 'wait', dnf: out, placed: false, launched: false, lp: null, lt: 0, next: 0, goalTime: 0 });
-      Object.assign(r, { soft: false, injured: false, tier: 0, landKind: null, spotD: null, L: null, tag: '' }); // the landing
-      Object.assign(r, { th: null, avgC: 0, inT: 0, skip: [], ridgeAvg: 1, fg: false, fgVf: 1, fgT: 0 }); // climbs and final glide
-      Object.assign(r, { vf: 1, vfWant: 1, air: 0, uw: 0, cw2: 0, bank: 0, disp: null }); // the flying and the drawing
+      R.readyUp(r);
+      if (out) r.mode = 'out';
+      r.dnf = out;
       r.path = []; // 3D track every 2 s of the day clock, for the post-flight analysis
       r.mesh.visible = false;
-      r.bad = Math.random() < BAD_DAY(r.skill); // a bad day: off the pace, and misses thermals
-      const s = clamp(r.skill + (Math.random() - 0.5) * 0.12 - (r.bad ? 0.25 : 0), 0, 1);
-      r.form = s;
-      const St = r.St;
-      r.ridgeRun = !!St.ridge || Math.random() < 0.25; // rides the ridge the whole way when the task follows it: the ridge stylists always, a quarter of the rest on any day
-      r.vG = (11 + 2.5 * s) * gV * St.fast;
-      r.sinkG = (1.35 - 0.25 * s) * gS * St.fast * St.fast; // 25-30 mph, glide ~8.5-11:1
-      r.lowAGL = (750 - 250 * s) * St.lowK - (r.bad ? 150 : 0); // (a bad day: pushes on too low before looking)
-      r.leave = St.leave + 60 * (1 - s);
-      r.course = (0.2 + 0.7 * s) * St.course;
-      r.miss = MISS(r.skill) * (r.bad ? 3 : 1);
-      r.sight = (700 + 1900 * s) * (r.bad ? 0.65 : 1); // how far away they spot a working thermal (m)
-      r.vg = r.vgWant = hasVG() ? 0.25 : 0;
-      r.climbAvg = St.minW * 0.8;
+      const bad = Math.random() < BAD_DAY(r.skill); // a bad day: off the pace, and misses thermals
+      const s = clamp(r.skill + (Math.random() - 0.5) * 0.12 - (bad ? 0.25 : 0), 0, 1);
+      const ridgeRun = !!r.St.ridge || Math.random() < 0.25; // rides the ridge the whole way when the task follows it: the ridge stylists always, a quarter of the rest on any day
+      R.setForm(r, { form: s, bad, ridgeRun });
     }
     R.events.length = 0;
     R.pre = true;
@@ -358,7 +374,7 @@
     if (state === 'flying' && (S.lift || 0) > 0.8 && near(S.pos, 220, 3500)) return mark(t.w, 30); // you, climbing in it
     const B = SW.birdMarks ? SW.birdMarks() : [];
     for (const F of B) if (near(F, 250, 2200)) return mark(t.w * (0.75 + 0.5 * h), 50);
-    if (!SW.xc.started) return mark(t.w * (0.7 + 0.6 * h), 60); // before the start: the house thermals by launch, everyone knows them (and watches the gaggle)
+    if (!live()) return mark(t.w * (0.7 + 0.6 * h), 60); // before the start: the house thermals by launch, everyone knows them (and watches the gaggle)
     const base = (SW.xc.task && SW.xc.task.base) || SW.cloudBase(SW.engine.world.key); // (the task's cloud base, as its cylinders are drawn)
     if (t.top >= base - 320 && r.pos.y < base - 40 && d < r.sight)
       return mark(t.w * (0.5 + 1.0 * h), (90 + 200 * hash3(r.seed, kz, kx)) * (1.25 - 0.5 * r.form));
@@ -371,15 +387,16 @@
     const now = SW.wind.t,
       St = r.St;
     for (const t of rivalThermals()) {
+      if (R.free && tooFarBack(t.x, r.pos.y, t.z)) continue;
       if (t.ymin && r.pos.y < t.ymin + 50) continue; // (a cloud thermal's column starts well above the ground)
       const [cx, cz] = coreAt(t, r.pos.y),
         d = Math.hypot(cx - r.pos.x, cz - r.pos.z);
-      if (d > (SW.xc.started ? r.sight : 2600) || t.top < r.pos.y + 200) continue; // (racing: only what this pilot can read from the sky)
+      if (d > (live() ? r.sight : 2600) || t.top < r.pos.y + 200) continue; // (racing: only what this pilot can read from the sky)
       const mk = sign(r, t, cx, cz, d);
       if (!mk) continue; // nothing shows it's there
-      if (SW.xc.started && mk.w < St.minW * (0.85 + 0.15 * r.form)) continue; // (racing: each strategy has its own idea of a climb worth stopping for)
+      if (live() && mk.w < pace() * St.minW * (0.85 + 0.15 * r.form)) continue; // (racing: each strategy has its own idea of a climb worth stopping for)
       if (r.skip.some(q => q.until > now && Math.hypot(q.x - t.x, q.z - t.z) < 250)) continue; // missed it: looks elsewhere
-      if (SW.xc.started && r.launchT <= 0 && 0.8 * reach(r, cx, cz, r.pos.y - SW.engine.groundAt(cx, cz) - 100) < d) continue; // out of glide reach (with a margin for sink on the way)
+      if (live() && r.launchT <= 0 && 0.8 * reach(r, cx, cz, r.pos.y - SW.engine.groundAt(cx, cz) - 100) < d) continue; // out of glide reach (with a margin for sink on the way)
       let cost = d + r.course * Math.hypot(t.x - tp.x, t.z - tp.z) - r.course * 60 * mk.w;
       if (St.gaggle && R.list.some(q => q !== r && q.mode === 'circle' && q.th && Math.hypot(q.cx - cx, q.cz - cz) < 250)) cost -= 900; // others are climbing in it
       if (St.minW < 1.8) cost -= 150 * mk.w; // (cautious: the strongest nearby, not the best placed)
@@ -628,7 +645,7 @@
     const E = SW.engine,
       w = E.world,
       X = SW.xc,
-      goal = X.points[X.points.length - 1],
+      goal = R.free ? w.lz : X.points[X.points.length - 1],
       s = r.form;
     let lz = field || (w && w.lz) || null;
     if (!field && (!lz || Math.hypot(lz.x - goal.x, lz.z - goal.z) > 2500)) lz = { x: goal.x, z: goal.z };
@@ -716,10 +733,11 @@
     return best;
   }
   function landOut(r) {
-    const f = pickField(r);
     r.th = null;
     r.fg = false;
     r.mode = 'land';
+    if (R.free && lzInReach(r, 0.9)) return startLanding(r);
+    const f = pickField(r);
     if (f) {
       startLanding(r, f);
     } else {
@@ -730,7 +748,31 @@
     }
     r.L.out = true;
   }
-  const commitAGL = r => 110 + 70 * (1 - r.form) + r.St.commit;
+  // Free flying they want a climb nearly all the time, so they look round for one every 2 s and not at every step.
+  function look(r, dt) {
+    r.lookT = (r.lookT || 0) - dt;
+    if (r.lookT > 0) return false;
+    r.lookT = 2;
+    return true;
+  }
+  // Free flying: is (x, z) too far behind the edge of the mountain for this height? A quarter of the height over launch is as far back as they go.
+  const tooFarBack = (x, y, z) => {
+    const geo = GEO();
+    return !!geo && z - geo.rimZ(x) > 0.25 * Math.max(0, y - R.free.home.y);
+  };
+  /* Free flying: does a glide from here still reach the landing field with height for a pattern, at the best speed for the wind (into a headwind they pull in)?
+     part: the share of that glide they count on. */
+  function lzInReach(r, part) {
+    const { lz } = SW.engine.world,
+      W = windNow(r.pos.y),
+      h = r.pos.y - SW.engine.groundAt(lz.x, lz.z) - 40;
+    let far = 0;
+    for (let vf = 1, top = vfTop(r, 1.45); vf <= top; vf += 0.15)
+      far = Math.max(far, (h * lineTo(r, lz.x, lz.z, r.vG * vf, W).sp) / sinkAt(r, vf, hasVG() ? 0.75 : 0));
+    return part * far > Math.hypot(lz.x - r.pos.x, lz.z - r.pos.z);
+  }
+  // How low over the ground they give up and go to land. Free flying they stay over the slope as long as the landing field is in reach (step).
+  const commitAGL = r => (R.free ? 45 : 110 + 70 * (1 - r.form) + r.St.commit);
   // What the watch screen calls each part of the landing (r.L.ph).
   const LEG_TAG = { burn: 'LOSING HEIGHT', key: 'JOINING THE PATTERN', down: 'DOWNWIND', base: 'BASE', final: 'FINAL' };
   function landStep(r, dt) {
@@ -860,8 +902,8 @@
       if (r.pos.y < g0 + 3) r.pos.y = g0 + 3;
       return 0;
     }
-    const tp = X.points[Math.min(r.next, X.points.length - 1)];
-    const racing = X.started && t >= X.START_T + r.St.wait; // past the start, and past the wait of this pilot's strategy
+    const tp = R.free ? R.free.home : X.points[Math.min(r.next, X.points.length - 1)];
+    const racing = !!R.free || (X.started && t >= X.START_T + r.St.wait); // past the start, and past the wait of this pilot's strategy
     let rate = 0;
     if (r.mode !== 'land' && racing && r.launchT <= 0) {
       r.fgT -= dt;
@@ -874,6 +916,22 @@
     // the climb they expect at the next thermal (MacCready): from their own climbs today, by style, lowered when they get low
     const agl0 = aglOf(r); // height over the ground as this step begins
     r.mc = Math.max(0, r.climbAvg) * r.St.mc * (0.6 + 0.4 * r.form) * (0.35 + 0.65 * smooth(r.lowAGL * 0.5, r.lowAGL * 1.4, agl0));
+    // Free flying: time to go and land when the last light goes, or when the landing field is about to get out of reach. While the ridge holds them
+    // they work their way back along it instead.
+    if (R.free && r.mode !== 'land' && r.launchT <= 0) {
+      const sinking = r.mode === 'circle' ? r.inT > 20 && r.avgC < 0.2 : r.net < 0;
+      if (R.free.down || (sinking && !lzInReach(r, 0.88 + 0.12 * r.form))) {
+        const geo = GEO(),
+          out = geo ? geo.rimZ(r.pos.x) - r.pos.z : -1; // m in front of the edge
+        if (!R.free.down && out > -100 && out < 500 && r.air > 0.6 * r.sinkG && agl0 > 45) {
+          if (r.mode !== 'soar') Object.assign(r, { mode: 'soar', th: null, beatDir: Math.sign(tp.x - r.pos.x) || 1, beatT: 3 });
+          r.beatX = tp.x;
+        } else {
+          landOut(r);
+          return 0;
+        }
+      }
+    }
     if (r.mode === 'circle') {
       /* Circling in the real air (the same lift you fly in, E.liftAt): a circle of ~35-60 m round a centre the pilot keeps moving toward
          the stronger side (probing the circle every ~1.5 s; better pilots shift more and circle tighter). The climb is the lift there
@@ -954,18 +1012,20 @@
       r.inT += dt;
       r.avgC += (climb - r.avgC) * Math.min(1, dt / 20);
       // Before the start everyone tops out the same climb and waits; once racing, each leaves at their own height (or after their wait).
-      const ceil = Math.min(X.started ? th.top - r.leave : th.top - 100, base - 120);
+      const ceil = Math.min(live() ? th.top - r.leave : th.top - 100, base - 120);
       if (!racing) r.pos.y = Math.min(r.pos.y, ceil);
-      else if (r.pos.y >= ceil || r.fg || (r.inT > 30 && r.avgC < r.St.quit)) {
+      else if (r.pos.y >= ceil || r.fg || (r.inT > 30 && r.avgC < pace() * r.St.quit)) {
         if (r.inT > 40 && r.avgC > 0) r.climbAvg = lerp(r.climbAvg, r.avgC, 0.4);
         leaveThermal(r);
       } // (on final glide: off they go, no need to top out)
       if (!racing && r.inT > 45 && r.avgC < 0.2 && r.pos.y < ceil - 150) leaveThermal(r); // the climb died before the start: find another
-      if (r.mode === 'circle' && X.started && r.inT > 20 && r.avgC < 0.15 && aglOf(r) < commitAGL(r) * 0.8) {
+      if (r.mode === 'circle' && live() && r.inT > 20 && r.avgC < 0.15 && aglOf(r) < commitAGL(r) * 0.8) {
         landOut(r);
         return 0;
       } // scratching low and it isn't working: land
       if (r.mode === 'circle' && r.inT > 12 && r.avgC < -0.3) leaveThermal(r, 400); // sinking in it: nothing here
+      // Free flying: back out in front while the glide to the landing field still has a good margin, so nobody drifts off over the back.
+      if (R.free && r.mode === 'circle' && (tooFarBack(r.cx, r.pos.y, r.cz) || !lzInReach(r, 0.7 + 0.12 * r.form))) leaveThermal(r, 200);
       const geo = GEO();
       if (r.mode === 'circle' && geo && r.cz - geo.rimZ(r.cx) > 150 && aglOf(r) < 350) leaveThermal(r, 300); // drifting back over the top, low: back out in front
     } else if (r.mode === 'soar') {
@@ -982,7 +1042,7 @@
       r.net = lerp(r.net, vz, Math.min(1, dt / 15)); // (net: are they going up or down, over ~15 s)
       const agl = aglOf(r);
       if (r.fg) r.mode = 'glide';
-      else if (X.started && agl < commitAGL(r) * 0.6 && r.net < -0.3) {
+      else if (live() && agl < commitAGL(r) * 0.6 && r.net < -0.3) {
         landOut(r);
         return 0;
       } // sinking out on the ridge: out to a field in the valley while there's height to get there
@@ -992,7 +1052,7 @@
         if (th) {
           r.th = th;
           r.mode = 'go';
-        } else if (racing && agl > r.lowAGL + 150) r.mode = 'glide';
+        } else if (racing && !R.free && agl > r.lowAGL + 150) r.mode = 'glide';
       }
       if (r.mode === 'soar' && r.air > 1.8 && Math.random() < dt * (0.2 + 0.3 * r.form)) {
         feltClimb(r, base); // a thermal coming up the face: they feel it and turn in
@@ -1007,21 +1067,19 @@
           r.ridgeRun &&
           geoR &&
           racing &&
+          !R.free &&
           Math.abs(geoR.rimZ(r.pos.x) - r.pos.z) < 700 &&
           Math.abs(geoR.rimZ(tp.x) - tp.z) < 700
         );
       if (onRidgeLeg) r.ridgeAvg = lerp(r.ridgeAvg, r.air - r.sinkG, Math.min(1, dt / 40)); // is the ridge holding them up?
       const runIt = onRidgeLeg && agl > 110 && r.ridgeAvg > -0.6; // riding it: no thermals unless it gets low or the ridge stops working
-      const wantClimb = racing ? !runIt && !r.fg && agl < r.lowAGL && r.pos.y < base - 300 : true;
+      const wantClimb = R.free
+        ? r.pos.y < base - 250 && look(r, dt)
+        : racing
+          ? !runIt && !r.fg && agl < r.lowAGL && r.pos.y < base - 300
+          : true;
       if (r.mode === 'go' && r.fg) leaveThermal(r); // made the glide: forget the thermal, go
-      if (
-        X.started &&
-        r.launchT <= 0 &&
-        !r.fg &&
-        !runIt &&
-        agl < commitAGL(r) * (r.mode === 'go' ? 0.65 : 1) &&
-        (r.net < -0.25 || agl < 50)
-      ) {
+      if (live() && r.launchT <= 0 && !r.fg && !runIt && agl < commitAGL(r) * (r.mode === 'go' ? 0.65 : 1) && (r.net < -0.25 || agl < 50)) {
         landOut(r);
         return 0;
       } // too low and going down (not held up by the ridge): pick a field
@@ -1076,18 +1134,18 @@
       r.net = lerp(r.net, vz, Math.min(1, dt / 15));
       r.launchT -= dt;
       if (
-        X.started &&
+        live() &&
         r.launchT <= 0 &&
         air > 1.6 &&
         !r.fg &&
-        (r.mode === 'glide' ? wantClimb : Math.hypot(ax - r.pos.x, az - r.pos.z) > 600) &&
+        (r.mode === 'glide' ? wantClimb || !!R.free : Math.hypot(ax - r.pos.x, az - r.pos.z) > 600) &&
         Math.random() < dt * (0.25 + 0.35 * r.form)
       ) {
         // flew into a good climb nobody marked: they feel it and turn in (or fly on through it, more often the weaker they are)
         feltClimb(r, base);
       } else if (r.mode === 'go' && Math.hypot(ax - r.pos.x, az - r.pos.z) < r.th.r * 0.55) {
         const low = 1 + 1.5 * smooth(450, 150, aglOf(r)); // low and anxious: easier to miss the core
-        if (X.started && Math.random() < Math.min(0.6, r.miss * low * 1.5)) {
+        if (live() && Math.random() < Math.min(0.6, r.miss * low * 1.5)) {
           // missed the core: nothing found, carry on looking (it is off their list for a while)
           leaveThermal(r, 600);
         } else {
@@ -1113,7 +1171,9 @@
     } else if (r.pos.y < g + (r.lt < 45 ? 4 : MIN_CLEAR)) {
       // (the first 45 s off launch: no lift up to 40 m over the slope)
       r.pos.y = g + (r.lt < 45 ? 4 : MIN_CLEAR);
-      if (r.launchT <= 0 && X.started)
+      if (R.free && lzInReach(r, 0.95)) {
+        if (r.mode === 'circle' || r.mode === 'go') leaveThermal(r, 120); // (free flying, low over the brow: back out in front, the valley is open)
+      } else if (r.launchT <= 0 && live())
         landOut(r); // too low: lands out (in a field if there is one)
       else if (r.launchT <= 0 && !pickThermal(r, tp)) {
         r.pos.y = g + 1.5;
@@ -1143,11 +1203,12 @@
   const SM_NEAR = 1500,
     SM_TURN = 0.62; // m (camera distance for the smooth path), rad/s (~40 deg bank at circling speed)
   R.focus = null;
+  R.fast = false; // the day runs faster than real time (day-rivals.js): draw them where they are
   function smoothPose(r, dt, flying) {
     const cam = SW.engine.camera,
       D = r.disp || (r.disp = { p: new THREE.Vector3().copy(r.pos), trk: r.yaw, spd: CIRCLE_SPEED, yaw: r.yaw, rate: 0, vy: 0, on: false });
     const near = r === R.focus || (cam && cam.position.distanceToSquared(r.pos) < SM_NEAR * SM_NEAR);
-    if (!near || !flying || dt <= 0 || D.p.distanceToSquared(r.pos) > 150 * 150) {
+    if (!near || !flying || R.fast || dt <= 0 || D.p.distanceToSquared(r.pos) > 150 * 150) {
       // far, on the ground, or a jump (fast-forward): draw it where it is
       D.p.copy(r.pos);
       D.trk = D.yaw = r.yaw;
@@ -1247,6 +1308,43 @@
   }
   R.drawYaw = r => (r.disp && r.disp.on ? r.disp.yaw : r.yaw); // (the spectator camera follows what is drawn: r.mesh.position and this)
 
+  // Draw a pilot after a step. rate: the turn rate step() gave.
+  function show(r, rate, dt) {
+    // Far from the camera (over half a mile away there's no need to work out what they look like): just move the mesh.
+    // Only the drawing is skipped: step() above still flies them, so where they go and how they score is unchanged.
+    const cp = SW.engine.camera.position;
+    if (R.inFly)
+      r.disp = null; // flying out the rest of the day (R.flyOut): nothing to draw, so nothing is posed
+    else if ((r.pos.x - cp.x) ** 2 + (r.pos.z - cp.z) ** 2 > 800 * 800 && !onRamp(r)) {
+      r.mesh.position.copy(r.pos);
+      r.disp = null;
+    } else pose(r, rate, dt);
+  }
+  /* Free flying, one step of dt s for a pilot: off the ramp, then flying. draw: s since they were last drawn, or 0 when nobody looks.
+     now: they go straight off the end of the ramp, without the walk (when you stand on it). */
+  R.freeStep = (r, dt, draw, now) => {
+    if (onRamp(r)) {
+      if (now) {
+        const rp = SW.engine.world.ramp;
+        r.pos.set(rp.x, SW.engine.groundAt(rp.x, rp.zEnd - 1) + 2.7, rp.zEnd - 1);
+        r.yaw = 0;
+        r.runV = RUN_V;
+        r.placed = true;
+        launch(r);
+      } else {
+        if (!r.placed) {
+          queue(r);
+          r.slot = -1e9;
+        }
+        rampStep(r, dt, 0);
+      }
+    }
+    const rate = step(r, dt, 0);
+    if (draw) show(r, rate, draw);
+  };
+  R.isDown = isDown;
+  R.onRamp = onRamp;
+
   // active: cross-country run in progress. t: run clock (s).
   R.update = (dt, t, active) => {
     if (R.flying && !R.inFly) return; // the day is being flown out (R.flyOut): the frame loop leaves the pilots alone
@@ -1269,15 +1367,7 @@
       }
       r.mesh.visible = true;
       const rate = step(r, dt, t);
-      // Far from the camera (over half a mile away there's no need to work out what they look like): just move the mesh.
-      // Only the drawing is skipped: step() above still flies them, so where they go and how they score is unchanged.
-      const cp = SW.engine.camera.position;
-      if (R.inFly)
-        r.disp = null; // flying out the rest of the day (R.flyOut): nothing to draw, so nothing is posed
-      else if ((r.pos.x - cp.x) ** 2 + (r.pos.z - cp.z) ** 2 > 800 * 800 && !onRamp(r)) {
-        r.mesh.position.copy(r.pos);
-        r.disp = null;
-      } else pose(r, rate, dt);
+      show(r, rate, dt);
       if (r.launched && r.path) {
         const L = r.path[r.path.length - 1],
           air = !isDown(r);
@@ -1298,13 +1388,14 @@
       field =
         !!r.goalTime || r.soft || isField(r.pos.x, r.pos.z) || !!(L && L.out && !L.rough && Math.hypot(r.pos.x - L.x, r.pos.z - L.z) < 70),
       bp = bumps(r),
-      out = !r.goalTime;
+      out = !r.goalTime && !(R.free && L && !L.out); // (free flying: down on the landing field is where they meant to be)
     const w0 = SW.engine.world,
       woods = !field && w0.canopy(r.pos.x, r.pos.z) > 0.25;
     const pInj = woods || (L && L.rough) ? 0.25 : !field ? 0.06 : 0.002 + 0.012 * (1 - s) + 0.01 * Math.min(1, bp) + (out ? 0.008 : 0),
       pWh = 0.03 + 0.12 * (1 - s) + 0.08 * bp + (out ? 0.05 : 0);
     const roll = Math.random();
     r.injured = roll < pInj;
+    r.woods = woods;
     const whack = !r.injured && roll < pInj + pWh;
     /* Broken glider (crash tiers as yours, src/render/crash-fx.js; in a competition 1 and 2 cost a day for repairs, 3 ends it, src/modes/
        comp.js SW.recoveryOf): a quarter of the crashes that hurt them also total the glider and the rest break its control frame; a

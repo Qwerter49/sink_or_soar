@@ -354,6 +354,29 @@
 #flareTape.now #ftVal {
   color: #7dffae;
 }
+/* Your flights of a day (src/ui/setup-area.js): their colors in the analysis, and a small button to each one's own */
+.dayFlights i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+/* (a day's analysis has a color for each flight, not for climb and sink) */
+#anal.ofDay .analVz {
+  display: none;
+}
+#anal.ofDay .analKey {
+  background: none;
+}
+#dayCompState {
+  flex: none;
+}
+#dayCompRow:empty,
+#dayCompState[hidden],
+#dayCompLink[hidden] {
+  display: none;
+}
 /* The day's results for every pilot (cross-country with the other pilots) and the competition totals */
 .restable {
   max-height: 38vh;
