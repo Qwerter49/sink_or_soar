@@ -4,10 +4,11 @@ What the vario on the base tube shows, how to look at it, how the VG rope moves,
 
 ## In the game
 
-Two instruments hang from the base tube, picked in SETTINGS > VARIO, or in HUD SETTINGS during a flight, with the side they hang on:
+What hangs from the base tube is picked in SETTINGS > VARIO, or in HUD SETTINGS during a flight, with the side it hangs on:
 
 - **THERMAL NAV** (the default): a flight computer with a map and a thermal assistant.
 - **CLASSIC**: the vario the game had before, with climb, average, speed, altitude and the last minute.
+- **OFF**: no instrument and no pod on the bar, and the look at it does nothing. The vario gauge on the HUD (HUD SETTINGS) and the vario sound (SETTINGS) have their own switches.
 
 It hangs on the left unless you pick the right, because the VG rope is always on the right.
 

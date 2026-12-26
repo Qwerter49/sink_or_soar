@@ -359,7 +359,7 @@
       reset: () => V.move(),
       side: () => (V.side === 'left' ? 'right' : 'left'),
       copy: () =>
-        `Vario (${V.KINDS[V.kind].name}, ${V.side}, ${GL.name}, Build ${SW_BUILD.n}): ` +
+        `Vario (${V.KINDS[V.kind] ? V.KINDS[V.kind].name : 'off'}, ${V.side}, ${GL.name}, Build ${SW_BUILD.n}): ` +
         rows.map(([k, name, , , , words]) => `${name.toLowerCase()} ${words(V.moved[k])}`).join(', ')
     });
   }

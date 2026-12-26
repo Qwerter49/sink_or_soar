@@ -1,5 +1,6 @@
 /* The flight instrument on the base tube: which one it is, on which side it hangs, the pod that carries it, and the look at it from the helmet cam.
      KINDS    the two instruments: CLASSIC, and the THERMAL NAV with its map and thermal assistant. Their faces: src/render/vario-screen.js
+     OFF      no instrument at all: nothing on the bar, and nothing to look at (the gauge on the HUD and the sound have their own switches)
      side     left or right on the bar, mirrored
      the pod  a flat teardrop of carbon, clamped to the bar beside the corner of the control frame, that points ahead with the instrument in its thick end
      the look squeeze the trigger on its side (LT left, RT right): in the helmet cam the head turns to the instrument as far as the trigger is
@@ -23,6 +24,7 @@ SW.vario = (() => {
     classic: { name: 'Classic', w: 0.088, h: 0.146, d: 0.021, bumper: false },
     thermal: { name: 'Thermal Nav', w: 0.1, h: 0.176, d: 0.017, bumper: true }
   };
+  const OFF = 'off'; // the third choice for X.kind: none of them
   const EDGE = { x: 0.009, y: 0.025, up: 0.006 }, // m: case less glass, across and down, and how far the glass sits above the middle
     PLACE = 0.9, // the clamp on the bar, 0 the middle .. 1 the corner; the hands hold it at 0.545
     /* The pod reaches ahead from the corner, as on real gliders, so that the instrument is still ahead of the pilot's eyes when the bar is pulled in a bit: it
@@ -62,7 +64,7 @@ SW.vario = (() => {
   const X = {
     KINDS,
     AMBER,
-    kind: saved('varioKind', ['classic', 'thermal'], 'thermal'),
+    kind: saved('varioKind', ['classic', 'thermal', OFF], 'thermal'),
     side: saved('varioSide', ['left', 'right'], 'left'), // (left: clear of the VG rope, which is always on the right)
     moved: Object.fromEntries(Object.keys(MOVES).map(k => [k, +store.get(MOVED + k) || 0])),
     held: false, // a finger rests on the HUD's vario
@@ -206,10 +208,11 @@ SW.vario = (() => {
     g.computeVertexNormals();
     return g;
   }
-  // { key, body: the case, its pod and its clamp, bumper, glass }: geometries in the frame of rig, for the levels under Max.
+  // { key, body: the case, its pod and its clamp, bumper, glass }: geometries in the frame of rig, for the levels under Max. Switched off they are empty.
   function shapes() {
     if (made && made.key === key()) return made;
     for (const part of made ? ['body', 'bumper', 'glass'] : []) made[part].dispose();
+    if (X.kind === OFF) return (made = { key: key(), body: none(), bumper: none(), glass: none() });
     const K = KINDS[X.kind],
       P = place(),
       T = SW.baseTube,
@@ -259,6 +262,7 @@ SW.vario = (() => {
       plain.glass.material.map = SW.varioScreen.get();
       plain.glass.material.needsUpdate = true;
     }
+    if (X.kind === OFF) return;
     const helmet = camMode === 'helmet' && !['watch', 'replay', 'analysis'].includes(state);
     if (!helmet) X.looking = speed = 0;
     if (helmet && X.kind === 'thermal' && state !== 'paused') SW.varioScreen.work();
@@ -274,6 +278,7 @@ SW.vario = (() => {
   // How much of it the player asks for now, 0..1.
   let wanted = 0;
   function asked() {
+    if (X.kind === OFF) return 0;
     if (state === 'paused') return wanted; // (as it was)
     if (!['ready', 'launch', 'flying', 'finished', 'landed'].includes(state)) return 0;
     const left = X.side === 'left',
@@ -302,6 +307,7 @@ SW.vario = (() => {
      pilot's neck: eyesTo puts the camera where that takes the eyes. dt: s. */
   function look(dt, eyesTo) {
     wanted = asked();
+    if (X.kind === OFF) X.looking = speed = 0; // (switched off in the middle of a look)
     follow(dt);
     wideFov = camera.fov;
     if (!X.looking) return;
@@ -339,6 +345,7 @@ SW.vario = (() => {
     for (const b of document.querySelectorAll('.varioPick [data-vario]')) {
       const [what, value] = b.dataset.vario.split(' ');
       b.setAttribute('aria-checked', String(X[what] === value));
+      if (what === 'side') b.disabled = X.kind === OFF;
     }
   }
   boxes.forEach(box => {
@@ -348,7 +355,8 @@ SW.vario = (() => {
         'Vario',
         [
           ['classic', 'CLASSIC'],
-          ['thermal', 'THERMAL NAV']
+          ['thermal', 'THERMAL NAV'],
+          [OFF, 'OFF']
         ]
       ],
       [

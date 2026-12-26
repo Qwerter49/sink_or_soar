@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 505 (SOS-196): the vario on the bar has an OFF choice, in SETTINGS > VARIO and in HUD SETTINGS during a flight. The gauge on the HUD and the vario sound keep their own switches.
 - DEV Build 504 (SOS-196): the instrument is 7.5 inches higher and half an inch farther ahead, where the owner put it with DEV > VARIO. Its pod rises from the corner of the bar to it. The buttons start again from there; what they had saved is forgotten.
 - DEV Build 503: the graphics picks are in SETTINGS, no dev mode needed. The flying is unchanged.
   - Computers: GRAPHICS has MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and PHONE. With the phone graphics running it has FULL to go back.

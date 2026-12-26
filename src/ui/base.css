@@ -729,6 +729,11 @@ h2 {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
+/* (nothing to pick here right now: the side of a vario that is off) */
+.varioPick .opt:disabled {
+  opacity: 0.35;
+  pointer-events: none;
+}
 .opt-t {
   font-weight: 800;
   font-size: 17px;

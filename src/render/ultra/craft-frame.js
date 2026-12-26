@@ -503,6 +503,7 @@
   /* ---------- The instrument ----------
      The one that was picked, on its side of the bar (render/vario.js): here with its glass, keys, joint and clamp worked out. */
   function instrument(kit) {
+    if (!SW.vario.KINDS[SW.vario.kind]) return; // (switched off)
     const V = SW.vario,
       o = { bone: BONES.base },
       P = V.place(),

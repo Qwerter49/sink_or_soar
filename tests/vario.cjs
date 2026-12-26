@@ -108,6 +108,19 @@ H.run('SW.vario.move()');
 check('tilted up by 20 deg, the glass looks up more', H.run(`SW.vario.move('tilt', 20); pod()`).faces.y - home.faces.y, 0.1, 0.4);
 check('turned to its right, it looks more ahead', H.run(`SW.vario.move(); SW.vario.move('turn', 20); pod()`).faces.z - home.faces.z, -0.4, -0.1);
 check('back again', H.run('SW.vario.move(); pod()').at.distanceTo(home.at), 0, 1e-9);
+/* Switched off: nothing on the bar, and the trigger and the key have nothing to look at, also when it goes off in the middle of a look. */
+squeeze(1, 0);
+H.run('show(60)');
+const shapesOf = () => H.run('(s => [s.body, s.bumper, s.glass].map(g => g.attributes.position.count))(SW.vario.shapes())');
+check('looking, before it is switched off', H.run('SW.vario.looking'), 0.98, 1);
+H.run(`SW.vario.kind = 'off'; keys.KeyQ = true; show(60)`);
+check('switched off: corners drawn of it', Math.max(...shapesOf()), 0, 1);
+check('...the trigger and the key do nothing', H.run('SW.vario.looking'), 0, 0);
+H.run(`keys.KeyQ = false; SW.vario.kind = 'thermal'; show(60)`);
+check('on again: corners drawn of it', Math.min(...shapesOf()), 6, 1e6);
+check('...and the trigger works', H.run('SW.vario.looking'), 0.98, 1);
+squeeze(0, 0);
+H.run('show(60)');
 /* A controller that reports its triggers as axes, set up by hand (SETTINGS > CONTROLLER > Set up buttons): caught at a third of the way, they still
    have to count all the way. */
 const axis = v => H.run(`padView({ id: 'axes', mapping: '', axes: [0, 0, 0, 0, ${v}], buttons: [] }).buttons[6].value`),
