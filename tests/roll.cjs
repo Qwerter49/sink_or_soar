@@ -21,6 +21,8 @@ const check = (ok, what) => {
   if (!ok) bad++;
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`);
 };
+// The share of the full roll rate each glider has at trim: the Falcon answers quickest, the Litespeed RX slowest.
+const AT_TRIM = { falcon: [0.4, 0.55], sport: [0.28, 0.4], rx: [0.2, 0.3] };
 for (const [key, vg] of [
   ['falcon', 0],
   ['sport', 0],
@@ -32,9 +34,10 @@ for (const [key, vg] of [
   const rate = (k, b, r) => H.run(`rtRate('${key}', ${vg}, ${k}, ${b}, ${r})`);
   const fast = rate(1.5, 0, 1),
     trim = rate(1, 0, 1),
-    slow = rate(0.92, 0, 1);
-  check(trim < fast * 0.4 && trim > fast * 0.15, `at trim ${trim.toFixed(0)} deg/s, at 1.5 x trim ${fast.toFixed(0)}`);
-  check(slow < fast * 0.1, `at 0.92 x trim ${slow.toFixed(1)} deg/s`);
+    slow = rate(0.87, 0, 1),
+    [least, most] = AT_TRIM[key];
+  check(trim > fast * least && trim < fast * most, `at trim ${trim.toFixed(0)} deg/s, at 1.5 x trim ${fast.toFixed(0)}`);
+  check(slow < fast * 0.1, `at 0.87 x trim ${slow.toFixed(1)} deg/s`);
   let last = 0,
     rising = true;
   for (let k = 0.85; k <= 1.5; k += 0.05) {

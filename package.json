@@ -9,6 +9,7 @@
     "controls": "node tests/controls.cjs",
     "roll": "node tests/roll.cjs",
     "top-speed": "node tests/top-speed.cjs",
+    "pull-in": "node tests/pull-in.cjs",
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
     "glory": "node tests/glory.cjs",

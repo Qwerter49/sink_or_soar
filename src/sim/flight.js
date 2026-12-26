@@ -325,21 +325,18 @@ function readControls(dt) {
       : 0; // approaching the stall: HUD warning, beeps and a wing buffet
   return { r, p, ug, mush, ma, looping, ARC, gb };
 }
-/* Roll authority by airspeed: how much of the glider's roll rate the bar gets at speed v (m/s), as a share 0 .. 1.
-     from 1.4 x trim up   all of it
-     at trim              ROLL_AT_TRIM: the wing answers slowly, and a turn is started with a little speed first
-     0.93 x trim or less  ROLL_SLOW: next to nothing, for rolling in and for rolling out; pull in for speed to get the roll back
+/* Roll authority by airspeed: how much of the glider's roll rate the bar gets at speed v (m/s), as a share 0 .. 1. The three numbers are each
+   glider's own (src/config/gliders.js):
+     from GL.rollFullV x trim up     all of it
+     at trim                         GL.rollTrim: the wing answers slowly, and a turn is started with a little speed first
+     GL.rollSlowV x trim or less     ROLL_SLOW: next to nothing, for rolling in and for rolling out; pull in for speed to get the roll back
    The curve is flat round trim, so small changes of speed there don't change the feel. It goes by the trim speed of the moment, so it moves
-   with the VG. It scales the rate, not the bank asked for. To tune: raise ROLL_AT_TRIM (0.25 - 0.5) for a livelier wing hands off, lower
-   ROLL_FULL_V (1.25 - 1.5) to have the full roll back sooner. Wingovers, loops, barrel rolls and SIMPLISTIC controls have their own roll. */
-const ROLL_SLOW = 0.08,
-  ROLL_AT_TRIM = 0.35,
-  ROLL_SLOW_V = 0.93, // x trim speed
-  ROLL_FULL_V = 1.4; // x trim speed
+   with the VG. It scales the rate, not the bank asked for. Wingovers, loops, barrel rolls and SIMPLISTIC controls have their own roll. */
+const ROLL_SLOW = 0.08;
 const rollAuthority = v =>
   v < GL.vTrim
-    ? lerp(ROLL_SLOW, ROLL_AT_TRIM, U.smooth(GL.vTrim * ROLL_SLOW_V, GL.vTrim, v))
-    : lerp(ROLL_AT_TRIM, 1, U.smooth(GL.vTrim, GL.vTrim * ROLL_FULL_V, v));
+    ? lerp(ROLL_SLOW, GL.rollTrim, U.smooth(GL.vTrim * GL.rollSlowV, GL.vTrim, v))
+    : lerp(GL.rollTrim, 1, U.smooth(GL.vTrim, GL.vTrim * GL.rollFullV, v));
 // Rolling out against a bank lifts the low wing against gravity: at most this much slower (at 90 deg of bank; 0.07 at 45) than the same bar
 // gives from level. Keep it small (0.05 - 0.15).
 const ROLL_UPHILL = 0.1;
@@ -486,12 +483,11 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
     // The target speed never drops below a margin over the stall speed in this bank (it rises with the load), and a wing slower than its
     // target noses down firmly.
     const vBank = (V_STALL * 1.18) / Math.sqrt(Math.max(0.35, Math.cos(Math.min(Math.abs(bank), 75 * DEG))));
-    const vcF = Math.max(pe < 0 ? vc0 : lerp(GL.vTrim, Math.min(GL.vFast, GL.vMax), p), pe < -0.7 ? 0 : vBank);
+    const vcF = Math.max(pe < 0 ? vc0 : pullSpeed(p), pe < -0.7 ? 0 : vBank);
     S.vHold = vcF;
     gt = clamp(-g0 + (S.v - vcF) * (S.v < vcF ? GL.kVd : GL.kV * 0.6) * DEG, -GL.maxDn, 15 * DEG);
-    // 2x: a firm pull-in (from ~0.2) holds the same dive angle as at 1x for as long as it is held, instead of levelling off once the fast
-    // speed is reached.
-    if (simSpeed === 2 && p > 0.2) gt = lerp(gt, Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG)), U.smooth(0.2, 0.45, p));
+    // 2x: a firm pull-in holds the same dive angle as at 1x for as long as it is held, instead of levelling off once the speed is reached.
+    if (simSpeed === 2) gt = lerp(gt, Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG)), pullDive(p));
   }
   // the zoom tops out gracefully as the speed runs low instead of pitching into a stall; low over landable ground (below ~50 ft, landing)
   // letting the bar out barely climbs
@@ -544,6 +540,20 @@ function commandedSpeed(dt, p, pe, gam, fastSim) {
   const vc = lerp(S.vHold, vc0, U.smooth(lerp(0.02, 0.1, dm), lerp(0.15, 0.6, dm), -pe));
   return { vc0, vc, dm };
 }
+/* The pull-in. A light pull asks for a speed, a hard one for a dive:
+     pullSpeed(p)   the speed the bar asks for at pull p (0 .. 1), m/s: trim at 0, the top speed at 1. GL.pullE bends it: higher = finer near trim.
+     pullNose(...)  the nose angle for it, rad: the glide angle that holds the speed of the moment, and GL.pullK degrees further down (up) for
+                    each m/s still missing (too many). So a slight pull hardly moves the nose and the speed comes in over a few seconds.
+     pullDive(p)    0 .. 1: how much of the plain dive (GL.dive) takes over from that, from PULL_DIVE[0] to PULL_DIVE[1] of the bar's travel. */
+const PULL_DIVE = [0.5, 0.95];
+const pullSpeed = p => lerp(GL.vTrim, GL.vMax, Math.pow(clamp(p, 0, 1), GL.pullE));
+const pullDive = p => U.smooth(PULL_DIVE[0], PULL_DIVE[1], p);
+function pullNose(p, vMin) {
+  const v = Math.max(S.v, 5),
+    sink = polarSink(v) + (GL.pa / v) * _r.y * _r.y, // (a bank adds drag, as in updateSpeed: without it a light pull in a turn would slow down)
+    ask = Math.max(pullSpeed(p), vMin); // (vMin: the speed remembered from a dive, so easing the bar out of one bleeds it off gently)
+  return -Math.asin(clamp(sink / v, 0, 0.9)) + (v - ask) * GL.pullK * DEG;
+}
 /* 7c. The nose angle the wing heads for, gt (rad, nose up positive): the glide angle at this speed (g0) plus GL.kV / GL.kVd degrees for
    each m/s too fast / too slow, then the dive a pull-in holds, the push-then-pull dive, feathering a dive, and pitch damping.
    ppK (0..1): how much of a push-then-pull dive is on (it also speeds up the nose-down rate in 7a). */
@@ -563,13 +573,12 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim) {
   // up to x(1 + PP_RATE)). S.pushMem: how hard the last push was (0..1), fading over PP_T s once the bar is no longer pushed out.
   S.pushMem = fastSim ? 0 : p < -0.3 ? Math.max(S.pushMem || 0, U.smooth(0.3, 0.9, -p)) : Math.max(0, (S.pushMem || 0) - dt / PP_T);
   const ppK = p > 0 ? (S.pushMem || 0) * U.smooth(0.1, 0.5, p) : 0;
-  if (p > 0)
-    gt = lerp(
-      gt,
-      Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG + PP_DEG * ppK)),
-      U.smooth(lerp(0.08, 0, dm), lerp(0.35, 0.1, dm), p)
-    );
-  // (pulling in is a dive angle, held as long as you hold it. Feathering: the climb out of a dive grows with the push)
+  if (p > 0) {
+    const dive = Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG + PP_DEG * ppK)); // a dive angle, held as long as you hold it
+    const pull = Math.max(p, input.pitch); // the bar's own travel: upright p is cut (readControls), but a full pull is still the full dive
+    gt = lerp(gt, lerp(pullNose(pull, S.vHold || 0), dive, pullDive(pull)), U.smooth(0, 0.08, pull));
+  }
+  // (feathering: the climb out of a dive grows with the push)
   if (dm > 0 && p < 0.05) gt = Math.min(gt, lerp(gt, lerp(4, 74, U.smooth(0.15, 0.8, -p)) * DEG, dm));
   // Pitch damping: with the bar back near neutral after a dive or a push-out the nose would swing well past the trim glide and creep back.
   // The target leans against the speed's rate of change (speeding up: nose a bit higher, slowing down: a bit lower), so the nose settles
