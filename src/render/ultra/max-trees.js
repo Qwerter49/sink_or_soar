@@ -625,7 +625,7 @@ float swShade2() {
       swN = normalize(T * n.x + B * n.y + Ng * n.z);
       vec3 c = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.2) * vec3(0.88, 0.85, 0.84) * lf.rgb * 1.7 * (0.95 + 0.1 * vAux.b); float odd = fract(vAux.b * 17.3); // each spray a little other: warmer, bluer
       c *= mix(vec3(0.95, 0.98, 1.0), vec3(1.06, 1.015, 0.96), odd);
-      diffuseColor.rgb = swPale(c, NEEDLES ? 0.4 * vAux.g : vAux.g); // (needles have no pale side to speak of)
+      diffuseColor.rgb = swPale(c, min(1.0, vAux.g * (NEEDLES ? 0.5 : 1.6))); // (needles have hardly a pale side; shade inside these crowns eats part of it)
     } else {
       vec2 u = vec2(-1.0 - vLeaf.x, vLeaf.y); ux.x = -ux.x; uy.x = -uy.x; T = -T;
       bool pine = vAux.b > 0.5; vec3 V = normalize(-vSwV); float dist = fogDepth, near = 1.0 - smoothstep(12.0, 30.0, dist);

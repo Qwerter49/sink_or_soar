@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 527 (SOS-202): a thermal and the gusts show better in the trees on Max, and a little on Ultra: whole boughs turn pale and crowns rock, and weak thermals show more.
 - DEV Build 526 (SOS-201): the mountains' shadows of a Full day, step 4 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - In the morning Lookout's shadow lies over the slopes and the foot of the valley and draws back toward the mountain; the landing field gets the sun at about 8:10 AM. In the evening the shadow of Sand Mountain comes across the valley, reaches the landing field at about 7:20 PM and climbs Lookout's face, whose cliffs keep the last light.
   - The ground near and far, the woods, houses and gliders all go by the same sun as the clouds' shadows, on phones too. A glider high up is still in the sun over a dark valley.

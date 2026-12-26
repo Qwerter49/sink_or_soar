@@ -242,13 +242,17 @@ vec4 swSway(vec2 at, float h, float loose, float r) {
   vec2 go = way * blow * (top * (0.8 + 0.45 * swing) + loose * (0.25 + 0.3 * sin(uTime * 4.6 + tree + r * 6.3)));
   go += side * blow * loose * 0.14 * sin(uTime * 5.3 + r * 25.0);
   float rise = 0.12 * blow * loose * sin(uTime * 9.0 + r * 40.0);
-  // thermal: leaves lifted and tossed all ways, the crown leaning in toward the middle of it
-  go += pull * top * 0.8 + l.y * loose * 0.42 * vec2(sin(uTime * 6.1 + r * 31.0 + tree), cos(uTime * 5.3 + r * 47.0));
+  // thermal: the crown leans in toward the middle of it and rocks, each tree at its own time; its leaves are lifted and tossed all ways
+  go += pull * top * 0.8 + l.y * top * 0.5 * vec2(sin(uTime * 3.1 + tree), cos(uTime * 2.7 + tree * 2.0));
+  go += l.y * loose * 0.42 * vec2(sin(uTime * 6.1 + r * 31.0 + tree), cos(uTime * 5.3 + r * 47.0));
   rise += l.y * loose * (0.45 + 0.35 * sin(uTime * 7.3 + r * 19.0 + tree));
   // and a breath of life in still air
   rise += 0.008 * loose * sin(uTime * 1.7 + r * 30.0);
-  float pale = 0.8 * smoothstep(0.12, 0.75, blow) * (0.45 + 0.55 * sin(uTime * 4.6 + tree + r * 6.3));
-  pale += l.y * (0.5 + 0.6 * sin(uTime * 7.3 + r * 40.0));
+  // how pale: whole boughs flash, not only single sprays. On Max those are so small that they would blur into one even green from afar
+  float bough = tree + 2.4 * floor(h * 5.0);
+  float pale = 0.8 * smoothstep(0.12, 0.75, blow) * (0.45 + 0.55 * sin(uTime * 4.6 + bough + r * 2.5));
+  float up = l.y * (1.6 - 0.6 * l.y); // (a weak thermal shows well too)
+  pale += up * (0.5 + 0.6 * sin(uTime * 4.2 + bough) + 0.3 * sin(uTime * 7.3 + r * 40.0));
   return vec4(go.x, rise, go.y, clamp(pale, 0.0, 1.0) * min(loose * 1.5, 1.0));
 }
 `;
