@@ -101,7 +101,7 @@ Look down at a sunlit cloud with the sun behind you: your glider's shadow lies o
 - **Fog on the mountain itself:** in the battle of November 1863 fog lay on the slopes of Lookout Mountain all day, thickest on the bench below the cliffs ([Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Lookout_Mountain)). How morning fog clings to the slope and leaves it, by the hour: [FULL-DAY.md](FULL-DAY.md#how-the-fog-leaves-the-mountain).
 - **Cloud base:** pilots flying from Lookout wrote of bases at 8,300 ft ([2015](https://lucasridley.com/2015/05/04/first-repeat-of-record-hang-gliding-flight/)) and over 8,000 ft ([undated, posted in 2015](https://thelistservearchive.com/2015/05/31/getting-high/)) on very good days. The game keeps its 6,000 ft.
 
-**Where the game bends this:** flights are between noon and 2 pm from April to September, when real valley fog has usually burnt off. The low cloud is what a damp morning would leave behind, and it stays longer than it would in life. In a Full day the clock decides instead: `src/render/valley-fog.js` fills the valley at sunrise and clears it by 10:30, and the shreds on the slope follow it.
+**Where the game bends this:** flights are between noon and 2 pm from April to September, when real valley fog has usually burnt off. The low cloud is what a damp morning would leave behind, and it stays longer than it would in life. In a Full day the clock decides instead: `src/render/valley-fog.js` fills the valley at sunrise and clears it by 10:30, and there are no shreds.
 
 ## Low cloud, flight by flight
 

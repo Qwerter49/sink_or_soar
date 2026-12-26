@@ -5,8 +5,10 @@
    fog, in STEPS steps that get longer with distance. At each it asks the map how much fog there is and how far down under its top the place lies,
    lets noise raise and lower that top and eat into its rim, and adds up the light: the sky's in a hill's shadow, and the sun's on top, brightest
    toward the sun, because the droplets throw most of its light on ahead.
-   What clings to the slope among the trees (CLING in valley-fog.js) is worked out once, for the place where the view ends, torn by the same noise.
-   The pixels start their steps at different places, so that the steps don't show as layers; Max's many pictures added up (lens.js) smooth that away.
+   What clings to the slope among the trees (CLING in valley-fog.js) is walked through too as far as NEAR, and farther off worked out once, for the
+   place where the view ends; torn by the same noise.
+   Neighbouring pixels take their steps at slightly different places, so that the steps don't show as layers. Only slightly: more shows as dots along
+   the fog's rim, wherever pictures aren't added up (lens.js).
 
    To change: LOOK (its light, and how ragged it is), STEPS (quality against speed).
    Uses: render/valley-fog.js, render/ultra/core.js, textures.js (pass, draw), post.js (X.view: distances), THREE. Used by: render/ultra/post.js. */
@@ -14,7 +16,9 @@
   'use strict';
   const X = SW.ultra,
     F = SW.valleyFog,
-    STEPS = 14;
+    STEPS = 24, // through the sea
+    NEAR_STEPS = 18, // through what clings to the slope...
+    NEAR = [450, 900]; // m: ...as far as this
   const LOOK = {
     sky: 0.46, // the light of the sky in it, x the lit air's (core.js, uSunC)...
     dusk: 0.07, // ...and of the warm band along the horizon
@@ -42,34 +46,41 @@ vec3 at(vec3 p, float far) {
   float d = clamp(down / uValleyFog.z, 0.0, 1.0);
   return vec3(amount * d * d * (3.0 - 2.0 * d), f.b, clamp(down / 60.0, 0.0, 1.0));
 }
-// The fog that clings to the slope over the ground or tree at p: x how much of it that hides, y how much of the sun is on it
-vec2 clings(vec3 p) {
-  vec4 f = texture2D(tValleyFog[0], (p.xz - uFogBox.xy) * uFogBox.zw); if (f.a <= 0.0) return vec2(0.0);
+// How torn what clings to the slope is at p, about -0.5..0.5
+float tears(vec3 p, float far) {
   vec2 q = p.xz + p.y * vec2(0.9, 0.4) + uTime * vec2(${LOOK.drift.map(n).join(', ')});
-  float torn = texture2D(tGround, q / 330.0 + 0.27, 1.0).a - 0.5 + 0.6 * (texture2D(tGround, q / 95.0, 0.5).a - 0.5);
-  vec4 at = vec4(0.0, f.g * SPAN + LOW + torn * 30.0 - p.y, f.b, clamp(f.a + torn * ${n(LOOK.ragged)} * 4.0 * f.a * (1.0 - f.a), 0.0, 1.0));
-  return vec2(swCling(at), f.b);
-}
+  return texture2D(tGround, q / 330.0 + 0.27, 1.0).a - 0.5 + 0.6 * (texture2D(tGround, q / 95.0, 0.5).a - 0.5) / (1.0 + far * 0.0008); }
+vec4 slopeAt(vec3 p, float far) { // as swFogAt, torn
+  vec4 f = texture2D(tValleyFog[0], (p.xz - uFogBox.xy) * uFogBox.zw); if (f.a <= 0.0) return vec4(0.0);
+  float torn = tears(p, far); return vec4(0.0, f.g * SPAN + LOW + torn * 30.0 - p.y, f.b, clamp(f.a + torn * ${n(LOOK.ragged)} * 4.0 * f.a * (1.0 - f.a), 0.0, 1.0)); }
 void main() {
   float z = pow(uFar + 1.0, textureLod(tDepth, vUv, 0.0).r) - 1.0;
   vec3 v = vec3((vUv * 2.0 - 1.0) * uTan, -1.0); float far = z > uFar * 0.9 ? 1e5 : z * length(v); vec3 d = uCamM * normalize(v);
   float top = uValleyFog.y + ${n(LOOK.heads / 2)}, a = 0.0, end = far;
-  vec2 slope = far < 2e4 ? clings(uCam + d * far) : vec2(0.0);
   if (uCam.y > top) a = d.y < 0.0 ? (top - uCam.y) / d.y : end; else if (d.y > 0.0) end = min(far, (top - uCam.y) / d.y);
-  if (a >= end && slope.x < 0.003) discard;
   float start = a, way = min(end - a, FAR), jit = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))), mu = max(dot(d, uSunD), 0.0);
   vec3 sky = uSunC * ${n(LOOK.sky)} + uDusk.rgb * uDusk.a * ${n(LOOK.dusk)}, sun = uSunK.rgb * (0.3 + 0.7 * min(uSunK.w * 1.6, 1.0)) * ${n(LOOK.sun)} * (1.0 + ${n(LOOK.ahead)} * pow(mu, 6.0));
   vec4 sum = vec4(0.0, 0.0, 0.0, 1.0);
   if (a < end) for (int i = 0; i < ${STEPS}; i++) {
     float k0 = float(i) / ${STEPS}.0, k1 = float(i + 1) / ${STEPS}.0, b = start + way * k1 * k1; a = start + way * k0 * k0;
-    vec3 f = at(uCam + d * mix(a, b, 0.25 + 0.5 * jit), a);
+    vec3 f = at(uCam + d * mix(a, b, 0.5 + 0.16 * (jit - 0.5)), a);
     if (f.x > 0.0) {
       float left = exp(-uValleyFog.x * f.x * (b - a));
       sum.rgb += sum.a * (1.0 - left) * (sky * mix(1.0, 0.72, f.z) + sun * f.y * mix(1.0, 0.45, f.z)); sum.a *= left;
       if (sum.a < 0.004) break;
     }
   }
-  sum.rgb += sum.a * slope.x * (sky * 0.9 + sun * slope.y * 0.8); sum.a *= 1.0 - slope.x;
+  if (sum.a < 0.004) { gl_FragColor = sum; return; }
+  // What clings to the slope. Close by it is walked through too, so that the trees stand in it, near ones clear before misty ones...
+  float high = ${n(F.LOW + F.SPAN)}, from = uCam.y > high && d.y < 0.0 ? (high - uCam.y) / d.y : 0.0, to = min(far, ${n(NEAR[1])}); vec4 near = vec4(0.0, 0.0, 0.0, 1.0);
+  if (from < to && (d.y < 0.0 || uCam.y < high)) for (int i = 0; i < ${NEAR_STEPS}; i++) {
+    float t = from + (to - from) * (float(i) + 0.5 + 0.3 * (jit - 0.5)) / ${NEAR_STEPS}.0; vec4 f = slopeAt(uCam + d * t, t);
+    float left = exp(-uValleyFog.w * f.w * smoothstep(0.0, 22.0, f.y) * (1.0 - smoothstep(${n(NEAR[0])}, ${n(NEAR[1])}, t)) * (to - from) / ${NEAR_STEPS}.0);
+    near.rgb += near.a * (1.0 - left) * (sky * 0.9 + sun * f.z * 0.8); near.a *= left; }
+  // ...and farther off each place gets what lies over it (the sea of the valley is always beyond the near part, as good as)
+  if (far > ${n(NEAR[0])} && far < 2e4) { vec4 f = slopeAt(uCam + d * far, far); float hides = swCling(f, far) * smoothstep(${n(NEAR[0])}, ${n(NEAR[1])}, far);
+    sum.rgb += sum.a * hides * (sky * 0.9 + sun * f.z * 0.8); sum.a *= 1.0 - hides; }
+  sum = vec4(near.rgb + near.a * sum.rgb, near.a * sum.a); if (sum.a > 0.997) discard;
   gl_FragColor = sum;
 }`
           .replace(/\bSPAN\b/g, n(F.SPAN))

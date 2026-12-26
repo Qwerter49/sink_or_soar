@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 534 (SOS-201): the fog of a Full day looks better on Ultra and Max.
+  - The fog on the slope below launch has real depth: near trees stand clear before misty ones, where before it ended in hard cut-outs around the nearest leaves. On phones, Low and High it fades in with distance.
+  - The fog's edges are smooth: they were stippled with a dot pattern.
 - DEV Build 533 (SOS-201): the morning fog of a Full day, step 9 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - At sunrise the whole valley is a white sea, 400 to 500 ft deep and as thick as a cloud, with the knobs standing out of it as islands. The sun lights it from about 8, it breaks up from about 9, holds out longest along Lookout, and is as good as gone by 10:30.
   - The less wind the day has, the thicker the fog and the longer it stays. From launch you see the landing field from 9:35 with no wind, 9:25 on Weak, 9:10 on Medium, 8:40 on High and 8:10 on Very strong.

@@ -451,8 +451,6 @@
   }
   // 0 over the launch, the air just in front of it and the landing field, 1 well away from them: low cloud never hides where you fly from and to.
   function clearOf(x, z) {
-    // (the morning fog of a Full day does come close: it may pass right in front of the cliff)
-    if (SW.day.on) return smooth(60, 160, Math.hypot(x - E.world.start.x, z - E.world.start.z));
     const { start, lz } = E.world,
       out = 350; // m in front of launch
     let k = 1;
@@ -462,7 +460,7 @@
   }
   function addLowCloud() {
     const site = E.world.lowCloud;
-    if (!site || (amount <= 0 && !SW.day.on)) return;
+    if (!site || amount <= 0) return;
     // Tiny cumulus: a few round puffs on a flat base. They all share the flight's low base, as real ones do, a little higher or lower.
     const V = meanWind(lowBase),
       vx = V.x,
@@ -515,36 +513,27 @@
       if (!solid) addShred(x + wide * 0.4, base - 8, z, wide * 0.9, wide * 0.24, q(12) * 6.28, 1, near * life * 0.5, 0.7, q, null, 1);
     });
     /* Fog and shreds come in banks a kilometre or two long with clear air between them, not evenly spread: bank() is 0 between the banks and
-       1 inside one. The more low cloud the flight has, the wider the banks.
-       In a Full day the clock says where the shreds hang and how many there are, and render/valley-fog.js draws the fog in the valley (byHour). */
-    const byHour = SW.day.on,
-      drift = X.salt % 977,
+       1 inside one. The more low cloud the flight has, the wider the banks. */
+    const drift = X.salt % 977,
       bank = (x, z) => smooth(0.38, 0.62, 0.5 + 0.5 * vnoise(x / 1500 + drift, z / 800 - drift) + 0.3 * (amount - 0.75));
     // Shreds on the wooded slopes: damp air off the trees, lying along the hillside just over the treetops.
     squares(level.slope, lerp(0.5, 1, X.detail), 300, 0, 3, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
-        lucky = byHour ? 1.6 : bank((i + 0.5) * level.slope.cell, (j + 0.5) * level.slope.cell);
+        lucky = bank((i + 0.5) * level.slope.cell, (j + 0.5) * level.slope.cell);
       if (q(9) * 1.6 > lucky) return;
       const g = groundAt(`s${i},${j},${k}`, (i + q(4)) * level.slope.cell, (j + q(5)) * level.slope.cell);
       if (g.slope < site.slope || g.woods < 0.3) return;
-      const hangs = byHour ? smooth(0.85 * q(10), 0.85 * q(10) + 0.15, SW.valleyFog.shred(g.x, g.z, g.h)) : 1,
-        near = hangs && hangs * inRange(g.x, g.z, level.slope.range) * clearOf(g.x, g.z);
+      const near = inRange(g.x, g.z, level.slope.range) * clearOf(g.x, g.z);
       if (near <= 0) return;
       const len = lerp(200, 480, q(6)),
         across = Math.atan2(g.gx, -g.gz), // level along the hillside
         rise = g.h + 30 + 20 * q(7) + 0.05 * (age + 150),
         show = near * life * lerp(0.6, 0.95, q(8));
-      if (byHour) {
-        // (longer and flatter: what is left of a sheet of fog, not damp air rising)
-        addShred(g.x, rise - 8, g.z, len * 1.5, len * 0.2, across, level.slope.puffs + 2, 0.6 * show, 1.3, q, g, 1, 2);
-        addShred(g.x + len * 0.3 * Math.cos(across), rise + 12, g.z + len * 0.3 * Math.sin(across), len * 0.8, len * 0.12, across, 2, 0.45 * show, 1.25, q, g, 1);
-        return;
-      }
       addShred(g.x, rise, g.z, len, len * 0.27, across, level.slope.puffs, 0.8 * show, 0.8, q, g, 1, 2);
       addShred(g.x, rise + len * 0.12, g.z, len * 0.8, len * 0.3, across, 1, show, 0.9, q, g, 1);
     });
     // Thin fog on the valley floor.
-    if (level.fog && !byHour)
+    if (level.fog)
       squares(level.fog, X.detail, 900, 0, 4, (i, j, k, age, life) => {
         const q = n => pick(i, j, k, n),
           thick = bank((i + 0.5) * level.fog.cell, (j + 0.5) * level.fog.cell);

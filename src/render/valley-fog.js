@@ -6,22 +6,21 @@
 
    How it works:
      - A map from above says for every place how much fog lies there, how high its top is, whether the sun shines on it, and how much of it clings
-       to the slope there, among the trees. The program works it out
-       from the ground, from the hour when the sun first gets there (render/hill-shade.js) and from some noise, and again as the clock moves
-       (paint(), a few rows a picture).
+       to the slope there, among the trees. The program works it out from the ground, from the hour when the sun first gets there
+       (render/hill-shade.js) and from some noise, and again as the clock moves (paint(), a few rows a picture).
      - Everything that is drawn looks up how much of that fog lies between it and your eye (swValleyFog), in a few steps along the view. On phones,
        Low and High that is a piece of the shader that all materials share; Ultra and Max do it once for the whole picture
        (render/ultra/fog.js), because their materials have no room for another picture.
      - What clings to the slope is a layer too thin for steps: each dot of the ground and the trees gets the fog over itself (swCling).
+       Ultra and Max do walk through it close by.
      - The sky has no distance, so while you are down in the fog a sheet is laid over it (veil).
      - Under the fog the sun is dim: render/hill-shade.js asks swUnderFog for every corner.
-     - The torn scraps that climb the slope from 8:30 on are drawn by world/cloud-detail.js, which asks shred() where they may be.
 
    To change: the hours in src/sim/day.js (`fog`: how thick it is); how deep, how thick and how soft it is in FOG; when each place clears in CLEAR;
    what each wind pick makes of it in BY_WIND; what hangs on the slope in CLING; its colours in COLOURS.
    Uses: util/util.js, sim/day.js, world/engine-world.js, render/hill-shade.js, sim/wind.js, THREE (three.js r128, index.html). Load it before
      hill-shade.js is used and before anything is drawn.
-   Used by: render/day-light.js (frame, off), render/hill-shade.js (the shader piece), world/cloud-detail.js (at, shred), render/ultra/fog.js. */
+   Used by: render/day-light.js (frame, off), render/hill-shade.js (the shader piece), render/ultra/fog.js. */
 (function () {
   'use strict';
   const { clamp, lerp, smooth, linear, vnoise } = SW.util;
@@ -60,16 +59,11 @@
     after: 1.1, // hours after the first sun...
     hollow: 0.5, // ...and this much more in a hollow
     last: 10.6, // but by this hour at the latest
+    near: [70, 320], // m from your eye: none, all of it. Close by it would be torn off hard at every leaf that stands before it
     bare: 0.42, // 0..1: how much of the slope has none even at its fullest: gaps between the banks...
     shade: 0.5, // ...which close where the sun comes last (after 9:30)
     // How far up the slope it climbs through the morning: [hour, m over the landing field]. Launch is at 412.
     high: linear([[7, 280], [8, 295], [8.5, 305], [9, 325], [9.5, 340], [10.5, 345]]) // prettier-ignore
-  };
-  /* The scraps on Lookout's slope: [hour, lowest, highest] m over the landing field, and how many there are, 0..1. */
-  const SCRAPS = {
-    low: linear([[8, 100], [9, 115], [9.5, 150], [10, 215], [10.75, 270]]), // prettier-ignore
-    high: linear([[8, 170], [8.5, 190], [9, 220], [9.5, 280], [10, 340], [10.75, 360]]), // prettier-ignore
-    share: linear([[8.1, 0], [8.6, 0.6], [9, 1], [9.75, 1], [10.25, 0.45], [10.7, 0]]) // prettier-ignore
   };
   // As shown on the screen, x the light of the hour: fog in a hill's shadow has the light of the sky only
   const COLOURS = { shade: [0.4, 0.46, 0.55], sun: [0.5, 0.48, 0.44] };
@@ -99,8 +93,8 @@ vec4 swFogAt(highp vec3 p) { // at the place p: x how thick, 0..1, y m from its 
   highp float down = ${num(LOW)} + ${num(SPAN)} * f.g - p.y;
   return vec4(f.r * smoothstep(0.0, uValleyFog.z, down), down, f.b, f.a);
 }
-float swCling(vec4 f) { // how much of the ground or tree at that place the fog that clings to the slope hides, 0..1
-  return 1.0 - exp(-uValleyFog.w * f.w * clamp(f.y, 0.0, ${num(1.3 * CLING.up)}));
+float swCling(vec4 f, float far) { // how much of the ground or tree at that place, far m away, the fog that clings to the slope hides, 0..1
+  return (1.0 - exp(-uValleyFog.w * f.w * clamp(f.y, 0.0, ${num(1.3 * CLING.up)}))) * smoothstep(${num(CLING.near[0])}, ${num(CLING.near[1])}, far);
 }
 `;
   /* The fog on the way from `from` along d (length 1) for m metres: rgb its own light, a how much of what lies behind still shows.
@@ -128,7 +122,7 @@ vec4 swSeaFog(highp vec3 from, highp vec3 d, highp float m) {
 vec4 swValleyFog(highp vec3 from, highp vec3 d, highp float m) {
   vec4 sum = swSeaFog(from, d, m);
   if (sum.a < 0.01) return sum;
-  vec4 f = swFogAt(from + d * m); float hides = swCling(f);
+  vec4 f = swFogAt(from + d * m); float hides = swCling(f, m);
   sum.rgb += sum.a * hides * mix(uFogSky, uFogSun, f.z); sum.a *= 1.0 - hides;
   return sum;
 }
@@ -247,7 +241,8 @@ ${PARTS}${VIEW}#endif`
             near[k] * smooth(1, 6, rim) * smooth(stays + 0.2, stays - 0.8, hour) * smooth(high + 25, high - 35, ground[k] - SW.day.LZ_ASL),
           clings =
             full && smooth(0, 0.45, gaps[k] + 0.35 * hollow[k] + CLING.shade * smooth(8.5, 9.6, first) + 1.2 * (full - 1) - CLING.bare),
-          top = Math.max(sea, clings && ground[k] + CLING.up);
+          // (also between the banks, so that a bank thins out toward its rim instead of sinking into the ground)
+          top = Math.max(sea, (clings || !amount) && near[k] > 0.3 && ground[k] + CLING.up);
         // the waves catch a low sun on the side toward it
         const east = i && i < W - 1 ? wave[k + 1] - wave[k - 1] : 0,
           south = j && j < D - 1 ? wave[k + W] - wave[k - W] : 0,
@@ -362,31 +357,17 @@ void main() { vec4 fog = swValleyFog(cameraPosition, normalize((vec4(vWay, 0.0) 
     }
     return here;
   }
-  /* How good the chance is, 0..1, that a scrap of fog hangs over the slope at (x, z), where the ground is h m high: in the band that climbs with the
-     hour (SCRAPS), more in hollows, and only until the sun has been there for a while. */
-  function shred(x, z, h) {
-    const hour = SW.day.hour,
-      share = SCRAPS.share(hour);
-    if (share <= 0 || !ground) return 0;
-    const up = h - SW.day.LZ_ASL,
-      band = smooth(SCRAPS.low(hour) - 25, SCRAPS.low(hour) + 10, up) * smooth(SCRAPS.high(hour) + 25, SCRAPS.high(hour) - 10, up),
-      first = SW.hillShade.firstSun(x, h, z) || 9,
-      i = clamp(Math.floor(((x - BOX.x0) / BOX.w) * W), 0, W - 1),
-      j = clamp(Math.floor(((z - BOX.z0) / BOX.d) * D), 0, D - 1);
-    return share * band * today().thick * lerp(0.45, 1, hollow[j * W + i]) * smooth(first + 1.4, first + 0.7, hour);
-  }
-
   const F = (SW.valleyFog = {
     now: false, // is there any fog in the picture now?
     frame,
     off,
     at,
-    shred,
     uniforms: U,
     PARTS,
     UNDER,
     FOG,
     LOW,
-    SPAN
+    SPAN,
+    CLING
   });
 })();
