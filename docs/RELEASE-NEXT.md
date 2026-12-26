@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 510, waiting on the owner's flight and word:
+Build 511, waiting on the owner's flight and word:
+
+- The light pull-in as a little more speed, and less roll lag on the Falcon and the Sport 3 (CHANGELOG.md).
+
+To try before it ships, on each glider and by touch: a slight pull in level flight and in a thermal turn, pulling in on final, easing out of a dive, and rolling out of a turn at trim.
+
+Build 510, waiting on the same:
 
 - The never-exceed speed and a 30 degree steepest dive on every glider (CHANGELOG.md).
 

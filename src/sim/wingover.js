@@ -265,7 +265,7 @@ function woAutopilot() {
     what = 'too low: wings level';
   } else if (!WO.on && S.v < ve * 1.15) {
     input.roll = 0;
-    input.pitch = 0.6;
+    input.pitch = 1;
     WOA.up = false;
     what = 'dive for speed';
   } else {

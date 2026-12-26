@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 511: a light pull-in is a little more speed, not a dive, and the roll has less lag on the Falcon and the Sport 3 (docs/PHYSICS.md section 2). SIMPLISTIC controls are unchanged.
+  - Pulling in, on every glider: the first half of the bar's travel now asks for a speed. On the Falcon 10, 20, 30 and 40% of the bar give about 1, 3, 6 and 9 mph over trim, with the nose a few degrees down while it speeds up. Before, 10% did nothing, 20% gave 5 mph and 30% was a dive to the top speed. By touch that whole range was about 15 px of thumb; now it is about 60. A hard pull still dives as before.
+  - Letting go after a light pull no longer zooms the nose up. A light pull in a turn adds speed too, and brings the roll back.
+  - Falcon: at trim it rolls nearly twice as quickly as in the last builds, and levels out in half the time. Sport 3: about a quarter quicker. The Litespeed RX rolls as it did.
+  - The AUTO WO button dives with the bar right in. New test: `npm run pull-in`. The control traces are updated.
 - DEV Build 510: a real top speed and a steepest dive for every glider, from the owner's manuals (docs/PHYSICS.md section 3).
   - No dive goes past the never-exceed speed, however hard and long you pull in: Falcon 48 mph, Sport 3 53 mph, Litespeed RX 62 mph. Before, a held dive reached 100 mph on the Falcon and up to 124 on the RX.
   - The nose goes no further down than 30 degrees, the pitch limit in all three manuals. Before, it went to 54 to 70. Only a full stall's nose drop, spins, loops and wingovers go steeper, and they keep to the top speed too.

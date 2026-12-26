@@ -169,6 +169,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm install`, then `npm run smoke` loads the whole page headless in Node (stubbed browser, real three.js) and flies a launch on each glider; `npm run controls` flies scripted bar inputs and compares them with `tests/golden/controls.json` (add `-- --update` after a deliberate feel change).
 - `npm run roll` checks how much roll the bar has at each airspeed, on every glider.
 - `npm run top-speed` checks that no dive passes a glider's never-exceed speed or its steepest nose-down angle.
+- `npm run pull-in` checks that a light pull on the bar adds a little speed without dropping the nose, on every glider and by touch.
 - `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
 - `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).

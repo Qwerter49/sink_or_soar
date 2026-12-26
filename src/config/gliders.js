@@ -38,9 +38,13 @@ const fitPolar = (v1, s1, v2, s2) => {
    Roll and turn:
      bankMax 74-78 deg      most bank in a normal turn. hardBank 115-135 deg: full roll at speed (leave out for no hard bank).
      rollGain 3.0-3.8       how fast the bank chases the target (per second). rollMax 1.9-2.2 rad/s: the fastest it ever rolls.
+     rollTrim 0.35-0.6      share of that roll rate left at trim speed: higher = less lag. rollSlowV 0.88-0.93, rollFullV 1.3-1.4: times trim
+                      speed, below which there is next to no roll and above which there is all of it (rollAuthority in src/sim/flight.js).
      turn 2.5-2.8           how quickly the heading follows the bank (1 = a textbook coordinated turn).
    Pitch (the bar asks for a speed; the nose finds the angle that gives it):
      kV 3.0, kVd 4.6        degrees of nose change per m/s too fast (kV) or too slow (kVd). Higher = twitchier speed hold.
+     pullE 1.3-1.35, pullK 1.8-2   the light pull-in (pullSpeed in src/sim/flight.js). pullE: higher = less speed for the first part of the bar's
+                      travel. pullK: degrees of nose for each m/s asked for; lower = a flatter nose and a slower gain of speed.
      pGain 2.7-3.0          how fast the nose chases its target. pRate 1.25-1.45 rad/s: the fastest the nose moves.
      maxUp 50-55 deg       steepest climb the bar can ask for.
      maxDn 30 deg           steepest dive: the nose-down limit in all three owner's manuals (limitDive in src/sim/flight.js).
@@ -97,6 +101,11 @@ const GLIDERS = {
     hardBank: 115 * DEG,
     rollGain: 3.4,
     rollMax: 2.2,
+    rollTrim: 0.45,
+    rollSlowV: 0.89,
+    rollFullV: 1.37,
+    pullE: 1.35,
+    pullK: 2,
     pRate: 1.45,
     pGain: 2.7,
     kV: 3.0,
@@ -156,6 +165,11 @@ const GLIDERS = {
     hardBank: 135 * DEG,
     rollGain: 3.0,
     rollMax: 1.9,
+    rollTrim: 0.35,
+    rollSlowV: 0.93,
+    rollFullV: 1.4,
+    pullE: 1.35,
+    pullK: 2,
     pRate: 1.35,
     pGain: 2.7,
     kV: 3.0,
@@ -228,6 +242,8 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
   f.pub.minSink = 290 * FPMs; // reads ~290 fpm on the vario (see setMinSink)
   f.vMax = f.pub.vne; // (its own top speed, 77 km/h, not the Sport 3's)
   f.vTrim = 20 * MPHs;
+  // It rolls in and out with the least lag, and has the finest light pull-in.
+  Object.assign(f, { rollTrim: 0.62, rollSlowV: 0.88, rollFullV: 1.3, pullE: 1.3, pullK: 1.8 });
   f.vSlow = Math.min(s.vSlow, f.vStall * 1.08 + 0.75 * (f.vTrim - f.vStall * 1.08));
   f.mushHi = 1.18;
   f.warnHi = 1.12;
