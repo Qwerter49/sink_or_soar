@@ -53,8 +53,10 @@ for (const [b, k] of speedBtns) {
   });
 }
 const _visQ = new THREE.Quaternion(0, 0, 0, 2);
-const _flQ = new THREE.Quaternion(),
-  _flE = new THREE.Euler();
+const _flQ = new THREE.Quaternion(), // the launch tip of this frame
+  _flFull = new THREE.Quaternion(),
+  _flInv = new THREE.Quaternion(),
+  _flAxis = new THREE.Vector3(0, 0, 1);
 let launchFlutterT = 0,
   launchFlutterK = 0; // (the launch flutter, below)
 /* The player's FRAME RATE limit (render/gfx-options.js). The screen asks for a picture 60, 90, 120 or more times a second. frame() flies every one of
@@ -154,22 +156,17 @@ function drawPicture(t, dt) {
     _visQ.w = 2;
     glider.quaternion.copy(S.q);
   }
-  // Wind you can feel on the ramp. Visual only, standing and on the run: the wing
-  // drawn with a small wander in yaw and bank plus a quick buzz in pitch, growing with the airflow (headwind + run speed). Nothing in the sim changes.
+  // Wind you can feel on the ramp. Visual only, standing and on the run: a crosswind tips the upwind side of the wing up, with a slow rock, and a
+  // wind straight up the slope barely moves it. The cameras do not follow the tip, so the ramp and the world hold still. Nothing in the sim changes.
   launchFlutterK =
     state === 'ready' || state === 'launch' ? U.smooth(0.5, 9, Math.max(0, LW.head) + 0.5 * Math.hypot(S.vel.x, S.vel.z)) : 0;
   if (launchFlutterK > 0.001) {
     launchFlutterT += dt;
     const t = launchFlutterT,
-      k = launchFlutterK,
-      cy = 0.5 + (0.5 * Math.abs(LW.cross)) / Math.max(1, LW.speed);
-    _flE.set(
-      (0.35 * Math.sin(t * 61) + 0.25 * Math.sin(t * 47 + 1.3) + 0.6 * Math.sin(t * 7.3 + 0.4)) * k * DEG,
-      (1.3 * Math.sin(t * 1.7 + 2) + 0.6 * Math.sin(t * 4.1)) * k * cy * DEG,
-      (1.8 * Math.sin(t * 2.3) + 0.8 * Math.sin(t * 5.9 + 1) + 0.3 * Math.sin(t * 53 + 0.7)) * k * cy * DEG,
-      'YXZ'
-    );
-    glider.quaternion.multiply(_flQ.setFromEuler(_flE));
+      side = clamp(LW.cross / 3, -1, 1), // + = from the right, which tips the right side up (+ about z)
+      rock = 0.7 * Math.sin(t * 2.3) + 0.3 * Math.sin(t * 5.9 + 1);
+    _flQ.setFromAxisAngle(_flAxis, (side * (1.2 + 0.6 * rock) + 0.2 * rock) * launchFlutterK * DEG);
+    glider.quaternion.multiply(_flQ);
   }
   const thrown = updateFlarePose(dt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
   touchdownEase(dt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
@@ -193,7 +190,19 @@ function drawPicture(t, dt) {
   if (state === 'analysis') updateAnalysis(dt);
   else if (state === 'replay') droneCamera(dt);
   else if (state === 'watch') watchCamera(Math.min(0.25, dt * reps));
-  else updateCamera(Math.min(0.25, dt * (1 + (visFastS - 1) * visFastK))); // the chase camera keeps up at higher sim speeds
+  else {
+    // (the launch tip is the wing's alone: the camera is placed from the wing without it)
+    const tipped = launchFlutterK > 0.001;
+    if (tipped) {
+      _flFull.copy(glider.quaternion);
+      glider.quaternion.multiply(_flInv.copy(_flQ).invert());
+    }
+    updateCamera(Math.min(0.25, dt * (1 + (visFastS - 1) * visFastK))); // the chase camera keeps up at higher sim speeds
+    if (tipped) {
+      glider.quaternion.copy(_flFull);
+      glider.updateMatrixWorld(true);
+    }
+  }
   setupArea.step(dt, reps); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
   updateStreaks();
   updateSun(); // the sun's shadow box and the sky dome follow the pilot

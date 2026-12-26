@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 520: much less wobble at launch. The view, the ramp and the ground no longer shake. A crosswind tips the upwind side of the wing up with a slow rock, and a wind straight up the slope barely moves it.
 - DEV Build 519 (SOS-201): a clear view over the cliff from the set-up area of a Full day. You stand closer to the edge and to the ramp, so the tree between the office and the ramp no longer fills the left of the picture on phones, Low and High. Nothing else changes.
 - DEV Build 518 (SOS-201): Full day, a new pick in free flight at Lookout, step 2 of ten (docs/FULL-DAY.md). The clock runs, but the sun, the fog, the wind and the lift stay as at midday until their steps are built. On DEV only (docs/DEV-ONLY.md). Midday stays the pick you get, and flies as before.
   - You start at 7 AM at the set-up area, looking out over the cliff with your own glider parked behind you. Drag, the arrow keys or the right stick look around.

@@ -4,6 +4,10 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
+Build 520, waiting on the owner's flight and word:
+
+- Much less wobble at launch: the view and the ground hold still, and a crosswind just tips the upwind side of the wing.
+
 Build 518, waiting on the owner's flight and word:
 
 - The two display gliders at Lookout stand behind the office, out of the view from the ramp. Full day itself stays on DEV (docs/DEV-ONLY.md).
