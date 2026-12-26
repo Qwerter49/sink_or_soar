@@ -1,7 +1,7 @@
 /* THE FLIGHT MODEL: stepLaunch() (ramp run) and step(dt) (one flight step). See docs/PHYSICS.md section 2.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, sim/flight-state.js, app/run-state.js, input/devices.js, input/input-state.js, audio/audio.js, config/gliders.js,
-     ui/settings.js, sim/wind.js, THREE (three.js r128, loaded from index.html).
+     ui/settings.js, sim/wind.js, sim/ground-effect.js, THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js, app/run-state.js, app/main-loop.js.
 */
 'use strict';
@@ -208,6 +208,7 @@ function step(dt) {
   }
   const c = readControls(dt);
   turbulence();
+  nearGround(dt); // wind gradient and ground effect (src/sim/ground-effect.js)
   const woOn = wingover(dt, c.r, c.p, bank, gam); // a wingover flies the glider itself (src/sim/wingover.js)
   thermalFallout(dt, woOn); // circling out of a thermal: a rough patch and a short dive (src/sim/wind.js)
   const { rr, slip } = rollRate(dt, c, bank, fastSim, woOn);
@@ -217,6 +218,7 @@ function step(dt) {
   pr = launchPitch(dt, pr, c.p, gam);
   pr = wingBuffet(pr, slip, woOn);
   if (!S.stalled && !c.looping) pr = limitDive(pr, gam);
+  pr = roundOut(pr, gam, fl, woOn); // low, with speed: level off and float
   if (woOn) pr = 0;
   else rotateGlider(dt, pr, rr, slip);
   updateSpeed(dt, pr, fl, woOn);
@@ -473,7 +475,7 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
   // bar commands airspeed; nose-up is capped so there is no loop
   const pe = p < 0 ? -Math.pow(-p, 0.7) * U.smooth(0, 0.3, -p) : p; // a partial pull already takes most of the bar travel; a small one is gentle
   // the glide angle at the current speed: the attitude that just holds this speed
-  const g0 = Math.asin(clamp(polarSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.9));
+  const g0 = Math.asin(clamp(nearSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.9));
   // bar out: slower; bar fully out and held: below stall speed
   const { vc0, vc, dm } = commandedSpeed(dt, p, pe, gam, fastSim);
   let { gt, ppK } = noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim);
@@ -550,7 +552,7 @@ const pullSpeed = p => lerp(GL.vTrim, GL.vMax, Math.pow(clamp(p, 0, 1), GL.pullE
 const pullDive = p => U.smooth(PULL_DIVE[0], PULL_DIVE[1], p);
 function pullNose(p, vMin) {
   const v = Math.max(S.v, 5),
-    sink = polarSink(v) + (GL.pa / v) * _r.y * _r.y, // (a bank adds drag, as in updateSpeed: without it a light pull in a turn would slow down)
+    sink = nearSink(v) + (GL.pa / v) * _r.y * _r.y, // (a bank adds drag, as in updateSpeed: without it a light pull in a turn would slow down)
     ask = Math.max(pullSpeed(p), vMin); // (vMin: the speed remembered from a dive, so easing the bar out of one bleeds it off gently)
   return -Math.asin(clamp(sink / v, 0, 0.9)) + (v - ask) * GL.pullK * DEG;
 }
@@ -658,7 +660,7 @@ function updateSpeed(dt, pr, fl, woOn) {
       1.4 + 0.4 * (WO.n * WO.n - 1) * U.smooth(0.2, 1.0, WO.t) * Math.min(1, (GL.pa0 || GL.pa) / GL.pa)
     : 1 + 1.0 * _r.y * _r.y + ((Math.abs(pr) * S.v) / G) * 0.25;
   // a clean wing at speed: less drag, so a dive's energy lasts through a wingover
-  const drag = (G * ((GL.pa * n2) / S.v + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
+  const drag = (G * ((GL.pa * n2 * S.ge) / S.v + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
   let dv = -G * S.vdir.y - drag - FLARE_DRAG * S.v * fl; // flaring (src/sim/landing.js): the wing at high angle bleeds speed fast...
   if (dv > 0) dv *= 1 - U.smooth(GL.vMax * TOP_SPEED_EASE, GL.vMax, S.v);
   S.v = clamp(S.v + dv * dt, 5, GL.vMax);
@@ -685,6 +687,7 @@ function updateVertical(dt, mush, slip, fl, woOn) {
     S.vel.x += (_r.x / sh) * sb * 3.2 * slip;
     S.vel.z += (_r.z / sh) * sb * 3.2 * slip;
   } // ...and slides sideways toward the low wing
+  S.vel.y += groundCushion(); // (src/sim/ground-effect.js)
   S.flareSt = fl > 0 && S.stalled && !S.dart ? (S.flareSt || 0) + dt : 0;
   if (S.flareSt > 0) {
     S.vel.x *= 0.5;
@@ -700,9 +703,11 @@ function moveGlider(dt, pr, rollForTricks) {
     S.pos.y += Math.min(Math.min((6 - S.prox) * 2, 3) * clamp(1 - (S.airT - 4) / 4, 0, 1), Math.max(0, -S.vel.y)) * dt;
   const wk = S.diveT > 0 ? 0 : 1; // cliff launch: the wind does not push you back onto the lip during the first dive off the edge
   windAt(S.pos.y, wind);
-  S.pos.x += (wind.x + turb.x) * dt * wk;
-  S.pos.z += (wind.z + turb.z) * dt * wk;
-  S.gs = Math.hypot(S.vel.x + wind.x + turb.x, S.vel.z + wind.z + turb.z); // the whole air mass carries you
+  const wx = wind.x * S.gradK + turb.x, // (slower near the ground: src/sim/ground-effect.js)
+    wz = wind.z * S.gradK + turb.z;
+  S.pos.x += wx * dt * wk;
+  S.pos.z += wz * dt * wk;
+  S.gs = Math.hypot(S.vel.x + wx, S.vel.z + wz); // the whole air mass carries you
   // Just off the ramp in a strong wind the glider can hang almost still over it, or drift back up it: for the first 3 s after take-off its
   // feet never sink into the ramp (the pilot's feet skim it, as a real pilot takes a step).
   if (state === 'flying' && S.ldT0 && S.airT < 3) {

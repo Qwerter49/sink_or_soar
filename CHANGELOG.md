@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 513: wind gradient, ground effect and a round-out for landing (`src/sim/ground-effect.js`, docs/PHYSICS.md section 2).
+  - Below 65 ft over landing areas the wind slows, and a headwind falling away takes airspeed with it. A slow approach in strong wind arrives near the stall with little roll, and lands hard.
+  - Within about a wingspan of the ground the induced drag drops, so the glider holds its speed longer.
+  - With flying speed the glider now levels off with your feet about 3.5 ft up and floats while the speed bleeds off. A hard pull-in still flies into the ground. New test: `npm run ground-effect`.
 - DEV Build 512: a light pull-in is a little more speed, not a dive, and the roll has less lag on the Falcon and the Sport 3 (docs/PHYSICS.md section 2). SIMPLISTIC controls are unchanged.
   - Pulling in, on every glider: the first half of the bar's travel now asks for a speed. On the Falcon 10, 20, 30 and 40% of the bar give about 1, 3, 6 and 9 mph over trim, with the nose a few degrees down while it speeds up. Before, 10% did nothing, 20% gave 5 mph and 30% was a dive to the top speed. By touch that whole range was about 15 px of thumb; now it is about 60. A hard pull still dives as before.
   - Letting go after a light pull no longer zooms the nose up. A light pull in a turn adds speed too, and brings the roll back.

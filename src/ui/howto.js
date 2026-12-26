@@ -74,6 +74,7 @@
       'LANDING',
       () => [
         `Low over the landing area, ${touch() ? 'tap' : 'press Space'} to sit upright. It slows you down.`,
+        'Come in fast, more so in wind: the wind drops off near the ground and takes airspeed with it. With speed the glider levels off just above the grass and floats. Bleed it off there, sit upright, then flare.',
         'Push out hard just before touchdown (flare) so you land on your feet. The flare tape on the side shows your height.',
         'Landing too fast, too early or too late (belly, nose first, dropped in) is a crash. Hills, trees and buildings are too.'
       ]

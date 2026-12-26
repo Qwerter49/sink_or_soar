@@ -32,6 +32,8 @@ jobs:
         run: node tests/top-speed.cjs
       - name: Pull-in (a light pull adds a little speed, a hard one dives, on every glider and by touch)
         run: node tests/pull-in.cjs
+      - name: Ground effect (the float low down, the wind gradient on the approach, on every glider)
+        run: node tests/ground-effect.cjs
       - name: Cloud lift (the air round the clouds, at both sites and every wind level)
         run: node tests/cloud-lift.cjs
       - name: Pilot's glory (the rings, the wing's shadow, the 7,500 ft start, at both sites and every wind level)

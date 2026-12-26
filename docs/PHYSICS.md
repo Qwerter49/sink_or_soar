@@ -35,6 +35,12 @@ In order (each step is its own function, listed in the comment above `step()`):
    Drag comes from the glider's published sink-rate curve (its polar): `sink(v) = pa / v + pb × v³`, fitted through two real points (`fitPolar` in `src/config/gliders.js`). Drag is `G × sink(v) / v`, with the first (induced) part multiplied by the load in a bank or pull-up. No dive goes past the glider's never-exceed speed, `GL.vMax`: over the last 12% below it, less and less of the speeding up is left. So a glider in a steady glide flies exactly its real glide ratio at every speed.
 8. **Up and down.** The velocity is the speed along the path, then: rising air from the world (`E.liftAt`, section 4), extra sink in a wingover, a stall (`GL.stallSink`), mushing or slipping, the flare's balloon and parachute (`src/sim/landing.js`), and a sideways slide in a slipping turn.
 9. **Move.** Position moves by the velocity, then the whole air mass carries it with the wind (`windAt`, `src/sim/wind.js`). Ground speed is worked out from both.
+
+**Near the ground** (`src/sim/ground-effect.js`, its tuning block says what each number does). None of it acts in the first 8 s after take-off.
+
+- **Wind gradient** (landing areas): below a 20 m wing height the wind follows a log law, `ln(h / z0) / ln(20 / z0)` with `z0` = 0.1 m. The change in headwind along the path is taken off the airspeed, times `GRAD_GAIN` = 4. Textbook is 1; it is turned up because the landing areas' winds are light and the pitch hold wins the speed back quickly.
+- **Ground effect** (everywhere): the induced drag is multiplied by Wieselsberger's factor `1 - (1 - 1.32 h/b) / (1.05 + 7.4 h/b)`, wing height `h` over span `b`: about 0.72 at touchdown height, 1 from about 3/4 span up.
+- **Round-out** (landing areas, a game aid): with flying speed and the bar not hard in, the path is limited so the feet level off about 1.1 m up.
 10. **Vario.** A total-energy vario: climb rate plus the height that speed gained or lost is worth, so diving and zooming don't show as lift.
 
 The ramp run (`stepLaunch`) is separate: it runs the pilot down the ramp and hands over to `step` at the lip with a dive whose depth depends on the wind and `GL.ldK`.

@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 512, waiting on the owner's flight and word:
+Build 513, waiting on the owner's flight and word:
+
+- The wind gradient, ground effect and round-out on landing (CHANGELOG.md).
+
+To try before it ships, on each glider: a fast approach in High and Very strong wind, a slow one, going upright in the float, and the flare.
+
+Build 512, waiting on the same:
 
 - The light pull-in as a little more speed, and less roll lag on the Falcon and the Sport 3 (CHANGELOG.md).
 

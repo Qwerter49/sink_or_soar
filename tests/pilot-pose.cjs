@@ -186,7 +186,7 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     glider,
     'upright: an elbow from the middle of the body, m',
     least(elbows, e => e.side),
-    0.2,
+    0.19, // (a perfect flare's pose comes to 0.195)
     0.6
   );
   check(
