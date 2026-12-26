@@ -1,6 +1,6 @@
 /* The highlight reel's drone camera (src/modes/highlights.js). Not the chase or helmet cam: it flies its own path for each clip, keeps the
    horizon level (no roll), moves with eased motion and a little hover drift, and uses longer lenses. One shot per kind of clip:
-     reveal  (the launch)        right beside the pilot and a little ahead down the ramp, then follows you off the lip like a chase drone
+     reveal  (the launch)        right beside the pilot and a little ahead down the ramp, then stays at the lip and watches you go
      orbit   (a loop)            parked off to the side, square to the loop so the whole circle shows, drifting slowly round it
      track   (a wingover set)    above and to the side, moving with you, looking down so the S-turns show
      lead    (a barrel roll)     ahead of you looking back, pulling away as you roll toward it
@@ -43,11 +43,11 @@ function droneSetup(c) {
   c.h = hlHead(a + 0.5, V3n());
   c.s = V3n();
   if (c.shot === 'reveal') {
-    // Beside the run, on the side away from the office (+x on a world with a ramp). off: when the pilot passes the end of the ramp
-    // (3 s in where there is none); from then on the camera follows them (droneShot).
+    // Beside the run, on the office side (-x on a world with a ramp). off: when the pilot passes the end of the ramp
+    // (3 s in where there is none); from then on the camera stays put (droneShot).
     const rp = E.world && E.world.ramp;
     c.s.set(-c.h.z, 0, c.h.x);
-    if (rp && c.s.x < 0) c.s.negate();
+    if (rp && c.s.x > 0) c.s.negate();
     c.off = a + 3;
     if (rp) {
       const sg = Math.sign(rp.zTop - rp.zEnd) || 1;
@@ -118,17 +118,11 @@ function droneShot(c, tf, G) {
     h = c.h,
     s = c.s;
   switch (c.shot) {
-    case 'reveal': {
-      // Beside the run, then off the lip it swings in behind and follows the line just flown, a little late, like a drone on a chase.
-      const f = U.smooth(c.off, c.off + 2.2, tf),
-        t = tf - 0.45 * f,
-        fw = f ? hlHead(t, _d2) : h;
-      hlPos(t, T)
-        .addScaledVector(s, lerp(9, 3.5, f))
-        .addScaledVector(fw, lerp(3.6, -5, f));
-      T.y += lerp(-0.2, 1.8, f);
+    case 'reveal':
+      // beside the run and a little ahead; stops as the pilot leaves the ramp and watches them go
+      hlPos(Math.min(tf, c.off), T).addScaledVector(s, 11.7).addScaledVector(h, 4.7);
+      T.y -= 0.2;
       break;
-    }
     case 'orbit': {
       const ang = lerp(-0.4, 0.4, e);
       _d1.copy(s).applyAxisAngle(AY, ang);
