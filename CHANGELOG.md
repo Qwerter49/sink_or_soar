@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 502: the freestyle highlight reel always opens with the launch. Before, the launch was left out whenever tricks filled the 30 seconds.
 - DEV Build 501 (SOS-199): the chase cam keeps the glider and the pilot in the middle of the picture. The flying and the helmet cam are unchanged.
   - Looking up swings the camera down and under the glider, up to 65 degrees, so you see it from below against the sky. Before, the camera stayed where it was and the view tilted up past the glider, out of the picture. Looking to the sides and down circles the glider as before, now round the middle of the wing and the pilot.
   - Close to the ground, on the ramp and among trees the camera goes down only as far as it stays clear and still sees the pilot, at the same distance, with the glider in the middle.

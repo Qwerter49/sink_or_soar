@@ -8,7 +8,7 @@
      wrapped below: it keeps the random numbers the crash animation drew, so the blooper replays the same breakage) drop marks.
    - Picker (hlPick): marks -> clips (linked wingovers and back-to-back tricks merge), ranked by points x a weight per kind with a
      penalty for the same kind again, filled to ~30 s, played in the order they happened; a perfect or firm landing ends it, a crash
-     ends it as a blooper. The launch opens it when there is room.
+     ends it as a blooper. The launch always opens it.
    - Player: state 'replay' (main-loop.js): no flight step, no HUD; hlReplayPose puts the glider and pilot where the recording says
      (before CRASH.step), the drone camera (src/render/drone-cam.js) films it.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
@@ -217,6 +217,8 @@ const HL_W = { loop: 1.3, roll: 1.1, wo: 1.2, swoop: 1 };
 const HL_SHOT = { loop: 'orbit', roll: 'lead', wo: 'track', swoop: 'flyby', land: 'dolly', crash: 'blooper', launch: 'reveal' };
 const HL_LEN = 30,
   HL_SLOW = 0.8; // seconds of reel; about what a slow-motion moment adds
+const HL_LAUNCH = 5, // the launch clip that opens the reel, s
+  HL_LAUNCH_MIN = 3; // the least of it when a moment comes right off the ramp
 // The stretch of flight a moment needs, s before and after its mark (a swoop's depends on how long the pass was).
 const HL_AROUND = { loop: [4.5, 1.5], roll: [3.5, 1.2], wo: [4, 1.2] };
 function hlWin(m) {
@@ -285,7 +287,9 @@ function hlPick() {
         if (c.b - c.a < 2.5) c.gone = true;
       }
   }
-  const budget = HL_LEN - (end ? end.b - end.a + HL_SLOW : 0);
+  // The launch opens every reel, so its time is set aside first (unless the ring has already dropped it: a flight over 30 minutes).
+  const la = HL.launchT != null && hlLo() === 0 ? Math.max(t0, HL.launchT) : null;
+  const budget = HL_LEN - (end ? end.b - end.a + HL_SLOW : 0) - (la != null ? HL_LAUNCH : 0);
   const pool = merged.filter(c => !c.gone && c.b - c.a >= 2.5);
   /* Pick by rank (the same kind again counts less) while each clip's shortest cut still fits, then share the time left out so the
        clips grow back toward their full length. Shortest cuts: a loop needs all of it; a wingover set 6 s, a swoop 4.5 s, a roll 4 s. */
@@ -324,16 +328,26 @@ function hlPick() {
   }
   for (const c of picks) c.a = c.b - c.len; // (cut from the front: the end of a moment is the best part)
   if (!picks.length && !end) return null;
-  if (HL.launchT != null && spare >= 5) {
-    // the launch opens the reel when there is room
-    const a = Math.max(t0, HL.launchT),
-      b = a + 5;
-    if (!picks.some(c => c.a < b + 0.5)) picks.push({ a, b, kind: 'launch', items: [], score: 0 });
-  }
   picks.sort((p, q) => p.a - q.a);
   if (end) picks.push(end);
+  if (la != null) hlOpenWithLaunch(picks, la);
   for (const c of picks) hlFilming(c);
   return picks;
+}
+// Put the launch (from time a) in front of the clips. A moment that starts during it is cut to follow on; one too close to the ramp
+// to cut starts at the launch instead, so the launch is still the first thing seen.
+function hlOpenWithLaunch(clips, a) {
+  const next = clips[0];
+  let b = a + HL_LAUNCH;
+  if (next.a < b) {
+    if (next.a >= a + HL_LAUNCH_MIN) b = next.a;
+    else if (next.items[0].t >= a + HL_LAUNCH_MIN + 2) next.a = b = a + HL_LAUNCH_MIN;
+    else {
+      next.a = a;
+      return;
+    }
+  }
+  clips.unshift({ a, b, kind: 'launch', items: [], score: 0 });
 }
 // How a clip is filmed: which shot (render/drone-cam.js), and where it slows down.
 function hlFilming(c) {
