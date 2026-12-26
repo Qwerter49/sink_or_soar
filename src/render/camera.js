@@ -88,6 +88,80 @@ function easeFov(fov, dt, snap) {
   camera.fov = snap ? fov : lerp(camera.fov, fov, Math.min(1, dt * 3));
   camera.updateProjectionMatrix();
 }
+/* The chase cam (follow cam) keeps the glider and the pilot near the middle of the picture, wherever the camera is.
+     mid     m below the hang point, along the glider's own down: the middle of the wing and the pilot under it. Looking around, the camera
+             circles this point and looks straight at it
+     ahead   m ahead of the glider, along its nose, that the camera looks at with nobody looking around: more shows more of the way ahead and
+             puts the glider lower in the picture, and off to the side in a turn (4 to 8). Less on a phone held upright, which shows less to the
+             sides (updateCamera)
+     low     how far under the glider looking up takes the camera, high: how far over it looking down does (rad from level; nearer to 90 deg the
+             picture starts to spin)
+     blend   the look-around over which the aim moves from the point ahead to the glider (rad)
+     clear   m the camera stays above the ground, and clear of the trees when it goes down to look up
+     soon    s ahead that it looks for ground and trees in its way under the glider
+     rise, fall   1/s: how fast it goes up out of their way, and down again after them */
+const CHASE = { mid: 0.7, ahead: 5, low: -65 * DEG, high: 77 * DEG, blend: 0.3, clear: 1.5, soon: 0.4, rise: 6, fall: 2 };
+const _mid = new V3(),
+  _knees = new V3(), // the pilot's, standing: what has to stay in sight
+  _onWay = new V3();
+let lowest = null; // rad from level: the lowest that looking up may take the camera at the moment (null: nobody looks up)
+// Puts the camera on its circle of r metres round _mid: az = the direction from there to the camera, el = how high over it (rad).
+function onCircle(az, el, r) {
+  const flat = r * Math.cos(el);
+  return camera.position.set(_mid.x + Math.sin(az) * flat, _mid.y + r * Math.sin(el), _mid.z + Math.cos(az) * flat);
+}
+const overGround = (p, by) => p.y >= E.groundAt(p.x, p.z) + by;
+// Would the camera, where it is now, see the pilot t seconds from now: is it clear, with no rise of the ground and no tree between the two?
+function seesPilot(t) {
+  for (let k = 0; k < 0.9; k += 0.2) {
+    _onWay.copy(camera.position).lerp(_knees, k).addScaledVector(S.vel, t);
+    const by = k ? 0.2 : CHASE.clear;
+    if (!overGround(_onWay, by) || E.treeClear(_onWay) < by) return false;
+  }
+  return true;
+}
+// How far down its circle the camera can go from el0 before something is in the way, eased, so that a passing tree lifts it gently.
+function easeLowest(az, el0, r, dt) {
+  const good = el => (onCircle(az, el, r), seesPilot(0) && seesPilot(CHASE.soon));
+  let free = good(CHASE.low) ? CHASE.low : el0; // (high up nothing is in the way: one look is enough)
+  while (free > CHASE.low) {
+    const next = Math.max(free - 8 * DEG, CHASE.low);
+    if (good(next)) {
+      free = next;
+      continue;
+    }
+    const half = (free + next) / 2; // (near enough: it is eased)
+    if (good(half)) free = half;
+    break;
+  }
+  lowest = lowest === null ? free : lerp(lowest, free, 1 - Math.exp(-dt * (free > lowest ? CHASE.rise : CHASE.fall)));
+}
+/* The chase cam's place for this frame: on its chase spot (camPos), or on the circle round the glider from there, as far as the player looks around.
+   Looking up swings the camera down and under the glider, looking down lifts it over. Returns how high it stands over the glider (rad from level). */
+function placeChase(dt) {
+  _p.copy(camPos).sub(_mid);
+  const r = _p.length() || 1,
+    el0 = Math.asin(clamp(_p.y / r, -1, 1)),
+    az = Math.atan2(_p.x, _p.z) - camLook.yawS;
+  let el = clamp(el0 - camLook.pitS, Math.min(el0, CHASE.low), Math.max(el0, CHASE.high)); // (a dive or a loop can hold it past low or high already)
+  if (camLook.pitS > 0.01) {
+    easeLowest(az, el0, r, dt);
+    el = Math.max(el, Math.min(el0, lowest));
+  } else lowest = null;
+  // Never in the ground: up the circle, at the same distance, until it is just out.
+  const out = a => overGround(onCircle(az, a, r), CHASE.clear);
+  if (!out(el)) {
+    let under = el;
+    while ((el += 4 * DEG) < 85 * DEG && !out(el)) under = el;
+    for (let i = 0; i < 8; i++) {
+      const half = (under + el) / 2;
+      if (out(half)) el = half;
+      else under = half;
+    }
+    onCircle(az, el, r);
+  }
+  return el;
+}
 function updateCamera(dt) {
   SW.gf.update(dt); // g-force load for the helmet sink, grey edges, sound and vibration (render/gforce.js)
   if (state === 'menu' || state === 'loading') {
@@ -173,57 +247,23 @@ function updateCamera(dt) {
   if (onEdge) ((desired.x += S.heading.z * 4), (desired.z -= S.heading.x * 4));
   if (chaseSnap) camPos.copy(desired);
   else camPos.lerp(desired, 1 - Math.exp(-dt * lerp(6, 3.2, kk))); // the chase position; looking around never feeds back into it
-  // Look around: orbit the chase position around the glider at the same distance (no zoom), glider dead centre.
-  _p.copy(camPos).sub(S.pos);
-  const R = _p.length() || 1,
-    lookK = U.smooth(0, 0.12, Math.abs(camLook.yawS) + Math.abs(camLook.pitS));
-  if (lookK > 0) {
-    const hl0 = Math.hypot(_p.x, _p.z) || 1e-3,
-      el0 = Math.atan2(_p.y, hl0),
-      az0 = Math.atan2(_p.x, _p.z);
-    const az = az0 - camLook.yawS,
-      el = clamp(el0 - Math.min(0, camLook.pitS), -0.35, 1.35),
-      hl = R * Math.cos(el); // (looking up tilts the view instead: below)
-    _p.set(Math.sin(az) * hl, R * Math.sin(el), Math.cos(az) * hl);
-  }
-  camera.position.copy(S.pos).add(_p);
-  const gh = E.groundAt(camera.position.x, camera.position.z) + 1.5;
-  if (camera.position.y < gh) {
-    // under the ground: slide up the sphere (same distance) instead of squashing in
-    const dy = Math.min(gh - S.pos.y, R * 0.98);
-    _p.y = dy;
-    const h = Math.sqrt(Math.max(1e-6, R * R - dy * dy)),
-      hl = Math.hypot(_p.x, _p.z) || 1;
-    _p.x *= h / hl;
-    _p.z *= h / hl;
-    camera.position.copy(S.pos).add(_p);
-    if (camera.position.y < gh) camera.position.y = gh;
-  }
+  _mid.copy(S.pos).addScaledVector(_u, -CHASE.mid);
+  _knees.copy(S.pos).addScaledVector(_u, -2.2);
+  const el = placeChase(dt),
+    looking = U.smooth(0, CHASE.blend, Math.hypot(camLook.yawS, camLook.pitS));
   if (state === 'flying') {
     const sh = Math.max(0, S.v - 28) * 0.004 + Math.max(0, 10 - S.prox) * 0.012 * clearOfLaunch();
     camera.position.x += (Math.random() - 0.5) * sh;
     camera.position.y += (Math.random() - 0.5) * sh;
   }
-  camera.up.copy(camUp);
+  camera.up.copy(camUp).lerp(AY, looking * U.smooth(0.6, 1.05, Math.abs(el))); // (steeply up or down a leaning camera would spin)
   // on the ramp run the chase cam looks along the glider's nose, down the ramp, as it does once flying.
   look
     .copy(S.pos)
-    .addScaledVector(flying || !onEdge ? _f : S.heading, 10)
-    .addScaledVector(camUp, 0.4 - 0.9 * finK);
+    .addScaledVector(flying || !onEdge ? _f : S.heading, CHASE.ahead * clamp(camera.aspect, 0.4, 1))
+    .addScaledVector(camUp, -0.2 - 0.3 * finK);
   if (kk > 0.001) look.lerp(_hp.copy(S.pos).addScaledVector(camTrack, 4).addScaledVector(camUp, -0.5), kk); // the glider, a little ahead on the track
-  look.lerp(_hp.copy(S.pos).addScaledVector(camUp, 0.4), lookK); // while looking around the glider is the centre of the view
-  if (camLook.pitS > 0.001) {
-    // looking up: the camera stays put and the view tilts up past the glider to the sky and the sail above
-    _p.subVectors(look, camera.position);
-    const dl = _p.length() || 1,
-      hl = Math.hypot(_p.x, _p.z) || 1e-3,
-      el = Math.min(Math.atan2(_p.y, hl) + camLook.pitS, 82 * DEG);
-    look.set(
-      camera.position.x + (_p.x / hl) * Math.cos(el) * dl,
-      camera.position.y + Math.sin(el) * dl,
-      camera.position.z + (_p.z / hl) * Math.cos(el) * dl
-    );
-  }
+  look.lerp(_mid, looking); // while looking around the glider is the centre of the view
   camera.lookAt(look);
   const fov = lerp(clamp(60 + (feelV() - 17) * 0.65, 58, 92), 64, kk); // steady FOV in wingovers: no zoom pumping
   easeFov(fov, dt, chaseSnap);
@@ -231,7 +271,7 @@ function updateCamera(dt) {
 }
 /* yaw > 0 looks right, pit > 0 looks up. Look-around targets (camLook.yaw/pit, about -1..1, from the mouse or a second finger) become smooth
      view angles (yawS/pitS): the input is first squeezed through a soft limit (it slows into its end stop), then eased toward. */
-const LOOK = { chase: { yaw: 150 * DEG, up: 75 * DEG, down: 55 * DEG }, helmet: { yaw: 110 * DEG, up: 35 * DEG, down: 70 * DEG } };
+const LOOK = { chase: { yaw: 150 * DEG, up: 85 * DEG, down: 60 * DEG }, helmet: { yaw: 110 * DEG, up: 35 * DEG, down: 70 * DEG } };
 const softLim = (v, lo, hi) => (v >= 0 ? hi * Math.tanh(v / hi) : lo * Math.tanh(v / lo));
 function updateLook(dt) {
   const L = LOOK[camMode === 'helmet' ? 'helmet' : 'chase'];

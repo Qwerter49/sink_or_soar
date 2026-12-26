@@ -34,6 +34,8 @@ jobs:
         run: node tests/vario.cjs
       - name: The prone pilot and the helmet cam (the eye in the head, arms that keep their length, no back in view, on every glider)
         run: node tests/own-body.cjs
+      - name: The chase cam (the glider in the middle of the picture, looking around in the air, over trees, on the ramp and on landing)
+        run: node tests/follow-cam.cjs
       - name: The pilot on launch and landing (straight legs, the lean, the strap, feet that don't slide, on every glider)
         run: node tests/pilot-pose.cjs
       - name: Level editor (opens, edits, flies and saves on this build)

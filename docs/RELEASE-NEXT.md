@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 500, waiting on the owner's flight and word:
+Build 501, waiting on the owner's flight and word:
+
+- The chase cam keeps the glider and the pilot in the middle of the picture; looking up goes under the glider (CHANGELOG.md).
+
+To try before it ships: looking up, down and round with a finger, a mouse and a controller's right stick, in level flight, in a thermal turn, close over the trees, on the ramp and on final; the view without looking around on a phone held upright.
+
+Build 500, waiting on the same:
 
 - The base tubes bent like a real speed bar, with the hands on the angled part (docs/PILOT-POSE.md, "The bar and the hands on it").
 
@@ -61,7 +67,7 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the
 
 ## Check before shipping
 
-- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run own-body`, `npm run pilot-pose`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
+- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run own-body`, `npm run follow-cam`, `npm run pilot-pose`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 

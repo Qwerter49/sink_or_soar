@@ -117,7 +117,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 | Variable geometry (VG), loose to full | T, Y, U, I, O |
 | Camera | C |
 | Pause | P or Esc |
-| Look around | Drag the mouse |
+| Look around (in the chase cam the camera circles the glider; looking up takes it underneath) | Drag the mouse |
 | Look at the vario on the bar (helmet cam) | Hold Q on the left, E on the right |
 
 **Phone:** steer by tilt or by touch, one at a time. The STEERING switch (home screen, SETTINGS and pause menu; `src/input/steering.js`) picks. TILT: lean the phone sideways to bank, forward or back to dive or climb, and slide a finger to look around. The way it is held at launch, and at each RESUME, is level. TOUCH: drag on the screen, and slide a second finger to look around. New players start on TILT. Only the player changes the pick; while no tilt reading reaches the game (no sensor, the browser refuses it, or the app that shows the game blocks it, as the Claude app does), touch steers and a note under the switch says why. Tap to launch, go prone and flare. Drag the rope on screen for VG. In the helmet cam, hold a finger on the VARIO gauge to look at the vario on the bar; a tap mutes it.
@@ -170,6 +170,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
 - `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).
+- `npm run follow-cam` checks that the chase cam keeps the glider and the pilot in the middle of the picture while you look around, in the air, over trees, on the ramp and on landing.
 - `npm run vario` checks the instrument, its thermal assistant and the VG rope at both sites (docs/VARIO.md).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).

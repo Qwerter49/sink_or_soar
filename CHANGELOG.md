@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 501 (SOS-199): the chase cam keeps the glider and the pilot in the middle of the picture. The flying and the helmet cam are unchanged.
+  - Looking up swings the camera down and under the glider, up to 65 degrees, so you see it from below against the sky. Before, the camera stayed where it was and the view tilted up past the glider, out of the picture. Looking to the sides and down circles the glider as before, now round the middle of the wing and the pilot.
+  - Close to the ground, on the ramp and among trees the camera goes down only as far as it stays clear and still sees the pilot, at the same distance, with the glider in the middle.
+  - With nobody looking around, the glider sits closer to the middle too: the camera looks at a point 5 m ahead of it instead of 10, and less on a phone held upright, where half the wing left the picture in a turn.
+  - What to change: `CHASE` in `src/render/camera.js`. Checked by `npm run follow-cam`, and in pictures by `tests/playtest/follow.cjs`.
 - DEV Build 500 (SOS-198): the base tubes have the bend of a real speed bar, after a photo of one. The flying is unchanged.
   - All three gliders: straight ends, an angled part on each side (36 degrees) and a straight middle 14 cm ahead of the corners. On the Sport 3 and the Litespeed RX it is a flat carbon wing section, wide at the ends and in the middle and slim where the hands are, with a thumb rest. On the Falcon it is a round tube bent to the same line (`src/render/base-tube.js`).
   - The hands hold the angled part, square to it, and on the flat bars the thumbs lie on the thumb rests. On Ultra the hands have fingers now, as on Max.

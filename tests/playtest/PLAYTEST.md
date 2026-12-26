@@ -39,6 +39,7 @@ Then **open the pictures and look at them**. A run without errors only says that
 - `pilot.cjs`: the pilot from the ramp to the ground as sheets of small pictures: waiting, the run, push off, hanging, prone, upright, the flare and standing, from the side, the front, close by for the arms and elbows, the chase cam and the helmet cam (ahead and down), on any glider, wind, site and graphics level (docs/PILOT-POSE.md).
 - `arms.cjs`: the prone helmet cam, with the bar at trim, pulled in, pushed out hard and the weight to each side, looking ahead, down, to the sides and at the vario, on any graphics level. With `side` as the last word, the same moments from outside, the eye marked in red and the edges of the view in yellow.
 - `bar.cjs`: the base tube by itself from above, the front and the side, the hands on it from outside and in the helmet cam, another pilot's bar, the VG rope over it and a snapped bar, on any glider and graphics level (docs/PILOT-POSE.md).
+- `follow.cjs`: the chase cam with the player looking up, down, to both sides and behind, on the ramp, in level flight, in a turn, low over the trees, on final and after the landing, with a cross on the middle of every picture. `size=260x520` shows it as a phone held upright does.
 - `comps.cjs`: the competitions: the page's choices, a 14-day competition across the change of site, END, an injury before the change, the 5- and 7-day task lists, and competitions saved by an older build (`old`, run on its own).
 
 ## Look at the new feature

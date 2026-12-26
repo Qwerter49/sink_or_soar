@@ -12,6 +12,7 @@
     "glory": "node tests/glory.cjs",
     "vario": "node tests/vario.cjs",
     "own-body": "node tests/own-body.cjs",
+    "follow-cam": "node tests/follow-cam.cjs",
     "pilot-pose": "node tests/pilot-pose.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "site-cards": "node tools/make-site-cards.cjs",
