@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 511: the highlight reel has no slow motion, and its launch camera is 2 feet lower and 2 feet farther out toward the LZ. After the ramp the launch camera follows you like a chase drone, and the landing camera is much closer to where you touch down.
 - DEV Build 510: a real top speed and a steepest dive for every glider, from the owner's manuals (docs/PHYSICS.md section 3).
   - No dive goes past the never-exceed speed, however hard and long you pull in: Falcon 48 mph, Sport 3 53 mph, Litespeed RX 62 mph. Before, a held dive reached 100 mph on the Falcon and up to 124 on the RX.
   - The nose goes no further down than 30 degrees, the pitch limit in all three manuals. Before, it went to 54 to 70. Only a full stall's nose drop, spins, loops and wingovers go steeper, and they keep to the top speed too.

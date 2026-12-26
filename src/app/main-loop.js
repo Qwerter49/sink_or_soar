@@ -144,12 +144,12 @@ function frame(t) {
   // where it was recorded.
   if (state === 'replay') {
     hlReplayPose(dt);
-    poseOwnPilot(dt * hlRateNow(), 0, true);
+    poseOwnPilot(dt, 0, true);
   } else {
     poseOwnPilot(dt, thrown);
     hlRecord(dt, reps);
   }
-  CRASH.step(hlCrashDt(dt)); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
+  CRASH.step(dt); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
   updateGroundShadow(); // the glider's shadow on the ground: a height cue for the flare (src/render/ground-shadow.js)
   const rivalsOn = xcMode() && !['menu', 'loading', 'analysis'].includes(state); // (the analysis draws its own markers)
   if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries))

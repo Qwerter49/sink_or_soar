@@ -215,8 +215,7 @@ function hlBlooperStart() {
 /* ---------- picking the moments ---------- */
 const HL_W = { loop: 1.3, roll: 1.1, wo: 1.2, swoop: 1 };
 const HL_SHOT = { loop: 'orbit', roll: 'lead', wo: 'track', swoop: 'flyby', land: 'dolly', crash: 'blooper', launch: 'reveal' };
-const HL_LEN = 30,
-  HL_SLOW = 0.8; // seconds of reel; about what a slow-motion moment adds
+const HL_LEN = 30; // s of reel
 const HL_LAUNCH = 5, // the launch clip that opens the reel, s
   HL_LAUNCH_MIN = 3; // the least of it when a moment comes right off the ramp
 // The stretch of flight a moment needs, s before and after its mark (a swoop's depends on how long the pass was).
@@ -289,14 +288,13 @@ function hlPick() {
   }
   // The launch opens every reel, so its time is set aside first (unless the ring has already dropped it: a flight over 30 minutes).
   const la = HL.launchT != null && hlLo() === 0 ? Math.max(t0, HL.launchT) : null;
-  const budget = HL_LEN - (end ? end.b - end.a + HL_SLOW : 0) - (la != null ? HL_LAUNCH : 0);
+  const budget = HL_LEN - (end ? end.b - end.a : 0) - (la != null ? HL_LAUNCH : 0);
   const pool = merged.filter(c => !c.gone && c.b - c.a >= 2.5);
   /* Pick by rank (the same kind again counts less) while each clip's shortest cut still fits, then share the time left out so the
        clips grow back toward their full length. Shortest cuts: a loop needs all of it; a wingover set 6 s, a swoop 4.5 s, a roll 4 s. */
   const picks = [],
     seen = {},
-    MIN = { wo: 6, swoop: 4.5, roll: 4 },
-    slowOf = c => (['loop', 'swoop'].includes(c.kind) ? HL_SLOW : 0);
+    MIN = { wo: 6, swoop: 4.5, roll: 4 };
   let need = 0;
   while (pool.length && picks.length < 6) {
     let bi = -1,
@@ -311,10 +309,10 @@ function hlPick() {
     const c = pool.splice(bi, 1)[0];
     c.full = c.b - c.a;
     c.len = Math.min(c.full, MIN[c.kind] || c.full);
-    if (need + c.len + slowOf(c) > budget) continue;
+    if (need + c.len > budget) continue;
     picks.push(c);
     seen[c.kind] = (seen[c.kind] || 0) + 1;
-    need += c.len + slowOf(c);
+    need += c.len;
   }
   let spare = budget - need;
   for (let pass = 0; pass < 3 && spare > 0.05; pass++) {
@@ -349,15 +347,10 @@ function hlOpenWithLaunch(clips, a) {
   }
   clips.unshift({ a, b, kind: 'launch', items: [], score: 0 });
 }
-// How a clip is filmed: which shot (render/drone-cam.js), and where it slows down.
+// How a clip is filmed: which shot (render/drone-cam.js), and for a swoop its closest moment (the camera stands by it).
 function hlFilming(c) {
   c.shot = HL_SHOT[c.kind] || 'track';
-  // slow motion: the top of a loop, the closest moment of a swoop, the flare
-  c.slow = [];
-  if (c.kind === 'loop') c.slow.push(hlFind(c.a, c.b, o => HL.buf[o + 2]));
-  if (c.kind === 'swoop') c.slow.push(hlFind(c.a, c.b, o => -HL.buf[o + 16]));
-  if (c.kind === 'land') c.slow.push(c.items[0].t - 0.5);
-  if (c.kind === 'crash' && HL.crash) c.slow.push(HL.crash.t + 0.15);
+  if (c.kind === 'swoop') c.peak = hlFind(c.a, c.b, o => -HL.buf[o + 16]);
 }
 const hlCan = () => !!(HL.on && HL.w > 10 && HL.marks.some(m => m.kind !== 'land' || hlGood(m)));
 
@@ -383,9 +376,8 @@ function hlPlay(save) {
     i: -1,
     tf: 0,
     fade: 0,
-    total: clips.reduce((s, c) => s + c.b - c.a + (c.slow.length ? HL_SLOW : 0), 0),
-    shown: 0,
-    rate: 1
+    total: clips.reduce((s, c) => s + c.b - c.a, 0),
+    shown: 0
   };
   recLabel();
   if (state !== 'replay') HL.prev = state;
@@ -409,24 +401,14 @@ function hlNext() {
   R.fade = 0.3;
   droneSetup(c);
 }
-function hlRate(R) {
-  // slow motion near the clip's slow points
-  const c = R.clips[R.i];
-  let k = 0;
-  for (const s of c.slow) k = Math.max(k, 1 - U.smooth(0.25, 1.1, Math.abs(R.tf - s)));
-  return 1 - 0.55 * k;
-}
-// How fast the reel runs right now (1: as it was flown).
-const hlRateNow = () => (HL.reel ? HL.reel.rate || 1 : 1);
 // Is the glider still in the air at this moment of the reel? (for the pilot's legs: glider-model.js poseOwnPilot)
 const hlFlying = () => HL.endT == null || !HL.reel || HL.reel.tf < HL.endT;
 // Main loop, in place of the flight pose (after updateFlarePose, before CRASH.step): move the reel on and pose the glider from it.
 function hlReplayPose(dt) {
   const R = HL.reel;
   if (!R) return;
-  R.rate = hlRate(R);
   const tPrev = R.tf;
-  R.tf += dt * R.rate;
+  R.tf += dt;
   R.shown += dt;
   R.fade = Math.max(0, R.fade - dt);
   let c = R.clips[R.i];
@@ -480,7 +462,6 @@ function hlBeeps(c, t0, t1) {
     else if (m.kind !== 'crash') twoBeeps(990, 0.1, 0.15, 100, 1480, 0.16);
   }
 }
-const hlCrashDt = dt => (state === 'replay' && HL.reel ? dt * HL.reel.rate : dt); // the blooper's slow motion
 function hlStop(done) {
   recEnd(done);
   if (HL.crash && HL.crash.anim) {
