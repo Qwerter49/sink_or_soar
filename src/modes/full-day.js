@@ -14,7 +14,7 @@
      best.lookout.free.v2.day        the best single flight (ui/menus.js bestKey)
      best.lookout.free.v2.day.total  the best whole day
    Uses: util/util.js, sim/day.js; once the game runs: app/shared.js (store), app/run-state.js (mode, worldKey), sim/wind.js.
-   Used by: ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/hud.js. */
+   Used by: ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/hud.js, dev/dev-screen.js. */
 (function () {
   'use strict';
   const SITE = 'lookout',
@@ -72,6 +72,13 @@
       keepWind();
       day.start(rec.hour);
       launched = null;
+      save();
+    },
+    // The DEV screen's slider: put the clock at an hour, of the day under way or of the next one to be flown (then a finished day is cleared away).
+    setHour(hour) {
+      if (record().over) rec = fresh();
+      rec.hour = hour;
+      if (day.on) day.start(hour);
       save();
     },
     // Waiting on top: remember the time now and then, so that closing the game loses nothing.

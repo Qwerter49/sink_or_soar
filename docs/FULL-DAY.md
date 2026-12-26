@@ -4,7 +4,7 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 
 | Step | State |
 | --- | --- |
-| 1. The clock | Build 514: `src/sim/day.js`, DEV > TIME OF DAY |
+| 1. The clock | Build 514: `src/sim/day.js`. DEV > TIME OF DAY moves a running Full day to any hour since Build 528 |
 | 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js` |
 | 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The fog, the wind, the lift and the number of clouds stay as at midday |
 | 4. Mountain shadows | Build 526: `src/world/hill-shadows.js`, `src/render/hill-shade.js`. Lookout's shadow draws back over the valley in the morning and Sand Mountain's comes across in the evening, on every graphics level. On Max, the shade of the trees and the light on the slopes in the far country are still those of midday (step 5) |
@@ -23,7 +23,7 @@ The flight park's own weather page backs nearly all of this. The riskiest part t
 
 ## The day, hour by hour
 
-The numbers behind these tables, every half hour, are the curves `BY_HOUR` in `src/sim/day.js`. DEV > TIME OF DAY shows them for any time.
+The numbers behind these tables, every half hour, are the curves `BY_HOUR` in `src/sim/day.js`. DEV > TIME OF DAY shows them for any time, and puts a running Full day there.
 
 **Bold** comes from the owner's description of the site. The rest is proposed, to be tuned by flying. Heights are above the landing field. Launch is 1,340 ft above it.
 

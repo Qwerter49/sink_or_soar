@@ -830,6 +830,35 @@ body:not(.dev) .devOnly {
   margin-top: 10px;
   align-items: center;
 }
+/* TIME OF DAY (src/dev/dev-screen.js): a slider long enough for a finger. While it moves a Full day (.peek) only its row stays, where it is,
+   so that you see the day change behind it. */
+#devDay {
+  flex: 1 1 260px;
+  min-height: 34px;
+}
+#devDayNow {
+  flex: 1 1 100%;
+}
+#devScreen.peek,
+#devScreen.peek .card {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#devScreen.peek .card > * {
+  visibility: hidden;
+}
+#devScreen.peek #devDayRow {
+  visibility: visible;
+  padding: 8px 12px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+}
+#devScreen.peek #devDayNow {
+  color: #fff;
+}
 #fpsMeter {
   position: fixed;
   left: 50%;
@@ -905,7 +934,9 @@ body:has(.overlay:not([hidden])) .nudge {
   border-radius: 7px;
   background: rgba(0, 0, 0, 0.5);
   color: #fff;
-  font: 700 12px/1 system-ui, sans-serif;
+  font:
+    700 12px/1 system-ui,
+    sans-serif;
 }
 @media (max-height: 330px) {
   .nudge button {

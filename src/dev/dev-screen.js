@@ -1,6 +1,7 @@
 /* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly.
    On the DEV page (a plain build number: app/version.js) dev mode is always on, so every switch on the screen does what it says.
-   Uses: app/shared.js, util/util.js, sim/day.js, sim/wind.js, ui/settings.js, render/gfx.js, app/run-state.js, render/camera.js,
+   Uses: app/shared.js, util/util.js, sim/day.js, modes/full-day.js, sim/wind.js, ui/settings.js, ui/menus.js, render/gfx.js, app/run-state.js,
+     render/camera.js,
      THREE (three.js r128, loaded from index.html).
    Used by: app/version.js (SW.devPage); else it hooks the title taps and the dev screen's own buttons.
 */
@@ -123,9 +124,15 @@
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
   }
-  // TIME OF DAY: what the full summer day brings at the hour the slider stands on (src/sim/day.js), in words. It only shows the numbers.
+  /* TIME OF DAY: the slider is the clock of the full summer day (src/sim/day.js, docs/FULL-DAY.md).
+       A Full day is under way (you paused it): the day is at that hour at once, and the screen gives way for a moment (class peek) so that you
+       see the sun, the colors and the shadows move behind it.
+       Any other time: the slider only picks an hour, and a button starts a Full day from there. A midday flight stays at midday.
+     Under it stand the numbers of that hour. The slider stops a quarter of an hour before sunset, because sunset ends the day. */
   {
+    const PEEK_MS = 2500; // how long the screen stays out of the way after the last move
     const box = $('devDay'),
+      fly = $('btnDevDay'),
       pct = share => `${Math.round(share * 100)}%`,
       times = x => `x ${x.toFixed(2)}`;
     const show = () => {
@@ -148,9 +155,40 @@
       ]
         .filter(Boolean)
         .join(' \u00b7 ');
+      fly.hidden = SW.day.on;
+      fly.textContent = `FLY A FULL DAY FROM ${SW.day.text(hour)}`;
     };
-    box.addEventListener('input', show);
-    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show); // (the wind pick may have changed)
+    let peek = 0; // the timer that brings the screen back
+    const peekNow = () => {
+      scr.classList.add('peek');
+      clearTimeout(peek);
+      peek = setTimeout(() => scr.classList.remove('peek'), PEEK_MS);
+    };
+    box.addEventListener('input', () => {
+      if (SW.day.on) {
+        SW.fullDay.setHour(+box.value);
+        peekNow();
+      }
+      show();
+    });
+    // The slider stands where the day stands: the one under way, or the saved one that CONTINUE would go on with.
+    const opened = () => {
+      const saved = SW.fullDay.info();
+      box.value = SW.day.on ? SW.day.hour : saved.started && !saved.over ? saved.hour : +box.value;
+      scr.classList.remove('peek');
+      show();
+    };
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', opened);
+    // Start a Full day at the slider's hour, or go on with the saved one from there: its flights stay in it.
+    fly.addEventListener('click', () => {
+      if (state === 'loading') return;
+      if (worldKey !== 'lookout') switchWorld('lookout');
+      pickMode('free');
+      SW.fullDay.pick(true);
+      SW.fullDay.setHour(+box.value);
+      scr.hidden = true;
+      $('btnFly').click();
+    });
   }
   /* Graphics level, phones only (computers have every level in SETTINGS): PHONE (the phone build), PC LOW, PC HIGH and PC HIGH + EFFECTS
      (PC High plus the glow and colour pass, whose scripts load only for it). PC Ultra and Max are too much for a phone. AUTO is the normal
@@ -331,8 +369,7 @@
             ([k, name, , less, more]) =>
               `<div>${button(k, -1, less)}<span>${name}<br><b data-v="${k}"></b></span>${button(k, 1, more)}</div>`
           )
-          .join('') +
-        `<div><button data-do="reset">RESET</button>${copy ? '<button data-do="copy">COPY</button>' : ''}</div>`;
+          .join('') + `<div><button data-do="reset">RESET</button>${copy ? '<button data-do="copy">COPY</button>' : ''}</div>`;
       el.querySelectorAll('button').forEach(b => {
         b.addEventListener('pointerdown', e => {
           e.stopPropagation();
