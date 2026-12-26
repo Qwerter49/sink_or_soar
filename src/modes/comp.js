@@ -17,7 +17,7 @@
      t5   comp.v1 / comp.sport.v1 (open / sport), with '.hensons' added at Henson's Gap (the keys older builds used)
      t7   comp7.open.v1.<site> / comp7.sport.v1.<site>
      t14  comp14.open.v1 / comp14.sport.v1
-   Each holds { day, days: [{ task, w, rows }], order, winds, out, tasks: [[site, key], ...] }. comp.last names the one flown last
+   Each holds { day, days: [{ task, w, rows }], order, winds, fogs, out, tasks: [[site, key], ...] }. comp.last names the one flown last
    ('<kind>:<site or both>:<class>'; older builds wrote '<site>:<class>', read as a 5-day one).
    Uses: util/util.js, modes/xc.js, ui/menus.js, world/engine-world.js.
    Used by: modes/xc.js, app/run-state.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
@@ -134,7 +134,17 @@
     const KEY = storageKey(kind, cls, site);
     if (made[KEY]) return made[KEY];
     let C = null;
-    const blank = () => ({ day: 0, days: [], order: [], winds: [], out: [], back: {}, why: {}, tasks: freshTasks(kind, cls, site) });
+    const blank = () => ({
+      day: 0,
+      days: [],
+      order: [],
+      winds: [],
+      fogs: [],
+      out: [],
+      back: {},
+      why: {},
+      tasks: freshTasks(kind, cls, site)
+    });
     const cur = () => {
       if (!C) {
         C = load(KEY) || blank();
@@ -229,6 +239,17 @@
           sv();
         }
         return c.winds[c.day];
+      },
+      /* How foggy the day is, 0 none .. 1 the most there is: at Lookout, 7 days in 10 have fog, each its own amount (modes/full-day.js FOG.chance).
+         Rolled and kept as the wind is. A competition saved by a build without fog goes on without. */
+      fog() {
+        const c = cur();
+        if (!SW.FEAT.fullDay || !c.fogs || api.taskWorld() !== 'lookout') return 0;
+        if (c.fogs[c.day] == null) {
+          c.fogs[c.day] = SW.fullDay.FOG.chance();
+          sv();
+        }
+        return c.fogs[c.day];
       },
       // A new competition from day 1 (RESTART, END, or launching after the last one is over). Its tasks are today's lists.
       reset() {

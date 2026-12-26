@@ -179,7 +179,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run arcade` flies each of the Arcade's worlds and compares the flight, the light and the picture's settings with those on `main` (tests/golden/arcade.json).
 - `npm run day-wind` measures the wind of a Full day by the hour, at launch and at the landing field, for every wind pick.
 - `npm run day-lift` counts the clouds of a Full day by the hour and has a test pilot climb in its thermals and in the evening's glass-off.
-- `npm run day-fog` checks where the morning fog of a Full day lies by the hour and that no other flight has any.
+- `npm run day-fog` checks where the morning fog of a Full day lies by the hour, how much a day and a competition day get of it, and that no other flight has any.
 - `npm run full-day` plays a Full day through on a phone's page: the set-up area and its buttons, the clock's paces, flights that count and flights that don't, the end of the day, what is kept between visits, the sun and its light at every hour, and the mountains' shadows against the sun's own rays. It also runs the Arcade for a moment, which shares some of those files.
 - `npm run tree-air` checks that the leaves on Ultra and Max show the lift that is really there, and that the flight is the same with and without them (docs/PHYSICS.md, section 4).
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).

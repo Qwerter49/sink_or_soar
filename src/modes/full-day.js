@@ -9,8 +9,10 @@
 
    Saved on this device, in the game's store:
      dayKind   'full' or 'mid': which day is picked in the menu
-     fullDay   { hour, over, wind: { level, cross }, flights: [{ at, air, pts, how }] }: the clock (13.5 = 1:30 PM), whether the day is over,
-               the wind pick with its direction for the day (deg), and each flight: launched at, seconds in the air, points, how it ended
+     dayFog    'chance', 'thick', 'light' or 'none': the morning fog picked in the menu (FOG)
+     fullDay   { hour, over, wind: { level, cross }, fog: { pick, foggy }, flights: [{ at, air, pts, how }] }: the clock (13.5 = 1:30 PM), whether
+               the day is over, the wind pick with its direction for the day (deg), the fog pick with how foggy the day is (0..1), and each
+               flight: launched at, seconds in the air, points, how it ended
      best.lookout.free.v2.day        the best single flight (ui/menus.js bestKey)
      best.lookout.free.v2.day.total  the best whole day
    Uses: util/util.js, sim/day.js; once the game runs: app/shared.js (store), app/run-state.js (mode, worldKey), sim/wind.js.
@@ -21,11 +23,21 @@
     MODE = 'free',
     BACK_UP_S = 3600, // of the day: from a landing to standing on top again
     BEST_DAY = `best.${SITE}.${MODE}.v2.day.total`;
+  /* How foggy the morning is, 0 none .. 1 the most there is (render/valley-fog.js), for each pick in the menu. By chance: 7 days in 10 have fog,
+     anywhere from a few banks to a full valley. To change the chance: CHANCE; how little a foggy day can have: LEAST. */
+  const CHANCE = 0.7,
+    LEAST = 0.2;
+  const FOG = {
+    chance: (random = Math.random) => (random() < CHANCE ? LEAST + (1 - LEAST) * random() : 0),
+    thick: () => 1,
+    light: () => 0.35,
+    none: () => 0
+  };
 
   const day = SW.day;
   let rec = null, // the record, once read
     launched = null; // the hour of the launch, while a flight is on
-  const fresh = () => ({ hour: day.SUNRISE, over: false, wind: null, flights: [] });
+  const fresh = () => ({ hour: day.SUNRISE, over: false, wind: null, fog: null, flights: [] });
   function record() {
     if (rec) return rec;
     try {
@@ -44,6 +56,14 @@
     const r = record();
     if (r.wind && r.wind.level === wind.level) wind.dayCross = wind.dayOff = r.wind.cross;
     else r.wind = { level: wind.level, cross: wind.dayCross };
+  }
+
+  // And one morning's fog, until another one is picked.
+  function keepFog() {
+    const r = record(),
+      pick = SW.fullDay.fogPick();
+    if (!r.fog || r.fog.pick !== pick) r.fog = { pick, foggy: FOG[pick]() };
+    day.foggy = r.fog.foggy;
   }
 
   // Close the day, and keep its points when they are the best so far.
@@ -66,10 +86,14 @@
     pick(full) {
       store.set('dayKind', full ? 'full' : 'mid');
     },
+    FOG,
+    fogPick: () => (FOG[store.get('dayFog')] ? store.get('dayFog') : 'chance'),
+    pickFog: pick => store.set('dayFog', pick),
     // Start the day, or go on with the one under way. Call it after resetRun(), which stops the clock and rolls the wind.
     begin() {
       if (record().over) rec = fresh();
       keepWind();
+      keepFog();
       day.start(rec.hour);
       launched = null;
       save();

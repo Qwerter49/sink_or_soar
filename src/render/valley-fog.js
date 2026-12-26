@@ -16,8 +16,11 @@
      - The sky has no distance, so while you are down in the fog a sheet is laid over it (veil).
      - Under the fog the sun is dim: render/hill-shade.js asks swUnderFog for every corner.
 
+   How foggy a day is (SW.day.foggy) is rolled, or picked in the menu: modes/full-day.js. On a foggy day of a competition (modes/comp.js) atMidday()
+   draws the last of it.
+
    To change: the hours in src/sim/day.js (`fog`: how thick it is); how deep, how thick and how soft it is in FOG; when each place clears in CLEAR;
-   what each wind pick makes of it in BY_WIND; what hangs on the slope in CLING; its colours in COLOURS.
+   what each wind pick makes of it in BY_WIND, and what a less foggy day does in LEAST; what hangs on the slope in CLING; its colours in COLOURS.
    Uses: util/util.js, sim/day.js, world/engine-world.js, render/hill-shade.js, sim/wind.js, THREE (three.js r128, index.html). Load it before
      hill-shade.js is used and before anything is drawn.
    Used by: render/day-light.js (frame, off), render/hill-shade.js (the shader piece), render/ultra/fog.js. */
@@ -50,7 +53,20 @@
     { thick: 0.7, deep: 0.85, later: -0.5 },
     { thick: 0.45, deep: 0.68, later: -1 }
   ];
-  const today = () => BY_WIND[clamp(SW.wind.level | 0, 0, 4)];
+  /* What the day itself makes of it (SW.day.foggy, 0..1): BY_WIND is a day with all the fog there can be. On a day with less it is thinner,
+     shallower and gone sooner, and leaves more and more of the higher ground clear. */
+  const LEAST = { thick: 0.5, deep: 0.4, sooner: 1.1, share: 0.5 }; // a day with hardly any: x thick, x deep, hours sooner, share of the valley
+  const now = { thick: 1, deep: 1, later: 0, share: 1, less: 0 }; // the wind and the day together; less: 0 all the fog there can be .. 1 hardly any
+  function today() {
+    const wind = BY_WIND[clamp(SW.wind.level | 0, 0, 4)],
+      foggy = SW.day.foggy;
+    now.less = 1 - foggy;
+    now.thick = wind.thick * lerp(LEAST.thick, 1, foggy);
+    now.deep = wind.deep * lerp(LEAST.deep, 1, foggy);
+    now.later = wind.later - LEAST.sooner * now.less;
+    now.share = lerp(LEAST.share, 1, foggy);
+    return now;
+  }
   /* The fog that clings to the woods on Lookout's west slope, above the sea in the valley. It stays on a spot until so many hours after its first sun,
      so it hangs on longest under the cliffs and in the hollows, which the sun reaches last. */
   const CLING = {
@@ -220,7 +236,7 @@ ${PARTS}${VIEW}#endif`
       climb = smooth(8, 9.25, hour) * FOG.hang;
     for (let j = 0, k = 0; j < D; j++) {
       for (let i = 0; i < W; i++, k++) {
-        const first = sun ? sun[k] : 8.2,
+        const first = sun ? sun[k] : 8.2 + 1.2 * near[k] * hollow[k], // (not known: hollows get it last)
           clear = Math.min(
             CLEAR.last,
             Math.max(first, 7.8) +
@@ -230,17 +246,24 @@ ${PARTS}${VIEW}#endif`
               wind.later
           ),
           // how much of the ground here has fog now: as it gets less, the sea breaks up into patches
-          left = smooth(clear + 0.25, clear - 0.55, hour),
+          left = wind.share * smooth(clear + 0.25, clear - 0.55, hour),
+          low = wind.less * (0.35 - 0.7 * smooth(5, 70, ground[k] - SW.day.LZ_ASL)), // (a little fog lies in the low places)
           // (none where the ground stands over it, or along the rim: the map goes on as at its rim, and there would be stripes of fog beyond it)
           rim = Math.min(i, j, W - 1 - i, D - 1 - j),
-          amount = ground[k] > LAND_OVER ? 0 : smooth(1, 6, rim) * smooth(0, 0.3, patch[k] + 1.35 * left - 1.05) * lerp(0.35, 1, left),
+          amount =
+            ground[k] > LAND_OVER ? 0 : smooth(1, 6, rim) * smooth(0, 0.3, patch[k] + low + 1.35 * left - 1.05) * lerp(0.35, 1, left),
           sea = SW.day.LZ_ASL + FOG.deep * wind.deep * sunk + FOG.wave * wave[k] + climb * near[k] * (0.35 + 0.65 * hollow[k]),
           // what clings to the slope: from the sea up to `high`, gone so long after the first sun there, in banks with gaps between them
           stays = Math.min(CLING.last, first + CLING.after + CLING.hollow * hollow[k] + wind.later * 0.6),
           full =
             near[k] * smooth(1, 6, rim) * smooth(stays + 0.2, stays - 0.8, hour) * smooth(high + 25, high - 35, ground[k] - SW.day.LZ_ASL),
           clings =
-            full && smooth(0, 0.45, gaps[k] + 0.35 * hollow[k] + CLING.shade * smooth(8.5, 9.6, first) + 1.2 * (full - 1) - CLING.bare),
+            full &&
+            smooth(
+              0,
+              0.45,
+              gaps[k] + 0.35 * hollow[k] + CLING.shade * smooth(8.5, 9.6, first) + 1.2 * (full - 1) - CLING.bare - 0.5 * wind.less
+            ),
           // (also between the banks, so that a bank thins out toward its rim instead of sinking into the ground)
           top = Math.max(sea, (clings || !amount) && near[k] > 0.3 && ground[k] + CLING.up);
         // the waves catch a low sun on the side toward it
@@ -259,11 +282,13 @@ ${PARTS}${VIEW}#endif`
 
   /* ---------- Each frame of a Full day ---------- */
   const WORK = SW.PHONE ? 2.5 : 3; // ms a frame for painting
-  let painted = { hour: -1, wind: -1, sun: null };
-  const same = (hour, a = painted) => Math.abs(hour - a.hour) < 0.004 && a.wind === SW.wind.level && a.sun === sun;
+  let painted = { hour: -1, wind: -1, foggy: -1, sun: null };
+  const same = (hour, a = painted) =>
+    Math.abs(hour - a.hour) < 0.004 && a.wind === SW.wind.level && a.foggy === SW.day.foggy && a.sun === sun;
   // hour: the clock; toSun: toward the sun; light: render/day-light.js's light of the hour; ms: how long the painting may take now
   function frame(hour, toSun, light, ms = WORK) {
-    const thick = SW.day.now.fog > 0 && hour < CLING.last + 0.25 ? lerp(0.35, 1, SW.day.now.fog) * today().thick : 0;
+    const { fog } = SW.day.on ? SW.day.now : SW.day.at(hour),
+      thick = SW.day.foggy && fog > 0 && hour < CLING.last + 0.25 ? lerp(0.35, 1, fog) * today().thick : 0;
     U.uValleyFog.value.x = FOG.thick * thick;
     U.uValleyFog.value.w = CLING.thick * thick;
     if (!U.uValleyFog.value.x) return hide();
@@ -275,7 +300,7 @@ ${PARTS}${VIEW}#endif`
     if (!sun) askSun();
     if (!work && !same(hour)) {
       const first = painted.hour < 0 || Math.abs(hour - painted.hour) > 0.3;
-      painted = { hour, wind: SW.wind.level, sun };
+      painted = { hour, wind: SW.wind.level, foggy: SW.day.foggy, sun };
       work = paint(hour, toSun);
       if (first) ms = 1e9; // (nothing right to show yet)
     }
@@ -297,6 +322,15 @@ ${PARTS}${VIEW}#endif`
     }
     F.now = true;
     drawVeil();
+  }
+  /* A competition day. Competitions launch at midday, when fog has burnt off; on a foggy day (SW.comp.fog, 7 in 10) the last of it still lies there:
+     it looks as at the hour LEFT of a Full day (on a day with hardly any, on one with the most), in midday's light, and goes on burning off in
+     flight. Later hours leave less of it. */
+  const LEFT = [9.05, 9.8],
+    NOON = { sky: { r: 1, g: 1, b: 1 }, sun: { r: 1, g: 1, b: 1 }, eye: 1, flat: 1 };
+  function atMidday() {
+    if (SW.day.foggy && isComp()) frame(lerp(LEFT[0], LEFT[1], SW.day.foggy) + elapsed / 3600, SW.engine.SUN_DIR, NOON);
+    else if (F.now) off();
   }
   function hide() {
     U.uValleyFog.value.x = 0;
@@ -360,6 +394,7 @@ void main() { vec4 fog = swValleyFog(cameraPosition, normalize((vec4(vWay, 0.0) 
   const F = (SW.valleyFog = {
     now: false, // is there any fog in the picture now?
     frame,
+    atMidday,
     off,
     at,
     uniforms: U,

@@ -34,7 +34,7 @@
     MPH = 0.44704; // to m and m/s
 
   /* The weather by the hour.
-       fog       0..1, how thick the valley's morning fog is
+       fog       0..1, how thick the valley's morning fog is on a day with all the fog there can be (SW.day.foggy says how much this day has)
        base      ft above the landing field: cloud base, and the height thermals reach
        wind      share of the wind pick at launch (the pick is the average from 2 to 4 PM)
        valley    share of the wind at launch that reaches the valley floor (at midday the site's own wind profile says that)
@@ -127,6 +127,7 @@
     at,
     sunAt,
     now: MIDDAY, // the numbers right now. Read from it every time: do not keep a copy
+    foggy: 0, // how much morning fog this day has, 0 none .. 1 the most there is: a Full day's (modes/full-day.js) or a competition day's (modes/comp.js); drawn by render/valley-fog.js
     get on() {
       return day.now !== MIDDAY;
     },

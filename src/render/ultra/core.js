@@ -271,6 +271,7 @@ vec3 swSky(vec3 d) { // all the way out
     Object.assign(SHARED.uDusk.value, { x: dusk * warm.r, y: dusk * warm.g, z: dusk * warm.b, w: now.band });
     SHARED.uAir.value.y = (X.max ? AIR.max.haze : AIR.haze) * now.haze;
     Object.assign(SHARED.uSunD.value, { x: s.x, y: s.y, z: s.z });
+    dome.material.uniforms.uDisc.value.copy(now === MIDDAY ? s : SW.dayLight.disc);
     const b = AIR.bright,
       [x, y, z] = X.max ? AIR.max.light : [b * 0.86, b * 0.98, b * 1.12];
     Object.assign(SHARED.uSunC.value, { x: x * sky.r * dim, y: y * sky.g * dim, z: z * sky.b * dim });
@@ -286,19 +287,19 @@ vec3 swSky(vec3 d) { // all the way out
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      // uVeil: how much of the high ice cloud there is, 0..1 (none in the morning of a Full day)
-      uniforms: Object.assign({ tNoise: { value: null }, uVeil: { value: 1 } }, SHARED),
+      // uVeil: how much of the high ice cloud there is, 0..1 (none in the morning of a Full day); uDisc: toward the sun's disc, which can be below the horizon
+      uniforms: Object.assign({ tNoise: { value: null }, uVeil: { value: 1 }, uDisc: { value: new THREE.Vector3(0, 1, 0) } }, SHARED),
       vertexShader: `varying vec3 vD;
 #include <common>
 void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 gl_Position.z = gl_Position.w * 0.99999; // behind everything
 }`,
-      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform float uVeil; uniform vec4 uSunK;
+      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform float uVeil; uniform vec3 uDisc; uniform vec4 uSunK;
 #include <common>
 ${GLSL}
 void main() {
   vec3 d = normalize(vD), c = swSky(d);
-  float mu = dot(d, uSunD);
+  float mu = dot(d, uDisc);
   if (d.y > 0.02) { // cirrus, ~9 km up: streaks drawn out along the high wind
     vec2 p = d.xz / (d.y + 0.06) + uTime * 0.00004;
     float warp = texture2D(tNoise, p * 0.035).a;

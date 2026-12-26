@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 536 (SOS-201): the sun of a Full day sets behind the mountains, and the morning fog differs from day to day (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - The sun goes down behind Sand Mountain on every graphics level. On phones, Low and High it hung in front of the ridge and stopped just over the horizon; on Ultra and Max it only stopped there.
+  - FOG, a new pick under DAY: Thick (the fog of Build 533, the most there is), Light, None, or By chance, which you get if you change nothing: 7 mornings in 10 have fog, each its own amount. A day keeps its fog.
+  - Less fog is thinner and shallower, leaves more of the valley clear, and goes sooner.
+  - Competitions: each day at Lookout has a 70% chance of fog, each its own amount. They launch at midday, so only the last banks are left in the valley and on the slope, and those burn off in flight. A competition already begun goes on without.
 - DEV Build 535 (SOS-201): the far country on Max follows the sun of a Full day, step 5 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - The light on the slopes and the shade of treetops, woods, hedges and houses miles away move with the clock. Until now they stayed those of midday.
   - The picture of the country is painted anew a little at a time. While the day is sped up it runs a few seconds behind.

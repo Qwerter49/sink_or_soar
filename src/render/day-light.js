@@ -49,14 +49,14 @@
   /* Grass and woods stand up into a low sun and catch far more of it than a flat plate would. The game's ground is a flat plate, so its lamp is
      made stronger instead: up to x (1 + gain) at `full` degrees up or lower, not at all above `none`. That also sets the lit land apart from the hills' shadows. */
   const CATCH = { gain: 0.65, full: 12, none: 45 };
-  const LOWEST = 0.5 * RAD; // the sun is never lower than this, or shadows would have no end and light would come from under the ground
+  const LOWEST = 0.5 * RAD; // the light never comes from lower than this, or shadows would have no end. (The disc does go down behind the hills)
   /* Under a low sun one dot of the shadow picture covers a long stretch of ground, and flat ground would throw stripes of shadow on itself. So there
      the shadows give way more: E.SHADOW_BIAS x this times how far the sun leans over, at most x `most`. */
   const BIAS = { lean: 1.7, most: 6 };
   const REPAINT = 1 / 60; // hours of the day between two paintings of the sky
   const SHADOW_FADE = [0.1, 0.5]; // sine of the sun's height (6 and 30 degrees): the clouds' shadows are gone, and are all there
   const DISC = {
-    far: 14000, // m from the camera (the sky's dome is at 15,000)
+    far: 39000, // m from the camera: behind the farthest hills, so that they hide it, and just before the end of what is drawn (40 km)
     across: 24, // degrees: the whole picture, glow and all
     sun: 2, // degrees: the disc in it. The real one is 0.5: too few pixels on a phone to be seen as a sun
     glow: 0.6 // how strong the glow is next to the disc, 0..1
@@ -94,10 +94,11 @@
   };
 
   /* ---------- The sun ---------- */
-  // Toward the sun at an hour, in the game's own axes: -z is straight out from launch (the world's compass bearing there), x to the right of it.
-  function sunDirection(hour, out) {
+  /* Toward the sun at an hour, in the game's own axes: -z is straight out from launch (the world's compass bearing there), x to the right of it.
+     lowest: how low it may stand (rad). */
+  function sunDirection(hour, out, lowest = LOWEST) {
     const { az, el } = SW.day.sunAt(hour),
-      up = Math.max(LOWEST, el * RAD),
+      up = Math.max(lowest, el * RAD),
       turned = (az - E.world.wind.compass) * RAD; // clockwise from straight out
     return out.set(Math.cos(up) * Math.sin(turned), Math.sin(up), -Math.cos(up) * Math.cos(turned));
   }
@@ -167,6 +168,7 @@
   }
   /* The sun itself: a bright disc and a soft glow round it, on two squares that always face you. Made when the first Full day begins, so that no
      other flight pays for them. Hills hide them, clouds are drawn over them. */
+  const discAt = new THREE.Vector3(); // toward the disc
   const hue = new THREE.Color(); // of the light round the sun: white at midday, deep orange when it sets
   let disc = null,
     glow = null;
@@ -207,13 +209,18 @@
 
   /* ---------- Each frame, and back to midday ---------- */
   function frame() {
-    if (!SW.day.on || !E.world || !E.world.skyGrad) return restore();
+    if (!SW.day.on || !E.world || !E.world.skyGrad) {
+      restore();
+      if (E.world) SW.valleyFog.atMidday(); // (what is left of it on a competition day)
+      return;
+    }
     const ultra = !!(SW.ultra && SW.ultra.on),
       moved = X.now === null || SW.day.hour !== light.hour;
     X.now = light;
     if (moved) {
       const S = sunDirection(SW.day.hour, E.SUN_DIR);
       E.sun.shadow.bias = E.SHADOW_BIAS * clamp((BIAS.lean * Math.hypot(S.x, S.z)) / S.y, 1, BIAS.most);
+      sunDirection(SW.day.hour, discAt, -Math.PI / 2);
       workOut(SW.day.hour);
       if (!ultra) lamps();
       // the hue of the light round the sun: its brightest colour full on, and some way to white
@@ -232,7 +239,7 @@
     else if (paintedAt < 0 || Math.abs(light.hour - paintedAt) >= REPAINT) paintDome();
     glow.material.color.copy(hue);
     disc.material.color.copy(hue).lerp(WHITE, 0.55 + 0.4 * light.sun.g); // (far brighter than a screen can show: pale even when its light is orange)
-    disc.position.copy(E.camera.position).addScaledVector(E.SUN_DIR, DISC.far);
+    disc.position.copy(E.camera.position).addScaledVector(discAt, DISC.far);
     glow.position.copy(disc.position);
     lightGrass();
   }
@@ -267,6 +274,7 @@
     now: null, // `light` while a Full day is on, else null
     frame,
     sunDirection,
+    disc: discAt, // toward the sun's disc now: unlike E.SUN_DIR it can be below the horizon (render/ultra/core.js draws its own there)
     BY_HOUR
   });
 })();

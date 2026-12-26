@@ -248,8 +248,9 @@ const PARTS = {
     check('it climbs behind you and is high up on the left at 2 PM', ten.z > 0.6 && ten.y > 0.5 && two.y > 0.85 && two.x < 0, [ten, two]);
     check('it sets over the valley, a little left of straight out', last.z < -0.9 && last.x < -0.2 && last.y < 0.05, last);
     const far = P.run(`(() => { const s = E.scene.getObjectByName('the sun'), d = s.position.clone().sub(camera.position).normalize();
-      return { seen: s.visible, off: d.angleTo(E.SUN_DIR) }; })()`);
-    check('the sun\u2019s disc is in the sky, where its light comes from', far.seen && far.off < 1e-3, far);
+      return { seen: s.visible, up: Math.asin(d.y) / DEG, aside: Math.atan2(d.x, d.z) - Math.atan2(E.SUN_DIR.x, E.SUN_DIR.z), m: s.position.distanceTo(camera.position), drawn: camera.far }; })()`);
+    check('the sun\u2019s disc stands where the sun is', far.seen && Math.abs(far.up - P.run('SW.day.sunAt(19.9).el')) < 0.05 && Math.abs(far.aside) < 1e-3, far); // prettier-ignore
+    check('...and behind all the land, so that it goes down behind the hills', far.m > 38000 && far.m < far.drawn, far);
     const warmth = c => c.r / c.b;
     check(
       'its light is warm in the evening and warmer at sunset',
