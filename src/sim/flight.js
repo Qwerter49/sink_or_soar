@@ -324,6 +324,25 @@ function readControls(dt) {
       : 0; // approaching the stall: HUD warning, beeps and a wing buffet
   return { r, p, ug, mush, ma, looping, ARC, gb };
 }
+/* Roll authority by airspeed: how much of the glider's roll rate the bar gets at speed v (m/s), as a share 0 .. 1.
+     from 1.4 x trim up   all of it
+     at trim              ROLL_AT_TRIM: the wing answers slowly, and a turn is started with a little speed first
+     0.93 x trim or less  ROLL_SLOW: next to nothing, for rolling in and for rolling out; pull in for speed to get the roll back
+   The curve is flat round trim, so small changes of speed there don't change the feel. It goes by the trim speed of the moment, so it moves
+   with the VG. It scales the rate, not the bank asked for. To tune: raise ROLL_AT_TRIM (0.25 - 0.5) for a livelier wing hands off, lower
+   ROLL_FULL_V (1.25 - 1.5) to have the full roll back sooner. Wingovers, loops, barrel rolls and SIMPLISTIC controls have their own roll. */
+const ROLL_SLOW = 0.08,
+  ROLL_AT_TRIM = 0.35,
+  ROLL_SLOW_V = 0.93, // x trim speed
+  ROLL_FULL_V = 1.4; // x trim speed
+const rollAuthority = v =>
+  v < GL.vTrim
+    ? lerp(ROLL_SLOW, ROLL_AT_TRIM, U.smooth(GL.vTrim * ROLL_SLOW_V, GL.vTrim, v))
+    : lerp(ROLL_AT_TRIM, 1, U.smooth(GL.vTrim, GL.vTrim * ROLL_FULL_V, v));
+// Rolling out against a bank lifts the low wing against gravity: at most this much slower (at 90 deg of bank; 0.07 at 45) than the same bar
+// gives from level. Keep it small (0.05 - 0.15).
+const ROLL_UPHILL = 0.1;
+const LET_GO = 0.55; // share of the roll rate with which the wing levels on its own when the bar is let go
 /* 5. Roll. Returns rr, the roll rate (rad/s, + = rolling right), and slip (0 .. 1, how far the turn is slipping). */
 function rollRate(dt, c, bank, fastSim, woOn) {
   const { r, p, ug, ma, looping, ARC } = c;
@@ -355,10 +374,10 @@ function rollRate(dt, c, bank, fastSim, woOn) {
   // Fast sim speeds: the wing banks that much faster on screen, so a thumb would overshoot past vertical and the nose fall through. There
   // the bank stops at 62 deg (plenty to core a thermal); wingovers are left alone.
   if (fastSim && !ARC && !WO.on) tgtB = clamp(tgtB, -62 * DEG, 62 * DEG);
-  // Let go of the bar or ease it back toward centre: the wing levels slowly on its own (x0.55 centred, x0.75 easing off); rolling the
-  // other way keeps the full rate. The neutral-bar roll-in ease (rEase) applies only while rolling in.
+  // Let go of the bar or ease it back toward centre: the wing levels slowly on its own (x LET_GO centred, x0.75 easing off); rolling the
+  // other way has its own limit (below). The neutral-bar roll-in ease (rEase) is for rolling in; that limit counts it too.
   const rollingIn = Math.abs(tgtB) > Math.abs(bank) && tgtB * bank >= 0;
-  const ro = !ARC && !fastSim && !rollingIn && r * bank >= -0.01 && Math.abs(bank) < 100 * DEG ? (Math.abs(r) < 0.08 ? 0.55 : 0.75) : 1,
+  const ro = !ARC && !fastSim && !rollingIn && r * bank >= -0.01 && Math.abs(bank) < 100 * DEG ? (Math.abs(r) < 0.08 ? LET_GO : 0.75) : 1,
     // (past the normal bank limit the wing rolls on slowly into the hard bank)
     hardEase = rollingIn && !ARC ? lerp(1, 0.4, U.smooth(bankN - 4 * DEG, bankN + 16 * DEG, Math.abs(bank))) : 1,
     rEase = rollingIn ? rEase0 * hardEase : 1;
@@ -380,11 +399,20 @@ function rollRate(dt, c, bank, fastSim, woOn) {
     )
       S.rollOn = true;
   }
-  const most = GL.rollMax * rs * ma * ug * rEase * ro;
+  const auth = ug * rEase * rollAuthority(S.v),
+    gain = GL.rollGain * auth;
+  let most = GL.rollMax * rs * ma * auth * ro;
+  // Bar held against the bank: no faster than the same bar rolls the wing from level, less a little for gravity, but never slower than
+  // letting go of the bar (LET_GO) would level it.
+  if (r * bank < 0) {
+    const fromLevel = rEase0 * Math.min(Math.abs(tgtB) * gain, most) * (1 - ROLL_UPHILL * Math.abs(Math.sin(bank))),
+      letGo = Math.min(Math.abs(bank) * gain, most) * LET_GO;
+    most = Math.max(fromLevel, letGo);
+  }
   let rr;
   if (S.rollOn) rr = Math.sign(r) * GL.rollMax * ma + turb.roll;
   else if (!ARC && looping) rr = r * 0.6 + turb.roll + GL.loopSkew * 0.55 * Math.sin(S.loopAcc * 0.5 + 0.6);
-  else if (!ARC) rr = clamp((tgtB - bank) * GL.rollGain * ug * rEase * ro, -most, most) + turb.roll;
+  else if (!ARC) rr = clamp((tgtB - bank) * gain * ro, -most, most) + turb.roll;
   else rr = clamp((r * 80 * DEG - bank) * 3 * ug, -2.4 * ma * ug, 2.4 * ma * ug);
   return { rr, slip };
 }

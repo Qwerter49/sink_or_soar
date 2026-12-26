@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 508, waiting on the owner's flight and word:
+Build 509, waiting on the owner's flight and word:
+
+- The roll follows the airspeed: slow to answer at trim, next to nothing below it (CHANGELOG.md).
+
+To try before it ships, on each glider and with loose and full VG: thermalling at and just below trim, small corrections hands off, a landing approach, linked wingovers, and a launch in strong wind; on touch, tilt and a controller.
+
+Build 508, waiting on the same:
 
 - The hands grip the base tube with the palm, the thumb pocket at the thumb rest, and push, cup and roll with the input (docs/PILOT-POSE.md, "The bar and the hands on it").
 

@@ -7,6 +7,7 @@
     "check": "node tools/check.mjs",
     "smoke": "node tests/smoke.cjs",
     "controls": "node tests/controls.cjs",
+    "roll": "node tests/roll.cjs",
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
     "glory": "node tests/glory.cjs",

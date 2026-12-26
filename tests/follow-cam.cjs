@@ -98,7 +98,7 @@ for (const glider of ['falcon', 'rx']) {
   );
   swing(`${glider}, level`, [0, 0], { room: true });
   swing(`${glider}, in a turn`, [0, 1], { room: true, ahead: 0.45 });
-  H.run('testHeld = [0, 0, 0, 0]; testFly(200)');
+  H.run('testHeld = [0, 0, 0, 0]; testFly(700)'); // (hands off near trim the wing takes its time to level out of the turn)
   swing(`${glider}, bar pulled in`, [1, 0], { ahead: 0.3 });
 }
 H.run(`testHeld = [0, 0, 0, 0]; ${overTrees} testFly(5)`);

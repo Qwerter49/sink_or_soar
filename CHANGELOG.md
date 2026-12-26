@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 509: the roll follows the airspeed, on every glider (`rollAuthority` in `src/sim/flight.js`, docs/PHYSICS.md section 2). SIMPLISTIC controls and wingovers, loops and barrel rolls under way are unchanged.
+  - From 1.4 x trim speed up, rolling in is as before. Toward trim the wing gets slower to answer: at trim the bar has about a third of the roll rate it had. Below trim it has next to nothing, for rolling in or out: pull in for speed first.
+  - Letting go of the bar levels the wing more slowly at low speed too.
+  - Rolling out against a bank is a little harder than rolling in from level, up to 10% (7% at 45 degrees). Before, a gentle bar rolled out of a bank faster than it rolled in, at every speed.
+  - New test: `npm run roll`. The control traces (`tests/golden/controls.json`) are updated for the new feel.
 - DEV Build 508 (SOS-198): the hands hold the base tube as a pilot's do, and work it. The flying is unchanged.
   - The bar lies across the palm, with the fingers closed over the front and underneath. The pocket between the thumb and the index finger sits round the thumb rest; before, the thumb lay on it (`src/render/hands.js`).
   - Pull in and both hands roll forward and cup the bar; push out and the palms roll round behind it and push, the fingers a little open. In a roll the hand on that side cups while the other one pushes. How far depends on how hard the input is, and they move there without a jerk. A wrist that would bend too far takes the hand on round the bar.
