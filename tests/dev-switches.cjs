@@ -64,6 +64,23 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
     await P.wait(0.5);
     check('...and switched off it goes away', !lift().drawn);
   }
+  // DEV > VARIO: buttons over the flight that move the instrument (render/vario.js MOVES)
+  const where = () => P.run('new V3().setFromMatrixPosition(SW.vario.place().m)'),
+    tap = words => {
+      P.run(`document.querySelector('#varioMove').querySelectorAll('button').find(b => b.textContent === '${words}').dispatchEvent({ type: 'pointerdown', stopPropagation() {}, preventDefault() {} })`);
+      P.run(`window.dispatchEvent({ type: 'pointerup' })`);
+    },
+    before = where();
+  check('no vario buttons until they are switched on', !P.run(`document.getElementById('varioMove')`));
+  flip('#optVarioMove');
+  tap('OUT');
+  tap('OUT');
+  await P.wait(1);
+  check(`Vario buttons: OUT twice moves it an inch ahead (${((before.z - where().z) / 0.0254).toFixed(2)})`, Math.abs(before.z - where().z - 0.0254) < 1e-4);
+  tap('RESET');
+  check('...and RESET puts it back', where().distanceTo(before) < 1e-6);
+  flip('#optVarioMove');
+  check('...and switched off they go away', !P.run(`document.getElementById('varioMove')`));
   console.log(bad ? `${device}: ${bad} wrong` : `${device}: the DEV switches work`);
   process.exit(bad ? 1 : 0);
 })().catch(e => {

@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 499 (SOS-196), after photos from the owner. The flying is unchanged.
+  - The instrument sits in a carbon pod at the corner of the base tube, pointing ahead, as on race gliders. In the helmet cam it is in the picture without turning your head, from pushed out to half way pulled in, and the look at it works as before (docs/VARIO.md). It replaces the arm of Build 498.
+  - DEV > VARIO: buttons over the flight that move the instrument up / down, in / out and left / right, and tilt, turn and lean its glass, to find the best place. RESET puts it back, COPY copies the numbers (`SW.vario.move`, `nudgePanel` in `src/dev/dev-screen.js`; the helmet cam's buttons use the same panel now and go on while you hold them).
+  - Upright, the pilot is higher in the control frame, as in photos of real launches: the helmet cam 20 inches higher on the ramp and the run, 13 inches higher hanging and on final. Standing, the glider rests on the shoulders. The other pilots too. Prone is unchanged (docs/PILOT-POSE.md).
 - DEV Build 498 (SOS-196), from the owner's flight of Build 497. The flying is unchanged.
   - The instrument stands on an arm, 44 cm ahead of the base tube. In the helmet cam it is in the picture without turning your head, at trim and with the bar pulled in up to a bit more than half way (docs/VARIO.md).
   - The control frame shakes 80% less in the helmet cam at speed and low over the ground (`BUZZ` in `src/render/camera.js`).

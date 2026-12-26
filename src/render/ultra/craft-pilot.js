@@ -1447,7 +1447,7 @@
     /* the strap: from the keel to the harness. The riser and the loop meet in the carabiner; when there is more strap than it takes they make a
        knee there, out to the back. */
     {
-      const back = P.set(0, lerp(STRAP.prone.back, STRAP.back, is.up), lerp(STRAP.prone.down, STRAP.down, is.up)).applyMatrix4(figure),
+      const back = P.set(0, STRAP.back, STRAP.down).applyMatrix4(figure),
         top = Q.set(0, -0.08, -0.55 * sz + 0.1),
         d = v[12].subVectors(top, back),
         far = Math.max(0.5, d.length()),

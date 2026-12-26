@@ -4,11 +4,19 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 498, waiting on the owner's flight and word:
+Build 499, waiting on the owner's flight and word:
 
-- The instrument on an arm ahead of the bar, the calmer control frame in the helmet cam, and the arms and the push off on launch and landing (CHANGELOG.md).
+- The instrument in a pod at the corner of the base tube, and the pilot higher in the control frame when upright (CHANGELOG.md).
 
-To try before it ships: the instrument at trim and with the bar pulled in, on both sides and on a phone; a fast dive in the helmet cam; a launch and a landing on each glider, from outside and inside.
+The owner looks for the best place of the instrument with DEV > VARIO; the numbers then go into `POD` in `src/render/vario.js`.
+
+To try before it ships: reading the instrument at trim, pulled in and with the trigger, on both sides and on a phone; a launch and a landing on each glider in the helmet cam.
+
+Build 498, waiting on the same:
+
+- The calmer control frame in the helmet cam, and the arms and the push off on launch and landing (CHANGELOG.md).
+
+To try before it ships: a fast dive in the helmet cam; a launch and a landing on each glider, from outside and inside.
 
 Build 497, waiting on the same:
 

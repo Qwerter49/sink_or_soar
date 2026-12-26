@@ -87,6 +87,11 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
       }
     return out;
   };
+  // How far the glass is turned away from the eyes, deg.
+  var glassTurned = () => {
+    const P = SW.vario.place(), to = glider.worldToLocal(camera.position.clone()).sub(new V3().setFromMatrixPosition(P.m));
+    return new V3().setFromMatrixColumn(P.m, 2).angleTo(to) / DEG;
+  };
   // How far the bar jumps about in the view over n frames, m: the most it is off the straight line between the frames before and after.
   var shakes = n => {
     const at = [];
@@ -154,6 +159,7 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     if (name === 'trim') check(glider, name, 'the eyes behind the bar', now.eyeBehind, 0.14, 0.24);
     if (name === 'pulled in') check(glider, name, 'the eyes behind the bar', now.eyeBehind, -0.47, -0.3);
     if (['trim', 'pushed out', 'half pulled in'].includes(name)) check(glider, name, 'the glass in the view, 1: at its edge', H.run('glassOut()'), 0, 1);
+    if (['trim', 'pushed out', 'half pulled in', 'pulled in'].includes(name)) check(glider, name, 'the glass turned from the eyes, deg', H.run('glassTurned()'), 0, 45);
     if (name === 'pulled in') check(glider, name, 'the bar shakes in the view by', H.run('shakes(60)'), 0, 0.005);
     if (name === 'pushed out') check(glider, name, 'the eyes behind the bar', now.eyeBehind, 0.21, 0.42);
   }

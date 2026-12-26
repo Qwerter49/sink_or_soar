@@ -417,15 +417,16 @@ const shoulderJoint = (b, sd, out) =>
      under      the bar pulled in under the chest: it comes up beside the body
    Upright, the hand on the upright:
      beside     the hand at the chest or the shoulder: the elbow hangs down and back, as when you hold two poles in front of you. Leaning into the run it
-                so comes to lie along the ribs. [down, back], level with the horizon
+                so comes to lie along the ribs. [to the side, down, back], level with the horizon
      above      the hand over the head, in the flare: the elbow can't go back there. It points to the side and a little ahead of the chest.
                 [to the side, toward the hips, toward the back], seen from the torso */
 const ELBOW = {
   reaching: new V3(1, -0.25, 0.75),
   under: new V3(1, 0.45, 0.35),
-  beside: { down: 0.45, back: 0.9 },
+  beside: { side: 0.2, down: 0.5, back: 0.85 },
   above: new V3(0.9, 0.1, -0.35),
-  most: 48 * DEG // how far behind the back an upper arm goes, however it is held
+  most: 48 * DEG, // how far behind the back an upper arm goes, however it is held...
+  ribs: 0.04 // m: ...and an elbow stays at least this much farther out than its shoulder, beside the ribs
 };
 const _ew = new V3(),
   _eu = new V3(),
@@ -436,10 +437,10 @@ function elbowWay(sd, up, line, ahead, b, lean, out) {
   out.copy(ELBOW.reaching).lerp(ELBOW.under, U.smooth(0.3, -0.15, ahead));
   if (up > 0) {
     const over = -_eu.copy(line).applyQuaternion(_eq.copy(b.quaternion).conjugate()).z, // 1: the hand straight over the shoulder, along the torso
-      { down, back } = ELBOW.beside,
+      { side, down, back } = ELBOW.beside,
       c = Math.cos(lean),
       s = Math.sin(lean);
-    _ew.set(0, back * s + down * c, back * c - down * s).lerp(ELBOW.above, U.smooth(0.55, 0.95, over));
+    _ew.set(side, back * s + down * c, back * c - down * s).lerp(ELBOW.above, U.smooth(0.55, 0.95, over));
     _ew.set(_ew.x * sd, _ew.z, _ew.y).applyQuaternion(b.quaternion); // (the figure's frame: x to the right, y the back, z the hips)
     out.x *= sd;
     return out.lerp(_ew, up);
@@ -447,23 +448,21 @@ function elbowWay(sd, up, line, ahead, b, lean, out) {
   out.x *= sd;
   return out;
 }
-/* The shoulder's limit: turns the elbow's way w (of length 1, square to line, the line from the shoulder to the hand) round that line until the upper arm is no
-   more than ELBOW.most behind the back of the body b. along, aside: where the elbow is, as shares of the upper arm's length. */
-const _back = new V3(),
+/* A limit of the shoulder: turns the elbow's way w (of length 1, square to line, the line from the shoulder to the hand) round that line until no more than
+   `most` of it points along axis (of length 1). Changes axis. */
+const _axis = new V3(),
   _round = new V3();
-function limitElbow(w, line, along, aside, b) {
-  _back.set(0, 1, 0).applyQuaternion(b.quaternion);
-  const most = (Math.sin(ELBOW.most) - along * line.dot(_back)) / Math.max(aside, 0.05); // of w, toward the back
-  if (w.dot(_back) <= most) return;
-  // w goes round a circle: farthest back at _back, a quarter turn on at _round
-  _back.addScaledVector(line, -line.dot(_back));
-  const far = _back.length();
+function limitElbow(w, line, axis, most) {
+  if (w.dot(axis) <= most) return;
+  // w goes round a circle: farthest along the axis at `axis`, a quarter turn on at _round
+  axis.addScaledVector(line, -line.dot(axis));
+  const far = axis.length();
   if (far < 1e-3) return;
-  _back.multiplyScalar(1 / far);
-  _round.crossVectors(line, _back);
+  axis.multiplyScalar(1 / far);
+  _round.crossVectors(line, axis);
   const c = clamp(most / far, -1, 1),
     s = Math.sqrt(1 - c * c) * (w.dot(_round) < 0 ? -1 : 1);
-  w.copy(_back).multiplyScalar(c).addScaledVector(_round, s);
+  w.copy(axis).multiplyScalar(c).addScaledVector(_round, s);
 }
 /* Draw one arm (a: { arm, fore, hand, sd }) of pose P, from the shoulder of the figure in the body b, over the elbow, to the hand on the control
    frame (handAt). The bones keep their length and the elbow bends as it has to. Close to a straight arm the shoulder joint comes along (pilot-pose.js
@@ -490,7 +489,14 @@ function poseArm(a, b, P) {
     aside = Math.sqrt(Math.max(0, u * u - along * along));
   elbowWay(a.sd, up, _ad, shoulder.z - hand.z, b, P.lean, way);
   way.addScaledVector(_ad, -way.dot(_ad)).normalize();
-  if (up > 0) limitElbow(way, _ad, along / u, aside / u, b);
+  if (up > 0) {
+    // (of the upper arm, along / u points to the hand and aside / u the elbow's way)
+    const side = Math.max(aside / u, 0.05);
+    _axis.set(-a.sd, 0, 0).applyQuaternion(b.quaternion);
+    limitElbow(way, _ad, _axis, (-ELBOW.ribs / u - (along / u) * _ad.dot(_axis)) / side);
+    _axis.set(0, 1, 0).applyQuaternion(b.quaternion); // the back
+    limitElbow(way, _ad, _axis, (Math.sin(ELBOW.most) - (along / u) * _ad.dot(_axis)) / side);
+  }
   elbow.copy(shoulder).addScaledVector(_ad, along).addScaledVector(way, aside);
   limbTo(a.arm, shoulder, elbow, 1);
   limbTo(a.fore, elbow, hand, 1);
@@ -524,7 +530,7 @@ function aimStrap(st, rg, b, P, bows) {
     sz = rg.scale.z;
   st.position.set(0, T.y, (T.behind - 0.55 * sz) / sz);
   figurePlace(_hold)
-    .add(_ad.set(0, lerp(T.prone.back, T.back, P.up), lerp(T.prone.down, T.down, P.up)))
+    .add(_ad.set(0, T.back, T.down))
     .applyQuaternion(b.quaternion)
     .add(b.position);
   const far = Math.hypot(_hold.x, _hold.y - T.y, _hold.z - (T.behind - 0.55 * sz));
@@ -627,6 +633,7 @@ function poseOwnPilot(dt, thrown, replay) {
       air: speed + Math.max(0, LW.head),
       push: U.smooth(0, 1, OWN.push),
       final: launching ? 0 : 1,
+      rests: launching || state === 'landed',
       flying: replay ? hlFlying() : state === 'flying',
       runLean: launching ? SW.pilotPose.RUN.lean : 24 * DEG,
       thrown,
@@ -721,7 +728,10 @@ function poseRivalPilot(m, how, dt) {
     moves = how.speed > 0.05 || (how.up > 0 && how.up < 1),
     key = `${how.up} ${how.ramp} ${how.up ? pitch.toFixed(2) : ''}`;
   V.still = moves || V.key !== key ? 0 : V.still + dt;
-  if (V.still > STILL_S) return; // (a field of waiting pilots costs nothing)
+  if (V.still > STILL_S) {
+    m.position.y -= V.pose.lower;
+    return; // (a field of waiting pilots costs nothing)
+  }
   V.key = key;
   figurePlace(V.fig.position);
   SW.pilotPose.step(
@@ -736,13 +746,15 @@ function poseRivalPilot(m, how, dt) {
       push: how.push ? 1 : 0,
       final: how.ramp ? 0 : 1,
       flying: how.flying,
+      rests: how.ramp || !how.flying,
       runLean: SW.pilotPose.RUN.lean,
       thrown: 0,
       prone: hangStill()
     },
     Math.min(dt, 0.1)
   );
-  placeBody(V.pose, V.rb, pitch, 0);
+  m.position.y -= V.pose.lower; // (as for you: the glider on the shoulders of a pilot who stands)
+  placeBody(V.pose, V.rb, pitch, V.pose.lower);
   placeFigure(V.pose, V.parts);
   aimStrap(V.strap, rig, V.rb, V.pose, false);
   for (const a of V.arms) poseArm(a, V.rb, V.pose);

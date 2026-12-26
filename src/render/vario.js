@@ -1,6 +1,7 @@
-/* The flight instrument on the base tube: which one it is, on which side it hangs, and the look at it from the helmet cam.
+/* The flight instrument on the base tube: which one it is, on which side it hangs, the pod that carries it, and the look at it from the helmet cam.
      KINDS    the two instruments: CLASSIC, and the THERMAL NAV with its map and thermal assistant. Their faces: src/render/vario-screen.js
      side     left or right on the bar, mirrored
+     the pod  a flat teardrop of carbon, clamped to the bar beside the corner of the control frame, that points ahead with the instrument in its thick end
      the look squeeze the trigger on its side (LT left, RT right): in the helmet cam the head turns to the instrument as far as the trigger is
               squeezed, from a glance to its glass filling most of the view, and stays there while the trigger does. Q, E and a finger on the
               HUD's vario are all or nothing.
@@ -9,24 +10,35 @@
    This file gives the instrument its place and its shapes. High, Low and phones draw it here (plain). On Ultra craft.js lays the same shapes on the
    bar of every glider, and on Max craft-frame.js builds a finer one in the same place.
 
-   To change: KINDS (sizes, m), PLACE (where on the bar), ARM (how far ahead of it), LOOK (how large the glass gets, how the look follows the trigger).
+   To change: KINDS (sizes, m), PLACE (where on the bar), POD (how far it reaches ahead, its shape), LOOK (how large the glass gets, how the look follows
+   the trigger). To find a better place, move it about in flight: DEV > VARIO shows buttons for it (MOVES; dev/dev-screen.js), and tells what to put here.
    Uses: app/shared.js, render/glider-model.js (FRAME, glider, rig), render/base-tube.js, render/vario-screen.js, input/devices.js (pad),
      input/input-state.js (keys), app/run-state.js (state), THREE.
    Used by: render/camera.js (look, unzoom), app/main-loop.js (frame), ui/settings.js (hold), render/ultra/craft.js and craft-frame.js (KINDS, place, shapes).
 */
 'use strict';
 SW.vario = (() => {
-  /* w, h, d: the case (m). lift: how far its middle stands over the bar (m). face: which way the glass looks when it hangs on the right (x is turned
-     round on the left): toward the pilot's eyes, as they are with the bar pulled in a little, so that it can be read pulled in and pushed out. bumper: has the amber rubber edge. The glass leaves EDGE of the case free. */
+  /* w, h, d: the case (m). bumper: has the amber rubber edge. The glass leaves EDGE of the case free. */
   const KINDS = {
-    classic: { name: 'Classic', w: 0.088, h: 0.146, d: 0.021, lift: 0.086, face: [-0.7, 0.44, 0.56], bumper: false },
-    thermal: { name: 'Thermal Nav', w: 0.1, h: 0.176, d: 0.017, lift: 0.103, face: [-0.72, 0.42, 0.55], bumper: true }
+    classic: { name: 'Classic', w: 0.088, h: 0.146, d: 0.021, bumper: false },
+    thermal: { name: 'Thermal Nav', w: 0.1, h: 0.176, d: 0.017, bumper: true }
   };
   const EDGE = { x: 0.009, y: 0.025, up: 0.006 }, // m: case less glass, across and down, and how far the glass sits above the middle
-    PLACE = 0.8, // on the bar, 0 the middle .. 1 the corner; the hands hold it at 0.56
-    /* It stands out in front of the bar on an arm, so that it is still ahead of the pilot's eyes when the bar is pulled in: at trim it is in the picture without
-       turning the head, and stays there until about half way in. ahead, m: longer, and it can be seen with the bar pulled in farther. in, m: toward the middle. */
-    ARM = { ahead: 0.44, in: 0.15 },
+    PLACE = 0.9, // the clamp on the bar, 0 the middle .. 1 the corner; the hands hold it at 0.56
+    /* The pod reaches ahead from the corner, as on real gliders, so that the instrument is still ahead of the pilot's eyes when the bar is pulled in a bit: it
+       is in the picture then without turning the head. All in m. */
+    POD = {
+      ahead: 0.42, // the middle of the instrument, ahead of the hands. More: it can be seen with the bar pulled in farther, and the pod is longer
+      in: 0.15, // ...nearer to the middle of the bar than the clamp
+      up: 0.06, // ...and over the bar
+      /* The glass turns to the pilot's eyes, as far as it can: it lies flat along the pod. Where they are with the bar a little in: over the bar, and
+         ahead of the hands. */
+      eyes: { over: 0.39, ahead: 0 },
+      nose: 0.045, // how far the pod reaches past the case...
+      rim: 0.008, // ...and how much is left of it above and below the case
+      tail: 0.021, // half its height at the clamp
+      thick: 0.034 // how deep it is behind the glass
+    },
     LOOK = {
       fill: 0.66, // part of the view's height that the glass fills
       most: 0.92, // and of its width at most (phones held upright)
@@ -38,50 +50,87 @@ SW.vario = (() => {
     },
     AMBER = 0xd98a1a; // 0xrrggbb: the bumper
 
+  /* What the buttons of DEV > VARIO add to that place, in inches and degrees, as the pilot sees it: up, out (ahead, away from the pilot), side (to the
+     right), and the glass: tilt (looks up more), turn (looks to its right), lean (turned clockwise). most: as far as each goes, to both sides. */
+  const MOVES = { up: 12, out: 12, side: 12, tilt: 60, turn: 60, lean: 90 },
+    INCH = 0.0254; // m
   const saved = (key, values, first) => (values.includes(store.get(key)) ? store.get(key) : first);
   const X = {
     KINDS,
     AMBER,
     kind: saved('varioKind', ['classic', 'thermal'], 'thermal'),
     side: saved('varioSide', ['left', 'right'], 'left'), // (left: clear of the VG rope, which is always on the right)
+    moved: Object.fromEntries(Object.keys(MOVES).map(k => [k, +store.get('varioMove.' + k) || 0])),
     held: false, // a finger rests on the HUD's vario
     looking: 0, // 0..1: how far the head has gone over
     key,
     place,
+    podAt,
     shapes,
     look,
-    frame
+    frame,
+    move
   };
   // Names the instrument as it hangs now: when this changes, its shapes have to be made again.
   function key() {
-    return `${SW.baseTube.key} ${X.kind} ${X.side}`;
+    return `${SW.baseTube.key} ${X.kind} ${X.side} ${Object.values(X.moved)}`;
+  }
+  // Moves it by d (inches, degrees) in one of the ways of MOVES; without one, back to where the game has it.
+  function move(way, d) {
+    for (const k of way ? [way] : Object.keys(MOVES)) {
+      X.moved[k] = way ? clamp(X.moved[k] + d, -MOVES[k], MOVES[k]) : 0;
+      store.set('varioMove.' + k, String(X.moved[k]));
+    }
   }
 
   /* ---------- Where it hangs ---------- */
   /* In the glider's own frame, real metres: { m: the matrix that puts a case centred on 0 there, its glass toward +z and its top toward +y;
-     bar: the point of the bar under it; back: its ball joint; w, h: the glass }. */
+     bar: the middle of the bar at the clamp; tail: the same point, seen from the case; w, h: the glass }. */
   let placed = null;
   function place() {
     if (placed && placed.key === key()) return placed;
     const K = KINDS[X.kind],
       sd = X.side === 'left' ? -1 : 1,
       bar = SW.baseTube.point(sd * PLACE, new V3()).multiply(rig.scale),
-      n = new V3(K.face[0] * sd, K.face[1], K.face[2]).normalize(),
-      x = new V3(0, 1, 0).cross(n).normalize(),
+      hands = FRAME.BR.z * rig.scale.z + FRAME.grip.z, // (z of the bar where they hold it)
+      by = X.moved,
+      mid = new V3(bar.x - sd * POD.in + by.side * INCH, bar.y + POD.up + by.up * INCH, hands - POD.ahead - by.out * INCH),
+      along = new V3().subVectors(bar, mid).normalize(), // the pod, from the instrument back to the clamp
+      n = new V3(0, bar.y + POD.eyes.over, hands - POD.eyes.ahead).sub(mid), // to the eyes
+      x = new V3(0, 1, 0).cross(n.addScaledVector(along, -n.dot(along)).normalize()).normalize(),
       y = new V3().crossVectors(n, x),
-      mid = bar.clone().add(new V3(-sd * ARM.in, K.lift, -ARM.ahead));
+      turn = new THREE.Euler(-by.tilt * DEG, by.turn * DEG, -by.lean * DEG, 'YXZ'),
+      m = new THREE.Matrix4().makeBasis(x, y, n).multiply(new THREE.Matrix4().makeRotationFromEuler(turn)).setPosition(mid);
     return (placed = {
       key: key(),
       sd,
       bar,
-      m: new THREE.Matrix4().makeBasis(x, y, n).setPosition(mid),
-      back: mid
-        .clone()
-        .addScaledVector(n, -K.d / 2 - 0.012)
-        .addScaledVector(y, -0.03),
+      tail: bar.clone().applyMatrix4(new THREE.Matrix4().copy(m).invert()),
+      m,
       w: K.w - EDGE.x,
       h: K.h - EDGE.y
     });
+  }
+
+  /* The skin of the pod, seen from the case (place().m puts it on the glider): u goes round it, v from the clamp (0) to its nose (1), both 0..1.
+     From the clamp it grows to its full height behind the instrument, like a teardrop, and ends in half an ellipse. The side of the glass is nearly flat.
+     When the glass was turned away from the line to the clamp (DEV > VARIO), the pod bends there. */
+  function podAt(u, v, out) {
+    const K = KINDS[X.kind],
+      { tail } = place(),
+      long = Math.hypot(tail.x, tail.y),
+      ex = tail.x / long, // along the pod, toward the clamp, in the plane of the glass...
+      ey = tail.y / long,
+      nose = (K.w * Math.abs(ex) + K.h * Math.abs(ey)) / 2 + POD.nose, // (the case may lie in it at an angle)
+      s = lerp(long, -nose, v), // m, along it: 0 the middle of the instrument
+      full = (K.w * Math.abs(ey) + K.h * Math.abs(ex)) / 2 + POD.rim,
+      k = clamp(s / long, 0, 1), // 1 at the clamp
+      round = s < 0 ? Math.sqrt(Math.max(0, 1 - (s / nose) ** 2)) : 1,
+      half = s < 0 ? full * round : lerp(POD.tail, full, Math.pow(0.5 + 0.5 * Math.cos(Math.PI * k), 1.6)), // (more than 1.6: slimmer in between)
+      a = u * 2 * Math.PI,
+      c = Math.cos(a) * half, // ...and across it
+      deep = Math.sin(a) > 0 ? 0.012 * k * Math.sqrt(Math.sin(a)) : lerp(POD.thick, 0.012, k) * Math.sin(a);
+    return out.set(ex * s - ey * c, ey * s + ex * c, deep * round - 0.003 * (1 - k) + tail.z * k * k); // (the case stands out of it a little)
   }
 
   /* ---------- Its shapes ---------- */
@@ -130,25 +179,45 @@ SW.vario = (() => {
     return o.scale(1 / rig.scale.x, 1 / rig.scale.y, 1 / rig.scale.z);
   }
   let made = null;
-  // { key, body: the case, its arm and its clamp, bumper, glass }: geometries in the frame of rig, for the levels under Max.
+  // The pod as a mesh (render/ultra/craft-frame.js lays a finer one over the same formula).
+  function podShape(around = 20, long = 22) {
+    const pos = [],
+      uv = [],
+      index = [],
+      p = new V3();
+    for (let j = 0; j <= long; j++)
+      for (let i = 0; i <= around; i++) {
+        podAt((i % around) / around, Math.sin((j / long) * Math.PI * 0.5), p); // (the rings closer together at the nose, which is rounder)
+        pos.push(p.x, p.y, p.z);
+        uv.push(i / around, j / long);
+        if (j === long || i === around) continue;
+        const a = j * (around + 1) + i,
+          b = a + around + 1;
+        if (X.side === 'left') index.push(a, b, a + 1, a + 1, b, b + 1);
+        else index.push(a, a + 1, b, a + 1, b + 1, b);
+      }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(index);
+    g.computeVertexNormals();
+    return g;
+  }
+  // { key, body: the case, its pod and its clamp, bumper, glass }: geometries in the frame of rig, for the levels under Max.
   function shapes() {
     if (made && made.key === key()) return made;
+    for (const part of made ? ['body', 'bumper', 'glass'] : []) made[part].dispose();
     const K = KINDS[X.kind],
       P = place(),
-      arm = new V3().subVectors(P.back, P.bar),
-      stem = turned(new THREE.CylinderGeometry(0.009, 0.0125, arm.length(), 14), arm.clone().normalize()).translate(
-        ...P.bar.clone().addScaledVector(arm, 0.5).toArray()
-      ),
-      joint = new THREE.SphereGeometry(0.0135, 14, 10).translate(P.back.x, P.back.y, P.back.z),
       along = SW.baseTube
         .point(P.sd * (PLACE + 0.02), new V3())
         .multiply(rig.scale)
         .sub(P.bar)
         .normalize(), // (the bar is curved)
-      grip = turned(new THREE.CylinderGeometry(0.0215, 0.0215, 0.032, 18), along).translate(P.bar.x, P.bar.y, P.bar.z);
+      grip = turned(new THREE.CylinderGeometry(0.0215, 0.0215, 0.05, 18), along).translate(P.bar.x, P.bar.y, P.bar.z);
     made = {
       key: key(),
-      body: join([slab(K.w, K.h, K.d, 0.01).applyMatrix4(P.m), stem, joint, grip]),
+      body: join([slab(K.w, K.h, K.d, 0.01).applyMatrix4(P.m), podShape().applyMatrix4(P.m), grip]),
       bumper: K.bumper
         ? join([
             slab(K.w + 0.007, K.h + 0.007, K.d * 0.55, 0.013)

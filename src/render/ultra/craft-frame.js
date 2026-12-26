@@ -232,7 +232,8 @@
   }
 
   const shapes = {}; // glider and instrument -> { solid, wires, count }
-  const shapeKey = key => `${key} ${SW.vario.kind} ${SW.vario.side}`;
+  let moved = ''; // the one with an instrument that DEV > VARIO moved
+  const shapeKey = key => `${key} ${SW.vario.key()}`; // (SW.vario.key: which instrument, and where)
   function build(key) {
     if (shapes[shapeKey(key)]) return shapes[shapeKey(key)];
     if (X.sail) X.sail.use(key);
@@ -438,6 +439,13 @@
     // the VG rope: down the right upright, round a pulley at the corner, to the cleat on the bar (its loose end: render/vg-rope.js)
     if (key !== 'falcon') vgCord(kit, T);
     instrument(kit, B);
+    // Moved about with the buttons of DEV > VARIO it is another one with every tap: only the last of those is kept.
+    if (shapes[moved]) {
+      shapes[moved].solid.dispose();
+      shapes[moved].wires.dispose();
+      delete shapes[moved];
+    }
+    moved = Object.values(SW.vario.moved).some(Boolean) ? shapeKey(key) : '';
     shapes[shapeKey(key)] = {
       solid: kit.geometry(),
       wires: ribbons([...wires.map(w => [...w, 0]), ...king.map(w => [...w, 1])]),
@@ -508,15 +516,18 @@
       P = V.place(),
       { w, h, d, bumper } = V.KINDS[V.kind],
       Q = SW.baseTube
-        .point(P.sd * 0.82, new Vec())
+        .point(P.sd * 0.98, new Vec())
         .multiply(rig.scale)
         .sub(P.bar)
         .normalize(), // along the bar
-      n = new Vec().setFromMatrixColumn(P.m, 2),
-      y = new Vec().setFromMatrixColumn(P.m, 1),
-      mid = new Vec().setFromMatrixPosition(P.m),
       put = (a, b, c) => new M4().setPosition(a, b, c);
     kit.place(P.m);
+    kit.sheet(40, 40, (u, v, out) => V.podAt(u, Math.sin((v * Math.PI) / 2), out), {
+      slot: slot.carbon,
+      turn: P.sd < 0,
+      at: (u, v) => [u * 0.3, v * 0.5], // (m: the size of the weave)
+      ...o
+    });
     kit.box(w, h, d, 0.0085, put(0, 0, 0), { arcs: 4, slot: slot.plastic, ...o });
     if (bumper) {
       // a thick rubber edge all round, fuller at the four corners
@@ -562,24 +573,10 @@
         { sides: 14, slot: slot.rubber, ...o }
       ); // the aerial
     kit.place(null);
-    // its arm: a ball in a socket on a clamp round the bar
-    const ball = P.back;
-    kit.ball(ball.x, ball.y, ball.z, 0.0135, 0.0135, 0.0135, { seg: 18, slot: slot.rubber, ...o });
-    const foot = P.bar.clone().add(new Vec(0, B.half[1] + 0.006, 0)),
-      arm = new Vec().subVectors(ball, foot);
-    kit.lathe(
-      [
-        [0.0125, 0],
-        [0.0095, arm.length() * 0.35],
-        [0.0085, arm.length() * 0.7],
-        [0.0125, arm.length()]
-      ],
-      stand(foot, arm),
-      { sides: 18, slot: slot.plastic, ...o }
-    );
+    // the clamp of its pod, round the bar
     const k = B.carbon ? 0.72 : 1; // (the bar is narrower here)
     kit.sweep(
-      (t, out) => out.copy(P.bar).addScaledVector(Q, lerp(-0.016, 0.016, t)),
+      (t, out) => out.copy(P.bar).addScaledVector(Q, lerp(-0.025, 0.025, t)),
       up(0, 1, 0),
       (u, t, xy) => {
         const f = 1 - 0.08 * Math.pow(Math.abs(2 * t - 1), 8);

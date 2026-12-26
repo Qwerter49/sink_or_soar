@@ -88,6 +88,26 @@ for (const kind of ['classic', 'thermal'])
     check(`${name}: its key does the same`, H.run('SW.vario.looking'), 0.98, 1);
     H.run('keys.KeyQ = keys.KeyE = false; show(60)');
   }
+/* Moved about with the buttons of DEV > VARIO: the glass goes where it is told, and its pod still reaches from the clamp to it. */
+H.run(`Object.assign(SW.vario, { kind: 'thermal', side: 'left' }); show(5);
+  var pod = () => { const P = SW.vario.place(), bar = P.bar.clone(), g = SW.vario.shapes().body.attributes.position; let near = 9, whole = true;
+    for (let i = 0; i < g.count; i++) { const p = new V3().fromBufferAttribute(g, i).multiply(rig.scale); if (!(p.length() < 9)) whole = false; near = Math.min(near, p.distanceTo(bar)); }
+    return { whole, near, at: new V3().setFromMatrixPosition(P.m), faces: new V3().setFromMatrixColumn(P.m, 2) }; };`);
+const home = H.run('pod()'),
+  INCH = 0.0254;
+for (const [way, by, axis, sign] of [
+  ['up', 6, 'y', 1],
+  ['out', -6, 'z', -1],
+  ['side', 6, 'x', 1]
+]) {
+  const now = H.run(`SW.vario.move('${way}', ${by}); pod()`);
+  check(`moved ${way} by ${by} in`, ((now.at[axis] - home.at[axis]) * sign) / INCH, by - 0.01, by + 0.01);
+  check('...its pod is whole and starts at the clamp', now.whole ? now.near : 9, 0, 0.03);
+}
+H.run('SW.vario.move()');
+check('tilted up by 20 deg, the glass looks up more', H.run(`SW.vario.move('tilt', 20); pod()`).faces.y - home.faces.y, 0.1, 0.4);
+check('turned to its right, it looks more ahead', H.run(`SW.vario.move(); SW.vario.move('turn', 20); pod()`).faces.z - home.faces.z, -0.4, -0.1);
+check('back again', H.run('SW.vario.move(); pod()').at.distanceTo(home.at), 0, 1e-9);
 /* A controller that reports its triggers as axes, set up by hand (SETTINGS > CONTROLLER > Set up buttons): caught at a third of the way, they still
    have to count all the way. */
 const axis = v => H.run(`padView({ id: 'axes', mapping: '', axes: [0, 0, 0, 0, ${v}], buttons: [] }).buttons[6].value`),

@@ -288,64 +288,125 @@
     }
     draw();
   }
-  // Helmet cam buttons (tilt, field of view, forward / back and up / down). Dev only, on the left edge. Each row
-  // shows its value from today's setting (SW.helmetTilt, render/camera.js); RESET puts all four back. Camera only, not the flying.
-  {
-    const box = $('optHelmTilt');
+  /* A small panel of buttons over the flight, that moves something while you look at it. Dev only.
+       box      the checkbox of the DEV screen that shows it; key: where that is saved
+       rows     [value, name, step, less, more, words]: less and more are what is written on the two buttons, words(v) the value as shown
+       values   the object that holds the values; step(value, d) changes one, reset() puts all back
+       side()   'left' or 'right' edge of the screen
+       copy()   the text of its COPY button (none: no such button)
+     Hold a button and it goes on. */
+  function nudgePanel({ id, box, key, title, rows, values, step, reset, side, copy }) {
     let el = null;
-    const ROWS = [
-      ['deg', 'TILT', 2, v => `${v > 0 ? '+' : ''}${v}° ${v > 0 ? 'down' : v < 0 ? 'up' : ''}`, 'down', 'up'],
-      ['fov', 'FOV', 2, v => `${v > 0 ? '+' : ''}${v}°`, 'wider', 'narrower'],
-      ['fwd', 'FWD', 1, v => `${v > 0 ? '+' : ''}${v} in`, 'forward', 'back'],
-      ['up', 'HIGH', 1, v => `${v > 0 ? '+' : ''}${v} in`, 'up', 'down']
-    ];
     const show = () => {
-      if (el)
-        ROWS.forEach(([k, , , f]) => {
-          el.querySelector('[data-v=' + k + ']').textContent = f(SW.helmetTilt[k]);
-        });
+      el.style[side()] = '6px';
+      el.style[side() === 'left' ? 'right' : 'left'] = 'auto';
+      for (const [k, , , , , words] of rows) el.querySelector(`[data-v=${k}]`).textContent = words(values[k]);
+    };
+    const press = b => {
+      if (b.dataset.do === 'reset') reset();
+      else if (b.dataset.do === 'copy') {
+        const text = copy();
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+          () => toast('Copied'),
+          () => toast(text)
+        );
+      } else {
+        const [k, , by] = rows.find(r => r[0] === b.dataset.k);
+        step(k, +b.dataset.d * by);
+      }
+      show();
+    };
+    // the first step at once, more while the button is held
+    const hold = b => {
+      press(b);
+      if (!b.dataset.k) return;
+      let timer = setTimeout(() => (timer = setInterval(press, 110, b)), 400);
+      const stop = () => {
+        clearTimeout(timer);
+        clearInterval(timer);
+        for (const e of ['pointerup', 'pointercancel']) window.removeEventListener(e, stop);
+      };
+      for (const e of ['pointerup', 'pointercancel']) window.addEventListener(e, stop);
     };
     const set = on => {
-      store.set('helmTiltBtns', on ? '1' : '0');
+      store.set(key, on ? '1' : '0');
       box.checked = on;
-      if (on && !el) {
-        el = document.createElement('div');
-        el.id = 'helmTilt';
-        el.className = 'devOnly';
-        el.style.cssText =
-          'position:fixed;left:6px;top:30%;z-index:30;display:flex;flex-direction:column;gap:4px;font:600 11px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.35);padding:5px;border-radius:8px';
-        el.innerHTML =
-          ROWS.map(
-            ([k, n, , , p, m]) =>
-              `<div style="display:flex;align-items:center;gap:4px"><button data-k="${k}" data-d="-1" aria-label="Helmet cam ${n} ${m}">−</button><span style="width:74px;text-align:center">${n}<br><b data-v="${k}"></b></span><button data-k="${k}" data-d="1" aria-label="Helmet cam ${n} ${p}">+</button></div>`
-          ).join('') + '<button data-reset="1" style="height:26px">RESET</button>';
-        el.querySelectorAll('button').forEach(b => {
-          b.style.cssText +=
-            ';min-width:34px;height:' +
-            (b.dataset.reset ? 26 : 34) +
-            'px;border-radius:7px;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:15px';
-          b.addEventListener('pointerdown', e => {
-            e.stopPropagation();
-            e.preventDefault();
-            if (b.dataset.reset) SW.helmetTilt.reset();
-            else {
-              const r = ROWS.find(x => x[0] === b.dataset.k);
-              SW.helmetTilt.step(+b.dataset.d * r[2], r[0]);
-            }
-            show();
-          });
-          b.addEventListener('click', e => e.stopPropagation());
-        });
-        el.addEventListener('pointerdown', e => e.stopPropagation());
-        document.body.appendChild(el);
-        show();
-      } else if (!on && el) {
+      if (el && !on) {
         el.remove();
         el = null;
       }
+      if (el || !on) return;
+      el = document.createElement('div');
+      el.id = id;
+      el.className = 'devOnly nudge'; // (its look: .nudge in ui/styles.css)
+      const button = (k, d, sign) => `<button data-k="${k}" data-d="${d}" aria-label="${title} ${sign}">${sign}</button>`;
+      el.innerHTML =
+        rows
+          .map(
+            ([k, name, , less, more]) =>
+              `<div>${button(k, -1, less)}<span>${name}<br><b data-v="${k}"></b></span>${button(k, 1, more)}</div>`
+          )
+          .join('') +
+        `<div><button data-do="reset">RESET</button>${copy ? '<button data-do="copy">COPY</button>' : ''}</div>`;
+      el.querySelectorAll('button').forEach(b => {
+        b.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          e.preventDefault();
+          hold(b);
+        });
+        b.addEventListener('click', e => e.stopPropagation());
+      });
+      el.addEventListener('pointerdown', e => e.stopPropagation());
+      document.body.appendChild(el);
+      show();
     };
     box.addEventListener('change', () => set(box.checked));
-    set(store.get('helmTiltBtns') === '1');
+    set(store.get(key) === '1');
+  }
+  // A value with the word for its direction: 2 in up, 5\u00b0 left. unit: 'in' or 'deg'.
+  const toward = (unit, less, more) => v => `${Math.abs(v)}${unit === 'deg' ? '\u00b0' : ' in'}${v ? ' ' + (v < 0 ? less : more) : ''}`;
+  // The helmet cam: tilt, field of view, forward / back and up / down, from today's setting (SW.helmetTilt, render/camera.js). Camera only, not the flying.
+  nudgePanel({
+    id: 'helmTilt',
+    box: $('optHelmTilt'),
+    key: 'helmTiltBtns',
+    title: 'Helmet cam',
+    rows: [
+      ['deg', 'TILT', 2, '\u25b2', '\u25bc', toward('deg', 'up', 'down')],
+      ['fov', 'FOV', 2, '\u2212', '+', toward('deg', 'narrower', 'wider')],
+      ['fwd', 'FWD', 1, '\u2212', '+', toward('in', 'back', 'forward')],
+      ['up', 'HIGH', 1, '\u25bc', '\u25b2', toward('in', 'down', 'up')]
+    ],
+    values: SW.helmetTilt,
+    step: (k, d) => SW.helmetTilt.step(d, k),
+    reset: () => SW.helmetTilt.reset(),
+    side: () => 'left'
+  });
+  // The instrument on the bar: where it is and which way its glass looks (SW.vario.move, render/vario.js), on the other side of the screen from it.
+  {
+    const V = SW.vario,
+      rows = [
+        ['up', 'HEIGHT', 0.5, '\u25bc', '\u25b2', toward('in', 'down', 'up')],
+        ['out', 'IN / OUT', 0.5, 'IN', 'OUT', toward('in', 'in', 'out')],
+        ['side', 'SIDE', 0.5, '\u25c0', '\u25b6', toward('in', 'left', 'right')],
+        ['tilt', 'TILT', 2, '\u25bc', '\u25b2', toward('deg', 'down', 'up')],
+        ['turn', 'TURN', 2, '\u25c0', '\u25b6', toward('deg', 'left', 'right')],
+        ['lean', 'LEAN', 2, '\u21ba', '\u21bb', toward('deg', 'left', 'right')]
+      ];
+    nudgePanel({
+      id: 'varioMove',
+      box: $('optVarioMove'),
+      key: 'varioMoveBtns',
+      title: 'Vario',
+      rows,
+      values: V.moved,
+      step: V.move,
+      reset: () => V.move(),
+      side: () => (V.side === 'left' ? 'right' : 'left'),
+      copy: () =>
+        `Vario (${V.KINDS[V.kind].name}, ${V.side}, ${GL.name}, Build ${SW_BUILD.n}): ` +
+        rows.map(([k, name, , , , words]) => `${name.toLowerCase()} ${words(V.moved[k])}`).join(', ')
+    });
   }
   // starting from the menu / pausing the flight closes the dev screen itself
   $('btnDevFinal2').addEventListener('click', () => {

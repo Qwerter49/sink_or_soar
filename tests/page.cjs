@@ -338,6 +338,7 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   const sound = { state: 'none', made: 0 };
   const counts = { frames: 0, draws: 0, renderers: 0 };
   const define = (k, value) => Object.defineProperty(g, k, { value, configurable: true, writable: true });
+  const onWindow = {}; // type -> what listens for it on the window
   const browser = {
     window: g,
     self: g,
@@ -353,8 +354,15 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
     performance: { now: () => clock.now },
     matchMedia: q => ({ matches: phone && /pointer:coarse/.test(q) && !/any/.test(q), addEventListener() {}, addListener() {} }),
     getComputedStyle: () => ({ visibility: 'visible' }),
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(type, fn) {
+      (onWindow[type] = onWindow[type] || []).push(fn);
+    },
+    removeEventListener(type, fn) {
+      onWindow[type] = (onWindow[type] || []).filter(f => f !== fn);
+    },
+    dispatchEvent(e) {
+      for (const fn of onWindow[e.type] || []) fn(e);
+    },
     requestAnimationFrame: fn => (counts.frames++, clock.frames.push(fn)),
     cancelAnimationFrame() {},
     setTimeout: (fn, ms) => timer(fn, ms, 0),

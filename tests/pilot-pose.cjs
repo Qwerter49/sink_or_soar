@@ -121,6 +121,17 @@ for (const glider of ['falcon', 'sport', 'rx']) {
   const hang = off[99];
   check(glider, 'hanging: the strap, m of slack', hang.slack, 0, 0.02);
   check(glider, 'hanging: the shoulders lower in the frame than standing, m', hang.low - wait.low, 0.1, 0.4);
+  // How high in the control frame, as in two photos of real launches (docs/PILOT-POSE.md): the shoulders under the keel's hang point
+  const swinging = off[29];
+  check(glider, 'waiting: the shoulders under the hang point, m', wait.low, 0.7, 0.9);
+  check(
+    glider,
+    'the run: the shoulders under the hang point, m',
+    most(run.slice(0, 40), p => p.low), // (after that the wing lifts off them)
+    0.8,
+    1.1
+  );
+  check(glider, 'just off the ramp: the shoulders under the hang point, m', swinging.low, 0.95, 1.25);
   check(glider, 'hanging: the lean, deg', hang.lean, 12, 32);
 
   // prone, then final
@@ -150,7 +161,7 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     'landing: how much lower the glider is drawn, m',
     most([...final, ...down], p => p.lower),
     0,
-    0.7
+    0.86
   );
 
   // always
@@ -182,7 +193,7 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     glider,
     'upright: an elbow under its shoulder, m',
     least(beside, e => e.under),
-    0.05,
+    0.02,
     0.3
   );
   check(

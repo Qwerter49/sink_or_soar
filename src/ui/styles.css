@@ -812,6 +812,49 @@ body:has(#combo:not(.hudOff)) #fpsMeter {
   color: #ffd23c;
   margin-right: 4px;
 }
+/* The small panels of buttons over the flight (src/dev/dev-screen.js nudgePanel) */
+.nudge {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font:
+    600 11px/1.15 system-ui,
+    sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.nudge div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nudge span {
+  width: 78px;
+  text-align: center;
+}
+.nudge button {
+  flex: 1 0 38px;
+  height: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font: 700 12px/1 system-ui, sans-serif;
+}
+@media (max-height: 330px) {
+  .nudge button {
+    height: 28px;
+  }
+}
 #devToast {
   position: fixed;
   left: 50%;
