@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 524, waiting on the owner's flight and word:
+Build 525, waiting on the owner's flight and word:
 
 - On Ultra and Max the leaves show ridge lift, launch cycles and thermals (docs/PHYSICS.md, section 4).
 

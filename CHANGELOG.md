@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 525 (SOS-202): every tree round the ramp feels a thermal within 2.5 s on Ultra and Max. In 524 some on the ramp's own line lagged seconds behind.
 - DEV Build 524 (SOS-202): on Ultra and Max the leaves show the lift, so you can read the trees from the ramp (docs/PHYSICS.md, section 4). They only show it: the lift, the wind and the flying are the same.
   - Ridge lift: the trees on the slope lean and swing the way the wind goes, more with more lift. In no wind they stand still.
   - Launch cycles: the gusts run up the hill as bands of moving, paler trees and reach the ramp when the launch wind picks up.

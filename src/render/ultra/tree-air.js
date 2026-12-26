@@ -264,9 +264,10 @@ vec3 swPale(vec3 c, float k) { return mix(c, dot(c, vec3(0.3, 0.6, 0.1)) * vec3(
     if (flight !== mapFor) forget();
     mapFor = flight;
     const c = E.camera.matrixWorld.elements,
-      i = Math.floor(c[12] / CELL),
-      j = Math.floor(c[14] / CELL);
-    if (i !== here.i || j !== here.j) moveTo(i, j);
+      i = c[12] / CELL,
+      j = c[14] / CELL;
+    // (well into another cell, not just over the line: a launch can stand right on one, and the map would jump to and fro with each breath)
+    if (Math.max(Math.abs(i - here.i - 0.5), Math.abs(j - here.j - 0.5)) > 0.75) moveTo(Math.floor(i), Math.floor(j));
     lookRound();
     drawMap(dt);
     fillRun();

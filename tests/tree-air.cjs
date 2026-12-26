@@ -83,6 +83,20 @@ const PARTS = {
     const after = H.run(`TA.shows(${x}, RAMP.z - ${d}).thermal`);
     const grew = before < 0.2 && after > 0.65;
     check('a thermal comes: its patch of trees starts to toss', grew, `${before.toFixed(2)} to ${after.toFixed(2)}`);
+    // the camera breathes on the line between two cells of the map, as it does on this very ramp: no tree may be left out
+    const late = H.run(`(() => {
+      wind.t = ${t} - 100; TA.forget(); airOn(2); wind.t = ${t};
+      for (let i = 0; i < 150; i++) { cameraAt(Math.sin(i * i) * 0.01, RAMP.z); airOn(1 / 60); }
+      cameraAt(RAMP.x, RAMP.z);
+      let worst = 0;
+      for (let x = -180; x <= 180; x += TA.CELL)
+        for (let z = RAMP.z - 180; z <= RAMP.z + 180; z += TA.CELL) {
+          const { thermal } = TA.liftOver(middle(x), middle(z)), is = thermal > 0 ? 1 - Math.exp(-thermal / TA.FULL.thermal) : 0;
+          if (Math.hypot(x, z - RAMP.z) < 180) worst = Math.max(worst, Math.abs(TA.shows(x, z).thermal - is));
+        }
+      return worst;
+    })()`);
+    check('and every tree round the ramp feels it within 2.5 s', late < 0.3, `off by at most ${late.toFixed(2)} of 1`);
   },
 
   run() {
