@@ -10,6 +10,7 @@
      wind.at(y) = the wind at altitude y (m above sea level), gusts and lulls included: {x, z, speed, from}. x/z = the way the air is moving (m/s);
      from = degrees clockwise from the launch heading that the wind blows FROM (0 = dead headwind, 90 = from the right).
      wind.mean(y) = the same without the cycles (the steady wind thermals drift with). wind.t = wind clock in seconds.
+     windAt(y, out, false, ahead) = the wind that will blow `ahead` seconds from now (launchWindIn, src/sim/launch.js).
      A world supplies  world.wind = { alt0, alt1, mph0, mph1, from0, from1, compass }; no profile = steady wind at the chosen speed at every height.
      The profile ends at alt1. Over the clouds of a world with a cloud base the wind picks up again (ALOFT), as fast as it did on average from
      the valley to cloud base (wind.shear()): that is what makes the side lift by the clouds (src/world/cloud-air.js). */
@@ -67,7 +68,7 @@ wind.shear = () => {
     speed = mph => windEase(((L.mph * mph) / ref) * MPH);
   return Math.max(0, speed(prof.mph1) - speed(prof.mph0)) / (w.cloudBase - prof.alt0);
 };
-function windAt(y, out, steady) {
+function windAt(y, out, steady, ahead = 0) {
   out = out || {};
   const prof = E.world && E.world.wind,
     st = E.world && E.world.start,
@@ -95,7 +96,7 @@ function windAt(y, out, steady) {
     from += wind.dayOff;
     if (!steady) {
       // the wind ebbs and flows: ~40 s swells, ~24 s and ~9 s gusts, a slow swing in direction; higher air lags a little
-      const p = wind.t - y * 0.03;
+      const p = wind.t + ahead - y * 0.03;
       sp *= Math.max(
         0.15,
         1 + L.cyc * (0.55 * Math.sin(p * 0.153 + 1.1) + 0.3 * Math.sin(p * 0.265 + 2.4) + 0.15 * Math.sin(p * 0.68 + 0.3))

@@ -13,7 +13,7 @@
 
    To change: PALETTE (leaf colours), REACH and LOD (how far the detail goes, m), SPACING (m between treetops of the solid woods).
    The player's TREE DISTANCE (render/gfx-options.js) sets reach, the share of REACH in use; frame() sees a change and plants the woods anew.
-   Uses: render/ultra/core.js, textures.js, country.js and country-yards.js (Max), world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle),
+   Uses: render/ultra/core.js, tree-air.js (how the leaves move), textures.js, country.js and country-yards.js (Max), world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle),
      render/cloud-shade.js, render/gfx-options.js, util/util.js, THREE.
    Used by: render/ultra/ground.js (stream), farshade.js (eachCaster), world/canopy.js (canopyMaterial).
 */
@@ -222,8 +222,10 @@
      Lit per corner (cheap), as if the crown were a round body: a soft step from sun to shade, plus light that shines through the leaves when
      you look toward the sun. fade: treetops shrink away one by one between 70% and 100% of their reach, so that no edge shows.
      within, below: { value: that reach in m, or 0 for trees that stand at any distance }. */
+  // How the wind and the lift move them, and that leaves then show their pale undersides: tree-air.js.
   const VERT = `attribute vec3 aux; varying vec3 vAux; varying vec2 vLeaf; uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uFold;
-`;
+uniform vec2 uGrown;
+${X.TREE_AIR_GLSL}`;
   const MOVE = `#include <begin_vertex>
   vAux = aux; vLeaf = uv;
 #ifdef USE_INSTANCING
@@ -231,17 +233,22 @@
 #else
   vec3 swAt = vec3(0.0);
 #endif
-  { float ph = dot(swAt.xz, vec2(0.071, 0.053)), g = 0.6 + 0.4 * sin(uTime * 0.37 + ph * 0.3);
-    transformed.xz += aux.g * g * 0.16 * vec2(sin(uTime * 1.25 + ph + position.y * 0.3), cos(uTime * 1.02 + ph * 1.3 + position.x));
-    transformed.y += aux.g * g * 0.05 * sin(uTime * 4.3 + aux.b * 40.0 + ph);
+  { vec4 sway = swSway(swAt.xz, position.y * uGrown.x, aux.g, aux.b); vAux.g = sway.w; sway.xyz *= uGrown.y;
+#ifdef USE_INSTANCING
+    sway.xyz = swTurn(instanceMatrix, sway.xyz);
+#endif
+    transformed += sway.xyz;
     if (uReach > 0.0) { float r = uReach * (0.7 + 0.24 * fract(sin(dot(swAt.xz, vec2(12.99, 78.23))) * 43758.5)), k = 1.0 - smoothstep(r, r + uReach * 0.06, distance(swAt, uCamP)); transformed = vec3(transformed.xz * k, transformed.y * k + uFold * (1.0 - k)).xzy; } }`;
   const CUT = `
   if (vLeaf.x > -0.5) { vec4 lf = texture2D(tLeaf, vLeaf); float lod = max(0.0, log2(length(fwidth(vLeaf)) * 724.0));
     float a = clamp((lf.a * (1.0 + 0.1 * lod) - 0.45) / max(fwidth(lf.a), 0.02) + 0.5, 0.0, 1.0); if (a < 0.25) discard; diffuseColor.a = a;
     diffuseColor.rgb = lf.rgb * 1.6; }
   else diffuseColor.rgb = vLeaf.x > -1.5 ? vec3(0.5, 0.55, 0.32) : vec3(1.0);`;
-  // picture: a name in X.tex; fold: the height (m, before scaling) that a plant shrinks to at the edge of reach
+  // picture: a name in X.tex; fold: the height (m, before scaling) that a plant shrinks to at the edge of reach.
+  // uGrown: 1 / its height before scaling (trees 17 m, tufts 1 m), and how far it gives way against a tree
   const uniforms = (within, picture = 'leaves', fold = 9) => ({
+    ...X.treeAir.uniforms,
+    uGrown: { value: { x: picture === 'leaves' ? 1 / 17 : 1, y: picture === 'leaves' ? 1 : 0.35 } },
     tLeaf: { value: X.tex[picture] },
     uTime: X.SHARED.uTime,
     uCamP: cam,
@@ -267,6 +274,7 @@
         );
       sh.fragmentShader =
         'varying vec3 vAux; varying vec2 vLeaf; uniform sampler2D tLeaf;\n' +
+        X.PALE_GLSL +
         sh.fragmentShader
           // (leaves right at the camera thin out, so a tree never blinds it)
           .replace(
@@ -278,7 +286,8 @@
           )
           .replace(
             '#include <color_fragment>',
-            'diffuseColor.rgb *= vLeaf.x > -1.5 ? vColor * (0.8 + 0.4 * vAux.b) : vec3(0.095, 0.075, 0.058);'
+            `diffuseColor.rgb *= vLeaf.x > -1.5 ? vColor * (0.8 + 0.4 * vAux.b) : vec3(0.095, 0.075, 0.058);
+  if (vLeaf.x > -0.5) diffuseColor.rgb = swPale(diffuseColor.rgb, vLeaf.y < 0.5 ? 0.4 * vAux.g : vAux.g); // (needles have no pale side to speak of)`
           )
           .replace('( gl_FrontFacing ) ? vIndirectFront : vIndirectBack', 'vIndirectFront')
           .replace('( gl_FrontFacing ) ? vLightFront : vLightBack', 'vLightFront');

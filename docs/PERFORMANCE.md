@@ -73,6 +73,15 @@ The same computer at 1920 x 1080, full resolution, ms a picture, one run each. R
 
 `node tests/playtest/views.cjs <folder> --level max --time` measures it again.
 
+### The leaves that show the lift (Build 524)
+
+Ultra and Max only (`src/render/ultra/tree-air.js`). The processor asks for the lift at 20 places a frame, never for each leaf; the graphics card reads the result from two small pictures (80 x 80 and 512 x 1).
+
+- **Processor:** about 0.5 ms a frame, measured with Node on a shared server, all of it looks at the lift (17 µs each). The first frame of a flight fills the whole map: about 90 ms there, most of it tables of the ground that the flight fills anyway. The 75 frames after it take about 2.3 ms each, until the map is full.
+- **Graphics card:** two picture look-ups and some sines for each corner of a leaf, in place of the sines it had. Not measured: that needs a real graphics card. Measure "On the ramp" and "Along the ridge" above before and after.
+
+`LOOKS` in the file sets how many places a frame: fewer is cheaper, and the leaves then follow a thermal more slowly.
+
 ## What a phone loads and runs before the menu (SOS-189)
 
 Phones open the menu on a still picture; the world is downloaded and built at launch (README, "How it fits together"). Since Build 490 computers do the same, except that the map downloads while the menu is open. Measured with Node on a computer (`tests/page.cjs`, phone profile, Lookout), so the times only compare the two ways: a phone is slower at both.

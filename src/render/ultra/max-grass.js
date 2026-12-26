@@ -7,7 +7,7 @@
    Among the blades stand stalks with seed heads, dead stalks, clover, and a few flowers. Where the world says no tall grass grows (mown fields,
    the launch: world.noGrass) it is a lawn, a few cm high.
    To change: RINGS, TALL (m), LAWN (m), MIX (what grows, in shares).
-   Uses: render/ultra/core.js, max-ground.js (NOISE_GLSL), surface.js (NATURAL_GLSL), util/util.js, world/engine-world.js, render/cloud-shade.js, THREE.
+   Uses: render/ultra/core.js, tree-air.js (the wind), max-ground.js (NOISE_GLSL), surface.js (NATURAL_GLSL), util/util.js, world/engine-world.js, render/cloud-shade.js, THREE.
    Used by: render/ultra/ground.js.
 */
 (function () {
@@ -127,7 +127,7 @@
   const VERT =
     R => `attribute vec4 root; attribute vec4 part; attribute vec2 lean; attribute vec4 place; attribute vec4 slope; attribute vec3 tint;
 uniform float uTime; uniform vec3 uCamP; uniform vec4 uRing; varying vec3 vTone; varying float vUp; varying vec3 vThin;
-${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
+${X.TREE_AIR_GLSL}${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   // place: x, y, z of the tile's middle, a quarter turn 0..3; slope: how the ground falls (dy/dx, dy/dz), 1 lawn .. 0 wild, how green
   const MOVE = () => `
   float turn = place.w, tile = uRing.x;
@@ -144,8 +144,10 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   if (kind > 2.5 && patch_ + 0.25 * r < (kind < 3.5 ? 0.62 : 0.5)) here = 0.0; // clover and weeds keep together
   here *= step(0.35 + 0.3 * swVn(foot.xz * 1.7), slope.w);
   tall *= part.z * here;
-  float gust = sin(uTime * 1.1 + dot(foot.xz, vec2(0.31, 0.23))) * 0.5 + 0.5, bend = (0.1 + 0.16 * gust) * (1.0 - 0.6 * lawn);
-  vec2 wind = vec2(0.75, 0.55) * bend + 0.05 * vec2(sin(uTime * 4.1 + r * 40.0), cos(uTime * 3.6 + r * 60.0)) * (1.0 - lawn);
+  // the wind bends it and runs over it in ripples; a thermal ruffles it (tree-air.js)
+  vec2 pull, push = swPush(foot.xz) * uWind, up_ = swLift(foot.xz, pull);
+  float ripple = sin(uTime * 2.6 + swUpwind(foot.xz) * 0.9 + 3.0 * tuft) * 0.5 + 0.5, ruffle = 0.006 + 0.07 * length(push) + 0.1 * up_.y;
+  vec2 wind = push * (0.24 + 0.2 * ripple) * (1.0 - 0.6 * lawn) + ruffle * vec2(sin(uTime * 4.1 + r * 40.0), cos(uTime * 3.6 + r * 60.0)) * (1.0 - lawn);
   vec3 transformed = foot, across = dot(ln, ln) < 1e-8 ? vec3(1.0, 0.0, 0.0) : vec3(-ln.y, 0.0, ln.x) / length(ln), thin = across;
   float px = d * 0.00115; // m: about one pixel there
   if (t < 1.5) { // a blade arches over
@@ -170,6 +172,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   function material(R) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, X.treeAir.uniforms);
       sh.uniforms.uTime = X.SHARED.uTime;
       sh.uniforms.uCamP = cam;
       sh.uniforms.uRing = { value: new THREE.Vector4(R.tile, R.from, R.to, BLADE * R.wide * 0.5) }; // its tile (m), from, to (m), half a blade (m)

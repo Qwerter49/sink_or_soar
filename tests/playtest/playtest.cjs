@@ -222,8 +222,9 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
   /* Draw the game and save a picture (JPEG). With no view: exactly what the player's camera sees, without the page's texts and buttons.
      view: { at: [right, up, ahead], look: [right, up, ahead], fov } puts the camera beside the glider: metres from the hang point, turned
      with the way the glider points but kept level. view.object: follow another object (such as another pilot's glider) instead.
-     view.world: at and look are places in the game's own frame, metres. */
-  function shot(name, view) {
+     view.world: at and look are places in the game's own frame, metres.
+     draws: how many times it is drawn first (Ultra and Max build their picture up). 1 is enough for each of a row of pictures, as in a film. */
+  function shot(name, view, draws = level === 'max' ? 12 : best ? 2 : 1) {
     const cam = g.SW.engine.camera,
       keep = { p: cam.position.clone(), q: cam.quaternion.clone(), u: cam.up.clone(), near: cam.near, fov: cam.fov };
     if (view) {
@@ -249,8 +250,7 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
     // The game's own near plane where depth is logarithmic, as in the game; else what a phone has (src/render/own-body.js NEAR, camera.js).
     if (view || !best) cam.near = view || run('camMode') === 'helmet' ? 0.3 : 1;
     cam.updateProjectionMatrix();
-    // Ultra and Max build their picture up from a few in a row.
-    for (let i = level === 'max' ? 12 : best ? 2 : 1; i > 0; i--) {
+    for (let i = draws; i > 0; i--) {
       if (best) clock.now += FRAME_MS;
       draw();
     }

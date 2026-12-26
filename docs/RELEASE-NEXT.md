@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 523, waiting on the owner's flight and word:
+Build 524, waiting on the owner's flight and word:
+
+- On Ultra and Max the leaves show ridge lift, launch cycles and thermals (docs/PHYSICS.md, section 4).
+
+To try before it ships, on a computer on Ultra and on Max, at both sites: the trees from the ramp in each wind, in the chase and the helmet cam; a launch timed by a band of moving trees; a thermal found by its patch of trees, from the ramp and from the air; the frame rate on the ramp against the build before.
+
+Build 523, waiting on the same:
 
 - The calmer roll on a slow final (CHANGELOG.md).
 

@@ -68,6 +68,17 @@ The game holds the nose-down limit only. The nose-up limit and the manuals' 60 d
 - **Thermals:** each world places its own (`lookout.js`, `hensons.js`) with the shared machinery in `src/world/worlds/site-air.js`, read through `liftRaw` in `src/world/engine-world.js`. Near and over cloud base `src/world/cloud-air.js` takes over: cloud suck, lift on the upwind side of a cloud in wind, and sink round it (docs/CLOUDS.md). The wisps, low cumulus and fog near the camera are only to look at (docs/CLOUDS.md).
 - `E.liftAt(position)` adds them up and is what the flight step reads.
 
+**The trees show it** (Ultra and Max, `src/render/ultra/tree-air.js`). Pilots watch the treetops below launch for a cycle on its way up, and trees that stir by themselves mark a thermal. The leaves here move with the numbers above and change none of them:
+
+| You see | The air there |
+| --- | --- |
+| The trees on the slope lean and swing up the hill | Ridge lift, the more the stronger. Full movement is 3 m/s |
+| Bands of moving, paler trees that run up the hill | The gusts and cycles of the launch wind. A band reaches the ramp when the launch wind picks up: from 100 m out, about 15 s later in Medium wind |
+| One patch that tosses all ways and turns pale, the trees round it leaning in | A thermal. It grows, drifts and dies with the lift, and shows from about 0.3 m/s |
+| Still trees between moving ones | Sink, or no lift |
+
+The lift is read 60 m over the ground, where a glider just off launch flies, on cells of 16 m within 640 m of the camera. `npm run tree-air` checks that leaves and air agree.
+
 ## 5. Changing the feel safely
 
 1. Change one number at a time, in the glider table or the named constant at the top of the file.

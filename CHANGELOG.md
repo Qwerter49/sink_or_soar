@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 524 (SOS-202): on Ultra and Max the leaves show the lift, so you can read the trees from the ramp (docs/PHYSICS.md, section 4). They only show it: the lift, the wind and the flying are the same.
+  - Ridge lift: the trees on the slope lean and swing the way the wind goes, more with more lift. In no wind they stand still.
+  - Launch cycles: the gusts run up the hill as bands of moving, paler trees and reach the ramp when the launch wind picks up.
+  - Thermals: a patch of trees that tosses all ways and shows the pale undersides of its leaves. It grows, drifts and dies with the thermal.
+  - The grass on Ultra and Max bends with the real wind too, instead of always one way.
+  - New test: `npm run tree-air`, and clips with tests/playtest/leaves.cjs.
 - DEV Build 523: the roll is much calmer on a slow final, prone or upright, on every glider and control (`src/sim/flight.js`).
   - Below 50 ft over a landing area a full roll input asks for at most 30 degrees of bank, down to 8 near the stall, and rolls in more slowly. Levelling the wings is as quick as before, and prone and fast you can still bank hard.
   - The stronger roll of sitting upright is now for after launch only.

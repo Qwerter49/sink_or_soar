@@ -7,10 +7,11 @@
        for each kind, filled anew as you move (near, frame). In their patches those same trees fade out in the shader (uNear).
      - Leaves are lit one by one: a leaf that faces the sun is bright, one with the sun behind it glows, and what is deep in the crown is dim.
      - Sizes of leaves and trunks are true metres however the game stretches a tree (attribute corner).
+     - The leaves move with the wind and the lift that are there (tree-air.js).
    Beside the trees grow bushes (under), under them ferns, and bushes on the ledges of the cliff (ledges). You cannot hit them.
 
    To change: NEAR (m), DETAIL (how many sprays and how large at each level), PICK (colours), under and ferns (how many, how high).
-   Uses: render/ultra/core.js, textures.js, max-leaves.js, util/util.js, render/cloud-shade.js, THREE. Used by: render/ultra/forest.js.
+   Uses: render/ultra/core.js, tree-air.js, textures.js, max-leaves.js, util/util.js, render/cloud-shade.js, THREE. Used by: render/ultra/forest.js.
 */
 (function () {
   'use strict';
@@ -510,7 +511,7 @@
   const cam = { value: { x: 0, y: 0, z: 0 } }; // the camera's place
   const VERT = `attribute vec3 aux; attribute vec3 corner; varying vec3 vAux; varying vec2 vLeaf; varying vec3 vCrown; varying float vFade; varying float vFoot;
 uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNear;
-`;
+${X.TREE_AIR_GLSL}`;
   const MOVE = `
 #ifdef USE_INSTANCING
   vec3 swAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, swS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
@@ -520,9 +521,11 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
   float swK = pow(swS.x * swS.x * swS.y, 0.3333);
   vec3 transformed = position + corner * swK / swS;
   vAux = aux; vLeaf = uv; vFade = 1.0; vFoot = position.y * swS.y;
-  if (aux.g > 0.0 && distance(swAt, uCamP) < 250.0) { float ph = dot(swAt.xz, vec2(0.071, 0.053)), g = 0.6 + 0.4 * sin(uTime * 0.37 + ph * 0.3);
-    transformed.xz += aux.g * g * (0.14 * vec2(sin(uTime * 1.25 + ph + position.y * 0.3), cos(uTime * 1.02 + ph * 1.3 + position.x)) + 0.02 * vec2(sin(uTime * 5.3 + aux.b * 50.0), cos(uTime * 4.7 + aux.b * 70.0)));
-    transformed.y += aux.g * g * 0.05 * sin(uTime * 4.3 + aux.b * 40.0 + ph); }
+  { vec4 sway = swSway(swAt.xz, max(position.y, 0.0) / 17.0, aux.g, aux.b); vAux.g = sway.w; // (tree-air.js: every plant here is 17 high before scaling)
+#ifdef USE_INSTANCING
+    sway.xyz = swTurn(instanceMatrix, sway.xyz);
+#endif
+    transformed += sway.xyz; }
   {
     if (uReach > 0.0) { float r = uReach * (0.7 + 0.24 * fract(sin(dot(swAt.xz, vec2(12.99, 78.23))) * 43758.5)), k = 1.0 - smoothstep(r, r + uReach * 0.06, distance(swAt, uCamP)); transformed = vec3(transformed.xz * k, transformed.y * k + 9.0 * (1.0 - k)).xzy; }
     if (uNear != 0.0) { float d = distance(uCamP, swAt + vec3(0.0, 8.0 * swS.y, 0.0)), r = abs(uNear);
@@ -622,7 +625,7 @@ float swShade2() {
       swN = normalize(T * n.x + B * n.y + Ng * n.z);
       vec3 c = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.2) * vec3(0.88, 0.85, 0.84) * lf.rgb * 1.7 * (0.95 + 0.1 * vAux.b); float odd = fract(vAux.b * 17.3); // each spray a little other: warmer, bluer
       c *= mix(vec3(0.95, 0.98, 1.0), vec3(1.06, 1.015, 0.96), odd);
-      diffuseColor.rgb = c;
+      diffuseColor.rgb = swPale(c, NEEDLES ? 0.4 * vAux.g : vAux.g); // (needles have no pale side to speak of)
     } else {
       vec2 u = vec2(-1.0 - vLeaf.x, vLeaf.y); ux.x = -ux.x; uy.x = -uy.x; T = -T;
       bool pine = vAux.b > 0.5; vec3 V = normalize(-vSwV); float dist = fogDepth, near = 1.0 - smoothstep(12.0, 30.0, dist);
@@ -635,6 +638,7 @@ float swShade2() {
       diffuseColor.rgb = c * (0.45 + 0.75 * h); diffuseColor.a = vFade; if (vFade < 0.12) discard;
     } }`;
   const uniforms = (within, near) => ({
+    ...X.treeAir.uniforms,
     tLeaf: X.maxSlot('leaves'),
     tLeafN: X.maxSlot('leavesN'),
     tBark: X.maxSlot('bark'),
@@ -662,6 +666,7 @@ float swShade2() {
       sh.fragmentShader =
         ATLAS() +
         'varying vec3 vAux; varying vec2 vLeaf; varying vec3 vCrown; varying float vFade; varying float vFoot; uniform sampler2D tLeaf; uniform sampler2D tLeafN; uniform sampler2D tBark; uniform sampler2D tBarkN;\n' +
+        X.PALE_GLSL +
         sh.fragmentShader
           .replace('#include <map_fragment>', PICK)
           .replace('#include <color_fragment>', '')

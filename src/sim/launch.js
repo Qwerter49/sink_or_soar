@@ -15,7 +15,8 @@
 /* Launch wind: the wind at the start as the wing feels it. On top of the slow swells of the wind itself (windAt) come the launch
      cycles: thermal cycles up the hill every 10 to 20 s, a sharper gust every 20 s or so, and swings across the slope.
      None = calm. Weak = soft cycles. Medium = good cycles with the odd cross. High = strong gusts: go in one and the wing gets away from you.
-     LW.head / LW.cross in m/s (cross > 0 = from the right); LW.x / LW.z = the way the air moves (world). */
+     LW.head / LW.cross in m/s (cross > 0 = from the right); LW.x / LW.z = the way the air moves (world).
+     All of it is sums of waves of the wind clock, so what is coming is known: the trees below launch show it (src/render/ultra/tree-air.js). */
 const LCYC = [
   { amp: 0, gust: 0, cross: 0, chop: 0 },
   { amp: 0.5, gust: 0.35, cross: 24, chop: 1.5 },
@@ -24,26 +25,32 @@ const LCYC = [
   { amp: 0.28, gust: 0.5, cross: 15, chop: 5 }
 ]; // (Very strong)
 const LW = { speed: 0, from: 0, head: 0, cross: 0, dHead: 0, x: 0, z: 0, ph: [0, 0, 0, 0] },
-  _lw = {};
+  _lw = {},
+  _lwNow = {};
 function newLaunchCycle() {
   for (let i = 0; i < 4; i++) LW.ph[i] = Math.random() * 100;
   S.lA = 0;
   S.lB = 0;
 }
-function updateLaunchWind(dt) {
+// The launch wind `ahead` seconds from now (0: this moment), written into out: { speed (m/s), from (deg from the launch heading, + = right) }.
+function launchWindIn(ahead, out) {
   const L = LCYC[wind.level],
-    t = wind.t,
+    t = wind.t + ahead,
     ph = LW.ph;
-  windAt(S.launchG + 3, _lw);
+  windAt(S.launchG + 3, _lw, false, ahead);
   const cyc = 0.6 * Math.sin(t * 0.41 + ph[0]) + 0.4 * Math.sin(t * 0.67 + ph[1]);
   const gust = Math.pow(Math.max(0, Math.sin(t * 0.29 + ph[2])), 10); // about 2.5 s long, every 22 s
-  const spd = Math.max(0, _lw.speed * (1 + L.amp * cyc + L.gust * gust));
+  out.speed = Math.max(0, _lw.speed * (1 + L.amp * cyc + L.gust * gust));
   // on a cross day the thermal cycles still come straight up the slope every so often (~5-10 s in every ~40 s, straighter than a normal day's): wait for one to launch
   const straight = wind.dayOff ? U.smooth(0.35, 0.8, Math.sin(t * 0.155 + ph[2] * 1.7)) : 0;
-  const from =
+  out.from =
     lerp(_lw.from, 0.5 * (_lw.from - wind.dayOff), straight) +
     L.cross * (1 - 0.6 * straight) * (0.65 * Math.sin(t * 0.19 + ph[3]) + 0.35 * Math.sin(t * 0.53 + ph[1]));
-  const a = from * DEG,
+  return out;
+}
+function updateLaunchWind(dt) {
+  const { speed: spd, from } = launchWindIn(0, _lwNow),
+    a = from * DEG,
     h = S.heading,
     head = spd * Math.cos(a);
   if (dt > 0) LW.dHead += (clamp((head - LW.head) / dt, -5, 5) - LW.dHead) * Math.min(1, dt * 8); // how fast the headwind is building (a gust hitting)

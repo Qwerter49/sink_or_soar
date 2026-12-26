@@ -4,6 +4,7 @@
      textures.js  surface patterns (grass, rock, soil, treetops, leaves), drawn by the graphics chip at start-up
      clouds.js    volumetric cumulus where the game's own clouds are, and their shadows
      post.js      the picture: HDR, contact shading, clouds and sunbeams, glow, film response
+     tree-air.js  how the leaves move: with the wind and the lift that are really there
      forest.js    trees and treetops made of leaves
      ground.js    ground, rock and building surfaces, grass
      craft.js     the glider's and pilot's materials

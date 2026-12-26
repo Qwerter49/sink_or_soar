@@ -13,6 +13,7 @@
     "ground-effect": "node tests/ground-effect.cjs",
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
+    "tree-air": "node tests/tree-air.cjs",
     "glory": "node tests/glory.cjs",
     "vario": "node tests/vario.cjs",
     "own-body": "node tests/own-body.cjs",
