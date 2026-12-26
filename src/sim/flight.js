@@ -125,7 +125,8 @@ function runLaunch(dt) {
   // Running down the ramp the pilot drops 5 m/s, 13 m/s over the rounded lip. The wing lifts off as soon as the ground falls away faster than
   // the ramp (the lip) and it has flying speed, along the path it was really on; the launch dive eases it from there (S.ldG0 -> S.ldG).
   const gA = E.groundAt(S.pos.x + S.heading.x * 0.6, S.pos.z + S.heading.z * 0.6),
-    steep = rl && S.runD > rl - 6 && (g - gA) / 0.6 > 0.5 && S.v + Math.max(0, LW.head || 0) > V_STALL * 1.3;
+    tail = SW.day.on ? Math.max(0, -LW.head) : 0, // m/s: wind from behind, on the morning of a Full day. The wing has that much less air over it
+    steep = rl && S.runD > rl - 6 && (g - gA) / 0.6 > 0.5 && S.v + Math.max(0, LW.head || 0) - tail > V_STALL * 1.3;
   if (rl ? S.runD >= rl || steep : g < S.launchG - 3) {
     takeOff();
     S.proneWait = false;
@@ -138,7 +139,7 @@ function runLaunch(dt) {
     S.pos.y = Math.max(g + 2.7, S.pos.y + (S.runVy || 0) * dt);
     const pa = clamp(Math.atan2(Math.max(0, -(S.runVy || 0)), S.v), dv, 24 * DEG); // the path it was on, running down the ramp
     setAttitude((S.runAtt != null ? S.runAtt : runAtt()) * DEG, headYaw(), -0.6 * S.lB * DEG);
-    S.v = Math.max(Math.hypot(S.v, S.runVy || 0), V_STALL * 1.25);
+    S.v = Math.max(Math.hypot(S.v, S.runVy || 0), V_STALL * 1.25) - tail;
     S.prevV = S.v;
     S.vdir.copy(S.heading).multiplyScalar(Math.cos(pa)).setY(-Math.sin(pa)).normalize();
     S.ldK = (GL.ldK || 1) * lerp(1, 0.45, wk);
@@ -351,9 +352,7 @@ const LET_GO = 0.55; // share of the roll rate with which the wing levels on its
 const onLanding = () => S.upright && S.airT > 8 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < FINAL_AGL * 2 && landArea();
 /* How far onto final the glider is, 0 .. 1: past the launch, over ground you can land on, coming in from FINAL_AGL (0) to 40% of it (1). */
 const finalK = () =>
-  state === 'flying' && S.airT > 8 && landArea()
-    ? U.smooth(FINAL_AGL, FINAL_AGL * 0.4, S.pos.y - E.groundAt(S.pos.x, S.pos.z) - 1.9)
-    : 0;
+  state === 'flying' && S.airT > 8 && landArea() ? U.smooth(FINAL_AGL, FINAL_AGL * 0.4, S.pos.y - E.groundAt(S.pos.x, S.pos.z) - 1.9) : 0;
 // The most bank the bar gets at final, at speed v (m/s), when the bank away from final would be 'full'.
 const finalBank = (v, full) =>
   lerp(
@@ -729,7 +728,7 @@ function moveGlider(dt, pr, rollForTricks) {
     // launch cushion: for the first few seconds the air under the lip holds you off the slope and trees (it only cancels sink, never lifts)
     S.pos.y += Math.min(Math.min((6 - S.prox) * 2, 3) * clamp(1 - (S.airT - 4) / 4, 0, 1), Math.max(0, -S.vel.y)) * dt;
   const wk = S.diveT > 0 ? 0 : 1; // cliff launch: the wind does not push you back onto the lip during the first dive off the edge
-  windAt(S.pos.y, wind);
+  windHere(S.pos, wind);
   const wx = wind.x * S.gradK + turb.x, // (slower near the ground: src/sim/ground-effect.js)
     wz = wind.z * S.gradK + turb.z;
   S.pos.x += wx * dt * wk;

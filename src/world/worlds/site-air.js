@@ -95,11 +95,16 @@
   }
 
   // The rotor low over a landing field: m = place in the field (1 = its edge, lzM), y and lzY in m. In direct proportion to the wind there.
+  // In a Full day it is midday's rotor, made rougher or calmer by the hour (src/sim/day-wind.js), whatever wind blows down there.
   const lzWind = windBox();
-  const lzRotor = (m, y, lzY) =>
-    m < 1.8 && y < lzY + 220
-      ? 4 * clamp(meanWind(lzY + 30, lzWind).speed / 1.7, 0, 1.6) * smooth(1.8, 1.1, m) * smooth(lzY + 220, lzY + 45, y)
-      : null;
+  function lzRotor(m, y, lzY) {
+    if (m >= 1.8 || y >= lzY + 220) return null;
+    const speed = SW.day.on ? SW.wind.picked(lzY + 30) : meanWind(lzY + 30, lzWind).speed,
+      inField = smooth(1.8, 1.1, m),
+      low = smooth(lzY + 220, lzY + 45, y),
+      rotor = 4 * clamp(speed / 1.7, 0, 1.6) * inField * low;
+    return SW.day.on ? SW.dayWind.fieldRotor(rotor, inField * low) : rotor;
+  }
 
   // Lift over the landing field (m/s) by height above it (m): none below 200 ft, a nuisance to 500 ft, enough to climb out from 700 ft,
   // strongest at 1,500 ft and gone by 2,000 ft.

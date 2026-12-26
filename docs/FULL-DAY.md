@@ -6,9 +6,10 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | --- | --- |
 | 1. The clock | Build 514: `src/sim/day.js`. DEV > TIME OF DAY moves a running Full day to any hour since Build 528 |
 | 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js` |
-| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The fog, the wind, the lift and the number of clouds stay as at midday |
+| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The fog, the lift and the number of clouds stay as at midday |
 | 4. Mountain shadows | Build 526: `src/world/hill-shadows.js`, `src/render/hill-shade.js`. Lookout's shadow draws back over the valley in the morning and Sand Mountain's comes across in the evening, on every graphics level. On Max, the shade of the trees and the light on the slopes in the far country are still those of midday (step 5) |
-| 5 to 10 | Not built yet |
+| 6. Wind | Build 530: `src/sim/day-wind.js`. The night wind from behind, the day wind building, and a rough landing field from 2 to 4 PM |
+| 5, 7 to 10 | Not built yet |
 
 ## The short version
 
@@ -166,7 +167,7 @@ Not found: a webcam series, or a pilot's report with times, of fog on this slope
 | --- | --- | --- | --- | --- | --- |
 | None | 0 | 0 | 0 | 0 | 0 |
 | Weak | 2 mph | 5 mph | 3 to 4 mph | 3 mph | 1 mph |
-| Medium | 3 mph | 8 mph | 6 mph | 5 mph | 2 to 3 mph |
+| Medium | 3 mph | 8 mph | 5 to 6 mph | 5 mph | 2 to 3 mph |
 | High | 4 mph | 11 mph | 8 mph | 7 mph | 4 mph |
 | Very strong | 7 mph | 18 mph | 13 mph | 11 mph | 6 mph |
 
@@ -210,7 +211,7 @@ Full day begins at 7 AM at the set-up area, not on the ramp.
 - **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from 7 AM to 8 PM would take 26 minutes.
 - **SPEED UP THE DAY:** hold it and an hour goes by in 2.5 seconds, the whole day in half a minute. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.
 - **TO THE RAMP:** a short fade, and you stand on the ramp with the glider on, as today. A button takes you back to the set-up area.
-- **On screen:** the time, a bar that shows how far the day has come, and one plain line. For now that line is the part of the day, the wind pick and your flights so far. With step 6 it says what the air does, such as "9:40 AM, calm" or "6:30 PM, glass-off".
+- **On screen:** the time, a bar that shows how far the day has come, and one plain line. That line says the part of the day and what the air does at launch, such as "Morning, calm" or "Afternoon, 8 mph up the hill, gusty", and your flights so far.
 - **Keys:** hold F to speed up, Space for the ramp, E twice to end the day, B on the ramp to go back. On a controller: hold X, A, B twice, and B on the ramp.
 - **After a flight:** a landing, or a crash, costs an hour. Then you stand at the set-up area again, on the same day.
 - **Leaving a flight** from the pause menu, or starting it over, undoes it: you are back on top at the time you launched.
@@ -218,7 +219,7 @@ Full day begins at 7 AM at the set-up area, not on the ramp.
 
 In the air the clock runs in real time. The game's own 2x to 10x speed moves the day along with it. Thermals, gusts and clouds live at their normal pace all day, on the ground too. Only the slow change through the day is sped up while you wait.
 
-Early in the morning you may launch, but the wind is from behind. The launch line then says so and tells you to wait, which it can't do today. The last launch is at sunset. A flight that is still up then may fly on to its landing, and that ends the day.
+Early in the morning you may launch, but the wind is from behind. The launch line then says so and tells you to wait. A launch works all the same, but you leave with less air over the wing and sink along the face. The last launch is at sunset. A flight that is still up then may fly on to its landing, and that ends the day.
 
 ## What stays the same
 
@@ -269,15 +270,15 @@ Step 1 changes nothing you can feel, and everything else hangs on it. From step 
 
 Read on dev at Build 512.
 
-- **On DEV only** until the last step: `SW.FEAT.fullDay` (src/util/util.js, set in index.html).
+- **On DEV only** until the last step: `SW.FEAT.fullDay` (src/sim/day.js, set in index.html). The Arcade has no part in any of it (docs/DESIGN-NOTES.md): never change a file it loads for this.
 - **The mode** is src/modes/full-day.js (its rules and what is saved) and src/ui/setup-area.js (the place, its buttons, and the clock's pace). `SW.day.on` says whether a Full day is under way. `npm run full-day` plays one through; tests/playtest/full-day.cjs takes its pictures.
 - **The light** is src/render/day-light.js: its curves `BY_HOUR` hold the colors as shares of midday's light, so 1 is today's look. `SW.dayLight.now` is that light while a Full day is on and null otherwise. When the day ends, `E.setAtmosphere` puts the world's own light back, to the last digit. Ultra and Max take it in core.js, `light()`: `uSunK` and `uSkyK` are sunlight and skylight against midday's, `uDusk` the warm band along the horizon. tests/playtest/day-light.cjs draws the same view at every hour.
 - **Two suns:** `E.SUN_DIR` moves with the clock. `E.PAINT_SUN` stays at midday, and everything painted once is painted with it: the ground's colors and the far country on Max, where step 5 takes over. The midday shadows that sunVis bakes into the ground stay there: the midday sun is so high that they cover 18 of 24,000 points round launch, and no tree.
 - **The clock** is src/sim/day.js, which turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
 - **Cloud base** is one fixed number (SW.CLOUD.base), copied when the page loads in lookout.js and site-air.js. It has to be read live.
 - **The heat of the ground** is worked out once from one sun, in site-air.js for thermals and in ridge-lift.js for the ridge. Each needs a value by the hour.
-- **Wind:** windAt in wind.js takes the share of the pick, the night wind near the slope and the landing field's share. Rough thermal edges need their own setting, since roughness is zero today when the wind pick is None.
-- **Shadows:** src/world/hill-shadows.js works out the map from the game's three height grids, and src/render/hill-shade.js has every lit material read it, through the pieces that three.js builds its shaders from. A shader that reads the sun's lamp itself has to multiply it by `swHill()`. What is not lit at all (the grass on High) asks `SW.hillShade.at(x, y, z)`. The sun reaches the landing field at about 8:10 AM and leaves it at about 7:20 PM; it comes over the brow onto the face between 8:20 and 8:55. On Max, country-land.js and country-photo.js paint the far country's own light and shade, which step 5 has to move.
+- **Wind** (built): src/sim/day-wind.js. `windAt(y)` in wind.js gives the pick's share of the hour at a height, `windHere(P)` adds the night wind, which lies on slopes only: ask that one for a place. The landing field's own share is the curve `valley` in day.js, its roughness `field`, everybody else's `gusts`. Where you stand on the ramp goes by the wind of the hour (`stepUp`). `npm run day-wind` measures it. Rough thermal edges need their own setting, since roughness is zero today when the wind pick is None.
+- **Shadows:** src/world/hill-shadows.js works out the map from the game's three height grids, and src/render/hill-shade.js has every lit material read it, through the pieces that three.js builds its shaders from. A shader that reads the sun's lamp itself has to multiply it by `swHill()`. What is not lit at all (the grass on High, coloured by `lightGrass` in day-light.js) asks `SW.hillShade.at(x, y, z)`. The sun reaches the landing field at about 8:10 AM and leaves it at about 7:20 PM; it comes over the brow onto the face between 8:20 and 8:55. On Max, country-land.js and country-photo.js paint the far country's own light and shade, which step 5 has to move.
 - **Low sun on the land:** the lamp gets stronger as the sun sinks (`CATCH` in day-light.js), because real grass and woods stand up into the light while the game's ground is flat, and the ground loses its shine (`SHINE` in hill-shade.js), which toward a low sun looked like wet sand.
 - **Low sun and shadows:** cloud shadows and the Max paint divide by the sun's height, so both need a floor near sunrise and sunset. The cloud shadows have one since step 3, and they fade between 30 and 6 degrees.
 

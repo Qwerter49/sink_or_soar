@@ -21,7 +21,7 @@
 
    To change: how much and how fast the leaves move: swSway. How much lift counts as full movement: FULL. How fine and how far the map is:
    CELL, CELLS. What it may cost: LOOKS (one look at the air takes about 0.02 ms). tests/tree-air.cjs checks that map and air agree.
-   Uses: render/ultra/core.js, world/engine-world.js (liftAt, groundAt), sim/wind.js, sim/launch.js (launchWindIn), util/util.js, THREE.
+   Uses: render/ultra/core.js, world/engine-world.js (liftAt, groundAt), sim/day.js, sim/day-wind.js, sim/wind.js, sim/launch.js (launchWindIn), util/util.js, THREE.
    Used by: render/ultra/forest.js, max-trees.js, max-grass.js, tests/tree-air.cjs, tests/playtest/leaves.cjs.
 */
 (function () {
@@ -173,14 +173,15 @@
       len = Math.hypot(start.dx, start.dz);
     head.x = len ? start.dx / len : S.heading.x;
     head.z = len ? start.dz / len : S.heading.z;
-    wind.mean(S.launchG + 3, steady);
+    SW.day.on ? SW.dayWind.atLaunch(steady) : wind.mean(S.launchG + 3, steady);
     const speed = steady.speed;
     if (speed > 0.05) {
       way.x = -steady.x / speed;
       way.z = -steady.z / speed;
     }
     const newest = Math.floor((wind.t + SPAN - PAST) / STEP),
-      now = `${wind.level} ${wind.dayOff} ${LW.ph[0]}`;
+      // (a Full day: the wind changes with the hour, so all of it is worked out again every 3 minutes of the day)
+      now = `${wind.level} ${wind.dayOff} ${LW.ph[0]} ${SW.day.on ? Math.round(SW.day.hour * 20) : ''}`;
     if (now !== madeFor || newest - made > SPOTS || newest < made) made = newest - SPOTS;
     madeFor = now;
     if (made < newest) U.tRun.value.needsUpdate = true;

@@ -116,10 +116,6 @@
       const cam = E.camera.position;
       const show = SW.gfx && SW.gfx.quality === 'high' && !(SW.ultra && SW.ultra.on) && cam.y - E.groundAt(cam.x, cam.z) < SHOW_AGL;
       mesh.visible = !!show;
-      // A Full day: as bright as the ground it stands on, in the sun or in a hill's shadow. (The Arcade has no such day.)
-      const day = SW.dayLight && SW.dayLight.now;
-      if (day) mat.color.copy(day.shade).lerp(day.ground, SW.hillShade.at(cam.x, E.groundAt(cam.x, cam.z), cam.z));
-      else mat.color.setRGB(1, 1, 1);
       if (show && Math.hypot(cam.x - cx, cam.z - cz) > 14) rebuild(cam.x, cam.z);
     });
   });

@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 530 (SOS-201): the wind of a Full day, step 6 of ten (docs/FULL-DAY.md). Midday flights fly exactly as before.
+  - The wind pick is now the average at launch from 2 to 4 PM; every other hour has a share of it. It builds from 10 AM, eases after 5 and is light and smooth by sunset.
+  - Early in the morning a wind of 3 to 4 mph runs down the mountain and comes from behind at launch, on every pick. The launch line says so and tells you to wait; by 9:30 it is gone. Launch anyway and you leave with less air over the wing and sink along the face.
+  - The landing field is calm until late morning. From 2 to 4 PM it gets 60% of the wind at launch, twice as much as at midday, and is half as rough again.
+  - Streamers, wind socks, leaves, grass, the wind arrow and the wind sound follow it all. The line at the set-up area says what the air does.
+  - Not yet: the fog, the thermals and the clouds stay as at midday.
+  - The Arcade has no part in any of this. The two of its files that Builds 518 to 526 had touched are as on `main` again.
+  - New tests: `npm run day-wind`, and `npm run arcade`, which compares the Arcade with `main`.
 - DEV Build 529: free flight has the highlight reel too (HIGHLIGHTS and SAVE REEL on the result screen), at both sites.
   - It opens with the launch and ends on the landing or the crash. In between: loops, rolls and wingovers, and the best climb, the closest pass by the terrain and the highest point.
   - Not in cross-country or a race.

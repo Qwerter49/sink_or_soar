@@ -45,13 +45,14 @@ function nearGround(dt) {
   }
   const was = S.gradK == null ? tgt : S.gradK;
   S.gradK = was + (tgt - was) * Math.min(1, dt / 0.25); // (eased, so the edge of a landing area is no step)
-  windAt(S.pos.y, wind);
+  windHere(S.pos, wind);
   S.v = Math.max(5, S.v - (wind.x * S.vdir.x + wind.z * S.vdir.z) * (S.gradK - was) * GRAD_GAIN);
 }
 /* After the pitch rate is chosen: round out onto the level run. Sets S.roK (0..1, how much the cushion is holding). Returns pr. */
 function roundOut(pr, gam, fl, woOn) {
   S.roK = 0;
-  if (state !== 'flying' || S.airT < NG_FROM || S.hw > 30 || S.stalled || S.loopOn || woOn || fl > 0 || _u.y < 0.7 || !landArea()) return pr;
+  if (state !== 'flying' || S.airT < NG_FROM || S.hw > 30 || S.stalled || S.loopOn || woOn || fl > 0 || _u.y < 0.7 || !landArea())
+    return pr;
   const feet = S.hw - WING_H,
     k = U.smooth(V_STALL * 1.1, V_STALL * 1.35, S.v) * (1 - pullDive(input.pitch)) * U.smooth(NG_FROM, NG_FROM + NG_EASE, S.airT);
   if (k <= 0) return pr;

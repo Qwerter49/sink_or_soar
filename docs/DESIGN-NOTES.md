@@ -1,5 +1,7 @@
 # Design notes archive
 
+**Standing rule, the Arcade stays as it is** (the owner, 2026-12-26: "None of this massive time change should touch arcade at all. Basically none of our changes should"). It shares some of the simulator's files (listed in `arcade/index.html`): before you edit one of those, find a way that leaves it alone, and if there is none, make sure the Arcade gets exactly what it had. `npm run arcade` checks it against `main`. Change the Arcade itself only when the owner asks for it.
+
 What this is: the dated notes that used to sit in code comments, saying who asked for a change and when (mostly the owner's feedback from play-testing, December 2026). They were taken out of the comments so the code reads as it is now (see docs/CODE-STANDARD.md). Files and code named here may have moved or gone since (Build 484 removed the Milk Run: milk-run.js, milk-map.js). Nothing here is needed to run or change the game; it records why some numbers are what they are. File and line numbers are as they were when the notes were moved and drift as the code changes. Newer history is in CHANGELOG.md and git.
 
 - `arcade/src/ui/scoreboard-ui.js:176`: (the owner, 2026-12-22: no landscape lock; the screen follows however the phone is held)

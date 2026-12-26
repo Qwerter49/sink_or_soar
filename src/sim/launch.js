@@ -1,7 +1,7 @@
 /* Launch: the 'ready' state (stand at the start until a tap starts the run), the launch wind cycles, nose and wing control on the run,
    blown launches, and going prone after take-off (a second tap).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: sim/flight-state.js, sim/flight.js, sim/landing.js, sim/wind.js, app/shared.js, app/run-state.js, world/worlds/lookout.js, util/util.js, config/gliders.js,
+   Uses: sim/day.js, sim/day-wind.js, sim/flight-state.js, sim/flight.js, sim/landing.js, sim/wind.js, app/shared.js, app/run-state.js, world/worlds/lookout.js, util/util.js, config/gliders.js,
      input/input-state.js, audio/audio.js, input/devices.js, dev/dev-tools.js, render/glider-model.js, ui/settings.js,
      THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js, input/devices.js, app/run-state.js, sim/flight.js, sim/landing.js, render/streamer.js, ui/scoreboard-ui.js,
@@ -38,15 +38,30 @@ function launchWindIn(ahead, out) {
     t = wind.t + ahead,
     ph = LW.ph;
   windAt(S.launchG + 3, _lw, false, ahead);
-  const cyc = 0.6 * Math.sin(t * 0.41 + ph[0]) + 0.4 * Math.sin(t * 0.67 + ph[1]);
+  const swell = SW.dayWind.swell(), // (1, but for the calm hours of a Full day)
+    cyc = 0.6 * Math.sin(t * 0.41 + ph[0]) + 0.4 * Math.sin(t * 0.67 + ph[1]);
   const gust = Math.pow(Math.max(0, Math.sin(t * 0.29 + ph[2])), 10); // about 2.5 s long, every 22 s
-  out.speed = Math.max(0, _lw.speed * (1 + L.amp * cyc + L.gust * gust));
+  out.speed = Math.max(0, _lw.speed * (1 + swell * L.amp * cyc + swell * L.gust * gust));
   // on a cross day the thermal cycles still come straight up the slope every so often (~5-10 s in every ~40 s, straighter than a normal day's): wait for one to launch
   const straight = wind.dayOff ? U.smooth(0.35, 0.8, Math.sin(t * 0.155 + ph[2] * 1.7)) : 0;
   out.from =
     lerp(_lw.from, 0.5 * (_lw.from - wind.dayOff), straight) +
-    L.cross * (1 - 0.6 * straight) * (0.65 * Math.sin(t * 0.19 + ph[3]) + 0.35 * Math.sin(t * 0.53 + ph[1]));
+    swell * L.cross * (1 - 0.6 * straight) * (0.65 * Math.sin(t * 0.19 + ph[3]) + 0.35 * Math.sin(t * 0.53 + ph[1]));
+  if (SW.day.now.night > 0) nightAtLaunch(out, t);
   return out;
+}
+// The morning of a Full day: the night wind runs down the mountain and comes from behind. clock: on the wind's clock.
+const _ln = {};
+function nightAtLaunch(out, clock) {
+  const { x, z, dx, dz } = E.world.start,
+    a = out.from * DEG,
+    back = -out.speed / Math.hypot(dx, dz); // (the way the air moves is away from where it comes from)
+  _ln.x = (Math.cos(a) * dx - Math.sin(a) * dz) * back;
+  _ln.z = (Math.cos(a) * dz + Math.sin(a) * dx) * back;
+  _ln.from = out.from;
+  SW.dayWind.addNight(_ln, x, S.launchG + 3, z, clock);
+  out.speed = _ln.speed;
+  out.from = _ln.from;
 }
 function updateLaunchWind(dt) {
   const { speed: spd, from } = launchWindIn(0, _lwNow),
@@ -65,9 +80,13 @@ function updateLaunchWind(dt) {
 }
 /* How the launch wind looks to the pilot right now: [text, good?] */
 function launchWindGrade() {
-  if (wind.level === 0 || LW.speed < 0.4) return ['CALM', true];
+  if (LW.speed < 0.4) return ['CALM', true];
   const f = Math.abs(((LW.from + 540) % 360) - 180) > 90 ? 180 : Math.abs(LW.from),
     side = LW.from > 0 ? 'RIGHT' : 'LEFT';
+  if (SW.day.on) {
+    if (LW.head < -0.4) return ['FROM BEHIND \u00b7 WAIT', false]; // (the night wind; it is gone by 9:30)
+    if (f >= 25 && LW.speed < 1.5) return [`LIGHT CROSS FROM THE ${side}`, true];
+  }
   if (f >= 60) return [`STRONG CROSS FROM THE ${side}`, false];
   if (LW.speed > 9) return ['GUSTING · WAIT', false];
   if (f >= 25 && LW.speed > 3) return [`CROSS FROM THE ${side}`, false];
@@ -78,7 +97,7 @@ function launchWindGrade() {
      keeps it level. Too little and the nose pops up; too much just holds it low (it never noses in). A crosswind lifts a wing; lean against it.
      S.lA = nose angle above the launch attitude (deg), S.lB = bank (deg, + = right wing down). Returns false if the launch is blown. */
 // How strong the launch wind is for the launch technique (0 calm .. 1 strong): the day's wind level, or a gust.
-const launchWK = () => Math.max([0, 0.1, 0.4, 0.8, 1][wind.level] || 0, U.smooth(3, 7, LW.speed));
+const launchWK = () => Math.max(([0, 0.1, 0.4, 0.8, 1][wind.level] || 0) * SW.day.now.wind, U.smooth(3, 7, LW.speed));
 const NOSE_POP = 15,
   NOSE_IN = -12,
   WING_UP = 15;
@@ -98,7 +117,7 @@ function launchControl(dt, vRun) {
     va = Math.max(0, vRun + LW.head),
     q = Math.min((va / 17) ** 2, 2.2),
     t = wind.t;
-  const chop = L.chop * (0.6 * Math.sin(t * 3.1 + LW.ph[0]) + 0.4 * Math.sin(t * 5.3 + LW.ph[2]));
+  const chop = SW.day.now.gusts * L.chop * (0.6 * Math.sin(t * 3.1 + LW.ph[0]) + 0.4 * Math.sin(t * 5.3 + LW.ph[2]));
   const hk = hiWindK();
   const gusting = 40 * hk * U.smooth(7.5, 11, LW.speed),
     side = Math.abs(LW.from) < 90 ? Math.sign(LW.from) * U.smooth(22, 45, Math.abs(LW.from)) * Math.min(1, LW.speed / 5) : 0;

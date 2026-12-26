@@ -15,7 +15,7 @@
    To change it: the place is `setup` in the world's file (world/worlds/lookout.js), how fast the day goes PACE in sim/day.js, the looks
    "The set-up area" in styles.css, the buttons in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: sim/day.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
+   Uses: sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
      render/glider-model.js, ui/menus.js, ui/hud.js, THREE (three.js r128, loaded from index.html).
    Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js. */
 'use strict';
@@ -98,6 +98,7 @@ const setupArea = (() => {
   }
   const toRamp = () =>
     fadeTo(() => {
+      SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
       state = 'ready';
     });
@@ -181,6 +182,15 @@ const setupArea = (() => {
 
   /* ---------- Texts and buttons ---------- */
   const partOfDay = h => (h < 9 ? 'Early morning' : h < 12 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : 'Evening');
+  // The steady wind at launch in a few words: "3 mph from behind, wait", "8 mph up the hill, gusty".
+  const air = {};
+  function airWords() {
+    const { speed, from } = SW.dayWind.atLaunch(air),
+      off = Math.abs(from);
+    if (speed < 0.4) return 'calm';
+    const way = off > 90 ? 'from behind, wait' : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
+    return `${spdF(speed)} ${spdU()} ${way}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
+  }
   // What to press, for the way you play: [SPEED UP, TO THE RAMP, END THE DAY]
   const hints = () => (pad.on ? ['HOLD X', 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
   const write = (el, text) => {
@@ -197,10 +207,7 @@ const setupArea = (() => {
       n = SW.fullDay.info().flights.length,
       [rush, ramp, end] = hints();
     write($('setupTime'), SW.day.text(h));
-    write(
-      $('setupLine'),
-      `${partOfDay(h)} \u00b7 ${wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air'}${n ? ` \u00b7 ${flightsWord(n)} so far` : ''}`
-    );
+    write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${n ? ` \u00b7 ${flightsWord(n)} so far` : ''}`);
     $('setupSun').style.left = `${((h - SW.day.SUNRISE) / (SW.day.SUNSET - SW.day.SUNRISE)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, ramp);

@@ -22,6 +22,10 @@ jobs:
         run: node tests/dev-switches.cjs
       - name: The day's clock (the full summer day's numbers match the plan, every other flight stays at midday)
         run: node tests/day.cjs
+      - name: The wind of a Full day by the hour, and midday's as it was
+        run: node tests/day-wind.cjs
+      - name: The Arcade is the same as on main (work on the simulator must not change it)
+        run: node tests/arcade.cjs
       - name: Full day (one day played through on a phone's page, from the set-up area to the sunset; Midday stays as it was)
         run: node tests/full-day.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)

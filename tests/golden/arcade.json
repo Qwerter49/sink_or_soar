@@ -1,0 +1,852 @@
+{
+ "buttons": [
+  "BACK",
+  "Birg",
+  "Birg2,680 m · summer  ○○○",
+  "CAM",
+  "Carbon9 medals",
+  "Cross-country",
+  "Cross-countryturnpoints",
+  "END FLIGHT",
+  "Ember",
+  "Falcon 4 170Wills Wing · 5.5 AR",
+  "Free flight",
+  "Free flightthermals, no gates",
+  "Glacier",
+  "Gold15 medals",
+  "High24 km/h at launch",
+  "Highbest look",
+  "II",
+  "LAUNCH",
+  "LAUNCH AGAIN",
+  "Lowsmoother on phones",
+  "MENU",
+  "MENU",
+  "Medium16 km/h at launch",
+  "Mystery Park",
+  "Mystery Parkred-rock canyon  ○○○",
+  "Nonecalm air",
+  "RECALIBRATE",
+  "RESTART",
+  "RESUME",
+  "Race",
+  "Racegates and clock",
+  "SCOREBOARD",
+  "SCOREBOARD",
+  "Sport 3 155Wills Wing · 6.4 AR",
+  "Streif",
+  "StreifKitzbühel · winter  ○○○",
+  "Stunt Wingoriginal · loops and rolls",
+  "Sunset4 medals",
+  "TILT",
+  "TILT",
+  "TOUCH",
+  "TOUCH",
+  "Volt",
+  "Weak8 km/h at launch"
+ ],
+ "worlds": {
+  "birg, low": {
+   "flight": [
+    [
+     -0.00311200753,
+     2669.79792,
+     -39.7869561,
+     5
+    ],
+    [
+     0.37788891,
+     2654.79702,
+     -41.7758148,
+     13.891079
+    ],
+    [
+     17.4108913,
+     2633.77932,
+     -57.8184311,
+     23.0039706
+    ],
+    [
+     65.526518,
+     2622.87114,
+     -59.1604497,
+     25.8820202
+    ],
+    [
+     95.9349351,
+     2616.73192,
+     -86.2979599,
+     26.1800247
+    ],
+    [
+     68.874465,
+     2615.24754,
+     -118.61954,
+     25.0535402
+    ],
+    [
+     44.5644555,
+     2615.4852,
+     -151.40769,
+     23.4695022
+    ],
+    [
+     74.7801502,
+     2613.76365,
+     -173.789197,
+     22.6124483
+    ],
+    [
+     118.874601,
+     2607.94738,
+     -176.299994,
+     23.7872702
+    ],
+    [
+     134.665192,
+     2596.88809,
+     -212.110329,
+     26.3265632
+    ]
+   ],
+   "look": {
+    "things": {
+     "Mesh MeshBasicMaterial ffffff true": 60,
+     "Mesh MeshLambertMaterial ffffff true": 306,
+     "Mesh MeshLambertMaterial 020304 true": 24,
+     "LineSegments LineBasicMaterial 3a414c true": 6,
+     "Mesh MeshLambertMaterial 02050f true": 1,
+     "Mesh MeshLambertMaterial 025dab true": 1,
+     "Mesh MeshLambertMaterial e4ebf1 true": 1,
+     "Mesh MeshLambertMaterial 040506 true": 24,
+     "Mesh MeshLambertMaterial 050204 true": 1,
+     "Mesh MeshLambertMaterial ff1a03 true": 1,
+     "Mesh MeshLambertMaterial ff061f true": 1,
+     "Sprite SpriteMaterial ffffff true": 522,
+     "Mesh MeshLambertMaterial 010101 true": 1,
+     "Mesh MeshLambertMaterial a4e80b true": 1,
+     "Mesh MeshLambertMaterial 040508 true": 1,
+     "Mesh MeshLambertMaterial 0b0116 true": 1,
+     "Mesh MeshLambertMaterial ff4003 true": 1,
+     "Mesh MeshLambertMaterial ffa221 true": 1,
+     "Mesh MeshLambertMaterial 010102 true": 2,
+     "Mesh MeshLambertMaterial c10402 true": 1,
+     "Mesh MeshLambertMaterial 0a0500 true": 1,
+     "Mesh MeshLambertMaterial ffbe40 true": 1,
+     "Mesh MeshLambertMaterial a75902 true": 1,
+     "Mesh MeshBasicMaterial cfeaff true": 12,
+     "LineSegments LineBasicMaterial cfeaff true": 1,
+     "LineSegments LineBasicMaterial ffffff true": 1,
+     "Mesh MeshLambertMaterial 7b756a true": 4,
+     "Mesh MeshLambertMaterial 34312c true": 1,
+     "Mesh MeshLambertMaterial 282d34 true": 4,
+     "Mesh MeshLambertMaterial 060608 true": 2,
+     "Mesh MeshLambertMaterial af0403 true": 6,
+     "Mesh MeshLambertMaterial 03060b true": 6,
+     "Mesh MeshLambertMaterial 110805 true": 1,
+     "Mesh MeshLambertMaterial dad1c1 true": 2,
+     "Mesh MeshLambertMaterial 0b0c0e true": 1,
+     "Points PointsMaterial ffffff true": 2,
+     "Mesh MeshBasicMaterial 2a2622 true": 104,
+     "Points PointsMaterial fff3d6 true": 1,
+     "Mesh MeshBasicMaterial ff7200 true": 5,
+     "Line LineBasicMaterial ff7200 true": 10,
+     "Mesh MeshBasicMaterial 0aa431 true": 1,
+     "Line LineBasicMaterial 0aa431 true": 2,
+     "Mesh MeshBasicMaterial ffffff false": 1
+    },
+    "lights": [
+     [
+      "HemisphereLight",
+      9221887,
+      1.1
+     ],
+     [
+      "DirectionalLight",
+      16768687,
+      3.2
+     ]
+    ],
+    "haze": [
+     7641283,
+     0,
+     0,
+     0.00006
+    ],
+    "shadows": [
+     1024,
+     true
+    ]
+   }
+  },
+  "birg, high": {
+   "flight": [
+    [
+     -0.00180303766,
+     2669.79792,
+     -39.8364163,
+     5
+    ],
+    [
+     -0.304252997,
+     2654.78767,
+     -47.7799421,
+     13.891079
+    ],
+    [
+     14.0242574,
+     2633.72664,
+     -68.48088,
+     23.0039706
+    ],
+    [
+     58.7559505,
+     2622.71773,
+     -72.9624589,
+     25.8820202
+    ],
+    [
+     87.6296384,
+     2616.56748,
+     -102.305797,
+     26.1800247
+    ],
+    [
+     60.411919,
+     2615.35445,
+     -134.706446,
+     25.0535402
+    ],
+    [
+     38.0096007,
+     2615.19755,
+     -165.477589,
+     23.4695022
+    ],
+    [
+     70.0931726,
+     2613.44004,
+     -184.39879,
+     22.6124483
+    ],
+    [
+     114.94746,
+     2607.62484,
+     -183.06626,
+     23.7872702
+    ],
+    [
+     131.626686,
+     2596.49746,
+     -215.375949,
+     26.3265632
+    ]
+   ],
+   "look": {
+    "things": {
+     "Mesh MeshBasicMaterial ffffff true": 61,
+     "Mesh MeshLambertMaterial ffffff true": 304,
+     "Mesh MeshLambertMaterial 020304 true": 24,
+     "LineSegments LineBasicMaterial 3a414c true": 6,
+     "Mesh MeshLambertMaterial 02050f true": 1,
+     "Mesh MeshLambertMaterial 025dab true": 1,
+     "Mesh MeshLambertMaterial e4ebf1 true": 1,
+     "Mesh MeshLambertMaterial 040506 true": 24,
+     "Mesh MeshLambertMaterial 050204 true": 1,
+     "Mesh MeshLambertMaterial ff1a03 true": 1,
+     "Mesh MeshLambertMaterial ff061f true": 1,
+     "Sprite SpriteMaterial ffffff true": 522,
+     "Mesh MeshLambertMaterial 010101 true": 1,
+     "Mesh MeshLambertMaterial a4e80b true": 1,
+     "Mesh MeshLambertMaterial 040508 true": 1,
+     "Mesh MeshLambertMaterial 0b0116 true": 1,
+     "Mesh MeshLambertMaterial ff4003 true": 1,
+     "Mesh MeshLambertMaterial ffa221 true": 1,
+     "Mesh MeshLambertMaterial 010102 true": 2,
+     "Mesh MeshLambertMaterial c10402 true": 1,
+     "Mesh MeshLambertMaterial 0a0500 true": 1,
+     "Mesh MeshLambertMaterial ffbe40 true": 1,
+     "Mesh MeshLambertMaterial a75902 true": 1,
+     "Mesh MeshBasicMaterial cfeaff true": 12,
+     "LineSegments LineBasicMaterial cfeaff true": 1,
+     "LineSegments LineBasicMaterial ffffff true": 1,
+     "Mesh MeshPhongMaterial ffffff true": 2,
+     "Mesh MeshLambertMaterial 7b756a true": 4,
+     "Mesh MeshLambertMaterial 34312c true": 1,
+     "Mesh MeshLambertMaterial 282d34 true": 4,
+     "Mesh MeshLambertMaterial 060608 true": 2,
+     "Mesh MeshLambertMaterial af0403 true": 6,
+     "Mesh MeshLambertMaterial 03060b true": 6,
+     "Mesh MeshLambertMaterial 110805 true": 1,
+     "Mesh MeshLambertMaterial dad1c1 true": 2,
+     "Mesh MeshLambertMaterial 0b0c0e true": 1,
+     "Points PointsMaterial ffffff true": 2,
+     "Mesh MeshBasicMaterial 2a2622 true": 104,
+     "Points PointsMaterial fff3d6 true": 1,
+     "Mesh MeshBasicMaterial ff7200 true": 5,
+     "Line LineBasicMaterial ff7200 true": 10,
+     "Mesh MeshBasicMaterial 0aa431 true": 1,
+     "Line LineBasicMaterial 0aa431 true": 2
+    },
+    "lights": [
+     [
+      "HemisphereLight",
+      9221887,
+      1.1
+     ],
+     [
+      "DirectionalLight",
+      16768687,
+      3.2
+     ]
+    ],
+    "haze": [
+     7641283,
+     0,
+     0,
+     0.00006
+    ],
+    "shadows": [
+     2048,
+     true
+    ]
+   }
+  },
+  "streif, low": {
+   "flight": [
+    [
+     -0.366146285,
+     1664.56452,
+     5.68200856,
+     5
+    ],
+    [
+     1.11669718,
+     1649.7915,
+     0.902710759,
+     13.891079
+    ],
+    [
+     17.3945068,
+     1629.03396,
+     -16.3360304,
+     23.0039706
+    ],
+    [
+     63.2629762,
+     1618.08602,
+     -18.8498549,
+     25.8820202
+    ],
+    [
+     90.5983584,
+     1612.22232,
+     -46.6707709,
+     26.1800247
+    ],
+    [
+     60.4588215,
+     1611.05569,
+     -76.0105742,
+     25.0535402
+    ],
+    [
+     35.8750699,
+     1610.88024,
+     -104.098274,
+     23.4695022
+    ],
+    [
+     65.5324074,
+     1609.59268,
+     -123.890413,
+     22.6124483
+    ],
+    [
+     109.48001,
+     1603.58349,
+     -123.973826,
+     23.7872702
+    ],
+    [
+     124.550212,
+     1592.67713,
+     -157.327169,
+     26.3265632
+    ]
+   ],
+   "look": {
+    "things": {
+     "Mesh MeshBasicMaterial ffffff true": 49,
+     "Mesh MeshLambertMaterial ffffff true": 324,
+     "Mesh MeshLambertMaterial 020304 true": 24,
+     "LineSegments LineBasicMaterial 3a414c true": 6,
+     "Mesh MeshLambertMaterial 02050f true": 1,
+     "Mesh MeshLambertMaterial 025dab true": 1,
+     "Mesh MeshLambertMaterial e4ebf1 true": 1,
+     "Mesh MeshLambertMaterial 040506 true": 24,
+     "Mesh MeshLambertMaterial 050204 true": 1,
+     "Mesh MeshLambertMaterial ff1a03 true": 1,
+     "Mesh MeshLambertMaterial ff061f true": 1,
+     "Sprite SpriteMaterial ffffff true": 460,
+     "Mesh MeshLambertMaterial 010101 true": 1,
+     "Mesh MeshLambertMaterial a4e80b true": 1,
+     "Mesh MeshLambertMaterial 040508 true": 1,
+     "Mesh MeshLambertMaterial 0b0116 true": 1,
+     "Mesh MeshLambertMaterial ff4003 true": 1,
+     "Mesh MeshLambertMaterial ffa221 true": 1,
+     "Mesh MeshLambertMaterial 010102 true": 2,
+     "Mesh MeshLambertMaterial c10402 true": 1,
+     "Mesh MeshLambertMaterial 0a0500 true": 1,
+     "Mesh MeshLambertMaterial ffbe40 true": 1,
+     "Mesh MeshLambertMaterial a75902 true": 1,
+     "Mesh MeshBasicMaterial cfeaff true": 12,
+     "LineSegments LineBasicMaterial cfeaff true": 1,
+     "LineSegments LineBasicMaterial ffffff true": 1,
+     "Mesh MeshLambertMaterial 241108 true": 3,
+     "Mesh MeshLambertMaterial dae4ef true": 1,
+     "Mesh MeshLambertMaterial 050609 true": 38,
+     "Mesh MeshLambertMaterial 282d34 true": 50,
+     "Mesh MeshLambertMaterial 060608 true": 2,
+     "Mesh MeshLambertMaterial 900503 true": 108,
+     "Mesh MeshLambertMaterial 03060b true": 108,
+     "Mesh MeshLambertMaterial cfdae8 true": 1,
+     "Mesh MeshLambertMaterial e0d5be true": 4,
+     "Mesh MeshLambertMaterial 0b0c0e true": 2,
+     "Mesh MeshBasicMaterial 2a2622 true": 104,
+     "Points PointsMaterial fff3d6 true": 1,
+     "Mesh MeshBasicMaterial ff7200 true": 5,
+     "Line LineBasicMaterial ff7200 true": 10,
+     "Mesh MeshBasicMaterial 0aa431 true": 1,
+     "Line LineBasicMaterial 0aa431 true": 2,
+     "Mesh MeshBasicMaterial ffffff false": 1
+    },
+    "lights": [
+     [
+      "HemisphereLight",
+      8431615,
+      1
+     ],
+     [
+      "DirectionalLight",
+      16761732,
+      3
+     ]
+    ],
+    "haze": [
+     9021393,
+     0,
+     0,
+     0.000045
+    ],
+    "shadows": [
+     1024,
+     true
+    ]
+   }
+  },
+  "streif, high": {
+   "flight": [
+    [
+     -0.381512851,
+     1664.56452,
+     5.6964699,
+     5
+    ],
+    [
+     -1.07308372,
+     1649.7915,
+     1.42314245,
+     13.891079
+    ],
+    [
+     13.8266542,
+     1629.036,
+     -17.8418295,
+     23.0039706
+    ],
+    [
+     60.7465706,
+     1618.04287,
+     -23.1340606,
+     25.8820202
+    ],
+    [
+     90.7534083,
+     1612.2881,
+     -54.0660918,
+     26.1800247
+    ],
+    [
+     63.9962282,
+     1610.91592,
+     -86.6092348,
+     25.0535402
+    ],
+    [
+     41.1033246,
+     1610.80806,
+     -118.331297,
+     23.4695022
+    ],
+    [
+     71.0662226,
+     1609.59909,
+     -141.874615,
+     22.6124483
+    ],
+    [
+     115.229495,
+     1603.45921,
+     -144.288616,
+     23.7872702
+    ],
+    [
+     130.323766,
+     1592.6205,
+     -179.76031,
+     26.3265632
+    ]
+   ],
+   "look": {
+    "things": {
+     "Mesh MeshBasicMaterial ffffff true": 50,
+     "Mesh MeshLambertMaterial ffffff true": 322,
+     "Mesh MeshLambertMaterial 020304 true": 24,
+     "LineSegments LineBasicMaterial 3a414c true": 6,
+     "Mesh MeshLambertMaterial 02050f true": 1,
+     "Mesh MeshLambertMaterial 025dab true": 1,
+     "Mesh MeshLambertMaterial e4ebf1 true": 1,
+     "Mesh MeshLambertMaterial 040506 true": 24,
+     "Mesh MeshLambertMaterial 050204 true": 1,
+     "Mesh MeshLambertMaterial ff1a03 true": 1,
+     "Mesh MeshLambertMaterial ff061f true": 1,
+     "Sprite SpriteMaterial ffffff true": 460,
+     "Mesh MeshLambertMaterial 010101 true": 1,
+     "Mesh MeshLambertMaterial a4e80b true": 1,
+     "Mesh MeshLambertMaterial 040508 true": 1,
+     "Mesh MeshLambertMaterial 0b0116 true": 1,
+     "Mesh MeshLambertMaterial ff4003 true": 1,
+     "Mesh MeshLambertMaterial ffa221 true": 1,
+     "Mesh MeshLambertMaterial 010102 true": 2,
+     "Mesh MeshLambertMaterial c10402 true": 1,
+     "Mesh MeshLambertMaterial 0a0500 true": 1,
+     "Mesh MeshLambertMaterial ffbe40 true": 1,
+     "Mesh MeshLambertMaterial a75902 true": 1,
+     "Mesh MeshBasicMaterial cfeaff true": 12,
+     "LineSegments LineBasicMaterial cfeaff true": 1,
+     "LineSegments LineBasicMaterial ffffff true": 1,
+     "Mesh MeshPhongMaterial ffffff true": 2,
+     "Mesh MeshLambertMaterial 241108 true": 3,
+     "Mesh MeshLambertMaterial dae4ef true": 1,
+     "Mesh MeshLambertMaterial 050609 true": 38,
+     "Mesh MeshLambertMaterial 282d34 true": 50,
+     "Mesh MeshLambertMaterial 060608 true": 2,
+     "Mesh MeshLambertMaterial 900503 true": 108,
+     "Mesh MeshLambertMaterial 03060b true": 108,
+     "Mesh MeshLambertMaterial cfdae8 true": 1,
+     "Mesh MeshLambertMaterial e0d5be true": 4,
+     "Mesh MeshLambertMaterial 0b0c0e true": 2,
+     "Mesh MeshBasicMaterial 2a2622 true": 104,
+     "Points PointsMaterial fff3d6 true": 1,
+     "Mesh MeshBasicMaterial ff7200 true": 5,
+     "Line LineBasicMaterial ff7200 true": 10,
+     "Mesh MeshBasicMaterial 0aa431 true": 1,
+     "Line LineBasicMaterial 0aa431 true": 2
+    },
+    "lights": [
+     [
+      "HemisphereLight",
+      8431615,
+      1
+     ],
+     [
+      "DirectionalLight",
+      16761732,
+      3
+     ]
+    ],
+    "haze": [
+     9021393,
+     0,
+     0,
+     0.000045
+    ],
+    "shadows": [
+     2048,
+     true
+    ]
+   }
+  },
+  "mystery, low": {
+   "flight": [
+    [
+     72.2302204,
+     1042.15012,
+     -26.2873366,
+     5
+    ],
+    [
+     73.8913621,
+     1030.19643,
+     -29.2135758,
+     13.891079
+    ],
+    [
+     90.3203084,
+     1012.46676,
+     -48.1721407,
+     23.0039706
+    ],
+    [
+     139.275486,
+     1006.53946,
+     -53.1663827,
+     25.8820202
+    ],
+    [
+     172.762949,
+     1008.60635,
+     -83.8971013,
+     26.1800247
+    ],
+    [
+     150.351539,
+     1014.26408,
+     -116.024421,
+     25.0535402
+    ],
+    [
+     129.242008,
+     1019.41049,
+     -149.178335,
+     23.4695022
+    ],
+    [
+     160.156655,
+     1022.21314,
+     -171.457266,
+     22.6124483
+    ],
+    [
+     206.169145,
+     1022.10236,
+     -170.713923,
+     23.7872702
+    ],
+    [
+     222.261694,
+     1018.02496,
+     -201.698239,
+     26.3265632
+    ]
+   ],
+   "look": {
+    "things": {
+     "Mesh MeshBasicMaterial ffffff true": 18,
+     "Mesh MeshLambertMaterial ffffff true": 402,
+     "Mesh MeshLambertMaterial 020304 true": 24,
+     "LineSegments LineBasicMaterial 3a414c true": 6,
+     "Mesh MeshLambertMaterial 02050f true": 1,
+     "Mesh MeshLambertMaterial 025dab true": 1,
+     "Mesh MeshLambertMaterial e4ebf1 true": 1,
+     "Mesh MeshLambertMaterial 040506 true": 24,
+     "Mesh MeshLambertMaterial 050204 true": 1,
+     "Mesh MeshLambertMaterial ff1a03 true": 1,
+     "Mesh MeshLambertMaterial ff061f true": 1,
+     "Sprite SpriteMaterial ffffff true": 393,
+     "Mesh MeshLambertMaterial 010101 true": 1,
+     "Mesh MeshLambertMaterial a4e80b true": 1,
+     "Mesh MeshLambertMaterial 040508 true": 1,
+     "Mesh MeshLambertMaterial 0b0116 true": 1,
+     "Mesh MeshLambertMaterial ff4003 true": 1,
+     "Mesh MeshLambertMaterial ffa221 true": 1,
+     "Mesh MeshLambertMaterial 010102 true": 2,
+     "Mesh MeshLambertMaterial c10402 true": 1,
+     "Mesh MeshLambertMaterial 0a0500 true": 1,
+     "Mesh MeshLambertMaterial ffbe40 true": 1,
+     "Mesh MeshLambertMaterial a75902 true": 1,
+     "Mesh MeshBasicMaterial cfeaff true": 12,
+     "LineSegments LineBasicMaterial cfeaff true": 1,
+     "LineSegments LineBasicMaterial ffffff true": 1,
+     "Points PointsMaterial f2fbff true": 4,
+     "Mesh MeshLambertMaterial 1da7a4 true": 4,
+     "Mesh MeshLambertMaterial 28520a true": 3,
+     "Mesh MeshLambertMaterial 172906 true": 15,
+     "Points PointsMaterial e8fbff true": 3,
+     "Mesh MeshLambertMaterial 944017 true": 4,
+     "Mesh MeshLambertMaterial 311508 true": 6,
+     "Mesh MeshPhongMaterial 07726e true": 1,
+     "Mesh MeshBasicMaterial 46edff true": 42,
+     "Sprite SpriteMaterial 36cdff true": 42,
+     "Mesh MeshBasicMaterial ff8e0a true": 6,
+     "Sprite SpriteMaterial ffa624 true": 6,
+     "Mesh MeshBasicMaterial 2a2622 true": 92,
+     "Points PointsMaterial fff3d6 true": 1,
+     "Mesh MeshBasicMaterial ff7200 true": 5,
+     "Line LineBasicMaterial ff7200 true": 10,
+     "Mesh MeshBasicMaterial 0aa431 true": 1,
+     "Line LineBasicMaterial 0aa431 true": 2,
+     "Mesh MeshBasicMaterial ffffff false": 1
+    },
+    "lights": [
+     [
+      "HemisphereLight",
+      11374847,
+      1
+     ],
+     [
+      "DirectionalLight",
+      16756067,
+      3.1
+     ]
+    ],
+    "haze": [
+     13209953,
+     0,
+     0,
+     0.00007
+    ],
+    "shadows": [
+     1024,
+     true
+    ]
+   }
+  },
+  "mystery, high": {
+   "flight": [
+    [
+     72.210091,
+     1042.15012,
+     -26.3143085,
+     5
+    ],
+    [
+     72.3126891,
+     1030.1449,
+     -31.7475218,
+     13.891079
+    ],
+    [
+     88.6007095,
+     1012.30492,
+     -50.8914262,
+     23.0039706
+    ],
+    [
+     137.31291,
+     1006.3945,
+     -54.7367408,
+     25.8820202
+    ],
+    [
+     170.486497,
+     1008.15925,
+     -83.2153476,
+     26.1800247
+    ],
+    [
+     147.561841,
+     1013.76155,
+     -113.851901,
+     25.0535402
+    ],
+    [
+     126.333322,
+     1018.86415,
+     -145.323965,
+     23.4695022
+    ],
+    [
+     159.237957,
+     1021.49102,
+     -163.70658,
+     22.6124483
+    ],
+    [
+     208.080133,
+     1022.06454,
+     -159.618843,
+     23.7872702
+    ],
+    [
+     228.735736,
+     1018.57797,
+     -186.249046,
+     26.3265632
+    ]
+   ],
+   "look": {
+    "things": {
+     "Mesh MeshBasicMaterial ffffff true": 19,
+     "Mesh MeshLambertMaterial ffffff true": 360,
+     "Mesh MeshLambertMaterial 020304 true": 24,
+     "LineSegments LineBasicMaterial 3a414c true": 6,
+     "Mesh MeshLambertMaterial 02050f true": 1,
+     "Mesh MeshLambertMaterial 025dab true": 1,
+     "Mesh MeshLambertMaterial e4ebf1 true": 1,
+     "Mesh MeshLambertMaterial 040506 true": 24,
+     "Mesh MeshLambertMaterial 050204 true": 1,
+     "Mesh MeshLambertMaterial ff1a03 true": 1,
+     "Mesh MeshLambertMaterial ff061f true": 1,
+     "Sprite SpriteMaterial ffffff true": 393,
+     "Mesh MeshLambertMaterial 010101 true": 1,
+     "Mesh MeshLambertMaterial a4e80b true": 1,
+     "Mesh MeshLambertMaterial 040508 true": 1,
+     "Mesh MeshLambertMaterial 0b0116 true": 1,
+     "Mesh MeshLambertMaterial ff4003 true": 1,
+     "Mesh MeshLambertMaterial ffa221 true": 1,
+     "Mesh MeshLambertMaterial 010102 true": 2,
+     "Mesh MeshLambertMaterial c10402 true": 1,
+     "Mesh MeshLambertMaterial 0a0500 true": 1,
+     "Mesh MeshLambertMaterial ffbe40 true": 1,
+     "Mesh MeshLambertMaterial a75902 true": 1,
+     "Mesh MeshBasicMaterial cfeaff true": 12,
+     "LineSegments LineBasicMaterial cfeaff true": 1,
+     "LineSegments LineBasicMaterial ffffff true": 1,
+     "Mesh MeshPhongMaterial ffffff true": 42,
+     "Points PointsMaterial f2fbff true": 4,
+     "Mesh MeshLambertMaterial 1da7a4 true": 4,
+     "Mesh MeshLambertMaterial 28520a true": 3,
+     "Mesh MeshLambertMaterial 172906 true": 15,
+     "Points PointsMaterial e8fbff true": 3,
+     "Mesh MeshLambertMaterial 944017 true": 4,
+     "Mesh MeshLambertMaterial 311508 true": 6,
+     "Mesh MeshPhongMaterial 07726e true": 1,
+     "Mesh MeshBasicMaterial 46edff true": 42,
+     "Sprite SpriteMaterial 36cdff true": 42,
+     "Mesh MeshBasicMaterial ff8e0a true": 6,
+     "Sprite SpriteMaterial ffa624 true": 6,
+     "Mesh MeshBasicMaterial 2a2622 true": 92,
+     "Points PointsMaterial fff3d6 true": 1,
+     "Mesh MeshBasicMaterial ff7200 true": 5,
+     "Line LineBasicMaterial ff7200 true": 10,
+     "Mesh MeshBasicMaterial 0aa431 true": 1,
+     "Line LineBasicMaterial 0aa431 true": 2
+    },
+    "lights": [
+     [
+      "HemisphereLight",
+      11374847,
+      1
+     ],
+     [
+      "DirectionalLight",
+      16756067,
+      3.1
+     ]
+    ],
+    "haze": [
+     13209953,
+     0,
+     0,
+     0.00007
+    ],
+    "shadows": [
+     2048,
+     true
+    ]
+   }
+  }
+ }
+}

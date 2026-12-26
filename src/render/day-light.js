@@ -17,9 +17,9 @@
    stay those of midday (E.PAINT_SUN) until the next step of the plan.
 
    To change the colours: the curves in BY_HOUR. To see them: tests/playtest/day-light.cjs draws a flight's view at every hour you give it.
-   Uses: util/util.js, sim/day.js, world/engine-world.js, render/hill-shade.js, render/cloud-puffs.js and world/grass.js (they read E.air and SW.dayLight),
+   Uses: util/util.js, sim/day.js, world/engine-world.js, render/hill-shade.js, render/cloud-puffs.js (it reads E.air),
      THREE (three.js r128, loaded from index.html).
-   Used by: app/main-loop.js (frame), ui/hud.js, world/grass.js, render/ultra/core.js, sunlight.js, farshade.js. */
+   Used by: app/main-loop.js (frame), ui/hud.js, render/ultra/core.js, sunlight.js, farshade.js. */
 (function () {
   'use strict';
   const E = SW.engine,
@@ -234,6 +234,22 @@
     disc.material.color.copy(hue).lerp(WHITE, 0.55 + 0.4 * light.sun.g); // (far brighter than a screen can show: pale even when its light is orange)
     disc.position.copy(E.camera.position).addScaledVector(E.SUN_DIR, DISC.far);
     glow.position.copy(disc.position);
+    lightGrass();
+  }
+  /* The tufts of grass on High (src/world/grass.js) are not lit: they are as bright as the ground they stand on, in the sun or in a hill's shadow.
+     Their file is shared with the Arcade, which has no day, so they are found and coloured from here. */
+  let tufts = null, // their material, once found
+    lookedIn = null; // the world it was looked for in
+  function lightGrass() {
+    if (SW.gfx.quality !== 'high') return;
+    if (!tufts && lookedIn !== E.world)
+      E.scene.traverse(o => {
+        if (o.isInstancedMesh && o.material.isMeshBasicMaterial && o.material.alphaTest === 0.5) tufts = o.material;
+      });
+    lookedIn = E.world;
+    if (!tufts) return;
+    const { x, z } = E.camera.position;
+    tufts.color.copy(light.shade).lerp(light.ground, SW.hillShade.at(x, E.groundAt(x, z), z));
   }
   function restore() {
     if (!X.now) return;
@@ -241,6 +257,7 @@
     paintedAt = -1;
     SW.hillShade.off();
     if (disc) disc.visible = glow.visible = false;
+    if (tufts) tufts.color.setRGB(1, 1, 1);
     if (!E.world) return;
     E.setAtmosphere(E.world);
     if (SW.ultra) SW.ultra.light();

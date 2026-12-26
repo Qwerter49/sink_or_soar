@@ -2794,7 +2794,7 @@
       dx: 0,
       dz: -1,
       get back() {
-        const lv = SW.wind ? SW.wind.level : 2;
+        const lv = SW.dayWind.standFor(SW.wind ? SW.wind.level : 2);
         return [9, 7, 5, 3, 2][lv] == null ? 5 : [9, 7, 5, 3, 2][lv];
       },
       get z() {
@@ -2863,6 +2863,8 @@
           return false;
         }
       : null,
+    // The slope of the ground on the 100 m grid of the ridge lift, { gx, gz } in rise per metre: the night wind of a Full day runs down it (src/sim/day-wind.js)
+    slopeAt: (x, z) => RLk && RLk.sample(x, z),
     // Extra turbulence (added to 1 as a multiplier): the rotor low over the LZ, where the gusts can be stronger than the wind itself, else the
     // lee rotor behind every ridge and the wind shadow over the top behind a brow (ridge-lift.js).
     turbAt(P) {

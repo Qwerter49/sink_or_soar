@@ -9,13 +9,16 @@
 
    To change the weather, edit a curve in BY_HOUR: each is a list of [hour, value], with straight lines between them. Hours are on the clock on
    the wall, 13.5 = 1:30 PM. tests/day.cjs holds the values the plan promises and fails when a curve leaves them.
-   What reads it so far: the clock of a Full day (src/modes/full-day.js, src/ui/setup-area.js) and the DEV screen's TIME OF DAY slider. The
-   weather itself is hooked up step by step.
+   What reads it so far: the light and the shadows (render/day-light.js, hill-shade.js) and the wind (sim/day-wind.js). The rest of the weather is
+   hooked up step by step (docs/FULL-DAY.md).
    Uses: util/util.js.
-   Used by: modes/full-day.js, ui/setup-area.js, ui/hud.js, ui/scoreboard-ui.js, input/devices.js, app/run-state.js, dev/dev-screen.js. */
+   Used by: modes/full-day.js, sim/day-wind.js, sim/wind.js, sim/launch.js, render/day-light.js, render/hill-shade.js, world/ridge-lift.js,
+     world/worlds/site-air.js, ui/setup-area.js, ui/hud.js, ui/scoreboard-ui.js, input/devices.js, app/run-state.js, dev/dev-screen.js. */
 (function () {
   'use strict';
   const { linear } = SW.util;
+  // The Full day is still being built: it is there only on a page that says window.SW_FEATURES = { fullDay: true }. DEV does (docs/DEV-ONLY.md).
+  SW.FEAT.fullDay = !!SW.FEAT.fullDay;
   const RAD = Math.PI / 180;
 
   const SUNRISE = 7,
@@ -34,6 +37,7 @@
        fog       0..1, how full of fog the valley is
        base      ft above the landing field: cloud base, and the height thermals reach
        wind      share of the wind pick at launch (the pick is the average from 2 to 4 PM)
+       valley    share of the wind at launch that reaches the valley floor (at midday the site's own wind profile says that)
        night     0..1 of NIGHT_WIND, the wind that runs down the mountain and comes from behind at launch
        field     how rough the landing field is, x today's flights
        gusts     how gusty launch and the open air are, x today's flights
@@ -47,6 +51,7 @@
     fog: [[7.5, 1], [8, 0.9], [8.5, 0.7], [9, 0.45], [9.5, 0.2], [10, 0.08], [10.5, 0.02], [11, 0]], // prettier-ignore
     base: [[11, 2500], [11.5, 2900], [13, 4000], [14, 4750], [15, 5500], [16, 6250], [17, 6900], [18, 7000]], // prettier-ignore
     wind: [[8, 0], [8.5, 0.05], [9, 0.1], [9.5, 0.22], [10, 0.38], [10.5, 0.46], [11, 0.55], [11.5, 0.65], [12, 0.75], [12.5, 0.83], [13, 0.9], [13.5, 0.96], [14, 1], [16, 1], [16.5, 0.93], [17, 0.85], [17.5, 0.78], [18, 0.7], [18.5, 0.65], [19, 0.6], [19.5, 0.5], [20, 0.4]], // prettier-ignore
+    valley: [[10, 0], [11, 0.25], [12, 0.4], [13, 0.5], [14, 0.6], [16, 0.6], [17, 0.5], [18, 0.4], [19, 0.3], [20, 0.2]], // prettier-ignore
     night: [[7, 1], [7.5, 0.95], [8, 0.75], [8.5, 0.5], [9, 0.25], [9.5, 0.05], [10, 0]], // prettier-ignore
     field: ROUGH.map(([h, share]) => [h, share * FIELD_PEAK]),
     gusts: ROUGH,
@@ -88,6 +93,7 @@
     fog: 0,
     base: SW.CLOUD.base,
     wind: 1,
+    valley: 1, // (not read at midday)
     night: 0,
     field: 1,
     gusts: 1,

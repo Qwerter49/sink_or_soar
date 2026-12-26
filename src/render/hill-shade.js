@@ -18,7 +18,7 @@
 
    To change: EDGE (how soft the shadows' edges are), SKY (how dark they are), A_FRAME (ms of work a frame), FADE.
    Uses: world/hill-shadows.js, world/engine-world.js (E.siteParts: the height grids), sim/day.js, util/util.js, THREE (three.js r128, index.html).
-   Used by: render/day-light.js (frame, off), world/grass.js (at), render/ultra/ (swHill and swHillSky in the shaders). Tests: tests/full-day.cjs. */
+   Used by: render/day-light.js (frame, off, at), render/ultra/ (swHill and swHillSky in the shaders). Tests: tests/full-day.cjs. */
 (function () {
   'use strict';
   const EDGE = {

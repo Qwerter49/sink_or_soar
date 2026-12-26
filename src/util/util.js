@@ -11,7 +11,6 @@
   SW.STILL_MENU = !!window.SW_STILL_MENU;
   // thermalFallout (2026-12-22: "hold back the thermals throwing you out from turbulence. That needs to be tested"): off unless a page sets
   // window.SW_FEATURES = { thermalFallout: true } (DEV does). Off = no fall-out rough patch for you or the other pilots, as in Build 476.
-  // fullDay: the full summer day at Lookout (src/modes/full-day.js), off unless a page sets it too. DEV does, until its last step is built.
   // What the phone build leaves out, one switch each (window.SW_FEATURES, set by tools/build-phone.mjs, overrides): the desktop has all of them.
   SW.FEAT = Object.assign(
     {
@@ -24,8 +23,7 @@
       watch: true,
       highlights: true,
       realDetail: true,
-      thermalFallout: false, // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
-      fullDay: false // the full summer day at Lookout (SOS-201, docs/FULL-DAY.md): on DEV only while it is being built
+      thermalFallout: false // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
     },
     window.SW_FEATURES || {}
   ); // (watch on the phone too since 2026-12-15: +16% while watching)

@@ -146,7 +146,7 @@
         `sun ${Math.round(sun.el)}\u00b0 up, at ${Math.round(sun.az)}\u00b0`,
         `fog ${pct(D.fog)}`,
         `wind at launch ${pct(D.wind)} of the pick (${WLEVELS[wind.level].name}: ${spdF(launch * D.wind)} ${spdU()})${from}`,
-        `landing field roughness ${times(D.field)}`,
+        `landing field ${pct(D.valley)} of that, roughness ${times(D.field)}`,
         D.strength > 0 ? `cloud base ${fmtN(lenF(D.base - SW.day.LZ_ASL))} ${lenU()} over the landing field` : 'no thermals',
         D.strength > 0
           ? `thermals ${pct(D.strength)} strong, in ${pct(D.places)} of the places, ${pct(D.width)} wide, edges ${times(D.edges)}`

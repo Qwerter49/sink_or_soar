@@ -402,22 +402,6 @@ const PARTS = {
     check('no errors on the way', !P.errors.length, P.errors);
   },
 
-  /* ---------- The Arcade ----------
-     It has no Full day, but it shares a few files that the Full day changes (grass.js, cloud-shade.js, gfx.js): each of its worlds must still run. */
-  async arcade() {
-    const P = open({ root: require('path').join(__dirname, '..', 'arcade'), saved: { flights: 3 } });
-    for (const world of P.run('Object.keys(SW.worlds)')) {
-      let stopped = '';
-      try {
-        P.run(`SW.engine.loadWorld('${world}'); for (let i = 0; i < 30; i++) SW.engine.update(1 / 60)`);
-      } catch (e) {
-        stopped = e.message;
-      }
-      check(`the Arcade runs: ${world}`, !stopped, stopped);
-    }
-    check('no errors on the way', !P.errors.length, P.errors);
-  },
-
   /* ---------- A day kept from the last visit, and the sunset ---------- */
   async sunset() {
     const kept = { hour: 19.2, over: false, wind: { level: 1, cross: 9 }, flights: [{ at: 14, air: 1800, pts: 900, how: 'LANDED' }] },

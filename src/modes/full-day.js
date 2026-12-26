@@ -59,7 +59,7 @@
   }
 
   SW.fullDay = {
-    // It exists in free flight at Lookout, on DEV only while it is being built (SW.FEAT.fullDay, util/util.js)...
+    // It exists in free flight at Lookout, on DEV only while it is being built (SW.FEAT.fullDay, sim/day.js)...
     offered: () => SW.FEAT.fullDay && typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
     // ...and is flown when it is picked there. Midday is what you get if you change nothing.
     picked: () => SW.fullDay.offered() && store.get('dayKind') === 'full',
