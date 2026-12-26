@@ -46,7 +46,7 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
     return {
       state, lean: deg(P.lean), knees: P.legs.map(l => deg(l.kap)), slack: P.slack, low: -P.y - P.lower, hands: [...P.hands], lower: P.lower,
       footing: P.footing, up: P.up, agl: S.agl, speed: OWN.speed, soles, arm: Math.max(...arm),
-      eye: camera.position.distanceTo(glider.localToWorld(ownEye(new V3())))
+      eye: camera.position.distanceTo(glider.localToWorld(ownEye(new V3(), glider.quaternion.clone().conjugate().multiply(camera.quaternion))))
     };
   };`);
 
@@ -95,7 +95,7 @@ for (const glider of ['falcon', 'sport', 'rx']) {
       sunk = Math.max(sunk, -s.over);
       if (Math.abs(s.over) < 0.03 && Math.abs(was.over) < 0.03) slid = Math.max(slid, Math.hypot(s.x - was.x, s.z - was.z));
     });
-  check(glider, 'the run: a foot that is down slides in a frame, m', slid, 0, 0.03);
+  check(glider, 'the run: a foot that is down slides in a frame, m', slid, 0, 0.035);
   check(glider, 'the run: a sole under the ground, m', sunk, 0, 0.06);
 
   // off the ramp

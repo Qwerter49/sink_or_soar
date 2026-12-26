@@ -126,7 +126,6 @@ function updateCamera(dt) {
     return;
   }
   helmetQ.w = 2;
-  _hpQ.w = 2; // (re-seeded when helmet cam comes back on)
   const woLive = state === 'flying' && typeof WO !== 'undefined' && WO.on;
   woCamHold = woLive ? 2.5 : Math.max(0, woCamHold - dt);
   woCamK = lerp(woCamK, woCamHold > 0 ? 1 : 0, 1 - Math.exp(-dt * (woCamHold > 0 ? 1.2 : 0.8))); // eases in over ~2 s, out a bit slower
@@ -253,11 +252,10 @@ const _hlQ = new THREE.Quaternion(),
   _hlU = new V3(),
   _hlR = new V3();
 const helmetQ = new THREE.Quaternion(0, 0, 0, 2); // (w = 2: not set yet)
-const _hpQ = new THREE.Quaternion(0, 0, 0, 2); // the attitude the head's position hangs from (lags pitch and bank a little)
 // Helmet view settings: HELM_BASE is the built-in view, and a dev panel adds to it (SW.helmetTilt, saved): deg tilts it down toward the ground
-// (+ = down), fov widens it (deg), fwd and up move the eye (inches). Camera only: nothing in the flight reads it.
+// (+ = down), fov widens it (deg), fwd and up move the eye out of the pilot's head (inches). Camera only: nothing in the flight reads it.
 const HT_LIM = { deg: [-20, 30], fov: [-20, 20], fwd: [-12, 12], up: [-12, 12] };
-const HELM_BASE = { deg: 15, fov: 10, fwd: 1 }; // tilt down (deg), FOV added (deg), eye forward (inches)
+const HELM_BASE = { deg: 15, fov: 10 }; // tilt down (deg), FOV added (deg)
 const HT_KEY = { deg: 'helmetTilt2', fov: 'helmetFov2', fwd: 'helmetFwd2', up: 'helmetUp2' }; // where each is saved
 const helmetTilt = (SW.helmetTilt = {
   step(d, k = 'deg') {
@@ -277,28 +275,7 @@ function helmetView(dt) {
   const lnod = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(0.6, 2.5, S.airT) : 0;
   const yw = camLook.yawS,
     pt = camLook.pitS - 10 * DEG * lnod - (HELM_BASE.deg + helmetTilt.deg) * DEG;
-  // The head hangs with the pilot: it moves with the weight shift and the bar (helmetEyeLocal, glider-model.js), past the base tube when
-  // pulled in, and the glider moves around it. The neck turns the head a little sideways. Its position follows the wing's pitch and bank over
-  // ~0.3 s (heading at once: slerpKeepYaw) and its slide with the bar eases over ~0.45 s, so a pitch twitch does not swing the head through
-  // the air. Where it looks is the wing's own attitude, steadied by helmetQ below.
-  S.eyeP = dt > 0 && S.eyeP != null ? lerp(S.eyeP, input.pitch || 0, 1 - Math.exp(-dt * 2.2)) : input.pitch || 0;
-  if (_hpQ.w === 2 || dt <= 0 || state !== 'flying') _hpQ.copy(S.q);
-  else slerpKeepYaw(_hpQ, S.q, 1 - Math.exp(-dt * 3));
-  helmetEyeLocal(_hlR);
-  const hangQ = visFastK > 0.005 && state === 'flying' ? glider.quaternion : _hpQ; // (5x / 10x: the wing as drawn, smoothed)
-  _hp.copy(_hlR).applyQuaternion(hangQ).add(S.pos);
-  SW.ownBody.hold(_hp); // prone: never farther from the bar than the arms reach (render/own-body.js)
-  // Upright (launch, final, flare, landing) the eyes are the drawn pilot's own (ownEye, glider-model.js), wherever the run, the strap or the flare
-  // has put the head; blended in as the torso comes up. Never below the ground.
-  const upK = PILOT.up;
-  if (upK > 0.001) {
-    glider.updateMatrixWorld(true);
-    glider.localToWorld(ownEye(_hlR));
-    _hp.lerp(_hlR, upK);
-  }
-  _hp.add(_hlR.set(0, helmetTilt.up * 0.0254, -(HELM_BASE.fwd * (1 - upK) + helmetTilt.fwd) * 0.0254).applyQuaternion(glider.quaternion));
-  const gy = E.groundAt(_hp.x, _hp.z) + 0.5;
-  if (_hp.y < gy) _hp.y = gy;
+  // First where the head looks: along the wing, turned by the player.
   _hlD.copy(_f);
   _hlU.copy(_u);
   _hlR.copy(_r);
@@ -310,12 +287,19 @@ function helmetView(dt) {
   _hlU.applyQuaternion(_hlQ); // nod up / down
   _hlQ.setFromAxisAngle(_hlD, 0.2 * yw);
   _hlU.applyQuaternion(_hlQ); // tilt with the turn
-  camera.position.copy(_hp);
   camera.up.copy(_hlU);
-  // g-force: the head sinks into the harness under load, floats up when light
-  const gf = SW.gf,
-    sk = (0.11 * gf.load - 0.09 * gf.float) * (1 - stallHush());
-  if (sk) camera.position.addScaledVector(_hlU, -sk);
+  camera.lookAt(_hlR.copy(camera.position).add(_hlD));
+  // The head steadies the view a little: it follows the wing's every twitch only over ~0.1 s, so turbulence and key taps no longer jerk it.
+  if (helmetQ.w === 2 || dt <= 0) helmetQ.copy(camera.quaternion);
+  else if (visFastK > 0.005) visSlerp(helmetQ, camera.quaternion, 1 - Math.exp(-dt * lerp(11, 3.5, visFastK)));
+  else helmetQ.slerp(camera.quaternion, 1 - Math.exp(-dt * 11)); // (5x / 10x: much steadier)
+  camera.quaternion.copy(helmetQ);
+  const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (g-force: the view narrows under load, widens when light)
+  SW.vario.unzoom();
+  easeFov(hf, dt);
+  glider.updateMatrixWorld(true);
+  SW.vario.look(dt, eyesTo); // a trigger, Q or E: the head turns to the instrument on the bar (render/vario.js)
+  eyesTo();
   // a smooth buzz, not a random jitter: with speed and close ground in flight; standing and on the run the wind's pressure on the wing
   let sh = 0,
     tt = 0;
@@ -328,19 +312,16 @@ function helmetView(dt) {
   }
   camera.position.x += 0.5 * Math.sin(tt * 31) * sh;
   camera.position.y += 0.5 * Math.sin(tt * 23 + 1) * sh;
-  // Everything up to here moves the whole pilot; a turn of the neck moves only the head, a little to that side (prone).
-  SW.ownBody.neck.copy(camera.position);
-  camera.position.add(_hlR.set(0.12 * Math.sin(yw) * (1 - upK), 0, 0).applyQuaternion(hangQ));
-  camera.lookAt(_hlR.copy(camera.position).addScaledVector(_hlD, 30));
-  // The head steadies the view a little: it follows the wing's every twitch only over ~0.1 s, so turbulence and key taps no longer jerk it.
-  if (helmetQ.w === 2 || dt <= 0) helmetQ.copy(camera.quaternion);
-  else if (visFastK > 0.005) visSlerp(helmetQ, camera.quaternion, 1 - Math.exp(-dt * lerp(11, 3.5, visFastK)));
-  else helmetQ.slerp(camera.quaternion, 1 - Math.exp(-dt * 11)); // (5x / 10x: much steadier)
-  camera.quaternion.copy(helmetQ);
-  const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (g-force: the view narrows under load, widens when light)
-  SW.vario.unzoom();
-  easeFov(hf, dt);
-  SW.vario.lean(dt); // a trigger, Q or E: the head goes over to the instrument on the bar (render/vario.js)
+}
+/* Puts the camera where the pilot's eyes are when the head is turned the way the camera points now (ownEye, glider-model.js). The body moves with the bar, the
+   strap and the g-force (hangOwnPilot there, pilot-pose.js), and the camera only because the head does. Never below the ground. */
+function eyesTo() {
+  ownEye(_hp, _hlQ.copy(glider.quaternion).conjugate().multiply(camera.quaternion));
+  _hp.y += helmetTilt.up * 0.0254; // (the dev panel's offsets)
+  _hp.z -= helmetTilt.fwd * 0.0254;
+  camera.position.copy(glider.localToWorld(_hp));
+  const floor = E.groundAt(_hp.x, _hp.z) + 0.5;
+  if (camera.position.y < floor) camera.position.y = floor;
 }
 function updateStreaks() {
   const op = state === 'flying' ? clamp((feelV() - 22) / 25, 0, 0.5) * (1 - stallHush()) : 0;

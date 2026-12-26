@@ -32,10 +32,11 @@ H.run(`store.set('mode','free'); mode='free'; worldKey='${site}'; if (E.world.ke
   applyGlider('sport'); freshRun(); startAirborne('l2000'); SW.tow.on = false; camMode = 'helmet'; padStart(padPick());
   // f frames of flying and looking, as main-loop.js does them
   var show = f => { for (let i = 0; i < f; i++) { const dt = 1 / 60; padTick(); updateVG(dt); wind.t += dt; elapsed += dt; step(dt); SW.computer.step(); glider.position.copy(S.pos); glider.quaternion.copy(S.q);
-    glider.updateMatrixWorld(true); S.pose = 1; updateCamera(dt); SW.vgRope.frame(dt); } };
-  // how much of the view's height the glass fills, and how far from the middle of the view its middle is (1: the edge)
-  var seen = () => { const P = SW.vario.place(), at = y => new V3(0, 0.006 + y * P.h / 2, 0).applyMatrix4(P.m).applyMatrix4(glider.matrixWorld).project(camera);
-    camera.updateMatrixWorld(true); camera.updateProjectionMatrix(); const a = at(-1), b = at(1), m = at(0); return { tall: Math.abs(b.y - a.y) / 2, off: Math.hypot(m.x, m.y) }; };`);
+    S.pose = 1; poseOwnPilot(dt, 0); updateCamera(dt); SW.vgRope.frame(dt); } };
+  // how much of the view's height the glass fills if you look straight at it, and how far from the middle of the view its middle is (1: the upper edge; as an
+  // angle, because the look begins with the instrument outside the view)
+  var seen = () => { const P = SW.vario.place(), half = camera.fov * DEG / 2, to = new V3(0, 0.006, 0).applyMatrix4(P.m).applyMatrix4(glider.matrixWorld).sub(camera.position);
+    return { tall: P.h / to.length() / (2 * Math.tan(half)), off: camera.getWorldDirection(new V3()).angleTo(to) / half }; };`);
 const squeeze = (lt, rt) => {
   buttons[6].value = lt;
   buttons[7].value = rt;

@@ -246,7 +246,7 @@ function startAirborne(where) {
 /* Aerotow: the airborne dev starts begin on tow behind a Moyes Dragonfly tug, 60 m of rope, the tug a little low.
      The tug flies straight and level at 30 mph through the air; the glider is held on the rope (its own flight model does not steer it)
      until a tap releases (launch.js launchTap). After release the tug turns away and goes down, and is gone after 40 s. */
-// Tug height: the horizon is at the pilot's eye, which hangs 1.3 m under the keel (helmetEyeLocal), so the tug flies 2.4 m BELOW the
+// Tug height: the horizon is at the pilot's eye, which hangs 1.3 m under the keel (ownEye), so the tug flies 2.4 m BELOW the
 // glider's keel (up): eye level then crosses the tug at its cockpit, about 1.1 m above its wheels and 0.8 m under its wing. Same for every
 // glider. v: tow speed (m/s), rope: its length (m), after: seconds since the release.
 const TOW = (SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, h: new V3(), tug: null, line: null, after: 0 });

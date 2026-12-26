@@ -20,7 +20,7 @@
 
    To change: the tables below. They say what each number does.
    Uses: util/util.js.
-   Used by: render/glider-model.js, render/camera.js, render/ultra/craft-pilot.js, craft-max.js and craft.js, tests/pilot-pose.cjs.
+   Used by: render/glider-model.js, render/ultra/craft-pilot.js, craft-max.js and craft.js, tests/pilot-pose.cjs.
 */
 'use strict';
 SW.pilotPose = (() => {
@@ -50,6 +50,7 @@ SW.pilotPose = (() => {
     long: 1.42, // m, to the back of the harness. Longer: the pilot hangs lower in the control frame
     down: 0.1, // m: where it holds the harness upright, below the shoulders...
     back: 0.13, // ...and behind them
+    prone: { long: 1.465, down: 0.33, back: 0.15 }, // m: the same lying down: it slides along the back to just above the hips, on a longer line
     lifts: [5, 9.5] // m/s: with this much wind over it the wing begins to lift off the shoulders, and has pulled the strap taut
   };
 
@@ -104,6 +105,20 @@ SW.pilotPose = (() => {
       toe: 28 * DEG // the toes down
     }
   };
+  /* Prone: the pilot hangs from the strap like a pendulum, and the hands on the bar say where. Pull the bar in and you swing forward, until it is under
+     your chest; push it out and you swing back, until your arms are straight. Shift your weight and you swing sideways, the hips ahead of the shoulders.
+     With these numbers the eyes are 0.18 m behind the bar at trim and 0.35 m past it pulled in, close to what the owner asked for (docs/DESIGN-NOTES.md),
+     and pulled right in the chest just clears the bar (npm run own-body -- -v prints all of it). */
+  const PRONE = {
+    ahead: 0.48, // m: the hands ahead of the shoulders at trim, the arms a little bent...
+    out: 0.12, // ...this much farther pushed right out, which comes to a soft stop...
+    soft: 2.5, // (how soft: 1 not at all)
+    in: 0.64, // ...and this much less pulled right in: past the bar
+    turn: [7 * DEG, 7 * DEG], // the body's nose up from the line of the wing: at trim, and how much more pulled in (the wing dives, you stay more level)
+    side: 0.2, // m: the shoulders to the side at a full weight shift...
+    hips: 0.1, // ...and the hips farther still
+    reach: [0.93, 0.985] // of the arms' whole length: from the first on the bar pulls the body along, and beyond the second they never go
+  };
   /* Coming upright, 0 (prone) to 1 (upright), and which part of it each thing takes. Going prone runs the same way back.
      The time all of it takes: render/glider-model.js UPRIGHT_S and PRONE_S. */
   const PARTS = {
@@ -123,10 +138,63 @@ SW.pilotPose = (() => {
 
   const part = ([from, to], t) => smooth(from, to, t);
 
+  /* How a prone pilot hangs, in the glider's own frame. I: {
+       pull, shift   the bar: -1 pushed out .. 1 pulled in, and the weight: -1 left .. 1 right
+       swing, sway   rad: how far the body lags behind the wing, nose up and to the right (a wing that turns quickly under a heavy pilot)
+       bar           { f, y, x }: the right hand on the base tube, m ahead, up and to the side
+       sz            how much the control frame is stretched front to back
+       sink          m: how much lower the body hangs (g-force)
+     } Returns { f, y, x: the middle of the shoulders; turn: the body's nose up from the line of the wing; roll, yaw: rad, to the right } */
+  const hung = { f: 0, y: 0, x: 0, turn: 0, roll: 0, yaw: 0 };
+  function hang({ pull, shift, swing = 0, sway = 0, bar, sz, sink = 0 }) {
+    const T = PRONE,
+      top = { f: 0.55 * sz - STRAP.behind, y: STRAP.y },
+      { long: strapLong, down, back } = STRAP.prone,
+      whole = ARM + HANDS.give,
+      gentle = T.out * T.soft; // (how fast the pilot moves with the bar at trim, the same both ways)
+    let ahead = T.ahead + (pull < 0 ? T.out * (1 - (1 + pull) ** T.soft) : -gentle * pull - (T.in - gentle) * pull * pull);
+    ahead += strapLong * Math.sin(swing);
+    let side = T.side * shift + strapLong * Math.sin(sway);
+    const place = () => {
+      const turn = T.turn[0] + (T.turn[1] * (T.ahead - ahead)) / T.in - 0.5 * swing,
+        c = Math.cos(turn),
+        s = Math.sin(turn),
+        long = Math.sqrt(strapLong ** 2 - side * side) + sink;
+      hung.turn = turn;
+      hung.roll = Math.asin(clamp(side / strapLong, -0.6, 0.6));
+      hung.x = side;
+      hung.f = bar.f - ahead;
+      // where the strap holds the harness, and from there back to the shoulders
+      const hold = hung.f - down * c - back * s;
+      hung.y = top.y - Math.sqrt(long ** 2 - (hold - top.f) ** 2) + down * s - back * c;
+    };
+    hung.yaw = Math.atan(T.hips / BODY.torso) * shift;
+    /* The arms: the bar pulls the body along when a hand gets out of reach, more and more. (Twice: the other hand may be out of reach then.) */
+    for (let i = 0; i < 3; i++) {
+      place();
+      for (const sd of [-1, 1]) {
+        // from the shoulder to the hand (the body's roll and yaw carry the shoulder a little up or down, ahead or back)
+        const dx = sd * (bar.x - BODY.shoulder) - side,
+          dy = bar.y - hung.y - sd * BODY.shoulder * Math.sin(hung.roll),
+          df = ahead - sd * BODY.shoulder * Math.sin(hung.yaw),
+          far = Math.hypot(df, dx, dy),
+          [easy, most] = T.reach.map(k => k * whole);
+        if (far <= easy) continue;
+        const held = i ? Math.min(far, most) : easy + (most - easy) * (1 - Math.exp(-(far - easy) / (most - easy))),
+          k = 1 - held / far;
+        ahead -= df * k;
+        side += dx * k;
+      }
+    }
+    place();
+    return hung;
+  }
+
   // A new pilot, prone. The first lines are the pose; the rest is how it moves.
   const fresh = () => ({
     up: 0, // 0 prone .. 1 upright, of the torso
     lean: LYING,
+    neck: LYING, // how far the neck is bent back to look ahead: 0 straight .. PI / 2 as far as lying flat takes
     f: 0.975, // the middle between the shoulders
     y: -1.505,
     legsOut: 0, // 0 in the harness .. 1 out
@@ -226,7 +294,7 @@ SW.pilotPose = (() => {
        flying   false: the glider is down
        runLean  rad: the lean of a run at this moment (RUN.lean on launch, less when running out a landing)
        thrown   0..1: the nose has hit the ground and the pilot is thrown forward
-       prone    { f, y }: where the shoulders are when prone, in the glider's own frame
+       prone    { f, y, turn }: where the shoulders are when prone, in the glider's own frame, and the body's nose up from its line (hang)
        at       { f, y, lean } (replays only): where the shoulders are and how the torso leans, instead of working it out
      } */
   const G_ = { f: 0, y: 0, lean: 0 };
@@ -337,8 +405,9 @@ SW.pilotPose = (() => {
       lying = onGlider(I.prone.f, I.prone.y, I.pitch);
     P.f = lerp(lying.f, A.f, up);
     P.y = lerp(lying.y, A.y, up);
-    P.lean = lerp(LYING - I.pitch, A.lean, up);
+    P.lean = lerp(LYING - I.pitch - I.prone.turn, A.lean, up);
     if (I.at) Object.assign(P, I.at);
+    P.neck = clamp(P.lean + I.pitch * (1 - up), 0, 1.75); // (upright they look at the horizon, prone along the wing)
     for (const k of [0, 1]) P.hands[k] = part(PARTS.hands[k], I.up);
     const out = part(PARTS.legs, I.up);
     P.legsOut = smooth(0, 0.35, out);
@@ -417,5 +486,5 @@ SW.pilotPose = (() => {
     return P;
   }
 
-  return { BODY, STRAP, HANDS, STAND, RUN, HANG, FINAL, PARTS, fresh, step, hangPoint, onGlider };
+  return { BODY, STRAP, HANDS, STAND, RUN, HANG, FINAL, PRONE, PARTS, fresh, step, hang, hangPoint, onGlider };
 })();

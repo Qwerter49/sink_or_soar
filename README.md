@@ -90,7 +90,7 @@ Each frame (`frame()` in `src/app/main-loop.js`):
 1. Read the controls (`readInput`, `src/input/devices.js`).
 2. Step the simulation once per sim speed (1x, 2x, 5x or 10x): wind and world (`src/sim/wind.js`, `E.update`), then by state: standing, the launch run (`src/sim/launch.js`), or flying (`step()` in `src/sim/flight.js`), with landing or crash checks, scoring and the cross-country task.
 3. Pose what is drawn: glider attitude, the pilot (standing, running, hanging, prone: `src/render/pilot-pose.js` and `src/render/glider-model.js`; [docs/PILOT-POSE.md](docs/PILOT-POSE.md)), launch flutter, flare and landing (`src/sim/landing.js`), the highlight recorder (`src/modes/highlights.js`), crash effects (`src/render/crash-fx.js`).
-4. Move the other pilots (`src/modes/rivals.js`), then the camera (chase or helmet cam `src/render/camera.js`, with your own body in the helmet cam `src/render/own-body.js`, the reel's drone camera, spectating, or the analysis).
+4. Move the other pilots (`src/modes/rivals.js`), then the camera (chase or helmet cam `src/render/camera.js`, at the drawn pilot's own eyes; `src/render/own-body.js` for what is close to them, the reel's drone camera, spectating, or the analysis).
 5. Update the HUD, audio and effects, and render (`SW.gfx.render`, `src/render/gfx.js`), after working out the clouds near the camera (`src/world/cloud-detail.js`; [docs/CLOUDS.md](docs/CLOUDS.md)).
 
 The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready, launch, flying, finished (goal reached, still in the air), landed, crashed, ended (flight ended from the pause menu), paused, watch, replay, analysis).

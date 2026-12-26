@@ -566,10 +566,6 @@
       screen: add(C.bar, p.none, M.screen, 'lcd')
     };
     C.shoulders = add(C.fig, p.shoulders, M.suit, 'fabric', true);
-    if (own) {
-      SW.ownBody.wear(X.surface(M.suit, 'fabric'));
-      C.undo.push(() => SW.ownBody.wear(null));
-    }
     add(C.fig, p.kit, M.kit, 'fabric', true);
     add(hm, p.visor, M.visor, 'glass');
     for (const a of arms)
@@ -641,8 +637,8 @@
       v = C.own ? S.v : 14;
     f.set(locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1), 16 + v * 0.7);
     const is = C.own ? PILOT : C.root.userData.pilot.pose; // (render/pilot-pose.js)
-    C.head.rotation.x = 0.93 * (is.lean - Math.PI / 2); // (the pilot looks ahead, whatever the torso does)
-    C.shoulders.visible = !(C.own && SW.ownBody.on); // (in your helmet cam they are own-body.js's, and the neck would stand in the view)
+    C.head.rotation.x = 0.93 * (is.neck - Math.PI / 2); // (the pilot looks ahead, whatever the torso does)
+    C.shoulders.visible = !(C.own && SW.ownBody.on); // (the neck and collar: you look out over them)
     for (const a of C.arms) {
       const { shoulder, elbow, hand } = a.arm.userData.at; // (glider-model.js poseArm)
       between(a.up, elbow, shoulder);

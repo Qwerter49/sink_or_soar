@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 496, waiting on the owner's flight and word:
+Build 497, waiting on the owner's flight and word:
+
+- The helmet cam in the drawn pilot's head when prone too, and one body with real joints in every view (docs/PILOT-POSE.md). It replaces the own body view of Build 495 below; its look at the vario stays.
+
+To try before it ships: looking down, to both sides and at the vario, at trim, pulled in and pushed out hard, on each glider; a wingover and a loop in the helmet cam; the helmet cam on a phone held upright.
+
+Build 496, waiting on the same:
 
 - The pilot on launch and landing, and the upright helmet cam at the pilot's eyes (docs/PILOT-POSE.md).
 
@@ -13,9 +19,9 @@ To try before it ships: a launch and a landing on each glider in the chase and t
 Build 495, waiting on the same:
 
 - The look at the vario follows how far the trigger is squeezed (docs/VARIO.md).
-- Your own arms in the helmet cam: whole right up to the camera, and joined to your shoulders and the bar however hard you push out (`src/render/own-body.js`).
+- Your own arms in the helmet cam: whole right up to the camera (`src/render/own-body.js`).
 
-To try before it ships: both triggers of a real controller, pulled slowly; a hard push-out on each glider; frame rates looking down at your own arms and chest on Max.
+To try before it ships: both triggers of a real controller, pulled slowly; frame rates looking down at your own hands on Max.
 
 Held back on DEV on purpose (docs/DEV-ONLY.md): the graphics level picker, and the rougher fall out of a thermal, which the owner wants to test first.
 

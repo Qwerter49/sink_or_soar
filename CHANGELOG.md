@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 497 (SOS-196): you are the pilot. The helmet cam sits in the drawn pilot's head in every pose, and that pilot has one body with real joints, in the helmet cam, the chase cam and for the others (docs/PILOT-POSE.md). The flying is unchanged. This replaces the own body view of Build 495.
+  - Prone, looking down shows the bar, your hands and the ground, never your back. The eyes are over the bar: 0.18 m behind it at trim, 0.35 m past it pulled right in, 0.3 m behind it pushed out. Build 495 looked from half a metre behind the bar.
+  - Looking straight ahead at trim, the bar and the instrument are under your chin and out of the picture, as they are for a real pilot. Push out or look down and they are there.
+  - The body hangs from the strap and swings with the bar and in turns: forward pulled in, back pushed out, to the side with the weight. The arms are worked out from the shoulders to the hands: the elbows bend at trim and nearly straighten in a hard push-out, and the arm bones keep their length. No arm is pulled off its shoulder.
+  - The look at the vario only turns the head, as far as you squeeze the trigger. The instruments on the bar are turned to face the pilot's eyes.
 - DEV Build 496 (SOS-197): the pilot on launch and landing, rebuilt from how real pilots do it (docs/PILOT-POSE.md). The flying is unchanged.
   - Launch: waiting, the pilot stands on straight legs. On the run they lean in hard with long strides and push off; the hang strap comes tight and they dangle from it, lower in the control frame, before going prone.
   - Landing: coming upright is gradual. The legs kick out, one hand after the other goes up the uprights, and the pilot ends leaning a little forward, not straight up. Low over the grass the feet trail; in the flare the body stretches up under the wing, then runs it out.

@@ -1,14 +1,15 @@
 /* Pictures of your own arms and shoulders in the helmet cam (src/render/own-body.js), on any graphics level: at trim, pulled in, pushed out hard,
    banking, looking down and to the sides, over to the vario, standing on the ramp and in the flare; and the same push-out from the chase cam.
-   Run: xvfb-run -a node arms.cjs <game folder> <picture folder> [level] [glider] [only]
+   Run: xvfb-run -a node arms.cjs <game folder> <picture folder> [level] [glider] [only] [side]
      level    max, ultra, high (if you name none), low or phone
      glider   falcon, sport (if you name none) or rx
      only     names of pictures with commas between, such as push-hard,down (they are below); on Max every picture takes a while
+     side     the word side: each moment from the side too, with the camera's place in the head marked
    (set up: PLAYTEST.md). Uses: playtest.cjs, look.cjs. */
 'use strict';
 const { start } = require('./playtest.cjs'),
   { launch, land, freeFlight } = require('./look.cjs');
-const [root, out, level = 'high', glider = 'sport', names = ''] = process.argv.slice(2),
+const [root, out, level = 'high', glider = 'sport', names = '', sides = ''] = process.argv.slice(2),
   phone = level === 'phone',
   only = names ? names.split(',') : null,
   wanted = what => !only || only.includes(what);
@@ -25,7 +26,34 @@ const [root, out, level = 'high', glider = 'sport', names = ''] = process.argv.s
     saved: { glider, windLevel: 1, cam: 'helmet' }
   });
   if (P.errors.length) console.log('Scripts that failed to load:\n' + P.errors.join('\n'));
-  const shot = (what, view) => wanted(what) && P.shot([level, glider, what].join('-'), view);
+  /* A picture through the helmet cam; and with `sides`, the same moment from the side, with the camera's place in the head marked (red) and the edges of its
+     view (yellow): the pilot inside and outside are one and the same. */
+  P.run(`var markEye = on => {
+    if (!markEye.g) {
+      const g = (markEye.g = new THREE.Group()), see = { depthTest: false, transparent: true, fog: false };
+      g.add(new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2010, ...see })));
+      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3)),
+        new THREE.LineBasicMaterial({ color: 0xffe020, ...see })));
+      for (const o of g.children) o.renderOrder = 999;
+      scene.add(g);
+    }
+    const g = markEye.g, a = g.children[1].geometry.attributes.position, t = Math.tan((camera.fov * DEG) / 2) * 1.1;
+    a.array.set([0, 0, 0, 0, t, -1.1, 0, 0, 0, 0, -t, -1.1]);
+    a.needsUpdate = true;
+    g.position.copy(camera.position);
+    g.quaternion.copy(camera.quaternion);
+    g.visible = on;
+  }`);
+  const SIDE = { at: [3.1, -1.1, 0.35], look: [0, -1.25, 0.3], fov: 36 },
+    AHEAD = { at: [0.5, -1.3, 4.2], look: [0, -1.25, 0], fov: 36 }; // (in a bank the wing hides the pilot from the side)
+  const shot = (what, view) => {
+    if (!wanted(what)) return;
+    P.shot([level, glider, what].join('-'), view);
+    if (!sides || view) return;
+    P.run('markEye(true); setPilotSelfVisible(true); updatePilot(performance.now() / 1000)');
+    P.shot([level, glider, what, 'side'].join('-'), /shift|bank/.test(what) ? AHEAD : SIDE);
+    P.run('markEye(false); setPilotSelfVisible(false)');
+  };
 
   // On the ramp and the run
   if (wanted('ramp') || wanted('run')) {
@@ -63,7 +91,8 @@ const [root, out, level = 'high', glider = 'sport', names = ''] = process.argv.s
     if (key) P.up(key);
   };
   picture('trim', [0], 1);
-  picture('pulled-in', [1], 1);
+  picture('pulled-half', [0.5], 1.5);
+  picture('pulled-in', [1], 1.5);
   picture('push-start', [-1], 0.35); // (the nose on its way up: the view lags farthest behind the wing)
   picture('push-hard', [-1], 0.8);
   picture('push-bank', [-1, 1], 0.8);
@@ -75,12 +104,17 @@ const [root, out, level = 'high', glider = 'sport', names = ''] = process.argv.s
     P.tick(0.6);
     shot('zoom');
   }
+  picture('shift-left', [0, -1], 0.8);
+  picture('shift-right', [0, 1], 0.8);
   picture('down', [0, 0, 0, -1], 1.5);
+  picture('down-in', [1, 0, 0, -1], 1.5);
   picture('down-push', [-1, 0, 0, -1], 1);
   picture('left', [0, 0, -0.8, -0.6], 1.5);
   picture('right', [0, 0, 0.8, -0.6], 1.5);
   P.run("SW.vario.side = 'left'");
   picture('vario-left', [0], 1.2, 'KeyQ');
+  picture('vario-left-half', [0.5], 1.5, 'KeyQ');
+  picture('vario-left-in', [1], 1.5, 'KeyQ');
   picture('vario-left-push', [-1], 1.2, 'KeyQ');
   P.run("SW.vario.side = 'right'");
   picture('vario-right', [0], 1.2, 'KeyE');

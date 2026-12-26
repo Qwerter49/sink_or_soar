@@ -7,7 +7,7 @@
 
    The suit's folds are real shape: each is a crest from one place to another (pleat, foldsOf), so an elbow has its own and no two are alike.
 
-   To change: BODY (lengths), the tables of rings (z, half width, half height toward the back, toward the belly, middle), HAND, HOLD (poses), `folds` in sleeve() and leg() (m).
+   To change: BODY (lengths), the tables of rings (z, half width, half height toward the back, toward the belly, middle), HAND, `folds` in sleeve() and leg() (m).
    Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, render/glider-model.js, base-tube.js, util/util.js, THREE.
    Used by: render/ultra/craft.js.
 */
@@ -1332,10 +1332,8 @@
 
   /* ---------- Poses ----------
      Everything below is worked out in the glider's own frame (craft: S for the game's own words). */
-  const HOLD = {
-    back: [0.15, 0.13], // m: how far behind the middle of the shoulders the strap meets the harness, prone and upright...
-    down: [0.33, 0.1] // ...and how far down the back from them (it slides up as the pilot comes upright: pilot-pose.js STRAP)
-  };
+  const NECK_BACK = 0.35, // rad: how far back the neck leans on top of its half of the head's turn, when a level body looks ahead
+    STRAP = SW.pilotPose.STRAP;
   const v = Array.from({ length: 24 }, () => new Vec()),
     m0 = new M4(),
     m1 = new M4(),
@@ -1410,31 +1408,24 @@
   }
   /* Sets the bones of craft C. C: { own, bones, frame (the game's figure in the glider's frame), torn (the pilot is off the glider), arms, legs,
      is (the pose, render/pilot-pose.js),
-     helmet (you look out of this head: the chest and the shoulders are where render/own-body.js says, and head, neck and strap are not drawn), turn (rad,
-     the head's), rig (its scale), feet } */
+     helmet (you look out of this head: it, the neck and the strap are not drawn), turn (rad, the head's), scale (rig's) } */
   function pose(C) {
     const B = C.bones,
       is = C.is,
-      u = 1 - is.lean / (Math.PI / 2), // 0 the torso level .. 1 bolt upright
+      u = 1 - is.neck / (Math.PI / 2), // the neck: 0 bent back, as when the torso is level .. 1 straight
       sz = C.scale.z,
       P = v[9],
       Q = v[10];
     figure.copy(C.frame);
-    if (C.helmet)
-      figure
-        .makeRotationFromQuaternion(SW.ownBody.turn)
-        .setPosition(SW.ownBody.mid)
-        .multiply(m0.makeTranslation(0, -0.012, -0.002));
     put(B, FIG, figure);
 
     // the head: looks ahead, whatever the body does; the neck goes half way with it
     e0.set(0.06 - 1.56 * u, -C.turn * (1 - u), 0, 'YXZ');
     q0.setFromEuler(e0);
     if (u > 0.01) q0.premultiply(q1.setFromAxisAngle(P.set(0, 0, 1), C.turn * u));
-    P.set(0, lerp(0.118, -0.012, u), lerp(-0.232, -0.268, u));
-    m0.makeRotationFromQuaternion(q0).setPosition(P);
+    m0.makeRotationFromQuaternion(q0).setPosition(headPlace(is.neck, P));
     put(B, HEAD, m1.multiplyMatrices(figure, m0));
-    q0.slerp(q1.set(0, 0, 0, 1), 0.5);
+    q0.slerp(q1.set(0, 0, 0, 1), 0.5).premultiply(q1.setFromAxisAngle(P.set(1, 0, 0), NECK_BACK * (1 - u)));
     Q.set(0, 0.052, -0.11); // the neck turns about this
     m0.makeRotationFromQuaternion(q0);
     P.copy(Q).applyMatrix4(m0).sub(Q).negate();
@@ -1456,12 +1447,12 @@
     /* the strap: from the keel to the harness. The riser and the loop meet in the carabiner; when there is more strap than it takes they make a
        knee there, out to the back. */
     {
-      const back = P.set(0, lerp(...HOLD.back, is.up), lerp(...HOLD.down, is.up)).applyMatrix4(figure),
+      const back = P.set(0, lerp(STRAP.prone.back, STRAP.back, is.up), lerp(STRAP.prone.down, STRAP.down, is.up)).applyMatrix4(figure),
         top = Q.set(0, -0.08, -0.55 * sz + 0.1),
         d = v[12].subVectors(top, back),
         far = Math.max(0.5, d.length()),
         riser = RISE + HOOK,
-        loop = Math.max(far - riser, SW.pilotPose.STRAP.long * is.up - riser, 0.2),
+        loop = Math.max(far - riser, STRAP.long * is.up - riser, 0.2),
         x = limit((far * far + riser * riser - loop * loop) / (2 * far), -riser, riser), // along the line where the knee is...
         h = Math.sqrt(riser * riser - x * x), // ...and how far off it
         aside = v[13].set(0, 0, 1),
@@ -1518,8 +1509,8 @@
           .normalize();
         Zh.set(0, 0, 1).addScaledVector(Xh, -Zh.dot(Xh)).normalize();
         Yh.crossVectors(Zh, Xh).normalize();
-        elbowWay(sd, u, C.helmet, out);
-        if (C.helmet) S_.copy(A.shoulder);
+        S_.copy(A.shoulder);
+        elbowWay(sd, u, S_.z - H.z, out);
       }
       // the wrist; an arm that is too short grows a little, then the shoulder is drawn along
       W.copy(H)
@@ -1528,8 +1519,8 @@
         .addScaledVector(Zh, HAND.wrist.z);
       const d = P.subVectors(W, S_),
         far = d.length(),
-        long = limit(far / ((BODY.upper + BODY.fore) * (C.helmet ? 0.985 : 0.992)), 1, C.helmet ? 1.35 : 1.25),
-        most = (BODY.upper + BODY.fore) * long * (C.helmet ? 0.985 : 0.992);
+        long = limit(far / ((BODY.upper + BODY.fore) * 0.992), 1, 1.25),
+        most = (BODY.upper + BODY.fore) * long * 0.992;
       if (far > most) S_.addScaledVector(d, (far - most) / far);
       bendLimb(B, first_, S_, W, BODY.upper, BODY.fore, out, ELBOW, long);
       setBone(B, first_ + 5, Xh, Yh, Zh, H);

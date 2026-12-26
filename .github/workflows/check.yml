@@ -32,7 +32,7 @@ jobs:
         run: node tests/glory.cjs
       - name: Vario and VG rope (both sides, the triggers, the core of a thermal, the rope's length)
         run: node tests/vario.cjs
-      - name: Your own arms in the helmet cam (joined to you and to the bar in every push, on every glider)
+      - name: The prone pilot and the helmet cam (the eye in the head, arms that keep their length, no back in view, on every glider)
         run: node tests/own-body.cjs
       - name: The pilot on launch and landing (straight legs, the lean, the strap, feet that don't slide, on every glider)
         run: node tests/pilot-pose.cjs

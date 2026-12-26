@@ -23,7 +23,7 @@
 
    To change: LOOK below. DROPS makes the rings larger or smaller, BRIGHT and COLOUR stronger or fainter, RANGE sets from how far they show.
    Uses: util/util.js, THREE (three.js r128, loaded from index.html); in flight also world/engine-world.js, world/cloud-detail.js,
-     app/run-state.js (state), render/glider-model.js (glider, rig, SPAN, helmetEyeLocal).
+     app/run-state.js (state), render/glider-model.js (glider, rig, SPAN, ownEye).
    Used by: render/gfx.js (frame(), once a frame before drawing), and the files that draw clouds, named above.
 */
 (function () {
@@ -243,7 +243,7 @@ vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
     U.uGloEye.value.w = shown;
     if (!(shown > 0)) return;
     glider.updateMatrixWorld();
-    helmetEyeLocal(eye).applyMatrix4(glider.matrixWorld);
+    ownEye(eye).applyMatrix4(glider.matrixWorld);
     U.uGloEye.value.set(eye.x, eye.y, eye.z, shown);
     U.uGloSun.value.copy(s);
     U.uGloAt.value.setFromMatrixPosition(glider.matrixWorld);
