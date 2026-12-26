@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 503: the graphics picks are in SETTINGS, no dev mode needed. The flying is unchanged.
+  - Computers: GRAPHICS has MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and PHONE. With the phone graphics running it has FULL to go back.
+  - Phones: DEV > GRAPHICS LEVEL keeps PHONE, PC LOW, PC HIGH and PC HIGH + EFFECTS. PC Ultra and Max are gone from phones.
+  - Every device: CLOUDS (AUTO, OLD LOOK, LIGHT, and FULL, which needs dev mode on a phone) and LOW CLOUD.
 - DEV Build 502: the freestyle highlight reel always opens with the launch. Before, the launch was left out whenever tricks filled the 30 seconds.
 - DEV Build 501 (SOS-199): the chase cam keeps the glider and the pilot in the middle of the picture. The flying and the helmet cam are unchanged.
   - Looking up swings the camera down and under the glider, up to 65 degrees, so you see it from below against the sky. Before, the camera stayed where it was and the view tilted up past the glider, out of the picture. Looking to the sides and down circles the glider as before, now round the middle of the wing and the pilot.

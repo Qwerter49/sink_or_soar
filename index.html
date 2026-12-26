@@ -151,6 +151,8 @@
         <button id="btnPadSetup" type="button">SET UP BUTTONS</button>
         <label class="toggle"><input type="checkbox" id="optPadTwin"> Twin stick (both sticks are your two hands on the bar)</label></div></div>
       <div class="pick"><span>GRAPHICS</span><div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap:8px"></div></div>
+      <div class="pick"><span>CLOUDS</span><div class="row" id="cloudLookPick" role="radiogroup" aria-label="Clouds near you" style="gap:8px"></div></div>
+      <div class="pick"><span>LOW CLOUD</span><div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap:8px"></div></div>
       <div class="pick"><span>VARIO</span><div class="row varioPick"></div></div>
       <div class="pick"><span>CONTROLS</span><div class="row" id="ctlModes" role="radiogroup" aria-label="Flight controls" style="gap:8px"></div></div>
       <div class="pick"><span>SAIL</span><div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap:8px"></div></div>
@@ -219,7 +221,6 @@
     <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons: on-screen buttons set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
     <div class="row"><span class="eyebrow">VARIO</span><label class="toggle"><input type="checkbox" id="optVarioMove"> Vario buttons: on-screen buttons move the instrument on the bar while you fly: up / down, in / out and left / right (half an inch a tap), and tilt, turn and lean the glass (2° a tap). Hold a button to keep going. RESET puts it back, COPY copies the numbers</label></div>
     <div class="row" id="gfxDevRow"><span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span><div class="row" id="gfxDevPick" style="gap:8px"></div><span class="fine" id="gfxDevNote"></span></div>
-    <div class="row"><span class="eyebrow">CLOUDS</span><div class="row" id="cloudLookPick" role="radiogroup" aria-label="Clouds near you" style="gap:8px"></div><div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap:8px"></div><span class="fine">AUTO: full on PC High, light on phones and PC Low. Shows at once</span></div>
     <div class="row"><button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button></div>
   </div>
 </div>
@@ -283,44 +284,49 @@
         SW.worldHooks, so they load BEFORE the world engine), world engine, Lookout, gfx and grass (need SW.engine): self-contained IIFEs
      3. the game, split by system: these files share ONE global scope and must stay in this order -->
 <script>
-/* Graphics profile: one link for every device. Touch-first devices get the lighter phone profile, everything else full graphics.
-   ?gfx=phone or ?gfx=full in the address overrides that and is remembered on this device; ?gfx=auto goes back to the automatic pick.
+/* Graphics profile: one link for every device. Phones and tablets get the lighter phone profile; PC Ultra and Max are too much for them.
+   A computer gets full graphics unless the phone ones are picked in SETTINGS (or ?gfx=phone in the address; ?gfx=full or ?gfx=auto undo it).
    Read once at start, so a change takes a reload. */
 (() => {
   let pick = null;
-  /* DEV graphics levels: DEV > GRAPHICS LEVEL
-     stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx | pcultra | pcmax) and reloads. While one is picked, groundhorny.gfxBoot = 'pending' from the
-     start of each load until 15 s of flying (src/dev/dev-screen.js clears it). A load that never got there (the browser crashed or the page
-     died) finds it still pending and goes back to this device's normal pick, so a level that kills the phone can't get stuck. */
-  try {
-    const ls = localStorage, lv = ls.getItem('groundhorny.gfxDev');
-    if (lv && ls.getItem('groundhorny.gfxBoot') === 'pending') {
-      ls.setItem('groundhorny.gfxFell', lv); ls.removeItem('groundhorny.gfxDev'); ls.removeItem('groundhorny.gfxBoot');
-      const prev = ls.getItem('groundhorny.gfxPrevProfile'), pq = ls.getItem('groundhorny.gfxPrevQ');
-      if (prev) ls.setItem('groundhorny.profile', prev); else ls.removeItem('groundhorny.profile');
-      if (pq) ls.setItem('groundhorny.gfx', pq); else ls.removeItem('groundhorny.gfx');
-      ls.removeItem('groundhorny.gfxPrevProfile'); ls.removeItem('groundhorny.gfxPrevQ');
-    } else if (lv) {
-      ls.setItem('groundhorny.gfxBoot', 'pending');
-      pick = lv === 'phone' ? 'phone' : 'full';
-      window.SW_GFX_DEV = lv; window.SW_GFX_FX = lv === 'pcfx';
-    }
-  } catch (e) { /* storage blocked: no DEV level */ }
-  try {
-    const q = new URLSearchParams(location.search).get('gfx');
-    if (!pick) {
-      if (q === 'phone' || q === 'full') { localStorage.setItem('groundhorny.profile', q); pick = q; }
-      else if (q === 'auto') localStorage.removeItem('groundhorny.profile');
-      if (!pick) pick = localStorage.getItem('groundhorny.profile');
-    }
-  } catch (e) { /* storage blocked: automatic pick */ }
   // What this device is, whatever graphics are picked: 'phone' for a phone or tablet, 'full' for a computer.
   const mm = q => !!(window.matchMedia && matchMedia(q).matches);
   const touchOnly = mm('(pointer:coarse)') && !mm('(any-pointer:fine)');
   const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
   const device = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
   window.SW_AUTO_PROFILE = device; // (the DEV screen names it: AUTO)
-  if (pick !== 'phone' && pick !== 'full') pick = device;
+  /* Phones, dev mode only: DEV > GRAPHICS LEVEL stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx) and reloads. While one is picked,
+     groundhorny.gfxBoot = 'pending' from the start of each load until 15 s of flying (src/dev/dev-screen.js clears it). A load that never got
+     there (the browser crashed or the page died) finds it still pending and goes back to the normal pick, so a level that kills the phone
+     can't get stuck. A pick that is no longer offered (Ultra, Max, or any on a computer) is undone the same way. */
+  try {
+    const ls = localStorage, lv = ls.getItem('groundhorny.gfxDev');
+    if (lv) {
+      const offered = device === 'phone' && ['phone', 'pclow', 'pchigh', 'pcfx'].includes(lv);
+      if (offered && ls.getItem('groundhorny.gfxBoot') !== 'pending') {
+        ls.setItem('groundhorny.gfxBoot', 'pending');
+        pick = lv === 'phone' ? 'phone' : 'full';
+        window.SW_GFX_DEV = lv; window.SW_GFX_FX = lv === 'pcfx';
+      } else {
+        if (offered) ls.setItem('groundhorny.gfxFell', lv);
+        for (const [from, to] of [['gfxPrevProfile', 'profile'], ['gfxPrevQ', 'gfx']]) {
+          const v = ls.getItem('groundhorny.' + from);
+          if (v) ls.setItem('groundhorny.' + to, v); else ls.removeItem('groundhorny.' + to);
+        }
+        for (const k of ['gfxDev', 'gfxBoot', 'gfxPrevProfile', 'gfxPrevQ']) ls.removeItem('groundhorny.' + k);
+      }
+    }
+  } catch (e) { /* storage blocked: no DEV level */ }
+  if (!window.SW_GFX_DEV) {
+    try {
+      const ls = localStorage, q = new URLSearchParams(location.search).get('gfx');
+      if (q === 'phone' || q === 'full') ls.setItem('groundhorny.profile', q);
+      else if (q === 'auto') ls.removeItem('groundhorny.profile');
+      pick = ls.getItem('groundhorny.profile');
+      window.SW_GFX_FX = device === 'full' && pick !== 'phone' && ls.getItem('groundhorny.gfxFx') === '1';
+    } catch (e) { /* storage blocked: automatic pick */ }
+    if (device === 'phone' || (pick !== 'phone' && pick !== 'full')) pick = device;
+  }
   /* The menu shows a still picture, and the world is downloaded and built when a flight is launched (src/world/world-files.js,
      src/app/still-menu.js), on phones and computers alike. On a computer ?menu=live in the address, or SW_LIVE_MENU set by a page of tools
      (the level editor, tests/playtest), builds the world at once instead and shows it behind the menu. */
@@ -330,10 +336,9 @@
   if (pick === 'phone') { window.SW_PROFILE = 'phone'; document.documentElement.classList.add('sw-phone'); }
 })();
 </script>
-<style>html.sw-phone .pick:has(#quality){display:none}</style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
-<script>/* DEV level PC HIGH + EFFECTS only: three.js's post-processing scripts for the glow and colour pass (src/render/gfx.js),
+<script>/* HIGH + EFFECTS only (SETTINGS on computers, DEV on phones): three.js's post-processing scripts for the glow and colour pass (src/render/gfx.js),
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
@@ -404,6 +409,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'max-leaves', 'max
 <script src="src/ui/menus.js"></script>
 <script src="src/ui/scoreboard-ui.js"></script>
 <script src="src/ui/howto.js"></script>
+<script src="src/ui/graphics-settings.js"></script>
 <script src="src/dev/dev-tools.js"></script>
 <script src="src/dev/dev-screen.js"></script>
 <script src="src/ui/analysis.js"></script>

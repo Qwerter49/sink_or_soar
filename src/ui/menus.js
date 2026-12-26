@@ -121,18 +121,6 @@ function setQuality(k) {
   SW.gfx.setQuality(k);
 }
 radioGroup(
-  $('quality'),
-  [
-    { key: 'max', name: 'Max', sub: 'for strong graphics cards' },
-    { key: 'ultra', name: 'Ultra', sub: 'realistic' },
-    { key: 'high', name: 'High', sub: 'for older computers' },
-    { key: 'low', name: 'Low', sub: 'smoothest' }
-  ].filter(l => SW.gfx.levels().includes(l.key)),
-  'q',
-  quality,
-  setQuality
-);
-radioGroup(
   $('ctlModes'),
   [
     { key: 'real', name: 'Realistic', sub: 'current bar feel' },

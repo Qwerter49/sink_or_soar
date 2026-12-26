@@ -34,10 +34,17 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
   if (P.run(`typeof SW_BUILD.n`) !== 'number') {
     check(`production build ${P.run('SW_BUILD.n')}: dev mode is off`, !devMode());
     check('no rougher fall out of a thermal', P.run('SW.FEAT.thermalFallout') === false);
-    check('no graphics level picker', P.run(`document.getElementById('gfxDevRow').hidden && !window.SW_GFX_DEV`));
+    check('no DEV graphics level running', P.run('!window.SW_GFX_DEV'));
     for (let i = 0; i < 5; i++) press('#gameTitle');
   }
   check('dev mode is on', devMode());
+  check(`graphics level picker on phones only`, P.run(`document.getElementById('gfxDevRow').hidden`) === (device !== 'phone'));
+  if (device === 'phone') {
+    press('#btnDev');
+    const names = P.run(`[...document.querySelectorAll('#gfxDevPick .opt-t')].map(e => e.textContent).join()`);
+    check(`phone levels stop at PC HIGH + EFFECTS (${names})`, names === 'AUTO,PHONE,PC LOW,PC HIGH,PC HIGH + EFFECTS');
+    press('#btnDevBack');
+  }
   check(
     'the DEV button shows on the menu',
     !P.run(`document.getElementById('btnDev').classList.contains('devOnly') && !document.body.classList.contains('dev')`)
