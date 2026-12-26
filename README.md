@@ -102,6 +102,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 - **A new cross-country task:** add it to the world's `xcTasks` (turnpoints, goal, reference time; see the south valley tasks in `lookout.js`), add its key to `SW.SPORT` or `SW.OPEN` in `src/modes/comp.js`, and give it a menu name in `MODES` in `src/ui/menus.js`. Competitions use their own fixed lists (`SW.SPORT_COMP`, `SW.OPEN_COMP`). After any change to a site's texts or courses, run `npm run site-cards`.
 - **The HUD on phones:** `src/ui/hud-phone.css` lays it out as one grid; its header has the plan of it, upright and sideways, and what to change. Look at the result in `src/dev/hud-sizes.html` (serve the folder, or open `dev/src/dev/hud-sizes.html` on the web site): every screen at the sizes of real phones, with a list of what overlaps, is cut off or is too small to read or tap. CHECK ALL goes through all of them at once.
 - **A new menu page:** a `<section class="mpage" data-page="...">` in `index.html`, then open it with `menuPage('...')` in `src/ui/menus.js`.
+- **The full summer day:** `BY_HOUR` in `src/sim/day.js` holds its fog, cloud base, wind and lift by the hour, and `PACE` how fast it goes by. [docs/FULL-DAY.md](docs/FULL-DAY.md) is the plan and says which steps are built.
 - **The instrument on the bar and the VG rope:** [docs/VARIO.md](docs/VARIO.md) says what they show, how they work and which numbers to change.
 - **A setting:** read and write it with `store.get` / `store.set` (saved under `groundhorny.`).
 
@@ -139,7 +140,7 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 ```
 index.html            Simulator entry page; scripts load in a fixed order (see the comment in the file)
 src/app/              main loop, run state, shared helpers, build stamp (version.js)
-src/sim/              flight model, launch, landing, wingovers, VG, wind, scoring, what the instrument works out (flight-computer.js)
+src/sim/              flight model, launch, landing, wingovers, VG, wind, scoring, what the instrument works out (flight-computer.js), the time of day (day.js)
 src/input/            keyboard, mouse, touch, tilt and gamepad
 src/render/           camera, glider model, effects, how the near clouds are drawn (cloud-puffs.js), your shadow and its rainbow rings on
                       the clouds (glory.js), the instrument on the bar and its screen (vario.js, vario-screen.js), the VG rope (vg-rope.js)
@@ -171,6 +172,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run top-speed` checks that no dive passes a glider's never-exceed speed or its steepest nose-down angle.
 - `npm run pull-in` checks that a light pull on the bar adds a little speed without dropping the nose, on every glider and by touch.
 - `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
+- `npm run day` checks that the full summer day's clock says what docs/FULL-DAY.md promises, and that every other flight stays at midday.
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
 - `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).
 - `npm run follow-cam` checks that the chase cam keeps the glider and the pilot in the middle of the picture while you look around, in the air, over trees, on the ramp and on landing.

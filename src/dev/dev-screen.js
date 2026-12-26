@@ -1,6 +1,7 @@
 /* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly.
    On the DEV page (a plain build number: app/version.js) dev mode is always on, so every switch on the screen does what it says.
-   Uses: app/shared.js, util/util.js, render/gfx.js, app/run-state.js, render/camera.js, THREE (three.js r128, loaded from index.html).
+   Uses: app/shared.js, util/util.js, sim/day.js, sim/wind.js, ui/settings.js, render/gfx.js, app/run-state.js, render/camera.js,
+     THREE (three.js r128, loaded from index.html).
    Used by: app/version.js (SW.devPage); else it hooks the title taps and the dev screen's own buttons.
 */
 'use strict';
@@ -121,6 +122,35 @@
     };
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
+  }
+  // TIME OF DAY: what the full summer day brings at the hour the slider stands on (src/sim/day.js), in words. It only shows the numbers.
+  {
+    const box = $('devDay'),
+      pct = share => `${Math.round(share * 100)}%`,
+      times = x => `x ${x.toFixed(2)}`;
+    const show = () => {
+      const hour = +box.value,
+        D = SW.day.at(hour),
+        sun = SW.day.sunAt(hour),
+        launch = windEase(WLEVELS[wind.level].mph * MPH), // m/s, the wind pick
+        from = D.night > 0.02 ? `, and ${(D.night / MPH).toFixed(1)} mph from behind` : '';
+      $('devDayNow').textContent = [
+        SW.day.text(hour),
+        `sun ${Math.round(sun.el)}\u00b0 up, at ${Math.round(sun.az)}\u00b0`,
+        `fog ${pct(D.fog)}`,
+        `wind at launch ${pct(D.wind)} of the pick (${WLEVELS[wind.level].name}: ${spdF(launch * D.wind)} ${spdU()})${from}`,
+        `landing field roughness ${times(D.field)}`,
+        D.strength > 0 ? `cloud base ${fmtN(lenF(D.base - SW.day.LZ_ASL))} ${lenU()} over the landing field` : 'no thermals',
+        D.strength > 0
+          ? `thermals ${pct(D.strength)} strong, in ${pct(D.places)} of the places, ${pct(D.width)} wide, edges ${times(D.edges)}`
+          : '',
+        `glass-off ${pct(D.glass)}`
+      ]
+        .filter(Boolean)
+        .join(' \u00b7 ');
+    };
+    box.addEventListener('input', show);
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show); // (the wind pick may have changed)
   }
   /* Graphics level, phones only (computers have every level in SETTINGS): PHONE (the phone build), PC LOW, PC HIGH and PC HIGH + EFFECTS
      (PC High plus the glow and colour pass, whose scripts load only for it). PC Ultra and Max are too much for a phone. AUTO is the normal

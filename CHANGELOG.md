@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 514 (SOS-201): the clock of the full summer day at Lookout, step 1 of ten (docs/FULL-DAY.md, the plan). Nothing in the game changes yet.
+  - `src/sim/day.js` turns the time of day into the numbers of the plan: sun, fog, cloud base, wind, thermals and the evening glass-off, from sunrise at 7 AM to sunset at 8 PM. Every flight still gets midday, with the numbers it always had.
+  - DEV > TIME OF DAY: a slider that shows those numbers for any time.
+  - New test: `npm run day`.
 - DEV Build 513: wind gradient, ground effect and a round-out for landing (`src/sim/ground-effect.js`, docs/PHYSICS.md section 2).
   - Below 65 ft over landing areas the wind slows, and a headwind falling away takes airspeed with it. A slow approach in strong wind arrives near the stall with little roll, and lands hard.
   - Within about a wingspan of the ground the induced drag drops, so the glider holds its speed longer.

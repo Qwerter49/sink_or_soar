@@ -49,6 +49,13 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
     'the DEV button shows on the menu',
     !P.run(`document.getElementById('btnDev').classList.contains('devOnly') && !document.body.classList.contains('dev')`)
   );
+  // The day's clock (src/sim/day.js): the slider shows an hour's numbers and leaves the game alone.
+  press('#btnDev');
+  P.run(`(b => { b.value = '13'; b.dispatchEvent({ type: 'input' }); })(document.getElementById('devDay'))`);
+  const at1 = P.run(`document.getElementById('devDayNow').textContent`);
+  check(`TIME OF DAY shows 1 PM (${at1.slice(0, 60)}...)`, at1.startsWith('1:00 PM') && at1.includes('cloud base 4,000 ft over the landing field'));
+  check('...and no full day runs', !P.run('SW.day.on'));
+  press('#btnDevBack');
   // Start under cloud base over launch, with nothing switched on: no lift to see.
   press('#btnDev');
   press('button[data-air="base"]');

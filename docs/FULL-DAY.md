@@ -1,0 +1,230 @@
+# A full summer day at Lookout
+
+The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sunset (SOS-201), agreed with the owner on 2026-12-26. It is being built one step at a time on `dev`.
+
+| Step | State |
+| --- | --- |
+| 1. The clock | Build 514: `src/sim/day.js`, DEV > TIME OF DAY |
+| 2 to 10 | Not built yet |
+
+## The short version
+
+- **Morning:** you start at the set-up area, looking over the cliff at a valley full of fog, with a light wind from behind you. By 9:30 the fog has thinned, that wind is gone, and it stays smooth until 11.
+- **Midday:** weak, rough thermals start at 11. The first clouds form at 11:30, over the valley and toward Sand Mountain. At 2 PM you have today's thermals at full strength.
+- **Afternoon:** cloud base climbs from 4,000 ft above the landing field at 1 PM to almost 7,000 ft at 5 PM. Wind and the landing field are at their roughest from 2 to 4 PM, and most of the lift is gone by 5.
+- **Evening:** after 6 the ridge gives up its heat, with smooth, light lift along its whole length while the sun goes down over Sand Mountain.
+
+It plays a little like a competition: flight after flight through one day, until you end it or the sun goes down. A minute of waiting on top takes half an hour of the day, flying runs in real time, and an hour after each landing you are back on top.
+
+The flight park's own weather page backs nearly all of this. The riskiest part to build is the moving sunlight on the ground, because the game paints the mountains' shadows into the ground once, while it loads.
+
+## The day, hour by hour
+
+The numbers behind these tables, every half hour, are the curves `BY_HOUR` in `src/sim/day.js`. DEV > TIME OF DAY shows them for any time.
+
+**Bold** comes from the owner's description of the site. The rest is proposed, to be tuned by flying. Heights are above the landing field. Launch is 1,340 ft above it.
+
+### What you see
+
+| Time | Sun and light | Fog | Cloud base | Clouds |
+| --- | --- | --- | --- | --- |
+| 7 AM | **Sunrise behind launch**, a little to your right. Pink sky, gray valley | **Valley full**, its top about 400 ft up, and everything is wet with dew |  | None |
+| 8 AM | Low gold light on Sand Mountain and the landing field, Lookout's face still in shade | **Starts to burn off** |  | None |
+| 9 AM | The sun reaches Lookout's slopes. Long shadows, warm haze | Thin, open in the middle, hanging on the wooded sides |  | None |
+| 10 AM | White haze, shadows shorter | A few scraps on the slopes |  | None |
+| 11 AM | Bright, the haze is clearing | Gone |  | None yet |
+| 11:30 AM | Bright blue |  | 2,900 ft | **First small ones, over the valley and toward Sand Mountain** |
+| 1 PM | Highest at about 1:30 |  | **4,000 ft** | Many, now along the ridge too |
+| 2 PM | Today's look |  | 4,750 ft | **The most of the day**, about a third of the sky |
+| 3 PM | The sun now shines on the cliff face |  | 5,500 ft | Still many, higher up |
+| 4 PM | A little warmer |  | 6,250 ft | Fewer and flatter |
+| 5 PM | Warm, shadows growing |  | **Almost 7,000 ft** | A few flat ones |
+| 6 PM | Gold on the ridge |  | 7,000 ft | Scraps, fading |
+| 7 PM | Orange on the cliff, the valley goes into shade |  |  | Pink wisps |
+| 8 PM | **Sunset over Sand Mountain**, a little left of straight out |  |  | None |
+
+The color of the ground, the trees, the clouds and the haze follows the sun all day. So do the clouds' shadows: right under a cloud at 2 PM, nearly 3 miles to the side at 6.
+
+### What you feel
+
+The wind at launch is for the Medium pick.
+
+| Time | Wind at launch | Landing field | Thermals | Ridge |
+| --- | --- | --- | --- | --- |
+| 7 AM | 3 to 4 mph **from behind** | Calm | **None** | Air sinks down the face |
+| 8 AM | 2 to 3 mph from behind | Calm | **None** | A little sink |
+| 9 AM | Dying out | Calm | **None** | Nothing |
+| 10 AM | 3 mph, **now up the hill** | Calm | **None** | Very weak |
+| 11 AM | 4 mph | Light | **First ones: weak and far apart**, with rough edges | Weak |
+| Noon | 6 mph | First bumps | Building. **Edges at their roughest** | Fair |
+| 1 PM | 7 mph | Bumpy | Strong, edges easing | Good |
+| 2 PM | **8 mph, the day's peak** | **Rough** | **Today's thermals, full strength** | **Strongest** |
+| 3 PM | **8 mph, gusty** | **Roughest** | Full strength | **Strongest** |
+| 4 PM | **8 mph** | **Rough** | Still good, wider and smoother | Strong |
+| 5 PM | 7 mph | Easing | **Most are gone**, the rest wide and soft | Good |
+| 6 PM | 6 mph | Light | A last few | **Glass-off begins** |
+| 7 PM | 5 mph, smooth | Smooth | None | **Glass-off: light lift everywhere along the ridge** |
+| 8 PM | 3 mph | Nearly calm | None | Fading out |
+
+## What the owner chose
+
+1. **Cloud base heights:** 4,000 and almost 7,000 ft are measured from the landing field. That is 2,660 and about 5,600 ft over launch.
+2. **The clock:** flying runs in real time. Waiting before launch, one real minute is 30 minutes of the day.
+3. **Phones:** they get the full day from the start.
+4. **After you land:** you are back on top one hour later, on the same day. Like a competition, you can end the day early or fly it to the end.
+
+Today's flights have a fixed base, about 5,300 ft above the landing field. The full day's base is lower than that until about 2:45 PM, so climbs end lower than now, and higher after that. In real time the glass-off is an evening of its own: launch at about 6 PM to fly in it.
+
+Also settled, unless the owner says otherwise:
+
+- Full day is a pick beside today's Midday in free flight at Lookout. Midday stays the one you get if you change nothing.
+- No real date has both a 7:00 sunrise and an 8:00 sunset. The game uses the sun's path of August 30, a day of exactly 13 hours, with the clock moved 13 minutes.
+- It is a dry day with no storms. A stormy or cloudy day can come later.
+
+## What the research says
+
+The owner's description holds up. Where a source differs, the plan keeps the owner's version. **Local** means a source about this site, **elsewhere** means measured at another place, and **theory** means the general rule only.
+
+| The owner's day | What was found | From |
+| --- | --- | --- |
+| Night wind runs down the mountain, then stops | Same. The park describes a moderate tailwind at launch at dawn, even when the forecast says calm or west, that usually stops once the sun warms the top | Local: [flight park](https://flylookout.com/conditions/) |
+| Fog in the valley, burning off as the sun clears the mountain | Cold air drains into valleys at night and fog forms there, thickest around sunrise. It can open in the middle first and hang on longest at the sides | Theory: [Weather Service](https://www.weather.gov/safety/fog-mountain-valley). Elsewhere: [British Columbia](https://www.weather.gov/otx/Valley_Fog_Breakup-June132001) |
+| The sun has to get over Lookout first | On the game's own map it reaches Sand Mountain's slope at about 7:15, the middle of the valley at 7:35, the landing field at 8:00, and Lookout's slopes from 8:20 to 9:05 | Worked out |
+| Then the true wind takes over | On a lone mountain in Idaho the downslope wind lasted until about 8, the upslope wind was set by 10, and the wind from above reached the ground fully from 2 PM | Elsewhere: [summer study](https://acp.copernicus.org/articles/15/3785/2015/acp-15-3785-2015.pdf) |
+| No thermals before 11 | The park calls the calm gap between night wind and thermals a golden hour, and ends sunny training-hill lessons at around 11 | Local: [flight park](https://flylookout.com/conditions/) |
+| Early thermals are weak, rough and spread out | Weaker, narrower and punchy: yes. Spread out: in life they start close together and move apart as they grow. The plan keeps them few and far apart | Theory: [USHPA](https://www.ushpa.org/page/thermal-flavors-article.aspx), [NOAA](https://esrl.noaa.gov/csl/staff/wayne.m.angevine/wayne.m.angevine.presentations/thermals_2014.pdf) |
+| Clouds peak at 2 PM, and their base climbs | In Oklahoma the base climbs all day and the most cloud comes at 3 PM summer time, an hour later. The plan keeps 2 PM | Elsewhere: [cloud study](https://www.pnnl.gov/publications/temporal-variability-fair-weather-cumulus-statistics-acrf-sgp-site) |
+| Base at 4,000 ft at 1 PM, almost 7,000 at 5 | An average July day in Chattanooga (89°F high, air humid enough to feel muggy) gives a base about 3,500 ft above the landing field at 1 PM. 4,000, and almost 7,000 by 5 PM, takes a drier day than average | Worked out from [July averages](https://weatherspark.com/y/15110/Average-Weather-in-Chattanooga-Tennessee-United-States-Year-Round) and the park's 4.4°F per 1,000 ft |
+| Landing field rowdiest from 2 to 4 | The park calls the midday summer landing field a boiling cauldron. It puts the wind at launch about 50% above the wind on the ground | Local: [flight park](https://flylookout.com/conditions/) |
+| Glass-off after 6 | The park describes the whole valley's air rising as one, very smooth, and says the last hour or two of daylight is often the best for ridge flying. On the game's map Lookout's face still gets more sun than the valley at 6 PM | Local: [flight park](https://flylookout.com/conditions/), and worked out |
+| Sunrise 7:00, sunset 8:00, behind Lookout and over Sand Mountain | Mid-July is 6:39 to 8:56, August 15 is 7:01 to 8:31, August 30 is 7:13 to 8:13. Seen from launch the sun comes up behind you to the right and goes down about 18 degrees left of straight out | Worked out from the date and place |
+
+Not found: an hour-by-hour record of fog, wind or clouds for this valley. The hours in the tables rest on the owner's description, the park's page and the sun's path over the game's map.
+
+## Wind and roughness
+
+**The wind pick is the average at launch from 2 to 4 PM**, the peak of the day, as the owner asked. Those are the speeds the menu shows now. Every other hour is a share of it.
+
+| Wind pick | Launch, 10 AM | Launch, 2 to 4 PM | Launch, 6 PM | Landing field, 2 to 4 PM | Landing field today |
+| --- | --- | --- | --- | --- | --- |
+| None | 0 | 0 | 0 | 0 | 0 |
+| Weak | 2 mph | 5 mph | 3 to 4 mph | 3 mph | 1 mph |
+| Medium | 3 mph | 8 mph | 6 mph | 5 mph | 2 to 3 mph |
+| High | 4 mph | 11 mph | 8 mph | 7 mph | 4 mph |
+| Very strong | 7 mph | 18 mph | 13 mph | 11 mph | 6 mph |
+
+- **The night wind** is the same on every pick: 3 to 4 mph from behind launch at 7 AM, gone by 9:30. None keeps it too, and is calm for the rest of the day.
+- **Fog** fills the valley on None, Weak and Medium. High leaves it thin and Very strong leaves only scraps, because wind mixes fog away.
+- **Direction** after the night wind is what the game has now, days with a cross wind included.
+- **The landing field** gets more of the wind in the afternoon than it does today. The park's page suggests about two thirds of the wind at launch, and the plan starts at 60%.
+
+The game needs two separate settings for roughness, because the owner describes two things that peak at different times:
+
+1. **Thermal edges** are roughest from 11:30 to 12:30, half as rough again as now. They are at today's level at 2 PM and soft by 5.
+2. **Gusts and the landing field** are roughest from 2 to 4 PM. At launch that is today's level. At the landing field it is half as rough again.
+
+## Thermals and the glass-off
+
+**Today's thermals become the 2 PM state, and the rest of the day is built around them.** The more than 130 places where thermals start stay where they are, with the same strengths and the same clouds. Each gets a time when it starts working and a time when it stops.
+
+- **Who starts first follows the sun.** Sand Mountain's slope and the open valley are warm by mid-morning, so they start first. Lookout's face is in shade until about 9, so its thermals start last and also stop last.
+- **They reach the moving cloud base**, not today's fixed one. The base passes today's height at about 2:45 PM.
+
+| Share of today's thermals | 11:30 AM | Noon | 1 PM | 2 to 3:30 PM | 4 PM | 5 PM | 6 PM |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Strength | 50% | 70% | 90% | 100% | 90% | 45% | 15% |
+| Places working | 15% | 40% | 75% | 100% | 75% | 25% | 5% |
+| Width | 65% | 70% | 85% | 100% | 110% | 115% | 115% |
+
+Today's cores rise at 500 to 900 ft a minute, and the gliders sink at about 280. So the first ones at 11:30 barely hold you up, and only the best of them take you higher.
+
+**The glass-off** is new lift, not a thermal. It starts at 6, is full from 6:30 to 7:15 and fades out just before 8.
+
+- **Where:** the whole length of the ridge, from the cliff edge to about half a mile out, and weaker over the valley.
+- **How strong:** enough for a slow, smooth climb of about 100 ft a minute, up to roughly 1,500 ft over launch.
+- **How it feels:** no bumps at all. It works on every wind pick, None included, and adds to the ridge lift when there is wind.
+
+## The new start and the day's clock
+
+Full day begins at 7 AM at the set-up area, not on the ramp.
+
+- **Where you stand:** left of the ramp behind the rail fence, about 25 ft from the edge, next to your own glider. You look out over the valley and can look around.
+- **The two display gliders** stand on that very spot now. They move back beside the office, out of the view.
+- **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from 7 AM to 8 PM would take 26 minutes.
+- **SPEED UP THE DAY:** hold it and an hour goes by in about 5 seconds. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.
+- **TO THE RAMP:** a short fade, and you stand on the ramp with the glider on, as today. A button takes you back to the set-up area.
+- **On screen:** the time and one plain line, such as "9:40 AM, calm" or "6:30 PM, glass-off".
+- **After a flight:** a landing, or a crash, costs an hour. Then you stand at the set-up area again, on the same day.
+- **The end of the day:** press END THE DAY whenever you like, or fly until sunset at 8 PM. Then you see the day's flights and their points added up. The day is saved between visits, so you can stop after any flight and come back.
+
+In the air the clock runs in real time. The game's own 2x to 10x speed moves the day along with it. Thermals, gusts and clouds live at their normal pace all day, on the ground too. Only the slow change through the day is sped up while you wait.
+
+Early in the morning you may launch, but the wind is from behind. The launch line then says so and tells you to wait, which it can't do today. The last launch is at sunset. A flight that is still up then may fly on to its landing, and that ends the day.
+
+## What stays the same
+
+- **Midday:** today's flying, with the sun somewhere between noon and 2 PM and cloud base where it is now. The recorded test flights must come out exactly as before.
+- **Competitions, cross-country and the other pilots** stay on Midday, so results still compare.
+- **Freestyle and aerotow** stay on Midday at first.
+- **Henson's Gap** stays on Midday. The same day can come there later, with its own sun and shadow map.
+- **Scores:** full-day flights get their own best list, because a glass-off flight and a midday flight don't compare.
+
+The real weather option (SOS-61) can later feed real hourly numbers into the same clock.
+
+## What it costs
+
+The weather itself is cheap: a few numbers looked up as the clock moves. The cost is in the light. These are estimates until each step is measured.
+
+| Part | How it works | Computer | Phone |
+| --- | --- | --- | --- |
+| Sky, haze and light colors | Repainted a little every second or two | Next to nothing | The same |
+| Mountain shadows on the ground | One small map holds two times for each spot: when the sun reaches it and when it leaves. Every surface looks itself up | One more lookup per dot on screen | Looked up per corner of the ground, not per dot. About 0.2 MB more to download |
+| Cloud shadows | As today, but they stretch and slide away from the clouds as the sun sinks | No change | None, as today |
+| Valley fog | Haze that is thick below a set height, with soft puffs on top | Puffs only when you are near | The haze only, no puffs |
+| Far country on Max | Today it is painted once with the shadows in it. It has to be repainted bit by bit as the sun moves | The heaviest part, Max only | Not on phones |
+
+Phones get the same weather, hours and buttons, with flat fog and no cloud shadows.
+
+**The riskiest part is the mountain shadows.** Today they are baked into four places at load: the ground near launch, the far ground, the trees, and the far country picture on Max. All four have to change together or the shadows won't match. The map of times avoids working the shadows out again and again, which a phone could not do.
+
+## The build, step by step
+
+Each step is one build on dev that can be flown before the next one starts. Midday must stay exactly the same after every step.
+
+| Step | What you will see | How it is tested |
+| --- | --- | --- |
+| 1. The clock | Nothing new in the game. A time slider on the DEV screen shows the day's numbers | The recorded flights match to the last digit, and the numbers match this plan at every hour |
+| 2. Set-up area | You start behind the fence, the clock runs, the button speeds it up, and you go to the ramp. An hour after landing you are back on top, until the day is over. Display gliders moved | Pictures from the spot on every graphics level, and buttons on touch, keys and controller |
+| 3. Sun and sky | Sunrise behind you, sunset over Sand Mountain, and the colors in between | Pictures at eight hours on every graphics level |
+| 4. Mountain shadows (**riskiest**) | Lookout's shadow slides off the valley in the morning, and Sand Mountain's comes across it in the evening | The times the sun reaches launch, the slopes and the landing field match the worked-out ones. Frame times before and after |
+| 5. Max | The far country follows the sun on Max | Pictures at eight hours, frame times while it repaints |
+| 6. Wind | Night wind, the day wind building, and a rough landing field from 2 to 4 | Wind at launch and at the landing field for all five picks, and test launches and landings by the hour |
+| 7. Thermals and clouds | First clouds at 11:30, the base climbing, and lift dying by 5 | An autopilot's climbs by the hour: none before 11, today's at 2, few at 5 |
+| 8. Glass-off | Smooth lift along the ridge after 6 | All three gliders hold their height on the ridge at 6:45, with None and with Medium wind |
+| 9. Fog | The full valley at 7, burning off by 10 | Pictures every half hour, frame times on the ramp |
+| 10. Phones and finish | The same day on a phone at a steady rate | Frame rates on a real phone, which only a person can read |
+
+Step 1 changes nothing you can feel, and everything else hangs on it. From step 2 on, every new piece can be judged by standing at the cliff and running the day.
+
+## For whoever builds it
+
+Read on dev at Build 512.
+
+- **The clock** is a new file that turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
+- **Cloud base** is one fixed number (SW.CLOUD.base), copied when the page loads in lookout.js and site-air.js. It has to be read live.
+- **The heat of the ground** is worked out once from one sun, in site-air.js for thermals and in ridge-lift.js for the ridge. Each needs a value by the hour.
+- **Wind:** windAt in wind.js takes the share of the pick, the night wind near the slope and the landing field's share. Rough thermal edges need their own setting, since roughness is zero today when the wind pick is None.
+- **Shadows:** sunVis in engine-world.js bakes them into the near ground and the trees, and terrain-tiles.js into the far ground. Almost every material already passes through cloud-shade.js, so the map of times can be read there. On Max, country-land.js and country-photo.js paint them.
+- **Low sun:** cloud shadows and the Max paint divide by the sun's height, so both need a floor near sunrise and sunset.
+
+## Sources
+
+- [Lookout Mountain Flight Park: conditions](https://flylookout.com/conditions/) and [mountain launch guide](https://flylookout.com/mountain-launch-guide/)
+- [National Weather Service: mountain and valley fog](https://www.weather.gov/safety/fog-mountain-valley)
+- [National Weather Service Spokane: how a valley fog broke up](https://www.weather.gov/otx/Valley_Fog_Breakup-June132001)
+- [Winds on Big Southern Butte, Idaho (2015)](https://acp.copernicus.org/articles/15/3785/2015/acp-15-3785-2015.pdf)
+- [Zardi and Whiteman: mountain winds through the day](https://home.chpc.utah.edu/~whiteman/homepage/articles/ZardiWhiteman_2012.pdf) (downslope wind of 2 to 9 mph)
+- [Fair-weather clouds in Oklahoma (2008)](https://www.pnnl.gov/publications/temporal-variability-fair-weather-cumulus-statistics-acrf-sgp-site)
+- [USHPA: flavors of thermals](https://www.ushpa.org/page/thermal-flavors-article.aspx) and [glossary](https://ushpa.org/page/free-flight-glossary)
+- [NOAA: thermals, slides (2014)](https://esrl.noaa.gov/csl/staff/wayne.m.angevine/wayne.m.angevine.presentations/thermals_2014.pdf)
+- [Average weather in Chattanooga](https://weatherspark.com/y/15110/Average-Weather-in-Chattanooga-Tennessee-United-States-Year-Round)
