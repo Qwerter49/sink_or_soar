@@ -1,7 +1,7 @@
 /* A Full day at Lookout, played through on a phone's page without a picture: the pick in the menu, the set-up area and its buttons, the clock at
-   its three paces, flights that count and flights that don't, the end of the day, what is kept between visits, and the sun and its light at every
-   hour. And that nobody who leaves the pick on Midday meets any of it (src/modes/full-day.js, src/ui/setup-area.js, src/render/day-light.js,
-   docs/FULL-DAY.md).
+   its three paces, flights that count and flights that don't, the end of the day, what is kept between visits, the sun and its light at every
+   hour, and the hills' shadows. And that nobody who leaves the pick on Midday meets any of it (src/modes/full-day.js, src/ui/setup-area.js, src/render/day-light.js,
+   src/render/hill-shade.js, docs/FULL-DAY.md), and that the Arcade still runs.
    Run: node tests/full-day.cjs            every part, each in its own process
         node tests/full-day.cjs day        one of them
    Uses: page.cjs, three (npm install). How it looks: tests/playtest/full-day.cjs and day-light.cjs. */
@@ -299,6 +299,122 @@ const PARTS = {
     await P.wait(0.5);
     check('a Midday flight after it has exactly the old light', !P.run('SW.day.on') && all() === midday);
     check('...and no disc in the sky', !P.run(`E.scene.getObjectByName('the sun').visible`));
+    check('no errors on the way', !P.errors.length, P.errors);
+  },
+
+  /* ---------- The hills' shadows (src/world/hill-shadows.js, src/render/hill-shade.js) ---------- */
+  async shadows() {
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+      A = act(P);
+    await A.lastPage();
+    await P.click('Midday');
+    await P.click('#btnFly');
+    await P.wait(60, "state === 'ready'");
+    await P.wait(0.5);
+    check('Midday: no hill takes any sun away, and no map is made', P.run(`(() => { const U = SW.hillShade.uniforms;
+      return U.uHillK.value.y === 0 && U.tHill.value[0] === null && SW.hillShade.at(0, 200, -500) === 1; })()`)); // prettier-ignore
+    await P.click('#btnPause');
+    await P.click('#btnQuit');
+    await A.lastPage();
+    await P.click('Full day');
+    // (a graphics chip that can read the map at the corners, as every phone's can)
+    P.run('E.renderer.capabilities = { isWebGL2: true, maxVertexTextures: 16, getMaxAnisotropy: () => 1 }');
+    await P.click('#btnFly');
+    await P.wait(60, "state === 'setup'");
+    await P.wait(3);
+    check('Full day: the shadows are there within 3 s', P.run('SW.hillShade.uniforms.uHillK.value.y') === 1);
+
+    /* The map against a straight look along the sun's rays, at places all over the land. sunny(x, z): is that place in the sun now. */
+    P.run(`
+      var sunny = (x, z) => {
+        const S = E.SUN_DIR, level = Math.hypot(S.x, S.z), y = E.sampleH(x, z) + 1;
+        for (let t = 8; t < 40000; t = t * 1.01 + 4) {
+          const up = y + (S.y / level) * t;
+          if (up > E.world.maxH) return true;
+          if (up < E.sampleH(x + (S.x / level) * t, z + (S.z / level) * t)) return false;
+        }
+        return true;
+      };
+      var shine = (x, z) => SW.hillShade.at(x, E.sampleH(x, z), z);
+      var clockTo = hour => { SW.day.start(hour); SW.dayLight.frame(); };
+      var rand01 = SW.util.makeRand(5);
+      var places = (n, [x0, x1, z0, z1]) => Array.from({ length: n }, () => [x0 + rand01() * (x1 - x0), z0 + rand01() * (z1 - z0)]);
+      var LAND = { 'round launch': places(500, [-1600, 1600, -2200, 400]), 'in the valley': places(500, [-12000, 16000, -6900, 2500]), 'farther off': places(300, [-16000, 40000, -30000, 7000]) };`);
+    for (const where of ['round launch', 'in the valley', 'farther off']) {
+      const wrong = [7.6, 8, 8.5, 9.5, 12, 17, 18.5, 19, 19.4].map(hour =>
+        P.run(`(() => { clockTo(${hour}); const L = LAND['${where}']; return L.filter(([x, z]) => Math.abs(shine(x, z) - sunny(x, z)) > 0.6).length / L.length; })()`)
+      ); // prettier-ignore
+      check(`the shadows ${where} fall where the sun says, at nine hours`, Math.max(...wrong) < 0.06, wrong);
+    }
+
+    /* When the sun comes and goes, against the times worked out for the plan (docs/FULL-DAY.md, "Where the fog lies"): first and last quarter of an
+       hour, in steps of 5 minutes, that a place has the sun. */
+    P.run(
+      `var sunTimes = (x, z) => { const lit = []; for (let h = 7; h < 20; h += 1 / 12) { clockTo(h); if (shine(x, z) > 0.5) lit.push(h); } return [lit[0], lit[lit.length - 1]]; }`
+    );
+    const lz = P.run('sunTimes(E.world.lz.x, E.world.lz.z)'),
+      brow = P.run('sunTimes(E.world.start.x, E.world.start.z + 40)'),
+      face = P.run('[-1200, -800, -400, 0, 400, 800, 1200].map(x => sunTimes(x, E.world.start.z - 350)[0])');
+    console.log('       landing field', lz, 'launch', brow, 'the face', face.map(h => +h.toFixed(2)).join(' '));
+    check('the sun reaches the landing field about 8 AM', near(lz[0], 8, 0.4), lz);
+    check('launch has it from soon after sunrise', brow[0] < 7.7, brow);
+    check(
+      'it comes over the brow onto the face between 8 and 9:40',
+      face.every(h => h > 7.9 && h < 9.7),
+      face
+    );
+    check('Sand Mountain takes it from the landing field between 7 PM and sunset, and from launch later', lz[1] > 19 && lz[1] < 19.9 && brow[1] > lz[1], [lz, brow]); // prettier-ignore
+
+    // A glider high over the valley is still in the sun when the ground under it is not
+    P.run('clockTo(19.7)');
+    const [low, high] = P.run(
+      '[0, 700].map(up => SW.hillShade.at(E.world.lz.x, E.groundAt(E.world.lz.x, E.world.lz.z) + up, E.world.lz.z))'
+    );
+    check('at 7:42 PM the landing field is dark and the air 700 m over it is not', low < 0.1 && high > 0.9, [low, high]);
+
+    // SPEED UP THE DAY: an hour in 2.5 s. No place goes from sun to shade, or back, from one picture to the next
+    const jump = P.run(`(() => {
+      const step = SW.day.PACE.rush / 3600 / 60, spots = LAND['round launch'].concat(LAND['in the valley']).slice(0, 700);
+      let was = null, most = 0, at = 0;
+      for (let h = 7; h < 20; h += step) {
+        clockTo(h);
+        const now = spots.map(([x, z]) => shine(x, z));
+        if (was) now.forEach((v, i) => { if (Math.abs(v - was[i]) > most) { most = Math.abs(v - was[i]); at = [h, ...spots[i], was[i], v]; } });
+        was = now;
+      }
+      return [most, at];
+    })()`);
+    check('speeding up the day, no place changes by more than half from one picture to the next', jump[0] < 0.5, jump);
+
+    // Clouds and hills throw their shadows away from the same sun
+    P.run('clockTo(9)');
+    const on = P.run('SW.hillShade.uniforms.uHillOn.value'),
+      sun = P.run('({ x: E.SUN_DIR.x, z: E.SUN_DIR.z })');
+    check('the hills\u2019 shadows follow the sun of the clouds\u2019 shadows', Math.abs(on.x * sun.z - on.z * sun.x) < 1e-6 && on.x * sun.x + on.z * sun.z > 0, [on, sun]); // prettier-ignore
+
+    await P.click('#btnPause');
+    await P.click('#btnQuit');
+    P.run('SW.fullDay.pick(false)');
+    await P.click('#btnFlyLast');
+    await P.wait(20, "state === 'ready'");
+    await P.wait(0.5);
+    check('a Midday flight after it has no such shadows', P.run('SW.hillShade.uniforms.uHillK.value.y') === 0);
+    check('no errors on the way', !P.errors.length, P.errors);
+  },
+
+  /* ---------- The Arcade ----------
+     It has no Full day, but it shares a few files that the Full day changes (grass.js, cloud-shade.js, gfx.js): each of its worlds must still run. */
+  async arcade() {
+    const P = open({ root: require('path').join(__dirname, '..', 'arcade'), saved: { flights: 3 } });
+    for (const world of P.run('Object.keys(SW.worlds)')) {
+      let stopped = '';
+      try {
+        P.run(`SW.engine.loadWorld('${world}'); for (let i = 0; i < 30; i++) SW.engine.update(1 / 60)`);
+      } catch (e) {
+        stopped = e.message;
+      }
+      check(`the Arcade runs: ${world}`, !stopped, stopped);
+    }
     check('no errors on the way', !P.errors.length, P.errors);
   },
 

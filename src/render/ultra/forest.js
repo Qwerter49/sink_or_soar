@@ -223,7 +223,7 @@
      you look toward the sun. fade: treetops shrink away one by one between 70% and 100% of their reach, so that no edge shows.
      within, below: { value: that reach in m, or 0 for trees that stand at any distance }. */
   // How the wind and the lift move them, and that leaves then show their pale undersides: tree-air.js.
-  const VERT = `attribute vec3 aux; varying vec3 vAux; varying vec2 vLeaf; uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uFold;
+  const VERT = `attribute vec3 aux; varying vec3 vAux; varying vec2 vLeaf; uniform vec3 uLeafK; uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uFold;
 uniform vec2 uGrown;
 ${X.TREE_AIR_GLSL}`;
   const MOVE = `#include <begin_vertex>
@@ -268,7 +268,7 @@ ${X.TREE_AIR_GLSL}`;
           `#include <lights_lambert_vertex>
 #if NUM_DIR_LIGHTS > 0
   { vec3 L = directionalLights[0].direction; float nl = dot(geometry.normal, L), through = pow(max(dot(-geometry.viewDir, L), 0.0), 3.0);
-    vLightFront = PI * directionalLights[0].color * aux.r * (clamp((nl + 0.3) / 1.3, 0.0, 1.0) + vec3(0.42, 0.48, 0.14) * (0.08 + through)); }
+    vLightFront = PI * directionalLights[0].color${picture ? '' : ' * uLeafK'} * aux.r * (clamp((nl + 0.3) / 1.3, 0.0, 1.0) + vec3(0.42, 0.48, 0.14) * (0.08 + through)); }
 #endif
   vIndirectFront *= aux.r * 1.35; // (leaves pass on some of the light that falls on their other side)`
         );

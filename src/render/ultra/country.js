@@ -492,11 +492,12 @@ vec4 swAmong(vec3 at, vec3 n) {
   const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
     DAY = `vec3 swSunC = vec3(0.0), swSkyC = ambientLightColor;
 #if NUM_DIR_LIGHTS > 0
-  swSunC = directionalLights[0].color * uSunK.w; // (the picture has the midday sun in it: a lower one gives level land less)
+  swSunC = directionalLights[0].color * uSunK.w * swHill(); // (the picture has the midday sun in it: a lower one gives level land less, and a hill can hide it: render/hill-shade.js)
 #endif
 #if NUM_HEMI_LIGHTS > 0
   swSkyC += hemisphereLights[0].skyColor;
 #endif
+  swSkyC *= swHillSky(swHill());
 `;
   const add = (sh, picture = PICTURE) => {
     Object.assign(sh.uniforms, SHOWN);

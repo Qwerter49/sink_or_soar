@@ -362,7 +362,7 @@ function dayNote() {
       ? `Your day stands at ${SW.day.text(d.hour)}, with ${n} flight${n === 1 ? '' : 's'} and ${fmtN(d.pts)} points. `
       : '') +
     'Fly as often as you like from 7 AM to 8 PM. Waiting on top, a minute is half an hour; flying is real time; an hour after a landing you are back on top. ' +
-    'Still being built: the sun and the colors follow the clock, but the fog, wind, lift and clouds stay as at midday.'
+    'Still being built: the sun, the colors and the mountains\u2019 shadows follow the clock, but the fog, wind, lift and clouds stay as at midday.'
   );
 }
 const refreshWindSubs = () =>

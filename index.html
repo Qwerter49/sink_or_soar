@@ -398,6 +398,8 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/render/gfx.js"></script>
 <script src="src/render/cloud-puffs.js"></script>
 <script src="src/world/cloud-detail.js"></script>
+<script src="src/world/hill-shadows.js"></script>
+<script src="src/render/hill-shade.js"></script>
 <script src="src/render/day-light.js"></script>
 <script>/* Ultra graphics (src/render/ultra/core.js says what each file does): for the PC graphics only, phones never download it. */
 window.SW_ULTRA = names => { if (window.SW_PROFILE !== 'phone') document.write(names.map(f => `<script src="${'src/render/ultra/' + f}.js"><\/script>`).join('')); };

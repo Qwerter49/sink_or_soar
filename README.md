@@ -103,7 +103,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 - **The HUD on phones:** `src/ui/hud-phone.css` lays it out as one grid; its header has the plan of it, upright and sideways, and what to change. Look at the result in `src/dev/hud-sizes.html` (serve the folder, or open `dev/src/dev/hud-sizes.html` on the web site): every screen at the sizes of real phones, with a list of what overlaps, is cut off or is too small to read or tap. CHECK ALL goes through all of them at once.
 - **A new menu page:** a `<section class="mpage" data-page="...">` in `index.html`, then open it with `menuPage('...')` in `src/ui/menus.js`.
 - **A graphics setting:** an entry in `OPTIONS` in `src/render/gfx-options.js`, and `SW.gfxOptions.get('its name')` where it counts. The page in SETTINGS draws itself from that list (`src/ui/graphics-settings.js`).
-- **The full summer day:** `BY_HOUR` in `src/sim/day.js` holds its fog, cloud base, wind and lift by the hour, and `PACE` how fast it goes by. [docs/FULL-DAY.md](docs/FULL-DAY.md) is the plan and says which steps are built. The colors of its light are `BY_HOUR` in `src/render/day-light.js`. The rules (an hour from a landing to being back on top, when the day is over) are `src/modes/full-day.js`; where you stand while you wait is `setup` in `src/world/worlds/lookout.js`.
+- **The full summer day:** `BY_HOUR` in `src/sim/day.js` holds its fog, cloud base, wind and lift by the hour, and `PACE` how fast it goes by. [docs/FULL-DAY.md](docs/FULL-DAY.md) is the plan and says which steps are built. The colors of its light are `BY_HOUR` in `src/render/day-light.js`; how soft and how dark the mountains' shadows are is `EDGE` and `SKY` in `src/render/hill-shade.js`. The rules (an hour from a landing to being back on top, when the day is over) are `src/modes/full-day.js`; where you stand while you wait is `setup` in `src/world/worlds/lookout.js`.
 - **The instrument on the bar and the VG rope:** [docs/VARIO.md](docs/VARIO.md) says what they show, how they work and which numbers to change.
 - **A setting:** read and write it with `store.get` / `store.set` (saved under `groundhorny.`).
 
@@ -146,8 +146,8 @@ src/app/              main loop, run state, shared helpers, build stamp (version
 src/sim/              flight model, launch, landing, wingovers, VG, wind, scoring, what the instrument works out (flight-computer.js), the time of day (day.js)
 src/input/            keyboard, mouse, touch, tilt and gamepad
 src/render/           camera, glider model, effects, the graphics levels (gfx.js) and the separate graphics settings (gfx-options.js), how
-                      the near clouds are drawn (cloud-puffs.js), your shadow and its rainbow rings on the clouds (glory.js), the sun and the light of a full day (day-light.js), the instrument on the bar and its screen (vario.js, vario-screen.js), the VG rope (vg-rope.js)
-src/world/            terrain engine, ridge lift, trees, birds, which clouds are drawn near the camera (cloud-detail.js)
+                      the near clouds are drawn (cloud-puffs.js), your shadow and its rainbow rings on the clouds (glory.js), the sun and the light of a full day (day-light.js) and the mountains' shadows in it (hill-shade.js), the instrument on the bar and its screen (vario.js, vario-screen.js), the VG rope (vg-rope.js)
+src/world/            terrain engine, ridge lift, trees, birds, which clouds are drawn near the camera (cloud-detail.js), when the mountains throw their shadows (hill-shadows.js)
 src/world/worlds/     each site, what the sites share (site-parts.js: ground and building helpers, site-air.js: thermals and clouds,
                       joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
 src/modes/            cross-country, competition, freestyle, the full day (full-day.js), rivals, spectate, highlights
@@ -176,7 +176,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run pull-in` checks that a light pull on the bar adds a little speed without dropping the nose, on every glider and by touch.
 - `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
 - `npm run day` checks that the full summer day's clock says what docs/FULL-DAY.md promises, and that every other flight stays at midday.
-- `npm run full-day` plays a Full day through on a phone's page: the set-up area and its buttons, the clock's paces, flights that count and flights that don't, the end of the day, what is kept between visits, and the sun and its light at every hour.
+- `npm run full-day` plays a Full day through on a phone's page: the set-up area and its buttons, the clock's paces, flights that count and flights that don't, the end of the day, what is kept between visits, the sun and its light at every hour, and the mountains' shadows against the sun's own rays. It also runs the Arcade for a moment, which shares some of those files.
 - `npm run tree-air` checks that the leaves on Ultra and Max show the lift that is really there, and that the flight is the same with and without them (docs/PHYSICS.md, section 4).
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
 - `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).

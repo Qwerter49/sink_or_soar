@@ -48,6 +48,7 @@
     /* The hour of a Full day (render/day-light.js), as shares of midday's light; every other flight: 1, 1 and 0, which change nothing. */
     uSunK: { value: xyz(1, 1, 1, 1) }, // sunlight; w: how much of it level ground gets
     uSkyK: { value: xyz(1, 1, 1) }, // light of the open sky
+    uLeafK: { value: xyz(1, 1, 1) }, // for leaves and blades: they stand up into a low sun as they are, so they do not get the lamp's extra strength for flat ground (catch)
     uDusk: { value: xyz(0, 0, 0, 0) }, // the warm light along the horizon under a low sun; w: how much of it takes uSunC's place there (swAirC below)
     uCamM: { value: new Float32Array(9) }, // turns view directions into world directions
     uTime: { value: 0 } // s
@@ -221,7 +222,16 @@ vec3 swSky(vec3 d) { // all the way out
   /* ---------- The day's light ---------- */
   /* Sunlight is warmer and dimmer the lower the sun; the open sky fills the shade with blue, the ground sends back a little green-brown. Called when
      a world is built and when the level changes, and for every picture of a Full day (render/day-light.js), whose hour colours it all. */
-  const MIDDAY = { sun: { r: 1, g: 1, b: 1 }, sky: { r: 1, g: 1, b: 1 }, warm: { r: 0, g: 0, b: 0 }, band: 0, haze: 1, eye: 1, flat: 1 };
+  const MIDDAY = {
+    sun: { r: 1, g: 1, b: 1 },
+    sky: { r: 1, g: 1, b: 1 },
+    warm: { r: 0, g: 0, b: 0 },
+    band: 0,
+    haze: 1,
+    eye: 1,
+    flat: 1,
+    catch: 1
+  };
   function light() {
     const w = E.world;
     if (!w) return;
@@ -248,12 +258,13 @@ vec3 swSky(vec3 d) { // all the way out
     hemi.color.setRGB(0.5 * sky.r, 0.72 * sky.g, 1.0 * sky.b);
     hemi.groundColor.setRGB(0.16, 0.17, 0.09);
     if (now !== MIDDAY) {
-      sun.color.multiply(K);
+      sun.color.multiply(K).multiplyScalar(now.catch);
       hemi.groundColor.multiply(now.ground);
     }
     hemi.intensity = 0.95;
     Object.assign(SHARED.uSunK.value, { x: K.r, y: K.g, z: K.b, w: now.flat });
     Object.assign(SHARED.uSkyK.value, { x: sky.r, y: sky.g, z: sky.b });
+    Object.assign(SHARED.uLeafK.value, { x: 1 / now.catch, y: 1 / now.catch, z: 1 / now.catch });
     const dim = now.eye ** -DUSK.dim,
       dusk = DUSK.bright * dim;
     Object.assign(SHARED.uDusk.value, { x: dusk * warm.r, y: dusk * warm.g, z: dusk * warm.b, w: now.band });

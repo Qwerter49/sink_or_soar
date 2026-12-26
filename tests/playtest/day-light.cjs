@@ -35,6 +35,7 @@ async function main() {
   P.tick(1);
   for (const hour of hours.split(',').map(Number)) {
     P.run(`SW.day.start(${hour})`);
+    P.run('SW.dayLight.frame(); SW.hillShade.settle(SW.day.hour, E.SUN_DIR)'); // (the hills' shadows: ready at once, not after a second or two)
     P.tick(0.1);
     const { az, el } = P.run(`SW.day.sunAt(${hour})`),
       time = P.run(`SW.day.text(${hour})`);

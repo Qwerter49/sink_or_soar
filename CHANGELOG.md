@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 526 (SOS-201): the mountains' shadows of a Full day, step 4 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - In the morning Lookout's shadow lies over the slopes and the foot of the valley and draws back toward the mountain; the landing field gets the sun at about 8:10 AM. In the evening the shadow of Sand Mountain comes across the valley, reaches the landing field at about 7:20 PM and climbs Lookout's face, whose cliffs keep the last light.
+  - The ground near and far, the woods, houses and gliders all go by the same sun as the clouds' shadows, on phones too. A glider high up is still in the sun over a dark valley.
+  - Low sun lights the land more strongly, and High and Ultra no longer show a sheen like wet sand toward it.
+  - Not yet: on Max the shade of the trees and the light on the slopes in the far country stay as at midday (step 5), and so do the fog, the wind, the lift and the number of clouds.
+  - Fixed: the Arcade stopped at its first picture on DEV since Build 521.
 - DEV Build 525 (SOS-202): every tree round the ramp feels a thermal within 2.5 s on Ultra and Max. In 524 some on the ramp's own line lagged seconds behind.
 - DEV Build 524 (SOS-202): on Ultra and Max the leaves show the lift, so you can read the trees from the ramp (docs/PHYSICS.md, section 4). They only show it: the lift, the wind and the flying are the same.
   - Ridge lift: the trees on the slope lean and swing the way the wind goes, more with more lift. In no wind they stand still.

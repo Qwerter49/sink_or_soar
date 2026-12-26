@@ -9,14 +9,15 @@
      1. turns the sun (E.SUN_DIR) and colours its light and the light of the sky,
      2. colours the air: the haze, the clouds' light, how dark their shadows are,
      3. paints the sky's dome again, once a minute of the day (REPAINT): every 2 seconds while you wait, now and then in flight,
-     4. moves the sun's disc on the plain sky.
+     4. moves the sun's disc on the plain sky,
+     5. moves the hills' shadows (render/hill-shade.js).
    Ultra and Max have a sky and an air of their own: render/ultra/core.js reads SW.dayLight.now for them, in light().
 
-   What it does not do yet, because it is painted into the land once: the hills' own shadows, and the light and shade in the far country. They stay
-   those of midday (E.PAINT_SUN) until the later steps of the plan.
+   What it does not do yet, because it is painted into the land once: the shade of the trees and the light on the slopes in Max's far country. They
+   stay those of midday (E.PAINT_SUN) until the next step of the plan.
 
    To change the colours: the curves in BY_HOUR. To see them: tests/playtest/day-light.cjs draws a flight's view at every hour you give it.
-   Uses: util/util.js, sim/day.js, world/engine-world.js, render/cloud-puffs.js and world/grass.js (they read E.air and SW.dayLight),
+   Uses: util/util.js, sim/day.js, world/engine-world.js, render/hill-shade.js, render/cloud-puffs.js and world/grass.js (they read E.air and SW.dayLight),
      THREE (three.js r128, loaded from index.html).
    Used by: app/main-loop.js (frame), ui/hud.js, world/grass.js, render/ultra/core.js, sunlight.js, farshade.js. */
 (function () {
@@ -46,6 +47,9 @@
     high: 0.2 // how far up it reaches (sine of the angle: 0.2 is 11 degrees)
   };
   const HAZE = { warm: 0.62, most: 0.75 }; // the warm band in the haze over the land: how bright, and how much of it at most
+  /* Grass and woods stand up into a low sun and catch far more of it than a flat plate would. The game's ground is a flat plate, so its lamp is
+     made stronger instead: up to x (1 + gain) at `full` degrees up or lower, not at all above `none`. That also sets the lit land apart from the hills' shadows. */
+  const CATCH = { gain: 0.65, full: 12, none: 45 };
   const LOWEST = 0.5 * RAD; // the sun is never lower than this, or shadows would have no end and light would come from under the ground
   /* Under a low sun one dot of the shadow picture covers a long stretch of ground, and flat ground would throw stripes of shadow on itself. So there
      the shadows give way more: E.SHADOW_BIAS x this times how far the sun leans over, at most x `most`. */
@@ -73,7 +77,9 @@
   /* The light now, for whoever colours something with it (all shares of midday's; `now` below is this while a Full day is on):
        sun, sky, warm: THREE.Color; band, haze, eye
        flat    sunlight on level ground: less, the lower the sun
-       ground  THREE.Color: all light on level ground, for things that are drawn without light of their own (grass) */
+       catch   the lamp's extra strength for ground that stands up into the sun (CATCH), 1 or more
+       ground  THREE.Color: all light on level ground, for things that are drawn without light of their own (grass)
+       shade   THREE.Color: the same where a hill hides the sun */
   const light = {
     hour: 0,
     sun: new THREE.Color(),
@@ -83,7 +89,9 @@
     haze: 1,
     eye: 1,
     flat: 1,
-    ground: new THREE.Color()
+    catch: 1,
+    ground: new THREE.Color(),
+    shade: new THREE.Color()
   };
 
   /* ---------- The sun ---------- */
@@ -105,9 +113,11 @@
     L.haze = curve.haze(hour);
     L.eye = curve.eye(hour);
     L.flat = clamp(E.SUN_DIR.y / E.PAINT_SUN.y, 0, 1);
+    L.catch = 1 + CATCH.gain * smooth(CATCH.none, CATCH.full, Math.asin(E.SUN_DIR.y) / RAD);
     // level ground gets the sun's light at a slant and the sky's from all round
     const sunShare = (w.sunInt * E.PAINT_SUN.y) / (w.sunInt * E.PAINT_SUN.y + w.hemi[2]);
-    for (const c of ['r', 'g', 'b']) L.ground[c] = lerp(L.sky[c], L.sun[c] * L.flat, sunShare);
+    for (const c of ['r', 'g', 'b']) L.ground[c] = lerp(L.sky[c], L.sun[c] * L.flat * L.catch, sunShare);
+    L.shade.copy(L.sky).multiplyScalar((1 - sunShare) * SW.hillShade.SKY);
   }
 
   /* ---------- The lamps, the air and the clouds ---------- */
@@ -119,7 +129,7 @@
   function lamps() {
     const w = E.world,
       L = light;
-    E.sun.color.copy(lin(w.sunColor)).multiply(L.sun);
+    E.sun.color.copy(lin(w.sunColor)).multiply(L.sun).multiplyScalar(L.catch);
     E.hemi.color.copy(lin(w.hemi[0])).multiply(L.sky);
     E.hemi.groundColor.copy(lin(w.hemi[1])).multiply(L.ground); // (what the ground sends back up)
     E.renderer.toneMappingExposure = w.exposure * L.eye;
@@ -212,6 +222,7 @@
       hue.copy(light.sun).multiplyScalar(1 / most);
       hue.lerp(WHITE, 0.25 + 0.5 * light.flat);
     }
+    SW.hillShade.frame(light.hour, E.SUN_DIR);
     if (ultra) SW.ultra.light();
     airNow();
     if (!disc) makeSun();
@@ -228,6 +239,7 @@
     if (!X.now) return;
     X.now = null;
     paintedAt = -1;
+    SW.hillShade.off();
     if (disc) disc.visible = glow.visible = false;
     if (!E.world) return;
     E.setAtmosphere(E.world);

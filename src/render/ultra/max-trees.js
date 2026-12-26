@@ -544,7 +544,7 @@ float swShade2() {
 #ifdef SW_CRAFT_SHADE
   if (lit > 0.0) lit *= swCraftShade(); // the glider's shadow, and those of things farther off (sunlight.js)
 #endif
-  return lit;
+  return lit * swHill(); // (render/hill-shade.js)
 }
 `;
   /* Haze and the clouds' shadows worked out at the corners instead of in every pixel: for things made of faces that are small for their distance,
@@ -577,7 +577,7 @@ float swShade2() {
   };
   // The sun's side and the shade side of a leaf, and light through it. N toward the viewer (view space), c its colour
   const LIT = `
-  vec3 swL = directionalLights[0].direction, swV = normalize(-vSwV), swSun = directionalLights[0].color;
+  vec3 swL = directionalLights[0].direction, swV = normalize(-vSwV), swSun = directionalLights[0].color * uLeafK;
   float swCrown = dot(normalize(vCrown), swL), swShadow = swShade2();
   vec3 swUpV = hemisphereLights[0].direction;
   if (leaf) {
@@ -589,12 +589,12 @@ float swShade2() {
     vec3 H = normalize(swL + swV); d += vec3(0.028) * fine * step(0.0, nl) * pow(max(dot(swN, H), 0.0), 18.0) * side * vAux.r;
     reflectedLight.directDiffuse = swSun * d * swShadow;
     // the sky, the sunlit ground below, and the green light that the leaves round it hand on to one another
-    reflectedLight.indirectDiffuse = (mix(hemisphereLights[0].groundColor * 1.8, hemisphereLights[0].skyColor, sky) * (diffuseColor.rgb * mix(vec3(1.4, 1.5, 0.75), vec3(1.15, 1.25, 0.6), fine) + 0.002 * fine) * mix(vAux.r, 1.0, 0.25) + swSun * diffuseColor.rgb * vec3(0.085, 0.1, 0.05)) * (0.4 + 0.6 * swDeep);
+    reflectedLight.indirectDiffuse = (mix(hemisphereLights[0].groundColor * 1.8, hemisphereLights[0].skyColor, sky) * swHillSky(swHill()) * (diffuseColor.rgb * mix(vec3(1.4, 1.5, 0.75), vec3(1.15, 1.25, 0.6), fine) + 0.002 * fine) * mix(vAux.r, 1.0, 0.25) + swSun * swHill() * diffuseColor.rgb * vec3(0.085, 0.1, 0.05)) * (0.4 + 0.6 * swDeep);
   } else {
     float nl = dot(swN, swL);
     reflectedLight.directDiffuse = swSun * diffuseColor.rgb * max(nl, 0.0) * swShadow;
     vec3 round_ = mix(hemisphereLights[0].groundColor * 1.8, hemisphereLights[0].skyColor, 0.5 + 0.5 * dot(swN, swUpV));
-    reflectedLight.indirectDiffuse = (mix(vec3(dot(round_, vec3(0.33))), round_, 0.45) + swSun * vec3(0.05, 0.052, 0.036)) * diffuseColor.rgb * vAux.r;
+    reflectedLight.indirectDiffuse = (mix(vec3(dot(round_, vec3(0.33))), round_, 0.45) * swHillSky(swHill()) + swSun * swHill() * vec3(0.05, 0.052, 0.036)) * diffuseColor.rgb * vAux.r;
   }`;
   // The atlas in the shader: its size in px, in pictures; where the oak bough is; whether a place on it is a picture of needles (row 2, 1 and 2; row 3, 3)
   const ATLAS = () => {
@@ -665,7 +665,7 @@ float swShade2() {
           );
       sh.fragmentShader =
         ATLAS() +
-        'varying vec3 vAux; varying vec2 vLeaf; varying vec3 vCrown; varying float vFade; varying float vFoot; uniform sampler2D tLeaf; uniform sampler2D tLeafN; uniform sampler2D tBark; uniform sampler2D tBarkN;\n' +
+        'varying vec3 vAux; varying vec2 vLeaf; varying vec3 vCrown; varying float vFade; varying float vFoot; uniform vec3 uLeafK; uniform sampler2D tLeaf; uniform sampler2D tLeafN; uniform sampler2D tBark; uniform sampler2D tBarkN;\n' +
         X.PALE_GLSL +
         sh.fragmentShader
           .replace('#include <map_fragment>', PICK)

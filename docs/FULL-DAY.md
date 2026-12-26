@@ -6,8 +6,9 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | --- | --- |
 | 1. The clock | Build 514: `src/sim/day.js`, DEV > TIME OF DAY |
 | 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js` |
-| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The mountains' own shadows, the fog, the wind, the lift and the number of clouds stay as at midday |
-| 4 to 10 | Not built yet |
+| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The fog, the wind, the lift and the number of clouds stay as at midday |
+| 4. Mountain shadows | Build 526: `src/world/hill-shadows.js`, `src/render/hill-shade.js`. Lookout's shadow draws back over the valley in the morning and Sand Mountain's comes across in the evening, on every graphics level. On Max, the shade of the trees and the light on the slopes in the far country are still those of midday (step 5) |
+| 5 to 10 | Not built yet |
 
 ## The short version
 
@@ -236,14 +237,14 @@ The weather itself is cheap: a few numbers looked up as the clock moves. The cos
 | Part | How it works | Computer | Phone |
 | --- | --- | --- | --- |
 | Sky, haze and light colors | The light is set for each picture. The sky's dome is painted again once a minute of the day: every 2 seconds while you wait, once a minute in the air (built, Build 521) | Next to nothing | The same: 0.2 ms a painting on a computer |
-| Mountain shadows on the ground | One small map holds two times for each spot: when the sun reaches it and when it leaves. Every surface looks itself up | One more lookup per dot on screen | Looked up per corner of the ground, not per dot. About 0.2 MB more to download |
+| Mountain shadows on the ground | One map holds, for each spot, what stands between it and the sun in the morning and in the afternoon: how high, and how far off. Everything that is drawn looks itself up, corner by corner. The map is worked out when the first Full day of a visit begins (built, Build 526) | Half a second of work, spread over the first pictures; 5 MB on the graphics chip | The same. Nothing more to download. Drawing takes a few percent longer in the test tool, which has no graphics chip; a real phone still has to tell |
 | Cloud shadows | As today, but they stretch and slide away from the clouds as the sun sinks | No change | None, as today |
 | Valley fog | Haze that is thick below a set height, with soft puffs on top | Puffs only when you are near | The haze only, no puffs |
 | Far country on Max | Today it is painted once with the shadows in it. It has to be repainted bit by bit as the sun moves | The heaviest part, Max only | Not on phones |
 
 Phones get the same weather, hours and buttons, with flat fog and no cloud shadows.
 
-**The riskiest part is the mountain shadows.** Today they are baked into four places at load: the ground near launch, the far ground, the trees, and the far country picture on Max. All four have to change together or the shadows won't match. The map of times avoids working the shadows out again and again, which a phone could not do.
+**The riskiest part is the mountain shadows.** The ground near launch, the far ground, the trees, the houses and the far country on Max all have to change together, or the shadows won't match. So everything asks one map, with the same sun that moves the clouds' shadows. The map avoids working the shadows out again and again, which a phone could not do.
 
 ## The build, step by step
 
@@ -271,13 +272,14 @@ Read on dev at Build 512.
 - **On DEV only** until the last step: `SW.FEAT.fullDay` (src/util/util.js, set in index.html).
 - **The mode** is src/modes/full-day.js (its rules and what is saved) and src/ui/setup-area.js (the place, its buttons, and the clock's pace). `SW.day.on` says whether a Full day is under way. `npm run full-day` plays one through; tests/playtest/full-day.cjs takes its pictures.
 - **The light** is src/render/day-light.js: its curves `BY_HOUR` hold the colors as shares of midday's light, so 1 is today's look. `SW.dayLight.now` is that light while a Full day is on and null otherwise. When the day ends, `E.setAtmosphere` puts the world's own light back, to the last digit. Ultra and Max take it in core.js, `light()`: `uSunK` and `uSkyK` are sunlight and skylight against midday's, `uDusk` the warm band along the horizon. tests/playtest/day-light.cjs draws the same view at every hour.
-- **Two suns:** `E.SUN_DIR` moves with the clock. `E.PAINT_SUN` stays at midday, and everything painted once is painted with it: the ground's colors, the hills' shadows, and the far country on Ultra and Max. Steps 4 and 5 take over from there. Until then the cliff's midday shadow is still on it in the evening.
+- **Two suns:** `E.SUN_DIR` moves with the clock. `E.PAINT_SUN` stays at midday, and everything painted once is painted with it: the ground's colors and the far country on Max, where step 5 takes over. The midday shadows that sunVis bakes into the ground stay there: the midday sun is so high that they cover 18 of 24,000 points round launch, and no tree.
 - **The clock** is src/sim/day.js, which turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
 - **Cloud base** is one fixed number (SW.CLOUD.base), copied when the page loads in lookout.js and site-air.js. It has to be read live.
 - **The heat of the ground** is worked out once from one sun, in site-air.js for thermals and in ridge-lift.js for the ridge. Each needs a value by the hour.
 - **Wind:** windAt in wind.js takes the share of the pick, the night wind near the slope and the landing field's share. Rough thermal edges need their own setting, since roughness is zero today when the wind pick is None.
-- **Shadows:** sunVis in engine-world.js bakes them into the near ground and the trees, and terrain-tiles.js into the far ground. Almost every material already passes through cloud-shade.js, so the map of times can be read there. On Max, country-land.js and country-photo.js paint them.
-- **Low sun:** cloud shadows and the Max paint divide by the sun's height, so both need a floor near sunrise and sunset. The cloud shadows have one since step 3, and they fade between 30 and 6 degrees.
+- **Shadows:** src/world/hill-shadows.js works out the map from the game's three height grids, and src/render/hill-shade.js has every lit material read it, through the pieces that three.js builds its shaders from. A shader that reads the sun's lamp itself has to multiply it by `swHill()`. What is not lit at all (the grass on High) asks `SW.hillShade.at(x, y, z)`. The sun reaches the landing field at about 8:10 AM and leaves it at about 7:20 PM; it comes over the brow onto the face between 8:20 and 8:55. On Max, country-land.js and country-photo.js paint the far country's own light and shade, which step 5 has to move.
+- **Low sun on the land:** the lamp gets stronger as the sun sinks (`CATCH` in day-light.js), because real grass and woods stand up into the light while the game's ground is flat, and the ground loses its shine (`SHINE` in hill-shade.js), which toward a low sun looked like wet sand.
+- **Low sun and shadows:** cloud shadows and the Max paint divide by the sun's height, so both need a floor near sunrise and sunset. The cloud shadows have one since step 3, and they fade between 30 and 6 degrees.
 
 ## Sources
 

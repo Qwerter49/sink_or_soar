@@ -141,7 +141,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
     if (uAir.x > 0.5) { vec3 up = ${mirrors ? 'swAround(r, roughnessFactor)' : 'r.y > 0.0 ? swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) : vec3(0.05, 0.065, 0.03)'};
       reflectedLight.indirectSpecular += up * f * (1.0 - roughnessFactor * 0.7); }
 #if NUM_DIR_LIGHTS > 0
-    if (uThin > 0.0) reflectedLight.directDiffuse += uThin * diffuseColor.rgb * directionalLights[0].color * max(0.0, -dot(normal, directionalLights[0].direction));
+    if (uThin > 0.0) reflectedLight.directDiffuse += uThin * diffuseColor.rgb * directionalLights[0].color * swHill() * max(0.0, -dot(normal, directionalLights[0].direction));
 #endif
   }`
           );
