@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 523: the roll is much calmer on a slow final, prone or upright, on every glider and control (`src/sim/flight.js`).
+  - Below 50 ft over a landing area a full roll input asks for at most 30 degrees of bank, down to 8 near the stall, and rolls in more slowly. Levelling the wings is as quick as before, and prone and fast you can still bank hard.
+  - The stronger roll of sitting upright is now for after launch only.
 - DEV Build 522: the highlight reel's launch camera is on the office side of the ramp, 30% farther out, and stays at the lip instead of following you.
 - DEV Build 521 (SOS-201): the sun and the sky of a Full day, step 3 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - The sun rises behind launch, crosses behind you and sets over Sand Mountain. You can see it in the sky, on phones too.

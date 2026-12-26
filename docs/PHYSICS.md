@@ -36,6 +36,8 @@ In order (each step is its own function, listed in the comment above `step()`):
 8. **Up and down.** The velocity is the speed along the path, then: rising air from the world (`E.liftAt`, section 4), extra sink in a wingover, a stall (`GL.stallSink`), mushing or slipping, the flare's balloon and parachute (`src/sim/landing.js`), and a sideways slide in a slipping turn.
 9. **Move.** Position moves by the velocity, then the whole air mass carries it with the wind (`windAt`, `src/sim/wind.js`). Ground speed is worked out from both.
 
+**Final** (`finalK` in `src/sim/flight.js`): below 15 m over a landing area the bar asks for at most `FINAL_BANK_SLOW` (8 degrees, at the stall) to `FINAL_BANK_FAST` (30, from 1.3 x trim) of bank, and near trim or slower rolls in with at most `FINAL_ROLL_MOST` (0.3) of the roll rate. Prone, the limit opens to the full bank by 1.7 x trim. Upright on final has no upright roll boost.
+
 **Near the ground** (`src/sim/ground-effect.js`, its tuning block says what each number does). None of it acts in the first 8 s after take-off.
 
 - **Wind gradient** (landing areas): below a 20 m wing height the wind follows a log law, `ln(h / z0) / ln(20 / z0)` with `z0` = 0.1 m. The change in headwind along the path is taken off the airspeed, times `GRAD_GAIN` = 4. Textbook is 1; it is turned up because the landing areas' winds are light and the pitch hold wins the speed back quickly.

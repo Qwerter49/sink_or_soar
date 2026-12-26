@@ -34,4 +34,16 @@ H.run(`var geSlow = (lv, p, v0) => { geRun('falcon', 0, 9, lv, { agl: 40 }); con
 const [still, slow, fast] = H.run(`[geSlow(0, 0, GL.vTrim), geSlow(4, 0, 9), geSlow(4, 0.35, 12)]`);
 check(slow[0] < still[0] - 0.4 && slow[1] > still[1] + 1, `slow into wind: ${slow[0].toFixed(1)} m/s and ${slow[1].toFixed(1)} m/s sink, against ${still[0].toFixed(1)} and ${still[1].toFixed(1)} in calm air`);
 check(fast[1] < slow[1] - 0.5, `with speed: ${fast[1].toFixed(1)} m/s sink`);
+// On final the roll is tame, prone and upright: full stick for 1.5 s banks only a little, on every glider. Fast and prone, it still banks.
+H.run(`var geBank = (key, v, up) => { geRun(key, 0, v, 0, { agl: 7 }); S.upright = up; S.upK = up ? 1 : 0; S.rollBoostK = 0; S.gradK = null; S.stalled = false;
+  setAttitude(-6 * DEG, 0, 0); axes(); S.vdir.copy(_f);
+  for (let i = 0; i < 90; i++) { S.v = v; S.prevV = v; S.pos.y = 7; input.roll = 1; input.pitch = 0; step(1 / 60); }
+  axes(); return Math.abs(Math.atan2(-_r.y, _u.y)) / DEG; };`);
+for (const key of ['falcon', 'sport', 'rx'])
+  for (const up of [false, true]) {
+    const slow = H.run(`geBank('${key}', 9, ${up})`),
+      fast = H.run(`geBank('${key}', 13, ${up})`);
+    check(slow < 18 && fast <= (up ? 31 : 46), `${key}, ${up ? 'upright' : 'prone'}, full stick on final: ${slow.toFixed(0)} deg of bank at 9 m/s, ${fast.toFixed(0)} at 13`);
+  }
+check(H.run(`geBank('sport', 19, false)`) > 45, 'prone and fast, the wing still banks hard');
 process.exit(bad ? 1 : 0);

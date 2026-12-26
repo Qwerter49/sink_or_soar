@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 520, waiting on the owner's flight and word:
+Build 523, waiting on the owner's flight and word:
+
+- The calmer roll on a slow final (CHANGELOG.md).
+
+To try before it ships: on controller and keys, roll corrections on a slow final, prone and upright, on each glider.
+
+Build 520, waiting on the same:
 
 - Much less wobble at launch: the view and the ground hold still, and a crosswind just tips the upwind side of the wing.
 
