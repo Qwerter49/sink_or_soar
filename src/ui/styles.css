@@ -685,6 +685,10 @@
 #gfxSet .card {
   width: min(600px, 100%);
 }
+/* Opened from the pause menu: the instruments go, so that nothing but the world is behind the page. */
+body:has(#gfxSet:not([hidden])) :is(#hud, #count) {
+  visibility: hidden;
+}
 .gfxRows {
   display: grid;
   gap: 8px 22px;
@@ -699,6 +703,10 @@
   min-width: 44px;
   min-height: 40px;
   justify-content: center;
+  align-items: center;
+}
+.gfxRows .opt.opt-t {
+  font-size: 22px; /* the - and + of a number */
 }
 .gfxValue {
   min-width: 54px;

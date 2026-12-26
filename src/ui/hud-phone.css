@@ -499,7 +499,6 @@
   #gfxSet .opt {
     min-height: 44px;
     padding: 4px 10px;
-    align-items: center;
   }
   #gfxSet .toggle {
     min-height: 44px;
@@ -616,6 +615,18 @@
     right: calc(120px + var(--sar));
   }
 }
+/* The narrowest phones, upright and sideways: GRAPHICS SETTINGS keeps each setting's choices on one line. */
+@media (max-width: 345px), (max-width: 660px) and (max-height: 440px) {
+  #gfxSet .gfxRows .pick {
+    grid-template-columns: 74px 1fr;
+  }
+  #gfxSet .row {
+    gap: 4px;
+  }
+  #gfxSet .gfxRows .opt {
+    padding: 4px 6px;
+  }
+}
 @media (max-width: 620px) and (min-height: 441px) {
   /* Upright: LAUNCH AGAIN has a line of its own, the other buttons share the next. */
   #result #btnAgain {
@@ -675,7 +686,7 @@
   }
   #gfxSet .gfxRows {
     grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-    gap: 6px 14px;
+    gap: 6px 10px;
   }
   #gfxNotes {
     grid-column: 1 / -1;
