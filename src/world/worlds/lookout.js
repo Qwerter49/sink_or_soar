@@ -14,7 +14,9 @@
     { lerp, smooth, fbm, vnoise, clamp } = U,
     PARTS = SW.siteParts,
     { points, bilinear, boxK } = PARTS;
-  const CBASE = SW.CLOUD.base; // cloud base 6,000 ft: every column reaches it, and its cloud carries the lift on (cloud-air.js)
+  // Cloud base now, 6,000 ft at midday (src/sim/day.js): every column reaches it, and its cloud carries the lift on (cloud-air.js)
+  const cloudBase = () => SW.day.now.base;
+  const X_COMPASS = 30; // the compass direction of +x, degrees
   const RIM = 616,
     PADY = 616,
     LZY = 207,
@@ -1993,7 +1995,7 @@
         cloudGrow: [400, 1100]
       }),
       { rand, therm, big, thermal, col, cycle, inColumn, cloudGroup, sunHeat } = air;
-    const COL_TOP = CBASE + 120; // m: every column reaches cloud base; from there on its cloud carries the lift (cloud-air.js)
+    const colTop = () => cloudBase() + 120; // m: every column reaches cloud base; from there on its cloud carries the lift (cloud-air.js)
 
     /* 1) Fixed sources: the foothill knobs (rad: how far out their pockets scatter, m; n: how many; S: strength, m/s; the construction hill is
        the strongest, the knobs further east next) and the house clumps. */
@@ -2022,13 +2024,14 @@
     };
     const ridgeWind = windBox();
     function ridgeThermLift(P, t, agl) {
-      if (P.y > COL_TOP || agl < 8) return 0;
+      const top = colTop();
+      if (P.y > top || agl < 8) return 0;
       const wl = level(),
         Vm = meanWind(P.y, ridgeWind),
-        capY = smooth(8, 50, agl) * smooth(COL_TOP, COL_TOP - 200, P.y);
+        capY = smooth(8, 50, agl) * smooth(top, top - 200, P.y);
       let L = 0;
       eachRidge(t, (o, s, j) => {
-        if (!o.on || o.life <= 0 || !inColumn(o, P, Vm, COL_TOP, 0.6, 0.2, 2.5)) return;
+        if (!o.on || o.life <= 0 || !inColumn(o, P, Vm, top, 0.6, 0.2, 2.5)) return;
         const rag = wl >= 3 ? 0.7 + 0.3 * Math.sin(t * 0.9 + s * 2.1 + j) * Math.sin(t * 0.37 + s) : 1;
         L += o.S * RT_K[wl] * rag * o.life * col.core * capY * col.lo * col.hi;
       });
@@ -2063,15 +2066,16 @@
     // Lift at P from a list of cycling columns whose source is within reach (m) along the ridge.
     const colWind = windBox();
     function columnsLift(list, reach, P, t, agl) {
-      if (P.y > COL_TOP || agl < 6) return 0;
+      const top = colTop();
+      if (P.y > top || agl < 6) return 0;
       const K = COL_K[level()],
         Vm = meanWind(P.y, colWind),
         x = P.x - AIR.highLean(P.y)[0],
-        capY = smooth(6, 45, agl) * smooth(COL_TOP, COL_TOP - 220, P.y);
+        capY = smooth(6, 45, agl) * smooth(top, top - 220, P.y);
       let L = 0;
       for (const f of list) {
         if (Math.abs(x - f.x) > reach || !cycle(f, t).on) continue;
-        if (inColumn(f, P, Vm, COL_TOP, 0.55, 0.25, 2.8)) L += f.S * K * f.life * col.core * capY * col.lo * col.hi;
+        if (inColumn(f, P, Vm, top, 0.55, 0.25, 2.8)) L += f.S * K * f.life * col.core * capY * col.lo * col.hi;
       }
       return L;
     }
@@ -2301,16 +2305,16 @@
     api.onUpdate(() => {
       const t = AIR.now(),
         n = RT_N[level()],
-        Vm = meanWind(CBASE - 30, visWind);
+        Vm = meanWind(cloudBase() - 30, visWind);
       air.showCloudThermals(cloudVis, t);
       for (const { sl, j, c } of ridgeVis) {
         const o = ridge.state(sl, j, t);
-        air.showColumnCloud(c, o, sl.i < n ? air.cloudK(o, 0.62, 0.7) : 0, Vm, 2.5, 520, RT_K[level()]);
+        air.showColumnCloud(c, o, sl.i < n ? air.cloudK(o, 0.62, 0.7, 0.08, sl) : 0, Vm, 2.5, 520, RT_K[level()]);
       }
-      const Vc = meanWind(CBASE - 20, visWind);
+      const Vc = meanWind(cloudBase() - 20, visWind);
       // Where a column gives no lift under base (columnsLift's callers below: foothill ones near the brow, route ones past Point Park), its
       // cloud gives none either.
-      const s = f => (0.3 * (CBASE - SW.cloudAir.REACH - f.g0)) / 2.8,
+      const s = f => (0.3 * (cloudBase() - SW.cloudAir.REACH - f.g0)) / 2.8,
         offBrow = f => rimZ(f.x + Vc.x * s(f)) - (f.z + Vc.z * s(f)) >= 1100,
         inReach = f => f.x + Vc.x * s(f) <= X_END + 1500;
       const show = (list, works, reach) => {
@@ -2323,7 +2327,10 @@
     });
 
     /* rollThermals(seed): a new layout of every thermal for one flight. The sources stay put; where each pocket sits, how strong it is and
-       where it is in its cycle are new each time. The parts draw random numbers in this order: add new draws only at the end. */
+       where it is in its cycle are new each time. The parts draw random numbers in this order: add new draws only at the end.
+       Then every thermal gets its turn in a Full day (src/sim/day-lift.js), which draws none. */
+    // 1 on Lookout and its slope .. 0 from the foot of the mountain out over the valley.
+    const onLookout = f => smooth(1300, 700, rimZ(f.x) - f.z);
     function rollThermals(seed) {
       air.reseed(seed);
       air.rollLaunchAir(rimZ, [26, -700, 1000], [12, -500, 900]);
@@ -2336,6 +2343,8 @@
       rollRoute(seed);
       rollHouseThermals();
       ST.roll(seed);
+      for (const list of [[...roTherms, ...fhTherms], therm, air.weak, air.pockets])
+        SW.dayLift.deal(list, (f, sun) => sunHeat(f.x, f.z, sun), onLookout, X_COMPASS);
     }
     // The valley: small pockets clustered over the foothill knobs, house clumps and the two little hills.
     function rollValleyThermals() {
@@ -2417,7 +2426,7 @@
         wl = level();
       for (const f of [...roTherms, ...fhTherms]) air.seeColumn(out, cycle(f, t), COL_K[wl], 2.8);
       eachRidge(t, o => air.seeColumn(out, o, RT_K[wl], 2.5));
-      air.seeCloudsAndBig(out, t, CBASE - 230);
+      air.seeCloudsAndBig(out, t, cloudBase() - 230);
       if (ST.ST.list.length && ST.wind())
         for (const st of ST.ST.list)
           for (let a = -ST.LEN; a <= ST.LEN; a += 900) {
@@ -2425,11 +2434,12 @@
             const x = -ST.ST.dz * st.c + ST.ST.dx * a,
               z = ST.ST.dx * st.c + ST.ST.dz * a;
             if (x < OX(-9000) || x > X_END + 1500) continue;
-            out.push({ x, z, r: ST.WIDE, w: st.S * 0.8, top: CBASE - 60, ymin: gridH(x, z) + 250 });
+            out.push({ x, z, r: ST.WIDE, w: st.S * 0.8 * ST.works(), top: cloudBase() - 60, ymin: gridH(x, z) + 250 });
           }
       return out.filter(q => q.w >= 1.5); // (m/s; each pilot's strategy has its own limit: src/modes/rivals.js)
     };
-    SW.lookoutLift = { sun: SUN, geo: { rimZ, crestY, sandBrowZ, wReal } }; // for the launch prompt and the other pilots
+    // for the launch prompt, the other pilots and the thermals farther north (valley-thermals.js)
+    SW.lookoutLift = { sun: SUN, geo: { rimZ, crestY, sandBrowZ, wReal }, onLookout };
 
     /* Thermal strength by altitude (m above sea level -> peak core lift, m/s): weak in the valley, stronger with height; 1.27 m/s (250 fpm) at
        launch altitude for generic air. Hot sources reach ~610 fpm there. All fade out under cloud base. */
@@ -2460,7 +2470,7 @@
       gapK = x => lerp(lerp(NO_ROCK_K, 1, Math.abs(x) <= WALL.x ? nearK(x) : cliffK(x)), 1, demX(x));
     const RL = (RLk = SW.ridgeLift.make({
       height: (x, z) => SW.worlds.lookout.height(x, z),
-      xCompass: 30,
+      xCompass: X_COMPASS,
       sun: () => SUN,
       cover: canopyCover,
       share: (x, z) => {
@@ -2498,7 +2508,7 @@
       /* Valley pockets and the big approach thermals. Each pocket forms over its source, breaks up once the wind has carried it a few hundred
          metres and dies out in the lee rotor and the wind shadow behind a brow. A knob's pockets work in the gaps between its foothill
          thermal's cycles, not inside its core. */
-      const ri = P.y < CBASE ? RL.info(P) : null,
+      const ri = P.y < cloudBase() ? RL.info(P) : null,
         leeK = ri ? 1 - smooth(0.1, 0.6, Math.max(ri.lee, ri.shadow)) : 1;
       liftY = P.y;
       const fade = (th, age, Vm) =>
@@ -2508,7 +2518,7 @@
         const [d, sn] = roadDist(P.x, P.z);
         if (d >= 45 || agl >= 300) return 0;
         const pulse = Math.pow(Math.max(0, Math.sin(t * 2.6 + sn * 0.05)), 3);
-        return (0.8 * pulse * smooth(45, 12, d) * smooth(8, 50, agl) * smooth(300, 150, agl)) / cap;
+        return ((0.8 * pulse * smooth(45, 12, d) * smooth(8, 50, agl) * smooth(300, 150, agl)) / cap) * SW.day.now.strength;
       };
       const q = air.pocketLift(P, t, agl, CAPS, drift, fade, roadPulse);
       L += q.big;
@@ -2682,7 +2692,10 @@
     name: 'Lookout',
     sub: '2,020 ft · 1,340 ft AGL',
     tag: 'LOOKOUT MTN · GA',
-    cloudBase: SW.CLOUD.base, // where the clouds take over the lift (engine-world.js cloudAir / cloudTurb, cloud-air.js)
+    // where the clouds take over the lift (engine-world.js cloudAir / cloudTurb, cloud-air.js), m above sea level
+    get cloudBase() {
+      return cloudBase();
+    },
     // Low cloud and fog to look at (src/world/cloud-detail.js). base: the lowest and highest this flight's tiny cumulus can have their bases,
     // m above sea level (launch is at 616); fogUnder: valley fog only on ground lower than this, m; slope: shreds only on hillsides steeper than this;
     // valley: which way the valley runs (rad; 0 = along x), so the fog lies along it.

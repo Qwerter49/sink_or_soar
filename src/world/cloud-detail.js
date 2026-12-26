@@ -219,7 +219,7 @@
   const middle = new THREE.Vector3();
   function addCumulus() {
     const [full, none] = level.near,
-      base = SW.CLOUD.base;
+      base = E.world.cloudBase;
     let inside = 0;
     lit = false;
     for (const set of E.puffSets) {
@@ -233,13 +233,14 @@
       if (middle.distanceTo(cam) > none + ball.radius) continue;
       const { big, kids, n } = cumulusShape(set),
         scale = Math.hypot(e[0], e[1], e[2]),
+        high = SW.day.on ? Math.hypot(e[4], e[5], e[6]) : scale, // (a Full day's evening clouds are flatter than they are wide)
         streakTurn = Math.atan2(e[2], e[0]), // how far the cloud is turned
         up = SW.CLOUD.up;
       for (let i = 0; i < n; i++) {
         const o = i * BIG,
           bx = e[0] * big[o] + e[8] * big[o + 2] + e[12],
           bz = e[2] * big[o] + e[10] * big[o + 2] + e[14],
-          by = e[13] + scale * big[o + 1],
+          by = e[13] + high * big[o + 1],
           d = Math.hypot(bx - cam.x, by - cam.y, bz - cam.z);
         if (d > none) continue;
         const k = strength * smooth(none, full, d); // (the engine fades the distant picture of this puff the other way)
@@ -258,13 +259,13 @@
             // The base is not flat: it rolls. The waves stand still in the air and the cloud drifts through them, so its underside keeps flowing.
             roll = scale * (ROLL[0] * vnoise(px / 400, pz / 400) + ROLL[1] * vnoise(px / 140, pz / 140)),
             under = base + roll * smooth(260, 40, up + kids[q + 1]), // (only the low puffs, not the heads)
-            py = under + (up + kids[q + 1]) * scale; // (a small cumulus keeps its base at cloud base)
+            py = under + (up + kids[q + 1]) * high; // (a small cumulus keeps its base at cloud base)
           layer.put(
             px,
             py,
             pz,
             kids[q + 3] * scale * wide,
-            kids[q + 4] * scale * wide,
+            kids[q + 4] * high * wide,
             kids[q + 5],
             kids[q + 6] + (kids[q + 7] ? streakTurn : 0),
             kids[q + 7],
@@ -280,7 +281,7 @@
         }
         // Is the camera inside this big puff?
         const half = big[o + 3] * scale * 0.42,
-          r = Math.hypot((cam.x - bx) / half, (cam.y - by) / (big[o + 4] * scale * 0.5), (cam.z - bz) / half);
+          r = Math.hypot((cam.x - bx) / half, (cam.y - by) / (big[o + 4] * high * 0.5), (cam.z - bz) / half);
         if (r < 1) inside += k * smooth(1, 0.35, r);
       }
     }
@@ -352,7 +353,8 @@
       vx = V.x,
       vz = V.z,
       shear = Math.atan2(vz, vx); // shreds stretch along the wind
-    squares(level.base, lerp(0.5, 1, X.detail), 110, Math.hypot(vx, vz), 1, (i, j, k, age, life) => {
+    // (in a Full day there are as many as there are clouds)
+    squares(level.base, lerp(0.5, 1, X.detail) * SW.day.now.cover, 110, Math.hypot(vx, vz), 1, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
         x = (i + q(4)) * level.base.cell + vx * age,
         z = (j + q(5)) * level.base.cell + vz * age,
@@ -465,7 +467,8 @@
       vz = V.z;
     const thin = amount * lerp(0.5, 1, X.detail),
       solid = level.solid ? SW.ultra.clouds.low : null;
-    squares(level.low, thin, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
+    // (in a Full day they come and go with the big ones)
+    squares(level.low, thin * SW.day.now.cover, 260, 0.6 * Math.hypot(vx, vz), 2, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
         x0 = (i + q(4)) * level.low.cell,
         z0 = (j + q(5)) * level.low.cell,

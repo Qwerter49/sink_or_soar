@@ -226,7 +226,8 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
       s.grp.updateMatrixWorld();
       const up = X.max ? towers(s) : null;
       const k = s.grp.matrixWorld.getMaxScaleOnAxis(),
-        c = _s.setFromMatrixPosition(s.grp.matrixWorld);
+        c = _s.setFromMatrixPosition(s.grp.matrixWorld),
+        flat = SW.day.on ? s.grp.scale.y / s.grp.scale.x : 1; // (a Full day's evening clouds are flatter)
       if (Math.abs(c.x - cx) > HALF + 3000 || Math.abs(c.z - cz) > HALF + 3000) continue;
       for (let i = 0; i < s.at.length && n < MAX; i += 4) {
         _p.set(s.at[i], s.at[i + 1], s.at[i + 2]).applyMatrix4(s.grp.matrixWorld);
@@ -234,7 +235,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
         A[n * 4 + 1] = _p.z;
         A[n * 4 + 2] = s.at[i + 3] * k;
         A[n * 4 + 3] = Math.min(1, o * 1.06);
-        tall.array[n] = s.at[i + 3] * k * (up ? up[i / 4] : PUFF_UP) + (up ? GROW * o : 0);
+        tall.array[n] = s.at[i + 3] * k * (up ? up[i / 4] : PUFF_UP) * flat + (up ? GROW * o : 0);
         n++;
       }
     }

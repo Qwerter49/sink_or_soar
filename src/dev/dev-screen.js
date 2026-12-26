@@ -151,6 +151,7 @@
         D.strength > 0
           ? `thermals ${pct(D.strength)} strong, in ${pct(D.places)} of the places, ${pct(D.width)} wide, edges ${times(D.edges)}`
           : '',
+        D.cover > 0 ? `clouds over ${pct(D.cover)} of the places, ${pct(D.cloud)} of full size` : 'no clouds',
         `glass-off ${pct(D.glass)}`
       ]
         .filter(Boolean)

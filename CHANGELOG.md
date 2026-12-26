@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 531 (SOS-201): the thermals and clouds of a Full day, step 7 of ten (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - The sky is empty and the air still until 11. Then the first small clouds form toward Sand Mountain, spread over the valley and reach Lookout at about 1 PM. From 2 to 3:30 PM it is today's sky and today's thermals; by 5 a few flat clouds and weak lift are left, by 7 nothing.
+  - Cloud base climbs from 2,500 ft over the landing field at 11 to 4,000 at 1 PM and 6,900 at 5 PM, and thermals reach it all day.
+  - The first thermals are small, weak and rough at the edges, on every wind pick. They grow stronger and smoother until 2 PM and fade softly.
+  - The high thin clouds of Ultra and Max and the small low ones follow the day too, so that the morning sky is clear.
+  - The line at the set-up area says when the thermals start, are strong and fade.
+  - Not yet: the fog, and the evening's lift along the ridge.
+  - New test: `npm run day-lift`.
 - DEV Build 530 (SOS-201): the wind of a Full day, step 6 of ten (docs/FULL-DAY.md). Midday flights fly exactly as before.
   - The wind pick is now the average at launch from 2 to 4 PM; every other hour has a share of it. It builds from 10 AM, eases after 5 and is light and smooth by sunset.
   - Early in the morning a wind of 3 to 4 mph runs down the mountain and comes from behind at launch, on every pick. The launch line says so and tells you to wait; by 9:30 it is gone. Launch anyway and you leave with less air over the wing and sink along the face.

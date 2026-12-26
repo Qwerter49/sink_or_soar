@@ -7,7 +7,9 @@
 */
 'use strict';
 /* ---------- Dev tools ---------- */
-SW.liftDbg = { ridge: 0, false: 0, cloud: 0 }; // worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart
+// worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart. edge: how close to a
+// thermal's edge the point was, 0..1 (a Full day: src/sim/day-lift.js)
+SW.liftDbg = { ridge: 0, false: 0, cloud: 0, edge: 0 };
 /* Lift viewer switches (Show thermals / Show ridge lift). They are on the DEV screen only, off until switched on there, and saved
    (liftTherm / liftRidge). The lift is drawn only while dev mode is on. */
 const devOpt = { therm: false, ridge: false };

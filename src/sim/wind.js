@@ -56,7 +56,7 @@ const launchAlt = () => {
   }
   return wRef;
 };
-const ALOFT = { from: 150, most: 1200 }; // m over cloud base where the wind starts to grow again, and for how many metres
+const ALOFT = { from: 150, most: 1200 }; // m over midday's cloud base where the wind starts to grow again, and for how many metres
 const _wh = new V3();
 /* The steady speed (m/s) that the wind pick has at height y at midday, by the world's wind profile. */
 wind.picked = y => {
@@ -77,7 +77,7 @@ wind.shear = () => {
     f = clamp(((ya === null ? prof.alt0 : ya) - prof.alt0) / (prof.alt1 - prof.alt0), 0, 1),
     ref = lerp(prof.mph0, prof.mph1, f),
     speed = mph => windEase(((L.mph * mph) / ref) * MPH);
-  return (Math.max(0, speed(prof.mph1) - speed(prof.mph0)) / (w.cloudBase - prof.alt0)) * SW.day.now.wind;
+  return (Math.max(0, speed(prof.mph1) - speed(prof.mph0)) / (SW.CLOUD.base - prof.alt0)) * SW.day.now.wind; // (the wind's own heights stay: they don't climb with the clouds of a Full day)
 };
 function windAt(y, out, steady, ahead = 0) {
   out = out || {};
@@ -102,7 +102,7 @@ function windAt(y, out, steady, ahead = 0) {
       sp = windEase(L.mph * MPH);
       wind.dayOff = wind.dayCross;
     }
-    const aloft = prof && E.world.cloudBase ? y - E.world.cloudBase - ALOFT.from : 0;
+    const aloft = prof && E.world.cloudBase ? y - SW.CLOUD.base - ALOFT.from : 0;
     if (aloft > 0) sp += wind.shear() * Math.min(aloft, ALOFT.most);
     from += wind.dayOff;
     if (!steady) {
@@ -180,6 +180,7 @@ function turbulence() {
     clamp((S.airT - 3) / 4, 0, 1) *
     (0.7 + (0.3 * wind.speed) / Math.max(L.mph * MPH, 1)); // low and in strong lift or sink is rougher; calm at takeoff
   turb.I *= hiWindK() * SW.day.now.gusts; // (gusts: 1, but for the smooth hours of a Full day)
+  if (SW.day.on) turb.I += SW.dayLift.edgeRough(S.thermEdge || 0) * clamp((S.airT - 3) / 4, 0, 1) * hiWindK(); // the rough edges of the morning's thermals, on every wind pick
   if (E.cloudTurb) turb.I += E.cloudTurb(S.pos) * clamp((S.airT - 3) / 4, 0, 1); // in cloud, or a very strong core punching into it (engine-world.js), whatever the wind
   turb.w = turb.I * 0.75 * tn(1, t);
   turb.roll = turb.I * 0.4 * tn(2, t);

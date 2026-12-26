@@ -9,11 +9,11 @@
 
    To change the weather, edit a curve in BY_HOUR: each is a list of [hour, value], with straight lines between them. Hours are on the clock on
    the wall, 13.5 = 1:30 PM. tests/day.cjs holds the values the plan promises and fails when a curve leaves them.
-   What reads it so far: the light and the shadows (render/day-light.js, hill-shade.js) and the wind (sim/day-wind.js). The rest of the weather is
-   hooked up step by step (docs/FULL-DAY.md).
+   What reads it so far: the light and the shadows (render/day-light.js, hill-shade.js), the wind (sim/day-wind.js), and the thermals and clouds
+   (sim/day-lift.js). The rest of the weather is hooked up step by step (docs/FULL-DAY.md).
    Uses: util/util.js.
-   Used by: modes/full-day.js, sim/day-wind.js, sim/wind.js, sim/launch.js, render/day-light.js, render/hill-shade.js, world/ridge-lift.js,
-     world/worlds/site-air.js, ui/setup-area.js, ui/hud.js, ui/scoreboard-ui.js, input/devices.js, app/run-state.js, dev/dev-screen.js. */
+   Used by: modes/full-day.js, sim/day-wind.js, sim/day-lift.js, sim/wind.js, sim/launch.js, render/day-light.js, render/hill-shade.js,
+     render/ultra/clouds.js, world/ridge-lift.js, world/cloud-detail.js, world/worlds/site-air.js, lookout.js and valley-thermals.js, ui/setup-area.js, ui/hud.js, ui/scoreboard-ui.js, input/devices.js, app/run-state.js, dev/dev-screen.js. */
 (function () {
   'use strict';
   const { linear } = SW.util;
@@ -42,6 +42,9 @@
        field     how rough the landing field is, x today's flights
        gusts     how gusty launch and the open air are, x today's flights
        strength, places, width    thermals: how strong, how many of the places they start from are working, how wide; x today's flights
+       cover     how many of those places have a cloud over them
+       cloud, tall    how big the cumulus are, and how high for their width; x today's flights
+       veil      how much of the thin ice cloud high up there is (on Ultra and Max), x today's flights
        edges     how rough the edge of a thermal is, x today's flights
        glass     0..1, the smooth evening lift along the ridge */
   const NIGHT_WIND = 3.5 * MPH; // m/s
@@ -58,6 +61,13 @@
     strength: [[10.99, 0], [11, 0.3], [11.5, 0.5], [12, 0.7], [13, 0.9], [14, 1], [15.5, 1], [16, 0.9], [17, 0.45], [18, 0.15], [18.5, 0]], // prettier-ignore
     places: [[11, 0], [11.5, 0.15], [12, 0.4], [13, 0.75], [14, 1], [15.5, 1], [16, 0.75], [17, 0.25], [18, 0.05], [18.5, 0]], // prettier-ignore
     width: [[11, 0.6], [11.5, 0.65], [12, 0.7], [13, 0.85], [14, 1], [15.5, 1], [16, 1.1], [17, 1.15]], // prettier-ignore
+    cover: [[11, 0], [11.25, 0.03], [11.5, 0.08], [12, 0.25], [12.5, 0.42], [13, 0.6], [13.5, 0.82], [14, 1], [15.5, 1], [16, 0.75], [17, 0.28], [18, 0.09], [18.75, 0.03], [19, 0]], // prettier-ignore
+    cloud: [[11, 0.25], [11.5, 0.42], [12, 0.58], [13, 0.85], [14, 1], [16, 1], [17, 0.8], [18, 0.45], [19, 0.3]], // prettier-ignore
+    tall: [[11, 0.5], [12, 0.62], [13, 0.85], [14, 1], [15.5, 1], [16, 0.88], [17, 0.62], [18, 0.5]], // prettier-ignore
+    veil: [
+      [11.5, 0],
+      [14, 1]
+    ],
     edges: [[11, 1.05], [11.5, 1.45], [12, 1.5], [12.5, 1.45], [13, 1.25], [13.5, 1.1], [14, 1], [15, 0.95], [16, 0.8], [17, 0.5], [18, 0.2], [18.5, 0]], // prettier-ignore
     glass: [[17.5, 0], [18, 0.2], [18.5, 0.85], [19, 1], [19.25, 1], [19.5, 0.7], [20, 0]] // prettier-ignore
   };
@@ -100,6 +110,10 @@
     strength: 1,
     places: 1,
     width: 1,
+    cover: 1,
+    cloud: 1,
+    tall: 1,
+    veil: 1,
     edges: 1,
     glass: 0
   });

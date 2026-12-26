@@ -699,8 +699,9 @@ function updateSpeed(dt, pr, fl, woOn) {
 /* 12. Up and down: everything that adds to or takes from the climb rate besides the glide itself. */
 function updateVertical(dt, mush, slip, fl, woOn) {
   const D = SW.liftDbg; // (the worlds add their ridge and false-thermal parts here while liftAt runs: src/dev/dev-tools.js)
-  if (D) D.ridge = D.false = D.cloud = 0;
+  if (D) D.ridge = D.false = D.cloud = D.edge = 0;
   S.lift = E.liftAt(S.pos);
+  S.thermEdge = D ? D.edge : 0; // how close to the edge of a thermal, 0..1 (a Full day only: src/sim/day-lift.js)
   S.thermLift = D ? S.lift - D.ridge - D.false : S.lift; // the thermal lift alone (for thermalFallout, src/sim/wind.js)
   S.vel.y += S.lift + turb.w;
   if (S.upright) S.vel.y -= UPRIGHT_SINK; // still upright after take-off (src/sim/launch.js)

@@ -6,15 +6,16 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | --- | --- |
 | 1. The clock | Build 514: `src/sim/day.js`. DEV > TIME OF DAY moves a running Full day to any hour since Build 528 |
 | 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js` |
-| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The fog, the lift and the number of clouds stay as at midday |
+| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. The fog stays as at midday |
 | 4. Mountain shadows | Build 526: `src/world/hill-shadows.js`, `src/render/hill-shade.js`. Lookout's shadow draws back over the valley in the morning and Sand Mountain's comes across in the evening, on every graphics level. On Max, the shade of the trees and the light on the slopes in the far country are still those of midday (step 5) |
 | 6. Wind | Build 530: `src/sim/day-wind.js`. The night wind from behind, the day wind building, and a rough landing field from 2 to 4 PM |
-| 5, 7 to 10 | Not built yet |
+| 7. Thermals and clouds | Build 531: `src/sim/day-lift.js`. An empty sky and still air until 11, first clouds toward Sand Mountain, over Lookout from about 1 PM, today's thermals from 2 PM, few and flat clouds at 5, and cloud base climbing all day |
+| 5, 8 to 10 | Not built yet |
 
 ## The short version
 
 - **Morning:** you start at the set-up area, looking over the cliff at a valley full of fog, with a light wind from behind you. By 9:30 the fog has thinned, that wind is gone, and it stays smooth until 11.
-- **Midday:** weak, rough thermals start at 11. The first clouds form at 11:30, over the valley and toward Sand Mountain. At 2 PM you have today's thermals at full strength.
+- **Midday:** weak, rough thermals start at 11. The first small clouds form shortly after, toward Sand Mountain and then over the valley, and reach Lookout at about 1 PM. At 2 PM you have today's thermals at full strength.
 - **Afternoon:** cloud base climbs from 4,000 ft above the landing field at 1 PM to almost 7,000 ft at 5 PM. Wind and the landing field are at their roughest from 2 to 4 PM, and most of the lift is gone by 5.
 - **Evening:** after 6 the ridge gives up its heat, with smooth, light lift along its whole length while the sun goes down over Sand Mountain.
 
@@ -36,9 +37,9 @@ The numbers behind these tables, every half hour, are the curves `BY_HOUR` in `s
 | 8 AM | Low gold light on Sand Mountain and the landing field, Lookout's face still in shade | **Starts to burn off** |  | None |
 | 9 AM | The sun reaches Lookout's slopes. Long shadows, warm haze | Thin, open in the middle, hanging on the wooded sides and in Lookout's hollows |  | None |
 | 10 AM | White haze, shadows shorter | A few scraps on Lookout's slope, the last ones under the cliffs |  | None |
-| 11 AM | Bright, the haze is clearing | Gone |  | None yet |
-| 11:30 AM | Bright blue |  | 2,900 ft | **First small ones, over the valley and toward Sand Mountain** |
-| 1 PM | Highest at about 1:30 |  | **4,000 ft** | Many, now along the ridge too |
+| 11 AM | Bright, the haze is clearing | Gone | 2,500 ft | **The first ones barely start**, toward Sand Mountain |
+| 11:30 AM | Bright blue |  | 2,900 ft | **Small ones, over the valley and toward Sand Mountain** |
+| 1 PM | Highest at about 1:30 |  | **4,000 ft** | Many over the valley, **only now reaching Lookout** |
 | 2 PM | Today's look |  | 4,750 ft | **The most of the day**, about a third of the sky |
 | 3 PM | The sun now shines on the cliff face |  | 5,500 ft | Still many, higher up |
 | 4 PM | A little warmer |  | 6,250 ft | Fewer and flatter |
@@ -178,14 +179,14 @@ Not found: a webcam series, or a pilot's report with times, of fog on this slope
 
 The game needs two separate settings for roughness, because the owner describes two things that peak at different times:
 
-1. **Thermal edges** are roughest from 11:30 to 12:30, half as rough again as now. They are at today's level at 2 PM and soft by 5.
+1. **Thermal edges** are roughest from 11:30 to 12:30, clearly rougher than now. They are at today's level at 2 PM and soft by 5.
 2. **Gusts and the landing field** are roughest from 2 to 4 PM. At launch that is today's level. At the landing field it is half as rough again.
 
 ## Thermals and the glass-off
 
 **Today's thermals become the 2 PM state, and the rest of the day is built around them.** The more than 130 places where thermals start stay where they are, with the same strengths and the same clouds. Each gets a time when it starts working and a time when it stops.
 
-- **Who starts first follows the sun.** Sand Mountain's slope and the open valley are warm by mid-morning, so they start first. Lookout's face is in shade until about 9, so its thermals start last and also stop last.
+- **Who starts first follows the sun.** Sand Mountain's slope and the open valley are warm by mid-morning, so they start first. Lookout's face is in shade until about 9, so its thermals start last and also stop last. The clouds do the same: the owner sees them barely start at about 11 and not get over the valley to Lookout before about 1 PM.
 - **They reach the moving cloud base**, not today's fixed one. The base passes today's height at about 2:45 PM.
 
 | Share of today's thermals | 11:30 AM | Noon | 1 PM | 2 to 3:30 PM | 4 PM | 5 PM | 6 PM |
@@ -193,6 +194,7 @@ The game needs two separate settings for roughness, because the owner describes 
 | Strength | 50% | 70% | 90% | 100% | 90% | 45% | 15% |
 | Places working | 15% | 40% | 75% | 100% | 75% | 25% | 5% |
 | Width | 65% | 70% | 85% | 100% | 110% | 115% | 115% |
+| Places with a cloud | 8% | 25% | 60% | 100% | 75% | 28% | 9% |
 
 Today's cores rise at 500 to 900 ft a minute, and the gliders sink at about 280. So the first ones at 11:30 barely hold you up, and only the best of them take you higher.
 
@@ -275,9 +277,10 @@ Read on dev at Build 512.
 - **The light** is src/render/day-light.js: its curves `BY_HOUR` hold the colors as shares of midday's light, so 1 is today's look. `SW.dayLight.now` is that light while a Full day is on and null otherwise. When the day ends, `E.setAtmosphere` puts the world's own light back, to the last digit. Ultra and Max take it in core.js, `light()`: `uSunK` and `uSkyK` are sunlight and skylight against midday's, `uDusk` the warm band along the horizon. tests/playtest/day-light.cjs draws the same view at every hour.
 - **Two suns:** `E.SUN_DIR` moves with the clock. `E.PAINT_SUN` stays at midday, and everything painted once is painted with it: the ground's colors and the far country on Max, where step 5 takes over. The midday shadows that sunVis bakes into the ground stay there: the midday sun is so high that they cover 18 of 24,000 points round launch, and no tree.
 - **The clock** is src/sim/day.js, which turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
-- **Cloud base** is one fixed number (SW.CLOUD.base), copied when the page loads in lookout.js and site-air.js. It has to be read live.
-- **The heat of the ground** is worked out once from one sun, in site-air.js for thermals and in ridge-lift.js for the ridge. Each needs a value by the hour.
-- **Wind** (built): src/sim/day-wind.js. `windAt(y)` in wind.js gives the pick's share of the hour at a height, `windHere(P)` adds the night wind, which lies on slopes only: ask that one for a place. The landing field's own share is the curve `valley` in day.js, its roughness `field`, everybody else's `gusts`. Where you stand on the ramp goes by the wind of the hour (`stepUp`). `npm run day-wind` measures it. Rough thermal edges need their own setting, since roughness is zero today when the wind pick is None.
+- **Thermals and clouds** (built): src/sim/day-lift.js. Every thermal gets its turn in a line when the flight's thermals are laid out (`deal`, from rollThermals in lookout.js and roll in valley-thermals.js): `starts`, by the heat of a 10 AM sun and how far it is from Lookout, and `stops`, by a 5 PM sun. `places` in day.js is how far along the line they work, `cover` how far along they have a cloud. The strengths and the cycles are those of midday, times `strength`. `npm run day-lift` measures it.
+- **Cloud base** (built) is `SW.day.now.base`, read live; `SW.CLOUD.base` is midday's. The wind's own profile still goes by midday's base.
+- **Edges** (built): SW.liftDbg.edge says how close to a thermal's edge the glider is, and wind.js adds `EDGE.rough` in day-lift.js for what the edges have over the open air. The owner asked for more turbulence in the first thermals. Half as rough again as today's edges, as first planned, could not be felt, because today's are nearly smooth; so it is a good deal rougher, on every wind pick.
+- **Wind** (built): src/sim/day-wind.js. `windAt(y)` in wind.js gives the pick's share of the hour at a height, `windHere(P)` adds the night wind, which lies on slopes only: ask that one for a place. The landing field's own share is the curve `valley` in day.js, its roughness `field`, everybody else's `gusts`. Where you stand on the ramp goes by the wind of the hour (`stepUp`). `npm run day-wind` measures it.
 - **Shadows:** src/world/hill-shadows.js works out the map from the game's three height grids, and src/render/hill-shade.js has every lit material read it, through the pieces that three.js builds its shaders from. A shader that reads the sun's lamp itself has to multiply it by `swHill()`. What is not lit at all (the grass on High, coloured by `lightGrass` in day-light.js) asks `SW.hillShade.at(x, y, z)`. The sun reaches the landing field at about 8:10 AM and leaves it at about 7:20 PM; it comes over the brow onto the face between 8:20 and 8:55. On Max, country-land.js and country-photo.js paint the far country's own light and shade, which step 5 has to move.
 - **Low sun on the land:** the lamp gets stronger as the sun sinks (`CATCH` in day-light.js), because real grass and woods stand up into the light while the game's ground is flat, and the ground loses its shine (`SHINE` in hill-shade.js), which toward a low sun looked like wet sand.
 - **Low sun and shadows:** cloud shadows and the Max paint divide by the sun's height, so both need a floor near sunrise and sunset. The cloud shadows have one since step 3, and they fade between 30 and 6 degrees.

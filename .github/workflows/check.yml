@@ -24,6 +24,8 @@ jobs:
         run: node tests/day.cjs
       - name: The wind of a Full day by the hour, and midday's as it was
         run: node tests/day-wind.cjs
+      - name: The thermals and clouds of a Full day by the hour, and midday's as they were
+        run: node tests/day-lift.cjs
       - name: The Arcade is the same as on main (work on the simulator must not change it)
         run: node tests/arcade.cjs
       - name: Full day (one day played through on a phone's page, from the set-up area to the sunset; Midday stays as it was)

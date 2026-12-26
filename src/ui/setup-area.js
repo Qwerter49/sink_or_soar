@@ -191,6 +191,13 @@ const setupArea = (() => {
     const way = off > 90 ? 'from behind, wait' : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
     return `${spdF(speed)} ${spdU()} ${way}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
   }
+  // ...and what lifts: the thermals of the hour (src/sim/day-lift.js), or nothing to say.
+  function liftWords() {
+    const h = SW.day.hour,
+      { strength } = SW.day.now;
+    if (strength < 0.1) return '';
+    return h < 12.5 ? ', first thermals' : h < 13.5 ? ', thermals building' : strength > 0.8 ? ', strong thermals' : ', thermals fading';
+  }
   // What to press, for the way you play: [SPEED UP, TO THE RAMP, END THE DAY]
   const hints = () => (pad.on ? ['HOLD X', 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
   const write = (el, text) => {
@@ -207,7 +214,7 @@ const setupArea = (() => {
       n = SW.fullDay.info().flights.length,
       [rush, ramp, end] = hints();
     write($('setupTime'), SW.day.text(h));
-    write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${n ? ` \u00b7 ${flightsWord(n)} so far` : ''}`);
+    write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${liftWords()}${n ? ` \u00b7 ${flightsWord(n)} so far` : ''}`);
     $('setupSun').style.left = `${((h - SW.day.SUNRISE) / (SW.day.SUNSET - SW.day.SUNRISE)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, ramp);

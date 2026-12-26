@@ -178,6 +178,7 @@ vec3 swSky(vec3 d) { // all the way out
         dt = Math.min(0.1, now - X.t0);
       X.t0 = now;
       SHARED.uTime.value = now % 3600;
+      dome.material.uniforms.uVeil.value = SW.day.now.veil;
       const cam = E.camera;
       cam.updateMatrixWorld();
       SHARED.uCamM.value.set(new THREE.Matrix3().setFromMatrix4(cam.matrixWorld).elements);
@@ -285,13 +286,14 @@ vec3 swSky(vec3 d) { // all the way out
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: Object.assign({ tNoise: { value: null } }, SHARED),
+      // uVeil: how much of the high ice cloud there is, 0..1 (none in the morning of a Full day)
+      uniforms: Object.assign({ tNoise: { value: null }, uVeil: { value: 1 } }, SHARED),
       vertexShader: `varying vec3 vD;
 #include <common>
 void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 gl_Position.z = gl_Position.w * 0.99999; // behind everything
 }`,
-      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform vec4 uSunK;
+      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform float uVeil; uniform vec4 uSunK;
 #include <common>
 ${GLSL}
 void main() {
@@ -309,7 +311,7 @@ void main() {
       k *= 0.35 + 1.25 * smoothstep(0.2, 0.85, g * 0.62 + h * 0.38);
     }
     // (so high up that they glow in the last light, pink, when the ground is in shade)
-    c = mix(c, mix(swAirC(d), swAirC(vec3(d.x, 0.0, d.z)), 0.7) * (0.5 + 0.25 * swGlow(mu)), k * 0.42);
+    c = mix(c, mix(swAirC(d), swAirC(vec3(d.x, 0.0, d.z)), 0.7) * (0.5 + 0.25 * swGlow(mu)), k * 0.42 * uVeil);
   }
   if (uAir.x > 1.5) { // Max: the sun burns out the sky round it, as it does for a camera
     float far = max(1.0 - mu, 0.0); // (half the square of the angle to the sun, rad)
