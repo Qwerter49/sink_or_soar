@@ -20,7 +20,7 @@ Build 499, waiting on the same:
 
 - The instrument in a pod at the corner of the base tube, and the pilot higher in the control frame when upright (CHANGELOG.md).
 
-The owner looks for the best place of the instrument with DEV > VARIO; the numbers then go into `POD` in `src/render/vario.js`.
+The owner chose the instrument's height with DEV > VARIO; it is built in since Build 504.
 
 To try before it ships: reading the instrument at trim, pulled in and with the trigger, on both sides and on a phone; a launch and a landing on each glider in the helmet cam.
 

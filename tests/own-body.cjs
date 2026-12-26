@@ -177,8 +177,9 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     // where the owner wants the eyes (docs/DESIGN-NOTES.md: 0.2 m behind the bar at trim, 0.43 m past it pulled in)
     if (name === 'trim') check(glider, name, 'the eyes behind the bar', now.eyeBehind, 0.14, 0.24);
     if (name === 'pulled in') check(glider, name, 'the eyes behind the bar', now.eyeBehind, -0.47, -0.3);
+    // (half pulled in, on the Litespeed RX, the outer edge of the glass just leaves the picture: the owner chose the place, src/render/vario.js POD)
     if (['trim', 'pushed out', 'half pulled in'].includes(name))
-      check(glider, name, 'the glass in the view, 1: at its edge', H.run('glassOut()'), 0, 1);
+      check(glider, name, 'the glass in the view, 1: at its edge', H.run('glassOut()'), 0, name === 'half pulled in' ? 1.06 : 1);
     if (['trim', 'pushed out', 'half pulled in', 'pulled in'].includes(name))
       check(glider, name, 'the glass turned from the eyes, deg', H.run('glassTurned()'), 0, 45);
     if (name === 'pulled in') check(glider, name, 'the bar shakes in the view by', H.run('shakes(60)'), 0, 0.005);

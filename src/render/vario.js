@@ -26,11 +26,12 @@ SW.vario = (() => {
   const EDGE = { x: 0.009, y: 0.025, up: 0.006 }, // m: case less glass, across and down, and how far the glass sits above the middle
     PLACE = 0.9, // the clamp on the bar, 0 the middle .. 1 the corner; the hands hold it at 0.545
     /* The pod reaches ahead from the corner, as on real gliders, so that the instrument is still ahead of the pilot's eyes when the bar is pulled in a bit: it
-       is in the picture then without turning the head. All in m. */
+       is in the picture then without turning the head. All in m. up and ahead are where the owner put it with the buttons of DEV > VARIO: 7.5 inches higher
+       and half an inch farther ahead than level with the bar (docs/VARIO.md: how to build in new numbers). */
     POD = {
-      ahead: 0.42, // the middle of the instrument, ahead of the hands. More: it can be seen with the bar pulled in farther, and the pod is longer
+      ahead: 0.433, // the middle of the instrument, ahead of the hands. More: it can be seen with the bar pulled in farther, and the pod is longer
       in: 0.15, // ...nearer to the middle of the bar than the clamp
-      up: 0.06, // ...and over the bar
+      up: 0.25, // ...and over the bar
       /* The glass turns to the pilot's eyes, as far as it can: it lies flat along the pod. Where they are with the bar a little in: over the bar, and
          ahead of the hands. */
       eyes: { over: 0.39, ahead: 0 },
@@ -53,14 +54,17 @@ SW.vario = (() => {
   /* What the buttons of DEV > VARIO add to that place, in inches and degrees, as the pilot sees it: up, out (ahead, away from the pilot), side (to the
      right), and the glass: tilt (looks up more), turn (looks to its right), lean (turned clockwise). most: as far as each goes, to both sides. */
   const MOVES = { up: 12, out: 12, side: 12, tilt: 60, turn: 60, lean: 90 },
-    INCH = 0.0254; // m
+    INCH = 0.0254, // m
+    /* Where what they add is saved. Count this up whenever numbers from the buttons were built into POD: what a player has saved is then forgotten, or it
+       would be added a second time. */
+    MOVED = 'varioMove2.';
   const saved = (key, values, first) => (values.includes(store.get(key)) ? store.get(key) : first);
   const X = {
     KINDS,
     AMBER,
     kind: saved('varioKind', ['classic', 'thermal'], 'thermal'),
     side: saved('varioSide', ['left', 'right'], 'left'), // (left: clear of the VG rope, which is always on the right)
-    moved: Object.fromEntries(Object.keys(MOVES).map(k => [k, +store.get('varioMove.' + k) || 0])),
+    moved: Object.fromEntries(Object.keys(MOVES).map(k => [k, +store.get(MOVED + k) || 0])),
     held: false, // a finger rests on the HUD's vario
     looking: 0, // 0..1: how far the head has gone over
     key,
@@ -79,7 +83,7 @@ SW.vario = (() => {
   function move(way, d) {
     for (const k of way ? [way] : Object.keys(MOVES)) {
       X.moved[k] = way ? clamp(X.moved[k] + d, -MOVES[k], MOVES[k]) : 0;
-      store.set('varioMove.' + k, String(X.moved[k]));
+      store.set(MOVED + k, String(X.moved[k]));
     }
   }
 
