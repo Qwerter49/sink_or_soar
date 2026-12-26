@@ -5,7 +5,7 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | Step | State |
 | --- | --- |
 | 1. The clock | Build 514: `src/sim/day.js`, DEV > TIME OF DAY |
-| 2. Set-up area | Build 518: `src/modes/full-day.js`, `src/ui/setup-area.js`. The clock runs, but the sun, the fog, the wind and the lift stay as at midday |
+| 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js`. The clock runs, but the sun, the fog, the wind and the lift stay as at midday |
 | 3 to 10 | Not built yet |
 
 ## The short version
@@ -203,7 +203,7 @@ Today's cores rise at 500 to 900 ft a minute, and the gliders sink at about 280.
 
 Full day begins at 7 AM at the set-up area, not on the ramp.
 
-- **Where you stand:** left of the ramp, past the end of the rail fence and about 12 ft from the edge, with the valley open in front of you. Your own glider is parked behind you on the left. You can look around to both sides, up and down.
+- **Where you stand:** close to the ramp on its left, about 5 ft from the edge, with the valley open in front of you. Your own glider is parked behind you on the left. You can look around to both sides, up and down.
 - **The two display gliders** stood near that spot. They are behind the office now, in every kind of flight.
 - **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from 7 AM to 8 PM would take 26 minutes.
 - **SPEED UP THE DAY:** hold it and an hour goes by in about 5 seconds. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.

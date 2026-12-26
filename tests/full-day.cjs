@@ -91,6 +91,19 @@ const PARTS = {
     );
     check('you look out of your own eyes, 1.7 m up', near(eye.up, 1.7, 0.01), eye);
 
+    // Nothing in the way of the valley: no tree or building within 25 m, over the whole width of a phone held sideways (53 degrees to each side)
+    const blocked = P.run(`(() => {
+      const hits = [], at = new V3();
+      for (let turn = -53; turn <= 53; turn += 4)
+        for (let far = 1; far <= 25; far += 0.5) {
+          const way = E.world.setup.you.look + turn * DEG;
+          at.set(camera.position.x + Math.sin(way) * far, camera.position.y, camera.position.z - Math.cos(way) * far);
+          if (E.treeClear(at) < 0 || E.boxClear(at) < 0) hits.push(turn);
+        }
+      return hits;
+    })()`);
+    check('no tree stands in the view over the cliff', !blocked.length, blocked);
+
     // The three paces
     let h = A.hour();
     await P.wait(10);
