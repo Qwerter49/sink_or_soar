@@ -169,8 +169,8 @@ function runLaunch(dt) {
 let rr_buf = 0,
   warnT = 0;
 const PITCH_DAMP = 0.9; // s: how strongly the nose leans against the speed's rate of change with the bar near neutral (see step())
-// Recovery dive after a long deep push-out or a stall: held for t seconds -> a dive of 1-2.8 s, 25-45 deg nose down
-// (pulling in during it: up to 65 deg). It ends early once the speed is back past Va: the glider then settles back to trim.
+// Recovery dive after a long deep push-out or a stall: held for t seconds -> a dive of 1-2.8 s that asks for 25-45 deg nose down
+// (pulling in during it: up to 65 deg) and gets at most the glider's dive limit (limitDive). It ends early once the speed is back past Va: the glider then settles back to trim.
 function pushDive(t) {
   const k = clamp((t - 1.2) / 3, 0.15, 1);
   S.pdK = Math.max(S.pdT > 0 ? S.pdK || 0 : 0, k);
@@ -187,7 +187,7 @@ function pushDive(t) {
      6. holdPushOut       a long deep push-out, released, turns into a recovery dive
      7. pitchRate         how fast the nose moves: the bar asks for a speed and the nose finds the angle (also stall, loop, flare)
      8. launchPitch       the dive off the ramp or cliff and the zoom after a strong-wind launch
-     9. wingBuffet        the shudder near the stall and in a slipping turn
+     9. wingBuffet        the shudder near the stall and in a slipping turn; then limitDive: never steeper than the glider's dive limit
     10. rotateGlider      turn the attitude by the roll and pitch rates, and turn the heading with the bank
     11. updateSpeed       gravity along the path minus drag from the glider's polar
     12. updateVertical    rising air, stall and mush sink, the flare's balloon and parachute, the slipping turn's slide
@@ -216,6 +216,7 @@ function step(dt) {
   let pr = pitchRate(dt, c, bank, gam, fastSim, fl);
   pr = launchPitch(dt, pr, c.p, gam);
   pr = wingBuffet(pr, slip, woOn);
+  if (!S.stalled && !c.looping) pr = limitDive(pr, gam);
   if (woOn) pr = 0;
   else rotateGlider(dt, pr, rr, slip);
   updateSpeed(dt, pr, fl, woOn);
@@ -485,7 +486,7 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
     // The target speed never drops below a margin over the stall speed in this bank (it rises with the load), and a wing slower than its
     // target noses down firmly.
     const vBank = (V_STALL * 1.18) / Math.sqrt(Math.max(0.35, Math.cos(Math.min(Math.abs(bank), 75 * DEG))));
-    const vcF = Math.max(pe < 0 ? vc0 : lerp(GL.vTrim, GL.vFast, p), pe < -0.7 ? 0 : vBank);
+    const vcF = Math.max(pe < 0 ? vc0 : lerp(GL.vTrim, Math.min(GL.vFast, GL.vMax), p), pe < -0.7 ? 0 : vBank);
     S.vHold = vcF;
     gt = clamp(-g0 + (S.v - vcF) * (S.v < vcF ? GL.kVd : GL.kV * 0.6) * DEG, -GL.maxDn, 15 * DEG);
     // 2x: a firm pull-in (from ~0.2) holds the same dive angle as at 1x for as long as it is held, instead of levelling off once the fast
@@ -607,6 +608,14 @@ function launchPitch(dt, pr, p, gam) {
   }
   return pr;
 }
+/* The steepest dive: the nose never goes further below the horizon than GL.maxDn (the pitch limit in the maker's manual), whatever asks for
+   it: the bar, a push-then-pull, a recovery dive, a light stall or the launch dive. Already steeper (out of a stall, loop or wingover), the
+   nose comes up to the limit at half the glider's pitch rate at most. Not limited: a full stall's nose drop, spins, loops, wingovers, and a
+   wing on its back. Returns the pitch rate. */
+function limitDive(pr, gam) {
+  if (_u.y <= 0) return pr;
+  return Math.max(pr, clamp((-GL.maxDn - gam) * GL.pGain, -Infinity, GL.pRate * 0.5 * _u.y));
+}
 /* 9. Buffet: a shake in roll (rr_buf) and pitch near the stall, and in a slipping turn. Returns the pitch rate with the shake added. */
 function wingBuffet(pr, slip, woOn) {
   if (S.warn > 0) {
@@ -630,7 +639,9 @@ function rotateGlider(dt, pr, rr, slip) {
   S.vdir.lerp(_f, 1 - Math.exp(-dt * (S.stalled ? 2.5 : 5))).normalize();
 }
 /* 11. Speed: gravity along the path minus drag. Drag comes from the glider's own polar (sink = pa / v + pb x v^3), loaded by bank and
-   pull-up; past the never-exceed speed GL.dragHi adds a steep extra drag. */
+   pull-up. No dive goes past the glider's top speed GL.vMax (its never-exceed speed): from TOP_SPEED_EASE x vMax up, less and less of the
+   speeding up is left, down to none at vMax. Slowing down is never touched. */
+const TOP_SPEED_EASE = 0.88; // 0.8 (a long, soft approach to the top speed) .. 0.95 (a harder stop)
 function updateSpeed(dt, pr, fl, woOn) {
   // drag straight off the glider's own polar; banking and pulling up load the wing and raise the induced part
   const n2 = woOn
@@ -638,9 +649,10 @@ function updateSpeed(dt, pr, fl, woOn) {
       1.4 + 0.4 * (WO.n * WO.n - 1) * U.smooth(0.2, 1.0, WO.t) * Math.min(1, (GL.pa0 || GL.pa) / GL.pa)
     : 1 + 1.0 * _r.y * _r.y + ((Math.abs(pr) * S.v) / G) * 0.25;
   // a clean wing at speed: less drag, so a dive's energy lasts through a wingover
-  let drag = (G * ((GL.pa * n2) / S.v + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
-  if (S.v > GL.vneSim) drag += (S.v - GL.vneSim) * GL.dragHi;
-  S.v = clamp(S.v + (-G * S.vdir.y - drag - FLARE_DRAG * S.v * fl) * dt, 5, 66); // flaring (src/sim/landing.js): the wing at high angle bleeds speed fast...
+  const drag = (G * ((GL.pa * n2) / S.v + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
+  let dv = -G * S.vdir.y - drag - FLARE_DRAG * S.v * fl; // flaring (src/sim/landing.js): the wing at high angle bleeds speed fast...
+  if (dv > 0) dv *= 1 - U.smooth(GL.vMax * TOP_SPEED_EASE, GL.vMax, S.v);
+  S.v = clamp(S.v + dv * dt, 5, GL.vMax);
   S.vel.copy(S.vdir).multiplyScalar(S.v);
   // Wingover height loss: while one is on, the loaded, draggy wing sinks steadily (WO_SINK, m/s), easing in as it starts and out as it
   // settles. Height only: the speed, load and bank are untouched. Linked AUTO WO loses about 550 ft per 5 on the Falcon, 510 on the Sport 3
