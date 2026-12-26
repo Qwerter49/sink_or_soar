@@ -1,6 +1,6 @@
 /* The highlight reel's drone camera (src/modes/highlights.js). Not the chase or helmet cam: it flies its own path for each clip, keeps the
    horizon level (no roll), moves with eased motion and a little hover drift, and uses longer lenses. One shot per kind of clip:
-     reveal  (the launch)        starts low beside the ramp and rises and pulls out as you run off
+     reveal  (the launch)        right beside the pilot and a little ahead, keeping pace down the ramp; stays just past the lip as you fly off
      orbit   (a loop)            parked off to the side, square to the loop so the whole circle shows, drifting slowly round it
      track   (a wingover set)    above and to the side, moving with you, looking down so the S-turns show
      lead    (a barrel roll)     ahead of you looking back, pulling away as you roll toward it
@@ -43,9 +43,17 @@ function droneSetup(c) {
   c.h = hlHead(a + 0.5, V3n());
   c.s = V3n();
   if (c.shot === 'reveal') {
-    c.P = hlPos(a, V3n());
-    droneSide(c.P, c.h, c.s, 60);
-    DR.fov = 50;
+    // Beside the run, on the side away from the office (+x on a world with a ramp). off: when the pilot passes the end of the ramp
+    // (3 s in where there is none); from then on the camera stays where it is and watches them go.
+    const rp = E.world && E.world.ramp;
+    c.s.set(-c.h.z, 0, c.h.x);
+    if (rp && c.s.x < 0) c.s.negate();
+    c.off = a + 3;
+    if (rp) {
+      const sg = Math.sign(rp.zTop - rp.zEnd) || 1;
+      for (c.off = a; c.off < b && (hlPos(c.off, _d1).z - rp.zEnd) * sg > 0;) c.off += 0.1;
+    }
+    DR.fov = 55;
   } else if (c.shot === 'orbit') {
     const m = (c.items || []).find(x => x.kind === 'loop'),
       l1 = m ? m.t : b - 1.5,
@@ -111,10 +119,8 @@ function droneShot(c, tf, G) {
     s = c.s;
   switch (c.shot) {
     case 'reveal':
-      T.copy(P)
-        .addScaledVector(s, lerp(40, 110, e))
-        .addScaledVector(h, lerp(10, 70, e));
-      T.y = Math.max(E.groundAt(T.x, T.z) + 1.8, lerp(P.y + 3, P.y + 20, e));
+      hlPos(Math.min(tf, c.off), T).addScaledVector(s, 9).addScaledVector(h, 3);
+      T.y += 0.4;
       break;
     case 'orbit': {
       const ang = lerp(-0.4, 0.4, e);
@@ -194,7 +200,9 @@ function droneCamera(dt) {
     G = glider.position;
   DR.t += dt;
   droneShot(c, R.tf, G);
-  droneClear(DR.tgt, G);
+  // (the launch camera is close: it keeps exact pace, and is not lifted to clear the slope as the far shots are)
+  const close = c.shot === 'reveal';
+  if (!close) droneClear(DR.tgt, G);
   if (DR.snap) {
     DR.p.copy(DR.tgt);
     DR.look.copy(G);
@@ -202,7 +210,8 @@ function droneCamera(dt) {
     camera.fov = DR.fov;
     camera.updateProjectionMatrix();
   } else {
-    DR.p.lerp(DR.tgt, 1 - Math.exp(-dt * 2.5));
+    if (close) DR.p.copy(DR.tgt);
+    else DR.p.lerp(DR.tgt, 1 - Math.exp(-dt * 2.5));
     DR.look.lerp(G, 1 - Math.exp(-dt * 9));
   }
   if (DR.p.y < E.groundAt(DR.p.x, DR.p.z) + 1.2) DR.p.y = E.groundAt(DR.p.x, DR.p.z) + 1.2;

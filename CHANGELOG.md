@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 507: the highlight reel films the launch from close by: beside the pilot and a little ahead, keeping pace down the ramp, then staying just past the lip as they fly off. Before, it stood 40 m or more out.
 - DEV Build 506 (SOS-196): the button panels of DEV > CAMERA and DEV > VARIO show only in flight. On a phone they lay over the choices in SETTINGS.
 - DEV Build 505 (SOS-196): the vario on the bar has an OFF choice, in SETTINGS > VARIO and in HUD SETTINGS during a flight. The gauge on the HUD and the vario sound keep their own switches.
 - DEV Build 504 (SOS-196): the instrument is 7.5 inches higher and half an inch farther ahead, where the owner put it with DEV > VARIO. Its pod rises from the corner of the bar to it. The buttons start again from there; what they had saved is forgotten.
