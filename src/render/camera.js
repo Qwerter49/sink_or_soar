@@ -270,6 +270,12 @@ const helmetTilt = (SW.helmetTilt = {
   }
 });
 for (const k in HT_KEY) helmetTilt[k] = +(store.get(HT_KEY[k]) || 0) || 0;
+/* The buzz of the helmet cam, a smooth one and not a random jitter: what the control frame shakes by in the view, m to each side of where it is, half of it.
+     fast    in flight, for every m/s over 28 (on the scale of feelV): 7 mm to each side at about 80 mph
+     low     in flight, for every metre closer to the ground than 8
+     ramp    standing and on the run: the wind's pressure on the wing
+   (The owner, 2026-12-26: 80% less in flight than before, when fast was 0.002 and low 0.008.) */
+const BUZZ = { fast: 0.0004, low: 0.0016, ramp: 0.012 };
 function helmetView(dt) {
   // On the ramp run and the first seconds of the launch dive the head looks a further 10 deg down the ramp, easing out by ~2.5 s.
   const lnod = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(0.6, 2.5, S.airT) : 0;
@@ -300,14 +306,13 @@ function helmetView(dt) {
   glider.updateMatrixWorld(true);
   SW.vario.look(dt, eyesTo); // a trigger, Q or E: the head turns to the instrument on the bar (render/vario.js)
   eyesTo();
-  // a smooth buzz, not a random jitter: with speed and close ground in flight; standing and on the run the wind's pressure on the wing
-  let sh = 0,
+  let sh = 0, // (BUZZ)
     tt = 0;
   if (state === 'flying' && !(typeof simSpeed !== 'undefined' && simSpeed > 1)) {
-    sh = (Math.max(0, feelV() - 28) * 0.002 + Math.max(0, 8 - S.prox) * 0.008) * (1 - stallHush());
+    sh = (Math.max(0, feelV() - 28) * BUZZ.fast + Math.max(0, 8 - S.prox) * BUZZ.low) * (1 - stallHush());
     tt = S.airT || 0;
   } else if (launchFlutterK > 0.001) {
-    sh = 0.012 * launchFlutterK; // (main-loop.js)
+    sh = BUZZ.ramp * launchFlutterK; // (main-loop.js)
     tt = launchFlutterT;
   }
   camera.position.x += 0.5 * Math.sin(tt * 31) * sh;

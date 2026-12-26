@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 498 (SOS-196), from the owner's flight of Build 497. The flying is unchanged.
+  - The instrument stands on an arm, 44 cm ahead of the base tube. In the helmet cam it is in the picture without turning your head, at trim and with the bar pulled in up to a bit more than half way (docs/VARIO.md).
+  - The control frame shakes 80% less in the helmet cam at speed and low over the ground (`BUZZ` in `src/render/camera.js`).
+  - The arms on launch and landing: the hands hold the uprights at the chest instead of over the shoulders, and the elbows hang down and back, with the limit of a real shoulder. Before, they stuck out to the sides (docs/PILOT-POSE.md).
+  - The launch after photos of real ones: on the run the chest goes ahead of the uprights. Off the ramp the strap pulls at a slant, the arms reach ahead and the legs trail for a second before the pilot dangles.
 - DEV Build 497 (SOS-196): you are the pilot. The helmet cam sits in the drawn pilot's head in every pose, and that pilot has one body with real joints, in the helmet cam, the chase cam and for the others (docs/PILOT-POSE.md). The flying is unchanged. This replaces the own body view of Build 495.
   - Prone, looking down shows the bar, your hands and the ground, never your back. The eyes are over the bar: 0.18 m behind it at trim, 0.35 m past it pulled right in, 0.3 m behind it pushed out. Build 495 looked from half a metre behind the bar.
   - Looking straight ahead at trim, the bar and the instrument are under your chin and out of the picture, as they are for a real pilot. Push out or look down and they are there.

@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 497, waiting on the owner's flight and word:
+Build 498, waiting on the owner's flight and word:
+
+- The instrument on an arm ahead of the bar, the calmer control frame in the helmet cam, and the arms and the push off on launch and landing (CHANGELOG.md).
+
+To try before it ships: the instrument at trim and with the bar pulled in, on both sides and on a phone; a fast dive in the helmet cam; a launch and a landing on each glider, from outside and inside.
+
+Build 497, waiting on the same:
 
 - The helmet cam in the drawn pilot's head when prone too, and one body with real joints in every view (docs/PILOT-POSE.md). It replaces the own body view of Build 495 below; its look at the vario stays.
 

@@ -21,7 +21,7 @@ const check = (glider, what, v, lo, hi) => {
 };
 
 H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; camMode = 'helmet'; stillMenu.rest = () => false;
-  var clock = 1000, last_ = null;
+  var clock = 1000, last_ = null, PILOT_BODY = body;
   // One frame of the game, 1/60 s, with these keys held.
   var tick = (...held) => {
     for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) keys[k] = held.includes(k);
@@ -43,7 +43,24 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
       const { shoulder, elbow, hand } = a.arm.userData.at;
       return Math.max(shoulder.distanceTo(elbow) / body.upper, elbow.distanceTo(hand) / (body.fore + body.palm));
     });
+    /* The elbows, as a person's go. Seen from the torso: how far the upper arm points behind the back (deg), and how far the elbow is from the middle of
+       the body (m). Level with the horizon, while the hand is not over the head: how far the elbow is under the shoulder and behind the hand (m). */
+    const level = new THREE.Quaternion().setFromAxisAngle(new V3(1, 0, 0), pitchOf(glider)),
+      torso = PILOT_BODY.quaternion.clone().conjugate(),
+      elbows = arms.map(a => {
+        const { shoulder, elbow, hand } = a.arm.userData.at,
+          up = elbow.clone().sub(shoulder).normalize(),
+          reach = hand.clone().sub(shoulder).applyQuaternion(torso);
+        return {
+          back: deg(Math.asin(up.clone().applyQuaternion(torso).y)),
+          side: a.sd * figurePlace(new V3()).applyQuaternion(PILOT_BODY.quaternion).add(PILOT_BODY.position).sub(elbow).negate().applyQuaternion(torso).x,
+          over: -reach.z / reach.length(),
+          under: shoulder.clone().sub(elbow).applyQuaternion(level).y,
+          behind: elbow.clone().sub(hand).applyQuaternion(level).z
+        };
+      });
     return {
+      elbows,
       state, lean: deg(P.lean), knees: P.legs.map(l => deg(l.kap)), slack: P.slack, low: -P.y - P.lower, hands: [...P.hands], lower: P.lower,
       footing: P.footing, up: P.up, agl: S.agl, speed: OWN.speed, soles, arm: Math.max(...arm),
       eye: camera.position.distanceTo(glider.localToWorld(ownEye(new V3(), glider.quaternion.clone().conjugate().multiply(camera.quaternion))))
@@ -144,6 +161,36 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     most(upright, p => p.arm),
     0.98,
     1.1
+  );
+  const elbows = upright.flatMap(p => p.elbows),
+    beside = elbows.filter(e => e.over < 0.25); // (the hand no more than a little higher than the shoulder)
+  check(
+    glider,
+    'upright: an upper arm behind the back, deg',
+    most(elbows, e => e.back),
+    0,
+    50
+  );
+  check(
+    glider,
+    'upright: an elbow from the middle of the body, m',
+    least(elbows, e => e.side),
+    0.2,
+    0.6
+  );
+  check(
+    glider,
+    'upright: an elbow under its shoulder, m',
+    least(beside, e => e.under),
+    0.05,
+    0.3
+  );
+  check(
+    glider,
+    'upright: an elbow behind its hand, m',
+    least(beside, e => e.behind),
+    0.05,
+    0.4
   );
   check(
     glider,

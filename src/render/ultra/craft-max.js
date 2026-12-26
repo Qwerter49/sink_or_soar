@@ -56,7 +56,7 @@
           frame: new M4(),
           turn: 0,
           is: C.own ? PILOT : C.root.userData.pilot.pose, // how the pilot lies or stands (render/pilot-pose.js)
-          arms: C.arms.map(a => ({ sd: a.sd, node: a.arm, shoulder: new Vec(), hand: new Vec() })),
+          arms: C.arms.map(a => ({ sd: a.sd, node: a.arm, shoulder: new Vec(), hand: new Vec(), way: new Vec() })),
           legs: LEGS.l.map(l => ({ sd: l.sd, shown: false }))
         }
       });
@@ -179,6 +179,7 @@
       const at = A.node.userData.at; // (glider-model.js poseArm)
       A.shoulder.copy(at.shoulder);
       A.hand.copy(at.hand);
+      A.way.copy(at.way);
     }
     for (const l of P.legs) l.shown = L.legs.visible;
     X.pilot.pose(P);

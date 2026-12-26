@@ -9,7 +9,7 @@
    This file gives the instrument its place and its shapes. High, Low and phones draw it here (plain). On Ultra craft.js lays the same shapes on the
    bar of every glider, and on Max craft-frame.js builds a finer one in the same place.
 
-   To change: KINDS (sizes, m), PLACE (where on the bar), LOOK (how large the glass gets, how the look follows the trigger).
+   To change: KINDS (sizes, m), PLACE (where on the bar), ARM (how far ahead of it), LOOK (how large the glass gets, how the look follows the trigger).
    Uses: app/shared.js, render/glider-model.js (FRAME, glider, rig), render/base-tube.js, render/vario-screen.js, input/devices.js (pad),
      input/input-state.js (keys), app/run-state.js (state), THREE.
    Used by: render/camera.js (look, unzoom), app/main-loop.js (frame), ui/settings.js (hold), render/ultra/craft.js and craft-frame.js (KINDS, place, shapes).
@@ -17,13 +17,16 @@
 'use strict';
 SW.vario = (() => {
   /* w, h, d: the case (m). lift: how far its middle stands over the bar (m). face: which way the glass looks when it hangs on the right (x is turned
-     round on the left): toward the pilot's eyes, a little back from where they are at trim, so that it can be read pulled in and pushed out. bumper: has the amber rubber edge. The glass leaves EDGE of the case free. */
+     round on the left): toward the pilot's eyes, as they are with the bar pulled in a little, so that it can be read pulled in and pushed out. bumper: has the amber rubber edge. The glass leaves EDGE of the case free. */
   const KINDS = {
-    classic: { name: 'Classic', w: 0.088, h: 0.146, d: 0.021, lift: 0.086, face: [-0.68, 0.57, 0.46], bumper: false },
-    thermal: { name: 'Thermal Nav', w: 0.1, h: 0.176, d: 0.017, lift: 0.103, face: [-0.7, 0.55, 0.45], bumper: true }
+    classic: { name: 'Classic', w: 0.088, h: 0.146, d: 0.021, lift: 0.086, face: [-0.7, 0.44, 0.56], bumper: false },
+    thermal: { name: 'Thermal Nav', w: 0.1, h: 0.176, d: 0.017, lift: 0.103, face: [-0.72, 0.42, 0.55], bumper: true }
   };
   const EDGE = { x: 0.009, y: 0.025, up: 0.006 }, // m: case less glass, across and down, and how far the glass sits above the middle
     PLACE = 0.8, // on the bar, 0 the middle .. 1 the corner; the hands hold it at 0.56
+    /* It stands out in front of the bar on an arm, so that it is still ahead of the pilot's eyes when the bar is pulled in: at trim it is in the picture without
+       turning the head, and stays there until about half way in. ahead, m: longer, and it can be seen with the bar pulled in farther. in, m: toward the middle. */
+    ARM = { ahead: 0.44, in: 0.15 },
     LOOK = {
       fill: 0.66, // part of the view's height that the glass fills
       most: 0.92, // and of its width at most (phones held upright)
@@ -66,7 +69,7 @@ SW.vario = (() => {
       n = new V3(K.face[0] * sd, K.face[1], K.face[2]).normalize(),
       x = new V3(0, 1, 0).cross(n).normalize(),
       y = new V3().crossVectors(n, x),
-      mid = bar.clone().add(new V3(0, K.lift, -0.03));
+      mid = bar.clone().add(new V3(-sd * ARM.in, K.lift, -ARM.ahead));
     return (placed = {
       key: key(),
       sd,

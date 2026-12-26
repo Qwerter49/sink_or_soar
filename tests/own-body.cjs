@@ -5,6 +5,7 @@
      - the arms keep their lengths, from the shoulders to the hands on the bar, and no shoulder is pulled out farther than a shoulder goes
      - the pilot hangs from the strap, clear of the bar
      - looking down you never see your own back or harness
+     - at trim, pushed out and half pulled in the instrument is in the picture without turning the head, and at speed the control frame hardly shakes
    Run: node tests/own-body.cjs      (-v prints every number, in metres and degrees) */
 'use strict';
 const H = require('./harness.cjs')(undefined, 3);
@@ -72,6 +73,33 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
     }
     return o;
   };
+  // The corners of the instrument's glass in a view of 16:9: how far out the farthest one is (1: at the edge of the picture; 9: behind the eyes).
+  var glassOut = () => {
+    const P = SW.vario.place(), t = Math.tan((camera.fov * DEG) / 2), p = new V3();
+    glider.updateMatrixWorld(true);
+    camera.updateMatrixWorld(true);
+    let out = 0;
+    for (const x of [-1, 1])
+      for (const y of [-1, 1]) {
+        p.set((x * P.w) / 2, 0.006 + (y * P.h) / 2, 0).applyMatrix4(P.m).applyMatrix4(glider.matrixWorld);
+        p.applyMatrix4(camera.matrixWorldInverse.copy(camera.matrixWorld).invert());
+        out = Math.max(out, p.z < 0 ? Math.max(Math.abs(p.y) / (-p.z * t), Math.abs(p.x) / (-p.z * t * 1.78)) : 9);
+      }
+    return out;
+  };
+  // How far the bar jumps about in the view over n frames, m: the most it is off the straight line between the frames before and after.
+  var shakes = n => {
+    const at = [];
+    for (let i = 0; i < n; i++) {
+      tick(1);
+      glider.updateMatrixWorld(true);
+      camera.updateMatrixWorld(true);
+      at.push(glider.localToWorld(handAt(1, 1, new V3())).applyMatrix4(camera.matrixWorldInverse.copy(camera.matrixWorld).invert()));
+    }
+    let most = 0;
+    for (let i = 3; i < n - 3; i++) most = Math.max(most, at[i].distanceTo(at[i - 3].clone().add(at[i + 3]).multiplyScalar(0.5)));
+    return most;
+  };
   // n frames of the game; keeps the worst of what see() finds.
   var tick = (n, watch) => {
     for (let i = 0; i < n; i++) {
@@ -125,6 +153,8 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     // where the owner wants the eyes (docs/DESIGN-NOTES.md: 0.2 m behind the bar at trim, 0.43 m past it pulled in)
     if (name === 'trim') check(glider, name, 'the eyes behind the bar', now.eyeBehind, 0.14, 0.24);
     if (name === 'pulled in') check(glider, name, 'the eyes behind the bar', now.eyeBehind, -0.47, -0.3);
+    if (['trim', 'pushed out', 'half pulled in'].includes(name)) check(glider, name, 'the glass in the view, 1: at its edge', H.run('glassOut()'), 0, 1);
+    if (name === 'pulled in') check(glider, name, 'the bar shakes in the view by', H.run('shakes(60)'), 0, 0.005);
     if (name === 'pushed out') check(glider, name, 'the eyes behind the bar', now.eyeBehind, 0.21, 0.42);
   }
 }

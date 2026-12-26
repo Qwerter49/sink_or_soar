@@ -60,12 +60,14 @@ SW.pilotPose = (() => {
     feet: -0.05 // m: the feet ahead of the hips
   };
   const RUN = {
-    lean: 52 * DEG, // how far the torso leans into the run
+    lean: 48 * DEG, // how far the torso leans into the run...
+    first: 0.7, // ...and how much of that with the very first step
     from: 2.2, // m/s over the ground: slower than this is a walk...
     full: 6, // ...and from here on it is a full run
     hip: 0.81, // m: the hips over the ground on the run (standing: 0.945)
     bob: 0.025, // m: up and down in every stride
-    gap: 0.05, // m: the shoulders behind the uprights, pushing
+    gap: -0.08, // m: the shoulders behind the uprights (less than 0: ahead of them, the chest pushed through the control frame)
+    hands: 0.18, // m: the hands under the shoulders, low on the uprights, so that the elbows go straight back
     ahead: 0.3, // m: where a foot comes down, ahead of the hips
     contact: 1.05, // m: how far the ground passes under a foot before it lifts
     lift: 0.33 // m: how high the foot comes up as it swings forward (much more, and it kicks through the harness that drags behind)
@@ -76,7 +78,17 @@ SW.pilotPose = (() => {
       [8 * DEG, 16 * DEG], // [phi, kap] of one leg...
       [1 * DEG, 24 * DEG] // ...and of the other
     ],
-    drop: [-0.7, -0.7, -0.6], // the jerk as the strap goes taut: m/s back, m/s down, rad/s upright
+    /* Just off the ramp: the wing has gone ahead, the strap pulls at a slant, and the body and the legs trail behind it. Then they swing down under it. */
+    trail: {
+      for: [0.4, 1.4], // s after the feet leave the ground: until the first all of it, after the second none
+      lean: 45 * DEG,
+      back: 0.36, // m: how far behind its place under the hang point the body swings; the arms reach ahead to the uprights
+      legs: [
+        [-43 * DEG, 22 * DEG], // the leg that pushed off last, stretched out behind...
+        [2 * DEG, 95 * DEG] // ...and the other, its knee bent
+      ]
+    },
+    drop: [-1.1, -0.7, -0.3], // the jerk as the strap goes taut: m/s back, m/s down, rad/s upright
     swing: { w: 5, z: 0.25 }, // how fast the pilot swings then (rad/s), and how soon it dies down (0 never .. 1 at once)
     turn: { w: 6, z: 0.42 } // the same for the torso coming up out of the lean
   };
@@ -129,10 +141,12 @@ SW.pilotPose = (() => {
       [0.52, 0.86] // ...then the other
     ]
   };
-  /* The hands on the uprights: at shoulder height, `grip` of the way down them (0 the top .. 1 the bar). When the nose goes up in a flare the arms
-     reach as far as they are long, and the shoulder joints come along by `give` m. The hands slide along the uprights to stay on them, but no
-     higher than `highest`. What is still missing the glider is drawn lower, `lower` m at most. */
-  const HANDS = { grip: 0.7, give: 0.05, highest: 0.25, lower: 0.7 },
+  /* The hands on the uprights: `below` m under the shoulders, at the chest (on the run lower, RUN.hands; just off the ramp level with the shoulders), so
+     that the elbows have room to go down and back. As the shoulders go down
+     into the run, or up again, the hands slide along the uprights with them, between `highest` and `lowest` of the way down (0 the top .. 1 the bar).
+     When the nose goes up in a flare they go up to `flare` of the way, to push from the shoulders, and farther if the arms don't reach: these are as long as
+     they are, and the shoulder joints come along by `give` m. What is still missing the glider is drawn lower, `lower` m at most. */
+  const HANDS = { below: 0.08, lowest: 0.88, flare: 0.65, highest: 0.25, give: 0.05, lower: 0.7 },
     ARM = BODY.upper + BODY.fore + BODY.palm; // m: shoulder to hand, straight
   const KICK = [38 * DEG, 78 * DEG]; // how far the thighs swing ahead, and the knees bend, half way out of the harness
 
@@ -200,7 +214,7 @@ SW.pilotPose = (() => {
     legsOut: 0, // 0 in the harness .. 1 out
     legs: [0, 1].map(() => ({ phi: -LYING, kap: 0, toe: 0, vPhi: 0, vKap: 0 })), // toe: the foot, toes down from level
     hands: [0, 0], // 0 on the base tube .. 1 on the upright
-    grip: HANDS.grip, // where on the upright: 0 its top .. 1 the bar
+    grip: 0.8, // where on the upright: 0 its top .. 1 the bar
     lower: 0, // m: how much lower than it is the glider is to be drawn (render/glider-model.js): so that the hands of a pilot on the ground reach it...
     // ...or, less than 0, higher: the wing lifts off the shoulders and pulls the strap taut before the feet leave the ground
     boot: 0, // how far the harness hangs back from the line of the torso
@@ -208,6 +222,8 @@ SW.pilotPose = (() => {
     // upright: where the pilot is by the springs below (the pose above blends from prone to this), and how fast it moves
     at: { f: 0.6, y: -1.2, lean: STAND.lean, vf: 0, vy: 0, vLean: 0 },
     footing: 1, // 0 hanging .. 1 the feet carry
+    off: 9, // s since the feet left the ramp (HANG.trail)
+    last: 0, // the leg that pushed off
     skim: 0, // 0 .. 1: over the ground too fast to run (FINAL.skim)
     gait: 0, // strides so far, both feet
     set: false // (the first step puts everything where it belongs, with no swing)
@@ -226,13 +242,13 @@ SW.pilotPose = (() => {
   const hangPoint = (pitch, sz) => onGlider(0.55 * sz - STRAP.behind, STRAP.y, pitch);
   // The uprights run from (0.55 ahead, 0.02 down) to (1.05 ahead, 1.8 down), scaled front to back by sz. along: 0 their top .. 1 the bar.
   const onUpright = (along, pitch, sz) => onGlider((0.55 + 0.5 * along) * sz, -0.02 - 1.78 * along, pitch);
-  // How far ahead they are at height y.
-  function uprightAt(y, pitch, sz) {
+  // How far along them height y is, and how far ahead they are there.
+  function alongUpright(y, pitch, sz) {
     const c = Math.cos(pitch),
-      s = Math.sin(pitch),
-      along = clamp((y + 0.02 * c - 0.55 * sz * s) / (-1.78 * c + 0.5 * sz * s), 0.2, 1);
-    return onUpright(along, pitch, sz).f;
+      s = Math.sin(pitch);
+    return clamp((y + 0.02 * c - 0.55 * sz * s) / (-1.78 * c + 0.5 * sz * s), 0.2, 1);
   }
+  const uprightAt = (y, pitch, sz) => onUpright(alongUpright(y, pitch, sz), pitch, sz).f;
 
   // One step of a spring that pulls x toward to (its speed v): w its quickness (rad/s), z how much it is damped (1: no overshoot).
   function spring(o, x, v, to, w, z, dt) {
@@ -308,10 +324,12 @@ SW.pilotPose = (() => {
       Hy = H.y;
 
     /* Hanging from the strap: plumb under the hang point, the shoulders a little ahead of where it holds the back. */
-    const airLean = lerp(HANG.lean, FINAL.lean, I.final),
+    P.off = P.footing > 0.5 && !first ? 0 : P.off + dt;
+    const trail = (1 - smooth(...HANG.trail.for, P.off)) * (1 - I.final) * (1 - P.footing);
+    const airLean = lerp(lerp(HANG.lean, HANG.trail.lean, trail), FINAL.lean, I.final),
       strapF = STRAP.down * Math.sin(airLean) + STRAP.back * Math.cos(airLean),
       strapY = STRAP.down * Math.cos(airLean) - STRAP.back * Math.sin(airLean),
-      hangF = Hf + strapF,
+      hangF = Hf + strapF - HANG.trail.back * trail,
       hangY = Hy - STRAP.long + strapY;
 
     /* Do the feet carry? As soon as a pilot who hangs in the strap would touch the ground. */
@@ -325,7 +343,7 @@ SW.pilotPose = (() => {
 
     /* Standing and running: the hips over the ground, the shoulders against the uprights. */
     const running = Math.max(smooth(RUN.from, RUN.full, I.speed), 0.75 * I.push),
-      leaning = Math.max(smooth(RUN.from, RUN.full, I.speed), I.push),
+      leaning = Math.max(smooth(RUN.from, RUN.full, I.speed), RUN.first * I.push),
       stepLong = clamp(0.5 + 0.17 * I.speed, 0.5, 2.1);
     G_.lean = lerp(STAND.lean, I.runLean, leaning);
     const upright = I.ground(hipF() + STAND.feet) - under + Math.sqrt(LEG * LEG - STAND.feet * STAND.feet) + BODY.ankle, // on straight legs
@@ -362,6 +380,7 @@ SW.pilotPose = (() => {
       toF += flaring * clamp(at.f - reach - toF, 0, FINAL.flare.under);
     }
     if (P.footing > 0.5 && footing <= 0.5 && I.push + I.speed > 1.5 && I.final < 0.5) {
+      P.last = P.legs[0].phi < P.legs[1].phi ? 0 : 1;
       A.vf += HANG.drop[0];
       A.vy += HANG.drop[1];
       A.vLean += HANG.drop[2];
@@ -424,17 +443,18 @@ SW.pilotPose = (() => {
       swingPart = Math.sin(Math.PI * out);
     P.legs.forEach((l, i) => {
       const hang = HANG.legs[i],
-        trail = FINAL.legs[i],
+        behind = HANG.trail.legs[i === P.last ? 0 : 1],
+        final = FINAL.legs[i],
         lead = i === 0 ? low * (1 - P.skim) : 0;
-      let phi = lerp(lerp(hang[0], trail[0], I.final), FINAL.reach[0], lead),
-        kap = lerp(lerp(hang[1], trail[1], I.final), FINAL.reach[1], lead);
+      let phi = lerp(lerp(lerp(hang[0], behind[0], trail), final[0], I.final), FINAL.reach[0], lead),
+        kap = lerp(lerp(lerp(hang[1], behind[1], trail), final[1], I.final), FINAL.reach[1], lead);
       phi = lerp(-P.lean, phi, out) + KICK[0] * swingPart * swingPart * (i ? 0.8 : 1);
       kap = kap * out + KICK[1] * swingPart * (i ? 0.85 : 1);
       const before = [l.phi, l.kap];
       if (first) Object.assign(l, { phi, kap });
       for (let left = dt; left > 1e-6;) {
         const h = Math.min(1 / 120, left),
-          loose = smooth(0.98, 1, out) * (1 - low);
+          loose = smooth(0.98, 1, out) * (1 - low) * (1 - trail);
         left -= h;
         spring(l, 'phi', 'vPhi', phi, lerp(16, 6, loose), lerp(1, 0.32, loose), h);
         spring(l, 'kap', 'vKap', kap, lerp(16, 7, loose), lerp(1, 0.4, loose), h);
@@ -470,10 +490,12 @@ SW.pilotPose = (() => {
       l.toe = dt > 0 ? lerp(l.toe, toe, Math.min(1, dt * 25)) : toe;
     });
 
-    /* The hands: on the uprights at shoulder height, or as near to that as the arms reach. */
-    let grip = HANDS.grip;
+    /* The hands: on the uprights at the chest, or as near to that as the arms reach. */
+    const flare = Math.max(steep, (I.flying ? I.final : 0) * smooth(2 * DEG, 14 * DEG, I.pitch)),
+      below = lerp(HANDS.below, RUN.hands, leaning * footing) * (1 - trail);
+    let grip = lerp(clamp(alongUpright(P.y + P.lower - below, I.pitch, I.sz), HANDS.highest, HANDS.lowest), HANDS.flare, flare);
     while (grip > HANDS.highest && away(grip, P) > arm && away(grip - 0.02, P) < away(grip, P)) grip -= 0.02;
-    P.grip = dt > 0 ? lerp(P.grip, grip, Math.min(1, dt * 12)) : grip;
+    P.grip = dt > 0 ? lerp(P.grip, grip, Math.min(1, dt * (away(P.grip, P) > arm ? 30 : 12))) : grip; // (at once where the arms don't reach)
     const lift = footing * clamp(P.slack - 0.01, 0, 0.3) * smooth(...STRAP.lifts, I.air || 0) * (1 - I.final);
     const lower = up * clamp(howLow(P.grip, P), 0, HANDS.lower) - lift;
     P.lower = dt > 0 ? lerp(P.lower, lower, Math.min(1, dt * (lower > P.lower && lower > 0 ? 30 : 8))) : lower; // (down at once, back slowly)

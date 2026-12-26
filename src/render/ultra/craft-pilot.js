@@ -1510,7 +1510,7 @@
         Zh.set(0, 0, 1).addScaledVector(Xh, -Zh.dot(Xh)).normalize();
         Yh.crossVectors(Zh, Xh).normalize();
         S_.copy(A.shoulder);
-        elbowWay(sd, u, S_.z - H.z, out);
+        out.copy(A.way);
       }
       // the wrist; an arm that is too short grows a little, then the shoulder is drawn along
       W.copy(H)
