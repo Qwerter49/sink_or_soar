@@ -31,8 +31,8 @@ The numbers behind these tables, every half hour, are the curves `BY_HOUR` in `s
 | --- | --- | --- | --- | --- |
 | 7 AM | **Sunrise behind launch**, a little to your right. Pink sky, gray valley | **Valley full**, its top about 400 ft up, and everything is wet with dew |  | None |
 | 8 AM | Low gold light on Sand Mountain and the landing field, Lookout's face still in shade | **Starts to burn off** |  | None |
-| 9 AM | The sun reaches Lookout's slopes. Long shadows, warm haze | Thin, open in the middle, hanging on the wooded sides |  | None |
-| 10 AM | White haze, shadows shorter | A few scraps on the slopes |  | None |
+| 9 AM | The sun reaches Lookout's slopes. Long shadows, warm haze | Thin, open in the middle, hanging on the wooded sides and in Lookout's hollows |  | None |
+| 10 AM | White haze, shadows shorter | A few scraps on Lookout's slope, the last ones under the cliffs |  | None |
 | 11 AM | Bright, the haze is clearing | Gone |  | None yet |
 | 11:30 AM | Bright blue |  | 2,900 ft | **First small ones, over the valley and toward Sand Mountain** |
 | 1 PM | Highest at about 1:30 |  | **4,000 ft** | Many, now along the ridge too |
@@ -101,6 +101,60 @@ The owner's description holds up. Where a source differs, the plan keeps the own
 | Sunrise 7:00, sunset 8:00, behind Lookout and over Sand Mountain | Mid-July is 6:39 to 8:56, August 15 is 7:01 to 8:31, August 30 is 7:13 to 8:13. Seen from launch the sun comes up behind you to the right and goes down about 18 degrees left of straight out | Worked out from the date and place |
 
 Not found: an hour-by-hour record of fog, wind or clouds for this valley. The hours in the tables rest on the owner's description, the park's page and the sun's path over the game's map.
+
+## How the fog leaves the mountain
+
+The valley's fog burns off where it lies. On Lookout it hangs on: it stays longest **in the wooded hollows and on the strip right under the cliffs**, because the mountain keeps its own valley side in shade until long after the valley has sun. No source follows one morning at Lookout by the hour, so the hours below are worked out from the sun on the game's map and the general rules. Heights are above the landing field.
+
+| Time | Where the fog sits on Lookout | From the set-up area |
+| --- | --- | --- |
+| 7 AM | Against the wooded foot, up to about 400 ft. The night wind runs down the slope and keeps everything above it clear | A flat white sea 850 ft below you. Lookout's spurs run into it like a shore |
+| 8 AM | The same. The valley has sun now, Lookout's face doesn't | The far side starts to glow and stir, your side is still flat and gray |
+| 8:30 AM | The spurs get sun first. Scraps start to climb their trees. Hollows are still full, up to 600 ft | Tongues of fog between the spurs |
+| 9 AM | The night wind has died. A band lies along the slope from the foot to about 700 ft, thickest in the hollows | The middle of the valley opens, with a white rim left along Lookout |
+| 9:30 AM | Off the ground now: torn pieces between 500 and 900 ft, drifting slowly up through the woods | Scraps come up toward you, and trees show through them |
+| 10 AM | The last ones: in the deepest hollows and under the cliffs, at 700 to 1,100 ft. Now and then one slides over the edge | A shred passes right in front of the cliff and is gone in a minute or two |
+| 10:30 AM | Gone, except for a wisp in the deepest hollows and under the cliffs | Clear, with a little haze |
+
+**When the sun gets there**, on the game's map from the landing field to the cliff, 9 miles of ridge:
+
+| Part of Lookout | First sun |
+| --- | --- |
+| Valley floor and landing field | About 8:00 |
+| Spurs, 250 to 1,000 ft up | 8:20 to 8:45 |
+| Hollows, 400 to 1,000 ft up | 9:10 to 9:25, the deepest after 10 |
+| The strip under the cliffs, 1,000 to 1,200 ft up | 9:05 on the spurs, 9:55 in the hollows, some of it after 10:30 |
+
+**Why it differs from the valley's fog:**
+
+- In the valley the ground warms under the fog, which thins from below and opens in the middle. On the mountain the first warm air runs up the slope and takes the fog's edge along. That fog isn't burnt off, it is moved, and rising air cools, so it lasts longer.
+- With the wind on the face the scraps are pushed up and torn apart sooner. More than about 12 mph makes a low gray cloud out of it instead of fog. That fits the wind picks: full on None, Weak and Medium, thin on High, scraps on Very strong.
+- A cap on the brow, with launch itself in fog, comes on days when the fog is deeper than the mountain. This day's fog is only 400 ft deep, so launch stays clear.
+
+**What backs it:**
+
+| What | From |
+| --- | --- |
+| Early morning fog fills the valleys beside Lookout, seen from the top | Local, pictures: [NOAA, looking east](https://noaa.gov/media/30617), [Times Free Press, September 28, 2011](https://www.timesfreepress.com/news/2011/sep/28/snapshot-fog-fills-tennessee-valley-morning/) |
+| On other days the brow itself is in it: at Point Park the town below couldn't be seen, and the sun lit the slope through the fog | Local, a picture at sunrise in November: [photo contest, 2017](https://photocontest.smithsonianmag.com/photocontest/detail/sunrise-through-fog-a-top-lookout-mountain) |
+| Fog can stay on the bench under the cliffs for hours: in the battle of November 1863 men there saw a few dozen yards, a breeze cleared the slope for a moment, and it closed again | Local, but a rainy day in November, not valley fog: [battle](https://en.wikipedia.org/wiki/Battle_of_Lookout_Mountain), [and its fog](https://essentialcivilwarcurriculum.com/the-battle-of-lookout-mountain.html) |
+| The middle of a valley clears first, the edges against the slopes last | Elsewhere: [British Columbia](https://www.weather.gov/otx/Valley_Fog_Breakup-June132001) |
+| The still air in a mountain valley is gone 3.5 to 5 hours after sunrise, and the first upslope wind carries it off along the sides | Elsewhere: [Colorado valleys](https://www.osti.gov/biblio/6726340) |
+| Sun lifts fog into thin layers of low cloud, and the faster the ground warms the faster it goes. Upslope wind over 10 to 12 knots makes low cloud, not fog | Theory: [Weather Service fog guide](https://www.weather.gov/media/zhu/ZHU_Training_Page/fog_stuff/fog_guide/fog.pdf) |
+
+Not found: a webcam series, or a pilot's report with times, of fog on this slope. How long a scrap lasts, how fast it climbs and how far up it gets are for the owner to judge.
+
+**What the game can draw of it already** (`addLowCloud` in src/world/cloud-detail.js):
+
+- **Shreds on the wooded slopes:** pieces 650 to 1,600 ft long that lie level along the hillside just over the trees, form, climb a little and fade. That is the look of 9:30. Phones get fewer and simpler ones, only within about a mile.
+- **Thin fog on the valley floor:** banks with clear air between them, on computers only. That is the look of 9:00, not the full valley of 7:00.
+
+**What step 9 has to add:**
+
+- The full valley: the haze under a set height, as planned below, with its edge against the slopes.
+- A height band for the shreds that follows the clock. Now they lie anywhere on the slope, the same all flight long.
+- Hollows before spurs. The map of step 4 knows when the sun reaches each spot, so a simple rule does both: fog stays on a spot until about half an hour after its first sun.
+- Fog in front of launch. The game keeps low cloud 1,400 ft away from the air in front of launch and from the landing field, which is right where you look from the set-up area. On this morning it has to come closer.
 
 ## Wind and roughness
 
@@ -204,7 +258,7 @@ Each step is one build on dev that can be flown before the next one starts. Midd
 | 6. Wind | Night wind, the day wind building, and a rough landing field from 2 to 4 | Wind at launch and at the landing field for all five picks, and test launches and landings by the hour |
 | 7. Thermals and clouds | First clouds at 11:30, the base climbing, and lift dying by 5 | An autopilot's climbs by the hour: none before 11, today's at 2, few at 5 |
 | 8. Glass-off | Smooth lift along the ridge after 6 | All three gliders hold their height on the ridge at 6:45, with None and with Medium wind |
-| 9. Fog | The full valley at 7, burning off by 10 | Pictures every half hour, frame times on the ramp |
+| 9. Fog | The full valley at 7, burning off by 10. On Lookout it climbs the slope and goes last from the hollows and under the cliffs | Pictures every half hour, frame times on the ramp |
 | 10. Phones and finish | The same day on a phone at a steady rate | Frame rates on a real phone, which only a person can read |
 
 Step 1 changes nothing you can feel, and everything else hangs on it. From step 2 on, every new piece can be judged by standing at the cliff and running the day.
@@ -226,7 +280,9 @@ Read on dev at Build 512.
 
 - [Lookout Mountain Flight Park: conditions](https://flylookout.com/conditions/) and [mountain launch guide](https://flylookout.com/mountain-launch-guide/)
 - [National Weather Service: mountain and valley fog](https://www.weather.gov/safety/fog-mountain-valley)
-- [National Weather Service Spokane: how a valley fog broke up](https://www.weather.gov/otx/Valley_Fog_Breakup-June132001)
+- [National Weather Service Spokane: how a valley fog broke up](https://www.weather.gov/otx/Valley_Fog_Breakup-June132001) and [fog guide](https://www.weather.gov/media/zhu/ZHU_Training_Page/fog_stuff/fog_guide/fog.pdf)
+- [Whiteman: how the still morning air of mountain valleys breaks up (1982)](https://www.osti.gov/biblio/6726340)
+- Fog at Lookout: [from the top, looking east](https://noaa.gov/media/30617), [September 2011](https://www.timesfreepress.com/news/2011/sep/28/snapshot-fog-fills-tennessee-valley-morning/), [Point Park in fog, 2017](https://photocontest.smithsonianmag.com/photocontest/detail/sunrise-through-fog-a-top-lookout-mountain), [the battle of 1863](https://essentialcivilwarcurriculum.com/the-battle-of-lookout-mountain.html)
 - [Winds on Big Southern Butte, Idaho (2015)](https://acp.copernicus.org/articles/15/3785/2015/acp-15-3785-2015.pdf)
 - [Zardi and Whiteman: mountain winds through the day](https://home.chpc.utah.edu/~whiteman/homepage/articles/ZardiWhiteman_2012.pdf) (downslope wind of 2 to 9 mph)
 - [Fair-weather clouds in Oklahoma (2008)](https://www.pnnl.gov/publications/temporal-variability-fair-weather-cumulus-statistics-acrf-sgp-site)
