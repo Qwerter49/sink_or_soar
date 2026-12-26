@@ -377,10 +377,10 @@ function dayNote() {
     (d.started && !d.over
       ? `Your day stands at ${SW.day.text(d.hour)}, with ${n} flight${n === 1 ? '' : 's'} and ${fmtN(d.pts)} points. `
       : '') +
-    'Fly as often as you like from 7 AM to 8 PM. Waiting on top, a minute is half an hour; flying is real time; an hour after a landing you are back on top. ' +
+    'Fly as often as you like from 6:40 AM, just before sunrise, to 8:20 PM, just after sunset. Waiting on top, a minute is half an hour; flying is real time; an hour after a landing you are back on top. ' +
     'The wind you pick is the average at launch from 2 to 4 PM; before 9:30 AM it blows from behind. ' +
     'Thermals start at 11, small and rough, and are strongest from 2 to 4 PM. ' +
-    'After 6 the whole ridge gives off smooth, gentle lift until just before sunset at 8. ' +
+    'After 6 the whole ridge gives off smooth, gentle lift until just before sunset. ' +
     'Morning fog is gone by 10:30. When it is thick it hides the landing field until 8 to 9:30, longer with less wind.'
   );
 }
@@ -430,9 +430,7 @@ function refreshMenu() {
     (gClass()
       ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'only the Litespeed RX' : 'the Falcon or the Sport 3'}; pick the other class in the task step for other gliders.`
       : '') +
-    (isComp()
-      ? ` A competition day brings its own wind${SW.FEAT.fullDay ? ', and at Lookout often the last of the morning fog' : ''}.`
-      : '') +
+    (isComp() ? ' A competition day brings its own wind.' : '') +
     (SW.fullDay.picked() ? dayNote() : '');
   drawDays();
   $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked();
@@ -1000,7 +998,7 @@ function compHowText() {
     `<b>You fly against 10 other pilots</b>, from strong to new, who launch with you and race the same task.`,
     `<b>Points for the day:</b> 0.3 for every metre of the task you make good, 2,500 for each turnpoint, 5,000 for reaching goal plus a speed bonus (1,500 at the task's reference time, up to 3,000 if faster), 1,000 for every pilot you beat, and up to 600 for a good landing close to the spot.`,
     `<b>Points add up.</b> The day's points go onto everyone's total. The day's top scorer launches first the next day. Highest total after the last day wins.`,
-    `<b>The wind is the day's own.</b> Three days in four bring weak or medium wind, the rest calm or strong, and it stays the same if you fly that day again.${SW.FEAT.fullDay ? ' At Lookout seven days in ten have fog: at launch time the last banks of it lie in the valley, and they burn off while you fly.' : ''}`,
+    `<b>The wind is the day's own.</b> Three days in four bring weak or medium wind, the rest calm or strong, and it stays the same if you fly that day again.`,
     `<b>Crashes:</b> a hard landing costs points. A broken tube (base tube, downtube or the control frame) means you miss the next day while it's repaired. An injury scores nothing that day and you miss the next 3. A destroyed glider ends your competition. The other pilots fly the days you miss, and follow the same rules.`,
     `<b>END</b> removes a competition under way (tap it twice), so you can start another.`,
     `<b>Classes:</b> Sport class flies the Falcon 4 or the Sport 3 on the sport tasks. Open class flies the Litespeed RX on the longer open tasks.`

@@ -22,7 +22,9 @@
   const RAD = Math.PI / 180;
 
   const SUNRISE = 7,
-    SUNSET = 20;
+    SUNSET = 20,
+    DAWN = SUNRISE - 1 / 3, // the day begins 20 minutes before sunrise, in twilight...
+    DUSK = SUNSET + 1 / 3; // ...and ends 20 minutes after sunset
   // How fast the day goes by, in seconds of the day for each real second.
   const PACE = {
     air: 1, // flying: real time
@@ -121,13 +123,15 @@
   const day = (SW.day = {
     SUNRISE,
     SUNSET,
+    DAWN,
+    DUSK,
     PACE,
     MIDDAY,
     LZ_ASL,
     at,
     sunAt,
     now: MIDDAY, // the numbers right now. Read from it every time: do not keep a copy
-    foggy: 0, // how much morning fog this day has, 0 none .. 1 the most there is: a Full day's (modes/full-day.js) or a competition day's (modes/comp.js); drawn by render/valley-fog.js
+    foggy: 1, // how much morning fog this Full day has: 0 none .. 1 the most there is (modes/full-day.js rolls it, render/valley-fog.js draws it)
     get on() {
       return day.now !== MIDDAY;
     },
@@ -135,18 +139,18 @@
       return day.now.hour;
     },
     get over() {
-      return day.on && day.hour >= SUNSET;
+      return day.on && day.hour >= DUSK;
     },
     // Set the clock (and start it, if this was Midday).
     start(hour) {
-      day.now = at(SW.util.clamp(hour, SUNRISE, SUNSET));
+      day.now = at(SW.util.clamp(hour, DAWN, DUSK));
     },
     stop() {
       day.now = MIDDAY;
     },
-    // Move the clock on: seconds of real time at a pace (PACE). After sunset it stands still: a flight that is still up lands in the last light.
+    // Move the clock on: seconds of real time at a pace (PACE). After dusk it stands still: a flight that is still up lands in the last light.
     tick(seconds, pace) {
-      if (day.on) fill(Math.min(SUNSET, day.hour + (seconds * pace) / 3600), day.now);
+      if (day.on) fill(Math.min(DUSK, day.hour + (seconds * pace) / 3600), day.now);
     },
     // "9:05 AM"
     text(hour) {

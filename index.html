@@ -230,7 +230,7 @@
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
     <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> Show the FPS meter, at the bottom of the screen: average and slowest 1% of frames over the last 5 s</label></div>
-    <div class="row" id="devDayRow"><span class="eyebrow">TIME OF DAY</span><input type="range" id="devDay" min="7" max="19.75" step="0.05" value="7" aria-label="Time of day"><button class="btn ghost" id="btnDevDay" title="Start or go on with a Full day at Lookout, at this hour"></button><span class="fine" id="devDayNow"></span></div>
+    <div class="row" id="devDayRow"><span class="eyebrow">TIME OF DAY</span><input type="range" id="devDay" min="6.7" max="20.2" step="0.05" value="7" aria-label="Time of day"><button class="btn ghost" id="btnDevDay" title="Start or go on with a Full day at Lookout, at this hour"></button><span class="fine" id="devDayNow"></span></div>
     <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
     <div class="row"><span class="eyebrow">OTHER PILOTS</span><label class="toggle"><input type="checkbox" id="optWatch"> Watch other pilots: a WATCH button (or V) in cross-country flights follows another pilot, or a free camera</label></div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: left thumb and right thumb on each half of the screen</label></div>
@@ -404,6 +404,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/world/hill-shadows.js"></script>
 <script src="src/render/valley-fog.js"></script>
 <script src="src/render/hill-shade.js"></script>
+<script src="src/render/day-sky.js"></script>
 <script src="src/render/day-light.js"></script>
 <script>/* Ultra graphics (src/render/ultra/core.js says what each file does): for the PC graphics only, phones never download it. */
 window.SW_ULTRA = names => { if (window.SW_PROFILE !== 'phone') document.write(names.map(f => `<script src="${'src/render/ultra/' + f}.js"><\/script>`).join('')); };

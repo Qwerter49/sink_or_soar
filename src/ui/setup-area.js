@@ -8,7 +8,7 @@
 
    How it hangs together:
      enter()       from beginCountdown (ui/scoreboard-ui.js) when a Full day is picked
-     step()        once a frame from the frame loop: moves the day's clock, notes a launch, ends the day at sunset, draws the texts
+     step()        once a frame from the frame loop: moves the day's clock, notes a launch, ends the day at dusk, draws the texts
      look()        the camera here (called by updateCamera, render/camera.js)
      flightDone()  from the results screen (showResult, ui/menus.js): writes the flight down and shows the day so far
      tap(), pad()  the keys and the controller (input/devices.js)
@@ -160,7 +160,7 @@ const setupArea = (() => {
       ? `DAY OVER \u00b7 ${fmtN(d.pts)} POINTS${d.best ? ' \u00b7 BEST DAY' : ''}`
       : `FLIGHT ${d.flights.length} \u00b7 BACK ON TOP AT ${SW.day.text(d.hour)}`;
   }
-  // The day is over while you stand on top: at sunset, or by END THE DAY. The results screen shows the whole day instead of one flight.
+  // The day is over while you stand on top: at dusk, or by END THE DAY. The results screen shows the whole day instead of one flight.
   function endDay() {
     SW.fullDay.end();
     state = 'ended';
@@ -231,7 +231,7 @@ const setupArea = (() => {
       [rush, ramp, end] = hints();
     write($('setupTime'), SW.day.text(h));
     write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${fogWords()}${liftWords()}${n ? ` \u00b7 ${flightsWord(n)} so far` : ''}`);
-    $('setupSun').style.left = `${((h - SW.day.SUNRISE) / (SW.day.SUNSET - SW.day.SUNRISE)) * 100}%`;
+    $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, ramp);
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');

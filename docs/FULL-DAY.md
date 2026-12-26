@@ -1,12 +1,12 @@
 # A full summer day at Lookout
 
-The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sunset (SOS-201), agreed with the owner on 2026-12-26. It is being built one step at a time on `dev`.
+The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sunset, with 20 minutes of twilight at either end (SOS-201), agreed with the owner on 2026-12-26. It is being built one step at a time on `dev`.
 
 | Step | State |
 | --- | --- |
 | 1. The clock | Build 514: `src/sim/day.js`. DEV > TIME OF DAY moves a running Full day to any hour since Build 528 |
 | 2. Set-up area | Build 518, and 519 for a clear view: `src/modes/full-day.js`, `src/ui/setup-area.js` |
-| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. |
+| 3. Sun and sky | Build 521: `src/render/day-light.js`. The sun rises, crosses and sets, and the light, sky, haze and clouds take its colors. Since Build 538 `src/render/day-sky.js` draws the sky, with the twilight before sunrise and after sunset. |
 | 4. Mountain shadows | Build 526: `src/world/hill-shadows.js`, `src/render/hill-shade.js`. Lookout's shadow draws back over the valley in the morning and Sand Mountain's comes across in the evening, on every graphics level. |
 | 5. Max | Build 535: `src/render/ultra/country.js`, `country-photo.js`. The painted far country is painted anew whenever the sun has moved 1.5 degrees: light on the slopes, the shade between the treetops, beside woods, hedges and houses |
 | 6. Wind | Build 530: `src/sim/day-wind.js`. The night wind from behind, the day wind building, and a rough landing field from 2 to 4 PM |
@@ -132,7 +132,7 @@ The valley's fog burns off where it lies. On Lookout it hangs on: it stays longe
 | Hollows, 400 to 1,000 ft up | 9:10 to 9:25, the deepest after 10 |
 | The strip under the cliffs, 1,000 to 1,200 ft up | 9:05 on the spurs, 9:55 in the hollows, some of it after 10:30 |
 
-**How foggy a day is** (Build 536): the tables here are a day with all the fog there can be. The pick FOG offers that (Thick), Light, None, and By chance: 7 days in 10 have fog, each its own amount (`FOG` in src/modes/full-day.js), and the day keeps it. Less fog is thinner, shallower and gone sooner, and leaves more of the valley clear (`LEAST` in valley-fog.js). Each day of a competition at Lookout has the same chance (`fog()` in src/modes/comp.js). Competitions launch at midday, so only the last banks are drawn, and they burn off in flight (`atMidday` in valley-fog.js; `LEFT` says how much is left).
+**How foggy a day is** (Build 536): the tables here are a day with all the fog there can be. The pick FOG offers that (Thick), Light, None, and By chance: 7 days in 10 have fog, each its own amount (`FOG` in src/modes/full-day.js), and the day keeps it. Less fog is thinner, shallower and gone sooner, and leaves more of the valley clear (`LEAST` in valley-fog.js). Competitions have no fog, as the owner asked.
 
 **Why it differs from the valley's fog:**
 
@@ -213,18 +213,18 @@ Today's cores rise at 500 to 900 ft a minute, and the gliders sink at about 280.
 
 ## The new start and the day's clock
 
-Full day begins at 7 AM at the set-up area, not on the ramp.
+Full day begins at 6:40 AM at the set-up area, not on the ramp: 20 minutes before sunrise, as the owner asked.
 
 - **Where you stand:** close to the ramp on its left, about 5 ft from the edge, with the valley open in front of you. Your own glider is parked behind you on the left. You can look around to both sides, up and down.
 - **The two display gliders** stood near that spot. They are behind the office now, in every kind of flight.
-- **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from 7 AM to 8 PM would take 26 minutes.
+- **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from the first minute to the last would take 27 minutes.
 - **SPEED UP THE DAY:** hold it and an hour goes by in 2.5 seconds, the whole day in half a minute. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.
 - **TO THE RAMP:** a short fade, and you stand on the ramp with the glider on, as today. A button takes you back to the set-up area.
 - **On screen:** the time, a bar that shows how far the day has come, and one plain line. That line says the part of the day and what the air does at launch, such as "Morning, calm" or "Afternoon, 8 mph up the hill, gusty", and your flights so far.
 - **Keys:** hold F to speed up, Space for the ramp, E twice to end the day, B on the ramp to go back. On a controller: hold X, A, B twice, and B on the ramp.
 - **After a flight:** a landing, or a crash, costs an hour. Then you stand at the set-up area again, on the same day.
 - **Leaving a flight** from the pause menu, or starting it over, undoes it: you are back on top at the time you launched.
-- **The end of the day:** press END THE DAY whenever you like, or fly until sunset at 8 PM. Then you see the day's flights and their points added up. The day is saved between visits, so you can stop after any flight and come back.
+- **The end of the day:** press END THE DAY whenever you like, or fly until 8:20 PM, 20 minutes after sunset. Then you see the day's flights and their points added up. The day is saved between visits, so you can stop after any flight and come back.
 
 In the air the clock runs in real time. The game's own 2x to 10x speed moves the day along with it. Thermals, gusts and clouds live at their normal pace all day, on the ground too. Only the slow change through the day is sped up while you wait.
 
@@ -246,7 +246,7 @@ The weather itself is cheap: a few numbers looked up as the clock moves. The cos
 
 | Part | How it works | Computer | Phone |
 | --- | --- | --- | --- |
-| Sky, haze and light colors | The light is set for each picture. The sky's dome is painted again once a minute of the day: every 2 seconds while you wait, once a minute in the air (built, Build 521) | Next to nothing | The same: 0.2 ms a painting on a computer |
+| Sky, haze and light colors | The light is set for each picture, and the sky's colors are worked out for every dot of it (built, Builds 521 and 538) | Next to nothing | A small shader for the part of the picture that is sky |
 | Mountain shadows on the ground | One map holds, for each spot, what stands between it and the sun in the morning and in the afternoon: how high, and how far off. Everything that is drawn looks itself up, corner by corner. The map is worked out when the first Full day of a visit begins (built, Build 526) | Half a second of work, spread over the first pictures; 5 MB on the graphics chip | The same. Nothing more to download. Drawing takes a few percent longer in the test tool, which has no graphics chip; a real phone still has to tell |
 | Cloud shadows | As today, but they stretch and slide away from the clouds as the sun sinks | No change | None, as today |
 | Valley fog | A map of where it lies and how high, painted anew as the clock moves (2 ms). Everything that is drawn adds up the fog in front of it in 4 to 14 steps (built, Build 533) | While there is fog, a picture on High takes about a fifth longer in the test tool, which has no graphics chip. Nothing after 10:42 AM | The same share, in 4 steps |
@@ -282,7 +282,9 @@ Read on dev at Build 512.
 - **On DEV only** until the last step: `SW.FEAT.fullDay` (src/sim/day.js, set in index.html). The Arcade has no part in any of it (docs/DESIGN-NOTES.md): never change a file it loads for this.
 - **The mode** is src/modes/full-day.js (its rules and what is saved) and src/ui/setup-area.js (the place, its buttons, and the clock's pace). `SW.day.on` says whether a Full day is under way. `npm run full-day` plays one through; tests/playtest/full-day.cjs takes its pictures.
 - **The light** is src/render/day-light.js: its curves `BY_HOUR` hold the colors as shares of midday's light, so 1 is today's look. `SW.dayLight.now` is that light while a Full day is on and null otherwise. When the day ends, `E.setAtmosphere` puts the world's own light back, to the last digit. Ultra and Max take it in core.js, `light()`: `uSunK` and `uSkyK` are sunlight and skylight against midday's, `uDusk` the warm band along the horizon. tests/playtest/day-light.cjs draws the same view at every hour.
-- **The sun's disc** is drawn behind all land and goes below the horizon (`SW.dayLight.disc`). The light itself never comes from lower than half a degree (`LOWEST` in day-light.js).
+- **The sky** is src/render/day-sky.js on phones, Low and High, and the dome in src/render/ultra/core.js on Ultra and Max. Both take the twilight (the rose light, the belt opposite the sun, the earth's shadow) from `TWILIGHT` in day-sky.js; its colors and hours are `rose` and `blush` in `BY_HOUR` in day-light.js.
+- **Dawn and dusk:** `SW.day.DAWN` and `DUSK` are where the clock begins and ends, `SUNRISE` and `SUNSET` where the sun does.
+- **The sun's disc** goes below the horizon (`SW.dayLight.disc`). The light itself never comes from lower than half a degree (`LOWEST` in day-light.js).
 - **Two suns:** `E.SUN_DIR` moves with the clock. `E.PAINT_SUN` stays at midday, and everything painted once is painted with it: the ground's colors, and the far country on Max in a midday flight. The midday shadows that sunVis bakes into the ground stay there: the midday sun is so high that they cover 18 of 24,000 points round launch, and no tree.
 - **The clock** is src/sim/day.js, which turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
 - **Glass-off** (built): `glassOff` in src/sim/day-lift.js, added in setLift of lookout.js. `GLASS` holds its strength, how far out and how high it reaches; `glass` in day.js its hours. It counts as ridge lift, so nothing takes it for a thermal, and hawks hang in it along the ridge. A test pilot climbs 75 to 150 ft a minute in it at 6:45 PM without any wind, and gets about 1,600 ft over launch in 40 minutes.

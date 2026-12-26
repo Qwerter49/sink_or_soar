@@ -1,10 +1,10 @@
-/* Full day: the free flight at Lookout that lasts from sunrise to sunset (docs/FULL-DAY.md). This file is its rules and its record; the clock
+/* Full day: the free flight at Lookout that lasts from just before sunrise to just after sunset (docs/FULL-DAY.md). This file is its rules and its record; the clock
    and the weather are src/sim/day.js, the place you wait between flights and its buttons are src/ui/setup-area.js.
 
    How it goes, a little like a competition:
-     - LAUNCH starts the day at sunrise, or goes on with the one under way.
+     - LAUNCH starts the day at dawn, or goes on with the one under way.
      - You fly as often as you like. After a flight, landed or crashed, you are back on top an hour later (BACK_UP_S).
-     - The day is over at sunset, or when you press END THE DAY. Its points are the flights' points added up.
+     - The day is over at dusk, or when you press END THE DAY. Its points are the flights' points added up.
      - A flight that you leave from the pause menu never happened: you are back where the clock stood when you launched.
 
    Saved on this device, in the game's store:
@@ -37,7 +37,7 @@
   const day = SW.day;
   let rec = null, // the record, once read
     launched = null; // the hour of the launch, while a flight is on
-  const fresh = () => ({ hour: day.SUNRISE, over: false, wind: null, fog: null, flights: [] });
+  const fresh = () => ({ hour: day.DAWN, over: false, wind: null, fog: null, flights: [] });
   function record() {
     if (rec) return rec;
     try {
@@ -45,7 +45,7 @@
     } catch (e) {
       rec = null;
     }
-    if (!rec || !Array.isArray(rec.flights) || !(rec.hour >= day.SUNRISE)) rec = fresh();
+    if (!rec || !Array.isArray(rec.flights) || !(rec.hour >= day.DAWN)) rec = fresh();
     return rec;
   }
   const save = () => store.set('fullDay', JSON.stringify(record()));
@@ -120,8 +120,8 @@
       const r = record();
       r.flights.push({ at: launched === null ? day.hour : launched, air: Math.round(airSeconds), pts: Math.round(pts), how });
       launched = null;
-      r.hour = Math.min(day.SUNSET, day.hour + BACK_UP_S / 3600);
-      if (r.hour >= day.SUNSET) close();
+      r.hour = Math.min(day.DUSK, day.hour + BACK_UP_S / 3600);
+      if (r.hour >= day.DUSK) close();
       save();
     },
     end() {
@@ -133,7 +133,7 @@
     info() {
       const r = record();
       return {
-        started: r.flights.length > 0 || r.hour > day.SUNRISE,
+        started: r.flights.length > 0 || r.hour > day.DAWN,
         over: r.over,
         hour: r.hour,
         flights: r.flights,

@@ -1144,7 +1144,7 @@ body.atSetup #gateBar {
   font-size: 15px;
   letter-spacing: 0.03em;
 }
-/* The day as a line from sunrise to sunset, the sun standing at the time it is */
+/* The day as a line from dawn to dusk, the sun standing at the time it is */
 #setupDay {
   position: relative;
   height: 3px;

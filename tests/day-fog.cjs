@@ -1,6 +1,6 @@
 /* The morning fog of a Full day at Lookout (src/render/valley-fog.js) comes and goes as the plan says (docs/FULL-DAY.md, "How the fog leaves the
-   mountain"), a day can have less of it or none (modes/full-day.js), 7 days in 10 of a competition there have the last of it (modes/comp.js), and
-   no other flight has any.
+   mountain"), a day can have less of it or none (modes/full-day.js), and no
+   other flight has any.
    Run: node tests/day-fog.cjs
    Uses: page.cjs, three (npm install). How it looks: tests/playtest/full-day.cjs. */
 'use strict';
@@ -13,12 +13,7 @@ const check = (what, ok) => {
 const PICKS = ['None', 'Weak', 'Medium', 'High', 'Very strong'];
 
 (async () => {
-  // (with a 7-day competition as an earlier build saved it, on its second day)
-  const begun = { day: 1, days: [{ task: 'xco', w: 'lookout', rows: [] }], order: [], winds: [1, 2], out: [], tasks: ['xco', 'xcp', 'xcs', 'xcr', 'xct', 'xc7', 'xc9'].map(task => ['lookout', task]) }; // prettier-ignore
-  const P = open({
-    saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 2, dayKind: 'full', glider: 'falcon' },
-    storage: { 'comp7.open.v1.lookout': JSON.stringify(begun) }
-  });
+  const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 2, dayKind: 'full', glider: 'falcon' } });
   await P.wait(2);
   await P.click('CUSTOM FLIGHT');
   await P.click('Lookout');
@@ -127,38 +122,8 @@ const PICKS = ['None', 'Weak', 'Medium', 'High', 'Very strong'];
   P.run('SW.day.stop(); SW.dayLight.frame()');
   check('none in a midday flight', P.run('Fog.uniforms.uValleyFog.value.x') === 0 && !P.run('Fog.now'));
 
-  // 5. A competition: each day at Lookout has its own chance, kept for that day; at midday only the last of it is there, less and less in flight
-  const comp = P.run(`mode = 'comp'; (() => {
-    const rolled = []; let kept = true;
-    for (let i = 0; i < 80; i++) {
-      SW.comp.reset();
-      for (let day = 0; day < SW.comp.nDays(); day++) {
-        resetRun(); const foggy = SW.day.foggy; resetRun(); // flown again: the same day
-        kept = kept && SW.day.foggy === foggy;
-        rolled.push(foggy); SW.comp.recordDay([]);
-      }
-    }
-    return { rolled, kept };
-  })()`);
-  check('a competition day has fog 7 times in 10, each its own amount', Math.abs(comp.rolled.filter(f => f > 0).length / comp.rolled.length - 0.7) < 0.1 && new Set(comp.rolled).size > 200); // prettier-ignore
-  check('and keeps it when it is flown again', comp.kept);
-  // On the thickest day, at launch and after half an hour and an hour in the air
-  const left = [0, 1800, 3600].map(seconds =>
-    P.run(
-      `SW.day.foggy = 1; elapsed = ${seconds}; Fog.off(); SW.dayLight.frame(); ({ now: Fog.now, valley: Fog.now ? mean(floor, 'amount') : 0, lz: Fog.now ? Fog.at(E.world.lz.x, E.world.lz.z).amount : 0 })`
-    )
-  );
-  console.log(
-    'Fog left at midday:',
-    left.map(f => pct(f.valley).trim()).join(', '),
-    'of the valley at launch, after 30 minutes, after an hour'
-  );
-  check('at midday only banks are left, and they burn off in flight', left[0].valley > 0.1 && left[0].valley < 0.4 && left[1].valley < 0.3 * left[0].valley && !left[2].valley); // prettier-ignore
-  check('the landing field is clear', left[0].lz < 0.2);
-  const old = P.run("SW.compKind = 't7'; resetRun(); ({ day: SW.comp.day, foggy: SW.day.foggy })");
-  check('a competition begun before there was fog goes on without', old.day === 1 && old.foggy === 0);
-  P.run("mode = 'free'; elapsed = 0; resetRun(); SW.dayLight.frame()");
-  check('a free flight at midday after it has none', P.run('SW.day.foggy') === 0 && !P.run('Fog.now'));
+  P.run("mode = 'comp'; resetRun(); SW.dayLight.frame()");
+  check('none in a competition', !P.run('Fog.now'));
 
   if (bad) {
     console.error(`${bad} problem(s)`);

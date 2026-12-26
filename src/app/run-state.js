@@ -124,7 +124,6 @@ function resetRun() {
       lv = isComp() ? SW.comp.wind() : st !== null && WLEVELS[+st] ? +st : wind.level;
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
-    SW.day.foggy = isComp() ? SW.comp.fog() : 0; // (a Full day brings its own: src/modes/full-day.js begin)
   }
   if (!E.world) return; // before the first launch there is no world to stand in yet; ensureWorld (menus.js) calls this again
   E.treeFar = SW.FEAT.nearTreesOnly ? 4000 : 0; // m: phones draw trees within 4 km only (0 = all of them)

@@ -16,8 +16,7 @@
      - The sky has no distance, so while you are down in the fog a sheet is laid over it (veil).
      - Under the fog the sun is dim: render/hill-shade.js asks swUnderFog for every corner.
 
-   How foggy a day is (SW.day.foggy) is rolled, or picked in the menu: modes/full-day.js. On a foggy day of a competition (modes/comp.js) atMidday()
-   draws the last of it.
+   How foggy a day is (SW.day.foggy) is rolled, or picked in the menu: modes/full-day.js.
 
    To change: the hours in src/sim/day.js (`fog`: how thick it is); how deep, how thick and how soft it is in FOG; when each place clears in CLEAR;
    what each wind pick makes of it in BY_WIND, and what a less foggy day does in LEAST; what hangs on the slope in CLING; its colours in COLOURS.
@@ -82,7 +81,7 @@
     high: linear([[7, 280], [8, 295], [8.5, 305], [9, 325], [9.5, 340], [10.5, 345]]) // prettier-ignore
   };
   // As shown on the screen, x the light of the hour: fog in a hill's shadow has the light of the sky only
-  const COLOURS = { shade: [0.4, 0.46, 0.55], sun: [0.5, 0.48, 0.44] };
+  const COLOURS = { shade: [0.4, 0.46, 0.55], sun: [0.5, 0.48, 0.44], rose: 0.12 }; // (rose: how much of the twilight's light it takes)
 
   /* ---------- The shader pieces ---------- */
   const BOX = { x0: -17000, z0: -13000, w: 35000, d: 21000 }, // m: the land the map covers; beyond it the fog goes on as at its rim
@@ -236,7 +235,7 @@ ${PARTS}${VIEW}#endif`
       climb = smooth(8, 9.25, hour) * FOG.hang;
     for (let j = 0, k = 0; j < D; j++) {
       for (let i = 0; i < W; i++, k++) {
-        const first = sun ? sun[k] : 8.2 + 1.2 * near[k] * hollow[k], // (not known: hollows get it last)
+        const first = sun ? sun[k] : 8.2,
           clear = Math.min(
             CLEAR.last,
             Math.max(first, 7.8) +
@@ -287,7 +286,7 @@ ${PARTS}${VIEW}#endif`
     Math.abs(hour - a.hour) < 0.004 && a.wind === SW.wind.level && a.foggy === SW.day.foggy && a.sun === sun;
   // hour: the clock; toSun: toward the sun; light: render/day-light.js's light of the hour; ms: how long the painting may take now
   function frame(hour, toSun, light, ms = WORK) {
-    const { fog } = SW.day.on ? SW.day.now : SW.day.at(hour),
+    const { fog } = SW.day.now,
       thick = SW.day.foggy && fog > 0 && hour < CLING.last + 0.25 ? lerp(0.35, 1, fog) * today().thick : 0;
     U.uValleyFog.value.x = FOG.thick * thick;
     U.uValleyFog.value.w = CLING.thick * thick;
@@ -315,22 +314,13 @@ ${PARTS}${VIEW}#endif`
       [2, 'b', 'z']
     ]) {
       // prettier-ignore
-      const sky = COLOURS.shade[i] * light.sky[c] * eye,
+      const sky = (COLOURS.shade[i] * light.sky[c] + COLOURS.rose * light.blush * light.rose[c]) * eye,
         direct = COLOURS.sun[i] * light.sun[c] * Math.min(1, 0.35 + light.flat) * eye;
       U.uFogSky.value[to] = Math.min(0.93, sky) ** (1 / 2.2);
       U.uFogSun.value[to] = Math.min(0.93, sky + direct) ** (1 / 2.2);
     }
     F.now = true;
     drawVeil();
-  }
-  /* A competition day. Competitions launch at midday, when fog has burnt off; on a foggy day (SW.comp.fog, 7 in 10) the last of it still lies there:
-     it looks as at the hour LEFT of a Full day (on a day with hardly any, on one with the most), in midday's light, and goes on burning off in
-     flight. Later hours leave less of it. */
-  const LEFT = [9.05, 9.8],
-    NOON = { sky: { r: 1, g: 1, b: 1 }, sun: { r: 1, g: 1, b: 1 }, eye: 1, flat: 1 };
-  function atMidday() {
-    if (SW.day.foggy && isComp()) frame(lerp(LEFT[0], LEFT[1], SW.day.foggy) + elapsed / 3600, SW.engine.SUN_DIR, NOON);
-    else if (F.now) off();
   }
   function hide() {
     U.uValleyFog.value.x = 0;
@@ -394,7 +384,6 @@ void main() { vec4 fog = swValleyFog(cameraPosition, normalize((vec4(vWay, 0.0) 
   const F = (SW.valleyFog = {
     now: false, // is there any fog in the picture now?
     frame,
-    atMidday,
     off,
     at,
     uniforms: U,

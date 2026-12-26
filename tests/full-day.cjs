@@ -74,7 +74,7 @@ const PARTS = {
     check('no errors on the way', !P.errors.length, P.errors);
   },
 
-  /* ---------- One day from sunrise to END THE DAY ---------- */
+  /* ---------- One day from dawn to END THE DAY ---------- */
   async day() {
     const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, glider: 'falcon', launchKind: 'tow' } }),
       A = act(P);
@@ -84,7 +84,11 @@ const PARTS = {
     await P.click('#btnFly');
     await P.wait(60, "state === 'setup'");
     await P.wait(0.5); // (the first pictures up there)
-    check('the day starts at the set-up area at 7 AM', A.state() === 'setup' && near(A.hour(), 7, 2 * MINUTE), A.hour());
+    check(
+      'the day starts at the set-up area at 6:40 AM, before sunrise',
+      A.state() === 'setup' && near(A.hour(), 6 + 40 * MINUTE, 2 * MINUTE),
+      A.hour()
+    );
     check('its buttons and the pause button show', ['#btnDayEnd', '#btnDayRush', '#btnToRamp', '#btnPause'].every(P.shows));
     check('the pilot is not drawn, the glider is', P.run('!body.visible && !strap.visible && glider.visible'));
     const eye = P.run(
@@ -201,7 +205,10 @@ const PARTS = {
     await P.click('#btnBoardClose');
     await P.click('NEW DAY');
     await P.wait(1);
-    check('NEW DAY starts at 7 AM with no flights', near(A.hour(), 7, 2 * MINUTE) && P.run('SW.fullDay.info().flights.length') === 0);
+    check(
+      'NEW DAY starts at 6:40 AM with no flights',
+      near(A.hour(), 6 + 40 * MINUTE, 2 * MINUTE) && P.run('SW.fullDay.info().flights.length') === 0
+    );
     check('no errors on the way', !P.errors.length, P.errors);
   },
 
@@ -221,7 +228,7 @@ const PARTS = {
     await P.wait(0.5);
     const midday = all(),
       painted = P.run('JSON.stringify([E.PAINT_SUN, [0, 300, -900, 2500].map(z => E.sunVis(z / 3, E.groundAt(z / 3, z), z))])');
-    check('Midday: one sun for everything, and no disc in the sky', P.run(`E.SUN_DIR.equals(E.PAINT_SUN) && !SW.dayLight.now && !E.scene.getObjectByName('the sun')`)); // prettier-ignore
+    check('Midday: one sun for everything, and no other sky', P.run(`E.SUN_DIR.equals(E.PAINT_SUN) && !SW.dayLight.now && E.gradSky.visible && !E.scene.getObjectByName('the sky of a Full day')`)); // prettier-ignore
     await P.click('#btnPause');
     await P.click('#btnQuit');
     await P.click('CUSTOM FLIGHT');
@@ -247,10 +254,18 @@ const PARTS = {
     check('sunrise is behind launch, a little to the right', dawn.z > 0.6 && dawn.x > 0.3 && dawn.y < 0.05, dawn);
     check('it climbs behind you and is high up on the left at 2 PM', ten.z > 0.6 && ten.y > 0.5 && two.y > 0.85 && two.x < 0, [ten, two]);
     check('it sets over the valley, a little left of straight out', last.z < -0.9 && last.x < -0.2 && last.y < 0.05, last);
-    const far = P.run(`(() => { const s = E.scene.getObjectByName('the sun'), d = s.position.clone().sub(camera.position).normalize();
-      return { seen: s.visible, up: Math.asin(d.y) / DEG, aside: Math.atan2(d.x, d.z) - Math.atan2(E.SUN_DIR.x, E.SUN_DIR.z), m: s.position.distanceTo(camera.position), drawn: camera.far }; })()`);
-    check('the sun\u2019s disc stands where the sun is', far.seen && Math.abs(far.up - P.run('SW.day.sunAt(19.9).el')) < 0.05 && Math.abs(far.aside) < 1e-3, far); // prettier-ignore
-    check('...and behind all the land, so that it goes down behind the hills', far.m > 38000 && far.m < far.drawn, far);
+    const sky = () => P.run(`(() => { const s = E.scene.getObjectByName('the sky of a Full day'), d = s.material.uniforms.uDisc.value;
+      return { seen: s.visible && !E.gradSky.visible, first: s.renderOrder < 0 && !s.material.depthWrite, up: Math.asin(d.y) / DEG, blush: SW.dayLight.now.blush, shines: E.sun.color.r,
+        aside: Math.atan2(d.x, d.z) - Math.atan2(E.SUN_DIR.x, E.SUN_DIR.z), light: Math.asin(E.SUN_DIR.y) / DEG }; })()`); // prettier-ignore
+    const lastSky = sky();
+    check('the sun\u2019s disc stands where the sun is', lastSky.seen && Math.abs(lastSky.up - P.run('SW.day.sunAt(19.9).el')) < 0.05 && Math.abs(lastSky.aside) < 1e-3, lastSky); // prettier-ignore
+    check('...and is painted on the sky before all else, so that it goes down behind the hills', lastSky.first);
+    await at(20.25);
+    const after = sky();
+    check('after sunset it is under the horizon, nothing is lit by it, and the sky blushes', after.up < -3 && after.shines === 0 && after.blush > 0.4 && after.light > 0, after); // prettier-ignore
+    await at(6.75);
+    const early = sky();
+    check('and before sunrise too', early.up < -3 && early.shines === 0 && early.blush > 0.4, early);
     const warmth = c => c.r / c.b;
     check(
       'its light is warm in the evening and warmer at sunset',
@@ -276,20 +291,17 @@ const PARTS = {
       six = await side(18);
     check('the clouds\u2019 shadows move with the sun', !!noon && !!six && JSON.stringify(noon) !== JSON.stringify(six));
 
-    // The sky is painted again once a minute of the day, no more
+    // The midday sky is painted once, when the world is built: the Full day has its own, coloured anew for every picture
     await at(9);
-    const paints = () => P.run('E.gradSky.geometry.attributes.color.version');
-    let before = paints();
+    const paints = () => P.run('E.gradSky.geometry.attributes.color.version'),
+      once = paints();
     await P.wait(10); // (5 minutes of the day)
-    check('waiting 10 s paints the sky about 5 times', near(paints() - before, 5, 1), paints() - before);
+    check('a Full day never paints the midday sky again', paints() === once, paints() - once);
     await P.click('#btnToRamp');
     await P.wait(1);
     A.steady();
     P.run('launchTap()');
     await P.wait(15, "state === 'flying' && S.airT > 2");
-    before = paints();
-    await P.wait(10);
-    check('in the air hardly at all', paints() - before <= 1, paints() - before);
 
     // Back to a Midday flight: everything is as it was, to the last digit
     await P.click('#btnPause');
@@ -299,7 +311,7 @@ const PARTS = {
     await P.wait(20, "state === 'ready'");
     await P.wait(0.5);
     check('a Midday flight after it has exactly the old light', !P.run('SW.day.on') && all() === midday);
-    check('...and no disc in the sky', !P.run(`E.scene.getObjectByName('the sun').visible`));
+    check('...and under its own sky', P.run(`E.gradSky.visible && !E.scene.getObjectByName('the sky of a Full day').visible`));
     check('no errors on the way', !P.errors.length, P.errors);
   },
 
@@ -403,7 +415,7 @@ const PARTS = {
     check('no errors on the way', !P.errors.length, P.errors);
   },
 
-  /* ---------- A day kept from the last visit, and the sunset ---------- */
+  /* ---------- A day kept from the last visit, and the dusk ---------- */
   async sunset() {
     const kept = { hour: 19.2, over: false, wind: { level: 1, cross: 9 }, flights: [{ at: 14, air: 1800, pts: 900, how: 'LANDED' }] },
       P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, dayKind: 'full', fullDay: JSON.stringify(kept) } }),
@@ -419,27 +431,24 @@ const PARTS = {
     await P.wait(0.5); // (the first pictures up there)
     check('the day goes on at 7:12 PM', near(A.hour(), 19.2, 2 * MINUTE), A.hour());
     check('...with the wind direction it had', P.run('wind.dayCross') === 9 && P.run('wind.dayOff') === 9);
-    // In the air at sunset: the flight goes on, and its landing ends the day.
+    // In the air at dusk, 20 minutes after sunset: the flight goes on, and its landing ends the day.
     await P.click('#btnToRamp');
     await P.wait(1);
     A.steady();
     P.run('launchTap()');
     await P.wait(15, "state === 'flying' && S.airT > 2");
-    P.run('SW.day.start(19.9999)');
+    P.run('SW.day.start(SW.day.DUSK - 0.0001)');
     await P.wait(5);
-    check('sunset does not end a flight', A.state() === 'flying' && P.run('SW.day.over'));
+    check('dusk does not end a flight', A.state() === 'flying' && P.run('SW.day.over'));
     await A.touchDown();
     check('landing after it ends the day', /DAY OVER/.test(P.text('#resTag')) && P.text('#btnAgain') === 'NEW DAY', P.text('#resTag'));
     check('both flights count', P.run('SW.fullDay.info().flights.length') === 2 && P.run('SW.fullDay.info().pts') > 900);
-    // Standing on top at sunset: the day is over by itself.
+    // Standing on top at dusk: the day is over by itself.
     await P.click('NEW DAY');
     await P.wait(1);
-    P.run('SW.day.start(19.99)');
+    P.run('SW.day.start(SW.day.DUSK - 0.01)');
     await P.wait(3);
-    check(
-      'waiting past sunset ends the day',
-      P.run('SW.fullDay.info().over') && P.shows('#result') && /No flights/.test(P.text('#resSub'))
-    );
+    check('waiting past dusk ends the day', P.run('SW.fullDay.info().over') && P.shows('#result') && /No flights/.test(P.text('#resSub')));
     // A controller at the set-up area, and a blown launch
     await P.click('NEW DAY');
     await P.wait(1);

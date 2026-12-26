@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 538 (SOS-201): a more beautiful sunrise and sunset in a Full day, and a day that begins before the one and ends after the other (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
+  - The day runs from 6:40 AM to 8:20 PM, 20 minutes before sunrise to 20 minutes after sunset. A flight that is still up then may land.
+  - Before sunrise a pink belt with the earth's grey-blue shadow under it lies over the fog and Sand Mountain. At sunset gold lies along the horizon, rose light stands high over it, and the overhead sky turns deep blue. The cliffs glow orange and then red in the last sun.
+  - Phones, Low and High have streaks of high thin cloud from about 5:30 PM, as Ultra and Max already had. They catch the last sun and stay pink after it is down. There are none in the morning.
+  - The sun is golden instead of white when it is low, and is gone at the horizon from high up too. On Ultra and Max its glow sinks with it.
+  - The sky of a Full day is worked out for every dot now (src/render/day-sky.js), so its colours run into each other without steps.
+  - Competitions have no fog again. Builds 536 and 537 had some.
 - DEV Build 537 (SOS-201): the Full day on phones, step 10 of ten as far as it goes without a real phone (docs/FULL-DAY.md). Midday flights look and fly exactly as before.
   - After a landing the results, the flight analysis and the highlight reel keep the light you landed in. The clock moves on by its hour when you are back on top. Before, the light jumped an hour ahead the moment you landed.
   - The phone sizes page (src/dev/hud-sizes.html) shows the last setup page with the DAY and FOG picks, and the longest line of the set-up area.

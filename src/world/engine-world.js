@@ -122,9 +122,8 @@
     return m;
   })();
   /* Paints it. sg: { top, mid, hor: overhead, 10 degrees up and at the horizon; sun: the glow round the sun }, each 0xrrggbb or a THREE.Color.
-     band (a low sun, render/day-light.js): warm light along the horizon, strongest under the sun: { color, share(toward, up): how much of it, 0..1 },
-     where toward runs from 0 opposite the sun to 1 under it, and up is the sine of the height over the horizon. */
-  function paintSky(sg, band) {
+     A Full day has a sky of its own that changes with the hour: render/day-sky.js. */
+  function paintSky(sg) {
     const color = v => (v.isColor ? v : lin(v)),
       p = gradSky.geometry.attributes.position,
       col = gradSky.geometry.attributes.color,
@@ -132,7 +131,6 @@
       mid = color(sg.mid),
       hor = color(sg.hor),
       glow = color(sg.sun || 0xfff6e0),
-      flat = Math.hypot(SUN_DIR.x, SUN_DIR.z) || 1,
       c = new THREE.Color(),
       v = new V3();
     for (let i = 0; i < p.count; i++) {
@@ -141,10 +139,6 @@
       if (e < 0.18) c.copy(hor).lerp(mid, e / 0.18);
       else c.copy(mid).lerp(top, Math.pow((e - 0.18) / 0.82, 0.7));
       if (v.y < 0) c.copy(hor);
-      if (band) {
-        const along = (v.x * SUN_DIR.x + v.z * SUN_DIR.z) / (flat * (Math.hypot(v.x, v.z) || 1));
-        c.lerp(band.color, band.share((1 + along) / 2, e));
-      }
       const s = Math.max(0, v.dot(SUN_DIR));
       c.lerp(glow, 0.55 * Math.pow(s, 24) + 0.25 * Math.pow(s, 4)); // the bright patch around the sun
       col.setXYZ(i, c.r, c.g, c.b);

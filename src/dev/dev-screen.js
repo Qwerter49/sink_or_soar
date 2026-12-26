@@ -128,7 +128,7 @@
        A Full day is under way (you paused it): the day is at that hour at once, and the screen gives way for a moment (class peek) so that you
        see the sun, the colors and the shadows move behind it.
        Any other time: the slider only picks an hour, and a button starts a Full day from there. A midday flight stays at midday.
-     Under it stand the numbers of that hour. The slider stops a quarter of an hour before sunset, because sunset ends the day. */
+     Under it stand the numbers of that hour. The slider stops a few minutes before dusk, because dusk ends the day. */
   {
     const PEEK_MS = 2500; // how long the screen stays out of the way after the last move
     const box = $('devDay'),
