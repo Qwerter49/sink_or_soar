@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 529: free flight has the highlight reel too (HIGHLIGHTS and SAVE REEL on the result screen), at both sites.
+  - It opens with the launch and ends on the landing or the crash. In between: loops, rolls and wingovers, and the best climb, the closest pass by the terrain and the highest point.
+  - Not in cross-country or a race.
 - DEV Build 528 (SOS-201): DEV > TIME OF DAY moves the day. Until now it only wrote out the numbers of an hour.
   - In a paused Full day the slider is the clock: sun, colors and shadows are at that hour at once, and the DEV screen gives way for a moment so that you see it.
   - With no Full day under way it picks an hour, and the button FLY A FULL DAY FROM ... starts one there, or goes on with the saved one. Midday flights stay at midday.

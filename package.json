@@ -11,6 +11,7 @@
     "top-speed": "node tests/top-speed.cjs",
     "pull-in": "node tests/pull-in.cjs",
     "ground-effect": "node tests/ground-effect.cjs",
+    "free-highlights": "node tests/free-highlights.cjs",
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
     "tree-air": "node tests/tree-air.cjs",

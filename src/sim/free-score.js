@@ -124,6 +124,7 @@ function ffTrick(kind, chain) {
   const pts = FF_PTS[kind] || FF_PTS.roll,
     nm = kind === 'loop' ? 'LOOP' : kind === 'wingover' ? (chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER') : 'BARREL ROLL';
   showFlash(xcMode() ? nm : `${nm}  +${pts}`, 'trick');
+  hlMark(kind === 'wingover' ? 'wo' : kind, nm, 1000, { chain: chain || 1 }); // (the highlight reel; off in cross-country)
   beep(990, 0.1, 0.15); // (no trick points in cross-country)
 }
 /* A crash at the end of the flight: whacks cost points and a lawn dart (ballooned flare stall) costs the most. */

@@ -43,10 +43,9 @@ function award(name, pts, multUp) {
   score.mult = Math.min(10, score.mult + multUp);
   score.combo += pts * score.mult;
   score.outT = 0;
-  if (freestyle())
-    hlMark(/^LOOP/.test(name) ? 'loop' : /ROLL/.test(name) ? 'roll' : 'wo', name, pts * score.mult, {
-      chain: +((name.match(/x(\d+)$/) || [])[1] || 1)
-    }); // (the highlight reel, src/modes/highlights.js)
+  hlMark(/^LOOP/.test(name) ? 'loop' : /ROLL/.test(name) ? 'roll' : 'wo', name, pts * score.mult, {
+    chain: +((name.match(/x(\d+)$/) || [])[1] || 1)
+  }); // (the highlight reel, src/modes/highlights.js)
   showFlash(`${name}  +${fmtN(pts * score.mult)}`, 'trick');
   beep(990, 0.1, 0.15);
   setTimeout(() => beep(1480, 0.16, 0.15), 100);

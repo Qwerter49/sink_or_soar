@@ -1,11 +1,12 @@
-/* Freestyle highlight reel: a ~30 s edit of the best parts of a freestyle flight (loops, wingover sets, swoops, a good landing; a crash is
-   the blooper) filmed by a drone-style camera. It plays from a HIGHLIGHTS button on the result screen, never by itself; no music, only the
+/* Highlight reel, in freestyle and free flight: a ~30 s edit of the best parts of a flight (loops, wingover sets, swoops, a good landing;
+   free flight also the best climb, the closest pass and the highest point; a crash is the blooper) filmed by a drone-style camera. It plays from a HIGHLIGHTS button on the result screen, never by itself; no music, only the
    game's own sounds.
-   - Recorder: while a freestyle run is on, 20 samples a second of game time of what is DRAWN (glider position and attitude after the flare
+   - Recorder: while a freestyle run or a free flight is on, 20 samples a second of game time of what is DRAWN (glider position and attitude after the flare
      and launch flutter, the pilot's body pose, speed, proximity) go into one fixed Float32Array ring (the last 30 minutes, 2.6 MB, made
      once). It only reads the flight state, so the sim and the golden traces do not change.
    - Moments: award() (loops, rolls, wingovers: src/sim/tricks.js), fsEndSwoop (src/modes/freestyle.js), land() and the crash (CRASH.start,
      wrapped below: it keeps the random numbers the crash animation drew, so the blooper replays the same breakage) drop marks.
+     Free flight has no swoop scoring, so its climb, pass and highest point are read from the recording at the end (hlScenes).
    - Picker (hlPick): marks -> clips (linked wingovers and back-to-back tricks merge), ranked by points x a weight per kind with a
      penalty for the same kind again, filled to ~30 s, played in the order they happened; a perfect or firm landing ends it, a crash
      ends it as a blooper. The launch always opens it.
@@ -27,12 +28,13 @@ const HL_HZ = 20,
 // What starts afresh each flight: w samples written, clock and lastT the recording's time now and at the last sample, endT when it landed.
 const hlFresh = () => ({ w: 0, clock: 0, lastT: -1, endT: null, marks: [], crash: null, launchT: null });
 // on: this flight is recorded; flight counts them; reel: the one playing; prev: the state to go back to; blooper: the crash is replaying.
-const HL = { buf: null, on: false, flight: 0, reel: null, prev: null, blooper: false, ...hlFresh() };
+const HL = { buf: null, on: false, free: false, flight: 0, reel: null, prev: null, blooper: false, ...hlFresh() };
 const _hq = new THREE.Quaternion(),
   _hq2 = new THREE.Quaternion(),
   _hv = new THREE.Vector3();
 function hlReset() {
-  HL.on = !!SW.FEAT.highlights && freestyle();
+  HL.free = mode === 'free';
+  HL.on = !!SW.FEAT.highlights && (freestyle() || HL.free);
   HL.flight++;
   Object.assign(HL, hlFresh());
   if (HL.on && !HL.buf) HL.buf = new Float32Array(HL_N * HL_F);
@@ -214,7 +216,17 @@ function hlBlooperStart() {
 
 /* ---------- picking the moments ---------- */
 const HL_W = { loop: 1.3, roll: 1.1, wo: 1.2, swoop: 1 };
-const HL_SHOT = { loop: 'orbit', roll: 'lead', wo: 'track', swoop: 'flyby', land: 'dolly', crash: 'blooper', launch: 'reveal' };
+const HL_SHOT = {
+  climb: 'track',
+  high: 'lead',
+  loop: 'orbit',
+  roll: 'lead',
+  wo: 'track',
+  swoop: 'flyby',
+  land: 'dolly',
+  crash: 'blooper',
+  launch: 'reveal'
+};
 const HL_LEN = 30; // s of reel
 const HL_LAUNCH = 5, // the launch clip that opens the reel, s
   HL_LAUNCH_MIN = 3; // the least of it when a moment comes right off the ramp
@@ -237,7 +249,44 @@ function hlWeight(m) {
   }
   return w;
 }
-const hlGood = m => m.name === 'perfect' || m.name === 'firm'; // a landing worth showing
+const hlGood = m => HL.free || m.name === 'perfect' || m.name === 'firm'; // a landing worth showing (free flight: any landing)
+/* Free flight's own moments, read from the recording: the closest pass by the terrain, the best climb and the highest point. None from just
+   off the ramp, and no pass from the landing approach. A clip that would overlap one already there is left out. */
+const HL_CLIMB_S = 8, // s: the climb clip, and the stretch the climb is measured over
+  HL_CLIMB_MIN = 8, // m gained in it, at least
+  HL_PASS_PROX = 8, // m: closer than this is a pass worth showing
+  HL_HIGH_MIN = 15; // m over the start, at least, for the highest point
+function hlScenes(clips) {
+  const B = HL.buf,
+    lo = hlLo(),
+    at = (i, n) => B[(i % HL_N) * HL_F + n],
+    from = (HL.launchT != null ? HL.launchT : hlT(lo)) + 10,
+    stop = (HL.endT != null ? HL.endT : HL.crash ? HL.crash.t : hlT(HL.w - 1)) - 20;
+  let climb = null,
+    high = null,
+    pass = null;
+  for (let i = lo, j = lo; i < HL.w; i++) {
+    const t = at(i, 0),
+      y = at(i, 2),
+      prox = at(i, 16);
+    if (t < from) continue;
+    while (j < i && (at(j, 0) < from || t - at(j, 0) > HL_CLIMB_S)) j++;
+    const gain = y - at(j, 2);
+    if (gain >= HL_CLIMB_MIN && (!climb || gain > climb.v)) climb = { v: gain, a: at(j, 0), b: t };
+    if (y - at(lo, 2) >= HL_HIGH_MIN && (!high || y > high.v)) high = { v: y, a: t - 3, b: t + 3 };
+    if (t < stop && prox < HL_PASS_PROX && (!pass || prox < pass.v)) pass = { v: prox, a: t - 3, b: t + 2 };
+  }
+  const add = (s, kind, score) => {
+    if (!s) return;
+    const a = Math.max(hlT(lo), s.a),
+      b = Math.min(hlT(HL.w - 1), s.b);
+    if (b - a < 2.5 || clips.some(c => !c.gone && a < c.b && b > c.a)) return;
+    clips.push({ a, b, kind, score, items: [{ kind, t: b, quiet: true }] });
+  };
+  add(pass, 'swoop', 250);
+  add(climb, 'climb', 300);
+  add(high, 'high', 200);
+}
 function hlPick() {
   if (HL.w < 10) return null;
   const t0 = hlT(hlLo()),
@@ -269,6 +318,7 @@ function hlPick() {
     c.score = Object.values(c.kinds).reduce((s, v) => s + v, 0);
     c.kind = Object.entries(c.kinds).sort((p, q) => q[1] - p[1])[0][0];
   }
+  if (HL.free) hlScenes(merged);
   // The ending: a good landing, or the crash as a blooper.
   let end = null;
   const last = HL.marks[HL.marks.length - 1];
@@ -294,7 +344,7 @@ function hlPick() {
        clips grow back toward their full length. Shortest cuts: a loop needs all of it; a wingover set 6 s, a swoop 4.5 s, a roll 4 s. */
   const picks = [],
     seen = {},
-    MIN = { wo: 6, swoop: 4.5, roll: 4 };
+    MIN = { wo: 6, swoop: 4.5, roll: 4, climb: 5, high: 4 };
   let need = 0;
   while (pool.length && picks.length < 6) {
     let bi = -1,
@@ -352,7 +402,8 @@ function hlFilming(c) {
   c.shot = HL_SHOT[c.kind] || 'track';
   if (c.kind === 'swoop') c.peak = hlFind(c.a, c.b, o => -HL.buf[o + 16]);
 }
-const hlCan = () => !!(HL.on && HL.w > 10 && HL.marks.some(m => m.kind !== 'land' || hlGood(m)));
+// Is there a reel to show? Freestyle: something was done. Free flight: any flight of more than a few seconds.
+const hlCan = () => !!(HL.on && (HL.free ? HL.w > 5 * HL_HZ : HL.w > 10 && HL.marks.some(m => m.kind !== 'land' || hlGood(m))));
 
 /* ---------- the player ---------- */
 const hlEl = { box: $('reel'), fade: $('reelFade'), bar: $('reelBar') };
@@ -456,7 +507,7 @@ const twoBeeps = (hz, len, vol, wait, hz2, len2) => {
 };
 function hlBeeps(c, t0, t1) {
   for (const m of c.items) {
-    if (!(m.t > t0 && m.t <= t1)) continue;
+    if (m.quiet || !(m.t > t0 && m.t <= t1)) continue;
     if (m.kind === 'swoop') twoBeeps(m.launch ? 1175 : 880, 0.1, 0.14, 100, 1568, 0.16);
     else if (m.kind === 'land') twoBeeps(660, 0.12, 0.12, 120, 990, 0.18);
     else if (m.kind !== 'crash') twoBeeps(990, 0.1, 0.15, 100, 1480, 0.16);

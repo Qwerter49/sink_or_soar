@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 527, waiting on the owner's flight and word:
+Build 529, waiting on the owner's flight and word:
+
+- Free flight has the highlight reel (CHANGELOG.md).
+
+To try before it ships: a short sled ride and a long soaring flight in free flight, then HIGHLIGHTS and SAVE REEL.
+
+Build 527, waiting on the same:
 
 - On Ultra and Max the leaves show ridge lift, launch cycles and thermals (docs/PHYSICS.md, section 4).
 

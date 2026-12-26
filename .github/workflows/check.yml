@@ -38,6 +38,8 @@ jobs:
         run: node tests/pull-in.cjs
       - name: Ground effect (the float low down, the wind gradient on the approach, on every glider)
         run: node tests/ground-effect.cjs
+      - name: Free flight highlight reel
+        run: node tests/free-highlights.cjs
       - name: Cloud lift (the air round the clouds, at both sites and every wind level)
         run: node tests/cloud-lift.cjs
       - name: The trees show the air (leaves and lift agree at every wind level, and the flight stays the same)
