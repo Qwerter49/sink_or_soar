@@ -287,17 +287,16 @@ function helmetView(dt) {
   helmetEyeLocal(_hlR);
   const hangQ = visFastK > 0.005 && state === 'flying' ? glider.quaternion : _hpQ; // (5x / 10x: the wing as drawn, smoothed)
   _hp.copy(_hlR).applyQuaternion(hangQ).add(S.pos);
-  // Upright (final, flare, landing) the head is the pilot's own helmet: the flare pitches the wing and swings the body (src/sim/landing.js),
-  // so take the eye from the body itself, blended in as the pilot comes upright. Never below the ground.
-  const upK = 1 - U.smooth(0.2, 0.9, S.pose || 0);
+  SW.ownBody.hold(_hp); // prone: never farther from the bar than the arms reach (render/own-body.js)
+  // Upright (launch, final, flare, landing) the eyes are the drawn pilot's own (ownEye, glider-model.js), wherever the run, the strap or the flare
+  // has put the head; blended in as the torso comes up. Never below the ground.
+  const upK = PILOT.up;
   if (upK > 0.001) {
     glider.updateMatrixWorld(true);
-    _hlR.set(0, -0.2, -1.05);
-    body.localToWorld(_hlR);
+    glider.localToWorld(ownEye(_hlR));
     _hp.lerp(_hlR, upK);
   }
-  _hp.add(_hlR.set(0, helmetTilt.up * 0.0254, -(HELM_BASE.fwd + helmetTilt.fwd) * 0.0254).applyQuaternion(glider.quaternion));
-  SW.ownBody.hold(_hp); // never farther from the bar than the arms reach (render/own-body.js)
+  _hp.add(_hlR.set(0, helmetTilt.up * 0.0254, -(HELM_BASE.fwd * (1 - upK) + helmetTilt.fwd) * 0.0254).applyQuaternion(glider.quaternion));
   const gy = E.groundAt(_hp.x, _hp.z) + 0.5;
   if (_hp.y < gy) _hp.y = gy;
   _hlD.copy(_f);

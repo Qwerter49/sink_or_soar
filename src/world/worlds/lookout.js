@@ -587,7 +587,7 @@
   }
 
   /* The top of the drawn ramp (concrete deck and apron), m, or -1e9 off it. The physics stands the pilot on surface() above, 0.1 m under
-     earthY; the deck is drawn 0.05 m over it, so drawn feet are set on this instead (src/render/glider-model.js poseLegs). Keep the +0.05
+     earthY; the deck is drawn 0.05 m over it, so drawn feet are set on this instead (src/render/glider-model.js drawnGround). Keep the +0.05
      in step with the deck's quads in build(). */
   function standTop(x, z) {
     if (Math.abs(x) > RAMP.wF + 1) return -1e9;

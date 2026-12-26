@@ -137,7 +137,7 @@ function land() {
     hl = Math.hypot(S.vdir.x, S.vdir.z) || 1;
   if (ffOn()) ffLand(kind);
   hlMark('land', kind, 0); // (the highlight reel ends on a good landing: src/modes/highlights.js)
-  S.landAnim = { kind, t: 0, v: kind === 'runout' ? S.v * 0.55 : 0, dx: S.vdir.x / hl, dz: S.vdir.z / hl, ph: 0 }; // (animated in updateFlarePose, src/sim/landing.js)
+  S.landAnim = { kind, t: 0, v: kind === 'runout' ? S.v * 0.55 : 0, dx: S.vdir.x / hl, dz: S.vdir.z / hl }; // (animated in updateFlarePose, src/sim/landing.js)
   S.pos.y = g + 2.7;
   S.v = 0;
   S.climb = 0;

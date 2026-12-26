@@ -1,0 +1,167 @@
+/* The pilot on launch and landing (src/render/pilot-pose.js, glider-model.js), flown on every glider through the game's own frame():
+     waiting   legs straight, the torso near upright, the soles on the ground
+     the run   a hard lean, long steps, and a foot that is down stays where it came down
+     off       the strap goes tight and the pilot hangs lower in the control frame than standing
+     final     the change from prone takes its time, one hand after the other, and ends leaning forward
+     landing   the hands stay on the uprights, the knees never fold right up, the pilot ends standing
+   and always: no part of the pose jumps from one frame to the next, the bones of the arms keep their length, and in the helmet cam the eyes are the drawn
+   pilot's own.
+   Run: node tests/pilot-pose.cjs      (-v prints what was measured) */
+'use strict';
+const H = require('./harness.cjs')(undefined, 5);
+let bad = H.errors.length;
+H.errors.forEach(e => console.error('LOAD ERROR', e));
+const seen = [];
+// what has to lie between lo and hi
+const check = (glider, what, v, lo, hi) => {
+  seen.push(`${glider.padEnd(7)}${what.padEnd(58)}${v.toFixed(2)}   (${lo} to ${hi})`);
+  if (v >= lo && v <= hi) return;
+  bad++;
+  console.error(`${glider}, ${what}: ${v.toFixed(3)}, should be ${lo} to ${hi}`);
+};
+
+H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; camMode = 'helmet'; stillMenu.rest = () => false;
+  var clock = 1000, last_ = null;
+  // One frame of the game, 1/60 s, with these keys held.
+  var tick = (...held) => {
+    for (const k of ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']) keys[k] = held.includes(k);
+    frame((clock += 1000 / 60));
+    result.hidden = true;
+  };
+  // Everything there is to know about the pilot right now. m and degrees; feet: in the world, null while in the air.
+  var see = () => {
+    const P = PILOT,
+      body = SW.pilotPose.BODY,
+      deg = v => v / DEG,
+      ground = E.groundAt(glider.position.x, glider.position.z);
+    glider.updateMatrixWorld(true);
+    const soles = LEGS.l.map(l => {
+      const at = l.so.getWorldPosition(new V3());
+      return { x: at.x, z: at.z, over: at.y - 0.04 - drawnGround(at.x, at.z) }; // (the shoe is 0.08 m high)
+    });
+    const arm = arms.map(a => {
+      const { shoulder, elbow, hand } = a.arm.userData.at;
+      return Math.max(shoulder.distanceTo(elbow) / body.upper, elbow.distanceTo(hand) / (body.fore + body.palm));
+    });
+    return {
+      state, lean: deg(P.lean), knees: P.legs.map(l => deg(l.kap)), slack: P.slack, low: -P.y - P.lower, hands: [...P.hands], lower: P.lower,
+      footing: P.footing, up: P.up, agl: S.agl, speed: OWN.speed, soles, arm: Math.max(...arm),
+      eye: camera.position.distanceTo(glider.localToWorld(ownEye(new V3())))
+    };
+  };`);
+
+for (const glider of ['falcon', 'sport', 'rx']) {
+  H.run(`applyGlider('${glider}'); resetRun(); state = 'ready'; for (let i = 0; i < 90; i++) tick();`);
+  const all = [];
+  const tick = (...held) => {
+    H.run(`tick(${held.map(k => `'${k}'`).join()})`);
+    all.push(H.run('see()'));
+    return all[all.length - 1];
+  };
+  const most = (list, f) => Math.max(...list.map(f)),
+    least = (list, f) => Math.min(...list.map(f));
+
+  // waiting
+  const wait = tick();
+  check(glider, 'waiting: the knees, deg', Math.max(...wait.knees), 0, 10);
+  check(glider, 'waiting: the lean, deg', wait.lean, 3, 14);
+  check(
+    glider,
+    'waiting: a sole over the ground, m',
+    least(wait.soles, s => Math.abs(s.over)),
+    0,
+    0.04
+  );
+
+  // the run, with the keys as a player holds it straight
+  H.run('startLaunch()');
+  const run = [];
+  for (let i = 0; i < 300 && H.run("state === 'launch'"); i++)
+    run.push(tick(...H.run("[S.lA > -3 ? 'ArrowDown' : '', S.lB > 3 ? 'ArrowLeft' : S.lB < -3 ? 'ArrowRight' : '']")));
+  check(glider, 'the run: ends in the air (1)', H.run("state === 'flying'") ? 1 : 0, 1, 1);
+  check(
+    glider,
+    'the run: the hardest lean, deg',
+    most(run, p => p.lean),
+    45,
+    60
+  );
+  // a foot on the ground in two frames running (the drawn ground lies up to 3 cm off the one it is posed on): how far it slid between them
+  let slid = 0,
+    sunk = 0;
+  for (let i = 12; i < run.length; i++)
+    run[i].soles.forEach((s, k) => {
+      const was = run[i - 1].soles[k];
+      sunk = Math.max(sunk, -s.over);
+      if (Math.abs(s.over) < 0.03 && Math.abs(was.over) < 0.03) slid = Math.max(slid, Math.hypot(s.x - was.x, s.z - was.z));
+    });
+  check(glider, 'the run: a foot that is down slides in a frame, m', slid, 0, 0.03);
+  check(glider, 'the run: a sole under the ground, m', sunk, 0, 0.06);
+
+  // off the ramp
+  const off = [];
+  for (let i = 0; i < 100; i++) off.push(tick());
+  const hang = off[99];
+  check(glider, 'hanging: the strap, m of slack', hang.slack, 0, 0.02);
+  check(glider, 'hanging: the shoulders lower in the frame than standing, m', hang.low - wait.low, 0.1, 0.4);
+  check(glider, 'hanging: the lean, deg', hang.lean, 12, 32);
+
+  // prone, then final
+  H.run('S.upright = false; for (let i = 0; i < 240; i++) tick()');
+  check(glider, 'prone: the legs away (1)', H.run('PILOT.legsOut < 0.01 && PILOT.up === 0') ? 1 : 0, 1, 1);
+  H.run("skipToFinal(); S.upright = false; S.pose = 1; tick(); for (let i = 0; i < 4000 && state === 'flying' && S.agl > 14; i++) tick()");
+  H.run('S.upright = true');
+  const final = [];
+  while (H.run("state === 'flying'") && final.length < 1500) final.push(tick(...(H.run('S.agl') < 2.6 ? ['ArrowUp'] : [])));
+  const change = final.findIndex(p => p.up > 0.99 && Math.min(...p.hands) === 1);
+  check(glider, 'final: the change to upright, s', change / 60, 1.5, 2.2);
+  check(glider, 'final: frames with only one hand off the bar', final.filter(p => p.hands[0] > 0.9 && p.hands[1] < 0.1).length, 3, 99);
+  check(glider, 'final: the lean once upright, deg', final[change + 20].lean, 20, 35);
+  check(glider, 'landing: on the feet (1)', H.run("state === 'landed'") ? 1 : 0, 1, 1);
+  const down = [];
+  for (let i = 0; i < 240; i++) down.push(tick());
+  check(glider, 'landed: the knees at the end, deg', Math.max(...down[239].knees), 0, 10);
+  check(
+    glider,
+    'landed: a sole over the ground at the end, m',
+    least(down[239].soles, s => Math.abs(s.over)),
+    0,
+    0.04
+  );
+  check(
+    glider,
+    'landing: how much lower the glider is drawn, m',
+    most([...final, ...down], p => p.lower),
+    0,
+    0.7
+  );
+
+  // always
+  const upright = all.filter(p => p.up === 1);
+  check(
+    glider,
+    'upright: an arm bone against its true length',
+    most(upright, p => p.arm),
+    0.98,
+    1.1
+  );
+  check(
+    glider,
+    "upright: the helmet cam away from the pilot's eyes, m",
+    most(upright, p => p.eye),
+    0,
+    0.06
+  );
+  let jump = 0,
+    drop = 0;
+  for (const part of [run, off, final, down])
+    for (let i = 1; i < part.length; i++) {
+      jump = Math.max(jump, Math.abs(part[i].lean - part[i - 1].lean));
+      drop = Math.max(drop, Math.abs(part[i].low - part[i - 1].low));
+    }
+  check(glider, 'always: the torso turns in a frame, deg', jump, 0, 7);
+  check(glider, 'always: the shoulders move in the frame in one picture, m', drop, 0, 0.16);
+}
+if (process.argv.includes('-v')) console.log(seen.join('\n'));
+console.log(bad ? `${bad} FAILED` : 'pilot pose OK');
+process.exit(bad ? 1 : 0);

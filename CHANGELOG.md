@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 496 (SOS-197): the pilot on launch and landing, rebuilt from how real pilots do it (docs/PILOT-POSE.md). The flying is unchanged.
+  - Launch: waiting, the pilot stands on straight legs. On the run they lean in hard with long strides and push off; the hang strap comes tight and they dangle from it, lower in the control frame, before going prone.
+  - Landing: coming upright is gradual. The legs kick out, one hand after the other goes up the uprights, and the pilot ends leaning a little forward, not straight up. Low over the grass the feet trail; in the flare the body stretches up under the wing, then runs it out.
+  - The upright helmet cam sits at the pilot's own eyes, half a metre or more lower than before, and moves with the head. Look down and you see your chest, the bar and your feet.
+  - The pilot is the size of a person on every graphics level, with elbows, and feet that stay where they step. The other pilots move the same way.
 - DEV Build 495 (SOS-196):
   - Looking at the vario with a trigger: how far your head goes over follows how far you squeeze, evenly over the whole travel, and stays where you hold it. Before, nearly all of the look happened between a quarter and a half of the travel, so it worked like a switch. Triggers that were set up by hand (SETTINGS > CONTROLLER > Set up buttons) counted as fully pulled after about a third of the way; now they count all the way, and the setup prefers the analog reading when a controller reports a trigger twice (docs/VARIO.md).
   - The helmet cam: your arms are no longer cut open close to the camera, and no longer come off your shoulders in a hard push-out. The camera drew nothing closer than 1 ft, and the view slid back farther from the bar than the arms reach. Now the bar pulls the view along once your arms are straight, your shoulders and chest are drawn under your eyes, and arms are whole right up to the camera, on every graphics level (`src/render/own-body.js`, `npm run own-body`).

@@ -171,18 +171,6 @@ function launchTap() {
     goProne(); // went upright too soon: back to prone
   else if (state === 'flying' && !S.upright) goUpright(); // on final (src/sim/landing.js)
 }
-/* Standing, on the run and for the first seconds after take-off the pilot hangs plumb under the hang point, as a real pilot does, instead of
-     tilting with the glider (which runs up to ~20 deg nose down and would swing the feet into the ramp). The feet then sit 2.7 m under the
-     glider, which is where the run holds it above the ground. Visual only; called each frame after main-loop.js sets the body pose. */
-function launchHangPose() {
-  const k = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.upright && S.ldT0 ? 1 - U.smooth(1.5, 3.5, S.airT) : 0;
-  const w = k * (1 - S.pose);
-  if (w < 1e-3) return;
-  axes();
-  const a = w * Math.asin(clamp(_f.y, -1, 1)); // the glider's pitch (nose down < 0), cancelled for the body
-  body.rotation.x -= a;
-  swingBody(a, 0);
-}
 const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; going prone cleans it up
 /* The prompt in the middle of the screen: tap to launch, then tap to go prone. */
 function updateLaunchUI() {

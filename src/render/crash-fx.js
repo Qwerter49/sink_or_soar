@@ -425,7 +425,7 @@ const CRASH = (() => {
   // After the pilot's arms are posed (updatePilot): a thrown pilot has let go of the bar and the strap.
   function post() {
     if (!C.on || !C.thrown) return;
-    for (const a of arms) a.arm.visible = a.hand.visible = false;
+    showArms(false);
     if (strap) strap.visible = false;
     body.visible = !(
       typeof camMode !== 'undefined' &&
@@ -491,7 +491,7 @@ const CRASH = (() => {
       strap.position.copy(strap0.p);
       strap.quaternion.copy(strap0.q);
     }
-    for (const a of arms) a.arm.visible = a.hand.visible = true;
+    showArms(true);
     for (const p of puffs) {
       p.live = false;
       p.s.visible = false;

@@ -2,7 +2,7 @@
    standing, on the launch run, in the flare, at touchdown and after it, and takes pictures from the side. A sole well below 0 is sunk
    into the ground; a big jump between two lines after touchdown is the pilot jumping.
    Run: xvfb-run -a node feet.cjs <game folder> <picture folder> [lookout | hensons]   (FLARE=2.6 sets the flare height, m)
-   Each line: the two soles as "drawn-ground gap / gap to E.groundAt" (m), the hang point's height and the figure's lift.
+   Each line: the two soles as "drawn-ground gap / gap to E.groundAt" (m), the hang point's height, the knees' bend and how slack the hang strap is.
    Uses: playtest.cjs, look.cjs. */
 'use strict';
 const { start } = require('./playtest.cjs'),
@@ -26,7 +26,7 @@ function measure(P) {
       const sole = p.y - 0.04; // (the shoe is 0.08 m high)
       out.push((hit ? (sole - hit.point.y).toFixed(3) : 'no hit') + ' / ' + (sole - E.groundAt(p.x, p.z)).toFixed(3));
     }
-    return out.join('   ') + '   hang ' + (glider.position.y - E.groundAt(glider.position.x, glider.position.z)).toFixed(2) + ' m   lift ' + LEGS.liftS.toFixed(2);
+    return out.join('   ') + '   hang ' + (glider.position.y - E.groundAt(glider.position.x, glider.position.z)).toFixed(2) + ' m   knees ' + PILOT.legs.map(l => (l.kap / DEG).toFixed(0)).join(' ') + ' deg   strap slack ' + PILOT.slack.toFixed(2);
   })()`);
 }
 

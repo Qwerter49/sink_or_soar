@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 495, waiting on the owner's flight and word:
+Build 496, waiting on the owner's flight and word:
+
+- The pilot on launch and landing, and the upright helmet cam at the pilot's eyes (docs/PILOT-POSE.md).
+
+To try before it ships: a launch and a landing on each glider in the chase and the helmet cam, in calm and in strong wind; the upright view on a phone; a landing in the highlight reel.
+
+Build 495, waiting on the same:
 
 - The look at the vario follows how far the trigger is squeezed (docs/VARIO.md).
 - Your own arms in the helmet cam: whole right up to the camera, and joined to your shoulders and the bar however hard you push out (`src/render/own-body.js`).
@@ -29,7 +35,7 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (so the
 
 ## Check before shipping
 
-- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run own-body`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
+- `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run own-body`, `npm run pilot-pose`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 

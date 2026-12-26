@@ -313,7 +313,7 @@
     return z > RAMP.zE - 1 && z < RAMP.zB + 6 && rampW(x, z) > 0.5 ? rampY(z) - 0.1 : -1e9;
   } // the pilot stands exactly on the deck
   // The top of the drawn deck (boards 0.06 m thick centred 0.03 m over rampY, see build), m, or -1e9 off it: where the drawn feet stand
-  // (src/render/glider-model.js poseLegs). The physics stands 0.1 m under rampY (surface above).
+  // (src/render/glider-model.js drawnGround). The physics stands 0.1 m under rampY (surface above).
   const standTop = (x, z) => (surface(x, z) > -1e8 ? rampY(z) + 0.08 : -1e9); // (+0.08: the boards' top, and a little for their tilt)
   const LINE = points('0,-40 60,-600 150,-1100 220,-1600 250,-1950');
   function gates() {

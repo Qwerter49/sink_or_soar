@@ -1200,13 +1200,14 @@
     // The pilot's body: standing on the ramp and on the ground, prone in the air (poseRivalPilot, src/render/glider-model.js)
     const g = SW.engine.groundAt(r.pos.x, r.pos.z),
       upWant = ramp || !flying || (r.mode === 'land' && r.pos.y - g < 12) ? 1 : 0;
-    r.up = r.up == null ? upWant : lerp(r.up, upWant, Math.min(1, dt * 2)); // (about a second to swing prone or upright)
-    if (Math.abs(r.up - upWant) < 0.002) r.up = upWant;
+    // (an even change, in the time it takes you: glider-model.js)
+    r.up = r.up == null ? upWant : r.up < upWant ? Math.min(1, r.up + dt / UPRIGHT_S) : Math.max(0, r.up - dt / PRONE_S);
     if (!flying) r.mesh.position.y += Math.max(0, g + 2.7 - r.pos.y) * r.up; // landed: drawn standing (hang point 2.7 m up), not lying
     const pitch = flying ? clamp(0.05 - 0.4 * (r.vf - 1), -0.22, 0.12) + (r.flare ? 0.35 : 0) : 0; // pulled in: nose down; slow: nose up; the flare
     r.pitchD = lerp(r.pitchD ?? pitch, pitch, Math.min(1, dt * 2.5));
     r.mesh.rotation.set(ramp ? rampPose(r) : flying && r.lp ? r.lp.gam : r.pitchD + fl[1], sm ? D.yaw : r.yaw, r.bank, 'YXZ');
-    R.posePilot(r.mesh, r.up, r.mesh.rotation.x, r.mode === 'walk' ? 2.2 : r.mode === 'run' ? r.runV || 0 : 0, dt);
+    const speed = r.mode === 'walk' ? 2.2 : r.mode === 'run' ? r.runV || 0 : flying ? r.vG : 0;
+    R.posePilot(r.mesh, { up: r.up, speed: r.up ? speed : 0, push: r.mode === 'run', ramp: ramp || !!(flying && r.lp), flying }, dt);
   }
   /* Falling out of a thermal: the same rough patch you get (FALLOUT in src/sim/wind.js), at their "falling out" step: sized by
      how strong the thermal was (their lift there) and faded out near the ground. It costs them FALLOUT.rivalM metres at full strength,

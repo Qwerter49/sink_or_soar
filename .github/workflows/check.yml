@@ -34,5 +34,7 @@ jobs:
         run: node tests/vario.cjs
       - name: Your own arms in the helmet cam (joined to you and to the bar in every push, on every glider)
         run: node tests/own-body.cjs
+      - name: The pilot on launch and landing (straight legs, the lean, the strap, feet that don't slide, on every glider)
+        run: node tests/pilot-pose.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs

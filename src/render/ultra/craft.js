@@ -228,23 +228,24 @@
 
   // Each builder below returns shapes in the frame of the figure (glider-model.js: -z the head, +z the feet, +y the back).
   const HIP = LEGS.hipZ,
+    // (the shoulders at 0: the same lengths as the detailed pilot of Max)
     TORSO = [
-      [-0.98, 0.13, 0.08, 0.1, 0.03],
-      [-0.93, 0.2, 0.12, 0.15, 0.02],
-      [-0.75, 0.245, 0.16, 0.2, 0.01],
-      [-0.45, 0.255, 0.19, 0.235, 0],
-      [-0.12, 0.24, 0.18, 0.225, 0],
-      [HIP, 0.215, 0.165, 0.2, 0],
-      [HIP + 0.12, 0.13, 0.1, 0.12, 0],
-      [HIP + 0.17, 0, 0, 0, 0]
+      [-0.06, 0.1, 0.06, 0.07, 0.03],
+      [-0.02, 0.165, 0.1, 0.115, 0.02],
+      [0.07, 0.195, 0.125, 0.15, 0.01],
+      [0.21, 0.2, 0.14, 0.175, 0],
+      [0.37, 0.19, 0.135, 0.17, 0],
+      [HIP, 0.18, 0.13, 0.16, 0],
+      [HIP + 0.1, 0.11, 0.085, 0.1, 0],
+      [HIP + 0.14, 0, 0, 0, 0]
     ],
     TAIL = [
-      [-0.14, 0, 0, 0, 0],
-      [-0.1, 0.13, 0.1, 0.12, 0],
-      [0, 0.216, 0.166, 0.201, 0],
-      [0.25, 0.185, 0.145, 0.17, 0],
-      [0.55, 0.13, 0.11, 0.125, 0.005],
-      [0.82, 0.088, 0.085, 0.09, 0.01],
+      [-0.12, 0, 0, 0, 0],
+      [-0.09, 0.11, 0.085, 0.1, 0],
+      [0, 0.181, 0.131, 0.161, 0],
+      [0.25, 0.165, 0.125, 0.15, 0],
+      [0.55, 0.12, 0.1, 0.115, 0.005],
+      [0.82, 0.085, 0.08, 0.085, 0.01],
       [0.96, 0.05, 0.05, 0.05, 0.012],
       [1.0, 0, 0, 0, 0.012]
     ];
@@ -355,25 +356,25 @@
         [head, H.shell],
         [FRAME.dl, bars.up()],
         [FRAME.dr, bars.up()],
-        [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8).translate(0, -0.625, 0)]
+        [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8, 10).translate(0, -0.625, 0)]
       ],
       visor: H.visor,
       shoulders: join([
-        ball(0, 0.03, -0.98, 0.215, 0.115, 0.13),
-        ball(-0.2, 0.07, -0.94, 0.075, 0.075, 0.09),
-        ball(0.2, 0.07, -0.94, 0.075, 0.075, 0.09),
-        ball(0, 0.05, -1.09, 0.085, 0.08, 0.1)
+        ball(0, 0.01, 0, 0.19, 0.09, 0.09),
+        ball(-0.18, 0.015, 0.005, 0.07, 0.07, 0.075),
+        ball(0.18, 0.015, 0.005, 0.07, 0.07, 0.075),
+        ball(0, 0.025, -0.1, 0.07, 0.068, 0.09)
       ]),
       // zip and chest pack: dark things on the harness
       kit: join([
         strips(TORSO, [[0.742, 0.758]]),
         loft(
           [
-            [-0.72, 0, 0, 0, -0.2],
-            [-0.7, 0.1, 0.02, 0.05, -0.2],
-            [-0.45, 0.12, 0.02, 0.07, -0.21],
-            [-0.25, 0.1, 0.02, 0.05, -0.21],
-            [-0.23, 0, 0, 0, -0.21]
+            [0.1, 0, 0, 0, -0.14],
+            [0.12, 0.09, 0.02, 0.04, -0.14],
+            [0.24, 0.1, 0.02, 0.055, -0.155],
+            [0.36, 0.09, 0.02, 0.04, -0.15],
+            [0.38, 0, 0, 0, -0.15]
           ],
           { seg: 20 }
         )
@@ -393,7 +394,7 @@
       nose: ball(0, -0.01, -2.4, 0.17, 0.05, 0.13)
     };
     for (const l of LEGS.l) parts.swaps.push([l.th, parts.thigh], [l.sh, parts.shin], [l.so, parts.boot]);
-    for (const a of arms) parts.swaps.push([a.arm, parts.none], [a.hand, parts.none]);
+    for (const a of arms) parts.swaps.push([a.arm, parts.none], [a.fore, parts.none], [a.hand, parts.none]);
     return parts;
   }
 
@@ -536,7 +537,7 @@
     for (const [o, g] of p.swaps) {
       const t = of(o),
         was = t.geometry;
-      t.geometry = g;
+      t.geometry = own && o === strap ? g.clone() : g; // (your strap bends, the other pilots' stay straight)
       C.undo.push(() => (t.geometry = was));
     }
     const hm = of(head);
@@ -595,13 +596,8 @@
     if (C.picture) C.picture.dispose();
   }
 
-  const a0 = new Vec(),
-    a1 = new Vec(),
-    dir = new Vec(),
-    elbow = new Vec(),
-    aim = new Vec(),
-    UP_ = new Vec(0, 1, 0),
-    ARM = 0.6; // m from shoulder to grip with the arm straight
+  const aim = new Vec(),
+    UP_ = new Vec(0, 1, 0);
   function between(m, from, to) {
     aim.subVectors(to, from);
     const L = aim.length();
@@ -644,26 +640,16 @@
     const f = C.cloth.swFlap.value,
       v = C.own ? S.v : 14;
     f.set(locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1), 16 + v * 0.7);
-    // upright (the figure hangs lower then): the pilot looks forward from an upright body, prone: up from a lying one
-    const u = limit((C.own ? hangDrop : C.fig.position.z) / UPRIGHT_DROP, 0, 1); // (your own figure lies elsewhere in the helmet cam)
-    C.head.rotation.x = -1.4 * u;
+    const is = C.own ? PILOT : C.root.userData.pilot.pose; // (render/pilot-pose.js)
+    C.head.rotation.x = 0.93 * (is.lean - Math.PI / 2); // (the pilot looks ahead, whatever the torso does)
     C.shoulders.visible = !(C.own && SW.ownBody.on); // (in your helmet cam they are own-body.js's, and the neck would stand in the view)
     for (const a of C.arms) {
-      // the game's straight arm says where the shoulder and the hand are; the elbow goes out and back
-      const m = a.arm;
-      dir.set(0, 1, 0).applyQuaternion(m.quaternion);
-      const L = m.scale.y;
-      a0.copy(m.position).addScaledVector(dir, -L / 2);
-      a1.copy(m.position).addScaledVector(dir, L / 2);
-      const bend = Math.sqrt(Math.max(0.0004, (ARM * ARM - L * L) / 4));
-      aim.set(a.sd, -0.3, 0.25);
-      aim.addScaledVector(dir, -aim.dot(dir)).normalize();
-      elbow.addVectors(a0, a1).multiplyScalar(0.5).addScaledVector(aim, bend);
-      between(a.up, elbow, a0);
-      between(a.lo, a1, elbow);
-      a.fist.position.copy(a1);
-      a.fist.rotation.y = a.sd * FRAME.gripTurn * (1 - u); // along the bar
-      a.up.visible = a.lo.visible = a.fist.visible = m.visible;
+      const { shoulder, elbow, hand } = a.arm.userData.at; // (glider-model.js poseArm)
+      between(a.up, elbow, shoulder);
+      between(a.lo, hand, elbow);
+      a.fist.position.copy(hand);
+      a.fist.rotation.y = a.sd * FRAME.gripTurn * (1 - is.hands[handOf(a.sd)]); // along the bar
+      a.up.visible = a.lo.visible = a.fist.visible = a.arm.visible;
     }
   }
 

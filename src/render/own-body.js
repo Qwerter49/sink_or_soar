@@ -1,17 +1,19 @@
 /* Your own body in the helmet cam: the shoulders and chest under your eyes, and arms that reach the bar however hard you push out.
-   The helmet cam's eye is not where a real pilot's would be: it hangs well behind the bar, so that the bar and the hands are in view, slides
+   Prone, the helmet cam's eye is not where a real pilot's would be: it hangs well behind the bar, so that the bar and the hands are in view, slides
    back as you push out, and swings a little behind the wing when the nose goes up quickly. So the pilot of the chase cam, whose shoulders
-   hang over the bar, can't be used as it is. This file
+   hang over the bar, can't be used as it is. Upright you look out of the drawn pilot's own head (glider-model.js ownEye), and the body under you is
+   that pilot's, in the pose that the chase cam shows, legs and all. This file, for the prone view
      - holds the eye within reach of the bar (hold): with the arms out straight, the bar pulls the pilot along
      - puts the shoulders under and behind the eye (pose), a little farther forward when the bar is far away, and the game's figure on them,
        without its helmet, legs and strap: on Max the detailed pilot, on Ultra and below the simpler ones
+   and for both
      - lets what is closer than the camera's near plane be drawn on phones (closeUp), so an arm beside the camera is not cut open.
    The arms themselves are drawn by glider-model.js (poseArm), ultra/craft.js and ultra/craft-pilot.js, from the shoulders found here.
    Drawing only: nothing in the flying reads it.
 
    To change: SHOULDER, SLIDE and REACH below (m). A smaller REACH.most holds the view closer to the bar in a hard push-out; much larger, and the
    arms on Max (0.57 m and the hand) have to be stretched more than they can be without showing (craft-pilot.js, `long`).
-   Uses: app/shared.js, util/util.js, render/glider-model.js (glider, body, FIGURE, handAt, handsProne), sim/flight-state.js (S), render/vario.js
+   Uses: app/shared.js, util/util.js, render/glider-model.js (glider, body, FIGURE, PILOT, shoulderJoint, pitchOf, handAt, handsProne), sim/flight-state.js (S), render/vario.js
      (leaned), THREE.
    Used by: render/camera.js (hold, neck), render/glider-model.js (on, set, pose, shoulders), render/ultra/craft.js (on, wear), craft-max.js and
      craft-pilot.js (on, mid, turn).
@@ -24,9 +26,9 @@ SW.ownBody = (() => {
     REACH = { easy: 0.74, most: 0.82 }, // m, the same: from easy on the bar begins to pull the eye along, and beyond most it never gets
     ARCH = 0.2, // rad: a prone pilot who looks ahead lifts the chest
     LEAN = 0.35, // how much of the head's way over to the instrument (render/vario.js) the shoulders go too
-    // The game's figure is 2.4 m long and round as a barrel: made this much smaller here, and flatter from chest to back. The shoulders sit at `along`
-    // (its -z is the head) and this high over its middle line: on the back prone; toward the chest upright, so that it stays out of the view ahead.
-    FIG = { size: 0.77, flat: 0.8, along: -0.95, prone: 0.12, upright: -0.12 };
+    // The game's figure is as round as a barrel: made flatter from chest to back here. Prone, the shoulders sit this high (m) over its middle line,
+    // on the back; upright they sit in its middle, as in the chase cam.
+    FIG = { flat: 0.85, prone: 0.06 };
 
   const NEAR = { computer: 0.05, phone: 0.3 }; // m: the near plane of the helmet cam
 
@@ -50,8 +52,8 @@ SW.ownBody = (() => {
     way = new V3(),
     ahead = new V3();
 
-  // Upright the pilot hangs plumb while the wing pitches, and the body's own -z is up: the head's frame follows from the body's.
-  const findLevel = () => level.copy(body.quaternion).multiply(tip.setFromAxisAngle(AX, -(1 - (S.pose || 0)) * 90 * DEG));
+  // (coming upright the pilot hangs plumb while the wing pitches: the head's frame turns back by as much)
+  const findLevel = () => level.setFromAxisAngle(AX, -pitchOf(glider) * PILOT.up);
   // The place of the shoulder on side sd under an eye, moved forward by slide (m). All in the glider's frame.
   const shoulderOf = (sd, from, slide, out) =>
     out
@@ -67,7 +69,7 @@ SW.ownBody = (() => {
     findLevel();
     const { easy, most } = REACH;
     for (const sd of [-1, 1]) {
-      way.subVectors(handAt(sd, handsProne(), hand), shoulderOf(sd, eye, SLIDE, way));
+      way.subVectors(handAt(sd, handsProne(sd), hand), shoulderOf(sd, eye, SLIDE, way));
       const far = way.length();
       if (far <= easy) continue;
       const held = easy + (most - easy) * (1 - Math.exp(-(far - easy) / (most - easy)));
@@ -88,20 +90,24 @@ SW.ownBody = (() => {
     // how far forward the shoulders have to come so that the arm that reaches farthest is still easily bent
     let slide = 0;
     for (const sd of [-1, 1]) {
-      way.subVectors(handAt(sd, handsProne(), hand), shoulderOf(sd, eye, 0, way));
+      way.subVectors(handAt(sd, handsProne(sd), hand), shoulderOf(sd, eye, 0, way));
       const along = way.dot(ahead),
         aside2 = way.lengthSq() - along * along;
       slide = Math.max(slide, along - Math.sqrt(Math.max(0, BENT * BENT - aside2)));
     }
     slide = Math.min(slide, SLIDE);
-    for (const sd of [-1, 1]) shoulderOf(sd, eye, slide, X.shoulders[sd]);
+    // prone: under the eye. Upright: the drawn pilot's own; in between it goes from one to the other
+    for (const sd of [-1, 1]) shoulderOf(sd, eye, slide, X.shoulders[sd]).lerp(shoulderJoint(body, sd, way), PILOT.up);
     X.mid.addVectors(X.shoulders[-1], X.shoulders[1]).multiplyScalar(0.5);
-    X.turn.copy(body.quaternion).multiply(tip.setFromAxisAngle(AX, ARCH * (S.pose || 0)));
+    X.turn.copy(body.quaternion).multiply(tip.setFromAxisAngle(AX, ARCH * (1 - PILOT.up)));
     // the figure hangs from the body: its place there
     unturn.copy(body.quaternion).conjugate();
-    FIGURE.scale.set(FIG.size, FIG.size * FIG.flat, FIG.size);
+    FIGURE.scale.set(1, lerp(FIG.flat, 1, PILOT.up), 1);
     FIGURE.quaternion.copy(unturn).multiply(X.turn);
-    way.set(0, lerp(FIG.upright, FIG.prone, S.pose || 0), FIG.along).multiply(FIGURE.scale).applyQuaternion(FIGURE.quaternion);
+    way
+      .set(0, lerp(FIG.prone, 0.012, PILOT.up), 0)
+      .multiply(FIGURE.scale)
+      .applyQuaternion(FIGURE.quaternion);
     FIGURE.position.copy(X.mid).sub(body.position).applyQuaternion(unturn).sub(way);
     showJoints();
   }

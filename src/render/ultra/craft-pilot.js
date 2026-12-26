@@ -1,10 +1,8 @@
 /* Max graphics: the pilot. A person of 1.80 m in a racing harness: helmet with a visor, flying suit, gloves with fingers round the bar, a pod
    with a parachute, zip and straps, boots. All modelled by formula (craft-shapes.js) once, the first time Max is on, and shared by every craft.
 
-   The game's own pilot (render/glider-model.js) stays in charge of the pose: this file reads where its body, arms and shoes are and sets the
-   bones of the detailed one to match. Its proportions are its own, though (the game's figure is 2.4 m long), so the two differ in this:
-     - prone, the shoulders hang over the bar and the hang strap meets the harness at the hips, just behind the control frame's top
-     - upright, the pilot stands close behind the uprights with the hands on them at chest height, and the feet are where the game puts its shoes
+   The game's own pilot (render/glider-model.js, posed by pilot-pose.js) stays in charge of the pose: this file reads it and sets the bones of the
+  detailed one to match. Both have the same lengths and the same frame.
    A pilot's own frame P: the middle between the shoulder joints; -z to the head, +z to the feet, +y the back, x to the right.
 
    The suit's folds are real shape: each is a crest from one place to another (pleat, foldsOf), so an elbow has its own and no two are alike.
@@ -1335,10 +1333,8 @@
   /* ---------- Poses ----------
      Everything below is worked out in the glider's own frame (craft: S for the game's own words). */
   const HOLD = {
-    ahead: 0.075, // m: prone, how far behind the shoulders the hands are on the bar
-    up: 0.045, // m: prone, how far above the body's middle the shoulders lie
-    close: -0.3, // m: upright, how far ahead of the hang point the pilot stands
-    reach: 0.7 // upright, how far down the uprights the hands are (0 the top .. 1 the bar)
+    back: [0.15, 0.13], // m: how far behind the middle of the shoulders the strap meets the harness, prone and upright...
+    down: [0.33, 0.1] // ...and how far down the back from them (it slides up as the pilot comes upright: pilot-pose.js STRAP)
   };
   const v = Array.from({ length: 24 }, () => new Vec()),
     m0 = new M4(),
@@ -1412,27 +1408,27 @@
       setBone(B, first + k, n, T.multiplyScalar(long), Z, at, stops[k]);
     }
   }
-  /* Sets the bones of craft C. C: { own, bones, figure (the game's figure), torn (the pilot is off the glider), arms, legs, up (0 prone .. 1 upright),
+  /* Sets the bones of craft C. C: { own, bones, frame (the game's figure in the glider's frame), torn (the pilot is off the glider), arms, legs,
+     is (the pose, render/pilot-pose.js),
      helmet (you look out of this head: the chest and the shoulders are where render/own-body.js says, and head, neck and strap are not drawn), turn (rad,
      the head's), rig (its scale), feet } */
   function pose(C) {
     const B = C.bones,
-      u = C.up,
+      is = C.is,
+      u = 1 - is.lean / (Math.PI / 2), // 0 the torso level .. 1 bolt upright
       sz = C.scale.z,
-      sx = C.scale.x,
-      handZ = -1.05 * sz + FRAME.grip.z,
       P = v[9],
       Q = v[10];
-    // P in the figure's frame: prone and upright, and lower or higher so that the soles meet the ground
-    const py = lerp(HOLD.up, HOLD.close, u),
-      pz = lerp(handZ + HOLD.ahead, C.stand, u);
-    base.copy(C.frame); // the game's figure in the glider's frame
-    figure.copy(base).multiply(m0.makeTranslation(0, py, pz));
-    if (C.helmet) figure.makeRotationFromQuaternion(SW.ownBody.turn).setPosition(SW.ownBody.mid).multiply(m0.makeTranslation(0, -0.012, -0.002));
+    figure.copy(C.frame);
+    if (C.helmet)
+      figure
+        .makeRotationFromQuaternion(SW.ownBody.turn)
+        .setPosition(SW.ownBody.mid)
+        .multiply(m0.makeTranslation(0, -0.012, -0.002));
     put(B, FIG, figure);
 
     // the head: looks ahead, whatever the body does; the neck goes half way with it
-    e0.set(lerp(0.06, -1.5, u), -C.turn * (1 - u), 0, 'YXZ');
+    e0.set(0.06 - 1.56 * u, -C.turn * (1 - u), 0, 'YXZ');
     q0.setFromEuler(e0);
     if (u > 0.01) q0.premultiply(q1.setFromAxisAngle(P.set(0, 0, 1), C.turn * u));
     P.set(0, lerp(0.118, -0.012, u), lerp(-0.232, -0.268, u));
@@ -1451,25 +1447,38 @@
       m1.makeScale(1, thin, 1).setPosition(0, 0, -z);
       return m0.multiply(m1);
     };
-    m1.multiplyMatrices(figure, fold(BODY.hip, 0.62 * u, 1 - 0.25 * u));
+    const out = is.legsOut;
+    m1.multiplyMatrices(figure, fold(BODY.hip, 0.47 * is.boot, 1 - 0.25 * out));
     put(B, POD1, m1);
     base.copy(m1);
-    put(B, POD2, m1.multiplyMatrices(base, fold(0.93, 0.7 * u, 1 - 0.15 * u)));
+    put(B, POD2, m1.multiplyMatrices(base, fold(0.93, 0.53 * is.boot, 1 - 0.15 * out)));
 
-    // the strap: from the keel to the harness
+    /* the strap: from the keel to the harness. The riser and the loop meet in the carabiner; when there is more strap than it takes they make a
+       knee there, out to the back. */
     {
-      const back = P.set(0, lerp(0.15, 0.135, u), lerp(0.33, 0.12, u)).applyMatrix4(figure),
+      const back = P.set(0, lerp(...HOLD.back, is.up), lerp(...HOLD.down, is.up)).applyMatrix4(figure),
         top = Q.set(0, -0.08, -0.55 * sz + 0.1),
-        Y = v[12].subVectors(top, back),
-        L = Math.max(0.5, Y.length()),
-        Xa = v[13].set(1, 0, 0),
-        Z = v[14];
-      Y.multiplyScalar(1 / L);
-      Xa.addScaledVector(Y, -Y.x).normalize();
-      Z.crossVectors(Xa, Y);
-      setBone(B, RISER, Xa, Y, Z, back);
-      const stretch = (L - RISE - HOOK + 0.012) / LOOP_L;
-      setBone(B, LOOP, Xa, v[15].copy(Y).multiplyScalar(stretch), Z, top);
+        d = v[12].subVectors(top, back),
+        far = Math.max(0.5, d.length()),
+        riser = RISE + HOOK,
+        loop = Math.max(far - riser, SW.pilotPose.STRAP.long * is.up - riser, 0.2),
+        x = limit((far * far + riser * riser - loop * loop) / (2 * far), -riser, riser), // along the line where the knee is...
+        h = Math.sqrt(riser * riser - x * x), // ...and how far off it
+        aside = v[13].set(0, 0, 1),
+        knee = v[11],
+        Xa = v[14],
+        Z = v[15];
+      d.multiplyScalar(1 / far);
+      aside.addScaledVector(d, -aside.dot(d)).normalize();
+      knee.copy(back).addScaledVector(d, x).addScaledVector(aside, h);
+      const piece = (k, from, to, at, stretch) => {
+        const Y = d.subVectors(to, from).normalize();
+        Xa.set(1, 0, 0).addScaledVector(Y, -Y.x).normalize();
+        Z.crossVectors(Xa, Y);
+        setBone(B, k, Xa, Y.multiplyScalar(stretch), Z, at);
+      };
+      piece(RISER, back, knee, back, 1);
+      piece(LOOP, knee, top, top, (loop + 0.012) / LOOP_L);
       if (C.torn) B.fill(0, LOOP * 16, RISER * 16 + 16);
     }
 
@@ -1500,21 +1509,17 @@
         out.set(sd * 0.4, 1, 0.2).transformDirection(figure);
       } else {
         // the hand: on the bar prone, on the upright standing. Its frame: x along what it holds (the little finger outward, or down), z back
-        const dn = lerp(HOLD.reach, 1, 1 - u);
-        H.set(sd * lerp(0.75 * dn, 0.42, 1 - u) * sx, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * sz).addScaledVector(FRAME.grip, 1 - u);
-        if (C.helmet) H.copy(A.hand);
+        const u = is.hands[handOf(sd)]; // (of this hand: 0 on the bar .. 1 on the upright)
+        H.copy(A.hand);
         const g = FRAME.gripTurn,
-          tube = v[23].set(sd * 0.75 * sx, -1.78, -0.5 * sz).normalize();
+          tube = v[23].set(sd * 0.75 * C.scale.x, -1.78, -0.5 * sz).normalize();
         Xh.set(Math.cos(g), 0, -Math.sin(g) * sd)
           .lerp(tube.multiplyScalar(sd), u * u * (3 - 2 * u))
           .normalize();
         Zh.set(0, 0, 1).addScaledVector(Xh, -Zh.dot(Xh)).normalize();
         Yh.crossVectors(Zh, Xh).normalize();
-        out.set(sd, lerp(0.1, -0.75, u), lerp(0.75, 0.15, u));
-        if (C.helmet) {
-          out.set(sd * 0.9, -0.75, 0.1);
-          S_.copy(A.shoulder);
-        }
+        elbowWay(sd, u, C.helmet, out);
+        if (C.helmet) S_.copy(A.shoulder);
       }
       // the wrist; an arm that is too short grows a little, then the shoulder is drawn along
       W.copy(H)
@@ -1550,18 +1555,26 @@
         B.fill(0, at * 16, at * 16 + 80);
         continue;
       }
-      const hip = P.set(L.sd * BODY.hipHalf, -0.005, BODY.hip).applyMatrix4(figure),
-        ankle = Q.copy(L.ankle).applyMatrix4(C.frame),
-        out = v[18].set(L.sd * 0.12, -1, 0.1).transformDirection(C.frame);
-      // too far away for the leg: it hangs straight
-      const d = v[19].subVectors(ankle, hip),
-        far = d.length(),
-        most = (BODY.thigh + BODY.shin) * 0.998;
-      if (far > most) ankle.addScaledVector(d, (most - far) / far);
-      bendLimb(B, at, hip, ankle, BODY.thigh, BODY.shin, out, KNEE);
-      // the foot: level on the ground, else hanging with the shin
-      const Yf = v[20].set(0, 0, -1).transformDirection(C.frame).lerp(v[2].clone().negate(), L.loose).normalize(),
-        Zf = v[21].set(L.sd * -0.12, 1, 0).transformDirection(C.frame);
+      const leg = is.legs[legOf(L.sd)],
+        low = leg.phi - leg.kap,
+        across = L.sd * 0.12,
+        // a step of f m ahead and y m up, to the side by x
+        go = (o, x, f, y) => stepInFigure(o.set(x, 0, 0), is.lean, f, y),
+        hip = P.set(L.sd * BODY.hipHalf, -0.005, BODY.hip),
+        ankle = go(
+          Q,
+          L.sd * 0.02,
+          BODY.thigh * Math.sin(leg.phi) + BODY.shin * Math.sin(low),
+          -BODY.thigh * Math.cos(leg.phi) - BODY.shin * Math.cos(low)
+        )
+          .add(hip)
+          .applyMatrix4(C.frame);
+      hip.applyMatrix4(C.frame);
+      bendLimb(B, at, hip, ankle, BODY.thigh, BODY.shin, go(v[18], across, 1, 0.1).transformDirection(C.frame), KNEE);
+      const s = Math.sin(leg.toe),
+        c = Math.cos(leg.toe),
+        Yf = go(v[20], 0, s, c).transformDirection(C.frame),
+        Zf = go(v[21], -across, -c, s).transformDirection(C.frame);
       Zf.addScaledVector(Yf, -Zf.dot(Yf)).normalize();
       setBone(B, at + 4, v[22].crossVectors(Yf, Zf), Yf, Zf, ankle);
     }

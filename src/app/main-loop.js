@@ -106,7 +106,7 @@ function frame(t) {
   }
   SW.computer.step(); // what the instrument on the bar knows (src/sim/flight-computer.js)
   const prone = !(state === 'menu' || state === 'ready' || state === 'launch' || landed || S.upright);
-  S.pose = lerp(S.pose, prone ? 1 : 0, Math.min(1, dt * 3));
+  changePose(prone, dt); // (src/render/glider-model.js)
   glider.position.copy(S.pos);
   // At 5x / 10x the turbulence of 5-10 sim steps lands in one frame: show the wing smoothed (visual only).
   if (simSpeed > 1) visFastS = simSpeed;
@@ -138,13 +138,17 @@ function frame(t) {
     );
     glider.quaternion.multiply(_flQ.setFromEuler(_flE));
   }
-  body.rotation.set((1 - S.pose) * 90 * DEG, 0, 0); // (all three: a crash swings the pilot about other axes too, src/render/crash-fx.js)
-  body.position.set(input.roll * 0.35 * S.pose, -1.55, -input.pitch * 0.35 * S.pose);
-  launchHangPose(); // standing, running and just off launch the pilot hangs plumb (src/sim/launch.js)
-  updateFlarePose(dt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
+  const thrown = updateFlarePose(dt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
   touchdownEase(dt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
-  if (state === 'replay') hlReplayPose(dt);
-  else hlRecord(dt, reps); // the freestyle highlight reel: play it back, or record (src/modes/highlights.js)
+  // Your body: standing, running, hanging, prone (src/render/pilot-pose.js, glider-model.js). In the freestyle highlight reel (src/modes/highlights.js) it is
+  // where it was recorded.
+  if (state === 'replay') {
+    hlReplayPose(dt);
+    poseOwnPilot(dt * hlRateNow(), 0, true);
+  } else {
+    poseOwnPilot(dt, thrown);
+    hlRecord(dt, reps);
+  }
   CRASH.step(hlCrashDt(dt)); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
   updateGroundShadow(); // the glider's shadow on the ground: a height cue for the flare (src/render/ground-shadow.js)
   const rivalsOn = xcMode() && !['menu', 'loading', 'analysis'].includes(state); // (the analysis draws its own markers)

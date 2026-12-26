@@ -29,13 +29,10 @@ H.run(`store.set('mode','free'); mode='free'; camMode='helmet';
       input.pitch = lerp(input.pitch, pitch, dt * 8);
       input.roll = lerp(input.roll, roll, dt * 8);
       if (state === 'flying') step(dt);
-      S.pose = lerp(S.pose, S.upright ? 0 : 1, Math.min(1, dt * 3));
+      changePose(!S.upright, dt);
       glider.position.copy(S.pos);
       glider.quaternion.copy(S.q);
-      body.rotation.set((1 - S.pose) * 90 * DEG, 0, 0);
-      body.position.set(input.roll * 0.35 * S.pose, -1.55, -input.pitch * 0.35 * S.pose);
-      launchHangPose();
-      updateFlarePose(dt);
+      poseOwnPilot(dt, updateFlarePose(dt));
       camLook.mouse = true;
       camLook.yaw = yaw;
       camLook.pit = pit;
@@ -45,18 +42,20 @@ H.run(`store.set('mode','free'); mode='free'; camMode='helmet';
       measureArms();
     }
   };
-  // The arms as they are drawn, in the glider's frame: each a tube 1 m long, placed, turned and stretched.
+  // The arms as they are drawn, in the glider's frame: from the shoulder over the elbow to the hand (glider-model.js poseArm).
   var measureArms = () => {
     const eye = camera.position.clone().sub(glider.position).applyQuaternion(glider.quaternion.clone().conjugate()),
       p = new V3();
     for (const a of arms) {
-      a.arm.updateMatrix();
-      const shoulder = new V3(0, -0.5, 0).applyMatrix4(a.arm.matrix),
-        hand = new V3(0, 0.5, 0).applyMatrix4(a.arm.matrix);
+      const { shoulder, elbow, hand } = a.arm.userData.at;
       worst.reach = Math.max(worst.reach, shoulder.distanceTo(hand));
       worst.drop = Math.max(worst.drop, eye.distanceTo(shoulder));
-      worst.clear = Math.min(worst.clear, new THREE.Line3(shoulder, hand).closestPointToPoint(eye, true, p).distanceTo(eye));
-      worst.hands = Math.max(worst.hands, hand.distanceTo(handAt(a.sd, handsProne(), p)));
+      for (const [from, to] of [
+        [shoulder, elbow],
+        [elbow, hand]
+      ])
+        worst.clear = Math.min(worst.clear, new THREE.Line3(from, to).closestPointToPoint(eye, true, p).distanceTo(eye));
+      worst.hands = Math.max(worst.hands, hand.distanceTo(handAt(a.sd, handsProne(a.sd), p)));
     }
   };`);
 

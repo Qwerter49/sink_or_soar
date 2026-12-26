@@ -402,6 +402,10 @@ function hlRate(R) {
   for (const s of c.slow) k = Math.max(k, 1 - U.smooth(0.25, 1.1, Math.abs(R.tf - s)));
   return 1 - 0.55 * k;
 }
+// How fast the reel runs right now (1: as it was flown).
+const hlRateNow = () => (HL.reel ? HL.reel.rate || 1 : 1);
+// Is the glider still in the air at this moment of the reel? (for the pilot's legs: glider-model.js poseOwnPilot)
+const hlFlying = () => HL.endT == null || !HL.reel || HL.reel.tf < HL.endT;
 // Main loop, in place of the flight pose (after updateFlarePose, before CRASH.step): move the reel on and pose the glider from it.
 function hlReplayPose(dt) {
   const R = HL.reel;
