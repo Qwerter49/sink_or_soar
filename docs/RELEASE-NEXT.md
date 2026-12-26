@@ -4,7 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
-Build 501, waiting on the owner's flight and word:
+Build 508, waiting on the owner's flight and word:
+
+- The hands grip the base tube with the palm, the thumb pocket at the thumb rest, and push, cup and roll with the input (docs/PILOT-POSE.md, "The bar and the hands on it").
+
+To try before it ships: the hands in the helmet cam looking down and from outside, while pushing out, pulling in and rolling, gently and hard, with a controller and with a finger; upright on the ramp, the run and in the flare.
+
+Build 501, waiting on the same:
 
 - The chase cam keeps the glider and the pilot in the middle of the picture; looking up goes under the glider (CHANGELOG.md).
 

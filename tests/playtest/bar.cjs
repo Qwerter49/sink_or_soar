@@ -1,5 +1,5 @@
 /* Pictures of the base tube and the hands on it (src/render/base-tube.js), on any graphics level: the bar by itself from above, from the front and from the
-   side, the hands on it from outside, the prone helmet cam looking down at it with the bar at trim, pulled in and pushed out, another pilot's bar, and a
+   side, the hands on it from outside, at rest and at work, the prone helmet cam looking down at it with the bar at trim, pulled in and pushed out, another pilot's bar, and a
    snapped one.
    Run: xvfb-run -a node bar.cjs <game folder> <picture folder> [level] [glider] [only]
      level    max, ultra, high (if you name none), low or phone
@@ -68,6 +68,27 @@ shot('hand-right-behind', { at: barAt(0.3, 0.42, -0.3, 0), look: barAt(0.52, 0.0
 shot('hand-thumb', { at: barAt(0.33, 0.34, -0.2), look: barAt(0.48, 0.01), fov: 34 });
 shot('hand-left-top', { at: barAt(-0.5, 0.6, -0.05), look: barAt(-0.5), fov: 40 });
 shot('side', { at: [2.6, -1.2, 0.8], look: [0, -1.4, 0.7], fov: 40 });
+
+// The hands at work (src/render/hands.js): resting, pushing the bar out, pulling it in, rolling to the right; the right hand from the middle of the bar and from
+// ahead of it, and both from the front
+for (const [what, ...how] of [
+  ['rest', 0],
+  ['push', -1],
+  ['cup', 1],
+  ['roll', 0, 1]
+]) {
+  if (!['', '-inside', '-ahead', '-both'].some(k => wanted(`grip-${what}${k}`))) continue;
+  hold();
+  P.tick(3);
+  hold(...how);
+  P.tick(1.2);
+  // (from half a metre away: what is closer than the near plane is not drawn)
+  shot(`grip-${what}-inside`, { at: barAt(-0.12, 0.13, -0.2), look: barAt(0.5, 0.02, -0.015), fov: 20 });
+  shot(`grip-${what}-ahead`, { at: barAt(0.42, 0.14, 0.6), look: barAt(0.51, 0.02), fov: 20 });
+  shot(`grip-${what}-both`, { at: barAt(0, 0.35, 0.75), look: barAt(0, 0, -0.05), fov: 60 });
+}
+hold();
+P.tick(3);
 
 // Through the helmet cam
 P.run("camMode = 'helmet'; setPilotSelfVisible(false)");

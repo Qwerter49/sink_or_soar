@@ -1,6 +1,6 @@
 /* The 3D glider and pilot model (sail texture, frame, harness), colour schemes.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, util/util.js, world/engine-world.js, render/gfx.js, render/pilot-pose.js, render/own-body.js (once it runs), modes/rivals.js, modes/xc.js,
+   Uses: app/shared.js, util/util.js, world/engine-world.js, render/gfx.js, render/pilot-pose.js, render/hands.js, render/own-body.js (once it runs), modes/rivals.js, modes/xc.js,
      THREE (three.js r128, loaded from index.html).
    Used by: 17 other files (most of the game).
 */
@@ -79,8 +79,20 @@ let sailGeo = null,
   sailBase = null,
   sailMesh = null,
   sailLocked = false; // sailLocked: a crash owns the sail shape (src/render/crash-fx.js)
-const arms = []; // your arms: { arm (the upper arm), fore, hand, sd (-1 left, 1 right) }
-const armPlaces = () => ({ shoulder: new V3(), elbow: new V3(), hand: new V3(), way: new V3() }); // where an arm's joints are, and which way the elbow points, in the glider's frame (poseArm)
+const arms = []; // your arms: { arm (the upper arm), fore, hand, sd (-1 left, 1 right), glove (its fingers: hands.js, given by own-body.js) }
+/* Of an arm, in the glider's frame (poseArm): where its joints are (hand: the place on the bar that it holds), which way the elbow points, and which way the
+   hand lies (x, y, z: handWay, turned by what it does; hands.js lay sets these, roll and wrist). */
+const armPlaces = () => ({
+  shoulder: new V3(),
+  elbow: new V3(),
+  hand: new V3(),
+  way: new V3(),
+  wrist: new V3(),
+  x: new V3(),
+  y: new V3(),
+  z: new V3(),
+  roll: 0
+});
 let strap = null;
 /* The pilot: a figure of 1.80 m. How it stands, runs, hangs and lies is worked out in render/pilot-pose.js; this file builds it and puts it there.
    body is the frame the crash and the highlights move; FIGURE sits in it, always at the same place (figurePlace), and turns with it. FIGURE's own
@@ -246,7 +258,7 @@ function showArms(v) {
       arm = limb(0.064, 0.05),
       fore = limb(0.051, 0.04);
     arm.castShadow = fore.castShadow = true;
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), suit);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), suit); // (the other pilots'; own-body.js gives you hands with fingers)
     glider.add(arm, fore, hand);
     arm.userData.at = armPlaces();
     arms.push({ arm, fore, hand, sd });
@@ -401,7 +413,7 @@ function handAt(sd, pz, out, grip = PILOT.grip) {
 }
 /* How the hand on side sd lies on what it holds, as three unit vectors in the glider's frame. x: along it, from the right, with the little finger outward on the
    bar and down on the upright (on the left the other way round); y: up off it; z: back toward the pilot. up: 0 on the base tube, square to it where it is
-   bent .. 1 on the upright. For the finer hands of Ultra and Max. */
+   bent .. 1 on the upright. (hands.js lay then turns it by what the hand does.) */
 function handWay(sd, up, x, y, z) {
   const g = FRAME.gripTurn;
   _ad
@@ -465,7 +477,8 @@ function elbowWay(sd, up, line, ahead, b, lean, out) {
 /* A limit of the shoulder: turns the elbow's way w (of length 1, square to line, the line from the shoulder to the hand) round that line until no more than
    `most` of it points along axis (of length 1). Changes axis. */
 const _axis = new V3(),
-  _round = new V3();
+  _round = new V3(),
+  _lies = new THREE.Matrix4();
 function limitElbow(w, line, axis, most) {
   if (w.dot(axis) <= most) return;
   // w goes round a circle: farthest along the axis at `axis`, a quarter turn on at _round
@@ -478,13 +491,15 @@ function limitElbow(w, line, axis, most) {
     s = Math.sqrt(1 - c * c) * (w.dot(_round) < 0 ? -1 : 1);
   w.copy(axis).multiplyScalar(c).addScaledVector(_round, s);
 }
-/* Draw one arm (a: { arm, fore, hand, sd }) of pose P, from the shoulder of the figure in the body b, over the elbow, to the hand on the control
+/* Draw one arm (a: { arm, fore, hand, sd, glove }) of pose P, from the shoulder of the figure in the body b, over the elbow, to the hand on the control
    frame (handAt). The bones keep their length and the elbow bends as it has to. Close to a straight arm the shoulder joint comes along (pilot-pose.js
    HANDS.give). Bodies are placed so that this is enough; only where one is not (a crash, a replay between two recorded moments) the arm is drawn longer.
-   The joints are kept in arm.userData.at, for the finer arms of Ultra and Max (ultra/craft.js, craft-max.js). */
+   Your own hands (those with a glove) work the bar: hands.js. The joints are kept in arm.userData.at, for the finer arms of Ultra and Max (ultra/craft.js,
+   craft-max.js). */
 function poseArm(a, b, P) {
   const { upper, fore, palm } = SW.pilotPose.BODY,
-    { shoulder, elbow, hand, way } = a.arm.userData.at,
+    at = a.arm.userData.at,
+    { shoulder, elbow, hand, way } = at,
     up = P.hands[handOf(a.sd)],
     lower = fore + palm,
     whole = (upper + lower) * 0.998;
@@ -513,8 +528,13 @@ function poseArm(a, b, P) {
   }
   elbow.copy(shoulder).addScaledVector(_ad, along).addScaledVector(way, aside);
   limbTo(a.arm, shoulder, elbow, 1);
-  limbTo(a.fore, elbow, hand, 1);
+  SW.hands.lay(a.sd, up, !!a.glove, at);
+  limbTo(a.fore, elbow, a.glove ? at.wrist : hand, 1);
   a.hand.position.copy(hand);
+  if (!a.glove) return;
+  a.hand.quaternion.setFromRotationMatrix(_lies.makeBasis(at.x, at.y, at.z));
+  a.hand.scale.x = a.sd; // (the left one is the right one in a mirror)
+  if (a.hand.geometry === a.glove.geometry) a.glove.shape(SW.hands.grip(a.sd), at.roll, up); // (Ultra and Max draw their own)
 }
 /* Touchdown, drawn: the flight ends with the hang point about 1.95 m over the ground (src/sim/collision.js), and landing then stands
    the pilot up with it 2.7 m over the ground (src/sim/scoring.js land), a jump of about 0.75 m in one frame. The glider is drawn where it
@@ -588,6 +608,7 @@ function hangOwnPilot(dt) {
   const k = rate => (dt > 0 ? 1 - Math.exp(-dt * rate) : 0);
   OWN.pull += ((input.pitch || 0) - OWN.pull) * k(FOLLOW.pull);
   OWN.shift += ((input.roll || 0) - OWN.shift) * k(FOLLOW.shift);
+  SW.hands.step(dt); // (the hands lead, the body follows)
   if (OWN.hangs.w === 2 || state !== 'flying' || visFastK > 0.005) OWN.hangs.copy(glider.quaternion);
   else slerpKeepYaw(OWN.hangs, glider.quaternion, k(FOLLOW.wing));
   _lag.copy(OWN.hangs).conjugate().multiply(glider.quaternion);

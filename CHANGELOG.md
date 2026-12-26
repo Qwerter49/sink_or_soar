@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 508 (SOS-198): the hands hold the base tube as a pilot's do, and work it. The flying is unchanged.
+  - The bar lies across the palm, with the fingers closed over the front and underneath. The pocket between the thumb and the index finger sits round the thumb rest; before, the thumb lay on it (`src/render/hands.js`).
+  - Pull in and both hands roll forward and cup the bar; push out and the palms roll round behind it and push, the fingers a little open. In a roll the hand on that side cups while the other one pushes. How far depends on how hard the input is, and they move there without a jerk. A wrist that would bend too far takes the hand on round the bar.
+  - Your hands have fingers and move on every graphics level, phones too. Below Ultra they were balls before.
 - DEV Build 507: the highlight reel films the launch from close by: beside the pilot and a little ahead, keeping pace down the ramp, then staying just past the lip as they fly off. Before, it stood 40 m or more out.
 - DEV Build 506 (SOS-196): the button panels of DEV > CAMERA and DEV > VARIO show only in flight. On a phone they lay over the choices in SETTINGS.
 - DEV Build 505 (SOS-196): the vario on the bar has an OFF choice, in SETTINGS > VARIO and in HUD SETTINGS during a flight. The gauge on the HUD and the vario sound keep their own switches.

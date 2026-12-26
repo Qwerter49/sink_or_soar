@@ -3,7 +3,9 @@
    instrument. In every one of them
      - the camera is in the head of the pilot that the chase cam shows, and it moves smoothly
      - the arms keep their lengths, from the shoulders to the hands on the bar, and no shoulder is pulled out farther than a shoulder goes
-     - the hands hold the angled part of the base tube, square to it, between the thumb rest and the wide end
+     - the hands hold the angled part of the base tube, square to it, the pocket between thumb and index finger at the thumb rest
+     - the hands work the bar (hands.js): they cup it when you pull, push it when you push, one of each in a roll, by as much as you do; smoothly, with
+       the fingers round the bar and no wrist bent farther than a wrist goes
      - the pilot hangs from the strap, clear of the bar
      - looking down you never see your own back or harness
      - at trim, pushed out and half pulled in the instrument is in the picture without turning the head, and at speed the control frame hardly shakes
@@ -22,7 +24,7 @@ const check = (glider, move, what, v, lo, hi) => {
 };
 
 H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; camMode = 'helmet'; stillMenu.rest = () => false;
-  var clock = 1000, held = null, eyeWas = null, worst = null, keysInput = readInput;
+  var clock = 1000, held = null, eyeWas = null, gripWas = null, gripWent = 0, worst = null, keysInput = readInput;
   // The bar and the head held where a test wants them: [pull, shift, yaw, pit, look], each -1..1.
   readInput = dt => {
     keysInput(dt);
@@ -74,6 +76,30 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
     }
     return o;
   };
+  // Your hands: how each grips (left, right: -1 pushing .. 1 cupping), how far its fingers and thumb are off the bar at the least and the most (mm; the glove
+  // gives a little), and how far a wrist is bent up or down (deg).
+  var grips = () => {
+    const o = { left: SW.hands.grip(-1), right: SW.hands.grip(1), near: 99, far: -99, wrist: 0 }, b = SW.baseTube, form = SW.hands.now(b.FAR);
+    for (const a of arms) {
+      const { roll, elbow, wrist, hand, x, y, z } = a.arm.userData.at, c = Math.cos(roll), s = Math.sin(roll);
+      form.set(SW.hands.grip(a.sd), roll, 0);
+      for (const list of [...form.fingers, form.thumb])
+        for (const { x: along, y: up, z: back, r } of list.slice(1)) {
+          // round the bar, which is rolled the other way in the hand's own frame: off its outline at that place, along the line from its middle
+          const Y = up * c - back * s, Z = up * s + back * c, t = b.HAND + (along * 0.81) / 0.7, out = [0, 0];
+          let best = 9;
+          for (let d = 0; d < 360; d += 3) {
+            b.section(t, d * DEG, out, b.FAR);
+            best = Math.min(best, Math.hypot(-Z - out[0], Y - out[1]));
+          }
+          o.near = Math.min(o.near, 1000 * (best - r));
+          o.far = Math.max(o.far, 1000 * (best - r));
+        }
+      const knuckles = form.fingers[1][0], palm = form.wrist.clone().sub(knuckles).setX(0).normalize(), fore = elbow.clone().sub(wrist).normalize();
+      o.wrist = Math.max(o.wrist, (Math.hypot(fore.dot(z), fore.dot(y)) * Math.abs(Math.atan2(fore.dot(z), fore.dot(y)) - Math.atan2(palm.z, palm.y))) / DEG);
+    }
+    return o;
+  };
   // The corners of the instrument's glass in a view of 16:9: how far out the farthest one is (1: at the edge of the picture; 9: behind the eyes).
   var glassOut = () => {
     const P = SW.vario.place(), t = Math.tan((camera.fov * DEG) / 2), p = new V3();
@@ -112,8 +138,11 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
       frame((clock += 1000 / 60));
       result.hidden = true;
       if (!watch) continue;
-      const o = see();
-      worst = worst || { bone: 0, off: 0, pulled: 0, elbow: 180, strapLong: 0, strapShort: 9, step: 0 };
+      const o = see(), g = SW.hands.grip(1), went = gripWas === null ? 0 : g - gripWas;
+      worst = worst || { bone: 0, off: 0, pulled: 0, elbow: 180, strapLong: 0, strapShort: 9, step: 0, grip: 0, jerk: 0 };
+      worst.grip = Math.max(worst.grip, Math.abs(went));
+      worst.jerk = Math.max(worst.jerk, Math.abs(went - gripWent));
+      [gripWas, gripWent] = [g, went];
       for (const k of ['bone', 'off', 'pulled', 'step']) worst[k] = Math.max(worst[k], o[k]);
       worst.elbow = Math.min(worst.elbow, o.elbow);
       worst.strapLong = Math.max(worst.strapLong, o.strap);
@@ -146,7 +175,8 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     H.run(`(() => { const T = SW.baseTube, at = t => T.point(t, new V3()).multiply(rig.scale), end = at(1), long = 2 * end.x, wide = t => 1000 * (T.width(t)[0] + T.width(t)[1]),
     way = T.along(T.HAND, new V3()), hand = handAt(1, 1, new V3()), x = new V3(); handWay(1, 0, x, new V3(), new V3());
     return { ahead: (end.z - at(0).z) / long, turn: Math.atan2(way.z, way.x) / DEG, off: hand.distanceTo(at(T.HAND)), square: x.angleTo(way) / DEG, left: Math.abs(at(-0.5).z - at(0.5).z),
-      grip: wide(T.HAND), rest: wide(0.45), end: wide(0.8), room: 1000 * at(0.605).distanceTo(at(0.475)) }; })()`);
+      grip: wide(T.HAND), rest: wide(0.45), end: wide(0.8), room: 1000 * at(0.605).distanceTo(at(0.475)),
+      pocket: 1000 * at(T.HAND).distanceTo(at(T.REST)) + (500 * (SW.hands.now().fingers[0][0].x + SW.hands.now().thumb[1].x)) / 0.81 }; })()`);
   check(glider, 'the bar', 'its middle ahead of the corners, of its length', bar.ahead, 0.09, 0.104);
   check(glider, 'the bar', 'the hands on the angled part, deg', bar.turn, 33, 39);
   check(glider, 'the bar', 'a hand off its line', bar.off, 0, 0.001);
@@ -154,12 +184,13 @@ for (const glider of ['falcon', 'sport', 'rx']) {
   check(glider, 'the bar', 'left and right differ by', bar.left, 0, 0.001);
   check(glider, 'the bar', 'the grip, mm wide', bar.grip, 28, 38);
   check(glider, 'the bar', 'room for a hand on it, mm', bar.room, 85, 130);
+  check(glider, 'the bar', 'the thumb pocket from the thumb rest, mm', Math.abs(bar.pocket), 0, 10);
   // flat with a thumb rest, or on the Falcon a round tube
   check(glider, 'the bar', 'the thumb rest sticks out by, mm', bar.rest - bar.grip, ...(glider === 'falcon' ? [0, 0] : [10, 22]));
   check(glider, 'the bar', 'the end, mm wide', bar.end, ...(glider === 'falcon' ? [28, 30] : [65, 80]));
   for (const [name, [held, frames, from]] of Object.entries(MOVES)) {
     H.run(
-      `held = [0, 0]; tick(${from ? 0 : 200}); held = [${from ? 1 : 0}, 0]; tick(${from ? 200 : 1}); eyeWas = worst = null; held = ${JSON.stringify(held)}; tick(${frames}, true)`
+      `held = [0, 0]; tick(${from ? 0 : 200}); held = [${from ? 1 : 0}, 0]; tick(${from ? 200 : 1}); eyeWas = gripWas = worst = null; gripWent = 0; held = ${JSON.stringify(held)}; tick(${frames}, true)`
     );
     const now = H.run('see(true)'),
       worst = H.run('worst'),
@@ -172,6 +203,19 @@ for (const glider of ['falcon', 'sport', 'rx']) {
     check(glider, name, 'the straightest elbow, deg of bend', worst.elbow, 1, 130);
     check(glider, name, 'the strap, shortest', worst.strapShort, 1.4, 1.58);
     check(glider, name, 'the strap, longest', worst.strapLong, 1.4, 1.58);
+    // the hands at work
+    const g = H.run('grips()'),
+      wants = sd => Math.max(-1, Math.min(1, held[0] + 0.85 * sd * held[1])); // (what the input asks of a hand; keys and sticks give 0.85 to 1 of it)
+    for (const [side, sd] of [
+      ['left', -1],
+      ['right', 1]
+    ])
+      check(glider, name, `the ${side} hand, -1 pushing .. 1 cupping`, g[side], wants(sd) - 0.28, wants(sd) + 0.28);
+    check(glider, name, 'fingers in the bar, mm', -g.near, -9, 4);
+    check(glider, name, 'fingers off the bar, mm', g.far, -1, 22);
+    check(glider, name, 'a wrist bent, deg', g.wrist, 0, 55);
+    check(glider, name, 'a grip changes in one picture', worst.grip, 0, 0.09);
+    check(glider, name, 'a grip jerks by', worst.jerk, 0, 0.02);
     check(glider, name, 'the body from the middle of the bar', now.clear, 0.03, 9);
     if (name.startsWith('looking down')) check(glider, name, 'corners of your own trunk in view', now.inView, 0, 0);
     // where the owner wants the eyes (docs/DESIGN-NOTES.md: 0.2 m behind the bar at trim, 0.43 m past it pulled in)

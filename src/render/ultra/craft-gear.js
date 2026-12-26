@@ -23,7 +23,7 @@
   const X = SW.ultra,
     E = SW.engine,
     lin = SW.util.lin,
-    BONES = 32;
+    BONES = 44; // (craft-pilot.js uses 43)
   const SCREEN_LIGHT = 1.25; // how bright white is on the instrument's screen (sunlight is 3.5)
   const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15], far: 7, none: 80, skip: [2, 3] }, // m: the box round the frame and the pilot, and its middle; it is drawn every 2nd frame, from far m on every 3rd, from none m on no more
     ENV = { w: 512, h: 256, every: 1.5 };

@@ -52,7 +52,21 @@ Every glider's base tube has the bend of a real speed bar (`src/render/base-tube
 - **Falcon:** a round tube, 29 mm thick, wrapped where the hands are. Its bends are softer, as a bent tube's are.
 - **Sport 3 and Litespeed RX:** a moulded wing section of carbon, about 24 mm high, round in front and thin at the back. It is 73 mm wide at the ends, 68 mm in the middle and 34 mm at the grip. At the inner end of the grip a lip sticks out at the back: the thumb rest.
 
-Seen from the front all of them are level. A hand just fits between the thumb rest and the wide end (`HAND`). It lies square to the angled part (`handWay` in glider-model.js), and on a flat bar the thumb lies along the back edge with its tip on the rest (`handForm` in ultra/craft-pilot.js, for Ultra and Max; High and phones draw a simpler hand).
+Seen from the front all of them are level. The hands lie square to the angled part (`handWay` in glider-model.js), close to its inner end (`HAND`).
+
+How a hand holds the bar (`src/render/hands.js`): the bar lies across the palm, the fingers go over the front and round underneath, the thumb goes round behind. The thumb does not lie on the thumb rest: the pocket between the thumb and the index finger sits round it and slides about it. Your own hands have fingers on every graphics level; the other pilots' hands are a fist below Ultra.
+
+Your hands work the bar as you fly. Each has a grip from -1 to 1, by how hard the input is:
+
+| Input | What the hands do |
+| --- | --- |
+| Push out | The palms roll 21 degrees round behind the bar and push it with their upper part; the fingers let go a little |
+| Pull in | The hands roll 17 degrees forward over the bar and cup it, fingers and thumbs closed |
+| Roll | The hand on that side cups, the other one pushes, 85% as far |
+
+- A grip follows the input like a weight on a soft spring that doesn't swing past (`step`): most of the way in about a quarter of a second, without a jerk. The hands lead, the body follows.
+- When the forearm comes from so far ahead or behind that the wrist would bend more than 34 degrees back or 20 forward, the hand rolls on round the bar with it (`WRIST`). So with the bar pulled in all the way it hangs in the fingers.
+- What to change: `FEEL` (how much, how quickly), `GRIP` (the three grips). Checked by `npm run own-body`, and in pictures by `tests/playtest/bar.cjs` (`grip-...`).
 
 The line is `BEND`, the outline of the flat bars `WING`. High, Low and phones draw the bar 6 mm thicker all round (`FAR`), so that it still shows from the chase cam. Pictures: `tests/playtest/bar.cjs`.
 

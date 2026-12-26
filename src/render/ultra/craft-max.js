@@ -56,7 +56,7 @@
           frame: new M4(),
           turn: 0,
           is: C.own ? PILOT : C.root.userData.pilot.pose, // how the pilot lies or stands (render/pilot-pose.js)
-          arms: C.arms.map(a => ({ sd: a.sd, node: a.arm, shoulder: new Vec(), hand: new Vec(), way: new Vec() })),
+          arms: C.arms.map(a => ({ sd: a.sd, node: a.arm })), // (glider-model.js poseArm: node.userData.at)
           legs: LEGS.l.map(l => ({ sd: l.sd, shown: false }))
         }
       });
@@ -124,9 +124,7 @@
     if (L.key === key && (!C.own || L.meshes.sail)) return;
     L.key = key;
     L.frame = frame;
-    const B = X.bars[key],
-      flat = !!B.carbon,
-      P = X.pilot.build(flat, ...B.hand),
+    const P = X.pilot.build(),
       F = X.frameWork.build(key),
       M = L.meshes,
       sphere = (g, r, y) => (g.boundingSphere = new THREE.Sphere(new Vec(0, y, 0), r));
@@ -177,13 +175,7 @@
     const bank = -Math.asin(limit(root.matrixWorld.elements[1], -1, 1));
     P.turn += (limit(bank * LOOK.share, -LOOK.most, LOOK.most) - P.turn) * Math.min(1, dt * LOOK.ease);
     let held = false;
-    for (const A of P.arms) {
-      held = held || A.node.visible;
-      const at = A.node.userData.at; // (glider-model.js poseArm)
-      A.shoulder.copy(at.shoulder);
-      A.hand.copy(at.hand);
-      A.way.copy(at.way);
-    }
+    for (const A of P.arms) held = held || A.node.visible;
     for (const l of P.legs) l.shown = L.legs.visible;
     X.pilot.pose(P);
     M.body.visible = L.body.visible;

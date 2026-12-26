@@ -1,11 +1,11 @@
 /* Your own body in the helmet cam. You look out of the drawn pilot's own eyes (render/glider-model.js ownEye), and what you see of yourself is that same pilot:
    the arms on the bar, and when you look back over a shoulder the harness and the strap. Nothing is posed for this view alone. This file only
      - says when you are inside that head, so that the head itself and what is right behind it are not drawn (on, set)
-     - gives the plain pilot round shoulders for its arms to end in (pose); Ultra and Max have better ones
+     - gives your plain pilot round shoulders for its arms to end in (pose), and hands with fingers (hands.js); Ultra and Max have better ones
      - lets what is closer than the camera's near plane be drawn on phones (closeUp), so that an arm beside the camera is not cut open.
    Drawing only: nothing in the flying reads it.
    To change: NEAR and JOINT.
-   Uses: app/shared.js, render/glider-model.js (glider, arms, FRAME, the materials), THREE.
+   Uses: app/shared.js, render/glider-model.js (glider, arms, FRAME, the materials), hands.js, base-tube.js (FAR), THREE.
    Used by: render/glider-model.js (set, pose), render/camera.js (NEAR), render/ultra/craft-max.js and craft.js (on).
 */
 'use strict';
@@ -28,6 +28,11 @@ SW.ownBody = (() => {
       glider.add(ball);
       return ball;
     });
+  // Hands with fingers, closed round the thicker bar that these levels draw; glider-model.js poseArm shapes them. (The other pilots keep a fist: they are far off.)
+  for (const a of arms) {
+    a.glove = SW.hands.glove(6, 1, SW.baseTube.FAR);
+    a.hand.geometry = a.glove.geometry;
+  }
   // Each frame, after the arms.
   function pose() {
     arms.forEach((a, i) => {

@@ -364,13 +364,13 @@
     // a round bar is wrapped where the hands hold it, with a ring at each end
     if (B.grip) {
       const [g0, g1] = B.grip,
-        wrap = B.hand[0] - T_.bar.round; // m: how thick
+        wrap = T_.bar.hand[0] - T_.bar.round; // m: how thick
       for (const sd of [-1, 1]) {
         kit.sweep(
           (v, out) => point(sd * lerp(g0, g1, v), out),
           up(0, 1, 0),
           (u, v, xy) => T_.section(g0, u * TAU, xy, wrap - 0.0022 * Math.pow(Math.abs(2 * v - 1), 40)),
-          { steps: 22, seg: 24, caps: true, slot: slot.grip, round: TAU * B.hand[0], long: (g1 - g0) * 0.85, ...base }
+          { steps: 22, seg: 24, caps: true, slot: slot.grip, round: TAU * T_.bar.hand[0], long: (g1 - g0) * 0.85, ...base }
         );
         for (const t of [g0, g1])
           kit.sweep(

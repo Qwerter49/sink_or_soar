@@ -1,7 +1,8 @@
 /* The base tube: the bar the pilot holds, from corner to corner of the control frame. All of them have the bend of a real speed bar. Seen from
    above, on each side, from the corner to the middle:
      the end      straight and wide; the instrument and the VG cleat sit here
-     the grip     slim, running forward and inward at about 36 degrees: here the hands hold it, their thumbs on the thumb rest at its inner end
+     the grip     slim, running forward and inward at about 36 degrees: here the hands hold it, the pocket between thumb and index finger at the
+                  thumb rest at its inner end (hands.js)
      the shoulder slim, forward at about 16 degrees
      the middle   straight, wide again, about 14 cm ahead of the corners
    On the Falcon it is a round tube bent to that line. On the Sport 3 and the Litespeed RX it is a moulded wing section: round in front, thin at
@@ -30,7 +31,7 @@ SW.baseTube = (() => {
   const SOFT = 1.8; // a tube of metal can't be bent as sharply as carbon is moulded: its bends are this much longer
 
   /* The outline of the wing section: [t, m ahead of the line, m behind it]. In between it changes softly. The step at 0.45 is the thumb rest: a lip at the back
-     of the bar. A hand (9 cm) just fits between it and the wide end. */
+     of the bar. A hand (9 cm) fits between it and the wide end. */
   const WING = [
     [0, 0.0205, 0.0475], // the middle, 68 mm wide
     [0.235, 0.0205, 0.0475],
@@ -46,15 +47,17 @@ SW.baseTube = (() => {
   const HIGH = 0.0122; // m: half the wing section's height
   const FAR = 0.006; // m: High, Low and phones draw a bar this much thicker all round than it is, so that it still shows from the chase cam
 
-  // round: a tube, half its thickness (m). carbon: a wing section of woven carbon.
+  /* round: a tube, half its thickness (m). carbon: a wing section of woven carbon. hand: half the depth and half the height (m) of what the hands close round,
+     with the wrap of the Falcon's tube. */
   const BARS = {
-    falcon: { round: 0.0145 },
-    sport: { carbon: true },
-    rx: { carbon: true }
+    falcon: { round: 0.0145, hand: [0.0175, 0.0175] },
+    sport: { carbon: true, hand: [0.0168, 0.0122] },
+    rx: { carbon: true, hand: [0.0168, 0.0122] }
   };
-  const HAND = 0.545; // t of the middle of the pilot's hands: half way along the grip
+  const REST = 0.45, // t of the thumb rest (WING)
+    HAND = 0.515; // t of the middle of the pilot's hands: the pocket beside the index finger, 5 cm farther in, then lies round the thumb rest
 
-  const X = { key: '', bar: BARS.falcon, geo: null, HAND, FAR, point, along, section, width, thick, rows, sweep, set, piece };
+  const X = { key: '', bar: BARS.falcon, geo: null, HAND, REST, FAR, point, along, section, width, thick, rows, sweep, set, piece };
   const made = {}; // glider -> its plain bar
 
   /* ---------- The line ---------- */
