@@ -670,26 +670,36 @@
     grid-area: 1 / 2 / span 2;
     align-self: center;
   }
-  /* GRAPHICS SETTINGS: the level beside the title, the settings in two columns under them. */
+  /* GRAPHICS SETTINGS: three columns, the last one for BACK. The level under the title, then the settings in two columns, and at the bottom the
+     effects with the note beside them, so that all of it fits on most phones. */
+  #gfxSet .card {
+    grid-template-columns: 1fr 1fr auto;
+  }
   #gfxSet h2 {
     display: none; /* (the red label says it) */
   }
-  #gfxSet .card > .row:last-child {
-    grid-area: 1 / 2 / span 2;
-    align-self: center;
-  }
-  #gfxSet .card > div:not(:last-child):not(#gfxNotes) {
-    grid-column: 1 / -1;
+  #gfxSet .eyebrow {
+    grid-area: 1 / 1 / auto / span 2;
   }
   #gfxSet .card > .gfxNow:first-of-type {
-    grid-area: 2 / 1;
+    grid-area: 2 / 1 / auto / span 2;
+  }
+  #gfxSet .card > .row:last-child {
+    grid-area: 1 / 3 / span 2;
+    align-self: center;
   }
   #gfxSet .gfxRows {
+    grid-area: 3 / 1 / auto / -1;
     grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
     gap: 6px 10px;
   }
-  #gfxNotes {
-    grid-column: 1 / -1;
+  #gfxSet .gfxEffects {
+    grid-area: 4 / 1;
+    grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  }
+  #gfxSet #gfxNotes {
+    grid-area: 4 / 2 / auto / -1;
+    flex-wrap: nowrap;
   }
   #hudOpts {
     grid-area: 3 / 1 / auto / -1;

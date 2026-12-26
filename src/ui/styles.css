@@ -728,6 +728,7 @@ body:has(#gfxSet:not([hidden])) :is(#hud, #count) {
   gap: 6px 14px;
 }
 .gfxNow .opt {
+  flex: none;
   min-height: 34px;
   justify-content: center;
 }

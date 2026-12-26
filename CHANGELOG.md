@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 517 (SOS-200): on a phone held sideways, GRAPHICS SETTINGS needs one line less, so it fits on most phones without scrolling.
 - DEV Build 516 (SOS-200): GRAPHICS SETTINGS hides the instruments while it is open in a flight, so only the world is behind it, and on the narrowest phones each setting's choices stay on one line.
 - DEV Build 515 (SOS-200): the graphics can be set one by one, in SETTINGS > GRAPHICS SETTINGS and under GRAPHICS in the pause menu. Left alone, the game looks and flies as before (docs/PERFORMANCE.md).
   - The graphics level fills these in, and each can be changed by itself: resolution, shadows, tree distance, ambient occlusion, glow, sunbeams, anti-aliasing and dark corners (with the film grain). The page says which ones are yours, and BACK TO (the level) puts them back. Picking a level does too.
