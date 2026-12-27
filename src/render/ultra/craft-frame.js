@@ -1,5 +1,5 @@
 /* Max graphics: the glider's frame, seen from arm's length: uprights with a streamlined section, the base tube with its grips, machined corner
-   fittings with bolts, pins and cable ends, the keel, the nose, the kingpost of the Falcon and the Sport 3, and the flight instrument with a
+   fittings with bolts, pins and cable ends, the keel, the nose, the crossbar and battens of a single surface wing, the kingpost of the Falcon and the Sport 3, and the flight instrument with a
    screen that works. One geometry for each glider, built when it is first flown on Max (craft-shapes.js), and one draw call; the wires are
    another.
 
@@ -23,12 +23,13 @@
   const X = SW.ultra,
     { Kit, stand } = X.shapes,
     G = X.gear,
+    AF = SW.airframe,
     { slot } = G,
     { lerp, smooth } = SW.util,
     Vec = THREE.Vector3,
     M4 = THREE.Matrix4,
     TAU = Math.PI * 2;
-  const BONES = { still: 0, left: 1, right: 2, base: 3, king: 4 };
+  const BONES = { still: 0, left: 1, right: 2, base: 3, king: 4, spar: 5 }; // (spar: the crossbar and battens of a single surface wing)
   // half: half the upright's thickness; front, back: how far it reaches ahead of and behind its middle line (m)
   const TUBES = {
     falcon: { half: 0.0145, front: 0.0145, back: 0.0145, slot: 'alloy' },
@@ -386,8 +387,12 @@
       back = new Vec(0, KEEL_Y - 0.02, 0.9 * Sc.z);
     for (const sd of [-1, 1]) {
       const C = real(sd < 0 ? FRAME.BL : FRAME.BR),
-        wing = X.sail ? X.sail.skin(-1, sd * 0.55, 0.2, new Vec()).multiply(Sc) : new Vec(sd * 0.55 * half, -0.1, -0.85 * Sc.z);
-      wing.y -= 0.02;
+        wing = AF.single(key)
+          ? AF.cross(sd * 0.985, new Vec()).multiply(Sc) // (to the crossbar's end)
+          : X.sail
+            ? X.sail.skin(-1, sd * 0.55, 0.2, new Vec()).multiply(Sc)
+            : new Vec(sd * 0.55 * half, -0.1, -0.85 * Sc.z);
+      wing.y -= AF.single(key) ? 0.04 : 0.02;
       const ends = [noseEnd.clone().setX(sd * 0.03), wing, back.clone().setX(sd * 0.016)],
         dirs = ends.map(e => new Vec().subVectors(e, C).normalize()),
         starts = corner(kit, sd, C, A, T, B, point, dirs);
@@ -397,6 +402,7 @@
       });
     }
     kit.box(0.05, 0.012, 0.03, 0.004, new M4().setPosition(back.x, back.y - 0.002, back.z), { slot: slot.dark });
+    if (AF.single(key)) openFrame(kit, Sc, wires);
     // the kingpost and its cables
     if (key !== 'rx') {
       const K = { bone: BONES.king },
@@ -429,7 +435,7 @@
       }
     }
     // the VG rope: down the right upright, round a pulley at the corner, to the cleat on the bar (its loose end: render/vg-rope.js)
-    if (key !== 'falcon') vgCord(kit, T);
+    if (GLIDERS[key].vg) vgCord(kit, T);
     instrument(kit);
     // Moved about with the buttons of DEV > VARIO it is another one with every tap: only the last of those is kept.
     if (shapes[moved]) {
@@ -444,6 +450,73 @@
       count: kit.triangles
     };
     return shapes[shapeKey(key)];
+  }
+
+  /* ---------- What a single surface wing shows from below ----------
+     The crossbar with its hinge over the keel and a bracket on each front tube, the cable that holds it back, and the battens (the cloth itself and
+     the sleeve round the front tube: craft-sail.js). All of it folds away with the sail in a bad crash (BONES.spar). */
+  function openFrame(kit, Sc, wires) {
+    const o = { bone: BONES.spar },
+      at = (t, out) => AF.cross(t, out).multiply(Sc),
+      middle = at(0, new Vec());
+    for (const sd of [-1, 1]) {
+      const end = at(sd, new Vec()),
+        long = end.distanceTo(middle),
+        way = new Vec().subVectors(end, middle).normalize(),
+        tube = AF.front(sd * AF.CROSS.s, new Vec()).multiply(Sc);
+      kit.sweep((t, out) => at(sd * lerp(0.012, 0.99, t), out), up(0, 1, 0), round(AF.TUBE), {
+        steps: 6,
+        seg: 30,
+        caps: true,
+        slot: slot.alloy,
+        round: TAU * AF.TUBE,
+        long,
+        ...o
+      });
+      // sleeves at both ends, where the bolts go through
+      for (const [a, b] of [
+        [0.008, 0.05],
+        [0.955, 1]
+      ])
+        kit.sweep((t, out) => at(sd * lerp(a, b, t), out), up(0, 1, 0), round(AF.TUBE + 0.0025), {
+          steps: 2,
+          seg: 26,
+          caps: true,
+          slot: slot.dark,
+          round: 0.18,
+          long: 0.1,
+          ...o
+        });
+      bolt(kit, middle.clone().addScaledVector(way, 0.045), new Vec(0, -1, 0), 0.064, 0.0036, o);
+      bolt(kit, end.clone().addScaledVector(way, -0.035), new Vec(0, -1, 0), 0.064, 0.0036, o);
+      // the bracket up to the front tube, through a slot in the sleeve
+      kit.sweep(between(end.clone().addScaledVector(way, -0.02), tube), up(0, 0, 1), round(0.012), {
+        steps: 2,
+        seg: 16,
+        slot: slot.tint,
+        round: 0.075,
+        long: 0.07,
+        ...o
+      });
+      // held back to the keel
+      wires.push([middle.clone().add(new Vec(sd * 0.03, -0.02, 0.02)), new Vec(sd * 0.022, KEEL_Y + 0.012, 0.32 * Sc.z)]);
+      for (let i = 1; i < AF.BAYS; i++) {
+        const u = (sd * i) / AF.BAYS,
+          c0 = AF.sleeveEnd(Math.abs(u)) * 0.9;
+        kit.sweep(
+          (t, out) => {
+            AF.cloth(1, u, lerp(c0, 0.988, t), out).multiply(Sc);
+            out.y -= 0.0125;
+            return out;
+          },
+          up(0, 1, 0),
+          round(0.0048),
+          { steps: 26, seg: 10, caps: true, slot: slot.alloy, round: 0.03, long: 2, ...o }
+        );
+      }
+    }
+    kit.box(0.1, 0.007, 0.06, 0.002, new M4().setPosition(middle.x, middle.y + AF.TUBE + 0.006, middle.z), { slot: slot.tint, ...o });
+    kit.box(0.1, 0.007, 0.06, 0.002, new M4().setPosition(middle.x, middle.y - AF.TUBE - 0.006, middle.z), { slot: slot.tint, ...o });
   }
 
   /* ---------- The VG rope's fixed part ---------- */
@@ -638,13 +711,15 @@ void main() {
   /* ---------- Every frame ---------- */
   const one = new M4();
   // of: finds the craft's own copy of one of the game's parts
-  function pose(B, of) {
+  // folded: a crash has folded the sail, and the game's own is shown with its frame
+  function pose(B, of, folded) {
     const show = (k, on) => (on ? B.set(one.elements, k * 16) : B.fill(0, k * 16, k * 16 + 16));
     show(BONES.still, true);
     show(BONES.left, of(FRAME.dl).visible);
     show(BONES.right, of(FRAME.dr).visible);
     show(BONES.base, of(FRAME.base).visible);
     show(BONES.king, of(FRAME.king).visible);
+    show(BONES.spar, !folded);
   }
   X.frameWork = {
     build,

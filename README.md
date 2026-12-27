@@ -192,6 +192,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run vario` checks the instrument, its thermal assistant and the VG rope at both sites (docs/VARIO.md).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).
+- `npm run airframe` checks the Falcon's single surface wing: which gliders show the open frame, that it hangs clear of the cloth, and that a wreck folds it.
 - `npm run hills` checks the training hills: the ground against the lidar, both launches, the site loaded without the others and beside them (docs/TRAINING-HILLS.md).
 - `npm run phone-menu` presses through the phone's menus with no world behind them, launches both sites, quits, breaks the download, and flies a 14-day competition over its change of site.
 - Play every new build before handing it over: [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) flies it in Node and saves pictures to look at (`look.cjs` for every build, plus a short script for the new feature).

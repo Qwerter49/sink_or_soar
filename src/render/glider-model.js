@@ -200,6 +200,7 @@ function showArms(v) {
     ])
   );
   rig.add(king);
+  rig.add(SW.airframe.make()); // the crossbar, front tubes, keel and battens of a single surface wing, seen from below
   FRAME.king = king;
   king.name = 'kingpost'; // (found by name in the rival copies: SW.rivals.styleModels below)
   SW.setKing = k => {
@@ -319,8 +320,8 @@ function legJoints(P, i, sd) {
     low = l.phi - l.kap,
     apart = lerp(0.2, 1, P.legsOut); // (close together inside the harness)
   _H.set(sd * 0.085 * apart, 0, LEGS.hipZ);
-  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x = sd * 0.1 * apart;
-  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * 0.105 * apart;
+  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x = sd * lerp(0.1, 0.075, P.cross) * apart;
+  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart);
 }
 // Which leg of a pose a side has: the right leg leads.
 const legOf = sd => (sd > 0 ? 0 : 1);
@@ -693,13 +694,15 @@ function updatePilot(t) {
   const P = sailGeo.attributes.position.array,
     high = SW.gfx && SW.gfx.quality === 'high';
   const amp = high ? (S.stalled ? 0.09 : 0.008 + 0.03 * clamp(S.v / 50, 0, 1)) : 0,
-    row = 25;
+    row = 25,
+    single = SW.airframe.single(); // (a single sheet lifts off its battens, it can't go down through them)
   for (let j = 3; j <= 5; j++) {
     const c = j / 5,
       w = c * c;
     for (let i = 0; i < row; i++) {
       const k = (j * row + i) * 3;
-      P[k + 1] = sailBase[k + 1] + amp * w * Math.sin(t * (14 + S.v * 0.5) + i * 0.9 + j);
+      const wave = Math.sin(t * (14 + S.v * 0.5) + i * 0.9 + j);
+      P[k + 1] = sailBase[k + 1] + amp * w * (single ? 0.5 + 0.5 * wave : wave);
     }
   }
   sailGeo.attributes.position.needsUpdate = true;
@@ -796,8 +799,8 @@ function poseRivalPilot(m, how, dt) {
 }
 SW.rivals.posePilot = poseRivalPilot;
 SW.rivals.init(scene, makeRival);
-/* The other pilots' gliders look like the one you fly: the same size (rig scale), the same base tube, and the kingpost on the Falcon and Sport 3. Their copies
-   were made when this file loaded, before a glider was picked, so they are matched again every time a flight is set up (SW.rivals.reset
+/* The other pilots' gliders look like the one you fly: the same size (rig scale), the same base tube, the kingpost on the Falcon
+   and Sport 3, and the Falcon's open frame. Their copies were made when this file loaded, before a glider was picked, so they are matched again every time a flight is set up (SW.rivals.reset
    calls this). Looks only: how they fly comes from the glider numbers in SW.rivals.reset. */
 SW.rivals.styleModels = () => {
   for (const r of SW.rivals.list) {
@@ -812,6 +815,7 @@ SW.rivals.styleModels = () => {
     }
     Object.assign(r.mesh.userData.pilot, { key: '', still: 0 }); // (their hands and straps: posed again, on this glider's frame)
     if (kk) kk.visible = FRAME.king.visible;
+    r.mesh.getObjectByName('airframe').visible = SW.airframe.mesh.visible;
   }
 };
 let rivalT = 0,

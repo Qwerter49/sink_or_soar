@@ -16,7 +16,7 @@ if (!site) {
   return;
 }
 Date.now = () => 1766600000000; // (the thermals north of Lookout start from the clock too: this way every run has the same sky)
-const H = require('./harness.cjs')(undefined, 3);
+const H = require('./harness.cjs')(undefined, 3, true);
 let bad = H.errors.length;
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 const check = (what, v, lo, hi) => {

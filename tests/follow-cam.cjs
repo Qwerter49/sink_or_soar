@@ -6,7 +6,7 @@
      - the camera is never in the ground, sees the pilot over the crest of the ramp, and moves and turns smoothly
    Run: node tests/follow-cam.cjs      (-v prints every number) */
 'use strict';
-const H = require('./harness.cjs')(undefined, 3);
+const H = require('./harness.cjs')(undefined, 3, true);
 let bad = H.errors.length;
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 const seen = [];

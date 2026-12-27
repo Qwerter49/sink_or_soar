@@ -481,7 +481,7 @@ void main() { ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * (swB * 
     Object.assign(V.uSunG.value, { x: _v.x, y: _v.y, z: _v.z });
     _c3.setFromMatrix4(E.camera.matrixWorld);
     V.uViewG.value.set(_q3.multiply(_c3).elements);
-    Object.assign(V.uWing.value, { x: half, y: there ? 1 : 0, z: deep });
+    Object.assign(V.uWing.value, { x: half, y: there ? 1 : 0, z: deep, w: SW.airframe.single() ? 0.26 : 0.02 }); // (w: a single sheet arches over its battens)
     const sun = E.sun,
       k = sun.intensity * (0.05 + 0.17 * Math.max(0, _v.y));
     Object.assign(V.uGlow.value, { x: sun.color.r * k + 0.05, y: sun.color.g * k + 0.06, z: sun.color.b * k + 0.05 });

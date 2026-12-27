@@ -1,7 +1,7 @@
 /* Ultra graphics: the gliders and their pilots, yours and the rivals'.
    The game's own model (render/glider-model.js) stays in charge: it poses, bends, breaks and hides its parts as ever. Ultra gives those parts
    better shapes (each in the old part's own frame, so every pose fits) and materials, and adds what was missing:
-     - the sail: a wing with an upper and a lower skin, ribs and a scalloped back edge, its picture drawn finer with seams and stitching.
+     - the sail: a wing with an upper and a lower skin (the Falcon: one sheet, render/airframe.js), ribs and a scalloped back edge, its picture drawn finer with seams and stitching.
        In a crash the game folds its own sail; that one is shown then.
      - the frame: slim streamlined uprights, the keel, a nose cone, and the base tube that render/base-tube.js shapes for each glider
        (BARS): a flat carbon speed bar on the Sport 3 and the Litespeed RX, a bent alloy tube with grips on the Falcon, with corner fittings and the
@@ -17,7 +17,7 @@
   const X = SW.ultra,
     { lerp, smooth, clamp: limit } = SW.util,
     Vec = THREE.Vector3;
-  const RIBS = 12, // bays between ribs on each half of the sail
+  const RIBS = 12, // bays between ribs on each half of a sail with two skins (a single surface wing: SW.airframe.BAYS)
     THICK = 0.1; // the wing's thickness, part of its chord
 
   /* ---------- Shapes ---------- */
@@ -99,8 +99,10 @@
 
   /* The wing. Its outline is the game's own (glider-model.js: leading and trailing edge by s, 0 the middle .. 1 the tip), so shadows, wires and
      what you may touch still fit. */
-  function wing(half) {
-    const NS = RIBS * 6,
+  function wing(half, single) {
+    const AF = SW.airframe,
+      at = new Vec(),
+      NS = single ? AF.BAYS * 10 : RIBS * 6,
       TOP = 20,
       LOW = 12,
       LOW_END = 0.74, // the lower skin ends here (part of the chord)
@@ -113,10 +115,11 @@
       const base = pos.length / 3;
       for (let j = 0; j <= rows; j++) {
         const q = j / rows,
-          c = c0 * q * q * (1.6 - 0.6 * q); // (closer together at the front, where it curves most)
+          k = q * q * (1.6 - 0.6 * q); // (closer together at the front, where it curves most)
         for (let i = -NS; i <= NS; i++) {
           const u = i / NS,
             s = Math.abs(u),
+            c = k * (typeof c0 === 'function' ? c0(s) : c0),
             bay = Math.sin(((s * RIBS) % 1) * Math.PI), // 0 on a rib .. 1 between two
             leZ = -2.5 + 2.9 * s + 0.05 * s ** 6,
             leY = -0.16 * s * s,
@@ -130,7 +133,8 @@
               foil(c) *
               (sign > 0 ? 1 : 0.62 * (1 - smooth(LOW_END * 0.55, LOW_END, c)) - 0.95 * smooth(LOW_END * 0.55, LOW_END, c)),
             puff = 0.016 * bay * bay * smooth(0, 0.25, c) * (1 - 0.5 * s) * (sign > 0 ? 1 : 0.4);
-          pos.push(u * half, lerp(leY, teY, c) + camber + sign * half_ + sign * puff, lerp(leZ, teZ, c));
+          if (single) pos.push(...AF.cloth(sign, u, c, at).toArray());
+          else pos.push(u * half, lerp(leY, teY, c) + camber + sign * half_ + sign * puff, lerp(leZ, teZ, c));
           uv.push(u * 0.5 + 0.5, 1 - c);
           if (j < rows && i < NS) {
             const a = base + j * W + i + NS,
@@ -142,7 +146,7 @@
       }
     };
     skin(TOP, 1, 1);
-    skin(LOW, LOW_END, -1);
+    skin(LOW, single ? AF.sleeveEnd : LOW_END, -1); // (one sheet: only the sleeve round the front tube)
     const g = shape(pos, uv, idx),
       N = g.attributes.normal,
       low = (TOP + 1) * W;
@@ -154,10 +158,12 @@
     }
     return g;
   }
+  const ribs = () => (SW.airframe.single() ? SW.airframe.BAYS : RIBS);
   // The sail's picture: the colours of the scheme as the game lays them out, with panels, seams, stitching and reinforcements.
   // bare: only the colours (Max draws the sewing itself, craft-sail.js).
   function sailPicture(sc, w, bare = false) {
-    const h = w / 4,
+    const RIBS = ribs(),
+      h = w / 4,
       cv = document.createElement('canvas');
     cv.width = w;
     cv.height = h;
@@ -320,7 +326,7 @@
       up: () => new THREE.CylinderGeometry(1, 1, 1, 16).scale(0.015, FRAME.A.distanceTo(FRAME.BL), 0.029)
     };
     parts = {
-      wing: wing(half),
+      wings: { double: wing(half, false), single: null }, // (single: made when it is first flown, for the size of the rig)
       // [the game's part, its Ultra shape]
       swaps: [
         [torso, at(torso, loft(TORSO))],
@@ -349,7 +355,8 @@
         [head, H.shell],
         [FRAME.dl, bars.up()],
         [FRAME.dr, bars.up()],
-        [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8, 10).translate(0, -0.625, 0)]
+        [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8, 10).translate(0, -0.625, 0)],
+        [SW.airframe.mesh, SW.airframe.fine()]
       ],
       visor: H.visor,
       shoulders: join([
@@ -498,7 +505,7 @@
   };
   M.screen.color.multiplyScalar(1.8); // the screen is lit from behind
   // What each of the game's materials is made of
-  const kindOf = m => (m.side === THREE.DoubleSide ? 'cloth' : m === FRAME.mat ? 'metal' : 'fabric');
+  const kindOf = m => (m.side === THREE.DoubleSide ? 'cloth' : m === FRAME.mat || m === SW.airframe.metal ? 'metal' : 'fabric');
 
   const gloves = {}; // your left and right hand (-1, 1) and the other pilots' (0): SW.hands.glove
   const crafts = []; // each: { root, nodes, worn, undo, sail, fine, arms, own }
@@ -531,7 +538,7 @@
     C.plain = C.worn.find(w => w[0] === C.sail)[1];
     C.cloth = C.sail.material;
     const rg = of(rig);
-    C.fine = add(rg, p.wing, C.plain, 'cloth', true);
+    C.fine = add(rg, p.wings.double, C.plain, 'cloth', true);
     add(rg, p.keel, M.alloy, 'metal', true);
     add(rg, p.nose, M.nose, 'shell');
     // the base tube; what sits on it hangs from it, so it goes when the bar snaps
@@ -588,8 +595,15 @@
     m.scale.set(1, L * 1.06, 1);
     m.quaternion.setFromUnitVectors(UP_, aim.multiplyScalar(1 / Math.max(L, 1e-5)));
   }
+  // One skin or two: the wing of the glider now flown
+  function fitWing(C) {
+    const single = SW.airframe.single();
+    if (single && !parts.wings.single) parts.wings.single = wing(Math.abs(sailBase[0]), true);
+    C.fine.geometry = parts.wings[single ? 'single' : 'double'];
+  }
   function pose(C, dt) {
     fitBar(C);
+    fitWing(C);
     // Max: the detailed craft for your own and for others close by
     const fine = X.max && X.craftMax.near(C);
     if (fine && !C.look) X.craftMax.dress(C, C.of);
@@ -604,7 +618,7 @@
         // a crash folds the game's own sail: it wears the same colours
         C.cloth.map = C.bare;
         C.cloth.needsUpdate = true;
-        C.cloth.swFlap.value.set(0, 0);
+        C.cloth.swFlap.value.set(0, 0, 0);
       }
       X.craftMax.pose(C, dt, C.bare, key);
       return;
@@ -612,9 +626,10 @@
     const locked = C.own && sailLocked;
     C.fine.visible = !locked;
     C.sail.visible = locked;
-    if (C.plain.map !== C.seen) {
-      // new colours: draw their picture
+    if (C.plain.map !== C.seen || C.ribs !== ribs()) {
+      // new colours, or a wing with other battens: draw their picture
       C.seen = C.plain.map;
+      C.ribs = ribs();
       if (C.picture) C.picture.dispose();
       C.picture = sailPicture(SCHEMES[C.own ? schemeKey : C.scheme], C.own ? 4096 : 1024);
       C.cloth.map = C.picture;
@@ -622,7 +637,7 @@
     }
     const f = C.cloth.swFlap.value,
       v = C.own ? S.v : 14;
-    f.set(locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1), 16 + v * 0.7);
+    f.set(locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1), 16 + v * 0.7, SW.airframe.single() ? 1 : 0);
     const is = C.own ? PILOT : C.root.userData.pilot.pose; // (render/pilot-pose.js)
     C.head.rotation.x = 0.93 * (is.neck - Math.PI / 2); // (the pilot looks ahead, whatever the torso does)
     C.shoulders.visible = !(C.own && SW.ownBody.on); // (the neck and collar: you look out over them)

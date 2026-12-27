@@ -1,6 +1,6 @@
 # The training hills: plan
 
-A plan (SOS-203 to SOS-216). Built so far: the ground (step 1 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
+A plan (SOS-203 to SOS-216). Built so far: the ground and the single surface wing (steps 1 and 2 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
 
 ![Map of the hills with the launches, the barrels and the windsock](training-hills/map.png)
 ![From above the small hill to the big hill](training-hills/view.png)
@@ -19,6 +19,7 @@ A plan (SOS-203 to SOS-216). Built so far: the ground (step 1 below). The real L
 - The big hill also teaches turns, with five barrels: straight ahead (a windsock behind it), and 40 and 90 degrees to the left and right, counted from the turn point over the foot of the hill.
 - No barrel can be reached: the best possible glide lands 10 ft short of it. The far ones may stand at the edge of the trees.
 - The Alpha is the 235.
+- The Falcon, flown here, also lands just before the barrels, never past them. Its performance may be made worse for this, most of all upright, and at every site, not only here.
 - A dirt road from the set-up area, right of the big hill, behind the barrels to the small hill. Tall grass where nobody lands; launches, landing areas and set-up area well mown.
 
 ## The ground
@@ -42,7 +43,7 @@ Field edges and roads are traced from the satellite picture and lined up with th
 
 ## The barrels
 
-**The rule:** each barrel stands 10 ft past where the best possible glide touches down, in calm air. You fly toward it and land in front of it. When the Alpha's glide changes, the barrels move with it, and a test checks the 10 ft.
+**The rule:** each barrel stands 10 ft past where the best possible glide touches down, in calm air. That holds for the Alpha and for the Falcon. You fly toward it and land in front of it. When the Alpha's glide changes, the barrels move with it, and a test checks the 10 ft.
 
 The angles are counted from one turn point, over the foot of the hill about 260 ft from launch (the dark dot on the map).
 
@@ -83,7 +84,7 @@ Worked out for a best glide of 6.5 to 1, flown over the lidar ground. For each b
 
 A single surface glider has one sheet of cloth. From below you see the frame: the crossbar, the front tubes, the keel and the battens.
 
-**What the game draws today**
+**What the game drew before Build 543**
 
 | Graphics | The Falcon's underside today | Wrong |
 | --- | --- | --- |
@@ -107,7 +108,7 @@ It shows where you look up at the wing: in the helmet cam on the ramp and in the
 
 **This changes the Falcon in the whole game,** not only at the hills. Only the picture changes; it flies as before. The Arcade keeps its own gliders.
 
-Where: `src/render/glider-model.js` (phone to High), `src/render/ultra/craft.js` (Ultra: `LOW_END`), `src/render/ultra/craft-sail.js` (Max: `SKINS`) and `craft-frame.js`. A glider says in `src/config/gliders.js` that it is single surface.
+Where: `src/render/airframe.js` has the shapes for every level; `src/render/ultra/craft.js` (Ultra), `craft-sail.js` and `craft-frame.js` (Max) build on it. A glider says in `src/config/gliders.js` that it is single surface (`single: true`). Test: `npm run airframe`. The Alpha still needs its own outline.
 
 ## Pilot and glider
 
@@ -120,7 +121,7 @@ Where: `src/render/glider-model.js` (phone to High), `src/render/ultra/craft.js`
 | What happens | At the hills | In the main game |
 | --- | --- | --- |
 | Good flare | On your feet: best result | the same |
-| Late, weak or no flare | Rolls in on the wheels, slides to a stop. No damage, no crash | often a whack or a crash |
+| Late, weak or no flare | Rolls in on the wheels, slides to a stop. The ground pushes the pilot down prone: the feet and knees drag back and the body goes down with them, not the change to prone after a launch. No damage, no crash | often a whack or a crash |
 | Flare too early | Balloons a little and mushes down on the wheels | can end in a stall drop |
 | Landing on the slope | Fine | refused on steep ground |
 | Not enough run | You jog to a stop, or the wheels roll down the slope | blown launch |
@@ -161,21 +162,30 @@ Today's launch is made for the ramp: it runs up to 38 mph, forces a speed and a 
 - Two starts in one place, and a windsock that agrees with the wind you feel.
 - World files load per site, so the hills do not load Lookout's 2.5 MB.
 
+## The Falcon, upright
+
+Today, off the big hill in calm air, an upright Falcon lands 560 ft out with the bar at trim and about 705 ft with it a little in; the middle barrel stands at 465 ft. Part of that is the main game's launch. So, in this order:
+
+1. The hills' own launch (build 4), without the extra speed and the 8 seconds of cushion.
+2. Then more drag for the Falcon while the pilot hangs upright, until its best glide lands 10 ft short of the barrels. This is the Falcon's own number (today all gliders share `UPRIGHT_SINK` in `src/sim/launch.js`), and it counts at every site.
+
+At Lookout and Henson's Gap this shows in two places: just off the ramp until you go prone, and on final approach, which gets steeper. Prone flight, the other gliders and the other pilots stay as they are. The Falcon's recorded test flights change where it is upright, and only there.
+
 ## Order of the builds
 
 Each is one DEV build that the owner can fly, behind a switch that is off on main, except the Falcon's new look (2), which belongs to the whole game.
 
 1. **The ground** (built, DEV Build 542): lidar packed small, both hills, grass, trees, creek, a far backdrop. Stand on each hill and look round. Lookout loads as before
-2. **Single surface wings:** the Falcon redrawn on every graphics level, crossbar and all. Flown at Lookout, before and after pictures from below
+2. **Single surface wings** (built, DEV Build 543): the Falcon redrawn on every graphics level, crossbar and all. Flown at Lookout, before and after pictures from below
 3. **The Alpha** on the same kind of wing, its wheels and the apron harness, upright
 4. **Launch, flight, flare and roll-in** on the small hill. The most important one to fly and judge
-5. **The big hill** with barrels and windsock, turns
+5. **The big hill** with barrels and windsock, turns, and the Falcon's upright drag set to match
 6. **Quick retry,** crash rules, wind
 7. **Lessons** and the instructor's cues
 8. **Look, phones, the way in** from the menu
 9. Later: the same hills in the Lookout map. They really lie about 5 miles southwest of launch, not beside the landing field
 
-After every build the recorded test flights at Lookout and Henson's have to come out exactly as before.
+After every build the recorded test flights at Lookout and Henson's have to come out exactly as before, except for the upright Falcon (above).
 
 ## Open
 

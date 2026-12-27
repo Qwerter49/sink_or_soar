@@ -10,7 +10,9 @@
      prone     the feet go into the harness first, the hands still on the uprights; then one hand after the other goes to the base tube
      upright   on final, a little slower: the legs kick out first, the hands still on the base tube; then one hand after the other goes up to the
                uprights, the torso comes up but stays leaning forward, the feet trail a little behind the hips
-     skimming  low and fast over the field, too fast to run: the knees bend and the feet trail just over the grass
+     crossed   upright for a while and well clear of the ground, the ankles cross; they come apart again 10 ft up
+     low       still fast, with the ground close under the feet: the knees come up
+     skimming  lower still, too fast to run: the knees bend and the feet trail just over the grass
      landing   the flare: the pilot stands up tall under the wing with the arms stretched up to it, one foot reaches ahead, and runs it out or stands
    Where these come from (how real pilots do it): docs/PILOT-POSE.md.
 
@@ -96,6 +98,24 @@ SW.pilotPose = (() => {
     swing: { w: 5, z: 0.25 }, // how fast the pilot swings then (rad/s), and how soon it dies down (0 never .. 1 at once)
     turn: { w: 6, z: 0.42 } // the same for the torso coming up out of the lean
   };
+  /* Upright in the air with nothing to do, a pilot crosses the ankles. */
+  const CROSS = {
+    after: 2, // s upright before they cross
+    over: 3.05, // m (10 ft): the soles over the ground; below it they come apart
+    takes: 0.6, // s, to cross or to come apart
+    legs: [
+      [6 * DEG, 20 * DEG], // the right leg, in front
+      [-4 * DEG, 16 * DEG] // the left leg, behind it
+    ],
+    side: 0.055 // m: how far over the middle each ankle goes
+  };
+  /* Close over the ground and still too fast to run, the knees come up, so that the feet stay clear. */
+  const TUCK = {
+    height: [1.6, 0.5], // m, the soles over the ground: from here on, and from here on all of it
+    speed: [5, 7.5], // m/s over the ground: slower than the first the feet are left to run
+    thigh: 20 * DEG, // how much farther the thighs come up...
+    knee: 36 * DEG // ...and the knees bend
+  };
   const FINAL = {
     lean: 27 * DEG, // the torso on final: upright, but the head and shoulders ahead of the hips
     legs: [
@@ -116,8 +136,8 @@ SW.pilotPose = (() => {
       from: [6.2, 8], // m/s over the ground: slower than this a pilot runs, faster the feet stay up...
       flare: [15 * DEG, 42 * DEG], // ...until the flare has the nose this high: then they come down and ahead
       hip: 0.62, // m: the hips over the ground then, at least
-      clear: 0.11, // m: the ankles that much higher than when standing...
-      back: 0.24, // m: ...and the feet that much further behind than when hanging free
+      clear: 0.17, // m: the ankles that much higher than when standing...
+      back: 0.18, // m: ...and the feet that much further behind than when hanging free
       toe: 28 * DEG // the toes down
     }
   };
@@ -246,6 +266,9 @@ SW.pilotPose = (() => {
     off: 9, // s since the feet left the ramp (HANG.trail)
     last: 0, // the leg that pushed off
     skim: 0, // 0 .. 1: over the ground too fast to run (FINAL.skim)
+    upFor: 0, // s: upright in the air so far
+    cross: 0, // 0 .. 1: the ankles crossed (CROSS)
+    tuck: 0, // 0 .. 1: the knees up over close ground (TUCK)
     gait: 0, // strides so far, both feet
     set: false // (the first step puts everything where it belongs, with no swing)
   });
@@ -373,6 +396,17 @@ SW.pilotPose = (() => {
       skim = I.flying ? I.final * smooth(...FINAL.skim.from, I.speed) * (1 - smooth(...FINAL.skim.flare, I.pitch)) : 0;
     P.skim = first ? skim : lerp(P.skim, skim, Math.min(1, dt * 10));
 
+    /* How high the soles are says what the legs do in the air: crossed, or the knees up. (Not in a flare: then the feet reach for the ground.) */
+    const clear = soles - under,
+      level = 1 - smooth(...FINAL.skim.flare, I.pitch),
+      tuck = I.flying
+        ? smooth(...TUCK.height, clear) * smooth(...TUCK.speed, I.speed) * level * lerp(smooth(0.8, 1.2, P.off), 1, I.final)
+        : 0; // (not while the legs still trail off the ramp)
+    P.tuck = first ? tuck : lerp(P.tuck, tuck, Math.min(1, dt * 6));
+    P.upFor = !first && I.flying && I.up === 1 && footing < 0.05 ? P.upFor + dt : 0;
+    const crossing = P.upFor > CROSS.after && clear > CROSS.over + (P.cross > 0 ? 0 : 0.6); // (a little higher to cross again, so that they don't fidget)
+    P.cross = first ? 0 : clamp(P.cross + (crossing ? dt : -dt) / CROSS.takes, 0, 1);
+
     /* Standing and running: the hips over the ground, the shoulders against the uprights. */
     const running = Math.max(smooth(RUN.from, RUN.full, I.speed), 0.75 * I.push),
       leaning = Math.max(smooth(RUN.from, RUN.full, I.speed), RUN.first * I.push),
@@ -482,16 +516,19 @@ SW.pilotPose = (() => {
       const hang = HANG.legs[i],
         behind = HANG.trail.legs[i === P.last ? 0 : 1],
         final = FINAL.legs[i],
-        lead = i === 0 ? low * (1 - P.skim) : 0;
+        lead = i === 0 ? low * (1 - P.skim) * (1 - P.tuck) : 0,
+        over = smooth(0, 0.6, P.cross); // (one foot goes ahead of the other first, then they pass: legJoints in glider-model.js)
       let phi = lerp(lerp(lerp(hang[0], behind[0], trail), final[0], I.final), FINAL.reach[0], lead),
         kap = lerp(lerp(lerp(hang[1], behind[1], trail), final[1], I.final), FINAL.reach[1], lead);
+      phi = lerp(phi, CROSS.legs[i][0], over) + TUCK.thigh * P.tuck;
+      kap = lerp(kap, CROSS.legs[i][1], over) + TUCK.knee * P.tuck;
       phi = lerp(-P.lean, phi, out) + KICK[0] * swingPart * swingPart * (i ? 0.8 : 1);
       kap = kap * out + KICK[1] * swingPart * (i ? 0.85 : 1);
       const before = [l.phi, l.kap];
       if (first) Object.assign(l, { phi, kap });
       for (let left = dt; left > 1e-6;) {
         const h = Math.min(1 / 120, left),
-          loose = smooth(0.98, 1, out) * (1 - low) * (1 - trail);
+          loose = smooth(0.98, 1, out) * (1 - low) * (1 - trail) * (1 - over);
         left -= h;
         spring(l, 'phi', 'vPhi', phi, lerp(16, 6, loose), lerp(1, 0.32, loose), h);
         spring(l, 'kap', 'vKap', kap, lerp(16, 7, loose), lerp(1, 0.4, loose), h);
@@ -545,5 +582,8 @@ SW.pilotPose = (() => {
     return P;
   }
 
-  return { BODY, STRAP, HANDS, STAND, RUN, HANG, FINAL, PRONE, PARTS, fresh, step, hang, hangPoint, onGlider };
+  // How far to its own side of the middle an ankle is: `apart` m, or over to the other side when they are crossed
+  const ankleSide = (P, apart) => lerp(apart, -CROSS.side, smooth(0.35, 1, P.cross));
+
+  return { BODY, STRAP, HANDS, STAND, RUN, HANG, FINAL, CROSS, TUCK, PRONE, PARTS, ankleSide, fresh, step, hang, hangPoint, onGlider };
 })();

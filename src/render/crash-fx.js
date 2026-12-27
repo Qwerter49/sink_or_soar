@@ -134,6 +134,10 @@ const CRASH = (() => {
       ],
       seed: Math.random() * 100
     };
+    // the frame under a single surface wing folds with the cloth
+    const A = SW.airframe.mesh;
+    C.frame = A.visible ? { was: A.geometry, at: Float32Array.from(A.geometry.attributes.position.array) } : null;
+    if (C.frame) A.geometry = A.geometry.clone();
     if (!C.geo) C.geo = sailGeo.clone();
     C.geo.attributes.position.array.set(sailBase);
     sailMesh.geometry = C.geo;
@@ -170,6 +174,14 @@ const CRASH = (() => {
     }
     C.geo.attributes.position.needsUpdate = true;
     C.geo.computeVertexNormals();
+    if (C.frame) {
+      const { at } = C.frame,
+        G = SW.airframe.mesh.geometry,
+        Q = G.attributes.position.array;
+      for (let i = 0; i < Q.length; i += 3) foldPoint(at[i], at[i + 1], at[i + 2], k, _c).toArray(Q, i);
+      G.attributes.position.needsUpdate = true;
+      G.computeVertexNormals();
+    }
   }
 
   /* ---------- dust / leaves ---------- */
@@ -482,6 +494,11 @@ const CRASH = (() => {
     if (sailLocked) {
       sailMesh.geometry = sailGeo;
       sailLocked = false;
+      if (C.frame) {
+        SW.airframe.mesh.geometry.dispose();
+        SW.airframe.mesh.geometry = C.frame.was;
+        C.frame = null;
+      }
     }
     if (body.parent !== glider) glider.add(body);
     body.rotation.set(0, 0, 0);

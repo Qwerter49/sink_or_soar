@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 543: the Falcon is a true single surface glider, on every graphics level and at every site. It flies as before.
+  - One sail on top and none below: from below you see the crossbar, the front tubes in their sleeve, the keel and the battens. Before, Ultra and Max drew an undersail that the real one does not have, and the other levels showed no frame.
+  - The side wires go to the ends of the crossbar. On Max it has its hinge, bolts and the cables that hold it back, and light shines through the sail.
+  - The other pilots' Falcons look the same, and in a wreck the frame folds with the sail. The Sport 3 and the Litespeed RX keep their undersails.
+  - Pilots cross their ankles after 2 seconds of flying upright and uncross them 10 ft over the ground. Low and fast over the grass they lift their knees a little more.
+  - Going prone, the feet go into the harness first, then one hand after the other to the base tube. Coming upright the legs kick out first, then the hands go up.
 - DEV Build 542 (SOS-205, SOS-206): the training hills, a new site on DEV only (docs/TRAINING-HILLS.md). This is the ground; the training glider, its launch and the lessons come next.
   - The real two hills of Lookout Mountain Flight Park from USGS lidar: the small one 48 ft high, the big one 76 ft at its launch, facing each other across the field, with the creek, the woods, the road and the ridges on both sides of the valley.
   - Both launches, the landing areas and the set-up area are mown; the rest of the field is tall grass.

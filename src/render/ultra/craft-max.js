@@ -47,7 +47,7 @@
         man: new Float32Array(G.BONES * 16),
         solid: new Float32Array(G.BONES * 16),
         show: { value: new THREE.Vector2(1, 1) },
-        flap: { value: new THREE.Vector2() },
+        flap: { value: new THREE.Vector3() },
         meshes: {},
         pose: {
           own: C.own,
@@ -181,13 +181,13 @@
     M.body.visible = L.body.visible;
     M.arms.visible = held || (P.torn && L.body.visible);
     // the frame and the sail
-    X.frameWork.pose(L.solid, L.of);
+    X.frameWork.pose(L.solid, L.of, locked);
     L.show.value.set(L.of(FRAME.wires).visible ? 1 : 0, L.of(FRAME.king).visible ? 1 : 0);
     M.sail.visible = !locked;
     if (C.own) dressHalves(L.key);
-    if (C.own) C.sail.layers.mask = locked ? 1 : 0;
+    if (C.own) C.sail.layers.mask = L.of(SW.airframe.mesh).layers.mask = locked ? 1 : 0;
     const v = C.own ? S.v : 14;
-    L.flap.value.set(C.own && S.stalled ? 0.045 : 0.0015 + 0.006 * limit(v / 40, 0, 1), 16 + v * 0.7);
+    L.flap.value.set(C.own && S.stalled ? 0.045 : 0.0015 + 0.006 * limit(v / 40, 0, 1), 16 + v * 0.7, SW.airframe.single() ? 1 : 0);
     G.aim(L.V, root, Math.abs(sailBase[0]) * rig.scale.x, rig.scale.z, !locked, picture);
     const cam = E.camera;
     M.wires.material.uniforms.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, X.targets() ? X.targets().h : 1080);

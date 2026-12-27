@@ -1547,7 +1547,7 @@
         hip = P.set(L.sd * BODY.hipHalf, -0.005, BODY.hip),
         ankle = go(
           Q,
-          L.sd * 0.02,
+          L.sd * (SW.pilotPose.ankleSide(is, BODY.hipHalf + 0.02) - BODY.hipHalf), // (the ankles may be crossed)
           BODY.thigh * Math.sin(leg.phi) + BODY.shin * Math.sin(low),
           -BODY.thigh * Math.cos(leg.phi) - BODY.shin * Math.cos(low)
         )

@@ -10,6 +10,8 @@ How the pilot stands, runs, hangs, lies and lands, where that comes from, and wh
 | The run | Leans in hard at once, up to 46 degrees, the chest through the uprights, the hands low on them and the elbows straight back, and drives with long strides. The feet land just ahead of the hips and push far behind them. As the air builds up, the wing lifts off the shoulders and the strap pulls straight. |
 | Push off | The strap takes the weight on the last stride. For about a second it pulls at a slant: the wing goes ahead, the body trails behind it, still leaning 45 degrees, the arms reach ahead to the uprights, one leg is stretched out behind and the other knee is bent. Then the pilot swings down under the wing. |
 | Hanging | Dangles from the strap, about 30 cm lower in the control frame than standing, and swings until it dies down. The hands stay on the uprights. |
+| Ankles | After 2 s upright in the air the ankles cross. They come apart again when the soles are 10 ft over the ground. |
+| Low and fast | With the soles less than about 5 ft over the ground and still too fast to run, the knees come up, so that the feet stay clear. |
 | Going prone | The feet go into the harness first, the hands still on the uprights. Then one hand goes to the base tube, then the other, as the body lies down. 1.8 s in all. |
 | Flying | Lies level in the harness under the strap, the head over the bar. Pulling in brings the body forward past the bar, pushing out leaves it behind until the arms are nearly straight. Shifting weight moves the hips farther than the shoulders. The body swings a little behind every move, as a weight on a strap does. |
 | Coming upright | The legs kick out first, the hands still on the base tube. Then one hand goes up to its upright, then the other, as the torso comes up. 2.3 s in all. |
@@ -82,6 +84,7 @@ Worked out from the joints, so that nothing slides or stretches:
 
 Set as numbers, in the tables at the top of pilot-pose.js:
 
+- `CROSS` and `TUCK`: when the ankles cross and come apart, and how far the knees come up low over the ground.
 - `STAND`, `RUN`, `HANG`, `FINAL`: the lean of the torso, the height of the hips, the length of a stride, how the legs hang, the flare, skimming the grass.
 - `PARTS` and `KICK`: which part moves when, coming upright and going prone, each with its own table. How long it takes: `UPRIGHT_S` and `PRONE_S` in glider-model.js.
 - `STAND.rest` and `STRAP.long`: how high the pilot is in the control frame, standing and hanging.
