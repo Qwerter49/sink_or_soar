@@ -9,6 +9,7 @@
    Rivals are drawn as copies of your glider in other sail colours, with a name tag above them.
    Free flying (R.free, set by src/modes/day-rivals.js for the Daily comp): the same pilots without a task. They stay near launch, climb in what they find,
    soar the ridge, and go to the landing field when they get low. Everything about how they fly is shared; `free` below marks what differs.
+   The Wingman Weekend (R.spot, set there too) flies either way, and everybody who can lands on the landing field's target, because it pays.
    Uses: util/util.js, world/engine-world.js, world/worlds/lookout.js, world/worlds/hensons.js, sim/wind.js, sim/launch.js, sim/flight.js,
      config/gliders.js, world/cloud-base.js, world/birds.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, app/run-state.js, sim/scoring.js, sim/free-score.js, ui/hud.js, ui/menus.js, ui/analysis.js,
@@ -62,8 +63,10 @@
   const R = (SW.rivals = { list: [], events: [] });
   // Free flying: null, or { home: { x, y, z } (where they glide back to between climbs; y: the height of launch), down (true: everybody goes to land) }.
   R.free = null;
-  const live = () => SW.xc.started || !!R.free; // choosing their own climbs: past the start of a task, or free flying
-  const pace = () => (R.free ? clamp(SW.day.now.strength, 0.3, 1) : 1); // free flying: a climb worth taking is a weaker one while the day's thermals are weak
+  R.spot = false; // true: the landing field's target counts whatever else they did. r.goLand sends a pilot down to it
+  R.topUp = false; // free flying, just off the ramp: they climb out in the house thermals first, as before the start of a task
+  const live = () => SW.xc.started || (!!R.free && !R.topUp); // choosing their own climbs: past the start of a task, or free flying
+  const pace = () => (SW.day.on ? clamp(SW.day.now.strength, 0.3, 1) : 1); // a day with a clock: a climb worth taking is a weaker one while the day's thermals are weak
   const _p = new THREE.Vector3();
   let shown = false;
   // The brow of the ridge of the world being flown (for ridge soaring), or null.
@@ -149,7 +152,7 @@
   };
   // On top, ready to launch, with nothing of the last flight left.
   R.readyUp = r => {
-    Object.assign(r, { mode: 'wait', dnf: false, placed: false, launched: false, lp: null, lt: 0, next: 0, goalTime: 0 });
+    Object.assign(r, { mode: 'wait', dnf: false, goLand: false, placed: false, launched: false, lp: null, lt: 0, next: 0, goalTime: 0 });
     Object.assign(r, { soft: false, injured: false, tier: 0, landKind: null, spotD: null, L: null, tag: '' }); // the landing
     Object.assign(r, { th: null, avgC: 0, inT: 0, skip: [], ridgeAvg: 1, fg: false, fgVf: 1, fgT: 0 }); // climbs and final glide
     Object.assign(r, { vf: 1, vfWant: 1, air: 0, uw: 0, cw2: 0, bank: 0, disp: null }); // the flying and the drawing
@@ -261,6 +264,19 @@
     r.slot = so.slot;
     r.runV = 0;
   }
+  /* In line beside the top of the ramp, the q-th of them (0 first), to follow you off it: their runs begin FOLLOW_GAP s apart, the first one that
+     long after yours. slot: when each has to start walking for that, in s after you went (the clock that freeStep is given). */
+  const FOLLOW_GAP = 5,
+    WALK = 2.2; // m/s
+  R.lineUp = (r, q) => {
+    const E = SW.engine,
+      rp = E.world.ramp,
+      x = rp.x + 11 + (q % 2) * 3,
+      z = rp.zTop + 8 + 5 * q;
+    r.pos.set(x, E.groundAt(x, z) + 2.7, z);
+    r.slot = FOLLOW_GAP * (q + 1) - Math.hypot(x - rp.x, z - (rp.zTop + 3)) / WALK;
+    Object.assign(r, { mode: 'wait', yaw: 0, runV: 0, placed: true });
+  };
   function rampStep(r, dt, t) {
     // 'wait' in the queue -> 'walk' to the top of the ramp -> 'run' down it -> launch off the end
     const E = SW.engine,
@@ -275,7 +291,7 @@
         dx = tx - r.pos.x,
         dz = tz - r.pos.z,
         d = Math.hypot(dx, dz),
-        st = Math.min(d, 2.2 * dt);
+        st = Math.min(d, WALK * dt);
       if (d > 0.3) {
         r.pos.x += (dx / d) * st;
         r.pos.z += (dz / d) * st;
@@ -736,7 +752,7 @@
     r.th = null;
     r.fg = false;
     r.mode = 'land';
-    if (R.free && lzInReach(r, 0.9)) return startLanding(r);
+    if ((R.free || R.spot) && lzInReach(r, 0.9)) return startLanding(r);
     const f = pickField(r);
     if (f) {
       startLanding(r, f);
@@ -918,12 +934,14 @@
     r.mc = Math.max(0, r.climbAvg) * r.St.mc * (0.6 + 0.4 * r.form) * (0.35 + 0.65 * smooth(r.lowAGL * 0.5, r.lowAGL * 1.4, agl0));
     // Free flying: time to go and land when the last light goes, or when the landing field is about to get out of reach. While the ridge holds them
     // they work their way back along it instead.
-    if (R.free && r.mode !== 'land' && r.launchT <= 0) {
-      const sinking = r.mode === 'circle' ? r.inT > 20 && r.avgC < 0.2 : r.net < 0;
-      if (R.free.down || (sinking && !lzInReach(r, 0.88 + 0.12 * r.form))) {
+    // Those of a Wingman Weekend's task do the same while they climb out: the landing field pays, the trees below launch don't.
+    if ((R.free || (R.spot && R.topUp)) && r.mode !== 'land' && r.launchT <= 0) {
+      const sinking = r.mode === 'circle' ? r.inT > 20 && r.avgC < 0.2 : r.net < 0,
+        down = (!!R.free && R.free.down) || r.goLand;
+      if (down || (sinking && !lzInReach(r, 0.88 + 0.12 * r.form))) {
         const geo = GEO(),
           out = geo ? geo.rimZ(r.pos.x) - r.pos.z : -1; // m in front of the edge
-        if (!R.free.down && out > -100 && out < 500 && r.air > 0.6 * r.sinkG && agl0 > 45) {
+        if (!down && out > -100 && out < 500 && r.air > 0.6 * r.sinkG && agl0 > 45) {
           if (r.mode !== 'soar') Object.assign(r, { mode: 'soar', th: null, beatDir: Math.sign(tp.x - r.pos.x) || 1, beatT: 3 });
           r.beatX = tp.x;
         } else {
@@ -931,6 +949,10 @@
           return 0;
         }
       }
+    }
+    if (r.goLand && !R.free && r.mode !== 'land' && r.launchT <= 0) {
+      landOut(r); // on a task, and it is getting dark
+      return 0;
     }
     if (r.mode === 'circle') {
       /* Circling in the real air (the same lift you fly in, E.liftAt): a circle of ~35-60 m round a centre the pilot keeps moving toward
@@ -1171,9 +1193,9 @@
     } else if (r.pos.y < g + (r.lt < 45 ? 4 : MIN_CLEAR)) {
       // (the first 45 s off launch: no lift up to 40 m over the slope)
       r.pos.y = g + (r.lt < 45 ? 4 : MIN_CLEAR);
-      if (R.free && lzInReach(r, 0.95)) {
+      if ((R.free || (R.spot && R.topUp)) && lzInReach(r, 0.95)) {
         if (r.mode === 'circle' || r.mode === 'go') leaveThermal(r, 120); // (free flying, low over the brow: back out in front, the valley is open)
-      } else if (r.launchT <= 0 && live())
+      } else if (r.launchT <= 0 && (live() || R.spot))
         landOut(r); // too low: lands out (in a field if there is one)
       else if (r.launchT <= 0 && !pickThermal(r, tp)) {
         r.pos.y = g + 1.5;
@@ -1321,8 +1343,9 @@
     } else pose(r, rate, dt);
   }
   /* Free flying, one step of dt s for a pilot: off the ramp, then flying. draw: s since they were last drawn, or 0 when nobody looks.
-     now: they go straight off the end of the ramp, without the walk (when you stand on it). */
-  R.freeStep = (r, dt, draw, now) => {
+     now: they go straight off the end of the ramp, without the walk (when you stand on it). t: s since you went, for those who follow you
+     (R.lineUp); on a task it is their clock too. */
+  R.freeStep = (r, dt, draw, now, t = 0) => {
     if (onRamp(r)) {
       if (now) {
         const rp = SW.engine.world.ramp;
@@ -1336,10 +1359,10 @@
           queue(r);
           r.slot = -1e9;
         }
-        rampStep(r, dt, 0);
+        rampStep(r, dt, t);
       }
     }
-    const rate = step(r, dt, 0);
+    const rate = step(r, dt, t);
     if (draw) show(r, rate, draw);
   };
   R.isDown = isDown;
@@ -1388,7 +1411,7 @@
       field =
         !!r.goalTime || r.soft || isField(r.pos.x, r.pos.z) || !!(L && L.out && !L.rough && Math.hypot(r.pos.x - L.x, r.pos.z - L.z) < 70),
       bp = bumps(r),
-      out = !r.goalTime && !(R.free && L && !L.out); // (free flying: down on the landing field is where they meant to be)
+      out = !r.goalTime && !((R.free || R.spot) && L && !L.out); // (free flying: down on the landing field is where they meant to be)
     const w0 = SW.engine.world,
       woods = !field && w0.canopy(r.pos.x, r.pos.z) > 0.25;
     const pInj = woods || (L && L.rough) ? 0.25 : !field ? 0.06 : 0.002 + 0.012 * (1 - s) + 0.01 * Math.min(1, bp) + (out ? 0.008 : 0),

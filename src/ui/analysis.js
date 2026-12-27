@@ -31,7 +31,7 @@ function flogStep(dt) {
     FLOG.acc = 0;
     flogPush();
   }
-  if (!xcMode()) return;
+  if (!onTask()) return;
   const X = SW.xc;
   if (X.task) FLOG.task = X.task.name;
   if (X.task && X.next !== FLOG.lastNext) {
@@ -312,7 +312,7 @@ function nameTag(txt, col) {
 }
 function buildRivals(grp) {
   AN.riv = [];
-  const list = AN.saved || !FLOG.task ? [] : SW.rivals.list; // (a saved flight shows only yours)
+  const list = AN.saved || !FLOG.task || SW.day.on ? [] : SW.rivals.list; // (a saved flight shows only yours)
   list.forEach((r, k) => {
     const P = r.path || [];
     if (P.length < 2) return;

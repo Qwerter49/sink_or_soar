@@ -151,8 +151,18 @@ function land() {
 }
 let startBeep = 0;
 function updateXC() {
-  if (!xcMode()) return;
+  if (!onTask()) return;
   const ev = SW.xc.update(S.pos, elapsed);
+  if (SW.wingman.on()) {
+    // the start is open from the ramp, and there is no race (src/modes/wingman.js)
+    if (ev !== 'tp' && ev !== 'goal') return;
+    ffTurnpoint(ev === 'goal');
+    showFlash(`${ev === 'goal' ? 'GOAL' : `TURNPOINT ${SW.xc.next}`}  +${SW.wingman.turnpoint()}`, 'trick');
+    beep(880, 0.1, 0.14);
+    setTimeout(() => beep(ev === 'goal' ? 1760 : 1320, 0.2, 0.14), 100);
+    vibrate(60);
+    return;
+  }
   if (ev === 'start') {
     showFlash('RACE ON · GO FOR TP 1', 'trick');
     beep(1320, 0.5, 0.16);

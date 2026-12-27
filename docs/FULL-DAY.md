@@ -85,7 +85,7 @@ Today's flights have a fixed base, about 5,300 ft above the landing field. The f
 
 Also settled, unless the owner says otherwise:
 
-- Since Build 538 the Full day is flown as two flight types, Daily flying and the Daily comp ([DAILY-FLYING.md](DAILY-FLYING.md)), and each day draws its own wind. Free flight stays at Midday. Where this plan says "wind pick", read the day's wind.
+- Since Build 540 the Full day is flown as flight types of its own: Daily flying, the Daily comp and, since Build 541, the Wingman Weekend ([DAILY-FLYING.md](DAILY-FLYING.md)), and each day draws its own wind. Free flight stays at Midday. Where this plan says "wind pick", read the day's wind.
 - No real date has both a 7:00 sunrise and an 8:00 sunset. The game uses the sun's path of August 30, a day of exactly 13 hours, with the clock moved 13 minutes.
 - It is a dry day with no storms. A stormy or cloudy day can come later.
 

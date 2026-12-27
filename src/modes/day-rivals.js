@@ -1,4 +1,4 @@
-/* The five other pilots of the Daily comp (src/modes/full-day.js): five days in a row at Lookout for the most time in the air and the greatest height.
+/* The other pilots of a Full day. First the five of the Daily comp (src/modes/full-day.js): five days in a row at Lookout for the most time in the air and the greatest height.
    They are pilots of the cross-country competitions (src/modes/rivals.js): the same skills, styles and good and bad days, flying copies of your glider through the air
    that you fly in. You see them launch off the ramp, circle in the thermals, soar the ridge and land. This file is their day: when they launch, what a
    landing costs them, and what they have flown so far.
@@ -8,9 +8,14 @@
    Their clock follows the day's. While you fly it runs in real time (or at the sim speed you pick), on top it runs as fast as the day does. Over a
    gap (your hour from landing to launch, or the rest of a day you end early) catchUp() flies them on without drawing: the same flying, only quicker.
 
+   The Wingman Weekend (src/modes/wingman.js) has all ten of them, and they launch when you do: launch() sends everybody who is on top down the ramp
+   behind you, 5 s apart (SW.rivals.lineUp). While you stand on the ramp they stand in line beside it. They are back on top for your next launch, unless
+   they are still in the air, mend a tube (four hours, as you) or are out for the day. On the Falcon they fly for an hour and come down to the target;
+   on the Sport 3 they fly the day's task. What each flight is worth is worked out as yours is.
+
    To change: who flies in WHO, when they launch in soarable(), the size of the steps in STEP.
-     tests/daily.cjs prints and checks what they get out of a day.
-   Uses: util/util.js, sim/day.js; once the game runs: modes/rivals.js, sim/wind.js, sim/day-wind.js, world/engine-world.js, app/run-state.js.
+     tests/daily.cjs and tests/wingman.cjs print and check what they get out of a day.
+   Uses: util/util.js, sim/day.js, modes/wingman.js, modes/xc.js; once the game runs: modes/rivals.js, sim/wind.js, sim/day-wind.js, world/engine-world.js, app/run-state.js.
    Used by: modes/full-day.js, app/main-loop.js, app/run-state.js. */
 (function () {
   'use strict';
@@ -25,12 +30,16 @@
     WORTH = 1.7, // ...and how strong one has to be, m/s
     RAMP_GAP = 20, // s between two of them on the ramp
     GONE = 600, // s that a pilot stands on the landing field before the glider is packed up
+    ENOUGH = SW.wingman.AIR_MOST * 60, // s in the air after which a Falcon of the weekend comes down: more counts for nothing
+    CLIMB = 180, // s off the ramp that they climb near launch before they set out, as in a cross-country's climb window
+    NOBODY = 14, // the hour they launch on a day of the weekend that you end without flying
     LAST = day.DUSK - 0.4, // no launch after this
     LAND_BY = day.SUNSET + 0.05; // and this late they go and land
 
-  /* The day: { hour (their clock), ramp (hour the ramp is free again), pilots }. A pilot: { r (the one in rivals.js), form, bad, ridgeRun (how they fly today),
+  /* The day: { hour (their clock), ramp (hour the ramp is free again), week (it is one of the Wingman Weekend), task (...with turnpoints), pilots }. A pilot: { r (the one in rivals.js), form, bad, ridgeRun (how they fly today),
      ready (hour they are back on top), keen (how good it must look before they launch), out (their day is over), down (hour of the last landing),
-     now (the flight under way: { at, top }, or null), flights: [{ at, air (s), top (m above sea level), how }] }. */
+     now (the flight under way: { at, top }, or null), flights: [{ at, air (s), top (m above sea level), how }] }.
+     The weekend's flights under way also have { went (hour of your launch), q (place in line) }, its flown ones { pts, fly, land, what, where } (SW.wingman.points). */
   let D = null;
 
   // Is it worth launching? By the ridge, the thermals round launch or the glass-off of the hour. keen 0..1: 0 goes for the first bubbles, 1 waits until it is good.
@@ -65,9 +74,39 @@
     p.now = { at: D.hour, top: 0 };
     D.ramp = D.hour + RAMP_GAP / 3600;
   }
+  // The weekend: you go, and everybody who is on top goes after you. hour: when, if not now.
+  const onTopToo = p => !p.now && !p.out && D.hour >= p.ready;
+  function launch(hour = D.hour) {
+    D.hour = hour;
+    D.pilots.filter(onTopToo).forEach((p, q) => {
+      R().readyUp(p.r);
+      R().lineUp(p.r, q);
+      Object.assign(p.r, { home: false, net: 0, line: null });
+      p.now = { at: hour, top: 0, went: hour, q };
+    });
+  }
+  // While you stand on the ramp they stand in line for it; back at the set-up area they are out of sight again.
+  function lineUp() {
+    let q = 0;
+    for (const p of D.pilots) {
+      const { r } = p;
+      if (state === 'ready' && onTopToo(p)) {
+        if (r.line !== q) {
+          R().readyUp(r);
+          R().lineUp(r, q);
+          Object.assign(r, { home: false, line: q });
+        }
+        q++;
+      } else if (r.line != null) {
+        r.line = null;
+        onTop(p);
+      }
+    }
+  }
   function flightOver(p) {
     const { r, now } = p,
       tube = r.tier === 1 && !r.injured && !r.woods;
+    if (D.week) return weekFlightOver(p);
     p.flights.push({
       at: now.at,
       air: Math.round((D.hour - now.at) * 3600),
@@ -79,19 +118,42 @@
     p.out = r.woods || r.injured || r.tier >= 2;
     p.ready = D.hour + (tube ? SW.fullDay.REPAIR_H : SW.fullDay.BACK_UP_H);
   }
+  function weekFlightOver(p) {
+    const { r, now } = p,
+      { lz } = SW.engine.world,
+      air = (D.hour - now.at) * 3600,
+      stops = SW.xc.points.length;
+    const won = SW.wingman.points({
+      task: D.task,
+      air,
+      made: Math.min(r.next, stops),
+      stops,
+      spot: Math.hypot(r.pos.x - lz.x, r.pos.z - lz.z),
+      safe: !r.injured && !r.woods && !r.tier && r.landKind !== 'whack',
+      hurt: r.injured
+    });
+    const how = r.woods ? 'IN THE TREES' : r.injured ? 'INJURED' : r.tier ? 'BROKE A TUBE' : won.where;
+    p.flights.push({ at: now.at, air: Math.round(air), top: Math.round(now.top), how, ...won, where: how });
+    p.now = null;
+    p.down = D.hour;
+    p.out = r.woods || r.injured || r.tier >= 2;
+    p.ready = D.hour + (r.tier === 1 ? SW.fullDay.REPAIR_H : 0);
+  }
   /* Fly everybody on by dt s of the day. draw: s since they were last drawn, 0 when nobody looks. */
   function step(dt, draw) {
     const rivals = R(),
       busy = atSetup || state === 'setup' ? false : state === 'ready' || state === 'launch'; // you stand on the ramp: they go off its end past you
     D.hour += dt / 3600;
-    rivals.free.down = D.hour > LAND_BY;
+    const { started } = SW.xc;
+    if (rivals.free) rivals.free.down = D.hour > LAND_BY;
     for (const p of D.pilots) {
       const { r } = p;
       if (!p.now) {
-        if (!p.out && D.hour >= p.ready && D.hour < LAST && D.hour >= D.ramp && soarable(p.keen)) takeOff(p);
+        if (!D.week && !p.out && D.hour >= p.ready && D.hour < LAST && D.hour >= D.ramp && soarable(p.keen)) takeOff(p);
         else {
-          if (!r.home && D.hour - p.down > GONE / 3600) onTop(p);
-          if (!r.home && draw) rivals.freeStep(r, 0, draw); // (standing where they came down)
+          const inLine = r.line != null;
+          if (!r.home && !inLine && D.hour - p.down > GONE / 3600) onTop(p);
+          if (!r.home && draw) rivals.freeStep(r, 0, draw, false, inLine ? -Infinity : 0); // (standing in line, or where they came down)
           r.mesh.visible = !r.home;
           continue;
         }
@@ -105,26 +167,37 @@
       const long = dt + (p.late && p.late > dt ? p.late - dt : 0);
       p.late = 0;
       const ramp = rivals.onRamp(r);
-      rivals.freeStep(r, long, draw, ramp && (busy || !draw));
+      if (D.week) {
+        r.goLand = D.hour > LAND_BY || (!D.task && !ramp && (D.hour - p.now.at) * 3600 > ENOUGH);
+        const setOut = !ramp && (D.hour - p.now.at) * 3600 > CLIMB;
+        rivals.topUp = !setOut;
+        SW.xc.started = D.task && setOut; // (each has a start of their own, whatever you are doing)
+        rivals.freeStep(r, long, draw, false, (D.hour - p.now.went) * 3600);
+      } else rivals.freeStep(r, long, draw, ramp && (busy || !draw));
       if (ramp) p.now.at = D.hour; // (time in the air counts from the end of the ramp)
       p.now.top = Math.max(p.now.top, r.pos.y);
       if (rivals.isDown(r)) flightOver(p);
     }
+    SW.xc.started = started;
+    rivals.topUp = false;
   }
 
   /* Fly them on to an hour without drawing; after the last launch only until everybody is down. The day's clock, and with it the weather, goes along
      and is put back; so is the wind's clock, which moves the thermals. ms: stop after that much work. Returns true when they are there. */
-  const allDown = () => D.hour > LAST && D.pilots.every(p => !p.now);
+  const nobodyUp = () => D.pilots.every(p => !p.now),
+    allDown = () => D.hour > LAST && nobodyUp();
   const there = hour => !D || D.hour >= hour - 1e-6 || allDown();
   let gapT = 0; // s the wind's clock has gone ahead of yours over this gap
   function catchUp(hour, ms = Infinity) {
+    if (D && D.week && nobodyUp()) D.hour = Math.max(D.hour, Math.min(hour, 24)); // (they wait for you)
     if (there(hour)) return true;
     const w = SW.wind,
       keep = { hour: day.hour, t: w.t, seen: R().inFly },
       until = performance.now() + ms;
     R().inFly = true;
     w.t += gapT;
-    for (let n = 0; !there(hour) && (n % 10 || performance.now() < until); n++) {
+    const settled = () => there(hour) || (D.week && nobodyUp());
+    for (let n = 0; !settled() && (n % 10 || performance.now() < until); n++) {
       if (n % 30 === 0) day.start(D.hour);
       if (D.pilots.every(p => !p.now && (p.out || p.ready > D.hour + 1 / 60))) {
         D.hour = Math.min(hour, D.hour + 1 / 60); // (nobody up and nobody ready: a minute at once)
@@ -138,7 +211,8 @@
     R().inFly = keep.seen;
     w.t = keep.t;
     day.start(keep.hour);
-    if (!there(hour)) return false;
+    if (!settled()) return false;
+    if (D.week && nobodyUp()) D.hour = Math.max(D.hour, Math.min(hour, 24));
     gapT = 0;
     return true;
   }
@@ -167,21 +241,36 @@
       pilots: D.pilots.map(({ r, now, ...p }) => ({
         ...p,
         name: r.name,
-        now: now && { ...now, x: Math.round(r.pos.x), y: Math.round(r.pos.y), z: Math.round(r.pos.z), yaw: r.yaw, ramp: R().onRamp(r) }
+        now: now && {
+          ...now,
+          x: Math.round(r.pos.x),
+          y: Math.round(r.pos.y),
+          z: Math.round(r.pos.z),
+          yaw: r.yaw,
+          ramp: R().onRamp(r),
+          next: r.next,
+          goal: r.goalTime
+        }
       }))
     };
 
   /* The pilots of a day, new (kept: nothing) or as they were kept, flown on to `hour`. Call it after resetRun() and with the day's clock and wind set. */
   function begin(kept, hour) {
     const rivals = R(),
-      { start } = SW.engine.world;
-    rivals.free = { home: { x: start.x, y: LAUNCH, z: start.z - 350 }, down: false };
-    const all = rivals.list.filter(r => WHO.includes(r.name));
-    for (const r of rivals.list) if (!WHO.includes(r.name)) Object.assign(r, { mode: 'out', dnf: true });
+      { start } = SW.engine.world,
+      week = SW.wingman.on(),
+      task = SW.wingman.task(),
+      flies = r => week || WHO.includes(r.name);
+    rivals.free = task ? null : { home: { x: start.x, y: LAUNCH, z: start.z - 350 }, down: false };
+    rivals.spot = week;
+    const all = rivals.list.filter(flies);
+    for (const r of rivals.list) if (!flies(r)) Object.assign(r, { mode: 'out', dnf: true });
     const saved = name => (kept ? kept.pilots.find(p => p.name === name) : null);
     D = {
       hour: kept ? kept.hour : day.DAWN,
       ramp: 0,
+      week,
+      task,
       pilots: all.map(r => {
         const { name, ...was } = saved(r.name) || {};
         const p = {
@@ -200,9 +289,12 @@
         rivals.setForm(r, p);
         rivals.readyUp(r);
         r.home = !p.now;
+        r.line = null;
+        if (week && p.now && p.now.ramp) rivals.lineUp(r, p.now.q);
         if (p.now && !p.now.ramp) {
           r.pos.set(p.now.x, p.now.y, p.now.z);
           Object.assign(r, { mode: 'glide', placed: true, launched: true, launchT: 0, lt: 100, yaw: p.now.yaw, y0: LAUNCH });
+          if (task) Object.assign(r, { next: p.now.next || 0, goalTime: p.now.goal || 0, mode: p.now.goal ? 'land' : 'glide' });
         }
         return p;
       })
@@ -216,9 +308,11 @@
     const hidden = ['menu', 'loading', 'analysis'].includes(state),
       paused = state === 'paused' || hidden,
       still = ['landed', 'crashed', 'ended', 'replay'].includes(state); // (your flight is over: catchUpSoon flies them on)
-    const go = paused || still ? 0 : Math.max(0, (day.hour - D.hour) * 3600);
+    if (D.week && !paused && !still) lineUp();
+    const late = D.week && day.over && ['launch', 'flying', 'finished'].includes(state); // (the day's clock has stopped, and you are still up: so are they)
+    const go = paused || still ? 0 : late ? dt : Math.max(0, (day.hour - D.hour) * 3600);
     R().fast = go > dt * 1.5 + 0.01;
-    const steps = Math.ceil(go / (go > 5 ? STEP.unseen : STEP.seen)),
+    const steps = D.week && go && nobodyUp() ? 1 : Math.ceil(go / (go > 5 ? STEP.unseen : STEP.seen)), // (nobody up: only the clock moves)
       until = performance.now() + BUDGET / 2; // (while the day is rushed on a slow phone they fall behind a little, and catch up after)
     for (let i = 1; i <= steps; i++) {
       const last = i === steps || performance.now() > until;
@@ -238,15 +332,18 @@
         top: Math.max(0, now ? now.top : 0, ...flights.map(f => f.top)),
         n: flights.length + (now ? 1 : 0),
         up: !!now,
-        how: now || !last ? '' : last.how
+        how: now || !last ? '' : last.how,
+        ...(D.week ? { best: flights.length ? [...flights].sort(SW.wingman.better)[0] : null } : {})
       };
     });
 
   SW.dayRivals = {
     LAUNCH,
     WHO,
+    NOBODY,
     on: () => !!D,
     begin,
+    launch,
     frame,
     rows,
     snapshot,
@@ -262,8 +359,9 @@
       gapT = 0;
       const rivals = R();
       rivals.free = null;
+      rivals.spot = false;
       rivals.fast = false;
-      for (const r of rivals.list) r.home = false;
+      for (const r of rivals.list) Object.assign(r, { home: false, line: null });
     }
   };
 })();

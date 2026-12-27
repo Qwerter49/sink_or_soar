@@ -239,7 +239,7 @@ SW.computer = (() => {
       v = GL.vTrim,
       sink = v * (GL.pa / (v * v) + GL.pb * v * v),
       ratio = Math.max(0.5, v + tail) / sink, // over the ground
-      racing_ = xcMode() && SW.xc.task;
+      racing_ = onTask();
     let more = 0;
     if (racing_) for (let i = SW.xc.next + 1; i < SW.xc.points.length; i++) more += SW.xc.legs[i];
     return {

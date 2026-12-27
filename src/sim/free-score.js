@@ -87,7 +87,7 @@ function ffTriangle() {
   FF.tris.push(P);
   FF.triFrom = FF.track.length - 1;
   const add = Math.round(ffTriPts() - before); // (only the biggest triangle scores)
-  if (xcMode()) showFlash(`TRIANGLE ${dist1(P)}`, 'trick');
+  if (xcMode() || SW.wingman.on()) showFlash(`TRIANGLE ${dist1(P)}`, 'trick');
   else showFlash(`TRIANGLE ${dist1(P)}  ${add > 0 ? '+' + fmtN(add) : 'NOT YOUR BIGGEST'}`, 'trick');
   beep(880, 0.1, 0.15);
   setTimeout(() => beep(1320, 0.18, 0.15), 110);
@@ -123,7 +123,7 @@ function ffTrick(kind, chain) {
   else FF.rolls++;
   const pts = FF_PTS[kind] || FF_PTS.roll,
     nm = kind === 'loop' ? 'LOOP' : kind === 'wingover' ? (chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER') : 'BARREL ROLL';
-  showFlash(xcMode() ? nm : `${nm}  +${pts}`, 'trick');
+  showFlash(xcMode() || SW.wingman.on() ? nm : `${nm}  +${pts}`, 'trick');
   hlMark(kind === 'wingover' ? 'wo' : kind, nm, 1000, { chain: chain || 1 }); // (the highlight reel; off in cross-country)
   beep(990, 0.1, 0.15); // (no trick points in cross-country)
 }

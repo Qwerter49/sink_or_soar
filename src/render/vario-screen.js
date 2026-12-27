@@ -402,7 +402,7 @@ SW.varioScreen = (() => {
 
   // Lines and circles of the task: the course, each point's cylinder, and a line from you to the next one.
   function course(C, T, at, k) {
-    const points = xcMode() && SW.xc.task ? SW.xc.points : T ? [T] : [];
+    const points = onTask() ? SW.xc.points : T ? [T] : [];
     g.lineWidth = 4;
     g.strokeStyle = 'rgba(16,22,28,.45)';
     g.beginPath();

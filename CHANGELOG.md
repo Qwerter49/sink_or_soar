@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 541: the Wingman Weekend, a new flight type at Lookout (docs/DAILY-FLYING.md): three days against all ten pilots.
+  - Only your best flight of each day counts, up to 100 points, so 300 is a perfect weekend.
+  - Falcon: a point for every minute in the air, up to 60. Sport 3: a sport class task, another one each day, worth 60 in even shares for each turnpoint and goal. The Litespeed RX does not fly.
+  - The landing: 40 points on the bullseye, 30, 20 and 10 on the rings around it, 5 for a safe landing anywhere else.
+  - The others stand in line beside the ramp and launch when you do, 5 seconds apart.
+  - The scores show after each day. The best three at the end get a gold, silver or bronze trophy, each a design of its own; MY BESTS keeps yours.
 - DEV Build 540: Daily flying and the Daily comp, two new flight types at Lookout (docs/DAILY-FLYING.md). They take the place of the Full day pick in free flight, which is always Midday now and flies as before.
   - Each day has a wind of its own from a bell curve: mostly weak to high, seldom calm or very strong.
   - A broken tube takes 4 hours to mend, any other landing 1. Hitting a tree ends the day whatever breaks, and so does a broken control frame, a destroyed glider or an injury.

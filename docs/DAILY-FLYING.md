@@ -1,6 +1,6 @@
-# Daily flying and the Daily comp
+# Daily flying, the Daily comp and the Wingman Weekend
 
-Two flight types at Lookout that fly a whole day from 6:40 AM to 8:20 PM, on the clock and weather of [FULL-DAY.md](FULL-DAY.md). On DEV only, under the same switch (`SW.FEAT.fullDay`).
+Three flight types at Lookout that fly a whole day from 6:40 AM to 8:20 PM, on the clock and weather of [FULL-DAY.md](FULL-DAY.md). On DEV only, under the same switch (`SW.FEAT.fullDay`).
 
 ## The rules
 
@@ -69,3 +69,40 @@ What they got out of a day, in hours in the air (4 to 5 days each, Sport 3, meas
 On very strong days the weaker ones often end in the trees. Their day (when they launch, what is kept) is `src/modes/day-rivals.js`.
 
 `npm run daily` checks all of this.
+
+## The Wingman Weekend
+
+Three days in a row against all ten pilots (Build 541). The days, the wind, the clock and what a crash costs are those above. What differs:
+
+- **Only the best flight of the day counts,** yours and theirs. A flight is worth up to 100 points, so a perfect weekend is 300. The winner has the most points over the three days; on a tie the better landings decide, then the longer time in the air.
+- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly.
+
+| | Falcon | Sport 3 |
+| --- | --- | --- |
+| Flying, up to 60 | 1 point for every full minute in the air | A sport class task: every turnpoint, and goal, is worth the same share of 60 (12 or 15 points) |
+| Landing, up to 40 | The same for both: see below | |
+
+| Where you land | Points |
+| --- | --- |
+| Bullseye (within 1.76 m) | 40 |
+| 2nd ring (4.4 m) | 30 |
+| 3rd ring (7.92 m) | 20 |
+| Outer ring (11.43 m) | 10 |
+| Anywhere else, safely | 5 |
+| A crash | 0 |
+
+- An injury scores nothing for the whole flight. After any other crash the points for the flying stay.
+- **The task** is another one each day, drawn when the weekend begins from the seven that the 7-day sport competition flies. Its start is open as soon as you are off the ramp. Turnpoints count in their order. There are no points for speed.
+- **The others launch when you do.** While you stand on the ramp they stand in line beside it. The first begins to run 5 seconds after you, then one every 5 seconds. They go again each time you go; only a pilot who is still in the air, mends a tube or is out for the day stays behind.
+- **A day you end without flying** scores 0. The others then fly one flight at 2 PM.
+- **The end:** gold, silver and bronze for the best three, each trophy a design of its own (`src/ui/trophies.js`). MY BESTS keeps those you win.
+
+The points are in `src/modes/wingman.js`. How good the others are (one flight each at 2 PM, 6 days for each wind, measured with the test tool):
+
+| | Falcon, 5 mph | Falcon, 8 mph | Sport 3, 8 mph | Sport 3, 12 mph |
+| --- | --- | --- | --- | --- |
+| The best of the ten | 72 | 78 | 69 | 72 |
+
+Which of them that is changes from day to day. At noon and in the morning they score less, as you do.
+
+`npm run wingman` checks all of this.

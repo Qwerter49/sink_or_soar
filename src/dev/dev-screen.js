@@ -187,7 +187,7 @@
     fly.addEventListener('click', () => {
       if (state === 'loading') return;
       if (worldKey !== 'lookout') switchWorld('lookout');
-      if (store.get('dayKind') !== 'comp') SW.fullDay.pick('full');
+      if (!['comp', 'wing'].includes(store.get('dayKind'))) SW.fullDay.pick('full');
       pickMode('free');
       SW.fullDay.setHour(+box.value);
       scr.hidden = true;

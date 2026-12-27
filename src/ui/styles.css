@@ -377,6 +377,56 @@
 #dayCompLink[hidden] {
   display: none;
 }
+/* Trophies (src/ui/trophies.js): the best three at the end of a Wingman Weekend, the winner's largest, and your own in MY BESTS */
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  flex: none;
+}
+.podium[hidden] {
+  display: none;
+}
+.podium figure {
+  margin: 0;
+  width: 27%;
+  max-width: 130px;
+  text-align: center;
+}
+.podium .place1 {
+  width: 36%;
+  max-width: 172px;
+}
+.podium svg {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.45));
+}
+.podium figcaption {
+  font-size: 14px;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.podium .you figcaption {
+  background: var(--red);
+  color: #fff;
+}
+.board .shelf {
+  display: flex;
+  justify-content: flex-start;
+  gap: 14px;
+}
+.shelf .won {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.shelf svg {
+  width: 52px;
+  height: 68px;
+}
 /* The day's results for every pilot (cross-country with the other pilots) and the competition totals */
 .restable {
   max-height: 38vh;

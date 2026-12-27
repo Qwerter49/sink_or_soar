@@ -191,11 +191,19 @@ const MODE_NAME = k =>
   (k === 'xc' && SW.xc.has('xco') ? 'Sport: Valley loop' : (MODES.find(m => m.key === k) || { name: k }).name);
 const classOf = m =>
   !classes() || !xcMode() ? null : SW.OPEN.includes(m) || m === 'comp' ? 'open' : SW.SPORT.includes(m) || m === 'comps' ? 'sport' : xcCls;
-// The top row's keys: the modes themselves, 'xc' for every task, and the two ways of flying a whole day, which are free flights to the rest of the
-// game (src/modes/full-day.js): 'day' Daily flying, 'daycomp' the Daily comp.
-const DAY_TYPES = { day: 'full', daycomp: 'comp' };
+// The top row's keys: the modes themselves, 'xc' for every task, and the ways of flying a whole day, which are free flights to the rest of the
+// game (src/modes/full-day.js): 'day' Daily flying, 'daycomp' the Daily comp, 'wingman' the Wingman Weekend.
+const DAY_TYPES = { day: 'full', daycomp: 'comp', wingman: 'wing' };
 const topOf = m =>
-  m === 'free' && SW.fullDay.picked() ? (SW.fullDay.comp() ? 'daycomp' : 'day') : m === 'free' || m === 'trick' || m === 'race' ? m : 'xc';
+  m === 'free' && SW.fullDay.picked()
+    ? SW.fullDay.weekend()
+      ? 'wingman'
+      : SW.fullDay.comp()
+        ? 'daycomp'
+        : 'day'
+    : m === 'free' || m === 'trick' || m === 'race'
+      ? m
+      : 'xc';
 const kmSpan = L => {
   const d = L.filter(k => SW.xc.tasks[k]).map(k => Math.round(distF(SW.xc.tasks[k].total)));
   return d.length ? (Math.min(...d) === Math.max(...d) ? `${d[0]} ${distU()}` : `${Math.min(...d)}-${Math.max(...d)} ${distU()}`) : '';
@@ -217,7 +225,8 @@ const modeList = () => {
       1,
       0,
       { key: 'day', name: 'Daily flying', sub: 'sunrise to sunset, as many flights as you like' },
-      { key: 'daycomp', name: 'Daily comp', sub: '5 days against 5 pilots: time in the air and height' }
+      { key: 'daycomp', name: 'Daily comp', sub: '5 days against 5 pilots: time in the air and height' },
+      { key: 'wingman', name: 'Wingman Weekend', sub: '3 days against 10 pilots: your best flight each day counts' }
     );
   if (modeOK('race')) {
     const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race;
@@ -349,7 +358,7 @@ radioGroup(
   }
 );
 const dayCompArm = twoTaps(refreshMenu, () => SW.fullDay.comp());
-// The last page for the two flight types that fly a whole day: the fog, where the comp stands, and the button's words.
+// The last page for the flight types that fly a whole day: the fog, where the comp stands, and the button's words.
 function drawDays() {
   const comp = SW.fullDay.comp(),
     d = SW.fullDay.info(),
@@ -381,7 +390,9 @@ function drawDays() {
         : SW.fullDay.waiting()
           ? `SEE DAY ${d.no}`
           : d.compOver
-            ? 'NEW COMP'
+            ? SW.fullDay.weekend()
+              ? 'NEW WEEKEND'
+              : 'NEW COMP'
             : `START DAY ${d.done + 1}`;
   $('dayCompState').hidden = !comp;
   $('dayCompRow').innerHTML = '';
@@ -390,19 +401,37 @@ function drawDays() {
   if ((d.done && !d.compOver) || under)
     $('dayCompRow').append(restartButton('btnDayCompRestart', 'Restart', dayCompArm, SW.fullDay.restartComp));
 }
-// Where the Daily comp stands, in a sentence or two.
+// Where the Daily comp or the Wingman Weekend stands, in a sentence or two.
 function dayCompLine(d, under) {
   const all = SW.fullDay.standings(),
     you = all.findIndex(r => r.you),
-    n = SW.fullDay.COMP_DAYS;
-  const placed = d.done
-    ? `${ordinal(you + 1)} of ${all.length} with ${fmtN(all[you].pts)} points and ${SW.fullDay.inAir(all[you].air)} in the air`
-    : '';
-  if (d.compOver) return `The last comp is over: you came ${placed}. NEW COMP starts another from day 1.`;
+    n = SW.fullDay.days(),
+    week = SW.fullDay.weekend();
+  const placed = !d.done
+    ? ''
+    : week
+      ? `${ordinal(you + 1)} of ${all.length} with ${all[you].pts} of ${100 * d.done} points`
+      : `${ordinal(you + 1)} of ${all.length} with ${fmtN(all[you].pts)} points and ${SW.fullDay.inAir(all[you].air)} in the air`;
+  if (d.compOver)
+    return `The last ${week ? 'weekend' : 'comp'} is over: you came ${placed}. NEW ${week ? 'WEEKEND' : 'COMP'} starts another from day 1.`;
   if (SW.fullDay.waiting()) return `Day ${d.no} of ${n} is over for you. SEE DAY ${d.no} shows how the others did.`;
   const today = under ? `Day ${d.done + 1} of ${n} is under way, ${SW.day.text(d.hour)}.` : `Day ${d.done + 1} of ${n} is next.`;
-  return today + (placed ? ` You are ${placed}.` : '');
+  const course = week && GL.key !== 'falcon' ? ` The task: ${SW.fullDay.course().sub}.` : '';
+  return today + course + (placed ? ` You are ${placed}.` : '');
 }
+// What a flight of the Wingman Weekend is worth, for the glider picked (src/modes/wingman.js).
+const weekendNote = () => {
+  const fly =
+    GL.key === 'falcon'
+      ? 'The Falcon gets a point for every minute in the air, up to 60'
+      : 'The Sport 3 flies a cross-country task, another one each day: 60 points for all of it, shared evenly between its turnpoints and goal';
+  const [bull, ...rings] = SW.wingman.RINGS.map(r => r[1]);
+  return (
+    'Three days against ten other pilots, who launch right behind you. Only your best flight of each day counts, up to 100 points, so 300 is a perfect weekend. ' +
+    `${fly}. The landing: ${bull} for the bullseye, ${rings.join(', ')} for the rings around it, ${SW.wingman.SAFE} for a safe landing anywhere else. ` +
+    'The best three win a trophy. You keep your glider to the end; the Litespeed is not allowed. '
+  );
+};
 function dayNote() {
   const d = SW.fullDay.info(),
     n = d.flights.length;
@@ -410,9 +439,11 @@ function dayNote() {
     (d.started && !d.over && !SW.fullDay.comp()
       ? `Your day stands at ${SW.day.text(d.hour)}, with ${n} flight${n === 1 ? '' : 's'}, ${SW.fullDay.inAir(d.air)} in the air and ${fmtN(d.pts)} points. `
       : '') +
-    (SW.fullDay.comp()
-      ? 'Five days in a row against five other pilots. Each day the most time in the air is worth 1,000 points, and so is the most height over launch; everyone else gets their share of that. The most points after day 5 wins. '
-      : '') +
+    (SW.fullDay.weekend()
+      ? weekendNote()
+      : SW.fullDay.comp()
+        ? 'Five days in a row against five other pilots. Each day the most time in the air is worth 1,000 points, and so is the most height over launch; everyone else gets their share of that. The most points after day 5 wins. '
+        : '') +
     'Fly as often as you like from 6:40 AM, just before sunrise, to 8:20 PM, just after sunset. Waiting on top, a minute is half an hour; flying is real time; an hour after a landing you are back on top. ' +
     'A broken tube takes 4 hours to mend. Anything worse, an injury, or hitting a tree ends the day. ' +
     'Every day has a wind of its own, mostly 4 to 12 mph and seldom calm or very strong; before 9:30 AM it blows from behind. ' +
@@ -433,7 +464,8 @@ const refreshWindSubs = () =>
 // To let a class fly another glider, add its key (src/config/gliders.js) here; refreshMenu says which one you get when yours is not allowed.
 const CLASS_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
 const gClass = () => classOf(mode);
-const gliderOK = k => !gClass() || CLASS_GL[gClass()].includes(k);
+const glidersIn = () => (gClass() ? CLASS_GL[gClass()] : SW.fullDay.gliders()); // null: all of them
+const gliderOK = k => !glidersIn() || glidersIn().includes(k);
 const drawGliders = () =>
   radioGroup(
     $('gliders'),
@@ -442,14 +474,18 @@ const drawGliders = () =>
       .map(g => ({ key: g.key, name: g.name, sub: g.sub })),
     'glider',
     GL.key,
-    applyGlider
+    k => {
+      applyGlider(k);
+      if (SW.fullDay.weekend()) refreshMenu(); // (its page says what this glider scores)
+    }
   );
 drawGliders();
 applyGlider(GL.key);
 // The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
-// that start on tow (.tow) and those of a Full day (.day) are kept apart.
+// that start on tow (.tow) those of a Full day (.day) and of a Wingman Weekend (.wing) are kept apart.
 const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn(), SW.fullDay.picked())}`;
 function bestSuffix(m, tow, day) {
+  if (day && SW.fullDay.weekend()) return '.v2.wing'; // (up to 100 points a flight)
   return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '') + (day ? '.day' : '');
 }
 const getBest = () => {
@@ -457,7 +493,7 @@ const getBest = () => {
   return isFinite(b) ? b : null;
 };
 function refreshMenu() {
-  if (!gliderOK(GL.key)) applyGlider(gClass() === 'open' ? 'rx' : 'sport'); // entering a class on a glider it does not allow: switch to its glider
+  if (!gliderOK(GL.key)) applyGlider(glidersIn().includes('sport') ? 'sport' : glidersIn()[0]); // entering a class on a glider it does not allow: switch to its glider
   drawGliders();
   const w = SW.worlds[worldKey],
     b = getBest();
@@ -781,7 +817,7 @@ function showDayTable(final) {
 // The parts of the results screen that belong to one flight. Hidden when it shows a whole Full day (src/ui/setup-area.js endDay).
 function flightParts(on) {
   $('resStats').hidden = $('btnAnalysis').hidden = !on;
-  $('btnDayAnalysis').hidden = true; // (setup-area.js shows it with a day's results)
+  $('btnDayAnalysis').hidden = $('resTrophies').hidden = true; // (setup-area.js shows them with a day's results)
   if (on) return;
   for (const id of ['resParts', 'btnHowRes', 'btnHighlights', 'btnSaveReel']) $(id).hidden = true;
   $('resBoard').textContent = '';
@@ -826,7 +862,16 @@ function showResult(kind, lost) {
         : xcMode() && !SW.xc.reachedGoal
           ? 'Landed safely, short of goal.'
           : 'Landed safely.'; // one sentence on why
-    partsRows = parts.filter(q => q[1] > 0 || /Airtime|Landing|Spot|Turnpoints|Start|Placing/.test(q[0]));
+    if (SW.wingman.on()) {
+      // a flight of the Wingman Weekend has points of its own (src/modes/wingman.js)
+      const won = SW.wingman.yours();
+      final = won.pts;
+      if (won.where === 'NOT LANDED') sub = 'You ended the flight in the air: nothing for the landing.';
+      if (won.where === 'SAFE') sub = `Landed safely, outside the rings: ${won.land} points.`;
+    }
+    partsRows = SW.wingman.on()
+      ? SW.wingman.parts()
+      : parts.filter(q => q[1] > 0 || /Airtime|Landing|Spot|Turnpoints|Start|Placing/.test(q[0]));
   } else {
     const timeBonus = kind === 'finish' ? Math.max(0, Math.round((E.world.timeBase - total) * 30)) : 0;
     final = Math.round(score.banked + timeBonus);
@@ -913,6 +958,8 @@ const TYPE_HELP = {
   day: 'One day at Lookout from dawn to dusk, with its own wind, sun and thermals. Fly as often as you like and see what the day adds up to.',
   daycomp:
     'Five days in a row at Lookout against five other pilots, for the most time in the air and the greatest height. As many flights a day as you can fit in.',
+  wingman:
+    'Three days in a row at Lookout against ten other pilots. Fly as often as you like: your best flight of each day counts, for the flying and for the landing. Trophies for the best three.',
   free: 'Fly where you like. Points for airtime, height, distance and a good landing. No gates.',
   trick: 'Loops, rolls, wingovers and low swoops score points. Show off.',
   xc: 'Fly a course around turnpoints with other pilots. Goal first scores most; landing out still counts distance.'
@@ -950,7 +997,7 @@ function menuSync() {
     if (e && j >= 0) e.textContent = `STEP ${j + 1} OF ${st.length}`;
   });
   $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || '';
-  const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? (SW.fullDay.comp() ? 'Daily comp' : 'Daily flying') : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
+  const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? modeList().find(m => m.key === topOf(mode)).name : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)
 }
@@ -1206,13 +1253,17 @@ $('btnComp').addEventListener('click', () => {
   refreshComp();
   menuPage('comp');
 }); // (opens on the one under way, flown last)
-// The Daily comp has a flight type of its own; this leads there from the competition page.
-$('btnDayComp').addEventListener('click', () => {
-  if (state === 'loading') return;
-  if (worldKey !== 'lookout') switchWorld('lookout');
-  pickTop('daycomp');
-  menuPage('gear');
-});
+// The Daily comp and the Wingman Weekend are flight types of their own; these lead there from the competition page.
+for (const [id, type] of [
+  ['btnDayComp', 'daycomp'],
+  ['btnWingman', 'wingman']
+])
+  $(id).addEventListener('click', () => {
+    if (state === 'loading') return;
+    if (worldKey !== 'lookout') switchWorld('lookout');
+    pickTop(type);
+    menuPage('gear');
+  });
 SW._compReady = true;
 refreshComp();
 $('btnSim').addEventListener('click', () => {

@@ -144,7 +144,7 @@
       <div class="pick" id="compSiteRow"><span>SITE</span><div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap:8px"></div></div>
       <div class="pick"><span>GLIDER</span><div class="row" id="compGl" role="radiogroup" aria-label="Competition glider" style="gap:8px"></div></div>
       <p class="fine" id="compOthers"></p>
-      <div class="row" id="dayCompLink" hidden><button class="opt" id="btnDayComp"><span class="opt-t">Daily comp</span><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button></div>
+      <div class="row" id="dayCompLink" hidden><button class="opt" id="btnDayComp"><span class="opt-t">Daily comp</span><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button><button class="opt" id="btnWingman"><span class="opt-t">Wingman Weekend</span><span class="opt-s">3 days at Lookout: your best flight each day counts, up to 100 points</span></button></div>
       <div class="row" id="compRestartRow" style="gap:8px"></div>
       <div class="compHow"><span class="eyebrow">HOW IT WORKS</span><ul id="compHow"></ul></div>
     </section>
@@ -271,6 +271,7 @@
     <span class="eyebrow" id="resTag">FINISH</span>
     <h2 id="resTitle">0</h2>
     <p class="lede" id="resSub"></p>
+    <div class="podium" id="resTrophies" hidden></div>
     <div class="restable" id="resTable" hidden></div>
     <div class="restable resparts" id="resParts" hidden></div>
     <dl class="stats" id="resStats">
@@ -387,6 +388,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/world/cloud-air.js"></script>
 <script src="src/modes/xc.js"></script>
 <script src="src/modes/comp.js"></script>
+<script src="src/modes/wingman.js"></script>
 <script src="src/modes/day-rivals.js"></script>
 <script src="src/modes/full-day.js"></script>
 <script src="src/world/birds.js"></script>
@@ -452,6 +454,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/render/camera.js"></script>
 <script src="src/render/ground-shadow.js"></script>
 <script src="src/ui/hud.js"></script>
+<script src="src/ui/trophies.js"></script>
 <script src="src/ui/menus.js"></script>
 <script src="src/ui/scoreboard-ui.js"></script>
 <script src="src/ui/howto.js"></script>

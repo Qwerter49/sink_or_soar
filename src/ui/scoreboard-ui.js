@@ -23,6 +23,7 @@ function postRun(kind, final, total) {
   // the shared board is artifact-only; the Simulator keeps just your bests (MY BESTS below)
   resBoard.textContent = '';
   const counts = racing() ? kind === 'finish' : final > 0;
+  if (SW.wingman.on()) return; // (scored out of 100: not to be compared with a free flight)
   if (!counts || B.status === 'offline' || B.status === 'error' || B.status === 'readonly') return;
   const key = boardKey(worldKey, mode),
     entry = { score: final, time: Math.round(total * 100) / 100, gates: racing() ? hits : 0, orbs: score.orbs };
@@ -52,6 +53,13 @@ const BEST_GROUPS = [
       { key: 'free.v2.day.air', name: 'Most time in the air in a day', show: s => SW.fullDay.inAir(s) }
     ]
   ], // (src/modes/full-day.js)
+  [
+    'Wingman Weekend',
+    [
+      { key: 'free.v2.wing', name: 'Best flight, of 100' },
+      { key: 'free.v2.wing.total', name: 'Best weekend, of 300' }
+    ]
+  ], // (src/modes/wingman.js)
   ['Freestyle', ['trick']],
   ...(Object.values(SW.worlds).some(w => w.race) ? [['Race', ['race']]] : []),
   ['Sport tasks', SW.SPORT],
@@ -73,6 +81,11 @@ function renderBoard() {
     if (!rows.length) return;
     any = true;
     boardList.append(note('grp', title));
+    if (title === 'Wingman Weekend' && SW.fullDay.trophies().some(Boolean)) {
+      const li = note('shelf', '');
+      li.innerHTML = SW.trophies.shelf(SW.fullDay.trophies());
+      boardList.append(li);
+    }
     rows.forEach(r => {
       const li = document.createElement('li'),
         t = store.get('track.' + r.k),

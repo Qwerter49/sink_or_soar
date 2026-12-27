@@ -1,8 +1,9 @@
-/* Daily flying at Lookout, two flight types that fly the day from dawn to dusk (docs/FULL-DAY.md, docs/DAILY-FLYING.md):
+/* Daily flying at Lookout, three flight types that fly the day from dawn to dusk (docs/FULL-DAY.md, docs/DAILY-FLYING.md):
      Daily flying   one day, as many flights as you like
      Daily comp     five such days in a row against five other pilots (modes/day-rivals.js), for the most time in the air and the greatest height
+     Wingman Weekend   three such days against ten, who launch when you do. The best flight of each day counts (modes/wingman.js says what one is worth)
    This file is their rules and their records; the clock and the weather are src/sim/day.js, the place you wait between flights, its buttons and the
-   results are src/ui/setup-area.js. In the code a day with a clock is a "Full day" for both.
+   results are src/ui/setup-area.js. In the code a day with a clock is a "Full day" for all of them, and one against other pilots a `contest`.
 
    The rules:
      - LAUNCH starts the day at dawn, or goes on with the one under way.
@@ -16,17 +17,21 @@
        The glider is mended overnight, so whatever ended a day, you fly the next.
 
    Saved on this device, in the game's store:
-     dayKind   'full' (Daily flying), 'comp' (Daily comp) or 'mid' (an ordinary free flight): what is picked in the menu
+     dayKind   'full' (Daily flying), 'comp' (Daily comp), 'wing' (Wingman Weekend) or 'mid' (an ordinary free flight): what is picked in the menu
      dayFog    'chance', 'thick', 'light' or 'none': the morning fog picked in the menu for Daily flying (FOG)
-     fullDay, dayComp   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind }, flights }: the clock
+     fullDay, dayComp, dayWing   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind }, flights }: the clock
                (13.5 = 1:30 PM), whether the day is over and what ended it, the wind at launch from 2 to 4 PM (the speed, the wind level it is flown
                on and its direction in deg), the fog pick with the morning it gave (rollMorning).
                flights: [{ at, air, pts, how, top, tube }]: launched at, seconds in the air, points, how it ended, highest point (m above sea level), whether it
                broke a tube. dayComp also has others (the other pilots' day, modes/day-rivals.js snapshot) and done: [{ mph, rows: [{ name, you, air, top, n, pts }] }], the days flown.
-     dayTracks.full, dayTracks.comp   that day's flight tracks (ui/analysis.js packTrack), one for each flight, null where there is none
+               dayWing's flights also have { fly, land, what, where } (SW.wingman.points), as do its rows; it keeps tasks (a course for each day) and
+               glider (the one the weekend is flown on) too, from its first day to its last.
+     dayTracks.full, .comp, .wing   that day's flight tracks (ui/analysis.js packTrack), one for each flight, null where there is none
      best.lookout.free.v2.day        the best single flight (ui/menus.js bestKey)
+     best.lookout.free.v2.wing, .wing.total   the best flight of a Wingman Weekend and the best weekend
+     wingTrophies   [gold, silver, bronze]: how many of each you have won
      best.lookout.free.v2.day.total  the best whole day, .air the most time in the air in one (s)
-   Uses: util/util.js, sim/day.js, modes/day-rivals.js; once the game runs: app/shared.js (store), app/run-state.js (mode, worldKey), sim/wind.js.
+   Uses: util/util.js, sim/day.js, modes/wingman.js, modes/day-rivals.js; once the game runs: app/shared.js (store), app/run-state.js (mode, worldKey), sim/wind.js.
    Used by: app/run-state.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/hud.js, dev/dev-screen.js, modes/comp.js, modes/day-rivals.js. */
 (function () {
   'use strict';
@@ -35,6 +40,7 @@
     BACK_UP_H = 1, // hours from a landing to standing on top again
     REPAIR_H = 4, // the same after a broken tube
     COMP_DAYS = 5,
+    BEST_WEEKEND = `best.${SITE}.${MODE}.v2.wing.total`,
     BEST_DAY = `best.${SITE}.${MODE}.v2.day.total`,
     BEST_AIR = `best.${SITE}.${MODE}.v2.day.air`;
   /* The day's wind, mph at launch from 2 to 4 PM: a bell curve round `middle`, `spread` its standard deviation. Under about 2 mph is a calm day,
@@ -73,11 +79,14 @@
   }
 
   const day = SW.day;
-  const KINDS = { full: 'fullDay', comp: 'dayComp' }; // where each keeps its record
+  const KINDS = { full: 'fullDay', comp: 'dayComp', wing: 'dayWing' }, // where each keeps its record
+    DAYS = { full: 1, comp: COMP_DAYS, wing: SW.wingman.DAYS };
   const recs = {}, // the records, once read
     tracks = {}; // and the tracks of their flights
   let launched = null; // the hour of the launch, while a flight is on
-  const kind = () => (store.get('dayKind') === 'comp' ? 'comp' : 'full');
+  const kind = () => (['comp', 'wing'].includes(store.get('dayKind')) ? store.get('dayKind') : 'full'),
+    contest = () => kind() !== 'full', // against other pilots, over several days
+    weekend = () => kind() === 'wing';
   const parsed = key => {
     try {
       return JSON.parse(store.get(key));
@@ -91,17 +100,18 @@
     if (recs[k]) return recs[k];
     let r = parsed(KINDS[k]);
     if (!r || !Array.isArray(r.flights) || !(r.hour >= day.DAWN)) r = fresh();
-    if (k === 'comp' && !Array.isArray(r.done)) r.done = [];
+    if (k !== 'full' && !Array.isArray(r.done)) r.done = [];
+    if (k === 'wing' && !Array.isArray(r.tasks)) r.tasks = SW.wingman.drawTasks();
     return (recs[k] = r);
   }
   const save = () => store.set(KINDS[kind()], JSON.stringify(record()));
-  // The comp: how the other pilots stand now, written down with your clock.
+  // A contest: how the other pilots stand now, written down with your clock.
   const keepOthers = () => {
-    if (kind() === 'comp' && SW.dayRivals.on()) record().others = SW.dayRivals.snapshot();
+    if (contest() && SW.dayRivals.on()) record().others = SW.dayRivals.snapshot();
   };
   const sum = (flights, what) => flights.reduce((total, f) => total + (f[what] || 0), 0);
   const highest = flights => flights.reduce((top, f) => Math.max(top, f.top || 0), 0);
-  const compOver = r => !!r.done && r.done.length >= COMP_DAYS;
+  const compOver = r => !!r.done && r.done.length >= DAYS[kind()];
 
   function trackList() {
     const k = kind();
@@ -116,8 +126,11 @@
     store.set('dayTracks.' + kind(), JSON.stringify(list));
   }
 
-  // The comp's other pilots, as they were kept, in the weather of that day and hour.
+  // The course of the weekend's day under way.
+  const taskOf = r => r.tasks[Math.min(r.done.length, r.tasks.length - 1)];
+  // A contest's other pilots, as they were kept, in the weather of that day and hour.
   function startOthers(r) {
+    if (weekend()) SW.wingman.enter(taskOf(r));
     const { mph, level, cross } = windOf(r);
     setWind(level);
     wind.dayCross = wind.dayOff = cross;
@@ -126,7 +139,7 @@
     day.start(r.hour);
     SW.dayRivals.begin(r.others, r.over ? 0 : r.hour);
   }
-  // A day that is over makes way for a new one: the next day of the comp, or day 1 of a new comp after its last.
+  // A day that is over makes way for a new one: the next day of the contest, or day 1 of a new one after its last.
   function nextDay() {
     const r = record();
     if (!r.over) return;
@@ -136,7 +149,10 @@
       SW.dayRivals.catchUp(24);
       finishDay();
     }
-    recs[kind()] = kind() === 'comp' ? { ...fresh(), done: compOver(r) ? [] : r.done } : fresh();
+    const next = fresh();
+    if (contest()) next.done = compOver(r) ? [] : r.done;
+    if (weekend()) Object.assign(next, compOver(r) ? { tasks: SW.wingman.drawTasks() } : { tasks: r.tasks, glider: r.glider });
+    recs[kind()] = next;
     keepTracks([]);
     save();
   }
@@ -161,10 +177,10 @@
     return r.wind;
   }
 
-  // One morning for the whole day, until another fog is picked. The comp's comes by chance.
+  // One morning for the whole day, until another fog is picked. A contest's comes by chance.
   function keepMorning() {
     const r = record(),
-      pick = kind() === 'comp' ? 'chance' : SW.fullDay.fogPick();
+      pick = contest() ? 'chance' : SW.fullDay.fogPick();
     if (!r.morning || r.morning.pick !== pick) r.morning = rollMorning(pick);
     day.foggy = r.morning.foggy;
     day.fromBehind = r.morning.fromBehind;
@@ -182,13 +198,33 @@
   }
   // Everybody's day so far.
   function rows() {
-    const { flights } = record(),
-      you = { name: 'YOU', you: true, air: sum(flights, 'air'), top: highest(flights), n: flights.length, up: false };
+    const { flights } = record();
+    if (weekend()) {
+      // your best flight of the day against theirs
+      const row = (name, best, more) => ({ name, pts: 0, fly: 0, land: 0, air: 0, what: '', where: '', ...best, ...more });
+      return [
+        row('YOU', [...flights].sort(SW.wingman.better)[0], { you: true, n: flights.length, up: false }),
+        ...SW.dayRivals.rows().map(({ name, best, n, up }) => row(name, best, { n, up }))
+      ].sort(SW.wingman.better);
+    }
+    const you = { name: 'YOU', you: true, air: sum(flights, 'air'), top: highest(flights), n: flights.length, up: false };
     return score([you, ...SW.dayRivals.rows()]);
   }
-  // The days flown added up: [{ name, you, air, top, pts }], best first.
+  // The days flown added up: [{ name, you, air, top, pts }], best first. The weekend: { name, you, days: [points of each], pts, land, air }.
   function standings() {
     const all = new Map();
+    if (weekend()) {
+      for (const d of record().done)
+        for (const { name, you, pts, land, air } of d.rows) {
+          const t = all.get(name) || { name, you: !!you, days: [], pts: 0, land: 0, air: 0 };
+          t.days.push(pts);
+          t.pts += pts;
+          t.land += land;
+          t.air += air;
+          all.set(name, t);
+        }
+      return [...all.values()].sort(SW.wingman.better);
+    }
     for (const d of record().done || [])
       for (const { name, you, air, top, pts } of d.rows) {
         const t = all.get(name) || { name, you: !!you, air: 0, top: 0, pts: 0 };
@@ -200,35 +236,65 @@
     return [...all.values()].sort((a, b) => b.pts - a.pts || b.air - a.air);
   }
 
-  // Close the day, and keep its points and its time in the air when they are the best so far. In the comp the others fly on until all are down first.
+  // Keep a value when it is the best so far, with its date. Returns whether it is.
+  function better(key, value) {
+    if (!(value > (parseFloat(store.get(key)) || 0))) return false;
+    store.set(key, String(value));
+    store.set('date.' + key, new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' }));
+    return true;
+  }
+  // Close the day, and keep its points and its time in the air when they are the best so far. In a contest the others fly on until all are down first.
   function close(why) {
-    const r = record(),
-      total = sum(r.flights, 'pts'),
-      air = sum(r.flights, 'air'),
-      date = new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-    const better = (key, value) => {
-      if (!(value > (parseFloat(store.get(key)) || 0))) return false;
-      store.set(key, String(value));
-      store.set('date.' + key, date);
-      return true;
-    };
+    const r = record();
     r.over = true;
     r.why = why || '';
-    r.best = better(BEST_DAY, total);
-    r.bestAir = better(BEST_AIR, air);
-    if (kind() === 'comp') r.closing = true; // (the others fly on: finishDay)
+    if (contest()) r.closing = true; // (the others fly on: finishDay)
+    if (weekend()) {
+      // a day you never flew: they had to go without you
+      if (!r.flights.length && SW.dayRivals.on()) {
+        SW.dayRivals.launch(SW.dayRivals.NOBODY);
+        keepOthers(); // (so that they are on their way too when you leave now and come back)
+      }
+      return;
+    }
+    r.best = better(BEST_DAY, sum(r.flights, 'pts'));
+    r.bestAir = better(BEST_AIR, sum(r.flights, 'air'));
   }
-  // The comp's day is over for you and now everybody is down: write the day's results down.
+  // A contest's day is over for you and now everybody is down: write the day's results down.
   function finishDay() {
     const r = record();
     if (!r.closing) return;
     r.done.push({
       mph: windOf(r).mph,
-      rows: rows().map(({ name, you, air, top, n, pts }) => ({ name, ...(you ? { you: true } : {}), air, top, n, pts }))
+      ...(weekend() ? { task: r.glider === 'falcon' ? null : taskOf(r) } : {}),
+      rows: rows().map(({ name, you, air, top, n, pts, fly, land, what, where }) => ({
+        name,
+        ...(you ? { you: true } : {}),
+        ...(weekend() ? { fly, land, what, where } : { top }),
+        air,
+        n,
+        pts
+      }))
     });
+    if (weekend() && compOver(r)) {
+      const all = standings(),
+        place = all.findIndex(t => t.you);
+      r.bestWeekend = better(BEST_WEEKEND, all[place].pts);
+      if (place < 3 && all[place].pts > 0) {
+        const won = trophies();
+        won[place]++;
+        store.set('wingTrophies', JSON.stringify(won));
+      }
+    }
     delete r.closing;
     delete r.others;
     save();
+  }
+
+  // [gold, silver, bronze]: how many of each you have won.
+  function trophies() {
+    const won = parsed('wingTrophies');
+    return [0, 1, 2].map(i => (won && won[i]) || 0);
   }
 
   SW.fullDay = {
@@ -241,10 +307,21 @@
     score,
     // It exists in free flight at Lookout, on DEV only so far (SW.FEAT.fullDay, sim/day.js)...
     offered: () => SW.FEAT.fullDay && typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
-    // ...and is flown when one of its two flight types is picked there.
+    // ...and is flown when one of its flight types is picked there.
     picked: () => SW.fullDay.offered() && !!KINDS[store.get('dayKind')],
-    comp: () => SW.fullDay.picked() && kind() === 'comp',
-    // 'full', 'comp' or 'mid'
+    comp: () => SW.fullDay.picked() && contest(), // one against other pilots: the Daily comp or the Wingman Weekend
+    weekend: () => SW.fullDay.picked() && weekend(),
+    days: () => DAYS[kind()], // how many days it has
+    trophies,
+    /* The gliders the picked flight type flies, or null for all of them. A weekend keeps the glider of its first flight: the two are not scored alike. */
+    gliders() {
+      if (!SW.fullDay.weekend()) return null;
+      const r = record();
+      return r.glider && !compOver(r) && (r.flights.length || r.done.length || r.over) ? [r.glider] : SW.wingman.GLIDERS;
+    },
+    // The course of the weekend's day under way, or of the next: { name, sub, stops }.
+    course: () => SW.wingman.taskWords(taskOf(record())),
+    // 'full', 'comp', 'wing' or 'mid'
     pick(k) {
       store.set('dayKind', k);
     },
@@ -264,7 +341,8 @@
       day.blow = level ? mph / speedOf(level) : 1;
       keepMorning();
       day.start(record().hour);
-      if (kind() === 'comp') startOthers(record()); // (they have flown on while you were on your way back up)
+      if (weekend() && !record().flights.length && !record().done.length) record().glider = GL.key;
+      if (contest()) startOthers(record()); // (they have flown on while you were on your way back up)
       launched = null;
       keepOthers();
       save();
@@ -285,8 +363,9 @@
     launch() {
       launched = day.hour;
       SW.fullDay.keepHour();
+      if (weekend() && SW.dayRivals.on()) SW.dayRivals.launch(day.hour); // (kept first: a flight you leave never happened for them either)
     },
-    /* A flight is over. f: { pts, air (s), how (a few words on how it ended), top (m above sea level), tier (of the crash, 0 none), hurt, tree (hit one), track }.
+    /* A flight is over. f: { pts, air (s), how (a few words on how it ended), top (m above sea level), tier (of the crash, 0 none), hurt, tree (hit one), track, won (the weekend: SW.wingman.yours) }.
        The clock moves on when you stand on top again (begin), so that the results, the analysis and the highlight reel keep the light you landed in. */
     recordFlight(f) {
       const r = record(),
@@ -298,7 +377,8 @@
         pts: Math.round(f.pts),
         how: f.how,
         top: Math.round(f.top || 0),
-        ...(tube ? { tube } : {})
+        ...(tube ? { tube } : {}),
+        ...(f.won ? { pts: f.won.pts, fly: f.won.fly, land: f.won.land, what: f.won.what, where: f.won.where } : {})
       });
       const list = trackList().slice(0, r.flights.length - 1);
       while (list.length < r.flights.length - 1) list.push(null);
@@ -333,7 +413,7 @@
        down). done() when they are there. */
     flyOthers(done, tell) {
       const r = record();
-      if (kind() !== 'comp' || !SW.dayRivals.on()) return;
+      if (!contest() || !SW.dayRivals.on()) return;
       SW.dayRivals.catchUpSoon(
         r.over ? 24 : r.hour,
         () => {
@@ -351,15 +431,15 @@
     resumeOthers: () => startOthers(record()),
     waiting: () => !!record().closing, // the others are still flying a day that is over for you
     dayRows: () => (record().done || []).slice(-1).flatMap(d => d.rows), // the results of the day flown last
+    dayTask: () => SW.wingman.taskWords((record().done.slice(-1)[0] || {}).task), // and its course, on a weekend with one
     standings,
     // The track of each flight of the day, ready for the analysis (null where there is none).
     track: i => (trackList()[i] ? SW.analysis.unpack(trackList()[i]) : null),
-    // Back to day 1 of the comp, with nothing flown.
+    // Back to day 1 of the contest, with nothing flown.
     restartComp() {
-      recs.comp = { ...fresh(), done: [] };
-      store.set(KINDS.comp, JSON.stringify(recs.comp));
-      tracks.comp = [];
-      store.set('dayTracks.comp', '[]');
+      recs[kind()] = { ...fresh(), done: [], ...(weekend() ? { tasks: SW.wingman.drawTasks() } : {}) };
+      keepTracks([]);
+      save();
     },
     // What the menu and the results show.
     info() {
@@ -379,7 +459,9 @@
         bestAir: !!r.bestAir, // the most time in the air in a day so far
         bestPts: parseFloat(store.get(BEST_DAY)) || 0,
         mostAir: parseFloat(store.get(BEST_AIR)) || 0,
-        // the comp's day: the one under way, or the one just flown while its results show (1..5)
+        bestFlight: weekend() ? [...r.flights].sort(SW.wingman.better)[0] || null : null, // the one that counts
+        bestWeekend: !!r.bestWeekend, // the best weekend so far
+        // the contest's day: the one under way, or the one just flown while its results show (1..)
         no: r.over && !r.closing ? done : done + 1,
         done,
         compOver: compOver(r)

@@ -21,6 +21,8 @@ const gates = () => E.gates;
 const racing = () => mode === 'race',
   isComp = () => mode === 'comp' || mode === 'comps',
   xcMode = () => isComp() || SW.SPORT.includes(mode) || SW.OPEN.includes(mode); // SW.OPEN = the open class tasks, comp = all of them in turn (src/modes/comp.js)
+// Turnpoints to fly: a cross-country task, or a day of the Wingman Weekend that has one (src/modes/wingman.js)
+const onTask = () => (xcMode() && !!SW.xc.task) || SW.wingman.task();
 // A mode this world can fly (cross-country needs the world's task)
 const modeOK = m =>
   (m !== 'race' || !!(SW.worlds[SW.menuWorld || worldKey] || {}).race) &&
@@ -140,6 +142,7 @@ function resetRun() {
   Object.assign(score, { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0, wos: 0 });
   fsReset();
   trickReps = {}; // (freestyle swoops: src/modes/freestyle.js)
+  SW.wingman.leave(); // (its task comes back in SW.fullDay.begin)
   SW.xc.reset();
   SW.rivals.order = isComp() ? SW.comp.order() : null;
   SW.rivals.outNames = isComp() ? SW.comp.out() : [];

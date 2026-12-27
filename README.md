@@ -132,7 +132,7 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 ## What's in the game
 
 - **Simulator** (`index.html`): Lookout and Henson's Gap, both on real terrain and map data. The USA card offers COMPETITION (multi-day competitions with their own page; a crash can cost days: a broken tube 1, an injury 3, and a destroyed glider ends it, `SW.RECOVERY_DAYS` in `src/modes/comp.js`) or CUSTOM FLIGHT (site, flight type, task, glider and wind). Flight types: free flight, freestyle and cross-country tasks in a sport and an open class, flown against other pilots; free flight and freestyle can start from launch or on aerotow. Also highlights and flight analysis.
-- **Daily flying and the Daily comp** (Lookout, on `dev` for now): one day from sunrise to sunset, or five in a row against five other pilots, flight after flight, with a set-up area at the cliff where you wait and speed up the day ([docs/DAILY-FLYING.md](docs/DAILY-FLYING.md), [docs/FULL-DAY.md](docs/FULL-DAY.md)).
+- **Daily flying, the Daily comp and the Wingman Weekend** (Lookout, on `dev` for now): one day from sunrise to sunset, five in a row against five other pilots, or three against ten where your best flight of each day counts, flight after flight, with a set-up area at the cliff where you wait and speed up the day ([docs/DAILY-FLYING.md](docs/DAILY-FLYING.md), [docs/FULL-DAY.md](docs/FULL-DAY.md)).
 - **Dev option:** watching the other pilots (WATCH button or V) in cross-country flights, switched on at DEV > Watch other pilots (`src/modes/spectate.js`).
 - **Switched off:** Lookout race mode (`raceOff` in `lookout.js`). The Milk Run, a dev-only task between the two sites, was removed in Build 484 ([docs/SIZE-REPORT-484.md](docs/SIZE-REPORT-484.md) says how to put it back).
 - **Gliders:** Wills Wing Falcon 4 170, Sport 3 155, Litespeed RX 4. The Arcade has its own Stunt Wing.
@@ -181,6 +181,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run tail-launch` flies some 250 launches with the wind from behind on every glider and checks that 2 mph is a risk and 6 mph hopeless.
 - `npm run day-lift` counts the clouds of a Full day by the hour and has a test pilot climb in its thermals and in the evening's glass-off.
 - `npm run day-fog` checks where the morning fog of a Full day lies by the hour, how much of it a day gets, and that no other flight has any.
+- `npm run wingman` plays a Wingman Weekend: what a flight is worth, the ten pilots who launch with you, the tasks and the trophies.
 - `npm run daily` plays Daily flying and five days of the Daily comp: the wind's bell curve, repairs, the analyses and the other pilots.
 - `npm run full-day` plays a Full day through on a phone's page: the set-up area and its buttons, the clock's paces, flights that count and flights that don't, the end of the day, what is kept between visits, the sun and its light at every hour, and the mountains' shadows against the sun's own rays. It also runs the Arcade for a moment, which shares some of those files.
 - `npm run tree-air` checks that the leaves on Ultra and Max show the lift that is really there, and that the flight is the same with and without them (docs/PHYSICS.md, section 4).

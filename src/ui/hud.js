@@ -74,7 +74,7 @@ function updatePip() {
     tp = null;
   const list = gates();
   if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
-  else if (state === 'flying' && xcMode() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
+  else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);
@@ -158,7 +158,7 @@ function updateHUD(dt) {
     ? 'FREESTYLE'
     : !racing()
       ? SW.day.on
-        ? `${SW.fullDay.comp() ? `DAY ${SW.fullDay.info().no} OF ${SW.fullDay.COMP_DAYS}` : 'DAILY'} \u00b7 ${SW.day.text(SW.day.hour)}`
+        ? `${SW.fullDay.comp() ? `DAY ${SW.fullDay.info().no} OF ${SW.fullDay.days()}` : 'DAILY'} \u00b7 ${SW.day.text(SW.day.hour)}`
         : 'FREE FLIGHT'
       : nextGate >= list.length
         ? 'FINISH'
@@ -172,6 +172,7 @@ function updateHUD(dt) {
     el.comboPts.textContent = FF.tris.length ? `△ ${FF.tris.length}` : '';
     el.comboFill.style.width = '0%';
     el.combo.classList.remove('hot');
+    if (SW.wingman.on()) wingmanHud();
   } else if (freestyle()) {
     [el.comboLab.textContent, el.comboPts.textContent] = fsHud();
   } // (src/modes/freestyle.js)
@@ -214,7 +215,7 @@ const LD = { buf: [], d: 0, px: 0, pz: 0 },
   elLD = { now: $('ldNow'), req: $('ldReq'), to: $('ldTo') };
 const ldTxt = x => (x >= 99 ? '99+' : x.toFixed(x < 10 ? 1 : 0));
 function glideTarget() {
-  if (xcMode() && SW.xc.task) {
+  if (onTask()) {
     const tp = SW.xc.target();
     return tp ? { x: tp.x, z: tp.z, r: tp.r, name: tp.isGoal ? 'GOAL' : tp.name } : null;
   }
@@ -253,6 +254,18 @@ function updateGlideBox(dt) {
   elLD.req.className = req === null || !air || Number.isNaN(now) ? '' : req <= now ? 'ok' : req <= now * 1.15 ? 'near' : 'bad';
 }
 
+// The Wingman Weekend: this flight's points so far, and on a task the next turnpoint, with the day on the line below.
+function wingmanHud() {
+  const X = SW.xc,
+    tp = X.target();
+  el.score.textContent = SW.wingman.yours().fly;
+  updatePip();
+  if (!onTask()) return;
+  el.time.textContent = el.gate.textContent;
+  el.gate.textContent = tp
+    ? `${tp.isGoal ? 'GOAL' : `TP ${X.next + 1}/${X.points.length - 1}`} \u00b7 ${tp.name}`
+    : 'TASK DONE \u00b7 LAND IT';
+}
 function xcHud() {
   const X = SW.xc,
     tp = X.target(),

@@ -81,13 +81,14 @@
     ],
     [
       'day',
-      'DAILY FLYING AND THE DAILY COMP (LOOKOUT)',
+      'DAILY FLYING, THE DAILY COMP AND THE WINGMAN WEEKEND (LOOKOUT)',
       () => [
-        'Two flight types that fly the day from dawn at 6:40 AM to dusk at 8:20 PM, as many flights as you like. Each day has a wind of its own.',
+        'Three flight types that fly the day from dawn at 6:40 AM to dusk at 8:20 PM, as many flights as you like. Each day has a wind of its own.',
         `You start at the set-up area. A minute of waiting there or on the ramp is half an hour of the day. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
         'In the air the day runs in real time. An hour after a landing you are back on top; a broken tube takes 4 hours. Anything worse, an injury, or hitting a tree ends the day.',
         'At the end you see your total time in the air. DAY ANALYSIS lays all your flights over each other; each has an ANALYSIS of its own too.',
         'The Daily comp is five such days against five other pilots, who fly the same sky by the same rules. The most time in the air and the most height over launch are worth 1,000 points each, every day.',
+        'The Wingman Weekend is three days against ten pilots who launch right behind you, 5 seconds apart. Only the best flight of each day counts, up to 100 points. On the Falcon every minute in the air is a point, up to 60; on the Sport 3 a cross-country task is worth 60, another one each day. The landing gives up to 40: 40 on the bullseye, 30, 20 and 10 on the rings around it, 5 for a safe landing elsewhere. The best three after day 3 win a trophy.',
         'END THE DAY closes it early. The day is saved, so you can leave after any flight and go on later.'
       ]
     ],
