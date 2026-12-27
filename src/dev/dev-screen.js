@@ -186,6 +186,8 @@
     // Start a Full day at the slider's hour, or go on with the saved one from there: its flights stay in it.
     fly.addEventListener('click', () => {
       if (state === 'loading') return;
+      // (from a flight at a site that loads by itself, Lookout's map may have to be fetched first: BACK must then find the menu)
+      if (state === 'paused') toMenu();
       if (worldKey !== 'lookout') switchWorld('lookout');
       if (!['comp', 'wing'].includes(store.get('dayKind'))) SW.fullDay.pick('full');
       pickMode('free');

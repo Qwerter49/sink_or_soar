@@ -197,10 +197,12 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
             if (!E.nearColor(x, z, c3)) continue;
             if (world.noGrass && world.noGrass(x, z)) continue; // paved, trodden or mown
             const wild = vnoise(x * 0.09, z * 0.09) * 0.5 + 0.5,
-              q = naturalJS(c3, Math.min(1, 0.25 + 0.4 * wild + 0.35 * r1));
-            if (q.green < 0.55 || r2 > q.green * 1.3) continue;
+              q = naturalJS(c3, Math.min(1, 0.25 + 0.4 * wild + 0.35 * r1)),
+              long = world.tallGrass ? world.tallGrass(x, z) : 0, // (the training hills: tall grass stands where it is dry too)
+              green = Math.max(q.green, 0.75 * long);
+            if (green < 0.55 || r2 > green * 1.3) continue;
             if (E.slopeAt(x, z) > 0.7) continue;
-            const tall = 0.16 + 0.42 * wild * wild + 0.14 * r2,
+            const tall = (0.16 + 0.42 * wild * wild + 0.14 * r2) * (1 + 0.6 * long) + 0.2 * long,
               s = 0.26 + 0.28 * r1,
               k = 0.8 + 0.35 * r1;
             out.push({

@@ -127,6 +127,7 @@
       <div class="pick"><span>GLIDER</span><div class="row" id="gliders" role="radiogroup" aria-label="Glider" style="gap:8px"></div></div>
       <div class="pick" id="windPick"><span>WIND</span><div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap:8px"></div></div>
       <div class="pick" id="fogPick" hidden><span>FOG</span><div class="row" id="dayFogs" role="radiogroup" aria-label="Morning fog" style="gap:8px"></div></div>
+      <div class="pick" id="hillPick" hidden><span>HILL</span><div class="row" id="hills" role="radiogroup" aria-label="Hill" style="gap:8px"></div></div>
       <div class="pick" id="launchPick" hidden><span>LAUNCH</span><div class="row" id="launchKinds" role="radiogroup" aria-label="Launch" style="gap:8px"></div></div>
       <p class="compState" id="dayCompState" hidden></p>
       <div class="row" id="dayCompRow" style="gap:8px"></div>
@@ -376,7 +377,7 @@ if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShade
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
 <script>/* DEV only (the dev branch): the rougher fall out of a thermal and the unfinished Full day are on here. main (production) leaves this out,
    so SW.FEAT.thermalFallout and SW.FEAT.fullDay stay false there (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, fullDay: true });</script>
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, fullDay: true, trainingHills: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day.js"></script>

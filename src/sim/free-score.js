@@ -16,7 +16,7 @@
    Used by: modes/rivals.js, app/run-state.js, sim/flight.js, sim/tricks.js, sim/scoring.js, ui/hud.js, ui/menus.js, dev/dev-tools.js.
 */
 'use strict';
-const ffOn = () => (mode === 'free' || xcMode()) && (worldKey === 'lookout' || worldKey === 'hensons'); // (Henson's Gap scores like Lookout)
+const ffOn = () => (mode === 'free' || xcMode()) && ['lookout', 'hensons', 'hills'].includes(worldKey); // (they all score alike)
 const FF = {}; // this flight's tallies (ffReset lists them)
 const FF_PTS = {
   crash: { whack: -750, lawndart: -1500 },

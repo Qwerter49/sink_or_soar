@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 542 (SOS-205, SOS-206): the training hills, a new site on DEV only (docs/TRAINING-HILLS.md). This is the ground; the training glider, its launch and the lessons come next.
+  - The real two hills of Lookout Mountain Flight Park from USGS lidar: the small one 48 ft high, the big one 76 ft at its launch, facing each other across the field, with the creek, the woods, the road and the ridges on both sides of the valley.
+  - Both launches, the landing areas and the set-up area are mown; the rest of the field is tall grass.
+  - HILL in the menu picks which one you launch from. Free flight only, and for now with the usual gliders and launch, which are far too strong for these hills.
+  - It loads without the other sites' maps, about 120 KB in place of 2.5 MB. Lookout and Henson's Gap load and fly as before.
+  - Fixed on High graphics, at every site: the grass tufts were black.
 - DEV Build 541: the Wingman Weekend, a new flight type at Lookout (docs/DAILY-FLYING.md): three days against all ten pilots.
   - Only your best flight of each day counts, up to 100 points, so 300 is a perfect weekend.
   - Falcon: a point for every minute in the air, up to 60. Sport 3: a sport class task, another one each day, worth 60 in even shares for each turnpoint and goal. The Litespeed RX does not fly.

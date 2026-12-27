@@ -1,4 +1,4 @@
-/* Writes src/world/worlds/site-cards.js: what the phone menu needs to know about Lookout and Henson's Gap before their maps are loaded
+/* Writes src/world/worlds/site-cards.js: what the phone menu needs to know about Lookout, Henson's Gap and the training hills before their maps are loaded
    (names, texts, launch point and cross-country courses), and the size of each world file, for the loading screen's progress.
    Run it after changing a site's texts or courses, or any world file:  node tools/make-site-cards.cjs   (needs `npm install` first)
    tests/phone-menu.cjs fails when the file no longer matches the real sites.
@@ -13,35 +13,57 @@ function makeCards(H) {
   const metres = v => Math.round(v * 10) / 10;
   const point = p => ({ x: metres(p.x), z: metres(p.z), r: p.r, name: p.name });
   const cards = {};
-  for (const key of ['lookout', 'hensons']) {
+  for (const key of ['lookout', 'hensons', 'hills']) {
     const w = H.run(`SW.worlds.${key}`),
-      { name, sub, tag, blurb, cloudBase, race } = w;
+      { name, sub, tag, blurb, only, cloudBase, race } = w;
     H.run('wind.level = 2'); // the launch point moves a few metres with the wind; Medium is the middle
-    const card = (cards[key] = { key, name, sub, tag, blurb, cloudBase, race, start: { x: w.start.x, z: metres(w.start.z) }, xcTasks: {} });
-    for (const [k, t] of Object.entries(w.xcTasks)) card.xcTasks[k] = { ...t, tps: t.tps.map(point), goal: point(t.goal) };
+    const card = (cards[key] = {
+      key,
+      name,
+      sub,
+      tag,
+      blurb,
+      only,
+      cloudBase,
+      race,
+      start: { x: metres(w.start.x), z: metres(w.start.z) },
+      xcTasks: {}
+    });
+    for (const [k, t] of Object.entries(w.xcTasks || {})) card.xcTasks[k] = { ...t, tps: t.tps.map(point), goal: point(t.goal) };
   }
   return JSON.parse(JSON.stringify(cards)); // (drops what is undefined, as the file does)
 }
-const fileSizes = H => Object.fromEntries(H.run('SW.worldFiles.list').map(f => [f, fs.statSync(path.join(root, f)).size]));
+// (as they are downloaded: a copy checked out on Windows has longer line ends)
+const fileSizes = H =>
+  Object.fromEntries(
+    H.run('SW.worldFiles.list').map(f => [f, fs.readFileSync(path.join(root, f), 'latin1').replace(/\r\n/g, '\n').length])
+  );
 
 const HEADER = `/* Made by tools/make-site-cards.cjs: do not edit by hand, run it again instead.
-   On phones the menu works before any map is loaded (src/world/world-files.js). Until then these cards stand in for the two sites: what the
-   menu shows (names, texts, courses with their turnpoints in metres), nothing that can be flown. The real sites (lookout.js, hensons.js)
+   On phones the menu works before any map is loaded (src/world/world-files.js). Until then these cards stand in for the sites: what the
+   menu shows (names, texts, courses with their turnpoints in metres), nothing that can be flown. The real sites (lookout.js, hensons.js, hills.js)
    take their place in SW.worlds when they load. SW.worldFileSizes: bytes of each world file, for the loading screen's progress.
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 `;
 module.exports = { makeCards, fileSizes };
 if (require.main === module) {
+  global.SW_FEATURES = { trainingHills: true }; // (the site that is only on DEV has its card in the file too)
   const H = require('../tests/harness.cjs')();
   if (H.errors.length) throw new Error(H.errors.join('\n'));
   const file = path.join(root, 'src/world/worlds/site-cards.js');
   // One line for each task, so that a change to one shows as one line.
-  const lines = o => `{\n${Object.entries(o).map(([k, v]) => `    ${JSON.stringify(k)}: ${k === 'xcTasks' ? tasks(v) : JSON.stringify(v)}`).join(',\n')}\n  }`,
-    tasks = o => `{\n${Object.entries(o).map(([k, v]) => `      ${JSON.stringify(k)}: ${JSON.stringify(v)}`).join(',\n')}\n    }`,
+  const lines = o =>
+      `{\n${Object.entries(o)
+        .map(([k, v]) => `    ${JSON.stringify(k)}: ${k === 'xcTasks' ? tasks(v) : JSON.stringify(v)}`)
+        .join(',\n')}\n  }`,
+    tasks = o =>
+      `{\n${Object.entries(o)
+        .map(([k, v]) => `      ${JSON.stringify(k)}: ${JSON.stringify(v)}`)
+        .join(',\n')}\n    }`,
     cards = Object.entries(makeCards(H)).map(([k, card]) => `  ${k}: ${lines(card)}`);
   fs.writeFileSync(
     file,
-    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\n`
+    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\nif (!SW.FEAT.trainingHills) delete SW.worlds.hills; // (on DEV only)\n`
   );
   console.log(`${path.relative(root, file)}: ${fs.statSync(file).size} bytes`);
 }

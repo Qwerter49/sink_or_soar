@@ -246,6 +246,6 @@ if (SW.STILL_MENU) {
   // No world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
   SW.menuWorld = worldKey;
   SW.xc.preview(SW.worlds[worldKey]);
-  window.addEventListener('load', () => SW.worldFiles.ahead()); // (computers: the map downloads while the menu is open)
+  window.addEventListener('load', () => SW.worldFiles.ahead(worldKey)); // (computers: the map downloads while the menu is open)
 } else E.loadWorld(worldKey);
 openFirstMenu();

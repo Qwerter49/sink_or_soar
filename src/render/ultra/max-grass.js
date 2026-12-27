@@ -5,7 +5,7 @@
    A tile is one shape drawn many times: the shader puts it on the slope of the ground there, and works out for each blade how tall it is
    (meadows are uneven), its colour (the same sum as the ground's, so both match), how it bends in the wind, and how the light falls through it.
    Among the blades stand stalks with seed heads, dead stalks, clover, and a few flowers. Where the world says no tall grass grows (mown fields,
-   the launch: world.noGrass) it is a lawn, a few cm high.
+   the launch: world.noGrass) it is a lawn, a few cm high; world.tallGrass (0..1) makes it taller, up to nearly twice.
    To change: RINGS, TALL (m), LAWN (m), MIX (what grows, in shares).
    Uses: render/ultra/core.js, tree-air.js (the wind), max-ground.js (NOISE_GLSL), surface.js (NATURAL_GLSL), util/util.js, world/engine-world.js, render/cloud-shade.js, THREE.
    Used by: render/ultra/ground.js.
@@ -128,7 +128,7 @@
     R => `attribute vec4 root; attribute vec4 part; attribute vec2 lean; attribute vec4 place; attribute vec4 slope; attribute vec3 tint;
 uniform float uTime; uniform vec3 uCamP; uniform vec4 uRing; varying vec3 vTone; varying float vUp; varying vec3 vThin;
 ${X.TREE_AIR_GLSL}${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
-  // place: x, y, z of the tile's middle, a quarter turn 0..3; slope: how the ground falls (dy/dx, dy/dz), 1 lawn .. 0 wild, how green
+  // place: x, y, z of the tile's middle, a quarter turn 0..3; slope: how the ground falls (dy/dx, dy/dz), 1 lawn .. 0 wild .. -1 tall grass, how green
   const MOVE = () => `
   float turn = place.w, tile = uRing.x;
   vec2 at = turn < 0.5 ? root.xy : turn < 1.5 ? vec2(root.y, -root.x) : turn < 2.5 ? -root.xy : vec2(-root.y, root.x), ln = turn < 0.5 ? lean : turn < 1.5 ? vec2(lean.y, -lean.x) : turn < 2.5 ? -lean : vec2(-lean.y, lean.x);
@@ -138,7 +138,7 @@ ${X.TREE_AIR_GLSL}${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   float here = clamp((min(in_, out_) * 1.25 - r) * 5.0, 0.0, 1.0); // blades come and go one by one
   float tuft = swVn(foot.xz * 3.1), wide_ = swVn(foot.xz * 0.23), patch_ = swVn(foot.xz * 0.61 + 9.0);
   float wild = mix(${TALL[0].toFixed(2)}, ${TALL[1].toFixed(2)}, smoothstep(0.1, 0.95, wide_ * 0.62 + patch_ * 0.4)) * (0.6 + 0.65 * tuft);
-  float tall = mix(wild, ${LAWN.toFixed(3)} * (0.7 + 0.6 * tuft), slope.z), lawn = slope.z;
+  float lawn = max(slope.z, 0.0), tall = mix(wild * (1.0 - 0.8 * min(slope.z, 0.0)), ${LAWN.toFixed(3)} * (0.7 + 0.6 * tuft), lawn);
   if (lawn > 0.5 && (kind == 1.0 || kind == 5.0)) here = 0.0;
   if (lawn > 0.5 && kind == 2.0) here *= step(0.62, fract(r * 91.0));
   if (kind > 2.5 && patch_ + 0.25 * r < (kind < 3.5 ? 0.62 : 0.5)) here = 0.0; // clover and weeds keep together
@@ -313,7 +313,7 @@ ${X.TREE_AIR_GLSL}${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
       z,
       sx,
       sz,
-      lawn: W.noGrass && W.noGrass(x, z) ? 1 : 0,
+      lawn: W.noGrass && W.noGrass(x, z) ? 1 : W.tallGrass ? -W.tallGrass(x, z) : 0,
       green: g,
       col: [col[0], col[1], col[2]],
       turn: (i * 7 + j * 13) & 3

@@ -216,10 +216,8 @@ const lastIn = c => {
 };
 const modeList = () => {
   // the top row
-  const rows = [
-    { key: 'free', name: 'Free flight', sub: 'thermals, no gates' },
-    { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' }
-  ];
+  const rows = [{ key: 'free', name: 'Free flight', sub: worldKey === 'hills' ? 'off the hill you pick' : 'thermals, no gates' }];
+  if (modeOK('trick')) rows.push({ key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' });
   if (SW.FEAT.fullDay && worldKey === 'lookout')
     rows.splice(
       1,
@@ -343,7 +341,7 @@ radioGroup($('winds'), windItems, 'wind', String(wind.level), k => {
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
-SW.towOn = () => (mode === 'free' || mode === 'trick') && store.get('launchKind') === 'tow' && !SW.fullDay.picked();
+SW.towOn = () => (mode === 'free' || mode === 'trick') && worldKey !== 'hills' && store.get('launchKind') === 'tow' && !SW.fullDay.picked();
 radioGroup(
   $('launchKinds'),
   [
@@ -357,6 +355,23 @@ radioGroup(
     refreshMenu();
   }
 );
+/* Training hills: which of the two you launch from, 'small' or 'big' (LAUNCHES in src/world/worlds/hills-ground.js). The site's start follows it. */
+SW.hill = () => (store.get('hill') === 'big' ? 'big' : 'small');
+const drawHills = () =>
+  radioGroup(
+    $('hills'),
+    [
+      { key: 'small', name: 'Small hill', sub: 'faces southeast' },
+      { key: 'big', name: 'Big hill', sub: 'faces north' }
+    ],
+    'hill',
+    SW.hill(),
+    k => {
+      store.set('hill', k);
+      refreshMenu();
+    }
+  );
+drawHills();
 const dayCompArm = twoTaps(refreshMenu, () => SW.fullDay.comp());
 // The last page for the flight types that fly a whole day: the fog, where the comp stands, and the button's words.
 function drawDays() {
@@ -506,7 +521,8 @@ function refreshMenu() {
     (isComp() ? ' A competition day brings its own wind.' : '') +
     (SW.fullDay.picked() ? dayNote() : '');
   drawDays();
-  $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked();
+  $('hillPick').hidden = worldKey !== 'hills';
+  $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills'; // (no tow at the hills)
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.` : '';
   drawWorlds();
   menuSync();
@@ -555,7 +571,7 @@ function ensureWorld(cb, onBack) {
     stillMenu.hush();
   }
   const files = () =>
-    SW.worldFiles.get({
+    SW.worldFiles.get(worldKey, {
       download(part) {
         loadingScreen.cancelable(back);
         loadingScreen.step(`Step 1 of 3: downloading the map, ${Math.floor(100 * part)}%`, part);
@@ -591,7 +607,7 @@ function ensureWorld(cb, onBack) {
     );
   }
   async function start() {
-    const firstTime = !SW.worldFiles.ready();
+    const firstTime = !SW.worldFiles.ready(worldKey);
     state = 'loading';
     loadingScreen.open(site);
     await pause(40);

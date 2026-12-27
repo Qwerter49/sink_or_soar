@@ -48,7 +48,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Part | What and which version | What it does here | Where it is loaded or set |
 | --- | --- | --- | --- |
 | Language | JavaScript (ES2020), HTML, CSS | The whole game | `index.html`, `src/`, `arcade/` |
-| Script loading | Classic `<script>` tags (75 in the simulator plus its 24 world files, 28 of its own and 8 of the simulator's in the Arcade), no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
+| Script loading | Classic `<script>` tags (75 in the simulator plus its world files, 24 for Lookout and Henson's Gap and 4 for the training hills (DEV only), 28 of its own and 8 of the simulator's in the Arcade), no modules. The world files come by `fetch` (computers: while the menu is open; phones: at the first launch), with `AbortController` for a weak signal | All game scripts share one global scope, so their order matters | The numbered list at the bottom of `index.html`; the world files in `src/world/world-files.js` |
 | 3D engine | three.js r128 (`three.min.js`), WebGL 1 or 2 | Scene, camera, lights, meshes, shadows, instancing | cdnjs, in `index.html`; set up in `src/world/engine-world.js` (renderer with a logarithmic depth buffer on PC) |
 | Sky | three.js r128 `examples/js/objects/Sky.js` | Physical sky dome | jsDelivr, in `index.html` |
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`), the pilot's glory on all clouds (`src/render/glory.js`) | Written in those files |
@@ -192,6 +192,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run vario` checks the instrument, its thermal assistant and the VG rope at both sites (docs/VARIO.md).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).
+- `npm run hills` checks the training hills: the ground against the lidar, both launches, the site loaded without the others and beside them (docs/TRAINING-HILLS.md).
 - `npm run phone-menu` presses through the phone's menus with no world behind them, launches both sites, quits, breaks the download, and flies a 14-day competition over its change of site.
 - Play every new build before handing it over: [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) flies it in Node and saves pictures to look at (`look.cjs` for every build, plus a short script for the new feature).
 - Before a pilot build: run [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), measure with [docs/PERFORMANCE.md](docs/PERFORMANCE.md), send [docs/PILOT-NOTE.md](docs/PILOT-NOTE.md).

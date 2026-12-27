@@ -23,7 +23,7 @@ function postRun(kind, final, total) {
   // the shared board is artifact-only; the Simulator keeps just your bests (MY BESTS below)
   resBoard.textContent = '';
   const counts = racing() ? kind === 'finish' : final > 0;
-  if (SW.wingman.on()) return; // (scored out of 100: not to be compared with a free flight)
+  if (SW.wingman.on() || worldKey === 'hills') return; // (scored out of 100: not to be compared with a free flight; lessons are not for the board)
   if (!counts || B.status === 'offline' || B.status === 'error' || B.status === 'readonly') return;
   const key = boardKey(worldKey, mode),
     entry = { score: final, time: Math.round(total * 100) / 100, gates: racing() ? hits : 0, orbs: score.orbs };

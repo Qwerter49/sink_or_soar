@@ -40,6 +40,8 @@ jobs:
         run: node tests/wingman.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
         run: node tests/phone-menu.cjs
+      - name: Training hills (the ground against the lidar, both launches, loaded without the other sites and beside them)
+        run: node tests/hills.cjs
       - name: Smoke (load the whole page headless, fly a launch on each glider)
         run: node tests/smoke.cjs
       - name: Controls (scripted flights match the golden traces)

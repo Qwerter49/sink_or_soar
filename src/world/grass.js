@@ -67,6 +67,9 @@
     const E = SW.engine,
       { THREE: T } = api;
     const mesh = new T.InstancedMesh(geo, mat, MAX);
+    /* setColorAt makes room for as many colours as `count` says, which is 0 here: without room for all, every tuft is black. (The Arcade shares
+       this file and keeps its look: it has no SW.worldFiles.) */
+    if (SW.worldFiles) mesh.instanceColor = new T.BufferAttribute(new Float32Array(MAX * 3), 3);
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.visible = false;
@@ -100,9 +103,10 @@
           if (!(g > r * 1.08 && g > b * 1.2) || h1 * 0.6 + h2 * 0.4 > 0.88) continue;
           if (E.slopeAt(x, z) > 0.5) continue;
           if (E.world.noGrass && E.world.noGrass(x, z)) continue; // a world can keep tufts off paved or mown ground (Lookout: the ramp and the LZ)
-          const s = 0.45 + h2 * 0.6;
+          const s = 0.45 + h2 * 0.6,
+            tall = E.world.tallGrass ? 1 + 0.5 * E.world.tallGrass(x, z) : 1; // (a world can have a place of tall grass: the training hills)
           q.setFromAxisAngle(up, h1 * 6.28);
-          m4.compose(p.set(x, E.groundAt(x, z) - 0.1, z), q, sc.set(s, s * (0.8 + h1 * 0.7), s));
+          m4.compose(p.set(x, E.groundAt(x, z) - 0.1, z), q, sc.set(s, s * (0.8 + h1 * 0.7) * tall, s));
           mesh.setMatrixAt(n, m4);
           const v = 1.9 + h1 * 0.7;
           mesh.setColorAt(n, col.setRGB(r * v * 1.05, g * v, b * v * 0.9));

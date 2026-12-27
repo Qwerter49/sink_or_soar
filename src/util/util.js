@@ -23,6 +23,7 @@
       watch: true,
       highlights: true,
       realDetail: true,
+      trainingHills: false, // the training hills, a site of its own (src/world/worlds/hills.js): on DEV only while it is being built
       thermalFallout: false // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
     },
     window.SW_FEATURES || {}

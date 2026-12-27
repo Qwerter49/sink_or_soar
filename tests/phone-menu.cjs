@@ -256,7 +256,7 @@ const PARTS = {
     check('a computer opens on the still picture too, with no world', onStillMenu(P) && !P.run('E.world') && !P.run('E.renderer'));
     P.run('SW.worldFiles.ahead()'); // (the page calls it when it has loaded)
     await P.wait(1);
-    const files = P.run('SW.worldFiles.list.length');
+    const files = P.run("SW.worldFiles.of('lookout').length"); // (those of the picked site)
     check('the map downloads meanwhile, and nothing is built', P.net.files.length === files && !P.run('E.world'), P.net.files.length);
     check('nothing runs behind the menu', await nothingRuns(P));
     await P.click('#btnFlyLast');

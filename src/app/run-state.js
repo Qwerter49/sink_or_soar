@@ -23,9 +23,11 @@ const racing = () => mode === 'race',
   xcMode = () => isComp() || SW.SPORT.includes(mode) || SW.OPEN.includes(mode); // SW.OPEN = the open class tasks, comp = all of them in turn (src/modes/comp.js)
 // Turnpoints to fly: a cross-country task, or a day of the Wingman Weekend that has one (src/modes/wingman.js)
 const onTask = () => (xcMode() && !!SW.xc.task) || SW.wingman.task();
-// A mode this world can fly (cross-country needs the world's task)
+// A mode this world can fly (cross-country needs the world's task; a site can name the only ones it has: `only` in the world's file)
+const menuSite = () => SW.worlds[SW.menuWorld || worldKey] || {};
 const modeOK = m =>
-  (m !== 'race' || !!(SW.worlds[SW.menuWorld || worldKey] || {}).race) &&
+  (!menuSite().only || menuSite().only.includes(m)) &&
+  (m !== 'race' || !!menuSite().race) &&
   (m !== 'xc' || !!SW.xc.task) &&
   (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) &&
   (m !== 'comp' || SW.OPEN_COMP.slice(0, 5).every(k => SW.xc.has(k))) &&
