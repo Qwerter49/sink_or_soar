@@ -22,6 +22,14 @@ A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing a
 - The Falcon, flown here, also lands just before the barrels, never past them. Its performance may be made worse for this, most of all upright, and at every site, not only here.
 - A dirt road from the set-up area, right of the big hill, behind the barrels to the small hill. Tall grass where nobody lands; launches, landing areas and set-up area well mown.
 
+**After flying Build 544 (all for step 4):**
+
+- **Sink rate, upright, hands off, at the hills:** the Alpha about 400 ft/min, the Falcon about 350. They are old training gliders.
+- **Pulling in** gets slightly easier on both.
+- **Less lag** on both: the glider starts to answer the bar sooner. How twitchy they are is perfect and stays: the same roll and pitch rates.
+- **Landing on the wheels has to be possible.** Today every landing is run out on the feet, which is too easy. When the control bar touches the ground at the hills, the wheels roll and the glider keeps going.
+- **A flare that is too weak and too late** ends in a belly flop onto the wheels.
+
 ## The ground
 
 USGS 1 m ground model from the Georgia lidar flights of 2018-19 (public domain). Measured twice, by separate scripts.
@@ -127,7 +135,8 @@ Where: `src/render/airframe.js` has the shapes for every level; `src/render/ultr
 | What happens | At the hills | In the main game |
 | --- | --- | --- |
 | Good flare | On your feet: best result | the same |
-| Late, weak or no flare | Rolls in on the wheels, slides to a stop. The ground pushes the pilot down prone: the feet and knees drag back and the body goes down with them, not the change to prone after a launch. No damage, no crash | often a whack or a crash |
+| Too weak and too late a flare | A belly flop: the glider drops onto its wheels, the pilot flat behind the bar, and rolls on from there. No damage, no crash | often a whack |
+| No flare, or the bar touches the ground | Rolls in on the wheels, slides to a stop. The ground pushes the pilot down prone: the feet and knees drag back and the body goes down with them, not the change to prone after a launch. No damage, no crash | often a whack or a crash |
 | Flare too early | Balloons a little and mushes down on the wheels | can end in a stall drop |
 | Landing on the slope | Fine | refused on steep ground |
 | Not enough run | You jog to a stop, or the wheels roll down the slope | blown launch |
@@ -177,6 +186,19 @@ Today, off the big hill in calm air, an upright Falcon lands 560 ft out with the
 
 At Lookout and Henson's Gap this shows in two places: just off the ramp until you go prone, and on final approach, which gets steeper. Prone flight, the other gliders and the other pilots stay as they are. The Falcon's recorded test flights change where it is upright, and only there.
 
+## The sink rates of step 4, and what follows from them
+
+| Upright, hands off | Speed | Sink now | Sink wanted | Glide then |
+| --- | --- | --- | --- | --- |
+| Alpha | 17 mph | 236 ft/min | about 400 | 3.7 to 1 (now 6.3) |
+| Falcon | 20 mph | 383 ft/min | about 350 | 5.0 to 1 (now 4.6) |
+
+- **The barrels move closer.** Their places above are for a best glide of 6.5 to 1. They are worked out again in step 5 from the new glides, still 10 ft past the best possible landing.
+- **The Falcon then glides farther than the Alpha,** so it decides where the barrels stand. Pulled in it does better than at trim (about 7 to 1 today), so that part of its glide has to come down too, or the barrels are far out of the Alpha's reach.
+- **Lag:** measure first, from moving the bar to the first change of bank and of speed, on both gliders. Shorten that delay only; a test holds the highest roll and pitch rates to what they are in Build 544.
+- **On the wheels:** the bar touching the ground at the hills is no crash and no end of the flight. The wheels turn, the glider slows by rolling, and the ground drags the pilot prone. The feet only carry the landing after a real flare; without one they no longer save it.
+- `npm run alpha` checks the glide of Build 544; its numbers change with this.
+
 ## Order of the builds
 
 Each is one DEV build that the owner can fly, behind a switch that is off on main, except the Falcon's new look (2), which belongs to the whole game.
@@ -184,7 +206,7 @@ Each is one DEV build that the owner can fly, behind a switch that is off on mai
 1. **The ground** (built, DEV Build 542): lidar packed small, both hills, grass, trees, creek, a far backdrop. Stand on each hill and look round. Lookout loads as before
 2. **Single surface wings** (built, DEV Build 543): the Falcon redrawn on every graphics level, crossbar and all. Flown at Lookout, before and after pictures from below
 3. **The Alpha** (built, DEV Build 544) on the same kind of wing, its wheels and the apron harness, upright
-4. **Launch, flight, flare and roll-in** on the small hill. The most important one to fly and judge
+4. **Launch, flight, flare and roll-in** on the small hill, with the sink rates, the lighter pull-in, less lag and the belly flop above. The most important one to fly and judge
 5. **The big hill** with barrels and windsock, turns, and the Falcon's upright drag set to match
 6. **Quick retry,** crash rules, wind
 7. **Lessons** and the instructor's cues
@@ -195,7 +217,8 @@ After every build the recorded test flights at Lookout and Henson's have to come
 
 ## Open
 
-- The Alpha's exact numbers: worked out in build 3 and settled by flying.
+- The Alpha's exact numbers: worked out in build 3, changed in step 4 after flying, and settled by flying again.
+- The Falcon's 350 ft/min is meant for the hills. Its upright drag at the other sites ("The Falcon, upright") was to get worse, not better: to be settled with the owner before step 5.
 - Lookout's far view is flattened where the hills belong, so step 9 needs work of its own.
 
 ## How the ground is built
