@@ -7,9 +7,9 @@
      the run   the torso goes forward into the harness at once, long strides, the feet push far behind the hips
      push off  the wing lifts, the strap goes taut and pulls the pilot off the last stride: the legs trail and swing back under
      hanging   from the strap, lower in the control frame than standing, swinging a little until it dies down
-     prone     one hand after the other goes to the base tube, the legs go back into the harness
-     upright   on final, the other way round and slower: the legs kick out, one hand after the other goes up the uprights, the torso comes up but
-               stays leaning forward, the feet trail a little behind the hips
+     prone     the feet go into the harness first, the hands still on the uprights; then one hand after the other goes to the base tube
+     upright   on final, a little slower: the legs kick out first, the hands still on the base tube; then one hand after the other goes up to the
+               uprights, the torso comes up but stays leaning forward, the feet trail a little behind the hips
      skimming  low and fast over the field, too fast to run: the knees bend and the feet trail just over the grass
      landing   the flare: the pilot stands up tall under the wing with the arms stretched up to it, one foot reaches ahead, and runs it out or stands
    Where these come from (how real pilots do it): docs/PILOT-POSE.md.
@@ -135,15 +135,26 @@ SW.pilotPose = (() => {
     hips: 0.1, // ...and the hips farther still
     reach: [0.93, 0.985] // of the arms' whole length: from the first on the bar pulls the body along, and beyond the second they never go
   };
-  /* Coming upright, 0 (prone) to 1 (upright), and which part of it each thing takes. Going prone runs the same way back.
-     The time all of it takes: render/glider-model.js UPRIGHT_S and PRONE_S. */
+  /* Coming upright and going prone, each from 0 (its start) to 1 (done), and which part of it each thing takes. Both ways the feet go first, and the
+     hands follow one at a time, the second when the first has hold. The time all of it takes: render/glider-model.js UPRIGHT_S and PRONE_S. */
   const PARTS = {
-    legs: [0.02, 0.62], // the legs kick out of the harness
-    torso: [0.12, 0.96],
-    hands: [
-      [0.2, 0.52], // the first hand goes from the base tube to the upright...
-      [0.52, 0.86] // ...then the other
-    ]
+    upright: {
+      legs: [0.01, 0.4], // the legs kick out of the harness
+      torso: [0.3, 0.98],
+      hands: [
+        [0.42, 0.66], // the first hand goes from the base tube to the upright...
+        [0.7, 0.94] // ...then the other
+      ]
+    },
+    prone: {
+      legs: [0.01, 0.38], // the feet go into the harness
+      torso: [0.34, 0.98],
+      hands: [
+        [0.74, 0.98], // (the hand that came up last goes down first)
+        [0.46, 0.7]
+      ]
+    },
+    turn: 0.35 // s: changing your mind half way, how long the pilot takes to go over from the one to the other
   };
   /* The hands on the uprights: `below` m under the shoulders, at the chest (on the run lower, RUN.hands; just off the ramp level with the shoulders), so
      that the elbows have room to go down and back. As the shoulders go down
@@ -154,7 +165,9 @@ SW.pilotPose = (() => {
     ARM = BODY.upper + BODY.fore + BODY.palm; // m: shoulder to hand, straight
   const KICK = [38 * DEG, 78 * DEG]; // how far the thighs swing ahead, and the knees bend, half way out of the harness
 
-  const part = ([from, to], t) => smooth(from, to, t);
+  /* How far out (legs) or up (torso, a hand) one thing is, 0 prone .. 1 upright. of: picks it from PARTS.upright or PARTS.prone; up: how far coming
+     upright has got; rising: 1 on the way up .. 0 on the way down. */
+  const part = (of, up, rising) => lerp(1 - smooth(...of(PARTS.prone), 1 - up), smooth(...of(PARTS.upright), up), rising);
 
   /* How a prone pilot hangs, in the glider's own frame. I: {
        pull, shift   the bar: -1 pushed out .. 1 pulled in, and the weight: -1 left .. 1 right
@@ -211,6 +224,9 @@ SW.pilotPose = (() => {
   // A new pilot, prone. The first lines are the pose; the rest is how it moves.
   const fresh = () => ({
     up: 0, // 0 prone .. 1 upright, of the torso
+    got: 0, // how far coming upright had got a step ago (I.up)...
+    way: 1, // ...which way it goes: 1 upright, 0 prone...
+    rising: 1, // ...and the same, going over softly when it turns round half way (PARTS.turn)
     lean: LYING,
     neck: LYING, // how far the neck is bent back to look ahead: 0 straight .. PI / 2 as far as lying flat takes
     f: 0.975, // the middle between the shoulders
@@ -433,16 +449,23 @@ SW.pilotPose = (() => {
       strapHolds();
     }
 
-    /* From prone to upright. */
-    const up = (P.up = part(PARTS.torso, I.up)),
+    /* From prone to upright, or back. */
+    if (!first && I.up !== P.got) {
+      P.way = I.up > P.got ? 1 : 0;
+      if (P.got === 0 || P.got === 1) P.rising = P.way; // (from the start: both ways are the same there)
+    }
+    P.got = I.up;
+    P.rising += clamp(P.way - P.rising, -dt / PARTS.turn, dt / PARTS.turn);
+    const rising = smooth(0, 1, P.rising),
+      up = (P.up = part(w => w.torso, I.up, rising)),
       lying = onGlider(I.prone.f, I.prone.y, I.pitch);
     P.f = lerp(lying.f, A.f, up);
     P.y = lerp(lying.y, A.y, up);
     P.lean = lerp(LYING - I.pitch - I.prone.turn, A.lean, up);
     if (I.at) Object.assign(P, I.at);
     P.neck = clamp(P.lean + I.pitch * (1 - up), 0, 1.75); // (upright they look at the horizon, prone along the wing)
-    for (const k of [0, 1]) P.hands[k] = part(PARTS.hands[k], I.up);
-    const out = part(PARTS.legs, I.up);
+    for (const k of [0, 1]) P.hands[k] = part(w => w.hands[k], I.up, rising);
+    const out = part(w => w.legs, I.up, rising);
     P.legsOut = smooth(0, 0.35, out);
     P.slack = Math.max(0, STRAP.long - Math.hypot(holdF() - Hf, holdY() - Hy)) * up;
 

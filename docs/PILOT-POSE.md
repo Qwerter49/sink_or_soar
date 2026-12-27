@@ -10,9 +10,9 @@ How the pilot stands, runs, hangs, lies and lands, where that comes from, and wh
 | The run | Leans in hard at once, up to 46 degrees, the chest through the uprights, the hands low on them and the elbows straight back, and drives with long strides. The feet land just ahead of the hips and push far behind them. As the air builds up, the wing lifts off the shoulders and the strap pulls straight. |
 | Push off | The strap takes the weight on the last stride. For about a second it pulls at a slant: the wing goes ahead, the body trails behind it, still leaning 45 degrees, the arms reach ahead to the uprights, one leg is stretched out behind and the other knee is bent. Then the pilot swings down under the wing. |
 | Hanging | Dangles from the strap, about 30 cm lower in the control frame than standing, and swings until it dies down. The hands stay on the uprights. |
-| Going prone | One hand after the other goes to the base tube and the legs fold back into the harness, over 1.3 s. |
+| Going prone | The feet go into the harness first, the hands still on the uprights. Then one hand goes to the base tube, then the other, as the body lies down. 1.8 s in all. |
 | Flying | Lies level in the harness under the strap, the head over the bar. Pulling in brings the body forward past the bar, pushing out leaves it behind until the arms are nearly straight. Shifting weight moves the hips farther than the shoulders. The body swings a little behind every move, as a weight on a strap does. |
-| Coming upright | The other way round and slower, over 1.9 s: the legs kick out, one hand goes up, then the other, and the torso comes up behind them. |
+| Coming upright | The legs kick out first, the hands still on the base tube. Then one hand goes up to its upright, then the other, as the torso comes up. 2.3 s in all. |
 | Final | Upright, but leaning forward (27 degrees): head and shoulders ahead of the hips, the feet trailing. |
 | Over the grass | While the glider is still too fast to run, the knees bend and the feet trail just above the grass. |
 | The flare | The body stretches up under the wing with the arms pushed out straight, and one foot reaches ahead. |
@@ -83,7 +83,7 @@ Worked out from the joints, so that nothing slides or stretches:
 Set as numbers, in the tables at the top of pilot-pose.js:
 
 - `STAND`, `RUN`, `HANG`, `FINAL`: the lean of the torso, the height of the hips, the length of a stride, how the legs hang, the flare, skimming the grass.
-- `PARTS` and `KICK`: which part moves when, coming upright and going prone. How long it takes: `UPRIGHT_S` and `PRONE_S` in glider-model.js.
+- `PARTS` and `KICK`: which part moves when, coming upright and going prone, each with its own table. How long it takes: `UPRIGHT_S` and `PRONE_S` in glider-model.js.
 - `STAND.rest` and `STRAP.long`: how high the pilot is in the control frame, standing and hanging.
 - `HANDS`: how far under the shoulders the hands hold the uprights (`RUN.hands` on the run), and where they go in the flare. `HANG.trail`: the second after the push off.
 - In glider-model.js: `ELBOW`, which way the elbows point and how far they go, and `EYE`, the eyes in the head.

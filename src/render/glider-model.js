@@ -589,8 +589,8 @@ function bendStrap(geo, bow) {
   A.needsUpdate = true;
 }
 /* ---------- Your own pilot ---------- */
-const UPRIGHT_S = 1.9, // s: how long it takes to come upright on final...
-  PRONE_S = 1.3; // ...and to go prone after take-off
+const UPRIGHT_S = 2.3, // s: how long it takes to come upright on final...
+  PRONE_S = 1.8; // ...and to go prone after take-off
 const OWN = {
   push: 0, // how far the launch run has begun (0..1)
   last: new V3(), // where the glider was a frame ago

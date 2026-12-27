@@ -2,7 +2,8 @@
      waiting   legs straight, the torso near upright, the soles on the ground
      the run   a hard lean, long steps, and a foot that is down stays where it came down
      off       the strap goes tight and the pilot hangs lower in the control frame than standing
-     final     the change from prone takes its time, one hand after the other, and ends leaning forward
+     prone     the feet go into the harness before a hand leaves the uprights, then one hand after the other goes to the bar
+     final     the change from prone takes its time: the legs first, then one hand after the other, and it ends leaning forward
      landing   the hands stay on the uprights, the knees never fold right up, the pilot ends standing
    and always: no part of the pose jumps from one frame to the next, the bones of the arms keep their length, and in the helmet cam the eyes are the drawn
    pilot's own.
@@ -61,7 +62,7 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
       });
     return {
       elbows,
-      state, lean: deg(P.lean), knees: P.legs.map(l => deg(l.kap)), slack: P.slack, low: -P.y - P.lower, hands: [...P.hands], lower: P.lower,
+      state, lean: deg(P.lean), knees: P.legs.map(l => deg(l.kap)), slack: P.slack, low: -P.y - P.lower, hands: [...P.hands], out: P.legsOut, lower: P.lower,
       footing: P.footing, up: P.up, agl: S.agl, speed: OWN.speed, soles, arm: Math.max(...arm),
       eye: camera.position.distanceTo(glider.localToWorld(ownEye(new V3(), glider.quaternion.clone().conjugate().multiply(camera.quaternion))))
     };
@@ -135,14 +136,22 @@ for (const glider of ['falcon', 'sport', 'rx']) {
   check(glider, 'hanging: the lean, deg', hang.lean, 12, 32);
 
   // prone, then final
-  H.run('S.upright = false; for (let i = 0; i < 240; i++) tick()');
+  H.run('S.upright = false');
+  const going = [];
+  for (let i = 0; i < 240; i++) going.push(tick());
+  const feetIn = going.findIndex(p => p.out < 0.05);
+  check(glider, 'going prone: hands off the uprights with the feet still out', going.slice(0, feetIn).filter(p => Math.min(...p.hands) < 0.95).length, 0, 0);
+  check(glider, 'going prone: frames with both hands on the move', going.filter(p => p.hands.every(h => h > 0.01 && h < 0.99)).length, 0, 0);
+  check(glider, 'going prone: takes, s', going.findIndex(p => p.up < 0.01 && Math.max(...p.hands) < 0.01) / 60, 1.5, 2.1);
   check(glider, 'prone: the legs away (1)', H.run('PILOT.legsOut < 0.01 && PILOT.up === 0') ? 1 : 0, 1, 1);
   H.run("skipToFinal(); S.upright = false; S.pose = 1; tick(); for (let i = 0; i < 4000 && state === 'flying' && S.agl > 14; i++) tick()");
   H.run('S.upright = true');
   const final = [];
   while (H.run("state === 'flying'") && final.length < 1500) final.push(tick(...(H.run('S.agl') < 2.6 ? ['ArrowUp'] : [])));
   const change = final.findIndex(p => p.up > 0.99 && Math.min(...p.hands) === 1);
-  check(glider, 'final: the change to upright, s', change / 60, 1.5, 2.2);
+  check(glider, 'final: the change to upright, s', change / 60, 1.9, 2.6);
+  check(glider, 'final: hands off the bar with the legs still in', final.filter(p => p.out < 0.95 && Math.max(...p.hands) > 0.05).length, 0, 0);
+  check(glider, 'final: frames with both hands on the move', final.filter(p => p.hands.every(h => h > 0.01 && h < 0.99)).length, 0, 0);
   check(glider, 'final: frames with only one hand off the bar', final.filter(p => p.hands[0] > 0.9 && p.hands[1] < 0.1).length, 3, 99);
   check(glider, 'final: the lean once upright, deg', final[change + 20].lean, 20, 35);
   check(glider, 'landing: on the feet (1)', H.run("state === 'landed'") ? 1 : 0, 1, 1);
@@ -212,7 +221,7 @@ for (const glider of ['falcon', 'sport', 'rx']) {
   );
   let jump = 0,
     drop = 0;
-  for (const part of [run, off, final, down])
+  for (const part of [run, off, going, final, down])
     for (let i = 1; i < part.length; i++) {
       jump = Math.max(jump, Math.abs(part[i].lean - part[i - 1].lean));
       drop = Math.max(drop, Math.abs(part[i].low - part[i - 1].low));
