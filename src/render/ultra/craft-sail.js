@@ -22,9 +22,14 @@
     RIBS = 12, // bays between battens on each half of a wing with two skins (as in craft.js)
     THICK = 0.1, // part of the chord
     KEEL_TOP = -0.008; // m
-  const SKINS = { falcon: 0, sport: 0.72, rx: 0.8 },
+  const SKINS = { falcon: 0, alpha: 0, sport: 0.72, rx: 0.8 },
     // film: 0 woven, 1 laminate; through: how much light the cloth lets through
-    CLOTH = { falcon: { film: 0, through: 0.4 }, sport: { film: 0, through: 0.38 }, rx: { film: 1, through: 0.46 } };
+    CLOTH = {
+      falcon: { film: 0, through: 0.4 },
+      alpha: { film: 0, through: 0.4 },
+      sport: { film: 0, through: 0.38 },
+      rx: { film: 1, through: 0.46 }
+    };
   const foil = c => 5 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4);
 
   // A point of the wing in the rig's frame. sign: 1 the upper skin, -1 the lower; u: -1 .. 1 across; c: 0 the front edge .. 1 the back.

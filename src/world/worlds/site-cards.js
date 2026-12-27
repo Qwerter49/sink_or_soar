@@ -31,7 +31,7 @@ SW.worldFileSizes = {
   "src/world/worlds/valley-thermals.js": 13660,
   "src/world/worlds/open-data/hills-detail.js": 85272,
   "src/world/worlds/hills-ground.js": 10021,
-  "src/world/worlds/hills.js": 7349
+  "src/world/worlds/hills.js": 7610
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -93,6 +93,7 @@ Object.assign(SW.worlds, {
     "tag": "LOOKOUT VALLEY · GA",
     "blurb": "The training hills of Lookout Mountain Flight Park, down in the valley by the creek: a small round hill and a bigger one that face each other across a wide field.",
     "only": ["free"],
+    "gliders": ["alpha","falcon"],
     "start": {"x":-150.3,"z":-117},
     "xcTasks": {
 

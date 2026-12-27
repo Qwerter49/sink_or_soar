@@ -58,7 +58,14 @@
     brass: { color: 0x9a7b3e, rough: 0.35, metal: 1, kind: 0 },
     cone: { color: 0xdfe3e6, rough: 0.36, kind: 13, coat: 0.5, as: 'le' }, // the nose cone
     pocket: { color: 0x1b2a45, rough: 0.75, kind: 11, as: 'te' }, // the cloth round the keel
-    tint: { color: 0x808890, rough: 0.35, metal: 0.9, kind: 9 } // anodised in the scheme's colour (set by paint)
+    tint: { color: 0x808890, rough: 0.35, metal: 0.9, kind: 9 }, // anodised in the scheme's colour (set by paint)
+    // at the training hills (craft-pilot-apron.js; the colours of render/lesson-gear.js)
+    apron: { color: SW.apron.COLORS.cloth, rough: 0.92, kind: 11 },
+    shirt: { color: SW.apron.COLORS.shirt, rough: 0.9, kind: 11 },
+    denim: { color: SW.apron.COLORS.jeans, rough: 0.92, kind: 11 },
+    skin: { color: SW.apron.COLORS.skin, rough: 0.55, kind: 0 },
+    lid: { color: 0xf3f6f9, rough: 0.35, kind: 0, coat: 1, as: 'helmet' },
+    sneaker: { color: SW.apron.COLORS.shoes, rough: 0.8, kind: 11 }
   };
   const NAMES = Object.keys(SLOTS),
     slot = Object.fromEntries(NAMES.map((n, i) => [n, i]));

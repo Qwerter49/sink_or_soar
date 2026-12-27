@@ -81,7 +81,8 @@ function placeFlying(h, x, y, z) {
 // No stall, spin, dive or held speed left over from before.
 function steadyFlight() {
   S.vHold = S.spin = S.diveT = 0;
-  S.upright = S.stalled = false;
+  S.stalled = false;
+  S.upright = staysUpright();
 }
 const FINAL_OUT = 150;
 function skipToFinal() {
@@ -108,7 +109,7 @@ function skipToFinal() {
     z = spot.z - h.z * out,
     gs = E.groundAt(spot.x, spot.z);
   placeFlying(h, x, Math.max(gs + 1.9 + hgt, E.groundAt(x, z) + 1.9 + 12), z); // hgt (default 20 m) over the landing spot (at least 12 m over the ground here)
-  showFlash('FINAL · TAP TO GO UPRIGHT', 'trick');
+  showFlash(staysUpright() ? 'FINAL' : 'FINAL · TAP TO GO UPRIGHT', 'trick');
 }
 
 /* Airborne starts: begin the flight already flying, 1000, 2000 or 7500 ft over launch or just under cloud base there (a little out in front of

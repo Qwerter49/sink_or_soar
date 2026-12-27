@@ -173,7 +173,7 @@
   const ELBOW = [BODY.upper - 0.062, BODY.upper - 0.024, BODY.upper, BODY.upper + 0.024, BODY.upper + 0.062], // m along the arm
     KNEE = [BODY.thigh - 0.07, BODY.thigh - 0.022, BODY.thigh + 0.022, BODY.thigh + 0.07];
 
-  function sleeve(kit, sd) {
+  function sleeve(kit, sd, what = slot.suit) {
     limb(kit, {
       r: [
         [-0.06, 0.001],
@@ -200,7 +200,7 @@
       folds: { top: 0.03, bend: BODY.upper, end: 0.45, wide: 0.0095, high: 0.0085, turn: sd },
       seg: 44,
       steps: 92,
-      slot: slot.suit,
+      slot: what,
       seed: sd * 3,
       bones: chain(ARM[sd], ELBOW)
     });
@@ -637,28 +637,39 @@
         : 0)
     );
   }
-  function torso(kit) {
-    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.155], 0.0102, {
-      slot: slot.chest,
-      bone: p =>
-        p.z > -0.045 || Math.abs(p.x) > 0.12 ? FIG : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))]
-    });
-    kit.loft(
-      [
-        // (the rest of it, down inside the harness)
-        [0.5, 0.15, 0.1, 0.11, 0],
-        [0.32, 0.166, 0.11, 0.124, 0],
-        [0.13, 0.172, 0.112, 0.124, 0]
-      ],
+  // apron: at the training hills, in a shirt and with a bare neck; what lies below the chest is in craft-pilot-apron.js then
+  function torso(kit, apron = false) {
+    // (over a bare neck the shirt ends in a level neckline)
+    kit.blob(
+      apron ? (x, y, z) => Math.max(chestForm(x, y, z), -0.094 - z) : chestForm,
+      [-0.275, -0.15, -0.128],
+      [0.275, 0.15, 0.155],
+      0.0102,
       {
-        slot: slot.chest,
-        seg: 40,
-        steps: 8,
-        square: 2.3,
-        turn: true,
-        ao: 0.6
+        slot: apron ? slot.shirt : slot.chest,
+        bone: p =>
+          p.z > -0.045 || Math.abs(p.x) > 0.12
+            ? FIG
+            : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))]
       }
     );
+    if (!apron)
+      kit.loft(
+        [
+          // (the rest of it, down inside the harness)
+          [0.5, 0.15, 0.1, 0.11, 0],
+          [0.32, 0.166, 0.11, 0.124, 0],
+          [0.13, 0.172, 0.112, 0.124, 0]
+        ],
+        {
+          slot: slot.chest,
+          seg: 40,
+          steps: 8,
+          square: 2.3,
+          turn: true,
+          ao: 0.6
+        }
+      );
     // the neck in a warm tube, up into the helmet
     kit.loft(
       [
@@ -669,7 +680,7 @@
         [-0.215, 0.07, 0.07, 0.07, 0.08]
       ],
       {
-        slot: slot.black,
+        slot: apron ? slot.skin : slot.black,
         seg: 36,
         steps: 26,
         square: 2,
@@ -677,7 +688,7 @@
         ao: (u, v) => 0.85 - 0.5 * v,
         bone: (u, v) => (v < 0.45 ? [FIG, NECK, v / 0.45] : NECK),
         bend(u, v, out, a) {
-          const k = (ridge(v * 5.2 + 0.4 * Math.sin(a + 1) + 0.5 * noise(Math.cos(a) * 1.5, v * 3)) - 0.5) * 0.006;
+          const k = apron ? 0 : (ridge(v * 5.2 + 0.4 * Math.sin(a + 1) + 0.5 * noise(Math.cos(a) * 1.5, v * 3)) - 0.5) * 0.006;
           out.x *= 1 + k / 0.065;
           out.y += (k / 0.065) * (out.y - 0.05);
         }
@@ -692,7 +703,7 @@
         xy[0] = Math.cos(u * TAU) * r;
         xy[1] = Math.sin(u * TAU) * r;
       },
-      { slot: slot.suit, seg: 40, steps: 8, bone: [FIG, NECK, 0.55], at: (u, v) => [u * 1.5, v * 0.04] }
+      { slot: apron ? slot.shirt : slot.suit, seg: 40, steps: 8, bone: [FIG, NECK, 0.55], at: (u, v) => [u * 1.5, v * 0.04] }
     );
   }
 
@@ -1214,7 +1225,7 @@
 
   /* ---------- Legs and boots ----------
      The foot's frame: the ankle in the middle, the toes to -z, up along +y. */
-  function leg(kit, sd) {
+  function leg(kit, sd, apron = false) {
     const at = LEG[sd];
     limb(kit, {
       r: [
@@ -1239,10 +1250,14 @@
       folds: { top: 0.0, bend: BODY.thigh, end: 0.8, wide: 0.014, high: 0.0115, turn: -sd },
       seg: 26,
       steps: 64,
-      slot: slot.suit,
+      slot: apron ? slot.denim : slot.suit,
       seed: 9 + sd,
       bones: chain(at, KNEE)
     });
+    if (apron) {
+      X.apronWear.sneaker(kit, at + 4, BODY.ankle);
+      return;
+    }
     const B = { bone: at + 4 };
     const sole = [
       [0.071, 0.0, 0, 0, 0],
@@ -1288,32 +1303,43 @@
   }
 
   /* ---------- Putting it together ---------- */
-  let shapes = null; // { body, arms: { flat, round } }
-  // For the glider that is flown (SW.baseTube.bar).
-  function build() {
+  const shapes = { body: {}, arms: {}, count: 0 }; // body: by outfit; arms: by outfit and by what the hands close round
+  // For the glider that is flown (SW.baseTube.bar). apron: the outfit of the training hills (craft-pilot-apron.js), else the racing harness.
+  function build(apron = false) {
     const { round, hand: held } = SW.baseTube.bar;
     podPicture();
-    if (!shapes) {
+    const wear = apron ? 'apron' : 'pod';
+    if (!shapes.body[wear]) {
       const kit = new Kit();
-      torso(kit);
-      harness(kit);
-      helmet(kit);
+      torso(kit, apron);
+      if (apron) {
+        const W = X.apronWear;
+        W.trunk(kit);
+        W.apron(kit, chestForm);
+        for (const sd of [1, -1]) W.onThigh(kit, sd, LEG[sd]);
+        W.face(kit, HEAD);
+        W.openHelmet(kit, HEAD);
+      } else {
+        harness(kit);
+        helmet(kit);
+      }
       strap(kit);
-      leg(kit, 1);
-      leg(kit, -1);
-      shapes = { body: kit.geometry(), arms: {}, count: kit.triangles };
+      leg(kit, 1, apron);
+      leg(kit, -1, apron);
+      shapes.body[wear] = kit.geometry();
+      shapes.count += kit.triangles;
     }
-    const k = round ? 'round' : 'flat';
+    const k = `${wear} ${round ? 'round' : 'flat'} ${held.join(' ')}`; // (what the hands close round)
     if (!shapes.arms[k]) {
       const kit = new Kit();
       for (const sd of [1, -1]) {
-        sleeve(kit, sd);
+        sleeve(kit, sd, apron ? slot.shirt : slot.suit);
         hand(kit, sd, ...held);
       }
       shapes.arms[k] = kit.geometry();
       shapes.count += kit.triangles;
     }
-    return { body: shapes.body, arms: shapes.arms[k] };
+    return { body: shapes.body[wear], arms: shapes.arms[k] };
   }
 
   /* ---------- Poses ----------

@@ -75,6 +75,7 @@ const CRASH = (() => {
       piv.position.copy(end);
       if (curved) {
         const half = end === P ? curved.piece(-1, 2 * at - 1) : curved.piece(2 * at - 1, 1);
+        SW.wheels.onHalf(half, end === P ? -1 : 1);
         half.position.copy(end).negate(); // (its shape is in the rig's frame, the hinge stands at the corner)
         piv.add(half);
       } else piv.add(rod(new V3(), d, r, FRAME.mat));

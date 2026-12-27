@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 544: the Alpha 235, the training glider, at the training hills (docs/TRAINING-HILLS.md). On DEV only, like the hills. The launch and the landing there are still the main game's; they come next.
+  - Bigger, slower and lazier than the Falcon: it trims at 17 mph and glides 6.5 to 1 at best. It turns about a third slower at the same bank, banks 35 degrees at most and does no wingovers. Pushed all the way out it mushes down with its wings level.
+  - A single surface wing, a straight round base tube, foam pads on the uprights and two fat 12 inch wheels. When the base tube snaps, each half keeps its wheel.
+  - At the hills every pilot, on the Falcon too, hangs upright from the run to the landing and wears an apron harness, jeans, sneakers and an open helmet, on every graphics level.
+  - Fixed on every site: after a crash that threw you off the glider, changing the graphics level to Ultra or Max failed.
+  - The hills offer the Alpha and the Falcon, and remember which one you flew there. Your glider at the other sites stays what it was.
 - DEV Build 543: the Falcon is a true single surface glider, on every graphics level and at every site. It flies as before.
   - One sail on top and none below: from below you see the crossbar, the front tubes in their sleeve, the keel and the battens. Before, Ultra and Max drew an undersail that the real one does not have, and the other levels showed no frame.
   - The side wires go to the ends of the crossbar. On Max it has its hinge, bolts and the cables that hold it back, and light shines through the sail.

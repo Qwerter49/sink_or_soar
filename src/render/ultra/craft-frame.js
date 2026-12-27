@@ -33,6 +33,7 @@
   // half: half the upright's thickness; front, back: how far it reaches ahead of and behind its middle line (m)
   const TUBES = {
     falcon: { half: 0.0145, front: 0.0145, back: 0.0145, slot: 'alloy' },
+    alpha: { half: 0.0145, front: 0.0145, back: 0.0145, slot: 'alloy' },
     sport: { half: 0.0145, front: 0.024, back: 0.031, slot: 'alloy' },
     rx: { half: 0.0145, front: 0.026, back: 0.034, slot: 'carbon' }
   };
@@ -259,6 +260,18 @@
         long: L,
         ...o
       });
+      // foam pads round the uprights, where the hands slide (base-tube.js: pads)
+      const { pads, hand: held } = SW.baseTube.bar;
+      if (pads)
+        kit.sweep((t, out) => out.lerpVectors(A, C, lerp(pads[0], pads[1], t)), up(0, 0, -1), round(held[0]), {
+          steps: 20,
+          seg: 26,
+          caps: true,
+          slot: slot.grip,
+          round: TAU * held[0],
+          long: 0.9,
+          ...o
+        });
       // the top: a sleeve with a flat tongue bolted between the plates on the keel
       kit.sweep((t, out) => out.copy(A).addScaledVector(d, lerp(0.035, 0.115, t)), up(0, 0, -1), wingTube(T, 0.003), {
         steps: 3,

@@ -179,8 +179,10 @@ function startLaunch() {
   showFlash('GO!', 'trick');
   beep(1040, 0.2, 0.15);
 }
+// At the training hills everybody hangs upright from the run to the landing (uprightOnly in src/world/worlds/hills.js).
+const staysUpright = () => !!(E.world && E.world.uprightOnly);
 function goProne() {
-  if (state !== 'flying' || !S.upright) return;
+  if (staysUpright() || state !== 'flying' || !S.upright) return;
   // Still skimming the ramp (a strong wind can hold the glider over it): swinging prone there would sweep the legs into the ramp, so the tap
   // waits and the pilot goes prone once there are 3.4 m under the glider (moveGlider, src/sim/flight.js).
   if (S.ldT0 && S.airT < 3 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < 3.4) {
@@ -199,6 +201,7 @@ function launchTap() {
     return;
   } // dev aerotow starts: a tap releases the rope (src/dev/dev-tools.js)
   if (state === 'ready') startLaunch();
+  else if (staysUpright()) return;
   else if (state === 'flying' && S.upright && S.airT <= 8) goProne();
   else if (state === 'flying' && S.upright && (S.agl >= FINAL_AGL || !landArea()))
     goProne(); // went upright too soon: back to prone
@@ -210,7 +213,7 @@ function updateLaunchUI() {
   const tap = coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
-    prone = state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
+    prone = !staysUpright() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
   const fin = !ready && !run && !prone && state === 'flying' ? landingCue(tap) : null;
   count.hidden = !(ready || run || prone || fin);
   if (count.hidden) return;

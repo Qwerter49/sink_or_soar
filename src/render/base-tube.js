@@ -1,4 +1,4 @@
-/* The base tube: the bar the pilot holds, from corner to corner of the control frame. All of them have the bend of a real speed bar. Seen from
+/* The base tube: the bar the pilot holds, from corner to corner of the control frame. The Alpha's is a straight round tube; the others have the bend of a real speed bar. Seen from
    above, on each side, from the corner to the middle:
      the end      straight and wide; the instrument and the VG cleat sit here
      the grip     slim, running forward and inward at about 36 degrees: here the hands hold it, the pocket between thumb and index finger at the
@@ -48,11 +48,14 @@ SW.baseTube = (() => {
   const FAR = 0.006; // m: High, Low and phones draw a bar this much thicker all round than it is, so that it still shows from the chase cam
 
   /* round: a tube, half its thickness (m). carbon: a wing section of woven carbon. hand: half the depth and half the height (m) of what the hands close round,
-     with the wrap of the Falcon's tube. */
+     with the wrap of the Falcon's tube.
+     straight: without the bends. vario: where the flight instrument is clamped (t), when not at the end. pads: foam round the uprights, from .. to (0 the top, 1
+     the corner; Ultra and Max). */
   const BARS = {
     falcon: { round: 0.0145, hand: [0.0175, 0.0175] },
     sport: { carbon: true, hand: [0.0168, 0.0122] },
-    rx: { carbon: true, hand: [0.0168, 0.0122] }
+    rx: { carbon: true, hand: [0.0168, 0.0122] },
+    alpha: { round: 0.0145, straight: true, hand: [0.0225, 0.0225], vario: 0.66, pads: [0.3, 0.8] }
   };
   const REST = 0.45, // t of the thumb rest (WING)
     HAND = 0.515; // t of the middle of the pilot's hands: the pocket beside the index finger, 5 cm farther in, then lies round the thumb rest
@@ -63,6 +66,7 @@ SW.baseTube = (() => {
   /* ---------- The line ---------- */
   // How far the bar reaches ahead of the corners at t (a part of its length).
   function ahead(t, soft) {
+    if (X.bar.straight) return 0;
     t = Math.abs(t);
     let i = 1;
     while (i < BEND.length - 1 && t < BEND[i][0]) i++; // t lies between the places i - 1 and i

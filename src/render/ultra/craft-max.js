@@ -114,6 +114,7 @@
   // The glider changed, or this craft was just dressed: its shapes.
   function shape(C, L) {
     const key = keyNow(),
+      apron = C.own && SW.apron.on, // (the outfit goes by the site: render/lesson-gear.js)
       frame = X.frameWork.key(key);
     if (L.key === key && L.frame !== frame) {
       // only the instrument is another one
@@ -121,10 +122,11 @@
       L.meshes.frame.geometry.boundingSphere = new THREE.Sphere(new Vec(0, -0.8, 0), 3.2);
       L.frame = frame;
     }
-    if (L.key === key && (!C.own || L.meshes.sail)) return;
+    if (L.key === key && L.apron === apron && (!C.own || L.meshes.sail)) return;
     L.key = key;
+    L.apron = apron;
     L.frame = frame;
-    const P = X.pilot.build(),
+    const P = X.pilot.build(apron),
       F = X.frameWork.build(key),
       M = L.meshes,
       sphere = (g, r, y) => (g.boundingSphere = new THREE.Sphere(new Vec(0, y, 0), r));

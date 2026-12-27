@@ -97,6 +97,8 @@
   }
   const ball = (x, y, z, rx, ry, rz) => new THREE.SphereGeometry(1, 16, 12).scale(rx, ry, rz).translate(x, y, z);
 
+  X.bodies = { loft, join, ball }; // (for craft-apron.js)
+
   /* The wing. Its outline is the game's own (glider-model.js: leading and trailing edge by s, 0 the middle .. 1 the tip), so shadows, wires and
      what you may touch still fit. */
   function wing(half, single) {
@@ -326,7 +328,8 @@
       up: () => new THREE.CylinderGeometry(1, 1, 1, 16).scale(0.015, FRAME.A.distanceTo(FRAME.BL), 0.029)
     };
     parts = {
-      wings: { double: wing(half, false), single: null }, // (single: made when it is first flown, for the size of the rig)
+      wings: { double: wing(half, false) }, // (and one for each single surface glider, made when it is first flown, for the size of the rig)
+      frames: {}, // glider -> its open frame, the same
       // [the game's part, its Ultra shape]
       swaps: [
         [torso, at(torso, loft(TORSO))],
@@ -355,8 +358,7 @@
         [head, H.shell],
         [FRAME.dl, bars.up()],
         [FRAME.dr, bars.up()],
-        [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8, 10).translate(0, -0.625, 0)],
-        [SW.airframe.mesh, SW.airframe.fine()]
+        [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8, 10).translate(0, -0.625, 0)]
       ],
       visor: H.visor,
       shoulders: join([
@@ -402,6 +404,7 @@
      where a round bar is wrapped for the hands (t), if it is; carbon: woven carbon instead of alloy. */
   const BARS = {
     falcon: { grip: [0.436, 0.604] },
+    alpha: { grip: [0.436, 0.604] },
     sport: { carbon: true },
     rx: { carbon: true }
   };
@@ -431,7 +434,17 @@
         new THREE.CylinderGeometry(0.008, 0.008, 0.078, 10).rotateX(Math.PI / 2).translate(C.x, C.y, C.z)
       ];
     };
+    // round uprights with foam pads (bar.pads: base-tube.js), or the wing section that the others have
+    const { pads, round, hand } = T.bar,
+      long = FRAME.A.distanceTo(FRAME.BL),
+      tubeOf = (r, from, to) =>
+        new THREE.CylinderGeometry(1, 1, (to - from) * long, 20)
+          .scale(r / rig.scale.x, 1, r / rig.scale.z)
+          .translate(0, (0.5 - (from + to) / 2) * long * topUp, 0),
+      topUp = Math.sign(new Vec(0, 1, 0).applyQuaternion(FRAME.dl.quaternion).y); // (which end of the tube's shape is its top)
     return (barSets[key] = {
+      upright: pads ? tubeOf(round, 0, 1) : null,
+      pad: pads ? tubeOf(hand[0], ...pads) : parts.none,
       section: T.section,
       tube: T.sweep(T.rows(-1, 1, 4), T.section, 28),
       made: X.surface(B.carbon ? M.carbon : M.tube, B.carbon ? 'shell' : 'metal'),
@@ -460,6 +473,10 @@
     C.bar.material = b.made;
     C.bar.userData.section = b.section; // (for a snapped bar: SW.baseTube.piece)
     for (const k of ['grip', 'trim']) C.kit[k].geometry = b[k];
+    for (const u of C.uprights) {
+      u.tube.geometry = b.upright || u.was;
+      u.pad.geometry = b.pad;
+    }
   }
 
   // Woven carbon: a 2 x 2 twill, 1 cm to a tile. From farther off than a few metres it is one dark grey.
@@ -512,7 +529,7 @@
   function fit(root, own, scheme) {
     const p = build(),
       nodes = nodesOf(root);
-    const of = o => nodes[NODES.indexOf(o)],
+    const of = o => (own ? o : nodes[NODES.indexOf(o)]), // (a crash that throws you off changes the order of your own glider's nodes)
       C = { root, own, scheme, worn: [], undo: [], added: [], arms: [] },
       add = (parent, geo, m, kind, cast) => {
         const o = new THREE.Mesh(geo, X.surface(m, kind));
@@ -532,6 +549,9 @@
     const hm = of(head);
     hm.material = X.surface(C.worn.find(w => w[0] === hm)[1], 'shell');
     if (own) for (const o of nodes) if (o.isMesh && o.material.swUltra) o.receiveShadow = true;
+    const open = of(SW.airframe.mesh),
+      openWas = open.geometry;
+    C.undo.push(() => (open.geometry = openWas));
     C.head = hm;
     C.fig = of(FIGURE);
     C.sail = of(sailMesh);
@@ -555,7 +575,7 @@
       screen: add(C.bar, p.none, M.screen, 'lcd')
     };
     C.shoulders = add(C.fig, p.shoulders, M.suit, 'fabric', true);
-    add(C.fig, p.kit, M.kit, 'fabric', true);
+    C.pack = add(C.fig, p.kit, M.kit, 'fabric', true);
     add(hm, p.visor, M.visor, 'glass');
     // the hands: yours move, one for each side (kept, as the crafts are built again for every change of graphics); the other pilots' rest, and share one
     for (const a of arms) {
@@ -569,6 +589,8 @@
         fist: add(root, glove.geometry, M.glove, 'fabric', true)
       });
     }
+    C.uprights = [FRAME.dl, FRAME.dr].map(o => ({ tube: of(o), was: of(o).geometry, pad: add(of(o), p.none, M.rubber, 'fabric', true) }));
+    if (own) C.apron = X.apronFor(C, add, of);
     C.of = of;
     C.parts = NODES.map(of);
     crafts.push(C);
@@ -597,9 +619,13 @@
   }
   // One skin or two: the wing of the glider now flown
   function fitWing(C) {
-    const single = SW.airframe.single();
-    if (single && !parts.wings.single) parts.wings.single = wing(Math.abs(sailBase[0]), true);
-    C.fine.geometry = parts.wings[single ? 'single' : 'double'];
+    const key = SW.airframe.single() ? SW.baseTube.key : 'double',
+      { wings, frames } = parts;
+    if (!wings[key]) wings[key] = wing(Math.abs(sailBase[0]), true);
+    C.fine.geometry = wings[key];
+    if (key === 'double' || C.framed === key || (C.own && sailLocked)) return; // (in a wreck the frame is folded: render/crash-fx.js)
+    C.framed = key;
+    C.of(SW.airframe.mesh).geometry = frames[key] = frames[key] || SW.airframe.fine();
   }
   function pose(C, dt) {
     fitBar(C);
@@ -641,6 +667,7 @@
     const is = C.own ? PILOT : C.root.userData.pilot.pose; // (render/pilot-pose.js)
     C.head.rotation.x = 0.93 * (is.neck - Math.PI / 2); // (the pilot looks ahead, whatever the torso does)
     C.shoulders.visible = !(C.own && SW.ownBody.on); // (the neck and collar: you look out over them)
+    if (C.apron) C.apron();
     for (const a of C.arms) {
       const { shoulder, elbow, hand, wrist, x, y, z, roll } = a.arm.userData.at; // (glider-model.js poseArm)
       a.glove.shape(C.own ? SW.hands.grip(a.sd) : 0, roll, C.own ? is.hands[handOf(a.sd)] : 0);

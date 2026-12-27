@@ -97,7 +97,7 @@ SW.vario = (() => {
     if (placed && placed.key === key()) return placed;
     const K = KINDS[X.kind],
       sd = X.side === 'left' ? -1 : 1,
-      t = sd * PLACE,
+      t = sd * (SW.baseTube.bar.vario || PLACE), // (inside the Alpha's wheel)
       bar = SW.baseTube.point(t, new V3()).multiply(rig.scale),
       hands = FRAME.BR.z * rig.scale.z + FRAME.grip.z, // (z of the bar where they hold it)
       by = X.moved,

@@ -214,7 +214,7 @@ const PARTS = {
     const them = P.run('SW.fullDay.rows()').filter(r => !r.you);
     check(
       'the others flew the task too',
-      them.every(r => / of |whole task/.test(r.what)),
+      them.every(r => r.up || / of |whole task/.test(r.what)), // (up: still flying when you landed, so no result yet)
       them
     );
     await P.click('BACK ON TOP');

@@ -94,6 +94,8 @@
     tag: 'LOOKOUT VALLEY · GA',
     blurb:
       'The training hills of Lookout Mountain Flight Park, down in the valley by the creek: a small round hill and a bigger one that face each other across a wide field.',
+    uprightOnly: true, // nobody goes prone here, and the pilot wears an apron harness (src/sim/launch.js staysUpright, src/render/lesson-gear.js)
+    gliders: ['alpha', 'falcon'], // what you can fly here; the first is the one you begin with (src/ui/menus.js)
     only: ['free'], // the flight types it has (src/app/run-state.js modeOK)
     seed: 61,
     near: { x0: -336, x1: 396, z0: -346, z1: 346, gx: 366, gz: 346 }, // 2 m, on the lidar grid's own points

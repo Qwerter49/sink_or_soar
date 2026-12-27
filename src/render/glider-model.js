@@ -102,7 +102,7 @@ const FIGURE = new THREE.Group();
 FIGURE.name = 'figure';
 let PILOT_HELMET = null; // the helmet's mesh
 const PILOT = SW.pilotPose.fresh(), // your own pose right now
-  LEGS = { g: null, tail: null, hipZ: SW.pilotPose.BODY.torso, l: [] }; // the legs' group, the back half of the harness on its hinge, each leg's parts
+  LEGS = { g: null, tail: null, pod: null, mat: null, shoe: null, hipZ: SW.pilotPose.BODY.torso, l: [] }; // the legs' group, the back half of the harness on its hinge, each leg's parts
 /* The control frame's parts, for the crash breakage (src/render/crash-fx.js): tubes dl/dr/base, wires, corner points A/BL/BR.
    hold: where the hands are on the base tube (0 the middle .. 1 the corner), grip: how far that place is from the straight line between the corners
    (m, in the glider's frame), gripTurn: how the bar is turned there on the right (rad); all three from src/render/base-tube.js. */
@@ -111,7 +111,7 @@ const FRAME = { hold: 0.545, grip: new V3(), gripTurn: 0 };
    chase cam shows it. */
 function setPilotSelfVisible(v) {
   body.visible = true;
-  PILOT_HELMET.visible = v;
+  SW.apron.look(v); // the helmet, or the open one
   if (strap) strap.visible = v;
   showArms(true);
   SW.ownBody.set(!v);
@@ -204,7 +204,7 @@ function showArms(v) {
   FRAME.king = king;
   king.name = 'kingpost'; // (found by name in the rival copies: SW.rivals.styleModels below)
   SW.setKing = k => {
-    king.visible = k === 'falcon' || k === 'sport';
+    king.visible = k !== 'rx';
   };
   SW.setKing(typeof GL !== 'undefined' && GL ? GL.key : '');
   /* The harness in two parts (legs for launch and landing): the torso, and the boot (tail) from the hips back, on a hinge at the hips. Prone they
@@ -232,6 +232,7 @@ function showArms(v) {
   PILOT_HELMET = part(FIGURE, new THREE.SphereGeometry(0.155, 14, 10), helmetMat, [1, 1, 1], [0, 0.118, -0.235], false);
   PILOT_HELMET.name = 'helmet';
   body.add(FIGURE);
+  LEGS.pod = [FIGURE.children[0], stripe, tail]; // the pod harness (an apron takes its place at the training hills: lesson-gear.js)
   body.position.set(0, -1.55, 0);
   glider.add(body);
   const suit = new THREE.MeshLambertMaterial({ color: lin(0x23272e) });
@@ -243,10 +244,11 @@ function showArms(v) {
     LEGS.g = g;
     const limb = new THREE.CylinderGeometry(0.075, 0.056, 1, 6),
       shoeGeo = new THREE.BoxGeometry(0.1, 0.27, 0.08), // (toes to -y, the sole to +z)
-      shoeMat = new THREE.MeshLambertMaterial({ color: lin(0x15171b) });
+      shoeMat = (LEGS.shoe = new THREE.MeshLambertMaterial({ color: lin(0x15171b) })),
+      trousers = (LEGS.mat = suit.clone()); // (an own material: jeans at the training hills)
     for (const sd of [-1, 1]) {
-      const th = new THREE.Mesh(limb, suit),
-        sh = new THREE.Mesh(limb, suit),
+      const th = new THREE.Mesh(limb, trousers),
+        sh = new THREE.Mesh(limb, trousers),
         so = new THREE.Mesh(shoeGeo, shoeMat);
       th.castShadow = sh.castShadow = true;
       g.add(th, sh, so);
@@ -633,6 +635,7 @@ function hangStill() {
 /* S.pose: 1 prone .. 0 upright, how far the change has got. It runs evenly; what moves when is in render/pilot-pose.js PARTS. Coming upright
    hurries when there is no time left: in the flare and on the ground. */
 function changePose(prone, dt) {
+  prone = prone && !SW.apron.on;
   const hurry = !prone && (landed || S.fl > 0.1 || (state === 'flying' && S.agl < 1.5)) ? 2.5 : 1,
     by = (dt * hurry) / (prone ? PRONE_S : UPRIGHT_S);
   S.pose = prone ? Math.min(1, S.pose + by) : Math.max(0, S.pose - by);
@@ -687,6 +690,7 @@ const OWN_PARTS = { helmet: PILOT_HELMET, tail: LEGS.tail, legs: LEGS.g, l: LEGS
 function updatePilot(t) {
   figurePlace(FIGURE.position);
   placeFigure(PILOT, OWN_PARTS);
+  SW.apron.pose(PILOT);
   if (state !== 'crashed' && !CRASH.swinging) aimStrap(strap, rig, body, PILOT, true); // (in a crash it is left to render/crash-fx.js)
   for (const a of arms) poseArm(a, body, PILOT);
   SW.ownBody.pose();

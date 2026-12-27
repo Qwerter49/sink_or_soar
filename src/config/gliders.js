@@ -36,7 +36,7 @@ const fitPolar = (v1, s1, v2, s2) => {
      trimK 1.08      hands-off trim = best-glide speed x trimK + 7 mph. Higher = faster hands-off.
      vMax             top speed: no dive goes past it (updateSpeed in src/sim/flight.js). It is the glider's own vne.
    Roll and turn:
-     bankMax 74-78 deg      most bank in a normal turn. hardBank 115-135 deg: full roll at speed (leave out for no hard bank).
+     bankMax 74-78 deg      most bank in a normal turn. hardBank 115-135 deg: full roll at speed (the same as bankMax for no hard bank).
      rollGain 3.0-3.8       how fast the bank chases the target (per second). rollMax 1.9-2.2 rad/s: the fastest it ever rolls.
      rollTrim 0.35-0.6      share of that roll rate left at trim speed: higher = less lag. rollSlowV 0.88-0.93, rollFullV 1.3-1.4: times trim
                       speed, below which there is next to no roll and above which there is all of it (rollAuthority in src/sim/flight.js).
@@ -55,6 +55,10 @@ const fitPolar = (v1, s1, v2, s2) => {
                       canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
      ldK 0.75-1.1           how deep the dive off the ramp is.
+   A glider for lessons (the Alpha):
+     tame             no wingover, no slipping turn, no full stall outside a flare, and bankMax and maxUp hold whatever happens (src/sim/flight.js).
+     uprightSink      m/s of extra sink with the pilot upright, when it isn't UPRIGHT_SINK (src/sim/launch.js).
+     sites            the only sites that offer it (src/ui/menus.js).   wheels: big wheels on the base tube (src/render/lesson-gear.js).
    VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG. */
 const GLIDERS = {
   // The Falcon's published numbers; the rest of its flight numbers are the Sport 3's (see below the table).
@@ -185,7 +189,59 @@ const GLIDERS = {
     stallSink: 2.2,
     trimK: 1.08,
     ldK: 1.06
-  } // ldK: launch dive depth (src/sim/flight.js)
+  }, // ldK: launch dive depth (src/sim/flight.js)
+  /* The training glider: the Wills Wing Alpha 235. Published: size, weight, the speed of least sink (17 mph) and Vne (45 mph; the manual says 42 to 44).
+     All else is ours (docs/TRAINING-HILLS.md). Its polar is that of a pilot who hangs upright, as everybody does at the hills: about 6.5 to 1 at best,
+     6.3 at trim. vSlow lies under the stall on purpose: upright the bar reaches only part of the way there, and it can't stall. */
+  alpha: {
+    key: 'alpha',
+    name: 'Alpha 235',
+    single: true,
+    tame: true,
+    noSpin: true,
+    wheels: true,
+    sites: ['hills'],
+    sub: 'Wills Wing · 4.6 AR · first glider',
+    maker: 'Wills Wing',
+    area: 21.8,
+    areaFt: 235,
+    spanM: 10.03,
+    spanFt: 32.9,
+    ar: 4.6,
+    kg: 23.6,
+    lb: 52,
+    vne: 45 * MPHs,
+    va: 35 * MPHs,
+    vms: 17 * MPHs,
+    polar: [17 * MPHs, 236 * FPMs, 34 * MPHs, 775 * FPMs],
+    uprightSink: 0,
+    vStall: 14 * MPHs,
+    vRecover: 18 * MPHs,
+    vSlow: 12.4 * MPHs,
+    trimK: 0.5,
+    turn: 1.6,
+    bankMax: 35 * DEG,
+    hardBank: 35 * DEG,
+    rollGain: 3.0,
+    rollMax: 1.5,
+    rollTrim: 0.5,
+    rollSlowV: 0.84,
+    rollFullV: 1.3,
+    pullE: 1.3,
+    pullK: 1.8,
+    pRate: 1.0,
+    pGain: 2.4,
+    kV: 3.0,
+    kVd: 4.6,
+    dive: 34,
+    maxUp: 10 * DEG,
+    maxDn: 30 * DEG,
+    stallSink: 1.2,
+    mushHi: 1.2,
+    warnHi: 1.1,
+    ldK: 0.5,
+    hiWindK: 0.8
+  }
 };
 // The speeds and glide that follow from a glider's polar (pa, pb): best-glide speed, best glide ratio, min sink and its speed.
 function derivePolar(g) {
@@ -249,6 +305,12 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
   f.mushHi = 1.18;
   f.warnHi = 1.12;
 })();
+{
+  const a = GLIDERS.alpha; // (a slower trim than the rule for the others gives)
+  a.vTrim = 17 * MPHs;
+  a.runSpeed = a.vTrim * 1.12;
+}
+if (!SW.FEAT.trainingHills) delete GLIDERS.alpha;
 // Dev testing glider: with dev mode on, every visit starts on the Litespeed RX (pick another in the menu for that visit)
 const devGL = (store.get('devMode') === '1' || /[?&]dev=1\b/.test(location.search)) && GLIDERS.rx ? 'rx' : null;
 // No glider picked yet (or one that is gone): start on the Sport 3, and on the Falcon in a first competition (src/ui/menus.js).
@@ -265,10 +327,13 @@ function applyGlider(key) {
   V_STALL = GL.vStall;
   V_RECOVER = GL.vRecover;
   RUN_SPEED = GL.runSpeed;
-  store.set('glider', GL.key);
+  // The hills keep their own pick, so that a lesson does not change the glider you fly elsewhere
+  if (GL.sites || worldKey === 'hills') store.set('gliderHills', GL.key);
+  else store.set('glider', GL.key);
   if (SW.airframe) SW.airframe.set(GL.single); // the frame under a single surface wing (src/render/airframe.js)
   if (SW.setKing) SW.setKing(GL.key); // kingpost on the Falcon and Sport 3 (src/render/glider-model.js)
   if (SW.baseTube) SW.baseTube.set(GL.key); // each glider's own base tube (src/render/base-tube.js)
+  if (SW.wheels) SW.wheels.fit(GL.wheels); // (src/render/lesson-gear.js)
   document.querySelectorAll('[data-glider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.glider === GL.key)));
   refreshGliderSpec();
 }
@@ -283,7 +348,9 @@ function refreshGliderSpec() {
     m = imperial ? `${GL.lb} lb` : `${GL.kg} kg`;
   const sink = imperial ? `${Math.round(P.minSink / FPMs)} fpm` : `${P.minSink.toFixed(1)} m/s`;
   e.textContent = `${GL.maker} ${GL.name}: ${a}, ${w} span, aspect ratio ${GL.ar}, ${m}. Vne ${sp(P.vne)}, Va ${sp(P.va)}, min sink at ${sp(GL.vms)} (about ${sink}). Best glide about ${P.LD.toFixed(1)}:1 at ${sp(P.vBG)}. Dive for speed: hard bank gives big wingovers.`;
-  if (th)
+  if (th && GL.tame)
+    th.textContent = 'Slow and steady: it does no wingovers, and pushed all the way out it mushes down with its wings level. ';
+  else if (th)
     th.textContent =
       'On the flex wings: with speed, bank and push out for a wingover; at the bottom of the dive roll the other way and push out to link the next.' +
       (GL.canLoop ? ' Dive hard and pull all the way back to loop.' : '') +

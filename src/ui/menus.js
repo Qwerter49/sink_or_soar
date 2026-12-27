@@ -480,7 +480,20 @@ const refreshWindSubs = () =>
 const CLASS_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
 const gClass = () => classOf(mode);
 const glidersIn = () => (gClass() ? CLASS_GL[gClass()] : SW.fullDay.gliders()); // null: all of them
-const gliderOK = k => !glidersIn() || glidersIn().includes(k);
+// Some gliders fly only at some sites (GL.sites), and the training hills have only some gliders
+const gliderHere = k => {
+  const { gliders } = SW.worlds[worldKey];
+  return (!GLIDERS[k].sites || GLIDERS[k].sites.includes(worldKey)) && (!gliders || gliders.includes(k));
+};
+const gliderOK = k => gliderHere(k) && (!glidersIn() || glidersIn().includes(k));
+// The glider for a site or class that does not have yours: your pick there, else the Sport 3, else the first it has.
+function otherGlider() {
+  const hills = worldKey === 'hills',
+    all = hills ? SW.worlds.hills.gliders : Object.keys(GLIDERS),
+    ok = all.filter(k => GLIDERS[k] && gliderOK(k)),
+    was = store.get(hills ? 'gliderHills' : 'glider');
+  return !glidersIn() && ok.includes(was) ? was : ok.includes('sport') ? 'sport' : ok[0];
+}
 const drawGliders = () =>
   radioGroup(
     $('gliders'),
@@ -495,7 +508,7 @@ const drawGliders = () =>
     }
   );
 drawGliders();
-applyGlider(GL.key);
+applyGlider(worldKey === 'hills' ? otherGlider() : GL.key);
 // The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
 // that start on tow (.tow) those of a Full day (.day) and of a Wingman Weekend (.wing) are kept apart.
 const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn(), SW.fullDay.picked())}`;
@@ -508,7 +521,7 @@ const getBest = () => {
   return isFinite(b) ? b : null;
 };
 function refreshMenu() {
-  if (!gliderOK(GL.key)) applyGlider(glidersIn().includes('sport') ? 'sport' : glidersIn()[0]); // entering a class on a glider it does not allow: switch to its glider
+  if (!gliderOK(GL.key)) applyGlider(otherGlider()); // entering a class or site on a glider it does not have: switch to one it has
   drawGliders();
   const w = SW.worlds[worldKey],
     b = getBest();
@@ -536,6 +549,7 @@ function fallbackMode() {
   store.set('mode', mode);
 }
 function switchWorld(k) {
+  const moved = (k === 'hills') !== (worldKey === 'hills');
   worldKey = k;
   store.set('world', k);
   if (E.world && k === E.world.key) {
@@ -547,6 +561,7 @@ function switchWorld(k) {
   }
   fallbackMode();
   drawModes();
+  if (moved) applyGlider(otherGlider()); // (the hills remember their own glider)
   refreshMenu();
 }
 /* Have the picked site's world ready, then call cb (which launches, or opens the flight analysis). At once when it is already built.

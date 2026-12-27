@@ -89,7 +89,7 @@ function woReset() {
 // Called by step() every frame. Returns true when the wingover flies the glider this frame (step() then skips its own attitude update).
 function wingover(dt, r, p, bank, gam) {
   WO.clock += dt;
-  if (S.stalled || S.spin || S.upright || S.fl > 0 || S.diveT > 0 || state !== 'flying') {
+  if (GL.tame || S.stalled || S.spin || S.upright || S.fl > 0 || S.diveT > 0 || state !== 'flying') {
     WO.on = false;
     return false;
   }

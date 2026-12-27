@@ -20,6 +20,7 @@
     "own-body": "node tests/own-body.cjs",
     "follow-cam": "node tests/follow-cam.cjs",
     "pilot-pose": "node tests/pilot-pose.cjs",
+    "alpha": "node tests/alpha.cjs",
     "airframe": "node tests/airframe.cjs",
     "hills": "node tests/hills.cjs",
     "phone-menu": "node tests/phone-menu.cjs",

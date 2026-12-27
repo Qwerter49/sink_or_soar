@@ -202,7 +202,7 @@ function pushDive(t) {
    Each stage reads and writes the flight state S. The values one stage hands to the next are passed as arguments.
    bank and gam (flight-path angle, nose up positive) are in radians; dt in seconds. */
 function step(dt) {
-  if (WOA.on && state === 'flying') woAutopilot(); // dev: the AUTO WO button flies the bar (src/sim/wingover.js)
+  if (WOA.on && state === 'flying' && !GL.tame && !staysUpright()) woAutopilot(); // dev: the AUTO WO button flies the bar (src/sim/wingover.js)
   axes();
   const bank = Math.atan2(-_r.y, _u.y),
     gam = Math.asin(clamp(_f.y, -1, 1));
@@ -226,6 +226,7 @@ function step(dt) {
   pr = wingBuffet(pr, slip, woOn);
   if (!S.stalled && !c.looping) pr = limitDive(pr, gam);
   pr = roundOut(pr, gam, fl, woOn); // low, with speed: level off and float
+  if (GL.tame) pr = limitClimb(pr, gam);
   if (woOn) pr = 0;
   else rotateGlider(dt, pr, rr, slip);
   updateSpeed(dt, pr, fl, woOn);
@@ -248,7 +249,7 @@ function updateStall(dt, bank, gam, fastSim) {
   // wingover keeps the light-stall margin over the top, as at 1x; normal flight at 2x has none.)
   const vSt = WO.on ? WO.vStall : V_STALL,
     soft = !S.upright && (!fastSim || (WO.on && simSpeed === 2)),
-    lightNow = soft && !S.stalled && S.v < vSt && S.v >= vSt * FULL_STALL_K;
+    lightNow = soft && !GL.tame && !S.stalled && S.v < vSt && S.v >= vSt * FULL_STALL_K;
   // A light stall is a swoop tool: you keep control, the nose drops hard, and once the wing flies again it carries on
   // into a steep dive (pushDive). S.lightStall = in one now (read by the freestyle scoring); S.swoopDive = the dive it led to.
   const lsWas = S.lightSt || 0;
@@ -259,7 +260,11 @@ function updateStall(dt, bank, gam, fastSim) {
     S.swoopDive = true;
   }
   if (S.swoopDive && !(S.pdT > 0)) S.swoopDive = false;
+  // A tame glider (the Alpha) has no full stall, except in a flare just over the ground: pushed all the way out it mushes with its wings level.
+  const mayStall = !GL.tame || (flareAmount(input.pitch) > 0 && S.agl <= dartAGL());
+  if (S.stalled && !mayStall) S.stalled = false;
   if (
+    mayStall &&
     ((soft ? S.v < vSt * FULL_STALL_K || S.lightSt > LIGHT_STALL_MAX_S : S.v < vSt) ||
       (S.v < V_STALL * ATTITUDE_STALL_K && (Math.abs(bank) > ATTITUDE_STALL_BANK || gam > ATTITUDE_STALL_CLIMB) && !WO.on)) &&
     !S.stalled
@@ -306,7 +311,7 @@ const UPRIGHT_ROLL_BOOST = 0.6, // upright after launch the roll is up to 1.6x s
 function readControls(dt) {
   S.airT = (S.airT || 0) + dt;
   S.upK = lerp(S.upK || 0, S.upright ? 1 : 0, Math.min(1, dt * 3));
-  S.rollBoostK = lerp(S.rollBoostK || 0, S.upright && !onLanding() ? 1 : 0, Math.min(1, dt * 3));
+  S.rollBoostK = lerp(S.rollBoostK || 0, S.upright && !onLanding() && !staysUpright() ? 1 : 0, Math.min(1, dt * 3));
   const ug = 1 + UPRIGHT_ROLL_BOOST * S.rollBoostK;
   // just off launch the pilot is still getting into the harness: small roll inputs do almost nothing, only a firm one turns along the
   // ridge; full control over ~3.5 s
@@ -390,16 +395,17 @@ function rollRate(dt, c, bank, fastSim, woOn) {
   let slip = GL.slipBank && !ARC ? U.smooth(0, 0.35, (Math.abs(r) * bankCap) / GL.slipBank - 1) : 0;
   // Slipping turn: hard roll with the bar pulled well in and the wing steep slips toward the low wing: the
   // heading turns less, it sinks more, it slides sideways and the wing shudders (where slip is used below).
-  if (!ARC && !S.stalled)
+  if (!ARC && !S.stalled && !GL.tame)
     slip = Math.max(slip, U.smooth(0.6, 1.0, Math.abs(r)) * U.smooth(0.2, 0.75, p) * U.smooth(bankN * 0.6, bankN, Math.abs(bank)));
   S.slip = slip;
   // on final the bar asks for little bank, less the slower you are
   const fk = finalK(),
-    normal = ARC ? 80 * DEG : bankCap,
+    normal = ARC ? (GL.tame ? GL.bankMax : 80 * DEG) : bankCap,
     capped = lerp(normal, Math.min(normal, finalBank(S.v, normal)), fk);
   if (!ARC) bankCap = capped;
   // Bank target: the stick sets it; the Falcon's slip limit only clips it.
   let tgtB = GL.slipBank && !ARC ? clamp(r * bankCap, -GL.slipBank, GL.slipBank) : r * bankCap;
+  if (GL.tame) tgtB *= U.smooth(V_STALL * 0.9, V_STALL, S.v); // (it levels its wings in the mush)
   // Fast sim speeds: the wing banks that much faster on screen, so a thumb would overshoot past vertical and the nose fall through. There
   // the bank stops at 62 deg (plenty to core a thermal); wingovers are left alone.
   if (fastSim && !ARC && !WO.on) tgtB = clamp(tgtB, -62 * DEG, 62 * DEG);
@@ -660,6 +666,8 @@ function limitDive(pr, gam) {
   if (_u.y <= 0) return pr;
   return Math.max(pr, clamp((-GL.maxDn - gam) * GL.pGain, -Infinity, GL.pRate * 0.5 * _u.y));
 }
+// The steepest climb of a tame glider: GL.maxUp, whatever asks for more. (The others may zoom past theirs.)
+const limitClimb = (pr, gam) => (_u.y <= 0 ? pr : Math.min(pr, clamp((GL.maxUp - gam) * GL.pGain, -GL.pRate * 0.5 * _u.y, Infinity)));
 /* 9. Buffet: a shake in roll (rr_buf) and pitch near the stall, and in a slipping turn. Returns the pitch rate with the shake added. */
 function wingBuffet(pr, slip, woOn) {
   if (S.warn > 0) {
@@ -711,7 +719,7 @@ function updateVertical(dt, mush, slip, fl, woOn) {
   S.thermEdge = D ? D.edge : 0; // how close to the edge of a thermal, 0..1 (a Full day only: src/sim/day-lift.js)
   S.thermLift = D ? S.lift - D.ridge - D.false : S.lift; // the thermal lift alone (for thermalFallout, src/sim/wind.js)
   S.vel.y += S.lift + turb.w;
-  if (S.upright) S.vel.y -= UPRIGHT_SINK; // still upright after take-off (src/sim/launch.js)
+  if (S.upright) S.vel.y -= GL.uprightSink ?? UPRIGHT_SINK; // still upright after take-off (src/sim/launch.js)
   if (fl > 0) S.vel.y += FLARE_LIFT * fl * Math.max(0, S.v - V_STALL * 0.7); // ...and turns what speed is left into a brief balloon
   if (S.stalled) S.vel.y -= GL.stallSink;
   else S.vel.y -= 1.1 * mush + 1.6 * slip + (S.lightSt > 0 ? 0.5 : 0); // (a slipping turn sinks)

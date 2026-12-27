@@ -1,0 +1,181 @@
+/* The Alpha, the training glider (src/config/gliders.js, docs/TRAINING-HILLS.md), and what every pilot at the training hills has:
+     fly    its glide, trim and turns; pushed all the way out it mushes with its wings level; nothing makes it stall, bank past its limit or zoom
+     hills  whole flights there: upright from the run to the landing, whatever is pressed; the apron and the wheels come and go with site and glider
+     menu   it is offered at the hills only, and a lesson does not change the glider you fly elsewhere
+     off    without the training hills there is no Alpha, also not from a saved game
+   Run: npm run alpha. Each part runs in its own process. Needs three (npm install).
+   What it can't show: how it looks (tests/playtest). */
+'use strict';
+const { spawn } = require('child_process');
+let failed = 0;
+function check(what, ok, got) {
+  if (!ok) failed++;
+  console.log(`${ok ? 'ok   ' : 'FAIL '}${what}${ok || got === undefined ? '' : ` (got ${JSON.stringify(got)})`}`);
+}
+const within = (what, v, lo, hi) => check(`${what}: ${v.toFixed(2)}`, v >= lo && v <= hi, [lo, hi]);
+function game() {
+  global.SW_FEATURES = { trainingHills: true };
+  const H = require('./harness.cjs')(undefined, 3, true);
+  check('the game loads', !H.errors.length, H.errors);
+  H.run(`store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '0');
+    var bankNow = () => { axes(); return Math.atan2(-_r.y, _u.y) / DEG; }, noseNow = () => { axes(); return Math.asin(clamp(_f.y, -1, 1)) / DEG; };`);
+  return H;
+}
+
+const PARTS = {
+  fly() {
+    const H = game();
+    // Calm air without lift, high over Lookout, the pilot upright (p, r: the bar, numbers or functions of the time)
+    H.run(`E.liftAt = () => 0; E.world.uprightOnly = true; // (as at the hills: nobody goes prone)
+      var up = k => { applyGlider(k); resetRun(); startAirborne('l2000'); if (SW.tow.on) SW.tow.release(); S.upright = true; S.upK = 1; S.rollBoostK = 0; S.agl = 600; };
+      var fly = (s, p, r, each) => { for (let t = 0; t < s; t += 1 / 60) { input.pitch = typeof p === 'function' ? p(t) : p; input.roll = typeof r === 'function' ? r(t) : r;
+        wind.t += 1 / 60; E.update(1 / 60, 0); step(1 / 60); S.agl = S.pos.y - 1.9 - E.groundAt(S.pos.x, S.pos.z); if (each && each(t)) return t; } return s; };
+      var glide = p => { up('alpha'); fly(20, p, 0); let n = 0, out = 0, down = 0, v = 0; fly(5, p, 0, () => { n++; out += Math.hypot(S.vel.x, S.vel.z); down -= S.vel.y; v += S.v; });
+        return { mph: v / n / MPHs, fpm: down / n / FPMs, ld: out / down, bank: bankNow(), nose: noseNow(), stalled: S.stalled }; };`);
+    const trim = H.run('glide(0)'),
+      best = Math.max(...[0.1, 0.2, 0.3].map(p => H.run(`glide(${p})`).ld)),
+      mush = H.run('glide(-1)');
+    within('hands off, mph', trim.mph, 16.6, 17.4);
+    within('the best glide, upright', best, 6.3, 6.7);
+    within('pushed all the way out, mph', mush.mph, 12, 14.5);
+    within('...it sinks, fpm', mush.fpm, 400, 600);
+    check('...with its wings level and no stall', Math.abs(mush.bank) < 3 && !mush.stalled && mush.nose > -20, mush);
+    const turn = key =>
+      H.run(`(() => { up('${key}'); fly(8, 0, 0); const to = fly(8, 0, 1, () => Math.abs(bankNow()) > 25);
+        let I = 0, last, sum = 0; const at = () => Math.atan2(S.vdir.x, -S.vdir.z), hold = () => { const e = 25 - bankNow(); I = clamp(I + e * 0.0008, -1, 1); return clamp(e / 20 + I, -1, 1); };
+        up('${key}'); fly(12, 0, hold); last = at(); fly(5, 0, hold, () => { let d = at() - last; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; sum += d; last = at(); }); return { to, rate: Math.abs(sum) / 5 / DEG }; })()`);
+    const a = turn('alpha'),
+      f = turn('falcon');
+    within('seconds to 25 degrees of bank', a.to, 1, 2);
+    within('...times the Falcon’s', a.to / f.to, 2, 6);
+    within('round a turn at 25 degrees, of the Falcon’s rate', a.rate / f.rate, 0.6, 0.72);
+
+    H.run(`var worst = f => { up('alpha'); fly(6, 0, 0); const w = { bank: 0, up: -99, down: 99, wild: 0 };
+      f(() => { w.bank = Math.max(w.bank, Math.abs(bankNow())); w.up = Math.max(w.up, noseNow()); w.down = Math.min(w.down, noseNow()); if (S.stalled || S.spin || WO.on) w.wild++; }); return w; };
+      var random = s => { let p = 0, r = 0, next = 0; const some = () => clamp(Math.random() * 3 - 1.5, -1, 1);
+        return each => fly(s, t => { if (t >= next) { next = t + 0.3 + 1.5 * Math.random(); p = some(); r = some(); } return p; }, () => r, each); };`);
+    for (const [what, how] of [
+      ['a held push-out and full roll', 'e => fly(15, -1, 1, e)'],
+      ['a dive, then turning and pushing out', 'e => { fly(6, 1, 0, e); fly(12, -1, 1, e); }'],
+      ['roll slams', 'e => { fly(5, 1, 0, e); for (const r of [1, -1, 1, -1]) fly(3, r * 0.5, r, e); }'],
+      ['anything at random, 200 s', 'e => { S.pos.y += 2500; random(200)(e); }'],
+      [
+        'the same lying down',
+        'e => { S.pos.y += 2500; E.world.uprightOnly = S.upright = false; random(100)(e); E.world.uprightOnly = true; }'
+      ],
+      ['simplistic controls', "e => { ctlMode = 'simple'; fly(4, 1, 0, e); fly(10, -1, 1, e); ctlMode = 'real'; }"],
+      ['twice the speed', 'e => { simSpeed = 2; fly(6, 1, 0, e); fly(12, -1, 1, e); simSpeed = 1; }']
+    ]) {
+      const w = H.run(`worst(${how})`);
+      check(`${what}: no stall, spin or wingover, bank and nose within limits`, !w.wild && w.bank < 38 && w.up < 11 && w.down > -32, w);
+    }
+    // Thrown up steeply at walking speed: no limit holds at once, but it comes back by itself
+    const thrown =
+      H.run(`(() => { up('alpha'); S.v = 6; S.q.setFromEuler(new THREE.Euler(1.05, 0, -1.05, 'YXZ')); S.vdir.set(0, 0, -1).applyQuaternion(S.q);
+      let wild = 0; fly(8, 0, 0, () => { if (S.stalled || S.spin) wild++; }); return { wild, bank: Math.abs(bankNow()), nose: Math.abs(noseNow()) }; })()`);
+    check('thrown up at 60 degrees it comes back by itself', !thrown.wild && thrown.bank < 10 && thrown.nose < 25, thrown);
+  },
+
+  hills() {
+    const H = game();
+    H.run(`E.loadWorld('hills'); worldKey = 'hills'; E.liftAt = () => 0;
+      var flight = (key, bar) => { applyGlider(key); resetRun(); state = 'ready'; input.pitch = input.roll = 0; startLaunch();
+        const out = { prone: 0, asked: 0, dressed: SW.apron.on, wheels: SW.wheels.sides[1].visible };
+        for (let n = 0; n < 3600 && (state === 'launch' || state === 'flying'); n++) {
+          input.pitch = state === 'launch' ? clamp(0.12 + S.lA / 12, -1, 1) : bar(); input.roll = state === 'launch' ? clamp(-S.lB / 10, -1, 1) : 0;
+          wind.t += 1 / 60; E.update(1 / 60, 0); updateWind(); if (state === 'launch') stepLaunch(1 / 60); else { measureProx(); step(1 / 60); if (state === 'flying') { launchTap(); goProne(); updateLaunchUI(); } }
+          if (state === 'flying') { if (!S.upright) out.prone++; if (/PRONE/.test($('countS').textContent)) out.asked++; if (S.airT > 2 && S.agl < 0.05) break; } }
+        return Object.assign(out, { state, airT: S.airT, agl: S.agl }); };`);
+    for (const key of ['alpha', 'falcon']) {
+      let r;
+      try {
+        r = H.run(`flight('${key}', () => 0)`);
+      } catch (e) {
+        r = { error: e.message };
+      }
+      check(`${key}: flies, and stays upright whatever is pressed`, r.airT > 3 && r.prone === 0 && r.asked === 0, r);
+      check(`${key}: the pilot wears the apron`, r.dressed === true, r);
+      check(`${key}: ${key === 'alpha' ? 'big wheels' : 'no wheels'}`, r.wheels === (key === 'alpha'), r);
+    }
+    // The wheels: round in real metres, clear of the uprights and of the flight instrument
+    const w =
+      H.run(`(() => { applyGlider('alpha'); resetRun(); glider.position.set(0, 0, 0); glider.quaternion.set(0, 0, 0, 1); glider.updateMatrixWorld(true);
+      const box = new THREE.Box3().setFromObject(SW.wheels.sides[1].children[0].children[0]), s = box.getSize(new V3()), R = rig.scale, W = SW.wheels.WHEEL;
+      const top = FRAME.A.clone().multiply(R), low = FRAME.BR.clone().multiply(R), y = low.y + W.r, k = (y - low.y) / (top.y - low.y);
+      return { size: s.toArray(), low: box.min.y - low.y, gap: low.x + (top.x - low.x) * k - box.max.x, pod: box.min.x - SW.baseTube.bar.vario * low.x, king: FRAME.king.visible, open: SW.airframe.single(),
+        straight: Math.abs(SW.baseTube.point(0, new V3()).z - FRAME.BR.z), turn: FRAME.gripTurn }; })()`);
+    check(
+      'a wheel is 3 inches wide and 12 inches high',
+      [0.076, 0.305, 0.305].every((v, i) => Math.abs(w.size[i] - v) < 0.004),
+      w.size
+    );
+    check('its outside clears the upright', w.gap > 0.014, w.gap);
+    check('the flight instrument is clamped inside it', w.pod > 0.03, w.pod);
+    check('a kingpost, an open frame and a straight base tube', w.king && w.open && w.straight < 1e-6 && w.turn === 0, w);
+    const snapped =
+      H.run(`(() => { const were = rig.children.length; state = 'flying'; S.airT = 20; crashCause = 'ground'; S.vel.set(0, -14, -14); S.v = 20; S.pos.y = E.gridH(S.pos.x, S.pos.z) + 2; crash();
+      let wheels = 0; rig.traverse(o => { if (o.name === 'wheel' && !FRAME.base.children.includes(o)) wheels++; }); const gone = !FRAME.base.visible; resetRun();
+      return { tier: S.crashTier, gone, wheels, back: FRAME.base.visible && SW.wheels.sides[-1].visible, tidy: rig.children.length === were }; })()`);
+    check(
+      'a snapped base tube keeps a wheel on each half, and the next flight has them back',
+      (!snapped.gone || snapped.wheels === 2) && snapped.back && snapped.tidy,
+      snapped
+    );
+    // Back at Lookout: the pod again
+    const back = H.run(`(() => { E.loadWorld('lookout'); worldKey = 'lookout'; applyGlider('falcon'); resetRun();
+      return { on: SW.apron.on, pod: LEGS.pod.every(o => o.visible), legs: LEGS.mat.color.getHex() === arms[0].arm.material.color.getHex(), wheels: SW.wheels.sides[1].visible, stays: staysUpright() }; })()`);
+    check('at Lookout the pilot has the pod harness again', !back.on && back.pod && back.legs && !back.wheels && !back.stays, back);
+  },
+
+  async menu() {
+    const { open } = require('./page.cjs');
+    const P = open({ saved: { world: 'lookout', mode: 'free', flights: 3, windLevel: 1, glider: 'rx' } });
+    const list = () => P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`),
+      now = () => P.run('GL.key'),
+      saved = () => P.run("store.get('glider')");
+    check('at Lookout: the three gliders, without the Alpha', list() === 'falcon,sport,rx' && now() === 'rx', [list(), now()]);
+    P.run("switchWorld('hills')");
+    check(
+      'at the hills: the Alpha is picked, the Falcon offered',
+      list().split(',').sort().join() === 'alpha,falcon' && now() === 'alpha',
+      [list(), now()]
+    );
+    P.run("applyGlider('falcon'); switchWorld('lookout')");
+    check('back at Lookout: your own glider', now() === 'rx' && saved() === 'rx', [now(), saved()]);
+    P.run("switchWorld('hills')");
+    check('at the hills again: what you flew there', now() === 'falcon', now());
+    P.run("applyGlider('alpha'); switchWorld('hensons')");
+    check('Henson’s Gap: your own glider', now() === 'rx' && saved() === 'rx', [now(), saved()]);
+    P.run("switchWorld('hills'); switchWorld('lookout'); pickMode('xs2')");
+    check('a sport class task never has the Alpha', now() === 'sport' && !list().includes('alpha'), [now(), list()]);
+    check('no errors', !P.errors.length, P.errors);
+  },
+  // The page opens at the hills
+  async saved() {
+    const { open } = require('./page.cjs');
+    const P = open({ saved: { world: 'hills', mode: 'free', flights: 3, windLevel: 1, glider: 'rx', gliderHills: 'alpha' } });
+    check('opened at the hills with an Alpha saved there', P.run('GL.key') === 'alpha', P.run('GL.key'));
+    P.run("switchWorld('lookout')");
+    check('...and the Litespeed at Lookout', P.run('GL.key') === 'rx' && P.run("store.get('glider')") === 'rx', P.run('GL.key'));
+    check('no errors', !P.errors.length, P.errors);
+  },
+  off() {
+    global.SW_FEATURES = { trainingHills: false };
+    const H = require('./harness.cjs')();
+    check('the game loads', !H.errors.length, H.errors);
+    check('without the training hills there is no Alpha', H.run('GLIDERS.alpha === undefined'));
+    check('...and picking it gives the Sport 3', H.run(`applyGlider('alpha'); GL.key`) === 'sport', H.run('GL.key'));
+  }
+};
+
+const part = process.argv[2];
+if (part)
+  Promise.resolve(PARTS[part]()).then(() => {
+    console.log(failed ? `${part}: ${failed} FAILED` : `${part}: OK`);
+    process.exit(failed ? 1 : 0);
+  });
+else
+  for (const p of Object.keys(PARTS))
+    spawn(process.execPath, [__filename, p], { stdio: 'inherit' }).on('exit', code => {
+      if (code) process.exitCode = 1;
+    });

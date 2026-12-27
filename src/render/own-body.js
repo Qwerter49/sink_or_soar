@@ -58,6 +58,6 @@ SW.ownBody = (() => {
     };
   }
   // (FRAME.mat: standing, the uprights are beside your face)
-  for (const m of [podMat, stripeMat, suit, FRAME.mat]) closeUp(m);
+  for (const m of [podMat, stripeMat, suit, FRAME.mat, LEGS.mat, LEGS.shoe, ...SW.apron.mats]) closeUp(m);
   return X;
 })();

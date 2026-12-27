@@ -1,6 +1,6 @@
 # The training hills: plan
 
-A plan (SOS-203 to SOS-216). Built so far: the ground and the single surface wing (steps 1 and 2 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
+A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing and the Alpha (steps 1 to 3 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
 
 ![Map of the hills with the launches, the barrels and the windsock](training-hills/map.png)
 ![From above the small hill to the big hill](training-hills/view.png)
@@ -80,6 +80,12 @@ Worked out for a best glide of 6.5 to 1, flown over the lidar ground. For each b
 - **Upright drag:** the game takes the same extra sink for every glider flown upright, which would bring the Alpha to 4.6 to 1, the same as an upright Falcon. The Alpha's sink is set for upright flight.
 - Its own values in `src/config/gliders.js`. It shows only at the training hills at first, not in competitions.
 
+**As built (step 3), measured in calm air with the pilot upright:** 17.0 mph and 6.3 to 1 hands off, 6.5 to 1 at best (about 20 mph). All the way out: 13 mph, 450 ft/min down, wings level, nose 11 degrees down. At 25 degrees of bank it goes round at two thirds of the Falcon's rate. `tame: true` holds its limits; test: `npm run alpha`.
+
+- **Wing:** the Falcon's pattern at the Alpha's span and area, which gives the right aspect ratio (4.6). Its real nose angle is not published, so it has no outline of its own.
+- **Wheels and apron:** `src/render/lesson-gear.js` (all levels: the wheels; Phone to High: the apron), `src/render/ultra/craft-apron.js` (Ultra), `craft-pilot-apron.js` (Max). The site decides who wears the apron and stays upright (`uprightOnly` in `src/world/worlds/hills.js`).
+- The maker lists wheels of 5 to 10 inches for it. The 12 inches are our choice.
+
 ## Single surface wings: the redesign of the Falcon and the Alpha
 
 A single surface glider has one sheet of cloth. From below you see the frame: the crossbar, the front tubes, the keel and the battens.
@@ -108,7 +114,7 @@ It shows where you look up at the wing: in the helmet cam on the ramp and in the
 
 **This changes the Falcon in the whole game,** not only at the hills. Only the picture changes; it flies as before. The Arcade keeps its own gliders.
 
-Where: `src/render/airframe.js` has the shapes for every level; `src/render/ultra/craft.js` (Ultra), `craft-sail.js` and `craft-frame.js` (Max) build on it. A glider says in `src/config/gliders.js` that it is single surface (`single: true`). Test: `npm run airframe`. The Alpha still needs its own outline.
+Where: `src/render/airframe.js` has the shapes for every level; `src/render/ultra/craft.js` (Ultra), `craft-sail.js` and `craft-frame.js` (Max) build on it. A glider says in `src/config/gliders.js` that it is single surface (`single: true`). Test: `npm run airframe`. The Alpha uses the same shapes at its own size.
 
 ## Pilot and glider
 
@@ -177,7 +183,7 @@ Each is one DEV build that the owner can fly, behind a switch that is off on mai
 
 1. **The ground** (built, DEV Build 542): lidar packed small, both hills, grass, trees, creek, a far backdrop. Stand on each hill and look round. Lookout loads as before
 2. **Single surface wings** (built, DEV Build 543): the Falcon redrawn on every graphics level, crossbar and all. Flown at Lookout, before and after pictures from below
-3. **The Alpha** on the same kind of wing, its wheels and the apron harness, upright
+3. **The Alpha** (built, DEV Build 544) on the same kind of wing, its wheels and the apron harness, upright
 4. **Launch, flight, flare and roll-in** on the small hill. The most important one to fly and judge
 5. **The big hill** with barrels and windsock, turns, and the Falcon's upright drag set to match
 6. **Quick retry,** crash rules, wind
@@ -199,4 +205,4 @@ After every build the recorded test flights at Lookout and Henson's have to come
 - `src/world/worlds/open-data/hills-detail.js`: the map data, 85 KB, made by `tools/make-hills-data.mjs`.
 - Each site loads its own files (`src/world/world-files.js`): the hills about 120 KB, Lookout and Henson's Gap 2.5 MB together.
 - Switch: `SW_FEATURES.trainingHills` in `index.html`, on DEV only. Test: `npm run hills`.
-- Until steps 2 to 4 are built you launch there with the main game's gliders and launch, which are far too strong for these hills.
+- Until step 4 is built the hills have the main game's launch and landing, which are far too strong for them: the Alpha still flies past the middle barrel's place.
