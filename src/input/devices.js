@@ -867,7 +867,7 @@ function readInput(dt) {
       p = clamp(p + pp, -1, 1);
     }
     if (fast) {
-      r = fast.roll(rcExpo(clamp(r, -1, 1), RC.expoR));
+      r = fast.roll(rcExpo(clamp(r, -1, 1), RC.expoR), dt, !!kr);
       p = fast.pitch(clamp(p, -1, 1));
     }
     r *= SW.cold.grip;
@@ -952,7 +952,7 @@ function readInput(dt) {
   }
   const k = Math.min(1, dt * (fast ? fast.follow : onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
   if (fast) {
-    r = fast.roll(clamp(r, -1, 1));
+    r = fast.roll(clamp(r, -1, 1), dt, !!kr || b2key);
     p = fast.pitch(clamp(p, -1, 1));
   }
   r *= SW.cold.grip; // (numb hands: src/sim/cold.js. 1 as long as you are warm. Pulling in stays as it is)

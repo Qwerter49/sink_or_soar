@@ -539,9 +539,9 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
     // Fast sim speeds: a held bar would dive or zoom for that much longer in sim time than you held it, so here the bar simply sets a glide
     // speed (pulled in: up to the fast speed, pushed out: slower) and the wing settles onto it, with no remembered dive speed and no zoom.
     // The target speed never drops below a margin over the stall speed in this bank (it rises with the load), and a wing slower than its
-    // target noses down firmly. (Pushed all the way out it stalls at 2x and 5x, but not at 10x and 20x, where that takes a fraction of a second.)
+    // target noses down firmly. (Pushed all the way out it stalls at 2x and 5x, but not at 10x and 20x, where that takes a fraction of a second: src/sim/fast-time.js.)
     const vBank = (V_STALL * 1.18) / Math.sqrt(Math.max(0.35, Math.cos(Math.min(Math.abs(bank), 75 * DEG))));
-    const vcF = Math.max(pe < 0 ? vc0 : pullSpeed(p), pe < -0.7 && !SW.fastTime.on() ? 0 : vBank);
+    const vcF = Math.max(pe < 0 ? vc0 : pullSpeed(p), pe < -0.7 && !SW.fastTime.noStall() ? 0 : vBank);
     S.vHold = vcF;
     gt = clamp(-g0 + (S.v - vcF) * (S.v < vcF ? GL.kVd : GL.kV * 0.6) * DEG, -GL.maxDn, 15 * DEG);
     // 2x: a firm pull-in holds the same dive angle as at 1x for as long as it is held, instead of levelling off once the speed is reached.

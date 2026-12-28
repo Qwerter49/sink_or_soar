@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 584, waiting on the owner's flight and word:
+
+- A turn held at 20x goes down to 10x and then 5x, and a circle in a thermal goes on when 10x or 20x is picked (CHANGELOG.md; `WILD` and `RING` in `src/sim/fast-time.js`).
+
+To try before it ships, on the keys, by touch, by tilt and on a controller: hold a turn over the valley at 20x and at 10x, does the speed go down too early or too late? Circle in a thermal at 1x, then pick 10x and 20x: do you keep climbing, and is it easy to leave? Is 40 degrees of bank right?
+
 Build 583, waiting on the owner's flight and word:
 
 - Walking around the set-up area, and its clock at two minutes a minute instead of thirty (CHANGELOG.md; `src/ui/setup-walk.js`, `setup.walk` in `src/world/worlds/lookout.js`, `PACE` in `src/sim/day.js`).

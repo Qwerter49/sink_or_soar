@@ -1,4 +1,5 @@
-// Flying at 10x and 20x (src/sim/fast-time.js): a tap or a nudge turns the glider a little, full bar still circles, the normal speed comes back in time
+// Flying at 10x and 20x (src/sim/fast-time.js): a tap or a nudge turns the glider a little, full bar still circles, a turn held
+// too long takes the speed down a step, a circle in a thermal goes on at 10x and 20x, the normal speed comes back in time
 // to save a crash and stays away otherwise, and the chase camera keeps its distance when a picture comes late.
 // Run: node tests/fast-time.cjs          the Falcon and the Litespeed RX, both at once
 //      node tests/fast-time.cjs rx       one of them, with its numbers
@@ -116,14 +117,118 @@ for (const speed of [10, 20]) {
   const circling = H.run(
     `inAir(${speed}, 0, E.groundAt(0, -900) + 300, -900); E.liftAt = () => 1.5; seconds(6, () => stick(0.85, 0)); stick(0, 0); E.liftAt = liftAt; simSpeed`
   );
-  check(circling === speed, `${speed}x: circling 300 m over the valley stays at ${circling}x`);
+  check(circling > 1, `${speed}x: circling 300 m over the valley does not go back to 1x (${circling}x)`);
 }
 const along = H.run(`inAir(10, 0, E.groundAt(0, 0) + 70, -60, 1, 0); E.liftAt = () => 1.2; seconds(5); E.liftAt = liftAt; simSpeed`);
 check(along === 10, `10x: along the ridge 70 m over launch stays at ${along}x`);
 // 5x is left as it was, and a held button does not bring the speed back
 check(H.run(`atRidge(5, 0, 500, false).drop === null`), '5x: no drop');
-H.run(`pad.was = 20; atRidge(10, 0, 500, false)`);
+H.run(`stick(0, 0); pad.was = 20; atRidge(10, 0, 500, false)`);
 check(H.run('pad.was') === 1, 'after a drop, letting go of a held speed button leaves 1x');
+
+/* A turn held outside a thermal: 20x goes to 10x and then to 5x, before the glider spins round. A turn of a good quarter circle and a gentle one keep the
+   speed. rows: the speed after every step, with how far it has turned by then (deg) and whether it stalled. */
+H.run(`const held = (speed, names, r, secs) => {
+  E.liftAt = () => 0;
+  wind.level = 0;
+  input.roll = input.pitch = 0;
+  inAir(speed, 0, 1900, -300);
+  seconds(0.5);
+  let all = 0, was = headingNow(), now = simSpeed, stalled = false;
+  const steps = [];
+  seconds(secs, () => {
+    for (const k of names) keys[k] = true;
+    stick(r, 0);
+    all += near(headingNow() - was); was = headingNow();
+    if (simSpeed !== now) steps.push([(now = simSpeed), Math.round(all)]);
+    stalled = stalled || S.stalled;
+  });
+  for (const k of names) keys[k] = false;
+  stick(0, 0);
+  wind.level = 1;
+  E.liftAt = liftAt;
+  return { steps, stalled, sim: simSpeed };
+};`);
+for (const speed of [10, 20])
+  for (const [what, names, r] of [
+    ['a turn key', ['ArrowRight'], 0],
+    ['turn and pull in', ['ArrowRight', 'ArrowDown'], 0],
+    ['turn and push out', ['ArrowRight', 'ArrowUp'], 0],
+    ['the full stick', [], 1]
+  ]) {
+    const { steps, stalled } = H.run(`held(${speed}, ${JSON.stringify(names)}, ${r}, 2.5)`),
+      want = speed === 20 ? '10 5' : '5';
+    check(
+      steps.map(s => s[0]).join(' ') === want,
+      `${speed}x: ${what} held 2.5 s: ${steps.map(s => `${s[0]}x after ${s[1]} degrees`).join(', ')}`
+    );
+    check(steps.length && steps[0][1] > 80 && steps[0][1] < 330, `${speed}x: ${what}: the first step comes within one circle`);
+    check(!stalled, `${speed}x: ${what}: no stall after the step down`);
+  }
+for (const speed of [10, 20]) {
+  check(H.run(`held(${speed}, ['ArrowRight'], 0, 0.35).sim`) === speed, `${speed}x: a key held 0.35 s keeps the speed`);
+  check(H.run(`held(${speed}, [], 0.4, 3).sim`) === speed, `${speed}x: a gentle turn on the stick keeps the speed`);
+}
+check(!H.run(`held(5, ['ArrowRight'], 0, 2)`).steps.length, '5x: a held turn keeps the speed');
+H.run(`pad.was = 20; held(10, [], 1, 1)`);
+check(H.run('pad.was') === 5, 'after a step down, letting go of a held speed button does not go faster');
+
+/* Circles a strong thermal at 1x for 20 s, then picks speed. hands from then on: held (a key toward the turn), taps (0.1 s of it, two or three a second),
+   stick (all the way over), widen (one short tap against the turn, then taps toward it), leave (a key against it for 0.4 s, then nothing), off (nothing),
+   enter (held, but the circle at 1x is left out: the turn itself starts at that speed).
+   The end of the thermal ends it.
+   Returns the farthest from the thermal's middle (radii) and the same at the end, the bank (deg) at the end, the climb (m/s), and the speed. */
+H.run(`const CORE = (f, y, V = wind.mean(y, {})) => [f.x + V.x * f.lk * (y - f.g0), f.z + V.z * f.lk * (y - f.g0)];
+const bankNow = () => (axes(), Math.atan2(-_r.y, _u.y) / DEG);
+const core = (speed, hands, n) => {
+  E.liftAt = liftAt;
+  input.roll = input.pitch = 0;
+  inAir(1, 0, 1500, -900);
+  wind.level = n; wind.dayCross = wind.dayOff = 0; wind.t = 600 + n * 97;
+  E.update(DT, 0);
+  const Y = 850, key = f => f.x + ',' + f.z, later = new Set(E.world.rivalThermals(wind.t + 200).map(key)),
+    all = E.world.rivalThermals(wind.t).filter(f => f.lk && f.w > 2.2 && f.r < 200 && f.g0 < 700 && later.has(key(f))
+      && E.liftAt(new V3(CORE(f, Y)[0], Y, CORE(f, Y)[1])) > 1.5),
+    f = all[(n * 7) % all.length], [cx, cz] = CORE(f, Y);
+  placeFlying(new V3(0, 0, -1), cx - 12, Y, cz);
+  state = 'flying'; S.airT = 30;
+  const off = () => { const [x, z] = CORE(f, S.pos.y); return Math.hypot(S.pos.x - x, S.pos.z - z) / f.r; };
+  const banks = [];
+  if (hands !== 'enter') seconds(20, () => { banks.push(bankNow()); keys.ArrowRight = (banks[banks.length - 13] || 0) < 34; });
+  SW.setSimSpeed(speed);
+  const y0 = S.pos.y;
+  let far = 0, flown = 0, over = false, sim = speed, bank = 0;
+  seconds(4, i => {
+    over = over || S.pos.y > 1500 || (!['leave', 'off'].includes(hands) && SW.coring.core.climb < 1); // (at the top, or the thermal has died)
+    if (over) return;
+    sim = simSpeed; bank = bankNow();
+    keys.ArrowRight = hands === 'held' || hands === 'enter' || (hands === 'taps' && i % 24 < 6) || (hands === 'widen' && i > 30 && i % 24 < 6);
+    keys.ArrowLeft = (hands === 'widen' && i < 5) || (hands === 'leave' && i < 24);
+    stick(hands === 'stick' ? 1 : 0, 0);
+    far = Math.max(far, off());
+    flown += DT * simSpeed;
+  });
+  keys.ArrowRight = keys.ArrowLeft = false;
+  stick(0, 0);
+  return { far, end: off(), bank, climb: (S.pos.y - y0) / flown, flown, sim };
+};`);
+for (const speed of [10, 20]) {
+  for (const hands of ['held', 'taps', 'stick', 'widen', 'enter'])
+    for (const n of [1, 2, 3]) {
+      const c = H.run(`core(${speed}, '${hands}', ${n})`);
+      check(
+        c.sim === speed && (hands === 'enter' ? c.end : c.far) < 0.6 && c.climb > 0.2 && c.bank > 10 && c.bank < 45,
+        `${speed}x picked in a thermal, ${hands}, wind ${n}: ${c.sim}x, at most ${c.far.toFixed(2)} radii off, bank ${c.bank.toFixed(0)}, climb ${c.climb.toFixed(1)} m/s for ${c.flown.toFixed(0)} s`
+      );
+    }
+  for (const hands of ['leave', 'off']) {
+    const c = H.run(`core(${speed}, '${hands}', 1)`);
+    check(
+      Math.abs(c.bank) < 10 && c.end > 0.6,
+      `${speed}x in a thermal, ${hands}: the wings level and the glider leaves (${c.end.toFixed(1)} radii off)`
+    );
+  }
+}
 
 // Every 9th picture comes a frame late: the glider must stay where it is in the view
 for (const speed of [5, 10, 20]) {

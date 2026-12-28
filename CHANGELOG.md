@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 584: held turns at 10x and 20x.
+  - Hold a turn too long at 20x and the game goes down to 10x by itself, after about a third of a circle. Keep holding and it goes on to 5x. From 10x it goes to 5x after most of a circle. It used to spin you round up to four times a second. Pick the speed again when you like.
+  - Go to 10x or 20x while you circle in a thermal and the circle goes on, at the same speed. A held key, a full stick or a phone tilted all the way now banks you 40 degrees in the thermal. It used to be 62, which was so steep that you sank.
+  - On the keys, a tap toward the turn tightens the circle and a tap against it widens it. Between taps it stays as it is. To leave, let go for a second or hold the key against the turn.
 - DEV Build 583: walk around the set-up area.
   - At the set-up area you can now walk: around your glider, over the field behind the office and along the top of the cliff. Walls, trees, the fence and the gliders stop you, and you cannot go over the edge.
   - On a phone or tablet, with tilt or touch, push the round joystick to walk and drag anywhere else to look. You can turn all the way round.
