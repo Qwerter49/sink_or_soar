@@ -5,6 +5,7 @@
                             On your feet on the rings of the target (BULLSEYE) does any task of your first flights, and ends the morning when prone.
      Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE, GIGS), and buy,
                             mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition: XC or aero.
+     Energy                 a flight, its time in the air and every hour of work take some (ENERGY); after each day you pick how you rest (REST)
      Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
                             all three cost recognition (LOSS)
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith)
@@ -23,7 +24,7 @@
      careerBack  your own menu picks while a career flight is on, put back when you leave (also after the page was closed mid-flight)
    Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
    Used by: config/gliders.js, sim/vg.js (worn), modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
-     render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
+     sim/tired.js, render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
 (function () {
   'use strict';
   SW.FEAT.career = !!(SW.FEAT.career && SW.FEAT.fullDay && SW.FEAT.trainingHills);
@@ -74,6 +75,50 @@
     WEEKEND_AT = 30, // ...before the first Wingman Weekend, and between two of them
     MIDDAY = [12, 17], // hours in which you need all your own gear
     OVER = 15; // m over launch: flying over the ridge, which takes a parachute
+
+  /* ---------- Energy ---------- */
+  /* The training hills take none. Below `flight` you may not launch, and the closer to it the slower your hands get (src/sim/tired.js).
+     per: s in the air that take one more. */
+  const ENERGY = { most: 100, flight: 10, per: 600, work: 10 }, // work: an hour
+    REST = { night: 30, sleep: 60, off: 100 }, // what you get back: up early, sleeping in until LATE, or the whole next day off
+    LATE = 12;
+  const flightTakes = air => ENERGY.flight + Math.floor(air / ENERGY.per),
+    canWork = (s, hours) => s.energy >= ENERGY.work * hours;
+  function recover(s, how) {
+    s.energy = Math.min(ENERGY.most, s.energy + REST[how]);
+    s.night = false;
+    if (how === 'off') s.day++;
+    if (how === 'sleep') s.late = s.day;
+  }
+  // The day is over. How you rest is picked before the next one (restPicks); a night nobody was asked about was an ordinary one
+  function dayPasses(s) {
+    if (s.night) recover(s, 'night');
+    s.day++;
+    s.night = true;
+  }
+  /* The ways to rest that you can pick now: [{ how, energy (what you will have) }], the most last. Empty when there is nothing to pick: an ordinary night
+     fills you up, or the next day is one of a competition, which has no clock. An event waits for nobody, so it has no day off. */
+  function restPicks() {
+    const s = read();
+    if (!s.night || s.energy + REST.night >= ENERGY.most) return [];
+    const { site, event } = next();
+    if (event && event !== 'wing') return [];
+    return Object.keys(REST)
+      .filter(how => how === 'night' || (how === 'sleep' ? site === 'lookout' : !event))
+      .map(how => ({ how, energy: Math.min(ENERGY.most, s.energy + REST[how]) }));
+  }
+  const rest = how => read().night && change(s => recover(s, how));
+  // After sleeping in: may you launch as soon as you are up, or only once the midday hours are over?
+  function lateLaunch() {
+    const s = read(),
+      f = next();
+    return f.event || (f.daily && !limitsOf(s) && fullKit(s)) ? LATE : MIDDAY[1];
+  }
+  // What you have right now, also in the middle of a flight, whose time in the air already counts. Only at Lookout: the hills don't tire you
+  function energyNow() {
+    if (!current || current.site !== 'lookout') return ENERGY.most;
+    return Math.max(0, look().energy - (state === 'flying' ? FF.air / ENERGY.per : 0));
+  }
 
   /* ---------- Money ---------- */
   const WAGE = { odd: 10, hill: 15 }, // $ an hour: for odd jobs, and as a hill instructor (senior)
@@ -142,6 +187,9 @@
     day: 1,
     flights: 0,
     money: 0,
+    energy: ENERGY.most,
+    night: false, // a day is over, and how you rest is still to be picked
+    late: 0, // the day you slept in for
     xc: 0, // recognition
     aero: 0,
     done: {}, // tasks done: { key: 1 }
@@ -317,7 +365,7 @@
     const done = s.lesson >= step.lessons.length;
     if (done) {
       advance(s);
-      s.day++; // (the lessons fill a morning)
+      dayPasses(s); // (the lessons fill a morning)
     }
     write(s);
     return { passed, note: `Next: ${next().title}.`, button: done ? 'TO LOOKOUT' : 'NEXT LESSON' };
@@ -369,6 +417,9 @@
       done = f.air > 0 ? tasks.filter(t => bullseye || t.test(f)) : [];
     if (bullseye && done.length) notes.push('Bullseye, on your feet! That moves you on.');
     if (f.air > 0) {
+      const takes = Math.min(s.energy, flightTakes(f.air));
+      s.energy -= takes;
+      notes.push(`-${takes} energy, ${s.energy} left.`);
       s.flights++;
       s.air += f.air;
       for (const k of ['air', 'top', 'dist', 'tricks'])
@@ -442,7 +493,7 @@
     if (step.tasks && s.prone > 0) advance(s);
     s.prone = 0;
     delete s.moveOn;
-    s.day++;
+    dayPasses(s);
     write(s);
   }
 
@@ -455,6 +506,7 @@
     if (!current || (current.event && current.event !== 'wing') || current.site !== 'lookout' || !SW.day.on) return '';
     const s = look(),
       hour = SW.day.hour;
+    if (s.energy < ENERGY.flight) return `Too tired: a flight takes ${ENERGY.flight} energy, you have ${s.energy}. End the day and rest.`;
     if (!current.daily && !current.event)
       return hour >= MORNING.to && hour < MIDDAY[1]
         ? `School flies until ${SW.day.text(MORNING.to)} and from ${SW.day.text(MIDDAY[1])}. Wait for the evening, or end the day.`
@@ -636,8 +688,8 @@
     fence: { hours: 5, pay: 100 },
     clubhouse: { hours: 6, pay: 130 },
     steps: { hours: 8, pay: 180 },
-    truck: { hours: 10, pay: 240 },
-    festival: { hours: 12, pay: 300 }
+    truck: { hours: 9, pay: 220 },
+    festival: { hours: 10, pay: 270 } // (more than ENERGY.most pays for is no job)
   };
   // chance: that one comes up in each of the parts of the day; from: the hours it can come up in; open: how many hours it stays
   const GIG = { chance: 0.5, from: [[SW.day.DAWN, 8], [9.5, 13]], open: [0.75, 2] }; // prettier-ignore
@@ -661,17 +713,21 @@
           .gigs.list.filter(g => hour >= g.from && hour <= g.to)
           .map(g => ({ key: g.key, to: g.to, ...GIGS[g.key] }))
       : [];
-  // A big job is done: paid, and off the list. Returns what it paid
+  // A big job is done: paid, and off the list. Returns what it paid, 0 when you are too tired for it
   const workGig = key =>
     change(s => {
-      const { pay } = GIGS[key];
+      const { pay, hours } = GIGS[key];
+      if (!canWork(s, hours)) return 0;
+      s.energy -= ENERGY.work * hours;
       s.gigs.list = s.gigs.list.filter(g => g.key !== key);
       s.money += pay;
       return pay;
     });
   const work = hours =>
     change(s => {
+      if (!canWork(s, hours)) return 0;
       const pay = wage(s) * hours;
+      s.energy -= ENERGY.work * hours;
       s.money += pay;
       return pay;
     });
@@ -767,7 +823,7 @@
       s.money -= e.price;
       s.fly = eventWing(s, kind);
       s.event = { kind, fresh: true };
-      s.day++;
+      dayPasses(s);
     });
     return true;
   }
@@ -909,12 +965,12 @@
   const dev = {
     STAGES,
     jump,
-    // what: 'money', 'xc', 'aero', 'flights', 'hours' (on the glider you fly) or 'airtime' (hours in the air)
+    // what: 'money', 'energy', 'xc', 'aero', 'flights', 'hours' (on the glider you fly) or 'airtime' (hours in the air)
     add: (what, n) =>
       change(s => {
         if (what === 'hours') s.wings[s.fly].h = Math.max(0, s.wings[s.fly].h + n);
         else if (what === 'airtime') s.air = Math.max(0, s.air + n * 3600);
-        else s[what] = Math.max(0, s[what] + n);
+        else s[what] = U.clamp(s[what] + n, 0, what === 'energy' ? ENERGY.most : Infinity);
       }),
     // Every glider and all the gear, new
     allGear: () =>
@@ -980,6 +1036,16 @@
     TOTAL,
     LOSS,
     RIDE,
+    ENERGY,
+    REST,
+    LATE,
+    restPicks,
+    rest,
+    lateLaunch,
+    energyNow,
+    canWork: hours => canWork(look(), hours),
+    // The hour the day begins for you when you slept in, else null (src/modes/full-day.js)
+    late: () => (look().late === look().day ? LATE : null),
     // Nothing more to do on this school day once the morning's hours are over?
     schoolDone: () => look().prone > 0,
     // The set morning of a day that is flown at school; null: a day with weather of its own
@@ -1003,7 +1069,7 @@
     BEAT,
     AERO_AT,
     beat,
-    dayOver: () => change(s => s.day++),
+    dayOver: () => change(dayPasses),
     stop,
     limits: () => limitsOf(look()),
     // Over the ridge without a parachute? over: m over launch
@@ -1069,7 +1135,7 @@
           store.set('lessons', String(Math.max(s.lesson + 1, parseInt(store.get('lessons') || '0', 10) || 0)));
         if (++s.lesson >= step.lessons.length) {
           advance(s);
-          s.day++;
+          dayPasses(s);
         }
       } else if (!s.event) {
         for (const t of tasksOf(s).slice(0, 1)) {
@@ -1077,11 +1143,11 @@
           s.done[t.key] = 1;
         }
         s.flights++;
-        if (!step.tasks) s.day++;
+        if (!step.tasks) dayPasses(s);
         else if (!s.upright) s.upright = true;
         else {
           advance(s);
-          s.day++;
+          dayPasses(s);
         }
       }
       write(s);

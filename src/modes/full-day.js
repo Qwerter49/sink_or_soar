@@ -109,11 +109,12 @@
       return null;
     }
   };
+  const late = () => (school() ? SW.career.late() : null); // the hour you got up in career mode, when you slept in
   // (a school morning begins as the fog leaves, with a wind and a morning that are set, not drawn)
   const fresh = () => {
     if (!morning())
       return {
-        hour: day.DAWN,
+        hour: late() || day.DAWN,
         over: false,
         wind: null,
         morning: null,
@@ -125,7 +126,7 @@
       };
     const { from, wind, fog } = morning();
     return {
-      hour: from,
+      hour: late() || from,
       over: false,
       wind: { ...wind },
       morning: { pick: 'career', kind: 'calm', foggy: fog, fromBehind: 0 },

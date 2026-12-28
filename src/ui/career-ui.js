@@ -1,7 +1,7 @@
 /* Career mode on the screen (the rules: src/modes/career.js; the words of its cards: src/ui/career-cards.js): the CAREER button on the home page, setting the
    game up for the next flight, the line and buttons at the set-up area, what the results say, and one overlay (#careerCard) for the cards, the shop, work,
    tasks, events, the logbook and the DEV jumps.
-     fly()        CAREER, and the results screen's button: first the cards that are due, then the next flight's site, glider and wind, then the countdown
+     fly()        CAREER, and the results screen's button: first how you rest after a day, then the cards that are due, then the next flight's site, glider and wind, then the countdown
      entered()    you stand at the set-up area (ui/setup-area.js): the course picked among the tasks is put up
      setupLine()  the line and buttons there, once a frame; returns why you may not go to the ramp, or ''
      show()       puts a page of its own on the overlay (ui/weather-report.js)
@@ -64,6 +64,8 @@ SW.careerUi = (() => {
   }
   function fly() {
     if (state === 'loading') return;
+    if (C.restPicks().length) return PAGES.rest();
+    C.rest('night'); // (after a day that leaves nothing to pick)
     const due = C.card();
     if (due) return showCard(due);
     close();
@@ -158,7 +160,13 @@ SW.careerUi = (() => {
     }
     const f = C.next(),
       { day } = C.look();
-    $('btnAgain').textContent = f.site === 'hills' ? 'BACK TO THE TRAINING HILL' : f.daily ? `DAY ${day}` : 'ANOTHER MORNING';
+    $('btnAgain').textContent = C.restPicks().length
+      ? 'GET SOME REST'
+      : f.site === 'hills'
+        ? 'BACK TO THE TRAINING HILL'
+        : f.daily
+          ? `DAY ${day}`
+          : 'ANOTHER MORNING';
     say(tally());
     $('resTag').textContent = C.daily() ? `DAY ${day - 1} OVER` : 'SCHOOL IS OVER FOR TODAY';
   }
@@ -237,6 +245,7 @@ SW.careerUi = (() => {
       $('careerLine'),
       `DAY ${s.day} \u00b7 ${f.title.toUpperCase()}${free ? ` \u00b7 ${money(s.money)} \u00b7 XC ${s.xc} \u00b7 AERO ${s.aero}` : ''}`
     );
+    drawEnergy(s.energy);
     write($('careerNow'), stop || taskWords(f));
     write($('careerGoal'), tallyNow());
     write($('careerUp'), upWords());
@@ -251,6 +260,15 @@ SW.careerUi = (() => {
     write(work, big ? 'WORK: BIG JOB' : 'WORK');
     work.classList.toggle('new', big);
     return stop;
+  }
+  // How much energy you have, and what it does to your hands
+  function drawEnergy(n) {
+    const row = $('careerEnergy'),
+      { most, flight } = C.ENERGY,
+      how = n < flight ? ': too tired to fly' : n <= flight ? ': exhausted, slow hands' : n < SW.tired.FROM ? ': tired, slower hands' : '';
+    write(row.firstElementChild, `ENERGY ${n} of ${most}${how}`);
+    row.querySelector('i').style.width = `${(100 * n) / most}%`;
+    row.classList.toggle('low', n < SW.tired.FROM);
   }
   // (asked every frame: only when the save has changed)
   let tallyFor = null,
@@ -360,7 +378,51 @@ SW.careerUi = (() => {
     );
   }
 
+  const REST_WORDS = {
+    night: { name: 'Get up early', sub: () => 'The whole day is yours' },
+    sleep: {
+      name: 'Sleep in',
+      sub: () =>
+        `The day starts at ${SW.day.text(C.LATE)}${C.lateLaunch() > C.LATE ? `, and you can launch from ${SW.day.text(C.lateLaunch())}` : ''}`
+    },
+    off: { name: 'Take a day off', sub: () => 'All of tomorrow goes by without you' }
+  };
+  // What work takes, and whether you have it
+  const workTakes = h => {
+    const n = C.ENERGY.work * h;
+    return C.canWork(h) ? `${n} energy` : `Takes ${n} energy, you have ${C.look().energy}`;
+  };
+
   const PAGES = {
+    // A day is over: how do you rest?
+    rest() {
+      const { day, energy } = C.look(),
+        { most, flight, per, work } = C.ENERGY,
+        picks = C.restPicks(),
+        rest = how => {
+          C.rest(how);
+          fly();
+        };
+      show({
+        tag: `DAY ${day - 1} OVER`,
+        title: `Energy: ${energy} of ${most}`,
+        html:
+          `<div class="ccBar"><i style="width:${(100 * energy) / most}%"></i></div>` +
+          picks
+            .map(p =>
+              line(
+                REST_WORDS[p.how].name,
+                `${REST_WORDS[p.how].sub()}. You will have ${p.energy}`,
+                button(`rest:${p.how}`, `+${C.REST[p.how]} ENERGY`)
+              )
+            )
+            .join('') +
+          `<p class="fine">A flight takes ${flight} energy, and 1 more for every ${per / 60} minutes in the air. An hour of work takes ${work}. Below ${SW.tired.FROM} your hands get slow on the bar, and below ${flight} you can’t fly.</p>`,
+        act: { rest },
+        buttons: [['GET UP EARLY', () => rest('night')]]
+      });
+    },
+
     tasks() {
       const all = C.tasks(),
         s = C.look(),
@@ -416,14 +478,14 @@ SW.careerUi = (() => {
         tag: C.senior() ? 'HILL INSTRUCTOR' : 'ODD JOBS',
         title: 'Work',
         html:
-          `<p class="lede">${C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} an hour, and the day goes on without you.</p>` +
+          `<p class="lede">${C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} and takes ${C.ENERGY.work} energy an hour, and the day goes on without you. You have ${C.look().energy} energy.</p>` +
           (big.length ? head('BIG JOBS') : '') +
           big
             .map(g =>
               line(
                 SW.careerCards.gig(g.key).name,
-                `${g.hours} hours, until ${SW.day.text(SW.day.hour + g.hours)}. Gone at ${SW.day.text(g.to)}`,
-                button(`gig:${g.key}`, `EARN ${money(g.pay)}`),
+                `${g.hours} hours, until ${SW.day.text(SW.day.hour + g.hours)}. ${workTakes(g.hours)}. Gone at ${SW.day.text(g.to)}`,
+                button(`gig:${g.key}`, `EARN ${money(g.pay)}`, !C.canWork(g.hours)),
                 'on'
               )
             )
@@ -434,8 +496,8 @@ SW.careerUi = (() => {
                 .map(h =>
                   line(
                     h === 8 ? '8 hour shift' : `${h} hour${h > 1 ? 's' : ''}`,
-                    `Until ${SW.day.text(SW.day.hour + h)}`,
-                    button(`work:${h}`, `EARN ${money(h * wage)}`)
+                    `Until ${SW.day.text(SW.day.hour + h)}. ${workTakes(h)}`,
+                    button(`work:${h}`, `EARN ${money(h * wage)}`, !C.canWork(h))
                   )
                 )
                 .join('')
@@ -516,7 +578,7 @@ SW.careerUi = (() => {
         tag: 'LOGBOOK',
         title: `Day ${s.day}`,
         html:
-          `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}` +
+          `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}</dl>` +
           head('YOUR BEST FLIGHTS') +
           `<dl class="stats">${bests()
@@ -544,7 +606,7 @@ SW.careerUi = (() => {
           `<div class="ccGrid">${C.dev.STAGES.map(([key, name]) => button(`jump:${key}`, name)).join('')}</div>` +
           head('CHANGE') +
           `<p class="fine">Now: day ${s.day}, ${s.flights} flights, ${(s.air / 3600).toFixed(1)} hours in the air, ${money(s.money)}, XC ${s.xc}, aero ${s.aero}, ${C.WINGS[s.fly].name} with ${Math.round(s.wings[s.fly].h)} hours, efficiency ${C.efficiency()}</p>` +
-          `<div class="ccGrid">${step('money', 100, 'Money')}${step('flights', 5, 'Flights')}${step('xc', 100, 'XC')}${step('aero', 50, 'Aero')}${step('hours', 10, 'Glider hours')}${step('airtime', 1, 'Hours in the air')}</div>` +
+          `<div class="ccGrid">${step('money', 100, 'Money')}${step('energy', 10, 'Energy')}${step('flights', 5, 'Flights')}${step('xc', 100, 'XC')}${step('aero', 50, 'Aero')}${step('hours', 10, 'Glider hours')}${step('airtime', 1, 'Hours in the air')}</div>` +
           `<div class="ccGrid">${button('do:taskDone', 'First task done')}${button('do:allGear', 'All gear and gliders')}${button('do:noGear', 'No gear')}${button('do:break', 'Break the glider')}${button('do:tear', 'Tear the sail')}${button('do:total', 'Total the glider')}</div>` +
           (C.on() && C.daily()
             ? head('THE DAY') +
@@ -599,7 +661,7 @@ SW.careerUi = (() => {
       show({
         tag: 'PAYDAY',
         title: `+${money(earned)}`,
-        html: `${job.svg}<p class="lede">It is ${SW.day.text(SW.day.hour)}, and you have ${money(C.look().money)}.</p>`,
+        html: `${job.svg}<p class="lede">It is ${SW.day.text(SW.day.hour)}, and you have ${money(C.look().money)} and ${C.look().energy} energy.</p>`,
         buttons: [
           ['TO THE SHOP', PAGES.shop, true],
           ['BACK TO THE HILL', close]

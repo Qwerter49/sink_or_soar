@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 571: energy in career mode (SOS-217).
+  - You have up to 100 energy and start with all of it. A flight at Lookout takes 10, and 1 more for every 10 minutes in the air. Work takes 10 an hour. The training hills take none.
+  - A night gives back 30. When a day is over you can also sleep in, which gives 60 and starts the next day at noon, or take the whole next day off for 100.
+  - Below 30 your hands on the bar get slower, at first hardly so, and at 10 plainly. Below 10 you can't launch.
+  - A Wingman Weekend waits for nobody: you can sleep in, but not take a day off. In a competition every night is an ordinary one.
+  - The two longest big jobs are shorter, as nobody has the energy for 12 hours: 9 hours for $220 and 10 for $270.
 - DEV Build 570: a weather report, temperature and cold (SOS-201, SOS-217).
   - Every Full day begins with a weather report: wind, its direction, temperature, thermals and clouds at launch for each hour from 7 AM to 8 PM. At most 80% of it is right. WEATHER REPORT at the set-up area opens it again.
   - Days have a temperature. It is low in the morning, highest just after midday and lower again in the evening, some days are warm and some cool, and it gets 3.6°F colder for every 1,000 ft you climb.

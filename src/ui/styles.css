@@ -1381,6 +1381,22 @@ body.atSetup #gateBar {
 #ccGoal:empty {
   display: none;
 }
+#careerEnergy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+#careerEnergy > span {
+  white-space: nowrap;
+}
+#careerEnergy .ccBar {
+  flex: 0 1 120px;
+  margin: 0;
+}
+#careerEnergy.low {
+  color: var(--warn);
+}
 #careerNow.stop {
   color: var(--warn);
   font-weight: 700;

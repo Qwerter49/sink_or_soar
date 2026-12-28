@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 571, waiting on the owner's flight and word:
+
+- Energy in career mode (CHANGELOG.md; `ENERGY` and `REST` in `src/modes/career.js`, the slow hands in `src/sim/tired.js`). Careers already under way begin it with 100.
+
+To try before it ships: DEV > CAREER has Energy -10 and +10. A flight at 25, at 15 and at 10, by touch and on a controller: can you feel it too early, and is 10 plain but still flyable, the launch and the landing too? A few days of flying and working: does it run out too soon?
+
 Build 570, waiting on the owner's flight and word:
 
 - The weather report, temperature, the cold and warm clothes in career mode, and the glass-off on warm days only (CHANGELOG.md; `src/sim/temperature.js`, `src/sim/cold.js`, `src/modes/forecast.js`).

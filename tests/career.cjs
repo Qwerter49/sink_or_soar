@@ -342,12 +342,14 @@ const PARTS = {
     await P.wait(0.2);
     check('the WORK button tells', /BIG JOB/.test(P.text('[data-career="work"]')), P.text('[data-career="work"]'));
     const had = A.save().money;
+    P.run(`SW.career.dev.add('energy', 100)`);
     P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="gig:steps"]').click()`);
     await P.wait(3);
-    check('8 hours for $180, once', A.save().money === had + 180 && Math.abs(A.now().hour - 17.5) < 0.1 && !at(9.5), [
-      A.save().money,
-      A.now().hour
-    ]);
+    check(
+      '8 hours for $180 and 80 energy, once',
+      A.save().energy === 20 && A.save().money === had + 180 && Math.abs(A.now().hour - 17.5) < 0.1 && !at(9.5),
+      [A.save().money, A.now().hour]
+    );
     P.run(`SW.careerUi.close(); store.set('career', ${JSON.stringify(day1)}); SW.day.start(12)`);
 
     // a broken glider
@@ -822,6 +824,121 @@ const PARTS = {
     console.log('       midday (min, ft over launch):', noon().map(p => p.flights.map(f => `${p.name} ${f.at.toFixed(1)} ${Math.round(f.air / 60)} ${Math.round((f.top - P.run('SW.dayRivals.LAUNCH')) / 0.3048)}`)).join(', ')); // prettier-ignore
     await P.click('#btnMenu').catch(() => P.run('toMenu()'));
     check('no errors on the way', !P.errors.length, P.errors);
+  },
+
+  // What flights and work take, how you rest, and tired hands
+  async energy() {
+    const P = open({}),
+      A = act(P),
+      set = more =>
+        P.run(`{ const s = SW.career.progress(); Object.assign(s, ${JSON.stringify(more)}); store.set('career', JSON.stringify(s)); }`),
+      energy = () => A.save().energy,
+      hours = h => P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="work:${h}"]').disabled`),
+      picks = () => P.run('SW.career.restPicks().map(p => p.how + p.energy).join()'),
+      endDay = async () => {
+        P.run('SW.careerUi.close(); SW.day.start(SW.day.DUSK + 0.01)');
+        await P.wait(1);
+      },
+      pickRest = async how => {
+        P.run(`document.querySelector('[data-act="rest:${how}"]').click()`);
+        await A.read();
+      },
+      flight = async air => {
+        P.run(`SW.day.start(9); SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: 1, from: 0 })`);
+        await A.ramp();
+        P.run(`FF.air = S.airT = ${air}`);
+        await A.end('firm');
+      };
+    P.run(`store.set('career', JSON.stringify({ step: 4, day: 6, flights: 8, seen: { welcome: 1 } }))`);
+    check('a career from before there was energy has all of it', energy() === 100 && !A.save().night);
+    await A.jump('six');
+    check('you begin with 100', energy() === 100 && /ENERGY 100 of 100/.test(P.text('#careerEnergy')), P.text('#careerEnergy'));
+    await flight(300);
+    check('a flight takes 10', energy() === 90 && /-10 energy, 90 left/.test(P.text('#resSub')), P.text('#resSub'));
+    await A.fly('#btnAgain');
+    await flight(1500);
+    check('...and one more for every 10 minutes in the air', energy() === 78, energy());
+    await A.fly('#btnAgain');
+    check('work takes 10 an hour, and no more than you have', !hours(4) && hours(8), P.text('#ccBody'));
+    check('...by any way', P.run('SW.career.work(8)') === 0 && energy() === 78 && A.save().money === 0);
+    P.run(`document.querySelector('[data-act="work:4"]').click()`);
+    await P.wait(3);
+    check('4 hours: 40', energy() === 38 && A.save().money === 40, A.save());
+    check('nobody could do a big job that takes more than all of it', P.run('SW.career.ENERGY.work * 10 <= SW.career.ENERGY.most'));
+
+    // Below 10
+    set({ energy: 9 });
+    P.run('SW.careerUi.close(); SW.day.start(9)');
+    await P.wait(0.5);
+    check('with 9 you may not launch', /Too tired/.test(P.run('SW.career.stop()')) && P.run(`$('btnToRamp').disabled`), P.run('SW.career.stop()')); // prettier-ignore
+    set({ energy: 10 });
+    check('...with 10 you may', P.run('SW.career.stop()') === '', P.run('SW.career.stop()'));
+
+    // Rest
+    let { day } = A.save();
+    await endDay();
+    check('the day is over: an early morning, sleeping in or a day off', picks() === 'night40,sleep70,off100', picks());
+    check('...the button leads there', P.text('#btnAgain') === 'GET SOME REST', P.text('#btnAgain'));
+    await P.click('#btnMenu');
+    await P.wait(1);
+    await P.click('#btnCareer');
+    await P.wait(1);
+    check('...also when you leave the game first', P.run('SW.careerUi.open()') && /OVER/.test(P.text('#ccTag')), P.text('#ccTag'));
+    check('...and says when you can launch', /launch from 5/.test(P.text('#ccBody')), P.text('#ccBody'));
+    await pickRest('night');
+    check('an ordinary night: 30, up at dawn', energy() === 40 && A.save().day === day + 1 && A.now().hour < 7.5, [energy(), A.now()]);
+    await endDay();
+    await P.click('#btnAgain');
+    await pickRest('sleep');
+    check('sleeping in: 60, up at noon', energy() === 100 && A.save().day === day + 2 && Math.abs(A.now().hour - 12) < 0.1, [energy(), A.now()]); // prettier-ignore
+    set({ energy: 5 });
+    await endDay();
+    await P.click('#btnAgain');
+    await pickRest('off');
+    check('a day off: all of it, and a day has gone by', energy() === 100 && A.save().day === day + 4 && A.now().hour < 7.5, [A.save(), A.now()]); // prettier-ignore
+    set({ energy: 75 });
+    await endDay();
+    check('nearly rested: nothing to pick', picks() === '' && P.text('#btnAgain') === `DAY ${A.save().day}`, P.text('#btnAgain'));
+    await A.fly('#btnAgain');
+    check('...and never more than 100', energy() === 100 && A.now().hour < 7.5, energy());
+
+    // Events
+    await A.jump('weekend');
+    set({ energy: 0 });
+    P.run(`SW.career.enter('wing')`);
+    check('the night before a weekend: no day off', picks() === 'night30,sleep60', picks());
+    P.run('SW.careerUi.close(); toMenu()');
+    await P.click('#btnCareer');
+    await pickRest('sleep');
+    check('...the first day of it begins at noon', P.run('SW.fullDay.weekend()') && Math.abs(A.now().hour - 12) < 0.1, A.now());
+    await A.jump('comps');
+    set({ energy: 0 });
+    P.run(`SW.career.enter('sport')`);
+    check('a competition has no clock: an ordinary night', picks() === '');
+    P.run('SW.careerUi.close(); toMenu()');
+    await A.fly();
+    check('...which is enough to fly it', energy() === 30 && P.run('isComp()'), energy());
+    await A.end('firm');
+    check('its flights take energy too, and a night follows', energy() === 20 && A.save().night === true, A.save());
+
+    // Tired hands: how long until the bar has come most of the way after you ask for all of it
+    P.run(`toMenu()`);
+    await A.jump('six');
+    await A.ramp();
+    P.run(`state = 'flying'; FF.air = 0; globalThis.answer = (energy, speed = 1) => { SW.career.dev.add('energy', -100); SW.career.dev.add('energy', energy);
+      const was = simSpeed; simSpeed = speed; const hold = v => { SW.tired.own(); input.roll = v; SW.tired.lag(1 / 60); return input.roll; };
+      for (let i = 0; i < 600; i++) hold(0);
+      let n = 0; while (n < 600 && hold(1) < 0.63) n++; simSpeed = was; return (n / 60) * speed; }`);
+    const [fresh, at30, at20, at10, fast] = P.run('[answer(100), answer(30), answer(20), answer(10), answer(10, 5)]');
+    console.log(`       the bar comes after: ${[at30, at20, at10].map(s => s.toFixed(2)).join(', ')} s at 30, 20 and 10 energy`);
+    check('rested, the bar answers at once', fresh === 0 && at30 === 0, [fresh, at30]);
+    check('...at 20 a little late, at 10 plainly', at20 > 0.08 && at20 < 0.3 && at10 > 0.5 && at10 < 0.8, [at20, at10]);
+    check('...and no later at 5x, in the time of the flight', Math.abs(fast - at10) < 0.12, [fast, at10]);
+    P.run(`FF.air = 1800; SW.career.dev.add('energy', 100)`);
+    check('time in the air counts while you fly', P.run('SW.career.energyNow()') === 97, P.run('SW.career.energyNow()'));
+    P.run('toMenu()');
+    check('outside career mode nobody is tired', P.run('SW.career.energyNow()') === 100);
+    check('no errors', !P.errors.length, P.errors);
   },
 
   // Every DEV jump leads to a flight

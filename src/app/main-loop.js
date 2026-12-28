@@ -98,7 +98,9 @@ function frame(t) {
 const simRepeats = () => (state === 'menu' || state === 'paused' ? 1 : simSpeed);
 // One step of the flight: dt s. seen: the s since the last picture, for the parts of the world that are only looked at, or 0 if none is drawn now.
 function flyStep(dt, seen) {
+  SW.tired.own();
   readInput(dt);
+  SW.tired.lag(dt); // (src/sim/tired.js)
   const reps = simRepeats();
   SW.cold.step(dt * reps); // (src/sim/cold.js)
   for (let i = 0; i < reps; i++) {
