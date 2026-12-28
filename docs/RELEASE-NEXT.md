@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 590, waiting on the owner's flight and word (ships with 589):
+
+- The field notebook look on the main menu, pause, results, how to fly and the settings pages (CHANGELOG.md; `src/ui/journal.css`). Look only.
+
+To try before it ships, on the phone, the computer and with the controller: go from the main menu to a flight, pause, end it and read the results. Can you always see which button the controller is on? Is anything cut off?
+
 Build 589, waiting on the owner's flight and word:
 
 - The field notebook look on career mode's cards and set-up panel, with tabs between the hub pages (CHANGELOG.md; `src/ui/journal.css`). Look only: no rule, price or text changed.
