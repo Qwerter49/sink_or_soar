@@ -36,6 +36,8 @@ Each day draws a speed from a bell curve: 8 mph in the middle, 4 mph standard de
 
 The game's air has five wind levels. A day is flown on the nearest one, and `SW.day.blow` makes that level's wind as much stronger or weaker as the day's own speed asks for.
 
+How that wind turns during the day, and whether the clouds over-develop, is a plan that the day draws with its speed ([FULL-DAY.md](FULL-DAY.md), "No two days alike"). It goes for all three flight types and for career mode's days, but not for its school days.
+
 ## The analyses
 
 - **Each flight:** ANALYSIS on its results screen, and later from the button beside it in the day's table.
@@ -95,8 +97,8 @@ Three days in a row against all ten pilots (Build 541). The days, the wind, the 
 
 - An injury scores nothing for the whole flight. After any other crash the points for the flying stay.
 - **The task** is another one each day, drawn when the weekend begins from the seven that the 7-day sport competition flies. Its start is open as soon as you are off the ramp. Turnpoints count in their order. There are no points for speed.
-- **The others launch when you do.** While you stand on the ramp they stand in line beside it. The first begins to run 5 seconds after you, then one every 5 seconds. They go again each time you go; only a pilot who is still in the air, mends a tube or is out for the day stays behind.
-- **A day you end without flying** scores 0. The others then fly one flight at 2 PM.
+- **The others launch when you do.** While you stand on the ramp they stand in line beside it. The first begins to run 5 seconds after you, then one every 5 seconds. They go again each time you go; only a pilot who is still in the air, mends a tube or is out for the day stays behind. When the day's wind is from behind or strong across they all stay on top, whatever you do.
+- **A day you end without flying** scores 0. The others then fly one flight at 2 PM, or at the nearest hour with a wind they can launch in.
 - **The end:** gold, silver and bronze for the best three, each trophy a design of its own (`src/ui/trophies.js`). MY BESTS keeps those you win.
 
 The points are in `src/modes/wingman.js`. How good the others are (one flight each at 2 PM, 6 days for each wind, measured with the test tool):

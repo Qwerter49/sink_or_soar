@@ -53,6 +53,9 @@
      made stronger instead: up to x (1 + gain) at `full` degrees up or lower, not at all above `none`. That also sets the lit land apart from the hills' shadows. */
   const CATCH = { gain: 0.65, full: 12, none: 45 };
   const ROSE_FILL = { share: 0.65, bright: 0.65 }; // the twilight's rose in the light on the land: its share at the full, and how bright it is
+  /* Clouds that have grown together over the whole sky (`grey` in sim/day-weather.js, 0..1): what is left of the sun's light and of the sky's
+     (red, green, blue), how much more haze there is, and how much your eyes open up. */
+  const OVERCAST = { sun: 0.14, sky: [0.86, 0.8, 0.72], haze: 1.5, eye: 1.15 };
   const LOWEST = 0.5 * RAD; // the light never comes from lower than this, or shadows would have no end. (The disc does go down behind the hills)
   /* Under a low sun one dot of the shadow picture covers a long stretch of ground, and flat ground would throw stripes of shadow on itself. So there
      the shadows give way more: E.SHADOW_BIAS x this times how far the sun leans over, at most x `most`. */
@@ -120,9 +123,17 @@
     paint(L.ice, curve.ice, hour);
     L.band = curve.band(hour);
     L.blush = curve.blush(hour);
-    L.fill.copy(L.sky).lerp(rosy.copy(L.rose).multiplyScalar(ROSE_FILL.bright), ROSE_FILL.share * L.blush);
     L.haze = curve.haze(hour);
     L.eye = curve.eye(hour);
+    const { grey } = SW.day.now;
+    if (grey) {
+      L.sun.multiplyScalar(lerp(1, OVERCAST.sun, grey));
+      ['r', 'g', 'b'].forEach((c, i) => (L.sky[c] *= lerp(1, OVERCAST.sky[i], grey)));
+      L.band *= 1 - grey;
+      L.haze *= lerp(1, OVERCAST.haze, grey);
+      L.eye *= lerp(1, OVERCAST.eye, grey);
+    }
+    L.fill.copy(L.sky).lerp(rosy.copy(L.rose).multiplyScalar(ROSE_FILL.bright), ROSE_FILL.share * L.blush);
     L.flat = clamp(E.SUN_DIR.y / E.PAINT_SUN.y, 0, 1);
     L.catch = 1 + CATCH.gain * smooth(CATCH.none, CATCH.full, Math.asin(E.SUN_DIR.y) / RAD);
     // level ground gets the sun's light at a slant and the sky's from all round
@@ -134,6 +145,7 @@
   /* ---------- The lamps, the air and the clouds ---------- */
   const seen = new THREE.Vector3(),
     warmHaze = new THREE.Color(),
+    dull = new THREE.Color(),
     WHITE = new THREE.Color(1, 1, 1);
   // The share of the warm band at a place on the sky. toward: 0 opposite the sun .. 1 under it; up: the sine of the height over the horizon.
   const bandAt = (toward, up) => light.band * lerp(SW.daySky.BAND.away, 1, toward ** 3) * Math.exp(-up / SW.daySky.BAND.high);
@@ -159,11 +171,13 @@
       .multiply(L.sky)
       .lerp(warmHaze.copy(L.warm).convertLinearToSRGB().multiplyScalar(HAZE.warm), HAZE.most * bandAt(toward, 0));
     air.fog = w.fog * L.haze;
-    air.shadows = smooth(...SHADOW_FADE, E.SUN_DIR.y);
+    air.shadows = smooth(...SHADOW_FADE, E.SUN_DIR.y) * (1 - SW.day.now.grey);
     air.low = (L.ground.r + L.ground.g + L.ground.b) / 3;
     // Clouds stand high in the sun, so they keep a good part of its light when the ground has little of it left; their shady side has the sky's
     air.cloudLit.copy(L.sun).lerp(L.sky, 0.35);
     air.cloudShade.copy(L.sky).lerp(L.warm, 0.25 * L.band);
+    const { grey } = SW.day.now;
+    if (grey) for (const c of [air.cloudLit, air.cloudShade]) c.lerp(dull.setRGB(0.86, 0.95, 1.06).multiplyScalar(c.g), grey); // (over-developed clouds are gray)
     E.scene.background.copy(air.haze);
     if (!SW.cloudDetail) E.scene.fog.color.copy(air.haze); // (cloud-detail.js sets the scene's haze from E.air every frame)
   }
@@ -179,7 +193,7 @@
     const hour = hourNow();
     if (hour === null) return restore();
     const ultra = !!(SW.ultra && SW.ultra.on),
-      lit = `${E.world.key} ${SW.gfx.quality}`,
+      lit = `${E.world.key} ${SW.gfx.quality} ${SW.day.now.grey.toFixed(3)}`,
       moved = X.now === null || hour !== light.hour || lit !== litFor;
     X.now = light;
     litFor = lit;

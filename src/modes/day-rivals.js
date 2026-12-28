@@ -39,7 +39,7 @@
     GONE = 600, // s that a pilot stands on the landing field before the glider is packed up
     ENOUGH = SW.wingman.AIR_MOST * 60, // s in the air after which a Falcon of the weekend comes down: more counts for nothing
     CLIMB = 180, // s off the ramp that they climb near launch before they set out, as in a cross-country's climb window
-    NOBODY = 14, // the hour they launch on a day of the weekend that you end without flying
+    NOBODY = 14, // the hour they launch on a day of the weekend that you end without flying, or the nearest to it with a wind to launch in
     LAST = day.DUSK - 0.4, // no launch after this
     LAND_BY = day.SUNSET + 0.05; // and this late they go and land
 
@@ -115,6 +115,7 @@
   function soarable(keen) {
     const { speed, from } = SW.dayWind.atLaunch(wind);
     if (Math.abs(from) > 70 && speed > 0.7) return false; // (from behind)
+    if (!SW.dayWind.launchable()) return false; // (strong across)
     return speed > (8 + 2 * keen) * MPH || day.now.glass > 0.4 + 0.4 * keen || (day.now.glass < 0.1 && thermalsNear() >= 2 + 4 * keen);
   }
 
@@ -151,6 +152,7 @@
       last = noon ? CREW.until : CREW.parts[p.part][1];
     if (D.hour > last) p.ready = nextTry(p);
     else if (!noon && day.foggy >= CREW.fog.thick && D.hour < CREW.fog.until) p.ready = CREW.fog.until + p.spread / 2;
+    else if (!SW.dayWind.launchable()) p.ready = D.hour + CREW.again;
     else if (p.aero ? speed <= CREW.calm * MPH : (Math.abs(from) < 90 || speed < CREW.behind * MPH) && (noon || speed <= CREW.gentle * MPH))
       return true;
     else p.ready = D.hour + CREW.again;
@@ -500,6 +502,7 @@
     begin,
     launch,
     follow,
+    flown: () => !!D && D.pilots.some(p => p.now || p.flights.length), // has any of them been up today?
     CREW,
     frame,
     rows,

@@ -87,7 +87,7 @@ Also settled, unless the owner says otherwise:
 
 - Since Build 540 the Full day is flown as flight types of its own: Daily flying, the Daily comp and, since Build 541, the Wingman Weekend ([DAILY-FLYING.md](DAILY-FLYING.md)), and each day draws its own wind. Free flight stays at Midday. Where this plan says "wind pick", read the day's wind.
 - No real date has both a 7:00 sunrise and an 8:00 sunset. The game uses the sun's path of August 30, a day of exactly 13 hours, with the clock moved 13 minutes.
-- It is a dry day with no storms. A stormy or cloudy day can come later.
+- It is a dry day with no storms. Since Build 568 one day in five over-develops ("No two days alike").
 
 ## What the research says
 
@@ -197,6 +197,31 @@ Set by the owner on 2026-12-26 (Build 539, `MORNINGS` in src/modes/full-day.js):
 | Headwind | 20% | 2 to 5 mph up the hill | 25% of them | 20 to 50% |
 
 Together that keeps fog at 7 mornings in 10. The reason is the same in life: a clear, still night lets cold air run down the slopes into the valley, where fog forms in it, and a breeze stirs both away. The headwind lies on the slope only, like the night wind, and fades by 10 while the day's own wind comes up. With a picked FOG the mornings that go with it come up more often: with Thick or Light about 6 in 10 have the night wind and 7 in 100 a headwind, with None half have a headwind.
+
+### No two days alike
+
+The owner, 2026-12-28: launch windows less consistent, with more cross and tail wind as the day goes on, some days that turn to a tail at the peak so that nobody flies, and over-development on about one day in five, as a rule at the peak. Build 568, `src/sim/day-weather.js`. A day draws its plan when it begins and keeps it.
+
+| Kind of day | How often | What happens |
+| --- | --- | --- |
+| Usual | 65% | The wind swings off the launch for half an hour to an hour at a time, and back |
+| Over the back | 15% | From some time between 11 and 12:15 until 5 to 6:45 PM it comes from behind. Early morning and, as a rule, the evening can be flown |
+| Over-develops | 20% | The turns of a usual day, and clouds that shut out the sun |
+
+**The turns.** The share of the time that the wind is off, on a usual day: none before 9:30, 10% at 10:30, 20% at noon, 35% at 2 PM, 40% at 4, 10% at 7. Some days have half of that, some half as much again. At first one turn in four comes from behind, by 4 PM every second one. A turn takes 12 minutes of the day.
+
+| Medium wind at 2 PM | Launches that fly away, of a simple autopilot that waits up to two minutes for a good moment |
+| --- | --- |
+| As ever | 9 in 10 |
+| 60 degrees across | 3 to 5 in 10. A straighter cycle now and then is the time to go |
+| 80 degrees across | 1 in 10 |
+| From behind | Hardly any |
+
+In the air you feel it too: with the wind over the back the ridge sinks and the air behind it is rough.
+
+**Over-development.** It begins between 12:45 and 2:45 PM on 9 in 10 of those days, else between 11:45 and 4. While the clouds grow to twice their size the thermals get a little stronger. 35 minutes to an hour later the sky is shut: gray light, no thermals, no glass-off, and only a third of the wind, so the ridge doesn't carry either. On 4 in 10 of those days it opens again from about 5 to 6 PM, in time for the glass-off.
+
+The line at the set-up area tells what the air does, never what is coming. The other pilots don't launch in a wind from behind or strong across, and the results of the day name what spoiled it. DEV > WEATHER picks a kind of day, for the day under way at once, and shows its plan. `npm run day-weather` checks the numbers.
 
 ### Launching with the wind from behind
 

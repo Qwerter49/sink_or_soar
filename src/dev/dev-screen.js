@@ -155,7 +155,9 @@
           ? `thermals ${pct(D.strength)} strong, in ${pct(D.places)} of the places, ${pct(D.width)} wide, edges ${times(D.edges)}`
           : '',
         D.cover > 0 ? `clouds over ${pct(D.cover)} of the places, ${pct(D.cloud)} of full size` : 'no clouds',
-        `glass-off ${pct(D.glass)}`
+        `glass-off ${pct(D.glass)}`,
+        D.veer > 0.02 ? `wind turned ${pct(D.veer)} of the way to ${D.aim}\u00b0 off the launch` : '',
+        D.grown > 0.02 ? `clouds over-developed ${pct(D.grown)}, sun shut out ${pct(D.grey)}` : ''
       ]
         .filter(Boolean)
         .join(' \u00b7 ');
@@ -195,6 +197,48 @@
       scr.hidden = true;
       $('btnFly').click();
     });
+  }
+  /* WEATHER: what kind of Full day the next ones are, and at once the one under way (src/sim/day-weather.js). Under it stands the plan of that day. */
+  {
+    const KINDS = [
+      ['chance', 'By chance', 'as players get it'],
+      ['usual', 'Usual', 'windows come and go'],
+      ['back', 'Over the back', 'wind from behind'],
+      ['develops', 'Over-develops', 'clouds shut out the sun'],
+      ['steady', 'Steady', 'nothing turns']
+    ];
+    const plan = w => {
+      if (!w) return '';
+      const t = SW.day.text,
+        turns = w.spells.map(s => `${t(s.at)} to ${t(s.till)} ${Math.abs(s.aim) > 90 ? 'from behind' : 'cross'}`),
+        { over } = w;
+      return [
+        `This day: ${KINDS.find(k => k[0] === w.kind)[1].toLowerCase()}`,
+        turns.length ? `the wind turns ${turns.join(', ')}` : 'the wind stays',
+        over ? `clouds grow from ${t(over.from)}, no sun from ${t(over.full)}${over.clears ? `, opens up from ${t(over.clears)}` : ''}` : ''
+      ]
+        .filter(Boolean)
+        .join(' \u00b7 ');
+    };
+    const show = () => {
+      const row = $('devWeather'),
+        now = SW.fullDay.weatherPick();
+      row.innerHTML = '';
+      for (const [key, name, sub] of KINDS) {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(key === now));
+        b.innerHTML = `<span class="opt-t">${name}</span><span class="opt-s">${sub}</span>`;
+        b.addEventListener('click', () => {
+          SW.fullDay.pickWeather(key);
+          show();
+        });
+        row.append(b);
+      }
+      $('devWeatherNow').textContent = plan(SW.fullDay.weather());
+    };
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show);
   }
   /* Graphics level, phones only (computers have every level in SETTINGS): PHONE (the phone build), PC LOW, PC HIGH and PC HIGH + EFFECTS
      (PC High plus the glow and colour pass, whose scripts load only for it). PC Ultra and Max are too much for a phone. AUTO is the normal

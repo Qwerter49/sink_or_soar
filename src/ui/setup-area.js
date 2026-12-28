@@ -250,6 +250,8 @@ const setupArea = (() => {
     bullseye: 'A bullseye on your feet: this morning is done, and you move on.'
   };
   const why = d => WHY[d.out ? 'out' : d.why] || '';
+  // What the weather did to a whole day (src/sim/day-weather.js)
+  const SKY = { back: ' The wind blew over the back from midday on.', develops: ' The clouds over-developed and shut out the sun.' };
   const HOW = ['', 'BROKE A TUBE', 'BROKE THE FRAME', 'GLIDER DESTROYED']; // by crash tier
   const DAY_OF = d => `DAY ${d.no} OF ${SW.fullDay.days()}`;
   let dayToSee = false; // the flight on the results screen ended the day: its first button leads to the day's results
@@ -370,6 +372,7 @@ const setupArea = (() => {
     let sub = n
       ? `${flightsWord(n)}${week ? '' : `, highest ${high(d.top)}`}${comp ? '' : `, ${fmtN(d.pts)} points`}, ${wind}.`
       : `It was ${d.mph ? 'a day with ' : ''}${wind}.`;
+    sub += SKY[SW.dayWeather.happened(SW.fullDay.weather(), d.hour)] || '';
     if (why(d)) sub += ` ${why(d)}`;
     $('btnAgain').disabled = SW.fullDay.waiting();
     if (SW.fullDay.waiting()) {
@@ -447,7 +450,8 @@ const setupArea = (() => {
     if (speed < 0.4) return 'calm';
     const way =
       off > 90 ? 'from behind' + RISK[SW.tailLaunch.grade(speed)] : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
-    return `${spdF(speed)} ${spdU()} ${way}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
+    const strong = off <= 90 && !SW.dayWind.launchable() ? ", too much across, don't launch" : '';
+    return `${spdF(speed)} ${spdU()} ${way}${strong}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
   }
   // ...the fog in the valley (src/render/valley-fog.js: at its thickest it hides the landing field until FOG_LIFTS by wind pick, None .. Very strong)...
   const FOG_LIFTS = [9.6, 9.4, 9.2, 8.7, 8.2];
@@ -467,7 +471,9 @@ const setupArea = (() => {
   // ...and what lifts: the thermals of the hour or the glass-off (src/sim/day-lift.js), or nothing to say.
   function liftWords() {
     const h = SW.day.hour,
-      { strength, glass } = SW.day.now;
+      { strength, glass, grown, grey } = SW.day.now;
+    if (grey > 0.6) return ', the clouds have shut out the sun: no lift';
+    if (grown > 0.25) return ', the clouds are getting too big';
     if (glass > 0.3) return ', smooth lift along the ridge';
     if (strength < 0.1) return '';
     return h < 12.5 ? ', first thermals' : h < 13.5 ? ', thermals building' : strength > 0.8 ? ', strong thermals' : ', thermals fading';

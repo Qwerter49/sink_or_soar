@@ -9,9 +9,10 @@
 
    To change the weather, edit a curve in BY_HOUR: each is a list of [hour, value], with straight lines between them. Hours are on the clock on
    the wall, 13.5 = 1:30 PM. tests/day.cjs holds the values the plan promises and fails when a curve leaves them.
+   What sets one day apart from the next (the wind turning off the launch, clouds that over-develop) is bent into these numbers by src/sim/day-weather.js.
    What reads it so far: the light and the shadows (render/day-light.js, hill-shade.js), the wind (sim/day-wind.js), and the thermals and clouds
    (sim/day-lift.js). The rest of the weather is hooked up step by step (docs/FULL-DAY.md).
-   Uses: util/util.js.
+   Uses: util/util.js, sim/day-weather.js.
    Used by: modes/full-day.js, sim/day-wind.js, sim/day-lift.js, sim/wind.js, sim/launch.js, render/day-light.js, render/hill-shade.js,
      render/ultra/clouds.js, world/ridge-lift.js, world/cloud-detail.js, world/worlds/site-air.js, lookout.js and valley-thermals.js, ui/setup-area.js, ui/hud.js, ui/scoreboard-ui.js, input/devices.js, app/run-state.js, dev/dev-screen.js. */
 (function () {
@@ -96,7 +97,7 @@
     out.base = LZ_ASL + out.base * FT; // m above sea level, the game's own heights
     out.wind *= day.blow;
     out.night *= day.fromBehind; // m/s
-    return out;
+    return SW.dayWeather.shape(day.weather, hour, out);
   }
   const at = hour => fill(hour, {});
 
@@ -118,7 +119,11 @@
     tall: 1,
     veil: 1,
     edges: 1,
-    glass: 0
+    glass: 0,
+    veer: 0, // (these four: src/sim/day-weather.js)
+    aim: 0,
+    grown: 0,
+    grey: 0
   });
 
   const day = (SW.day = {
@@ -135,6 +140,7 @@
     now: MIDDAY, // the numbers right now. Read from it every time: do not keep a copy
     // What kind of morning this Full day has. modes/full-day.js rolls both.
     foggy: 1, // how much fog: 0 none .. 1 the most there is (render/valley-fog.js draws it)
+    weather: null, // the plan of this day (src/sim/day-weather.js); null: an ordinary, steady one
     fromBehind: 3.5 * MPH, // m/s: the wind from behind at launch at sunrise; 0 calm, below 0 a light headwind (sim/day-wind.js)
     get on() {
       return day.now !== MIDDAY;
@@ -152,6 +158,7 @@
     stop() {
       day.now = MIDDAY;
       day.blow = 1;
+      day.weather = null;
     },
     // Move the clock on: seconds of real time at a pace (PACE). After dusk it stands still: a flight that is still up lands in the last light.
     tick(seconds, pace) {

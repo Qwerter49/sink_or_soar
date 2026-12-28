@@ -247,6 +247,7 @@
     </div>
     <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> Show the FPS meter, at the bottom of the screen: average and slowest 1% of frames over the last 5 s</label></div>
     <div class="row" id="devDayRow"><span class="eyebrow">TIME OF DAY</span><input type="range" id="devDay" min="6.7" max="20.2" step="0.05" value="7" aria-label="Time of day"><button class="btn ghost" id="btnDevDay" title="Start or go on with a Full day at Lookout, at this hour"></button><span class="fine" id="devDayNow"></span></div>
+    <div class="row" id="devWeatherRow"><span class="eyebrow">WEATHER</span><div class="row" id="devWeather" style="gap:8px"></div><span class="fine" id="devWeatherNow"></span></div>
     <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
     <div class="row"><span class="eyebrow">OTHER PILOTS</span><label class="toggle"><input type="checkbox" id="optWatch"> Watch other pilots: a WATCH button (or V) in cross-country flights follows another pilot, or a free camera</label></div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: left thumb and right thumb on each half of the screen</label></div>
@@ -404,6 +405,7 @@ if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShade
 window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, fullDay: true, trainingHills: true, launchStance: true, career: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
+<script src="src/sim/day-weather.js"></script>
 <script src="src/sim/day.js"></script>
 <script src="src/sim/day-wind.js"></script>
 <script src="src/sim/coring.js"></script>

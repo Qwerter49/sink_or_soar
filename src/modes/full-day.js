@@ -8,6 +8,7 @@
    The rules:
      - LAUNCH starts the day at dawn, or goes on with the one under way.
      - Every day has a wind of its own, drawn from a bell curve (WIND): mostly weak to high, seldom calm or very strong.
+     - ...and a plan for how that wind turns during the day, and whether the clouds over-develop (src/sim/day-weather.js).
      - You fly as often as you like. After a flight you are back on top an hour later (BACK_UP_H), or four hours later when it broke a tube
        (REPAIR_H, crash tier 1 in src/render/crash-fx.js). Anything worse, an injury, or
        hitting a tree ends the day.
@@ -18,8 +19,10 @@
 
    Saved on this device, in the game's store:
      dayKind   'full' (Daily flying), 'comp' (Daily comp), 'wing' (Wingman Weekend) or 'mid' (an ordinary free flight): what is picked in the menu
+     dayWeather   the kind of weather picked on the DEV screen for new days (SW.dayWeather.PICKS)
      dayFog    'chance', 'thick', 'light' or 'none': the morning fog picked in the menu for Daily flying (FOG)
-     fullDay, dayComp, dayWing   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind }, flights }: the clock
+     fullDay, dayComp, dayWing   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind },
+               weather (the day's plan, src/sim/day-weather.js), flights }: the clock
                (13.5 = 1:30 PM), whether the day is over and what ended it, the wind at launch from 2 to 4 PM (the speed, the wind level it is flown
                on and its direction in deg), the fog pick with the morning it gave (rollMorning).
                flights: [{ at, air, pts, how, top, tube }]: launched at, seconds in the air, points, how it ended, highest point (m above sea level), whether it
@@ -106,13 +109,14 @@
   };
   // (a school morning begins as the fog leaves, with a wind and a morning that are set, not drawn)
   const fresh = () => {
-    if (!morning()) return { hour: day.DAWN, over: false, wind: null, morning: null, flights: [] };
+    if (!morning()) return { hour: day.DAWN, over: false, wind: null, morning: null, weather: null, flights: [] };
     const { from, wind, fog } = morning();
     return {
       hour: from,
       over: false,
       wind: { ...wind },
       morning: { pick: 'career', kind: 'calm', foggy: fog, fromBehind: 0 },
+      weather: SW.dayWeather.steady(),
       flights: []
     };
   };
@@ -157,18 +161,14 @@
   function startOthers(r) {
     if (weekend()) SW.wingman.enter(taskOf(r));
     const unflown = r.away && !r.others;
-    const { mph, level, cross } = windOf(r);
-    setWind(level);
-    wind.dayCross = wind.dayOff = cross;
-    day.blow = level ? mph / speedOf(level) : 1;
-    keepMorning();
+    setAir(r);
     day.start(r.hour);
     SW.dayRivals.begin(r.others, r.over ? 0 : r.hour);
     if (unflown) withoutYou();
   }
   // The weekend's others launch on a day that you don't fly
   function withoutYou() {
-    SW.dayRivals.launch(SW.dayRivals.NOBODY);
+    SW.dayRivals.launch(SW.dayWind.launchHour(SW.dayRivals.NOBODY));
     keepOthers(); // (so that they are on their way too when you leave now and come back)
   }
   // A day that is over makes way for a new one: the next day of the contest, or day 1 of a new one after its last.
@@ -207,10 +207,22 @@
       const mph = drawWind(),
         level = nearest(mph);
       r.wind = { mph: level ? mph : 0, level, cross: wind.rollDay(level) };
+      r.weather = SW.dayWeather.draw(weatherPick());
       save();
     }
     if (r.wind.mph === undefined) r.wind.mph = speedOf(r.wind.level); // (a day saved by an older build, with a wind picked in the menu)
     return r.wind;
+  }
+
+  const weatherPick = () => (SW.dayWeather.PICKS.includes(store.get('dayWeather')) ? store.get('dayWeather') : 'chance');
+  // Puts the day's air on the hill: its wind, its morning and its weather. The clock starts after it.
+  function setAir(r) {
+    const { mph, level, cross } = windOf(r);
+    setWind(level);
+    wind.dayCross = wind.dayOff = cross;
+    day.blow = level ? mph / speedOf(level) : 1;
+    day.weather = r.weather || null; // (none: a day saved by an older build stays steady)
+    keepMorning();
   }
 
   // One morning for the whole day, until another fog is picked. A contest's comes by chance.
@@ -287,8 +299,8 @@
     r.why = why || '';
     if (contest()) r.closing = true; // (the others fly on: finishDay)
     if (weekend()) {
-      // a day you never flew: they had to go without you
-      if (!r.flights.length && SW.dayRivals.on()) withoutYou();
+      // a day you never flew, or only in a wind they stayed on top for: they had to go without you
+      if (SW.dayRivals.on() && !SW.dayRivals.flown()) withoutYou();
       return;
     }
     if (kind() === 'career') return SW.career.morningOver(); // (its days are not among your best ones)
@@ -325,7 +337,8 @@
     delete r.others;
     /* A totaled glider ends the weekend for you, and the others fly the days that are left: a day at a time, each closing like any other. Your last
        day's flights stay for the results; `away` holds the wind you had, as each of the others' days draws its own. */
-    if (r.out && !compOver(r)) Object.assign(r, { closing: true, away: r.away || { mph: windOf(r).mph }, wind: null, morning: null });
+    if (r.out && !compOver(r))
+      Object.assign(r, { closing: true, away: r.away || { mph: windOf(r).mph }, wind: null, morning: null, weather: null });
     save();
     if (school()) SW.career.dayOver();
   }
@@ -384,17 +397,28 @@
     rollMorning,
     fogPick: () => (store.get('dayFog') in FOG ? store.get('dayFog') : 'chance'),
     pickFog: pick => store.set('dayFog', pick),
+    weatherPick,
+    // DEV: the weather of new days, and of the day under way at once
+    pickWeather(pick) {
+      store.set('dayWeather', pick);
+      const r = record();
+      if (!r.wind || r.over || morning()) return;
+      r.weather = SW.dayWeather.draw(pick);
+      if (day.on) {
+        day.weather = r.weather;
+        day.start(day.hour);
+      }
+      save();
+    },
+    // The plan of the day under way (src/sim/day-weather.js), or null
+    weather: () => record().weather || null,
     // The wind level the day is flown on. resetRun (app/run-state.js) asks it.
     windLevel: () => windOf(record()).level,
     nextDay,
     // Start the day, or go on with the one under way. Call it after resetRun(), which stops the clock and rolls the wind.
     begin() {
       nextDay();
-      const { mph, level, cross } = windOf(record());
-      setWind(level);
-      wind.dayCross = wind.dayOff = cross;
-      day.blow = level ? mph / speedOf(level) : 1;
-      keepMorning();
+      setAir(record());
       day.start(record().hour);
       if (weekend() && !record().flights.length && !record().done.length) record().glider = GL.key;
       if (others()) startOthers(record()); // (they have flown on while you were on your way back up)
@@ -419,7 +443,7 @@
       launched = day.hour;
       SW.fullDay.keepHour();
       if (crew()) SW.dayRivals.follow();
-      if (weekend() && SW.dayRivals.on()) SW.dayRivals.launch(day.hour); // (kept first: a flight you leave never happened for them either)
+      if (weekend() && SW.dayRivals.on() && SW.dayWind.launchable()) SW.dayRivals.launch(day.hour); // (kept first: a flight you leave never happened for them either)
     },
     /* A flight is over. f: { pts, air (s), how (a few words on how it ended), top (m above sea level), tier (of the crash, 0 none), hurt, tree (hit one), track, won (the weekend: SW.wingman.yours) }.
        The clock moves on when you stand on top again (begin), so that the results, the analysis and the highlight reel keep the light you landed in. */
@@ -498,7 +522,11 @@
     },
     // DEV: a day without any wind
     calmDay() {
-      Object.assign(record(), { wind: { mph: 0, level: 0, cross: 0 }, morning: { ...record().morning, fromBehind: 0 } });
+      Object.assign(record(), {
+        wind: { mph: 0, level: 0, cross: 0 },
+        weather: SW.dayWeather.steady(),
+        morning: { ...record().morning, fromBehind: 0 }
+      });
       save();
     },
     /* The others fly on behind the results screen: to the hour you are back on top, or to the end of a day that is over (then its results are written

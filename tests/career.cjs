@@ -10,7 +10,8 @@ function check(what, ok, got) {
   if (!ok) failed++;
   console.log(`${ok ? 'ok   ' : 'FAIL '}${what}${ok || got === undefined ? '' : ` (got ${JSON.stringify(got)})`}`);
 }
-const open = saved => require('./page.cjs').open({ saved: { flights: 3, world: 'lookout', mode: 'free', glider: 'sport', ...saved } });
+const open = saved =>
+  require('./page.cjs').open({ saved: { flights: 3, world: 'lookout', mode: 'free', glider: 'sport', dayWeather: 'steady', ...saved } });
 
 // Set up the next flight as the button does, and put it on the ground as landKind says
 const act = P => ({

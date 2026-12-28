@@ -1,8 +1,9 @@
 /* The light of a Full day, looked at: the same views at every hour you ask for, so that the sun, the sky and the colours can be compared side by side
    (src/render/day-light.js). Prints where the sun stands at each hour.
-   Run: xvfb-run -a node day-light.cjs <game folder> <picture folder> [level: phone, low, high, ultra or max] [hours] [views]
+   Run: xvfb-run -a node day-light.cjs <game folder> <picture folder> [level: phone, low, high, ultra or max] [hours] [views] [weather]
      hours   with commas, 13.5 = 1:30 PM; without them: 7.05,8,9.5,11.5,14,17,18.75,19.8
      views   with commas, from VIEWS below; without them: ahead,sun
+     weather the kind of day (src/sim/day-weather.js): steady (without it), usual, back or develops
    Uses: playtest.cjs. */
 'use strict';
 const { start } = require('./playtest.cjs');
@@ -18,7 +19,8 @@ const VIEWS = {
 };
 
 async function main() {
-  const [root, out, level = 'phone', hours = '7.05,8,9.5,11.5,14,17,18.75,19.8', views = 'ahead,sun'] = process.argv.slice(2),
+  const [root, out, level = 'phone', hours = '7.05,8,9.5,11.5,14,17,18.75,19.8', views = 'ahead,sun', weather = 'steady'] =
+      process.argv.slice(2),
     phone = level === 'phone';
   const P = start({
     root,
@@ -27,12 +29,13 @@ async function main() {
     height: phone ? 412 : 450,
     gfx: phone ? 'phone' : 'full',
     level: phone ? null : level,
-    saved: { glider: 'falcon', windLevel: 2, dayKind: 'full', world: 'lookout', mode: 'free' }
+    saved: { glider: 'falcon', windLevel: 2, dayKind: 'full', dayWeather: weather, world: 'lookout', mode: 'free' }
   });
   if (P.errors.length) console.log('Scripts that failed to load:\n' + P.errors.join('\n'));
   P.tick(0.5);
   P.run('beginCountdown()');
   P.tick(1);
+  if (weather === 'develops') P.run('Object.assign(SW.day.weather.over, { from: 13.2, full: 14, clears: null })'); // (the same hours every time)
   for (const hour of hours.split(',').map(Number)) {
     P.run(`SW.day.start(${hour})`);
     P.run('SW.dayLight.frame(); SW.hillShade.settle(SW.day.hour, E.SUN_DIR)'); // (the hills' shadows: ready at once, not after a second or two)

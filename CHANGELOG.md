@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 568: full days that you can't count on (SOS-201). On DEV only.
+  - The wind no longer comes up the hill all day. From mid-morning on it turns for half an hour to an hour at a time: across the launch, which is hard and at times impossible, or from behind, when you can only wait. Late afternoon has the most of it, the evening little.
+  - About one day in seven it blows over the back from late morning to the evening. Nobody launches then: fly early, or wait for the evening.
+  - One day in five over-develops, mostly around the peak hours: the clouds grow until they shut out the sun, and then nothing lifts any more, neither thermals nor ridge nor glass-off. On some of these days the sky opens again in the evening.
+  - The set-up area says what the air is doing now, and the day's results say what spoiled it. The other pilots wait for a launch window too.
+  - School days in career mode stay calm and steady.
+  - DEV > WEATHER picks the kind of day, also for the day under way.
 - DEV Build 567: in still air the other pilots no longer land on the slope half a minute after launch. They glide out to the landing field.
 - DEV Build 566: work, promotion, varios and competitions in career mode (SOS-217). On DEV only.
   - Odd jobs pay $10 an hour instead of $15. After 50 flights and 10 hours in the air you are promoted to hill instructor, and work pays $15.

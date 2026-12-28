@@ -98,6 +98,9 @@ function windAt(y, out, steady, ahead = 0) {
       // a cross day to the side the launch wind usually leans away from swings past straight-in first (else it would just straighten launch)
       const b = lerp(prof.from0, prof.from1, f(ya === null ? prof.alt0 : ya));
       wind.dayOff = wind.dayCross * b < 0 ? wind.dayCross - b : wind.dayCross;
+      // a Full day: the wind swings round to a cross or a tail wind at launch for a while (src/sim/day-weather.js)
+      const { veer, aim } = SW.day.now;
+      if (veer) wind.dayOff += veer * (aim - b - wind.dayOff);
     } else {
       sp = windEase(L.mph * MPH);
       wind.dayOff = wind.dayCross;

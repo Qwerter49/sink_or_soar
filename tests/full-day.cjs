@@ -48,7 +48,7 @@ const act = P => ({
 const PARTS = {
   /* ---------- Midday: as it always was ---------- */
   async midday() {
-    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1 } }),
       A = act(P);
     await A.lastPage();
     check(
@@ -80,7 +80,9 @@ const PARTS = {
 
   /* ---------- One day from dawn to END THE DAY ---------- */
   async day() {
-    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, glider: 'falcon', launchKind: 'tow' } }),
+    const P = open({
+        saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1, glider: 'falcon', launchKind: 'tow' }
+      }),
       A = act(P);
     A.calmMornings();
     await A.lastPage('Daily flying');
@@ -232,7 +234,7 @@ const PARTS = {
 
   /* ---------- The sun and its light (src/render/day-light.js) ---------- */
   async light() {
-    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1 } }),
       A = act(P);
     // Everything that this step of the plan changes, in one string: the lamps, the sky's paint, the haze, the clouds' light, the painted sun
     const all = () =>
@@ -333,7 +335,7 @@ const PARTS = {
 
   /* ---------- The hills' shadows (src/world/hill-shadows.js, src/render/hill-shade.js) ---------- */
   async shadows() {
-    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1 } }),
       A = act(P);
     await A.lastPage();
     await P.click('#btnFly');
@@ -432,7 +434,17 @@ const PARTS = {
   /* ---------- A day kept from the last visit, and the dusk ---------- */
   async sunset() {
     const kept = { hour: 19.2, over: false, wind: { level: 1, cross: 9 }, morning: { pick: 'chance', kind: 'downhill', foggy: 0.6, fromBehind: 1.5 }, flights: [{ at: 14, air: 1800, pts: 900, how: 'LANDED' }] }, // prettier-ignore
-      P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, dayKind: 'full', fullDay: JSON.stringify(kept) } }),
+      P = open({
+        saved: {
+          flights: 3,
+          world: 'lookout',
+          mode: 'free',
+          dayWeather: 'steady',
+          windLevel: 1,
+          dayKind: 'full',
+          fullDay: JSON.stringify(kept)
+        }
+      }),
       A = act(P);
     await A.lastPage('Daily flying');
     check(
