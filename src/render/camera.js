@@ -166,6 +166,7 @@ function placeChase(dt) {
   }
   return el;
 }
+const _viewQ = new THREE.Quaternion();
 function updateCamera(dt) {
   SW.gf.update(dt); // g-force load for the helmet sink, grey edges, sound and vibration (render/gforce.js)
   if (state === 'menu' || state === 'loading') {
@@ -184,6 +185,11 @@ function updateCamera(dt) {
     _u.set(0, 1, 0).applyQuaternion(glider.quaternion);
     _r.set(1, 0, 0).applyQuaternion(glider.quaternion);
   } // 5x / 10x: the camera goes with the wing as it is drawn (smoothed: main-loop.js)
+  else if (SW.launchStance.view(_viewQ.copy(S.q))) {
+    _f.set(0, 0, -1).applyQuaternion(_viewQ);
+    _u.set(0, 1, 0).applyQuaternion(_viewQ);
+    _r.set(1, 0, 0).applyQuaternion(_viewQ);
+  } // balancing on the launch: the wing moves, the view stays level (src/sim/launch-stance.js)
   // Phones have no logarithmic depth, so their near plane lies farther out. In the helmet cam your own arms are close to it (render/own-body.js).
   const own = SW.ownBody.NEAR,
     near = camMode === 'helmet' ? (SW.FEAT.logDepth ? own.computer : own.phone) : SW.FEAT.logDepth ? 0.3 : 1;

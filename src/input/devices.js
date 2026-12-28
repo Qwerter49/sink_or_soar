@@ -81,14 +81,20 @@ function startLook(e, capture) {
 $('c').addEventListener('pointerdown', e => {
   const isMouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
   // Standing on launch: slide a finger (or drag the mouse) to look around without launching; only a quick tap starts the run.
-  if (state === 'ready' || state === 'setup' || state === 'watch') {
+  // With SW.FEAT.launchStance a finger that steers is on the bar already while you stand there (below), and a tap of a second one starts the run.
+  const newest = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp },
+    balancing = state === 'ready' && SW.launchStance.on() && !isMouse && steering.by() === 'touch';
+  if (balancing) tapStart = newest;
+  else if (state === 'ready' || state === 'setup' || state === 'watch') {
     // (watching another pilot, src/modes/spectate.js, or at the set-up area, src/ui/setup-area.js: one finger looks around too)
-    if (!tapStart) tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+    if (!tapStart) tapStart = newest;
     startLook(e, true);
     return;
   }
   // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
-  if (touch.id === null) tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+  // The finger that holds the bar through the launch stays down (src/sim/launch-stance.js): then a second one's tap goes prone.
+  const heldOff = SW.launchStance.on() && state === 'flying' && S.upright && S.airT <= 8;
+  if (touch.id === null || heldOff) tapStart = newest;
   const flyByTouch = steering.by() === 'touch';
   if (bar2On() && !isMouse && flyByTouch) {
     // two thumbs, one per half of the screen: each is one hand on the bar
@@ -821,7 +827,10 @@ function readInput(dt) {
   if (b2) kr = kp = 0; // (A / D and the arrows' left / right are free in two-hand mode)
   holdKey('r', kr, dt);
   holdKey('p', kp, dt);
-  const onRun = state === 'ready' || state === 'launch';
+  const onRun = state === 'ready' || state === 'launch',
+    LS = SW.launchStance,
+    keyIn = kp > 0 && LS.keysHold(); // a pull-in key on the launch holds the nose level, and builds up from there once you fly
+  if (keyIn && !onRun) keyHold.p = Math.min(keyHold.p, 0.6);
   // Tilt or touch, never both (input/steering.js). Keys and controllers add to either.
   const byTilt = steering.by() === 'tilt',
     byDrag = !byTilt && touch.active;
@@ -829,7 +838,10 @@ function readInput(dt) {
      after it takes a new one, so a phone picked up at another angle doesn't hold the bar pushed out or pulled in. The same line serves a
      switch to tilt and a first reading that comes late. Until there is a level, tilt leaves the bar at the centre. */
   if (state === 'paused') tilt.levelled = false;
-  else if (byTilt && !tilt.levelled) calibrate();
+  else if (byTilt && !tilt.levelled) {
+    calibrate();
+    LS.levelAgain(); // (standing on the launch: only once the phone is held still)
+  }
   if (simpleCtl()) {
     // SIMPLISTIC controls (menu CONTROLS): the original game's input, linear and lightly smoothed, no expo, bar springs or flicks
     const amtS = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds up to full over about 1.5 s
@@ -840,7 +852,7 @@ function readInput(dt) {
     }
     if (kr || kp) {
       r = clamp(r + kr * amtS(keyHold.r), -1, 1);
-      p = clamp(p + kp * amtS(keyHold.p), -1, 1);
+      p = clamp(p + kp * (keyIn ? LS.keyPull(onRun ? keyHold.p : 1) : amtS(keyHold.p)), -1, 1);
     } else if (byTilt && tilt.levelled) {
       r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
       p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
@@ -865,7 +877,7 @@ function readInput(dt) {
   // Roll keys go through the expo too: a tap is ~0.29 bank input, a long hold still reaches full.
   const amtOf = onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => rcExpo(lerp(0.5, 1, U.smooth(0, 1.6, t)), RC.expoR);
   // Pitch: a tap on a pitch key is a small, gentle bar movement (15%) and holding it builds smoothly to full.
-  const amtP = onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => lerp(0.15, 1, U.smooth(0, 1.6, t));
+  const amtP = keyIn ? t => LS.keyPull(onRun ? t : 1) : onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => lerp(0.15, 1, U.smooth(0, 1.6, t));
   // Push-out (p < 0) is easier to reach than pull-in on a phone (wingovers need it): full push at a shorter drag / smaller tilt (kPush), and
   // a gentler curve. The boost builds in with the drag, so a tiny push is as fine as a tiny pull.
   const pushK = (v, kPush) => (v < 0 ? Math.max(-1, v * (1 + (kPush - 1) * U.smooth(0, 1 / kPush, -v))) : v),
@@ -893,7 +905,10 @@ function readInput(dt) {
     holdKey('l', uL, dt);
     holdKey('rr', uR, dt);
     if (uL || uR) {
-      const m = handMix(uL * amtP(keyHold.l), uR * amtP(keyHold.rr));
+      const bothIn = uL < 0 && uR < 0 && LS.keysHold(); // (as one pull-in key)
+      if (bothIn && !onRun) for (const h of ['l', 'rr']) keyHold[h] = Math.min(keyHold[h], 0.6);
+      const amt = bothIn ? t => LS.keyPull(onRun ? t : 1) : amtP,
+        m = handMix(uL * amt(keyHold.l), uR * amt(keyHold.rr));
       r = clamp(r + rcExpo(m.r, RC.expoR), -1, 1);
       p = clamp(p + m.p, -1, 1);
       b2key = true;

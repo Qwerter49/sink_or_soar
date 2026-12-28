@@ -30,7 +30,7 @@ function centreBar() {
 // The feet leave the ground: hand over from the launch to the flight.
 function takeOff() {
   state = 'flying';
-  centreBar();
+  if (!SW.launchStance.on()) centreBar(); // (else the bar stays as it is held)
   S.airT = 0;
   S.vario = 0;
   S.upright = true;
@@ -98,22 +98,26 @@ const runPitch = wk => -14 - 5 * wk; // the running angle for a launch wind of w
 const standPitch = wk => (wk >= STAND.fullWK ? runPitch(wk) : lerp(STAND.calm, runPitch(STAND.fullWK), wk / STAND.fullWK));
 // The pitch runD metres into a run of runLen metres (no ramp: runLen 0): standing at the start, running by STAND.lipM before the end.
 // The other pilots use it too (src/modes/rivals.js pose).
-function rampPitch(runD, runLen, wk) {
+// wkStand: the wind that the standing angle goes by, if it is another one (src/sim/launch-stance.js: the day's wind, without the gusts).
+function rampPitch(runD, runLen, wk, wkStand = wk) {
   const end = runLen ? Math.max(1, runLen - STAND.lipM) : STAND.runM;
-  return lerp(standPitch(wk), runPitch(wk), U.smooth(0, end, runD));
+  return lerp(standPitch(wkStand), runPitch(wk), U.smooth(0, end, runD));
 }
+const standWK = () => (SW.launchStance.on() ? SW.launchStance.steadyWK() : launchWK());
 const runAtt = () => runPitch(launchWK()) + 0.7 * S.lA;
-const standAtt = () => standPitch(launchWK()) + 0.7 * S.lA;
+const standAtt = () => standPitch(standWK()) + 0.7 * S.lA;
 // Standing at the start ('ready'): the wing follows the standing angle as the launch wind changes (eased over about half a second).
 function holdStance(dt) {
+  const LS = SW.launchStance;
+  if (LS.on()) LS.hold(dt);
   const f = _stF.set(0, 0, -1).applyQuaternion(S.q),
     now = Math.asin(clamp(f.y, -1, 1)) / DEG,
     to = now + (standAtt() - now) * Math.min(1, dt * 4);
-  setAttitude(to * DEG, headYaw(), 0);
+  setAttitude(to * DEG, headYaw(), LS.on() ? -S.lB * DEG : 0);
 }
 const _stF = new THREE.Vector3();
 // The player's pitch so far along the run (runD metres), with their nose input.
-const rampAtt = runD => rampPitch(runD, E.world.start.runLen, launchWK()) + 0.7 * S.lA;
+const rampAtt = runD => rampPitch(runD, E.world.start.runLen, launchWK(), standWK()) + 0.7 * S.lA;
 function runLaunch(dt) {
   if (staysUpright()) {
     SW.hillFlight.run(dt); // (the training hills' own run)
@@ -144,6 +148,7 @@ function runLaunch(dt) {
     const pa = clamp(Math.atan2(Math.max(0, -(S.runVy || 0)), S.v), dv, 24 * DEG); // the path it was on, running down the ramp
     setAttitude((S.runAtt != null ? S.runAtt : runAtt()) * DEG, headYaw(), -0.6 * S.lB * DEG);
     S.v = Math.max(Math.hypot(S.v, S.runVy || 0), V_STALL * 1.25) - tail;
+    S.v -= SW.launchStance.slowed(); // (a nose held too high on the run)
     S.prevV = S.v;
     S.vdir.copy(S.heading).multiplyScalar(Math.cos(pa)).setY(-Math.sin(pa)).normalize();
     S.ldK = (GL.ldK || 1) * lerp(1, 0.45, wk);
@@ -643,17 +648,20 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim) {
 }
 /* 8. Launch: the dive off the ramp or cliff, and the zoom after a strong-wind launch. Returns the pitch rate, changed or not. */
 function launchPitch(dt, pr, p, gam) {
+  if (SW.launchStance.on()) SW.launchStance.running(dt);
   if (S.ldT > 0) {
-    S.ldT -= dt * (p > 0.2 ? 0.4 : 1);
+    const D = SW.launchStance.on() ? SW.launchStance.dive(p) : null, // (the pressure from the run, still held or let go too soon)
+      held = D ? p * D.deeper : p;
+    S.ldT -= dt * (held > 0.2 ? 0.4 : 1);
     if ((p < -0.25 && S.airT > 1.2) || S.stalled) S.ldT = 0;
     else {
       // Launch dive (runLaunch): the angle eases in over the first second, holds, then eases back to level over the last ~1.4 s, so the
       // run-out into flight is one smooth curve. Holding the bar in keeps it deep and makes it last.
       // The nose eases into the dive over 0.7 s in calm air, 1.1 s in a strong wind; how deep it goes is launchDiveDeg (shallow in calm air).
       const el = S.ldT0 - S.ldT,
-        out = U.smooth(0, 1.4, S.ldT) + (p > 0.2 ? 0.6 * (1 - U.smooth(0, 1.4, S.ldT)) : 0),
-        dg = lerp(S.ldG0 || 0, S.ldG, U.smooth(0, lerp(0.7, 1.1, Math.min(1, S.lwK || 0)), el)) * Math.min(1, out);
-      pr = clamp((-(dg + LD_P * DEG * (S.ldK || 0.5) * Math.max(0, p)) - gam) * 1.4, -0.35, 0.35) * Math.max(_u.y, 0);
+        out = U.smooth(0, 1.4, S.ldT) + (held > 0.2 ? 0.6 * (1 - U.smooth(0, 1.4, S.ldT)) : 0),
+        dg = lerp(S.ldG0 || 0, S.ldG, U.smooth(0, lerp(0.7, 1.1, Math.min(1, S.lwK || 0)), el)) * Math.min(1, out) * (D ? D.share : 1);
+      pr = clamp((-(dg + LD_P * DEG * (S.ldK || 0.5) * Math.max(0, held)) - gam) * 1.4, -0.35, 0.35) * Math.max(_u.y, 0);
     }
   }
   if (S.lwK > 0.05 && S.airT < 7 && input.pitch < -0.1 && !S.stalled && !(S.ldT > 0)) {
@@ -734,6 +742,7 @@ function updateVertical(dt, mush, slip, fl, woOn) {
   S.vel.y += S.lift + turb.w;
   if (S.upright) S.vel.y -= uprightSink(S.v); // still upright after take-off (src/sim/launch.js)
   if (fl > 0) S.vel.y += FLARE_LIFT * fl * Math.max(0, S.v - V_STALL * 0.7); // ...and turns what speed is left into a brief balloon
+  S.vel.y -= SW.launchStance.mush(); // (the bar let go too soon on the launch)
   if (S.stalled) S.vel.y -= GL.stallSink;
   else S.vel.y -= 1.1 * mush + 1.6 * slip + (S.lightSt > 0 ? 0.5 : 0); // (a slipping turn sinks)
   if (slip > 0 && !S.stalled && !woOn) {

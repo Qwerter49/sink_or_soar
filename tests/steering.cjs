@@ -76,6 +76,7 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     state: 'flying',
     S: { airT: 60, agl: 500, upright: false },
     GL: { arcade: false },
+    SW: { launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} } }, // balancing on the launch: off unless a check switches it on
     vgS: { v: 0, target: 0 },
     VG_KEYS: {},
     invertPitch: false,
@@ -311,6 +312,36 @@ async function testGame(name, folder) {
     g.fingerDown(9, 300, 300);
     g.fingerUp(9, 303, 300);
     check(`${how.toUpperCase()}: a tap still launches, goes prone and flares`, g.page.taps === before + 1, g.page.taps);
+  }
+  // Simulator only: balancing the glider on the launch (src/sim/launch-stance.js). A finger is on the bar before the run already.
+  for (const balancing of [false, true]) {
+    const b = startPage('.'),
+      say = balancing ? 'TOUCH, balancing' : 'TOUCH, not balancing';
+    b.choose('touch');
+    b.page.balancing = balancing;
+    b.run("state = 'ready'");
+    b.fingerDown(1, 400, 200);
+    b.fingerTo(1, 400, 280);
+    b.fly();
+    check(`${say}: on the launch a finger ${balancing ? 'pulls the bar in' : 'looks around'}`, balancing ? b.pitch() > 0.3 : near0(b.pitch()), b.pitch()); // prettier-ignore
+    if (!balancing) continue;
+    b.fingerDown(2, 200, 300);
+    check('...a second one looks around', b.run('camLook.id') === 2, b.run('camLook.id'));
+    b.fingerUp(2, 201, 300);
+    check('...and its tap starts the run', b.page.taps === 1, b.page.taps);
+    b.run("state = 'launch'");
+    b.fly();
+    check('...with the bar still held', b.pitch() > 0.3, b.pitch());
+    b.run("state = 'flying'; S.airT = 2; S.upright = true");
+    b.fingerDown(3, 200, 300);
+    b.fingerUp(3, 201, 300);
+    check('...a tap of the second finger goes prone, with the first still on the bar', b.page.taps === 2, b.page.taps);
+    b.run('S.airT = 60; S.upright = false');
+    b.fingerDown(4, 200, 300);
+    b.fingerUp(4, 201, 300);
+    check('...but later in the flight it only looks around, as ever', b.page.taps === 2, b.page.taps);
+    b.fingerUp(1, 400, 280, 3000);
+    check('...and letting go of the bar is no tap', b.page.taps === 2, b.page.taps);
   }
   console.log(failed ? `\n${failed} FAILED` : '\nall passed');
   process.exit(failed ? 1 : 0);

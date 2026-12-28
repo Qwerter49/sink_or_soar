@@ -1326,7 +1326,7 @@
   function rampPose(r) {
     const rp = SW.engine.world.ramp,
       top = rp.zTop + 3;
-    return rampPitch(r.mode === 'run' ? top - r.pos.z : 0, top - rp.zEnd, Math.min(1, launchWK())) * D2R;
+    return rampPitch(r.mode === 'run' ? top - r.pos.z : 0, top - rp.zEnd, Math.min(1, launchWK()), Math.min(1, standWK())) * D2R;
   }
   R.drawYaw = r => (r.disp && r.disp.on ? r.disp.yaw : r.yaw); // (the spectator camera follows what is drawn: r.mesh.position and this)
 

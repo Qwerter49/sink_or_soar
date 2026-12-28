@@ -29,8 +29,7 @@ const LW = { speed: 0, from: 0, head: 0, cross: 0, dHead: 0, x: 0, z: 0, ph: [0,
   _lwNow = {};
 function newLaunchCycle() {
   for (let i = 0; i < 4; i++) LW.ph[i] = Math.random() * 100;
-  S.lA = 0;
-  S.lB = 0;
+  SW.launchStance.reset(); // the nose and the wings, S.lA and S.lB
 }
 // The launch wind `ahead` seconds from now (0: this moment), written into out: { speed (m/s), from (deg from the launch heading, + = right) }.
 function launchWindIn(ahead, out) {
@@ -127,6 +126,16 @@ function launchControl(dt, vRun) {
   const hk = hiWindK();
   const gusting = 40 * hk * U.smooth(7.5, 11, LW.speed),
     side = Math.abs(LW.from) < 90 ? Math.sign(LW.from) * U.smooth(22, 45, Math.abs(LW.from)) * Math.min(1, LW.speed / 5) : 0;
+  const LS = SW.launchStance;
+  if (LS.on()) {
+    // It goes on from how the glider was held standing: the pressure on the bar holds the nose, a lean stays until it is corrected
+    LS.running(dt);
+    const rough = hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting;
+    S.lA += 3 * (Math.max(LS.NOSE.low, LS.lift(q) + rough - LS.bar(input.pitch)) - S.lA) * dt;
+    const pushed = hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + LS.sway();
+    S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
+    return launchHeld(dt);
+  }
   // Pulling in hard only pins the nose low: the bar alone can never nose it in, and pushing out alone does not pop it in calm air. Strong wind
   // wants a firm pull-in to hold the nose down.
   const pb = input.pitch > 0 ? 45 * input.pitch : 11 * input.pitch;
@@ -135,6 +144,10 @@ function launchControl(dt, vRun) {
     (Math.max(NOSE_IN + 3, (12 - 3 * launchWK()) * q + hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting - pb) - S.lA) *
     dt; // a strong gust is more than the bar can hold
   S.lB += 3 * (hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + 22 * input.roll - S.lB) * dt; // and so is a strong cross
+  return launchHeld(dt);
+}
+// Is the glider still in hand? False: the launch is blown.
+function launchHeld(dt) {
   if (SW.day.on) SW.tailLaunch.run(dt); // (a run with the wind from behind has to be a tidy one)
   if (S.lA > NOSE_POP) return blowLaunch('launch-pop');
   if (S.lA < NOSE_IN) return blowLaunch('launch-nose');
@@ -171,9 +184,13 @@ const flightsFlown = () => parseInt(store.get('flights') || '0', 10) || 0;
 const coarseUI = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 function startLaunch() {
   if (state !== 'ready') return;
-  S.lA = 0;
-  S.lB = 0;
-  centreBar(); // (src/sim/flight.js)
+  if (SW.launchStance.on())
+    SW.launchStance.begin(); // (the bar, the nose and the wings stay as they are held)
+  else {
+    S.lA = 0;
+    S.lB = 0;
+    centreBar(); // (src/sim/flight.js)
+  }
   state = 'launch';
   store.set('flights', String(flightsFlown() + 1));
   showFlash('GO!', 'trick');
@@ -223,17 +240,20 @@ function updateLaunchUI() {
   $('countN').textContent = ready ? tap : '';
   const cs = $('countS');
   if (ready) {
-    const [txt, good] = launchWindGrade();
+    const [txt, good] = launchWindGrade(),
+      LS = SW.launchStance,
+      off = LS.on() ? LS.cue() : '';
     cs.innerHTML =
       dayLine() +
       (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
-      (steering.by() === 'tilt'
+      (steering.by() === 'tilt' && (!LS.on() || LS.levelling())
         ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
         : steering.tiltFailed() && coarseUI()
           ? 'NO TILT HERE, DRAG TO STEER · '
           : '') +
       `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
-      `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>`;
+      `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>` +
+      (LS.on() ? `<br><span class="${off ? 'lwBad' : 'lwGood'}">${off || (good ? 'LEVEL \u00b7 GO' : 'LEVEL \u00b7 HOLD IT')}</span>` : '');
   } else if (run) {
     const cue =
       S.lA > 7

@@ -49,7 +49,8 @@ SW.hillFlight = (() => {
     takeOff();
     S.ldT = S.ldT0 = S.diveT = 0;
     S.lwK = 0;
-    S.v = S.prevV = air;
+    S.v = air;
+    S.v = S.prevV = air - SW.launchStance.slowed();
     // the path follows the hill for a moment, a little flatter than it
     const down = clamp(slope * 0.2, 1 * DEG, 20 * DEG);
     S.vdir.copy(S.heading).multiplyScalar(Math.cos(down)).setY(-Math.sin(down)).normalize();

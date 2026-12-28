@@ -164,8 +164,11 @@ function drawPicture(t, dt) {
   }
   // Wind you can feel on the ramp. Visual only, standing and on the run: a crosswind tips the upwind side of the wing up, with a slow rock, and a
   // wind straight up the slope barely moves it. The cameras do not follow the tip, so the ramp and the world hold still. Nothing in the sim changes.
+  // (With SW.FEAT.launchStance the wing really moves, and you hold it: no tip.)
   launchFlutterK =
-    state === 'ready' || state === 'launch' ? U.smooth(0.5, 9, Math.max(0, LW.head) + 0.5 * Math.hypot(S.vel.x, S.vel.z)) : 0;
+    !SW.launchStance.on() && (state === 'ready' || state === 'launch')
+      ? U.smooth(0.5, 9, Math.max(0, LW.head) + 0.5 * Math.hypot(S.vel.x, S.vel.z))
+      : 0;
   if (launchFlutterK > 0.001) {
     launchFlutterT += dt;
     const t = launchFlutterT,

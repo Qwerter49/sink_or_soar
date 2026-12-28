@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 547: balancing the glider before the launch run (docs/LAUNCH-PLAN.md, steps 1 and 2). On DEV only.
+  - Standing on launch you hold the nose and the wings with the bar. Let go, the nose floats up; hold the bar in before you press Space and for about a second of the run.
+  - In calm air the wing sinks slowly to one side and then the other. More wind steadies it, but gusts lift one side, and you lean against them. A crosswind is felt while you stand.
+  - The start of the run and take-off no longer reset the bar. Let go too soon and a calm launch sinks deeper; in strong wind it is mostly lost.
+  - The wing no longer nods with every gust before launching, and the view stays level while the wing moves. The line on the ramp says what is wrong, or LEVEL · GO.
+  - Touch: the first finger is on the bar while you stand, a tap of a second one starts the run and sliding it looks around. A quick tap of one finger still starts the run.
+  - A held pull-in key goes to where the nose is level. Tilt takes its level once you hold the phone still on the launch.
+  - At the training hills the wing sways 40% less.
 - DEV Build 546, after flying 545: the training hills again. On DEV only.
   - The wheels roll only 3 to 5 ft, then the pilot's drag on the grass has stopped the glider.
   - The Alpha gets higher off both hills and goes farther: it sinks 345 ft/min hands off, was 400. It turns quicker, and close to the ground both gliders bank more than before.
