@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 583, waiting on the owner's flight and word:
+
+- Walking around the set-up area, and its clock at two minutes a minute instead of thirty (CHANGELOG.md; `src/ui/setup-walk.js`, `setup.walk` in `src/world/worlds/lookout.js`, `PACE` in `src/sim/day.js`).
+
+To try before it ships, on the phone with tilt and with touch, upright and sideways: walk to your glider, along the fence and toward the edge. Is 3 m/s right, is the joystick where your thumb wants it, and is two minutes a minute slow enough?
+
 Build 582, waiting on the owner's flight and word:
 
 - The other pilots circle on the middle of the thermal and are drawn evenly at 5x to 20x (CHANGELOG.md; `CORE`, `centerOn`, `FAST` and `fastPose` in `src/modes/rivals.js`). About half a pilot more makes goal per day, times are within 4%.

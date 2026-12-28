@@ -1,0 +1,153 @@
+/* Walking around the set-up area (src/ui/setup-area.js): where you stand there and which way you face, the virtual joystick of touch screens,
+   and what stands in your way.
+
+   W A S D, the controller's left stick and the joystick walk, the way you face. The arrow keys left and right and the right stick turn you,
+   up and down look up and down. A drag turns your head, and where you let go is the way you face from then on.
+
+     reset()    back to the place the world gives, facing the valley (each time you arrive at the set-up area)
+     update()   once a frame, before the camera is placed
+     free(x, z, from)  can you step there from `from`? (for tests)
+     at         { x, z, heading }: where you stand (world m) and which way you face (rad clockwise from straight out over the valley)
+   To change it: how fast you walk is SPEED, how close you come to things BODY. Where you can go is `setup.walk` in the world's file
+   (world/worlds/lookout.js): the strip behind the lip, the fence and the other gliders. Buildings and trees stop you by themselves.
+   The looks: "Walking at the set-up area" in styles.css; the joystick and the hint are in index.html (#setup).
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: input/input-state.js, input/devices.js, render/camera.js, render/glider-model.js, app/run-state.js, app/shared.js.
+   Used by: ui/setup-area.js. */
+'use strict';
+const setupWalk = (() => {
+  const SPEED = 3, // m/s at a full push
+    TURN = 1.8, // rad/s with the keys or the right stick
+    TILT = 0.7, // up and down with them: of the look range a second (camLook.pit)
+    BODY = 0.35, // m: your half width
+    STEEP = 0.9, // the steepest step: m up or down for each m
+    DEAD = 0.12; // of the joystick's throw: a resting thumb does not walk
+  const stick = $('walkStick'),
+    knob = stick.firstElementChild,
+    hint = $('walkHint'),
+    at = { x: 0, z: 0, heading: 0 },
+    probe = new V3(),
+    hasTouch = navigator.maxTouchPoints > 0 || !!(window.matchMedia && matchMedia('(any-pointer:coarse)').matches),
+    thumb = { id: null, x: 0, y: 0 }; // the finger on the joystick, and its push: x right, y ahead, each -1..1
+
+  /* ---------- What stands in your way ---------- */
+  // A glider on the ground takes the triangle under its sail: nose and wing tips, in its own frame (x right, z back).
+  const NOSE = -2.4,
+    TIP = [5, 1];
+  function footprint(x, z, yaw, k = { x: 1, z: 1 }) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw);
+    return [
+      [0, NOSE],
+      [-TIP[0], TIP[1]],
+      [TIP[0], TIP[1]]
+    ].map(([px, pz]) => [x + c * px * k.x + s * pz * k.z, z - s * px * k.x + c * pz * k.z]);
+  }
+  // How far (x, z) is from the line between a and b, m
+  function toLine(x, z, a, b) {
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1],
+      t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1);
+    return Math.hypot(x - a[0] - dx * t, z - a[1] - dz * t);
+  }
+  const sideOf = (x, z, a, b) => (b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0]);
+  function inGlider(x, z, [a, b, c]) {
+    const s = [sideOf(x, z, a, b), sideOf(x, z, b, c), sideOf(x, z, c, a)];
+    if (s.every(v => v > 0) || s.every(v => v < 0)) return true;
+    return Math.min(toLine(x, z, a, b), toLine(x, z, b, c), toLine(x, z, c, a)) < BODY;
+  }
+  let gliders = []; // yours and those others have set up there
+  // Can you step from `from` (where you are) to (x, z)?
+  function free(x, z, from = at) {
+    const { walk } = E.world.setup;
+    if (x < walk.x[0] || x > walk.x[1] || z < walk.edge(x) || z > walk.edge(x) + walk.back) return false;
+    const y = E.groundAt(x, z);
+    if (Math.abs(y - E.groundAt(from.x, from.z)) > STEEP * Math.hypot(x - from.x, z - from.z) + 0.02) return false;
+    probe.set(x, y + 1, z);
+    if (E.boxClear(probe) < BODY || E.treeClear(probe) < BODY) return false;
+    if (walk.fences.some(([a, b]) => toLine(x, z, a, b) < BODY)) return false;
+    return !gliders.some(g => inGlider(x, z, g));
+  }
+  // Ahead and aside are pushes of -1..1. Along something in your way you slide.
+  function step(dt, ahead, aside) {
+    const push = Math.hypot(ahead, aside);
+    if (!push) return;
+    const far = (SPEED * dt) / Math.max(1, push),
+      way = at.heading + camLook.yawS,
+      dx = (Math.sin(way) * ahead + Math.cos(way) * aside) * far,
+      dz = (-Math.cos(way) * ahead + Math.sin(way) * aside) * far;
+    if (free(at.x + dx, at.z + dz)) {
+      at.x += dx;
+      at.z += dz;
+    } else if (free(at.x + dx, at.z)) at.x += dx;
+    else if (free(at.x, at.z + dz)) at.z += dz;
+  }
+
+  /* ---------- The joystick ---------- */
+  function setThumb(x, y) {
+    const push = Math.hypot(x, y),
+      k = push > 1 ? 1 / push : 1;
+    thumb.x = x * k;
+    thumb.y = y * k;
+    knob.style.transform = `translate(${thumb.x * 100}%, ${-thumb.y * 100}%)`;
+  }
+  function drop() {
+    thumb.id = null;
+    setThumb(0, 0);
+  }
+  function follow(e) {
+    const r = stick.getBoundingClientRect(),
+      half = r.width / 2 || 1;
+    setThumb((e.clientX - r.left - half) / half, (r.top + half - e.clientY) / half);
+  }
+  stick.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (thumb.id !== null) return;
+    thumb.id = e.pointerId;
+    follow(e);
+  });
+  window.addEventListener('pointermove', e => {
+    if (e.pointerId === thumb.id) follow(e);
+  });
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, e => e.pointerId === thumb.id && drop());
+  stick.addEventListener('contextmenu', e => e.preventDefault()); // (a long press)
+  for (const t of ['blur', 'pagehide']) window.addEventListener(t, drop);
+  document.addEventListener('visibilitychange', drop);
+
+  /* ---------- Each frame ---------- */
+  function reset() {
+    const { you, glider } = E.world.setup;
+    at.x = you.x;
+    at.z = you.z;
+    at.heading = you.look;
+    gliders = [footprint(glider.x, glider.z, glider.yaw, rig.scale), ...E.world.setup.walk.gliders.map(g => footprint(g.x, g.z, g.yaw))];
+    drop();
+  }
+  const down = (a, b) => (keys[a] || keys[b] ? 1 : 0);
+  const pushed = v => (Math.abs(v) < DEAD ? 0 : v);
+  const write = text => {
+    if (hint.textContent !== text) hint.textContent = text;
+  };
+  // range: how far a drag turns your head each way (as LOOK in render/camera.js)
+  function update(dt, range) {
+    stick.hidden = !hasTouch;
+    hint.hidden = hasTouch && !pad.on;
+    write(pad.on ? 'LEFT STICK WALKS' : 'W A S D WALKS \u00b7 ARROWS LOOK');
+    if (state !== 'setup' || SW.careerUi.open()) return void drop(); // (a menu lies over the place)
+    // a drag that has ended is the way you face from here on, so that you can turn all the way round
+    if (camLook.id === null && camLook.yaw) {
+      const turned = softLim(camLook.yaw * range.yaw * 1.25, range.yaw, range.yaw);
+      at.heading += turned;
+      camLook.yawS -= turned;
+      camLook.yaw = 0;
+    }
+    const turn = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) + (pad.on ? pad.rx : 0),
+      tip = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0) - (pad.on ? pad.ry : 0);
+    at.heading += turn * TURN * dt;
+    camLook.pit = clamp(camLook.pit + tip * TILT * dt, -1.2, 1.2);
+    const ahead = down('KeyW') - down('KeyS') - (pad.on ? pad.ly : 0) + pushed(thumb.y),
+      aside = down('KeyD') - down('KeyA') + (pad.on ? pad.lx : 0) + pushed(thumb.x);
+    step(dt, ahead, aside);
+  }
+  return { at, reset, update, free };
+})();

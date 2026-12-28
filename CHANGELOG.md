@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 583: walk around the set-up area.
+  - At the set-up area you can now walk: around your glider, over the field behind the office and along the top of the cliff. Walls, trees, the fence and the gliders stop you, and you cannot go over the edge.
+  - On a phone or tablet, with tilt or touch, push the round joystick to walk and drag anywhere else to look. You can turn all the way round.
+  - On a computer W A S D walks and the arrow keys or a drag look around. On a controller the left stick walks and the right stick turns.
+  - The clock at the set-up area now goes at two minutes a minute. It was half an hour a minute. SPEED UP THE DAY is as fast as before, and waiting on the ramp is unchanged.
+  - A flight sped up with 2x to 20x no longer leaves that speed on when you are back on top.
 - DEV Build 582: other pilots mark the lift.
   - The other pilots now circle on the middle of the thermal. They used to be 45 to 85 m off it on average, more often upwind in High wind, so following one could leave you in the sink beside the lift. The newer pilots still take longer to center, and any of them can still fall out for a moment and come back.
   - At 5x, 10x and 20x they fly even circles, without jumps or flicker, so you can use them to find the lift at those speeds too.

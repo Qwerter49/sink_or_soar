@@ -35,11 +35,11 @@ async function main() {
     ['4-right-the-ramp', 0.5, 0],
     ['5-down', 0, -0.6]
   ]) {
-    P.run(`camLook.yaw = ${yaw}; camLook.pit = ${pit}`);
+    P.run(`camLook.id = -1; camLook.yaw = ${yaw}; camLook.pit = ${pit}`); // (a finger that stays down)
     P.tick(2);
     P.shot(name);
   }
-  P.run('camLook.yaw = camLook.pit = 0');
+  P.run('camLook.id = null; camLook.yaw = camLook.pit = 0');
   P.shot('6-your-glider-from-outside', { at: [-7, 1, 6], look: [0, -0.8, 0] });
   P.shot('7-the-site-from-the-air', {
     world: true,

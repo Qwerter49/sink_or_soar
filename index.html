@@ -61,10 +61,15 @@
       <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
     </div>
   </div>
+  <div id="setupFoot">
+  <!-- Walking there (src/ui/setup-walk.js): the joystick on touch screens, a hint for keys and controllers -->
+  <div id="walkStick" role="application" aria-label="Joystick: walk around" hidden><i></i></div>
+  <small id="walkHint" hidden></small>
   <div id="setupBtns">
     <button class="btn ghost" id="btnDayEnd"><span>END THE DAY</span><small></small></button>
     <button class="btn ghost" id="btnDayRush"><span>SPEED UP THE DAY</span><small></small></button>
     <button class="btn" id="btnToRamp"><span>TO THE RAMP</span><small></small></button>
+  </div>
   </div>
 </div>
 <div id="dayFade" aria-hidden="true"></div>
@@ -518,6 +523,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/loading-screen.js"></script>
 <script src="src/app/still-menu.js"></script>
 <script src="src/app/version.js"></script>
+<script src="src/ui/setup-walk.js"></script>
 <script src="src/ui/setup-area.js"></script>
 <script src="src/app/main-loop.js"></script>
 

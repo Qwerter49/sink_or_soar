@@ -84,7 +84,7 @@
       'DAILY FLYING, THE DAILY COMP AND THE WINGMAN WEEKEND (LOOKOUT)',
       () => [
         'Three flight types that fly the day from dawn at 6:40 AM to dusk at 8:20 PM, as many flights as you like. Each day has a wind of its own.',
-        `You start at the set-up area. A minute of waiting there or on the ramp is half an hour of the day. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
+        `You start at the set-up area. A minute of waiting there is two minutes of the day, and on the ramp half an hour. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
         'In the air the day runs in real time. An hour after a landing you are back on top; a broken tube takes 4 hours. Anything worse, an injury, or hitting a tree ends the day.',
         'At the end you see your total time in the air. DAY ANALYSIS lays all your flights over each other; each has an ANALYSIS of its own too.',
         'The Daily comp is five such days against five other pilots, who fly the same sky by the same rules. The most time in the air and the most height over launch are worth 1,000 points each, every day.',

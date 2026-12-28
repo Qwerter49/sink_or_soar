@@ -569,7 +569,8 @@ function padTick() {
   pad.trig[1] = (g.buttons[PAD_RT] && g.buttons[PAD_RT].value) || 0;
   // look: right stick (twin stick: D-pad instead), the camera code eases it back on its own once camLook.id is free and nothing is held
   const [lx, ly] = pad.twin ? [b(15) - b(14), b(13) - b(12)] : R;
-  if (camLook.id === null && (lx || ly)) {
+  if (state !== 'setup' && camLook.id === null && (lx || ly)) {
+    // (at the set-up area the right stick turns you: ui/setup-walk.js)
     camLook.yaw = clamp(lx * 1.2, -1.2, 1.2);
     camLook.pit = clamp(-ly * 1.2, -1.2, 1.2);
   }

@@ -30,7 +30,8 @@
   // How fast the day goes by, in seconds of the day for each real second.
   const PACE = {
     air: 1, // flying: real time
-    wait: 30, // on top, before a launch: a real minute is half an hour
+    setup: 2, // at the set-up area: a real minute is two minutes
+    wait: 30, // on the ramp, before a launch: a real minute is half an hour
     rush: 1440 // holding SPEED UP THE DAY: an hour in 2.5 seconds
   };
   const LZ_ASL = 207.3; // m above sea level: the landing field. Heights through the day are measured from it

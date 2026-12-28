@@ -22,7 +22,7 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 - **Afternoon:** cloud base climbs from 4,000 ft above the landing field at 1 PM to almost 7,000 ft at 5 PM. Wind and the landing field are at their roughest from 2 to 4 PM, and most of the lift is gone by 5.
 - **Evening:** after 6 the ridge gives up its heat, with smooth, light lift along its whole length while the sun goes down over Sand Mountain.
 
-It plays a little like a competition: flight after flight through one day, until you end it or the sun goes down. A minute of waiting on top takes half an hour of the day, flying runs in real time, and an hour after each landing you are back on top.
+It plays a little like a competition: flight after flight through one day, until you end it or the sun goes down. A minute at the set-up area takes two minutes of the day and a minute of waiting on the ramp half an hour (SPEED UP THE DAY is for longer waits), flying runs in real time, and an hour after each landing you are back on top.
 
 The flight park's own weather page backs nearly all of this. The riskiest part to build is the moving sunlight on the ground, because the game paints the mountains' shadows into the ground once, while it loads.
 
@@ -77,7 +77,7 @@ The wind at launch is for the Medium pick.
 ## What the owner chose
 
 1. **Cloud base heights:** 4,000 and almost 7,000 ft are measured from the landing field. That is 2,660 and about 5,600 ft over launch.
-2. **The clock:** flying runs in real time. Waiting before launch, one real minute is 30 minutes of the day.
+2. **The clock:** flying runs in real time. Waiting on the ramp, one real minute is 30 minutes of the day; at the set-up area it is 2.
 3. **Phones:** they get the full day from the start.
 4. **After you land:** you are back on top one hour later, on the same day. Like a competition, you can end the day early or fly it to the end.
 
@@ -296,7 +296,7 @@ Full day begins at 6:40 AM at the set-up area, not on the ramp: 20 minutes befor
 
 - **Where you stand:** close to the ramp on its left, about 5 ft from the edge, with the valley open in front of you. Your own glider is parked behind you on the left. You can look around to both sides, up and down.
 - **The two display gliders** stood near that spot. They are behind the office now, in every kind of flight.
-- **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from the first minute to the last would take 27 minutes.
+- **The day goes by while you wait:** one real minute is 30 minutes of the day on the ramp and 2 at the set-up area. SPEED UP THE DAY, at the set-up area, is an hour in 2.5 seconds.
 - **SPEED UP THE DAY:** hold it and an hour goes by in 2.5 seconds, the whole day in half a minute. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.
 - **TO THE RAMP:** a short fade, and you stand on the ramp with the glider on, as today. A button takes you back to the set-up area.
 - **On screen:** the time, a bar that shows how far the day has come, and one plain line. That line says the part of the day and what the air does at launch, such as "Morning, calm" or "Afternoon, 8 mph up the hill, gusty", and your flights so far.

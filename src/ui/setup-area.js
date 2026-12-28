@@ -1,5 +1,5 @@
 /* The set-up area: where you stand between the flights of a Full day (src/modes/full-day.js), beside your own glider, looking out over the
-   cliff. The day goes by while you wait, faster while SPEED UP THE DAY is held; TO THE RAMP takes you to launch, SET-UP on the ramp back here,
+   cliff. You can walk around there (ui/setup-walk.js). The day goes by while you wait, faster while SPEED UP THE DAY is held; TO THE RAMP takes you to launch, SET-UP on the ramp back here,
    and END THE DAY closes the day and shows it.
 
    state 'setup' is this place. atSetup (src/app/run-state.js) stays true while the pause menu or the day's results lie over it, and becomes
@@ -16,7 +16,7 @@
    To change it: the place is `setup` in the world's file (world/worlds/lookout.js), how fast the day goes PACE in sim/day.js, the looks
    "The set-up area" in styles.css, the buttons in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
+   Uses: ui/setup-walk.js, sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
      render/glider-model.js, ui/menus.js, ui/hud.js, ui/weather-report.js, THREE (three.js r128, loaded from index.html).
    Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js. */
 'use strict';
@@ -29,8 +29,7 @@ const setupArea = (() => {
     backBtn = $('btnSetup');
   const EYE = 1.7, // m: your eyes over the ground
     DOWN = 4 * DEG, // how far down you look out over the valley
-    LOOKS = { yaw: 140 * DEG, up: 45 * DEG, down: 50 * DEG }, // how far you can turn your head (and yourself) each way
-    TURN = 0.7, // with the keys: of that range a second
+    LOOKS = { yaw: 140 * DEG, up: 45 * DEG, down: 50 * DEG }, // how far one drag turns you each way, and how far up and down you look
     FADE_MS = 260, // must match #dayFade in styles.css
     KEEP_S = 5; // how often the clock is saved while you wait
 
@@ -57,23 +56,20 @@ const setupArea = (() => {
   function stand() {
     camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
     parkGlider();
+    setupWalk.reset();
+    SW.setSimSpeed(1); // (a flight sped up with 2x to 20x leaves no speed behind up here)
     atSetup = true;
     state = 'setup';
   }
-  // The camera: your eyes. Drag, the arrow keys or the right stick look around, and the view stays where you leave it.
+  // The camera: your eyes, where you stand. The view stays where you leave it.
   function look(dt) {
     setPilotSelfVisible(true);
     body.visible = strap.visible = false; // (you are not on the glider)
     showArms(false);
-    const right = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0),
-      up = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
-    if (state === 'setup') {
-      camLook.yaw = clamp(camLook.yaw + right * TURN * dt, -1.2, 1.2);
-      camLook.pit = clamp(camLook.pit + up * TURN * dt, -1.2, 1.2);
-    }
+    setupWalk.update(dt, LOOKS); // walking and turning (ui/setup-walk.js)
     updateLook(dt, LOOKS, 0);
-    const at = E.world.setup.you,
-      yaw = at.look + camLook.yawS, // clockwise from straight out
+    const { at } = setupWalk,
+      yaw = at.heading + camLook.yawS, // clockwise from straight out
       pitch = camLook.pitS - DOWN;
     spot.set(at.x, E.groundAt(at.x, at.z) + EYE, at.z);
     gaze.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
@@ -129,7 +125,7 @@ const setupArea = (() => {
       aloft = up;
       if (up) SW.day.tick(dt * reps, SW.day.PACE.air);
       if (waiting) {
-        SW.day.tick(dt, state === 'setup' && held.size ? SW.day.PACE.rush : SW.day.PACE.wait);
+        SW.day.tick(dt, state !== 'setup' ? SW.day.PACE.wait : held.size ? SW.day.PACE.rush : SW.day.PACE.setup);
         sinceKept += dt;
         if (sinceKept > KEEP_S) {
           sinceKept = 0;

@@ -2832,7 +2832,24 @@
        glider is parked, by its hang point, and the way its nose points (yaw: rad to the left of straight out). */
     setup: {
       you: { x: -17.2, z: rimZ(-17.2) + 0.5, look: -0.05 },
-      glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 }
+      glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
+      /* Where you can walk from there (src/ui/setup-walk.js): x from and to, edge: how near the lip you come, back: how far behind that, fences:
+         the ends of the rail fence, gliders: the two set up behind the office (where `sails` in buildLaunchSite puts them). */
+      walk: {
+        x: [-75, 4],
+        edge: x => rimZ(x) + 0.5,
+        back: 32,
+        fences: [
+          [
+            [-34.5, rimZ(-34.5) + 4.5],
+            [-21, rimZ(-21) + 4.5]
+          ]
+        ],
+        gliders: [
+          { x: -41, z: rimZ(-44) + 18, yaw: 0.1 },
+          { x: -53, z: rimZ(-44) + 17, yaw: -0.08 }
+        ]
+      }
     },
     /* The corners of the box pattern over the landing field, in flying order (career mode: src/modes/career-tasks.js): the windsock, the row of houses on
        Creek Road, where New England Road meets it, and the creek on the mountain's side. x, z: where the corner is flown. mark: the landmark itself, where the marker stands. */

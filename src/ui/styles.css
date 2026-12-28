@@ -1290,6 +1290,54 @@ body.atSetup #gateBar {
   pointer-events: none;
   background-size: 100% 100%;
 }
+/* Walking at the set-up area (src/ui/setup-walk.js): the joystick sits over the buttons, under your left thumb */
+#setupFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#walkStick {
+  align-self: flex-start;
+  position: relative;
+  width: 116px;
+  height: 116px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: var(--glass);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#walkStick[hidden] {
+  display: none;
+}
+/* A phone held sideways in career mode: its panel takes the left side, so the joystick goes to the free right side, over TO THE RAMP */
+@media (max-height: 440px) {
+  #setup:has(#setupCareer:not([hidden])) #walkStick {
+    position: absolute;
+    right: calc(12px + var(--sar));
+    bottom: calc(78px + var(--sab));
+  }
+}
+#walkStick i {
+  position: absolute;
+  inset: 32px; /* (the knob: 48 px, and it travels its own width, to the ring) */
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+#walkHint {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
 #setupBtns {
   display: flex;
   justify-content: space-between;
