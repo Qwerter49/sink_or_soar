@@ -59,6 +59,9 @@ const PARTS = {
       await A.end('wheels');
       await A.fly('#btnAgain');
     }
+    await A.end('loop');
+    check('a placeholder lesson is not passed with a ground loop', A.save().lesson === 8, A.save());
+    await A.fly('#btnAgain');
     await A.end('wheels');
     check('after the ninth it is off to Lookout', A.save().step === 1 && P.text('#btnAgain') === 'TO LOOKOUT', [A.save(), P.text('#btnAgain')]);
     await P.click('#btnMenu');

@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 555: in career mode a ground loop no longer passes a placeholder lesson (SOS-217).
 - DEV Build 554: the first structure of career mode (SOS-217). On DEV only, and much of it a placeholder.
   - A CAREER button on the home page flies the next thing to do. Day 1: nine lessons at the training hills on the Alpha, then a morning at Lookout. Day 2: the seven big hill lessons on the Falcon, then the same morning at Lookout on the Falcon.
   - A morning at Lookout begins at 8:15, as the fog leaves, with a light calm air. An hour passes between flights and there is no launch after 10.

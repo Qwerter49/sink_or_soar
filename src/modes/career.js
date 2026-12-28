@@ -42,7 +42,8 @@
   /* A school morning: from the hour the landing field comes out of the fog to the last launch; a light, calm one with no wind from behind.
      wind: mph in the afternoon (in the morning only a share of it blows) and its wind level. */
   const MORNING = { from: 8.25, to: 10, wind: { mph: 5, level: 1, cross: 0 }, fog: 0.15 }; // (a thin fog: more hides the field until 9)
-  const ON_FEET = ['perfect', 'firm', 'runout'];
+  const ON_FEET = ['perfect', 'firm', 'runout'],
+    DOWN = [...ON_FEET, 'wheels', 'flop']; // where a safe landing will do. A ground loop ('loop') is none
 
   const fresh = () => ({ step: 0, lesson: 0, upright: false, prone: 0, day: 1 });
   function read() {
@@ -117,7 +118,7 @@
     if (!step || s.step !== current.step) return null; // (flown again after it moved you on: it counts for nothing)
     const feet = state === 'landed' && ON_FEET.includes(landKind);
     if (step.lessons) {
-      const passed = current.real ? !!lessonPassed : state === 'landed' && (feet || !current.feet);
+      const passed = current.real ? !!lessonPassed : state === 'landed' && (current.feet ? feet : DOWN.includes(landKind));
       if (!passed)
         return { passed, note: current.feet ? 'Land on your feet to pass.' : 'Land it safely to pass.', button: 'TRY AGAIN' };
       s.lesson = Math.max(s.lesson, current.lesson + 1);
