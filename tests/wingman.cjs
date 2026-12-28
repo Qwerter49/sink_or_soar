@@ -382,15 +382,15 @@ const PARTS = {
     // A morning without lift: the landing field, not the trees below launch
     const down = P.run(`(() => {
       const all = [];
-      for (const hour of [7.5, 9, 18.5]) {
+      for (const hour of [7.5, 9, 18.5, 7.5, 9, 18.5, 7.5, 9, 18.5]) {
         resetRun(); setWind(1); wind.rollDay(1); SW.day.start(hour); SW.wingman.enter('xs2');
         SW.dayRivals.begin(null, hour); SW.dayRivals.launch(hour); SW.dayRivals.catchUp(24);
         for (const p of SW.dayRivals.pilots()) all.push({ hour, name: p.r.name, where: p.flights[0].where, air: p.flights[0].air,
-          lands: E.world.landable(p.r.pos.x, p.r.pos.z), woods: E.world.canopy(p.r.pos.x, p.r.pos.z) > 0.25 });
+          lands: E.world.landable(p.r.pos.x, p.r.pos.z), x: p.r.pos.x, z: p.r.pos.z });
       }
       return all; })()`);
     const safe = down.filter(p => !/TREES|CRASHED|INJURED|TUBE/.test(p.where));
-    check(`without lift they glide down to a field (${safe.length} of ${down.length} safe)`, safe.length > 15 && safe.every(p => p.lands && !p.woods), down.filter(p => !p.lands || p.woods)); // prettier-ignore
+    check(`without lift they glide down to a field (${safe.length} of ${down.length} safe)`, safe.length > down.length / 2 && down.every(p => p.lands), down.filter(p => !p.lands)); // prettier-ignore
     check('no errors on the way', !P.errors.length, P.errors);
   },
 

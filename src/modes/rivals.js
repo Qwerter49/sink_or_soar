@@ -1198,7 +1198,7 @@
     } else if (r.pos.y < g + (r.lt < 45 ? 4 : MIN_CLEAR)) {
       // (the first 45 s off launch: no lift up to 40 m over the slope)
       r.pos.y = g + (r.lt < 45 ? 4 : MIN_CLEAR);
-      r.held = r.net < -0.25 ? (r.held || 0) + dt : 0;
+      r.held = r.lt >= 45 && r.net < -0.25 ? (r.held || 0) + dt : 0; // (not while they are only 4 m up: turning to land there puts them on the slope)
       if ((R.free || (R.spot && R.topUp)) && lzInReach(r, 0.95)) {
         if (r.held > HELD_S && r.launchT <= 0)
           landOut(r); // (the air here does not carry them: only this rule does)

@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
+Build 567, waiting on the owner's flight and word:
+
+- In still air the other pilots glide out to the landing field instead of landing on the slope below launch (`src/modes/rivals.js`).
+
+To try before it ships: a Wingman Weekend morning in light wind, watching the ten launch.
+
 Build 566, waiting on the same as Build 565 below:
 
 - Pay, the promotion to hill instructor, varios from the shop, and competitions at 180 XC recognition (CHANGELOG.md; `WAGE`, `SENIOR`, `PRICE` and `SPORT_AT` in `src/modes/career.js`).

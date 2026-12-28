@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 567: in still air the other pilots no longer land on the slope half a minute after launch. They glide out to the landing field.
 - DEV Build 566: work, promotion, varios and competitions in career mode (SOS-217). On DEV only.
   - Odd jobs pay $10 an hour instead of $15. After 50 flights and 10 hours in the air you are promoted to hill instructor, and work pays $15.
   - A Sport 3 or a Litespeed can be bought from then on too, used or new. One you already have stays yours.
