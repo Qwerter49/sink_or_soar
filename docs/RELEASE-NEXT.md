@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 591, waiting on the owner's flight and word:
+
+- Flying runs at 150% of the old speed (not the ramp or the launch run), with a GAME SPEED row on the DEV screen (CHANGELOG.md; `GAME_SPEED` in `src/app/main-loop.js`).
+
+To try before it ships, on the phone, computer and controller: launch, core a thermal, use 10x and 20x, and flare a few landings, at 150% and at 100% (DEV > GAME SPEED). Does the change of speed after takeoff feel right? Is the flare still fair, also in career mode and at the training hills? Should the day's clock on the ramp and at the set-up area speed up too?
+
 Build 590, waiting on the owner's flight and word (ships with 589):
 
 - The field notebook look on the main menu, pause, results, how to fly and the settings pages (CHANGELOG.md; `src/ui/journal.css`). Look only.

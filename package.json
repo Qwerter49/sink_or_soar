@@ -17,6 +17,7 @@
     "coring": "node tests/coring.cjs",
     "rival-circles": "node tests/rival-circles.cjs",
     "fast-time": "node tests/fast-time.cjs",
+    "game-speed": "node tests/game-speed.cjs",
     "tree-air": "node tests/tree-air.cjs",
     "glory": "node tests/glory.cjs",
     "vario": "node tests/vario.cjs",

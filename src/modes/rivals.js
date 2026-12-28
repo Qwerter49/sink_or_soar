@@ -1313,7 +1313,7 @@
   const FAST = { over: 2, fade: 5, turn: 6, bank: 5 }; // above this sim speed; per second you see: how quickly what is left over fades, the heading and the bank follow
   const isFast = () => simSpeed > FAST.over;
   // The seconds you see in dt of the flight's.
-  const seen = dt => dt / Math.max(1, simSpeed);
+  const seen = dt => dt / Math.max(1, simSpeed * gamePace);
   function fastPose(r, D, rate, dt) {
     if (!D.fast) D.off = D.p.clone().sub(D.sim || r.pos); // from where it was drawn until now
     D.fast = D.on = true;

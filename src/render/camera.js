@@ -218,7 +218,7 @@ function updateCamera(dt, moved = dt) {
     setupArea.look(dt); // standing at the set-up area of a Full day (src/ui/setup-area.js)
     return;
   }
-  updateLook(dt);
+  updateLook(dt / gamePace); // (you look around in real time, at any game speed)
   if (CRASH.camOn()) {
     setPilotSelfVisible(true);
     CRASH.camera(dt);

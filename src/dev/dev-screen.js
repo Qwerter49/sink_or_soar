@@ -1,6 +1,6 @@
 /* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly.
    On the DEV page (a plain build number: app/version.js) dev mode is always on, so every switch on the screen does what it says.
-   Uses: app/shared.js, util/util.js, sim/day.js, modes/full-day.js, sim/wind.js, ui/settings.js, ui/menus.js, render/gfx.js, app/run-state.js,
+   Uses: app/shared.js, util/util.js, app/main-loop.js (SW.gameSpeed), sim/day.js, modes/full-day.js, sim/wind.js, ui/settings.js, ui/menus.js, render/gfx.js, app/run-state.js,
      render/camera.js,
      THREE (three.js r128, loaded from index.html).
    Used by: app/version.js (SW.devPage); else it hooks the title taps and the dev screen's own buttons.
@@ -123,6 +123,28 @@
     };
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
+  }
+  /* GAME SPEED: how fast you fly at 1x, from the original speed in steps of a quarter (SW.gameSpeed, app/main-loop.js). Kept on this device. */
+  {
+    const show = () => {
+      const row = $('devSpeed'),
+        { LIST, DEFAULT, get, set } = SW.gameSpeed;
+      row.innerHTML = '';
+      for (const k of LIST) {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(k === get()));
+        const note = k === DEFAULT ? 'default' : k === 1 ? 'original' : '';
+        b.innerHTML = `<span class="opt-t">${k * 100}%</span><span class="opt-s">${note}</span>`;
+        b.addEventListener('click', () => {
+          set(k);
+          show();
+        });
+        row.append(b);
+      }
+    };
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show);
   }
   /* TIME OF DAY: the slider is the clock of the full summer day (src/sim/day.js, docs/FULL-DAY.md).
        A Full day is under way (you paused it): the day is at that hour at once, and the screen gives way for a moment (class peek) so that you

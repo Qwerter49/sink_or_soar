@@ -34,7 +34,7 @@
       return;
     }
     if (!asked.length) Object.assign(out, { r: input.roll, p: input.pitch });
-    dt *= simRepeats();
+    dt *= simRepeats() * gamePace;
     t += dt;
     asked.push({ t, r: input.roll, p: input.pitch });
     while (asked.length > 1 && asked[1].t <= t - LAG.wait * k) asked.shift();

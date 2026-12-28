@@ -53,6 +53,36 @@ for (const [b, k] of speedBtns) {
     if (e.detail === 0) flip();
   });
 }
+/* Game speed: how many seconds of the game pass in a real second of flying at 1x. The sim speed buttons multiply it, so 20x at 150% is 30 game
+   seconds a second. It is all one clock (the flight, the weather, the other pilots, the flight times), so a flight flies and scores as at 100%, only
+   sooner. It is the flying speed only: the ramp, the launch run, the ground and every screen keep real time. It comes in over EASE_S after takeoff,
+   so that the glider does not jump ahead as it leaves the hill. Picked on the DEV screen (dev/dev-screen.js). */
+const GAME_SPEEDS = [1, 1.25, 1.5, 1.75, 2],
+  GAME_SPEED = 1.5; // what players get
+let gameSpeed = GAME_SPEEDS.includes(+store.get('gameSpeed')) ? +store.get('gameSpeed') : GAME_SPEED;
+SW.gameSpeed = {
+  LIST: GAME_SPEEDS,
+  DEFAULT: GAME_SPEED,
+  get: () => gameSpeed,
+  set(k) {
+    gameSpeed = k;
+    store.set('gameSpeed', String(k));
+  }
+};
+// The game speed right now, set by frame() (setPace). It stays 1 for the tests that call flyStep() themselves.
+let gamePace = 1,
+  airPace = 1; // how far it has come in since takeoff: kept while the flight is paused
+const IN_AIR = ['flying', 'finished', 'watch', 'replay'];
+const PACE_KEPT = ['paused', 'analysis'];
+const EASE_S = 3; // s of real time
+function setPace(dt) {
+  if (IN_AIR.includes(state)) gamePace = airPace = Math.min(gameSpeed, airPace + (dt * (gameSpeed - 1)) / EASE_S);
+  else {
+    gamePace = 1;
+    if (!PACE_KEPT.includes(state)) airPace = 1;
+  }
+}
+const MAX_STEP = 0.05; // s: the longest step the flight is flown with
 const _visQ = new THREE.Quaternion(0, 0, 0, 2);
 const _flQ = new THREE.Quaternion(), // the launch tip of this frame
   _flFull = new THREE.Quaternion(),
@@ -90,71 +120,77 @@ function frame(t) {
     since = undrawn + dt; // s since the last picture
   last = t;
   if (state === 'loading') return;
+  setPace(dt);
   undrawn = due ? 0 : since;
   flyStep(dt, due ? since : 0);
   if (due) drawPicture(t, since);
 }
 // How many times over the flight runs at the sim speed picked (buttons bottom right): 1x, 2x, 5x, 10x or 20x, each at the normal step.
 const simRepeats = () => (state === 'menu' || state === 'paused' ? 1 : simSpeed);
-// One step of the flight: dt s. seen: the s since the last picture, for the parts of the world that are only looked at, or 0 if none is drawn now.
+// One step of the flight: dt s of real time. seen: the real s since the last picture, for the parts of the world that are only looked at, or 0 if
+// none is drawn now. At a game speed over 1 each step is that much longer, and cut in two where it would pass MAX_STEP.
 function flyStep(dt, seen) {
   SW.tired.own();
   readInput(dt);
   SW.tired.lag(dt); // (src/sim/tired.js)
-  SW.fastTime.look(dt * simRepeats()); // about to crash at 10x or 20x: back to 1x (src/sim/fast-time.js)
-  const reps = simRepeats();
-  SW.cold.step(dt * reps); // (src/sim/cold.js)
-  for (let i = 0; i < reps; i++) {
+  SW.fastTime.look(dt * gamePace * simRepeats()); // about to crash at 10x or 20x: back to 1x (src/sim/fast-time.js)
+  const reps = simRepeats(),
+    cuts = Math.max(1, Math.ceil((dt * gamePace) / MAX_STEP - 1e-9)),
+    h = (dt * gamePace) / cuts; // s of the game in one step
+  SW.cold.step(dt * gamePace * reps); // (src/sim/cold.js)
+  for (let i = 0; i < reps * cuts; i++) {
     if (state === 'paused') E.updatePaused();
     else {
-      wind.t += dt;
-      E.update(dt, i === 0 ? seen * reps : 0);
-      updateLaunchWind(dt);
+      wind.t += h;
+      E.update(h, i === 0 ? seen * gamePace * reps : 0);
+      updateLaunchWind(h);
     } // (the visual-only world work once a frame)
-    updateVG(dt);
+    updateVG(h);
     if (state === 'ready') {
-      holdStance(dt); // the wing held at the standing angle (src/sim/flight.js)
-      if (launchTries || WATCH.dayOn) elapsed += dt;
+      holdStance(h); // the wing held at the standing angle (src/sim/flight.js)
+      if (launchTries || WATCH.dayOn) elapsed += h;
     } // standing at the start: a tap starts the run (launchTap); after a blown launch the day's clock runs on
     else if (state === 'watch')
-      watchStep(dt); // following another pilot (src/modes/spectate.js): your glider waits where it is, the day goes on
+      watchStep(h); // following another pilot (src/modes/spectate.js): your glider waits where it is, the day goes on
     else if (state === 'launch') {
-      elapsed += dt;
-      stepLaunch(dt);
+      elapsed += h;
+      stepLaunch(h);
     } else if (state === 'flying' || state === 'finished') {
       if (state === 'flying') {
-        elapsed += dt;
-        flogStep(dt);
+        elapsed += h;
+        flogStep(h);
       } // the flight log for the post-flight analysis (src/ui/analysis.js)
       if (S.rolling) {
-        SW.hillFlight.step(dt); // on the wheels, at the training hills
+        SW.hillFlight.step(h); // on the wheels, at the training hills
         continue;
       }
-      step(dt);
-      SW.towStep(dt);
+      step(h);
+      SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
-      if (SW.career.on()) SW.careerTasks.step(dt); // (src/modes/career-tasks.js)
-      if (staysUpright()) SW.hillFlight.low(dt);
+      if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)
+      if (staysUpright()) SW.hillFlight.low(h);
       if (measureProx() < 0) {
         if (SW.hillFlight.touch()) continue;
         if (canLand()) land();
         else crash();
       } else if (state === 'flying') {
-        updateScore(dt);
+        updateScore(h);
         checkGates();
         updateXC();
-        rumble(dt);
+        rumble(h);
       }
     }
   }
 }
-// Everything that is seen: the poses, the other pilots, the cameras, the instruments, the sound, and the picture itself. dt: s since the last one.
+// Everything that is seen: the poses, the other pilots, the cameras, the instruments, the sound, and the picture itself. dt: s of real time since
+// the last one.
 function drawPicture(t, dt) {
-  const reps = simRepeats();
+  const reps = simRepeats(),
+    gdt = dt * gamePace; // s of the game since the last picture, at 1x: for all that moves with the flight
   SW.ice.draw(); // the ice of a cold pilot (src/render/ice.js)
   SW.computer.step(); // what the instrument on the bar knows (src/sim/flight-computer.js)
   const prone = !(state === 'menu' || state === 'ready' || state === 'launch' || landed || S.upright);
-  changePose(prone, dt); // (src/render/glider-model.js)
+  changePose(prone, gdt); // (src/render/glider-model.js)
   glider.position.copy(S.pos);
   // At 5x to 20x the turbulence of 5-20 sim steps lands in one frame: show the wing smoothed (visual only).
   if (simSpeed > 1) visFastS = simSpeed;
@@ -185,30 +221,30 @@ function drawPicture(t, dt) {
     _flQ.setFromAxisAngle(_flAxis, (side * (1.2 + 0.6 * rock) + 0.2 * rock) * launchFlutterK * DEG);
     glider.quaternion.multiply(_flQ);
   }
-  const thrown = updateFlarePose(dt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
-  touchdownEase(dt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
+  const thrown = updateFlarePose(gdt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
+  touchdownEase(gdt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
   // Your body: standing, running, hanging, prone (src/render/pilot-pose.js, glider-model.js). In the freestyle highlight reel (src/modes/highlights.js) it is
   // where it was recorded.
   if (state === 'replay') {
-    hlReplayPose(dt);
-    poseOwnPilot(dt, 0, true);
+    hlReplayPose(gdt);
+    poseOwnPilot(gdt, 0, true);
   } else {
-    poseOwnPilot(dt, thrown);
-    hlRecord(dt, reps);
+    poseOwnPilot(gdt, thrown);
+    hlRecord(gdt, reps);
   }
-  CRASH.step(dt); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
+  CRASH.step(gdt); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
   updateGroundShadow(); // the glider's shadow on the ground: a height cue for the flare (src/render/ground-shadow.js)
   const rivalsOn = xcMode() && !['menu', 'loading', 'analysis'].includes(state); // (the analysis draws its own markers)
   if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries))
-    rivalT += dt * reps;
+    rivalT += gdt * reps;
   if (SW.dayRivals.on())
-    SW.dayRivals.frame(state === 'paused' ? 0 : dt * reps); // (the Daily comp: src/modes/day-rivals.js)
-  else SW.rivals.update(state === 'paused' ? 0 : dt * reps, rivalT, rivalsOn);
+    SW.dayRivals.frame(state === 'paused' ? 0 : gdt * reps); // (the Daily comp: src/modes/day-rivals.js)
+  else SW.rivals.update(state === 'paused' ? 0 : gdt * reps, rivalT, rivalsOn);
   // (these look at you from outside, so the whole pilot shows even if you flew in the helmet cam)
   if (['analysis', 'replay', 'watch'].includes(state)) setPilotSelfVisible(true);
   if (state === 'analysis') updateAnalysis(dt);
-  else if (state === 'replay') droneCamera(dt);
-  else if (state === 'watch') watchCamera(Math.min(0.25, dt * reps));
+  else if (state === 'replay') droneCamera(gdt);
+  else if (state === 'watch') watchCamera(Math.min(0.25, gdt * reps));
   else {
     // (the launch tip is the wing's alone: the camera is placed from the wing without it)
     const tipped = launchFlutterK > 0.001;
@@ -216,14 +252,14 @@ function drawPicture(t, dt) {
       _flFull.copy(glider.quaternion);
       glider.quaternion.multiply(_flInv.copy(_flQ).invert());
     }
-    const shown = dt * (1 + (visFastS - 1) * visFastK); // s of flight in this picture
+    const shown = gdt * (1 + (visFastS - 1) * visFastK); // s of flight in this picture
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
     if (tipped) {
       glider.quaternion.copy(_flFull);
       glider.updateMatrixWorld(true);
     }
   }
-  setupArea.step(dt, reps); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
+  setupArea.step(dt, reps * gamePace); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
   updateStreaks();
   SW.dayLight.frame(); // a Full day: the sun moves on, and the colours of the day with it (src/render/day-light.js)
   updateSun(); // the sun's shadow box and the sky dome follow the pilot

@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 591: flying is half as fast again.
+  - In the air, 1x is now 150% of the old speed, and the 2x, 5x, 10x and 20x buttons multiply that, so 20x is 30 times the old speed.
+  - The flight itself is the same, only sooner: glide, climb, scores and flight times are as before.
+  - The ramp and the launch run are at the old speed, and the new speed comes in over 3 seconds after takeoff. The set-up area and the day's clock on the ground are unchanged.
+  - In the air there is a third less time to react, the landing flare included.
+  - DEV: GAME SPEED on the DEV screen picks 100%, 125%, 150%, 175% or 200%.
 - DEV Build 590: the rest of the menus are in the field notebook too.
   - The main menu, the flight steps, competitions, settings, HUD and graphics settings, how to fly, pause and the results are pages of the same notebook.
   - Where the screen is wide, the main menu has the game's name on the left and what you can fly on the right.

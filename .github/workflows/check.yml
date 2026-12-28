@@ -74,6 +74,8 @@ jobs:
         run: node tests/rival-circles.cjs
       - name: Flying at 10x and 20x (small corrections, back to 1x before a crash, a steady chase view)
         run: node tests/fast-time.cjs
+      - name: Game speed (100% to 200% at every sim speed button, no step too long, real time on the launch and in the pause)
+        run: node tests/game-speed.cjs
       - name: The trees show the air (leaves and lift agree at every wind level, and the flight stays the same)
         run: node tests/tree-air.cjs
       - name: Pilot's glory (the rings, the wing's shadow, the 7,500 ft start, at both sites and every wind level)

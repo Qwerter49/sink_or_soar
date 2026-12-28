@@ -88,7 +88,7 @@ No world is built for the menu (`SW.STILL_MENU`). It opens on a still picture (`
 Each frame (`frame()` in `src/app/main-loop.js`):
 
 1. Read the controls (`readInput`, `src/input/devices.js`).
-2. Step the simulation once per sim speed (1x, 2x, 5x, 10x or 20x): wind and world (`src/sim/wind.js`, `E.update`), then by state: standing, the launch run (`src/sim/launch.js`), or flying (`step()` in `src/sim/flight.js`), with landing or crash checks, scoring and the cross-country task.
+2. Step the simulation once per sim speed (1x, 2x, 5x, 10x or 20x), each step, in the air, as long as the game speed makes it (150%, picked on the DEV screen: `SW.gameSpeed`): wind and world (`src/sim/wind.js`, `E.update`), then by state: standing, the launch run (`src/sim/launch.js`), or flying (`step()` in `src/sim/flight.js`), with landing or crash checks, scoring and the cross-country task.
 3. Pose what is drawn: glider attitude, the pilot (standing, running, hanging, prone: `src/render/pilot-pose.js` and `src/render/glider-model.js`; [docs/PILOT-POSE.md](docs/PILOT-POSE.md)), launch flutter, flare and landing (`src/sim/landing.js`), the highlight recorder (`src/modes/highlights.js`), crash effects (`src/render/crash-fx.js`).
 4. Move the other pilots (`src/modes/rivals.js`), then the camera (chase or helmet cam `src/render/camera.js`, at the drawn pilot's own eyes; `src/render/own-body.js` for what is close to them, the reel's drone camera, spectating, or the analysis).
 5. Update the HUD, audio and effects, and render (`SW.gfx.render`, `src/render/gfx.js`), after working out the clouds near the camera (`src/world/cloud-detail.js`; [docs/CLOUDS.md](docs/CLOUDS.md)).
@@ -191,6 +191,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
 - `npm run rival-circles` measures the other pilots' circles: on the middle of the thermal in every wind, and drawn evenly at 5x, 10x and 20x.
 - `npm run fast-time` flies at 10x and 20x: small corrections, full circles, a held turn that takes the speed down, circles in a thermal that go on, back to 1x in time to save a crash, and a steady chase view.
+- `npm run game-speed` checks that a second is 100% to 200% of a second of flight at every sim speed button, that no step is too long, and that the launch run and the pause keep real time.
 - `npm run coring` circles in thermals at both sites, in every wind and at every sim speed, and checks that they hold you.
 - `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).
 - `npm run follow-cam` checks that the chase cam keeps the glider and the pilot in the middle of the picture while you look around, in the air, over trees, on the ramp and on landing.

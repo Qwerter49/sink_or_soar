@@ -31,7 +31,8 @@ module.exports = function load(root = path.join(__dirname, '..'), seed = 1, ownI
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }; // mulberry32
-  const store = {},
+  // The tests that time things run at 100% game speed; tests/game-speed.cjs asks for a clean save.
+  const store = process.env.SW_CLEAN_SAVE ? {} : { 'groundhorny.gameSpeed': '1' },
     g = global,
     errors = [];
   Object.assign(g, {

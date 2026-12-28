@@ -18,7 +18,7 @@
      area it does so earlier, so there is time to get upright and flare.
 
    To tune it: NEAR and CURVE for the bar, RING for the circle, WILD for how long a held turn keeps its speed, AHEAD for how early the speed drops.
-   Uses: util/util.js; once the game runs: app/run-state.js (state), app/main-loop.js (simSpeed, SW.setSimSpeed), sim/flight-state.js (S, _r, _u, TURN),
+   Uses: util/util.js; once the game runs: app/run-state.js (state), app/main-loop.js (simSpeed, gamePace, SW.setSimSpeed), sim/flight-state.js (S, _r, _u, TURN),
      config/gliders.js (GL), ui/settings.js (simpleCtl), sim/coring.js, sim/flight.js (pullDive), sim/landing.js (landArea), sim/wind.js (windHere, wind, turb),
      input/devices.js (pad), ui/hud.js, world/engine-world.js (E).
    Used by: app/main-loop.js, input/devices.js, sim/flight.js. Tests: tests/fast-time.cjs. */
@@ -57,7 +57,7 @@
   const at = pair => lerp(pair[0], pair[1], clamp((simSpeed - 10) / 10, 0, 1));
   const bend = (v, axis) => {
     if (!on()) return v;
-    const near = at(NEAR[axis]);
+    const near = at(NEAR[axis]) / gamePace; // (a nudge turns as far in a real second at any game speed)
     return near * v + (1 - near) * Math.sign(v) * Math.abs(v) ** at(CURVE[axis]);
   };
 
@@ -95,7 +95,7 @@
   // A turn held over at turn rad/s for dt s of flight: has it run away?
   function runsAway(turn, dt) {
     if (Math.abs(input.roll) < WILD.bar || input.roll * turn <= 0 || SW.coring.held() > 0.3) spun = 0;
-    else spun += Math.max(0, Math.abs(turn) * dt - (WILD.calm * dt) / simSpeed);
+    else spun += Math.max(0, Math.abs(turn) * dt - (WILD.calm * dt) / (simSpeed * gamePace));
     return spun > at(WILD.most) * (ring.dir || SW.coring.core.w > 0.5 ? WILD.thermal : 1);
   }
   // Another speed than the one picked. A held button: letting go of it does not bring a faster one back.
@@ -127,7 +127,8 @@
       vz = S.vel.z;
     const vy = upward();
     p.copy(S.pos);
-    for (let t = 0; t < secs; t += dt) {
+    for (let t = 0; t < secs * gamePace; t += dt) {
+      // (as much real warning at any game speed)
       p.x += (vx + air.x) * dt;
       p.y += vy * dt;
       p.z += (vz + air.z) * dt;
