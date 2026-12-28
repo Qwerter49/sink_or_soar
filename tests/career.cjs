@@ -321,7 +321,7 @@ const PARTS = {
     P.run('SW.career.dev.break()');
     check('a broken glider does not fly', /Broken/.test(stop(9, 3)));
     check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === 15, A.save());
-    check('what you can’t pay you don’t get', P.run(`SW.career.buy('rx')`) === false);
+    check('what you can’t pay you don’t get', P.run(`SW.career.buy('usedRx')`) === false);
 
     const eleven = await A.jump('vario');
     check('flight 11: the vario card and the vario', eleven.join() === 'vario' && P.run(`SW.vario.kind !== 'off'`), eleven);
@@ -410,12 +410,43 @@ const PARTS = {
     set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 3, base: 1, king: 1, speed: 1 } }, money: 200 });
     check(
       'your own totaled Falcon: a new one is for sale, parts are not',
-      P.run(`SW.career.shop().map(i => i.id).join()`) === 'pod,helmet,chute,usedFalcon,newFalcon,sport,rx',
+      P.run(`SW.career.shop().map(i => i.id).join()`) === 'pod,helmet,chute,usedFalcon,newFalcon,usedSport,newSport,usedRx,newRx',
       P.run(`SW.career.shop().map(i => i.id).join()`)
     );
     P.run(`SW.careerUi.page('shop')`);
     check('the shop says so', /Totaled/.test(P.text('#ccBody')), P.text('#ccBody'));
     P.run('SW.careerUi.close()');
+
+    // A torn sail: with a small or a long tear a patch, or else a new sail
+    const wing = () => A.save().wings.falcon,
+      buy = id => P.run(`SW.career.buy('${id}')`);
+    for (const [torn, id, price] of [
+      [1, 'patch', 30],
+      [2, 'patch', 80],
+      [3, 'sail', 200]
+    ]) {
+      set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 0, torn } }, fly: 'falcon', money: 500 });
+      check(`a tear of size ${torn} grounds the glider`, /^Torn/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
+      check(
+        `...$${price} mends it`,
+        buy(id) && A.save().money === 500 - price && !wing().torn && P.run('SW.career.stop()') === '',
+        A.save()
+      );
+    }
+    check('...and a new sail is new', wing().h === 0);
+    await A.jump('six');
+    set({ money: 200 });
+    await down(...field, 'tree', 0.65);
+    check('a tree can tear it', A.save().wings.school.torn > 0 && /sail/.test(P.text('#resSub')), [A.save().wings, P.text('#resSub')]);
+    await A.fly('#btnAgain');
+    await down(...field, 'whack', 0.65);
+    check('...other crashes do not', !/tear in the sail/.test(P.text('#resSub')), P.text('#resSub'));
+    const tears = v =>
+      P.run(
+        `(() => { const n = [0, 0, 0, 0]; for (let i = 0; i < 4000; i++) n[SW.career.treeTear(${v})]++; return n.map(k => k / 4000); })()`
+      );
+    const [gentle, hard] = [tears(8), tears(18)];
+    check('half of the gentle hits tear nothing, a hard one more often', gentle[0] > 0.45 && hard[0] < 0.25 && hard[3] > 0.2 && gentle[3] < 0.1, [gentle, hard]); // prettier-ignore
 
     const odds = v =>
         P.run(
@@ -454,14 +485,26 @@ const PARTS = {
     check('...and sinks more than the game’s', school > a, [school, a]);
     const best = P.run('SW.career.SINK.full.map((k, i) => k * [GLIDERS.falcon.pa, GLIDERS.falcon.pb][i])').reduce((x, y) => x + y);
     check('without a speed bar the nose goes down less', P.run('GL.maxDn') < dive);
-    P.run(`SW.career.dev.add('money', 1000)`);
-    check('a used Falcon is a 1', buy('usedFalcon') && eff() === 1, eff());
+    P.run(`SW.career.dev.add('money', 5000)`);
+    check('a used Falcon is a 2', buy('usedFalcon') && eff() === 2, eff());
     for (const id of ['base', 'king', 'speed', 'pod', 'helmet']) buy(id);
-    check('three parts, a pod and a helmet: 6', eff() === 6, eff());
-    check('a new Falcon: a fresh sail, but the parts stayed on the old one: 7', buy('newFalcon') && eff() === 7, eff());
+    check('three parts, a pod and a helmet: 7', eff() === 7, eff());
+    check(
+      'a new Falcon: a fresh sail, but the parts stayed on the old one: 8 and the pod and helmet',
+      buy('newFalcon') && eff() === 10,
+      eff()
+    );
     check('...the pod and the helmet are still yours', A.save().kit.pod === 1 && A.save().kit.helmet === 1, A.save().kit);
     for (const id of ['base', 'king', 'speed']) buy(id);
-    check('...with the parts bought again: 10', eff() === 10, eff());
+    check('...with the parts bought again: 13', eff() === 13, eff());
+    const price = id => P.run(`(SW.career.shop().find(i => i.id === '${id}') || {}).price`);
+    check('used and new gliders', [price('usedSport'), price('newSport'), price('usedRx'), price('newRx')].join() === '400,2000,1500,4000');
+    const parts = ['falcon', 'sport', 'rx'].map(k => P.run(`SW.career.WINGS.${k}.parts`));
+    check(
+      'parts cost more on a better glider',
+      [0, 1, 2].every(i => parts[0][i] < parts[1][i] && parts[1][i] < parts[2][i]),
+      parts
+    );
     P.run(`SW.careerUi.page('shop')`);
     P.run(`document.querySelector('[data-act="buy:chute"]').click()`);
     check(
@@ -471,9 +514,9 @@ const PARTS = {
     );
     P.run('SW.careerUi.close()');
     P.run(`SW.career.dev.add('hours', 10)`);
-    check('10 hours cost a point', eff() === 9, eff());
+    check('10 hours cost a point', eff() === 12, eff());
     P.run(`SW.career.dev.add('hours', 90)`);
-    check('...and never more than four', eff() === 6, eff());
+    check('...and never more than the eight of a new sail', eff() === 5, eff());
 
     // over the ridge
     P.run(`{ const s = SW.career.progress(); s.kit.chute = 0; store.set('career', JSON.stringify(s)); }`);

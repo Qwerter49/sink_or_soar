@@ -21,12 +21,13 @@ function updateSun() {
   E.gradSky.position.copy(camera.position);
 }
 let last = performance.now();
-// Sim speed buttons (bottom right): 2x, 5x and 10x each toggle between 1x and their own speed; pressing one turns the other off.
+// Sim speed buttons (bottom right): 2x, 5x, 10x and 20x each toggle between 1x and their own speed; pressing one turns the others off.
 let simSpeed = 1;
 const speedBtns = [
   [$('btnSpeed2'), 2],
   [$('btnSpeed5'), 5],
-  [$('btnSpeed10'), 10]
+  [$('btnSpeed10'), 10],
+  [$('btnSpeed20'), 20]
 ];
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
 SW.setSimSpeed = k => {
@@ -93,7 +94,7 @@ function frame(t) {
   flyStep(dt, due ? since : 0);
   if (due) drawPicture(t, since);
 }
-// How many times over the flight runs at the sim speed picked (buttons bottom right): 1x, 2x, 5x or 10x, each at the normal step.
+// How many times over the flight runs at the sim speed picked (buttons bottom right): 1x, 2x, 5x, 10x or 20x, each at the normal step.
 const simRepeats = () => (state === 'menu' || state === 'paused' ? 1 : simSpeed);
 // One step of the flight: dt s. seen: the s since the last picture, for the parts of the world that are only looked at, or 0 if none is drawn now.
 function flyStep(dt, seen) {
@@ -150,7 +151,7 @@ function drawPicture(t, dt) {
   const prone = !(state === 'menu' || state === 'ready' || state === 'launch' || landed || S.upright);
   changePose(prone, dt); // (src/render/glider-model.js)
   glider.position.copy(S.pos);
-  // At 5x / 10x the turbulence of 5-10 sim steps lands in one frame: show the wing smoothed (visual only).
+  // At 5x to 20x the turbulence of 5-20 sim steps lands in one frame: show the wing smoothed (visual only).
   if (simSpeed > 1) visFastS = simSpeed;
   visFastK += ((simSpeed > 1 && state === 'flying' ? 1 : 0) - visFastK) * Math.min(1, dt * 2.5);
   if (visFastK < 0.005) visFastK = 0; // (eased: no jerk when the speed is toggled)

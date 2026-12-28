@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 561: sails, torn sails and new prices in career mode, and a 20x button (SOS-217). Career mode is on DEV only.
+  - A sail is worth up to 8 efficiency points and loses one every 10 hours. The school's Falcon has 0, a used glider 2, a new one 8. Parts, pod and helmet add one each, so 13 is the most; a glider of your own is no point of its own any more.
+  - Used and new gliders: Falcon $100 and $1,000, Sport 3 $400 and $2,000, Litespeed $1,500 and $4,000.
+  - Parts, sails and repairs cost more on a better glider. A set of parts: $100 on the Falcon, $200 on the Sport 3, $400 on the Litespeed.
+  - Hitting a tree can tear the sail as well: on a Falcon $30 or $80 for a patch, or $200 for a new sail. A torn glider does not fly.
+  - A 20x sim speed button next to 10x, in every mode.
 - DEV Build 560: a totaled glider ends the weekend, a gentler glass-off, and parts that stay on their glider (SOS-217). On DEV only.
   - Totaling your glider ends your Wingman Weekend, in career mode and from the menu. Your points so far count, the others fly the days that are left, and then the final standings show.
   - The glass-off is weaker overall, comes in long swells that move along the ridge, and ends about 1,000 ft over launch instead of 1,600. It needs the sun on the mountain's face: where a hill shades it, it stops there, and all of it is over when the sun leaves the ridge.

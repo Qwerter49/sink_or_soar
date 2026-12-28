@@ -5,13 +5,13 @@
                             On your feet on the rings of the target (BULLSEYE) does any task of your first flights, and ends the morning when prone.
      Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE), and buy,
                             mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition: XC or aero.
-     Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier), a destroyed glider is gone for good, and
+     Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
                             all three cost recognition (LOSS)
      Events                 the Wingman Weekend after WEEKEND_AT flights, and competitions, which cost ENTRY and pay PRIZE
    A flight counts once it has left the ramp at Lookout. The training hills count for none.
 
-   Efficiency: how well your glider flies, 0 (the school's) to EFF_MOST (better than the same glider elsewhere in the game). A point each for a glider of your own,
-     its aero base tube, aero king post and speed bar, for a pod and for a full face helmet, and up to 4 for the sail, which loses one every SAIL_H hours.
+   Efficiency: how well your glider flies, 0 (the school's) to EFF_MOST (better than the same glider elsewhere in the game). Up to SAIL_PTS for the sail, which loses one
+     every SAIL_H hours (a used glider comes with USED_H on it), and a point each for the aero base tube, the aero king post, the speed bar, a pod and a full face helmet.
      Less of it makes the glider sink more (worn, SINK); without a speed bar the nose does not go down as far.
 
    This file is the rules and the save; src/ui/career-ui.js puts them on the screen, src/ui/career-cards.js has the words and pictures.
@@ -79,34 +79,27 @@
     ENTRY = 100,
     RIDE = 10, // back to the field when you land out
     PRIZE = [1000, 500, 250];
-  /* Gliders: price, GL (its key in config/gliders.js), hours (on it when you buy it), sail (a new one put on), fix (by crash tier:
-     a tube, the control frame; a destroyed one, tier TOTAL, can't be mended) */
+  /* Gliders: GL (its key in config/gliders.js), and in $: used and fresh (what one costs), parts (each of PARTS), sail (a new one put on), patch (a small tear, a
+     long one), fix (by crash tier: a tube, the control frame; a destroyed one, tier TOTAL, can't be mended) */
   const WINGS = {
-    school: { name: "The school's Falcon", GL: 'falcon', fix: [15, 45] },
-    falcon: { name: 'Falcon', GL: 'falcon', sail: 120, fix: [15, 45] },
-    sport: { name: 'Sport 3', GL: 'sport', sail: 250, fix: [25, 80] },
-    rx: { name: 'Litespeed', GL: 'rx', sail: 800, fix: [50, 200] }
+    school: { name: "The school's Falcon", GL: 'falcon', sail: 200, patch: [30, 80], fix: [15, 45] },
+    falcon: { name: 'Falcon', GL: 'falcon', used: 100, fresh: 1000, parts: [30, 30, 40], sail: 200, patch: [30, 80], fix: [15, 45] },
+    sport: { name: 'Sport 3', GL: 'sport', used: 400, fresh: 2000, parts: [60, 60, 80], sail: 350, patch: [50, 130], fix: [25, 80] },
+    rx: { name: 'Litespeed', GL: 'rx', used: 1500, fresh: 4000, parts: [120, 120, 160], sail: 800, patch: [90, 280], fix: [50, 200] }
   };
   const TOTAL = 3,
     owns = (s, k) => !!s.wings[k] && s.wings[k].broken < TOTAL; // have it, and it is not a wreck
   const PRICE = {
     pod: 50,
     helmet: 30,
-    chute: 100,
-    usedFalcon: 100,
-    newFalcon: 200,
-    sport: 500,
-    rx: 2000,
-    base: 25,
-    king: 25,
-    speed: 30
+    chute: 100
   };
-  const USED_H = 60, // hours on the used Falcon
+  const USED_H = 60, // hours on a used glider: 2 points are left of its sail
     PARTS = ['base', 'king', 'speed'],
     KIT = ['pod', 'helmet', 'chute'];
-  const SAIL_PTS = 4,
+  const SAIL_PTS = 8,
     SAIL_H = 10, // hours of flight that cost a point
-    EFF_MOST = 1 + PARTS.length + 2 + SAIL_PTS;
+    EFF_MOST = SAIL_PTS + PARTS.length + 2;
   /* How much a glider sinks by its efficiency, times the game's own numbers: [slow, fast] (the induced and the parasite part), from none to EFF_MOST. In an event
      nobody has better than the game's own. dive: without a speed bar this share of the steepest dive.
      The Alpha is the bottom of the ladder: from the ramp to the landing field at trim it has about 430 ft to spare, the school's Falcon 570 prone (enough for
@@ -133,7 +126,7 @@
     done: {}, // tasks done: { key: 1 }
     course: null, // the course picked among the open tasks
     kit: {}, // { pod, helmet, chute }: 1 when you own it
-    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, base, king, speed }
+    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), base, king, speed }
     fly: 'school', // the one you fly
     grounded: false, // caught over the ridge without a parachute
     event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
@@ -298,7 +291,22 @@
       [0.6, 0.3],
       [0.15, 0.35]
     ];
+  /* What it does to the sail: 0 nothing, 1 a small tear, 2 a long one, 3 it takes a new sail. The chances of the first three at TREE_V[0] and at TREE_V[1]. */
+  const TEAR_ODDS = [
+      [0.5, 0.3, 0.15],
+      [0.2, 0.25, 0.3]
+    ],
+    TEARS = ['', 'A small tear in the sail', 'A long tear in the sail', 'The sail is torn beyond mending'];
+  function treeTear(v) {
+    const fast = U.smooth(TREE_V[0], TREE_V[1], v);
+    let luck = Math.random(),
+      tear = 0;
+    while (tear < 3 && (luck -= TEAR_ODDS[0][tear] + (TEAR_ODDS[1][tear] - TEAR_ODDS[0][tear]) * fast) >= 0) tear++;
+    return tear;
+  }
+  let tear = 0; // of the crash into a tree that is not judged yet
   function treeTier(v) {
+    tear = treeTear(v);
     const fast = U.smooth(TREE_V[0], TREE_V[1], v),
       [tube, frame] = [0, 1].map(i => TREE_ODDS[0][i] + (TREE_ODDS[1][i] - TREE_ODDS[0][i]) * fast),
       luck = Math.random();
@@ -307,7 +315,9 @@
   function judgeFlight(s, step, state, landKind) {
     const f = SW.careerTasks.sum(state, landKind),
       tier = state === 'crashed' ? S.crashTier || 0 : 0,
+      torn = state === 'crashed' && S.hitTree && tier < TOTAL ? tear : 0,
       notes = [];
+    tear = 0;
     const tasks = tasksOf(s),
       early = !!step.tasks || (!s.event && s.flights < LIMITS[0].flights),
       bullseye = early && f.feet && f.spot !== null && f.spot <= BULLSEYE,
@@ -339,6 +349,10 @@
       if (tier) {
         s.wings[s.fly].broken = Math.max(s.wings[s.fly].broken, tier);
         notes.push(tier >= TOTAL ? `The glider is totaled. ${newOne(s)}` : `${BROKEN[tier]}: $${fixPrice(s, s.fly)} to fix in the shop.`);
+      }
+      if (torn) {
+        s.wings[s.fly].torn = Math.max(s.wings[s.fly].torn || 0, torn);
+        notes.push(`${TEARS[torn]}: $${tearPrice(s, s.fly)} for ${torn < 3 ? 'a patch' : 'a new one'} in the shop.`);
       }
       const out = (state === 'landed' || (state === 'crashed' && ON_GROUND.includes(crashCause))) && f.air > 0 && landedOut(),
         tree = state === 'crashed' && S.hitTree,
@@ -396,6 +410,7 @@
       l = limitsOf(s);
     if (wing.broken >= TOTAL) return `Totaled. ${newOne(s)}`;
     if (wing.broken) return `Broken: fix the glider in the shop first ($${fixPrice(s, s.fly)}).`;
+    if (wing.torn) return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).`;
     if (s.grounded) return 'Grounded: buy a parachute first.';
     if (l && hour >= l.to && hour < MIDDAY[1])
       return `Flight ${s.flights + 1}: no launches from ${SW.day.text(l.to)} to ${SW.day.text(MIDDAY[1])}. A good time to work.`;
@@ -414,7 +429,6 @@
     const w = s.wings[s.fly],
       own = s.fly !== 'school';
     return [
-      ['Your own glider', own ? 1 : 0, 1],
       ['Sail', own ? sailPts(w) : 0, SAIL_PTS],
       ['Aero base tube', has(w, 'base'), 1],
       ['Aero king post', has(w, 'king'), 1],
@@ -425,6 +439,10 @@
   };
   const efficiency = s => effParts(s).reduce((sum, [, n]) => sum + n, 0);
   const fixPrice = (s, k) => (s.wings[k] && s.wings[k].broken && owns(s, k) ? WINGS[k].fix[s.wings[k].broken - 1] : 0);
+  const tearPrice = (s, k) => {
+    const { torn } = s.wings[k];
+    return !torn || !owns(s, k) ? 0 : torn < 3 ? WINGS[k].patch[torn - 1] : WINGS[k].sail;
+  };
   /* Glider g (an entry of GLIDERS, or what src/sim/vg.js made of it) as you own it: the same one with another sink, and a flatter steepest dive without a speed bar. The Alpha
      and the training hills keep theirs, and so does everything outside career mode. */
   let made = null;
@@ -442,42 +460,66 @@
     return w;
   }
 
+  // The gliders in the shop: { id: [its key in WINGS, used?] }, and a word on each
+  const FOR_SALE = {
+      usedFalcon: ['falcon', true],
+      newFalcon: ['falcon', false],
+      usedSport: ['sport', true],
+      newSport: ['sport', false],
+      usedRx: ['rx', true],
+      newRx: ['rx', false]
+    },
+    FOR = { falcon: '', sport: 'Double surface, with VG', rx: 'Opens the open class tasks and competitions' },
+    PART_NAME = ['Aero base tube', 'Aero king post', 'Speed bar']; // (in the order of PARTS)
   // What the shop sells you now: [{ id, name, sub, price, why (you can't buy it) }]
   function shop() {
     const s = read(),
       w = s.wings[s.fly],
       own = s.fly !== 'school' && owns(s, s.fly),
-      falcon = owns(s, 'falcon') && s.wings.falcon,
+      mine = owns(s, s.fly),
       name = WINGS[s.fly].name,
       list = [];
     const add = (id, title, sub, price, group) => list.push({ id, name: title, sub, price, group, can: s.money >= price });
     if (w.broken && owns(s, s.fly))
       add('fix', `Fix: ${name}`, `${BROKEN[w.broken]}. You can't fly it before that`, fixPrice(s, s.fly), 'REPAIRS');
-    if (own && sailPts(w) < SAIL_PTS)
+    if (mine && (w.torn === 1 || w.torn === 2))
+      add('patch', `Patch the sail: ${name}`, `${TEARS[w.torn]}. You can't fly it before that`, tearPrice(s, s.fly), 'REPAIRS');
+    if ((own && sailPts(w) < SAIL_PTS) || (mine && w.torn === 3))
       add(
         'sail',
         `New sail: ${name}`,
-        `${Math.floor(w.h)} hours on this one. +${SAIL_PTS - sailPts(w)} efficiency`,
+        (w.torn === 3 ? `${TEARS[3]}.` : `${Math.floor(w.h)} hours on this one.`) +
+          (own && sailPts(w) < SAIL_PTS ? ` +${SAIL_PTS - sailPts(w)} efficiency` : ''),
         WINGS[s.fly].sail,
         'REPAIRS'
       );
-    if (own && !w.base) add('base', 'Aero base tube', '+1 efficiency', PRICE.base, 'PARTS');
-    if (own && !w.king) add('king', 'Aero king post', '+1 efficiency', PRICE.king, 'PARTS');
-    if (own && !w.speed) add('speed', 'Speed bar', '+1 efficiency, and the nose goes down farther', PRICE.speed, 'PARTS');
+    if (own)
+      PARTS.forEach((id, i) => {
+        if (!w[id])
+          add(
+            id,
+            `${PART_NAME[i]}: ${name}`,
+            i === 2 ? '+1 efficiency, and the nose goes down farther' : '+1 efficiency',
+            WINGS[s.fly].parts[i],
+            'PARTS'
+          );
+      });
     if (!s.kit.pod) add('pod', 'Pod harness', '+1 efficiency', PRICE.pod, 'GEAR');
     if (!s.kit.helmet) add('helmet', 'Full face helmet', '+1 efficiency', PRICE.helmet, 'GEAR');
     if (!s.kit.chute) add('chute', 'Parachute', 'You need one over the ridge', PRICE.chute, 'GEAR');
-    if (!falcon) add('usedFalcon', 'Used Falcon', `${USED_H} hours on it, and baggy, but your own`, PRICE.usedFalcon, 'GLIDERS');
-    if (!falcon || falcon.used)
-      add(
-        'newFalcon',
-        'New Falcon',
-        `A fresh sail, no parts on it${falcon ? '. Replaces your used one and its parts' : ''}`,
-        PRICE.newFalcon,
-        'GLIDERS'
-      );
-    if (!owns(s, 'sport')) add('sport', 'New Sport 3', 'Double surface, with VG. No parts on it', PRICE.sport, 'GLIDERS');
-    if (!owns(s, 'rx')) add('rx', 'New Litespeed', 'Opens the open class tasks and competitions. No parts on it', PRICE.rx, 'GLIDERS');
+    for (const [id, [key, used]] of Object.entries(FOR_SALE)) {
+      const have = owns(s, key) && s.wings[key],
+        G = WINGS[key];
+      if (used && !have) add(id, `Used ${G.name}`, `${USED_H} hours on it, and baggy, but your own. ${FOR[key]}`.trim(), G.used, 'GLIDERS');
+      if (!used && (!have || have.used))
+        add(
+          id,
+          `New ${G.name}`,
+          `A fresh sail, no parts on it${have ? '. Replaces your used one and its parts' : ''}. ${FOR[key]}`.trim(),
+          G.fresh,
+          'GLIDERS'
+        );
+    }
     return list;
   }
   // A glider from the shop is bare: its base tube, king post and speed bar are its own (PARTS), so each glider needs them bought anew. What you wear (KIT) stays yours
@@ -491,14 +533,15 @@
       const w = s.wings[s.fly];
       s.money -= item.price;
       if (id === 'fix') w.broken = 0;
-      else if (id === 'sail') w.h = 0;
+      else if (id === 'patch') w.torn = 0;
+      else if (id === 'sail') w.h = w.torn = 0;
       else if (PARTS.includes(id)) w[id] = 1;
       else if (KIT.includes(id)) {
         s.kit[id] = 1;
         if (id === 'chute') s.grounded = false;
       } else {
-        const key = id === 'usedFalcon' || id === 'newFalcon' ? 'falcon' : id;
-        s.wings[key] = id === 'usedFalcon' ? { h: USED_H, broken: 0, used: 1 } : newWing();
+        const [key, used] = FOR_SALE[id];
+        s.wings[key] = used ? { h: USED_H, broken: 0, used: 1 } : newWing();
         s.fly = key;
       }
     });
@@ -569,7 +612,7 @@
           : 'You need your own Falcon or Sport 3.'
         : !KIT.every(k => s.kit[k])
           ? 'You need a pod, a full face helmet and a parachute.'
-          : s.wings[eventWing(s, kind)].broken
+          : s.wings[eventWing(s, kind)].broken || s.wings[eventWing(s, kind)].torn
             ? 'Your glider is broken.'
             : kind !== 'wing' && s.money < ENTRY
               ? `It costs $${ENTRY} to enter.`
@@ -744,6 +787,7 @@
       }),
     break: () => change(s => (s.wings[s.fly].broken = 1)),
     total: () => change(s => (s.wings[s.fly].broken = TOTAL)),
+    tear: () => change(s => (s.wings[s.fly].torn = 1)),
     // The first task you have counts as done
     taskDone: () =>
       change(s => {
@@ -779,6 +823,7 @@
     lessonEarlier: () => (current ? LESSON_EARLIER : 0),
     landedOut,
     treeTier,
+    treeTear,
     TOTAL,
     LOSS,
     RIDE,

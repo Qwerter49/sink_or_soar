@@ -170,6 +170,14 @@ const PARTS = {
     h = A.hour();
     await P.wait(3);
     check('10x takes the day along', near((A.hour() - h) * 3600, 30, 1), (A.hour() - h) * 3600);
+    P.run('SW.setSimSpeed(20)');
+    h = A.hour();
+    await P.wait(3);
+    check(
+      '20x too',
+      near((A.hour() - h) * 3600, 60, 2) && P.run(`$('btnSpeed20').getAttribute('aria-pressed')`) === 'true',
+      (A.hour() - h) * 3600
+    );
     P.run('SW.setSimSpeed(1)');
     await P.click('#btnPause');
     check('in the air END FLIGHT is there', P.shows('#btnEnd') && P.shows('#btnRestart'));

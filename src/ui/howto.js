@@ -97,7 +97,7 @@
       'SPEED (VG) AND SPEEDS',
       () => [
         `Variable geometry (VG): ${touch() ? 'drag the rope on screen' : 'press T, Y, U, I or O'} from loose (slow, floaty) to tight (fast, flat). Loose to climb in a thermal, tight to run between them.`,
-        '2x, 5x and 10x buttons speed up the sim while you wait in a climb. Tap again for normal.'
+        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal.'
       ]
     ],
     [

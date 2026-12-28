@@ -69,7 +69,7 @@ SW.careerCards = (() => {
           `<b>Fly.</b> Your first ${limit(0).flights} flights are before ${SW.day.text(limit(0).to)} or from ${SW.day.text(17)} on, in less than ${limit(0).wind} mph. Each flight has a task, and tasks earn recognition.`,
           `<b>Work.</b> No good for flying? Take an odd job for $${SW.career.WAGE} an hour. It takes hours of your day.`,
           `<b>Shop.</b> For now you fly the school's Falcon: baggy, and it sinks. Your own gear is more efficient, and midday air (${SW.day.text(12)} to ${SW.day.text(17)}) takes your own glider, a pod, a full face helmet and a parachute.`,
-          '<b>Broken?</b> Fix it in the shop before you fly it again. A tree can cost you a tube or the whole glider, and a totaled one you have to replace.',
+          '<b>Broken?</b> Fix it in the shop before you fly it again. A tree can cost you a tube, a torn sail or the whole glider, and a totaled one you have to replace.',
           `<b>Landing out</b> costs $${SW.career.RIDE} for the ride back. That, trees and a totaled glider also cost you recognition.`,
           '<b>Parachute.</b> Fly over the ridge without one and you are grounded until you buy one.'
         ),
