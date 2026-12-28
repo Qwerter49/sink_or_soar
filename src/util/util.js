@@ -23,8 +23,8 @@
       watch: true,
       highlights: true,
       realDetail: true,
-      trainingHills: false, // the training hills, a site of its own (src/world/worlds/hills.js): on DEV only while it is being built
-      launchStance: false, // balancing the glider before the launch run (src/sim/launch-stance.js, docs/LAUNCH-PLAN.md): on DEV only until the owner has flown it
+      trainingHills: false, // the training hills, a site of its own (src/world/worlds/hills.js): on where index.html says so
+      launchStance: false, // balancing the glider before the launch run (src/sim/launch-stance.js, docs/LAUNCH-PLAN.md): on where index.html says so
       thermalFallout: false // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
     },
     window.SW_FEATURES || {}

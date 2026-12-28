@@ -338,7 +338,7 @@ Step 1 changes nothing you can feel, and everything else hangs on it. From step 
 
 Read on dev at Build 512.
 
-- **On DEV only** until the last step: `SW.FEAT.fullDay` (src/sim/day.js, set in index.html). The Arcade has no part in any of it (docs/DESIGN-NOTES.md): never change a file it loads for this.
+- **The switch:** `SW.FEAT.fullDay`, in production since Build 567r (src/sim/day.js, set in index.html). The Arcade has no part in any of it (docs/DESIGN-NOTES.md): never change a file it loads for this.
 - **The mode** is src/modes/full-day.js (its rules and what is saved) and src/ui/setup-area.js (the place, its buttons, and the clock's pace). `SW.day.on` says whether a Full day is under way. `npm run full-day` plays one through; tests/playtest/full-day.cjs takes its pictures.
 - **The light** is src/render/day-light.js: its curves `BY_HOUR` hold the colors as shares of midday's light, so 1 is today's look. `SW.dayLight.now` is that light while a Full day is on and null otherwise. When the day ends, `E.setAtmosphere` puts the world's own light back, to the last digit. Ultra and Max take it in core.js, `light()`: `uSunK` and `uSkyK` are sunlight and skylight against midday's, `uDusk` the warm band along the horizon. tests/playtest/day-light.cjs draws the same view at every hour.
 - **The sky** is src/render/day-sky.js on phones, Low and High, and the dome in src/render/ultra/core.js on Ultra and Max. Both take the twilight (the rose light, the belt opposite the sun, the earth's shadow) from `TWILIGHT` in day-sky.js; its colors and hours are `rose` and `blush` in `BY_HOUR` in day-light.js.

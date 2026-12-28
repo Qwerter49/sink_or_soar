@@ -246,4 +246,4 @@ After every build the recorded test flights at Lookout and Henson's have to come
 - `src/world/worlds/hills.js`: the site on its own, with its light, colours and starts. HILL in the menu picks the launch. Every flight is between 8 and 10 AM (`morning`): the light of that hour from `src/render/day-light.js`, without the clock, wind or fog of a Full day.
 - `src/world/worlds/open-data/hills-detail.js`: the map data, 85 KB, made by `tools/make-hills-data.mjs`.
 - Each site loads its own files (`src/world/world-files.js`): the hills about 120 KB, Lookout and Henson's Gap 2.5 MB together.
-- Switch: `SW_FEATURES.trainingHills` in `index.html`, on DEV only. Test: `npm run hills`.
+- Switch: `SW_FEATURES.trainingHills` in `index.html`, on in production too since Build 567r. Test: `npm run hills`.

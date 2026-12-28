@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   const { linear } = SW.util;
-  // The Full day is still being built: it is there only on a page that says window.SW_FEATURES = { fullDay: true }. DEV does (docs/DEV-ONLY.md).
+  // The Full day is there only on a page that says window.SW_FEATURES = { fullDay: true }, as index.html does.
   SW.FEAT.fullDay = !!SW.FEAT.fullDay;
   const RAD = Math.PI / 180;
 

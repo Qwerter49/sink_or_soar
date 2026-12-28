@@ -8,7 +8,7 @@
    (?menu=live, index.html), and the game opened from the disk (file://), where a browser does not let a page fetch files.
    A flight needs the files of its site (FILES_OF). Lookout and Henson's Gap have one list between them: they share one map of the valley
    (worlds/joined.js), each built on the other's ground, and the thermals between them reach Lookout's Point Park course
-   (worlds/valley-thermals.js). The training hills (DEV only, SW.FEAT.trainingHills) have a short list of their own, so that lessons start fast.
+   (worlds/valley-thermals.js). The training hills (SW.FEAT.trainingHills) have a short list of their own, so that lessons start fast.
    A file that is in both lists is run once.
 
    How get(site) works, and how to change it:

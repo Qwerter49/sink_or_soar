@@ -116,7 +116,7 @@
   function build() {
     box.innerHTML = '';
     for (const [id, title, f] of SECS) {
-      if (id === 'day' && !SW.FEAT.fullDay) continue; // (on DEV only so far)
+      if (id === 'day' && !SW.FEAT.fullDay) continue;
       const s = document.createElement('section');
       s.id = 'ht-' + id;
       const h = document.createElement('h3');

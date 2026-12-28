@@ -373,7 +373,7 @@
     },
     nearest,
     score,
-    // It exists in free flight at Lookout, on DEV only so far (SW.FEAT.fullDay, sim/day.js)...
+    // It exists in free flight at Lookout (SW.FEAT.fullDay, sim/day.js)...
     offered: () => SW.FEAT.fullDay && typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
     // ...and is flown when one of its flight types is picked there.
     picked: () => SW.fullDay.offered() && (school() || ['full', 'comp', 'wing'].includes(store.get('dayKind'))),

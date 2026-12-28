@@ -99,7 +99,7 @@ The help on the hills fades over the lessons: full in lesson 1, no cues in lesso
 
 ## Order of the builds
 
-Behind a switch, `SW_FEATURES.launchStance`, on for DEV and off on main. Off means exactly today's launch.
+Behind a switch, `SW_FEATURES.launchStance`, on in production too since Build 567r, with steps 1 and 2 built. Off means exactly today's launch.
 
 1. **Calm the picture, keep the bar.** Remove the nodding and the drawn-on tip. Carry nose, bank and pressure from standing into the run and through take-off, on every control.
 2. **Balance.** Roll and nose while standing, by wind level, and the pressure on the run.

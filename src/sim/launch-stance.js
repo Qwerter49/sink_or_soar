@@ -1,4 +1,4 @@
-/* Balancing the glider before and during the launch run (docs/LAUNCH-PLAN.md). DEV only for now: SW.FEAT.launchStance; off = the launch as in Build 545.
+/* Balancing the glider before and during the launch run (docs/LAUNCH-PLAN.md). The switch is SW.FEAT.launchStance (index.html); off = the launch as in Build 545.
    Two angles are held with the bar from the moment you stand on launch, and go on into the run as they are when it starts:
      S.lA  the nose, deg over the launch attitude. With no pressure on the bar it floats up, further in more wind; holding the bar in brings it down
      S.lB  the bank, deg, + = right wing down. In calm air the wing sinks slowly to one side and then the other. Wind steadies it, but every gust lifts

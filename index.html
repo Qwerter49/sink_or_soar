@@ -400,8 +400,8 @@
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
-<script>/* DEV only (the dev branch): the rougher fall out of a thermal and the unfinished Full day are on here. main (production) leaves this out,
-   so SW.FEAT.thermalFallout and SW.FEAT.fullDay stay false there (docs/DEV-ONLY.md). */
+<script>/* Career mode, the full day at Lookout, the training hills and the balancing before the launch run are on here and on main. DEV only: the rougher
+   fall out of a thermal; main leaves thermalFallout out (docs/DEV-ONLY.md). */
 window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, fullDay: true, trainingHills: true, launchStance: true, career: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>

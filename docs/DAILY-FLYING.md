@@ -1,6 +1,6 @@
 # Daily flying, the Daily comp and the Wingman Weekend
 
-Three flight types at Lookout that fly a whole day from 6:40 AM to 8:20 PM, on the clock and weather of [FULL-DAY.md](FULL-DAY.md). On DEV only, under the same switch (`SW.FEAT.fullDay`).
+Three flight types at Lookout that fly a whole day from 6:40 AM to 8:20 PM, on the clock and weather of [FULL-DAY.md](FULL-DAY.md). In production since Build 567r, under the same switch (`SW.FEAT.fullDay`).
 
 ## The rules
 
