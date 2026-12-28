@@ -427,7 +427,7 @@
     gliders() {
       if (!SW.fullDay.weekend()) return null;
       const r = record();
-      return r.glider && !compOver(r) && (r.flights.length || r.done.length || r.over) ? [r.glider] : SW.wingman.GLIDERS;
+      return !school() && r.glider && !compOver(r) && (r.flights.length || r.done.length || r.over) ? [r.glider] : SW.wingman.GLIDERS;
     },
     // The course of the weekend's day under way, or of the next: { name, sub, stops }.
     course: () => SW.wingman.taskWords(taskOf(record())),
@@ -479,7 +479,7 @@
       setAir(record());
       day.start(record().hour);
       forecastOf(record());
-      if (weekend() && !record().flights.length && !record().done.length) record().glider = GL.key;
+      if (weekend() && (school() || (!record().flights.length && !record().done.length))) record().glider = GL.key; // (career mode may lend you another)
       if (others()) startOthers(record()); // (they have flown on while you were on your way back up)
       launched = null;
       keepOthers();
@@ -525,7 +525,7 @@
       keepTracks([...list, f.track || null]);
       launched = null;
       keepOthers();
-      if (f.tier >= 3 && weekend()) r.out = true; // (as in a competition: src/modes/comp.js)
+      if (f.tier >= 3 && weekend() && !(school() && SW.career.hasRental())) r.out = true; // (as in a competition: src/modes/comp.js; career mode lends a rental)
       if (ends) {
         r.hour = day.hour;
         close(f.tree ? 'tree' : f.hurt ? 'hurt' : f.tier >= 3 ? 'totaled' : 'frame');

@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 579: a rental for the Wingman Weekend, and spare parts for competitions (SOS-217).
+  - In career mode, if you break your glider or tear its sail in a Wingman Weekend and can't pay to mend it, the school lends you its Falcon: SHOP, then FLY IT. You can change back once yours is mended.
+  - A totaled glider of your own no longer ends the weekend: fly the school's. Totaling the school's still ends it. After the weekend you have your own glider back, in the state you left it.
+  - The shop sells spare parts once competitions are open to you: a spare tube ($50) and a spare control frame ($150), up to two of each. Buy them before you enter. A break in a competition then uses one up, mends the glider and costs you no day. A totaled glider still puts you out.
 - DEV Build 578: sail colors you can see from below (SOS-217).
   - Light now shows through the sail, so from underneath it has its own colors and is no longer nearly black. This is on the phone graphics and on a computer's Low and High, for your sail and the other pilots'. Black stays black, and the sail from above is as it was.
 - DEV Build 577: leading edges for the rentals, and a new monarch sail (SOS-217).

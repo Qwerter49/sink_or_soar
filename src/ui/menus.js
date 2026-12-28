@@ -727,7 +727,11 @@ const CAUSE = {
 };
 /* What your crash costs you in a competition (src/modes/comp.js SW.recoveryOf: a broken tube 1 day, an injury 3, a totaled glider out
      for good), from the crash tier (S.crashTier, src/sim/scoring.js crash) and whether you were hurt. {} when it costs nothing. */
-const youRecovery = () => (isComp() && state === 'crashed' ? SW.recoveryOf(youInjured(), S.crashTier || 0) : {});
+const youRecovery = () => {
+  if (!isComp() || state !== 'crashed') return {};
+  const tier = S.crashTier || 0; // (a spare part of career mode mends the break: then only an injury costs days)
+  return SW.recoveryOf(youInjured(), SW.career.spared() && tier < 3 ? 0 : tier);
+};
 const dayList = (a, b) => (a === b ? `day ${a}` : b === a + 1 ? `days ${a} and ${b}` : `days ${a} to ${b}`);
 // The result's line for it, in plain words. day: today's day number (from 1); n: days in the competition.
 function recoveryText(rec, day, n) {
@@ -985,11 +989,11 @@ function showResult(kind, lost) {
     tag = 'INJURED';
     sub = `${why} The pilot is injured: no points for this flight.`;
   } // a hard lawn dart (src/sim/landing.js)
+  const career = SW.careerUi ? SW.careerUi.judge() : () => {}; // (before the day writes the flight down, and before what a crash costs: a spare part)
   if (isComp() && !SW.comp.done()) {
     const rt = recoveryText(youRecovery(), SW.comp.day + 1, SW.comp.nDays());
     if (rt) sub = `${sub}\n${rt}`;
   } // (what the crash costs you in the competition: days missed, or the end of it)
-  const career = SW.careerUi ? SW.careerUi.judge() : () => {}; // (before the day writes the flight down: a morning can end with it)
   const compTag = showDayTable(final),
     flown = setupArea.flightDone(final, tag), // (a flight of a day of daily flying: { tag, note })
     dayTag = compTag || (flown && flown.tag);

@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 579, waiting on the owner's flight and word:
+
+- The school's Falcon as a rental in the Wingman Weekend, and spare parts for competitions (CHANGELOG.md; `rentalDue`, `SPARES` and `SPARE_MOST` in `src/modes/career.js`).
+
+To try before it ships: in career mode, DEV > Wingman Weekend, spend your money, break the glider and take the rental from the shop; and in a competition, crash with a spare in hand.
+
 Build 578, waiting on the owner's flight and word:
 
 - Light shows through the sail, so its colors show from below on phone, Low and High graphics (CHANGELOG.md; `THROUGH` in `src/render/glider-model.js`).

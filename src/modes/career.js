@@ -162,6 +162,8 @@
     ownsRx = s => owns(s, 'rx') || owns(s, 'usedRx');
   // $. The speed base tube, the down tubes and the king post: partPrice says what one costs on a glider. FIX, the same on every glider: by crash tier, a tube (base or down), or the control frame (all three); a destroyed glider (tier TOTAL) can't be mended
   const FIX = [50, 150],
+    SPARES = ['tube', 'frame'], // spare parts for a competition, by crash tier; each costs what that repair does (FIX)
+    SPARE_MOST = 2, // of each that you can carry
     PRICE = { speed: 100, down: 100, king: 200, pod: 50, helmet: 30, chute: 100, vario: 50, nav: 300, gloves: 20, pants: 30, jacket: 100 },
     partPrice = (k, id) => PRICE[id] * WINGS[k].parts,
     RESALE = 0.5; // the share of the price of a glider and of its parts that you get when you sell it
@@ -194,6 +196,7 @@
     prone: 0, // prone flights this morning that did their task
     day: 1,
     flights: 0,
+    spares: {}, // { tube, frame }: how many of each you carry
     money: 0,
     energy: ENERGY.most,
     night: false, // a day is over, and how you rest is still to be picked
@@ -458,7 +461,10 @@
         if (bullseye) s.moveOn = true;
       }
     } else {
-      if (tier) {
+      const spare = useSpare(s, tier);
+      current.spared = !!spare; // (src/ui/menus.js: then the break costs no day)
+      if (spare) notes.push(`Your spare ${SPARE_NAME[spare]} mends the glider overnight, so you miss no day for it.`);
+      else if (tier) {
         s.wings[s.fly].broken = Math.max(s.wings[s.fly].broken, tier);
         notes.push(tier >= TOTAL ? `The glider is totaled. ${newOne(s)}` : `${BROKEN[tier]}: $${fixPrice(s, s.fly)} to fix in the shop.`);
       }
@@ -486,16 +492,26 @@
     write(s);
     return { passed: done.length > 0, note: notes.join(' ') };
   }
+  const SPARE_NAME = { tube: 'tube', frame: 'control frame' };
+  // In a competition a spare part mends a broken tube or control frame at once. Uses it up, and returns which; null: you had none to fit
+  function useSpare(s, tier) {
+    const part = SPARES[tier - 1];
+    if (!part || !inEvent(s) || s.event.kind === 'wing' || !(s.spares || {})[part]) return null;
+    s.spares[part]--;
+    return part;
+  }
   const KIND_NAME = { xc: 'XC', aero: 'aero' },
     BROKEN = ['', 'A broken tube', 'A broken control frame', 'The glider is destroyed'];
 
   // What to do about a destroyed glider
   const newOne = s =>
-    Object.keys(s.wings).some(k => owns(s, k))
-      ? 'Take another one in the shop, or buy one.'
-      : s.fly === 'school'
-        ? 'The school has no other one for you: buy your own.'
-        : 'You need to buy a new one.';
+    onWeekend(s) && s.fly !== 'school'
+      ? 'Take the school’s rental Falcon in the SHOP.'
+      : Object.keys(s.wings).some(k => owns(s, k))
+        ? 'Take another one in the shop, or buy one.'
+        : s.fly === 'school'
+          ? 'The school has no other one for you: buy your own.'
+          : 'You need to buy a new one.';
 
   // A day at Lookout is over (SW.fullDay closes it): a school morning goes on to the next step when a prone flight did its task.
   function morningOver() {
@@ -528,8 +544,10 @@
       head = (speed * Math.cos((from * Math.PI) / 180)) / MPH,
       l = limitsOf(s);
     if (wing.broken >= TOTAL) return `Totaled. ${newOne(s)}`;
-    if (wing.broken) return `Broken: fix the glider in the shop first ($${fixPrice(s, s.fly)}).`;
-    if (wing.torn) return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).`;
+    const rental = rentalDue(s) ? ' Or take the school’s Falcon there.' : '';
+    if (wing.broken) return `Broken: fix the glider in the shop first ($${fixPrice(s, s.fly)}).${rental}`;
+    if (wing.torn)
+      return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).${rental}`;
     if (current.event) return '';
     if (s.grounded) return 'Grounded: buy a parachute first.';
     if (l && hour >= l.to && hour < MIDDAY[1])
@@ -634,7 +652,19 @@
     if (!s.kit.pants) add('pants', 'Warm pants', 'They keep out more of the cold than gloves', PRICE.pants, 'WARM CLOTHES');
     if (!s.kit.jacket)
       add('jacket', 'Warm jacket', 'Half of the warmth. With all three on, no cold gets to you', PRICE.jacket, 'WARM CLOTHES');
-    if (inEvent(s)) return list; // (an event is flown to its end on the glider you entered with)
+    if (compsOpen(s))
+      for (const [i, part] of SPARES.entries()) {
+        const n = (s.spares || {})[part] || 0;
+        add(
+          `spare-${part}`,
+          `Spare ${SPARE_NAME[part]}`,
+          `You have ${n}. In a competition it mends a broken ${SPARE_NAME[part]}, and you miss no day`,
+          FIX[i],
+          'SPARES',
+          n < SPARE_MOST
+        );
+      }
+    if (inEvent(s)) return list; // (an event is flown to its end on the glider you entered with, or the school's)
     for (const [k, { name: what, used, price, about }] of Object.entries(WINGS)) {
       if (k === 'school' || owns(s, k)) continue;
       const may = WINGS[k].GL === 'falcon' || senior(s),
@@ -658,7 +688,10 @@
       else if (id === 'patch') w.torn = 0;
       else if (id === 'sail') w.h = w.torn = 0;
       else if (PARTS.includes(id)) w[id] = 1;
-      else if (WORN.includes(id)) {
+      else if (id.startsWith('spare-')) {
+        const part = id.slice(6);
+        s.spares = { ...s.spares, [part]: ((s.spares || {})[part] || 0) + 1 };
+      } else if (WORN.includes(id)) {
         s.kit[id] = 1;
         if (id === 'chute') s.grounded = false;
       } else {
@@ -674,11 +707,27 @@
     s.fly = k;
   }
   // During an event you stay on the glider you entered with, and sell none
-  const inEvent = s => !!s.event && !s.event.over;
+  const inEvent = s => !!s.event && !s.event.over,
+    onWeekend = s => inEvent(s) && s.event.kind === 'wing';
+  /* The school lends its Falcon for the rest of a Wingman Weekend when yours is totaled, or is broken or torn and you can't pay to mend it */
+  function rentalDue(s) {
+    if (!onWeekend(s) || s.fly === 'school') return false;
+    const w = s.wings[s.fly];
+    return w.broken >= TOTAL || (!!(w.broken || w.torn) && s.money < fixPrice(s, s.fly) + tearPrice(s, s.fly));
+  }
+  // May you take glider k now? In an event: only the school's when it is due, and from it back to the one you entered with (s.event.own)
+  const mayFly = (s, k) => (!inEvent(s) ? owns(s, k) : s.fly !== k && (k === 'school' ? rentalDue(s) : k === s.event.own && owns(s, k)));
   const flyWith = k =>
     change(s => {
-      if (inEvent(s) || !owns(s, k)) return false;
-      take(s, k);
+      if (!mayFly(s, k)) return false;
+      if (!inEvent(s)) take(s, k);
+      else {
+        if (k === 'school') {
+          s.event.own = s.fly;
+          s.wings.school = { ...s.wings.school, broken: 0, torn: 0 }; // (it is lent in one piece)
+        }
+        s.fly = k; // (yours waits for you, also as a wreck)
+      }
       return true;
     });
   // Sell glider k; if you fly it you go on with the best one you have left, or the school's. Returns what you got for it
@@ -825,7 +874,8 @@
         why: missing('wing')
       });
     if (compsOpen(s)) {
-      const sub = `Five days, a task a day. $${PRIZE[0]}, $${PRIZE[1]} and $${PRIZE[2]} for the first three`;
+      const { tube = 0, frame = 0 } = s.spares || {},
+        sub = `Five days, a task a day. $${PRIZE[0]}, $${PRIZE[1]} and $${PRIZE[2]} for the first three. Spares: ${tube} tube, ${frame} frame`;
       list.push({ kind: 'sport', name: EVENTS.sport, sub, price: ENTRY, why: missing('sport') });
       if (ownsRx(s)) list.push({ kind: 'open', name: EVENTS.open, sub, price: ENTRY, why: missing('open') });
     }
@@ -855,6 +905,7 @@
         prize = !wing && scored ? PRIZE[i] || 0 : 0;
       s.xc += rec;
       s.money += prize;
+      if (e.own && s.wings[e.own]) s.fly = e.own; // (the rental goes back to the school)
       if (wing) {
         s.nextWeekend = s.flights + WEEKEND_AT;
         if (place === 1 && scored) s.weekendWon = true;
@@ -1104,6 +1155,10 @@
     sellPrice: k => sellPrice(look(), k),
     sell,
     flyWith,
+    mayFly: k => mayFly(look(), k),
+    // Flying a glider of your own, so there is still the school's to fall back on (src/modes/full-day.js)
+    hasRental: () => look().fly !== 'school',
+    spared: () => !!(current && current.spared),
     workHours,
     gigs,
     workGig,

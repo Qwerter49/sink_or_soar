@@ -375,7 +375,7 @@ SW.careerUi = (() => {
     return line(
       C.WINGS[k].name,
       state + sub,
-      button(`fly:${k}`, flown ? 'FLYING IT' : 'FLY IT', flown || !!C.event() || wreck) +
+      button(`fly:${k}`, flown ? 'FLYING IT' : 'FLY IT', flown || !C.mayFly(k)) +
         (price ? button(`sell:${k}`, sure ? 'TAP AGAIN' : `SELL ${money(price)}`, !!C.event()) : ''),
       flown ? 'on' : ''
     );

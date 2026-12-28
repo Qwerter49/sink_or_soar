@@ -736,21 +736,43 @@ const PARTS = {
     check('...nor one to take or to sell', !P.run(`SW.career.flyWith('school') || SW.career.sell('falcon')`) && A.save().fly === 'falcon');
     P.run(`SW.careerUi.page('shop'); document.querySelector('[data-act="buy:fix"]').click(); SW.careerUi.close()`);
     check('...and then you may launch, still in the weekend', !P.run('SW.career.stop()') && P.run('SW.fullDay.weekend() && SW.dayRivals.pilots().length === 10') && A.now().state === 'setup', [P.run('SW.career.stop()'), A.now()]); // prettier-ignore
-    // Totaled on the first day: the others fly on, and career mode goes back to daily flying with a glider to buy
-    const before = P.run(`store.get('career')`);
-    P.run(
-      `SW.day.start(14); resetPilot(); state = 'flying'; S.airT = 5; FF.air = 600; elapsed = 600; crashCause = 'whack'; CRASH.start = () => 3; crash()`
+    // Broken without the money to mend it: the school lends its Falcon
+    const cash = A.save().money;
+    P.run(`SW.career.dev.break()`);
+    P.run(`{ const s = SW.career.progress(); s.money = 0; store.set('career', JSON.stringify(s)); }`);
+    check('broke and broken: the school’s Falcon is offered', /school’s Falcon/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
+    P.run(`SW.careerUi.page('shop'); document.querySelector('[data-act="fly:school"]').click(); SW.careerUi.close()`);
+    check(
+      '...and flies the rest of the weekend',
+      A.save().fly === 'school' && !P.run('SW.career.stop()') && P.run('GL.key') === 'falcon' && P.run('SW.fullDay.weekend()'),
+      [A.save().fly, P.run('SW.career.stop()'), P.run('GL.key')]
     );
-    await P.wait(5, "!document.getElementById('result').hidden");
-    await P.click('#btnAgain');
-    await P.wait(300, '!SW.fullDay.waiting()');
-    await P.wait(0.3);
-    check('a totaled glider ends the weekend', !!A.save().event.over && P.text('#btnAgain') === 'BACK TO LOOKOUT' && P.run('SW.fullDay.standings()[0].days.length') === 3, [A.save().event, P.text('#btnAgain')]); // prettier-ignore
+    check('yours is still yours, and you can go back to it', P.run(`SW.career.flyWith('falcon')`) && A.save().wings.falcon.broken === 1);
+    P.run(`{ const s = SW.career.progress(); s.money = ${cash}; s.wings.falcon.broken = 0; store.set('career', JSON.stringify(s)); }`);
+    // With your own totaled the weekend goes on, on the school's
+    const before = P.run(`store.get('career')`);
+    const totaled = `SW.day.start(14); resetPilot(); state = 'flying'; S.airT = 5; FF.air = 600; elapsed = 600; crashCause = 'whack'; CRASH.start = () => 3; crash()`;
+    const crashIt = async () => {
+      P.run(totaled);
+      await P.wait(5, "!document.getElementById('result').hidden");
+      await P.click('#btnAgain');
+      await P.wait(300, '!SW.fullDay.waiting()');
+      await P.wait(0.3);
+    };
+    await crashIt();
+    check('your own totaled: the weekend goes on', !A.save().event.over, A.save().event);
+    await A.fly('#btnAgain');
+    check('...on the school’s', P.run(`SW.career.flyWith('school')`) && !P.run('SW.career.stop()'), P.run('SW.career.stop()'));
+    P.run('toMenu()');
+    await A.fly();
+    // Totaling the school's ends it: the others fly on
+    await crashIt();
+    check('the school’s totaled ends the weekend', !!A.save().event.over && P.text('#btnAgain') === 'BACK TO LOOKOUT' && P.run('SW.fullDay.standings()[0].days.length') === 3, [A.save().event, P.text('#btnAgain')]); // prettier-ignore
     await A.fly('#btnAgain');
     check(
-      '...and at Lookout you need another one',
-      !A.save().event && /Totaled/.test(P.run('SW.career.stop()')),
-      P.run('SW.career.stop()')
+      '...and at Lookout your own is back, still totaled',
+      !A.save().event && A.save().fly === 'falcon' && /Totaled/.test(P.run('SW.career.stop()')),
+      [A.save().fly, P.run('SW.career.stop()')]
     );
     P.run(`toMenu(); store.set('career', ${JSON.stringify(before)}); SW.fullDay.forgetCareer()`);
     await A.fly();
@@ -775,6 +797,35 @@ const PARTS = {
     check('second place wins $500', A.save().money === 1020 && /500/.test(words), words);
     await A.fly('#btnAgain');
     check('and back to daily flying', A.now().state === 'setup' && !P.run('isComp()') && !A.save().event, A.now());
+
+    // Spare parts: a break in a competition costs no day when you carry one
+    P.run(`SW.career.dev.add('money', 1000)`);
+    const had = A.save().money;
+    check(
+      'a spare tube costs what mending one does',
+      P.run(
+        `SW.careerUi.page('shop'); document.querySelector('[data-act="buy:spare-tube"]').click(); SW.careerUi.close(); SW.career.progress().spares.tube === 1`
+      ) && A.save().money === had - 50,
+      A.save()
+    );
+    check(
+      '...two at the most',
+      P.run(`SW.career.buy('spare-tube') && !SW.career.buy('spare-tube')`) && A.save().spares.tube === 2,
+      A.save().spares
+    );
+    P.run(`SW.careerUi.page('events'); document.querySelector('[data-act="enter:sport"]').click()`);
+    await A.read();
+    P.run(`resetPilot(); state = 'flying'; S.airT = 5; FF.air = 600; elapsed = 600; crashCause = 'whack'; CRASH.start = () => 1; crash()`);
+    await P.wait(5, "!document.getElementById('result').hidden");
+    check(
+      'a broken tube uses a spare and costs no day',
+      A.save().spares.tube === 1 &&
+        !A.save().wings.falcon.broken &&
+        !P.run(`SW.comp.backOn('YOU')`) &&
+        /spare tube/.test(P.text('#resSub')) &&
+        !/You miss/.test(P.text('#resSub')),
+      [A.save().spares, A.save().wings.falcon, P.text('#resSub')]
+    );
   },
 
   // The midday pilots and the aerobatics crew
