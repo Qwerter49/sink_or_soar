@@ -336,8 +336,15 @@ SW.vario = (() => {
 
   /* ---------- Picking it ---------- */
   const boxes = document.querySelectorAll('.varioPick');
+  let hidden = false; // nothing on the bar, whatever is picked (career mode, before you get one: src/ui/career-ui.js)
+  X.hide = on => {
+    if (on === hidden) return;
+    hidden = on;
+    X.kind = on ? OFF : saved('varioKind', ['classic', 'thermal', OFF], 'thermal');
+    sync();
+  };
   function pick(what, value) {
-    X[what] = value;
+    if (!(hidden && what === 'kind')) X[what] = value;
     store.set(what === 'kind' ? 'varioKind' : 'varioSide', value);
     sync();
   }

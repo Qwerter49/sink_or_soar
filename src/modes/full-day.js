@@ -79,16 +79,24 @@
   }
 
   const day = SW.day;
-  const KINDS = { full: 'fullDay', comp: 'dayComp', wing: 'dayWing', career: 'dayCareer' }, // where each keeps its record
-    DAYS = { full: 1, comp: COMP_DAYS, wing: SW.wingman.DAYS, career: 1 };
-  // A school morning of career mode (modes/career.js) is a day of its own, whatever is picked in the menu
+  const KINDS = { full: 'fullDay', comp: 'dayComp', wing: 'dayWing', career: 'dayCareer', careerWing: 'dayCareerWing' }, // where each keeps its record
+    DAYS = { full: 1, comp: COMP_DAYS, wing: SW.wingman.DAYS, career: 1, careerWing: SW.wingman.DAYS };
+  // A day of career mode (modes/career.js) has a record of its own, whatever is picked in the menu, and so has its Wingman Weekend
   const school = () => !!(SW.career && SW.career.on());
   const recs = {}, // the records, once read
     tracks = {}; // and the tracks of their flights
   let launched = null; // the hour of the launch, while a flight is on
-  const kind = () => (school() ? 'career' : ['comp', 'wing'].includes(store.get('dayKind')) ? store.get('dayKind') : 'full'),
-    contest = () => kind() === 'comp' || kind() === 'wing', // against other pilots, over several days
-    weekend = () => kind() === 'wing';
+  const kind = () =>
+      school()
+        ? SW.career.event() === 'wing'
+          ? 'careerWing'
+          : 'career'
+        : ['comp', 'wing'].includes(store.get('dayKind'))
+          ? store.get('dayKind')
+          : 'full',
+    contest = () => kind() === 'comp' || weekend(), // against other pilots, over several days
+    weekend = () => kind() === 'wing' || kind() === 'careerWing',
+    morning = () => (kind() === 'career' ? SW.career.morning() : null); // the set morning of a school day
   const parsed = key => {
     try {
       return JSON.parse(store.get(key));
@@ -98,25 +106,33 @@
   };
   // (a school morning begins as the fog leaves, with a wind and a morning that are set, not drawn)
   const fresh = () => {
-    if (kind() !== 'career') return { hour: day.DAWN, over: false, wind: null, morning: null, flights: [] };
-    const { from, wind, fog } = SW.career.MORNING;
-    return { hour: from, over: false, wind: { ...wind }, morning: { pick: 'career', kind: 'calm', foggy: fog, fromBehind: 0 }, flights: [] };
+    if (!morning()) return { hour: day.DAWN, over: false, wind: null, morning: null, flights: [] };
+    const { from, wind, fog } = morning();
+    return {
+      hour: from,
+      over: false,
+      wind: { ...wind },
+      morning: { pick: 'career', kind: 'calm', foggy: fog, fromBehind: 0 },
+      flights: []
+    };
   };
   // The hour from which there are no more launches
-  const lastLaunch = () => (kind() === 'career' ? SW.career.MORNING.to : day.DUSK);
+  const lastLaunch = () => (morning() ? morning().to : day.DUSK);
   function record() {
     const k = kind();
     if (recs[k]) return recs[k];
     let r = parsed(KINDS[k]);
     if (!r || !Array.isArray(r.flights) || !(r.hour >= day.DAWN)) r = fresh();
     if (k !== 'full' && !Array.isArray(r.done)) r.done = [];
-    if (k === 'wing' && !Array.isArray(r.tasks)) r.tasks = SW.wingman.drawTasks();
+    if (weekend() && !Array.isArray(r.tasks)) r.tasks = SW.wingman.drawTasks();
     return (recs[k] = r);
   }
   const save = () => store.set(KINDS[kind()], JSON.stringify(record()));
+  const crew = () => kind() === 'career' && !!SW.career.company(), // career mode's days have other pilots too, but nobody keeps a score of them
+    others = () => contest() || crew();
   // A contest: how the other pilots stand now, written down with your clock.
   const keepOthers = () => {
-    if (contest() && SW.dayRivals.on()) record().others = SW.dayRivals.snapshot();
+    if (others() && SW.dayRivals.on()) record().others = SW.dayRivals.snapshot();
   };
   const sum = (flights, what) => flights.reduce((total, f) => total + (f[what] || 0), 0);
   const highest = flights => flights.reduce((top, f) => Math.max(top, f.top || 0), 0);
@@ -189,7 +205,7 @@
   // One morning for the whole day, until another fog is picked. A contest's comes by chance.
   function keepMorning() {
     const r = record(),
-      pick = kind() === 'career' ? 'career' : contest() ? 'chance' : SW.fullDay.fogPick();
+      pick = morning() ? 'career' : contest() || school() ? 'chance' : SW.fullDay.fogPick();
     if (!r.morning || r.morning.pick !== pick) r.morning = rollMorning(pick);
     day.foggy = r.morning.foggy;
     day.fromBehind = r.morning.fromBehind;
@@ -266,7 +282,7 @@
       }
       return;
     }
-    if (kind() === 'career') return SW.career.morningOver(); // (a lesson morning is no best day)
+    if (kind() === 'career') return SW.career.morningOver(); // (its days are not among your best ones)
     r.best = better(BEST_DAY, sum(r.flights, 'pts'));
     r.bestAir = better(BEST_AIR, sum(r.flights, 'air'));
   }
@@ -289,7 +305,7 @@
     if (weekend() && compOver(r)) {
       const all = standings(),
         place = all.findIndex(t => t.you);
-      r.bestWeekend = better(BEST_WEEKEND, all[place].pts);
+      r.bestWeekend = !school() && better(BEST_WEEKEND, all[place].pts);
       if (place < 3 && all[place].pts > 0) {
         const won = trophies();
         won[place]++;
@@ -299,6 +315,7 @@
     delete r.closing;
     delete r.others;
     save();
+    if (school()) SW.career.dayOver();
   }
 
   // [gold, silver, bronze]: how many of each you have won.
@@ -314,12 +331,20 @@
     WIND,
     drawWind,
     lastLaunch,
-    // Career mode starts over: its morning is forgotten
+    // Career mode starts over, or enters an event: the day under way there is forgotten
     forgetCareer() {
-      delete recs.career;
-      delete tracks.career;
-      store.set(KINDS.career, '');
-      store.set('dayTracks.career', '');
+      for (const k of ['career', 'careerWing']) {
+        delete recs[k];
+        delete tracks[k];
+        store.set(KINDS[k], '');
+        store.set('dayTracks.' + k, '');
+      }
+    },
+    morning,
+    // The clock jumps ahead while you are away from the hill (work, in career mode)
+    pass(hours) {
+      day.start(day.hour + hours);
+      SW.fullDay.keepHour();
     },
     nearest,
     score,
@@ -360,7 +385,7 @@
       keepMorning();
       day.start(record().hour);
       if (weekend() && !record().flights.length && !record().done.length) record().glider = GL.key;
-      if (contest()) startOthers(record()); // (they have flown on while you were on your way back up)
+      if (others()) startOthers(record()); // (they have flown on while you were on your way back up)
       launched = null;
       keepOthers();
       save();
@@ -381,6 +406,7 @@
     launch() {
       launched = day.hour;
       SW.fullDay.keepHour();
+      if (crew()) SW.dayRivals.follow();
       if (weekend() && SW.dayRivals.on()) SW.dayRivals.launch(day.hour); // (kept first: a flight you leave never happened for them either)
     },
     /* A flight is over. f: { pts, air (s), how (a few words on how it ended), top (m above sea level), tier (of the crash, 0 none), hurt, tree (hit one), track, won (the weekend: SW.wingman.yours) }.
@@ -396,6 +422,7 @@
         how: f.how,
         top: Math.round(f.top || 0),
         ...(tube ? { tube } : {}),
+        ...(school() ? { safe: !!f.safe, tricks: f.tricks || 0 } : {}),
         ...(f.won ? { pts: f.won.pts, fly: f.won.fly, land: f.won.land, what: f.won.what, where: f.won.where } : {})
       });
       const list = trackList().slice(0, r.flights.length - 1);
@@ -408,14 +435,14 @@
         close(f.tree ? 'tree' : f.hurt ? 'hurt' : f.tier >= 3 ? 'totaled' : 'frame');
       } else {
         r.hour = Math.min(day.DUSK, day.hour + (tube ? REPAIR_H : BACK_UP_H));
-        if (r.hour >= lastLaunch()) close(tube ? 'repair' : kind() === 'career' ? 'school' : 'sunset');
+        if (r.hour >= lastLaunch()) close(tube ? 'repair' : morning() ? 'school' : 'sunset');
       }
       save();
     },
     end() {
       if (record().over) return;
       SW.fullDay.keepHour();
-      close(day.hour >= lastLaunch() ? (kind() === 'career' ? 'school' : 'sunset') : 'ended');
+      close(day.hour >= lastLaunch() ? (morning() ? 'school' : 'sunset') : 'ended');
       save();
     },
     // Seconds in the air as a clock, to the second, so that the flights of a day visibly add up to its total: "0:48", "25:10", "2:05:33".
@@ -427,11 +454,43 @@
       return h ? `${h}:${two(min)}:${two(all % 60)}` : `${min}:${two(all % 60)}`;
     },
     rows,
+    crew,
+    /* Career mode: which of the day's pilots your flights have beaten since you last asked: [{ name, what: 'air', 'top' or 'tricks' }]. Your safe flights
+       from noon to 6 PM against the midday pilots, those of the same calm hours against the aerobatics crew. */
+    beaten() {
+      const won = [];
+      if (!crew() || !SW.dayRivals.on()) return won;
+      const mine = record().flights.filter(f => f.safe),
+        part = f => (f.at < 12 ? 'am' : f.at >= 17 ? 'pm' : '');
+      for (const p of SW.dayRivals.pilots())
+        for (const theirs of p.flights) {
+          const against = mine.filter(f => (p.aero ? part(f) === theirs.part : f.at >= 12 && f.at < 18));
+          for (const what of p.aero ? ['tricks'] : ['air', 'top']) {
+            const key = p.aero ? theirs.part : what;
+            if (p.beat[key] || !against.some(f => f[what] > theirs[what])) continue;
+            p.beat[key] = 1;
+            won.push({ name: p.r.name, what });
+          }
+        }
+      keepOthers();
+      save();
+      return won;
+    },
+    // DEV: this day at another hour, its other pilots from the start
+    devHour(hour) {
+      Object.assign(record(), { hour, over: false, others: null });
+      save();
+    },
+    // DEV: a day without any wind
+    calmDay() {
+      Object.assign(record(), { wind: { mph: 0, level: 0, cross: 0 }, morning: { ...record().morning, fromBehind: 0 } });
+      save();
+    },
     /* The others fly on behind the results screen: to the hour you are back on top, or to the end of a day that is over (then its results are written
        down). done() when they are there. */
     flyOthers(done, tell) {
       const r = record();
-      if (!contest() || !SW.dayRivals.on()) return;
+      if (!others() || !SW.dayRivals.on()) return;
       SW.dayRivals.catchUpSoon(
         r.over ? 24 : r.hour,
         () => {

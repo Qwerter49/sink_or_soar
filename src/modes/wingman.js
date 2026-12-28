@@ -65,10 +65,11 @@
   const better = (a, b) => b.pts - a.pts || b.land - a.land || b.air - a.air;
 
   /* ---------- While one is flown ---------- */
-  let on = null; // { task: the course's key, or null on the Falcon }
+  let on = null; // { task: the course's key, or null on the Falcon, solo: no weekend, only the course }
   const stops = () => SW.xc.points.length;
-  function enter(key) {
-    on = { task: GL.key === 'falcon' ? null : key };
+  // solo: only the course, flown for a task of career mode: none of the weekend's points (src/ui/career-ui.js)
+  function enter(key, solo) {
+    on = { task: GL.key === 'falcon' && !solo ? null : key, solo: !!solo };
     if (!on.task) return;
     SW.xc.select(key);
     SW.xc.showOnly(key);
@@ -120,7 +121,8 @@
     better,
     enter,
     leave,
-    on: () => !!on,
+    on: () => !!on && !on.solo,
+    solo: () => (on && on.solo ? on.task : null), // the course flown alone
     task: () => !!(on && on.task), // a day of the weekend with turnpoints to fly
     yours,
     parts,

@@ -74,12 +74,13 @@ function updatePip() {
     tp = null;
   const list = gates();
   if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
+  else if (state === 'flying' && (tp = SW.careerUi.corner())) target = pipT.set(tp.x, S.pos.y, tp.z);
   else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);
   pipD.textContent = tp
-    ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - tp.r) / 1000).toFixed(1)} km`
+    ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)) / 1000).toFixed(1)} km`
     : `${Math.round(lenF(target.distanceTo(S.pos)))} ${lenU()}`;
 }
 const el = {
@@ -178,6 +179,7 @@ function updateHUD(dt) {
     el.comboFill.style.width = '0%';
     el.combo.classList.remove('hot');
     if (SW.wingman.on()) wingmanHud();
+    else if (SW.career.on()) careerHud();
   } else if (freestyle()) {
     [el.comboLab.textContent, el.comboPts.textContent] = fsHud();
   } // (src/modes/freestyle.js)
@@ -270,6 +272,14 @@ function wingmanHud() {
   el.gate.textContent = tp
     ? `${tp.isGoal ? 'GOAL' : `TP ${X.next + 1}/${X.points.length - 1}`} \u00b7 ${tp.name}`
     : 'TASK DONE \u00b7 LAND IT';
+}
+// Career mode: the flight's task and how far along it is (src/ui/career-ui.js), with the time of day on the line below.
+function careerHud() {
+  updatePip();
+  const line = SW.careerUi.hud();
+  if (!line) return;
+  el.time.textContent = el.gate.textContent;
+  el.gate.textContent = line;
 }
 function xcHud() {
   const X = SW.xc,

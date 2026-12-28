@@ -1291,6 +1291,187 @@ body.atSetup #gateBar {
     max-width: none;
   }
 }
+/* Career mode (src/ui/career-ui.js): its line and buttons at the set-up area, and its cards */
+#setupCareer {
+  align-self: flex-start;
+  max-width: min(620px, 100%);
+  margin-bottom: auto;
+  box-sizing: border-box;
+  padding: 7px 14px 10px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+}
+#careerLine {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+#careerNow,
+#careerUp {
+  display: block;
+  font-size: 15px;
+  line-height: 1.25;
+}
+#careerNow.stop {
+  color: var(--warn);
+  font-weight: 700;
+}
+#careerBtns {
+  gap: 7px;
+  margin-top: 8px;
+}
+#careerBtns .btn {
+  pointer-events: auto;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  padding: 9px 13px;
+  box-shadow: none;
+}
+body.noVario #vario {
+  display: none; /* (no vario before the eleventh flight) */
+}
+#careerCard {
+  z-index: 5;
+  background: linear-gradient(90deg, rgba(10, 22, 40, 0.98) 0%, rgba(10, 22, 40, 0.97) 60%, rgba(10, 22, 40, 0.6) 100%);
+}
+#careerCard .card {
+  width: 100%;
+  max-width: 600px;
+}
+#careerCard h2 {
+  font-size: clamp(30px, 6vw, 46px);
+  line-height: 1;
+}
+#careerCard h3 {
+  margin: 6px 0 0;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: #fff;
+}
+#careerCard .fine {
+  max-width: none;
+}
+#ccBody {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ccList {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 17px;
+  line-height: 1.3;
+  color: #dfe8f3;
+}
+.ccList li + li {
+  margin-top: 6px;
+}
+.ccList b {
+  color: #fff;
+}
+.ccMap,
+.ccJob {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 3px;
+}
+.ccLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.ccLine.on {
+  outline: 2px solid #fff;
+}
+.ccLine > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+}
+.ccLine small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.25;
+  color: #c9d4e2;
+}
+.ccLine em {
+  flex: none;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--warn);
+}
+#careerCard .ccDo {
+  flex: none;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  padding: 9px 12px;
+  box-shadow: none;
+}
+#careerCard .ccDo:disabled {
+  opacity: 0.45;
+}
+.ccBar {
+  height: 8px;
+  max-width: 440px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.ccBar i {
+  display: block;
+  height: 100%;
+  background: var(--warn);
+}
+.ccBar.run i {
+  animation: ccRun linear both;
+}
+@keyframes ccRun {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.ccGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ccStep {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+  font-size: 15px;
+}
+@media (max-height: 440px) {
+  #setup:has(#setupCareer:not([hidden])) #setupTime {
+    font-size: 24px;
+  }
+  #setupCareer {
+    padding: 4px 12px 6px;
+  }
+  #careerLine,
+  #careerNow,
+  #careerUp {
+    font-size: 13px;
+  }
+  #careerBtns {
+    margin-top: 5px;
+  }
+  #careerBtns .btn {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+}
 /* The dark between the set-up area and the ramp (FADE_MS in src/ui/setup-area.js) */
 #dayFade {
   position: fixed;

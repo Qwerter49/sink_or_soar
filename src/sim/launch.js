@@ -198,6 +198,8 @@ const flightsFlown = () => parseInt(store.get('flights') || '0', 10) || 0;
 const coarseUI = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 function startLaunch() {
   if (state !== 'ready') return;
+  const stop = SW.career.stop(); // (career mode: the wind or the hour changed while you stood here)
+  if (stop) return showFlash(stop, 'bad');
   if (SW.launchStance.on())
     SW.launchStance.begin(); // (the bar, the nose and the wings stay as they are held)
   else {

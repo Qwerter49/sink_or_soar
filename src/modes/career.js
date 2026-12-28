@@ -1,22 +1,28 @@
-/* Career mode, first structure (SOS-217): the order a new pilot goes through, and how far they are. Much of it is a placeholder.
-     Day 1   the lessons at the training hills on the Alpha, then a morning at Lookout on it
-     Day 2   the big hill on the Falcon, then the same morning at Lookout on the Falcon
-   A morning at Lookout is a Full day (src/modes/full-day.js) that begins as the fog leaves and takes no launch after 10. The first flight is flown
-   upright, in the apron. Land it on your feet and the flights after it are prone. A morning that ends with a prone landing on your feet moves you
-   on; else the next morning is on the same glider, and what you were signed off for stays.
-   On the Alpha the lessons are the tutorial's own, as far as they are built (src/modes/lessons.js): it sets them up and says when they are passed.
-   The rest, and all on the Falcon, are placeholders: a hill, a wind, and whether it takes a landing on your feet. What each asks for (a turn, a
-   speed run) is shown to the pilot and not yet checked. Career mode counts its own way through them: a new career begins at lesson 1.
-   To change the order or a lesson: STEPS. The hour, wind and fog of a school morning: MORNING.
-   This file is the rules and the save; src/ui/career-ui.js puts them on the screen.
+/* Career mode (SOS-217): the way of a new pilot, from the training hill to competitions, and how far they are.
+     Steps 1 to 4 (STEPS)   the lessons on the Alpha; a morning at Lookout on it; the big hill on the Falcon; the same morning on the school's Falcon.
+                            A morning is a Full day (src/modes/full-day.js) that begins as the fog leaves and takes no launch after 10. The first flight is
+                            upright in the apron; do its task and the next one is prone. A morning whose prone flight did its task moves you on.
+     Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE), and buy,
+                            mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition: XC or aero.
+     Events                 the Wingman Weekend after WEEKEND_AT flights, and competitions, which cost ENTRY and pay PRIZE
+   A flight counts once it has left the ramp at Lookout. The training hills count for none.
+
+   Efficiency: how well your glider flies, 0 (the school's) to EFF_MOST (today's glider as it flies elsewhere in the game). A point each for a glider of your own,
+     its aero base tube, aero king post and speed bar, for a pod and for a full face helmet, and up to 4 for the sail, which loses one every SAIL_H hours.
+     Less of it makes the glider sink more (worn, WORN); without a speed bar the nose does not go down as far.
+
+   This file is the rules and the save; src/ui/career-ui.js puts them on the screen, src/ui/career-cards.js has the words and pictures.
+   To change the order or a lesson: STEPS. Limits, prices, wages, prizes, recognition: the tables below. Tasks: career-tasks.js.
    Saved on this device, in the game's store:
-     career      { step (in STEPS), lesson, upright (signed off to fly prone), prone (prone landings on your feet this morning), day }
+     career      see fresh()
      careerBack  your own menu picks while a career flight is on, put back when you leave (also after the page was closed mid-flight)
-   Uses: app/shared.js (store), modes/lessons.js.
-   Used by: modes/full-day.js, app/run-state.js, sim/launch.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
+   Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
+   Used by: config/gliders.js, sim/vg.js (worn), modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
+     render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
 (function () {
   'use strict';
   SW.FEAT.career = !!(SW.FEAT.career && SW.FEAT.fullDay && SW.FEAT.trainingHills);
+  const MPH = 0.44704; // m/s
 
   // A lesson: which hill, the wind level (0 calm, 1 weak), whether only a landing on your feet passes it, and what the pilot is told to do
   const lesson = (name, hill, wind, feet, task) => ({ name, hill, wind, feet, task });
@@ -33,29 +39,127 @@
     lesson('S turn', 'big', 0, false, 'Turn 45 left, then 45 right.'),
     lesson('Speed run', 'big', 0, false, 'Keep the bar pulled in, then let it out to land.')
   ];
+  // tasks: of a morning's upright flight and its prone one (career-tasks.js SCHOOL)
   const STEPS = [
     { site: 'hills', glider: 'alpha', tutorial: true, lessons: [...SMALL_HILL, ...BIG_HILL] },
-    { site: 'lookout', glider: 'alpha' },
+    { site: 'lookout', glider: 'alpha', tasks: ['straight', 'bar'] },
     { site: 'hills', glider: 'falcon', lessons: BIG_HILL },
-    { site: 'lookout', glider: 'falcon' }
+    { site: 'lookout', glider: 'falcon', tasks: ['falcon', 'turn360'] },
+    { site: 'lookout', daily: true }
   ];
+  const LESSON_EARLIER = 1; // h: career lessons begin at 7, the tutorial's own at 8 (src/modes/lessons.js)
   /* A school morning: from the hour the landing field comes out of the fog to the last launch; a light, calm one with no wind from behind.
      wind: mph in the afternoon (in the morning only a share of it blows) and its wind level. */
   const MORNING = { from: 8.25, to: 10, wind: { mph: 5, level: 1, cross: 0 }, fog: 0.15 }; // (a thin fog: more hides the field until 9)
   const ON_FEET = ['perfect', 'firm', 'runout'],
     DOWN = [...ON_FEET, 'wheels', 'flop']; // where a safe landing will do. A ground loop ('loop') is none
 
-  const fresh = () => ({ step: 0, lesson: 0, upright: false, prone: 0, day: 1 });
+  /* When you may launch: with fewer than `flights` behind you, up to `wind` mph up the hill and until the hour `to`. The first row that fits counts;
+     with more flights than the last row there is no limit. */
+  const LIMITS = [
+    { flights: 5, wind: 4, to: 10 },
+    { flights: 10, wind: 6, to: 11 },
+    { flights: 20, wind: 8, to: 12 }
+  ];
+  const BEHIND = 1, // mph from behind at the most, as long as you have limits
+    CALM = 0.5, // mph
+    VARIO_AT = 10, // flights before you get a vario: the eleventh has it
+    FREE_AT = 20, // ...before the open tasks begin, and any hour
+    AERO_AT = 22, // ...before the aerobatics crew comes over
+    WEEKEND_AT = 30, // ...before the first Wingman Weekend, and between two of them
+    MIDDAY = [12, 17], // hours in which you need all your own gear
+    OVER = 15; // m over launch: flying over the ridge, which takes a parachute
+
+  /* ---------- Money ---------- */
+  const WAGE = 15, // $ an hour
+    WORK_TO = 20, // no work after this hour
+    ENTRY = 100,
+    PRIZE = [1000, 500, 250];
+  /* Gliders: price, GL (its key in config/gliders.js), hours (on it when you buy it), parts (does it come with them?), sail (a new one put on), fix (by crash tier:
+     a tube, the control frame, destroyed) */
+  const WINGS = {
+    school: { name: "The school's Falcon", GL: 'falcon', fix: [15, 45, 120] },
+    falcon: { name: 'Falcon', GL: 'falcon', sail: 120, fix: [15, 45, 120] },
+    sport: { name: 'Sport 3', GL: 'sport', sail: 250, fix: [25, 80, 300] },
+    rx: { name: 'Litespeed', GL: 'rx', sail: 800, fix: [50, 200, 1200] }
+  };
+  const PRICE = {
+    pod: 50,
+    helmet: 30,
+    chute: 100,
+    usedFalcon: 100,
+    newFalcon: 200,
+    sport: 500,
+    rx: 2000,
+    base: 25,
+    king: 25,
+    speed: 30
+  };
+  const USED_H = 60, // hours on the used Falcon
+    PARTS = ['base', 'king', 'speed'],
+    KIT = ['pod', 'helmet', 'chute'];
+  const SAIL_PTS = 4,
+    SAIL_H = 10, // hours of flight that cost a point
+    EFF_MOST = 1 + PARTS.length + 2 + SAIL_PTS;
+  // With no efficiency at all: this much more induced and parasite sink (x), and without a speed bar this share of the steepest dive
+  const WORN = { slow: 0.2, fast: 0.4, dive: 0.85 };
+
+  /* ---------- Recognition ---------- */
+  const SPORT_AT = 300, // XC recognition that opens the sport class comps; winning a weekend does too
+    WEEKEND_REC = [150, 100, 75, 40, 40, 40], // by place, the rest: 20
+    COMP_REC = { sport: [200, 120, 80], open: [300, 180, 120] }; // the rest: 25
+
+  const fresh = () => ({
+    step: 0, // in STEPS
+    lesson: 0,
+    upright: false, // signed off to fly prone, this morning's step
+    prone: 0, // prone flights this morning that did their task
+    day: 1,
+    flights: 0,
+    money: 0,
+    xc: 0, // recognition
+    aero: 0,
+    done: {}, // tasks done: { key: 1 }
+    course: null, // the course picked among the open tasks
+    kit: {}, // { pod, helmet, chute }: 1 when you own it
+    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, base, king, speed }
+    fly: 'school', // the one you fly
+    grounded: false, // caught over the ridge without a parachute
+    event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
+    nextWeekend: WEEKEND_AT, // flights
+    weekendWon: false,
+    seen: {}, // cards read
+    best: { air: 0, top: 0, dist: 0, tricks: 0 }, // in one flight: s, m above sea level, m, points
+    air: 0 // s, all flights
+  });
   function read() {
     try {
       const s = JSON.parse(store.get('career'));
-      if (s && s.step >= 0 && s.step <= STEPS.length) return { ...fresh(), ...s };
+      if (s && s.step >= 0 && s.step < STEPS.length) return { ...fresh(), ...s };
     } catch (e) {
       /* a broken save starts over */
     }
     return fresh();
   }
+  // The same for looking only, for what is asked every frame
+  let seenAs = null,
+    seen = null;
+  function look() {
+    const raw = store.get('career');
+    if (!seen || raw !== seenAs) {
+      seenAs = raw;
+      seen = read();
+    }
+    return seen;
+  }
   const write = s => store.set('career', JSON.stringify(s));
+  const change = fn => {
+    const s = read(),
+      out = fn(s);
+    write(s);
+    return out;
+  };
+  const daily = s => !!STEPS[s.step].daily;
 
   // The tutorial's lessons that are built
   const built = () => (SW.lessons ? SW.lessons.LESSONS : []);
@@ -70,14 +174,34 @@
 
   let current = null; // the flight that is set up, null outside career mode. Kept as it is until the next one is set up
 
-  // The flight the save asks for: { site, glider, hill, wind, upright, day, title, task }; null when there is nothing left to fly.
+  /* ---------- What to fly next ---------- */
+  const limitsOf = s => LIMITS.find(l => s.flights < l.flights) || null;
+  // Tasks that the next flight can do
+  function tasksOf(s) {
+    const T = SW.careerTasks,
+      step = STEPS[s.step];
+    if (s.event || step.lessons) return [];
+    if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
+    if (s.flights < FREE_AT) return T.SCHOOL.filter(t => !s.done[t.key] && !STEPS.some(q => (q.tasks || []).includes(t.key))).slice(0, 1);
+    return T.OPEN.filter(
+      t => !s.done[t.key] && (!t.after || s.done[t.after]) && (!t.rx || s.wings.rx) && (t.kind !== 'aero' || s.flights >= AERO_AT)
+    );
+  }
+  // The course among them that is flown: the one you picked, else the first
+  function courseOf(s) {
+    const all = tasksOf(s).filter(t => t.course && (!t.rx || s.fly === 'rx'));
+    return all.find(t => t.course === s.course) || all[0] || null;
+  }
+  const EVENTS = { wing: 'Wingman Weekend', sport: 'Sport class competition', open: 'Open class competition' };
+
+  /* The flight the save asks for: { site, glider (its key in GLIDERS), step, day, title, task }. A lesson also has lesson, hill, wind, feet, real (the tutorial's own);
+     a flight at Lookout upright and apron (what you wear), daily, event. */
   function next() {
     const s = read(),
       step = STEPS[s.step];
-    if (!step) return null;
-    const glider = step.glider === 'alpha' ? 'Alpha' : 'Falcon';
     if (step.lessons) {
-      const list = lessonsOf(step),
+      const glider = step.glider === 'alpha' ? 'Alpha' : 'Falcon',
+        list = lessonsOf(step),
         n = Math.min(s.lesson, list.length - 1);
       return {
         ...list[n],
@@ -91,15 +215,24 @@
         title: `Training hills, ${glider}: lesson ${n + 1} of ${list.length}, ${list[n].name}`
       };
     }
+    const at = { site: 'lookout', step: s.step, day: s.day, hill: null, upright: false, apron: !s.kit.pod };
+    if (s.event && !s.event.over) return { ...at, glider: WINGS[s.fly].GL, event: s.event.kind, title: EVENTS[s.event.kind], task: '' };
+    const [task] = tasksOf(s);
+    if (step.tasks)
+      return {
+        ...at,
+        glider: step.glider,
+        upright: !s.upright,
+        apron: true,
+        title: `Flight ${s.flights + 1}, ${step.glider === 'alpha' ? 'Alpha' : 'Falcon'}: ${s.upright ? 'prone' : 'upright, in the apron'}`,
+        task: task.text
+      };
     return {
-      site: step.site,
-      glider: step.glider,
-      step: s.step,
-      hill: null,
-      upright: !s.upright,
-      day: s.day,
-      title: `Lookout morning on the ${glider}: ${s.upright ? 'prone flight' : 'upright, in the apron'}`,
-      task: s.upright ? 'Go prone after launch, and land on your feet.' : 'Stay upright all the way and land on your feet.'
+      ...at,
+      glider: WINGS[s.fly].GL,
+      daily: true,
+      title: `Flight ${s.flights + 1}`,
+      task: s.flights >= FREE_AT ? '' : task ? task.text : 'You have done all the school tasks. Fly as you like.'
     };
   }
 
@@ -115,42 +248,316 @@
     if (!current) return null;
     const s = read(),
       step = STEPS[s.step];
-    if (!step || s.step !== current.step) return null; // (flown again after it moved you on: it counts for nothing)
-    const feet = state === 'landed' && ON_FEET.includes(landKind);
-    if (step.lessons) {
-      const passed = current.real ? !!lessonPassed : state === 'landed' && (current.feet ? feet : DOWN.includes(landKind));
-      if (!passed)
-        return { passed, note: current.feet ? 'Land on your feet to pass.' : 'Land it safely to pass.', button: 'TRY AGAIN' };
-      s.lesson = Math.max(s.lesson, current.lesson + 1);
-      const done = s.lesson >= step.lessons.length;
-      if (done) advance(s);
-      write(s);
-      const after = next();
-      return {
-        passed,
-        note: after ? `Next: ${after.title}.` : 'That is all of the career so far.',
-        button: !after ? 'DONE' : done ? 'TO LOOKOUT' : 'NEXT LESSON'
-      };
-    }
-    if (current.upright) {
-      if (feet) s.upright = true;
-      write(s);
-      return { passed: feet, note: feet ? 'Signed off: your next flight is prone.' : 'Land on your feet to fly prone.' };
-    }
-    if (feet) s.prone++;
-    write(s);
-    return { passed: feet, note: feet ? 'A clean prone flight.' : 'Land on your feet to move on.' };
+    if (s.step !== current.step) return null; // (flown again after it moved you on: it counts for nothing)
+    if (step.lessons) return judgeLesson(s, step, state, landKind, lessonPassed);
+    return judgeFlight(s, step, state, landKind);
   }
+  function judgeLesson(s, step, state, landKind, lessonPassed) {
+    const feet = state === 'landed' && ON_FEET.includes(landKind),
+      passed = current.real ? !!lessonPassed : state === 'landed' && (current.feet ? feet : DOWN.includes(landKind));
+    if (!passed) return { passed, note: current.feet ? 'Land on your feet to pass.' : 'Land it safely to pass.', button: 'TRY AGAIN' };
+    s.lesson = Math.max(s.lesson, current.lesson + 1);
+    const done = s.lesson >= step.lessons.length;
+    if (done) {
+      advance(s);
+      s.day++; // (the lessons fill a morning)
+    }
+    write(s);
+    return { passed, note: `Next: ${next().title}.`, button: done ? 'TO LOOKOUT' : 'NEXT LESSON' };
+  }
+  function judgeFlight(s, step, state, landKind) {
+    const f = SW.careerTasks.sum(state, landKind),
+      tier = state === 'crashed' ? S.crashTier || 0 : 0,
+      notes = [];
+    const tasks = tasksOf(s),
+      done = f.air > 0 ? tasks.filter(t => t.test(f)) : [];
+    if (f.air > 0) {
+      s.flights++;
+      s.air += f.air;
+      for (const k of ['air', 'top', 'dist', 'tricks']) s.best[k] = Math.max(s.best[k], f[k]);
+      if (!step.tasks) s.wings[s.fly].h += f.air / 3600;
+    }
+    for (const t of done) {
+      if (!s.done[t.key]) {
+        s[t.kind] += t.rec;
+        notes.push(`${t.name}: done, +${t.rec} ${KIND_NAME[t.kind]} recognition.`);
+      } else notes.push(`${t.name}: done.`);
+      s.done[t.key] = 1;
+    }
+    if (step.tasks) {
+      if (!done.length) notes.push(`Not yet: ${tasks[0].text}`);
+      else if (current.upright) {
+        s.upright = true;
+        notes.push('Signed off: your next flight is prone.');
+      } else s.prone++;
+    } else {
+      if (tier) {
+        s.wings[s.fly].broken = Math.max(s.wings[s.fly].broken, tier);
+        notes.push(`${BROKEN[tier]}: $${fixPrice(s, s.fly)} to fix in the shop.`);
+      }
+      if (SW.career.noChute(f.over)) {
+        s.grounded = true;
+        notes.push('You were seen flying over the ridge without a parachute. You are grounded until you buy one.');
+      }
+      if (!s.event && !done.length && tasks.length === 1) notes.push(`Not yet: ${tasks[0].text}`);
+    }
+    write(s);
+    return { passed: done.length > 0, note: notes.join(' ') };
+  }
+  const KIND_NAME = { xc: 'XC', aero: 'aero' },
+    BROKEN = ['', 'A broken tube', 'A broken control frame', 'The glider is destroyed'];
 
-  // A morning at Lookout is over (SW.fullDay closes it): on to the next step when a prone flight ended on your feet.
+  // A day at Lookout is over (SW.fullDay closes it): a school morning goes on to the next step when a prone flight did its task.
   function morningOver() {
     const s = read(),
       step = STEPS[s.step];
-    if (!step || step.lessons) return;
-    if (s.prone > 0) advance(s);
+    if (step.lessons) return;
+    if (step.tasks && s.prone > 0) advance(s);
     s.prone = 0;
     s.day++;
     write(s);
+  }
+
+  /* ---------- May you launch? ---------- */
+  const fullKit = s => KIT.every(k => s.kit[k]) && s.fly !== 'school';
+  const _air = {};
+  /* Why you may not launch right now, in a few words; '' when you may. Only in daily flying: a school morning has the right air, and in an event you are on your own. */
+  function stop() {
+    if (!current || !current.daily || !SW.day.on) return '';
+    const s = look(),
+      hour = SW.day.hour,
+      wing = s.wings[s.fly],
+      { speed, from } = SW.dayWind.atLaunch(_air),
+      head = (speed * Math.cos((from * Math.PI) / 180)) / MPH,
+      l = limitsOf(s);
+    if (wing.broken) return `Broken: fix the glider in the shop first ($${fixPrice(s, s.fly)}).`;
+    if (s.grounded) return 'Grounded: buy a parachute first.';
+    if (l && hour >= l.to) return `Flight ${s.flights + 1}: no launches after ${SW.day.text(l.to)}. A good time to work.`;
+    if (hour >= MIDDAY[0] && hour < MIDDAY[1] && !fullKit(s))
+      return `Midday air takes your own glider, a pod, a full face helmet and a parachute. Fly before ${SW.day.text(MIDDAY[0])}${l ? '' : ` or after ${SW.day.text(MIDDAY[1])}`}.`;
+    if (l && head < -BEHIND) return 'Wind from behind: wait until it turns.';
+    if (l && speed / MPH > Math.max(CALM, l.wind)) return `Too windy for flight ${s.flights + 1}: ${l.wind} mph at the most.`;
+    return '';
+  }
+
+  /* ---------- Gear ---------- */
+  const sailPts = w => Math.max(0, SAIL_PTS - Math.floor(w.h / SAIL_H + 1e-9)),
+    has = (w, part) => (w[part] ? 1 : 0);
+  // [[what, points now, the most]], for the shop
+  const effParts = (s = look()) => {
+    const w = s.wings[s.fly],
+      own = s.fly !== 'school';
+    return [
+      ['Your own glider', own ? 1 : 0, 1],
+      ['Sail', own ? sailPts(w) : 0, SAIL_PTS],
+      ['Aero base tube', has(w, 'base'), 1],
+      ['Aero king post', has(w, 'king'), 1],
+      ['Speed bar', has(w, 'speed'), 1],
+      ['Pod harness', s.kit.pod ? 1 : 0, 1],
+      ['Full face helmet', s.kit.helmet ? 1 : 0, 1]
+    ];
+  };
+  const efficiency = s => effParts(s).reduce((sum, [, n]) => sum + n, 0);
+  const fixPrice = (s, k) => (s.wings[k] && s.wings[k].broken ? WINGS[k].fix[s.wings[k].broken - 1] : 0);
+  /* Glider g (an entry of GLIDERS, or what src/sim/vg.js made of it) as you own it: the same one with a higher sink, and a flatter steepest dive without a speed bar. The Alpha
+     and the training hills keep theirs, and so does everything outside career mode. */
+  let made = null;
+  function worn(g) {
+    if (!current || current.site !== 'lookout' || g.key === 'alpha') return g;
+    if (made && made.g === g && made.save === store.get('career') && !g.vg) return made.w; // (vg.js fills one object over and over)
+    const s = look(),
+      lack = 1 - efficiency(s) / EFF_MOST,
+      dive = has(s.wings[s.fly], 'speed') ? 1 : WORN.dive,
+      w = { ...g, pa: g.pa * (1 + WORN.slow * lack), pb: g.pb * (1 + WORN.fast * lack), maxDn: g.maxDn * dive, dive: g.dive * dive };
+    if (lack) derivePolar(w);
+    made = { g, w, save: store.get('career') };
+    return w;
+  }
+
+  // What the shop sells you now: [{ id, name, sub, price, why (you can't buy it) }]
+  function shop() {
+    const s = read(),
+      w = s.wings[s.fly],
+      own = s.fly !== 'school',
+      name = WINGS[s.fly].name,
+      list = [];
+    const add = (id, title, sub, price, group) => list.push({ id, name: title, sub, price, group, can: s.money >= price });
+    if (w.broken) add('fix', `Fix: ${name}`, `${BROKEN[w.broken]}. You can't fly it before that`, fixPrice(s, s.fly), 'REPAIRS');
+    if (own && sailPts(w) < SAIL_PTS)
+      add(
+        'sail',
+        `New sail: ${name}`,
+        `${Math.floor(w.h)} hours on this one. +${SAIL_PTS - sailPts(w)} efficiency`,
+        WINGS[s.fly].sail,
+        'REPAIRS'
+      );
+    if (own && !w.base) add('base', 'Aero base tube', '+1 efficiency', PRICE.base, 'PARTS');
+    if (own && !w.king) add('king', 'Aero king post', '+1 efficiency', PRICE.king, 'PARTS');
+    if (own && !w.speed) add('speed', 'Speed bar', '+1 efficiency, and the nose goes down farther', PRICE.speed, 'PARTS');
+    if (!s.kit.pod) add('pod', 'Pod harness', '+1 efficiency', PRICE.pod, 'GEAR');
+    if (!s.kit.helmet) add('helmet', 'Full face helmet', '+1 efficiency', PRICE.helmet, 'GEAR');
+    if (!s.kit.chute) add('chute', 'Parachute', 'You need one over the ridge', PRICE.chute, 'GEAR');
+    if (!s.wings.falcon) add('usedFalcon', 'Used Falcon', `${USED_H} hours on it, and baggy, but your own`, PRICE.usedFalcon, 'GLIDERS');
+    if (!s.wings.falcon || s.wings.falcon.used)
+      add(
+        'newFalcon',
+        'New Falcon',
+        `A fresh sail and all the parts${s.wings.falcon ? '. Replaces your used one' : ''}`,
+        PRICE.newFalcon,
+        'GLIDERS'
+      );
+    if (!s.wings.sport) add('sport', 'New Sport 3', 'Double surface, with VG', PRICE.sport, 'GLIDERS');
+    if (!s.wings.rx) add('rx', 'New Litespeed', 'Opens the open class tasks and competitions', PRICE.rx, 'GLIDERS');
+    return list;
+  }
+  const newWing = () => ({ h: 0, broken: 0, base: 1, king: 1, speed: 1 });
+  // Buys one; returns whether you did
+  function buy(id) {
+    const item = shop().find(i => i.id === id);
+    if (!item || !item.can) return false;
+    change(s => {
+      const w = s.wings[s.fly];
+      s.money -= item.price;
+      if (id === 'fix') w.broken = 0;
+      else if (id === 'sail') w.h = 0;
+      else if (PARTS.includes(id)) w[id] = 1;
+      else if (KIT.includes(id)) {
+        s.kit[id] = 1;
+        if (id === 'chute') s.grounded = false;
+      } else {
+        const key = id === 'usedFalcon' || id === 'newFalcon' ? 'falcon' : id;
+        s.wings[key] = id === 'usedFalcon' ? { h: USED_H, broken: 0, used: 1 } : newWing();
+        s.fly = key;
+      }
+    });
+    return true;
+  }
+  const flyWith = k => change(s => s.wings[k] && (s.fly = k));
+
+  /* ---------- Work ---------- */
+  // The hours you can still work from `hour` on
+  const workHours = hour => [1, 2, 4].filter(h => hour + h <= WORK_TO);
+  const work = hours =>
+    change(s => {
+      s.money += WAGE * hours;
+      return WAGE * hours;
+    });
+
+  /* ---------- Events ---------- */
+  const compsOpen = s => daily(s) && (s.xc >= SPORT_AT || s.weekendWon);
+  // Which glider flies an event: yours if it may, else the best you have that may
+  const eventWing = (s, kind) =>
+    (kind === 'open' ? ['rx'] : [s.fly, 'sport', 'falcon'].filter(k => k !== 'rx' && k !== 'school')).find(k => s.wings[k]) || null;
+  // What there is to enter: [{ kind, name, sub, price, why: what is missing, or '' }]
+  function events() {
+    const s = read();
+    if (!daily(s) || s.event) return [];
+    const list = [];
+    const missing = kind =>
+      !eventWing(s, kind)
+        ? kind === 'open'
+          ? 'You need a Litespeed.'
+          : 'You need your own Falcon or Sport 3.'
+        : !KIT.every(k => s.kit[k])
+          ? 'You need a pod, a full face helmet and a parachute.'
+          : s.wings[eventWing(s, kind)].broken
+            ? 'Your glider is broken.'
+            : kind !== 'wing' && s.money < ENTRY
+              ? `It costs $${ENTRY} to enter.`
+              : '';
+    if (s.flights >= s.nextWeekend)
+      list.push({
+        kind: 'wing',
+        name: EVENTS.wing,
+        sub: 'Three days, your own gear, your best flight each day counts',
+        price: 0,
+        why: missing('wing')
+      });
+    if (compsOpen(s)) {
+      const sub = `Five days, a task a day. $${PRIZE[0]}, $${PRIZE[1]} and $${PRIZE[2]} for the first three`;
+      list.push({ kind: 'sport', name: EVENTS.sport, sub, price: ENTRY, why: missing('sport') });
+      if (s.wings.rx) list.push({ kind: 'open', name: EVENTS.open, sub, price: ENTRY, why: missing('open') });
+    }
+    return list;
+  }
+  // Enter one; it begins the next morning
+  function enter(kind) {
+    const e = events().find(q => q.kind === kind);
+    if (!e || e.why) return false;
+    change(s => {
+      s.money -= e.price;
+      s.fly = eventWing(s, kind);
+      s.event = { kind, fresh: true };
+      s.day++;
+    });
+    return true;
+  }
+  // The event is over: your place (1 = first), and whether you scored at all. Returns what you take home, in words; again: the same words
+  function eventOver(place, scored) {
+    return change(s => {
+      const e = s.event;
+      if (!e) return '';
+      if (e.over) return e.over;
+      const i = place - 1,
+        wing = e.kind === 'wing',
+        rec = !scored ? 0 : wing ? WEEKEND_REC[i] || 20 : COMP_REC[e.kind][i] || 25,
+        prize = !wing && scored ? PRIZE[i] || 0 : 0;
+      s.xc += rec;
+      s.money += prize;
+      if (wing) {
+        s.nextWeekend = s.flights + WEEKEND_AT;
+        if (place === 1 && scored) s.weekendWon = true;
+      }
+      e.over = `${prize ? `You win $${prize}. ` : ''}${rec ? `+${rec} XC recognition.` : 'No points, no recognition.'}`;
+      return e.over;
+    });
+  }
+
+  /* ---------- The other pilots of a day ---------- */
+  // Who flies on a day of daily flying (src/modes/day-rivals.js): midday, once you may fly at midday yourself; aero, once their crew came over. null: nobody
+  function company() {
+    if (!current || !current.daily) return null;
+    const s = look(),
+      midday = !limitsOf(s) && fullKit(s),
+      aero = s.flights >= AERO_AT;
+    return midday || aero ? { midday, aero } : null;
+  }
+  const BEAT = { air: 3, top: 3, tricks: 5 }, // recognition for each pilot you beat, once a day: XC, and aero for the tricks
+    BEAT_WORDS = { air: 'time in the air', top: 'height', tricks: 'trick points' };
+  // You beat them: list of { name, what (a key of BEAT) }. Returns it in words
+  const beat = list =>
+    change(s =>
+      Object.keys(BEAT)
+        .map(what => {
+          const names = list.filter(b => b.what === what).map(b => b.name),
+            kind = what === 'tricks' ? 'aero' : 'xc',
+            won = BEAT[what] * names.length;
+          if (!won) return '';
+          s[kind] += won;
+          return `You beat ${names.join(', ')} on ${BEAT_WORDS[what]}: +${won} ${KIND_NAME[kind]} recognition.`;
+        })
+        .filter(Boolean)
+        .join(' ')
+    );
+
+  /* ---------- Cards: what is due to be read before the next flight ---------- */
+  const CARDS = [
+    ['welcome', () => true],
+    ['h1', s => s.step > 0 || s.lesson >= SMALL_HILL.length],
+    ['h2', s => s.step > 0],
+    ['mountain', s => s.step > 0],
+    ['daily', daily],
+    ['morning', s => daily(s) && s.flights >= LIMITS[0].flights && s.flights < VARIO_AT],
+    ['vario', s => s.flights >= VARIO_AT],
+    ['free', s => daily(s) && s.flights >= FREE_AT],
+    ['aero', s => daily(s) && s.flights >= AERO_AT],
+    ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
+    ['comps', compsOpen]
+  ];
+  function card() {
+    const s = read(),
+      due = s.event && !s.event.over ? null : CARDS.find(([key, when]) => !s.seen[key] && when(s));
+    return due ? due[0] : null;
   }
 
   /* ---------- Your own menu picks, while a career flight is on ---------- */
@@ -170,28 +577,149 @@
   }
   putBack(); // (the page was closed in the middle of a career flight)
 
+  const event = () => (current && current.event) || null;
+
+  /* ---------- DEV: straight to a part of the career ---------- */
+  // name, and what the save is there. Cards from before it count as read; the ones it is about still come up
+  const RICH = { kit: { pod: 1, helmet: 1, chute: 1 }, money: 500 },
+    ownFalcon = () => ({ school: { h: 0, broken: 0 }, falcon: newWing() });
+  const STAGES = [
+    ['start', 'The welcome card', {}],
+    ['h1', 'H1, the big hill', { lesson: 2 }],
+    ['h2', 'H2, first mountain flight', { step: 1, day: 2 }],
+    ['prone', 'First prone flight', { step: 1, day: 2, upright: true, flights: 1 }],
+    ['falconHill', 'The Falcon at the hill', { step: 2, day: 3, flights: 2 }],
+    ['falcon', 'The Falcon at Lookout', { step: 3, day: 4, flights: 2 }],
+    ['daily', 'Daily flying, flight 5', { step: 4, day: 5, flights: 4 }],
+    ['six', 'Flight 6', { step: 4, day: 6, flights: 5 }],
+    ['vario', 'Flight 11, the vario', { step: 4, day: 9, flights: 10 }],
+    ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
+    ['aero', 'Flight 23, the aero crew', { step: 4, day: 17, flights: 22, xc: 120 }],
+    ['weekend', 'Wingman Weekend', { step: 4, day: 22, flights: 30, xc: 200 }],
+    ['comps', 'Competitions', { step: 4, day: 30, flights: 40, xc: SPORT_AT, nextWeekend: 60 }]
+  ];
+  const BEFORE = { h1: 1, h2: 2, prone: 4, falconHill: 4, falcon: 4, daily: 4, six: 5, vario: 6, free: 7, aero: 8, weekend: 9, comps: 10 }; // how many of CARDS were read by then
+  function jump(key) {
+    const [, , at] = STAGES.find(q => q[0] === key),
+      s = { ...fresh(), ...at };
+    if (s.flights >= FREE_AT) Object.assign(s, JSON.parse(JSON.stringify(RICH)), { wings: ownFalcon(), fly: 'falcon' });
+    for (const [card] of CARDS.slice(0, BEFORE[key] || 0)) s.seen[card] = 1;
+    const T = SW.careerTasks.SCHOOL;
+    for (const t of T.slice(0, s.step < 4 ? Math.min(s.flights, 4) : s.flights)) s.done[t.key] = 1;
+    // (the tutorial opens a lesson only after the one before it)
+    const passed = s.step > 0 ? built().length : s.lesson;
+    if (passed) store.set('lessons', String(Math.max(passed, parseInt(store.get('lessons') || '0', 10) || 0)));
+    write(s);
+  }
+  const dev = {
+    STAGES,
+    jump,
+    // what: 'money', 'xc', 'aero', 'flights' or 'hours' (on the glider you fly)
+    add: (what, n) =>
+      change(s => {
+        if (what === 'hours') s.wings[s.fly].h = Math.max(0, s.wings[s.fly].h + n);
+        else s[what] = Math.max(0, s[what] + n);
+      }),
+    // Every glider and all the gear, new
+    allGear: () =>
+      change(s => {
+        s.kit = { pod: 1, helmet: 1, chute: 1 };
+        for (const k of ['falcon', 'sport', 'rx']) s.wings[k] = newWing();
+        s.grounded = false;
+      }),
+    noGear: () =>
+      change(s => {
+        s.kit = {};
+        s.wings = { school: { h: 0, broken: 0 } };
+        s.fly = 'school';
+      }),
+    break: () => change(s => (s.wings[s.fly].broken = 1)),
+    // The first task you have counts as done
+    taskDone: () =>
+      change(s => {
+        const [t] = tasksOf(s);
+        if (!t || daily(s) === false) return '';
+        s.done[t.key] = 1;
+        s[t.kind] += t.rec;
+        return t.name;
+      })
+  };
+
   SW.career = {
     STEPS,
     MORNING,
+    LIMITS,
     ON_FEET,
+    PRIZE,
+    PRICE,
+    WAGE,
+    WINGS,
+    EFF_MOST,
+    SPORT_AT,
+    FREE_AT,
+    KIND_NAME,
     on: () => !!current,
     current: () => current,
     upright: () => !!(current && current.upright),
+    apron: () => !!(current && current.apron),
     hill: () => (current && current.hill) || null,
+    // A flight at Lookout before you get a vario, or at the hills
+    noVario: () => !!current && look().flights < VARIO_AT,
+    lessonEarlier: () => (current ? LESSON_EARLIER : 0),
+    // The set morning of a day that is flown at school; null: a day with weather of its own
+    morning: () => (current && !current.daily ? MORNING : null),
+    daily: () => !!(current && current.daily),
+    event,
+    // The competition's own save, beside the ones flown outside career mode (src/modes/comp.js)
+    comp: () => ['sport', 'open'].includes(event()),
     next,
+    tasks: () => tasksOf(look()),
+    course: () => courseOf(look()),
+    pickCourse: key => change(s => (s.course = key)),
     judge,
     morningOver,
+    company,
+    BEAT,
+    AERO_AT,
+    beat,
+    dayOver: () => change(s => s.day++),
+    stop,
+    limits: () => limitsOf(look()),
+    // Over the ridge without a parachute? over: m over launch
+    noChute: over => !!current && !!current.daily && over > OVER && !look().kit.chute,
+    fullKit: () => fullKit(look()),
+    worn,
+    efficiency: () => efficiency(look()),
+    effParts: () => effParts(),
+    shop,
+    buy,
+    flyWith,
+    workHours,
+    work,
+    events,
+    enter,
+    eventOver,
+    // True once for an event that was just entered
+    freshEvent: () =>
+      change(s => {
+        const is = !!(s.event && s.event.fresh);
+        if (is) delete s.event.fresh;
+        return is;
+      }),
+    dev,
+    card,
+    readCard: key => change(s => (s.seen[key] = 1)),
     progress: read,
-    // Set up the next flight. Returns it, or null when there is none (career mode is then off)
+    look, // the same, not to be changed
+    // Set up the next flight, and return it
     begin() {
       if (!current) {
         const picks = {};
         for (const k of PICKS) picks[k] = store.get(k);
         store.set('careerBack', JSON.stringify(picks));
       }
-      current = next();
-      if (!current) putBack();
-      return current;
+      if ((read().event || {}).over) change(s => (s.event = null));
+      return (current = next());
     },
     leave() {
       current = null;
@@ -200,21 +728,32 @@
     started: () => !!store.get('career'),
     restart() {
       store.set('career', '');
+      store.set('dayCareerWing', '');
     },
-    // DEV, while the lessons are placeholders: count the next flight as done
+    // DEV: count the next flight as done
     skip() {
       const s = read(),
         step = STEPS[s.step];
-      if (!step) return;
       if (step.lessons) {
         // (the tutorial opens a lesson of its own only after the one before it)
         if (step.tutorial && s.lesson < built().length)
           store.set('lessons', String(Math.max(s.lesson + 1, parseInt(store.get('lessons') || '0', 10) || 0)));
-        if (++s.lesson >= step.lessons.length) advance(s);
-      } else if (!s.upright) s.upright = true;
-      else {
-        advance(s);
-        s.day++;
+        if (++s.lesson >= step.lessons.length) {
+          advance(s);
+          s.day++;
+        }
+      } else if (!s.event) {
+        for (const t of tasksOf(s).slice(0, 1)) {
+          if (!s.done[t.key]) s[t.kind] += t.rec;
+          s.done[t.key] = 1;
+        }
+        s.flights++;
+        if (!step.tasks) s.day++;
+        else if (!s.upright) s.upright = true;
+        else {
+          advance(s);
+          s.day++;
+        }
       }
       write(s);
     }

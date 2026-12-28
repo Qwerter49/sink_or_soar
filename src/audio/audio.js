@@ -83,7 +83,7 @@ function updateAudio(dt) {
      and soft ticks in rising air while you are still sinking, so weak thermals can be found by ear. */
 const SINK_ALARM = 3.5;
 function varioAudio() {
-  const live = varioOn && (state === 'flying' || state === 'finished'),
+  const live = varioOn && !SW.career.noVario() && (state === 'flying' || state === 'finished'),
     t = ac.currentTime,
     vz = S.vario;
   if (sinkGain) {

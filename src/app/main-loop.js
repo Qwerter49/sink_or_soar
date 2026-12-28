@@ -128,6 +128,7 @@ function flyStep(dt, seen) {
       step(dt);
       SW.towStep(dt);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
+      if (SW.career.on()) SW.careerTasks.step(dt); // (src/modes/career-tasks.js)
       if (staysUpright()) SW.hillFlight.low(dt);
       if (measureProx() < 0) {
         if (SW.hillFlight.touch()) continue;

@@ -170,7 +170,7 @@
     // What the lesson that is set up asks of the flight; null outside a lesson
     hill: () => (lesson() ? lesson().hill : null),
     wind: () => (lesson() ? lesson().wind : null),
-    hour: () => (lesson() ? lesson().hour : null),
+    hour: () => (lesson() ? lesson().hour - SW.career.lessonEarlier() : null), // (career mode begins at 7)
     task: () => (lesson() ? `LESSON ${flying + 1}: ${lesson().task}` : ''),
     // Set lesson n up (SW.lessons.start in menus.js flies it), or none
     set(n) {

@@ -97,17 +97,20 @@ const setupArea = (() => {
       if (state === from) there();
     }, FADE_MS);
   }
-  const toRamp = () =>
+  const toRamp = () => {
+    if (SW.careerUi.open() || SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
     fadeTo(() => {
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
       state = 'ready';
     });
+  };
   const toSetup = () => fadeTo(stand);
   // Start the day or go on with it. `flying`: a DEV start puts the glider in the air itself (dev/dev-tools.js), so only the clock starts.
   function enter(flying) {
     dayToSee = false;
     SW.fullDay.begin();
+    SW.careerUi.entered();
     if (!flying) stand();
   }
 
@@ -117,7 +120,7 @@ const setupArea = (() => {
   let aloft = false, // in the air a frame ago
     sinceKept = 0;
   function step(dt, reps) {
-    if (SW.day.on && state !== 'paused') {
+    if (SW.day.on && state !== 'paused' && !SW.careerUi.open()) {
       const waiting = state === 'setup' || state === 'ready',
         up = ['launch', 'flying', 'finished'].includes(state);
       if (up && !aloft) SW.fullDay.launch();
@@ -267,6 +270,8 @@ const setupArea = (() => {
         (tree && 'HIT A TREE') ||
         HOW[tier] ||
         (S.injured ? 'INJURED' : /^launch/.test(crashCause) ? 'BLOWN LAUNCH' : how),
+      safe: state === 'landed' && !S.injured,
+      tricks: SW.careerTasks.sum(state, null).tricks,
       top: track ? FLOG.pts.reduce((top, p) => Math.max(top, p.y), 0) : 0,
       tier,
       hurt: S.injured,
@@ -289,7 +294,9 @@ const setupArea = (() => {
       $('resTitle').dataset.day = `${inAir(f.air)} in the air`;
     }
     dayToSee = d.over;
-    if (comp) SW.fullDay.flyOthers(() => won && !d.over && show()); // (the weekend: those who went after you are down now)
+    if (comp)
+      SW.fullDay.flyOthers(() => won && !d.over && show()); // (the weekend: those who went after you are down now)
+    else if (SW.fullDay.crew()) SW.fullDay.flyOthers(SW.careerUi.beaten); // (career mode: those still up when you landed come down)
     $('btnAgain').textContent = d.over ? 'SEE YOUR DAY' : 'BACK ON TOP';
     return d.over
       ? {
@@ -484,11 +491,12 @@ const setupArea = (() => {
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, ramp);
+    rampBtn.disabled = !!SW.careerUi.setupLine(); // (career mode: its own line and buttons)
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);
     rushBtn.classList.toggle('on', held.size > 0);
   }
-  const askEnd = () => endArm.tap(endDay);
+  const askEnd = () => !SW.careerUi.open() && endArm.tap(endDay);
   rampBtn.addEventListener('click', toRamp);
   backBtn.addEventListener('click', toSetup);
   endBtn.addEventListener('click', askEnd);
@@ -517,5 +525,5 @@ const setupArea = (() => {
     if (pressed[0]) toRamp();
     if (pressed[1]) askEnd();
   }
-  return { enter, step, look, flightDone, again, backToResults, toRamp, toSetup, pad: padHere };
+  return { enter, stand, step, look, flightDone, again, backToResults, toRamp, toSetup, pad: padHere };
 })();

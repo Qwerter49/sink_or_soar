@@ -53,6 +53,13 @@
 <!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
 <div id="setup" hidden>
   <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div></div>
+  <!-- Career mode's line and buttons there (src/ui/career-ui.js) -->
+  <div id="setupCareer" hidden>
+    <b id="careerLine"></b><span id="careerNow"></span><span id="careerUp"></span>
+    <div class="row" id="careerBtns">
+      <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
+    </div>
+  </div>
   <div id="setupBtns">
     <button class="btn ghost" id="btnDayEnd"><span>END THE DAY</span><small></small></button>
     <button class="btn ghost" id="btnDayRush"><span>SPEED UP THE DAY</span><small></small></button>
@@ -86,7 +93,8 @@
           <button class="btn ghost" id="btnSim"><span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">pick site, flight type, glider and wind</span></button></div>
           <div class="usaPick" id="careerRow" hidden><button class="btn" id="btnCareer"><span class="flyT">CAREER</span><span class="opt-s" id="careerSub"></span></button>
           <button class="btn ghost compEnd" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
-          <button class="btn ghost compEnd devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button></div>
+          <button class="btn ghost compEnd devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
+          <button class="btn ghost compEnd devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button></div>
           <button class="btn ghost" id="btnFlyLast" title="Launch with your last setup"><span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span></button>
         </div>
         <div class="homeCard" id="cardArc">
@@ -293,6 +301,16 @@
   </div>
 </div>
 
+<!-- Career mode's cards: what you are told, the shop, work, tasks, events and the logbook (src/ui/career-ui.js fills it). -->
+<div class="overlay" id="careerCard" hidden>
+  <div class="card">
+    <span class="eyebrow" id="ccTag"></span>
+    <h2 id="ccTitle"></h2>
+    <div id="ccBody"></div>
+    <div class="row" id="ccBtns"></div>
+  </div>
+</div>
+
 <div id="reel" hidden><div id="reelFade"></div><div class="reelBars"></div><div id="reelProg"><div id="reelBar"></div></div><button class="btn ghost" id="reelSave" hidden>● SAVE REEL</button><button class="btn ghost" id="reelSkip">SKIP ▶▶</button></div>
 
 <div id="anal" hidden>
@@ -395,6 +413,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/modes/xc.js"></script>
 <script src="src/modes/comp.js"></script>
 <script src="src/modes/wingman.js"></script>
+<script src="src/modes/aero-pilots.js"></script>
 <script src="src/modes/day-rivals.js"></script>
 <script src="src/modes/full-day.js"></script>
 <script src="src/world/birds.js"></script>
@@ -423,6 +442,7 @@ window.SW_ULTRA = names => { if (window.SW_PROFILE !== 'phone') document.write(n
 SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air', 'max-leaves', 'max-trees', 'max-ground', 'max-grass', 'forest', 'surface', 'max-build', 'max-terrain', 'country-land', 'country-yards', 'country-photo', 'country', 'ground', 'country-built', 'lens', 'sunlight', 'farshade', 'contact', 'around']);</script>
 <script src="src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
+<script src="src/modes/career-tasks.js"></script>
 <script src="src/modes/career.js"></script>
 <script src="src/render/pilot-pose.js"></script>
 <script src="src/render/hands.js"></script>
@@ -470,6 +490,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/hill-result.js"></script>
 <script src="src/ui/menus.js"></script>
 <script src="src/ui/scoreboard-ui.js"></script>
+<script src="src/ui/career-cards.js"></script>
 <script src="src/ui/career-ui.js"></script>
 <script src="src/ui/howto.js"></script>
 <script src="src/ui/graphics-settings.js"></script>

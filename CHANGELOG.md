@@ -4,6 +4,17 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 557: career mode from the welcome card to competitions (SOS-217). On DEV only.
+  - Cards: a welcome to WatchOut Flight Park, H1 after the small hill, H2 after the big one, how to fly the mountain (launch, flying, the box pattern on a map, landing), and one for each new part of the career. Career lessons begin at 7 AM.
+  - After the first prone Falcon flight come whole days at Lookout. Flights 1 to 5: up to 4 mph, before 10. 6 to 10: up to 6 mph, before 11. 11 to 20: up to 8 mph, before noon. After that any time, but noon to 5 PM takes your own glider, a pod, a full face helmet and a parachute.
+  - No vario before flight 11: not on the screen, not on the bar, no sound.
+  - Every flight has a task. Tasks earn XC or aero recognition, and after 20 flights each one done opens the next, up to cloudbase and the sport class courses. The aerobatics crew comes over after 22 flights.
+  - Work for $15 an hour of the day. The shop sells gliders, parts and gear, puts on new sails and mends what you broke; a broken glider does not fly. Over the ridge without a parachute you are grounded until you buy one.
+  - Efficiency from 0 (the school's Falcon) to 10 (the glider as it flies elsewhere): a point each for your own glider, base tube, king post, speed bar, pod and helmet, and four for a fresh sail, which loses one every 10 hours. Without a speed bar the steepest dive is flatter.
+  - Wingman Weekend after 30 flights. 300 XC recognition or winning a weekend opens the sport class competitions: $100 to enter, $1,000, $500 and $250 for the first three. A Litespeed opens the open class.
+  - Once you may fly at midday, five other pilots do too, one flight each: about 12:30, three from 1:30 to 2:30, one at 3. When one gets over the ridge the rest line up at once. Three more fly aerobatics in calm mornings and evenings. Beat them on time, height or trick points for recognition.
+  - A logbook: the day, flights, time in the air, and your best time, altitude, distance and trick points in one flight.
+  - DEV: JUMP on the home page and DEV at the set-up area go to any part of the career, and change money, recognition, flights, hours, gear and the hour of the day.
 - DEV Build 556: lessons 8 and 9 at the training hills, and cues in the air (docs/TUTORIAL-PLAN.md). On DEV only.
   - 8, S turn: 45 left for a second, then 45 right, wings level. 9, Speed run: the bar a little in for 60% of the flight, then let out. The course is complete, and career mode uses both.
   - In the air one cue at a time: push now and level the wings in lessons 1 and 2, the turn in 3 to 7, none in 8 and 9. After three failed tries of a lesson all of them come back.

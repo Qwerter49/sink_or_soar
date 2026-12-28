@@ -40,6 +40,7 @@ const FF_PTS = {
   land: { perfect: 600, firm: 300, runout: 200 }
 };
 function ffReset() {
+  SW.careerTasks.reset(); // (src/modes/career-tasks.js)
   const { x, y, z } = S.pos;
   Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0 });
   Object.assign(FF, { spot: 0, spotD: null, landPts: 0, landKind: null }); // the landing: points and metres from the bullseye
@@ -121,6 +122,7 @@ function ffTrick(kind, chain) {
   if (kind === 'loop') FF.loops++;
   else if (kind === 'wingover') FF.wos++;
   else FF.rolls++;
+  SW.careerTasks.trick(kind, chain);
   const pts = FF_PTS[kind] || FF_PTS.roll,
     nm = kind === 'loop' ? 'LOOP' : kind === 'wingover' ? (chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER') : 'BARREL ROLL';
   showFlash(xcMode() || SW.wingman.on() ? nm : `${nm}  +${pts}`, 'trick');

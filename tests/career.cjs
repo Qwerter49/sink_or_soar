@@ -1,5 +1,5 @@
-/* Career mode (src/modes/career.js, src/ui/career-ui.js): the order of its flights, its save, the school morning at Lookout (a Full day from the hour
-   the fog leaves, no launch after 10), the apron and no going prone on the first flight there, and that your own menu picks come back.
+/* Career mode (src/modes/career.js, src/ui/career-ui.js): the order of its flights and cards, its save, the school morning at Lookout (a Full day
+   from the hour the fog leaves, no launch after 10), the limits, tasks, gear and wear, work and shop of daily flying, events, and the DEV jumps.
    Run: npm run career            every part, each in its own process
         node tests/career.cjs order
    Uses: page.cjs, three (npm install). What it can't show: how it looks, and whether the lessons can be flown. */
@@ -14,9 +14,41 @@ const open = saved => require('./page.cjs').open({ saved: { flights: 3, world: '
 
 // Set up the next flight as the button does, and put it on the ground as landKind says
 const act = P => ({
+  // cards: read those that are due; returns which
   async fly(button = '#btnCareer') {
     await P.click(button);
-    await P.wait(3);
+    return this.read();
+  },
+  async read() {
+    const cards = [];
+    await P.wait(1);
+    while (P.run('SW.careerUi.open()')) {
+      cards.push(P.run('SW.career.card()'));
+      if (cards.length > 12) break;
+      P.run(`$('ccBtns').lastElementChild.click()`);
+      await P.wait(1);
+    }
+    await P.wait(2);
+    return cards;
+  },
+  // Straight to a part of the career
+  async jump(key) {
+    P.run(`SW.careerUi.page('dev')`);
+    P.run(`document.querySelector('[data-act="jump:${key}"]').click()`);
+    return this.read();
+  },
+  // What a flight does in the air, for the tasks
+  bar: () =>
+    P.run(
+      `S.airT = 5; S.agl = 100; input.pitch = 0.5; SW.careerTasks.step(3.1); input.pitch = -0.3; SW.careerTasks.step(3.1); input.pitch = 0`
+    ),
+  turn: (n, way = 1) =>
+    P.run(
+      `S.airT = 5; S.agl = 100; for (let i = 0; i <= 36 * ${n} + 1; i++) { const a = ${way} * i * 10 * DEG; S.vdir.set(Math.sin(a), 0, -Math.cos(a)); SW.careerTasks.step(0.1); }`
+    ),
+  async ramp() {
+    P.run('setupArea.toRamp()');
+    await P.wait(1);
   },
   async end(landKind, crash) {
     // (a lesson of the tutorial that judges the flying: fly what it asks, wings level. The S turn's first leg, or the speed run's bar, come first)
@@ -30,6 +62,7 @@ const act = P => ({
         fly(l.turn || 0, 10, 0);
       } }`);
     P.run(`S.landKind = ${JSON.stringify(landKind)}; crashCause = ${JSON.stringify(crash || '')};`);
+    P.run('FF.air = Math.max(FF.air, 60); S.airT = Math.max(S.airT, 60)');
     if (crash) P.run(`state = 'flying'; crash()`);
     else P.run(`S.pos.set(E.world.lz.x, E.groundAt(E.world.lz.x, E.world.lz.z) + 2.7, E.world.lz.z); state = 'flying'; land()`);
     await P.wait(6);
@@ -46,7 +79,8 @@ const PARTS = {
     const P = open({ windLevel: 3 }),
       A = act(P);
     check('CAREER is on the home page', P.shows('#btnCareer') && /lesson 1 of 9/.test(P.text('#careerSub')), P.text('#careerSub'));
-    await A.fly();
+    const cards = await A.fly();
+    check('the welcome card comes first', cards.join() === 'welcome', cards);
     let n = A.now();
     check(
       'it starts the first lesson: the Alpha, the small hill, calm',
@@ -68,6 +102,7 @@ const PARTS = {
     check('the second lesson has a little wind', n.wind === 1 && n.hill === 'small', n);
     await A.end('firm');
     await A.fly('#btnAgain');
+    check('the H1 card has been read', A.save().seen.h1 === 1);
     check('then the big hill', A.now().hill === 'big' && A.now().wind === 0, A.now());
     await A.end(null, 'ground');
     check('a crash does not pass', A.save().lesson === 2);
@@ -99,9 +134,10 @@ const PARTS = {
   },
 
   async morning() {
-    const P = open({ career: JSON.stringify({ step: 1, lesson: 0, upright: false, prone: 0, day: 1 }) }),
+    const P = open({ career: JSON.stringify({ step: 1, lesson: 0, upright: false, prone: 0, day: 2 }) }),
       A = act(P);
-    await A.fly();
+    const cards = await A.fly();
+    check('H1, H2 and how to fly the mountain', cards.slice(-2).join() === 'h2,mountain', cards);
     let n = A.now();
     check(
       'the morning starts on the set-up area at Lookout, on the Alpha',
@@ -109,46 +145,51 @@ const PARTS = {
       n
     );
     check('...as the fog leaves', Math.abs(n.hour - P.run('SW.career.MORNING.from')) < 0.05, n.hour);
-    P.run('setupArea.toRamp()');
-    await P.wait(1);
+    check('no vario, on the bar or on the screen', P.run(`SW.vario.kind === 'off' && document.body.classList.contains('noVario')`));
+    await A.ramp();
     check('the first flight wears the apron', A.now().apron, A.now());
     P.run(`startLaunch(); state = 'flying'; S.upright = true; S.airT = 4; S.agl = 100; goProne(); launchTap()`);
     check('...and nothing makes it go prone', P.run('S.upright') === true);
     await A.end('perfect');
     check('landed on your feet: signed off for prone', A.save().upright === true, P.text('#resSub'));
+    check('...with recognition', A.save().xc === 5 && A.save().flights === 1, A.save());
     await A.fly('#btnAgain');
     n = A.now();
     check('back on top an hour later', n.state === 'setup' && n.hour > 9.2 && n.hour < 9.5, n);
-    P.run('setupArea.toRamp()');
-    await P.wait(1);
-    check('the next flight is in the pod', !A.now().apron);
+    await A.ramp();
+    check('the next flight is still in the apron', A.now().apron);
     P.run(`startLaunch(); state = 'flying'; S.upright = true; S.airT = 4; S.agl = 100; goProne()`);
     check('...and goes prone', P.run('S.upright') === false);
+    A.bar();
     await A.end('firm');
     check('past 10 the morning is over', P.run('SW.fullDay.info().over') && P.text('#btnAgain') === 'SEE YOUR DAY', [
       P.run('SW.fullDay.info().hour'),
       P.text('#btnAgain')
     ]);
-    check('a prone landing on your feet: on to the Falcon', A.save().step === 2 && A.save().day === 2, A.save());
-    await A.fly('#btnAgain');
+    check('bar in, bar out and on your feet: on to the Falcon', A.save().step === 2 && A.save().day === 3, A.save());
+    await P.click('#btnAgain');
+    await P.wait(2);
     check('the day says so', /TRAINING HILL/.test(P.text('#btnAgain')), P.text('#btnAgain'));
     await A.fly('#btnAgain');
     n = A.now();
     check(
-      'day 2 is the big hill on the Falcon',
+      'the next day is the big hill on the Falcon',
       n.world === 'hills' && n.glider === 'falcon' && n.hill === 'big' && !P.run('SW.day.on'),
       n
     );
     check('Daily flying has a record of its own', !P.run(`store.get('fullDay')`));
+    P.run('toMenu()');
+    await P.wait(1);
+    check('outside career mode your vario is back', P.run(`SW.vario.kind !== 'off' && !document.body.classList.contains('noVario')`));
   },
 
   async again() {
-    const P = open({ career: JSON.stringify({ step: 3, lesson: 0, upright: false, prone: 0, day: 2 }) }),
+    const P = open({ career: JSON.stringify({ step: 3, lesson: 0, upright: false, prone: 0, day: 4 }) }),
       A = act(P);
     await A.fly();
     check('the Falcon morning', A.now().glider === 'falcon' && A.now().state === 'setup', A.now());
-    P.run('setupArea.toRamp()');
-    await P.wait(1);
+    await A.ramp();
+    A.bar();
     await A.end('wheels');
     check('not on your feet: still upright next', !A.save().upright);
     await A.fly('#btnAgain'); // (back on top)
@@ -157,11 +198,236 @@ const PARTS = {
     check('10 o’clock on top ends the morning', P.run('SW.fullDay.info().over') && /after 10/.test(P.text('#resSub')), P.text('#resSub'));
     check(
       '...and another one follows on the same glider',
-      A.save().step === 3 && A.save().day === 3 && P.text('#btnAgain') === 'ANOTHER MORNING',
+      A.save().step === 3 && A.save().day === 5 && P.text('#btnAgain') === 'ANOTHER MORNING',
       A.save()
     );
     await A.fly('#btnAgain');
     check('which starts at the set-up area again', A.now().state === 'setup' && A.now().hour < 8.4, A.now());
+  },
+
+  // Daily flying: when you may launch, tasks, a crash and the shop, work
+  async daily() {
+    const P = open({}),
+      A = act(P),
+      stop = (hour, mph, from = 0) => {
+        P.run(`SW.day.start(${hour}); globalThis._al = globalThis._al || SW.dayWind.atLaunch;
+          SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: ${mph * 0.44704}, from: ${from} })`);
+        return P.run('SW.career.stop()');
+      };
+    const cards = await A.jump('daily');
+    check('daily flying is explained', cards.join() === 'daily', cards);
+    check('on the school’s Falcon, at dawn', A.now().glider === 'falcon' && A.now().state === 'setup' && A.now().hour < 8, A.now());
+    check('flight 5: 3 mph at 9', stop(9, 3) === '', stop(9, 3));
+    check('...not 5 mph', /4 mph/.test(stop(9, 5)), stop(9, 5));
+    check('...not at 10', /10/.test(stop(10, 3)), stop(10, 3));
+    check('...not with 3 mph from behind', /behind/.test(stop(9, 3, 180)));
+    stop(9, 5);
+    await P.wait(1);
+    await A.ramp();
+    check('TO THE RAMP is off then', A.now().state === 'setup' && P.run(`$('btnToRamp').disabled`), P.text('#careerNow'));
+    stop(9, 3);
+    await A.ramp();
+    A.turn(1.1);
+    A.turn(1.1, -1);
+    await A.end('firm');
+    check('a 360 each way does the task', P.run('!!SW.career.progress().done.both360'), P.text('#resSub'));
+    check('...and says so', /^TASK DONE/.test(P.text('#resTag')), P.text('#resTag'));
+    const six = await A.fly('#btnAgain');
+    check('flight 6: the new limits', six.join() === 'morning' && stop(10.5, 5) === '' && !!stop(11, 5) && !!stop(10.5, 7), six);
+
+    // work
+    P.run('SW.day.start(12)');
+    P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="work:2"]').click()`);
+    check('work shows a picture', P.run(`!!document.querySelector('#ccBody svg')`), P.text('#ccTitle'));
+    await P.wait(3);
+    check('two hours earn $30 and take two hours', A.save().money === 30 && Math.abs(A.now().hour - 14) < 0.1, [
+      A.save().money,
+      A.now().hour
+    ]);
+    P.run('SW.careerUi.close()');
+
+    // a broken glider
+    P.run('SW.career.dev.break()');
+    check('a broken glider does not fly', /Broken/.test(stop(9, 3)));
+    check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === 15, A.save());
+    check('what you can’t pay you don’t get', P.run(`SW.career.buy('rx')`) === false);
+
+    const eleven = await A.jump('vario');
+    check('flight 11: the vario card and the vario', eleven.join() === 'vario' && P.run(`SW.vario.kind !== 'off'`), eleven);
+    const free = await A.jump('free');
+    check('after 20 flights: any hour, any wind', free.join() === 'free' && stop(14, 12) === '' && stop(18, 9) === '', [
+      free,
+      stop(14, 12)
+    ]);
+    P.run(`SW.career.flyWith('school')`);
+    check('...but midday takes your own gear', /Midday/.test(stop(14, 3)) && stop(18, 3) === '', stop(14, 3));
+    check('two tasks are open', P.run('SW.career.tasks().map(t => t.key)').join() === 'thermal,ten');
+    P.run('SW.career.dev.taskDone()');
+    check('one done opens the next', P.run('SW.career.tasks().map(t => t.key)').join() === 'ten,ridge');
+    const crew = await A.jump('aero');
+    check('the aerobatics crew brings aero tasks', crew.join() === 'aero' && P.run(`SW.career.tasks().some(t => t.kind === 'aero')`), crew);
+  },
+
+  // Efficiency, wear, the parachute
+  async gear() {
+    const P = open({}),
+      A = act(P);
+    await A.jump('six');
+    const sink = () => P.run('GL.pa + GL.pb'),
+      eff = () => P.run('SW.career.efficiency()'),
+      buy = id => P.run(`SW.career.buy('${id}')`);
+    check('the school’s Falcon is a 0', eff() === 0);
+    const school = sink(),
+      { a, dive } = P.run('({ a: GLIDERS.falcon.pa + GLIDERS.falcon.pb, dive: GLIDERS.falcon.maxDn })');
+    check('...and sinks more than the game’s', school > a, [school, a]);
+    check('without a speed bar the nose goes down less', P.run('GL.maxDn') < dive);
+    P.run(`SW.career.dev.add('money', 1000)`);
+    check('a used Falcon is a 1', buy('usedFalcon') && eff() === 1, eff());
+    for (const id of ['base', 'king', 'speed', 'pod', 'helmet']) buy(id);
+    check('three parts, a pod and a helmet: 6', eff() === 6, eff());
+    check('a new Falcon: 10', buy('newFalcon') && eff() === 10, eff());
+    P.run(`SW.careerUi.page('shop')`);
+    P.run(`document.querySelector('[data-act="buy:chute"]').click()`);
+    check(
+      'bought in the shop, and the glider is set up anew',
+      A.save().kit.chute === 1 && Math.abs(sink() - a) < 1e-9 && P.run('GL.maxDn') === dive,
+      sink()
+    );
+    P.run('SW.careerUi.close()');
+    P.run(`SW.career.dev.add('hours', 10)`);
+    check('10 hours cost a point', eff() === 9, eff());
+    P.run(`SW.career.dev.add('hours', 90)`);
+    check('...and never more than four', eff() === 6, eff());
+
+    // over the ridge
+    P.run(`{ const s = SW.career.progress(); s.kit.chute = 0; store.set('career', JSON.stringify(s)); }`);
+    await A.ramp();
+    P.run('S.airT = 30; S.pos.y = S.launchG + 100; SW.careerTasks.step(0.1)');
+    await A.end('firm');
+    check('over the ridge without a parachute: grounded', A.save().grounded && /grounded/.test(P.text('#resSub')), P.text('#resSub'));
+    check('a parachute lifts it', buy('chute') && !A.save().grounded);
+    await P.click('#btnMenu');
+    await P.wait(1);
+    P.run(`applyGlider('falcon')`);
+    check('outside career mode the Falcon is the game’s own', P.run('GL.pa + GL.pb') === a);
+  },
+
+  async events() {
+    const P = open({}),
+      A = act(P);
+    let cards = await A.jump('weekend');
+    check('30 flights: the weekend card', cards.join() === 'weekend', cards);
+    P.run(`SW.careerUi.page('events'); document.querySelector('[data-act="enter:wing"]').click()`);
+    await A.read();
+    check('entered: day 1 of the weekend', P.run('SW.fullDay.weekend() && SW.wingman.on()') && A.now().state === 'setup', A.now());
+    check('your own menu’s weekend is left alone', !P.run(`store.get('dayWing')`));
+    let words = P.run('SW.career.eventOver(1, true)');
+    check('winning it: recognition, and the comps open', /150/.test(words) && A.save().weekendWon, words);
+    check('...counted once', P.run('SW.career.eventOver(1, true)') === words && A.save().xc === 350, A.save().xc);
+    P.run('toMenu()');
+    cards = await A.fly();
+    check('then the comps card, and daily flying again', cards.join() === 'comps' && !P.run('SW.career.event()'), cards);
+
+    P.run(`SW.careerUi.page('events'); document.querySelector('[data-act="enter:sport"]').click()`);
+    await A.read();
+    check('a sport class comp costs $100', A.save().money === 400 && P.run(`mode === 'comps' && isComp()`), [A.save().money, A.now()]);
+    check('...with a save of its own', P.run(`!!localStorage.getItem('career.comp.sport.v1') && !localStorage.getItem('comp.sport.v1')`));
+    const day = A.save().day;
+    await A.end('firm');
+    check('a comp day is a career day', A.save().day === day + 1 && P.run('SW.comp.day') === 1, [A.save().day, P.run('SW.comp.day')]);
+    words = P.run('SW.career.eventOver(2, true)');
+    check('second place wins $500', A.save().money === 900 && /500/.test(words), words);
+    await A.fly('#btnAgain');
+    check('and back to daily flying', A.now().state === 'setup' && !P.run('isComp()') && !A.save().event, A.now());
+  },
+
+  // The midday pilots and the aerobatics crew
+  async pilots() {
+    const P = open({}),
+      A = act(P),
+      day = () => P.run(`SW.dayRivals.pilots().map(p => ({ name: p.r.name, aero: !!p.aero, flights: p.flights, out: p.out }))`);
+    await A.jump('six');
+    check('nobody else flies on your first days', !P.run('SW.dayRivals.on()'));
+    await A.jump('free');
+    check('midday unlocked: five pilots', day().length === 5 && !day().some(p => p.aero), day().length);
+    P.run('SW.dayRivals.catchUp(12.3)');
+    check('nobody has gone by 12:15', !day().some(p => p.flights.length) && P.run('SW.dayRivals.pilots().every(p => !p.now)'));
+    P.run('SW.dayRivals.catchUp(12.7)');
+    check('one tries at 12:30', P.run('SW.dayRivals.pilots().filter(p => p.now || p.flights.length).length') === 1);
+    // somebody gets over the ridge: the rest line up
+    P.run(`{ const p = SW.dayRivals.pilots().find(p => !p.now && !p.flights.length); p.ready = 0; }
+      SW.dayRivals.catchUp(12.75);
+      globalThis.lead = SW.dayRivals.pilots().find(p => p.now); lead.now.top = SW.dayRivals.LAUNCH + 60;
+      SW.dayRivals.catchUp(12.752)`);
+    check(
+      'one over the ridge: the others line up at once',
+      P.run(`SW.dayRivals.pilots().every(p => p.now || p.flights.length || p.r.line != null)`)
+    );
+    P.run('SW.dayRivals.catchUp(12.8)');
+    check('...and are off within minutes', P.run(`SW.dayRivals.pilots().every(p => p.now || p.flights.length)`));
+    P.run('SW.dayRivals.catchUp(24)');
+    check(
+      'one flight each',
+      day().every(p => p.flights.length === 1),
+      day()
+    );
+    // beating them
+    P.run(`SW.day.start(13); setupArea.toRamp()`);
+    await P.wait(1);
+    P.run(`startLaunch(); state = 'flying'`);
+    await P.wait(0.2);
+    P.run('FF.air = 40000');
+    const xc = A.save().xc;
+    await A.end('firm');
+    check('longer up than all five: recognition', A.save().xc >= xc + 15 && /You beat/.test(P.text('#resSub')), P.text('#resSub'));
+
+    await A.jump('aero');
+    P.run('SW.fullDay.calmDay(); SW.fullDay.devHour(6.8)');
+    P.run('toMenu()');
+    await A.fly();
+    check('eight with the aerobatics crew', day().length === 8, day().length);
+    P.run('SW.dayRivals.catchUp(11)');
+    const am = day().filter(p => p.aero);
+    check(
+      'all three fly wingovers in the calm morning',
+      am.every(p => p.flights.length === 1 && p.flights[0].tricks >= 120),
+      am
+    );
+    check(
+      '...one flies more than another',
+      new Set(am.map(p => p.flights[0].tricks)).size > 1,
+      am.map(p => p.flights[0].tricks)
+    );
+    P.run('SW.dayRivals.catchUp(24)');
+    check(
+      '...and again in the evening',
+      day()
+        .filter(p => p.aero)
+        .every(p => p.flights.length === 2 || p.out),
+      day()
+    );
+    console.log('       midday (min, ft over launch):', day().filter(p => !p.aero).map(p => p.flights.map(f => `${p.name} ${f.at.toFixed(1)} ${Math.round(f.air / 60)} ${Math.round((f.top - P.run('SW.dayRivals.LAUNCH')) / 0.3048)}`)).join(', ')); // prettier-ignore
+    await P.click('#btnMenu').catch(() => P.run('toMenu()'));
+    check('no errors on the way', !P.errors.length, P.errors);
+  },
+
+  // Every DEV jump leads to a flight
+  async dev() {
+    const P = open({}),
+      A = act(P);
+    for (const key of P.run('SW.career.dev.STAGES.map(s => s[0])')) {
+      await A.jump(key);
+      const n = A.now();
+      check(`jump: ${key}`, n.on && ['ready', 'setup'].includes(n.state) && !P.run('SW.careerUi.open()'), n);
+    }
+    for (const page of ['tasks', 'work', 'shop', 'events', 'log', 'dev']) {
+      P.run(`SW.careerUi.page('${page}')`);
+      check(
+        `the ${page} page`,
+        P.shows('#careerCard') && !/undefined|NaN|\[object/.test(P.run(`$('careerCard').innerHTML`)),
+        P.text('#ccBody')
+      );
+    }
   }
 };
 

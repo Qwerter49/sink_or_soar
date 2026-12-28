@@ -20,7 +20,7 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 140077,
+  "src/world/worlds/lookout.js": 140532,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
   "src/world/worlds/open-data/hridge-detail.js": 121216,
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,
@@ -31,7 +31,7 @@ SW.worldFileSizes = {
   "src/world/worlds/valley-thermals.js": 13660,
   "src/world/worlds/open-data/hills-detail.js": 85272,
   "src/world/worlds/hills-ground.js": 11380,
-  "src/world/worlds/hills.js": 9836
+  "src/world/worlds/hills.js": 10257
 };
 Object.assign(SW.worlds, {
   lookout: {

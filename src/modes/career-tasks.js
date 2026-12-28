@@ -1,0 +1,348 @@
+/* Career mode's flight tasks: what each asks for, what it is worth, and what a flight did (the tracker).
+     SCHOOL   flown in this order, one a flight, until you have MOUNTAIN_FLIGHTS behind you (src/modes/career.js); a task not done is the next flight's again
+     OPEN     after that: every task that is unlocked counts on every flight. A task opens when the one in its `after` is done, so each one done opens more
+   A task: key, name (short, for the HUD and the lists), text (what to do, one sentence), rec (recognition), kind ('xc' or 'aero': which recognition),
+     test(f)  is it done? f: see sum(). Every task also wants a safe landing: down() and field() below
+     upTo(f)  optional: how far along, in the air ("3 of 5 s"), for the HUD
+     course   a sport or open class course to fly to goal (src/modes/comp.js SPORT, OPEN)    rx: only on the Litespeed
+   To add one: a line in SCHOOL or OPEN. A key is saved with the career: do not change it.
+
+   The tracker watches a flight at Lookout from take-off: step() each step in the air, trick() for each trick. sum() is what it saw.
+   Uses: util/util.js; once the game runs: sim/flight-state.js (S), input/input-state.js (input), sim/free-score.js (FF, FF_PTS), modes/xc.js, sim/day.js,
+     app/run-state.js, world/engine-world.js (E).
+   Used by: modes/career.js, ui/career-ui.js, app/main-loop.js (step), sim/free-score.js (reset, trick), ui/hud.js (target). */
+(function () {
+  'use strict';
+  const MIN = 60,
+    FT = 0.3048,
+    FIELD = 320, // m from the target: the landing field, from end to end
+    FEET = ['perfect', 'firm', 'runout'],
+    TURN = 2 * Math.PI;
+
+  /* ---------- What a landing must be ---------- */
+  const down = f => f.landed,
+    field = f => f.landed && f.spot !== null && f.spot <= FIELD,
+    feet = f => field(f) && f.feet;
+  const ofS = (v, most) => `${Math.floor(Math.min(v, most))} of ${most} s`,
+    ofN = (v, most) => `${Math.min(v, most)} of ${most}`,
+    ofFt = (v, most) => `${Math.floor(Math.min(v / FT, most) / 10) * 10} of ${most} ft`,
+    ofMin = (v, most) => `${Math.floor(Math.min(v / MIN, most))} of ${most} min`;
+
+  const task = (key, name, rec, text, test, more) => ({ key, name, rec, text, test, kind: 'xc', ...more });
+  const barTask = f => f.barIn >= 3 && f.barOut >= 3,
+    barUpTo = f => `IN ${ofS(f.barIn, 3)}, OUT ${ofS(f.barOut, 3)}`;
+  const SCHOOL = [
+    task('straight', 'Straight to the field', 5, 'Fly straight out to the landing field and land there on your feet.', feet),
+    task(
+      'bar',
+      'Bar in, bar out',
+      5,
+      'Go prone. High up, pull in for 3 seconds, then push out gently for 3. Land in the field on your feet.',
+      f => feet(f) && barTask(f),
+      { upTo: barUpTo }
+    ),
+    task(
+      'falcon',
+      'Get to know the Falcon',
+      5,
+      'The same on the Falcon: bar in for 3 seconds, out for 3, and land in the field on your feet.',
+      f => feet(f) && barTask(f),
+      { upTo: barUpTo }
+    ),
+    task(
+      'turn360',
+      'Your first 360',
+      10,
+      'Go prone, fly out over the valley and make one full 360. Then land in the field on your feet.',
+      f => feet(f) && f.left + f.right >= 1,
+      { upTo: f => ofN(f.left + f.right, 1) }
+    ),
+    task(
+      'both360',
+      'A 360 each way',
+      10,
+      'Out over the valley, one 360 to the left and one to the right. Land in the field.',
+      f => field(f) && f.left >= 1 && f.right >= 1,
+      { upTo: f => `LEFT ${ofN(f.left, 1)}, RIGHT ${ofN(f.right, 1)}` }
+    ),
+    task(
+      'box',
+      'The box pattern',
+      10,
+      'Over the field fly the box: windsock, houseline, New England Road, creek, windsock. Land in the field.',
+      f => field(f) && f.box >= 1,
+      { box: true }
+    ),
+    task(
+      'three360',
+      'Three in a row',
+      10,
+      'Three 360s the same way, one after the other. Land in the field.',
+      f => field(f) && f.row >= 3,
+      { upTo: f => ofN(f.row, 3) }
+    ),
+    task(
+      'spot150',
+      'Land near the target',
+      10,
+      'Fly downwind, base and final, and land within 150 ft of the target.',
+      f => f.landed && near(f, 150)
+    ),
+    task(
+      'eight',
+      'Two each way',
+      10,
+      'Two 360s to the left and two to the right. Land in the field.',
+      f => field(f) && f.left >= 2 && f.right >= 2,
+      { upTo: f => `LEFT ${ofN(f.left, 2)}, RIGHT ${ofN(f.right, 2)}` }
+    ),
+    task(
+      'boxSpot',
+      'Box, then the target',
+      15,
+      'Fly the box pattern, then land within 100 ft of the target.',
+      f => f.landed && f.box >= 1 && near(f, 100),
+      { box: true }
+    ),
+    task(
+      'lift',
+      'Find rising air',
+      10,
+      'Your vario beeps when you climb. Climb for 10 seconds in all, then land in the field.',
+      f => field(f) && f.rising >= 10,
+      { upTo: f => ofS(f.rising, 10) }
+    ),
+    task(
+      'circle',
+      'Turn in it',
+      15,
+      'Climb 50 ft in one go: when it beeps, turn and stay in it. Land in the field.',
+      f => field(f) && f.climb >= 50 * FT,
+      { upTo: f => ofFt(f.climb, 50) }
+    ),
+    task('six', 'Six minutes', 15, 'Stay up for 6 minutes. Land in the field.', f => field(f) && f.air >= 6 * MIN, {
+      upTo: f => ofMin(f.air, 6)
+    }),
+    task('spot75', 'Closer to the target', 15, 'Land within 75 ft of the target.', f => f.landed && near(f, 75)),
+    task('climb150', 'A real climb', 15, 'Climb 150 ft in one go. Land in the field.', f => field(f) && f.climb >= 150 * FT, {
+      upTo: f => ofFt(f.climb, 150)
+    }),
+    task('spot40', 'On the rings', 20, 'Land on the rings of the target, within 37 ft of the middle.', f => f.landed && near(f, 37))
+  ];
+  function near(f, ft) {
+    return f.spot !== null && f.spot <= ft * FT;
+  }
+
+  const aero = { kind: 'aero' };
+  const OPEN = [
+    task('thermal', 'Catch a thermal', 15, 'Climb 300 ft in one go, and land safely.', f => down(f) && f.climb >= 300 * FT, {
+      upTo: f => ofFt(f.climb, 300)
+    }),
+    task('ten', 'Over ten minutes', 15, 'Stay up for more than 10 minutes, and land safely.', f => down(f) && f.air > 10 * MIN, {
+      upTo: f => ofMin(f.air, 10)
+    }),
+    task(
+      'ridge',
+      'Above the ridge',
+      20,
+      'Get 200 ft above launch, and land safely. You need a parachute up there.',
+      f => down(f) && f.over >= 200 * FT,
+      { after: 'thermal', upTo: f => ofFt(Math.max(0, f.over), 200) }
+    ),
+    task('half', 'Half an hour', 25, 'Stay up for 30 minutes, and land safely.', f => down(f) && f.air >= 30 * MIN, {
+      after: 'ten',
+      upTo: f => ofMin(f.air, 30)
+    }),
+    task('thousand', '1,000 ft over launch', 30, 'Get 1,000 ft above launch, and land safely.', f => down(f) && f.over >= 1000 * FT, {
+      after: 'ridge',
+      upTo: f => ofFt(Math.max(0, f.over), 1000)
+    }),
+    task('hour', 'One hour', 40, 'Stay up for a full hour, and land safely.', f => down(f) && f.air >= 60 * MIN, {
+      after: 'half',
+      upTo: f => ofMin(f.air, 60)
+    }),
+    task('base', 'Get to cloudbase', 50, 'Climb to the base of a cloud, and land safely.', f => down(f) && f.base, { after: 'thousand' }),
+    task('far', 'Five miles out', 40, 'Get 5 miles from launch, and land safely.', f => down(f) && f.far >= 5 * 1609, {
+      after: 'thousand',
+      upTo: f => `${(f.far / 1609).toFixed(1)} of 5 mi`
+    }),
+
+    task('wo1', 'First wingover', 10, 'Speed, bank and push out: one wingover, high up. Land safely.', f => down(f) && f.wos >= 1, {
+      ...aero,
+      upTo: f => ofN(f.wos, 1)
+    }),
+    task('wo3', 'Three wingovers', 15, 'Three wingovers in one flight. Land safely.', f => down(f) && f.wos >= 3, {
+      ...aero,
+      after: 'wo1',
+      upTo: f => ofN(f.wos, 3)
+    }),
+    task('link3', 'Link three', 25, 'Three wingovers linked, one out of the other. Land safely.', f => down(f) && f.chain >= 3, {
+      ...aero,
+      after: 'wo3',
+      upTo: f => ofN(f.chain, 3)
+    }),
+    task('wo10', 'Ten wingovers', 30, 'Ten wingovers in one flight. Land safely.', f => down(f) && f.wos >= 10, {
+      ...aero,
+      after: 'wo3',
+      upTo: f => ofN(f.wos, 10)
+    }),
+    task(
+      'show',
+      'Show flight',
+      40,
+      '800 trick points in one flight, then land within 75 ft of the target.',
+      f => f.landed && f.tricks >= 800 && near(f, 75),
+      { ...aero, after: 'link3', upTo: f => ofN(f.tricks, 800) }
+    ),
+    task(
+      'loop',
+      'Loop it',
+      60,
+      'One loop on the Litespeed: a hard dive, then all the way back. Land safely.',
+      f => down(f) && f.loops >= 1,
+      { ...aero, after: 'link3', rx: true, upTo: f => ofN(f.loops, 1) }
+    ),
+    task('roll', 'Barrel roll', 60, 'One barrel roll on the Litespeed. Land safely.', f => down(f) && f.rolls >= 1, {
+      ...aero,
+      after: 'loop',
+      rx: true,
+      upTo: f => ofN(f.rolls, 1)
+    })
+  ];
+  /* The courses, each opening the next: sport class after cloudbase, open class with the Litespeed. Their names come from the world's file, which on
+     phones is only there once the world is. */
+  const course = (key, i, all, first, rec, rx) => ({
+    key: `course.${key}`,
+    get name() {
+      const w = SW.wingman.taskWords(key);
+      return w ? `Course: ${w.name}` : 'Course';
+    },
+    get text() {
+      const w = SW.wingman.taskWords(key);
+      return `Fly the ${rx ? 'open' : 'sport'} class course to goal${w ? `: ${w.sub}` : ''}. Land safely.`;
+    },
+    rec: rec + 5 * i,
+    kind: 'xc',
+    course: key,
+    rx,
+    after: i ? `course.${all[i - 1]}` : first,
+    test: f => down(f) && f.course === key && f.goal
+  });
+  const T7 = () => SW.COMP_TASKS.t7.lookout;
+  OPEN.push(...T7().sport.map((k, i, all) => course(k, i, all, 'base', 60, false)));
+  OPEN.push(...T7().open.map((k, i, all) => course(k, i, all, null, 80, true)));
+
+  /* ---------- What a flight did ---------- */
+  const T = {};
+  function reset() {
+    Object.assign(T, {
+      barIn: 0,
+      barOut: 0,
+      left: 0,
+      right: 0,
+      row: 0,
+      runWay: 0,
+      runN: 0,
+      turned: { left: 0, right: 0 },
+      head: null,
+      rising: 0,
+      low: Infinity
+    });
+    Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0 });
+  }
+  reset();
+  const SETTLED = 15; // s after take-off: the dive off the ramp and what comes out of it is no climb
+  // A full circle to one side is done: how many in a row the same way
+  function circle(way) {
+    T[way]++;
+    T.runN = T.runWay === way ? T.runN + 1 : 1;
+    T.runWay = way;
+    T.row = Math.max(T.row, T.runN);
+  }
+  function step(dt) {
+    if (S.airT <= 0) return;
+    if (S.agl > 60) {
+      if (input.pitch > 0.25) T.barIn += dt;
+      if (input.pitch < -0.15) T.barOut += dt;
+    }
+    // Turning: how far round to each side, where turning back undoes it
+    const head = Math.atan2(S.vdir.x, -S.vdir.z);
+    if (T.head !== null) {
+      let d = head - T.head;
+      d -= TURN * Math.round(d / TURN);
+      for (const [way, by] of [
+        ['right', d],
+        ['left', -d]
+      ]) {
+        T.turned[way] = Math.max(0, T.turned[way] + by);
+        if (T.turned[way] >= TURN) {
+          T.turned[way] -= TURN;
+          circle(way);
+        }
+      }
+    }
+    T.head = head;
+    const y = S.pos.y;
+    T.top = Math.max(T.top, y);
+    if (S.airT > SETTLED) {
+      T.low = Math.min(T.low, y);
+      T.climb = Math.max(T.climb, y - T.low);
+      if (S.vario > 0.1) T.rising += dt;
+      if (y > SW.day.now.base - 60) T.base = true;
+    }
+    const to = target();
+    if (to && Math.hypot(S.pos.x - to.x, S.pos.z - to.z) < BOX_NEAR && ++T.corner >= corners().length) {
+      T.corner = 1; // (the last corner is the first of the next box)
+      T.box++;
+    }
+  }
+  function trick(kind, chain) {
+    if (kind === 'loop') T.loops++;
+    else if (kind === 'wingover') {
+      T.wos++;
+      T.chain = Math.max(T.chain, chain || 1);
+    } else T.rolls++;
+  }
+  // The corners of the box pattern over the field, in order (`box` in world/worlds/lookout.js); the windsock is the first and the last
+  const BOX_NEAR = 85; // m from a corner that count as over it
+  const corners = () => {
+    const box = (E.world && E.world.box) || [];
+    return box.length ? [...box, box[0]] : [];
+  };
+  const target = () => corners()[T.corner] || null;
+
+  /* The flight in numbers: landed (safely), feet (on them), spot (m from the target, null: not landed), air (s), left, right, row (360s: each way, the
+     most in a row the same way), barIn, barOut, rising (s), climb (m, the most in one go), over (m over launch, the highest), top (m above sea level), base (reached
+     cloudbase), box (patterns flown), far, dist (m), wos, loops, rolls, chain, tricks (points), course (flown), goal (reached) */
+  function sum(state, landKind) {
+    const { barIn, barOut, left, right, row, rising, climb, base, box, wos, loops, rolls, chain, top } = T,
+      landed = state === 'landed' && !S.injured,
+      flew = S.airT > 0;
+    return {
+      ...{ barIn, barOut, left, right, row, rising, climb, base, box, wos, loops, rolls, chain },
+      landed,
+      feet: landed && FEET.includes(landKind),
+      spot: FF.spotD,
+      air: flew ? FF.air : 0,
+      top: flew && top > -Infinity ? top : 0,
+      over: flew && top > -Infinity ? top - S.launchG : 0,
+      far: FF.far,
+      dist: FF.dist,
+      tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + wos * FF_PTS.wingover,
+      course: SW.wingman.solo(),
+      goal: SW.xc.reachedGoal
+    };
+  }
+
+  SW.careerTasks = {
+    SCHOOL,
+    OPEN,
+    get: key => SCHOOL.find(t => t.key === key) || OPEN.find(t => t.key === key),
+    reset,
+    step,
+    trick,
+    sum,
+    target,
+    corner: () => T.corner
+  };
+})();

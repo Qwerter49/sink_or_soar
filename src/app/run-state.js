@@ -89,7 +89,7 @@ function resetPilot() {
   S.pose = 0;
   S.rolling = null; // on the wheels, and how flat the ground has pushed the pilot (src/sim/hill-flight.js)
   S.dragK = S.flPk = 0;
-  SW.apron.set(staysUpright() || SW.career.upright()); // the training hills' harness, and a first flight of career mode (src/render/lesson-gear.js)
+  SW.apron.set(staysUpright() || SW.career.apron()); // the training hills' harness, and career mode's until you own a pod (src/render/lesson-gear.js)
   S.stalled = false;
   S.stallWait = 0; // s a stall lasts at least, when it isn't the usual one (src/sim/tail-launch.js)
   S.missing = 0; // m/s of air that the wing missed at the end of the ramp (the same)

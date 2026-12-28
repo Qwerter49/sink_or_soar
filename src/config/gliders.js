@@ -319,7 +319,7 @@ const newPilot = !GLIDERS[store.get('glider')];
 let GL = GLIDERS[devGL || (newPilot ? 'sport' : store.get('glider'))];
 const polarSink = v => GL.pa / v + GL.pb * v * v * v;
 function applyGlider(key) {
-  GL = GLIDERS[key] || GLIDERS.sport;
+  GL = SW.career.worn(GLIDERS[key] || GLIDERS.sport); // (career mode: as worn as yours is)
   SPAN = GL.spanM / 2;
   const sx = SPAN / 5.3,
     sz = GL.area / 20.7 / sx; // the wing is modelled at ~10.6 m span and ~20.7 m2
