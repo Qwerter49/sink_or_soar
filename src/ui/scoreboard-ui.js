@@ -70,7 +70,18 @@ function renderBoard() {
   if (boardEl.hidden) return;
   boardList.innerHTML = '';
   let any = false;
-  BEST_GROUPS.forEach(([title, modes]) => {
+  // Career mode's own, with the day of the career. During the career they are the only ones
+  const career = boardWorld === 'lookout' ? SW.careerUi.bests().filter(b => b.v) : [];
+  if (career.length) {
+    any = true;
+    boardList.append(note('grp', 'Career'));
+    for (const b of career) {
+      const li = document.createElement('li');
+      li.append(span('cs', b.name), span('sc', b.v), span('tm', b.day));
+      boardList.append(li);
+    }
+  }
+  (SW.career.on() ? [] : BEST_GROUPS).forEach(([title, modes]) => {
     const rows = modes
       .map(m => {
         const k = `best.${boardWorld}.${m.key || m + bestSuffix(m)}`,
@@ -205,7 +216,8 @@ $('btnFly').addEventListener('click', () => {
 $('btnAgain').addEventListener('click', () => {
   initAudio();
   if (setupArea.again()) return; // (a flight ended the day: the day's results come before the next one)
-  if (SW.career.on()) SW.careerUi.fly(); // (the next flight may be at another site, on another glider)
+  if (SW.career.on())
+    SW.careerUi.fly(); // (the next flight may be at another site, on another glider)
   else if (isComp()) compNextDay(beginCountdown);
   else beginCountdown();
 });

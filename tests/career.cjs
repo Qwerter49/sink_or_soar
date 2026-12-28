@@ -518,6 +518,25 @@ const PARTS = {
     P.run(`SW.career.dev.add('hours', 90)`);
     check('...and never more than the eight of a new sail', eff() === 5, eff());
 
+    // your best flights, with the day of the career
+    P.run(
+      `{ const s = SW.career.progress(); s.day = 12; s.best = { air: 0, top: 0, dist: 0, tricks: 0 }; s.bestDay = {}; store.set('career', JSON.stringify(s)); } SW.career.begin()`
+    );
+    await A.ramp();
+    await A.end('firm');
+    check('a best flight keeps its day', A.save().best.air > 0 && A.save().bestDay.air === 12, [A.save().best, A.save().bestDay]);
+    await P.click('#btnResBoard');
+    check(
+      'MY BESTS has the day, not the date',
+      /Time in air.*Day 12/.test(P.text('#boardList')) && !/Free flight/.test(P.text('#boardList')),
+      P.text('#boardList')
+    );
+    await P.click('#btnBoardClose');
+    P.run(`SW.careerUi.page('log')`);
+    check('...and so has the logbook', /Day 12/.test(P.text('#ccBody')), P.text('#ccBody'));
+    P.run('SW.careerUi.close()');
+    await A.fly('#btnAgain');
+
     // over the ridge
     P.run(`{ const s = SW.career.progress(); s.kit.chute = 0; store.set('career', JSON.stringify(s)); }`);
     await A.ramp();

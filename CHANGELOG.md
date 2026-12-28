@@ -4,6 +4,8 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 562: career bests show the day of the career (SOS-217). On DEV only.
+  - The logbook and MY BESTS say on which day of your career each best flight was, instead of a date. MY BESTS has a Career group, and in career mode it shows only that one.
 - DEV Build 561: sails, torn sails and new prices in career mode, and a 20x button (SOS-217). Career mode is on DEV only.
   - A sail is worth up to 8 efficiency points and loses one every 10 hours. The school's Falcon has 0, a used glider 2, a new one 8. Parts, pod and helmet add one each, so 13 is the most; a glider of your own is no point of its own any more.
   - Used and new gliders: Falcon $100 and $1,000, Sport 3 $400 and $2,000, Litespeed $1,500 and $4,000.

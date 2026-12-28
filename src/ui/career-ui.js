@@ -27,6 +27,16 @@ SW.careerUi = (() => {
   const tally = () => `Mountain flights: ${C.look().flights}. Next goal: ${C.goal()}.`;
   const money = n => `${n < 0 ? '-' : ''}$${fmtN(Math.abs(n))}`;
   const inComp = () => C.on() && C.comp();
+  // Your best flights: [{ name, v (in words, '' for none yet), day ('Day 12' of the career; '' when it was flown before the days were kept) }]
+  function bests() {
+    const { best, bestDay } = C.look();
+    return [
+      ['air', 'Time in air', SW.fullDay.inAir],
+      ['top', 'Altitude', fAlt],
+      ['dist', 'Distance', fDist],
+      ['tricks', 'Trick points', fmtN]
+    ].map(([k, name, words]) => ({ name, v: best[k] ? words(best[k]) : '', day: bestDay[k] ? `Day ${bestDay[k]}` : '' }));
+  }
 
   /* ---------- Setting up a flight ---------- */
   // What you own changes the glider and what hangs on it
@@ -450,7 +460,6 @@ SW.careerUi = (() => {
 
     log() {
       const s = C.look(),
-        b = s.best,
         cell = (what, v) => `<div><dt>${what}</dt><dd>${v}</dd></div>`,
         { inAir } = SW.fullDay;
       show({
@@ -460,8 +469,9 @@ SW.careerUi = (() => {
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}</dl>` +
           head('YOUR BEST FLIGHTS') +
-          `<dl class="stats">${cell('TIME IN AIR', b.air ? inAir(b.air) : '-')}${cell('ALTITUDE', b.top ? fAlt(b.top) : '-')}${cell('DISTANCE', b.dist ? fDist(b.dist) : '-')}` +
-          `${cell('TRICK POINTS', b.tricks ? fmtN(b.tricks) : '-')}</dl>` +
+          `<dl class="stats">${bests()
+            .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))
+            .join('')}</dl>` +
           '<p class="fine">Flights at Lookout Mountain. Altitude is above sea level.</p>',
         buttons: [CLOSE]
       });
@@ -581,5 +591,21 @@ SW.careerUi = (() => {
   $('btnCareerDev').addEventListener('click', () => PAGES.dev());
   draw();
 
-  return { fly, leave, judge, beaten, dayShown, cue, draw, entered, setupLine, hud, corner, open, close, page };
+  return {
+    bests,
+    fly,
+    leave,
+    judge,
+    beaten,
+    dayShown,
+    cue,
+    draw,
+    entered,
+    setupLine,
+    hud,
+    corner,
+    open,
+    close,
+    page
+  };
 })();

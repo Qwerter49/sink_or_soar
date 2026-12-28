@@ -135,6 +135,7 @@
     compsOpen: false, // competitions stay open once you had the recognition for them
     seen: {}, // cards read
     best: { air: 0, top: 0, dist: 0, tricks: 0 }, // in one flight: s, m above sea level, m, points
+    bestDay: {}, // the day of the career each of them was flown on
     air: 0 // s, all flights
   });
   function read() {
@@ -326,7 +327,11 @@
     if (f.air > 0) {
       s.flights++;
       s.air += f.air;
-      for (const k of ['air', 'top', 'dist', 'tricks']) s.best[k] = Math.max(s.best[k], f[k]);
+      for (const k of ['air', 'top', 'dist', 'tricks'])
+        if (f[k] > s.best[k]) {
+          s.best[k] = f[k];
+          s.bestDay[k] = current.day;
+        }
       if (!step.tasks) s.wings[s.fly].h += f.air / 3600;
     }
     for (const t of done) {

@@ -346,7 +346,12 @@ drawWinds();
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
-SW.towOn = () => (mode === 'free' || mode === 'trick') && worldKey !== 'hills' && store.get('launchKind') === 'tow' && !SW.fullDay.picked() && !SW.career.on();
+SW.towOn = () =>
+  (mode === 'free' || mode === 'trick') &&
+  worldKey !== 'hills' &&
+  store.get('launchKind') === 'tow' &&
+  !SW.fullDay.picked() &&
+  !SW.career.on();
 radioGroup(
   $('launchKinds'),
   [
@@ -994,7 +999,10 @@ function showResult(kind, lost) {
   const isBest = counts && final > 0 && (best === null || final > best);
   if (isBest) {
     store.set(bestKey(), final);
-    store.set('date.' + bestKey(), new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' }));
+    store.set(
+      'date.' + bestKey(),
+      SW.career.on() ? `Day ${SW.career.current().day}` : new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    );
     best = final;
     tag = 'NEW BEST';
     const tr = SW.analysis.pack();
