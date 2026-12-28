@@ -250,11 +250,12 @@ const uprightSink = v => {
 const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; going prone cleans it up
 /* The prompt in the middle of the screen: tap to launch, then tap to go prone. */
 function updateLaunchUI() {
+  $('lessonCue').textContent = SW.lessons.cue(); // (in the air, during a lesson: src/modes/lessons.js)
   const tap = coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
     prone = !noProne() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
-  const fin = !ready && !run && !prone && state === 'flying' ? landingCue(tap) : null;
+  const fin = !ready && !run && !prone && state === 'flying' && !SW.lessons.on() ? landingCue(tap) : null; // (a lesson has its own cues)
   count.hidden = !(ready || run || prone || fin);
   if (count.hidden) return;
   count.classList.add('ready');

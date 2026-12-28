@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 556: lessons 8 and 9 at the training hills, and cues in the air (docs/TUTORIAL-PLAN.md). On DEV only.
+  - 8, S turn: 45 left for a second, then 45 right, wings level. 9, Speed run: the bar a little in for 60% of the flight, then let out. The course is complete, and career mode uses both.
+  - In the air one cue at a time: push now and level the wings in lessons 1 and 2, the turn in 3 to 7, none in 8 and 9. After three failed tries of a lesson all of them come back.
+  - The old "push out hard to flare" line does not show during a lesson.
 - DEV Build 555: in career mode a ground loop no longer passes a placeholder lesson (SOS-217).
 - DEV Build 554: the first structure of career mode (SOS-217). On DEV only, and much of it a placeholder.
   - A CAREER button on the home page flies the next thing to do. Day 1: nine lessons at the training hills on the Alpha, then a morning at Lookout. Day 2: the seven big hill lessons on the Falcon, then the same morning at Lookout on the Falcon.

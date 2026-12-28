@@ -19,16 +19,25 @@ const act = P => ({
     await P.wait(3);
   },
   async end(landKind, crash) {
-    // (a lesson of the tutorial that judges the turn: fly it where it asks, wings level)
-    P.run(`{ const n = SW.lessons.current(), turn = n === null ? undefined : SW.lessons.LESSONS[n].turn;
-      if (turn !== undefined) { const st = E.world.start, a = turn * DEG; S.vel.set(10 * (st.dx * Math.cos(a) - st.dz * Math.sin(a)), 0, 10 * (st.dz * Math.cos(a) + st.dx * Math.sin(a)));
-        S.q.setFromEuler(new THREE.Euler(0, Math.atan2(-S.vel.x, -S.vel.z), 0, 'YXZ')); S.airT = 10; SW.lessons.track(); } }`);
+    // (a lesson of the tutorial that judges the flying: fly what it asks, wings level. The S turn's first leg, or the speed run's bar, come first)
+    P.run(`{ const n = SW.lessons.current(), l = n === null ? null : SW.lessons.LESSONS[n];
+      if (l && !l.feet) {
+        const fly = (turn, t, bar) => { const st = E.world.start, a = turn * DEG;
+          S.vel.set(10 * (st.dx * Math.cos(a) - st.dz * Math.sin(a)), 0, 10 * (st.dz * Math.cos(a) + st.dx * Math.sin(a)));
+          S.q.setFromEuler(new THREE.Euler(0, Math.atan2(-S.vel.x, -S.vel.z), 0, 'YXZ')); S.airT = t; input.pitch = bar; SW.lessons.track(); };
+        if (l.via) { fly(l.via, 1, 0); fly(l.via, 2.5, 0); }
+        if (l.speed) { fly(0, 1, 0.2); fly(0, 2, 0.2); }
+        fly(l.turn || 0, 10, 0);
+      } }`);
     P.run(`S.landKind = ${JSON.stringify(landKind)}; crashCause = ${JSON.stringify(crash || '')};`);
     if (crash) P.run(`state = 'flying'; crash()`);
     else P.run(`S.pos.set(E.world.lz.x, E.groundAt(E.world.lz.x, E.world.lz.z) + 2.7, E.world.lz.z); state = 'flying'; land()`);
     await P.wait(6);
   },
-  now: () => P.run(`({ state, world: worldKey, glider: GL.key, hill: SW.hill(), apron: SW.apron.on, wind: wind.level, hour: SW.day.hour, on: SW.career.on() })`),
+  now: () =>
+    P.run(
+      `({ state, world: worldKey, glider: GL.key, hill: SW.hill(), apron: SW.apron.on, wind: wind.level, hour: SW.day.hour, on: SW.career.on() })`
+    ),
   save: () => P.run('SW.career.progress()')
 });
 
@@ -39,9 +48,17 @@ const PARTS = {
     check('CAREER is on the home page', P.shows('#btnCareer') && /lesson 1 of 9/.test(P.text('#careerSub')), P.text('#careerSub'));
     await A.fly();
     let n = A.now();
-    check('it starts the first lesson: the Alpha, the small hill, calm', n.state === 'ready' && n.world === 'hills' && n.glider === 'alpha' && n.hill === 'small' && n.wind === 0 && n.apron, n);
+    check(
+      'it starts the first lesson: the Alpha, the small hill, calm',
+      n.state === 'ready' && n.world === 'hills' && n.glider === 'alpha' && n.hill === 'small' && n.wind === 0 && n.apron,
+      n
+    );
     await A.end('wheels');
-    check('rolled in: the small hill wants your feet', P.text('#resTitle') === 'Try again' && P.text('#btnAgain') === 'TRY AGAIN' && A.save().lesson === 0, P.text('#resSub'));
+    check(
+      'rolled in: the small hill wants your feet',
+      P.text('#resTitle') === 'Try again' && P.text('#btnAgain') === 'TRY AGAIN' && A.save().lesson === 0,
+      P.text('#resSub')
+    );
     await A.fly('#btnAgain');
     check('the tutorial sets it up', P.run('SW.lessons.current()') === 0);
     await A.end('perfect');
@@ -60,14 +77,25 @@ const PARTS = {
       await A.fly('#btnAgain');
     }
     await A.end('loop');
-    check('a placeholder lesson is not passed with a ground loop', A.save().lesson === 8, A.save());
+    check('a lesson is not passed with a ground loop', A.save().lesson === 8, A.save());
     await A.fly('#btnAgain');
     await A.end('wheels');
-    check('after the ninth it is off to Lookout', A.save().step === 1 && P.text('#btnAgain') === 'TO LOOKOUT', [A.save(), P.text('#btnAgain')]);
+    check('after the ninth it is off to Lookout', A.save().step === 1 && P.text('#btnAgain') === 'TO LOOKOUT', [
+      A.save(),
+      P.text('#btnAgain')
+    ]);
     await P.click('#btnMenu');
     await P.wait(1);
     n = A.now();
-    check('MENU: your own site and glider are back', !n.on && n.world === 'lookout' && n.glider === 'sport' && P.run(`store.get('glider')`) === 'sport' && P.run(`store.get('world')`) === 'lookout', n);
+    check(
+      'MENU: your own site and glider are back',
+      !n.on &&
+        n.world === 'lookout' &&
+        n.glider === 'sport' &&
+        P.run(`store.get('glider')`) === 'sport' &&
+        P.run(`store.get('world')`) === 'lookout',
+      n
+    );
   },
 
   async morning() {
@@ -75,7 +103,11 @@ const PARTS = {
       A = act(P);
     await A.fly();
     let n = A.now();
-    check('the morning starts on the set-up area at Lookout, on the Alpha', n.state === 'setup' && n.world === 'lookout' && n.glider === 'alpha', n);
+    check(
+      'the morning starts on the set-up area at Lookout, on the Alpha',
+      n.state === 'setup' && n.world === 'lookout' && n.glider === 'alpha',
+      n
+    );
     check('...as the fog leaves', Math.abs(n.hour - P.run('SW.career.MORNING.from')) < 0.05, n.hour);
     P.run('setupArea.toRamp()');
     await P.wait(1);
@@ -93,13 +125,20 @@ const PARTS = {
     P.run(`startLaunch(); state = 'flying'; S.upright = true; S.airT = 4; S.agl = 100; goProne()`);
     check('...and goes prone', P.run('S.upright') === false);
     await A.end('firm');
-    check('past 10 the morning is over', P.run('SW.fullDay.info().over') && P.text('#btnAgain') === 'SEE YOUR DAY', [P.run('SW.fullDay.info().hour'), P.text('#btnAgain')]);
+    check('past 10 the morning is over', P.run('SW.fullDay.info().over') && P.text('#btnAgain') === 'SEE YOUR DAY', [
+      P.run('SW.fullDay.info().hour'),
+      P.text('#btnAgain')
+    ]);
     check('a prone landing on your feet: on to the Falcon', A.save().step === 2 && A.save().day === 2, A.save());
     await A.fly('#btnAgain');
     check('the day says so', /TRAINING HILL/.test(P.text('#btnAgain')), P.text('#btnAgain'));
     await A.fly('#btnAgain');
     n = A.now();
-    check('day 2 is the big hill on the Falcon', n.world === 'hills' && n.glider === 'falcon' && n.hill === 'big' && !P.run('SW.day.on'), n);
+    check(
+      'day 2 is the big hill on the Falcon',
+      n.world === 'hills' && n.glider === 'falcon' && n.hill === 'big' && !P.run('SW.day.on'),
+      n
+    );
     check('Daily flying has a record of its own', !P.run(`store.get('fullDay')`));
   },
 
@@ -116,7 +155,11 @@ const PARTS = {
     P.run('SW.day.start(10.01)');
     await P.wait(1);
     check('10 o’clock on top ends the morning', P.run('SW.fullDay.info().over') && /after 10/.test(P.text('#resSub')), P.text('#resSub'));
-    check('...and another one follows on the same glider', A.save().step === 3 && A.save().day === 3 && P.text('#btnAgain') === 'ANOTHER MORNING', A.save());
+    check(
+      '...and another one follows on the same glider',
+      A.save().step === 3 && A.save().day === 3 && P.text('#btnAgain') === 'ANOTHER MORNING',
+      A.save()
+    );
     await A.fly('#btnAgain');
     check('which starts at the set-up area again', A.now().state === 'setup' && A.now().hour < 8.4, A.now());
   }

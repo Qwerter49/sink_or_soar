@@ -1,6 +1,6 @@
 # The training hills tutorial: plan
 
-A plan. Built so far: the morning light (step 1, DEV Build 551) lessons 1 and 2 (step 2, DEV Build 552) and lessons 3 to 7 (step 3, DEV Build 553). It replaces "The lessons" in [TRAINING-HILLS.md](TRAINING-HILLS.md).
+A plan. Built so far: the morning light (step 1, DEV Build 551) lessons 1 and 2 (step 2, DEV Build 552) lessons 3 to 7 (step 3, DEV Build 553) and lessons 8 and 9 with the cues (step 4, DEV Build 556). It replaces "The lessons" in [TRAINING-HILLS.md](TRAINING-HILLS.md).
 
 ## What the owner asked for (2026-12-27)
 
@@ -23,7 +23,7 @@ The glider is the Alpha in every lesson. Hill, wind, glider and time are set by 
 | 6 | 90 left | Big | Calm | 9:10 | Landed heading 90 left |
 | 7 | 90 right | Big | Calm | 9:20 | Landed heading 90 right |
 | 8 | S turn | Big | Calm | 9:35 | 45 left first, then landed heading 45 right |
-| 9 | Speed run | Big | Calm | 9:50 | Bar pulled in for most of the flight, then landed |
+| 9 | Speed run | Big | Calm | 9:50 | Bar a little in for most of the flight, then landed |
 
 The calm wind of lessons 4 to 9 is our choice: the request names calm for the straight flight only.
 
@@ -42,9 +42,11 @@ First values, to be settled by flying:
 | Straight | Direction of flight against the launch direction | 10 degrees, the whole flight |
 | 45 and 90 | Direction of flight over the last 2 seconds before the ground | 12 degrees of the target, wings within 10 degrees of level |
 | S turn | The same, and 45 left (33 or more) held for 1 second earlier in the flight | as above |
-| Speed run | Share of the air time with the bar at least half in | 60% or more, and let out again to land |
+| Speed run | Share of the air time with the bar at least a tenth in | 60% or more, let out again to land, no belly flop |
 
 The direction is the path over the ground, not where the nose points.
+
+The speed run was planned with the bar at least half in. Flown with a scripted pilot (DEV Build 556), that cannot be done from 2 to 5 m over the hill: more than a slight pull held that long ends in a flop, and a held arrow key goes to a full pull. A tapped key gives up to a quarter.
 
 ## What the pilot sees
 
@@ -69,7 +71,7 @@ Each is one DEV build to fly, behind the training hills switch.
 1. **Morning light** at the hills (built, DEV Build 551).
 2. **Lessons 1 and 2** (built, DEV Build 552): the lesson list, pass or try again, quick retry, saved progress. `src/modes/lessons.js`; test: `npm run lessons`. The cues in the air are step 4.
 3. **Lessons 3 to 7** (built, DEV Build 553), on the barrels and windsock of DEV Build 549. The straight flight is judged from half a second after take-off.
-4. **Lessons 8 and 9, the cues and the fading help.**
+4. **Lessons 8 and 9, the cues and the fading help** (built, DEV Build 556). Failed tries are counted until the page is closed.
 
 ## Where in the code
 
@@ -87,4 +89,4 @@ Each is one DEV build to fly, behind the training hills switch.
 
 - Built since this plan was written, for the lessons to use: the balancing before the run (Build 547), the barrels, at 45 and 90 degrees, with `SW.hillsGround.barrels(glider)` (549), and quick retry, the crash rules and the hills' own result page (550). PASSED or TRY AGAIN goes on that page (`src/ui/hill-result.js`).
 - Off the big hill the Alpha flies about 11 to 13 s, and a turn started 1 to 2.5 s after take-off reaches 90 degrees.
-- **To measure, not yet known:** whether the S turn fits in such a flight, with the wings level again in time to flare. If not, the turns in lesson 8 get smaller.
+- Measured (DEV Build 556): the S turn fits, at full size. The pilot is on 45 left by 2 s and settled on 45 right by 6 s.

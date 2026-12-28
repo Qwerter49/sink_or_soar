@@ -1,5 +1,6 @@
 /* The training hills' lessons (src/modes/lessons.js): flown through the real menus by a test pilot who flares, or doesn't. A lesson sets its hill,
-   wind, glider and hour, passes only on your feet, opens the next one, and leaves your own picks as they were.
+   wind, glider and hour, passes when flown as asked, opens the next one, and leaves your own picks as they were. The cues are flown by a pilot who
+   does only what they say.
    Run: npm run lessons. Needs three (npm install).
    What it can't show: how the line before the run and the results screen look. */
 'use strict';
@@ -30,8 +31,52 @@ const NOW = `({ on: SW.lessons.on(), n: SW.lessons.current(), glider: GL.key, hi
   hour: SW.dayLight.morning, kind: S.landKind, title: $('resTitle').textContent, button: $('btnAgain').textContent, tag: $('resTag').textContent,
   sub: $('resSub').textContent, saved: store.get('lessons') || '0' })`;
 
-async function fly(P, flare, turn) {
-  P.run(pilot(flare, turn));
+/* A pilot who does nothing but what the cues say */
+const follower = `readInput = () => {
+  const standing = state === 'ready' || state === 'launch',
+    cue = standing ? '' : SW.lessons.cue();
+  if (standing) {
+    window.SAID = new Set();
+    window.BAR = 0;
+    input.pitch = clamp(0.12 + S.lA / 12, -1, 1);
+    input.roll = clamp(-S.lB / 10, -1, 1);
+    return;
+  }
+  if (cue) SAID.add(cue);
+  if (cue === 'PULL IN A LITTLE') BAR = 0.3;
+  if (cue === 'EASE OUT') BAR = 0.2;
+  if (cue === 'LET IT OUT') BAR = 0;
+  input.pitch = cue === 'PUSH NOW' ? -1 : BAR;
+  axes();
+  const want = { 'TURN LEFT': -30, 'TURN RIGHT': 30, 'STEER LEFT': -12, 'STEER RIGHT': 12 }[cue] || 0;
+  input.roll = clamp((want - Math.atan2(-_r.y, _u.y) / DEG) / 10, -1, 1);
+}`;
+/* S turn: left to 45 and held, then right to 45. Speed run: hands off but the bar a little (bar) in from just after take-off until late */
+const sturn = `readInput = () => {
+  const standing = state === 'ready' || state === 'launch';
+  input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : 0;
+  if (standing) {
+    window.HELD = 0;
+    window.LAST = 0;
+    input.roll = clamp(-S.lB / 10, -1, 1);
+    return;
+  }
+  axes();
+  const st = E.world.start,
+    way = Math.atan2(st.dx * S.vel.z - st.dz * S.vel.x, st.dx * S.vel.x + st.dz * S.vel.z) / DEG;
+  if (way <= -34) HELD += S.airT - LAST;
+  LAST = S.airT;
+  const want = S.airT > 0.6 ? clamp(((HELD > 1.2 ? 47 : -47) - way) * 1.2, -30, 30) : 0;
+  input.roll = clamp((want - Math.atan2(-_r.y, _u.y) / DEG) / 10, -1, 1);
+}`;
+const speedRun = bar => `readInput = () => {
+  const standing = state === 'ready' || state === 'launch';
+  input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : S.airT > 0.5 && S.airT < 9 ? ${bar} : 0;
+  input.roll = standing ? clamp(-S.lB / 10, -1, 1) : 0;
+}`;
+
+async function fly(P, flare, turn, script) {
+  P.run(script || pilot(flare, turn));
   await P.wait(1.5);
   P.run('startLaunch()');
   await P.wait(60, '!result.hidden');
@@ -96,8 +141,51 @@ async function fly(P, flare, turn) {
     s = await fly(P, false, turn);
     check(`${label}: flown as asked and rolled in, it passes`, s.title === 'Passed' && s.kind === 'wheels' && s.saved === String(n + 1), s);
   }
-  check('lesson 7 is the last one built', s.button === 'FLY IT AGAIN' && /all the lessons so far/.test(s.sub), s);
-  check('and the course is not done', !P.run('SW.lessons.done()'));
+  // The S turn and the speed run: no help, until three tries have failed
+  const again = async () => {
+    await P.click('#btnAgain');
+    await P.wait(1);
+  };
+  await again();
+  s = P.run(NOW);
+  check('lesson 8: the S turn, on the big hill', s.n === 7 && s.hill === 'big' && s.wind === 0, s);
+  s = await fly(P, false, 45);
+  check('lesson 8: without the left turn first it is not passed', s.title === 'Try again' && /Go left first/.test(s.sub), s);
+  await again();
+  s = await fly(P, false, 0, sturn);
+  check('lesson 8: left, then right, passes', s.title === 'Passed' && s.saved === '8', s);
+  await again();
+  for (let i = 1; i <= 3; i++) {
+    s = await fly(P, false, 0, follower);
+    check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar was in for 0%/.test(s.sub), s);
+    await again();
+  }
+  s = await fly(P, false, 0, follower);
+  check('lesson 9: after three tries the cues come back, and following them passes', s.title === 'Passed' && s.saved === '9', s);
+  check('the cues said to pull in', P.run("SAID.has('PULL IN A LITTLE')"), P.run('[...SAID]'));
+  check('that is the whole course', s.button === 'FLY IT AGAIN' && /whole course/.test(s.sub) && P.run('SW.lessons.done()'), s);
+  await again();
+  s = await fly(P, false, 0, speedRun(1));
+  check('the speed run fails with the bar all the way in', s.title === 'Try again' && /too much bar/.test(s.sub), s);
+  await again();
+  s = await fly(P, false, 0, speedRun(0.2));
+  check('and passes with it a little in', s.title === 'Passed', s);
+  check('the cue is gone on the results page', P.run("$('lessonCue').textContent") === '');
+
+  // The cues of the earlier lessons, followed
+  for (const [n, label, word] of [
+    [0, '1. First flight', 'PUSH NOW'],
+    [3, '4. 45 left', 'TURN LEFT'],
+    [6, '7. 90 right', 'TURN RIGHT']
+  ]) {
+    await P.click('#btnMenu');
+    await P.wait(1);
+    P.run(`SW.lessons.start(${n})`);
+    await P.wait(20, "state === 'ready'");
+    s = await fly(P, false, 0, follower);
+    check(`following the cues passes lesson ${label}`, s.title === 'Passed', s);
+    check(`lesson ${label}: it said ${word}`, P.run(`SAID.has('${word}')`), P.run('[...SAID]'));
+  }
 
   await P.click('#btnMenu');
   await P.wait(1);

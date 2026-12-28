@@ -370,6 +370,25 @@ button:focus-visible {
   line-height: 1.4;
   text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
 }
+@media (max-height: 420px) {
+  #lessonLine {
+    font-size: 14px;
+  }
+}
+/* (a lesson's one cue in the air: under the flashes) */
+#lessonCue {
+  position: fixed;
+  top: max(34%, 130px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: clamp(20px, 4vw, 34px);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #ffe27a;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
 /* (a lesson that is not open yet) */
 #lessons .btn:disabled {
   opacity: 0.4;
