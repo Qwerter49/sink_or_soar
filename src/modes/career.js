@@ -10,7 +10,7 @@
                             all three cost recognition (LOSS)
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith)
      Senior                 after SENIOR's flights and hours in the air you are a hill instructor, with better pay, and may buy more than a Falcon
-     Events                 the Wingman Weekend after WEEKEND_AT flights, and competitions, which cost ENTRY and pay PRIZE
+     Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE
    A flight counts once it has left the ramp at Lookout. The training hills count for none.
 
    Efficiency: how well your glider flies, 0 (the school's) to EFF_MOST (better than the same glider elsewhere in the game). Up to SAIL_PTS for the sail, which loses one
@@ -72,7 +72,8 @@
     VARIO_AT = 10, // flights before you are told about thermals and the vario
     FREE_AT = 20, // ...before the open tasks begin, and any hour
     AERO_AT = 22, // ...before the aerobatics crew comes over
-    WEEKEND_AT = 30, // ...before the first Wingman Weekend, and between two of them
+    WEEKEND_AT = 30, // ...before the first Wingman Weekend
+    WEEKEND_EVERY = { closed: 4, open: 10 }, // days from the last day of one to day 1 of the next: until the competitions take you, and after
     MIDDAY = [12, 17], // hours in which you need all your own gear
     OVER = 15; // m over launch: flying over the ridge, which takes a parachute
 
@@ -184,7 +185,7 @@
 
   /* ---------- Recognition ---------- */
   const SPORT_AT = 180, // XC recognition that opens the sport class comps; winning a weekend does too
-    WEEKEND_REC = [150, 100, 75, 40, 40, 40], // by place, the rest: 20
+    WEEKEND_REC = [180, 140, 115, 95, 80, 70, 60, 50, 45, 40, 35], // by place, all eleven, with or without points
     LOSS = { out: 5, tree: [0, 10, 20, 40], total: 40 }, // XC recognition you lose: landing out, hitting a tree (by crash tier), any other crash that destroys the glider
     COMP_REC = { sport: [200, 120, 80], open: [300, 180, 120] }; // the rest: 25
 
@@ -211,7 +212,7 @@
     gigs: { day: 0, list: [] }, // the big jobs of that day (drawGigs)
     grounded: false, // caught over the ridge without a parachute
     event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
-    nextWeekend: WEEKEND_AT, // flights
+    weekendEnd: 0, // the career day your last Wingman Weekend ended on; 0: none yet
     weekendWon: false,
     compsOpen: false, // competitions stay open once you had the recognition for them
     seen: {}, // cards read
@@ -800,6 +801,13 @@
 
   /* ---------- Events ---------- */
   const compsOpen = s => daily(s) && (s.xc >= SPORT_AT || s.compsOpen || s.weekendWon);
+  // Days until you can enter the Wingman Weekend, 0 when you can now; once you have the flights for your first one
+  function weekendIn(s) {
+    if (!s.weekendEnd) return 0;
+    const gap = WEEKEND_EVERY[compsOpen(s) ? 'open' : 'closed'];
+    return Math.max(0, s.weekendEnd + gap - 1 - s.day); // (entered today, it begins tomorrow)
+  }
+  const weekendDue = s => s.flights >= WEEKEND_AT && !weekendIn(s);
   /* ---------- What to go for next ---------- */
   // The next milestone, in a few words
   function goal() {
@@ -818,8 +826,10 @@
       if (s.prone) return step.glider === 'alpha' ? 'the big hill on the Falcon' : 'daily flying, tomorrow';
       return step.glider === 'alpha' ? 'do this task, and you move up to the Falcon' : 'do this task, and daily flying begins';
     }
-    if (s.event && !s.event.over)
-      return s.event.kind === 'wing' ? 'win the weekend: it opens the sport class competitions' : 'win the competition';
+    if (s.event && !s.event.over) {
+      if (s.event.kind !== 'wing') return 'win the competition';
+      return compsOpen(s) ? 'win the weekend' : 'win the weekend: it opens the sport class competitions';
+    }
     if (s.flights < LIMITS[0].flights) return `${n(LIMITS[0].flights)} to launch until ${SW.day.text(LIMITS[1].to)}`;
     if (s.flights < LIMITS[1].flights) return `${n(LIMITS[1].flights)} to launch until ${SW.day.text(LIMITS[2].to)}`;
     if (s.flights < FREE_AT) return `${n(FREE_AT)} to launch in any wind, and at midday with your own gear`;
@@ -832,8 +842,13 @@
     if (lacks.length) return `get ${lacks.map(([, what]) => what).join(', ')}, and you fly at midday`;
     if (s.flights < AERO_AT) return `${n(AERO_AT)} to meet the aerobatics crew`;
     if (s.flights < WEEKEND_AT) return `${n(WEEKEND_AT)} to enter the Wingman Weekend`;
-    if (!compsOpen(s))
-      return `${SPORT_AT - s.xc} more XC recognition${s.flights >= s.nextWeekend ? ', or win the Wingman Weekend,' : ''} to enter competitions`;
+    if (!compsOpen(s)) {
+      const days = weekendIn(s),
+        need = `${SPORT_AT - s.xc} more XC recognition`;
+      return days
+        ? `${need} to enter competitions. Next Wingman Weekend in ${days} day${days === 1 ? '' : 's'}`
+        : `${need}, or win the Wingman Weekend, to enter competitions`;
+    }
     if (!senior(s)) {
       const left = Math.ceil((SENIOR.air - s.air / 3600) * 10) / 10,
         lacking = [
@@ -866,7 +881,7 @@
             : kind !== 'wing' && s.money < ENTRY
               ? `It costs $${ENTRY} to enter.`
               : '';
-    if (s.flights >= s.nextWeekend)
+    if (weekendDue(s))
       list.push({
         kind: 'wing',
         name: EVENTS.wing,
@@ -902,13 +917,14 @@
       if (e.over) return e.over;
       const i = place - 1,
         wing = e.kind === 'wing',
-        rec = !scored ? 0 : wing ? WEEKEND_REC[i] || 20 : COMP_REC[e.kind][i] || 25,
+        // everybody who was in a Wingman Weekend is known for it afterwards; a competition takes points
+        rec = wing ? WEEKEND_REC[i] || WEEKEND_REC[WEEKEND_REC.length - 1] : scored ? COMP_REC[e.kind][i] || 25 : 0,
         prize = !wing && scored ? PRIZE[i] || 0 : 0;
       s.xc += rec;
       s.money += prize;
       if (e.own && s.wings[e.own]) s.fly = e.own; // (the rental goes back to the school)
       if (wing) {
-        s.nextWeekend = s.flights + WEEKEND_AT;
+        s.weekendEnd = s.day - 1; // (its last day is over)
         if (place === 1 && scored) s.weekendWon = true;
       }
       e.over = `${prize ? `You win $${prize}. ` : ''}${rec ? `+${rec} XC recognition.` : 'No points, no recognition.'}`;
@@ -1000,8 +1016,8 @@
     ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
     ['aero', 'Flight 23, the aero crew', { step: 4, day: 17, flights: 22, xc: 120 }],
     ['weekend', 'Wingman Weekend', { step: 4, day: 22, flights: 30, xc: 120 }],
-    ['comps', 'Competitions', { step: 4, day: 30, flights: 40, xc: SPORT_AT, nextWeekend: 60 }],
-    ['promoted', 'Hill instructor', { step: 4, day: 38, flights: SENIOR.flights, air: SENIOR.air * 3600, xc: SPORT_AT, nextWeekend: 60 }]
+    ['comps', 'Competitions', { step: 4, day: 30, flights: 40, xc: SPORT_AT, weekendEnd: 29 }],
+    ['promoted', 'Hill instructor', { step: 4, day: 38, flights: SENIOR.flights, air: SENIOR.air * 3600, xc: SPORT_AT, weekendEnd: 37 }]
   ];
   const BEFORE = {
     h1: 1,

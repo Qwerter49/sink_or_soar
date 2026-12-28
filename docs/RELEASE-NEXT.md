@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 587, waiting on the owner's flight and word:
+
+- Wingman Weekends come back in career mode every 4 days (10 once the competitions are open), with more XC recognition for every place (CHANGELOG.md; `WEEKEND_EVERY` and `WEEKEND_REC` in `src/modes/career.js`).
+
+To try before it ships: DEV > Wingman Weekend, fly or end its three days, then count the days to the next one. Are 4 and 10 days right, and the recognition by place?
+
 Build 586, waiting on the owner's flight and word:
 
 - The next day's weather report at the end of a day, and on career mode's rest page (CHANGELOG.md; `drawTomorrow` in `src/modes/full-day.js`, `src/ui/weather-report.js`).

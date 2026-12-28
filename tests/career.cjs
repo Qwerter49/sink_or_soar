@@ -822,11 +822,26 @@ const PARTS = {
       !A.save().event && A.save().fly === 'falcon' && /Totaled/.test(P.run('SW.career.stop()')),
       [A.save().fly, P.run('SW.career.stop()')]
     );
+    check('the weekend’s last day is noted', A.save().weekendEnd === A.save().day - 1, [A.save().weekendEnd, A.save().day]);
+    // The next one: four days on while the competitions don't take you, ten after that
+    const after = P.run(`store.get('career')`);
+    const offered = (xc, days) =>
+      P.run(
+        `{ const s = SW.career.progress(); s.event = null; s.wings.falcon.broken = 0; s.compsOpen = false; s.xc = ${xc}; s.day = s.weekendEnd + ${days} - 1; store.set('career', JSON.stringify(s)); } SW.career.events().some(e => e.kind === 'wing')`
+      );
+    check('not in the comps yet: back in four days, not three', !offered(0, 3) && offered(0, 4) && offered(0, 9));
+    check('...and told when', (offered(0, 2), /Wingman Weekend in 2 days/.test(P.run('SW.career.goal()'))), P.run('SW.career.goal()'));
+    check('in the comps: ten days', !offered(180, 9) && offered(180, 10));
+    const last = P.run(
+      `{ const s = SW.career.progress(); s.xc = 0; s.event = { kind: 'wing' }; store.set('career', JSON.stringify(s)); } SW.career.eventOver(11, false)`
+    );
+    check('last and without a point: recognition all the same', /\+35 XC/.test(last) && A.save().xc === 35, last);
+    P.run(`store.set('career', ${JSON.stringify(after)})`);
     P.run(`toMenu(); store.set('career', ${JSON.stringify(before)}); SW.fullDay.forgetCareer()`);
     await A.fly();
     let words = P.run('SW.career.eventOver(1, true)');
-    check('winning it: recognition, and the comps open', /150/.test(words) && A.save().weekendWon, words);
-    check('...counted once', P.run('SW.career.eventOver(1, true)') === words && A.save().xc === 270, A.save().xc);
+    check('winning it: recognition, and the comps open', /180/.test(words) && A.save().weekendWon, words);
+    check('...counted once', P.run('SW.career.eventOver(1, true)') === words && A.save().xc === 300, A.save().xc);
     P.run('toMenu()');
     cards = await A.fly();
     check('then the comps card, and daily flying again', cards.join() === 'comps' && !P.run('SW.career.event()'), cards);

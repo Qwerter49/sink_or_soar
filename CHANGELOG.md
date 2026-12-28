@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 587: Wingman Weekends come back, and count for more (SOS-217).
+  - In career mode the Wingman Weekend now comes round again 4 days after the last one ended, as long as the competitions don't take you yet (180 XC recognition). After that it is 10 days. It used to take another 30 flights.
+  - Every pilot who was in it gets XC recognition, also last place without a point. By place, 1st to 11th: 180, 140, 115, 95, 80, 70, 60, 50, 45, 40 and 35. Before: 150, 100, 75, 40, 40, 40, then 20, and nothing without points.
+  - The line under your career says how many days it is until the next one.
+  - The first weekend still comes after 30 flights. If you had one before this build, the next is open at once.
 - DEV Build 586: tomorrow's weather at the end of the day.
   - When a day at Lookout ends, the weather report for the next day opens over your results: wind, direction, temperature, thermals and clouds for every hour. TOMORROW'S WEATHER on the results opens it again.
   - In career mode it is also on the page where you pick how to rest, under the choices.

@@ -125,7 +125,8 @@ SW.careerCards = (() => {
       title: 'Wingman Weekend',
       html: p(
         'Three days, ten other pilots, and your best flight of each day counts. You fly your own gear, so you need your own Falcon or Sport 3, a pod, a full face helmet and a parachute.',
-        'The higher you place, the more recognition. Win it, and you are in the sport class competitions. Enter under EVENTS.',
+        'Everyone who flies it gets XC recognition, more the higher you place. Win it, and you are in the sport class competitions. Enter under EVENTS.',
+        'It comes back every four days until the competitions take you, and less often after that.',
         'Between flights you can work and repair your gear. All ten fly the same glider as you.'
       ),
       button: 'COUNT ME IN'
