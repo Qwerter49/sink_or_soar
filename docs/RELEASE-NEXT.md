@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 586, waiting on the owner's flight and word:
+
+- The next day's weather report at the end of a day, and on career mode's rest page (CHANGELOG.md; `drawTomorrow` in `src/modes/full-day.js`, `src/ui/weather-report.js`).
+
+To try before it ships, on the phone: end a day. Is it right that the report opens by itself? Is it the same as the next morning's? In career mode, is it useful where you pick how to rest, or does it need to be above the choices? Should the morning report still open by itself when you saw the same one the evening before?
+
 Build 585, waiting on the owner's flight and word:
 
 - About half as much XC recognition again for the open XC tasks and courses, and two new tasks: two hours in the air and mile high (CHANGELOG.md; `src/modes/career-tasks.js`).

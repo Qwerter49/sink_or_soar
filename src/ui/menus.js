@@ -903,7 +903,7 @@ function showDayTable(final) {
 // The parts of the results screen that belong to one flight. Hidden when it shows a whole Full day (src/ui/setup-area.js endDay).
 function flightParts(on) {
   $('resStats').hidden = $('btnAnalysis').hidden = !on;
-  $('btnDayAnalysis').hidden = $('resTrophies').hidden = true; // (setup-area.js shows them with a day's results)
+  $('btnDayAnalysis').hidden = $('btnDayWeather').hidden = $('resTrophies').hidden = true; // (setup-area.js shows them with a day's results)
   if (on) return;
   for (const id of ['resParts', 'btnHowRes', 'btnHighlights', 'btnSaveReel']) $(id).hidden = true;
   $('resBoard').textContent = '';

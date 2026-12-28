@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 586: tomorrow's weather at the end of the day.
+  - When a day at Lookout ends, the weather report for the next day opens over your results: wind, direction, temperature, thermals and clouds for every hour. TOMORROW'S WEATHER on the results opens it again.
+  - In career mode it is also on the page where you pick how to rest, under the choices.
+  - It is the same forecast you get the next morning, 60 to 80% right. After a day off you fly a later day, so that morning brings a new report.
+  - No report after the last day of a competition or a Wingman Weekend.
 - DEV Build 585: more XC recognition, and two new career tasks (SOS-217).
   - The cross-country tasks you get after your school tasks, the courses included, give about half as much recognition again. The first four (a thermal, ten minutes, above the ridge, half an hour) now come to 120, up from 75. The school tasks are unchanged.
   - New task, two hours: stay up for two full hours ($90, 90 recognition). It opens when you have done the one hour task.

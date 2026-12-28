@@ -466,7 +466,8 @@ function open({
     }
   }
 
-  if (!report) run('if (SW.weatherReport) SW.weatherReport.due = () => {}');
+  if (!report)
+    run('if (SW.weatherReport) { SW.weatherReport.due = () => {}; SW.weatherReport.openTomorrow = () => !!SW.fullDay.tomorrow(); }'); // (the next day is drawn all the same)
 
   /* ---------- What a test does ---------- */
   // Let the page run for some of its own seconds, or until a test in the game's scope is true. Real time is only spent on the work itself.

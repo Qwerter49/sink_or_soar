@@ -243,6 +243,8 @@ The owner, 2026-12-28: a temperature that starts low, rises until midday and fal
 
 The owner, 2026-12-28: a report at the beginning of each day with wind speed, temperature, wind direction, thermal energy and clouds for every hour, "80% at most" accurate. Build 570, `src/modes/forecast.js` and `src/ui/weather-report.js`. It is made from the day's real plan. Then 20 to 40% of its numbers are changed, by enough to notice, for one to four hours in a row. So 60 to 80% of it is right, and nothing says which part. The other pilots don't read it: they go by the wind that blows. `npm run temperature` checks all of this.
 
+**The evening before** (the owner, 2026-12-28: "at the end of the day you should see the weather report for the next day"), Build 586. When a day ends, the next one's wind, morning, temperature and plan are drawn and kept with the day that is over (`next`, `drawTomorrow` in `src/modes/full-day.js`), and its report opens over the results. The next day begins with exactly that, so the morning report is the same one. In career mode it belongs to one career day: a day off flies another, with a new draw. It is also shown on the rest page. None after the last day of a competition or weekend, or when the next flight is at the training hills or in a sport or open class competition.
+
 ### Launching with the wind from behind
 
 The owner, 2026-12-26: "A 6 mph tail is virtually unlaunchable. A 2 is risky especially on heavier (higher performant) gliders." (`src/sim/tail-launch.js`, Build 539.)

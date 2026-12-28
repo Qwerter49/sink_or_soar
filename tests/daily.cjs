@@ -102,7 +102,7 @@ const PARTS = {
     await P.click('#btnDayEnd');
     await P.click('#btnDayEnd');
     check('its results say what happened', /blew over the back/.test(P.text('#resSub')), P.text('#resSub'));
-    P.run(`store.set('dayWeather', 'develops')`);
+    P.run(`SW.fullDay.pickWeather('develops')`);
     await P.click('NEW DAY');
     await P.wait(1);
     P.run('SW.day.weather.spells.length = 0; SW.day.weather.over.clears = null');

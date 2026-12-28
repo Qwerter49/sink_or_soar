@@ -409,6 +409,8 @@ const setupArea = (() => {
     refreshMenu();
     SW.careerUi.dayShown();
     $('btnAgain').focus();
+    // The evening's report, over the results (after dayShown: career mode has moved on to the day it is about)
+    $('btnDayWeather').hidden = !SW.weatherReport.openTomorrow();
   }
 
   /* The end of a day of the Wingman Weekend: everyone's best flight, the points so far, and after the last day the trophies. Returns more words for

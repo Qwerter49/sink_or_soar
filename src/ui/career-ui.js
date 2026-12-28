@@ -402,6 +402,7 @@ SW.careerUi = (() => {
       const { day, energy } = C.look(),
         { most, flight, per, work } = C.ENERGY,
         picks = C.restPicks(),
+        next = SW.fullDay.restReport(),
         rest = how => {
           C.rest(how);
           fly();
@@ -420,6 +421,7 @@ SW.careerUi = (() => {
               )
             )
             .join('') +
+          (next ? head('TOMORROW AT LAUNCH') + SW.weatherReport.table(next.forecast, next.morning) : '') +
           `<p class="fine">A flight takes ${flight} energy, and 1 more for every ${per / 60} minutes in the air. An hour of work takes ${work}. Below ${SW.tired.FROM} your hands get slow on the bar, and below ${flight} you can’t fly.</p>`,
         act: { rest },
         buttons: [['GET UP EARLY', () => rest('night')]]

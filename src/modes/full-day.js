@@ -17,6 +17,8 @@
      - In the comp each day gives up to 1,000 points for time in the air and 1,000 for height over launch, each against the best of that day (score).
        The glider is mended overnight, so whatever ended a day, you fly the next.
 
+     - When a day ends, the next one's weather is drawn and its report shown (tomorrow()).
+
    Saved on this device, in the game's store:
      dayKind   'full' (Daily flying), 'comp' (Daily comp), 'wing' (Wingman Weekend) or 'mid' (an ordinary free flight): what is picked in the menu
      dayWeather   the kind of weather picked on the DEV screen for new days (SW.dayWeather.PICKS)
@@ -24,7 +26,8 @@
      dayFog    'chance', 'thick', 'light' or 'none': the morning fog picked in the menu for Daily flying (FOG)
      fullDay, dayComp, dayWing   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind },
                weather (the day's plan, src/sim/day-weather.js), high (how warm it gets, src/sim/temperature.js), forecast (its weather report,
-               src/modes/forecast.js), told (you have seen it), flights }: the clock
+               src/modes/forecast.js), told (you have seen it), next (the next day as drawn for the evening report: its wind, morning, weather, high,
+               forecast, and in career mode `day`, the career day it is for), flights }: the clock
                (13.5 = 1:30 PM), whether the day is over and what ended it, the wind at launch from 2 to 4 PM (the speed, the wind level it is flown
                on and its direction in deg), the fog pick with the morning it gave (rollMorning).
                flights: [{ at, air, pts, how, top, tube }]: launched at, seconds in the air, points, how it ended, highest point (m above sea level), whether it
@@ -203,11 +206,58 @@
       finishDay();
     }
     const next = fresh();
+    if (forecasted(r)) Object.assign(next, weatherOf(r.next)); // (the day the evening report was about)
     if (contest()) next.done = compOver(r) ? [] : r.done;
     if (weekend()) Object.assign(next, compOver(r) ? { tasks: SW.wingman.drawTasks() } : { tasks: r.tasks, glider: r.glider });
     recs[kind()] = next;
     keepTracks([]);
     save();
+  }
+
+  /* ---------- Tomorrow ---------- */
+  /* The weather of the next day is drawn when a day ends, for the evening's report, and kept with the day that is over (`next`) until the next one
+     begins with it. In career mode it is for one day of the career: after a day off another day is flown, with weather of its own. */
+  const weatherOf = ({ wind, morning, weather, high, forecast }) => ({ wind, morning, weather, high, forecast });
+  const forecasted = r => !!r.next && (!school() || r.next.day === SW.career.look().day);
+  // Is there a next day with weather to tell about? Not after the last day of a competition, nor before the training hills or a comp flown outside this file
+  function hasTomorrow(r) {
+    if (!r.over || r.closing || (contest() && compOver(r))) return false;
+    if (!school()) return true;
+    const { site, event } = SW.career.next();
+    return site === 'lookout' && event === (weekend() ? 'wing' : undefined);
+  }
+  // Draws the next day, with its report. The air on the hill is put back as it was: the results are still seen in it
+  function drawTomorrow() {
+    const t = fresh(),
+      was = {
+        hour: day.hour,
+        blow: day.blow,
+        high: day.high,
+        weather: day.weather,
+        foggy: day.foggy,
+        fromBehind: day.fromBehind,
+        level: wind.level,
+        cross: wind.dayCross,
+        off: wind.dayOff
+      };
+    if (!t.wind) {
+      const mph = drawWind(),
+        level = nearest(mph);
+      t.wind = { mph: level ? mph : 0, level, cross: wind.rollDay(level) };
+      t.weather = SW.dayWeather.draw(weatherPick());
+    }
+    t.high = t.high || SW.temperature.draw(highPick());
+    t.morning = t.morning || rollMorning(contest() || school() ? 'chance' : SW.fullDay.fogPick());
+    blowAs(t);
+    day.foggy = t.morning.foggy;
+    day.fromBehind = t.morning.fromBehind;
+    t.forecast = SW.forecast.make(SW.forecast.truth());
+    const { level, cross, off, hour, ...air } = was;
+    setWind(level);
+    Object.assign(wind, { dayCross: cross, dayOff: off });
+    Object.assign(day, air);
+    day.start(hour);
+    return { ...weatherOf(t), ...(school() ? { day: SW.career.look().day } : {}) };
   }
 
   /* ---------- The day's wind ---------- */
@@ -250,13 +300,18 @@
   const weatherPick = () => (SW.dayWeather.PICKS.includes(store.get('dayWeather')) ? store.get('dayWeather') : 'chance');
   // Puts the day's air on the hill: its wind, its morning and its weather. The clock starts after it.
   function setAir(r) {
-    const { mph, level, cross } = windOf(r);
+    windOf(r);
+    highOf(r);
+    blowAs(r);
+    keepMorning();
+  }
+  // The wind, the warmth and the weather of a day that has them
+  function blowAs({ wind: { mph, level, cross }, high, weather }) {
     setWind(level);
     wind.dayCross = wind.dayOff = cross;
     day.blow = level ? mph / speedOf(level) : 1;
-    day.high = highOf(r);
-    day.weather = r.weather || null; // (none: a day saved by an older build stays steady)
-    keepMorning();
+    day.high = high;
+    day.weather = weather || null; // (none: a day saved by an older build stays steady)
   }
 
   // One morning for the whole day, until another fog is picked. A contest's comes by chance.
@@ -444,6 +499,8 @@
     pickWeather(pick) {
       store.set('dayWeather', pick);
       const r = record();
+      delete r.next;
+      save();
       if (!r.wind || r.over || morning()) return;
       r.weather = SW.dayWeather.draw(pick);
       changed(r);
@@ -453,6 +510,8 @@
     pickHigh(pick) {
       store.set('dayHigh', pick);
       const r = record();
+      delete r.next;
+      save();
       if (!r.wind || r.over || morning()) return;
       r.high = SW.temperature.draw(pick);
       changed(r);
@@ -467,6 +526,25 @@
       r.told = true;
       save();
       return true;
+    },
+    /* The evening of a day that is over: the next day's report, { forecast, from, to (the hours of a school morning) }, or null when there is none.
+       The first call draws that day (drawTomorrow) */
+    tomorrow() {
+      const r = record();
+      if (!hasTomorrow(r)) return null;
+      if (!forecasted(r)) {
+        r.next = drawTomorrow();
+        save();
+      }
+      return { forecast: r.next.forecast, morning: morning() };
+    },
+    /* The same for the page on which you pick how to rest (career mode), which can be opened from the menu: only a day already drawn is told. */
+    restReport() {
+      const k = SW.career.event() === 'wing' ? 'careerWing' : 'career',
+        r = recs[k] || parsed(KINDS[k]);
+      return r && r.over && r.next && r.next.day === SW.career.look().day
+        ? { forecast: r.next.forecast, morning: SW.career.morning() }
+        : null;
     },
     // The plan of the day under way (src/sim/day-weather.js), or null
     weather: () => record().weather || null,

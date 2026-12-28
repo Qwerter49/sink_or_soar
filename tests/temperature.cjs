@@ -120,6 +120,47 @@ async function page() {
   check('back in the same day: the same report, and it does not open by itself', !P.run('SW.careerUi.open()') && P.run('JSON.stringify(SW.fullDay.forecast())') === told); // prettier-ignore
   P.run(`SW.fullDay.pickHigh('cold')`);
   check('DEV > TEMPERATURE changes the day under way and its report', P.run('SW.day.high') === 54 && P.run('SW.day.now.temp') < 40);
+  // The evening: tomorrow's report, and the day it was about
+  P.run(`toMenu(); beginCountdown()`);
+  await P.wait(60, "state === 'setup'");
+  await P.wait(0.5);
+  P.run(`SW.careerUi.close()`);
+  const air = () => P.run('JSON.stringify([SW.day.hour, SW.day.high, SW.day.blow, SW.day.weather, SW.day.foggy, SW.day.fromBehind])');
+  await P.click('#btnDayEnd');
+  const before = air();
+  await P.click('#btnDayEnd');
+  const evening = () => P.run(`SW.careerUi.open()`) && P.text('#ccTitle') === 'Tomorrow at launch';
+  check('the day over: tomorrow’s report opens', P.run("state === 'ended'") && evening());
+  const coming = P.run('JSON.stringify(SW.fullDay.tomorrow().forecast)');
+  check('...with the day’s own air left on the hill', air().slice(air().indexOf(',')) === before.slice(before.indexOf(',')), air());
+  await P.click('CLOSE');
+  await P.click('#btnDayWeather');
+  check('TOMORROW’S WEATHER opens it again, the same', evening() && P.run('JSON.stringify(SW.fullDay.tomorrow().forecast)') === coming);
+  await P.click('CLOSE');
+  await P.click('#btnAgain');
+  await P.wait(60, "state === 'setup'");
+  await P.wait(0.5);
+  check('the next day is the one it told about', P.run('JSON.stringify(SW.fullDay.forecast())') === coming);
+  // Career mode: the report on the page where you pick how to rest, and a day off flies another day
+  P.run(`toMenu(); SW.careerUi.page('dev'); document.querySelector('[data-act="jump:daily"]').click()`);
+  const past = async () => {
+    for (let i = 0; i < 12 && (await P.wait(2), P.run('SW.careerUi.open()')); i++) P.run(`$('ccBtns').lastElementChild.click()`);
+  };
+  const dusk = async how => {
+    await past();
+    P.run(`SW.career.dev.add('energy', -200); SW.fullDay.end(); state = 'ended'; SW.weatherReport.openTomorrow()`);
+    const told = P.run('JSON.stringify(SW.fullDay.tomorrow().forecast)');
+    P.run('SW.careerUi.close(); SW.careerUi.fly()');
+    const shown = P.run(`document.querySelectorAll('#ccBody .wxTable tr').length`) > 1;
+    P.run(`document.querySelector('[data-act="rest:${how}"]').click()`);
+    await P.wait(60, "state === 'setup'");
+    await P.wait(0.5);
+    return { shown, same: P.run('JSON.stringify(SW.fullDay.forecast())') === told };
+  };
+  const early = await dusk('night');
+  check('...career mode has it where you pick how to rest', early.shown);
+  check('...and up early you get that day', early.same);
+  check('...after a day off it is another day', !(await dusk('off')).same);
   // The shop
   P.run(`toMenu(); SW.careerUi.page('dev'); document.querySelector('[data-act="jump:daily"]').click()`);
   for (let i = 0; i < 12 && (await P.wait(2), P.run('SW.careerUi.open()')); i++) P.run(`$('ccBtns').lastElementChild.click()`);
