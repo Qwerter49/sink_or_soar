@@ -4,6 +4,7 @@
      fly()        CAREER, and the results screen's button: first the cards that are due, then the next flight's site, glider and wind, then the countdown
      entered()    you stand at the set-up area (ui/setup-area.js): the course picked among the tasks is put up
      setupLine()  the line and buttons there, once a frame; returns why you may not go to the ramp, or ''
+     show()       puts a page of its own on the overlay (ui/weather-report.js)
      hud()        the task and how far along it is, in the air (ui/hud.js); corner(): the next corner of the box pattern, for the marker
      judge()      from showResult (ui/menus.js), before the Full day writes the flight down: returns a function that puts the words on the results
      dayShown()   the results of a whole day (ui/setup-area.js)
@@ -193,7 +194,16 @@ SW.careerUi = (() => {
   const atLookout = () => C.on() && C.current().site === 'lookout' && !C.event();
   // The next corner of the box, while a task asks for it
   const corner = () => (atLookout() && C.tasks().some(t => t.box) ? SW.careerTasks.target() : null);
+  // What the cold does to you, before anything else the line in the air could say
+  function coldWords() {
+    const { level } = SW.cold;
+    if (state !== 'flying' || level < 0.15) return '';
+    const how = level < 0.35 ? 'GETTING COLD' : level < 0.65 ? 'YOUR HANDS GO NUMB, FLY LOWER' : 'FROZEN HANDS, GET DOWN';
+    return `${tempWords(SW.cold.temp())} \u00b7 ${how}`;
+  }
   function hud() {
+    const cold = coldWords();
+    if (cold) return cold;
     if (!atLookout() || !['launch', 'flying'].includes(state)) return '';
     const all = C.tasks().filter(t => !t.course),
       at = SW.wingman.solo() && SW.xc.target(),
@@ -273,13 +283,13 @@ SW.careerUi = (() => {
     clearTimeout(timer);
     box.hidden = true;
   }
-  /* Show a page: tag, title, html, buttons [[words, act, ghost]]. acts: what a click on data-act="name:value" in the html does, { name: value => } */
+  /* Show a page: tag, title, html, buttons [[words, act, ghost]], goal: the yellow line (career mode's next goal). acts: what a click on data-act="name:value" in the html does, { name: value => } */
   let acts = {};
-  function show({ tag, title, html, buttons, act = {} }) {
+  function show({ tag, title, html, buttons, act = {}, goal = C.started() ? tally() : '' }) {
     clearTimeout(timer);
     $('ccTag').textContent = tag;
     $('ccTitle').textContent = title;
-    $('ccGoal').textContent = C.started() ? tally() : '';
+    $('ccGoal').textContent = goal;
     $('ccBody').innerHTML = html;
     acts = act;
     $('ccBtns').innerHTML = '';
@@ -646,6 +656,7 @@ SW.careerUi = (() => {
     hud,
     corner,
     open,
+    show,
     close,
     page
   };

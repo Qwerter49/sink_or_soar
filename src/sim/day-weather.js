@@ -7,7 +7,8 @@
               to launch in, or one from behind, which nobody launches in. There are more of them as the day goes on (SHARE), and fewer again in the
               evening. Between them the wind is the day's own.
      over     over-development: the cumulus outgrow the sky from `from` on, and at `full` they shut out the sun. Without sun there are no
-              thermals and no glass-off, and the wind goes slack, so the ridge does not carry either. At `clears` the sky begins to open; null: never.
+              thermals, and the wind goes slack, so the ridge does not carry either. At `clears` the sky begins to open; null: never. There is no
+              glass-off that evening, open sky or not.
    The kinds, one a day (KINDS): 'usual', 'back' (the wind blows over the back from late morning to the evening) and 'develops'.
    'steady' has nothing of all this: a school day, the tests, and a day saved before there were plans.
 
@@ -118,6 +119,7 @@
       out.aim = aim;
     }
     const { over } = plan;
+    if (over) out.glass = 0;
     if (!over || hour <= over.from) return out;
     const left = over.clears === null ? 1 : smooth(over.clears + OVER.clears.takes, over.clears, hour),
       middle = (over.from + over.full) / 2,
@@ -128,7 +130,6 @@
     out.tall = lerp(out.tall, OVER.tall, grown);
     out.cover = lerp(out.cover, 1, grown);
     out.strength *= (1 + OVER.pull * grown) * sun;
-    out.glass *= sun;
     out.edges *= sun;
     out.gusts *= sun;
     out.field *= sun;

@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="src/ui/base.css"><link rel="stylesheet" href="src/ui/styles.css"><link rel="stylesheet" href="src/ui/hud-phone.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
+<div id="ice" aria-hidden="true" hidden></div>
 <div id="gVig" style="position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2"></div>
 <div id="glare" aria-hidden="true"><i class="g0"></i><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div>
 
@@ -52,7 +53,7 @@
 
 <!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
 <div id="setup" hidden>
-  <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div></div>
+  <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div><button class="btn ghost" id="btnWeather">WEATHER REPORT</button></div>
   <!-- Career mode's line and buttons there (src/ui/career-ui.js) -->
   <div id="setupCareer" hidden>
     <b id="careerLine"></b><span id="careerNow"></span><span id="careerGoal"></span><span id="careerUp"></span>
@@ -248,6 +249,7 @@
     <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> Show the FPS meter, at the bottom of the screen: average and slowest 1% of frames over the last 5 s</label></div>
     <div class="row" id="devDayRow"><span class="eyebrow">TIME OF DAY</span><input type="range" id="devDay" min="6.7" max="20.2" step="0.05" value="7" aria-label="Time of day"><button class="btn ghost" id="btnDevDay" title="Start or go on with a Full day at Lookout, at this hour"></button><span class="fine" id="devDayNow"></span></div>
     <div class="row" id="devWeatherRow"><span class="eyebrow">WEATHER</span><div class="row" id="devWeather" style="gap:8px"></div><span class="fine" id="devWeatherNow"></span></div>
+    <div class="row" id="devHighRow"><span class="eyebrow">TEMPERATURE</span><div class="row" id="devHigh" style="gap:8px"></div><span class="fine" id="devHighNow"></span></div>
     <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
     <div class="row"><span class="eyebrow">OTHER PILOTS</span><label class="toggle"><input type="checkbox" id="optWatch"> Watch other pilots: a WATCH button (or V) in cross-country flights follows another pilot, or a free camera</label></div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: left thumb and right thumb on each half of the screen</label></div>
@@ -406,6 +408,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>
+<script src="src/sim/temperature.js"></script>
 <script src="src/sim/day.js"></script>
 <script src="src/sim/day-wind.js"></script>
 <script src="src/sim/coring.js"></script>
@@ -419,6 +422,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/modes/wingman.js"></script>
 <script src="src/modes/aero-pilots.js"></script>
 <script src="src/modes/day-rivals.js"></script>
+<script src="src/modes/forecast.js"></script>
 <script src="src/modes/full-day.js"></script>
 <script src="src/world/birds.js"></script>
 <script src="src/modes/rivals.js"></script>
@@ -448,6 +452,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/app/shared.js"></script>
 <script src="src/modes/career-tasks.js"></script>
 <script src="src/modes/career.js"></script>
+<script src="src/sim/cold.js"></script>
 <script src="src/render/pilot-pose.js"></script>
 <script src="src/render/hands.js"></script>
 <script src="src/render/airframe.js"></script>
@@ -487,6 +492,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/sim/free-score.js"></script>
 <script src="src/modes/freestyle.js"></script>
 <script src="src/render/gforce.js"></script>
+<script src="src/render/ice.js"></script>
 <script src="src/render/camera.js"></script>
 <script src="src/render/ground-shadow.js"></script>
 <script src="src/ui/hud.js"></script>
@@ -496,6 +502,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/scoreboard-ui.js"></script>
 <script src="src/ui/career-cards.js"></script>
 <script src="src/ui/career-ui.js"></script>
+<script src="src/ui/weather-report.js"></script>
 <script src="src/ui/howto.js"></script>
 <script src="src/ui/graphics-settings.js"></script>
 <script src="src/dev/dev-tools.js"></script>

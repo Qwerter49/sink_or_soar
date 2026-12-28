@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 570, waiting on the owner's flight and word:
+
+- The weather report, temperature, the cold and warm clothes in career mode, and the glass-off on warm days only (CHANGELOG.md; `src/sim/temperature.js`, `src/sim/cold.js`, `src/modes/forecast.js`).
+
+To try before it ships: DEV > TEMPERATURE > Cold, then a career flight up to cloud base without the clothes, by touch and on a controller: does the grip go too fast or too slowly, and does the ice hide too much? Whether the report is right often enough to be of use.
+
 Build 569, waiting on the owner's flight and word:
 
 - The 8 hour shift and the big jobs (CHANGELOG.md; `HOURS`, `GIGS` and `GIG` in `src/modes/career.js`).

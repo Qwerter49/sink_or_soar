@@ -1234,6 +1234,62 @@ body.atSetup #gateBar {
   border-radius: 50%;
   background: var(--warn);
 }
+#btnWeather {
+  margin-top: 10px;
+  padding: 7px 11px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+  pointer-events: auto;
+}
+/* The weather report (src/ui/weather-report.js) */
+.wxTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.wxTable th {
+  padding: 0 4px 4px 0;
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #c9d4e2;
+}
+.wxTable td {
+  padding: 3px 4px 3px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.wxTable .you td {
+  background: rgba(255, 255, 255, 0.14);
+}
+.wxTable .good {
+  color: #8ee59b;
+}
+.wxTable .warn {
+  color: var(--warn);
+}
+.wxTable .bad {
+  color: #ff9c8a;
+}
+@media (max-width: 480px) {
+  .wxTable {
+    font-size: 13px;
+  }
+  .wxTable th {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+}
+/* A cold pilot (src/render/ice.js): ice over the edges of the view, under the instruments */
+#ice {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-size: 100% 100%;
+}
 #setupBtns {
   display: flex;
   justify-content: space-between;

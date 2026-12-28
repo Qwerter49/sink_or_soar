@@ -219,9 +219,28 @@ The owner, 2026-12-28: launch windows less consistent, with more cross and tail 
 
 In the air you feel it too: with the wind over the back the ridge sinks and the air behind it is rough.
 
-**Over-development.** It begins between 12:45 and 2:45 PM on 9 in 10 of those days, else between 11:45 and 4. While the clouds grow to twice their size the thermals get a little stronger. 35 minutes to an hour later the sky is shut: gray light, no thermals, no glass-off, and only a third of the wind, so the ridge doesn't carry either. On 4 in 10 of those days it opens again from about 5 to 6 PM, in time for the glass-off.
+**Over-development.** It begins between 12:45 and 2:45 PM on 9 in 10 of those days, else between 11:45 and 4. While the clouds grow to twice their size the thermals get a little stronger. 35 minutes to an hour later the sky is shut: gray light, no thermals, no glass-off, and only a third of the wind, so the ridge doesn't carry either. On 4 in 10 of those days it opens again from about 5 to 6 PM. There is no glass-off that evening either way (since Build 570).
 
-The line at the set-up area tells what the air does, never what is coming. The other pilots don't launch in a wind from behind or strong across, and the results of the day name what spoiled it. DEV > WEATHER picks a kind of day, for the day under way at once, and shows its plan. `npm run day-weather` checks the numbers.
+The line at the set-up area tells what the air does now; what is coming is up to the weather report. The other pilots don't launch in a wind from behind or strong across, and the results of the day name what spoiled it. DEV > WEATHER picks a kind of day, for the day under way at once, and shows its plan. `npm run day-weather` checks the numbers.
+
+### Temperature and cold
+
+The owner, 2026-12-28: a temperature that starts low, rises until midday and falls in the evening, 3.6 degrees less for every 1,000 ft; pilots who get cold without gloves, pants and a jacket, lose control of the glider and see ice on the edges of the screen; a glass-off on warm days without over-development only. "Its mostly a placeholder." Build 570, `src/sim/temperature.js` and `src/sim/cold.js`.
+
+- **The day's high** at launch is drawn with its wind: 74°F on average, from 50 to 92. At 7 AM it is 20 degrees colder, by 1 PM it is there, at 8 PM it has lost 13. Under an over-developed sky it is up to 6 cooler.
+- **Glass-off:** the high has to be 68°F or more, about 7 days in 10. Together with over-development a little over half of all evenings have one.
+- **Cold** is for career mode only, because only there are warm clothes sold. Below 66°F you begin to feel it with none of them on. Gloves keep out a fifth of the cold, pants three tenths, a jacket half, and all three together all of it.
+- It comes on over minutes, faster the colder it is, and leaves about twice as fast in warm air. Your hands get weaker with it: down to an eighth of the bar's movement when you are frozen. On the ground you are warm at once.
+
+| An hour of flying near cloud base with none of the clothes on | What comes of it |
+| --- | --- |
+| High of 85°F | Hardly anything |
+| High of 74°F | Some ice on the edges, and a little of the grip gone |
+| High of 60°F | Frozen: thick ice, and an eighth of the grip left |
+
+### The weather report
+
+The owner, 2026-12-28: a report at the beginning of each day with wind speed, temperature, wind direction, thermal energy and clouds for every hour, "80% at most" accurate. Build 570, `src/modes/forecast.js` and `src/ui/weather-report.js`. It is made from the day's real plan. Then 20 to 40% of its numbers are changed, by enough to notice, for one to four hours in a row. So 60 to 80% of it is right, and nothing says which part. The other pilots don't read it: they go by the wind that blows. `npm run temperature` checks all of this.
 
 ### Launching with the wind from behind
 

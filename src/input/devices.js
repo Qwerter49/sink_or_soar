@@ -864,6 +864,8 @@ function readInput(dt) {
       r = clamp(r + q.r, -1, 1);
       p = clamp(p + pp, -1, 1);
     }
+    r *= SW.cold.grip;
+    p *= SW.cold.grip;
     const ks = Math.min(1, dt * 10);
     barV.r = barV.p = 0;
     input.snapR = input.snapP = 0;
@@ -941,6 +943,8 @@ function readInput(dt) {
     p = clamp(p + pp * g, -1, 1);
   }
   const k = Math.min(1, dt * (onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
+  r *= SW.cold.grip; // (numb hands: src/sim/cold.js. 1 as long as you are warm)
+  p *= SW.cold.grip;
   if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);

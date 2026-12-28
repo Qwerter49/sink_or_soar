@@ -25,7 +25,8 @@ let imperial = store.get('imperial') !== '0'; // imperial unless switched off (i
 const spdF = v => Math.round(imperial ? v * 2.23694 : v * 3.6),
   lenF = m => (imperial ? m * 3.28084 : m),
   spdU = () => (imperial ? 'mph' : 'km/h'),
-  lenU = () => (imperial ? 'ft' : 'm');
+  lenU = () => (imperial ? 'ft' : 'm'),
+  tempWords = f => `${Math.round(imperial ? f : (f - 32) / 1.8)}\u00b0${imperial ? 'F' : 'C'}`; // from °F
 // Distances (km or miles) and climb rates (m/s or fpm) follow the units setting too
 const distF = m => (imperial ? m / 1609.344 : m / 1000),
   distU = () => (imperial ? 'mi' : 'km'),

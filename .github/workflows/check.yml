@@ -26,6 +26,8 @@ jobs:
         run: node tests/day-wind.cjs
       - name: What sets one Full day apart from the next (the wind that turns, the days that over-develop)
         run: node tests/day-weather.cjs
+      - name: The temperature of a Full day, its weather report, and a pilot who gets cold
+        run: node tests/temperature.cjs
       - name: Launching with the wind from behind on a Full day's morning is as risky as it should be
         run: node tests/tail-launch.cjs
       - name: The thermals and clouds of a Full day by the hour, and midday's as they were

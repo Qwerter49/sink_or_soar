@@ -240,6 +240,33 @@
     };
     for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show);
   }
+  /* TEMPERATURE: how warm the next Full days get at launch, and at once the one under way (src/sim/temperature.js) */
+  {
+    const NAMES = { chance: 'By chance', cold: 'Cold', mild: 'Mild', hot: 'Hot' },
+      { PICKS, WARM, warm } = SW.temperature;
+    const show = () => {
+      const row = $('devHigh'),
+        now = SW.fullDay.highPick(),
+        high = SW.fullDay.high();
+      row.innerHTML = '';
+      for (const [key, top] of Object.entries(PICKS)) {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(key === now));
+        b.innerHTML = `<span class="opt-t">${NAMES[key]}</span><span class="opt-s">${top ? `up to ${tempWords(top)}` : 'as players get it'}</span>`;
+        b.addEventListener('click', () => {
+          SW.fullDay.pickHigh(key);
+          show();
+        });
+        row.append(b);
+      }
+      $('devHighNow').textContent = high
+        ? `This day: up to ${tempWords(high)} \u00b7 ${warm(high) ? 'warm enough for a glass-off' : `no glass-off (it takes ${tempWords(WARM)})`}`
+        : '';
+    };
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show);
+  }
   /* Graphics level, phones only (computers have every level in SETTINGS): PHONE (the phone build), PC LOW, PC HIGH and PC HIGH + EFFECTS
      (PC High plus the glow and colour pass, whose scripts load only for it). PC Ultra and Max are too much for a phone. AUTO is the normal
      pick. A pick reloads the page (the build is chosen at start, index.html) and turns the FPS meter on; flight settings, bests and

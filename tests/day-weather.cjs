@@ -92,7 +92,7 @@ check(
   `at 2:30 PM its clouds are ${on.cloud} times as big, ${on.lifts} thermals work (${normal.lifts} on another day), the ridge gives ${on.ridge.toFixed(2)} m/s (${normal.ridge.toFixed(2)})`,
   on.cloud === 2 && on.cover === 1 && on.lifts === 0 && normal.lifts > 10 && on.ridge < 0.4 * normal.ridge && on.grey === 1
 );
-check('no glass-off under the clouds, and all of it when they have opened', H.run(`put({ ...grown, over: { ...grown.over, clears: null } }, 18.75); SW.day.now.glass`) === 0 && after.glass === 1); // prettier-ignore
+check('no glass-off that evening, also when the sky has opened', after.grey === 0 && after.glass === 0 && sky('null', 18.75).glass === 1);
 
 // 3. Every other flight
 check('midday knows nothing of it', H.run(`SW.day.stop(); const m = SW.day.now; [m.veer, m.grey, m.grown, SW.day.weather === null].join()`) === '0,0,0,true'); // prettier-ignore

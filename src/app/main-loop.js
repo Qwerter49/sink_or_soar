@@ -100,6 +100,7 @@ const simRepeats = () => (state === 'menu' || state === 'paused' ? 1 : simSpeed)
 function flyStep(dt, seen) {
   readInput(dt);
   const reps = simRepeats();
+  SW.cold.step(dt * reps); // (src/sim/cold.js)
   for (let i = 0; i < reps; i++) {
     if (state === 'paused') E.updatePaused();
     else {
@@ -147,6 +148,7 @@ function flyStep(dt, seen) {
 // Everything that is seen: the poses, the other pilots, the cameras, the instruments, the sound, and the picture itself. dt: s since the last one.
 function drawPicture(t, dt) {
   const reps = simRepeats();
+  SW.ice.draw(); // the ice of a cold pilot (src/render/ice.js)
   SW.computer.step(); // what the instrument on the bar knows (src/sim/flight-computer.js)
   const prone = !(state === 'menu' || state === 'ready' || state === 'launch' || landed || S.upright);
   changePose(prone, dt); // (src/render/glider-model.js)

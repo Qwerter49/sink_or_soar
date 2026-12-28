@@ -110,12 +110,13 @@
     ownsRx = s => owns(s, 'rx') || owns(s, 'usedRx');
   // $, the same on every glider. FIX: by crash tier, a tube (base or down), or the control frame (all three); a destroyed glider (tier TOTAL) can't be mended
   const FIX = [50, 150],
-    PRICE = { speed: 100, down: 100, king: 200, pod: 50, helmet: 30, chute: 500, vario: 50, nav: 300 },
+    PRICE = { speed: 100, down: 100, king: 200, pod: 50, helmet: 30, chute: 500, vario: 50, nav: 300, gloves: 20, pants: 30, jacket: 100 },
     RESALE = 0.5; // the share of the price of a glider and of its parts that you get when you sell it
   const USED_H = 60, // hours on a used glider: 2 points are left of its sail
     PARTS = ['speed', 'down', 'king'],
     KIT = ['pod', 'helmet', 'chute'], // what midday and events ask for
-    WORN = [...KIT, 'vario', 'nav']; // all you carry from glider to glider. nav: the vario with the thermal assistant
+    CLOTHES = ['gloves', 'pants', 'jacket'], // against the cold (src/sim/cold.js)
+    WORN = [...KIT, ...CLOTHES, 'vario', 'nav']; // all you carry from glider to glider. nav: the vario with the thermal assistant
   const SAIL_PTS = 8,
     SAIL_H = 10, // hours of flight that cost a point
     EFF_MOST = SAIL_PTS + PARTS.length + 2;
@@ -145,7 +146,7 @@
     aero: 0,
     done: {}, // tasks done: { key: 1 }
     course: null, // the course picked among the open tasks
-    kit: {}, // { pod, helmet, chute, vario, nav }: 1 when you own it
+    kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
     wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part }
     fly: 'school', // the one you fly
     gigs: { day: 0, list: [] }, // the big jobs of that day (drawGigs)
@@ -562,6 +563,11 @@
     if (!s.kit.chute) add('chute', 'Parachute', 'You need one over the ridge', PRICE.chute, 'GEAR');
     if (!s.kit.vario && !s.kit.nav) add('vario', 'Vario', 'Beeps when you climb, and shows how fast', PRICE.vario, 'GEAR');
     if (!s.kit.nav) add('nav', 'Thermal assistant vario', 'A vario with a map that shows where the lift was strongest', PRICE.nav, 'GEAR');
+    const coldDay = 'Without gloves, pants and a jacket the cold takes your grip on the bar';
+    if (!s.kit.gloves) add('gloves', 'Gloves', coldDay, PRICE.gloves, 'WARM CLOTHES');
+    if (!s.kit.pants) add('pants', 'Warm pants', 'They keep out more of the cold than gloves', PRICE.pants, 'WARM CLOTHES');
+    if (!s.kit.jacket)
+      add('jacket', 'Warm jacket', 'Half of the warmth. With all three on, no cold gets to you', PRICE.jacket, 'WARM CLOTHES');
     if (inEvent(s)) return list; // (an event is flown to its end on the glider you entered with)
     for (const [k, { name: what, used, price, about }] of Object.entries(WINGS)) {
       if (k === 'school' || owns(s, k)) continue;
@@ -913,7 +919,7 @@
     // Every glider and all the gear, new
     allGear: () =>
       change(s => {
-        s.kit = { pod: 1, helmet: 1, chute: 1, vario: 1, nav: 1 };
+        s.kit = { pod: 1, helmet: 1, chute: 1, vario: 1, nav: 1, gloves: 1, pants: 1, jacket: 1 };
         for (const k of ['falcon', 'sport', 'rx']) s.wings[k] = withParts(k);
         s.grounded = false;
       }),
@@ -1003,6 +1009,8 @@
     // Over the ridge without a parachute? over: m over launch
     noChute: over => !!current && !!current.daily && over > OVER && !look().kit.chute,
     fullKit: () => fullKit(look()),
+    // The warm clothes you wear, for src/sim/cold.js: { gloves, pants, jacket }, 1 for each you own
+    clothes: () => look().kit,
     worn,
     efficiency: () => efficiency(look()),
     effParts: () => effParts(),

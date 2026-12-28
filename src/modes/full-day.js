@@ -8,7 +8,7 @@
    The rules:
      - LAUNCH starts the day at dawn, or goes on with the one under way.
      - Every day has a wind of its own, drawn from a bell curve (WIND): mostly weak to high, seldom calm or very strong.
-     - ...and a plan for how that wind turns during the day, and whether the clouds over-develop (src/sim/day-weather.js).
+     - ...a warmest hour that is warmer or colder (src/sim/temperature.js), and a plan for how that wind turns during the day, and whether the clouds over-develop (src/sim/day-weather.js).
      - You fly as often as you like. After a flight you are back on top an hour later (BACK_UP_H), or four hours later when it broke a tube
        (REPAIR_H, crash tier 1 in src/render/crash-fx.js). Anything worse, an injury, or
        hitting a tree ends the day.
@@ -20,9 +20,11 @@
    Saved on this device, in the game's store:
      dayKind   'full' (Daily flying), 'comp' (Daily comp), 'wing' (Wingman Weekend) or 'mid' (an ordinary free flight): what is picked in the menu
      dayWeather   the kind of weather picked on the DEV screen for new days (SW.dayWeather.PICKS)
+     dayHigh   how warm new days get, picked there too (SW.temperature.PICKS)
      dayFog    'chance', 'thick', 'light' or 'none': the morning fog picked in the menu for Daily flying (FOG)
      fullDay, dayComp, dayWing   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind },
-               weather (the day's plan, src/sim/day-weather.js), flights }: the clock
+               weather (the day's plan, src/sim/day-weather.js), high (how warm it gets, src/sim/temperature.js), forecast (its weather report,
+               src/modes/forecast.js), told (you have seen it), flights }: the clock
                (13.5 = 1:30 PM), whether the day is over and what ended it, the wind at launch from 2 to 4 PM (the speed, the wind level it is flown
                on and its direction in deg), the fog pick with the morning it gave (rollMorning).
                flights: [{ at, air, pts, how, top, tube }]: launched at, seconds in the air, points, how it ended, highest point (m above sea level), whether it
@@ -34,7 +36,7 @@
      best.lookout.free.v2.wing, .wing.total   the best flight of a Wingman Weekend and the best weekend
      wingTrophies   [gold, silver, bronze]: how many of each you have won
      best.lookout.free.v2.day.total  the best whole day, .air the most time in the air in one (s)
-   Uses: util/util.js, sim/day.js, modes/wingman.js, modes/day-rivals.js; once the game runs: app/shared.js (store), app/run-state.js (mode, worldKey), sim/wind.js.
+   Uses: util/util.js, sim/day.js, sim/temperature.js, modes/forecast.js, modes/wingman.js, modes/day-rivals.js; once the game runs: app/shared.js (store), app/run-state.js (mode, worldKey), sim/wind.js.
    Used by: app/run-state.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/hud.js, dev/dev-screen.js, modes/comp.js, modes/day-rivals.js. */
 (function () {
   'use strict';
@@ -109,7 +111,18 @@
   };
   // (a school morning begins as the fog leaves, with a wind and a morning that are set, not drawn)
   const fresh = () => {
-    if (!morning()) return { hour: day.DAWN, over: false, wind: null, morning: null, weather: null, flights: [] };
+    if (!morning())
+      return {
+        hour: day.DAWN,
+        over: false,
+        wind: null,
+        morning: null,
+        weather: null,
+        high: null,
+        forecast: null,
+        told: false,
+        flights: []
+      };
     const { from, wind, fog } = morning();
     return {
       hour: from,
@@ -117,6 +130,9 @@
       wind: { ...wind },
       morning: { pick: 'career', kind: 'calm', foggy: fog, fromBehind: 0 },
       weather: SW.dayWeather.steady(),
+      high: SW.temperature.SCHOOL,
+      forecast: null,
+      told: false,
       flights: []
     };
   };
@@ -214,6 +230,22 @@
     return r.wind;
   }
 
+  const highPick = () => (store.get('dayHigh') in SW.temperature.PICKS ? store.get('dayHigh') : 'chance');
+  // How warm the day gets, drawn the first time it is asked for
+  const highOf = r => r.high || (r.high = SW.temperature.draw(highPick()));
+  // The day's weather report, made the first time it is asked for. The day has to be under way.
+  const forecastOf = r => r.forecast || (r.forecast = SW.forecast.make(SW.forecast.truth()));
+  // DEV: something of the day under way was changed. Its report is made anew
+  function changed(r) {
+    r.forecast = null;
+    if (day.on) {
+      day.weather = r.weather;
+      day.high = highOf(r);
+      day.start(day.hour);
+      forecastOf(r);
+    }
+    save();
+  }
   const weatherPick = () => (SW.dayWeather.PICKS.includes(store.get('dayWeather')) ? store.get('dayWeather') : 'chance');
   // Puts the day's air on the hill: its wind, its morning and its weather. The clock starts after it.
   function setAir(r) {
@@ -221,6 +253,7 @@
     setWind(level);
     wind.dayCross = wind.dayOff = cross;
     day.blow = level ? mph / speedOf(level) : 1;
+    day.high = highOf(r);
     day.weather = r.weather || null; // (none: a day saved by an older build stays steady)
     keepMorning();
   }
@@ -338,7 +371,15 @@
     /* A totaled glider ends the weekend for you, and the others fly the days that are left: a day at a time, each closing like any other. Your last
        day's flights stay for the results; `away` holds the wind you had, as each of the others' days draws its own. */
     if (r.out && !compOver(r))
-      Object.assign(r, { closing: true, away: r.away || { mph: windOf(r).mph }, wind: null, morning: null, weather: null });
+      Object.assign(r, {
+        closing: true,
+        away: r.away || { mph: windOf(r).mph },
+        wind: null,
+        morning: null,
+        weather: null,
+        high: null,
+        forecast: null
+      });
     save();
     if (school()) SW.career.dayOver();
   }
@@ -404,11 +445,27 @@
       const r = record();
       if (!r.wind || r.over || morning()) return;
       r.weather = SW.dayWeather.draw(pick);
-      if (day.on) {
-        day.weather = r.weather;
-        day.start(day.hour);
-      }
+      changed(r);
+    },
+    highPick,
+    // DEV: how warm new days get, and the day under way at once
+    pickHigh(pick) {
+      store.set('dayHigh', pick);
+      const r = record();
+      if (!r.wind || r.over || morning()) return;
+      r.high = SW.temperature.draw(pick);
+      changed(r);
+    },
+    // How warm the day under way gets, °F, or null
+    high: () => record().high || null,
+    // Its weather report (src/modes/forecast.js), and whether you still have to see it: told() says so once a day
+    forecast: () => forecastOf(record()),
+    told() {
+      const r = record();
+      if (r.told || r.over) return false;
+      r.told = true;
       save();
+      return true;
     },
     // The plan of the day under way (src/sim/day-weather.js), or null
     weather: () => record().weather || null,
@@ -420,6 +477,7 @@
       nextDay();
       setAir(record());
       day.start(record().hour);
+      forecastOf(record());
       if (weekend() && !record().flights.length && !record().done.length) record().glider = GL.key;
       if (others()) startOthers(record()); // (they have flown on while you were on your way back up)
       launched = null;
@@ -525,7 +583,8 @@
       Object.assign(record(), {
         wind: { mph: 0, level: 0, cross: 0 },
         weather: SW.dayWeather.steady(),
-        morning: { ...record().morning, fromBehind: 0 }
+        morning: { ...record().morning, fromBehind: 0 },
+        forecast: null
       });
       save();
     },

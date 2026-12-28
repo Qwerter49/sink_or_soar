@@ -143,7 +143,7 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 ```
 index.html            Simulator entry page; scripts load in a fixed order (see the comment in the file)
 src/app/              main loop, run state, shared helpers, build stamp (version.js)
-src/sim/              flight model, launch, landing, wingovers, VG, wind, how a thermal holds you while you circle in it (coring.js), scoring, what the instrument works out (flight-computer.js), the time of day (day.js), its wind (day-wind.js), launching with that from behind (tail-launch.js) and its lift (day-lift.js), and how one day differs from the next (day-weather.js)
+src/sim/              flight model, launch, landing, wingovers, VG, wind, how a thermal holds you while you circle in it (coring.js), scoring, what the instrument works out (flight-computer.js), the time of day (day.js), its wind (day-wind.js), launching with that from behind (tail-launch.js) and its lift (day-lift.js), and how one day differs from the next (day-weather.js), the temperature (temperature.js) and a pilot who gets cold (cold.js)
 src/input/            keyboard, mouse, touch, tilt and gamepad
 src/render/           camera, glider model, effects, the graphics levels (gfx.js) and the separate graphics settings (gfx-options.js), how
                       the near clouds are drawn (cloud-puffs.js), your shadow and its rainbow rings on the clouds (glory.js) and on the morning fog (fog-glory.js), the sun, the light and the sky of a full day (day-light.js, day-sky.js) and the mountains' shadows (hill-shade.js) and the morning fog (valley-fog.js) in it, the instrument on the bar and its screen (vario.js, vario-screen.js), the VG rope (vg-rope.js)
@@ -178,6 +178,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run day` checks that the full summer day's clock says what docs/FULL-DAY.md promises, and that every other flight stays at midday.
 - `npm run arcade` flies each of the Arcade's worlds and compares the flight, the light and the picture's settings with those on `main` (tests/golden/arcade.json).
 - `npm run day-weather` draws 20,000 Full days and checks how often the wind turns off the launch and the clouds over-develop, and what both do to a launch, the lift and the light.
+- `npm run temperature` checks the temperature of a Full day, how much of its weather report is right, what the cold does to a career pilot, and the warm clothes in the shop.
 - `npm run day-wind` measures the wind of a Full day by the hour, at launch and at the landing field, for every wind pick.
 - `npm run tail-launch` flies some 250 launches with the wind from behind on every glider and checks that 2 mph is a risk and 6 mph hopeless.
 - `npm run day-lift` counts the clouds of a Full day by the hour and has a test pilot climb in its thermals and in the evening's glass-off.

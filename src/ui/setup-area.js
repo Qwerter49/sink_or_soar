@@ -17,7 +17,7 @@
    "The set-up area" in styles.css, the buttons in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
-     render/glider-model.js, ui/menus.js, ui/hud.js, THREE (three.js r128, loaded from index.html).
+     render/glider-model.js, ui/menus.js, ui/hud.js, ui/weather-report.js, THREE (three.js r128, loaded from index.html).
    Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js. */
 'use strict';
 const setupArea = (() => {
@@ -111,7 +111,9 @@ const setupArea = (() => {
     dayToSee = false;
     SW.fullDay.begin();
     SW.careerUi.entered();
-    if (!flying) stand();
+    if (flying) return;
+    stand();
+    SW.weatherReport.due();
   }
 
   /* ---------- The clock ---------- */
@@ -478,8 +480,12 @@ const setupArea = (() => {
     if (strength < 0.1) return '';
     return h < 12.5 ? ', first thermals' : h < 13.5 ? ', thermals building' : strength > 0.8 ? ', strong thermals' : ', thermals fading';
   }
-  // ...and in the morning, what the day's wind will come to.
-  const forecast = mph => (SW.day.hour < 12 ? (mph ? ` \u00b7 ${spdF(mph * MPH)} ${spdU()} by 2 PM` : ' \u00b7 calm all day') : '');
+  // ...and in the morning, what the weather report has for 2 PM (src/modes/forecast.js: it can be wrong).
+  function laterWords() {
+    if (SW.day.hour >= 12) return '';
+    const { mph } = SW.fullDay.forecast().find(h => h.hour === 14);
+    return mph < SW.forecast.CALM ? ' \u00b7 calm by 2 PM' : ` \u00b7 ${spdF(mph * MPH)} ${spdU()} by 2 PM`;
+  }
   // ...and what you have flown so far. On the weekend also your best flight, and the course of the day on the Sport 3.
   const todayWords = (d, n) =>
     !SW.wingman.on()
@@ -504,7 +510,10 @@ const setupArea = (() => {
       n = d.flights.length,
       [rush, ramp, end] = hints();
     write($('setupTime'), `${SW.day.text(h)}${SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : ''}`);
-    write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${fogWords()}${liftWords()}${forecast(d.mph)}${todayWords(d, n)}`);
+    write(
+      $('setupLine'),
+      `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${laterWords()}${todayWords(d, n)}`
+    );
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, ramp);

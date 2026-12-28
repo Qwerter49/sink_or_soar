@@ -34,6 +34,7 @@
     "day": "node tests/day.cjs",
     "day-wind": "node tests/day-wind.cjs",
     "day-weather": "node tests/day-weather.cjs",
+    "temperature": "node tests/temperature.cjs",
     "launch": "node tests/launch.cjs",
     "tail-launch": "node tests/tail-launch.cjs",
     "day-lift": "node tests/day-lift.cjs",

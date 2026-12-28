@@ -9,10 +9,11 @@
 
    To change the weather, edit a curve in BY_HOUR: each is a list of [hour, value], with straight lines between them. Hours are on the clock on
    the wall, 13.5 = 1:30 PM. tests/day.cjs holds the values the plan promises and fails when a curve leaves them.
-   What sets one day apart from the next (the wind turning off the launch, clouds that over-develop) is bent into these numbers by src/sim/day-weather.js.
+   What sets one day apart from the next (the wind turning off the launch, clouds that over-develop) is bent into these numbers by src/sim/day-weather.js,
+   and how warm it gets by src/sim/temperature.js.
    What reads it so far: the light and the shadows (render/day-light.js, hill-shade.js), the wind (sim/day-wind.js), and the thermals and clouds
    (sim/day-lift.js). The rest of the weather is hooked up step by step (docs/FULL-DAY.md).
-   Uses: util/util.js, sim/day-weather.js.
+   Uses: util/util.js, sim/day-weather.js, sim/temperature.js.
    Used by: modes/full-day.js, sim/day-wind.js, sim/day-lift.js, sim/wind.js, sim/launch.js, render/day-light.js, render/hill-shade.js,
      render/ultra/clouds.js, world/ridge-lift.js, world/cloud-detail.js, world/worlds/site-air.js, lookout.js and valley-thermals.js, ui/setup-area.js, ui/hud.js, ui/scoreboard-ui.js, input/devices.js, app/run-state.js, dev/dev-screen.js. */
 (function () {
@@ -50,7 +51,7 @@
        cloud, tall    how big the cumulus are, and how high for their width; x today's flights
        veil      how much of the thin ice cloud high up there is (on Ultra and Max), x today's flights
        edges     how rough the edge of a thermal is, x today's flights
-       glass     0..1, the smooth evening lift along the ridge, where the sun is on it (sim/day-lift.js) */
+       glass     0..1, the smooth evening lift along the ridge, where the sun is on it (sim/day-lift.js); only on a warm day without over-development */
   const ROUGH = [[9.5, 0], [10, 0.03], [10.5, 0.05], [11, 0.12], [11.5, 0.22], [12, 0.35], [12.5, 0.5], [13, 0.65], [13.5, 0.8], [14, 0.9], [14.5, 0.97], [15, 1], [15.5, 0.97], [16, 0.9], [16.5, 0.75], [17, 0.55], [17.5, 0.38], [18, 0.25], [18.5, 0.14], [19, 0.06], [19.5, 0.02], [20, 0]]; // prettier-ignore
   const FIELD_PEAK = 1.5; // the landing field at its roughest, x today's flights
   const BY_HOUR = {
@@ -97,7 +98,10 @@
     out.base = LZ_ASL + out.base * FT; // m above sea level, the game's own heights
     out.wind *= day.blow;
     out.night *= day.fromBehind; // m/s
-    return SW.dayWeather.shape(day.weather, hour, out);
+    SW.dayWeather.shape(day.weather, hour, out);
+    out.temp = SW.temperature.atLaunch(day.high, hour, out.grey);
+    if (!SW.temperature.warm(day.high)) out.glass = 0;
+    return out;
   }
   const at = hour => fill(hour, {});
 
@@ -123,7 +127,8 @@
     veer: 0, // (these four: src/sim/day-weather.js)
     aim: 0,
     grown: 0,
-    grey: 0
+    grey: 0,
+    temp: null // °F at launch (src/sim/temperature.js)
   });
 
   const day = (SW.day = {
@@ -141,6 +146,7 @@
     // What kind of morning this Full day has. modes/full-day.js rolls both.
     foggy: 1, // how much fog: 0 none .. 1 the most there is (render/valley-fog.js draws it)
     weather: null, // the plan of this day (src/sim/day-weather.js); null: an ordinary, steady one
+    high: SW.temperature.ORDINARY, // °F: the warmest this day gets at launch (src/sim/temperature.js)
     fromBehind: 3.5 * MPH, // m/s: the wind from behind at launch at sunrise; 0 calm, below 0 a light headwind (sim/day-wind.js)
     get on() {
       return day.now !== MIDDAY;
@@ -159,6 +165,7 @@
       day.now = MIDDAY;
       day.blow = 1;
       day.weather = null;
+      day.high = SW.temperature.ORDINARY;
     },
     // Move the clock on: seconds of real time at a pace (PACE). After dusk it stands still: a flight that is still up lands in the last light.
     tick(seconds, pace) {

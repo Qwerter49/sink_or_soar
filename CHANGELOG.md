@@ -4,6 +4,13 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 570: a weather report, temperature and cold (SOS-201, SOS-217).
+  - Every Full day begins with a weather report: wind, its direction, temperature, thermals and clouds at launch for each hour from 7 AM to 8 PM. At most 80% of it is right. WEATHER REPORT at the set-up area opens it again.
+  - Days have a temperature. It is low in the morning, highest just after midday and lower again in the evening, some days are warm and some cool, and it gets 3.6°F colder for every 1,000 ft you climb.
+  - In career mode you get cold without warm clothes. Ice grows in from the edges of the screen, and your hands lose their grip on the bar until you hardly steer at all. Fly lower to warm up. In the other modes you are dressed for it.
+  - The shop sells gloves ($20), warm pants ($30) and a warm jacket ($100). Each helps, and with all three on the cold does nothing to you.
+  - The glass-off comes only on warm days without over-development.
+  - DEV > TEMPERATURE picks how warm the days are, also for the day under way.
 - DEV Build 569: longer work in career mode (SOS-217).
   - An 8 hour shift, at your usual pay an hour. It has to end by 8 PM, so start by noon.
   - Big jobs: on some days one or two come up that take 5 to 12 hours and pay one sum, from $100 to $300. That is more an hour than any other work. The WORK button says BIG JOB while there is one.
