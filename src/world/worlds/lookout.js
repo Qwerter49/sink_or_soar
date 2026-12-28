@@ -2436,14 +2436,19 @@
             if (x < OX(-9000) || x > X_END + 1500) continue;
             out.push({ x, z, r: ST.WIDE, w: st.S * 0.8 * ST.works(), top: cloudBase() - 60, ymin: gridH(x, z) + 250 });
           }
-      // The glass-off of a Full day's evening: hawks hang in it all along the ridge, a marker every 1.6 km, 150 m out
-      if (SW.day.now.glass > 0)
-        for (let x = -11000; x < X_END; x += 1600)
-          out.push({ x, z: rimZ(x) - 150, r: 120, w: SW.dayLift.glassOff(150, 100, 100), top: RIM + 400 });
+      // The glass-off of a Full day's evening: hawks hang in its good stretches, a marker every 800 m, 150 m out
+      if (SW.day.now.glass > 0) {
+        let fresh = 1; // places whose sun may be worked out in this call: all at once would hold up the picture
+        for (let x = -11000; x < X_END; x += 800) {
+          if (!SW.dayLift.sunKnown(EVENING, x) && fresh-- <= 0) continue;
+          out.push({ x, z: rimZ(x) - 150, r: 120, w: SW.dayLift.glassOff(EVENING, x, 150, 100, 100, t), top: RIM + 250 });
+        }
+      }
       return out.filter(q => q.w >= 1.5); // (m/s; each pilot's strategy has its own limit: src/modes/rivals.js)
     };
     // for the launch prompt, the other pilots and the thermals farther north (valley-thermals.js)
-    SW.lookoutLift = { sun: SUN, geo: { rimZ, crestY, sandBrowZ, wReal }, onLookout };
+    const EVENING = { height: gridH, rimZ, xCompass: X_COMPASS }; // the land that the glass-off asks for its sun (sim/day-lift.js)
+    SW.lookoutLift = { evening: EVENING, sun: SUN, geo: { rimZ, crestY, sandBrowZ, wReal }, onLookout };
 
     /* Thermal strength by altitude (m above sea level -> peak core lift, m/s): weak in the valley, stronger with height; 1.27 m/s (250 fpm) at
        launch altitude for generic air. Hot sources reach ~610 fpm there. All fade out under cloud base. */
@@ -2544,7 +2549,7 @@
       if (D) D.false += L - wallL - (q.big + lzL + columns) - cloudL; // the small punchy pockets are the false thermals
       // The glass-off, in the evening of a Full day (it counts as ridge lift: it is no thermal to circle in)
       if (SW.day.now.glass > 0) {
-        const glass = SW.dayLift.glassOff(r, P.y - RIM, agl);
+        const glass = SW.dayLift.glassOff(EVENING, P.x, r, P.y - RIM, agl, t);
         L += glass;
         if (D) D.ridge += glass;
       }

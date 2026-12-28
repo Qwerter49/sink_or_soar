@@ -113,23 +113,46 @@ H.run(`var beat = (glider, pick, hour, minutes = 3, out = 150) => { applyGlider(
     return { fpm: Math.round((S.pos.y - from) * 196.85 / t), top: Math.round((top - S.launchG) * 3.28), bumps }; };`);
 const beat = (...how) => H.run(`beat(${how.map(v => JSON.stringify(v)).join()})`);
 for (const glider of ['falcon', 'sport', 'rx']) {
-  const { fpm: rate, bumps } = beat(glider, 0, 18.75);
-  check(`6:45 PM, no wind, ${glider}: climbs ${rate} ft a minute along the ridge, without a bump`, rate > 20 && rate < 200 && bumps < 0.01);
+  const { fpm: rate, bumps } = beat(glider, 0, 18.75, 10);
+  check(
+    `6:45 PM, no wind, ${glider}: ${rate} ft a minute flying up and down the ridge blindly, without a bump`,
+    Math.abs(rate) < 70 && bumps < 0.01
+  );
 }
 {
   const { fpm: rate, bumps } = beat('falcon', 2, 18.75);
-  check(`...in Medium wind ${rate}, still smooth`, rate > 60 && rate < 250 && bumps < 0.03);
+  check(`...in Medium wind ${rate}, still smooth`, Math.abs(rate) < 200 && bumps < 0.03);
   const { fpm: valley } = beat('falcon', 0, 18.75, 3, 2500);
   check(`...out over the valley it sinks ${-valley}, slower than the 290 of still air`, valley > -240 && valley < -100);
   const { top } = beat('falcon', 0, 18.5, 40);
-  check(`...and in 40 minutes gets ${top} ft over launch`, top > 1100 && top < 1700);
+  check(`...and in 40 minutes gets ${top} ft over launch`, top > 300 && top < 1100);
+  // In the best of it, and between two swells; and the sun decides where and when
+  const land = 'SW.lookoutLift.evening',
+    lift = (hour, x, over = 60, t = 0) => H.run(`(setHour(${hour}, 0), SW.dayLift.glassOff(${land}, ${x}, 150, ${over}, 200, ${t}))`),
+    row = Array.from({ length: 40 }, (_, i) => lift(18.75, -2000 + 100 * i));
+  check(
+    `...it is uneven: ${Math.min(...row).toFixed(1)} to ${Math.max(...row).toFixed(1)} m/s along 4 km`,
+    Math.min(...row) < 1.3 && Math.max(...row) > 1.9
+  );
+  const wait = Array.from({ length: 20 }, (_, i) => lift(18.75, 0, 60, 60 * i));
+  check('...and changes while you stay in one place', Math.max(...wait) - Math.min(...wait) > 0.5);
+  check('...nothing is left of it 1,640 ft over launch', lift(18.75, 0, 500) === 0 && lift(18.75, 0, 400) < 0.7);
+  const leaves = H.run(`[-6000, 0].map(x => SW.dayLift.sunLeaves(${land}, x, ${land}.rimZ(x) - 160))`);
+  check(
+    `where a hill shades the face from ${H.run(`SW.day.text(${leaves[0]})`)} it stops there and then`,
+    leaves[0] < 19 && lift(18.4, -6000) > 0.2 && lift(19.05, -6000) === 0
+  );
+  check(
+    `at launch the sun leaves at ${H.run(`SW.day.text(${leaves[1]})`)}, and nothing is left`,
+    leaves[1] > 19.75 && leaves[1] < 20 && lift(19.8, 0) > 0 && lift(19.93, 0) === 0
+  );
   const [before, after] = [beat('falcon', 0, 17.5, 1), beat('falcon', 0, 19.93, 1)];
   check(`at 5:30 PM and just before sunset it only sinks (${-before.fpm}, ${-after.fpm})`, before.fpm < -240 && after.fpm < -150);
 }
 
 // 4. Every thermal has its turn, and at midday none is held back
 const turns = H.run(
-  `setHour(null); [SW.dayLift.works({}), SW.dayLift.cloud({}), SW.dayLift.edgeRough(1), S.thermEdge, SW.dayLift.glassOff(100, 100, 100)]`
+  `setHour(null); [SW.dayLift.works({}), SW.dayLift.cloud({}), SW.dayLift.edgeRough(1), S.thermEdge, SW.dayLift.glassOff(SW.lookoutLift.evening, 0, 100, 100, 100, 0)]`
 );
 check('midday: every thermal and its cloud at full, no rough edges added, no glass-off', turns.join() === '1,1,0,0,0');
 process.exit(bad ? 1 : 0);

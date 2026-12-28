@@ -242,12 +242,14 @@ const setupArea = (() => {
   const WHY = {
     frame: 'The control frame is broken, and that ends the day.',
     totaled: 'The glider is destroyed, and that ends the day.',
+    out: 'The glider is destroyed, and that ends your weekend.',
     tree: 'You hit a tree, and that ends the day.',
     hurt: 'You are hurt, and that ends the day.',
     repair: `The broken tube takes ${SW.fullDay.REPAIR_H} hours to mend, and it is dark before that.`,
     school: 'You did what this school day was for.',
     bullseye: 'A bullseye on your feet: this morning is done, and you move on.'
   };
+  const why = d => WHY[d.out ? 'out' : d.why] || '';
   const HOW = ['', 'BROKE A TUBE', 'BROKE THE FRAME', 'GLIDER DESTROYED']; // by crash tier
   const DAY_OF = d => `DAY ${d.no} OF ${SW.fullDay.days()}`;
   let dayToSee = false; // the flight on the results screen ended the day: its first button leads to the day's results
@@ -304,7 +306,7 @@ const setupArea = (() => {
           tag: won
             ? `${DAY_OF(d)} OVER \u00b7 BEST FLIGHT ${d.bestFlight.pts}`
             : `DAY OVER \u00b7 ${inAir(d.air).toUpperCase()} IN THE AIR`,
-          note: WHY[d.why] || ''
+          note: why(d)
         }
       : {
           tag: `FLIGHT ${d.flights.length} \u00b7 BACK ON TOP AT ${SW.day.text(d.hour)}`,
@@ -324,11 +326,17 @@ const setupArea = (() => {
   // The comp: the others fly the rest of a day that is over for you, with their clock on the button, and then its results show.
   function waitForOthers() {
     if (!SW.fullDay.waiting()) return;
-    SW.fullDay.flyOthers(showDay, hour => ($('btnAgain').textContent = `THEIR DAY: ${SW.day.text(Math.min(hour, SW.day.DUSK))}`));
+    if (SW.fullDay.toBegin()) return void backToResults(); // (the next of the days they fly without you)
+    SW.fullDay.flyOthers(othersDown, hour => ($('btnAgain').textContent = `THEIR DAY: ${SW.day.text(Math.min(hour, SW.day.DUSK))}`));
+  }
+  function othersDown() {
+    showDay();
+    waitForOthers();
   }
   /* From the menu, to a day of the comp that was left while the others were still flying it (beginCountdown, ui/scoreboard-ui.js). True when there is one. */
   function backToResults() {
     if (!SW.fullDay.waiting()) return false;
+    dayToSee = false; // (this is that day)
     resetRun();
     SW.fullDay.resumeOthers();
     menu.hidden = true;
@@ -362,10 +370,12 @@ const setupArea = (() => {
     let sub = n
       ? `${flightsWord(n)}${week ? '' : `, highest ${high(d.top)}`}${comp ? '' : `, ${fmtN(d.pts)} points`}, ${wind}.`
       : `It was ${d.mph ? 'a day with ' : ''}${wind}.`;
-    if (WHY[d.why]) sub += ` ${WHY[d.why]}`;
+    if (why(d)) sub += ` ${why(d)}`;
     $('btnAgain').disabled = SW.fullDay.waiting();
     if (SW.fullDay.waiting()) {
-      $('resTag').textContent = `${DAY_OF(d)} OVER \u00b7 THE OTHERS ARE STILL FLYING`;
+      $('resTag').textContent = d.out
+        ? `YOUR WEEKEND IS OVER \u00b7 THE OTHERS FLY ${DAY_OF(d)}`
+        : `${DAY_OF(d)} OVER \u00b7 THE OTHERS ARE STILL FLYING`;
       fillTable(flightsHtml('YOUR DAY', d));
       $('btnAgain').textContent = 'ONE MOMENT';
     } else if (week) sub += showWeekend(d);
@@ -416,7 +426,7 @@ const setupArea = (() => {
     fillTable(
       (d.done > 1 ? totalsHtml(d.compOver ? 'FINAL STANDINGS, OF 300' : `TOTAL AFTER ${DAY_OF(d)}`, all) : '') +
         dayHtml(`${DAY_OF(d)} \u00b7 EVERYONE'S BEST FLIGHT${course ? ` \u00b7 ${course.name.toUpperCase()}` : ''}`, SW.fullDay.dayRows()) +
-        flightsHtml('YOUR DAY', d)
+        flightsHtml(d.out ? 'YOUR LAST DAY' : 'YOUR DAY', d)
     );
     $('btnAgain').textContent = d.compOver ? 'NEW WEEKEND' : `FLY DAY ${d.done + 1}`;
     if (!d.compOver) return '';

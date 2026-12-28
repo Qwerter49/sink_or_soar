@@ -49,7 +49,7 @@
        cloud, tall    how big the cumulus are, and how high for their width; x today's flights
        veil      how much of the thin ice cloud high up there is (on Ultra and Max), x today's flights
        edges     how rough the edge of a thermal is, x today's flights
-       glass     0..1, the smooth evening lift along the ridge */
+       glass     0..1, the smooth evening lift along the ridge, where the sun is on it (sim/day-lift.js) */
   const ROUGH = [[9.5, 0], [10, 0.03], [10.5, 0.05], [11, 0.12], [11.5, 0.22], [12, 0.35], [12.5, 0.5], [13, 0.65], [13.5, 0.8], [14, 0.9], [14.5, 0.97], [15, 1], [15.5, 0.97], [16, 0.9], [16.5, 0.75], [17, 0.55], [17.5, 0.38], [18, 0.25], [18.5, 0.14], [19, 0.06], [19.5, 0.02], [20, 0]]; // prettier-ignore
   const FIELD_PEAK = 1.5; // the landing field at its roughest, x today's flights
   const BY_HOUR = {
@@ -71,7 +71,7 @@
       [14, 1]
     ],
     edges: [[11, 1.05], [11.5, 1.45], [12, 1.5], [12.5, 1.45], [13, 1.25], [13.5, 1.1], [14, 1], [15, 0.95], [16, 0.8], [17, 0.5], [18, 0.2], [18.5, 0]], // prettier-ignore
-    glass: [[17.75, 0], [18, 0.25], [18.25, 0.65], [18.5, 0.9], [18.75, 1], [19.25, 1], [19.5, 0.75], [19.75, 0.4], [20, 0]] // prettier-ignore
+    glass: [[17.75, 0], [18, 0.25], [18.25, 0.65], [18.5, 0.9], [18.75, 1], [19.25, 1], [19.5, 0.75], [19.75, 0.35], [19.9, 0]] // prettier-ignore
   };
   const curve = {};
   for (const name in BY_HOUR) curve[name] = linear(BY_HOUR[name]);

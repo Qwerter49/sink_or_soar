@@ -278,13 +278,39 @@ const PARTS = {
     await begin();
     await go(14);
     await down(12, 200, crash(3));
-    check('a destroyed glider ends the day', info(P).over && /BEST FLIGHT 12/.test(P.text('#resTag')), P.text('#resTag'));
+    check('a destroyed glider ends the weekend', info(P).over && /BEST FLIGHT 12/.test(P.text('#resTag')) && /ends your weekend/.test(P.text('#resSub')), P.text('#resSub')); // prettier-ignore
     await P.click('SEE YOUR DAY');
-    await P.wait(120, '!SW.fullDay.waiting()');
+    await P.wait(300, '!SW.fullDay.waiting()');
     await P.wait(0.2);
-    check('...and the next one is flown all the same', P.text('#btnAgain') === 'FLY DAY 2', P.text('#btnAgain'));
-    await P.click('FLY DAY 2');
+    const all = P.run('SW.fullDay.standings()'),
+      you = all.find(r => r.you);
+    check('...the others fly the days that are left', info(P).compOver && you.days.join() === '12,0,0' && all.filter(r => r.days[1] > 0 && r.days[2] > 0).length > 4, all); // prettier-ignore
+    check('...and the final standings show', P.text('#btnAgain') === 'NEW WEEKEND' && /WEEKEND OVER/.test(P.text('#resTag')) && P.text('#resTitle') === '12 of 300 points' && /YOUR LAST DAY/.test(P.text('#resTable')) && !/undefined|NaN/.test(P.text('#result')), [P.text('#resTag'), P.text('#resTitle')]); // prettier-ignore
+    await P.click('NEW WEEKEND');
     await P.wait(1);
+    check('the next weekend is a fresh one', info(P).done === 0 && !info(P).out && !info(P).over);
+    // Totaled again, and left at once: from the menu, the others' days are flown to the end
+    await go(14);
+    P.run('var soon = SW.dayRivals.catchUpSoon; SW.dayRivals.catchUpSoon = () => {}');
+    await down(3, 200, crash(3));
+    await P.click('#btnMenu');
+    P.run('SW.dayRivals.catchUpSoon = soon');
+    await P.click('#btnFlyLast');
+    await P.wait(300, '!SW.fullDay.waiting()');
+    await P.wait(0.3);
+    check('left and seen later, it is over too', info(P).compOver && P.run(`SW.fullDay.standings().every(r => r.days.length === 3)`) && P.text('#btnAgain') === 'NEW WEEKEND', info(P)); // prettier-ignore
+    await P.click('NEW WEEKEND');
+    await P.wait(1);
+    // ...and with no look at the results at all
+    await go(14);
+    P.run('SW.dayRivals.catchUpSoon = () => {}');
+    await down(3, 200, crash(3));
+    P.run('resetRun(); SW.fullDay.nextDay()');
+    check('...or never looked at: a new weekend begins', info(P).done === 0 && !info(P).out && !P.run('SW.fullDay.waiting()'), info(P));
+    P.run('SW.dayRivals.catchUpSoon = soon; toMenu()');
+    await P.click('#btnFlyLast');
+    await P.wait(20, "state === 'setup'");
+    await P.wait(0.3);
     // Down at once, and away before the others are: they are put back in the air where they were
     await go(14);
     P.run('SW.dayRivals.catchUpSoon = () => {}');

@@ -79,7 +79,7 @@
     ENTRY = 100,
     RIDE = 10, // back to the field when you land out
     PRIZE = [1000, 500, 250];
-  /* Gliders: price, GL (its key in config/gliders.js), hours (on it when you buy it), parts (does it come with them?), sail (a new one put on), fix (by crash tier:
+  /* Gliders: price, GL (its key in config/gliders.js), hours (on it when you buy it), sail (a new one put on), fix (by crash tier:
      a tube, the control frame; a destroyed one, tier TOTAL, can't be mended) */
   const WINGS = {
     school: { name: "The school's Falcon", GL: 'falcon', fix: [15, 45] },
@@ -472,15 +472,17 @@
       add(
         'newFalcon',
         'New Falcon',
-        `A fresh sail and all the parts${falcon ? '. Replaces your used one' : ''}`,
+        `A fresh sail, no parts on it${falcon ? '. Replaces your used one and its parts' : ''}`,
         PRICE.newFalcon,
         'GLIDERS'
       );
-    if (!owns(s, 'sport')) add('sport', 'New Sport 3', 'Double surface, with VG', PRICE.sport, 'GLIDERS');
-    if (!owns(s, 'rx')) add('rx', 'New Litespeed', 'Opens the open class tasks and competitions', PRICE.rx, 'GLIDERS');
+    if (!owns(s, 'sport')) add('sport', 'New Sport 3', 'Double surface, with VG. No parts on it', PRICE.sport, 'GLIDERS');
+    if (!owns(s, 'rx')) add('rx', 'New Litespeed', 'Opens the open class tasks and competitions. No parts on it', PRICE.rx, 'GLIDERS');
     return list;
   }
-  const newWing = () => ({ h: 0, broken: 0, base: 1, king: 1, speed: 1 });
+  // A glider from the shop is bare: its base tube, king post and speed bar are its own (PARTS), so each glider needs them bought anew. What you wear (KIT) stays yours
+  const newWing = () => ({ h: 0, broken: 0 }),
+    withParts = () => ({ ...newWing(), base: 1, king: 1, speed: 1 });
   // Buys one; returns whether you did
   function buy(id) {
     const item = shop().find(i => i.id === id);
@@ -689,7 +691,7 @@
   /* ---------- DEV: straight to a part of the career ---------- */
   // name, and what the save is there. Cards from before it count as read; the ones it is about still come up
   const RICH = { kit: { pod: 1, helmet: 1, chute: 1 }, money: 500 },
-    ownFalcon = () => ({ school: { h: 0, broken: 0 }, falcon: newWing() });
+    ownFalcon = () => ({ school: { h: 0, broken: 0 }, falcon: withParts() });
   const STAGES = [
     ['start', 'The welcome card', {}],
     ['h1', 'H1, the big hill', { lesson: 2 }],
@@ -731,7 +733,7 @@
     allGear: () =>
       change(s => {
         s.kit = { pod: 1, helmet: 1, chute: 1 };
-        for (const k of ['falcon', 'sport', 'rx']) s.wings[k] = newWing();
+        for (const k of ['falcon', 'sport', 'rx']) s.wings[k] = withParts();
         s.grounded = false;
       }),
     noGear: () =>

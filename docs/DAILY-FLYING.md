@@ -75,7 +75,7 @@ On very strong days the weaker ones often end in the trees. Their day (when they
 Three days in a row against all ten pilots (Build 541). The days, the wind, the clock and what a crash costs are those above. What differs:
 
 - **Only the best flight of the day counts,** yours and theirs. A flight is worth up to 100 points, so a perfect weekend is 300. The winner has the most points over the three days; on a tie the better landings decide, then the longer time in the air.
-- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly.
+- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly. Total it and your weekend is over: your points so far count, and the others fly the days that are left.
 
 | | Falcon | Sport 3 |
 | --- | --- | --- |

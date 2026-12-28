@@ -11,7 +11,7 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 | 5. Max | Build 535: `src/render/ultra/country.js`, `country-photo.js`. The painted far country is painted anew whenever the sun has moved 1.5 degrees: light on the slopes, the shade between the treetops, beside woods, hedges and houses |
 | 6. Wind | Build 530: `src/sim/day-wind.js`. The night wind from behind, the day wind building, and a rough landing field from 2 to 4 PM |
 | 7. Thermals and clouds | Build 531: `src/sim/day-lift.js`. An empty sky and still air until 11, first clouds toward Sand Mountain, over Lookout from about 1 PM, today's thermals from 2 PM, few and flat clouds at 5, and cloud base climbing all day |
-| 8. Glass-off | Build 532: `glassOff` in `src/sim/day-lift.js`. From 6 PM smooth, gentle lift along the whole ridge, on every wind pick, until just before sunset |
+| 8. Glass-off | Build 532: `glassOff` in `src/sim/day-lift.js`. From 6 PM smooth, gentle lift along the ridge, on every wind pick, where the sun is on the face. Build 560 made it weaker, lower and uneven |
 | 9. Fog | Build 533: `src/render/valley-fog.js`, and `src/render/ultra/fog.js` for Ultra and Max. A white sea as thick as cloud fills the valley at sunrise and hides the landing field until 8 to 9:30, by the wind pick. It clings to the shaded west slope, breaks up from about 9 and is gone by 10:30 |
 | 10. Phones and finish | Build 537, as far as it goes without a real phone: the results and the highlight reel keep the light you landed in, and the setup page and the set-up area are measured at real phones' sizes. On phone graphics a picture costs about 15% more while there is fog and a few percent more at other hours, and the day's own work takes 0.2 ms a frame (measured in the test tool). **Left: the frame rate on a real phone** |
 
@@ -239,10 +239,10 @@ The game needs two separate settings for roughness, because the owner describes 
 
 Today's cores rise at 500 to 900 ft a minute, and the gliders sink at about 280. So the first ones at 11:30 barely hold you up, and only the best of them take you higher.
 
-**The glass-off** is new lift, not a thermal. It starts at 6, is at its best from 6:30 to 7:15 and fades out just before 8.
+**The glass-off** is new lift, not a thermal. It starts at 6, is at its best from 6:30 to 7:15 and is gone when the sun leaves the mountain, a few minutes before 8. Where a hill shades the face earlier, it stops there earlier.
 
 - **Where:** the whole length of the ridge, from the cliff edge to about half a mile out, and weaker over the valley.
-- **How strong:** enough for a slow, smooth climb of about 100 ft a minute, up to roughly 1,500 ft over launch.
+- **How strong:** it comes in long swells that move along the ridge. In a good one you climb slowly and smoothly, about 100 ft a minute, up to roughly 1,000 ft over launch; between two you sink. Flying up and down without looking for them you about hold your height.
 - **How it feels:** no bumps at all. It works on every wind pick, None included, and adds to the ridge lift when there is wind.
 
 ## The new start and the day's clock
@@ -303,7 +303,7 @@ Each step is one build on dev that can be flown before the next one starts. Midd
 | 5. Max | The far country follows the sun on Max | Pictures at eight hours, frame times while it repaints |
 | 6. Wind | Night wind, the day wind building, and a rough landing field from 2 to 4 | Wind at launch and at the landing field for all five picks, and test launches and landings by the hour |
 | 7. Thermals and clouds | First clouds at 11:30, the base climbing, and lift dying by 5 | An autopilot's climbs by the hour: none before 11, today's at 2, few at 5 |
-| 8. Glass-off | Smooth lift along the ridge after 6 | All three gliders hold their height on the ridge at 6:45, with None and with Medium wind |
+| 8. Glass-off | Smooth lift along the ridge after 6 | All three gliders about hold their height on the ridge at 6:45, with None and with Medium wind |
 | 9. Fog | The full valley at 7, burning off by 10. On Lookout it climbs the slope and goes last from the hollows and under the cliffs | Pictures every half hour, frame times on the ramp |
 | 10. Phones and finish | The same day on a phone at a steady rate | Frame rates on a real phone, which only a person can read |
 
@@ -321,7 +321,7 @@ Read on dev at Build 512.
 - **The sun's disc** goes below the horizon (`SW.dayLight.disc`). The light itself never comes from lower than half a degree (`LOWEST` in day-light.js).
 - **Two suns:** `E.SUN_DIR` moves with the clock. `E.PAINT_SUN` stays at midday, and everything painted once is painted with it: the ground's colors, and the far country on Max in a midday flight. The midday shadows that sunVis bakes into the ground stay there: the midday sun is so high that they cover 18 of 24,000 points round launch, and no tree.
 - **The clock** is src/sim/day.js, which turns the time of day into the numbers above. In Midday it returns today's constants and draws no random numbers, because the order of the draws decides where the thermals are.
-- **Glass-off** (built): `glassOff` in src/sim/day-lift.js, added in setLift of lookout.js. `GLASS` holds its strength, how far out and how high it reaches; `glass` in day.js its hours. It counts as ridge lift, so nothing takes it for a thermal, and hawks hang in it along the ridge. A test pilot climbs 75 to 150 ft a minute in it at 6:45 PM without any wind, and gets about 1,600 ft over launch in 40 minutes.
+- **Glass-off** (built): `glassOff` in src/sim/day-lift.js, added in setLift of lookout.js. `GLASS` holds its strength, its swells, how far out and how high it reaches; `glass` in day.js its hours, and `sunLeaves` works out from the land when the sun goes off the face at places 300 m apart. It counts as ridge lift, so nothing takes it for a thermal, and hawks hang in it along the ridge. A test pilot who flies up and down without looking for the good stretches about holds height at 6:45 PM without any wind, and gets about 600 ft over launch at the most in 40 minutes.
 - **Thermals and clouds** (built): src/sim/day-lift.js. Every thermal gets its turn in a line when the flight's thermals are laid out (`deal`, from rollThermals in lookout.js and roll in valley-thermals.js): `starts`, by the heat of a 10 AM sun and how far it is from Lookout, and `stops`, by a 5 PM sun. `places` in day.js is how far along the line they work, `cover` how far along they have a cloud. The strengths and the cycles are those of midday, times `strength`. `npm run day-lift` measures it.
 - **Cloud base** (built) is `SW.day.now.base`, read live; `SW.CLOUD.base` is midday's. The wind's own profile still goes by midday's base.
 - **Edges** (built): SW.liftDbg.edge says how close to a thermal's edge the glider is, and wind.js adds `EDGE.rough` in day-lift.js for what the edges have over the open air. The owner asked for more turbulence in the first thermals. Half as rough again as today's edges, as first planned, could not be felt, because today's are nearly smooth; so it is a good deal rougher, on every wind pick.

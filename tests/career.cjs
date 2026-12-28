@@ -458,7 +458,10 @@ const PARTS = {
     check('a used Falcon is a 1', buy('usedFalcon') && eff() === 1, eff());
     for (const id of ['base', 'king', 'speed', 'pod', 'helmet']) buy(id);
     check('three parts, a pod and a helmet: 6', eff() === 6, eff());
-    check('a new Falcon: 10', buy('newFalcon') && eff() === 10, eff());
+    check('a new Falcon: a fresh sail, but the parts stayed on the old one: 7', buy('newFalcon') && eff() === 7, eff());
+    check('...the pod and the helmet are still yours', A.save().kit.pod === 1 && A.save().kit.helmet === 1, A.save().kit);
+    for (const id of ['base', 'king', 'speed']) buy(id);
+    check('...with the parts bought again: 10', eff() === 10, eff());
     P.run(`SW.careerUi.page('shop')`);
     P.run(`document.querySelector('[data-act="buy:chute"]').click()`);
     check(
@@ -494,6 +497,24 @@ const PARTS = {
     await A.read();
     check('entered: day 1 of the weekend', P.run('SW.fullDay.weekend() && SW.wingman.on()') && A.now().state === 'setup', A.now());
     check('your own menu’s weekend is left alone', !P.run(`store.get('dayWing')`));
+    // Totaled on the first day: the others fly on, and career mode goes back to daily flying with a glider to buy
+    const before = P.run(`store.get('career')`);
+    P.run(
+      `SW.day.start(14); resetPilot(); state = 'flying'; S.airT = 5; FF.air = 600; elapsed = 600; crashCause = 'whack'; CRASH.start = () => 3; crash()`
+    );
+    await P.wait(5, "!document.getElementById('result').hidden");
+    await P.click('#btnAgain');
+    await P.wait(300, '!SW.fullDay.waiting()');
+    await P.wait(0.3);
+    check('a totaled glider ends the weekend', !!A.save().event.over && P.text('#btnAgain') === 'BACK TO LOOKOUT' && P.run('SW.fullDay.standings()[0].days.length') === 3, [A.save().event, P.text('#btnAgain')]); // prettier-ignore
+    await A.fly('#btnAgain');
+    check(
+      '...and at Lookout you need another one',
+      !A.save().event && /Totaled/.test(P.run('SW.career.stop()')),
+      P.run('SW.career.stop()')
+    );
+    P.run(`toMenu(); store.set('career', ${JSON.stringify(before)}); SW.fullDay.forgetCareer()`);
+    await A.fly();
     let words = P.run('SW.career.eventOver(1, true)');
     check('winning it: recognition, and the comps open', /150/.test(words) && A.save().weekendWon, words);
     check('...counted once', P.run('SW.career.eventOver(1, true)') === words && A.save().xc === 350, A.save().xc);

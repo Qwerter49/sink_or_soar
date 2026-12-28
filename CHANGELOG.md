@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 560: a totaled glider ends the weekend, a gentler glass-off, and parts that stay on their glider (SOS-217). On DEV only.
+  - Totaling your glider ends your Wingman Weekend, in career mode and from the menu. Your points so far count, the others fly the days that are left, and then the final standings show.
+  - The glass-off is weaker overall, comes in long swells that move along the ridge, and ends about 1,000 ft over launch instead of 1,600. It needs the sun on the mountain's face: where a hill shades it, it stops there, and all of it is over when the sun leaves the ridge.
+  - A glider from the shop comes without parts: base tube, king post and speed bar are bought again for each one. Your pod, helmet and parachute stay yours.
 - DEV Build 559: what goes wrong in career mode, and evenings (SOS-217). On DEV only.
   - Landing out never hurts you, and costs $10 for the ride back and 5 XC recognition. Without the money you owe it.
   - A tree always breaks something: a tube, the control frame or the whole glider, by luck and by how fast you hit it. It costs 10, 20 or 40 recognition.
