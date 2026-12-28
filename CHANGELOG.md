@@ -9,6 +9,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
   - Trees and a steep dive into the ground bend one downtube. Nobody gets hurt, and the glider never breaks more than that.
   - A wing that lifts on the run is no crash: you stand at the start again after a second and a half.
   - The result has one sentence on what to do better, and the distance and the time, and no points. Space launches again. In the air the distance from launch stands where the score was.
+  - The Alpha's description in the menu no longer promises big wingovers.
   - The red warning at the edge of the screen comes on only for trees there, and the flare prompt goes away once the wheels are on the ground.
 - DEV Build 549: five barrels and a windsock off the big training hill (SOS-205).
   - Straight ahead, and 45 and 90 degrees to each side, to practise turns. Each stands 10 ft past the longest glide toward it, so you land in front of it. The Alpha and the Falcon have their own places.

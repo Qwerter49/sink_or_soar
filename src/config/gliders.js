@@ -348,7 +348,7 @@ function refreshGliderSpec() {
     w = imperial ? `${GL.spanFt} ft` : `${GL.spanM} m`,
     m = imperial ? `${GL.lb} lb` : `${GL.kg} kg`;
   const sink = imperial ? `${Math.round(P.minSink / FPMs)} fpm` : `${P.minSink.toFixed(1)} m/s`;
-  e.textContent = `${GL.maker} ${GL.name}: ${a}, ${w} span, aspect ratio ${GL.ar}, ${m}. Vne ${sp(P.vne)}, Va ${sp(P.va)}, min sink at ${sp(GL.vms)} (about ${sink}). Best glide about ${P.LD.toFixed(1)}:1 at ${sp(P.vBG)}. Dive for speed: hard bank gives big wingovers.`;
+  e.textContent = `${GL.maker} ${GL.name}: ${a}, ${w} span, aspect ratio ${GL.ar}, ${m}. Vne ${sp(P.vne)}, Va ${sp(P.va)}, min sink at ${sp(GL.vms)} (about ${sink}). Best glide about ${P.LD.toFixed(1)}:1 at ${sp(P.vBG)}. ${GL.tame ? 'Slow and forgiving: it does no wingovers.' : 'Dive for speed: hard bank gives big wingovers.'}`;
   if (th && GL.tame)
     th.textContent = 'Slow and steady: it does no wingovers, and pushed all the way out it mushes down with its wings level. ';
   else if (th)

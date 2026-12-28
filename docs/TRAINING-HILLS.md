@@ -1,6 +1,6 @@
 # The training hills: plan
 
-A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing, the Alpha, and the hills' own launch and landing, and the barrels (steps 1 to 6 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
+A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing, the Alpha, the hills' own launch and landing, the barrels, and the crash rules with the quick retry (steps 1 to 6 below), checked on phones (step 8). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
 
 ![Map of the hills with the launches, the barrels and the windsock](training-hills/map.png)
 ![From above the small hill to the big hill](training-hills/view.png)
@@ -230,7 +230,7 @@ Each is one DEV build that the owner can fly, behind a switch that is off on mai
 5. **The big hill** (built, DEV Build 549) with barrels and windsock, turns, and the Falcon's upright drag set to match
 6. **Quick retry,** crash rules, wind (built, DEV Build 550; the wind in 548)
 7. **Lessons** and the instructor's cues: see TUTORIAL-PLAN.md, which replaces "The lessons" above
-8. **Look, phones, the way in** from the menu
+8. **Look, phones, the way in** from the menu. Checked after DEV Build 550 with the phone graphics on a computer, upright and sideways: menu, launch, flight and result fit. A picture takes about half as long to draw as at Lookout (493,000 triangles in 135 draws in the air, against 1,134,000 in 286). Not yet tried on a real phone. The hills are under CUSTOM FLIGHT; the lessons get their own way in (TUTORIAL-PLAN.md)
 9. Later: the same hills in the Lookout map. They really lie about 5 miles southwest of launch, not beside the landing field
 
 After every build the recorded test flights at Lookout and Henson's have to come out exactly as before, except for the upright Falcon (above).
