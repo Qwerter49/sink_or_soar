@@ -1429,6 +1429,9 @@ body.noVario #vario {
 #careerCard .ccDo:disabled {
   opacity: 0.45;
 }
+#careerBtns .new {
+  color: var(--warn); /* (a big job has come up) */
+}
 .ccBar {
   height: 8px;
   max-width: 440px;

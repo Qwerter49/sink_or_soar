@@ -3,7 +3,7 @@
                             A morning is a Full day (src/modes/full-day.js) that begins as the fog leaves, with launches until 10 and again from 5 PM. The first flight is
                             upright in the apron; do its task and the next one is prone. A morning whose prone flight did its task moves you on.
                             On your feet on the rings of the target (BULLSEYE) does any task of your first flights, and ends the morning when prone.
-     Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE), and buy,
+     Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE, GIGS), and buy,
                             mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition: XC or aero.
      Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
                             all three cost recognition (LOSS)
@@ -78,6 +78,7 @@
   /* ---------- Money ---------- */
   const WAGE = { odd: 10, hill: 15 }, // $ an hour: for odd jobs, and as a hill instructor (senior)
     SENIOR = { flights: 50, air: 10 }, // flights, and hours in the air
+    HOURS = [1, 2, 4, 8], // how long you can work at a time
     WORK_TO = 20, // no work after this hour
     ENTRY = 100,
     RIDE = 10, // back to the field when you land out
@@ -147,6 +148,7 @@
     kit: {}, // { pod, helmet, chute, vario, nav }: 1 when you own it
     wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part }
     fly: 'school', // the one you fly
+    gigs: { day: 0, list: [] }, // the big jobs of that day (drawGigs)
     grounded: false, // caught over the ridge without a parachute
     event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
     nextWeekend: WEEKEND_AT, // flights
@@ -621,7 +623,46 @@
 
   /* ---------- Work ---------- */
   // The hours you can still work from `hour` on
-  const workHours = hour => [1, 2, 4].filter(h => hour + h <= WORK_TO);
+  const workHours = hour => HOURS.filter(h => hour + h <= WORK_TO);
+  /* Big jobs: one sum for many hours, better paid than an hourly wage. Each morning of daily flying it is drawn which of them come up that day and when (GIG);
+     one that is not taken in time is gone. hours, pay ($); the words and pictures are in src/ui/career-cards.js (GIGS), by the same key. */
+  const GIGS = {
+    fence: { hours: 5, pay: 100 },
+    clubhouse: { hours: 6, pay: 130 },
+    steps: { hours: 8, pay: 180 },
+    truck: { hours: 10, pay: 240 },
+    festival: { hours: 12, pay: 300 }
+  };
+  // chance: that one comes up in each of the parts of the day; from: the hours it can come up in; open: how many hours it stays
+  const GIG = { chance: 0.5, from: [[SW.day.DAWN, 8], [9.5, 13]], open: [0.75, 2] }; // prettier-ignore
+  const between = ([a, b]) => a + (b - a) * Math.random();
+  // The big jobs of a day: [{ key, from, to }], the hours between which each can be taken
+  function drawGigs() {
+    const list = [];
+    for (const part of GIG.from) {
+      const from = between(part),
+        fits = Object.keys(GIGS).filter(k => from + GIG.open[0] + GIGS[k].hours <= WORK_TO && !list.some(g => g.key === k));
+      if (Math.random() >= GIG.chance || !fits.length) continue;
+      const key = fits[Math.floor(Math.random() * fits.length)];
+      list.push({ key, from, to: Math.min(from + between(GIG.open), WORK_TO - GIGS[key].hours) });
+    }
+    return list;
+  }
+  // Those you can take at `hour`: [{ key, hours, pay, to }]
+  const gigs = hour =>
+    current && current.daily && look().gigs.day === look().day
+      ? look()
+          .gigs.list.filter(g => hour >= g.from && hour <= g.to)
+          .map(g => ({ key: g.key, to: g.to, ...GIGS[g.key] }))
+      : [];
+  // A big job is done: paid, and off the list. Returns what it paid
+  const workGig = key =>
+    change(s => {
+      const { pay } = GIGS[key];
+      s.gigs.list = s.gigs.list.filter(g => g.key !== key);
+      s.money += pay;
+      return pay;
+    });
   const work = hours =>
     change(s => {
       const pay = wage(s) * hours;
@@ -971,6 +1012,8 @@
     sell,
     flyWith,
     workHours,
+    gigs,
+    workGig,
     work,
     events,
     enter,
@@ -995,7 +1038,9 @@
         store.set('careerBack', JSON.stringify(picks));
       }
       if ((read().event || {}).over) change(s => (s.event = null));
-      return (current = next());
+      current = next();
+      if (current.daily && look().gigs.day !== current.day) change(s => (s.gigs = { day: s.day, list: drawGigs() }));
+      return current;
     },
     leave() {
       current = null;

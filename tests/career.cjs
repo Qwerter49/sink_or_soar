@@ -318,6 +318,38 @@ const PARTS = {
     ]);
     P.run('SW.careerUi.close()');
 
+    // a full shift, and big jobs that come and go
+    const day1 = P.run(`store.get('career')`),
+      hoursAt = h => P.run(`SW.career.workHours(${h})`).join();
+    check('an 8 hour shift, as long as it ends by 8 PM', hoursAt(12) === '1,2,4,8' && hoursAt(12.5) === '1,2,4', [
+      hoursAt(12),
+      hoursAt(12.5)
+    ]);
+    const days = P.run(`(() => { const out = [];
+      for (let i = 0; i < 300; i++) { const s = SW.career.progress(); s.gigs = { day: 0, list: [] }; store.set('career', JSON.stringify(s)); SW.career.begin(); out.push(SW.career.progress().gigs.list); }
+      return out; })()`),
+      all = days.flat(),
+      none = days.filter(d => !d.length).length;
+    check('big jobs come up on some days, not on all', none > 30 && none < 130 && all.length > 200, [none, all.length]);
+    P.run(
+      `{ const s = SW.career.progress(); s.gigs = { day: s.day, list: [{ key: 'steps', from: 9, to: 10 }] }; store.set('career', JSON.stringify(s)); }`
+    );
+    const at = h => P.run(`SW.career.gigs(${h})`).length;
+    check('one comes up, and is gone when nobody takes it', !at(8.9) && at(9) === 1 && at(10) === 1 && !at(10.1));
+    P.run('SW.career.begin()');
+    check('...the day keeps its own', at(9.5) === 1);
+    P.run('SW.day.start(9.5)');
+    await P.wait(0.2);
+    check('the WORK button tells', /BIG JOB/.test(P.text('[data-career="work"]')), P.text('[data-career="work"]'));
+    const had = A.save().money;
+    P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="gig:steps"]').click()`);
+    await P.wait(3);
+    check('8 hours for $180, once', A.save().money === had + 180 && Math.abs(A.now().hour - 17.5) < 0.1 && !at(9.5), [
+      A.save().money,
+      A.now().hour
+    ]);
+    P.run(`SW.careerUi.close(); store.set('career', ${JSON.stringify(day1)}); SW.day.start(12)`);
+
     // a broken glider
     P.run(`SW.career.dev.break(); SW.career.dev.add('money', 45)`);
     check('a broken glider does not fly', /Broken/.test(stop(9, 3)));

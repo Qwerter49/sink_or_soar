@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 569: longer work in career mode (SOS-217).
+  - An 8 hour shift, at your usual pay an hour. It has to end by 8 PM, so start by noon.
+  - Big jobs: on some days one or two come up that take 5 to 12 hours and pay one sum, from $100 to $300. That is more an hour than any other work. The WORK button says BIG JOB while there is one.
+  - A big job that nobody takes is gone after 45 minutes to 2 hours of the day. There are none during a Wingman Weekend.
 - DEV Build 568: full days that you can't count on (SOS-201). On DEV only.
   - The wind no longer comes up the hill all day. From mid-morning on it turns for half an hour to an hour at a time: across the launch, which is hard and at times impossible, or from behind, when you can only wait. Late afternoon has the most of it, the evening little.
   - About one day in seven it blows over the back from late morning to the evening. Nobody launches then: fly early, or wait for the evening.

@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 569, waiting on the owner's flight and word:
+
+- The 8 hour shift and the big jobs (CHANGELOG.md; `HOURS`, `GIGS` and `GIG` in `src/modes/career.js`).
+
+To try before it ships: a few days of career mode with an eye on the WORK button; whether big jobs come up often enough, stay long enough and pay too much.
+
 Build 568, waiting on the owner's flight and word:
 
 - Full days with turning wind and over-development (CHANGELOG.md; `src/sim/day-weather.js`).

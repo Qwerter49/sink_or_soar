@@ -236,6 +236,10 @@ SW.careerUi = (() => {
       b.hidden =
         page === 'work' || page === 'shop' ? !free : page === 'events' ? !daily || !someEvent() : page === 'tasks' ? !!f.event : false;
     }
+    const work = $('careerBtns').querySelector('[data-career="work"]'),
+      big = !work.hidden && C.gigs(SW.day.hour).length > 0;
+    write(work, big ? 'WORK: BIG JOB' : 'WORK');
+    work.classList.toggle('new', big);
     return stop;
   }
   // (asked every frame: only when the save has changed)
@@ -396,24 +400,37 @@ SW.careerUi = (() => {
 
     work() {
       const hours = C.workHours(SW.day.hour),
-        wage = C.wage();
+        wage = C.wage(),
+        big = C.gigs(SW.day.hour);
       show({
         tag: C.senior() ? 'HILL INSTRUCTOR' : 'ODD JOBS',
         title: 'Work',
         html:
           `<p class="lede">${C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} an hour, and the day goes on without you.</p>` +
+          (big.length ? head('BIG JOBS') : '') +
+          big
+            .map(g =>
+              line(
+                SW.careerCards.gig(g.key).name,
+                `${g.hours} hours, until ${SW.day.text(SW.day.hour + g.hours)}. Gone at ${SW.day.text(g.to)}`,
+                button(`gig:${g.key}`, `EARN ${money(g.pay)}`),
+                'on'
+              )
+            )
+            .join('') +
+          (big.length && hours.length ? head('BY THE HOUR') : '') +
           (hours.length
             ? hours
                 .map(h =>
                   line(
-                    `${h} hour${h > 1 ? 's' : ''}`,
+                    h === 8 ? '8 hour shift' : `${h} hour${h > 1 ? 's' : ''}`,
                     `Until ${SW.day.text(SW.day.hour + h)}`,
                     button(`work:${h}`, `EARN ${money(h * wage)}`)
                   )
                 )
                 .join('')
             : '<p class="lede">It is too late for work today.</p>'),
-        act: { work: h => atWork(+h) },
+        act: { work: h => atWork(+h), gig: key => atWork(big.find(g => g.key === key).hours, key) },
         buttons: [CLOSE]
       });
     },
@@ -556,8 +573,9 @@ SW.careerUi = (() => {
   };
 
   // Off to work: the picture of the job while the hours go by, then what you made
-  function atWork(hours) {
-    const job = SW.careerCards.job(C.senior());
+  // gig: the key of a big job, none for work by the hour
+  function atWork(hours, gig) {
+    const job = gig ? SW.careerCards.gig(gig) : SW.careerCards.job(C.senior());
     show({
       tag: 'LOADING',
       title: job.doing,
@@ -566,7 +584,7 @@ SW.careerUi = (() => {
     });
     if (SW.dayRivals.on()) SW.dayRivals.catchUpSoon(SW.day.hour + hours, () => {}); // (the others fly on meanwhile)
     timer = setTimeout(() => {
-      const earned = C.work(hours);
+      const earned = gig ? C.workGig(gig) : C.work(hours);
       SW.fullDay.pass(hours);
       show({
         tag: 'PAYDAY',

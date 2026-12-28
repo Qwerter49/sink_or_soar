@@ -1,6 +1,6 @@
 /* Career mode's cards: the words you read on the way (WORDS), the drawing of the box pattern, and the odd jobs with their pictures (JOBS).
      SW.careerCards.get(key)   { tag, title, html, button } of a card. When each one is due: CARDS in src/modes/career.js
-     SW.careerCards.job()      a job by chance: { doing, svg }; job(true): one of a hill instructor's
+     SW.careerCards.job()      a job by chance: { doing, svg }; job(true): one of a hill instructor's; gig(key): a big one, { name, doing, svg }
    To add a job: a line in JOBS, with a picture of 320 x 180 on the lawn that scene() draws.
    Uses: modes/career.js (limits, prices), sim/day.js.   Used by: ui/career-ui.js. */
 'use strict';
@@ -67,7 +67,7 @@ SW.careerCards = (() => {
         p('You have flown prone on the Falcon. From here the days are yours.') +
         list(
           `<b>Fly.</b> Your first ${limit(0).flights} flights are before ${SW.day.text(limit(0).to)} or from ${SW.day.text(17)} on, in less than ${limit(0).wind} mph. Each flight has a task, and tasks earn recognition.`,
-          `<b>Work.</b> No good for flying? Take an odd job for $${SW.career.WAGE.odd} an hour. It takes hours of your day.`,
+          `<b>Work.</b> No good for flying? Take an odd job for $${SW.career.WAGE.odd} an hour. It takes hours of your day. Now and then a big job comes up that pays more: take it soon, or it is gone.`,
           `<b>Shop.</b> For now you fly the school's Falcon: baggy, and it sinks. Your own gear is more efficient, and midday air (${SW.day.text(12)} to ${SW.day.text(17)}) takes your own glider, a pod, a full face helmet and a parachute. Gliders you buy stay yours: fly the one you like, or sell one for half its price.`,
           '<b>Broken?</b> Fix it in the shop before you fly it again. A tree can cost you a tube, a torn sail or the whole glider, and a totaled one you have to replace.',
           `<b>Landing out</b> costs $${SW.career.RIDE} for the ride back. That, trees and a totaled glider also cost you recognition.`,
@@ -161,6 +161,7 @@ SW.careerCards = (() => {
     `<circle cx="${x}" cy="${y}" r="${r}" fill="#222"/><circle cx="${x}" cy="${y}" r="${r * 0.5}" fill="#f08a24"/>`;
   const JOBS = [
     {
+      key: 'kubota',
       doing: 'You are driving the Kubota',
       svg: scene(
         `<path d="M232 128H300V146H232Z" fill="#8a6a44"/><path d="M240 128L292 112" stroke="#e8e8e8" stroke-width="9" stroke-linecap="round"/>${wheel(250, 150, 10)}${wheel(284, 150, 10)}<path d="M206 142H234" stroke="#333" stroke-width="4"/>
@@ -168,6 +169,7 @@ SW.careerCards = (() => {
       )
     },
     {
+      key: 'weeds',
       doing: 'You are weed whacking around the ramp',
       svg: scene(
         `<path d="M200 170L300 108V170Z" fill="#a57c50"/><path d="M216 160V170M244 143V170M272 126V170" stroke="#6d4c2c" stroke-width="5"/>${person(110, 160, '#e0a526', 'M0 -34L20 -26L26 -18')}
@@ -175,6 +177,7 @@ SW.careerCards = (() => {
       )
     },
     {
+      key: 'mowing',
       doing: 'You are mowing the landing field',
       svg: scene(
         `<path d="M0 150H150V180H0Z" fill="#94c464"/><path d="M0 164H150" stroke="#86b558" stroke-width="7"/>${person(180, 134, '#7d4fa0', 'M0 -34L20 -28')}<path d="M150 134H214L226 148V160H150Z" fill="#2f9145"/><path d="M168 134V116" stroke="#222" stroke-width="7"/><path d="M204 134L200 108" stroke="#222" stroke-width="3"/>
@@ -182,6 +185,7 @@ SW.careerCards = (() => {
       )
     },
     {
+      key: 'steps',
       doing: 'You are fixing the steps up to launch',
       svg: scene(
         `<path d="M130 172V154H168V136H206V118H244V100H320V172Z" fill="#b98d5c"/><path d="M130 154H170M168 136H208M206 118H246M244 100H320" stroke="#8a6238" stroke-width="6"/><path d="M160 129L204 122" stroke="#e3c08d" stroke-width="7"/>
@@ -189,6 +193,7 @@ SW.careerCards = (() => {
       )
     },
     {
+      key: 'clubhouse',
       doing: 'You are painting the clubhouse',
       svg: scene(
         `<path d="M150 80H300V166H150Z" fill="#efe6cf"/><path d="M150 80H226V166H150Z" fill="#4f8fb8"/><path d="M138 82L225 42L312 82Z" fill="#7a3b2e"/><path d="M246 112H280V166H246Z" fill="#6d4c2c"/>${person(118, 168, '#e9e9e9', 'M0 -34L22 -46')}
@@ -196,6 +201,7 @@ SW.careerCards = (() => {
       )
     },
     {
+      key: 'truck',
       doing: 'You are loading gliders on the truck',
       svg: scene(
         `<path d="M150 124H290V150H150Z" fill="#c8372d"/><path d="M236 124L246 98H280L290 124Z" fill="#c8372d"/><path d="M250 122L256 104H276L281 122Z" fill="#cfe6f2"/><path d="M160 124V92M228 124V92" stroke="#333" stroke-width="4"/>
@@ -204,6 +210,14 @@ SW.careerCards = (() => {
     }
   ];
 
+  // Big jobs (GIGS in src/modes/career.js), by their key: name, doing, and pic: the key of the job in JOBS whose picture it has
+  const GIGS = {
+    fence: { name: 'Clear the farmer’s fence line', doing: 'You are clearing the fence line', pic: 'weeds' },
+    clubhouse: { name: 'Paint the whole clubhouse', doing: 'You are painting the whole clubhouse', pic: 'clubhouse' },
+    steps: { name: 'Build new steps up to launch', doing: 'You are building new steps', pic: 'steps' },
+    truck: { name: 'Deliver gliders to another flight park', doing: 'You are delivering gliders', pic: 'truck' },
+    festival: { name: 'Set up the field for a festival', doing: 'You are setting up for the festival', pic: 'kubota' }
+  };
   // ...and what a hill instructor does
   const HILL = '<path d="M130 180Q210 96 320 92V180Z" fill="#6f9f45"/>',
     wing = (x, y) =>
@@ -226,6 +240,7 @@ SW.careerCards = (() => {
   let last = -1;
   return {
     get: key => WORDS[key](),
+    gig: key => ({ ...GIGS[key], svg: JOBS.find(j => j.key === GIGS[key].pic).svg }),
     JOBS,
     // instructor: work at the training hills instead of an odd job
     job(instructor) {
