@@ -34,8 +34,10 @@ const gradientFactor = h => clamp(Math.log(Math.max(h, GRAD_MIN_H) / GRAD_Z0) / 
 const nearSink = v => polarSink(v) - ((1 - (S.ge || 1)) * GL.pa) / v;
 /* Once a step, before the speed is worked out: S.hw (wing height, m), S.ge (induced drag factor) and S.gradK (share of the wind that is
    left this low). The change in gradK changes the airspeed. */
+// 0 .. 1: how much of it there is, s after take-off. The training hills have it from the start: their flights last 8 s
+const nearFrom = () => (staysUpright() ? U.smooth(0.3, 1.2, S.airT) : U.smooth(NG_FROM, NG_FROM + NG_EASE, S.airT));
 function nearGround(dt) {
-  const on = state === 'flying' ? U.smooth(NG_FROM, NG_FROM + NG_EASE, S.airT) : 0;
+  const on = state === 'flying' ? nearFrom() : 0;
   S.hw = S.pos.y - E.groundAt(S.pos.x, S.pos.z);
   S.ge = lerp(1, inducedFactor(S.hw, GL.spanM), on);
   const tgt = on && landArea() ? lerp(1, gradientFactor(S.hw), on) : 1;
@@ -51,14 +53,15 @@ function nearGround(dt) {
 /* After the pitch rate is chosen: round out onto the level run. Sets S.roK (0..1, how much the cushion is holding). Returns pr. */
 function roundOut(pr, gam, fl, woOn) {
   S.roK = 0;
-  if (state !== 'flying' || S.airT < NG_FROM || S.hw > 30 || S.stalled || S.loopOn || woOn || fl > 0 || _u.y < 0.7 || !landArea())
-    return pr;
+  if (state !== 'flying' || nearFrom() <= 0 || S.hw > 30 || S.stalled || S.loopOn || woOn || fl > 0 || _u.y < 0.7 || !landArea()) return pr;
   const feet = S.hw - WING_H,
-    k = U.smooth(V_STALL * 1.1, V_STALL * 1.35, S.v) * (1 - pullDive(input.pitch)) * U.smooth(NG_FROM, NG_FROM + NG_EASE, S.airT);
+    k = U.smooth(V_STALL * 1.1, V_STALL * 1.35, S.v) * (1 - pullDive(input.pitch)) * nearFrom();
   if (k <= 0) return pr;
   S.roK = k;
   const rate = G_RO => clamp((G_RO - gam) * GL.pGain * 1.6, -GL.pRate * 1.5, GL.pRate * 1.5),
-    floor = -Math.asin(clamp((Math.max(0, feet - RO_H) * RO_RATE) / S.v, 0, 0.9));
+    floor =
+      -Math.asin(clamp((Math.max(0, feet - RO_H) * RO_RATE) / S.v, 0, 0.9)) -
+      (staysUpright() ? Math.max(0, SW.hillFlight.downhill(S.vdir.x, S.vdir.z, 3)) : 0); // (level with the slope, not with the horizon)
   let out = Math.max(pr, rate(floor));
   if (input.pitch > -0.55) out = lerp(out, Math.min(out, rate(RO_CLIMB)), U.smooth(4, 2, feet));
   return lerp(pr, out, k);

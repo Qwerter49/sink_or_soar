@@ -115,6 +115,10 @@ const _stF = new THREE.Vector3();
 // The player's pitch so far along the run (runD metres), with their nose input.
 const rampAtt = runD => rampPitch(runD, E.world.start.runLen, launchWK()) + 0.7 * S.lA;
 function runLaunch(dt) {
+  if (staysUpright()) {
+    SW.hillFlight.run(dt); // (the training hills' own run)
+    return;
+  }
   S.v = Math.min(RUN_SPEED, S.v + RUN_ACCEL * dt);
   S.pos.addScaledVector(S.heading, S.v * dt);
   S.gs = S.v;
@@ -320,7 +324,8 @@ function readControls(dt) {
       ? lerp(0.7 * Math.abs(input.roll), 1, U.smooth(0.3, LAUNCH_SETTLE_S, S.airT))
       : 1;
   const r = clamp((S.stalled ? input.roll * STALLED_ROLL : input.roll) * lH, -1, 1),
-    p = input.pitch * (1 - UPRIGHT_PITCH_CUT * S.upK);
+    // (at the training hills a pull-in is lighter than a push-out)
+    p = input.pitch * (1 - UPRIGHT_PITCH_CUT * S.upK * (input.pitch > 0 && staysUpright() ? 0.5 : 1));
   // The RX can loop, but only with a lot of speed and a firm pull: it has to start near top speed, and the climb bleeds off
   // about 2g/rate of speed, so a late or lazy pull runs out of energy over the top.
   if (GL.canLoop) {
@@ -364,7 +369,11 @@ const LET_GO = 0.55; // share of the roll rate with which the wing levels on its
 const onLanding = () => S.upright && S.airT > 8 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < FINAL_AGL * 2 && landArea();
 /* How far onto final the glider is, 0 .. 1: past the launch, over ground you can land on, coming in from FINAL_AGL (0) to 40% of it (1). */
 const finalK = () =>
-  state === 'flying' && S.airT > 8 && landArea() ? U.smooth(FINAL_AGL, FINAL_AGL * 0.4, S.pos.y - E.groundAt(S.pos.x, S.pos.z) - 1.9) : 0;
+  staysUpright()
+    ? U.smooth(5, 1.5, S.pos.y - E.groundAt(S.pos.x, S.pos.z) - 1.9) // (the training hills: only close to the ground, or a whole flight would be a final)
+    : state === 'flying' && S.airT > 8 && landArea()
+      ? U.smooth(FINAL_AGL, FINAL_AGL * 0.4, S.pos.y - E.groundAt(S.pos.x, S.pos.z) - 1.9)
+      : 0;
 // The most bank the bar gets at final, at speed v (m/s), when the bank away from final would be 'full'.
 const finalBank = (v, full) =>
   lerp(
@@ -439,7 +448,7 @@ function rollRate(dt, c, bank, fastSim, woOn) {
     a0 = rollAuthority(S.v),
     calm = intoBank ? lerp(1, Math.min(1, FINAL_ROLL_MOST / a0), fk * (1 - U.smooth(GL.vTrim, GL.vTrim * 1.5, S.v))) : 1;
   const auth = ug * rEase * a0 * calm,
-    gain = GL.rollGain * auth;
+    gain = GL.rollGain * auth * (staysUpright() ? SW.hillFlight.QUICK.roll : 1);
   let most = GL.rollMax * rs * ma * auth * ro;
   // Bar held against the bank: no faster than the same bar rolls the wing from level, less a little for gravity, but never slower than
   // letting go of the bar (LET_GO) would level it.
@@ -537,6 +546,7 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
   // dive that is hard to stop: steeper and longer the longer it was held, much steeper if you pull in during it (pushDive). It then
   // comes back to the trim glide on its own.
   let pk = 1;
+  const quick = staysUpright() ? SW.hillFlight.QUICK.pitch : 1; // (the training hills: the same fastest pitch, reached sooner)
   if (S.pdT > 0) {
     const k = S.pdK || 0.5,
       inK = U.smooth(0.1, 0.6, p);
@@ -550,7 +560,8 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
   if (!fastSim && !(S.pdT > 0) && gt > gam && Math.abs(p) < 0.2) pk *= lerp(0.55, 1, U.smooth(0.05, 0.2, Math.abs(p)));
   if (ppK > 0 && gt < gam) pk *= 1 + PP_RATE * ppK; // (the push-then-pull dive: quicker nose-down)
   let pr =
-    clamp((gt - gam) * GL.pGain * pk, -GL.pRate * pk, GL.pRate * ma) * (gt > gam ? clamp(_u.y * 1.2 + 0.4, 0, 1) : Math.max(_u.y, 0)) +
+    clamp((gt - gam) * GL.pGain * pk * quick, -GL.pRate * pk, GL.pRate * ma) *
+      (gt > gam ? clamp(_u.y * 1.2 + 0.4, 0, 1) : Math.max(_u.y, 0)) +
     turb.pitch; // a pull-up keeps most of its authority into a banked climbing turn (the front half of a wingover)
   // over the top of a wingover (banked past vertical) the wing no longer holds the nose up: it falls through toward the ground
   pr += -OVER_THE_TOP_FALL * Math.max(0, Math.sin(gam)) * U.smooth(70 * DEG, 115 * DEG, Math.abs(bank)) * clamp(_u.y / 0.3, -1, 1);
@@ -587,13 +598,13 @@ function commandedSpeed(dt, p, pe, gam, fastSim) {
                     each m/s still missing (too many). So a slight pull hardly moves the nose and the speed comes in over a few seconds.
      pullDive(p)    0 .. 1: how much of the plain dive (GL.dive) takes over from that, from PULL_DIVE[0] to PULL_DIVE[1] of the bar's travel. */
 const PULL_DIVE = [0.5, 0.95];
-const pullSpeed = p => lerp(GL.vTrim, GL.vMax, Math.pow(clamp(p, 0, 1), GL.pullE));
+const pullSpeed = p => lerp(GL.vTrim, GL.vMax, Math.pow(clamp(p, 0, 1), GL.pullE * (staysUpright() ? SW.hillFlight.QUICK.pullE : 1)));
 const pullDive = p => U.smooth(PULL_DIVE[0], PULL_DIVE[1], p);
 function pullNose(p, vMin) {
   const v = Math.max(S.v, 5),
     sink = nearSink(v) + (GL.pa / v) * _r.y * _r.y, // (a bank adds drag, as in updateSpeed: without it a light pull in a turn would slow down)
     ask = Math.max(pullSpeed(p), vMin); // (vMin: the speed remembered from a dive, so easing the bar out of one bleeds it off gently)
-  return -Math.asin(clamp(sink / v, 0, 0.9)) + (v - ask) * GL.pullK * DEG;
+  return -Math.asin(clamp(sink / v, 0, 0.9)) + (v - ask) * GL.pullK * (staysUpright() ? SW.hillFlight.QUICK.pullK : 1) * DEG;
 }
 /* 7c. The nose angle the wing heads for, gt (rad, nose up positive): the glide angle at this speed (g0) plus GL.kV / GL.kVd degrees for
    each m/s too fast / too slow, then the dive a pull-in holds, the push-then-pull dive, feathering a dive, and pitch damping.
@@ -688,7 +699,7 @@ function rotateGlider(dt, pr, rr, slip) {
   S.q.premultiply(_qa);
   S.q.normalize();
   axes();
-  S.vdir.lerp(_f, 1 - Math.exp(-dt * (S.stalled ? 2.5 : 5))).normalize();
+  S.vdir.lerp(_f, 1 - Math.exp(-dt * (S.stalled ? 2.5 : staysUpright() ? SW.hillFlight.QUICK.path : 5))).normalize();
 }
 /* 11. Speed: gravity along the path minus drag. Drag comes from the glider's own polar (sink = pa / v + pb x v^3), loaded by bank and
    pull-up. No dive goes past the glider's top speed GL.vMax (its never-exceed speed): from TOP_SPEED_EASE x vMax up, less and less of the
@@ -701,7 +712,9 @@ function updateSpeed(dt, pr, fl, woOn) {
       1.4 + 0.4 * (WO.n * WO.n - 1) * U.smooth(0.2, 1.0, WO.t) * Math.min(1, (GL.pa0 || GL.pa) / GL.pa)
     : 1 + 1.0 * _r.y * _r.y + ((Math.abs(pr) * S.v) / G) * 0.25;
   // a clean wing at speed: less drag, so a dive's energy lasts through a wingover
-  const drag = (G * ((GL.pa * n2 * S.ge) / S.v + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
+  // (a tame glider's drag stops growing below the stall speed, or it would hang there nose down and never get its speed back)
+  const vInd = GL.tame ? Math.max(S.v, V_STALL) : S.v,
+    drag = (G * ((GL.pa * n2 * S.ge) / vInd + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
   let dv = -G * S.vdir.y - drag - FLARE_DRAG * S.v * fl; // flaring (src/sim/landing.js): the wing at high angle bleeds speed fast...
   if (dv > 0) dv *= 1 - U.smooth(GL.vMax * TOP_SPEED_EASE, GL.vMax, S.v);
   S.v = clamp(S.v + dv * dt, 5, GL.vMax);
@@ -719,7 +732,7 @@ function updateVertical(dt, mush, slip, fl, woOn) {
   S.thermEdge = D ? D.edge : 0; // how close to the edge of a thermal, 0..1 (a Full day only: src/sim/day-lift.js)
   S.thermLift = D ? S.lift - D.ridge - D.false : S.lift; // the thermal lift alone (for thermalFallout, src/sim/wind.js)
   S.vel.y += S.lift + turb.w;
-  if (S.upright) S.vel.y -= GL.uprightSink ?? UPRIGHT_SINK; // still upright after take-off (src/sim/launch.js)
+  if (S.upright) S.vel.y -= uprightSink(S.v); // still upright after take-off (src/sim/launch.js)
   if (fl > 0) S.vel.y += FLARE_LIFT * fl * Math.max(0, S.v - V_STALL * 0.7); // ...and turns what speed is left into a brief balloon
   if (S.stalled) S.vel.y -= GL.stallSink;
   else S.vel.y -= 1.1 * mush + 1.6 * slip + (S.lightSt > 0 ? 0.5 : 0); // (a slipping turn sinks)
@@ -740,7 +753,7 @@ function updateVertical(dt, mush, slip, fl, woOn) {
 /* 13. Move: along the velocity, then with the wind; vario and trick tracking. rollForTricks: the roll rate (0 in a wingover). */
 function moveGlider(dt, pr, rollForTricks) {
   S.pos.addScaledVector(S.vel, dt);
-  if (state === 'flying' && S.airT < 8 && S.prox < 6 && !S.missing)
+  if (state === 'flying' && S.airT < 8 && S.prox < 6 && !S.missing && !staysUpright())
     // launch cushion: for the first few seconds the air under the lip holds you off the slope and trees (it only cancels sink, never lifts)
     S.pos.y += Math.min(Math.min((6 - S.prox) * 2, 3) * clamp(1 - (S.airT - 4) / 4, 0, 1), Math.max(0, -S.vel.y)) * dt;
   if (S.missing) SW.tailLaunch.fall(dt); // off the ramp with too little air (src/sim/tail-launch.js)

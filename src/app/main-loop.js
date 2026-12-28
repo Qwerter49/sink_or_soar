@@ -121,10 +121,16 @@ function flyStep(dt, seen) {
         elapsed += dt;
         flogStep(dt);
       } // the flight log for the post-flight analysis (src/ui/analysis.js)
+      if (S.rolling) {
+        SW.hillFlight.step(dt); // on the wheels, at the training hills
+        continue;
+      }
       step(dt);
       SW.towStep(dt);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
+      if (staysUpright()) SW.hillFlight.low(dt);
       if (measureProx() < 0) {
+        if (SW.hillFlight.touch()) continue;
         if (canLand()) land();
         else crash();
       } else if (state === 'flying') {

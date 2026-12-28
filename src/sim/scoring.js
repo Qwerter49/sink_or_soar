@@ -144,7 +144,7 @@ function land() {
   S.v = 0;
   S.climb = 0;
   S.q.setFromEuler(new THREE.Euler(8 * DEG, yaw, 0, 'YXZ'));
-  showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : 'LANDED', 'trick');
+  showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : kind === 'wheels' ? 'ROLLED IN' : 'LANDED', 'trick');
   beep(660, 0.12, 0.12);
   setTimeout(() => beep(990, 0.18, 0.12), 120);
   if (!wasFinished) resultAfter(xcMode() ? 'xc' : racing() ? 'landed' : 'end', 450);

@@ -191,8 +191,8 @@ const GLIDERS = {
     ldK: 1.06
   }, // ldK: launch dive depth (src/sim/flight.js)
   /* The training glider: the Wills Wing Alpha 235. Published: size, weight, the speed of least sink (17 mph) and Vne (45 mph; the manual says 42 to 44).
-     All else is ours (docs/TRAINING-HILLS.md). Its polar is that of a pilot who hangs upright, as everybody does at the hills: about 6.5 to 1 at best,
-     6.3 at trim. vSlow lies under the stall on purpose: upright the bar reaches only part of the way there, and it can't stall. */
+     All else is ours (docs/TRAINING-HILLS.md). Its polar is that of a pilot who hangs upright, as everybody does at the hills: 400 ft/min at trim (3.7 to 1),
+     about 4 to 1 at best, clearly less than an upright Falcon. vSlow lies under the stall on purpose: upright the bar reaches only part of the way there, and it can't stall. */
   alpha: {
     key: 'alpha',
     name: 'Alpha 235',
@@ -213,7 +213,7 @@ const GLIDERS = {
     vne: 45 * MPHs,
     va: 35 * MPHs,
     vms: 17 * MPHs,
-    polar: [17 * MPHs, 236 * FPMs, 34 * MPHs, 775 * FPMs],
+    polar: [17 * MPHs, 400 * FPMs, 34 * MPHs, 1050 * FPMs],
     uprightSink: 0,
     vStall: 14 * MPHs,
     vRecover: 18 * MPHs,
@@ -302,6 +302,7 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
   // It rolls in and out with the least lag, and has the finest light pull-in.
   Object.assign(f, { rollTrim: 0.62, rollSlowV: 0.88, rollFullV: 1.3, pullE: 1.3, pullK: 1.8 });
   f.vSlow = Math.min(s.vSlow, f.vStall * 1.08 + 0.75 * (f.vTrim - f.vStall * 1.08));
+  f.uprightSink = 0.28; // m/s at trim, more with speed: hanging upright costs an old single surface glider most when it is pulled in
   f.mushHi = 1.18;
   f.warnHi = 1.12;
 })();
@@ -333,7 +334,7 @@ function applyGlider(key) {
   if (SW.airframe) SW.airframe.set(GL.single); // the frame under a single surface wing (src/render/airframe.js)
   if (SW.setKing) SW.setKing(GL.key); // kingpost on the Falcon and Sport 3 (src/render/glider-model.js)
   if (SW.baseTube) SW.baseTube.set(GL.key); // each glider's own base tube (src/render/base-tube.js)
-  if (SW.wheels) SW.wheels.fit(GL.wheels); // (src/render/lesson-gear.js)
+  if (SW.wheels) SW.wheels.fit(GL.wheels || SW.apron.on); // (src/render/lesson-gear.js)
   document.querySelectorAll('[data-glider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.glider === GL.key)));
   refreshGliderSpec();
 }

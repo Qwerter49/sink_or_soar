@@ -676,6 +676,7 @@ function poseOwnPilot(dt, thrown, replay) {
       flying: replay ? hlFlying() : state === 'flying',
       runLean: launching ? SW.pilotPose.RUN.lean : 24 * DEG,
       thrown,
+      dragged: SW.hillFlight.getUp(dt),
       prone,
       at
     },

@@ -1,4 +1,4 @@
-/* What a lesson brings along: the big wheels on the Alpha's base tube, and the apron harness that every pilot wears at the training hills.
+/* What a lesson brings along: the big wheels on the base tube at the training hills, and the apron harness that every pilot wears at the training hills.
      SW.wheels  two fat 12 inch wheels just inside the corners of the control frame. One shape for every graphics level: Ultra and Max draw it in their
                 own materials. They hang on the base tube, so they go where it goes; when it snaps, each half keeps its wheel (crash-fx.js).
      SW.apron   instead of the pod: a cloth panel from the chest to the thighs, shoulder straps crossed on the back, a loop round each thigh, jeans,
@@ -13,7 +13,7 @@
 */
 'use strict';
 SW.wheels = (() => {
-  const WHEEL = { r: 0.1524, wide: 0.076, hole: 0.066, at: 0.578 }; // m; at: how far out from the middle. (Farther out it would cut into the upright.)
+  const WHEEL = { r: 0.1524, wide: 0.076, hole: 0.066, in: 0.132, vario: 0.66 }; // m; in: how far inside the corner (nearer, it would cut into the upright). vario: where on the bar (t) the flight instrument is clamped then, inside the wheel
   const rubber = new THREE.MeshLambertMaterial({ color: SW.util.lin(0x1a1b1d) }),
     plastic = new THREE.MeshLambertMaterial({ color: SW.util.lin(0xd8d9d6) }),
     round = pts =>
@@ -45,6 +45,7 @@ SW.wheels = (() => {
       [0.014, h * 1.15]
     ]);
   const sides = {},
+    turning = [],
     parts = [];
   for (const sd of [-1, 1]) {
     const g = (sides[sd] = new THREE.Group()),
@@ -62,20 +63,28 @@ SW.wheels = (() => {
       parts.push({ m, plain });
     }
     g.add(wheel);
+    turning.push(wheel);
     FRAME.base.add(g);
   }
   let fine = null;
   return {
     WHEEL,
     sides,
-    // Another glider is flown: with wheels or without. The rig is stretched to the glider's size; the wheels undo that, or they would be ovals.
+    get on() {
+      return sides[1].visible;
+    },
+    // Another glider is flown, or another site: with wheels or without. The rig is stretched to the glider's size; the wheels undo that, or they would be ovals.
     fit(on) {
       for (const sd of [-1, 1]) {
         const g = sides[sd];
         g.visible = !!on;
         g.scale.set(1 / rig.scale.x, 1 / rig.scale.y, 1 / rig.scale.z);
-        g.position.set((sd * WHEEL.at) / rig.scale.x, FRAME.BR.y, FRAME.BR.z);
+        g.position.set(sd * (FRAME.BR.x - WHEEL.in / rig.scale.x), FRAME.BR.y, FRAME.BR.z);
       }
+    },
+    // Rolled this far, m
+    turn(m) {
+      for (const w of turning) w.rotation.x -= m / WHEEL.r;
     },
     // The base tube snapped: this half of it takes its wheel along
     onHalf(half_, sd) {
@@ -165,6 +174,7 @@ SW.apron = (() => {
     mats: [cloth, straps, shirt, skin],
     // At the start of a flight: is this a site for the apron?
     set(on) {
+      SW.wheels.fit(on || GL.wheels); // (every glider has them there)
       if (on === X.on) return;
       X.on = on;
       for (const o of LEGS.pod) o.visible = !on;

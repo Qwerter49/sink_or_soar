@@ -1,6 +1,6 @@
 # The training hills: plan
 
-A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing and the Alpha (steps 1 to 3 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
+A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing, the Alpha, and the hills' own launch and landing (steps 1 to 4 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
 
 ![Map of the hills with the launches, the barrels and the windsock](training-hills/map.png)
 ![From above the small hill to the big hill](training-hills/view.png)
@@ -197,7 +197,20 @@ At Lookout and Henson's Gap this shows in two places: just off the ramp until yo
 - **The Falcon then glides farther than the Alpha,** so it decides where the barrels stand. Pulled in it does better than at trim (about 7 to 1 today), so that part of its glide has to come down too, or the barrels are far out of the Alpha's reach.
 - **Lag:** measure first, from moving the bar to the first change of bank and of speed, on both gliders. Shorten that delay only; a test holds the highest roll and pitch rates to what they are in Build 544.
 - **On the wheels:** the bar touching the ground at the hills is no crash and no end of the flight. The wheels turn, the glider slows by rolling, and the ground drags the pilot prone. The feet only carry the landing after a real flare; without one they no longer save it.
-- `npm run alpha` checks the glide of Build 544; its numbers change with this.
+
+**As built (`src/sim/hill-flight.js`), calm, bar neutral:**
+
+| | Run | In the air | Wheels touch | Stops |
+| --- | --- | --- | --- | --- |
+| Alpha, small hill | 28 ft | 7.5 s | 210 ft | 304 ft |
+| Alpha, big hill | 23 ft | 10.6 s | 280 ft | 351 ft |
+| Falcon, small hill | 28 ft | 9.6 s | 307 ft | 389 ft |
+| Falcon, big hill | 23 ft | 12.7 s | 393 ft | 479 ft |
+
+- Distances are from the start of the run. With the bar a quarter in: Alpha 305 ft, Falcon 470 ft off the big hill. The barrels of step 5 go by these.
+- The owner's word on the sink rates (2026-12-27): the Alpha clearly worse than the Falcon; the Falcon may be worse at every site; 350 is no hard number. `uprightSink` of a glider is its extra sink at trim and grows with the square of the speed.
+- Lag, from Build 544 to now: 2 mph more on a light pull takes 1.6 s, not 2.9; the first 5 degrees of bank with half the roll take 0.28 s, not 0.35. The fastest roll is the same.
+- The Falcon has the same wheels at the hills, and only there.
 
 ## Order of the builds
 
@@ -206,7 +219,7 @@ Each is one DEV build that the owner can fly, behind a switch that is off on mai
 1. **The ground** (built, DEV Build 542): lidar packed small, both hills, grass, trees, creek, a far backdrop. Stand on each hill and look round. Lookout loads as before
 2. **Single surface wings** (built, DEV Build 543): the Falcon redrawn on every graphics level, crossbar and all. Flown at Lookout, before and after pictures from below
 3. **The Alpha** (built, DEV Build 544) on the same kind of wing, its wheels and the apron harness, upright
-4. **Launch, flight, flare and roll-in** on the small hill, with the sink rates, the lighter pull-in, less lag and the belly flop above. The most important one to fly and judge
+4. **Launch, flight, flare and roll-in** (built, DEV Build 545) on the small hill, with the sink rates, the lighter pull-in, less lag and the belly flop above. The most important one to fly and judge
 5. **The big hill** with barrels and windsock, turns, and the Falcon's upright drag set to match
 6. **Quick retry,** crash rules, wind
 7. **Lessons** and the instructor's cues
@@ -218,7 +231,6 @@ After every build the recorded test flights at Lookout and Henson's have to come
 ## Open
 
 - The Alpha's exact numbers: worked out in build 3, changed in step 4 after flying, and settled by flying again.
-- The Falcon's 350 ft/min is meant for the hills. Its upright drag at the other sites ("The Falcon, upright") was to get worse, not better: to be settled with the owner before step 5.
 - Lookout's far view is flattened where the hills belong, so step 9 needs work of its own.
 
 ## How the ground is built
@@ -228,4 +240,3 @@ After every build the recorded test flights at Lookout and Henson's have to come
 - `src/world/worlds/open-data/hills-detail.js`: the map data, 85 KB, made by `tools/make-hills-data.mjs`.
 - Each site loads its own files (`src/world/world-files.js`): the hills about 120 KB, Lookout and Henson's Gap 2.5 MB together.
 - Switch: `SW_FEATURES.trainingHills` in `index.html`, on DEV only. Test: `npm run hills`.
-- Until step 4 is built the hills have the main game's launch and landing, which are far too strong for them: the Alpha still flies past the middle barrel's place.

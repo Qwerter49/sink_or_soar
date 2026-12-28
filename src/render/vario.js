@@ -79,7 +79,7 @@ SW.vario = (() => {
   };
   // Names the instrument as it hangs now: when this changes, its shapes have to be made again.
   function key() {
-    return `${SW.baseTube.key} ${X.kind} ${X.side} ${Object.values(X.moved)}`;
+    return `${SW.baseTube.key} ${SW.wheels.on ? 'wheels ' : ''}${X.kind} ${X.side} ${Object.values(X.moved)}`;
   }
   // Moves it by d (inches, degrees) in one of the ways of MOVES; without one, back to where the game has it.
   function move(way, d) {
@@ -97,7 +97,7 @@ SW.vario = (() => {
     if (placed && placed.key === key()) return placed;
     const K = KINDS[X.kind],
       sd = X.side === 'left' ? -1 : 1,
-      t = sd * (SW.baseTube.bar.vario || PLACE), // (inside the Alpha's wheel)
+      t = sd * (SW.wheels.on ? SW.wheels.WHEEL.vario : PLACE), // (inside the wheel)
       bar = SW.baseTube.point(t, new V3()).multiply(rig.scale),
       hands = FRAME.BR.z * rig.scale.z + FRAME.grip.z, // (z of the bar where they hold it)
       by = X.moved,

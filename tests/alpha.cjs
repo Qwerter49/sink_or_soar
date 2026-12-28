@@ -1,5 +1,6 @@
 /* The Alpha, the training glider (src/config/gliders.js, docs/TRAINING-HILLS.md), and what every pilot at the training hills has:
      fly    its glide, trim and turns; pushed all the way out it mushes with its wings level; nothing makes it stall, bank past its limit or zoom
+     land   the hills' own launch and landings (src/sim/hill-flight.js): the run, a flare onto the feet, the wheels, a belly flop, and the Falcon goes farther
      hills  whole flights there: upright from the run to the landing, whatever is pressed; the apron and the wheels come and go with site and glider
      menu   it is offered at the hills only, and a lesson does not change the glider you fly elsewhere
      off    without the training hills there is no Alpha, also not from a saved game
@@ -36,10 +37,11 @@ const PARTS = {
       best = Math.max(...[0.1, 0.2, 0.3].map(p => H.run(`glide(${p})`).ld)),
       mush = H.run('glide(-1)');
     within('hands off, mph', trim.mph, 16.6, 17.4);
-    within('the best glide, upright', best, 6.3, 6.7);
+    within('hands off it sinks, fpm', trim.fpm, 380, 420);
+    within('the best glide, upright', best, 3.8, 4.3);
     within('pushed all the way out, mph', mush.mph, 12, 14.5);
-    within('...it sinks, fpm', mush.fpm, 400, 600);
-    check('...with its wings level and no stall', Math.abs(mush.bank) < 3 && !mush.stalled && mush.nose > -20, mush);
+    within('...it sinks, fpm', mush.fpm, 450, 700);
+    check('...with its wings level and no stall', Math.abs(mush.bank) < 3 && !mush.stalled && mush.nose > -26, mush);
     const turn = key =>
       H.run(`(() => { up('${key}'); fly(8, 0, 0); const to = fly(8, 0, 1, () => Math.abs(bankNow()) > 25);
         let I = 0, last, sum = 0; const at = () => Math.atan2(S.vdir.x, -S.vdir.z), hold = () => { const e = 25 - bankNow(); I = clamp(I + e * 0.0008, -1, 1); return clamp(e / 20 + I, -1, 1); };
@@ -72,7 +74,7 @@ const PARTS = {
     // Thrown up steeply at walking speed: no limit holds at once, but it comes back by itself
     const thrown =
       H.run(`(() => { up('alpha'); S.v = 6; S.q.setFromEuler(new THREE.Euler(1.05, 0, -1.05, 'YXZ')); S.vdir.set(0, 0, -1).applyQuaternion(S.q);
-      let wild = 0; fly(8, 0, 0, () => { if (S.stalled || S.spin) wild++; }); return { wild, bank: Math.abs(bankNow()), nose: Math.abs(noseNow()) }; })()`);
+      let wild = 0; fly(12, 0, 0, () => { if (S.stalled || S.spin) wild++; }); return { wild, bank: Math.abs(bankNow()), nose: Math.abs(noseNow()) }; })()`);
     check('thrown up at 60 degrees it comes back by itself', !thrown.wild && thrown.bank < 10 && thrown.nose < 25, thrown);
   },
 
@@ -95,14 +97,14 @@ const PARTS = {
       }
       check(`${key}: flies, and stays upright whatever is pressed`, r.airT > 3 && r.prone === 0 && r.asked === 0, r);
       check(`${key}: the pilot wears the apron`, r.dressed === true, r);
-      check(`${key}: ${key === 'alpha' ? 'big wheels' : 'no wheels'}`, r.wheels === (key === 'alpha'), r);
+      check(`${key}: big wheels`, r.wheels === true, r);
     }
     // The wheels: round in real metres, clear of the uprights and of the flight instrument
     const w =
       H.run(`(() => { applyGlider('alpha'); resetRun(); glider.position.set(0, 0, 0); glider.quaternion.set(0, 0, 0, 1); glider.updateMatrixWorld(true);
       const box = new THREE.Box3().setFromObject(SW.wheels.sides[1].children[0].children[0]), s = box.getSize(new V3()), R = rig.scale, W = SW.wheels.WHEEL;
       const top = FRAME.A.clone().multiply(R), low = FRAME.BR.clone().multiply(R), y = low.y + W.r, k = (y - low.y) / (top.y - low.y);
-      return { size: s.toArray(), low: box.min.y - low.y, gap: low.x + (top.x - low.x) * k - box.max.x, pod: box.min.x - SW.baseTube.bar.vario * low.x, king: FRAME.king.visible, open: SW.airframe.single(),
+      return { size: s.toArray(), low: box.min.y - low.y, gap: low.x + (top.x - low.x) * k - box.max.x, pod: box.min.x - W.vario * low.x, king: FRAME.king.visible, open: SW.airframe.single(),
         straight: Math.abs(SW.baseTube.point(0, new V3()).z - FRAME.BR.z), turn: FRAME.gripTurn }; })()`);
     check(
       'a wheel is 3 inches wide and 12 inches high',
@@ -125,6 +127,47 @@ const PARTS = {
     const back = H.run(`(() => { E.loadWorld('lookout'); worldKey = 'lookout'; applyGlider('falcon'); resetRun();
       return { on: SW.apron.on, pod: LEGS.pod.every(o => o.visible), legs: LEGS.mat.color.getHex() === arms[0].arm.material.color.getHex(), wheels: SW.wheels.sides[1].visible, stays: staysUpright() }; })()`);
     check('at Lookout the pilot has the pod harness again', !back.on && back.pod && back.legs && !back.wheels && !back.stays, back);
+  },
+
+  land() {
+    const H = game();
+    H.run(`E.loadWorld('hills'); worldKey = 'hills'; E.liftAt = () => 0;
+      var high = () => S.pos.y - E.groundAt(S.pos.x, S.pos.z) - SW.hillFlight.WHEELS;
+      var fly = (hill, key, bar) => { store.set('hill', hill); applyGlider(key); resetRun(); state = 'ready'; input.pitch = input.roll = 0;
+        const x = S.pos.x, z = S.pos.z, far = () => Math.hypot(S.pos.x - x, S.pos.z - z) / 0.3048, o = { most: 0 }; startLaunch();
+        for (let n = 0; n < 3600 && (state === 'launch' || state === 'flying'); n++) { const dt = 1 / 60; input.pitch = state === 'launch' ? 0.1 : bar(); wind.t += dt; E.update(dt, 0); updateLaunchWind(dt);
+          if (state === 'launch') { stepLaunch(dt); if (state === 'flying') o.run = S.runD / 0.3048; }
+          else if (S.rolling) { if (!o.touch) { o.touch = far(); o.air = S.airT; } SW.hillFlight.step(dt); o.flat = S.dragK; }
+          else { step(dt); SW.hillFlight.low(dt); if (measureProx() < 0 && !SW.hillFlight.touch()) { if (canLand()) land(); else crash(); } } }
+        return Object.assign(o, { touch: o.touch || far(), end: far(), air: o.air || S.airT, state, kind: S.landKind, injured: S.injured }); };
+      var flare = (h, p) => () => (S.airT > 2 && high() < h ? p : 0);`);
+    const go = (hill, key, bar) => H.run(`fly('${hill}', '${key}', ${bar})`);
+    const small = go('small', 'alpha', '() => 0'),
+      big = go('big', 'alpha', '() => 0'),
+      falcon = go('big', 'falcon', '() => 0');
+    within('small hill: the run, ft', small.run, 26, 30);
+    within('...the flight, s', small.air, 6.5, 10);
+    within('big hill: the run, ft', big.run, 21, 25);
+    within('...the flight, s', big.air, 9, 16);
+    within('...the Falcon goes farther, times', falcon.touch / big.touch, 1.2, 1.7);
+    check(
+      'without a flare it rolls on, on its wheels',
+      [small, big, falcon].every(f => f.state === 'landed' && f.kind === 'wheels' && f.end - f.touch > 40),
+      [small, big, falcon]
+    );
+    check('...and the ground has pushed the pilot flat', big.flat > 0.95, big);
+    for (const key of ['alpha', 'falcon']) {
+      const good = go('big', key, 'flare(1.3, -1)'),
+        weak = go('big', key, 'flare(0.35, -0.7)'),
+        pulled = go('big', key, '() => 1');
+      check(`${key}: a flare on time lands on the feet`, good.state === 'landed' && ['perfect', 'firm'].includes(good.kind), good);
+      check(`${key}: too weak and too late is a belly flop`, weak.state === 'landed' && weak.kind === 'flop', weak);
+      check(
+        `${key}: flown into the slope with the bar pulled in: no crash, nobody hurt`,
+        pulled.state === 'landed' && !pulled.injured,
+        pulled
+      );
+    }
   },
 
   async menu() {

@@ -110,6 +110,9 @@ SW.pilotPose = (() => {
     side: 0.055 // m: how far over the middle each ankle goes
   };
   /* Close over the ground and still too fast to run, the knees come up, so that the feet stay clear. */
+  // Pushed flat by the ground: the torso's lean, how high the shoulders are over the ground and how far ahead of the glider's middle (m), and a leg that
+  // trails on the grass (the thigh's swing, the knee's bend)
+  const DRAG = { lean: 80 * DEG, high: 0.44, ahead: 0.72, legs: [-62 * DEG, 4 * DEG] };
   const TUCK = {
     height: [1.6, 0.5], // m, the soles over the ground: from here on, and from here on all of it
     speed: [5, 7.5], // m/s over the ground: slower than the first the feet are left to run
@@ -355,6 +358,7 @@ SW.pilotPose = (() => {
        flying   false: the glider is down
        runLean  rad: the lean of a run at this moment (RUN.lean on launch, less when running out a landing)
        thrown   0..1: the nose has hit the ground and the pilot is thrown forward
+       dragged  0..1: the glider is on its wheels, or nearly, and the ground pushes the pilot flat behind the bar, the legs trailing (sim/hill-flight.js)
        prone    { f, y, turn }: where the shoulders are when prone, in the glider's own frame, and the body's nose up from its line (hang)
        at       { f, y, lean } (replays only): where the shoulders are and how the torso leans, instead of working it out
      } */
@@ -435,10 +439,11 @@ SW.pilotPose = (() => {
       flaring = steep * I.final,
       hips = lerp(lerp(FINAL.hip, FINAL.skim.hip, P.skim), FINAL.flare.hip, flaring), // over the ground, at least
       ownLean = lerp(lerp(airLean, G_.lean, footing), FINAL.flare.lean, flaring),
-      toLean = lerp(ownLean, 62 * DEG, I.thrown),
+      drag = I.dragged || 0,
+      toLean = lerp(lerp(ownLean, 62 * DEG, I.thrown), DRAG.lean, drag),
       lowest = under + hips + BODY.torso * Math.cos(ownLean),
-      toY = Math.max(lerp(hangY, G_.y, carried), footing * lowest + (1 - footing) * -99);
-    let toF = lerp(hangF, G_.f, carried);
+      toY = lerp(Math.max(lerp(hangY, G_.y, carried), footing * lowest + (1 - footing) * -99), under + DRAG.high, drag);
+    let toF = lerp(lerp(hangF, G_.f, carried), DRAG.ahead, drag);
     if (flaring > 0) {
       // forward under the wing, until the arms reach the highest place for the hands
       const at = onUpright(HANDS.highest, I.pitch, I.sz),
@@ -525,6 +530,8 @@ SW.pilotPose = (() => {
       phi = lerp(-P.lean, phi, out) + KICK[0] * swingPart * swingPart * (i ? 0.8 : 1);
       kap = kap * out + KICK[1] * swingPart * (i ? 0.85 : 1);
       const before = [l.phi, l.kap];
+      phi = lerp(phi, DRAG.legs[0] - (i ? 0.06 : 0), drag);
+      kap = lerp(kap, DRAG.legs[1] + (i ? 0.12 : 0), drag);
       if (first) Object.assign(l, { phi, kap });
       for (let left = dt; left > 1e-6;) {
         const h = Math.min(1 / 120, left),
@@ -535,7 +542,7 @@ SW.pilotPose = (() => {
       }
       l.kap = clamp(l.kap, 0, 2.4);
       let toe = 20 * DEG + l.kap - l.phi; // (a hanging foot: toes a little down from square to the shin)
-      const steps = footing * (1 - P.skim); // how far the feet run on the ground
+      const steps = footing * (1 - P.skim) * (1 - drag); // how far the feet run on the ground
       if (steps > 0.01) {
         stride((P.gait + i / 2) % 1, running, stepLong, moving, hY - gHip, slopeAt);
         reachFor(foot.x, foot.y);

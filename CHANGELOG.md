@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 545: the training hills get their own launch, flight and landing (docs/TRAINING-HILLS.md). On DEV only.
+  - You run about 28 ft on the small hill and 23 ft on the big one, and the wing lifts you off when there is enough air over it. No forced speed and no dive. A flight lasts about 7 and 11 seconds.
+  - You can land on the wheels. Without a flare they touch, the glider rolls on, and the ground lays the pilot flat behind the bar. Down the slope it can lift off again. Only a real flare lands on your feet; one that is too weak and too late is a belly flop onto the wheels. No whacks there any more. The Falcon has the big wheels too, at the hills only.
+  - Both gliders sink like old training gliders: the Alpha 400 ft/min hands off, the Falcon about 350. The Falcon glides about 40% farther.
+  - They answer the bar sooner and a pull-in is lighter. The fastest roll is the same.
+  - On every site: a Falcon pulled in with the pilot upright glides worse than before (about 5.4 to 1 at best, it was 7).
 - DEV Build 544: the Alpha 235, the training glider, at the training hills (docs/TRAINING-HILLS.md). On DEV only, like the hills. The launch and the landing there are still the main game's; they come next.
   - Bigger, slower and lazier than the Falcon: it trims at 17 mph and glides 6.5 to 1 at best. It turns about a third slower at the same bank, banks 35 degrees at most and does no wingovers. Pushed all the way out it mushes down with its wings level.
   - A single surface wing, a straight round base tube, foam pads on the uprights and two fat 12 inch wheels. When the base tube snaps, each half keeps its wheel.
