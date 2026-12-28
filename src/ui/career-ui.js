@@ -356,7 +356,7 @@ SW.careerUi = (() => {
   const button = (act, words, off) =>
     `<button class="btn ghost ccDo" data-act="${act}"${off ? ' disabled' : ''}>${escHtml(words)}</button>`;
   const head = words => `<h3>${words}</h3>`;
-  const rec = t => `<em>+${t.rec} ${C.KIND_NAME[t.kind]}</em>`;
+  const rec = t => `<em>+${t.rec} ${C.KIND_NAME[t.kind]} \u00b7 $${t.pay}</em>`;
 
   // SELL takes two taps. selling: the glider it was last tapped for
   let selling = '',

@@ -4,7 +4,7 @@
                             upright in the apron; do its task and the next one is prone. A morning whose prone flight did its task moves you on.
                             On your feet on the rings of the target (BULLSEYE) does any task of your first flights, and ends the morning when prone.
      Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE, GIGS), and buy,
-                            mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition: XC or aero.
+                            mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition (XC or aero) and money.
      Energy                 a flight, its time in the air and every hour of work take some (ENERGY); after each day you pick how you rest (REST)
      Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
                             all three cost recognition (LOSS)
@@ -447,7 +447,8 @@
     for (const t of done) {
       if (!s.done[t.key]) {
         s[t.kind] += t.rec;
-        notes.push(`${t.name}: done, +${t.rec} ${KIND_NAME[t.kind]} recognition.`);
+        s.money += t.pay;
+        notes.push(`${t.name}: done, +${t.rec} ${KIND_NAME[t.kind]} recognition and $${t.pay}.`);
       } else notes.push(`${t.name}: done.`);
       s.done[t.key] = 1;
     }

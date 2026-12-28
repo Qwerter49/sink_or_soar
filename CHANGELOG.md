@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 581: new career tasks, and every task pays (SOS-217).
+  - Every task now pays money the first time you do it, from $5 for the first flights to $100 for the hardest. The list under TASKS shows what each one pays. Tasks you have already done pay nothing now.
+  - New cross-country tasks: fly over Sand Mountain ($45), Cloudland Canyon ($50), Covenant College ($75) and Point Park ($100), and get 100 ft above cloudbase ($90).
+  - New aero tasks: swoop a gazebo at either end of the landing field ($30), swoop launch ($40), and fly proximity for 2, 5, 10 and 20 seconds in one go ($10, $25, $50, $100). A swoop is 35 mph or faster. Proximity is within 40 ft of terrain, trees or a building, and the landing field does not count.
+  - Every one of them needs a safe landing.
 - DEV Build 580: finer controls at 10x and 20x, and normal speed before a crash.
   - At 10x and 20x a tap on a key or a small nudge of the stick, a finger or the phone now turns you a few degrees, so you can correct your glide. At 20x the shortest tap used to turn you a third of a circle. Full bar still banks you all the way to circle in a thermal.
   - Pushing all the way out at 10x and 20x flies slowly and no longer stalls.

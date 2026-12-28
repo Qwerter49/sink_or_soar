@@ -312,6 +312,46 @@ const PARTS = {
       marks
     );
     check('...and says so', /^TASK DONE/.test(P.text('#resTag')), P.text('#resTag'));
+    // Flying over places, above cloudbase, close to things and swooping (the tasks of later on)
+    const seen = JSON.parse(
+      P.run(`{ const was = state, T = SW.careerTasks, W = E.world, at = W.places, out = {};
+        const fly = (x, y, z, o = {}) => { S.airT = 60; S.pos.set(x, y, z); S.prox = o.prox ?? 99; S.proxKind = o.kind || 'ground'; S.v = o.v ?? 12; S.upright = !!o.upright; S.stalled = false; };
+        const run = (s, n) => { for (let i = 0; i < n; i++) T.step(s); };
+        state = 'flying'; T.reset();
+        fly(0, S.launchG, W.start.z - 50); run(0.1, 1); out.nothing = JSON.parse(JSON.stringify(T.sum(state, null)));
+        for (const k of ['canyon', 'covenant', 'point']) { fly(at[k].x, 700, at[k].z); run(0.1, 1); }
+        fly(0, 900, at.sandBrow(0) - 200); run(0.1, 1); out.places = T.sum(state, null).seen;
+        out.sandFar = (W.start.z - at.sandBrow(0)) / 1609;
+        fly(0, SW.day.now.base + 40, -500); run(0.1, 1); out.above = T.sum(state, null).above;
+        fly(-600, 400, 100, { prox: 8, kind: 'tree' }); run(0.5, 9); fly(-600, 400, 100); run(0.5, 1); fly(-600, 400, 100, { prox: 8, kind: 'tree' }); run(0.5, 2); out.prox = T.sum(state, null).prox;
+        T.reset(); const lz = W.box[0]; fly(lz.x, 250, lz.z, { prox: 3 }); run(1, 5); out.field = T.sum(state, null).prox;
+        T.reset(); fly(-600, 400, 100, { prox: 3, upright: true }); run(1, 5); out.upright = T.sum(state, null).prox;
+        const g = at.gazebos[0]; T.reset(); fly(g.x + 8, g.y + 7, g.z, { v: 12 }); run(0.1, 1); out.slow = T.sum(state, null).gazebo; fly(g.x + 8, g.y + 7, g.z, { v: 18 }); run(0.1, 1); out.gazebo = T.sum(state, null).gazebo;
+        T.reset(); fly(W.start.x + 20, S.launchG + 8, W.start.z, { v: 18, prox: 6 }); run(0.1, 1); out.launch = T.sum(state, null).swooped;
+        out.pay = [...T.SCHOOL, ...T.OPEN].map(t => t.pay);
+        state = was; T.reset(); JSON.stringify(out); }`)
+    );
+    check(
+      'a flight over nothing in particular has seen nothing',
+      !Object.keys(seen.nothing.seen).length && !seen.nothing.above && !seen.nothing.gazebo && !seen.nothing.swooped,
+      seen.nothing
+    );
+    check(
+      'flying over the four places counts',
+      ['canyon', 'covenant', 'point', 'sand'].every(k => seen.places[k]),
+      seen
+    );
+    check('...Sand Mountain is across the valley', seen.sandFar > 1.5 && seen.sandFar < 6, seen.sandFar);
+    check('getting above cloudbase counts', seen.above);
+    check('proximity is the longest time in one go', Math.abs(seen.prox - 4.5) < 0.01, seen.prox);
+    check('...not on the landing field, nor upright', seen.field === 0 && seen.upright === 0, [seen.field, seen.upright]);
+    check('a gazebo is swooped fast, not slowly', seen.gazebo && !seen.slow, seen);
+    check('swooping launch counts', seen.launch);
+    check(
+      'every task pays $5 to $100',
+      seen.pay.every(p => p >= 5 && p <= 100),
+      seen.pay
+    );
     const six = await A.fly('#btnAgain');
     check('flight 6: the new limits', six.join() === 'morning' && stop(10.5, 5) === '' && !!stop(11, 5) && !!stop(10.5, 7), six);
 
@@ -322,10 +362,12 @@ const PARTS = {
 
     // work
     P.run('SW.day.start(12)');
+    const paid = A.save().money; // (the tasks done so far)
+    check('a task pays the first time it is done', paid === 10, paid); // (both360, the only one judged here since the morning)
     P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="work:2"]').click()`);
     check('work shows a picture', P.run(`!!document.querySelector('#ccBody svg')`), P.text('#ccTitle'));
     await P.wait(3);
-    check('two hours earn $30 and take two hours', A.save().money === 30 && Math.abs(A.now().hour - 14) < 0.1, [
+    check('two hours earn $30 and take two hours', A.save().money === paid + 30 && Math.abs(A.now().hour - 14) < 0.1, [
       A.save().money,
       A.now().hour
     ]);
@@ -367,8 +409,9 @@ const PARTS = {
 
     // a broken glider
     P.run(`SW.career.dev.break(); SW.career.dev.add('money', 35)`);
+    const had35 = A.save().money;
     check('a broken glider does not fly', /Broken/.test(stop(9, 3)));
-    check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === 15, A.save());
+    check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === had35 - 50, A.save());
     check('what you can’t pay you don’t get', P.run(`SW.career.buy('usedRx')`) === false);
 
     const eleven = await A.jump('vario');

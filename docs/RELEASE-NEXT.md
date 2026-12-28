@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 581, waiting on the owner's flight and word:
+
+- New career tasks (four places to fly over, above cloudbase, two swoops, proximity for 2 to 20 s) and pay for every task (CHANGELOG.md; `src/modes/career-tasks.js`, `places` in `src/world/worlds/lookout.js`).
+
+To try before it ships: DEV > jump to the aerobatics crew, then swoop a gazebo, swoop launch and hold proximity along the ridge. Is 35 mph, 40 ft or 20 seconds too hard or too easy? Is the pay right?
+
 Build 580, waiting on the owner's flight and word:
 
 - Finer controls at 10x and 20x, back to 1x before a crash, and a steady chase view at 5x to 20x (CHANGELOG.md; `NEAR`, `CURVE` and `AHEAD` in `src/sim/fast-time.js`, `followFlight` in `src/render/camera.js`).

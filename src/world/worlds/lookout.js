@@ -2842,6 +2842,20 @@
       ['NEW ENGLAND ROAD', [-160, -125], [-116, -121]],
       ['THE CREEK', [-160, 125], [-150, 139]]
     ].map(([name, at, mark]) => ({ name, ...lzXZ(...at), mark: lzXZ(...mark) })),
+    // What career mode's tasks ask you to fly over or close to (src/modes/career-tasks.js)
+    places: {
+      canyon: OLD(-5100, -150), // Cloudland Canyon's mouth, as in the courses
+      covenant: { x: X_COV, z: rimZ(X_COV) + 140 }, // Carter Hall
+      point: { x: X_END, z: rimZ(X_END) + 170 }, // the peace memorial
+      sandBrow: x => sandBrowZ(x), // past Sand Mountain's brow (-z) is over Sand Mountain
+      gazebos: [
+        [282, 8],
+        [-300, 2]
+      ].map(([u, v]) => {
+        const p = lzXZ(u, v); // (the two picnic pavilions: lookout-lz.js, 'pav')
+        return { ...p, y: height(p.x, p.z) };
+      })
+    },
     timeBase: 600, // (the race: 30 points a second under 10 minutes)
     // (race mode off for now, back on the backlog as SOS-47.) Rename raceOff back to race to bring the menu row back.
     raceOff: { name: 'Race', sub: '12 gates, launch to Covenant, 7 km' },
