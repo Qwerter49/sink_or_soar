@@ -117,7 +117,8 @@ SW.careerUi = (() => {
     const f = C.on() && C.current();
     if (!f) return () => {};
     // A flight at Lookout counts at once; a lesson after the tutorial has had its say (ui/menus.js showResult)
-    const early = f.lesson === undefined ? C.judge(state, S.landKind) : null;
+    const early = f.lesson === undefined ? C.judge(state, S.landKind) : null,
+      flight = inComp() ? compFlight() : null; // (the results screen goes on to the next day's task)
     return () => {
       const word = early || C.judge(state, S.landKind, passedLesson === f.tutor);
       passedLesson = null;
@@ -129,7 +130,7 @@ SW.careerUi = (() => {
       beaten();
       say(tally());
       $('btnHowRes').hidden = true;
-      if (inComp()) compDay();
+      if (flight) compDay(flight);
     };
   }
   const say = words =>
@@ -140,13 +141,27 @@ SW.careerUi = (() => {
     if (won.length) say(C.beat(won));
   }
   const paid = () => `${money(C.dayPay())} for the day.`;
+  // What a competition day's recognition goes by, of the flight that just ended
+  function compFlight() {
+    const { air, over, goal } = SW.careerTasks.sum(state, S.landKind);
+    return { air, over, goal, dist: SW.xc.distance(S.pos) };
+  }
+  // Your place on the day you just flew (1 = first), or 0 with no points for it (hurt)
+  function dayPlace() {
+    // (the days you must miss are already written down after it)
+    const day = [...SW.comp.days].reverse().find(d => d.rows.some(r => r.name === 'YOU' && !r.sat)),
+      me = day && day.rows.find(r => r.name === 'YOU');
+    return me && me.pts > 0 ? 1 + day.rows.filter(r => r.pts > me.pts).length : 0;
+  }
   // A day of a competition is written down
-  function compDay() {
+  function compDay(flight) {
+    const place = flight.air > 0 ? dayPlace() : 0;
+    if (place) say(C.compDayRec(flight, place));
     C.dayOver();
     say(paid());
     if (!SW.comp.over()) return;
-    const { place, pts } = SW.comp.info();
-    say(C.eventOver(place, pts > 0));
+    const { place: at, pts } = SW.comp.info();
+    say(C.eventOver(at, pts > 0));
     $('btnAgain').textContent = 'BACK TO LOOKOUT';
   }
   // The results of a whole day: the button flies on instead of starting a new day of your own

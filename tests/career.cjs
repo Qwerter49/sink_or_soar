@@ -854,7 +854,12 @@ const PARTS = {
     ]);
     check('...with a save of its own', P.run(`!!localStorage.getItem('career.comp.sport.v1') && !localStorage.getItem('comp.sport.v1')`));
     const day = A.save().day;
+    const rec = A.save().xc;
+    P.run('FF.air = 1800');
     await A.end('firm');
+    const said = P.text('#resSub'),
+      got = /\+(\d+) XC recognition for the day: (\d+) for your flying, (\d+) for your place/.exec(said);
+    check('a comp day earns recognition for the flying and the place', !!got && +got[2] >= 3 && +got[3] >= 7 && A.save().xc - rec === +got[1], [said, rec, A.save().xc]); // prettier-ignore
     check('a comp day is a career day', A.save().day === day + 1 && P.run('SW.comp.day') === 1, [A.save().day, P.run('SW.comp.day')]);
     words = P.run('SW.career.eventOver(2, true)');
     check('second place wins $500', A.save().money === 1020 && /500/.test(words), words);

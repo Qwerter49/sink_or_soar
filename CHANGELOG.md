@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 588: recognition for every competition day (SOS-217).
+  - In career mode, each day of a sport or open class competition that you fly now earns XC recognition, shown on the day's results.
+  - For your flying: 1 for each km of the course you made, 1 for each 10 minutes in the air, 2 for each 1,000 ft your highest point was above launch, and 15 for making goal.
+  - For your place that day, 1st to 11th: 40, 32, 26, 21, 17, 14, 12, 10, 9, 8 and 7.
+  - The open class gives half as much again.
+  - A day you never left the ground, were hurt or sat out gives none. What you get at the end of the competition is unchanged.
 - DEV Build 587: Wingman Weekends come back, and count for more (SOS-217).
   - In career mode the Wingman Weekend now comes round again 4 days after the last one ended, as long as the competitions don't take you yet (180 XC recognition). After that it is 10 days. It used to take another 30 flights.
   - Every pilot who was in it gets XC recognition, also last place without a point. By place, 1st to 11th: 180, 140, 115, 95, 80, 70, 60, 50, 45, 40 and 35. Before: 150, 100, 75, 40, 40, 40, then 20, and nothing without points.

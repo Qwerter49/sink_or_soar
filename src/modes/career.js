@@ -10,7 +10,8 @@
                             all three cost recognition (LOSS)
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith)
      Senior                 after SENIOR's flights and hours in the air you are a hill instructor, with better pay, and may buy more than a Falcon
-     Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE
+     Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE;
+                            each competition day you fly earns recognition (DAY_REC) on top of what the place at the end does (COMP_REC)
    A flight counts once it has left the ramp at Lookout. The training hills count for none.
 
    Efficiency: how well your glider flies, 0 (the school's) to EFF_MOST (better than the same glider elsewhere in the game). Up to SAIL_PTS for the sail, which loses one
@@ -187,7 +188,10 @@
   const SPORT_AT = 180, // XC recognition that opens the sport class comps; winning a weekend does too
     WEEKEND_REC = [180, 140, 115, 95, 80, 70, 60, 50, 45, 40, 35], // by place, all eleven, with or without points
     LOSS = { out: 5, tree: [0, 10, 20, 40], total: 40 }, // XC recognition you lose: landing out, hitting a tree (by crash tier), any other crash that destroys the glider
-    COMP_REC = { sport: [200, 120, 80], open: [300, 180, 120] }; // the rest: 25
+    COMP_REC = { sport: [200, 120, 80], open: [300, 180, 120] }; // at the end of a competition; the rest: 25
+  /* Each day of a competition you fly. For the flying: km of the course made, each 10 minutes in the air, each 1,000 ft of your highest point over launch,
+     and making goal. For the standing: by your place on the day, all eleven. The open class gives OPEN times as much for both. */
+  const DAY_REC = { km: 1, tenMin: 1, kft: 2, goal: 15, place: [40, 32, 26, 21, 17, 14, 12, 10, 9, 8, 7], OPEN: 1.5 };
 
   const fresh = () => ({
     rules: RULES,
@@ -932,6 +936,23 @@
     });
   }
 
+  /* A day of a sport or open competition is flown. flight: { dist (m along the course), air (s), over (m above launch, the highest), goal };
+     place: yours on the day, 1 = first. Returns it in words */
+  function compDayRec(flight, place) {
+    return change(s => {
+      const kind = s.event && s.event.kind;
+      if (!COMP_REC[kind]) return '';
+      const times = kind === 'open' ? DAY_REC.OPEN : 1,
+        { dist, air, over, goal } = flight,
+        stats =
+          (DAY_REC.km * dist) / 1000 + (DAY_REC.tenMin * air) / 600 + (DAY_REC.kft * Math.max(0, over)) / 304.8 + (goal ? DAY_REC.goal : 0),
+        flying = Math.round(times * stats),
+        standing = Math.round(times * (DAY_REC.place[place - 1] || DAY_REC.place[DAY_REC.place.length - 1]));
+      s.xc += flying + standing;
+      return `+${flying + standing} XC recognition for the day: ${flying} for your flying, ${standing} for your place.`;
+    });
+  }
+
   /* ---------- The other pilots of a day ---------- */
   // Who flies on a day of daily flying (src/modes/day-rivals.js): midday, once you may fly at midday yourself; aero, once their crew came over. null: nobody
   function company() {
@@ -1182,6 +1203,7 @@
     work,
     events,
     enter,
+    compDayRec,
     eventOver,
     // True once for an event that was just entered
     freshEvent: () =>

@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 588, waiting on the owner's flight and word:
+
+- Each competition day in career mode earns XC recognition for the flight and the day's place (CHANGELOG.md; `DAY_REC` in `src/modes/career.js`).
+
+To try before it ships: DEV > Competitions, enter the sport class, fly a day and read the results. Are the amounts right next to the award at the end (200, 120, 80, then 25)?
+
 Build 587, waiting on the owner's flight and word:
 
 - Wingman Weekends come back in career mode every 4 days (10 once the competitions are open), with more XC recognition for every place (CHANGELOG.md; `WEEKEND_EVERY` and `WEEKEND_REC` in `src/modes/career.js`).

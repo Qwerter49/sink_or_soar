@@ -136,6 +136,7 @@ SW.careerCards = (() => {
       title: 'Competitions',
       html: p(
         `The sport class competitions take you now. Entry is $100. First place wins $${SW.career.PRIZE[0]}, second $${SW.career.PRIZE[1]} and third $${SW.career.PRIZE[2]}, and a lot of recognition.`,
+        'Every day you fly also earns recognition: for the distance, airtime, height and goal of your flight, and for your place that day.',
         'With a Litespeed you can fly the open class too. Enter under EVENTS.'
       ),
       button: 'BRING IT ON'
