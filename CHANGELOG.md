@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 551: it is morning at the training hills. On DEV only.
+  - Every flight there is at an hour of its own between 8 and 10 AM: a low sun in the east, long shadows, warmer light the earlier it is. At 8 the mountain still shades part of the field.
+  - Only the light changes. The wind, the clock and the fog stay as they were.
+  - The plan for the hills' lessons is in docs/TUTORIAL-PLAN.md.
 - DEV Build 550: mistakes at the training hills cost nothing (SOS-205).
   - A wingtip that catches the grass turns the glider round, a ground loop. Then you try again. The Alpha hardly banks far enough for it, the Falcon does.
   - Trees and a steep dive into the ground bend one downtube. Nobody gets hurt, and the glider never breaks more than that.

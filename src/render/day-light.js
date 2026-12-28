@@ -1,7 +1,10 @@
 /* The light of a Full day (docs/FULL-DAY.md): where the sun stands at the hour that the day's clock shows, and the colour of everything it lights.
    The sun rises behind launch, crosses the valley and sets over Sand Mountain; the sky, the haze, the ground, the trees and the clouds follow it.
 
-   Midday, every flight but the Full day, has nothing to do with this file: the light is the world's own (setAtmosphere in world/engine-world.js).
+   A world with a `morning` (the training hills) has this light too, with no Full day: each flight there stands at one hour of its own, between the
+   world's two (newMorning). Only the light: the clock does not run, and wind, lift and fog stay what they are without a Full day.
+
+   Midday, every other flight, has nothing to do with this file: the light is the world's own (setAtmosphere in world/engine-world.js).
    When a Full day ends, or another flight starts, restore() puts exactly that back.
 
    How it works. Every colour below is a share of the world's own midday light, so 1, 1, 1 is today's look, and a world whose colours are changed
@@ -17,7 +20,7 @@
    To change the colours: the curves in BY_HOUR. To see them: tests/playtest/day-light.cjs draws a flight's view at every hour you give it.
    Uses: util/util.js, sim/day.js, world/engine-world.js, render/hill-shade.js, render/valley-fog.js, render/day-sky.js, render/cloud-puffs.js (it reads E.air),
      THREE (three.js r128, loaded from index.html).
-   Used by: app/main-loop.js (frame), ui/hud.js, render/ultra/core.js, sunlight.js, farshade.js. */
+   Used by: app/main-loop.js (frame), app/run-state.js (newMorning), ui/hud.js, render/ultra/core.js, country.js, sunlight.js, farshade.js. */
 (function () {
   'use strict';
   const E = SW.engine,
@@ -70,7 +73,7 @@
     };
   const paint = (out, [r, g, b], hour) => out.setRGB(r(hour), g(hour), b(hour));
 
-  /* The light now, for whoever colours something with it (all shares of midday's; `now` below is this while a Full day is on):
+  /* The light now, for whoever colours something with it (all shares of midday's; `now` below is this while it is in use):
        sun, sky, warm, rose, ice: THREE.Color; band, blush, haze, eye
        fill    THREE.Color: what the sky lights the land with: its own light, and the rose of twilight (ROSE_FILL)
        flat    sunlight on level ground: less, the lower the sun
@@ -96,12 +99,13 @@
   };
 
   /* ---------- The sun ---------- */
-  /* Toward the sun at an hour, in the game's own axes: -z is straight out from launch (the world's compass bearing there), x to the right of it.
+  /* Toward the sun at an hour, in the game's own axes: -z is straight out from launch (the world's compass bearing there), x to the right of it. A
+     world that lies otherwise says the compass bearing of -z itself (bearing).
      lowest: how low it may stand (rad). */
   function sunDirection(hour, out, lowest = LOWEST) {
     const { az, el } = SW.day.sunAt(hour),
       up = Math.max(lowest, el * RAD),
-      turned = (az - E.world.wind.compass) * RAD; // clockwise from straight out
+      turned = (az - (E.world.bearing ?? E.world.wind.compass)) * RAD; // clockwise from straight out
     return out.set(Math.cos(up) * Math.sin(turned), Math.sin(up), -Math.cos(up) * Math.cos(turned));
   }
   const rosy = new THREE.Color();
@@ -168,19 +172,25 @@
     hue = new THREE.Color(); // of the light round the sun: white at midday, deep orange when it sets
 
   /* ---------- Each frame, and back to midday ---------- */
+  // The hour that the light is at: a Full day's clock, or a morning world's own hour. null: midday's light, nothing for this file to do
+  const hourNow = () => (!E.world || !E.world.skyGrad ? null : SW.day.on ? SW.day.hour : E.world.morning ? X.morning : null);
+  let litFor = ''; // the world and graphics level that the lamps were last set for: with the hour standing still, a change of these must set them again
   function frame() {
-    if (!SW.day.on || !E.world || !E.world.skyGrad) return restore();
+    const hour = hourNow();
+    if (hour === null) return restore();
     const ultra = !!(SW.ultra && SW.ultra.on),
-      moved = X.now === null || SW.day.hour !== light.hour;
+      lit = `${E.world.key} ${SW.gfx.quality}`,
+      moved = X.now === null || hour !== light.hour || lit !== litFor;
     X.now = light;
+    litFor = lit;
     if (moved) {
-      const S = sunDirection(SW.day.hour, E.SUN_DIR);
+      const S = sunDirection(hour, E.SUN_DIR);
       E.sun.shadow.bias = E.SHADOW_BIAS * clamp((BIAS.lean * Math.hypot(S.x, S.z)) / S.y, 1, BIAS.most);
-      sunDirection(SW.day.hour, discAt, -Math.PI / 2);
-      workOut(SW.day.hour);
+      sunDirection(hour, discAt, -Math.PI / 2);
+      workOut(hour);
       if (!ultra) lamps();
       // the hue of the light round the sun: its brightest colour full on, and some way to white. Under the horizon it keeps the last one it had
-      paint(hue, curve.sun, clamp(SW.day.hour, SW.day.SUNRISE, SW.day.SUNSET));
+      paint(hue, curve.sun, clamp(hour, SW.day.SUNRISE, SW.day.SUNSET));
       hue.multiplyScalar(1 / Math.max(hue.r, hue.g, hue.b));
       hue.lerp(WHITE, 0.25 + 0.5 * light.flat);
     }
@@ -218,7 +228,12 @@
     if (SW.ultra) SW.ultra.light();
   }
   const X = (SW.dayLight = {
-    now: null, // `light` while a Full day is on, else null
+    now: null, // `light` while a Full day is on or in a morning world, else null
+    morning: 9, // the hour of this flight in a morning world
+    // A new flight in a world with a morning: any hour between its two
+    newMorning() {
+      if (E.world.morning) X.morning = lerp(...E.world.morning, Math.random());
+    },
     frame,
     sunDirection,
     disc: discAt, // toward the sun's disc now: unlike E.SUN_DIR it can be below the horizon (render/ultra/core.js draws its own there)

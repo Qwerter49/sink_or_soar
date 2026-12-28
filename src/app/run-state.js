@@ -1,6 +1,6 @@
 /* Game state machine variable, race/free mode, run bookkeeping, score object, resetRun().
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: modes/comp.js, sim/day.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
+   Uses: modes/comp.js, sim/day.js, render/day-light.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
      render/gfx.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
    Used by: 29 other files (most of the game).
 */
@@ -144,6 +144,7 @@ function resetRun() {
   if (!E.world) return; // before the first launch there is no world to stand in yet; ensureWorld (menus.js) calls this again
   E.treeFar = SW.FEAT.nearTreesOnly ? 4000 : 0; // m: phones draw trees within 4 km only (0 = all of them)
   if (E.world.newFlight) E.world.newFlight(); // a new thermal layout every flight (Lookout: docs/PHYSICS.md)
+  SW.dayLight.newMorning(); // (the training hills: the hour of this flight)
   resetPilot();
   launchTries = 0;
   elapsed = penalty = nextGate = hits = 0;

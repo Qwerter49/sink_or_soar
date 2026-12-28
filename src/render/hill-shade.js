@@ -1,4 +1,5 @@
-/* The hills' shadows in the picture, for a Full day (docs/FULL-DAY.md, step 4). world/hill-shadows.js works out, once a day, what stands between
+/* The hills' shadows in the picture, for a Full day (docs/FULL-DAY.md, step 4) and the training hills' morning (render/day-light.js).
+   world/hill-shadows.js works out, once for a site, what stands between
    each spot of the land and the sun; here the graphics chip reads that for every corner of everything it draws, and takes the sun's light away
    where a hill is in the way. The light of the sky stays, so a shaded valley is dim and blue, not black.
 
@@ -11,7 +12,7 @@
      in the vertex shader     vHill = how much of the sun this corner gets, 0..1 (swHillSun, and swUnderFog from render/valley-fog.js)
      in the fragment shader   swHill() = the same for this dot; the sun's lamp x that, the sky's light x swHillSky(that)
    A shader that reads directionalLights[0] or hemisphereLights[0] itself (some of render/ultra/) has to do the same.
-   Any flight but a Full day has uHillK.y = 0, and then swHill() is exactly 1: nothing changes.
+   Any other flight has uHillK.y = 0, and then swHill() is exactly 1: nothing changes.
 
    What it costs: one look into a small picture for each corner; about 5 MB on the graphics chip, and half a second of work (a few ms a frame) when
    the first Full day of a visit begins.
@@ -136,7 +137,7 @@ float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out
     map = parts = null;
     ready = 0;
     work = SW.hillShadows.walk(
-      [far, mid, near],
+      [far, mid, near].filter(grid => grid.h), // (not every site has the middle grid: the training hills have two)
       hour => SW.dayLight.sunDirection(hour, new THREE.Vector3()),
       { sunrise: SW.day.SUNRISE, noon: NOON, sunset: SW.day.SUNSET },
       keep
@@ -169,6 +170,7 @@ float swHill() { return vHill > 0.999 ? 1.0 : vHill; } // (the chip works it out
   function lay(layers) {
     size = { w: Math.max(...layers.map(L => L.w)), h: layers.reduce((n, L) => n + L.h, 0) };
     let y = 0;
+    U.uHillBox.value.fill(0); // (a site with fewer grids than the one before: a box of nothing is asked for no place)
     parts = layers.map(({ x0, z0, sx, sz, w, h }, k) => {
       const part = { x0, z0, x1: x0 + (w - 1) * sx, z1: z0 + (h - 1) * sz, sx, sz, w, h, y };
       U.uHillBox.value.set([x0, z0, part.x1, part.z1], 4 * k);

@@ -167,13 +167,14 @@
       { timeout: 60 }
     );
   }
-  /* The painted sun. n: its number, so that each block knows which one it was painted with; day: it is a Full day's; late: some blocks still have
+  /* The painted sun. n: its number, so that each block knows which one it was painted with; day: it is that of an hour (a Full day, or the training
+     hills' morning; render/day-light.js); late: some blocks still have
      the one before. */
   const sun = { n: 0, day: false, late: false },
     next = new THREE.Vector3();
-  // Moves it on when it is time. Returns true when a Full day has begun or ended.
+  // Moves it on when it is time. Returns true when the light of an hour has come or gone.
   function moveSun() {
-    const day = SW.day.on,
+    const day = !!SW.dayLight.now,
       now = U.uSun.value,
       other = !sun.n || day !== sun.day;
     if (!other && (!day || sun.late)) return false;

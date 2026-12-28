@@ -3,7 +3,8 @@
    It is on DEV only (SW.FEAT.trainingHills, index.html), and it loads without Lookout's and Henson's files (src/world/world-files.js).
 
    Two launches: SW.hill() (src/ui/menus.js) says which hill is picked, 'small' or 'big'; start and lz follow it. The wind comes at the launch, as
-   at the other sites. There is no lift: lessons are flown in quiet morning air.
+   at the other sites. There is no lift: lessons are flown in quiet morning air, and
+   every flight is between 8 and 10 AM (morning: the light only, not the clock, wind or fog of a Full day).
    Mown: the launches, the landing areas and the set-up area. The rest of the field is tall grass.
    Off the big hill five barrels stand in the field, for turns, with a windsock behind the middle one. Every glider has its own set of places, just
    past its longest glide (barrels in hills-ground.js), so they move when you change the glider.
@@ -135,7 +136,7 @@
     SW.worlds.hills.newFlight = drums(api, mat); // (made anew at every build, because cloud-detail.js wraps it)
   }
 
-  // The morning sun over Lookout Mountain, in the east
+  // The sun that light and shade are painted for: in the east, as high as at about 10 AM. A flight's own stands where its hour has it
   const SUN_AZ = (108 * Math.PI) / 180,
     SUN_UP = (34 * Math.PI) / 180;
   SW.worlds.hills = {
@@ -146,6 +147,8 @@
     blurb:
       'The training hills of Lookout Mountain Flight Park, down in the valley by the creek: a small round hill and a bigger one that face each other across a wide field.',
     uprightOnly: true, // nobody goes prone here, and the pilot wears an apron harness (src/sim/launch.js staysUpright, src/render/lesson-gear.js)
+    morning: [8, 10], // the hours that a flight here can be at, 9.5 = 9:30 AM: each one picks its own (src/render/day-light.js)
+    bearing: 0, // the compass bearing of -z: this map lies north up, whichever hill you launch from
     gliders: ['alpha', 'falcon'], // what you can fly here; the first is the one you begin with (src/ui/menus.js)
     only: ['free'], // the flight types it has (src/app/run-state.js modeOK)
     seed: 61,

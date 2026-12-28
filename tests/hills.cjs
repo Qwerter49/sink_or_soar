@@ -1,5 +1,5 @@
 /* The training hills (docs/TRAINING-HILLS.md, src/world/worlds/hills.js): the ground is that of the real hills, both launches stand and fly, the
-   site loads without the maps of Lookout and Henson's Gap, and changing between the sites works in both orders.
+   site loads without the maps of Lookout and Henson's Gap, changing between the sites works in both orders, and the light is that of 8 to 10 AM.
    Run: npm run hills. Each part opens its own page in its own process. Needs three (npm install).
    What it can't show: how it looks, and loading times on a real phone. */
 'use strict';
@@ -140,6 +140,50 @@ const PARTS = {
     P.net.mode = 'ok';
     await P.click('#btnFlyLast');
     check('and the day at Lookout can still be flown', await P.wait(30, "state === 'setup'"), P.run('state'));
+    check('no errors', !P.errors.length, P.errors);
+  },
+
+  // Every flight at the hills is between 8 and 10 in the morning, by its light; the Full day's clock stays still, and other sites keep midday
+  async morning() {
+    const P = open({ saved: { world: 'hills', mode: 'free', flights: 1, windLevel: 0 } });
+    await P.click('#btnFlyLast');
+    await P.wait(20, LOADED);
+    const hours = P.run(`Array.from({ length: 200 }, () => (resetRun(), SW.dayLight.morning))`);
+    check(
+      'each flight has its own hour from 8 to 10',
+      hours.every(h => h >= 8 && h <= 10) && Math.max(...hours) - Math.min(...hours) > 1.8
+    );
+    // [degrees up, compass bearing] of the sun that lights the picture, on this map that lies north up
+    const sun = async hour => {
+      P.run(`SW.dayLight.morning = ${hour}`);
+      await P.wait(0.2);
+      return P.run(`[Math.asin(E.SUN_DIR.y) / DEG, (Math.atan2(E.SUN_DIR.x, -E.SUN_DIR.z) / DEG + 360) % 360]`);
+    };
+    const early = await sun(8),
+      late = await sun(10);
+    check('at 8 the sun is low in the east', Math.abs(early[0] - 11.4) < 0.5 && Math.abs(early[1] - 86) < 4, early);
+    check('at 10 it is higher, in the southeast', Math.abs(late[0] - 35.7) < 0.5 && Math.abs(late[1] - 104) < 6, late);
+    // The hills have two height grids, not Lookout's three: every number that the shadows' shader reads has to be a number
+    P.run('E.renderer.capabilities = { maxVertexTextures: 16, isWebGL2: true }'); // (this page has no graphics chip to ask)
+    P.run('SW.hillShade.settle(9, E.SUN_DIR)');
+    P.run('delete E.renderer.capabilities'); // (the next site asks it other things)
+    check('the hills cast shadows', P.run('SW.hillShade.firstSun(0, 230, 47) !== null'));
+    check(
+      'and the shader gets numbers it can draw with',
+      P.run('[...SW.hillShade.uniforms.uHillBox.value, ...SW.hillShade.uniforms.uHillUV.value].every(Number.isFinite)')
+    );
+    check('the clock of a Full day does not run', !P.run('SW.day.on') && P.run('SW.day.now === SW.day.MIDDAY'));
+    await quitToMenu(P);
+    await P.click('CUSTOM FLIGHT');
+    await P.click('Lookout');
+    await P.click('Free flight');
+    await P.click('#btnFly');
+    await P.wait(20, LOADED);
+    await P.wait(0.5);
+    check(
+      'Lookout afterwards has its midday light',
+      P.run('SW.dayLight.now === null && E.SUN_DIR.distanceTo(E.PAINT_SUN) < 1e-6 && E.sun.intensity === E.world.sunInt')
+    );
     check('no errors', !P.errors.length, P.errors);
   },
 
