@@ -663,7 +663,9 @@ function launchPitch(dt, pr, p, gam) {
       // The nose eases into the dive over 0.7 s in calm air, 1.1 s in a strong wind; how deep it goes is launchDiveDeg (shallow in calm air).
       const el = S.ldT0 - S.ldT,
         out = U.smooth(0, 1.4, S.ldT) + (held > 0.2 ? 0.6 * (1 - U.smooth(0, 1.4, S.ldT)) : 0),
-        dg = lerp(S.ldG0 || 0, S.ldG, U.smooth(0, lerp(0.7, 1.1, Math.min(1, S.lwK || 0)), el)) * Math.min(1, out) * (D ? D.share : 1);
+        dive = lerp(S.ldG0 || 0, S.ldG, U.smooth(0, lerp(0.7, 1.1, Math.min(1, S.lwK || 0)), el)) * Math.min(1, out) * (D ? D.share : 1),
+        // (a tame glider leaves the ramp with little speed to spare: held flatter than its own glide it would slow down to the stall)
+        dg = GL.tame ? Math.max(dive, Math.asin(Math.min(1, polarSink(GL.vTrim) / GL.vTrim))) : dive;
       pr = clamp((-(dg + LD_P * DEG * (S.ldK || 0.5) * Math.max(0, held)) - gam) * 1.4, -0.35, 0.35) * Math.max(_u.y, 0);
     }
   }

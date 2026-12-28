@@ -435,7 +435,8 @@
         close(f.tree ? 'tree' : f.hurt ? 'hurt' : f.tier >= 3 ? 'totaled' : 'frame');
       } else {
         r.hour = Math.min(day.DUSK, day.hour + (tube ? REPAIR_H : BACK_UP_H));
-        if (r.hour >= lastLaunch()) close(tube ? 'repair' : morning() ? 'school' : 'sunset');
+        if (morning() && SW.career.moveOn()) close('bullseye');
+        else if (r.hour >= lastLaunch()) close(tube ? 'repair' : morning() ? 'school' : 'sunset');
       }
       save();
     },

@@ -55,17 +55,17 @@ Field edges and roads are traced from the satellite picture and lined up with th
 
 The angles are counted from one turn point, over the foot of the hill about 260 ft from launch (the dark dot on the map).
 
-**As built (step 5),** measured with the glides of the game, feet. Each glider has its own five places, because the Falcon flies 70 ft farther than the Alpha at its best: change the glider and the barrels stand in the places for that one.
+**As built (step 5),** measured with the glides of the game, feet. Each glider has its own five places, because the Falcon flies about 20 ft farther than the Alpha at its best (70 ft before DEV Build 558): change the glider and the barrels stand in the places for that one.
 
 | Barrel | Alpha: from the turn point | from launch | Falcon: from the turn point | from launch |
 | --- | --- | --- | --- | --- |
-| Middle, windsock behind | 102 | 362 | 173 | 433 |
-| 45 degrees left | 136 | 369 | 208 | 433 |
-| 45 degrees right | 114 | 350 | 186 | 413 |
-| 90 degrees left | 230 | 347 | 344 | 431 |
-| 90 degrees right | 174 | 313 | 301 | 398 |
+| Middle, windsock behind | 152 | 412 | 173 | 433 |
+| 45 degrees left | 193 | 419 | 208 | 433 |
+| 45 degrees right | 165 | 394 | 186 | 413 |
+| 90 degrees left | 282 | 384 | 344 | 431 |
+| 90 degrees right | 225 | 344 | 301 | 398 |
 
-- The longest glides turn early, on the slope. A pilot who flies straight to the turn point and then makes the full 90 degrees lands well short of the barrel, but facing it, which is what the lesson asks for.
+- The longest glides turn early, on the slope. A pilot who flies straight to the turn point and then makes the full 90 degrees lands well short of the barrel, but facing it. The lessons judge by the barrel itself: whether you fly at it at the end (docs/TUTORIAL-PLAN.md).
 - All stand on mown grass. The Falcon's at 90 degrees right is at the edge of the trees. Its glide to the 90 degrees left is cut short by the woods at the corner of the field, so that barrel stands 10 ft past the longest one that clears them.
 - Orange drums with a white band, a quarter bigger than real ones so that they show from the hilltop. One that is run into falls over, nothing else.
 - Places: `BARRELS` in `src/world/worlds/hills-ground.js`. Test: `npm run barrels`; it flies the longest glides to every barrel and says by how much one is off.
@@ -212,7 +212,7 @@ At Lookout and Henson's Gap the extra drag shows in two places: just off the ram
 | Falcon, small hill | 28 ft | 9.7 s | 307 ft | 311 ft |
 | Falcon, big hill | 23 ft | 12.8 s | 394 ft | 398 ft |
 
-These are the numbers of DEV Build 546, after the owner flew Build 545: a roll of 3 to 5 ft that ends quickly, the Alpha a little higher off the slopes and farther (345 ft/min at trim, 4.7 to 1 at best), more turn (`turn` 2.3), and a flare that takes a full push between 2 and 6 ft over flat ground. The barrels of step 5 go by these.
+These are the numbers of DEV Build 546, after the owner flew Build 545: a roll of 3 to 5 ft that ends quickly, the Alpha a little higher off the slopes and farther (345 ft/min at trim, 4.7 to 1 at best), more turn (`turn` 2.3), and a flare that takes a full push between 2 and 6 ft over flat ground. The barrels of step 5 go by these. DEV Build 558 let the Alpha glide better (300 ft/min at trim, 5.4 to 1 at best), so that at Lookout it gets to the landing field about 430 ft up, and moved its barrels.
 
 - The owner's word on the sink rates (2026-12-27): the Alpha clearly worse than the Falcon; the Falcon may be worse at every site; no hard numbers. `uprightSink` of a glider is its extra sink at trim and grows with the square of the speed.
 - Another session reworks the launch (docs/LAUNCH-PLAN.md): balance and bar pressure before and during the run. The hills' run hands both to `launchControl` and `standAtt`.

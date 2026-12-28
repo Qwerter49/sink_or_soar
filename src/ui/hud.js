@@ -164,7 +164,7 @@ function updateHUD(dt) {
       ? SW.day.on
         ? `${SW.fullDay.comp() ? `DAY ${SW.fullDay.info().no} OF ${SW.fullDay.days()}` : 'DAILY'} \u00b7 ${SW.day.text(SW.day.hour)}`
         : SW.lessons.on()
-          ? `LESSON ${SW.lessons.current() + 1}`
+          ? `LESSON ${SW.lessons.number()}`
           : 'FREE FLIGHT'
       : nextGate >= list.length
         ? 'FINISH'

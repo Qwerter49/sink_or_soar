@@ -237,7 +237,7 @@ function showArms(v) {
   glider.add(body);
   const suit = new THREE.MeshLambertMaterial({ color: lin(0x23272e) });
   {
-    // legs: thigh, shin and shoe each side, posed every frame by placeFigure (hidden when prone, so they cost nothing in flight)
+    // legs: thigh, shin and shoe each side, posed every frame by placeFigure (hidden inside a pod, so they cost nothing in flight)
     const g = new THREE.Group();
     g.name = 'legs';
     FIGURE.add(g);
@@ -683,6 +683,7 @@ function poseOwnPilot(dt, thrown, replay) {
     },
     dt
   );
+  if (SW.apron.on) PILOT.legsOut = 1; // (no pod to hide them in: prone they lie straight out behind)
   if (replay) return;
   p.y -= PILOT.lower;
   placeBody(PILOT, body, pitch, PILOT.lower, prone);

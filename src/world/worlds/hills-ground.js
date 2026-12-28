@@ -66,7 +66,7 @@
      less far than before, tests/barrels.cjs fails and says by how much to move them. */
   const TURN = 79.2,
     BARRELS = {
-      alpha: { '-90': 70.2, '-45': 41.5, 0: 31.2, 45: 34.7, 90: 53 },
+      alpha: { '-90': 86.1, '-45': 58.7, 0: 46.4, 45: 50.3, 90: 68.5 },
       falcon: { '-90': 105, '-45': 63.4, 0: 52.6, 45: 56.6, 90: 91.7 }
     };
   // Where glider `key` has its barrels: [{ angle, x, z }]

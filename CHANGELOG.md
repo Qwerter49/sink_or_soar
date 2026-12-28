@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 558: career mode after the first flights in it (SOS-217). On DEV only.
+  - Prone in the apron the pilot has legs, on every graphics level.
+  - The Alpha glides better: from the Lookout ramp at trim it reaches the landing field about 430 ft up, not 280. It no longer slows to a stall and drops its nose after the launch. Its barrels at the training hills stand farther out.
+  - Everything above the Alpha in career mode moves up as well: the school's Falcon arrives about 570 ft up (was 420), which is enough for the whole box pattern, and a new Falcon with everything about 710. In events nobody has better than the game's own numbers.
+  - Turn lessons are judged by the barrel you were asked for, from wherever you are, and less strictly. The Falcon's lessons at the hills are judged too: before, any safe landing passed.
+  - On your feet on the rings of the target does the task of any of your first five flights and of the school mornings, and moves you on at once.
+  - From flight 6 you can also launch from 5 PM on, within your wind limit.
+  - Your number of mountain flights and your next goal are on the set-up area, every career page and the results.
 - DEV Build 557: career mode from the welcome card to competitions (SOS-217). On DEV only.
   - Cards: a welcome to WatchOut Flight Park, H1 after the small hill, H2 after the big one, how to fly the mountain (launch, flying, the box pattern on a map, landing), and one for each new part of the career. Career lessons begin at 7 AM.
   - After the first prone Falcon flight come whole days at Lookout. Flights 1 to 5: up to 4 mph, before 10. 6 to 10: up to 6 mph, before 11. 11 to 20: up to 8 mph, before noon. After that any time, but noon to 5 PM takes your own glider, a pod, a full face helmet and a parachute.

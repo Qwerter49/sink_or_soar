@@ -5,6 +5,8 @@
    In the air one short cue at a time says what to do (cue()). The help fades: all of it in lessons 1 and 2, the turns only in 3 to 7, none in 8 and
    9. After FAILS failed tries of a lesson all of it comes back (until the page is closed).
    The direction of a flight is that of its path over the ground, against the way the launch faces: degrees, minus to the left.
+   A turn is judged by its barrel, from wherever you are: are you flying at it? (Its 45 or 90 degrees hold only from the turn point over the foot of the
+   hill, and hardly anybody turns just there.)
    This file is the rules and the save. src/ui/menus.js starts a lesson (SW.lessons.start), lists them on the hills' page and shows the result.
 
    For whoever sends a pilot here (a career, say):
@@ -20,8 +22,9 @@
 (function () {
   'use strict';
   /* wind: the wind level (0 calm, 1 weak), straight up the slope. hour: on the clock, 8.25 = 8:15. task: what you read before the run.
-     feet: only a landing on your feet passes. turn: the direction to land in, degrees, minus to the left; 0: straight the whole way; null: any way.
-     via: a direction to fly first. speed: the bar pulled in for most of the flight */
+     feet: only a landing on your feet passes. turn: the barrel to land facing (its angle in world/worlds/hills-ground.js), minus to the left; 0: straight the whole
+     way; null: any way. via: the barrel to fly at first. wait: s after take-off before the cue says to turn (the Falcon would cut the
+     corner of the woods). speed: the bar pulled in for most of the flight */
   const big = (name, hour, turn, task, more) => ({ name, hill: 'big', wind: 0, hour, turn, task, ...more });
   const LESSONS = [
     {
@@ -43,7 +46,13 @@
     big('From the big hill', 8.5, 0, 'Fly straight at the middle barrel, the one with the windsock behind it, and land before it.'),
     big('45 left', 8.75, -45, 'Turn to the barrel 45 degrees left, level your wings, and land facing it.'),
     big('45 right', 9, 45, 'Turn to the barrel 45 degrees right, level your wings, and land facing it.'),
-    big('90 left', 9 + 10 / 60, -90, 'Turn early to the far left barrel, 90 degrees. Level your wings and land facing it.'),
+    big(
+      '90 left',
+      9 + 10 / 60,
+      -90,
+      'Fly out for two seconds, past the trees on your left. Then turn to the far left barrel, level your wings and land facing it.',
+      { wait: 2 }
+    ),
     big('90 right', 9 + 20 / 60, 90, 'Turn early to the far right barrel, 90 degrees. Level your wings and land facing it.'),
     big('S turn', 9 + 35 / 60, 45, '45 left, hold it a moment, then 45 right. Land facing that barrel.', { via: -45 }),
     big('Speed run', 9 + 50 / 60, null, 'Ease the bar in a little for most of the flight, and let it out to land.', {
@@ -54,24 +63,27 @@
   const ON_FEET = ['perfect', 'firm', 'runout'],
     DOWN = [...ON_FEET, 'wheels', 'flop']; // on the big hill any of these will do
   /* straight: how far off the launch direction the whole flight may get, after the first `settle` s. end: the last s of the flight, over which a turn
-     is judged: off, how far off its direction; bank, how far from level the wings. All angles in degrees */
-  const HOLD = { straight: 10, settle: 0.5, end: 2, off: 12, bank: 10 };
-  /* the S turn's first leg: within `off` of it for `time` s. The speed run: the bar at least `bar` in for `share` of the air time, and less than
+     is judged: off, how far off its barrel (half way to the next one is about 22); bank, how far from level the wings. All angles in degrees.
+     by: m from the barrel; nearer than that the direction to it says nothing */
+  const HOLD = { straight: 15, settle: 0.5, end: 2, off: 22, bank: 20, by: 5 };
+  /* the S turn's first leg: at most `off` short of its barrel, and turned at least `least`, for `time` s. The speed run: the bar at least `bar` in for `share` of the air time, and less than
      `end` as you touch down. `bar` is a slight pull, on purpose: this low, more of it for long flies into the hill, and a tapped arrow key gives no
      more than a quarter. `much`: from here the cue says to ease out */
-  const VIA = { off: 12, time: 1 },
+  const VIA = { off: 12, least: 15, time: 1 },
     FAST = { bar: 0.1, share: 0.6, end: 0.3, much: 0.5 };
   /* The cues. low: m the wheels over the ground, from where it says push. slope: not over ground steeper than this, rad (a push only slows you there).
-     bank: degrees from level that are worth a word. steer: degrees off straight. near: this close to the turn's direction, level out */
-  const CUE = { low: 1.8, slope: 9 * DEG, bank: 8, steer: 6, near: 25 };
+     bank: degrees from level that are worth a word. steer: degrees off straight. turn: degrees off the barrel. near: this close to the turn's direction, level out */
+  const CUE = { low: 1.8, slope: 9 * DEG, bank: 8, steer: 6, turn: 10, near: 25 };
   const FAILS = 3;
 
   let flying = null, // the number of the lesson that is set up, null: a flight that is no lesson
+    first = 0, // the lesson that is called number 1 (the Falcon's course in career mode begins at the big hill)
     after = null, // the lesson that the next try flies, once this one is passed
-    path = []; // the flight under way, while it is in the air: [s after take-off, direction, bank, bar (more than 0: pulled in)]
+    path = []; // the flight under way, while it is in the air: [s after take-off, direction, bank, bar (more than 0: pulled in), x, z]
   const fails = {}; // failed tries, per lesson, since the page was opened
 
   const passedCount = () => Math.min(LESSONS.length, Math.max(0, parseInt(store.get('lessons') || '0', 10) || 0));
+  const number = () => flying + 1 - first; // as the pilot reads it
   const lesson = () => (flying === null ? null : LESSONS[flying]);
   const passes = kind => kind !== 'crash' && (state === 'landed' || landed) && (lesson().feet ? ON_FEET : DOWN).includes(S.landKind);
 
@@ -84,11 +96,21 @@
     axes();
     return [Math.atan2(st.dx * v.z - st.dz * v.x, st.dx * v.x + st.dz * v.z) / DEG, Math.atan2(-_r.y, _u.y) / DEG];
   }
-  // Has the first leg of an S turn been flown: far enough that way, for long enough in one piece?
+  const round = a => a - 360 * Math.round(a / 360); // -180 .. 180
+  // From (x, z) to the barrel of that angle: { way: the direction, far: m }
+  function toBarrel(angle, x = S.pos.x, z = S.pos.z) {
+    const st = E.world.start,
+      b = SW.hillsGround.barrels(GL.key).find(q => q.angle === angle),
+      dx = b.x - x,
+      dz = b.z - z;
+    return { way: Math.atan2(st.dx * dz - st.dz * dx, st.dx * dx + st.dz * dz) / DEG, far: Math.hypot(dx, dz) };
+  }
+  // Has the first leg of an S turn been flown: far enough toward its barrel, for long enough in one piece?
   function went(via) {
     let from = null;
-    for (const [t, way] of path) {
-      if (way * Math.sign(via) < Math.abs(via) - VIA.off) from = null;
+    for (const [t, way, , , x, z] of path) {
+      const to = toBarrel(via, x, z).way * Math.sign(via);
+      if (way * Math.sign(via) < Math.max(VIA.least, to - VIA.off)) from = null;
       else if (from === null) from = t;
       else if (t - from >= VIA.time) return true;
     }
@@ -106,7 +128,7 @@
         return `The bar was in for ${Math.round(inShare() * 100)}% of the flight. It needs ${FAST.share * 100}: ease it in soon after take-off.`;
       return path[path.length - 1][3] >= FAST.end ? 'Let the bar out before you touch down.' : '';
     }
-    if (via && !went(via)) return `Go ${side(via)} first: turn ${Math.abs(via)} degrees and hold it a second, then come back.`;
+    if (via && !went(via)) return `Go ${side(via)} first: point at the barrel there and hold it a second, then come back.`;
     if (!turn) {
       const most = path.filter(p => p[0] > HOLD.settle).reduce((m, p) => (Math.abs(p[1]) > Math.abs(m) ? p[1] : m), 0);
       return Math.abs(most) > HOLD.straight
@@ -115,26 +137,31 @@
     }
     const last = path.filter(p => p[0] >= path[path.length - 1][0] - HOLD.end),
       flew = mean(last.map(p => p[1])),
-      over = (flew - turn) * Math.sign(turn); // more than 0: too far round
+      misses = last
+        .map(([, way, , , x, z]) => ({ way, to: toBarrel(turn, x, z) }))
+        .filter(p => p.to.far > HOLD.by)
+        .map(p => round(p.way - p.to.way) * Math.sign(turn)),
+      over = misses.length ? mean(misses) : 0; // more than 0: too far round; right at the barrel: 0
     if (Math.abs(over) > HOLD.off) {
-      if (flew * turn < 0 && Math.abs(flew) > HOLD.off) return `That was a turn to the ${side(flew)}. This one goes ${side(turn)}.`;
+      if (flew * turn < 0 && Math.abs(flew) > HOLD.straight) return `That was a turn to the ${side(flew)}. This one goes ${side(turn)}.`;
       return over > 0
-        ? `You went ${Math.round(over)} degrees too far round. Level your wings sooner.`
-        : `You stopped ${Math.round(-over)} degrees short. Start the turn sooner.`;
+        ? `You went ${Math.round(over)} degrees past the barrel. Level your wings sooner.`
+        : `You stopped ${Math.round(-over)} degrees short of the barrel. Start the turn sooner.`;
     }
     return mean(last.map(p => Math.abs(p[2]))) > HOLD.bank ? 'You were still banked at the end. Level your wings before you are low.' : '';
   }
 
   // The cue for the turn under way; '' when the pilot is doing it
-  function steer({ turn, via }, way, bank) {
+  function steer({ turn, via, wait }, way, bank) {
+    if (S.airT < (wait || 0)) return '';
     const want = via && !went(via) ? via : turn;
     if (!want) {
       if (Math.abs(way) > CUE.steer) return way > 0 ? 'STEER LEFT' : 'STEER RIGHT';
       return Math.abs(bank) > CUE.bank ? 'LEVEL THE WINGS' : '';
     }
-    const left = want - way; // degrees still to turn, more than 0: to the right
+    const left = round(toBarrel(want).way - way); // degrees still to turn, more than 0: to the right
     if (Math.abs(left) <= CUE.near && Math.abs(bank) > CUE.bank) return 'LEVEL THE WINGS';
-    return Math.abs(left) > HOLD.off ? `TURN ${side(left).toUpperCase()}` : '';
+    return Math.abs(left) > CUE.turn ? `TURN ${side(left).toUpperCase()}` : '';
   }
   // The one thing to do now, in the air; '' when there is nothing to say
   function cue() {
@@ -161,6 +188,7 @@
     onPass: null,
     on: () => flying !== null,
     current: () => flying,
+    number,
     passed: n => n < passedCount(),
     done: () => passedCount() >= TOTAL,
     // The first lesson not passed yet; all passed: the last one
@@ -171,10 +199,11 @@
     hill: () => (lesson() ? lesson().hill : null),
     wind: () => (lesson() ? lesson().wind : null),
     hour: () => (lesson() ? lesson().hour - SW.career.lessonEarlier() : null), // (career mode begins at 7)
-    task: () => (lesson() ? `LESSON ${flying + 1}: ${lesson().task}` : ''),
-    // Set lesson n up (SW.lessons.start in menus.js flies it), or none
-    set(n) {
-      flying = SW.lessons.open(n) ? n : null;
+    task: () => (lesson() ? `LESSON ${number()}: ${lesson().task}` : ''),
+    // Set lesson n up (SW.lessons.start in menus.js flies it), or none. from: career mode says which lesson is number 1, and that n may be flown
+    set(n, from) {
+      first = from || 0;
+      flying = from !== undefined || SW.lessons.open(n) ? n : null;
       after = null;
       path.length = 0;
     },
@@ -189,13 +218,13 @@
     },
     // Each step in the air (sim/hill-flight.js low): where the flight is going, and how far it is banked
     track() {
-      if (lesson() && !lesson().feet) path.push([S.airT, ...heading(), input.pitch]);
+      if (lesson() && !lesson().feet) path.push([S.airT, ...heading(), input.pitch, S.pos.x, S.pos.z]);
     },
     // The flight of a lesson is over. kind: showResult's. Returns { tag, title, button, note } for the results screen; null outside a lesson
     judge(kind) {
       if (!lesson()) return null;
       const n = flying,
-        tag = `LESSON ${n + 1} · ${lesson().name.toUpperCase()}`;
+        tag = `LESSON ${number()} · ${lesson().name.toUpperCase()}`;
       const down = passes(kind),
         sentence = down && !lesson().feet ? fault(lesson()) : ''; // (a bad landing has the instructor's own sentence)
       if (!down || sentence) {

@@ -37,8 +37,8 @@ const PARTS = {
       best = Math.max(...[0.1, 0.2, 0.3].map(p => H.run(`glide(${p})`).ld)),
       mush = H.run('glide(-1)');
     within('hands off, mph', trim.mph, 16.6, 17.4);
-    within('hands off it sinks, fpm', trim.fpm, 325, 365);
-    within('the best glide, upright', best, 4.4, 4.9);
+    within('hands off it sinks, fpm', trim.fpm, 280, 320);
+    within('the best glide, upright', best, 5.1, 5.6);
     within('pushed all the way out, mph', mush.mph, 12, 14.5);
     within('...it sinks, fpm', mush.fpm, 400, 700);
     check('...with its wings level and no stall', Math.abs(mush.bank) < 3 && !mush.stalled && mush.nose > -26, mush);
@@ -161,7 +161,7 @@ const PARTS = {
     within('...the flight, s', small.air, 7.5, 11);
     within('big hill: the run, ft', big.run, 21, 25);
     within('...the flight, s', big.air, 11, 16);
-    within('...the Falcon goes farther, times', falcon.touch / big.touch, 1.12, 1.5);
+    within('...the Falcon goes farther, times', falcon.touch / big.touch, 1.03, 1.5);
     check(
       'without a flare it rolls 3 to 5 ft on its wheels',
       [small, big, falcon].every(f => f.state === 'landed' && f.kind === 'wheels' && f.end - f.touch > 2.5 && f.end - f.touch < 5.2),

@@ -23,7 +23,7 @@
     "alpha": "node tests/alpha.cjs",
     "airframe": "node tests/airframe.cjs",
     "hills": "node tests/hills.cjs",
-    "lessons": "node tests/lessons.cjs",
+    "lessons": "node tests/lessons.cjs && node tests/lessons.cjs falcon",
     "barrels": "node tests/barrels.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "graphics": "node tests/graphics-settings.cjs",

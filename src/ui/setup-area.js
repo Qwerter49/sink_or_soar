@@ -245,7 +245,8 @@ const setupArea = (() => {
     tree: 'You hit a tree, and that ends the day.',
     hurt: 'You are hurt, and that ends the day.',
     repair: `The broken tube takes ${SW.fullDay.REPAIR_H} hours to mend, and it is dark before that.`,
-    school: 'No launches after 10 on a school morning.'
+    school: 'No launches after 10 on a school morning.',
+    bullseye: 'A bullseye on your feet: this morning is done, and you move on.'
   };
   const HOW = ['', 'BROKE A TUBE', 'BROKE THE FRAME', 'GLIDER DESTROYED']; // by crash tier
   const DAY_OF = d => `DAY ${d.no} OF ${SW.fullDay.days()}`;

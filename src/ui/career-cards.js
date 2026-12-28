@@ -77,7 +77,9 @@ SW.careerCards = (() => {
     morning: () => ({
       tag: 'FIVE FLIGHTS DONE',
       title: 'A little more air',
-      html: p(`Up to your tenth flight you can now launch until ${SW.day.text(limit(1).to)}, in up to ${limit(1).wind} mph.`),
+      html: p(
+        `Up to your tenth flight you can now launch until ${SW.day.text(limit(1).to)}, and again in the evening from ${SW.day.text(17)}, in up to ${limit(1).wind} mph.`
+      ),
       button: 'GOOD'
     }),
     vario: () => ({
@@ -92,7 +94,7 @@ SW.careerCards = (() => {
           '<b>When it beeps,</b> count two, then turn toward the wing that lifted and keep circling where it beeps most.'
         ) +
         p(
-          `You can now launch until ${SW.day.text(limit(2).to)}, in up to ${limit(2).wind} mph. Stay below the ridge unless you own a parachute.`
+          `You can now launch until ${SW.day.text(limit(2).to)} and from ${SW.day.text(17)} on, in up to ${limit(2).wind} mph. Stay below the ridge unless you own a parachute.`
         ),
       button: 'SWITCH IT ON'
     }),

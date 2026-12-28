@@ -1308,10 +1308,22 @@ body.atSetup #gateBar {
   letter-spacing: 0.06em;
 }
 #careerNow,
+#careerGoal,
 #careerUp {
   display: block;
   font-size: 15px;
   line-height: 1.25;
+}
+#careerGoal,
+#ccGoal {
+  color: var(--gold, #ffb400);
+}
+#ccGoal {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+#ccGoal:empty {
+  display: none;
 }
 #careerNow.stop {
   color: var(--warn);
@@ -1461,6 +1473,7 @@ body.noVario #vario {
   }
   #careerLine,
   #careerNow,
+  #careerGoal,
   #careerUp {
     font-size: 13px;
   }

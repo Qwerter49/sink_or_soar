@@ -50,16 +50,19 @@ const act = P => ({
     P.run('setupArea.toRamp()');
     await P.wait(1);
   },
-  async end(landKind, crash) {
+  // astray: fly at the barrel this many degrees round from the one that is asked for
+  async end(landKind, crash, astray = 0) {
     // (a lesson of the tutorial that judges the flying: fly what it asks, wings level. The S turn's first leg, or the speed run's bar, come first)
     P.run(`{ const n = SW.lessons.current(), l = n === null ? null : SW.lessons.LESSONS[n];
       if (l && !l.feet) {
         const fly = (turn, t, bar) => { const st = E.world.start, a = turn * DEG;
           S.vel.set(10 * (st.dx * Math.cos(a) - st.dz * Math.sin(a)), 0, 10 * (st.dz * Math.cos(a) + st.dx * Math.sin(a)));
+          const b = SW.hillsGround.barrels(GL.key).find(q => q.angle === turn); // (20 m before that barrel)
+          S.pos.set(b.x - 2 * S.vel.x, S.pos.y, b.z - 2 * S.vel.z);
           S.q.setFromEuler(new THREE.Euler(0, Math.atan2(-S.vel.x, -S.vel.z), 0, 'YXZ')); S.airT = t; input.pitch = bar; SW.lessons.track(); };
         if (l.via) { fly(l.via, 1, 0); fly(l.via, 2.5, 0); }
         if (l.speed) { fly(0, 1, 0.2); fly(0, 2, 0.2); }
-        fly(l.turn || 0, 10, 0);
+        fly((l.turn || 0) + ${astray}, 10, 0);
       } }`);
     P.run(`S.landKind = ${JSON.stringify(landKind)}; crashCause = ${JSON.stringify(crash || '')};`);
     P.run('FF.air = Math.max(FF.air, 60); S.airT = Math.max(S.airT, 60)');
@@ -187,6 +190,11 @@ const PARTS = {
     const P = open({ career: JSON.stringify({ step: 3, lesson: 0, upright: false, prone: 0, day: 4 }) }),
       A = act(P);
     await A.fly();
+    check(
+      'your flights and the next goal are at the set-up area',
+      /^Mountain flights: 0\. Next goal: /.test(P.text('#careerGoal')),
+      P.text('#careerGoal')
+    );
     check('the Falcon morning', A.now().glider === 'falcon' && A.now().state === 'setup', A.now());
     await A.ramp();
     A.bar();
@@ -205,6 +213,53 @@ const PARTS = {
     check('which starts at the set-up area again', A.now().state === 'setup' && A.now().hour < 8.4, A.now());
   },
 
+  // On your feet on the rings does the task, and a prone one ends the morning
+  async bullseye() {
+    const P = open({ career: JSON.stringify({ step: 1, lesson: 0, upright: true, prone: 0, day: 2, flights: 1 }) }),
+      A = act(P);
+    await A.fly();
+    await A.ramp();
+    await A.end('wheels');
+    check('on the wheels on the target it is not', !A.save().done.bar && A.save().step === 1, A.save());
+    await P.click('#btnMenu');
+    await P.wait(1);
+    P.run(
+      `store.set('career', JSON.stringify({ step: 1, lesson: 0, upright: true, prone: 0, day: 2, flights: 1 })); SW.fullDay.forgetCareer()`
+    );
+    await A.fly();
+    await A.ramp();
+    await A.end('firm');
+    check('a bullseye on your feet does the task', !!A.save().done.bar && /Bullseye/.test(P.text('#resSub')), P.text('#resSub'));
+    check('...and moves you on to the Falcon at once', A.save().step === 2 && P.run('SW.fullDay.info().over'), A.save());
+    await A.jump('daily');
+    P.run(`SW.day.start(8.3); SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: 1, from: 0 })`);
+    await A.ramp();
+    await A.end('firm');
+    check('flight 5 too', !!A.save().done.both360, A.save());
+  },
+
+  // The Falcon's lessons at the big hill are judged like the tutorial's
+  async falcon() {
+    const P = open({ career: JSON.stringify({ step: 2, lesson: 0, day: 3, flights: 2 }), lessons: '9' }),
+      A = act(P);
+    await A.fly();
+    check(
+      'lesson 1 of 7, on the Falcon',
+      A.now().glider === 'falcon' && P.run('SW.lessons.number()') === 1 && P.run('SW.lessons.current()') === 2,
+      A.now()
+    );
+    await A.end('wheels');
+    check('straight passes', A.save().lesson === 1, P.text('#resSub'));
+    await A.fly('#btnAgain');
+    await A.end('wheels', null, 45);
+    check('landed safely at the wrong barrel does not', A.save().lesson === 1 && P.text('#btnAgain') === 'TRY AGAIN', P.text('#resSub'));
+    for (let i = 1; i < 7; i++) {
+      await A.fly('#btnAgain');
+      await A.end('wheels');
+      check(`lesson ${i + 1} flown right passes`, A.save().step === (i < 6 ? 2 : 3), [A.save().lesson, P.text('#resSub')]);
+    }
+  },
+
   // Daily flying: when you may launch, tasks, a crash and the shop, work
   async daily() {
     const P = open({}),
@@ -219,6 +274,7 @@ const PARTS = {
     check('on the school’s Falcon, at dawn', A.now().glider === 'falcon' && A.now().state === 'setup' && A.now().hour < 8, A.now());
     check('flight 5: 3 mph at 9', stop(9, 3) === '', stop(9, 3));
     check('...not 5 mph', /4 mph/.test(stop(9, 5)), stop(9, 5));
+    check('...nor in the evening', !!stop(18, 2), stop(18, 2));
     check('...not at 10', /10/.test(stop(10, 3)), stop(10, 3));
     check('...not with 3 mph from behind', /behind/.test(stop(9, 3, 180)));
     stop(9, 5);
@@ -234,6 +290,11 @@ const PARTS = {
     check('...and says so', /^TASK DONE/.test(P.text('#resTag')), P.text('#resTag'));
     const six = await A.fly('#btnAgain');
     check('flight 6: the new limits', six.join() === 'morning' && stop(10.5, 5) === '' && !!stop(11, 5) && !!stop(10.5, 7), six);
+
+    check('...and evenings from 5, in the same wind', stop(17.2, 5) === '' && !!stop(16.5, 3) && !!stop(18, 7), [
+      stop(16.5, 3),
+      stop(18, 7)
+    ]);
 
     // work
     P.run('SW.day.start(12)');
@@ -280,6 +341,7 @@ const PARTS = {
     const school = sink(),
       { a, dive } = P.run('({ a: GLIDERS.falcon.pa + GLIDERS.falcon.pb, dive: GLIDERS.falcon.maxDn })');
     check('...and sinks more than the game’s', school > a, [school, a]);
+    const best = P.run('SW.career.SINK.full.map((k, i) => k * [GLIDERS.falcon.pa, GLIDERS.falcon.pb][i])').reduce((x, y) => x + y);
     check('without a speed bar the nose goes down less', P.run('GL.maxDn') < dive);
     P.run(`SW.career.dev.add('money', 1000)`);
     check('a used Falcon is a 1', buy('usedFalcon') && eff() === 1, eff());
@@ -290,7 +352,7 @@ const PARTS = {
     P.run(`document.querySelector('[data-act="buy:chute"]').click()`);
     check(
       'bought in the shop, and the glider is set up anew',
-      A.save().kit.chute === 1 && Math.abs(sink() - a) < 1e-9 && P.run('GL.maxDn') === dive,
+      A.save().kit.chute === 1 && Math.abs(sink() - best) < 1e-9 && P.run('GL.maxDn') === dive,
       sink()
     );
     P.run('SW.careerUi.close()');

@@ -23,6 +23,8 @@ SW.careerUi = (() => {
   let back = null; // the site, mode and glider you had before
   let passedLesson = null; // the lesson of the tutorial that the last flight passed
   SW.lessons.onPass = n => (passedLesson = n);
+  // How many flights you have, and what comes next: on every career screen
+  const tally = () => `Mountain flights: ${C.look().flights}. Next goal: ${C.goal()}.`;
   const money = n => `$${fmtN(n)}`;
   const inComp = () => C.on() && C.comp();
 
@@ -36,7 +38,7 @@ SW.careerUi = (() => {
   }
   // The game's picks for the flight that is set up. fresh: an event that was just entered
   function apply(f, fresh) {
-    if (f.real) SW.lessons.set(f.lesson);
+    if (f.real) SW.lessons.set(f.tutor, f.from);
     else SW.lessons.leave();
     passedLesson = null;
     mode = f.event === 'sport' ? 'comps' : f.event === 'open' ? 'comp' : 'free';
@@ -105,7 +107,7 @@ SW.careerUi = (() => {
     // A flight at Lookout counts at once; a lesson after the tutorial has had its say (ui/menus.js showResult)
     const early = f.lesson === undefined ? C.judge(state, S.landKind) : null;
     return () => {
-      const word = early || C.judge(state, S.landKind, passedLesson === f.lesson);
+      const word = early || C.judge(state, S.landKind, passedLesson === f.tutor);
       passedLesson = null;
       if (word && word.button) {
         if (!f.real) $('resTag').textContent = word.passed ? 'LESSON PASSED' : 'NOT YET';
@@ -113,6 +115,7 @@ SW.careerUi = (() => {
       } else if (word && word.passed) $('resTag').textContent = `TASK DONE \u00b7 ${$('resTag').textContent}`;
       if (word) say(word.note);
       beaten();
+      say(tally());
       $('btnHowRes').hidden = true;
       if (inComp()) compDay();
     };
@@ -146,6 +149,7 @@ SW.careerUi = (() => {
     const f = C.next(),
       { day } = C.look();
     $('btnAgain').textContent = f.site === 'hills' ? 'BACK TO THE TRAINING HILL' : f.daily ? `DAY ${day}` : 'ANOTHER MORNING';
+    say(tally());
     $('resTag').textContent = C.daily() ? `DAY ${day - 1} OVER` : 'SCHOOL IS OVER FOR TODAY';
   }
 
@@ -213,6 +217,7 @@ SW.careerUi = (() => {
       `DAY ${s.day} \u00b7 ${f.title.toUpperCase()}${daily ? ` \u00b7 ${money(s.money)} \u00b7 XC ${s.xc} \u00b7 AERO ${s.aero}` : ''}`
     );
     write($('careerNow'), stop || taskWords(f));
+    write($('careerGoal'), tallyNow());
     write($('careerUp'), upWords());
     $('careerNow').classList.toggle('stop', !!stop);
     for (const b of $('careerBtns').children) {
@@ -223,6 +228,15 @@ SW.careerUi = (() => {
     return stop;
   }
   // (asked every frame: only when the save has changed)
+  let tallyFor = null,
+    tallyIs = '';
+  function tallyNow() {
+    if (tallyFor !== C.look()) {
+      tallyFor = C.look();
+      tallyIs = tally();
+    }
+    return tallyIs;
+  }
   let eventsFor = null,
     eventsAre = false;
   function someEvent() {
@@ -250,6 +264,7 @@ SW.careerUi = (() => {
     clearTimeout(timer);
     $('ccTag').textContent = tag;
     $('ccTitle').textContent = title;
+    $('ccGoal').textContent = C.started() ? tally() : '';
     $('ccBody').innerHTML = html;
     acts = act;
     $('ccBtns').innerHTML = '';
@@ -538,7 +553,8 @@ SW.careerUi = (() => {
     $('careerRow').hidden = !SW.FEAT.career;
     if (!SW.FEAT.career) return;
     const f = C.next();
-    $('careerSub').textContent = `Day ${f.day} \u00b7 ${f.title}`;
+    const { flights } = C.look();
+    $('careerSub').textContent = `Day ${f.day} \u00b7 ${f.title}${flights ? ` \u00b7 ${flights} flown` : ''}`;
     $('btnCareerRestart').hidden = !C.started();
     $('btnCareerRestart').textContent = restart.armed() ? 'TAP AGAIN' : 'RESTART';
   }
