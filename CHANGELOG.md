@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 577: leading edges for the rentals, and a new monarch sail (SOS-217).
+  - The Alpha has a blue leading edge and the school's Falcon a white one.
+  - A new Falcon in career mode has a new monarch sail: a red leading edge and blue, green, orange, red and yellow panels on black.
 - DEV Build 576: sails of their own for the rentals and the Falcons (SOS-217).
   - A new Falcon in career mode has a monarch butterfly on its sail: orange with black veins, and dark edges with white spots.
   - Rental sails are one color: the school's Falcon is red, the Alpha is orange (in the tutorial as well).

@@ -555,7 +555,7 @@ const PARTS = {
       { a, dive } = P.run('({ a: GLIDERS.falcon.pa + GLIDERS.falcon.pb, dive: GLIDERS.falcon.maxDn })');
     check('...and sinks more than the game’s', school > a, [school, a]);
     const sail = () => P.run('ownScheme.name');
-    check('...with a plain red sail', sail() === 'Rental red' && P.run('ownScheme.le === ownScheme.te'), sail());
+    check('...with a red sail and a white leading edge', sail() === 'Rental red' && P.run('ownScheme.le !== ownScheme.body'), sail());
     const best = P.run('SW.career.SINK.full.map((k, i) => k * [GLIDERS.falcon.pa, GLIDERS.falcon.pb][i])').reduce((x, y) => x + y);
     check('without a speed base tube the nose goes down less', P.run('GL.maxDn') < dive);
     P.run(`SW.career.dev.add('money', 9000)`);

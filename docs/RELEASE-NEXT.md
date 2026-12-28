@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 577, waiting on the owner's flight and word:
+
+- A blue leading edge on the Alpha, a white one on the school's Falcon, and the monarch redrawn from the owner's photo. It replaces the monarch and the one-color rentals of Build 576 (CHANGELOG.md; `src/render/sails.js`).
+
+To try before it ships: with Build 576's list below.
+
 Build 576, waiting on the owner's flight and word:
 
 - The monarch on the new Falcon, plain orange and red rentals, and the white and red used Falcon (CHANGELOG.md; `src/render/sails.js`).
