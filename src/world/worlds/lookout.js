@@ -2063,18 +2063,17 @@
       f.hk = heatK(f.x, f.z);
     });
     rollFoothills();
-    // Lift at P from a list of cycling columns whose source is within reach (m) along the ridge.
+    // Lift at P from a list of cycling columns.
     const colWind = windBox();
-    function columnsLift(list, reach, P, t, agl) {
+    function columnsLift(list, P, t, agl) {
       const top = colTop();
       if (P.y > top || agl < 6) return 0;
       const K = COL_K[level()],
         Vm = meanWind(P.y, colWind),
-        x = P.x - AIR.highLean(P.y)[0],
         capY = smooth(6, 45, agl) * smooth(top, top - 220, P.y);
       let L = 0;
       for (const f of list) {
-        if (Math.abs(x - f.x) > reach || !cycle(f, t).on) continue;
+        if (AIR.aside(P, f.x, f.g0, Vm) || !cycle(f, t).on) continue;
         if (inColumn(f, P, Vm, top, 0.55, 0.25, 2.8)) L += f.S * K * f.life * col.core * capY * col.lo * col.hi;
       }
       return L;
@@ -2312,16 +2311,14 @@
         air.showColumnCloud(c, o, sl.i < n ? air.cloudK(o, 0.62, 0.7, 0.08, sl) : 0, Vm, 2.5, 520, RT_K[level()]);
       }
       const Vc = meanWind(cloudBase() - 20, visWind);
-      // Where a column gives no lift under base (columnsLift's callers below: foothill ones near the brow, route ones past Point Park), its
-      // cloud gives none either.
+      // Where a route column gives no lift under base (past Point Park, below), its cloud gives none either.
       const s = f => (0.3 * (cloudBase() - SW.cloudAir.REACH - f.g0)) / 2.8,
-        offBrow = f => rimZ(f.x + Vc.x * s(f)) - (f.z + Vc.z * s(f)) >= 1100,
         inReach = f => f.x + Vc.x * s(f) <= X_END + 1500;
-      const show = (list, works, reach) => {
-        for (const { f, c } of list) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vc, 2.8, 440, works(f) ? COL_K[level()] : 0, reach);
+      const show = (list, works) => {
+        for (const { f, c } of list) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vc, 2.8, 440, works(f) ? COL_K[level()] : 0);
       };
-      show(footVis, offBrow, 2000);
-      show(routeVis, inReach, 1500);
+      show(footVis, () => true);
+      show(routeVis, inReach);
       ST.show();
       SW.cloudShade.set(air.shadowers, api.camera);
     });
@@ -2537,14 +2534,10 @@
       const cloudL = agl > 15 ? air.cloudLift(P, t, agl) : 0;
       L += cloudL;
       if (D) D.cloud += cloudL;
-      // Foothill thermals only out over the valley (over 1.1 km from the brow); route thermals not past Point Park. (Near base: where the column
-      // was at SW.cloudAir.REACH under it.)
-      const [hx, hz] = AIR.highLean(P.y),
-        rCol = hx || hz ? rimZ(P.x - hx) - (P.z - hz) : r;
+      // Route thermals not past Point Park. (Near base: where the column was at SW.cloudAir.REACH under it.)
+      const [hx] = AIR.highLean(P.y);
       const columns =
-        ridgeThermLift(P, t, agl) +
-        (rCol < 1100 ? 0 : columnsLift(fhTherms, 2000, P, t, agl)) +
-        (P.x - hx > X_END + 1500 ? 0 : columnsLift(roTherms, 1500, P, t, agl));
+        ridgeThermLift(P, t, agl) + columnsLift(fhTherms, P, t, agl) + (P.x - hx > X_END + 1500 ? 0 : columnsLift(roTherms, P, t, agl));
       L += columns;
       if (D) D.false += L - wallL - (q.big + lzL + columns) - cloudL; // the small punchy pockets are the false thermals
       // The glass-off, in the evening of a Full day (it counts as ridge lift: it is no thermal to circle in)

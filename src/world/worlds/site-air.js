@@ -1,7 +1,7 @@
 /* Site air: the parts of the lift that the two flying sites share: one-shot thermal pockets, cycling columns, cloud thermals, cumulus and
    their shadows, cloud streets, picking thermal sources, and the sun's place in the sky.
    Lookout and Henson's Gap each call SW.siteAir.make() once per world build and add their own places, numbers and mix (docs/PHYSICS.md).
-   Uses: util/util.js (at load); world/cloud-air.js, sim/wind.js, render/cloud-shade.js (in flight); THREE. Load it before the worlds.
+   Uses: util/util.js (at load); world/cloud-air.js, sim/wind.js, sim/coring.js, render/cloud-shade.js (in flight); THREE. Load it before the worlds.
    Used by: world/worlds/lookout.js, world/worlds/hensons.js, world/worlds/valley-thermals.js.
 
    A thermal here is one of two kinds:
@@ -85,9 +85,14 @@
     return L <= knee ? L : knee + (cap - knee) * Math.tanh((L - knee) / (cap - knee));
   }
 
-  /* How far a column leans, [x, z] in m, between SW.cloudAir.REACH under cloud base and height y, for a climb rate (m/s). The sites drop a
-     thermal some way from its source; near base they shift that limit by this much, so that one still working at REACH under base gets to its
-     cloud. 0 lower down. */
+  /* Is a column whose source is at x = from (m, ground at g0) too far along x from P to matter? A quick look before its shape is worked out: it goes
+     by where the column has leaned to at P's height in the wind Vm, so a strong wind never cuts one off on its way up. */
+  const ASIDE = 700; // m: more than the widest column and its ring of sink
+  const aside = (P, from, g0, Vm, climb = 2.8) => Math.abs(P.x - from - (Vm.x * 0.3 * Math.max(0, P.y - g0)) / climb) > ASIDE;
+
+  /* How far a column leans, [x, z] in m, between SW.cloudAir.REACH under cloud base and height y, for a climb rate (m/s). Lookout ends its lift
+     past Point Park; near base it shifts that limit by this much, so that a thermal still working at REACH under base gets to its cloud.
+     0 lower down. */
   const highWind = windBox(),
     high = [0, 0];
   function highLean(y, climb = 2.8) {
@@ -154,6 +159,7 @@
     col.core = u <= 1 ? smooth(1, coreK, u) : -sinkK * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
     live(f, f.g0, top + 40, P.y);
     feelEdge(u, f.S * f.life, col.lo * col.hi);
+    SW.coring.note(f, cx, cz, R, f.S * f.life * col.lo * col.hi, u);
     return true;
   }
   // col.lo, col.hi for a column from ground g to top (m), grown to f.top and died to f.bot (0..1).
@@ -348,18 +354,17 @@
         const age = (t + th.ph) % th.T,
           dr = drift(th, age),
           R = th.R * widen,
-          dx = P.x - (th.x + Vm.x * dr),
-          dz = P.z - (th.z + Vm.z * dr),
+          cx = th.x + Vm.x * dr,
+          cz = th.z + Vm.z * dr,
+          dx = P.x - cx,
+          dz = P.z - cz,
           d2 = dx * dx + dz * dz;
         if (d2 > 4.84 * R * R) continue;
         if (th.y0 && P.y < th.y0) continue; // a thermal with a base (over launch)
-        const v =
-          fade(th, age, Vm) *
-          (th.y0 ? smooth(th.y0, th.y0 + 50, P.y) : 1) *
-          th.S *
-          life(th, t, Vm.speed) *
-          (th.kind === 'big' ? bigCore(d2, R, th.sink) : pocket(d2, R, th.sink)) *
-          SW.dayLift.works(th);
+        const k = fade(th, age, Vm) * (th.y0 ? smooth(th.y0, th.y0 + 50, P.y) : 1) * th.S * life(th, t, Vm.speed),
+          works = SW.dayLift.works(th),
+          v = k * (th.kind === 'big' ? bigCore(d2, R, th.sink) : pocket(d2, R, th.sink)) * works;
+        SW.coring.note(th, cx, cz, R, k * works * (th.kind === 'big' ? caps.big(P.y) : th.kind === 'hot' ? hc : cap), Math.sqrt(d2) / R);
         if (th.kind === 'big') {
           feelEdge(Math.sqrt(d2) / R, 2 * th.S * life(th, t, Vm.speed) * SW.dayLift.works(th), 1);
           if (v > 0) bpos += v;
@@ -494,10 +499,8 @@
       c.grp.scale.set(size, size * tall, size);
       return size;
     }
-    /* Shows cloud c over the column f, grown to k (0..1); size: m across when full. K: how strong the wind lets such columns be (0..1.2).
-       reach: how far along x from its source the site counts the column (m): one that leans farther before it gets near base (highLean) gives no
-       lift there, so its cloud gives none either. */
-    function showColumnCloud(c, f, k, Vm, climb, size, K, reach = 1e9) {
+    // Shows cloud c over the column f, grown to k (0..1); size: m across when full. K: how strong the wind lets such columns be (0..1.2).
+    function showColumnCloud(c, f, k, Vm, climb, size, K) {
       c.grp.visible = k > 0.01;
       c.cs.op = 0;
       c.air.k = 0;
@@ -505,8 +508,7 @@
       const [x, z] = lean(f, cloudY(), Vm, climb),
         sc = placeCloud(c, x, z, 0.45 + 0.55 * k);
       c.mat.opacity = 0.95 * k;
-      const works = Math.abs(lean(f, base() - SW.cloudAir.REACH, Vm, climb)[0] - f.x) <= reach;
-      SW.cloudAir.set(c.air, x, z, sc, k, works ? f.S * f.life * K : 0, f.R * SW.day.now.width, leanS(1, climb), 0, SW.day.now.tall);
+      SW.cloudAir.set(c.air, x, z, sc, k, f.S * f.life * K, f.R * SW.day.now.width, leanS(1, climb), 0, SW.day.now.tall);
       castShadow(c.cs, x, z, size * sc * 0.5, k);
     }
     // How grown the cloud over a column is, 0..1: it shows from born and shrinks from full to gone (shares of the column's cycle).
@@ -576,6 +578,7 @@
         live(o, ground, base() + 60, P.y);
         const works = SW.dayLift.works(c);
         feelEdge(u, o.S * works, col.lo * col.hi);
+        SW.coring.note(o, cx, cz, R, o.S * o.S0 * low * top * col.lo * col.hi * works, u);
         L += o.S * o.S0 * core * low * top * col.lo * col.hi * works;
       }
       return L;
@@ -893,6 +896,7 @@
     faceWindAt,
     rollSun,
     liftCap,
+    aside,
     highLean,
     lzRotor,
     lzLift,

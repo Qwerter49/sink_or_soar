@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 564: a thermal holds you while you core it.
+  - Circle in the middle of a thermal and you stay in it, in every wind. Before, the wind carried you off while the thermal stood nearly still: even a perfect circle was out of the lift after 30 to 80 seconds.
+  - At 5x, 10x and 20x the thermal almost holds you: a circle near it is drawn to the middle. Level the wings to leave.
+  - Circle well off to the side, or fly straight, and the wind carries you as before. Bumps are the same.
+  - Fixed: at Lookout the strong thermals over the foothills stopped dead at about 4,300 to 4,600 ft in Medium wind, and lower in stronger wind, where they leaned to within 1.1 km of the ridge. In Very strong wind other thermals ended the same way, at both sites. Now they go up to cloud base.
 - DEV Build 563: other pilots with gliders of their own, and work and repairs in the Wingman Weekend (SOS-217). On DEV only.
   - Wingman Weekend in career mode: everybody flies the same glider as you, with the same wear and parts.
   - Daily flying: two beginners glide down in the gentle air of the morning and again in the evening, from your first day of it. At midday four of the five pilots have better gliders and gear than a beginner, up to a Litespeed with everything. The aerobatics crew flies well equipped gliders, and does loops on the Litespeed whatever you fly.

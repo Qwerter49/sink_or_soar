@@ -184,16 +184,14 @@
     if (P.y >= top) return 0;
     let L0 = 0;
     const t = SW.wind ? SW.wind.t : 0,
-      [hx, hz] = SW.siteAir.highLean(P.y),
-      x = P.x - hx,
-      z = P.z - hz;
+      Vm = meanWind(P.y);
     for (const f of F) {
-      if (Math.abs(x - f.x) > 1500 || Math.abs(z - f.z) > 1500) continue;
+      if (SW.siteAir.aside(P, f.x, f.g0, Vm)) continue;
       cyc(f, t);
       if (!f.on) continue;
       const agl = P.y - f.g0;
       if (agl < 6) continue;
-      if (!columnShape(f, P, lean(f, P.y, meanWind(P.y)), top, 0.55, 0.25)) continue;
+      if (!columnShape(f, P, lean(f, P.y, Vm), top, 0.55, 0.25)) continue;
       L0 += f.S * RO_K[windLevel()] * f.life * smooth(6, 45, agl) * smooth(top, top - 220, P.y) * (col.core * col.lo * col.hi);
     }
     return L0;
@@ -256,10 +254,7 @@
     c.grp.position.set(cx, base() + SW.CLOUD.up * cloud * tall, cz);
     c.grp.scale.set(size, size * tall, size);
     c.mat.opacity = 0.95 * k;
-    // (lift() drops a thermal 1500 m from its source: one that leans farther before it gets near base has no lift there, and its cloud none either)
-    const [bx, bz] = lean(f, base() - SW.cloudAir.REACH, Vm),
-      works = Math.abs(bx - f.x) <= 1500 && Math.abs(bz - f.z) <= 1500;
-    SW.cloudAir.set(c.air, cx, cz, size, k, works ? f.S * f.life * RO_K[windLevel()] : 0, f.R * SW.day.now.width, LEAN, 0, tall);
+    SW.cloudAir.set(c.air, cx, cz, size, k, f.S * f.life * RO_K[windLevel()], f.R * SW.day.now.width, LEAN, 0, tall);
     c.shadow.x = cx - SUN.x * down;
     c.shadow.z = cz - SUN.z * down;
     c.shadow.r = 220 * size;

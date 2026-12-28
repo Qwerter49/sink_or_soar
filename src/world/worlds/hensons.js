@@ -731,9 +731,9 @@
       }
       for (const { sl, j, c } of houseVis) {
         const o = houseState(sl, j, t);
-        air.showColumnCloud(c, o, air.cloudK(o, 0.67, 0.75, 0.06), Vm, 2.8, 480, HOUSE_K[level()], 1600);
+        air.showColumnCloud(c, o, air.cloudK(o, 0.67, 0.75, 0.06), Vm, 2.8, 480, HOUSE_K[level()]);
       }
-      for (const { f, c } of routeVis) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vm, 2.8, 440, RO_K[level()], 1500);
+      for (const { f, c } of routeVis) air.showColumnCloud(c, f, air.cloudK(cycle(f, t)), Vm, 2.8, 440, RO_K[level()]);
       ST.show();
       SW.cloudShade.set(air.shadowers, api.camera);
     });
@@ -805,15 +805,14 @@
     const colWind = windBox();
     function columnsLift(P, t, agl) {
       const w = level(),
-        Vm = meanWind(P.y, colWind),
-        x = P.x - AIR.highLean(P.y)[0];
+        Vm = meanWind(P.y, colWind);
       let L = 0;
       if (P.y < COL_TOP) {
         const capY = smooth(6, 40, agl) * smooth(COL_TOP, COL_TOP - 220, P.y);
         for (const sl of house) {
-          if (Math.abs(x - sl.kx) > 1600) continue;
           for (let j = 0; j < 2; j++) {
             const o = houseState(sl, j, t);
+            if (AIR.aside(P, o.x, o.g0, Vm)) continue;
             if (o.on && o.life > 0 && inColumn(o, P, Vm, COL_TOP, 0.6, 0.22, 2.8))
               L += o.S * HOUSE_K[w] * o.life * capY * (col.core * col.lo * col.hi);
           }
@@ -832,7 +831,7 @@
       if (P.y < COL_TOP) {
         const capY = smooth(6, 45, agl) * smooth(COL_TOP, COL_TOP - 220, P.y);
         for (const f of roTherms) {
-          if (Math.abs(x - f.x) > 1500 || !cycle(f, t).on) continue;
+          if (AIR.aside(P, f.x, f.g0, Vm) || !cycle(f, t).on) continue;
           if (inColumn(f, P, Vm, COL_TOP, 0.55, 0.25, 2.8)) L += f.S * RO_K[w] * f.life * capY * (col.core * col.lo * col.hi);
         }
       }

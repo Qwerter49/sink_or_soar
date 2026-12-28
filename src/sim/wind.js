@@ -216,7 +216,8 @@ function turbulence() {
    - fell out: the fast average (FO.fast, ~0.6 s) has dropped below the slow one by FALLOUT.dropK of it (and at least FALLOUT.dropMin)
      and is under FALLOUT.outLift. (The thermals' edges are soft: the lift dies over 40-60 m, a few seconds of flying.)
    Only thermal lift counts (S.thermLift: ridge lift and the small false-thermal pockets are left out), so a ridge ending does not set it
-   off. Not upright, in a wingover, stalled, spinning, or in the first FALLOUT.afterLaunch seconds; FALLOUT.cooldown seconds between two.
+   off. Not while the thermal holds the circle (src/sim/coring.js), upright, in a wingover, stalled, spinning, or in the first
+   FALLOUT.afterLaunch seconds; FALLOUT.cooldown seconds between two.
    Strength A (0..1) grows with how strong the thermal was (FO.slow; FALLOUT.liftFull for full), times the height factor near the ground.
    The other pilots use the same numbers at their "falling out" step (src/modes/rivals.js fallOut).
    Only with SW.FEAT.thermalFallout on (DEV for now, src/util/util.js).
@@ -272,6 +273,7 @@ function thermalFallout(dt, woOn) {
     FO.slow - FO.fast >= Math.max(FALLOUT.dropMin, FALLOUT.dropK * FO.slow) &&
     FO.fast < FALLOUT.outLift &&
     S.airT > FALLOUT.afterLaunch &&
+    SW.coring.held() < 0.5 &&
     !S.upright &&
     !woOn &&
     !S.stalled &&

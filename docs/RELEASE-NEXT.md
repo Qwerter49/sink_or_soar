@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
+Build 564, waiting on the owner's flight and word:
+
+- A thermal holds a glider that cores it, more so at 5x and up, and Lookout's foothill thermals reach cloud base in wind (CHANGELOG.md; `src/sim/coring.js`).
+
+To try before it ships, by touch and on a controller: coring at 1x in Medium and High wind; the same at 5x, 10x and 20x, with a sloppy circle; leaving a thermal at each speed by leveling the wings; a foothill thermal past the LZ from low down up to its cloud.
+
 Build 529, waiting on the owner's flight and word:
 
 - Free flight has the highlight reel (CHANGELOG.md).

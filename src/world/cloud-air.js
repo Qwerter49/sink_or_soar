@@ -14,7 +14,7 @@
    turbulence. Lower than REACH under base nothing here changes the air.
 
    To tune it: SUCK, SIDE and SKIRT below. Lengths named "radii" grow with the cloud (a big one is about 400 m from middle to edge).
-   Uses: util/util.js (at load); sim/wind.js (in flight). Load it before the worlds.
+   Uses: util/util.js (at load); sim/wind.js, sim/coring.js (in flight). Load it before the worlds.
    Used by: world/engine-world.js, world/worlds/site-air.js, world/worlds/valley-thermals.js, tests/cloud-lift.cjs.
 */
 (function () {
@@ -220,6 +220,8 @@
           streetOwn = Math.max(streetOwn, c.S * grown * own * (1 - h));
         }
         heart = Math.max(heart, wide * grown);
+        // (from base up; lower down the thermals tell of themselves)
+        if (c.band && y >= b) SW.coring.note(c, c.x - W.ux * back, c.z - W.uz * back, c.cr, c.S * grown * v * open, d);
       }
       // The skirt
       const ahead = -(dx * W.ux + dz * W.uz), // m upwind of the cloud's middle

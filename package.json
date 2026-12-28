@@ -14,6 +14,7 @@
     "free-highlights": "node tests/free-highlights.cjs",
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
+    "coring": "node tests/coring.cjs",
     "tree-air": "node tests/tree-air.cjs",
     "glory": "node tests/glory.cjs",
     "vario": "node tests/vario.cjs",

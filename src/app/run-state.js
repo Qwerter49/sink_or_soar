@@ -37,6 +37,7 @@ const modeOK = m =>
 function resetPilot() {
   atSetup = false;
   resetFallout(); // (src/sim/wind.js)
+  SW.coring.reset();
   camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
   finK = 0;
   resetVG(); // launch with the VG loose

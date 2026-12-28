@@ -1,7 +1,7 @@
 /* THE FLIGHT MODEL: stepLaunch() (ramp run) and step(dt) (one flight step). See docs/PHYSICS.md section 2.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, sim/flight-state.js, app/run-state.js, input/devices.js, input/input-state.js, audio/audio.js, config/gliders.js,
-     ui/settings.js, sim/wind.js, sim/ground-effect.js, THREE (three.js r128, loaded from index.html).
+     ui/settings.js, sim/wind.js, sim/coring.js, sim/ground-effect.js, THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js, app/run-state.js, app/main-loop.js.
 */
 'use strict';
@@ -240,7 +240,7 @@ function step(dt) {
   else rotateGlider(dt, pr, rr, slip);
   updateSpeed(dt, pr, fl, woOn);
   updateVertical(dt, c.mush, slip, fl, woOn);
-  moveGlider(dt, pr, woOn ? 0 : rr);
+  moveGlider(dt, pr, woOn ? 0 : rr, woOn);
 }
 /* 1. Stall: too slow, or too slow for the attitude (steep nose-up, or over the top / upside down): the wing stalls. */
 // Stall numbers. Speeds are fractions of the glider's stall speed (GL.vStall, m/s).
@@ -741,6 +741,7 @@ function updateSpeed(dt, pr, fl, woOn) {
 function updateVertical(dt, mush, slip, fl, woOn) {
   const D = SW.liftDbg; // (the worlds add their ridge and false-thermal parts here while liftAt runs: src/dev/dev-tools.js)
   if (D) D.ridge = D.false = D.cloud = D.edge = 0;
+  SW.coring.begin(); // (the thermals report where their middle is while liftAt runs: src/sim/coring.js)
   S.lift = E.liftAt(S.pos);
   S.thermEdge = D ? D.edge : 0; // how close to the edge of a thermal, 0..1 (a Full day only: src/sim/day-lift.js)
   S.thermLift = D ? S.lift - D.ridge - D.false : S.lift; // the thermal lift alone (for thermalFallout, src/sim/wind.js)
@@ -764,8 +765,9 @@ function updateVertical(dt, mush, slip, fl, woOn) {
     S.vel.y = -Math.min(FLARE_SINKMAX, FLARE_SINK0 + FLARE_SINKG * S.flareSt);
   } // stalled low in the flare: the wing parachutes you down, faster the longer the fall but never faster than a firm landing
 }
-/* 13. Move: along the velocity, then with the wind; vario and trick tracking. rollForTricks: the roll rate (0 in a wingover). */
-function moveGlider(dt, pr, rollForTricks) {
+/* 13. Move: along the velocity, then with the wind, or with the thermal while circling in one (src/sim/coring.js); vario and trick tracking. rollForTricks: the roll rate (0 in a wingover). */
+const _carry = { x: 0, z: 0 }; // m/s: what carries the glider along
+function moveGlider(dt, pr, rollForTricks, woOn) {
   S.pos.addScaledVector(S.vel, dt);
   if (state === 'flying' && S.airT < 8 && S.prox < 6 && !S.missing && !staysUpright())
     // launch cushion: for the first few seconds the air under the lip holds you off the slope and trees (it only cancels sink, never lifts)
@@ -773,8 +775,11 @@ function moveGlider(dt, pr, rollForTricks) {
   if (S.missing) SW.tailLaunch.fall(dt); // off the ramp with too little air (src/sim/tail-launch.js)
   const wk = S.diveT > 0 ? 0 : 1; // cliff launch: the wind does not push you back onto the lip during the first dive off the edge
   windHere(S.pos, wind);
-  const wx = wind.x * S.gradK + turb.x, // (slower near the ground: src/sim/ground-effect.js)
-    wz = wind.z * S.gradK + turb.z;
+  _carry.x = wind.x * S.gradK; // (slower near the ground: src/sim/ground-effect.js)
+  _carry.z = wind.z * S.gradK;
+  SW.coring.drift(dt, _carry, !woOn && !S.stalled && !S.upright && !S.missing); // circling in a thermal: it moves with the thermal
+  const wx = _carry.x + turb.x,
+    wz = _carry.z + turb.z;
   S.pos.x += wx * dt * wk;
   S.pos.z += wz * dt * wk;
   S.gs = Math.hypot(S.vel.x + wx, S.vel.z + wz); // the whole air mass carries you
