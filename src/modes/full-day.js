@@ -79,13 +79,15 @@
   }
 
   const day = SW.day;
-  const KINDS = { full: 'fullDay', comp: 'dayComp', wing: 'dayWing' }, // where each keeps its record
-    DAYS = { full: 1, comp: COMP_DAYS, wing: SW.wingman.DAYS };
+  const KINDS = { full: 'fullDay', comp: 'dayComp', wing: 'dayWing', career: 'dayCareer' }, // where each keeps its record
+    DAYS = { full: 1, comp: COMP_DAYS, wing: SW.wingman.DAYS, career: 1 };
+  // A school morning of career mode (modes/career.js) is a day of its own, whatever is picked in the menu
+  const school = () => !!(SW.career && SW.career.on());
   const recs = {}, // the records, once read
     tracks = {}; // and the tracks of their flights
   let launched = null; // the hour of the launch, while a flight is on
-  const kind = () => (['comp', 'wing'].includes(store.get('dayKind')) ? store.get('dayKind') : 'full'),
-    contest = () => kind() !== 'full', // against other pilots, over several days
+  const kind = () => (school() ? 'career' : ['comp', 'wing'].includes(store.get('dayKind')) ? store.get('dayKind') : 'full'),
+    contest = () => kind() === 'comp' || kind() === 'wing', // against other pilots, over several days
     weekend = () => kind() === 'wing';
   const parsed = key => {
     try {
@@ -94,7 +96,14 @@
       return null;
     }
   };
-  const fresh = () => ({ hour: day.DAWN, over: false, wind: null, morning: null, flights: [] });
+  // (a school morning begins as the fog leaves, with a wind and a morning that are set, not drawn)
+  const fresh = () => {
+    if (kind() !== 'career') return { hour: day.DAWN, over: false, wind: null, morning: null, flights: [] };
+    const { from, wind, fog } = SW.career.MORNING;
+    return { hour: from, over: false, wind: { ...wind }, morning: { pick: 'career', kind: 'calm', foggy: fog, fromBehind: 0 }, flights: [] };
+  };
+  // The hour from which there are no more launches
+  const lastLaunch = () => (kind() === 'career' ? SW.career.MORNING.to : day.DUSK);
   function record() {
     const k = kind();
     if (recs[k]) return recs[k];
@@ -180,7 +189,7 @@
   // One morning for the whole day, until another fog is picked. A contest's comes by chance.
   function keepMorning() {
     const r = record(),
-      pick = contest() ? 'chance' : SW.fullDay.fogPick();
+      pick = kind() === 'career' ? 'career' : contest() ? 'chance' : SW.fullDay.fogPick();
     if (!r.morning || r.morning.pick !== pick) r.morning = rollMorning(pick);
     day.foggy = r.morning.foggy;
     day.fromBehind = r.morning.fromBehind;
@@ -257,6 +266,7 @@
       }
       return;
     }
+    if (kind() === 'career') return SW.career.morningOver(); // (a lesson morning is no best day)
     r.best = better(BEST_DAY, sum(r.flights, 'pts'));
     r.bestAir = better(BEST_AIR, sum(r.flights, 'air'));
   }
@@ -303,12 +313,20 @@
     COMP_DAYS,
     WIND,
     drawWind,
+    lastLaunch,
+    // Career mode starts over: its morning is forgotten
+    forgetCareer() {
+      delete recs.career;
+      delete tracks.career;
+      store.set(KINDS.career, '');
+      store.set('dayTracks.career', '');
+    },
     nearest,
     score,
     // It exists in free flight at Lookout, on DEV only so far (SW.FEAT.fullDay, sim/day.js)...
     offered: () => SW.FEAT.fullDay && typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
     // ...and is flown when one of its flight types is picked there.
-    picked: () => SW.fullDay.offered() && !!KINDS[store.get('dayKind')],
+    picked: () => SW.fullDay.offered() && (school() || ['full', 'comp', 'wing'].includes(store.get('dayKind'))),
     comp: () => SW.fullDay.picked() && contest(), // one against other pilots: the Daily comp or the Wingman Weekend
     weekend: () => SW.fullDay.picked() && weekend(),
     days: () => DAYS[kind()], // how many days it has
@@ -390,14 +408,14 @@
         close(f.tree ? 'tree' : f.hurt ? 'hurt' : f.tier >= 3 ? 'totaled' : 'frame');
       } else {
         r.hour = Math.min(day.DUSK, day.hour + (tube ? REPAIR_H : BACK_UP_H));
-        if (r.hour >= day.DUSK) close(tube ? 'repair' : 'sunset');
+        if (r.hour >= lastLaunch()) close(tube ? 'repair' : kind() === 'career' ? 'school' : 'sunset');
       }
       save();
     },
     end() {
       if (record().over) return;
       SW.fullDay.keepHour();
-      close(day.over ? 'sunset' : 'ended');
+      close(day.hour >= lastLaunch() ? (kind() === 'career' ? 'school' : 'sunset') : 'ended');
       save();
     },
     // Seconds in the air as a clock, to the second, so that the flights of a day visibly add up to its total: "0:48", "25:10", "2:05:33".

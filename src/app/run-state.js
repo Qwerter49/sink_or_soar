@@ -89,7 +89,7 @@ function resetPilot() {
   S.pose = 0;
   S.rolling = null; // on the wheels, and how flat the ground has pushed the pilot (src/sim/hill-flight.js)
   S.dragK = S.flPk = 0;
-  SW.apron.set(staysUpright()); // the training hills' harness (src/render/lesson-gear.js)
+  SW.apron.set(staysUpright() || SW.career.upright()); // the training hills' harness, and a first flight of career mode (src/render/lesson-gear.js)
   S.stalled = false;
   S.stallWait = 0; // s a stall lasts at least, when it isn't the usual one (src/sim/tail-launch.js)
   S.missing = 0; // m/s of air that the wing missed at the end of the ramp (the same)
@@ -137,14 +137,17 @@ function resetRun() {
   SW.day.stop(); // midday, unless a Full day starts its clock right after this (src/modes/full-day.js begin)
   {
     // competition days and daily flying bring their own wind (SW.comp.wind, SW.fullDay.windLevel); any other flight goes back to the wind picked in the menu
-    // (a lesson of the training hills brings its own too, straight up the slope: src/modes/lessons.js)
-    const lv = SW.lessons.on()
-      ? SW.lessons.wind()
-      : isComp()
-        ? SW.comp.wind()
-        : SW.fullDay.picked()
-          ? SW.fullDay.windLevel()
-          : pickedWind();
+    // (a lesson of the training hills brings its own too, straight up the slope: src/modes/lessons.js; so does a placeholder lesson of career mode)
+    const placeholder = SW.career.hill() ? SW.career.current() : null,
+      lv = SW.lessons.on()
+        ? SW.lessons.wind()
+        : isComp()
+          ? SW.comp.wind()
+          : SW.fullDay.picked()
+            ? SW.fullDay.windLevel()
+            : placeholder
+              ? placeholder.wind
+              : pickedWind();
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
     if (SW.lessons.on()) wind.dayCross = wind.dayOff = 0;

@@ -346,7 +346,7 @@ drawWinds();
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
-SW.towOn = () => (mode === 'free' || mode === 'trick') && worldKey !== 'hills' && store.get('launchKind') === 'tow' && !SW.fullDay.picked();
+SW.towOn = () => (mode === 'free' || mode === 'trick') && worldKey !== 'hills' && store.get('launchKind') === 'tow' && !SW.fullDay.picked() && !SW.career.on();
 radioGroup(
   $('launchKinds'),
   [
@@ -361,7 +361,7 @@ radioGroup(
   }
 );
 /* Training hills: which of the two you launch from, 'small' or 'big' (LAUNCHES in src/world/worlds/hills-ground.js). The site's start follows it. */
-SW.hill = () => SW.lessons.hill() || (store.get('hill') === 'big' ? 'big' : 'small'); // (a lesson has its own)
+SW.hill = () => SW.lessons.hill() || ((SW.career.hill() || store.get('hill')) === 'big' ? 'big' : 'small'); // (a lesson has its own)
 const drawHills = () =>
   radioGroup(
     $('hills'),
@@ -524,6 +524,7 @@ const gClass = () => classOf(mode);
 const glidersIn = () => (gClass() ? CLASS_GL[gClass()] : SW.fullDay.gliders()); // null: all of them
 // Some gliders fly only at some sites (GL.sites), and the training hills have only some gliders
 const gliderHere = k => {
+  if (SW.career.on()) return k === SW.career.current().glider; // (career mode says which, also the Alpha at Lookout)
   const { gliders } = SW.worlds[worldKey];
   return (!GLIDERS[k].sites || GLIDERS[k].sites.includes(worldKey)) && (!gliders || gliders.includes(k));
 };
@@ -553,7 +554,7 @@ drawGliders();
 applyGlider(worldKey === 'hills' ? otherGlider() : GL.key);
 // The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
 // that start on tow (.tow) those of a Full day (.day) and of a Wingman Weekend (.wing) are kept apart.
-const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn(), SW.fullDay.picked())}`;
+const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn(), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
 function bestSuffix(m, tow, day) {
   if (day && SW.fullDay.weekend()) return '.v2.wing'; // (up to 100 points a flight)
   return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '') + (day ? '.day' : '');
@@ -983,6 +984,7 @@ function showResult(kind, lost) {
     const rt = recoveryText(youRecovery(), SW.comp.day + 1, SW.comp.nDays());
     if (rt) sub = `${sub}\n${rt}`;
   } // (what the crash costs you in the competition: days missed, or the end of it)
+  const career = SW.careerUi ? SW.careerUi.judge() : () => {}; // (before the day writes the flight down: a morning can end with it)
   const compTag = showDayTable(final),
     flown = setupArea.flightDone(final, tag), // (a flight of a day of daily flying: { tag, note })
     dayTag = compTag || (flown && flown.tag);
@@ -1040,6 +1042,7 @@ function showResult(kind, lost) {
   if (score.orbs) $('resSub').textContent += ` ${score.orbs} orb${score.orbs > 1 ? 's' : ''} collected.`;
   postRun(kind, final, total);
   refreshMenu();
+  career();
   $('btnAgain').focus();
 }
 

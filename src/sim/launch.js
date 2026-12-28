@@ -212,8 +212,10 @@ function startLaunch() {
 }
 // At the training hills everybody hangs upright from the run to the landing (uprightOnly in src/world/worlds/hills.js).
 const staysUpright = () => !!(E.world && E.world.uprightOnly);
+// ...and so does the first flight at Lookout in career mode (src/modes/career.js). Only the going prone: launch and landing stay the site's own
+const noProne = () => staysUpright() || SW.career.upright();
 function goProne() {
-  if (staysUpright() || state !== 'flying' || !S.upright) return;
+  if (noProne() || state !== 'flying' || !S.upright) return;
   // Still skimming the ramp (a strong wind can hold the glider over it): swinging prone there would sweep the legs into the ramp, so the tap
   // waits and the pilot goes prone once there are 3.4 m under the glider (moveGlider, src/sim/flight.js).
   if (S.ldT0 && S.airT < 3 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < 3.4) {
@@ -251,7 +253,7 @@ function updateLaunchUI() {
   const tap = coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
-    prone = !staysUpright() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
+    prone = !noProne() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
   const fin = !ready && !run && !prone && state === 'flying' ? landingCue(tap) : null;
   count.hidden = !(ready || run || prone || fin);
   if (count.hidden) return;
@@ -264,6 +266,7 @@ function updateLaunchUI() {
       LS = SW.launchStance,
       off = LS.on() ? LS.cue() : '';
     cs.innerHTML =
+      SW.careerUi.cue() +
       dayLine() +
       (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
       (steering.by() === 'tilt' && (!LS.on() || LS.levelling())

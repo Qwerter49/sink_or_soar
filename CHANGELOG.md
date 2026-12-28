@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 554: the first structure of career mode (SOS-217). On DEV only, and much of it a placeholder.
+  - A CAREER button on the home page flies the next thing to do. Day 1: nine lessons at the training hills on the Alpha, then a morning at Lookout. Day 2: the seven big hill lessons on the Falcon, then the same morning at Lookout on the Falcon.
+  - A morning at Lookout begins at 8:15, as the fog leaves, with a light calm air. An hour passes between flights and there is no launch after 10.
+  - The first flight is upright, in the apron. Land it on your feet and the next ones are prone. A morning with a prone landing on your feet moves you on.
+  - On the Alpha, lessons 1 to 7 are the tutorial's own (Builds 552 and 553). The S turn, the speed run and the Falcon's lessons are placeholders that only check that you landed safely.
+  - RESTART beside the button starts the career again. SKIP (DEV) counts the next flight as done.
 - DEV Build 553: lessons 3 to 7 at the training hills, on the big hill (docs/TUTORIAL-PLAN.md). On DEV only.
   - From the big hill, then 45 left, 45 right, 90 left and 90 right, in calm air between 8:30 and 9:20, on the Alpha.
   - Straight passes when the whole flight stays within 10 degrees. A turn passes when the last 2 seconds are within 12 degrees of its barrel, with the wings within 10 degrees of level. You may roll in on the wheels; a crash does not pass.

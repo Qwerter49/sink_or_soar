@@ -23,7 +23,7 @@ function postRun(kind, final, total) {
   // the shared board is artifact-only; the Simulator keeps just your bests (MY BESTS below)
   resBoard.textContent = '';
   const counts = racing() ? kind === 'finish' : final > 0;
-  if (SW.wingman.on() || worldKey === 'hills') return; // (scored out of 100: not to be compared with a free flight; lessons are not for the board)
+  if (SW.wingman.on() || SW.career.on() || worldKey === 'hills') return; // (scored out of 100: not to be compared with a free flight; lessons are not for the board)
   if (!counts || B.status === 'offline' || B.status === 'error' || B.status === 'readonly') return;
   const key = boardKey(worldKey, mode),
     entry = { score: final, time: Math.round(total * 100) / 100, gates: racing() ? hits : 0, orbs: score.orbs };
@@ -205,7 +205,8 @@ $('btnFly').addEventListener('click', () => {
 $('btnAgain').addEventListener('click', () => {
   initAudio();
   if (setupArea.again()) return; // (a flight ended the day: the day's results come before the next one)
-  if (isComp()) compNextDay(beginCountdown);
+  if (SW.career.on()) SW.careerUi.fly(); // (the next flight may be at another site, on another glider)
+  else if (isComp()) compNextDay(beginCountdown);
   else beginCountdown();
 });
 // Back to the home page from a flight (pause menu) or its result.
@@ -216,6 +217,7 @@ function toMenu() {
   menu.hidden = false;
   menuPage('home');
   state = 'menu';
+  SW.careerUi.leave();
   leaveLesson(); // (src/ui/menus.js)
   resetRun();
   refreshMenu(); // (a lesson passed just now shows its tick)

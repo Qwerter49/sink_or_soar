@@ -130,7 +130,7 @@ const setupArea = (() => {
           sinceKept = 0;
           SW.fullDay.keepHour();
         }
-        if (SW.day.over) endDay();
+        if (SW.day.hour >= SW.fullDay.lastLaunch()) endDay(); // (dusk, or 10 o'clock on a school morning)
       }
     }
     draw();
@@ -241,7 +241,8 @@ const setupArea = (() => {
     totaled: 'The glider is destroyed, and that ends the day.',
     tree: 'You hit a tree, and that ends the day.',
     hurt: 'You are hurt, and that ends the day.',
-    repair: `The broken tube takes ${SW.fullDay.REPAIR_H} hours to mend, and it is dark before that.`
+    repair: `The broken tube takes ${SW.fullDay.REPAIR_H} hours to mend, and it is dark before that.`,
+    school: 'No launches after 10 on a school morning.'
   };
   const HOW = ['', 'BROKE A TUBE', 'BROKE THE FRAME', 'GLIDER DESTROYED']; // by crash tier
   const DAY_OF = d => `DAY ${d.no} OF ${SW.fullDay.days()}`;
@@ -387,6 +388,7 @@ const setupArea = (() => {
     }
     $('resSub').textContent = sub;
     refreshMenu();
+    SW.careerUi.dayShown();
     $('btnAgain').focus();
   }
 

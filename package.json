@@ -38,6 +38,7 @@
     "day-fog": "node tests/day-fog.cjs",
     "full-day": "node tests/full-day.cjs",
     "daily": "node tests/daily.cjs",
+    "career": "node tests/career.cjs",
     "wingman": "node tests/wingman.cjs",
     "dev-switches": "node tests/dev-switches.cjs",
     "editor": "node level-editor/tests/editor.cjs"
