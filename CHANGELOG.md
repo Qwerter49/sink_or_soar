@@ -4,6 +4,8 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 578: sail colors you can see from below (SOS-217).
+  - Light now shows through the sail, so from underneath it has its own colors and is no longer nearly black. This is on the phone graphics and on a computer's Low and High, for your sail and the other pilots'. Black stays black, and the sail from above is as it was.
 - DEV Build 577: leading edges for the rentals, and a new monarch sail (SOS-217).
   - The Alpha has a blue leading edge and the school's Falcon a white one.
   - A new Falcon in career mode has a new monarch sail: a red leading edge and blue, green, orange, red and yellow panels on black.

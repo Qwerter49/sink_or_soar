@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 578, waiting on the owner's flight and word:
+
+- Light shows through the sail, so its colors show from below on phone, Low and High graphics (CHANGELOG.md; `THROUGH` in `src/render/glider-model.js`).
+
+To try before it ships: look up at the sail on a phone, in the helmet cam and parked, at midday and in a low or dull sky: is it too bright or still too dark?
+
 Build 577, waiting on the owner's flight and word:
 
 - A blue leading edge on the Alpha, a white one on the school's Falcon, and the monarch redrawn from the owner's photo. It replaces the monarch and the one-color rentals of Build 576 (CHANGELOG.md; `src/render/sails.js`).

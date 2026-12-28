@@ -61,7 +61,23 @@ const glider = new THREE.Group(),
   rig = new THREE.Group(); // rig = sail + frame, scaled per glider
 rig.name = 'rig'; // (found by name in the rival copies: SW.rivals.styleModels below)
 glider.add(rig);
-const sailMat = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
+/* Sailcloth lets light through: seen from below, a sail also shows part of the sun and sky light that falls on its top, in its own colors. Without it
+   the underside is lit by the ground alone and its colors are nearly black. THROUGH: how much of the top's light comes through (0 none, 1 all of it).
+   For every sail of the three.js materials (yours and the rivals'); Ultra's sail has its own light through (render/ultra/craft-sail.js). */
+const THROUGH = 0.6;
+function sailCloth(look) {
+  const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, ...look });
+  m.onBeforeCompile = sh => {
+    // (the back face is the underside)
+    sh.fragmentShader = sh.fragmentShader.replace(
+      '#include <aomap_fragment>',
+      `#include <aomap_fragment>
+  if (!gl_FrontFacing) reflectedLight.indirectDiffuse += (vLightFront + vIndirectFront) * BRDF_Diffuse_Lambert(diffuseColor.rgb) * ${THROUGH.toFixed(2)};`
+    );
+  };
+  return m;
+}
+const sailMat = sailCloth();
 const podMat = new THREE.MeshLambertMaterial(),
   stripeMat = new THREE.MeshLambertMaterial(),
   helmetMat = new THREE.MeshLambertMaterial();
@@ -740,7 +756,7 @@ function makeRival(i) {
   const sc = SCHEMES[RIVAL_SAILS[i % RIVAL_SAILS.length]],
     m = glider.clone(true);
   const mats = new Map([
-    [sailMat, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, map: drawSail(sc) })],
+    [sailMat, sailCloth({ map: drawSail(sc) })],
     [podMat, new THREE.MeshLambertMaterial({ color: lin(sc.pod) })],
     [stripeMat, new THREE.MeshLambertMaterial({ color: lin(sc.stripe) })],
     [helmetMat, new THREE.MeshLambertMaterial({ color: lin(sc.helmet) })]
