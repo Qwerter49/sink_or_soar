@@ -558,7 +558,31 @@ const PARTS = {
     P.run(`SW.careerUi.page('events'); document.querySelector('[data-act="enter:wing"]').click()`);
     await A.read();
     check('entered: day 1 of the weekend', P.run('SW.fullDay.weekend() && SW.wingman.on()') && A.now().state === 'setup', A.now());
+    check(
+      'everybody flies your glider, as worn as yours',
+      P.run(
+        `SW.dayRivals.pilots().length === 10 && SW.dayRivals.pilots().every(({ r }) => !r.gear && r.wing.LD === SW.career.worn(GLIDERS[GL.key]).LD)`
+      )
+    );
     check('your own menu’s weekend is left alone', !P.run(`store.get('dayWing')`));
+    // Between its flights: work and repairs, but no other glider
+    P.run(`setupArea.enter && SW.day.start(9)`);
+    await P.wait(0.2);
+    const shown = page => !P.run(`document.querySelector('[data-career="${page}"]').hidden`);
+    check('the weekend has WORK and SHOP', shown('work') && shown('shop'), P.text('#careerLine'));
+    const purse = A.save().money,
+      at = P.run('SW.day.hour');
+    P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="work:2"]').click()`);
+    await P.wait(8, `/PAYDAY/.test($('ccTag').textContent)`);
+    check('two hours of work: $30, and the day goes on', A.save().money === purse + 30 && P.run('SW.day.hour') >= at + 2, [purse, A.save().money, P.run('SW.day.hour')]); // prettier-ignore
+    P.run(`SW.career.dev.break(); SW.careerUi.close()`);
+    P.run(
+      `{ const s = SW.career.progress(); s.money = ${purse} + SW.career.shop().find(i => i.id === 'fix').price; store.set('career', JSON.stringify(s)); }`
+    );
+    check('a broken glider has to be fixed first', /fix the glider/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
+    check('...there is no other one to buy', !P.run(`SW.career.shop().some(i => i.group === 'GLIDERS')`));
+    P.run(`SW.careerUi.page('shop'); document.querySelector('[data-act="buy:fix"]').click(); SW.careerUi.close()`);
+    check('...and then you may launch, still in the weekend', !P.run('SW.career.stop()') && P.run('SW.fullDay.weekend() && SW.dayRivals.pilots().length === 10') && A.now().state === 'setup', [P.run('SW.career.stop()'), A.now()]); // prettier-ignore
     // Totaled on the first day: the others fly on, and career mode goes back to daily flying with a glider to buy
     const before = P.run(`store.get('career')`);
     P.run(
@@ -601,31 +625,55 @@ const PARTS = {
   async pilots() {
     const P = open({}),
       A = act(P),
-      day = () => P.run(`SW.dayRivals.pilots().map(p => ({ name: p.r.name, aero: !!p.aero, flights: p.flights, out: p.out }))`);
+      day = () =>
+        P.run(
+          `SW.dayRivals.pilots().map(p => ({ name: p.r.name, role: p.role, aero: !!p.aero, gear: p.r.gear, flights: p.flights, out: p.out }))`
+        ),
+      yours = () => P.run('SW.career.yourGear()'),
+      like = () => day().filter(p => p.gear.key === yours().key && p.gear.eff === yours().eff);
     await A.jump('six');
-    check('nobody else flies on your first days', !P.run('SW.dayRivals.on()'));
-    await A.jump('free');
-    check('midday unlocked: five pilots', day().length === 5 && !day().some(p => p.aero), day().length);
-    P.run('SW.dayRivals.catchUp(12.3)');
-    check('nobody has gone by 12:15', !day().some(p => p.flights.length) && P.run('SW.dayRivals.pilots().every(p => !p.now)'));
-    P.run('SW.dayRivals.catchUp(12.7)');
-    check('one tries at 12:30', P.run('SW.dayRivals.pilots().filter(p => p.now || p.flights.length).length') === 1);
-    // somebody gets over the ridge: the rest line up
-    P.run(`{ const p = SW.dayRivals.pilots().find(p => !p.now && !p.flights.length); p.ready = 0; }
-      SW.dayRivals.catchUp(12.75);
-      globalThis.lead = SW.dayRivals.pilots().find(p => p.now); lead.now.top = SW.dayRivals.LAUNCH + 60;
-      SW.dayRivals.catchUp(12.752)`);
+    check('two beginners fly on your first days, on just what you fly while that is the school’s glider', day().map(p => p.role).join() === 'learn,learn' && like().length === 2, day()); // prettier-ignore
+    P.run('SW.fullDay.calmDay(); SW.fullDay.devHour(6.8)');
+    P.run('toMenu()');
+    await A.fly();
+    P.run('SW.dayRivals.catchUp(11.5)');
     check(
-      'one over the ridge: the others line up at once',
-      P.run(`SW.dayRivals.pilots().every(p => p.now || p.flights.length || p.r.line != null)`)
+      '...in a calm morning both glide down, within 15 minutes',
+      day().every(p => p.flights.length === 1 && p.flights[0].air < 900),
+      day()
     );
+    P.run('SW.dayRivals.catchUp(24)');
+    check(
+      '...and again in the evening',
+      day().every(p => p.flights.length === 2 || p.out),
+      day()
+    );
+    await A.jump('free');
+    const noon = () => day().filter(p => p.role === 'midday'),
+      NOON = "SW.dayRivals.pilots().filter(p => p.role === 'midday')";
+    check('midday unlocked: five more pilots', noon().length === 5 && day().length === 7, day().length);
+    check('...most on better gliders than yours, one on the same', noon().filter(p => p.gear.key !== yours().key).length === 4 && noon().some(p => like().some(q => q.name === p.name)), day()); // prettier-ignore
+    check('...and a better glider flies better', P.run(`(() => { const r = n => SW.rivals.list.find(q => q.name === n); return r('MARA').vG / r('MARA').sinkG > 1.2 * r('SUKI').vG / r('SUKI').sinkG; })()`)); // prettier-ignore
+    P.run('SW.fullDay.calmDay(); SW.fullDay.devHour(11)'); // (no ridge lift: the first one sinks out)
+    P.run('toMenu()');
+    await A.fly();
+    P.run('SW.dayRivals.catchUp(12.3)');
+    check('nobody has gone by 12:15', !noon().some(p => p.flights.length) && P.run(`${NOON}.every(p => !p.now)`));
+    P.run('SW.dayRivals.catchUp(12.7)');
+    check('one tries at 12:30', P.run(`${NOON}.filter(p => p.now || p.flights.length).length`) === 1);
+    // somebody gets over the ridge: the rest line up
+    P.run(`{ const p = ${NOON}.find(p => !p.now && !p.flights.length); p.ready = 0; }
+      SW.dayRivals.catchUp(12.75);
+      globalThis.lead = ${NOON}.find(p => p.now); lead.now.top = SW.dayRivals.LAUNCH + 60;
+      SW.dayRivals.catchUp(12.752)`);
+    check('one over the ridge: the others line up at once', P.run(`${NOON}.every(p => p.now || p.flights.length || p.r.line != null)`));
     P.run('SW.dayRivals.catchUp(12.8)');
-    check('...and are off within minutes', P.run(`SW.dayRivals.pilots().every(p => p.now || p.flights.length)`));
+    check('...and are off within minutes', P.run(`${NOON}.every(p => p.now || p.flights.length)`));
     P.run('SW.dayRivals.catchUp(24)');
     check(
       'one flight each',
-      day().every(p => p.flights.length === 1),
-      day()
+      noon().every(p => p.flights.length === 1),
+      noon()
     );
     // beating them
     P.run(`SW.day.start(13); setupArea.toRamp()`);
@@ -641,7 +689,7 @@ const PARTS = {
     P.run('SW.fullDay.calmDay(); SW.fullDay.devHour(6.8)');
     P.run('toMenu()');
     await A.fly();
-    check('eight with the aerobatics crew', day().length === 8, day().length);
+    check('ten with the aerobatics crew', day().length === 10, day().length);
     P.run('SW.dayRivals.catchUp(11)');
     const am = day().filter(p => p.aero);
     check(
@@ -662,7 +710,7 @@ const PARTS = {
         .every(p => p.flights.length === 2 || p.out),
       day()
     );
-    console.log('       midday (min, ft over launch):', day().filter(p => !p.aero).map(p => p.flights.map(f => `${p.name} ${f.at.toFixed(1)} ${Math.round(f.air / 60)} ${Math.round((f.top - P.run('SW.dayRivals.LAUNCH')) / 0.3048)}`)).join(', ')); // prettier-ignore
+    console.log('       midday (min, ft over launch):', noon().map(p => p.flights.map(f => `${p.name} ${f.at.toFixed(1)} ${Math.round(f.air / 60)} ${Math.round((f.top - P.run('SW.dayRivals.LAUNCH')) / 0.3048)}`)).join(', ')); // prettier-ignore
     await P.click('#btnMenu').catch(() => P.run('toMenu()'));
     check('no errors on the way', !P.errors.length, P.errors);
   },

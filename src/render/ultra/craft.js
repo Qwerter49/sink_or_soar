@@ -160,12 +160,11 @@
     }
     return g;
   }
-  const ribs = () => (SW.airframe.single() ? SW.airframe.BAYS : RIBS);
+  const ribs = C => (SW.airframe.single(C && C.root.userData.glider) ? SW.airframe.BAYS : RIBS);
   // The sail's picture: the colours of the scheme as the game lays them out, with panels, seams, stitching and reinforcements.
   // bare: only the colours (Max draws the sewing itself, craft-sail.js).
-  function sailPicture(sc, w, bare = false) {
-    const RIBS = ribs(),
-      h = w / 4,
+  function sailPicture(sc, w, bare = false, RIBS = ribs()) {
+    const h = w / 4,
       cv = document.createElement('canvas');
     cv.width = w;
     cv.height = h;
@@ -617,15 +616,16 @@
     m.scale.set(1, L * 1.06, 1);
     m.quaternion.setFromUnitVectors(UP_, aim.multiplyScalar(1 / Math.max(L, 1e-5)));
   }
-  // One skin or two: the wing of the glider now flown
+  // One skin or two: the wing of the glider now flown, or another pilot's own
   function fitWing(C) {
-    const key = SW.airframe.single() ? SW.baseTube.key : 'double',
+    const its = C.root.userData.glider || SW.baseTube.key,
+      key = SW.airframe.single(its) ? its : 'double',
       { wings, frames } = parts;
-    if (!wings[key]) wings[key] = wing(Math.abs(sailBase[0]), true);
+    if (!wings[key]) SW.rivals.onRig(C.root, () => (wings[key] = wing(Math.abs(sailBase[0]), true)));
     C.fine.geometry = wings[key];
     if (key === 'double' || C.framed === key || (C.own && sailLocked)) return; // (in a wreck the frame is folded: render/crash-fx.js)
     C.framed = key;
-    C.of(SW.airframe.mesh).geometry = frames[key] = frames[key] || SW.airframe.fine();
+    C.of(SW.airframe.mesh).geometry = frames[key] = frames[key] || SW.rivals.onRig(C.root, SW.airframe.fine);
   }
   function pose(C, dt) {
     fitBar(C);
@@ -652,18 +652,22 @@
     const locked = C.own && sailLocked;
     C.fine.visible = !locked;
     C.sail.visible = locked;
-    if (C.plain.map !== C.seen || C.ribs !== ribs()) {
+    if (C.plain.map !== C.seen || C.ribs !== ribs(C)) {
       // new colours, or a wing with other battens: draw their picture
       C.seen = C.plain.map;
-      C.ribs = ribs();
+      C.ribs = ribs(C);
       if (C.picture) C.picture.dispose();
-      C.picture = sailPicture(SCHEMES[C.own ? schemeKey : C.scheme], C.own ? 4096 : 1024);
+      C.picture = sailPicture(SCHEMES[C.own ? schemeKey : C.scheme], C.own ? 4096 : 1024, false, C.ribs);
       C.cloth.map = C.picture;
       C.cloth.needsUpdate = true;
     }
     const f = C.cloth.swFlap.value,
       v = C.own ? S.v : 14;
-    f.set(locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1), 16 + v * 0.7, SW.airframe.single() ? 1 : 0);
+    f.set(
+      locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1),
+      16 + v * 0.7,
+      SW.airframe.single(C.root.userData.glider) ? 1 : 0
+    );
     const is = C.own ? PILOT : C.root.userData.pilot.pose; // (render/pilot-pose.js)
     C.head.rotation.x = 0.93 * (is.neck - Math.PI / 2); // (the pilot looks ahead, whatever the torso does)
     C.shoulders.visible = !(C.own && SW.ownBody.on); // (the neck and collar: you look out over them)

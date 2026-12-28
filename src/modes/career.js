@@ -400,12 +400,13 @@
   /* ---------- May you launch? ---------- */
   const fullKit = s => KIT.every(k => s.kit[k]) && s.fly !== 'school';
   const _air = {};
-  /* Why you may not launch right now, in a few words; '' when you may. A school day only has its hours: the air is right. In an event you are on your own. */
+  /* Why you may not launch right now, in a few words; '' when you may. A school day only has its hours: the air is right. In an event the air is your own
+     call; the Wingman Weekend still asks for a glider in one piece, as its days leave time to work and to repair (a competition's don't). */
   function stop() {
-    if (!current || current.event || current.site !== 'lookout' || !SW.day.on) return '';
+    if (!current || (current.event && current.event !== 'wing') || current.site !== 'lookout' || !SW.day.on) return '';
     const s = look(),
       hour = SW.day.hour;
-    if (!current.daily)
+    if (!current.daily && !current.event)
       return hour >= MORNING.to && hour < MIDDAY[1]
         ? `School flies until ${SW.day.text(MORNING.to)} and from ${SW.day.text(MIDDAY[1])}. Wait for the evening, or end the day.`
         : '';
@@ -416,6 +417,7 @@
     if (wing.broken >= TOTAL) return `Totaled. ${newOne(s)}`;
     if (wing.broken) return `Broken: fix the glider in the shop first ($${fixPrice(s, s.fly)}).`;
     if (wing.torn) return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).`;
+    if (current.event) return '';
     if (s.grounded) return 'Grounded: buy a parachute first.';
     if (l && hour >= l.to && hour < MIDDAY[1])
       return `Flight ${s.flights + 1}: no launches from ${SW.day.text(l.to)} to ${SW.day.text(MIDDAY[1])}. A good time to work.`;
@@ -451,16 +453,23 @@
   /* Glider g (an entry of GLIDERS, or what src/sim/vg.js made of it) as you own it: the same one with another sink, and a flatter steepest dive without a speed bar. The Alpha
      and the training hills keep theirs, and so does everything outside career mode. */
   let made = null;
+  // Glider g with `eff` points of efficiency, and with or without a speed bar. least: no less than this share of the game's own sink
+  function withGear(g, eff, bar, least = 0) {
+    const lack = 1 - eff / EFF_MOST,
+      [slow, fast] = [0, 1].map(i => Math.max(SINK.full[i] + (SINK.none[i] - SINK.full[i]) * lack, least)),
+      dive = bar ? 1 : SINK.dive,
+      w = { ...g, pa: g.pa * slow, pb: g.pb * fast, maxDn: g.maxDn * dive, dive: g.dive * dive };
+    derivePolar(w);
+    return w;
+  }
+  // What you fly, as the other pilots' gear is told: { key (in GLIDERS), eff }
+  const yourGear = () => ({ key: WINGS[look().fly].GL, eff: efficiency() });
   function worn(g) {
     if (!current || current.site !== 'lookout' || g.key === 'alpha') return g;
     if (made && made.g === g && made.save === store.get('career') && !g.vg) return made.w; // (vg.js fills one object over and over)
     const s = look(),
-      lack = 1 - efficiency(s) / EFF_MOST,
-      [slow, fast] = [0, 1].map(i => Math.max(SINK.full[i] + (SINK.none[i] - SINK.full[i]) * lack, current.event ? 1 : 0)),
-      dive = has(s.wings[s.fly], 'speed') ? 1 : SINK.dive,
-      w = { ...g, pa: g.pa * slow, pb: g.pb * fast, maxDn: g.maxDn * dive, dive: g.dive * dive };
+      w = withGear(g, efficiency(s), has(s.wings[s.fly], 'speed'), current.event ? 1 : 0);
     if (g.uprightSink) w.uprightSink = Math.min(g.uprightSink, SINK.upright);
-    derivePolar(w);
     made = { g, w, save: store.get('career') };
     return w;
   }
@@ -512,6 +521,7 @@
     if (!s.kit.pod) add('pod', 'Pod harness', '+1 efficiency', PRICE.pod, 'GEAR');
     if (!s.kit.helmet) add('helmet', 'Full face helmet', '+1 efficiency', PRICE.helmet, 'GEAR');
     if (!s.kit.chute) add('chute', 'Parachute', 'You need one over the ridge', PRICE.chute, 'GEAR');
+    if (s.event && !s.event.over) return list; // (an event is flown to its end on the glider you entered with)
     for (const [id, [key, used]] of Object.entries(FOR_SALE)) {
       const have = owns(s, key) && s.wings[key],
         G = WINGS[key];
@@ -673,11 +683,11 @@
   /* ---------- The other pilots of a day ---------- */
   // Who flies on a day of daily flying (src/modes/day-rivals.js): midday, once you may fly at midday yourself; aero, once their crew came over. null: nobody
   function company() {
-    if (!current || !current.daily) return null;
+    if (!current || !current.daily) return null; // (in daily flying there are always the beginners)
     const s = look(),
       midday = !limitsOf(s) && fullKit(s),
       aero = s.flights >= AERO_AT;
-    return midday || aero ? { midday, aero } : null;
+    return { midday, aero };
   }
   const BEAT = { air: 3, top: 3, tricks: 5 }, // recognition for each pilot you beat, once a day: XC, and aero for the tricks
     BEAT_WORDS = { air: 'time in the air', top: 'height', tricks: 'trick points' };
@@ -829,6 +839,8 @@
     landedOut,
     treeTier,
     treeTear,
+    withGear,
+    yourGear,
     TOTAL,
     LOSS,
     RIDE,
@@ -837,6 +849,8 @@
     // The set morning of a day that is flown at school; null: a day with weather of its own
     morning: () => (current && !current.daily ? MORNING : null),
     daily: () => !!(current && current.daily),
+    // Is there time to work and to go to the shop? In daily flying, and between the flights of a Wingman Weekend
+    offHours: () => !!(current && (current.daily || current.event === 'wing')),
     event,
     // The competition's own save, beside the ones flown outside career mode (src/modes/comp.js)
     comp: () => ['sport', 'open'].includes(event()),

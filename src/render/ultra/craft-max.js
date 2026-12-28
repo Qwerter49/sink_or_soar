@@ -202,6 +202,7 @@
     // Is this other pilot close enough? (own: always)
     near(C) {
       if (C.own) return true;
+      if (C.root.userData.glider) return false; // (these details are made for the glider that you fly: another one stays as Ultra draws it)
       const d = _a.setFromMatrixPosition(E.camera.matrixWorld).distanceTo(C.root.position);
       return d < NEAR[C.look && C.look.on ? 1 : 0];
     },

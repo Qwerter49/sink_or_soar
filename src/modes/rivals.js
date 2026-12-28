@@ -22,7 +22,9 @@
   const G = 9.81,
     TURN_RATE = 0.55,
     CIRCLE_SPEED = 13,
-    MIN_CLEAR = 40;
+    MIN_CLEAR = 40, // m over the ground, but for landing...
+    OFF_RIDGE = 60, // m over the slope: flying free and sinking on the ridge, they leave for the landing field with this much left
+    HELD_S = 6; // ...and for how long, sinking, that may hold them up over the slope when they fly free: then they go and land
   const PILOTS = [
     { name: 'MARA', skill: 0.98, style: 'racer' },
     { name: 'JONAS', skill: 0.92, style: 'ridge' },
@@ -132,14 +134,17 @@
 
   // How a pilot flies today, from their form (0..1, their skill as the day finds it), bad day and ridge running. R.reset rolls these.
   R.setForm = (r, { form: s, bad, ridgeRun }) => {
-    const B = GLIDERS[GL.key],
+    /* The glider they fly: one of their own (r.gear: { key, eff }, src/modes/day-rivals.js), in the Wingman Weekend of career mode the same as yours, as worn
+       as yours is, and else one like yours as it comes from the maker */
+    const base = GLIDERS[r.gear ? r.gear.key : GL.key],
+      B = (r.wing = r.gear ? SW.career.withGear(base, r.gear.eff, true) : SW.wingman.on() ? SW.career.worn(base) : base),
       SP = GLIDERS.sport,
       gV = B.vBG ? B.vBG / SP.vBG : 1,
       gS = B.LD ? (gV * SP.LD) / B.LD : 1,
       St = r.St;
     Object.assign(r, { form: s, bad, ridgeRun });
-    // The open class Litespeed RX glides better than the Sport 3 these numbers were set for: scale the pilots' speed by its best-glide speed and
-    // their sink by its glide (loose VG polars, GLIDERS in src/config/gliders.js). Sport 3 and Falcon: 1 and 1.
+    // Gliders differ from the Sport 3 these numbers were set for: scale the pilots' speed by its best-glide speed and
+    // their sink by its glide (loose VG polars, GLIDERS in src/config/gliders.js). A Sport 3 and a Falcon as they come: about 1 and 1.
     r.vG = (11 + 2.5 * s) * gV * St.fast;
     r.sinkG = (1.35 - 0.25 * s) * gS * St.fast * St.fast; // 25-30 mph, glide ~8.5-11:1
     r.lowAGL = (750 - 250 * s) * St.lowK - (r.bad ? 150 : 0); // (a bad day: pushes on too low before looking)
@@ -147,7 +152,7 @@
     r.course = (0.2 + 0.7 * s) * St.course;
     r.miss = MISS(r.skill) * (r.bad ? 3 : 1);
     r.sight = (700 + 1900 * s) * (r.bad ? 0.65 : 1); // how far away they spot a working thermal (m)
-    r.vg = r.vgWant = hasVG() ? 0.25 : 0;
+    r.vg = r.vgWant = hasVG(r) ? 0.25 : 0;
     r.climbAvg = St.minW * 0.8;
   };
   // On top, ready to launch, with nothing of the last flight left.
@@ -155,7 +160,7 @@
     Object.assign(r, { mode: 'wait', dnf: false, goLand: false, placed: false, launched: false, lp: null, lt: 0, next: 0, goalTime: 0 });
     Object.assign(r, { soft: false, injured: false, tier: 0, landKind: null, spotD: null, L: null, tag: '' }); // the landing
     Object.assign(r, { th: null, avgC: 0, inT: 0, skip: [], ridgeAvg: 1, fg: false, fgVf: 1, fgT: 0 }); // climbs and final glide
-    Object.assign(r, { vf: 1, vfWant: 1, air: 0, uw: 0, cw2: 0, bank: 0, disp: null }); // the flying and the drawing
+    Object.assign(r, { held: 0, vf: 1, vfWant: 1, air: 0, uw: 0, cw2: 0, bank: 0, disp: null }); // the flying and the drawing
   };
   R.outNames = []; // competition: pilots not flying today (out for good, or missing days: src/modes/comp.js); run-state sets it each day
   R.reset = () => {
@@ -191,7 +196,7 @@
       v: Math.max(r.runV || RUN_V, V_STALL * 1.25),
       gam: -pa,
       G0: Math.max(pa, dv + (2 + 7 * wk) * D2R),
-      G1: launchDiveDeg(wk, GL.ldK || 1) * D2R,
+      G1: launchDiveDeg(wk, r.wing.ldK || 1) * D2R,
       wk
     };
   }
@@ -476,9 +481,9 @@
   }
   /* Pitch and VG. The polar: sink at airspeed factor vf
      (x their trim speed), shaped like a flex wing's (Sport 3: ~1.8x the trim sink at 1.5x trim speed, VG loose). VG (only on a glider that
-     has one, like yours): pulled on for the glides it cuts the sink at speed by up to ~21% (Sport 3 at 40 mph: 365 -> 290 fpm); they let it
+     has one): pulled on for the glides it cuts the sink at speed by up to ~21% (Sport 3 at 40 mph: 365 -> 290 fpm); they let it
      off to climb and to land (tight VG turns badly: wider, sinkier circles). */
-  const hasVG = () => !!GL.vg;
+  const hasVG = r => !!r.wing.vg;
   function sinkAt(r, vf, vg) {
     const d = vf - 1,
       k = d >= 0 ? 1 + 0.6 * d + 2.0 * d * d : 1 + 0.6 * d;
@@ -488,7 +493,7 @@
     VF_MAX = 1.6,
     VF_FINAL = 1.75;
   /* Top speed. A flex wing is flown no faster than ~85% of its VNE (Sport 3: ~45 mph). */
-  const vfTop = (r, k) => Math.min(k, GL.vne ? (0.85 * GL.vne) / r.vG : 1.25);
+  const vfTop = (r, k) => Math.min(k, r.wing.vne ? (0.85 * r.wing.vne) / r.vG : 1.25);
   /* Speed to fly (MacCready): the airspeed that makes the best speed over the ground toward where they are going, counting the climb they
      expect at the next thermal (mc), the air they are in now (faster in sink, slower in lift) and the wind along their line (faster into a
      headwind). Racers set a high mc, the cautious a low one; everyone lowers it when they get low. Weaker pilots get it less right (closer
@@ -518,7 +523,7 @@
       r.stfT = 0.5;
       r.vfWant = r.fg ? r.fgVf : mcVf(r, air);
     }
-    r.vgWant = !hasVG() ? 0 : r.fg ? 1 : smooth(0.98, 1.2, r.vfWant) * 0.75 + 0.25; // VG: 1/4 slow, full once they're pulled in
+    r.vgWant = !hasVG(r) ? 0 : r.fg ? 1 : smooth(0.98, 1.2, r.vfWant) * 0.75 + 0.25; // VG: 1/4 slow, full once they're pulled in
     r.vg = lerp(r.vg, r.vgWant, Math.min(1, dt * 0.4)); // (a few seconds to pull the rope)
     r.vf = lerp(r.vf, r.vfWant, Math.min(1, dt * 0.8));
     return sinkAt(r, r.vf);
@@ -583,7 +588,7 @@
       gG = E.groundAt(goal.x, goal.z),
       W = windNow(r.pos.y),
       ww = W.x * W.x + W.z * W.z,
-      vg = hasVG() ? 1 : 0;
+      vg = hasVG(r) ? 1 : 0;
     const arrive = r.St.arrive + 90 * (1 - r.form),
       pm = r.St.margin + 0.2 * (1 - r.form) + (r.bad ? 0.1 : 0);
     const have = r.pos.y - gG - arrive;
@@ -784,7 +789,7 @@
       h = r.pos.y - SW.engine.groundAt(lz.x, lz.z) - 40;
     let far = 0;
     for (let vf = 1, top = vfTop(r, 1.45); vf <= top; vf += 0.15)
-      far = Math.max(far, (h * lineTo(r, lz.x, lz.z, r.vG * vf, W).sp) / sinkAt(r, vf, hasVG() ? 0.75 : 0));
+      far = Math.max(far, (h * lineTo(r, lz.x, lz.z, r.vG * vf, W).sp) / sinkAt(r, vf, hasVG(r) ? 0.75 : 0));
     return part * far > Math.hypot(lz.x - r.pos.x, lz.z - r.pos.z);
   }
   // How low over the ground they give up and go to land. Free flying they stay over the slope as long as the landing field is in reach (step).
@@ -1026,7 +1031,7 @@
       r.pos.z = r.cz - Math.sin(r.phase) * rr;
       r.yaw = r.phase;
       r.vf = lerp(r.vf, 0.85, Math.min(1, dt * 0.7));
-      r.vgWant = hasVG() ? 0.25 * (r.form > 0.6 ? 1 : 0) : 0;
+      r.vgWant = hasVG(r) ? 0.25 * (r.form > 0.6 ? 1 : 0) : 0;
       r.vg = lerp(r.vg, r.vgWant, Math.min(1, dt * 0.4)); // (VG off, or 1/4 for the good ones, to turn and climb)
       r.air = airAt(r);
       const climb = r.air + 0.75 * bp * noise(k, tw + k * 3) - r.sinkG * 1.02 * (1 + 0.1 * r.vg); // circling slow, near min sink (below the cruise sink), plus the bank: about the cruise sink
@@ -1064,7 +1069,7 @@
       r.net = lerp(r.net, vz, Math.min(1, dt / 15)); // (net: are they going up or down, over ~15 s)
       const agl = aglOf(r);
       if (r.fg) r.mode = 'glide';
-      else if (live() && agl < commitAGL(r) * 0.6 && r.net < -0.3) {
+      else if ((R.free ? agl < OFF_RIDGE : live() && agl < commitAGL(r) * 0.6) && r.net < -0.3) {
         landOut(r);
         return 0;
       } // sinking out on the ridge: out to a field in the valley while there's height to get there
@@ -1193,8 +1198,11 @@
     } else if (r.pos.y < g + (r.lt < 45 ? 4 : MIN_CLEAR)) {
       // (the first 45 s off launch: no lift up to 40 m over the slope)
       r.pos.y = g + (r.lt < 45 ? 4 : MIN_CLEAR);
+      r.held = r.net < -0.25 ? (r.held || 0) + dt : 0;
       if ((R.free || (R.spot && R.topUp)) && lzInReach(r, 0.95)) {
-        if (r.mode === 'circle' || r.mode === 'go') leaveThermal(r, 120); // (free flying, low over the brow: back out in front, the valley is open)
+        if (r.held > HELD_S && r.launchT <= 0)
+          landOut(r); // (the air here does not carry them: only this rule does)
+        else if (r.mode === 'circle' || r.mode === 'go') leaveThermal(r, 120); // (free flying, low over the brow: back out in front, the valley is open)
       } else if (r.launchT <= 0 && (live() || R.spot))
         landOut(r); // too low: lands out (in a field if there is one)
       else if (r.launchT <= 0 && !pickThermal(r, tp)) {

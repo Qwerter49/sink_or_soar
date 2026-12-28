@@ -1,5 +1,5 @@
 /* The aerobatics crew of career mode in the air: three of the other pilots (src/modes/rivals.js) fly wingovers over the valley in the calm air of a morning or an
-   evening, and loops when you fly the Litespeed (they fly copies of your glider). When they go is src/modes/day-rivals.js.
+   evening, and loops if theirs is a Litespeed. When they go is src/modes/day-rivals.js.
    It is a drawn line, not a simulated glider: each figure is a curve of heading, climb angle and speed by time (FIGURES), flown one after another between two
    points in front of launch. Low, or with all figures flown, the pilot is handed back to rivals.js and lands like the others.
    To change: how many figures each flies in day-rivals.js (CREW.aero), how they look in FIGURES.

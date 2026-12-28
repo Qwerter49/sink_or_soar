@@ -170,9 +170,10 @@ SW.careerUi = (() => {
     const up = SW.dayRivals.pilots().filter(p => p.now && !SW.rivals.onRamp(p.r)),
       line = SW.dayRivals.pilots().filter(p => p.r.line != null).length;
     const how = ({ r, aero }) => {
-      if (aero) return `${r.name} is flying aerobatics`;
+      const name = `${r.name} (${C.WINGS[r.gear.key].name})`;
+      if (aero) return `${name} is flying aerobatics`;
       const over = Math.round(lenF(r.pos.y - S0()) / 50) * 50;
-      return `${r.name} is ${over > 0 ? `${fmtN(over)} ${lenU()} over` : over < 0 ? `${fmtN(-over)} ${lenU()} under` : 'level with'} launch`;
+      return `${name} is ${over > 0 ? `${fmtN(over)} ${lenU()} over` : over < 0 ? `${fmtN(-over)} ${lenU()} under` : 'level with'} launch`;
     };
     return [...up.map(how), ...(line ? [`${line} in line for the ramp`] : [])].join('. ');
   }
@@ -221,10 +222,11 @@ SW.careerUi = (() => {
     if (!on) return '';
     const f = C.current(),
       daily = C.daily(),
+      free = C.offHours(),
       stop = C.stop();
     write(
       $('careerLine'),
-      `DAY ${s.day} \u00b7 ${f.title.toUpperCase()}${daily ? ` \u00b7 ${money(s.money)} \u00b7 XC ${s.xc} \u00b7 AERO ${s.aero}` : ''}`
+      `DAY ${s.day} \u00b7 ${f.title.toUpperCase()}${free ? ` \u00b7 ${money(s.money)} \u00b7 XC ${s.xc} \u00b7 AERO ${s.aero}` : ''}`
     );
     write($('careerNow'), stop || taskWords(f));
     write($('careerGoal'), tallyNow());
@@ -233,7 +235,7 @@ SW.careerUi = (() => {
     for (const b of $('careerBtns').children) {
       const page = b.dataset.career;
       b.hidden =
-        page === 'work' || page === 'shop' ? !daily : page === 'events' ? !daily || !someEvent() : page === 'tasks' ? !!f.event : false;
+        page === 'work' || page === 'shop' ? !free : page === 'events' ? !daily || !someEvent() : page === 'tasks' ? !!f.event : false;
     }
     return stop;
   }
@@ -415,7 +417,7 @@ SW.careerUi = (() => {
                   return line(
                     C.WINGS[k].name,
                     `${w.broken >= C.TOTAL ? 'Totaled. ' : w.broken ? 'Broken. ' : ''}${w.torn && w.broken < C.TOTAL ? 'Torn. ' : ''}${k === 'school' ? 'A rental, free' : `${Math.floor(w.h)} hours`}`,
-                    button(`fly:${k}`, s.fly === k ? 'FLYING IT' : 'FLY IT', s.fly === k || w.broken >= C.TOTAL),
+                    button(`fly:${k}`, s.fly === k ? 'FLYING IT' : 'FLY IT', s.fly === k || !!C.event() || w.broken >= C.TOTAL),
                     s.fly === k ? 'on' : ''
                   );
                 })
@@ -541,7 +543,7 @@ SW.careerUi = (() => {
       html: `${job.svg}<div class="ccBar run"><i style="animation-duration:${WORK_MS}ms"></i></div><p class="fine">${hours} hour${hours > 1 ? 's' : ''} of work</p>`,
       buttons: []
     });
-    if (SW.fullDay.crew()) SW.dayRivals.catchUpSoon(SW.day.hour + hours, () => {}); // (the others fly on meanwhile)
+    if (SW.dayRivals.on()) SW.dayRivals.catchUpSoon(SW.day.hour + hours, () => {}); // (the others fly on meanwhile)
     timer = setTimeout(() => {
       const earned = C.work(hours);
       SW.fullDay.pass(hours);

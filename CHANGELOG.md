@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 563: other pilots with gliders of their own, and work and repairs in the Wingman Weekend (SOS-217). On DEV only.
+  - Wingman Weekend in career mode: everybody flies the same glider as you, with the same wear and parts.
+  - Daily flying: two beginners glide down in the gentle air of the morning and again in the evening, from your first day of it. At midday four of the five pilots have better gliders and gear than a beginner, up to a Litespeed with everything. The aerobatics crew flies well equipped gliders, and does loops on the Litespeed whatever you fly.
+  - Somebody always flies just what you fly: PAULA at midday, RAFE in the aerobatics crew, and BEN as long as you are on a Falcon or do not fly at midday yet. Their gliders look like what they are, and the set-up area names them.
+  - Between the flights of a weekend you can work and go to the shop, for repairs, parts and gear. A broken glider or a torn sail has to be fixed there before you launch. Other gliders are not for sale until it is over.
+  - Fixed: other pilots could stay up for an hour along the ridge without any lift, as in BEN's 63 minutes at 9:17 AM. Now they leave the ridge when they sink there. This goes for the Daily comp and the weekend outside career mode too.
 - DEV Build 562: career bests show the day of the career (SOS-217). On DEV only.
   - The logbook and MY BESTS say on which day of your career each best flight was, instead of a date. MY BESTS has a Career group, and in career mode it shows only that one.
 - DEV Build 561: sails, torn sails and new prices in career mode, and a 20x button (SOS-217). Career mode is on DEV only.

@@ -13,9 +13,12 @@
    they are still in the air, mend a tube (four hours, as you) or are out for the day. On the Falcon they fly for an hour and come down to the target;
    on the Sport 3 they fly the day's task. What each flight is worth is worked out as yours is.
 
-   Career mode (src/modes/career.js company) has pilots of its own on its days of daily flying, one flight each (CREW): five who try the midday air, so that you see where it goes up, and
-   three who fly aerobatics (src/modes/aero-pilots.js) when the air of a morning or an evening is calm. When one of the five gets over the ridge, the
-   others get in line at once. Beating their flights gives recognition (src/modes/full-day.js beaten).
+   Career mode (src/modes/career.js company) has pilots of its own on its days of daily flying (CREW), each on a glider and with gear of their own (GEAR):
+     learn    two beginners who glide down in the gentle air of the morning, and again in the evening. They are there from your first day of it
+     midday   five good ones who try the midday air, one flight each, so that you see where it goes up. When one gets over the ridge, the others
+              get in line at once
+     aero     three who fly aerobatics (src/modes/aero-pilots.js) when the air of a morning or an evening is calm
+   Somebody always flies just what you fly. In its Wingman Weekend everybody does (setForm in rivals.js). Beating the midday and the aerobatics pilots gives recognition (src/modes/full-day.js beaten).
 
    To change: who flies in WHO, when they launch in soarable(), the size of the steps in STEP.
      tests/daily.cjs and tests/wingman.cjs print and check what they get out of a day.
@@ -44,19 +47,21 @@
      evening again. Hours are spread by up to `spread`. */
   const CREW = {
     midday: [
-      ['NINA', 12.5],
+      ['OSKAR', 12.5],
       ['MARA', 13.5],
       ['LIA', 14],
-      ['PAULA', 14.5],
-      ['SUKI', 15]
+      ['NINA', 14.5],
+      ['PAULA', 15]
     ],
     until: 17, // midday: no try after this
     aero: [
-      ['BEN', 5, 0],
+      ['RAFE', 5, 1],
       ['THEO', 8, 1],
       ['JONAS', 12, 2]
     ],
-    calm: 3, // mph at launch: calm enough for aerobatics
+    learn: [['SUKI'], ['BEN']],
+    calm: 3, // mph at launch: calm enough for aerobatics...
+    gentle: 6, // ...and for the beginners
     parts: { am: [7.4, 10], pm: [18, 19.8] }, // their first and last launch
     fog: { thick: 0.45, until: 8.9 }, // on a morning with that much fog (SW.day.foggy) or more, not before this hour: nobody would see them
     apart: 0.35, // h between two of them...
@@ -67,6 +72,25 @@
     up: 30, // m over launch: that is over the ridge...
     upAfter: 60 // ...this many s off the ramp (the dive off it is none)
   };
+
+  /* What career mode's pilots fly: [glider (its key in GLIDERS), efficiency (0 .. SW.career.EFF_MOST)]; none here: what you fly. PAULA and RAFE
+     always do; BEN too while you are on a Falcon, or PAULA is not there yet. */
+  const GEAR = {
+    SUKI: ['falcon', 0], // the school's
+    BEN: ['falcon', 3],
+    LIA: ['rx', 8],
+    MARA: ['rx', 13],
+    NINA: ['sport', 8],
+    OSKAR: ['sport', 13],
+    THEO: ['sport', 11],
+    JONAS: ['rx', 13]
+  };
+  function gearOf(name, crew) {
+    const yours = SW.career.yourGear();
+    if (!GEAR[name] || (name === 'BEN' && (yours.key === 'falcon' || !crew.midday))) return yours;
+    const [key, eff] = GEAR[name];
+    return { key, eff };
+  }
 
   /* The day: { hour (their clock), ramp (hour the ramp is free again), week (it is one of the Wingman Weekend), task (...with turnpoints), crew (career mode's own), pilots }. A pilot: { r (the one in rivals.js), form, bad, ridgeRun (how they fly today),
      ready (hour they are back on top), keen (how good it must look before they launch), out (their day is over), down (hour of the last landing),
@@ -107,32 +131,34 @@
       R().lineUp(p.r, 0);
       Object.assign(p.r, { line: null, slot: -1e9 });
     }
-    if (p.aero) p.fig = SW.aeroPilots.begin(p.aero[0], GL.key === 'rx' ? p.aero[1] : 0);
+    if (p.aero) p.fig = SW.aeroPilots.begin(p.aero[0], p.r.gear.key === 'rx' ? p.aero[1] : 0);
     Object.assign(p.r, { home: false, net: 0 });
     p.now = { at: D.hour, top: 0 };
     D.ramp = D.hour + RAMP_GAP / 3600;
   }
   /* ---------- Career mode's pilots ---------- */
   const NEVER = 99;
-  // The next hour an aerobatics pilot goes, after a flight or a part of the day that was too windy; the midday ones have one flight
+  // The next hour an aerobatics pilot or a beginner goes, after a flight or a part of the day that was too windy; the midday ones have one flight
   function nextTry(p) {
-    if (!p.aero || p.part === 'pm') return NEVER;
+    if (p.role === 'midday' || p.part === 'pm') return NEVER;
     p.part = 'pm';
     return CREW.parts.pm[0] + p.spread;
   }
   // They are due: do they go in this air?
   function goes(p) {
     const { speed, from } = SW.dayWind.atLaunch(wind),
-      last = p.aero ? CREW.parts[p.part][1] : CREW.until;
+      noon = p.role === 'midday',
+      last = noon ? CREW.until : CREW.parts[p.part][1];
     if (D.hour > last) p.ready = nextTry(p);
-    else if (p.aero && day.foggy >= CREW.fog.thick && D.hour < CREW.fog.until) p.ready = CREW.fog.until + p.spread / 2;
-    else if (p.aero ? speed <= CREW.calm * MPH : Math.abs(from) < 90 || speed < CREW.behind * MPH) return true;
+    else if (!noon && day.foggy >= CREW.fog.thick && D.hour < CREW.fog.until) p.ready = CREW.fog.until + p.spread / 2;
+    else if (p.aero ? speed <= CREW.calm * MPH : (Math.abs(from) < 90 || speed < CREW.behind * MPH) && (noon || speed <= CREW.gentle * MPH))
+      return true;
     else p.ready = D.hour + CREW.again;
     return false;
   }
   // One of the five is over the ridge: whoever has not flown yet gets in line
   function lineForLift() {
-    const five = D.pilots.filter(p => !p.aero),
+    const five = D.pilots.filter(p => p.role === 'midday'),
       over = p => (p.now ? p.now.top : 0) > LAUNCH + CREW.up;
     if (five.some(p => p.now && !R().onRamp(p.r) && (D.hour - p.now.at) * 3600 > CREW.upAfter && over(p)))
       for (const p of five) if (!p.now && !p.flights.length && !p.out && p.ready < NEVER) p.ready = Math.min(p.ready, D.hour);
@@ -148,12 +174,12 @@
       q++;
     }
   }
-  // You launch into calm air: those of the aerobatics crew who have not flown in this part of the day come along
+  // You launch into calm air: those of the aerobatics crew and the beginners who have not flown in this part of the day come along
   function follow() {
     if (!D || !D.crew) return;
     let q = 0;
     for (const p of D.pilots) {
-      if (!p.aero || p.now || p.out || p.ready === NEVER) continue;
+      if (p.role === 'midday' || p.now || p.out || p.ready === NEVER) continue;
       const [first, last] = CREW.parts[p.part];
       if (D.hour >= first - 0.7 && D.hour <= last) p.ready = Math.min(p.ready, D.hour + (++q * CREW.after) / 3600);
     }
@@ -161,11 +187,27 @@
   const crewOf = r => {
     if (!D.crew) return {};
     const i = D.crew.midday ? CREW.midday.findIndex(([n]) => n === r.name) : -1,
+      l = CREW.learn.findIndex(([n]) => n === r.name),
       a = CREW.aero.findIndex(([n]) => n === r.name),
       by = CREW.spread * (Math.random() * 2 - 1);
+    if (l >= 0)
+      return {
+        role: 'learn',
+        aero: null,
+        part: 'am',
+        spread: (l + 0.5) * CREW.apart + by,
+        ready: CREW.parts.am[0] + (l + 0.5) * CREW.apart + by
+      };
     return i >= 0
-      ? { aero: null, ready: CREW.midday[i][1] + by, beat: {} }
-      : { aero: CREW.aero[a].slice(1), part: 'am', spread: a * CREW.apart + by, ready: CREW.parts.am[0] + a * CREW.apart + by, beat: {} };
+      ? { role: 'midday', aero: null, ready: CREW.midday[i][1] + by, beat: {} }
+      : {
+          role: 'aero',
+          aero: CREW.aero[a].slice(1),
+          part: 'am',
+          spread: a * CREW.apart + by,
+          ready: CREW.parts.am[0] + a * CREW.apart + by,
+          beat: {}
+        };
   };
 
   // The weekend: you go, and everybody who is on top goes after you. hour: when, if not now.
@@ -364,12 +406,14 @@
       week = SW.wingman.on(),
       task = week && SW.wingman.task(),
       crew = SW.career.company(),
-      names = crew ? [...(crew.midday ? CREW.midday : []), ...(crew.aero ? CREW.aero : [])].map(c => c[0]) : WHO,
+      names = crew ? [...CREW.learn, ...(crew.midday ? CREW.midday : []), ...(crew.aero ? CREW.aero : [])].map(c => c[0]) : WHO,
       flies = r => week || names.includes(r.name);
     rivals.free = task ? null : { home: { x: start.x, y: LAUNCH, z: start.z - 350 }, down: false };
     rivals.spot = week;
     const all = rivals.list.filter(flies);
     for (const r of rivals.list) if (!flies(r)) Object.assign(r, { mode: 'out', dnf: true });
+    for (const r of rivals.list) r.gear = crew && flies(r) ? gearOf(r.name, crew) : null;
+    rivals.styleModels(); // (each looks like the glider it is)
     const saved = name => (kept ? kept.pilots.find(p => p.name === name) : null);
     D = {
       hour: kept ? kept.hour : day.DAWN,
@@ -380,7 +424,9 @@
     };
     Object.assign(D, {
       pilots: all.map(r => {
-        const { name, ...was } = saved(r.name) || {};
+        const mine = crewOf(r),
+          { name, ...before } = saved(r.name) || {},
+          was = before.role === mine.role ? before : {}; // (kept by an older build, with another part to play)
         const p = {
           form: r.form,
           bad: r.bad,
@@ -391,7 +437,7 @@
           down: 0,
           now: null,
           flights: [],
-          ...crewOf(r),
+          ...mine,
           ...was,
           r
         };
@@ -472,7 +518,7 @@
       rivals.free = null;
       rivals.spot = false;
       rivals.fast = false;
-      for (const r of rivals.list) Object.assign(r, { home: false, line: null });
+      for (const r of rivals.list) Object.assign(r, { home: false, line: null, gear: null });
     }
   };
 })();

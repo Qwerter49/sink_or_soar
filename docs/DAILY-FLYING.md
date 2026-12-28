@@ -56,7 +56,9 @@ MARA, LIA, NINA, PAULA and SUKI: every other one of the ten pilots of the cross-
 - **When you end a day,** they fly the rest of it before the results show. The button shows their clock meanwhile. A whole day takes a computer about 5 seconds; a phone needs longer (not measured on a real one).
 - A flight you leave from the pause menu never happened for them either.
 
-What they got out of a day, in hours in the air (4 to 5 days each, Sport 3, measured with the test tool):
+- **On the ridge** they stay only while it carries them: sinking, with less than 60 m under them, they leave for the landing field (`OFF_RIDGE` in rivals.js).
+
+What they got out of a day before that rule (Build 563), in hours in the air (4 to 5 days each, Sport 3, measured with the test tool):
 
 | Pilot | 8 mph | 12 mph | 17 mph |
 | --- | --- | --- | --- |

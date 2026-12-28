@@ -476,7 +476,8 @@
       if (!crew() || !SW.dayRivals.on()) return won;
       const mine = record().flights.filter(f => f.safe),
         part = f => (f.at < 12 ? 'am' : f.at >= 17 ? 'pm' : '');
-      for (const p of SW.dayRivals.pilots())
+      for (const p of SW.dayRivals.pilots().filter(q => q.beat))
+        // (not the beginners)
         for (const theirs of p.flights) {
           const against = mine.filter(f => (p.aero ? part(f) === theirs.part : f.at >= 12 && f.at < 18));
           for (const what of p.aero ? ['tricks'] : ['air', 'top']) {

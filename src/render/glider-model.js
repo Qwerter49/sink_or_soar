@@ -805,25 +805,40 @@ function poseRivalPilot(m, how, dt) {
   aimStrap(V.strap, rig, V.rb, V.pose, false);
   for (const a of V.arms) poseArm(a, V.rb, V.pose);
 }
-SW.rivals.posePilot = poseRivalPilot;
+// Runs fn with the rig at the size of the glider that mesh m is, if that is not yours: the hands, straps and wings are worked out from it
+SW.rivals.onRig = (m, fn) => {
+  if (!m.userData.glider) return fn();
+  RIG_SIZE.copy(rig.scale);
+  rig.scale.copy(m.getObjectByName('rig').scale);
+  try {
+    return fn();
+  } finally {
+    rig.scale.copy(RIG_SIZE);
+  }
+};
+const RIG_SIZE = new V3();
+SW.rivals.posePilot = (m, how, dt) => SW.rivals.onRig(m, () => poseRivalPilot(m, how, dt));
 SW.rivals.init(scene, makeRival);
-/* The other pilots' gliders look like the one you fly: the same size (rig scale), the same base tube, the kingpost on the Falcon
+/* The other pilots' gliders look like the one you fly, or like their own where they have one (r.gear, src/modes/day-rivals.js; mesh.userData.glider is
+   then its key): the same size (rig scale), the same base tube, the kingpost on the Falcon
    and Sport 3, and the Falcon's open frame. Their copies were made when this file loaded, before a glider was picked, so they are matched again every time a flight is set up (SW.rivals.reset
    calls this). Looks only: how they fly comes from the glider numbers in SW.rivals.reset. */
 SW.rivals.styleModels = () => {
   for (const r of SW.rivals.list) {
     const rr = r.mesh.getObjectByName('rig'),
       kk = r.mesh.getObjectByName('kingpost'),
-      bar = r.mesh.getObjectByName('bar');
-    if (rr) rr.scale.copy(rig.scale);
+      bar = r.mesh.getObjectByName('bar'),
+      key = r.gear && r.gear.key !== GL.key ? r.gear.key : null; // (the bar and the hands on it are of your glider's kind)
+    r.mesh.userData.glider = key;
+    if (rr) key ? sizeRig(GLIDERS[key], rr.scale) : rr.scale.copy(rig.scale);
     if (bar) {
       bar.geometry = SW.baseTube ? SW.baseTube.geo : FRAME.base.geometry;
       bar.position.copy(FRAME.base.position);
       bar.quaternion.copy(FRAME.base.quaternion);
     }
     Object.assign(r.mesh.userData.pilot, { key: '', still: 0 }); // (their hands and straps: posed again, on this glider's frame)
-    if (kk) kk.visible = FRAME.king.visible;
-    r.mesh.getObjectByName('airframe').visible = SW.airframe.mesh.visible;
+    if (kk) kk.visible = key ? key !== 'rx' : FRAME.king.visible;
+    r.mesh.getObjectByName('airframe').visible = key ? SW.airframe.single(key) : SW.airframe.mesh.visible;
   }
 };
 let rivalT = 0,

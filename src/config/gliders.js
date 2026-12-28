@@ -318,12 +318,15 @@ const devGL = (store.get('devMode') === '1' || /[?&]dev=1\b/.test(location.searc
 const newPilot = !GLIDERS[store.get('glider')];
 let GL = GLIDERS[devGL || (newPilot ? 'sport' : store.get('glider'))];
 const polarSink = v => GL.pa / v + GL.pb * v * v * v;
+// The size of a glider's sail and frame, x what the wing is modelled at: ~10.6 m span and ~20.7 m2
+function sizeRig(g, out) {
+  const sx = g.spanM / 10.6;
+  return out.set(sx, 1, g.area / 20.7 / sx);
+}
 function applyGlider(key) {
   GL = SW.career.worn(GLIDERS[key] || GLIDERS.sport); // (career mode: as worn as yours is)
   SPAN = GL.spanM / 2;
-  const sx = SPAN / 5.3,
-    sz = GL.area / 20.7 / sx; // the wing is modelled at ~10.6 m span and ~20.7 m2
-  rig.scale.set(sx, 1, sz);
+  sizeRig(GL, rig.scale);
   TURN = GL.turn;
   V_STALL = GL.vStall;
   V_RECOVER = GL.vRecover;

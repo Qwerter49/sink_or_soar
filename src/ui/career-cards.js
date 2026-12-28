@@ -103,7 +103,7 @@ SW.careerCards = (() => {
       tag: 'TWENTY FLIGHTS',
       title: 'Any time of the day',
       html: p(
-        'No more limits on the wind or the hour: it is your call now. Midday still takes all your own gear. Five others fly then, from 12:30 on: watch who climbs, and where.',
+        'No more limits on the wind or the hour: it is your call now. Midday still takes all your own gear. Five good pilots fly then, from 12:30 on, most of them on better gliders: watch who climbs, and where.',
         'Your tasks are open too. All that are unlocked count on every flight, and each one you do opens more. Find them under TASKS.'
       ),
       button: 'MY CALL'
@@ -122,7 +122,8 @@ SW.careerCards = (() => {
       title: 'Wingman Weekend',
       html: p(
         'Three days, ten other pilots, and your best flight of each day counts. You fly your own gear, so you need your own Falcon or Sport 3, a pod, a full face helmet and a parachute.',
-        'The higher you place, the more recognition. Win it, and you are in the sport class competitions. Enter under EVENTS.'
+        'The higher you place, the more recognition. Win it, and you are in the sport class competitions. Enter under EVENTS.',
+        'Between flights you can work and repair your gear. All ten fly the same glider as you.'
       ),
       button: 'COUNT ME IN'
     }),
