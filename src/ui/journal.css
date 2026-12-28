@@ -1,0 +1,475 @@
+/* The field notebook look (Build 589): the menus as pages of a pilot's journal, held up in front of the view. Ruled paper, typewriter and
+   handwriting, a spine down the middle, tabs on the edge and your thumbs on the bottom corners.
+   Loaded last by index.html only, so it wins over base.css, styles.css and hud-phone.css, and the Arcade keeps its own look.
+   This file is the skin of the simulator's menus; where things go on a screen stays in the other three, except for career mode's two pages.
+   Parts, in order: the paper's colours, career mode's card, what is on its pages, the set-up area's slip, phones.
+   Used by: index.html; the tabs and thumbs are filled by ui/career-ui.js. */
+:root {
+  --paper: #e8dcbc;
+  --paper-edge: #6e5f40;
+  --j-ink: #2b281f;
+  --j-soft: #554d3b;
+  --rust: #93381c;
+  --olive: #54603a;
+  --pen: #3d4a6b;
+  --f-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --f-type: 'Special Elite', 'Courier New', monospace;
+  /* a line drawn twice round by hand */
+  --j-round: 48% 52% 46% 54% / 58% 44% 56% 42%;
+}
+
+/* ---------- Career mode's card ---------- */
+#careerCard {
+  justify-content: center;
+  background: rgba(14, 18, 20, 0.5);
+}
+#careerCard .card {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+  gap: 9px;
+  padding: 20px 24px 26px;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  background: repeating-linear-gradient(transparent 0 27px, rgba(60, 80, 110, 0.14) 27px 28px) var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 14px;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+}
+.jThumb {
+  position: absolute;
+  bottom: -44px;
+  left: -46px;
+  width: 92px;
+  height: 116px;
+  z-index: 3;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 150 190'%3E%3Cpath d='M-5 190L0 105C20 92 38 78 52 52C62 32 82 18 97 26C114 36 108 62 97 84C86 106 80 130 92 190Z' fill='%23c98a63'/%3E%3Cpath d='M80 30C92 27 102 36 99 50C92 56 80 52 74 46Z' fill='%23e3b08d'/%3E%3Cpath d='M-5 190L0 105C20 92 36 82 47 64C62 82 78 88 96 87C84 112 80 140 92 190Z' fill='%234a4438'/%3E%3Cpath d='M47 64C62 82 78 88 96 87' fill='none' stroke='%23000' stroke-opacity='.35' stroke-width='5'/%3E%3Cpath d='M8 130L78 152M6 150L76 172' stroke='%23fff' stroke-opacity='.22' stroke-width='3' stroke-dasharray='6 5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  filter: drop-shadow(0 7px 8px rgba(0, 0, 0, 0.45));
+}
+.jThumb.r {
+  left: auto;
+  right: -46px;
+  transform: scaleX(-1);
+}
+#ccTabs {
+  display: flex;
+  gap: 4px;
+}
+#ccTabs button {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 6px 2px;
+  font: 13px var(--f-type);
+  letter-spacing: 0.08em;
+  color: #f7efd8;
+  background: var(--olive);
+  border-radius: 8px;
+}
+#ccTabs button:nth-child(3n + 2) {
+  background: #7a5c2e;
+}
+#ccTabs button:nth-child(3n) {
+  background: #3f5566;
+}
+#ccTabs button[aria-current='page'] {
+  background: var(--rust);
+}
+
+/* ---------- What is on the pages ---------- */
+#careerCard .eyebrow {
+  background: none;
+  padding: 0;
+  color: var(--rust);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+#careerCard h2 {
+  font: 700 clamp(34px, 5vw, 58px) / 0.95 var(--f-hand);
+  color: var(--j-ink);
+  text-wrap: balance;
+}
+#careerCard #ccGoal {
+  color: var(--pen);
+  font: 500 21px/1.1 var(--f-hand);
+}
+#careerCard #ccGoal:empty {
+  display: none;
+}
+#careerCard h3 {
+  color: var(--rust);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+#careerCard .lede,
+#careerCard .ccList {
+  color: var(--j-ink);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.45;
+  max-width: none;
+}
+#careerCard .ccList b {
+  color: var(--rust);
+  font-weight: 400;
+}
+#careerCard .fine {
+  color: var(--j-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#careerCard .ccLine {
+  background: none;
+  color: var(--j-ink);
+  border-radius: 0;
+  border-bottom: 2px dashed rgba(110, 95, 64, 0.6);
+  padding: 6px 4px 8px;
+}
+#careerCard .ccLine.on {
+  outline: none;
+  border: 3px solid var(--rust);
+  border-radius: 18px 6px 16px 8px / 8px 16px 6px 18px;
+  padding: 6px 10px;
+}
+/* (where the words and the buttons don't fit side by side, the buttons go under) */
+#careerCard .ccLine {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#careerCard .ccLine > span {
+  flex: 1 1 160px;
+}
+#careerCard .ccLine b {
+  font: 700 23px/1 var(--f-hand);
+}
+#careerCard .ccLine small {
+  color: var(--j-soft);
+  font-size: 12px;
+  line-height: 1.35;
+}
+#careerCard .ccLine em {
+  color: var(--rust);
+  font: 700 19px var(--f-hand);
+}
+#careerCard .btn {
+  font-family: var(--f-hand);
+  font-weight: 700;
+  font-size: 27px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 10px 26px;
+  background: transparent;
+  color: var(--j-ink);
+  border: 3px solid var(--rust);
+  border-radius: var(--j-round);
+  box-shadow: none;
+}
+#careerCard .btn:hover {
+  background: rgba(147, 56, 28, 0.12);
+}
+#careerCard .btn.ghost {
+  border: 2px solid var(--j-ink);
+  border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
+  font-size: 23px;
+  padding: 8px 18px;
+}
+#careerCard .ccDo {
+  font-size: 21px;
+  padding: 7px 12px;
+}
+#careerCard .btn:focus-visible,
+#careerCard .padFocus,
+#ccTabs button:focus-visible {
+  outline: 3px solid var(--pen) !important;
+  outline-offset: 2px;
+}
+#careerCard .ccBar {
+  background: rgba(43, 40, 31, 0.18);
+}
+#careerCard .ccBar i {
+  background: var(--olive);
+}
+#careerCard .ccMap,
+#careerCard .ccJob {
+  box-sizing: border-box;
+  border: 8px solid #fbf8ee;
+  border-bottom-width: 18px;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+  transform: rotate(-0.8deg);
+}
+#careerCard .ccStep {
+  color: var(--j-ink);
+}
+#careerCard .stats div {
+  background: rgba(110, 95, 64, 0.13);
+  color: var(--j-ink);
+}
+#careerCard .stats dt {
+  color: var(--j-soft);
+}
+#careerCard .stats dd {
+  color: var(--j-ink);
+  font-family: var(--f-hand);
+}
+#careerCard .wxTable {
+  color: var(--j-ink);
+  font-size: 13px;
+}
+#careerCard .wxTable th {
+  color: var(--j-soft);
+}
+#careerCard .wxTable td {
+  border-top: 1px solid rgba(110, 95, 64, 0.35);
+}
+#careerCard .wxTable .you td {
+  background: rgba(147, 56, 28, 0.16);
+}
+#careerCard .wxTable .good {
+  color: #2f6b2a;
+}
+#careerCard .wxTable .warn {
+  color: #7a4d0c;
+}
+#careerCard .wxTable .bad {
+  color: var(--rust);
+}
+
+/* Two pages side by side, where the screen is wide enough: the heading on the left, the rest on the right, a spine between them. The pages
+   scroll by themselves, so the buttons stay where they are. */
+@media (orientation: landscape) and (min-width: 600px) {
+  #careerCard .card {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'tag body'
+      'title body'
+      'goal body'
+      'map body'
+      'map buttons';
+    column-gap: 46px;
+    max-width: min(1080px, calc(100% - 84px));
+    height: min(640px, 100% - 30px);
+    margin: auto;
+  }
+  /* the spine and its rings */
+  #careerCard .card::before {
+    content: '';
+    grid-column: 2;
+    grid-row: 1 / -1;
+    justify-self: start;
+    width: 24px;
+    margin: -12px 0 -18px -35px;
+    background:
+      repeating-linear-gradient(transparent 0 20px, #8b8270 20px 28px, transparent 28px 46px) center / 24px 100% no-repeat,
+      linear-gradient(90deg, transparent, rgba(60, 40, 10, 0.28), transparent);
+  }
+  /* a sketch of the mountain where the left page has room for it */
+  #careerCard .card::after {
+    content: '';
+    grid-area: map;
+    min-height: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 170' fill='none' stroke='%237a6a44' stroke-width='1.4'%3E%3Cpath d='M0 150C60 120 100 170 160 118S260 40 320 90M0 131C60 98 100 144 160 100S260 42 320 78M0 112C60 76 100 118 160 82S260 44 320 66M0 93C60 54 100 92 160 64S260 46 320 54M0 74C60 32 100 66 160 46S260 48 320 42M0 55C60 10 100 40 160 28S260 50 320 30' opacity='.6'/%3E%3Cpath d='M40 140Q120 60 200 78T290 30' stroke='%2393381c' stroke-width='3' stroke-dasharray='8 7'/%3E%3Cpath d='M282 22l16 16M298 22l-16 16' stroke='%2393381c' stroke-width='4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  #ccTag {
+    grid-area: tag;
+    justify-self: start;
+  }
+  #ccTitle {
+    grid-area: title;
+  }
+  #careerCard #ccGoal {
+    grid-area: goal;
+    margin: 0;
+  }
+  #ccBody {
+    grid-area: body;
+    min-height: 0;
+    overflow: auto;
+    padding-right: 4px;
+  }
+  #ccBody > * {
+    flex: none;
+  }
+  #ccBtns {
+    grid-area: buttons;
+  }
+  #ccTabs {
+    position: absolute;
+    left: 100%;
+    top: 14px;
+    bottom: 46px;
+    flex-direction: column;
+  }
+  #ccTabs button {
+    writing-mode: vertical-rl;
+    width: 36px;
+    max-height: 120px;
+    border-radius: 0 10px 10px 0;
+  }
+}
+@media not all and (orientation: landscape) and (min-width: 600px) {
+  #ccTabs {
+    order: -1;
+  }
+}
+
+/* ---------- The set-up area's slip ---------- */
+#setupCareer {
+  font-family: var(--f-type);
+  color: var(--j-ink);
+  background: repeating-linear-gradient(transparent 0 23px, rgba(60, 80, 110, 0.14) 23px 24px) var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 10px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+}
+#setupCareer #careerLine {
+  font: 700 22px/1.1 var(--f-hand);
+  letter-spacing: 0.02em;
+}
+#setupCareer #careerNow,
+#setupCareer #careerGoal,
+#setupCareer #careerUp,
+#setupCareer #careerEnergy {
+  font-size: 13px;
+}
+#setupCareer #careerGoal {
+  color: var(--pen);
+}
+#setupCareer #careerEnergy.low,
+#setupCareer #careerNow.stop {
+  color: var(--rust);
+}
+#setupCareer .ccBar {
+  background: rgba(43, 40, 31, 0.18);
+}
+#setupCareer .ccBar i {
+  background: var(--olive);
+}
+#setupCareer .btn {
+  font: 700 20px/1 var(--f-hand);
+  letter-spacing: 0.03em;
+  color: var(--j-ink);
+  background: rgba(255, 255, 255, 0.28);
+  border: 2px solid var(--j-ink);
+  border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
+}
+#setupCareer .btn.new {
+  color: var(--rust);
+  border-color: var(--rust);
+}
+
+/* ---------- Phones held upright ---------- */
+@media (max-width: 480px) and (orientation: portrait) {
+  #setupCareer #careerLine {
+    font-size: 19px;
+  }
+}
+
+/* ---------- Phones held sideways ---------- */
+@media (max-height: 440px) {
+  #careerCard {
+    padding-block: calc(8px + var(--sat)) calc(8px + var(--sab));
+  }
+  #careerCard .card {
+    padding: 10px 16px 12px;
+    row-gap: 5px;
+    border-radius: 10px;
+  }
+  #careerCard h2 {
+    font-size: 30px;
+  }
+  #careerCard #ccGoal {
+    font-size: 17px;
+  }
+  #careerCard .lede,
+  #careerCard .ccList {
+    font-size: 13px;
+  }
+  #careerCard .fine,
+  #careerCard .wxTable {
+    font-size: 12px;
+  }
+  #careerCard .ccLine b {
+    font-size: 20px;
+  }
+  #careerCard .ccLine small {
+    font-size: 11px;
+  }
+  #careerCard .btn {
+    font-size: 21px;
+    padding: 6px 18px;
+  }
+  #careerCard .ccDo {
+    font-size: 18px;
+    padding: 6px 10px;
+  }
+  .jThumb {
+    width: 62px;
+    height: 78px;
+    bottom: -26px;
+    left: -32px;
+  }
+  .jThumb.r {
+    left: auto;
+    right: -32px;
+  }
+  #ccTabs {
+    top: 6px;
+    bottom: 26px;
+  }
+  #careerCard #ccTabs button {
+    letter-spacing: 0;
+    font-size: 11px;
+    width: 32px;
+  }
+  #setupCareer #careerLine {
+    font-size: 18px;
+  }
+  #setupCareer #careerNow,
+  #setupCareer #careerGoal,
+  #setupCareer #careerUp,
+  #setupCareer #careerEnergy {
+    font-size: 11px;
+  }
+  #setupCareer .btn {
+    font-size: 17px;
+  }
+}
+/* (the right page is short there: the buttons move to the foot of the left one, and the sketch makes way) */
+@media (max-height: 440px) and (orientation: landscape) and (min-width: 600px) {
+  #careerCard .card {
+    grid-template-areas:
+      'tag body'
+      'title body'
+      'goal body'
+      'map body'
+      'buttons body';
+  }
+}
+
+/* ---------- Large screens: bigger writing ---------- */
+@media (min-width: 900px) and (min-height: 600px) {
+  #careerCard .lede,
+  #careerCard .ccList {
+    font-size: 17px;
+  }
+  #careerCard .fine,
+  #careerCard .wxTable {
+    font-size: 15px;
+  }
+  #careerCard .ccLine b {
+    font-size: 26px;
+  }
+  #careerCard .ccLine small {
+    font-size: 14px;
+  }
+  #careerCard #ccGoal {
+    font-size: 25px;
+  }
+}

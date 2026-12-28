@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 589, waiting on the owner's flight and word:
+
+- The field notebook look on career mode's cards and set-up panel, with tabs between the hub pages (CHANGELOG.md; `src/ui/journal.css`). Look only: no rule, price or text changed.
+
+To try before it ships, on the phone and with the controller: open the shop, work and the logbook from the set-up area and flip between them with the tabs. Is the typewriter text readable on the phone? Are the thumbs in the way?
+
 Build 588, waiting on the owner's flight and word:
 
 - Each competition day in career mode earns XC recognition for the flight and the day's place (CHANGELOG.md; `DAY_REC` in `src/modes/career.js`).

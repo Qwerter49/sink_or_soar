@@ -321,7 +321,8 @@ SW.careerUi = (() => {
   }
   /* Show a page: tag, title, html, buttons [[words, act, ghost]], goal: the yellow line (career mode's next goal). acts: what a click on data-act="name:value" in the html does, { name: value => } */
   let acts = {};
-  function show({ tag, title, html, buttons, act = {}, goal = C.started() ? tally() : '' }) {
+  function show({ tag, title, html, buttons, act = {}, goal = C.started() ? tally() : '', tab = '' }) {
+    const turned = box.hidden || $('ccTag').textContent !== tag;
     clearTimeout(timer);
     $('ccTag').textContent = tag;
     $('ccTitle').textContent = title;
@@ -336,9 +337,27 @@ SW.careerUi = (() => {
       b.addEventListener('click', go);
       $('ccBtns').append(b);
     }
+    tabs(tab);
     if (box.hidden) box.scrollTop = 0;
     box.hidden = false;
+    if (turned) $('ccBody').scrollTop = 0;
     if ($('ccBtns').lastElementChild) $('ccBtns').lastElementChild.focus({ preventScroll: true });
+  }
+  // The notebook's tabs: from a page you opened at the set-up area, to the others you can open there. tab: the page that is open
+  function tabs(tab) {
+    const nav = $('ccTabs');
+    nav.innerHTML = '';
+    nav.hidden = !tab || state !== 'setup' || !C.on();
+    if (nav.hidden) return;
+    for (const from of $('careerBtns').children) {
+      const name = from.dataset.career;
+      if (from.hidden || name === 'dev') continue;
+      const b = document.createElement('button');
+      b.textContent = name === 'log' ? 'LOG' : name.toUpperCase();
+      if (name === tab) b.setAttribute('aria-current', 'page');
+      else b.addEventListener('click', () => page(name));
+      nav.append(b);
+    }
   }
   $('ccBody').addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
@@ -454,6 +473,7 @@ SW.careerUi = (() => {
       const open = s.flights >= C.FREE_AT;
       show({
         tag: 'TASKS',
+        tab: 'tasks',
         title: open ? 'Open tasks' : 'Next task',
         html:
           (all.length ? '' : '<p class="lede">Nothing left to do here. Fly as you like.</p>') +
@@ -496,6 +516,7 @@ SW.careerUi = (() => {
         big = C.gigs(SW.day.hour);
       show({
         tag: C.senior() ? 'HILL INSTRUCTOR' : 'ODD JOBS',
+        tab: 'work',
         title: 'Work',
         html:
           `<p class="lede">${C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} and takes ${C.ENERGY.work} energy an hour, and the day goes on without you. You have ${C.look().energy} energy.</p>` +
@@ -535,6 +556,7 @@ SW.careerUi = (() => {
         eff = C.efficiency();
       show({
         tag: `SHOP \u00b7 YOU HAVE ${money(s.money)}`,
+        tab: 'shop',
         title: `${C.WINGS[s.fly].name}: ${eff} of ${C.EFF_MOST}`,
         html:
           `<div class="ccBar"><i style="width:${(100 * eff) / C.EFF_MOST}%"></i></div>` +
@@ -575,6 +597,7 @@ SW.careerUi = (() => {
     events() {
       show({
         tag: 'EVENTS',
+        tab: 'events',
         title: 'Enter',
         html: C.events()
           .map(e =>
@@ -596,6 +619,7 @@ SW.careerUi = (() => {
         { inAir } = SW.fullDay;
       show({
         tag: 'LOGBOOK',
+        tab: 'log',
         title: `Day ${s.day}`,
         html:
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +

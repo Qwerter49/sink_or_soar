@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 589: career mode is a field notebook.
+  - Career mode's cards are now pages of your notebook, held up in front of the view, with your thumbs on the corners. Where the screen is wide there are two pages: the heading on the left, the rest on the right.
+  - At the set-up area, TASKS, WORK, SHOP, EVENTS and the logbook have tabs along the edge, so you can flip from one to another without going back.
+  - The career panel at the set-up area is a slip of the same paper.
 - DEV Build 588: recognition for every competition day (SOS-217).
   - In career mode, each day of a sport or open class competition that you fly now earns XC recognition, shown on the day's results.
   - For your flying: 1 for each km of the course you made, 1 for each 10 minutes in the air, 2 for each 1,000 ft your highest point was above launch, and 15 for making goal.
