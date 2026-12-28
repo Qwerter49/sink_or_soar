@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 559: what goes wrong in career mode, and evenings (SOS-217). On DEV only.
+  - Landing out never hurts you, and costs $10 for the ride back and 5 XC recognition. Without the money you owe it.
+  - A tree always breaks something: a tube, the control frame or the whole glider, by luck and by how fast you hit it. It costs 10, 20 or 40 recognition.
+  - A totaled glider can't be fixed any more: you buy another one. That goes for the school's Falcon too. Totaling one in any other crash also costs 40 recognition.
+  - Competitions stay open once you had the recognition for them.
+  - You can launch from 5 PM on at every stage of the career at Lookout, the school days on the Alpha and the Falcon too, within your wind limit.
 - DEV Build 558: career mode after the first flights in it (SOS-217). On DEV only.
   - Prone in the apron the pilot has legs, on every graphics level.
   - The Alpha glides better: from the Lookout ramp at trim it reaches the landing field about 430 ft up, not 280. It no longer slows to a stall and drops its nose after the launch. Its barrels at the training hills stand farther out.

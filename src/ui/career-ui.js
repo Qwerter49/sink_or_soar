@@ -25,7 +25,7 @@ SW.careerUi = (() => {
   SW.lessons.onPass = n => (passedLesson = n);
   // How many flights you have, and what comes next: on every career screen
   const tally = () => `Mountain flights: ${C.look().flights}. Next goal: ${C.goal()}.`;
-  const money = n => `$${fmtN(n)}`;
+  const money = n => `${n < 0 ? '-' : ''}$${fmtN(Math.abs(n))}`;
   const inComp = () => C.on() && C.comp();
 
   /* ---------- Setting up a flight ---------- */
@@ -404,8 +404,8 @@ SW.careerUi = (() => {
                   const w = s.wings[k];
                   return line(
                     C.WINGS[k].name,
-                    `${w.broken ? 'Broken. ' : ''}${k === 'school' ? 'A rental, free' : `${Math.floor(w.h)} hours`}`,
-                    button(`fly:${k}`, s.fly === k ? 'FLYING IT' : 'FLY IT', s.fly === k),
+                    `${w.broken >= C.TOTAL ? 'Totaled. ' : w.broken ? 'Broken. ' : ''}${k === 'school' ? 'A rental, free' : `${Math.floor(w.h)} hours`}`,
+                    button(`fly:${k}`, s.fly === k ? 'FLYING IT' : 'FLY IT', s.fly === k || w.broken >= C.TOTAL),
                     s.fly === k ? 'on' : ''
                   );
                 })
@@ -485,7 +485,7 @@ SW.careerUi = (() => {
           head('CHANGE') +
           `<p class="fine">Now: day ${s.day}, ${s.flights} flights, ${money(s.money)}, XC ${s.xc}, aero ${s.aero}, ${C.WINGS[s.fly].name} with ${Math.round(s.wings[s.fly].h)} hours, efficiency ${C.efficiency()}</p>` +
           `<div class="ccGrid">${step('money', 100, 'Money')}${step('flights', 5, 'Flights')}${step('xc', 100, 'XC')}${step('aero', 50, 'Aero')}${step('hours', 10, 'Glider hours')}</div>` +
-          `<div class="ccGrid">${button('do:taskDone', 'First task done')}${button('do:allGear', 'All gear and gliders')}${button('do:noGear', 'No gear')}${button('do:break', 'Break the glider')}</div>` +
+          `<div class="ccGrid">${button('do:taskDone', 'First task done')}${button('do:allGear', 'All gear and gliders')}${button('do:noGear', 'No gear')}${button('do:break', 'Break the glider')}${button('do:total', 'Total the glider')}</div>` +
           (C.on() && C.daily()
             ? head('THE DAY') +
               `<div class="ccGrid">${button('hour:7.3', '7:20 AM')}${button('hour:12.4', '12:25 PM')}${button('hour:17.9', '5:55 PM')}${button('calm:1', 'No wind today')}</div>`

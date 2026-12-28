@@ -2860,6 +2860,7 @@
        out) any open, flat field in front of the ridge, wherever the flight ends up: no trees or woods, gentle slope. Not on the mountain behind launch. */
     landable: (x, z) => height(x, z) < LZY + 60 || openField(x, z),
     openField,
+    lzM, // how far out from the middle of the landing field: 1 on its edge
     height,
     surface,
     standTop,

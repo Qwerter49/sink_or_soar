@@ -85,7 +85,14 @@ function checkGates() {
 /* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
 const SAFE_CRASH = ['whack', 'belly', 'downtube', 'launch-pop', 'launch-nose', 'launch-wing', 'launch-tail'];
-const youInjured = () => S.injured || (state === 'crashed' && S.airT > 0 && !!crashCause && !SAFE_CRASH.includes(crashCause));
+const SAFE_OUT = ['ground', 'balloon', 'lawndart']; // ...and in career mode no landing out does
+const youInjured = () =>
+  S.injured ||
+  (state === 'crashed' &&
+    S.airT > 0 &&
+    !!crashCause &&
+    !SAFE_CRASH.includes(crashCause) &&
+    !(SAFE_OUT.includes(crashCause) && SW.career.landedOut()));
 function crash() {
   if (state === 'finished') {
     state = 'landed';

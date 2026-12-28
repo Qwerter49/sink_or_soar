@@ -53,7 +53,7 @@ function landingOk() {
   if (S.dart) {
     crashCause = 'lawndart';
     S.landAnim = { kind: 'whack', t: 0 };
-    S.injured = S.vel.y < -INJURE_VY;
+    S.injured = S.vel.y < -INJURE_VY && !SW.career.landedOut(); // (landing out never hurts in career mode)
     return false;
   } // ballooned, stalled and lawn darted: nose first (hard enough: injured)
   if (S.vel.y < -(S.flareSt > 0 ? FLARE_SINKMAX + 0.3 : 3.8)) {

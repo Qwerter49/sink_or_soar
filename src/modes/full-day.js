@@ -116,8 +116,8 @@
       flights: []
     };
   };
-  // The hour from which there are no more launches
-  const lastLaunch = () => (morning() ? morning().to : day.DUSK);
+  // The hour from which there are no more launches: dusk, or the end of the morning on a school day that has done its flying
+  const lastLaunch = () => (morning() && SW.career.schoolDone() ? morning().to : day.DUSK);
   function record() {
     const k = kind();
     if (recs[k]) return recs[k];
@@ -436,14 +436,14 @@
       } else {
         r.hour = Math.min(day.DUSK, day.hour + (tube ? REPAIR_H : BACK_UP_H));
         if (morning() && SW.career.moveOn()) close('bullseye');
-        else if (r.hour >= lastLaunch()) close(tube ? 'repair' : morning() ? 'school' : 'sunset');
+        else if (r.hour >= lastLaunch()) close(r.hour < day.DUSK ? 'school' : tube ? 'repair' : 'sunset');
       }
       save();
     },
     end() {
       if (record().over) return;
       SW.fullDay.keepHour();
-      close(day.hour >= lastLaunch() ? (morning() ? 'school' : 'sunset') : 'ended');
+      close(day.hour >= lastLaunch() ? (day.hour < day.DUSK ? 'school' : 'sunset') : 'ended');
       save();
     },
     // Seconds in the air as a clock, to the second, so that the flights of a day visibly add up to its total: "0:48", "25:10", "2:05:33".

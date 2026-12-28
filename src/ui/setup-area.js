@@ -133,7 +133,7 @@ const setupArea = (() => {
           sinceKept = 0;
           SW.fullDay.keepHour();
         }
-        if (SW.day.hour >= SW.fullDay.lastLaunch()) endDay(); // (dusk, or 10 o'clock on a school morning)
+        if (SW.day.hour >= SW.fullDay.lastLaunch()) endDay(); // (dusk, or 10 o'clock on a school day that is done)
       }
     }
     draw();
@@ -245,7 +245,7 @@ const setupArea = (() => {
     tree: 'You hit a tree, and that ends the day.',
     hurt: 'You are hurt, and that ends the day.',
     repair: `The broken tube takes ${SW.fullDay.REPAIR_H} hours to mend, and it is dark before that.`,
-    school: 'No launches after 10 on a school morning.',
+    school: 'You did what this school day was for.',
     bullseye: 'A bullseye on your feet: this morning is done, and you move on.'
   };
   const HOW = ['', 'BROKE A TUBE', 'BROKE THE FRAME', 'GLIDER DESTROYED']; // by crash tier

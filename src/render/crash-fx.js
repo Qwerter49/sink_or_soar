@@ -390,7 +390,8 @@ const CRASH = (() => {
     if (C.on || !(S.airT > 0) || /^launch/.test(crashCause)) return 0;
     const cause = crashCause,
       eff = impact(cause),
-      tier = cause === 'downtube' ? 1 : tierOf(eff), // (at the training hills never more than a bent downtube: src/sim/hill-flight.js)
+      // (at the training hills never more than a bent downtube: src/sim/hill-flight.js. In career mode a tree always breaks something: src/modes/career.js)
+      tier = cause === 'downtube' ? 1 : cause === 'tree' && SW.career.on() ? SW.career.treeTier(S.vel.length()) : tierOf(eff),
       ground = GROUND_HIT.includes(cause),
       hit = S.hitProbe || 0;
     Object.assign(C, { on: true, tier, eff, broke: [], t: 0, shake: Math.min(1, eff / 18), camInit: false });
