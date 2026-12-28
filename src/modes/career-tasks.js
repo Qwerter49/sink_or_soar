@@ -108,7 +108,7 @@
       'lift',
       'Find rising air',
       10,
-      'Your vario beeps when you climb. Climb for 10 seconds in all, then land in the field.',
+      'Climb for 10 seconds in all, then land in the field. A vario beeps when you climb.',
       f => field(f) && f.rising >= 10,
       { upTo: f => ofS(f.rising, 10) }
     ),
@@ -116,7 +116,7 @@
       'circle',
       'Turn in it',
       15,
-      'Climb 50 ft in one go: when it beeps, turn and stay in it. Land in the field.',
+      'Climb 50 ft in one go: when you go up, turn and stay in it. Land in the field.',
       f => field(f) && f.climb >= 50 * FT,
       { upTo: f => ofFt(f.climb, 50) }
     ),

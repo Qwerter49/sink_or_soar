@@ -42,9 +42,8 @@ SW.careerUi = (() => {
   // What you own changes the glider and what hangs on it
   function gear(f) {
     applyGlider(f.glider);
-    const bare = C.noVario();
-    SW.vario.hide(bare);
-    document.body.classList.toggle('noVario', bare);
+    SW.vario.limit(C.bestVario());
+    document.body.classList.toggle('noVario', C.noVario());
   }
   // The game's picks for the flight that is set up. fresh: an event that was just entered
   function apply(f, fresh) {
@@ -80,7 +79,7 @@ SW.careerUi = (() => {
   }
   function leave() {
     close();
-    SW.vario.hide(false);
+    SW.vario.limit('thermal');
     document.body.classList.remove('noVario');
     if (!C.on() && !back) return;
     C.leave();
@@ -396,19 +395,20 @@ SW.careerUi = (() => {
     },
 
     work() {
-      const hours = C.workHours(SW.day.hour);
+      const hours = C.workHours(SW.day.hour),
+        wage = C.wage();
       show({
-        tag: 'ODD JOBS',
+        tag: C.senior() ? 'HILL INSTRUCTOR' : 'ODD JOBS',
         title: 'Work',
         html:
-          `<p class="lede">There is always something to do around the flight park. It pays $${C.WAGE} an hour, and the day goes on without you.</p>` +
+          `<p class="lede">${C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} an hour, and the day goes on without you.</p>` +
           (hours.length
             ? hours
                 .map(h =>
                   line(
                     `${h} hour${h > 1 ? 's' : ''}`,
                     `Until ${SW.day.text(SW.day.hour + h)}`,
-                    button(`work:${h}`, `EARN ${money(h * C.WAGE)}`)
+                    button(`work:${h}`, `EARN ${money(h * wage)}`)
                   )
                 )
                 .join('')
@@ -516,8 +516,8 @@ SW.careerUi = (() => {
         html:
           `<div class="ccGrid">${C.dev.STAGES.map(([key, name]) => button(`jump:${key}`, name)).join('')}</div>` +
           head('CHANGE') +
-          `<p class="fine">Now: day ${s.day}, ${s.flights} flights, ${money(s.money)}, XC ${s.xc}, aero ${s.aero}, ${C.WINGS[s.fly].name} with ${Math.round(s.wings[s.fly].h)} hours, efficiency ${C.efficiency()}</p>` +
-          `<div class="ccGrid">${step('money', 100, 'Money')}${step('flights', 5, 'Flights')}${step('xc', 100, 'XC')}${step('aero', 50, 'Aero')}${step('hours', 10, 'Glider hours')}</div>` +
+          `<p class="fine">Now: day ${s.day}, ${s.flights} flights, ${(s.air / 3600).toFixed(1)} hours in the air, ${money(s.money)}, XC ${s.xc}, aero ${s.aero}, ${C.WINGS[s.fly].name} with ${Math.round(s.wings[s.fly].h)} hours, efficiency ${C.efficiency()}</p>` +
+          `<div class="ccGrid">${step('money', 100, 'Money')}${step('flights', 5, 'Flights')}${step('xc', 100, 'XC')}${step('aero', 50, 'Aero')}${step('hours', 10, 'Glider hours')}${step('airtime', 1, 'Hours in the air')}</div>` +
           `<div class="ccGrid">${button('do:taskDone', 'First task done')}${button('do:allGear', 'All gear and gliders')}${button('do:noGear', 'No gear')}${button('do:break', 'Break the glider')}${button('do:tear', 'Tear the sail')}${button('do:total', 'Total the glider')}</div>` +
           (C.on() && C.daily()
             ? head('THE DAY') +
@@ -557,7 +557,7 @@ SW.careerUi = (() => {
 
   // Off to work: the picture of the job while the hours go by, then what you made
   function atWork(hours) {
-    const job = SW.careerCards.job();
+    const job = SW.careerCards.job(C.senior());
     show({
       tag: 'LOADING',
       title: job.doing,

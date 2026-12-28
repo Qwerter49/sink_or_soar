@@ -336,15 +336,16 @@ SW.vario = (() => {
 
   /* ---------- Picking it ---------- */
   const boxes = document.querySelectorAll('.varioPick');
-  let hidden = false; // nothing on the bar, whatever is picked (career mode, before you get one: src/ui/career-ui.js)
-  X.hide = on => {
-    if (on === hidden) return;
-    hidden = on;
-    X.kind = on ? OFF : saved('varioKind', ['classic', 'thermal', OFF], 'thermal');
+  let most = 'thermal'; // the best instrument there is to pick: OFF for none (career mode, what you own: src/ui/career-ui.js)
+  const allowed = kind => (kind === 'thermal' ? most : most === OFF ? OFF : kind);
+  X.limit = best => {
+    if (best === most) return;
+    most = best;
+    X.kind = allowed(saved('varioKind', ['classic', 'thermal', OFF], 'thermal'));
     sync();
   };
   function pick(what, value) {
-    if (!(hidden && what === 'kind')) X[what] = value;
+    X[what] = what === 'kind' ? allowed(value) : value;
     store.set(what === 'kind' ? 'varioKind' : 'varioSide', value);
     sync();
   }
@@ -352,7 +353,7 @@ SW.vario = (() => {
     for (const b of document.querySelectorAll('.varioPick [data-vario]')) {
       const [what, value] = b.dataset.vario.split(' ');
       b.setAttribute('aria-checked', String(X[what] === value));
-      if (what === 'side') b.disabled = X.kind === OFF;
+      b.disabled = what === 'side' ? X.kind === OFF : allowed(value) !== value;
     }
   }
   boxes.forEach(box => {

@@ -1341,7 +1341,7 @@ body.atSetup #gateBar {
   box-shadow: none;
 }
 body.noVario #vario {
-  display: none; /* (no vario before the eleventh flight) */
+  display: none; /* (career mode, until you own a vario) */
 }
 #careerCard {
   z-index: 5;

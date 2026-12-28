@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 566: work, promotion, varios and competitions in career mode (SOS-217). On DEV only.
+  - Odd jobs pay $10 an hour instead of $15. After 50 flights and 10 hours in the air you are promoted to hill instructor, and work pays $15.
+  - A Sport 3 or a Litespeed can be bought from then on too, used or new. One you already have stays yours.
+  - A vario no longer comes for free at your eleventh flight. The shop sells the simple one (CLASSIC) for $50, and the one with the thermal assistant (THERMAL NAV) for $300, from your first day of daily flying. Careers with ten flights or more keep a simple one.
+  - Competitions open at 180 XC recognition instead of 300. Winning a Wingman Weekend opens them as before.
 - DEV Build 565: gliders you own stay yours, and new shop prices in career mode (SOS-217). On DEV only.
   - Every glider you buy stays yours, the used one too when you buy a new one. Pick the one you fly under SHOP, YOUR GLIDERS. You can have one used and one new of each make.
   - Sell a glider for half its price and half the price of the parts on it, whatever its hours or damage. SELL takes two taps. A totaled glider sells for nothing, and is gone once you fly another.

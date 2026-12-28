@@ -1,6 +1,6 @@
 /* Career mode's cards: the words you read on the way (WORDS), the drawing of the box pattern, and the odd jobs with their pictures (JOBS).
      SW.careerCards.get(key)   { tag, title, html, button } of a card. When each one is due: CARDS in src/modes/career.js
-     SW.careerCards.job()      a job by chance: { doing, svg }
+     SW.careerCards.job()      a job by chance: { doing, svg }; job(true): one of a hill instructor's
    To add a job: a line in JOBS, with a picture of 320 x 180 on the lawn that scene() draws.
    Uses: modes/career.js (limits, prices), sim/day.js.   Used by: ui/career-ui.js. */
 'use strict';
@@ -67,7 +67,7 @@ SW.careerCards = (() => {
         p('You have flown prone on the Falcon. From here the days are yours.') +
         list(
           `<b>Fly.</b> Your first ${limit(0).flights} flights are before ${SW.day.text(limit(0).to)} or from ${SW.day.text(17)} on, in less than ${limit(0).wind} mph. Each flight has a task, and tasks earn recognition.`,
-          `<b>Work.</b> No good for flying? Take an odd job for $${SW.career.WAGE} an hour. It takes hours of your day.`,
+          `<b>Work.</b> No good for flying? Take an odd job for $${SW.career.WAGE.odd} an hour. It takes hours of your day.`,
           `<b>Shop.</b> For now you fly the school's Falcon: baggy, and it sinks. Your own gear is more efficient, and midday air (${SW.day.text(12)} to ${SW.day.text(17)}) takes your own glider, a pod, a full face helmet and a parachute. Gliders you buy stay yours: fly the one you like, or sell one for half its price.`,
           '<b>Broken?</b> Fix it in the shop before you fly it again. A tree can cost you a tube, a torn sail or the whole glider, and a totaled one you have to replace.',
           `<b>Landing out</b> costs $${SW.career.RIDE} for the ride back. That, trees and a totaled glider also cost you recognition.`,
@@ -85,9 +85,11 @@ SW.careerCards = (() => {
     }),
     vario: () => ({
       tag: 'FLIGHT 11',
-      title: 'Here is your vario',
+      title: 'Thermals, and a vario to find them',
       html:
-        p('Until now you flew by feel. The vario tells you whether you go up or down.') +
+        p(
+          `Until now you flew by feel. A vario tells you whether you go up or down: $${SW.career.PRICE.vario} in the shop, or $${SW.career.PRICE.nav} for one with a thermal assistant, whose map shows where the lift was strongest.`
+        ) +
         list(
           '<b>It beeps</b> when you climb, faster the stronger the climb. A low drone means heavy sink: get out of there.',
           '<b>The bar</b> on the left of the screen shows the same. The yellow notch is the air itself.',
@@ -97,7 +99,7 @@ SW.careerCards = (() => {
         p(
           `You can now launch until ${SW.day.text(limit(2).to)} and from ${SW.day.text(17)} on, in up to ${limit(2).wind} mph. Stay below the ridge unless you own a parachute.`
         ),
-      button: 'SWITCH IT ON'
+      button: 'GOOD TO KNOW'
     }),
     free: () => ({
       tag: 'TWENTY FLIGHTS',
@@ -135,6 +137,15 @@ SW.careerCards = (() => {
         'With a Litespeed you can fly the open class too. Enter under EVENTS.'
       ),
       button: 'BRING IT ON'
+    }),
+    promoted: () => ({
+      tag: `${SW.career.SENIOR.flights} FLIGHTS, ${SW.career.SENIOR.air} HOURS`,
+      title: 'You are a hill instructor',
+      html: p(
+        `The school wants you at the training hills. From now on work pays $${SW.career.WAGE.hill} an hour.`,
+        'You also know enough for a faster glider: the shop now sells you the Sport 3 and the Litespeed.'
+      ),
+      button: 'I’LL TAKE IT'
     })
   };
 
@@ -193,11 +204,32 @@ SW.careerCards = (() => {
     }
   ];
 
+  // ...and what a hill instructor does
+  const HILL = '<path d="M130 180Q210 96 320 92V180Z" fill="#6f9f45"/>',
+    wing = (x, y) =>
+      `<path d="M${x - 44} ${y + 10}L${x} ${y - 8}L${x + 44} ${y + 6}L${x} ${y + 4}Z" fill="#e0a526" stroke="#33486b" stroke-width="2"/>`;
+  const HILL_JOBS = [
+    {
+      doing: 'You are teaching a first flight',
+      svg: scene(
+        `${HILL}${wing(214, 74)}<path d="M214 78L204 104H224Z" fill="none" stroke="#333" stroke-width="3"/>${person(214, 132, '#2f6f9f', 'M0 -34L-8 -28')}${person(120, 166, '#c8372d', 'M0 -34L20 -48')}`
+      )
+    },
+    {
+      doing: 'You are showing how to flare',
+      svg: scene(
+        `${HILL}${person(96, 166, '#c8372d', 'M0 -34L14 -58')}${person(168, 160, '#3d8b5a', 'M0 -34L10 -52')}${person(212, 144, '#7d4fa0', 'M0 -34L10 -52')}`
+      )
+    }
+  ];
+
   let last = -1;
   return {
     get: key => WORDS[key](),
     JOBS,
-    job() {
+    // instructor: work at the training hills instead of an odd job
+    job(instructor) {
+      if (instructor) return HILL_JOBS[Math.floor(Math.random() * HILL_JOBS.length)];
       // (not the same one twice in a row)
       const i = Math.floor(Math.random() * (JOBS.length - 1));
       last = i >= last && last >= 0 ? i + 1 : i;
