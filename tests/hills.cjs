@@ -96,6 +96,8 @@ const PARTS = {
       P.run('modeList().map(m => m.key).join()')
     );
     await P.click('Free flight');
+    const winds = () => P.run(`[...document.querySelectorAll('#winds .opt-t')].map(e => e.textContent).join()`);
+    check('the wind goes up to medium', winds() === 'None,Weak,Medium', winds());
     check('the hills can be picked, and there is no aerotow', P.shows('#hillPick') && !P.shows('#launchPick'));
     await P.click('Big hill');
     await P.click('#btnFly');
@@ -109,6 +111,7 @@ const PARTS = {
     await P.click('CUSTOM FLIGHT');
     await P.click('Lookout');
     await P.click('Free flight');
+    check('every wind again at Lookout', winds().endsWith('High,Very strong'), winds());
     check('no hill to pick at Lookout', !P.shows('#hillPick'));
     await P.click('#btnFly');
     check(

@@ -333,11 +333,16 @@ radioGroup(
 );
 applyScheme(schemeKey);
 const windItems = WLEVELS.map(l => ({ key: l.key, name: l.name, sub: WIND_SUB(l) }));
-radioGroup($('winds'), windItems, 'wind', String(wind.level), k => {
-  setWind(+k);
-  store.set('windLevel', k);
-  updateWind();
-});
+// The winds that the picked site offers (windMost, app/run-state.js). The pick itself is kept for the other sites.
+function drawWinds() {
+  if (!isComp() && !SW.fullDay.picked()) setWind(pickedWind());
+  radioGroup($('winds'), windItems.slice(0, windMost() + 1), 'wind', String(wind.level), k => {
+    setWind(+k);
+    store.set('windLevel', k);
+    updateWind();
+  });
+}
+drawWinds();
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
@@ -537,6 +542,7 @@ function refreshMenu() {
   $('hillPick').hidden = worldKey !== 'hills';
   $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills'; // (no tow at the hills)
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.` : '';
+  drawWinds();
   drawWorlds();
   menuSync();
 }

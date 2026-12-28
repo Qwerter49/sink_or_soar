@@ -22,6 +22,8 @@ SW.hillFlight = (() => {
     HARD = { bank: 40 * DEG, sink: 7.5 }; // steeper or faster into the ground than this is still a crash
   /* How much sooner the glider answers the bar than elsewhere. Only the start of the answer: the fastest roll and pitch stay as they are
      (GL.rollMax, GL.pRate). */
+  // Medium wind: x the calm run, how far down the slope you run; deg of nose over level, from which on it is not pulled in enough .. not at all
+  const WIND = { run: 1.7, fast: 1.2, nose: [4, 9] };
   const QUICK = { roll: 1.3, pitch: 1.35, path: 8, pullE: 0.86, pullK: 1.25 };
   const on = () => staysUpright();
 
@@ -30,14 +32,17 @@ SW.hillFlight = (() => {
     const st = E.world.start,
       lift = V_STALL * LIFT,
       gain = (lift * lift) / (2 * st.runLen); // m/s per s: in calm air this gives lift after runLen metres
-    S.v = Math.min(lift * 1.3, S.v + gain * dt);
+    // (into medium wind no faster than gives WIND.fast x the lift-off speed over the wing: you push down the slope against it)
+    const top = lerp(lift * 1.3, Math.max(2.5, lift * WIND.fast - Math.max(0, LW.head) * gradientFactor(FEET)), SW.launchStance.windy());
+    S.v = S.v > top ? Math.max(top, S.v - 3 * dt) : Math.min(top, S.v + gain * dt);
     S.pos.addScaledVector(S.heading, S.v * dt);
     S.gs = S.v;
     S.runD = (S.runD || 0) + S.v * dt;
     const g = E.groundAt(S.pos.x, S.pos.z);
     if (!launchControl(dt, S.v)) return;
     const slope = downhill(S.heading.x, S.heading.z),
-      air = S.v + LW.head;
+      share = gradientFactor(FEET), // of the launch wind that is left this low (sim/ground-effect.js)
+      air = S.v + LW.head * share;
     S.pos.y = g + FEET;
     S.agl = 0;
     S.launchG = g;
@@ -45,9 +50,14 @@ SW.hillFlight = (() => {
     const att = lerp(standAtt(), -6 + 0.5 * S.lA, U.smooth(0, st.runLen * 0.8, S.runD));
     S.runAtt = att;
     setAttitude(att * DEG, headYaw(), -S.lB * DEG);
-    if (air < lift || S.runD < 2) return;
+    /* In wind the wing would fly after two steps, on the flat top. Pulled in it cuts through instead: you run on down the slope and leave it with speed
+       to spare. With the nose let up it lifts off at once, too slow, and sinks back. */
+    const held = U.smooth(WIND.nose[1], WIND.nose[0], S.lA),
+      far = st.runLen * WIND.run * SW.launchStance.windy() * held;
+    if (air < lift || S.runD < Math.max(2, far)) return;
     takeOff();
     S.ldT = S.ldT0 = S.diveT = 0;
+    S.gradK = share;
     S.lwK = 0;
     S.v = air;
     S.v = S.prevV = air - SW.launchStance.slowed();
@@ -61,6 +71,16 @@ SW.hillFlight = (() => {
   // How steeply the ground falls away in the direction (dx, dz), rad
   function downhill(dx, dz, r = 1.5) {
     return Math.atan2(E.groundAt(S.pos.x - dx * r, S.pos.z - dz * r) - E.groundAt(S.pos.x + dx * r, S.pos.z + dz * r), 2 * r);
+  }
+
+  // m/s: wind that comes at a slope runs up it. Low down it carries the glider over the ground it flies above; nothing in calm air
+  const UP = [6, 20]; // m over the ground: all of it up to the first, none from the second on
+  function upflow() {
+    if (!on() || state !== 'flying') return 0;
+    const speed = Math.hypot(wind.x, wind.z);
+    if (speed < 0.05) return 0;
+    const rise = -Math.tan(downhill(wind.x / speed, wind.z / speed, 3));
+    return Math.max(0, rise) * speed * (S.gradK || 0) * U.smooth(UP[1], UP[0], S.hw || 0);
   }
 
   /* ---------- Reaching the ground ---------- */
@@ -147,6 +167,7 @@ SW.hillFlight = (() => {
     LIFT,
     WHEELS,
     run,
+    upflow,
     flare,
     // It takes a moment to build up
     build: (fl, dt) => (S.flB = Math.min(fl, (S.flB || 0) + FLARE.quick * dt)),

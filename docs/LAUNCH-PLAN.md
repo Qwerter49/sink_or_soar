@@ -40,7 +40,8 @@ Measured on the Lookout ramp with the Falcon: 90 s standing, then 24 launches pe
 | High, Very strong | Very steady between gusts, hard lifts in them | Lean and hold until the gust has passed, then go |
 | Crosswind | The side toward the wind keeps lifting, as now | A steady lean, held into the run |
 
-- Left alone in calm air it leans up to about 5 deg, to one side and then the other. It never falls over, and standing never costs an attempt.
+- Only the wing sways, about the control bar: the pilot stands upright and holds the bar where it is (the owner, 2026-12-27).
+- Left alone in calm air it leans up to about 6 deg, to one side and then the other. It never falls over, and standing never costs an attempt.
 - Gusts come from the wind the game already has, so streamers, windsock and trees show the same wind. Each gust gets a side.
 
 **Angle of attack**
@@ -60,7 +61,7 @@ Measured on the Lookout ramp with the Falcon: 90 s standing, then 24 launches pe
 
 - The nose no longer follows gusts. It moves only with your bar and, a little, with the wind you are holding against.
 - The drawn-on tip is removed. The bank you see is the real one that you control.
-- Limits: 9 deg of bank, 6 deg/s.
+- Limits: 10 deg of bank, 6 deg/s.
 - The camera stays level, so the wing moves in the view and the world does not.
 - The other pilots stop nodding too: they use the same standing angle.
 
@@ -68,8 +69,8 @@ Measured on the Lookout ramp with the Falcon: 90 s standing, then 24 launches pe
 
 | | Training hills | Everywhere else |
 | --- | --- | --- |
-| Wing levels itself | about 60% (built so far: 40% less sway) | none |
-| Gusts | gentle (built: 40% less) | full |
+| Wing levels itself | about 60% (built so far: 25% less sway) | none |
+| Gusts | gentle (built: 25% less) | full |
 | Green band | wide | normal |
 | Picture: a small wing line with the band for nose and roll | always | on; can be switched off |
 | Words | one at a time: PULL IN A LITTLE, LEFT WING HIGH · LEAN LEFT, HOLD IT, GO | only when something is wrong |
@@ -130,6 +131,10 @@ New test `tests/launch.cjs`, on every wind level and glider:
 - Switch off: the same launches as today, number for number.
 
 The test pilots in the smoke, tail-launch, hills, full-day, daily, phone-menu and tree-air tests start with no pressure, so they have to learn to stand first.
+
+## Known
+
+- With `launchStance` off and the training hills on, Medium wind at the hills needs no pull-in. Neither is on `main`; both are on for DEV.
 
 ## Choices made here, easy to change
 

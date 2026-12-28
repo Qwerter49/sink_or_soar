@@ -131,8 +131,11 @@ function launchControl(dt, vRun) {
     // It goes on from how the glider was held standing: the pressure on the bar holds the nose, a lean stays until it is corrected
     LS.running(dt);
     const rough = hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting;
-    S.lA += 3 * (Math.max(LS.NOSE.low, LS.lift(q) + rough - LS.bar(input.pitch)) - S.lA) * dt;
-    const pushed = hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + LS.sway();
+    const nose = Math.max(LS.NOSE.low, LS.lift(q) + rough - LS.bar(input.pitch));
+    // (at the training hills a high nose is no crash: the wing lifts off too soon and sinks back onto the grass, src/sim/hill-flight.js)
+    S.lA += 3 * (nose - S.lA) * dt;
+    if (staysUpright()) S.lA = Math.min(S.lA, NOSE_POP - 0.5);
+    const pushed = LS.gentle() * hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + LS.sway();
     S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
     return launchHeld(dt);
   }

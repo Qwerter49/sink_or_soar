@@ -650,9 +650,10 @@ function poseOwnPilot(dt, thrown, replay) {
     p.y -= PILOT.lower;
     return; // (as it was)
   }
-  const went = Math.hypot(p.x - OWN.last.x, p.z - OWN.last.z);
+  const sway = SW.launchStance.moved, // (the wing swaying over a pilot who stands still)
+    went = Math.hypot(p.x - sway.x - OWN.last.x, p.z - sway.z - OWN.last.z);
   if (went > 6) PILOT.set = false; // (put somewhere else: no swing left over from there)
-  OWN.last.copy(p);
+  OWN.last.copy(p).sub(sway);
   OWN.push = state === 'launch' ? Math.min(1, OWN.push + dt / 0.15) : Math.max(0, OWN.push - dt / 0.3);
   const speed = dt > 0 && went < 6 ? Math.min(14, went / dt) : 0, // m/s, as drawn
     launching = state === 'ready' || state === 'launch' || (state === 'flying' && S.ldT0 && S.airT < 8),
@@ -685,6 +686,7 @@ function poseOwnPilot(dt, thrown, replay) {
   if (replay) return;
   p.y -= PILOT.lower;
   placeBody(PILOT, body, pitch, PILOT.lower, prone);
+  SW.launchStance.drawPilot(body); // (upright while the wing sways)
 }
 const OWN_PARTS = { helmet: PILOT_HELMET, tail: LEGS.tail, legs: LEGS.g, l: LEGS.l };
 // Each frame, after the camera: draws your pilot in the pose of poseOwnPilot, and the flutter of the sail.

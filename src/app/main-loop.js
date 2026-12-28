@@ -162,6 +162,7 @@ function drawPicture(t, dt) {
     _visQ.w = 2;
     glider.quaternion.copy(S.q);
   }
+  SW.launchStance.drawWing(glider); // balancing on the launch: only the wing sways (src/sim/launch-stance.js)
   // Wind you can feel on the ramp. Visual only, standing and on the run: a crosswind tips the upwind side of the wing up, with a slow rock, and a
   // wind straight up the slope barely moves it. The cameras do not follow the tip, so the ramp and the world hold still. Nothing in the sim changes.
   // (With SW.FEAT.launchStance the wing really moves, and you hold it: no tip.)

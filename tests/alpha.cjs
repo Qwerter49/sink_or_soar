@@ -145,6 +145,18 @@ const PARTS = {
     const small = go('small', 'alpha', '() => 0'),
       big = go('big', 'alpha', '() => 0'),
       falcon = go('big', 'falcon', '() => 0');
+    // The same in weak wind, which comes and goes: no drop back onto the slope after take-off
+    for (const [hill, key] of [
+      ['small', 'alpha'],
+      ['big', 'alpha'],
+      ['small', 'falcon'],
+      ['big', 'falcon']
+    ]) {
+      H.run("store.set('windLevel', '1'); wind.t = 40");
+      const windy = go(hill, key, '() => 0');
+      check(`${hill} hill, ${key}, weak wind: it flies on`, windy.air > 7, windy);
+    }
+    H.run("store.set('windLevel', '0')");
     within('small hill: the run, ft', small.run, 26, 30);
     within('...the flight, s', small.air, 7.5, 11);
     within('big hill: the run, ft', big.run, 21, 25);

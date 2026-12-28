@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 548: launching in wind at the training hills, and a sway of the wing alone.
+  - Fixed: at the hills both gliders dropped onto the slope right after take-off in any wind. The slower air near the ground came in only after take-off and took the flying speed away.
+  - Medium wind at the hills takes a hard pull-in to cut through and a longer run, 12 to 14 m down the slope. With no pull the wing lifts off too soon and sinks back.
+  - The hills offer None, Weak and Medium wind. A stronger pick is kept for the other sites.
+  - At the hills a pull-in key held since before the run keeps its light pressure in the air. Let go and press again to dive.
+  - Wind that blows up the slope of a hill carries the glider a little, low over the ground. Calm air flies as before.
+  - Before launching only the wing sways, about the control bar. The pilot stands upright, the bar stays in place and the view stays level.
+  - The sway is stronger, so a wing has to be levelled with roll before the run, at the hills too.
 - DEV Build 547: balancing the glider before the launch run (docs/LAUNCH-PLAN.md, steps 1 and 2). On DEV only.
   - Standing on launch you hold the nose and the wings with the bar. Let go, the nose floats up; hold the bar in before you press Space and for about a second of the run.
   - In calm air the wing sinks slowly to one side and then the other. More wind steadies it, but gusts lift one side, and you lean against them. A crosswind is felt while you stand.

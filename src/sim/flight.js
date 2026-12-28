@@ -330,7 +330,10 @@ function readControls(dt) {
       : 1;
   const r = clamp((S.stalled ? input.roll * STALLED_ROLL : input.roll) * lH, -1, 1),
     // (at the training hills a pull-in is lighter than a push-out)
-    p = input.pitch * (1 - UPRIGHT_PITCH_CUT * S.upK * (input.pitch > 0 && staysUpright() ? 0.5 : 1));
+    p =
+      input.pitch *
+      (1 - UPRIGHT_PITCH_CUT * S.upK * (input.pitch > 0 && staysUpright() ? 0.5 : 1)) *
+      (input.pitch > 0 ? SW.launchStance.eased() : 1);
   // The RX can loop, but only with a lot of speed and a firm pull: it has to start near top speed, and the climb bleeds off
   // about 2g/rate of speed, so a late or lazy pull runs out of energy over the top.
   if (GL.canLoop) {
@@ -632,7 +635,7 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim) {
   const ppK = p > 0 ? (S.pushMem || 0) * U.smooth(0.1, 0.5, p) : 0;
   if (p > 0) {
     const dive = Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG + PP_DEG * ppK)); // a dive angle, held as long as you hold it
-    const pull = Math.max(p, input.pitch); // the bar's own travel: upright p is cut (readControls), but a full pull is still the full dive
+    const pull = Math.max(p, input.pitch * SW.launchStance.eased()); // the bar's own travel: upright p is cut (readControls), but a full pull is still the full dive
     gt = lerp(gt, lerp(pullNose(pull, S.vHold || 0), dive, pullDive(pull)), U.smooth(0, 0.08, pull));
   }
   // (feathering: the climb out of a dive grows with the push)
@@ -739,7 +742,7 @@ function updateVertical(dt, mush, slip, fl, woOn) {
   S.lift = E.liftAt(S.pos);
   S.thermEdge = D ? D.edge : 0; // how close to the edge of a thermal, 0..1 (a Full day only: src/sim/day-lift.js)
   S.thermLift = D ? S.lift - D.ridge - D.false : S.lift; // the thermal lift alone (for thermalFallout, src/sim/wind.js)
-  S.vel.y += S.lift + turb.w;
+  S.vel.y += S.lift + turb.w + SW.hillFlight.upflow();
   if (S.upright) S.vel.y -= uprightSink(S.v); // still upright after take-off (src/sim/launch.js)
   if (fl > 0) S.vel.y += FLARE_LIFT * fl * Math.max(0, S.v - V_STALL * 0.7); // ...and turns what speed is left into a brief balloon
   S.vel.y -= SW.launchStance.mush(); // (the bar let go too soon on the launch)

@@ -126,12 +126,18 @@ function setWind(level) {
   wind.level = level;
   wind.on = level > 0;
 }
+// The strongest wind the site offers: Medium at the training hills.
+const windMost = () => (worldKey === 'hills' ? 2 : WLEVELS.length - 1);
+// The wind picked in the menu, as far as the site has it
+function pickedWind() {
+  const st = store.get('windLevel');
+  return Math.min(windMost(), st !== null && WLEVELS[+st] ? +st : wind.level);
+}
 function resetRun() {
   SW.day.stop(); // midday, unless a Full day starts its clock right after this (src/modes/full-day.js begin)
   {
     // competition days and daily flying bring their own wind (SW.comp.wind, SW.fullDay.windLevel); any other flight goes back to the wind picked in the menu
-    const st = store.get('windLevel'),
-      lv = isComp() ? SW.comp.wind() : SW.fullDay.picked() ? SW.fullDay.windLevel() : st !== null && WLEVELS[+st] ? +st : wind.level;
+    const lv = isComp() ? SW.comp.wind() : SW.fullDay.picked() ? SW.fullDay.windLevel() : pickedWind();
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
   }

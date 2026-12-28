@@ -164,7 +164,7 @@ Where: `src/render/airframe.js` has the shapes for every level; `src/render/ultr
 4. The 90 degree barrels, left, then right
 5. Check flight: the instructor names the barrel after you take off
 
-Wind: calm or weak only. The school keeps first-day students on the ground above 5 to 6 mph.
+Wind: calm or weak for the lessons. Medium can be picked as well and is the most the hills offer (the owner, 2026-12-27): it takes a hard pull-in to cut through and a run of 12 to 14 m down the slope; `WIND` in `src/sim/hill-flight.js`, `NOSE.hills` in `src/sim/launch-stance.js`. The school keeps first-day students on the ground above 5 to 6 mph.
 
 ## What has to change in the game
 

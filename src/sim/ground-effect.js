@@ -40,8 +40,10 @@ function nearGround(dt) {
   const on = state === 'flying' ? nearFrom() : 0;
   S.hw = S.pos.y - E.groundAt(S.pos.x, S.pos.z);
   S.ge = lerp(1, inducedFactor(S.hw, GL.spanM), on);
-  const tgt = on && landArea() ? lerp(1, gradientFactor(S.hw), on) : 1;
-  if (!on) {
+  // (the training hills: you take off inside the slow air near the ground, sim/hill-flight.js run, so there is none to fall into after it)
+  const slowAir = staysUpright() && state === 'flying' ? 1 : on,
+    tgt = slowAir && landArea() ? lerp(1, gradientFactor(S.hw), slowAir) : 1;
+  if (!slowAir) {
     S.gradK = 1;
     return;
   }

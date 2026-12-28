@@ -72,6 +72,44 @@ if (PART) {
   } else if (PART === 'hills') {
     H.run(`E.loadWorld(worldKey = 'hills'); applyGlider('alpha')`);
     out.stand = H.run('stand(none)');
+    // Both gliders off both hills in every wind the hills have, by a pilot who holds the bar in and waits for a level wing, and by one with no hands:
+    // the share that flies 6 s, the metres run, the bar it took, the biggest speed at take-off (x stall)
+    H.run(`var hillWind = (glider, hill, w) => { store.set('hill', hill); store.set('windLevel', String(w)); applyGlider(glider); const o = {};
+      for (const [who, bar] of [['held', steady], ['none', none]]) { const r = (o[who] = { flies: 0, run: 0, bar: 0, fast: 0 }), N = 8; for (let n = 0; n < N; n++) { resetRun(); state = 'ready'; slow = 0; wind.t = n * 17 + 3;
+        for (let i = 0; i < 200; i++) step1(bar); for (let i = 0; bar === steady && i < 1500 && (LS.cue() || !launchWindGrade()[1]); i++) step1(bar);
+        startLaunch(); while (state === 'launch') { step1(bar); r.bar = Math.max(r.bar, input.pitch); } r.run += S.runD / N; r.fast = Math.max(r.fast, S.v / V_STALL);
+        while (state === 'flying' && !S.rolling && S.airT < 6) step1(() => { bar(); if (S.airT > 0.6) none(); }); if (state === 'flying' && !S.rolling) r.flies += 1 / N; } } return o; }`);
+    out.wind = {};
+    for (const g of ['alpha', 'falcon'])
+      for (const hill of ['small', 'big'])
+        for (const w of [0, 1, 2])
+          out.wind[`${g}, ${hill} hill, ${['calm', 'weak', 'medium'][w]}`] = H.run(`hillWind('${g}', '${hill}', ${w})`);
+    // The hard pull for medium wind on a finger, tilt or stick, held on after take-off (s); and the two-hand bar's keys never let go
+    H.run(`var on6 = () => state === 'flying' && !S.rolling && S.airT >= 6;
+      var pulled = (glider, amount, letGo) => { store.set('windLevel', '2'); applyGlider(glider); let ok = 0; for (let n = 0; n < 4; n++) { resetRun(); state = 'ready'; slow = 0; wind.t = n * 17 + 3;
+        const bar = () => { steady(); input.pitch = amount; }; for (let i = 0; i < 200; i++) step1(bar); for (let i = 0; i < 1500 && (Math.abs(S.lB) > 3 || !launchWindGrade()[1]); i++) step1(bar);
+        startLaunch(); while (state === 'launch') step1(bar); while (state === 'flying' && !S.rolling && S.airT < 6) step1(() => { none(); if (S.airT < letGo) input.pitch = amount; }); if (on6()) ok++; } return ok / 4; };`);
+    out.pulled = {};
+    for (const hill of ['small', 'big']) {
+      H.run(`store.set('hill', '${hill}')`);
+      for (const g of ['alpha', 'falcon'])
+        for (const amount of [0.83, 1]) out.pulled[`${g}, ${hill} hill, ${amount} of the bar`] = H.run(`pulled('${g}', ${amount}, 1.3)`);
+    }
+    out.twoHands =
+      H.run(`(() => { const steps = readInput; readInput = keysRead; hands.on = true; document.body.classList = { contains: () => true, toggle() {}, add() {}, remove() {} }; const ok = [];
+      for (const w of [0, 1]) { store.set('windLevel', String(w)); resetRun(); state = 'ready'; wind.t = 20; keys.KeyS = keys.ArrowDown = true; for (let i = 0; i < 300; i++) flyStep(1 / 60, 0); for (let i = 0; i < 1500 && Math.abs(S.lB) > 2; i++) flyStep(1 / 60, 0);
+        startLaunch(); while (state === 'launch') flyStep(1 / 60, 0); while (state === 'flying' && !S.rolling && S.airT < 6) flyStep(1 / 60, 0); ok.push(on6()); keys.KeyS = keys.ArrowDown = false; }
+      hands.on = false; readInput = steps; return ok; })()`);
+    // What is drawn while standing: does the pilot stay upright and in place at 10x and while you watch another pilot?
+    out.drawn =
+      H.run(`(() => { store.set('windLevel', '0'); resetRun(); state = 'ready'; let far = 0, tilt = 0; const at = new THREE.Vector3(), first = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler();
+      const draw = () => { glider.position.copy(S.pos); glider.quaternion.copy(S.q); LS.drawWing(glider); const was = OWN.last.clone(); poseOwnPilot(1 / 60, 0); far = Math.max(far, Math.hypot(OWN.last.x - was.x, OWN.last.z - was.z));
+        e.setFromQuaternion(q.copy(glider.quaternion).multiply(body.quaternion), 'YXZ'); tilt = Math.max(tilt, Math.abs(e.z) / DEG); };
+      for (let i = 0; i < 60; i++) step1(none); draw(); far = tilt = 0; for (let f = 0; f < 120; f++) { for (let i = 0; i < 10; i++) step1(none); draw(); } let banked = 0; while (Math.abs(S.lB) < 4 && banked++ < 2000) step1(none);
+      draw(); state = 'watch'; draw(); draw(); state = 'ready'; draw(); return { far, tilt, bank: Math.abs(S.lB) }; })()`);
+    H.run("store.set('windLevel', '4'); resetRun()");
+    out.most = H.run('wind.level');
+    H.run("store.set('windLevel', '0'); applyGlider('alpha'); resetRun()");
     // away: over the ground for 3 s without touching it with the wheels
     H.run(`var hop = (bar, hold) => { let ok = 0; for (let n = 0; n < 10; n++) { resetRun(); state = 'ready'; slow = 0; wind.t = n * 9.1; for (let i = 0; i < 200; i++) step1(bar);
       startLaunch(); while (state === 'launch') step1(bar); while (state === 'flying' && !S.rolling && S.airT < 3) step1(() => { none(); if (S.airT < hold) input.pitch = Math.min(1, LS.need()); });
@@ -149,7 +187,7 @@ const pct = x => `${Math.round(100 * x)}%`;
     console.log(`${say}: launches that fly away: held ${pct(good.away)}, no hands ${pct(none.away)}, let go on the run ${pct(letGo.away)}, bar in only from the run on ${pct(late.away)}, held but without waiting for a good wind ${pct(cross.away)}`); // prettier-ignore
     check(
       `${say}: standing, the wing moves slowly and not far`,
-      [free, held].every(s => s.bank <= 9 && s.rate <= 6.01),
+      [free, held].every(s => s.bank <= 10 && s.rate <= 6.01),
       [free, held]
     );
     check(`${say}: with no hands the nose is high, held it is level`, free.nose > 5 && Math.abs(held.nose) < 1.5, [free.nose, held.nose]);
@@ -169,6 +207,31 @@ const pct = x => `${Math.round(100 * x)}%`;
     `...and riskier the stronger the wind: ${[w0, w1, w2, w3, w4].map(w => pct(w.none.away)).join(', ')}`,
     w1.none.away > w2.none.away && w3.none.away < 0.2 && w4.none.away < 0.2
   );
+  for (const [say, { held, none }] of Object.entries(R.hills.wind)) {
+    check(
+      `${say}: held well, every launch flies (run ${held.run.toFixed(1)} m, bar ${held.bar.toFixed(2)})`,
+      held.flies > 0.99 && held.fast < 1.7,
+      held
+    );
+    if (!say.includes('medium')) continue;
+    const calm = R.hills.wind[say.replace('medium', 'calm')].held;
+    check(
+      '...it takes a hard pull and a longer run down the slope than in calm air',
+      held.bar > 0.55 && calm.bar < 0.5 && held.run > 1.4 * calm.run,
+      [held, calm]
+    );
+    check('...and with no hands it sinks back', none.flies < 0.2, none);
+  }
+  for (const [say, share] of Object.entries(R.hills.pulled))
+    check(`${say} held until 1.3 s after take-off in medium wind: it flies on`, share === 1, share);
+  check('the two-hand bar, both keys held on: it flies on, in calm air and weak wind', R.hills.twoHands.every(Boolean), R.hills.twoHands);
+  const D = R.hills.drawn;
+  check(
+    'the wing sways and the pilot stands still and upright, at 10x and while watching',
+    D.bank > 3.9 && D.far < 0.001 && D.tilt < 0.5,
+    D
+  );
+  check('the hills have no more than medium wind, also with a stronger pick', R.hills.most === 2, R.hills.most);
   check('the hills: the wing moves less than at Lookout', R.hills.stand.bank < w0.free.bank, R.hills.stand);
   for (const hill of ['small', 'big']) {
     check(`the ${hill} hill: bar held in before, on and just after the run: in the air for 3 s`, R.hills[hill].held === 1, R.hills[hill]);
