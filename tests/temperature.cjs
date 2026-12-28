@@ -71,6 +71,11 @@ function air() {
   check(`a cool day, 5,000 ft over launch: ${pct(1 - still)} of your grip is gone after 45 s, ${pct(1 - grip)} after 15 min`, first < 0.2 && still === 1 && level > 0.6 && grip < 0.5); // prettier-ignore
   H.run('S.pos.y = SW.dayRivals.LAUNCH - 300; SW.day.high = 80; SW.day.start(14); for (let t = 0; t < 400; t++) SW.cold.step(1)');
   check('down in warm air it comes back', H.run('SW.cold.grip') === 1);
+  H.run('SW.day.high = 50; SW.day.start(8)');
+  check('below the ridge nobody gets cold, on the coldest morning either', H.run('fly(-5, 900)[0]') === 0);
+  H.run('SW.day.start(14); fly(1500, 900); S.pos.y = SW.dayRivals.LAUNCH - 5; for (let t = 0; t < 10; t += 0.1) SW.cold.step(0.1)');
+  check('...and frozen hands work again ten seconds after coming down to it', H.run('SW.cold.grip') === 1);
+  H.run('SW.day.high = 60; SW.day.start(14)');
   check('dressed for it you keep your grip', H.run(`clothes = ${all}; fly(1500, 900)[1]`) === 1);
   check(
     'nobody gets cold outside career mode',

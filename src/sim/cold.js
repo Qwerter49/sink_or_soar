@@ -1,9 +1,10 @@
 /* A pilot who gets cold (docs/FULL-DAY.md, "Temperature and cold"). Only in career mode's daily flying, where warm clothes are sold: everywhere else
    you are dressed for it. Gloves, pants and a jacket each keep some of the cold out (WARMTH), and with all three on you never feel any.
 
-     level   0 warm .. 1 frozen. In the air it moves slowly toward what the temperature round you comes to (feels), and faster back to warm. On the ground
-             you warm up at once
-     grip    1 .. GRIP_LEFT: the share of what your hands ask of the bar that reaches it (readInput, src/input/devices.js). Exactly 1 while you are warm
+     level   0 warm .. 1 frozen. Over the ridge it moves slowly toward what the temperature round you comes to (feels), and faster back to warm. Below
+             the ridge (launch height) there is no cold: what you brought down is gone in seconds. On the ground you warm up at once
+     grip    1 .. GRIP_LEFT: the share of what your hands ask of the bar that reaches it, for turning and pushing out (readInput,
+             src/input/devices.js). Pulling in always works in full, so that you can get down. Exactly 1 while you are warm
    What you see of it: ice from the edges of the screen, and a line of the HUD (src/render/ice.js, ui/career-ui.js).
    To change: from which temperature you feel it in COMFORT, how fast in SLOW.
    Uses: util/util.js, sim/day.js, sim/temperature.js, modes/career.js and app/run-state.js once the game runs.
@@ -15,7 +16,7 @@
     COMFORT = 66, // °F: below this you begin to feel cold with none of them on...
     HELPS = 45, // ...and this many degrees lower with all of them, were they not enough at any temperature
     FREEZES = 22, // degrees below comfort at which you end up frozen
-    SLOW = { cool: 240, warm: 100 }, // s: about two thirds of the way there
+    SLOW = { cool: 240, warm: 100, below: 4 }, // s, over the ridge and below it: about two thirds of the way there
     NUMB = [0.2, 0.95], // the levels at which your hands begin to fail, and have failed
     GRIP_LEFT = 0.12;
 
@@ -44,8 +45,9 @@
       if (state === 'paused') return;
       if (state !== 'flying' || !X.on()) X.level = 0;
       else {
-        const to = feels(X.temp(), SW.career.clothes());
-        X.level += (to - X.level) * (1 - Math.exp(-dt / (to > X.level ? SLOW.cool : SLOW.warm)));
+        const below = S.pos.y < SW.dayRivals.LAUNCH,
+          to = below ? 0 : feels(X.temp(), SW.career.clothes());
+        X.level += (to - X.level) * (1 - Math.exp(-dt / (below ? SLOW.below : to > X.level ? SLOW.cool : SLOW.warm)));
       }
       X.grip = gripAt(X.level);
     }

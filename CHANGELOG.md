@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 572: a kinder cold in career mode (SOS-217).
+  - Below the ridge the cold does nothing to you. Come down frozen and ice and numb hands are gone within seconds.
+  - However cold you are, you can pull in as far as ever. Only turning and pushing out get weaker.
 - DEV Build 571: energy in career mode (SOS-217).
   - You have up to 100 energy and start with all of it. A flight at Lookout takes 10, and 1 more for every 10 minutes in the air. Work takes 10 an hour. The training hills take none.
   - A night gives back 30. When a day is over you can also sleep in, which gives 60 and starts the next day at noon, or take the whole next day off for 100.

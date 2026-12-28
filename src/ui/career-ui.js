@@ -206,7 +206,7 @@ SW.careerUi = (() => {
   function coldWords() {
     const { level } = SW.cold;
     if (state !== 'flying' || level < 0.15) return '';
-    const how = level < 0.35 ? 'GETTING COLD' : level < 0.65 ? 'YOUR HANDS GO NUMB, FLY LOWER' : 'FROZEN HANDS, GET DOWN';
+    const how = level < 0.35 ? 'GETTING COLD' : level < 0.65 ? 'YOUR HANDS GO NUMB, FLY LOWER' : 'FROZEN HANDS, GET BELOW THE RIDGE';
     return `${tempWords(SW.cold.temp())} \u00b7 ${how}`;
   }
   function hud() {

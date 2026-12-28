@@ -231,6 +231,7 @@ The owner, 2026-12-28: a temperature that starts low, rises until midday and fal
 - **Glass-off:** the high has to be 68°F or more, about 7 days in 10. Together with over-development a little over half of all evenings have one.
 - **Cold** is for career mode only, because only there are warm clothes sold. Below 66°F you begin to feel it with none of them on. Gloves keep out a fifth of the cold, pants three tenths, a jacket half, and all three together all of it.
 - It comes on over minutes, faster the colder it is, and leaves about twice as fast in warm air. Your hands get weaker with it: down to an eighth of the bar's movement when you are frozen. On the ground you are warm at once.
+- Since Build 572, as the owner asked: below the ridge (launch height) there is no cold, and what you brought down is gone in seconds. And pulling in always works in full; only turning and pushing out get weaker.
 
 | An hour of flying near cloud base with none of the clothes on | What comes of it |
 | --- | --- |

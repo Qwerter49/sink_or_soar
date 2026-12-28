@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 572, waiting on the owner's flight and word:
+
+- No cold below the ridge, and pulling in works in full however cold you are (CHANGELOG.md; `src/sim/cold.js`).
+
+To try before it ships: get cold over the ridge, pull in and dive below launch: does the grip come back smoothly?
+
 Build 571, waiting on the owner's flight and word:
 
 - Energy in career mode (CHANGELOG.md; `ENERGY` and `REST` in `src/modes/career.js`, the slow hands in `src/sim/tired.js`). Careers already under way begin it with 100.
