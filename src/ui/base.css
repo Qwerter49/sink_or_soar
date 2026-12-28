@@ -360,6 +360,21 @@ button:focus-visible {
   place-items: center;
   pointer-events: none;
 }
+#lessonLine {
+  position: fixed;
+  top: max(22%, 100px); /* (below the panels on a short screen) */
+  left: 12%;
+  right: 12%;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.4;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+}
+/* (a lesson that is not open yet) */
+#lessons .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
 #countN {
   font-weight: 800;
   font-style: italic;

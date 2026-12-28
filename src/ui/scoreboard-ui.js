@@ -172,6 +172,7 @@ function beginCountdown() {
   } // the last competition is over (every day flown, or you were injured): start a new one
   if (SW.fullDay.picked() && setupArea.backToResults()) return;
   if (SW.fullDay.picked()) SW.fullDay.nextDay(); // (a day that is over makes way for the next: resetRun asks for its wind)
+  SW.lessons.again(); // (after a pass the next try is the next lesson)
   resetRun();
   menu.hidden = true;
   result.hidden = true;
@@ -215,7 +216,9 @@ function toMenu() {
   menu.hidden = false;
   menuPage('home');
   state = 'menu';
+  leaveLesson(); // (src/ui/menus.js)
   resetRun();
+  refreshMenu(); // (a lesson passed just now shows its tick)
 }
 $('btnMenu').addEventListener('click', toMenu);
 $('btnQuit').addEventListener('click', toMenu);

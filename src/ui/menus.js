@@ -361,7 +361,7 @@ radioGroup(
   }
 );
 /* Training hills: which of the two you launch from, 'small' or 'big' (LAUNCHES in src/world/worlds/hills-ground.js). The site's start follows it. */
-SW.hill = () => (store.get('hill') === 'big' ? 'big' : 'small');
+SW.hill = () => SW.lessons.hill() || (store.get('hill') === 'big' ? 'big' : 'small'); // (a lesson has its own)
 const drawHills = () =>
   radioGroup(
     $('hills'),
@@ -377,6 +377,43 @@ const drawHills = () =>
     }
   );
 drawHills();
+/* The training hills' lessons (src/modes/lessons.js): a button for each on the hills' page, which flies it at once. The next one opens when the one
+   before it is passed. */
+function drawLessons() {
+  $('lessonPick').hidden = worldKey !== 'hills';
+  $('lessons').replaceChildren(
+    ...SW.lessons.LESSONS.map((l, n) => {
+      const b = document.createElement('button');
+      b.className = 'btn ghost';
+      b.textContent = `${n + 1}. ${l.name}${SW.lessons.passed(n) ? ' \u2713' : ''}`;
+      b.disabled = !SW.lessons.open(n);
+      b.addEventListener('click', () => SW.lessons.start(n));
+      return b;
+    })
+  );
+}
+/* A lesson has the Alpha, its own hill and its own wind, and none of that changes what you picked for yourself: your glider and wind come back when
+   you leave for the menu (leaveLesson). */
+let ownPicks = null;
+SW.lessons.start = (n = SW.lessons.next()) => {
+  if (state === 'loading' || !SW.lessons.open(n)) return;
+  if (worldKey !== 'hills') switchWorld('hills');
+  ownPicks = ownPicks || { glider: GL.key, wind: wind.level };
+  SW.lessons.set(n);
+  applyGlider('alpha');
+  const perm = enableSensors();
+  initAudio();
+  tryFullscreen();
+  requestWake();
+  perm.then(() => ensureWorld(beginCountdown, leaveLesson));
+};
+function leaveLesson() {
+  SW.lessons.leave();
+  if (!ownPicks) return;
+  if (worldKey === 'hills') applyGlider(ownPicks.glider);
+  setWind(ownPicks.wind);
+  ownPicks = null;
+}
 const dayCompArm = twoTaps(refreshMenu, () => SW.fullDay.comp());
 // The last page for the flight types that fly a whole day: the fog, where the comp stands, and the button's words.
 function drawDays() {
@@ -539,6 +576,7 @@ function refreshMenu() {
     (isComp() ? ' A competition day brings its own wind.' : '') +
     (SW.fullDay.picked() ? dayNote() : '');
   drawDays();
+  drawLessons();
   $('hillPick').hidden = worldKey !== 'hills';
   $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills'; // (no tow at the hills)
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.` : '';
@@ -969,6 +1007,13 @@ function showResult(kind, lost) {
   $('resTitle').textContent =
     $('resTitle').dataset.day || ($('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`); // (competition: placement-first day points; the flight points below are the secondary part)
   if (hills) $('resTitle').textContent = hills.title;
+  const lesson = hills && SW.lessons.judge(kind); // a lesson: passed, or try again (src/modes/lessons.js)
+  if (lesson) {
+    $('resTag').textContent = lesson.tag;
+    $('resTitle').textContent = lesson.title;
+    $('resSub').textContent = `${sub} ${lesson.note}`.trim();
+    $('btnAgain').textContent = lesson.button;
+  }
   // the score breakdown as a small table (free flight, cross-country, competition)
   $('resParts').hidden = !partsRows;
   $('resParts').innerHTML = partsRows

@@ -162,7 +162,9 @@ function updateHUD(dt) {
     : !racing()
       ? SW.day.on
         ? `${SW.fullDay.comp() ? `DAY ${SW.fullDay.info().no} OF ${SW.fullDay.days()}` : 'DAILY'} \u00b7 ${SW.day.text(SW.day.hour)}`
-        : 'FREE FLIGHT'
+        : SW.lessons.on()
+          ? `LESSON ${SW.lessons.current() + 1}`
+          : 'FREE FLIGHT'
       : nextGate >= list.length
         ? 'FINISH'
         : `GATE ${nextGate + 1}/${list.length}`;

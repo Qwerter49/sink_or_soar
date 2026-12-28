@@ -1,6 +1,6 @@
 # The training hills tutorial: plan
 
-A plan. Built so far: the morning light (step 1, DEV Build 551). It replaces "The lessons" in [TRAINING-HILLS.md](TRAINING-HILLS.md).
+A plan. Built so far: the morning light (step 1, DEV Build 551) and lessons 1 and 2 (step 2, DEV Build 552). It replaces "The lessons" in [TRAINING-HILLS.md](TRAINING-HILLS.md).
 
 ## What the owner asked for (2026-12-27)
 
@@ -67,7 +67,7 @@ The direction is the path over the ground, not where the nose points.
 Each is one DEV build to fly, behind the training hills switch.
 
 1. **Morning light** at the hills (built, DEV Build 551).
-2. **Lessons 1 and 2:** the lesson list, pass or try again, quick retry, saved progress.
+2. **Lessons 1 and 2** (built, DEV Build 552): the lesson list, pass or try again, quick retry, saved progress. `src/modes/lessons.js`; test: `npm run lessons`. The cues in the air are step 4.
 3. **Lessons 3 to 7**, on the barrels and windsock of DEV Build 549.
 4. **Lessons 8 and 9, the cues and the fading help.**
 

@@ -1,6 +1,6 @@
 /* Game state machine variable, race/free mode, run bookkeeping, score object, resetRun().
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: modes/comp.js, sim/day.js, render/day-light.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
+   Uses: modes/comp.js, sim/day.js, render/day-light.js, modes/lessons.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
      render/gfx.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
    Used by: 29 other files (most of the game).
 */
@@ -137,9 +137,17 @@ function resetRun() {
   SW.day.stop(); // midday, unless a Full day starts its clock right after this (src/modes/full-day.js begin)
   {
     // competition days and daily flying bring their own wind (SW.comp.wind, SW.fullDay.windLevel); any other flight goes back to the wind picked in the menu
-    const lv = isComp() ? SW.comp.wind() : SW.fullDay.picked() ? SW.fullDay.windLevel() : pickedWind();
+    // (a lesson of the training hills brings its own too, straight up the slope: src/modes/lessons.js)
+    const lv = SW.lessons.on()
+      ? SW.lessons.wind()
+      : isComp()
+        ? SW.comp.wind()
+        : SW.fullDay.picked()
+          ? SW.fullDay.windLevel()
+          : pickedWind();
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
+    if (SW.lessons.on()) wind.dayCross = wind.dayOff = 0;
   }
   if (!E.world) return; // before the first launch there is no world to stand in yet; ensureWorld (menus.js) calls this again
   E.treeFar = SW.FEAT.nearTreesOnly ? 4000 : 0; // m: phones draw trees within 4 km only (0 = all of them)

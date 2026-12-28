@@ -256,6 +256,7 @@ function updateLaunchUI() {
   count.hidden = !(ready || run || prone || fin);
   if (count.hidden) return;
   count.classList.add('ready');
+  $('lessonLine').textContent = ready ? SW.lessons.task() : ''; // (src/modes/lessons.js)
   $('countN').textContent = ready ? tap : '';
   const cs = $('countS');
   if (ready) {

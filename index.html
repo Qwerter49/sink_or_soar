@@ -60,7 +60,7 @@
 </div>
 <div id="dayFade" aria-hidden="true"></div>
 
-<div id="count" hidden><div id="countN">3</div><div id="countS">GET READY TO RUN</div></div>
+<div id="count" hidden><div id="lessonLine"></div><div id="countN">3</div><div id="countS">GET READY TO RUN</div></div>
 <!-- Phones: the picture behind the menus while no world is running (src/app/still-menu.js). -->
 <div id="still" hidden></div>
 <!-- The loading screen (src/ui/loading-screen.js). The step, the bar and the buttons show only where there is something to wait for (phones). -->
@@ -128,6 +128,7 @@
       <div class="pick" id="windPick"><span>WIND</span><div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap:8px"></div></div>
       <div class="pick" id="fogPick" hidden><span>FOG</span><div class="row" id="dayFogs" role="radiogroup" aria-label="Morning fog" style="gap:8px"></div></div>
       <div class="pick" id="hillPick" hidden><span>HILL</span><div class="row" id="hills" role="radiogroup" aria-label="Hill" style="gap:8px"></div></div>
+      <div class="pick" id="lessonPick" hidden><span>LESSONS</span><div class="row" id="lessons" style="gap:8px"></div></div>
       <div class="pick" id="launchPick" hidden><span>LAUNCH</span><div class="row" id="launchKinds" role="radiogroup" aria-label="Launch" style="gap:8px"></div></div>
       <p class="compState" id="dayCompState" hidden></p>
       <div class="row" id="dayCompRow" style="gap:8px"></div>
@@ -437,6 +438,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/audio/audio.js"></script>
 <script src="src/sim/flight-state.js"></script>
 <script src="src/config/gliders.js"></script>
+<script src="src/modes/lessons.js"></script>
 <script src="src/app/run-state.js"></script>
 <script src="src/sim/flight.js"></script>
 <script src="src/sim/wingover.js"></script>

@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 552: the first two lessons at the training hills (docs/TUTORIAL-PLAN.md). On DEV only.
+  - LESSONS on the hills' glider and wind page: 1, First flight, in calm air at 8:00, and 2, A little wind, with a light wind straight up the slope at 8:15. Both on the Alpha off the small hill.
+  - A lesson passes when you land on your feet. Until then TRY AGAIN flies it again. Lesson 2 opens when lesson 1 is passed, and what you passed is kept on this device.
+  - One sentence before the run says what to do, and the results say Passed or Try again. Your own glider, hill and wind are left as they were.
 - DEV Build 551: it is morning at the training hills. On DEV only.
   - Every flight there is at an hour of its own between 8 and 10 AM: a low sun in the east, long shadows, warmer light the earlier it is. At 8 the mountain still shades part of the field.
   - Only the light changes. The wind, the clock and the fog stay as they were.
