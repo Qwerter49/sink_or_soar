@@ -554,6 +554,8 @@ const PARTS = {
     const school = sink(),
       { a, dive } = P.run('({ a: GLIDERS.falcon.pa + GLIDERS.falcon.pb, dive: GLIDERS.falcon.maxDn })');
     check('...and sinks more than the game’s', school > a, [school, a]);
+    const sail = () => P.run('ownScheme.name');
+    check('...with a plain red sail', sail() === 'Rental red' && P.run('ownScheme.le === ownScheme.te'), sail());
     const best = P.run('SW.career.SINK.full.map((k, i) => k * [GLIDERS.falcon.pa, GLIDERS.falcon.pb][i])').reduce((x, y) => x + y);
     check('without a speed base tube the nose goes down less', P.run('GL.maxDn') < dive);
     P.run(`SW.career.dev.add('money', 9000)`);
@@ -570,12 +572,22 @@ const PARTS = {
     );
     check('a used Falcon is a 2', buy('usedFalcon') && eff() === 2, eff());
     for (const id of ['speed', 'down', 'king', 'pod', 'helmet']) buy(id);
+    P.run(`applyGlider('falcon')`);
+    check('...white with a red front', sail() === 'Red front', sail());
     check('three parts, a pod and a helmet: 7', eff() === 7, eff());
     check(
       'a new Falcon: a fresh sail, but the parts stayed on the old one: 8 and the pod and helmet',
       buy('falcon') && eff() === 10,
       eff()
     );
+    P.run(`applyGlider('falcon')`);
+    check('...with a monarch on it', sail() === 'Monarch', sail());
+    P.run(`applyScheme('ember')`);
+    check('...whatever colors are picked in the menu', sail() === 'Monarch' && P.run(`ownScheme.pod === SCHEMES.ember.pod`), sail());
+    check('the Alpha is orange', P.run(`applyGlider('alpha'); ownScheme.name`) === 'Rental orange', sail());
+    P.run(`applyGlider('sport')`);
+    check('a Sport 3 has the colors of the menu', sail() === 'Ember', sail());
+    P.run(`applyGlider('falcon')`);
     check('...the pod and the helmet are still yours', A.save().kit.pod === 1 && A.save().kit.helmet === 1, A.save().kit);
     for (const id of ['speed', 'down', 'king']) buy(id);
     check('...with the parts bought again: 13', eff() === 13, eff());
@@ -616,6 +628,10 @@ const PARTS = {
     for (const k of ['usedRx', 'sport', 'usedSport', 'usedFalcon']) P.run(`SW.career.sell('${k}')`);
     check('the school’s is not for sale', P.run(`SW.career.sell('school')`) === 0 && !!A.save().wings.school);
     P.run(`SW.career.flyWith('falcon'); SW.careerUi.close()`);
+    const outside = P.run(
+      `(() => { SW.career.leave(); applyGlider('falcon'); const { name } = ownScheme; SW.career.begin(); return name; })()`
+    );
+    check('outside career mode a Falcon has the colors of the menu', outside === 'Ember', outside);
 
     // A save from before Build 565, when a vario was free
     const now = P.run(`store.get('career')`);

@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 576, waiting on the owner's flight and word:
+
+- The monarch on the new Falcon, plain orange and red rentals, and the white and red used Falcon (CHANGELOG.md; `src/render/sails.js`).
+
+To try before it ships: each of the four on a phone and on a computer, from the chase cam, looking up in the helmet cam, and parked at the set-up area.
+
 Build 575, waiting on the owner's flight and word:
 
 - Pay by the hour and by the day, and new prices for the Falcon, its parts and the parachute (CHANGELOG.md; `WAGE`, `DAILY`, `PRICE`, `SAILS` and `WINGS` in `src/modes/career.js`).

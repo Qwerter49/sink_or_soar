@@ -327,6 +327,7 @@ function applyGlider(key) {
   GL = SW.career.worn(GLIDERS[key] || GLIDERS.sport); // (career mode: as worn as yours is)
   SPAN = GL.spanM / 2;
   sizeRig(GL, rig.scale);
+  wearSail(); // (render/glider-model.js)
   TURN = GL.turn;
   V_STALL = GL.vStall;
   V_RECOVER = GL.vRecover;

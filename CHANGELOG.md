@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 576: sails of their own for the rentals and the Falcons (SOS-217).
+  - A new Falcon in career mode has a monarch butterfly on its sail: orange with black veins, and dark edges with white spots.
+  - Rental sails are one color: the school's Falcon is red, the Alpha is orange (in the tutorial as well).
+  - The used Falcon you can buy is white, with a red leading edge and a red front part of the top.
+  - Your harness and helmet keep the colors you picked, and so do the sails of the Sport 3, the Litespeed and every glider outside career mode but the Alpha.
 - DEV Build 575: better pay and new prices in career mode (SOS-217).
   - Odd jobs pay $15 an hour, and every day pays $40, whether you work or not. Days off count too.
   - A hill instructor gets $25 an hour and $80 a day. Big jobs pay an instructor more as well, by the same share.

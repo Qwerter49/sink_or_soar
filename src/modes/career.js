@@ -23,7 +23,7 @@
      career      see fresh()
      careerBack  your own menu picks while a career flight is on, put back when you leave (also after the page was closed mid-flight)
    Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
-   Used by: config/gliders.js, sim/vg.js (worn), modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
+   Used by: config/gliders.js, sim/vg.js (worn), render/sails.js, modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
      sim/tired.js, render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
 (function () {
   'use strict';
@@ -577,6 +577,8 @@
     derivePolar(w);
     return w;
   }
+  // Which of your gliders (in WINGS) you are on when you fly glider `key` (of GLIDERS); null outside career mode (src/render/sails.js)
+  const flying = key => (current && WINGS[look().fly].GL === key ? look().fly : null);
   // What you fly, as the other pilots' gear is told: { key (in GLIDERS), eff }
   const yourGear = () => ({ key: WINGS[look().fly].GL, eff: efficiency() });
   function worn(g) {
@@ -1094,6 +1096,7 @@
     // The warm clothes you wear, for src/sim/cold.js: { gloves, pants, jacket }, 1 for each you own
     clothes: () => look().kit,
     worn,
+    flying,
     efficiency: () => efficiency(look()),
     effParts: () => effParts(),
     shop,

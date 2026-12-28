@@ -1,7 +1,7 @@
 /* The 3D glider and pilot model (sail texture, frame, harness), colour schemes.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, util/util.js, world/engine-world.js, render/gfx.js, render/pilot-pose.js, render/hands.js, render/own-body.js (once it runs), modes/rivals.js, modes/xc.js,
-     THREE (three.js r128, loaded from index.html).
+   Uses: app/shared.js, util/util.js, render/sails.js, world/engine-world.js, render/gfx.js, render/pilot-pose.js, render/hands.js, render/own-body.js (once it runs),
+     modes/rivals.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
    Used by: 17 other files (most of the game).
 */
 'use strict';
@@ -22,15 +22,18 @@ function drawSail(sc) {
     1024,
     256,
     (g, w, h) => {
-      g.fillStyle = sc.body;
-      g.fillRect(0, 0, w, h);
-      g.fillStyle = sc.te;
-      g.fillRect(0, 150, w, h - 150);
-      g.fillStyle = sc.le;
-      g.fillRect(0, 0, w, 58);
-      g.fillStyle = sc.tip;
-      g.fillRect(0, 0, 80, h);
-      g.fillRect(w - 80, 0, 80, h);
+      if (sc.paint) sc.paint(g, w, h);
+      else {
+        g.fillStyle = sc.body;
+        g.fillRect(0, 0, w, h);
+        g.fillStyle = sc.te;
+        g.fillRect(0, 150, w, h - 150);
+        g.fillStyle = sc.le;
+        g.fillRect(0, 0, w, 58);
+        g.fillStyle = sc.tip;
+        g.fillRect(0, 0, 80, h);
+        g.fillRect(w - 80, 0, 80, h);
+      }
       g.strokeStyle = 'rgba(255,255,255,.16)';
       g.lineWidth = 3;
       for (let x = 120; x < w - 110; x += 44) {
@@ -63,12 +66,25 @@ const podMat = new THREE.MeshLambertMaterial(),
   stripeMat = new THREE.MeshLambertMaterial(),
   helmetMat = new THREE.MeshLambertMaterial();
 let schemeKey = SCHEMES[store.get('scheme')] ? store.get('scheme') : 'glacier';
+/* What your glider and harness wear: the colors you picked, with the sail that comes with the glider over them (render/sails.js). It is a new object
+   whenever something about it changes (render/ultra/craft.js draws its own picture then). */
+let ownScheme = null,
+  ownDesign = null;
+// Put the right sail on: after another glider (applyGlider) or other colors
+function wearSail() {
+  const design = SW.sails.of(GL.key),
+    picked = SCHEMES[schemeKey];
+  if (ownScheme && ownDesign === design && ownScheme.picked === picked) return;
+  ownDesign = design;
+  ownScheme = { ...picked, ...design, picked };
+  if (sailMat.map) sailMat.map.dispose();
+  sailMat.map = drawSail(ownScheme);
+  sailMat.needsUpdate = true;
+}
 function applyScheme(key) {
   schemeKey = key;
   const sc = SCHEMES[key];
-  if (sailMat.map) sailMat.map.dispose();
-  sailMat.map = drawSail(sc);
-  sailMat.needsUpdate = true;
+  wearSail();
   podMat.color.copy(lin(sc.pod));
   stripeMat.color.copy(lin(sc.stripe));
   helmetMat.color.copy(lin(sc.helmet));

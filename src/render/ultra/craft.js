@@ -183,26 +183,29 @@
       g.fillStyle = c;
       g.fillRect(x * k, y * k, a * k, b * k);
     };
-    fill(sc.body, 0, 0, 1024, 256);
-    // the back colour sweeps forward toward the tips
-    g.fillStyle = sc.te;
-    g.beginPath();
-    g.moveTo(0, 96 * k);
-    g.quadraticCurveTo(300 * k, 176 * k, 512 * k, 206 * k);
-    g.quadraticCurveTo(724 * k, 176 * k, w, 96 * k);
-    g.lineTo(w, h);
-    g.lineTo(0, h);
-    g.fill();
-    g.strokeStyle = sc.le;
-    g.lineWidth = 7 * k;
-    g.beginPath();
-    g.moveTo(0, 90 * k);
-    g.quadraticCurveTo(300 * k, 170 * k, 512 * k, 200 * k);
-    g.quadraticCurveTo(724 * k, 170 * k, w, 90 * k);
-    g.stroke();
-    fill(sc.le, 0, 0, 1024, 46);
-    fill(sc.tip, 0, 0, 62, 256);
-    fill(sc.tip, 962, 0, 62, 256);
+    if (sc.paint) sc.paint(g, w, h);
+    else {
+      fill(sc.body, 0, 0, 1024, 256);
+      // the back colour sweeps forward toward the tips
+      g.fillStyle = sc.te;
+      g.beginPath();
+      g.moveTo(0, 96 * k);
+      g.quadraticCurveTo(300 * k, 176 * k, 512 * k, 206 * k);
+      g.quadraticCurveTo(724 * k, 176 * k, w, 96 * k);
+      g.lineTo(w, h);
+      g.lineTo(0, h);
+      g.fill();
+      g.strokeStyle = sc.le;
+      g.lineWidth = 7 * k;
+      g.beginPath();
+      g.moveTo(0, 90 * k);
+      g.quadraticCurveTo(300 * k, 170 * k, 512 * k, 200 * k);
+      g.quadraticCurveTo(724 * k, 170 * k, w, 90 * k);
+      g.stroke();
+      fill(sc.le, 0, 0, 1024, 46);
+      fill(sc.tip, 0, 0, 62, 256);
+      fill(sc.tip, 962, 0, 62, 256);
+    }
     const t = new THREE.CanvasTexture(cv);
     t.encoding = THREE.sRGBEncoding;
     t.anisotropy = 8;
@@ -635,10 +638,10 @@
     if (fine && !C.look) X.craftMax.dress(C, C.of);
     if (C.look) X.craftMax.show(C, fine);
     if (fine) {
-      const key = C.own ? schemeKey : C.scheme;
-      if (C.bareOf !== key) {
+      const sc = C.own ? ownScheme : SCHEMES[C.scheme];
+      if (C.bareOf !== sc) {
         if (C.bare) C.bare.dispose();
-        C.bare = sailPicture(SCHEMES[(C.bareOf = key)], C.own ? 4096 : 2048, true);
+        C.bare = sailPicture((C.bareOf = sc), C.own ? 4096 : 2048, true);
       }
       if (C.own && sailLocked && C.cloth.map !== C.bare) {
         // a crash folds the game's own sail: it wears the same colours
@@ -646,7 +649,7 @@
         C.cloth.needsUpdate = true;
         C.cloth.swFlap.value.set(0, 0, 0);
       }
-      X.craftMax.pose(C, dt, C.bare, key);
+      X.craftMax.pose(C, dt, C.bare, sc);
       return;
     }
     const locked = C.own && sailLocked;
@@ -657,7 +660,7 @@
       C.seen = C.plain.map;
       C.ribs = ribs(C);
       if (C.picture) C.picture.dispose();
-      C.picture = sailPicture(SCHEMES[C.own ? schemeKey : C.scheme], C.own ? 4096 : 1024, false, C.ribs);
+      C.picture = sailPicture(C.own ? ownScheme : SCHEMES[C.scheme], C.own ? 4096 : 1024, false, C.ribs);
       C.cloth.map = C.picture;
       C.cloth.needsUpdate = true;
     }

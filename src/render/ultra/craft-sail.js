@@ -128,7 +128,7 @@
 
   // ribs: bays between battens on each half; single: a single surface wing
   const SAIL_GLSL = (RIBS, single) => `
-varying vec3 vSail; uniform vec4 uMade; // uMade: film or woven, light let through, where the lower skin ends
+varying vec3 vSail; uniform vec4 uMade; // uMade: film or woven, light let through, where the lower skin ends, 1 for a sail with a design of its own (render/sails.js)
 ${'' /* the pieces of craft-gear.js: the light, lines and stitches */}
 #define SW_NO_SAIL
 ${G.LIGHT_GLSL}
@@ -143,7 +143,7 @@ void swCloth(inout vec3 c) {
   // edges of the colours, as sailPicture() lays them: their distance in m
   float px = (0.5 - 0.5 * s) * 1024.0, t = (600.0 - sqrt(max(0.0, 360000.0 - 352.0 * px))) / 176.0, yb = (1.0 - t) * (1.0 - t) * 96.0 + 2.0 * t * (1.0 - t) * 176.0 + t * t * 206.0;
   float dFront = (cc - 0.1797) * chord, dBack = (cc - yb / 256.0) * chord, dTip = (px - 62.0) / 512.0 * uWing.x, low = ${single ? 'min(0.2 / chord, 0.5)' : 'uMade.z'}, end = mix(low, 1.0, over), dHem = (end - cc) * chord;
-  dBack = dTip < 0.0 ? 1.0 : dBack; dFront = dTip < -0.02 ? 1.0 : dFront;
+  dTip = uMade.w > 0.5 ? 1.0 : dTip; dBack = dTip < 0.0 || uMade.w > 0.5 ? 1.0 : dBack; dFront = dTip < -0.02 ? 1.0 : dFront;
   float pocket = swStripe(rx, 0.0155, f.x) * step(0.012, cc), seam = max(swStripe(dFront + 0.006, 0.010, f.y), max(swStripe(dBack, 0.008, f.y), swStripe(dTip, 0.008, f.x)));
   float hem = swStripe(dHem - 0.010, 0.012, f.y);
   float sew = max(swStitch(vec2(m.y, abs(rx) - 0.0125), f.yx) * step(0.012, cc), max(swStitch(vec2(m.x, dFront + 0.002), f), swStitch(vec2(m.x, dFront + 0.012), f)));
