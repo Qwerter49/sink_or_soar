@@ -17,7 +17,7 @@
 'use strict';
 const CRASH = (() => {
   const TIER_V = [9, 14, 20]; // m/s of effective impact for tiers 1, 2, 3
-  const GROUND_HIT = ['ground', 'whack', 'lawndart', 'balloon', 'belly'];
+  const GROUND_HIT = ['ground', 'whack', 'lawndart', 'balloon', 'belly', 'downtube'];
   // What every crash starts from (reset puts these back).
   const FRESH = { on: false, tier: 0, eff: 0, damage: '', wreck: null, thrown: null, swing: null, fold: null, cam: false, t: 0 };
   // cp / cf: the crash camera's place and what it looks at; pieces: the broken tubes; geo: the player's own copy of the sail.
@@ -104,7 +104,7 @@ const CRASH = (() => {
       // a whack is either.
       const side = sideOf(hit),
         dropIn = -S.vel.y > 0.8 * Math.hypot(S.vel.x, S.vel.z);
-      if (!side && (dropIn || Math.random() < 0.5)) {
+      if (crashCause !== 'downtube' && !side && (dropIn || Math.random() < 0.5)) {
         base();
         C.broke.push('base tube');
       } else {
@@ -390,7 +390,7 @@ const CRASH = (() => {
     if (C.on || !(S.airT > 0) || /^launch/.test(crashCause)) return 0;
     const cause = crashCause,
       eff = impact(cause),
-      tier = tierOf(eff),
+      tier = cause === 'downtube' ? 1 : tierOf(eff), // (at the training hills never more than a bent downtube: src/sim/hill-flight.js)
       ground = GROUND_HIT.includes(cause),
       hit = S.hitProbe || 0;
     Object.assign(C, { on: true, tier, eff, broke: [], t: 0, shake: Math.min(1, eff / 18), camInit: false });
@@ -417,6 +417,7 @@ const CRASH = (() => {
             ? `Snapped the ${C.broke[0]}.`
             : '';
     if (tier >= 3) showWhack('TOTALED!');
+    else if (cause === 'downtube') showFlash('BENT DOWNTUBE!', 'bad');
     else if (tier >= 1) showFlash(tier === 2 ? 'CONTROL FRAME DESTROYED' : `${C.broke[0].toUpperCase()} SNAPPED`, 'bad');
     return tier;
   }

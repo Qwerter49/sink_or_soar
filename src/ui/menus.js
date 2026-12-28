@@ -660,6 +660,7 @@ function ensureWorld(cb, onBack) {
 const CAUSE = {
   ground: 'Hit the ground',
   tree: 'Clipped a tree',
+  downtube: 'A bent downtube',
   chalet: 'Hit a building',
   'cable car pylon': 'Hit a cable car pylon',
   gondola: 'Hit a gondola',
@@ -929,6 +930,12 @@ function showResult(kind, lost) {
   if (freestyle()) {
     sub = `${sub}\n${fsSummary()}`;
   } // (the swoops and tricks: src/modes/freestyle.js)
+  const hills = worldKey === 'hills' ? SW.hillResult(kind) : null; // the training hills: no points (src/ui/hill-result.js)
+  if (hills) {
+    final = 0;
+    partsRows = null;
+    ({ tag, sub } = hills);
+  }
   if (S.injured || (xcMode() && youInjured())) {
     final = 0;
     tag = 'INJURED';
@@ -961,22 +968,26 @@ function showResult(kind, lost) {
   $('resSub').style.whiteSpace = freestyle() ? 'pre-line' : '';
   $('resTitle').textContent =
     $('resTitle').dataset.day || ($('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`); // (competition: placement-first day points; the flight points below are the secondary part)
+  if (hills) $('resTitle').textContent = hills.title;
   // the score breakdown as a small table (free flight, cross-country, competition)
   $('resParts').hidden = !partsRows;
   $('resParts').innerHTML = partsRows
     ? `<table><tbody>${partsRows.map(([a, p, v]) => `<tr><td>${escHtml(a)}</td><td>${escHtml(v)}</td><td>${escHtml(fmtN(p))}</td></tr>`).join('')}</tbody></table>`
     : '';
   // only the numbers that mean something for this flight
-  $('resGates').parentElement.hidden = !(racing() || xcMode());
+  $('resGates').parentElement.hidden = !(racing() || xcMode() || hills);
+  $('resBest').parentElement.hidden = $('btnResBoard').hidden = !!hills;
   $('resLoops').parentElement.hidden = $('resRolls').parentElement.hidden = !(racing() || freestyle());
   $('resTimeL').textContent = racing() ? 'TIME' : 'AIRTIME';
-  $('resGatesL').textContent = racing() ? 'GATES' : 'TURNPOINTS';
+  $('resGatesL').textContent = hills ? 'FROM LAUNCH' : racing() ? 'GATES' : 'TURNPOINTS';
   $('resTime').textContent = flown ? SW.fullDay.inAir(FF.air) : fmt(total); // (a day of daily flying counts from leaving the ramp, as its table does; `total` has the launch run in it)
-  $('resGates').textContent = racing()
-    ? `${hits}/${list.length}`
-    : xcMode()
-      ? `${SW.xc.next + (SW.xc.reachedGoal ? 1 : 0)}/${SW.xc.points.length}`
-      : '-';
+  $('resGates').textContent = hills
+    ? hills.far
+    : racing()
+      ? `${hits}/${list.length}`
+      : xcMode()
+        ? `${SW.xc.next + (SW.xc.reachedGoal ? 1 : 0)}/${SW.xc.points.length}`
+        : '-';
   $('resTop').textContent = `${spdF(S.maxV)} ${spdU()}`;
   $('resLoops').textContent = score.loops;
   $('resRolls').textContent = score.rolls;

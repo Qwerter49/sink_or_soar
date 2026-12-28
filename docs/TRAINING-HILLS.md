@@ -1,6 +1,6 @@
 # The training hills: plan
 
-A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing, the Alpha, and the hills' own launch and landing, and the barrels (steps 1 to 5 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
+A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing, the Alpha, and the hills' own launch and landing, and the barrels (steps 1 to 6 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
 
 ![Map of the hills with the launches, the barrels and the windsock](training-hills/map.png)
 ![From above the small hill to the big hill](training-hills/view.png)
@@ -149,6 +149,7 @@ Where: `src/render/airframe.js` has the shapes for every level; `src/render/ultr
 - **Injuries:** none at the hills. The instructor has a dry word for the worst ones.
 - A roll-in is safe, but it does not pass a flaring lesson. That keeps the reason to learn it.
 - All of this counts at the hills only. The main game keeps its rules.
+- As built (step 6): `touch` in `src/sim/hill-flight.js` decides what a contact is; the sentences are in `src/ui/hill-result.js`. A tip has caught when the bank is over 25 degrees, or a wing touches first. Trees and more than 7.5 m/s down into the ground are the bent downtube. A lifted wing on the run puts you back at the start. Test: the part `rules` of `npm run alpha`.
 
 ## The lessons
 
@@ -227,8 +228,8 @@ Each is one DEV build that the owner can fly, behind a switch that is off on mai
 3. **The Alpha** (built, DEV Build 544) on the same kind of wing, its wheels and the apron harness, upright
 4. **Launch, flight, flare and roll-in** (built, DEV Build 545) on the small hill, with the sink rates, the lighter pull-in, less lag and the belly flop above. The most important one to fly and judge
 5. **The big hill** (built, DEV Build 549) with barrels and windsock, turns, and the Falcon's upright drag set to match
-6. **Quick retry,** crash rules, wind
-7. **Lessons** and the instructor's cues
+6. **Quick retry,** crash rules, wind (built, DEV Build 550; the wind in 548)
+7. **Lessons** and the instructor's cues: see TUTORIAL-PLAN.md, which replaces "The lessons" above
 8. **Look, phones, the way in** from the menu
 9. Later: the same hills in the Lookout map. They really lie about 5 miles southwest of launch, not beside the landing field
 

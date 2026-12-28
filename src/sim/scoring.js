@@ -84,14 +84,14 @@ function checkGates() {
 }
 /* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
-const SAFE_CRASH = ['whack', 'belly', 'launch-pop', 'launch-nose', 'launch-wing', 'launch-tail'];
+const SAFE_CRASH = ['whack', 'belly', 'downtube', 'launch-pop', 'launch-nose', 'launch-wing', 'launch-tail'];
 const youInjured = () => S.injured || (state === 'crashed' && S.airT > 0 && !!crashCause && !SAFE_CRASH.includes(crashCause));
 function crash() {
   if (state === 'finished') {
     state = 'landed';
     return;
   }
-  S.hitTree = crashCause === 'tree'; // (whatever the crash is called in the end: a tree ends a day of daily flying, ui/setup-area.js)
+  S.hitTree = crashCause === 'tree' || (crashCause === 'downtube' && S.hitTree); // (whatever the crash is called in the end: a tree ends a day of daily flying, ui/setup-area.js)
   if (S.missing > 0 && S.airT < 8) crashCause = 'launch-tail'; // it fell off the ramp, whatever it hit then (src/sim/tail-launch.js)
   state = 'crashed';
   vibrate([60, 40, 160]);
@@ -128,6 +128,7 @@ function resultAfter(kind, ms, lost) {
   if (ffOn() && xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));
   else go(); // (bounded: at most ~1.5 s, or the animation's own time)
 }
+const LAND_FLASH = { perfect: 'PERFECT FLARE!', runout: 'RAN IT OUT', wheels: 'ROLLED IN', flop: 'BELLY FLOP!', loop: 'GROUND LOOP!' };
 function land() {
   const wasFinished = state === 'finished';
   state = 'landed';
@@ -144,7 +145,7 @@ function land() {
   S.v = 0;
   S.climb = 0;
   S.q.setFromEuler(new THREE.Euler(8 * DEG, yaw, 0, 'YXZ'));
-  showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : kind === 'wheels' ? 'ROLLED IN' : 'LANDED', 'trick');
+  showFlash(LAND_FLASH[kind] || 'LANDED', kind === 'flop' || kind === 'loop' ? 'bad' : 'trick');
   beep(660, 0.12, 0.12);
   setTimeout(() => beep(990, 0.18, 0.12), 120);
   if (!wasFinished) resultAfter(xcMode() ? 'xc' : racing() ? 'landed' : 'end', 450);

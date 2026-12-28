@@ -191,6 +191,77 @@ const PARTS = {
     }
   },
 
+  // Mistakes at the hills: a ground loop, one bent downtube, a new try, and nobody hurt; and what the results screen says
+  async rules() {
+    const { open } = require('./page.cjs');
+    const P = open({ saved: { world: 'hills', mode: 'free', flights: 3, windLevel: 0, hill: 'big' } });
+    await P.click('#btnFlyLast');
+    check('standing on the big hill', await P.wait(20, "state === 'ready'"), P.errors);
+    const bar = (pitch, roll) =>
+      P.run(`readInput = () => { const up = S.pos.y - E.groundAt(S.pos.x, S.pos.z); input.pitch = state === 'launch' ? SW.launchStance.need() : ${pitch};
+        input.roll = state === 'launch' ? clamp(-S.lB / 10, -1, 1) : ${roll}; }`);
+    const end = async () => {
+      P.run('startLaunch()');
+      if (await P.wait(25, 'S.rolling')) P.run('var came = Math.atan2(-S.vdir.x, -S.vdir.z)');
+      await P.wait(25, "!document.getElementById('result').hidden");
+      return P.run(`({ state, kind: S.landKind, cause: crashCause, tier: S.crashTier, injured: !!S.injured, title: $('resTitle').textContent, sub: $('resSub').textContent,
+        far: $('resGates').textContent, points: !$('resParts').hidden || !$('resBest').parentElement.hidden })`);
+    };
+    const again = async what => {
+      P.run(
+        `for (const type of ['keydown', 'keyup']) dispatchEvent({ type, code: 'Space', key: ' ', repeat: false, preventDefault() {}, stopPropagation() {} })`
+      );
+      check(
+        `${what}: Space, and you stand on the hill again`,
+        await P.wait(3, "state === 'ready' && document.getElementById('result').hidden"),
+        P.run('state')
+      );
+    };
+    bar('0', '0');
+    const rolled = await end();
+    check(
+      'rolled in: the result has a sentence, the distance and no points',
+      rolled.title === 'Rolled in' && /^3\d\d ft$/.test(rolled.far) && !rolled.points,
+      rolled
+    );
+    await again('after a roll');
+    // (the Alpha hardly banks far enough for its tips to reach the grass)
+    P.run("applyGlider('falcon'); beginCountdown()");
+    await P.wait(3, "state === 'ready'");
+    for (const side of [1, -1]) {
+      bar('0', `(up < 6 && S.airT > 3 ? ${side} : 0)`);
+      const loop = await end();
+      check(
+        `a wingtip in the grass (${side > 0 ? 'right' : 'left'}): a ground loop, no crash`,
+        loop.state === 'landed' && loop.kind === 'loop' && loop.title === 'Ground loop',
+        loop
+      );
+      const nose = P.run('Math.sin(Math.atan2(-S.vdir.x, -S.vdir.z) - came)');
+      check('...and it has swung round toward that tip', nose * side < -0.8, nose);
+      await again('after a ground loop');
+    }
+    bar('0', '0');
+    P.run('startLaunch()');
+    await P.wait(5, "state === 'flying' && S.airT > 1");
+    P.run('measureProx = (was => () => { was(); crashCause = "tree"; measureProx = was; return -1; })(measureProx)');
+    const tree = await (async () => (
+      await P.wait(25, "!document.getElementById('result').hidden"),
+      P.run(
+        `({ state, tier: S.crashTier, broke: CRASH.damage, hurt: youInjured(), title: $('resTitle').textContent, sub: $('resSub').textContent })`
+      )
+    ))();
+    check(
+      'a tree: one bent downtube, nobody hurt',
+      tree.state === 'crashed' && tree.tier === 1 && /downtube/.test(tree.broke) && !tree.hurt && /trees/.test(tree.sub),
+      tree
+    );
+    await again('after a tree');
+    P.run('startLaunch(); S.lB = 20; blowLaunch("launch-wing")');
+    check('a wing lifted on the run: no crash, no result', P.run('state') === 'crashed' && !P.shows('#result'));
+    check('...and you stand at the start again', (await P.wait(3, "state === 'ready'")) && !P.shows('#result'), P.run('state'));
+    check('no errors', !P.errors.length, P.errors);
+  },
+
   async menu() {
     const { open } = require('./page.cjs');
     const P = open({ saved: { world: 'lookout', mode: 'free', flights: 3, windLevel: 1, glider: 'rx' } });

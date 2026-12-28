@@ -130,7 +130,14 @@ function updateFlareTape() {
 /* The final-approach prompt (shown in the middle of the screen, see updateLaunchUI). */
 function landingCue(tap) {
   if (onFinal()) return [`FINAL · ${tap} TO GO UPRIGHT`, false];
-  if (S.upright && state === 'flying' && S.airT > (staysUpright() ? 2 : 8) && S.agl < (staysUpright() ? 5 : FINAL_AGL) && landArea())
+  if (
+    S.upright &&
+    state === 'flying' &&
+    !S.rolling &&
+    S.airT > (staysUpright() ? 2 : 8) &&
+    S.agl < (staysUpright() ? 5 : FINAL_AGL) &&
+    landArea()
+  )
     return ['UPRIGHT · PUSH OUT HARD TO FLARE JUST BEFORE TOUCHDOWN', true];
   return null;
 }

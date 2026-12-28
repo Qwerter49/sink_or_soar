@@ -94,12 +94,15 @@ const el = {
   comboLab: $('comboLab'),
   comboPts: $('comboPts'),
   comboFill: $('comboFill'),
-  danger: $('danger')
+  danger: $('danger'),
+  scoreTag: $('pScore').querySelector('.tag')
 };
 const elV = { val: $('vVal'), fill: $('vFill'), lift: $('vLift') };
 const elW = { arrow: $('wArrow'), lab: $('wLab'), val: $('wVal'), gs: $('gsVal') };
 let pulse = 0;
 function updateHUD(dt) {
+  const hills = worldKey === 'hills'; // no points there: how far from the launch instead
+  el.scoreTag.textContent = hills ? `FROM LAUNCH · ${lenU().toUpperCase()}` : 'SCORE';
   el.score.textContent = fmtN(score.banked);
   el.time.textContent = `TIME ${fmt(elapsed + penalty)}${penalty ? ` · +${penalty} s` : ''}`;
   el.spd.textContent = spdF(S.v);
@@ -167,7 +170,7 @@ function updateHUD(dt) {
   const flying = state === 'flying',
     c = flying ? clamp(1 - S.prox / ZONE, 0, 1) * clearOfLaunch() : 0;
   if (ffOn()) {
-    el.score.textContent = fmtN(ffTotal());
+    el.score.textContent = fmtN(hills ? lenF(Math.hypot(S.pos.x - E.world.start.x, S.pos.z - E.world.start.z)) : ffTotal());
     el.comboLab.textContent = `${ffSummary()} · OUT ${dist1(FF.far)}`;
     el.comboPts.textContent = FF.tris.length ? `△ ${FF.tris.length}` : '';
     el.comboFill.style.width = '0%';
@@ -305,7 +308,9 @@ const ffSummary = () => `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.rou
 function updateStallAndDanger() {
   const flying = state === 'flying';
   el.stall.hidden = !(S.stalled && flying && !quietWarn());
-  el.danger.style.opacity = flying ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0;
+  // (at the training hills a whole flight is near the ground, which is where it should be: only trees and buildings count)
+  const near = flying && !(staysUpright() && S.proxKind === 'ground');
+  el.danger.style.opacity = near ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0;
 }
 
 /* ---------- Sun glare ---------- */

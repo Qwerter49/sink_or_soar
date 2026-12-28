@@ -158,6 +158,14 @@ function launchHeld(dt) {
   return true;
 }
 const BLOWN = { 'launch-pop': 'NOSE POPPED!', 'launch-nose': 'NOSED IN!', 'launch-wing': 'WING LIFTED!' };
+// Back at the start after a blown launch
+function standAgain() {
+  if (state !== 'crashed') return;
+  clearWhack();
+  resetPilot();
+  crashCause = '';
+  state = 'ready';
+}
 function blowLaunch(cause) {
   const pitch = cause === 'launch-pop' ? 40 : cause === 'launch-nose' ? -30 : 12;
   setAttitude(pitch * DEG, headYaw(), cause === 'launch-wing' ? -Math.sign(S.lB) * 35 * DEG : 0);
@@ -170,13 +178,16 @@ function blowLaunch(cause) {
     vibrate([60, 40, 160]);
     beep(90, 0.4, 0.3);
     if (cause === 'launch-nose') showWhack('WHACK!');
-    setTimeout(() => {
-      if (state !== 'crashed') return;
-      clearWhack();
-      resetPilot();
-      crashCause = '';
-      state = 'ready';
-    }, 2200);
+    setTimeout(standAgain, 2200);
+    return false;
+  }
+  if (staysUpright()) {
+    // the training hills: you jog to a stop, walk back up and try again
+    state = 'crashed';
+    showFlash(`${BLOWN[cause]} · TRY AGAIN`, 'bad');
+    vibrate(60);
+    beep(120, 0.3, 0.2);
+    setTimeout(standAgain, 1500);
     return false;
   }
   showFlash(BLOWN[cause], 'bad');
