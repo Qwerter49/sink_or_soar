@@ -79,8 +79,8 @@
   /* ---------- Energy ---------- */
   /* The training hills take none. Below `flight` you may not launch, and the closer to it the slower your hands get (src/sim/tired.js).
      per: s in the air that take one more. */
-  const ENERGY = { most: 100, flight: 10, per: 600, work: 10 }, // work: an hour
-    REST = { night: 30, sleep: 60, off: 100 }, // what you get back: up early, sleeping in until LATE, or the whole next day off
+  const ENERGY = { most: 200, flight: 10, per: 600, work: 10 }, // work: an hour
+    REST = { night: 60, sleep: 120, off: 200 }, // what you get back: up early, sleeping in until LATE, or the whole next day off
     LATE = 12;
   const flightTakes = air => ENERGY.flight + Math.floor(air / ENERGY.per),
     canWork = (s, hours) => s.energy >= ENERGY.work * hours;
@@ -688,8 +688,8 @@
     fence: { hours: 5, pay: 100 },
     clubhouse: { hours: 6, pay: 130 },
     steps: { hours: 8, pay: 180 },
-    truck: { hours: 9, pay: 220 },
-    festival: { hours: 10, pay: 270 } // (more than ENERGY.most pays for is no job)
+    truck: { hours: 10, pay: 240 },
+    festival: { hours: 12, pay: 300 } // (more than ENERGY.most pays for is no job)
   };
   // chance: that one comes up in each of the parts of the day; from: the hours it can come up in; open: how many hours it stays
   const GIG = { chance: 0.5, from: [[SW.day.DAWN, 8], [9.5, 13]], open: [0.75, 2] }; // prettier-ignore

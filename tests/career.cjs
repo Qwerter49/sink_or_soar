@@ -342,12 +342,12 @@ const PARTS = {
     await P.wait(0.2);
     check('the WORK button tells', /BIG JOB/.test(P.text('[data-career="work"]')), P.text('[data-career="work"]'));
     const had = A.save().money;
-    P.run(`SW.career.dev.add('energy', 100)`);
+    P.run(`SW.career.dev.add('energy', 200)`);
     P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="gig:steps"]').click()`);
     await P.wait(3);
     check(
       '8 hours for $180 and 80 energy, once',
-      A.save().energy === 20 && A.save().money === had + 180 && Math.abs(A.now().hour - 17.5) < 0.1 && !at(9.5),
+      A.save().energy === 120 && A.save().money === had + 180 && Math.abs(A.now().hour - 17.5) < 0.1 && !at(9.5),
       [A.save().money, A.now().hour]
     );
     P.run(`SW.careerUi.close(); store.set('career', ${JSON.stringify(day1)}); SW.day.start(12)`);
@@ -850,21 +850,22 @@ const PARTS = {
         await A.end('firm');
       };
     P.run(`store.set('career', JSON.stringify({ step: 4, day: 6, flights: 8, seen: { welcome: 1 } }))`);
-    check('a career from before there was energy has all of it', energy() === 100 && !A.save().night);
+    check('a career from before there was energy has all of it', energy() === 200 && !A.save().night);
     await A.jump('six');
-    check('you begin with 100', energy() === 100 && /ENERGY 100 of 100/.test(P.text('#careerEnergy')), P.text('#careerEnergy'));
+    check('you begin with 200', energy() === 200 && /ENERGY 200 of 200/.test(P.text('#careerEnergy')), P.text('#careerEnergy'));
     await flight(300);
-    check('a flight takes 10', energy() === 90 && /-10 energy, 90 left/.test(P.text('#resSub')), P.text('#resSub'));
+    check('a flight takes 10', energy() === 190 && /-10 energy, 190 left/.test(P.text('#resSub')), P.text('#resSub'));
     await A.fly('#btnAgain');
     await flight(1500);
-    check('...and one more for every 10 minutes in the air', energy() === 78, energy());
+    check('...and one more for every 10 minutes in the air', energy() === 178, energy());
     await A.fly('#btnAgain');
+    set({ energy: 78 });
     check('work takes 10 an hour, and no more than you have', !hours(4) && hours(8), P.text('#ccBody'));
     check('...by any way', P.run('SW.career.work(8)') === 0 && energy() === 78 && A.save().money === 0);
     P.run(`document.querySelector('[data-act="work:4"]').click()`);
     await P.wait(3);
     check('4 hours: 40', energy() === 38 && A.save().money === 40, A.save());
-    check('nobody could do a big job that takes more than all of it', P.run('SW.career.ENERGY.work * 10 <= SW.career.ENERGY.most'));
+    check('nobody could do a big job that takes more than all of it', P.run('SW.career.ENERGY.work * 12 <= SW.career.ENERGY.most'));
 
     // Below 10
     set({ energy: 9 });
@@ -877,7 +878,7 @@ const PARTS = {
     // Rest
     let { day } = A.save();
     await endDay();
-    check('the day is over: an early morning, sleeping in or a day off', picks() === 'night40,sleep70,off100', picks());
+    check('the day is over: an early morning, sleeping in or a day off', picks() === 'night70,sleep130,off200', picks());
     check('...the button leads there', P.text('#btnAgain') === 'GET SOME REST', P.text('#btnAgain'));
     await P.click('#btnMenu');
     await P.wait(1);
@@ -886,27 +887,27 @@ const PARTS = {
     check('...also when you leave the game first', P.run('SW.careerUi.open()') && /OVER/.test(P.text('#ccTag')), P.text('#ccTag'));
     check('...and says when you can launch', /launch from 5/.test(P.text('#ccBody')), P.text('#ccBody'));
     await pickRest('night');
-    check('an ordinary night: 30, up at dawn', energy() === 40 && A.save().day === day + 1 && A.now().hour < 7.5, [energy(), A.now()]);
+    check('an ordinary night: 60, up at dawn', energy() === 70 && A.save().day === day + 1 && A.now().hour < 7.5, [energy(), A.now()]);
     await endDay();
     await P.click('#btnAgain');
     await pickRest('sleep');
-    check('sleeping in: 60, up at noon', energy() === 100 && A.save().day === day + 2 && Math.abs(A.now().hour - 12) < 0.1, [energy(), A.now()]); // prettier-ignore
+    check('sleeping in: 120, up at noon', energy() === 190 && A.save().day === day + 2 && Math.abs(A.now().hour - 12) < 0.1, [energy(), A.now()]); // prettier-ignore
     set({ energy: 5 });
     await endDay();
     await P.click('#btnAgain');
     await pickRest('off');
-    check('a day off: all of it, and a day has gone by', energy() === 100 && A.save().day === day + 4 && A.now().hour < 7.5, [A.save(), A.now()]); // prettier-ignore
-    set({ energy: 75 });
+    check('a day off: all of it, and a day has gone by', energy() === 200 && A.save().day === day + 4 && A.now().hour < 7.5, [A.save(), A.now()]); // prettier-ignore
+    set({ energy: 145 });
     await endDay();
     check('nearly rested: nothing to pick', picks() === '' && P.text('#btnAgain') === `DAY ${A.save().day}`, P.text('#btnAgain'));
     await A.fly('#btnAgain');
-    check('...and never more than 100', energy() === 100 && A.now().hour < 7.5, energy());
+    check('...and never more than 200', energy() === 200 && A.now().hour < 7.5, energy());
 
     // Events
     await A.jump('weekend');
     set({ energy: 0 });
     P.run(`SW.career.enter('wing')`);
-    check('the night before a weekend: no day off', picks() === 'night30,sleep60', picks());
+    check('the night before a weekend: no day off', picks() === 'night60,sleep120', picks());
     P.run('SW.careerUi.close(); toMenu()');
     await P.click('#btnCareer');
     await pickRest('sleep');
@@ -917,27 +918,27 @@ const PARTS = {
     check('a competition has no clock: an ordinary night', picks() === '');
     P.run('SW.careerUi.close(); toMenu()');
     await A.fly();
-    check('...which is enough to fly it', energy() === 30 && P.run('isComp()'), energy());
+    check('...which is enough to fly it', energy() === 60 && P.run('isComp()'), energy());
     await A.end('firm');
-    check('its flights take energy too, and a night follows', energy() === 20 && A.save().night === true, A.save());
+    check('its flights take energy too, and a night follows', energy() === 50 && A.save().night === true, A.save());
 
     // Tired hands: how long until the bar has come most of the way after you ask for all of it
     P.run(`toMenu()`);
     await A.jump('six');
     await A.ramp();
-    P.run(`state = 'flying'; FF.air = 0; globalThis.answer = (energy, speed = 1) => { SW.career.dev.add('energy', -100); SW.career.dev.add('energy', energy);
+    P.run(`state = 'flying'; FF.air = 0; globalThis.answer = (energy, speed = 1) => { SW.career.dev.add('energy', -200); SW.career.dev.add('energy', energy);
       const was = simSpeed; simSpeed = speed; const hold = v => { SW.tired.own(); input.roll = v; SW.tired.lag(1 / 60); return input.roll; };
       for (let i = 0; i < 600; i++) hold(0);
       let n = 0; while (n < 600 && hold(1) < 0.63) n++; simSpeed = was; return (n / 60) * speed; }`);
-    const [fresh, at30, at20, at10, fast] = P.run('[answer(100), answer(30), answer(20), answer(10), answer(10, 5)]');
+    const [fresh, at30, at20, at10, fast] = P.run('[answer(200), answer(30), answer(20), answer(10), answer(10, 5)]');
     console.log(`       the bar comes after: ${[at30, at20, at10].map(s => s.toFixed(2)).join(', ')} s at 30, 20 and 10 energy`);
     check('rested, the bar answers at once', fresh === 0 && at30 === 0, [fresh, at30]);
     check('...at 20 a little late, at 10 plainly', at20 > 0.08 && at20 < 0.3 && at10 > 0.5 && at10 < 0.8, [at20, at10]);
     check('...and no later at 5x, in the time of the flight', Math.abs(fast - at10) < 0.12, [fast, at10]);
-    P.run(`FF.air = 1800; SW.career.dev.add('energy', 100)`);
-    check('time in the air counts while you fly', P.run('SW.career.energyNow()') === 97, P.run('SW.career.energyNow()'));
+    P.run(`FF.air = 1800; SW.career.dev.add('energy', 200)`);
+    check('time in the air counts while you fly', P.run('SW.career.energyNow()') === 197, P.run('SW.career.energyNow()'));
     P.run('toMenu()');
-    check('outside career mode nobody is tired', P.run('SW.career.energyNow()') === 100);
+    check('outside career mode nobody is tired', P.run('SW.career.energyNow()') === 200);
     check('no errors', !P.errors.length, P.errors);
   },
 

@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 573: twice the energy in career mode (SOS-217).
+  - You have up to 200 energy and start with all of it. A night gives back 60, sleeping in until noon 120, and a whole day off 200. What flights and work take, and when your hands get slow, stays the same.
+  - The two longest big jobs take 10 and 12 hours again, for $240 and $300.
 - DEV Build 572: a kinder cold in career mode (SOS-217).
   - Below the ridge the cold does nothing to you. Come down frozen and ice and numb hands are gone within seconds.
   - However cold you are, you can pull in as far as ever. Only turning and pushing out get weaker.
