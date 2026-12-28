@@ -100,6 +100,7 @@ SW.hillFlight = (() => {
     const h = S.pos.y - E.groundAt(S.pos.x, S.pos.z),
       to = S.airT > 1 && S.flPk < FLARE.some ? U.smooth(2.6, 2.05, h) : 0;
     S.dragK = lerp(S.dragK || 0, to, Math.min(1, dt * 7));
+    SW.lessons.track(); // (a lesson judges the way you flew: src/modes/lessons.js)
   }
   // The glider touched something. True: it is dealt with (landed on the feet, or rolling); false: a crash (scoring.js crash)
   function touch() {

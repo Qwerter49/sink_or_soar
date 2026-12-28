@@ -1011,7 +1011,7 @@ function showResult(kind, lost) {
   if (lesson) {
     $('resTag').textContent = lesson.tag;
     $('resTitle').textContent = lesson.title;
-    $('resSub').textContent = `${sub} ${lesson.note}`.trim();
+    $('resSub').textContent = `${lesson.sentence || sub} ${lesson.note || ''}`.trim();
     $('btnAgain').textContent = lesson.button;
   }
   // the score breakdown as a small table (free flight, cross-country, competition)

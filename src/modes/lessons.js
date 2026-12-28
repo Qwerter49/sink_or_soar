@@ -1,7 +1,8 @@
-/* The training hills' lessons (docs/TUTORIAL-PLAN.md): what each one sets, when it is passed, and how far you are. So far lessons 1 and 2, on the
-   small hill.
+/* The training hills' lessons (docs/TUTORIAL-PLAN.md): what each one sets, when it is passed, and how far you are. So far lessons 1 and 2 on the
+   small hill, and 3 to 7 on the big one: straight, then 45 and 90 degrees to each side.
    A lesson sets the hill, the wind, the glider (the Alpha) and the hour. It is flown until it is passed: a try costs nothing.
-   To add or change a lesson: LESSONS. To change what passes: passes().
+   To add or change a lesson: LESSONS. To change what passes: passes() and fault(), with the numbers in HOLD.
+   The direction of a flight is that of its path over the ground, against the way the launch faces: degrees, minus to the left.
    This file is the rules and the save. src/ui/menus.js starts a lesson (SW.lessons.start), lists them on the hills' page and shows the result.
 
    For whoever sends a pilot here (a career, say):
@@ -11,17 +12,21 @@
      SW.lessons.onPass      set to fn(n, done): called when a flight passes lesson n
 
    Saved on this device, in the game's store: lessons = how many have been passed, in order from the first.
-   Uses: app/shared.js (store); once a flight is over: sim/flight-state.js (S), app/run-state.js (state, landed).
-   Used by: app/run-state.js, render/day-light.js, sim/launch.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js. */
+   Uses: app/shared.js (store); in the air and once a flight is over: sim/flight-state.js (S, axes), app/run-state.js (state, landed),
+     world/engine-world.js.
+   Used by: app/run-state.js, render/day-light.js, sim/launch.js, sim/hill-flight.js (track), ui/hud.js, ui/menus.js, ui/scoreboard-ui.js. */
 (function () {
   'use strict';
-  // wind: the wind level (0 calm, 1 weak), straight up the slope. hour: on the clock, 8.25 = 8:15. task: what you read before the run
+  /* wind: the wind level (0 calm, 1 weak), straight up the slope. hour: on the clock, 8.25 = 8:15. task: what you read before the run.
+     feet: only a landing on your feet passes. turn: the direction to land in, degrees, minus to the left; 0: straight the whole way */
+  const big = (name, hour, turn, task) => ({ name, hill: 'big', wind: 0, hour, turn, task });
   const LESSONS = [
     {
       name: 'First flight',
       hill: 'small',
       wind: 0,
       hour: 8,
+      feet: true,
       task: 'Wings level, bar in a little, and run. Just above the grass, push all the way out and land on your feet.'
     },
     {
@@ -29,18 +34,52 @@
       hill: 'small',
       wind: 1,
       hour: 8.25,
+      feet: true,
       task: 'A light wind up the slope: it lifts you off sooner. Land on your feet again.'
-    }
+    },
+    big('From the big hill', 8.5, 0, 'Fly straight at the middle barrel, the one with the windsock behind it, and land before it.'),
+    big('45 left', 8.75, -45, 'Turn to the barrel 45 degrees left, level your wings, and land facing it.'),
+    big('45 right', 9, 45, 'Turn to the barrel 45 degrees right, level your wings, and land facing it.'),
+    big('90 left', 9 + 10 / 60, -90, 'Turn early to the far left barrel, 90 degrees. Level your wings and land facing it.'),
+    big('90 right', 9 + 20 / 60, 90, 'Turn early to the far right barrel, 90 degrees. Level your wings and land facing it.')
   ];
   const TOTAL = 9; // the lessons of the whole course, as planned
-  const ON_FEET = ['perfect', 'firm', 'runout'];
+  const ON_FEET = ['perfect', 'firm', 'runout'],
+    DOWN = [...ON_FEET, 'wheels', 'flop']; // on the big hill any of these will do
+  /* straight: how far off the launch direction the whole flight may get, after the first `settle` s. end: the last s of the flight, over which a turn
+     is judged: off, how far off its direction; bank, how far from level the wings. All angles in degrees */
+  const HOLD = { straight: 10, settle: 0.5, end: 2, off: 12, bank: 10 };
 
   let flying = null, // the number of the lesson that is set up, null: a flight that is no lesson
-    after = null; // the lesson that the next try flies, once this one is passed
+    after = null, // the lesson that the next try flies, once this one is passed
+    path = []; // the flight under way, while it is in the air: [s after take-off, direction, bank]
 
   const passedCount = () => Math.min(LESSONS.length, Math.max(0, parseInt(store.get('lessons') || '0', 10) || 0));
   const lesson = () => (flying === null ? null : LESSONS[flying]);
-  const passes = kind => kind !== 'crash' && (state === 'landed' || landed) && ON_FEET.includes(S.landKind);
+  const passes = kind => kind !== 'crash' && (state === 'landed' || landed) && (lesson().feet ? ON_FEET : DOWN).includes(S.landKind);
+
+  const side = angle => (angle < 0 ? 'left' : 'right'),
+    mean = list => list.reduce((sum, v) => sum + v, 0) / list.length;
+  // What was wrong with the flying of a big hill lesson, in a sentence; '' when it was as asked
+  function fault(turn) {
+    if (!path.length) return 'That flight was too short to count.';
+    if (!turn) {
+      const most = path.filter(p => p[0] > HOLD.settle).reduce((m, p) => (Math.abs(p[1]) > Math.abs(m) ? p[1] : m), 0);
+      return Math.abs(most) > HOLD.straight
+        ? `You drifted ${Math.round(Math.abs(most))} degrees to the ${side(most)}. Correct early, and gently.`
+        : '';
+    }
+    const last = path.filter(p => p[0] >= path[path.length - 1][0] - HOLD.end),
+      flew = mean(last.map(p => p[1])),
+      over = (flew - turn) * Math.sign(turn); // more than 0: too far round
+    if (Math.abs(over) > HOLD.off) {
+      if (flew * turn < 0 && Math.abs(flew) > HOLD.off) return `That was a turn to the ${side(flew)}. This one goes ${side(turn)}.`;
+      return over > 0
+        ? `You went ${Math.round(over)} degrees too far round. Level your wings sooner.`
+        : `You stopped ${Math.round(-over)} degrees short. Start the turn sooner.`;
+    }
+    return mean(last.map(p => Math.abs(p[2]))) > HOLD.bank ? 'You were still banked at the end. Level your wings before you are low.' : '';
+  }
 
   SW.lessons = {
     LESSONS,
@@ -62,6 +101,7 @@
     set(n) {
       flying = SW.lessons.open(n) ? n : null;
       after = null;
+      path.length = 0;
     },
     leave() {
       flying = after = null;
@@ -70,13 +110,24 @@
     again() {
       if (after !== null) flying = after;
       after = null;
+      path.length = 0;
+    },
+    // Each step in the air (sim/hill-flight.js low): where the flight is going, and how far it is banked
+    track() {
+      if (!lesson() || lesson().feet) return;
+      const st = E.world.start,
+        v = S.vel;
+      axes();
+      path.push([S.airT, Math.atan2(st.dx * v.z - st.dz * v.x, st.dx * v.x + st.dz * v.z) / DEG, Math.atan2(-_r.y, _u.y) / DEG]);
     },
     // The flight of a lesson is over. kind: showResult's. Returns { tag, title, button, note } for the results screen; null outside a lesson
     judge(kind) {
       if (!lesson()) return null;
       const n = flying,
         tag = `LESSON ${n + 1} · ${lesson().name.toUpperCase()}`;
-      if (!passes(kind)) return { tag, title: 'Try again', button: 'TRY AGAIN', note: '' };
+      const down = passes(kind),
+        sentence = down && !lesson().feet ? fault(lesson().turn) : ''; // (a bad landing has the instructor's own sentence)
+      if (!down || sentence) return { tag, title: 'Try again', button: 'TRY AGAIN', sentence, note: '' };
       store.set('lessons', String(Math.max(passedCount(), n + 1)));
       const more = n + 1 < LESSONS.length;
       if (more) after = n + 1;

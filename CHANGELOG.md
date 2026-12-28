@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 553: lessons 3 to 7 at the training hills, on the big hill (docs/TUTORIAL-PLAN.md). On DEV only.
+  - From the big hill, then 45 left, 45 right, 90 left and 90 right, in calm air between 8:30 and 9:20, on the Alpha.
+  - Straight passes when the whole flight stays within 10 degrees. A turn passes when the last 2 seconds are within 12 degrees of its barrel, with the wings within 10 degrees of level. You may roll in on the wheels; a crash does not pass.
+  - TRY AGAIN says what was wrong: which way you drifted, how far short or past the turn stopped, or that the wings were still banked.
 - DEV Build 552: the first two lessons at the training hills (docs/TUTORIAL-PLAN.md). On DEV only.
   - LESSONS on the hills' glider and wind page: 1, First flight, in calm air at 8:00, and 2, A little wind, with a light wind straight up the slope at 8:15. Both on the Alpha off the small hill.
   - A lesson passes when you land on your feet. Until then TRY AGAIN flies it again. Lesson 2 opens when lesson 1 is passed, and what you passed is kept on this device.

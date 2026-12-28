@@ -11,19 +11,27 @@ function check(what, ok, got) {
   console.log(`${ok ? 'ok   ' : 'FAIL '}${what}${ok || got === undefined ? '' : ` (got ${JSON.stringify(got)})`}`);
 }
 /* The test pilot: holds the wings level and the bar a little in until the feet leave the ground, then hands off; flare: all the way out just above
-   the grass */
-const pilot = flare => `readInput = () => {
+   the grass. turn: the direction it rolls onto after take-off, degrees, minus to the left (rolling out of the turn as it gets there) */
+const pilot = (flare, turn = 0) => `readInput = () => {
   const standing = state === 'ready' || state === 'launch',
     low = S.airT > 2 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) - SW.hillFlight.WHEELS < 1.3;
   input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : ${flare} && low ? -1 : 0;
-  input.roll = standing ? clamp(-S.lB / 10, -1, 1) : 0;
+  if (standing) input.roll = clamp(-S.lB / 10, -1, 1);
+  else {
+    axes();
+    const st = E.world.start,
+      way = Math.atan2(st.dx * S.vel.z - st.dz * S.vel.x, st.dx * S.vel.x + st.dz * S.vel.z) / DEG,
+      bank = Math.atan2(-_r.y, _u.y) / DEG,
+      want = S.airT > 0.8 && !low ? clamp((${turn} - way) * 1.2, -30, 30) : 0;
+    input.roll = clamp((want - bank) / 10, -1, 1);
+  }
 }`;
 const NOW = `({ on: SW.lessons.on(), n: SW.lessons.current(), glider: GL.key, hill: SW.hill(), wind: wind.level, cross: wind.dayCross,
   hour: SW.dayLight.morning, kind: S.landKind, title: $('resTitle').textContent, button: $('btnAgain').textContent, tag: $('resTag').textContent,
   sub: $('resSub').textContent, saved: store.get('lessons') || '0' })`;
 
-async function fly(P, flare) {
-  P.run(pilot(flare));
+async function fly(P, flare, turn) {
+  P.run(pilot(flare, turn));
   await P.wait(1.5);
   P.run('startLaunch()');
   await P.wait(60, '!result.hidden');
@@ -61,7 +69,34 @@ async function fly(P, flare) {
 
   s = await fly(P, true);
   check('lesson 2 can be landed on your feet in its wind', s.title === 'Passed' && s.saved === '2', s);
-  check('it is the last one built', s.button === 'FLY IT AGAIN' && /all the lessons so far/.test(s.sub), s);
+  check('the big hill comes next', s.button === 'NEXT LESSON', s);
+
+  // The big hill: each lesson is failed by flying the wrong way, then passed, and leads on to the next
+  const BIG = [
+    [2, 8.5, 0, 45, /drifted \d+ degrees to the right/],
+    [3, 8.75, -45, 45, /turn to the right\. This one goes left/],
+    [4, 9, 45, 0, /stopped \d+ degrees short/],
+    [5, 9 + 10 / 60, -90, -45, /stopped \d+ degrees short/],
+    [6, 9 + 20 / 60, 90, 45, /stopped \d+ degrees short/]
+  ];
+  for (const [n, hour, turn, wrong, says] of BIG) {
+    await P.click('#btnAgain');
+    await P.wait(1);
+    s = P.run(NOW);
+    const label = `lesson ${n + 1}`;
+    check(
+      `${label}: the big hill, calm, on the Alpha`,
+      s.n === n && s.hill === 'big' && s.wind === 0 && s.glider === 'alpha' && Math.abs(s.hour - hour) < 1e-9,
+      s
+    );
+    s = await fly(P, false, wrong);
+    check(`${label}: flown the wrong way it is not passed, and says why`, s.title === 'Try again' && says.test(s.sub), s);
+    await P.click('#btnAgain');
+    await P.wait(1);
+    s = await fly(P, false, turn);
+    check(`${label}: flown as asked and rolled in, it passes`, s.title === 'Passed' && s.kind === 'wheels' && s.saved === String(n + 1), s);
+  }
+  check('lesson 7 is the last one built', s.button === 'FLY IT AGAIN' && /all the lessons so far/.test(s.sub), s);
   check('and the course is not done', !P.run('SW.lessons.done()'));
 
   await P.click('#btnMenu');
