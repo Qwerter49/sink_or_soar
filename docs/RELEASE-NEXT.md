@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 574, waiting on the owner's flight and word:
+
+- An easier speed run on the training hills, on the Alpha and the Falcon, and the box pattern's markers on the ground (CHANGELOG.md; `FAST` in `src/modes/lessons.js`, `box` in `src/world/worlds/lookout.js`).
+
+To try before it ships: the speed run with a light and with a hard pull, by touch and on a controller: is 3 seconds easy enough? The box pattern: can you see the markers, and is it clear where to turn?
+
 Build 572, waiting on the owner's flight and word:
 
 - No cold below the ridge, and pulling in works in full however cold you are (CHANGELOG.md; `src/sim/cold.js`).

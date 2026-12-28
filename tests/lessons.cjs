@@ -56,7 +56,7 @@ const follower = `readInput = () => {
   input.roll = clamp((want - Math.atan2(-_r.y, _u.y) / DEG) / 10, -1, 1);
 }`;
 /* S turn: at the left barrel until the lesson has seen it for a second, then at the right one. Speed run: hands off but the bar a little (bar) in from
-   just after take-off until late */
+   just after take-off until `until` s */
 const sturn = `readInput = () => {
   const standing = state === 'ready' || state === 'launch';
   input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : 0;
@@ -76,9 +76,9 @@ const sturn = `readInput = () => {
   const want = S.airT > 0.6 ? clamp(((HELD > 1.3 ? to(45) : Math.min(-22, to(-45))) - way) * 1.2, -30, 30) : 0;
   input.roll = clamp((want - Math.atan2(-_r.y, _u.y) / DEG) / 10, -1, 1);
 }`;
-const speedRun = bar => `readInput = () => {
+const speedRun = (bar, until = 9) => `readInput = () => {
   const standing = state === 'ready' || state === 'launch';
-  input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : S.airT > 0.5 && S.airT < 9 ? ${bar} : 0;
+  input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : S.airT > 0.5 && S.airT < ${until} ? ${bar} : 0;
   input.roll = standing ? clamp(-S.lB / 10, -1, 1) : 0;
 }`;
 
@@ -209,7 +209,7 @@ async function falcon() {
       await again();
       for (let i = 1; i <= 3; i++) {
         s = await fly(P, false, 0, follower);
-        check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar was in for 0%/.test(s.sub), s);
+        check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar was in for 0\.0 seconds/.test(s.sub), s);
         await again();
       }
       s = await fly(P, false, 0, follower);
@@ -222,6 +222,17 @@ async function falcon() {
       await again();
       s = await fly(P, false, 0, speedRun(0.2));
       check('and passes with it a little in', s.title === 'Passed', s);
+      for (const [bar, until, ok, words] of [
+        [0.2, 2.5, false, 'only two seconds of it are too short'],
+        [0.2, 4, true, 'three and a half seconds are enough'],
+        [0.5, 5, true, 'half in passes too'],
+        [0.3, 99, true, 'and so does a little in all the way to the ground']
+      ]) {
+        P.run('SW.lessons.set(8)');
+        await again();
+        s = await fly(P, false, 0, speedRun(bar, until));
+        check(`the speed run: ${words}`, s.title === (ok ? 'Passed' : 'Try again'), s);
+      }
       check('the cue is gone on the results page', P.run("$('lessonCue').textContent") === '');
 
       // The cues of the earlier lessons, followed

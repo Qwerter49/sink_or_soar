@@ -74,8 +74,10 @@ function updatePip() {
     tp = null;
   const list = gates();
   if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
-  else if (state === 'flying' && (tp = SW.careerUi.corner())) target = pipT.set(tp.x, S.pos.y, tp.z);
-  else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
+  else if (state === 'flying' && (tp = SW.careerUi.corner())) {
+    tp = tp.mark; // (on the ground, at its landmark)
+    target = pipT.set(tp.x, E.groundAt(tp.x, tp.z), tp.z);
+  } else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);

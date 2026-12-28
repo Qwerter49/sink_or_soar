@@ -23,7 +23,7 @@ The glider is the Alpha in every lesson. Hill, wind, glider and time are set by 
 | 6 | 90 left | Big | Calm | 9:10 | Landed heading 90 left |
 | 7 | 90 right | Big | Calm | 9:20 | Landed heading 90 right |
 | 8 | S turn | Big | Calm | 9:35 | 45 left first, then landed heading 45 right |
-| 9 | Speed run | Big | Calm | 9:50 | Bar a little in for most of the flight, then landed |
+| 9 | Speed run | Big | Calm | 9:50 | Bar a little in for 3 seconds, then landed |
 
 The calm wind of lessons 4 to 9 is our choice: the request names calm for the straight flight only.
 
@@ -35,18 +35,18 @@ A lesson repeats until it is passed. There is no limit on tries and nothing is l
 
 **Big hill** (lessons 3 to 9): the task is flown and the flight ends without a crash. Wheels are allowed; a foot landing is praised but not needed.
 
-The values of DEV Build 558. Before it a turn was judged by its 45 or 90 degrees, which meant turning well past the barrel. Career mode's Falcon lessons are judged the same way.
+The values of DEV Build 558, the speed run's of DEV Build 574. Before it a turn was judged by its 45 or 90 degrees, which meant turning well past the barrel. Career mode's Falcon lessons are judged the same way.
 
 | Task | Measured | Passes within |
 | --- | --- | --- |
 | Straight | Direction of flight against the launch direction | 15 degrees, the whole flight |
 | 45 and 90 | Direction of flight over the last 2 seconds before the ground, against the direction to the barrel from there | 22 degrees of the barrel, wings within 20 degrees of level |
 | S turn | The same, and flown at the left barrel (at most 12 degrees short of it) for 1 second earlier in the flight | as above |
-| Speed run | Share of the air time with the bar at least a tenth in | 60% or more, let out again to land, no belly flop |
+| Speed run | Time with the bar at least a tenth in, in one go or in pieces | 3 seconds or more, no belly flop |
 
 The direction is the path over the ground, not where the nose points.
 
-The speed run was planned with the bar at least half in. Flown with a scripted pilot (DEV Build 556), that cannot be done from 2 to 5 m over the hill: more than a slight pull held that long ends in a flop, and a held arrow key goes to a full pull. A tapped key gives up to a quarter.
+The speed run was planned with the bar at least half in. Flown with a scripted pilot (DEV Build 556), that cannot be done from 2 to 5 m over the hill: more than a slight pull held that long ends in a flop, and a held arrow key goes to a full pull. A tapped key gives up to a quarter. Until DEV Build 574 it asked for 60% of the air time and the bar out at the touch, which was too precise (the owner, 2026-12-28): with the bar half in, the long float over the field took the share below 60%.
 
 ## What the pilot sees
 

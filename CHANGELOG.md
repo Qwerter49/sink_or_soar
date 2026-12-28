@@ -4,6 +4,9 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 574: an easier speed run, and box pattern markers on the ground (SOS-205, SOS-217).
+  - The speed run on the training hills asks for the bar in for 3 seconds, in one go or in pieces, however far you pull it. It was 60% of the flight, with the bar out again as you touch down. A belly flop still fails it.
+  - In career mode the marker of the box pattern stands on the ground at the windsock, the first house of the row, where New England Road meets Creek Road, and the creek. It used to hang in the sky at your own height. Where you have to fly is the same.
 - DEV Build 573: twice the energy in career mode (SOS-217).
   - You have up to 200 energy and start with all of it. A night gives back 60, sleeping in until noon 120, and a whole day off 200. What flights and work take, and when your hands get slow, stays the same.
   - The two longest big jobs take 10 and 12 hours again, for $240 and $300.

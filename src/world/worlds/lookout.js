@@ -2835,13 +2835,13 @@
       glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 }
     },
     /* The corners of the box pattern over the landing field, in flying order (career mode: src/modes/career-tasks.js): the windsock, the row of houses on
-       Creek Road, where New England Road meets it, and the creek on the mountain's side. */
+       Creek Road, where New England Road meets it, and the creek on the mountain's side. x, z: where the corner is flown. mark: the landmark itself, where the marker stands. */
     box: [
-      ['THE WINDSOCK', -20, 45],
-      ['THE HOUSELINE', -40, -125],
-      ['NEW ENGLAND ROAD', -160, -125],
-      ['THE CREEK', -160, 125]
-    ].map(([name, u, v]) => ({ name, ...lzXZ(u, v) })),
+      ['THE WINDSOCK', [-20, 45], [-20, 45]],
+      ['THE HOUSELINE', [-40, -125], [-47, -111]],
+      ['NEW ENGLAND ROAD', [-160, -125], [-116, -121]],
+      ['THE CREEK', [-160, 125], [-150, 139]]
+    ].map(([name, at, mark]) => ({ name, ...lzXZ(...at), mark: lzXZ(...mark) })),
     timeBase: 600, // (the race: 30 points a second under 10 minutes)
     // (race mode off for now, back on the backlog as SOS-47.) Rename raceOff back to race to bring the menu row back.
     raceOff: { name: 'Race', sub: '12 gates, launch to Covenant, 7 km' },

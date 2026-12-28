@@ -62,7 +62,7 @@ const act = P => ({
           S.pos.set(b.x - 2 * S.vel.x, S.pos.y, b.z - 2 * S.vel.z);
           S.q.setFromEuler(new THREE.Euler(0, Math.atan2(-S.vel.x, -S.vel.z), 0, 'YXZ')); S.airT = t; input.pitch = bar; SW.lessons.track(); };
         if (l.via) { fly(l.via, 1, 0); fly(l.via, 2.5, 0); }
-        if (l.speed) { fly(0, 1, 0.2); fly(0, 2, 0.2); }
+        if (l.speed) { for (let t = 1; t <= 4; t++) fly(0, t, 0.2); }
         fly((l.turn || 0) + ${astray}, 10, 0);
       } }`);
     P.run(`S.landKind = ${JSON.stringify(landKind)}; crashCause = ${JSON.stringify(crash || '')};`);
@@ -298,6 +298,19 @@ const PARTS = {
     A.turn(1.1, -1);
     await A.end('firm');
     check('a 360 each way does the task', P.run('!!SW.career.progress().done.both360'), P.text('#resSub'));
+    // The box pattern is next: each corner's marker stands on the ground, close enough to where the corner counts
+    const marks = JSON.parse(
+      P.run(`{ const was = state, out = []; state = 'flying'; SW.careerTasks.reset();
+        for (const b of E.world.box) { S.airT = 60; S.pos.set(b.x + 200, 400, b.z + 200); updatePip();
+          out.push([b.name, SW.careerUi.corner() === b && !pip.hidden, Math.abs(pipT.y - E.groundAt(b.mark.x, b.mark.z)), Math.hypot(pipT.x - b.x, pipT.z - b.z)]);
+          S.pos.set(b.mark.x, 400, b.mark.z); SW.careerTasks.step(0.01); }
+        state = was; SW.careerTasks.reset(); JSON.stringify(out); }`)
+    );
+    check(
+      'the box pattern’s markers stand on the ground, where you have to fly',
+      marks.length === 4 && marks.every(m => m[1] && m[2] < 0.1 && m[3] < 60),
+      marks
+    );
     check('...and says so', /^TASK DONE/.test(P.text('#resTag')), P.text('#resTag'));
     const six = await A.fly('#btnAgain');
     check('flight 6: the new limits', six.join() === 'morning' && stop(10.5, 5) === '' && !!stop(11, 5) && !!stop(10.5, 7), six);

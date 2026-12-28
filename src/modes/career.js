@@ -43,7 +43,7 @@
     lesson('90 left', 'big', 0, false, 'Turn to the barrel 90 degrees left.'),
     lesson('90 right', 'big', 0, false, 'Turn to the barrel 90 degrees right.'),
     lesson('S turn', 'big', 0, false, 'Turn 45 left, then 45 right.'),
-    lesson('Speed run', 'big', 0, false, 'Keep the bar pulled in, then let it out to land.')
+    lesson('Speed run', 'big', 0, false, 'Pull the bar in a little for 3 seconds, then let it out to land.')
   ];
   // tasks: of a morning's upright flight and its prone one (career-tasks.js SCHOOL)
   const STEPS = [
