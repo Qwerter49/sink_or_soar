@@ -227,8 +227,13 @@ function launchTap() {
     goProne(); // went upright too soon: back to prone
   else if (state === 'flying' && !S.upright) goUpright(); // on final (src/sim/landing.js)
 }
-// m/s that hanging upright costs at speed v. A glider's own (GL.uprightSink) is its value at trim and grows with the square of the speed, as drag does.
-const uprightSink = v => (GL.uprightSink == null ? UPRIGHT_SINK : GL.uprightSink * (v / GL.vTrim) ** 2);
+/* m/s that hanging upright costs at speed v. A glider's own (GL.uprightSink) is its value at trim and grows with the square of the speed, as drag does.
+   At the training hills it grows much faster above trim: pulled in, a Falcon then goes hardly farther than hands off and stays short of its barrels. */
+const uprightSink = v => {
+  if (GL.uprightSink == null) return UPRIGHT_SINK;
+  const fast = v / GL.vTrim;
+  return GL.uprightSink * fast ** (fast > 1 && staysUpright() ? 5 : 2);
+};
 const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; going prone cleans it up
 /* The prompt in the middle of the screen: tap to launch, then tap to go prone. */
 function updateLaunchUI() {

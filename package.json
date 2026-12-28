@@ -23,6 +23,7 @@
     "alpha": "node tests/alpha.cjs",
     "airframe": "node tests/airframe.cjs",
     "hills": "node tests/hills.cjs",
+    "barrels": "node tests/barrels.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "graphics": "node tests/graphics-settings.cjs",
     "site-cards": "node tools/make-site-cards.cjs",

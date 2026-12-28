@@ -44,7 +44,7 @@
     BIG_ROAD = bends(points('145,102 151,128 147,170 133,210 96,251')),
     // Kept short: the set-up area, and round the big hill's launch, its slope and where you land in front of the barrels. The rest is tall grass.
     SETUP = points('152,96 180,84 207,112 215,141 204,164 176,163 160,150 155,125'),
-    BIG_MOWN = points('62,290 100,290 126,250 150,205 168,150 158,116 120,84 60,70 4,92 -30,150 -34,192 11,206 47,247');
+    BIG_MOWN = points('62,290 100,290 126,250 150,205 168,150 158,116 120,84 60,70 4,92 -30,150 -44,188 -40,203 11,206 47,247');
   // The two buildings: x, z, width, depth, height, turn (rad) (Overture Maps, see LICENSE-DATA.md: long, narrow and low)
   const BUILDINGS = [
     [194.5, 153.7, 11.9, 2.8, 3.2, 1.13],
@@ -59,6 +59,28 @@
     return { x, z, compass, run, field, dx: Math.sin(a), dz: -Math.cos(a) };
   };
   const LAUNCHES = { small: launch(-150.3, -117, 146, 8.4, 85), big: launch(94, 242.5, 345, 6.8, 125) };
+
+  /* The five barrels off the big hill, for turns (docs/TRAINING-HILLS.md). They are aimed at from the turn point over the foot of the hill, TURN m
+     from the start of the run. A key is the angle to turn, degrees, minus to the left; the value how far the barrel stands from the turn point, m.
+     Each stands 3 m (10 ft) past the longest possible glide in calm air, so there is one set for each glider. When a glider flies farther or
+     less far than before, tests/barrels.cjs fails and says by how much to move them. */
+  const TURN = 79.2,
+    BARRELS = {
+      alpha: { '-90': 70.2, '-45': 41.5, 0: 31.2, 45: 34.7, 90: 53 },
+      falcon: { '-90': 105, '-45': 63.4, 0: 52.6, 45: 56.6, 90: 91.7 }
+    };
+  // Where glider `key` has its barrels: [{ angle, x, z }]
+  function barrels(key) {
+    const L = LAUNCHES.big,
+      far = BARRELS[key] || BARRELS.falcon;
+    return [-90, -45, 0, 45, 90].map(angle => {
+      const a = ((L.compass + angle) * Math.PI) / 180;
+      return { angle, x: L.x + L.dx * TURN + Math.sin(a) * far[angle], z: L.z + L.dz * TURN - Math.cos(a) * far[angle] };
+    });
+  }
+  // The windsock, behind the middle barrel of either glider: m from the start of the run
+  const SOCK = 147,
+    windsock = { x: LAUNCHES.big.x + LAUNCHES.big.dx * SOCK, z: LAUNCHES.big.z + LAUNCHES.big.dz * SOCK };
 
   /* ---- Heights ---- */
   // Grid G's height at (x, z); the caller keeps it inside.
@@ -170,6 +192,8 @@
   SW.hillsGround = {
     BOX: { x0: NEAR.x0, x1: NX1, z0: NEAR.z0, z1: NZ1 }, // the fine ground
     LAUNCHES,
+    barrels,
+    windsock,
     ROAD,
     BIG_ROAD,
     CLEARING,

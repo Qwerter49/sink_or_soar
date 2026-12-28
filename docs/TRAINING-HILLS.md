@@ -1,6 +1,6 @@
 # The training hills: plan
 
-A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing, the Alpha, and the hills' own launch and landing (steps 1 to 4 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
+A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing, the Alpha, and the hills' own launch and landing, and the barrels (steps 1 to 5 below). The real Lookout Mountain Flight Park training hills, as a small site of its own for lessons and later also a part of the Lookout map.
 
 ![Map of the hills with the launches, the barrels and the windsock](training-hills/map.png)
 ![From above the small hill to the big hill](training-hills/view.png)
@@ -16,7 +16,7 @@ A plan (SOS-203 to SOS-216). Built so far: the ground, the single surface wing, 
 - A missed flare just rolls in on the wheels. Far fewer injuries than in the main game.
 - The Falcon and the Alpha are single surface gliders: a top sail only, no undersail, with the crossbar in plain view from below. Both are drawn that way.
 - The small hill is for launching and flaring. No turning there.
-- The big hill also teaches turns, with five barrels: straight ahead (a windsock behind it), and 40 and 90 degrees to the left and right, counted from the turn point over the foot of the hill.
+- The big hill also teaches turns, with five barrels: straight ahead (a windsock behind it), and 45 and 90 degrees to the left and right (first 40, changed by the owner in the lesson plan), counted from the turn point over the foot of the hill.
 - No barrel can be reached: the best possible glide lands 10 ft short of it. The far ones may stand at the edge of the trees.
 - The Alpha is the 235.
 - The Falcon, flown here, also lands just before the barrels, never past them. Its performance may be made worse for this, most of all upright, and at every site, not only here.
@@ -55,18 +55,20 @@ Field edges and roads are traced from the satellite picture and lined up with th
 
 The angles are counted from one turn point, over the foot of the hill about 260 ft from launch (the dark dot on the map).
 
-Worked out for a best glide of 6.5 to 1, flown over the lidar ground. For each barrel the earliest and shallowest turns were tried as well, so that no short cut reaches it:
+**As built (step 5),** measured with the glides of the game, feet. Each glider has its own five places, because the Falcon flies 70 ft farther than the Alpha at its best: change the glider and the barrels stand in the places for that one.
 
-| Barrel | From the turn point | From launch |
-| --- | --- | --- |
-| Middle, windsock behind | about 200 ft | about 465 ft |
-| 40 degrees left | about 225 ft | about 460 ft |
-| 40 degrees right | about 200 ft | about 435 ft |
-| 90 degrees left | about 280 ft | about 385 ft |
-| 90 degrees right | about 230 ft | about 350 ft |
+| Barrel | Alpha: from the turn point | from launch | Falcon: from the turn point | from launch |
+| --- | --- | --- | --- | --- |
+| Middle, windsock behind | 102 | 362 | 173 | 433 |
+| 45 degrees left | 136 | 369 | 208 | 433 |
+| 45 degrees right | 114 | 350 | 186 | 413 |
+| 90 degrees left | 230 | 347 | 344 | 431 |
+| 90 degrees right | 174 | 313 | 301 | 398 |
 
-- The dashed lines on the map are those longest glides. They turn early, on the slope. A pilot who flies straight to the turn point and then makes the full 90 degrees lands well short of the barrel, but facing it, which is what the lesson asks for.
-- All stand on open grass, the two at 90 degrees about 70 ft from the trees. The one on the right is close beside the road up the hill.
+- The longest glides turn early, on the slope. A pilot who flies straight to the turn point and then makes the full 90 degrees lands well short of the barrel, but facing it, which is what the lesson asks for.
+- All stand on mown grass. The Falcon's at 90 degrees right is at the edge of the trees. Its glide to the 90 degrees left is cut short by the woods at the corner of the field, so that barrel stands 10 ft past the longest one that clears them.
+- Orange drums with a white band, a quarter bigger than real ones so that they show from the hilltop. One that is run into falls over, nothing else.
+- Places: `BARRELS` in `src/world/worlds/hills-ground.js`. Test: `npm run barrels`; it flies the longest glides to every barrel and says by how much one is off.
 
 ## The Alpha
 
@@ -160,7 +162,7 @@ Where: `src/render/airframe.js` has the shapes for every level; `src/render/ultr
 **Big hill: the same from higher, then turns**
 1. Straight at the middle barrel, flare in front of it
 2. Read the windsock
-3. The 40 degree barrels, left, then right: a gentle turn, level out, land facing it
+3. The 45 degree barrels, left, then right: a gentle turn, level out, land facing it
 4. The 90 degree barrels, left, then right
 5. Check flight: the instructor names the barrel after you take off
 
@@ -184,7 +186,9 @@ Today, off the big hill in calm air, an upright Falcon lands 560 ft out with the
 1. The hills' own launch (build 4), without the extra speed and the 8 seconds of cushion.
 2. Then more drag for the Falcon while the pilot hangs upright, until its best glide lands 10 ft short of the barrels. This is the Falcon's own number (today all gliders share `UPRIGHT_SINK` in `src/sim/launch.js`), and it counts at every site.
 
-At Lookout and Henson's Gap this shows in two places: just off the ramp until you go prone, and on final approach, which gets steeper. Prone flight, the other gliders and the other pilots stay as they are. The Falcon's recorded test flights change where it is upright, and only there.
+**As built (step 5):** pulled in, a Falcon went up to 550 ft from the big hill, and 394 hands off. At the hills its upright drag now grows with the fifth power of the speed above trim, so its best glide is about 420 ft and hands off stays as it was. At the other sites it grows with the square, as before: the fifth power would cost too much height right off the ramp.
+
+At Lookout and Henson's Gap the extra drag shows in two places: just off the ramp until you go prone, and on final approach, which gets steeper. Prone flight, the other gliders and the other pilots stay as they are. The Falcon's recorded test flights change where it is upright, and only there.
 
 ## The sink rates of step 4, and what follows from them
 
@@ -222,7 +226,7 @@ Each is one DEV build that the owner can fly, behind a switch that is off on mai
 2. **Single surface wings** (built, DEV Build 543): the Falcon redrawn on every graphics level, crossbar and all. Flown at Lookout, before and after pictures from below
 3. **The Alpha** (built, DEV Build 544) on the same kind of wing, its wheels and the apron harness, upright
 4. **Launch, flight, flare and roll-in** (built, DEV Build 545) on the small hill, with the sink rates, the lighter pull-in, less lag and the belly flop above. The most important one to fly and judge
-5. **The big hill** with barrels and windsock, turns, and the Falcon's upright drag set to match
+5. **The big hill** (built, DEV Build 549) with barrels and windsock, turns, and the Falcon's upright drag set to match
 6. **Quick retry,** crash rules, wind
 7. **Lessons** and the instructor's cues
 8. **Look, phones, the way in** from the menu

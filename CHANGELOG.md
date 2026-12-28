@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 549: five barrels and a windsock off the big training hill (SOS-205).
+  - Straight ahead, and 45 and 90 degrees to each side, to practise turns. Each stands 10 ft past the longest glide toward it, so you land in front of it. The Alpha and the Falcon have their own places.
+  - A windsock behind the middle barrel shows the wind.
+  - The Falcon pays more for a pull-in at the hills: its best glide off the big hill is about 420 ft, not 550. Hands off it flies as before.
 - DEV Build 548: launching in wind at the training hills, and a sway of the wing alone.
   - Fixed: at the hills both gliders dropped onto the slope right after take-off in any wind. The slower air near the ground came in only after take-off and took the flying speed away.
   - Medium wind at the hills takes a hard pull-in to cut through and a longer run, 12 to 14 m down the slope. With no pull the wing lifts off too soon and sinks back.

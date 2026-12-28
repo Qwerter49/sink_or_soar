@@ -6,7 +6,7 @@
 'use strict';
 SW.worldFileSizes = {
   "src/world/worlds/site-air.js": 43234,
-  "src/world/worlds/site-parts.js": 19318,
+  "src/world/worlds/site-parts.js": 19415,
   "src/world/worlds/lookout-data.js": 75725,
   "src/world/worlds/region-data.js": 130407,
   "src/world/worlds/lookout-hidem.js": 44634,
@@ -30,8 +30,8 @@ SW.worldFileSizes = {
   "src/world/worlds/joined.js": 5693,
   "src/world/worlds/valley-thermals.js": 13660,
   "src/world/worlds/open-data/hills-detail.js": 85272,
-  "src/world/worlds/hills-ground.js": 10021,
-  "src/world/worlds/hills.js": 7610
+  "src/world/worlds/hills-ground.js": 11380,
+  "src/world/worlds/hills.js": 9836
 };
 Object.assign(SW.worlds, {
   lookout: {

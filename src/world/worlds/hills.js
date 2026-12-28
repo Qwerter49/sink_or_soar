@@ -5,9 +5,9 @@
    Two launches: SW.hill() (src/ui/menus.js) says which hill is picked, 'small' or 'big'; start and lz follow it. The wind comes at the launch, as
    at the other sites. There is no lift: lessons are flown in quiet morning air.
    Mown: the launches, the landing areas and the set-up area. The rest of the field is tall grass.
-   Still to come: the training glider and its launch, the barrels and the windsock. Until then a launch here is the one of the other sites, which
-   is too strong for a hill of this size.
-   Uses: util/util.js, world/worlds/site-parts.js, world/worlds/hills-ground.js, world/engine-world.js, ui/menus.js (SW.hill),
+   Off the big hill five barrels stand in the field, for turns, with a windsock behind the middle one. Every glider has its own set of places, just
+   past its longest glide (barrels in hills-ground.js), so they move when you change the glider.
+   Uses: sim/flight-state.js (S), config/gliders.js (GL), util/util.js, world/worlds/site-parts.js, world/worlds/hills-ground.js, world/engine-world.js, ui/menus.js (SW.hill),
      THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js (loadWorld), ui/menus.js.
 */
@@ -63,10 +63,59 @@
   }
   const canopyHAt = (x, z, usual) => (inBox(x, z) ? Math.min(24, Math.max(5, G.treeHeight(x, z))) : usual);
 
+  /* The barrels: orange drums with a white band, a little bigger than real ones so that they show from the hilltop. They are no obstacle: one that
+     the pilot runs into, which takes wind from behind, falls over and does nothing else. */
+  const DRUM = { r: 0.36, h: 1.1, reach: 1 }; // m; reach: how near the pilot has to come
+  function drums(api, mat) {
+    const { THREE, add } = api,
+      shape = (r, h, y) => new THREE.CylinderGeometry(r, r, h, 18).translate(0, y, 0),
+      body = shape(DRUM.r, DRUM.h, DRUM.h / 2),
+      band = shape(DRUM.r + 0.01, DRUM.h * 0.3, DRUM.h / 2),
+      orange = mat(0xff5a14),
+      white = mat(0xf4f4f0),
+      all = [0, 1, 2, 3, 4].map(() => {
+        const g = add(new THREE.Group());
+        for (const [geometry, material] of [
+          [body, orange],
+          [band, white]
+        ]) {
+          const m = new THREE.Mesh(geometry, material);
+          m.castShadow = m.receiveShadow = true;
+          g.add(m);
+        }
+        return { g, fall: 0, down: false, axis: new THREE.Vector3(1, 0, 0) };
+      });
+    function place() {
+      G.barrels(GL.key).forEach(({ x, z }, i) => {
+        const b = all[i];
+        b.down = false;
+        b.fall = 0;
+        b.g.position.set(x, api.gridH(x, z), z);
+        b.g.quaternion.set(0, 0, 0, 1);
+      });
+    }
+    api.onUpdate(dt => {
+      for (const b of all) {
+        const p = b.g.position;
+        if (!b.down && S.pos.y - p.y < 3 && Math.hypot(S.pos.x - p.x, S.pos.z - p.z) < DRUM.reach) {
+          b.down = true;
+          b.axis.set(S.vel.z, 0, -S.vel.x); // it falls the way the glider goes
+          if (b.axis.lengthSq() < 0.01) b.axis.set(1, 0, 0);
+          b.axis.normalize();
+        }
+        if (!b.down || b.fall >= 1) continue;
+        b.fall = Math.min(1, b.fall + dt * (0.6 + 3 * b.fall)); // (slowly at first)
+        b.g.quaternion.setFromAxisAngle(b.axis, (b.fall * Math.PI) / 2);
+        p.y = api.gridH(p.x, p.z) + DRUM.r * b.fall; // (it ends on its side)
+      }
+    });
+    place();
+    return place;
+  }
+
   function build(api) {
-    SW.worlds.hills.newFlight = () => {}; // (made anew at every build, because cloud-detail.js wraps it)
     const { THREE, lin } = api,
-      { box, road, draped, decal } = PARTS.builder(api),
+      { mat, windsock, box, road, draped, decal } = PARTS.builder(api),
       dirt = new THREE.MeshLambertMaterial({ color: lin(0x93805c), side: THREE.DoubleSide, ...decal(-2) });
     // A dirt road w m wide along the points P (hills-ground.js); it narrows to nothing over its last few points, where the grass takes over
     const track = (P, w) => {
@@ -82,6 +131,8 @@
     track(G.BIG_ROAD, 2.6);
     track(G.ROAD, 2.8);
     for (const [x, z, w, d, h, turn] of G.BUILDINGS) box(x, z, w, h, d, 'chalet', turn, 0xc9c2b2);
+    windsock(G.windsock.x, G.windsock.z, mat(0x9a9d9f), 0.6);
+    SW.worlds.hills.newFlight = drums(api, mat); // (made anew at every build, because cloud-detail.js wraps it)
   }
 
   // The morning sun over Lookout Mountain, in the east
