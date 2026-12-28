@@ -17,7 +17,7 @@
 'use strict';
 const CRASH = (() => {
   const TIER_V = [9, 14, 20]; // m/s of effective impact for tiers 1, 2, 3
-  const GROUND_HIT = ['ground', 'whack', 'lawndart', 'balloon', 'belly'];
+  const GROUND_HIT = ['ground', 'whack', 'lawndart', 'balloon', 'belly', 'downtube'];
   // What every crash starts from (reset puts these back).
   const FRESH = { on: false, tier: 0, eff: 0, damage: '', wreck: null, thrown: null, swing: null, fold: null, cam: false, t: 0 };
   // cp / cf: the crash camera's place and what it looks at; pieces: the broken tubes; geo: the player's own copy of the sail.
@@ -75,6 +75,7 @@ const CRASH = (() => {
       piv.position.copy(end);
       if (curved) {
         const half = end === P ? curved.piece(-1, 2 * at - 1) : curved.piece(2 * at - 1, 1);
+        SW.wheels.onHalf(half, end === P ? -1 : 1);
         half.position.copy(end).negate(); // (its shape is in the rig's frame, the hinge stands at the corner)
         piv.add(half);
       } else piv.add(rod(new V3(), d, r, FRAME.mat));
@@ -103,7 +104,7 @@ const CRASH = (() => {
       // a whack is either.
       const side = sideOf(hit),
         dropIn = -S.vel.y > 0.8 * Math.hypot(S.vel.x, S.vel.z);
-      if (!side && (dropIn || Math.random() < 0.5)) {
+      if (crashCause !== 'downtube' && !side && (dropIn || Math.random() < 0.5)) {
         base();
         C.broke.push('base tube');
       } else {
@@ -134,6 +135,10 @@ const CRASH = (() => {
       ],
       seed: Math.random() * 100
     };
+    // the frame under a single surface wing folds with the cloth
+    const A = SW.airframe.mesh;
+    C.frame = A.visible ? { was: A.geometry, at: Float32Array.from(A.geometry.attributes.position.array) } : null;
+    if (C.frame) A.geometry = A.geometry.clone();
     if (!C.geo) C.geo = sailGeo.clone();
     C.geo.attributes.position.array.set(sailBase);
     sailMesh.geometry = C.geo;
@@ -170,6 +175,14 @@ const CRASH = (() => {
     }
     C.geo.attributes.position.needsUpdate = true;
     C.geo.computeVertexNormals();
+    if (C.frame) {
+      const { at } = C.frame,
+        G = SW.airframe.mesh.geometry,
+        Q = G.attributes.position.array;
+      for (let i = 0; i < Q.length; i += 3) foldPoint(at[i], at[i + 1], at[i + 2], k, _c).toArray(Q, i);
+      G.attributes.position.needsUpdate = true;
+      G.computeVertexNormals();
+    }
   }
 
   /* ---------- dust / leaves ---------- */
@@ -377,7 +390,8 @@ const CRASH = (() => {
     if (C.on || !(S.airT > 0) || /^launch/.test(crashCause)) return 0;
     const cause = crashCause,
       eff = impact(cause),
-      tier = tierOf(eff),
+      // (at the training hills never more than a bent downtube: src/sim/hill-flight.js. In career mode a tree always breaks something: src/modes/career.js)
+      tier = cause === 'downtube' ? 1 : cause === 'tree' && SW.career.on() ? SW.career.treeTier(S.vel.length()) : tierOf(eff),
       ground = GROUND_HIT.includes(cause),
       hit = S.hitProbe || 0;
     Object.assign(C, { on: true, tier, eff, broke: [], t: 0, shake: Math.min(1, eff / 18), camInit: false });
@@ -404,6 +418,7 @@ const CRASH = (() => {
             ? `Snapped the ${C.broke[0]}.`
             : '';
     if (tier >= 3) showWhack('TOTALED!');
+    else if (cause === 'downtube') showFlash('BENT DOWNTUBE!', 'bad');
     else if (tier >= 1) showFlash(tier === 2 ? 'CONTROL FRAME DESTROYED' : `${C.broke[0].toUpperCase()} SNAPPED`, 'bad');
     return tier;
   }
@@ -425,7 +440,7 @@ const CRASH = (() => {
   // After the pilot's arms are posed (updatePilot): a thrown pilot has let go of the bar and the strap.
   function post() {
     if (!C.on || !C.thrown) return;
-    for (const a of arms) a.arm.visible = a.hand.visible = false;
+    showArms(false);
     if (strap) strap.visible = false;
     body.visible = !(
       typeof camMode !== 'undefined' &&
@@ -482,6 +497,11 @@ const CRASH = (() => {
     if (sailLocked) {
       sailMesh.geometry = sailGeo;
       sailLocked = false;
+      if (C.frame) {
+        SW.airframe.mesh.geometry.dispose();
+        SW.airframe.mesh.geometry = C.frame.was;
+        C.frame = null;
+      }
     }
     if (body.parent !== glider) glider.add(body);
     body.rotation.set(0, 0, 0);
@@ -491,7 +511,7 @@ const CRASH = (() => {
       strap.position.copy(strap0.p);
       strap.quaternion.copy(strap0.q);
     }
-    for (const a of arms) a.arm.visible = a.hand.visible = true;
+    showArms(true);
     for (const p of puffs) {
       p.live = false;
       p.s.visible = false;

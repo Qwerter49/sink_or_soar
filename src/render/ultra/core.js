@@ -4,6 +4,7 @@
      textures.js  surface patterns (grass, rock, soil, treetops, leaves), drawn by the graphics chip at start-up
      clouds.js    volumetric cumulus where the game's own clouds are, and their shadows
      post.js      the picture: HDR, contact shading, clouds and sunbeams, glow, film response
+     tree-air.js  how the leaves move: with the wind and the lift that are really there
      forest.js    trees and treetops made of leaves
      ground.js    ground, rock and building surfaces, grass
      craft.js     the glider's and pilot's materials
@@ -42,22 +43,47 @@
   const xyz = (x, y, z, w) => ({ x, y, z, w }); // (a plain object, so that three.js does not copy it)
   const SHARED = {
     uAir: { value: xyz(0, AIR.haze, AIR.hazeTop, 0) }, // x: 0 off, 1 Ultra, 2 Max; y: haze, z: its height, w: the camera's height over the floor
-    uSunD: { value: xyz(0, 1, 0) }, // toward the sun
+    uSunD: { value: xyz(0, 1, 0) }, // toward the sun, for light and shade
+    uDisc: { value: xyz(0, 1, 0) }, // toward its disc and the glow round it: the same, but it can be below the horizon (render/day-light.js)
     uSunC: { value: xyz(1, 1, 1) }, // the lit air's colour x brightness
+    /* The hour of a Full day (render/day-light.js), as shares of midday's light; every other flight: 1, 1 and 0, which change nothing. */
+    uSunK: { value: xyz(1, 1, 1, 1) }, // sunlight; w: how much of it level ground gets
+    uSkyK: { value: xyz(1, 1, 1) }, // light of the open sky
+    uLeafK: { value: xyz(1, 1, 1) }, // for leaves and blades: they stand up into a low sun as they are, so they do not get the lamp's extra strength for flat ground (catch)
+    uDusk: { value: xyz(0, 0, 0, 0) }, // the warm light along the horizon under a low sun; w: how much of it takes uSunC's place there (swAirC below)
+    uTwilight: { value: xyz(0, 0, 0, 0) }, // the rose light of twilight, and in w how much of it there is (render/day-sky.js)
+    uBelt: SW.daySky.uniforms.uBelt,
     uCamM: { value: new Float32Array(9) }, // turns view directions into world directions
     uTime: { value: 0 } // s
   };
 
+  const DUSK = {
+    away: 0.25, // the share of the warm light opposite the sun
+    high: 0.3, // how far up it reaches (sine of the angle)
+    bright: 2.1, // how bright it is, next to the lit air's 2.2 (AIR.bright)
+    dim: 0.7 // 0..1: how much of what your eyes open up in dim light (day-light.js, eye) the sky does not take part in: it is bright anyway
+  };
+
   // The colour and the clearness of the air: swAir(d, m) for a path of m metres along the world direction d.
   const GLSL = `
-uniform vec4 uAir; uniform vec3 uSunD; uniform vec3 uSunC;
+uniform vec4 uAir; uniform vec3 uSunD; uniform vec3 uDisc; uniform vec3 uSunC; uniform vec4 uDusk;
 #ifndef SW_AIR
 #define SW_AIR
+${SW.daySky.TWILIGHT}
 const vec3 SW_BLUE = vec3(${AIR.blue.map(v => v.toExponential(3)).join(', ')});
 float swGlow(float mu) { mu = max(mu, 0.0); return 1.0 + 0.55 * pow(mu, 5.0) + 1.6 * pow(mu, 48.0) + 4.0 * pow(mu, 700.0); }
+vec3 swAirC(vec3 d) { // the lit air's colour in the direction d. With a low sun it is warm: most under the sun, less all round the horizon and higher up
+  float toward = 0.5 + 0.5 * dot(normalize(d.xz + 1e-5), normalize(uSunD.xz + 1e-5));
+  return swTwilight(mix(uSunC, uDusk.rgb, uDusk.a * mix(${DUSK.away.toFixed(2)}, 1.0, toward * toward) * exp(-max(d.y, 0.0) / ${DUSK.high.toFixed(2)})), d, toward);
+}
+float swSunward(vec3 d) { // how nearly d points at the sun. Once it has set, the haze before the land no longer glows round it, or it would shine through the hills
+  float mu = dot(d, uDisc);
+  if (uDisc.y < 0.0) mu -= smoothstep(0.0, 0.015, -uDisc.y) * clamp(-6.0 * (d.y + 0.012), 0.0, 0.2);
+  return mu;
+}
 vec3 swScatter(vec3 tau, vec3 d) {
   vec3 x = 1.0 - exp(-tau);
-  return uSunC * swGlow(dot(d, uSunD)) * x / (1.0 + (uAir.x > 1.5 ? ${AIR.max.knee.toFixed(2)} : ${AIR.knee.toFixed(2)}) * x);
+  return swAirC(d) * swGlow(swSunward(d)) * x / (1.0 + (uAir.x > 1.5 ? ${AIR.max.knee.toFixed(2)} : ${AIR.knee.toFixed(2)}) * x);
 }
 const float SW_FADE = ${AIR.max.fade.toFixed(1)};
 vec3 swTau(vec3 d, float m) { // up to a point m metres away
@@ -112,6 +138,7 @@ vec3 swSky(vec3 d) { // all the way out
     AIR,
     SHARED,
     GLSL,
+    light, // the light and the air again: a Full day calls it as the sun moves
     parts, // each: { set(on), frame(dt), world() }, all optional. Between Ultra and Max every part is set off, then on again
     /* Can this computer do it: WebGL 2 with drawing into half-float pictures. Slow chips are found out in flight (autoQuality, ui/menus.js). */
     able() {
@@ -160,6 +187,7 @@ vec3 swSky(vec3 d) { // all the way out
         dt = Math.min(0.1, now - X.t0);
       X.t0 = now;
       SHARED.uTime.value = now % 3600;
+      dome.material.uniforms.uVeil.value = SW.day.now.veil;
       const cam = E.camera;
       cam.updateMatrixWorld();
       SHARED.uCamM.value.set(new THREE.Matrix3().setFromMatrix4(cam.matrixWorld).elements);
@@ -202,7 +230,20 @@ vec3 swSky(vec3 d) { // all the way out
   };
 
   /* ---------- The day's light ---------- */
-  // Sunlight is warmer and dimmer the lower the sun; the open sky fills the shade with blue, the ground sends back a little green-brown.
+  /* Sunlight is warmer and dimmer the lower the sun; the open sky fills the shade with blue, the ground sends back a little green-brown. Called when
+     a world is built and when the level changes, and for every picture of a Full day (render/day-light.js), whose hour colours it all. */
+  const MIDDAY = {
+    sun: { r: 1, g: 1, b: 1 },
+    sky: { r: 1, g: 1, b: 1 },
+    warm: { r: 0, g: 0, b: 0 },
+    rose: { r: 0, g: 0, b: 0 },
+    band: 0,
+    blush: 0,
+    haze: 1,
+    eye: 1,
+    flat: 1,
+    catch: 1
+  };
   function light() {
     const w = E.world;
     if (!w) return;
@@ -220,17 +261,33 @@ vec3 swSky(vec3 d) { // all the way out
       return;
     }
     const s = E.SUN_DIR,
-      long_ = 1 / (Math.max(0.05, s.y) + 0.02),
+      now = (SW.dayLight && SW.dayLight.now) || MIDDAY,
+      { sun: K, sky, warm, rose } = now,
+      long_ = 1 / (Math.max(0.05, E.PAINT_SUN.y) + 0.02), // (the midday sun; what a lower one looks like is in K)
       c = AIR.blue.map(b => Math.exp(-b * AIR.air * 0.8 * long_));
     sun.color.setRGB(c[0], c[1], c[2]).multiplyScalar(1 / c[0]);
     sun.intensity = 3.5;
-    hemi.color.setRGB(0.5, 0.72, 1.0);
+    hemi.color.setRGB(0.5 * sky.r, 0.72 * sky.g, 1.0 * sky.b);
     hemi.groundColor.setRGB(0.16, 0.17, 0.09);
+    if (now !== MIDDAY) {
+      sun.color.multiply(K).multiplyScalar(now.catch);
+      hemi.groundColor.multiply(now.ground);
+    }
     hemi.intensity = 0.95;
+    Object.assign(SHARED.uSunK.value, { x: K.r, y: K.g, z: K.b, w: now.flat });
+    Object.assign(SHARED.uSkyK.value, { x: sky.r, y: sky.g, z: sky.b });
+    Object.assign(SHARED.uLeafK.value, { x: 1 / now.catch, y: 1 / now.catch, z: 1 / now.catch });
+    const dim = now.eye ** -DUSK.dim,
+      dusk = DUSK.bright * dim;
+    Object.assign(SHARED.uDusk.value, { x: dusk * warm.r, y: dusk * warm.g, z: dusk * warm.b, w: now.band });
+    Object.assign(SHARED.uTwilight.value, { x: dusk * rose.r, y: dusk * rose.g, z: dusk * rose.b, w: now.blush });
+    SHARED.uAir.value.y = (X.max ? AIR.max.haze : AIR.haze) * now.haze;
     Object.assign(SHARED.uSunD.value, { x: s.x, y: s.y, z: s.z });
+    const { x: dx, y: dy, z: dz } = now === MIDDAY ? s : SW.dayLight.disc;
+    Object.assign(SHARED.uDisc.value, { x: dx, y: dy, z: dz });
     const b = AIR.bright,
       [x, y, z] = X.max ? AIR.max.light : [b * 0.86, b * 0.98, b * 1.12];
-    Object.assign(SHARED.uSunC.value, { x, y, z });
+    Object.assign(SHARED.uSunC.value, { x: x * sky.r * dim, y: y * sky.g * dim, z: z * sky.b * dim });
     E.gradSky.visible = E.skyObj.visible = false;
     dome.visible = true;
   }
@@ -243,18 +300,19 @@ vec3 swSky(vec3 d) { // all the way out
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
-      uniforms: Object.assign({ tNoise: { value: null } }, SHARED),
+      // uVeil: how much of the high ice cloud there is, 0..1 (none in the morning of a Full day)
+      uniforms: Object.assign({ tNoise: { value: null }, uVeil: { value: 1 } }, SHARED),
       vertexShader: `varying vec3 vD;
 #include <common>
 void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 gl_Position.z = gl_Position.w * 0.99999; // behind everything
 }`,
-      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime;
+      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform float uVeil; uniform vec4 uSunK;
 #include <common>
 ${GLSL}
 void main() {
   vec3 d = normalize(vD), c = swSky(d);
-  float mu = dot(d, uSunD);
+  float mu = dot(d, uDisc);
   if (d.y > 0.02) { // cirrus, ~9 km up: streaks drawn out along the high wind
     vec2 p = d.xz / (d.y + 0.06) + uTime * 0.00004;
     float warp = texture2D(tNoise, p * 0.035).a;
@@ -266,13 +324,15 @@ void main() {
       float g = texture2D(tNoise, vec2(q.x * 0.33 + q.y * 0.12, q.y * 2.3 - q.x * 0.3) + warp * 0.9).a, h = texture2D(tNoise, vec2(q.x * 0.9, q.y * 5.5 - q.x * 0.5) + warp * 1.7).a;
       k *= 0.35 + 1.25 * smoothstep(0.2, 0.85, g * 0.62 + h * 0.38);
     }
-    c = mix(c, uSunC * (0.5 + 0.25 * swGlow(mu)), k * 0.42);
+    // (so high up that they glow in the last light, pink, when the ground is in shade)
+    c = mix(c, mix(swAirC(d), swAirC(vec3(d.x, 0.0, d.z)), 0.7) * (0.5 + 0.25 * swGlow(mu)), k * 0.42 * uVeil);
   }
   if (uAir.x > 1.5) { // Max: the sun burns out the sky round it, as it does for a camera
     float far = max(1.0 - mu, 0.0); // (half the square of the angle to the sun, rad)
-    c += vec3(1.0, 0.95, 0.87) * (22.0 * exp(-far / 9e-5) + 2.2 * exp(-far / 1.2e-3) + 0.45 * exp(-far / 9e-3));
+    c += vec3(1.0, 0.95, 0.87) * uSunK.rgb * (22.0 * exp(-far / 9e-5) + 2.2 * exp(-far / 1.2e-3) + 0.45 * exp(-far / 9e-3));
   }
-  c += vec3(60.0, 56.0, 48.0) * smoothstep(0.999955, 0.99998, mu);
+  // (from high up you see sky under the level horizon, down to where the land ends: the sun is gone there)
+  c += vec3(60.0, 56.0, 48.0) * uSunK.rgb * smoothstep(0.999955, 0.99998, mu) * smoothstep(-0.02, -0.008, d.y);
   gl_FragColor = vec4(c, 1.0);
 }`
     })

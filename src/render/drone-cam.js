@@ -1,11 +1,11 @@
 /* The highlight reel's drone camera (src/modes/highlights.js). Not the chase or helmet cam: it flies its own path for each clip, keeps the
    horizon level (no roll), moves with eased motion and a little hover drift, and uses longer lenses. One shot per kind of clip:
-     reveal  (the launch)        starts low beside the ramp and rises and pulls out as you run off
+     reveal  (the launch)        right beside the pilot and a little ahead down the ramp, then stays at the lip and watches you go
      orbit   (a loop)            parked off to the side, square to the loop so the whole circle shows, drifting slowly round it
      track   (a wingover set)    above and to the side, moving with you, looking down so the S-turns show
      lead    (a barrel roll)     ahead of you looking back, pulling away as you roll toward it
      flyby   (a swoop)           parked well out on the open side (a launch swoop 130 m out, 20 m up, to show the surroundings), you scream past and it pans
-     dolly   (the landing)       low beside the touchdown, pushing in through the flare, then craning up and back
+     dolly   (the landing)       low and close beside the touchdown, pushing in through the flare, then craning up and back
      blooper (a crash)           low and square to the side of the impact; a tree crash from the side and 22 m above
    Every shot keeps the camera 1.2 m over the ground and checks a few points between it and the glider; if the hill is in the way the
    camera rises until it is not. Classic script: all game files share ONE global scope and must load in the order listed in index.html.
@@ -43,9 +43,17 @@ function droneSetup(c) {
   c.h = hlHead(a + 0.5, V3n());
   c.s = V3n();
   if (c.shot === 'reveal') {
-    c.P = hlPos(a, V3n());
-    droneSide(c.P, c.h, c.s, 60);
-    DR.fov = 50;
+    // Beside the run, on the office side (-x on a world with a ramp). off: when the pilot passes the end of the ramp
+    // (3 s in where there is none); from then on the camera stays put (droneShot).
+    const rp = E.world && E.world.ramp;
+    c.s.set(-c.h.z, 0, c.h.x);
+    if (rp && c.s.x > 0) c.s.negate();
+    c.off = a + 3;
+    if (rp) {
+      const sg = Math.sign(rp.zTop - rp.zEnd) || 1;
+      for (c.off = a; c.off < b && (hlPos(c.off, _d1).z - rp.zEnd) * sg > 0;) c.off += 0.1;
+    }
+    DR.fov = 55;
   } else if (c.shot === 'orbit') {
     const m = (c.items || []).find(x => x.kind === 'loop'),
       l1 = m ? m.t : b - 1.5,
@@ -69,7 +77,7 @@ function droneSetup(c) {
     droneSide(c.P, c.h, c.s, 30);
     DR.fov = 45;
   } else if (c.shot === 'flyby') {
-    const tm = c.slow && c.slow.length ? c.slow[0] : (a + b) / 2;
+    const tm = c.peak != null ? c.peak : (a + b) / 2;
     c.P = hlPos(tm, V3n());
     c.h = hlHead(tm, V3n());
     c.far = (c.items || []).some(m => m.launch) ? 1 : 0;
@@ -111,10 +119,9 @@ function droneShot(c, tf, G) {
     s = c.s;
   switch (c.shot) {
     case 'reveal':
-      T.copy(P)
-        .addScaledVector(s, lerp(40, 110, e))
-        .addScaledVector(h, lerp(10, 70, e));
-      T.y = Math.max(E.groundAt(T.x, T.z) + 1.8, lerp(P.y + 3, P.y + 20, e));
+      // beside the run and a little ahead; stops as the pilot leaves the ramp and watches them go
+      hlPos(Math.min(tf, c.off), T).addScaledVector(s, 11.7).addScaledVector(h, 4.7);
+      T.y -= 0.2;
       break;
     case 'orbit': {
       const ang = lerp(-0.4, 0.4, e);
@@ -147,11 +154,12 @@ function droneShot(c, tf, G) {
       }
       break; // launch swoops far out, others well out
     case 'dolly': {
-      const up = U.smooth(c.tl + 1.5, c.b, tf);
+      const near = U.smooth(c.a, c.tl + 1, tf),
+        up = U.smooth(c.tl + 1.5, c.b, tf);
       T.copy(P)
-        .addScaledVector(h, lerp(41, 31, U.smooth(c.a, c.tl + 1, tf)) + 10 * up)
-        .addScaledVector(s, lerp(30, 22, U.smooth(c.a, c.tl + 1, tf)) + 10 * up);
-      T.y = E.groundAt(T.x, T.z) + 1.2 + 6 * up;
+        .addScaledVector(h, lerp(9, 5, near) + 4 * up)
+        .addScaledVector(s, lerp(10, 8, near) + 3 * up);
+      T.y = E.groundAt(T.x, T.z) + 1.2 + 4 * up;
       break;
     }
     case 'blooper':
@@ -194,7 +202,9 @@ function droneCamera(dt) {
     G = glider.position;
   DR.t += dt;
   droneShot(c, R.tf, G);
-  droneClear(DR.tgt, G);
+  // (the launch camera is close: it keeps exact pace, and is not lifted to clear the slope as the far shots are)
+  const close = c.shot === 'reveal';
+  if (!close) droneClear(DR.tgt, G);
   if (DR.snap) {
     DR.p.copy(DR.tgt);
     DR.look.copy(G);
@@ -202,7 +212,8 @@ function droneCamera(dt) {
     camera.fov = DR.fov;
     camera.updateProjectionMatrix();
   } else {
-    DR.p.lerp(DR.tgt, 1 - Math.exp(-dt * 2.5));
+    if (close) DR.p.copy(DR.tgt);
+    else DR.p.lerp(DR.tgt, 1 - Math.exp(-dt * 2.5));
     DR.look.lerp(G, 1 - Math.exp(-dt * 9));
   }
   if (DR.p.y < E.groundAt(DR.p.x, DR.p.z) + 1.2) DR.p.y = E.groundAt(DR.p.x, DR.p.z) + 1.2;

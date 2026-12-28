@@ -123,11 +123,12 @@
     vec3 c = mix(vec3(0.15, 0.13, 0.105), vec3(0.24, 0.215, 0.175), smoothstep(0.3, 0.7, thin)) * mix(vec3(0.8, 0.82, 0.86), vec3(1.1, 1.0, 0.86), smoothstep(0.3, 0.7, bed));
     c = mix(mix(c, vColor * 0.7, 0.3), vec3(0.036, 0.054, 0.022), 0.85 * smoothstep(0.5, 0.68, moss * 0.7 + bed * 0.3)); vec3 sunC = vec3(0.0), skyC = ambientLightColor;
 #if NUM_DIR_LIGHTS > 0
-    sunC = directionalLights[0].color;
+    sunC = directionalLights[0].color * swHill(); // (0 in a hill's shadow: render/hill-shade.js)
 #endif
 #if NUM_HEMI_LIGHTS > 0
     skyC += hemisphereLights[0].skyColor;
 #endif
+    skyC *= swHillSky(swHill());
     vec3 n = normalize(normalize(vMN) + vec3(0.0, 0.8, 0.0)); if (dot(n, vMW - cameraPosition) > 0.0) n.xz = -n.xz;
     outgoingLight = mix(outgoingLight, c * open * (skyC * 0.75 + sunC * (vec3(0.1, 0.105, 0.08) + 0.6 * max(dot(n, uSunD) - 0.35, 0.0))), swCr); }`
     );

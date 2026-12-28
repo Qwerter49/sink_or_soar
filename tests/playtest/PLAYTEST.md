@@ -35,7 +35,15 @@ Then **open the pictures and look at them**. A run without errors only says that
   - `views.cjs`: the views of `gfx-rig.js` on any graphics level, as pictures and, with `--time`, in milliseconds.
 - `clouds.cjs`: the clouds from launch, over the valley, at cloud base and in a cloud, on the PC or the phone graphics, with how much they cost to draw beside the old look (docs/CLOUDS.md).
 - `glory.cjs`: the pilot's glory from 7,500 ft over launch and from close over a cloud, in the chase and the helmet cam, on any graphics level (docs/CLOUDS.md).
-- `vario.cjs`: the instrument on the bar in a climb and on a task, and the VG rope loose and pulled, on any graphics level (docs/VARIO.md).
+- `graphics.cjs`: the separate graphics settings, one changed at a time from the pause menu, on the ramp or in the air, on any graphics level (docs/PERFORMANCE.md).
+- `vario.cjs`: the instrument on the bar in a climb and on a task, the look at it at each quarter of the trigger, and the VG rope loose and pulled, on any graphics level (docs/VARIO.md).
+- `pilot.cjs`: the pilot from the ramp to the ground as sheets of small pictures: waiting, the run, push off, hanging, prone, upright, the flare and standing, from the side, the front, close by for the arms and elbows, the chase cam and the helmet cam (ahead and down), on any glider, wind, site and graphics level (docs/PILOT-POSE.md).
+- `arms.cjs`: the prone helmet cam, with the bar at trim, pulled in, pushed out hard and the weight to each side, looking ahead, down, to the sides and at the vario, on any graphics level. With `side` as the last word, the same moments from outside, the eye marked in red and the edges of the view in yellow.
+- `bar.cjs`: the base tube by itself from above, the front and the side, the hands on it from outside, at rest and pushing, pulling and rolling, and in the helmet cam, another pilot's bar, the VG rope over it and a snapped bar, on any glider and graphics level (docs/PILOT-POSE.md).
+- `follow.cjs`: the chase cam with the player looking up, down, to both sides and behind, on the ramp, in level flight, in a turn, low over the trees, on final and after the landing, with a cross on the middle of every picture. `size=260x520` shows it as a phone held upright does.
+- `leaves.cjs`: a row of pictures of the trees below the ramp, to make a clip of: in any wind, or with one of the flight's own thermals coming up through them, on Ultra or Max, from the chase cam, the helmet cam or over the slope. It prints the lift beside what the leaves show (docs/PHYSICS.md, section 4).
+- `full-day.cjs`: a Full day at Lookout: the set-up area as you see it to every side, your parked glider and the display gliders from outside, the ramp, a flight, and the texts at each stop to the end of the day, on any glider and graphics level (docs/FULL-DAY.md).
+- `day-light.cjs`: the light of a Full day: the same view at every hour you give it, from the set-up area, toward the sun, back at the cliff or over the valley, on any graphics level (docs/FULL-DAY.md).
 - `comps.cjs`: the competitions: the page's choices, a 14-day competition across the change of site, END, an injury before the change, the 5- and 7-day task lists, and competitions saved by an older build (`old`, run on its own).
 
 ## Look at the new feature

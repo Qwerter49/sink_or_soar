@@ -115,7 +115,8 @@
      Each merged cumulus (E.puffSets) gets its small puffs worked out once, the first time it comes near: where they sit, how big they are and
      how much sun reaches them through the rest of the cloud. */
   const DROP = [0, 5, 3, 6, 1, 2, 4]; // which of the small puffs go first when the detail goes down: the highest numbers
-  const shapes = new WeakMap(); // a cumulus's mesh -> { big, kids }
+  const shapes = new WeakMap(), // a cumulus's mesh -> { big, kids, n, sun: where the sun stood when its light was worked out }
+    SUN_STEP = Math.cos((6 * Math.PI) / 180); // how far the sun may move (a Full day) before a cloud's light is worked out again
   const BIG = 5, // numbers per big puff: x, y, z, width, height (m, in the cloud's own frame)
     KID = 10; // per small one: x, y, z, width, height, tile, turn, streak, light, random number
   // How much cloud lies at a point of the cloud made of these big puffs: about 1 in the middle of one, more where several overlap.
@@ -132,9 +133,11 @@
     }
     return sum;
   }
+  let lit = false; // a cloud got new light in this frame
   function cumulusShape(set) {
     let shape = shapes.get(set.mesh);
-    if (shape) return shape;
+    if (shape && (lit || shape.sun.dot(E.SUN_DIR) > SUN_STEP)) return shape;
+    if (shape) lit = true; // (one cloud a frame: it takes a few ms)
     const at = set.mesh.geometry.attributes,
       n = at.position.count / 4,
       big = new Float32Array(n * BIG),
@@ -204,7 +207,7 @@
         sz = z + 0.5 * w * Math.sin(a);
       kids.push(sx, sy, sz, len, len * 0.36, 4 + (i & 3), a + 1.2, 1, 0.75 * sunlight(sx, sy + 40, sz), rnd(i, 104));
     }
-    shape = { big, kids: new Float32Array(kids), n };
+    shape = { big, kids: new Float32Array(kids), n, sun: E.SUN_DIR.clone() };
     shapes.set(set.mesh, shape);
     return shape;
   }
@@ -216,8 +219,9 @@
   const middle = new THREE.Vector3();
   function addCumulus() {
     const [full, none] = level.near,
-      base = SW.CLOUD.base;
+      base = E.world.cloudBase;
     let inside = 0;
+    lit = false;
     for (const set of E.puffSets) {
       const strength = set.mat.opacity,
         mesh = set.mesh;
@@ -229,13 +233,14 @@
       if (middle.distanceTo(cam) > none + ball.radius) continue;
       const { big, kids, n } = cumulusShape(set),
         scale = Math.hypot(e[0], e[1], e[2]),
+        high = SW.day.on ? Math.hypot(e[4], e[5], e[6]) : scale, // (a Full day's evening clouds are flatter than they are wide)
         streakTurn = Math.atan2(e[2], e[0]), // how far the cloud is turned
         up = SW.CLOUD.up;
       for (let i = 0; i < n; i++) {
         const o = i * BIG,
           bx = e[0] * big[o] + e[8] * big[o + 2] + e[12],
           bz = e[2] * big[o] + e[10] * big[o + 2] + e[14],
-          by = e[13] + scale * big[o + 1],
+          by = e[13] + high * big[o + 1],
           d = Math.hypot(bx - cam.x, by - cam.y, bz - cam.z);
         if (d > none) continue;
         const k = strength * smooth(none, full, d); // (the engine fades the distant picture of this puff the other way)
@@ -254,13 +259,13 @@
             // The base is not flat: it rolls. The waves stand still in the air and the cloud drifts through them, so its underside keeps flowing.
             roll = scale * (ROLL[0] * vnoise(px / 400, pz / 400) + ROLL[1] * vnoise(px / 140, pz / 140)),
             under = base + roll * smooth(260, 40, up + kids[q + 1]), // (only the low puffs, not the heads)
-            py = under + (up + kids[q + 1]) * scale; // (a small cumulus keeps its base at cloud base)
+            py = under + (up + kids[q + 1]) * high; // (a small cumulus keeps its base at cloud base)
           layer.put(
             px,
             py,
             pz,
             kids[q + 3] * scale * wide,
-            kids[q + 4] * scale * wide,
+            kids[q + 4] * high * wide,
             kids[q + 5],
             kids[q + 6] + (kids[q + 7] ? streakTurn : 0),
             kids[q + 7],
@@ -276,7 +281,7 @@
         }
         // Is the camera inside this big puff?
         const half = big[o + 3] * scale * 0.42,
-          r = Math.hypot((cam.x - bx) / half, (cam.y - by) / (big[o + 4] * scale * 0.5), (cam.z - bz) / half);
+          r = Math.hypot((cam.x - bx) / half, (cam.y - by) / (big[o + 4] * high * 0.5), (cam.z - bz) / half);
         if (r < 1) inside += k * smooth(1, 0.35, r);
       }
     }
@@ -328,7 +333,7 @@
         turn + (q(70 + p) - 0.5) * 0.7,
         kind,
         alpha * (0.7 + 0.3 * q(80 + p)),
-        light,
+        kind === 2 ? light * E.air.low : light, // (fog lies on the ground and gets no more sun than that)
         -1e4,
         q(90 + p),
         ground ? ground.h + ground.gx * (px - x) + ground.gz * (pz - z) : -1e4,
@@ -348,7 +353,8 @@
       vx = V.x,
       vz = V.z,
       shear = Math.atan2(vz, vx); // shreds stretch along the wind
-    squares(level.base, lerp(0.5, 1, X.detail), 110, Math.hypot(vx, vz), 1, (i, j, k, age, life) => {
+    // (in a Full day there are as many as there are clouds)
+    squares(level.base, lerp(0.5, 1, X.detail) * SW.day.now.cover, 110, Math.hypot(vx, vz), 1, (i, j, k, age, life) => {
       const q = n => pick(i, j, k, n),
         x = (i + q(4)) * level.base.cell + vx * age,
         z = (j + q(5)) * level.base.cell + vz * age,
@@ -454,7 +460,7 @@
   }
   function addLowCloud() {
     const site = E.world.lowCloud;
-    if (!site || amount <= 0) return;
+    if (!site || amount <= 0 || SW.day.on) return; // (a Full day has its own morning fog, render/valley-fog.js, and a clear sky after it)
     // Tiny cumulus: a few round puffs on a flat base. They all share the flight's low base, as real ones do, a little higher or lower.
     const V = meanWind(lowBase),
       vx = V.x,
@@ -544,14 +550,15 @@
      Inside a cloud the haze of the world thickens and turns white, so the ground and other gliders fade with distance; a white sheet behind
      everything covers the sky, which has no haze of its own. white: 0..1, eased over about half a second. */
   let white = 0;
-  const haze = new THREE.Color();
+  const haze = new THREE.Color(),
+    inCloud = new THREE.Color(); // the colour in there now
   const sheet = (() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); // one triangle over the whole screen
     const m = new THREE.Mesh(
       g,
       new THREE.ShaderMaterial({
-        uniforms: { uColor: { value: WHITE.color }, uK: { value: 0 } },
+        uniforms: { uColor: { value: inCloud }, uK: { value: 0 } },
         vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.99999, 1.0); }', // (at the far end, so everything solid covers it)
         fragmentShader: 'uniform vec3 uColor; uniform float uK;\nvoid main() { gl_FragColor = vec4(uColor, uK); }',
         transparent: true,
@@ -570,11 +577,12 @@
     const want = 1 - Math.exp(-1.6 * inside);
     white += (want - white) * Math.min(1, dt * 4);
     if (white < 0.003) white = 0;
-    scene.fog.density = lerp(E.world.fog, WHITE.fog, white * white);
-    scene.fog.color.copy(haze).lerp(WHITE.color, white);
+    scene.fog.density = lerp(E.air.fog, WHITE.fog, white * white);
+    inCloud.copy(WHITE.color).multiply(E.air.cloudLit); // (white at midday, golden in the evening)
+    scene.fog.color.copy(haze).lerp(inCloud, white);
     sheet.visible = white > 0;
     sheet.material.uniforms.uK.value = white;
-    SW.cloudShade.uniforms.uCSk.value = shadeK * (1 - white); // (the clouds' shadows on the ground are drawn over the haze: they go too)
+    SW.cloudShade.uniforms.uCSk.value = shadeK * E.air.shadows * (1 - white); // (the clouds' shadows on the ground are drawn over the haze: they go too)
   }
 
   /* ---------- Each frame ---------- */
@@ -621,7 +629,7 @@
     if (layer) layer.mesh.visible = false;
     sheet.visible = false;
     if (off) return;
-    haze.copy(lin(w.haze));
+    haze.copy(E.air.haze);
     const t = SW.wind ? SW.wind.t : 0,
       dt = clamp(t - clock, 0, 0.5);
     clock = t;
@@ -641,7 +649,7 @@
     addUnderWisps();
     addLowCloud();
     X.drawn = layer.count();
-    layer.finish(camera, t, E.SUN_DIR, haze, w.fog);
+    layer.finish(camera, t, E.SUN_DIR, haze, E.air.fog);
     if (level.white) showWhite(inside, dt);
   };
   X.layer = () => layer; // (for the tests)

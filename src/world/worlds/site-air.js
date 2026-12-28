@@ -1,7 +1,7 @@
 /* Site air: the parts of the lift that the two flying sites share: one-shot thermal pockets, cycling columns, cloud thermals, cumulus and
    their shadows, cloud streets, picking thermal sources, and the sun's place in the sky.
    Lookout and Henson's Gap each call SW.siteAir.make() once per world build and add their own places, numbers and mix (docs/PHYSICS.md).
-   Uses: util/util.js (at load); world/cloud-air.js, sim/wind.js, render/cloud-shade.js (in flight); THREE. Load it before the worlds.
+   Uses: util/util.js (at load); world/cloud-air.js, sim/wind.js, sim/coring.js, render/cloud-shade.js (in flight); THREE. Load it before the worlds.
    Used by: world/worlds/lookout.js, world/worlds/hensons.js, world/worlds/valley-thermals.js.
 
    A thermal here is one of two kinds:
@@ -16,6 +16,10 @@
   const now = () => (SW.wind ? SW.wind.t : 0); // s, the weather's clock
   const meanWind = (y, out) => (SW.wind && SW.wind.mean ? SW.wind.mean(y, out) : out); // the steady wind at height y, m/s
   const windBox = () => ({ x: 0, z: 0, speed: 0 }); // for meanWind to write into: each use needs its own
+  // Cloud base now, m above sea level: the height every thermal reaches (6,000 ft; in a Full day it climbs, src/sim/day.js), and the height the
+  // middle of a full-grown cumulus is drawn at.
+  const base = () => SW.day.now.base,
+    cloudY = () => base() + SW.CLOUD.up;
 
   // Pocket sizes and strengths (the fields: thermal() below) that both sites use.
   const SPECS = {
@@ -81,13 +85,18 @@
     return L <= knee ? L : knee + (cap - knee) * Math.tanh((L - knee) / (cap - knee));
   }
 
-  /* How far a column leans, [x, z] in m, between SW.cloudAir.REACH under cloud base and height y, for a climb rate (m/s). The sites drop a
-     thermal some way from its source; near base they shift that limit by this much, so that one still working at REACH under base gets to its
-     cloud. 0 lower down. */
+  /* Is a column whose source is at x = from (m, ground at g0) too far along x from P to matter? A quick look before its shape is worked out: it goes
+     by where the column has leaned to at P's height in the wind Vm, so a strong wind never cuts one off on its way up. */
+  const ASIDE = 700; // m: more than the widest column and its ring of sink
+  const aside = (P, from, g0, Vm, climb = 2.8) => Math.abs(P.x - from - (Vm.x * 0.3 * Math.max(0, P.y - g0)) / climb) > ASIDE;
+
+  /* How far a column leans, [x, z] in m, between SW.cloudAir.REACH under cloud base and height y, for a climb rate (m/s). Lookout ends its lift
+     past Point Park; near base it shifts that limit by this much, so that a thermal still working at REACH under base gets to its cloud.
+     0 lower down. */
   const highWind = windBox(),
     high = [0, 0];
   function highLean(y, climb = 2.8) {
-    const s = (0.3 * Math.max(0, y - (SW.CLOUD.base - SW.cloudAir.REACH))) / climb,
+    const s = (0.3 * Math.max(0, y - (base() - SW.cloudAir.REACH))) / climb,
       Vm = s > 0 ? meanWind(y, highWind) : highWind;
     high[0] = s > 0 ? Vm.x * s : 0;
     high[1] = s > 0 ? Vm.z * s : 0;
@@ -95,11 +104,16 @@
   }
 
   // The rotor low over a landing field: m = place in the field (1 = its edge, lzM), y and lzY in m. In direct proportion to the wind there.
+  // In a Full day it is midday's rotor, made rougher or calmer by the hour (src/sim/day-wind.js), whatever wind blows down there.
   const lzWind = windBox();
-  const lzRotor = (m, y, lzY) =>
-    m < 1.8 && y < lzY + 220
-      ? 4 * clamp(meanWind(lzY + 30, lzWind).speed / 1.7, 0, 1.6) * smooth(1.8, 1.1, m) * smooth(lzY + 220, lzY + 45, y)
-      : null;
+  function lzRotor(m, y, lzY) {
+    if (m >= 1.8 || y >= lzY + 220) return null;
+    const speed = SW.day.on ? SW.wind.picked(lzY + 30) : meanWind(lzY + 30, lzWind).speed,
+      inField = smooth(1.8, 1.1, m),
+      low = smooth(lzY + 220, lzY + 45, y),
+      rotor = 4 * clamp(speed / 1.7, 0, 1.6) * inField * low;
+    return SW.day.on ? SW.dayWind.fieldRotor(rotor, inField * low) : rotor;
+  }
 
   // Lift over the landing field (m/s) by height above it (m): none below 200 ft, a nuisance to 500 ft, enough to climb out from 700 ft,
   // strongest at 1,500 ft and gone by 2,000 ft.
@@ -114,32 +128,38 @@
     [610, 0]
   ]);
   // ag: height above the field, m; m: place in the field (lzM). The column widens a little with height.
+  const LZ_TURN = { starts: 0.1, stops: 0.15 }; // (open valley: it starts early in a Full day and is among the last, src/sim/day-lift.js)
   function lzLift(ag, m) {
     const wide = 1.5 + 0.5 * smooth(61, 457, ag);
-    return m < wide && ag > 61 && ag < 610 ? LZ_PROF(ag) * smooth(wide, wide - 0.5, m) : 0;
+    return m < wide && ag > 61 && ag < 610 ? LZ_PROF(ag) * smooth(wide, wide - 0.5, m) * SW.dayLift.works(LZ_TURN) : 0;
   }
 
-  // Where a column f is at time t: up for the share on of its cycle f.T (0..1). life: strength 0..1; top, bot: how far up it has grown and died.
+  // Where a column f is at time t: up for the share on of its cycle f.T (0..1). life: strength 0..1 (in a Full day less by the hour, day-lift.js);
+  // top, bot: how far up it has grown and died.
   function cycle(f, t, on = 0.65) {
     const a = ((t + f.ph) % f.T) / f.T;
     f.a = a;
     f.on = a < on && f.S > 0;
-    f.life = smooth(0, 0.1, a) * smooth(on, on - 0.1, a);
+    f.life = smooth(0, 0.1, a) * smooth(on, on - 0.1, a) * SW.dayLift.works(f);
     f.top = smooth(0, 0.15, a);
     f.bot = smooth(on - 0.1, on, a);
     return f;
   }
   /* The shape of column f, centred at [cx, cz] there, at P: false outside it, else col.core (1 in the core .. 0 at R, sink of sinkK in the ring out to 1.6 R) and col.lo,
-     col.hi (0..1: inside the part between its bottom and its top). coreK: full strength out to this share of R. top: m, where it ends. */
+     col.hi (0..1: inside the part between its bottom and its top). coreK: full strength out to this share of R. top: m, where it ends.
+     R: f.R, narrower in the morning of a Full day and wider in its evening. */
   const col = { core: 0, lo: 0, hi: 0 };
   function columnShape(f, P, [cx, cz], top, coreK, sinkK) {
     const dx = P.x - cx,
       dz = P.z - cz,
+      R = f.R * SW.day.now.width,
       d2 = dx * dx + dz * dz;
-    if (d2 > 2.56 * f.R * f.R) return false;
-    const u = Math.sqrt(d2) / f.R;
+    if (d2 > 2.56 * R * R) return false;
+    const u = Math.sqrt(d2) / R;
     col.core = u <= 1 ? smooth(1, coreK, u) : -sinkK * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
     live(f, f.g0, top + 40, P.y);
+    feelEdge(u, f.S * f.life, col.lo * col.hi);
+    SW.coring.note(f, cx, cz, R, f.S * f.life * col.lo * col.hi, u);
     return true;
   }
   // col.lo, col.hi for a column from ground g to top (m), grown to f.top and died to f.bot (0..1).
@@ -148,6 +168,14 @@
       yb = g + (top - g) * f.bot - 30;
     col.lo = smooth(yb - 40, yb + 40, y);
     col.hi = smooth(yt + 40, yt - 60, y);
+  }
+
+  // A Full day: notes how close to the edge of a thermal the point is that the lift was asked for (u: radii from its middle; climb: m/s in its
+  // core; there: 0 above or below it .. 1 well inside its height), for src/sim/flight.js, as the parts of the lift are noted.
+  function feelEdge(u, climb, there) {
+    if (!SW.day.on) return;
+    const D = SW.liftDbg;
+    D.edge = Math.max(D.edge || 0, SW.dayLift.nearEdge(u, climb) * there);
   }
 
   /* The air tools for one build of a site. What the site gives:
@@ -164,8 +192,6 @@
        cloudGrow  [m, m]: the heights between which a cloud thermal gets from 3/4 to full strength */
   function make({ api, seed, sunDir, cover, surface, heatK, lowK, leanS, cloudSpot, cloudN, cloudGrow }) {
     const { gridH } = api;
-    const CB = SW.CLOUD.base,
-      CLOUD_Y = CB + SW.CLOUD.up;
     let draw = makeRand(seed),
       SALT = 0; // the pattern of the cycling thermals: a new one every flight
     const rand = () => draw(); // the thermal layout's random numbers, 0..1
@@ -178,13 +204,13 @@
       SUNV = sunDir.map(v => v / sunLen);
 
     /* How hard the sun bakes the ground at (x, z), about 1 for flat open ground: slopes turned to the sun get more; fields and towns heat
-       best, woods less, water hardly at all. */
+       best, woods less, water hardly at all. sun: [x, y, z] toward it. */
     const cov = [0, 0, 0, 0];
-    function sunHeat(x, z) {
+    function sunHeat(x, z, sun = SUNV) {
       const e = 12, // m, half the span the slope is measured over
         gx = (gridH(x + e, z) - gridH(x - e, z)) / (2 * e),
         gz = (gridH(x, z + e) - gridH(x, z - e)) / (2 * e);
-      const sunK = clamp((-gx * SUNV[0] + SUNV[1] - gz * SUNV[2]) / Math.sqrt(1 + gx * gx + gz * gz) / SUNV[1], 0.3, 1.6); // vs flat ground
+      const sunK = clamp((-gx * sun[0] + sun[1] - gz * sun[2]) / Math.sqrt(1 + gx * gx + gz * gz) / sun[1], 0.3, 1.6); // vs flat ground
       cover(x, z, cov);
       const total = cov[0] + cov[1] + cov[2] + cov[3] || 1;
       return surface(sunK, 0.85 * cov[0] + 1.1 * cov[1] + 1.2 * cov[2] + 0.2 * cov[3], total);
@@ -283,10 +309,11 @@
       const prof = monotone(points),
         y0 = points[0][0],
         y1 = points[points.length - 1][0];
-      return y => (y >= CB ? 0 : prof(clamp(y, y0, y1)) * smooth(CB, CB - soft, y));
+      return y => (y >= base() ? 0 : prof(clamp(y, y0, y1)) * smooth(base(), base() - soft, y));
     }
     // The same for the big thermals: 1.6 m/s at y0 to 2.4 m/s from rise metres higher.
-    const bigHeightCap = (y0, rise, soft) => y => (y >= CB ? 0 : lerp(1.6, 2.4, clamp((y - y0) / rise, 0, 1)) * smooth(CB, CB - soft, y));
+    const bigHeightCap = (y0, rise, soft) => y =>
+      y >= base() ? 0 : lerp(1.6, 2.4, clamp((y - y0) / rise, 0, 1)) * smooth(base(), base() - soft, y);
 
     // The patchy air near launch (8 to 360 m above the ground), added to the running total L: the weak spots and the punchy pockets.
     function launchAirLift(L, P, t, agl, wallK) {
@@ -298,7 +325,7 @@
           const dx = P.x - w.x,
             dz = P.z - w.z,
             d2 = dx * dx + dz * dz;
-          if (d2 < reach2) L += k * w.S * life(w, t) * pocket(d2, w.R, w.sink);
+          if (d2 < reach2) L += k * w.S * life(w, t) * pocket(d2, w.R, w.sink) * SW.dayLift.works(w);
         }
       };
       near(weak, eW, 7000);
@@ -315,7 +342,7 @@
       const cap = caps.gen(P.y);
       if (cap <= 0) return sums;
       const hc = caps.hot(P.y),
-        widen = 1 + 0.15 * clamp((P.y - 300) / 1100, 0, 1), // pockets broaden a little with height
+        widen = (1 + 0.15 * clamp((P.y - 300) / 1100, 0, 1)) * SW.day.now.width, // pockets broaden a little with height
         Vm = meanWind(P.y, pw);
       let pos = 0,
         neg = 0,
@@ -327,18 +354,19 @@
         const age = (t + th.ph) % th.T,
           dr = drift(th, age),
           R = th.R * widen,
-          dx = P.x - (th.x + Vm.x * dr),
-          dz = P.z - (th.z + Vm.z * dr),
+          cx = th.x + Vm.x * dr,
+          cz = th.z + Vm.z * dr,
+          dx = P.x - cx,
+          dz = P.z - cz,
           d2 = dx * dx + dz * dz;
         if (d2 > 4.84 * R * R) continue;
         if (th.y0 && P.y < th.y0) continue; // a thermal with a base (over launch)
-        const v =
-          fade(th, age, Vm) *
-          (th.y0 ? smooth(th.y0, th.y0 + 50, P.y) : 1) *
-          th.S *
-          life(th, t, Vm.speed) *
-          (th.kind === 'big' ? bigCore(d2, R, th.sink) : pocket(d2, R, th.sink));
+        const k = fade(th, age, Vm) * (th.y0 ? smooth(th.y0, th.y0 + 50, P.y) : 1) * th.S * life(th, t, Vm.speed),
+          works = SW.dayLift.works(th),
+          v = k * (th.kind === 'big' ? bigCore(d2, R, th.sink) : pocket(d2, R, th.sink)) * works;
+        SW.coring.note(th, cx, cz, R, k * works * (th.kind === 'big' ? caps.big(P.y) : th.kind === 'hot' ? hc : cap), Math.sqrt(d2) / R);
         if (th.kind === 'big') {
+          feelEdge(Math.sqrt(d2) / R, 2 * th.S * life(th, t, Vm.speed) * SW.dayLift.works(th), 1);
           if (v > 0) bpos += v;
           else bneg += v;
         } else if (th.kind === 'hot') {
@@ -359,7 +387,8 @@
          seeds       [slot, instance] steps for the hash, so that kinds of slots differ
          on, off     the column fades from off to on (shares of the cycle); born, up: full strength and full height by then
          spot        (h, q, sl): [x, z, chance] of try q (0..2); h(n) gives fixed random numbers for the cycle
-         size        (o, h, sl): sets o.S (m/s) and o.R (m) from the spot */
+         size        (o, h, sl): sets o.S (m/s) and o.R (m) from the spot
+       sl.starts, sl.stops: its turn in a Full day (src/sim/day-lift.js) */
     function slotState(sl, j, t, kind) {
       const o = sl.inst[j],
         tt = t + sl.ph + j * sl.T * 0.5,
@@ -367,7 +396,7 @@
         a = (tt - k * sl.T) / sl.T;
       o.a = a;
       o.on = a < kind.on;
-      o.life = smooth(0, kind.born, a) * smooth(kind.on, kind.off, a);
+      o.life = smooth(0, kind.born, a) * smooth(kind.on, kind.off, a) * SW.dayLift.works(sl);
       o.top = smooth(0, kind.up, a);
       o.bot = smooth(kind.off, kind.on, a);
       if (o.kc !== k || o.salt !== SALT) {
@@ -390,13 +419,14 @@
       return o;
     }
     // Ridge thermals: n slots on the slope below the brow (rimZ), x0 to x1 m along the ridge. Returns { slots, state(slot, j, t), roll() }.
+    // In a Full day the face warms up last: the first of them starts shortly before 1 PM. They are the last to stop, too (src/sim/day-lift.js).
     function ridgeSlots(n, x0, x1, rimZ) {
       const times = sl => {
         sl.T = 600 + draw() * 240;
         sl.ph = draw() * 900;
         return sl;
       };
-      const slots = Array.from({ length: n }, (_, i) => times({ i, inst: [{}, {}] }));
+      const slots = Array.from({ length: n }, (_, i) => times({ i, inst: [{}, {}], starts: 0.68 + 0.06 * i, stops: 0.02 + 0.1 * i }));
       const kind = {
         seeds: [13.1, 5.7],
         on: 0.7,
@@ -452,31 +482,39 @@
     function castShadow(s, x, z, r, op) {
       s.op = 0;
       if (op <= 0.005 || !SW.FEAT.cloudShadows) return;
-      const up = (CLOUD_Y - gridH(x, z)) / SUNV[1];
-      s.x = x - SUNV[0] * up;
-      s.z = z - SUNV[2] * up;
+      // The sun of midday, or where it stands now in a Full day. (A low sun throws no shadow farther than five times the cloud's height)
+      const [sx, sy, sz] = SW.day.on ? api.SUN_DIR.toArray() : SUNV,
+        up = (cloudY() - gridH(x, z)) / Math.max(0.2, sy);
+      s.x = x - sx * up;
+      s.z = z - sz * up;
       s.r = r;
       s.op = op;
     }
-    /* Shows cloud c over the column f, grown to k (0..1); size: m across when full. K: how strong the wind lets such columns be (0..1.2).
-       reach: how far along x from its source the site counts the column (m): one that leans farther before it gets near base (highLean) gives no
-       lift there, so its cloud gives none either. */
-    function showColumnCloud(c, f, k, Vm, climb, size, K, reach = 1e9) {
+    /* Puts cloud c over (x, z), grown to the share sc of its full size, on cloud base. In a Full day clouds are small in the morning and flat in
+       the evening (`cloud` and `tall` in src/sim/day.js). Returns the size it has now. */
+    function placeCloud(c, x, z, sc) {
+      const { cloud, tall } = SW.day.now,
+        size = sc * cloud;
+      c.grp.position.set(x, base() + SW.CLOUD.up * cloud * tall, z);
+      c.grp.scale.set(size, size * tall, size);
+      return size;
+    }
+    // Shows cloud c over the column f, grown to k (0..1); size: m across when full. K: how strong the wind lets such columns be (0..1.2).
+    function showColumnCloud(c, f, k, Vm, climb, size, K) {
       c.grp.visible = k > 0.01;
       c.cs.op = 0;
       c.air.k = 0;
       if (!c.grp.visible) return;
-      const [x, z] = lean(f, CLOUD_Y, Vm, climb),
-        sc = 0.45 + 0.55 * k;
-      c.grp.position.set(x, CLOUD_Y, z);
-      c.grp.scale.setScalar(sc);
+      const [x, z] = lean(f, cloudY(), Vm, climb),
+        sc = placeCloud(c, x, z, 0.45 + 0.55 * k);
       c.mat.opacity = 0.95 * k;
-      const works = Math.abs(lean(f, CB - SW.cloudAir.REACH, Vm, climb)[0] - f.x) <= reach;
-      SW.cloudAir.set(c.air, x, z, sc, k, works ? f.S * f.life * K : 0, f.R, leanS(1, climb));
+      SW.cloudAir.set(c.air, x, z, sc, k, f.S * f.life * K, f.R * SW.day.now.width, leanS(1, climb), 0, SW.day.now.tall);
       castShadow(c.cs, x, z, size * sc * 0.5, k);
     }
     // How grown the cloud over a column is, 0..1: it shows from born and shrinks from full to gone (shares of the column's cycle).
-    const cloudK = (o, full = 0.57, gone = 0.65, born = 0.08) => (o.on ? smooth(born, born + 0.08, o.a) * smooth(gone, full, o.a) : 0);
+    // source: what has the column's turn in a Full day (o itself, or the slot it belongs to).
+    const cloudK = (o, full = 0.57, gone = 0.65, born = 0.08, source = o) =>
+      o.on ? smooth(born, born + 0.08, o.a) * smooth(gone, full, o.a) * SW.dayLift.cloud(source) : 0;
 
     /* ---------- Cloud thermals: the strongest lift, under cumulus ----------
        Each forms over a trigger point, grows, drifts with the wind and decays over 9-13 min; then a new one forms somewhere else. About a third
@@ -488,7 +526,9 @@
       c.ph = draw() * 780;
       return c;
     };
-    const clouds = Array.from({ length: cloudN }, (_, i) => cloudTimes({ i, st: {} }));
+    // Their turns in a Full day (src/sim/day-lift.js): they drift from the valley up to the mountain, so they come in the second half of the line.
+    const turn = (i, first, last) => lerp(first, last, i / (cloudN - 1)),
+      clouds = Array.from({ length: cloudN }, (_, i) => cloudTimes({ i, st: {}, starts: turn(i, 0.5, 0.9), stops: turn(i, 0.9, 0.2) }));
     // Where and how strong cloud c's cycle is. top, bot: the column forms from the ground up over the first 35% and dies from the ground up over
     // the last 35%; f: the cloud's own size, 0..1.
     function cloudState(c, t) {
@@ -518,7 +558,7 @@
     const cw = windBox();
     // The cloud thermals' lift at P, m/s. Call it from 15 m above the ground (agl).
     function cloudLift(P, t, agl) {
-      const top = smooth(CB + 80, CB - 60, P.y) * lerp(0.75, 1, smooth(cloudGrow[0], cloudGrow[1], P.y)); // (to base: the engine fades it out under the cloud)
+      const top = smooth(base() + 80, base() - 60, P.y) * lerp(0.75, 1, smooth(cloudGrow[0], cloudGrow[1], P.y)); // (to base: the engine fades it out under the cloud)
       if (top <= 0) return 0;
       const Vm = meanWind(P.y, cw),
         ground = P.y - agl;
@@ -529,32 +569,47 @@
         const [cx, cz] = drifted(o, Vm),
           dx = P.x - cx,
           dz = P.z - cz,
+          R = o.R * SW.day.now.width,
           d2 = dx * dx + dz * dz;
-        if (d2 > 2.56 * o.R * o.R) continue;
-        const u = Math.sqrt(d2) / o.R,
+        if (d2 > 2.56 * R * R) continue;
+        const u = Math.sqrt(d2) / R,
           core = u <= 1 ? smooth(1, 0.55, u) : -0.25 * Math.pow(Math.sin((Math.PI * (u - 1)) / 0.6), 2);
         const low = o.dis ? lerp(0.15 * (0.5 + 0.5 * Math.sin(t * 1.7 + c.i * 3)), 1, smooth(o.yU, o.yU + 100, agl)) : smooth(20, 90, agl);
-        live(o, ground, CB + 60, P.y);
-        L += o.S * o.S0 * core * low * top * col.lo * col.hi;
+        live(o, ground, base() + 60, P.y);
+        const works = SW.dayLift.works(c);
+        feelEdge(u, o.S * works, col.lo * col.hi);
+        SW.coring.note(o, cx, cz, R, o.S * o.S0 * low * top * col.lo * col.hi * works, u);
+        L += o.S * o.S0 * core * low * top * col.lo * col.hi * works;
       }
       return L;
     }
     // Moves and fades the cumulus (from cloudGroup, in the order of clouds) over the cloud thermals, the middle a little downwind of the core.
     const cw2 = windBox();
     function showCloudThermals(groups, t) {
-      const Vm = meanWind(CB, cw2);
+      const Vm = meanWind(base(), cw2);
       groups.forEach((c, i) => {
         const o = cloudState(clouds[i], t),
           [cx, cz] = drifted(o, Vm),
-          sc = 0.5 + 0.5 * o.f,
-          fwd = SW.cloudAir.ahead(Vm.speed, c.air.R * sc),
+          k = SW.dayLift.cloud(clouds[i]), // (how much of it there is at this hour of a Full day)
+          grown = 0.5 + 0.5 * o.f,
+          fwd = SW.cloudAir.ahead(Vm.speed, c.air.R * grown * SW.day.now.cloud),
           x = cx + (Vm.speed > 0 ? Vm.x / Vm.speed : 0) * fwd,
           z = cz + (Vm.speed > 0 ? Vm.z / Vm.speed : 0) * fwd;
-        SW.cloudAir.set(c.air, x, z, sc, o.f, o.S * o.S0 * o.f, o.R, 0, fwd);
-        c.grp.position.set(x, CLOUD_Y, z);
-        c.grp.scale.setScalar(sc);
-        c.mat.opacity = smooth(0, 0.25, o.f);
-        castShadow(c.cs, x, z, 620 * sc * 0.5, smooth(0, 0.35, o.f));
+        const sc = placeCloud(c, x, z, grown);
+        SW.cloudAir.set(
+          c.air,
+          x,
+          z,
+          sc,
+          o.f * k,
+          o.S * o.S0 * o.f * SW.dayLift.works(clouds[i]),
+          o.R * SW.day.now.width,
+          0,
+          fwd,
+          SW.day.now.tall
+        );
+        c.mat.opacity = smooth(0, 0.25, o.f) * k;
+        castShadow(c.cs, x, z, 620 * sc * 0.5, smooth(0, 0.35, o.f) * k);
       });
     }
 
@@ -567,11 +622,13 @@
       const ST = { day: 'none', list: [], dx: 0, dz: 1 }, // dx, dz: along the wind
         WIDE = 350,
         LEN = 9000,
+        PUFFS = 0.92, // how solid their puffs are
+        TURN = { starts: 0.7, stops: 0.5 }, // in a Full day they line up after 1 PM and break up after 4 (src/sim/day-lift.js)
         w = windBox(),
         groups = [];
       // Points ST along the wind; null (no streets) under 1.5 m/s.
       function wind() {
-        const V = meanWind(CB - 200, w);
+        const V = meanWind(base() - 200, w);
         if (V.speed < 1.5) return null;
         ST.dx = V.x / V.speed;
         ST.dz = V.z / V.speed;
@@ -607,7 +664,7 @@
         groups.length = 0;
         ST.list.forEach(st => {
           const grp = new THREE.Group(),
-            mat = puffMaterial(0.92, 1.25),
+            mat = puffMaterial(PUFFS, 1.25),
             g = { st, grp, mat, cs: [], air: [] };
           for (let a = -LEN; a <= LEN; a += 420) {
             const k = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin(a / 700 + st.ph));
@@ -636,10 +693,11 @@
       const streetLift = (st, a) => st.S * (0.55 + 0.45 * (0.5 + 0.5 * Math.sin((a - w.speed * 0.6 * now()) / 700 + st.ph)));
       // Lift (+) or sink (-) from the streets at P, m/s.
       function lift(P) {
-        const V = ST.list.length ? wind() : null;
-        if (!V) return 0;
+        const V = ST.list.length ? wind() : null,
+          works = SW.dayLift.works(TURN);
+        if (!V || !works) return 0;
         const agl = P.y - gridH(P.x, P.z);
-        if (agl < 60 || P.y > CB + 120) return 0;
+        if (agl < 60 || P.y > base() + 120) return 0;
         const c = P.x * -ST.dz + P.z * ST.dx,
           a = P.x * ST.dx + P.z * ST.dz;
         let best = null,
@@ -653,36 +711,40 @@
         }
         if (Math.abs(a) > LEN + 1500) return 0;
         const endK = smooth(LEN + 1500, LEN, Math.abs(a)),
-          top = smooth(CB + 120, CB - 100, P.y); // (at base the street's clouds take over)
+          top = smooth(base() + 120, base() - 100, P.y); // (at base the street's clouds take over)
         if (bd < WIDE) {
           // under the street: the puffs drift along it with the wind
           const puff = 0.55 + 0.45 * (0.5 + 0.5 * Math.sin((a - V.speed * 0.6 * now()) / 700 + best.ph));
-          return best.S * puff * (1 - (bd / WIDE) ** 2) * smooth(80, 450, agl) * top * endK;
+          return best.S * puff * (1 - (bd / WIDE) ** 2) * smooth(80, 450, agl) * top * endK * works;
         }
         const lone = ST.list.length === 1,
           half = lone ? 1300 : best.half; // (a lone street has sink only beside it)
         if (bd > half) return 0;
         const f = clamp((bd - WIDE) / (half - WIDE), 0, 1); // 0 at the street's edge .. 1 half way to the next (or 1.3 km out from a lone one)
-        return -best.sink * (lone ? Math.sin(Math.PI * f) : Math.sin((Math.PI / 2) * f)) * smooth(60, 250, agl) * top * endK;
+        return -best.sink * (lone ? Math.sin(Math.PI * f) : Math.sin((Math.PI / 2) * f)) * smooth(60, 250, agl) * top * endK * works;
       }
       // Every frame: the puffs sit at cloud base along each line, with their shadows on the ground.
       function show() {
         if (!groups.length) return;
-        const on = !!wind();
+        const k = wind() ? SW.dayLift.cloud(TURN) : 0,
+          on = k > 0.01,
+          works = SW.dayLift.works(TURN);
         for (const g of groups) {
           g.grp.visible = on;
           if (on) {
-            g.grp.position.set(-ST.dz * g.st.c, CLOUD_Y, ST.dx * g.st.c);
+            g.grp.position.set(-ST.dz * g.st.c, cloudY(), ST.dx * g.st.c);
             g.grp.rotation.set(0, Math.atan2(ST.dx, ST.dz) - Math.PI / 2, 0); // the sprites' local x runs along the wind
+            g.mat.opacity = PUFFS * k;
           }
           for (const { a, c } of g.air) {
             SW.cloudAir.turn(c, ST.dx, ST.dz);
-            SW.cloudAir.set(c, ST.dx * a - ST.dz * g.st.c, ST.dz * a + ST.dx * g.st.c, 1, on ? 1 : 0, streetLift(g.st, a), WIDE, 0);
+            SW.cloudAir.set(c, ST.dx * a - ST.dz * g.st.c, ST.dz * a + ST.dx * g.st.c, 1, on ? k : 0, streetLift(g.st, a) * works, WIDE, 0);
           }
-          for (const c of g.cs) castShadow(c, -ST.dz * g.st.c + ST.dx * c.a, ST.dx * g.st.c + ST.dz * c.a, 260 * c.k, on ? 0.55 * c.k : 0);
+          for (const c of g.cs)
+            castShadow(c, -ST.dz * g.st.c + ST.dx * c.a, ST.dx * g.st.c + ST.dz * c.a, 260 * c.k, on ? 0.55 * c.k * k : 0);
         }
       }
-      return { ST, WIDE, LEN, wind, roll, lift, show };
+      return { ST, WIDE, LEN, wind, roll, lift, show, works: () => SW.dayLift.works(TURN) };
     }
 
     /* ---------- Picking thermal sources ----------
@@ -741,12 +803,13 @@
     /* ---------- What the other pilots and the birds see (src/modes/rivals.js) ----------
        Each: x, z, r (m), w: climb (m/s), top (m); g0 and lk: how the column leans downwind (centre at height y = source + wind x lk x (y - g0)). */
     const seeColumn = (out, o, K, climb) => {
-      if (o.on && o.life > 0.3) out.push({ x: o.x, z: o.z, r: o.R, w: o.S * K * o.life, top: CB - 30, g0: o.g0, lk: 0.3 / climb });
+      if (o.on && o.life > 0.3)
+        out.push({ x: o.x, z: o.z, r: o.R * SW.day.now.width, w: o.S * K * o.life, top: base() - 30, g0: o.g0, lk: 0.3 / climb });
     };
     // The cloud thermals (cd: they move with the air at each height; ymin: only from their base up) and the big ones (dage: s of drift).
     const sw = windBox();
     function seeCloudsAndBig(out, t, bigTop) {
-      const Vm = meanWind(CB, sw);
+      const Vm = meanWind(base(), sw);
       for (const c of clouds) {
         const o = cloudState(c, t);
         if (o.top <= 0.5 || o.bot >= 0.3 || o.dis) continue;
@@ -755,17 +818,24 @@
         out.push({
           x,
           z,
-          r: o.R,
-          w: o.S * o.S0,
-          top: CB - 60,
-          ymin: g + (CB + 60 - g) * o.bot + 60,
+          r: o.R * SW.day.now.width,
+          w: o.S * o.S0 * SW.dayLift.works(c),
+          top: base() - 60,
+          ymin: g + (base() + 60 - g) * o.bot + 60,
           cd: { ox: o.x, oz: o.z, age: o.age, k: DRIFT, ana: upslope() }
         });
       }
       for (const th of big) {
         const k = life(th, t);
         if (k > 0.5 && !th.y0)
-          out.push({ x: th.x, z: th.z, r: th.R, w: 2.0 * th.S * k, top: bigTop, dage: ((t + th.ph) % th.T) - th.T / 2 });
+          out.push({
+            x: th.x,
+            z: th.z,
+            r: th.R * SW.day.now.width,
+            w: 2.0 * th.S * k * SW.dayLift.works(th),
+            top: bigTop,
+            dage: ((t + th.ph) % th.T) - th.T / 2
+          });
       }
     }
 
@@ -826,6 +896,7 @@
     faceWindAt,
     rollSun,
     liftCap,
+    aside,
     highLean,
     lzRotor,
     lzLift,

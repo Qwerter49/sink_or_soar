@@ -43,7 +43,8 @@
         tGround: { value: X.tex.ground },
         tGroundN: { value: X.tex.groundN },
         tCanopy: { value: X.tex.canopy },
-        uWoodsK: woodsK
+        uWoodsK: woodsK,
+        uReach: X.forest.reach
       });
       if (X.max) Object.assign(sh.uniforms, X.maxGround.uniforms());
       sh.vertexShader =
@@ -53,7 +54,7 @@
           '#include <project_vertex>\n  vGPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vGNor = mat3(modelMatrix) * objectNormal;'
         );
       sh.fragmentShader =
-        'varying vec3 vGPos; varying vec3 vGNor; uniform sampler2D tGround; uniform sampler2D tGroundN; uniform sampler2D tCanopy; uniform float uWoodsK;\n' +
+        'varying vec3 vGPos; varying vec3 vGNor; uniform sampler2D tGround; uniform sampler2D tGroundN; uniform sampler2D tCanopy; uniform float uWoodsK; uniform float uReach;\n' +
         X.NATURAL_GLSL +
         X.CANOPY_GLSL +
         (X.max ? X.maxGround.MEADOW_GLSL : '') +
@@ -97,7 +98,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     base = mix(base, r, steep); swTilt -= (a.yzw * 1.5 * n3 + b.yzw * n2) * stone;
   }
   if (woods > 0.01) { // far woods: treetops (Max: from the picture of the country, before nearK lets them in), and under them close by the shade of the forest floor
-    vec4 t = ${X.max ? 'vec4(0.0)' : 'swTops(vGPos.xz, swPx, swPy)'}; float l = dot(vColor, vec3(0.25, 0.65, 0.1)), nearK = 1.0 - smoothstep(450.0, 640.0, gd);
+    vec4 t = ${X.max ? 'vec4(0.0)' : 'swTops(vGPos.xz, swPx, swPy)'}; float l = dot(vColor, vec3(0.25, 0.65, 0.1)), nearK = 1.0 - smoothstep(uReach * 0.7, uReach, gd); // (uReach: how far single trees stand)
     base = mix(base, mix(swLeafy(vColor * min(uWoodsK, 0.13 / max(l, 0.001)) * (0.84 + 0.32 * swSoft(vGPos.xz / 88.0)), t, vGPos.xz), mix(base * 0.6, vec3(0.04, 0.036, 0.02), 0.45) * (0.5 + mid), nearK), woods);
     swTilt = mix(swTilt, vec3(-t.r * 0.6, 0.75, -t.g * 0.6) * (1.0 - nearK), woods);
   }
@@ -166,7 +167,7 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
     }
     if (!shapes) {
       shapes = [0, 1, 2, 3].map(c => [tuft(c)]);
-      look = { leaf: X.leafy.material(GRASS_REACH, 'tuft', 0), shadow: null };
+      look = { leaf: X.leafy.material({ value: GRASS_REACH }, 'tuft', 0), shadow: null };
     }
     if (group && group.parent) group.parent.remove(group);
     if (grass) grass.clear();
@@ -196,10 +197,12 @@ vec4 swRock(vec3 p, vec3 w, float k) { vec4 o = vec4(0.0); p *= k;
             if (!E.nearColor(x, z, c3)) continue;
             if (world.noGrass && world.noGrass(x, z)) continue; // paved, trodden or mown
             const wild = vnoise(x * 0.09, z * 0.09) * 0.5 + 0.5,
-              q = naturalJS(c3, Math.min(1, 0.25 + 0.4 * wild + 0.35 * r1));
-            if (q.green < 0.55 || r2 > q.green * 1.3) continue;
+              q = naturalJS(c3, Math.min(1, 0.25 + 0.4 * wild + 0.35 * r1)),
+              long = world.tallGrass ? world.tallGrass(x, z) : 0, // (the training hills: tall grass stands where it is dry too)
+              green = Math.max(q.green, 0.75 * long);
+            if (green < 0.55 || r2 > green * 1.3) continue;
             if (E.slopeAt(x, z) > 0.7) continue;
-            const tall = 0.16 + 0.42 * wild * wild + 0.14 * r2,
+            const tall = (0.16 + 0.42 * wild * wild + 0.14 * r2) * (1 + 0.6 * long) + 0.2 * long,
               s = 0.26 + 0.28 * r1,
               k = 0.8 + 0.35 * r1;
             out.push({

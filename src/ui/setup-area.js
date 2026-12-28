@@ -1,0 +1,540 @@
+/* The set-up area: where you stand between the flights of a Full day (src/modes/full-day.js), beside your own glider, looking out over the
+   cliff. The day goes by while you wait, faster while SPEED UP THE DAY is held; TO THE RAMP takes you to launch, SET-UP on the ramp back here,
+   and END THE DAY closes the day and shows it.
+
+   state 'setup' is this place. atSetup (src/app/run-state.js) stays true while the pause menu or the day's results lie over it, and becomes
+   false when resetPilot() puts the pilot on the ramp. S.pos and S.q are the parked glider's meanwhile, so its shadow lies under it; the pilot
+   is not drawn, because you look out of their eyes.
+
+   How it hangs together:
+     enter()       from beginCountdown (ui/scoreboard-ui.js) when a Full day is picked
+     step()        once a frame from the frame loop: moves the day's clock, notes a launch, ends the day at dusk, draws the texts
+     look()        the camera here (called by updateCamera, render/camera.js)
+     flightDone()  from the results screen (showResult, ui/menus.js): writes the flight down and shows the day so far
+     again()       the results screen's first button: after the flight that ended a day it leads to the day's results (showDay)
+     tap(), pad()  the keys and the controller (input/devices.js)
+   To change it: the place is `setup` in the world's file (world/worlds/lookout.js), how fast the day goes PACE in sim/day.js, the looks
+   "The set-up area" in styles.css, the buttons in index.html (#setup).
+   Classic script: all game files share ONE global scope and must load in the order listed in index.html.
+   Uses: sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
+     render/glider-model.js, ui/menus.js, ui/hud.js, THREE (three.js r128, loaded from index.html).
+   Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js. */
+'use strict';
+const setupArea = (() => {
+  const box = $('setup'),
+    cover = $('dayFade'),
+    endBtn = $('btnDayEnd'),
+    rushBtn = $('btnDayRush'),
+    rampBtn = $('btnToRamp'),
+    backBtn = $('btnSetup');
+  const EYE = 1.7, // m: your eyes over the ground
+    DOWN = 4 * DEG, // how far down you look out over the valley
+    LOOKS = { yaw: 140 * DEG, up: 45 * DEG, down: 50 * DEG }, // how far you can turn your head (and yourself) each way
+    TURN = 0.7, // with the keys: of that range a second
+    FADE_MS = 260, // must match #dayFade in styles.css
+    KEEP_S = 5; // how often the clock is saved while you wait
+
+  /* ---------- The place ---------- */
+  const spot = new V3(),
+    gaze = new V3();
+  // The glider rests on its base tube and the end of its keel, as gliders stand when nobody holds them.
+  function parkGlider() {
+    const at = E.world.setup.glider,
+      k = rig.scale,
+      base = { y: FRAME.BL.y * k.y, z: FRAME.BL.z * k.z }, // in the glider's own frame: the base tube
+      keel = { y: 0.1 * k.y, z: 0.95 * k.z }, // and the end of the keel
+      sin = Math.sin(at.yaw),
+      cos = Math.cos(at.yaw),
+      ground = z => E.gridH(at.x + sin * z, at.z + cos * z); // z m behind the hang point
+    const long = Math.hypot(keel.y - base.y, keel.z - base.z),
+      slope = Math.atan2(ground(keel.z) - ground(keel.z - long), long),
+      noseUp = Math.atan2(keel.y - base.y, keel.z - base.z) - slope;
+    const baseZ = base.y * Math.sin(noseUp) + base.z * Math.cos(noseUp),
+      baseY = base.y * Math.cos(noseUp) - base.z * Math.sin(noseUp);
+    S.pos.set(at.x, ground(baseZ) + 0.04 - baseY, at.z);
+    S.q.setFromEuler(new THREE.Euler(noseUp, at.yaw, 0, 'YXZ'));
+  }
+  function stand() {
+    camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
+    parkGlider();
+    atSetup = true;
+    state = 'setup';
+  }
+  // The camera: your eyes. Drag, the arrow keys or the right stick look around, and the view stays where you leave it.
+  function look(dt) {
+    setPilotSelfVisible(true);
+    body.visible = strap.visible = false; // (you are not on the glider)
+    showArms(false);
+    const right = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0),
+      up = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
+    if (state === 'setup') {
+      camLook.yaw = clamp(camLook.yaw + right * TURN * dt, -1.2, 1.2);
+      camLook.pit = clamp(camLook.pit + up * TURN * dt, -1.2, 1.2);
+    }
+    updateLook(dt, LOOKS, 0);
+    const at = E.world.setup.you,
+      yaw = at.look + camLook.yawS, // clockwise from straight out
+      pitch = camLook.pitS - DOWN;
+    spot.set(at.x, E.groundAt(at.x, at.z) + EYE, at.z);
+    gaze.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+    camera.up.copy(AY);
+    camera.position.copy(spot);
+    camera.lookAt(gaze.add(spot));
+    easeFov(widened(62), dt, true);
+  }
+
+  /* ---------- Between here and the ramp ---------- */
+  let fading = false;
+  // A short fade to black; `there` runs in the dark. Nothing happens when something else (the pause menu) came in between.
+  function fadeTo(there) {
+    if (fading) return;
+    const from = state;
+    fading = true;
+    cover.classList.add('on');
+    setTimeout(() => {
+      fading = false;
+      cover.classList.remove('on');
+      if (state === from) there();
+    }, FADE_MS);
+  }
+  const toRamp = () => {
+    if (SW.careerUi.open() || SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
+    fadeTo(() => {
+      SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
+      resetPilot();
+      state = 'ready';
+    });
+  };
+  const toSetup = () => fadeTo(stand);
+  // Start the day or go on with it. `flying`: a DEV start puts the glider in the air itself (dev/dev-tools.js), so only the clock starts.
+  function enter(flying) {
+    dayToSee = false;
+    SW.fullDay.begin();
+    SW.careerUi.entered();
+    if (!flying) stand();
+  }
+
+  /* ---------- The clock ---------- */
+  const held = new Set(); // what holds SPEED UP THE DAY: 'finger', 'key', 'pad'
+  const hold = (by, on) => (on ? held.add(by) : held.delete(by));
+  let aloft = false, // in the air a frame ago
+    sinceKept = 0;
+  function step(dt, reps) {
+    if (SW.day.on && state !== 'paused' && !SW.careerUi.open()) {
+      const waiting = state === 'setup' || state === 'ready',
+        up = ['launch', 'flying', 'finished'].includes(state);
+      if (up && !aloft) SW.fullDay.launch();
+      aloft = up;
+      if (up) SW.day.tick(dt * reps, SW.day.PACE.air);
+      if (waiting) {
+        SW.day.tick(dt, state === 'setup' && held.size ? SW.day.PACE.rush : SW.day.PACE.wait);
+        sinceKept += dt;
+        if (sinceKept > KEEP_S) {
+          sinceKept = 0;
+          SW.fullDay.keepHour();
+        }
+        if (SW.day.hour >= SW.fullDay.lastLaunch()) endDay(); // (dusk, or 10 o'clock on a school day that is done)
+      }
+    }
+    draw();
+  }
+
+  /* ---------- The day's results ---------- */
+  const { inAir } = SW.fullDay,
+    flightsWord = n => `${n} flight${n === 1 ? '' : 's'}`,
+    high = top => (top ? fAlt(top) : '-'); // (as the HUD and the analysis give heights: above sea level)
+  const FLIGHT_COL = ['#ff4fd8', '#ffd400', '#33ccff', '#7dff3a', '#ff9e3d', '#b48bff', '#ff6f6f', '#22e0c8', '#d4ff5c', '#5fa8ff', '#e0c090', '#f2f2f2', '#c06bff']; // prettier-ignore
+  const colour = i => FLIGHT_COL[i % FLIGHT_COL.length]; // a flight's color, in the day's table and in its analysis
+  const rowHtml = (cells, cls = '') => `<tr class="${cls}">${cells.map(c => `<td>${c}</td>`).join('')}</tr>`;
+  const layBtn = i =>
+    SW.fullDay.track(i) ? `<button class="lay" data-flight="${i}" aria-label="Analysis of flight ${i + 1}">ANALYSIS</button>` : '';
+  // Your flights of the day, each with a button for its analysis (where its track was kept), and what they add up to.
+  function flightsHtml(title, d) {
+    if (!d.flights.length) return '';
+    if (SW.fullDay.weekend()) return weekendFlights(title, d);
+    const comp = SW.fullDay.comp(), // (its days are not about a flight's points)
+      cells = (air, top, how, pts) => [air, top, escHtml(how), ...(comp ? [] : [fmtN(pts)])];
+    return (
+      `<h3>${escHtml(title)}</h3><table class="dayFlights"><tbody>` +
+      d.flights
+        .map((f, i) =>
+          rowHtml([
+            `<i style="background:${colour(i)}"></i>${i + 1}`,
+            SW.day.text(f.at),
+            ...cells(inAir(f.air), high(f.top), f.how, f.pts),
+            layBtn(i)
+          ])
+        )
+        .join('') +
+      rowHtml(['', 'All', ...cells(inAir(d.air), high(d.top), '', d.pts), ''], 'you') +
+      '</tbody></table>'
+    );
+  }
+  /* The same on a Wingman Weekend: what each flight scored for the flying and for the landing. The one that counts is marked. */
+  function weekendFlights(title, d) {
+    const best = d.flights.indexOf(d.bestFlight);
+    return (
+      `<h3>${escHtml(title)} \u00b7 THE BEST ONE COUNTS</h3><table class="dayFlights"><tbody>` +
+      d.flights
+        .map((f, i) =>
+          rowHtml(
+            [
+              `<i style="background:${colour(i)}"></i>${i + 1}`,
+              SW.day.text(f.at),
+              wonWords(f),
+              escHtml(f.how),
+              `<b>${f.pts}</b>`,
+              layBtn(i)
+            ],
+            i === best ? 'you' : ''
+          )
+        )
+        .join('') +
+      '</tbody></table>'
+    );
+  }
+  const wonWords = f => `${escHtml(f.what)}: ${f.fly}, ${escHtml(f.where.toLowerCase())}: ${f.land}`; // "42 min: 42, 2nd ring: 30"
+  // The weekend's pilots on one day: rows of SW.fullDay.rows(), best first.
+  const dayHtml = (title, rows) =>
+    `<h3>${escHtml(title)}</h3><table><tbody>` +
+    rows
+      .map((r, i) =>
+        rowHtml(
+          [i + 1, r.name + (r.up ? ' (flying)' : ''), r.what ? wonWords(r) : r.up ? '' : 'no flight', `<b>${r.pts}</b>`],
+          r.you ? 'you' : ''
+        )
+      )
+      .join('') +
+    '</tbody></table>';
+  // ...and over the days so far: the points of each day, and their sum.
+  const totalsHtml = (title, all) =>
+    `<h3>${escHtml(title)}</h3><table><tbody>` +
+    all.map((r, i) => rowHtml([i + 1, r.name, r.days.join(' + '), `<b>${r.pts}</b>`], r.you ? 'you' : '')).join('') +
+    '</tbody></table>';
+  // The comp's pilots: rows of { name, you, air, top, pts }, best first. up: still in the air.
+  const pilotsHtml = (title, rows) =>
+    `<h3>${escHtml(title)}</h3><table><tbody>` +
+    rows
+      .map((r, i) => rowHtml([i + 1, r.name + (r.up ? ' (flying)' : ''), inAir(r.air), high(r.top), `${fmtN(r.pts)}`], r.you ? 'you' : ''))
+      .join('') +
+    '</tbody></table>';
+  function fillTable(html) {
+    const el = $('resTable');
+    el.innerHTML = html;
+    el.hidden = !html;
+    el.querySelectorAll('[data-flight]').forEach(b =>
+      b.addEventListener('click', () => {
+        const track = SW.fullDay.track(+b.dataset.flight);
+        SW.analysis.openSaved(track, 'result', `FLIGHT ${+b.dataset.flight + 1}`);
+      })
+    );
+  }
+  // All the day's flights in one analysis.
+  $('btnDayAnalysis').addEventListener('click', () =>
+    SW.analysis.openDay(
+      SW.fullDay
+        .info()
+        .flights.map((f, i) => ({ ...f, name: `${i + 1} \u00b7 ${SW.day.text(f.at)}`, col: colour(i), track: SW.fullDay.track(i) }))
+        .filter(f => f.track),
+      'result'
+    )
+  );
+  const WHY = {
+    frame: 'The control frame is broken, and that ends the day.',
+    totaled: 'The glider is destroyed, and that ends the day.',
+    out: 'The glider is destroyed, and that ends your weekend.',
+    tree: 'You hit a tree, and that ends the day.',
+    hurt: 'You are hurt, and that ends the day.',
+    repair: `The broken tube takes ${SW.fullDay.REPAIR_H} hours to mend, and it is dark before that.`,
+    school: 'You did what this school day was for.',
+    bullseye: 'A bullseye on your feet: this morning is done, and you move on.'
+  };
+  const why = d => WHY[d.out ? 'out' : d.why] || '';
+  const HOW = ['', 'BROKE A TUBE', 'BROKE THE FRAME', 'GLIDER DESTROYED']; // by crash tier
+  const DAY_OF = d => `DAY ${d.no} OF ${SW.fullDay.days()}`;
+  let dayToSee = false; // the flight on the results screen ended the day: its first button leads to the day's results
+  /* A flight is over (the results screen is being filled): write it down and show the day so far. how: LANDED, CRASHED... Returns { tag, note }, the line
+     on top of the results and a sentence on what comes next, or null when this is no Full day. */
+  function flightDone(pts, how) {
+    dayToSee = false;
+    if (!SW.day.on) return null;
+    aloft = false;
+    const crashed = state === 'crashed',
+      tier = crashed ? S.crashTier || 0 : 0,
+      tree = crashed && !!S.hitTree,
+      comp = SW.fullDay.comp(),
+      won = SW.wingman.on() ? SW.wingman.yours() : null,
+      track = S.airT > 0 ? SW.analysis.pack() : null;
+    SW.fullDay.recordFlight({
+      pts,
+      air: S.airT > 0 ? FF.air : 0,
+      how:
+        (won && state === 'ended' && 'NOT LANDED') ||
+        (tree && 'HIT A TREE') ||
+        HOW[tier] ||
+        (S.injured ? 'INJURED' : /^launch/.test(crashCause) ? 'BLOWN LAUNCH' : how),
+      safe: state === 'landed' && !S.injured,
+      tricks: SW.careerTasks.sum(state, null).tricks,
+      top: track ? FLOG.pts.reduce((top, p) => Math.max(top, p.y), 0) : 0,
+      tier,
+      hurt: S.injured,
+      tree,
+      track,
+      won
+    });
+    const d = SW.fullDay.info();
+    const everyone = at =>
+      !comp || d.over
+        ? ''
+        : won
+          ? dayHtml(`${DAY_OF(d)} \u00b7 BEST FLIGHTS SO FAR`, SW.fullDay.rows())
+          : pilotsHtml(`${DAY_OF(d)} \u00b7 EVERYONE AT ${SW.day.text(at)}`, SW.fullDay.rows());
+    const show = () => fillTable(flightsHtml(d.over ? 'YOUR DAY' : 'YOUR DAY SO FAR', d) + everyone(SW.day.hour));
+    show();
+    if (won) $('resTitle').dataset.day = `${won.pts} of 100 points`;
+    else if (comp) {
+      const f = d.flights[d.flights.length - 1];
+      $('resTitle').dataset.day = `${inAir(f.air)} in the air`;
+    }
+    dayToSee = d.over;
+    if (comp)
+      SW.fullDay.flyOthers(() => won && !d.over && show()); // (the weekend: those who went after you are down now)
+    else if (SW.fullDay.crew()) SW.fullDay.flyOthers(SW.careerUi.beaten); // (career mode: those still up when you landed come down)
+    $('btnAgain').textContent = d.over ? 'SEE YOUR DAY' : 'BACK ON TOP';
+    return d.over
+      ? {
+          tag: won
+            ? `${DAY_OF(d)} OVER \u00b7 BEST FLIGHT ${d.bestFlight.pts}`
+            : `DAY OVER \u00b7 ${inAir(d.air).toUpperCase()} IN THE AIR`,
+          note: why(d)
+        }
+      : {
+          tag: `FLIGHT ${d.flights.length} \u00b7 BACK ON TOP AT ${SW.day.text(d.hour)}`,
+          note:
+            (tier === 1 ? `Mending the tube takes ${SW.fullDay.REPAIR_H} hours. ` : '') +
+            (won && d.bestFlight.pts > won.pts ? `Your best today is still ${d.bestFlight.pts}.` : '')
+        };
+  }
+  // The results screen's first button. True: it led to the day's results.
+  function again() {
+    if (!dayToSee) return false;
+    dayToSee = false;
+    showDay();
+    waitForOthers();
+    return true;
+  }
+  // The comp: the others fly the rest of a day that is over for you, with their clock on the button, and then its results show.
+  function waitForOthers() {
+    if (!SW.fullDay.waiting()) return;
+    if (SW.fullDay.toBegin()) return void backToResults(); // (the next of the days they fly without you)
+    SW.fullDay.flyOthers(othersDown, hour => ($('btnAgain').textContent = `THEIR DAY: ${SW.day.text(Math.min(hour, SW.day.DUSK))}`));
+  }
+  function othersDown() {
+    showDay();
+    waitForOthers();
+  }
+  /* From the menu, to a day of the comp that was left while the others were still flying it (beginCountdown, ui/scoreboard-ui.js). True when there is one. */
+  function backToResults() {
+    if (!SW.fullDay.waiting()) return false;
+    dayToSee = false; // (this is that day)
+    resetRun();
+    SW.fullDay.resumeOthers();
+    menu.hidden = true;
+    state = 'ended';
+    stillMenu.wake();
+    showDay();
+    waitForOthers();
+    return true;
+  }
+  // The day is over while you stand on top: at dusk, or by END THE DAY.
+  function endDay() {
+    SW.fullDay.end();
+    state = 'ended';
+    held.clear();
+    showDay();
+    waitForOthers();
+    draw();
+  }
+  // The results screen with a whole day on it instead of one flight: the time in the air, every flight, and the analysis of them all.
+  function showDay() {
+    const d = SW.fullDay.info(),
+      comp = SW.fullDay.comp(),
+      week = SW.fullDay.weekend(),
+      n = d.flights.length,
+      wind = d.mph ? `${spdF(d.mph * MPH)} ${spdU()} of wind in the afternoon` : 'a calm day';
+    hud.hidden = true;
+    result.hidden = false;
+    flightParts(false);
+    $('btnDayAnalysis').hidden = !d.flights.some((f, i) => SW.fullDay.track(i));
+    $('resTitle').textContent = !n ? 'No flights today' : week ? `${d.bestFlight.pts} of 100 points` : `${inAir(d.air)} in the air`;
+    let sub = n
+      ? `${flightsWord(n)}${week ? '' : `, highest ${high(d.top)}`}${comp ? '' : `, ${fmtN(d.pts)} points`}, ${wind}.`
+      : `It was ${d.mph ? 'a day with ' : ''}${wind}.`;
+    if (why(d)) sub += ` ${why(d)}`;
+    $('btnAgain').disabled = SW.fullDay.waiting();
+    if (SW.fullDay.waiting()) {
+      $('resTag').textContent = d.out
+        ? `YOUR WEEKEND IS OVER \u00b7 THE OTHERS FLY ${DAY_OF(d)}`
+        : `${DAY_OF(d)} OVER \u00b7 THE OTHERS ARE STILL FLYING`;
+      fillTable(flightsHtml('YOUR DAY', d));
+      $('btnAgain').textContent = 'ONE MOMENT';
+    } else if (week) sub += showWeekend(d);
+    else if (comp) {
+      const all = SW.fullDay.standings(),
+        place = ordinal(all.findIndex(r => r.you) + 1),
+        most = what => all.reduce((a, b) => (b[what] > a[what] ? b : a)),
+        who = r => (r.you ? 'you' : r.name);
+      $('resTag').textContent = d.compOver
+        ? place === '1st'
+          ? 'COMPETITION WINNER'
+          : `COMPETITION OVER \u00b7 ${place}`
+        : `${DAY_OF(d)} OVER \u00b7 ${place} OVERALL`;
+      if (d.compOver)
+        sub += ` Most time in the air in five days: ${who(most('air'))}, ${inAir(most('air').air)}. Highest: ${who(most('top'))}, ${high(most('top').top)}.`;
+      fillTable(
+        pilotsHtml(`${DAY_OF(d)} \u00b7 TIME IN THE AIR, HIGHEST, POINTS`, SW.fullDay.dayRows()) +
+          (d.done > 1 ? pilotsHtml(d.compOver ? 'FINAL STANDINGS' : `TOTAL AFTER ${DAY_OF(d)}`, all) : '') +
+          flightsHtml('YOUR DAY', d)
+      );
+      $('btnAgain').textContent = d.compOver ? 'NEW COMP' : `FLY DAY ${d.done + 1}`;
+    } else {
+      $('resTag').textContent = `DAY OVER${d.bestAir ? ' \u00b7 MOST TIME IN THE AIR' : ''}${d.best ? ' \u00b7 BEST DAY' : ''}`;
+      if (n && d.mostAir > d.air) sub += ` Your longest day: ${inAir(d.mostAir)}.`;
+      if (n && d.bestPts > d.pts) sub += ` Your best: ${fmtN(d.bestPts)} points.`;
+      fillTable(flightsHtml('YOUR DAY', d));
+      $('btnAgain').textContent = 'NEW DAY';
+    }
+    $('resSub').textContent = sub;
+    refreshMenu();
+    SW.careerUi.dayShown();
+    $('btnAgain').focus();
+  }
+
+  /* The end of a day of the Wingman Weekend: everyone's best flight, the points so far, and after the last day the trophies. Returns more words for
+     the sentence under the title. */
+  function showWeekend(d) {
+    const all = SW.fullDay.standings(),
+      at = all.findIndex(r => r.you),
+      place = ordinal(at + 1),
+      course = SW.fullDay.dayTask(),
+      won = d.compOver && at < 3 && all[at].pts > 0;
+    $('resTag').textContent = !d.compOver
+      ? `${DAY_OF(d)} OVER \u00b7 ${place} OVERALL`
+      : at === 0
+        ? 'WINGMAN WEEKEND WINNER'
+        : `WINGMAN WEEKEND OVER \u00b7 ${place}`;
+    fillTable(
+      (d.done > 1 ? totalsHtml(d.compOver ? 'FINAL STANDINGS, OF 300' : `TOTAL AFTER ${DAY_OF(d)}`, all) : '') +
+        dayHtml(`${DAY_OF(d)} \u00b7 EVERYONE'S BEST FLIGHT${course ? ` \u00b7 ${course.name.toUpperCase()}` : ''}`, SW.fullDay.dayRows()) +
+        flightsHtml(d.out ? 'YOUR LAST DAY' : 'YOUR DAY', d)
+    );
+    $('btnAgain').textContent = d.compOver ? 'NEW WEEKEND' : `FLY DAY ${d.done + 1}`;
+    if (!d.compOver) return '';
+    $('resTitle').textContent = `${all[at].pts} of 300 points`;
+    $('resTrophies').innerHTML = SW.trophies.podium(all.slice(0, 3));
+    $('resTrophies').hidden = false;
+    return (won ? ` You take home the ${SW.trophies.NAMES[at]}.` : '') + (d.bestWeekend ? ' Your best weekend so far.' : '');
+  }
+
+  /* ---------- Texts and buttons ---------- */
+  const partOfDay = h => (h < 9 ? 'Early morning' : h < 12 ? 'Morning' : h < 14 ? 'Midday' : h < 17 ? 'Afternoon' : 'Evening');
+  // The steady wind at launch in a few words: "3 mph from behind, risky", "8 mph up the hill, gusty".
+  const RISK = { fine: '', risky: ', risky', no: ", don't launch" }; // (src/sim/tail-launch.js: for the glider you fly)
+  const air = {};
+  function airWords() {
+    const { speed, from } = SW.dayWind.atLaunch(air),
+      off = Math.abs(from);
+    if (speed < 0.4) return 'calm';
+    const way =
+      off > 90 ? 'from behind' + RISK[SW.tailLaunch.grade(speed)] : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
+    return `${spdF(speed)} ${spdU()} ${way}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
+  }
+  // ...the fog in the valley (src/render/valley-fog.js: at its thickest it hides the landing field until FOG_LIFTS by wind pick, None .. Very strong)...
+  const FOG_LIFTS = [9.6, 9.4, 9.2, 8.7, 8.2];
+  function fogWords() {
+    const h = SW.day.hour,
+      { foggy } = SW.day,
+      lifts = FOG_LIFTS[SW.wind.level] - (1 - foggy);
+    if (!foggy || h > Math.min(lifts + 1, 10.25)) return '';
+    return h > lifts
+      ? ', fog lifting'
+      : foggy > 0.75
+        ? ', the valley full of fog'
+        : foggy > 0.45
+          ? ', fog in the valley'
+          : ', a little fog in the valley';
+  }
+  // ...and what lifts: the thermals of the hour or the glass-off (src/sim/day-lift.js), or nothing to say.
+  function liftWords() {
+    const h = SW.day.hour,
+      { strength, glass } = SW.day.now;
+    if (glass > 0.3) return ', smooth lift along the ridge';
+    if (strength < 0.1) return '';
+    return h < 12.5 ? ', first thermals' : h < 13.5 ? ', thermals building' : strength > 0.8 ? ', strong thermals' : ', thermals fading';
+  }
+  // ...and in the morning, what the day's wind will come to.
+  const forecast = mph => (SW.day.hour < 12 ? (mph ? ` \u00b7 ${spdF(mph * MPH)} ${spdU()} by 2 PM` : ' \u00b7 calm all day') : '');
+  // ...and what you have flown so far. On the weekend also your best flight, and the course of the day on the Sport 3.
+  const todayWords = (d, n) =>
+    !SW.wingman.on()
+      ? n
+        ? ` \u00b7 ${flightsWord(n)}, ${inAir(d.air)}`
+        : ''
+      : `${SW.wingman.task() ? ` \u00b7 task: ${SW.fullDay.course().sub}` : ''}${n ? ` \u00b7 ${flightsWord(n)}, best ${d.bestFlight.pts}` : ''}`;
+  // What to press, for the way you play: [SPEED UP, TO THE RAMP, END THE DAY]
+  const hints = () => (pad.on ? ['HOLD X', 'A', 'B'] : coarseUI() ? ['HOLD', '', ''] : ['HOLD F', 'SPACE', 'E']);
+  const write = (el, text) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
+  const endArm = twoTaps(draw, () => state === 'setup');
+  function draw() {
+    const here = state === 'setup';
+    box.hidden = !here;
+    backBtn.hidden = !(SW.day.on && state === 'ready');
+    document.body.classList.toggle('atSetup', atSetup);
+    if (!here) return;
+    const h = SW.day.hour,
+      d = SW.fullDay.info(),
+      n = d.flights.length,
+      [rush, ramp, end] = hints();
+    write($('setupTime'), `${SW.day.text(h)}${SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : ''}`);
+    write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${fogWords()}${liftWords()}${forecast(d.mph)}${todayWords(d, n)}`);
+    $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
+    write(rushBtn.lastElementChild, rush);
+    write(rampBtn.lastElementChild, ramp);
+    rampBtn.disabled = !!SW.careerUi.setupLine(); // (career mode: its own line and buttons)
+    write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
+    write(endBtn.lastElementChild, end);
+    rushBtn.classList.toggle('on', held.size > 0);
+  }
+  const askEnd = () => !SW.careerUi.open() && endArm.tap(endDay);
+  rampBtn.addEventListener('click', toRamp);
+  backBtn.addEventListener('click', toSetup);
+  endBtn.addEventListener('click', askEnd);
+  // Held with a finger or the mouse, also when it slides off the button. A long press must not open the browser's own menu.
+  rushBtn.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    hold('finger', true);
+  });
+  for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => hold('finger', false));
+  rushBtn.addEventListener('contextmenu', e => e.preventDefault());
+  // Keys: hold F, Space to the ramp, E (twice) ends the day; B on the ramp goes back.
+  window.addEventListener('keydown', e => {
+    if (e.repeat || typing(e)) return;
+    if (state === 'setup' && e.code === 'KeyF') hold('key', true);
+    else if (state === 'setup' && e.code === 'KeyE') askEnd();
+    else if (state === 'ready' && SW.day.on && e.code === 'KeyB') toSetup();
+  });
+  window.addEventListener('keyup', e => {
+    if (e.code === 'KeyF') hold('key', false);
+  });
+  for (const t of ['blur', 'pagehide']) window.addEventListener(t, () => held.clear());
+  document.addEventListener('visibilitychange', () => held.clear());
+  // The controller here: A to the ramp, hold X, B (twice) ends the day. pressed: the buttons pressed this frame, down(i): is button i down?
+  function padHere(pressed, down) {
+    hold('pad', down(2));
+    if (pressed[0]) toRamp();
+    if (pressed[1]) askEnd();
+  }
+  return { enter, stand, step, look, flightDone, again, backToResults, toRamp, toSetup, pad: padHere };
+})();

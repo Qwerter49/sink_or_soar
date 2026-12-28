@@ -5,9 +5,9 @@
    A tile is one shape drawn many times: the shader puts it on the slope of the ground there, and works out for each blade how tall it is
    (meadows are uneven), its colour (the same sum as the ground's, so both match), how it bends in the wind, and how the light falls through it.
    Among the blades stand stalks with seed heads, dead stalks, clover, and a few flowers. Where the world says no tall grass grows (mown fields,
-   the launch: world.noGrass) it is a lawn, a few cm high.
+   the launch: world.noGrass) it is a lawn, a few cm high; world.tallGrass (0..1) makes it taller, up to nearly twice.
    To change: RINGS, TALL (m), LAWN (m), MIX (what grows, in shares).
-   Uses: render/ultra/core.js, max-ground.js (NOISE_GLSL), surface.js (NATURAL_GLSL), util/util.js, world/engine-world.js, render/cloud-shade.js, THREE.
+   Uses: render/ultra/core.js, tree-air.js (the wind), max-ground.js (NOISE_GLSL), surface.js (NATURAL_GLSL), util/util.js, world/engine-world.js, render/cloud-shade.js, THREE.
    Used by: render/ultra/ground.js.
 */
 (function () {
@@ -127,8 +127,8 @@
   const VERT =
     R => `attribute vec4 root; attribute vec4 part; attribute vec2 lean; attribute vec4 place; attribute vec4 slope; attribute vec3 tint;
 uniform float uTime; uniform vec3 uCamP; uniform vec4 uRing; varying vec3 vTone; varying float vUp; varying vec3 vThin;
-${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
-  // place: x, y, z of the tile's middle, a quarter turn 0..3; slope: how the ground falls (dy/dx, dy/dz), 1 lawn .. 0 wild, how green
+${X.TREE_AIR_GLSL}${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
+  // place: x, y, z of the tile's middle, a quarter turn 0..3; slope: how the ground falls (dy/dx, dy/dz), 1 lawn .. 0 wild .. -1 tall grass, how green
   const MOVE = () => `
   float turn = place.w, tile = uRing.x;
   vec2 at = turn < 0.5 ? root.xy : turn < 1.5 ? vec2(root.y, -root.x) : turn < 2.5 ? -root.xy : vec2(-root.y, root.x), ln = turn < 0.5 ? lean : turn < 1.5 ? vec2(lean.y, -lean.x) : turn < 2.5 ? -lean : vec2(-lean.y, lean.x);
@@ -138,14 +138,16 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   float here = clamp((min(in_, out_) * 1.25 - r) * 5.0, 0.0, 1.0); // blades come and go one by one
   float tuft = swVn(foot.xz * 3.1), wide_ = swVn(foot.xz * 0.23), patch_ = swVn(foot.xz * 0.61 + 9.0);
   float wild = mix(${TALL[0].toFixed(2)}, ${TALL[1].toFixed(2)}, smoothstep(0.1, 0.95, wide_ * 0.62 + patch_ * 0.4)) * (0.6 + 0.65 * tuft);
-  float tall = mix(wild, ${LAWN.toFixed(3)} * (0.7 + 0.6 * tuft), slope.z), lawn = slope.z;
+  float lawn = max(slope.z, 0.0), tall = mix(wild * (1.0 - 0.8 * min(slope.z, 0.0)), ${LAWN.toFixed(3)} * (0.7 + 0.6 * tuft), lawn);
   if (lawn > 0.5 && (kind == 1.0 || kind == 5.0)) here = 0.0;
   if (lawn > 0.5 && kind == 2.0) here *= step(0.62, fract(r * 91.0));
   if (kind > 2.5 && patch_ + 0.25 * r < (kind < 3.5 ? 0.62 : 0.5)) here = 0.0; // clover and weeds keep together
   here *= step(0.35 + 0.3 * swVn(foot.xz * 1.7), slope.w);
   tall *= part.z * here;
-  float gust = sin(uTime * 1.1 + dot(foot.xz, vec2(0.31, 0.23))) * 0.5 + 0.5, bend = (0.1 + 0.16 * gust) * (1.0 - 0.6 * lawn);
-  vec2 wind = vec2(0.75, 0.55) * bend + 0.05 * vec2(sin(uTime * 4.1 + r * 40.0), cos(uTime * 3.6 + r * 60.0)) * (1.0 - lawn);
+  // the wind bends it and runs over it in ripples; a thermal ruffles it (tree-air.js)
+  vec2 pull, push = swPush(foot.xz) * uWind, up_ = swLift(foot.xz, pull);
+  float ripple = sin(uTime * 2.6 + swUpwind(foot.xz) * 0.9 + 3.0 * tuft) * 0.5 + 0.5, ruffle = 0.006 + 0.07 * length(push) + 0.1 * up_.y;
+  vec2 wind = push * (0.24 + 0.2 * ripple) * (1.0 - 0.6 * lawn) + ruffle * vec2(sin(uTime * 4.1 + r * 40.0), cos(uTime * 3.6 + r * 60.0)) * (1.0 - lawn);
   vec3 transformed = foot, across = dot(ln, ln) < 1e-8 ? vec3(1.0, 0.0, 0.0) : vec3(-ln.y, 0.0, ln.x) / length(ln), thin = across;
   float px = d * 0.00115; // m: about one pixel there
   if (t < 1.5) { // a blade arches over
@@ -170,6 +172,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
   function material(R) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, X.treeAir.uniforms);
       sh.uniforms.uTime = X.SHARED.uTime;
       sh.uniforms.uCamP = cam;
       sh.uniforms.uRing = { value: new THREE.Vector4(R.tile, R.from, R.to, BLADE * R.wide * 0.5) }; // its tile (m), from, to (m), half a blade (m)
@@ -310,7 +313,7 @@ ${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
       z,
       sx,
       sz,
-      lawn: W.noGrass && W.noGrass(x, z) ? 1 : 0,
+      lawn: W.noGrass && W.noGrass(x, z) ? 1 : W.tallGrass ? -W.tallGrass(x, z) : 0,
       green: g,
       col: [col[0], col[1], col[2]],
       turn: (i * 7 + j * 13) & 3

@@ -22,6 +22,7 @@ Setup: open the build link fresh (private window), Lookout Mountain, Free flight
 | 12 | Crash | Fly into the trees or ground: crash shows, then LAUNCH AGAIN works | | | | |
 | 13 | Results and analysis | Results show score and time; ANALYSIS opens and closes | | | | |
 | 14 | Settings | Units, sound and HUD toggles change at once and survive a reload | | | | |
+| 14a | Graphics settings | SETTINGS > GRAPHICS SETTINGS and GRAPHICS in the pause menu: a change shows behind the page and survives a reload; BACK TO (the level) puts it back | | | | |
 | 15 | Other gliders | Sport 3 and Litespeed RX each launch and fly | | | | |
 | 16 | Other modes | Cross-country and Race each start and the first turnpoint or gate shows | | | | |
 | 17 | Henson's Gap | Loads and launches | | | | |

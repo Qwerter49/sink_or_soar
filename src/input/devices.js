@@ -1,7 +1,7 @@
 /* Input devices: device tilt, finger drag, look around, keyboard (WASD/arrows), controller, readInput().
    Whether tilt or touch flies the glider is the player's choice: input/steering.js.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js.
+   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js, ui/setup-area.js, sim/day.js.
    Used by: input/steering.js, sim/flight.js, sim/launch.js, render/gforce.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
 */
 'use strict';
@@ -81,14 +81,20 @@ function startLook(e, capture) {
 $('c').addEventListener('pointerdown', e => {
   const isMouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
   // Standing on launch: slide a finger (or drag the mouse) to look around without launching; only a quick tap starts the run.
-  if (state === 'ready' || state === 'watch') {
-    // (watching another pilot: one finger looks around too, src/modes/spectate.js)
-    if (!tapStart) tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+  // With SW.FEAT.launchStance a finger that steers is on the bar already while you stand there (below), and a tap of a second one starts the run.
+  const newest = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp },
+    balancing = state === 'ready' && SW.launchStance.on() && !isMouse && steering.by() === 'touch';
+  if (balancing) tapStart = newest;
+  else if (state === 'ready' || state === 'setup' || state === 'watch') {
+    // (watching another pilot, src/modes/spectate.js, or at the set-up area, src/ui/setup-area.js: one finger looks around too)
+    if (!tapStart) tapStart = newest;
     startLook(e, true);
     return;
   }
   // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
-  if (touch.id === null) tapStart = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp };
+  // The finger that holds the bar through the launch stays down (src/sim/launch-stance.js): then a second one's tap goes prone.
+  const heldOff = SW.launchStance.on() && state === 'flying' && S.upright && S.airT <= 8;
+  if (touch.id === null || heldOff) tapStart = newest;
   const flyByTouch = steering.by() === 'touch';
   if (bar2On() && !isMouse && flyByTouch) {
     // two thumbs, one per half of the screen: each is one hand on the bar
@@ -155,7 +161,7 @@ window.addEventListener(
     if (!typing(e)) {
       if (c in VG_KEYS && !e.repeat) setVG(VG_KEYS[c]);
       if (FLYKEYS.test(c)) e.preventDefault();
-      if (c === 'Space' && !e.repeat) launchTap();
+      if (c === 'Space' && !e.repeat) (state === 'setup' ? setupArea.toRamp : launchTap)();
     }
     if ((c === 'Escape' && state !== 'watch') || c === 'KeyP') togglePause(); // (Esc while watching another pilot goes back to your glider: src/modes/spectate.js)
     if (c === 'KeyC' && !typing(e)) toggleCam();
@@ -304,7 +310,7 @@ function barFilter(ax, v, t, direct, kb, k, dt, sn) {
 /* ---------- Gamepad (PC; GameSir Nova = standard XInput layout) ----------
      Left stick flies the bar (X roll, Y pitch, up = same as W), right stick looks around (eases back like the mouse), A = the tap
      (run / prone / upright / resume), Start pauses (B resumes), X changes camera, LB / RB loosen / tighten the VG, D-pad up / down 5x / 10x.
-     LT / RT look at the instrument on that side of the bar (render/vario.js reads pad.trig).
+     LT / RT look at the instrument on that side of the bar, as far as they are squeezed (render/vario.js reads pad.trig).
      Held while flying prone: A = 2x, B = 5x, Y = 10x (PAD_HOLD below).
      Optional TWIN STICK (Settings): left stick Y = left hand, right stick Y = right hand, mixed by handMix(); D-pad looks.
      The sticks are polled once a frame by padTick (only while a pad is connected) and read by readInput like keys and touch. */
@@ -407,6 +413,11 @@ function savePadMap(g, map) {
   store.set(padMapKey(g), map ? JSON.stringify(map) : '');
   padMaps[padMapKey(g)] = map;
 }
+const PAD_LT = 6,
+  PAD_RT = 7;
+/* A trigger that reads as an axis runs from its rest to the far end of the axis. When it is set up it is caught on the way there (padSetup), so what
+   is saved as `at` only says which way it goes: this puts the end of its travel there, or a trigger pulled part of the way would count as full. */
+const fullTravel = c => (c && typeof c === 'object' && Math.abs(c.rest) <= 1.05 ? { ...c, at: Math.sign(c.at - c.rest) || 1 } : c);
 const srcVal = (g, c) => {
   // a mapped control's value 0..1: a button, or an axis moved from rest toward where it was when set up
   if (c == null) return 0;
@@ -428,7 +439,7 @@ function padView(g) {
   });
   const buttons = [];
   for (let i = 0; i < 17; i++) {
-    const v = srcVal(g, m ? m[i] : i);
+    const v = srcVal(g, m ? (i === PAD_LT || i === PAD_RT ? fullTravel(m[i]) : m[i]) : i);
     buttons.push({ pressed: v > 0.5, value: v });
   }
   return { id: g.id, axes, buttons, vibrationActuator: g.vibrationActuator };
@@ -460,8 +471,10 @@ function padSetup() {
   document.body.append(box);
   const map = {},
     snap = g => ({ a: Array.from(g.axes), b: g.buttons.map(b => b.pressed) });
+  const TRIGGER_WAIT = 40; // frames
   let i = 0,
     rest = null,
+    held = 0, // frames that a trigger's button has been down
     wait = true;
   const show = () => {
     $('padWizT').textContent = i + 1 + ' / ' + PAD_SLOTS.length + ': ' + PAD_SLOTS[i][0];
@@ -474,6 +487,7 @@ function padSetup() {
   };
   const next = () => {
     i++;
+    held = 0;
     wait = true;
     if (i >= PAD_SLOTS.length) {
       savePadMap(g0, map);
@@ -511,12 +525,15 @@ function padSetup() {
         ai = j;
       }
     });
-    const slot = PAD_SLOTS[i][1];
+    const slot = PAD_SLOTS[i][1],
+      trigger = slot === PAD_LT || slot === PAD_RT;
     if (typeof slot === 'string') {
       if (ai < 0) return;
       map[slot] = { a: ai, rest: 0, mid: 0, at: Math.sign(s.a[ai] - rest.a[ai]) };
     } // a stick: its axis and which way is right / down
-    else if (bi >= 0) map[slot] = bi;
+    // Many controllers report a trigger twice: as a button (on or off) and as an axis (how far). The axis is the better one, so wait a moment for it.
+    else if (trigger && bi >= 0 && ai < 0 && ++held < TRIGGER_WAIT) return;
+    else if (bi >= 0 && !(trigger && ai >= 0)) map[slot] = bi;
     else if (ai >= 0)
       map[slot] = { a: ai, rest: rest.a[ai], at: s.a[ai] }; // a trigger or D-pad that reads as an axis
     else return;
@@ -548,8 +565,8 @@ function padTick() {
     R = padDz(ax[2] || 0, ax[3] || 0);
   [pad.lx, pad.ly] = L;
   [pad.rx, pad.ry] = R;
-  pad.trig[0] = (g.buttons[6] && g.buttons[6].value) || 0;
-  pad.trig[1] = (g.buttons[7] && g.buttons[7].value) || 0;
+  pad.trig[0] = (g.buttons[PAD_LT] && g.buttons[PAD_LT].value) || 0;
+  pad.trig[1] = (g.buttons[PAD_RT] && g.buttons[PAD_RT].value) || 0;
   // look: right stick (twin stick: D-pad instead), the camera code eases it back on its own once camLook.id is free and nothing is held
   const [lx, ly] = pad.twin ? [b(15) - b(14), b(13) - b(12)] : R;
   if (camLook.id === null && (lx || ly)) {
@@ -564,6 +581,12 @@ function padTick() {
     pad.prev[i] = d;
   }
   if (padMenu(press, L)) return; // a menu or screen is open: the controller moves through it (below)
+  if (state === 'setup') {
+    setupArea.pad(press, b);
+    if (press[9]) togglePause(); // Start
+    return;
+  }
+  if (state === 'ready' && SW.day.on && press[1]) setupArea.toSetup(); // B on the ramp of a Full day: back to the set-up area
   if (press[0]) {
     if (state === 'paused') togglePause();
     else launchTap();
@@ -609,7 +632,7 @@ function padTick() {
 /* Menus with the controller. While any screen is open (main menu,
      settings, pause, results, HOW TO FLY, HUD settings, bests, dev), the D-pad or left stick moves a highlight to the nearest button
      that way, A presses it (ticks a box, steps a dropdown), B goes back (or resumes from pause), Start still pauses / resumes. */
-const PAD_BACK = ['btnHowtoBack', 'btnDevBack', 'btnHudBack', 'btnBoardClose', 'btnResume', 'btnStepBack'];
+const PAD_BACK = ['btnHowtoBack', 'btnDevBack', 'btnHudBack', 'btnGfxBack', 'btnBoardClose', 'btnResume', 'btnStepBack'];
 const padVis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 let padFoc = null; // the button highlighted now
 // Move the highlight to e (null: none).
@@ -804,7 +827,10 @@ function readInput(dt) {
   if (b2) kr = kp = 0; // (A / D and the arrows' left / right are free in two-hand mode)
   holdKey('r', kr, dt);
   holdKey('p', kp, dt);
-  const onRun = state === 'ready' || state === 'launch';
+  const onRun = state === 'ready' || state === 'launch',
+    LS = SW.launchStance,
+    keyIn = kp > 0 && LS.keysHold(); // a pull-in key on the launch holds the nose level, and builds up from there once you fly
+  if (keyIn && !onRun) keyHold.p = Math.min(keyHold.p, 0.6);
   // Tilt or touch, never both (input/steering.js). Keys and controllers add to either.
   const byTilt = steering.by() === 'tilt',
     byDrag = !byTilt && touch.active;
@@ -812,7 +838,10 @@ function readInput(dt) {
      after it takes a new one, so a phone picked up at another angle doesn't hold the bar pushed out or pulled in. The same line serves a
      switch to tilt and a first reading that comes late. Until there is a level, tilt leaves the bar at the centre. */
   if (state === 'paused') tilt.levelled = false;
-  else if (byTilt && !tilt.levelled) calibrate();
+  else if (byTilt && !tilt.levelled) {
+    calibrate();
+    LS.levelAgain(); // (standing on the launch: only once the phone is held still)
+  }
   if (simpleCtl()) {
     // SIMPLISTIC controls (menu CONTROLS): the original game's input, linear and lightly smoothed, no expo, bar springs or flicks
     const amtS = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds up to full over about 1.5 s
@@ -823,7 +852,7 @@ function readInput(dt) {
     }
     if (kr || kp) {
       r = clamp(r + kr * amtS(keyHold.r), -1, 1);
-      p = clamp(p + kp * amtS(keyHold.p), -1, 1);
+      p = clamp(p + kp * (keyIn ? LS.keyPull(onRun ? keyHold.p : 1) : amtS(keyHold.p)), -1, 1);
     } else if (byTilt && tilt.levelled) {
       r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
       p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
@@ -848,7 +877,7 @@ function readInput(dt) {
   // Roll keys go through the expo too: a tap is ~0.29 bank input, a long hold still reaches full.
   const amtOf = onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => rcExpo(lerp(0.5, 1, U.smooth(0, 1.6, t)), RC.expoR);
   // Pitch: a tap on a pitch key is a small, gentle bar movement (15%) and holding it builds smoothly to full.
-  const amtP = onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => lerp(0.15, 1, U.smooth(0, 1.6, t));
+  const amtP = keyIn ? t => LS.keyPull(onRun ? t : 1) : onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => lerp(0.15, 1, U.smooth(0, 1.6, t));
   // Push-out (p < 0) is easier to reach than pull-in on a phone (wingovers need it): full push at a shorter drag / smaller tilt (kPush), and
   // a gentler curve. The boost builds in with the drag, so a tiny push is as fine as a tiny pull.
   const pushK = (v, kPush) => (v < 0 ? Math.max(-1, v * (1 + (kPush - 1) * U.smooth(0, 1 / kPush, -v))) : v),
@@ -876,7 +905,10 @@ function readInput(dt) {
     holdKey('l', uL, dt);
     holdKey('rr', uR, dt);
     if (uL || uR) {
-      const m = handMix(uL * amtP(keyHold.l), uR * amtP(keyHold.rr));
+      const bothIn = uL < 0 && uR < 0 && LS.keysHold(); // (as one pull-in key)
+      if (bothIn && !onRun) for (const h of ['l', 'rr']) keyHold[h] = Math.min(keyHold[h], 0.6);
+      const amt = bothIn ? t => LS.keyPull(onRun ? t : 1) : amtP,
+        m = handMix(uL * amt(keyHold.l), uR * amt(keyHold.rr));
       r = clamp(r + rcExpo(m.r, RC.expoR), -1, 1);
       p = clamp(p + m.p, -1, 1);
       b2key = true;

@@ -7,10 +7,11 @@
        for each kind, filled anew as you move (near, frame). In their patches those same trees fade out in the shader (uNear).
      - Leaves are lit one by one: a leaf that faces the sun is bright, one with the sun behind it glows, and what is deep in the crown is dim.
      - Sizes of leaves and trunks are true metres however the game stretches a tree (attribute corner).
+     - The leaves move with the wind and the lift that are there (tree-air.js).
    Beside the trees grow bushes (under), under them ferns, and bushes on the ledges of the cliff (ledges). You cannot hit them.
 
    To change: NEAR (m), DETAIL (how many sprays and how large at each level), PICK (colours), under and ferns (how many, how high).
-   Uses: render/ultra/core.js, textures.js, max-leaves.js, util/util.js, render/cloud-shade.js, THREE. Used by: render/ultra/forest.js.
+   Uses: render/ultra/core.js, tree-air.js, textures.js, max-leaves.js, util/util.js, render/cloud-shade.js, THREE. Used by: render/ultra/forest.js.
 */
 (function () {
   'use strict';
@@ -510,7 +511,7 @@
   const cam = { value: { x: 0, y: 0, z: 0 } }; // the camera's place
   const VERT = `attribute vec3 aux; attribute vec3 corner; varying vec3 vAux; varying vec2 vLeaf; varying vec3 vCrown; varying float vFade; varying float vFoot;
 uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNear;
-`;
+${X.TREE_AIR_GLSL}`;
   const MOVE = `
 #ifdef USE_INSTANCING
   vec3 swAt = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz, swS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
@@ -520,9 +521,11 @@ uniform float uTime; uniform vec3 uCamP; uniform float uReach; uniform float uNe
   float swK = pow(swS.x * swS.x * swS.y, 0.3333);
   vec3 transformed = position + corner * swK / swS;
   vAux = aux; vLeaf = uv; vFade = 1.0; vFoot = position.y * swS.y;
-  if (aux.g > 0.0 && distance(swAt, uCamP) < 250.0) { float ph = dot(swAt.xz, vec2(0.071, 0.053)), g = 0.6 + 0.4 * sin(uTime * 0.37 + ph * 0.3);
-    transformed.xz += aux.g * g * (0.14 * vec2(sin(uTime * 1.25 + ph + position.y * 0.3), cos(uTime * 1.02 + ph * 1.3 + position.x)) + 0.02 * vec2(sin(uTime * 5.3 + aux.b * 50.0), cos(uTime * 4.7 + aux.b * 70.0)));
-    transformed.y += aux.g * g * 0.05 * sin(uTime * 4.3 + aux.b * 40.0 + ph); }
+  { vec4 sway = swSway(swAt.xz, max(position.y, 0.0) / 17.0, aux.g, aux.b); vAux.g = sway.w; // (tree-air.js: every plant here is 17 high before scaling)
+#ifdef USE_INSTANCING
+    sway.xyz = swTurn(instanceMatrix, sway.xyz);
+#endif
+    transformed += sway.xyz; }
   {
     if (uReach > 0.0) { float r = uReach * (0.7 + 0.24 * fract(sin(dot(swAt.xz, vec2(12.99, 78.23))) * 43758.5)), k = 1.0 - smoothstep(r, r + uReach * 0.06, distance(swAt, uCamP)); transformed = vec3(transformed.xz * k, transformed.y * k + 9.0 * (1.0 - k)).xzy; }
     if (uNear != 0.0) { float d = distance(uCamP, swAt + vec3(0.0, 8.0 * swS.y, 0.0)), r = abs(uNear);
@@ -541,7 +544,7 @@ float swShade2() {
 #ifdef SW_CRAFT_SHADE
   if (lit > 0.0) lit *= swCraftShade(); // the glider's shadow, and those of things farther off (sunlight.js)
 #endif
-  return lit;
+  return lit * swHill(); // (render/hill-shade.js)
 }
 `;
   /* Haze and the clouds' shadows worked out at the corners instead of in every pixel: for things made of faces that are small for their distance,
@@ -574,7 +577,7 @@ float swShade2() {
   };
   // The sun's side and the shade side of a leaf, and light through it. N toward the viewer (view space), c its colour
   const LIT = `
-  vec3 swL = directionalLights[0].direction, swV = normalize(-vSwV), swSun = directionalLights[0].color;
+  vec3 swL = directionalLights[0].direction, swV = normalize(-vSwV), swSun = directionalLights[0].color * uLeafK;
   float swCrown = dot(normalize(vCrown), swL), swShadow = swShade2();
   vec3 swUpV = hemisphereLights[0].direction;
   if (leaf) {
@@ -586,12 +589,12 @@ float swShade2() {
     vec3 H = normalize(swL + swV); d += vec3(0.028) * fine * step(0.0, nl) * pow(max(dot(swN, H), 0.0), 18.0) * side * vAux.r;
     reflectedLight.directDiffuse = swSun * d * swShadow;
     // the sky, the sunlit ground below, and the green light that the leaves round it hand on to one another
-    reflectedLight.indirectDiffuse = (mix(hemisphereLights[0].groundColor * 1.8, hemisphereLights[0].skyColor, sky) * (diffuseColor.rgb * mix(vec3(1.4, 1.5, 0.75), vec3(1.15, 1.25, 0.6), fine) + 0.002 * fine) * mix(vAux.r, 1.0, 0.25) + swSun * diffuseColor.rgb * vec3(0.085, 0.1, 0.05)) * (0.4 + 0.6 * swDeep);
+    reflectedLight.indirectDiffuse = (mix(hemisphereLights[0].groundColor * 1.8, hemisphereLights[0].skyColor, sky) * swHillSky(swHill()) * (diffuseColor.rgb * mix(vec3(1.4, 1.5, 0.75), vec3(1.15, 1.25, 0.6), fine) + 0.002 * fine) * mix(vAux.r, 1.0, 0.25) + swSun * swHill() * diffuseColor.rgb * vec3(0.085, 0.1, 0.05)) * (0.4 + 0.6 * swDeep);
   } else {
     float nl = dot(swN, swL);
     reflectedLight.directDiffuse = swSun * diffuseColor.rgb * max(nl, 0.0) * swShadow;
     vec3 round_ = mix(hemisphereLights[0].groundColor * 1.8, hemisphereLights[0].skyColor, 0.5 + 0.5 * dot(swN, swUpV));
-    reflectedLight.indirectDiffuse = (mix(vec3(dot(round_, vec3(0.33))), round_, 0.45) + swSun * vec3(0.05, 0.052, 0.036)) * diffuseColor.rgb * vAux.r;
+    reflectedLight.indirectDiffuse = (mix(vec3(dot(round_, vec3(0.33))), round_, 0.45) * swHillSky(swHill()) + swSun * swHill() * vec3(0.05, 0.052, 0.036)) * diffuseColor.rgb * vAux.r;
   }`;
   // The atlas in the shader: its size in px, in pictures; where the oak bough is; whether a place on it is a picture of needles (row 2, 1 and 2; row 3, 3)
   const ATLAS = () => {
@@ -622,7 +625,7 @@ float swShade2() {
       swN = normalize(T * n.x + B * n.y + Ng * n.z);
       vec3 c = mix(vColor, vec3(dot(vColor, vec3(0.33))), 0.2) * vec3(0.88, 0.85, 0.84) * lf.rgb * 1.7 * (0.95 + 0.1 * vAux.b); float odd = fract(vAux.b * 17.3); // each spray a little other: warmer, bluer
       c *= mix(vec3(0.95, 0.98, 1.0), vec3(1.06, 1.015, 0.96), odd);
-      diffuseColor.rgb = c;
+      diffuseColor.rgb = swPale(c, min(1.0, vAux.g * (NEEDLES ? 0.5 : 1.6))); // (needles have hardly a pale side; shade inside these crowns eats part of it)
     } else {
       vec2 u = vec2(-1.0 - vLeaf.x, vLeaf.y); ux.x = -ux.x; uy.x = -uy.x; T = -T;
       bool pine = vAux.b > 0.5; vec3 V = normalize(-vSwV); float dist = fogDepth, near = 1.0 - smoothstep(12.0, 30.0, dist);
@@ -634,23 +637,24 @@ float swShade2() {
       c = mix(c, vec3(0.05, 0.07, 0.025), (1.0 - smoothstep(0.1, 1.4, vFoot + b.a)) * 0.65); // moss at the foot
       diffuseColor.rgb = c * (0.45 + 0.75 * h); diffuseColor.a = vFade; if (vFade < 0.12) discard;
     } }`;
-  const uniforms = (reach, near) => ({
+  const uniforms = (within, near) => ({
+    ...X.treeAir.uniforms,
     tLeaf: X.maxSlot('leaves'),
     tLeafN: X.maxSlot('leavesN'),
     tBark: X.maxSlot('bark'),
     tBarkN: X.maxSlot('barkN'),
     uTime: X.SHARED.uTime,
     uCamP: cam,
-    uReach: { value: reach },
+    uReach: within,
     uNear: { value: near }
   });
-  // reach: as in forest.js; near: whole trees > 0, those in patches < 0, bushes 0
-  function material(reach, near) {
+  // within: { value: m }, as in forest.js; near: whole trees > 0, those in patches < 0, bushes 0
+  function material(within, near) {
     const m = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     m.alphaToCoverage = true;
     m.extensions = { derivatives: true };
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, uniforms(reach, near));
+      Object.assign(sh.uniforms, uniforms(within, near));
       sh.vertexShader =
         VERT +
         sh.vertexShader
@@ -661,7 +665,8 @@ float swShade2() {
           );
       sh.fragmentShader =
         ATLAS() +
-        'varying vec3 vAux; varying vec2 vLeaf; varying vec3 vCrown; varying float vFade; varying float vFoot; uniform sampler2D tLeaf; uniform sampler2D tLeafN; uniform sampler2D tBark; uniform sampler2D tBarkN;\n' +
+        'varying vec3 vAux; varying vec2 vLeaf; varying vec3 vCrown; varying float vFade; varying float vFoot; uniform vec3 uLeafK; uniform sampler2D tLeaf; uniform sampler2D tLeafN; uniform sampler2D tBark; uniform sampler2D tBarkN;\n' +
+        X.PALE_GLSL +
         sh.fragmentShader
           .replace('#include <map_fragment>', PICK)
           .replace('#include <color_fragment>', '')
@@ -673,10 +678,10 @@ float swShade2() {
     X.own(m, 'sw-maxleaf1');
     return X.cornerAir(SW.cloudShade.add(m));
   }
-  function shadowMaterial(reach, solid) {
+  function shadowMaterial(within, solid) {
     const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
     m.onBeforeCompile = sh => {
-      Object.assign(sh.uniforms, uniforms(reach, 0));
+      Object.assign(sh.uniforms, uniforms(within, 0));
       sh.vertexShader =
         VERT + sh.vertexShader.replace('#include <begin_vertex>', MOVE.replace('vAux = aux;', 'vAux = aux; vCrown = vec3(0.0);'));
       X.quickDepth(sh);
@@ -713,8 +718,8 @@ float swShade2() {
       const c = { leafy: shade(T, cells(i)), solid: lumps(T) };
       for (const g of forms.kinds[i].concat(forms.woods[i])) casts.set(g, c);
     });
-    const both = reach => ({ leaf: material(reach, -NEAR), shadow: shadowMaterial(reach), solid: shadowMaterial(reach, true) });
-    forms.look = reach => ({ woods: both(reach), single: both(0) });
+    const both = within => ({ leaf: material(within, -NEAR), shadow: shadowMaterial(within), solid: shadowMaterial(within, true) });
+    forms.look = within => ({ woods: both(within), single: both({ value: 0 }) });
     return forms;
   }
 
@@ -817,7 +822,7 @@ float swShade2() {
     Object.assign(cam.value, { x, y, z });
     if (!forms) return;
     if (!whole) {
-      const mat = material(0, NEAR);
+      const mat = material({ value: 0 }, NEAR);
       group = new THREE.Group();
       whole = forms.whole.map(g => {
         const im = new THREE.InstancedMesh(g, mat, MOST);

@@ -1,7 +1,7 @@
 /* Chase camera, look-around, FOV, shake, streak and sun updates.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js, render/gforce.js, util/util.js,
-     render/glider-model.js, render/vario.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
+   Uses: render/gfx-options.js, config/gliders.js, sim/flight-state.js, app/run-state.js, app/shared.js, input/input-state.js,
+     render/gforce.js, util/util.js, render/glider-model.js, render/own-body.js, render/vario.js, ui/setup-area.js, sim/wingover.js, sim/landing.js, render/speed-streaks.js, sim/scoring.js,
      THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, input/devices.js, audio/audio.js, app/run-state.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      dev/dev-screen.js, modes/spectate.js, render/crash-fx.js, modes/highlights.js, app/main-loop.js.
@@ -82,15 +82,95 @@ const snapCamera = () => {
   camTrack.set(S.heading.x, 0, S.heading.z).normalize();
   chaseSnap = true;
 };
+// A view's own field of view (deg) with the player's FIELD OF VIEW added (render/gfx-options.js): for the views from your glider and from another
+// pilot's (modes/spectate.js). The reel, the crash and the analysis keep their own framing.
+const WIDEST = 115; // deg: more would bend the edges of the picture out of shape
+const widened = fov => Math.min(WIDEST, fov + SW.gfxOptions.get('fov'));
 // Ease the camera's field of view toward fov (deg); at once with snap.
 function easeFov(fov, dt, snap) {
   if (Math.abs(camera.fov - fov) <= 0.05) return;
   camera.fov = snap ? fov : lerp(camera.fov, fov, Math.min(1, dt * 3));
   camera.updateProjectionMatrix();
 }
+/* The chase cam (follow cam) keeps the glider and the pilot near the middle of the picture, wherever the camera is.
+     mid     m below the hang point, along the glider's own down: the middle of the wing and the pilot under it. Looking around, the camera
+             circles this point and looks straight at it
+     ahead   m ahead of the glider, along its nose, that the camera looks at with nobody looking around: more shows more of the way ahead and
+             puts the glider lower in the picture, and off to the side in a turn (4 to 8). Less on a phone held upright, which shows less to the
+             sides (updateCamera)
+     low     how far under the glider looking up takes the camera, high: how far over it looking down does (rad from level; nearer to 90 deg the
+             picture starts to spin)
+     blend   the look-around over which the aim moves from the point ahead to the glider (rad)
+     clear   m the camera stays above the ground, and clear of the trees when it goes down to look up
+     soon    s ahead that it looks for ground and trees in its way under the glider
+     rise, fall   1/s: how fast it goes up out of their way, and down again after them */
+const CHASE = { mid: 0.7, ahead: 5, low: -65 * DEG, high: 77 * DEG, blend: 0.3, clear: 1.5, soon: 0.4, rise: 6, fall: 2 };
+const _mid = new V3(),
+  _knees = new V3(), // the pilot's, standing: what has to stay in sight
+  _onWay = new V3();
+let lowest = null; // rad from level: the lowest that looking up may take the camera at the moment (null: nobody looks up)
+// Puts the camera on its circle of r metres round _mid: az = the direction from there to the camera, el = how high over it (rad).
+function onCircle(az, el, r) {
+  const flat = r * Math.cos(el);
+  return camera.position.set(_mid.x + Math.sin(az) * flat, _mid.y + r * Math.sin(el), _mid.z + Math.cos(az) * flat);
+}
+const overGround = (p, by) => p.y >= E.groundAt(p.x, p.z) + by;
+// Would the camera, where it is now, see the pilot t seconds from now: is it clear, with no rise of the ground and no tree between the two?
+function seesPilot(t) {
+  for (let k = 0; k < 0.9; k += 0.2) {
+    _onWay.copy(camera.position).lerp(_knees, k).addScaledVector(S.vel, t);
+    const by = k ? 0.2 : CHASE.clear;
+    if (!overGround(_onWay, by) || E.treeClear(_onWay) < by) return false;
+  }
+  return true;
+}
+// How far down its circle the camera can go from el0 before something is in the way, eased, so that a passing tree lifts it gently.
+function easeLowest(az, el0, r, dt) {
+  const good = el => (onCircle(az, el, r), seesPilot(0) && seesPilot(CHASE.soon));
+  let free = good(CHASE.low) ? CHASE.low : el0; // (high up nothing is in the way: one look is enough)
+  while (free > CHASE.low) {
+    const next = Math.max(free - 8 * DEG, CHASE.low);
+    if (good(next)) {
+      free = next;
+      continue;
+    }
+    const half = (free + next) / 2; // (near enough: it is eased)
+    if (good(half)) free = half;
+    break;
+  }
+  lowest = lowest === null ? free : lerp(lowest, free, 1 - Math.exp(-dt * (free > lowest ? CHASE.rise : CHASE.fall)));
+}
+/* The chase cam's place for this frame: on its chase spot (camPos), or on the circle round the glider from there, as far as the player looks around.
+   Looking up swings the camera down and under the glider, looking down lifts it over. Returns how high it stands over the glider (rad from level). */
+function placeChase(dt) {
+  _p.copy(camPos).sub(_mid);
+  const r = _p.length() || 1,
+    el0 = Math.asin(clamp(_p.y / r, -1, 1)),
+    az = Math.atan2(_p.x, _p.z) - camLook.yawS;
+  let el = clamp(el0 - camLook.pitS, Math.min(el0, CHASE.low), Math.max(el0, CHASE.high)); // (a dive or a loop can hold it past low or high already)
+  if (camLook.pitS > 0.01) {
+    easeLowest(az, el0, r, dt);
+    el = Math.max(el, Math.min(el0, lowest));
+  } else lowest = null;
+  // Never in the ground: up the circle, at the same distance, until it is just out.
+  const out = a => overGround(onCircle(az, a, r), CHASE.clear);
+  if (!out(el)) {
+    let under = el;
+    while ((el += 4 * DEG) < 85 * DEG && !out(el)) under = el;
+    for (let i = 0; i < 8; i++) {
+      const half = (under + el) / 2;
+      if (out(half)) el = half;
+      else under = half;
+    }
+    onCircle(az, el, r);
+  }
+  return el;
+}
+const _viewQ = new THREE.Quaternion();
 function updateCamera(dt) {
   SW.gf.update(dt); // g-force load for the helmet sink, grey edges, sound and vibration (render/gforce.js)
   if (state === 'menu' || state === 'loading') {
+    setPilotSelfVisible(true);
     orbitA += dt * 0.08;
     camera.up.set(0, 1, 0);
     camera.position.set(S.pos.x + Math.sin(orbitA) * 26, S.pos.y + 6, S.pos.z + Math.cos(orbitA) * 26);
@@ -105,12 +185,23 @@ function updateCamera(dt) {
     _u.set(0, 1, 0).applyQuaternion(glider.quaternion);
     _r.set(1, 0, 0).applyQuaternion(glider.quaternion);
   } // 5x / 10x: the camera goes with the wing as it is drawn (smoothed: main-loop.js)
-  const near = !SW.FEAT.logDepth && camMode !== 'helmet' ? 1 : 0.3; // phone: no log depth, so a 1 m near plane in the chase cam
+  else if (SW.launchStance.view(_viewQ.copy(S.q))) {
+    _f.set(0, 0, -1).applyQuaternion(_viewQ);
+    _u.set(0, 1, 0).applyQuaternion(_viewQ);
+    _r.set(1, 0, 0).applyQuaternion(_viewQ);
+  } // balancing on the launch: the wing moves, the view stays level (src/sim/launch-stance.js)
+  // Phones have no logarithmic depth, so their near plane lies farther out. In the helmet cam your own arms are close to it (render/own-body.js).
+  const own = SW.ownBody.NEAR,
+    near = camMode === 'helmet' ? (SW.FEAT.logDepth ? own.computer : own.phone) : SW.FEAT.logDepth ? 0.3 : 1;
   if (camera.near !== near) {
     camera.near = near;
     camera.updateProjectionMatrix();
   }
   setPilotSelfVisible(camMode !== 'helmet');
+  if (atSetup) {
+    setupArea.look(dt); // standing at the set-up area of a Full day (src/ui/setup-area.js)
+    return;
+  }
   updateLook(dt);
   if (CRASH.camOn()) {
     setPilotSelfVisible(true);
@@ -123,7 +214,6 @@ function updateCamera(dt) {
     return;
   }
   helmetQ.w = 2;
-  _hpQ.w = 2; // (re-seeded when helmet cam comes back on)
   const woLive = state === 'flying' && typeof WO !== 'undefined' && WO.on;
   woCamHold = woLive ? 2.5 : Math.max(0, woCamHold - dt);
   woCamK = lerp(woCamK, woCamHold > 0 ? 1 : 0, 1 - Math.exp(-dt * (woCamHold > 0 ? 1.2 : 0.8))); // eases in over ~2 s, out a bit slower
@@ -171,71 +261,37 @@ function updateCamera(dt) {
   if (onEdge) ((desired.x += S.heading.z * 4), (desired.z -= S.heading.x * 4));
   if (chaseSnap) camPos.copy(desired);
   else camPos.lerp(desired, 1 - Math.exp(-dt * lerp(6, 3.2, kk))); // the chase position; looking around never feeds back into it
-  // Look around: orbit the chase position around the glider at the same distance (no zoom), glider dead centre.
-  _p.copy(camPos).sub(S.pos);
-  const R = _p.length() || 1,
-    lookK = U.smooth(0, 0.12, Math.abs(camLook.yawS) + Math.abs(camLook.pitS));
-  if (lookK > 0) {
-    const hl0 = Math.hypot(_p.x, _p.z) || 1e-3,
-      el0 = Math.atan2(_p.y, hl0),
-      az0 = Math.atan2(_p.x, _p.z);
-    const az = az0 - camLook.yawS,
-      el = clamp(el0 - Math.min(0, camLook.pitS), -0.35, 1.35),
-      hl = R * Math.cos(el); // (looking up tilts the view instead: below)
-    _p.set(Math.sin(az) * hl, R * Math.sin(el), Math.cos(az) * hl);
-  }
-  camera.position.copy(S.pos).add(_p);
-  const gh = E.groundAt(camera.position.x, camera.position.z) + 1.5;
-  if (camera.position.y < gh) {
-    // under the ground: slide up the sphere (same distance) instead of squashing in
-    const dy = Math.min(gh - S.pos.y, R * 0.98);
-    _p.y = dy;
-    const h = Math.sqrt(Math.max(1e-6, R * R - dy * dy)),
-      hl = Math.hypot(_p.x, _p.z) || 1;
-    _p.x *= h / hl;
-    _p.z *= h / hl;
-    camera.position.copy(S.pos).add(_p);
-    if (camera.position.y < gh) camera.position.y = gh;
-  }
+  _mid.copy(S.pos).addScaledVector(_u, -CHASE.mid);
+  _knees.copy(S.pos).addScaledVector(_u, -2.2);
+  const el = placeChase(dt),
+    looking = U.smooth(0, CHASE.blend, Math.hypot(camLook.yawS, camLook.pitS));
   if (state === 'flying') {
     const sh = Math.max(0, S.v - 28) * 0.004 + Math.max(0, 10 - S.prox) * 0.012 * clearOfLaunch();
     camera.position.x += (Math.random() - 0.5) * sh;
     camera.position.y += (Math.random() - 0.5) * sh;
   }
-  camera.up.copy(camUp);
+  camera.up.copy(camUp).lerp(AY, looking * U.smooth(0.6, 1.05, Math.abs(el))); // (steeply up or down a leaning camera would spin)
   // on the ramp run the chase cam looks along the glider's nose, down the ramp, as it does once flying.
   look
     .copy(S.pos)
-    .addScaledVector(flying || !onEdge ? _f : S.heading, 10)
-    .addScaledVector(camUp, 0.4 - 0.9 * finK);
+    .addScaledVector(flying || !onEdge ? _f : S.heading, CHASE.ahead * clamp(camera.aspect, 0.4, 1))
+    .addScaledVector(camUp, -0.2 - 0.3 * finK);
   if (kk > 0.001) look.lerp(_hp.copy(S.pos).addScaledVector(camTrack, 4).addScaledVector(camUp, -0.5), kk); // the glider, a little ahead on the track
-  look.lerp(_hp.copy(S.pos).addScaledVector(camUp, 0.4), lookK); // while looking around the glider is the centre of the view
-  if (camLook.pitS > 0.001) {
-    // looking up: the camera stays put and the view tilts up past the glider to the sky and the sail above
-    _p.subVectors(look, camera.position);
-    const dl = _p.length() || 1,
-      hl = Math.hypot(_p.x, _p.z) || 1e-3,
-      el = Math.min(Math.atan2(_p.y, hl) + camLook.pitS, 82 * DEG);
-    look.set(
-      camera.position.x + (_p.x / hl) * Math.cos(el) * dl,
-      camera.position.y + Math.sin(el) * dl,
-      camera.position.z + (_p.z / hl) * Math.cos(el) * dl
-    );
-  }
+  look.lerp(_mid, looking); // while looking around the glider is the centre of the view
   camera.lookAt(look);
   const fov = lerp(clamp(60 + (feelV() - 17) * 0.65, 58, 92), 64, kk); // steady FOV in wingovers: no zoom pumping
-  easeFov(fov, dt, chaseSnap);
+  easeFov(widened(fov), dt, chaseSnap);
   chaseSnap = false;
 }
 /* yaw > 0 looks right, pit > 0 looks up. Look-around targets (camLook.yaw/pit, about -1..1, from the mouse or a second finger) become smooth
      view angles (yawS/pitS): the input is first squeezed through a soft limit (it slows into its end stop), then eased toward. */
-const LOOK = { chase: { yaw: 150 * DEG, up: 75 * DEG, down: 55 * DEG }, helmet: { yaw: 110 * DEG, up: 35 * DEG, down: 70 * DEG } };
+const LOOK = { chase: { yaw: 150 * DEG, up: 85 * DEG, down: 60 * DEG }, helmet: { yaw: 110 * DEG, up: 35 * DEG, down: 70 * DEG } };
 const softLim = (v, lo, hi) => (v >= 0 ? hi * Math.tanh(v / hi) : lo * Math.tanh(v / lo));
-function updateLook(dt) {
-  const L = LOOK[camMode === 'helmet' ? 'helmet' : 'chase'];
+// L: how far the view turns (as in LOOK). back: how fast it eases back when let go (1/s; 0 = it stays).
+function updateLook(dt, L = LOOK[camMode === 'helmet' ? 'helmet' : 'chase'], back = 2) {
   if (camLook.id === null && !camLook.mouse) {
-    camLook.yaw *= Math.exp(-dt * 2);
-    camLook.pit *= Math.exp(-dt * 2);
+    camLook.yaw *= Math.exp(-dt * back);
+    camLook.pit *= Math.exp(-dt * back);
   } // let go and the view eases back
   const ty = softLim(camLook.yaw * L.yaw * 1.25, L.yaw, L.yaw),
     tp = softLim(camLook.pit * (camLook.pit >= 0 ? L.up : L.down) * 1.25, L.down, L.up);
@@ -250,11 +306,10 @@ const _hlQ = new THREE.Quaternion(),
   _hlU = new V3(),
   _hlR = new V3();
 const helmetQ = new THREE.Quaternion(0, 0, 0, 2); // (w = 2: not set yet)
-const _hpQ = new THREE.Quaternion(0, 0, 0, 2); // the attitude the head's position hangs from (lags pitch and bank a little)
 // Helmet view settings: HELM_BASE is the built-in view, and a dev panel adds to it (SW.helmetTilt, saved): deg tilts it down toward the ground
-// (+ = down), fov widens it (deg), fwd and up move the eye (inches). Camera only: nothing in the flight reads it.
+// (+ = down), fov widens it (deg), fwd and up move the eye out of the pilot's head (inches). Camera only: nothing in the flight reads it.
 const HT_LIM = { deg: [-20, 30], fov: [-20, 20], fwd: [-12, 12], up: [-12, 12] };
-const HELM_BASE = { deg: 15, fov: 10, fwd: 1 }; // tilt down (deg), FOV added (deg), eye forward (inches)
+const HELM_BASE = { deg: 15, fov: 10 }; // tilt down (deg), FOV added (deg)
 const HT_KEY = { deg: 'helmetTilt2', fov: 'helmetFov2', fwd: 'helmetFwd2', up: 'helmetUp2' }; // where each is saved
 const helmetTilt = (SW.helmetTilt = {
   step(d, k = 'deg') {
@@ -269,36 +324,17 @@ const helmetTilt = (SW.helmetTilt = {
   }
 });
 for (const k in HT_KEY) helmetTilt[k] = +(store.get(HT_KEY[k]) || 0) || 0;
+/* The buzz of the helmet cam, a smooth one and not a random jitter: what the control frame shakes by in the view, m to each side of where it is, half of it.
+     fast    in flight, for every m/s over 28 (on the scale of feelV): 7 mm to each side at about 80 mph
+     low     in flight, for every metre closer to the ground than 8
+   (The owner, 2026-12-26: 80% less in flight than before, when fast was 0.002 and low 0.008.) */
+const BUZZ = { fast: 0.0004, low: 0.0016 }; // (none on the ramp: the wing tips there instead, main-loop.js)
 function helmetView(dt) {
   // On the ramp run and the first seconds of the launch dive the head looks a further 10 deg down the ramp, easing out by ~2.5 s.
   const lnod = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(0.6, 2.5, S.airT) : 0;
   const yw = camLook.yawS,
     pt = camLook.pitS - 10 * DEG * lnod - (HELM_BASE.deg + helmetTilt.deg) * DEG;
-  // The head hangs with the pilot: it moves with the weight shift and the bar (helmetEyeLocal, glider-model.js), past the base tube when
-  // pulled in, and the glider moves around it. The neck turns the head a little sideways. Its position follows the wing's pitch and bank over
-  // ~0.3 s (heading at once: slerpKeepYaw) and its slide with the bar eases over ~0.45 s, so a pitch twitch does not swing the head through
-  // the air. Where it looks is the wing's own attitude, steadied by helmetQ below.
-  S.eyeP = dt > 0 && S.eyeP != null ? lerp(S.eyeP, input.pitch || 0, 1 - Math.exp(-dt * 2.2)) : input.pitch || 0;
-  if (_hpQ.w === 2 || dt <= 0 || state !== 'flying') _hpQ.copy(S.q);
-  else slerpKeepYaw(_hpQ, S.q, 1 - Math.exp(-dt * 3));
-  helmetEyeLocal(_hlR);
-  _hlR.x += 0.12 * Math.sin(yw);
-  _hp
-    .copy(_hlR)
-    .applyQuaternion(visFastK > 0.005 && state === 'flying' ? glider.quaternion : _hpQ)
-    .add(S.pos); // (5x / 10x: the wing as drawn, smoothed)
-  // Upright (final, flare, landing) the head is the pilot's own helmet: the flare pitches the wing and swings the body (src/sim/landing.js),
-  // so take the eye from the body itself, blended in as the pilot comes upright. Never below the ground.
-  const upK = 1 - U.smooth(0.2, 0.9, S.pose || 0);
-  if (upK > 0.001) {
-    glider.updateMatrixWorld(true);
-    _hlR.set(0, -0.2, -1.05);
-    body.localToWorld(_hlR);
-    _hp.lerp(_hlR, upK);
-  }
-  _hp.add(_hlR.set(0, helmetTilt.up * 0.0254, -(HELM_BASE.fwd + helmetTilt.fwd) * 0.0254).applyQuaternion(glider.quaternion));
-  const gy = E.groundAt(_hp.x, _hp.z) + 0.5;
-  if (_hp.y < gy) _hp.y = gy;
+  // First where the head looks: along the wing, turned by the player.
   _hlD.copy(_f);
   _hlU.copy(_u);
   _hlR.copy(_r);
@@ -310,25 +346,8 @@ function helmetView(dt) {
   _hlU.applyQuaternion(_hlQ); // nod up / down
   _hlQ.setFromAxisAngle(_hlD, 0.2 * yw);
   _hlU.applyQuaternion(_hlQ); // tilt with the turn
-  camera.position.copy(_hp);
   camera.up.copy(_hlU);
-  // g-force: the head sinks into the harness under load, floats up when light
-  const gf = SW.gf,
-    sk = (0.11 * gf.load - 0.09 * gf.float) * (1 - stallHush());
-  if (sk) camera.position.addScaledVector(_hlU, -sk);
-  // a smooth buzz, not a random jitter: with speed and close ground in flight; standing and on the run the wind's pressure on the wing
-  let sh = 0,
-    tt = 0;
-  if (state === 'flying' && !(typeof simSpeed !== 'undefined' && simSpeed > 1)) {
-    sh = (Math.max(0, feelV() - 28) * 0.002 + Math.max(0, 8 - S.prox) * 0.008) * (1 - stallHush());
-    tt = S.airT || 0;
-  } else if (launchFlutterK > 0.001) {
-    sh = 0.012 * launchFlutterK; // (main-loop.js)
-    tt = launchFlutterT;
-  }
-  camera.position.x += 0.5 * Math.sin(tt * 31) * sh;
-  camera.position.y += 0.5 * Math.sin(tt * 23 + 1) * sh;
-  camera.lookAt(_hlR.copy(camera.position).addScaledVector(_hlD, 30));
+  camera.lookAt(_hlR.copy(camera.position).add(_hlD));
   // The head steadies the view a little: it follows the wing's every twitch only over ~0.1 s, so turbulence and key taps no longer jerk it.
   if (helmetQ.w === 2 || dt <= 0) helmetQ.copy(camera.quaternion);
   else if (visFastK > 0.005) visSlerp(helmetQ, camera.quaternion, 1 - Math.exp(-dt * lerp(11, 3.5, visFastK)));
@@ -336,8 +355,28 @@ function helmetView(dt) {
   camera.quaternion.copy(helmetQ);
   const hf = clamp(66 + (feelV() - 17) * 0.45, 64, 87) + HELM_BASE.fov + helmetTilt.fov - 7 * SW.gf.load + 5 * SW.gf.float; // (g-force: the view narrows under load, widens when light)
   SW.vario.unzoom();
-  easeFov(hf, dt);
-  SW.vario.lean(dt); // a trigger, Q or E: the head goes over to the instrument on the bar (render/vario.js)
+  easeFov(widened(hf), dt);
+  glider.updateMatrixWorld(true);
+  SW.vario.look(dt, eyesTo); // a trigger, Q or E: the head turns to the instrument on the bar (render/vario.js)
+  eyesTo();
+  let sh = 0, // (BUZZ)
+    tt = 0;
+  if (state === 'flying' && !(typeof simSpeed !== 'undefined' && simSpeed > 1)) {
+    sh = (Math.max(0, feelV() - 28) * BUZZ.fast + Math.max(0, 8 - S.prox) * BUZZ.low) * (1 - stallHush());
+    tt = S.airT || 0;
+  }
+  camera.position.x += 0.5 * Math.sin(tt * 31) * sh;
+  camera.position.y += 0.5 * Math.sin(tt * 23 + 1) * sh;
+}
+/* Puts the camera where the pilot's eyes are when the head is turned the way the camera points now (ownEye, glider-model.js). The body moves with the bar, the
+   strap and the g-force (hangOwnPilot there, pilot-pose.js), and the camera only because the head does. Never below the ground. */
+function eyesTo() {
+  ownEye(_hp, _hlQ.copy(glider.quaternion).conjugate().multiply(camera.quaternion));
+  _hp.y += helmetTilt.up * 0.0254; // (the dev panel's offsets)
+  _hp.z -= helmetTilt.fwd * 0.0254;
+  camera.position.copy(glider.localToWorld(_hp));
+  const floor = E.groundAt(_hp.x, _hp.z) + 0.5;
+  if (camera.position.y < floor) camera.position.y = floor;
 }
 function updateStreaks() {
   const op = state === 'flying' ? clamp((feelV() - 22) / 25, 0, 0.5) * (1 - stallHush()) : 0;

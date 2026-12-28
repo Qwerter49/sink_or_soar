@@ -2,6 +2,24 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 567r (2026-12-28): career mode, whole days at Lookout, the training hills, and a launch you balance
+
+DEV Builds 495 to 567 on top of 503r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over. What each DEV build changed, in full, is in this file at commit 7540c49.
+
+- CAREER, a new button on the home page (SOS-217). Learn at the training hills, fly your first mornings at Lookout on the Alpha and the school's Falcon, then whole days there: tasks, odd jobs, a shop with gliders, parts, varios and repairs, a logbook, recognition for cross-country or aerobatics, and events up to the Wingman Weekend and the competitions.
+- Whole days at Lookout, from sunrise to sunset (SOS-201, docs/DAILY-FLYING.md): Daily flying, the Daily comp (five days against five pilots) and the Wingman Weekend (three days against ten). The sun, the mountains' shadows, morning fog, wind, thermals, clouds and the evening glass-off follow the clock. Midday flights are as before.
+- The training hills, a new site with two small hills, the Alpha training glider and nine lessons (SOS-205, docs/TRAINING-HILLS.md).
+- Launching, at every site: you hold the nose and the wings with the bar while you stand on the ramp. Hold it in a little before you start, level the wings, and keep the pressure for about the first second of the run. The line on the ramp says what is wrong. On touch the first finger is the bar and a tap of a second one starts the run; a quick tap of one finger still works.
+- Flying: rolling follows the airspeed, a light pull-in adds a little speed instead of a dive, every glider has a real top speed and a steepest dive, and the roll is calmer on a slow final. Near the ground the wind eases and the glider levels off and floats before it lands.
+- Thermals: circle in the middle of one and you stay in it, in every wind. At 5x and up it almost holds you. Lookout's foothill thermals reach cloud base.
+- A 20x sim speed button.
+- You in the picture: the helmet cam sits in the pilot's head, with arms, hands on the bar and a body that moves. Launches and landings are redone after real ones. The gliders have speed bars with a real bend, and the Falcon is a true single surface glider.
+- The chase cam keeps the glider in the middle, and looking up takes it underneath.
+- The instrument sits in a pod at the corner of the bar, the look at it follows how far you squeeze the trigger, and it can be switched off.
+- On Ultra and Max the leaves show the lift, the gusts and the thermals (SOS-202).
+- GRAPHICS SETTINGS, in SETTINGS and in the pause menu: resolution, shadows, tree distance, frame rate, brightness, field of view and the effects, one by one (SOS-200).
+- The highlight reel is there for free flights too, always opens with the launch, and films it from close by.
+
 ## Build 503r (2026-12-26): graphics picks in SETTINGS
 
 On top of 494r, only the graphics change of DEV Build 503; the other DEV builds since 494r are not in it.

@@ -1,6 +1,6 @@
-/* The instrument on the bar and the VG rope (docs/VARIO.md): the triggers and keys that look at it, on both sides; that the triggers leave the VG
-   alone; the numbers of the flight computer; that a pilot who turns toward the core it marks climbs better than one who holds a steady turn; and
-   the rope's length and lie.
+/* The instrument on the bar and the VG rope (docs/VARIO.md): the triggers and keys that look at it, on both sides, and that the look follows how far
+   a trigger is squeezed; that the triggers leave the VG alone; the numbers of the flight computer; that a pilot who turns toward the core it marks
+   climbs better than one who holds a steady turn; and the rope's length and lie.
    Run: node tests/vario.cjs           everything, both sites at once (about 25 s)
         node tests/vario.cjs lookout   one site */
 'use strict';
@@ -16,7 +16,7 @@ if (!site) {
   return;
 }
 Date.now = () => 1766600000000; // (the thermals north of Lookout start from the clock too: this way every run has the same sky)
-const H = require('./harness.cjs')(undefined, 3);
+const H = require('./harness.cjs')(undefined, 3, true);
 let bad = H.errors.length;
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 const check = (what, v, lo, hi) => {
@@ -32,10 +32,11 @@ H.run(`store.set('mode','free'); mode='free'; worldKey='${site}'; if (E.world.ke
   applyGlider('sport'); freshRun(); startAirborne('l2000'); SW.tow.on = false; camMode = 'helmet'; padStart(padPick());
   // f frames of flying and looking, as main-loop.js does them
   var show = f => { for (let i = 0; i < f; i++) { const dt = 1 / 60; padTick(); updateVG(dt); wind.t += dt; elapsed += dt; step(dt); SW.computer.step(); glider.position.copy(S.pos); glider.quaternion.copy(S.q);
-    glider.updateMatrixWorld(true); S.pose = 1; updateCamera(dt); SW.vgRope.frame(dt); } };
-  // how much of the view's height the glass fills, and how far from the middle of the view its middle is (1: the edge)
-  var seen = () => { const P = SW.vario.place(), at = y => new V3(0, 0.006 + y * P.h / 2, 0).applyMatrix4(P.m).applyMatrix4(glider.matrixWorld).project(camera);
-    camera.updateMatrixWorld(true); camera.updateProjectionMatrix(); const a = at(-1), b = at(1), m = at(0); return { tall: Math.abs(b.y - a.y) / 2, off: Math.hypot(m.x, m.y) }; };`);
+    S.pose = 1; poseOwnPilot(dt, 0); updateCamera(dt); SW.vgRope.frame(dt); } };
+  // how much of the view's height the glass fills if you look straight at it, and how far from the middle of the view its middle is (1: the upper edge; as an
+  // angle, because the look begins with the instrument outside the view)
+  var seen = () => { const P = SW.vario.place(), half = camera.fov * DEG / 2, to = new V3(0, 0.006, 0).applyMatrix4(P.m).applyMatrix4(glider.matrixWorld).sub(camera.position);
+    return { tall: P.h / to.length() / (2 * Math.tan(half)), off: camera.getWorldDirection(new V3()).angleTo(to) / half }; };`);
 const squeeze = (lt, rt) => {
   buttons[6].value = lt;
   buttons[7].value = rt;
@@ -58,9 +59,26 @@ for (const kind of ['classic', 'thermal'])
     const s = H.run('seen()');
     check(`${name}: the glass fills this much of the view`, s.tall, 0.6, 0.72);
     check(`${name}: and stands in its middle`, s.off, 0, 0.02);
-    squeeze(mine[0] * 0.3, mine[1] * 0.3);
+    // a tenth more of the trigger at a time: the glass comes evenly nearer to the middle of the view and grows evenly
+    const steps = [];
+    for (let t = 0; t <= 10; t++) {
+      const v = 0.04 + 0.092 * t; // (LOOK.slack to LOOK.full)
+      squeeze(mine[0] * v, mine[1] * v);
+      H.run('show(60)');
+      steps.push({ ...H.run('seen()'), looking: H.run('SW.vario.looking') });
+    }
+    const all = steps[10].tall / steps[0].tall;
+    for (let t = 1; t <= 10; t++) {
+      const [a, b] = [steps[t - 1], steps[t]];
+      check(`${name}: looking with the trigger at ${t} tenths`, b.looking, t / 10 - 0.01, t / 10 + 0.01);
+      check(`${name}: how much nearer to the middle tenth ${t} brings the glass, of all the way`, (a.off - b.off) / steps[0].off, 0.01, 0.2);
+      check(`${name}: how much bigger it makes it, of all the zoom`, Math.log(b.tall / a.tall) / Math.log(all), 0.02, 0.2);
+    }
+    H.run('show(120)');
+    check(`${name}: the trigger held still, the look too`, Math.abs(H.run('SW.vario.looking') - steps[10].looking), 0, 0.001);
+    squeeze(mine[0] * 0.5, mine[1] * 0.5);
     H.run('show(60)');
-    check(`${name}: a light squeeze looks part of the way`, H.run('SW.vario.looking'), 0.1, 0.6);
+    check(`${name}: let half way out, the look goes half way back`, H.run('SW.vario.looking'), 0.48, 0.52);
     squeeze(mine[1], mine[0]);
     H.run('show(90)');
     check(`${name}: the other trigger does nothing`, H.run('SW.vario.looking'), 0, 0);
@@ -70,6 +88,49 @@ for (const kind of ['classic', 'thermal'])
     check(`${name}: its key does the same`, H.run('SW.vario.looking'), 0.98, 1);
     H.run('keys.KeyQ = keys.KeyE = false; show(60)');
   }
+/* Moved about with the buttons of DEV > VARIO: the glass goes where it is told, and its pod still reaches from the clamp to it. */
+H.run(`Object.assign(SW.vario, { kind: 'thermal', side: 'left' }); show(5);
+  var pod = () => { const P = SW.vario.place(), bar = P.bar.clone(), g = SW.vario.shapes().body.attributes.position; let near = 9, whole = true;
+    for (let i = 0; i < g.count; i++) { const p = new V3().fromBufferAttribute(g, i).multiply(rig.scale); if (!(p.length() < 9)) whole = false; near = Math.min(near, p.distanceTo(bar)); }
+    return { whole, near, at: new V3().setFromMatrixPosition(P.m), faces: new V3().setFromMatrixColumn(P.m, 2) }; };`);
+const home = H.run('pod()'),
+  INCH = 0.0254;
+for (const [way, by, axis, sign] of [
+  ['up', 6, 'y', 1],
+  ['out', -6, 'z', -1],
+  ['side', 6, 'x', 1]
+]) {
+  const now = H.run(`SW.vario.move('${way}', ${by}); pod()`);
+  check(`moved ${way} by ${by} in`, ((now.at[axis] - home.at[axis]) * sign) / INCH, by - 0.01, by + 0.01);
+  check('...its pod is whole and starts at the clamp', now.whole ? now.near : 9, 0, 0.03);
+}
+H.run('SW.vario.move()');
+check('tilted up by 20 deg, the glass looks up more', H.run(`SW.vario.move('tilt', 20); pod()`).faces.y - home.faces.y, 0.1, 0.4);
+check('turned to its right, it looks more ahead', H.run(`SW.vario.move(); SW.vario.move('turn', 20); pod()`).faces.z - home.faces.z, -0.4, -0.1);
+check('back again', H.run('SW.vario.move(); pod()').at.distanceTo(home.at), 0, 1e-9);
+/* Switched off: nothing on the bar, and the trigger and the key have nothing to look at, also when it goes off in the middle of a look. */
+squeeze(1, 0);
+H.run('show(60)');
+const shapesOf = () => H.run('(s => [s.body, s.bumper, s.glass].map(g => g.attributes.position.count))(SW.vario.shapes())');
+check('looking, before it is switched off', H.run('SW.vario.looking'), 0.98, 1);
+H.run(`SW.vario.kind = 'off'; keys.KeyQ = true; show(60)`);
+check('switched off: corners drawn of it', Math.max(...shapesOf()), 0, 1);
+check('...the trigger and the key do nothing', H.run('SW.vario.looking'), 0, 0);
+H.run(`keys.KeyQ = false; SW.vario.kind = 'thermal'; show(60)`);
+check('on again: corners drawn of it', Math.min(...shapesOf()), 6, 1e6);
+check('...and the trigger works', H.run('SW.vario.looking'), 0.98, 1);
+squeeze(0, 0);
+H.run('show(60)');
+/* A controller that reports its triggers as axes, set up by hand (SETTINGS > CONTROLLER > Set up buttons): caught at a third of the way, they still
+   have to count all the way. */
+const axis = v => H.run(`padView({ id: 'axes', mapping: '', axes: [0, 0, 0, 0, ${v}], buttons: [] }).buttons[6].value`),
+  savedMap = (rest, at) => H.run(`padMaps[padMapKey({ id: 'axes' })] = { 6: { a: 4, rest: ${rest}, at: ${at} } }; 0`);
+savedMap(-1, -0.4);
+check('trigger axis from -1, at rest', axis(-1), 0, 0);
+check('half pulled', axis(0), 0.5, 0.5);
+check('pulled', axis(1), 1, 1);
+savedMap(0, -0.55);
+check('trigger axis from 0 down, half pulled', axis(-0.5), 0.5, 0.5);
 /* 2. The triggers leave the VG alone; the bumpers still move it a quarter. */
 H.run('setVG(0.5); show(90)');
 squeeze(1, 1);

@@ -16,7 +16,7 @@
    Used by: modes/rivals.js, app/run-state.js, sim/flight.js, sim/tricks.js, sim/scoring.js, ui/hud.js, ui/menus.js, dev/dev-tools.js.
 */
 'use strict';
-const ffOn = () => (mode === 'free' || xcMode()) && (worldKey === 'lookout' || worldKey === 'hensons'); // (Henson's Gap scores like Lookout)
+const ffOn = () => (mode === 'free' || xcMode()) && ['lookout', 'hensons', 'hills'].includes(worldKey); // (they all score alike)
 const FF = {}; // this flight's tallies (ffReset lists them)
 const FF_PTS = {
   crash: { whack: -750, lawndart: -1500 },
@@ -40,6 +40,7 @@ const FF_PTS = {
   land: { perfect: 600, firm: 300, runout: 200 }
 };
 function ffReset() {
+  SW.careerTasks.reset(); // (src/modes/career-tasks.js)
   const { x, y, z } = S.pos;
   Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0 });
   Object.assign(FF, { spot: 0, spotD: null, landPts: 0, landKind: null }); // the landing: points and metres from the bullseye
@@ -87,7 +88,7 @@ function ffTriangle() {
   FF.tris.push(P);
   FF.triFrom = FF.track.length - 1;
   const add = Math.round(ffTriPts() - before); // (only the biggest triangle scores)
-  if (xcMode()) showFlash(`TRIANGLE ${dist1(P)}`, 'trick');
+  if (xcMode() || SW.wingman.on()) showFlash(`TRIANGLE ${dist1(P)}`, 'trick');
   else showFlash(`TRIANGLE ${dist1(P)}  ${add > 0 ? '+' + fmtN(add) : 'NOT YOUR BIGGEST'}`, 'trick');
   beep(880, 0.1, 0.15);
   setTimeout(() => beep(1320, 0.18, 0.15), 110);
@@ -121,9 +122,11 @@ function ffTrick(kind, chain) {
   if (kind === 'loop') FF.loops++;
   else if (kind === 'wingover') FF.wos++;
   else FF.rolls++;
+  SW.careerTasks.trick(kind, chain);
   const pts = FF_PTS[kind] || FF_PTS.roll,
     nm = kind === 'loop' ? 'LOOP' : kind === 'wingover' ? (chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER') : 'BARREL ROLL';
-  showFlash(xcMode() ? nm : `${nm}  +${pts}`, 'trick');
+  showFlash(xcMode() || SW.wingman.on() ? nm : `${nm}  +${pts}`, 'trick');
+  hlMark(kind === 'wingover' ? 'wo' : kind, nm, 1000, { chain: chain || 1 }); // (the highlight reel; off in cross-country)
   beep(990, 0.1, 0.15); // (no trick points in cross-country)
 }
 /* A crash at the end of the flight: whacks cost points and a lawn dart (ballooned flare stall) costs the most. */

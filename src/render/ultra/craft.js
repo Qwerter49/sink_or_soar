@@ -1,10 +1,10 @@
 /* Ultra graphics: the gliders and their pilots, yours and the rivals'.
    The game's own model (render/glider-model.js) stays in charge: it poses, bends, breaks and hides its parts as ever. Ultra gives those parts
    better shapes (each in the old part's own frame, so every pose fits) and materials, and adds what was missing:
-     - the sail: a wing with an upper and a lower skin, ribs and a scalloped back edge, its picture drawn finer with seams and stitching.
+     - the sail: a wing with an upper and a lower skin (the Falcon: one sheet, render/airframe.js), ribs and a scalloped back edge, its picture drawn finer with seams and stitching.
        In a crash the game folds its own sail; that one is shown then.
-     - the frame: slim streamlined uprights, the keel, a nose cone, and each glider's own base tube along the line render/base-tube.js gives
-       it (BARS): a carbon speed bar shaped like a wing on the Litespeed RX, alloy tubes on the others, with grips, corner fittings and the
+     - the frame: slim streamlined uprights, the keel, a nose cone, and the base tube that render/base-tube.js shapes for each glider
+       (BARS): a flat carbon speed bar on the Sport 3 and the Litespeed RX, a bent alloy tube with grips on the Falcon, with corner fittings and the
        flight instrument that was picked (render/vario.js).
      - the pilot: a racing harness, shoulders, a helmet with a visor that faces where the pilot looks, arms with elbows, gloves, boots.
    On Max your own craft, and others close by, then get the detailed parts of craft-max.js instead; this file says when.
@@ -17,7 +17,7 @@
   const X = SW.ultra,
     { lerp, smooth, clamp: limit } = SW.util,
     Vec = THREE.Vector3;
-  const RIBS = 12, // bays between ribs on each half of the sail
+  const RIBS = 12, // bays between ribs on each half of a sail with two skins (a single surface wing: SW.airframe.BAYS)
     THICK = 0.1; // the wing's thickness, part of its chord
 
   /* ---------- Shapes ---------- */
@@ -97,10 +97,14 @@
   }
   const ball = (x, y, z, rx, ry, rz) => new THREE.SphereGeometry(1, 16, 12).scale(rx, ry, rz).translate(x, y, z);
 
+  X.bodies = { loft, join, ball }; // (for craft-apron.js)
+
   /* The wing. Its outline is the game's own (glider-model.js: leading and trailing edge by s, 0 the middle .. 1 the tip), so shadows, wires and
      what you may touch still fit. */
-  function wing(half) {
-    const NS = RIBS * 6,
+  function wing(half, single) {
+    const AF = SW.airframe,
+      at = new Vec(),
+      NS = single ? AF.BAYS * 10 : RIBS * 6,
       TOP = 20,
       LOW = 12,
       LOW_END = 0.74, // the lower skin ends here (part of the chord)
@@ -113,10 +117,11 @@
       const base = pos.length / 3;
       for (let j = 0; j <= rows; j++) {
         const q = j / rows,
-          c = c0 * q * q * (1.6 - 0.6 * q); // (closer together at the front, where it curves most)
+          k = q * q * (1.6 - 0.6 * q); // (closer together at the front, where it curves most)
         for (let i = -NS; i <= NS; i++) {
           const u = i / NS,
             s = Math.abs(u),
+            c = k * (typeof c0 === 'function' ? c0(s) : c0),
             bay = Math.sin(((s * RIBS) % 1) * Math.PI), // 0 on a rib .. 1 between two
             leZ = -2.5 + 2.9 * s + 0.05 * s ** 6,
             leY = -0.16 * s * s,
@@ -130,7 +135,8 @@
               foil(c) *
               (sign > 0 ? 1 : 0.62 * (1 - smooth(LOW_END * 0.55, LOW_END, c)) - 0.95 * smooth(LOW_END * 0.55, LOW_END, c)),
             puff = 0.016 * bay * bay * smooth(0, 0.25, c) * (1 - 0.5 * s) * (sign > 0 ? 1 : 0.4);
-          pos.push(u * half, lerp(leY, teY, c) + camber + sign * half_ + sign * puff, lerp(leZ, teZ, c));
+          if (single) pos.push(...AF.cloth(sign, u, c, at).toArray());
+          else pos.push(u * half, lerp(leY, teY, c) + camber + sign * half_ + sign * puff, lerp(leZ, teZ, c));
           uv.push(u * 0.5 + 0.5, 1 - c);
           if (j < rows && i < NS) {
             const a = base + j * W + i + NS,
@@ -142,7 +148,7 @@
       }
     };
     skin(TOP, 1, 1);
-    skin(LOW, LOW_END, -1);
+    skin(LOW, single ? AF.sleeveEnd : LOW_END, -1); // (one sheet: only the sleeve round the front tube)
     const g = shape(pos, uv, idx),
       N = g.attributes.normal,
       low = (TOP + 1) * W;
@@ -154,9 +160,10 @@
     }
     return g;
   }
+  const ribs = C => (SW.airframe.single(C && C.root.userData.glider) ? SW.airframe.BAYS : RIBS);
   // The sail's picture: the colours of the scheme as the game lays them out, with panels, seams, stitching and reinforcements.
   // bare: only the colours (Max draws the sewing itself, craft-sail.js).
-  function sailPicture(sc, w, bare = false) {
+  function sailPicture(sc, w, bare = false, RIBS = ribs()) {
     const h = w / 4,
       cv = document.createElement('canvas');
     cv.width = w;
@@ -228,23 +235,24 @@
 
   // Each builder below returns shapes in the frame of the figure (glider-model.js: -z the head, +z the feet, +y the back).
   const HIP = LEGS.hipZ,
+    // (the shoulders at 0: the same lengths as the detailed pilot of Max)
     TORSO = [
-      [-0.98, 0.13, 0.08, 0.1, 0.03],
-      [-0.93, 0.2, 0.12, 0.15, 0.02],
-      [-0.75, 0.245, 0.16, 0.2, 0.01],
-      [-0.45, 0.255, 0.19, 0.235, 0],
-      [-0.12, 0.24, 0.18, 0.225, 0],
-      [HIP, 0.215, 0.165, 0.2, 0],
-      [HIP + 0.12, 0.13, 0.1, 0.12, 0],
-      [HIP + 0.17, 0, 0, 0, 0]
+      [-0.06, 0.1, 0.06, 0.07, 0.03],
+      [-0.02, 0.165, 0.1, 0.115, 0.02],
+      [0.07, 0.195, 0.125, 0.15, 0.01],
+      [0.21, 0.2, 0.14, 0.175, 0],
+      [0.37, 0.19, 0.135, 0.17, 0],
+      [HIP, 0.18, 0.13, 0.16, 0],
+      [HIP + 0.1, 0.11, 0.085, 0.1, 0],
+      [HIP + 0.14, 0, 0, 0, 0]
     ],
     TAIL = [
-      [-0.14, 0, 0, 0, 0],
-      [-0.1, 0.13, 0.1, 0.12, 0],
-      [0, 0.216, 0.166, 0.201, 0],
-      [0.25, 0.185, 0.145, 0.17, 0],
-      [0.55, 0.13, 0.11, 0.125, 0.005],
-      [0.82, 0.088, 0.085, 0.09, 0.01],
+      [-0.12, 0, 0, 0, 0],
+      [-0.09, 0.11, 0.085, 0.1, 0],
+      [0, 0.181, 0.131, 0.161, 0],
+      [0.25, 0.165, 0.125, 0.15, 0],
+      [0.55, 0.12, 0.1, 0.115, 0.005],
+      [0.82, 0.085, 0.08, 0.085, 0.01],
       [0.96, 0.05, 0.05, 0.05, 0.012],
       [1.0, 0, 0, 0, 0.012]
     ];
@@ -290,13 +298,6 @@
       14
     );
   };
-  // A gloved fist round a tube that runs along x
-  const fist = () =>
-    join([
-      ball(0, -0.002, 0, 0.046, 0.036, 0.038),
-      ball(0, 0.012, 0.03, 0.043, 0.03, 0.036),
-      ball(0.03, -0.012, -0.018, 0.018, 0.022, 0.03)
-    ]);
   const boot = () =>
     join([ball(0, 0.035, 0, 0.048, 0.075, 0.045), ball(0, -0.055, 0.008, 0.046, 0.08, 0.034), ball(0, 0.04, -0.045, 0.045, 0.05, 0.06)]);
 
@@ -326,7 +327,8 @@
       up: () => new THREE.CylinderGeometry(1, 1, 1, 16).scale(0.015, FRAME.A.distanceTo(FRAME.BL), 0.029)
     };
     parts = {
-      wing: wing(half),
+      wings: { double: wing(half, false) }, // (and one for each single surface glider, made when it is first flown, for the size of the rig)
+      frames: {}, // glider -> its open frame, the same
       // [the game's part, its Ultra shape]
       swaps: [
         [torso, at(torso, loft(TORSO))],
@@ -355,32 +357,31 @@
         [head, H.shell],
         [FRAME.dl, bars.up()],
         [FRAME.dr, bars.up()],
-        [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8).translate(0, -0.625, 0)]
+        [strap, new THREE.CylinderGeometry(0.011, 0.011, 1.25, 8, 10).translate(0, -0.625, 0)]
       ],
       visor: H.visor,
       shoulders: join([
-        ball(0, 0.03, -0.98, 0.215, 0.115, 0.13),
-        ball(-0.2, 0.07, -0.94, 0.075, 0.075, 0.09),
-        ball(0.2, 0.07, -0.94, 0.075, 0.075, 0.09),
-        ball(0, 0.05, -1.09, 0.085, 0.08, 0.1)
+        ball(0, 0.01, 0, 0.19, 0.09, 0.09),
+        ball(-0.18, 0.015, 0.005, 0.07, 0.07, 0.075),
+        ball(0.18, 0.015, 0.005, 0.07, 0.07, 0.075),
+        ball(0, 0.025, -0.1, 0.07, 0.068, 0.09)
       ]),
       // zip and chest pack: dark things on the harness
       kit: join([
         strips(TORSO, [[0.742, 0.758]]),
         loft(
           [
-            [-0.72, 0, 0, 0, -0.2],
-            [-0.7, 0.1, 0.02, 0.05, -0.2],
-            [-0.45, 0.12, 0.02, 0.07, -0.21],
-            [-0.25, 0.1, 0.02, 0.05, -0.21],
-            [-0.23, 0, 0, 0, -0.21]
+            [0.1, 0, 0, 0, -0.14],
+            [0.12, 0.09, 0.02, 0.04, -0.14],
+            [0.24, 0.1, 0.02, 0.055, -0.155],
+            [0.36, 0.09, 0.02, 0.04, -0.15],
+            [0.38, 0, 0, 0, -0.15]
           ],
           { seg: 20 }
         )
       ]),
       upperArm: limb(0.043, 0.052, 0.058),
       foreArm: limb(0.03, 0.042, 0.042),
-      fist: fist(),
       thigh: limb(0.056, 0.074, 0.08),
       shin: limb(0.04, 0.058, 0.052),
       boot: boot(),
@@ -393,17 +394,18 @@
       nose: ball(0, -0.01, -2.4, 0.17, 0.05, 0.13)
     };
     for (const l of LEGS.l) parts.swaps.push([l.th, parts.thigh], [l.sh, parts.shin], [l.so, parts.boot]);
-    for (const a of arms) parts.swaps.push([a.arm, parts.none], [a.hand, parts.none]);
+    for (const a of arms) parts.swaps.push([a.arm, parts.none], [a.fore, parts.none], [a.hand, parts.none]);
     return parts;
   }
 
   /* ---------- The base tube ----------
-     half: half its depth and half its height (m); grip: where the grips are (t, as in render/base-tube.js), gripHalf: their half depth and
-     height; carbon: woven carbon instead of alloy. The hands hold the bar at t = 0.56. */
+     Its line and its outline are those of render/base-tube.js, in their real thickness, and so is what the hands close round (hand). Here: grip: from where to
+     where a round bar is wrapped for the hands (t), if it is; carbon: woven carbon instead of alloy. */
   const BARS = {
-    falcon: { half: [0.0145, 0.0145], grip: [0.2, 0.82], gripHalf: [0.021, 0.021] },
-    sport: { half: [0.0145, 0.0145], grip: [0.34, 0.76], gripHalf: [0.0185, 0.0185] },
-    rx: { half: [0.032, 0.0125], grip: [0.38, 0.74], gripHalf: [0.0345, 0.0165], carbon: true }
+    falcon: { grip: [0.436, 0.604] },
+    alpha: { grip: [0.436, 0.604] },
+    sport: { carbon: true },
+    rx: { carbon: true }
   };
   X.bars = BARS;
   const barSets = {}; // glider -> its shapes
@@ -412,29 +414,13 @@
       key = BARS[T.key] ? T.key : 'falcon';
     if (barSets[key]) return barSets[key];
     const B = BARS[key],
-      // carbon: round in front, thin at the back, and narrower toward the corner fittings
-      tube = (t, a, o) => {
-        const s = Math.abs(t),
-          c = Math.cos(a),
-          k = B.carbon ? 1 - 0.36 * smooth(0.76, 0.96, s) : 1;
-        o[0] = B.half[0] * k * c;
-        o[1] = B.half[1] * Math.sin(a) * (B.carbon ? 1 + 0.42 * c * k : 1);
-      },
-      // a sleeve: half depth and height, a little fuller in its middle
-      sleeve =
-        (h, t0, t1, full = 0) =>
-        (t, a, o) => {
-          const q = (t - t0) / (t1 - t0),
-            k = 1 + full * 4 * q * (1 - q);
-          o[0] = h[0] * k * Math.cos(a);
-          o[1] = h[1] * k * Math.sin(a);
-        },
-      both = f => [f(-1), f(1)],
-      on = (h, t0, t1, full, steps = 2, seg = 20) =>
-        both(sd => T.sweep(Math.min(sd * t0, sd * t1), Math.max(sd * t0, sd * t1), sleeve(h, sd * t0, sd * t1, full), steps, seg)),
-      [g0, g1] = B.grip,
-      ring = [B.gripHalf[0] + 0.0012, B.gripHalf[1] + 0.0012],
-      end = B.carbon ? [0.0235, 0.0175] : [0.018, 0.018];
+      // a sleeve round the bar from t0 to t1 on both sides, `more` m thicker than it
+      on = (t0, t1, more, fine = 1) =>
+        [-1, 1].map(sd =>
+          T.sweep(T.rows(Math.min(sd * t0, sd * t1), Math.max(sd * t0, sd * t1), fine), (t, a, o) => T.section(t, a, o, more), 24)
+        ),
+      wrap = T.bar.hand[0] - (T.bar.round || 0), // m: how thick the grip is
+      [g0, g1] = B.grip || [];
     // the corners: a sleeve on the bar, one up the upright, the knuckle between them and its bolt
     const corner = sd => {
       const C = sd < 0 ? FRAME.BL : FRAME.BR,
@@ -447,12 +433,27 @@
         new THREE.CylinderGeometry(0.008, 0.008, 0.078, 10).rotateX(Math.PI / 2).translate(C.x, C.y, C.z)
       ];
     };
+    // round uprights with foam pads (bar.pads: base-tube.js), or the wing section that the others have
+    const { pads, round, hand } = T.bar,
+      long = FRAME.A.distanceTo(FRAME.BL),
+      tubeOf = (r, from, to) =>
+        new THREE.CylinderGeometry(1, 1, (to - from) * long, 20)
+          .scale(r / rig.scale.x, 1, r / rig.scale.z)
+          .translate(0, (0.5 - (from + to) / 2) * long * topUp, 0),
+      topUp = Math.sign(new Vec(0, 1, 0).applyQuaternion(FRAME.dl.quaternion).y); // (which end of the tube's shape is its top)
     return (barSets[key] = {
-      section: tube,
-      tube: T.sweep(-1, 1, tube, 48, 24),
+      upright: pads ? tubeOf(round, 0, 1) : null,
+      pad: pads ? tubeOf(hand[0], ...pads) : parts.none,
+      section: T.section,
+      tube: T.sweep(T.rows(-1, 1, 4), T.section, 28),
       made: X.surface(B.carbon ? M.carbon : M.tube, B.carbon ? 'shell' : 'metal'),
-      grip: join(on(B.gripHalf, g0, g1, 0.05, 10)),
-      trim: join([...on(ring, g0 - 0.008, g0, 0), ...on(ring, g1, g1 + 0.008, 0), ...on(end, 0.93, 1, 0), ...corner(-1), ...corner(1)])
+      grip: B.grip ? join(on(g0, g1, wrap, 3)) : parts.none,
+      trim: join([
+        ...(B.grip ? [...on(g0 - 0.008, g0, wrap + 0.0012), ...on(g1, g1 + 0.008, wrap + 0.0012)] : []),
+        ...on(0.945, 1, 0.0022),
+        ...corner(-1),
+        ...corner(1)
+      ])
     });
   }
   // Gives craft C the bar of the glider now flown; every frame, because the game puts its plain one back when the glider changes.
@@ -471,6 +472,10 @@
     C.bar.material = b.made;
     C.bar.userData.section = b.section; // (for a snapped bar: SW.baseTube.piece)
     for (const k of ['grip', 'trim']) C.kit[k].geometry = b[k];
+    for (const u of C.uprights) {
+      u.tube.geometry = b.upright || u.was;
+      u.pad.geometry = b.pad;
+    }
   }
 
   // Woven carbon: a 2 x 2 twill, 1 cm to a tile. From farther off than a few metres it is one dark grey.
@@ -516,13 +521,14 @@
   };
   M.screen.color.multiplyScalar(1.8); // the screen is lit from behind
   // What each of the game's materials is made of
-  const kindOf = m => (m.side === THREE.DoubleSide ? 'cloth' : m === FRAME.mat ? 'metal' : 'fabric');
+  const kindOf = m => (m.side === THREE.DoubleSide ? 'cloth' : m === FRAME.mat || m === SW.airframe.metal ? 'metal' : 'fabric');
 
+  const gloves = {}; // your left and right hand (-1, 1) and the other pilots' (0): SW.hands.glove
   const crafts = []; // each: { root, nodes, worn, undo, sail, fine, arms, own }
   function fit(root, own, scheme) {
     const p = build(),
       nodes = nodesOf(root);
-    const of = o => nodes[NODES.indexOf(o)],
+    const of = o => (own ? o : nodes[NODES.indexOf(o)]), // (a crash that throws you off changes the order of your own glider's nodes)
       C = { root, own, scheme, worn: [], undo: [], added: [], arms: [] },
       add = (parent, geo, m, kind, cast) => {
         const o = new THREE.Mesh(geo, X.surface(m, kind));
@@ -536,19 +542,22 @@
     for (const [o, g] of p.swaps) {
       const t = of(o),
         was = t.geometry;
-      t.geometry = g;
+      t.geometry = own && o === strap ? g.clone() : g; // (your strap bends, the other pilots' stay straight)
       C.undo.push(() => (t.geometry = was));
     }
     const hm = of(head);
     hm.material = X.surface(C.worn.find(w => w[0] === hm)[1], 'shell');
     if (own) for (const o of nodes) if (o.isMesh && o.material.swUltra) o.receiveShadow = true;
+    const open = of(SW.airframe.mesh),
+      openWas = open.geometry;
+    C.undo.push(() => (open.geometry = openWas));
     C.head = hm;
     C.fig = of(FIGURE);
     C.sail = of(sailMesh);
     C.plain = C.worn.find(w => w[0] === C.sail)[1];
     C.cloth = C.sail.material;
     const rg = of(rig);
-    C.fine = add(rg, p.wing, C.plain, 'cloth', true);
+    C.fine = add(rg, p.wings.double, C.plain, 'cloth', true);
     add(rg, p.keel, M.alloy, 'metal', true);
     add(rg, p.nose, M.nose, 'shell');
     // the base tube; what sits on it hangs from it, so it goes when the bar snaps
@@ -564,17 +573,23 @@
       bumper: add(C.bar, p.none, M.bumper, 'fabric'),
       screen: add(C.bar, p.none, M.screen, 'lcd')
     };
-    add(C.fig, p.shoulders, M.suit, 'fabric', true);
-    add(C.fig, p.kit, M.kit, 'fabric', true);
+    C.shoulders = add(C.fig, p.shoulders, M.suit, 'fabric', true);
+    C.pack = add(C.fig, p.kit, M.kit, 'fabric', true);
     add(hm, p.visor, M.visor, 'glass');
-    for (const a of arms)
+    // the hands: yours move, one for each side (kept, as the crafts are built again for every change of graphics); the other pilots' rest, and share one
+    for (const a of arms) {
+      const glove = (gloves[own ? a.sd : 0] = gloves[own ? a.sd : 0] || SW.hands.glove(9, 3));
       C.arms.push({
         sd: a.sd,
+        glove,
         arm: of(a.arm),
         up: add(root, p.upperArm, M.suit, 'fabric', true),
         lo: add(root, p.foreArm, M.suit, 'fabric', true),
-        fist: add(root, p.fist, M.glove, 'fabric', true)
+        fist: add(root, glove.geometry, M.glove, 'fabric', true)
       });
+    }
+    C.uprights = [FRAME.dl, FRAME.dr].map(o => ({ tube: of(o), was: of(o).geometry, pad: add(of(o), p.none, M.rubber, 'fabric', true) }));
+    if (own) C.apron = X.apronFor(C, add, of);
     C.of = of;
     C.parts = NODES.map(of);
     crafts.push(C);
@@ -591,13 +606,9 @@
     if (C.picture) C.picture.dispose();
   }
 
-  const a0 = new Vec(),
-    a1 = new Vec(),
-    dir = new Vec(),
-    elbow = new Vec(),
-    aim = new Vec(),
+  const aim = new Vec(),
     UP_ = new Vec(0, 1, 0),
-    ARM = 0.6; // m from shoulder to grip with the arm straight
+    lies = new THREE.Matrix4();
   function between(m, from, to) {
     aim.subVectors(to, from);
     const L = aim.length();
@@ -605,8 +616,20 @@
     m.scale.set(1, L * 1.06, 1);
     m.quaternion.setFromUnitVectors(UP_, aim.multiplyScalar(1 / Math.max(L, 1e-5)));
   }
+  // One skin or two: the wing of the glider now flown, or another pilot's own
+  function fitWing(C) {
+    const its = C.root.userData.glider || SW.baseTube.key,
+      key = SW.airframe.single(its) ? its : 'double',
+      { wings, frames } = parts;
+    if (!wings[key]) SW.rivals.onRig(C.root, () => (wings[key] = wing(Math.abs(sailBase[0]), true)));
+    C.fine.geometry = wings[key];
+    if (key === 'double' || C.framed === key || (C.own && sailLocked)) return; // (in a wreck the frame is folded: render/crash-fx.js)
+    C.framed = key;
+    C.of(SW.airframe.mesh).geometry = frames[key] = frames[key] || SW.rivals.onRig(C.root, SW.airframe.fine);
+  }
   function pose(C, dt) {
     fitBar(C);
+    fitWing(C);
     // Max: the detailed craft for your own and for others close by
     const fine = X.max && X.craftMax.near(C);
     if (fine && !C.look) X.craftMax.dress(C, C.of);
@@ -621,7 +644,7 @@
         // a crash folds the game's own sail: it wears the same colours
         C.cloth.map = C.bare;
         C.cloth.needsUpdate = true;
-        C.cloth.swFlap.value.set(0, 0);
+        C.cloth.swFlap.value.set(0, 0, 0);
       }
       X.craftMax.pose(C, dt, C.bare, key);
       return;
@@ -629,36 +652,35 @@
     const locked = C.own && sailLocked;
     C.fine.visible = !locked;
     C.sail.visible = locked;
-    if (C.plain.map !== C.seen) {
-      // new colours: draw their picture
+    if (C.plain.map !== C.seen || C.ribs !== ribs(C)) {
+      // new colours, or a wing with other battens: draw their picture
       C.seen = C.plain.map;
+      C.ribs = ribs(C);
       if (C.picture) C.picture.dispose();
-      C.picture = sailPicture(SCHEMES[C.own ? schemeKey : C.scheme], C.own ? 4096 : 1024);
+      C.picture = sailPicture(SCHEMES[C.own ? schemeKey : C.scheme], C.own ? 4096 : 1024, false, C.ribs);
       C.cloth.map = C.picture;
       C.cloth.needsUpdate = true;
     }
     const f = C.cloth.swFlap.value,
       v = C.own ? S.v : 14;
-    f.set(locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1), 16 + v * 0.7);
-    // upright (the figure hangs lower then): the pilot looks forward from an upright body, prone: up from a lying one
-    const u = limit(C.fig.position.z / UPRIGHT_DROP, 0, 1);
-    C.head.rotation.x = -1.4 * u;
+    f.set(
+      locked ? 0 : C.own && S.stalled ? 0.05 : 0.002 + 0.007 * limit(v / 40, 0, 1),
+      16 + v * 0.7,
+      SW.airframe.single(C.root.userData.glider) ? 1 : 0
+    );
+    const is = C.own ? PILOT : C.root.userData.pilot.pose; // (render/pilot-pose.js)
+    C.head.rotation.x = 0.93 * (is.neck - Math.PI / 2); // (the pilot looks ahead, whatever the torso does)
+    C.shoulders.visible = !(C.own && SW.ownBody.on); // (the neck and collar: you look out over them)
+    if (C.apron) C.apron();
     for (const a of C.arms) {
-      // the game's straight arm says where the shoulder and the hand are; the elbow goes out and back
-      const m = a.arm;
-      dir.set(0, 1, 0).applyQuaternion(m.quaternion);
-      const L = m.scale.y;
-      a0.copy(m.position).addScaledVector(dir, -L / 2);
-      a1.copy(m.position).addScaledVector(dir, L / 2);
-      const bend = Math.sqrt(Math.max(0.0004, (ARM * ARM - L * L) / 4));
-      aim.set(a.sd, -0.3, 0.25);
-      aim.addScaledVector(dir, -aim.dot(dir)).normalize();
-      elbow.addVectors(a0, a1).multiplyScalar(0.5).addScaledVector(aim, bend);
-      between(a.up, elbow, a0);
-      between(a.lo, a1, elbow);
-      a.fist.position.copy(a1);
-      a.fist.rotation.y = a.sd * FRAME.gripTurn * (1 - u); // along the bar
-      a.up.visible = a.lo.visible = a.fist.visible = m.visible;
+      const { shoulder, elbow, hand, wrist, x, y, z, roll } = a.arm.userData.at; // (glider-model.js poseArm)
+      a.glove.shape(C.own ? SW.hands.grip(a.sd) : 0, roll, C.own ? is.hands[handOf(a.sd)] : 0);
+      between(a.up, elbow, shoulder);
+      between(a.lo, wrist, elbow);
+      a.fist.position.copy(hand);
+      a.fist.quaternion.setFromRotationMatrix(lies.makeBasis(x, y, z));
+      a.fist.scale.x = a.sd; // (the left one is the right one in a mirror)
+      a.up.visible = a.lo.visible = a.fist.visible = a.arm.visible;
     }
   }
 

@@ -1,7 +1,7 @@
 'use strict';
 /* HOW TO FLY: one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
    The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')).
-   Uses: nothing from the other game files. (The STEERING switch it describes is src/input/steering.js.)
+   Uses: util/util.js (SW.FEAT). (The STEERING switch it describes is src/input/steering.js.)
    Used by: nothing calls into it; it hooks its own HOW TO FLY buttons (home screen, pause menu, crash result).
 */
 (() => {
@@ -21,7 +21,7 @@
   const PAD = [
     'Left stick flies the bar: left and right bank, up and down push out or pull in like the W and S keys. SETTINGS can flip this.',
     'Right stick looks around. A starts your run, goes prone or upright and flares. While flying, hold A for 2x speed, B for 5x and Y for 10x. X changes camera. Start pauses.',
-    'In the helmet cam, hold LT to look at a vario on the left of the bar, RT on the right. LB and RB let the VG out or pull it on, a quarter per press. D-pad up, down and left toggle 5x, 10x and 2x. SETTINGS > CONTROLLER sets stick sensitivity and TWIN STICK: the sticks are your two hands on the bar, and it takes both. Both left or right shifts your weight to turn; twisting the bar (one stick down, the other up) banks harder, into a hard bank at speed. Both down pulls in, both up pushes out; one stick alone gives half. Pull in, then sweep both round and up in a J to start a wingover that way.'
+    'In the helmet cam, squeeze LT to look at a vario on the left of the bar, RT on the right: the further you squeeze, the closer you look. LB and RB let the VG out or pull it on, a quarter per press. D-pad up, down and left toggle 5x, 10x and 2x. SETTINGS > CONTROLLER sets stick sensitivity and TWIN STICK: the sticks are your two hands on the bar, and it takes both. Both left or right shifts your weight to turn; twisting the bar (one stick down, the other up) banks harder, into a hard bank at speed. Both down pulls in, both up pushes out; one stick alone gives half. Pull in, then sweep both round and up in a J to start a wingover that way.'
   ];
   const padOn = () => {
     try {
@@ -74,8 +74,22 @@
       'LANDING',
       () => [
         `Low over the landing area, ${touch() ? 'tap' : 'press Space'} to sit upright. It slows you down.`,
+        'Come in fast, more so in wind: the wind drops off near the ground and takes airspeed with it. With speed the glider levels off just above the grass and floats. Bleed it off there, sit upright, then flare.',
         'Push out hard just before touchdown (flare) so you land on your feet. The flare tape on the side shows your height.',
         'Landing too fast, too early or too late (belly, nose first, dropped in) is a crash. Hills, trees and buildings are too.'
+      ]
+    ],
+    [
+      'day',
+      'DAILY FLYING, THE DAILY COMP AND THE WINGMAN WEEKEND (LOOKOUT)',
+      () => [
+        'Three flight types that fly the day from dawn at 6:40 AM to dusk at 8:20 PM, as many flights as you like. Each day has a wind of its own.',
+        `You start at the set-up area. A minute of waiting there or on the ramp is half an hour of the day. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
+        'In the air the day runs in real time. An hour after a landing you are back on top; a broken tube takes 4 hours. Anything worse, an injury, or hitting a tree ends the day.',
+        'At the end you see your total time in the air. DAY ANALYSIS lays all your flights over each other; each has an ANALYSIS of its own too.',
+        'The Daily comp is five such days against five other pilots, who fly the same sky by the same rules. The most time in the air and the most height over launch are worth 1,000 points each, every day.',
+        'The Wingman Weekend is three days against ten pilots who launch right behind you, 5 seconds apart. Only the best flight of each day counts, up to 100 points. On the Falcon every minute in the air is a point, up to 60; on the Sport 3 a cross-country task is worth 60, another one each day. The landing gives up to 40: 40 on the bullseye, 30, 20 and 10 on the rings around it, 5 for a safe landing elsewhere. The best three after day 3 win a trophy.',
+        'END THE DAY closes it early. The day is saved, so you can leave after any flight and go on later.'
       ]
     ],
     [
@@ -83,7 +97,7 @@
       'SPEED (VG) AND SPEEDS',
       () => [
         `Variable geometry (VG): ${touch() ? 'drag the rope on screen' : 'press T, Y, U, I or O'} from loose (slow, floaty) to tight (fast, flat). Loose to climb in a thermal, tight to run between them.`,
-        '2x, 5x and 10x buttons speed up the sim while you wait in a climb. Tap again for normal.'
+        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal.'
       ]
     ],
     [
@@ -102,6 +116,7 @@
   function build() {
     box.innerHTML = '';
     for (const [id, title, f] of SECS) {
+      if (id === 'day' && !SW.FEAT.fullDay) continue;
       const s = document.createElement('section');
       s.id = 'ht-' + id;
       const h = document.createElement('h3');

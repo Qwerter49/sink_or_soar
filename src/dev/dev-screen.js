@@ -1,6 +1,8 @@
 /* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly.
    On the DEV page (a plain build number: app/version.js) dev mode is always on, so every switch on the screen does what it says.
-   Uses: app/shared.js, util/util.js, render/gfx.js, app/run-state.js, render/camera.js, THREE (three.js r128, loaded from index.html).
+   Uses: app/shared.js, util/util.js, sim/day.js, modes/full-day.js, sim/wind.js, ui/settings.js, ui/menus.js, render/gfx.js, app/run-state.js,
+     render/camera.js,
+     THREE (three.js r128, loaded from index.html).
    Used by: app/version.js (SW.devPage); else it hooks the title taps and the dev screen's own buttons.
 */
 'use strict';
@@ -121,6 +123,78 @@
     };
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
+  }
+  /* TIME OF DAY: the slider is the clock of the full summer day (src/sim/day.js, docs/FULL-DAY.md).
+       A Full day is under way (you paused it): the day is at that hour at once, and the screen gives way for a moment (class peek) so that you
+       see the sun, the colors and the shadows move behind it.
+       Any other time: the slider only picks an hour, and a button starts a Full day from there. A midday flight stays at midday.
+     Under it stand the numbers of that hour. The slider stops a few minutes before dusk, because dusk ends the day. */
+  {
+    const PEEK_MS = 2500; // how long the screen stays out of the way after the last move
+    const box = $('devDay'),
+      fly = $('btnDevDay'),
+      pct = share => `${Math.round(share * 100)}%`,
+      times = x => `x ${x.toFixed(2)}`;
+    const show = () => {
+      const hour = +box.value,
+        D = SW.day.at(hour),
+        sun = SW.day.sunAt(hour),
+        launch = windEase(WLEVELS[wind.level].mph * MPH), // m/s, the wind pick
+        from =
+          Math.abs(D.night) > 0.02
+            ? `, and ${Math.abs(D.night / MPH).toFixed(1)} mph ${D.night > 0 ? 'from behind' : 'more up the hill'}`
+            : '';
+      $('devDayNow').textContent = [
+        SW.day.text(hour),
+        `sun ${Math.round(sun.el)}\u00b0 up, at ${Math.round(sun.az)}\u00b0`,
+        `fog ${pct(D.fog)}`,
+        `wind at launch ${pct(D.wind)} of the pick (${WLEVELS[wind.level].name}: ${spdF(launch * D.wind)} ${spdU()})${from}`,
+        `landing field ${pct(D.valley)} of that, roughness ${times(D.field)}`,
+        D.strength > 0 ? `cloud base ${fmtN(lenF(D.base - SW.day.LZ_ASL))} ${lenU()} over the landing field` : 'no thermals',
+        D.strength > 0
+          ? `thermals ${pct(D.strength)} strong, in ${pct(D.places)} of the places, ${pct(D.width)} wide, edges ${times(D.edges)}`
+          : '',
+        D.cover > 0 ? `clouds over ${pct(D.cover)} of the places, ${pct(D.cloud)} of full size` : 'no clouds',
+        `glass-off ${pct(D.glass)}`
+      ]
+        .filter(Boolean)
+        .join(' \u00b7 ');
+      fly.hidden = SW.day.on;
+      fly.textContent = `FLY THE DAY FROM ${SW.day.text(hour)}`;
+    };
+    let peek = 0; // the timer that brings the screen back
+    const peekNow = () => {
+      scr.classList.add('peek');
+      clearTimeout(peek);
+      peek = setTimeout(() => scr.classList.remove('peek'), PEEK_MS);
+    };
+    box.addEventListener('input', () => {
+      if (SW.day.on) {
+        SW.fullDay.setHour(+box.value);
+        peekNow();
+      }
+      show();
+    });
+    // The slider stands where the day stands: the one under way, or the saved one that CONTINUE would go on with.
+    const opened = () => {
+      const saved = SW.fullDay.info();
+      box.value = SW.day.on ? SW.day.hour : saved.started && !saved.over ? saved.hour : +box.value;
+      scr.classList.remove('peek');
+      show();
+    };
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', opened);
+    // Start a Full day at the slider's hour, or go on with the saved one from there: its flights stay in it.
+    fly.addEventListener('click', () => {
+      if (state === 'loading') return;
+      // (from a flight at a site that loads by itself, Lookout's map may have to be fetched first: BACK must then find the menu)
+      if (state === 'paused') toMenu();
+      if (worldKey !== 'lookout') switchWorld('lookout');
+      if (!['comp', 'wing'].includes(store.get('dayKind'))) SW.fullDay.pick('full');
+      pickMode('free');
+      SW.fullDay.setHour(+box.value);
+      scr.hidden = true;
+      $('btnFly').click();
+    });
   }
   /* Graphics level, phones only (computers have every level in SETTINGS): PHONE (the phone build), PC LOW, PC HIGH and PC HIGH + EFFECTS
      (PC High plus the glow and colour pass, whose scripts load only for it). PC Ultra and Max are too much for a phone. AUTO is the normal
@@ -243,64 +317,124 @@
       requestAnimationFrame(t);
     }
   }
-  // Helmet cam buttons (tilt, field of view, forward / back and up / down). Dev only, on the left edge. Each row
-  // shows its value from today's setting (SW.helmetTilt, render/camera.js); RESET puts all four back. Camera only, not the flying.
-  {
-    const box = $('optHelmTilt');
+  /* A small panel of buttons over the flight, that moves something while you look at it. Dev only.
+       box      the checkbox of the DEV screen that shows it; key: where that is saved
+       rows     [value, name, step, less, more, words]: less and more are what is written on the two buttons, words(v) the value as shown
+       values   the object that holds the values; step(value, d) changes one, reset() puts all back
+       side()   'left' or 'right' edge of the screen
+       copy()   the text of its COPY button (none: no such button)
+     Hold a button and it goes on. */
+  function nudgePanel({ id, box, key, title, rows, values, step, reset, side, copy }) {
     let el = null;
-    const ROWS = [
-      ['deg', 'TILT', 2, v => `${v > 0 ? '+' : ''}${v}° ${v > 0 ? 'down' : v < 0 ? 'up' : ''}`, 'down', 'up'],
-      ['fov', 'FOV', 2, v => `${v > 0 ? '+' : ''}${v}°`, 'wider', 'narrower'],
-      ['fwd', 'FWD', 1, v => `${v > 0 ? '+' : ''}${v} in`, 'forward', 'back'],
-      ['up', 'HIGH', 1, v => `${v > 0 ? '+' : ''}${v} in`, 'up', 'down']
-    ];
     const show = () => {
-      if (el)
-        ROWS.forEach(([k, , , f]) => {
-          el.querySelector('[data-v=' + k + ']').textContent = f(SW.helmetTilt[k]);
-        });
+      el.style[side()] = '6px';
+      el.style[side() === 'left' ? 'right' : 'left'] = 'auto';
+      for (const [k, , , , , words] of rows) el.querySelector(`[data-v=${k}]`).textContent = words(values[k]);
+    };
+    const press = b => {
+      if (b.dataset.do === 'reset') reset();
+      else if (b.dataset.do === 'copy') {
+        const text = copy();
+        (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
+          () => toast('Copied'),
+          () => toast(text)
+        );
+      } else {
+        const [k, , by] = rows.find(r => r[0] === b.dataset.k);
+        step(k, +b.dataset.d * by);
+      }
+      show();
+    };
+    // the first step at once, more while the button is held
+    const hold = b => {
+      press(b);
+      if (!b.dataset.k) return;
+      let timer = setTimeout(() => (timer = setInterval(press, 110, b)), 400);
+      const stop = () => {
+        clearTimeout(timer);
+        clearInterval(timer);
+        for (const e of ['pointerup', 'pointercancel']) window.removeEventListener(e, stop);
+      };
+      for (const e of ['pointerup', 'pointercancel']) window.addEventListener(e, stop);
     };
     const set = on => {
-      store.set('helmTiltBtns', on ? '1' : '0');
+      store.set(key, on ? '1' : '0');
       box.checked = on;
-      if (on && !el) {
-        el = document.createElement('div');
-        el.id = 'helmTilt';
-        el.className = 'devOnly';
-        el.style.cssText =
-          'position:fixed;left:6px;top:30%;z-index:30;display:flex;flex-direction:column;gap:4px;font:600 11px system-ui,sans-serif;color:#fff;background:rgba(0,0,0,.35);padding:5px;border-radius:8px';
-        el.innerHTML =
-          ROWS.map(
-            ([k, n, , , p, m]) =>
-              `<div style="display:flex;align-items:center;gap:4px"><button data-k="${k}" data-d="-1" aria-label="Helmet cam ${n} ${m}">−</button><span style="width:74px;text-align:center">${n}<br><b data-v="${k}"></b></span><button data-k="${k}" data-d="1" aria-label="Helmet cam ${n} ${p}">+</button></div>`
-          ).join('') + '<button data-reset="1" style="height:26px">RESET</button>';
-        el.querySelectorAll('button').forEach(b => {
-          b.style.cssText +=
-            ';min-width:34px;height:' +
-            (b.dataset.reset ? 26 : 34) +
-            'px;border-radius:7px;border:0;background:rgba(0,0,0,.5);color:#fff;font-size:15px';
-          b.addEventListener('pointerdown', e => {
-            e.stopPropagation();
-            e.preventDefault();
-            if (b.dataset.reset) SW.helmetTilt.reset();
-            else {
-              const r = ROWS.find(x => x[0] === b.dataset.k);
-              SW.helmetTilt.step(+b.dataset.d * r[2], r[0]);
-            }
-            show();
-          });
-          b.addEventListener('click', e => e.stopPropagation());
-        });
-        el.addEventListener('pointerdown', e => e.stopPropagation());
-        document.body.appendChild(el);
-        show();
-      } else if (!on && el) {
+      if (el && !on) {
         el.remove();
         el = null;
       }
+      if (el || !on) return;
+      el = document.createElement('div');
+      el.id = id;
+      el.className = 'devOnly nudge'; // (its look: .nudge in ui/styles.css)
+      const button = (k, d, sign) => `<button data-k="${k}" data-d="${d}" aria-label="${title} ${sign}">${sign}</button>`;
+      el.innerHTML =
+        rows
+          .map(
+            ([k, name, , less, more]) =>
+              `<div>${button(k, -1, less)}<span>${name}<br><b data-v="${k}"></b></span>${button(k, 1, more)}</div>`
+          )
+          .join('') + `<div><button data-do="reset">RESET</button>${copy ? '<button data-do="copy">COPY</button>' : ''}</div>`;
+      el.querySelectorAll('button').forEach(b => {
+        b.addEventListener('pointerdown', e => {
+          e.stopPropagation();
+          e.preventDefault();
+          hold(b);
+        });
+        b.addEventListener('click', e => e.stopPropagation());
+      });
+      el.addEventListener('pointerdown', e => e.stopPropagation());
+      document.body.appendChild(el);
+      show();
     };
     box.addEventListener('change', () => set(box.checked));
-    set(store.get('helmTiltBtns') === '1');
+    set(store.get(key) === '1');
+  }
+  // A value with the word for its direction: 2 in up, 5\u00b0 left. unit: 'in' or 'deg'.
+  const toward = (unit, less, more) => v => `${Math.abs(v)}${unit === 'deg' ? '\u00b0' : ' in'}${v ? ' ' + (v < 0 ? less : more) : ''}`;
+  // The helmet cam: tilt, field of view, forward / back and up / down, from today's setting (SW.helmetTilt, render/camera.js). Camera only, not the flying.
+  nudgePanel({
+    id: 'helmTilt',
+    box: $('optHelmTilt'),
+    key: 'helmTiltBtns',
+    title: 'Helmet cam',
+    rows: [
+      ['deg', 'TILT', 2, '\u25b2', '\u25bc', toward('deg', 'up', 'down')],
+      ['fov', 'FOV', 2, '\u2212', '+', toward('deg', 'narrower', 'wider')],
+      ['fwd', 'FWD', 1, '\u2212', '+', toward('in', 'back', 'forward')],
+      ['up', 'HIGH', 1, '\u25bc', '\u25b2', toward('in', 'down', 'up')]
+    ],
+    values: SW.helmetTilt,
+    step: (k, d) => SW.helmetTilt.step(d, k),
+    reset: () => SW.helmetTilt.reset(),
+    side: () => 'left'
+  });
+  // The instrument on the bar: where it is and which way its glass looks (SW.vario.move, render/vario.js), on the other side of the screen from it.
+  {
+    const V = SW.vario,
+      rows = [
+        ['up', 'HEIGHT', 0.5, '\u25bc', '\u25b2', toward('in', 'down', 'up')],
+        ['out', 'IN / OUT', 0.5, 'IN', 'OUT', toward('in', 'in', 'out')],
+        ['side', 'SIDE', 0.5, '\u25c0', '\u25b6', toward('in', 'left', 'right')],
+        ['tilt', 'TILT', 2, '\u25bc', '\u25b2', toward('deg', 'down', 'up')],
+        ['turn', 'TURN', 2, '\u25c0', '\u25b6', toward('deg', 'left', 'right')],
+        ['lean', 'LEAN', 2, '\u21ba', '\u21bb', toward('deg', 'left', 'right')]
+      ];
+    nudgePanel({
+      id: 'varioMove',
+      box: $('optVarioMove'),
+      key: 'varioMoveBtns',
+      title: 'Vario',
+      rows,
+      values: V.moved,
+      step: V.move,
+      reset: () => V.move(),
+      side: () => (V.side === 'left' ? 'right' : 'left'),
+      copy: () =>
+        `Vario (${V.KINDS[V.kind] ? V.KINDS[V.kind].name : 'off'}, ${V.side}, ${GL.name}, Build ${SW_BUILD.n}): ` +
+        rows.map(([k, name, , , , words]) => `${name.toLowerCase()} ${words(V.moved[k])}`).join(', ')
+    });
   }
   // starting from the menu / pausing the flight closes the dev screen itself
   $('btnDevFinal2').addEventListener('click', () => {

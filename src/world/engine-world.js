@@ -23,9 +23,10 @@
   let renderer = null;
   function startRenderer() {
     if (renderer) return;
+    E.canvasAA = SW.gfxOptions.canvasAA(); // smooth edges below Ultra: fixed once the picture is made (render/gfx-options.js)
     const r = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: E.canvasAA,
       powerPreference: 'high-performance',
       logarithmicDepthBuffer: SW.FEAT.logDepth
     });
@@ -65,10 +66,25 @@
   sun.castShadow = true;
   sun.shadow.mapSize.set(MOBILE ? 1024 : 2048, MOBILE ? 1024 : 2048);
   Object.assign(sun.shadow.camera, { left: -130, right: 130, top: 130, bottom: -130, near: 10, far: 1600 });
-  sun.shadow.bias = -0.0004;
+  const SHADOW_BIAS = -0.0004; // how much nearer to the sun a surface counts than it is, or it would lie in its own shadow (share of near to far)
+  sun.shadow.bias = SHADOW_BIAS;
   sun.shadow.normalBias = 0.6;
   scene.add(sun, sun.target);
-  const SUN_DIR = new V3(0, 1, 0);
+  /* Two suns. SUN_DIR is where the sun stands now, for everything that is worked out anew for each picture. PAINT_SUN is the sun that light and
+     shade are painted with once, when a world is built or a stretch of it comes into view (ground colours, hill shadows, Max's far country in a midday flight):
+     always the world's own midday sun, so all the pieces match whatever the time. Only a Full day (render/day-light.js) moves them apart. */
+  const SUN_DIR = new V3(0, 1, 0),
+    PAINT_SUN = new V3(0, 1, 0);
+  /* The air now: the haze's colour and thickness (1/m), how dark the clouds' shadows are, how much light the fog on
+     the valley floor gets, and the light on the clouds' sunny and shady sides (all x their usual). setAtmosphere() sets it from the world; a Full day changes it as the hours go by. */
+  const air = {
+    haze: new THREE.Color(),
+    fog: 0,
+    shadows: 1,
+    low: 1,
+    cloudLit: new THREE.Color(1, 1, 1),
+    cloudShade: new THREE.Color(1, 1, 1)
+  };
 
   let skyObj;
   if (THREE.Sky) {
@@ -105,13 +121,16 @@
     scene.add(m);
     return m;
   })();
+  /* Paints it. sg: { top, mid, hor: overhead, 10 degrees up and at the horizon; sun: the glow round the sun }, each 0xrrggbb or a THREE.Color.
+     A Full day has a sky of its own that changes with the hour: render/day-sky.js. */
   function paintSky(sg) {
-    const p = gradSky.geometry.attributes.position,
+    const color = v => (v.isColor ? v : lin(v)),
+      p = gradSky.geometry.attributes.position,
       col = gradSky.geometry.attributes.color,
-      top = lin(sg.top),
-      mid = lin(sg.mid),
-      hor = lin(sg.hor),
-      glow = lin(sg.sun || 0xfff6e0),
+      top = color(sg.top),
+      mid = color(sg.mid),
+      hor = color(sg.hor),
+      glow = color(sg.sun || 0xfff6e0),
       c = new THREE.Color(),
       v = new V3();
     for (let i = 0; i < p.count; i++) {
@@ -260,14 +279,14 @@
     return v === v ? (world.fine ? world.fine(x, z, v) : v) : world.height(x, z);
   }
   const slopeAt = (x, z) => (Math.abs(gridH(x + 5, z) - gridH(x - 5, z)) + Math.abs(gridH(x, z + 5) - gridH(x, z - 5))) / 10;
-  // Soft terrain self-shadow: march toward the sun over the height field.
-  function sunVis(x, y, z) {
+  // How much of the sun the hills leave at a place, 0..1: a walk toward it over the height field. from: the sun that light is painted with, or SUN_DIR.
+  function sunVis(x, y, z, from = PAINT_SUN) {
     let vis = 1,
       t = 5;
     for (let i = 0; i < 46; i++) {
-      const py = y + SUN_DIR.y * t + 2;
+      const py = y + from.y * t + 2;
       if (py > world.maxH) break;
-      const k = (py - sampleH(x + SUN_DIR.x * t, z + SUN_DIR.z * t)) / (t * 0.05 + 1.5);
+      const k = (py - sampleH(x + from.x * t, z + from.z * t)) / (t * 0.05 + 1.5);
       if (k < vis) {
         vis = k;
         if (vis <= 0) return 0;
@@ -631,7 +650,7 @@
       mesh.renderOrder = list[0].renderOrder - 0.5; // (the distant clouds first, then everything else that is see-through)
       mesh.onBeforeRender = () => {
         pm.opacity = sm.opacity;
-        pm.color.copy(sm.color);
+        pm.color.copy(sm.color).multiply(air.cloudLit);
       };
       for (const s of list) grp.remove(s);
       grp.add(mesh);
@@ -790,12 +809,15 @@
     }
     return g;
   }
-  // Tiles near the camera use the detailed tree and cast shadows; distant tiles use a simple cone.
+  // Tiles near the camera use the detailed tree and cast shadows; distant tiles use a simple cone. The player's TREE DISTANCE moves both where the
+  // cones begin and where trees end (render/gfx-options.js treeReach).
   let treeTiles = [],
     lodX = 1e9,
-    lodZ = 1e9;
+    lodZ = 1e9,
+    lodK = 1; // the tree distance the tiles were last dressed for
   const LOD_NEAR = 420,
-    SHADOW_NEAR = 300;
+    SHADOW_NEAR = 300,
+    NEAR_ENDS = 9000; // m, times treeReach: where trees end on a computer with TREE DISTANCE on Near
   /* Ultra draws trees of its own in the same places (render/ultra/forest.js): hideTrees(true) hides these, treeList() is where they all stand:
      { x, y, z, s, s2: width and height scales, rot, col }. */
   let treesHidden = false,
@@ -807,15 +829,18 @@
   }
   function updateTreeLod() {
     const cx = camera.position.x,
-      cz = camera.position.z;
-    if (Math.hypot(cx - lodX, cz - lodZ) < 25) return;
+      cz = camera.position.z,
+      k = SW.gfxOptions.treeReach();
+    if (k === lodK && Math.hypot(cx - lodX, cz - lodZ) < 25) return;
     lodX = cx;
     lodZ = cz;
+    lodK = k;
+    const last = E.treeFar || (k < 1 ? NEAR_ENDS : 0); // m: no trees farther off than k times this; 0 = all of them
     for (const t of treeTiles) {
       const d = Math.hypot(t.cx - cx, t.cz - cz) - t.rad;
-      t.im.geometry = t.lo && d > LOD_NEAR ? t.lo : t.hi;
+      t.im.geometry = t.lo && d > LOD_NEAR * k ? t.lo : t.hi;
       t.im.castShadow = t.cast && d < SHADOW_NEAR;
-      t.im.visible = !treesHidden && !(E.treeFar && d > E.treeFar); // phones draw trees only near you (the far forest is the terrain's canopy colour)
+      t.im.visible = !treesHidden && !(last && d > last * k); // phones draw trees only near you (the far forest is the terrain's canopy colour)
     }
   }
   function tileGeo(geo, rad) {
@@ -943,6 +968,11 @@
   }
   function setAtmosphere(w) {
     const haze = lin(w.haze);
+    air.haze.copy(haze);
+    air.fog = w.fog;
+    air.shadows = air.low = 1;
+    air.cloudLit.setRGB(1, 1, 1);
+    air.cloudShade.setRGB(1, 1, 1);
     scene.fog.color.copy(haze);
     scene.fog.density = w.fog;
     scene.background = haze;
@@ -952,7 +982,9 @@
     hemi.intensity = w.hemi[2];
     sun.color.copy(lin(w.sunColor));
     sun.intensity = w.sunInt;
+    sun.shadow.bias = SHADOW_BIAS;
     SUN_DIR.set(w.sun[0], w.sun[1], w.sun[2]).normalize();
+    PAINT_SUN.copy(SUN_DIR);
     gradSky.visible = !!w.skyGrad;
     skyObj.visible = !w.skyGrad;
     if (w.skyGrad) paintSky(w.skyGrad);
@@ -1097,6 +1129,11 @@
     // (without the trees that site edits took away, and the ones they draw themselves: those have no colour here)
     treeList: () => trees.filter(t => t.col && t.y > -1e6).concat(farTreeList),
     SUN_DIR,
+    PAINT_SUN,
+    air,
+    SHADOW_BIAS,
+    setAtmosphere,
+    paintSky,
     skyObj,
     gradSky,
     puffSets,
@@ -1123,6 +1160,11 @@
           mergePuffs(scene);
         }
       }
+    },
+    // The game is paused: the world stands still, but the trees follow a new TREE DISTANCE at once. (updaters marked whilePaused: canopy.js)
+    updatePaused() {
+      updateTreeLod();
+      for (const fn of updaters) if (fn.whilePaused) fn(0);
     },
     sampleH,
     sunVis,

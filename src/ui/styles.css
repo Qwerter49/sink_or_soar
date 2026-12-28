@@ -354,6 +354,79 @@
 #flareTape.now #ftVal {
   color: #7dffae;
 }
+/* Your flights of a day (src/ui/setup-area.js): their colors in the analysis, and a small button to each one's own */
+.dayFlights i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 50%;
+}
+/* (a day's analysis has a color for each flight, not for climb and sink) */
+#anal.ofDay .analVz {
+  display: none;
+}
+#anal.ofDay .analKey {
+  background: none;
+}
+#dayCompState {
+  flex: none;
+}
+#dayCompRow:empty,
+#dayCompState[hidden],
+#dayCompLink[hidden] {
+  display: none;
+}
+/* Trophies (src/ui/trophies.js): the best three at the end of a Wingman Weekend, the winner's largest, and your own in MY BESTS */
+.podium {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  flex: none;
+}
+.podium[hidden] {
+  display: none;
+}
+.podium figure {
+  margin: 0;
+  width: 27%;
+  max-width: 130px;
+  text-align: center;
+}
+.podium .place1 {
+  width: 36%;
+  max-width: 172px;
+}
+.podium svg {
+  display: block;
+  width: 100%;
+  max-height: 34vh;
+  filter: drop-shadow(0 5px 7px rgba(0, 0, 0, 0.45));
+}
+.podium figcaption {
+  font-size: 14px;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.podium .you figcaption {
+  background: var(--red);
+  color: #fff;
+}
+.board .shelf {
+  display: flex;
+  justify-content: flex-start;
+  gap: 14px;
+}
+.shelf .won {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.shelf svg {
+  width: 52px;
+  height: 68px;
+}
 /* The day's results for every pilot (cross-country with the other pilots) and the competition totals */
 .restable {
   max-height: 38vh;
@@ -680,6 +753,58 @@
 .hudOpts {
   gap: 6px 14px;
 }
+/* GRAPHICS SETTINGS (src/ui/graphics-settings.js): a line for each setting, then the effects as switches. The shade behind it is thin on the right,
+   so that a change shows in the picture at once. On phone screens see hud-phone.css. */
+#gfxSet .card {
+  width: min(600px, 100%);
+}
+/* Opened from the pause menu: the instruments go, so that nothing but the world is behind the page. */
+body:has(#gfxSet:not([hidden])) :is(#hud, #count) {
+  visibility: hidden;
+}
+.gfxRows {
+  display: grid;
+  gap: 8px 22px;
+}
+.gfxRows .pick {
+  grid-template-columns: 104px 1fr;
+}
+.gfxRows .row {
+  gap: 8px;
+}
+.gfxRows .opt {
+  min-width: 44px;
+  min-height: 40px;
+  justify-content: center;
+  align-items: center;
+}
+.gfxRows .opt.opt-t {
+  font-size: 22px; /* the - and + of a number */
+}
+.gfxValue {
+  min-width: 54px;
+  text-align: center;
+  font-family: var(--f-mono);
+  font-weight: 700;
+  font-size: 16px;
+}
+.gfxEffects {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  gap: 8px 14px;
+}
+/* A sentence and, where there is something to do about it, a button beside it. */
+.gfxNow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.gfxNow .opt {
+  flex: none;
+  min-height: 34px;
+  justify-content: center;
+}
 /* The vario on the bar: which one, and its side (src/render/vario.js fills every .varioPick) */
 .varioPick {
   gap: 8px 22px;
@@ -688,7 +813,8 @@
   gap: 8px;
 }
 /* Spectator mode (src/modes/spectate.js): your own instruments hide, the watched pilot's panel shows */
-#btnWatch {
+#btnWatch,
+#btnSetup {
   height: 32px;
   padding: 0 10px;
   border-radius: 3px;
@@ -777,6 +903,35 @@ body:not(.dev) .devOnly {
   margin-top: 10px;
   align-items: center;
 }
+/* TIME OF DAY (src/dev/dev-screen.js): a slider long enough for a finger. While it moves a Full day (.peek) only its row stays, where it is,
+   so that you see the day change behind it. */
+#devDay {
+  flex: 1 1 260px;
+  min-height: 34px;
+}
+#devDayNow {
+  flex: 1 1 100%;
+}
+#devScreen.peek,
+#devScreen.peek .card {
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+#devScreen.peek .card > * {
+  visibility: hidden;
+}
+#devScreen.peek #devDayRow {
+  visibility: visible;
+  padding: 8px 12px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+}
+#devScreen.peek #devDayNow {
+  color: #fff;
+}
 #fpsMeter {
   position: fixed;
   left: 50%;
@@ -811,6 +966,55 @@ body:has(#combo:not(.hudOff)) #fpsMeter {
   font-size: 17px;
   color: #ffd23c;
   margin-right: 4px;
+}
+/* The small panels of buttons over the flight (src/dev/dev-screen.js nudgePanel) */
+.nudge {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 5px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font:
+    600 11px/1.15 system-ui,
+    sans-serif;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+/* They belong to the flight: in a menu they would lie over its buttons */
+body:has(.overlay:not([hidden])) .nudge {
+  display: none;
+}
+.nudge div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nudge span {
+  width: 78px;
+  text-align: center;
+}
+.nudge button {
+  flex: 1 0 38px;
+  height: 34px;
+  border: 0;
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font:
+    700 12px/1 system-ui,
+    sans-serif;
+}
+@media (max-height: 330px) {
+  .nudge button {
+    height: 28px;
+  }
 }
 #devToast {
   position: fixed;
@@ -971,6 +1175,328 @@ body:has(#combo:not(.hudOff)) #fpsMeter {
 }
 .fine a {
   color: #8fd0ff;
+}
+/* The set-up area of a Full day (src/ui/setup-area.js): the clock on top, the buttons on the bottom edge, the view between them. Of the
+   flight's HUD only the pause button stays. */
+body.atSetup #hud > :not(#gateBar),
+body.atSetup #gateBar > :not(#btnPause) {
+  display: none;
+}
+body.atSetup #gateBar {
+  position: fixed;
+  inset: calc(10px + var(--sat)) calc(12px + var(--sar)) auto auto;
+  transform: none;
+}
+#setup {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(10px + var(--sat)) calc(12px + var(--sar)) calc(14px + var(--sab)) calc(12px + var(--sal));
+  pointer-events: none; /* dragging looks around; only the buttons take a finger */
+}
+#setupClock {
+  align-self: flex-start;
+  min-width: 210px;
+  max-width: calc(100% - 60px); /* the pause button stands on the right */
+  box-sizing: border-box;
+  padding: 6px 14px 10px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+}
+#setupTime {
+  display: block;
+  font-size: 34px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+#setupLine {
+  font-size: 15px;
+  letter-spacing: 0.03em;
+}
+/* The day as a line from dawn to dusk, the sun standing at the time it is */
+#setupDay {
+  position: relative;
+  height: 3px;
+  margin: 9px 5px 0;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+}
+#setupSun {
+  position: absolute;
+  top: -4px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background: var(--warn);
+}
+#setupBtns {
+  display: flex;
+  justify-content: space-between;
+  align-items: stretch;
+  gap: 10px;
+}
+#setupBtns .btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 56px;
+  padding: 6px 18px;
+  font-size: 18px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  pointer-events: auto;
+}
+#setupBtns .btn.ghost {
+  background: var(--glass);
+}
+#setupBtns small {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+#setupBtns small:empty {
+  display: none;
+}
+/* Held down for a long time: no text selection, no menu of the browser, no scrolling under the finger. */
+#btnDayRush {
+  flex: 1;
+  max-width: 340px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#setupBtns #btnDayRush.on {
+  background: var(--warn);
+  color: #111;
+}
+@media (max-width: 620px) and (min-height: 441px) {
+  /* Upright: SPEED UP THE DAY has a line of its own, the other two share the next. */
+  #setupBtns {
+    flex-wrap: wrap;
+  }
+  #setupBtns .btn {
+    flex: 1 1 40%;
+    font-size: 16px;
+  }
+  #setupBtns #btnDayRush {
+    order: -1;
+    flex-basis: 100%;
+    max-width: none;
+  }
+}
+/* Career mode (src/ui/career-ui.js): its line and buttons at the set-up area, and its cards */
+#setupCareer {
+  align-self: flex-start;
+  max-width: min(620px, 100%);
+  margin-bottom: auto;
+  box-sizing: border-box;
+  padding: 7px 14px 10px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+}
+#careerLine {
+  display: block;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+#careerNow,
+#careerGoal,
+#careerUp {
+  display: block;
+  font-size: 15px;
+  line-height: 1.25;
+}
+#careerGoal,
+#ccGoal {
+  color: var(--gold, #ffb400);
+}
+#ccGoal {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+#ccGoal:empty {
+  display: none;
+}
+#careerNow.stop {
+  color: var(--warn);
+  font-weight: 700;
+}
+#careerBtns {
+  gap: 7px;
+  margin-top: 8px;
+}
+#careerBtns .btn {
+  pointer-events: auto;
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  padding: 9px 13px;
+  box-shadow: none;
+}
+body.noVario #vario {
+  display: none; /* (career mode, until you own a vario) */
+}
+#careerCard {
+  z-index: 5;
+  background: linear-gradient(90deg, rgba(10, 22, 40, 0.98) 0%, rgba(10, 22, 40, 0.97) 60%, rgba(10, 22, 40, 0.6) 100%);
+}
+#careerCard .card {
+  width: 100%;
+  max-width: 600px;
+}
+#careerCard h2 {
+  font-size: clamp(30px, 6vw, 46px);
+  line-height: 1;
+}
+#careerCard h3 {
+  margin: 6px 0 0;
+  font-size: 14px;
+  letter-spacing: 0.12em;
+  color: #fff;
+}
+#careerCard .fine {
+  max-width: none;
+}
+#ccBody {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ccList {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 17px;
+  line-height: 1.3;
+  color: #dfe8f3;
+}
+.ccList li + li {
+  margin-top: 6px;
+}
+.ccList b {
+  color: #fff;
+}
+.ccMap,
+.ccJob {
+  display: block;
+  width: 100%;
+  max-width: 440px;
+  border-radius: 3px;
+}
+.ccLine {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.ccLine.on {
+  outline: 2px solid #fff;
+}
+.ccLine > span {
+  flex: 1;
+  min-width: 0;
+  font-size: 17px;
+}
+.ccLine small {
+  display: block;
+  font-size: 14px;
+  line-height: 1.25;
+  color: #c9d4e2;
+}
+.ccLine em {
+  flex: none;
+  font-style: normal;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--warn);
+}
+#careerCard .ccDo {
+  flex: none;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  padding: 9px 12px;
+  box-shadow: none;
+}
+#careerCard .ccDo:disabled {
+  opacity: 0.45;
+}
+.ccBar {
+  height: 8px;
+  max-width: 440px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.ccBar i {
+  display: block;
+  height: 100%;
+  background: var(--warn);
+}
+.ccBar.run i {
+  animation: ccRun linear both;
+}
+@keyframes ccRun {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.ccGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.ccStep {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #fff;
+  font-size: 15px;
+}
+@media (max-height: 440px) {
+  #setup:has(#setupCareer:not([hidden])) #setupTime {
+    font-size: 24px;
+  }
+  #setupCareer {
+    padding: 4px 12px 6px;
+  }
+  #careerLine,
+  #careerNow,
+  #careerGoal,
+  #careerUp {
+    font-size: 13px;
+  }
+  #careerBtns {
+    margin-top: 5px;
+  }
+  #careerBtns .btn {
+    padding: 8px 11px;
+    font-size: 13px;
+  }
+}
+/* The dark between the set-up area and the ramp (FADE_MS in src/ui/setup-area.js) */
+#dayFade {
+  position: fixed;
+  inset: 0;
+  z-index: 4;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+#dayFade.on {
+  opacity: 1;
 }
 /* Freestyle highlight reel (src/modes/highlights.js): letterbox bars, progress, SKIP */
 #reel {

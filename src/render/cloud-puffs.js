@@ -339,14 +339,16 @@ void main() {
     // Ultra on or off: another shader, other colours, and a layer of its own that render/ultra/post.js draws last.
     let ultra = false,
       best = false; // Max
+    const _rgb = new THREE.Vector3(),
+      rgb = c => _rgb.set(c.r, c.g, c.b);
     function setUltra(on, max) {
       if (on === ultra && max === best) return;
       ultra = on;
       best = max;
       const G = SW.ultra;
       if (on) {
-        const { uAir, uSunD, uSunC } = G.SHARED;
-        Object.assign(uniforms, { uAir, uSunD, uSunC }, G.clouds.U, G.small.uniforms);
+        const { uAir, uSunD, uSunC, uDusk } = G.SHARED;
+        Object.assign(uniforms, { uAir, uSunD, uSunC, uDusk }, G.clouds.U, G.small.uniforms);
         mat.vertexShader = VERT.replace('//HIDE', () => G.clouds.HIDE_GLSL);
         mat.fragmentShader = FRAG.replace('//AIR', () => G.GLSL);
         mat.defines.ULTRA = 1;
@@ -359,8 +361,6 @@ void main() {
         delete mat.defines.ULTRA;
         delete mat.defines.MAX;
       }
-      uniforms.uLit.value.set(...(on ? ULTRA.LIT : LIT));
-      uniforms.uShade.value.set(...(on ? ULTRA.SHADE : SHADE));
       uniforms.uBlush.value.set(...(max ? [0, 0, 0] : BLUSH));
       mat.depthTest = !on;
       mat.needsUpdate = true;
@@ -403,6 +403,9 @@ void main() {
     /* Sorts the puffs from far to near and hands them to the graphics chip. */
     function finish(camera, time, sun, haze, fog) {
       setUltra(!!(SW.ultra && SW.ultra.on), !!(SW.ultra && SW.ultra.max));
+      // the two sides' colours, in the light of the hour (E.air: 1, 1, 1 but for a Full day)
+      uniforms.uLit.value.set(...(ultra ? ULTRA.LIT : LIT)).multiply(rgb(SW.engine.air.cloudLit));
+      uniforms.uShade.value.set(...(ultra ? ULTRA.SHADE : SHADE)).multiply(rgb(SW.engine.air.cloudShade));
       mesh.visible = n > 0;
       geo.instanceCount = n;
       if (!n) return;

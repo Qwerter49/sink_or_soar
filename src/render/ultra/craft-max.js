@@ -18,8 +18,7 @@
     Vec = THREE.Vector3,
     M4 = THREE.Matrix4,
     NEAR = [40, 46], // m: detailed from here on in, plain again from here on out
-    LOOK = { most: 0.5, share: 0.55, ease: 2.5 }, // rad, part of the bank, 1/s
-    STAND = -0.47; // m: how much higher the upright pilot's shoulders are than the game's figure has them (its middle)
+    LOOK = { most: 0.5, share: 0.55, ease: 2.5 }; // rad, part of the bank, 1/s
   // The wires of every craft: a scene of their own, drawn over the finished picture (post.js, X.overPicture).
   const lines = new THREE.Scene(),
     dressed = new Set();
@@ -48,18 +47,17 @@
         man: new Float32Array(G.BONES * 16),
         solid: new Float32Array(G.BONES * 16),
         show: { value: new THREE.Vector2(1, 1) },
-        flap: { value: new THREE.Vector2() },
+        flap: { value: new THREE.Vector3() },
         meshes: {},
         pose: {
           own: C.own,
           bones: null,
           scale: rig.scale,
           frame: new M4(),
-          stand: STAND,
           turn: 0,
-          up: 0,
-          arms: C.arms.map(a => ({ sd: a.sd, node: a.arm, shoulder: new Vec(), hand: new Vec() })),
-          legs: LEGS.l.map(l => ({ sd: l.sd, shoe: of(l.so), ankle: new Vec(), shown: false, loose: 0 }))
+          is: C.own ? PILOT : C.root.userData.pilot.pose, // how the pilot lies or stands (render/pilot-pose.js)
+          arms: C.arms.map(a => ({ sd: a.sd, node: a.arm })), // (glider-model.js poseArm: node.userData.at)
+          legs: LEGS.l.map(l => ({ sd: l.sd, shown: false }))
         }
       });
     G.makePictures();
@@ -98,21 +96,25 @@
   function dressHalves(key) {
     if (rig.children.length === kids) return;
     kids = rig.children.length;
-    const T = X.frameWork.TUBES[key];
-    if (typeof HALVES[T.slot] === 'number')
-      HALVES[T.slot] = X.surface(new THREE.MeshLambertMaterial({ color: SW.util.lin(HALVES[T.slot]) }), 'metal');
+    const T = X.frameWork.TUBES[key],
+      made = of => {
+        if (typeof HALVES[of] === 'number')
+          HALVES[of] = X.surface(new THREE.MeshLambertMaterial({ color: SW.util.lin(HALVES[of]) }), 'metal');
+        return HALVES[of];
+      };
     for (const g of rig.children)
       if (g.isGroup && g.children.length === 1 && g.children[0].isMesh && !g.name) {
-        const m = g.children[0];
-        m.material = HALVES[T.slot];
+        const m = g.children[0],
+          upright = m.geometry.type === 'CylinderGeometry'; // (else a half of the base tube)
+        m.material = made(upright ? T.slot : X.bars[key].carbon ? 'carbon' : 'alloy');
         m.castShadow = true;
-        if (m.geometry.type === 'CylinderGeometry')
-          m.scale.set((T.half * 1.5) / m.geometry.parameters.radiusTop, 1, (T.half * 1.5) / m.geometry.parameters.radiusTop);
+        if (upright) m.scale.set((T.half * 1.5) / m.geometry.parameters.radiusTop, 1, (T.half * 1.5) / m.geometry.parameters.radiusTop);
       }
   }
   // The glider changed, or this craft was just dressed: its shapes.
   function shape(C, L) {
     const key = keyNow(),
+      apron = C.own && SW.apron.on, // (the outfit goes by the site: render/lesson-gear.js)
       frame = X.frameWork.key(key);
     if (L.key === key && L.frame !== frame) {
       // only the instrument is another one
@@ -120,12 +122,11 @@
       L.meshes.frame.geometry.boundingSphere = new THREE.Sphere(new Vec(0, -0.8, 0), 3.2);
       L.frame = frame;
     }
-    if (L.key === key && (!C.own || L.meshes.sail)) return;
+    if (L.key === key && L.apron === apron && (!C.own || L.meshes.sail)) return;
     L.key = key;
+    L.apron = apron;
     L.frame = frame;
-    const B = X.bars[key],
-      flat = !!B.carbon,
-      P = X.pilot.build(flat, ...(flat ? B.gripHalf : [0.0195, 0.0195])),
+    const P = X.pilot.build(apron),
       F = X.frameWork.build(key),
       M = L.meshes,
       sphere = (g, r, y) => (g.boundingSphere = new THREE.Sphere(new Vec(0, y, 0), r));
@@ -155,8 +156,7 @@
   }
 
   const _m = new M4(),
-    _a = new Vec(),
-    _n = new Vec();
+    _a = new Vec();
   function pose(C, dt, picture, scheme) {
     const L = C.look,
       M = L.meshes,
@@ -173,35 +173,23 @@
     P.frame.multiplyMatrices(L.body.matrix, L.figure.matrix);
     P.torn = L.body.parent !== root;
     if (P.torn) P.frame.premultiply(_m.copy(root.matrixWorld).invert());
-    P.up = C.own ? 1 - smooth(0.1, 0.8, limit(S.pose || 0, 0, 1)) : limit(L.figure.position.z / UPRIGHT_DROP, 0, 1);
-    P.helmet = C.own && !L.body.visible && !P.torn;
+    P.helmet = C.own && SW.ownBody.on && !P.torn;
     const bank = -Math.asin(limit(root.matrixWorld.elements[1], -1, 1));
     P.turn += (limit(bank * LOOK.share, -LOOK.most, LOOK.most) - P.turn) * Math.min(1, dt * LOOK.ease);
     let held = false;
-    for (const A of P.arms) {
-      const m = A.node;
-      held = held || m.visible;
-      _n.set(0, 1, 0).applyQuaternion(m.quaternion);
-      A.shoulder.copy(m.position).addScaledVector(_n, -m.scale.y / 2);
-      A.hand.copy(m.position).addScaledVector(_n, m.scale.y / 2);
-    }
-    for (const l of P.legs) {
-      const p = l.shoe.position;
-      l.shown = L.legs.visible && P.up > 0.02;
-      l.ankle.set(l.sd * 0.105, p.y + 0.07 - 0.3 * P.up, p.z - 0.045);
-      l.loose = C.own ? 1 - LEGS.on : 0;
-    }
+    for (const A of P.arms) held = held || A.node.visible;
+    for (const l of P.legs) l.shown = L.legs.visible;
     X.pilot.pose(P);
     M.body.visible = L.body.visible;
     M.arms.visible = held || (P.torn && L.body.visible);
     // the frame and the sail
-    X.frameWork.pose(L.solid, L.of);
+    X.frameWork.pose(L.solid, L.of, locked);
     L.show.value.set(L.of(FRAME.wires).visible ? 1 : 0, L.of(FRAME.king).visible ? 1 : 0);
     M.sail.visible = !locked;
     if (C.own) dressHalves(L.key);
-    if (C.own) C.sail.layers.mask = locked ? 1 : 0;
+    if (C.own) C.sail.layers.mask = L.of(SW.airframe.mesh).layers.mask = locked ? 1 : 0;
     const v = C.own ? S.v : 14;
-    L.flap.value.set(C.own && S.stalled ? 0.045 : 0.0015 + 0.006 * limit(v / 40, 0, 1), 16 + v * 0.7);
+    L.flap.value.set(C.own && S.stalled ? 0.045 : 0.0015 + 0.006 * limit(v / 40, 0, 1), 16 + v * 0.7, SW.airframe.single() ? 1 : 0);
     G.aim(L.V, root, Math.abs(sailBase[0]) * rig.scale.x, rig.scale.z, !locked, picture);
     const cam = E.camera;
     M.wires.material.uniforms.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, X.targets() ? X.targets().h : 1080);
@@ -214,6 +202,7 @@
     // Is this other pilot close enough? (own: always)
     near(C) {
       if (C.own) return true;
+      if (C.root.userData.glider) return false; // (these details are made for the glider that you fly: another one stays as Ultra draws it)
       const d = _a.setFromMatrixPosition(E.camera.matrixWorld).distanceTo(C.root.position);
       return d < NEAR[C.look && C.look.on ? 1 : 0];
     },

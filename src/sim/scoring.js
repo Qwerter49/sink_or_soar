@@ -84,13 +84,22 @@ function checkGates() {
 }
 /* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
      trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
-const SAFE_CRASH = ['whack', 'belly', 'launch-pop', 'launch-nose', 'launch-wing'];
-const youInjured = () => S.injured || (state === 'crashed' && S.airT > 0 && !!crashCause && !SAFE_CRASH.includes(crashCause));
+const SAFE_CRASH = ['whack', 'belly', 'downtube', 'launch-pop', 'launch-nose', 'launch-wing', 'launch-tail'];
+const SAFE_OUT = ['ground', 'balloon', 'lawndart']; // ...and in career mode no landing out does
+const youInjured = () =>
+  S.injured ||
+  (state === 'crashed' &&
+    S.airT > 0 &&
+    !!crashCause &&
+    !SAFE_CRASH.includes(crashCause) &&
+    !(SAFE_OUT.includes(crashCause) && SW.career.landedOut()));
 function crash() {
   if (state === 'finished') {
     state = 'landed';
     return;
   }
+  S.hitTree = crashCause === 'tree' || (crashCause === 'downtube' && S.hitTree); // (whatever the crash is called in the end: a tree ends a day of daily flying, ui/setup-area.js)
+  if (S.missing > 0 && S.airT < 8) crashCause = 'launch-tail'; // it fell off the ramp, whatever it hit then (src/sim/tail-launch.js)
   state = 'crashed';
   vibrate([60, 40, 160]);
   beep(90, 0.4, 0.3);
@@ -126,6 +135,7 @@ function resultAfter(kind, ms, lost) {
   if (ffOn() && xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));
   else go(); // (bounded: at most ~1.5 s, or the animation's own time)
 }
+const LAND_FLASH = { perfect: 'PERFECT FLARE!', runout: 'RAN IT OUT', wheels: 'ROLLED IN', flop: 'BELLY FLOP!', loop: 'GROUND LOOP!' };
 function land() {
   const wasFinished = state === 'finished';
   state = 'landed';
@@ -137,20 +147,30 @@ function land() {
     hl = Math.hypot(S.vdir.x, S.vdir.z) || 1;
   if (ffOn()) ffLand(kind);
   hlMark('land', kind, 0); // (the highlight reel ends on a good landing: src/modes/highlights.js)
-  S.landAnim = { kind, t: 0, v: kind === 'runout' ? S.v * 0.55 : 0, dx: S.vdir.x / hl, dz: S.vdir.z / hl, ph: 0 }; // (animated in updateFlarePose, src/sim/landing.js)
+  S.landAnim = { kind, t: 0, v: kind === 'runout' ? S.v * 0.55 : 0, dx: S.vdir.x / hl, dz: S.vdir.z / hl }; // (animated in updateFlarePose, src/sim/landing.js)
   S.pos.y = g + 2.7;
   S.v = 0;
   S.climb = 0;
   S.q.setFromEuler(new THREE.Euler(8 * DEG, yaw, 0, 'YXZ'));
-  showFlash(kind === 'perfect' ? 'PERFECT FLARE!' : kind === 'runout' ? 'RAN IT OUT' : 'LANDED', 'trick');
+  showFlash(LAND_FLASH[kind] || 'LANDED', kind === 'flop' || kind === 'loop' ? 'bad' : 'trick');
   beep(660, 0.12, 0.12);
   setTimeout(() => beep(990, 0.18, 0.12), 120);
   if (!wasFinished) resultAfter(xcMode() ? 'xc' : racing() ? 'landed' : 'end', 450);
 }
 let startBeep = 0;
 function updateXC() {
-  if (!xcMode()) return;
+  if (!onTask()) return;
   const ev = SW.xc.update(S.pos, elapsed);
+  if (SW.wingman.on() || SW.wingman.solo()) {
+    // the start is open from the ramp, and there is no race (src/modes/wingman.js)
+    if (ev !== 'tp' && ev !== 'goal') return;
+    ffTurnpoint(ev === 'goal');
+    showFlash(`${ev === 'goal' ? 'GOAL' : `TURNPOINT ${SW.xc.next}`}${SW.wingman.on() ? `  +${SW.wingman.turnpoint()}` : ''}`, 'trick');
+    beep(880, 0.1, 0.14);
+    setTimeout(() => beep(ev === 'goal' ? 1760 : 1320, 0.2, 0.14), 100);
+    vibrate(60);
+    return;
+  }
   if (ev === 'start') {
     showFlash('RACE ON · GO FOR TP 1', 'trick');
     beep(1320, 0.5, 0.16);

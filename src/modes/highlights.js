@@ -1,14 +1,15 @@
-/* Freestyle highlight reel: a ~30 s edit of the best parts of a freestyle flight (loops, wingover sets, swoops, a good landing; a crash is
-   the blooper) filmed by a drone-style camera. It plays from a HIGHLIGHTS button on the result screen, never by itself; no music, only the
+/* Highlight reel, in freestyle and free flight: a ~30 s edit of the best parts of a flight (loops, wingover sets, swoops, a good landing;
+   free flight also the best climb, the closest pass and the highest point; a crash is the blooper) filmed by a drone-style camera. It plays from a HIGHLIGHTS button on the result screen, never by itself; no music, only the
    game's own sounds.
-   - Recorder: while a freestyle run is on, 20 samples a second of game time of what is DRAWN (glider position and attitude after the flare
+   - Recorder: while a freestyle run or a free flight is on, 20 samples a second of game time of what is DRAWN (glider position and attitude after the flare
      and launch flutter, the pilot's body pose, speed, proximity) go into one fixed Float32Array ring (the last 30 minutes, 2.6 MB, made
      once). It only reads the flight state, so the sim and the golden traces do not change.
    - Moments: award() (loops, rolls, wingovers: src/sim/tricks.js), fsEndSwoop (src/modes/freestyle.js), land() and the crash (CRASH.start,
      wrapped below: it keeps the random numbers the crash animation drew, so the blooper replays the same breakage) drop marks.
+     Free flight has no swoop scoring, so its climb, pass and highest point are read from the recording at the end (hlScenes).
    - Picker (hlPick): marks -> clips (linked wingovers and back-to-back tricks merge), ranked by points x a weight per kind with a
      penalty for the same kind again, filled to ~30 s, played in the order they happened; a perfect or firm landing ends it, a crash
-     ends it as a blooper. The launch opens it when there is room.
+     ends it as a blooper. The launch always opens it.
    - Player: state 'replay' (main-loop.js): no flight step, no HUD; hlReplayPose puts the glider and pilot where the recording says
      (before CRASH.step), the drone camera (src/render/drone-cam.js) films it.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
@@ -27,12 +28,13 @@ const HL_HZ = 20,
 // What starts afresh each flight: w samples written, clock and lastT the recording's time now and at the last sample, endT when it landed.
 const hlFresh = () => ({ w: 0, clock: 0, lastT: -1, endT: null, marks: [], crash: null, launchT: null });
 // on: this flight is recorded; flight counts them; reel: the one playing; prev: the state to go back to; blooper: the crash is replaying.
-const HL = { buf: null, on: false, flight: 0, reel: null, prev: null, blooper: false, ...hlFresh() };
+const HL = { buf: null, on: false, free: false, flight: 0, reel: null, prev: null, blooper: false, ...hlFresh() };
 const _hq = new THREE.Quaternion(),
   _hq2 = new THREE.Quaternion(),
   _hv = new THREE.Vector3();
 function hlReset() {
-  HL.on = !!SW.FEAT.highlights && freestyle();
+  HL.free = mode === 'free';
+  HL.on = !!SW.FEAT.highlights && (freestyle() || HL.free);
   HL.flight++;
   Object.assign(HL, hlFresh());
   if (HL.on && !HL.buf) HL.buf = new Float32Array(HL_N * HL_F);
@@ -214,9 +216,20 @@ function hlBlooperStart() {
 
 /* ---------- picking the moments ---------- */
 const HL_W = { loop: 1.3, roll: 1.1, wo: 1.2, swoop: 1 };
-const HL_SHOT = { loop: 'orbit', roll: 'lead', wo: 'track', swoop: 'flyby', land: 'dolly', crash: 'blooper', launch: 'reveal' };
-const HL_LEN = 30,
-  HL_SLOW = 0.8; // seconds of reel; about what a slow-motion moment adds
+const HL_SHOT = {
+  climb: 'track',
+  high: 'lead',
+  loop: 'orbit',
+  roll: 'lead',
+  wo: 'track',
+  swoop: 'flyby',
+  land: 'dolly',
+  crash: 'blooper',
+  launch: 'reveal'
+};
+const HL_LEN = 30; // s of reel
+const HL_LAUNCH = 5, // the launch clip that opens the reel, s
+  HL_LAUNCH_MIN = 3; // the least of it when a moment comes right off the ramp
 // The stretch of flight a moment needs, s before and after its mark (a swoop's depends on how long the pass was).
 const HL_AROUND = { loop: [4.5, 1.5], roll: [3.5, 1.2], wo: [4, 1.2] };
 function hlWin(m) {
@@ -236,7 +249,44 @@ function hlWeight(m) {
   }
   return w;
 }
-const hlGood = m => m.name === 'perfect' || m.name === 'firm'; // a landing worth showing
+const hlGood = m => HL.free || m.name === 'perfect' || m.name === 'firm'; // a landing worth showing (free flight: any landing)
+/* Free flight's own moments, read from the recording: the closest pass by the terrain, the best climb and the highest point. None from just
+   off the ramp, and no pass from the landing approach. A clip that would overlap one already there is left out. */
+const HL_CLIMB_S = 8, // s: the climb clip, and the stretch the climb is measured over
+  HL_CLIMB_MIN = 8, // m gained in it, at least
+  HL_PASS_PROX = 8, // m: closer than this is a pass worth showing
+  HL_HIGH_MIN = 15; // m over the start, at least, for the highest point
+function hlScenes(clips) {
+  const B = HL.buf,
+    lo = hlLo(),
+    at = (i, n) => B[(i % HL_N) * HL_F + n],
+    from = (HL.launchT != null ? HL.launchT : hlT(lo)) + 10,
+    stop = (HL.endT != null ? HL.endT : HL.crash ? HL.crash.t : hlT(HL.w - 1)) - 20;
+  let climb = null,
+    high = null,
+    pass = null;
+  for (let i = lo, j = lo; i < HL.w; i++) {
+    const t = at(i, 0),
+      y = at(i, 2),
+      prox = at(i, 16);
+    if (t < from) continue;
+    while (j < i && (at(j, 0) < from || t - at(j, 0) > HL_CLIMB_S)) j++;
+    const gain = y - at(j, 2);
+    if (gain >= HL_CLIMB_MIN && (!climb || gain > climb.v)) climb = { v: gain, a: at(j, 0), b: t };
+    if (y - at(lo, 2) >= HL_HIGH_MIN && (!high || y > high.v)) high = { v: y, a: t - 3, b: t + 3 };
+    if (t < stop && prox < HL_PASS_PROX && (!pass || prox < pass.v)) pass = { v: prox, a: t - 3, b: t + 2 };
+  }
+  const add = (s, kind, score) => {
+    if (!s) return;
+    const a = Math.max(hlT(lo), s.a),
+      b = Math.min(hlT(HL.w - 1), s.b);
+    if (b - a < 2.5 || clips.some(c => !c.gone && a < c.b && b > c.a)) return;
+    clips.push({ a, b, kind, score, items: [{ kind, t: b, quiet: true }] });
+  };
+  add(pass, 'swoop', 250);
+  add(climb, 'climb', 300);
+  add(high, 'high', 200);
+}
 function hlPick() {
   if (HL.w < 10) return null;
   const t0 = hlT(hlLo()),
@@ -268,6 +318,7 @@ function hlPick() {
     c.score = Object.values(c.kinds).reduce((s, v) => s + v, 0);
     c.kind = Object.entries(c.kinds).sort((p, q) => q[1] - p[1])[0][0];
   }
+  if (HL.free) hlScenes(merged);
   // The ending: a good landing, or the crash as a blooper.
   let end = null;
   const last = HL.marks[HL.marks.length - 1];
@@ -285,14 +336,15 @@ function hlPick() {
         if (c.b - c.a < 2.5) c.gone = true;
       }
   }
-  const budget = HL_LEN - (end ? end.b - end.a + HL_SLOW : 0);
+  // The launch opens every reel, so its time is set aside first (unless the ring has already dropped it: a flight over 30 minutes).
+  const la = HL.launchT != null && hlLo() === 0 ? Math.max(t0, HL.launchT) : null;
+  const budget = HL_LEN - (end ? end.b - end.a : 0) - (la != null ? HL_LAUNCH : 0);
   const pool = merged.filter(c => !c.gone && c.b - c.a >= 2.5);
   /* Pick by rank (the same kind again counts less) while each clip's shortest cut still fits, then share the time left out so the
        clips grow back toward their full length. Shortest cuts: a loop needs all of it; a wingover set 6 s, a swoop 4.5 s, a roll 4 s. */
   const picks = [],
     seen = {},
-    MIN = { wo: 6, swoop: 4.5, roll: 4 },
-    slowOf = c => (['loop', 'swoop'].includes(c.kind) ? HL_SLOW : 0);
+    MIN = { wo: 6, swoop: 4.5, roll: 4, climb: 5, high: 4 };
   let need = 0;
   while (pool.length && picks.length < 6) {
     let bi = -1,
@@ -307,10 +359,10 @@ function hlPick() {
     const c = pool.splice(bi, 1)[0];
     c.full = c.b - c.a;
     c.len = Math.min(c.full, MIN[c.kind] || c.full);
-    if (need + c.len + slowOf(c) > budget) continue;
+    if (need + c.len > budget) continue;
     picks.push(c);
     seen[c.kind] = (seen[c.kind] || 0) + 1;
-    need += c.len + slowOf(c);
+    need += c.len;
   }
   let spare = budget - need;
   for (let pass = 0; pass < 3 && spare > 0.05; pass++) {
@@ -324,28 +376,34 @@ function hlPick() {
   }
   for (const c of picks) c.a = c.b - c.len; // (cut from the front: the end of a moment is the best part)
   if (!picks.length && !end) return null;
-  if (HL.launchT != null && spare >= 5) {
-    // the launch opens the reel when there is room
-    const a = Math.max(t0, HL.launchT),
-      b = a + 5;
-    if (!picks.some(c => c.a < b + 0.5)) picks.push({ a, b, kind: 'launch', items: [], score: 0 });
-  }
   picks.sort((p, q) => p.a - q.a);
   if (end) picks.push(end);
+  if (la != null) hlOpenWithLaunch(picks, la);
   for (const c of picks) hlFilming(c);
   return picks;
 }
-// How a clip is filmed: which shot (render/drone-cam.js), and where it slows down.
+// Put the launch (from time a) in front of the clips. A moment that starts during it is cut to follow on; one too close to the ramp
+// to cut starts at the launch instead, so the launch is still the first thing seen.
+function hlOpenWithLaunch(clips, a) {
+  const next = clips[0];
+  let b = a + HL_LAUNCH;
+  if (next.a < b) {
+    if (next.a >= a + HL_LAUNCH_MIN) b = next.a;
+    else if (next.items[0].t >= a + HL_LAUNCH_MIN + 2) next.a = b = a + HL_LAUNCH_MIN;
+    else {
+      next.a = a;
+      return;
+    }
+  }
+  clips.unshift({ a, b, kind: 'launch', items: [], score: 0 });
+}
+// How a clip is filmed: which shot (render/drone-cam.js), and for a swoop its closest moment (the camera stands by it).
 function hlFilming(c) {
   c.shot = HL_SHOT[c.kind] || 'track';
-  // slow motion: the top of a loop, the closest moment of a swoop, the flare
-  c.slow = [];
-  if (c.kind === 'loop') c.slow.push(hlFind(c.a, c.b, o => HL.buf[o + 2]));
-  if (c.kind === 'swoop') c.slow.push(hlFind(c.a, c.b, o => -HL.buf[o + 16]));
-  if (c.kind === 'land') c.slow.push(c.items[0].t - 0.5);
-  if (c.kind === 'crash' && HL.crash) c.slow.push(HL.crash.t + 0.15);
+  if (c.kind === 'swoop') c.peak = hlFind(c.a, c.b, o => -HL.buf[o + 16]);
 }
-const hlCan = () => !!(HL.on && HL.w > 10 && HL.marks.some(m => m.kind !== 'land' || hlGood(m)));
+// Is there a reel to show? Freestyle: something was done. Free flight: any flight of more than a few seconds.
+const hlCan = () => !!(HL.on && (HL.free ? HL.w > 5 * HL_HZ : HL.w > 10 && HL.marks.some(m => m.kind !== 'land' || hlGood(m))));
 
 /* ---------- the player ---------- */
 const hlEl = { box: $('reel'), fade: $('reelFade'), bar: $('reelBar') };
@@ -369,9 +427,8 @@ function hlPlay(save) {
     i: -1,
     tf: 0,
     fade: 0,
-    total: clips.reduce((s, c) => s + c.b - c.a + (c.slow.length ? HL_SLOW : 0), 0),
-    shown: 0,
-    rate: 1
+    total: clips.reduce((s, c) => s + c.b - c.a, 0),
+    shown: 0
   };
   recLabel();
   if (state !== 'replay') HL.prev = state;
@@ -395,20 +452,14 @@ function hlNext() {
   R.fade = 0.3;
   droneSetup(c);
 }
-function hlRate(R) {
-  // slow motion near the clip's slow points
-  const c = R.clips[R.i];
-  let k = 0;
-  for (const s of c.slow) k = Math.max(k, 1 - U.smooth(0.25, 1.1, Math.abs(R.tf - s)));
-  return 1 - 0.55 * k;
-}
+// Is the glider still in the air at this moment of the reel? (for the pilot's legs: glider-model.js poseOwnPilot)
+const hlFlying = () => HL.endT == null || !HL.reel || HL.reel.tf < HL.endT;
 // Main loop, in place of the flight pose (after updateFlarePose, before CRASH.step): move the reel on and pose the glider from it.
 function hlReplayPose(dt) {
   const R = HL.reel;
   if (!R) return;
-  R.rate = hlRate(R);
   const tPrev = R.tf;
-  R.tf += dt * R.rate;
+  R.tf += dt;
   R.shown += dt;
   R.fade = Math.max(0, R.fade - dt);
   let c = R.clips[R.i];
@@ -456,13 +507,12 @@ const twoBeeps = (hz, len, vol, wait, hz2, len2) => {
 };
 function hlBeeps(c, t0, t1) {
   for (const m of c.items) {
-    if (!(m.t > t0 && m.t <= t1)) continue;
+    if (m.quiet || !(m.t > t0 && m.t <= t1)) continue;
     if (m.kind === 'swoop') twoBeeps(m.launch ? 1175 : 880, 0.1, 0.14, 100, 1568, 0.16);
     else if (m.kind === 'land') twoBeeps(660, 0.12, 0.12, 120, 990, 0.18);
     else if (m.kind !== 'crash') twoBeeps(990, 0.1, 0.15, 100, 1480, 0.16);
   }
 }
-const hlCrashDt = dt => (state === 'replay' && HL.reel ? dt * HL.reel.rate : dt); // the blooper's slow motion
 function hlStop(done) {
   recEnd(done);
   if (HL.crash && HL.crash.anim) {

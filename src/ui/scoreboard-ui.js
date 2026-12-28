@@ -2,7 +2,7 @@
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: services/scoreboard.js, util/util.js, app/shared.js, app/run-state.js, modes/xc.js, sim/flight-state.js, ui/analysis.js,
      modes/comp.js, ui/menus.js, ui/hud.js, audio/audio.js, dev/dev-tools.js, input/devices.js, input/input-state.js, render/camera.js,
-     sim/scoring.js, sim/launch.js, app/still-menu.js.
+     sim/scoring.js, sim/launch.js, app/still-menu.js, sim/day.js, modes/full-day.js, ui/setup-area.js.
    Used by: input/devices.js, sim/launch.js, ui/menus.js, dev/dev-tools.js, app/main-loop.js.
 */
 'use strict';
@@ -23,6 +23,7 @@ function postRun(kind, final, total) {
   // the shared board is artifact-only; the Simulator keeps just your bests (MY BESTS below)
   resBoard.textContent = '';
   const counts = racing() ? kind === 'finish' : final > 0;
+  if (SW.wingman.on() || SW.career.on() || worldKey === 'hills') return; // (scored out of 100: not to be compared with a free flight; lessons are not for the board)
   if (!counts || B.status === 'offline' || B.status === 'error' || B.status === 'readonly') return;
   const key = boardKey(worldKey, mode),
     entry = { score: final, time: Math.round(total * 100) / 100, gates: racing() ? hits : 0, orbs: score.orbs };
@@ -44,6 +45,21 @@ const boardEl = $('board'),
   boardNote = $('boardNote');
 const BEST_GROUPS = [
   ['Free flight', ['free']],
+  [
+    'Daily flying',
+    [
+      { key: 'free.v2.day', name: 'Best flight' },
+      { key: 'free.v2.day.total', name: 'Best day, all flights' },
+      { key: 'free.v2.day.air', name: 'Most time in the air in a day', show: s => SW.fullDay.inAir(s) }
+    ]
+  ], // (src/modes/full-day.js)
+  [
+    'Wingman Weekend',
+    [
+      { key: 'free.v2.wing', name: 'Best flight, of 100' },
+      { key: 'free.v2.wing.total', name: 'Best weekend, of 300' }
+    ]
+  ], // (src/modes/wingman.js)
   ['Freestyle', ['trick']],
   ...(Object.values(SW.worlds).some(w => w.race) ? [['Race', ['race']]] : []),
   ['Sport tasks', SW.SPORT],
@@ -54,22 +70,38 @@ function renderBoard() {
   if (boardEl.hidden) return;
   boardList.innerHTML = '';
   let any = false;
-  BEST_GROUPS.forEach(([title, modes]) => {
+  // Career mode's own, with the day of the career. During the career they are the only ones
+  const career = boardWorld === 'lookout' ? SW.careerUi.bests().filter(b => b.v) : [];
+  if (career.length) {
+    any = true;
+    boardList.append(note('grp', 'Career'));
+    for (const b of career) {
+      const li = document.createElement('li');
+      li.append(span('cs', b.name), span('sc', b.v), span('tm', b.day));
+      boardList.append(li);
+    }
+  }
+  (SW.career.on() ? [] : BEST_GROUPS).forEach(([title, modes]) => {
     const rows = modes
       .map(m => {
-        const k = `best.${boardWorld}.${m}${bestSuffix(m)}`,
+        const k = `best.${boardWorld}.${m.key || m + bestSuffix(m)}`,
           v = parseFloat(store.get(k));
-        return isFinite(v) && v > 0 ? { m, k, v, d: store.get('date.' + k) } : null;
+        return isFinite(v) && v > 0 ? { name: m.name || MODE_NAME(m), k, v, show: m.show || fmtN, d: store.get('date.' + k) } : null;
       })
       .filter(Boolean);
     if (!rows.length) return;
     any = true;
     boardList.append(note('grp', title));
+    if (title === 'Wingman Weekend' && SW.fullDay.trophies().some(Boolean)) {
+      const li = note('shelf', '');
+      li.innerHTML = SW.trophies.shelf(SW.fullDay.trophies());
+      boardList.append(li);
+    }
     rows.forEach(r => {
       const li = document.createElement('li'),
         t = store.get('track.' + r.k),
         tr = t ? SW.analysis.unpack(t) : null;
-      li.append(span('cs', MODE_NAME(r.m)), span('sc', fmtN(r.v)), span('tm', r.d || ''));
+      li.append(span('cs', r.name), span('sc', r.show(r.v)), span('tm', r.d || ''));
       if (tr) li.append(analBtn(() => SW.analysis.openSaved(tr, 'board')));
       boardList.append(li);
     });
@@ -149,6 +181,9 @@ function beginCountdown() {
     SW.comp.reset();
     E.setMode(mode);
   } // the last competition is over (every day flown, or you were injured): start a new one
+  if (SW.fullDay.picked() && setupArea.backToResults()) return;
+  if (SW.fullDay.picked()) SW.fullDay.nextDay(); // (a day that is over makes way for the next: resetRun asks for its wind)
+  SW.lessons.again(); // (after a pass the next try is the next lesson)
   resetRun();
   menu.hidden = true;
   result.hidden = true;
@@ -157,6 +192,7 @@ function beginCountdown() {
   count.hidden = true;
   $('btnEnd').hidden = racing();
   state = 'ready'; // stand at the start; a tap starts the run (src/sim/launch.js)
+  if (SW.fullDay.picked()) setupArea.enter(SW._towing); // a Full day starts at the set-up area (_towing: a DEV start in the air)
   stillMenu.wake(); // the frame loop stood still on the menu
   beep(520, 0.1, 0.12);
   if (SW.towOn() && !SW._towing) {
@@ -179,7 +215,10 @@ $('btnFly').addEventListener('click', () => {
 });
 $('btnAgain').addEventListener('click', () => {
   initAudio();
-  if (isComp()) compNextDay(beginCountdown);
+  if (setupArea.again()) return; // (a flight ended the day: the day's results come before the next one)
+  if (SW.career.on())
+    SW.careerUi.fly(); // (the next flight may be at another site, on another glider)
+  else if (isComp()) compNextDay(beginCountdown);
   else beginCountdown();
 });
 // Back to the home page from a flight (pause menu) or its result.
@@ -190,14 +229,22 @@ function toMenu() {
   menu.hidden = false;
   menuPage('home');
   state = 'menu';
+  SW.careerUi.leave();
+  leaveLesson(); // (src/ui/menus.js)
   resetRun();
+  refreshMenu(); // (a lesson passed just now shows its tick)
 }
 $('btnMenu').addEventListener('click', toMenu);
 $('btnQuit').addEventListener('click', toMenu);
 function togglePause() {
-  if (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch') {
+  if (['flying', 'ready', 'launch', 'watch', 'setup'].includes(state)) {
     prevState = state;
     state = 'paused';
+    // On top in a Full day there is no flight to end or to fly again; the level is taken on the ramp.
+    const onTop = SW.day.on && (prevState === 'setup' || prevState === 'ready');
+    $('btnEnd').hidden = racing() || onTop;
+    $('btnRestart').hidden = onTop;
+    $('btnResume').parentElement.classList.toggle('fewer', onTop);
     pauseMenu.hidden = false;
     steering.sync(); // (RECALIBRATE only while tilt steers)
     $('btnResume').focus();
@@ -225,6 +272,6 @@ $('btnEnd').addEventListener('click', () => {
   showResult('end');
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden && (state === 'flying' || state === 'ready' || state === 'launch' || state === 'watch')) togglePause();
+  if (document.hidden && ['flying', 'ready', 'launch', 'watch', 'setup'].includes(state)) togglePause();
   if (!document.hidden && wakeLock === null && state !== 'menu') requestWake();
 });

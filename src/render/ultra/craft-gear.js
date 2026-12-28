@@ -23,7 +23,7 @@
   const X = SW.ultra,
     E = SW.engine,
     lin = SW.util.lin,
-    BONES = 32;
+    BONES = 44; // (craft-pilot.js uses 43)
   const SCREEN_LIGHT = 1.25; // how bright white is on the instrument's screen (sunlight is 3.5)
   const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15], far: 7, none: 80, skip: [2, 3] }, // m: the box round the frame and the pilot, and its middle; it is drawn every 2nd frame, from far m on every 3rd, from none m on no more
     ENV = { w: 512, h: 256, every: 1.5 };
@@ -58,7 +58,14 @@
     brass: { color: 0x9a7b3e, rough: 0.35, metal: 1, kind: 0 },
     cone: { color: 0xdfe3e6, rough: 0.36, kind: 13, coat: 0.5, as: 'le' }, // the nose cone
     pocket: { color: 0x1b2a45, rough: 0.75, kind: 11, as: 'te' }, // the cloth round the keel
-    tint: { color: 0x808890, rough: 0.35, metal: 0.9, kind: 9 } // anodised in the scheme's colour (set by paint)
+    tint: { color: 0x808890, rough: 0.35, metal: 0.9, kind: 9 }, // anodised in the scheme's colour (set by paint)
+    // at the training hills (craft-pilot-apron.js; the colours of render/lesson-gear.js)
+    apron: { color: SW.apron.COLORS.cloth, rough: 0.92, kind: 11 },
+    shirt: { color: SW.apron.COLORS.shirt, rough: 0.9, kind: 11 },
+    denim: { color: SW.apron.COLORS.jeans, rough: 0.92, kind: 11 },
+    skin: { color: SW.apron.COLORS.skin, rough: 0.55, kind: 0 },
+    lid: { color: 0xf3f6f9, rough: 0.35, kind: 0, coat: 1, as: 'helmet' },
+    sneaker: { color: SW.apron.COLORS.shoes, rough: 0.8, kind: 11 }
   };
   const NAMES = Object.keys(SLOTS),
     slot = Object.fromEntries(NAMES.map((n, i) => [n, i]));
@@ -481,7 +488,7 @@ void main() { ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * (swB * 
     Object.assign(V.uSunG.value, { x: _v.x, y: _v.y, z: _v.z });
     _c3.setFromMatrix4(E.camera.matrixWorld);
     V.uViewG.value.set(_q3.multiply(_c3).elements);
-    Object.assign(V.uWing.value, { x: half, y: there ? 1 : 0, z: deep });
+    Object.assign(V.uWing.value, { x: half, y: there ? 1 : 0, z: deep, w: SW.airframe.single() ? 0.26 : 0.02 }); // (w: a single sheet arches over its battens)
     const sun = E.sun,
       k = sun.intensity * (0.05 + 0.17 * Math.max(0, _v.y));
     Object.assign(V.uGlow.value, { x: sun.color.r * k + 0.05, y: sun.color.g * k + 0.06, z: sun.color.b * k + 0.05 });

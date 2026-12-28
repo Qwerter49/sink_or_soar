@@ -1,16 +1,14 @@
 /* Max graphics: the pilot. A person of 1.80 m in a racing harness: helmet with a visor, flying suit, gloves with fingers round the bar, a pod
    with a parachute, zip and straps, boots. All modelled by formula (craft-shapes.js) once, the first time Max is on, and shared by every craft.
 
-   The game's own pilot (render/glider-model.js) stays in charge of the pose: this file reads where its body, arms and shoes are and sets the
-   bones of the detailed one to match. Its proportions are its own, though (the game's figure is 2.4 m long), so the two differ in this:
-     - prone, the shoulders hang over the bar and the hang strap meets the harness at the hips, just behind the control frame's top
-     - upright, the pilot stands close behind the uprights with the hands on them at chest height, and the feet are where the game puts its shoes
+   The game's own pilot (render/glider-model.js, posed by pilot-pose.js) stays in charge of the pose: this file reads it and sets the bones of the
+  detailed one to match. Both have the same lengths and the same frame.
    A pilot's own frame P: the middle between the shoulder joints; -z to the head, +z to the feet, +y the back, x to the right.
 
    The suit's folds are real shape: each is a crest from one place to another (pleat, foldsOf), so an elbow has its own and no two are alike.
 
-   To change: BODY (lengths), the tables of rings (z, half width, half height toward the back, toward the belly, middle), HAND, HOLD (poses), `folds` in sleeve() and leg() (m).
-   Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, render/glider-model.js, base-tube.js, util/util.js, THREE.
+   To change: BODY (lengths), the tables of rings (z, half width, half height toward the back, toward the belly, middle), `folds` in sleeve() and leg() (m). The hands: hands.js.
+   Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, render/glider-model.js, hands.js, base-tube.js, util/util.js, THREE.
    Used by: render/ultra/craft.js.
 */
 (function () {
@@ -33,7 +31,7 @@
     ankle: 0.085, // ankle to sole
     end: 1.51 // shoulders to the end of the pod
   };
-  /* Bones. An arm: the upper arm, three pieces of the elbow's curve, the forearm, the hand, the cuff; a leg: thigh, two of the knee, shin, foot. */
+  /* Bones (their number: BONES in craft-gear.js). An arm: the upper arm, three pieces of the elbow's curve, the forearm, the palm, the cuff; a leg: thigh, two of the knee, shin, foot. */
   const FIG = 0,
     HEAD = 1,
     NECK = 2,
@@ -42,7 +40,8 @@
     ARM = { 1: 5, [-1]: 12 },
     LEG = { 1: 19, [-1]: 24 },
     LOOP = 29,
-    RISER = 30;
+    RISER = 30,
+    PIECE = { 1: 31, [-1]: 31 + SW.hands.PIECES }; // of the hands: three of the fingers, three of the thumb (SW.hands.bend)
   const noise = (x, y) => vnoise(x + 40, y + 40); // -1 .. 1
   const ridge = x => 0.5 + 0.5 * Math.cos(x * TAU),
     fold = x => Math.pow(ridge(x), 1.7); // a narrower crest, as cloth folds
@@ -174,7 +173,7 @@
   const ELBOW = [BODY.upper - 0.062, BODY.upper - 0.024, BODY.upper, BODY.upper + 0.024, BODY.upper + 0.062], // m along the arm
     KNEE = [BODY.thigh - 0.07, BODY.thigh - 0.022, BODY.thigh + 0.022, BODY.thigh + 0.07];
 
-  function sleeve(kit, sd) {
+  function sleeve(kit, sd, what = slot.suit) {
     limb(kit, {
       r: [
         [-0.06, 0.001],
@@ -201,91 +200,41 @@
       folds: { top: 0.03, bend: BODY.upper, end: 0.45, wide: 0.0095, high: 0.0085, turn: sd },
       seg: 44,
       steps: 92,
-      slot: slot.suit,
+      slot: what,
       seed: sd * 3,
       bones: chain(ARM[sd], ELBOW)
     });
   }
 
   /* ---------- A gloved hand ----------
-     Its frame: the bar runs along x through the middle, y up, z back toward the pilot; the little finger at +x (left hand: at -x).
-     hz, hy: half the bar's depth and height at the grip (m). */
-  const HAND = {
-    toElbow: new Vec(0.1, 0.78, 0.62).normalize(), // which way the forearm leaves, as modelled
-    wrist: new Vec(0.003, 0.083, 0.069) // m
-  };
-  const hands = {}; // 'flat' or 'round' -> the formula's parts
-  function handForm(flat, hz, hy) {
-    const P = (x, y, z, r) => ({ x, y, z, r }),
-      parts = [],
-      fingers = [
-        [-0.0325, 0.96, 1, 0.0],
-        [-0.0108, 1.04, 1, 0.003],
-        [0.0108, 0.99, 0.98, 0.002],
-        [0.0312, 0.84, 0.88, -0.003]
-      ]; // x, length, thickness, how much higher its knuckle
-    const ring = (deg, off) => {
-      const a = (deg / 180) * Math.PI;
-      return [(hy + off) * Math.sin(a), -(hz + off) * Math.cos(a)];
-    };
-    // knuckle, two joints, tip: degrees round the bar (0 the front, 90 the top), and how far off its surface (m)
-    const path = flat
-      ? [
-          [88, 0.0165],
-          [22, 0.0115],
-          [-42, 0.013],
-          [-76, 0.0115]
-        ]
-      : [
-          [122, 0.0185],
-          [42, 0.0135],
-          [-28, 0.0122],
-          [-80, 0.0115]
-        ];
-    const W = HAND.wrist;
-    for (const [x, len, fat, up] of fingers) {
-      const p = path.map(([deg, off], i) => {
-        const [y, z] = ring(i ? lerp(path[0][0], deg, 0.5 + 0.5 * len) : deg, off * (i ? 1 : 1) + (i ? 0 : up));
-        return P(x * (i ? 1 : 1.02), y, z, [0.0128, 0.0118, 0.0108, 0.0098][i] * fat);
-      });
-      parts.push({ finger: true, a: p[0], b: p[1] }, { finger: true, a: p[1], b: p[2] }, { finger: true, a: p[2], b: p[3] });
-      parts.push({ palm: true, a: P(W.x + x * 0.62, W.y - 0.008, W.z - 0.006, 0.0135), b: { ...p[0], r: 0.0135 * fat } });
-    }
-    const back = flat ? 0.012 : 0;
-    const t = [
-      P(-0.017, W.y - 0.018, W.z - 0.012, 0.0165),
-      P(-0.043, 0.03, hz + 0.018, 0.0136),
-      P(-0.053, -hy * 0.2, hz + 0.0105, 0.0116),
-      P(-0.043, -hy - 0.0092, hz - 0.013 - back, 0.0102)
-    ];
-    parts.push({ thumb: true, a: t[0], b: t[1] }, { thumb: true, a: t[1], b: t[2] }, { thumb: true, a: t[2], b: t[3] });
-    return parts;
+     Its joints, and how it lies on the bar and moves: render/hands.js, whose sticks (from joint to joint, a radius at both ends) are melted into one body here,
+     in the resting grip. Its frame is the one there: the little finger at +x (left hand: at -x). The palm is one bone, three pieces of the fingers and
+     three of the thumb follow it (SW.hands.bend). */
+  const D_ = SW.hands.HAND.toElbow;
+  // How far x, y, z is from the surface of a stick: negative inside. nearStick.t: how far along it, 0 .. 1
+  function nearStick(x, y, z, { a, b }) {
+    const bx = b.x - a.x,
+      by = b.y - a.y,
+      bz = b.z - a.z,
+      t = limit(((x - a.x) * bx + (y - a.y) * by + (z - a.z) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
+    nearStick.t = t;
+    return Math.hypot(x - a.x - bx * t, y - a.y - by * t, z - a.z - bz * t) - (a.r + (b.r - a.r) * t);
   }
-  function handShape(sd, flat, hz, hy) {
-    const parts = (hands[flat] = hands[flat] || handForm(flat, hz, hy)),
-      W = HAND.wrist,
-      D = HAND.toElbow;
-    // distance to a stick with a round end of another size at each end
-    const stick = (x, y, z, a, b) => {
-      const bx = b.x - a.x,
-        by = b.y - a.y,
-        bz = b.z - a.z,
-        t = limit(((x - a.x) * bx + (y - a.y) * by + (z - a.z) * bz) / (bx * bx + by * by + bz * bz), 0, 1);
-      stick.t = t;
-      return Math.hypot(x - a.x - bx * t, y - a.y - by * t, z - a.z - bz * t) - (a.r + (b.r - a.r) * t);
-    };
-    const blend = (a, b, k) => {
-      const h = Math.max(k - Math.abs(a - b), 0) / k;
-      return Math.min(a, b) - h * h * k * 0.25;
-    };
+  // form: SW.hands.now(), at rest; hz, hy: half the depth and height of what it holds (m)
+  function handShape(sd, form, hz, hy) {
+    const W = form.wrist,
+      blend = (a, b, k) => {
+        const h = Math.max(k - Math.abs(a - b), 0) / k;
+        return Math.min(a, b) - h * h * k * 0.25;
+      };
     return (X_, y, z) => {
       const x = X_ * sd;
       let fingers = 9,
         palm = 9,
         thumb = 9;
-      for (const p of parts) {
-        const d = stick(x, y, z, p.a, p.b),
-          t = stick.t;
+      for (const p of form.parts) {
+        const d = nearStick(x, y, z, p),
+          t = nearStick.t;
         if (p.finger) {
           // padding on the back of each piece of finger, and the glove's creases at the joints
           const pad =
@@ -297,82 +246,115 @@
               : 0;
           fingers = blend(fingers, d - pad, 0.0035);
         } else if (p.palm) palm = blend(palm, d, 0.014);
-        else thumb = blend(thumb, d, 0.006);
+        else if (p.thumb) thumb = blend(thumb, d, 0.006);
       }
       // the wrist: wider than it is thick, toward the elbow
       const qx = x - W.x,
         qy = y - W.y,
         qz = z - W.z,
-        along = limit(qx * D.x + qy * D.y + qz * D.z, -0.025, 0.05),
-        wx = qx - D.x * along,
-        wy = qy - D.y * along,
-        wz = qz - D.z * along,
-        wrist = (Math.hypot(wx * 0.74, wy, wz) - 0.0225) * 0.92;
-      let d = blend(blend(palm, wrist, 0.03), fingers, 0.007);
-      d = blend(d, thumb, 0.011);
-      return d;
+        along = limit(qx * D_.x + qy * D_.y + qz * D_.z, -0.025, 0.05),
+        wx = qx - D_.x * along,
+        wy = qy - D_.y * along,
+        wz = qz - D_.z * along,
+        wrist = (Math.hypot(wx * 0.74, wy, wz) - 0.0225) * 0.92,
+        back = blend(palm, wrist, 0.03);
+      // the fingers and the thumb grow out of the palm, but not into each other: they move
+      return Math.min(blend(back, fingers, 0.007), blend(back, thumb, 0.011));
     };
   }
-  function hand(kit, sd, flat, hz, hy) {
-    const f = handShape(sd, flat, hz, hy),
+  function hand(kit, sd, hz, hy) {
+    const form = SW.hands.now();
+    form.set();
+    const f = handShape(sd, form, hz, hy),
       at = ARM[sd],
-      D = HAND.toElbow.clone(),
-      W = HAND.wrist.clone(),
+      piece = PIECE[sd],
+      D = D_.clone(),
+      W = form.wrist.clone(),
       rel = new Vec();
     D.x *= sd;
     W.x *= sd;
+    // the nearest piece of the fingers, of the thumb and of the palm: { d: m off it, i: which piece of its chain, t: how far along that, list: its joints }
+    const near = p => {
+      const x = p.x * sd,
+        none = { d: 9, i: 0, t: 0 },
+        o = { finger: none, thumb: none, palm: none };
+      for (const k of form.fingers) onChain(k, 'finger');
+      onChain(form.thumb, 'thumb');
+      for (const s of form.parts) if (s.palm) keep('palm', { d: nearStick(x, p.y, p.z, s), i: 0, t: nearStick.t });
+      return o;
+      function onChain(list, what) {
+        for (let i = 0; i < 3; i++) keep(what, { d: nearStick(x, p.y, p.z, { a: list[i], b: list[i + 1] }), i, t: nearStick.t, list });
+      }
+      function keep(what, one) {
+        if (one.d < o[what].d) o[what] = one;
+      }
+    };
+    /* Which bones a point of the glove follows: the forearm's cuff beyond the wrist; the piece of finger or thumb it lies on, half and half at a joint; else
+       the palm. */
+    const BEND = 0.4; // the part of a piece at each end that shares its joint with the next one
+    const onPiece = (first, { i, t }) => {
+      if (t > 1 - BEND && i < 2) return [first + i, first + i + 1, 0.5 * smooth(1 - BEND, 1, t)];
+      if (t < BEND && i > 0) return [first + i, first + i - 1, 0.5 * (1 - smooth(0, BEND, t))];
+      return first + i;
+    };
     const bone = p => {
       const k = smooth(-0.012, 0.03, rel.copy(p).sub(W).dot(D));
-      return k <= 0 ? at + 5 : [at + 5, at + 6, k];
+      if (k > 0) return [at + 5, at + 6, k];
+      const { finger, thumb, palm } = near(p);
+      if (thumb.d < finger.d && thumb.d < palm.d + 0.004) {
+        if (thumb.i || thumb.t > 0.85) return onPiece(piece + 3, thumb);
+        return [at + 5, piece + 3, smooth(0.1, 0.8, thumb.t) * smooth(-0.004, 0.004, palm.d - thumb.d)];
+      }
+      if (finger.d < palm.d && (finger.i || finger.t > 0.5)) return onPiece(piece, finger);
+      if (finger.i) return at + 5;
+      // round the knuckle: from the palm to the first piece
+      const [a, b] = finger.list,
+        past = ((p.y - a.y) * (b.y - a.y) + (p.z - a.z) * (b.z - a.z)) / Math.hypot(b.y - a.y, b.z - a.z);
+      return [at + 5, piece, smooth(-0.008, 0.012, past) * smooth(-0.01, 0.002, palm.d - finger.d)];
     };
     // where a point is on the glove, for its seams (craft-gear.js, kind 12): across the hand in m, and along it from the knuckles
-    const A = flat ? [88, 22, -42, -76] : [122, 42, -28, -80],
-      k0 = (A[0] / 180) * Math.PI,
-      K = [(hy + 0.018) * Math.sin(k0), -(hz + 0.018) * Math.cos(k0)],
-      E_ = [HAND.wrist.y - K[0], HAND.wrist.z - K[1]],
+    const round = (y, z) => (Math.atan2(y / (hy + 0.013), -z / (hz + 0.013)) / Math.PI) * 180,
+      A = form.fingers[1].map(j => round(j.y, j.z)), // deg round the bar: the knuckles, two joints, the tips
+      K = [form.fingers[1][0].y, form.fingers[1][0].z],
+      E_ = [form.wrist.y - K[0], form.wrist.z - K[1]],
       LL = E_[0] ** 2 + E_[1] ** 2;
     // The thumb has places of its own: 2 its root .. 3 its tip, and how far to the side of its middle line (m), 0.1 taken off
-    const T_ = (hands[flat] || []).filter(p => p.thumb),
-      thumbAt = (x, y, z) => {
-        let best = 0.004,
-          out = null;
-        T_.forEach(({ a, b }, i) => {
-          const bx = b.x - a.x,
-            by = b.y - a.y,
-            bz = b.z - a.z,
-            L2 = bx * bx + by * by + bz * bz,
-            t = limit(((x - a.x) * bx + (y - a.y) * by + (z - a.z) * bz) / L2, 0, 1),
-            qx = x - a.x - bx * t,
-            qy = y - a.y - by * t,
-            qz = z - a.z - bz * t,
-            d = Math.hypot(qx, qy, qz) - (a.r + (b.r - a.r) * t);
-          if (d >= best || i + t < 0.55) return;
-          best = d;
-          // the side: across the thumb, at right angles to the way out from the bar
-          const oy = a.y + by * t,
-            oz = a.z + bz * t,
-            sx = by * oz - bz * oy,
-            sy = -bx * oz,
-            sz = bx * oy;
-          out = [(qx * sx + qy * sy + qz * sz) / (Math.hypot(sx, sy, sz) || 1) - 0.1, 2 + (i + t) / 3];
-        });
-        return out;
-      };
+    const onThumb = (x, y, z, { list, i, t }) => {
+      const a = list[i],
+        b = list[i + 1],
+        by = b.y - a.y,
+        bz = b.z - a.z,
+        bx = b.x - a.x,
+        // the side: across the thumb, at right angles to the way out from the bar
+        oy = a.y + by * t,
+        oz = a.z + bz * t,
+        sx = by * oz - bz * oy,
+        sy = -bx * oz,
+        sz = bx * oy,
+        side = (x - a.x - bx * t) * sx + (y - oy) * sy + (z - oz) * sz;
+      return [side / (Math.hypot(sx, sy, sz) || 1) - 0.1, 2 + (i + t) / 3];
+    };
     const at_ = p => {
-      const thumb = p.y < 0.05 && p.x * sd < -0.028 ? thumbAt(p.x * sd, p.y, p.z) : null;
-      if (thumb) return thumb;
+      const x = p.x * sd,
+        { finger, thumb, palm } = near(p);
+      if (thumb.d < 0.004 && thumb.d < finger.d && thumb.d < palm.d && thumb.i + thumb.t > 0.55) return onThumb(x, p.y, p.z, thumb);
       const w = ((p.y - K[0]) * E_[0] + (p.z - K[1]) * E_[1]) / LL,
-        a = (Math.atan2(p.y / (hy + 0.013), -p.z / (hz + 0.013)) / Math.PI) * 180,
+        a = round(p.y, p.z),
         r = Math.hypot(p.y / (hy + 0.013), p.z / (hz + 0.013)); // (over 1.42: not a finger on the bar, the back of the hand)
       let y = Math.max(0, w);
-      if (a < A[0] && a > -110 && r < 1.42) {
+      if (a < A[0] && a > A[3] - 25 && r < 1.42) {
         let i = 0;
         while (i < 2 && a < A[i + 1]) i++;
         y = -(i + (A[i] - a) / (A[i] - A[i + 1]));
       }
-      return [p.x * sd, y];
+      return [x, y];
     };
-    kit.blob(f, [-0.068, -hy - 0.034, -hz - 0.034], [0.068, 0.132, 0.118], 0.0046, { slot: slot.hand, bone, at: at_ });
+    const inner = 0.082; // m: how far the hand reaches toward the middle of the bar, with its thumb
+    kit.blob(f, [sd > 0 ? -inner : -0.068, -hy - 0.034, -hz - 0.034], [sd > 0 ? 0.068 : inner, 0.122, 0.132], 0.0046, {
+      slot: slot.hand,
+      bone,
+      at: at_
+    });
     // the cuff: a stiff gauntlet over the sleeve, a strap with a tab round the wrist
     const side = new Vec(1, 0, 0).addScaledVector(D, -D.x).normalize(),
       up = new Vec().crossVectors(D, side).normalize(),
@@ -655,28 +637,39 @@
         : 0)
     );
   }
-  function torso(kit) {
-    kit.blob(chestForm, [-0.275, -0.15, -0.128], [0.275, 0.15, 0.155], 0.0102, {
-      slot: slot.chest,
-      bone: p =>
-        p.z > -0.045 || Math.abs(p.x) > 0.12 ? FIG : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))]
-    });
-    kit.loft(
-      [
-        // (the rest of it, down inside the harness)
-        [0.5, 0.15, 0.1, 0.11, 0],
-        [0.32, 0.166, 0.11, 0.124, 0],
-        [0.13, 0.172, 0.112, 0.124, 0]
-      ],
+  // apron: at the training hills, in a shirt and with a bare neck; what lies below the chest is in craft-pilot-apron.js then
+  function torso(kit, apron = false) {
+    // (over a bare neck the shirt ends in a level neckline)
+    kit.blob(
+      apron ? (x, y, z) => Math.max(chestForm(x, y, z), -0.094 - z) : chestForm,
+      [-0.275, -0.15, -0.128],
+      [0.275, 0.15, 0.155],
+      0.0102,
       {
-        slot: slot.chest,
-        seg: 40,
-        steps: 8,
-        square: 2.3,
-        turn: true,
-        ao: 0.6
+        slot: apron ? slot.shirt : slot.chest,
+        bone: p =>
+          p.z > -0.045 || Math.abs(p.x) > 0.12
+            ? FIG
+            : [FIG, NECK, 0.5 * smooth(-0.045, -0.1, p.z) * (1 - smooth(0.07, 0.12, Math.abs(p.x)))]
       }
     );
+    if (!apron)
+      kit.loft(
+        [
+          // (the rest of it, down inside the harness)
+          [0.5, 0.15, 0.1, 0.11, 0],
+          [0.32, 0.166, 0.11, 0.124, 0],
+          [0.13, 0.172, 0.112, 0.124, 0]
+        ],
+        {
+          slot: slot.chest,
+          seg: 40,
+          steps: 8,
+          square: 2.3,
+          turn: true,
+          ao: 0.6
+        }
+      );
     // the neck in a warm tube, up into the helmet
     kit.loft(
       [
@@ -687,7 +680,7 @@
         [-0.215, 0.07, 0.07, 0.07, 0.08]
       ],
       {
-        slot: slot.black,
+        slot: apron ? slot.skin : slot.black,
         seg: 36,
         steps: 26,
         square: 2,
@@ -695,7 +688,7 @@
         ao: (u, v) => 0.85 - 0.5 * v,
         bone: (u, v) => (v < 0.45 ? [FIG, NECK, v / 0.45] : NECK),
         bend(u, v, out, a) {
-          const k = (ridge(v * 5.2 + 0.4 * Math.sin(a + 1) + 0.5 * noise(Math.cos(a) * 1.5, v * 3)) - 0.5) * 0.006;
+          const k = apron ? 0 : (ridge(v * 5.2 + 0.4 * Math.sin(a + 1) + 0.5 * noise(Math.cos(a) * 1.5, v * 3)) - 0.5) * 0.006;
           out.x *= 1 + k / 0.065;
           out.y += (k / 0.065) * (out.y - 0.05);
         }
@@ -710,7 +703,7 @@
         xy[0] = Math.cos(u * TAU) * r;
         xy[1] = Math.sin(u * TAU) * r;
       },
-      { slot: slot.suit, seg: 40, steps: 8, bone: [FIG, NECK, 0.55], at: (u, v) => [u * 1.5, v * 0.04] }
+      { slot: apron ? slot.shirt : slot.suit, seg: 40, steps: 8, bone: [FIG, NECK, 0.55], at: (u, v) => [u * 1.5, v * 0.04] }
     );
   }
 
@@ -1232,7 +1225,7 @@
 
   /* ---------- Legs and boots ----------
      The foot's frame: the ankle in the middle, the toes to -z, up along +y. */
-  function leg(kit, sd) {
+  function leg(kit, sd, apron = false) {
     const at = LEG[sd];
     limb(kit, {
       r: [
@@ -1257,10 +1250,14 @@
       folds: { top: 0.0, bend: BODY.thigh, end: 0.8, wide: 0.014, high: 0.0115, turn: -sd },
       seg: 26,
       steps: 64,
-      slot: slot.suit,
+      slot: apron ? slot.denim : slot.suit,
       seed: 9 + sd,
       bones: chain(at, KNEE)
     });
+    if (apron) {
+      X.apronWear.sneaker(kit, at + 4, BODY.ankle);
+      return;
+    }
     const B = { bone: at + 4 };
     const sole = [
       [0.071, 0.0, 0, 0, 0],
@@ -1306,46 +1303,56 @@
   }
 
   /* ---------- Putting it together ---------- */
-  let shapes = null; // { body, arms: { flat, round } }
-  function build(flat, hz, hy) {
+  const shapes = { body: {}, arms: {}, count: 0 }; // body: by outfit; arms: by outfit and by what the hands close round
+  // For the glider that is flown (SW.baseTube.bar). apron: the outfit of the training hills (craft-pilot-apron.js), else the racing harness.
+  function build(apron = false) {
+    const { round, hand: held } = SW.baseTube.bar;
     podPicture();
-    if (!shapes) {
+    const wear = apron ? 'apron' : 'pod';
+    if (!shapes.body[wear]) {
       const kit = new Kit();
-      torso(kit);
-      harness(kit);
-      helmet(kit);
+      torso(kit, apron);
+      if (apron) {
+        const W = X.apronWear;
+        W.trunk(kit);
+        W.apron(kit, chestForm);
+        for (const sd of [1, -1]) W.onThigh(kit, sd, LEG[sd]);
+        W.face(kit, HEAD);
+        W.openHelmet(kit, HEAD);
+      } else {
+        harness(kit);
+        helmet(kit);
+      }
       strap(kit);
-      leg(kit, 1);
-      leg(kit, -1);
-      shapes = { body: kit.geometry(), arms: {}, count: kit.triangles };
+      leg(kit, 1, apron);
+      leg(kit, -1, apron);
+      shapes.body[wear] = kit.geometry();
+      shapes.count += kit.triangles;
     }
-    const k = flat ? 'flat' : 'round';
+    const k = `${wear} ${round ? 'round' : 'flat'} ${held.join(' ')}`; // (what the hands close round)
     if (!shapes.arms[k]) {
       const kit = new Kit();
       for (const sd of [1, -1]) {
-        sleeve(kit, sd);
-        hand(kit, sd, k === 'flat', hz, hy);
+        sleeve(kit, sd, apron ? slot.shirt : slot.suit);
+        hand(kit, sd, ...held);
       }
       shapes.arms[k] = kit.geometry();
       shapes.count += kit.triangles;
     }
-    return { body: shapes.body, arms: shapes.arms[k] };
+    return { body: shapes.body[wear], arms: shapes.arms[k] };
   }
 
   /* ---------- Poses ----------
      Everything below is worked out in the glider's own frame (craft: S for the game's own words). */
-  const HOLD = {
-    ahead: 0.075, // m: prone, how far behind the shoulders the hands are on the bar
-    up: 0.045, // m: prone, how far above the body's middle the shoulders lie
-    close: -0.3, // m: upright, how far ahead of the hang point the pilot stands
-    reach: 0.7 // upright, how far down the uprights the hands are (0 the top .. 1 the bar)
-  };
+  const NECK_BACK = 0.35, // rad: how far back the neck leans on top of its half of the head's turn, when a level body looks ahead
+    STRAP = SW.pilotPose.STRAP;
   const v = Array.from({ length: 24 }, () => new Vec()),
     m0 = new M4(),
     m1 = new M4(),
     q0 = new THREE.Quaternion(),
     q1 = new THREE.Quaternion(),
-    e0 = new THREE.Euler();
+    e0 = new THREE.Euler(),
+    _bent = Array.from({ length: SW.hands.PIECES }, () => [1, 0, 0, 0]);
   const figure = new M4(), // from P to the glider
     base = new M4();
   // Bone k of B: the matrix that takes modelled points (whose own middle is at rest, unturned) to their place.
@@ -1412,31 +1419,26 @@
       setBone(B, first + k, n, T.multiplyScalar(long), Z, at, stops[k]);
     }
   }
-  /* Sets the bones of craft C. C: { own, bones, figure (the game's figure), torn (the pilot is off the glider), arms, legs, up (0 prone .. 1 upright),
-     helmet (you look out of this head), turn (rad, the head's), rig (its scale), feet } */
+  /* Sets the bones of craft C. C: { own, bones, frame (the game's figure in the glider's frame), torn (the pilot is off the glider), arms, legs,
+     is (the pose, render/pilot-pose.js),
+     helmet (you look out of this head: it, the neck and the strap are not drawn), turn (rad, the head's), scale (rig's) } */
   function pose(C) {
     const B = C.bones,
-      u = C.up,
+      is = C.is,
+      u = 1 - is.neck / (Math.PI / 2), // the neck: 0 bent back, as when the torso is level .. 1 straight
       sz = C.scale.z,
-      sx = C.scale.x,
-      handZ = -1.05 * sz + FRAME.grip.z,
       P = v[9],
       Q = v[10];
-    // P in the figure's frame: prone and upright, and lower or higher so that the soles meet the ground
-    const py = lerp(HOLD.up, HOLD.close, u),
-      pz = lerp(handZ + HOLD.ahead, C.stand, u);
-    base.copy(C.frame); // the game's figure in the glider's frame
-    figure.copy(base).multiply(m0.makeTranslation(0, py, pz));
+    figure.copy(C.frame);
     put(B, FIG, figure);
 
     // the head: looks ahead, whatever the body does; the neck goes half way with it
-    e0.set(lerp(0.06, -1.5, u), -C.turn * (1 - u), 0, 'YXZ');
+    e0.set(0.06 - 1.56 * u, -C.turn * (1 - u), 0, 'YXZ');
     q0.setFromEuler(e0);
     if (u > 0.01) q0.premultiply(q1.setFromAxisAngle(P.set(0, 0, 1), C.turn * u));
-    P.set(0, lerp(0.118, -0.012, u), lerp(-0.232, -0.268, u));
-    m0.makeRotationFromQuaternion(q0).setPosition(P);
+    m0.makeRotationFromQuaternion(q0).setPosition(headPlace(is.neck, P));
     put(B, HEAD, m1.multiplyMatrices(figure, m0));
-    q0.slerp(q1.set(0, 0, 0, 1), 0.5);
+    q0.slerp(q1.set(0, 0, 0, 1), 0.5).premultiply(q1.setFromAxisAngle(P.set(1, 0, 0), NECK_BACK * (1 - u)));
     Q.set(0, 0.052, -0.11); // the neck turns about this
     m0.makeRotationFromQuaternion(q0);
     P.copy(Q).applyMatrix4(m0).sub(Q).negate();
@@ -1449,28 +1451,50 @@
       m1.makeScale(1, thin, 1).setPosition(0, 0, -z);
       return m0.multiply(m1);
     };
-    m1.multiplyMatrices(figure, fold(BODY.hip, 0.62 * u, 1 - 0.25 * u));
+    const out = is.legsOut;
+    m1.multiplyMatrices(figure, fold(BODY.hip, 0.47 * is.boot, 1 - 0.25 * out));
     put(B, POD1, m1);
     base.copy(m1);
-    put(B, POD2, m1.multiplyMatrices(base, fold(0.93, 0.7 * u, 1 - 0.15 * u)));
+    put(B, POD2, m1.multiplyMatrices(base, fold(0.93, 0.53 * is.boot, 1 - 0.15 * out)));
 
-    // the strap: from the keel to the harness
+    /* the strap: from the keel to the harness. The riser and the loop meet in the carabiner; when there is more strap than it takes they make a
+       knee there, out to the back. */
     {
-      const back = P.set(0, lerp(0.15, 0.135, u), lerp(0.33, 0.12, u)).applyMatrix4(figure),
+      const back = P.set(0, STRAP.back, STRAP.down).applyMatrix4(figure),
         top = Q.set(0, -0.08, -0.55 * sz + 0.1),
-        Y = v[12].subVectors(top, back),
-        L = Math.max(0.5, Y.length()),
-        Xa = v[13].set(1, 0, 0),
-        Z = v[14];
-      Y.multiplyScalar(1 / L);
-      Xa.addScaledVector(Y, -Y.x).normalize();
-      Z.crossVectors(Xa, Y);
-      setBone(B, RISER, Xa, Y, Z, back);
-      const stretch = (L - RISE - HOOK + 0.012) / LOOP_L;
-      setBone(B, LOOP, Xa, v[15].copy(Y).multiplyScalar(stretch), Z, top);
+        d = v[12].subVectors(top, back),
+        far = Math.max(0.5, d.length()),
+        riser = RISE + HOOK,
+        loop = Math.max(far - riser, STRAP.long * is.up - riser, 0.2),
+        x = limit((far * far + riser * riser - loop * loop) / (2 * far), -riser, riser), // along the line where the knee is...
+        h = Math.sqrt(riser * riser - x * x), // ...and how far off it
+        aside = v[13].set(0, 0, 1),
+        knee = v[11],
+        Xa = v[14],
+        Z = v[15];
+      d.multiplyScalar(1 / far);
+      aside.addScaledVector(d, -aside.dot(d)).normalize();
+      knee.copy(back).addScaledVector(d, x).addScaledVector(aside, h);
+      const piece = (k, from, to, at, stretch) => {
+        const Y = d.subVectors(to, from).normalize();
+        Xa.set(1, 0, 0).addScaledVector(Y, -Y.x).normalize();
+        Z.crossVectors(Xa, Y);
+        setBone(B, k, Xa, Y.multiplyScalar(stretch), Z, at);
+      };
+      piece(RISER, back, knee, back, 1);
+      piece(LOOP, knee, top, top, (loop + 0.012) / LOOP_L);
       if (C.torn) B.fill(0, LOOP * 16, RISER * 16 + 16);
     }
 
+    if (C.helmet) {
+      // what is not drawn is shrunk to one point, inside the chest or on the back. The top of the chest follows the neck half way, so it folds in
+      // there and stays out of the view ahead
+      const nothing = v[12].set(0, 0, 0);
+      for (const k of [HEAD, NECK]) setBone(B, k, nothing, nothing, nothing, Q.set(0, 0, -0.04).applyMatrix4(figure));
+      for (const k of [LOOP, RISER]) setBone(B, k, nothing, nothing, nothing, Q.set(0, 0.15, 0.33).applyMatrix4(figure));
+    }
+
+    const form = SW.hands.now();
     for (const A of C.arms) {
       const sd = A.sd,
         first_ = ARM[sd],
@@ -1487,39 +1511,40 @@
         Xh.set(sd, 0, 0).transformDirection(figure);
         Yh.set(0, 0, sd > 0 ? 1 : -1).transformDirection(figure);
         Zh.crossVectors(Xh, Yh);
+        W.copy(H)
+          .addScaledVector(Xh, form.wrist.x * sd)
+          .addScaledVector(Yh, form.wrist.y)
+          .addScaledVector(Zh, form.wrist.z);
         out.set(sd * 0.4, 1, 0.2).transformDirection(figure);
       } else {
-        // the hand: on the bar prone, on the upright standing. Its frame: x along what it holds (the little finger outward, or down), z back
-        const dn = lerp(HOLD.reach, 1, 1 - u);
-        H.set(sd * lerp(0.75 * dn, 0.42, 1 - u) * sx, -0.02 - 1.78 * dn, (-0.55 - 0.5 * dn) * sz).addScaledVector(FRAME.grip, 1 - u);
-        if (C.helmet) H.copy(A.hand);
-        const g = FRAME.gripTurn,
-          tube = v[23].set(sd * 0.75 * sx, -1.78, -0.5 * sz).normalize();
-        Xh.set(Math.cos(g), 0, -Math.sin(g) * sd)
-          .lerp(tube.multiplyScalar(sd), u * u * (3 - 2 * u))
-          .normalize();
-        Zh.set(0, 0, 1).addScaledVector(Xh, -Zh.dot(Xh)).normalize();
-        Yh.crossVectors(Zh, Xh).normalize();
-        out.set(sd, lerp(0.1, -0.75, u), lerp(0.75, 0.15, u));
-        if (C.helmet) {
-          out.set(sd * 0.9, -0.75, 0.1);
-          S_.copy(A.shoulder);
-        }
+        // the hand on the bar or the upright: how it lies, and where its wrist is (glider-model.js poseArm)
+        const { hand, x, y, z, wrist, shoulder, way } = A.node.userData.at;
+        H.copy(hand);
+        Xh.copy(x);
+        Yh.copy(y);
+        Zh.copy(z);
+        W.copy(wrist);
+        S_.copy(shoulder);
+        out.copy(way);
       }
-      // the wrist; an arm that is too short grows a little, then the shoulder is drawn along
-      W.copy(H)
-        .addScaledVector(Xh, HAND.wrist.x * sd)
-        .addScaledVector(Yh, HAND.wrist.y)
-        .addScaledVector(Zh, HAND.wrist.z);
+      // an arm that is too short grows a little, then the shoulder is drawn along
       const d = P.subVectors(W, S_),
         far = d.length(),
-        long = limit(far / ((BODY.upper + BODY.fore) * (C.helmet ? 0.985 : 0.992)), 1, C.helmet ? 1 : 1.25),
-        most = (BODY.upper + BODY.fore) * long * (C.helmet ? 0.985 : 0.992);
+        long = limit(far / ((BODY.upper + BODY.fore) * 0.992), 1, 1.25),
+        most = (BODY.upper + BODY.fore) * long * 0.992;
       if (far > most) S_.addScaledVector(d, (far - most) / far);
       bendLimb(B, first_, S_, W, BODY.upper, BODY.fore, out, ELBOW, long);
       setBone(B, first_ + 5, Xh, Yh, Zh, H);
+      // the fingers and the thumb: each piece turned about the bar's direction, and moved, in the hand's own frame
+      if (C.torn) SW.hands.bend(form, 0, 0, 0, _bent);
+      else SW.hands.bend(form, C.own ? SW.hands.grip(sd) : 0, A.node.userData.at.roll, is.hands[handOf(sd)], _bent);
+      _bent.forEach(([c, s, y, z], k) => {
+        const Y = v[12].copy(Yh).multiplyScalar(c).addScaledVector(Zh, s),
+          Z = v[13].copy(Zh).multiplyScalar(c).addScaledVector(Yh, -s);
+        setBone(B, PIECE[sd] + k, Xh, Y, Z, v[14].copy(H).addScaledVector(Yh, y).addScaledVector(Zh, z));
+      });
       // the cuff follows the forearm: the hand's frame, turned the shortest way
-      const rest = P.copy(HAND.toElbow);
+      const rest = P.copy(D_);
       rest.x *= sd;
       const now = Q.set(0, 0, 0).addScaledVector(Xh, rest.x).addScaledVector(Yh, rest.y).addScaledVector(Zh, rest.z);
       q0.setFromUnitVectors(now.normalize(), out.copy(v[2]).negate());
@@ -1527,7 +1552,7 @@
         Yc = Yh.applyQuaternion(q0),
         Zc = Zh.applyQuaternion(q0);
       const o = (first_ + 6) * 16,
-        w = HAND.wrist;
+        w = form.wrist;
       setBone(B, first_ + 6, Xc, Yc, Zc, W);
       B[o + 12] -= Xc.x * w.x * sd + Yc.x * w.y + Zc.x * w.z;
       B[o + 13] -= Xc.y * w.x * sd + Yc.y * w.y + Zc.y * w.z;
@@ -1540,18 +1565,26 @@
         B.fill(0, at * 16, at * 16 + 80);
         continue;
       }
-      const hip = P.set(L.sd * BODY.hipHalf, -0.005, BODY.hip).applyMatrix4(figure),
-        ankle = Q.copy(L.ankle).applyMatrix4(C.frame),
-        out = v[18].set(L.sd * 0.12, -1, 0.1).transformDirection(C.frame);
-      // too far away for the leg: it hangs straight
-      const d = v[19].subVectors(ankle, hip),
-        far = d.length(),
-        most = (BODY.thigh + BODY.shin) * 0.998;
-      if (far > most) ankle.addScaledVector(d, (most - far) / far);
-      bendLimb(B, at, hip, ankle, BODY.thigh, BODY.shin, out, KNEE);
-      // the foot: level on the ground, else hanging with the shin
-      const Yf = v[20].set(0, 0, -1).transformDirection(C.frame).lerp(v[2].clone().negate(), L.loose).normalize(),
-        Zf = v[21].set(L.sd * -0.12, 1, 0).transformDirection(C.frame);
+      const leg = is.legs[legOf(L.sd)],
+        low = leg.phi - leg.kap,
+        across = L.sd * 0.12,
+        // a step of f m ahead and y m up, to the side by x
+        go = (o, x, f, y) => stepInFigure(o.set(x, 0, 0), is.lean, f, y),
+        hip = P.set(L.sd * BODY.hipHalf, -0.005, BODY.hip),
+        ankle = go(
+          Q,
+          L.sd * (SW.pilotPose.ankleSide(is, BODY.hipHalf + 0.02) - BODY.hipHalf), // (the ankles may be crossed)
+          BODY.thigh * Math.sin(leg.phi) + BODY.shin * Math.sin(low),
+          -BODY.thigh * Math.cos(leg.phi) - BODY.shin * Math.cos(low)
+        )
+          .add(hip)
+          .applyMatrix4(C.frame);
+      hip.applyMatrix4(C.frame);
+      bendLimb(B, at, hip, ankle, BODY.thigh, BODY.shin, go(v[18], across, 1, 0.1).transformDirection(C.frame), KNEE);
+      const s = Math.sin(leg.toe),
+        c = Math.cos(leg.toe),
+        Yf = go(v[20], 0, s, c).transformDirection(C.frame),
+        Zf = go(v[21], -across, -c, s).transformDirection(C.frame);
       Zf.addScaledVector(Yf, -Zf.dot(Yf)).normalize();
       setBone(B, at + 4, v[22].crossVectors(Yf, Zf), Yf, Zf, ankle);
     }

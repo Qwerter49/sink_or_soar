@@ -16,7 +16,7 @@ How the clouds work, what each graphics level draws, what it costs, and which nu
 
 ## The parts
 
-1. **Where the lift is** (`src/world/worlds/site-air.js`, `valley-thermals.js`). Each working thermal gets a cumulus: 8 to 14 soft billboards, 280 to 580 m wide, that grow, drift and fade with it. All sit at 1,829 m (6,000 ft, `SW.CLOUD` in `src/util/util.js`). Cloud streets are long lines of the same puffs. What the air does from just under base up is in "The air round a cumulus" below (`src/world/cloud-air.js`).
+1. **Where the lift is** (`src/world/worlds/site-air.js`, `valley-thermals.js`). Each working thermal gets a cumulus: 8 to 14 soft billboards, 280 to 580 m wide, that grow, drift and fade with it. All sit at 1,829 m (6,000 ft, `SW.CLOUD` in `src/util/util.js`); in a Full day the base climbs with the hour and the clouds come and go with it (`src/sim/day.js`, docs/FULL-DAY.md). Cloud streets are long lines of the same puffs. What the air does from just under base up is in "The air round a cumulus" below (`src/world/cloud-air.js`).
 2. **The distant look** (`mergePuffs` in `src/world/engine-world.js`). The billboards of a cloud are drawn in one go, in one flat white, without light or shade.
 3. **Shadows on the ground** (`src/render/cloud-shade.js`), PC only: they cost phones about 13% of a frame.
 4. **What is drawn near the camera** (`src/world/cloud-detail.js`). Decides, every frame, which small puffs, wisps, low clouds and fog are there. Nothing is stored: each small cloud belongs to a square of the map and a turn of that square's clock, and both together give its place, size and shape. It takes no random numbers from the thermals, so the lift is laid out as before. (three.js draws an id from `Math.random` for every object it makes, so a play-test with a fixed seed gets other gusts with the clouds than without.)
@@ -72,6 +72,8 @@ Look down at a sunlit cloud with the sun behind you: your glider's shadow lies o
 
 **When it shows** (the owner, 2026-12-25, after flying Build 492): only within about 1,500 ft of the cloud, measured along the sunbeam; it fades in from there to 1,100 ft. And only while your glider's shadow lies on the cloud, so that the shadow is always in the middle of the rings. `toCloud()` in `glory.js` looks ten times a second how far down the sunbeam the first cloud begins.
 
+**On the morning fog** of a Full day it shows too, from farther off, because the sun is low and your shadow falls far out (`RANGE` in `src/render/fog-glory.js`; docs/FULL-DAY.md). Phones, Low and High lay the rings over the fog as a see-through disc; Ultra and Max work them into the fog itself.
+
 **What it is like in life, and here too:**
 
 - **Where:** round the point straight opposite the sun, which is where your own shadow lies ([Atmospheric Optics](https://atoptics.co.uk/droplets/glorair.htm)). Everyone sees their own: a passenger at the back sees it round the tail.
@@ -98,10 +100,10 @@ Look down at a sunlit cloud with the sun behind you: your glider's shadow lies o
 - **Valley fog:** on clear nights cold air drains off the mountains and collects in the valley, and the fog is thickest around sunrise, with the mountain tops standing above it ([National Weather Service](https://www.weather.gov/safety/fog-mountain-valley)). After sunrise it breaks up from below and seems to lift ([University of British Columbia](https://www.eoas.ubc.ca/courses/atsc113/snow/met_concepts/06-met_concepts/06d-valley-cloud-fog/)).
 - **Uneven bases:** the waves of the underside (about 400 and 140 m long on PC High) stand still in the air and the cloud drifts through them, so the base keeps changing. This is a look, not a model of the air.
 - **Wisps:** the small torn clouds called fractus or scud have no clear base and change quickly; ragged tufts also rise from forests after rain ([Wikipedia](https://en.wikipedia.org/wiki/Fractus_cloud)).
-- **Fog on the mountain itself:** in the battle of November 1863 fog lay on the slopes of Lookout Mountain all day, thickest on the bench below the cliffs ([Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Lookout_Mountain)).
+- **Fog on the mountain itself:** in the battle of November 1863 fog lay on the slopes of Lookout Mountain all day, thickest on the bench below the cliffs ([Wikipedia](https://en.wikipedia.org/wiki/Battle_of_Lookout_Mountain)). How morning fog clings to the slope and leaves it, by the hour: [FULL-DAY.md](FULL-DAY.md#how-the-fog-leaves-the-mountain).
 - **Cloud base:** pilots flying from Lookout wrote of bases at 8,300 ft ([2015](https://lucasridley.com/2015/05/04/first-repeat-of-record-hang-gliding-flight/)) and over 8,000 ft ([undated, posted in 2015](https://thelistservearchive.com/2015/05/31/getting-high/)) on very good days. The game keeps its 6,000 ft.
 
-**Where the game bends this:** flights are between noon and 2 pm from April to September, when real valley fog has usually burnt off. The low cloud is what a damp morning would leave behind, and it stays longer than it would in life.
+**Where the game bends this:** flights are between noon and 2 pm from April to September, when real valley fog has usually burnt off. The low cloud is what a damp morning would leave behind, and it stays longer than it would in life. In a Full day the clock decides instead: `src/render/valley-fog.js` fills the valley at sunrise and clears it by 10:30, and there are no shreds.
 
 ## Low cloud, flight by flight
 

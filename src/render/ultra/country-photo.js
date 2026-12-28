@@ -8,7 +8,8 @@
      townLook    streets, lots with roofs and lawns, yards, where the land is built up
      woodsLook   treetops: hardwoods and pines in stands, darker in the hollows, lighter on the ridges
      the shadow that the edge of a wood throws on the field beside it
-   The treetops come from two pictures (crowns, 1 km wide, made at start for the day's sun): r sun on them, g sky they see, b number of the tree,
+   The treetops come from two pictures (crowns, 1 km wide, made at start for the midday sun, and again whenever country.js moves the sun of a Full
+   day: light()): r sun on them, g sky they see, b number of the tree,
    a height. Everything is laid out from the place itself, so every level of the picture shows the same thing, and nothing repeats.
    Detail too fine for a texel of uPix m fades to its average.
    To change: the colours (linear light, 0..1) are where they are used; how often a thing comes up is the number its random number is compared to.
@@ -53,36 +54,56 @@ void main() { vec4 c = texture2D(tH, vUv); float h = c.r;
   float vis = 1.0, up = uSun.y / max(length(uSun.xz), 0.02); vec2 d = normalize(uSun.xz + 1e-5);
   for (int i = 1; i <= 18; i++) { float t = float(i) * 0.75; if (up * t > 14.0) break; vis = min(vis, 1.0 + (h + 0.3 + up * t - at(d * t)) * 0.9); }
   float shut = 0.0; for (int i = 0; i < 16; i++) { float a = float(i) * 2.4, r = 1.2 + 4.8 * float(i) / 16.0; shut += clamp((at(vec2(cos(a), sin(a)) * r) - h) / (r * 1.4), 0.0, 1.0); }
-  gl_FragColor = vec4(clamp(vis, 0.0, 1.0) * max(dot(n, uSun), 0.0) / max(uSun.y, 0.3) * 0.72 * smoothstep(0.0, 2.5, h), clamp(1.0 - shut / 11.0, 0.0, 1.0) * mix(0.35, 1.0, smoothstep(0.0, 5.0, h)), c.g, clamp(h / 14.0, 0.0, 1.0)); }`;
-  let crowns = null;
-  function makeCrowns() {
-    freeCrowns();
-    const make = define => {
-      const wrap = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, depthBuffer: false },
-        high = new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, type: THREE.HalfFloatType }),
-        out = new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true }),
-        a = X.pass(define + X.NOISE + HEIGHTS),
-        b = X.pass(LIT, { tH: { value: high.texture }, uSun: { value: E.SUN_DIR } });
-      X.draw(a, high);
-      X.draw(b, out);
-      high.dispose();
-      a.dispose();
-      b.dispose();
-      return out;
-    };
-    crowns = { hard: make(''), pine: make('#define PINE\n') };
+  gl_FragColor = vec4(clamp(vis, 0.0, 1.0) * max(dot(n, uSun), 0.0) / max(uSun.y, 0.13) * 0.72 * smoothstep(0.0, 2.5, h), clamp(1.0 - shut / 11.0, 0.0, 1.0) * mix(0.35, 1.0, smoothstep(0.0, 5.0, h)), c.g, clamp(h / 14.0, 0.0, 1.0)); }`;
+  const KINDS = { hard: '', pine: '#define PINE\n' },
+    wrap = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, depthBuffer: false };
+  let crowns = null, // { hard, pine }: the pictures
+    heights = null; // the same: how high the crowns stand. Only kept in a Full day, whose sun moves: 64 MB on the graphics card
+  const lit = new THREE.Vector3(); // the sun they are lit for now
+  // Lights the treetops for a sun (toward it). keep: it will move again.
+  function light(sun, keep) {
+    if (lit.equals(sun)) return;
+    lit.copy(sun);
+    if (!heights) {
+      heights = {};
+      for (const kind in KINDS) {
+        const m = X.pass(KINDS[kind] + X.NOISE + HEIGHTS);
+        heights[kind] = new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, type: THREE.HalfFloatType });
+        X.draw(m, heights[kind]);
+        m.dispose();
+      }
+    }
+    for (const kind in KINDS) {
+      const m = X.pass(LIT, { tH: { value: heights[kind].texture }, uSun: { value: sun } });
+      X.draw(m, crowns[kind]);
+      m.dispose();
+    }
+    if (!keep) {
+      free(heights);
+      heights = null;
+    }
     E.renderer.setRenderTarget(null);
   }
+  function makeCrowns() {
+    freeCrowns();
+    const picture = () =>
+      new THREE.WebGLRenderTarget(TOPS, TOPS, { ...wrap, minFilter: THREE.LinearMipmapLinearFilter, generateMipmaps: true });
+    crowns = { hard: picture(), pine: picture() };
+    lit.set(0, 0, 0);
+    light(E.PAINT_SUN);
+  }
+  const free = targets => targets && Object.values(targets).forEach(t => t.dispose());
   function freeCrowns() {
-    if (crowns) for (const t of Object.values(crowns)) t.dispose();
-    crowns = null;
+    free(crowns);
+    free(heights);
+    crowns = heights = null;
   }
 
   /* ---------- The paint ---------- */
   const PAINT = `uniform vec2 uOff; uniform float uPix; // the place (m) of the target's first corner, and the size of a texel (m)
 uniform sampler2D tLand; uniform sampler2D tOwn; uniform vec4 uAt; uniform vec2 uLandN; uniform float uCell;
 uniform sampler2D tSun; uniform sampler2D tForm; uniform vec4 uMap; uniform vec4 uKnown; // uKnown: the scanned land, x z of two corners (country-land.js makes up what lies past it)
-uniform sampler2D tGround; uniform sampler2D tHard; uniform sampler2D tPine; uniform vec3 uSun;
+uniform sampler2D tGround; uniform sampler2D tHard; uniform sampler2D tPine; uniform vec3 uSun; uniform vec2 uDay; // uDay (only in a Full day): how much of the midday sun level ground gets; what is painted of it
 ${X.NATURAL_GLSL}
 ${X.countryYards.GLSL}
 float yard(vec2 p) { return uPix < 3.0 ? smoothstep(0.45, 0.72, swYard(p)) : 0.0; } // 1: no trees here, a house stands near (country-yards.js; its picture only goes 4 km out)
@@ -253,8 +274,15 @@ void main() {
   col = mix(col, wood * 1.15, 0.72 * gap); sun *= 1.0 - 0.45 * gap; sky *= 1.0 - 0.25 * gap; // overgrown, and seldom in the sun
   // the woods
   col = mix(col, wood, wk); sun = mix(sun, top.r, wk); sky = mix(sky, top.g, wk);
-  float ndl = max(dot(n, uSun), 0.0); ndl = mix(ndl, mix(uSun.y, ndl, 0.8), wk);
-  sun *= hill.r * ndl; sky *= mix(0.55, 1.0, smoothstep(0.35, 0.95, hill.g));
+  float ndl = max(dot(n, uSun), 0.0);
+#ifdef DAY // the sun of a Full day: against level ground, which gets what the midday sun gives it (how much less a low one gives is uSunK.w's part)...
+  ndl = min(ndl / uSun.y, 2.2) * uDay.x; ndl = mix(ndl, mix(uDay.x, ndl, 0.8), wk);
+  sun *= ndl * uDay.y; // ...with room above it for slopes that face the sun. (The hills' shadows come on top: render/hill-shade.js)
+#else
+  ndl = mix(ndl, mix(uSun.y, ndl, 0.8), wk);
+  sun *= hill.r * ndl;
+#endif
+  sky *= mix(0.55, 1.0, smoothstep(0.35, 0.95, hill.g));
   float a = 0.88 * clamp(sun, 0.0, 1.0);
   // water, with a bare rim
   float w = smoothstep(0.42, 0.56, wet) * (1.0 - wk); col = mix(col, vec3(0.14, 0.11, 0.075), smoothstep(0.3, 0.45, wet) * (1.0 - wk) * 0.7);
@@ -268,7 +296,8 @@ void main() {
   X.countryPhoto = {
     PAINT,
     crowns: () => crowns,
-    start: makeCrowns, // (for the day's sun: SUN_DIR)
+    start: makeCrowns, // (for the midday sun: E.PAINT_SUN)
+    light,
     stop: freeCrowns
   };
 })();

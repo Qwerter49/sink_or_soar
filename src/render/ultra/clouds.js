@@ -46,6 +46,7 @@
     tMap: { value: null },
     uMap: { value: new THREE.Vector4(0, 0, 0.5 / HALF, 1829) }, // the map's centre x and z, 1 / its width, cloud base height
     uRim: { value: new THREE.Vector3(0.03, 0.42, 0) }, // how deep under a cloud its shadow begins and is full; z: 0 = by r of the map, 1 = by b (Max)
+    uBeams: { value: BEAMS }, // how strong the sunbeams are; 0: switched off (beams below)
     uLowY: { value: -1e4 } // Max: the base of the tiny low clouds (m), which shade the ground below it (channel a of the map; clouds-max.js)
   };
   const SHADE_GLSL = `uniform sampler2D tMap; uniform vec4 uMap; uniform float uLowY; uniform vec3 uRim;
@@ -54,7 +55,8 @@ float swShade(vec3 p) { // 0 in the sun .. 1 under a cloud
   vec2 q = (p.xz + uSunD.xz * (uMap.w + 60.0 - p.y) / max(uSunD.y, 0.15) - uMap.xy) * uMap.z;
   vec2 e = smoothstep(0.5, 0.42, abs(q));
   vec4 m = texture2D(tMap, q + 0.5);
-  return max(smoothstep(uRim.x, uRim.y, uRim.z > 0.5 ? m.b : m.r), p.y < uLowY ? 0.8 * smoothstep(0.03, 0.5, m.a) : 0.0) * e.x * e.y;
+  // (the last factor: a sun close to the horizon throws no more shadows of clouds. 1 from 30 degrees up; as SHADOW_FADE in day-light.js)
+  return max(smoothstep(uRim.x, uRim.y, uRim.z > 0.5 ? m.b : m.r), p.y < uLowY ? 0.8 * smoothstep(0.03, 0.5, m.a) : 0.0) * e.x * e.y * smoothstep(0.1, 0.5, uSunD.y);
 }
 `;
   // What the cloud pass and the small clouds both need: how deep inside a cloud a point is, 0..1, before the billows are cut out.
@@ -91,7 +93,8 @@ float swUnder(vec3 p, vec3 sun) { // 0 in the sun .. 1 in the shadow of a big cl
 `;
   const uFree = { value: null },
     uFlow = { value: new THREE.Vector3() }; // Max: how far the noise has moved with the wind, m (clouds-max.js)
-  X.clouds = { U, uFlow, SHADE_GLSL, HIDE_GLSL, uFree, BEAMS, CELL: (2 * HALF) / FREE };
+  X.clouds = { U, uFlow, SHADE_GLSL, HIDE_GLSL, uFree, CELL: (2 * HALF) / FREE };
+  X.clouds.beams = on => (U.uBeams.value = on ? BEAMS : 0); // SUNBEAMS in GRAPHICS SETTINGS (render/gfx-options.js)
 
   /* ---------- The map of puffs ---------- */
   const at = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage), // x, z, radius, strength
@@ -223,7 +226,8 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
       s.grp.updateMatrixWorld();
       const up = X.max ? towers(s) : null;
       const k = s.grp.matrixWorld.getMaxScaleOnAxis(),
-        c = _s.setFromMatrixPosition(s.grp.matrixWorld);
+        c = _s.setFromMatrixPosition(s.grp.matrixWorld),
+        flat = SW.day.on ? s.grp.scale.y / s.grp.scale.x : 1; // (a Full day's evening clouds are flatter)
       if (Math.abs(c.x - cx) > HALF + 3000 || Math.abs(c.z - cz) > HALF + 3000) continue;
       for (let i = 0; i < s.at.length && n < MAX; i += 4) {
         _p.set(s.at[i], s.at[i + 1], s.at[i + 2]).applyMatrix4(s.grp.matrixWorld);
@@ -231,7 +235,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
         A[n * 4 + 1] = _p.z;
         A[n * 4 + 2] = s.at[i + 3] * k;
         A[n * 4 + 3] = Math.min(1, o * 1.06);
-        tall.array[n] = s.at[i + 3] * k * (up ? up[i / 4] : PUFF_UP) + (up ? GROW * o : 0);
+        tall.array[n] = s.at[i + 3] * k * (up ? up[i / 4] : PUFF_UP) * flat + (up ? GROW * o : 0);
         n++;
       }
     }
@@ -323,7 +327,7 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
     if (mat) return mat;
     mat = X.pass(
       `precision highp sampler3D;
-uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform sampler2D tFree; uniform float uTime; uniform float uSteps;
+uniform sampler2D tDepth; uniform float uFar; uniform vec3 uCam; uniform mat3 uCamM; uniform vec2 uTan; uniform sampler3D tVol; uniform sampler2D tFree; uniform float uTime; uniform float uSteps; uniform float uBeams; uniform vec4 uSunK; uniform vec3 uSkyK;
 ${X.GLSL}${SHADE_GLSL}${SW.glory.GLSL}${INSIDE_GLSL}float dense(vec3 p, bool fine, out float h) {
   float up; vec3 m; float d = inside(p, h, up, m);
   vec3 q = p + vec3(uTime * 2.0, -uTime * 0.8, uTime);
@@ -370,7 +374,7 @@ void main() {
         float straight = exp(-tau); // of the light that comes straight from the sun
         float sun = (0.72 * straight * phase + 0.34 * exp(-tau * 0.22)) * (1.0 - 0.55 * exp(-n * 5.0) * (1.0 - max(mu, 0.0)));
         vec3 amb = mix(vec3(0.3, 0.35, 0.41), vec3(0.6, 0.78, 1.02), clamp(h, 0.0, 1.0));
-        vec3 L = vec3(3.5, 3.38, 3.2) * sun + amb * 0.95;
+        vec3 L = vec3(3.5, 3.38, 3.2) * uSunK.rgb * sun + amb * uSkyK * 0.95;
         float k = 1.0 - exp(-n * ${DENSE.toFixed(4)} * ds);
         col += T * k * L; mean += t * T * k; direct += T * k * straight; w += T * k; T *= 1.0 - k;
         t += ds;
@@ -387,8 +391,8 @@ void main() {
   }
   // sunbeams: the haze under a cloud gets no sun and sends none on
   float reach = min(dist, 9000.0), dark = 0.0;
-  for (int i = 0; i < 12; i++) { float s = (float(i) + noise) / 12.0; dark += swShade(uCam + d * reach * s * s) * (2.0 * s); }
-  col -= T * swScatter(swTau(d, reach), d) * min(dark / 12.0, 1.0) * ${BEAMS.toFixed(2)};
+  if (uBeams > 0.0) for (int i = 0; i < 12; i++) { float s = (float(i) + noise) / 12.0; dark += swShade(uCam + d * reach * s * s) * (2.0 * s); }
+  col -= T * swScatter(swTau(d, reach), d) * min(dark / 12.0, 1.0) * uBeams;
   gl_FragColor = vec4(col, T);
 }`,
       Object.assign({ tVol: { value: makeNoise() }, tFree: uFree, uSteps: { value: STEPS } }, depthUniforms, U, SW.glory.U, X.SHARED)

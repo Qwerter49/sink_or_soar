@@ -14,7 +14,7 @@
    turbulence. Lower than REACH under base nothing here changes the air.
 
    To tune it: SUCK, SIDE and SKIRT below. Lengths named "radii" grow with the cloud (a big one is about 400 m from middle to edge).
-   Uses: util/util.js (at load); sim/wind.js (in flight). Load it before the worlds.
+   Uses: util/util.js (at load); sim/wind.js, sim/coring.js (in flight). Load it before the worlds.
    Used by: world/engine-world.js, world/worlds/site-air.js, world/worlds/valley-thermals.js, tests/cloud-lift.cjs.
 */
 (function () {
@@ -82,6 +82,7 @@
         x: 0,
         z: 0,
         size: 1, // how big it is drawn, share of full size
+        tall: 1, // how high it is for its width, share of full height (a Full day's evening clouds are flat)
         k: 0, // how grown it is, 0 (not there) .. 1
         S: 0, // its thermal: strength (m/s)...
         cr: 1, // ...core radius (m)...
@@ -108,8 +109,8 @@
     }
   }
   /* Where cloud c is now (x, z: its middle, m), how big (size) and how grown (k), and its thermal: S m/s in the core, cr m its radius, lk and
-     fwd: where the core stands (make()). */
-  function set(c, x, z, size, k, S, cr, lk, fwd = 0) {
+     fwd: where the core stands (make()). tall: how high it is for its width, share of full height. */
+  function set(c, x, z, size, k, S, cr, lk, fwd = 0, tall = 1) {
     c.x = x;
     c.z = z;
     c.size = size;
@@ -118,6 +119,7 @@
     c.cr = cr;
     c.lk = lk;
     c.fwd = fwd;
+    c.tall = tall;
   }
   const clear = () => (list.length = 0);
   /* How far downwind of its thermal's core at base a cloud's middle is, m, for a cloud that drifts with its thermal (site-air.js, cloud
@@ -126,13 +128,14 @@
 
   /* ---------- The wind, once a step ---------- */
   const V = { x: 0, z: 0, speed: 0 }, // the steady wind at base
-    W = { t: NaN, level: -1, off: NaN, world: null, ux: 0, uz: 0, k: 0, side: 0 }; // (ux, uz): downwind; k: 0 calm .. 1 windy; side: m/s of side lift
+    W = { t: NaN, base: NaN, level: -1, off: NaN, world: null, ux: 0, uz: 0, k: 0, side: 0 }; // (ux, uz): downwind; k: 0 calm .. 1 windy; side: m/s of side lift
   function readWind(b) {
     const w = SW.wind,
       world = SW.engine.world;
     if (!w || !w.mean) return;
-    if (W.t === w.t && W.level === w.level && W.off === w.dayCross && W.world === world) return;
+    if (W.t === w.t && W.base === b && W.level === w.level && W.off === w.dayCross && W.world === world) return;
     W.t = w.t;
+    W.base = b;
     W.off = w.dayCross;
     W.level = w.level;
     W.world = world;
@@ -151,7 +154,7 @@
     for (let i = 0; i < c.n; i++) {
       const r = c.r[i] * c.size,
         far = Math.hypot(dx - c.off[i * 2] * c.size, dz - c.off[i * 2 + 1] * c.size) / r;
-      e = Math.min(e, (Math.hypot(far, up / (c.h[i] * c.size)) - 1) * r);
+      e = Math.min(e, (Math.hypot(far, up / (c.h[i] * c.size * c.tall)) - 1) * r);
     }
     return e;
   }
@@ -194,7 +197,7 @@
         R = c.R * c.size,
         far = R * (1 + SIDE.out + SIDE.deep) + 250;
       if (Math.abs(dx) > far || Math.abs(dz) > far) continue;
-      const top = b + c.H * c.size,
+      const top = b + c.H * c.size * c.tall,
         e = edge(c, dx, dz, up),
         i = inside(c, e, y, b);
       let down = 0; // the sink this cloud makes here
@@ -217,6 +220,8 @@
           streetOwn = Math.max(streetOwn, c.S * grown * own * (1 - h));
         }
         heart = Math.max(heart, wide * grown);
+        // (from base up; lower down the thermals tell of themselves)
+        if (c.band && y >= b) SW.coring.note(c, c.x - W.ux * back, c.z - W.uz * back, c.cr, c.S * grown * v * open, d);
       }
       // The skirt
       const ahead = -(dx * W.ux + dz * W.uz), // m upwind of the cloud's middle

@@ -5,7 +5,7 @@
 const fs = require('fs'),
   vm = require('vm'),
   path = require('path');
-module.exports = function load(root = path.join(__dirname, '..'), seed = 1) {
+module.exports = function load(root = path.join(__dirname, '..'), seed = 1, ownIds = false) {
   const THREE = require('three');
   const deep = () => {
     const f = function () {};
@@ -19,8 +19,12 @@ module.exports = function load(root = path.join(__dirname, '..'), seed = 1) {
     });
     return p;
   };
-  let s = seed >>> 0;
+  let s = seed >>> 0,
+    id = 1;
+  if (ownIds) Error.stackTraceLimit = 4;
   Math.random = () => {
+    // ownIds: the ids that three.js draws for new objects come from elsewhere, so that a new object in the game does not change the weather of a test
+    if (ownIds && /generateUUID/.test(new Error().stack)) return (id = (id * 16807) % 2147483647) / 2147483647;
     s = (s + 0x6d2b79f5) >>> 0;
     let t = s;
     t = Math.imul(t ^ (t >>> 15), t | 1);

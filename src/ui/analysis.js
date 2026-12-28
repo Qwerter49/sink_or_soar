@@ -3,7 +3,7 @@
    a full-screen view: the track drawn in 3D over the world, coloured by climb and sink, with its shadow on the ground and thin drop lines;
    drag to orbit, wheel or pinch to zoom. Along the bottom a timeline of altitude (ground under it), speed and vario: tap or drag it to move
    the glider marker, or play the flight back. On the right: flight stats, every thermal (time, gain, average climb) and every glide (L/D),
-   and the task's turnpoints with the time each was reached.
+   and the task's turnpoints with the time each was reached. openDay() shows all flights of a day of daily flying over each other.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/run-state.js, app/shared.js, sim/flight-state.js, render/glider-model.js, modes/xc.js, util/util.js, ui/settings.js,
      modes/rivals.js, ui/hud.js, ui/menus.js, THREE (three.js r128, loaded from index.html).
@@ -31,7 +31,7 @@ function flogStep(dt) {
     FLOG.acc = 0;
     flogPush();
   }
-  if (!xcMode()) return;
+  if (!onTask()) return;
   const X = SW.xc;
   if (X.task) FLOG.task = X.task.name;
   if (X.task && X.next !== FLOG.lastNext) {
@@ -175,7 +175,8 @@ function vzColor(w, out) {
 const AN = {
   on: false,
   prev: null, // the game state to go back to on CLOSE
-  riv: [], // the other pilots' lines (buildRivals)
+  riv: [], // the other pilots' lines (buildRivals), or the flights of a day (buildDay)
+  day: null, // the flights of a day laid over each other (openDay), else null
   grp: null,
   marker: null,
   drop: null,
@@ -210,43 +211,12 @@ function addTo(grp, obj, renderOrder = 0) {
 }
 // Fill AN.grp with your track and what goes with it. AN.L lists the parts the LAYERS panel can switch, by its key in LAY.
 function buildTrack() {
-  const P = FLOG.pts,
-    grp = new THREE.Group(),
-    pos = [],
-    col = [],
-    ground = [],
-    drops = [],
-    ribPos = [], // a fat ribbon so the track reads from far away: the same path drawn as a vertical band 6 m tall
-    ribCol = [],
-    ribIdx = [];
-  P.forEach((q, k) => {
-    vzColor(q.vz, _c);
-    pos.push(q.x, q.y, q.z);
-    col.push(_c.r, _c.g, _c.b);
-    ground.push(q.x, q.g + 1.5, q.z);
-    if (k % 10 === 0) drops.push(q.x, q.y, q.z, q.x, q.g, q.z); // drop lines every 10 s
-    ribPos.push(q.x, q.y + 3, q.z, q.x, q.y - 3, q.z);
-    ribCol.push(_c.r, _c.g, _c.b, _c.r * 0.7, _c.g * 0.7, _c.b * 0.7);
-    if (k) {
-      const a = 2 * k - 2;
-      ribIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
-    }
-  });
-  // your track is drawn over everything
-  const onTop = { vertexColors: true, fog: false, toneMapped: false, depthTest: false };
-  const line = addTo(grp, new THREE.Line(geoOf(pos, col), new THREE.LineBasicMaterial(onTop)), 4);
-  const ribGeo = geoOf(ribPos, ribCol);
-  ribGeo.setIndex(ribIdx);
-  AN.rib = addTo(
-    grp,
-    new THREE.Mesh(ribGeo, new THREE.MeshBasicMaterial({ ...onTop, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })),
-    4
-  );
+  const grp = new THREE.Group();
+  AN.ribs = [];
   AN.ribH = 3;
-  const faint = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, fog: false });
-  const shadow = addTo(grp, new THREE.Line(geoOf(ground), faint(0x202020, 0.55))); // the track's shadow on the ground
-  const dropLines = addTo(grp, new THREE.LineSegments(geoOf(drops), faint(0xffffff, 0.18)));
-  AN.L = { track: [line, AN.rib], shadow: [shadow], drops: [dropLines] };
+  AN.L = { track: [], shadow: [], drops: [] };
+  if (AN.day) buildDay(grp);
+  else drawTrack(grp, FLOG.pts, q => vzColor(q.vz, _c));
   // the marker that moves with the timeline, and its own drop line
   AN.marker = ball(9, 16, 12, 0xff00ff);
   AN.marker.renderOrder = 3;
@@ -258,9 +228,63 @@ function buildTrack() {
       new THREE.LineBasicMaterial({ color: 0xff00ff, fog: false })
     )
   );
+  AN.marker.visible = AN.drop.visible = !AN.day; // (each flight of a day has a marker of its own)
   scene.add(grp);
   AN.grp = grp;
-  buildRivals(grp);
+  if (!AN.day) buildRivals(grp);
+}
+// Draw the track of log points P into grp: the line and its ribbon, its shadow and the drop lines. paint(q) puts the color of a point in _c.
+function drawTrack(grp, P, paint) {
+  const pos = [],
+    col = [],
+    ground = [],
+    drops = [],
+    ribPos = [], // a fat ribbon so the track reads from far away: the same path drawn as a vertical band 6 m tall
+    ribCol = [],
+    ribIdx = [];
+  P.forEach((q, k) => {
+    paint(q);
+    pos.push(q.x, q.y, q.z);
+    col.push(_c.r, _c.g, _c.b);
+    ground.push(q.x, q.g + 1.5, q.z);
+    if (k % 10 === 0) drops.push(q.x, q.y, q.z, q.x, q.g, q.z); // drop lines every 10 s
+    ribPos.push(q.x, q.y + 3, q.z, q.x, q.y - 3, q.z);
+    ribCol.push(_c.r, _c.g, _c.b, _c.r * 0.7, _c.g * 0.7, _c.b * 0.7);
+    if (k) {
+      const a = 2 * k - 2;
+      ribIdx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+    }
+  });
+  // it is drawn over everything
+  const onTop = { vertexColors: true, fog: false, toneMapped: false, depthTest: false };
+  const line = addTo(grp, new THREE.Line(geoOf(pos, col), new THREE.LineBasicMaterial(onTop)), 4);
+  const ribGeo = geoOf(ribPos, ribCol);
+  ribGeo.setIndex(ribIdx);
+  const rib = addTo(
+    grp,
+    new THREE.Mesh(ribGeo, new THREE.MeshBasicMaterial({ ...onTop, side: THREE.DoubleSide, transparent: true, opacity: 0.95 })),
+    4
+  );
+  AN.ribs.push({ rib, P });
+  const faint = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity, fog: false });
+  const shadow = addTo(grp, new THREE.Line(geoOf(ground), faint(0x202020, 0.55))); // the track's shadow on the ground
+  const dropLines = addTo(grp, new THREE.LineSegments(geoOf(drops), faint(0xffffff, 0.18)));
+  AN.L.track.push(line, rib);
+  AN.L.shadow.push(shadow);
+  AN.L.drops.push(dropLines);
+}
+// The flights of a day, each in its own color with a marker and a name tag.
+function buildDay(grp) {
+  AN.riv = AN.day.map(f => {
+    const g = new THREE.Group(),
+      m = ball(8, 12, 8, f.col),
+      tag = nameTag(f.name, f.col);
+    drawTrack(g, f.P, () => _c.setHex(f.col));
+    m.renderOrder = 5;
+    g.add(m, tag);
+    grp.add(g);
+    return { r: f, P: f.P, g, m, tag, col: f.col, A: analyse(f.P) };
+  });
 }
 const ball = (r, w, h, color) =>
   new THREE.Mesh(new THREE.SphereGeometry(r, w, h), new THREE.MeshBasicMaterial({ color, fog: false, toneMapped: false }));
@@ -288,7 +312,7 @@ function nameTag(txt, col) {
 }
 function buildRivals(grp) {
   AN.riv = [];
-  const list = AN.saved || !FLOG.task ? [] : SW.rivals.list; // (a saved flight shows only yours)
+  const list = AN.saved || !FLOG.task || SW.day.on ? [] : SW.rivals.list; // (a saved flight shows only yours)
   list.forEach((r, k) => {
     const P = r.path || [];
     if (P.length < 2) return;
@@ -338,7 +362,7 @@ function freeTrack() {
   AN.grp = null;
 }
 function sampleAt(t) {
-  const P = FLOG.pts;
+  const P = leadPts();
   if (!P.length) return null;
   if (t <= P[0].t) return P[0];
   if (t >= P[P.length - 1].t) return P[P.length - 1];
@@ -387,8 +411,9 @@ function renderStats() {
     el = $('analStats');
   if (v && !v.A) v.A = analyse(pilotPts(v));
   el.innerHTML =
-    (v ? `<p class="anwho"><b style="color:${cssHex(v.col)}">${v.r.name}</b> <button class="lay" data-me="1">Show mine</button></p>` : '') +
-    statsHTML(v ? v.A : AN.A, v);
+    (v
+      ? `<p class="anwho"><b style="color:${cssHex(v.col)}">${v.r.name}</b> <button class="lay" data-me="1">${AN.day ? 'Show all' : 'Show mine'}</button></p>`
+      : '') + (AN.day && !v ? dayHTML() : statsHTML(v ? v.A : AN.A, v));
   el.querySelectorAll('label[data-riv]').forEach(l =>
     l.addEventListener('click', () => {
       AN.one = +l.dataset.riv;
@@ -435,6 +460,7 @@ function statsHTML(A, v) {
     q => q.t0,
     (q, k) => [k + 1, fT(q.t0), fDist(q.dist), fLD(q.ld), fV(q.v)]
   );
+  if (AN.day) return h + flightsList();
   if (v) {
     const r = v.r;
     h += `<h3>TASK</h3><p class="fine">${r.goalTime ? `GOAL in ${fT(r.goalTime)}` : r.mode === 'out' || r.mode === 'down' || v.P[v.P.length - 1].end ? 'Landed out' : 'Still flying when you landed'}</p>`;
@@ -452,6 +478,37 @@ function statsHTML(A, v) {
     h += `<h3>PILOTS</h3><div class="anpil">${AN.riv.map((v, k) => `<label data-riv="${k}"><i style="background:${cssHex(v.col)}"></i>${v.r.name}<span>${v.r.goalTime ? 'GOAL' : `${(Math.hypot(v.P[v.P.length - 1].x - v.P[0].x, v.P[v.P.length - 1].z - v.P[0].z) / 1000).toFixed(1)} km out`}</span></label>`).join('')}</div>`;
   return h;
 }
+// The day's flights with their colors; a tap on one shows it alone.
+const flightsList = () =>
+  `<h3>FLIGHTS</h3><div class="anpil">${AN.riv
+    .map(
+      (v, k) =>
+        `<label data-riv="${k}"><i style="background:${cssHex(v.col)}"></i>${v.r.name}<span>${SW.fullDay.inAir(v.r.air)}, ${fAlt(v.r.top)}</span></label>`
+    )
+    .join('')}</div>`;
+// What the flights of a day add up to.
+function dayHTML() {
+  const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`,
+    all = AN.riv.map(v => v.A),
+    sum = f => all.reduce((s, A) => s + f(A), 0),
+    most = f => Math.max(...all.map(f)),
+    air = AN.day.reduce((s, f) => s + f.air, 0),
+    circling = sum(A => A.thermals.reduce((s, t) => s + t.dur, 0));
+  return (
+    `<h3>THE DAY</h3><dl class="anstats">${row('Time in the air', fT(air))}${row('Longest flight', fT(Math.max(...AN.day.map(f => f.air))))}${row('Max height', fAlt(most(A => A.top)))}${row('Max gain', fAlt(most(A => A.gain)))}` +
+    `${row('Track', fDist(sum(A => A.dist)))}${row('Top speed', fV(most(A => A.vmax)))}${row(
+      'Best 20 s climb',
+      vzS(
+        Math.max(
+          0,
+          most(A => A.best20)
+        )
+      )
+    )}</dl>` +
+    `<h3>THERMALS \u00b7 ${sum(A => A.thermals.length)}</h3><dl class="anstats">${row('Average climb', vzS(circling > 0 ? sum(A => A.thermals.reduce((s, t) => s + t.gain, 0)) / circling : 0))}${row('Height gained', fAlt(sum(A => A.thGain)))}</dl>` +
+    flightsList()
+  );
+}
 function openAnalysis() {
   if (FLOG.pts.length < 3) {
     showFlash('FLIGHT TOO SHORT TO ANALYSE', 'bad');
@@ -459,6 +516,7 @@ function openAnalysis() {
   }
   flogPush(); // the last moment (landing or crash)
   AN.back = 'result';
+  AN.title = '';
   result.hidden = true;
   startAnalysis();
 }
@@ -501,21 +559,33 @@ function unpackTrack(b64) {
   }
 }
 // Open a saved flight as "yours" (the timeline, stats and coloured track). back = the overlay to return to.
-function openSaved(mine, back) {
+function openSaved(mine, back, title) {
   if (!mine) {
     showFlash('NO SAVED FLIGHT', 'bad');
     return;
   }
+  putAside(logOf(mine));
+  AN.title = title;
+  AN.back = back;
+  $(back).hidden = true;
+  startAnalysis();
+}
+// Show these log points in place of your last flight's, which closeAnalysis puts back.
+function putAside(pts) {
   AN.saved = { pts: FLOG.pts.slice(), tps: FLOG.tps.slice(), task: FLOG.task };
   FLOG.pts.length = 0;
+  for (const p of pts) FLOG.pts.push(p);
   FLOG.tps = [];
   FLOG.task = null;
-  mine.forEach((q, k) => {
+}
+// An unpacked track ([{ t, x, y, z }]) as the points of a flight log.
+const logOf = mine =>
+  mine.map((q, k) => {
     const p = mine[k - 1],
       dt = p ? q.t - p.t : 2,
       g = E.groundAt(q.x, q.z),
       h = p ? Math.hypot(q.x - p.x, q.z - p.z) / dt : 0;
-    FLOG.pts.push({
+    return {
       t: q.t,
       rt: q.t,
       x: q.x,
@@ -525,17 +595,36 @@ function openSaved(mine, back) {
       v: Math.hypot(h, p ? (q.y - p.y) / dt : 0),
       vz: p ? (q.y - p.y) / dt : 0,
       hd: p ? Math.atan2(q.x - p.x, -(q.z - p.z)) : 0
-    });
+    };
   });
+/* All flights of a day in one analysis (Daily flying, src/ui/setup-area.js), laid over each other: each starts at 0 on the timeline and has its own
+   color on the map, on the timeline and in the list. flights: [{ name, col (CSS color), track, at, air, top, how }]. They are drawn the way the other
+   pilots of a task are (AN.riv), so the LAYERS panel shows all of them or one at a time; the longest one sets the timeline. */
+function openDay(flights, back) {
+  const list = flights.map(f => ({ ...f, col: parseInt(f.col.slice(1), 16), P: logOf(f.track) })).filter(f => f.P.length >= 3);
+  if (!list.length) {
+    showFlash('NO FLIGHT TO ANALYSE', 'bad');
+    return;
+  }
+  AN.day = list;
+  AN.one = 0;
+  LAY.pilots = 'all';
+  putAside(longest(list).P);
+  AN.title = `YOUR DAY \u00b7 ${list.length} FLIGHT${list.length === 1 ? '' : 'S'}`;
   AN.back = back;
   $(back).hidden = true;
   startAnalysis();
 }
+const longest = list => list.reduce((a, b) => (b.P[b.P.length - 1].t > a.P[a.P.length - 1].t ? b : a));
+// The points the marker, the numbers on top and FOLLOW go by: your flight's, or in a day's analysis the flight picked or the longest.
+const leadPts = () => (AN.day && selPilot() ? selPilot().P : FLOG.pts);
 function startAnalysis() {
   if (scene.fog && AN.fog == null) {
     AN.fog = scene.fog.density;
     scene.fog.density = 0;
   } // no haze in the analysis: the whole track reads clearly
+  $('analTitle').textContent = AN.title || 'FLIGHT ANALYSIS';
+  anEl.classList.toggle('ofDay', !!AN.day);
   AN.A = analyse();
   AN.prev = state;
   state = 'analysis';
@@ -567,7 +656,7 @@ function orbitPos(tgt, yaw, d) {
 function fitView(pickYaw) {
   stopFollow();
   AN.pit = 0.55;
-  const P = FLOG.pts,
+  const P = AN.day ? AN.day.flatMap(f => f.P) : FLOG.pts,
     n = P.length,
     stp = Math.max(1, Math.floor(n / 500)),
     pts = [];
@@ -685,9 +774,10 @@ function closeAnalysis() {
   anEl.hidden = true;
   state = AN.prev || 'landed';
   $(AN.back || 'result').hidden = false;
+  AN.day = null;
   if (AN.saved) {
     FLOG.pts.length = 0;
-    FLOG.pts.push(...AN.saved.pts);
+    for (const p of AN.saved.pts) FLOG.pts.push(p); // (hours of flying are too many for push(...))
     FLOG.tps = AN.saved.tps;
     FLOG.task = AN.saved.task;
     AN.saved = null;
@@ -695,8 +785,7 @@ function closeAnalysis() {
 }
 function updateAnalysis(dt) {
   if (!AN.on) return;
-  const P = FLOG.pts,
-    tEnd = P[P.length - 1].t;
+  const tEnd = FLOG.pts[FLOG.pts.length - 1].t;
   if (AN.play) {
     AN.t += dt * AN.rate;
     if (AN.t >= tEnd) {
@@ -718,19 +807,21 @@ function updateAnalysis(dt) {
   // your ribbon keeps about the same width on screen however far you zoom out
   const h = clamp(AN.dist / 300, 3, 60);
   if (Math.abs(h - AN.ribH) > AN.ribH * 0.15) {
-    const a = AN.rib.geometry.attributes.position;
-    P.forEach((p, k) => {
-      a.setY(2 * k, p.y + h);
-      a.setY(2 * k + 1, p.y - h);
-    });
-    a.needsUpdate = true;
+    for (const { rib, P } of AN.ribs) {
+      const a = rib.geometry.attributes.position;
+      P.forEach((p, k) => {
+        a.setY(2 * k, p.y + h);
+        a.setY(2 * k + 1, p.y - h);
+      });
+      a.needsUpdate = true;
+    }
     AN.ribH = h;
   }
   for (const k in AN.L) for (const o of AN.L[k]) o.visible = LAY[k];
   AN.riv.forEach((v, k) => {
     v.g.visible = LAY.pilots === 'all' || (LAY.pilots === 'one' && k === AN.one);
     if (!v.g.visible) return;
-    const p = rivalAt(v.P, q.rt);
+    const p = rivalAt(v.P, AN.day ? AN.t : q.rt);
     v.m.visible = !!p;
     v.tag.visible = !!p && LAY.tags;
     if (!p) return;
@@ -760,6 +851,7 @@ const vzCss = w => {
 function drawGraph() {
   const P = FLOG.pts;
   if (!P.length) return;
+  const lines = !AN.day ? [{ P }] : selPilot() ? [selPilot()] : AN.riv; // (the heights to draw: yours, or those of a day's flights)
   const dpr = Math.min(2, window.devicePixelRatio || 1),
     W = anCv.clientWidth,
     H = anCv.clientHeight;
@@ -777,15 +869,42 @@ function drawGraph() {
   let lo = 1e9,
     hi = -1e9,
     vmx = 1;
-  for (const q of P) {
-    lo = Math.min(lo, q.g);
-    hi = Math.max(hi, q.y);
-    vmx = Math.max(vmx, q.v);
-  }
+  for (const line of lines)
+    for (const q of line.P) {
+      lo = Math.min(lo, q.g);
+      hi = Math.max(hi, q.y);
+      vmx = Math.max(vmx, q.v);
+    }
   const HA = H - 34,
     Y = y => 6 + (1 - (y - lo) / Math.max(1, hi - lo)) * (HA - 12);
   c.fillStyle = 'rgba(10,16,24,0.78)';
   c.fillRect(0, 0, W, H);
+  if (AN.day) heightLines(c, lines, X, Y);
+  else yourFlight(c, P, { X, Y, HA, H, vmx, t0, t1 });
+  // axis labels
+  c.fillStyle = 'rgba(255,255,255,0.8)';
+  c.font = '10px sans-serif';
+  c.fillText(fAlt(hi), 2, 12);
+  c.fillText(fAlt(lo), 2, HA - 2);
+  c.fillText(fT(t1 - t0), W - 40, H - 2);
+  // cursor
+  const cx = X(AN.t);
+  c.fillStyle = '#ff00ff';
+  c.fillRect(cx - 1, 0, 2, H);
+  AN.tr = [t0, t1];
+}
+// The timeline of a day: every flight's height in its own color, all from their launch.
+function heightLines(c, lines, X, Y) {
+  c.lineWidth = 2;
+  for (const { P, col } of lines) {
+    c.strokeStyle = cssHex(col);
+    c.beginPath();
+    P.forEach((q, k) => (k ? c.lineTo(X(q.t), Y(q.y)) : c.moveTo(X(q.t), Y(q.y))));
+    c.stroke();
+  }
+}
+// The timeline of one flight: thermals, ground, speed, height by vario, vario bars and turnpoints. at: the axes X(t) and Y(height), the sizes and ends.
+function yourFlight(c, P, { X, Y, HA, H, vmx, t0, t1 }) {
   // thermals shaded
   for (const th of AN.A.thermals) {
     c.fillStyle = 'rgba(255,212,0,0.12)';
@@ -830,16 +949,6 @@ function drawGraph() {
     c.fillRect(X(tp.t) - 0.5, 0, 1, HA);
     c.fillText(tp.name.slice(0, 14), X(tp.t) + 3, 12);
   }
-  // axis labels
-  c.fillStyle = 'rgba(255,255,255,0.8)';
-  c.fillText(fAlt(hi), 2, 12);
-  c.fillText(fAlt(lo), 2, HA - 2);
-  c.fillText(fT(t1 - t0), W - 40, H - 2);
-  // cursor
-  const cx = X(AN.t);
-  c.fillStyle = '#ff00ff';
-  c.fillRect(cx - 1, 0, 2, H);
-  AN.tr = [t0, t1];
 }
 function scrubTo(ev) {
   const r = anCv.getBoundingClientRect(),
@@ -1003,9 +1112,9 @@ function drawLayers() {
     one = selPilot();
   const tg = (k, label) => `<button class="lay${LAY[k] ? ' on' : ''}" data-lay="${k}">${label}</button>`;
   el.innerHTML =
-    `<div class="layRow">${tg('track', 'Your track')}${tg('shadow', 'Shadow')}${tg('drops', 'Drop lines')}${tg('graph', 'Timeline')}${tg('stats', 'Stats')}</div>` +
+    `<div class="layRow">${tg('track', AN.day ? 'Tracks' : 'Your track')}${tg('shadow', 'Shadow')}${tg('drops', 'Drop lines')}${tg('graph', 'Timeline')}${tg('stats', 'Stats')}</div>` +
     (n
-      ? `<div class="layRow"><span>PILOTS</span>${['all', 'me', 'one'].map(m => `<button class="lay${LAY.pilots === m ? ' on' : ''}" data-pm="${m}">${m === 'all' ? 'All' : m === 'me' ? 'Just me' : 'One'}</button>`).join('')}${tg('tags', 'Names')}</div>` +
+      ? `<div class="layRow"><span>${AN.day ? 'FLIGHTS' : 'PILOTS'}</span>${(AN.day ? ['all', 'one'] : ['all', 'me', 'one']).map(m => `<button class="lay${LAY.pilots === m ? ' on' : ''}" data-pm="${m}">${m === 'all' ? 'All' : m === 'me' ? 'Just me' : 'One'}</button>`).join('')}${tg('tags', 'Names')}</div>` +
         (one
           ? `<div class="layRow"><button class="lay" data-step="-1">◀</button><b style="color:${cssHex(one.col)}">${one.r.name}</b><button class="lay" data-step="1">▶</button></div>`
           : '')
@@ -1026,4 +1135,4 @@ $('analLayBtn').addEventListener('click', () => {
   el.style.top = `${anEl.querySelector('.analTop').offsetHeight + 4}px`;
   $('analLayBtn').classList.toggle('on', !el.hidden);
 });
-SW.analysis = { openSaved, pack: packTrack, unpack: unpackTrack, close: closeAnalysis };
+SW.analysis = { openSaved, openDay, pack: packTrack, unpack: unpackTrack, close: closeAnalysis };

@@ -66,6 +66,9 @@ class Element {
   get firstElementChild() {
     return this.children[0] || null;
   }
+  get lastElementChild() {
+    return this.children[this.children.length - 1] || null;
+  }
   get parentNode() {
     return this.parentElement;
   }
@@ -338,6 +341,7 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   const sound = { state: 'none', made: 0 };
   const counts = { frames: 0, draws: 0, renderers: 0 };
   const define = (k, value) => Object.defineProperty(g, k, { value, configurable: true, writable: true });
+  const onWindow = {}; // type -> what listens for it on the window
   const browser = {
     window: g,
     self: g,
@@ -353,8 +357,15 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
     performance: { now: () => clock.now },
     matchMedia: q => ({ matches: phone && /pointer:coarse/.test(q) && !/any/.test(q), addEventListener() {}, addListener() {} }),
     getComputedStyle: () => ({ visibility: 'visible' }),
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(type, fn) {
+      (onWindow[type] = onWindow[type] || []).push(fn);
+    },
+    removeEventListener(type, fn) {
+      onWindow[type] = (onWindow[type] || []).filter(f => f !== fn);
+    },
+    dispatchEvent(e) {
+      for (const fn of onWindow[e.type] || []) fn(e);
+    },
     requestAnimationFrame: fn => (counts.frames++, clock.frames.push(fn)),
     cancelAnimationFrame() {},
     setTimeout: (fn, ms) => timer(fn, ms, 0),
@@ -397,8 +408,9 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
     THREE.WebGLRenderer = function () {
       if (!webgl) throw new Error('Error creating WebGL context.');
       counts.renderers++;
-      const quiet = harmless();
-      return new Proxy({}, { get: (_, k) => (k === 'render' ? () => counts.draws++ : quiet), set: () => true });
+      const quiet = harmless(),
+        kept = { render: () => counts.draws++ }; // and what the game sets on it (the exposure)
+      return new Proxy(kept, { get: (_, k) => (k in kept ? kept[k] : quiet) });
     };
     THREE.Sky = undefined; // (the game then paints its own simple sky dome)
   }

@@ -7,7 +7,9 @@
 */
 'use strict';
 /* ---------- Dev tools ---------- */
-SW.liftDbg = { ridge: 0, false: 0, cloud: 0 }; // worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart
+// worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart. edge: how close to a
+// thermal's edge the point was, 0..1 (a Full day: src/sim/day-lift.js)
+SW.liftDbg = { ridge: 0, false: 0, cloud: 0, edge: 0 };
 /* Lift viewer switches (Show thermals / Show ridge lift). They are on the DEV screen only, off until switched on there, and saved
    (liftTherm / liftRidge). The lift is drawn only while dev mode is on. */
 const devOpt = { therm: false, ridge: false };
@@ -79,7 +81,8 @@ function placeFlying(h, x, y, z) {
 // No stall, spin, dive or held speed left over from before.
 function steadyFlight() {
   S.vHold = S.spin = S.diveT = 0;
-  S.upright = S.stalled = false;
+  S.stalled = false;
+  S.upright = staysUpright();
 }
 const FINAL_OUT = 150;
 function skipToFinal() {
@@ -106,7 +109,7 @@ function skipToFinal() {
     z = spot.z - h.z * out,
     gs = E.groundAt(spot.x, spot.z);
   placeFlying(h, x, Math.max(gs + 1.9 + hgt, E.groundAt(x, z) + 1.9 + 12), z); // hgt (default 20 m) over the landing spot (at least 12 m over the ground here)
-  showFlash('FINAL · TAP TO GO UPRIGHT', 'trick');
+  showFlash(staysUpright() ? 'FINAL' : 'FINAL · TAP TO GO UPRIGHT', 'trick');
 }
 
 /* Airborne starts: begin the flight already flying, 1000, 2000 or 7500 ft over launch or just under cloud base there (a little out in front of
@@ -246,7 +249,7 @@ function startAirborne(where) {
 /* Aerotow: the airborne dev starts begin on tow behind a Moyes Dragonfly tug, 60 m of rope, the tug a little low.
      The tug flies straight and level at 30 mph through the air; the glider is held on the rope (its own flight model does not steer it)
      until a tap releases (launch.js launchTap). After release the tug turns away and goes down, and is gone after 40 s. */
-// Tug height: the horizon is at the pilot's eye, which hangs 1.3 m under the keel (helmetEyeLocal), so the tug flies 2.4 m BELOW the
+// Tug height: the horizon is at the pilot's eye, which hangs 1.3 m under the keel (ownEye), so the tug flies 2.4 m BELOW the
 // glider's keel (up): eye level then crosses the tug at its cockpit, about 1.1 m above its wheels and 0.8 m under its wing. Same for every
 // glider. v: tow speed (m/s), rope: its length (m), after: seconds since the release.
 const TOW = (SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, h: new V3(), tug: null, line: null, after: 0 });

@@ -1,7 +1,7 @@
 /* Launch: the 'ready' state (stand at the start until a tap starts the run), the launch wind cycles, nose and wing control on the run,
    blown launches, and going prone after take-off (a second tap).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: sim/flight-state.js, sim/flight.js, sim/landing.js, sim/wind.js, app/shared.js, app/run-state.js, world/worlds/lookout.js, util/util.js, config/gliders.js,
+   Uses: sim/day.js, sim/day-wind.js, sim/tail-launch.js, sim/flight-state.js, sim/flight.js, sim/landing.js, sim/wind.js, app/shared.js, app/run-state.js, world/worlds/lookout.js, util/util.js, config/gliders.js,
      input/input-state.js, audio/audio.js, input/devices.js, dev/dev-tools.js, render/glider-model.js, ui/settings.js,
      THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js, input/devices.js, app/run-state.js, sim/flight.js, sim/landing.js, render/streamer.js, ui/scoreboard-ui.js,
@@ -15,7 +15,8 @@
 /* Launch wind: the wind at the start as the wing feels it. On top of the slow swells of the wind itself (windAt) come the launch
      cycles: thermal cycles up the hill every 10 to 20 s, a sharper gust every 20 s or so, and swings across the slope.
      None = calm. Weak = soft cycles. Medium = good cycles with the odd cross. High = strong gusts: go in one and the wing gets away from you.
-     LW.head / LW.cross in m/s (cross > 0 = from the right); LW.x / LW.z = the way the air moves (world). */
+     LW.head / LW.cross in m/s (cross > 0 = from the right); LW.x / LW.z = the way the air moves (world).
+     All of it is sums of waves of the wind clock, so what is coming is known: the trees below launch show it (src/render/ultra/tree-air.js). */
 const LCYC = [
   { amp: 0, gust: 0, cross: 0, chop: 0 },
   { amp: 0.5, gust: 0.35, cross: 24, chop: 1.5 },
@@ -24,26 +25,46 @@ const LCYC = [
   { amp: 0.28, gust: 0.5, cross: 15, chop: 5 }
 ]; // (Very strong)
 const LW = { speed: 0, from: 0, head: 0, cross: 0, dHead: 0, x: 0, z: 0, ph: [0, 0, 0, 0] },
-  _lw = {};
+  _lw = {},
+  _lwNow = {};
 function newLaunchCycle() {
   for (let i = 0; i < 4; i++) LW.ph[i] = Math.random() * 100;
-  S.lA = 0;
-  S.lB = 0;
+  SW.launchStance.reset(); // the nose and the wings, S.lA and S.lB
 }
-function updateLaunchWind(dt) {
+// The launch wind `ahead` seconds from now (0: this moment), written into out: { speed (m/s), from (deg from the launch heading, + = right) }.
+function launchWindIn(ahead, out) {
   const L = LCYC[wind.level],
-    t = wind.t,
+    t = wind.t + ahead,
     ph = LW.ph;
-  windAt(S.launchG + 3, _lw);
-  const cyc = 0.6 * Math.sin(t * 0.41 + ph[0]) + 0.4 * Math.sin(t * 0.67 + ph[1]);
+  windAt(S.launchG + 3, _lw, false, ahead);
+  const swell = SW.dayWind.swell(), // (1, but for the calm hours of a Full day)
+    cyc = 0.6 * Math.sin(t * 0.41 + ph[0]) + 0.4 * Math.sin(t * 0.67 + ph[1]);
   const gust = Math.pow(Math.max(0, Math.sin(t * 0.29 + ph[2])), 10); // about 2.5 s long, every 22 s
-  const spd = Math.max(0, _lw.speed * (1 + L.amp * cyc + L.gust * gust));
+  out.speed = Math.max(0, _lw.speed * (1 + swell * L.amp * cyc + swell * L.gust * gust));
   // on a cross day the thermal cycles still come straight up the slope every so often (~5-10 s in every ~40 s, straighter than a normal day's): wait for one to launch
   const straight = wind.dayOff ? U.smooth(0.35, 0.8, Math.sin(t * 0.155 + ph[2] * 1.7)) : 0;
-  const from =
+  out.from =
     lerp(_lw.from, 0.5 * (_lw.from - wind.dayOff), straight) +
-    L.cross * (1 - 0.6 * straight) * (0.65 * Math.sin(t * 0.19 + ph[3]) + 0.35 * Math.sin(t * 0.53 + ph[1]));
-  const a = from * DEG,
+    swell * L.cross * (1 - 0.6 * straight) * (0.65 * Math.sin(t * 0.19 + ph[3]) + 0.35 * Math.sin(t * 0.53 + ph[1]));
+  if (SW.day.now.night) nightAtLaunch(out, t);
+  return out;
+}
+// The morning of a Full day: the night wind runs down the mountain and comes from behind, or a light headwind up it. clock: on the wind's clock.
+const _ln = {};
+function nightAtLaunch(out, clock) {
+  const { x, z, dx, dz } = E.world.start,
+    a = out.from * DEG,
+    back = -out.speed / Math.hypot(dx, dz); // (the way the air moves is away from where it comes from)
+  _ln.x = (Math.cos(a) * dx - Math.sin(a) * dz) * back;
+  _ln.z = (Math.cos(a) * dz + Math.sin(a) * dx) * back;
+  _ln.from = out.from;
+  SW.dayWind.addNight(_ln, x, S.launchG + 3, z, clock);
+  out.speed = _ln.speed;
+  out.from = _ln.from;
+}
+function updateLaunchWind(dt) {
+  const { speed: spd, from } = launchWindIn(0, _lwNow),
+    a = from * DEG,
     h = S.heading,
     head = spd * Math.cos(a);
   if (dt > 0) LW.dHead += (clamp((head - LW.head) / dt, -5, 5) - LW.dHead) * Math.min(1, dt * 8); // how fast the headwind is building (a gust hitting)
@@ -58,9 +79,19 @@ function updateLaunchWind(dt) {
 }
 /* How the launch wind looks to the pilot right now: [text, good?] */
 function launchWindGrade() {
-  if (wind.level === 0 || LW.speed < 0.4) return ['CALM', true];
+  if (LW.speed < 0.4) return ['CALM', true];
   const f = Math.abs(((LW.from + 540) % 360) - 180) > 90 ? 180 : Math.abs(LW.from),
     side = LW.from > 0 ? 'RIGHT' : 'LEFT';
+  if (SW.day.on) {
+    if (LW.head < -0.4) {
+      // the night wind, which is gone by 10 (src/sim/tail-launch.js: what it does to a launch)
+      const risk = SW.tailLaunch.grade(-LW.head);
+      return risk === 'fine'
+        ? ['LIGHT FROM BEHIND \u00b7 OK', true]
+        : [`FROM BEHIND \u00b7 ${risk === 'risky' ? 'RISKY' : "DON'T LAUNCH"}`, false];
+    }
+    if (f >= 25 && LW.speed < 1.5) return [`LIGHT CROSS FROM THE ${side}`, true];
+  }
   if (f >= 60) return [`STRONG CROSS FROM THE ${side}`, false];
   if (LW.speed > 9) return ['GUSTING · WAIT', false];
   if (f >= 25 && LW.speed > 3) return [`CROSS FROM THE ${side}`, false];
@@ -71,7 +102,7 @@ function launchWindGrade() {
      keeps it level. Too little and the nose pops up; too much just holds it low (it never noses in). A crosswind lifts a wing; lean against it.
      S.lA = nose angle above the launch attitude (deg), S.lB = bank (deg, + = right wing down). Returns false if the launch is blown. */
 // How strong the launch wind is for the launch technique (0 calm .. 1 strong): the day's wind level, or a gust.
-const launchWK = () => Math.max([0, 0.1, 0.4, 0.8, 1][wind.level] || 0, U.smooth(3, 7, LW.speed));
+const launchWK = () => Math.max(([0, 0.1, 0.4, 0.8, 1][wind.level] || 0) * SW.day.now.wind, U.smooth(3, 7, LW.speed));
 const NOSE_POP = 15,
   NOSE_IN = -12,
   WING_UP = 15;
@@ -91,10 +122,23 @@ function launchControl(dt, vRun) {
     va = Math.max(0, vRun + LW.head),
     q = Math.min((va / 17) ** 2, 2.2),
     t = wind.t;
-  const chop = L.chop * (0.6 * Math.sin(t * 3.1 + LW.ph[0]) + 0.4 * Math.sin(t * 5.3 + LW.ph[2]));
+  const chop = SW.day.now.gusts * L.chop * (0.6 * Math.sin(t * 3.1 + LW.ph[0]) + 0.4 * Math.sin(t * 5.3 + LW.ph[2]));
   const hk = hiWindK();
   const gusting = 40 * hk * U.smooth(7.5, 11, LW.speed),
     side = Math.abs(LW.from) < 90 ? Math.sign(LW.from) * U.smooth(22, 45, Math.abs(LW.from)) * Math.min(1, LW.speed / 5) : 0;
+  const LS = SW.launchStance;
+  if (LS.on()) {
+    // It goes on from how the glider was held standing: the pressure on the bar holds the nose, a lean stays until it is corrected
+    LS.running(dt);
+    const rough = hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting;
+    const nose = Math.max(LS.NOSE.low, LS.lift(q) + rough - LS.bar(input.pitch));
+    // (at the training hills a high nose is no crash: the wing lifts off too soon and sinks back onto the grass, src/sim/hill-flight.js)
+    S.lA += 3 * (nose - S.lA) * dt;
+    if (staysUpright()) S.lA = Math.min(S.lA, NOSE_POP - 0.5);
+    const pushed = LS.gentle() * hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + LS.sway();
+    S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
+    return launchHeld(dt);
+  }
   // Pulling in hard only pins the nose low: the bar alone can never nose it in, and pushing out alone does not pop it in calm air. Strong wind
   // wants a firm pull-in to hold the nose down.
   const pb = input.pitch > 0 ? 45 * input.pitch : 11 * input.pitch;
@@ -103,12 +147,25 @@ function launchControl(dt, vRun) {
     (Math.max(NOSE_IN + 3, (12 - 3 * launchWK()) * q + hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting - pb) - S.lA) *
     dt; // a strong gust is more than the bar can hold
   S.lB += 3 * (hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + 22 * input.roll - S.lB) * dt; // and so is a strong cross
+  return launchHeld(dt);
+}
+// Is the glider still in hand? False: the launch is blown.
+function launchHeld(dt) {
+  if (SW.day.on) SW.tailLaunch.run(dt); // (a run with the wind from behind has to be a tidy one)
   if (S.lA > NOSE_POP) return blowLaunch('launch-pop');
   if (S.lA < NOSE_IN) return blowLaunch('launch-nose');
   if (Math.abs(S.lB) > WING_UP) return blowLaunch('launch-wing');
   return true;
 }
 const BLOWN = { 'launch-pop': 'NOSE POPPED!', 'launch-nose': 'NOSED IN!', 'launch-wing': 'WING LIFTED!' };
+// Back at the start after a blown launch
+function standAgain() {
+  if (state !== 'crashed') return;
+  clearWhack();
+  resetPilot();
+  crashCause = '';
+  state = 'ready';
+}
 function blowLaunch(cause) {
   const pitch = cause === 'launch-pop' ? 40 : cause === 'launch-nose' ? -30 : 12;
   setAttitude(pitch * DEG, headYaw(), cause === 'launch-wing' ? -Math.sign(S.lB) * 35 * DEG : 0);
@@ -121,13 +178,16 @@ function blowLaunch(cause) {
     vibrate([60, 40, 160]);
     beep(90, 0.4, 0.3);
     if (cause === 'launch-nose') showWhack('WHACK!');
-    setTimeout(() => {
-      if (state !== 'crashed') return;
-      clearWhack();
-      resetPilot();
-      crashCause = '';
-      state = 'ready';
-    }, 2200);
+    setTimeout(standAgain, 2200);
+    return false;
+  }
+  if (staysUpright()) {
+    // the training hills: you jog to a stop, walk back up and try again
+    state = 'crashed';
+    showFlash(`${BLOWN[cause]} · TRY AGAIN`, 'bad');
+    vibrate(60);
+    beep(120, 0.3, 0.2);
+    setTimeout(standAgain, 1500);
     return false;
   }
   showFlash(BLOWN[cause], 'bad');
@@ -138,16 +198,26 @@ const flightsFlown = () => parseInt(store.get('flights') || '0', 10) || 0;
 const coarseUI = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
 function startLaunch() {
   if (state !== 'ready') return;
-  S.lA = 0;
-  S.lB = 0;
-  centreBar(); // (src/sim/flight.js)
+  const stop = SW.career.stop(); // (career mode: the wind or the hour changed while you stood here)
+  if (stop) return showFlash(stop, 'bad');
+  if (SW.launchStance.on())
+    SW.launchStance.begin(); // (the bar, the nose and the wings stay as they are held)
+  else {
+    S.lA = 0;
+    S.lB = 0;
+    centreBar(); // (src/sim/flight.js)
+  }
   state = 'launch';
   store.set('flights', String(flightsFlown() + 1));
   showFlash('GO!', 'trick');
   beep(1040, 0.2, 0.15);
 }
+// At the training hills everybody hangs upright from the run to the landing (uprightOnly in src/world/worlds/hills.js).
+const staysUpright = () => !!(E.world && E.world.uprightOnly);
+// ...and so does the first flight at Lookout in career mode (src/modes/career.js). Only the going prone: launch and landing stay the site's own
+const noProne = () => staysUpright() || SW.career.upright();
 function goProne() {
-  if (state !== 'flying' || !S.upright) return;
+  if (noProne() || state !== 'flying' || !S.upright) return;
   // Still skimming the ramp (a strong wind can hold the glider over it): swinging prone there would sweep the legs into the ramp, so the tap
   // waits and the pilot goes prone once there are 3.4 m under the glider (moveGlider, src/sim/flight.js).
   if (S.ldT0 && S.airT < 3 && S.pos.y - E.groundAt(S.pos.x, S.pos.z) < 3.4) {
@@ -166,48 +236,50 @@ function launchTap() {
     return;
   } // dev aerotow starts: a tap releases the rope (src/dev/dev-tools.js)
   if (state === 'ready') startLaunch();
+  else if (staysUpright()) return;
   else if (state === 'flying' && S.upright && S.airT <= 8) goProne();
   else if (state === 'flying' && S.upright && (S.agl >= FINAL_AGL || !landArea()))
     goProne(); // went upright too soon: back to prone
   else if (state === 'flying' && !S.upright) goUpright(); // on final (src/sim/landing.js)
 }
-/* Standing, on the run and for the first seconds after take-off the pilot hangs plumb under the hang point, as a real pilot does, instead of
-     tilting with the glider (which runs up to ~20 deg nose down and would swing the feet into the ramp). The feet then sit 2.7 m under the
-     glider, which is where the run holds it above the ground. Visual only; called each frame after main-loop.js sets the body pose. */
-function launchHangPose() {
-  const k = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.upright && S.ldT0 ? 1 - U.smooth(1.5, 3.5, S.airT) : 0;
-  const w = k * (1 - S.pose);
-  if (w < 1e-3) return;
-  axes();
-  const a = w * Math.asin(clamp(_f.y, -1, 1)); // the glider's pitch (nose down < 0), cancelled for the body
-  body.rotation.x -= a;
-  swingBody(a, 0);
-}
+/* m/s that hanging upright costs at speed v. A glider's own (GL.uprightSink) is its value at trim and grows with the square of the speed, as drag does.
+   At the training hills it grows much faster above trim: pulled in, a Falcon then goes hardly farther than hands off and stays short of its barrels. */
+const uprightSink = v => {
+  if (GL.uprightSink == null) return UPRIGHT_SINK;
+  const fast = v / GL.vTrim;
+  return GL.uprightSink * fast ** (fast > 1 && staysUpright() ? 5 : 2);
+};
 const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; going prone cleans it up
 /* The prompt in the middle of the screen: tap to launch, then tap to go prone. */
 function updateLaunchUI() {
+  $('lessonCue').textContent = SW.lessons.cue(); // (in the air, during a lesson: src/modes/lessons.js)
   const tap = coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
-    prone = state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
-  const fin = !ready && !run && !prone && state === 'flying' ? landingCue(tap) : null;
+    prone = !noProne() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
+  const fin = !ready && !run && !prone && state === 'flying' && !SW.lessons.on() ? landingCue(tap) : null; // (a lesson has its own cues)
   count.hidden = !(ready || run || prone || fin);
   if (count.hidden) return;
   count.classList.add('ready');
+  $('lessonLine').textContent = ready ? SW.lessons.task() : ''; // (src/modes/lessons.js)
   $('countN').textContent = ready ? tap : '';
   const cs = $('countS');
   if (ready) {
-    const [txt, good] = launchWindGrade();
+    const [txt, good] = launchWindGrade(),
+      LS = SW.launchStance,
+      off = LS.on() ? LS.cue() : '';
     cs.innerHTML =
+      SW.careerUi.cue() +
       dayLine() +
       (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
-      (steering.by() === 'tilt'
+      (steering.by() === 'tilt' && (!LS.on() || LS.levelling())
         ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
         : steering.tiltFailed() && coarseUI()
           ? 'NO TILT HERE, DRAG TO STEER · '
           : '') +
       `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
-      `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>`;
+      `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>` +
+      (LS.on() ? `<br><span class="${off ? 'lwBad' : 'lwGood'}">${off || (good ? 'LEVEL \u00b7 GO' : 'LEVEL \u00b7 HOLD IT')}</span>` : '');
   } else if (run) {
     const cue =
       S.lA > 7

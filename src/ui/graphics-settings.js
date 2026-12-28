@@ -1,8 +1,15 @@
-/* The graphics picks in SETTINGS. Computers: MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and the phone graphics. Phones have no GRAPHICS row: their
-   levels are on the DEV screen (dev/dev-screen.js). Every device: the clouds near you and how much low cloud there is.
-   Uses: ui/menus.js (radioGroup, checkRadio, quality, setQuality), util/util.js, render/gfx.js, world/cloud-detail.js.
+/* The graphics picks. Three parts:
+     GRAPHICS in SETTINGS    the levels. Computers: MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and the phone graphics. Phones have no such row: their
+                             levels are on the DEV screen (dev/dev-screen.js). A level fills in all the separate settings.
+     CLOUDS, LOW CLOUD       in SETTINGS on every device: the clouds near you and how much low cloud there is.
+     GRAPHICS SETTINGS       a page of its own (#gfxSet), from SETTINGS and from the pause menu, where a change shows at once: resolution, shadows,
+                             tree distance, frame rate, brightness, field of view and the effects, one by one. What can be picked, and what each
+                             pick does, is in render/gfx-options.js; the page is drawn from its list.
+   Uses: ui/menus.js (radioGroup, checkRadio, quality, setQuality, menu, pauseMenu), util/util.js, render/gfx.js, render/gfx-options.js,
+     world/cloud-detail.js, app/run-state.js.
 */
 'use strict';
+/* ---------- The levels ---------- */
 {
   const row = $('quality');
   if (window.SW_AUTO_PROFILE === 'phone') row.closest('.pick').hidden = true;
@@ -23,6 +30,8 @@
         ].filter(l => l.key === 'fx' || l.key === 'phone' || SW.gfx.levels().includes(l.key));
     const current = phoneBuild ? 'phone' : quality === 'high' && window.SW_GFX_FX ? 'fx' : quality;
     radioGroup(row, items, 'q', current, k => {
+      SW.gfxOptions.reset(); // a level fills in all of its settings, also when it is the one in use
+      SW.gfxPage.sync();
       if (phoneBuild) {
         if (k === 'phone') return;
         store.set('profile', 'full');
@@ -42,7 +51,8 @@
     });
   }
 }
-// Clouds near the camera (world/cloud-detail.js). AUTO suits the device and the graphics level. FULL is a PC look, so phones get it in dev mode only.
+/* ---------- Clouds ----------
+   Clouds near the camera (world/cloud-detail.js). AUTO suits the device and the graphics level. FULL is a PC look, so phones get it in dev mode only. */
 {
   const C = SW.cloudDetail;
   for (const [what, id, saved, list] of [
@@ -79,3 +89,127 @@
     if (what === 'look' && window.SW_AUTO_PROFILE === 'phone') $(id).querySelector('[data-look=full]').classList.add('devOnly');
   }
 }
+/* ---------- GRAPHICS SETTINGS ----------
+   Every control is made once, with a function that shows how its setting stands (shown). sync() calls them all after any change, since a pick can
+   change what another one says. */
+SW.gfxPage = (() => {
+  const O = SW.gfxOptions,
+    page = $('gfxSet'),
+    shown = [],
+    CHASE_FOV = 60; // degrees: the chase cam's field of view at an easy speed (render/camera.js), which FIELD OF VIEW adds to
+  const make = (tag, cls, ...inside) => {
+    const e = document.createElement(tag);
+    e.className = cls;
+    e.append(...inside);
+    return e;
+  };
+  // A line with the setting's name and its choices beside it.
+  function line(name, box) {
+    box.setAttribute('aria-label', name);
+    $('gfxRows').append(make('div', 'pick', span('', name), box));
+  }
+
+  // One of a few choices.
+  function choiceLine(key, o) {
+    const box = make('div', 'row'),
+      items = O.choices(key).map(([value, name]) => ({ key: String(value), value, name, sub: value === 'auto' && ' ' }));
+    box.setAttribute('role', 'radiogroup');
+    radioGroup(box, items, 'v', '', k => set(key, items.find(i => i.key === k).value));
+    line(o.name, box);
+    shown.push(() => checkRadio(box, 'v', String(O.get(key))));
+    if (key === 'resolution') shown.push(() => (box.querySelector('.opt-s').textContent = `${autoResolution()}%`));
+  }
+  // A number that - and + move by a step.
+  function numberLine(key, o, words) {
+    const value = make('output', 'gfxValue'),
+      button = (sign, says, by) => {
+        const b = make('button', 'opt opt-t', sign);
+        b.setAttribute('aria-label', `${o.name}: ${says}`);
+        b.addEventListener('click', () => set(key, clamp(O.get(key) + by, o.from, o.to)));
+        return b;
+      },
+      box = make('div', 'row', button('\u2212', 'less', -o.step), value, button('+', 'more', o.step));
+    box.setAttribute('role', 'group');
+    line(o.name, box);
+    shown.push(() => (value.textContent = words(O.get(key))));
+  }
+  // Something to switch on and off.
+  function effectSwitch(key) {
+    const box = make('input', ''),
+      name = span('', ''),
+      label = make('label', 'toggle', box, name);
+    box.type = 'checkbox';
+    box.addEventListener('change', () => set(key, box.checked));
+    $('gfxEffects').append(label);
+    shown.push(() => {
+      label.hidden = !O.offered(key);
+      box.checked = O.get(key);
+      name.textContent = nameOf(key);
+    });
+  }
+
+  const onUltra = () => ['ultra', 'max'].includes(SW.gfx.level());
+  const nameOf = key => (key === 'film' && onUltra() ? 'Dark corners and film grain' : O.OPTIONS[key].name);
+  // What Auto comes to now: how many of the screen's own pixels are drawn each way, in %.
+  function autoResolution() {
+    const lowered = onUltra() && SW.ultra.on ? SW.ultra.scale : 1; // (Ultra goes down by itself when the graphics card is late)
+    return Math.round((100 * SW.gfx.autoRatio() * lowered) / (window.devicePixelRatio || 1));
+  }
+  const levelName = () =>
+    SW.PHONE ? 'PHONE GRAPHICS' : SW.gfx.level() === 'high' && window.SW_GFX_FX ? 'HIGH + EFFECTS' : SW.gfx.level().toUpperCase();
+
+  function sync() {
+    shown.forEach(show => show());
+    const mine = O.byHand().map(key => nameOf(key).toLowerCase()),
+      mix = `${levelName()} with your changes: ${mine.join(', ')}.`;
+    $('gfxNow').textContent = mine.length ? mix : `Everything as in ${levelName()}.`;
+    $('btnGfxLevel').hidden = !mine.length;
+    $('btnGfxLevel').textContent = `BACK TO ${levelName()}`;
+    $('gfxMix').hidden = !mine.length;
+    $('gfxMix').textContent = mix;
+    const waits = O.needsReload();
+    $('btnGfxReload').hidden = !waits;
+    $('gfxNote').textContent = waits
+      ? `Anti-aliasing changes when the game loads again${state === 'paused' ? ', which ends this flight' : ''}.`
+      : O.slow
+        ? 'The last flight ran slowly. A lower resolution helps most, then shadows and tree distance.'
+        : window.SW_AUTO_PROFILE !== 'phone' && !onUltra()
+          ? 'Ambient occlusion and sunbeams are on ULTRA and MAX.'
+          : '';
+    $('gfxNotes').hidden = !$('gfxNote').textContent;
+  }
+  function set(key, value) {
+    O.set(key, value);
+    sync();
+  }
+
+  const WORDS = { brightness: v => `${v}%`, fov: v => `${CHASE_FOV + v}\u00b0` };
+  for (const [key, o] of Object.entries(O.OPTIONS))
+    if (o.choices) choiceLine(key, o);
+    else if (o.step) numberLine(key, o, WORDS[key]);
+    else effectSwitch(key);
+  sync();
+
+  // Opens the page over the menu or the pause menu (from), and goes back to where it was opened.
+  function open(from) {
+    sync();
+    from.hidden = true;
+    page.hidden = false;
+  }
+  $('btnGfxMenu').addEventListener('click', () => open(menu));
+  $('btnGfx').addEventListener('click', () => open(pauseMenu));
+  $('btnGfxBack').addEventListener('click', () => {
+    page.hidden = true;
+    if (state === 'paused') pauseMenu.hidden = false;
+    else if (state === 'menu') menu.hidden = false;
+  });
+  $('btnGfxLevel').addEventListener('click', () => {
+    O.reset();
+    sync();
+  });
+  $('btnGfxReload').addEventListener('click', () => location.reload());
+  window.addEventListener('keydown', e => {
+    if (!page.hidden && (e.key === 'Escape' || e.code === 'KeyP')) page.hidden = true;
+  }); // (the pause key has already resumed the flight)
+  return { sync };
+})();

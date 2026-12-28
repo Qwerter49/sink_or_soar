@@ -65,7 +65,7 @@ function updateGroundShadow() {
   p.copy(S.pos).addScaledVector(sd, -t);
   p.y = E.groundAt(p.x, p.z) + 0.08;
   const h = Math.max(0, S.pos.y - 2.7 - p.y + 0.08); // height of the pilot's feet above the shadow
-  const cue = SW.ultra && SW.ultra.max ? SW.ultra.sunlight.painted() : 1; // (Max draws the true shadow sharp: this one only fills in for it)
+  const cue = SW.ultra && SW.ultra.max && SW.gfx.shadowsOn ? SW.ultra.sunlight.painted() : 1; // (Max draws the true shadow sharp: this one only fills in for it)
   const a = on ? 0.62 * U.smooth(90, 3, h) * cue : 0,
     sharpK = U.smooth(14, 2, h);
   mS.visible = mB.visible = a > 0.005;

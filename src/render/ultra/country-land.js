@@ -230,7 +230,7 @@ float at(vec2 p) { vec2 n = vec2(textureSize(tH, 0)), g = (p - uMap.xy) / uMap.z
     relief = { map, sun: out(), form: out() };
     const tFar = heights(far),
       tMid = hasMid ? heights(mid) : tFar,
-      s = E.SUN_DIR,
+      s = E.PAINT_SUN,
       draw = (frag, uniforms, to) => {
         const m = X.pass(frag, uniforms);
         X.draw(m, to);

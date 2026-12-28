@@ -1,7 +1,7 @@
 /* Ultra graphics: the picture. The scene is drawn in high dynamic range (light as bright as it is, with 4 samples a pixel), and then:
      1. contact shading (half resolution): corners, the ground under trees and gear, the pilot under the sail get less of the open sky;
      2. the volumetric clouds and sunbeams (half resolution, render/ultra/clouds.js);
-     3. both laid over the scene, following its edges, and the small clouds (render/cloud-puffs.js) over that;
+     3. both laid over the scene, following its edges, then a Full day's morning fog (fog.js) and the small clouds (render/cloud-puffs.js);
      4. glow: very bright light spreads, as in a lens;
      5. film: exposure, a film-like response (bright colours go pale instead of flat), a little colour grading, sharpening and grain.
    Labels and markers that must always show (materials with depthTest off) are drawn last, straight on the screen, so none of this touches them.
@@ -9,7 +9,10 @@
    Speed: SW.ultra.scale (MIN_SCALE..1) is the share of the full resolution the scene is drawn at. adapt() lowers it when frames come late and
    the graphics chip needs longer than BUDGET ms, and raises it again when there is room, so a slower card loses a little sharpness instead of
    frames. Both are asked, as a card that has little to do slows itself down to save power: its times go up while every frame is still on time.
-   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, THREE. Used by: render/gfx.js (SW.ultra.render).
+   A RESOLUTION picked by hand is kept as it is, and a FRAME RATE limit gives the card more time (pace, adapt).
+   The player can switch off the contact shading, the sunbeams, the glow, the 4 samples a pixel and the film's grain and dark corners, and set the
+   brightness (render/gfx-options.js). What is off is not drawn, and a plain white or black picture stands in for it.
+   Uses: render/ultra/core.js, textures.js (pass, draw), clouds.js, fog.js, render/gfx-options.js, THREE. Used by: render/gfx.js (SW.ultra.render).
 */
 (function () {
   'use strict';
@@ -20,6 +23,7 @@
     SMALL = 2, // the layer of the small clouds
     BUDGET = 12.5, // ms of the graphics chip a frame (60 frames a second leave 16.7 for everything)
     LATE = 17.6, // ms from one frame to the next, on average: longer is under 57 frames a second
+    OPT = SW.gfxOptions,
     MIN_SCALE = 0.6,
     LEVELS = 6; // sizes of glow
   const D = {
@@ -37,6 +41,14 @@
   X.exposure = 0.92;
   X.overPicture = []; // f(target): what Max draws over the finished light, clouds and all, before the glow (the gliders' wires: craft-max.js)
 
+  // One pixel of one colour, for the passes that read a picture whose effect is switched off: white = nothing shaded, black = no glow.
+  const plain = v => {
+    const t = new THREE.DataTexture(new Uint8Array([v, v, v, 255]), 1, 1, THREE.RGBAFormat);
+    t.needsUpdate = true;
+    return { texture: t };
+  };
+  const WHITE = plain(255),
+    BLACK = plain(0);
   let T = null,
     M = null;
   const target = (w, h, o = {}) =>
@@ -52,21 +64,24 @@
     for (const t of [T.scene, T.mix, T.ao, T.ao2, T.cloud, T.cloud2, ...T.glow]) t.dispose();
     T = null;
   }
-  const size = new THREE.Vector2();
+  const size = new THREE.Vector2(),
+    scales = () => OPT.get('resolution') === 'auto'; // may the resolution go down by itself? Not one picked by hand
   function targets() {
     E.renderer.getDrawingBufferSize(size);
-    const w = Math.round(size.x * X.scale),
-      h = Math.round(size.y * X.scale);
-    if (T && T.w === w && T.h === h) return;
+    const scale = scales() ? X.scale : 1,
+      w = Math.round(size.x * scale),
+      h = Math.round(size.y * scale),
+      samples = X.max ? X.lens.SAMPLES : OPT.get('aa') ? 4 : 1;
+    if (T && T.w === w && T.h === h && T.samples === samples) return;
     free();
-    const s = new THREE.WebGLMultisampleRenderTarget(w, h, {
+    const s = new (samples > 1 ? THREE.WebGLMultisampleRenderTarget : THREE.WebGLRenderTarget)(w, h, {
       type: THREE.HalfFloatType,
       minFilter: THREE.LinearFilter,
       magFilter: THREE.LinearFilter
     });
-    s.samples = X.max ? X.lens.SAMPLES : 4;
+    if (samples > 1) s.samples = samples;
     s.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType);
-    T = { w, h, scene: s, mix: target(w, h), glow: [] };
+    T = { w, h, samples, scene: s, mix: target(w, h), glow: [] };
     T.ao = target(w / 2, h / 2, { type: THREE.UnsignedByteType });
     T.ao2 = target(X.max ? w : w / 2, X.max ? h : h / 2, { type: THREE.UnsignedByteType }); // (Max: contact.js)
     T.cloud = target(w / 2, h / 2);
@@ -148,7 +163,7 @@ void main() { vec3 c = s(vec2(0)) * 0.25 + (s(vec2(1, 1)) + s(vec2(-1, 1)) + s(v
         { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, transparent: true }
       ),
       film: X.pass(
-        `uniform sampler2D t; uniform sampler2D tGlow; uniform float uExp; uniform vec2 uPx; uniform vec2 uOut; uniform float uTime;
+        `uniform sampler2D t; uniform sampler2D tGlow; uniform float uExp; uniform float uFinish; uniform vec2 uPx; uniform vec2 uOut; uniform float uTime;
 vec3 film(vec3 c) { // AgX by Troy Sobotka (Benjamin Wrensch's fit): bright colours turn pale the way film does
   c = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104) * max(c, 1e-6);
   c = clamp((log2(c) + 12.47393) / 16.5, 0.0, 1.0); vec3 a = c * c, b = a * a;
@@ -160,10 +175,10 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
   vec3 a = at(vec2(0, 1)), b = at(vec2(0, -1)), d = at(vec2(1, 0)), e = at(vec2(-1, 0)); // sharpen where there is room between the neighbours
   vec3 lo = min(c, min(min(a, b), min(d, e))), hi = max(c, max(max(a, b), max(d, e)));
   c = clamp(c + (4.0 * c - a - b - d - e) * 0.13, lo, hi);
-  vec2 v = vUv - 0.5; c *= 1.0 - 0.3 * smoothstep(0.35, 0.95, length(v * vec2(1.2, 1.0)));
-  c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.014;
+  vec2 v = vUv - 0.5; c *= 1.0 - 0.3 * uFinish * smoothstep(0.35, 0.95, length(v * vec2(1.2, 1.0))); // (uFinish: 1, or 0 with "Dark corners and film grain" off)
+  c += (fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.0, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.014 * uFinish;
   gl_FragColor = vec4(c, 1.0); }`,
-        { t: { value: null }, tGlow: { value: null }, uExp: { value: 1 }, uPx: px, uOut: out, uTime: X.SHARED.uTime }
+        { t: { value: null }, tGlow: { value: null }, uExp: { value: 1 }, uFinish: { value: 1 }, uPx: px, uOut: out, uTime: X.SHARED.uTime }
       )
     };
   }
@@ -195,9 +210,13 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
   }
   function adapt(ms) {
     X.gpuMs = X.gpuMs ? X.gpuMs * 0.9 + ms * 0.1 : ms;
-    if (++since < 45 || X.fixed) return; // (let a change settle)
-    slow = X.gpuMs > BUDGET && gap > LATE ? slow + 1 : X.gpuMs < BUDGET * (gap > LATE ? 0.62 : 0.8) ? slow - 1 : 0;
-    if (slow > 20 && X.scale > MIN_SCALE) X.scale = Math.max(MIN_SCALE, Math.min(X.scale - 0.1, X.scale * Math.sqrt(BUDGET / X.gpuMs)));
+    if (++since < 45 || X.fixed || !scales()) return; // (let a change settle)
+    // with a limit of 30 frames a second each may take twice as long as with 60
+    const longer = Math.max(1, 60 / (OPT.get('fps') || 60)),
+      budget = BUDGET * longer,
+      late = LATE * longer;
+    slow = X.gpuMs > budget && gap > late ? slow + 1 : X.gpuMs < budget * (gap > late ? 0.62 : 0.8) ? slow - 1 : 0;
+    if (slow > 20 && X.scale > MIN_SCALE) X.scale = Math.max(MIN_SCALE, Math.min(X.scale - 0.1, X.scale * Math.sqrt(budget / X.gpuMs)));
     else if (slow < -120 && X.scale < 1) X.scale = Math.min(1, X.scale + 0.1);
     else return;
     slow = since = 0;
@@ -242,7 +261,13 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       X.draw(m, to);
     };
     r.shadowMap.autoUpdate = false;
-    if (X.max) X.contact.draw(T);
+    const shaded = OPT.get('ao'),
+      glowing = OPT.get('glow'),
+      finish = OPT.get('film') ? 1 : 0;
+    X.clouds.beams(OPT.get('beams'));
+    if (!shaded) {
+      /* no contact shading: WHITE stands in for it below */
+    } else if (X.max) X.contact.draw(T);
     else {
       X.draw(M.ao, T.ao);
       run(M.aoBlur, { t: T.ao.texture }, T.ao2);
@@ -257,13 +282,14 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
       M.mix,
       {
         tScene: T.scene.texture,
-        tAO: T.ao2.texture,
+        tAO: (shaded ? T.ao2 : WHITE).texture,
         tCloud: max ? max.sum : T.cloud2.texture,
         tMeta: max ? max.meta : null,
         uMaxClouds: max ? 1 : 0
       },
       T.mix
     );
+    X.fog.draw(T.mix); // (the morning of a Full day: fog.js)
     // One more look at the scene, for one layer of it, over what is there.
     const drawLayer = (layer, to) => {
       const back = scene.background,
@@ -282,18 +308,24 @@ void main() { vec3 c = texture2D(t, vUv).rgb + texture2D(tGlow, vUv).rgb * 0.055
     if (SW.cloudDetail && SW.cloudDetail.drawn) drawLayer(SMALL, T.mix);
     if (X.max) X.lens.steady(T.mix);
     for (const f of X.overPicture) f(T.mix);
-    let from = T.mix;
-    T.glow.forEach((g, i) => {
-      M.down.uniforms.uS.value.set(1 / from.width, 1 / from.height);
-      run(M.down, { t: from.texture, uFirst: i ? 0 : 1 }, g);
-      from = g;
-    });
-    for (let i = LEVELS - 1; i > 0; i--) {
-      M.up.uniforms.uS.value.set(1 / T.glow[i].width, 1 / T.glow[i].height);
-      run(M.up, { t: T.glow[i].texture }, T.glow[i - 1]);
+    if (glowing) {
+      let from = T.mix;
+      T.glow.forEach((g, i) => {
+        M.down.uniforms.uS.value.set(1 / from.width, 1 / from.height);
+        run(M.down, { t: from.texture, uFirst: i ? 0 : 1 }, g);
+        from = g;
+      });
+      for (let i = LEVELS - 1; i > 0; i--) {
+        M.up.uniforms.uS.value.set(1 / T.glow[i].width, 1 / T.glow[i].height);
+        run(M.up, { t: T.glow[i].texture }, T.glow[i - 1]);
+      }
     }
-    if (X.max) X.lens.develop(T.mix, T.glow[0], null);
-    else run(M.film, { t: T.mix.texture, tGlow: T.glow[0].texture, uExp: X.exposure }, null);
+    const glow = glowing ? T.glow[0] : BLACK,
+      // A Full day: your eyes open up in dim light. (Max's meter in lens.js sees to a part of that itself)
+      eye = SW.dayLight.now ? SW.dayLight.now.eye ** (X.max ? 0.5 : 1) : 1,
+      exposure = X.exposure * eye * OPT.light();
+    if (X.max) X.lens.develop(T.mix, glow, null, exposure, finish);
+    else run(M.film, { t: T.mix.texture, tGlow: glow.texture, uExp: exposure, uFinish: finish }, null);
 
     drawLayer(OVER, null);
     r.shadowMap.autoUpdate = true;

@@ -36,7 +36,14 @@ function goUpright() {
   vibrate(20);
 }
 /* How hard the pilot is flaring right now (0..1): only upright and low. */
-const flareAmount = p => (S.upright && state === 'flying' && S.agl < FLARE_AGL && landArea() ? U.smooth(0.55, 0.9, -p) : 0);
+const flareAmount = p =>
+  staysUpright()
+    ? state === 'flying'
+      ? SW.hillFlight.flare(p)
+      : 0
+    : S.upright && state === 'flying' && S.agl < FLARE_AGL && landArea()
+      ? U.smooth(0.55, 0.9, -p)
+      : 0;
 /* Touchdown on landable ground: was it a landing? Sets crashCause when it was not. */
 function landingOk() {
   if (!S.upright) {
@@ -46,7 +53,7 @@ function landingOk() {
   if (S.dart) {
     crashCause = 'lawndart';
     S.landAnim = { kind: 'whack', t: 0 };
-    S.injured = S.vel.y < -INJURE_VY;
+    S.injured = S.vel.y < -INJURE_VY && !SW.career.landedOut(); // (landing out never hurts in career mode)
     return false;
   } // ballooned, stalled and lawn darted: nose first (hard enough: injured)
   if (S.vel.y < -(S.flareSt > 0 ? FLARE_SINKMAX + 0.3 : 3.8)) {
@@ -61,24 +68,17 @@ function landingOk() {
   S.landKind = S.v > V_STALL * 0.85 ? 'runout' : S.vel.y > -2.6 ? 'perfect' : 'firm'; // a weak flare leaves speed to run off
   return true;
 }
-/* Flare and landing animation (visual only; the physics never sees it). S.noseUp pitches the wing about the hang point and the pilot keeps
-     hanging straight down under it. Flaring: the nose goes up with the push, almost straight up in a full flare. After touchdown:
+/* Flare and landing animation (visual only; the physics never sees it). S.noseUp pitches the wing about the hang point; the pilot under it stands,
+     hangs or runs on their own (src/render/pilot-pose.js). Flaring: the nose goes up with the push, almost straight up in a full flare. After touchdown:
        perfect: the wing comes down from vertical while the pilot stands; runout: the pilot runs it out, the wing settling;
-       whack: the nose slams into the ground and the pilot is thrown forward onto the bar. */
+       whack: the nose slams into the ground and the pilot is thrown forward onto the bar.
+     Returns how far the pilot is thrown forward, 0..1. */
 const _qn = new THREE.Quaternion();
-// Swing the body's place about the hang point by a (rad, the angle taken out of its pitch), so it stays under it in the world. up: m added.
-function swingBody(a, up) {
-  const y = body.position.y,
-    z = body.position.z;
-  body.position.y = y * Math.cos(a) + z * Math.sin(a) + up;
-  body.position.z = -y * Math.sin(a) + z * Math.cos(a);
-}
 function updateFlarePose(dt) {
   const A = S.landAnim;
   let tgt = 0,
     rate = 3,
-    lean = 0,
-    bob = 0;
+    thrown = 0;
   if (state === 'flying' && S.dart) {
     tgt = 0;
     rate = 9;
@@ -95,24 +95,20 @@ function updateFlarePose(dt) {
         S.pos.x += A.dx * A.v * dt;
         S.pos.z += A.dz * A.v * dt;
         A.v = Math.max(0, A.v - 3.2 * dt);
-        A.ph += dt * (4 + A.v * 1.1);
         S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 2.7;
         glider.position.copy(S.pos);
-        bob = 0.09 * Math.abs(Math.sin(A.ph)) * Math.min(1, A.v / 2);
-        lean = -12 * DEG * Math.min(1, A.v / 4);
       }
       tgt = lerp(35, 12, U.smooth(0, 2, A.t)) * DEG;
     } else if (A.kind === 'whack') {
       tgt = -38 * DEG + 6 * DEG * Math.exp(-A.t * 3) * Math.sin(A.t * 14);
       rate = 12;
-      lean = CRASH.swinging ? 0 : -55 * DEG * U.smooth(0, 0.35, A.t);
+      thrown = CRASH.swinging ? 0 : U.smooth(0, 0.35, A.t);
     } // (in a crash the pilot swings on the strap instead: src/render/crash-fx.js)
   }
   S.noseUp = lerp(S.noseUp || 0, tgt, Math.min(1, dt * rate));
   const a = S.noseUp;
   if (Math.abs(a) > 1e-4) glider.quaternion.multiply(_qn.setFromAxisAngle(AX, a));
-  body.rotation.x += -a + lean; // the pilot hangs plumb (or is thrown forward)
-  swingBody(a, bob);
+  return thrown;
 }
 /* Height tape on final: the feet's height above the ground on a 0-12 m scale, with this glider's flare window in green. */
 const dartAGL = () => 6.5; // m: stalling in a flare higher than this (a balloon) lawn darts (src/sim/flight.js); lower, the wing parachutes in
@@ -134,7 +130,14 @@ function updateFlareTape() {
 /* The final-approach prompt (shown in the middle of the screen, see updateLaunchUI). */
 function landingCue(tap) {
   if (onFinal()) return [`FINAL · ${tap} TO GO UPRIGHT`, false];
-  if (S.upright && state === 'flying' && S.airT > 8 && S.agl < FINAL_AGL && landArea())
+  if (
+    S.upright &&
+    state === 'flying' &&
+    !S.rolling &&
+    S.airT > (staysUpright() ? 2 : 8) &&
+    S.agl < (staysUpright() ? 5 : FINAL_AGL) &&
+    landArea()
+  )
     return ['UPRIGHT · PUSH OUT HARD TO FLARE JUST BEFORE TOUCHDOWN', true];
   return null;
 }

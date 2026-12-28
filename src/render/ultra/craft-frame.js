@@ -1,5 +1,5 @@
 /* Max graphics: the glider's frame, seen from arm's length: uprights with a streamlined section, the base tube with its grips, machined corner
-   fittings with bolts, pins and cable ends, the keel, the nose, the kingpost of the Falcon and the Sport 3, and the flight instrument with a
+   fittings with bolts, pins and cable ends, the keel, the nose, the crossbar and battens of a single surface wing, the kingpost of the Falcon and the Sport 3, and the flight instrument with a
    screen that works. One geometry for each glider, built when it is first flown on Max (craft-shapes.js), and one draw call; the wires are
    another.
 
@@ -23,15 +23,17 @@
   const X = SW.ultra,
     { Kit, stand } = X.shapes,
     G = X.gear,
+    AF = SW.airframe,
     { slot } = G,
     { lerp, smooth } = SW.util,
     Vec = THREE.Vector3,
     M4 = THREE.Matrix4,
     TAU = Math.PI * 2;
-  const BONES = { still: 0, left: 1, right: 2, base: 3, king: 4 };
+  const BONES = { still: 0, left: 1, right: 2, base: 3, king: 4, spar: 5 }; // (spar: the crossbar and battens of a single surface wing)
   // half: half the upright's thickness; front, back: how far it reaches ahead of and behind its middle line (m)
   const TUBES = {
     falcon: { half: 0.0145, front: 0.0145, back: 0.0145, slot: 'alloy' },
+    alpha: { half: 0.0145, front: 0.0145, back: 0.0145, slot: 'alloy' },
     sport: { half: 0.0145, front: 0.024, back: 0.031, slot: 'alloy' },
     rx: { half: 0.0145, front: 0.026, back: 0.034, slot: 'carbon' }
   };
@@ -156,18 +158,14 @@
     const o = { bone: BONES.base },
       side = { bone: sd < 0 ? BONES.left : BONES.right },
       dir = new Vec().subVectors(A, C).normalize(),
-      flatBar = B.carbon,
-      end = flatBar ? [0.0245, 0.0185] : [0.0185, 0.0185];
+      SLEEVE = B.carbon ? 0.0022 : 0.004, // m: how much thicker the bar's end sleeve is than the bar
+      over = SW.baseTube.thick(0.945) + SLEEVE; // m: its top over the middle of the bar
     // the sleeve on the bar
     kit.sweep(
       (t, out) => point(sd * lerp(0.915, 0.992, t), out),
       up(0, 1, 0),
-      (u, t, xy) => {
-        const k = 1 - 0.1 * Math.pow(Math.abs(2 * t - 1), 10);
-        xy[0] = Math.cos(u * TAU) * end[0] * k;
-        xy[1] = Math.sin(u * TAU) * end[1] * k;
-      },
-      { steps: 10, seg: 26, caps: true, slot: slot.dark, round: 0.13, long: 0.06, ...o }
+      (u, t, xy) => SW.baseTube.section(lerp(0.915, 0.992, t), u * TAU, xy, SLEEVE - 0.0018 * Math.pow(Math.abs(2 * t - 1), 10)),
+      { steps: 10, seg: 32, caps: true, slot: slot.dark, round: 0.13, long: 0.06, ...o }
     );
     // the sleeve in the upright, with a bright ring where they meet
     const along = (a, b) => (t, out) => out.copy(C).addScaledVector(dir, lerp(a, b, t));
@@ -206,11 +204,11 @@
     kit.lathe(
       [
         [0.0028, 0],
-        [0.0028, end[1] + 0.004],
-        [0.0062, end[1] + 0.004],
-        [0.0062, end[1] + 0.011],
-        [0.0045, end[1] + 0.0125],
-        [0, end[1] + 0.0125]
+        [0.0028, over + 0.004],
+        [0.0062, over + 0.004],
+        [0.0062, over + 0.011],
+        [0.0045, over + 0.0125],
+        [0, over + 0.0125]
       ],
       new M4().setPosition(pin),
       { sides: 16, slot: slot.steel, ...o }
@@ -219,7 +217,7 @@
       (t, out) =>
         out.set(
           pin.x + Math.cos(t * TAU) * 0.0095,
-          pin.y + end[1] + 0.0135 + Math.sin(t * TAU) * 0.002,
+          pin.y + over + 0.0135 + Math.sin(t * TAU) * 0.002,
           pin.z + 0.009 + Math.sin(t * TAU) * 0.0095
         ),
       up(0, 1, 0),
@@ -232,7 +230,8 @@
   }
 
   const shapes = {}; // glider and instrument -> { solid, wires, count }
-  const shapeKey = key => `${key} ${SW.vario.kind} ${SW.vario.side}`;
+  let moved = ''; // the one with an instrument that DEV > VARIO moved
+  const shapeKey = key => `${key} ${SW.vario.key()}`; // (SW.vario.key: which instrument, and where)
   function build(key) {
     if (shapes[shapeKey(key)]) return shapes[shapeKey(key)];
     if (X.sail) X.sail.use(key);
@@ -261,6 +260,18 @@
         long: L,
         ...o
       });
+      // foam pads round the uprights, where the hands slide (base-tube.js: pads)
+      const { pads, hand: held } = SW.baseTube.bar;
+      if (pads)
+        kit.sweep((t, out) => out.lerpVectors(A, C, lerp(pads[0], pads[1], t)), up(0, 0, -1), round(held[0]), {
+          steps: 20,
+          seg: 26,
+          caps: true,
+          slot: slot.grip,
+          round: TAU * held[0],
+          long: 0.9,
+          ...o
+        });
       // the top: a sleeve with a flat tongue bolted between the plates on the keel
       kit.sweep((t, out) => out.copy(A).addScaledVector(d, lerp(0.035, 0.115, t)), up(0, 0, -1), wingTube(T, 0.003), {
         steps: 3,
@@ -348,53 +359,53 @@
       );
 
     // the base tube
-    const tubeIn = (u, t, xy) => {
-      const s = Math.abs(2 * t - 1),
-        a = u * TAU,
-        c = Math.cos(a),
-        k = B.carbon ? 1 - 0.36 * smooth(0.76, 0.96, s) : 1;
-      xy[0] = B.half[0] * k * c;
-      xy[1] = B.half[1] * Math.sin(a) * (B.carbon ? 1 + 0.42 * c * k : 1);
-    };
-    kit.sweep((t, out) => point(lerp(-0.99, 0.99, t), out), up(0, 1, 0), tubeIn, {
-      steps: 44,
-      seg: 30,
-      slot: B.carbon ? slot.carbon : slot.alloy,
-      round: B.carbon ? 0.15 : 0.091,
-      long: 1.5,
-      ...base
-    });
-    const [g0, g1] = B.grip;
-    for (const sd of [-1, 1]) {
-      kit.sweep(
-        (t, out) => point(sd * lerp(g0, g1, t), out),
-        up(0, 1, 0),
-        (u, t, xy) => {
-          const k = (1 + 0.05 * 4 * t * (1 - t)) * (1 - 0.12 * Math.pow(Math.abs(2 * t - 1), 40));
-          xy[0] = Math.cos(u * TAU) * B.gripHalf[0] * k;
-          xy[1] = Math.sin(u * TAU) * B.gripHalf[1] * k;
-        },
-        { steps: 22, seg: 24, caps: true, slot: slot.grip, round: 2.6 * (B.gripHalf[0] + B.gripHalf[1]), long: (g1 - g0) * 0.75, ...base }
-      );
-      for (const t of [g0, g1])
+    const T_ = SW.baseTube,
+      rings = T_.rows(-0.99, 0.99, 5);
+    kit.sweep(
+      (v, out) => point(lerp(-0.99, 0.99, v), out),
+      up(0, 1, 0),
+      (u, v, xy) => T_.section(lerp(-0.99, 0.99, v), u * TAU, xy),
+      {
+        vs: rings.map(t => (t + 0.99) / 1.98), // (closer together where it bends)
+        steps: rings.length - 1,
+        seg: 36,
+        slot: B.carbon ? slot.carbon : slot.alloy,
+        round: B.carbon ? 0.15 : 0.091,
+        long: 1.5,
+        ...base
+      }
+    );
+    // a round bar is wrapped where the hands hold it, with a ring at each end
+    if (B.grip) {
+      const [g0, g1] = B.grip,
+        wrap = T_.bar.hand[0] - T_.bar.round; // m: how thick
+      for (const sd of [-1, 1]) {
         kit.sweep(
-          (k, out) => point(sd * (t + (k - 0.5) * 0.011), out),
+          (v, out) => point(sd * lerp(g0, g1, v), out),
           up(0, 1, 0),
-          (u, k, xy) => {
-            const f = 1 - 0.05 * Math.pow(Math.abs(2 * k - 1), 6);
-            xy[0] = Math.cos(u * TAU) * (B.gripHalf[0] + 0.0013) * f;
-            xy[1] = Math.sin(u * TAU) * (B.gripHalf[1] + 0.0013) * f;
-          },
-          { steps: 4, seg: 24, caps: true, slot: slot.tint, round: 0.12, long: 0.008, ...base }
+          (u, v, xy) => T_.section(g0, u * TAU, xy, wrap - 0.0022 * Math.pow(Math.abs(2 * v - 1), 40)),
+          { steps: 22, seg: 24, caps: true, slot: slot.grip, round: TAU * T_.bar.hand[0], long: (g1 - g0) * 0.85, ...base }
         );
+        for (const t of [g0, g1])
+          kit.sweep(
+            (k, out) => point(sd * (t + (k - 0.5) * 0.011), out),
+            up(0, 1, 0),
+            (u, k, xy) => T_.section(t, u * TAU, xy, wrap + 0.0013 - 0.001 * Math.pow(Math.abs(2 * k - 1), 6)),
+            { steps: 4, seg: 24, caps: true, slot: slot.tint, round: 0.12, long: 0.008, ...base }
+          );
+      }
     }
     // the corners and the cables: to the nose, to the leading edge, to the back of the keel
     const noseEnd = new Vec(0, KEEL_Y - 0.034, -2.3 * Sc.z),
       back = new Vec(0, KEEL_Y - 0.02, 0.9 * Sc.z);
     for (const sd of [-1, 1]) {
       const C = real(sd < 0 ? FRAME.BL : FRAME.BR),
-        wing = X.sail ? X.sail.skin(-1, sd * 0.55, 0.2, new Vec()).multiply(Sc) : new Vec(sd * 0.55 * half, -0.1, -0.85 * Sc.z);
-      wing.y -= 0.02;
+        wing = AF.single(key)
+          ? AF.cross(sd * 0.985, new Vec()).multiply(Sc) // (to the crossbar's end)
+          : X.sail
+            ? X.sail.skin(-1, sd * 0.55, 0.2, new Vec()).multiply(Sc)
+            : new Vec(sd * 0.55 * half, -0.1, -0.85 * Sc.z);
+      wing.y -= AF.single(key) ? 0.04 : 0.02;
       const ends = [noseEnd.clone().setX(sd * 0.03), wing, back.clone().setX(sd * 0.016)],
         dirs = ends.map(e => new Vec().subVectors(e, C).normalize()),
         starts = corner(kit, sd, C, A, T, B, point, dirs);
@@ -404,6 +415,7 @@
       });
     }
     kit.box(0.05, 0.012, 0.03, 0.004, new M4().setPosition(back.x, back.y - 0.002, back.z), { slot: slot.dark });
+    if (AF.single(key)) openFrame(kit, Sc, wires);
     // the kingpost and its cables
     if (key !== 'rx') {
       const K = { bone: BONES.king },
@@ -436,14 +448,88 @@
       }
     }
     // the VG rope: down the right upright, round a pulley at the corner, to the cleat on the bar (its loose end: render/vg-rope.js)
-    if (key !== 'falcon') vgCord(kit, T);
-    instrument(kit, B);
+    if (GLIDERS[key].vg) vgCord(kit, T);
+    instrument(kit);
+    // Moved about with the buttons of DEV > VARIO it is another one with every tap: only the last of those is kept.
+    if (shapes[moved]) {
+      shapes[moved].solid.dispose();
+      shapes[moved].wires.dispose();
+      delete shapes[moved];
+    }
+    moved = Object.values(SW.vario.moved).some(Boolean) ? shapeKey(key) : '';
     shapes[shapeKey(key)] = {
       solid: kit.geometry(),
       wires: ribbons([...wires.map(w => [...w, 0]), ...king.map(w => [...w, 1])]),
       count: kit.triangles
     };
     return shapes[shapeKey(key)];
+  }
+
+  /* ---------- What a single surface wing shows from below ----------
+     The crossbar with its hinge over the keel and a bracket on each front tube, the cable that holds it back, and the battens (the cloth itself and
+     the sleeve round the front tube: craft-sail.js). All of it folds away with the sail in a bad crash (BONES.spar). */
+  function openFrame(kit, Sc, wires) {
+    const o = { bone: BONES.spar },
+      at = (t, out) => AF.cross(t, out).multiply(Sc),
+      middle = at(0, new Vec());
+    for (const sd of [-1, 1]) {
+      const end = at(sd, new Vec()),
+        long = end.distanceTo(middle),
+        way = new Vec().subVectors(end, middle).normalize(),
+        tube = AF.front(sd * AF.CROSS.s, new Vec()).multiply(Sc);
+      kit.sweep((t, out) => at(sd * lerp(0.012, 0.99, t), out), up(0, 1, 0), round(AF.TUBE), {
+        steps: 6,
+        seg: 30,
+        caps: true,
+        slot: slot.alloy,
+        round: TAU * AF.TUBE,
+        long,
+        ...o
+      });
+      // sleeves at both ends, where the bolts go through
+      for (const [a, b] of [
+        [0.008, 0.05],
+        [0.955, 1]
+      ])
+        kit.sweep((t, out) => at(sd * lerp(a, b, t), out), up(0, 1, 0), round(AF.TUBE + 0.0025), {
+          steps: 2,
+          seg: 26,
+          caps: true,
+          slot: slot.dark,
+          round: 0.18,
+          long: 0.1,
+          ...o
+        });
+      bolt(kit, middle.clone().addScaledVector(way, 0.045), new Vec(0, -1, 0), 0.064, 0.0036, o);
+      bolt(kit, end.clone().addScaledVector(way, -0.035), new Vec(0, -1, 0), 0.064, 0.0036, o);
+      // the bracket up to the front tube, through a slot in the sleeve
+      kit.sweep(between(end.clone().addScaledVector(way, -0.02), tube), up(0, 0, 1), round(0.012), {
+        steps: 2,
+        seg: 16,
+        slot: slot.tint,
+        round: 0.075,
+        long: 0.07,
+        ...o
+      });
+      // held back to the keel
+      wires.push([middle.clone().add(new Vec(sd * 0.03, -0.02, 0.02)), new Vec(sd * 0.022, KEEL_Y + 0.012, 0.32 * Sc.z)]);
+      for (let i = 1; i < AF.BAYS; i++) {
+        const u = (sd * i) / AF.BAYS,
+          c0 = AF.sleeveEnd(Math.abs(u)) * 0.9;
+        kit.sweep(
+          (t, out) => {
+            AF.cloth(1, u, lerp(c0, 0.988, t), out).multiply(Sc);
+            out.y -= 0.0125;
+            return out;
+          },
+          up(0, 1, 0),
+          round(0.0048),
+          { steps: 26, seg: 10, caps: true, slot: slot.alloy, round: 0.03, long: 2, ...o }
+        );
+      }
+    }
+    kit.box(0.1, 0.007, 0.06, 0.002, new M4().setPosition(middle.x, middle.y + AF.TUBE + 0.006, middle.z), { slot: slot.tint, ...o });
+    kit.box(0.1, 0.007, 0.06, 0.002, new M4().setPosition(middle.x, middle.y - AF.TUBE - 0.006, middle.z), { slot: slot.tint, ...o });
   }
 
   /* ---------- The VG rope's fixed part ---------- */
@@ -502,21 +588,20 @@
 
   /* ---------- The instrument ----------
      The one that was picked, on its side of the bar (render/vario.js): here with its glass, keys, joint and clamp worked out. */
-  function instrument(kit, B) {
+  function instrument(kit) {
+    if (!SW.vario.KINDS[SW.vario.kind]) return; // (switched off)
     const V = SW.vario,
       o = { bone: BONES.base },
       P = V.place(),
       { w, h, d, bumper } = V.KINDS[V.kind],
-      Q = SW.baseTube
-        .point(P.sd * 0.82, new Vec())
-        .multiply(rig.scale)
-        .sub(P.bar)
-        .normalize(), // along the bar
-      n = new Vec().setFromMatrixColumn(P.m, 2),
-      y = new Vec().setFromMatrixColumn(P.m, 1),
-      mid = new Vec().setFromMatrixPosition(P.m),
       put = (a, b, c) => new M4().setPosition(a, b, c);
     kit.place(P.m);
+    kit.sheet(40, 40, (u, v, out) => V.podAt(u, Math.sin((v * Math.PI) / 2), out), {
+      slot: slot.carbon,
+      turn: P.sd < 0,
+      at: (u, v) => [u * 0.3, v * 0.5], // (m: the size of the weave)
+      ...o
+    });
     kit.box(w, h, d, 0.0085, put(0, 0, 0), { arcs: 4, slot: slot.plastic, ...o });
     if (bumper) {
       // a thick rubber edge all round, fuller at the four corners
@@ -562,31 +647,14 @@
         { sides: 14, slot: slot.rubber, ...o }
       ); // the aerial
     kit.place(null);
-    // its arm: a ball in a socket on a clamp round the bar
-    const ball = P.back;
-    kit.ball(ball.x, ball.y, ball.z, 0.0135, 0.0135, 0.0135, { seg: 18, slot: slot.rubber, ...o });
-    const foot = P.bar.clone().add(new Vec(0, B.half[1] + 0.006, 0)),
-      arm = new Vec().subVectors(ball, foot);
-    kit.lathe(
-      [
-        [0.0125, 0],
-        [0.0095, arm.length() * 0.35],
-        [0.0085, arm.length() * 0.7],
-        [0.0125, arm.length()]
-      ],
-      stand(foot, arm),
-      { sides: 18, slot: slot.plastic, ...o }
-    );
-    const k = B.carbon ? 0.72 : 1; // (the bar is narrower here)
+    // the clamp of its pod, round the bar
+    const T = SW.baseTube,
+      at = v => P.t + (v - 0.5) * 0.07;
     kit.sweep(
-      (t, out) => out.copy(P.bar).addScaledVector(Q, lerp(-0.016, 0.016, t)),
+      (v, out) => T.point(at(v), out).multiply(rig.scale),
       up(0, 1, 0),
-      (u, t, xy) => {
-        const f = 1 - 0.08 * Math.pow(Math.abs(2 * t - 1), 8);
-        xy[0] = Math.cos(u * TAU) * (B.half[0] * lerp(1, k, 0.55) + 0.0045) * f;
-        xy[1] = Math.sin(u * TAU) * (B.half[1] * 1.12 + 0.0055) * f;
-      },
-      { steps: 8, seg: 30, caps: true, slot: slot.plastic, ...o }
+      (u, v, xy) => T.section(at(v), u * TAU, xy, 0.005 - 0.002 * Math.pow(Math.abs(2 * v - 1), 8)),
+      { steps: 8, seg: 36, caps: true, slot: slot.plastic, ...o }
     );
   }
 
@@ -656,13 +724,15 @@ void main() {
   /* ---------- Every frame ---------- */
   const one = new M4();
   // of: finds the craft's own copy of one of the game's parts
-  function pose(B, of) {
+  // folded: a crash has folded the sail, and the game's own is shown with its frame
+  function pose(B, of, folded) {
     const show = (k, on) => (on ? B.set(one.elements, k * 16) : B.fill(0, k * 16, k * 16 + 16));
     show(BONES.still, true);
     show(BONES.left, of(FRAME.dl).visible);
     show(BONES.right, of(FRAME.dr).visible);
     show(BONES.base, of(FRAME.base).visible);
     show(BONES.king, of(FRAME.king).visible);
+    show(BONES.spar, !folded);
   }
   X.frameWork = {
     build,

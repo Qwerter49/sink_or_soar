@@ -15,7 +15,9 @@ if (!device) {
     });
   return;
 }
-const P = require('./page.cjs').open({ phone: device === 'phone' });
+// (a Full day that was begun before: 9 AM, one flight)
+const DAY_BEGUN = { hour: 9, over: false, wind: null, flights: [{ at: 8, air: 600, pts: 500, how: 'LANDED' }] };
+const P = require('./page.cjs').open({ phone: device === 'phone', saved: { fullDay: JSON.stringify(DAY_BEGUN) } });
 let bad = 0;
 const check = (what, ok) => {
   if (!ok) bad++;
@@ -34,6 +36,8 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
   if (P.run(`typeof SW_BUILD.n`) !== 'number') {
     check(`production build ${P.run('SW_BUILD.n')}: dev mode is off`, !devMode());
     check('no rougher fall out of a thermal', P.run('SW.FEAT.thermalFallout') === false);
+    check('career mode and what it needs are on', P.run('SW.FEAT.career && SW.FEAT.fullDay && SW.FEAT.trainingHills && SW.FEAT.launchStance') === true);
+    check('...without its DEV buttons', !P.run(`document.body.classList.contains('dev')`) && P.run(`['btnCareerSkip', 'btnCareerDev'].every(id => document.getElementById(id).classList.contains('devOnly'))`));
     check('no DEV graphics level running', P.run('!window.SW_GFX_DEV'));
     for (let i = 0; i < 5; i++) press('#gameTitle');
   }
@@ -49,6 +53,15 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
     'the DEV button shows on the menu',
     !P.run(`document.getElementById('btnDev').classList.contains('devOnly') && !document.body.classList.contains('dev')`)
   );
+  // TIME OF DAY: with no Full day under way the slider shows an hour's numbers and offers to start one there.
+  const slide = hour => P.run(`(b => { b.value = '${hour}'; b.dispatchEvent({ type: 'input' }); })(document.getElementById('devDay'))`),
+    dayButton = () => P.run(`(b => (b.hidden ? '' : b.textContent))(document.getElementById('btnDevDay'))`);
+  press('#btnDev');
+  slide(13);
+  const at1 = P.run(`document.getElementById('devDayNow').textContent`);
+  check(`TIME OF DAY shows 1 PM (${at1.slice(0, 60)}...)`, at1.startsWith('1:00 PM') && at1.includes('cloud base 4,000 ft over the landing field'));
+  check(`...no full day runs, and a button offers one (${dayButton()})`, !P.run('SW.day.on') && dayButton().endsWith('FROM 1:00 PM'));
+  press('#btnDevBack');
   // Start under cloud base over launch, with nothing switched on: no lift to see.
   press('#btnDev');
   press('button[data-air="base"]');
@@ -70,6 +83,57 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
     flip(`input[data-lift="${kind}"]`);
     await P.wait(0.5);
     check('...and switched off it goes away', !lift().drawn);
+  }
+  // DEV > VARIO: buttons over the flight that move the instrument (render/vario.js MOVES)
+  const where = () => P.run('new V3().setFromMatrixPosition(SW.vario.place().m)'),
+    tap = words => {
+      P.run(`document.querySelector('#varioMove').querySelectorAll('button').find(b => b.textContent === '${words}').dispatchEvent({ type: 'pointerdown', stopPropagation() {}, preventDefault() {} })`);
+      P.run(`window.dispatchEvent({ type: 'pointerup' })`);
+    },
+    before = where();
+  check('no vario buttons until they are switched on', !P.run(`document.getElementById('varioMove')`));
+  flip('#optVarioMove');
+  tap('OUT');
+  tap('OUT');
+  await P.wait(1);
+  check(`Vario buttons: OUT twice moves it an inch ahead (${((before.z - where().z) / 0.0254).toFixed(2)})`, Math.abs(before.z - where().z - 0.0254) < 1e-4);
+  tap('RESET');
+  check('...and RESET puts it back', where().distanceTo(before) < 1e-6);
+  flip('#optVarioMove');
+  check('...and switched off they go away', !P.run(`document.getElementById('varioMove')`));
+  // TIME OF DAY from a paused midday flight: the flight stays at midday, the button starts a Full day at that hour...
+  if (P.run('SW.FEAT.fullDay')) {
+    const sunAt = () => P.run('E.SUN_DIR.toArray()'),
+      pauseAndOpen = () => {
+        P.run('togglePause()');
+        press('#btnDevPause');
+      };
+    pauseAndOpen();
+    check('TIME OF DAY stands where the saved day stands', P.run(`document.getElementById('devDay').value`) == 9);
+    const midday = sunAt();
+    slide(17);
+    await P.wait(0.2);
+    check('a midday flight stays at midday', !P.run('SW.day.on') && sunAt().join() === midday.join());
+    P.run('E.renderer.capabilities = { isWebGL2: true, maxVertexTextures: 16, getMaxAnisotropy: () => 1 }'); // (a graphics chip that can hold the shadow map)
+    press('#btnDevDay');
+    await P.wait(0.5);
+    const day = P.run('SW.day.hour');
+    check(`the button starts a Full day there (${P.run('SW.day.text(SW.day.hour)')}, ${P.run('state')})`, P.run('state') === 'setup' && day >= 17 && day < 17.1);
+    check('...with the flights it had', P.run('SW.fullDay.info().flights.length') === 1);
+    await P.wait(4); // (the map of the mountains' shadows is worked out over the first pictures)
+    // ...and in a paused Full day the slider is the clock: the sun, the light and the shadows are there at once.
+    pauseAndOpen();
+    check('no button while a Full day runs', dayButton() === '');
+    slide(8);
+    await P.wait(0.2);
+    const [x, y] = sunAt(),
+      asked = P.run('SW.dayLight.sunDirection(8, new V3()).toArray()');
+    check('the slider moves the running day at once, sun and light', P.run('SW.day.hour') === 8 && Math.hypot(x - asked[0], y - asked[1]) < 1e-9 && P.run('SW.dayLight.now.hour') === 8);
+    check('...the mountains\u2019 shadows as well', P.run('SW.hillShade.at(0, E.groundAt(0, -250) + 1, -250)') < 0.5);
+    check('...and it is saved', P.run(`JSON.parse(store.get('fullDay')).hour`) === 8);
+    press('#btnDevBack');
+    press('#btnResume');
+    check('...and the day goes on from there', P.run('state') === 'setup' && P.run('SW.day.hour') < 8.1);
   }
   console.log(bad ? `${device}: ${bad} wrong` : `${device}: the DEV switches work`);
   process.exit(bad ? 1 : 0);

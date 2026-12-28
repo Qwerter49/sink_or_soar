@@ -67,16 +67,16 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
     m.emissive = src.emissive;
     m.swUltra = true;
     m.extensions = { derivatives: true };
-    if (kind === 'cloth') m.swFlap = { value: new THREE.Vector2() }; // the back of the sail trembles: how far (m), how fast (rad/s)
+    if (kind === 'cloth') m.swFlap = { value: new THREE.Vector3() }; // the back of the sail trembles: how far (m), how fast (rad/s), 1: only up, off the battens of a single sheet
     m.onBeforeCompile = sh => {
       if (m.swFlap) {
         sh.uniforms.uFlap = m.swFlap;
         sh.uniforms.uTime = X.SHARED.uTime;
         sh.vertexShader =
-          'uniform vec2 uFlap; uniform float uTime;\n' +
+          'uniform vec3 uFlap; uniform float uTime;\n' +
           sh.vertexShader.replace(
             '#include <begin_vertex>',
-            '#include <begin_vertex>\n  transformed.y += uFlap.x * (1.0 - uv.y) * (1.0 - uv.y) * sin(uTime * uFlap.y + position.x * 4.3 + position.z * 2.0);'
+            '#include <begin_vertex>\n  transformed.y += uFlap.x * (1.0 - uv.y) * (1.0 - uv.y) * mix(sin(uTime * uFlap.y + position.x * 4.3 + position.z * 2.0), 0.5 + 0.5 * sin(uTime * uFlap.y + position.x * 4.3 + position.z * 2.0), uFlap.z);'
           );
       }
       const more = X.max && X.maxSurface ? X.maxSurface(kind, src, sh) : null; // Max: more of everything (max-build.js)
@@ -141,7 +141,7 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
     if (uAir.x > 0.5) { vec3 up = ${mirrors ? 'swAround(r, roughnessFactor)' : 'r.y > 0.0 ? swSky(normalize(vec3(r.x, max(r.y, 0.03), r.z))) : vec3(0.05, 0.065, 0.03)'};
       reflectedLight.indirectSpecular += up * f * (1.0 - roughnessFactor * 0.7); }
 #if NUM_DIR_LIGHTS > 0
-    if (uThin > 0.0) reflectedLight.directDiffuse += uThin * diffuseColor.rgb * directionalLights[0].color * max(0.0, -dot(normal, directionalLights[0].direction));
+    if (uThin > 0.0) reflectedLight.directDiffuse += uThin * diffuseColor.rgb * directionalLights[0].color * swHill() * max(0.0, -dot(normal, directionalLights[0].direction));
 #endif
   }`
           );

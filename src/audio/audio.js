@@ -37,7 +37,7 @@ const beep = (f, dur, vol, type) => SW.audio.beep(f, dur, vol, type);
 const AIR_CUE_FULL = 9, // m/s (about 20 mph): the wind that gives the full swell
   _airW = {};
 function airCue() {
-  const W = windAt(S.pos.y, _airW, true),
+  const W = windHere(S.pos, _airW, true),
     ws = Math.hypot(W.x || 0, W.z || 0),
     hx = S.vdir.x,
     hz = S.vdir.z,
@@ -48,8 +48,8 @@ function airCue() {
 // How gusty the air is right now, 0..1: the gusty wind's difference from the steady wind at this height, full at 3 m/s (a little extra rumble).
 const _airG = {};
 function airBumps() {
-  const G = windAt(S.pos.y, _airG),
-    W = windAt(S.pos.y, _airW, true);
+  const G = windHere(S.pos, _airG),
+    W = windHere(S.pos, _airW, true);
   return Math.min(1, Math.hypot((G.x || 0) - (W.x || 0), (G.z || 0) - (W.z || 0)) / 3);
 }
 function updateAudio(dt) {
@@ -83,7 +83,7 @@ function updateAudio(dt) {
      and soft ticks in rising air while you are still sinking, so weak thermals can be found by ear. */
 const SINK_ALARM = 3.5;
 function varioAudio() {
-  const live = varioOn && (state === 'flying' || state === 'finished'),
+  const live = varioOn && !SW.career.noVario() && (state === 'flying' || state === 'finished'),
     t = ac.currentTime,
     vz = S.vario;
   if (sinkGain) {

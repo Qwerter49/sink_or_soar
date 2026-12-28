@@ -271,6 +271,7 @@ float swCraftShade() { // the glider's shadow, and those farther off
     map.render = (lights, scene, camera) => {
       if (!X.max) return trees(lights, scene, camera);
       if (scene !== E.scene || !map.autoUpdate) return; // (X.draw and the like, a drawing inside the drawing: no shadows of its own)
+      if (!SW.gfx.shadowsOn) return (U.uCraftK.value.w = 0); // (SHADOWS switched off: render/gfx.js setShadows)
       drawWorld(lights, scene, camera);
       if (glider.visible && glider.parent) drawCraft();
       else U.uCraftK.value.w = 0;
@@ -309,8 +310,9 @@ float swCraftShade() { // the glider's shadow, and those farther off
   let probeKey = '';
   function shade() {
     const sun = E.SUN_DIR,
+      { x: r, y: g, z: b } = X.SHARED.uSkyK.value, // the light of the sky at this hour of a Full day, else 1, 1, 1
       high = Math.min(1, X.SHARED.uAir.value.w / 2600),
-      key = [sun.x, sun.y, sun.z, high].map(v => v.toFixed(1)).join();
+      key = [sun.x, sun.y, sun.z, high].map(v => v.toFixed(1)).join() + [r, g, b].map(v => v.toFixed(2)).join();
     if (key === probeKey) return;
     probeKey = key;
     const c = probe.sh.coefficients,
@@ -320,13 +322,13 @@ float swCraftShade() { // the glider's shadow, and those farther off
       level = [0, 0, 0];
     for (const d of SH) {
       const mu = Math.max(0, d.dot(sun)),
-        b = basis(d);
+        parts = basis(d);
       for (let q = 0; q < 3; q++) {
         if (d.y > 0) rgb[q] = A.rim[q] + (A.top[q] - A.rim[q]) * smooth(0, 0.7, d.y) + A.glow[q] * (0.3 * mu ** 3 + 0.5 * mu ** 24);
         else rgb[q] = A.ground[q] + (A.far[q] - A.ground[q]) * Math.max(0.55 * high, smooth(0.3, 0, -d.y)); // (a: how hazy)
         level[q] += Math.max(0, d.y) * rgb[q] * ((4 * Math.PI) / SH.length);
       }
-      b.forEach((k, i) => {
+      parts.forEach((k, i) => {
         c[i].x += rgb[0] * k;
         c[i].y += rgb[1] * k;
         c[i].z += rgb[2] * k;
@@ -334,7 +336,7 @@ float swCraftShade() { // the glider's shadow, and those farther off
     }
     const w = (4 * Math.PI) / SH.length,
       k = A.up.map((v, q) => (v * Math.PI) / level[q]);
-    for (const v of c) v.set(v.x * w * k[0], v.y * w * k[1], v.z * w * k[2]);
+    for (const v of c) v.set(v.x * w * k[0] * r, v.y * w * k[1] * g, v.z * w * k[2] * b);
   }
   // The deck under the pilot sends the sun back up.
   function bounce() {

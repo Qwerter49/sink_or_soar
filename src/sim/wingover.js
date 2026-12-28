@@ -89,7 +89,7 @@ function woReset() {
 // Called by step() every frame. Returns true when the wingover flies the glider this frame (step() then skips its own attitude update).
 function wingover(dt, r, p, bank, gam) {
   WO.clock += dt;
-  if (S.stalled || S.spin || S.upright || S.fl > 0 || S.diveT > 0 || state !== 'flying') {
+  if (GL.tame || S.stalled || S.spin || S.upright || S.fl > 0 || S.diveT > 0 || state !== 'flying') {
     WO.on = false;
     return false;
   }
@@ -265,7 +265,7 @@ function woAutopilot() {
     what = 'too low: wings level';
   } else if (!WO.on && S.v < ve * 1.15) {
     input.roll = 0;
-    input.pitch = 0.6;
+    input.pitch = 1;
     WOA.up = false;
     what = 'dive for speed';
   } else {

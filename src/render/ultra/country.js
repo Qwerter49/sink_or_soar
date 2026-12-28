@@ -3,9 +3,11 @@
 
    The picture is a stack of LEVELS round the camera: texels of 1 m out to 2 km, of 2 m to 4 km, 8 m to 7 km, 16 m to 15 km, and one of the whole
    map (~50 m). Each is a torus: the place x lies at column (x / texel) mod n, so when the camera moves only the new edge is painted, in blocks
-   of BLOCK texels, a few a frame. In all about 320 MB on the graphics card, given back when Max is switched off. The sun stands still in a flight,
+   of BLOCK texels, a few a frame. In all about 320 MB on the graphics card, given back when Max is switched off. The sun hardly moves in a flight,
    so its shadows are painted too, and the finished picture has its smaller copies (mipmaps) made by the graphics chip: far off, a texture lookup
    gives the true average of what is there. That is why nothing flickers at the horizon.
+   In a Full day the sun does move. Whenever it is STEP degrees on from the sun in the picture, the whole picture is painted anew, A_DAY blocks a
+   frame (moveSun). While the day is sped up the picture runs a few seconds behind.
    Over the paint go the things the world built: roads (meshes with userData.road), and round houses and trees their yards and shadows.
 
    How it shows: the ground (ground.js) and the sheet of treetops (forest.js) ask X.country to finish their shaders. Both look up the same picture at
@@ -28,7 +30,11 @@
     ],
     MAP = 2048, // texels across the whole map
     FROM = [140, 300], // m: here the picture takes over from the near ground
-    A_FRAME = 8, // blocks painted in a frame at most, in ordinary flight
+    A_FRAME = 8, // blocks painted in a frame at most, in ordinary flight...
+    A_DAY = 16, // ...and in a Full day, to follow the sun: all 2,700 blocks take about 3 s
+    STEP = 1.5, // degrees: the painted sun of a Full day moves in steps this large
+    LOWEST = Math.sin((8 * Math.PI) / 180), // and is never painted lower than 8 degrees, or shadows would have no end
+    ROOM = 0.6, // a Full day is painted with this share of its sunlight, which leaves room for slopes that face a low sun
     READ_MS = 1.2, // ms a frame for reading the land where the browser has no time to spare
     PATIENCE = 40, // frames: while land is being read, the picture is painted again from it this often
     JUMP = 1500, // m: farther than this from one frame to the next is a new flight: paint everything at once
@@ -40,8 +46,8 @@
   const mod = (a, n) => ((a % n) + n) % n;
 
   /* ---------- Painting ---------- */
-  let levels = null, // [{ pix, w, h, t: render target, have: block in the torus -> { i, j, src }, whole }]
-    paint = null, // the base material
+  let levels = null, // [{ pix, w, h, t: render target, have: block in the torus -> { i, j, src, sun }, whole }]
+    paint = null, // the base material, for the kind of day it is
     over = null, // [{ scene, mesh, upTo }]: what is laid over it, on levels with texels up to upTo m
     lastX = 1e9,
     lastZ = 1e9,
@@ -64,7 +70,8 @@
     tHard: { value: null },
     tPine: { value: null },
     ...yards.U,
-    uSun: { value: E.SUN_DIR }
+    uSun: { value: new THREE.Vector3() }, // the painted sun (moveSun)
+    uDay: { value: new THREE.Vector2() } // (country-photo.js)
   };
   const flat = new THREE.Camera();
   function target(w, h) {
@@ -160,29 +167,37 @@
       { timeout: 60 }
     );
   }
-  function update(x, z) {
-    yards.follow(x, z); // (first: the paint reads it)
-    const jump = Math.hypot(x - lastX, z - lastZ) > JUMP;
-    if (jump) land.update(x, z, JUMP_MS);
-    else readSoon(x, z);
-    if (news) waited++;
-    lastX = x;
-    lastZ = z;
-    let room = jump ? 1e9 : A_FRAME;
-    const moved = levels.map(l => {
-      const s = BLOCK * l.pix,
-        key = l.whole ? 'all' : Math.round(x / s) + ',' + Math.round(z / s),
-        is = l.key !== key;
-      l.key = key;
-      return is;
-    });
-    if (jump || waited > PATIENCE || (news && land.done())) {
-      fresh = true;
-      news = false;
-      waited = 0;
+  /* The painted sun. n: its number, so that each block knows which one it was painted with; day: it is that of an hour (a Full day, or the training
+     hills' morning; render/day-light.js); late: some blocks still have
+     the one before. */
+  const sun = { n: 0, day: false, late: false },
+    next = new THREE.Vector3();
+  // Moves it on when it is time. Returns true when the light of an hour has come or gone.
+  function moveSun() {
+    const day = !!SW.dayLight.now,
+      now = U.uSun.value,
+      other = !sun.n || day !== sun.day;
+    if (!other && (!day || sun.late)) return false;
+    next.copy(day ? E.SUN_DIR : E.PAINT_SUN);
+    if (day) next.setY(Math.max(next.y, LOWEST)).normalize();
+    if (!other && next.angleTo(now) < (STEP * Math.PI) / 180) return false;
+    if (day !== sun.day) {
+      if (paint) paint.dispose();
+      paint = X.pass((day ? '#define DAY\n' : '') + photo.PAINT, U);
     }
-    if (!fresh && !moved.some(Boolean)) return;
-    fresh = false;
+    now.copy(next);
+    photo.light(now, day);
+    U.uDay.value.set(E.PAINT_SUN.y, ROOM);
+    SHOWN.uPRoom.value.set(day ? ROOM : 1, day ? 1 / ROOM : 1);
+    sun.n++;
+    sun.day = day;
+    sun.late = true;
+    return other;
+  }
+  /* Paints what is needed round (x, z), `room` blocks at most, and returns how many it could still paint (less than 0: there is more to do).
+     again: the blocks with an old sun; otherwise those that are not there yet, or were painted from coarser land than there is now. */
+  function fill(x, z, room, again) {
+    let left = room;
     for (let k = levels.length - 1; k >= 0; k--) {
       const l = levels[k],
         list = [],
@@ -197,9 +212,9 @@
             by = mod(j, ny),
             had = l.have.get(by * nx + bx),
             same = had && had.i === i && had.j === j;
-          if (same && had.src === l.src) continue;
-          const src = sourceFor(l, i, j);
-          if (same && had.src === src) continue;
+          if (again ? !same || had.sun === sun.n : same && had.src === l.src) continue;
+          const src = again ? had.src : sourceFor(l, i, j);
+          if (!again && same && had.src === src) continue;
           // (nearest first, in groups of 4 x 2 that are painted in one go)
           const gi = Math.floor(i / 4),
             gj = Math.floor(j / 2),
@@ -207,17 +222,43 @@
           list.push({ x: bx, y: by, i, j, src, d: far + (same ? 1e6 : 0) });
         }
       if (!list.length) continue;
-      const all = list.length <= room;
+      const all = list.length <= left;
       if (!all) {
         list.sort((a, b) => a.d - b.d);
-        list.length = Math.max(0, room);
-        fresh = true; // (more to do in the next frame)
-        if (!list.length) continue;
-      }
-      room -= list.length;
+        list.length = Math.max(0, left);
+        left = -1;
+        if (!list.length) return left;
+      } else left -= list.length;
       paintBlocks(l, list, all);
-      for (const b of list) l.have.set(b.y * nx + b.x, { i: b.i, j: b.j, src: b.src });
+      for (const b of list) l.have.set(b.y * nx + b.x, { i: b.i, j: b.j, src: b.src, sun: sun.n });
+      if (!all) return left;
     }
+    return left;
+  }
+  function update(x, z) {
+    yards.follow(x, z); // (first: the paint reads it)
+    const jump = moveSun() || Math.hypot(x - lastX, z - lastZ) > JUMP;
+    if (jump) land.update(x, z, JUMP_MS);
+    else readSoon(x, z);
+    if (news) waited++;
+    lastX = x;
+    lastZ = z;
+    const moved = levels.map(l => {
+      const s = BLOCK * l.pix,
+        key = l.whole ? 'all' : Math.round(x / s) + ',' + Math.round(z / s),
+        is = l.key !== key;
+      l.key = key;
+      return is;
+    });
+    if (jump || waited > PATIENCE || (news && land.done())) {
+      fresh = true;
+      news = false;
+      waited = 0;
+    }
+    if (!fresh && !moved.some(Boolean) && !sun.late) return;
+    let left = jump ? 1e9 : sun.late ? A_DAY : A_FRAME;
+    if (fresh || moved.some(Boolean)) fresh = (left = fill(x, z, left, false)) < 0;
+    if (sun.late && left > 0) sun.late = fill(x, z, left, true) < 0;
     E.renderer.setRenderTarget(null);
   }
 
@@ -419,7 +460,11 @@ void main() { vec2 s = uSun.xz / max(uSun.y, 0.2) * size.y, d = normalize(s + 1e
   }
 
   /* ---------- Showing it ---------- */
-  const SHOWN = { uPAt: { value: new THREE.Vector2() }, uPMap: { value: new THREE.Vector4(0, 0, 1, 1) } };
+  const SHOWN = {
+    uPAt: { value: new THREE.Vector2() },
+    uPMap: { value: new THREE.Vector4(0, 0, 1, 1) },
+    uPRoom: { value: new THREE.Vector2(1, 1) } // the share of the sunlight that is in the picture (ROOM in a Full day), and 1 / that
+  };
   for (let k = 0; k <= WHOLE; k++) SHOWN['tP' + k] = { value: null };
   const REACHES = LEVELS.map(l => l.pix * (l.n / 2 - BLOCK / 2 - 30)); // m from the camera that each level is good for
   // swPhoto(p, px, py): the picture at the place p (m); px, py: its change from pixel to pixel. swLit: its colour in the light of the day; v: toward
@@ -443,9 +488,9 @@ vec4 swPhoto(vec2 p, vec2 px, vec2 py) {
   if (t < 1.0) c = ${look(0, LEVELS[0])}; if (t == 0.0) return c;
   p = uPAt + clamp(e, -${fixed(REACHES[1])}, ${fixed(REACHES[1])}); return mix(c, ${look(1, LEVELS[1])}, t); }
 `;
-  const SHOW = `
+  const SHOW = `uniform vec4 uSunK; uniform vec2 uPRoom;
 vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the part of it that is not the sun's
-  float s = min(ph.a / 0.88, 1.0), wet = smoothstep(0.9, 0.98, ph.a), mu = dot(v, uSunD);
+  float s = min(ph.a / 0.88, 1.0) * uPRoom.y, wet = smoothstep(0.9, 0.98, ph.a), mu = dot(v, uSunD);
   s = pow(s, mix(1.28, 0.8, 0.5 + 0.5 * mu));
   vec3 c = ph.rgb * (skyC + sunC * s); sky = ph.rgb * skyC;
   if (wet > 0.0) { vec3 r = reflect(-v, vec3(0.0, 1.0, 0.0)); float f = 0.02 + 0.98 * pow(1.0 - clamp(v.y, 0.0, 1.0), 5.0), g = max(dot(r, uSunD), 0.0);
@@ -456,7 +501,7 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the pa
      line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them. */
   // The side of a wood, as seen from low down: along: the place across the sight line (m)
   const SIDE = `vec4 swTrunks(vec3 at, float along) { vec2 e = vec2(distance(at, cameraPosition) * 0.0013, 0.0) / 1024.0;
-  vec4 t = textureGrad(tCrown, vec2(along, at.y * 1.4) / 1024.0, e, e.yx); return vec4(vec3(0.042, 0.064, 0.024) * (0.5 + 0.75 * t.b), 0.12 + 0.95 * min(0.7, t.r)); }
+  vec4 t = textureGrad(tCrown, vec2(along, at.y * 1.4) / 1024.0, e, e.yx); return vec4(vec3(0.042, 0.064, 0.024) * (0.5 + 0.75 * t.b), (0.12 + 0.95 * min(0.7, t.r)) * uPRoom.x); }
 `;
   const RELIEF = [1300, 2300], // m: full relief, none
     AMONG = `uniform sampler2D tCrown;
@@ -467,7 +512,7 @@ vec4 swAmong(vec3 at, vec3 n) {
   vec2 d = normalize(v.xz); float e = max(length(px), length(py)), one = far * 0.0013; // one: a pixel's width there (m)
   vec2 gx = vec2(-d.y, d.x) * max(one, min(length(px), length(py))), gy = d * mix(e, min(e, one * 2.2), k);
   float reach = 24.0 * k, h = 1.0, t, over = 0.08; vec2 q = p; vec4 c = vec4(0.0), last;
-  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; last = c; q = p + d * reach * (0.7 - h); c = swPhoto(q, gx, gy); t = smoothstep(0.0, 0.6, c.a);
+  for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; last = c; q = p + d * reach * (0.7 - h); c = swPhoto(q, gx, gy); t = smoothstep(0.0, 0.6, c.a * uPRoom.y);
     if (t >= h) { // hit, somewhere between the last step (over: how far that one was above the crowns) and this one
       float w = over / max(over + t - h, 1e-3); if (i > 0) c = mix(last, c, w); h += (1.0 - w) / 12.0; q = p + d * reach * (0.7 - h); break; }
     over = h - t; }
@@ -492,11 +537,12 @@ vec4 swAmong(vec3 at, vec3 n) {
   const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
     DAY = `vec3 swSunC = vec3(0.0), swSkyC = ambientLightColor;
 #if NUM_DIR_LIGHTS > 0
-  swSunC = directionalLights[0].color;
+  swSunC = directionalLights[0].color * uSunK.w * swHill(); // (the picture has what the midday sun gives level land: a lower one gives it less, and a hill can hide it: render/hill-shade.js)
 #endif
 #if NUM_HEMI_LIGHTS > 0
   swSkyC += hemisphereLights[0].skyColor;
 #endif
+  swSkyC *= swHillSky(swHill());
 `;
   const add = (sh, picture = PICTURE) => {
     Object.assign(sh.uniforms, SHOWN);
@@ -515,7 +561,7 @@ vec4 swAmong(vec3 at, vec3 n) {
       while (!land.done() && performance.now() - t0 < ms);
       fresh = news = true;
       do update(p[12], p[14]);
-      while (fresh && performance.now() - t0 < 2 * ms);
+      while ((fresh || sun.late) && performance.now() - t0 < 2 * ms);
     },
     FROM,
     levels: () => levels,
@@ -581,7 +627,7 @@ vec4 swAmong(vec3 at, vec3 n) {
   vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, -swEye.y));
   swSide = max(swSide, max(smoothstep(0.94, 0.82, abs(swF.y)) * smoothstep(0.052, 0.075, swC.g), smoothstep(0.76, 0.6, abs(swF.y))) * (1.0 - smoothstep(0.5, 0.8, -swEye.y))); // (a field's colour must not run up the trees, nor a crown be drawn out down their side)
   if (swC.a < 0.9) swC.a = min(swC.a * mix(1.0, clamp(swN * 0.7 + 0.3, 0.45, 1.18), smoothstep(0.085, 0.055, swC.g)), 0.88); // (its hills and hollows are those of the treetops, not of a field beside them)
-  { float e = swYard(vGPos.xz); if (swWall == 0.0 && e > 0.2) swC = mix(swC, vec4(0.042, 0.064, 0.024, 0.45), smoothstep(0.2, 0.4, e) * smoothstep(0.055, 0.085, swC.g)); } // (treetops up to the very edge)
+  { float e = swYard(vGPos.xz); if (swWall == 0.0 && e > 0.2) swC = mix(swC, vec4(0.042, 0.064, 0.024, 0.45 * uPRoom.x), smoothstep(0.2, 0.4, e) * smoothstep(0.055, 0.085, swC.g)); } // (treetops up to the very edge)
   if (swSide > 0.0) swC = mix(swC, swTrunks(vGPos, abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x) * vec4(1.0, 1.0, 1.0, 0.75), swSide);
   if (swWall > 0.0) { vec2 d = normalize(swEye.xz); swC = swTrunks(swWallAt, dot(swWallAt.xz, vec2(-d.y, d.x)));
     swC.a *= clamp(0.6 - 0.6 * dot(d, normalize(uSunD.xz + 1e-5)), 0.2, 1.0) * (0.9 - 0.75 * swWall); swC.rgb *= 1.1 - 0.5 * swWall; }
@@ -601,6 +647,8 @@ vec4 swAmong(vec3 at, vec3 n) {
       o.mesh.material.dispose();
     }
     paint.dispose();
+    sun.n = 0;
+    sun.day = false;
     yards.stop();
     land.stop();
     photo.stop();
