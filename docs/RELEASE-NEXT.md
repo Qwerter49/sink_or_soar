@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 582, waiting on the owner's flight and word:
+
+- The other pilots circle on the middle of the thermal and are drawn evenly at 5x to 20x (CHANGELOG.md; `CORE`, `centerOn`, `FAST` and `fastPose` in `src/modes/rivals.js`). About half a pilot more makes goal per day, times are within 4%.
+
+To try before it ships: join a circling pilot at their height, at 1x and at 5x, 10x and 20x: are you in the lift? Are they easy to follow at each speed, from close by and from a few hundred metres? Do the races still feel fair?
+
 Build 581, waiting on the owner's flight and word:
 
 - New career tasks (four places to fly over, above cloudbase, two swoops, proximity for 2 to 20 s) and pay for every task (CHANGELOG.md; `src/modes/career-tasks.js`, `places` in `src/world/worlds/lookout.js`).

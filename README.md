@@ -189,6 +189,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run full-day` plays a Full day through on a phone's page: the set-up area and its buttons, the clock's paces, flights that count and flights that don't, the end of the day, what is kept between visits, the sun and its light at every hour, and the mountains' shadows against the sun's own rays. It also runs the Arcade for a moment, which shares some of those files.
 - `npm run tree-air` checks that the leaves on Ultra and Max show the lift that is really there, and that the flight is the same with and without them (docs/PHYSICS.md, section 4).
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
+- `npm run rival-circles` measures the other pilots' circles: on the middle of the thermal in every wind, and drawn evenly at 5x, 10x and 20x.
 - `npm run fast-time` flies at 10x and 20x: small corrections, full circles, back to 1x in time to save a crash, and a steady chase view.
 - `npm run coring` circles in thermals at both sites, in every wind and at every sim speed, and checks that they hold you.
 - `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).

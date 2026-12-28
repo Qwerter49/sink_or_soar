@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 582: other pilots mark the lift.
+  - The other pilots now circle on the middle of the thermal. They used to be 45 to 85 m off it on average, more often upwind in High wind, so following one could leave you in the sink beside the lift. The newer pilots still take longer to center, and any of them can still fall out for a moment and come back.
+  - At 5x, 10x and 20x they fly even circles, without jumps or flicker, so you can use them to find the lift at those speeds too.
+  - A pilot far above or below you is not over the middle of the lift at your height: a thermal leans with the wind.
 - DEV Build 581: new career tasks, and every task pays (SOS-217).
   - Every task now pays money the first time you do it, from $5 for the first flights to $100 for the hardest. The list under TASKS shows what each one pays. Tasks you have already done pay nothing now.
   - New cross-country tasks: fly over Sand Mountain ($45), Cloudland Canyon ($50), Covenant College ($75) and Point Park ($100), and get 100 ft above cloudbase ($90).

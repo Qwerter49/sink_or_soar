@@ -15,6 +15,7 @@
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
     "coring": "node tests/coring.cjs",
+    "rival-circles": "node tests/rival-circles.cjs",
     "fast-time": "node tests/fast-time.cjs",
     "tree-air": "node tests/tree-air.cjs",
     "glory": "node tests/glory.cjs",

@@ -13,7 +13,7 @@
 
    To tune it: CORING below.
    Uses: util/util.js (at load); config/gliders.js, sim/flight-state.js (S), app/shared.js, app/main-loop.js (simSpeed) (in flight).
-   Used by: sim/flight.js, sim/wind.js, app/run-state.js, world/cloud-air.js, world/worlds/site-air.js. Tests: tests/coring.cjs. */
+   Used by: sim/flight.js, sim/wind.js, modes/rivals.js, app/run-state.js, world/cloud-air.js, world/worlds/site-air.js. Tests: tests/coring.cjs. */
 (function () {
   'use strict';
   const { clamp, lerp, smooth } = SW.util;
