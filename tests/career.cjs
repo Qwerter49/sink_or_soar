@@ -325,7 +325,7 @@ const PARTS = {
     P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="work:2"]').click()`);
     check('work shows a picture', P.run(`!!document.querySelector('#ccBody svg')`), P.text('#ccTitle'));
     await P.wait(3);
-    check('two hours earn $20 and take two hours', A.save().money === 20 && Math.abs(A.now().hour - 14) < 0.1, [
+    check('two hours earn $30 and take two hours', A.save().money === 30 && Math.abs(A.now().hour - 14) < 0.1, [
       A.save().money,
       A.now().hour
     ]);
@@ -366,7 +366,7 @@ const PARTS = {
     P.run(`SW.careerUi.close(); store.set('career', ${JSON.stringify(day1)}); SW.day.start(12)`);
 
     // a broken glider
-    P.run(`SW.career.dev.break(); SW.career.dev.add('money', 45)`);
+    P.run(`SW.career.dev.break(); SW.career.dev.add('money', 35)`);
     check('a broken glider does not fly', /Broken/.test(stop(9, 3)));
     check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === 15, A.save());
     check('what you can’t pay you don’t get', P.run(`SW.career.buy('usedRx')`) === false);
@@ -459,7 +459,7 @@ const PARTS = {
       await down(...field, 'tree', luck);
       check(
         `a tree, damage ${tier}: ${loss} recognition, no ride`,
-        A.save().wings.school.broken === tier && A.save().xc === 50 - loss && A.save().money === 200,
+        A.save().wings.school.broken === tier && A.save().xc === 50 - loss && A.save().money === 240,
         [A.save(), P.text('#resSub')]
       );
     }
@@ -493,8 +493,8 @@ const PARTS = {
       buy = id => P.run(`SW.career.buy('${id}')`);
     for (const [torn, id, price] of [
       [1, 'patch', 200],
-      [2, 'patch', 300],
-      [3, 'sail', 400]
+      [2, 'patch', 225],
+      [3, 'sail', 250]
     ]) {
       set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 0, torn } }, fly: 'falcon', money: 500 });
       check(`a tear of size ${torn} grounds the glider`, /^Torn/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
@@ -562,9 +562,12 @@ const PARTS = {
       ['usedSport', 'sport', 'usedRx', 'rx'].every(k => !buy(k))
     );
     P.run(`SW.career.dev.add('flights', 45)`);
-    check('...not with 50 flights alone', !buy('usedSport') && P.run('SW.career.wage()') === 10);
+    check('...not with 50 flights alone', !buy('usedSport') && P.run('SW.career.wage()') === 15);
     P.run(`SW.career.dev.add('airtime', 10)`);
-    check('50 flights and 10 hours: hill instructor at $15', P.run('SW.career.senior() && SW.career.wage()') === 15);
+    check(
+      '50 flights and 10 hours: hill instructor at $25 and $80 a day',
+      P.run('SW.career.senior() && SW.career.wage()') === 25 && P.run('SW.career.dayPay()') === 80
+    );
     check('a used Falcon is a 2', buy('usedFalcon') && eff() === 2, eff());
     for (const id of ['speed', 'down', 'king', 'pod', 'helmet']) buy(id);
     check('three parts, a pod and a helmet: 7', eff() === 7, eff());
@@ -578,21 +581,25 @@ const PARTS = {
     check('...with the parts bought again: 13', eff() === 13, eff());
     const price = id => P.run(`(SW.career.shop().find(i => i.id === '${id}') || {}).price`);
     check('used and new gliders', ['usedSport', 'sport', 'usedRx', 'rx'].map(price).join() === '400,2000,1500,4000');
-    check('a parachute is $500', price('chute') === 500, price('chute'));
+    check(
+      'a new Falcon is $300, a parachute $100',
+      P.run('SW.career.WINGS.falcon.price') === 300 && price('chute') === 100,
+      price('chute')
+    );
 
     // Every glider you bought is yours: fly any of them, sell one for half of what it and its parts cost
     const money = () => A.save().money,
       flown = () => A.save().fly;
     check('the used Falcon is still yours, parts and all', P.run(`SW.career.flyWith('usedFalcon')`) && eff() === 7, A.save().wings);
-    check('...half of $100 and of $400 for the parts', P.run(`SW.career.sellPrice('usedFalcon')`) === 250);
+    check('...half of $100 and of $200 for the parts', P.run(`SW.career.sellPrice('usedFalcon')`) === 150);
     for (const k of ['usedFalcon', 'falcon', 'usedSport', 'sport', 'usedRx', 'rx']) {
       if (!A.save().wings[k]) buy(k);
       P.run(
         `{ const s = SW.career.progress(); Object.assign(s.wings['${k}'], { speed: 0, down: 0, king: 0 }); s.fly = '${k}'; store.set('career', JSON.stringify(s)); }`
       );
       check(
-        `parts cost the same on ${k}`,
-        ['speed', 'down', 'king'].map(price).join() === '100,100,200',
+        `parts on ${k}: ${k === 'usedFalcon' ? 'half price' : 'full price'}`,
+        ['speed', 'down', 'king'].map(price).join() === (k === 'usedFalcon' ? '50,50,100' : '100,100,200'),
         ['speed', 'down', 'king'].map(price)
       );
       for (const id of ['speed', 'down', 'king']) (P.run(`SW.career.dev.add('money', 200)`), buy(id));
@@ -660,6 +667,12 @@ const PARTS = {
     P.run('SW.careerUi.close()');
     await A.fly('#btnAgain');
 
+    // every day pays, a day off too
+    const paidFor = fn => P.run(`(() => { const a = SW.career.progress().money; ${fn}; return SW.career.progress().money - a; })()`);
+    check('a day pays $80 to an instructor', paidFor('SW.career.dayOver()') === 80);
+    check('...a day off as well', paidFor(`SW.career.rest('off')`) === 80);
+    check('...$40 before that', paidFor(`SW.career.dev.add('airtime', -20); SW.career.dayOver()`) === 40);
+
     // over the ridge
     P.run(`{ const s = SW.career.progress(); s.kit.chute = 0; store.set('career', JSON.stringify(s)); }`);
     await A.ramp();
@@ -697,7 +710,7 @@ const PARTS = {
       at = P.run('SW.day.hour');
     P.run(`SW.careerUi.page('work'); document.querySelector('[data-act="work:2"]').click()`);
     await P.wait(8, `/PAYDAY/.test($('ccTag').textContent)`);
-    check('two hours of work: $20, and the day goes on', A.save().money === purse + 20 && P.run('SW.day.hour') >= at + 2, [purse, A.save().money, P.run('SW.day.hour')]); // prettier-ignore
+    check('two hours of work: $30, and the day goes on', A.save().money === purse + 30 && P.run('SW.day.hour') >= at + 2, [purse, A.save().money, P.run('SW.day.hour')]); // prettier-ignore
     P.run(`SW.career.dev.break(); SW.careerUi.close()`);
     P.run(
       `{ const s = SW.career.progress(); s.money = ${purse} + SW.career.shop().find(i => i.id === 'fix').price; store.set('career', JSON.stringify(s)); }`
@@ -734,13 +747,16 @@ const PARTS = {
 
     P.run(`SW.careerUi.page('events'); document.querySelector('[data-act="enter:sport"]').click()`);
     await A.read();
-    check('a sport class comp costs $100', A.save().money === 400 && P.run(`mode === 'comps' && isComp()`), [A.save().money, A.now()]);
+    check('a sport class comp costs $100, and two days paid $40 each', A.save().money === 480 && P.run(`mode === 'comps' && isComp()`), [
+      A.save().money,
+      A.now()
+    ]);
     check('...with a save of its own', P.run(`!!localStorage.getItem('career.comp.sport.v1') && !localStorage.getItem('comp.sport.v1')`));
     const day = A.save().day;
     await A.end('firm');
     check('a comp day is a career day', A.save().day === day + 1 && P.run('SW.comp.day') === 1, [A.save().day, P.run('SW.comp.day')]);
     words = P.run('SW.career.eventOver(2, true)');
-    check('second place wins $500', A.save().money === 900 && /500/.test(words), words);
+    check('second place wins $500', A.save().money === 1020 && /500/.test(words), words);
     await A.fly('#btnAgain');
     check('and back to daily flying', A.now().state === 'setup' && !P.run('isComp()') && !A.save().event, A.now());
   },
@@ -877,7 +893,7 @@ const PARTS = {
     check('...by any way', P.run('SW.career.work(8)') === 0 && energy() === 78 && A.save().money === 0);
     P.run(`document.querySelector('[data-act="work:4"]').click()`);
     await P.wait(3);
-    check('4 hours: 40', energy() === 38 && A.save().money === 40, A.save());
+    check('4 hours: 60', energy() === 38 && A.save().money === 60, A.save());
     check('nobody could do a big job that takes more than all of it', P.run('SW.career.ENERGY.work * 12 <= SW.career.ENERGY.most'));
 
     // Below 10

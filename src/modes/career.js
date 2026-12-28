@@ -84,16 +84,21 @@
     LATE = 12;
   const flightTakes = air => ENERGY.flight + Math.floor(air / ENERGY.per),
     canWork = (s, hours) => s.energy >= ENERGY.work * hours;
+  // Every new day pays (dayPay), whether you worked or not
+  function nextDay(s) {
+    s.day++;
+    s.money += dayPay(s);
+  }
   function recover(s, how) {
     s.energy = Math.min(ENERGY.most, s.energy + REST[how]);
     s.night = false;
-    if (how === 'off') s.day++;
+    if (how === 'off') nextDay(s);
     if (how === 'sleep') s.late = s.day;
   }
   // The day is over. How you rest is picked before the next one (restPicks); a night nobody was asked about was an ordinary one
   function dayPasses(s) {
     if (s.night) recover(s, 'night');
-    s.day++;
+    nextDay(s);
     s.night = true;
   }
   /* The ways to rest that you can pick now: [{ how, energy (what you will have) }], the most last. Empty when there is nothing to pick: an ordinary night
@@ -121,7 +126,8 @@
   }
 
   /* ---------- Money ---------- */
-  const WAGE = { odd: 10, hill: 15 }, // $ an hour: for odd jobs, and as a hill instructor (senior)
+  const WAGE = { odd: 15, hill: 25 }, // $ an hour: for odd jobs, and as a hill instructor (senior)
+    DAILY = { odd: 40, hill: 80 }, // $ for every day that passes (nextDay)
     SENIOR = { flights: 50, air: 10 }, // flights, and hours in the air
     HOURS = [1, 2, 4, 8], // how long you can work at a time
     WORK_TO = 20, // no work after this hour
@@ -129,19 +135,19 @@
     RIDE = 10, // back to the field when you land out
     PRIZE = [1000, 500, 250];
   /* Every glider there is to fly, in the order of the shop: GL (its key in config/gliders.js), name, used (it comes with USED_H on the sail), and in $: price, sail (a new
-     one put on), patch (a small tear, a long one). `about` is a word on it in the shop. You can have one of each. */
+     one put on), patch (a small tear, a long one). `about` is a word on it in the shop. parts: the share of PRICE that its parts cost. You can have one of each. */
   const SAILS = {
-    falcon: { sail: 400, patch: [200, 300] },
+    falcon: { sail: 250, patch: [200, 225] },
     sport: { sail: 700, patch: [250, 400] },
     rx: { sail: 1600, patch: [350, 600] }
   };
-  const glider = (GL, name, used, price, about = '') => ({ GL, name, used, price, about, ...SAILS[GL] });
+  const glider = (GL, name, used, price, about = '', parts = 1) => ({ GL, name, used, price, about, parts, ...SAILS[GL] });
   const VG = 'Double surface, with VG',
     OPENS = 'Opens the open class tasks and competitions';
   const WINGS = {
     school: glider('falcon', "The school's Falcon", false, 0),
-    usedFalcon: glider('falcon', 'Used Falcon', true, 100),
-    falcon: glider('falcon', 'Falcon', false, 1000),
+    usedFalcon: glider('falcon', 'Used Falcon', true, 100, '', 0.5),
+    falcon: glider('falcon', 'Falcon', false, 300),
     usedSport: glider('sport', 'Used Sport 3', true, 400, VG),
     sport: glider('sport', 'Sport 3', false, 2000, VG),
     usedRx: glider('rx', 'Used Litespeed', true, 1500, OPENS),
@@ -149,13 +155,15 @@
   };
   // Made hill instructor, and may buy the gliders above the Falcon?
   const senior = s => s.flights >= SENIOR.flights && s.air >= SENIOR.air * 3600,
-    wage = s => (senior(s) ? WAGE.hill : WAGE.odd);
+    wage = s => (senior(s) ? WAGE.hill : WAGE.odd),
+    dayPay = s => (senior(s) ? DAILY.hill : DAILY.odd);
   const TOTAL = 3,
     owns = (s, k) => !!s.wings[k] && s.wings[k].broken < TOTAL, // have it, and it is not a wreck
     ownsRx = s => owns(s, 'rx') || owns(s, 'usedRx');
-  // $, the same on every glider. FIX: by crash tier, a tube (base or down), or the control frame (all three); a destroyed glider (tier TOTAL) can't be mended
+  // $. The speed base tube, the down tubes and the king post: partPrice says what one costs on a glider. FIX, the same on every glider: by crash tier, a tube (base or down), or the control frame (all three); a destroyed glider (tier TOTAL) can't be mended
   const FIX = [50, 150],
-    PRICE = { speed: 100, down: 100, king: 200, pod: 50, helmet: 30, chute: 500, vario: 50, nav: 300, gloves: 20, pants: 30, jacket: 100 },
+    PRICE = { speed: 100, down: 100, king: 200, pod: 50, helmet: 30, chute: 100, vario: 50, nav: 300, gloves: 20, pants: 30, jacket: 100 },
+    partPrice = (k, id) => PRICE[id] * WINGS[k].parts,
     RESALE = 0.5; // the share of the price of a glider and of its parts that you get when you sell it
   const USED_H = 60, // hours on a used glider: 2 points are left of its sail
     PARTS = ['speed', 'down', 'king'],
@@ -368,7 +376,11 @@
       dayPasses(s); // (the lessons fill a morning)
     }
     write(s);
-    return { passed, note: `Next: ${next().title}.`, button: done ? 'TO LOOKOUT' : 'NEXT LESSON' };
+    return {
+      passed,
+      note: `${done ? `$${dayPay(s)} for the day. ` : ''}Next: ${next().title}.`,
+      button: done ? 'TO LOOKOUT' : 'NEXT LESSON'
+    };
   }
   /* Down on a field that is not the landing field, and not at a course's goal? On the landing field: up to OUT_M times as far out from its middle as its edge. */
   const OUT_M = 1.3;
@@ -552,7 +564,7 @@
   };
   // What you get for a glider of yours: its hours, breaks and tears don't matter. 0: it is not for sale (the school's, or a wreck)
   const sellPrice = (s, k) =>
-    k === 'school' || !owns(s, k) ? 0 : RESALE * PARTS.reduce((sum, id) => sum + has(s.wings[k], id) * PRICE[id], WINGS[k].price);
+    k === 'school' || !owns(s, k) ? 0 : RESALE * PARTS.reduce((sum, id) => sum + has(s.wings[k], id) * partPrice(k, id), WINGS[k].price);
   /* Glider g (an entry of GLIDERS, or what src/sim/vg.js made of it) as you own it: the same one with another sink, and a flatter steepest dive without a speed base tube. The Alpha
      and the training hills keep theirs, and so does everything outside career mode. */
   let made = null;
@@ -607,7 +619,7 @@
             id,
             `${PART_NAME[id]}: ${name}`,
             id === 'speed' ? '+1 efficiency, and the nose goes down farther' : '+1 efficiency',
-            PRICE[id],
+            partPrice(s.fly, id),
             'PARTS'
           );
     if (!s.kit.pod) add('pod', 'Pod harness', '+1 efficiency', PRICE.pod, 'GEAR');
@@ -683,7 +695,7 @@
   // The hours you can still work from `hour` on
   const workHours = hour => HOURS.filter(h => hour + h <= WORK_TO);
   /* Big jobs: one sum for many hours, better paid than an hourly wage. Each morning of daily flying it is drawn which of them come up that day and when (GIG);
-     one that is not taken in time is gone. hours, pay ($); the words and pictures are in src/ui/career-cards.js (GIGS), by the same key. */
+     one that is not taken in time is gone. hours, pay ($, more for a hill instructor: gigPay); the words and pictures are in src/ui/career-cards.js (GIGS), by the same key. */
   const GIGS = {
     fence: { hours: 5, pay: 100 },
     clubhouse: { hours: 6, pay: 130 },
@@ -706,17 +718,19 @@
     }
     return list;
   }
+  const gigPay = (s, key) => Math.round((GIGS[key].pay * wage(s)) / WAGE.odd / 10) * 10;
   // Those you can take at `hour`: [{ key, hours, pay, to }]
   const gigs = hour =>
     current && current.daily && look().gigs.day === look().day
       ? look()
           .gigs.list.filter(g => hour >= g.from && hour <= g.to)
-          .map(g => ({ key: g.key, to: g.to, ...GIGS[g.key] }))
+          .map(g => ({ key: g.key, to: g.to, ...GIGS[g.key], pay: gigPay(look(), g.key) }))
       : [];
   // A big job is done: paid, and off the list. Returns what it paid, 0 when you are too tired for it
   const workGig = key =>
     change(s => {
-      const { pay, hours } = GIGS[key];
+      const { hours } = GIGS[key],
+        pay = gigPay(s, key);
       if (!canWork(s, hours)) return 0;
       s.energy -= ENERGY.work * hours;
       s.gigs.list = s.gigs.list.filter(g => g.key !== key);
@@ -1010,6 +1024,7 @@
     PART_NAME,
     FIX,
     WAGE,
+    DAILY,
     SENIOR,
     WINGS,
     EFF_MOST,
@@ -1027,6 +1042,7 @@
     noVario: () => !!current && !look().kit.vario && !look().kit.nav,
     senior: () => senior(look()),
     wage: () => wage(look()),
+    dayPay: () => dayPay(look()),
     lessonEarlier: () => (current ? LESSON_EARLIER : 0),
     landedOut,
     treeTier,

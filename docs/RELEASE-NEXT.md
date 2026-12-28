@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 575, waiting on the owner's flight and word:
+
+- Pay by the hour and by the day, and new prices for the Falcon, its parts and the parachute (CHANGELOG.md; `WAGE`, `DAILY`, `PRICE`, `SAILS` and `WINGS` in `src/modes/career.js`).
+
+To try before it ships: the first ten days of a career, and whether money comes in too fast now.
+
 Build 574, waiting on the owner's flight and word:
 
 - An easier speed run on the training hills, on the Alpha and the Falcon, and the box pattern's markers on the ground (CHANGELOG.md; `FAST` in `src/modes/lessons.js`, `box` in `src/world/worlds/lookout.js`).

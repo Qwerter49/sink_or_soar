@@ -139,9 +139,11 @@ SW.careerUi = (() => {
     const won = SW.fullDay.beaten();
     if (won.length) say(C.beat(won));
   }
+  const paid = () => `${money(C.dayPay())} for the day.`;
   // A day of a competition is written down
   function compDay() {
     C.dayOver();
+    say(paid());
     if (!SW.comp.over()) return;
     const { place, pts } = SW.comp.info();
     say(C.eventOver(place, pts > 0));
@@ -150,6 +152,7 @@ SW.careerUi = (() => {
   // The results of a whole day: the button flies on instead of starting a new day of your own
   function dayShown() {
     if (!C.on() || SW.fullDay.waiting()) return;
+    say(paid());
     if (C.event() === 'wing') {
       if (!SW.fullDay.info().compOver) return;
       const all = SW.fullDay.standings(),
