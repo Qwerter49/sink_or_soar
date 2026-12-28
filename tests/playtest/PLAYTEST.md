@@ -28,6 +28,7 @@ Then **open the pictures and look at them**. A run without errors only says that
 ## Scripts here
 
 - `look.cjs`: the standard flight above.
+- `assets.cjs`: the pictures of the asset library (docs/ASSETS.md): every glider, sail, part and piece of gear, as four labelled sheets, on Ultra.
 - `feet.cjs`: the pilot's soles against the drawn ground (a ray onto the meshes) standing, on the launch run, in the flare, at touchdown and after, at Lookout or Henson's Gap, with pictures from the side.
 - `gfx-rig.js`: runs in a real browser instead, on the open game page: the same set of views on every build, with the time each takes the graphics card and the processor. How to use it is at the top of the file.
 - `browser.cjs`: the game in a hidden Chrome or Edge on this computer's graphics card, flown by a script (no packages needed). Two scripts use it:
