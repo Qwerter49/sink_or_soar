@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 585, waiting on the owner's flight and word:
+
+- About half as much XC recognition again for the open XC tasks and courses, and two new tasks: two hours in the air and mile high (CHANGELOG.md; `src/modes/career-tasks.js`).
+
+To try before it ships: are the amounts right? Is mile high meant from sea level (as built) or above launch? Can you reach it, and stay up two hours, on an ordinary day?
+
 Build 584, waiting on the owner's flight and word:
 
 - A turn held at 20x goes down to 10x and then 5x, and a circle in a thermal goes on when 10x or 20x is picked (CHANGELOG.md; `WILD` and `RING` in `src/sim/fast-time.js`).

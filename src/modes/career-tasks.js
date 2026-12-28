@@ -16,6 +16,7 @@
   'use strict';
   const MIN = 60,
     FT = 0.3048,
+    MILE = 5280 * FT, // m above sea level: mile high
     FIELD = 320, // m from the target: the landing field, from end to end
     FEET = ['perfect', 'firm', 'runout'],
     TURN = 2 * Math.PI,
@@ -171,45 +172,53 @@
       { ...aero, after, upTo: f => ofS(f.prox, s) }
     );
   const OPEN = [
-    task('thermal', 'Catch a thermal', 15, 20, 'Climb 300 ft in one go, and land safely.', f => down(f) && f.climb >= 300 * FT, {
+    task('thermal', 'Catch a thermal', 25, 20, 'Climb 300 ft in one go, and land safely.', f => down(f) && f.climb >= 300 * FT, {
       upTo: f => ofFt(f.climb, 300)
     }),
-    task('ten', 'Over ten minutes', 15, 20, 'Stay up for more than 10 minutes, and land safely.', f => down(f) && f.air > 10 * MIN, {
+    task('ten', 'Over ten minutes', 25, 20, 'Stay up for more than 10 minutes, and land safely.', f => down(f) && f.air > 10 * MIN, {
       upTo: f => ofMin(f.air, 10)
     }),
     task(
       'ridge',
       'Above the ridge',
-      20,
+      30,
       25,
       'Get 200 ft above launch, and land safely. You need a parachute up there.',
       f => down(f) && f.over >= 200 * FT,
       { after: 'thermal', upTo: f => ofFt(Math.max(0, f.over), 200) }
     ),
-    task('half', 'Half an hour', 25, 35, 'Stay up for 30 minutes, and land safely.', f => down(f) && f.air >= 30 * MIN, {
+    task('half', 'Half an hour', 40, 35, 'Stay up for 30 minutes, and land safely.', f => down(f) && f.air >= 30 * MIN, {
       after: 'ten',
       upTo: f => ofMin(f.air, 30)
     }),
-    task('thousand', '1,000 ft over launch', 30, 40, 'Get 1,000 ft above launch, and land safely.', f => down(f) && f.over >= 1000 * FT, {
+    task('thousand', '1,000 ft over launch', 45, 40, 'Get 1,000 ft above launch, and land safely.', f => down(f) && f.over >= 1000 * FT, {
       after: 'ridge',
       upTo: f => ofFt(Math.max(0, f.over), 1000)
     }),
-    task('hour', 'One hour', 40, 60, 'Stay up for a full hour, and land safely.', f => down(f) && f.air >= 60 * MIN, {
+    task('hour', 'One hour', 60, 60, 'Stay up for a full hour, and land safely.', f => down(f) && f.air >= 60 * MIN, {
       after: 'half',
       upTo: f => ofMin(f.air, 60)
     }),
-    task('base', 'Get to cloudbase', 50, 60, 'Climb to the base of a cloud, and land safely.', f => down(f) && f.base, {
+    task('two', 'Two hours', 90, 90, 'Stay up for two full hours, and land safely.', f => down(f) && f.air >= 120 * MIN, {
+      after: 'hour',
+      upTo: f => ofMin(f.air, 120)
+    }),
+    task('mile', 'Mile high', 80, 80, 'Get 5,280 ft above sea level, a mile up, and land safely.', f => down(f) && f.top >= MILE, {
+      after: 'thousand',
+      upTo: f => ofFt(f.top, 5280)
+    }),
+    task('base', 'Get to cloudbase', 75, 60, 'Climb to the base of a cloud, and land safely.', f => down(f) && f.base, {
       after: 'thousand'
     }),
-    task('far', 'Five miles out', 40, 70, 'Get 5 miles from launch, and land safely.', f => down(f) && f.far >= 5 * 1609, {
+    task('far', 'Five miles out', 60, 70, 'Get 5 miles from launch, and land safely.', f => down(f) && f.far >= 5 * 1609, {
       after: 'thousand',
       upTo: f => `${(f.far / 1609).toFixed(1)} of 5 mi`
     }),
-    over('sand', 'Over Sand Mountain', 35, 45, 'ridge', 'Sand Mountain, across the valley'),
-    over('canyon', 'Over Cloudland Canyon', 40, 50, 'ridge', 'Cloudland Canyon, 3 miles south-west'),
-    over('covenant', 'Over Covenant College', 45, 75, 'thousand', 'Covenant College, 6 miles north-east'),
-    over('point', 'Over Point Park', 60, 100, 'covenant', 'Point Park, 9 miles north-east at the end of the mountain'),
-    task('above', 'Above cloudbase', 60, 90, 'Get 100 ft above cloudbase, and land safely.', f => down(f) && f.above, {
+    over('sand', 'Over Sand Mountain', 55, 45, 'ridge', 'Sand Mountain, across the valley'),
+    over('canyon', 'Over Cloudland Canyon', 60, 50, 'ridge', 'Cloudland Canyon, 3 miles south-west'),
+    over('covenant', 'Over Covenant College', 70, 75, 'thousand', 'Covenant College, 6 miles north-east'),
+    over('point', 'Over Point Park', 90, 100, 'covenant', 'Point Park, 9 miles north-east at the end of the mountain'),
+    task('above', 'Above cloudbase', 90, 90, 'Get 100 ft above cloudbase, and land safely.', f => down(f) && f.above, {
       after: 'base'
     }),
 
@@ -292,7 +301,7 @@
       const w = SW.wingman.taskWords(key);
       return `Fly the ${rx ? 'open' : 'sport'} class course to goal${w ? `: ${w.sub}` : ''}. Land safely.`;
     },
-    rec: rec + 5 * i,
+    rec: Math.round(((rec + 5 * i) * 1.5) / 5) * 5,
     kind: 'xc',
     course: key,
     rx,

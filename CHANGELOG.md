@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 585: more XC recognition, and two new career tasks (SOS-217).
+  - The cross-country tasks you get after your school tasks, the courses included, give about half as much recognition again. The first four (a thermal, ten minutes, above the ridge, half an hour) now come to 120, up from 75. The school tasks are unchanged.
+  - New task, two hours: stay up for two full hours ($90, 90 recognition). It opens when you have done the one hour task.
+  - New task, mile high: get 5,280 ft above sea level, about 3,260 ft over launch ($80, 80 recognition). It opens when you have done 1,000 ft over launch. The day's cloudbase has to be high enough, which it usually is from about 2 PM.
+  - Tasks you have already done give nothing extra.
 - DEV Build 584: held turns at 10x and 20x.
   - Hold a turn too long at 20x and the game goes down to 10x by itself, after about a third of a circle. Keep holding and it goes on to 5x. From 10x it goes to 5x after most of a circle. It used to spin you round up to four times a second. Pick the speed again when you like.
   - Go to 10x or 20x while you circle in a thermal and the circle goes on, at the same speed. A held key, a full stick or a phone tilted all the way now banks you 40 degrees in the thermal. It used to be 62, which was so steep that you sank.

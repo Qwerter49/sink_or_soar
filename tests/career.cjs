@@ -328,6 +328,9 @@ const PARTS = {
         T.reset(); fly(-600, 400, 100, { prox: 3, upright: true }); run(1, 5); out.upright = T.sum(state, null).prox;
         const g = at.gazebos[0]; T.reset(); fly(g.x + 8, g.y + 7, g.z, { v: 12 }); run(0.1, 1); out.slow = T.sum(state, null).gazebo; fly(g.x + 8, g.y + 7, g.z, { v: 18 }); run(0.1, 1); out.gazebo = T.sum(state, null).gazebo;
         T.reset(); fly(W.start.x + 20, S.launchG + 8, W.start.z, { v: 18, prox: 6 }); run(0.1, 1); out.launch = T.sum(state, null).swooped;
+        T.reset(); fly(0, 1700, -500); run(0.1, 1); const high = T.sum('landed', null);
+        out.mile = [T.get('mile').test(high), T.get('mile').test({ ...high, top: 1600 }), T.get('mile').upTo(high)];
+        out.two = [7199, 7200].map(air => T.get('two').test({ ...high, air }));
         out.pay = [...T.SCHOOL, ...T.OPEN].map(t => t.pay);
         state = was; T.reset(); JSON.stringify(out); }`)
     );
@@ -347,6 +350,8 @@ const PARTS = {
     check('...not on the landing field, nor upright', seen.field === 0 && seen.upright === 0, [seen.field, seen.upright]);
     check('a gazebo is swooped fast, not slowly', seen.gazebo && !seen.slow, seen);
     check('swooping launch counts', seen.launch);
+    check('mile high is 5,280 ft above sea level', seen.mile[0] && !seen.mile[1] && seen.mile[2] === '5280 of 5280 ft', seen.mile);
+    check('two hours in the air is its own task', !seen.two[0] && seen.two[1], seen.two);
     check(
       'every task pays $5 to $100',
       seen.pay.every(p => p >= 5 && p <= 100),
