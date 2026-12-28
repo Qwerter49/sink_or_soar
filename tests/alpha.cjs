@@ -37,10 +37,10 @@ const PARTS = {
       best = Math.max(...[0.1, 0.2, 0.3].map(p => H.run(`glide(${p})`).ld)),
       mush = H.run('glide(-1)');
     within('hands off, mph', trim.mph, 16.6, 17.4);
-    within('hands off it sinks, fpm', trim.fpm, 380, 420);
-    within('the best glide, upright', best, 3.8, 4.3);
+    within('hands off it sinks, fpm', trim.fpm, 325, 365);
+    within('the best glide, upright', best, 4.4, 4.9);
     within('pushed all the way out, mph', mush.mph, 12, 14.5);
-    within('...it sinks, fpm', mush.fpm, 450, 700);
+    within('...it sinks, fpm', mush.fpm, 400, 700);
     check('...with its wings level and no stall', Math.abs(mush.bank) < 3 && !mush.stalled && mush.nose > -26, mush);
     const turn = key =>
       H.run(`(() => { up('${key}'); fly(8, 0, 0); const to = fly(8, 0, 1, () => Math.abs(bankNow()) > 25);
@@ -50,7 +50,7 @@ const PARTS = {
       f = turn('falcon');
     within('seconds to 25 degrees of bank', a.to, 1, 2);
     within('...times the Falcon’s', a.to / f.to, 2, 6);
-    within('round a turn at 25 degrees, of the Falcon’s rate', a.rate / f.rate, 0.6, 0.72);
+    within('round a turn at 25 degrees, of the Falcon’s rate', a.rate / f.rate, 0.85, 1.05);
 
     H.run(`var worst = f => { up('alpha'); fly(6, 0, 0); const w = { bank: 0, up: -99, down: 99, wild: 0 };
       f(() => { w.bank = Math.max(w.bank, Math.abs(bankNow())); w.up = Math.max(w.up, noseNow()); w.down = Math.min(w.down, noseNow()); if (S.stalled || S.spin || WO.on) w.wild++; }); return w; };
@@ -146,22 +146,31 @@ const PARTS = {
       big = go('big', 'alpha', '() => 0'),
       falcon = go('big', 'falcon', '() => 0');
     within('small hill: the run, ft', small.run, 26, 30);
-    within('...the flight, s', small.air, 6.5, 10);
+    within('...the flight, s', small.air, 7.5, 11);
     within('big hill: the run, ft', big.run, 21, 25);
-    within('...the flight, s', big.air, 9, 16);
-    within('...the Falcon goes farther, times', falcon.touch / big.touch, 1.2, 1.7);
+    within('...the flight, s', big.air, 11, 16);
+    within('...the Falcon goes farther, times', falcon.touch / big.touch, 1.12, 1.5);
     check(
-      'without a flare it rolls on, on its wheels',
-      [small, big, falcon].every(f => f.state === 'landed' && f.kind === 'wheels' && f.end - f.touch > 40),
+      'without a flare it rolls 3 to 5 ft on its wheels',
+      [small, big, falcon].every(f => f.state === 'landed' && f.kind === 'wheels' && f.end - f.touch > 2.5 && f.end - f.touch < 5.2),
       [small, big, falcon]
     );
-    check('...and the ground has pushed the pilot flat', big.flat > 0.95, big);
+    check('...and the ground has pushed the pilot flat', big.flat > 0.9, big);
+    const slope = go('small', 'alpha', '() => (S.airT > 2 && S.airT < 3 ? -1 : 0)');
+    check('pushed out over the slope it does not flare, it flies on', slope.air > 6 && slope.kind === 'wheels', slope);
     for (const key of ['alpha', 'falcon']) {
       const good = go('big', key, 'flare(1.3, -1)'),
-        weak = go('big', key, 'flare(0.35, -0.7)'),
+        weak = go('big', key, 'flare(0.3, -1)'),
+        half = go('big', key, 'flare(1.3, -0.6)'),
+        early = go('big', key, 'flare(3, -1)'),
         pulled = go('big', key, '() => 1');
       check(`${key}: a flare on time lands on the feet`, good.state === 'landed' && ['perfect', 'firm'].includes(good.kind), good);
-      check(`${key}: too weak and too late is a belly flop`, weak.state === 'landed' && weak.kind === 'flop', weak);
+      check(
+        `${key}: too late is a belly flop, and so is too early`,
+        [weak, early].every(f => f.state === 'landed' && f.kind === 'flop'),
+        [weak, early]
+      );
+      check(`${key}: a half push is no flare`, half.kind === 'wheels', half);
       check(
         `${key}: flown into the slope with the bar pulled in: no crash, nobody hurt`,
         pulled.state === 'landed' && !pulled.injured,

@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 546, after flying 545: the training hills again. On DEV only.
+  - The wheels roll only 3 to 5 ft, then the pilot's drag on the grass has stopped the glider.
+  - The Alpha gets higher off both hills and goes farther: it sinks 345 ft/min hands off, was 400. It turns quicker, and close to the ground both gliders bank more than before.
+  - A flare takes a full push, 2 to 6 ft over the ground. A smaller push only slows the glider, too late or too early is a belly flop, and over the slope there is no flare at all.
 - DEV Build 545: the training hills get their own launch, flight and landing (docs/TRAINING-HILLS.md). On DEV only.
   - You run about 28 ft on the small hill and 23 ft on the big one, and the wing lifts you off when there is enough air over it. No forced speed and no dive. A flight lasts about 7 and 11 seconds.
   - You can land on the wheels. Without a flare they touch, the glider rolls on, and the ground lays the pilot flat behind the bar. Down the slope it can lift off again. Only a real flare lands on your feet; one that is too weak and too late is a belly flop onto the wheels. No whacks there any more. The Falcon has the big wheels too, at the hills only.

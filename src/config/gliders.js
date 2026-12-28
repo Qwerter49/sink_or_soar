@@ -191,8 +191,8 @@ const GLIDERS = {
     ldK: 1.06
   }, // ldK: launch dive depth (src/sim/flight.js)
   /* The training glider: the Wills Wing Alpha 235. Published: size, weight, the speed of least sink (17 mph) and Vne (45 mph; the manual says 42 to 44).
-     All else is ours (docs/TRAINING-HILLS.md). Its polar is that of a pilot who hangs upright, as everybody does at the hills: 400 ft/min at trim (3.7 to 1),
-     about 4 to 1 at best, clearly less than an upright Falcon. vSlow lies under the stall on purpose: upright the bar reaches only part of the way there, and it can't stall. */
+     All else is ours (docs/TRAINING-HILLS.md). Its polar is that of a pilot who hangs upright, as everybody does at the hills: 345 ft/min at trim (4.3 to 1),
+     about 4.7 to 1 at best, clearly less than an upright Falcon. vSlow lies under the stall on purpose: upright the bar reaches only part of the way there, and it can't stall. */
   alpha: {
     key: 'alpha',
     name: 'Alpha 235',
@@ -213,13 +213,13 @@ const GLIDERS = {
     vne: 45 * MPHs,
     va: 35 * MPHs,
     vms: 17 * MPHs,
-    polar: [17 * MPHs, 400 * FPMs, 34 * MPHs, 1050 * FPMs],
+    polar: [17 * MPHs, 345 * FPMs, 34 * MPHs, 960 * FPMs],
     uprightSink: 0,
     vStall: 14 * MPHs,
     vRecover: 18 * MPHs,
     vSlow: 12.4 * MPHs,
     trimK: 0.5,
-    turn: 1.6,
+    turn: 2.3,
     bankMax: 35 * DEG,
     hardBank: 35 * DEG,
     rollGain: 3.0,

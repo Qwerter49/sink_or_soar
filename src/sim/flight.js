@@ -224,7 +224,7 @@ function step(dt) {
   thermalFallout(dt, woOn); // circling out of a thermal: a rough patch and a short dive (src/sim/wind.js)
   const { rr, slip } = rollRate(dt, c, bank, fastSim, woOn);
   holdPushOut(dt, c, fastSim);
-  const fl = (S.fl = S.upright ? flareAmount(input.pitch) : 0); // flaring: upright, low and pushed out hard (src/sim/landing.js)
+  const fl = (S.fl = !S.upright ? 0 : staysUpright() ? SW.hillFlight.build(flareAmount(input.pitch), dt) : flareAmount(input.pitch)); // flaring: upright, low and pushed out hard (src/sim/landing.js)
   let pr = pitchRate(dt, c, bank, gam, fastSim, fl);
   pr = launchPitch(dt, pr, c.p, gam);
   pr = wingBuffet(pr, slip, woOn);
@@ -265,7 +265,7 @@ function updateStall(dt, bank, gam, fastSim) {
   }
   if (S.swoopDive && !(S.pdT > 0)) S.swoopDive = false;
   // A tame glider (the Alpha) has no full stall, except in a flare just over the ground: pushed all the way out it mushes with its wings level.
-  const mayStall = !GL.tame || (flareAmount(input.pitch) > 0 && S.agl <= dartAGL());
+  const mayStall = !(GL.tame || staysUpright()) || (flareAmount(input.pitch) > 0 && S.agl <= dartAGL());
   if (S.stalled && !mayStall) S.stalled = false;
   if (
     mayStall &&
@@ -370,7 +370,7 @@ const onLanding = () => S.upright && S.airT > 8 && S.pos.y - E.groundAt(S.pos.x,
 /* How far onto final the glider is, 0 .. 1: past the launch, over ground you can land on, coming in from FINAL_AGL (0) to 40% of it (1). */
 const finalK = () =>
   staysUpright()
-    ? U.smooth(5, 1.5, S.pos.y - E.groundAt(S.pos.x, S.pos.z) - 1.9) // (the training hills: only close to the ground, or a whole flight would be a final)
+    ? U.smooth(2.2, 0.6, S.pos.y - E.groundAt(S.pos.x, S.pos.z) - 1.9) // (the training hills: only close to the ground, or a whole flight would be a final)
     : state === 'flying' && S.airT > 8 && landArea()
       ? U.smooth(FINAL_AGL, FINAL_AGL * 0.4, S.pos.y - E.groundAt(S.pos.x, S.pos.z) - 1.9)
       : 0;

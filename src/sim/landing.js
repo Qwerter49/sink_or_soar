@@ -36,7 +36,14 @@ function goUpright() {
   vibrate(20);
 }
 /* How hard the pilot is flaring right now (0..1): only upright and low. */
-const flareAmount = p => (S.upright && state === 'flying' && S.agl < FLARE_AGL && landArea() ? U.smooth(0.55, 0.9, -p) : 0);
+const flareAmount = p =>
+  staysUpright()
+    ? state === 'flying'
+      ? SW.hillFlight.flare(p)
+      : 0
+    : S.upright && state === 'flying' && S.agl < FLARE_AGL && landArea()
+      ? U.smooth(0.55, 0.9, -p)
+      : 0;
 /* Touchdown on landable ground: was it a landing? Sets crashCause when it was not. */
 function landingOk() {
   if (!S.upright) {

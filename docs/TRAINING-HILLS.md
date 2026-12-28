@@ -202,13 +202,15 @@ At Lookout and Henson's Gap this shows in two places: just off the ramp until yo
 
 | | Run | In the air | Wheels touch | Stops |
 | --- | --- | --- | --- | --- |
-| Alpha, small hill | 28 ft | 7.5 s | 210 ft | 304 ft |
-| Alpha, big hill | 23 ft | 10.6 s | 280 ft | 351 ft |
-| Falcon, small hill | 28 ft | 9.6 s | 307 ft | 389 ft |
-| Falcon, big hill | 23 ft | 12.7 s | 393 ft | 479 ft |
+| Alpha, small hill | 28 ft | 9.0 s | 249 ft | 253 ft |
+| Alpha, big hill | 23 ft | 12.4 s | 325 ft | 329 ft |
+| Falcon, small hill | 28 ft | 9.7 s | 307 ft | 311 ft |
+| Falcon, big hill | 23 ft | 12.8 s | 394 ft | 398 ft |
 
-- Distances are from the start of the run. With the bar a quarter in: Alpha 305 ft, Falcon 470 ft off the big hill. The barrels of step 5 go by these.
-- The owner's word on the sink rates (2026-12-27): the Alpha clearly worse than the Falcon; the Falcon may be worse at every site; 350 is no hard number. `uprightSink` of a glider is its extra sink at trim and grows with the square of the speed.
+These are the numbers of DEV Build 546, after the owner flew Build 545: a roll of 3 to 5 ft that ends quickly, the Alpha a little higher off the slopes and farther (345 ft/min at trim, 4.7 to 1 at best), more turn (`turn` 2.3), and a flare that takes a full push between 2 and 6 ft over flat ground. The barrels of step 5 go by these.
+
+- The owner's word on the sink rates (2026-12-27): the Alpha clearly worse than the Falcon; the Falcon may be worse at every site; no hard numbers. `uprightSink` of a glider is its extra sink at trim and grows with the square of the speed.
+- Another session reworks the launch (docs/LAUNCH-PLAN.md): balance and bar pressure before and during the run. The hills' run hands both to `launchControl` and `standAtt`.
 - Lag, from Build 544 to now: 2 mph more on a light pull takes 1.6 s, not 2.9; the first 5 degrees of bank with half the roll take 0.28 s, not 0.35. The fastest roll is the same.
 - The Falcon has the same wheels at the hills, and only there.
 
