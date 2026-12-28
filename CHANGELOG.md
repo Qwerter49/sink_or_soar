@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 565: gliders you own stay yours, and new shop prices in career mode (SOS-217). On DEV only.
+  - Every glider you buy stays yours, the used one too when you buy a new one. Pick the one you fly under SHOP, YOUR GLIDERS. You can have one used and one new of each make.
+  - Sell a glider for half its price and half the price of the parts on it, whatever its hours or damage. SELL takes two taps. A totaled glider sells for nothing, and is gone once you fly another.
+  - Parts cost the same on every glider, new or used: speed base tube $100 (it was called the speed bar), aero down tubes $100 (the aero base tube before), aero king post $200.
+  - A broken base tube or down tube costs $50, a broken control frame $150 (all three tubes).
+  - Mending a torn sail starts at $200: $200 or $300 on the Falcon, $250 or $400 on the Sport 3, $350 or $600 on the Litespeed. A new sail costs $400, $700 or $1,600.
+  - A parachute costs $500.
+  - Careers already begun go on with their gliders and parts.
 - DEV Build 564: a thermal holds you while you core it.
   - Circle in the middle of a thermal and you stay in it, in every wind. Before, the wind carried you off while the thermal stood nearly still: even a perfect circle was out of the lift after 30 to 80 seconds.
   - At 5x, 10x and 20x the thermal almost holds you: a circle near it is drawn to the middle. Level the wings to leave.

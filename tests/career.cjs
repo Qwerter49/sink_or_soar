@@ -318,7 +318,7 @@ const PARTS = {
     P.run('SW.careerUi.close()');
 
     // a broken glider
-    P.run('SW.career.dev.break()');
+    P.run(`SW.career.dev.break(); SW.career.dev.add('money', 35)`);
     check('a broken glider does not fly', /Broken/.test(stop(9, 3)));
     check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === 15, A.save());
     check('what you can’t pay you don’t get', P.run(`SW.career.buy('usedRx')`) === false);
@@ -404,26 +404,33 @@ const PARTS = {
     check('...nor flown', /Totaled/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
     check(
       '...but replaced',
-      P.run(`SW.career.buy('usedFalcon')`) && P.run('SW.career.stop()') === '' && A.save().fly === 'falcon',
+      P.run(`SW.career.buy('usedFalcon')`) && P.run('SW.career.stop()') === '' && A.save().fly === 'usedFalcon',
       P.run('SW.career.stop()')
     );
-    set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 3, base: 1, king: 1, speed: 1 } }, money: 200 });
+    set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 3, down: 1, king: 1, speed: 1 } }, fly: 'falcon', money: 200 });
     check(
       'your own totaled Falcon: a new one is for sale, parts are not',
-      P.run(`SW.career.shop().map(i => i.id).join()`) === 'pod,helmet,chute,usedFalcon,newFalcon,usedSport,newSport,usedRx,newRx',
+      P.run(`SW.career.shop().map(i => i.id).join()`) === 'pod,helmet,chute,falcon,usedSport,sport,usedRx,rx',
       P.run(`SW.career.shop().map(i => i.id).join()`)
     );
     P.run(`SW.careerUi.page('shop')`);
     check('the shop says so', /Totaled/.test(P.text('#ccBody')), P.text('#ccBody'));
-    P.run('SW.careerUi.close()');
+    check('...a wreck sells for nothing', P.run(`SW.career.sellPrice('falcon') === 0 && SW.career.sell('falcon') === 0`));
+    check(
+      '...with a used one of your own left, the words say so',
+      /Take another/.test(P.run('SW.career.stop()')),
+      P.run('SW.career.stop()')
+    );
+    P.run(`SW.career.flyWith('usedFalcon'); SW.careerUi.close()`);
+    check('...and it is gone once you fly another', !A.save().wings.falcon && P.run('SW.career.stop()') === '', A.save().wings);
 
     // A torn sail: with a small or a long tear a patch, or else a new sail
     const wing = () => A.save().wings.falcon,
       buy = id => P.run(`SW.career.buy('${id}')`);
     for (const [torn, id, price] of [
-      [1, 'patch', 30],
-      [2, 'patch', 80],
-      [3, 'sail', 200]
+      [1, 'patch', 200],
+      [2, 'patch', 300],
+      [3, 'sail', 400]
     ]) {
       set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 0, torn } }, fly: 'falcon', money: 500 });
       check(`a tear of size ${torn} grounds the glider`, /^Torn/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
@@ -484,27 +491,70 @@ const PARTS = {
       { a, dive } = P.run('({ a: GLIDERS.falcon.pa + GLIDERS.falcon.pb, dive: GLIDERS.falcon.maxDn })');
     check('...and sinks more than the game’s', school > a, [school, a]);
     const best = P.run('SW.career.SINK.full.map((k, i) => k * [GLIDERS.falcon.pa, GLIDERS.falcon.pb][i])').reduce((x, y) => x + y);
-    check('without a speed bar the nose goes down less', P.run('GL.maxDn') < dive);
-    P.run(`SW.career.dev.add('money', 5000)`);
+    check('without a speed base tube the nose goes down less', P.run('GL.maxDn') < dive);
+    P.run(`SW.career.dev.add('money', 9000)`);
     check('a used Falcon is a 2', buy('usedFalcon') && eff() === 2, eff());
-    for (const id of ['base', 'king', 'speed', 'pod', 'helmet']) buy(id);
+    for (const id of ['speed', 'down', 'king', 'pod', 'helmet']) buy(id);
     check('three parts, a pod and a helmet: 7', eff() === 7, eff());
     check(
       'a new Falcon: a fresh sail, but the parts stayed on the old one: 8 and the pod and helmet',
-      buy('newFalcon') && eff() === 10,
+      buy('falcon') && eff() === 10,
       eff()
     );
     check('...the pod and the helmet are still yours', A.save().kit.pod === 1 && A.save().kit.helmet === 1, A.save().kit);
-    for (const id of ['base', 'king', 'speed']) buy(id);
+    for (const id of ['speed', 'down', 'king']) buy(id);
     check('...with the parts bought again: 13', eff() === 13, eff());
     const price = id => P.run(`(SW.career.shop().find(i => i.id === '${id}') || {}).price`);
-    check('used and new gliders', [price('usedSport'), price('newSport'), price('usedRx'), price('newRx')].join() === '400,2000,1500,4000');
-    const parts = ['falcon', 'sport', 'rx'].map(k => P.run(`SW.career.WINGS.${k}.parts`));
-    check(
-      'parts cost more on a better glider',
-      [0, 1, 2].every(i => parts[0][i] < parts[1][i] && parts[1][i] < parts[2][i]),
-      parts
+    check('used and new gliders', ['usedSport', 'sport', 'usedRx', 'rx'].map(price).join() === '400,2000,1500,4000');
+    check('a parachute is $500', price('chute') === 500, price('chute'));
+
+    // Every glider you bought is yours: fly any of them, sell one for half of what it and its parts cost
+    const money = () => A.save().money,
+      flown = () => A.save().fly;
+    check('the used Falcon is still yours, parts and all', P.run(`SW.career.flyWith('usedFalcon')`) && eff() === 7, A.save().wings);
+    check('...half of $100 and of $400 for the parts', P.run(`SW.career.sellPrice('usedFalcon')`) === 250);
+    for (const k of ['usedFalcon', 'falcon', 'usedSport', 'sport', 'usedRx', 'rx']) {
+      if (!A.save().wings[k]) buy(k);
+      P.run(
+        `{ const s = SW.career.progress(); Object.assign(s.wings['${k}'], { speed: 0, down: 0, king: 0 }); s.fly = '${k}'; store.set('career', JSON.stringify(s)); }`
+      );
+      check(
+        `parts cost the same on ${k}`,
+        ['speed', 'down', 'king'].map(price).join() === '100,100,200',
+        ['speed', 'down', 'king'].map(price)
+      );
+      for (const id of ['speed', 'down', 'king']) (P.run(`SW.career.dev.add('money', 200)`), buy(id));
+    }
+    check('all six are yours, and none is for sale', !P.run(`SW.career.shop().some(i => i.group === 'GLIDERS')`), A.save().wings);
+    P.run(`SW.careerUi.page('shop')`);
+    const before = money(),
+      tap = () => P.run(`document.querySelector('[data-act="sell:rx"]').click()`);
+    tap();
+    check('SELL asks once more', money() === before && /TAP AGAIN/.test(P.text('#ccBody')), P.text('#ccBody'));
+    tap();
+    check('...and pays half of $4,000 and $400', money() === before + 2200 && !A.save().wings.rx, [before, money()]);
+    check('...then you fly the best one left', flown() === 'usedRx' && P.run('GL.key') === 'rx', flown());
+    for (const k of ['usedRx', 'sport', 'usedSport', 'usedFalcon']) P.run(`SW.career.sell('${k}')`);
+    check('the school’s is not for sale', P.run(`SW.career.sell('school')`) === 0 && !!A.save().wings.school);
+    P.run(`SW.career.flyWith('falcon'); SW.careerUi.close()`);
+
+    // A save from before Build 565
+    const now = P.run(`store.get('career')`);
+    P.run(
+      `{ const s = SW.career.progress(); s.wings = { school: { h: 0, broken: 0 }, falcon: { h: 70, broken: 0, used: 1, base: 1, king: 1 } }; s.fly = 'falcon'; store.set('career', JSON.stringify(s)); }`
     );
+    const old = P.run('SW.career.progress()');
+    check(
+      'an old save keeps its used glider and its parts',
+      old.fly === 'usedFalcon' &&
+        !old.wings.falcon &&
+        old.wings.usedFalcon.down === 1 &&
+        old.wings.usedFalcon.king === 1 &&
+        old.wings.usedFalcon.h === 70,
+      old.wings
+    );
+    P.run(`store.set('career', ${JSON.stringify(now)}); SW.career.begin(); applyGlider('falcon')`);
+
     P.run(`SW.careerUi.page('shop')`);
     P.run(`document.querySelector('[data-act="buy:chute"]').click()`);
     check(
@@ -581,6 +631,7 @@ const PARTS = {
     );
     check('a broken glider has to be fixed first', /fix the glider/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
     check('...there is no other one to buy', !P.run(`SW.career.shop().some(i => i.group === 'GLIDERS')`));
+    check('...nor one to take or to sell', !P.run(`SW.career.flyWith('school') || SW.career.sell('falcon')`) && A.save().fly === 'falcon');
     P.run(`SW.careerUi.page('shop'); document.querySelector('[data-act="buy:fix"]').click(); SW.careerUi.close()`);
     check('...and then you may launch, still in the weekend', !P.run('SW.career.stop()') && P.run('SW.fullDay.weekend() && SW.dayRivals.pilots().length === 10') && A.now().state === 'setup', [P.run('SW.career.stop()'), A.now()]); // prettier-ignore
     // Totaled on the first day: the others fly on, and career mode goes back to daily flying with a glider to buy

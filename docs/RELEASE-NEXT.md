@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 49
 
 ## Waiting on DEV
 
+Build 565, waiting on the owner's flight and word (part of career mode, so it ships only with it):
+
+- Gliders stay yours and can be sold, and new shop prices (CHANGELOG.md; `WINGS`, `FIX` and `PRICE` in `src/modes/career.js`).
+
+To try before it ships, in career mode: buy a used and a new glider, change between them, sell one; a career begun on an older build; whether the prices feel right at $15 an hour of work.
+
 Build 564, waiting on the owner's flight and word:
 
 - A thermal holds a glider that cores it, more so at 5x and up, and Lookout's foothill thermals reach cloud base in wind (CHANGELOG.md; `src/sim/coring.js`).

@@ -324,6 +324,29 @@ SW.careerUi = (() => {
   const head = words => `<h3>${words}</h3>`;
   const rec = t => `<em>+${t.rec} ${C.KIND_NAME[t.kind]}</em>`;
 
+  // SELL takes two taps. selling: the glider it was last tapped for
+  let selling = '',
+    sale = null;
+  const shopShown = () => open() && /^SHOP/.test($('ccTag').textContent);
+  // One of your gliders in the shop, with what you can do with it
+  function gliderLine(s, k) {
+    const w = s.wings[k],
+      wreck = w.broken >= C.TOTAL,
+      flown = s.fly === k,
+      price = C.sellPrice(k),
+      state = wreck ? 'Totaled. ' : `${w.broken ? 'Broken. ' : ''}${w.torn ? 'Torn. ' : ''}`,
+      parts = C.PARTS.filter(id => w[id]).map(id => C.PART_NAME[id].toLowerCase()),
+      sub = k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', '),
+      sure = selling === k && sale.armed();
+    return line(
+      C.WINGS[k].name,
+      state + sub,
+      button(`fly:${k}`, flown ? 'FLYING IT' : 'FLY IT', flown || !!C.event() || wreck) +
+        (price ? button(`sell:${k}`, sure ? 'TAP AGAIN' : `SELL ${money(price)}`, !!C.event()) : ''),
+      flown ? 'on' : ''
+    );
+  }
+
   const PAGES = {
     tasks() {
       const all = C.tasks(),
@@ -346,7 +369,7 @@ SW.careerUi = (() => {
             ? head('COURSES') +
               courses
                 .map(t => {
-                  const off = t.rx && s.fly !== 'rx',
+                  const off = t.rx && C.WINGS[s.fly].GL !== 'rx',
                     on = flown === t;
                   return line(
                     t.name,
@@ -409,20 +432,8 @@ SW.careerUi = (() => {
           `<p class="fine">Efficiency: ${C.effParts()
             .map(([what, n, most]) => `${escHtml(what)} ${n}/${most}`)
             .join(', ')}. The sail loses 1 for every 10 hours of flight.</p>` +
-          (own.length > 1
-            ? head('YOUR GLIDERS') +
-              own
-                .map(k => {
-                  const w = s.wings[k];
-                  return line(
-                    C.WINGS[k].name,
-                    `${w.broken >= C.TOTAL ? 'Totaled. ' : w.broken ? 'Broken. ' : ''}${w.torn && w.broken < C.TOTAL ? 'Torn. ' : ''}${k === 'school' ? 'A rental, free' : `${Math.floor(w.h)} hours`}`,
-                    button(`fly:${k}`, s.fly === k ? 'FLYING IT' : 'FLY IT', s.fly === k || !!C.event() || w.broken >= C.TOTAL),
-                    s.fly === k ? 'on' : ''
-                  );
-                })
-                .join('')
-            : '') +
+          head('YOUR GLIDERS') +
+          own.map(k => gliderLine(s, k)).join('') +
           Object.entries(groups)
             .map(([g, items]) => head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, money(i.price), !i.can))).join(''))
             .join(''),
@@ -436,6 +447,16 @@ SW.careerUi = (() => {
             C.flyWith(k);
             refit();
             PAGES.shop();
+          },
+          sell(k) {
+            if (selling !== k) sale = twoTaps(PAGES.shop, shopShown);
+            selling = k;
+            sale.tap(() => {
+              const flown = C.look().fly === k;
+              C.sell(k);
+              if (flown) refit();
+              PAGES.shop();
+            });
           }
         },
         buttons: [CLOSE]
