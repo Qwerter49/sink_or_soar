@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 580, waiting on the owner's flight and word:
+
+- Finer controls at 10x and 20x, back to 1x before a crash, and a steady chase view at 5x to 20x (CHANGELOG.md; `NEAR`, `CURVE` and `AHEAD` in `src/sim/fast-time.js`, `followFlight` in `src/render/camera.js`).
+
+To try before it ships, by touch, by tilt and on a controller: hold a glide toward a point at 10x and at 20x, is the bar now too soft in the middle? Circle in a thermal at 20x. Fly at the ridge and down into the field at both speeds: is 1x back early enough, and does it ever come when nothing is in the way? Watch for the 20x jitter on the device where you saw it.
+
 Build 579, waiting on the owner's flight and word:
 
 - The school's Falcon as a rental in the Wingman Weekend, and spare parts for competitions (CHANGELOG.md; `rentalDue`, `SPARES` and `SPARE_MOST` in `src/modes/career.js`).

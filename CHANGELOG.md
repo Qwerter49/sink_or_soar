@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 580: finer controls at 10x and 20x, and normal speed before a crash.
+  - At 10x and 20x a tap on a key or a small nudge of the stick, a finger or the phone now turns you a few degrees, so you can correct your glide. At 20x the shortest tap used to turn you a third of a circle. Full bar still banks you all the way to circle in a thermal.
+  - Pushing all the way out at 10x and 20x flies slowly and no longer stalls.
+  - When you are about to fly into the ground, trees, a building or a cable at 10x or 20x, the game goes back to 1x with 7 seconds or more to turn away in nearly every case. Coming down on a landing field it does so too, in time to land. Pick the speed again when you are clear.
+  - The glider no longer jerks in the chase view at 5x, 10x and 20x when a picture comes late.
 - DEV Build 579: a rental for the Wingman Weekend, and spare parts for competitions (SOS-217).
   - In career mode, if you break your glider or tear its sail in a Wingman Weekend and can't pay to mend it, the school lends you its Falcon: SHOP, then FLY IT. You can change back once yours is mended.
   - A totaled glider of your own no longer ends the weekend: fly the school's. Totaling the school's still ends it. After the weekend you have your own glider back, in the state you left it.

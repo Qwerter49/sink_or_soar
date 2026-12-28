@@ -828,6 +828,7 @@ function readInput(dt) {
   holdKey('r', kr, dt);
   holdKey('p', kp, dt);
   const onRun = state === 'ready' || state === 'launch',
+    fast = SW.fastTime.on() ? SW.fastTime : null, // 10x and 20x: a finer bar (src/sim/fast-time.js)
     LS = SW.launchStance,
     keyIn = kp > 0 && LS.keysHold(); // a pull-in key on the launch holds the nose level, and builds up from there once you fly
   if (keyIn && !onRun) keyHold.p = Math.min(keyHold.p, 0.6);
@@ -864,6 +865,10 @@ function readInput(dt) {
       r = clamp(r + q.r, -1, 1);
       p = clamp(p + pp, -1, 1);
     }
+    if (fast) {
+      r = fast.roll(rcExpo(clamp(r, -1, 1), RC.expoR));
+      p = fast.pitch(clamp(p, -1, 1));
+    }
     r *= SW.cold.grip;
     if (p < 0) p *= SW.cold.grip;
     const ks = Math.min(1, dt * 10);
@@ -877,7 +882,9 @@ function readInput(dt) {
   // In flight a tap is gentle and holding a key builds the input up to full over about 1.5 s. On the launch run the bar needs fine,
   // small corrections, so a key starts from nothing and leans in gradually (about 0.4 after half a second, 0.85 at most).
   // Roll keys go through the expo too: a tap is ~0.29 bank input, a long hold still reaches full.
-  const amtOf = onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => rcExpo(lerp(0.5, 1, U.smooth(0, 1.6, t)), RC.expoR);
+  const amtOf = onRun
+    ? t => 0.85 * U.smooth(0, 1.3, t)
+    : t => rcExpo(lerp(fast ? fast.keyStart : 0.5, 1, U.smooth(0, 1.6, fast ? t * fast.keyRush : t)), RC.expoR);
   // Pitch: a tap on a pitch key is a small, gentle bar movement (15%) and holding it builds smoothly to full.
   const amtP = keyIn ? t => LS.keyPull(onRun ? t : 1) : onRun ? t => 0.85 * U.smooth(0, 1.3, t) : t => lerp(0.15, 1, U.smooth(0, 1.6, t));
   // Push-out (p < 0) is easier to reach than pull-in on a phone (wingovers need it): full push at a shorter drag / smaller tilt (kPush), and
@@ -942,7 +949,11 @@ function readInput(dt) {
     r = clamp(r + q.r * g, -1, 1);
     p = clamp(p + pp * g, -1, 1);
   }
-  const k = Math.min(1, dt * (onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
+  const k = Math.min(1, dt * (fast ? fast.follow : onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
+  if (fast) {
+    r = fast.roll(clamp(r, -1, 1));
+    p = fast.pitch(clamp(p, -1, 1));
+  }
   r *= SW.cold.grip; // (numb hands: src/sim/cold.js. 1 as long as you are warm. Pulling in stays as it is)
   if (p < 0) p *= SW.cold.grip;
   if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead

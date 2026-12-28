@@ -101,6 +101,7 @@ function flyStep(dt, seen) {
   SW.tired.own();
   readInput(dt);
   SW.tired.lag(dt); // (src/sim/tired.js)
+  SW.fastTime.look(dt * simRepeats()); // about to crash at 10x or 20x: back to 1x (src/sim/fast-time.js)
   const reps = simRepeats();
   SW.cold.step(dt * reps); // (src/sim/cold.js)
   for (let i = 0; i < reps; i++) {
@@ -215,7 +216,8 @@ function drawPicture(t, dt) {
       _flFull.copy(glider.quaternion);
       glider.quaternion.multiply(_flInv.copy(_flQ).invert());
     }
-    updateCamera(Math.min(0.25, dt * (1 + (visFastS - 1) * visFastK))); // the chase camera keeps up at higher sim speeds
+    const shown = dt * (1 + (visFastS - 1) * visFastK); // s of flight in this picture
+    updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
     if (tipped) {
       glider.quaternion.copy(_flFull);
       glider.updateMatrixWorld(true);

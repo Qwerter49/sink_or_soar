@@ -76,7 +76,11 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     state: 'flying',
     S: { airT: 60, agl: 500, upright: false },
     GL: { arcade: false },
-    SW: { cold: { grip: 1 }, launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} } }, // balancing on the launch: off unless a check switches it on
+    SW: {
+      cold: { grip: 1 },
+      fastTime: { on: () => false },
+      launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} }
+    }, // balancing on the launch: off unless a check switches it on
     vgS: { v: 0, target: 0 },
     VG_KEYS: {},
     invertPitch: false,

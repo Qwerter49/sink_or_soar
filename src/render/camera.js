@@ -167,7 +167,23 @@ function placeChase(dt) {
   return el;
 }
 const _viewQ = new THREE.Quaternion();
-function updateCamera(dt) {
+/* The chase position eases after its spot at k (1/s of flight). At 5x to 20x the spot moves several metres from one picture to the next, and with a plain
+   ease the camera would hang back by more after a late picture and less after an early one, which shows as a jerk of the glider. There it is
+   worked out as if the spot had moved evenly in between, so the camera stays as far behind whatever the time between two pictures. */
+const _wasDesired = new V3();
+function followFlight(to, k, dt, moved) {
+  const plain = 1 - Math.exp(-dt * k);
+  if (visFastK < 0.005 || moved <= 0) {
+    camPos.lerp(to, plain);
+    return;
+  }
+  const left = Math.exp(-moved * k),
+    late = (1 - left) / (moved * k) - left; // how much of the spot's own move the camera is still to make up
+  _p.subVectors(to, _wasDesired).multiplyScalar(-late * visFastK);
+  camPos.lerp(to, lerp(plain, 1 - left, visFastK)).add(_p);
+}
+// moved: the s of flight since the last picture, where dt stops at a quarter of a second.
+function updateCamera(dt, moved = dt) {
   SW.gf.update(dt); // g-force load for the helmet sink, grey edges, sound and vibration (render/gforce.js)
   if (state === 'menu' || state === 'loading') {
     setPilotSelfVisible(true);
@@ -260,7 +276,8 @@ function updateCamera(dt) {
   // On the launch edge: a little to the side and higher, so you see the glider standing over the drop.
   if (onEdge) ((desired.x += S.heading.z * 4), (desired.z -= S.heading.x * 4));
   if (chaseSnap) camPos.copy(desired);
-  else camPos.lerp(desired, 1 - Math.exp(-dt * lerp(6, 3.2, kk))); // the chase position; looking around never feeds back into it
+  else followFlight(desired, lerp(6, 3.2, kk), dt, moved); // the chase position; looking around never feeds back into it
+  _wasDesired.copy(desired);
   _mid.copy(S.pos).addScaledVector(_u, -CHASE.mid);
   _knees.copy(S.pos).addScaledVector(_u, -2.2);
   const el = placeChase(dt),

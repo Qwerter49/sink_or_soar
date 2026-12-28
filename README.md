@@ -144,7 +144,7 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 ```
 index.html            Simulator entry page; scripts load in a fixed order (see the comment in the file)
 src/app/              main loop, run state, shared helpers, build stamp (version.js)
-src/sim/              flight model, launch, landing, wingovers, VG, wind, how a thermal holds you while you circle in it (coring.js), scoring, what the instrument works out (flight-computer.js), the time of day (day.js), its wind (day-wind.js), launching with that from behind (tail-launch.js) and its lift (day-lift.js), and how one day differs from the next (day-weather.js), the temperature (temperature.js) and a pilot who gets cold (cold.js) or tired (tired.js)
+src/sim/              flight model, launch, landing, wingovers, VG, wind, how a thermal holds you while you circle in it (coring.js), the finer bar and the return to 1x at 10x and 20x (fast-time.js), scoring, what the instrument works out (flight-computer.js), the time of day (day.js), its wind (day-wind.js), launching with that from behind (tail-launch.js) and its lift (day-lift.js), and how one day differs from the next (day-weather.js), the temperature (temperature.js) and a pilot who gets cold (cold.js) or tired (tired.js)
 src/input/            keyboard, mouse, touch, tilt and gamepad
 src/render/           camera, glider model, effects, the graphics levels (gfx.js) and the separate graphics settings (gfx-options.js), how
                       the near clouds are drawn (cloud-puffs.js), your shadow and its rainbow rings on the clouds (glory.js) and on the morning fog (fog-glory.js), the sun, the light and the sky of a full day (day-light.js, day-sky.js) and the mountains' shadows (hill-shade.js) and the morning fog (valley-fog.js) in it, the instrument on the bar and its screen (vario.js, vario-screen.js), the VG rope (vg-rope.js)
@@ -189,6 +189,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run full-day` plays a Full day through on a phone's page: the set-up area and its buttons, the clock's paces, flights that count and flights that don't, the end of the day, what is kept between visits, the sun and its light at every hour, and the mountains' shadows against the sun's own rays. It also runs the Arcade for a moment, which shares some of those files.
 - `npm run tree-air` checks that the leaves on Ultra and Max show the lift that is really there, and that the flight is the same with and without them (docs/PHYSICS.md, section 4).
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).
+- `npm run fast-time` flies at 10x and 20x: small corrections, full circles, back to 1x in time to save a crash, and a steady chase view.
 - `npm run coring` circles in thermals at both sites, in every wind and at every sim speed, and checks that they hold you.
 - `npm run glory` checks the pilot's glory and the DEV start 7,500 ft over launch (docs/CLOUDS.md).
 - `npm run follow-cam` checks that the chase cam keeps the glider and the pilot in the middle of the picture while you look around, in the air, over trees, on the ramp and on landing.
