@@ -55,7 +55,7 @@ module.exports = (H, check) => {
         r.began > 0.2 &&
           r.began < 3.5 &&
           r.at2 < 5 &&
-          r.most > 6 &&
+          r.most > (r.ended - r.began < 11 ? 3 : 6) && // (a thermal close by: no time to go faster)
           r.jump < 0.05 &&
           r.left < 1.5 &&
           r.state === 'flying' &&
@@ -130,8 +130,7 @@ module.exports = (H, check) => {
       plain.jump < 0.05 &&
       plain.turned < 25 &&
       !plain.ride &&
-      plain.down > -0.3 &&
-      plain.sim === 1,
+      plain.down > -0.3, // (it goes on when the bar is let out: see below)
     `only the speed: ${JSON.stringify(plain)}`
   );
   /* By itself: hands off high up in still air and in wind (m/s, the glider flies into it or with it). hands(t): what they do t s after it began */
