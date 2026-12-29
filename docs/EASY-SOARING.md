@@ -51,12 +51,15 @@ If it feels wrong: `KEEP` in the file (`from`, `most`, `step`, `rate`).
 
 Jay, 2026-12-29: the glide that took you to a thermal did too much. It should only speed up the game on a long glide, started by a slow pull all the way in (not by a strong pull, not by half a pull), and taking you to lift should be a switch of its own.
 
-- Pull in slowly, over 1 s or more, all the way, 300 m or more over the ground. The keys always pull in slowly, so there it takes 2.5 s of holding once the bar is in. The rope does not matter.
-- The speed goes up to 20x in about 5 s and stays while the bar is in. Let it out, or tap the screen, and it is over.
-- The wings are yours. A bar all the way in would dive, so the glide holds 1.3 times the trim speed instead.
-- The speed eases down in a good thermal that lies on the path and goes up again after it. Also before a turnpoint, in a turn and near the ground (200 m, where it ends). No messages in lift.
+Jay, later that day: on glide it should fly the best glide (the most ground speed for its sink rate), and going in and out should be smoother and automatic.
 
-**Glides take you to lift** (its own switch, off at first): the same pull, and it steers to the best thermal within glide, up to 100° to either side, slows down there and starts the thermal ride. After 4 s it is locked on and the bar can be let go; push out or tap to end it. 10x or 20x picked on a straight glide starts it too.
+- Starts by itself after 4 s of straight flight with quiet hands, 300 m or more over the ground, out of lift, with a minute of the game or more to glide. A slow pull all the way in (1 s or more; on the keys 2.5 s of holding) starts it at once. A strong pull or half a pull does not.
+- Flies the speed that gets farthest over the ground for each metre of height, with the wind and the sink of the moment (`bestSpeed`): faster into the wind and in sink, slower with the wind behind. Never past half the bar, where a dive begins. The bar goes over to it in about 2 s (`grip`).
+- The speed goes up to 20x in about 6 s. The wings are yours: small corrections change nothing else.
+- Ends, slowing down over 1 to 3 s while the bar comes back to your hands: in a real turn (25° of bank), when you push out or pull in hard, with a tap, when you stay in lift with the bar let out, and 200 m over the ground. After a turn it starts again by itself. After a tap or a push it stays off until you have been in lift, or pull in slowly.
+- The speed eases down in lift on the path and up again after it, and before a turnpoint. No messages in lift.
+
+**Glides take you to lift** (its own switch, off at first): started by the slow pull, not by itself, and it steers to the best thermal within glide, up to 100° to either side, slows down there and starts the thermal ride. After 4 s it is locked on and the bar can be let go; push out or tap to end it. 10x or 20x picked on a straight glide starts it too.
 
 `CRUISE` holds the numbers: `rise` for how slow the pull has to be, `full` for how far in.
 
