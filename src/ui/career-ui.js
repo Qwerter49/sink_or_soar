@@ -8,13 +8,14 @@
      hud()        the task and how far along it is, in the air (ui/hud.js); corner(): the next corner of the box pattern, for the marker
      judge()      from showResult (ui/menus.js), before the Full day writes the flight down: returns a function that puts the words on the results
      dayShown()   the results of a whole day (ui/setup-area.js)
+     refit()      you took another glider at the set-up area, or bought something: the flight there is set up again with it (ui/glider-boxes.js)
      leave()      back to your own site, glider and mode (toMenu, ui/scoreboard-ui.js)
      cue()        the line over TAP TO RUN (sim/launch.js)
      open()       is the overlay open? The day's clock stands still meanwhile
    To change it: a page of the overlay is a function in PAGES; its looks are "Career mode" in styles.css.
    Uses: modes/career.js, modes/career-tasks.js, modes/lessons.js, modes/full-day.js, modes/wingman.js, modes/comp.js, modes/xc.js, render/vario.js, app/run-state.js,
      app/shared.js, config/gliders.js, ui/career-cards.js, ui/analysis.js (fAlt, fDist), ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js.
-   Used by: ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/hud.js, sim/launch.js. */
+   Used by: ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/glider-boxes.js, ui/hud.js, sim/launch.js. */
 'use strict';
 SW.careerUi = (() => {
   const C = SW.career,
@@ -102,14 +103,14 @@ SW.careerUi = (() => {
     if (c) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
   }
-  // You bought something or took another glider: it stands there now
+  // You bought something or took another glider: it stands there now, and you stay where you are
   function refit() {
     if (!C.on() || state !== 'setup') return;
     gear(C.begin());
     SW.fullDay.keepHour();
     SW.fullDay.begin(); // (new gear can bring other pilots out, and those there fly copies of your glider)
     entered();
-    setupArea.stand();
+    setupArea.refit();
   }
 
   /* ---------- What the results say ---------- */
@@ -404,7 +405,9 @@ SW.careerUi = (() => {
       price = C.sellPrice(k),
       state = wreck ? 'Totaled. ' : `${w.broken ? 'Broken. ' : ''}${w.torn ? 'Torn. ' : ''}`,
       parts = C.PARTS.filter(id => w[id]).map(id => C.PART_NAME[id].toLowerCase()),
-      sub = k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', '),
+      box = SW.worlds.lookout.setup.boxes[C.boxOf(k)],
+      kept = wreck ? '' : box ? `In the ${box.name} box. ` : k === 'school' ? '' : 'Kept in the shop. ',
+      sub = kept + (k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', ')),
       sure = selling === k && sale.armed();
     return line(
       C.WINGS[k].name,
@@ -563,7 +566,7 @@ SW.careerUi = (() => {
           `<p class="fine">Efficiency: ${C.effParts()
             .map(([what, n, most]) => `${escHtml(what)} ${n}/${most}`)
             .join(', ')}. The sail loses 1 for every 10 hours of flight.</p>` +
-          head('YOUR GLIDERS') +
+          head(`YOUR GLIDERS${C.owned() <= C.BOXES ? `: ${C.owned()} OF ${C.BOXES}` : ''}`) +
           own.map(k => gliderLine(s, k)).join('') +
           Object.entries(groups)
             .map(([g, items]) => head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, money(i.price), !i.can))).join(''))
@@ -758,6 +761,7 @@ SW.careerUi = (() => {
     cue,
     draw,
     entered,
+    refit,
     setupLine,
     hud,
     corner,

@@ -60,7 +60,25 @@ SW.baseTube = (() => {
   const REST = 0.45, // t of the thumb rest (WING)
     HAND = 0.515; // t of the middle of the pilot's hands: the pocket beside the index finger, 5 cm farther in, then lies round the thumb rest
 
-  const X = { key: '', bar: BARS.falcon, geo: null, HAND, REST, FAR, point, along, section, width, thick, rows, sweep, set, piece };
+  const X = {
+    key: '',
+    bar: BARS.falcon,
+    geo: null,
+    HAND,
+    REST,
+    FAR,
+    point,
+    along,
+    section,
+    width,
+    thick,
+    rows,
+    sweep,
+    set,
+    piece,
+    as,
+    plainOf
+  };
   const made = {}; // glider -> its plain bar
 
   /* ---------- The line ---------- */
@@ -251,6 +269,21 @@ SW.baseTube = (() => {
     FRAME.hold = HAND;
     FRAME.grip.set(0, (P.y - FRAME.BR.y) * rig.scale.y, (P.z - FRAME.BR.z) * rig.scale.z);
     FRAME.gripTurn = Math.atan2(-way.z, way.x);
+  }
+  /* Runs fn as if glider `key` were flown, for a glider that stands beside yours (src/render/parked-gliders.js). The rig has to have that glider's size
+     (SW.rivals.onRig). plainOf: that glider's bar as High, Low and phones draw it. */
+  function as(key, fn) {
+    const was = [X.key, X.bar];
+    X.key = key;
+    X.bar = BARS[key] || BARS.falcon;
+    try {
+      return fn();
+    } finally {
+      [X.key, X.bar] = was;
+    }
+  }
+  function plainOf(key) {
+    return as(key, () => made[key] || (made[key] = sweep(rows(-1, 1), plain, 10)));
   }
   // A broken-off part of the bar as it is drawn now (Ultra keeps its own outline in userData.section).
   function piece(from, to) {

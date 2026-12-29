@@ -6,7 +6,7 @@
      knuckles). paint draws the whole picture: w across from tip to tip, h from the front edge (0) to the back edge (h). It is stretched over the wing.
    To change a color: DESIGNS. The monarch's panels: PANELS and INK.
    Which glider wears which: of(). In career mode the designs are named as its gliders are (WINGS in modes/career.js).
-   Uses: modes/career.js (flying). Used by: render/glider-model.js (wearSail). */
+   Uses: modes/career.js (flying). Used by: render/glider-model.js (wearSail), render/parked-gliders.js. */
 (function () {
   'use strict';
   const RED = '#d01c26',
@@ -73,6 +73,8 @@
   SW.sails = {
     DESIGNS,
     // The design on glider `key` (of GLIDERS) as you fly it now, or null for the colors picked in the menu. The Alpha is a rental everywhere
-    of: key => DESIGNS[key === 'alpha' ? key : SW.career.flying(key)] || null
+    of: key => DESIGNS[key === 'alpha' ? key : SW.career.flying(key)] || null,
+    // The design of a glider that career mode names `wing`, or null (render/parked-gliders.js)
+    ofWing: wing => DESIGNS[wing] || null
   };
 })();

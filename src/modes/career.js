@@ -8,7 +8,8 @@
      Energy                 a flight, its time in the air and every hour of work take some (ENERGY); after each day you pick how you rest (REST)
      Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
                             all three cost recognition (LOSS)
-     Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith)
+     Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith). You can have BOXES of them, one for each
+                            storage box at the set-up area (boxesOf, src/ui/glider-boxes.js)
      Senior                 after SENIOR's flights and hours in the air you are a hill instructor, with better pay, and may buy more than a Falcon
      Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE;
                             each competition day you fly earns recognition (DAY_REC) on top of what the place at the end does (COMP_REC)
@@ -137,7 +138,7 @@
     RIDE = 10, // back to the field when you land out
     PRIZE = [1000, 500, 250];
   /* Every glider there is to fly, in the order of the shop: GL (its key in config/gliders.js), name, used (it comes with USED_H on the sail), and in $: price, sail (a new
-     one put on), patch (a small tear, a long one). `about` is a word on it in the shop. parts: the share of PRICE that its parts cost. You can have one of each. */
+     one put on), patch (a small tear, a long one). `about` is a word on it in the shop. parts: the share of PRICE that its parts cost. You can have one of each, and BOXES in all. */
   const SAILS = {
     falcon: { sail: 250, patch: [200, 225] },
     sport: { sail: 700, patch: [250, 400] },
@@ -213,6 +214,7 @@
     kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
     wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part }
     fly: 'school', // the one you fly
+    boxes: [], // your gliders by storage box (boxesOf)
     gigs: { day: 0, list: [] }, // the big jobs of that day (drawGigs)
     grounded: false, // caught over the ridge without a parachute
     event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
@@ -671,11 +673,15 @@
         );
       }
     if (inEvent(s)) return list; // (an event is flown to its end on the glider you entered with, or the school's)
+    const full = yours(s).length >= BOXES;
     for (const [k, { name: what, used, price, about }] of Object.entries(WINGS)) {
       if (k === 'school' || owns(s, k)) continue;
-      const may = WINGS[k].GL === 'falcon' || senior(s),
+      const allowed = WINGS[k].GL === 'falcon' || senior(s),
+        may = allowed && !full,
         sub = used ? `${USED_H} hours on it, and baggy, but your own.` : 'A fresh sail, no parts on it.',
-        needs = `You need ${SENIOR.flights} flights and ${SENIOR.air} hours in the air to buy one`;
+        needs = allowed
+          ? 'Your storage boxes are full. Sell a glider first'
+          : `You need ${SENIOR.flights} flights and ${SENIOR.air} hours in the air to buy one`;
       add(k, used ? what : `New ${what}`, may ? `${sub} ${about}`.trim() : needs, price, 'GLIDERS', may);
     }
     return list;
@@ -709,8 +715,25 @@
   }
   // Fly glider k from now on. A wreck of your own that you leave behind is thrown away; the school's stays, as it has no other one for you
   function take(s, k) {
+    const was = boxesOf(s);
+    if (k !== 'school' && !was.includes(k) && was.includes(s.fly)) was[was.indexOf(s.fly)] = k; // (it had no box: it gets that of the one you flew)
     if (s.fly !== 'school' && !owns(s, s.fly)) delete s.wings[s.fly];
     s.fly = k;
+    s.boxes = was;
+    s.boxes = boxesOf(s);
+  }
+  /* The storage boxes: [the glider (in WINGS) in each, or null]. A glider keeps its box for as long as it is yours. A box with none of yours holds the
+     school's Falcon, which you rent. BOXES is how many gliders you can have. Who bought more before Build 594, when there was no such limit, keeps them all:
+     those without a box are kept in the shop, and the one you pick to fly there gets one. */
+  const BOXES = 3,
+    yours = s => Object.keys(s.wings).filter(k => k !== 'school' && owns(s, k));
+  function boxesOf(s) {
+    const mine = yours(s),
+      list = Array.from({ length: BOXES }, (_, i) => (mine.includes(s.boxes[i]) ? s.boxes[i] : null));
+    for (const k of mine) if (!list.includes(k) && list.includes(null)) list[list.indexOf(null)] = k;
+    if (mine.includes(s.fly) && !list.includes(s.fly)) list[BOXES - 1] = s.fly;
+    if (list.includes(null)) list[list.indexOf(null)] = 'school';
+    return list;
   }
   // During an event you stay on the glider you entered with, and sell none
   const inEvent = s => !!s.event && !s.event.over,
@@ -742,6 +765,7 @@
       const price = inEvent(s) ? 0 : sellPrice(s, k);
       if (!price) return 0;
       s.money += price;
+      s.boxes = boxesOf(s); // (the others stay in theirs)
       delete s.wings[k];
       if (s.fly === k) s.fly = BEST.find(q => owns(s, q)) || 'school';
       return price;
@@ -1194,6 +1218,10 @@
     sell,
     flyWith,
     mayFly: k => mayFly(look(), k),
+    BOXES,
+    owned: () => yours(look()).length,
+    boxes: () => (daily(look()) ? boxesOf(look()) : ['school', null, null]), // (at school there is one glider, the school's)
+    boxOf: k => boxesOf(look()).indexOf(k), // the number of its box, -1: none
     // Flying a glider of your own, so there is still the school's to fall back on (src/modes/full-day.js)
     hasRental: () => look().fly !== 'school',
     spared: () => !!(current && current.spared),

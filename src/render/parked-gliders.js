@@ -1,0 +1,105 @@
+/* Your own gliders that stand on the ground while you don't fly them: at the set-up area, each in front of its storage box (src/ui/glider-boxes.js).
+   The one you fly is the glider of render/glider-model.js as ever; these are copies of it, as the other pilots' are, without a pilot. Each looks like
+   the glider it is: its size, its kingpost, its base tube, its sail.
+
+     init(scene, copy)     from glider-model.js, once: makes the copies. copy() returns one
+     rest(at, k, pos, q)   how a glider stands by itself: on its base tube and the end of its keel, nose up. at: { x, z, yaw (rad to the left of straight
+                           out) }, k: the scale of its rig. Sets pos (its hang point) and q. For the glider you fly too (ui/setup-area.js)
+     dress(i, look)        copy i becomes the glider look: { key (in GLIDERS), wing (its name in career mode, for its sail; none: your own colors) }
+     place(i, pos, q, size)   puts copy i there. size: { across, tall }, 1 is set up, less is folded (ui/glider-boxes.js)
+     hide(i)
+     asIts(mesh, fn)       runs fn with the size and the bar of that copy's glider in place of the one you fly (render/ultra/craft.js)
+
+   What one costs to draw: 7 to 9 calls, and with it a soft shadow on the ground. Computers draw its true shadow too.
+   To change: whose colors a sail has is sailOf, who casts a true shadow is `casts` in place().
+   Uses: util/util.js; once the game runs: render/glider-model.js, base-tube.js, sails.js, ground-shadow.js, gfx.js, config/gliders.js, modes/rivals.js (onRig),
+     world/engine-world.js, app/shared.js (V3, clamp), THREE (three.js r128, loaded from index.html).
+   Used by: render/glider-model.js, render/ultra/craft.js, craft-max.js, ui/setup-area.js, ui/glider-boxes.js. */
+(function () {
+  'use strict';
+  const HOW_MANY = 3, // one for each storage box
+    KEEL = { y: 0.1, z: 0.95 }; // the end of the keel, in the rig as built
+  const list = []; // each: { mesh, cloth (the material of its sail), shadow (its soft one, made when it first stands there), look: what it wears now }
+  let ground = null; // the scene, for the shadows
+
+  function init(scene, copy) {
+    ground = scene;
+    for (let i = 0; i < HOW_MANY; i++) {
+      const mesh = copy(),
+        { pilot } = mesh.userData;
+      mesh.visible = false;
+      mesh.userData.parked = true;
+      pilot.rb.visible = pilot.strap.visible = false; // (nobody hangs in it)
+      for (const a of pilot.arms) a.arm.visible = a.fore.visible = a.hand.visible = false;
+      scene.add(mesh);
+      list.push({ mesh, cloth: mesh.getObjectByName('rig').children[0].material, shadow: null, look: '' });
+    }
+  }
+
+  const _e = new THREE.Euler();
+  function rest(at, k, pos, q) {
+    const base = { y: FRAME.BL.y * k.y, z: FRAME.BL.z * k.z }, // in the glider's own frame: the base tube
+      keel = { y: KEEL.y * k.y, z: KEEL.z * k.z },
+      sin = Math.sin(at.yaw),
+      cos = Math.cos(at.yaw),
+      ground = z => E.gridH(at.x + sin * z, at.z + cos * z); // z m behind the hang point
+    const long = Math.hypot(keel.y - base.y, keel.z - base.z),
+      slope = Math.atan2(ground(keel.z) - ground(keel.z - long), long),
+      noseUp = Math.atan2(keel.y - base.y, keel.z - base.z) - slope;
+    const baseZ = base.y * Math.sin(noseUp) + base.z * Math.cos(noseUp),
+      baseY = base.y * Math.cos(noseUp) - base.z * Math.sin(noseUp);
+    pos.set(at.x, ground(baseZ) + 0.04 - baseY, at.z);
+    q.setFromEuler(_e.set(noseUp, at.yaw, 0, 'YXZ'));
+  }
+
+  // The colors of its sail: the design that comes with the glider, over those you picked in the menu (render/sails.js)
+  const sailOf = wing => ({ ...SCHEMES[schemeKey], ...(wing ? SW.sails.ofWing(wing) : null) });
+  function dress(i, { key, wing }) {
+    const G = list[i],
+      look = `${key} ${wing} ${schemeKey}`;
+    if (G.look === look) return;
+    G.look = look;
+    styleCopy(G.mesh, key);
+    G.mesh.getObjectByName('bar').geometry = SW.rivals.onRig(G.mesh, () => SW.baseTube.plainOf(key));
+    G.mesh.userData.scheme = sailOf(wing); // (Ultra draws its own picture of it)
+    if (G.cloth.map) G.cloth.map.dispose();
+    G.cloth.map = drawSail(G.mesh.userData.scheme);
+    G.cloth.needsUpdate = true;
+  }
+
+  function place(i, pos, q, { across, tall }) {
+    const G = list[i],
+      { mesh } = G,
+      size = mesh.getObjectByName('rig').scale,
+      casts = SW.gfx.quality === 'high'; // (phones: only the soft one, which costs next to nothing)
+    mesh.visible = true;
+    mesh.position.copy(pos);
+    mesh.quaternion.copy(q);
+    mesh.scale.set(across, tall, 1);
+    if (mesh.userData.casts !== casts) {
+      mesh.userData.casts = casts;
+      mesh.getObjectByName('rig').traverse(o => o.isMesh && (o.castShadow = casts));
+    }
+    if (!G.shadow) ground.add((G.shadow = gShadow.forParked()));
+    const { shadow } = G;
+    shadow.visible = gShadow.dark > 0.005;
+    shadow.material.opacity = gShadow.dark;
+    shadow.position.copy(shadowUnder(pos));
+    shadow.rotation.set(0, Math.atan2(2 * (q.w * q.y + q.x * q.z), 1 - 2 * (q.y * q.y + q.x * q.x)), 0);
+    shadow.scale.set(10.6 * size.x * across, 1, SHADOW_LONG * size.z);
+  }
+  function hide(i) {
+    list[i].mesh.visible = false;
+    if (list[i].shadow) list[i].shadow.visible = false;
+  }
+
+  SW.parked = {
+    list,
+    init,
+    rest,
+    dress,
+    place,
+    hide,
+    asIts: (mesh, fn) => SW.rivals.onRig(mesh, () => SW.baseTube.as(mesh.userData.glider, fn))
+  };
+})();

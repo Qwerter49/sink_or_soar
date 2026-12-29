@@ -1,7 +1,7 @@
 /* Input devices: device tilt, finger drag, look around, keyboard (WASD/arrows), controller, readInput().
    Whether tilt or touch flies the glider is the player's choice: input/steering.js.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js, ui/setup-area.js, sim/day.js.
+   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js, ui/setup-area.js, ui/glider-boxes.js, sim/day.js.
    Used by: input/steering.js, sim/flight.js, sim/launch.js, render/gforce.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
 */
 'use strict';
@@ -137,7 +137,7 @@ window.addEventListener('pointermove', e => {
       const T = tapStart;
       tapStart = null;
       if (t === 'pointerup' && Math.hypot(e.clientX - T.x, e.clientY - T.y) < 14 && e.timeStamp - T.t < (state === 'ready' ? 600 : 450))
-        launchTap();
+        state === 'setup' ? gliderBoxes.tap(e.clientX, e.clientY) : launchTap(); // (at the set-up area: ui/glider-boxes.js)
     } // (a tap: under ~14 px of movement and under 0.45 s)
     if (e.pointerId === hands.L.id) hands.L.id = null;
     else if (e.pointerId === hands.R.id) hands.R.id = null;

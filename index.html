@@ -61,6 +61,8 @@
       <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
     </div>
   </div>
+  <!-- What you can do with the storage box or the glider you point at (src/ui/glider-boxes.js) -->
+  <button class="btn" id="boxAct" hidden><b></b><span></span><small></small></button>
   <div id="setupFoot">
   <!-- Walking there (src/ui/setup-walk.js): the joystick on touch screens, a hint for keys and controllers -->
   <div id="walkStick" role="application" aria-label="Joystick: walk around" hidden><i></i></div>
@@ -474,6 +476,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/render/hands.js"></script>
 <script src="src/render/airframe.js"></script>
 <script src="src/render/sails.js"></script>
+<script src="src/render/parked-gliders.js"></script>
 <script src="src/render/glider-model.js"></script>
 <script src="src/render/base-tube.js"></script>
 <script src="src/render/lesson-gear.js"></script>
@@ -534,6 +537,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/loading-screen.js"></script>
 <script src="src/app/still-menu.js"></script>
 <script src="src/app/version.js"></script>
+<script src="src/ui/glider-boxes.js"></script>
 <script src="src/ui/setup-walk.js"></script>
 <script src="src/ui/setup-area.js"></script>
 <script src="src/app/main-loop.js"></script>

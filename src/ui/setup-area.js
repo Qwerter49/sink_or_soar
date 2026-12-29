@@ -1,5 +1,5 @@
 /* The set-up area: where you stand between the flights of a Full day (src/modes/full-day.js), beside your own glider, looking out over the
-   cliff. You can walk around there (ui/setup-walk.js). The day goes by while you wait, faster while SPEED UP THE DAY is held; TO THE RAMP takes you to launch, SET-UP on the ramp back here,
+   cliff. You can walk around there (ui/setup-walk.js), and take your gliders out of the storage boxes (ui/glider-boxes.js). The day goes by while you wait, faster while SPEED UP THE DAY is held; TO THE RAMP takes you to launch, SET-UP on the ramp back here,
    and END THE DAY closes the day and shows it.
 
    state 'setup' is this place. atSetup (src/app/run-state.js) stays true while the pause menu or the day's results lie over it, and becomes
@@ -10,15 +10,16 @@
      enter()       from beginCountdown (ui/scoreboard-ui.js) when a Full day is picked
      step()        once a frame from the frame loop: moves the day's clock, notes a launch, ends the day at dusk, draws the texts
      look()        the camera here (called by updateCamera, render/camera.js)
+     refit()       you took another glider, or it was set up somewhere else: it is parked anew, and you stay where you are
      flightDone()  from the results screen (showResult, ui/menus.js): writes the flight down and shows the day so far
      again()       the results screen's first button: after the flight that ended a day it leads to the day's results (showDay)
      tap(), pad()  the keys and the controller (input/devices.js)
    To change it: the place is `setup` in the world's file (world/worlds/lookout.js), how fast the day goes PACE in sim/day.js, the looks
    "The set-up area" in styles.css, the buttons in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: ui/setup-walk.js, sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
+   Uses: ui/setup-walk.js, ui/glider-boxes.js, render/parked-gliders.js, sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
      render/glider-model.js, ui/menus.js, ui/hud.js, ui/weather-report.js, THREE (three.js r128, loaded from index.html).
-   Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js. */
+   Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js, ui/career-ui.js, ui/glider-boxes.js. */
 'use strict';
 const setupArea = (() => {
   const box = $('setup'),
@@ -36,26 +37,21 @@ const setupArea = (() => {
   /* ---------- The place ---------- */
   const spot = new V3(),
     gaze = new V3();
-  // The glider rests on its base tube and the end of its keel, as gliders stand when nobody holds them.
-  function parkGlider() {
-    const at = E.world.setup.glider,
-      k = rig.scale,
-      base = { y: FRAME.BL.y * k.y, z: FRAME.BL.z * k.z }, // in the glider's own frame: the base tube
-      keel = { y: 0.1 * k.y, z: 0.95 * k.z }, // and the end of the keel
-      sin = Math.sin(at.yaw),
-      cos = Math.cos(at.yaw),
-      ground = z => E.gridH(at.x + sin * z, at.z + cos * z); // z m behind the hang point
-    const long = Math.hypot(keel.y - base.y, keel.z - base.z),
-      slope = Math.atan2(ground(keel.z) - ground(keel.z - long), long),
-      noseUp = Math.atan2(keel.y - base.y, keel.z - base.z) - slope;
-    const baseZ = base.y * Math.sin(noseUp) + base.z * Math.cos(noseUp),
-      baseY = base.y * Math.cos(noseUp) - base.z * Math.sin(noseUp);
-    S.pos.set(at.x, ground(baseZ) + 0.04 - baseY, at.z);
-    S.q.setFromEuler(new THREE.Euler(noseUp, at.yaw, 0, 'YXZ'));
+  // Your glider rests on its base tube and the end of its keel, by the ramp or in front of its storage box (ui/glider-boxes.js).
+  function park() {
+    SW.parked.rest(gliderBoxes.spot(), rig.scale, S.pos, S.q);
+    glider.position.copy(S.pos);
+    glider.quaternion.copy(S.q);
+  }
+  // Another glider, or it stands somewhere else now; you stay where you are
+  function refit() {
+    park();
+    setupWalk.refresh();
   }
   function stand() {
     camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
-    parkGlider();
+    gliderBoxes.arrive();
+    park();
     setupWalk.reset();
     SW.setSimSpeed(1); // (a flight sped up with 2x to 20x leaves no speed behind up here)
     atSetup = true;
@@ -134,6 +130,7 @@ const setupArea = (() => {
         if (SW.day.hour >= SW.fullDay.lastLaunch()) endDay(); // (dusk, or 10 o'clock on a school day that is done)
       }
     }
+    gliderBoxes.frame(dt);
     draw();
   }
 
@@ -531,11 +528,12 @@ const setupArea = (() => {
   });
   for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => hold('finger', false));
   rushBtn.addEventListener('contextmenu', e => e.preventDefault());
-  // Keys: hold F, Space to the ramp, E (twice) ends the day; B on the ramp goes back.
+  // Keys: hold F, Space to the ramp, E (twice) ends the day, G for the storage box or glider in front of you; B on the ramp goes back.
   window.addEventListener('keydown', e => {
     if (e.repeat || typing(e)) return;
     if (state === 'setup' && e.code === 'KeyF') hold('key', true);
     else if (state === 'setup' && e.code === 'KeyE') askEnd();
+    else if (state === 'setup' && e.code === 'KeyG') gliderBoxes.press();
     else if (state === 'ready' && SW.day.on && e.code === 'KeyB') toSetup();
   });
   window.addEventListener('keyup', e => {
@@ -543,11 +541,12 @@ const setupArea = (() => {
   });
   for (const t of ['blur', 'pagehide']) window.addEventListener(t, () => held.clear());
   document.addEventListener('visibilitychange', () => held.clear());
-  // The controller here: A to the ramp, hold X, B (twice) ends the day. pressed: the buttons pressed this frame, down(i): is button i down?
+  // The controller here: A to the ramp, hold X, B (twice) ends the day, Y for the storage box or glider in front of you. pressed: the buttons pressed this frame, down(i): is button i down?
   function padHere(pressed, down) {
     hold('pad', down(2));
     if (pressed[0]) toRamp();
     if (pressed[1]) askEnd();
+    if (pressed[3]) gliderBoxes.press();
   }
-  return { enter, stand, step, look, flightDone, again, backToResults, toRamp, toSetup, pad: padHere };
+  return { enter, stand, park, refit, step, look, flightDone, again, backToResults, toRamp, toSetup, pad: padHere };
 })();

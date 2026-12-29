@@ -1338,6 +1338,72 @@ body.atSetup #gateBar {
   font-weight: 700;
   letter-spacing: 0.06em;
 }
+/* The storage boxes at the set-up area (src/ui/glider-boxes.js): what a press on the box or glider in the middle of the view does */
+#boxAct {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100px + var(--sab));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  max-width: calc(100% - 300px); /* (the joystick on one side, as much on the other) */
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: 16px;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  text-align: left;
+  pointer-events: auto;
+}
+#boxAct[hidden] {
+  display: none;
+}
+#boxAct span {
+  font-weight: 400;
+}
+#boxAct small {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+#boxAct small:empty {
+  display: none;
+}
+#boxAct:disabled {
+  background: var(--glass);
+  color: #fff;
+  opacity: 1;
+  box-shadow: none;
+}
+@media (max-width: 620px) and (min-height: 441px) {
+  /* A phone held upright: SPEED UP THE DAY has a line of its own there, and the joystick stands on the left */
+  #boxAct {
+    left: auto;
+    right: calc(12px + var(--sar));
+    bottom: calc(158px + var(--sab));
+    transform: none;
+    flex-direction: column;
+    gap: 2px;
+    max-width: calc(100% - 156px);
+  }
+}
+@media (max-height: 440px) {
+  /* ...and sideways: close over the buttons. In career mode its panel is on the left and the joystick on the right */
+  #boxAct {
+    bottom: calc(80px + var(--sab));
+    padding: 6px 14px;
+    font-size: 14px;
+  }
+  #setup:has(#setupCareer:not([hidden])) #boxAct {
+    left: auto;
+    right: calc(140px + var(--sar));
+    transform: none;
+    flex-direction: column;
+    gap: 2px;
+    max-width: 190px;
+  }
+}
 #setupBtns {
   display: flex;
   justify-content: space-between;

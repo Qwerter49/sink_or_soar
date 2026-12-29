@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 594: your gliders are in the storage boxes at the set-up area (SOS-252).
+  - Click or tap one of the three boxes between the office and the shop: its doors open and the glider is set up in front of it. All three can stand there at once. G on the keys and Y on the controller do it for the box you look at.
+  - You fly the last one you set up or clicked. Until you take it out, the glider you fly stands by the ramp as before.
+  - Click the box again to put its glider away. What you set up stays for the day, and is back in the boxes the next morning.
+  - In Daily flying and the Daily comp the boxes hold the Falcon, the Sport 3 and the Litespeed, so you can change gliders between flights. A Wingman Weekend stays on the glider of its first flight.
+  - In career mode they hold your own gliders, and you can have three. The shop sells you a fourth only after you sell one. If you already have more you keep them all: the others are kept in the shop, and one you pick to fly there gets a box. A box with none of yours holds the school's Falcon.
+  - The boxes stand farther apart than before, and are shorter, so that three wings fit side by side.
+  - Buying or changing a glider in the shop leaves you where you stand.
 - DEV Build 593: nothing in the notebook scrolls on phones either, and the hands are gone.
   - The hands and thumbs holding the notebook are removed.
   - On phones, what doesn't fit is on the next page: TURN OVER and TURN BACK, or swipe across. The main menu and pause are one page each, drawn a little smaller where the screen needs it.

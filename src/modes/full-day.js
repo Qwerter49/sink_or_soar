@@ -27,7 +27,8 @@
      fullDay, dayComp, dayWing   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind },
                weather (the day's plan, src/sim/day-weather.js), high (how warm it gets, src/sim/temperature.js), forecast (its weather report,
                src/modes/forecast.js), told (you have seen it), next (the next day as drawn for the evening report: its wind, morning, weather, high,
-               forecast, and in career mode `day`, the career day it is for), flights }: the clock
+               forecast, and in career mode `day`, the career day it is for), setUp (the gliders that stand in front of their storage boxes, by the
+               names of ui/glider-boxes.js), flights }: the clock
                (13.5 = 1:30 PM), whether the day is over and what ended it, the wind at launch from 2 to 4 PM (the speed, the wind level it is flown
                on and its direction in deg), the fog pick with the morning it gave (rollMorning).
                flights: [{ at, air, pts, how, top, tube }]: launched at, seconds in the air, points, how it ended, highest point (m above sea level), whether it
@@ -515,6 +516,12 @@
       if (!r.wind || r.over || morning()) return;
       r.high = SW.temperature.draw(pick);
       changed(r);
+    },
+    // The gliders you have set up in front of the storage boxes on the day under way (src/ui/glider-boxes.js)
+    setUp: () => record().setUp || [],
+    keepSetUp(list) {
+      record().setUp = list;
+      save();
     },
     // How warm the day under way gets, °F, or null
     high: () => record().high || null,

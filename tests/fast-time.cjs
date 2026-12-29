@@ -14,7 +14,8 @@ if (!glider) {
   return;
 }
 Date.now = () => 1766600000000;
-const H = require('./harness.cjs')(undefined, 3);
+// (own ids: otherwise each new object in the world gives this test other thermals. See harness.cjs)
+const H = require('./harness.cjs')(undefined, 2, true);
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 let bad = H.errors.length;
 const check = (ok, what) => {

@@ -1,6 +1,6 @@
 /* The 3D glider and pilot model (sail texture, frame, harness), colour schemes.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, util/util.js, render/sails.js, world/engine-world.js, render/gfx.js, render/pilot-pose.js, render/hands.js, render/own-body.js (once it runs),
+   Uses: app/shared.js, util/util.js, render/sails.js, render/parked-gliders.js, world/engine-world.js, render/gfx.js, render/pilot-pose.js, render/hands.js, render/own-body.js (once it runs),
      modes/rivals.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
    Used by: 17 other files (most of the game).
 */
@@ -749,14 +749,16 @@ function updatePilot(t) {
 }
 scene.add(glider);
 // Rival gliders for cross-country and competitions: copies of the glider, prone pilot, each in its own sail colours.
-// (Rival pilots are built here for SW.rivals.)
+// (Rival pilots are built here for SW.rivals, and your own gliders that stand in front of their storage boxes for SW.parked.)
 const RIVAL_SAILS = ['ember', 'volt', 'sunset', 'carbon', 'gold'],
   STRAIGHT_STRAP = strap.geometry.clone(); // (yours bends as it goes slack: aimStrap)
-function makeRival(i) {
-  const sc = SCHEMES[RIVAL_SAILS[i % RIVAL_SAILS.length]],
-    m = glider.clone(true);
+const makeRival = i => copyGlider(SCHEMES[RIVAL_SAILS[i % RIVAL_SAILS.length]]);
+/* A copy of the glider with its pilot, in the colours sc (one of SCHEMES). cloth: the material of its sail, if not a new one with those colours. Copies
+   are made when this file loads: later the glider has parts of its own on it (hands, the instrument, Ultra's shapes). */
+function copyGlider(sc, cloth = sailCloth({ map: drawSail(sc) })) {
+  const m = glider.clone(true);
   const mats = new Map([
-    [sailMat, sailCloth({ map: drawSail(sc) })],
+    [sailMat, cloth],
     [podMat, new THREE.MeshLambertMaterial({ color: lin(sc.pod) })],
     [stripeMat, new THREE.MeshLambertMaterial({ color: lin(sc.stripe) })],
     [helmetMat, new THREE.MeshLambertMaterial({ color: lin(sc.helmet) })]
@@ -851,28 +853,27 @@ SW.rivals.onRig = (m, fn) => {
 const RIG_SIZE = new V3();
 SW.rivals.posePilot = (m, how, dt) => SW.rivals.onRig(m, () => poseRivalPilot(m, how, dt));
 SW.rivals.init(scene, makeRival);
+SW.parked.init(scene, () => copyGlider(SCHEMES.glacier, sailCloth())); // (src/render/parked-gliders.js; their sails are drawn when they first stand there)
 /* The other pilots' gliders look like the one you fly, or like their own where they have one (r.gear, src/modes/day-rivals.js; mesh.userData.glider is
    then its key): the same size (rig scale), the same base tube, the kingpost on the Falcon
    and Sport 3, and the Falcon's open frame. Their copies were made when this file loaded, before a glider was picked, so they are matched again every time a flight is set up (SW.rivals.reset
    calls this). Looks only: how they fly comes from the glider numbers in SW.rivals.reset. */
 SW.rivals.styleModels = () => {
-  for (const r of SW.rivals.list) {
-    const rr = r.mesh.getObjectByName('rig'),
-      kk = r.mesh.getObjectByName('kingpost'),
-      bar = r.mesh.getObjectByName('bar'),
-      key = r.gear && r.gear.key !== GL.key ? r.gear.key : null; // (the bar and the hands on it are of your glider's kind)
-    r.mesh.userData.glider = key;
-    if (rr) key ? sizeRig(GLIDERS[key], rr.scale) : rr.scale.copy(rig.scale);
-    if (bar) {
-      bar.geometry = SW.baseTube ? SW.baseTube.geo : FRAME.base.geometry;
-      bar.position.copy(FRAME.base.position);
-      bar.quaternion.copy(FRAME.base.quaternion);
-    }
-    Object.assign(r.mesh.userData.pilot, { key: '', still: 0 }); // (their hands and straps: posed again, on this glider's frame)
-    if (kk) kk.visible = key ? key !== 'rx' : FRAME.king.visible;
-    r.mesh.getObjectByName('airframe').visible = key ? SW.airframe.single(key) : SW.airframe.mesh.visible;
-  }
+  for (const r of SW.rivals.list) styleCopy(r.mesh, r.gear && r.gear.key !== GL.key ? r.gear.key : null); // (the bar and the hands on it are of your glider's kind)
 };
+// Copy m becomes glider `key` (of GLIDERS); null: the one you fly. bar: the shape of its base tube
+function styleCopy(m, key, bar = SW.baseTube ? SW.baseTube.geo : FRAME.base.geometry) {
+  const itsRig = m.getObjectByName('rig'),
+    itsBar = m.getObjectByName('bar');
+  m.userData.glider = key;
+  key ? sizeRig(GLIDERS[key], itsRig.scale) : itsRig.scale.copy(rig.scale);
+  itsBar.geometry = bar;
+  itsBar.position.copy(FRAME.base.position);
+  itsBar.quaternion.copy(FRAME.base.quaternion);
+  Object.assign(m.userData.pilot, { key: '', still: 0 }); // (the hands and straps: posed again, on this glider's frame)
+  m.getObjectByName('kingpost').visible = key ? key !== 'rx' : FRAME.king.visible;
+  m.getObjectByName('airframe').visible = key ? SW.airframe.single(key) : SW.airframe.mesh.visible;
+}
 let rivalT = 0,
   lastPlace = 0;
 const ordinal = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');

@@ -5,14 +5,15 @@
    up and down look up and down. A drag turns your head, and where you let go is the way you face from then on.
 
      reset()    back to the place the world gives, facing the valley (each time you arrive at the set-up area)
+     refresh()  the gliders there have moved (ui/glider-boxes.js): walk round them where they are now. If one is set up where you stand, you step aside
      update()   once a frame, before the camera is placed
      free(x, z, from)  can you step there from `from`? (for tests)
      at         { x, z, heading }: where you stand (world m) and which way you face (rad clockwise from straight out over the valley)
    To change it: how fast you walk is SPEED, how close you come to things BODY. Where you can go is `setup.walk` in the world's file
-   (world/worlds/lookout.js): the strip behind the lip, the fence and the other gliders. Buildings and trees stop you by themselves.
+   (world/worlds/lookout.js): the strip behind the lip, the fence and the display gliders. Buildings and trees stop you by themselves.
    The looks: "Walking at the set-up area" in styles.css; the joystick and the hint are in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: input/input-state.js, input/devices.js, render/camera.js, render/glider-model.js, app/run-state.js, app/shared.js.
+   Uses: input/input-state.js, input/devices.js, render/camera.js, render/glider-model.js, ui/glider-boxes.js, app/run-state.js, app/shared.js.
    Used by: ui/setup-area.js. */
 'use strict';
 const setupWalk = (() => {
@@ -56,7 +57,8 @@ const setupWalk = (() => {
     if (s.every(v => v > 0) || s.every(v => v < 0)) return true;
     return Math.min(toLine(x, z, a, b), toLine(x, z, b, c), toLine(x, z, c, a)) < BODY;
   }
-  let gliders = []; // yours and those others have set up there
+  let gliders = [], // yours, those in front of the storage boxes and those others have set up there
+    aside = null; // [x, z]: where you step to, out of the way of a glider that is set up
   // Can you step from `from` (where you are) to (x, z)?
   function free(x, z, from = at) {
     const { walk } = E.world.setup;
@@ -68,14 +70,33 @@ const setupWalk = (() => {
     if (walk.fences.some(([a, b]) => toLine(x, z, a, b) < BODY)) return false;
     return !gliders.some(g => inGlider(x, z, g));
   }
-  // Ahead and aside are pushes of -1..1. Along something in your way you slide.
-  function step(dt, ahead, aside) {
-    const push = Math.hypot(ahead, aside);
+  // The nearest place where you can stand, looked for in rings round you
+  function clearPlace() {
+    for (let far = 0.25; far < 12; far += 0.25)
+      for (let i = 0; i < 24; i++) {
+        const x = at.x + far * Math.sin((i * Math.PI) / 12),
+          z = at.z + far * Math.cos((i * Math.PI) / 12);
+        if (free(x, z, { x, z })) return [x, z];
+      }
+    return null;
+  }
+  function stepAside(dt) {
+    const dx = aside[0] - at.x,
+      dz = aside[1] - at.z,
+      far = Math.hypot(dx, dz),
+      part = Math.min(1, (SPEED * 1.5 * dt) / Math.max(far, 0.01));
+    at.x += dx * part;
+    at.z += dz * part;
+    if (part === 1) aside = null;
+  }
+  // Ahead and across are pushes of -1..1. Along something in your way you slide.
+  function step(dt, ahead, across) {
+    const push = Math.hypot(ahead, across);
     if (!push) return;
     const far = (SPEED * dt) / Math.max(1, push),
       way = at.heading + camLook.yawS,
-      dx = (Math.sin(way) * ahead + Math.cos(way) * aside) * far,
-      dz = (-Math.cos(way) * ahead + Math.sin(way) * aside) * far;
+      dx = (Math.sin(way) * ahead + Math.cos(way) * across) * far,
+      dz = (-Math.cos(way) * ahead + Math.sin(way) * across) * far;
     if (free(at.x + dx, at.z + dz)) {
       at.x += dx;
       at.z += dz;
@@ -116,12 +137,19 @@ const setupWalk = (() => {
 
   /* ---------- Each frame ---------- */
   function reset() {
-    const { you, glider } = E.world.setup;
+    const { you } = E.world.setup;
     at.x = you.x;
     at.z = you.z;
     at.heading = you.look;
-    gliders = [footprint(glider.x, glider.z, glider.yaw, rig.scale), ...E.world.setup.walk.gliders.map(g => footprint(g.x, g.z, g.yaw))];
+    refresh();
     drop();
+  }
+  function refresh() {
+    const yours = gliderBoxes.spot();
+    gliders = [{ ...yours, k: rig.scale }, ...gliderBoxes.standing(), ...E.world.setup.walk.gliders].map(g =>
+      footprint(g.x, g.z, g.yaw, g.k)
+    );
+    aside = gliders.some(g => inGlider(at.x, at.z, g)) ? clearPlace() : null;
   }
   const down = (a, b) => (keys[a] || keys[b] ? 1 : 0);
   const pushed = v => (Math.abs(v) < DEAD ? 0 : v);
@@ -146,8 +174,9 @@ const setupWalk = (() => {
     at.heading += turn * TURN * dt;
     camLook.pit = clamp(camLook.pit + tip * TILT * dt, -1.2, 1.2);
     const ahead = down('KeyW') - down('KeyS') - (pad.on ? pad.ly : 0) + pushed(thumb.y),
-      aside = down('KeyD') - down('KeyA') + (pad.on ? pad.lx : 0) + pushed(thumb.x);
-    step(dt, ahead, aside);
+      across = down('KeyD') - down('KeyA') + (pad.on ? pad.lx : 0) + pushed(thumb.x);
+    if (aside) stepAside(dt);
+    else step(dt, ahead, across);
   }
-  return { at, reset, update, free };
+  return { at, reset, refresh, update, free };
 })();

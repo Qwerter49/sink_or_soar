@@ -991,8 +991,86 @@
     return out;
   }
 
+  /* ---------- The storage boxes ----------
+     Three shipping containers between the office and the shop. Each holds one of your gliders: at the set-up area you take it out and set it up in front
+     of its box (src/ui/glider-boxes.js). A glider is 10 m wide, so the boxes stand 10.5 m apart: closer, and three gliders side by side touch.
+     Between the office (its wall at x -52.3) and the shop (-86.2) there is room for just that.
+     BOXES: name (what the game calls it), x of its middle, turn (rad to the left of straight out), its color and that of its ribs.
+     BOX: its size (a 20 foot container: a folded glider is 18 ft long), how far its middle is behind the lip (over 17 it comes close to the road), and how
+     far in front of its door the hang point of the glider is (m; under 2.4 the keel stands in the open doors). */
+  const BOXES = [
+      { name: 'red', x: -58.7, turn: 0.03, color: 0x8e3a2e, ribs: 0x7a3226 },
+      { name: 'blue', x: -69.2, turn: -0.02, color: 0x2f5f8a, ribs: 0x284f74 },
+      { name: 'green', x: -79.7, turn: 0.02, color: 0x3f6f4a, ribs: 0x355e3e }
+    ],
+    BOX = { wide: 2.44, high: 2.6, long: 6.1, behindLip: 16, glider: 2.9 };
+  /* Where they stand, for `setup.boxes`: x, z: the middle; yaw: the way the door looks; half: half its width and length (m), high; glider: where the
+     glider is set up. buildLaunchSite adds `doors`, the two leaves of its door ([left, right], seen from in front), which turn about their hinges. */
+  const boxPlaces = () =>
+    BOXES.map(({ name, x, turn }) => {
+      const z = rimZ(x) + BOX.behindLip,
+        out = BOX.long / 2 + BOX.glider;
+      return {
+        name,
+        x,
+        z,
+        yaw: turn,
+        half: [BOX.wide / 2, BOX.long / 2],
+        high: BOX.high,
+        glider: { x: x - Math.sin(turn) * out, z: z - Math.cos(turn) * out, yaw: turn },
+        doors: []
+      };
+    });
+  // Builds them: the bodies, and in one mesh each all their ribs and what you see through the open doors, so that they take few draws.
+  function storageBoxes({ THREE, lin, add, addBox, gridH }, mat) {
+    const parts = { ribs: [], inside: [] },
+      m4 = new THREE.Matrix4(),
+      frame = 0.07; // m: the edge of the front wall round the doors
+    BOXES.forEach(({ color, ribs }, i) => {
+      const at = SW.worlds.lookout.setup.boxes[i],
+        y = gridH(at.x, at.z),
+        middle = new THREE.Vector3(at.x, y + BOX.high / 2, at.z),
+        place = (o, x, dy, z) => {
+          o.position.set(x, dy, z).applyMatrix4(m4.makeRotationY(at.yaw)).add(middle);
+          o.rotation.y = at.yaw;
+          return o;
+        };
+      const body = new THREE.Mesh(new THREE.BoxGeometry(BOX.wide, BOX.high, BOX.long), mat(color));
+      add(place(body, 0, 0, 0), true, true);
+      addBox(at.x, at.z, BOX.wide / 2, BOX.long / 2, y - 1, y + BOX.high, at.yaw, 'container');
+      // a box w wide, h high and d deep in the box's own frame, for one of the shared meshes
+      const shared = (list, hex, w, h, d, z) => {
+        const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(),
+          c = lin(hex),
+          n = g.attributes.position.count;
+        g.setAttribute('color', new THREE.Float32BufferAttribute([].concat(...Array.from({ length: n }, () => [c.r, c.g, c.b])), 3));
+        const o = place(new THREE.Object3D(), 0, 0, z);
+        o.updateMatrix();
+        list.push(g.applyMatrix4(o.matrix));
+      };
+      for (let z = 0.55; z < BOX.long; z += 1) shared(parts.ribs, ribs, BOX.wide + 0.06, BOX.high - 0.3, 0.08, z - BOX.long / 2);
+      const front = -BOX.long / 2;
+      shared(parts.inside, 0x0d0f12, BOX.wide - 2 * frame, BOX.high - 2 * frame, 0.02, front - 0.01);
+      // the doors: each leaf is built from its hinge, so that turning it opens it
+      const leaf = BOX.wide / 2 - frame - 0.01;
+      at.doors = [-1, 1].map(sd => {
+        const g = new THREE.BoxGeometry(leaf, BOX.high - 2 * frame, 0.05).translate((-sd * leaf) / 2, 0, 0),
+          door = place(new THREE.Mesh(g, mat(ribs)), sd * (BOX.wide / 2 - frame), 0, front - 0.05);
+        door.userData.shut = at.yaw;
+        door.userData.side = sd;
+        return add(door, true, true);
+      });
+    });
+    for (const list of Object.values(parts)) {
+      const g = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal', 'color'])
+        g.setAttribute(name, new THREE.Float32BufferAttribute([].concat(...list.map(p => [...p.attributes[name].array])), 3));
+      add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })), true, true);
+    }
+  }
+
   /* The launch site, from the pages of the real Lookout Mountain Flight Park, laid out here with no random draws: the office on the brow left
-     of the ramp (two storeys, wood, a small deck hanging over the cliff, stairs on its ramp side), a big two-storey garage shop past it, a
+     of the ramp (two storeys, wood, a small deck hanging over the cliff, stairs on its ramp side), the storage boxes, a big two-storey garage shop past them, a
      gravel lot toward Scenic Hwy, gliders standing on their bars, a low rail fence along the brow, a net under the apron, and the paraglider
      slope (PG, a grass slope at the top of the rock face) to the right of the ramp. */
   let LAUNCH_HOUSES = []; // the houses build() placed (rowTrees keeps its extra trees clear of them)
@@ -1123,19 +1201,8 @@
     mk(1.3, 0.2, 1.6, deckM, ox + W / 2 + 0.75, dy, oz + D / 2 - 0.2); // landing at the top, by a side door
     addBox(ox, oz, W / 2 + 0.3, D / 2 + 0.3, g0 - 2, g0 + 6.8 + rh, 0, 'office');
     addBox(ox, dz0, DW / 2, DD / 2, dy - 0.5, dy + 1.1, 0, 'office');
-    // Three shipping containers left of the office, and the big two-storey garage shop past them, toward the south.
-    // [x, turn (rad), colour, colour of its corrugation ribs]
-    [
-      [-62, 0.05, 0x8e3a2e, 0x7a3226],
-      [-65, -0.02, 0x2f5f8a, 0x284f74],
-      [-68, 0.03, 0x3f6f4a, 0x355e3e]
-    ].forEach(([cx, ry, hex, ribs], k) => {
-      const cz = rimZ(cx) + 14 + k * 0.4,
-        gy = gridH(cx, cz);
-      mk(2.44, 2.6, 12.2, mat(hex), cx, gy + 1.3, cz).rotation.y = ry;
-      addBox(cx, cz, 1.22, 6.1, gy - 1, gy + 2.6, ry, 'container');
-      for (let r = -5; r <= 5; r++) mk(2.5, 2.3, 0.08, mat(ribs), cx, gy + 1.3, cz + r * 1.1).rotation.y = ry;
-    });
+    storageBoxes(api, mat);
+    // The big two-storey garage shop past them, toward the south.
     {
       const sx = -98,
         sz = Math.max(rimZ(sx - 12), rimZ(sx), rimZ(sx + 12)) + 7 + 15 / 2, // (not off the side of the cliff)
@@ -2835,8 +2902,9 @@
       glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
       /* Where you can walk from there (src/ui/setup-walk.js): x from and to, edge: how near the lip you come, back: how far behind that, fences:
          the ends of the rail fence, gliders: the two set up behind the office (where `sails` in buildLaunchSite puts them). */
+      boxes: boxPlaces(), // your gliders' storage boxes (above)
       walk: {
-        x: [-75, 4],
+        x: [-85.6, 4],
         edge: x => rimZ(x) + 0.5,
         back: 32,
         fences: [

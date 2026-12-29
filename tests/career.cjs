@@ -652,8 +652,19 @@ const PARTS = {
       flown = () => A.save().fly;
     check('the used Falcon is still yours, parts and all', P.run(`SW.career.flyWith('usedFalcon')`) && eff() === 7, A.save().wings);
     check('...half of $100 and of $200 for the parts', P.run(`SW.career.sellPrice('usedFalcon')`) === 150);
+    // Three storage boxes, so three gliders. A save from before Build 594 can have more, and keeps them
+    const inBoxes = () => P.run('SW.career.boxes()').join();
+    check('two gliders and the school’s Falcon fill the boxes', inBoxes() === 'usedFalcon,falcon,school', inBoxes());
+    buy('usedSport');
+    check('...and a third glider takes its place', inBoxes() === 'usedFalcon,falcon,usedSport' && flown() === 'usedSport', inBoxes());
+    const fourth = P.run(`SW.career.shop().find(i => i.id === 'rx')`);
+    check('no fourth one: the boxes are full', !fourth.can && /full/.test(fourth.sub) && !P.run(`SW.career.buy('rx')`), fourth);
+    P.run(
+      `{ const s = SW.career.progress(); for (const k of ['sport', 'usedRx', 'rx']) s.wings[k] = { h: 0, broken: 0 }; store.set('career', JSON.stringify(s)); }`
+    );
+    P.run(`SW.career.flyWith('rx')`);
+    check('an older save with six keeps them, and the one you pick gets a box', inBoxes() === 'usedFalcon,falcon,rx', inBoxes());
     for (const k of ['usedFalcon', 'falcon', 'usedSport', 'sport', 'usedRx', 'rx']) {
-      if (!A.save().wings[k]) buy(k);
       P.run(
         `{ const s = SW.career.progress(); Object.assign(s.wings['${k}'], { speed: 0, down: 0, king: 0 }); s.fly = '${k}'; store.set('career', JSON.stringify(s)); }`
       );
@@ -674,6 +685,7 @@ const PARTS = {
     check('...and pays half of $4,000 and $400', money() === before + 2200 && !A.save().wings.rx, [before, money()]);
     check('...then you fly the best one left', flown() === 'usedRx' && P.run('GL.key') === 'rx', flown());
     for (const k of ['usedRx', 'sport', 'usedSport', 'usedFalcon']) P.run(`SW.career.sell('${k}')`);
+    check('sold down to one, it is still in its own box', P.run(`SW.career.boxOf('falcon')`) === 1, inBoxes());
     check('the school’s is not for sale', P.run(`SW.career.sell('school')`) === 0 && !!A.save().wings.school);
     P.run(`SW.career.flyWith('falcon'); SW.careerUi.close()`);
     const outside = P.run(

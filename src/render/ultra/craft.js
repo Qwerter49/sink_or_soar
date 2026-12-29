@@ -9,7 +9,7 @@
      - the pilot: a racing harness, shoulders, a helmet with a visor that faces where the pilot looks, arms with elbows, gloves, boots.
    On Max your own craft, and others close by, then get the detailed parts of craft-max.js instead; this file says when.
    To change: RIBS, THICK (the wing's shape), BARS (the base tubes), the tables of rings TORSO and TAIL, helmet() (m).
-   Uses: render/ultra/core.js, surface.js, render/glider-model.js, base-tube.js, vario.js, vario-screen.js, modes/rivals.js, util/util.js, craft-max.js, THREE.
+   Uses: render/ultra/core.js, surface.js, render/glider-model.js, base-tube.js, parked-gliders.js, vario.js, vario-screen.js, modes/rivals.js, util/util.js, craft-max.js, THREE.
    Used by: craft-frame.js and craft-max.js (X.bars), else nothing (it registers itself with core.js).
 */
 (function () {
@@ -530,13 +530,14 @@
   const crafts = []; // each: { root, nodes, worn, undo, sail, fine, arms, own }
   function fit(root, own, scheme) {
     const p = build(),
-      nodes = nodesOf(root);
+      nodes = nodesOf(root),
+      close = own || !!root.userData.parked; // (one that you see from close by, with shadows on it and from it)
     const of = o => (own ? o : nodes[NODES.indexOf(o)]), // (a crash that throws you off changes the order of your own glider's nodes)
       C = { root, own, scheme, worn: [], undo: [], added: [], arms: [] },
       add = (parent, geo, m, kind, cast) => {
         const o = new THREE.Mesh(geo, X.surface(m, kind));
-        o.castShadow = !!cast && own;
-        o.receiveShadow = own;
+        o.castShadow = !!cast && close;
+        o.receiveShadow = close;
         parent.add(o);
         C.added.push(o);
         return o;
@@ -550,7 +551,7 @@
     }
     const hm = of(head);
     hm.material = X.surface(C.worn.find(w => w[0] === hm)[1], 'shell');
-    if (own) for (const o of nodes) if (o.isMesh && o.material.swUltra) o.receiveShadow = true;
+    if (close) for (const o of nodes) if (o.isMesh && o.material.swUltra) o.receiveShadow = true;
     const open = of(SW.airframe.mesh),
       openWas = open.geometry;
     C.undo.push(() => (open.geometry = openWas));
@@ -566,7 +567,7 @@
     // the base tube; what sits on it hangs from it, so it goes when the bar snaps
     C.bar = of(FRAME.base);
     C.undo.push(() => {
-      C.bar.geometry = SW.baseTube.geo;
+      C.bar.geometry = root.userData.parked && root.userData.glider ? SW.baseTube.plainOf(root.userData.glider) : SW.baseTube.geo;
       delete C.bar.userData.section;
     });
     C.kit = {
@@ -576,6 +577,7 @@
       bumper: add(C.bar, p.none, M.bumper, 'fabric'),
       screen: add(C.bar, p.none, M.screen, 'lcd')
     };
+    if (root.userData.parked) for (const k of ['vario', 'bumper', 'screen']) C.kit[k].visible = false; // (your instrument is on the glider you fly)
     C.shoulders = add(C.fig, p.shoulders, M.suit, 'fabric', true);
     C.pack = add(C.fig, p.kit, M.kit, 'fabric', true);
     add(hm, p.visor, M.visor, 'glass');
@@ -630,6 +632,8 @@
     C.framed = key;
     C.of(SW.airframe.mesh).geometry = frames[key] = frames[key] || SW.rivals.onRig(C.root, SW.airframe.fine);
   }
+  // The colours a craft wears: yours, those of a glider of yours that stands there (render/parked-gliders.js), or a rival's
+  const schemeOf = C => (C.own ? ownScheme : C.root.userData.scheme || SCHEMES[C.scheme]);
   function pose(C, dt) {
     fitBar(C);
     fitWing(C);
@@ -638,7 +642,7 @@
     if (fine && !C.look) X.craftMax.dress(C, C.of);
     if (C.look) X.craftMax.show(C, fine);
     if (fine) {
-      const sc = C.own ? ownScheme : SCHEMES[C.scheme];
+      const sc = schemeOf(C);
       if (C.bareOf !== sc) {
         if (C.bare) C.bare.dispose();
         C.bare = sailPicture((C.bareOf = sc), C.own ? 4096 : 2048, true);
@@ -660,7 +664,7 @@
       C.seen = C.plain.map;
       C.ribs = ribs(C);
       if (C.picture) C.picture.dispose();
-      C.picture = sailPicture(C.own ? ownScheme : SCHEMES[C.scheme], C.own ? 4096 : 1024, false, C.ribs);
+      C.picture = sailPicture(schemeOf(C), C.own ? 4096 : C.root.userData.parked ? 2048 : 1024, false, C.ribs);
       C.cloth.map = C.picture;
       C.cloth.needsUpdate = true;
     }
@@ -693,6 +697,7 @@
         X.makeTextures();
         fit(glider, true);
         SW.rivals.list.forEach((r, i) => fit(r.mesh, false, RIVAL_SAILS[i % RIVAL_SAILS.length]));
+        for (const { mesh } of SW.parked.list) fit(mesh, false);
       } else {
         for (const C of crafts) strip(C);
         crafts.length = 0;
@@ -700,7 +705,9 @@
       }
     },
     frame(dt) {
-      for (const C of crafts) if (C.own || C.root.visible) pose(C, dt);
+      for (const C of crafts)
+        if (C.root.userData.parked) C.root.visible && SW.parked.asIts(C.root, () => pose(C, dt));
+        else if (C.own || C.root.visible) pose(C, dt);
       if (X.max) X.craftMax.frame(glider);
     }
   });

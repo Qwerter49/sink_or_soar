@@ -71,7 +71,7 @@
         const o = new THREE.Mesh(new THREE.BufferGeometry(), material);
         o.matrixAutoUpdate = false;
         o.receiveShadow = true;
-        o.castShadow = shadow && C.own;
+        o.castShadow = shadow && (C.own || !!C.root.userData.parked);
         if (material.swDepth) o.customDepthMaterial = material.swDepth;
         o.frustumCulled = !C.own;
         o.visible = false;
@@ -143,7 +143,7 @@
     sphere(sail.geometry, 6, 0);
     sail.matrixAutoUpdate = false;
     sail.receiveShadow = true;
-    sail.castShadow = C.own;
+    sail.castShadow = C.own || !!C.root.userData.parked;
     C.root.add(sail);
     M.sail = sail;
   }
@@ -203,7 +203,7 @@
     // Is this other pilot close enough? (own: always)
     near(C) {
       if (C.own) return true;
-      if (C.root.userData.glider) return false; // (these details are made for the glider that you fly: another one stays as Ultra draws it)
+      if (C.root.userData.glider && !C.root.userData.parked) return false; // (these details are made for the glider that you fly: a rival on another one stays as Ultra draws it)
       const d = _a.setFromMatrixPosition(E.camera.matrixWorld).distanceTo(C.root.position);
       return d < NEAR[C.look && C.look.on ? 1 : 0];
     },
