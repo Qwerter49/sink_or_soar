@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 610: faster flying, the calm camera and thermal ride on, no more buzzing when you fly fast, and the cinematic camera only when you want it.
+  - The low buzz was the vario's heavy sink tone, which a fast dive set off. It is gone. The climb beeps and the wind are as before.
+  - Custom 175 / 125% is now the game speed for everyone: 175% flying, 125% for wingovers and landing. Another speed picked on the DEV screen before now needs picking again.
+  - In custom flights the calm camera and the thermal ride are on from the start. In career the calm camera always works; the thermal ride still needs the thermal assistant vario.
+  - Cinematic launch and landing is off. A small CINEMATIC button on the ramp and on your landing approach turns it on for that one. To have it every time, tick it in Settings.
 - DEV Build 609: Dusty, after Jay's first try.
   - At school the launch screen only says how to start (and if your nose is high). Dusty tells you the task first, and a marker shows the lesson's barrel.
   - He walks you through the box pattern (map turned to the way you arrive from launch), downwind, base and final, when to go downwind by the red hill, and the angle to your spot. He has a word after each of your first ten mountain flights.

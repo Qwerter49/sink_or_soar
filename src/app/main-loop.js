@@ -62,7 +62,7 @@ for (const [b, k] of speedBtns) {
    so that the glider does not jump ahead as it leaves the hill. Picked on the DEV screen (dev/dev-screen.js).
    'custom' has two: CUSTOM.fly, and CUSTOM.slow for wingovers and other tricks and for landing (slowPart). */
 const GAME_SPEEDS = [1, 1.25, 1.5, 1.75, 2],
-  GAME_SPEED = 1.5; // what players get
+  GAME_SPEED = 'custom'; // what players get
 const CUSTOM = {
   fly: 1.75,
   slow: 1.25,
@@ -73,8 +73,8 @@ const CUSTOM = {
   after: 1.5, // s of real time that it stays slow after a trick, for the next one
   land: [60, 90] // m over ground to land on: slow under the first, until over the second
 };
-let gameSpeed =
-  store.get('gameSpeed') === 'custom' ? 'custom' : GAME_SPEEDS.includes(+store.get('gameSpeed')) ? +store.get('gameSpeed') : GAME_SPEED;
+// Saved as flySpeed. (A speed saved as gameSpeed, from before Custom was the default, no longer counts.)
+let gameSpeed = GAME_SPEEDS.includes(+store.get('flySpeed')) ? +store.get('flySpeed') : GAME_SPEED;
 SW.gameSpeed = {
   LIST: GAME_SPEEDS,
   DEFAULT: GAME_SPEED,
@@ -82,7 +82,7 @@ SW.gameSpeed = {
   get: () => gameSpeed,
   set(k) {
     gameSpeed = k;
-    store.set('gameSpeed', String(k));
+    store.set('flySpeed', String(k));
   }
 };
 // The game speed right now, set by frame() (setPace). It stays 1 for the tests that call flyStep() themselves.

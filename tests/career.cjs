@@ -458,15 +458,15 @@ const PARTS = {
     check('...and 15 hours make level 4', level() === 4, level());
     P.run(`{ const s = SW.career.progress(); delete s.kit.nav; store.set('career', JSON.stringify(s)); }`);
     check(
-      'without the vario nothing flies by itself, the keys still hold a bank',
+      'without the vario nothing flies by itself, the calm camera works and the keys still hold a bank',
       level() === 0 &&
-        ['ride', 'cruise', 'guide', 'ridge', 'calmCam'].every(k => !P.run(`SW.tryouts.on('${k}')`)) &&
-        ['keyBank', 'idle', 'ferry'].every(k => P.run(`SW.tryouts.on('${k}')`))
+        ['ride', 'cruise', 'guide', 'ridge'].every(k => !P.run(`SW.tryouts.on('${k}')`)) &&
+        ['keyBank', 'idle', 'ferry', 'calmCam'].every(k => P.run(`SW.tryouts.on('${k}')`))
     );
     check(
-      '...and in a custom flight no assist works, but for those switched on on the DEV screen',
-      P.run(`(() => { const on = SW.career.on; SW.career.on = () => false; const keys = SW.tryouts.list.map(q => q.key), none = keys.every(k => !SW.tryouts.on(k));
-        SW.tryouts.set('ride', true); const one = keys.filter(k => SW.tryouts.on(k)).join(); SW.tryouts.set('ride', false); SW.career.on = on; return none && one === 'ride'; })()`)
+      '...and in a custom flight only the calm camera and the thermal ride are on until the DEV screen says otherwise',
+      P.run(`(() => { const on = SW.career.on; SW.career.on = () => false; const keys = SW.tryouts.list.map(q => q.key), byDefault = keys.filter(k => SW.tryouts.on(k)).sort().join(); SW.tryouts.set('ride', false); SW.tryouts.set('calmCam', false); const none = keys.every(k => !SW.tryouts.on(k));
+        SW.tryouts.set('ride', true); const one = keys.filter(k => SW.tryouts.on(k)).join(); SW.tryouts.set('ride', false); SW.tryouts.set('calmCam', true); SW.tryouts.set('ride', true); SW.career.on = on; return byDefault === 'calmCam,ride' && none && one === 'ride'; })()`)
     );
     P.run(`store.set('tryouts', '0')`);
     const free = await A.jump('free');

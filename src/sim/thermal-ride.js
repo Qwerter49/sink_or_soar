@@ -239,6 +239,6 @@
     'ride',
     'Thermal ride',
     'bank and turn one full circle in a thermal, and the glider circles up to cloud base by itself, faster and faster',
-    { career: 'vario' }
+    { career: 'vario', on: true }
   );
 })();

@@ -1,4 +1,5 @@
-// The game speed (SW.gameSpeed, src/app/main-loop.js): 150% unless picked otherwise on the DEV screen. Flying, a real second is that many
+// The game speed (SW.gameSpeed, src/app/main-loop.js): Custom 175 / 125% unless picked otherwise on the DEV screen. (And with a clean save the
+// calm camera and the thermal ride are on: src/app/tryouts.js.) Flying, a real second is that many
 // seconds of the game, times the sim speed button; it comes in after takeoff; no step is longer than 0.05 s; the launch run and the pause keep real time.
 // Run: node tests/game-speed.cjs
 'use strict';
@@ -26,9 +27,13 @@ const flown = (sim, speed, fps = 60) => {
 };`);
 const near = (a, b) => Math.abs(a - b) < b * 0.01;
 
-check(H.run('SW.gameSpeed.get()') === 1.5, 'the game speed is 150% with nothing picked');
-let s = H.run('flown(1)');
-check(near(s, 3), `2 s at 1x are ${s.toFixed(2)} s of flight (3)`);
+check(H.run('SW.gameSpeed.get()') === 'custom', 'the game speed is Custom 175 / 125% with nothing picked');
+check(
+  H.run(`localStorage.removeItem('groundhorny.tryouts'); SW.tryouts.on('calmCam') && SW.tryouts.on('ride') && !SW.tryouts.on('cruise')`),
+  'calm camera and thermal ride are on by default'
+);
+let s = H.run(`store.set('tryouts', '0'); flown(1); flown(1)`);
+check(near(s, 3.5), `2 s at 1x, high up, are ${s.toFixed(2)} s of flight (3.5)`);
 for (const speed of [1, 1.25, 1.5, 1.75, 2])
   for (const sim of [1, 5, 20]) {
     s = H.run(`flown(${sim}, ${speed})`);
@@ -66,7 +71,7 @@ check(s > 0.3 && s < 8, `150% at 20x: a tap on a key turns ${s.toFixed(1)} degre
 s = H.run(`(() => {
   const go = secs => { let most = 0; for (let i = 0, was = gamePace; i < secs * 60; i++) { frame((clockT += 1000 / 60)); most = Math.max(most, Math.abs(gamePace - was)); was = gamePace; } return most; };
   const liftAt = E.liftAt, land = E.world.landable; E.liftAt = () => 0;
-  const o = { long: flown(1, 'custom') / 2, kept: store.get('gameSpeed') };
+  const o = { long: flown(1, 'custom') / 2, kept: store.get('flySpeed') };
   WO.on = true; const real = SW.gameSpeed.CUSTOM.after; o.jump = 0;
   // (a wingover: only that it is on counts here)
   for (let i = 0; i < 90; i++) { WO.on = true; const was = gamePace; setPace(1 / 60); o.jump = Math.max(o.jump, Math.abs(gamePace - was)); }

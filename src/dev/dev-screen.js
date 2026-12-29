@@ -138,7 +138,7 @@
         b.setAttribute('aria-checked', String(k === get()));
         const custom = k === 'custom',
           name = custom ? `Custom ${CUSTOM.fly * 100} / ${CUSTOM.slow * 100}%` : `${k * 100}%`,
-          note = custom ? 'flying / wingovers, landing' : k === DEFAULT ? 'default' : k === 1 ? 'original' : '';
+          note = custom ? 'flying / wingovers, landing (default)' : k === DEFAULT ? 'default' : k === 1 ? 'original' : '';
         b.innerHTML = `<span class="opt-t">${name}</span><span class="opt-s">${note}</span>`;
         b.addEventListener('click', () => {
           set(k);

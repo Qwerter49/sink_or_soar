@@ -28,7 +28,7 @@ H.run(`store.set('mode', 'free'); store.set('windLevel', '0'); mode = 'free'; ca
 const say = o =>
   `${o.nose.toFixed(0)} deg from the nose, off the middle ${o.off.toFixed(2)}, ${o.agl.toFixed(1)} m over the ground, turns ${o.turn.toFixed(1)} deg a picture, ${o.state}`;
 for (const on of [1, 0]) {
-  H.run(`store.set('cine', '${on}'); pull = 0; beginCountdown(); film(60)`);
+  H.run(`store.set('cineOn', '${on}'); pull = 0; beginCountdown(); film(60)`);
   const ramp = H.run('film(5)');
   check(ramp.nose > 140, `standing on the ramp, behind: ${say(ramp)}`);
   H.run('startLaunch()');
@@ -57,4 +57,19 @@ for (const on of [1, 0]) {
     `touchdown: ${say(down)}`
   );
 }
+// Off until asked for: the button shows on the ramp and on the landing approach, and counts for that one.
+H.run("store.set('cineOn', '0'); beginCountdown(); film(60)");
+const shown = () => H.run('SW.cineCam.offered()');
+check(shown(), 'on the ramp the button shows');
+H.run('SW.cineCam.tap(); startLaunch()');
+const run = H.run('film(150)');
+check(run.nose < 90 && !shown(), `tapped: this launch is filmed from the side: ${say(run)}`);
+H.run('film(420); skipToFinal(); SW.tow.on = false; film(90); S.upright = true');
+check(shown(), 'on the approach the button shows again, off');
+let last = H.run('film(1)');
+for (let i = 0; i < 700 && H.run('state') === 'flying'; i++) {
+  H.run('pull = S.agl < 2.2 ? -1 : 0');
+  last = H.run('film(6)');
+}
+check(last.state === 'landed' && last.nose > 140, `not tapped: the landing stays behind: ${say(last)}`);
 process.exit(bad ? 1 : 0);

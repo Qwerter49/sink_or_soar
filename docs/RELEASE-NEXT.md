@@ -4,6 +4,13 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 610, waiting on the owner's flight and word:
+
+- Custom 175 / 125% game speed for everyone, calm camera and thermal ride on by default (career: the ride still needs the vario).
+- No sink tone (the buzz in a fast dive), and the cinematic camera off until asked for, with a CINEMATIC button on the ramp and the landing approach (CHANGELOG.md).
+
+To try before it ships, on the phone and the computer: dive as fast as you can with the sound on. Is the button easy to tap, and out of the way, on the ramp and on the approach?
+
 Builds 600 to 605, waiting on the owner's look and word:
 
 - The workshop: a garage in the shop where you set up your glider, with a card for every part and color (CHANGELOG.md; `src/workshop/`, `src/config/glider-setup.js`). Trim speed is the one pick that flies differently (`TRIM`).

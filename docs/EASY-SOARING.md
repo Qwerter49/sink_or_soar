@@ -4,13 +4,15 @@ Jay, 2026-12-29: a keyboard should hold a bank, a cored thermal should carry you
 
 Where they work (Jay: only a DEV setting in custom flights, and part of the upgrades in career mode), decided in `src/app/tryouts.js`:
 
-| Assist                                                 | Career mode                       | Custom flights                    |
-| ------------------------------------------------------ | --------------------------------- | --------------------------------- |
-| Thermal ride, calm camera, best glide, ridge running   | with the thermal assistant vario  | off, a switch on the DEV screen   |
-| Hands off, time speeds up; the keys hold the bank      | always                            | off, a switch on the DEV screen   |
-| Upright flights go to the landing field                | always                            | no such flights                   |
-| Glides take you to lift                                | never                             | off, a switch on the DEV screen   |
-| Cinematic launch and landing (a camera, not an assist) | the player's setting, on at first | the player's setting, on at first |
+| Assist                                                 | Career mode                      | Custom flights                  |
+| ------------------------------------------------------ | -------------------------------- | ------------------------------- |
+| Thermal ride                                           | with the thermal assistant vario | on, a switch on the DEV screen  |
+| Calm camera                                            | always                           | on, a switch on the DEV screen  |
+| Best glide, ridge running                              | with the thermal assistant vario | off, a switch on the DEV screen |
+| Hands off, time speeds up; the keys hold the bank      | always                           | off, a switch on the DEV screen |
+| Upright flights go to the landing field                | always                           | no such flights                 |
+| Glides take you to lift                                | never                            | off, a switch on the DEV screen |
+| Cinematic launch and landing (a camera, not an assist) | off; the button or the setting   | off; the button or the setting  |
 
 A career pilot can switch all assists off: **Thermal assistant control** in SETTINGS and the pause menu. Both ways of flying stay in the game.
 
@@ -104,7 +106,7 @@ Jay, 2026-12-29: all upright career flights should go at 10x, by themselves, to 
 
 Jay, 2026-12-29: the follow camera goes to the side and slightly in front on a launch and a landing, without the highlight reel, and it can be switched off.
 
-- `src/render/cine-cam.js` (`CINE`). The setting **Cinematic launch and landing** in SETTINGS and the pause menu, on at first. Follow camera only, not at the training hills.
+- `src/render/cine-cam.js` (`CINE`). The setting Off unless asked for (Build 610): the **CINEMATIC** button shows on the ramp and on the landing approach (under `CINE.offer` m over the landing ground) and counts for that launch or landing; **Cinematic launch and landing** in SETTINGS and the pause menu films all of them (saved as `cineOn`). Follow camera only, not at the training hills.
 - From the start of the run until 4 s after takeoff, and from 13 m over the landing field until you stand. It picks the side with more room and stays behind where there is none.
 
 ## Ridge running
