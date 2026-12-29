@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 592: a bigger field notebook on computers, with no scrollbars.
+  - In a desktop window the notebook now grows to fill most of the screen, writing and buttons with it.
+  - Nothing in it scrolls. What doesn't fit on a page is on the next one: TURN OVER and TURN BACK under it, or the mouse wheel. Phones are laid out as before.
+  - MY BESTS and the BUILDING screen are in the notebook too.
+  - The picture behind the menus is the view from the set-up area at Lookout, with the morning fog in the valley. Phones get it too.
 - DEV Build 591: flying is half as fast again.
   - In the air, 1x is now 150% of the old speed, and the 2x, 5x, 10x and 20x buttons multiply that, so 20x is 30 times the old speed.
   - The flight itself is the same, only sooner: glide, climb, scores and flight times are as before.

@@ -140,7 +140,7 @@
     document.getElementById('howto').hidden = false;
     const t = document.getElementById('ht-' + sec);
     if (t) t.scrollIntoView();
-    else box.scrollTop = 0;
+    else box.scrollTop = box.scrollLeft = 0;
   };
   document.getElementById('btnHowtoBack').addEventListener('click', () => {
     document.getElementById('howto').hidden = true;

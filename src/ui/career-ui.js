@@ -340,7 +340,7 @@ SW.careerUi = (() => {
     tabs(tab);
     if (box.hidden) box.scrollTop = 0;
     box.hidden = false;
-    if (turned) $('ccBody').scrollTop = 0;
+    if (turned) $('ccBody').scrollTop = $('ccBody').scrollLeft = 0; // (a new page of the notebook starts at its first leaf)
     if ($('ccBtns').lastElementChild) $('ccBtns').lastElementChild.focus({ preventScroll: true });
   }
   // The notebook's tabs: from a page you opened at the set-up area, to the others you can open there. tab: the page that is open

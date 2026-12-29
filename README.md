@@ -152,7 +152,7 @@ src/world/            terrain engine, ridge lift, trees, birds, which clouds are
 src/world/worlds/     each site, what the sites share (site-parts.js: ground and building helpers, site-air.js: thermals and clouds,
                       joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
 src/modes/            cross-country, competition, freestyle, daily flying (full-day.js, day-rivals.js), career mode (career.js: its rules, career-tasks.js, aero-pilots.js), rivals, spectate, highlights
-src/ui/               menus, HUD, the full day's set-up area (setup-area.js), career mode's cards, shop and logbook (career-ui.js, career-cards.js), settings, analysis, loading screen, styles (journal.css: the field notebook skin over the others, loaded last; base.css: the look shared with the Arcade, styles.css: the
+src/ui/               menus, HUD, the full day's set-up area (setup-area.js), career mode's cards, shop and logbook (career-ui.js, career-cards.js), settings, analysis, loading screen, styles (journal.css: the field notebook skin over the others, loaded last, and journal.js, which scales it up on a desktop and turns its pages; base.css: the look shared with the Arcade, styles.css: the
                       simulator's own, hud-phone.css: the HUD, pause, results and analysis on phone screens); pictures/ holds the phone menu's still picture
 src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones

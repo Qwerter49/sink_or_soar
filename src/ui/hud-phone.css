@@ -681,7 +681,7 @@
   #gfxSet .eyebrow {
     grid-area: 1 / 1 / auto / span 2;
   }
-  #gfxSet .card > .gfxNow:first-of-type {
+  #gfxSet .card .gfxNow:first-of-type {
     grid-area: 2 / 1 / auto / span 2;
   }
   #gfxSet .card > .row:last-child {

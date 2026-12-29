@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 592, waiting on the owner's flight and word (ships with 589 and 590):
+
+- A bigger notebook in desktop windows with pages in place of scrollbars, MY BESTS and the loading screen in it, and the Lookout set-up view behind the menus (CHANGELOG.md; `src/ui/journal.js`, `journal.css`, `src/ui/pictures/`).
+
+To try before it ships, on the computer with mouse and controller: is the book big enough, and too big anywhere? Turn the pages of HOW TO FLY, the competition page and the shop. Does the controller reach TURN OVER? Is the picture behind the menus the view you meant? The pictures were drawn without a graphics card; `node tests/playtest/screenshots.cjs <folder> menu` on your PC makes them again.
+
 Build 591, waiting on the owner's flight and word:
 
 - Flying runs at 150% of the old speed (not the ramp or the launch run), with a GAME SPEED row on the DEV screen (CHANGELOG.md; `GAME_SPEED` in `src/app/main-loop.js`).

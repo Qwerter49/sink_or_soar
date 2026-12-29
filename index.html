@@ -79,6 +79,7 @@
 <div id="still" hidden></div>
 <!-- The loading screen (src/ui/loading-screen.js). The step, the bar and the buttons show only where there is something to wait for (phones). -->
 <div id="loading"><div class="loadBox">
+  <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
   <div class="loadTitle"><span id="loadingVerb">BUILDING</span> <span id="loadingW">WORLD</span></div>
   <div id="loadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
   <p class="loadStep" id="loadStep" aria-live="polite" hidden></p>
@@ -272,10 +273,12 @@
 <div class="overlay" id="hudSet" hidden>
   <div class="card">
     <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
+    <div class="jLeaf">
     <span class="eyebrow">HUD SETTINGS</span>
     <h2>What's on screen</h2>
     <div class="row hudOpts" id="hudOpts"></div>
     <div class="pick"><span>ON THE BAR</span><div class="row varioPick"></div></div>
+    </div>
     <div class="row"><button class="btn" id="btnHudBack">BACK</button></div>
   </div>
 </div>
@@ -284,12 +287,14 @@
 <div class="overlay" id="gfxSet" hidden>
   <div class="card">
     <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
+    <div class="jLeaf">
     <span class="eyebrow">GRAPHICS SETTINGS</span>
     <h2>The picture</h2>
     <div class="gfxNow"><p class="fine" id="gfxNow" aria-live="polite"></p><button class="opt opt-t" id="btnGfxLevel" hidden></button></div>
     <div class="gfxRows" id="gfxRows"></div>
     <div class="gfxEffects" id="gfxEffects"></div>
     <div class="gfxNow" id="gfxNotes"><p class="fine" id="gfxNote"></p><button class="opt opt-t" id="btnGfxReload" hidden>RELOAD NOW</button></div>
+    </div>
     <div class="row"><button class="btn" id="btnGfxBack">BACK</button></div>
   </div>
 </div>
@@ -297,6 +302,7 @@
 <div class="overlay" id="result" hidden>
   <div class="card">
     <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
+    <div class="jLeaf">
     <span class="eyebrow" id="resTag">FINISH</span>
     <h2 id="resTitle">0</h2>
     <p class="lede" id="resSub"></p>
@@ -312,6 +318,7 @@
       <div><dt>BEST</dt><dd id="resBest">-</dd></div>
     </dl>
     <p class="fine" id="resBoard" aria-live="polite"></p>
+    </div>
     <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnDayAnalysis" hidden>DAY ANALYSIS</button><button class="btn ghost" id="btnDayWeather" hidden>TOMORROW’S WEATHER</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
   </div>
 </div>
@@ -343,6 +350,7 @@
 
 <div class="overlay" id="board" hidden>
   <div class="card">
+    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
     <span class="eyebrow">MY BESTS</span>
     <h2>Your best flights</h2>
     <div class="row" id="boardWorlds" role="radiogroup" aria-label="Scoreboard world" style="gap:8px"></div>
@@ -516,6 +524,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/trophies.js"></script>
 <script src="src/ui/hill-result.js"></script>
 <script src="src/ui/menus.js"></script>
+<script src="src/ui/journal.js"></script>
 <script src="src/ui/scoreboard-ui.js"></script>
 <script src="src/ui/career-cards.js"></script>
 <script src="src/ui/career-ui.js"></script>
