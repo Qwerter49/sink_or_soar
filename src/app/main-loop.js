@@ -22,7 +22,8 @@ function updateSun() {
 }
 let last = performance.now();
 // Sim speed buttons (bottom right): 2x, 5x, 10x and 20x each toggle between 1x and their own speed; pressing one turns the others off.
-let simSpeed = 1;
+let simSpeed = 1,
+  litSpeed = 1; // the button that is lit: while the speed changes by itself (sim/autopilot.js), the one it is on its way to
 const speedBtns = [
   [$('btnSpeed2'), 2],
   [$('btnSpeed5'), 5],
@@ -30,16 +31,18 @@ const speedBtns = [
   [$('btnSpeed20'), 20]
 ];
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
-SW.setSimSpeed = k => {
+SW.setSimSpeed = (k, lit = k) => {
   simSpeed = k;
+  litSpeed = lit;
+  SW.autopilot.picked(k);
   for (const [bb, kk] of speedBtns) {
-    bb.classList.toggle('fast', simSpeed === kk);
-    bb.setAttribute('aria-pressed', String(simSpeed === kk));
+    bb.classList.toggle('fast', lit === kk);
+    bb.setAttribute('aria-pressed', String(lit === kk));
   }
 };
 for (const [b, k] of speedBtns) {
   const flip = () => {
-    SW.setSimSpeed(simSpeed === k ? 1 : k);
+    SW.setSimSpeed(litSpeed === k ? 1 : k);
   };
   // Toggle on the press itself: with another finger already on the screen flying, phones often send no click for a second
   // touch, so the button acted dead while turning. A click with no pointer press (keyboard Enter/Space) still works.
@@ -130,9 +133,11 @@ const simRepeats = () => (state === 'menu' || state === 'paused' ? 1 : simSpeed)
 // One step of the flight: dt s of real time. seen: the real s since the last picture, for the parts of the world that are only looked at, or 0 if
 // none is drawn now. At a game speed over 1 each step is that much longer, and cut in two where it would pass MAX_STEP.
 function flyStep(dt, seen) {
+  SW.autopilot.before();
   SW.tired.own();
   readInput(dt);
   SW.tired.lag(dt); // (src/sim/tired.js)
+  SW.autopilot.after(dt); // help up a thermal and along a glide (src/sim/autopilot.js)
   SW.fastTime.look(dt * gamePace * simRepeats()); // about to crash at 10x or 20x: back to 1x (src/sim/fast-time.js)
   const reps = simRepeats(),
     cuts = Math.max(1, Math.ceil((dt * gamePace) / MAX_STEP - 1e-9)),
@@ -164,7 +169,9 @@ function flyStep(dt, seen) {
         SW.hillFlight.step(h); // on the wheels, at the training hills
         continue;
       }
+      SW.autopilot.steer(h);
       step(h);
+      SW.autopilot.felt(h);
       SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
       if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)

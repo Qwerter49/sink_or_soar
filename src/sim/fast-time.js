@@ -153,7 +153,7 @@
       low = landArea() ? AHEAD.landing : 0,
       turn = (-G * _r.y * TURN) / Math.max(S.v, 7);
     if (!meets(Math.max(low, AHEAD.turning) + dt, turn, now) && !meets(Math.max(low, AHEAD.straight) + dt, 0, now)) {
-      if (!runsAway(turn, dt)) return;
+      if (SW.autopilot.on() || !runsAway(turn, dt)) return; // (the autopilot looks after its own speed)
       setSpeed(simSpeed > 10 ? 10 : 5);
       slowed = simSpeed === 5;
       showFlash(`${simSpeed}× · HELD TURN`);

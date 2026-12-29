@@ -253,6 +253,7 @@
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
     <div class="row"><span class="eyebrow">GAME SPEED</span><div class="row" id="devSpeed" style="gap:8px"></div><span class="fine">How fast you fly at 1x. The 2x to 20x buttons multiply it. The launch keeps the original speed.</span></div>
+    <div class="row"><span class="eyebrow">TRY OUT</span><div class="row" id="devTry"></div></div>
     <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> Show the FPS meter, at the bottom of the screen: average and slowest 1% of frames over the last 5 s</label></div>
     <div class="row" id="devDayRow"><span class="eyebrow">TIME OF DAY</span><input type="range" id="devDay" min="6.7" max="20.2" step="0.05" value="7" aria-label="Time of day"><button class="btn ghost" id="btnDevDay" title="Start or go on with a Full day at Lookout, at this hour"></button><span class="fine" id="devDayNow"></span></div>
     <div class="row" id="devWeatherRow"><span class="eyebrow">WEATHER</span><div class="row" id="devWeather" style="gap:8px"></div><span class="fine" id="devWeatherNow"></span></div>
@@ -465,6 +466,7 @@ window.SW_ULTRA = names => { if (window.SW_PROFILE !== 'phone') document.write(n
 SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air', 'max-leaves', 'max-trees', 'max-ground', 'max-grass', 'forest', 'surface', 'max-build', 'max-terrain', 'country-land', 'country-yards', 'country-photo', 'country', 'ground', 'country-built', 'lens', 'sunlight', 'farshade', 'contact', 'around']);</script>
 <script src="src/world/grass.js"></script>
 <script src="src/app/shared.js"></script>
+<script src="src/app/tryouts.js"></script>
 <script src="src/modes/career-tasks.js"></script>
 <script src="src/modes/career.js"></script>
 <script src="src/sim/cold.js"></script>
@@ -497,6 +499,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/sim/launch.js"></script>
 <script src="src/sim/launch-stance.js"></script>
 <script src="src/sim/tail-launch.js"></script>
+<script src="src/sim/autopilot.js"></script>
 <script src="src/sim/landing.js"></script>
 <script src="src/sim/hill-flight.js"></script>
 <script src="src/sim/ground-effect.js"></script>

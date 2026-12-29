@@ -604,7 +604,7 @@ function padTick() {
     }
     if (!(state === 'flying' && !S.upright)) want = 0;
     if (want && pad.held !== want) {
-      if (!pad.held) pad.was = simSpeed;
+      if (!pad.held) pad.was = SW.autopilot.on() ? 1 : simSpeed;
       pad.held = want;
       SW.setSimSpeed(want);
     } else if (!want && pad.held) {
@@ -829,7 +829,7 @@ function readInput(dt) {
   holdKey('r', kr, dt);
   holdKey('p', kp, dt);
   const onRun = state === 'ready' || state === 'launch',
-    fast = SW.fastTime.on() ? SW.fastTime : null, // 10x and 20x: a finer bar (src/sim/fast-time.js)
+    fast = SW.fastTime.on() && !SW.autopilot.holdsBar() ? SW.fastTime : null, // 10x and 20x: a finer bar (src/sim/fast-time.js)
     LS = SW.launchStance,
     keyIn = kp > 0 && LS.keysHold(); // a pull-in key on the launch holds the nose level, and builds up from there once you fly
   if (keyIn && !onRun) keyHold.p = Math.min(keyHold.p, 0.6);
