@@ -4,6 +4,8 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 596: held sideways, career mode's panel makes room for the storage box button (SOS-252).
+  - While you look at a box the panel shows only its first lines and its buttons, so SHOP, EVENTS and LOGBOOK stay free.
 - DEV Build 595: on phones the storage box button no longer covers career mode's panel (SOS-252).
   - Held upright it stands beside the joystick. Held sideways it takes the place of SPEED UP THE DAY while you look at a box.
 - DEV Build 594: your gliders are in the storage boxes at the set-up area (SOS-252).

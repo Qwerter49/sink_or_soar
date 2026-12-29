@@ -1412,6 +1412,10 @@ body.atSetup #gateBar {
   #setup:has(#boxAct:not([hidden])) #btnDayRush:not(.on) {
     visibility: hidden;
   }
+  /* ...and career mode's panel is down to its first lines and its buttons, so that it ends over this button */
+  #setup:has(#boxAct:not([hidden])) :is(#careerNow, #careerGoal, #careerUp) {
+    display: none;
+  }
 }
 #setupBtns {
   display: flex;
