@@ -70,7 +70,7 @@ Jay, 2026-12-29: the glide that took you to a thermal did too much. It should on
 
 Jay, later that day: on glide it should fly the best glide (the most ground speed for its sink rate), and going in and out should be smoother and automatic.
 
-- Starts by itself after 4 s of straight flight with quiet hands, 300 m or more over the ground, out of lift, with a minute of the game or more to glide. A slow pull all the way in (1 s or more; on the keys 2.5 s of holding) starts it at once. A strong pull or half a pull does not.
+- Starts by itself near cloud base (500 m under it, or less) after 4 s of straight flight with quiet hands, 300 m or more over the ground, out of lift, with a minute of the game or more to glide. A slow pull all the way in (1 s or more; on the keys 2.5 s of holding) starts it at once, at any height. Lower down, hands off, only the time goes faster (next part). A strong pull or half a pull does not.
 - Flies the speed that gets farthest over the ground for each metre of height, with the wind and the sink of the moment (`bestSpeed`): faster into the wind and in sink, slower with the wind behind. Never past half the bar, where a dive begins. The bar goes over to it in about 2 s (`grip`).
 - The speed goes up to 20x in about 6 s. Lower down the wings are yours: small corrections change nothing else.
 - Ends, slowing down over 1 to 3 s while the bar comes back to your hands: in a real turn (25° of bank), when you push out or pull in hard, with a tap, when you stay in lift with the bar let out, and 200 m over the ground. After a turn it starts again by itself. After a tap or a push it stays off until you have been in lift, or pull in slowly.
@@ -82,6 +82,31 @@ Jay, later that day: on glide it should fly the best glide (the most ground spee
 **Glides take you to lift** (its own switch, off at first): started by the slow pull, not by itself, and it steers to the best thermal within glide, up to 100° to either side, slows down there and starts the thermal ride. After 4 s it is locked on and the bar can be let go; push out or tap to end it. 10x or 20x picked on a straight glide starts it too.
 
 `CRUISE` holds the numbers: `rise` for how slow the pull has to be, `full` for how far in.
+
+## Hands off, time speeds up
+
+Jay, 2026-12-29: at trim speed with no input the game should very slowly ramp up its speed, to 5x at most, and ramp down to normal when you make an input. The goal is a game that nobody has to press a speed button in, and that does not take hours of real time.
+
+- `src/sim/hands-off.js` (`PACE`). Starts after 2 s without input, wings level, near trim speed. About 20 s to 5x, about 2 s back.
+- Nothing flies the glider. In career mode it works without the thermal assistant vario.
+- Normal speed in lift, before a thermal on the path, a turnpoint or the start of a race, and 120 m over the ground.
+- How it fits with best glide: hands off gives 5x everywhere, and best glide (20x) takes over by itself only near cloud base, or with the slow pull. A thermal ride and a ridge run take over too. A speed picked with the buttons stays as picked.
+- A tap slows down, and it stays off until you have steered.
+
+## Upright career flights
+
+Jay, 2026-12-29: all upright career flights should go at 10x, by themselves, to over the landing zone, from 5 s after launch.
+
+- `src/sim/school-ferry.js` (`FERRY`): the flights where career mode keeps you upright at Lookout (`SW.career.upright`), not the training hills. No vario needed.
+- The glider steers to the field, slows down over about 3 s and gives the wing back over its middle, some 80 to 170 m up, or earlier if it is down to 70 m near the field.
+- Steering or moving the bar takes over; 2.5 s of quiet hands and it goes on. A tap ends it for that flight.
+
+## Cinematic launch and landing
+
+Jay, 2026-12-29: the follow camera goes to the side and slightly in front on a launch and a landing, without the highlight reel, and it can be switched off.
+
+- `src/render/cine-cam.js` (`CINE`). The setting **Cinematic launch and landing** in SETTINGS and the pause menu, on at first here. Follow camera only, not at the training hills.
+- From the start of the run until 4 s after takeoff, and from 13 m over the landing field until you stand. It picks the side with more room and stays behind where there is none.
 
 ## Ridge running
 
@@ -95,7 +120,7 @@ Jay, later that day: on glide it should fly the best glide (the most ground spee
 
 ## Tests
 
-`npm run easy-soaring` (parts: `keys`, `ride`, `camera`, `glide`, `ridge`, `levels`, `aim`, in `tests/easy-soaring/`). The older tests run with all switches off.
+`npm run easy-soaring` (parts: `keys`, `ride`, `camera`, `glide`, `ridge`, `levels`, `aim`, `idle`, `ferry`, in `tests/easy-soaring/`), and `npm run cine-cam`. The older tests run with all switches off.
 
 ## To decide after flying
 
