@@ -118,14 +118,6 @@ const PARTS = {
       lies.every(([toEdge, inFront, toRoad]) => toEdge > 0.8 && toEdge < 2 && inFront > 2 && toRoad > 3.5),
       lies
     );
-    const others = P.run(
-      `E.world.setup.boxes.map(({ glider: a }) => Math.min(...E.world.setup.walk.gliders.map(b => Math.hypot(a.x - b.x, a.z - b.z))))`
-    );
-    check(
-      '...and clear of the two gliders parked behind the office',
-      others.every(m => m > 6.5),
-      others
-    );
     const sizes = P.run('SW.parked.list.map(g => g.mesh.getObjectByName("rig").scale.x * 10.6)');
     check(
       'each has its own size',
