@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 601: when the workshop can't open, it says whether that is the connection or the 3D of the device.
 - DEV Build 600: the workshop, where you set up your glider (SOS-241).
   - A garage inside the shop with your glider on a stand, nose up at you. Buttons take the camera to the whole glider, the down tubes, the control bar, the undersail, the topsail and the kingpost, with a picture card for everything you can put on. What you pick is on the glider at once. Its name stands on every page.
   - To pick: round or streamlined tubes, raw aluminum or black, three wire sizes, a straight base tube, a speed bar or an aero speed bar, no wheels, slim or big ones, a vario and where it hangs, kingpost and telltale, trim speed, six topsail and five undersail designs, and 12 colors for each panel. The Falcon has no undersail page, the Litespeed no kingpost page.

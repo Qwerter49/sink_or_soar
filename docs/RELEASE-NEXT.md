@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
-Build 600, waiting on the owner's look and word:
+Builds 600 and 601, waiting on the owner's look and word:
 
 - The workshop: a garage in the shop where you set up your glider, with a card for every part and color (CHANGELOG.md; `src/workshop/`, `src/config/glider-setup.js`). Trim speed is the one pick that flies differently (`TRIM`).
 

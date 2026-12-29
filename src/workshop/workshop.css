@@ -76,6 +76,10 @@
   text-align: center;
   font-size: 1.3em;
 }
+#workshop .wait small {
+  font-size: 0.6em;
+  color: var(--w-soft);
+}
 
 /* ---------- The parts along the top, and the way out ---------- */
 #workshop .parts {

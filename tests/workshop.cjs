@@ -207,6 +207,15 @@ const PARTS = {
     P.run('SW.workshop.close()');
     check('no errors', !P.errors.length, P.errors);
   },
+  async no3D() {
+    const P = open({}, { webgl: false });
+    await P.click('#btnWorkshop');
+    await P.wait(3);
+    const words = P.run(`document.querySelector('#workshop').textContent`);
+    check('without 3D it says so', /can't show it in 3D/.test(words) && /WebGL/.test(words), words);
+    P.run(`document.querySelector('#workshop button').click()`);
+    check('...and Back leaves', !P.run('SW.workshop.isOpen'));
+  },
 
   // The shop at the set-up area
   async shop() {

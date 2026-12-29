@@ -68,8 +68,10 @@ SW.workshop = (() => {
     if (!page) build();
     page.innerHTML = '<p class="wait" role="status">Opening the garage</p>';
     page.hidden = false;
+    let isLoaded = false;
     try {
       await (loading = loading || load());
+      isLoaded = true;
       await new Promise(next => setTimeout(next, 30)); // (the line above gets drawn: building the garage takes a moment)
       if (!X.isOpen) return;
       page.innerHTML = '<canvas aria-label="The garage with your glider. Drag to look around it."></canvas><div class="menu"></div>';
@@ -79,10 +81,11 @@ SW.workshop = (() => {
       requestAnimationFrame(loop);
     } catch (e) {
       console.error(e);
-      loading = null; // (the next try downloads again)
+      if (!isLoaded) loading = null; // (the next try downloads again)
       if (!X.isOpen) return;
-      page.innerHTML =
-        '<p class="wait">The garage did not open. Check your connection and try again.<br><button type="button" class="done">Back</button></p>';
+      const why = isLoaded ? "This device can't show it in 3D just now." : 'Check your connection and try again.';
+      page.innerHTML = `<p class="wait">The garage did not open. ${why}<small></small><button type="button" class="done">Back</button></p>`;
+      page.querySelector('small').textContent = e.message; // (what went wrong, for whoever looks into it)
       page.querySelector('button').addEventListener('click', close);
     }
   }
