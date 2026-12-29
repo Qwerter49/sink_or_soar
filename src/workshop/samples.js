@@ -239,6 +239,12 @@ SW.workshop.samples = (() => {
   const BARE = { kind: 'off', side: 'left' };
   const MAKE = {
     glider: (id, setup) => wing(setup), // (id: which one; setup: its own)
+    set: (id, setup) => {
+      // (the sail with that set's picks alone, from the side that shows its design)
+      const picks = SW.gliderSetup.setPicks(id, setup.key),
+        bare = SW.gliderSetup.bare(setup);
+      return wing({ ...bare, ...picks }, !!picks.under && !picks.top);
+    },
     top: (id, setup) => wing({ ...setup, top: id }),
     under: (id, setup) => wing({ ...setup, under: id }, true),
     down: (id, setup) => tube(id, setup.downFinish),

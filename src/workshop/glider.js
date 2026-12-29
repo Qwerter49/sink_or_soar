@@ -191,7 +191,7 @@ void main() {
         wires.material.uniforms.uHalf.value = X.frameWork.WIRE[setup.wires] * 1.15;
       });
       const scheme = schemeOf(setup),
-        look = `${key} ${['le', 'body', 'te', 'tip', 'pod'].map(k => scheme[k]).join()} ${setup.top} ${setup.under} ${Object.values(scheme.under || {}).join()}`;
+        look = `${key} ${['le', 'body', 'te', 'tip', 'pod'].map(k => scheme[k]).join()} ${JSON.stringify(setup)}`;
       frame.material.paint(scheme);
       frame.material.uniforms_.uScreen.value = SW.workshop.samples.face(vario.kind);
       if (made.sail !== look) {

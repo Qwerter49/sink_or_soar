@@ -92,6 +92,22 @@ const PARTS = {
       // prettier-ignore
       change(row, id);
     check('nothing else changes how it flies', numbers() === flies);
+    const sail = () =>
+      P.run(`(() => { const c = SW.gliderSetup.colors(SW.gliderSetup.now, {}); return [typeof c.paint, !!c.under.full]; })()`);
+    fly('sport');
+    check('a set of colors puts the whole look on', change('set', 'whoosh') && now().under === 'whoosh' && P.run(`SW.gliderSetup.value('set')`) === 'whoosh' && sail()[1], now()); // prettier-ignore
+    check('...with a row for every panel', P.run(`SW.gliderSetup.rows('under').filter(r => r.color).length`) === 5);
+    change('under3', '#b8202a');
+    check('...and one of your own makes it no set', P.run(`SW.gliderSetup.value('set')`) === '', now());
+    check('As it comes takes it all off', change('set', 'own') && now().under === 'panels' && !now().edge && !now().under3, now());
+    fly('rx');
+    change('set', 'moyes');
+    check('the Litespeed has its layout on top and below, eight colors', sail().join() === 'function,true' && P.run(`SW.gliderSetup.rows('top').filter(r => r.color).length`) === 8, sail()); // prettier-ignore
+    change('set', 'own');
+    fly('falcon');
+    change('set', 'monarch');
+    check("the Falcon's monarch: seven colors", P.run(`SW.gliderSetup.rows('top').filter(r => r.color).length`) === 7 && sail()[0] === 'function'); // prettier-ignore
+    change('set', 'own');
     fly('alpha');
     check("the hills' Alpha stays as it is", change('bar', 'aero') === false && now().bar === 'straight' && now().wheels === 'big');
     P.run(`store.set('setups', '{"falcon":{"bar":"nonsense","edge":"red","nothing":1}}')`);
@@ -123,7 +139,7 @@ const PARTS = {
       for (let p = 0; p < pages.split(',').length; p++) {
         await A.act(`part:${p}`);
         names.push(A.name());
-        const list = P.run(`document.querySelectorAll('#workshop .tab').length`);
+        const list = P.run(`SW.gliderSetup.rows(SW.gliderSetup.PARTS.filter(p => SW.gliderSetup.rows(p.id).length)[${p}].id).length`);
         for (let r = 0; r < list; r++) {
           await A.act(`row:${r}`);
           if (!p && !r) continue; // (the gliders: above)

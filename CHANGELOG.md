@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 604: the makers' own sail designs, with a color for every panel (SOS-241).
+  - Sport 3 undersail: Wills Wing's Monarch and Whoosh, traced from their drawings.
+  - Litespeed RX, top and bottom: Moyes' layout with leading edge, trailing edge, inner section, swoosh, swoosh shade, outer section, boomerang and batten tapes.
+  - Falcon topsail: every panel of the Monarch has its own color. The Sport 3 has a color row for its raked tips.
+  - Colors, on the Whole glider page: one tap puts a whole ready-made look on, or takes it off again.
+  - When there are more rows than fit, More turns the page.
 - DEV Build 602: the workshop's cards fold away (SOS-241).
   - Hide cards slides them down and shows the whole glider. Show cards, or picking a part, brings them back. C on the keyboard and View on the controller do the same.
   - The designs made up for the game now come after the real ones in the topsail list.

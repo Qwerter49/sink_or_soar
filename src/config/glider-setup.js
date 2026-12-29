@@ -40,6 +40,23 @@ SW.gliderSetup = (() => {
     ['Pink', '#e0457b'],
     ['Black', '#1a1a1c']
   ];
+  const only = (key, item) => ({ ...item, only: key }); // on one glider
+
+  /* The ready-made looks on the first page: what each one picks. One with no picks is the sail as it comes. */
+  const SETS = [
+    { id: 'own', name: 'As it comes', picks: {} },
+    { ...only('falcon', { id: 'monarch', name: 'Monarch' }), picks: { top: 'monarch' } },
+    {
+      ...only('sport', { id: 'monarch', name: 'Monarch' }),
+      picks: { under: 'monarch', edge: '#b8202a', main: '#1a1a1c', back: '#1a1a1c' }
+    },
+    { ...only('sport', { id: 'whoosh', name: 'Whoosh' }), picks: { under: 'whoosh', edge: '#1a1a1c', main: '#f1ede2', back: '#1b2a45' } },
+    { ...only('rx', { id: 'moyes', name: 'Moyes' }), picks: { top: 'moyes', under: 'moyes' } }
+  ];
+  // Every row that holds a color of the sail
+  const COLOR_IDS = ['edge', 'main', 'back', 'tip', 'under1', 'under2', 'under3', 'panel1', 'panel2', 'panel3', 'panel4', 'panel5', 'outer', 'swoosh', 'shade', 'boom', 'tapes']; // prettier-ignore
+  const SAIL = ['top', 'under', ...COLOR_IDS];
+
   const PARTS = [
     {
       id: 'main',
@@ -114,15 +131,15 @@ SW.gliderSetup = (() => {
           name: 'Design',
           list: [
             o('panels', 'Panels', 'As its maker sews it'),
+            only('sport', o('monarch', 'Monarch', 'As Wills Wing cuts it')),
+            only('sport', o('whoosh', 'Whoosh', 'As Wills Wing cuts it')),
+            only('rx', o('moyes', 'Moyes', 'As Moyes lays it out')),
             o('plain', 'Plain'),
             o('stripes', 'Stripes'),
             o('arrows', 'Arrows'),
             o('checks', 'Checkers')
           ]
-        },
-        { id: 'under1', name: 'Front', color: true },
-        { id: 'under2', name: 'Stripe', color: true },
-        { id: 'under3', name: 'Back', color: true }
+        }
       ]
     },
     {
@@ -134,16 +151,14 @@ SW.gliderSetup = (() => {
           name: 'Design',
           list: [
             o('panels', 'Panels'),
-            o('monarch', 'Monarch'),
+            only('falcon', o('monarch', 'Monarch')),
+            only('rx', o('moyes', 'Moyes', 'As Moyes lays it out')),
             o('front', 'Big front'),
             o('sunburst', 'Sunburst'),
             o('halves', 'Half and half'),
             o('tiedye', 'Tie-dye')
           ]
-        },
-        { id: 'edge', name: 'Leading edge', color: true },
-        { id: 'main', name: 'Main sail', color: true },
-        { id: 'back', name: 'Trailing edge', color: true }
+        }
       ]
     },
     {
@@ -183,7 +198,8 @@ SW.gliderSetup = (() => {
   const TRIM = { slow: -1.5, stock: 0, fast: 2 }; // mph of the speed it flies hands off
 
   const allRows = PARTS.flatMap(p => p.rows),
-    rowOf = id => allRows.find(r => r.id === id),
+    rowOf = id =>
+      allRows.find(r => r.id === id) || (id === 'set' ? { id, list: SETS } : COLOR_IDS.includes(id) ? { id, color: true } : undefined),
     itemOf = (id, value) => (rowOf(id).list || []).find(i => i.id === value),
     fits = (id, value) => rowOf(id) && (rowOf(id).color ? /^#[0-9a-f]{6}$/i.test(value) : !!itemOf(id, value)),
     stock = key => ({ ...COMMON, ...STOCK[key] });
@@ -216,7 +232,10 @@ SW.gliderSetup = (() => {
   }
 
   /* ---------- What is on a glider ---------- */
-  const X = { PARTS, COLORS, now: null, of, rows, value, lack, change, wear, as, colors, frame, tuned, rowOf };
+  // For the picture of a set: its picks, and a setup with its own sail
+  const setPicks = (id, key) => SETS.find(s => s.id === id && (!s.only || s.only === key)).picks,
+    bare = setup => ({ ...Object.fromEntries(Object.entries(setup).filter(([row]) => !SAIL.includes(row))), under: 'panels', top: '' });
+  const X = { PARTS, COLORS, SAIL, now: null, of, rows, value, lack, change, wear, as, colors, frame, tuned, rowOf, setPicks, bare };
   // The glider you fly changed, or a part on it (config/gliders.js applyGlider)
   function wear(key) {
     X.now = of(key, career().flying(key));
@@ -234,15 +253,50 @@ SW.gliderSetup = (() => {
     if (part === 'under' && !SW.wing.of(key)) return [];
     if (part === 'king' && key === 'rx') return [];
     const mounted = SW.vario.kind !== 'off',
-      bought = part === 'top' && X.now.wing && SW.sails.ofWing(X.now.wing); // (a used glider comes with a painting of its own)
-    return PARTS.find(p => p.id === part)
-      .rows.filter(r => r.id !== 'varioAt' || mounted)
-      .map(r => (r.id === 'top' && bought ? { ...r, list: [o('', bought.name || 'As it came', 'The sail it came with'), ...r.list] } : r));
+      bought = part === 'top' && X.now.wing && SW.sails.ofWing(X.now.wing), // (a used glider comes with a painting of its own)
+      fitting = (list, on) => list.filter(o => !o.only || o.only === key || o.id === on),
+      list = PARTS.find(p => p.id === part)
+        .rows.filter(r => r.id !== 'varioAt' || mounted)
+        .map(r => {
+          if (r.id !== 'top' && r.id !== 'under') return r;
+          const own = fitting(r.list, value(r.id)); // (a design that you have keeps its card)
+          return { ...r, list: r.id === 'top' && bought ? [o('', bought.name || 'As it came', 'The sail it came with'), ...own] : own };
+        });
+    if (part === 'main') {
+      const sets = fitting(SETS);
+      return sets.length > 1 ? [...list, { id: 'set', name: 'Colors', list: sets }] : list;
+    }
+    return part === 'top' || part === 'under' ? [...list, ...colorRows(part, key)] : list;
+  }
+  // The design of a maker on the top or the undersail (render/sail-layouts.js), if it has one
+  function layoutOf(part, setup, key = setup.key) {
+    const design = setup[part],
+      name = design === 'monarch' ? (part === 'under' ? 'monarchSport' : key === 'falcon' && 'monarchFalcon') : design;
+    return SW.sailLayouts[name] || null;
+  }
+  // The rows of color under the design: one for every panel of it
+  function colorRows(part, key) {
+    const layout = layoutOf(part, X.now, key),
+      row = ([id, name, stock]) => ({ id, name, stock, color: true });
+    if (layout) return layout.rows.map(row);
+    if (part === 'under') return [row(['under1', 'Front']), row(['under2', 'Stripe']), row(['under3', 'Back'])];
+    const tips = key === 'sport' && value('top') === 'panels' ? [row(['tip', 'Raked tips'])] : [];
+    return [row(['edge', 'Leading edge']), row(['main', 'Main sail']), row(['back', 'Trailing edge']), ...tips];
+  }
+  // The set of colors that is on, or ''
+  function setOn() {
+    const { key, wing } = X.now,
+      picks = saved(key, wing),
+      on = SAIL.filter(id => picks[id]),
+      same = s => Object.keys(s.picks).length === on.length && on.every(id => s.picks[id] === picks[id]),
+      found = SETS.find(s => (!s.only || s.only === key) && same(s));
+    return found ? found.id : '';
   }
   // The vario is yours and goes from glider to glider: which one, and where it hangs, is kept by render/vario.js
   function value(row) {
     if (row === 'vario') return SW.vario.kind;
     if (row === 'varioAt') return SW.vario.side;
+    if (row === 'set') return setOn();
     return row === 'top' ? paintingOf(X.now) || (X.now.wing && SW.sails.ofWing(X.now.wing) ? '' : 'panels') : X.now[row];
   }
   function lack(row, id) {
@@ -251,6 +305,7 @@ SW.gliderSetup = (() => {
   }
   function change(row, id) {
     const { key, wing } = X.now;
+    if (row === 'set') return putOn(SETS.find(s => s.id === id && (!s.only || s.only === key)));
     if ((id !== '' && !fits(row, id)) || lack(row, id) || wing === 'school' || key === 'alpha') return false; // (those two are not yours)
     if (row === 'vario' || row === 'varioAt') SW.vario.pick(row === 'vario' ? 'kind' : 'side', id);
     else {
@@ -260,6 +315,16 @@ SW.gliderSetup = (() => {
       applyGlider(key);
       applyVG(); // (applyGlider leaves the numbers without VG)
     }
+    return true;
+  }
+  // A whole look at once: what was picked for the sail goes, and the set's picks come
+  function putOn(set) {
+    const { key, wing } = X.now;
+    if (!set || wing === 'school' || key === 'alpha') return false;
+    const others = Object.entries(saved(key, wing)).filter(([row]) => !SAIL.includes(row));
+    save(key, wing, { ...Object.fromEntries(others), ...set.picks });
+    applyGlider(key);
+    applyVG();
     return true;
   }
   // Glider numbers g (an entry of GLIDERS, or what sim/vg.js and career mode made of it) with your trim
@@ -274,16 +339,29 @@ SW.gliderSetup = (() => {
   /* ---------- Its sail ----------
      picked: { le, body, te, tip, ... }, the colors of the menu, and what a career glider's own design makes of them (render/sails.js). Without a design or a
      color of its own a sail keeps all of that. */
-  const paintingOf = setup => setup.top || (setup.edge || setup.main || setup.back ? 'panels' : ''); // ('': as it comes)
+  const paintingOf = setup => setup.top || (['edge', 'main', 'back', 'tip'].some(k => setup[k]) ? 'panels' : ''); // ('': as it comes)
+  // A maker's design with your colors over its own: { colors, paint(g, w, h) }
+  function laidOut(layout, setup) {
+    const colors = Object.fromEntries(layout.rows.map(([id, , stock]) => [id, setup[id] || stock]));
+    return { colors, paint: (g, w, h) => layout.paint(g, w, h, colors) };
+  }
   function colors(setup, picked) {
     const c = { ...picked },
-      own = { le: setup.edge, body: setup.main, te: setup.back, tip: setup.edge };
+      own = { le: setup.edge, body: setup.main, te: setup.back, tip: setup.tip || setup.edge };
     for (const [k, v] of Object.entries(own)) if (v) c[k] = v;
-    const top = paintingOf(setup);
-    if (top) c.paint = SW.sailPaint.TOPS[top] ? (g, w, h) => SW.sailPaint.TOPS[top](g, w, h, c) : undefined;
+    const top = paintingOf(setup),
+      above = layoutOf('top', setup),
+      below = layoutOf('under', setup);
+    if (above) {
+      const { colors: of_, paint } = laidOut(above, setup);
+      c.le = c.tip = of_.edge;
+      c.body = of_.main;
+      c.te = of_.back || of_.main;
+      c.paint = paint;
+    } else if (top) c.paint = SW.sailPaint.TOPS[top] ? (g, w, h) => SW.sailPaint.TOPS[top](g, w, h, c) : undefined;
     const under = { front: setup.under1, stripe: setup.under2, back: setup.under3 },
       design = SW.sailPaint.UNDERS[setup.under];
-    c.under = design ? { ...under, paint: design } : under;
+    c.under = below ? { full: true, paint: laidOut(below, setup).paint } : design ? { ...under, paint: design } : under;
     return c;
   }
   X.now = of('falcon');

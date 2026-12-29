@@ -65,14 +65,14 @@ SW.workshop.rack = (() => {
       bare = { ...SCHEMES[schemeKey], ...(now.wing ? SW.sails.ofWing(now.wing) : null) },
       sc = setups.colors(now, bare),
       U = SW.sails.UNDER[now.key] || {};
-    return { edge: bare.le, main: bare.body, back: bare.te, under1: sc[U.front], under2: sc[U.stripe], under3: sc[U.back] };
+    return { edge: bare.le, main: bare.body, back: bare.te, tip: sc.le, under1: sc[U.front], under2: sc[U.stripe], under3: sc[U.back] };
   }
   const STOCK = 'stock';
   function choices(r) {
     if (r.id === 'glider') return gliders();
     if (r.color)
       return [
-        { id: STOCK, name: 'Stock', color: stockColors()[r.id] },
+        { id: STOCK, name: 'Stock', color: r.stock === undefined ? stockColors()[r.id] : r.stock },
         ...setups.COLORS.map(([name, color]) => ({ id: color, name, color }))
       ];
     return r.list;
@@ -94,7 +94,7 @@ SW.workshop.rack = (() => {
   const bill = () => Object.entries(tried).map(([id, choice]) => ({ row: setups.rowOf(id), ...price(setups.rowOf(id), { id: choice }) }));
 
   /* ---------- Picking ---------- */
-  const SAIL_ROWS = ['top', 'edge', 'main', 'back', 'under', 'under1', 'under2', 'under3'];
+  const SAIL_ROWS = [...setups.SAIL, 'set'];
   function pick(r, id) {
     if (r.id === 'glider') return bring(id);
     if (price(r, { id })) tried[r.id] = id;
@@ -221,10 +221,22 @@ SW.workshop.rack = (() => {
     stage.free({ x: 0, y: top, w, h: h - rackHigh - top - gap }, glide);
   }
   const at = (x, y, w, h) => `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`;
+  /* The rows that have a tab now. When there are more than there is room for, they go on pages: { from, shown, next (the first row of the next page, or -1) } */
+  function tabPage() {
+    const { w: wide, rackHigh: high } = plan,
+      all = rows().length,
+      room = form === 'wide' ? Math.floor((high - 3.9 * u) / (1.85 * u)) : Math.floor((wide - 15) / 89),
+      fit = Math.max(3, room);
+    if (all <= fit) return { from: 0, shown: all, next: -1 };
+    const each = fit - 1, // (the last place turns the page)
+      from = Math.floor(row / each) * each;
+    return { from, shown: Math.min(each, all - from), next: from + each < all ? from + each : 0 };
+  }
   /* The places in the rack, px from its corner, for n cards: { tab(i), card(i), stats ('': no room) }. color: small cards of plain cloth. */
   function spots(n, color) {
     const { w: wide, rackHigh: high } = plan,
-      tabs = rows().length || 1;
+      page = tabPage(),
+      tabs = page.shown + (page.next < 0 ? 0 : 1) || 1;
     if (form === 'wide') {
       const pad = 1.2 * u,
         y = 3.2 * u,
@@ -387,6 +399,7 @@ SW.workshop.rack = (() => {
       r = list[row],
       options = r ? choices(r) : [],
       spot = spots(options.length, r && r.color),
+      on = tabPage(),
       now = r && options.find(o => o.id === value(r)),
       had = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.a : '',
       hint = (pad.on ? PAD_HINT : HINT).map(([k, what]) => `<kbd>${k}</kbd> ${what}`).join(' ');
@@ -402,7 +415,11 @@ SW.workshop.rack = (() => {
         `<p class="what">${!now || r.color ? `<b>${esc(p.name)}</b>` : `<b>${r.id === 'glider' ? '' : esc(now.name)}</b> ${esc(now.note || '')}`}</p>` +
         `<div class="money">${till()}</div>` +
         (list.length
-          ? list.map((q, i) => button(`row:${i}`, q.name, { cls: 'tab', on: i === row, style: spot.tab(i) })).join('') +
+          ? list
+              .slice(on.from, on.from + on.shown)
+              .map((q, i) => button(`row:${on.from + i}`, q.name, { cls: 'tab', on: on.from + i === row, style: spot.tab(i) }))
+              .join('') +
+            (on.next < 0 ? '' : button(`row:${on.next}`, 'More \u25b8', { cls: 'tab more', style: spot.tab(on.shown) })) +
             options.map((o, i) => card(r, o, i, spot.card(i))).join('')
           : '<p class="none">This one belongs to the school and stays as it is. Buy a glider of your own in the shop, and set it up here.</p>') +
         (spot.stats ? `<ul class="stats" aria-label="How it flies" style="${spot.stats}">${bars()}</ul>` : '') +

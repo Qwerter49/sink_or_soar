@@ -4,11 +4,11 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
-Builds 600 to 602, waiting on the owner's look and word:
+Builds 600 to 604, waiting on the owner's look and word:
 
 - The workshop: a garage in the shop where you set up your glider, with a card for every part and color (CHANGELOG.md; `src/workshop/`, `src/config/glider-setup.js`). Trim speed is the one pick that flies differently (`TRIM`).
 
-To try before it ships, on the phone and the computer, with touch, mouse and controller: open it from the main menu and by clicking the shop. Change parts on each glider, then fly it. How long does the garage take to open on the phone, and is it smooth there? Are the cards big enough? Is the name of the glider always in view? In career mode, try a part on, leave without it, then buy it. Fold the cards away and bring them back.
+To try before it ships, on the phone and the computer, with touch, mouse and controller: open it from the main menu and by clicking the shop. Change parts on each glider, then fly it. How long does the garage take to open on the phone, and is it smooth there? Are the cards big enough? Is the name of the glider always in view? In career mode, try a part on, leave without it, then buy it. Fold the cards away and bring them back. Put each ready-made color set on, then change one panel: do Monarch, Whoosh and the Litespeed's layout look like the makers' ones, also in flight?
 
 Build 599, waiting on the owner's flight and word:
 
