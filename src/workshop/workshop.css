@@ -252,6 +252,47 @@
   text-align: center;
 }
 
+/* ---------- The tab that folds the cards away ---------- */
+#workshop .fold {
+  left: 50%;
+  bottom: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  padding: 0.45em 1em 0.25em;
+  color: var(--w-bone);
+  background: var(--w-coal);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#workshop .fold:hover {
+  color: #fff;
+  background: var(--w-blood);
+}
+#workshop .fold svg {
+  width: 1em;
+  height: 1em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#workshop:not([data-form='wide']) .fold {
+  left: auto;
+  right: 10px;
+  min-height: 34px;
+  transform: none;
+}
+#workshop .rack.slid {
+  animation: ws-slide 0.25s ease-out;
+}
+@keyframes ws-slide {
+  from {
+    transform: translateY(var(--slide));
+  }
+}
+
 /* ---------- The cards ---------- */
 #workshop .card {
   display: flex;
@@ -434,6 +475,12 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #workshop * {
+    animation: none !important;
     transition: none !important;
   }
+}
+/* (the game's own .stats is a row of three: base.css) */
+#workshop .stats {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
 }

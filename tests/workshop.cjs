@@ -183,6 +183,18 @@ const PARTS = {
     check('the game waits meanwhile', frames() === was && P.run('state') === 'menu');
     await pad(1);
     check('B: back to the whole glider', A.part() === 'Whole glider' && P.run('SW.workshop.isOpen'));
+    const cards = () => P.run(`document.querySelectorAll('#workshop .card').length`);
+    await A.key('KeyE');
+    await A.key('KeyC');
+    check('C: the cards fold away, the name stays', !cards() && !!A.name(), cards());
+    await pad(8);
+    check('View: they come back, on the same part', cards() > 0 && A.part() === 'Down tubes', A.part());
+    await pad(8);
+    await A.key('Escape');
+    check('Esc with the cards away: they come back first', cards() > 0 && P.run('SW.workshop.isOpen'));
+    await pad(8);
+    await A.act('part:0');
+    check('a part picked with the cards away brings them', cards() > 0);
     await A.key('Escape');
     check('Esc: out', !P.run('SW.workshop.isOpen') && P.run(`document.querySelector('#workshop').hidden`) && P.run('state') === 'menu');
     check('...the glider of the garage is the one you fly', P.run('GL.key') === 'falcon' && P.store.get('groundhorny.glider') === 'falcon', P.store.get('groundhorny.glider')); // prettier-ignore

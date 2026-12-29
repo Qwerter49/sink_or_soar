@@ -83,7 +83,8 @@ SW.workshop.stage = (() => {
   /* ---------- Building it ---------- */
   function start(canvas, light) {
     small = !!SW.PHONE;
-    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    // (alpha: the pictures for the cards are cut out of this canvas, on nothing)
+    renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = LIGHT.bright;
@@ -311,9 +312,9 @@ SW.workshop.stage = (() => {
     renderer.setSize(w, h, false);
     dirty = 4;
   }
-  function free(rect) {
+  function free(rect, glide) {
     open = rect;
-    if (craft.key) go(view, way === 1);
+    if (craft.key) go(view, !glide && way === 1);
   }
 
   /* ---------- The glider ---------- */

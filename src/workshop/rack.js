@@ -1,8 +1,8 @@
 /* The workshop's menu: the card rack. Buttons for the parts along the top, and along the bottom a rack with a picture card for every choice; the glider in the
-   garage behind it (stage.js) wears what you pick at once. The name of the glider stands over the rack on every page.
+   garage behind it (stage.js) wears what you pick at once. The name of the glider stands over the rack on every page. The cards fold away, so the whole glider is in view.
 
      SW.workshop.rack.begin(root)    fills the workshop's page (door.js) and shows the glider you fly
-     act(what)      does what a button says in its data-a: "part:2", "turn:1", "row:0", "pick:1:aero", "step:-1", "glider:1", "buy", "back", "done"
+     act(what)      does what a button says in its data-a: "part:2", "turn:1", "row:0", "pick:1:aero", "step:-1", "glider:1", "fold", "buy", "back", "done"
      key(e), pad(pressed, left, right)    the keyboard and the controller; both return true for what they used
      resize(), end()
 
@@ -23,6 +23,7 @@ SW.workshop.rack = (() => {
     part = 0, // of parts()
     row = 0,
     tried = {}, // career mode: { row: choice } that is not yours yet
+    folded = false, // the cards are put away: only the name stays, and the camera shows the whole glider
     coming = null, // the glider that the hoist is bringing
     form = 'wide',
     u = 17, // px: the measure of everything on a computer
@@ -144,6 +145,7 @@ SW.workshop.rack = (() => {
     stage.dress(setupNow(), varioNow());
   }
   const viewNow = () => {
+    if (folded) return 'main';
     const { id } = partNow(),
       r = rows()[row];
     return id === 'bar' && r && ['vario', 'varioAt'].includes(r.id) ? 'vario' : id; // (the vario is looked at from the pilot's side)
@@ -172,16 +174,28 @@ SW.workshop.rack = (() => {
       bring(list[(i + +by + list.length) % list.length].id);
     },
     buy,
+    fold() {
+      const was = plan.rackHigh;
+      folded = !folded;
+      lay(true);
+      slide = plan.rackHigh - was;
+    },
     back() {
       if (part || row) ACTS.part(0);
       else SW.workshop.close();
     },
     done: () => SW.workshop.close()
   };
+  // What asks for the cards while they are away only brings them back
+  const CARDS = ['part', 'turn', 'row', 'pick', 'step', 'back', 'buy'];
   function act(what) {
-    const [name, ...args] = what.split(':'),
-      before = viewNow();
-    ACTS[name](...args);
+    let [name, ...args] = what.split(':');
+    const before = viewNow();
+    if (folded && CARDS.includes(name)) {
+      ACTS.fold();
+      if (['step', 'back', 'buy'].includes(name)) name = '';
+    }
+    if (name) ACTS[name](...args);
     if (!root) return; // (closed)
     draw();
     if (viewNow() !== before) stage.go(viewNow());
@@ -189,11 +203,14 @@ SW.workshop.rack = (() => {
   }
 
   /* ---------- Where everything goes ---------- */
-  function lay() {
+  // glide: the camera goes to its new place instead of being there at once
+  function lay(glide) {
     const { innerWidth: w, innerHeight: h } = window;
     form = w < h * 0.8 ? 'tall' : h < 520 ? 'short' : 'wide';
     u = clamp(Math.min(w / 75, h / 42), 14, 34);
-    const rackHigh = Math.round(form === 'tall' ? clamp(h * 0.47, 320, 420) : form === 'short' ? 164 : clamp(h * 0.34, 215, 430)),
+    const open = form === 'tall' ? clamp(h * 0.47, 320, 420) : form === 'short' ? 164 : clamp(h * 0.34, 215, 430),
+      shut = form === 'wide' ? 2.6 * u : 40, // (only the name and the way back to the cards)
+      rackHigh = Math.round(folded ? shut : open),
       top = form === 'tall' ? 132 : form === 'short' ? 44 : 3.2 * u,
       gap = form === 'wide' ? 1.4 * u : 14; // (the name stands up out of the rack)
     root.dataset.form = form;
@@ -201,7 +218,7 @@ SW.workshop.rack = (() => {
     root.style.setProperty('--h', `${rackHigh}px`);
     plan = { w, h, rackHigh };
     stage.size(w, h);
-    stage.free({ x: 0, y: top, w, h: h - rackHigh - top - gap });
+    stage.free({ x: 0, y: top, w, h: h - rackHigh - top - gap }, glide);
   }
   const at = (x, y, w, h) => `left:${x.toFixed(1)}px;top:${y.toFixed(1)}px;width:${w.toFixed(1)}px;height:${h.toFixed(1)}px`;
   /* The places in the rack, px from its corner, for n cards: { tab(i), card(i), stats ('': no room) }. color: small cards of plain cloth. */
@@ -345,14 +362,24 @@ SW.workshop.rack = (() => {
     ['\u2191 \u2193', 'line'],
     ['\u2190 \u2192', 'pick'],
     ['G', 'glider'],
+    ['C', 'cards'],
     ['Esc', 'back']
   ];
   const PAD_HINT = [
     ['LB RB', 'part'],
     ['D-pad', 'pick'],
     ['Y', 'glider'],
+    ['View', 'cards'],
     ['B', 'back']
   ];
+  // The tab on the rack that puts the cards away and brings them back
+  const fold = () =>
+    button(
+      'fold',
+      `${folded ? 'Show' : 'Hide'} cards<svg viewBox="0 0 20 20" aria-hidden="true"><path d="${folded ? 'M3 13l7-7 7 7' : 'M3 7l7 7 7-7'}"/></svg>`,
+      { cls: 'fold' }
+    );
+  let slide = 0; // px: how far the rack that is drawn next comes to its place
   function draw() {
     const all = parts(),
       p = partNow(),
@@ -367,15 +394,22 @@ SW.workshop.rack = (() => {
       `<nav class="parts" aria-label="Parts">${arrow('turn:-1', -1, 'The part before')}${all.map((q, i) => button(`part:${i}`, q.name, { cls: 'chip', on: i === part })).join('')}${arrow('turn:1', 1, 'The next part')}</nav>` +
       button('done', 'Done', { cls: 'done' }) +
       `<p class="hint">${hint}</p>` +
-      `<section class="rack" aria-label="${esc(p.name)}"><h1>${esc(nameNow())}</h1>` +
-      `<p class="what">${!now || r.color ? `<b>${esc(p.name)}</b>` : `<b>${r.id === 'glider' ? '' : esc(now.name)}</b> ${esc(now.note || '')}`}</p>` +
-      `<div class="money">${till()}</div>` +
-      (list.length
-        ? list.map((q, i) => button(`row:${i}`, q.name, { cls: 'tab', on: i === row, style: spot.tab(i) })).join('') +
-          options.map((o, i) => card(r, o, i, spot.card(i))).join('')
-        : '<p class="none">This one belongs to the school and stays as it is. Buy a glider of your own in the shop, and set it up here.</p>') +
-      (spot.stats ? `<ul class="stats" aria-label="How it flies" style="${spot.stats}">${bars()}</ul>` : '') +
-      '</section>';
+      `<section class="rack${slide ? ' slid' : ''}" aria-label="${esc(p.name)}" style="--slide:${slide}px"><h1>${esc(nameNow())}</h1>` +
+      fold() +
+      (folded ? '</section>' : cards());
+    function cards() {
+      return (
+        `<p class="what">${!now || r.color ? `<b>${esc(p.name)}</b>` : `<b>${r.id === 'glider' ? '' : esc(now.name)}</b> ${esc(now.note || '')}`}</p>` +
+        `<div class="money">${till()}</div>` +
+        (list.length
+          ? list.map((q, i) => button(`row:${i}`, q.name, { cls: 'tab', on: i === row, style: spot.tab(i) })).join('') +
+            options.map((o, i) => card(r, o, i, spot.card(i))).join('')
+          : '<p class="none">This one belongs to the school and stays as it is. Buy a glider of your own in the shop, and set it up here.</p>') +
+        (spot.stats ? `<ul class="stats" aria-label="How it flies" style="${spot.stats}">${bars()}</ul>` : '') +
+        '</section>'
+      );
+    }
+    slide = 0;
     const again = had && [...menu.querySelectorAll('[data-a]')].find(b => b.dataset.a === had);
     if (again) again.focus({ preventScroll: true });
   }
@@ -391,11 +425,13 @@ SW.workshop.rack = (() => {
     PageUp: 'turn:-1',
     PageDown: 'turn:1',
     KeyG: 'glider:1',
+    KeyC: 'fold',
     KeyB: 'buy',
     Escape: 'back'
   };
   // Up and down go from line to line, and on to the next part at the ends
   function line(by) {
+    if (folded) return act('fold');
     const next = row + by;
     if (next >= 0 && next < rows().length) act(`row:${next}`);
     else {
@@ -411,7 +447,7 @@ SW.workshop.rack = (() => {
     else return false;
     return true;
   }
-  const PAD = { 1: 'back', 2: 'buy', 3: 'glider:1', 4: 'turn:-1', 5: 'turn:1', 9: 'done', 14: 'step:-1', 15: 'step:1' }; // by button number
+  const PAD = { 1: 'back', 2: 'buy', 3: 'glider:1', 4: 'turn:-1', 5: 'turn:1', 8: 'fold', 9: 'done', 14: 'step:-1', 15: 'step:1' }; // by button number
   let again = 0; // ms: when the held stick steps on
   // pressed: the buttons that went down just now; left, right: the sticks, [x, y] -1..1. The right one turns the glider
   function controller(pressed, left, right) {
@@ -419,7 +455,7 @@ SW.workshop.rack = (() => {
     if (!root) return;
     if (pressed[12]) line(-1);
     if (pressed[13]) line(1);
-    if (pressed[0] && Object.keys(tried).length) act('buy');
+    if (pressed[0] && !folded && Object.keys(tried).length) act('buy');
     if (right[0] || right[1]) stage.drag(right[0] * 0.035, right[1] * 0.025);
     const now = performance.now();
     if (Math.hypot(...left) < 0.6) again = 0;
@@ -468,6 +504,8 @@ SW.workshop.rack = (() => {
     menu = page.querySelector('.menu');
     tried = {};
     coming = null;
+    folded = false;
+    slide = 0;
     part = Math.max(
       0,
       parts().findIndex(p => p.id === first)

@@ -134,11 +134,11 @@ SW.gliderSetup = (() => {
           name: 'Design',
           list: [
             o('panels', 'Panels'),
+            o('monarch', 'Monarch'),
             o('front', 'Big front'),
             o('sunburst', 'Sunburst'),
             o('halves', 'Half and half'),
-            o('tiedye', 'Tie-dye'),
-            o('monarch', 'Monarch')
+            o('tiedye', 'Tie-dye')
           ]
         },
         { id: 'edge', name: 'Leading edge', color: true },
