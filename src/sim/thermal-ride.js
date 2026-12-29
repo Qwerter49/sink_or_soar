@@ -8,12 +8,13 @@
      - you steer firmly against the turn or pull in hard, tap the screen, the lit speed or its button, or go upright. It does not start again by itself until you
        have leveled the wings or left that thermal
      - cloud base is RIDE.under m away, in air that is still smooth: the time slows over the last stretch
+     - the pilot loses the thermal, at the lower levels of sim/thermal-skill.js
      - the climb is gone all the same (RIDE.fades), or the ground is close.
    Holding the bar toward the turn, as you did to core it, letting go, or a hand that drifts changes nothing.
 
-   It is on rails: a ring round the middle that the thermal reports, wind or not, flown at a calm turn rate at any sim speed (settle). The thermal does not die under it: its age stands still at its best (stayAlive) and runs on after the ride.
+   It is on rails: a ring round the middle that the thermal reports (at a lower level: beside it, sim/thermal-skill.js), wind or not, flown at a calm turn rate at any sim speed (settle). The thermal does not die under it: its age stands still at its best (stayAlive) and runs on after the ride.
 
-   To tune it: RIDE below. Uses: util/util.js, sim/autopilot.js, app/tryouts.js; in flight sim/coring.js, sim/flight-state.js, config/gliders.js, ui/settings.js (simpleCtl,
+   To tune it: RIDE below. Uses: util/util.js, sim/autopilot.js, sim/thermal-skill.js, app/tryouts.js; in flight sim/coring.js, sim/flight-state.js, config/gliders.js, ui/settings.js (simpleCtl,
      lenF), ui/hud.js (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
@@ -79,6 +80,7 @@
     pulled = input.pitch;
     ride.on = true;
     asked = 0;
+    SW.thermalSkill.begin();
     ringStart(bank);
     showFlash('RIDING THE THERMAL');
     return simSpeed >= 10 ? simSpeed : RIDE.speed;
@@ -90,6 +92,10 @@
     if (hands.pitch < pulled) pulled = Math.max(0, hands.pitch);
     if (out > RIDE.firm) return 'stop';
     if (groundNear()) return 'stop';
+    if (SW.thermalSkill.miss.lost) {
+      showFlash('LOST THE THERMAL · YOU HAVE THE GLIDER');
+      return 0;
+    }
     if (weak > RIDE.fades) {
       showFlash('THERMAL FADING');
       return 0;
@@ -131,37 +137,48 @@
      ring gets RING.r wide while time runs fast, and the glider goes round it no faster than RING.turn of real time, however fast the climb is. Bank and
      nose are held steady. All of it starts from where the glider is, so nothing jumps, and it is the glider's real place and heading, so nothing has to be
      put back after it. */
-  const ring = { x: 0, z: 0, ex: 0, ez: 0, vx: 0, vz: 0, r: 0, psi: 0, bank: 0, nose: 0, of: null };
+  const ring = { x: 0, z: 0, ex: 0, ez: 0, vx: 0, vz: 0, r: 0, psi: 0, bank: 0, nose: 0, went: 0 };
   const part = new THREE.Quaternion();
   const heading = () => Math.atan2(S.vdir.x, -S.vdir.z); // rad, + to the right
   const turnAt = bank => Math.max(0.05, (G * Math.abs(Math.sin(bank)) * TURN) / Math.max(S.v, 7)); // rad/s of the game
   const nose = () => Math.asin(clamp(_f.y, -1, 1));
+  // Where the ring's middle belongs: the core, or where the pilot believes it to be
+  const JUMP = 5; // m in one picture: that is another place, not the drift of the same one
+  const aim = { x: 0, z: 0 };
+  function aimAt() {
+    const { miss } = SW.thermalSkill;
+    aim.x = core.x + miss.x * core.r;
+    aim.z = core.z + miss.z * core.r;
+  }
   function ringStart(bank) {
     const r = Math.min(40, Math.max(S.v, 7) / turnAt(bank)),
       psi = heading();
-    Object.assign(ring, { r, psi, bank, vx: 0, vz: 0, of: core.of, nose: nose() });
+    Object.assign(ring, { r, psi, bank, vx: 0, vz: 0, went: 0, nose: nose() });
     // the middle lies to the side of the glider that it turns to
     ring.x = S.pos.x + dir * Math.cos(psi) * r;
     ring.z = S.pos.z + dir * Math.sin(psi) * r;
-    ring.ex = ring.x - core.x;
-    ring.ez = ring.z - core.z;
+    aimAt();
+    ring.ex = ring.x - aim.x;
+    ring.ez = ring.z - aim.z;
   }
   // dt: s of real time
   function settle(dt) {
     axes();
-    if (core.there && core.of !== ring.of) {
-      // another thermal: from the same place over to that one
-      ring.of = core.of;
-      ring.ex = ring.x - core.x;
-      ring.ez = ring.z - core.z;
+    const { x, z } = aim,
+      again = SW.thermalSkill.turned(Math.abs(ring.went));
+    aimAt();
+    if (again || Math.hypot(aim.x - x, aim.z - z) > JUMP) {
+      // another try, or another thermal: from the same place over to that one
+      ring.ex = ring.x - aim.x;
+      ring.ez = ring.z - aim.z;
     }
     // what is left to the thermal's middle goes to nothing, softly at both ends (critically damped)
     ring.vx -= RING.over * (RING.over * ring.ex + 2 * ring.vx) * dt;
     ring.vz -= RING.over * (RING.over * ring.ez + 2 * ring.vz) * dt;
     ring.ex += ring.vx * dt;
     ring.ez += ring.vz * dt;
-    ring.x = core.x + ring.ex;
-    ring.z = core.z + ring.ez;
+    ring.x = aim.x + ring.ex;
+    ring.z = aim.z + ring.ez;
     const pace = SW.autopilot.pace(),
       ease = 1 - Math.exp(-2 * dt),
       was = heading(),
@@ -169,7 +186,8 @@
     ring.r += (lerp(own, RING.r, clamp((pace - 1) / 4, 0, 1)) - ring.r) * ease;
     ring.bank += (dir * RIDE.bank - ring.bank) * ease;
     ring.nose += (nose() - ring.nose) * ease;
-    ring.psi += dir * Math.min(RING.turn, turnAt(ring.bank) * gamePace * pace) * dt;
+    ring.went = dir * Math.min(RING.turn, turnAt(ring.bank) * gamePace * pace) * dt;
+    ring.psi += ring.went;
     const { psi, r } = ring,
       up = clamp(S.vdir.y, -0.9, 0.9),
       flat = Math.sqrt(1 - up * up);
@@ -189,7 +207,10 @@
     if (core.there) Object.assign(core, { of: c.of, x: c.x, z: c.z, r: c.r, climb: c.climb, w: c.w });
     else Object.assign(core, { of: null, climb: 0, w: 0 });
     climb += ((S.vel.y - climb) * Math.min(1, h)) / 10;
-    weak = climb < RIDE.least || core.climb < RIDE.least ? weak + h : 0;
+    // (who circles beside the core climbs little in a good thermal too, and gets more time to find it)
+    if (core.climb < RIDE.least) weak += h;
+    else if (climb < RIDE.least) weak += ride.on && SW.thermalSkill.level() < SW.thermalSkill.MOST ? h / 4 : h;
+    else weak = 0;
   }
   const ride = {
     on: false,
@@ -207,7 +228,8 @@
       left = core.of; // (at the top as well: from there it is the player's choice)
       if (byPlayer && state === 'flying') showFlash('YOU HAVE THE GLIDER');
     },
-    text: () => `RIDING THE THERMAL · ${fmtN(Math.max(0, lenF(toTop() + under)))} ${lenU()} TO BASE · TAP TO STOP`
+    text: () =>
+      `RIDING THE THERMAL · ${SW.career.on() ? `LEVEL ${SW.thermalSkill.level()} · ` : ''}${fmtN(Math.max(0, lenF(toTop() + under)))} ${lenU()} TO BASE · TAP TO STOP`
   };
   /* For the glide that brings you here (sim/glide-cruise.js): ready: a ride could start now; ask: start it as soon as nothing else flies. */
   const ready = () => SW.tryouts.on('ride') && core.there && core.climb > 0.6 && core.w > 0.6 * core.climb && toTop() > 60;
@@ -216,6 +238,8 @@
   SW.tryouts.add(
     'ride',
     'Thermal ride',
-    'bank and turn one full circle in a thermal, and the glider circles up to cloud base by itself, faster and faster'
+    'bank and turn one full circle in a thermal, and the glider circles up to cloud base by itself, faster and faster',
+    true,
+    true
   );
 })();

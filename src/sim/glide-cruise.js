@@ -409,12 +409,15 @@
   SW.tryouts.add(
     'cruise',
     'Fast glides',
-    'on a long straight glide the glider flies its best glide and time speeds up; a slow pull all the way in starts it at once'
+    'on a long straight glide the glider flies its best glide and time speeds up; a slow pull all the way in starts it at once',
+    true,
+    true
   );
   SW.tryouts.add(
     'guide',
     'Glides take you to lift',
     'the fast glide also steers to the next good thermal, and the ride up starts there',
-    false
+    false,
+    true
   );
 })();

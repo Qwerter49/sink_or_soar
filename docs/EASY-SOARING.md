@@ -47,6 +47,23 @@ If it feels wrong: `KEEP` in the file (`from`, `most`, `step`, `rate`).
 
 `CALM` holds the numbers: `far` and `high` for the framing, `out` and `back` for the time.
 
+## Thermal assistant levels, in career mode
+
+Jay, 2026-12-29: buying the thermal assistant vario unlocks the assistant at its lowest level, and flying more in career mode makes it better. The worst of four levels should not find the core reliably and may fall out; the best always circles the core. About 5 hours a level.
+
+| Level | Hours flown with the vario | Middle of the circle, radii from the core | Of the core's lift | Climbs that fall out (test, Falcon and RX) |
+| ----- | -------------------------- | ----------------------------------------- | ------------------ | ------------------------------------------ |
+| 1     | 0                          | 0.4 to 0.86                               | about 80%          | about half                                 |
+| 2     | 5                          | 0.3 to 0.75                               | about 94%          | about 1 in 6                               |
+| 3     | 10                         | 0.1 to 0.6                                | about 99%          | none                                       |
+| 4     | 15                         | 0                                         | all of it          | none                                       |
+
+- `src/sim/thermal-skill.js` (`LEVELS`, `EVERY`). It only moves the middle of the ring; the climb is what the air gives there.
+- The hours count from the day you own the vario (`navAir` in the career's save), in game time as the logbook counts it.
+- Without that vario, in career mode, none of the ideas that fly the glider work: thermal ride, fast glides, glides to lift, ridge running. The keyboard's bank and the calm camera do. Outside career mode it is always level 4.
+- Glides and ridge running have no levels yet.
+- The level shows in the logbook, over the lit speed during a ride, and after the flight that reaches it. DEV screen: THERMAL ASSISTANT LEVEL picks one; the career's DEV page adds hours.
+
 ## Fast glides
 
 Jay, 2026-12-29: the glide that took you to a thermal did too much. It should only speed up the game on a long glide, started by a slow pull all the way in (not by a strong pull, not by half a pull), and taking you to lift should be a switch of its own.
@@ -75,7 +92,7 @@ Jay, later that day: on glide it should fly the best glide (the most ground spee
 
 ## Tests
 
-`npm run easy-soaring` (parts: `keys`, `ride`, `camera`, `glide`, `ridge`, in `tests/easy-soaring/`). The older tests run with all switches off.
+`npm run easy-soaring` (parts: `keys`, `ride`, `camera`, `glide`, `ridge`, `levels`, in `tests/easy-soaring/`). The older tests run with all switches off.
 
 ## To decide after flying
 
