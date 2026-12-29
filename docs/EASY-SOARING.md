@@ -4,19 +4,21 @@ Jay, 2026-12-29: a keyboard should hold a bank, a cored thermal should carry you
 
 Each idea is one commit with its own switch on the DEV screen (TRY OUT), all on at first. With a switch off the game flies as Build 593.
 
-| Commit | Files | Needs |
-|---|---|---|
-| Try-out switches and the autopilot they share | `src/app/tryouts.js`, `src/sim/autopilot.js`, hooks in `main-loop.js`, `fast-time.js`, `devices.js` | nothing |
-| Keyboard: the bank stays | `src/input/key-bank.js` | the first |
-| Thermal ride, and the later commit "on rails" | `src/sim/thermal-ride.js`, `site-air.js` | the first |
-| Calm camera | `src/render/calm-cam.js`, hook in `camera.js` | the first |
-| Fast glides | `src/sim/glide-cruise.js` | the first |
+Over the four stands the player's setting **Thermal assistant control** (SETTINGS and the pause menu, on at first): off, none of them does anything. Jay, 2026-12-29: both ways of flying stay in the game after a merge, and the four switches stay too.
+
+| Commit                                                                         | Files                                                                                               | Needs     |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | --------- |
+| Try-out switches and the autopilot they share                                  | `src/app/tryouts.js`, `src/sim/autopilot.js`, hooks in `main-loop.js`, `fast-time.js`, `devices.js` | nothing   |
+| Keyboard: the bank stays                                                       | `src/input/key-bank.js`                                                                             | the first |
+| Thermal ride, and the later commits "on rails" and "Thermal assistant control" | `src/sim/thermal-ride.js`, `site-air.js`                                                            | the first |
+| Calm camera                                                                    | `src/render/calm-cam.js`, hook in `camera.js`                                                       | the first |
+| Fast glides                                                                    | `src/sim/glide-cruise.js`                                                                           | the first |
 
 To take some into `dev`: cherry-pick the first commit and the ones wanted, in this order. `index.html`, `tests/easy-soaring.cjs` and this page may need a line sorted out by hand. Then drop the switch (or keep it), and give the build its number and changelog entry.
 
 ## Why the keyboard is hard, and the plan
 
-A stick, a finger or a tilted phone says how far; a key only says yes or no. So the key now sets how the bank *changes*, and the bank is what is kept:
+A stick, a finger or a tilted phone says how far; a key only says yes or no. So the key now sets how the bank _changes_, and the bank is what is kept:
 
 - While a turn key is down the glider rolls as before, wingovers too.
 - Let go at 10° of bank or more: that bank stays (45° at most), bumps corrected.
@@ -29,16 +31,16 @@ If it feels wrong: `KEEP` in the file (`from`, `most`, `step`, `rate`).
 ## Thermal ride
 
 - Starts by itself once you have turned 140° one way in a thermal (2 to 4 s), or at once with 10x or 20x in a thermal, circling or not.
-- On rails: the glider is drawn onto the thermal's middle (within a tenth of its radius in the tests) and held there. Speeds up to 20x (10x if you picked 10x) in about 2 s.
+- On rails: the glider flies a ring of 12 m round the thermal's middle, and never turns faster than 110° a second of real time (`RING`), so 20x looks as calm as 10x. The climb is still the real one. The speed eases up to 20x (10x if you picked 10x) and down again, about 3 s each, and need not be a whole number on the way.
 - The thermal does not die during the ride: its age stands still (`stayAlive`). It lives on normally afterwards. The rough air near base can't stall the glider.
-- Slows down and ends at the top: 45 m under cloud base, or a little lower where the thermal itself ends lower. Also 30 m over the ground.
+- Slows down and ends at the top: it hands over some 150 m under cloud base, or 250 m in a very strong thermal, where rough air begins that far under the cloud (`under`). You are still circling then, so fly on or keep climbing by hand. Also 30 m over the ground.
 - A drifting thumb or phone changes nothing. Steer firmly against the turn (a third of the bar, 0.3 s), pull in hard, or tap the lit speed or the button over it: 1x at once, in your hands. It starts again after the wings were level or in another thermal.
 
 `RIDE` holds the numbers.
 
 ## Calm camera
 
-- Goes out as the ride starts (0.9 s) and swings back behind the glider as it ends (1.2 s), whatever the glider does then. 48 m away, on one side, following the middle of the circle.
+- Goes out as the ride starts (0.9 s) and swings back behind the glider as it ends (1.2 s), whatever the glider does then. 60 m away, on one side, aimed exactly at the middle of the ring.
 - With the ride switched off it comes on after nearly one circle and goes when the wings are level.
 - The helmet cam is unchanged, so it still spins.
 

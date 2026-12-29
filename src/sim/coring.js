@@ -112,5 +112,9 @@
     out.z = lerp(out.z, vz, hold);
   }
 
-  SW.coring = { CORING, begin, note, drift, reset, held: () => hold, core: best };
+  // Something else than flying (the rails of sim/thermal-ride.js) has turned the glider's heading, atan2(x, z), by a rad.
+  const turned = a => {
+    if (heading !== null) heading += a;
+  };
+  SW.coring = { turned, CORING, begin, note, drift, reset, held: () => hold, core: best };
 })();

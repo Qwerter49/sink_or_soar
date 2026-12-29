@@ -140,10 +140,13 @@ function flyStep(dt, seen) {
   SW.autopilot.after(dt); // help up a thermal and along a glide (src/sim/autopilot.js)
   SW.fastTime.look(dt * gamePace * simRepeats()); // about to crash at 10x or 20x: back to 1x (src/sim/fast-time.js)
   const reps = simRepeats(),
-    cuts = Math.max(1, Math.ceil((dt * gamePace) / MAX_STEP - 1e-9)),
-    h = (dt * gamePace) / cuts; // s of the game in one step
+    // On a thermal ride the speed need not be a whole number, and the steps are as long as they may be: at 20x that is half the work or less
+    ride = SW.autopilot.holdsBar(),
+    all = dt * gamePace * (ride ? SW.autopilot.pace() : reps), // s of the game in this call
+    steps = ride ? Math.max(1, Math.ceil(all / MAX_STEP - 1e-9)) : reps * Math.max(1, Math.ceil((dt * gamePace) / MAX_STEP - 1e-9)),
+    h = all / steps; // s of the game in one step
   SW.cold.step(dt * gamePace * reps); // (src/sim/cold.js)
-  for (let i = 0; i < reps * cuts; i++) {
+  for (let i = 0; i < steps; i++) {
     if (state === 'paused') E.updatePaused();
     else {
       wind.t += h;
@@ -188,6 +191,7 @@ function flyStep(dt, seen) {
       }
     }
   }
+  SW.autopilot.settle(dt);
 }
 // Everything that is seen: the poses, the other pilots, the cameras, the instruments, the sound, and the picture itself. dt: s of real time since
 // the last one.
@@ -205,7 +209,7 @@ function drawPicture(t, dt) {
   if (visFastK < 0.005) visFastK = 0; // (eased: no jerk when the speed is toggled)
   if (visFastK > 0 && state === 'flying') {
     if (_visQ.w === 2) _visQ.copy(S.q);
-    else visSlerp(_visQ, S.q, 1 - Math.exp(-dt * lerp(60, 6, visFastK)));
+    else visSlerp(_visQ, S.q, 1 - Math.exp(-dt * (SW.autopilot.holdsBar() ? 40 : lerp(60, 6, visFastK)))); // (a thermal ride is smooth already)
     glider.quaternion.copy(_visQ);
   } // (portrait phone: the heading follows at once, camera.js)
   else {

@@ -2,11 +2,23 @@
    how they work: docs/EASY-SOARING.md. A file that brings an idea registers it; with its switch off the game flies as it did without that file.
      SW.tryouts.add(key, name, note)   puts a switch on the DEV screen
      SW.tryouts.on(key)                is it switched on? They all are until the player switches one off
+   Over all of them stands the player's own setting, Thermal assistant control (SETTINGS and the pause menu; SW.tryouts.assist(), setAssist(yes)):
+   off, none of them does anything, whatever the DEV screen says.
    Uses: app/shared.js (store, $). Used by: the files named in docs/EASY-SOARING.md. The tests start with all of them off (tests/harness.cjs). */
 (() => {
   'use strict';
   const list = [];
-  const on = key => (store.get('try.' + key) ?? store.get('tryouts')) !== '0';
+  const picked = key => (store.get('try.' + key) ?? store.get('tryouts')) !== '0'; // its own switch
+  const assist = () => store.get('assist') !== '0';
+  const on = key => assist() && picked(key);
+  const ticks = ['optAssist', 'optAssist2'].map($);
+  const show = () => ticks.forEach(t => (t.checked = assist()));
+  const setAssist = yes => {
+    store.set('assist', yes ? '1' : '0');
+    show();
+  };
+  for (const t of ticks) t.addEventListener('change', () => setAssist(t.checked));
+  show();
   const row = () => {
     const box = $('devTry');
     box.innerHTML = '';
@@ -15,7 +27,7 @@
         tick = document.createElement('input');
       label.className = 'toggle';
       tick.type = 'checkbox';
-      tick.checked = on(key);
+      tick.checked = picked(key);
       tick.addEventListener('change', () => store.set('try.' + key, tick.checked ? '1' : '0'));
       label.append(tick, ` ${name}: ${note}`);
       box.append(label);
@@ -24,6 +36,8 @@
   SW.tryouts = {
     list,
     on,
+    assist,
+    setAssist,
     set: (key, yes) => store.set('try.' + key, yes ? '1' : '0'),
     add: (key, name, note) => list.push({ key, name, note })
   };
