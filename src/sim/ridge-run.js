@@ -221,6 +221,8 @@
   SW.tryouts.add(
     'ridge',
     'Ridge running',
-    'fly along a ridge for a while and time speeds up, with a light hand that keeps you from drifting behind the cliff'
+    'fly along a ridge for a while and time speeds up, with a light hand that keeps you from drifting behind the cliff',
+    true,
+    true
   );
 })();

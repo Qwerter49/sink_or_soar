@@ -203,6 +203,18 @@ SW.careerUi = (() => {
     };
     return [...up.map(how), ...(line ? [`${line} in line for the ramp`] : [])].join('. ');
   }
+  // The thermal assistant's level and the way to the next, for the logbook; '' without its vario
+  function assistantWords(s) {
+    const { LEVELS, EVERY, MOST } = SW.thermalSkill,
+      n = C.thermalLevel();
+    if (!n) return '';
+    const togo = Math.ceil((n * EVERY - s.navAir / 3600) * 10) / 10;
+    return (
+      head('THERMAL ASSISTANT') +
+      `<p><b>Level ${n} of ${MOST}.</b> ${LEVELS[n - 1].does}</p>` +
+      `<p class="fine">${(s.navAir / 3600).toFixed(1)} hours flown with it${n < MOST ? `. ${togo} more to level ${n + 1}` : ''}. Bank and turn one full circle in a thermal to start it.</p>`
+    );
+  }
   const S0 = () => SW.dayRivals.LAUNCH;
   // The open tasks by name, as many as a line holds
   const openWords = all =>
@@ -624,6 +636,7 @@ SW.careerUi = (() => {
         html:
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}</dl>` +
+          assistantWords(s) +
           head('YOUR BEST FLIGHTS') +
           `<dl class="stats">${bests()
             .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))
@@ -650,7 +663,7 @@ SW.careerUi = (() => {
           `<div class="ccGrid">${C.dev.STAGES.map(([key, name]) => button(`jump:${key}`, name)).join('')}</div>` +
           head('CHANGE') +
           `<p class="fine">Now: day ${s.day}, ${s.flights} flights, ${(s.air / 3600).toFixed(1)} hours in the air, ${money(s.money)}, XC ${s.xc}, aero ${s.aero}, ${C.WINGS[s.fly].name} with ${Math.round(s.wings[s.fly].h)} hours, efficiency ${C.efficiency()}</p>` +
-          `<div class="ccGrid">${step('money', 100, 'Money')}${step('energy', 10, 'Energy')}${step('flights', 5, 'Flights')}${step('xc', 100, 'XC')}${step('aero', 50, 'Aero')}${step('hours', 10, 'Glider hours')}${step('airtime', 1, 'Hours in the air')}</div>` +
+          `<div class="ccGrid">${step('money', 100, 'Money')}${step('energy', 10, 'Energy')}${step('flights', 5, 'Flights')}${step('xc', 100, 'XC')}${step('aero', 50, 'Aero')}${step('hours', 10, 'Glider hours')}${step('airtime', 1, 'Hours in the air')}${step('nav', 5, 'Hours with the thermal assistant')}</div>` +
           `<div class="ccGrid">${button('do:taskDone', 'First task done')}${button('do:allGear', 'All gear and gliders')}${button('do:noGear', 'No gear')}${button('do:break', 'Break the glider')}${button('do:tear', 'Tear the sail')}${button('do:total', 'Total the glider')}</div>` +
           (C.on() && C.daily()
             ? head('THE DAY') +
