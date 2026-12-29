@@ -47,7 +47,8 @@
         man: new Float32Array(G.BONES * 16),
         solid: new Float32Array(G.BONES * 16),
         show: { value: new THREE.Vector2(1, 1) },
-        flap: { value: new THREE.Vector3() },
+        flap: { value: new THREE.Vector2() },
+        vg: { value: 0 },
         meshes: {},
         pose: {
           own: C.own,
@@ -139,7 +140,7 @@
     sphere(F.solid, 3.2, -0.8);
     sphere(F.wires, 4.5, -0.5);
     if (M.sail) C.root.remove(M.sail);
-    const sail = new THREE.Mesh(X.sail.build(key), X.sail.material(L.V, key, L.flap));
+    const sail = new THREE.Mesh(X.sail.build(key), X.sail.material(L.V, key, L.flap, L.vg));
     sphere(sail.geometry, 6, 0);
     sail.matrixAutoUpdate = false;
     sail.receiveShadow = true;
@@ -190,8 +191,9 @@
     if (C.own) dressHalves(L.key);
     if (C.own) C.sail.layers.mask = L.of(SW.airframe.mesh).layers.mask = locked ? 1 : 0;
     const v = C.own ? S.v : 14;
-    L.flap.value.set(C.own && S.stalled ? 0.045 : 0.0015 + 0.006 * limit(v / 40, 0, 1), 16 + v * 0.7, SW.airframe.single() ? 1 : 0);
-    G.aim(L.V, root, Math.abs(sailBase[0]) * rig.scale.x, rig.scale.z, !locked, picture);
+    L.flap.value.set(SW.wing.tremble(L.key, v, C.own && S.stalled), 16 + v * 0.7);
+    L.vg.value = C.own ? vgS.v : 0;
+    G.aim(L.V, root, Math.abs(sailBase[0]) * rig.scale.x, rig.scale.z, !locked, picture, L.key);
     const cam = E.camera;
     M.wires.material.uniforms.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, X.targets() ? X.targets().h : 1080);
   }

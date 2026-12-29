@@ -139,7 +139,8 @@ const CRASH = (() => {
     const A = SW.airframe.mesh;
     C.frame = A.visible ? { was: A.geometry, at: Float32Array.from(A.geometry.attributes.position.array) } : null;
     if (C.frame) A.geometry = A.geometry.clone();
-    if (!C.geo) C.geo = sailGeo.clone();
+    if (C.geo) C.geo.dispose();
+    C.geo = sailGeo.clone(); // (each glider has another shape)
     C.geo.attributes.position.array.set(sailBase);
     sailMesh.geometry = C.geo;
     sailLocked = true;

@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 599, waiting on the owner's flight and word:
+
+- The Sport 3 and the Litespeed RX with their own wing shapes and undersails, and sails that puff and flutter less the better the glider (CHANGELOG.md; `src/render/wing-shape.js`). Looks only.
+
+To try before it ships, on the phone and the computer: fly each glider in the chase cam and look at it from all sides. Do the Sport 3 and the RX look right? Pull the VG and watch the sail. Is the Falcon's flutter too much or too little (`TREMBLE` and `CLOTH`)? Is the frame rate the same as before?
+
 Build 598, waiting on the owner's flight and word (flown before on the try-out page):
 
 - The assists in career mode, with four levels of the thermal assistant, the cinematic launch and landing, and the Custom game speed (CHANGELOG.md; docs/EASY-SOARING.md; `src/app/tryouts.js` decides where each works).

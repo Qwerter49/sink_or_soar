@@ -126,7 +126,7 @@ const gliderBoxes = (() => {
       slid = U.smooth(0.15, 0.55, k),
       open = U.smooth(0.5, 1, k);
     if (holds[i]) {
-      SW.parked.rest(b.glider, sizeOf(holds[i].key), _pos, _q);
+      SW.parked.rest(b.glider, sizeOf(holds[i].key), _pos, _q, holds[i].key);
       if (open < 1) {
         const far = lerp(-FOLDED.in, Math.hypot(b.glider.x - b.x, b.glider.z - b.z) - b.half[1], slid); // m in front of the door
         _in.set(b.x - Math.sin(b.yaw) * (b.half[1] + far), 0, b.z - Math.cos(b.yaw) * (b.half[1] + far));

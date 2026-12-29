@@ -145,7 +145,7 @@ void main() { vec2 a = (vUv - 0.5) * vec2(6.2831853, 3.1415927); vec3 d = vec3(c
   /* ---------- Shared by the gear, the sail and the wires ---------- */
   // swSail: does the sail stand in the way from p along d (both in the craft's frame, m)? x: 0 no .. 1 yes, y and z: where on it (u -1..1, c 0 the front .. 1 the back).
   const LIGHT_GLSL = `
-uniform vec4 uWing; uniform vec3 uSunG; uniform mat3 uViewG; uniform vec3 uGlow; uniform float uOwn; uniform mat4 uShadeM;
+uniform vec4 uWing; uniform vec2 uEdge[${SW.wing.EDGES}]; uniform float uTwo; uniform vec3 uSunG; uniform mat3 uViewG; uniform vec3 uGlow; uniform float uOwn; uniform mat4 uShadeM;
 uniform highp sampler2DShadow tShade; uniform sampler2D tEnv; uniform sampler2D tSail; uniform sampler2D tCloth;
 varying vec3 vCraft;
 vec3 swSail(vec3 p, vec3 d, float soft) {
@@ -155,11 +155,13 @@ vec3 swSail(vec3 p, vec3 d, float soft) {
   if (d.y < 0.03 || uWing.y < 0.01) return vec3(0.0);
   float t = (uWing.w - p.y) / d.y; float x = (p.x + d.x * t) / uWing.x; t = (uWing.w - 0.16 * min(x * x, 1.5) - p.y) / d.y;
   if (t <= 0.0) return vec3(0.0);
-  vec3 q = p + d * t; float s = abs(q.x) / uWing.x, a = (-2.5 + 2.9 * s) * uWing.z, b = (0.95 - 0.1 * s) * uWing.z, w = 0.004 + soft * t;
+  vec3 q = p + d * t; float s = abs(q.x) / uWing.x, w = 0.004 + soft * t, k = min(s, 0.999) * ${(SW.wing.EDGES - 1).toFixed(1)}; int i = int(k);
+  vec2 e = mix(uEdge[i], uEdge[i + 1], fract(k)) * uWing.z; float a = e.x, b = e.y; // its front and back edge there
   return vec3(smoothstep(0.03, 0.16, d.y) * smoothstep(-w, w, q.z - a) * smoothstep(-w, w, b - q.z) * smoothstep(-w, w, (1.0 - s) * uWing.x), q.x / uWing.x, clamp((q.z - a) / max(b - a, 0.05), 0.0, 1.0));
 }
 vec3 swSailColor(vec2 at, float wide) { // the lit cloth from below, over a patch wide m across (a pixel of its picture is 2.5 mm)
-  vec3 c = textureLod(tSail, vec2(at.x * 0.5 + 0.5, 1.0 - at.y), clamp(log2(max(wide, 0.003) / 0.0025), 0.0, 9.0)).rgb; return c * c * uGlow; }
+  float down = 1.0 - at.y; if (uTwo > 0.5) down = down * 0.5 + (at.y > 0.86 ? 0.5 : 0.0); // (the undersail, and behind it the upper skin)
+  vec3 c = textureLod(tSail, vec2(at.x * 0.5 + 0.5, down), clamp(log2(max(wide, 0.003) / 0.0025), 0.0, 9.0)).rgb; return c * c * uGlow; }
 float swShadow(vec3 p) { // the frame and the pilot between this point and the sun
   if (uOwn < 0.5) return 1.0;
   vec3 q = (uShadeM * vec4(p, 1.0)).xyz; if (any(greaterThan(abs(q - 0.5), vec3(0.499)))) return 1.0;
@@ -315,6 +317,8 @@ ${LIT}`
     return {
       uPaint: { value: paint },
       uWing: { value: { x: 5, y: 1, z: 1, w: 0.02 } }, // half span (m), is it there, its depth against the model, height of its underside (m)
+      uEdge: { value: SW.wing.edges('falcon') }, // its front and back edge from the middle to the tip (render/wing-shape.js)
+      uTwo: { value: 0 }, // 1: it has an undersail
       uSunG: { value: { x: 0, y: 1, z: 0 } },
       uViewG: { value: new Float32Array(9) },
       uGlow: { value: { x: 1, y: 1, z: 1 } },
@@ -482,7 +486,9 @@ void main() { ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * (swB * 
     _c3 = new THREE.Matrix3(),
     _v = new THREE.Vector3();
   // V: a craft's values; root: its top object; half: half its span (m); deep: its depth against the model; there: is the sail whole.
-  function aim(V, root, half, deep, there, picture) {
+  function aim(V, root, half, deep, there, picture, key) {
+    V.uEdge.value = SW.wing.edges(key);
+    V.uTwo.value = SW.wing.of(key) ? 1 : 0;
     _q3.setFromMatrix4(root.matrixWorld).transpose(); // (it only turns, so this is the way back)
     _v.copy(E.SUN_DIR).applyMatrix3(_q3);
     Object.assign(V.uSunG.value, { x: _v.x, y: _v.y, z: _v.z });

@@ -67,17 +67,24 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
     m.emissive = src.emissive;
     m.swUltra = true;
     m.extensions = { derivatives: true };
-    if (kind === 'cloth') m.swFlap = { value: new THREE.Vector3() }; // the back of the sail trembles: how far (m), how fast (rad/s), 1: only up, off the battens of a single sheet
+    if (kind === 'cloth') {
+      // a sail (its points carry aFlap, aTight and aTightN: render/wing-shape.js)
+      m.swFlap = { value: new THREE.Vector2() }; // its back edge trembles: how far up off the battens (m), how fast (rad/s)
+      m.swVg = { value: 0 }; // 0 the VG loose .. 1 full
+    }
     m.onBeforeCompile = sh => {
       if (m.swFlap) {
         sh.uniforms.uFlap = m.swFlap;
+        sh.uniforms.uVg = m.swVg;
         sh.uniforms.uTime = X.SHARED.uTime;
         sh.vertexShader =
-          'uniform vec3 uFlap; uniform float uTime;\n' +
-          sh.vertexShader.replace(
-            '#include <begin_vertex>',
-            '#include <begin_vertex>\n  transformed.y += uFlap.x * (1.0 - uv.y) * (1.0 - uv.y) * mix(sin(uTime * uFlap.y + position.x * 4.3 + position.z * 2.0), 0.5 + 0.5 * sin(uTime * uFlap.y + position.x * 4.3 + position.z * 2.0), uFlap.z);'
-          );
+          X.SAIL_MOVES +
+          sh.vertexShader
+            .replace(
+              '#include <beginnormal_vertex>',
+              '#include <beginnormal_vertex>\n  objectNormal = normalize(objectNormal + aTightN * uVg);'
+            )
+            .replace('#include <begin_vertex>', '#include <begin_vertex>\n  transformed = swSailAt(position);');
       }
       const more = X.max && X.maxSurface ? X.maxSurface(kind, src, sh) : null; // Max: more of everything (max-build.js)
       const mirrors = X.max && (K.sky >= 0.5 || !!(more && more.rough)); // Max: smooth things, windows too, mirror what is really round them (around.js)
@@ -186,6 +193,11 @@ vec3 swBump(vec3 sp, vec3 sn, float h) { vec3 sx = dFdx(sp), sy = dFdy(sp), r1 =
     );
     return (by[kind] = SW.cloudShade.add(m));
   };
+
+  // How the points of a sail move: pulled flat by the VG, and trembling in the wind
+  X.SAIL_MOVES = `attribute float aFlap; attribute vec3 aTight; attribute vec3 aTightN; uniform vec2 uFlap; uniform float uVg; uniform float uTime;
+vec3 swSailAt(vec3 p) { p += aTight * uVg; p.y += uFlap.x * aFlap * (0.5 + 0.35 * sin(uTime * uFlap.y + position.x * 4.3 + position.z * 2.0) + 0.15 * sin(uTime * uFlap.y * 1.7 + position.x * 11.0)); return p; }
+`;
 
   /* ---------- Dressing ---------- */
   // kindOf(material, mesh) -> a name in KINDS, or null to leave it alone; worn: a list of [mesh, its plain material, did it cast a shadow]

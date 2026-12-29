@@ -5,8 +5,10 @@
    A design: { name, le, body, te, tip, paint(g, w, h) }. The four colors are for what matches the sail on the detailed craft (nose cone, keel pocket,
      knuckles). paint draws the whole picture: w across from tip to tip, h from the front edge (0) to the back edge (h). It is stretched over the wing.
    To change a color: DESIGNS. The monarch's panels: PANELS and INK.
+   The undersail of the Sport 3 and the Litespeed RX (paintUnder): a front panel, a stripe and a back panel between the seams that the real ones have, all
+     from the four colors, inside the band of the front edge. To change: UNDER.
    Which glider wears which: of(). In career mode the designs are named as its gliders are (WINGS in modes/career.js).
-   Uses: modes/career.js (flying). Used by: render/glider-model.js (wearSail), render/parked-gliders.js. */
+   Uses: modes/career.js (flying), render/wing-shape.js. Used by: render/glider-model.js (wearSail), render/parked-gliders.js. */
 (function () {
   'use strict';
   const RED = '#d01c26',
@@ -63,6 +65,48 @@
       }
   }
 
+  /* ---------- The undersail ----------
+     front, stripe, back: which of the sail's colors the three panels have. band: the cloth of the front edge, which goes round to the underside: its
+     color, how wide (m), and from where on it is the whole tip (s). */
+  const UNDER = {
+    sport: { front: 'le', stripe: 'body', back: 'te', band: { color: '#17181b', wide: 0.085, tip: 0.951 } },
+    rx: { front: 'body', stripe: 'te', back: 'le', band: { color: '#e9ebec', wide: 0.07, tip: 0.985 } }
+  };
+  /* Paints the undersail of wing W (render/wing-shape.js) in the colors sc. w across from tip to tip, h from the front edge to the back edge of the whole
+     wing. sc.under: { front, stripe, back } of its own, or { paint(g, w, h, W) } for all three (render/glider-setup.js). */
+  function paintUnder(g, w, h, W, sc) {
+    const { band, ...panels } = UNDER[W.key],
+      own = sc.under || {},
+      STEPS = 60,
+      // fills from the line c = from(s) back to c = to(s), on both sides
+      fill = (color, from, to) => {
+        g.fillStyle = color;
+        g.beginPath();
+        for (let i = -STEPS; i <= STEPS; i++) g.lineTo((w / 2) * (1 + i / STEPS), h * from(Math.abs(i / STEPS)));
+        for (let i = STEPS; i >= -STEPS; i--) g.lineTo((w / 2) * (1 + i / STEPS), h * to(Math.abs(i / STEPS)));
+        g.fill();
+      },
+      seam = i => s => SW.wing.seam(W, i, s);
+    if (own.paint) own.paint(g, w, h, W);
+    else {
+      plain(own.front || sc[panels.front])(g, w, h);
+      fill(own.stripe || sc[panels.stripe], seam(0), seam(1));
+      fill(own.back || sc[panels.back], seam(1), () => 1);
+      g.strokeStyle = 'rgba(0,0,0,.3)'; // the seams
+      g.lineWidth = h / 170;
+      for (const i of [0, 1]) {
+        g.beginPath();
+        for (let k = -STEPS; k <= STEPS; k++) g.lineTo((w / 2) * (1 + k / STEPS), h * seam(i)(Math.abs(k / STEPS)));
+        g.stroke();
+      }
+    }
+    fill(
+      band.color,
+      () => 0,
+      s => Math.min(1, band.wide / Math.max(0.05, W.backM(s) - W.frontM(s)) + Math.max(0, (s - band.tip + 0.07) / 0.07) ** 3)
+    );
+  }
+
   const sail = (name, body, le, paint) => ({ name, le, body, te: body, tip: body, paint: paint || edged(body, le) });
   const DESIGNS = {
     alpha: sail('Rental orange', '#ee5a06', BLUE),
@@ -72,6 +116,7 @@
   };
   SW.sails = {
     DESIGNS,
+    paintUnder,
     // The design on glider `key` (of GLIDERS) as you fly it now, or null for the colors picked in the menu. The Alpha is a rental everywhere
     of: key => DESIGNS[key === 'alpha' ? key : SW.career.flying(key)] || null,
     // The design of a glider that career mode names `wing`, or null (render/parked-gliders.js)

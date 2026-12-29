@@ -3,8 +3,8 @@
    the glider it is: its size, its kingpost, its base tube, its sail.
 
      init(scene, copy)     from glider-model.js, once: makes the copies. copy() returns one
-     rest(at, k, pos, q)   how a glider stands by itself: on its base tube and the end of its keel, nose up. at: { x, z, yaw (rad to the left of straight
-                           out) }, k: the scale of its rig. Sets pos (its hang point) and q. For the glider you fly too (ui/setup-area.js)
+     rest(at, k, pos, q, key)   how a glider stands by itself: on its base tube and the end of its keel, nose up. at: { x, z, yaw (rad to the left of straight
+                           out) }, k: the scale of its rig, key: which glider it is. Sets pos (its hang point) and q. For the glider you fly too (ui/setup-area.js)
      dress(i, look)        copy i becomes the glider look: { key (in GLIDERS), wing (its name in career mode, for its sail; none: your own colors) }
      place(i, pos, q, size)   puts copy i there. size: { across, tall }, 1 is set up, less is folded (ui/glider-boxes.js)
      hide(i)
@@ -18,7 +18,7 @@
 (function () {
   'use strict';
   const HOW_MANY = 3, // one for each storage box
-    KEEL = { y: 0.1, z: 0.95 }; // the end of the keel, in the rig as built
+    KEEL_Y = -0.075; // m: the underside of the keel
   const list = []; // each: { mesh, cloth (the material of its sail), shadow (its soft one, made when it first stands there), look: what it wears now }
   let ground = null; // the scene, for the shadows
 
@@ -37,9 +37,9 @@
   }
 
   const _e = new THREE.Euler();
-  function rest(at, k, pos, q) {
+  function rest(at, k, pos, q, key = GL.key) {
     const base = { y: FRAME.BL.y * k.y, z: FRAME.BL.z * k.z }, // in the glider's own frame: the base tube
-      keel = { y: KEEL.y * k.y, z: KEEL.z * k.z },
+      keel = { y: KEEL_Y * k.y, z: SW.wing.keelEnd(key) * k.z },
       sin = Math.sin(at.yaw),
       cos = Math.cos(at.yaw),
       ground = z => E.gridH(at.x + sin * z, at.z + cos * z); // z m behind the hang point
@@ -63,7 +63,7 @@
     G.mesh.getObjectByName('bar').geometry = SW.rivals.onRig(G.mesh, () => SW.baseTube.plainOf(key));
     G.mesh.userData.scheme = sailOf(wing); // (Ultra draws its own picture of it)
     if (G.cloth.map) G.cloth.map.dispose();
-    G.cloth.map = drawSail(G.mesh.userData.scheme);
+    G.cloth.map = drawSail(G.mesh.userData.scheme, key);
     G.cloth.needsUpdate = true;
   }
 

@@ -2,7 +2,7 @@
 
 Every glider, part and piece of gear in the simulator: what it looks like, where its model is made, and what is still missing. The game has no
 model or picture files for these. Every one is built by code from three.js shapes, so the "asset" is the source file in the last column.
-The Arcade has its own glider and is not listed here. As of DEV Build 580.
+The Arcade has its own glider and is not listed here. As of DEV Build 599.
 
 The pictures are taken in the game on Ultra graphics; phones draw simpler versions. To take them again:
 `xvfb-run -a node tests/playtest/assets.cjs .`
@@ -14,8 +14,8 @@ The pictures are taken in the game on Ultra graphics; phones draw simpler versio
 | Glider | Model | Made in |
 | --- | --- | --- |
 | Falcon 4 170 | Yes, with its single surface frame | `src/render/glider-model.js`, `airframe.js` |
-| Sport 3 155 | Shares the common wing shape (SOS-247) | `src/render/glider-model.js` |
-| Litespeed RX 4 | Shares the common wing shape, without kingpost (SOS-247) | `src/render/glider-model.js` |
+| Sport 3 155 | Yes, with its own outline, curved tips, battens and undersail | `src/render/wing-shape.js`, `glider-model.js` |
+| Litespeed RX 4 | Yes, the same way, without kingpost | `src/render/wing-shape.js`, `glider-model.js` |
 | Alpha 235 | Yes, with frame and wheels | `src/render/glider-model.js`, `airframe.js`, `lesson-gear.js` |
 
 ## Sails
@@ -27,6 +27,7 @@ The pictures are taken in the game on Ultra graphics; phones draw simpler versio
 | School's Falcon, used Falcon, new Falcon, Alpha | Yes, one each | `src/render/sails.js` |
 | Used and new Sport 3, used and new Litespeed | None: the menu colors (SOS-248) | |
 | Menu colors (six sets) | Yes | `SCHEMES` in `src/render/glider-model.js` |
+| Undersails of the Sport 3 and the Litespeed | Yes, three panels in the sail's own colors | `UNDER` in `src/render/sails.js` |
 | Torn or patched sail | Missing (SOS-249) | |
 
 ## Parts

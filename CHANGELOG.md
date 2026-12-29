@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 599: the Sport 3 and the Litespeed RX have their own wings, and sails move like the real ones (SOS-247).
+  - The Sport 3 and the RX now have the outline, curved tips, battens, undersail and keel of the real ones, measured on their makers' drawings. Span and area are within 2.5% of the real gliders. All graphics levels show them, yours and the other pilots'.
+  - Their undersails have the panels of the real ones, in your sail's colors: the Sport 3 with a black front edge and tips, the RX white in front.
+  - The better the glider, the tighter its sail. The Falcon's cloth puffs up between the battens and its back edge flutters, more when it's fast and most in a stall. The Alpha's does so more still. The Sport 3 and the RX don't flutter at all, and pulling the VG makes their sails flatter and takes the twist out.
+  - A glider set up by its box or parked rests on the end of its keel.
+  - Only looks: every glider flies as before.
 - DEV Build 598: long flights without a speed button, and a thermal assistant that learns in career mode.
   - Career mode: the thermal assistant vario now flies for you. Bank and turn one full circle in a thermal and the glider circles up to cloud base by itself, faster and faster, with a calm camera. There are four levels: at the first it often misses the core and may fall out of the thermal, at the fourth it always holds the core. Every 5 hours flown with the vario bring the next one; the logbook shows how far you are.
   - With that vario the glider also flies its best glide by itself near cloud base, to the next big cloud. Push left or right to pick another cloud. Lower down a slow pull all the way in starts it. Along a ridge it speeds up time and keeps you from drifting behind the cliff.

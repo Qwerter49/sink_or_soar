@@ -229,6 +229,9 @@
     );
   }
 
+  // Where a wire from the kingpost meets the front of the wing, in the rig
+  const topWireEnd = (key, sd) => (SW.wing.of(key) ? SW.wing.wireEnd(key, sd, 1, new Vec()) : X.sail.skin(1, sd * 0.55, 0.16, new Vec()));
+
   const shapes = {}; // glider and instrument -> { solid, wires, count }
   let moved = ''; // the one with an instrument that DEV > VARIO moved
   const shapeKey = key => `${key} ${SW.vario.key()}`; // (SW.vario.key: which instrument, and where)
@@ -291,7 +294,7 @@
     for (const sd of [-1, 1]) bolt(kit, new Vec(sd * 0.021, A.y - 0.036, A.z), new Vec(0, 0, -1), 0.046, 0.0036);
     // the keel, its end cap, and the cloth pocket that holds it to the sail
     const z0 = -2.42 * Sc.z,
-      z1 = 1.32 * Sc.z;
+      z1 = SW.wing.keelEnd(key) * Sc.z;
     kit.sweep((t, out) => out.set(0, KEEL_Y, lerp(z0, z1, t)), up(0, 1, 0), round(0.021), {
       steps: 4,
       seg: 28,
@@ -315,7 +318,7 @@
         30,
         (u, v, out) => {
           // round under the keel and up both sides into the sail
-          const z = lerp(-2.02, 0.72, v) * Sc.z,
+          const z = lerp(-2.02, X.sail.rootEnd() - 0.26, v) * Sc.z,
             top = Math.max(KEEL_Y + 0.03, X.sail.rootY(z / Sc.z) - 0.003),
             q = (u - 0.5) * 2,
             b = Math.abs(q);
@@ -403,7 +406,7 @@
         wing = AF.single(key)
           ? AF.cross(sd * 0.985, new Vec()).multiply(Sc) // (to the crossbar's end)
           : X.sail
-            ? X.sail.skin(-1, sd * 0.55, 0.2, new Vec()).multiply(Sc)
+            ? SW.wing.wireEnd(key, sd, -1, new Vec()).multiply(Sc)
             : new Vec(sd * 0.55 * half, -0.1, -0.85 * Sc.z);
       wing.y -= AF.single(key) ? 0.04 : 0.02;
       const ends = [noseEnd.clone().setX(sd * 0.03), wing, back.clone().setX(sd * 0.016)],
@@ -441,7 +444,7 @@
       );
       bolt(kit, top.clone().setY(1.035), new Vec(1, 0, 0), 0.044, 0.0032, K);
       for (const e of [new Vec(0, 0.02, -2.42), new Vec(0, 0.0, 0.92), new Vec(-0.55, 0, 0), new Vec(0.55, 0, 0)]) {
-        const to = e.x ? X.sail.skin(1, e.x, 0.16, new Vec()).multiply(Sc) : e.clone().multiply(Sc),
+        const to = e.x ? topWireEnd(key, Math.sign(e.x)).multiply(Sc) : e.clone().multiply(Sc),
           from = top.clone().add(new Vec(Math.sign(e.x) * 0.024, -0.016, e.x ? 0 : Math.sign(e.z + 0.4) * 0.024)),
           d = new Vec().subVectors(to, from).normalize();
         king.push([cableEnd(kit, from, d, new Vec(0, 1, 0.3), K), cableEnd(kit, to, d.clone().negate(), new Vec(0, 0, 1), K)]);

@@ -98,6 +98,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 ## Common changes
 
 - **A new glider:** add it to `GLIDERS` in `src/config/gliders.js` (speeds, sink, handling, sizes) and to the class lists in `src/ui/menus.js` if it belongs to a class.
+- **The shape of a glider's wing, and how much its sail puffs and flutters**: `OUTLINES` and `CLOTH` in `src/render/wing-shape.js`; the single sheets of the Falcon and the Alpha are in `src/render/airframe.js`. The colors of an undersail: `UNDER` in `src/render/sails.js`.
 - **A sail that comes with a glider** (the monarch, the rentals): `DESIGNS` in `src/render/sails.js`. The colors to pick from in the menu are `SCHEMES` in `src/render/glider-model.js`.
 - **The storage boxes at the set-up area:** `BOXES` and `BOX` in `src/world/worlds/lookout.js` say where they stand, `src/ui/glider-boxes.js` what a click does and how a glider comes out, `BOXES` in `src/modes/career.js` how many gliders you can have.
 - **A new site:** a world file in `src/world/worlds/` that sets `SW.worlds.<key>` (height, colours, lift, tasks, launch and landing), its data files, and their names in `src/world/world-files.js` in load order. Then `npm run site-cards`, so the phone menu knows the site.
@@ -203,6 +204,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).
 - `npm run alpha` checks the training glider: how it glides and turns, that nothing stalls it, that pilots stay upright at the training hills, and that it is offered only there.
+- `npm run wing-shape` checks the wings of the Sport 3 and the Litespeed RX: span and area against the makers' numbers, a closed shape, and that the better the glider the tighter its sail and the calmer its back edge.
 - `npm run airframe` checks the Falcon's single surface wing: which gliders show the open frame, that it hangs clear of the cloth, and that a wreck folds it.
 - `npm run hills` checks the training hills: the ground against the lidar, both launches, the site loaded without the others and beside them (docs/TRAINING-HILLS.md).
 - `npm run phone-menu` presses through the phone's menus with no world behind them, launches both sites, quits, breaks the download, and flies a 14-day competition over its change of site.

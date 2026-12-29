@@ -45,7 +45,7 @@
     WIDE: 3.2 // degrees: the shadow never looks narrower than this. In life it is down to 1.2 at 1,500 ft, a speck on a phone
   };
   const SUN = 0.00465, // rad: half the sun's width. A shadow's edge is 1 m wide 110 m on
-    WING = { nose: -2.5, sweep: 2.9, tail: 0.95 }; // m along the glider (+ = back): the sail's front edge in the middle, how far back it runs to the tip, its back edge
+    NOSE = -2.5; // m along the glider (+ = back), in its rig: the sail's front edge in the middle
 
   /* ---------- The colours of the rings ----------
      Made by tools/make-glory-table.mjs for drops of TABLE.drops, nearly all of one size: how much light comes back at 0 to TABLE.angle degrees from
@@ -79,19 +79,21 @@
     uGloX: { value: new THREE.Vector3(1, 0, 0) },
     uGloZ: { value: new THREE.Vector3(0, 0, 1) },
     // half span (m); how much larger than drawn the sail is; how soft the shadow's edges are (m on the wing); m along the sunbeam to the cloud
-    uGloWing: { value: new THREE.Vector4(5, 1, 1, 100) }
+    uGloWing: { value: new THREE.Vector4(5, 1, 1, 100) },
+    // how far back the front edge runs to the tip; the back edge in the middle, and how far back that runs to the tip (m in its rig)
+    uGloEdge: { value: new THREE.Vector3(2.9, 0.95, 0) }
   };
   const f = v => v.toFixed(4);
   // How wide the rings are: the tangent of the angle from the middle, x this, is the place along the table, 0..1
   const WIDTH = ((180 / Math.PI) * (LOOK.DROPS / TABLE.drops)) / TABLE.angle;
   const GLSL = `
-uniform sampler2D tGloRings; uniform vec4 uGloEye; uniform vec3 uGloSun; uniform vec3 uGloAt; uniform vec3 uGloX; uniform vec3 uGloZ; uniform vec4 uGloWing;
+uniform sampler2D tGloRings; uniform vec4 uGloEye; uniform vec3 uGloSun; uniform vec3 uGloAt; uniform vec3 uGloX; uniform vec3 uGloZ; uniform vec4 uGloWing; uniform vec3 uGloEdge;
 float swGloShade(vec3 p) { // how much of the sun the sail covers, seen from p: 0..1
   vec3 v = p - uGloAt; if (dot(v, uGloSun) > -2.0) return 0.0;
   float x = abs(dot(v, uGloX)), z = dot(v, uGloZ), half_ = uGloWing.x, soft = uGloWing.z;
   if (x > half_ + soft) return 0.0;
   // A step at each edge, as wide as the sun's blur, one taken from the other.
-  float out_ = min(x / half_, 1.0), front = uGloWing.y * (${f(WING.nose)} + ${f(WING.sweep)} * out_), back = uGloWing.y * ${f(WING.tail)};
+  float out_ = min(x / half_, 1.0), front = uGloWing.y * (${f(NOSE)} + uGloEdge.x * out_), back = uGloWing.y * (uGloEdge.y + uGloEdge.z * out_);
   float along = smoothstep(-soft, soft, z - front) - smoothstep(-soft, soft, z - back);
   return max(along, 0.0) * (smoothstep(-soft, soft, x + half_) - smoothstep(-soft, soft, x - half_));
 }
@@ -286,6 +288,9 @@ vec3 swGlory(vec3 col, vec3 p, float lit, float dark) {
       .copy(back)
       .addScaledVector(up, -s.dot(back) / tilt)
       .divideScalar(larger);
+    const e = SW.wing.edges(GL.key),
+      near = e.length - 6; // (just inside the tip, where it is still a wing)
+    U.uGloEdge.value.set(e[near] - NOSE, e[1], e[near + 1] - e[1]);
     U.uGloWing.value.set(SPAN, rig.scale.z, Math.max(far * SUN * LOOK.BLUR, 0.1) / larger / Math.max(Math.abs(tilt), 0.35), far);
   }
 

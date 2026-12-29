@@ -335,9 +335,9 @@ function applyGlider(key) {
   // The hills keep their own pick, so that a lesson does not change the glider you fly elsewhere
   if (GL.sites || worldKey === 'hills') store.set('gliderHills', GL.key);
   else store.set('glider', GL.key);
-  if (SW.airframe) SW.airframe.set(GL.single); // the frame under a single surface wing (src/render/airframe.js)
-  if (SW.setKing) SW.setKing(GL.key); // kingpost on the Falcon and Sport 3 (src/render/glider-model.js)
   if (SW.baseTube) SW.baseTube.set(GL.key); // each glider's own base tube (src/render/base-tube.js)
+  if (SW.airframe) SW.airframe.set(GL.key); // the frame under a single surface wing, or the keel (src/render/airframe.js)
+  if (SW.setWing) SW.setWing(GL.key); // its sail, its wires, and a kingpost on all but the RX (src/render/glider-model.js)
   if (SW.wheels) SW.wheels.fit(GL.wheels || SW.apron.on); // (src/render/lesson-gear.js)
   document.querySelectorAll('[data-glider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.glider === GL.key)));
   refreshGliderSpec();

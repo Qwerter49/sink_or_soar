@@ -280,7 +280,10 @@ function open({
     errors = [],
     html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   let s = seed >>> 0;
+  let id = 77;
   Math.random = () => {
+    // (three.js draws the ids of its objects apart: otherwise each new object in the game gives these tests other weather)
+    if (/generateUUID/.test(new Error().stack)) return (id = (id * 16807) % 2147483647) / 2147483647;
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };

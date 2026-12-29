@@ -5,12 +5,13 @@
      - the crossbar: two tubes from over the keel out to the front tubes, where the side wires meet them too
      - the battens, just under the cloth
      - the keel, for the levels that draw none of their own
-   A glider with an undersail (the Sport 3, the Litespeed RX) hides all this and keeps the wing it had.
+   A glider with an undersail (the Sport 3, the Litespeed RX) hides all this but the keel, whose end stands out behind the sail. Its wing:
+   render/wing-shape.js, which also says how much the cloth of every glider stands up between the battens (CLOTH).
 
    Everything is in the frame of the glider's rig (render/glider-model.js): x to the right, y up, z back, the wing HALF to each side before the
    rig is scaled to a glider's size. s: 0 the middle .. 1 the tip; c: 0 the front edge .. 1 the back edge.
    To change: CROSS (where the crossbar sits), BATTENS (how many on a side), SLEEVE and TUBE (m), CAMBER (how much the cloth is arched).
-   Uses: util/util.js, THREE (three.js r128, loaded from index.html); once the game runs: render/glider-model.js (rig), base-tube.js, config/gliders.js.
+   Uses: util/util.js, render/wing-shape.js, THREE (three.js r128, loaded from index.html); once the game runs: render/glider-model.js (rig), base-tube.js, config/gliders.js.
    Used by: render/glider-model.js, crash-fx.js, config/gliders.js, render/ultra/craft.js, craft-sail.js, craft-frame.js, craft-max.js.
 */
 (function () {
@@ -22,7 +23,7 @@
     BAYS = BATTENS + 1,
     TUBE = 0.026, // m: half the thickness of the front tubes and the crossbar
     SLEEVE = { r: 0.034, deep: 0.2 }, // m: how thick round the front tube, and how far back it is sewn to the sheet
-    CAMBER = { arch: 0.13, foil: 0.045 },
+    CAMBER = { arch: 0.11, foil: 0.045, puff: 1.2 }, // arch: m, and puff x what the cloth stands up between two battens on top of it
     CROSS = { s: 0.56, middle: [0, 0.012, -0.9], under: 0.062 }, // the place on the front tube, over the keel (m), and how far under the front tube
     KEEL = { y: -0.055, r: 0.021, from: -2.42, to: 1.32 };
 
@@ -31,7 +32,13 @@
     backZ = s => 0.98 - 0.1 * s,
     backY = s => 0.12 - 0.24 * s * s,
     foil = c => 5 * (0.2969 * Math.sqrt(c) - 0.126 * c - 0.3516 * c * c + 0.2843 * c ** 3 - 0.1036 * c ** 4),
-    bayAt = s => Math.sin(((s * BAYS) % 1) * Math.PI); // 0 on a batten .. 1 between two
+    bayAt = s => Math.sin(((s * BAYS) % 1) * Math.PI), // 0 on a batten .. 1 between two
+    single = key => !!(GLIDERS[key || SW.baseTube.key] || {}).single,
+    // m that the cloth of the glider now flown (or of the copy that is being built) stands up between two battens
+    puffNow = () => {
+      const key = SW.baseTube && SW.baseTube.key;
+      return SW.wing.CLOTH[key && single(key) ? key : 'falcon'].puff;
+    };
 
   // Where the sleeve ends, as a share of the chord
   const sleeveEnd = s => Math.min(0.5, SLEEVE.deep / ((backZ(s) - frontZ(s)) * rig.scale.z));
@@ -40,13 +47,15 @@
   function cloth(sign, u, c, out) {
     const s = Math.abs(u),
       bay = bayAt(s),
+      stands = puffNow(),
       z0 = frontZ(s),
-      z1 = backZ(s) - 0.045 * bay * bay * (1 - 0.6 * s), // (the back edge is drawn in between the battens)
+      z1 = backZ(s) - (0.03 + stands) * bay * bay * (1 - 0.6 * s), // (the back edge is drawn in between the battens)
       d = c * (z1 - z0), // m behind the front edge
       r = SLEEVE.r,
       line = lerp(frontY(s), backY(s), c),
-      arch = CAMBER.arch * Math.sin(Math.PI * Math.pow(c, 0.75)) * (1 - 0.6 * s) + CAMBER.foil * (z1 - z0) * foil(c),
-      puff = 0.014 * bay * bay * smooth(0.02, 0.25, c) * (1 - 0.5 * s),
+      arch =
+        (CAMBER.arch + CAMBER.puff * stands) * Math.sin(Math.PI * Math.pow(c, 0.75)) * (1 - 0.6 * s) + CAMBER.foil * (z1 - z0) * foil(c),
+      puff = stands * bay * bay * smooth(0.02, 0.3, c) * (1 - 0.35 * s),
       round = d < r ? Math.sqrt(Math.max(0, r * r - (r - d) ** 2)) : r,
       top = line + arch * smooth(0, 3 * r, d) + puff + (d < r ? round : r * Math.exp(-(((d - r) / 0.25) ** 2)));
     let y = top;
@@ -137,18 +146,47 @@
     return tubes(list);
   }
 
-  // The plain sail of the game's own model (glider-model.js), which Phone, Low and High draw
-  const plain = (u, c, out) => {
-    const s = Math.abs(u);
-    return out.set(
-      u * HALF,
-      lerp(frontY(s), backY(s), c) + 0.16 * Math.sin(Math.PI * c) * (1 - 0.6 * s),
-      lerp(-2.5 + 2.9 * s, 0.95 - 0.1 * s + 0.06 * Math.sin(s * Math.PI * 4), c)
-    );
-  };
+  /* The plain sheet of the game's own model (glider-model.js), which Phone, Low and High draw: the cloth above, without the sleeve. Between its
+     few points it is flat, so a batten hangs `gap` under it (make). */
+  const plain = (u, c, out) => cloth(1, u, c, out);
+  // The sheet in triangles: `step` columns to a bay, `rows` from front to back. uv and aFlap: as in render/wing-shape.js (build)
+  function sheet(step, rows) {
+    const n = BAYS * step,
+      wide = n * 2 + 1,
+      pos = [],
+      uv = [],
+      flap = [],
+      idx = [],
+      p = new Vec();
+    for (let j = 0; j <= rows; j++) {
+      const k = j / rows,
+        c = k * (0.4 + 0.6 * k);
+      for (let i = -n; i <= n; i++) {
+        cloth(1, i / n, c, p);
+        pos.push(p.x, p.y, p.z);
+        uv.push((i / n) * 0.5 + 0.5, 1 - c * 0.5);
+        flap.push(c * c);
+        if (j === rows || i === n) continue;
+        const v = j * wide + i + n,
+          w = v + wide;
+        idx.push(v, w, v + 1, v + 1, w, w + 1);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setAttribute('aFlap', new THREE.Float32BufferAttribute(flap, 1));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    return g;
+  }
 
   const metal = new THREE.MeshLambertMaterial({ color: SW.util.lin(0x868c92) });
   let mesh = null;
+  const made = {}; // glider -> its frame, as Phone, Low and High draw it
+  const none = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)).setIndex([]);
+  // The keel alone: from the nose to its own end, which stands out behind the sail
+  const keelOf = key => tubes([{ at: (k, out) => out.set(0, KEEL.y, lerp(KEEL.from, SW.wing.keelEnd(key), k)), r: KEEL.r, sides: 7 }]);
   SW.airframe = {
     BAYS,
     TUBE,
@@ -158,13 +196,17 @@
     cross,
     sleeveEnd,
     metal,
+    none,
+    sheet,
     // Is this glider a single surface one? key: its key, or none for the glider flown now
-    single: key => !!(GLIDERS[key || SW.baseTube.key] || {}).single,
-    // The frame that the game's own model shows under a single sheet. glider-model.js hangs it in the rig (also in the other pilots' copies).
+    single,
+    /* What the game's own model shows under the sail of glider `key`: the whole frame under a single sheet, else the keel. Shared by all that fly this
+       glider. */
+    plain: key => (made[key] = made[key] || (single(key) ? frame({ sheet: plain, gap: 0.06, keel: true, drop: 0.03 }) : keelOf(key))),
+    // glider-model.js hangs it in the rig (also in the other pilots' copies).
     make() {
-      mesh = new THREE.Mesh(frame({ sheet: plain, gap: 0.035, keel: true, drop: 0.03 }), metal);
-      mesh.name = 'airframe'; // (found by name in the rival copies: SW.rivals.styleModels)
-      mesh.visible = false;
+      mesh = new THREE.Mesh(none, metal);
+      mesh.name = 'airframe'; // (found by name in the copies: glider-model.js styleCopy)
       return mesh;
     },
     get mesh() {
@@ -173,8 +215,8 @@
     // Ultra's: close under its own cloth, and without a keel, because Ultra has one
     fine: () => frame({ sheet: (u, c, out) => cloth(1, u, c, out), gap: 0.015, keel: false, fine: true }),
     // Another glider is flown (applyGlider in config/gliders.js)
-    set(single) {
-      if (mesh) mesh.visible = !!single;
+    set(key) {
+      if (mesh) mesh.geometry = SW.airframe.plain(key);
     }
   };
 })();

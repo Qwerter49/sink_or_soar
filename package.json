@@ -28,6 +28,7 @@
     "pilot-pose": "node tests/pilot-pose.cjs",
     "alpha": "node tests/alpha.cjs",
     "airframe": "node tests/airframe.cjs",
+    "wing-shape": "node tests/wing-shape.cjs",
     "hills": "node tests/hills.cjs",
     "lessons": "node tests/lessons.cjs && node tests/lessons.cjs falcon",
     "barrels": "node tests/barrels.cjs",
