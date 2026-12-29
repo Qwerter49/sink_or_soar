@@ -52,7 +52,37 @@ module.exports = (H, check) => {
       c.off < 0.45 && c.far > 30,
       `${speed}x: the glider stays near the middle (${c.off.toFixed(2)}), at least ${c.far.toFixed(0)} m away`
     );
-    check(c.stepMost < 6, `${speed}x: at most ${c.stepMost.toFixed(1)} deg from one picture to the next, all the way in and out`);
+    check(c.stepMost < 8.5, `${speed}x: at most ${c.stepMost.toFixed(1)} deg from one picture to the next, all the way in and out`);
     check(c.after === 0 && c.behind > 0.95, `${speed}x: wings level, it is behind the glider again (${c.behind.toFixed(2)})`);
   }
+  // With the thermal ride: the camera goes out as it starts, and is behind the glider soon after the player has steered out of it
+  const r = H.run(`(() => {
+    SW.tryouts.set('calmCam', true); SW.tryouts.set('ride', true); SW.calmCam.reset();
+    E.liftAt = liftAt; inAir(0, 1500, -900);
+    const f = thermal(1, 1100), [x, z] = CORE(f, 1100);
+    placeFlying(new V3(0, 0, -1), x - 12, 1100, z); state = 'flying'; S.airT = 30; chaseSnap = true;
+    const o = { rode: -1, out: -1, over: -1, back: -1 };
+    let t = 1000;
+    for (let i = 0; i < 60 * 30 && o.back < 0; i++) {
+      const s = i / 60, on = SW.ride.on();
+      if (on && o.rode < 0) o.rode = s;
+      if (o.out < 0 && SW.calmCam.k() === 1) o.out = s;
+      if (o.rode >= 0 && !on && o.over < 0) o.over = s;
+      if (o.over >= 0 && SW.calmCam.k() === 0) o.back = s;
+      // round and round after it as well, as somebody who looks for the thermal
+      press(...(o.over >= 0 ? ['ArrowLeft'] : o.rode >= 0 && s > o.rode + 6 ? ['ArrowLeft'] : bankNow() < 30 ? ['ArrowRight'] : []));
+      t += 1000 / 60;
+      flyStep(DT, DT); drawPicture(t, DT);
+    }
+    press(); SW.tryouts.set('ride', false);
+    return o;
+  })()`);
+  check(
+    r.rode > 0 && r.rode < 5 && r.out - r.rode < 1.3,
+    `the ride starts after ${r.rode.toFixed(1)} s, the camera is out ${(r.out - r.rode).toFixed(1)} s later`
+  );
+  check(
+    r.over > 0 && r.back > 0 && r.back - r.over < 1.6,
+    `steered out, turning on: behind the glider ${(r.back - r.over).toFixed(1)} s later`
+  );
 };

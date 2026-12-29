@@ -395,6 +395,7 @@
         k = Math.floor(tt / sl.T),
         a = (tt - k * sl.T) / sl.T;
       o.a = a;
+      o.src = sl; // (whose cycle it is: sim/thermal-ride.js)
       o.on = a < kind.on;
       o.life = smooth(0, kind.born, a) * smooth(kind.on, kind.off, a) * SW.dayLift.works(sl);
       o.top = smooth(0, kind.up, a);
@@ -535,6 +536,7 @@
       const tt = t + c.ph,
         k = Math.floor(tt / c.T),
         o = c.st;
+      o.src = c; // (whose cycle it is: sim/thermal-ride.js)
       o.age = tt - k * c.T;
       o.a = o.age / c.T;
       o.top = smooth(0, 0.35, o.a);

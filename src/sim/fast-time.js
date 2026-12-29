@@ -144,6 +144,7 @@
       if (simSpeed !== 5 || input.pitch > -0.2) slowed = false;
       return;
     }
+    if (SW.autopilot.holdsBar()) return; // (a thermal ride looks out for the ground itself)
     if (S.ldT > 0) return; // (the dive off the launch always points at the hill)
     windHere(S.pos, wind);
     air.x = wind.x * S.gradK;
