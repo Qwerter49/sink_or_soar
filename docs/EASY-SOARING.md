@@ -72,8 +72,11 @@ Jay, later that day: on glide it should fly the best glide (the most ground spee
 
 - Starts by itself after 4 s of straight flight with quiet hands, 300 m or more over the ground, out of lift, with a minute of the game or more to glide. A slow pull all the way in (1 s or more; on the keys 2.5 s of holding) starts it at once. A strong pull or half a pull does not.
 - Flies the speed that gets farthest over the ground for each metre of height, with the wind and the sink of the moment (`bestSpeed`): faster into the wind and in sink, slower with the wind behind. Never past half the bar, where a dive begins. The bar goes over to it in about 2 s (`grip`).
-- The speed goes up to 20x in about 6 s. The wings are yours: small corrections change nothing else.
+- The speed goes up to 20x in about 6 s. Lower down the wings are yours: small corrections change nothing else.
 - Ends, slowing down over 1 to 3 s while the bar comes back to your hands: in a real turn (25° of bank), when you push out or pull in hard, with a tap, when you stay in lift with the bar let out, and 200 m over the ground. After a turn it starts again by itself. After a tap or a push it stays off until you have been in lift, or pull in slowly.
+- Near cloud base (500 m under it, or less) it turns gently toward the next big thermal cloud, up to 35° to a side, with 9° of bank at most (Jay, 2026-12-29). It stays with that cloud lower down too, and slows down when it gets there; the climb is yours to start.
+- A short push of the bar to a side goes over to the next cloud on that side, once a push. With none in reach there it says so and flies on. Holding the bar firmly to a side for over a second takes the turn, and a tap ends the glide. `AIM` holds the numbers.
+- "In reach" counts the glide with wind and sink, the ground, and whether the cloud still works when you arrive. In a race it aims at clouds too, not at turnpoints.
 - The speed eases down in lift on the path and up again after it, and before a turnpoint. No messages in lift.
 
 **Glides take you to lift** (its own switch, off at first): started by the slow pull, not by itself, and it steers to the best thermal within glide, up to 100° to either side, slows down there and starts the thermal ride. After 4 s it is locked on and the bar can be let go; push out or tap to end it. 10x or 20x picked on a straight glide starts it too.
@@ -92,7 +95,7 @@ Jay, later that day: on glide it should fly the best glide (the most ground spee
 
 ## Tests
 
-`npm run easy-soaring` (parts: `keys`, `ride`, `camera`, `glide`, `ridge`, `levels`, in `tests/easy-soaring/`). The older tests run with all switches off.
+`npm run easy-soaring` (parts: `keys`, `ride`, `camera`, `glide`, `ridge`, `levels`, `aim`, in `tests/easy-soaring/`). The older tests run with all switches off.
 
 ## To decide after flying
 
