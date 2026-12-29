@@ -1377,31 +1377,40 @@ body.atSetup #gateBar {
   box-shadow: none;
 }
 @media (max-width: 620px) and (min-height: 441px) {
-  /* A phone held upright: SPEED UP THE DAY has a line of its own there, and the joystick stands on the left */
+  /* A phone held upright: beside the joystick, and it moves with it, so it never covers career mode's panel */
+  #setupFoot {
+    position: relative;
+  }
   #boxAct {
     left: auto;
-    right: calc(12px + var(--sar));
-    bottom: calc(158px + var(--sab));
-    transform: none;
+    right: 0;
+    bottom: auto;
+    top: 58px; /* (half the joystick) */
+    transform: translateY(-50%);
     flex-direction: column;
     gap: 2px;
-    max-width: calc(100% - 156px);
+    max-width: calc(100% - 132px);
+  }
+  #walkStick[hidden] ~ #boxAct {
+    top: -10px; /* (a narrow window without a joystick: over the buttons) */
+    transform: translateY(-100%);
   }
 }
 @media (max-height: 440px) {
-  /* ...and sideways: close over the buttons. In career mode its panel is on the left and the joystick on the right */
+  /* ...and sideways: there is no room over the buttons, so it takes the place of SPEED UP THE DAY while you look at a box */
   #boxAct {
-    bottom: calc(80px + var(--sab));
-    padding: 6px 14px;
+    bottom: calc(14px + var(--sab));
+    display: block;
+    max-width: calc(100% - 330px - var(--sal) - var(--sar)); /* (END THE DAY and TO THE RAMP) */
+    min-height: 56px;
+    padding: 6px 16px;
     font-size: 14px;
   }
-  #setup:has(#setupCareer:not([hidden])) #boxAct {
-    left: auto;
-    right: calc(140px + var(--sar));
-    transform: none;
-    flex-direction: column;
-    gap: 2px;
-    max-width: 190px;
+  #boxAct span {
+    margin-left: 8px;
+  }
+  #setup:has(#boxAct:not([hidden])) #btnDayRush:not(.on) {
+    visibility: hidden;
   }
 }
 #setupBtns {

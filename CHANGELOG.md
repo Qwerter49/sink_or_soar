@@ -4,6 +4,8 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 595: on phones the storage box button no longer covers career mode's panel (SOS-252).
+  - Held upright it stands beside the joystick. Held sideways it takes the place of SPEED UP THE DAY while you look at a box.
 - DEV Build 594: your gliders are in the storage boxes at the set-up area (SOS-252).
   - Click or tap one of the three boxes between the office and the shop: its doors open and the glider is set up in front of it. All three can stand there at once. G on the keys and Y on the controller do it for the box you look at.
   - You fly the last one you set up or clicked. Until you take it out, the glider you fly stands by the ramp as before.
