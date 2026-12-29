@@ -10,28 +10,24 @@
      frame(dt, now, cap)    each picture while it is on: the sim speed it wants now (cap or less), 0 when it is done (the speed then eases down to
                             1x with the mode still flying), or 'stop' (over at once). dt: s of real time. now: the speed now
      steer(h)               before each flight step of h s: may set input.roll and input.pitch, which hold what the hands ask for
-     settle(dt)             once a picture after its flight steps, while it is on: may set where and how the glider flies. dt: s of real time
      felt(h)                after each flight step, on or not
      over(byPlayer)         it has ended. byPlayer: the player took the controls or the speed, or the glider can't fly on like this
      text()                 what the button over the sim speeds says. Tapping that button, or the lit sim speed, ends it
-     soft                   true: the speed eases in and out (SOFT) instead of UP and DOWN
      holdsBar               true: the bar's finer feel at 10x and 20x (sim/fast-time.js) is not for the hands now
 
-   To tune it: UP, DOWN and SOFT, how fast the speed changes.
+   To tune it: UP and DOWN, how fast the speed changes.
    Uses: util/util.js; in flight sim/flight-state.js (S), app/run-state.js (state), app/main-loop.js (simSpeed, gamePace, SW.setSimSpeed),
      input/input-state.js, sim/wingover.js (WO), sim/launch.js (staysUpright). Used by: app/main-loop.js, sim/fast-time.js, input/devices.js.
    Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
   const UP = 1.5, // 1/s of real time: 1x to 20x takes about 2 s
-    DOWN = 4, // 20x to 1x: about 0.75 s
-    SOFT = 1.6; // 1/s: 1x to 20x and back take about 3 s, slowly at both ends
+    DOWN = 4; // 20x to 1x: about 0.75 s
   const modes = [],
     hands = { roll: 0, pitch: 0 }; // the bar as the player has it
   let mode = null,
     cap = 1, // the most speed it may use
     now = 1, // the speed it has, before rounding
-    rush = 0, // 1/s: how fast the logarithm of the speed changes (soft)
     given = 1, // the sim speed it set last
     fresh = 0, // what the player picked since the last picture
     ending = false;
@@ -81,11 +77,8 @@
       if (k === 'stop') return stop(true);
       ending = !k;
       const to = clamp(k || 1, 1, cap);
-      if (mode.soft) {
-        rush += SOFT * (SOFT * Math.log(to / now) - 2 * rush) * dt; // (critically damped)
-        now = clamp(now * Math.exp(rush * dt), 1, cap);
-      } else now = to > now ? Math.min(to, now * Math.exp(UP * dt)) : Math.max(to, now * Math.exp(-DOWN * dt));
-      if (ending && now < 1.15) return stop(false);
+      now = to > now ? Math.min(to, now * Math.exp(UP * dt)) : Math.max(to, now * Math.exp(-DOWN * dt));
+      if (ending && now < 1.05) return stop(false);
       setSpeed(now);
       chip.textContent = mode.text ? mode.text() : '';
     } else if (free()) {
@@ -95,7 +88,6 @@
         mode = m;
         cap = most;
         now = simSpeed;
-        rush = 0;
         ending = false;
         Object.assign(hands, { roll: input.roll, pitch: input.pitch });
         setSpeed(now);
@@ -117,8 +109,6 @@
     felt(h) {
       for (const m of modes) if (m.felt) m.felt(h);
     },
-    settle: dt => state === 'flying' && mode && mode.settle && mode.settle(dt),
-    pace: () => (mode && mode.holdsBar ? now : simSpeed), // the sim speed, not rounded on a ride: whole steps would be felt at 1x to 5x
     on: () => !!mode,
     is: m => mode === m,
     holdsBar: () => !!mode && !!mode.holdsBar,

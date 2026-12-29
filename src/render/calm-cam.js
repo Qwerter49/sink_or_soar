@@ -16,7 +16,7 @@
     turns: 0.9, // circles before it comes on...
     quick: 0.4, // ...at QUICK_FROM and faster
     turning: 0.2, // rad/s of the game, averaged: a turn, and under half of it: no turn any more
-    far: 60, // m from the middle of the circle
+    far: 48, // m from the middle of the circle
     high: 14 * DEG, // how far over it (seen from there)
     out: 0.9, // s of real time to move out to there...
     back: 1.2, // ...and to swing back behind the glider
@@ -77,12 +77,6 @@
     k = clamp(k + (on ? dt / CALM.out : -dt / CALM.back), 0, 1);
     if (!k) {
       placed = false;
-      return;
-    }
-    if (riding) {
-      // the ring's own middle, exactly: the glider goes round the middle of the picture and nowhere else
-      mid.set(SW.ride.ring.x, S.pos.y, SW.ride.ring.z);
-      vel.set(0, S.vel.y, 0);
       return;
     }
     middle(seen);
