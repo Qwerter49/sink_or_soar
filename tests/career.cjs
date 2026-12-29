@@ -22,10 +22,12 @@ const act = P => ({
   },
   async read() {
     const cards = [];
+    let presses = 0;
     await P.wait(1);
     while (P.run('SW.careerUi.open()')) {
-      cards.push(P.run('SW.career.card()'));
-      if (cards.length > 12) break;
+      const card = P.run('SW.career.card()'); // (a person's card has pages: count it once)
+      if (card && card !== cards[cards.length - 1]) cards.push(card);
+      if (++presses > 60) break;
       P.run(`$('ccBtns').lastElementChild.click()`);
       await P.wait(1);
     }

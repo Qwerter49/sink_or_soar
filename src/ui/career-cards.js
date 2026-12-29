@@ -242,6 +242,7 @@ SW.careerCards = (() => {
 
   let last = -1;
   return {
+    PATTERN,
     get: key => WORDS[key](),
     gig: key => ({ ...GIGS[key], svg: JOBS.find(j => j.key === GIGS[key].pic).svg }),
     JOBS,

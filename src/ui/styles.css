@@ -2099,3 +2099,40 @@ body.bar2.coarse #h2R {
     align-items: center;
   }
 }
+
+/* Career mode: somebody talking (src/ui/talk.js) */
+#careerCard .talk {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  column-span: all;
+  break-inside: avoid;
+  text-align: left;
+  cursor: pointer;
+}
+#careerCard .talk .lede {
+  margin: 0;
+  flex: 1;
+}
+.talkRest {
+  visibility: hidden;
+}
+.talkFace {
+  width: clamp(72px, 22vw, 120px);
+  height: auto;
+  flex: none;
+  border: 2px solid #2b2118;
+  border-radius: 8px;
+}
+.talkFace.talking .talkMouth {
+  animation: talkMouth 0.18s steps(2) infinite;
+}
+@keyframes talkMouth {
+  50% {
+    ry: 6px;
+  }
+}
+#careerCard .talk + .ccMap {
+  max-height: 44vh;
+  column-span: all;
+}

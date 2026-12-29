@@ -82,12 +82,24 @@ const speedRun = (bar, until = 9) => `readInput = () => {
   input.roll = standing ? clamp(-S.lB / 10, -1, 1) : 0;
 }`;
 
+// Dusty talks on a card before a new lesson and after a flight (src/ui/talk.js): press through it
+async function hear(P) {
+  for (let i = 0; i < 60 && P.run('SW.careerUi.open()'); i++) {
+    P.run(`$('ccBtns').lastElementChild.click()`);
+    await P.wait(0.1);
+  }
+}
 async function fly(P, flare, turn, script) {
+  await hear(P);
   P.run(script || pilot(flare, turn));
   await P.wait(1.5);
   P.run('startLaunch()');
   await P.wait(60, '!result.hidden');
-  return P.run(NOW);
+  const now = P.run(NOW);
+  now.said = P.run('SW.careerUi.open()') ? P.run(`$('ccBody').textContent`) : '';
+  now.sub = `${now.said.trim()} ${now.sub}`.trim(); // (what was said is part of what you are told)
+  await hear(P);
+  return now;
 }
 
 // The Falcon's course in career mode, from the big hill on: every lesson can be flown, and each wants its own barrel
@@ -104,6 +116,7 @@ async function falcon() {
   });
   const next = async from => {
     await P.click(from);
+    await hear(P);
     await P.wait(20, "state === 'ready'");
     await P.wait(1);
   };
@@ -136,6 +149,8 @@ async function falcon() {
       check('lesson 2 is shut until lesson 1 is passed', P.run("$('lessons').children[1].disabled && !$('lessons').children[0].disabled"));
 
       await P.click('1. First flight');
+      check('Dusty says hello first', /Dusty/.test(P.text('#ccTitle')), P.text('#ccTitle'));
+      await hear(P);
       check('lesson 1 starts', await P.wait(20, "state === 'ready'"), P.errors);
       let s = P.run(NOW);
       check('on the Alpha, the small hill, calm air at 8', s.glider === 'alpha' && s.hill === 'small' && s.wind === 0 && s.hour === 8, s);
@@ -166,7 +181,7 @@ async function falcon() {
 
       // The big hill: each lesson is failed by flying the wrong way, then passed, and leads on to the next
       const BIG = [
-        [2, 8.5, 0, 45, /drifted \d+ degrees to the right/],
+        [2, 8.5, 0, 45, /wandered \d+ degrees to the right/],
         [3, 8.75, -45, 45, /turn to the right\. This one goes left/],
         [4, 9, 45, 0, /degrees short of the barrel/],
         [5, 9 + 10 / 60, -90, -45, /degrees short of the barrel/],
@@ -209,7 +224,7 @@ async function falcon() {
       await again();
       for (let i = 1; i <= 3; i++) {
         s = await fly(P, false, 0, follower);
-        check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar was in for 0\.0 seconds/.test(s.sub), s);
+        check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar in 0\.0 seconds/.test(s.sub), s);
         await again();
       }
       s = await fly(P, false, 0, follower);

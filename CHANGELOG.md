@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 608: people who talk to you in career mode, each with a face, words that type out and a little voice. A tap shows the rest at once.
+  - Dusty, a laid back hill instructor, explains the basics before each lesson and tells you how your flight went, in place of the old sentence on the results. He also walks you through mountain launching and the box pattern.
+  - Willie runs the Wingman Weekend and the competitions and explains them. Roxy is your mentor in a weekend: when to fly each day, and a tip after each flight.
+  - Joe leads the aerobatics crew and Greg flies cross-country. Once you have the recognition they congratulate you on tasks. Greg invites you to the competitions. Aero competitions are not in the game yet.
 - DEV Build 607: CLOSE and SHOW CARD at the set-up area take a tap on phones (they let touches through before).
 - DEV Build 606: the set-up area test checks that you stand clear of trees, as the spawn point is among them.
 - DEV Build 605: see-through Mylar sails for the Sport 3 and the Litespeed RX (SOS-241).

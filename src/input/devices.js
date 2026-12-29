@@ -187,7 +187,17 @@ window.addEventListener('keydown', e => {
   const r = document.getElementById('result'),
     a = document.getElementById('btnAgain'),
     f = document.activeElement;
-  if (!r || r.hidden || !a || a.hidden || (f && f !== a && f !== document.body && r.contains(f)) || (f === a && e.code !== 'Space')) return;
+  const card = document.getElementById('careerCard'); // (a card over the results: its own keys)
+  if (
+    (card && !card.hidden) ||
+    !r ||
+    r.hidden ||
+    !a ||
+    a.hidden ||
+    (f && f !== a && f !== document.body && r.contains(f)) ||
+    (f === a && e.code !== 'Space')
+  )
+    return;
   // (another focused button keeps its keys; a focused LAUNCH AGAIN takes Enter itself, while Space is held for the flight keys)
   e.preventDefault();
   a.click();

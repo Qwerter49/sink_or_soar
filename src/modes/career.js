@@ -460,6 +460,7 @@
         }
       if (!step.tasks) s.wings[s.fly].h += f.air / 3600;
     }
+    const first = done.filter(t => !s.done[t.key]); // (for those who say well done: ui/talk-words.js)
     for (const t of done) {
       if (!s.done[t.key]) {
         s[t.kind] += t.rec;
@@ -507,7 +508,7 @@
       if (!s.event && !done.length && tasks.length === 1) notes.push(`Not yet: ${tasks[0].text}`);
     }
     write(s);
-    return { passed: done.length > 0, note: notes.join(' ') };
+    return { passed: done.length > 0, note: notes.join(' '), first };
   }
   const SPARE_NAME = { tube: 'tube', frame: 'control frame' };
   // In a competition a spare part mends a broken tube or control frame at once. Uses it up, and returns which; null: you had none to fit

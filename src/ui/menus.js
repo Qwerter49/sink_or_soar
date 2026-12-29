@@ -392,7 +392,11 @@ function drawLessons() {
       b.className = 'btn ghost';
       b.textContent = `${n + 1}. ${l.name}${SW.lessons.passed(n) ? ' \u2713' : ''}`;
       b.disabled = !SW.lessons.open(n);
-      b.addEventListener('click', () => SW.lessons.start(n));
+      b.addEventListener('click', () => {
+        const words = SW.talkWords.brief(n, 'alpha');
+        if (words.length) SW.talk.show(words, () => SW.lessons.start(n));
+        else SW.lessons.start(n);
+      });
       return b;
     })
   );
@@ -982,7 +986,8 @@ function showResult(kind, lost) {
   if (hills) {
     final = 0;
     partsRows = null;
-    ({ tag, sub } = hills);
+    ({ tag } = hills);
+    sub = ''; // (Dusty says it, on a card of his own: src/ui/talk.js)
   }
   if (S.injured || (xcMode() && youInjured())) {
     final = 0;
@@ -1022,10 +1027,15 @@ function showResult(kind, lost) {
     $('resTitle').dataset.day || ($('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`); // (competition: placement-first day points; the flight points below are the secondary part)
   if (hills) $('resTitle').textContent = hills.title;
   const lesson = hills && SW.lessons.judge(kind); // a lesson: passed, or try again (src/modes/lessons.js)
+  if (hills) {
+    SW.talk.queue(SW.talkWords.hill((lesson && lesson.sentence) || hills.sub));
+    // (passed: what the next lesson is about, while they're at it)
+    if (lesson && lesson.button === 'NEXT LESSON') SW.talk.queue(SW.talkWords.brief(SW.lessons.current() + 1, 'alpha'));
+  }
   if (lesson) {
     $('resTag').textContent = lesson.tag;
     $('resTitle').textContent = lesson.title;
-    $('resSub').textContent = `${lesson.sentence || sub} ${lesson.note || ''}`.trim();
+    $('resSub').textContent = lesson.note || '';
     $('btnAgain').textContent = lesson.button;
   }
   // the score breakdown as a small table (free flight, cross-country, competition)
@@ -1056,6 +1066,7 @@ function showResult(kind, lost) {
   refreshMenu();
   career();
   $('btnAgain').focus();
+  SW.talk.flush();
 }
 
 /* ---------- Menu as steps ----------

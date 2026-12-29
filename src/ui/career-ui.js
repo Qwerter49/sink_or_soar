@@ -69,6 +69,11 @@ SW.careerUi = (() => {
     C.rest('night'); // (after a day that leaves nothing to pick)
     const due = C.card();
     if (due) return showCard(due);
+    const up = C.next(); // (Dusty, before a lesson you haven't heard about)
+    if (up.real) {
+      const words = SW.talkWords.brief(up.tutor, up.from ? 'falcon' : 'alpha');
+      if (words.length) return SW.talk.show(words, fly);
+    }
     close();
     if (!C.on()) back = { world: worldKey, mode, glider: GL.key };
     const f = C.begin();
@@ -82,6 +87,7 @@ SW.careerUi = (() => {
     fly();
   }
   function leave() {
+    SW.talk.clear();
     close();
     SW.vario.limit('thermal');
     document.body.classList.remove('noVario');
@@ -98,6 +104,10 @@ SW.careerUi = (() => {
     draw();
   }
   function entered() {
+    if (C.event() === 'wing') {
+      SW.talk.queue(SW.talkWords.wingDay());
+      setTimeout(SW.talk.flush); // (after the weather report, if that opens: close() then brings Roxy)
+    }
     if (!C.daily()) return;
     const c = C.course();
     if (c) SW.wingman.enter(c.course, true);
@@ -130,6 +140,8 @@ SW.careerUi = (() => {
       if (word) say(word.note);
       beaten();
       say(tally());
+      if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
+      if (C.event() === 'wing' && SW.wingman.on()) SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours()));
       $('btnHowRes').hidden = true;
       if (flight) compDay(flight);
     };
@@ -335,6 +347,7 @@ SW.careerUi = (() => {
   function close() {
     clearTimeout(timer);
     box.hidden = true;
+    setTimeout(SW.talk.flush); // (what a person still has to say)
   }
   /* Show a page: tag, title, html, buttons [[words, act, ghost]], goal: the yellow line (career mode's next goal). acts: what a click on data-act="name:value" in the html does, { name: value => } */
   let acts = {};
@@ -385,6 +398,14 @@ SW.careerUi = (() => {
   const CLOSE = ['BACK', close];
   const page = name => PAGES[name]();
   function showCard(key) {
+    const words = SW.talkWords.card(key); // (a person tells it: ui/talk-words.js)
+    if (words) {
+      words[words.length - 1].button = SW.careerCards.get(key).button;
+      return SW.talk.show(words, () => {
+        C.readCard(key);
+        fly();
+      });
+    }
     const c = SW.careerCards.get(key);
     show({
       ...c,

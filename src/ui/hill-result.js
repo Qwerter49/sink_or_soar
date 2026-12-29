@@ -1,4 +1,4 @@
-/* What the results screen says after a flight at the training hills: how it ended, one sentence from the instructor, how far and how long. No points:
+/* What the results screen says after a flight at the training hills: how it ended, one sentence from Dusty, the instructor (said on his card: ui/talk.js), how far and how long. No points:
    these flights are for learning, and a try costs nothing (docs/TRAINING-HILLS.md).
    To change a sentence: WORDS, by how the flight ended (S.landKind and S.flop from sim/hill-flight.js, crashCause for a crash).
    Uses: sim/flight-state.js (S), sim/collision.js (crashCause), world/engine-world.js, config/units through util (distF, lenF, lenU).
@@ -8,16 +8,16 @@
 (() => {
   // [title, sentence]
   const WORDS = {
-    perfect: ['On your feet', 'Gentle, and right on time. Do that every time.'],
-    firm: ['On your feet', 'Hold the push a moment longer and it gets softer.'],
-    runout: ['Ran it out', 'On your feet. Push out harder and you stop in one step.'],
-    wheels: ['Rolled in', 'Safe on the wheels. To land on your feet, push all the way out just before the ground.'],
-    late: ['Belly flop', 'That flare came too late or too weak. Push sooner, and all the way.'],
-    early: ['Belly flop', 'That flare came too early. Wait until the wheels are just above the grass.'],
-    loop: ['Ground loop', 'A wingtip caught the grass. Get the wings level before you are low.'],
-    tree: ['Bent downtube', "That's a bent downtube. The trees were there first."],
-    dive: ['Bent downtube', "That's a bent downtube. Let the bar out before the ground does it for you."],
-    ended: ['Flight over', 'You ended this one in the air.']
+    perfect: ['On your feet', 'Ohhh, butter. On your feet and right on time. Do that, like, forever.'],
+    firm: ['On your feet', 'On your feet, nice. Hold that push a beat longer and it gets way softer.'],
+    runout: ['Ran it out', 'You ran that one out, no worries. Push out harder and you stop in one step.'],
+    wheels: ['Rolled in', 'Rolled it in, all cool. To land on your feet, push all the way out just before the ground.'],
+    late: ['Belly flop', 'Belly flop, dude. That flare came too late or too soft. Push sooner, and all the way.'],
+    early: ['Belly flop', 'Whoa, early flare. Chill till the wheels are just above the grass, then push.'],
+    loop: ['Ground loop', 'Wingtip kissed the grass. Get those wings level before you’re low, man.'],
+    tree: ['Bent downtube', 'That’s a bent downtube. The trees were here first, and they’re not moving.'],
+    dive: ['Bent downtube', 'Bent downtube. Happens. Ease the bar out before the ground does it for you.'],
+    ended: ['Flight over', 'You bailed in the air on that one. All good, hike it back up.']
   };
   function word(kind) {
     if (kind === 'crash') return WORDS[S.hitTree ? 'tree' : 'dive'];
