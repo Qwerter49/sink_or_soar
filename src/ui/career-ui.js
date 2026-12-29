@@ -263,10 +263,14 @@ SW.careerUi = (() => {
   const write = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
+  let cardShut = false; // the set-up card is closed (CLOSE), until SHOW CARD opens it again
+  $('careerHide').addEventListener('click', () => (cardShut = true));
+  $('careerShow').addEventListener('click', () => (cardShut = false));
   function setupLine() {
     const on = C.on(),
       s = on && C.look();
-    $('setupCareer').hidden = !on;
+    $('setupCareer').hidden = !on || cardShut;
+    $('careerShow').hidden = !on || !cardShut;
     if (!on) return '';
     const f = C.current(),
       daily = C.daily(),

@@ -10,6 +10,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
   - Falcon topsail: every panel of the Monarch has its own color. The Sport 3 has a color row for its raked tips.
   - Colors, on the Whole glider page: one tap puts a whole ready-made look on, or takes it off again.
   - When there are more rows than fit, More turns the page.
+- DEV Build 603: the set-up area tidied up.
+  - The card at the set-up area has a CLOSE button. SHOW CARD beside the clock brings it back.
+  - A Full day starts you standing where the picture on the set-up area was taken: by the office, facing the valley.
+  - Walking at the set-up area is twice as fast.
+  - The two old low poly gliders behind the office are gone. Your own glider and the ones in the storage boxes stay.
 - DEV Build 602: the workshop's cards fold away (SOS-241).
   - Hide cards slides them down and shows the whole glider. Show cards, or picking a part, brings them back. C on the keyboard and View on the controller do the same.
   - The designs made up for the game now come after the real ones in the topsail list.

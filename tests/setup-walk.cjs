@@ -48,7 +48,7 @@ async function main() {
   check('W walks toward the lip, and stops at it', ahead.z < start.z + 0.01 && ahead.z >= run(`E.world.setup.walk.edge(${ahead.x})`) - 0.01, ahead); // prettier-ignore
   back();
   await hold('KeyS', 0.5);
-  check('S walks back, some 1.5 m in half a second', Math.abs(dist(start, where()) - 1.5) < 0.4, dist(start, where()));
+  check('S walks back, some 3 m in half a second', Math.abs(dist(start, where()) - 3) < 0.6, dist(start, where()));
   const eye = run('camera.position.y - E.groundAt(setupWalk.at.x, setupWalk.at.z)');
   check('your eyes stay 1.7 m over the ground', Math.abs(eye - 1.7) < 0.01, eye);
   back();
@@ -97,7 +97,7 @@ async function main() {
       }
     }
     const G = E.world.setup.glider;
-    return [[G.x, G.z - 4], [G.x, G.z + 4], [-45, z0 + 30]].every(([x, z]) => seen.has(Math.round((x - x0) / S) + ',' + Math.round((z - z0) / S)));
+    return [[G.x, G.z - 4], [G.x, G.z + 4], [-45, z0 + 20]].every(([x, z]) => seen.has(Math.round((x - x0) / S) + ',' + Math.round((z - z0) / S)));
   })()`)
   );
 
