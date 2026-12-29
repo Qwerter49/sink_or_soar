@@ -866,6 +866,7 @@ function readInput(dt) {
       r = clamp(r + q.r, -1, 1);
       p = clamp(p + pp, -1, 1);
     }
+    r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!pad.lx));
     if (fast) {
       r = fast.roll(rcExpo(clamp(r, -1, 1), RC.expoR), dt, !!kr);
       p = fast.pitch(clamp(p, -1, 1));
@@ -950,6 +951,7 @@ function readInput(dt) {
     r = clamp(r + q.r * g, -1, 1);
     p = clamp(p + pp * g, -1, 1);
   }
+  if (!b2) r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!(pad.lx || (pad.twin && (pad.rx || pad.ly || pad.ry)))));
   const k = Math.min(1, dt * (fast ? fast.follow : onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
   if (fast) {
     r = fast.roll(clamp(r, -1, 1), dt, !!kr || b2key);
@@ -961,7 +963,7 @@ function readInput(dt) {
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
   const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)
-  if (kr || kp || b2key) keyHold.kb = 0.6;
+  if (kr || kp || b2key || SW.keyBank.kept()) keyHold.kb = 0.6;
   else keyHold.kb = Math.max(0, keyHold.kb - dt);
   const kb = keyHold.kb > 0 && !byDrag, // the bar is being flown on the keys (PC)
     direct = onRun || fastSim,
