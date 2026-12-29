@@ -94,7 +94,7 @@ $('c').addEventListener('pointerdown', e => {
   // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
   // The finger that holds the bar through the launch stays down (src/sim/launch-stance.js): then a second one's tap goes prone.
   const heldOff = SW.launchStance.on() && state === 'flying' && S.upright && S.airT <= 8;
-  if (touch.id === null || heldOff) tapStart = newest;
+  if (touch.id === null || heldOff || SW.autopilot.on()) tapStart = newest; // (a tap ends the autopilot, with another finger on the bar too)
   const flyByTouch = steering.by() === 'touch';
   if (bar2On() && !isMouse && flyByTouch) {
     // two thumbs, one per half of the screen: each is one hand on the bar
@@ -137,7 +137,7 @@ window.addEventListener('pointermove', e => {
       const T = tapStart;
       tapStart = null;
       if (t === 'pointerup' && Math.hypot(e.clientX - T.x, e.clientY - T.y) < 14 && e.timeStamp - T.t < (state === 'ready' ? 600 : 450))
-        launchTap();
+        if (!SW.autopilot.tapped()) launchTap();
     } // (a tap: under ~14 px of movement and under 0.45 s)
     if (e.pointerId === hands.L.id) hands.L.id = null;
     else if (e.pointerId === hands.R.id) hands.R.id = null;
@@ -161,7 +161,10 @@ window.addEventListener(
     if (!typing(e)) {
       if (c in VG_KEYS && !e.repeat) setVG(VG_KEYS[c]);
       if (FLYKEYS.test(c)) e.preventDefault();
-      if (c === 'Space' && !e.repeat) (state === 'setup' ? setupArea.toRamp : launchTap)();
+      if (c === 'Space' && !e.repeat) {
+        if (state === 'setup') setupArea.toRamp();
+        else if (!SW.autopilot.tapped()) launchTap();
+      }
     }
     if ((c === 'Escape' && state !== 'watch') || c === 'KeyP') togglePause(); // (Esc while watching another pilot goes back to your glider: src/modes/spectate.js)
     if (c === 'KeyC' && !typing(e)) toggleCam();

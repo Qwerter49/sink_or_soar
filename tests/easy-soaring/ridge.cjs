@@ -42,9 +42,13 @@ module.exports = (H, check) => {
   const over =
     H.run(`(() => { along(3, -1500, 1, 40, 90, 8); const was = SW.ridgeRun.on(), high = SW.cruise.CRUISE.high, room = SW.cruise.CRUISE.room;
     SW.cruise.CRUISE.high = SW.cruise.CRUISE.room = 20; SW.tryouts.set('cruise', true); if (vgOn()) { vgS.v = vgS.target = 1; applyVG(); }
-    press(); seconds(0.3); let took = false; seconds(4, () => { press('ArrowDown'); took = took || SW.cruise.on(); return !took; });
-    press(); SW.autopilot.stop(); SW.cruise.CRUISE.high = high; SW.cruise.CRUISE.room = room; SW.tryouts.set('cruise', false); return { was, took }; })()`);
+    press(); seconds(0.3); let took = false; steering.by = () => 'touch'; seconds(5, t => { touch.active = true; touch.x = touch.x0 = touch.y0 = 0; touch.y = 110 * Math.min(1, t / 1.5); took = took || SW.cruise.on(); return !took; });
+    touch.active = false; SW.autopilot.stop(); SW.cruise.CRUISE.high = high; SW.cruise.CRUISE.room = room; SW.tryouts.set('cruise', false); return { was, took }; })()`);
   check(over.was && over.took, 'pulled in along the ridge: the glide to a thermal takes over');
+  const tap = H.run(
+    `(() => { along(3, -1500, 1, 40, 90, 8); const was = SW.ridgeRun.on(), did = SW.autopilot.tapped(); let again = false; seconds(8, () => { again = again || SW.ridgeRun.on(); }); return { was, did, again, sim: simSpeed }; })()`
+  );
+  check(tap.was && tap.did && !tap.again && tap.sim === 1, 'a tap ends it, and it stays off along the same ridge');
   check(H.run(`along(0, -1500, 1, 40, 90, 10).began`) < 0, 'without wind it does not start');
   check(H.run(`along(3, -1500, 1, 900, 90, 10).began`) < 0, 'far out from the ridge it does not start');
   check(H.run(`SW.tryouts.set('ridge', false); along(3, -1500, 1, 40, 90, 10).began`) < 0, 'switched off, it never starts');

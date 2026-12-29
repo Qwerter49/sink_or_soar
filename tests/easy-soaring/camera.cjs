@@ -63,7 +63,7 @@ module.exports = (H, check) => {
     placeFlying(new V3(0, 0, -1), x - 12, 1100, z); state = 'flying'; S.airT = 30; chaseSnap = true;
     const o = { rode: -1, out: -1, over: -1, back: -1, move: 0, turn: 0, sim: 0, sum: new V3(), n: 0 }, p = new V3(), was = new V3(), qWas = new Q();
     let t = 1000;
-    for (let i = 0; i < 60 * 30 && o.back < 0; i++) {
+    for (let i = 0; i < 60 * 34 && o.back < 0; i++) {
       const s = i / 60, on = SW.ride.on();
       if (on && o.rode < 0) o.rode = s;
       if (o.out < 0 && SW.calmCam.k() === 1) o.out = s;
@@ -86,7 +86,7 @@ module.exports = (H, check) => {
     return o;
   })()`);
   check(
-    r.rode > 0 && r.rode < 5 && r.out - r.rode < 1.3,
+    r.rode > 0 && r.rode < 8 && r.out - r.rode < 1.3,
     `the ride starts after ${r.rode.toFixed(1)} s, the camera is out ${(r.out - r.rode).toFixed(1)} s later`
   );
   check(

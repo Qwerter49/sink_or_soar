@@ -2,11 +2,10 @@
    near or the thermal fades. A mode of sim/autopilot.js, which hands the bar and the speed over and back.
 
    It starts
-     - by itself, once you have turned RIDE.turned one way in a thermal
-     - at once when you pick 10x or 20x in a thermal, circling already or not
+     - once you have banked (RIDE.banked) and turned a full circle one way in a thermal. Picking a sim speed does not start it
      - at once when the glide of sim/glide-cruise.js has brought you to the middle of one.
    It ends, back at 1x and with the wing in your hands, when
-     - you steer firmly against the turn or pull in hard, tap the lit speed or its button, or go upright. It does not start again by itself until you
+     - you steer firmly against the turn or pull in hard, tap the screen, the lit speed or its button, or go upright. It does not start again by itself until you
        have leveled the wings or left that thermal
      - cloud base is RIDE.under m away, in air that is still smooth: the time slows over the last stretch
      - the climb is gone all the same (RIDE.fades), or the ground is close.
@@ -19,8 +18,8 @@
 (() => {
   'use strict';
   const RIDE = {
-    turned: 140 * DEG, // turned one way in a thermal before it starts by itself...
-    banked: 12 * DEG, // ...with at least this much bank
+    turned: 360 * DEG, // turned one way in a thermal before it starts by itself...
+    banked: 20 * DEG, // ...with at least this much bank
     best: [0.4, 0.5], // the part of a thermal's cycle in which it is kept
     speed: 20, // the sim speed it goes up to when it started by itself
     bank: 28 * DEG, // (little sink)
@@ -60,7 +59,7 @@
     Math.max(core.climb, S.lift) > SW.CLOUD.strong - 0.4 || (!!E.cloudTurb && E.cloudTurb(above.set(core.x, S.pos.y + 100, core.z)) > 0.1);
   const bankNow = () => Math.atan2(-_r.y, _u.y);
 
-  function start({ fresh, dt }) {
+  function start({ dt }) {
     axes();
     const bank = bankNow(),
       inside = core.there && core.climb > 0.6 && core.w > 0.35 * core.climb;
@@ -71,8 +70,8 @@
     under = RIDE.under[inside && strong() ? 1 : 0];
     if (!SW.tryouts.on('ride') || toTop() < 60 || S.agl < RIDE.low + 20) return 0;
     asked = Math.max(0, asked - dt);
-    const picked = inside && ((simSpeed >= 10 && fresh) || asked > 0);
-    if (!picked && (left === core.of || Math.abs(turned) < RIDE.turned)) return 0;
+    const brought = inside && asked > 0;
+    if (!brought && (left === core.of || Math.abs(turned) < RIDE.turned)) return 0;
     const side = S.vdir.x * (core.z - S.pos.z) - S.vdir.z * (core.x - S.pos.x); // + : the middle is to the right
     dir = Math.sign(Math.abs(bank) > 5 * DEG ? bank : side) || 1;
     weak = out = turned = flown = other = 0;
@@ -195,6 +194,7 @@
   const ride = {
     on: false,
     holdsBar: true,
+    exact: true,
     soft: [1.6, 1.6],
     start,
     frame,
@@ -216,6 +216,6 @@
   SW.tryouts.add(
     'ride',
     'Thermal ride',
-    'core a thermal, or press 10x or 20x in one, and the glider circles up to cloud base by itself, faster and faster'
+    'bank and turn one full circle in a thermal, and the glider circles up to cloud base by itself, faster and faster'
   );
 })();

@@ -97,7 +97,7 @@
       'SPEED (VG) AND SPEEDS',
       () => [
         `Variable geometry (VG): ${touch() ? 'drag the rope on screen' : 'press T, Y, U, I or O'} from loose (slow, floaty) to tight (fast, flat). Loose to climb in a thermal, tight to run between them.`,
-        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal. With THERMAL ASSISTANT CONTROL on in SETTINGS, a thermal that you have circled in carries you up by itself, faster, and the glider follows a ridge that you fly along. Pull in with the VG rope at full and it goes to the next thermal. Steer against the turn to leave a climb, push out to stop a glide.'
+        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal. With THERMAL ASSISTANT CONTROL on in SETTINGS, a thermal that you have circled in carries you up by itself, faster, and the glider follows a ridge that you fly along. Pull in slowly, all the way, and a long glide goes faster until you let the bar out. Tap the screen to take over.'
       ]
     ],
     [
