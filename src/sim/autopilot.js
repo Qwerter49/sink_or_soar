@@ -20,6 +20,7 @@
      soft                   [up, down], 1/s: how quickly the speed goes over to what it wants, slowly at both ends (3 divided by it is about the s it takes)
      yields                 true: the modes before it may start while it is on, and take over
      exact                  true: its speed need not be a whole number
+     tap()                  a tap ends it slowly: it has to let go from here on. Without this function a tap ends it at once
      holdsBar               true: the bar's finer feel at 10x and 20x (sim/fast-time.js) is not for the hands now
 
    To tune it: UP and DOWN, how fast the speed changes, or the mode's own soft.
@@ -64,9 +65,18 @@
   chip.addEventListener('pointerdown', e => {
     e.stopPropagation();
     e.preventDefault();
-    if (mode) stop(true, true);
+    tapped();
   });
 
+  // A tap on the screen (input/devices.js) or on the button: true if there was a mode to end
+  function tapped() {
+    if (!mode) return false;
+    if (mode.tap && !ending) {
+      mode.tap();
+      ending = true;
+    } else stop(true, true);
+    return true;
+  }
   // Before the controls are read: they go on from where the hands had the bar, not from where the mode has it.
   function before() {
     if (mode) Object.assign(input, hands);
@@ -142,12 +152,7 @@
         mode.steer(h);
       } else if (!mode) for (const m of modes) if (m.rest) m.rest(h);
     },
-    // A tap on the screen (input/devices.js): true if it ended a mode
-    tapped() {
-      if (!mode) return false;
-      stop(true, true);
-      return true;
-    },
+    tapped,
     felt(h) {
       for (const m of modes) if (m.felt) m.felt(h);
     },

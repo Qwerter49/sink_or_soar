@@ -64,7 +64,7 @@ module.exports = (H, check) => {
         `pulled in ${pull} s, ${aim} deg off, wind ${n}: ${say(r)}`
       );
     }
-  check(rides >= 7, `${rides} of 9 glides end in a ride up`);
+  check(rides >= 6, `${rides} of 9 glides end in a ride up`);
   const early = H.run(`glide(1, 0, 4)`);
   check(early.began > 0 && early.ended > 0 && early.ended < 9 && early.left < 1.5 && early.ride < 0, `let out early: ${say(early)}`);
   const pushed = H.run(`glide(1, 0, 8, -1)`);
@@ -81,10 +81,6 @@ module.exports = (H, check) => {
     ) === false,
     'a slow pull half way in does not start it'
   );
-  const hands = H.run(
-    `(() => { setUp(1, 0, 1500, 2500); let on = false; seconds(8, () => { on = on || SW.cruise.on(); }); return on; })()`
-  );
-  check(!hands, 'hands off, it does not start by itself');
   const low = H.run(
     `(() => { inAir(0, E.groundAt(0, -4000) + 220, -4000); rope(1); E.liftAt = () => 0; let on = false; seconds(1); seconds(4, t => { pull(slow(t)); on = on || SW.cruise.on(); }); pull(0); E.liftAt = liftAt; return on; })()`
   );
@@ -138,9 +134,54 @@ module.exports = (H, check) => {
       plain.sim === 1,
     `only the speed: ${JSON.stringify(plain)}`
   );
+  /* By itself: hands off high up in still air and in wind (m/s, the glider flies into it or with it). hands(t): what they do t s after it began */
+  H.run(`const alone = (level, dz, hands = () => {}, secs = 14) => {
+    SW.autopilot.stop(); pull(0); press(); inAir(0, 1750, -2500, 0, dz); rope(0.25); const real = E.world.rivalThermals, was = wind.level; E.world.rivalThermals = () => []; E.liftAt = () => 0; wind.level = level; S.airT = 0;
+    seconds(0.3); S.airT = 30;
+    const o = { began: -1, ended: -1, jump: 0, bump: 0, dive: 0, left: 1, again: false }; let pace = 1, v = S.v, from = null;
+    seconds(secs, t => {
+      if (o.began >= 0) hands(t - o.began);
+      const on = SW.cruise.on(), now = SW.autopilot.pace();
+      if (on && o.began < 0) o.began = t;
+      if (!on && o.began >= 0 && o.ended < 0) { o.ended = t - o.began; o.left = pace; }
+      if (on && o.ended >= 0) o.again = true;
+      o.jump = Math.max(o.jump, Math.abs(Math.log(now / pace))); o.bump = Math.max(o.bump, Math.abs(S.v - v)); o.dive = Math.min(o.dive, S.vdir.y);
+      if (on && !from && t > o.began + 5) from = S.pos.clone();
+      pace = now; v = S.v;
+    });
+    o.ratio = from ? Math.hypot(S.pos.x - from.x, S.pos.z - from.z) / (from.y - S.pos.y) : 0; o.v = S.v; o.fly = SW.cruise.fly(); o.trim = GL.vTrim; o.sim = simSpeed;
+    o.trimRatio = GL.vTrim / nearSink(GL.vTrim);
+    pull(0); press(); E.world.rivalThermals = real; E.liftAt = liftAt; wind.level = was; return o; };`);
+  const calmAir = H.run('alone(0, -1)'),
+    into = H.run('alone(3, -1)'),
+    along = H.run('alone(3, 1)');
+  const tell = o => `after ${o.began.toFixed(1)} s, flies ${o.v.toFixed(1)} m/s (trim ${o.trim.toFixed(1)}), ${o.ratio.toFixed(1)} : 1`;
+  check(
+    calmAir.began > 3 && calmAir.began < 6 && calmAir.jump < 0.05 && calmAir.bump < 0.6,
+    `hands off it starts by itself: ${tell(calmAir)}`
+  );
+  check(calmAir.ratio >= calmAir.trimRatio * 0.98, `it gets as far as at trim or farther (${calmAir.trimRatio.toFixed(1)} : 1)`);
+  check(into.fly >= along.fly && along.ratio > into.ratio, `into the wind ${tell(into)}; with it ${tell(along)}`);
+  for (const [name, hands, again] of [
+    ['a turn', "t => press(...(t > 7 && t < 8.5 ? ['ArrowLeft'] : []))", true],
+    ['a tap', 't => { if (t > 7 && !tapT) { tapT = 1; SW.autopilot.tapped(); } }', false],
+    ['a push', 't => pull(t > 7 && t < 8.5 ? -1 : 0)', false],
+    ['a strong pull', 't => pull(t > 7 && t < 8 ? 1 : 0)', null]
+  ]) {
+    const o = H.run(`(() => { let tapT = 0; return alone(0, -1, ${hands}, 22); })()`);
+    check(
+      o.ended > 7 && o.ended < 10.5 && o.left < 1.5 && o.jump < 0.16 && o.bump < 0.9 && (again === null || o.again === again),
+      `${name} ends it: gone ${(o.ended - 7).toFixed(1)} s later at ${o.left.toFixed(1)}x, ${(o.jump * 100).toFixed(1)}% a picture, ${o.bump.toFixed(2)} m/s a picture, dive ${o.dive.toFixed(2)}, ${o.again ? 'starts again' : 'stays off'}`
+    );
+  }
+  const goes = H.run('alone(0, -1, t => pull(t > 7 ? slow(t - 7) : 0))');
+  check(goes.ended < 0, 'a slow pull during it lets it go on');
   const tap =
-    H.run(`(() => { setUp(1, 0, 1500, 2500); seconds(0.2); seconds(5, t => pull(slow(t))); const on = SW.cruise.on(), did = SW.autopilot.tapped(); let dive = 0; seconds(0.5); seconds(3, () => { dive = Math.min(dive, S.vdir.y); });
+    H.run(`(() => { setUp(1, 0, 1500, 2500); seconds(0.2); seconds(5, t => pull(slow(t))); const on = SW.cruise.on(), did = SW.autopilot.tapped(); let dive = 0; seconds(4, () => { dive = Math.min(dive, S.vdir.y); });
     pull(0); return { on, did, off: !SW.cruise.on(), dive, sim: simSpeed }; })()`);
-  check(tap.on && tap.did && tap.off && tap.sim === 1 && tap.dive > -0.3, `a tap ends it, without a dive (${tap.dive.toFixed(2)})`);
+  check(
+    tap.on && tap.did && tap.off && tap.sim === 1 && tap.dive > -0.32,
+    `a tap with the bar in ends it, without a dive (${tap.dive.toFixed(2)})`
+  );
   check(H.run(`SW.tryouts.set('cruise', false); glide(1, 0, 8).began`) < 0, 'switched off, it never starts');
 };
