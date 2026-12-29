@@ -296,6 +296,7 @@ function drawPicture(t, dt) {
     }
     const shown = gdt * (1 + (visFastS - 1) * visFastK); // s of flight in this picture
     SW.calmCam.step(dt, state === 'paused' ? 0 : gdt * reps);
+    SW.cineCam.step(dt);
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
     if (tipped) {
       glider.quaternion.copy(_flFull);

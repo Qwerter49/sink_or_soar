@@ -281,7 +281,8 @@ function updateCamera(dt, moved = dt) {
   _wasDesired.copy(desired);
   _mid.copy(S.pos).addScaledVector(_u, -CHASE.mid);
   _knees.copy(S.pos).addScaledVector(_u, -2.2);
-  const calm = SW.calmCam.blend(_from.copy(camPos), _mid); // circling: farther out, at one angle (src/render/calm-cam.js)
+  // circling: farther out, at one angle (src/render/calm-cam.js); a launch and a landing: from the side (src/render/cine-cam.js)
+  const calm = Math.max(SW.calmCam.blend(_from.copy(camPos), _mid), SW.cineCam.blend(_from, _mid));
   const el = placeChase(dt, _from),
     looking = U.smooth(0, CHASE.blend, Math.hypot(camLook.yawS, camLook.pitS));
   if (state === 'flying') {
