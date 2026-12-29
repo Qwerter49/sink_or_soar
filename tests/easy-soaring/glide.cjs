@@ -111,9 +111,9 @@ module.exports = (H, check) => {
     `(() => { setUp(1, 0, 1500, 2500); seconds(0.2); seconds(5, t => pull(slow(t))); SW.autopilot.stop(); let on = false; seconds(3, () => { on = on || SW.cruise.on(); }); pull(0); return on; })()`
   );
   check(!stop, 'stopped by its button it stays off while the bar is still in');
-  // Without the guide: only the speed. The course stays, it slows down in the thermal on the way and goes on after it
+  // Without the guide, and not aiming at a cloud (that is aim.cjs): only the speed. The course stays, it slows down in the thermal on the way and goes on after it
   const plain =
-    H.run(`(() => { SW.tryouts.set('guide', false); setUp(1, 0, 1600, 2500); const c0 = Math.atan2(S.vdir.x, -S.vdir.z), o = { began: -1, most: 1, inside: 99, after: 0, jump: 0, turned: 0, ride: false, down: 0 };
+    H.run(`(() => { SW.tryouts.set('guide', false); SW.cruise.AIM.under = -1e9; setUp(1, 0, 1600, 2500); const c0 = Math.atan2(S.vdir.x, -S.vdir.z), o = { began: -1, most: 1, inside: 99, after: 0, jump: 0, turned: 0, ride: false, down: 0 };
     const f = thermal(1, 1600); let was = 1, past = false;
     seconds(0.2); seconds(40, t => { pull(slow(t)); const on = SW.cruise.on(), now = SW.autopilot.pace(), [x, z] = CORE(f, S.pos.y), d = Math.hypot(x - S.pos.x, z - S.pos.z);
       if (on && o.began < 0) o.began = t;
