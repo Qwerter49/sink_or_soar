@@ -1,6 +1,6 @@
 /* Hidden dev screen: tap the title 5 times (or ?dev=1) to turn dev mode on/off. Dev items carry .devOnly.
    On the DEV page (a plain build number: app/version.js) dev mode is always on, so every switch on the screen does what it says.
-   Uses: app/shared.js, util/util.js, sim/day.js, modes/full-day.js, sim/wind.js, ui/settings.js, ui/menus.js, render/gfx.js, app/run-state.js,
+   Uses: app/shared.js, util/util.js, app/main-loop.js (SW.gameSpeed), sim/day.js, modes/full-day.js, sim/wind.js, ui/settings.js, ui/menus.js, render/gfx.js, app/run-state.js,
      render/camera.js,
      THREE (three.js r128, loaded from index.html).
    Used by: app/version.js (SW.devPage); else it hooks the title taps and the dev screen's own buttons.
@@ -124,6 +124,31 @@
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
   }
+  /* GAME SPEED: how fast you fly at 1x, from the original speed in steps of a quarter, or custom: one speed to fly and one for
+     tricks and landing (SW.gameSpeed, app/main-loop.js). Kept on this device. */
+  {
+    const show = () => {
+      const row = $('devSpeed'),
+        { LIST, DEFAULT, CUSTOM, get, set } = SW.gameSpeed;
+      row.innerHTML = '';
+      for (const k of [...LIST, 'custom']) {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(k === get()));
+        const custom = k === 'custom',
+          name = custom ? `Custom ${CUSTOM.fly * 100} / ${CUSTOM.slow * 100}%` : `${k * 100}%`,
+          note = custom ? 'flying / wingovers, landing (default)' : k === DEFAULT ? 'default' : k === 1 ? 'original' : '';
+        b.innerHTML = `<span class="opt-t">${name}</span><span class="opt-s">${note}</span>`;
+        b.addEventListener('click', () => {
+          set(k);
+          show();
+        });
+        row.append(b);
+      }
+    };
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show);
+  }
   /* TIME OF DAY: the slider is the clock of the full summer day (src/sim/day.js, docs/FULL-DAY.md).
        A Full day is under way (you paused it): the day is at that hour at once, and the screen gives way for a moment (class peek) so that you
        see the sun, the colors and the shadows move behind it.
@@ -155,7 +180,9 @@
           ? `thermals ${pct(D.strength)} strong, in ${pct(D.places)} of the places, ${pct(D.width)} wide, edges ${times(D.edges)}`
           : '',
         D.cover > 0 ? `clouds over ${pct(D.cover)} of the places, ${pct(D.cloud)} of full size` : 'no clouds',
-        `glass-off ${pct(D.glass)}`
+        `glass-off ${pct(D.glass)}`,
+        D.veer > 0.02 ? `wind turned ${pct(D.veer)} of the way to ${D.aim}\u00b0 off the launch` : '',
+        D.grown > 0.02 ? `clouds over-developed ${pct(D.grown)}, sun shut out ${pct(D.grey)}` : ''
       ]
         .filter(Boolean)
         .join(' \u00b7 ');
@@ -195,6 +222,75 @@
       scr.hidden = true;
       $('btnFly').click();
     });
+  }
+  /* WEATHER: what kind of Full day the next ones are, and at once the one under way (src/sim/day-weather.js). Under it stands the plan of that day. */
+  {
+    const KINDS = [
+      ['chance', 'By chance', 'as players get it'],
+      ['usual', 'Usual', 'windows come and go'],
+      ['back', 'Over the back', 'wind from behind'],
+      ['develops', 'Over-develops', 'clouds shut out the sun'],
+      ['steady', 'Steady', 'nothing turns']
+    ];
+    const plan = w => {
+      if (!w) return '';
+      const t = SW.day.text,
+        turns = w.spells.map(s => `${t(s.at)} to ${t(s.till)} ${Math.abs(s.aim) > 90 ? 'from behind' : 'cross'}`),
+        { over } = w;
+      return [
+        `This day: ${KINDS.find(k => k[0] === w.kind)[1].toLowerCase()}`,
+        turns.length ? `the wind turns ${turns.join(', ')}` : 'the wind stays',
+        over ? `clouds grow from ${t(over.from)}, no sun from ${t(over.full)}${over.clears ? `, opens up from ${t(over.clears)}` : ''}` : ''
+      ]
+        .filter(Boolean)
+        .join(' \u00b7 ');
+    };
+    const show = () => {
+      const row = $('devWeather'),
+        now = SW.fullDay.weatherPick();
+      row.innerHTML = '';
+      for (const [key, name, sub] of KINDS) {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(key === now));
+        b.innerHTML = `<span class="opt-t">${name}</span><span class="opt-s">${sub}</span>`;
+        b.addEventListener('click', () => {
+          SW.fullDay.pickWeather(key);
+          show();
+        });
+        row.append(b);
+      }
+      $('devWeatherNow').textContent = plan(SW.fullDay.weather());
+    };
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show);
+  }
+  /* TEMPERATURE: how warm the next Full days get at launch, and at once the one under way (src/sim/temperature.js) */
+  {
+    const NAMES = { chance: 'By chance', cold: 'Cold', mild: 'Mild', hot: 'Hot' },
+      { PICKS, WARM, warm } = SW.temperature;
+    const show = () => {
+      const row = $('devHigh'),
+        now = SW.fullDay.highPick(),
+        high = SW.fullDay.high();
+      row.innerHTML = '';
+      for (const [key, top] of Object.entries(PICKS)) {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.setAttribute('role', 'radio');
+        b.setAttribute('aria-checked', String(key === now));
+        b.innerHTML = `<span class="opt-t">${NAMES[key]}</span><span class="opt-s">${top ? `up to ${tempWords(top)}` : 'as players get it'}</span>`;
+        b.addEventListener('click', () => {
+          SW.fullDay.pickHigh(key);
+          show();
+        });
+        row.append(b);
+      }
+      $('devHighNow').textContent = high
+        ? `This day: up to ${tempWords(high)} \u00b7 ${warm(high) ? 'warm enough for a glass-off' : `no glass-off (it takes ${tempWords(WARM)})`}`
+        : '';
+    };
+    for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', show);
   }
   /* Graphics level, phones only (computers have every level in SETTINGS): PHONE (the phone build), PC LOW, PC HIGH and PC HIGH + EFFECTS
      (PC High plus the glow and colour pass, whose scripts load only for it). PC Ultra and Max are too much for a phone. AUTO is the normal

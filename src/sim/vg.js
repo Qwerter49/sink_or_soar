@@ -2,7 +2,7 @@
    loose, 1/4, 1/2, 3/4 and full. VG on tightens the sail: a stiffer, laggier glider in roll, a lighter and more sensitive bar
    in pitch, a faster trim, a higher stall speed, a better glide at speed, so it penetrates the wind better.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: config/gliders.js, app/shared.js, sim/flight-state.js, app/run-state.js, input/input-state.js.
+   Uses: config/gliders.js, config/glider-setup.js, app/shared.js, sim/flight-state.js, app/run-state.js, input/input-state.js.
    Used by: input/devices.js, app/run-state.js, app/main-loop.js.
 */
 'use strict';
@@ -37,7 +37,7 @@ function resetVG() {
 }
 // Fly with glider numbers g from now on.
 function useGlider(g) {
-  GL = g;
+  GL = SW.gliderSetup.tuned(g); // (with your trim: src/config/glider-setup.js)
   TURN = g.turn;
   V_STALL = g.vStall;
   V_RECOVER = g.vRecover;

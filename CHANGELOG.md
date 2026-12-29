@@ -2,6 +2,22 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 611r (2026-12-29): the workshop, assists that fly long flights, and energy, weather and cold in career mode
+
+DEV Builds 568 to 611 on top of 567r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over; a game speed picked on the DEV screen needs picking again. What each DEV build changed, in full, is in this file at commit 2f2ac8a.
+
+- WORKSHOP, in the shop and on the main menu: set up your glider part by part and color by color, with the makers' own sail designs and Mylar panels on the Litespeed RX. Save your designs: three in career mode, as many as you like outside it (SOS-241).
+- Flying runs at 175% of the old speed, 125% for wingovers and landing. The launch is as before.
+- Long flights without a speed button: the calm camera and the thermal ride circle you up to cloud base, faster and faster. In career mode the thermal ride comes with the thermal assistant vario, in four levels; with it the glider also flies best glide to the next cloud. Fly hands off and time speeds up. THERMAL ASSISTANT CONTROL in SETTINGS switches it off.
+- Finer controls at 10x and 20x, held turns that slow time down, and 1x again before a crash.
+- A CINEMATIC button on the ramp and the landing approach for a side camera. The heavy sink tone in a fast dive is gone.
+- The menus and career mode are a field notebook, with no scrolling. PLAY EUROPE is off the main menu.
+- Career mode: energy and rest, temperature, cold and warm clothes, the 8 hour shift and big jobs, new tasks that all pay, new prices and pay, spare parts and rentals, more recognition, and tomorrow's weather.
+- People talk to you in career mode: Dusty, Willie, Roxy, Joe and Greg, with easier lessons and box pattern markers.
+- Whole days at Lookout: a weather report, wind that turns, tail days and over-development, and walking around the set-up area, where your gliders wait in the storage boxes.
+- Gliders: the Sport 3 and the Litespeed RX have their own wing shapes, new sails on the Falcons and the Alpha, and light shows through the sail from below.
+- Other pilots circle on the middle of the thermal.
+
 ## Build 567r (2026-12-28): career mode, whole days at Lookout, the training hills, and a launch you balance
 
 DEV Builds 495 to 567 on top of 503r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over. What each DEV build changed, in full, is in this file at commit 7540c49.

@@ -103,12 +103,13 @@ vec3 swTwilight(vec3 c, vec3 d, float toward) {
           uFace: color(), // the sun's disc
           uIce: color(), // the streaks
           uHow: { value: new THREE.Vector2() }, // x: how much warm band, y: how much the streaks hide
+          uShut: { value: new THREE.Vector4() }, // rgb: the underside of clouds that cover the whole sky, w: how closed it is, 0..1
           uDisc: { value: new THREE.Vector3(0, 1, 0) }, // toward the sun's disc, which can be below the horizon
           tNoise: { value: noise() }
         },
         vertexShader: `varying vec3 vD;
 void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); gl_Position.z = gl_Position.w * 0.99999; }`,
-        fragmentShader: `varying highp vec3 vD; uniform vec3 uTop, uMid, uHor, uWarm, uGlow, uFace, uIce; uniform vec2 uHow; uniform highp vec3 uDisc; uniform sampler2D tNoise;
+        fragmentShader: `varying highp vec3 vD; uniform vec3 uTop, uMid, uHor, uWarm, uGlow, uFace, uIce; uniform vec2 uHow; uniform vec4 uShut; uniform highp vec3 uDisc; uniform sampler2D tNoise;
 ${TWILIGHT}
 void main() {
   highp vec3 d = normalize(vD);
@@ -128,6 +129,11 @@ void main() {
   c = mix(c, mix(uGlow, uFace, near), ${f(DISC.shine)} * near * near * near);
   // (from high up you see sky under the level horizon, down to where the land ends: the sun is gone there)
   c = mix(c, uFace, (1.0 - smoothstep(${f(DISC.sun * 0.88)}, ${f(DISC.sun * 1.04)}, far)) * smoothstep(-0.02, -0.008, d.y));
+  if (uShut.w > 0.0) { // an over-developed day (sim/day-weather.js): gray from edge to edge, darker in patches, paler far out
+    highp vec2 p = d.xz / (up + 0.14);
+    float lumps = 0.6 * texture2D(tNoise, p * 0.11).r + 0.4 * texture2D(tNoise, p * 0.31 + 0.4).r;
+    c = mix(c, uShut.rgb * mix(1.25, 0.65 + 0.6 * lumps, smoothstep(0.0, 0.25, up)), uShut.w * smoothstep(0.0, 0.05, up + 0.02 + 0.03 * uShut.w));
+  }
   gl_FragColor = linearToOutputTexel(vec4(c, 1.0));
   gl_FragColor.rgb += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5) / 255.0; // (or the slow fades of an evening sky show as steps)
 }`
@@ -140,7 +146,8 @@ void main() {
   }
 
   /* ---------- Each frame of a Full day ---------- */
-  const FACE = new THREE.Color();
+  const FACE = new THREE.Color(),
+    SHUT = [0.36, 0.44, 0.55]; // the light of a sky that clouds have closed, seen from below
   /* light: render/day-light.js's light of the hour; glow: the hue of the light round the sun; disc: toward the sun's disc; shown: false on Ultra and
      Max, which take the colours of twilight alone. */
   function frame(light, glow, disc, shown) {
@@ -163,6 +170,9 @@ void main() {
     u.uFace.value.copy(glow).lerp(FACE, 0.9); // (far brighter than a screen can show: paler than its light, and yellow before it is orange)
     u.uIce.value.copy(light.ice);
     u.uHow.value.set(light.band, STREAKS.most * SW.day.now.veil * SW.util.smooth(STREAKS.from, STREAKS.all, light.hour));
+    const { grey } = SW.day.now,
+      { sky } = light;
+    u.uShut.value.set(SHUT[0] * sky.r, SHUT[1] * sky.g, SHUT[2] * sky.b, grey);
     u.uDisc.value.copy(disc);
   }
   // No Full day any more. onlyDome: Ultra or Max draws the sky, and still has the twilight.

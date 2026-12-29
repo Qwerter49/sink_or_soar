@@ -48,7 +48,7 @@ const act = P => ({
 const PARTS = {
   /* ---------- Midday: as it always was ---------- */
   async midday() {
-    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1 } }),
       A = act(P);
     await A.lastPage();
     check(
@@ -80,7 +80,9 @@ const PARTS = {
 
   /* ---------- One day from dawn to END THE DAY ---------- */
   async day() {
-    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, glider: 'falcon', launchKind: 'tow' } }),
+    const P = open({
+        saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1, glider: 'falcon', launchKind: 'tow' }
+      }),
       A = act(P);
     A.calmMornings();
     await A.lastPage('Daily flying');
@@ -100,23 +102,18 @@ const PARTS = {
     );
     check('you look out of your own eyes, 1.7 m up', near(eye.up, 1.7, 0.01), eye);
 
-    // Nothing in the way of the valley: no tree or building within 25 m, over the whole width of a phone held sideways (53 degrees to each side)
-    const blocked = P.run(`(() => {
-      const hits = [], at = new V3();
-      for (let turn = -53; turn <= 53; turn += 4)
-        for (let far = 1; far <= 25; far += 0.5) {
-          const way = E.world.setup.you.look + turn * DEG;
-          at.set(camera.position.x + Math.sin(way) * far, camera.position.y, camera.position.z - Math.cos(way) * far);
-          if (E.treeClear(at) < 0 || E.boxClear(at) < 0) hits.push(turn);
-        }
-      return hits;
+    // You stand clear of the trees and buildings. (Build 603 put the spawn point among trees, as in the picture Jay took there, so the view is not
+    // checked for trees in the way: the valley is seen between them. Walking round them is in tests/setup-walk.cjs.)
+    const clear = P.run(`(() => {
+      const at = new V3(camera.position.x, camera.position.y, camera.position.z);
+      return Math.min(E.treeClear(at), E.boxClear(at));
     })()`);
-    check('no tree stands in the view over the cliff', !blocked.length, blocked);
+    check('you stand clear of every tree and building', clear >= 0, clear);
 
     // The three paces
     let h = A.hour();
     await P.wait(10);
-    check('waiting 10 s is 5 minutes', near(A.hour() - h, 5 * MINUTE, 0.2 * MINUTE), (A.hour() - h) * 60);
+    check('10 s at the set-up area is 20 seconds', near(A.hour() - h, MINUTE / 3, 0.02 * MINUTE), (A.hour() - h) * 60);
     h = A.hour();
     A.finger('pointerdown', 'btnDayRush');
     await P.wait(2.5);
@@ -124,7 +121,7 @@ const PARTS = {
     check('SPEED UP THE DAY: 2.5 s are an hour', near(A.hour() - h, 1, 0.03), A.hour() - h);
     h = A.hour();
     await P.wait(2);
-    check('let go, and it is back to waiting', near(A.hour() - h, 1 * MINUTE, 0.2 * MINUTE), (A.hour() - h) * 60);
+    check('let go, and it is back to waiting', near(A.hour() - h, MINUTE / 15, 0.01 * MINUTE), (A.hour() - h) * 60);
     h = A.hour();
     A.key('keydown', 'KeyF', 'f');
     await P.wait(1);
@@ -232,7 +229,7 @@ const PARTS = {
 
   /* ---------- The sun and its light (src/render/day-light.js) ---------- */
   async light() {
-    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1 } }),
       A = act(P);
     // Everything that this step of the plan changes, in one string: the lamps, the sky's paint, the haze, the clouds' light, the painted sun
     const all = () =>
@@ -333,7 +330,7 @@ const PARTS = {
 
   /* ---------- The hills' shadows (src/world/hill-shadows.js, src/render/hill-shade.js) ---------- */
   async shadows() {
-    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1 } }),
+    const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1 } }),
       A = act(P);
     await A.lastPage();
     await P.click('#btnFly');
@@ -432,7 +429,17 @@ const PARTS = {
   /* ---------- A day kept from the last visit, and the dusk ---------- */
   async sunset() {
     const kept = { hour: 19.2, over: false, wind: { level: 1, cross: 9 }, morning: { pick: 'chance', kind: 'downhill', foggy: 0.6, fromBehind: 1.5 }, flights: [{ at: 14, air: 1800, pts: 900, how: 'LANDED' }] }, // prettier-ignore
-      P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, dayKind: 'full', fullDay: JSON.stringify(kept) } }),
+      P = open({
+        saved: {
+          flights: 3,
+          world: 'lookout',
+          mode: 'free',
+          dayWeather: 'steady',
+          windLevel: 1,
+          dayKind: 'full',
+          fullDay: JSON.stringify(kept)
+        }
+      }),
       A = act(P);
     await A.lastPage('Daily flying');
     check(
@@ -468,7 +475,7 @@ const PARTS = {
     await P.click('NEW DAY');
     await P.wait(1);
     P.run('SW.day.start(SW.day.DUSK - 0.01)');
-    await P.wait(3);
+    await P.wait(20); // (36 s of the day, at two minutes a minute)
     check(
       'waiting past sunset ends the day',
       P.run('SW.fullDay.info().over') && P.shows('#result') && /No flights/.test(P.text('#resTitle'))

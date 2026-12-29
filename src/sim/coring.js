@@ -13,7 +13,7 @@
 
    To tune it: CORING below.
    Uses: util/util.js (at load); config/gliders.js, sim/flight-state.js (S), app/shared.js, app/main-loop.js (simSpeed) (in flight).
-   Used by: sim/flight.js, sim/wind.js, app/run-state.js, world/cloud-air.js, world/worlds/site-air.js. Tests: tests/coring.cjs. */
+   Used by: sim/flight.js, sim/wind.js, modes/rivals.js, app/run-state.js, world/cloud-air.js, world/worlds/site-air.js. Tests: tests/coring.cjs. */
 (function () {
   'use strict';
   const { clamp, lerp, smooth } = SW.util;
@@ -112,5 +112,9 @@
     out.z = lerp(out.z, vz, hold);
   }
 
-  SW.coring = { CORING, begin, note, drift, reset, held: () => hold, core: best };
+  // Something else than flying (the rails of sim/thermal-ride.js) has turned the glider's heading, atan2(x, z), by a rad.
+  const turned = a => {
+    if (heading !== null) heading += a;
+  };
+  SW.coring = { turned, CORING, begin, note, drift, reset, held: () => hold, core: best };
 })();

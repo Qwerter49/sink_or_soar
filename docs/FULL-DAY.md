@@ -22,7 +22,7 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 - **Afternoon:** cloud base climbs from 4,000 ft above the landing field at 1 PM to almost 7,000 ft at 5 PM. Wind and the landing field are at their roughest from 2 to 4 PM, and most of the lift is gone by 5.
 - **Evening:** after 6 the ridge gives up its heat, with smooth, light lift along its whole length while the sun goes down over Sand Mountain.
 
-It plays a little like a competition: flight after flight through one day, until you end it or the sun goes down. A minute of waiting on top takes half an hour of the day, flying runs in real time, and an hour after each landing you are back on top.
+It plays a little like a competition: flight after flight through one day, until you end it or the sun goes down. A minute at the set-up area takes two minutes of the day and a minute of waiting on the ramp half an hour (SPEED UP THE DAY is for longer waits), flying runs in real time, and an hour after each landing you are back on top.
 
 The flight park's own weather page backs nearly all of this. The riskiest part to build is the moving sunlight on the ground, because the game paints the mountains' shadows into the ground once, while it loads.
 
@@ -77,7 +77,7 @@ The wind at launch is for the Medium pick.
 ## What the owner chose
 
 1. **Cloud base heights:** 4,000 and almost 7,000 ft are measured from the landing field. That is 2,660 and about 5,600 ft over launch.
-2. **The clock:** flying runs in real time. Waiting before launch, one real minute is 30 minutes of the day.
+2. **The clock:** flying runs in real time. Waiting on the ramp, one real minute is 30 minutes of the day; at the set-up area it is 2.
 3. **Phones:** they get the full day from the start.
 4. **After you land:** you are back on top one hour later, on the same day. Like a competition, you can end the day early or fly it to the end.
 
@@ -87,7 +87,7 @@ Also settled, unless the owner says otherwise:
 
 - Since Build 540 the Full day is flown as flight types of its own: Daily flying, the Daily comp and, since Build 541, the Wingman Weekend ([DAILY-FLYING.md](DAILY-FLYING.md)), and each day draws its own wind. Free flight stays at Midday. Where this plan says "wind pick", read the day's wind.
 - No real date has both a 7:00 sunrise and an 8:00 sunset. The game uses the sun's path of August 30, a day of exactly 13 hours, with the clock moved 13 minutes.
-- It is a dry day with no storms. A stormy or cloudy day can come later.
+- It is a dry day with no storms. Since Build 568 one day in five over-develops ("No two days alike").
 
 ## What the research says
 
@@ -198,6 +198,53 @@ Set by the owner on 2026-12-26 (Build 539, `MORNINGS` in src/modes/full-day.js):
 
 Together that keeps fog at 7 mornings in 10. The reason is the same in life: a clear, still night lets cold air run down the slopes into the valley, where fog forms in it, and a breeze stirs both away. The headwind lies on the slope only, like the night wind, and fades by 10 while the day's own wind comes up. With a picked FOG the mornings that go with it come up more often: with Thick or Light about 6 in 10 have the night wind and 7 in 100 a headwind, with None half have a headwind.
 
+### No two days alike
+
+The owner, 2026-12-28: launch windows less consistent, with more cross and tail wind as the day goes on, some days that turn to a tail at the peak so that nobody flies, and over-development on about one day in five, as a rule at the peak. Build 568, `src/sim/day-weather.js`. A day draws its plan when it begins and keeps it.
+
+| Kind of day | How often | What happens |
+| --- | --- | --- |
+| Usual | 65% | The wind swings off the launch for half an hour to an hour at a time, and back |
+| Over the back | 15% | From some time between 11 and 12:15 until 5 to 6:45 PM it comes from behind. Early morning and, as a rule, the evening can be flown |
+| Over-develops | 20% | The turns of a usual day, and clouds that shut out the sun |
+
+**The turns.** The share of the time that the wind is off, on a usual day: none before 9:30, 10% at 10:30, 20% at noon, 35% at 2 PM, 40% at 4, 10% at 7. Some days have half of that, some half as much again. At first one turn in four comes from behind, by 4 PM every second one. A turn takes 12 minutes of the day.
+
+| Medium wind at 2 PM | Launches that fly away, of a simple autopilot that waits up to two minutes for a good moment |
+| --- | --- |
+| As ever | 9 in 10 |
+| 60 degrees across | 3 to 5 in 10. A straighter cycle now and then is the time to go |
+| 80 degrees across | 1 in 10 |
+| From behind | Hardly any |
+
+In the air you feel it too: with the wind over the back the ridge sinks and the air behind it is rough.
+
+**Over-development.** It begins between 12:45 and 2:45 PM on 9 in 10 of those days, else between 11:45 and 4. While the clouds grow to twice their size the thermals get a little stronger. 35 minutes to an hour later the sky is shut: gray light, no thermals, no glass-off, and only a third of the wind, so the ridge doesn't carry either. On 4 in 10 of those days it opens again from about 5 to 6 PM. There is no glass-off that evening either way (since Build 570).
+
+The line at the set-up area tells what the air does now; what is coming is up to the weather report. The other pilots don't launch in a wind from behind or strong across, and the results of the day name what spoiled it. DEV > WEATHER picks a kind of day, for the day under way at once, and shows its plan. `npm run day-weather` checks the numbers.
+
+### Temperature and cold
+
+The owner, 2026-12-28: a temperature that starts low, rises until midday and falls in the evening, 3.6 degrees less for every 1,000 ft; pilots who get cold without gloves, pants and a jacket, lose control of the glider and see ice on the edges of the screen; a glass-off on warm days without over-development only. "Its mostly a placeholder." Build 570, `src/sim/temperature.js` and `src/sim/cold.js`.
+
+- **The day's high** at launch is drawn with its wind: 74°F on average, from 50 to 92. At 7 AM it is 20 degrees colder, by 1 PM it is there, at 8 PM it has lost 13. Under an over-developed sky it is up to 6 cooler.
+- **Glass-off:** the high has to be 68°F or more, about 7 days in 10. Together with over-development a little over half of all evenings have one.
+- **Cold** is for career mode only, because only there are warm clothes sold. Below 66°F you begin to feel it with none of them on. Gloves keep out a fifth of the cold, pants three tenths, a jacket half, and all three together all of it.
+- It comes on over minutes, faster the colder it is, and leaves about twice as fast in warm air. Your hands get weaker with it: down to an eighth of the bar's movement when you are frozen. On the ground you are warm at once.
+- Since Build 572, as the owner asked: below the ridge (launch height) there is no cold, and what you brought down is gone in seconds. And pulling in always works in full; only turning and pushing out get weaker.
+
+| An hour of flying near cloud base with none of the clothes on | What comes of it |
+| --- | --- |
+| High of 85°F | Hardly anything |
+| High of 74°F | Some ice on the edges, and a little of the grip gone |
+| High of 60°F | Frozen: thick ice, and an eighth of the grip left |
+
+### The weather report
+
+The owner, 2026-12-28: a report at the beginning of each day with wind speed, temperature, wind direction, thermal energy and clouds for every hour, "80% at most" accurate. Build 570, `src/modes/forecast.js` and `src/ui/weather-report.js`. It is made from the day's real plan. Then 20 to 40% of its numbers are changed, by enough to notice, for one to four hours in a row. So 60 to 80% of it is right, and nothing says which part. The other pilots don't read it: they go by the wind that blows. `npm run temperature` checks all of this.
+
+**The evening before** (the owner, 2026-12-28: "at the end of the day you should see the weather report for the next day"), Build 586. When a day ends, the next one's wind, morning, temperature and plan are drawn and kept with the day that is over (`next`, `drawTomorrow` in `src/modes/full-day.js`), and its report opens over the results. The next day begins with exactly that, so the morning report is the same one. In career mode it belongs to one career day: a day off flies another, with a new draw. It is also shown on the rest page. None after the last day of a competition or weekend, or when the next flight is at the training hills or in a sport or open class competition.
+
 ### Launching with the wind from behind
 
 The owner, 2026-12-26: "A 6 mph tail is virtually unlaunchable. A 2 is risky especially on heavier (higher performant) gliders." (`src/sim/tail-launch.js`, Build 539.)
@@ -251,11 +298,12 @@ Full day begins at 6:40 AM at the set-up area, not on the ramp: 20 minutes befor
 
 - **Where you stand:** close to the ramp on its left, about 5 ft from the edge, with the valley open in front of you. Your own glider is parked behind you on the left. You can look around to both sides, up and down.
 - **The two display gliders** stood near that spot. They are behind the office now, in every kind of flight.
-- **The day goes by while you wait:** one real minute is 30 minutes of the day, at the set-up area and on the ramp. Waiting from the first minute to the last would take 27 minutes.
+- **The day goes by while you wait:** one real minute is 30 minutes of the day on the ramp and 2 at the set-up area. SPEED UP THE DAY, at the set-up area, is an hour in 2.5 seconds.
 - **SPEED UP THE DAY:** hold it and an hour goes by in 2.5 seconds, the whole day in half a minute. Sun, fog, shadows and clouds run past like a time-lapse. Let go and the day goes on at its waiting pace.
 - **TO THE RAMP:** a short fade, and you stand on the ramp with the glider on, as today. A button takes you back to the set-up area.
 - **On screen:** the time, a bar that shows how far the day has come, and one plain line. That line says the part of the day and what the air does at launch, such as "Morning, calm" or "Afternoon, 8 mph up the hill, gusty", and your flights so far.
 - **Keys:** hold F to speed up, Space for the ramp, E twice to end the day, B on the ramp to go back. On a controller: hold X, A, B twice, and B on the ramp.
+- **The storage boxes** (Build 594, the owner's wish: "If you click on the storage boxes between office and shop it takes your glider out and sets it up in front of the box ... up to 3 gliders, one per box, and they can all be set up at once"): a click, a tap, G or Y on the controller. Outside career mode they hold the Falcon, the Sport 3 and the Litespeed. In career mode they hold your own, three at the most, and the school's Falcon while one is free. The boxes stand almost on the edge of the cliff and the gliders on the grass on the road side of them (Build 597, the owner: "they should be on the grass on the road side of the containers. The containers should go back to being almost on the cliff"). You fly the last one you set up or clicked; until you take it out of its box it stands by the ramp, as before. What you set up stays for the day. The code is `src/ui/glider-boxes.js`.
 - **After a flight:** a landing costs an hour, a broken tube four, and anything worse ends the day. Then you stand at the set-up area again, on the same day.
 - **Leaving a flight** from the pause menu, or starting it over, undoes it: you are back on top at the time you launched.
 - **The end of the day:** press END THE DAY whenever you like, or fly until 8:20 PM, 20 minutes after sunset. Then you see the day's flights and their points added up. The day is saved between visits, so you can stop after any flight and come back.

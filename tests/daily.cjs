@@ -16,7 +16,9 @@ const info = P => P.run('SW.fullDay.info()');
 
 // A page in the menu at Lookout; begin() goes on to the set-up area.
 function page(dayKind, more = {}) {
-  const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, glider: 'falcon', dayKind, ...more } });
+  const P = open({
+    saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1, glider: 'falcon', dayKind, ...more }
+  });
   const begin = async type => {
     await P.click('CUSTOM FLIGHT');
     await P.click('Lookout');
@@ -71,6 +73,71 @@ const PARTS = {
       `(() => { const n = Array(8).fill(0); for (let i = 0; i < ${N}; i++) { const v = SW.fullDay.drawWind(); if (v > 0 && v < 16) n[Math.floor(v / 2)]++; } return n; })()`
     );
     check('the speeds rise to the middle and fall again, a bell', [0, 1, 2].every(i => bins[i] < bins[i + 1]) && [4, 5, 6].every(i => bins[i] > bins[i + 1]), bins); // prettier-ignore
+    check('no errors on the way', !P.errors.length, P.errors);
+  },
+
+  /* ---------- The day's own weather (src/sim/day-weather.js; its numbers: day-weather.cjs) ---------- */
+  async weather() {
+    const { P, begin, fly } = page('full', { dayWeather: 'back' }),
+      line = async hour => {
+        P.run(`SW.day.start(${hour})`);
+        await P.wait(0.2);
+        return P.text('#setupLine');
+      },
+      windy = `Object.assign(SW.fullDay.WIND, { middle: 8, spread: 0.01 })`; // (every day about 8 mph)
+    P.run(windy);
+    await begin('Daily flying');
+    const plan = P.run(`JSON.stringify(SW.day.weather)`),
+      peak = await line(15);
+    check('a day over the back: at 3 PM the set-up area says not to launch', /from behind, don't launch/.test(peak), peak);
+    await P.click('#btnToRamp');
+    await P.wait(1);
+    check('...and so does the ramp', /DON'T LAUNCH/.test(P.run('launchWindGrade()[0]')), P.run('launchWindGrade()'));
+    await P.click('#btnPause');
+    await P.click('#btnQuit');
+    await P.click('#btnFlyLast');
+    await P.wait(20, "state === 'setup'");
+    check('the day keeps its weather when you leave and come back', P.run(`JSON.stringify(SW.day.weather)`) === plan && plan.includes('"back"'), plan); // prettier-ignore
+    await line(16);
+    await P.click('#btnDayEnd');
+    await P.click('#btnDayEnd');
+    check('its results say what happened', /blew over the back/.test(P.text('#resSub')), P.text('#resSub'));
+    P.run(`SW.fullDay.pickWeather('develops')`);
+    await P.click('NEW DAY');
+    await P.wait(1);
+    P.run('SW.day.weather.spells.length = 0; SW.day.weather.over.clears = null');
+    const [early, full] = P.run('[SW.day.weather.over.from, SW.day.weather.over.full]'),
+      words = [await line((early + full) / 2), await line(full + 0.1), await line(18.8)];
+    check('a day that over-develops: the clouds get too big...', /clouds are getting too big/.test(words[0]), words[0]);
+    check(
+      '...then there is no lift, in the evening neither',
+      words.slice(1).every(w => /shut out the sun: no lift/.test(w)),
+      words
+    );
+    P.run(`SW.fullDay.pickWeather('steady')`);
+    check('DEV > WEATHER changes the day under way at once', /smooth lift/.test(await line(18.8)) && P.run('SW.day.now.grey') === 0, P.text('#setupLine')); // prettier-ignore
+    await P.click('#btnPause');
+    await P.click('#btnQuit');
+
+    // Other pilots
+    P.run(`store.set('dayWeather', 'back')`);
+    const others =
+      P.run(`(() => { const w = SW.dayWeather.draw('back'); resetRun(); setWind(2); wind.dayCross = wind.dayOff = 0; SW.day.weather = w;
+      SW.day.start(SW.day.DAWN); SW.dayRivals.begin(null, SW.day.DAWN); SW.dayRivals.catchUp(24);
+      const at = SW.dayRivals.pilots().flatMap(p => p.flights.map(f => f.at)), all = w.spells.find(s => s.till - s.at > 3); SW.dayRivals.stop(); return { at, all }; })()`);
+    check('the others do not launch while it blows over the back', others.at.every(h => h < others.all.at + 0.2 || h > others.all.till - 0.2), others); // prettier-ignore
+    P.run(`SW.fullDay.pick('wing'); drawModes(); refreshMenu()`);
+    await P.click('#btnFlyLast');
+    await P.wait(20, "state === 'setup'");
+    await fly(14, 0.1, 5);
+    check('Wingman Weekend: they stay on top when you go in it', P.run('!SW.dayRivals.flown()'));
+    await P.click('BACK ON TOP');
+    await P.wait(1);
+    await P.click('#btnDayEnd');
+    await P.click('#btnDayEnd');
+    await P.wait(60, '!SW.fullDay.waiting()');
+    const rows = P.run('SW.fullDay.dayRows()');
+    check('...and fly once the wind lets them', rows.filter(r => !r.you && r.n === 1).length === 10, rows);
     check('no errors on the way', !P.errors.length, P.errors);
   },
 

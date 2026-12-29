@@ -1,0 +1,73 @@
+# Asset library: gliders, parts and gear
+
+Every glider, part and piece of gear in the simulator: what it looks like, where its model is made, and what is still missing. The game has no
+model or picture files for these. Every one is built by code from three.js shapes, so the "asset" is the source file in the last column.
+The Arcade has its own glider and is not listed here. As of DEV Build 600.
+
+The pictures are taken in the game on Ultra graphics; phones draw simpler versions. To take them again:
+`xvfb-run -a node tests/playtest/assets.cjs .`
+
+## Gliders
+
+![Falcon, Sport 3, Litespeed RX and Alpha in flight](assets/gliders.jpg)
+
+| Glider | Model | Made in |
+| --- | --- | --- |
+| Falcon 4 170 | Yes, with its single surface frame | `src/render/glider-model.js`, `airframe.js` |
+| Sport 3 155 | Yes, with its own outline, curved tips, battens and undersail | `src/render/wing-shape.js`, `glider-model.js` |
+| Litespeed RX 4 | Yes, the same way, without kingpost | `src/render/wing-shape.js`, `glider-model.js` |
+| Alpha 235 | Yes, with frame and wheels | `src/render/glider-model.js`, `airframe.js`, `lesson-gear.js` |
+
+## Sails
+
+![The four career designs and the six menu color sets, from above](assets/sails.jpg)
+
+| Sail | Design | Made in |
+| --- | --- | --- |
+| School's Falcon, used Falcon, new Falcon, Alpha | Yes, one each | `src/render/sails.js` |
+| Used and new Sport 3, used and new Litespeed | None of their own: the menu colors, or what you pick in the workshop (SOS-248) | |
+| Menu colors (six sets) | Yes | `SCHEMES` in `src/render/glider-model.js` |
+| Undersails of the Sport 3 and the Litespeed | Yes, three panels in the sail's own colors | `UNDER` in `src/render/sails.js` |
+| Six topsail designs, five undersail designs, 12 colors for each panel (the workshop) | Yes | `src/render/sail-paint.js` |
+| Torn or patched sail | Missing (SOS-249) | |
+
+## Parts
+
+![Base tubes, instrument, kingpost, down tubes and single surface frame](assets/parts.jpg)
+
+| Part | Model | Made in |
+| --- | --- | --- |
+| Base tubes: straight, speed bar, aero speed bar, each raw or black | Yes, on any glider | `src/render/base-tube.js` |
+| Speed base tube (shop part) | Yes: without it the bar is straight | `src/config/glider-setup.js` (`BARE`) |
+| Down tubes, king post: round or streamlined, raw or black | Yes | `src/render/glider-model.js`, `ultra/craft-frame.js` |
+| Yarn and prayer flags on the kingpost | Yes | `src/render/telltale.js` |
+| Wires, single surface crossbar and battens | Yes | `src/render/glider-model.js`, `airframe.js` |
+| VG rope and cleat | Yes | `src/render/vg-rope.js` |
+| Wheels: slim, big | Yes | `src/render/lesson-gear.js` |
+| Spare tube, spare control frame | Missing (SOS-250) | |
+
+## The workshop
+
+![Topsail and undersail designs, bars, wheels, tubes and telltales](assets/workshop.jpg)
+
+What each glider can wear is one list: `PARTS` in `src/config/glider-setup.js`. The garage, its light and the pictures on the cards are made in `src/workshop/`.
+
+## Gear
+
+![Pod harness, apron harness, both helmets and gloves](assets/gear.jpg)
+
+| Gear | Model | Made in |
+| --- | --- | --- |
+| Pod harness | Yes | `src/render/glider-model.js`, `ultra/craft-pilot.js` |
+| Apron harness, jeans, sneakers | Yes | `src/render/lesson-gear.js`, `ultra/craft-apron.js` |
+| Full face helmet | Yes, but it comes with the pod, bought or not (SOS-245) | `src/render/glider-model.js`, `ultra/craft-pilot.js` |
+| Open helmet | Yes (comes with the apron) | `src/render/lesson-gear.js` |
+| Thermal assistant vario | Yes | `src/render/vario.js`, `vario-screen.js` |
+| Simple vario | Missing: it is the same instrument (SOS-246) | |
+| Parachute | Missing (SOS-242) | |
+| Gloves | Yes, but worn whether owned or not (SOS-243) | `src/render/hands.js`, `ultra/craft-pilot.js` |
+| Warm jacket, warm pants | Missing (SOS-243) | |
+
+## Pictures in the shop
+
+The career shop (`src/modes/career.js`, `src/ui/career-ui.js`) shows words only: no item has a picture (SOS-251).

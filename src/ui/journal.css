@@ -1,0 +1,999 @@
+/* The field notebook look (Build 589): the menus as pages of a pilot's journal, held up in front of the view. Ruled paper, typewriter and
+   handwriting, a spine down the middle and tabs on the edge.
+   Loaded last by index.html only, so it wins over base.css, styles.css and hud-phone.css, and the Arcade keeps its own look.
+   This file is the skin of the simulator's menus; where things go on a screen stays in the other three, except for career mode's two pages.
+   Parts, in order: the paper's colours, career mode's card, what is on the pages, its two pages, the set-up area's slip, the other menus, the loading screen and MY BESTS, phones,
+   pages in place of scrolling,
+   desktop screens (ui/journal.js turns the pages everywhere and scales the book up on a desktop).
+   Used by: index.html; the tabs and thumbs are filled by ui/career-ui.js. */
+:root {
+  --paper: #e8dcbc;
+  --paper-edge: #6e5f40;
+  --j-ink: #2b281f;
+  --j-soft: #554d3b;
+  --rust: #93381c;
+  --olive: #54603a;
+  --pen: #3d4a6b;
+  --f-hand: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive;
+  --f-type: 'Special Elite', 'Courier New', monospace;
+  /* a line drawn twice round by hand */
+  --j-round: 48% 52% 46% 54% / 58% 44% 56% 42%;
+}
+
+/* ---------- Career mode's card ---------- */
+#careerCard {
+  justify-content: center;
+  background: rgba(14, 18, 20, 0.5);
+}
+#careerCard .card {
+  position: relative;
+  width: 100%;
+  max-width: 600px;
+  margin: auto;
+  gap: 9px;
+  padding: 20px 24px 26px;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  background: repeating-linear-gradient(transparent 0 27px, rgba(60, 80, 110, 0.14) 27px 28px) var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 14px;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+}
+#ccTabs {
+  display: flex;
+  gap: 4px;
+}
+#ccTabs button {
+  flex: 1 1 0;
+  min-height: 0;
+  padding: 6px 2px;
+  font: 13px var(--f-type);
+  letter-spacing: 0.08em;
+  color: #f7efd8;
+  background: var(--olive);
+  border-radius: 8px;
+}
+#ccTabs button:nth-child(3n + 2) {
+  background: #7a5c2e;
+}
+#ccTabs button:nth-child(3n) {
+  background: #3f5566;
+}
+#ccTabs button[aria-current='page'] {
+  background: var(--rust);
+}
+
+/* ---------- What is on the pages ---------- */
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .eyebrow {
+  background: none;
+  padding: 0;
+  color: var(--rust);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) h2 {
+  font: 700 clamp(34px, 5vw, 58px) / 0.95 var(--f-hand);
+  color: var(--j-ink);
+  text-wrap: balance;
+}
+#careerCard #ccGoal {
+  color: var(--pen);
+  font: 500 21px/1.1 var(--f-hand);
+}
+#careerCard #ccGoal:empty {
+  display: none;
+}
+#careerCard h3 {
+  color: var(--rust);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.1em;
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .lede,
+#careerCard .ccList {
+  color: var(--j-ink);
+  font-weight: 400;
+  font-size: 15px;
+  line-height: 1.45;
+  max-width: none;
+}
+#careerCard .ccList b {
+  color: var(--rust);
+  font-weight: 400;
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .fine {
+  color: var(--j-soft);
+  font-size: 13px;
+  line-height: 1.45;
+}
+#careerCard .ccLine {
+  background: none;
+  color: var(--j-ink);
+  border-radius: 0;
+  border-bottom: 2px dashed rgba(110, 95, 64, 0.6);
+  padding: 6px 4px 8px;
+}
+#careerCard .ccLine.on {
+  outline: none;
+  border: 3px solid var(--rust);
+  border-radius: 18px 6px 16px 8px / 8px 16px 6px 18px;
+  padding: 6px 10px;
+}
+/* (where the words and the buttons don't fit side by side, the buttons go under) */
+#careerCard .ccLine {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+#careerCard .ccLine > span {
+  flex: 1 1 160px;
+}
+#careerCard .ccLine b {
+  font: 700 23px/1 var(--f-hand);
+}
+#careerCard .ccLine small {
+  color: var(--j-soft);
+  font-size: 12px;
+  line-height: 1.35;
+}
+#careerCard .ccLine em {
+  color: var(--rust);
+  font: 700 19px var(--f-hand);
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn {
+  font-family: var(--f-hand);
+  font-weight: 700;
+  font-size: 27px;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  padding: 10px 26px;
+  background: transparent;
+  color: var(--j-ink);
+  border: 3px solid var(--rust);
+  border-radius: var(--j-round);
+  box-shadow: none;
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn:hover {
+  background: rgba(147, 56, 28, 0.12);
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn.ghost {
+  border: 2px solid var(--j-ink);
+  border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
+  font-size: 23px;
+  padding: 8px 18px;
+}
+#careerCard .ccDo {
+  font-size: 21px;
+  padding: 7px 12px;
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn:focus-visible,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .padFocus,
+#ccTabs button:focus-visible {
+  outline: 3px solid var(--pen) !important;
+  outline-offset: 2px;
+}
+#careerCard .ccBar {
+  background: rgba(43, 40, 31, 0.18);
+}
+#careerCard .ccBar i {
+  background: var(--olive);
+}
+#careerCard .ccMap,
+#careerCard .ccJob {
+  box-sizing: border-box;
+  border: 8px solid #fbf8ee;
+  border-bottom-width: 18px;
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.3);
+  transform: rotate(-0.8deg);
+}
+#careerCard .ccStep {
+  color: var(--j-ink);
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .stats div {
+  background: rgba(110, 95, 64, 0.13);
+  color: var(--j-ink);
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .stats dt {
+  color: var(--j-soft);
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .stats dd {
+  color: var(--j-ink);
+  font-family: var(--f-hand);
+}
+#careerCard .wxTable {
+  color: var(--j-ink);
+  font-size: 13px;
+}
+#careerCard .wxTable th {
+  color: var(--j-soft);
+}
+#careerCard .wxTable td {
+  border-top: 1px solid rgba(110, 95, 64, 0.35);
+}
+#careerCard .wxTable .you td {
+  background: rgba(147, 56, 28, 0.16);
+}
+#careerCard .wxTable .good {
+  color: #2f6b2a;
+}
+#careerCard .wxTable .warn {
+  color: #7a4d0c;
+}
+#careerCard .wxTable .bad {
+  color: var(--rust);
+}
+
+/* Two pages side by side, where the screen is wide enough: the heading on the left, the rest on the right, a spine between them. The pages
+   scroll by themselves, so the buttons stay where they are. */
+@media (orientation: landscape) and (min-width: 600px) {
+  #careerCard .card {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      'tag body'
+      'title body'
+      'goal body'
+      'map body'
+      'map buttons';
+    column-gap: 46px;
+    max-width: min(1080px, calc(100% - 84px));
+    height: min(640px, 100% - 30px);
+    margin: auto;
+  }
+  /* the spine and its rings */
+  #careerCard .card::before {
+    content: '';
+    grid-column: 2;
+    grid-row: 1 / -1;
+    justify-self: start;
+    width: 24px;
+    margin: -12px 0 -18px -35px;
+    background:
+      repeating-linear-gradient(transparent 0 20px, #8b8270 20px 28px, transparent 28px 46px) center / 24px 100% no-repeat,
+      linear-gradient(90deg, transparent, rgba(60, 40, 10, 0.28), transparent);
+  }
+  /* a sketch of the mountain where the left page has room for it */
+  #careerCard .card::after {
+    content: '';
+    grid-area: map;
+    min-height: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 170' fill='none' stroke='%237a6a44' stroke-width='1.4'%3E%3Cpath d='M0 150C60 120 100 170 160 118S260 40 320 90M0 131C60 98 100 144 160 100S260 42 320 78M0 112C60 76 100 118 160 82S260 44 320 66M0 93C60 54 100 92 160 64S260 46 320 54M0 74C60 32 100 66 160 46S260 48 320 42M0 55C60 10 100 40 160 28S260 50 320 30' opacity='.6'/%3E%3Cpath d='M40 140Q120 60 200 78T290 30' stroke='%2393381c' stroke-width='3' stroke-dasharray='8 7'/%3E%3Cpath d='M282 22l16 16M298 22l-16 16' stroke='%2393381c' stroke-width='4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  #ccTag {
+    grid-area: tag;
+    justify-self: start;
+  }
+  #ccTitle {
+    grid-area: title;
+  }
+  #careerCard #ccGoal {
+    grid-area: goal;
+    margin: 0;
+  }
+  #ccBody {
+    grid-area: body;
+    min-height: 0;
+    overflow: auto;
+    padding-right: 4px;
+  }
+  #ccBody > * {
+    flex: none;
+  }
+  #ccBtns {
+    grid-area: buttons;
+  }
+  #ccTabs {
+    position: absolute;
+    left: 100%;
+    top: 14px;
+    bottom: 46px;
+    flex-direction: column;
+  }
+  #ccTabs button {
+    writing-mode: vertical-rl;
+    width: 36px;
+    max-height: 120px;
+    border-radius: 0 10px 10px 0;
+  }
+}
+@media not all and (orientation: landscape) and (min-width: 600px) {
+  #ccTabs {
+    order: -1;
+  }
+}
+
+/* ---------- The set-up area's slip ---------- */
+#setupCareer {
+  font-family: var(--f-type);
+  color: var(--j-ink);
+  background: repeating-linear-gradient(transparent 0 23px, rgba(60, 80, 110, 0.14) 23px 24px) var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 10px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
+}
+#setupCareer #careerLine {
+  font: 700 22px/1.1 var(--f-hand);
+  letter-spacing: 0.02em;
+}
+#setupCareer #careerNow,
+#setupCareer #careerGoal,
+#setupCareer #careerUp,
+#setupCareer #careerEnergy {
+  font-size: 13px;
+}
+#setupCareer #careerGoal {
+  color: var(--pen);
+}
+#setupCareer #careerEnergy.low,
+#setupCareer #careerNow.stop {
+  color: var(--rust);
+}
+#setupCareer .ccBar {
+  background: rgba(43, 40, 31, 0.18);
+}
+#setupCareer .ccBar i {
+  background: var(--olive);
+}
+#setupCareer .btn {
+  font: 700 20px/1 var(--f-hand);
+  letter-spacing: 0.03em;
+  color: var(--j-ink);
+  background: rgba(255, 255, 255, 0.28);
+  border: 2px solid var(--j-ink);
+  border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
+}
+#setupCareer .btn.new {
+  color: var(--rust);
+  border-color: var(--rust);
+}
+
+/* ---------- The other menus: the main menu, pause, results, how to fly and the settings ---------- */
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) {
+  justify-content: center;
+  background: rgba(14, 18, 20, 0.45);
+}
+#menu {
+  background: rgba(14, 18, 20, 0.2);
+}
+:is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .card,
+#menuCard {
+  position: relative;
+  margin-inline: auto;
+  padding: 18px 24px 22px;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  background: repeating-linear-gradient(transparent 0 27px, rgba(60, 80, 110, 0.14) 27px 28px) var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 14px;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+}
+#menuCard {
+  max-width: min(1040px, calc(100% - 24px));
+  max-height: min(660px, calc(100dvh - 62px));
+  margin-block: auto;
+}
+:is(#pauseMenu, #result) .card {
+  max-width: 720px;
+  width: 100%;
+}
+:is(#howto, #hudSet, #gfxSet, #board, #devScreen) .card {
+  max-width: 820px;
+}
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.pick > span, .steerLabel, .compHow .eyebrow) {
+  color: var(--rust);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+#menu h1 {
+  font: 700 clamp(46px, 8vw, 84px) / 0.9 var(--f-hand);
+  color: var(--j-ink);
+  transform: rotate(-2deg);
+}
+#menu a,
+#howtoBody a {
+  color: var(--pen);
+}
+#menu .pick :is(span, label),
+#menu .pick > label {
+  color: var(--rust);
+  font-weight: 400;
+}
+#menu .pick .opt span {
+  color: inherit;
+}
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.opt, .swatch) {
+  color: var(--j-ink);
+  background: rgba(255, 255, 255, 0.3);
+  border: 2px solid rgba(43, 40, 31, 0.45);
+  border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
+  outline: none;
+}
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen)
+  :is(.opt[aria-checked='true'], .swatch[aria-checked='true'], .opt[aria-pressed='true']) {
+  background: rgba(147, 56, 28, 0.14);
+  border: 3px solid var(--rust);
+  border-radius: var(--j-round);
+}
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .opt-t {
+  font: 700 21px/1.05 var(--f-hand);
+  letter-spacing: 0.02em;
+}
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .opt-s {
+  letter-spacing: 0;
+  font-family: var(--f-type);
+  font-weight: 400;
+  opacity: 0.85;
+}
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(button, a, input, select):focus-visible,
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .padFocus {
+  outline: 3px solid var(--pen) !important;
+  outline-offset: 2px;
+}
+:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #devScreen) :is(.toggle, .mut) {
+  color: var(--j-ink);
+}
+.paper,
+:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #devScreen) .toggle input {
+  accent-color: var(--rust);
+}
+#menu :is(.field, select),
+#gfxSet select {
+  color: var(--j-ink);
+  background: rgba(255, 255, 255, 0.4);
+  border: 0;
+  border-bottom: 2px solid var(--j-ink);
+  font-family: var(--f-type);
+}
+#menu .homeCard {
+  background: none;
+  border: 2px dashed rgba(110, 95, 64, 0.6);
+  border-radius: 14px 6px 12px 8px / 8px 12px 6px 14px;
+}
+#menu .homeCard .eyebrow {
+  align-self: center;
+}
+#menu .stepbar {
+  border-top: 2px dashed rgba(110, 95, 64, 0.6);
+}
+#menu .compTop {
+  background: rgba(147, 56, 28, 0.08);
+  border: 2px dashed var(--rust);
+}
+#menu :is(.compState, .compInfo, .compHow li, .compHow b),
+#howtoBody :is(ul, li, p, b) {
+  color: var(--j-ink);
+}
+#howtoBody h3 {
+  color: var(--rust);
+  font-weight: 400;
+}
+#howtoBody ul {
+  line-height: 1.45;
+}
+/* ---------- The loading screen: a page of its own over the picture behind the menus ---------- */
+#loading,
+.sw-still #loading {
+  background: rgba(14, 18, 20, 0.25);
+}
+#loading .loadBox {
+  position: relative;
+  box-sizing: border-box;
+  width: min(520px, calc(100vw - 96px));
+  padding: 22px 34px 26px;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  background: repeating-linear-gradient(transparent 0 27px, rgba(60, 80, 110, 0.14) 27px 28px) var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 14px;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+}
+#loading .loadTitle {
+  font: 700 44px/1 var(--f-hand);
+  letter-spacing: 0.02em;
+}
+#loading #loadBar {
+  background: rgba(43, 40, 31, 0.18);
+}
+#loading #loadBar i {
+  background: var(--rust);
+}
+#loading .loadStep {
+  font-weight: 400;
+  font-size: 15px;
+}
+#loading .btn {
+  font: 700 24px/1 var(--f-hand);
+  color: var(--j-ink);
+  background: transparent;
+  border: 3px solid var(--rust);
+  border-radius: var(--j-round);
+  box-shadow: none;
+  padding: 8px 22px;
+}
+#loading .btn.ghost {
+  border: 2px solid var(--j-ink);
+}
+#loading .padFocus,
+#loading .btn:focus-visible {
+  outline: 3px solid var(--pen);
+  outline-offset: 2px;
+}
+html.jBig #loading .loadBox {
+  zoom: var(--j-z);
+}
+
+/* ---------- MY BESTS ---------- */
+#board :is(.board li) {
+  background: none;
+  color: var(--j-ink);
+  border-radius: 0;
+  border-bottom: 1px solid rgba(110, 95, 64, 0.35);
+}
+#board .board li.grp {
+  color: var(--rust);
+  font-weight: 400;
+  border-bottom: 2px dashed rgba(110, 95, 64, 0.6);
+}
+#board .board li.me {
+  background: rgba(147, 56, 28, 0.14);
+}
+#board .board li.empty {
+  color: var(--j-soft);
+}
+#board .board :is(.rk, .sc) {
+  color: var(--rust);
+}
+#board .board .dt {
+  color: var(--j-soft);
+}
+#board .board .gh {
+  background: rgba(61, 74, 107, 0.14);
+  color: var(--pen);
+}
+#board .shelf .won {
+  color: var(--j-ink);
+}
+
+/* (on a phone the results' and pause buttons stay at the foot while the rest scrolls) */
+@media (max-height: 440px), (max-width: 480px) and (orientation: portrait) {
+  :is(#pauseMenu, #result, #hudSet, #gfxSet, #board, #devScreen) .card > .row:last-child {
+    background: var(--paper);
+  }
+}
+#menu #btnPadSetup {
+  color: var(--j-ink);
+  background: transparent;
+  border: 2px solid var(--j-ink);
+  border-radius: 10px 4px 8px 5px / 5px 8px 4px 10px;
+  font: 700 18px var(--f-hand);
+}
+#result .resparts td {
+  white-space: normal;
+}
+#menu [data-page='home'] .btn:is(#btnComp, #btnCareer, #btnArcade) {
+  padding-inline: 22px;
+}
+#result h2 {
+  font-size: clamp(36px, 6vw, 58px);
+}
+#result .restable {
+  background: rgba(110, 95, 64, 0.13);
+}
+#result .restable :is(table, .resparts td:first-child) {
+  color: var(--j-ink);
+}
+#result .restable td {
+  border-bottom: 1px solid rgba(110, 95, 64, 0.35);
+}
+#result .restable td:first-child,
+#result .resparts td:nth-child(2) {
+  color: var(--j-soft);
+}
+#result .resparts td:first-child {
+  color: var(--j-ink);
+}
+#result .restable h3 {
+  color: var(--rust);
+}
+#result .restable tr.you td {
+  color: var(--rust);
+}
+#result .podium figcaption {
+  color: var(--j-ink);
+}
+
+/* The main menu as two pages, where the screen is wide enough: the name and the small things on the left, what you can fly on the right */
+@media (orientation: landscape) and (min-width: 600px) {
+  #menu [data-page='home']:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto auto auto;
+    align-content: stretch;
+    gap: 6px 36px;
+  }
+  #menu [data-page='home'] > * {
+    grid-column: 1;
+    grid-row: auto;
+    order: 0;
+    justify-self: start;
+    align-self: start;
+  }
+  #menu [data-page='home'] > p:has(#feedbackLink) {
+    grid-column: 1;
+    justify-self: start;
+  }
+  #menu [data-page='home'] > h1 {
+    grid-row: 1;
+  }
+  #menu [data-page='home'] > .lede {
+    grid-row: 2;
+  }
+  /* a sketch of the mountain between the name and the small things */
+  #menu [data-page='home']::after {
+    content: '';
+    grid-area: 3 / 1;
+    align-self: stretch;
+    min-height: 0;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 170' fill='none' stroke='%237a6a44' stroke-width='1.4'%3E%3Cpath d='M0 150C60 120 100 170 160 118S260 40 320 90M0 131C60 98 100 144 160 100S260 42 320 78M0 112C60 76 100 118 160 82S260 44 320 66M0 93C60 54 100 92 160 64S260 46 320 54M0 74C60 32 100 66 160 46S260 48 320 42M0 55C60 10 100 40 160 28S260 50 320 30' opacity='.6'/%3E%3Cpath d='M40 140Q120 60 200 78T290 30' stroke='%2393381c' stroke-width='3' stroke-dasharray='8 7'/%3E%3Cpath d='M282 22l16 16M298 22l-16 16' stroke='%2393381c' stroke-width='4'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+  #menu [data-page='home'] > .homeCards {
+    grid-area: 1 / 2 / -1 / 3;
+    justify-self: stretch;
+    display: flex;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 10px;
+    min-height: 0;
+  }
+  #menu [data-page='home'] .homeCard {
+    flex: none;
+  }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 440px) {
+  #menu h1 {
+    font-size: 38px;
+    white-space: nowrap;
+  }
+  #menu [data-page='home'] > .lede {
+    font-size: 12px;
+  }
+  #menu [data-page='home'] .homeCard > .fine {
+    display: none; /* (the buttons say it, and they need the height) */
+  }
+  #menu [data-page='home'] > .row {
+    justify-self: stretch;
+    gap: 6px 8px;
+  }
+  #menu [data-page='home'] > .row .btn {
+    font-size: 18px;
+    padding: 3px 9px;
+  }
+  #menu [data-page='home'] {
+    row-gap: 4px;
+  }
+  #menu [data-page='home'] .homeCards {
+    gap: 6px;
+  }
+  #menu [data-page='home'] .homeCard {
+    padding: 5px 8px;
+    gap: 5px;
+  }
+  #menu [data-page='home'] .homeCard .btn {
+    padding-block: 3px;
+  }
+  #menu [data-page='home'] > .row .steerRow {
+    flex-basis: 100%;
+  }
+}
+
+/* ---------- The DEV screen ---------- */
+#devScreen :is(.fine, .toggle) {
+  color: var(--j-ink);
+}
+#devScreen input[type='range'] {
+  accent-color: var(--rust);
+}
+
+/* ---------- Phones held upright ---------- */
+@media (max-width: 480px) and (orientation: portrait) {
+  #setupCareer #careerLine {
+    font-size: 19px;
+  }
+}
+
+/* ---------- Phones held sideways ---------- */
+@media (max-height: 440px) {
+  #careerCard {
+    padding-block: calc(8px + var(--sat)) calc(8px + var(--sab));
+  }
+  #careerCard .card {
+    padding: 10px 16px 12px;
+    row-gap: 5px;
+    border-radius: 10px;
+  }
+  #careerCard h2 {
+    font-size: 30px;
+  }
+  #careerCard #ccGoal {
+    font-size: 17px;
+  }
+  #careerCard .lede,
+  #careerCard .ccList {
+    font-size: 13px;
+  }
+  #careerCard .fine,
+  #careerCard .wxTable {
+    font-size: 12px;
+  }
+  #careerCard .ccLine b {
+    font-size: 20px;
+  }
+  #careerCard .ccLine small {
+    font-size: 11px;
+  }
+  #careerCard .btn {
+    font-size: 21px;
+    padding: 6px 18px;
+  }
+  #careerCard .ccDo {
+    font-size: 18px;
+    padding: 6px 10px;
+  }
+  :is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .card,
+  #menuCard {
+    padding: 8px 14px 10px;
+    border-radius: 10px;
+  }
+  #menuCard {
+    max-height: calc(100dvh - 26px);
+  }
+  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn {
+    font-size: 20px;
+    padding: 5px 14px;
+  }
+  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .opt-t {
+    font-size: 18px;
+  }
+  #ccTabs {
+    top: 6px;
+    bottom: 26px;
+  }
+  #careerCard #ccTabs button {
+    letter-spacing: 0;
+    font-size: 11px;
+    width: 32px;
+  }
+  #setupCareer #careerLine {
+    font-size: 18px;
+  }
+  #setupCareer #careerNow,
+  #setupCareer #careerGoal,
+  #setupCareer #careerUp,
+  #setupCareer #careerEnergy {
+    font-size: 11px;
+  }
+  #setupCareer .btn {
+    font-size: 17px;
+  }
+}
+/* (the right page is short there: the buttons move to the foot of the left one, and the sketch makes way) */
+@media (max-height: 440px) and (orientation: landscape) and (min-width: 600px) {
+  #careerCard .card {
+    grid-template-areas:
+      'tag body'
+      'title body'
+      'goal body'
+      'map body'
+      'buttons body';
+  }
+}
+
+/* ---------- Large screens: bigger writing ---------- */
+@media (min-width: 900px) and (min-height: 600px) {
+  #careerCard .lede,
+  #careerCard .ccList {
+    font-size: 17px;
+  }
+  #careerCard .fine,
+  #careerCard .wxTable {
+    font-size: 15px;
+  }
+  #careerCard .ccLine b {
+    font-size: 26px;
+  }
+  #careerCard .ccLine small {
+    font-size: 14px;
+  }
+  #careerCard #ccGoal {
+    font-size: 25px;
+  }
+  #menu .lede,
+  :is(#pauseMenu, #result) .lede {
+    font-size: 17px;
+  }
+  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #devScreen) .fine {
+    font-size: 15px;
+  }
+  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #devScreen) .opt-s {
+    font-size: 13px;
+  }
+  #howtoBody ul {
+    font-size: 16px;
+  }
+}
+
+/* ---------- Pages in place of scrolling, on every screen (ui/journal.js) ---------- */
+/* (the wrappers for what turns are nothing on the tests' stand-in pages) */
+html:not(.jBook) div.jLeaf:not(#ccBody, #howtoBody, .mpage) {
+  display: contents;
+}
+.jTurn {
+  white-space: nowrap;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font: 13px var(--f-type);
+  color: var(--j-soft);
+}
+.jTurn[hidden] {
+  display: none;
+}
+.jTurn .btn:disabled {
+  opacity: 0.3;
+}
+html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) {
+  overflow: hidden;
+}
+html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) > .card {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  margin: auto;
+  overflow: visible;
+}
+html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) > #menuCard {
+  max-width: min(1040px, 100%);
+}
+html.jBook #pauseMenu > .card {
+  max-height: 100%;
+  overflow: visible;
+}
+html.jBook :is(#howto, #result, #hudSet, #gfxSet, #board, #devScreen) > .card {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+html.jBook .card :is(.jLeaf, #_):not([hidden]) {
+  /* (the id that no page has: as strong as the rules for each page's own id) */
+  display: block;
+  flex: 1 1 0;
+  height: auto;
+  min-height: 120px; /* (less room than this and the whole card is drawn smaller: ui/journal.js) */
+  max-height: none;
+  margin: 0;
+  overflow: hidden;
+  column-count: 1;
+  column-gap: 40px;
+  column-fill: auto;
+  column-rule: 2px dashed rgba(110, 95, 64, 0.45);
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  html.jBook .card :is(.jLeaf, #_):not([hidden]) {
+    column-count: 2;
+  }
+  /* (room beside career mode's card for its tabs) */
+  html.jBook #careerCard > .card {
+    width: calc(100% - 76px);
+    max-width: 1080px;
+  }
+}
+html.jBook #careerCard .card #ccBody.jLeaf.jLeaf {
+  height: 100%; /* (a grid row, not a flex one: without it the columns grow instead of running over) */
+  column-count: 1;
+  column-rule: 0;
+}
+html.jBook #careerCard .card #ccBody.jLeaf {
+  padding-right: 0; /* (a page is exactly as wide as the leaf, or each turn lands a few px off) */
+}
+/* (a phone held sideways: the buttons are at the foot of the left page, so the turning goes above them) */
+@media (orientation: landscape) and (min-width: 600px) and (max-height: 440px) {
+  html.jBook #careerCard .card .jTurn {
+    grid-area: map;
+    justify-self: start;
+    align-self: end;
+    gap: 6px;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+  html.jBook #careerCard .card .jTurn .btn {
+    font-size: 16px;
+    padding: 3px 7px;
+  }
+}
+/* (the DEV screen's TIME OF DAY: only its row stays) */
+html.jBook #devScreen.peek .jLeaf.jLeaf {
+  column-rule: 0;
+}
+/* (the main menu is one page: it is drawn smaller where it doesn't fit) */
+html.jBook #menuCard > .mpage[data-page='home']:not([hidden]) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+html.jBook .jLeaf > * {
+  margin-block: 0 9px;
+}
+html.jBook .jLeaf > :is(h2, h3, .eyebrow) {
+  break-after: avoid;
+}
+html.jBook .jLeaf > .eyebrow {
+  display: table;
+}
+html.jBook .jLeaf :is(.pick, .ccLine, .stats, .gfxNow, .compTop, .toggle, li, tr, h2, h3, p, .btn, .opt, .row:not(.gfxEffects, .hudOpts)) {
+  break-inside: avoid;
+}
+html.jBook .jLeaf > .jPad {
+  display: block;
+  break-before: column;
+  height: 1px;
+  margin: 0;
+}
+/* (career mode's two pages: the turning sits at the foot of the right one, beside the buttons) */
+@media (orientation: landscape) and (min-width: 600px) {
+  html.jBook #careerCard .jTurn {
+    grid-area: buttons;
+    justify-self: end;
+    align-self: center;
+  }
+}
+html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .jTurn .btn {
+  font-size: 18px;
+  padding: 4px 10px;
+}
+html.jBook #result .restable {
+  /* (the standings run on over the pages with the rest, not in a box of their own) */
+  max-height: none;
+  overflow: visible;
+  break-inside: auto;
+}
+
+/* ---------- Desktop screens: the book is scaled up to fill the window ---------- */
+html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) > .card {
+  zoom: var(--j-z);
+}
+html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) > .card {
+  width: var(--j-w);
+  max-width: none;
+  height: var(--j-h);
+}
+html.jBig .jLeaf .pick > :first-child {
+  min-width: 8.6em;
+}
+html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .jTurn .btn {
+  font-size: 19px;
+  padding: 4px 12px;
+}
+html.jBig #setupCareer {
+  zoom: min(var(--j-z), 1.35);
+}
+/* (a laptop's window is just high enough for the main menu) */
+html.jBig #menu [data-page='home'] .homeCards {
+  gap: 6px;
+}
+html.jBig #menu [data-page='home'] .homeCard {
+  gap: 6px;
+  padding-block: 6px;
+}
+/* (the Europe game has no way in for now: its card is hidden in index.html) */
+#menu #cardArc[hidden] {
+  display: none;
+}
+#menu [data-page='home'] .homeCards:has(> #cardArc[hidden]) {
+  grid-template-columns: minmax(0, 1fr);
+}

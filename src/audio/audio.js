@@ -1,4 +1,4 @@
-/* WebAudio: wind noise, vario tones, beeps, stall warning, vibration.
+/* WebAudio: wind noise, vario beeps, beeps, stall warning, vibration.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: audio/sound-engine.js, util/util.js, input/input-state.js, render/gforce.js, ui/settings.js, app/shared.js.
    Used by: sim/flight.js, sim/launch.js, sim/landing.js, sim/tricks.js, sim/scoring.js, sim/free-score.js, modes/freestyle.js,
@@ -7,28 +7,12 @@
 'use strict';
 /* ---------- Audio ----------
      Wind layers, whoosh, stall flutter and blips come from the sound engine (src/audio/sound-engine.js, SW.audio).
-     The vario (climb beeps, sink tone, lift ticks) stays here (the near-stall warning beeps were removed). */
+     The vario (climb beeps, lift ticks) stays here (the near-stall warning beeps were removed). */
 let ac = null,
-  sinkOsc = null,
-  sinkGain = null,
   nextTick = 0;
 function initAudio() {
   SW.audio.init();
-  if (ac || !(ac = SW.audio.ctx())) return;
-  try {
-    sinkOsc = ac.createOscillator();
-    sinkOsc.type = 'sawtooth';
-    sinkOsc.frequency.value = 200;
-    const sf = ac.createBiquadFilter();
-    sf.type = 'lowpass';
-    sf.frequency.value = 650;
-    sinkGain = ac.createGain();
-    sinkGain.gain.value = 0;
-    sinkOsc.connect(sf).connect(sinkGain).connect(ac.destination);
-    sinkOsc.start();
-  } catch (e) {
-    ac = null;
-  }
+  if (!ac) ac = SW.audio.ctx();
 }
 const beep = (f, dur, vol, type) => SW.audio.beep(f, dur, vol, type);
 /* The headwind cue for the wind sound (src/audio/sound-engine.js, AIR): +1 flying straight into the wind, -1 straight downwind, 0 across
@@ -79,19 +63,12 @@ function updateAudio(dt) {
   });
   varioAudio();
 }
-/* Vario sound: rising climb beeps (faster and higher the stronger the lift), a low continuous sink tone,
-     and soft ticks in rising air while you are still sinking, so weak thermals can be found by ear. */
-const SINK_ALARM = 3.5;
+/* Vario sound: rising climb beeps (faster and higher the stronger the lift) and soft ticks in rising air while you are still sinking, so
+     weak thermals can be found by ear. Sink makes no sound. */
 function varioAudio() {
   const live = varioOn && !SW.career.noVario() && (state === 'flying' || state === 'finished'),
     t = ac.currentTime,
     vz = S.vario;
-  if (sinkGain) {
-    const sink = live && vz < -SINK_ALARM,
-      over = -vz - SINK_ALARM;
-    sinkGain.gain.setTargetAtTime(sink ? Math.min(0.09, 0.035 + over * 0.01) : 0, t, 0.08);
-    if (sink) sinkOsc.frequency.setTargetAtTime(Math.max(110, 230 - over * 16), t, 0.1);
-  }
   if (!live || t < nextTick) return;
   if (vz > 0.1) {
     const k = clamp((vz - 0.1) / 4.4, 0, 1),

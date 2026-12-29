@@ -28,6 +28,7 @@ Then **open the pictures and look at them**. A run without errors only says that
 ## Scripts here
 
 - `look.cjs`: the standard flight above.
+- `assets.cjs`: the pictures of the asset library (docs/ASSETS.md): every glider, sail, part and piece of gear, as four labelled sheets, on Ultra.
 - `feet.cjs`: the pilot's soles against the drawn ground (a ray onto the meshes) standing, on the launch run, in the flare, at touchdown and after, at Lookout or Henson's Gap, with pictures from the side.
 - `gfx-rig.js`: runs in a real browser instead, on the open game page: the same set of views on every build, with the time each takes the graphics card and the processor. How to use it is at the top of the file.
 - `browser.cjs`: the game in a hidden Chrome or Edge on this computer's graphics card, flown by a script (no packages needed). Two scripts use it:
@@ -43,6 +44,8 @@ Then **open the pictures and look at them**. A run without errors only says that
 - `follow.cjs`: the chase cam with the player looking up, down, to both sides and behind, on the ramp, in level flight, in a turn, low over the trees, on final and after the landing, with a cross on the middle of every picture. `size=260x520` shows it as a phone held upright does.
 - `leaves.cjs`: a row of pictures of the trees below the ramp, to make a clip of: in any wind, or with one of the flight's own thermals coming up through them, on Ultra or Max, from the chase cam, the helmet cam or over the slope. It prints the lift beside what the leaves show (docs/PHYSICS.md, section 4).
 - `full-day.cjs`: a Full day at Lookout: the set-up area as you see it to every side, your parked glider and the display gliders from outside, the ramp, a flight, and the texts at each stop to the end of the day, on any glider and graphics level (docs/FULL-DAY.md).
+- `workshop.cjs`: the workshop: the shop as you walk up to it, the garage after a click on it, each part of a glider close up with other parts on, and the glider outside afterwards, on any glider, level (but Max) and size.
+- `boxes.cjs`: the storage boxes at the set-up area: shut, a glider coming out, one set up and all three, from where you stand and from the air, with the button's words and the draw calls at each stop, on any graphics level.
 - `day-light.cjs`: the light of a Full day: the same view at every hour you give it, from the set-up area, toward the sun, back at the cliff or over the valley, on any graphics level (docs/FULL-DAY.md).
 - `comps.cjs`: the competitions: the page's choices, a 14-day competition across the change of site, END, an injury before the change, the 5- and 7-day task lists, and competitions saved by an older build (`old`, run on its own).
 

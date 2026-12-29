@@ -56,7 +56,7 @@ const follower = `readInput = () => {
   input.roll = clamp((want - Math.atan2(-_r.y, _u.y) / DEG) / 10, -1, 1);
 }`;
 /* S turn: at the left barrel until the lesson has seen it for a second, then at the right one. Speed run: hands off but the bar a little (bar) in from
-   just after take-off until late */
+   just after take-off until `until` s */
 const sturn = `readInput = () => {
   const standing = state === 'ready' || state === 'launch';
   input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : 0;
@@ -76,18 +76,30 @@ const sturn = `readInput = () => {
   const want = S.airT > 0.6 ? clamp(((HELD > 1.3 ? to(45) : Math.min(-22, to(-45))) - way) * 1.2, -30, 30) : 0;
   input.roll = clamp((want - Math.atan2(-_r.y, _u.y) / DEG) / 10, -1, 1);
 }`;
-const speedRun = bar => `readInput = () => {
+const speedRun = (bar, until = 9) => `readInput = () => {
   const standing = state === 'ready' || state === 'launch';
-  input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : S.airT > 0.5 && S.airT < 9 ? ${bar} : 0;
+  input.pitch = standing ? clamp(0.12 + S.lA / 12, -1, 1) : S.airT > 0.5 && S.airT < ${until} ? ${bar} : 0;
   input.roll = standing ? clamp(-S.lB / 10, -1, 1) : 0;
 }`;
 
+// Dusty talks on a card before a new lesson and after a flight (src/ui/talk.js): press through it
+async function hear(P) {
+  for (let i = 0; i < 60 && P.run('SW.careerUi.open()'); i++) {
+    P.run(`$('ccBtns').lastElementChild.click()`);
+    await P.wait(0.1);
+  }
+}
 async function fly(P, flare, turn, script) {
+  await hear(P);
   P.run(script || pilot(flare, turn));
   await P.wait(1.5);
   P.run('startLaunch()');
   await P.wait(60, '!result.hidden');
-  return P.run(NOW);
+  const now = P.run(NOW);
+  now.said = P.run('SW.careerUi.open()') ? P.run(`$('ccBody').textContent`) : '';
+  now.sub = `${now.said.trim()} ${now.sub}`.trim(); // (what was said is part of what you are told)
+  await hear(P);
+  return now;
 }
 
 // The Falcon's course in career mode, from the big hill on: every lesson can be flown, and each wants its own barrel
@@ -104,6 +116,7 @@ async function falcon() {
   });
   const next = async from => {
     await P.click(from);
+    await hear(P);
     await P.wait(20, "state === 'ready'");
     await P.wait(1);
   };
@@ -136,11 +149,13 @@ async function falcon() {
       check('lesson 2 is shut until lesson 1 is passed', P.run("$('lessons').children[1].disabled && !$('lessons').children[0].disabled"));
 
       await P.click('1. First flight');
+      check('Dusty says hello first', /Dusty/.test(P.text('#ccTitle')), P.text('#ccTitle'));
+      await hear(P);
       check('lesson 1 starts', await P.wait(20, "state === 'ready'"), P.errors);
       let s = P.run(NOW);
       check('on the Alpha, the small hill, calm air at 8', s.glider === 'alpha' && s.hill === 'small' && s.wind === 0 && s.hour === 8, s);
       await P.wait(0.3);
-      check('you read what to do before the run', /^LESSON 1: /.test(P.run("$('lessonLine').textContent")));
+      check('Dusty has said what to do: the screen only says how to start', P.run("$('lessonLine').textContent") === '');
 
       s = await fly(P, false);
       check('rolling in does not pass', s.title === 'Try again' && s.button === 'TRY AGAIN' && s.saved === '0', s);
@@ -166,7 +181,7 @@ async function falcon() {
 
       // The big hill: each lesson is failed by flying the wrong way, then passed, and leads on to the next
       const BIG = [
-        [2, 8.5, 0, 45, /drifted \d+ degrees to the right/],
+        [2, 8.5, 0, 45, /wandered \d+ degrees to the right/],
         [3, 8.75, -45, 45, /turn to the right\. This one goes left/],
         [4, 9, 45, 0, /degrees short of the barrel/],
         [5, 9 + 10 / 60, -90, -45, /degrees short of the barrel/],
@@ -209,7 +224,7 @@ async function falcon() {
       await again();
       for (let i = 1; i <= 3; i++) {
         s = await fly(P, false, 0, follower);
-        check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar was in for 0%/.test(s.sub), s);
+        check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar in 0\.0 seconds/.test(s.sub), s);
         await again();
       }
       s = await fly(P, false, 0, follower);
@@ -222,6 +237,17 @@ async function falcon() {
       await again();
       s = await fly(P, false, 0, speedRun(0.2));
       check('and passes with it a little in', s.title === 'Passed', s);
+      for (const [bar, until, ok, words] of [
+        [0.2, 2.5, false, 'only two seconds of it are too short'],
+        [0.2, 4, true, 'three and a half seconds are enough'],
+        [0.5, 5, true, 'half in passes too'],
+        [0.3, 99, true, 'and so does a little in all the way to the ground']
+      ]) {
+        P.run('SW.lessons.set(8)');
+        await again();
+        s = await fly(P, false, 0, speedRun(bar, until));
+        check(`the speed run: ${words}`, s.title === (ok ? 'Passed' : 'Try again'), s);
+      }
       check('the cue is gone on the results page', P.run("$('lessonCue').textContent") === '');
 
       // The cues of the earlier lessons, followed

@@ -17,7 +17,9 @@ const near = (a, b, by) => Math.abs(a - b) <= by;
 const info = P => P.run('SW.fullDay.info()');
 
 function page(glider, more = {}) {
-  const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 1, glider, dayKind: 'mid', ...more } });
+  const P = open({
+    saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1, glider, dayKind: 'mid', ...more }
+  });
   const begin = async () => {
     await P.click('CUSTOM FLIGHT');
     await P.click('Lookout');

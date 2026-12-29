@@ -181,7 +181,7 @@
     }
     const newest = Math.floor((wind.t + SPAN - PAST) / STEP),
       // (a Full day: the wind changes with the hour, so all of it is worked out again every 3 minutes of the day)
-      now = `${wind.level} ${wind.dayOff} ${LW.ph[0]} ${SW.day.on ? Math.round(SW.day.hour * 20) : ''}`;
+      now = `${wind.level} ${LW.ph[0]} ${SW.day.on ? Math.round(SW.day.hour * 20) : wind.dayOff}`;
     if (now !== madeFor || newest - made > SPOTS || newest < made) made = newest - SPOTS;
     madeFor = now;
     if (made < newest) U.tRun.value.needsUpdate = true;

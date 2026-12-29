@@ -13,7 +13,9 @@ const check = (what, ok) => {
 const PICKS = ['None', 'Weak', 'Medium', 'High', 'Very strong'];
 
 (async () => {
-  const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free', windLevel: 2, dayKind: 'full', glider: 'falcon' } });
+  const P = open({
+    saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 2, dayKind: 'full', glider: 'falcon' }
+  });
   await P.wait(2);
   await P.click('CUSTOM FLIGHT');
   await P.click('Lookout');

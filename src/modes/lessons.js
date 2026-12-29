@@ -24,7 +24,7 @@
   /* wind: the wind level (0 calm, 1 weak), straight up the slope. hour: on the clock, 8.25 = 8:15. task: what you read before the run.
      feet: only a landing on your feet passes. turn: the barrel to land facing (its angle in world/worlds/hills-ground.js), minus to the left; 0: straight the whole
      way; null: any way. via: the barrel to fly at first. wait: s after take-off before the cue says to turn (the Falcon would cut the
-     corner of the woods). speed: the bar pulled in for most of the flight */
+     corner of the woods). speed: the bar pulled in for some of the flight */
   const big = (name, hour, turn, task, more) => ({ name, hill: 'big', wind: 0, hour, turn, task, ...more });
   const LESSONS = [
     {
@@ -55,7 +55,7 @@
     ),
     big('90 right', 9 + 20 / 60, 90, 'Turn early to the far right barrel, 90 degrees. Level your wings and land facing it.'),
     big('S turn', 9 + 35 / 60, 45, '45 left, hold it a moment, then 45 right. Land facing that barrel.', { via: -45 }),
-    big('Speed run', 9 + 50 / 60, null, 'Ease the bar in a little for most of the flight, and let it out to land.', {
+    big('Speed run', 9 + 50 / 60, null, 'Pull the bar in a little for 3 seconds or more, and let it out to land.', {
       speed: true
     })
   ];
@@ -66,11 +66,12 @@
      is judged: off, how far off its barrel (half way to the next one is about 22); bank, how far from level the wings. All angles in degrees.
      by: m from the barrel; nearer than that the direction to it says nothing */
   const HOLD = { straight: 15, settle: 0.5, end: 2, off: 22, bank: 20, by: 5 };
-  /* the S turn's first leg: at most `off` short of its barrel, and turned at least `least`, for `time` s. The speed run: the bar at least `bar` in for `share` of the air time, and less than
-     `end` as you touch down. `bar` is a slight pull, on purpose: this low, more of it for long flies into the hill, and a tapped arrow key gives no
-     more than a quarter. `much`: from here the cue says to ease out */
+  /* the S turn's first leg: at most `off` short of its barrel, and turned at least `least`, for `time` s. The speed run: the bar at least `bar` in for
+     `time` s, in one go or in pieces, and no belly flop. Seconds, not a share of the flight: a harder pull floats longer over the field, with the bar
+     out. `bar` is a slight pull, on purpose: this low, a lot of it for long flies into the hill, and a tapped arrow key gives no more than a quarter.
+     `much`: from here the cue says to ease out */
   const VIA = { off: 12, least: 15, time: 1 },
-    FAST = { bar: 0.1, share: 0.6, end: 0.3, much: 0.5 };
+    FAST = { bar: 0.1, time: 3, much: 0.5 };
   /* The cues. low: m the wheels over the ground, from where it says push. slope: not over ground steeper than this, rad (a push only slows you there).
      bank: degrees from level that are worth a word. steer: degrees off straight. turn: degrees off the barrel. near: this close to the turn's direction, level out */
   const CUE = { low: 1.8, slope: 9 * DEG, bank: 8, steer: 6, turn: 10, near: 25 };
@@ -116,23 +117,23 @@
     }
     return false;
   }
-  // The share of the air time with the bar in, 0 .. 1
-  const inShare = () => path.filter(p => p[3] >= FAST.bar).length / path.length;
+  // How long the bar has been in, s
+  const barIn = () => path.reduce((sum, p, i) => (i && p[3] >= FAST.bar ? sum + p[0] - path[i - 1][0] : sum), 0);
 
   // What was wrong with the flying of a big hill lesson, in a sentence; '' when it was as asked
   function fault({ turn, via, speed }) {
-    if (!path.length) return 'That flight was too short to count.';
+    if (!path.length) return 'Blink and you missed it. That one was too short to count, man.';
     if (speed) {
-      if (S.landKind === 'flop') return 'That was too much bar, and you hit hard. A little is enough.';
-      if (inShare() < FAST.share)
-        return `The bar was in for ${Math.round(inShare() * 100)}% of the flight. It needs ${FAST.share * 100}: ease it in soon after take-off.`;
-      return path[path.length - 1][3] >= FAST.end ? 'Let the bar out before you touch down.' : '';
+      if (S.landKind === 'flop') return 'Whoa, too much bar and you hit hard. A little is plenty.';
+      return barIn() < FAST.time
+        ? `You had the bar in ${barIn().toFixed(1)} seconds, and we want ${FAST.time}. Ease it in soon after take-off.`
+        : '';
     }
-    if (via && !went(via)) return `Go ${side(via)} first: point at the barrel there and hold it a second, then come back.`;
+    if (via && !went(via)) return `Go ${side(via)} first, friend. Point at that barrel, hang there a second, then come back.`;
     if (!turn) {
       const most = path.filter(p => p[0] > HOLD.settle).reduce((m, p) => (Math.abs(p[1]) > Math.abs(m) ? p[1] : m), 0);
       return Math.abs(most) > HOLD.straight
-        ? `You drifted ${Math.round(Math.abs(most))} degrees to the ${side(most)}. Correct early, and gently.`
+        ? `You wandered ${Math.round(Math.abs(most))} degrees to the ${side(most)}. Fix it early and gently, no big moves.`
         : '';
     }
     const last = path.filter(p => p[0] >= path[path.length - 1][0] - HOLD.end),
@@ -143,12 +144,13 @@
         .map(p => round(p.way - p.to.way) * Math.sign(turn)),
       over = misses.length ? mean(misses) : 0; // more than 0: too far round; right at the barrel: 0
     if (Math.abs(over) > HOLD.off) {
-      if (flew * turn < 0 && Math.abs(flew) > HOLD.straight) return `That was a turn to the ${side(flew)}. This one goes ${side(turn)}.`;
+      if (flew * turn < 0 && Math.abs(flew) > HOLD.straight)
+        return `Ha, that was a turn to the ${side(flew)}. This one goes ${side(turn)}.`;
       return over > 0
-        ? `You went ${Math.round(over)} degrees past the barrel. Level your wings sooner.`
-        : `You stopped ${Math.round(-over)} degrees short of the barrel. Start the turn sooner.`;
+        ? `You sailed ${Math.round(over)} degrees past the barrel. Level your wings sooner.`
+        : `You came up ${Math.round(-over)} degrees short of the barrel. Start the turn sooner.`;
     }
-    return mean(last.map(p => Math.abs(p[2]))) > HOLD.bank ? 'You were still banked at the end. Level your wings before you are low.' : '';
+    return mean(last.map(p => Math.abs(p[2]))) > HOLD.bank ? 'Still banked at the end there. Level your wings before you get low.' : '';
   }
 
   // The cue for the turn under way; '' when the pilot is doing it
@@ -175,15 +177,24 @@
     if (l.speed) {
       if (push) return 'LET IT OUT';
       if (input.pitch > FAST.much) return 'EASE OUT';
-      return !low && input.pitch < FAST.bar ? 'PULL IN A LITTLE' : '';
+      return !low && input.pitch < FAST.bar && barIn() < FAST.time ? 'PULL IN A LITTLE' : '';
     }
     if (full && push) return 'PUSH NOW';
     if (l.feet) return Math.abs(bank) > CUE.bank ? 'LEVEL THE WINGS' : '';
     return steer(l, way, bank);
   }
 
+  // The barrel to fly at now, for the marker over it (ui/hud.js): { x, z }, or null
+  function aim() {
+    const l = lesson();
+    if (!l || l.hill !== 'big') return null;
+    const angle = l.via && !went(l.via) ? l.via : l.turn || 0;
+    return SW.hillsGround.barrels(GL.key).find(b => b.angle === angle);
+  }
+
   SW.lessons = {
     LESSONS,
+    aim,
     cue,
     onPass: null,
     on: () => flying !== null,

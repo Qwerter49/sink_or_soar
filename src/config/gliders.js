@@ -324,9 +324,12 @@ function sizeRig(g, out) {
   return out.set(sx, 1, g.area / 20.7 / sx);
 }
 function applyGlider(key) {
-  GL = SW.career.worn(GLIDERS[key] || GLIDERS.sport); // (career mode: as worn as yours is)
+  const glider = GLIDERS[key] || GLIDERS.sport;
+  SW.gliderSetup.wear(glider.key); // (what is on it: src/config/glider-setup.js)
+  GL = SW.gliderSetup.tuned(SW.career.worn(glider)); // (career mode: as worn as yours is)
   SPAN = GL.spanM / 2;
   sizeRig(GL, rig.scale);
+  wearSail(); // (render/glider-model.js)
   TURN = GL.turn;
   V_STALL = GL.vStall;
   V_RECOVER = GL.vRecover;
@@ -334,10 +337,10 @@ function applyGlider(key) {
   // The hills keep their own pick, so that a lesson does not change the glider you fly elsewhere
   if (GL.sites || worldKey === 'hills') store.set('gliderHills', GL.key);
   else store.set('glider', GL.key);
-  if (SW.airframe) SW.airframe.set(GL.single); // the frame under a single surface wing (src/render/airframe.js)
-  if (SW.setKing) SW.setKing(GL.key); // kingpost on the Falcon and Sport 3 (src/render/glider-model.js)
   if (SW.baseTube) SW.baseTube.set(GL.key); // each glider's own base tube (src/render/base-tube.js)
-  if (SW.wheels) SW.wheels.fit(GL.wheels || SW.apron.on); // (src/render/lesson-gear.js)
+  if (SW.airframe) SW.airframe.set(GL.key); // the frame under a single surface wing, or the keel (src/render/airframe.js)
+  if (SW.setWing) SW.setWing(GL.key); // its sail, its wires, and a kingpost on all but the RX (src/render/glider-model.js)
+  if (SW.wheels) SW.wheels.refit(); // (src/render/lesson-gear.js)
   document.querySelectorAll('[data-glider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.glider === GL.key)));
   refreshGliderSpec();
 }

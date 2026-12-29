@@ -84,7 +84,8 @@
       'DAILY FLYING, THE DAILY COMP AND THE WINGMAN WEEKEND (LOOKOUT)',
       () => [
         'Three flight types that fly the day from dawn at 6:40 AM to dusk at 8:20 PM, as many flights as you like. Each day has a wind of its own.',
-        `You start at the set-up area. A minute of waiting there or on the ramp is half an hour of the day. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
+        `You start at the set-up area. A minute of waiting there is two minutes of the day, and on the ramp half an hour. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
+        `Between the office and the shop stand three storage boxes, each with a glider in it. ${touch() ? 'Tap' : 'Click'} one and its glider is set up in front of it; all three can stand there at once. You fly the last one you set up or ${touch() ? 'tapped' : 'clicked'}. A press on the box puts it away again.`,
         'In the air the day runs in real time. An hour after a landing you are back on top; a broken tube takes 4 hours. Anything worse, an injury, or hitting a tree ends the day.',
         'At the end you see your total time in the air. DAY ANALYSIS lays all your flights over each other; each has an ANALYSIS of its own too.',
         'The Daily comp is five such days against five other pilots, who fly the same sky by the same rules. The most time in the air and the most height over launch are worth 1,000 points each, every day.',
@@ -97,7 +98,8 @@
       'SPEED (VG) AND SPEEDS',
       () => [
         `Variable geometry (VG): ${touch() ? 'drag the rope on screen' : 'press T, Y, U, I or O'} from loose (slow, floaty) to tight (fast, flat). Loose to climb in a thermal, tight to run between them.`,
-        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal.'
+        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal. In career mode time also speeds up by itself: fly straight without any input and it slowly goes faster, up to 5x, until you steer.',
+        'In career mode the thermal assistant vario flies for you. Turn one full circle in a thermal and it carries you up. Near cloud base, hands off, it flies its best glide to the next big cloud; steer left or right to pick another. Lower down, pull in slowly all the way to start a best glide. Along a ridge it keeps you in the lift. Steer firmly or tap the screen to take over. It gets better the more you fly with it.'
       ]
     ],
     [
@@ -140,7 +142,7 @@
     document.getElementById('howto').hidden = false;
     const t = document.getElementById('ht-' + sec);
     if (t) t.scrollIntoView();
-    else box.scrollTop = 0;
+    else box.scrollTop = box.scrollLeft = 0;
   };
   document.getElementById('btnHowtoBack').addEventListener('click', () => {
     document.getElementById('howto').hidden = true;

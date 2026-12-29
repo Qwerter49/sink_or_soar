@@ -36,6 +36,8 @@ Each day draws a speed from a bell curve: 8 mph in the middle, 4 mph standard de
 
 The game's air has five wind levels. A day is flown on the nearest one, and `SW.day.blow` makes that level's wind as much stronger or weaker as the day's own speed asks for.
 
+How that wind turns during the day, and whether the clouds over-develop, is a plan that the day draws with its speed ([FULL-DAY.md](FULL-DAY.md), "No two days alike"). It goes for all three flight types and for career mode's days, but not for its school days.
+
 ## The analyses
 
 - **Each flight:** ANALYSIS on its results screen, and later from the button beside it in the day's table.
@@ -77,7 +79,8 @@ On very strong days the weaker ones often end in the trees. Their day (when they
 Three days in a row against all ten pilots (Build 541). The days, the wind, the clock and what a crash costs are those above. What differs:
 
 - **Only the best flight of the day counts,** yours and theirs. A flight is worth up to 100 points, so a perfect weekend is 300. The winner has the most points over the three days; on a tie the better landings decide, then the longer time in the air.
-- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly. Total it and your weekend is over: your points so far count, and the others fly the days that are left.
+- **In career mode** the first weekend comes after 30 flights. The next can begin 4 days after the last one ended while the competitions don't take you yet, 10 days after that (`WEEKEND_EVERY`). Every pilot gets XC recognition by place, with or without points (`WEEKEND_REC`, both in `src/modes/career.js`).
+- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly. Total it and your weekend is over: your points so far count, and the others fly the days that are left. In career mode the school lends you its Falcon when yours is totaled, or broken or torn and you can’t pay to mend it (SHOP); the others then fly what you fly, and only totaling the school’s ends the weekend.
 
 | | Falcon | Sport 3 |
 | --- | --- | --- |
@@ -95,8 +98,8 @@ Three days in a row against all ten pilots (Build 541). The days, the wind, the 
 
 - An injury scores nothing for the whole flight. After any other crash the points for the flying stay.
 - **The task** is another one each day, drawn when the weekend begins from the seven that the 7-day sport competition flies. Its start is open as soon as you are off the ramp. Turnpoints count in their order. There are no points for speed.
-- **The others launch when you do.** While you stand on the ramp they stand in line beside it. The first begins to run 5 seconds after you, then one every 5 seconds. They go again each time you go; only a pilot who is still in the air, mends a tube or is out for the day stays behind.
-- **A day you end without flying** scores 0. The others then fly one flight at 2 PM.
+- **The others launch when you do.** While you stand on the ramp they stand in line beside it. The first begins to run 5 seconds after you, then one every 5 seconds. They go again each time you go; only a pilot who is still in the air, mends a tube or is out for the day stays behind. When the day's wind is from behind or strong across they all stay on top, whatever you do.
+- **A day you end without flying** scores 0. The others then fly one flight at 2 PM, or at the nearest hour with a wind they can launch in.
 - **The end:** gold, silver and bronze for the best three, each trophy a design of its own (`src/ui/trophies.js`). MY BESTS keeps those you win.
 
 The points are in `src/modes/wingman.js`. How good the others are (one flight each at 2 PM, 6 days for each wind, measured with the test tool):

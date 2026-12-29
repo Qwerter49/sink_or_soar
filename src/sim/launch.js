@@ -42,7 +42,9 @@ function launchWindIn(ahead, out) {
   const gust = Math.pow(Math.max(0, Math.sin(t * 0.29 + ph[2])), 10); // about 2.5 s long, every 22 s
   out.speed = Math.max(0, _lw.speed * (1 + swell * L.amp * cyc + swell * L.gust * gust));
   // on a cross day the thermal cycles still come straight up the slope every so often (~5-10 s in every ~40 s, straighter than a normal day's): wait for one to launch
-  const straight = wind.dayOff ? U.smooth(0.35, 0.8, Math.sin(t * 0.155 + ph[2] * 1.7)) : 0;
+  // (a Full day: when the wind has swung far across or behind, they no longer do: src/sim/day-weather.js)
+  const { veer, aim } = SW.day.now,
+    straight = (wind.dayOff ? U.smooth(0.35, 0.8, Math.sin(t * 0.155 + ph[2] * 1.7)) : 0) * (1 - veer * U.smooth(50, 80, Math.abs(aim)));
   out.from =
     lerp(_lw.from, 0.5 * (_lw.from - wind.dayOff), straight) +
     swell * L.cross * (1 - 0.6 * straight) * (0.65 * Math.sin(t * 0.19 + ph[3]) + 0.35 * Math.sin(t * 0.53 + ph[1]));
@@ -84,7 +86,7 @@ function launchWindGrade() {
     side = LW.from > 0 ? 'RIGHT' : 'LEFT';
   if (SW.day.on) {
     if (LW.head < -0.4) {
-      // the night wind, which is gone by 10 (src/sim/tail-launch.js: what it does to a launch)
+      // the night wind, which is gone by 10, or a day's wind that has turned (src/sim/tail-launch.js: what it does to a launch)
       const risk = SW.tailLaunch.grade(-LW.head);
       return risk === 'fine'
         ? ['LIGHT FROM BEHIND \u00b7 OK', true]
@@ -117,6 +119,10 @@ function dayLine() {
   return `DAY ${SW.comp.day + 1} · WIND ${WLEVELS[wind.level].name.toUpperCase()} · ${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} PM · `;
 }
 
+/* How much harder a cross wind pushes the wing over than an ordinary day's: more when a Full day's wind has swung round to the side (src/sim/day-weather.js).
+   At TURNED a full lean no longer holds a Medium wind from 80 degrees off; in the straighter cycles of a wind 60 degrees off there is hardly a push. */
+const TURNED = 0.9;
+const crossPush = () => 1 + TURNED * SW.day.now.veer;
 function launchControl(dt, vRun) {
   const L = LCYC[wind.level],
     va = Math.max(0, vRun + LW.head),
@@ -135,7 +141,7 @@ function launchControl(dt, vRun) {
     // (at the training hills a high nose is no crash: the wing lifts off too soon and sinks back onto the grass, src/sim/hill-flight.js)
     S.lA += 3 * (nose - S.lA) * dt;
     if (staysUpright()) S.lA = Math.min(S.lA, NOSE_POP - 0.5);
-    const pushed = LS.gentle() * hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + LS.sway();
+    const pushed = LS.gentle() * hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + LS.sway();
     S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
     return launchHeld(dt);
   }
@@ -146,7 +152,7 @@ function launchControl(dt, vRun) {
     3 *
     (Math.max(NOSE_IN + 3, (12 - 3 * launchWK()) * q + hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting - pb) - S.lA) *
     dt; // a strong gust is more than the bar can hold
-  S.lB += 3 * (hk * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side + 0.4 * chop) + 22 * input.roll - S.lB) * dt; // and so is a strong cross
+  S.lB += 3 * (hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + 22 * input.roll - S.lB) * dt; // and so is a strong cross
   return launchHeld(dt);
 }
 // Is the glider still in hand? False: the launch is blown.
@@ -253,6 +259,7 @@ const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; goi
 /* The prompt in the middle of the screen: tap to launch, then tap to go prone. */
 function updateLaunchUI() {
   $('lessonCue').textContent = SW.lessons.cue(); // (in the air, during a lesson: src/modes/lessons.js)
+  if (SW.lessons.on() && (state === 'ready' || state === 'launch')) updatePip(); // (the lesson's barrel, from the start: ui/hud.js)
   const tap = coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
@@ -261,25 +268,29 @@ function updateLaunchUI() {
   count.hidden = !(ready || run || prone || fin);
   if (count.hidden) return;
   count.classList.add('ready');
-  $('lessonLine').textContent = ready ? SW.lessons.task() : ''; // (src/modes/lessons.js)
+  const quiet = SW.careerUi.quiet(); // (at school Dusty has said it all: only how to start, and what is wrong)
+  $('lessonLine').textContent = ready && !quiet ? SW.lessons.task() : ''; // (src/modes/lessons.js)
   $('countN').textContent = ready ? tap : '';
   const cs = $('countS');
   if (ready) {
     const [txt, good] = launchWindGrade(),
       LS = SW.launchStance,
       off = LS.on() ? LS.cue() : '';
-    cs.innerHTML =
-      SW.careerUi.cue() +
-      dayLine() +
-      (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
-      (steering.by() === 'tilt' && (!LS.on() || LS.levelling())
-        ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
-        : steering.tiltFailed() && coarseUI()
-          ? 'NO TILT HERE, DRAG TO STEER · '
-          : '') +
-      `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
-      `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>` +
-      (LS.on() ? `<br><span class="${off ? 'lwBad' : 'lwGood'}">${off || (good ? 'LEVEL \u00b7 GO' : 'LEVEL \u00b7 HOLD IT')}</span>` : '');
+    cs.innerHTML = quiet
+      ? `${tap} TO RUN${off ? `<br><span class="lwBad">${off}</span>` : ''}`
+      : SW.careerUi.cue() +
+        dayLine() +
+        (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
+        (steering.by() === 'tilt' && (!LS.on() || LS.levelling())
+          ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
+          : steering.tiltFailed() && coarseUI()
+            ? 'NO TILT HERE, DRAG TO STEER · '
+            : '') +
+        `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
+        `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>` +
+        (LS.on()
+          ? `<br><span class="${off ? 'lwBad' : 'lwGood'}">${off || (good ? 'LEVEL \u00b7 GO' : 'LEVEL \u00b7 HOLD IT')}</span>`
+          : '');
   } else if (run) {
     const cue =
       S.lA > 7

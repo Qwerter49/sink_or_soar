@@ -392,7 +392,11 @@ function drawLessons() {
       b.className = 'btn ghost';
       b.textContent = `${n + 1}. ${l.name}${SW.lessons.passed(n) ? ' \u2713' : ''}`;
       b.disabled = !SW.lessons.open(n);
-      b.addEventListener('click', () => SW.lessons.start(n));
+      b.addEventListener('click', () => {
+        const words = SW.talkWords.brief(n, 'alpha');
+        if (words.length) SW.talk.show(words, () => SW.lessons.start(n));
+        else SW.lessons.start(n);
+      });
       return b;
     })
   );
@@ -506,7 +510,7 @@ function dayNote() {
       : SW.fullDay.comp()
         ? 'Five days in a row against five other pilots. Each day the most time in the air is worth 1,000 points, and so is the most height over launch; everyone else gets their share of that. The most points after day 5 wins. '
         : '') +
-    'Fly as often as you like from 6:40 AM, just before sunrise, to 8:20 PM, just after sunset. Waiting on top, a minute is half an hour; flying is real time; an hour after a landing you are back on top. ' +
+    'Fly as often as you like from 6:40 AM, just before sunrise, to 8:20 PM, just after sunset. A minute at the set-up area is two minutes of the day, and on the ramp half an hour; flying is real time; an hour after a landing you are back on top. ' +
     'A broken tube takes 4 hours to mend. Anything worse, an injury, or hitting a tree ends the day. ' +
     'Every day has a wind of its own, mostly 4 to 12 mph and seldom calm or very strong; before 9:30 AM it blows from behind. ' +
     'Thermals start at 11, small and rough, and are strongest from 2 to 4 PM. ' +
@@ -727,7 +731,11 @@ const CAUSE = {
 };
 /* What your crash costs you in a competition (src/modes/comp.js SW.recoveryOf: a broken tube 1 day, an injury 3, a totaled glider out
      for good), from the crash tier (S.crashTier, src/sim/scoring.js crash) and whether you were hurt. {} when it costs nothing. */
-const youRecovery = () => (isComp() && state === 'crashed' ? SW.recoveryOf(youInjured(), S.crashTier || 0) : {});
+const youRecovery = () => {
+  if (!isComp() || state !== 'crashed') return {};
+  const tier = S.crashTier || 0; // (a spare part of career mode mends the break: then only an injury costs days)
+  return SW.recoveryOf(youInjured(), SW.career.spared() && tier < 3 ? 0 : tier);
+};
 const dayList = (a, b) => (a === b ? `day ${a}` : b === a + 1 ? `days ${a} and ${b}` : `days ${a} to ${b}`);
 // The result's line for it, in plain words. day: today's day number (from 1); n: days in the competition.
 function recoveryText(rec, day, n) {
@@ -899,7 +907,7 @@ function showDayTable(final) {
 // The parts of the results screen that belong to one flight. Hidden when it shows a whole Full day (src/ui/setup-area.js endDay).
 function flightParts(on) {
   $('resStats').hidden = $('btnAnalysis').hidden = !on;
-  $('btnDayAnalysis').hidden = $('resTrophies').hidden = true; // (setup-area.js shows them with a day's results)
+  $('btnDayAnalysis').hidden = $('btnDayWeather').hidden = $('resTrophies').hidden = true; // (setup-area.js shows them with a day's results)
   if (on) return;
   for (const id of ['resParts', 'btnHowRes', 'btnHighlights', 'btnSaveReel']) $(id).hidden = true;
   $('resBoard').textContent = '';
@@ -978,18 +986,19 @@ function showResult(kind, lost) {
   if (hills) {
     final = 0;
     partsRows = null;
-    ({ tag, sub } = hills);
+    ({ tag } = hills);
+    sub = ''; // (Dusty says it, on a card of his own: src/ui/talk.js)
   }
   if (S.injured || (xcMode() && youInjured())) {
     final = 0;
     tag = 'INJURED';
     sub = `${why} The pilot is injured: no points for this flight.`;
   } // a hard lawn dart (src/sim/landing.js)
+  const career = SW.careerUi ? SW.careerUi.judge() : () => {}; // (before the day writes the flight down, and before what a crash costs: a spare part)
   if (isComp() && !SW.comp.done()) {
     const rt = recoveryText(youRecovery(), SW.comp.day + 1, SW.comp.nDays());
     if (rt) sub = `${sub}\n${rt}`;
   } // (what the crash costs you in the competition: days missed, or the end of it)
-  const career = SW.careerUi ? SW.careerUi.judge() : () => {}; // (before the day writes the flight down: a morning can end with it)
   const compTag = showDayTable(final),
     flown = setupArea.flightDone(final, tag), // (a flight of a day of daily flying: { tag, note })
     dayTag = compTag || (flown && flown.tag);
@@ -1018,10 +1027,16 @@ function showResult(kind, lost) {
     $('resTitle').dataset.day || ($('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`); // (competition: placement-first day points; the flight points below are the secondary part)
   if (hills) $('resTitle').textContent = hills.title;
   const lesson = hills && SW.lessons.judge(kind); // a lesson: passed, or try again (src/modes/lessons.js)
+  if (hills) {
+    SW.talk.queue(SW.talkWords.hill((lesson && lesson.sentence) || hills.sub));
+    // (passed: what the next lesson is about, while they're at it)
+    // (in career mode that waits until the next lesson starts, after any card that is due: H1 before the big hill)
+    if (lesson && lesson.button === 'NEXT LESSON' && !SW.career.on()) SW.talk.queue(SW.talkWords.brief(SW.lessons.current() + 1, 'alpha'));
+  }
   if (lesson) {
     $('resTag').textContent = lesson.tag;
     $('resTitle').textContent = lesson.title;
-    $('resSub').textContent = `${lesson.sentence || sub} ${lesson.note || ''}`.trim();
+    $('resSub').textContent = lesson.note || '';
     $('btnAgain').textContent = lesson.button;
   }
   // the score breakdown as a small table (free flight, cross-country, competition)
@@ -1052,6 +1067,7 @@ function showResult(kind, lost) {
   refreshMenu();
   career();
   $('btnAgain').focus();
+  SW.talk.flush();
 }
 
 /* ---------- Menu as steps ----------
@@ -1375,6 +1391,7 @@ $('btnSim').addEventListener('click', () => {
   menuPage('site');
 }); // (custom flight: competitions live on their own page now)
 $('btnFlyLast').addEventListener('click', () => $('btnFly').click());
+$('btnWorkshop').addEventListener('click', () => SW.workshop.open()); // (the garage where you set up your glider: src/workshop/door.js)
 $('btnSettings').addEventListener('click', () => menuPage('settings'));
 $('btnHudMenu').addEventListener('click', () => openHudSet(menu));
 $('btnStepBack').addEventListener('click', () => menuPage(stepFrom(-1) || 'home'));

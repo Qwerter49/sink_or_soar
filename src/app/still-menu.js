@@ -12,7 +12,7 @@
        drawn: that one can take a while on a phone (the graphics chip gets every shader and texture). whenDrawn(fn) runs fn at that moment;
        the loading screen closes with it.
    To change the picture: src/ui/pictures/menu-wide.jpg (phones, sideways), menu-tall.jpg (upright) and menu-large.jpg (computers), set at
-   #still in src/ui/styles.css. tests/playtest/screenshots.cjs takes them (scene wingover-cloud). Keep the first two under about 90 KB, since
+   #still in src/ui/styles.css. tests/playtest/screenshots.cjs takes them (scene menu: the view from the set-up area at Lookout). Keep the first two under about 90 KB, since
    every phone downloads one before its first menu, and the large one under about 400 KB.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: util/util.js, app/shared.js, app/run-state.js, audio/audio.js, app/main-loop.js (startFrames).

@@ -6,6 +6,7 @@
      await P.wait(2);                let the page run for 2 seconds of its own time
      P.run('state')                  read or run anything in the game's scope
    open({ stillMenu: false }) keeps the live world behind the menu on a phone, to compare the two ways of loading.
+   A Full day here is a hot one, with a glass-off, unless `saved` says otherwise (dayHigh), and its weather report opens by itself only with open({ report: true }).
    P.net counts the downloads and can break them: P.net.mode = 'ok' | 'offline' | 'stalled'. P.frames counts frames asked for, P.draws
    pictures drawn, P.sound.state the sound device.
    What it can't show: layout, pictures, real touch, speed. Needs three (npm install); without it only the menus run (P.has3D is false).
@@ -80,6 +81,10 @@ class Element {
       this.childNodes.push(node);
       if (node.tagName === 'SCRIPT' && node.isLive) page.runScript(node);
     }
+  }
+  contains(n) {
+    for (; n; n = n.parentElement) if (n === this) return true;
+    return false;
   }
   appendChild(n) {
     this.append(n);
@@ -176,6 +181,9 @@ class Element {
   getContext() {
     return harmless();
   }
+  toDataURL() {
+    return 'data:,';
+  }
   matches(sel) {
     return sel.split(',').some(s => matchesChain(this, s.trim().split(/\s*>\s*|\s+/)));
   }
@@ -265,12 +273,24 @@ function harmless(vectors) {
 }
 
 let page = null; // the open page (one per process)
-function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, saved = {}, storage = {}, webgl = true, seed = 1 } = {}) {
+function open({
+  root = path.join(__dirname, '..'),
+  phone = true,
+  stillMenu,
+  saved = {},
+  storage = {},
+  webgl = true,
+  seed = 1,
+  report = false
+} = {}) {
   const g = global,
     errors = [],
     html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   let s = seed >>> 0;
+  let id = 77;
   Math.random = () => {
+    // (three.js draws the ids of its objects apart: otherwise each new object in the game gives these tests other weather)
+    if (/generateUUID/.test(new Error().stack)) return (id = (id * 16807) % 2147483647) / 2147483647;
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
@@ -322,7 +342,13 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   }
 
   /* ---------- The browser's window ---------- */
-  const store = new Map([...Object.entries(saved).map(([k, v]) => ['groundhorny.' + k, String(v)]), ...Object.entries(storage)]);
+  const store = new Map([
+    ['groundhorny.dayHigh', 'hot'],
+    ['groundhorny.tryouts', '0'], // (the ideas being tried out: app/tryouts.js)
+    ['groundhorny.flySpeed', '1'], // (the tests that time things run at 100%: app/main-loop.js)
+    ...Object.entries(saved).map(([k, v]) => ['groundhorny.' + k, String(v)]),
+    ...Object.entries(storage)
+  ]);
   const localStorage = new Proxy(
     {
       getItem: k => store.get(k) ?? null,
@@ -364,7 +390,9 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
       onWindow[type] = (onWindow[type] || []).filter(f => f !== fn);
     },
     dispatchEvent(e) {
-      for (const fn of onWindow[e.type] || []) fn(e);
+      let stopped = false;
+      e.stopImmediatePropagation = () => (stopped = true);
+      for (const fn of onWindow[e.type] || []) if (!stopped) fn(e);
     },
     requestAnimationFrame: fn => (counts.frames++, clock.frames.push(fn)),
     cancelAnimationFrame() {},
@@ -427,12 +455,15 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   page = {
     document,
     runScript(el) {
-      if (!el.textContent) return; // (a script with an address: not used here)
+      const { src } = el; // (a file that the page asks for later on: src/workshop/door.js)
+      if (!el.textContent && !src) return;
       try {
-        run(el.textContent, (el.textContent.match(/sourceURL=(\S+)/) || [])[1]);
+        if (src) run(fs.readFileSync(path.join(root, src), 'utf8'), src);
+        else run(el.textContent, (el.textContent.match(/sourceURL=(\S+)/) || [])[1]);
       } catch (e) {
         errors.push(e.stack.split('\n').slice(0, 3).join(' | '));
       }
+      if (src && el.onload) el.onload();
     }
   };
   queue.push(...scripts(html));
@@ -451,6 +482,9 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
       errors.push(`${src || 'inline script'}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`);
     }
   }
+
+  if (!report)
+    run('if (SW.weatherReport) { SW.weatherReport.due = () => {}; SW.weatherReport.openTomorrow = () => !!SW.fullDay.tomorrow(); }'); // (the next day is drawn all the same)
 
   /* ---------- What a test does ---------- */
   // Let the page run for some of its own seconds, or until a test in the game's scope is true. Real time is only spent on the work itself.

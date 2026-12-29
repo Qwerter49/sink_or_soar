@@ -12,6 +12,9 @@
         Not every morning has it (MORNINGS in modes/full-day.js): on some the slope is calm, and on some `night` is below 0, and the same layer of
         air moves up the slope instead: a light headwind.
 
+   At any hour from about 10 the day's wind can swing round to a cross or a tail wind for a while: when, and how far, is src/sim/day-weather.js.
+   launchable() says whether the wind at launch lets anybody go.
+
    To change: the hours in day.js; how thick the night wind is and which slopes have it in NIGHT.
    Uses: util/util.js, sim/day.js; once the game runs: world/engine-world.js (E.world.slopeAt, gridH), sim/wind.js (windAt, windEase, WLEVELS, MPH), sim/flight-state.js (S).
    Used by: sim/wind.js, sim/launch.js, sim/flight.js, world/ridge-lift.js, world/worlds/site-air.js, world/worlds/lookout.js,
@@ -80,7 +83,8 @@
   let stood = null;
   function stepUp(level) {
     const speed = pick => windEase(pick.mph * MPH),
-      now = day.now.wind * speed(WLEVELS[level]) - day.now.night,
+      { veer, aim } = day.now, // (a wind that has turned to the side or behind holds nobody at the edge)
+      now = day.now.wind * speed(WLEVELS[level]) * lerp(1, Math.cos((aim * Math.PI) / 180), veer) - day.now.night,
       off = WLEVELS.map(pick => Math.abs(speed(pick) - now));
     stood = off.indexOf(Math.min(...off));
   }
@@ -93,9 +97,33 @@
     return addNight(windAt(y, out, true), x, y, z, 0);
   }
 
+  /* Can a careful pilot launch in the day's wind now? Not with it from behind or strong across. Its steady part counts, without the night wind:
+     what that does to a launch is each pilot's own risk (src/sim/tail-launch.js). */
+  const NO_LAUNCH = { behind: 0.9, cross: 3 }, // m/s
+    ramp = {};
+  function launchable() {
+    const { speed, from } = windAt(S.launchG + 3, ramp, true),
+      a = (from * Math.PI) / 180;
+    return speed * Math.cos(a) > -NO_LAUNCH.behind && Math.abs(speed * Math.sin(a)) < NO_LAUNCH.cross;
+  }
+  // The hour nearest to `hour` at which it can, from 10 AM to 7 PM; `hour` itself when there is none.
+  function launchHour(hour) {
+    const keep = day.hour,
+      opens = h => h >= 10 && h <= 19 && (day.start(h), launchable());
+    let found = hour;
+    for (let off = 0; off < 9; off += 0.1) {
+      const h = [hour + off, hour - off].find(opens);
+      if (h === undefined) continue;
+      found = h;
+      break;
+    }
+    day.start(keep);
+    return found;
+  }
+
   /* How much rougher than the open air the landing field is, as an addition to its rotor. tw: its rotor at midday (added to 1, times the wind's own
      roughness); near: 1 over the field .. 0 outside. `field` and `gusts` say how rough both are, against midday. */
   const fieldRotor = (tw, near) => (day.now.gusts > 0 ? tw + (day.now.field / day.now.gusts - 1) * near * (1 + tw) : tw);
 
-  SW.dayWind = { speedAt, swell, nightOver, addNight, atLaunch, fieldRotor, stepUp, standFor, NIGHT };
+  SW.dayWind = { speedAt, swell, nightOver, addNight, atLaunch, launchable, launchHour, fieldRotor, stepUp, standFor, NIGHT };
 })();

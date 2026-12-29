@@ -1,5 +1,5 @@
 /* The open frame under a single surface wing (src/render/airframe.js): the Falcon shows its crossbar, front tubes, keel and battens, the gliders with an
-   undersail don't, the other pilots' gliders match yours, nothing pokes through the cloth, and a crash that folds the wing folds the frame with it and
+   undersail only the end of their keel, the other pilots' gliders match yours, nothing pokes through the cloth, and a crash that folds the wing folds the frame with it and
    leaves it whole for the next flight. How the wing flies is not touched (tests/controls.cjs).
    Run: npm run airframe. What it can't show: how it looks (tests/playtest). */
 'use strict';
@@ -18,13 +18,16 @@ for (const [key, open] of [
   ['rx', false]
 ]) {
   H.run(`applyGlider('${key}'); resetRun(); SW.rivals.styleModels();`);
+  // (without the open frame only the keel is left: nothing wider than 5 cm)
+  const wide = H.run(`(() => { const g = SW.airframe.mesh.geometry; g.computeBoundingBox(); return g.boundingBox.max.x; })()`);
   check(
     `${key}: the open frame ${open ? 'shows' : 'does not show'}`,
-    H.run('SW.airframe.mesh.visible') === open && H.run('SW.airframe.single()') === open
+    wide > 2 === open && (open || wide < 0.05) && H.run('SW.airframe.single()') === open,
+    wide
   );
   check(
     `${key}: and so on the other pilots' gliders`,
-    H.run(`SW.rivals.list.every(r => r.mesh.getObjectByName('airframe').visible === ${open})`)
+    H.run(`SW.rivals.list.every(r => r.mesh.getObjectByName('airframe').geometry === SW.airframe.mesh.geometry)`)
   );
 }
 

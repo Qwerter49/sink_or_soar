@@ -280,6 +280,19 @@
   background: var(--warn);
   color: #111;
 }
+/* What the autopilot is doing, over the sim speed buttons (src/sim/autopilot.js) */
+#speedBar #autoChip {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+  width: max-content;
+  max-width: 260px;
+  height: auto;
+  padding: 6px 9px;
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: right;
+}
 #woaLabel {
   position: fixed;
   right: calc(10px + var(--sar));
@@ -1234,6 +1247,189 @@ body.atSetup #gateBar {
   border-radius: 50%;
   background: var(--warn);
 }
+#btnWeather {
+  margin-top: 10px;
+  padding: 7px 11px;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  box-shadow: none;
+  pointer-events: auto;
+}
+/* The weather report (src/ui/weather-report.js) */
+.wxTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+.wxTable th {
+  padding: 0 4px 4px 0;
+  text-align: left;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #c9d4e2;
+}
+.wxTable td {
+  padding: 3px 4px 3px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.wxTable .you td {
+  background: rgba(255, 255, 255, 0.14);
+}
+.wxTable .good {
+  color: #8ee59b;
+}
+.wxTable .warn {
+  color: var(--warn);
+}
+.wxTable .bad {
+  color: #ff9c8a;
+}
+@media (max-width: 480px) {
+  .wxTable {
+    font-size: 13px;
+  }
+  .wxTable th {
+    font-size: 9px;
+    letter-spacing: 0;
+  }
+}
+/* A cold pilot (src/render/ice.js): ice over the edges of the view, under the instruments */
+#ice {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-size: 100% 100%;
+}
+/* Walking at the set-up area (src/ui/setup-walk.js): the joystick sits over the buttons, under your left thumb */
+#setupFoot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+#walkStick {
+  align-self: flex-start;
+  position: relative;
+  width: 116px;
+  height: 116px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: var(--glass);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+#walkStick[hidden] {
+  display: none;
+}
+/* A phone held sideways in career mode: its panel takes the left side, so the joystick goes to the free right side, over TO THE RAMP */
+@media (max-height: 440px) {
+  #setup:has(#setupCareer:not([hidden])) #walkStick {
+    position: absolute;
+    right: calc(12px + var(--sar));
+    bottom: calc(78px + var(--sab));
+  }
+}
+#walkStick i {
+  position: absolute;
+  inset: 32px; /* (the knob: 48 px, and it travels its own width, to the ring) */
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  pointer-events: none;
+}
+#walkHint {
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+/* The storage boxes at the set-up area (src/ui/glider-boxes.js): what a press on the box or glider in the middle of the view does */
+#boxAct {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100px + var(--sab));
+  transform: translateX(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  max-width: calc(100% - 300px); /* (the joystick on one side, as much on the other) */
+  min-height: 48px;
+  padding: 10px 18px;
+  font-size: 16px;
+  line-height: 1.15;
+  letter-spacing: 0.05em;
+  text-align: left;
+  pointer-events: auto;
+}
+#boxAct[hidden] {
+  display: none;
+}
+#boxAct span {
+  font-weight: 400;
+}
+#boxAct small {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.75;
+}
+#boxAct small:empty {
+  display: none;
+}
+#boxAct:disabled {
+  background: var(--glass);
+  color: #fff;
+  opacity: 1;
+  box-shadow: none;
+}
+@media (max-width: 620px) and (min-height: 441px) {
+  /* A phone held upright: beside the joystick, and it moves with it, so it never covers career mode's panel */
+  #setupFoot {
+    position: relative;
+  }
+  #boxAct {
+    left: auto;
+    right: 0;
+    bottom: auto;
+    top: 58px; /* (half the joystick) */
+    transform: translateY(-50%);
+    flex-direction: column;
+    gap: 2px;
+    max-width: calc(100% - 132px);
+  }
+  #walkStick[hidden] ~ #boxAct {
+    top: -10px; /* (a narrow window without a joystick: over the buttons) */
+    transform: translateY(-100%);
+  }
+}
+@media (max-height: 440px) {
+  /* ...and sideways: there is no room over the buttons, so it takes the place of SPEED UP THE DAY while you look at a box */
+  #boxAct {
+    bottom: calc(14px + var(--sab));
+    display: block;
+    max-width: calc(100% - 330px - var(--sal) - var(--sar)); /* (END THE DAY and TO THE RAMP) */
+    min-height: 56px;
+    padding: 6px 16px;
+    font-size: 14px;
+  }
+  #boxAct span {
+    margin-left: 8px;
+  }
+  #setup:has(#boxAct:not([hidden])) #btnDayRush:not(.on) {
+    visibility: hidden;
+  }
+  /* ...and career mode's panel is down to its first lines and its buttons, so that it ends over this button */
+  #setup:has(#boxAct:not([hidden])) :is(#careerNow, #careerGoal, #careerUp) {
+    display: none;
+  }
+}
 #setupBtns {
   display: flex;
   justify-content: space-between;
@@ -1292,6 +1488,20 @@ body.atSetup #gateBar {
   }
 }
 /* Career mode (src/ui/career-ui.js): its line and buttons at the set-up area, and its cards */
+/* The card's CLOSE, and SHOW CARD beside the clock when it is shut */
+#careerHide {
+  pointer-events: auto; /* (#setup lets touches through, except on its buttons) */
+  float: right;
+  margin: 0 -4px 4px 12px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+#careerShow {
+  pointer-events: auto;
+  margin-left: 8px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
 #setupCareer {
   align-self: flex-start;
   max-width: min(620px, 100%);
@@ -1324,6 +1534,22 @@ body.atSetup #gateBar {
 }
 #ccGoal:empty {
   display: none;
+}
+#careerEnergy {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+#careerEnergy > span {
+  white-space: nowrap;
+}
+#careerEnergy .ccBar {
+  flex: 0 1 120px;
+  margin: 0;
+}
+#careerEnergy.low {
+  color: var(--warn);
 }
 #careerNow.stop {
   color: var(--warn);
@@ -1428,6 +1654,9 @@ body.noVario #vario {
 }
 #careerCard .ccDo:disabled {
   opacity: 0.45;
+}
+#careerBtns .new {
+  color: var(--warn); /* (a big job has come up) */
 }
 .ccBar {
   height: 8px;
@@ -1759,7 +1988,7 @@ body.bar2.coarse #h2R {
   [data-page='home'] .usaPick {
     gap: 12px 8px;
   }
-  [data-page='home'] .homeCard > #btnFlyLast {
+  [data-page='home'] .homeCard > #againRow {
     margin-top: 4px; /* with the gap above it: the same 12 px as between the other two */
   }
   [data-page='home'] .btn {
@@ -1814,7 +2043,8 @@ body.bar2.coarse #h2R {
     flex-wrap: nowrap;
   }
   [data-page='home'] #btnComp,
-  [data-page='home'] #btnSim {
+  [data-page='home'] #btnSim,
+  [data-page='home'] #againRow .btn {
     flex: 1 1 0;
   }
   [data-page='home'] #cardArc {
@@ -1867,5 +2097,86 @@ body.bar2.coarse #h2R {
   [data-page='home'] > .row .steerPick .opt {
     flex: 1;
     align-items: center;
+  }
+}
+
+/* Career mode: somebody talking (src/ui/talk.js) */
+#careerCard .talk {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  column-span: all;
+  break-inside: avoid;
+  text-align: left;
+  cursor: pointer;
+}
+#careerCard .talk .lede {
+  margin: 0;
+  flex: 1;
+}
+.talkRest {
+  visibility: hidden;
+}
+.talkFace {
+  width: clamp(72px, 22vw, 120px);
+  height: auto;
+  flex: none;
+  border: 2px solid #2b2118;
+  border-radius: 8px;
+}
+.talkFace.talking .talkMouth {
+  animation: talkMouth 0.18s steps(2) infinite;
+}
+@keyframes talkMouth {
+  50% {
+    ry: 6px;
+  }
+}
+#careerCard .talk + .ccMap {
+  width: 100%;
+  height: auto;
+  max-height: 40vh;
+  column-span: all;
+}
+/* (a phone held sideways: a small face, so the picture gets the room) */
+@media (max-height: 440px) {
+  #careerCard .talk:has(+ .ccMap) .talkFace {
+    width: 52px;
+  }
+  #careerCard .talk + .ccMap {
+    max-height: 56vh;
+  }
+}
+/* ...their page: no ruled lines behind the words, and no taller than what is on it */
+#careerCard.jTalk .card {
+  height: auto;
+  min-height: 0;
+  background: var(--paper);
+}
+#careerCard.jTalk .talk .lede {
+  font-size: clamp(15px, 2.4vh, 18px);
+  line-height: 1.6;
+}
+@media (orientation: portrait) and (max-width: 600px) {
+  /* (as tall as what is on it: these outweigh the notebook's full page, ui/journal.css) */
+  html #careerCard.jTalk > .card.card {
+    height: auto;
+  }
+  html #careerCard.jTalk .card #ccBody.jLeaf.jLeaf {
+    flex: 0 0 auto;
+    min-height: 34vh;
+  }
+  #careerCard.jTalk .card {
+    margin: auto;
+    padding: 26px 22px 22px;
+    gap: 12px;
+  }
+  #careerCard .talk {
+    flex-direction: column;
+    align-items: center;
+  }
+  #careerCard.jTalk .talk .lede {
+    font-size: 19px;
+    width: 100%;
   }
 }

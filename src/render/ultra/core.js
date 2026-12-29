@@ -64,6 +64,8 @@
     dim: 0.7 // 0..1: how much of what your eyes open up in dim light (day-light.js, eye) the sky does not take part in: it is bright anyway
   };
 
+  const SHUT = 0.26; // how bright a sky is that clouds have closed, next to the lit air
+
   // The colour and the clearness of the air: swAir(d, m) for a path of m metres along the world direction d.
   const GLSL = `
 uniform vec4 uAir; uniform vec3 uSunD; uniform vec3 uDisc; uniform vec3 uSunC; uniform vec4 uDusk;
@@ -188,6 +190,7 @@ vec3 swSky(vec3 d) { // all the way out
       X.t0 = now;
       SHARED.uTime.value = now % 3600;
       dome.material.uniforms.uVeil.value = SW.day.now.veil;
+      dome.material.uniforms.uShut.value = SW.day.now.grey;
       const cam = E.camera;
       cam.updateMatrixWorld();
       SHARED.uCamM.value.set(new THREE.Matrix3().setFromMatrix4(cam.matrixWorld).elements);
@@ -300,14 +303,15 @@ vec3 swSky(vec3 d) { // all the way out
       side: THREE.BackSide,
       depthWrite: false,
       fog: false,
+      // uShut: how closed the sky is on a day whose clouds have over-developed, 0..1 (sim/day-weather.js)
       // uVeil: how much of the high ice cloud there is, 0..1 (none in the morning of a Full day)
-      uniforms: Object.assign({ tNoise: { value: null }, uVeil: { value: 1 } }, SHARED),
+      uniforms: Object.assign({ tNoise: { value: null }, uVeil: { value: 1 }, uShut: { value: 0 } }, SHARED),
       vertexShader: `varying vec3 vD;
 #include <common>
 void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 gl_Position.z = gl_Position.w * 0.99999; // behind everything
 }`,
-      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform float uVeil; uniform vec4 uSunK;
+      fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform float uVeil; uniform float uShut; uniform vec4 uSunK;
 #include <common>
 ${GLSL}
 void main() {
@@ -333,6 +337,12 @@ void main() {
   }
   // (from high up you see sky under the level horizon, down to where the land ends: the sun is gone there)
   c += vec3(60.0, 56.0, 48.0) * uSunK.rgb * smoothstep(0.999955, 0.99998, mu) * smoothstep(-0.02, -0.008, d.y);
+  if (uShut > 0.0) { // gray from edge to edge, darker in patches, paler far out
+    float up = max(d.y, 0.0); vec2 p = d.xz / (up + 0.14);
+    float lumps = 0.6 * texture2D(tNoise, p * 0.03).a + 0.4 * texture2D(tNoise, p * 0.09 + 0.4).a;
+    vec3 shut = dot(uSunC, vec3(0.3, 0.6, 0.1)) * vec3(0.8, 0.97, 1.2) * ${SHUT.toFixed(2)};
+    c = mix(c, shut * mix(1.25, 0.6 + 0.7 * lumps, smoothstep(0.0, 0.25, up)), uShut * smoothstep(-0.03, 0.02, d.y));
+  }
   gl_FragColor = vec4(c, 1.0);
 }`
     })

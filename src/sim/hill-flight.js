@@ -124,6 +124,7 @@ SW.hillFlight = (() => {
     const flare = S.flPk || 0;
     if (!S.dart && flare > FLARE.real && sink < FLARE.sink && (S.flareSt > 0 || S.v < V_STALL * FLARE.slow)) {
       S.landKind = S.flareSt > 0 || S.v < V_STALL * 0.85 ? (sink < 2.1 ? 'perfect' : 'firm') : 'runout';
+      S.landSink = sink; // (how hard: what the instructor says, ui/hill-result.js)
       land();
       return true;
     }

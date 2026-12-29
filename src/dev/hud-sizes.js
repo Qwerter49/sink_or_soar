@@ -72,6 +72,12 @@ const steerSwitch = p =>
     box.innerHTML =
       '<button class="opt opt-t" aria-pressed="true">TILT</button><button class="opt opt-t" aria-pressed="false">TOUCH</button>';
   });
+// The button for the storage box or glider you look at (src/ui/glider-boxes.js)
+const storageBox = (p, does, what) => {
+  p.show('boxAct');
+  p.q('#boxAct b').textContent = does;
+  p.q('#boxAct span').textContent = what;
+};
 const SCENES = {
   free: flight,
   race,
@@ -93,6 +99,22 @@ const SCENES = {
     p.put('setupTime', '12:41 PM · day 2 of 5').put('setupLine', 'Early morning · 3 mph from behind, don\'t launch, a little fog in the valley · 12 mph by 2 PM · 2 flights, 1:12:40'); // prettier-ignore
     p.q('#setupSun').style.left = '44%';
     p.q('#btnDayRush small').textContent = 'HOLD';
+    p.show('walkStick');
+    storageBox(p, 'SET UP', 'Litespeed RX 4, green box');
+  },
+  // ...and in career mode, with its panel (src/ui/career-ui.js)
+  setupCareer: p => {
+    SCENES.setup(p);
+    p.show('setupCareer');
+    p.put('careerLine', 'DAY 24 · FLIGHT 38 · $1,240 · XC 165 · AERO 40').put(
+      'careerNow',
+      'Open tasks: One hour, Mile high, Out and back and 4 more'
+    );
+    p.put('careerGoal', 'Mountain flights: 37. Next goal: 15 more XC recognition, or win the Wingman Weekend, to enter competitions.');
+    p.put('careerUp', 'LIA (Sport 3) is 1,250 ft over launch. 2 in line for the ramp');
+    p.q('#careerEnergy span').textContent = 'ENERGY 140 of 200';
+    p.all('#careerBtns .devOnly').forEach(b => (b.hidden = true));
+    storageBox(p, 'PUT AWAY', 'Used Litespeed, not flown in this competition');
   },
   // The last page of the flight setup with its most rows: Daily flying at Lookout (src/ui/menus.js drawDays). It may scroll.
   gear: p => {
@@ -244,6 +266,9 @@ const PARTS = {
   'END THE DAY': '#btnDayEnd',
   'SPEED UP': '#btnDayRush',
   'TO THE RAMP': '#btnToRamp',
+  joystick: '#walkStick',
+  'storage box': '#boxAct',
+  career: '#setupCareer',
   pause: '#btnPause',
   wind: '#windBox',
   glide: '#ldBox',
@@ -268,7 +293,7 @@ function drawn(doc, el) {
   r.selectNodeContents(el);
   return r.getBoundingClientRect();
 }
-const visible = el => !!el && el.getClientRects().length > 0;
+const visible = el => !!el && el.getClientRects().length > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== 'hidden';
 // How far a tap may land from the button's middle, each way, and still press it.
 function tapSize(doc, b) {
   const r = b.getBoundingClientRect(),

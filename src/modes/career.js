@@ -3,13 +3,16 @@
                             A morning is a Full day (src/modes/full-day.js) that begins as the fog leaves, with launches until 10 and again from 5 PM. The first flight is
                             upright in the apron; do its task and the next one is prone. A morning whose prone flight did its task moves you on.
                             On your feet on the rings of the target (BULLSEYE) does any task of your first flights, and ends the morning when prone.
-     Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE), and buy,
-                            mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition: XC or aero.
+     Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE, GIGS), and buy,
+                            mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition (XC or aero) and money.
+     Energy                 a flight, its time in the air and every hour of work take some (ENERGY); after each day you pick how you rest (REST)
      Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
                             all three cost recognition (LOSS)
-     Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith)
+     Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith). You can have BOXES of them, one for each
+                            storage box at the set-up area (boxesOf, src/ui/glider-boxes.js)
      Senior                 after SENIOR's flights and hours in the air you are a hill instructor, with better pay, and may buy more than a Falcon
-     Events                 the Wingman Weekend after WEEKEND_AT flights, and competitions, which cost ENTRY and pay PRIZE
+     Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE;
+                            each competition day you fly earns recognition (DAY_REC) on top of what the place at the end does (COMP_REC)
    A flight counts once it has left the ramp at Lookout. The training hills count for none.
 
    Efficiency: how well your glider flies, 0 (the school's) to EFF_MOST (better than the same glider elsewhere in the game). Up to SAIL_PTS for the sail, which loses one
@@ -22,8 +25,8 @@
      career      see fresh()
      careerBack  your own menu picks while a career flight is on, put back when you leave (also after the page was closed mid-flight)
    Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
-   Used by: config/gliders.js, sim/vg.js (worn), modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
-     render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
+   Used by: config/gliders.js, sim/vg.js (worn), render/sails.js, modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,
+     sim/tired.js, render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
 (function () {
   'use strict';
   SW.FEAT.career = !!(SW.FEAT.career && SW.FEAT.fullDay && SW.FEAT.trainingHills);
@@ -42,7 +45,7 @@
     lesson('90 left', 'big', 0, false, 'Turn to the barrel 90 degrees left.'),
     lesson('90 right', 'big', 0, false, 'Turn to the barrel 90 degrees right.'),
     lesson('S turn', 'big', 0, false, 'Turn 45 left, then 45 right.'),
-    lesson('Speed run', 'big', 0, false, 'Keep the bar pulled in, then let it out to land.')
+    lesson('Speed run', 'big', 0, false, 'Pull the bar in a little for 3 seconds, then let it out to land.')
   ];
   // tasks: of a morning's upright flight and its prone one (career-tasks.js SCHOOL)
   const STEPS = [
@@ -71,31 +74,83 @@
     VARIO_AT = 10, // flights before you are told about thermals and the vario
     FREE_AT = 20, // ...before the open tasks begin, and any hour
     AERO_AT = 22, // ...before the aerobatics crew comes over
-    WEEKEND_AT = 30, // ...before the first Wingman Weekend, and between two of them
+    WEEKEND_AT = 30, // ...before the first Wingman Weekend
+    WEEKEND_EVERY = { closed: 4, open: 10 }, // days from the last day of one to day 1 of the next: until the competitions take you, and after
     MIDDAY = [12, 17], // hours in which you need all your own gear
     OVER = 15; // m over launch: flying over the ridge, which takes a parachute
 
+  /* ---------- Energy ---------- */
+  /* The training hills take none. Below `flight` you may not launch, and the closer to it the slower your hands get (src/sim/tired.js).
+     per: s in the air that take one more. */
+  const ENERGY = { most: 200, flight: 10, per: 600, work: 10 }, // work: an hour
+    REST = { night: 60, sleep: 120, off: 200 }, // what you get back: up early, sleeping in until LATE, or the whole next day off
+    LATE = 12;
+  const flightTakes = air => ENERGY.flight + Math.floor(air / ENERGY.per),
+    canWork = (s, hours) => s.energy >= ENERGY.work * hours;
+  // Every new day pays (dayPay), whether you worked or not
+  function nextDay(s) {
+    s.day++;
+    s.money += dayPay(s);
+  }
+  function recover(s, how) {
+    s.energy = Math.min(ENERGY.most, s.energy + REST[how]);
+    s.night = false;
+    if (how === 'off') nextDay(s);
+    if (how === 'sleep') s.late = s.day;
+  }
+  // The day is over. How you rest is picked before the next one (restPicks); a night nobody was asked about was an ordinary one
+  function dayPasses(s) {
+    if (s.night) recover(s, 'night');
+    nextDay(s);
+    s.night = true;
+  }
+  /* The ways to rest that you can pick now: [{ how, energy (what you will have) }], the most last. Empty when there is nothing to pick: an ordinary night
+     fills you up, or the next day is one of a competition, which has no clock. An event waits for nobody, so it has no day off. */
+  function restPicks() {
+    const s = read();
+    if (!s.night || s.energy + REST.night >= ENERGY.most) return [];
+    const { site, event } = next();
+    if (event && event !== 'wing') return [];
+    return Object.keys(REST)
+      .filter(how => how === 'night' || (how === 'sleep' ? site === 'lookout' : !event))
+      .map(how => ({ how, energy: Math.min(ENERGY.most, s.energy + REST[how]) }));
+  }
+  const rest = how => read().night && change(s => recover(s, how));
+  // After sleeping in: may you launch as soon as you are up, or only once the midday hours are over?
+  function lateLaunch() {
+    const s = read(),
+      f = next();
+    return f.event || (f.daily && !limitsOf(s) && fullKit(s)) ? LATE : MIDDAY[1];
+  }
+  // What you have right now, also in the middle of a flight, whose time in the air already counts. Only at Lookout: the hills don't tire you
+  function energyNow() {
+    if (!current || current.site !== 'lookout') return ENERGY.most;
+    return Math.max(0, look().energy - (state === 'flying' ? FF.air / ENERGY.per : 0));
+  }
+
   /* ---------- Money ---------- */
-  const WAGE = { odd: 10, hill: 15 }, // $ an hour: for odd jobs, and as a hill instructor (senior)
+  const WAGE = { odd: 15, hill: 25 }, // $ an hour: for odd jobs, and as a hill instructor (senior)
+    DAILY = { odd: 40, hill: 80 }, // $ for every day that passes (nextDay)
     SENIOR = { flights: 50, air: 10 }, // flights, and hours in the air
+    HOURS = [1, 2, 4, 8], // how long you can work at a time
     WORK_TO = 20, // no work after this hour
     ENTRY = 100,
     RIDE = 10, // back to the field when you land out
     PRIZE = [1000, 500, 250];
   /* Every glider there is to fly, in the order of the shop: GL (its key in config/gliders.js), name, used (it comes with USED_H on the sail), and in $: price, sail (a new
-     one put on), patch (a small tear, a long one). `about` is a word on it in the shop. You can have one of each. */
+     one put on), patch (a small tear, a long one). `about` is a word on it in the shop. parts: the share of PRICE that its parts cost. You can have one of each, and BOXES in all. */
   const SAILS = {
-    falcon: { sail: 400, patch: [200, 300] },
+    falcon: { sail: 250, patch: [200, 225] },
     sport: { sail: 700, patch: [250, 400] },
     rx: { sail: 1600, patch: [350, 600] }
   };
-  const glider = (GL, name, used, price, about = '') => ({ GL, name, used, price, about, ...SAILS[GL] });
+  const glider = (GL, name, used, price, about = '', parts = 1) => ({ GL, name, used, price, about, parts, ...SAILS[GL] });
   const VG = 'Double surface, with VG',
     OPENS = 'Opens the open class tasks and competitions';
   const WINGS = {
     school: glider('falcon', "The school's Falcon", false, 0),
-    usedFalcon: glider('falcon', 'Used Falcon', true, 100),
-    falcon: glider('falcon', 'Falcon', false, 1000),
+    usedFalcon: glider('falcon', 'Used Falcon', true, 100, '', 0.5),
+    falcon: glider('falcon', 'Falcon', false, 300),
     usedSport: glider('sport', 'Used Sport 3', true, 400, VG),
     sport: glider('sport', 'Sport 3', false, 2000, VG),
     usedRx: glider('rx', 'Used Litespeed', true, 1500, OPENS),
@@ -103,18 +158,23 @@
   };
   // Made hill instructor, and may buy the gliders above the Falcon?
   const senior = s => s.flights >= SENIOR.flights && s.air >= SENIOR.air * 3600,
-    wage = s => (senior(s) ? WAGE.hill : WAGE.odd);
+    wage = s => (senior(s) ? WAGE.hill : WAGE.odd),
+    dayPay = s => (senior(s) ? DAILY.hill : DAILY.odd);
   const TOTAL = 3,
     owns = (s, k) => !!s.wings[k] && s.wings[k].broken < TOTAL, // have it, and it is not a wreck
     ownsRx = s => owns(s, 'rx') || owns(s, 'usedRx');
-  // $, the same on every glider. FIX: by crash tier, a tube (base or down), or the control frame (all three); a destroyed glider (tier TOTAL) can't be mended
+  // $. The speed base tube, the down tubes and the king post: partPrice says what one costs on a glider. FIX, the same on every glider: by crash tier, a tube (base or down), or the control frame (all three); a destroyed glider (tier TOTAL) can't be mended
   const FIX = [50, 150],
-    PRICE = { speed: 100, down: 100, king: 200, pod: 50, helmet: 30, chute: 500, vario: 50, nav: 300 },
+    SPARES = ['tube', 'frame'], // spare parts for a competition, by crash tier; each costs what that repair does (FIX)
+    SPARE_MOST = 2, // of each that you can carry
+    PRICE = { speed: 100, down: 100, king: 200, pod: 50, helmet: 30, chute: 100, vario: 50, nav: 300, gloves: 20, pants: 30, jacket: 100 },
+    partPrice = (k, id) => PRICE[id] * WINGS[k].parts,
     RESALE = 0.5; // the share of the price of a glider and of its parts that you get when you sell it
   const USED_H = 60, // hours on a used glider: 2 points are left of its sail
     PARTS = ['speed', 'down', 'king'],
     KIT = ['pod', 'helmet', 'chute'], // what midday and events ask for
-    WORN = [...KIT, 'vario', 'nav']; // all you carry from glider to glider. nav: the vario with the thermal assistant
+    CLOTHES = ['gloves', 'pants', 'jacket'], // against the cold (src/sim/cold.js)
+    WORN = [...KIT, ...CLOTHES, 'vario', 'nav']; // all you carry from glider to glider. nav: the vario with the thermal assistant
   const SAIL_PTS = 8,
     SAIL_H = 10, // hours of flight that cost a point
     EFF_MOST = SAIL_PTS + PARTS.length + 2;
@@ -127,9 +187,12 @@
 
   /* ---------- Recognition ---------- */
   const SPORT_AT = 180, // XC recognition that opens the sport class comps; winning a weekend does too
-    WEEKEND_REC = [150, 100, 75, 40, 40, 40], // by place, the rest: 20
+    WEEKEND_REC = [180, 140, 115, 95, 80, 70, 60, 50, 45, 40, 35], // by place, all eleven, with or without points
     LOSS = { out: 5, tree: [0, 10, 20, 40], total: 40 }, // XC recognition you lose: landing out, hitting a tree (by crash tier), any other crash that destroys the glider
-    COMP_REC = { sport: [200, 120, 80], open: [300, 180, 120] }; // the rest: 25
+    COMP_REC = { sport: [200, 120, 80], open: [300, 180, 120] }; // at the end of a competition; the rest: 25
+  /* Each day of a competition you fly. For the flying: km of the course made, each 10 minutes in the air, each 1,000 ft of your highest point over launch,
+     and making goal. For the standing: by your place on the day, all eleven. The open class gives OPEN times as much for both. */
+  const DAY_REC = { km: 1, tenMin: 1, kft: 2, goal: 15, place: [40, 32, 26, 21, 17, 14, 12, 10, 9, 8, 7], OPEN: 1.5 };
 
   const fresh = () => ({
     rules: RULES,
@@ -139,23 +202,30 @@
     prone: 0, // prone flights this morning that did their task
     day: 1,
     flights: 0,
+    spares: {}, // { tube, frame }: how many of each you carry
     money: 0,
+    energy: ENERGY.most,
+    night: false, // a day is over, and how you rest is still to be picked
+    late: 0, // the day you slept in for
     xc: 0, // recognition
     aero: 0,
     done: {}, // tasks done: { key: 1 }
     course: null, // the course picked among the open tasks
-    kit: {}, // { pod, helmet, chute, vario, nav }: 1 when you own it
-    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part }
+    kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
+    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part, look: how you set it up (config/glider-setup.js) }
     fly: 'school', // the one you fly
+    boxes: [], // your gliders by storage box (boxesOf)
+    gigs: { day: 0, list: [] }, // the big jobs of that day (drawGigs)
     grounded: false, // caught over the ridge without a parachute
     event: null, // { kind: 'wing' | 'sport' | 'open', over: words on how it ended }
-    nextWeekend: WEEKEND_AT, // flights
+    weekendEnd: 0, // the career day your last Wingman Weekend ended on; 0: none yet
     weekendWon: false,
     compsOpen: false, // competitions stay open once you had the recognition for them
     seen: {}, // cards read
     best: { air: 0, top: 0, dist: 0, tricks: 0 }, // in one flight: s, m above sea level, m, points
     bestDay: {}, // the day of the career each of them was flown on
-    air: 0 // s, all flights
+    air: 0, // s, all flights
+    navAir: 0 // s, flown with the thermal assistant vario: its level (sim/thermal-skill.js)
   });
   /* Saves of older builds have no `rules`.
      Before Build 566 a vario came for free after ten flights: who had it keeps a vario.
@@ -314,10 +384,14 @@
     const done = s.lesson >= step.lessons.length;
     if (done) {
       advance(s);
-      s.day++; // (the lessons fill a morning)
+      dayPasses(s); // (the lessons fill a morning)
     }
     write(s);
-    return { passed, note: `Next: ${next().title}.`, button: done ? 'TO LOOKOUT' : 'NEXT LESSON' };
+    return {
+      passed,
+      note: `${done ? `$${dayPay(s)} for the day. ` : ''}Next: ${next().title}.`,
+      button: done ? 'TO LOOKOUT' : 'NEXT LESSON'
+    };
   }
   /* Down on a field that is not the landing field, and not at a course's goal? On the landing field: up to OUT_M times as far out from its middle as its edge. */
   const OUT_M = 1.3;
@@ -354,6 +428,8 @@
       luck = Math.random();
     return luck < tube ? 1 : luck < tube + frame ? 2 : TOTAL;
   }
+  // How well the thermal assistant circles, 1 to 4; 0 without its vario
+  const thermalLevel = s => (s.kit.nav ? SW.thermalSkill.ofHours(s.navAir / 3600) : 0);
   function judgeFlight(s, step, state, landKind) {
     const f = SW.careerTasks.sum(state, landKind),
       tier = state === 'crashed' ? S.crashTier || 0 : 0,
@@ -366,8 +442,17 @@
       done = f.air > 0 ? tasks.filter(t => bullseye || t.test(f)) : [];
     if (bullseye && done.length) notes.push('Bullseye, on your feet! That moves you on.');
     if (f.air > 0) {
+      const takes = Math.min(s.energy, flightTakes(f.air));
+      s.energy -= takes;
+      notes.push(`-${takes} energy, ${s.energy} left.`);
       s.flights++;
       s.air += f.air;
+      if (s.kit.nav) {
+        const was = thermalLevel(s);
+        s.navAir += f.air;
+        const now = thermalLevel(s);
+        if (now > was) notes.push(`Thermal assistant level ${now}! ${SW.thermalSkill.LEVELS[now - 1].does}`);
+      }
       for (const k of ['air', 'top', 'dist', 'tricks'])
         if (f[k] > s.best[k]) {
           s.best[k] = f[k];
@@ -375,10 +460,12 @@
         }
       if (!step.tasks) s.wings[s.fly].h += f.air / 3600;
     }
+    const first = done.filter(t => !s.done[t.key]); // (for those who say well done: ui/talk-words.js)
     for (const t of done) {
       if (!s.done[t.key]) {
         s[t.kind] += t.rec;
-        notes.push(`${t.name}: done, +${t.rec} ${KIND_NAME[t.kind]} recognition.`);
+        s.money += t.pay;
+        notes.push(`${t.name}: done, +${t.rec} ${KIND_NAME[t.kind]} recognition and $${t.pay}.`);
       } else notes.push(`${t.name}: done.`);
       s.done[t.key] = 1;
     }
@@ -392,7 +479,10 @@
         if (bullseye) s.moveOn = true;
       }
     } else {
-      if (tier) {
+      const spare = useSpare(s, tier);
+      current.spared = !!spare; // (src/ui/menus.js: then the break costs no day)
+      if (spare) notes.push(`Your spare ${SPARE_NAME[spare]} mends the glider overnight, so you miss no day for it.`);
+      else if (tier) {
         s.wings[s.fly].broken = Math.max(s.wings[s.fly].broken, tier);
         notes.push(tier >= TOTAL ? `The glider is totaled. ${newOne(s)}` : `${BROKEN[tier]}: $${fixPrice(s, s.fly)} to fix in the shop.`);
       }
@@ -418,18 +508,28 @@
       if (!s.event && !done.length && tasks.length === 1) notes.push(`Not yet: ${tasks[0].text}`);
     }
     write(s);
-    return { passed: done.length > 0, note: notes.join(' ') };
+    return { passed: done.length > 0, note: notes.join(' '), first };
+  }
+  const SPARE_NAME = { tube: 'tube', frame: 'control frame' };
+  // In a competition a spare part mends a broken tube or control frame at once. Uses it up, and returns which; null: you had none to fit
+  function useSpare(s, tier) {
+    const part = SPARES[tier - 1];
+    if (!part || !inEvent(s) || s.event.kind === 'wing' || !(s.spares || {})[part]) return null;
+    s.spares[part]--;
+    return part;
   }
   const KIND_NAME = { xc: 'XC', aero: 'aero' },
     BROKEN = ['', 'A broken tube', 'A broken control frame', 'The glider is destroyed'];
 
   // What to do about a destroyed glider
   const newOne = s =>
-    Object.keys(s.wings).some(k => owns(s, k))
-      ? 'Take another one in the shop, or buy one.'
-      : s.fly === 'school'
-        ? 'The school has no other one for you: buy your own.'
-        : 'You need to buy a new one.';
+    onWeekend(s) && s.fly !== 'school'
+      ? 'Take the school’s rental Falcon in the SHOP.'
+      : Object.keys(s.wings).some(k => owns(s, k))
+        ? 'Take another one in the shop, or buy one.'
+        : s.fly === 'school'
+          ? 'The school has no other one for you: buy your own.'
+          : 'You need to buy a new one.';
 
   // A day at Lookout is over (SW.fullDay closes it): a school morning goes on to the next step when a prone flight did its task.
   function morningOver() {
@@ -439,7 +539,7 @@
     if (step.tasks && s.prone > 0) advance(s);
     s.prone = 0;
     delete s.moveOn;
-    s.day++;
+    dayPasses(s);
     write(s);
   }
 
@@ -452,6 +552,7 @@
     if (!current || (current.event && current.event !== 'wing') || current.site !== 'lookout' || !SW.day.on) return '';
     const s = look(),
       hour = SW.day.hour;
+    if (s.energy < ENERGY.flight) return `Too tired: a flight takes ${ENERGY.flight} energy, you have ${s.energy}. End the day and rest.`;
     if (!current.daily && !current.event)
       return hour >= MORNING.to && hour < MIDDAY[1]
         ? `School flies until ${SW.day.text(MORNING.to)} and from ${SW.day.text(MIDDAY[1])}. Wait for the evening, or end the day.`
@@ -461,8 +562,10 @@
       head = (speed * Math.cos((from * Math.PI) / 180)) / MPH,
       l = limitsOf(s);
     if (wing.broken >= TOTAL) return `Totaled. ${newOne(s)}`;
-    if (wing.broken) return `Broken: fix the glider in the shop first ($${fixPrice(s, s.fly)}).`;
-    if (wing.torn) return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).`;
+    const rental = rentalDue(s) ? ' Or take the school’s Falcon there.' : '';
+    if (wing.broken) return `Broken: fix the glider in the shop first ($${fixPrice(s, s.fly)}).${rental}`;
+    if (wing.torn)
+      return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).${rental}`;
     if (current.event) return '';
     if (s.grounded) return 'Grounded: buy a parachute first.';
     if (l && hour >= l.to && hour < MIDDAY[1])
@@ -497,7 +600,7 @@
   };
   // What you get for a glider of yours: its hours, breaks and tears don't matter. 0: it is not for sale (the school's, or a wreck)
   const sellPrice = (s, k) =>
-    k === 'school' || !owns(s, k) ? 0 : RESALE * PARTS.reduce((sum, id) => sum + has(s.wings[k], id) * PRICE[id], WINGS[k].price);
+    k === 'school' || !owns(s, k) ? 0 : RESALE * PARTS.reduce((sum, id) => sum + has(s.wings[k], id) * partPrice(k, id), WINGS[k].price);
   /* Glider g (an entry of GLIDERS, or what src/sim/vg.js made of it) as you own it: the same one with another sink, and a flatter steepest dive without a speed base tube. The Alpha
      and the training hills keep theirs, and so does everything outside career mode. */
   let made = null;
@@ -510,6 +613,23 @@
     derivePolar(w);
     return w;
   }
+  // Which of your gliders (in WINGS) you are on when you fly glider `key` (of GLIDERS); null outside career mode (src/render/sails.js)
+  const flying = key => (current && WINGS[look().fly].GL === key ? look().fly : null);
+  // What the workshop asks (config/glider-setup.js): whether glider k (in WINGS) has a part of the shop, or you have a vario; and how you set k up
+  const hasPart = (k, part) => {
+      const s = look();
+      return part === 'vario' ? !!(s.kit.vario || s.kit.nav) : part === 'nav' ? !!s.kit.nav : !!has(s.wings[k] || {}, part);
+    },
+    lookOf = k => (look().wings[k] || {}).look || null,
+    designs = () => look().designs || [], // saved in the workshop (config/glider-setup.js)
+    setDesigns = list =>
+      change(s => {
+        s.designs = list;
+      }),
+    setLook = (k, picks) =>
+      change(s => {
+        if (s.wings[k]) s.wings[k].look = picks;
+      });
   // What you fly, as the other pilots' gear is told: { key (in GLIDERS), eff }
   const yourGear = () => ({ key: WINGS[look().fly].GL, eff: efficiency() });
   function worn(g) {
@@ -552,20 +672,48 @@
             id,
             `${PART_NAME[id]}: ${name}`,
             id === 'speed' ? '+1 efficiency, and the nose goes down farther' : '+1 efficiency',
-            PRICE[id],
+            partPrice(s.fly, id),
             'PARTS'
           );
     if (!s.kit.pod) add('pod', 'Pod harness', '+1 efficiency', PRICE.pod, 'GEAR');
     if (!s.kit.helmet) add('helmet', 'Full face helmet', '+1 efficiency', PRICE.helmet, 'GEAR');
     if (!s.kit.chute) add('chute', 'Parachute', 'You need one over the ridge', PRICE.chute, 'GEAR');
     if (!s.kit.vario && !s.kit.nav) add('vario', 'Vario', 'Beeps when you climb, and shows how fast', PRICE.vario, 'GEAR');
-    if (!s.kit.nav) add('nav', 'Thermal assistant vario', 'A vario with a map that shows where the lift was strongest', PRICE.nav, 'GEAR');
-    if (inEvent(s)) return list; // (an event is flown to its end on the glider you entered with)
+    if (!s.kit.nav)
+      add(
+        'nav',
+        'Thermal assistant vario',
+        'Its map shows where the lift was strongest, and it circles up in a thermal by itself: at level 1 at first, better the more you fly with it',
+        PRICE.nav,
+        'GEAR'
+      );
+    const coldDay = 'Without gloves, pants and a jacket the cold takes your grip on the bar';
+    if (!s.kit.gloves) add('gloves', 'Gloves', coldDay, PRICE.gloves, 'WARM CLOTHES');
+    if (!s.kit.pants) add('pants', 'Warm pants', 'They keep out more of the cold than gloves', PRICE.pants, 'WARM CLOTHES');
+    if (!s.kit.jacket)
+      add('jacket', 'Warm jacket', 'Half of the warmth. With all three on, no cold gets to you', PRICE.jacket, 'WARM CLOTHES');
+    if (compsOpen(s))
+      for (const [i, part] of SPARES.entries()) {
+        const n = (s.spares || {})[part] || 0;
+        add(
+          `spare-${part}`,
+          `Spare ${SPARE_NAME[part]}`,
+          `You have ${n}. In a competition it mends a broken ${SPARE_NAME[part]}, and you miss no day`,
+          FIX[i],
+          'SPARES',
+          n < SPARE_MOST
+        );
+      }
+    if (inEvent(s)) return list; // (an event is flown to its end on the glider you entered with, or the school's)
+    const full = yours(s).length >= BOXES;
     for (const [k, { name: what, used, price, about }] of Object.entries(WINGS)) {
       if (k === 'school' || owns(s, k)) continue;
-      const may = WINGS[k].GL === 'falcon' || senior(s),
+      const allowed = WINGS[k].GL === 'falcon' || senior(s),
+        may = allowed && !full,
         sub = used ? `${USED_H} hours on it, and baggy, but your own.` : 'A fresh sail, no parts on it.',
-        needs = `You need ${SENIOR.flights} flights and ${SENIOR.air} hours in the air to buy one`;
+        needs = allowed
+          ? 'Your storage boxes are full. Sell a glider first'
+          : `You need ${SENIOR.flights} flights and ${SENIOR.air} hours in the air to buy one`;
       add(k, used ? what : `New ${what}`, may ? `${sub} ${about}`.trim() : needs, price, 'GLIDERS', may);
     }
     return list;
@@ -584,7 +732,10 @@
       else if (id === 'patch') w.torn = 0;
       else if (id === 'sail') w.h = w.torn = 0;
       else if (PARTS.includes(id)) w[id] = 1;
-      else if (WORN.includes(id)) {
+      else if (id.startsWith('spare-')) {
+        const part = id.slice(6);
+        s.spares = { ...s.spares, [part]: ((s.spares || {})[part] || 0) + 1 };
+      } else if (WORN.includes(id)) {
         s.kit[id] = 1;
         if (id === 'chute') s.grounded = false;
       } else {
@@ -596,15 +747,48 @@
   }
   // Fly glider k from now on. A wreck of your own that you leave behind is thrown away; the school's stays, as it has no other one for you
   function take(s, k) {
+    const was = boxesOf(s);
+    if (k !== 'school' && !was.includes(k) && was.includes(s.fly)) was[was.indexOf(s.fly)] = k; // (it had no box: it gets that of the one you flew)
     if (s.fly !== 'school' && !owns(s, s.fly)) delete s.wings[s.fly];
     s.fly = k;
+    s.boxes = was;
+    s.boxes = boxesOf(s);
+  }
+  /* The storage boxes: [the glider (in WINGS) in each, or null]. A glider keeps its box for as long as it is yours. A box with none of yours holds the
+     school's Falcon, which you rent. BOXES is how many gliders you can have. Who bought more before Build 594, when there was no such limit, keeps them all:
+     those without a box are kept in the shop, and the one you pick to fly there gets one. */
+  const BOXES = 3,
+    yours = s => Object.keys(s.wings).filter(k => k !== 'school' && owns(s, k));
+  function boxesOf(s) {
+    const mine = yours(s),
+      list = Array.from({ length: BOXES }, (_, i) => (mine.includes(s.boxes[i]) ? s.boxes[i] : null));
+    for (const k of mine) if (!list.includes(k) && list.includes(null)) list[list.indexOf(null)] = k;
+    if (mine.includes(s.fly) && !list.includes(s.fly)) list[BOXES - 1] = s.fly;
+    if (list.includes(null)) list[list.indexOf(null)] = 'school';
+    return list;
   }
   // During an event you stay on the glider you entered with, and sell none
-  const inEvent = s => !!s.event && !s.event.over;
+  const inEvent = s => !!s.event && !s.event.over,
+    onWeekend = s => inEvent(s) && s.event.kind === 'wing';
+  /* The school lends its Falcon for the rest of a Wingman Weekend when yours is totaled, or is broken or torn and you can't pay to mend it */
+  function rentalDue(s) {
+    if (!onWeekend(s) || s.fly === 'school') return false;
+    const w = s.wings[s.fly];
+    return w.broken >= TOTAL || (!!(w.broken || w.torn) && s.money < fixPrice(s, s.fly) + tearPrice(s, s.fly));
+  }
+  // May you take glider k now? In an event: only the school's when it is due, and from it back to the one you entered with (s.event.own)
+  const mayFly = (s, k) => (!inEvent(s) ? owns(s, k) : s.fly !== k && (k === 'school' ? rentalDue(s) : k === s.event.own && owns(s, k)));
   const flyWith = k =>
     change(s => {
-      if (inEvent(s) || !owns(s, k)) return false;
-      take(s, k);
+      if (!mayFly(s, k)) return false;
+      if (!inEvent(s)) take(s, k);
+      else {
+        if (k === 'school') {
+          s.event.own = s.fly;
+          s.wings.school = { ...s.wings.school, broken: 0, torn: 0 }; // (it is lent in one piece)
+        }
+        s.fly = k; // (yours waits for you, also as a wreck)
+      }
       return true;
     });
   // Sell glider k; if you fly it you go on with the best one you have left, or the school's. Returns what you got for it
@@ -613,6 +797,7 @@
       const price = inEvent(s) ? 0 : sellPrice(s, k);
       if (!price) return 0;
       s.money += price;
+      s.boxes = boxesOf(s); // (the others stay in theirs)
       delete s.wings[k];
       if (s.fly === k) s.fly = BEST.find(q => owns(s, q)) || 'school';
       return price;
@@ -621,16 +806,68 @@
 
   /* ---------- Work ---------- */
   // The hours you can still work from `hour` on
-  const workHours = hour => [1, 2, 4].filter(h => hour + h <= WORK_TO);
+  const workHours = hour => HOURS.filter(h => hour + h <= WORK_TO);
+  /* Big jobs: one sum for many hours, better paid than an hourly wage. Each morning of daily flying it is drawn which of them come up that day and when (GIG);
+     one that is not taken in time is gone. hours, pay ($, more for a hill instructor: gigPay); the words and pictures are in src/ui/career-cards.js (GIGS), by the same key. */
+  const GIGS = {
+    fence: { hours: 5, pay: 100 },
+    clubhouse: { hours: 6, pay: 130 },
+    steps: { hours: 8, pay: 180 },
+    truck: { hours: 10, pay: 240 },
+    festival: { hours: 12, pay: 300 } // (more than ENERGY.most pays for is no job)
+  };
+  // chance: that one comes up in each of the parts of the day; from: the hours it can come up in; open: how many hours it stays
+  const GIG = { chance: 0.5, from: [[SW.day.DAWN, 8], [9.5, 13]], open: [0.75, 2] }; // prettier-ignore
+  const between = ([a, b]) => a + (b - a) * Math.random();
+  // The big jobs of a day: [{ key, from, to }], the hours between which each can be taken
+  function drawGigs() {
+    const list = [];
+    for (const part of GIG.from) {
+      const from = between(part),
+        fits = Object.keys(GIGS).filter(k => from + GIG.open[0] + GIGS[k].hours <= WORK_TO && !list.some(g => g.key === k));
+      if (Math.random() >= GIG.chance || !fits.length) continue;
+      const key = fits[Math.floor(Math.random() * fits.length)];
+      list.push({ key, from, to: Math.min(from + between(GIG.open), WORK_TO - GIGS[key].hours) });
+    }
+    return list;
+  }
+  const gigPay = (s, key) => Math.round((GIGS[key].pay * wage(s)) / WAGE.odd / 10) * 10;
+  // Those you can take at `hour`: [{ key, hours, pay, to }]
+  const gigs = hour =>
+    current && current.daily && look().gigs.day === look().day
+      ? look()
+          .gigs.list.filter(g => hour >= g.from && hour <= g.to)
+          .map(g => ({ key: g.key, to: g.to, ...GIGS[g.key], pay: gigPay(look(), g.key) }))
+      : [];
+  // A big job is done: paid, and off the list. Returns what it paid, 0 when you are too tired for it
+  const workGig = key =>
+    change(s => {
+      const { hours } = GIGS[key],
+        pay = gigPay(s, key);
+      if (!canWork(s, hours)) return 0;
+      s.energy -= ENERGY.work * hours;
+      s.gigs.list = s.gigs.list.filter(g => g.key !== key);
+      s.money += pay;
+      return pay;
+    });
   const work = hours =>
     change(s => {
+      if (!canWork(s, hours)) return 0;
       const pay = wage(s) * hours;
+      s.energy -= ENERGY.work * hours;
       s.money += pay;
       return pay;
     });
 
   /* ---------- Events ---------- */
   const compsOpen = s => daily(s) && (s.xc >= SPORT_AT || s.compsOpen || s.weekendWon);
+  // Days until you can enter the Wingman Weekend, 0 when you can now; once you have the flights for your first one
+  function weekendIn(s) {
+    if (!s.weekendEnd) return 0;
+    const gap = WEEKEND_EVERY[compsOpen(s) ? 'open' : 'closed'];
+    return Math.max(0, s.weekendEnd + gap - 1 - s.day); // (entered today, it begins tomorrow)
+  }
+  const weekendDue = s => s.flights >= WEEKEND_AT && !weekendIn(s);
   /* ---------- What to go for next ---------- */
   // The next milestone, in a few words
   function goal() {
@@ -649,8 +886,10 @@
       if (s.prone) return step.glider === 'alpha' ? 'the big hill on the Falcon' : 'daily flying, tomorrow';
       return step.glider === 'alpha' ? 'do this task, and you move up to the Falcon' : 'do this task, and daily flying begins';
     }
-    if (s.event && !s.event.over)
-      return s.event.kind === 'wing' ? 'win the weekend: it opens the sport class competitions' : 'win the competition';
+    if (s.event && !s.event.over) {
+      if (s.event.kind !== 'wing') return 'win the competition';
+      return compsOpen(s) ? 'win the weekend' : 'win the weekend: it opens the sport class competitions';
+    }
     if (s.flights < LIMITS[0].flights) return `${n(LIMITS[0].flights)} to launch until ${SW.day.text(LIMITS[1].to)}`;
     if (s.flights < LIMITS[1].flights) return `${n(LIMITS[1].flights)} to launch until ${SW.day.text(LIMITS[2].to)}`;
     if (s.flights < FREE_AT) return `${n(FREE_AT)} to launch in any wind, and at midday with your own gear`;
@@ -663,8 +902,13 @@
     if (lacks.length) return `get ${lacks.map(([, what]) => what).join(', ')}, and you fly at midday`;
     if (s.flights < AERO_AT) return `${n(AERO_AT)} to meet the aerobatics crew`;
     if (s.flights < WEEKEND_AT) return `${n(WEEKEND_AT)} to enter the Wingman Weekend`;
-    if (!compsOpen(s))
-      return `${SPORT_AT - s.xc} more XC recognition${s.flights >= s.nextWeekend ? ', or win the Wingman Weekend,' : ''} to enter competitions`;
+    if (!compsOpen(s)) {
+      const days = weekendIn(s),
+        need = `${SPORT_AT - s.xc} more XC recognition`;
+      return days
+        ? `${need} to enter competitions. Next Wingman Weekend in ${days} day${days === 1 ? '' : 's'}`
+        : `${need}, or win the Wingman Weekend, to enter competitions`;
+    }
     if (!senior(s)) {
       const left = Math.ceil((SENIOR.air - s.air / 3600) * 10) / 10,
         lacking = [
@@ -697,7 +941,7 @@
             : kind !== 'wing' && s.money < ENTRY
               ? `It costs $${ENTRY} to enter.`
               : '';
-    if (s.flights >= s.nextWeekend)
+    if (weekendDue(s))
       list.push({
         kind: 'wing',
         name: EVENTS.wing,
@@ -706,7 +950,8 @@
         why: missing('wing')
       });
     if (compsOpen(s)) {
-      const sub = `Five days, a task a day. $${PRIZE[0]}, $${PRIZE[1]} and $${PRIZE[2]} for the first three`;
+      const { tube = 0, frame = 0 } = s.spares || {},
+        sub = `Five days, a task a day. $${PRIZE[0]}, $${PRIZE[1]} and $${PRIZE[2]} for the first three. Spares: ${tube} tube, ${frame} frame`;
       list.push({ kind: 'sport', name: EVENTS.sport, sub, price: ENTRY, why: missing('sport') });
       if (ownsRx(s)) list.push({ kind: 'open', name: EVENTS.open, sub, price: ENTRY, why: missing('open') });
     }
@@ -720,7 +965,7 @@
       s.money -= e.price;
       s.fly = eventWing(s, kind);
       s.event = { kind, fresh: true };
-      s.day++;
+      dayPasses(s);
     });
     return true;
   }
@@ -732,16 +977,35 @@
       if (e.over) return e.over;
       const i = place - 1,
         wing = e.kind === 'wing',
-        rec = !scored ? 0 : wing ? WEEKEND_REC[i] || 20 : COMP_REC[e.kind][i] || 25,
+        // everybody who was in a Wingman Weekend is known for it afterwards; a competition takes points
+        rec = wing ? WEEKEND_REC[i] || WEEKEND_REC[WEEKEND_REC.length - 1] : scored ? COMP_REC[e.kind][i] || 25 : 0,
         prize = !wing && scored ? PRIZE[i] || 0 : 0;
       s.xc += rec;
       s.money += prize;
+      if (e.own && s.wings[e.own]) s.fly = e.own; // (the rental goes back to the school)
       if (wing) {
-        s.nextWeekend = s.flights + WEEKEND_AT;
+        s.weekendEnd = s.day - 1; // (its last day is over)
         if (place === 1 && scored) s.weekendWon = true;
       }
       e.over = `${prize ? `You win $${prize}. ` : ''}${rec ? `+${rec} XC recognition.` : 'No points, no recognition.'}`;
       return e.over;
+    });
+  }
+
+  /* A day of a sport or open competition is flown. flight: { dist (m along the course), air (s), over (m above launch, the highest), goal };
+     place: yours on the day, 1 = first. Returns it in words */
+  function compDayRec(flight, place) {
+    return change(s => {
+      const kind = s.event && s.event.kind;
+      if (!COMP_REC[kind]) return '';
+      const times = kind === 'open' ? DAY_REC.OPEN : 1,
+        { dist, air, over, goal } = flight,
+        stats =
+          (DAY_REC.km * dist) / 1000 + (DAY_REC.tenMin * air) / 600 + (DAY_REC.kft * Math.max(0, over)) / 304.8 + (goal ? DAY_REC.goal : 0),
+        flying = Math.round(times * stats),
+        standing = Math.round(times * (DAY_REC.place[place - 1] || DAY_REC.place[DAY_REC.place.length - 1]));
+      s.xc += flying + standing;
+      return `+${flying + standing} XC recognition for the day: ${flying} for your flying, ${standing} for your place.`;
     });
   }
 
@@ -829,8 +1093,8 @@
     ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
     ['aero', 'Flight 23, the aero crew', { step: 4, day: 17, flights: 22, xc: 120 }],
     ['weekend', 'Wingman Weekend', { step: 4, day: 22, flights: 30, xc: 120 }],
-    ['comps', 'Competitions', { step: 4, day: 30, flights: 40, xc: SPORT_AT, nextWeekend: 60 }],
-    ['promoted', 'Hill instructor', { step: 4, day: 38, flights: SENIOR.flights, air: SENIOR.air * 3600, xc: SPORT_AT, nextWeekend: 60 }]
+    ['comps', 'Competitions', { step: 4, day: 30, flights: 40, xc: SPORT_AT, weekendEnd: 29 }],
+    ['promoted', 'Hill instructor', { step: 4, day: 38, flights: SENIOR.flights, air: SENIOR.air * 3600, xc: SPORT_AT, weekendEnd: 37 }]
   ];
   const BEFORE = {
     h1: 1,
@@ -862,17 +1126,18 @@
   const dev = {
     STAGES,
     jump,
-    // what: 'money', 'xc', 'aero', 'flights', 'hours' (on the glider you fly) or 'airtime' (hours in the air)
+    // what: 'money', 'energy', 'xc', 'aero', 'flights', 'hours' (on the glider you fly), 'airtime' (hours in the air) or 'nav' (hours with the thermal assistant vario)
     add: (what, n) =>
       change(s => {
         if (what === 'hours') s.wings[s.fly].h = Math.max(0, s.wings[s.fly].h + n);
         else if (what === 'airtime') s.air = Math.max(0, s.air + n * 3600);
-        else s[what] = Math.max(0, s[what] + n);
+        else if (what === 'nav') s.navAir = Math.max(0, s.navAir + n * 3600);
+        else s[what] = U.clamp(s[what] + n, 0, what === 'energy' ? ENERGY.most : Infinity);
       }),
     // Every glider and all the gear, new
     allGear: () =>
       change(s => {
-        s.kit = { pod: 1, helmet: 1, chute: 1, vario: 1, nav: 1 };
+        s.kit = { pod: 1, helmet: 1, chute: 1, vario: 1, nav: 1, gloves: 1, pants: 1, jacket: 1 };
         for (const k of ['falcon', 'sport', 'rx']) s.wings[k] = withParts(k);
         s.grounded = false;
       }),
@@ -907,6 +1172,7 @@
     PART_NAME,
     FIX,
     WAGE,
+    DAILY,
     SENIOR,
     WINGS,
     EFF_MOST,
@@ -921,9 +1187,11 @@
     hill: () => (current && current.hill) || null,
     // The best instrument you own, as src/render/vario.js calls them; without one there is no gauge on the screen and no sound either
     bestVario: () => (look().kit.nav ? 'thermal' : look().kit.vario ? 'classic' : 'off'),
+    thermalLevel: () => thermalLevel(look()),
     noVario: () => !!current && !look().kit.vario && !look().kit.nav,
     senior: () => senior(look()),
     wage: () => wage(look()),
+    dayPay: () => dayPay(look()),
     lessonEarlier: () => (current ? LESSON_EARLIER : 0),
     landedOut,
     treeTier,
@@ -933,6 +1201,16 @@
     TOTAL,
     LOSS,
     RIDE,
+    ENERGY,
+    REST,
+    LATE,
+    restPicks,
+    rest,
+    lateLaunch,
+    energyNow,
+    canWork: hours => canWork(look(), hours),
+    // The hour the day begins for you when you slept in, else null (src/modes/full-day.js)
+    late: () => (look().late === look().day ? LATE : null),
     // Nothing more to do on this school day once the morning's hours are over?
     schoolDone: () => look().prone > 0,
     // The set morning of a day that is flown at school; null: a day with weather of its own
@@ -956,13 +1234,21 @@
     BEAT,
     AERO_AT,
     beat,
-    dayOver: () => change(s => s.day++),
+    dayOver: () => change(dayPasses),
     stop,
     limits: () => limitsOf(look()),
     // Over the ridge without a parachute? over: m over launch
     noChute: over => !!current && !!current.daily && over > OVER && !look().kit.chute,
     fullKit: () => fullKit(look()),
+    // The warm clothes you wear, for src/sim/cold.js: { gloves, pants, jacket }, 1 for each you own
+    clothes: () => look().kit,
     worn,
+    flying,
+    hasPart,
+    lookOf,
+    setLook,
+    designs,
+    setDesigns,
     efficiency: () => efficiency(look()),
     effParts: () => effParts(),
     shop,
@@ -970,10 +1256,21 @@
     sellPrice: k => sellPrice(look(), k),
     sell,
     flyWith,
+    mayFly: k => mayFly(look(), k),
+    BOXES,
+    owned: () => yours(look()).length,
+    boxes: () => (daily(look()) ? boxesOf(look()) : ['school', null, null]), // (at school there is one glider, the school's)
+    boxOf: k => boxesOf(look()).indexOf(k), // the number of its box, -1: none
+    // Flying a glider of your own, so there is still the school's to fall back on (src/modes/full-day.js)
+    hasRental: () => look().fly !== 'school',
+    spared: () => !!(current && current.spared),
     workHours,
+    gigs,
+    workGig,
     work,
     events,
     enter,
+    compDayRec,
     eventOver,
     // True once for an event that was just entered
     freshEvent: () =>
@@ -995,7 +1292,9 @@
         store.set('careerBack', JSON.stringify(picks));
       }
       if ((read().event || {}).over) change(s => (s.event = null));
-      return (current = next());
+      current = next();
+      if (current.daily && look().gigs.day !== current.day) change(s => (s.gigs = { day: s.day, list: drawGigs() }));
+      return current;
     },
     leave() {
       current = null;
@@ -1016,7 +1315,7 @@
           store.set('lessons', String(Math.max(s.lesson + 1, parseInt(store.get('lessons') || '0', 10) || 0)));
         if (++s.lesson >= step.lessons.length) {
           advance(s);
-          s.day++;
+          dayPasses(s);
         }
       } else if (!s.event) {
         for (const t of tasksOf(s).slice(0, 1)) {
@@ -1024,11 +1323,11 @@
           s.done[t.key] = 1;
         }
         s.flights++;
-        if (!step.tasks) s.day++;
+        if (!step.tasks) dayPasses(s);
         else if (!s.upright) s.upright = true;
         else {
           advance(s);
-          s.day++;
+          dayPasses(s);
         }
       }
       write(s);

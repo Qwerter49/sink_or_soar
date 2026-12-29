@@ -1,5 +1,5 @@
 /* The set-up area: where you stand between the flights of a Full day (src/modes/full-day.js), beside your own glider, looking out over the
-   cliff. The day goes by while you wait, faster while SPEED UP THE DAY is held; TO THE RAMP takes you to launch, SET-UP on the ramp back here,
+   cliff. You can walk around there (ui/setup-walk.js), and take your gliders out of the storage boxes (ui/glider-boxes.js). The day goes by while you wait, faster while SPEED UP THE DAY is held; TO THE RAMP takes you to launch, SET-UP on the ramp back here,
    and END THE DAY closes the day and shows it.
 
    state 'setup' is this place. atSetup (src/app/run-state.js) stays true while the pause menu or the day's results lie over it, and becomes
@@ -10,15 +10,16 @@
      enter()       from beginCountdown (ui/scoreboard-ui.js) when a Full day is picked
      step()        once a frame from the frame loop: moves the day's clock, notes a launch, ends the day at dusk, draws the texts
      look()        the camera here (called by updateCamera, render/camera.js)
+     refit()       you took another glider, or it was set up somewhere else: it is parked anew, and you stay where you are
      flightDone()  from the results screen (showResult, ui/menus.js): writes the flight down and shows the day so far
      again()       the results screen's first button: after the flight that ended a day it leads to the day's results (showDay)
      tap(), pad()  the keys and the controller (input/devices.js)
    To change it: the place is `setup` in the world's file (world/worlds/lookout.js), how fast the day goes PACE in sim/day.js, the looks
    "The set-up area" in styles.css, the buttons in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
-     render/glider-model.js, ui/menus.js, ui/hud.js, THREE (three.js r128, loaded from index.html).
-   Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js. */
+   Uses: ui/setup-walk.js, ui/glider-boxes.js, render/parked-gliders.js, sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
+     render/glider-model.js, ui/menus.js, ui/hud.js, ui/weather-report.js, THREE (three.js r128, loaded from index.html).
+   Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js, ui/career-ui.js, ui/glider-boxes.js. */
 'use strict';
 const setupArea = (() => {
   const box = $('setup'),
@@ -29,51 +30,42 @@ const setupArea = (() => {
     backBtn = $('btnSetup');
   const EYE = 1.7, // m: your eyes over the ground
     DOWN = 4 * DEG, // how far down you look out over the valley
-    LOOKS = { yaw: 140 * DEG, up: 45 * DEG, down: 50 * DEG }, // how far you can turn your head (and yourself) each way
-    TURN = 0.7, // with the keys: of that range a second
+    LOOKS = { yaw: 140 * DEG, up: 45 * DEG, down: 50 * DEG }, // how far one drag turns you each way, and how far up and down you look
     FADE_MS = 260, // must match #dayFade in styles.css
     KEEP_S = 5; // how often the clock is saved while you wait
 
   /* ---------- The place ---------- */
   const spot = new V3(),
     gaze = new V3();
-  // The glider rests on its base tube and the end of its keel, as gliders stand when nobody holds them.
-  function parkGlider() {
-    const at = E.world.setup.glider,
-      k = rig.scale,
-      base = { y: FRAME.BL.y * k.y, z: FRAME.BL.z * k.z }, // in the glider's own frame: the base tube
-      keel = { y: 0.1 * k.y, z: 0.95 * k.z }, // and the end of the keel
-      sin = Math.sin(at.yaw),
-      cos = Math.cos(at.yaw),
-      ground = z => E.gridH(at.x + sin * z, at.z + cos * z); // z m behind the hang point
-    const long = Math.hypot(keel.y - base.y, keel.z - base.z),
-      slope = Math.atan2(ground(keel.z) - ground(keel.z - long), long),
-      noseUp = Math.atan2(keel.y - base.y, keel.z - base.z) - slope;
-    const baseZ = base.y * Math.sin(noseUp) + base.z * Math.cos(noseUp),
-      baseY = base.y * Math.cos(noseUp) - base.z * Math.sin(noseUp);
-    S.pos.set(at.x, ground(baseZ) + 0.04 - baseY, at.z);
-    S.q.setFromEuler(new THREE.Euler(noseUp, at.yaw, 0, 'YXZ'));
+  // Your glider rests on its base tube and the end of its keel, by the ramp or in front of its storage box (ui/glider-boxes.js).
+  function park() {
+    SW.parked.rest(gliderBoxes.spot(), rig.scale, S.pos, S.q);
+    glider.position.copy(S.pos);
+    glider.quaternion.copy(S.q);
+  }
+  // Another glider, or it stands somewhere else now; you stay where you are
+  function refit() {
+    park();
+    setupWalk.refresh();
   }
   function stand() {
     camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
-    parkGlider();
+    gliderBoxes.arrive();
+    park();
+    setupWalk.reset();
+    SW.setSimSpeed(1); // (a flight sped up with 2x to 20x leaves no speed behind up here)
     atSetup = true;
     state = 'setup';
   }
-  // The camera: your eyes. Drag, the arrow keys or the right stick look around, and the view stays where you leave it.
+  // The camera: your eyes, where you stand. The view stays where you leave it.
   function look(dt) {
     setPilotSelfVisible(true);
     body.visible = strap.visible = false; // (you are not on the glider)
     showArms(false);
-    const right = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0),
-      up = (keys.ArrowUp || keys.KeyW ? 1 : 0) - (keys.ArrowDown || keys.KeyS ? 1 : 0);
-    if (state === 'setup') {
-      camLook.yaw = clamp(camLook.yaw + right * TURN * dt, -1.2, 1.2);
-      camLook.pit = clamp(camLook.pit + up * TURN * dt, -1.2, 1.2);
-    }
+    setupWalk.update(dt, LOOKS); // walking and turning (ui/setup-walk.js)
     updateLook(dt, LOOKS, 0);
-    const at = E.world.setup.you,
-      yaw = at.look + camLook.yawS, // clockwise from straight out
+    const { at } = setupWalk,
+      yaw = at.heading + camLook.yawS, // clockwise from straight out
       pitch = camLook.pitS - DOWN;
     spot.set(at.x, E.groundAt(at.x, at.z) + EYE, at.z);
     gaze.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
@@ -111,7 +103,9 @@ const setupArea = (() => {
     dayToSee = false;
     SW.fullDay.begin();
     SW.careerUi.entered();
-    if (!flying) stand();
+    if (flying) return;
+    stand();
+    SW.weatherReport.due();
   }
 
   /* ---------- The clock ---------- */
@@ -127,7 +121,7 @@ const setupArea = (() => {
       aloft = up;
       if (up) SW.day.tick(dt * reps, SW.day.PACE.air);
       if (waiting) {
-        SW.day.tick(dt, state === 'setup' && held.size ? SW.day.PACE.rush : SW.day.PACE.wait);
+        SW.day.tick(dt, state !== 'setup' ? SW.day.PACE.wait : held.size ? SW.day.PACE.rush : SW.day.PACE.setup);
         sinceKept += dt;
         if (sinceKept > KEEP_S) {
           sinceKept = 0;
@@ -136,6 +130,7 @@ const setupArea = (() => {
         if (SW.day.hour >= SW.fullDay.lastLaunch()) endDay(); // (dusk, or 10 o'clock on a school day that is done)
       }
     }
+    gliderBoxes.frame(dt);
     draw();
   }
 
@@ -250,6 +245,8 @@ const setupArea = (() => {
     bullseye: 'A bullseye on your feet: this morning is done, and you move on.'
   };
   const why = d => WHY[d.out ? 'out' : d.why] || '';
+  // What the weather did to a whole day (src/sim/day-weather.js)
+  const SKY = { back: ' The wind blew over the back from midday on.', develops: ' The clouds over-developed and shut out the sun.' };
   const HOW = ['', 'BROKE A TUBE', 'BROKE THE FRAME', 'GLIDER DESTROYED']; // by crash tier
   const DAY_OF = d => `DAY ${d.no} OF ${SW.fullDay.days()}`;
   let dayToSee = false; // the flight on the results screen ended the day: its first button leads to the day's results
@@ -370,6 +367,7 @@ const setupArea = (() => {
     let sub = n
       ? `${flightsWord(n)}${week ? '' : `, highest ${high(d.top)}`}${comp ? '' : `, ${fmtN(d.pts)} points`}, ${wind}.`
       : `It was ${d.mph ? 'a day with ' : ''}${wind}.`;
+    sub += SKY[SW.dayWeather.happened(SW.fullDay.weather(), d.hour)] || '';
     if (why(d)) sub += ` ${why(d)}`;
     $('btnAgain').disabled = SW.fullDay.waiting();
     if (SW.fullDay.waiting()) {
@@ -408,6 +406,8 @@ const setupArea = (() => {
     refreshMenu();
     SW.careerUi.dayShown();
     $('btnAgain').focus();
+    // The evening's report, over the results (after dayShown: career mode has moved on to the day it is about)
+    $('btnDayWeather').hidden = !SW.weatherReport.openTomorrow();
   }
 
   /* The end of a day of the Wingman Weekend: everyone's best flight, the points so far, and after the last day the trophies. Returns more words for
@@ -447,7 +447,8 @@ const setupArea = (() => {
     if (speed < 0.4) return 'calm';
     const way =
       off > 90 ? 'from behind' + RISK[SW.tailLaunch.grade(speed)] : off < 40 ? 'up the hill' : `from the ${from > 0 ? 'right' : 'left'}`;
-    return `${spdF(speed)} ${spdU()} ${way}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
+    const strong = off <= 90 && !SW.dayWind.launchable() ? ", too much across, don't launch" : '';
+    return `${spdF(speed)} ${spdU()} ${way}${strong}${off < 90 && SW.day.now.gusts > 0.85 ? ', gusty' : ''}`;
   }
   // ...the fog in the valley (src/render/valley-fog.js: at its thickest it hides the landing field until FOG_LIFTS by wind pick, None .. Very strong)...
   const FOG_LIFTS = [9.6, 9.4, 9.2, 8.7, 8.2];
@@ -467,13 +468,19 @@ const setupArea = (() => {
   // ...and what lifts: the thermals of the hour or the glass-off (src/sim/day-lift.js), or nothing to say.
   function liftWords() {
     const h = SW.day.hour,
-      { strength, glass } = SW.day.now;
+      { strength, glass, grown, grey } = SW.day.now;
+    if (grey > 0.6) return ', the clouds have shut out the sun: no lift';
+    if (grown > 0.25) return ', the clouds are getting too big';
     if (glass > 0.3) return ', smooth lift along the ridge';
     if (strength < 0.1) return '';
     return h < 12.5 ? ', first thermals' : h < 13.5 ? ', thermals building' : strength > 0.8 ? ', strong thermals' : ', thermals fading';
   }
-  // ...and in the morning, what the day's wind will come to.
-  const forecast = mph => (SW.day.hour < 12 ? (mph ? ` \u00b7 ${spdF(mph * MPH)} ${spdU()} by 2 PM` : ' \u00b7 calm all day') : '');
+  // ...and in the morning, what the weather report has for 2 PM (src/modes/forecast.js: it can be wrong).
+  function laterWords() {
+    if (SW.day.hour >= 12) return '';
+    const { mph } = SW.fullDay.forecast().find(h => h.hour === 14);
+    return mph < SW.forecast.CALM ? ' \u00b7 calm by 2 PM' : ` \u00b7 ${spdF(mph * MPH)} ${spdU()} by 2 PM`;
+  }
   // ...and what you have flown so far. On the weekend also your best flight, and the course of the day on the Sport 3.
   const todayWords = (d, n) =>
     !SW.wingman.on()
@@ -498,7 +505,10 @@ const setupArea = (() => {
       n = d.flights.length,
       [rush, ramp, end] = hints();
     write($('setupTime'), `${SW.day.text(h)}${SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : ''}`);
-    write($('setupLine'), `${partOfDay(h)} \u00b7 ${airWords()}${fogWords()}${liftWords()}${forecast(d.mph)}${todayWords(d, n)}`);
+    write(
+      $('setupLine'),
+      `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${laterWords()}${todayWords(d, n)}`
+    );
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, ramp);
@@ -518,11 +528,12 @@ const setupArea = (() => {
   });
   for (const t of ['pointerup', 'pointercancel']) window.addEventListener(t, () => hold('finger', false));
   rushBtn.addEventListener('contextmenu', e => e.preventDefault());
-  // Keys: hold F, Space to the ramp, E (twice) ends the day; B on the ramp goes back.
+  // Keys: hold F, Space to the ramp, E (twice) ends the day, G for the storage box or glider in front of you; B on the ramp goes back.
   window.addEventListener('keydown', e => {
     if (e.repeat || typing(e)) return;
     if (state === 'setup' && e.code === 'KeyF') hold('key', true);
     else if (state === 'setup' && e.code === 'KeyE') askEnd();
+    else if (state === 'setup' && e.code === 'KeyG') gliderBoxes.press();
     else if (state === 'ready' && SW.day.on && e.code === 'KeyB') toSetup();
   });
   window.addEventListener('keyup', e => {
@@ -530,11 +541,12 @@ const setupArea = (() => {
   });
   for (const t of ['blur', 'pagehide']) window.addEventListener(t, () => held.clear());
   document.addEventListener('visibilitychange', () => held.clear());
-  // The controller here: A to the ramp, hold X, B (twice) ends the day. pressed: the buttons pressed this frame, down(i): is button i down?
+  // The controller here: A to the ramp, hold X, B (twice) ends the day, Y for the storage box or glider in front of you. pressed: the buttons pressed this frame, down(i): is button i down?
   function padHere(pressed, down) {
     hold('pad', down(2));
     if (pressed[0]) toRamp();
     if (pressed[1]) askEnd();
+    if (pressed[3]) gliderBoxes.press();
   }
-  return { enter, stand, step, look, flightDone, again, backToResults, toRamp, toSetup, pad: padHere };
+  return { enter, stand, park, refit, step, look, flightDone, again, backToResults, toRamp, toSetup, pad: padHere };
 })();

@@ -76,7 +76,13 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     state: 'flying',
     S: { airT: 60, agl: 500, upright: false },
     GL: { arcade: false },
-    SW: { launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} } }, // balancing on the launch: off unless a check switches it on
+    SW: {
+      cold: { grip: 1 },
+      fastTime: { on: () => false },
+      autopilot: { holdsBar: () => false, on: () => false, tapped: () => false },
+      keyBank: { roll: (key, r) => r, kept: () => 0 },
+      launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} }
+    }, // balancing on the launch: off unless a check switches it on
     vgS: { v: 0, target: 0 },
     VG_KEYS: {},
     invertPitch: false,
@@ -342,6 +348,25 @@ async function testGame(name, folder) {
     check('...but later in the flight it only looks around, as ever', b.page.taps === 2, b.page.taps);
     b.fingerUp(1, 400, 280, 3000);
     check('...and letting go of the bar is no tap', b.page.taps === 2, b.page.taps);
+  }
+  // Hands numb with cold (src/sim/cold.js): pulling in works in full, turning and pushing out don't
+  for (const simple of [false, true]) {
+    const b = startPage('.', { touch: false }),
+      held = (code, axis) => {
+        b.key(code, true);
+        b.fly();
+        const v = Math.abs(b.run(`input.${axis}`));
+        b.key(code, false);
+        b.fly();
+        return v;
+      },
+      all = () => [held('KeyS', 'pitch'), held('KeyW', 'pitch'), held('KeyD', 'roll')];
+    b.page.simpleCtl = () => simple;
+    b.run("state = 'flying'; S.airT = 60; S.upright = false");
+    const warm = all();
+    b.page.SW.cold.grip = 0.12;
+    const cold = all();
+    check(`frozen${simple ? ', simplistic controls' : ''}: pulling in as far as ever, pushing out and turning hardly`, near0(cold[0] - warm[0]) && warm[0] > 0.9 && cold[1] < 0.3 * warm[1] && cold[2] < 0.3 * warm[2], [warm, cold]); // prettier-ignore
   }
   console.log(failed ? `\n${failed} FAILED` : '\nall passed');
   process.exit(failed ? 1 : 0);

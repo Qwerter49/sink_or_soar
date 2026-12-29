@@ -13,32 +13,39 @@
    The instrument is the one that was picked (render/vario.js: its size, place and side); its screen is the picture of render/vario-screen.js. Other
    pilots carry the same one with the same picture.
 
-   To change: TUBES (the uprights' section and what they are made of), BARS in craft.js (the base tubes), WIRE.
-   Uses: render/ultra/core.js, craft-shapes.js, craft-gear.js, craft-sail.js, craft.js (X.bars), render/glider-model.js, base-tube.js, vario.js,
+   What is on the glider (kinds of tubes, raw or black, wires) comes from config/glider-setup.js.
+   To change: TUBES (the sections), WIRE; the base tubes are in render/base-tube.js.
+   Uses: render/ultra/core.js, craft-shapes.js, craft-slots.js, craft-gear.js, config/glider-setup.js, render/glider-model.js, airframe.js, wing-shape.js, base-tube.js, vario.js,
      vg-rope.js, util/util.js, THREE.
-   Used by: render/ultra/craft.js.
+   Used by: render/ultra/craft.js, src/workshop/.
 */
 (function () {
   'use strict';
-  const X = SW.ultra,
+  const X = SW.ultra || SW.parts3d, // (a phone's workshop: craft-slots.js)
     { Kit, stand } = X.shapes,
-    G = X.gear,
+    { slot } = X.slots,
     AF = SW.airframe,
-    { slot } = G,
     { lerp, smooth } = SW.util,
     Vec = THREE.Vector3,
     M4 = THREE.Matrix4,
     TAU = Math.PI * 2;
   const BONES = { still: 0, left: 1, right: 2, base: 3, king: 4, spar: 5 }; // (spar: the crossbar and battens of a single surface wing)
-  // half: half the upright's thickness; front, back: how far it reaches ahead of and behind its middle line (m)
+  // The section of the uprights and the kingpost, by the kind that was picked. half: half its thickness; front, back: how far it reaches ahead of and behind its middle line (m)
   const TUBES = {
-    falcon: { half: 0.0145, front: 0.0145, back: 0.0145, slot: 'alloy' },
-    alpha: { half: 0.0145, front: 0.0145, back: 0.0145, slot: 'alloy' },
-    sport: { half: 0.0145, front: 0.024, back: 0.031, slot: 'alloy' },
-    rx: { half: 0.0145, front: 0.026, back: 0.034, slot: 'carbon' }
-  };
-  const WIRE = 0.0013, // m: half its thickness
+      round: { half: 0.0145, front: 0.0145, back: 0.0145 },
+      aero: { half: 0.0145, front: 0.025, back: 0.0325 }
+    },
+    POST = 0.8, // the kingpost is slimmer: this much of it
+    WIRE = { thin: 0.00105, stock: 0.0013, heavy: 0.00175 }, // m: half its thickness
+    BRIDLES = [0.325, 0.472], // s of the battens of the Sport 3 whose ends are tied to the kingpost
     KEEL_Y = -0.032; // m
+
+  // What the uprights of the glider that is being built are made of, and its bar: raw aluminum, black, or carbon
+  const uprights = ({ key, down, downFinish }) => ({
+      ...TUBES[down],
+      slot: downFinish === 'raw' ? 'alloy' : key === 'rx' && down === 'aero' ? 'carbon' : 'dark'
+    }),
+    barOf = ({ barFinish }) => (barFinish === 'raw' ? 'alloy' : SW.baseTube.bar.carbon ? 'carbon' : 'dark');
 
   const up = (x, y, z) => (t, out) => out.set(x, y, z);
   const between = (a, b) => (t, out) => out.lerpVectors(a, b, t);
@@ -229,18 +236,23 @@
     );
   }
 
-  const shapes = {}; // glider and instrument -> { solid, wires, count }
+  // Where a wire from the kingpost meets the front of the wing, in the rig
+  const topWireEnd = (key, sd) => (SW.wing.of(key) ? SW.wing.wireEnd(key, sd, 1, new Vec()) : AF.cloth(1, sd * 0.55, 0.16, new Vec()));
+
+  const shapes = {}; // the glider, what is on it, and the instrument -> { solid, wires, count }
+  const KEEP = 10; // of them: the oldest goes when another one comes
   let moved = ''; // the one with an instrument that DEV > VARIO moved
-  const shapeKey = key => `${key} ${SW.vario.key()}`; // (SW.vario.key: which instrument, and where)
+  const shapeKey = () => `${SW.gliderSetup.frame()} ${SW.vario.key()}`; // (SW.vario.key: which glider and bar, which instrument, and where)
+  // The frame of glider `key` as it is set up now (SW.gliderSetup.now, SW.baseTube)
   function build(key) {
-    if (shapes[shapeKey(key)]) return shapes[shapeKey(key)];
-    if (X.sail) X.sail.use(key);
+    if (shapes[shapeKey()]) return shapes[shapeKey()];
     const kit = new Kit(),
       Sc = rig.scale,
       real = p => p.clone().multiply(Sc),
       A = real(FRAME.A),
-      T = TUBES[key],
-      B = X.bars[key],
+      setup = SW.gliderSetup.now,
+      T = uprights(setup),
+      B = SW.baseTube.bar,
       base = { bone: BONES.base },
       point = (t, out) => SW.baseTube.point(t, out).multiply(Sc),
       half = Math.abs(sailBase[0]) * Sc.x,
@@ -291,11 +303,11 @@
     for (const sd of [-1, 1]) bolt(kit, new Vec(sd * 0.021, A.y - 0.036, A.z), new Vec(0, 0, -1), 0.046, 0.0036);
     // the keel, its end cap, and the cloth pocket that holds it to the sail
     const z0 = -2.42 * Sc.z,
-      z1 = 1.32 * Sc.z;
+      z1 = SW.wing.keelEnd(key) * Sc.z;
     kit.sweep((t, out) => out.set(0, KEEL_Y, lerp(z0, z1, t)), up(0, 1, 0), round(0.021), {
       steps: 4,
       seg: 28,
-      slot: slot.alloy,
+      slot: slot[setup.downFinish === 'raw' ? 'alloy' : 'dark'],
       round: 0.132,
       long: z1 - z0
     });
@@ -309,27 +321,26 @@
       stand(new Vec(0, KEEL_Y, z1), new Vec(0, 0, 1)),
       { sides: 26, slot: slot.rubber }
     );
-    if (X.sail)
-      kit.sheet(
-        20,
-        30,
-        (u, v, out) => {
-          // round under the keel and up both sides into the sail
-          const z = lerp(-2.02, 0.72, v) * Sc.z,
-            top = Math.max(KEEL_Y + 0.03, X.sail.rootY(z / Sc.z) - 0.003),
-            q = (u - 0.5) * 2,
-            b = Math.abs(q);
-          if (b < 0.5) {
-            const a = (q / 0.5) * (Math.PI / 2);
-            out.set(Math.sin(a) * 0.0232, KEEL_Y - Math.cos(a) * 0.0232, z);
-          } else {
-            const k = (b - 0.5) * 2;
-            out.set(Math.sign(q) * (0.0232 + 0.02 * k * k * k), lerp(KEEL_Y, top, k), z);
-          }
-          out.x += Math.sign(q) * 0.0012 * Math.sin(z * 60 + b * 3) * smooth(0.3, 0.6, b);
-        },
-        { slot: slot.pocket, turn: true, ao: u => 1 - 0.6 * smooth(0.6, 1, Math.abs(u - 0.5) * 2) }
-      );
+    kit.sheet(
+      20,
+      30,
+      (u, v, out) => {
+        // round under the keel and up both sides into the sail
+        const z = lerp(-2.02, AF.rootEnd(key) - 0.26, v) * Sc.z,
+          top = Math.max(KEEL_Y + 0.03, AF.rootY(key, z / Sc.z) - 0.003),
+          q = (u - 0.5) * 2,
+          b = Math.abs(q);
+        if (b < 0.5) {
+          const a = (q / 0.5) * (Math.PI / 2);
+          out.set(Math.sin(a) * 0.0232, KEEL_Y - Math.cos(a) * 0.0232, z);
+        } else {
+          const k = (b - 0.5) * 2;
+          out.set(Math.sign(q) * (0.0232 + 0.02 * k * k * k), lerp(KEEL_Y, top, k), z);
+        }
+        out.x += Math.sign(q) * 0.0012 * Math.sin(z * 60 + b * 3) * smooth(0.3, 0.6, b);
+      },
+      { slot: slot.pocket, turn: true, ao: u => 1 - 0.6 * smooth(0.6, 1, Math.abs(u - 0.5) * 2) }
+    );
     // the nose: plates that hold the front tubes, under a moulded cone
     const nose = new Vec(0, KEEL_Y - 0.026, -2.3 * Sc.z);
     kit.box(0.115, 0.005, 0.13, 0.002, new M4().setPosition(nose), { slot: slot.tint });
@@ -339,24 +350,23 @@
       [0.036, 0.035]
     ])
       bolt(kit, nose.clone().add(new Vec(x, 0.006, z)), new Vec(0, -1, 0), 0.018, 0.0036);
-    if (X.sail)
-      kit.sheet(
-        32,
-        22,
-        (u, v, out) => {
-          // over the front edge from below to above, a little outside the sail, its rim round
-          const q = (u - 0.5) * 2,
-            c = (v - 0.5) * 2,
-            k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(q), 3)), 0.5);
-          // (its back edge is one curve: drawn in a little beside the middle, where the wing is swept back)
-          const reach = Math.pow(Math.abs(c) * k, 1.8) * (0.105 - 0.032 * Math.abs(q));
-          X.sail.skin(c < 0 ? -1 : 1, (q * 0.17) / half, reach, out);
-          out.multiply(Sc);
-          out.y += Math.sign(c) * 0.004 * Math.min(1, Math.abs(c) * 6) * (1 - Math.pow(Math.abs(c), 12));
-          out.z -= 0.006 * (1 - Math.abs(c) * k);
-        },
-        { slot: slot.cone, turn: true }
-      );
+    kit.sheet(
+      32,
+      22,
+      (u, v, out) => {
+        // over the front edge from below to above, a little outside the sail, its rim round
+        const q = (u - 0.5) * 2,
+          c = (v - 0.5) * 2,
+          k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(q), 3)), 0.5);
+        // (its back edge is one curve: drawn in a little beside the middle, where the wing is swept back)
+        const reach = Math.pow(Math.abs(c) * k, 1.8) * (0.105 - 0.032 * Math.abs(q));
+        AF.skin(key, c < 0 ? -1 : 1, (q * 0.17) / half, reach, out);
+        out.multiply(Sc);
+        out.y += Math.sign(c) * 0.004 * Math.min(1, Math.abs(c) * 6) * (1 - Math.pow(Math.abs(c), 12));
+        out.z -= 0.006 * (1 - Math.abs(c) * k);
+      },
+      { slot: slot.cone, turn: true }
+    );
 
     // the base tube
     const T_ = SW.baseTube,
@@ -369,7 +379,7 @@
         vs: rings.map(t => (t + 0.99) / 1.98), // (closer together where it bends)
         steps: rings.length - 1,
         seg: 36,
-        slot: B.carbon ? slot.carbon : slot.alloy,
+        slot: slot[barOf(setup)],
         round: B.carbon ? 0.15 : 0.091,
         long: 1.5,
         ...base
@@ -402,9 +412,7 @@
       const C = real(sd < 0 ? FRAME.BL : FRAME.BR),
         wing = AF.single(key)
           ? AF.cross(sd * 0.985, new Vec()).multiply(Sc) // (to the crossbar's end)
-          : X.sail
-            ? X.sail.skin(-1, sd * 0.55, 0.2, new Vec()).multiply(Sc)
-            : new Vec(sd * 0.55 * half, -0.1, -0.85 * Sc.z);
+          : SW.wing.wireEnd(key, sd, -1, new Vec()).multiply(Sc);
       wing.y -= AF.single(key) ? 0.04 : 0.02;
       const ends = [noseEnd.clone().setX(sd * 0.03), wing, back.clone().setX(sd * 0.016)],
         dirs = ends.map(e => new Vec().subVectors(e, C).normalize()),
@@ -421,10 +429,11 @@
       const K = { bone: BONES.king },
         foot = new Vec(0, KEEL_Y + 0.01, -0.4 * Sc.z), // (on the keel, through the sail)
         top = new Vec(0, 1.05, -0.4 * Sc.z);
-      kit.sweep(between(foot, top), up(0, 0, -1), wingTube({ half: 0.0125, front: 0.0165, back: 0.021 }), {
+      const P = TUBES[setup.king];
+      kit.sweep(between(foot, top), up(0, 0, -1), wingTube({ half: P.half * POST, front: P.front * POST, back: P.back * POST }), {
         steps: 4,
         seg: 28,
-        slot: slot.alloy,
+        slot: slot[setup.kingFinish === 'raw' ? 'alloy' : 'dark'],
         round: 0.1,
         long: 1,
         ...K
@@ -441,11 +450,16 @@
       );
       bolt(kit, top.clone().setY(1.035), new Vec(1, 0, 0), 0.044, 0.0032, K);
       for (const e of [new Vec(0, 0.02, -2.42), new Vec(0, 0.0, 0.92), new Vec(-0.55, 0, 0), new Vec(0.55, 0, 0)]) {
-        const to = e.x ? X.sail.skin(1, e.x, 0.16, new Vec()).multiply(Sc) : e.clone().multiply(Sc),
+        const to = e.x ? topWireEnd(key, Math.sign(e.x)).multiply(Sc) : e.clone().multiply(Sc),
           from = top.clone().add(new Vec(Math.sign(e.x) * 0.024, -0.016, e.x ? 0 : Math.sign(e.z + 0.4) * 0.024)),
           d = new Vec().subVectors(to, from).normalize();
         king.push([cableEnd(kit, from, d, new Vec(0, 1, 0.3), K), cableEnd(kit, to, d.clone().negate(), new Vec(0, 0, 1), K)]);
       }
+      // the bridles that hold the back edge up in a dive, to two battens on each side
+      if (SW.wing.of(key))
+        for (const sd of [-1, 1])
+          for (const s of BRIDLES)
+            king.push([top.clone().setY(1.02), SW.wing.skin(SW.wing.of(key), 1, sd * s, 0.97, 0, new Vec()).multiply(Sc)]);
     }
     // the VG rope: down the right upright, round a pulley at the corner, to the cleat on the bar (its loose end: render/vg-rope.js)
     if (GLIDERS[key].vg) vgCord(kit, T);
@@ -456,13 +470,19 @@
       shapes[moved].wires.dispose();
       delete shapes[moved];
     }
-    moved = Object.values(SW.vario.moved).some(Boolean) ? shapeKey(key) : '';
-    shapes[shapeKey(key)] = {
+    moved = Object.values(SW.vario.moved).some(Boolean) ? shapeKey() : '';
+    const [oldest, ...others] = Object.keys(shapes);
+    if (others.length >= KEEP - 1) {
+      shapes[oldest].solid.dispose();
+      shapes[oldest].wires.dispose();
+      delete shapes[oldest];
+    }
+    shapes[shapeKey()] = {
       solid: kit.geometry(),
       wires: ribbons([...wires.map(w => [...w, 0]), ...king.map(w => [...w, 1])]),
       count: kit.triangles
     };
-    return shapes[shapeKey(key)];
+    return shapes[shapeKey()];
   }
 
   /* ---------- What a single surface wing shows from below ----------
@@ -647,7 +667,18 @@
         { sides: 14, slot: slot.rubber, ...o }
       ); // the aerial
     kit.place(null);
-    // the clamp of its pod, round the bar
+    // the clamp of its pod, round the bar or round the down tube
+    if (P.t === null) {
+      const T = uprights(SW.gliderSetup.now);
+      kit.sweep((v, out) => out.copy(P.bar).addScaledVector(P.along, (v - 0.5) * 0.07), up(0, 0, -1), wingTube(T, 0.005), {
+        steps: 4,
+        seg: 32,
+        caps: true,
+        slot: slot.plastic,
+        ...o
+      });
+      return;
+    }
     const T = SW.baseTube,
       at = v => P.t + (v - 0.5) * 0.07;
     kit.sweep(
@@ -682,9 +713,9 @@
     g.setIndex(idx);
     return g;
   }
-  // V: the craft's values (craft-gear.js); show: { value: Vector2 }: are the lower wires, the kingpost's wires there.
-  function wireMaterial(V, show) {
-    const uniforms = Object.assign({}, X.SHARED, V, X.small.uniforms, { uShow: show, uPix: { value: 0.001 } }); // uPix: a pixel 1 m away (m)
+  // V: the craft's values (craft-gear.js); show: { value: Vector2 }: are the lower wires, the kingpost's wires there; thick: { value }: half a wire's thickness (WIRE).
+  function wireMaterial(V, show, thick) {
+    const uniforms = Object.assign({}, X.SHARED, V, X.small.uniforms, { uShow: show, uWire: thick, uPix: { value: 0.001 } }); // uPix: a pixel 1 m away (m)
     const m = new THREE.ShaderMaterial({
       uniforms,
       transparent: true,
@@ -692,16 +723,16 @@
       depthTest: false,
       side: THREE.DoubleSide,
       extensions: { derivatives: true },
-      vertexShader: `attribute vec3 aEnd; attribute vec3 aAt; uniform vec2 uShow; uniform float uPix; varying vec3 vCraft; varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire;
+      vertexShader: `attribute vec3 aEnd; attribute vec3 aAt; uniform vec2 uShow; uniform float uPix; uniform float uWire; varying vec3 vCraft; varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire;
 void main() { vCraft = position; vec4 p = modelViewMatrix * vec4(position, 1.0), q = modelViewMatrix * vec4(aEnd, 1.0);
-  vec3 d = normalize(q.xyz - p.xyz) * (aAt.y > 0.5 ? -1.0 : 1.0), n = normalize(cross(d, p.xyz)); float need = max(-p.z, 0.05) * uPix * 0.62, r = max(${WIRE}, need);
-  float on = aAt.z > 0.5 ? uShow.y : uShow.x; vAlong = d; vToEye = -p.xyz; vWire = vec3((aAt.y > 0.5 ? -aAt.x : aAt.x) * (r + need) / ${WIRE}, r / ${WIRE}, length(q.xyz - p.xyz) * aAt.y);
+  vec3 d = normalize(q.xyz - p.xyz) * (aAt.y > 0.5 ? -1.0 : 1.0), n = normalize(cross(d, p.xyz)); float need = max(-p.z, 0.05) * uPix * 0.62, r = max(uWire, need);
+  float on = aAt.z > 0.5 ? uShow.y : uShow.x; vAlong = d; vToEye = -p.xyz; vWire = vec3((aAt.y > 0.5 ? -aAt.x : aAt.x) * (r + need) / uWire, r / uWire, length(q.xyz - p.xyz) * aAt.y);
   p.xyz += n * (aAt.y > 0.5 ? -aAt.x : aAt.x) * (r + need) * on; gl_Position = projectionMatrix * p; if (on < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
 }`,
       fragmentShader: `varying vec3 vAlong; varying vec3 vToEye; varying vec3 vWire; uniform mat3 uCamM; uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx;
 #include <common>
 ${X.GLSL}
-${G.LIGHT_GLSL}
+${X.gear.LIGHT_GLSL}
 void main() {
   float z = pow(uFar + 1.0, texture2D(tDepth, gl_FragCoord.xy * uPx).r) - 1.0; if (z < vToEye.z - 0.006 - 0.004 * vToEye.z) discard; // something in front
   float s = vWire.x, r = vWire.y, w = max(length(vec2(dFdx(s), dFdy(s))), 1e-4), cover = clamp((r - abs(s)) / w + 0.5, 0.0, 1.0) / r;
@@ -739,6 +770,8 @@ void main() {
     pose,
     wireMaterial,
     TUBES,
-    key: shapeKey // (another instrument, or on the other side: other shapes)
+    WIRE,
+    slots: () => ({ upright: uprights(SW.gliderSetup.now).slot, bar: barOf(SW.gliderSetup.now) }), // what the tubes are made of (SLOTS)
+    key: shapeKey // (another part, or another instrument: other shapes)
   };
 })();

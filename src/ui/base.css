@@ -191,6 +191,22 @@ button:focus-visible {
   font-weight: 800;
   letter-spacing: -0.05em;
 }
+#btnCine {
+  position: fixed;
+  bottom: calc(12px + var(--sab));
+  left: calc(12px + var(--sal));
+  padding: 9px 12px;
+  border-radius: 3px;
+  background: var(--glass);
+  color: #fff;
+  font-weight: 800;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+#btnCine[aria-pressed='true'] {
+  background: #fff;
+  color: #000;
+}
 #combo {
   position: fixed;
   bottom: calc(12px + var(--sab));

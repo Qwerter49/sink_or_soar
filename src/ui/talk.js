@@ -1,0 +1,187 @@
+/* The people who talk to you: a card with their face, on which their words type themselves out, with a little voice. Short pages, so that
+   nothing scrolls. A tap on the card, or the button, shows the rest of a page at once; the button then goes on.
+     SW.talk.show(pages, done)   say them now. pages: [{ who (a key of PEOPLE), text, html (a picture under the words), button }]. done: after the last
+     SW.talk.queue(pages, done)  say them when no other card is up (flush)
+     SW.talk.flush()             show what waits, if nothing lies over the screen
+     SW.talk.clear()             forget what waits
+   What they say: ui/talk-words.js. The card itself is career mode's (ui/career-ui.js), so a controller and the notebook's looks work on it.
+   Uses: ui/career-ui.js, audio/sound-engine.js (beep). Used by: ui/career-ui.js, ui/menus.js, ui/setup-area.js, ui/talk-words.js. */
+'use strict';
+SW.talk = (() => {
+  const LETTER_MS = 22,
+    VOICE_EVERY = 3, // letters to a sound
+    INK = '#2b2118';
+  // A face, 120 x 120: shirt and skin, what lies behind the head (hair), and what goes on top (more)
+  const face = (skin, shirt, behind, more) =>
+    `<svg class="talkFace" viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="8" fill="#cdbd94"/>${behind}
+    <path d="M18 120Q22 88 60 88T102 120Z" fill="${shirt}" stroke="${INK}" stroke-width="2.5"/><path d="M50 78V92Q60 98 70 92V78Z" fill="${skin}"/>
+    <ellipse cx="60" cy="56" rx="27" ry="31" fill="${skin}" stroke="${INK}" stroke-width="2.5"/><g fill="${INK}"><circle cx="49" cy="53" r="3"/><circle cx="71" cy="53" r="3"/></g>
+    <path d="M60 56L57 66H62" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><ellipse class="talkMouth" cx="60" cy="74" rx="7" ry="2" fill="#5a2a1e"/>${more}</svg>`;
+  const line = (d, color, width = 2.5, fill = 'none') =>
+    `<path d="${d}" fill="${fill}" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const filled = (d, color) => line(d, INK, 2.5, color);
+
+  // pitch: of the voice, Hz
+  const PEOPLE = {
+    dusty: {
+      name: 'Dusty',
+      role: 'Hill instructor',
+      pitch: 210,
+      face: () =>
+        face(
+          '#d79f76',
+          '#7d8a4a',
+          filled('M30 40Q22 80 28 104L44 96L40 60ZM90 40Q98 80 92 104L76 96L80 60Z', '#8d7456'),
+          filled('M31 46Q32 20 60 22T89 46Q76 34 60 36T31 46Z', '#8d7456') +
+            line('M33 40Q60 30 87 40', '#c0502c', 6) +
+            `<g fill="#d9902f" fill-opacity=".5" stroke="${INK}" stroke-width="2.5"><circle cx="48" cy="54" r="9"/><circle cx="72" cy="54" r="9"/></g>` +
+            line('M57 53Q60 50 63 53', INK) +
+            filled('M36 66Q38 98 60 100T84 66Q74 72 68 69Q60 66 52 69Q46 72 36 66Z', '#a58a68') +
+            `<ellipse class="talkMouth" cx="60" cy="76" rx="7" ry="2" fill="#5a2a1e"/>`
+        )
+    },
+    willie: {
+      name: 'Willie',
+      role: 'Meet director',
+      pitch: 130,
+      face: () =>
+        face(
+          '#c98f68',
+          '#a8432a',
+          '',
+          filled('M32 38Q34 14 60 16T88 38Z', '#3c5a7a') +
+            filled('M30 38H96Q92 46 70 42H30Z', '#2d4560') +
+            filled('M40 68Q50 62 60 68Q70 62 80 68Q76 78 64 72H56Q44 78 40 68Z', '#6a6a66') +
+            line('M42 45L54 47M78 45L66 47', INK, 3)
+        )
+    },
+    roxy: {
+      name: 'Roxy',
+      role: 'Your wingman mentor',
+      pitch: 330,
+      face: () =>
+        face(
+          '#b9805a',
+          '#2f7d7a',
+          filled('M82 36Q108 40 100 84Q96 66 82 60Z', '#3a2418') + filled('M31 52Q26 20 60 20T89 52L84 76H36Z', '#3a2418'),
+          filled('M34 44Q40 26 60 28T86 44Q68 36 58 38T34 44Z', '#3a2418') +
+            line('M41 46Q48 42 55 46M65 46Q72 42 79 46', INK) +
+            `<g fill="#8a4f34"><circle cx="43" cy="63" r="1.5"/><circle cx="48" cy="66" r="1.5"/><circle cx="77" cy="63" r="1.5"/><circle cx="72" cy="66" r="1.5"/></g>`
+        )
+    },
+    joe: {
+      name: 'Joe',
+      role: 'Leader of the aerobatics crew',
+      pitch: 165,
+      face: () =>
+        face(
+          '#e0ac84',
+          '#33302c',
+          '',
+          filled('M34 40L36 18L46 30L52 10L62 28L74 12L76 30L88 22L86 42Q60 30 34 40Z', '#d8b23c') +
+            line('M32 40Q60 30 88 40', INK, 5) +
+            `<g fill="#7fb4c8" stroke="${INK}" stroke-width="2.5"><rect x="40" y="30" width="17" height="11" rx="5"/><rect x="63" y="30" width="17" height="11" rx="5"/></g>` +
+            line('M82 60L76 70', '#8a4f34', 3) +
+            line('M44 47L55 45M65 45L76 47', INK, 3)
+        )
+    },
+    greg: {
+      name: 'Greg',
+      role: 'Cross-country pilot',
+      pitch: 180,
+      face: () =>
+        face(
+          '#8d5c3e',
+          '#d8d2c0',
+          '',
+          filled('M33 48Q30 22 60 23T87 48Q80 34 60 34T33 48Z', '#1f1712') +
+            filled('M37 48H57L54 60Q46 64 40 58ZM63 48H83L80 58Q74 64 66 60Z', '#26343c') +
+            line('M57 50H63M37 49L32 46M83 49L88 46', INK) +
+            line('M44 74Q48 88 60 88T76 74', '#1f1712', 5)
+        )
+    }
+  };
+
+  let waiting = [], // [{ pages, done }]
+    timer = 0;
+  const still = () => {
+    clearInterval(timer);
+    timer = 0;
+    const svg = $('ccBody').querySelector('.talkFace');
+    if (svg) svg.classList.remove('talking');
+  };
+  // Type the page's words. The ones still to come are there already, unseen, so that nothing moves as they appear
+  function type(who, text) {
+    still();
+    const body = $('ccBody'),
+      said = body.querySelector('.talkSaid'),
+      rest = body.querySelector('.talkRest'),
+      svg = body.querySelector('.talkFace');
+    if (!said || !rest) return;
+    let at = 0;
+    const put = n => {
+      said.textContent = text.slice(0, n);
+      rest.textContent = text.slice(n);
+    };
+    if (svg) svg.classList.add('talking');
+    timer = setInterval(() => {
+      if (!SW.careerUi.open() || !said.parentElement) return still();
+      put(++at);
+      if (at % VOICE_EVERY === 1 && /\S/.test(text[at - 1] || ''))
+        SW.audio.beep(PEOPLE[who].pitch * (0.92 + 0.16 * Math.random()), 0.05, 0.05, 'square');
+      if (at >= text.length) still();
+    }, LETTER_MS);
+    finish = () => {
+      if (!timer) return false;
+      put(text.length);
+      still();
+      return true;
+    };
+  }
+  let finish = () => false;
+  $('ccBody').addEventListener('click', () => finish());
+
+  function show(pages, done, at = 0) {
+    const page = pages[at];
+    if (!page) return;
+    const who = PEOPLE[page.who],
+      last = at === pages.length - 1,
+      words = escHtml(page.text);
+    SW.audio.init(); // (a press got us here, mostly)
+    SW.careerUi.show({
+      tag: who.role,
+      title: who.name,
+      goal: '',
+      html: `<div class="talk">${who.face()}<p class="lede"><span class="talkSaid"></span><span class="talkRest">${words}</span></p></div>${page.html || ''}`,
+      buttons: [
+        [
+          page.button || (last ? 'GOT IT' : 'NEXT'),
+          () => {
+            if (finish()) return;
+            if (!last) return show(pages, done, at + 1);
+            // (straight on to what waits: closing first would show what lies under for a moment)
+            const then = !done && waiting.shift();
+            if (then) return show(then.pages, then.done);
+            SW.careerUi.close();
+            if (done) done();
+          }
+        ]
+      ]
+    });
+    type(page.who, page.text);
+  }
+  function flush() {
+    if (!waiting.length || SW.careerUi.open()) return;
+    const { pages, done } = waiting.shift();
+    show(pages, done);
+  }
+  return {
+    PEOPLE,
+    show,
+    queue(pages, done) {
+      if (pages.length) waiting.push({ pages, done });
+    },
+    flush,
+    clear: () => (waiting = [])
+  };
+})();

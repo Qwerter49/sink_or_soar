@@ -621,6 +621,9 @@
         if (r > -52 && r < 360) h -= K * CL_GROW * clAt('hc', x) * smooth(-52, -44, r) * smooth(360, 110, r);
       }
     } else if (Math.abs(x) < 1700) h -= nearDropAt(x, rimZ(x) - z); // the taller face by launch
+    // The grass between the cliff and the road by the storage boxes and the shop is build()'s cliff-top strip: the ground under it stays 10 cm lower, or
+    // it comes up through the grass here and there as a patch of another green
+    if (x > -115 && x < -34 && z > rimZ(x) && z < rimZ(x) - WALL.back + 1) h = Math.min(h, crestY(x) - 0.2);
     if (x > PG.a - 4 && x < PG.b + 4) {
       const w = 1 - pgK(x),
         r = rimZ(x) - z;
@@ -991,8 +994,113 @@
     return out;
   }
 
+  /* How far behind rimZ the grass begins, left of the ramp (m). The top of the rock face is ragged there and cut back (Dm in build), up to 7.5 m by the
+     shop, so what stands or walks on the cliff goes by this and not by rimZ. Measured on the finished face: [x, m], straight lines between. If the
+     face changes, measure again (picture 12 of tests/playtest/boxes.cjs shows the edge by the boxes). */
+  const GRASS_FROM = [
+    [-86.5, 7.6],
+    [-79, 7.4],
+    [-70, 6.9],
+    [-60, 5.6],
+    [-52, 5.2],
+    [-36, 1.8],
+    [-30, 0.5] // (from here to the ramp you may stand at the very edge)
+  ];
+  function brink(x) {
+    let k = 1;
+    while (k < GRASS_FROM.length - 1 && x > GRASS_FROM[k][0]) k++;
+    const [[x0, d0], [x1, d1]] = [GRASS_FROM[k - 1], GRASS_FROM[k]];
+    return lerp(d0, d1, clamp((x - x0) / (x1 - x0), 0, 1));
+  }
+
+  /* ---------- The storage boxes ----------
+     Three shipping containers between the office and the shop, almost on the edge of the cliff, with their doors toward the road. Each holds one of your
+     gliders: at the set-up area you take it out and set it up in front of its box, on the grass between the box and the road (src/ui/glider-boxes.js).
+     A glider is 10 m wide, so the boxes stand 10.5 m apart: closer, and three gliders side by side touch. Between the office (its wall at x -52.3) and
+     the shop (-86.2) there is room for just that.
+     BOXES: name (what the game calls it), x of its middle, turn (rad to the left), its color and that of its ribs.
+     BOX: its size (a 20 foot container: a folded glider is 18 ft long); toEdge: how much grass is left between its back end and the edge you see
+     (brink; m); glider: how far in front of its door the hang point of the glider is (m; under 2.4 the keel stands in the open doors). The road
+     begins 24 m behind rimZ, and the noses of the gliders are 2.5 m in front of their hang points: that leaves 4 to 6 m of grass before the road. */
+  const BOXES = [
+      { name: 'red', x: -58.7, turn: 0.03, color: 0x8e3a2e, ribs: 0x7a3226 },
+      { name: 'blue', x: -69.2, turn: -0.02, color: 0x2f5f8a, ribs: 0x284f74 },
+      { name: 'green', x: -79.7, turn: 0.02, color: 0x3f6f4a, ribs: 0x355e3e }
+    ],
+    BOX = { wide: 2.44, high: 2.6, long: 6.1, toEdge: 1, glider: 2.9 };
+  /* Where they stand, for `setup.boxes`: x, z: the middle; yaw: the way the door looks (rad to the left of straight out over the valley, so PI is toward
+     the road); half: half its width and length (m), high; glider: where the glider is set up, its nose the way the door looks. buildLaunchSite adds
+     `doors`, the two leaves of its door ([left, right], seen from in front), which turn about their hinges. */
+  const boxPlaces = () =>
+    BOXES.map(({ name, x, turn }) => {
+      const z = rimZ(x) + Math.max(brink(x - BOX.wide / 2), brink(x + BOX.wide / 2)) + BOX.toEdge + BOX.long / 2,
+        yaw = Math.PI + turn,
+        out = BOX.long / 2 + BOX.glider;
+      return {
+        name,
+        x,
+        z,
+        yaw,
+        half: [BOX.wide / 2, BOX.long / 2],
+        high: BOX.high,
+        glider: { x: x - Math.sin(yaw) * out, z: z - Math.cos(yaw) * out, yaw },
+        doors: []
+      };
+    });
+  // Builds them: the bodies, and in one mesh each all their ribs and what you see through the open doors, so that they take few draws.
+  function storageBoxes({ THREE, lin, add, addBox, gridH }, mat) {
+    const parts = { ribs: [], inside: [] },
+      m4 = new THREE.Matrix4(),
+      frame = 0.07; // m: the edge of the front wall round the doors
+    BOXES.forEach(({ color, ribs }, i) => {
+      const at = SW.worlds.lookout.setup.boxes[i],
+        y = gridH(at.x, at.z),
+        middle = new THREE.Vector3(at.x, y + BOX.high / 2, at.z),
+        place = (o, x, dy, z) => {
+          o.position.set(x, dy, z).applyMatrix4(m4.makeRotationY(at.yaw)).add(middle);
+          o.rotation.y = at.yaw;
+          return o;
+        };
+      const body = new THREE.Mesh(new THREE.BoxGeometry(BOX.wide, BOX.high, BOX.long), mat(color));
+      add(place(body, 0, 0, 0), true, true);
+      addBox(at.x, at.z, BOX.wide / 2, BOX.long / 2, y - 1, y + BOX.high, at.yaw, 'container');
+      // a box w wide, h high and d deep in the box's own frame, for one of the shared meshes
+      const shared = (list, hex, w, h, d, z) => {
+        const g = new THREE.BoxGeometry(w, h, d).toNonIndexed(),
+          c = lin(hex),
+          n = g.attributes.position.count;
+        g.setAttribute('color', new THREE.Float32BufferAttribute([].concat(...Array.from({ length: n }, () => [c.r, c.g, c.b])), 3));
+        const o = place(new THREE.Object3D(), 0, 0, z);
+        o.updateMatrix();
+        list.push(g.applyMatrix4(o.matrix));
+      };
+      for (let z = 0.55; z < BOX.long; z += 1) shared(parts.ribs, ribs, BOX.wide + 0.06, BOX.high - 0.3, 0.08, z - BOX.long / 2);
+      const front = -BOX.long / 2;
+      shared(parts.inside, 0x0d0f12, BOX.wide - 2 * frame, BOX.high - 2 * frame, 0.02, front - 0.01);
+      // the doors: each leaf is built from its hinge, so that turning it opens it
+      const leaf = BOX.wide / 2 - frame - 0.01;
+      at.doors = [-1, 1].map(sd => {
+        const g = new THREE.BoxGeometry(leaf, BOX.high - 2 * frame, 0.05).translate((-sd * leaf) / 2, 0, 0),
+          door = place(new THREE.Mesh(g, mat(ribs)), sd * (BOX.wide / 2 - frame), 0, front - 0.05);
+        door.userData.shut = at.yaw;
+        door.userData.side = sd;
+        return add(door, true, true);
+      });
+    });
+    for (const list of Object.values(parts)) {
+      const g = new THREE.BufferGeometry();
+      for (const name of ['position', 'normal', 'color'])
+        g.setAttribute(name, new THREE.Float32BufferAttribute([].concat(...list.map(p => [...p.attributes[name].array])), 3));
+      add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true })), true, true);
+    }
+  }
+
+  // The big garage shop south of the storage boxes: its width along the cliff and its depth (m), and where its middle is (not off the side of the cliff)
+  const SHOP = [24, 15],
+    shopPlace = () => ({ x: -98, z: Math.max(rimZ(-110), rimZ(-98), rimZ(-86)) + 7 + SHOP[1] / 2 });
+
   /* The launch site, from the pages of the real Lookout Mountain Flight Park, laid out here with no random draws: the office on the brow left
-     of the ramp (two storeys, wood, a small deck hanging over the cliff, stairs on its ramp side), a big two-storey garage shop past it, a
+     of the ramp (two storeys, wood, a small deck hanging over the cliff, stairs on its ramp side), the storage boxes, a big two-storey garage shop past them, a
      gravel lot toward Scenic Hwy, gliders standing on their bars, a low rail fence along the brow, a net under the apron, and the paraglider
      slope (PG, a grass slope at the top of the rock face) to the right of the ramp. */
   let LAUNCH_HOUSES = []; // the houses build() placed (rowTrees keeps its extra trees clear of them)
@@ -1123,24 +1231,11 @@
     mk(1.3, 0.2, 1.6, deckM, ox + W / 2 + 0.75, dy, oz + D / 2 - 0.2); // landing at the top, by a side door
     addBox(ox, oz, W / 2 + 0.3, D / 2 + 0.3, g0 - 2, g0 + 6.8 + rh, 0, 'office');
     addBox(ox, dz0, DW / 2, DD / 2, dy - 0.5, dy + 1.1, 0, 'office');
-    // Three shipping containers left of the office, and the big two-storey garage shop past them, toward the south.
-    // [x, turn (rad), colour, colour of its corrugation ribs]
-    [
-      [-62, 0.05, 0x8e3a2e, 0x7a3226],
-      [-65, -0.02, 0x2f5f8a, 0x284f74],
-      [-68, 0.03, 0x3f6f4a, 0x355e3e]
-    ].forEach(([cx, ry, hex, ribs], k) => {
-      const cz = rimZ(cx) + 14 + k * 0.4,
-        gy = gridH(cx, cz);
-      mk(2.44, 2.6, 12.2, mat(hex), cx, gy + 1.3, cz).rotation.y = ry;
-      addBox(cx, cz, 1.22, 6.1, gy - 1, gy + 2.6, ry, 'container');
-      for (let r = -5; r <= 5; r++) mk(2.5, 2.3, 0.08, mat(ribs), cx, gy + 1.3, cz + r * 1.1).rotation.y = ry;
-    });
+    storageBoxes(api, mat);
+    // The big two-storey garage shop past them, toward the south.
     {
-      const sx = -98,
-        sz = Math.max(rimZ(sx - 12), rimZ(sx), rimZ(sx + 12)) + 7 + 15 / 2, // (not off the side of the cliff)
-        SW_ = 24,
-        SD = 15,
+      const { x: sx, z: sz } = shopPlace(),
+        [SW_, SD] = SHOP,
         gy = Math.max(
           gridH(sx - SW_ / 2, sz - SD / 2),
           gridH(sx + SW_ / 2, sz - SD / 2),
@@ -1159,54 +1254,28 @@
       gable(SW_, SD, 1.9, metal, sx, gy + 8.5, sz);
       for (const dx of [-7, 0, 7]) mk(4.2, 4.4, 0.12, mat(0xdedfe0), sx + dx, gy + 2.2, sz - SD / 2 - 0.04); // roll-up doors (facing the brow)
       for (const dx of [-8, -3, 3, 8]) mk(2, 1.2, 0.12, glass, sx + dx, gy + 6.4, sz - SD / 2 - 0.04); // upper floor windows
+      // on the side toward the boxes, where you walk up to it: the workshop's door and its sign (a click opens it: src/ui/glider-boxes.js)
+      const wall = sx + SW_ / 2,
+        sign = tex(512, 96, (c, w, h) => {
+          c.fillStyle = '#14211f';
+          c.fillRect(0, 0, w, h);
+          c.strokeStyle = '#c9a25a';
+          c.lineWidth = 6;
+          c.strokeRect(8, 8, w - 16, h - 16);
+          c.fillStyle = '#efe6cf';
+          c.font = '700 60px Impact, "Arial Black", sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText('WORKSHOP', w / 2, h / 2 + 3);
+        });
+      mk(0.12, 3.7, 5, mat(0xdedfe0), wall + 0.04, gy + 1.85, sz);
+      for (let i = 1; i < 6; i++) mk(0.16, 0.05, 5, metalD, wall + 0.04, gy + i * 0.62, sz); // the slats of the door
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.2), new THREE.MeshLambertMaterial({ map: sign }));
+      board.position.set(wall + 0.14, gy + 5.3, sz);
+      board.rotation.y = Math.PI / 2;
+      add(board, true);
       addBox(sx, sz, SW_ / 2, SD / 2, gy - 2, gy + 10.4, 0, 'shop');
     }
-    // Two hang gliders set up behind the office, standing on their base bars, nose toward the brow: out of the way of the set-up area (`setup` below).
-    const sails = [
-      ['#1e6fd0', '#f2f2f2'],
-      ['#e8462a', '#ffd24a'],
-      ['#2b2b30', '#9be03b'],
-      ['#f2f2f2', '#d0214e']
-    ];
-    [
-      [-41, oz + D / 2 + 5, 0.1],
-      [-53, oz + D / 2 + 4, -0.08]
-    ].forEach(([gx, gz, yaw], i) => {
-      const grp = new THREE.Group(),
-        g = new THREE.BufferGeometry(),
-        N = [0, 2.5, -1.7],
-        L = [-5, 1.8, 0.9],
-        R = [5, 1.8, 0.9],
-        K = [0, 2.25, 1.1];
-      g.setAttribute('position', new THREE.Float32BufferAttribute([...N, ...L, ...K, ...N, ...K, ...R], 3));
-      g.setAttribute(
-        'color',
-        new THREE.Float32BufferAttribute(
-          [...Array(6)].flatMap((_, j) => {
-            const c = new THREE.Color(j === 1 || j === 5 ? sails[i][1] : sails[i][0]).convertSRGBToLinear();
-            return [c.r, c.g, c.b];
-          }),
-          3
-        )
-      );
-      g.computeVertexNormals();
-      grp.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-      const ln = new THREE.BufferGeometry();
-      ln.setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute(
-          [
-            0, 2.2, -0.2, -0.75, 0.05, -0.85, 0, 2.2, -0.2, 0.75, 0.05, -0.85, -0.75, 0.05, -0.85, 0.75, 0.05, -0.85, 0, 2.2, -0.2, 0, 3.3,
-            -0.1, 0, 3.3, -0.1, -5, 1.8, 0.9, 0, 3.3, -0.1, 5, 1.8, 0.9, 0, 3.3, -0.1, 0, 2.5, -1.7
-          ],
-          3
-        )
-      );
-      grp.add(new THREE.LineSegments(ln, new THREE.LineBasicMaterial({ color: 0x30343a })));
-      grp.position.set(gx, gridH(gx, gz), gz);
-      grp.rotation.y = yaw;
-      add(grp, true);
-    });
     // A low rail fence along the brow from the office to the ramp (none right of the ramp); posts every 2.5 m, two rails.
     {
       // a catch net on two poles across the foot of the apron
@@ -2831,17 +2900,46 @@
        you: where you stand and which way you look at first (look: rad clockwise from straight out over the valley); glider: where your own
        glider is parked, by its hang point, and the way its nose points (yaw: rad to the left of straight out). */
     setup: {
-      you: { x: -17.2, z: rimZ(-17.2) + 0.5, look: -0.05 },
-      glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 }
+      you: { x: -33, z: rimZ(-33) + 9.5, look: 0.3 },
+      glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
+      /* Where you can walk from there (src/ui/setup-walk.js): x from and to, edge: how near the drop you come, back: how far from it, fences:
+         the ends of the rail fence. */
+      boxes: boxPlaces(), // your gliders' storage boxes (above)
+      shop: { ...shopPlace(), yaw: 0, half: SHOP.map(m => m / 2), high: 10.4 }, // a click on it opens the workshop (src/ui/glider-boxes.js)
+      walk: {
+        x: [-85.6, 4],
+        edge: x => rimZ(x) + brink(x),
+        back: x => rimZ(x) + 32.5, // (just across the road)
+        fences: [
+          [
+            [-34.5, rimZ(-34.5) + 4.5],
+            [-21, rimZ(-21) + 4.5]
+          ]
+        ]
+      }
     },
     /* The corners of the box pattern over the landing field, in flying order (career mode: src/modes/career-tasks.js): the windsock, the row of houses on
-       Creek Road, where New England Road meets it, and the creek on the mountain's side. */
+       Creek Road, where New England Road meets it, and the creek on the mountain's side. x, z: where the corner is flown. mark: the landmark itself, where the marker stands. */
     box: [
-      ['THE WINDSOCK', -20, 45],
-      ['THE HOUSELINE', -40, -125],
-      ['NEW ENGLAND ROAD', -160, -125],
-      ['THE CREEK', -160, 125]
-    ].map(([name, u, v]) => ({ name, ...lzXZ(u, v) })),
+      ['THE WINDSOCK', [-20, 45], [-20, 45]],
+      ['THE HOUSELINE', [-40, -125], [-47, -111]],
+      ['NEW ENGLAND ROAD', [-160, -125], [-116, -121]],
+      ['THE CREEK', [-160, 125], [-150, 139]]
+    ].map(([name, at, mark]) => ({ name, ...lzXZ(...at), mark: lzXZ(...mark) })),
+    // What career mode's tasks ask you to fly over or close to (src/modes/career-tasks.js)
+    places: {
+      canyon: OLD(-5100, -150), // Cloudland Canyon's mouth, as in the courses
+      covenant: { x: X_COV, z: rimZ(X_COV) + 140 }, // Carter Hall
+      point: { x: X_END, z: rimZ(X_END) + 170 }, // the peace memorial
+      sandBrow: x => sandBrowZ(x), // past Sand Mountain's brow (-z) is over Sand Mountain
+      gazebos: [
+        [282, 8],
+        [-300, 2]
+      ].map(([u, v]) => {
+        const p = lzXZ(u, v); // (the two picnic pavilions: lookout-lz.js, 'pav')
+        return { ...p, y: height(p.x, p.z) };
+      })
+    },
     timeBase: 600, // (the race: 30 points a second under 10 minutes)
     // (race mode off for now, back on the backlog as SOS-47.) Rename raceOff back to race to bring the menu row back.
     raceOff: { name: 'Race', sub: '12 gates, launch to Covenant, 7 km' },

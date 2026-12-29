@@ -69,6 +69,7 @@
   const stops = () => SW.xc.points.length;
   // solo: only the course, flown for a task of career mode: none of the weekend's points (src/ui/career-ui.js)
   function enter(key, solo) {
+    leave(); // (the glider can change between flights in career mode: put the last course away first)
     on = { task: GL.key === 'falcon' && !solo ? null : key, solo: !!solo };
     if (!on.task) return;
     SW.xc.select(key);

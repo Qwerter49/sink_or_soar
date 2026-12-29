@@ -20,6 +20,21 @@ window.SCENES = (() => {
   /* ---------- The scenes ---------- */
   // options: what load() in browser.cjs takes. seed picks the day (weather and pilots), scheme the sail colours.
   const SCENES = {
+    // The set-up area at Lookout as you stand there while the day goes by: the pictures behind the game's menu.
+    menu: {
+      options: { seed: 3, saved: { glider: 'sport', windLevel: 2, dayKind: 'full', dayFog: 'light', scheme: 'ember' } },
+      async play(P, take) {
+        P.tick(0.5);
+        for (const button of ['CUSTOM FLIGHT', 'NEXT', 'DAILY FLYING', 'NEXT', 'START DAY']) await P.click(button);
+        P.run('SW.day.start(8.4)'); // the sun on the ridge, the fog still in the valley
+        P.tick(2);
+        if (P.run('state') !== 'setup') throw new Error('Not at the set-up area: ' + P.run('state'));
+        take('menu-large', undefined, { width: 1920, height: 1080, quality: 0.8 });
+        take('menu-wide', undefined, { width: 1280, height: 720, quality: 0.7 });
+        take('menu-tall', undefined, { width: 720, height: 1280, quality: 0.7 });
+      }
+    },
+
     // Off the ramp at Lookout, seen from the trees beside the office.
     'launch-lookout': {
       options: { seed: 3, saved: { glider: 'sport', windLevel: 1, scheme: 'ember' } },
@@ -89,7 +104,7 @@ window.SCENES = (() => {
       }
     },
 
-    // The same beside a big cumulus, a little over cloud base, on the side the sun shines on. Also the pictures behind the game's menu.
+    // The same beside a big cumulus, a little over cloud base, on the side the sun shines on.
     'wingover-cloud': {
       options: { seed: 11, saved: { glider: 'rx', windLevel: 1, scheme: 'ember' } },
       async play(P, take) {
@@ -113,10 +128,6 @@ window.SCENES = (() => {
           // aim: metres back along the glider's way (left in the picture) and above it that the middle of the picture shows
           aim = (left, up) => [g.x - ahead[0] * left, g.y + up, g.z - ahead[1] * left];
         take('wingover-cloud', { at, look: aim(0, 1.2), fov: 48 });
-        // behind the menu: the glider right of the middle, where the menu's card leaves the picture free on a computer
-        take('menu-large', { at, look: aim(5.5, 1), fov: 48 }, { width: 1920, height: 1080, quality: 0.8 });
-        take('menu-wide', { at, look: aim(3, 1), fov: 48 }, { width: 1280, height: 720, quality: 0.7 });
-        take('menu-tall', { at, look: aim(0, 2.5), fov: 72 }, { width: 720, height: 1280, quality: 0.7 });
       }
     },
 
