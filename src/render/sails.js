@@ -112,19 +112,102 @@
     );
   }
 
-  /* See-through Mylar (the workshop): material m of a sail lets what is behind it show, the frame and the sky. Ultra's and Max's cloth becomes film and lets
-     more light through (render/ultra/craft-sail.js). */
-  const SEEN = 0.76, // how much of the sail is left of what is behind it
-    LIT = 0.7; // the light that film lets through on Ultra and Max
+  /* ---------- Mylar (the workshop, Litespeed RX) ----------
+     The panels of the top that are film show what is behind them: the inside of the undersail, darker than from outside, with a little shade of their own,
+     and the frame and battens inside the wing. Behind the end of the undersail there is only air, so there the sail itself lets a little through. */
+  const SHOWS = 0.45, // how much of the undersail comes through the film
+    DARKER = 0.3, // how much darker it is in there than from below
+    SHADE = 0.06, // the film's own shadow over its color
+    SKY = 0.18, // how much comes through where there is no undersail
+    FRAME_SEEN = { low: 0.14, high: 0.34, ultra: 0.5, max: 0.55 }; // how plain the structure is, by graphics level
+  const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+  // A copy of picture c, only where mask is opaque
+  function within(c, mask) {
+    const g = c.getContext('2d');
+    g.globalCompositeOperation = 'destination-in';
+    g.drawImage(mask, 0, 0);
+    g.globalCompositeOperation = 'source-over';
+    return c;
+  }
+  // The mask: opaque where paint(g, w, h) put white on black
+  function maskOf(paint, w, h) {
+    const c = canvas(w, h),
+      g = c.getContext('2d');
+    paint(g, w, h);
+    const picture = g.getImageData(0, 0, w, h),
+      at = picture.data;
+    for (let i = 0; i < at.length; i += 4) at[i + 3] = at[i];
+    g.putImageData(picture, 0, 0);
+    return c;
+  }
+  // The tubes and battens inside wing W
+  function inside(W, w, h) {
+    const c = canvas(w, h),
+      g = c.getContext('2d'),
+      line = (s0, c0, s1, c1, wide) => {
+        for (const side of [-1, 1]) {
+          g.lineWidth = wide * w;
+          g.beginPath();
+          g.moveTo((w / 2) * (1 + side * s0), h * c0);
+          g.lineTo((w / 2) * (1 + side * s1), h * c1);
+          g.stroke();
+        }
+      };
+    g.strokeStyle = '#101114';
+    g.lineCap = 'round';
+    for (const s of W.battens) line(s, 0.05, s, 0.97, 0.0022);
+    line(0, 0.56, W.cross, 0.08, 0.006); // the crossbar
+    line(0, 0.04, 0, 0.99, 0.005); // the keel
+    line(0, 0.04, W.cross, 0.08, 0.006); // the front tubes
+    line(W.cross, 0.08, 0.98, 0.14, 0.005);
+    return c;
+  }
+  /* Makes film of the top picture that was just drawn on g: the whole canvas of a sail, the top in its upper half and the undersail under it, as large.
+     W: the wing; paint: white where the top is film (config/glider-setup.js). */
+  function mylar(g, W, paint) {
+    const { canvas: whole } = g,
+      w = whole.width,
+      h = whole.height / 2,
+      level = SW.gfx && SW.gfx.level ? SW.gfx.level() : 'low',
+      mask = maskOf(paint, w, h),
+      behind = canvas(w, h),
+      b = behind.getContext('2d'),
+      // the cloth behind the end of the undersail, or ahead of it
+      part = aft => {
+        const c = canvas(w, h),
+          p = c.getContext('2d');
+        p.beginPath();
+        p.moveTo(0, aft ? h : 0);
+        for (const side of [-1, 1])
+          for (const [s, end] of side < 0 ? [...W.under].reverse() : W.under) p.lineTo((w / 2) * (1 + side * s), h * end);
+        p.lineTo(w, aft ? h : 0);
+        p.fill();
+        return within(c, mask);
+      };
+    b.drawImage(whole, 0, h, w, h, 0, 0, w, h);
+    b.fillStyle = `rgba(0,0,0,${DARKER})`;
+    b.fillRect(0, 0, w, h);
+    const shade = canvas(w, h),
+      sh = shade.getContext('2d');
+    sh.fillRect(0, 0, w, h);
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalAlpha = SHOWS;
+    g.drawImage(within(behind, part(false)), 0, 0);
+    g.globalAlpha = SHADE;
+    g.drawImage(within(shade, mask), 0, 0);
+    g.globalAlpha = FRAME_SEEN[level] || FRAME_SEEN.low;
+    g.drawImage(within(inside(W, w, h), mask), 0, 0);
+    g.globalCompositeOperation = 'destination-out';
+    g.globalAlpha = SKY;
+    g.drawImage(part(true), 0, 0);
+    g.restore();
+  }
+  // Material m of a sail lets through what its picture leaves open
   function film(m, on = false) {
     if (m.transparent === on) return;
     m.transparent = on;
-    m.opacity = on ? SEEN : 1;
     m.needsUpdate = true;
-    const made = m.swMade && m.swMade.value;
-    if (!made) return;
-    if (on) m.swCloth = [made.x, made.y];
-    [made.x, made.y] = on ? [1, LIT] : m.swCloth;
   }
 
   const sail = (name, body, le, paint) => ({ name, le, body, te: body, tip: body, paint: paint || edged(body, le) });
@@ -136,6 +219,7 @@
   };
   SW.sails = {
     film,
+    mylar,
     DESIGNS,
     UNDER,
     paintUnder,

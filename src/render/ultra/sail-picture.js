@@ -56,6 +56,7 @@
       g.translate(0, h);
       SW.sails.paintUnder(g, w, h, W, sc);
       g.restore();
+      if (sc.mylar) SW.sails.mylar(g, W, sc.mylar);
     }
     const t = new THREE.CanvasTexture(cv);
     t.encoding = THREE.sRGBEncoding;

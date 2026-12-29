@@ -104,11 +104,27 @@ const PARTS = {
     change('set', 'moyes');
     check('the Litespeed has its layout on top and below, eight colors', sail().join() === 'function,true' && P.run(`SW.gliderSetup.rows('top').filter(r => r.color).length`) === 8, sail()); // prettier-ignore
     change('set', 'own');
+    const mylar = () => P.run(`SW.gliderSetup.rows('mylar').map(r => r.name).join()`),
+      film = () => P.run('!!SW.gliderSetup.colors(SW.gliderSetup.now, {}).mylar');
     fly('sport');
-    check('see-through Mylar is a row of the topsail', change('cloth', 'mylar') && P.run('SW.gliderSetup.colors(SW.gliderSetup.now, {}).film') === true && P.run(`SW.gliderSetup.rows('top').some(r => r.id === 'cloth')`)); // prettier-ignore
-    change('cloth', 'dacron');
+    check('no Mylar on the Sport 3', mylar() === '' && change('mylarMain', 'mylar') && !film());
+    fly('rx');
+    check('the Litespeed: main sail and trailing edge', mylar() === 'Main sail,Trailing edge' && !film(), mylar());
+    change('mylarBack', 'mylar');
+    check('...one panel at a time', film() && now().mylarMain === 'dacron');
+    change('mylarBack', 'dacron');
+    change('set', 'moyes');
+    check('...a row for every panel of the Moyes top', mylar() === 'Inner section,Swoosh,Outer section,Trailing edge', mylar());
+    change('set', 'own');
+    P.run(`store.set('setups', '{"rx":{"cloth":"mylar"},"sport":{"cloth":"mylar"}}')`);
+    fly('rx');
+    check('a sail of Mylar from before: main sail and trailing edge', now().mylarMain === 'mylar' && now().mylarBack === 'mylar');
+    change('mylarMain', 'dacron');
+    change('mylarBack', 'dacron');
+    check('...which can be taken off', !film(), now());
+    fly('sport');
+    check('...and the Sport 3 has none', !film());
     fly('falcon');
-    check("...not the Falcon's", !P.run(`SW.gliderSetup.rows('top').some(r => r.id === 'cloth')`));
     change('set', 'monarch');
     check("the Falcon's monarch: seven colors", P.run(`SW.gliderSetup.rows('top').filter(r => r.color).length`) === 7 && sail()[0] === 'function'); // prettier-ignore
     change('set', 'own');
@@ -117,6 +133,35 @@ const PARTS = {
     P.run(`store.set('setups', '{"falcon":{"bar":"nonsense","edge":"red","nothing":1}}')`);
     fly('falcon');
     check('a broken save is ignored', now().bar === 'speed' && !now().edge, now());
+    check('no errors', !P.errors.length, P.errors);
+  },
+
+  // Saved designs: saving, loading, copying, deleting, and three at most in career mode
+  async designs() {
+    const P = open(),
+      change = (row, id) => P.run(`SW.gliderSetup.change('${row}', '${id}')`),
+      cards = () => P.run(`SW.gliderSetup.rows('saved')[0].list.map(c => c.id).join()`),
+      now = () => P.run('SW.gliderSetup.now');
+    P.run(`applyGlider('falcon')`);
+    change('wheels', 'big');
+    change('load', 'new');
+    change('wheels', 'slim');
+    change('load', 'new');
+    check('two designs are saved', cards() === 'new,d0,d1' && P.run(`SW.gliderSetup.value('load')`) === 'd1', cards());
+    change('load', 'd0');
+    check('one of them is put on', now().wheels === 'big');
+    P.run(`globalThis.got = ''; window.prompt = (a, text) => (got = text)`);
+    change('copy', 'd0');
+    await P.wait(0.2);
+    check('...and copied as text', /"key":"falcon".*"wheels":"big"/.test(P.run('got') || P.run('SW.gliderSetup.said')), P.run('got'));
+    change('drop', 'd0');
+    check('one tap does not delete', cards() === 'new,d0,d1');
+    change('drop', 'd0');
+    check('two do', cards() === 'new,d0', cards());
+    for (let i = 0; i < 6; i++) change('load', 'new');
+    check('as many as you like, on pages', cards().endsWith('more'), cards());
+    P.run(`applyGlider('rx')`);
+    check('each glider has its own', cards() === 'new', cards());
     check('no errors', !P.errors.length, P.errors);
   },
 
@@ -130,9 +175,9 @@ const PARTS = {
     await P.click('#btnWorkshop');
     await A.in();
     const PAGES = {
-      falcon: 'Whole glider,Down tubes,Control bar,Topsail,Kingpost',
-      sport: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Kingpost',
-      rx: 'Whole glider,Down tubes,Control bar,Undersail,Topsail'
+      falcon: 'Whole glider,Down tubes,Control bar,Topsail,Kingpost,Designs',
+      sport: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Kingpost,Designs',
+      rx: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Mylar,Designs'
     };
     for (const [key, pages] of Object.entries(PAGES)) {
       await A.act('part:0', `pick:0:${key}`);
@@ -147,6 +192,7 @@ const PARTS = {
         for (let r = 0; r < list; r++) {
           await A.act(`row:${r}`);
           if (!p && !r) continue; // (the gliders: above)
+          if (A.part() === 'Designs') continue; // (their cards do things: in designs)
           const cards = P.run(`[...document.querySelectorAll('#workshop .card')].map(b => b.dataset.a)`);
           for (const card of cards) {
             await A.act(card);
@@ -181,7 +227,8 @@ const PARTS = {
     check('S and D: the next line, the next card', A.setup().downFinish === 'raw', A.setup());
     await A.key('KeyQ');
     await A.key('KeyQ');
-    check('Q past the first part: the last one', A.part() === 'Kingpost', A.part());
+    check('Q past the first part: the last one', A.part() === 'Designs', A.part());
+    await A.key('KeyQ');
     await A.key('KeyG');
     check('G: the next glider, and a page that it has', P.run('GL.key') === 'rx' && A.part() === 'Whole glider', [
       P.run('GL.key'),
@@ -323,6 +370,8 @@ const PARTS = {
     check('the sail it came with is a card too', P.run(`document.querySelector('#workshop .card b').textContent`) === 'Red front', words());
     await A.act('pick:0:', 'done');
     check('...and can be put on again', A.setup().top === '' && !P.run('SW.workshop.isOpen'));
+    P.run(`for (let i = 0; i < 4; i++) SW.gliderSetup.change('load', 'new')`);
+    check('three saved designs at most', P.run('SW.career.designs().length') === 3 && P.run(`SW.gliderSetup.rows('saved')[0].list[0].off`) === true, P.run('SW.career.designs()')); // prettier-ignore
     P.run('SW.careerUi.leave()');
     P.run(`applyGlider('falcon')`);
     check('outside career mode your Falcon has kept nothing of it', A.setup().bar === 'speed' && !A.setup().edge, A.setup());

@@ -32,6 +32,7 @@ function drawSail(sc, key = 'sport', wide = 1024) {
         if (!two) return;
         g.translate(0, 256);
         SW.sails.paintUnder(g, 1024, 256, SW.wing.of(key), sc);
+        if (sc.mylar) SW.sails.mylar(g, SW.wing.of(key), sc.mylar);
       },
       true
     );
@@ -119,7 +120,7 @@ let ownScheme = null,
 function wearSail() {
   const design = SW.sails.of(GL.key),
     picked = SCHEMES[schemeKey];
-  const setup = JSON.stringify(SW.gliderSetup.now);
+  const setup = JSON.stringify(SW.gliderSetup.now) + (SW.gfx && SW.gfx.level ? SW.gfx.level() : ''); // (film shows more on better graphics)
   if (ownScheme && ownDesign === design && ownScheme.picked === picked && ownSetup === setup) return;
   ownSetup = setup;
   ownDesign = design;

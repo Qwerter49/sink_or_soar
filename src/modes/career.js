@@ -621,6 +621,11 @@
       return part === 'vario' ? !!(s.kit.vario || s.kit.nav) : part === 'nav' ? !!s.kit.nav : !!has(s.wings[k] || {}, part);
     },
     lookOf = k => (look().wings[k] || {}).look || null,
+    designs = () => look().designs || [], // saved in the workshop (config/glider-setup.js)
+    setDesigns = list =>
+      change(s => {
+        s.designs = list;
+      }),
     setLook = (k, picks) =>
       change(s => {
         if (s.wings[k]) s.wings[k].look = picks;
@@ -1242,6 +1247,8 @@
     hasPart,
     lookOf,
     setLook,
+    designs,
+    setDesigns,
     efficiency: () => efficiency(look()),
     effParts: () => effParts(),
     shop,

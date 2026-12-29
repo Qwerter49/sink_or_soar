@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 611, waiting on the owner's look and word:
+
+- Saved glider designs in the workshop, and Mylar panel by panel on the Litespeed RX alone, less see-through (CHANGELOG.md; `src/config/glider-setup.js`, `src/render/sails.js`).
+
+To try before it ships, on the phone and the computer: save, put on, copy and delete a design. Set Mylar panels, then look at the glider in the workshop and in flight, on your usual graphics and a higher level.
+
 Build 610, waiting on the owner's flight and word:
 
 - Custom 175 / 125% game speed for everyone, calm camera and thermal ride on by default (career: the ride still needs the vario).

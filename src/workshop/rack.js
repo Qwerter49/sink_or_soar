@@ -94,8 +94,9 @@ SW.workshop.rack = (() => {
   const bill = () => Object.entries(tried).map(([id, choice]) => ({ row: setups.rowOf(id), ...price(setups.rowOf(id), { id: choice }) }));
 
   /* ---------- Picking ---------- */
-  const SAIL_ROWS = [...setups.SAIL, 'set', 'cloth'];
+  const SAIL_ROWS = [...setups.SAIL, 'set', 'mylarMain', 'mylarSwoosh', 'mylarShade', 'mylarOuter', 'mylarBack', 'load'];
   function pick(r, id) {
+    setups.said = '';
     if (r.id === 'glider') return bring(id);
     if (price(r, { id })) tried[r.id] = id;
     else {
@@ -148,6 +149,8 @@ SW.workshop.rack = (() => {
     if (folded) return 'main';
     const { id } = partNow(),
       r = rows()[row];
+    if (id === 'mylar') return 'top';
+    if (id === 'saved') return 'main';
     return id === 'bar' && r && ['vario', 'varioAt'].includes(r.id) ? 'vario' : id; // (the vario is looked at from the pilot's side)
   };
   const ACTS = {
@@ -164,6 +167,13 @@ SW.workshop.rack = (() => {
     step(by) {
       const r = rows()[row];
       if (!r) return;
+      // (cards that do something are not tried one by one: the focus moves over them, and Enter or A takes one)
+      if (r.act) {
+        const cards = [...menu.querySelectorAll('.card:not(:disabled)')],
+          i = cards.indexOf(document.activeElement);
+        if (cards.length) cards[(Math.max(i, by > 0 ? -1 : 0) + +by + cards.length) % cards.length].focus();
+        return;
+      }
       const list = choices(r).filter(o => !o.off),
         i = list.findIndex(o => o.id === value(r));
       pick(r, list[(i + +by + list.length) % list.length].id);
@@ -300,8 +310,9 @@ SW.workshop.rack = (() => {
     const own = r.id === 'glider',
       setup = own ? setups.of(o.key, o.wing || null) : setupNow(),
       vario = varioNow(),
-      look =
-        own || SAIL_ROWS.includes(r.id)
+      look = r.act
+        ? JSON.stringify(setups.preview(o.id, setup.key))
+        : own || SAIL_ROWS.includes(r.id)
           ? JSON.stringify(setup)
           : ['downFinish', 'barFinish', 'kingFinish', 'down', 'king', 'bar', 'edge', 'wheels'].map(k => setup[k]).join(),
       id = `${r.id} ${o.id} ${setup.key} ${schemeKey} ${look} ${vario.kind}`;
@@ -412,7 +423,7 @@ SW.workshop.rack = (() => {
       (folded ? '</section>' : cards());
     function cards() {
       return (
-        `<p class="what">${!now || r.color ? `<b>${esc(p.name)}</b>` : `<b>${r.id === 'glider' ? '' : esc(now.name)}</b> ${esc(now.note || '')}`}</p>` +
+        `<p class="what">${r && r.act ? `<b>${esc(setups.said || p.name)}</b>` : !now || r.color ? `<b>${esc(p.name)}</b>` : `<b>${r.id === 'glider' ? '' : esc(now.name)}</b> ${esc(now.note || '')}`}</p>` +
         `<div class="money">${till()}</div>` +
         (list.length
           ? list
@@ -472,7 +483,11 @@ SW.workshop.rack = (() => {
     if (!root) return;
     if (pressed[12]) line(-1);
     if (pressed[13]) line(1);
-    if (pressed[0] && !folded && Object.keys(tried).length) act('buy');
+    if (pressed[0] && !folded) {
+      const held = document.activeElement;
+      if (rows()[row] && rows()[row].act && held && menu.contains(held)) held.click();
+      else if (Object.keys(tried).length) act('buy');
+    }
     if (right[0] || right[1]) stage.drag(right[0] * 0.035, right[1] * 0.025);
     const now = performance.now();
     if (Math.hypot(...left) < 0.6) again = 0;

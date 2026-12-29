@@ -4,6 +4,10 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 611: saved glider designs, and better Mylar (SOS-241).
+  - Workshop, Designs: save the glider as it is set up, and put it back on with a tap. Three in career mode, as many as you like outside it. Copy as text gives a design as text to keep or send. Delete takes two taps.
+  - Mylar is now on the Litespeed RX only, on its own Mylar tab: each panel of the main sail and the trailing edge by itself. The Sport 3 is cloth again.
+  - It is less see-through: the inside of the undersail shows through, darker, with the crossbar, keel and battens, plainer on higher graphics. Only behind the undersail does any sky come through.
 - DEV Build 610: faster flying, the calm camera and thermal ride on, no more buzzing when you fly fast, and the cinematic camera only when you want it.
   - The low buzz was the vario's heavy sink tone, which a fast dive set off. It is gone. The climb beeps and the wind are as before.
   - Custom 175 / 125% is now the game speed for everyone: 175% flying, 125% for wingovers and landing. Another speed picked on the DEV screen before now needs picking again.
