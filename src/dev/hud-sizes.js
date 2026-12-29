@@ -293,8 +293,7 @@ function drawn(doc, el) {
   r.selectNodeContents(el);
   return r.getBoundingClientRect();
 }
-const visible = el =>
-  !!el && el.getClientRects().length > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== 'hidden';
+const visible = el => !!el && el.getClientRects().length > 0 && el.ownerDocument.defaultView.getComputedStyle(el).visibility !== 'hidden';
 // How far a tap may land from the button's middle, each way, and still press it.
 function tapSize(doc, b) {
   const r = b.getBoundingClientRect(),
