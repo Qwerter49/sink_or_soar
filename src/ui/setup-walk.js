@@ -10,7 +10,7 @@
      free(x, z, from)  can you step there from `from`? (for tests)
      at         { x, z, heading }: where you stand (world m) and which way you face (rad clockwise from straight out over the valley)
    To change it: how fast you walk is SPEED, how close you come to things BODY. Where you can go is `setup.walk` in the world's file
-   (world/worlds/lookout.js): the strip behind the lip, the fence and the display gliders. Buildings and trees stop you by themselves.
+   (world/worlds/lookout.js): the strip from the drop to the road, the fence and the display gliders. Buildings and trees stop you by themselves.
    The looks: "Walking at the set-up area" in styles.css; the joystick and the hint are in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: input/input-state.js, input/devices.js, render/camera.js, render/glider-model.js, ui/glider-boxes.js, app/run-state.js, app/shared.js.
@@ -62,7 +62,7 @@ const setupWalk = (() => {
   // Can you step from `from` (where you are) to (x, z)?
   function free(x, z, from = at) {
     const { walk } = E.world.setup;
-    if (x < walk.x[0] || x > walk.x[1] || z < walk.edge(x) || z > walk.edge(x) + walk.back) return false;
+    if (x < walk.x[0] || x > walk.x[1] || z < walk.edge(x) || z > walk.back(x)) return false;
     const y = E.groundAt(x, z);
     if (Math.abs(y - E.groundAt(from.x, from.z)) > STEEP * Math.hypot(x - from.x, z - from.z) + 0.02) return false;
     probe.set(x, y + 1, z);

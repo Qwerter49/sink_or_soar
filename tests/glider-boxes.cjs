@@ -109,6 +109,23 @@ const PARTS = {
       clear.every(m => m > 0.5),
       clear
     );
+    // z grows from the edge of the cliff toward the road. The road's near side is 8.5 m before the farthest you can walk
+    const lies = P.run(`E.world.setup.boxes.map(b => {
+      return [b.z - b.half[1] - E.world.setup.walk.edge(b.x), b.glider.z - (b.z + b.half[1]), E.world.setup.walk.back(b.x) - 8.5 - (b.glider.z + 2.5)];
+    })`);
+    check(
+      'the boxes stand almost on the cliff, their gliders on the road side of them, well off the road',
+      lies.every(([toEdge, inFront, toRoad]) => toEdge > 0.8 && toEdge < 2 && inFront > 2 && toRoad > 3.5),
+      lies
+    );
+    const others = P.run(
+      `E.world.setup.boxes.map(({ glider: a }) => Math.min(...E.world.setup.walk.gliders.map(b => Math.hypot(a.x - b.x, a.z - b.z))))`
+    );
+    check(
+      '...and clear of the two gliders parked behind the office',
+      others.every(m => m > 6.5),
+      others
+    );
     const sizes = P.run('SW.parked.list.map(g => g.mesh.getObjectByName("rig").scale.x * 10.6)');
     check(
       'each has its own size',
@@ -128,9 +145,9 @@ const PARTS = {
     check('...without moving you', P.run('Math.abs(setupWalk.at.x - E.world.setup.boxes[0].x)') < 1);
 
     check('...and the button says that it is the one you fly', /PUT AWAY.*the one you fly/s.test(A.button()), A.button());
-    P.run(`(() => { const b = E.world.setup.boxes[0], a = setupWalk.at; a.x = b.x; a.z = b.z + b.half[1] + 2.5; a.heading = 0; })()`); // (behind the box)
+    P.run(`(() => { const b = E.world.setup.boxes[0], a = setupWalk.at; a.x = b.x; a.z = b.z - b.half[1] - 1.5; a.heading = Math.PI; })()`); // (behind the box, at the edge)
     await P.wait(0.2);
-    A.click('new V3(E.world.setup.boxes[0].x, E.gridH(-59, -75) + 1.4, E.world.setup.boxes[0].z + 3)');
+    A.click('new V3(E.world.setup.boxes[0].x, E.gridH(-59, -75) + 1.4, E.world.setup.boxes[0].z - 3)');
     await P.wait(2.5);
     check('a click on an empty box puts its glider away', A.setUp() === 'sport,rx' && A.doors() === 'shut,open,open', [
       A.setUp(),
@@ -203,7 +220,7 @@ const PARTS = {
     P.run('keys.KeyW = false');
     check(
       'it stops you like any glider',
-      P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z') < -2,
+      P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z') > 2,
       P.run('setupWalk.at.z - E.world.setup.boxes[1].glider.z')
     );
     const reach = P.run(`(() => {
@@ -222,7 +239,7 @@ const PARTS = {
           }
         }
       }
-      return E.world.setup.boxes.map(({ x, glider: g, z, half }) => [[x, g.z - 5], [x + 3, z], [x, z + half[1] + 1.5]].map(([px, pz]) =>
+      return E.world.setup.boxes.map(({ x, glider: g, z, half }) => [[x, g.z + 5], [x + 3, z], [x, z - half[1] - 0.6]].map(([px, pz]) =>
         seen.has(Math.round((px - x0) / S) + ',' + Math.round((pz - z0) / S))));
     })()`);
     check('with all three out you can still walk in front of them, between the boxes and behind them', reach.flat().every(Boolean), reach);

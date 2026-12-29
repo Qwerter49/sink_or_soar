@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 597: the storage boxes are back by the cliff, and your gliders stand on the road side of them (SOS-252).
+  - The boxes stand almost on the edge again, with about 1 m of grass behind them. Their doors open toward the road.
+  - A glider comes out onto the grass between its box and the road, nose toward the road, with 4 to 6 m of grass left before it. There is still room to walk round all three.
+  - The boxes stay shorter and farther apart than they once were: that is what fits three wings side by side without reaching the road.
+  - You no longer walk out over the drop left of the ramp, where the rock is cut back.
+  - The grass there is one green now, with no patch of another color in the middle.
 - DEV Build 596: held sideways, career mode's panel makes room for the storage box button (SOS-252).
   - While you look at a box the panel shows only its first lines and its buttons, so SHOP, EVENTS and LOGBOOK stay free.
 - DEV Build 595: on phones the storage box button no longer covers career mode's panel (SOS-252).

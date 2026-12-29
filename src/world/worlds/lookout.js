@@ -621,6 +621,9 @@
         if (r > -52 && r < 360) h -= K * CL_GROW * clAt('hc', x) * smooth(-52, -44, r) * smooth(360, 110, r);
       }
     } else if (Math.abs(x) < 1700) h -= nearDropAt(x, rimZ(x) - z); // the taller face by launch
+    // The grass between the cliff and the road by the storage boxes and the shop is build()'s cliff-top strip: the ground under it stays 10 cm lower, or
+    // it comes up through the grass here and there as a patch of another green
+    if (x > -115 && x < -34 && z > rimZ(x) && z < rimZ(x) - WALL.back + 1) h = Math.min(h, crestY(x) - 0.2);
     if (x > PG.a - 4 && x < PG.b + 4) {
       const w = 1 - pgK(x),
         r = rimZ(x) - z;
@@ -991,33 +994,56 @@
     return out;
   }
 
+  /* How far behind rimZ the grass begins, left of the ramp (m). The top of the rock face is ragged there and cut back (Dm in build), up to 7.5 m by the
+     shop, so what stands or walks on the cliff goes by this and not by rimZ. Measured on the finished face: [x, m], straight lines between. If the
+     face changes, measure again (picture 12 of tests/playtest/boxes.cjs shows the edge by the boxes). */
+  const GRASS_FROM = [
+    [-86.5, 7.6],
+    [-79, 7.4],
+    [-70, 6.9],
+    [-60, 5.6],
+    [-52, 5.2],
+    [-36, 1.8],
+    [-30, 0.5] // (from here to the ramp you may stand at the very edge)
+  ];
+  function brink(x) {
+    let k = 1;
+    while (k < GRASS_FROM.length - 1 && x > GRASS_FROM[k][0]) k++;
+    const [[x0, d0], [x1, d1]] = [GRASS_FROM[k - 1], GRASS_FROM[k]];
+    return lerp(d0, d1, clamp((x - x0) / (x1 - x0), 0, 1));
+  }
+
   /* ---------- The storage boxes ----------
-     Three shipping containers between the office and the shop. Each holds one of your gliders: at the set-up area you take it out and set it up in front
-     of its box (src/ui/glider-boxes.js). A glider is 10 m wide, so the boxes stand 10.5 m apart: closer, and three gliders side by side touch.
-     Between the office (its wall at x -52.3) and the shop (-86.2) there is room for just that.
-     BOXES: name (what the game calls it), x of its middle, turn (rad to the left of straight out), its color and that of its ribs.
-     BOX: its size (a 20 foot container: a folded glider is 18 ft long), how far its middle is behind the lip (over 17 it comes close to the road), and how
-     far in front of its door the hang point of the glider is (m; under 2.4 the keel stands in the open doors). */
+     Three shipping containers between the office and the shop, almost on the edge of the cliff, with their doors toward the road. Each holds one of your
+     gliders: at the set-up area you take it out and set it up in front of its box, on the grass between the box and the road (src/ui/glider-boxes.js).
+     A glider is 10 m wide, so the boxes stand 10.5 m apart: closer, and three gliders side by side touch. Between the office (its wall at x -52.3) and
+     the shop (-86.2) there is room for just that.
+     BOXES: name (what the game calls it), x of its middle, turn (rad to the left), its color and that of its ribs.
+     BOX: its size (a 20 foot container: a folded glider is 18 ft long); toEdge: how much grass is left between its back end and the edge you see
+     (brink; m); glider: how far in front of its door the hang point of the glider is (m; under 2.4 the keel stands in the open doors). The road
+     begins 24 m behind rimZ, and the noses of the gliders are 2.5 m in front of their hang points: that leaves 4 to 6 m of grass before the road. */
   const BOXES = [
       { name: 'red', x: -58.7, turn: 0.03, color: 0x8e3a2e, ribs: 0x7a3226 },
       { name: 'blue', x: -69.2, turn: -0.02, color: 0x2f5f8a, ribs: 0x284f74 },
       { name: 'green', x: -79.7, turn: 0.02, color: 0x3f6f4a, ribs: 0x355e3e }
     ],
-    BOX = { wide: 2.44, high: 2.6, long: 6.1, behindLip: 16, glider: 2.9 };
-  /* Where they stand, for `setup.boxes`: x, z: the middle; yaw: the way the door looks; half: half its width and length (m), high; glider: where the
-     glider is set up. buildLaunchSite adds `doors`, the two leaves of its door ([left, right], seen from in front), which turn about their hinges. */
+    BOX = { wide: 2.44, high: 2.6, long: 6.1, toEdge: 1, glider: 2.9 };
+  /* Where they stand, for `setup.boxes`: x, z: the middle; yaw: the way the door looks (rad to the left of straight out over the valley, so PI is toward
+     the road); half: half its width and length (m), high; glider: where the glider is set up, its nose the way the door looks. buildLaunchSite adds
+     `doors`, the two leaves of its door ([left, right], seen from in front), which turn about their hinges. */
   const boxPlaces = () =>
     BOXES.map(({ name, x, turn }) => {
-      const z = rimZ(x) + BOX.behindLip,
+      const z = rimZ(x) + Math.max(brink(x - BOX.wide / 2), brink(x + BOX.wide / 2)) + BOX.toEdge + BOX.long / 2,
+        yaw = Math.PI + turn,
         out = BOX.long / 2 + BOX.glider;
       return {
         name,
         x,
         z,
-        yaw: turn,
+        yaw,
         half: [BOX.wide / 2, BOX.long / 2],
         high: BOX.high,
-        glider: { x: x - Math.sin(turn) * out, z: z - Math.cos(turn) * out, yaw: turn },
+        glider: { x: x - Math.sin(yaw) * out, z: z - Math.cos(yaw) * out, yaw },
         doors: []
       };
     });
@@ -2900,13 +2926,13 @@
     setup: {
       you: { x: -17.2, z: rimZ(-17.2) + 0.5, look: -0.05 },
       glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
-      /* Where you can walk from there (src/ui/setup-walk.js): x from and to, edge: how near the lip you come, back: how far behind that, fences:
+      /* Where you can walk from there (src/ui/setup-walk.js): x from and to, edge: how near the drop you come, back: how far from it, fences:
          the ends of the rail fence, gliders: the two set up behind the office (where `sails` in buildLaunchSite puts them). */
       boxes: boxPlaces(), // your gliders' storage boxes (above)
       walk: {
         x: [-85.6, 4],
-        edge: x => rimZ(x) + 0.5,
-        back: 32,
+        edge: x => rimZ(x) + brink(x),
+        back: x => rimZ(x) + 32.5, // (just across the road)
         fences: [
           [
             [-34.5, rimZ(-34.5) + 4.5],

@@ -4,9 +4,9 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
-Builds 594 to 596, waiting on the owner's flight and word:
+Builds 594 to 597, waiting on the owner's flight and word:
 
-- The three storage boxes between the office and the shop hold your gliders; a click sets one up in front of its box, and all three can stand there at once (CHANGELOG.md; `src/ui/glider-boxes.js`, `src/render/parked-gliders.js`, `BOXES` in `src/world/worlds/lookout.js`). New rule in career mode: three gliders of your own at the most (`BOXES` in `src/modes/career.js`). A save with more keeps them all.
+- The three storage boxes between the office and the shop hold your gliders; a click sets one up on the grass on the road side of its box, and all three can stand there at once (CHANGELOG.md; `src/ui/glider-boxes.js`, `src/render/parked-gliders.js`, `BOXES` in `src/world/worlds/lookout.js`). New rule in career mode: three gliders of your own at the most (`BOXES` in `src/modes/career.js`). A save with more keeps them all.
 
 To try before it ships, on the phone and the computer: walk behind the office to the boxes, set up all three, fly one, come back. Is the button in the way of the joystick or the career panel? Does the picture stay smooth with three gliders in view? On Ultra and Max, is there a hitch when the second and third come out?
 

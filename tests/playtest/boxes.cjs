@@ -34,7 +34,7 @@ async function main() {
       const b = E.world.setup.boxes[${i}], a = setupWalk.at, far = b.half[1] + ${ahead};
       a.x = b.x - Math.sin(b.yaw) * far + Math.cos(b.yaw) * ${right};
       a.z = Math.max(E.world.setup.walk.edge(a.x), b.z - Math.cos(b.yaw) * far - Math.sin(b.yaw) * ${right});
-      a.heading = Math.atan2(b.x - a.x, a.z - b.z + b.half[1]);
+      a.heading = Math.atan2(b.x - Math.sin(b.yaw) * b.half[1] - a.x, a.z - b.z + Math.cos(b.yaw) * b.half[1]);
       camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
     })()`);
     P.tick(0.2);
@@ -52,13 +52,16 @@ async function main() {
     console.log(
       `${where}: button "${P.screenText('#boxAct').replace(/\n/g, ' ')}", flying ${P.run('GL.name')}, set up [${P.run('SW.fullDay.setUp().join(", ")')}], ${P.run('E.renderer.info.render.calls')} draw calls`
     );
-  const air = name =>
-    shot(name, {
-      world: true,
-      at: [-69, P.run('E.gridH(-69, E.world.setup.boxes[1].z)') + 11, P.run('E.world.setup.walk.edge(-69)') - 17],
-      look: [-69, P.run('E.gridH(-69, E.world.setup.boxes[1].z)'), P.run('E.world.setup.boxes[1].z') - 5]
-    });
+  // From the air over the road, looking out over the valley, and from over the valley
+  const ground = P.run('E.gridH(-69, E.world.setup.boxes[1].z)'),
+    lip = P.run('E.world.setup.walk.back(-69)') - 32.5;
+  const air = name => shot(name, { world: true, at: [-69, ground + 11, lip + 36], look: [-69, ground, lip + 8] }),
+    fromValley = name => shot(name, { world: true, at: [-69, ground + 11, lip - 24], look: [-69, ground, lip + 6] });
 
+  // from where you arrive, along the edge
+  P.run('setupWalk.at.heading = Math.atan2(E.world.setup.boxes[0].x - setupWalk.at.x, setupWalk.at.z - E.world.setup.boxes[0].z)');
+  P.tick(0.2);
+  shot('0-from-where-you-arrive');
   air('1-boxes-from-the-air');
   standAt(1, 7);
   shot('2-in-front-of-the-blue-box');
@@ -83,13 +86,17 @@ async function main() {
   P.tick(2);
   say('All three are out');
   shot('7-in-front-of-the-green-one');
-  standAt(0, 3, 7);
+  standAt(0, 6, -6);
   shot('8-from-beside-the-office');
   air('9-all-three-from-the-air');
-  shot('10-from-the-side', {
+  fromValley('10-from-over-the-valley');
+  // along the grass, with the road on one side and the boxes on the other
+  shot('11-along-the-road', { world: true, at: [-52, ground + 2.2, lip + 26], look: [-72, ground + 1, lip + 14] });
+  // behind the boxes, along the edge
+  shot('12-along-the-edge', {
     world: true,
-    at: [-54, P.run('E.gridH(-69, E.world.setup.boxes[1].z)') + 1.7, P.run('E.world.setup.walk.edge(-55)') + 1],
-    look: [-72, P.run('E.gridH(-69, E.world.setup.boxes[1].z)') + 1.5, P.run('E.world.setup.boxes[1].z') - 8]
+    at: [-54, ground + 1.7, P.run('E.world.setup.walk.edge(-54)') + 0.4],
+    look: [-72, ground + 1.5, lip + 7]
   });
 }
 main();
