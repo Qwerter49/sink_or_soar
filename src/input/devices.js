@@ -187,17 +187,16 @@ window.addEventListener('keydown', e => {
   const r = document.getElementById('result'),
     a = document.getElementById('btnAgain'),
     f = document.activeElement;
-  const card = document.getElementById('careerCard'); // (a card over the results: its own keys)
-  if (
-    (card && !card.hidden) ||
-    !r ||
-    r.hidden ||
-    !a ||
-    a.hidden ||
-    (f && f !== a && f !== document.body && r.contains(f)) ||
-    (f === a && e.code !== 'Space')
-  )
+  // (a person talking over the results, ui/talk.js: Space presses its button. Enter does that by itself)
+  const card = document.getElementById('careerCard');
+  if (card && !card.hidden) {
+    const next = document.getElementById('ccBtns').lastElementChild;
+    if (e.code !== 'Space' || !r || r.hidden || !next) return;
+    e.preventDefault();
+    next.click();
     return;
+  }
+  if (!r || r.hidden || !a || a.hidden || (f && f !== a && f !== document.body && r.contains(f)) || (f === a && e.code !== 'Space')) return;
   // (another focused button keeps its keys; a focused LAUNCH AGAIN takes Enter itself, while Space is held for the flight keys)
   e.preventDefault();
   a.click();

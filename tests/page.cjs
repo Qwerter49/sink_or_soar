@@ -82,6 +82,10 @@ class Element {
       if (node.tagName === 'SCRIPT' && node.isLive) page.runScript(node);
     }
   }
+  contains(n) {
+    for (; n; n = n.parentElement) if (n === this) return true;
+    return false;
+  }
   appendChild(n) {
     this.append(n);
     return n;

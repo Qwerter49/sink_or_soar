@@ -208,6 +208,11 @@ const PARTS = {
         far: $('resGates').textContent, points: !$('resParts').hidden || !$('resBest').parentElement.hidden })`);
     };
     const again = async what => {
+      // Dusty says how it went on a card over the results (src/ui/talk.js): Space presses through it
+      for (let i = 0; i < 6 && P.run('SW.careerUi.open()'); i++) {
+        P.run(`dispatchEvent({ type: 'keydown', code: 'Space', key: ' ', repeat: false, preventDefault() {}, stopPropagation() {} })`);
+        await P.wait(0.1);
+      }
       P.run(
         `for (const type of ['keydown', 'keyup']) dispatchEvent({ type, code: 'Space', key: ' ', repeat: false, preventDefault() {}, stopPropagation() {} })`
       );
@@ -247,12 +252,12 @@ const PARTS = {
     const tree = await (async () => (
       await P.wait(25, "!document.getElementById('result').hidden"),
       P.run(
-        `({ state, tier: S.crashTier, broke: CRASH.damage, hurt: youInjured(), title: $('resTitle').textContent, sub: $('resSub').textContent })`
+        `({ state, tier: S.crashTier, broke: CRASH.damage, hurt: youInjured(), title: $('resTitle').textContent, said: $('ccBody').textContent })`
       )
     ))();
     check(
       'a tree: one bent downtube, nobody hurt',
-      tree.state === 'crashed' && tree.tier === 1 && /downtube/.test(tree.broke) && !tree.hurt && /trees/.test(tree.sub),
+      tree.state === 'crashed' && tree.tier === 1 && /downtube/.test(tree.broke) && !tree.hurt && /trees/.test(tree.said),
       tree
     );
     await again('after a tree');
