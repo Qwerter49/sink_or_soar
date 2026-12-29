@@ -3,6 +3,8 @@
      src/sim/thermal-ride.js   up a thermal
      src/sim/glide-cruise.js   along a glide
      src/sim/ridge-run.js      along a ridge
+     src/sim/hands-off.js      nobody steers: only the speed
+     src/sim/school-ferry.js   the upright flights of career mode
    Either can be left out; with none this file does nothing.
 
    A mode is an object in SW.autopilot.modes, asked in that order. All of its functions but start and frame may be missing:
@@ -20,6 +22,8 @@
      soft                   [up, down], 1/s: how quickly the speed goes over to what it wants, slowly at both ends (3 divided by it is about the s it takes)
      yields                 true: the modes before it may start while it is on, and take over
      exact                  true: its speed need not be a whole number
+     upright                true: it flies a pilot who hangs upright, right from takeoff, and only such a one
+     leaves                 true: a speed that the player picks ends it, and stays
      tap()                  a tap ends it slowly: it has to let go from here on. Without this function a tap ends it at once
      holdsBar               true: the bar's finer feel at 10x and 20x (sim/fast-time.js) is not for the hands now
 
@@ -46,8 +50,16 @@
   $('speedBar').append(chip);
 
   // Simply flying, past the launch: nothing else is asked of the pilot.
-  const free = () =>
-    state === 'flying' && S.airT > 8 && !(S.ldT > 0) && !S.upright && !S.stalled && !S.spin && !S.rolling && !WO.on && !staysUpright();
+  const free = m =>
+    state === 'flying' &&
+    S.airT > (m.upright ? 0 : 8) &&
+    !(S.ldT > 0) &&
+    !!S.upright === !!m.upright &&
+    !S.stalled &&
+    !S.spin &&
+    !S.rolling &&
+    !WO.on &&
+    !staysUpright();
   function setSpeed(k) {
     given = Math.max(1, Math.round(k));
     if (simSpeed !== given) SW.setSimSpeed(given, cap);
@@ -103,9 +115,9 @@
     if (state === 'paused') return;
     if (mode) {
       Object.assign(hands, { roll: input.roll, pitch: input.pitch });
-      if (!free()) return stop(true);
+      if (!free(mode)) return stop(true);
       if (simSpeed !== given) {
-        if (simSpeed === 1 || !fresh) return stop(true, simSpeed === 1 && !!fresh); // (not picked by the player: a crash ahead, sim/fast-time.js)
+        if (simSpeed === 1 || !fresh || mode.leaves) return stop(true, simSpeed === 1 && !!fresh); // (not picked by the player: a crash ahead, sim/fast-time.js)
         cap = simSpeed;
       }
       if (mode.yields && takeOver(dt)) return;
@@ -121,8 +133,9 @@
       if (ending && now < 1.15) return stop(false);
       setSpeed(now);
       chip.textContent = mode.text ? mode.text() : '';
-    } else if (free()) {
+    } else {
       for (const m of modes) {
+        if (!free(m)) continue;
         const most = m.start({ fresh, dt: dt * gamePace * simSpeed });
         if (!most) continue;
         mode = m;

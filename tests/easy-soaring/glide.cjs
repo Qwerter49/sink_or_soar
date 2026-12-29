@@ -134,7 +134,8 @@ module.exports = (H, check) => {
     `only the speed: ${JSON.stringify(plain)}`
   );
   /* By itself: hands off high up in still air and in wind (m/s, the glider flies into it or with it). hands(t): what they do t s after it began */
-  H.run(`const alone = (level, dz, hands = () => {}, secs = 14) => {
+  H.run(`SW.cruise.AIM.under = 500;
+  const alone = (level, dz, hands = () => {}, secs = 14) => {
     SW.autopilot.stop(); pull(0); press(); inAir(0, 1750, -2500, 0, dz); rope(0.25); const real = E.world.rivalThermals, was = wind.level; E.world.rivalThermals = () => []; E.liftAt = () => 0; wind.level = level; S.airT = 0;
     seconds(0.3); S.airT = 30;
     const o = { began: -1, ended: -1, jump: 0, bump: 0, dive: 0, left: 1, again: false }; let pace = 1, v = S.v, from = null;
