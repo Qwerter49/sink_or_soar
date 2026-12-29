@@ -8,7 +8,7 @@ Each idea is one commit with its own switch on the DEV screen (TRY OUT), all on 
 |---|---|---|
 | Try-out switches and the autopilot they share | `src/app/tryouts.js`, `src/sim/autopilot.js`, hooks in `main-loop.js`, `fast-time.js`, `devices.js` | nothing |
 | Keyboard: the bank stays | `src/input/key-bank.js` | the first |
-| Thermal ride | `src/sim/thermal-ride.js` | the first |
+| Thermal ride, and the later commit "on rails" | `src/sim/thermal-ride.js`, `site-air.js` | the first |
 | Calm camera | `src/render/calm-cam.js`, hook in `camera.js` | the first |
 | Fast glides | `src/sim/glide-cruise.js` | the first |
 
@@ -28,20 +28,21 @@ If it feels wrong: `KEEP` in the file (`from`, `most`, `step`, `rate`).
 
 ## Thermal ride
 
-- Starts by itself after 10 s of game time in a circle that the thermal holds, or at once with 10x or 20x in a thermal, circling or not.
-- Circles on the thermal's middle and speeds up to 20x (10x if you picked 10x) in about 2 s.
-- Slows down and ends 45 m under cloud base, when the climb is gone, or 45 m over the ground.
-- Steer against the turn, pull in, or tap the lit speed or the button over it: 1x at once, in your hands. It does not start again by itself in that thermal.
-- Many rides end below cloud base because the thermal dies: they live about 5 to 7 minutes of game time. That is the weather, not the ride.
+- Starts by itself once you have turned 140° one way in a thermal (2 to 4 s), or at once with 10x or 20x in a thermal, circling or not.
+- On rails: the glider is drawn onto the thermal's middle (within a tenth of its radius in the tests) and held there. Speeds up to 20x (10x if you picked 10x) in about 2 s.
+- The thermal does not die during the ride: its age stands still (`stayAlive`). It lives on normally afterwards. The rough air near base can't stall the glider.
+- Slows down and ends at the top: 45 m under cloud base, or a little lower where the thermal itself ends lower. Also 30 m over the ground.
+- A drifting thumb or phone changes nothing. Steer firmly against the turn (a third of the bar, 0.3 s), pull in hard, or tap the lit speed or the button over it: 1x at once, in your hands. It starts again after the wings were level or in another thermal.
 
 `RIDE` holds the numbers.
 
 ## Calm camera
 
-- After nearly one circle (less at 5x and up, at once in a ride) the follow camera moves out to 48 m, stays on one side and follows the middle of the circle. Wings level: it swings back behind the glider in about 2 s.
+- Goes out as the ride starts (0.9 s) and swings back behind the glider as it ends (1.2 s), whatever the glider does then. 48 m away, on one side, following the middle of the circle.
+- With the ride switched off it comes on after nearly one circle and goes when the wings are level.
 - The helmet cam is unchanged, so it still spins.
 
-`CALM` holds the numbers: `far` and `high` for the framing.
+`CALM` holds the numbers: `far` and `high` for the framing, `out` and `back` for the time.
 
 ## Fast glides
 
@@ -60,4 +61,3 @@ If it feels wrong: `KEEP` in the file (`from`, `most`, `step`, `rate`).
 
 - Are the ride and the fast glide fair in competitions against the other pilots, or for free flight and career only?
 - Should the helmet cam change to the calm camera during a ride?
-- Should thermals live longer, so that more rides reach cloud base?

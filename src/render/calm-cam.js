@@ -1,8 +1,8 @@
 /* The calm camera: while you circle, the chase camera stops going round with the glider. It moves farther out, stays on one side at one angle, and
    follows the middle of the circle, so the land behind stands still and only the glider turns. With the wings level again it swings back behind the glider.
 
-   It comes on after CALM.turns of a circle flown one way without a break (less at high sim speeds, and at once with the thermal ride), at any
-   sim speed. Not low over the ground, in a wingover or upright, and the helmet cam is left as it is. Looking around works as in the chase camera.
+   With the thermal ride it comes and goes with the ride, and at no other time. With the ride switched off it comes on after CALM.turns of a circle flown one
+   way without a break (less at high sim speeds). Not low over the ground, in a wingover or upright, and the helmet cam is left as it is. Looking around works as in the chase camera.
 
    How it works: step() finds the middle of the circle from the glider's place, speed and turn, and smooths it. It goes on with the middle's own climb and
    drift in between, so that it keeps up at 20x however unevenly the pictures come. blend() then moves the chase camera's place and aim over to it, by angle
@@ -18,9 +18,9 @@
     turning: 0.2, // rad/s of the game, averaged: a turn, and under half of it: no turn any more
     far: 48, // m from the middle of the circle
     high: 14 * DEG, // how far over it (seen from there)
-    out: 1.6, // s of real time to move out to there...
-    back: 1.8, // ...and to swing back behind the glider
-    swing: 140 * DEG, // rad/s of real time: the fastest that it swings back
+    out: 0.9, // s of real time to move out to there...
+    back: 1.2, // ...and to swing back behind the glider
+    swing: 160 * DEG, // rad/s of real time: the fastest that it swings back
     smooth: 0.5, // s of real time over which the middle is smoothed
     low: 60, // m over the ground: not lower than this
     fov: 60 // deg
@@ -34,6 +34,7 @@
   let on = false,
     k = 0, // 0 the chase camera .. 1 the calm one
     spin = 0, // rad/s, averaged
+    now = 0, // the same over about 0.7 s: the wings are level again
     turned = 0, // rad, one way
     az = 0, // where the camera stands from the middle: compass angle
     placed = false,
@@ -64,13 +65,15 @@
     }
     const rate = (-G * _r.y * TURN) / Math.max(S.v, 7); // rad/s, + right
     spin += (rate - spin) * (1 - Math.exp(-flown / Math.max(2.5, (0.25 * flown) / Math.max(dt, 1e-3))));
-    turned = Math.abs(spin) > CALM.turning / 2 && spin * turned >= 0 ? turned + spin * flown : 0;
+    now += (rate - now) * (1 - Math.exp(-flown / 0.7));
+    turned = Math.abs(now) > CALM.turning / 2 && now * turned >= 0 ? turned + spin * flown : 0;
     const enough = (simSpeed >= QUICK_FROM ? CALM.quick : CALM.turns) * 2 * Math.PI,
-      riding = !!SW.ride && SW.ride.on();
-    if (!on && may && (riding || (Math.abs(spin) > CALM.turning && Math.abs(turned) > enough))) {
+      rides = !!SW.ride && SW.tryouts.on('ride'),
+      riding = rides && SW.ride.on();
+    if (!on && may && (riding || (!rides && Math.abs(spin) > CALM.turning && Math.abs(turned) > enough))) {
       on = true;
       if (k === 0) placed = false;
-    } else if (on && (!may || (!riding && turned === 0))) on = false;
+    } else if (on && (!may || (rides ? !riding : turned === 0))) on = false;
     k = clamp(k + (on ? dt / CALM.out : -dt / CALM.back), 0, 1);
     if (!k) {
       placed = false;
@@ -91,7 +94,7 @@
   }
   function reset() {
     on = placed = false;
-    k = spin = turned = 0;
+    k = spin = now = turned = 0;
   }
   const near = a => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
   /* Moves the chase camera's place (from) over to the calm camera's, and centre, the middle of the glider, over to the middle of the circle, both in
