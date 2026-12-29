@@ -2,7 +2,7 @@
 
 Every glider, part and piece of gear in the simulator: what it looks like, where its model is made, and what is still missing. The game has no
 model or picture files for these. Every one is built by code from three.js shapes, so the "asset" is the source file in the last column.
-The Arcade has its own glider and is not listed here. As of DEV Build 599.
+The Arcade has its own glider and is not listed here. As of DEV Build 600.
 
 The pictures are taken in the game on Ultra graphics; phones draw simpler versions. To take them again:
 `xvfb-run -a node tests/playtest/assets.cjs .`
@@ -25,9 +25,10 @@ The pictures are taken in the game on Ultra graphics; phones draw simpler versio
 | Sail | Design | Made in |
 | --- | --- | --- |
 | School's Falcon, used Falcon, new Falcon, Alpha | Yes, one each | `src/render/sails.js` |
-| Used and new Sport 3, used and new Litespeed | None: the menu colors (SOS-248) | |
+| Used and new Sport 3, used and new Litespeed | None of their own: the menu colors, or what you pick in the workshop (SOS-248) | |
 | Menu colors (six sets) | Yes | `SCHEMES` in `src/render/glider-model.js` |
 | Undersails of the Sport 3 and the Litespeed | Yes, three panels in the sail's own colors | `UNDER` in `src/render/sails.js` |
+| Six topsail designs, five undersail designs, 12 colors for each panel (the workshop) | Yes | `src/render/sail-paint.js` |
 | Torn or patched sail | Missing (SOS-249) | |
 
 ## Parts
@@ -36,14 +37,20 @@ The pictures are taken in the game on Ultra graphics; phones draw simpler versio
 
 | Part | Model | Made in |
 | --- | --- | --- |
-| Base tubes: Falcon, Sport 3, Litespeed, Alpha | Yes, one shape for each glider | `src/render/base-tube.js` |
-| Speed base tube (shop part) | Buying it changes nothing you see (SOS-244) | |
-| Down tubes, king post (round) | Yes | `src/render/glider-model.js` |
-| Aero down tubes, aero king post | Missing (SOS-244) | |
+| Base tubes: straight, speed bar, aero speed bar, each raw or black | Yes, on any glider | `src/render/base-tube.js` |
+| Speed base tube (shop part) | Yes: without it the bar is straight | `src/config/glider-setup.js` (`BARE`) |
+| Down tubes, king post: round or streamlined, raw or black | Yes | `src/render/glider-model.js`, `ultra/craft-frame.js` |
+| Yarn and prayer flags on the kingpost | Yes | `src/render/telltale.js` |
 | Wires, single surface crossbar and battens | Yes | `src/render/glider-model.js`, `airframe.js` |
 | VG rope and cleat | Yes | `src/render/vg-rope.js` |
-| Wheels | Yes | `src/render/lesson-gear.js` |
+| Wheels: slim, big | Yes | `src/render/lesson-gear.js` |
 | Spare tube, spare control frame | Missing (SOS-250) | |
+
+## The workshop
+
+![Topsail and undersail designs, bars, wheels, tubes and telltales](assets/workshop.jpg)
+
+What each glider can wear is one list: `PARTS` in `src/config/glider-setup.js`. The garage, its light and the pictures on the cards are made in `src/workshop/`.
 
 ## Gear
 

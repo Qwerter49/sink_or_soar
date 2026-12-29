@@ -212,7 +212,7 @@
     done: {}, // tasks done: { key: 1 }
     course: null, // the course picked among the open tasks
     kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
-    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part }
+    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part, look: how you set it up (config/glider-setup.js) }
     fly: 'school', // the one you fly
     boxes: [], // your gliders by storage box (boxesOf)
     gigs: { day: 0, list: [] }, // the big jobs of that day (drawGigs)
@@ -614,6 +614,16 @@
   }
   // Which of your gliders (in WINGS) you are on when you fly glider `key` (of GLIDERS); null outside career mode (src/render/sails.js)
   const flying = key => (current && WINGS[look().fly].GL === key ? look().fly : null);
+  // What the workshop asks (config/glider-setup.js): whether glider k (in WINGS) has a part of the shop, or you have a vario; and how you set k up
+  const hasPart = (k, part) => {
+      const s = look();
+      return part === 'vario' ? !!(s.kit.vario || s.kit.nav) : part === 'nav' ? !!s.kit.nav : !!has(s.wings[k] || {}, part);
+    },
+    lookOf = k => (look().wings[k] || {}).look || null,
+    setLook = (k, picks) =>
+      change(s => {
+        if (s.wings[k]) s.wings[k].look = picks;
+      });
   // What you fly, as the other pilots' gear is told: { key (in GLIDERS), eff }
   const yourGear = () => ({ key: WINGS[look().fly].GL, eff: efficiency() });
   function worn(g) {
@@ -1228,6 +1238,9 @@
     clothes: () => look().kit,
     worn,
     flying,
+    hasPart,
+    lookOf,
+    setLook,
     efficiency: () => efficiency(look()),
     effParts: () => effParts(),
     shop,

@@ -1,19 +1,19 @@
-/* The base tube: the bar the pilot holds, from corner to corner of the control frame. The Alpha's is a straight round tube; the others have the bend of a real speed bar. Seen from
+/* The base tube: the bar the pilot holds, from corner to corner of the control frame. The Alpha's is a straight round tube, and you can have one on any glider; the others have the bend of a real speed bar. Seen from
    above, on each side, from the corner to the middle:
      the end      straight and wide; the instrument and the VG cleat sit here
      the grip     slim, running forward and inward at about 36 degrees: here the hands hold it, the pocket between thumb and index finger at the
                   thumb rest at its inner end (hands.js)
      the shoulder slim, forward at about 16 degrees
      the middle   straight, wide again, about 14 cm ahead of the corners
-   On the Falcon it is a round tube bent to that line. On the Sport 3 and the Litespeed RX it is a moulded wing section: round in front, thin at
-   the back, wide at the ends and in the middle.
+   As it comes the Falcon has a round tube bent to that line, and the Sport 3 and the Litespeed RX a moulded wing section: round in front, thin at
+   the back, wide at the ends and in the middle. Which of the three a glider has is picked in the workshop (config/glider-setup.js).
 
    This file gives the bar its line (point), its outline (section) and its shape on every graphics level (sweep). The hands (glider-model.js
    handAt), the instrument, the VG cleat and a snapped bar (crash-fx.js) follow the same line. Drawing only: the flying and the crash checks know nothing
    of it. The Arcade has its own glider and keeps a straight bar.
    A place on the bar is t: -1 the left corner, 0 the middle, 1 the right corner.
-   To change: BEND (the line), WING (the outline of the wing section), BARS (which glider has what), HAND (where the hands hold it).
-   Uses: render/glider-model.js (FRAME, rig), THREE (three.js r128, loaded from index.html).
+   To change: BEND (the line), WING (the outline of the wing section), BARS (the kinds of bar), HAND (where the hands hold it).
+   Uses: config/glider-setup.js, render/glider-model.js (FRAME, rig), THREE (three.js r128, loaded from index.html).
    Used by: config/gliders.js (SW.baseTube.set), render/vario.js, vg-rope.js, crash-fx.js, render/ultra/craft.js, craft-frame.js, craft-max.js.
 */
 'use strict';
@@ -47,22 +47,24 @@ SW.baseTube = (() => {
   const HIGH = 0.0122; // m: half the wing section's height
   const FAR = 0.006; // m: High, Low and phones draw a bar this much thicker all round than it is, so that it still shows from the chase cam
 
-  /* round: a tube, half its thickness (m). carbon: a wing section of woven carbon. hand: half the depth and half the height (m) of what the hands close round,
-     with the wrap of the Falcon's tube.
-     straight: without the bends. pads: foam round the uprights, from .. to (0 the top, 1
-     the corner; Ultra and Max). */
-  const BARS = {
-    falcon: { round: 0.0145, hand: [0.0175, 0.0175] },
-    sport: { carbon: true, hand: [0.0168, 0.0122] },
-    rx: { carbon: true, hand: [0.0168, 0.0122] },
-    alpha: { round: 0.0145, straight: true, hand: [0.0225, 0.0225], pads: [0.3, 0.8] }
-  };
+  /* round: a tube, half its thickness (m). carbon: a moulded wing section. hand: half the depth and half the height (m) of what the hands close round,
+     with the wrap of a round tube. straight: without the bends. grip: from where to where a round tube is wrapped for the hands (t). pads: foam
+     round the uprights, from .. to (0 the top, 1 the corner; Ultra and Max). */
+  const GRIP = [0.436, 0.604],
+    BARS = {
+      straight: { round: 0.0145, straight: true, hand: [0.0175, 0.0175], grip: GRIP },
+      speed: { round: 0.0145, hand: [0.0175, 0.0175], grip: GRIP },
+      aero: { carbon: true, hand: [0.0168, 0.0122] },
+      alpha: { round: 0.0145, straight: true, hand: [0.0225, 0.0225], grip: GRIP, pads: [0.3, 0.8] }
+    },
+    kindFor = key => (key === 'alpha' ? key : SW.gliderSetup.now.bar);
   const REST = 0.45, // t of the thumb rest (WING)
     HAND = 0.515; // t of the middle of the pilot's hands: the pocket beside the index finger, 5 cm farther in, then lies round the thumb rest
 
   const X = {
-    key: '',
-    bar: BARS.falcon,
+    key: '', // the glider
+    id: '', // the glider and its kind of bar: whoever keeps something that was built on this bar keeps it by this name
+    bar: BARS.speed,
     geo: null,
     HAND,
     REST,
@@ -79,7 +81,7 @@ SW.baseTube = (() => {
     as,
     plainOf
   };
-  const made = {}; // glider -> its plain bar
+  const made = {}; // id -> its plain bar
 
   /* ---------- The line ---------- */
   // How far the bar reaches ahead of the corners at t (a part of its length).
@@ -258,11 +260,18 @@ SW.baseTube = (() => {
   // As High, Low and phones draw it.
   const plain = (t, a, o) => section(t, a, o, FAR);
 
-  // The glider changed (applyGlider, after it sized the rig): its bar, and where and how the hands go on it.
-  function set(key) {
+  const name = (key, kind) => `${key} ${kind}`;
+  function take(key) {
+    const kind = kindFor(key);
     X.key = key;
-    X.bar = BARS[key] || BARS.falcon;
-    X.geo = made[key] || (made[key] = sweep(rows(-1, 1), plain, 10));
+    X.id = name(key, kind);
+    X.bar = BARS[kind];
+  }
+  const plainNow = () => made[X.id] || (made[X.id] = sweep(rows(-1, 1), plain, 10));
+  // The glider or its bar changed (applyGlider, after it sized the rig): the bar, and where and how the hands go on it.
+  function set(key) {
+    take(key);
+    X.geo = plainNow();
     FRAME.base.geometry = X.geo;
     const P = point(HAND, new V3()),
       way = along(HAND, new V3());
@@ -271,19 +280,19 @@ SW.baseTube = (() => {
     FRAME.gripTurn = Math.atan2(-way.z, way.x);
   }
   /* Runs fn as if glider `key` were flown, for a glider that stands beside yours (src/render/parked-gliders.js). The rig has to have that glider's size
-     (SW.rivals.onRig). plainOf: that glider's bar as High, Low and phones draw it. */
+     (SW.rivals.onRig), and its setup has to be on (SW.gliderSetup.as). plainOf: that glider's bar as High, Low and phones draw it. */
   function as(key, fn) {
-    const was = [X.key, X.bar];
-    X.key = key;
-    X.bar = BARS[key] || BARS.falcon;
+    const was = X.key;
+    const { id, bar } = X;
+    take(key);
     try {
       return fn();
     } finally {
-      [X.key, X.bar] = was;
+      Object.assign(X, { key: was, id, bar });
     }
   }
   function plainOf(key) {
-    return as(key, () => made[key] || (made[key] = sweep(rows(-1, 1), plain, 10)));
+    return as(key, plainNow);
   }
   // A broken-off part of the bar as it is drawn now (Ultra keeps its own outline in userData.section).
   function piece(from, to) {
@@ -292,6 +301,6 @@ SW.baseTube = (() => {
 
   FRAME.base.position.set(0, 0, 0); // (its shape is in the rig's own frame, not along a rod)
   FRAME.base.quaternion.set(0, 0, 0, 1);
-  set('');
+  set('falcon');
   return X;
 })();

@@ -65,7 +65,7 @@
   <!-- Walking there (src/ui/setup-walk.js): the joystick on touch screens, a hint for keys and controllers -->
   <div id="walkStick" role="application" aria-label="Joystick: walk around" hidden><i></i></div>
   <small id="walkHint" hidden></small>
-  <!-- What you can do with the storage box or the glider you point at (src/ui/glider-boxes.js) -->
+  <!-- What you can do with the storage box, the glider or the shop you point at (src/ui/glider-boxes.js) -->
   <button class="btn" id="boxAct" hidden><b></b><span></span><small></small></button>
   <div id="setupBtns">
     <button class="btn ghost" id="btnDayEnd"><span>END THE DAY</span><small></small></button>
@@ -103,7 +103,8 @@
           <button class="btn ghost compEnd" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
           <button class="btn ghost compEnd devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
           <button class="btn ghost compEnd devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button></div>
-          <button class="btn ghost" id="btnFlyLast" title="Launch with your last setup"><span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span></button>
+          <div class="usaPick" id="againRow"><button class="btn ghost" id="btnFlyLast" title="Launch with your last setup"><span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span></button>
+          <button class="btn ghost" id="btnWorkshop" title="Swap parts and colors in the garage (src/workshop/)"><span class="flyT">WORKSHOP</span><span class="opt-s">set up your glider: tubes, bars, wheels, vario, sail colors</span></button></div>
         </div>
         <div class="homeCard" id="cardArc" hidden><!-- the Europe game (arcade/): no way in for now, its maps may be used again -->
           <span class="eyebrow arc">EUROPE</span>
@@ -482,19 +483,23 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/render/wing-shape.js"></script>
 <script src="src/render/airframe.js"></script>
 <script src="src/render/sails.js"></script>
+<script src="src/render/sail-paint.js"></script>
+<script src="src/config/glider-setup.js"></script>
 <script src="src/render/parked-gliders.js"></script>
+<script src="src/render/telltale.js"></script>
 <script src="src/render/glider-model.js"></script>
 <script src="src/render/base-tube.js"></script>
 <script src="src/render/lesson-gear.js"></script>
 <script src="src/render/own-body.js"></script>
 <script src="src/render/vario-screen.js"></script>
 <script src="src/render/vario.js"></script>
-<script>SW_ULTRA(['craft', 'craft-apron', 'craft-shapes', 'craft-gear', 'craft-sail', 'craft-pilot', 'craft-pilot-apron', 'craft-frame', 'craft-max']);</script>
+<script>SW_ULTRA(['sail-picture', 'craft', 'craft-apron', 'craft-shapes', 'craft-slots', 'craft-gear', 'craft-sail', 'craft-pilot', 'craft-pilot-apron', 'craft-frame', 'craft-max']);</script>
 <script src="src/render/speed-streaks.js"></script>
 <script src="src/input/input-state.js"></script>
 <script src="src/ui/settings.js"></script>
 <script src="src/sim/wind.js"></script>
 <script src="src/input/key-bank.js"></script>
+<script src="src/workshop/door.js"></script>
 <script src="src/input/devices.js"></script>
 <script src="src/input/steering.js"></script>
 <script src="src/audio/audio.js"></script>

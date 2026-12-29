@@ -1095,6 +1095,10 @@
     }
   }
 
+  // The big garage shop south of the storage boxes: its width along the cliff and its depth (m), and where its middle is (not off the side of the cliff)
+  const SHOP = [24, 15],
+    shopPlace = () => ({ x: -98, z: Math.max(rimZ(-110), rimZ(-98), rimZ(-86)) + 7 + SHOP[1] / 2 });
+
   /* The launch site, from the pages of the real Lookout Mountain Flight Park, laid out here with no random draws: the office on the brow left
      of the ramp (two storeys, wood, a small deck hanging over the cliff, stairs on its ramp side), the storage boxes, a big two-storey garage shop past them, a
      gravel lot toward Scenic Hwy, gliders standing on their bars, a low rail fence along the brow, a net under the apron, and the paraglider
@@ -1230,10 +1234,8 @@
     storageBoxes(api, mat);
     // The big two-storey garage shop past them, toward the south.
     {
-      const sx = -98,
-        sz = Math.max(rimZ(sx - 12), rimZ(sx), rimZ(sx + 12)) + 7 + 15 / 2, // (not off the side of the cliff)
-        SW_ = 24,
-        SD = 15,
+      const { x: sx, z: sz } = shopPlace(),
+        [SW_, SD] = SHOP,
         gy = Math.max(
           gridH(sx - SW_ / 2, sz - SD / 2),
           gridH(sx + SW_ / 2, sz - SD / 2),
@@ -1252,6 +1254,26 @@
       gable(SW_, SD, 1.9, metal, sx, gy + 8.5, sz);
       for (const dx of [-7, 0, 7]) mk(4.2, 4.4, 0.12, mat(0xdedfe0), sx + dx, gy + 2.2, sz - SD / 2 - 0.04); // roll-up doors (facing the brow)
       for (const dx of [-8, -3, 3, 8]) mk(2, 1.2, 0.12, glass, sx + dx, gy + 6.4, sz - SD / 2 - 0.04); // upper floor windows
+      // on the side toward the boxes, where you walk up to it: the workshop's door and its sign (a click opens it: src/ui/glider-boxes.js)
+      const wall = sx + SW_ / 2,
+        sign = tex(512, 96, (c, w, h) => {
+          c.fillStyle = '#14211f';
+          c.fillRect(0, 0, w, h);
+          c.strokeStyle = '#c9a25a';
+          c.lineWidth = 6;
+          c.strokeRect(8, 8, w - 16, h - 16);
+          c.fillStyle = '#efe6cf';
+          c.font = '700 60px Impact, "Arial Black", sans-serif';
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.fillText('WORKSHOP', w / 2, h / 2 + 3);
+        });
+      mk(0.12, 3.7, 5, mat(0xdedfe0), wall + 0.04, gy + 1.85, sz);
+      for (let i = 1; i < 6; i++) mk(0.16, 0.05, 5, metalD, wall + 0.04, gy + i * 0.62, sz); // the slats of the door
+      const board = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.2), new THREE.MeshLambertMaterial({ map: sign }));
+      board.position.set(wall + 0.14, gy + 5.3, sz);
+      board.rotation.y = Math.PI / 2;
+      add(board, true);
       addBox(sx, sz, SW_ / 2, SD / 2, gy - 2, gy + 10.4, 0, 'shop');
     }
     // Two hang gliders set up behind the office, standing on their base bars, nose toward the brow: out of the way of the set-up area (`setup` below).
@@ -2929,6 +2951,7 @@
       /* Where you can walk from there (src/ui/setup-walk.js): x from and to, edge: how near the drop you come, back: how far from it, fences:
          the ends of the rail fence, gliders: the two set up behind the office (where `sails` in buildLaunchSite puts them). */
       boxes: boxPlaces(), // your gliders' storage boxes (above)
+      shop: { ...shopPlace(), yaw: 0, half: SHOP.map(m => m / 2), high: 10.4 }, // a click on it opens the workshop (src/ui/glider-boxes.js)
       walk: {
         x: [-85.6, 4],
         edge: x => rimZ(x) + brink(x),

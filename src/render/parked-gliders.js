@@ -1,6 +1,6 @@
 /* Your own gliders that stand on the ground while you don't fly them: at the set-up area, each in front of its storage box (src/ui/glider-boxes.js).
    The one you fly is the glider of render/glider-model.js as ever; these are copies of it, as the other pilots' are, without a pilot. Each looks like
-   the glider it is: its size, its kingpost, its base tube, its sail.
+   the glider it is: its size, its sail, and the parts that you put on it.
 
      init(scene, copy)     from glider-model.js, once: makes the copies. copy() returns one
      rest(at, k, pos, q, key)   how a glider stands by itself: on its base tube and the end of its keel, nose up. at: { x, z, yaw (rad to the left of straight
@@ -8,18 +8,18 @@
      dress(i, look)        copy i becomes the glider look: { key (in GLIDERS), wing (its name in career mode, for its sail; none: your own colors) }
      place(i, pos, q, size)   puts copy i there. size: { across, tall }, 1 is set up, less is folded (ui/glider-boxes.js)
      hide(i)
-     asIts(mesh, fn)       runs fn with the size and the bar of that copy's glider in place of the one you fly (render/ultra/craft.js)
+     asIts(mesh, fn)       runs fn with the size, the setup and the bar of that copy's glider in place of the one you fly (render/ultra/craft.js)
 
    What one costs to draw: 7 to 9 calls, and with it a soft shadow on the ground. Computers draw its true shadow too.
    To change: whose colors a sail has is sailOf, who casts a true shadow is `casts` in place().
-   Uses: util/util.js; once the game runs: render/glider-model.js, base-tube.js, sails.js, ground-shadow.js, gfx.js, config/gliders.js, modes/rivals.js (onRig),
+   Uses: util/util.js; once the game runs: render/glider-model.js, base-tube.js, sails.js, lesson-gear.js (wheels), config/glider-setup.js, ground-shadow.js, gfx.js, config/gliders.js, modes/rivals.js (onRig),
      world/engine-world.js, app/shared.js (V3, clamp), THREE (three.js r128, loaded from index.html).
    Used by: render/glider-model.js, render/ultra/craft.js, craft-max.js, ui/setup-area.js, ui/glider-boxes.js. */
 (function () {
   'use strict';
   const HOW_MANY = 3, // one for each storage box
     KEEL_Y = -0.075; // m: the underside of the keel
-  const list = []; // each: { mesh, cloth (the material of its sail), shadow (its soft one, made when it first stands there), look: what it wears now }
+  const list = []; // each: { mesh, cloth (the material of its sail), shadow (its soft one, made when it first stands there), look: what it wears now, saved: the save that this comes from }
   let ground = null; // the scene, for the shadows
 
   function init(scene, copy) {
@@ -32,7 +32,7 @@
       pilot.rb.visible = pilot.strap.visible = false; // (nobody hangs in it)
       for (const a of pilot.arms) a.arm.visible = a.fore.visible = a.hand.visible = false;
       scene.add(mesh);
-      list.push({ mesh, cloth: mesh.getObjectByName('rig').children[0].material, shadow: null, look: '' });
+      list.push({ mesh, cloth: mesh.getObjectByName('sail').material, shadow: null, look: '', saved: '' });
     }
   }
 
@@ -52,18 +52,31 @@
     q.setFromEuler(_e.set(noseUp, at.yaw, 0, 'YXZ'));
   }
 
-  // The colors of its sail: the design that comes with the glider, over those you picked in the menu (render/sails.js)
-  const sailOf = wing => ({ ...SCHEMES[schemeKey], ...(wing ? SW.sails.ofWing(wing) : null) });
+  // The colors of its sail: those you picked in the menu, over them the design that comes with the glider (render/sails.js), and what you picked for it in
+  // the workshop
+  const sailOf = setup => SW.gliderSetup.colors(setup, { ...SCHEMES[schemeKey], ...(setup.wing ? SW.sails.ofWing(setup.wing) : null) });
+  const asIts = (mesh, fn) =>
+    SW.rivals.onRig(mesh, () => SW.gliderSetup.as(mesh.userData.setup, () => SW.baseTube.as(mesh.userData.glider, fn)));
   function dress(i, { key, wing }) {
     const G = list[i],
-      look = `${key} ${wing} ${schemeKey}`;
+      { mesh } = G,
+      saved = `${key} ${wing} ${schemeKey} ${store.get(wing ? 'career' : 'setups')}`; // (asked every frame, so only a changed save is looked into)
+    if (G.saved === saved) return;
+    G.saved = saved;
+    const setup = SW.gliderSetup.of(key, wing || null),
+      look = `${JSON.stringify(setup)} ${schemeKey}`;
     if (G.look === look) return;
     G.look = look;
-    styleCopy(G.mesh, key);
-    G.mesh.getObjectByName('bar').geometry = SW.rivals.onRig(G.mesh, () => SW.baseTube.plainOf(key));
-    G.mesh.userData.scheme = sailOf(wing); // (Ultra draws its own picture of it)
+    mesh.userData.setup = setup;
+    styleCopy(mesh, key, setup);
+    asIts(mesh, () => {
+      const bar = mesh.getObjectByName('bar');
+      if (!(SW.ultra && SW.ultra.on)) bar.geometry = SW.baseTube.plainOf(key); // (Ultra puts its own on: craft.js)
+      SW.wheels.onCopy(bar, setup.wheels);
+    });
+    mesh.userData.scheme = sailOf(setup); // (Ultra draws its own picture of it)
     if (G.cloth.map) G.cloth.map.dispose();
-    G.cloth.map = drawSail(G.mesh.userData.scheme, key);
+    G.cloth.map = drawSail(mesh.userData.scheme, key);
     G.cloth.needsUpdate = true;
   }
 
@@ -100,6 +113,10 @@
     dress,
     place,
     hide,
-    asIts: (mesh, fn) => SW.rivals.onRig(mesh, () => SW.baseTube.as(mesh.userData.glider, fn))
+    asIts,
+    // Ultra was switched off: the game's own tubes go back on
+    again() {
+      for (const G of list) G.saved = G.look = '';
+    }
   };
 })();

@@ -14,7 +14,7 @@
      open()       is the overlay open? The day's clock stands still meanwhile
    To change it: a page of the overlay is a function in PAGES; its looks are "Career mode" in styles.css.
    Uses: modes/career.js, modes/career-tasks.js, modes/lessons.js, modes/full-day.js, modes/wingman.js, modes/comp.js, modes/xc.js, render/vario.js, app/run-state.js,
-     app/shared.js, config/gliders.js, ui/career-cards.js, ui/analysis.js (fAlt, fDist), ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js.
+     app/shared.js, config/gliders.js, workshop/door.js, ui/career-cards.js, ui/analysis.js (fAlt, fDist), ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js.
    Used by: ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/glider-boxes.js, ui/hud.js, sim/launch.js. */
 'use strict';
 SW.careerUi = (() => {
@@ -574,6 +574,7 @@ SW.careerUi = (() => {
         tab: 'shop',
         title: `${C.WINGS[s.fly].name}: ${eff} of ${C.EFF_MOST}`,
         html:
+          line('The workshop', 'Try on tubes, bars and varios, and paint the sail', button('garage:main', 'OPEN'), 'on') +
           `<div class="ccBar"><i style="width:${(100 * eff) / C.EFF_MOST}%"></i></div>` +
           `<p class="fine">Efficiency: ${C.effParts()
             .map(([what, n, most]) => `${escHtml(what)} ${n}/${most}`)
@@ -584,6 +585,10 @@ SW.careerUi = (() => {
             .map(([g, items]) => head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, money(i.price), !i.can))).join(''))
             .join(''),
         act: {
+          garage(part) {
+            close();
+            SW.workshop.open(part);
+          },
           buy(id) {
             if (!C.buy(id)) return;
             refit();

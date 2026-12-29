@@ -8,7 +8,8 @@
    The undersail of the Sport 3 and the Litespeed RX (paintUnder): a front panel, a stripe and a back panel between the seams that the real ones have, all
      from the four colors, inside the band of the front edge. To change: UNDER.
    Which glider wears which: of(). In career mode the designs are named as its gliders are (WINGS in modes/career.js).
-   Uses: modes/career.js (flying), render/wing-shape.js. Used by: render/glider-model.js (wearSail), render/parked-gliders.js. */
+   What you pick in the workshop goes over all of this: config/glider-setup.js (colors).
+   Uses: modes/career.js (flying), render/wing-shape.js. Used by: render/glider-model.js (wearSail), render/parked-gliders.js, sail-paint.js, src/workshop/. */
 (function () {
   'use strict';
   const RED = '#d01c26',
@@ -51,16 +52,17 @@
     ['#d8101c', [[0.882, 0.81], [0.863, 0.49], [0.818, 0.39], [0.735, 0.35], [0.649, 0.34], [0.574, 0.41], [0.508, 0.51], [0.468, 0.59], [0.464, 0.63], [0.477, 0.64], [0.532, 0.57], [0.596, 0.55], [0.671, 0.60], [0.747, 0.66], [0.809, 0.77], [0.855, 0.89], [0.877, 0.90]]], // red
     ['#f8d40c', [[0.762, 0.85], [0.718, 0.74], [0.653, 0.67], [0.583, 0.64], [0.524, 0.65], [0.493, 0.69], [0.484, 0.74], [0.487, 0.80], [0.505, 0.88], [0.547, 0.92], [0.625, 0.93], [0.704, 0.93], [0.756, 0.91]]] // yellow
   ];
-  function monarch(g, w, h) {
-    edged(INK, RED)(g, w, h);
+  // edge, colors: others than its own for the front edge and the five panels (render/sail-paint.js)
+  function monarch(g, w, h, edge = RED, colors = null) {
+    edged(INK, edge)(g, w, h);
     for (const side of [-1, 1])
-      for (const [color, corners] of PANELS) {
+      for (const [i, [color, corners]] of PANELS.entries()) {
         const at = corners.map(([s, c]) => [(w / 2) * (1 + side * s), h * (EDGE + c * (1 - EDGE))]),
           mid = i => [0, 1].map(j => (at[i % at.length][j] + at[(i + 1) % at.length][j]) / 2);
-        g.fillStyle = color;
+        g.fillStyle = colors ? colors[i] : color;
         g.beginPath();
         g.moveTo(...mid(at.length - 1));
-        at.forEach((p, i) => g.quadraticCurveTo(...p, ...mid(i)));
+        at.forEach((p, k) => g.quadraticCurveTo(...p, ...mid(k)));
         g.fill();
       }
   }
@@ -73,10 +75,11 @@
     rx: { front: 'body', stripe: 'te', back: 'le', band: { color: '#e9ebec', wide: 0.07, tip: 0.985 } }
   };
   /* Paints the undersail of wing W (render/wing-shape.js) in the colors sc. w across from tip to tip, h from the front edge to the back edge of the whole
-     wing. sc.under: { front, stripe, back } of its own, or { paint(g, w, h, W) } for all three (render/glider-setup.js). */
+     wing. sc.under: { front, stripe, back } of its own, each if picked, and { paint } for another design (config/glider-setup.js, sail-paint.js). */
   function paintUnder(g, w, h, W, sc) {
     const { band, ...panels } = UNDER[W.key],
       own = sc.under || {},
+      [front, stripe, back] = ['front', 'stripe', 'back'].map(k => own[k] || sc[panels[k]]),
       STEPS = 60,
       // fills from the line c = from(s) back to c = to(s), on both sides
       fill = (color, from, to) => {
@@ -87,11 +90,11 @@
         g.fill();
       },
       seam = i => s => SW.wing.seam(W, i, s);
-    if (own.paint) own.paint(g, w, h, W);
+    if (own.paint) own.paint(g, w, h, { front, stripe, back });
     else {
-      plain(own.front || sc[panels.front])(g, w, h);
-      fill(own.stripe || sc[panels.stripe], seam(0), seam(1));
-      fill(own.back || sc[panels.back], seam(1), () => 1);
+      plain(front)(g, w, h);
+      fill(stripe, seam(0), seam(1));
+      fill(back, seam(1), () => 1);
       g.strokeStyle = 'rgba(0,0,0,.3)'; // the seams
       g.lineWidth = h / 170;
       for (const i of [0, 1]) {
@@ -116,7 +119,9 @@
   };
   SW.sails = {
     DESIGNS,
+    UNDER,
     paintUnder,
+    monarch: (g, w, h, edge, colors) => monarch(g, w, h, edge, colors),
     // The design on glider `key` (of GLIDERS) as you fly it now, or null for the colors picked in the menu. The Alpha is a rental everywhere
     of: key => DESIGNS[key === 'alpha' ? key : SW.career.flying(key)] || null,
     // The design of a glider that career mode names `wing`, or null (render/parked-gliders.js)

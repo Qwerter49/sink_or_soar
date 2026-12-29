@@ -1,0 +1,435 @@
+/* The looks of the workshop's menu, the card rack: photocopied cards, black ink, dried blood (src/workshop/rack.js draws it, loaded by door.js).
+   Every size hangs on --u, which rack.js sets from the size of the screen: about 14 px on a phone, 17 on a laptop, 26 on a big screen. Where the tabs, the cards and
+   the bars sit in the rack comes from spots() there. data-form: 'wide', 'short' (a phone on its side), 'tall' (held upright). */
+#workshop {
+  --w-bone: #efe6cf;
+  --w-coal: #181613;
+  --w-blood: #8c2a1f;
+  --w-line: #4d463b;
+  --w-soft: #c9bda2;
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* (over every menu, under the controller's messages) */
+  overflow: hidden;
+  background: #1a1511;
+  color: var(--w-bone);
+  font:
+    var(--u, 16px) / 1.25 'Special Elite',
+    'Courier New',
+    monospace;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#workshop[hidden] {
+  display: none;
+}
+#workshop :is(h1, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#workshop em {
+  font-style: normal;
+}
+#workshop button {
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  font: inherit;
+  letter-spacing: normal;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#workshop button:focus-visible {
+  outline: 3px solid #4a9cc6;
+  outline-offset: 2px;
+}
+#workshop button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+#workshop canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: grab;
+}
+#workshop canvas:active {
+  cursor: grabbing;
+}
+#workshop .menu > * {
+  position: absolute;
+}
+#workshop .wait {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  gap: 1em;
+  text-align: center;
+  font-size: 1.3em;
+}
+
+/* ---------- The parts along the top, and the way out ---------- */
+#workshop .parts {
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.35em;
+  padding-top: 0.45em;
+  pointer-events: none;
+}
+#workshop .parts button {
+  pointer-events: auto;
+}
+#workshop .ar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 2.3em;
+  height: 2.3em;
+  color: var(--w-bone);
+  background: var(--w-coal);
+}
+#workshop .ar svg {
+  width: 1.25em;
+  height: 1.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#workshop .chip {
+  padding: 0.55em 0.8em 0.4em;
+  color: var(--w-coal);
+  background: var(--w-bone);
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.6);
+  transform: rotate(-1deg);
+  white-space: nowrap;
+}
+#workshop .chip:nth-of-type(odd) {
+  transform: rotate(0.9deg) translateY(1px);
+}
+#workshop .chip:hover {
+  background: #fff;
+}
+#workshop .chip[aria-pressed='true'] {
+  z-index: 1;
+  color: #fff;
+  background: var(--w-blood);
+  transform: rotate(-1.6deg) scale(1.1);
+}
+#workshop .done {
+  top: 0.55em;
+  right: 0.8em;
+  padding: 0.6em 1.1em 0.45em;
+  color: #fff;
+  background: var(--w-blood);
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.6);
+}
+#workshop .done:hover,
+#workshop .buy:hover:enabled {
+  background: #a93626;
+}
+#workshop .hint {
+  right: 1.1em;
+  bottom: calc(var(--h) + 0.7em);
+  font-size: 0.78em;
+  text-shadow: 0 1px 3px #000;
+}
+#workshop kbd {
+  margin-left: 0.5em;
+  padding: 0.15em 0.4em 0;
+  font: inherit;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+}
+
+/* ---------- The rack ---------- */
+#workshop .rack {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--h);
+  background:
+    radial-gradient(rgba(239, 230, 207, 0.09) 1.1px, transparent 1.4px) 0 0 / 7px 7px,
+    var(--w-coal);
+}
+#workshop .rack > * {
+  position: absolute;
+}
+/* the name of the glider, on every page */
+#workshop h1 {
+  left: 0.45em;
+  top: -0.45em;
+  padding: 0.2em 0.45em 0.16em;
+  font:
+    400 2.05em/1 'Bowlby One',
+    Impact,
+    'Arial Black',
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--w-coal);
+  background: var(--w-bone);
+  box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.55);
+  transform: rotate(-1.4deg);
+}
+#workshop .what {
+  left: 50%;
+  top: 0;
+  max-width: 44%;
+  height: 3em;
+  display: flex;
+  align-items: center;
+  transform: translateX(-42%);
+  color: var(--w-soft);
+  white-space: nowrap;
+  overflow: hidden;
+}
+#workshop .what b:not(:empty) {
+  margin-right: 0.6em;
+  font-weight: 400;
+  color: #fff;
+}
+#workshop .money {
+  right: 1.2em;
+  top: 0;
+  height: 2.9em;
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+  white-space: nowrap;
+}
+#workshop .money em {
+  color: #d6b36a;
+}
+#workshop .buy {
+  padding: 0.55em 0.9em 0.4em;
+  color: #fff;
+  background: var(--w-blood);
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.6);
+}
+#workshop .tab {
+  display: flex;
+  align-items: center;
+  padding: 0.15em 0.65em 0;
+  text-align: left;
+  color: var(--w-soft);
+  border: 1.5px solid var(--w-line);
+}
+#workshop .tab:hover {
+  color: #fff;
+  border-color: #8a7f6b;
+}
+#workshop .tab[aria-pressed='true'] {
+  color: var(--w-coal);
+  background: var(--w-bone);
+  border-color: var(--w-bone);
+}
+#workshop .none {
+  left: 0;
+  right: 0;
+  top: 38%;
+  padding: 0 1.2em;
+  font-size: 1.15em;
+  text-align: center;
+}
+
+/* ---------- The cards ---------- */
+#workshop .card {
+  display: flex;
+  flex-direction: column;
+  padding: 0.35em 0.4em 0.45em;
+  color: var(--w-coal);
+  background: var(--w-bone);
+  transition: transform 0.14s;
+}
+#workshop .card:nth-of-type(even) {
+  transform: rotate(0.7deg);
+}
+#workshop .card:nth-of-type(3n) {
+  transform: rotate(-0.8deg);
+}
+#workshop .card:hover:enabled {
+  transform: translateY(-0.35em);
+}
+#workshop .card[aria-pressed='true'] {
+  z-index: 1;
+  transform: translateY(-0.6em) rotate(-0.6deg);
+  box-shadow:
+    0 0 0 0.24em var(--w-blood),
+    0 0.9em 0 0.1em rgba(0, 0, 0, 0.5);
+}
+#workshop .shot {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(rgba(24, 22, 19, 0.2) 1px, transparent 1.3px) 0 0 / 5px 5px,
+    #cfc5ab;
+}
+#workshop .shot :is(img, svg) {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#workshop .shot svg {
+  padding: 8%;
+}
+#workshop .card b {
+  display: block;
+  padding-top: 0.45em;
+  font-weight: 400;
+  line-height: 1.05;
+  text-align: center;
+}
+#workshop .card em {
+  position: absolute;
+  z-index: 2;
+  top: -0.5em;
+  right: -0.35em;
+  padding: 0.3em 0.5em 0.15em;
+  font-size: 0.88em;
+  color: #fff;
+  background: var(--w-blood);
+  transform: rotate(5deg);
+}
+#workshop .card em.cost {
+  color: var(--w-coal);
+  background: #d6b36a;
+}
+#workshop .card.color {
+  padding: 0.25em;
+}
+#workshop .cloth {
+  display: block;
+  flex: 1;
+  width: 100%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.09) 0 1px, transparent 1px 3px), var(--c);
+}
+#workshop .card.color b {
+  font-size: 0.86em;
+}
+
+/* ---------- How it flies ---------- */
+#workshop .stats {
+  display: grid;
+  align-content: space-evenly;
+  padding: 0.3em 0 0.3em 1em;
+  border-left: 1.5px solid var(--w-line);
+}
+#workshop .stats li {
+  display: grid;
+  grid-template-columns: 5.4em 1fr 4.4em;
+  align-items: center;
+  gap: 0.5em;
+}
+#workshop .stats b {
+  height: 0.62em;
+  background: #453f36;
+}
+#workshop .stats i {
+  display: block;
+  height: 100%;
+  background: repeating-linear-gradient(90deg, var(--w-bone) 0 5px, transparent 5px 7px);
+  transition: width 0.35s;
+}
+#workshop .stats em {
+  text-align: right;
+  color: var(--w-soft);
+}
+
+/* ---------- Phones ---------- */
+#workshop:not([data-form='wide']) .hint {
+  display: none;
+}
+#workshop:not([data-form='wide']) .tab {
+  justify-content: center;
+  padding-inline: 0;
+  text-align: center;
+  line-height: 1;
+}
+#workshop:not([data-form='wide']) .done {
+  top: calc(6px + env(safe-area-inset-top, 0px));
+  right: calc(8px + env(safe-area-inset-right, 0px));
+  min-height: 36px;
+  padding: 0.3em 1em 0;
+}
+/* on its side: the name stands beside the way out, and the rack is all cards */
+#workshop[data-form='short'] .parts {
+  justify-content: flex-start;
+  padding: 0.35em 0 0 calc(8px + env(safe-area-inset-left, 0px));
+}
+#workshop[data-form='short'] .parts .ar {
+  display: none;
+}
+#workshop[data-form='short'] h1 {
+  font-size: 1.25em;
+  top: -1.1em;
+}
+#workshop[data-form='short'] .what {
+  display: none;
+}
+#workshop[data-form='short'] .money {
+  height: 42px;
+  right: 10px;
+}
+/* held upright: the parts in two rows of three under the way out */
+#workshop[data-form='tall'] .parts {
+  top: calc(44px + env(safe-area-inset-top, 0px));
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 8px;
+}
+#workshop[data-form='tall'] .parts .ar {
+  display: none;
+}
+#workshop[data-form='tall'] .chip {
+  flex: 1 1 30%;
+  height: 36px;
+  padding: 0.2em 0 0;
+  transform: none;
+}
+#workshop[data-form='tall'] h1 {
+  font-size: 1.35em;
+}
+#workshop[data-form='tall'] .what {
+  display: none;
+}
+#workshop[data-form='tall'] .money {
+  right: 10px;
+  height: 42px;
+  font-size: 0.95em;
+}
+#workshop[data-form='tall'] .tab {
+  font-size: 0.93em;
+}
+#workshop[data-form='tall'] .stats {
+  border: 0;
+  padding: 0 6px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #workshop * {
+    transition: none !important;
+  }
+}

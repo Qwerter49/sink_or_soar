@@ -37,7 +37,9 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
 
   /* ---------- The page ---------- */
   const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, ''); // (comments name <script> tags)
-  const css = ['src/ui/base.css', 'src/ui/styles.css'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
+  const css = ['src/ui/base.css', 'src/ui/styles.css', 'src/workshop/workshop.css']
+    .map(f => fs.readFileSync(path.join(root, f), 'utf8'))
+    .join('\n');
   const markup = html.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<link[^>]*>/g, '');
   const dom = new JSDOM(markup, { url: 'http://localhost/?gfx=' + gfx, pretendToBeVisual: false });
   const win = dom.window,
@@ -88,7 +90,11 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
     AudioContext: function () {
       return quiet;
     },
-    fetch: () => new Promise(() => {}), // no network: the shared scoreboard stays offline
+    // no network (the shared scoreboard stays offline), but the game's own files are there
+    fetch: file =>
+      !String(file).startsWith('src/')
+        ? new Promise(() => {})
+        : Promise.resolve({ ok: true, arrayBuffer: async () => Uint8Array.from(fs.readFileSync(path.join(root, file))).buffer }),
     scrollTo: () => {}
   };
   for (const [k, v] of Object.entries(browser)) define(k, v);
@@ -124,8 +130,26 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
   if (best) define('WebGL2RenderingContext', gl.constructor); // (three.js and the game ask for it by name)
   // Without WebGL 2 no logarithmic depth: that WebGL can't write depth per pixel. shot() moves the near plane instead.
   g.THREE.WebGLRenderer = function (o) {
+    if (o && o.canvas && o.canvas !== canvas) return new THREE.WebGLRenderer({ ...o, context: glFor(o.canvas) });
     return new THREE.WebGLRenderer({ ...o, canvas, context: gl, logarithmicDepthBuffer: best });
   };
+  // Another canvas that is drawn on in 3D (the workshop's): its own software WebGL. `real` is its picture, for whoever draws it onto another canvas
+  function glFor(el) {
+    const its = createGL(width, height, { preserveDrawingBuffer: true, antialias: true, alpha: true }, { contextType: 'webgl2' });
+    if (!g.WebGL2RenderingContext) define('WebGL2RenderingContext', its.constructor);
+    Object.defineProperty(el, 'real', { get: () => pixels(its, el.width, el.height) });
+    return its;
+  }
+  function pixels(from, w, h) {
+    const px = new Uint8Array(w * h * 4);
+    from.readPixels(0, 0, w, h, from.RGBA, from.UNSIGNED_BYTE, px);
+    const cv = createCanvas(w, h),
+      c = cv.getContext('2d'),
+      im = c.createImageData(w, h);
+    for (let y = 0; y < h; y++) im.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4); // WebGL's rows start at the bottom
+    c.putImageData(im, 0, 0);
+    return cv;
+  }
   const skyFile = path.join(path.dirname(require.resolve('three/package.json')), 'examples/js/objects/Sky.js');
   vm.runInThisContext(fs.readFileSync(skyFile, 'utf8'), { filename: 'Sky.js' });
 
@@ -146,6 +170,17 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
       errors.push(`${src || 'inline script'}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`);
     }
   }
+  // Files that the page asks for later on (the workshop's)
+  const append = doc.head.append.bind(doc.head);
+  doc.head.append = (...all) => {
+    append(...all);
+    for (const el of all) {
+      const src = el.tagName === 'SCRIPT' && el.getAttribute('src');
+      if (!src || !src.startsWith('src/')) continue;
+      vm.runInThisContext(fs.readFileSync(path.join(root, src), 'utf8'), { filename: src });
+      setImmediate(() => el.onload && el.onload());
+    }
+  };
   const run = code => vm.runInThisContext(code);
   const draw = g.SW.gfx.render;
   g.SW.gfx.render = () => {}; // drawn on request only (shot)
@@ -254,14 +289,8 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
       if (best) clock.now += FRAME_MS;
       draw();
     }
-    const px = new Uint8Array(width * height * 4);
-    gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, px);
-    const cv = createCanvas(width, height),
-      c = cv.getContext('2d'),
-      im = c.createImageData(width, height);
-    for (let y = 0; y < height; y++) im.data.set(px.subarray((height - 1 - y) * width * 4, (height - y) * width * 4), y * width * 4); // WebGL's rows start at the bottom
-    for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255;
-    c.putImageData(im, 0, 0);
+    const cv = pixels(gl, width, height);
+    solid(cv);
     cam.position.copy(keep.p);
     cam.quaternion.copy(keep.q);
     cam.up.copy(keep.u);
@@ -273,7 +302,22 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
     fs.writeFileSync(file, cv.toBuffer('image/jpeg', 82));
     return file;
   }
-  return { run, tick, hold, down, up, click, screenText, shot, errors, document: doc };
+  function solid(cv) {
+    const c = cv.getContext('2d'),
+      im = c.getImageData(0, 0, cv.width, cv.height);
+    for (let i = 3; i < im.data.length; i += 4) im.data[i] = 255;
+    c.putImageData(im, 0, 0);
+  }
+  // A picture of another canvas of the page that is drawn on in 3D: shotOf('#workshop canvas', 'bar')
+  function shotOf(what, name) {
+    const cv = doc.querySelector(what).real,
+      file = path.join(out, name + '.jpg');
+    solid(cv);
+    fs.mkdirSync(out, { recursive: true });
+    fs.writeFileSync(file, cv.toBuffer('image/jpeg', 88));
+    return file;
+  }
+  return { run, tick, hold, down, up, click, screenText, shot, shotOf, errors, document: doc };
 }
 
 /* ---------- Helpers ---------- */
@@ -302,6 +346,9 @@ function addCanvas2D(win) {
       g.drawImage = (from, ...at) => drawImage.call(g, from.real || from, ...at);
     }
     return this.real.getContext('2d');
+  };
+  win.HTMLCanvasElement.prototype.toDataURL = function (type) {
+    return this.real ? this.real.toDataURL(type || 'image/png') : 'data:,';
   };
 }
 // Stands in for sound and other parts nobody looks at: every call and property gives the same harmless object.

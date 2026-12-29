@@ -6,7 +6,7 @@
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
      render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js,
      audio/audio.js, render/streamer.js, render/gfx.js, render/gfx-options.js,
-     ui/menus.js, ui/setup-area.js, render/day-light.js, app/still-menu.js, modes/comp.js, config/gliders.js,
+     ui/menus.js, ui/setup-area.js, workshop/door.js, render/day-light.js, app/still-menu.js, modes/comp.js, config/gliders.js,
      THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
 */
@@ -149,6 +149,7 @@ function startFrames() {
 function frame(t) {
   if (stillMenu.rest()) return; // the main menu: nothing runs until the next launch
   requestAnimationFrame(frame);
+  if (SW.workshop.isOpen) return void (last = t); // you are in the garage (src/workshop/door.js): out here everything waits
   const dt = clamp((t - last) / 1000, 0, 0.05), // s
     due = pictureDue(t),
     since = undrawn + dt; // s since the last picture

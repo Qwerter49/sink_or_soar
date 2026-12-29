@@ -149,35 +149,54 @@
   /* The plain sheet of the game's own model (glider-model.js), which Phone, Low and High draw: the cloth above, without the sleeve. Between its
      few points it is flat, so a batten hangs `gap` under it (make). */
   const plain = (u, c, out) => cloth(1, u, c, out);
-  // The sheet in triangles: `step` columns to a bay, `rows` from front to back. uv and aFlap: as in render/wing-shape.js (build)
-  function sheet(step, rows) {
+  /* The sheet and its sleeve in triangles. step: columns to a bay; top, low: rows on the sheet and on the underside of the sleeve (0: without it);
+     scale: the rig's, for a shape in real metres. Its points carry the same as those of a wing with an undersail: render/wing-shape.js (build). */
+  function sheet({ step, top, low, scale = null }) {
     const n = BAYS * step,
       wide = n * 2 + 1,
-      pos = [],
-      uv = [],
-      flap = [],
+      size = scale || new Vec(1, 1, 1),
+      list = { position: [], normal: [], uv: [], aFlap: [], aWing: [], aRib: [] },
       idx = [],
-      p = new Vec();
-    for (let j = 0; j <= rows; j++) {
-      const k = j / rows,
-        c = k * (0.4 + 0.6 * k);
-      for (let i = -n; i <= n; i++) {
-        cloth(1, i / n, c, p);
-        pos.push(p.x, p.y, p.z);
-        uv.push((i / n) * 0.5 + 0.5, 1 - c * 0.5);
-        flap.push(c * c);
-        if (j === rows || i === n) continue;
-        const v = j * wide + i + n,
-          w = v + wide;
-        idx.push(v, w, v + 1, v + 1, w, w + 1);
+      [p, a, b, nor] = [0, 0, 0, 0].map(() => new Vec()),
+      at = (sign, u, c, out) => cloth(sign, u, c, out).multiply(size),
+      E = 0.0015;
+    const skins = (rows, end, sign) => {
+      const base = list.position.length / 3;
+      for (let j = 0; j <= rows; j++) {
+        const q = j / rows,
+          part = q * q * (1.6 - 0.6 * q); // (closer together at the front, where it curves most)
+        for (let i = -n; i <= n; i++) {
+          const u = i / n,
+            s = Math.abs(u),
+            c = part * end(s);
+          // the slope: along the wing, and from front to back (at the very front both skins meet in one round edge)
+          at(sign, Math.min(1, u + E), c, a).sub(at(sign, Math.max(-1, u - E), c, b));
+          if (j) at(sign, u, Math.min(1, c + 0.004), nor).sub(at(sign, u, Math.max(0, c - 0.004), b));
+          else nor.set(0, sign, 0);
+          nor.cross(a).normalize();
+          if (j ? sign < 0 : nor.z > 0) nor.negate();
+          at(sign, u, c, p);
+          const chord = (backZ(s) - frontZ(s)) * rig.scale.z;
+          list.position.push(p.x, p.y, p.z);
+          list.normal.push(nor.x, nor.y, nor.z);
+          list.uv.push(u * 0.5 + 0.5, 1 - c * 0.5);
+          list.aFlap.push(c * c);
+          list.aWing.push(u, c, sign, sleeveEnd(s));
+          list.aRib.push(s * BAYS, (HALF * rig.scale.x) / BAYS, chord);
+          if (j === rows || i === n) continue;
+          const v = base + j * wide + i + n,
+            w = v + wide;
+          if (sign > 0) idx.push(v, w, v + 1, v + 1, w, w + 1);
+          else idx.push(v, v + 1, w, v + 1, w + 1, w);
+        }
       }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setAttribute('aFlap', new THREE.Float32BufferAttribute(flap, 1));
+    };
+    skins(top, () => 1, 1);
+    if (low) skins(low, sleeveEnd, -1);
+    const g = new THREE.BufferGeometry(),
+      sizes = { uv: 2, aFlap: 1, aWing: 4 };
+    for (const [name, data] of Object.entries(list)) g.setAttribute(name, new THREE.Float32BufferAttribute(data, sizes[name] || 3));
     g.setIndex(idx);
-    g.computeVertexNormals();
     return g;
   }
 
@@ -187,6 +206,7 @@
   const none = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0], 3)).setIndex([]);
   // The keel alone: from the nose to its own end, which stands out behind the sail
   const keelOf = key => tubes([{ at: (k, out) => out.set(0, KEEL.y, lerp(KEEL.from, SW.wing.keelEnd(key), k)), r: KEEL.r, sides: 7 }]);
+  const rootEnd = key => (SW.wing.of(key) ? SW.wing.of(key).back(0) : backZ(0));
   SW.airframe = {
     BAYS,
     TUBE,
@@ -198,6 +218,16 @@
     metal,
     none,
     sheet,
+    // A point of the sail of any glider, as SW.wing.skin has it for those with an undersail, in the frame of the rig
+    skin: (key, sign, u, c, out) => (SW.wing.of(key) ? SW.wing.skin(SW.wing.of(key), sign, u, c, 0, out) : cloth(sign, u, c, out)),
+    // z where the sail ends over the keel, and how high the cloth is over the keel at z: the lower skin, or the upper one behind it
+    rootEnd,
+    rootY(key, z) {
+      const W = SW.wing.of(key),
+        c = clamp((z - frontZ(0)) / (rootEnd(key) - frontZ(0)), 0, 1),
+        end = W ? W.low(0) : sleeveEnd(0);
+      return SW.airframe.skin(key, c < end + 0.03 ? -1 : 1, 0.008, c, new Vec()).y;
+    },
     // Is this glider a single surface one? key: its key, or none for the glider flown now
     single,
     /* What the game's own model shows under the sail of glider `key`: the whole frame under a single sheet, else the keel. Shared by all that fly this

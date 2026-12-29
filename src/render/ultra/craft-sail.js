@@ -8,7 +8,7 @@
      - light: the cloth lets part of the sun through in its own colour. From below, the lit upper skin, the front tube, the crossbar and the
        battens show as soft shadows on the lower skin, moved as far as the sun stands aslant
 
-   The colours come from the scheme's picture (sailPicture in craft.js).
+   The colours come from the scheme's picture (sail-picture.js).
    To change: CLOTH.
    Uses: render/ultra/core.js, craft-gear.js, surface.js (BUMP_GLSL, SAIL_MOVES), render/glider-model.js, wing-shape.js, airframe.js, THREE.
    Used by: render/ultra/craft.js, craft-frame.js.
@@ -26,85 +26,13 @@
     rx: { film: 1, through: 0.46 }
   };
 
-  // A point of the wing in the rig's frame. sign: 1 the upper skin, -1 the lower; u: -1 .. 1 across; c: 0 the front edge .. 1 the back.
-  let wing = null; // the wing with an undersail that is being built, or null for a single sheet
-  function use(key) {
-    wing = SW.wing.of(key);
-  }
-  const skin = (sign, u, c, out) => (wing ? SW.wing.skin(wing, sign, u, c, 0, out) : AF.cloth(sign, u, c, out));
-  const _p = new THREE.Vector3();
-  // How high the cloth is over the keel at z (rig's frame): the lower skin, or the upper one behind it.
-  function rootY(z) {
-    const front = -2.5,
-      back = wing ? wing.back(0) : 0.98,
-      c = Math.max(0, Math.min(1, (z - front) / (back - front))),
-      end = wing ? wing.low(0) : AF.sleeveEnd(0);
-    return skin(c < end + 0.03 ? -1 : 1, 0.008, c, _p).y;
-  }
-  const rootEnd = () => (wing ? wing.back(0) : 0.98); // z where the sail ends over the keel
-
   const shapes = {};
   function build(key) {
     if (shapes[key]) return shapes[key];
-    use(key);
-    return (shapes[key] = wing ? SW.wing.build(wing, { step: 8, top: 24, low: 16, scale: rig.scale }) : sheet());
+    const wing = SW.wing.of(key);
+    const fine = { step: 8, top: 24, low: 16, scale: rig.scale };
+    return (shapes[key] = wing ? SW.wing.build(wing, fine) : AF.sheet({ ...fine, step: 16 }));
   }
-  // The single sheet and its sleeve, with the same things on its points (render/wing-shape.js: build)
-  function sheet() {
-    const NS = AF.BAYS * 16,
-      W = NS * 2 + 1,
-      list = { position: [], normal: [], uv: [], aFlap: [], aWing: [], aRib: [] },
-      idx = [],
-      S_ = rig.scale,
-      half = SW.wing.HALF * S_.x,
-      [p, a, b, n] = [0, 0, 0, 0].map(() => new THREE.Vector3()),
-      skins = (rows, end, sign) => {
-        const base = list.position.length / 3;
-        for (let j = 0; j <= rows; j++) {
-          const q = j / rows,
-            part = q * q * (1.6 - 0.6 * q); // (closer together at the front, where it curves most)
-          for (let i = -NS; i <= NS; i++) {
-            const u = i / NS,
-              s = Math.abs(u),
-              c = part * end(s);
-            skin(sign, u, c, p).multiply(S_);
-            // the slope: along the wing, and from front to back (at the very front both skins meet in one round edge)
-            const e = 0.0015;
-            skin(sign, Math.min(1, u + e), c, a).multiply(S_);
-            a.sub(skin(sign, Math.max(-1, u - e), c, b).multiply(S_));
-            if (j) {
-              n.copy(skin(sign, u, Math.min(1, c + 0.004), _p).multiply(S_));
-              n.sub(skin(sign, u, Math.max(0, c - 0.004), b).multiply(S_));
-            } else n.set(0, sign, 0);
-            n.crossVectors(n, a).normalize();
-            if (j && sign < 0) n.negate();
-            if (!j && n.z > 0) n.negate();
-            list.position.push(p.x, p.y, p.z);
-            list.normal.push(n.x, n.y, n.z);
-            list.uv.push(u * 0.5 + 0.5, 1 - c * 0.5);
-            list.aFlap.push(c * c);
-            const front = -2.5 + 2.9 * s + 0.05 * s ** 6,
-              chord = (0.98 - 0.1 * s - front) * S_.z;
-            list.aWing.push(u, c, sign, Math.min(0.2 / chord, 0.5));
-            list.aRib.push(s * AF.BAYS, half / AF.BAYS, chord);
-            if (j < rows && i < NS) {
-              const k = base + j * W + i + NS,
-                m = k + W;
-              if (sign > 0) idx.push(k, m, k + 1, k + 1, m, m + 1);
-              else idx.push(k, k + 1, m, k + 1, m + 1, m);
-            }
-          }
-        }
-      };
-    skins(24, () => 1, 1);
-    skins(16, AF.sleeveEnd, -1);
-    const g = new THREE.BufferGeometry(),
-      sizes = { uv: 2, aFlap: 1, aWing: 4 };
-    for (const [name, data] of Object.entries(list)) g.setAttribute(name, new THREE.Float32BufferAttribute(data, sizes[name] || 3));
-    g.setIndex(idx);
-    return g;
-  }
-
   // single: a single surface wing
   const SAIL_GLSL = single => `
 varying vec4 vSail; varying vec3 vRib; // u, c, side, where the undersail ends; battens passed, m between two, the chord in m (render/wing-shape.js: build)
@@ -208,5 +136,5 @@ void swCloth(inout vec3 c) {
     m.customProgramCacheKey = () => 'sw-sail' + (single ? '-single' : '');
     return SW.cloudShade.add(m);
   }
-  X.sail = { skin, rootY, rootEnd, use, build, material };
+  X.sail = { build, material };
 })();

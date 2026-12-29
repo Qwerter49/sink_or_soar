@@ -9,6 +9,7 @@
 
    How to press: a click or tap on the box or the glider itself, from as far as FAR; or the button at the bottom of the screen, G, and Y on the
    controller for what is in the middle of the view within REACH.
+   The shop past the boxes is pressed the same way: it opens the workshop, where you set up your glider (src/workshop/door.js).
 
      arrive()         you come to the set-up area: everything stands where the day has it
      spot()           where the glider you fly is parked: { x, z, yaw }
@@ -20,7 +21,7 @@
    button is #boxAct in index.html and "The storage boxes" in styles.css.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: render/parked-gliders.js, render/glider-model.js, config/gliders.js, modes/career.js, modes/full-day.js, ui/career-ui.js, ui/menus.js (gliderOK), ui/setup-walk.js,
-     ui/setup-area.js, input/input-state.js, input/devices.js (pad), audio/audio.js (beep), render/ground-shadow.js, world/engine-world.js, app/run-state.js, app/shared.js, util/util.js, THREE.
+     ui/setup-area.js, workshop/door.js, input/input-state.js, input/devices.js (pad), audio/audio.js (beep), render/ground-shadow.js, world/engine-world.js, app/run-state.js, app/shared.js, util/util.js, THREE.
    Used by: ui/setup-area.js, ui/setup-walk.js, ui/career-ui.js, input/devices.js. */
 'use strict';
 const gliderBoxes = (() => {
@@ -82,7 +83,7 @@ const gliderBoxes = (() => {
     SW.fullDay.begin(); // (the other pilots of a Daily comp fly copies of your glider)
     setupArea.refit();
   }
-  const busy = i => out[i] !== (isOut(i) ? 1 : 0);
+  const busy = i => i >= 0 && out[i] !== (isOut(i) ? 1 : 0); // (-1: the shop)
 
   /* ---------- Where they stand ---------- */
   function arrive() {
@@ -221,7 +222,7 @@ const gliderBoxes = (() => {
     }
     return false;
   }
-  // What is at (x, y) of the picture (-1..1, the middle is 0, 0) within `reach` m: { what: 'box' or 'glider', i }, or null
+  // What is at (x, y) of the picture (-1..1, the middle is 0, 0) within `reach` m: { what: 'box', 'glider' or 'shop', i: which box }, or null
   function pointed(x, y, reach, slack) {
     ray.origin.copy(camera.position);
     ray.direction.set(x, y, 0.5).unproject(camera).sub(camera.position).normalize();
@@ -230,6 +231,8 @@ const gliderBoxes = (() => {
     const see = (what, i, far) => {
       if (far < near) [best, near] = [{ what, i }, far];
     };
+    const { shop } = E.world.setup;
+    if (shop) see('shop', -1, toBox(shop));
     places().forEach((b, i) => {
       see('box', i, toBox(b));
       if (isOut(i)) see('glider', i, toGlider(i, slack));
@@ -242,6 +245,7 @@ const gliderBoxes = (() => {
   /* ---------- Pressing ---------- */
   // What a press on it does: { words, name, go } (go: none when there is nothing to do)
   function offer({ what, i }) {
+    if (what === 'shop') return { words: 'WORKSHOP', name: 'Set up your glider', go: () => SW.workshop.open() };
     const glider = holds[i],
       box = `${places()[i].name} box`;
     if (!glider) return { words: 'EMPTY', name: `The ${box}` };

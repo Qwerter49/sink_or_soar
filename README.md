@@ -59,11 +59,11 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Screen | Fullscreen API, Screen Wake Lock | Full screen at flight start and screen kept awake; no orientation lock | `src/ui/scoreboard-ui.js` |
 | Saved data | `localStorage` | Settings, bests, flight tracks, competitions | Keys `groundhorny.*` (via `store` in `src/app/shared.js`; the separate graphics settings are `groundhorny.gfxOwn`), competitions under `comp.v1`, `comp.sport.v1` (and `.hensons`), `comp.last` (`src/modes/comp.js`) |
 | Shared scoreboard | The claude.ai artifact storage (`window.claude.use('db')`) | One best per pilot per board, read by everyone | `src/services/scoreboard.js`; offline (local bests only) anywhere else |
-| Fonts | Google Fonts: Barlow Condensed, JetBrains Mono | All text | `<link>` in `index.html` and `arcade/index.html` |
+| Fonts | Google Fonts: Barlow Condensed, JetBrains Mono, and Bowlby One in the workshop | All text | `<link>` in `index.html` and `arcade/index.html`; `src/workshop/door.js` |
 | Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (an arithmetic decoder that guesses each value from its neighbours, no libraries); written by `tools/pack-map-data.cjs` | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
 | Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use; `tests/phone-menu.cjs` presses through the menus on a stand-in page (`tests/page.cjs`) | `package.json` (`npm run smoke`, `npm run controls`, `npm run phone-menu`) |
 | Play-test | Node 22, `xvfb-run`, npm `three@0.128.0`, `gl` 10 (WebGL 2, for Ultra and Max), `jsdom`, `@napi-rs/canvas` (own `package.json`) | `tests/playtest/` runs the real page with software 3D, presses buttons and keys as a player does and saves pictures, so a build can be seen before anyone plays it | [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) |
-| Tools | `tools/check.mjs`; `tools/make-site-cards.cjs`; `tools/pack-map-data.cjs`; `tools/make-glory-table.mjs` | Syntax check of every script; the sites' summary for the phone menu; packs the map grids and proves that they unpack to the same values; the colours of the pilot's glory, from how water drops scatter light | `npm run check`; `npm run site-cards` |
+| Tools | `tools/check.mjs`; `tools/make-site-cards.cjs`; `tools/pack-map-data.cjs`; `tools/make-glory-table.mjs`; `tools/make-workshop-light.cjs` | Syntax check of every script; the sites' summary for the phone menu; packs the map grids and proves that they unpack to the same values; the colours of the pilot's glory, from how water drops scatter light; the light in the workshop's garage, ray by ray | `npm run check`; `npm run site-cards` |
 | CI | GitHub Actions | `Check` (syntax, phone menu, smoke and controls) on pushes to `main` and `dev` and on pull requests; `Pages` deploys both branches | `.github/workflows/check.yml`, `.github/workflows/pages.yml` |
 | Hosting | GitHub Pages: `main` at the site's root, `dev` under `/dev/` | Where people play and where builds are tested | Pages copies `index.html`, `src/`, `arcade/` and `LICENSE` of each branch. Repo setting: Settings > Pages > Source: GitHub Actions |
 
@@ -101,6 +101,8 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 - **The shape of a glider's wing, and how much its sail puffs and flutters**: `OUTLINES` and `CLOTH` in `src/render/wing-shape.js`; the single sheets of the Falcon and the Alpha are in `src/render/airframe.js`. The colors of an undersail: `UNDER` in `src/render/sails.js`.
 - **A sail that comes with a glider** (the monarch, the rentals): `DESIGNS` in `src/render/sails.js`. The colors to pick from in the menu are `SCHEMES` in `src/render/glider-model.js`.
 - **The storage boxes at the set-up area:** `BOXES` and `BOX` in `src/world/worlds/lookout.js` say where they stand, `src/ui/glider-boxes.js` what a click does and how a glider comes out, `BOXES` in `src/modes/career.js` how many gliders you can have.
+- **What can be picked in the workshop** (tubes, bars, wheels, vario, sail designs and colors, trim): `PARTS`, `COLORS` and `STOCK` in `src/config/glider-setup.js`; its header says where each kind is drawn. The paintings are in `src/render/sail-paint.js`.
+- **The garage of the workshop:** `src/workshop/room.js` builds it, `VIEWS` in `stage.js` says where the camera stands for each part, `rack.js` and `workshop.css` are the menu. After a change to the room run `node tools/make-workshop-light.cjs`, which works out its light.
 - **A new site:** a world file in `src/world/worlds/` that sets `SW.worlds.<key>` (height, colours, lift, tasks, launch and landing), its data files, and their names in `src/world/world-files.js` in load order. Then `npm run site-cards`, so the phone menu knows the site.
 - **A new cross-country task:** add it to the world's `xcTasks` (turnpoints, goal, reference time; see the south valley tasks in `lookout.js`), add its key to `SW.SPORT` or `SW.OPEN` in `src/modes/comp.js`, and give it a menu name in `MODES` in `src/ui/menus.js`. Competitions use their own fixed lists (`SW.SPORT_COMP`, `SW.OPEN_COMP`). After any change to a site's texts or courses, run `npm run site-cards`.
 - **The HUD on phones:** `src/ui/hud-phone.css` lays it out as one grid; its header has the plan of it, upright and sideways, and what to change. Look at the result in `src/dev/hud-sizes.html` (serve the folder, or open `dev/src/dev/hud-sizes.html` on the web site): every screen at the sizes of real phones, with a list of what overlaps, is cut off or is too small to read or tap. CHECK ALL goes through all of them at once.
@@ -126,6 +128,8 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 | Look at the vario on the bar (helmet cam) | Hold Q on the left, E on the right |
 | Full day, at the set-up area: speed up the day, go to the ramp, end the day | Hold F, Space, E twice (B on the ramp goes back) |
 | Full day, at the storage boxes between the office and the shop: set up a glider, fly another one, put one away | Click the box or the glider, or G for the one you look at |
+| Full day, at the shop past the boxes: open the workshop | Click the shop, or G when you look at it |
+| In the workshop: the part before or after; the line; the card; the next glider; back | Q / E; Up / Down; Left / Right; G; Esc. The mouse turns the glider, the wheel comes closer |
 
 **Phone:** steer by tilt or by touch, one at a time. The STEERING switch (home screen, SETTINGS and pause menu; `src/input/steering.js`) picks. TILT: lean the phone sideways to bank, forward or back to dive or climb, and slide a finger to look around. The way it is held at launch, and at each RESUME, is level. TOUCH: drag on the screen, and slide a second finger to look around. New players start on TILT. Only the player changes the pick; while no tilt reading reaches the game (no sensor, the browser refuses it, or the app that shows the game blocks it, as the Claude app does), touch steers and a note under the switch says why. Tap to launch, go prone and flare. Drag the rope on screen for VG. In the helmet cam, hold a finger on the VARIO gauge to look at the vario on the bar; a tap mutes it.
 
@@ -157,6 +161,7 @@ src/world/worlds/     each site, what the sites share (site-parts.js: ground and
 src/modes/            cross-country, competition, freestyle, daily flying (full-day.js, day-rivals.js), career mode (career.js: its rules, career-tasks.js, aero-pilots.js), rivals, spectate, highlights
 src/ui/               menus, HUD, the full day's set-up area (setup-area.js), walking there (setup-walk.js) and its storage boxes (glider-boxes.js), career mode's cards, shop and logbook (career-ui.js, career-cards.js), settings, analysis, loading screen, styles (journal.css: the field notebook skin over the others, loaded last, and journal.js, which scales it up on a desktop and turns its pages; base.css: the look shared with the Arcade, styles.css: the
                       simulator's own, hud-phone.css: the HUD, pause, results and analysis on phone screens); pictures/ holds the phone menu's still picture
+src/workshop/         the garage where you set up your glider: door.js opens it, the rest is loaded on the first visit (room, light, glider, camera, card rack)
 src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
@@ -166,6 +171,7 @@ tools/make-icons.cjs  makes the PNG icons from src/icons/icon.svg
 tools/make-site-cards.cjs  writes the sites' summary for the phone menu (src/world/worlds/site-cards.js)
 tools/pack-map-data.cjs  packs the map grids into the data files, and checks them
 tools/make-glory-table.mjs  works out the colours of the pilot's glory
+tools/make-workshop-light.cjs  works out the light in the workshop's garage (src/workshop/room-light.bin)
 tests/                smoke, controls, steering and phone menu tests, golden data; tests/playtest/ flies the game and saves pictures
 ```
 
@@ -190,6 +196,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run wingman` plays a Wingman Weekend: what a flight is worth, the ten pilots who launch with you, the tasks and the trophies.
 - `npm run daily` plays Daily flying and five days of the Daily comp: the wind's bell curve, repairs, the analyses and the other pilots.
 - `npm run glider-boxes` clicks the storage boxes at the set-up area: three gliders set up at once, which one you fly, what is kept with the day, walking round them, competitions, and career saves with one glider, three and more.
+- `npm run workshop` opens the workshop from the home page, the shop and career mode, picks every card on every glider, and checks what is kept, what flies differently and what has to be bought.
 - `npm run full-day` plays a Full day through on a phone's page: the set-up area and its buttons, the clock's paces, flights that count and flights that don't, the end of the day, what is kept between visits, the sun and its light at every hour, and the mountains' shadows against the sun's own rays. It also runs the Arcade for a moment, which shares some of those files.
 - `npm run tree-air` checks that the leaves on Ultra and Max show the lift that is really there, and that the flight is the same with and without them (docs/PHYSICS.md, section 4).
 - `npm run cloud-lift` measures the air round the clouds at both sites (docs/CLOUDS.md).

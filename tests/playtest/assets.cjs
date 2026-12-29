@@ -1,7 +1,8 @@
 /* The pictures of the asset library (docs/ASSETS.md): every glider, sail, part and piece of gear that the game has a model of, photographed
-   in the game itself on Ultra graphics and laid out as four labelled sheets.
-   Run: xvfb-run -a node assets.cjs <game folder> [picture folder: <game folder>/docs/assets]   (set up: PLAYTEST.md). About 3 minutes.
-   Uses: playtest.cjs, look.cjs (the flight). Writes gliders.jpg, sails.jpg, parts.jpg and gear.jpg.
+   in the game itself on Ultra graphics and laid out as five labelled sheets.
+   Run: xvfb-run -a node assets.cjs <game folder> [picture folder: <game folder>/docs/assets]   (set up: PLAYTEST.md). About 4 minutes;
+   a sheet's name as the last word takes that one alone.
+   Uses: playtest.cjs, look.cjs (the flight). Writes gliders.jpg, sails.jpg, parts.jpg, workshop.jpg and gear.jpg.
    To add a picture: a line in one of the SHEETS. */
 'use strict';
 const fs = require('fs'),
@@ -20,6 +21,10 @@ const W = 600,
 const WHOLE = { at: [-5.5, 2.6, 7.5], look: [0, -0.4, 0], fov: 47 },
   ABOVE = { at: [0, 10.5, -1.5], look: [0, 0, -0.2], fov: 40 },
   BAR = { where: 'ramp', at: [0.5, -0.9, 2.1], look: [0, -1.65, 0], fov: 44 },
+  UNDER = { at: [0, -8, 7], look: [0, 0, 0.2], fov: 50 },
+  POST = { where: 'air', at: [3, 1.6, 3], look: [0, 0.5, 0], fov: 36 },
+  // setup: parts of the workshop (config/glider-setup.js), vario: [kind, side]
+  part = (label, key, setup, view) => ({ label, key, setup, where: 'air', ...view }),
   glider = (label, key, design) => ({ label, key, design, where: 'air', ...WHOLE }),
   sail = (label, design, scheme) => ({ label, key: design === 'alpha' ? 'alpha' : 'falcon', design, scheme, where: 'air', ...ABOVE });
 const SHEETS = {
@@ -45,6 +50,24 @@ const SHEETS = {
     { label: 'Kingpost and top wires', key: 'sport', where: 'air', at: [3, 1.6, 3], look: [0, 0.5, 0], fov: 36 },
     { label: 'Down tubes and lower wires', key: 'sport', where: 'ramp', at: [0.8, -0.8, 3.6], look: [0, -1.2, 0], fov: 44 },
     { label: 'Single surface frame, from below', key: 'falcon', where: 'air', at: [0.5, -7, 2], look: [0, 0, -0.3], fov: 48 }
+  ],
+  // what the workshop can put on (src/workshop/)
+  workshop: [
+    part('Topsail: big front', 'sport', { top: 'front' }, ABOVE),
+    part('Topsail: sunburst', 'sport', { top: 'sunburst' }, ABOVE),
+    part('Topsail: half and half', 'rx', { top: 'halves' }, ABOVE),
+    part('Topsail: tie-dye', 'sport', { top: 'tiedye' }, ABOVE),
+    part('Topsail: monarch, purple edge', 'rx', { top: 'monarch', edge: '#6a3aa0' }, ABOVE),
+    part('Undersail: plain', 'sport', { under: 'plain' }, UNDER),
+    part('Undersail: stripes', 'sport', { under: 'stripes' }, UNDER),
+    part('Undersail: arrows', 'rx', { under: 'arrows' }, UNDER),
+    part('Undersail: checkers', 'rx', { under: 'checks' }, UNDER),
+    part('Straight raw base tube, round tubes', 'falcon', { bar: 'straight' }, BAR),
+    part('Black speed bar, slim wheels', 'falcon', { barFinish: 'black', wheels: 'slim' }, BAR),
+    part('Raw aero speed bar, big wheels', 'sport', { barFinish: 'raw', wheels: 'big' }, BAR),
+    part('Raw aero down tubes, vario on the tube', 'sport', { downFinish: 'raw', varioAt: 'tube' }, { where: 'ramp', at: [0.8, -0.8, 3.6], look: [0, -1.2, 0], fov: 44 }), // prettier-ignore
+    part('Raw aero kingpost, red yarn', 'falcon', { king: 'aero', telltale: 'yarn' }, POST),
+    part('Black kingpost, prayer flags', 'sport', { telltale: 'flags' }, POST)
   ],
   gear: [
     { label: 'Pod harness, prone', key: 'sport', where: 'air', at: [3.2, -0.5, 0.6], look: [0, -1.25, 0], fov: 38 },
@@ -81,7 +104,9 @@ async function sheet(root, name, out) {
   await freeFlight(P, 'Sport 3');
   const shots = SHEETS[name].map((s, i) => ({ ...s, i }));
   const take = s => {
+    const { varioAt = 'left', ...setup } = s.setup || {};
     P.run(`SW.sails.of = () => SW.sails.DESIGNS['${s.design}'] || null;
+      store.set('setups', '${JSON.stringify({ [s.key]: setup })}'); SW.vario.pick('side', '${varioAt}');
       applyGlider('${s.key}'); applyScheme('${s.scheme || 'glacier'}'); SW.apron.set(${!!s.apron});`);
     P.tick(1);
     const view = { at: s.at, look: s.look, fov: s.fov };

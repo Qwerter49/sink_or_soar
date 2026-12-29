@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 600, waiting on the owner's look and word:
+
+- The workshop: a garage in the shop where you set up your glider, with a card for every part and color (CHANGELOG.md; `src/workshop/`, `src/config/glider-setup.js`). Trim speed is the one pick that flies differently (`TRIM`).
+
+To try before it ships, on the phone and the computer, with touch, mouse and controller: open it from the main menu and by clicking the shop. Change parts on each glider, then fly it. How long does the garage take to open on the phone, and is it smooth there? Are the cards big enough? Is the name of the glider always in view? In career mode, try a part on, leave without it, then buy it.
+
 Build 599, waiting on the owner's flight and word:
 
 - The Sport 3 and the Litespeed RX with their own wing shapes and undersails, and sails that puff and flutter less the better the glider (CHANGELOG.md; `src/render/wing-shape.js`). Looks only.

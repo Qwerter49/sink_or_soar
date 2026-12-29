@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 600: the workshop, where you set up your glider (SOS-241).
+  - A garage inside the shop with your glider on a stand, nose up at you. Buttons take the camera to the whole glider, the down tubes, the control bar, the undersail, the topsail and the kingpost, with a picture card for everything you can put on. What you pick is on the glider at once. Its name stands on every page.
+  - To pick: round or streamlined tubes, raw aluminum or black, three wire sizes, a straight base tube, a speed bar or an aero speed bar, no wheels, slim or big ones, a vario and where it hangs, kingpost and telltale, trim speed, six topsail and five undersail designs, and 12 colors for each panel. The Falcon has no undersail page, the Litespeed no kingpost page.
+  - Each glider keeps its own setup, and you see it on the glider in flight, at the storage boxes and on the ramp, on every graphics level.
+  - Trim speed changes how the glider flies: 1.5 mph slower or 2 mph faster hands off. The rest is looks.
+  - Ways in: WORKSHOP on the main menu, a click on the shop at the set-up area (or G, or Y on the controller), and the shop page in career mode. The shop has a workshop door and a sign now.
+  - Career mode: the workshop holds your own gliders. A part that the shop sells can be tried on before you buy it, and bought there. Paint, finishes and wheels are free. The bought speed bar, down tubes and kingpost are now parts you see (SOS-244). The school's Falcon stays as it is.
+  - The garage is downloaded when you first open it, about 400 KB.
 - DEV Build 599: the Sport 3 and the Litespeed RX have their own wings, and sails move like the real ones (SOS-247).
   - The Sport 3 and the RX now have the outline, curved tips, battens, undersail and keel of the real ones, measured on their makers' drawings. Span and area are within 2.5% of the real gliders. All graphics levels show them, yours and the other pilots'.
   - Their undersails have the panels of the real ones, in your sail's colors: the Sport 3 with a black front edge and tips, the RX white in front.

@@ -1,6 +1,6 @@
 /* The 3D glider and pilot model (sail texture, frame, harness), colour schemes.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, util/util.js, render/wing-shape.js, render/airframe.js, render/sails.js, render/parked-gliders.js, world/engine-world.js, render/gfx.js, render/pilot-pose.js, render/hands.js, render/own-body.js (once it runs),
+   Uses: app/shared.js, util/util.js, render/wing-shape.js, render/airframe.js, render/telltale.js, config/glider-setup.js, render/sails.js, render/parked-gliders.js, world/engine-world.js, render/gfx.js, render/pilot-pose.js, render/hands.js, render/own-body.js (once it runs),
      modes/rivals.js, modes/xc.js, THREE (three.js r128, loaded from index.html).
    Used by: 17 other files (most of the game).
 */
@@ -109,19 +109,21 @@ const podMat = new THREE.MeshLambertMaterial(),
   stripeMat = new THREE.MeshLambertMaterial(),
   helmetMat = new THREE.MeshLambertMaterial();
 let schemeKey = SCHEMES[store.get('scheme')] ? store.get('scheme') : 'glacier';
-/* What your glider and harness wear: the colors you picked, with the sail that comes with the glider over them (render/sails.js). It is a new object
+/* What your glider and harness wear: the colors you picked in the menu, with the sail that comes with the glider (render/sails.js) and what you picked in
+   the workshop (config/glider-setup.js) over them. It is a new object
    whenever something about it changes (render/ultra/craft.js draws its own picture then). */
 let ownScheme = null,
   ownDesign = null,
-  ownKind = ''; // the glider that its picture was drawn for
+  ownSetup = ''; // the setup that its picture was drawn for (config/glider-setup.js)
 // Put the right sail on: after another glider (applyGlider) or other colors
 function wearSail() {
   const design = SW.sails.of(GL.key),
     picked = SCHEMES[schemeKey];
-  if (ownScheme && ownDesign === design && ownScheme.picked === picked && ownKind === GL.key) return;
-  ownKind = GL.key;
+  const setup = JSON.stringify(SW.gliderSetup.now);
+  if (ownScheme && ownDesign === design && ownScheme.picked === picked && ownSetup === setup) return;
+  ownSetup = setup;
   ownDesign = design;
-  ownScheme = { ...picked, ...design, picked };
+  ownScheme = { ...SW.gliderSetup.colors(SW.gliderSetup.now, { ...picked, ...design }), picked };
   if (sailMat.map) sailMat.map.dispose();
   sailMat.map = drawSail(ownScheme, GL.key);
   sailMat.needsUpdate = true;
@@ -183,13 +185,49 @@ function showArms(v) {
 }
 const TOPLESS = { rx: true }, // gliders without a kingpost
   KING_TOP = new V3(0, 1.05, -0.4);
+/* The tubes of the frame, as the setup of the glider has them (config/glider-setup.js). FINISH: their color. TUBE: how thick a tube is across and from
+   front to back, x as built (rod, below), round or streamlined. WIRE: how plain the wires show. (Ultra and Max build their own tubes in the real size:
+   render/ultra/craft.js, craft-frame.js.) */
+const FINISH = { raw: lin(0x9aa1a8), black: lin(0x1b1e24) },
+  TUBE = { round: [0.85, 0.85], aero: [0.72, 1.35] },
+  WIRE = { thin: 0.42, stock: 0.6, heavy: 0.85 },
+  tubeShapes = {};
+// A rod's shape, round or streamlined. what: its name; plain: the shape as built
+function tubeShape(what, kind) {
+  const id = what + kind,
+    [across, deep] = TUBE[kind];
+  return (tubeShapes[id] = tubeShapes[id] || tubeShapes[what].clone().scale(across, 1, deep));
+}
+// Puts the tubes, the kingpost and what flies from it on a glider: yours or a copy, by its rig
+function dressFrame(itsRig, setup) {
+  const own = itsRig === rig,
+    ultra = SW.ultra && SW.ultra.on; // (Ultra has its shapes on them; it calls this again when it is switched off)
+  itsRig.traverse(o => {
+    if (o.name === 'upright' || o.name === 'post') {
+      const post = o.name === 'post';
+      if (!ultra) o.geometry = tubeShape(o.name, post ? setup.king : setup.down);
+      paint(o, post ? setup.kingFinish : setup.downFinish);
+    } else if (o.name === 'bar') paint(o, setup.barFinish);
+    else if (o.name === 'telltale') SW.telltale.fit(o, setup.telltale);
+  });
+  if (own) FRAME.wires.material.opacity = WIRE[setup.wires];
+}
+/* Colors the part's own material. On Ultra it may wear another one just now: a tube's shares its color with its own (render/ultra/surface.js), but the bar's
+   belongs to every bar like it (craft.js fitBar) and must not be touched. */
+const ownMaterials = new WeakMap(); // part -> its material on the plain levels
+// A glider was just built or copied, and wears nothing of Ultra's yet
+const keepMaterials = itsRig => itsRig.traverse(o => o.isMesh && ownMaterials.set(o, o.material));
+function paint(o, finish) {
+  const own = ownMaterials.get(o);
+  if (own) own.color.copy(FINISH[finish]); // (none: half of a snapped tube, render/crash-fx.js)
+}
 /* The sail of glider `key` as Phone, Low and High draw it: few points, one shape for all who fly that glider. userData.loose: its places with the VG loose
    and nothing trembling. */
 const plainSails = {};
 function plainSail(key) {
   if (plainSails[key]) return plainSails[key];
   const W = SW.wing.of(key),
-    g = W ? SW.wing.build(W, { step: 2, top: 6, low: 4 }) : SW.airframe.sheet(2, 6);
+    g = W ? SW.wing.build(W, { step: 2, top: 6, low: 4 }) : SW.airframe.sheet({ step: 2, top: 6, low: 0 });
   for (const name of ['aWing', 'aRib']) g.deleteAttribute(name); // (only Max reads these)
   Object.assign(g.userData, {
     loose: Float32Array.from(g.attributes.position.array),
@@ -243,11 +281,16 @@ const CORNERS = { A: new V3(0, -0.02, -0.55), BL: new V3(-0.75, -1.8, -1.05), BR
   // the hang strap (hidden in the helmet cam): 1.25 m, built hanging from its top, in short pieces so that aimStrap can bend it when it is slack
   strap = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.25, 6, 10).translate(0, -0.625, 0), carbon);
   strap.name = 'strap'; // (found by name in the rival copies)
-  FRAME.dl = rod(A, BL, 0.045, carbon);
-  FRAME.dr = rod(A, BR, 0.045, carbon);
-  FRAME.base = rod(BL, BR, 0.04, carbon);
+  // each its own material: raw or black is picked for each (dressFrame)
+  const metal = () => Object.assign(carbon.clone(), { userData: { metal: true } }), // (metal: for render/ultra/craft.js)
+    mats = (FRAME.mats = { upright: metal(), base: metal(), post: metal() });
+  FRAME.dl = rod(A, BL, 0.045, mats.upright);
+  FRAME.dr = rod(A, BR, 0.045, mats.upright);
+  FRAME.dl.name = FRAME.dr.name = 'upright';
+  FRAME.base = rod(BL, BR, 0.04, mats.base);
   FRAME.base.name = 'bar'; // (found by name in the rival copies: SW.rivals.styleModels below)
-  Object.assign(FRAME, { A, BL, BR, mat: carbon });
+  Object.assign(FRAME, { A, BL, BR, mat: mats.upright });
+  tubeShapes.upright = FRAME.dl.geometry;
   rig.add(FRAME.dl, FRAME.dr, FRAME.base, strap);
   // Bracing wires, and the kingpost with the wires on top: where they end is another place on each glider (wiresOf)
   const wireMat = new THREE.LineBasicMaterial({ color: 0x3a414c, transparent: true, opacity: 0.6 }),
@@ -259,17 +302,22 @@ const CORNERS = { A: new V3(0, -0.02, -0.55), BL: new V3(-0.75, -1.8, -1.05), BR
   FRAME.wires = wireLines('wires');
   rig.add(FRAME.wires);
   const king = new THREE.Group();
-  king.add(rod(new V3(0, 0.12, KING_TOP.z), KING_TOP, 0.03, carbon), wireLines('topWires'));
+  const post = rod(new V3(0, 0.12, KING_TOP.z), KING_TOP, 0.03, mats.post);
+  post.name = 'post';
+  tubeShapes.post = post.geometry;
+  king.add(post, wireLines('topWires'), SW.telltale.make(KING_TOP));
   rig.add(king);
   rig.add(SW.airframe.make()); // the crossbar, front tubes, keel and battens of a single surface wing, seen from below
   FRAME.king = king;
   king.name = 'kingpost'; // (found by name in the copies)
-  // Another glider is flown (applyGlider in config/gliders.js): its sail, its wires, and its kingpost, if it has one
+  keepMaterials(rig);
+  // Another glider is flown, or it was set up in another way (applyGlider in config/gliders.js): its sail, its frame, and its kingpost, if it has one
   SW.setWing = key => {
     sailGeo = plainSail(key);
     sailBase = sailGeo.userData.loose;
     if (!sailLocked) sailMesh.geometry = sailGeo;
     dressWires(rig, key);
+    dressFrame(rig, SW.gliderSetup.now);
     king.visible = !TOPLESS[key];
   };
   /* The harness in two parts (legs for launch and landing): the torso, and the boot (tail) from the hips back, on a hinge at the hips. Prone they
@@ -810,7 +858,8 @@ function copyGlider(sc, cloth = sailCloth({ map: drawSail(sc, 'sport', 512) })) 
     [sailMat, cloth],
     [podMat, new THREE.MeshLambertMaterial({ color: lin(sc.pod) })],
     [stripeMat, new THREE.MeshLambertMaterial({ color: lin(sc.stripe) })],
-    [helmetMat, new THREE.MeshLambertMaterial({ color: lin(sc.helmet) })]
+    [helmetMat, new THREE.MeshLambertMaterial({ color: lin(sc.helmet) })],
+    ...Object.values(FRAME.mats).map(m => [m, m.clone()])
   ]);
   m.traverse(o => {
     if (o.isMesh) {
@@ -818,6 +867,7 @@ function copyGlider(sc, cloth = sailCloth({ map: drawSail(sc, 'sport', 512) })) 
       o.castShadow = false;
     }
   });
+  keepMaterials(m.getObjectByName('rig'));
   m.getObjectByName('strap').geometry = STRAIGHT_STRAP;
   const rb = m.children[glider.children.indexOf(body)];
   // (prone: legs in, boot in line; poseRivalPilot below stands them up on the ground)
@@ -910,8 +960,9 @@ SW.parked.init(scene, () => copyGlider(SCHEMES.glacier, sailCloth())); // (src/r
 SW.rivals.styleModels = () => {
   for (const r of SW.rivals.list) styleCopy(r.mesh, r.gear && r.gear.key !== GL.key ? r.gear.key : null); // (the bar and the hands on it are of your glider's kind)
 };
-// Copy m becomes glider `key` (of GLIDERS); null: the one you fly. bar: the shape of its base tube
-function styleCopy(m, key, bar = SW.baseTube ? SW.baseTube.geo : FRAME.base.geometry) {
+/* Copy m becomes glider `key` (of GLIDERS); null: the one you fly. setup: what is on it (config/glider-setup.js); none: as it comes. bar: the shape of its
+   base tube */
+function styleCopy(m, key, setup = SW.gliderSetup.of(key || GL.key), bar = SW.baseTube ? SW.baseTube.geo : FRAME.base.geometry) {
   const itsRig = m.getObjectByName('rig'),
     itsBar = m.getObjectByName('bar');
   m.userData.glider = key;
@@ -925,6 +976,7 @@ function styleCopy(m, key, bar = SW.baseTube ? SW.baseTube.geo : FRAME.base.geom
   m.getObjectByName('kingpost').visible = !TOPLESS[kind];
   m.getObjectByName('airframe').geometry = SW.airframe.plain(kind);
   dressWires(itsRig, kind);
+  dressFrame(itsRig, setup);
 }
 let rivalT = 0,
   lastPlace = 0;

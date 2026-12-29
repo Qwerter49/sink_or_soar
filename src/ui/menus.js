@@ -1379,6 +1379,7 @@ $('btnSim').addEventListener('click', () => {
   menuPage('site');
 }); // (custom flight: competitions live on their own page now)
 $('btnFlyLast').addEventListener('click', () => $('btnFly').click());
+$('btnWorkshop').addEventListener('click', () => SW.workshop.open()); // (the garage where you set up your glider: src/workshop/door.js)
 $('btnSettings').addEventListener('click', () => menuPage('settings'));
 $('btnHudMenu').addEventListener('click', () => openHudSet(menu));
 $('btnStepBack').addEventListener('click', () => menuPage(stepFrom(-1) || 'home'));

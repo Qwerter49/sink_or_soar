@@ -82,7 +82,7 @@ const PARTS = {
     const H = game();
     H.run(`E.loadWorld('hills'); worldKey = 'hills'; E.liftAt = () => 0;
       var flight = (key, bar) => { applyGlider(key); resetRun(); state = 'ready'; input.pitch = input.roll = 0; startLaunch();
-        const out = { prone: 0, asked: 0, dressed: SW.apron.on, wheels: SW.wheels.sides[1].visible };
+        const out = { prone: 0, asked: 0, dressed: SW.apron.on, wheels: SW.wheels.mine[1].g.visible };
         for (let n = 0; n < 3600 && (state === 'launch' || state === 'flying'); n++) {
           input.pitch = state === 'launch' ? clamp(0.12 + S.lA / 12, -1, 1) : bar(); input.roll = state === 'launch' ? clamp(-S.lB / 10, -1, 1) : 0;
           wind.t += 1 / 60; E.update(1 / 60, 0); updateWind(); if (state === 'launch') stepLaunch(1 / 60); else { measureProx(); step(1 / 60); if (state === 'flying') { launchTap(); goProne(); updateLaunchUI(); } }
@@ -102,7 +102,7 @@ const PARTS = {
     // The wheels: round in real metres, clear of the uprights and of the flight instrument
     const w =
       H.run(`(() => { applyGlider('alpha'); resetRun(); glider.position.set(0, 0, 0); glider.quaternion.set(0, 0, 0, 1); glider.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(SW.wheels.sides[1].children[0].children[0]), s = box.getSize(new V3()), R = rig.scale, W = SW.wheels.WHEEL;
+      const box = new THREE.Box3().setFromObject(SW.wheels.mine[1].turns.children[0]), s = box.getSize(new V3()), R = rig.scale, W = SW.wheels.WHEELS.big;
       const top = FRAME.A.clone().multiply(R), low = FRAME.BR.clone().multiply(R), y = low.y + W.r, k = (y - low.y) / (top.y - low.y);
       return { size: s.toArray(), low: box.min.y - low.y, gap: low.x + (top.x - low.x) * k - box.max.x, pod: box.min.x - W.vario * low.x, king: FRAME.king.visible, open: SW.airframe.single(),
         straight: Math.abs(SW.baseTube.point(0, new V3()).z - FRAME.BR.z), turn: FRAME.gripTurn }; })()`);
@@ -117,7 +117,7 @@ const PARTS = {
     const snapped =
       H.run(`(() => { const were = rig.children.length; state = 'flying'; S.airT = 20; crashCause = 'ground'; S.vel.set(0, -14, -14); S.v = 20; S.pos.y = E.gridH(S.pos.x, S.pos.z) + 2; crash();
       let wheels = 0; rig.traverse(o => { if (o.name === 'wheel' && !FRAME.base.children.includes(o)) wheels++; }); const gone = !FRAME.base.visible; resetRun();
-      return { tier: S.crashTier, gone, wheels, back: FRAME.base.visible && SW.wheels.sides[-1].visible, tidy: rig.children.length === were }; })()`);
+      return { tier: S.crashTier, gone, wheels, back: FRAME.base.visible && SW.wheels.mine[0].g.visible, tidy: rig.children.length === were }; })()`);
     check(
       'a snapped base tube keeps a wheel on each half, and the next flight has them back',
       (!snapped.gone || snapped.wheels === 2) && snapped.back && snapped.tidy,
@@ -125,7 +125,7 @@ const PARTS = {
     );
     // Back at Lookout: the pod again
     const back = H.run(`(() => { E.loadWorld('lookout'); worldKey = 'lookout'; applyGlider('falcon'); resetRun();
-      return { on: SW.apron.on, pod: LEGS.pod.every(o => o.visible), legs: LEGS.mat.color.getHex() === arms[0].arm.material.color.getHex(), wheels: SW.wheels.sides[1].visible, stays: staysUpright() }; })()`);
+      return { on: SW.apron.on, pod: LEGS.pod.every(o => o.visible), legs: LEGS.mat.color.getHex() === arms[0].arm.material.color.getHex(), wheels: SW.wheels.mine[1].g.visible, stays: staysUpright() }; })()`);
     check('at Lookout the pilot has the pod harness again', !back.on && back.pod && back.legs && !back.wheels && !back.stays, back);
   },
 

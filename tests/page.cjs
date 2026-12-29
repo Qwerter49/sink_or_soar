@@ -177,6 +177,9 @@ class Element {
   getContext() {
     return harmless();
   }
+  toDataURL() {
+    return 'data:,';
+  }
   matches(sel) {
     return sel.split(',').some(s => matchesChain(this, s.trim().split(/\s*>\s*|\s+/)));
   }
@@ -383,7 +386,9 @@ function open({
       onWindow[type] = (onWindow[type] || []).filter(f => f !== fn);
     },
     dispatchEvent(e) {
-      for (const fn of onWindow[e.type] || []) fn(e);
+      let stopped = false;
+      e.stopImmediatePropagation = () => (stopped = true);
+      for (const fn of onWindow[e.type] || []) if (!stopped) fn(e);
     },
     requestAnimationFrame: fn => (counts.frames++, clock.frames.push(fn)),
     cancelAnimationFrame() {},
@@ -446,12 +451,15 @@ function open({
   page = {
     document,
     runScript(el) {
-      if (!el.textContent) return; // (a script with an address: not used here)
+      const { src } = el; // (a file that the page asks for later on: src/workshop/door.js)
+      if (!el.textContent && !src) return;
       try {
-        run(el.textContent, (el.textContent.match(/sourceURL=(\S+)/) || [])[1]);
+        if (src) run(fs.readFileSync(path.join(root, src), 'utf8'), src);
+        else run(el.textContent, (el.textContent.match(/sourceURL=(\S+)/) || [])[1]);
       } catch (e) {
         errors.push(e.stack.split('\n').slice(0, 3).join(' | '));
       }
+      if (src && el.onload) el.onload();
     }
   };
   queue.push(...scripts(html));

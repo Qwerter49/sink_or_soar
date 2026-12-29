@@ -48,6 +48,7 @@
     "full-day": "node tests/full-day.cjs",
     "setup-walk": "node tests/setup-walk.cjs",
     "glider-boxes": "node tests/glider-boxes.cjs",
+    "workshop": "node tests/workshop.cjs",
     "daily": "node tests/daily.cjs",
     "career": "node tests/career.cjs",
     "wingman": "node tests/wingman.cjs",

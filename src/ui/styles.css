@@ -1974,7 +1974,7 @@ body.bar2.coarse #h2R {
   [data-page='home'] .usaPick {
     gap: 12px 8px;
   }
-  [data-page='home'] .homeCard > #btnFlyLast {
+  [data-page='home'] .homeCard > #againRow {
     margin-top: 4px; /* with the gap above it: the same 12 px as between the other two */
   }
   [data-page='home'] .btn {
@@ -2029,7 +2029,8 @@ body.bar2.coarse #h2R {
     flex-wrap: nowrap;
   }
   [data-page='home'] #btnComp,
-  [data-page='home'] #btnSim {
+  [data-page='home'] #btnSim,
+  [data-page='home'] #againRow .btn {
     flex: 1 1 0;
   }
   [data-page='home'] #cardArc {
