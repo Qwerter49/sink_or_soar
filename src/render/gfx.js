@@ -2,7 +2,8 @@
    patterns blended by slope and colour, projected from three sides so cliffs never stretch, with
    per-pixel bump lighting), a post-processing chain (bloom, colour grade, vignette) and the
    High / Low quality setting. Everything is generated in code: no image downloads.
-   Uses: world/engine-world.js, util/util.js, render/cloud-shade.js, THREE (three.js r128, loaded from index.html).
+   Uses: world/engine-world.js, util/util.js, render/cloud-shade.js, render/gfx-options.js (not in the Arcade, which loads this file too),
+     THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js, world/grass.js, render/glider-model.js, app/run-state.js, render/ground-shadow.js, ui/menus.js,
      dev/dev-screen.js, app/main-loop.js.
 */
@@ -155,8 +156,9 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
   X.applyTo = (mesh, which) => {
     const hi = X.terrainMaterial(which);
     swaps.push({ mesh, lo: mesh.material, hi });
-    if (X.quality === 'high') mesh.material = hi;
+    if (X.quality === 'high') mesh.material = ultraGround() || hi;
   };
+  const ultraGround = () => (SW.ultra && SW.ultra.on ? SW.ultra.groundMaterial() : null);
   function swapAll() {
     for (let i = swaps.length - 1; i >= 0; i--) {
       const w = swaps[i];
@@ -166,7 +168,7 @@ vec3 gPerturb(vec3 sp, vec3 sn, vec2 dh) {
         swaps.splice(i, 1);
         continue;
       }
-      w.mesh.material = X.quality === 'high' ? w.hi : w.lo;
+      w.mesh.material = X.quality === 'high' ? ultraGround() || w.hi : w.lo;
     }
   }
   X.terrainMaterial = which =>
@@ -194,7 +196,8 @@ void main() {
 }`
   };
   let composer = null,
-    bloom = null;
+    bloom = null,
+    grade = null; // the last pass: colours and dark corners
   function buildComposer() {
     if (composer || !THREE.EffectComposer || !THREE.RenderPass || !THREE.UnrealBloomPass || !THREE.ShaderPass) return composer;
     const renderer = E.renderer;
@@ -209,7 +212,7 @@ void main() {
       composer.addPass(new THREE.RenderPass(scene, camera));
       bloom = new THREE.UnrealBloomPass(new THREE.Vector2(size.x / 2, size.y / 2), 0.32, 0.55, 0.86);
       composer.addPass(bloom);
-      composer.addPass(new THREE.ShaderPass(FINAL));
+      composer.addPass((grade = new THREE.ShaderPass(FINAL)));
     } catch (e) {
       composer = null;
     }
@@ -223,28 +226,65 @@ void main() {
   window.addEventListener('resize', resize);
 
   X.render = () => {
-    if (X.quality === 'high' && composer) composer.render();
+    if (SW.glory) SW.glory.frame(); // where the glider's shadow and its rings fall on the clouds (src/render/glory.js; the Arcade has none)
+    if (SW.cloudDetail) SW.cloudDetail.frame(); // the clouds near the camera, now that it has its final place (src/world/cloud-detail.js)
+    if (SW.ultra && SW.ultra.on) SW.ultra.render();
+    else if (X.quality === 'high' && composer) composer.render();
     else E.renderer.render(scene, camera);
   };
+  /* The separate settings (render/gfx-options.js). own(name, plain): the player's pick, or what the level has; the Arcade has no such settings and
+     always gets plain. */
+  const own = (name, plain) => (SW.gfxOptions ? SW.gfxOptions.get(name) : plain);
+  const SHADOW_PX = { low: 1024, medium: 2048, high: 4096 }; // the shadow picture's side: 260 m of ground round the glider
+  const pixels = () => window.devicePixelRatio || 1; // the screen's own pixels to one of the page's
+  // The level's own resolution, in drawn pixels to one of the page's.
+  X.autoRatio = () => Math.min(pixels(), X.level() === 'low' ? 1 : 1.5);
+  // The level in use: 'max', 'ultra', 'high' or 'low'. The phone graphics are always Low; a computer that can't do Ultra gets High.
+  X.level = () => {
+    if (X.picked === 'low' || !SW.FEAT.highGfx) return 'low';
+    const ultra = (X.picked === 'ultra' || X.picked === 'max') && SW.ultra && (SW.ultra.on || !E.renderer);
+    return ultra ? X.picked : 'high';
+  };
+  X.shadowsOn = true;
+  /* Shadows off without touching the materials: three.js would build every one of them again for a world with no shadow in it, up to a minute on Max.
+     So the picture is no longer drawn, and its matrix puts every place in the world outside it, where nothing is in shadow. */
+  function setShadows(size) {
+    const S = sun.shadow,
+      px = SHADOW_PX[size];
+    X.shadowsOn = S.autoUpdate = !!px;
+    if (px === S.mapSize.x && S.map) return;
+    if (px) S.mapSize.set(px, px);
+    else S.matrix.set(0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0, 1);
+    if (S.map) S.map.dispose();
+    S.map = null; // (made again at the next frame that draws shadows)
+  }
+  // Sets the graphics level, and the separate settings on top of it. Also called after every change of one of those.
   X.setQuality = q => {
+    X.picked = q;
+    // 'ultra' and 'max' are High with src/render/ultra/ on top: X.quality stays 'high' there, SW.ultra.on and SW.ultra.max tell them apart
     X.quality = q === 'low' || !SW.FEAT.highGfx ? 'low' : 'high'; // the phone build is always Low: no bloom pass, detail shader or 2048 shadow map
     const high = X.quality === 'high';
+    let ultra = false;
     SHARED.uBump.value = high ? 1 : 0;
     if (E.renderer) {
-      E.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, high ? 1.5 : 1));
+      if (SW.ultra) ultra = SW.ultra.set(q === 'ultra' || q === 'max', q === 'max');
+      const share = own('resolution', 'auto');
+      E.renderer.setPixelRatio(share === 'auto' ? X.autoRatio() : pixels() * share);
       E.renderer.setSize(window.innerWidth, window.innerHeight, false);
     }
-    const ms = high ? 2048 : 1024;
-    if (sun.shadow.mapSize.x !== ms) {
-      sun.shadow.mapSize.set(ms, ms);
-      if (sun.shadow.map) {
-        sun.shadow.map.dispose();
-        sun.shadow.map = null;
-      }
-    }
+    setShadows(own('shadows', ultra ? 'high' : high ? 'medium' : 'low'));
     if (high && E.renderer) buildComposer();
+    if (composer) {
+      bloom.enabled = own('glow', true);
+      grade.uniforms.uVig.value = own('film', true) ? FINAL.uniforms.uVig.value : 0;
+    }
     swapAll();
     resize();
+    if (SW.gfxOptions) SW.gfxOptions.apply();
   };
-  X.defaultQuality = MOBILE || !SW.FEAT.highGfx ? 'low' : 'high';
+  // What this device can pick from (SETTINGS > GRAPHICS), best first, and what it starts on.
+  // (Functions: SW.ultra loads after this file.)
+  // Max is only for who picks it: it asks for a strong graphics card.
+  X.levels = () => (SW.ultra && SW.ultra.able() ? ['max', 'ultra', 'high', 'low'] : ['high', 'low']);
+  X.defaultQuality = () => (MOBILE || !SW.FEAT.highGfx ? 'low' : X.levels().find(l => l !== 'max'));
 })();

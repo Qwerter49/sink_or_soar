@@ -167,7 +167,7 @@ function watchCamera(dt) {
     camera.lookAt(_wp.copy(p).addScaledVector(_wd, 3));
   }
   const helmet = camMode === 'helmet';
-  setLens(!SW.FEAT.logDepth && !helmet ? 1 : 0.3, helmet ? 78 : 62, dt); // (near as updateCamera)
+  setLens(!SW.FEAT.logDepth && !helmet ? 1 : 0.3, widened(helmet ? 78 : 62), dt); // (near as updateCamera)
 }
 /* Free camera: flies where you point it, at its own speed (real time, whatever the sim speed), never into the ground. */
 const FC = { pos: new V3(), yaw: 0, pit: -0.25, spd: 400, t: 0, drag: null },

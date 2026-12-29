@@ -1,6 +1,6 @@
 /* Menu options: invert dive, imperial units (spdF/lenF/spdU/lenU/applyUnits), vario sound toggle.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, render/gforce.js, util/util.js.
+   Uses: app/shared.js, render/gforce.js, render/vario.js, util/util.js.
    Used by: 15 other files (most of the game).
 */
 'use strict';
@@ -25,7 +25,8 @@ let imperial = store.get('imperial') !== '0'; // imperial unless switched off (i
 const spdF = v => Math.round(imperial ? v * 2.23694 : v * 3.6),
   lenF = m => (imperial ? m * 3.28084 : m),
   spdU = () => (imperial ? 'mph' : 'km/h'),
-  lenU = () => (imperial ? 'ft' : 'm');
+  lenU = () => (imperial ? 'ft' : 'm'),
+  tempWords = f => `${Math.round(imperial ? f : (f - 32) / 1.8)}\u00b0${imperial ? 'F' : 'C'}`; // from °F
 // Distances (km or miles) and climb rates (m/s or fpm) follow the units setting too
 const distF = m => (imperial ? m / 1609.344 : m / 1000),
   distU = () => (imperial ? 'mi' : 'km'),
@@ -64,10 +65,27 @@ const setVario = on => {
   syncVario();
 };
 $('optVario').addEventListener('change', e => setVario(e.target.checked));
-$('vario').addEventListener('pointerdown', e => {
-  e.stopPropagation();
-  setVario(!varioOn);
-}); // tap the gauge to mute or unmute
+/* The gauge on the HUD: tap it to mute or unmute; hold it to look at the instrument on the bar for as long as the finger is down (helmet cam:
+   src/render/vario.js). */
+{
+  const TAP_MS = 300;
+  let since = 0,
+    timer = 0;
+  $('vario').addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    since = performance.now();
+    clearTimeout(timer);
+    timer = setTimeout(() => (SW.vario.held = true), TAP_MS);
+  });
+  for (const t of ['pointerup', 'pointercancel'])
+    window.addEventListener(t, () => {
+      if (!since) return;
+      clearTimeout(timer);
+      if (t === 'pointerup' && performance.now() - since < TAP_MS) setVario(!varioOn);
+      since = 0;
+      SW.vario.held = false;
+    });
+}
 syncVario();
 {
   const ov = $('optVib');

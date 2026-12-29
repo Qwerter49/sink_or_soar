@@ -4,7 +4,7 @@
    without this file a test copy would read and overwrite the main game's settings, bests and competitions.
    What it does, only when the page's address has one of the folders in COPIES in it (anywhere else it does nothing):
    1. Saves: every key the copy reads or writes gets its prefix put in front. The game's own code keeps using the plain names.
-   2. Name: the copy's name (DEV, NO ARCADE) beside the game's name on the menu, in the browser tab, and on a home screen shortcut.
+   2. Name: the copy's name (DEV, TRY OUT) beside the game's name on the menu, in the browser tab, and on a home screen shortcut.
    Must load before anything touches localStorage, so it is the first script in index.html (inside the head).
    Uses: nothing. Used by: index.html. Test: tests/dev-site.cjs.
    To change or add a copy: a line in COPIES. folder: the folder in its address. prefix: what its saved keys start with (changing it loses
@@ -13,7 +13,7 @@
 (() => {
   const COPIES = [
     { folder: '/dev/', prefix: 'dev:', name: 'DEV', manifest: 'manifest-dev.webmanifest' },
-    { folder: '/no-arcade/', prefix: 'noarcade:', name: 'NO ARCADE', manifest: 'manifest-no-arcade.webmanifest' }
+    { folder: '/no-arcade/', prefix: 'tryout:', name: 'TRY OUT', manifest: 'manifest-no-arcade.webmanifest' }
   ];
   const copy = COPIES.find(c => (location.pathname || '').includes(c.folder));
   if (!copy) return;

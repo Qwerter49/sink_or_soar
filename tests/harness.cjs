@@ -5,7 +5,7 @@
 const fs = require('fs'),
   vm = require('vm'),
   path = require('path');
-module.exports = function load(root = path.join(__dirname, '..'), seed = 1) {
+module.exports = function load(root = path.join(__dirname, '..'), seed = 1, ownIds = false) {
   const THREE = require('three');
   const deep = () => {
     const f = function () {};
@@ -19,15 +19,20 @@ module.exports = function load(root = path.join(__dirname, '..'), seed = 1) {
     });
     return p;
   };
-  let s = seed >>> 0;
+  let s = seed >>> 0,
+    id = 1;
+  if (ownIds) Error.stackTraceLimit = 4;
   Math.random = () => {
+    // ownIds: the ids that three.js draws for new objects come from elsewhere, so that a new object in the game does not change the weather of a test
+    if (ownIds && /generateUUID/.test(new Error().stack)) return (id = (id * 16807) % 2147483647) / 2147483647;
     s = (s + 0x6d2b79f5) >>> 0;
     let t = s;
     t = Math.imul(t ^ (t >>> 15), t | 1);
     t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   }; // mulberry32
-  const store = {},
+  // The tests that time things run at 100% game speed; tests/game-speed.cjs asks for a clean save.
+  const store = process.env.SW_CLEAN_SAVE ? { 'groundhorny.tryouts': '0' } : { 'groundhorny.gameSpeed': '1', 'groundhorny.tryouts': '0' },
     g = global,
     errors = [];
   Object.assign(g, {

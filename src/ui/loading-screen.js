@@ -1,6 +1,6 @@
-/* The loading screen: what is being built, and on phones (where the map downloads at launch) the step, a progress bar, and what to do when
+/* The loading screen: what is being built, and the first time (the map downloads) the step, a progress bar, and what to do when
    it fails. ensureWorld (src/ui/menus.js) drives it.
-     open(site)             show "BUILDING <SITE>", as before a site change on a computer
+     open(site)             show "BUILDING <SITE>"
      step(text, part)       a line under it, and the bar at part (0..1); no part: no bar
      cancelable(fn)         show BACK; fn runs when it is pressed
      failed(text, retry, back)   something went wrong: the text, TRY AGAIN and BACK

@@ -1,9 +1,9 @@
 /* Steering switch test (SOS-180): with TILT picked only tilt flies the glider, with TOUCH picked only a finger does, and a device whose
    tilt is missing or refused is flown by touch. Also leaving the game and coming back (SOS-187): RESUME takes the way the phone is held as
-   level, and no finger, key or old tilt reading from before keeps steering. Runs the real input files on a small stand-in page, with
+   level, and no finger, key or old tilt reading from before keeps steering. Runs the real input files of the Simulator and of the Arcade on a small stand-in page, with
    made-up fingers and tilt readings. No packages needed.
    Run: node tests/steering.cjs [rootDir]
-   Uses: src/input/input-state.js, devices.js and steering.js. The rest of the game is stood in for below.
+   Uses: src/input/input-state.js, devices.js and steering.js, and the Arcade's own devices.js. The rest of the game is stood in for below.
    What it can't show: a real sensor, a real finger, or how the switch looks (try those on a phone). */
 'use strict';
 const fs = require('fs'),
@@ -75,7 +75,14 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     U: { smooth: (a, b, x) => ((x = Math.max(0, Math.min(1, (x - a) / (b - a)))), x * x * (3 - 2 * x)) },
     state: 'flying',
     S: { airT: 60, agl: 500, upright: false },
-    GL: {},
+    GL: { arcade: false },
+    SW: {
+      cold: { grip: 1 },
+      fastTime: { on: () => false },
+      autopilot: { holdsBar: () => false },
+      keyBank: { roll: (key, r) => r, kept: () => 0 },
+      launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} }
+    }, // balancing on the launch: off unless a check switches it on
     vgS: { v: 0, target: 0 },
     VG_KEYS: {},
     invertPitch: false,
@@ -92,7 +99,8 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
   if (permission !== undefined)
     page.DeviceOrientationEvent = { requestPermission: () => (asked.permission++, Promise.resolve(permission)) };
   for (const f of ['input-state.js', 'devices.js', 'steering.js']) {
-    const file = path.join(root, folder, 'src/input', f);
+    const own = path.join(root, folder, 'src/input', f), // (the Arcade shares the Simulator's input-state.js and steering.js)
+      file = fs.existsSync(own) ? own : path.join(root, 'src/input', f);
     vm.runInContext(fs.readFileSync(file, 'utf8'), page, { filename: file });
   }
   const run = code => vm.runInContext(code, page),
@@ -299,6 +307,7 @@ async function testGame(name, folder) {
 }
 (async () => {
   await testGame('Simulator', '.');
+  await testGame('Arcade', 'arcade');
 
   // Simulator only: taps (run, prone, flare) work under both choices.
   const g = startPage('.');
@@ -309,6 +318,55 @@ async function testGame(name, folder) {
     g.fingerDown(9, 300, 300);
     g.fingerUp(9, 303, 300);
     check(`${how.toUpperCase()}: a tap still launches, goes prone and flares`, g.page.taps === before + 1, g.page.taps);
+  }
+  // Simulator only: balancing the glider on the launch (src/sim/launch-stance.js). A finger is on the bar before the run already.
+  for (const balancing of [false, true]) {
+    const b = startPage('.'),
+      say = balancing ? 'TOUCH, balancing' : 'TOUCH, not balancing';
+    b.choose('touch');
+    b.page.balancing = balancing;
+    b.run("state = 'ready'");
+    b.fingerDown(1, 400, 200);
+    b.fingerTo(1, 400, 280);
+    b.fly();
+    check(`${say}: on the launch a finger ${balancing ? 'pulls the bar in' : 'looks around'}`, balancing ? b.pitch() > 0.3 : near0(b.pitch()), b.pitch()); // prettier-ignore
+    if (!balancing) continue;
+    b.fingerDown(2, 200, 300);
+    check('...a second one looks around', b.run('camLook.id') === 2, b.run('camLook.id'));
+    b.fingerUp(2, 201, 300);
+    check('...and its tap starts the run', b.page.taps === 1, b.page.taps);
+    b.run("state = 'launch'");
+    b.fly();
+    check('...with the bar still held', b.pitch() > 0.3, b.pitch());
+    b.run("state = 'flying'; S.airT = 2; S.upright = true");
+    b.fingerDown(3, 200, 300);
+    b.fingerUp(3, 201, 300);
+    check('...a tap of the second finger goes prone, with the first still on the bar', b.page.taps === 2, b.page.taps);
+    b.run('S.airT = 60; S.upright = false');
+    b.fingerDown(4, 200, 300);
+    b.fingerUp(4, 201, 300);
+    check('...but later in the flight it only looks around, as ever', b.page.taps === 2, b.page.taps);
+    b.fingerUp(1, 400, 280, 3000);
+    check('...and letting go of the bar is no tap', b.page.taps === 2, b.page.taps);
+  }
+  // Hands numb with cold (src/sim/cold.js): pulling in works in full, turning and pushing out don't
+  for (const simple of [false, true]) {
+    const b = startPage('.', { touch: false }),
+      held = (code, axis) => {
+        b.key(code, true);
+        b.fly();
+        const v = Math.abs(b.run(`input.${axis}`));
+        b.key(code, false);
+        b.fly();
+        return v;
+      },
+      all = () => [held('KeyS', 'pitch'), held('KeyW', 'pitch'), held('KeyD', 'roll')];
+    b.page.simpleCtl = () => simple;
+    b.run("state = 'flying'; S.airT = 60; S.upright = false");
+    const warm = all();
+    b.page.SW.cold.grip = 0.12;
+    const cold = all();
+    check(`frozen${simple ? ', simplistic controls' : ''}: pulling in as far as ever, pushing out and turning hardly`, near0(cold[0] - warm[0]) && warm[0] > 0.9 && cold[1] < 0.3 * warm[1] && cold[2] < 0.3 * warm[2], [warm, cold]); // prettier-ignore
   }
   console.log(failed ? `\n${failed} FAILED` : '\nall passed');
   process.exit(failed ? 1 : 0);

@@ -2,5 +2,5 @@
   "name": "sink-or-soar-playtest",
   "private": true,
   "description": "Flies the game in Node and saves pictures of it (see PLAYTEST.md)",
-  "dependencies": {"@napi-rs/canvas":"1.2.1","gl":"8.1.6","jsdom":"31.3.0","three":"0.128.0"}
+  "dependencies": {"@napi-rs/canvas":"1.2.1","gl":"10.0.0-rc.3","jsdom":"31.3.0","three":"0.128.0"}
 }

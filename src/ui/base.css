@@ -1,7 +1,8 @@
-/* The base look: page, HUD panels, menus, cards, buttons, scoreboard and the steering switch. index.html loads this file first and then
-   styles.css, whose rules win over the ones here.
-   Colours and sizes shared by many rules are the --custom properties in :root just below; change them there.
-   Scripts show and hide screens with the hidden attribute. */
+/* The look that the simulator (index.html) and the Arcade (arcade/index.html) share: page, HUD panels, menus, cards, buttons, scoreboard and the
+   steering switch. Each page loads this file first and then its own styles.css, whose rules win over the ones here.
+   Colours and sizes shared by many rules are the --custom properties in :root just below; change them there. A change here shows in both games.
+   Scripts show and hide screens with the hidden attribute.
+*/
 :root {
   --red: #e2231a;
   --red-deep: #a8150f;
@@ -358,6 +359,40 @@ button:focus-visible {
   display: grid;
   place-items: center;
   pointer-events: none;
+}
+#lessonLine {
+  position: fixed;
+  top: max(22%, 100px); /* (below the panels on a short screen) */
+  left: 12%;
+  right: 12%;
+  text-align: center;
+  font-size: 17px;
+  line-height: 1.4;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+}
+@media (max-height: 420px) {
+  #lessonLine {
+    font-size: 14px;
+  }
+}
+/* (a lesson's one cue in the air: under the flashes) */
+#lessonCue {
+  position: fixed;
+  top: max(34%, 130px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: clamp(20px, 4vw, 34px);
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: #ffe27a;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+  pointer-events: none;
+}
+/* (a lesson that is not open yet) */
+#lessons .btn:disabled {
+  opacity: 0.4;
+  cursor: default;
 }
 #countN {
   font-weight: 800;
@@ -727,6 +762,11 @@ h2 {
   outline-color: #fff;
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
+}
+/* (nothing to pick here right now: the side of a vario that is off) */
+.varioPick .opt:disabled {
+  opacity: 0.35;
+  pointer-events: none;
 }
 .opt-t {
   font-weight: 800;

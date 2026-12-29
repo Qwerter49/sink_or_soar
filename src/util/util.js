@@ -7,7 +7,7 @@
   const SW = (window.SW = window.SW || {});
   SW.worlds = SW.worlds || {};
   SW.PHONE = window.SW_PROFILE === 'phone'; // the lighter phone build (tools/build-phone.mjs sets it): see docs/PERFORMANCE.md
-  // A still picture behind the menus and no world until a flight is launched: phones and tablets (index.html decides; src/app/still-menu.js).
+  // A still picture behind the menus and no world until a flight is launched (index.html decides; src/app/still-menu.js).
   SW.STILL_MENU = !!window.SW_STILL_MENU;
   // thermalFallout (2026-12-22: "hold back the thermals throwing you out from turbulence. That needs to be tested"): off unless a page sets
   // window.SW_FEATURES = { thermalFallout: true } (DEV does). Off = no fall-out rough patch for you or the other pilots, as in Build 476.
@@ -23,15 +23,16 @@
       watch: true,
       highlights: true,
       realDetail: true,
+      trainingHills: false, // the training hills, a site of its own (src/world/worlds/hills.js): on where index.html says so
+      launchStance: false, // balancing the glider before the launch run (src/sim/launch-stance.js, docs/LAUNCH-PLAN.md): on where index.html says so
       thermalFallout: false // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
     },
     window.SW_FEATURES || {}
   ); // (watch on the phone too since 2026-12-15: +16% while watching)
-  /* Cloud base ("make lift practically die out at the base of a cloud ... impossible to fly in the middle of a cloud ...
-     bring cloud base up to 6000ft"). Lookout and Henson's: every cumulus sits at base (its soft bottom near base, its group
-     drawn `up` metres higher), every thermal column reaches base, and the engine (cloudAir in engine-world.js) fades all lift out over
-     the last `fade` metres below base. Above base you are in cloud: sinking, very rough air. A core still over `strong` m/s just under
-     base (a few clouds a day) shakes you hard in the last few hundred feet and into the cloud, and carries you no higher. */
+  /* Cloud base, 6,000 ft. Lookout and Henson's: every cumulus sits at base (its soft bottom near base, its group drawn `up` metres higher) and
+     every thermal column reaches base. Over the last `fade` metres below base the clouds take over the lift (src/world/cloud-air.js): a strong
+     thermal pulls on up into its cloud, where the air is very rough, and without a cloud over it the lift ends at base. A core over `strong`
+     m/s just under base (a few clouds a day) shakes you hard in the last few hundred feet. */
   SW.CLOUD = { base: 1829, up: 120, fade: 100, strong: 3.6 };
 
   const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -295,5 +296,23 @@
     return -1;
   }
 
-  SW.util = { launchCliff, findEdge, clamp, lerp, smooth, bump, hash, vnoise, fbm, makeRand, lin, linear, monotone, makePath, memo, pointGrid, nearestOf };
+  SW.util = {
+    launchCliff,
+    findEdge,
+    clamp,
+    lerp,
+    smooth,
+    bump,
+    hash,
+    vnoise,
+    fbm,
+    makeRand,
+    lin,
+    linear,
+    monotone,
+    makePath,
+    memo,
+    pointGrid,
+    nearestOf
+  };
 })();

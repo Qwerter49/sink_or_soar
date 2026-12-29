@@ -7,7 +7,9 @@
 */
 'use strict';
 /* ---------- Dev tools ---------- */
-SW.liftDbg = { ridge: 0, false: 0, cloud: 0 }; // worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart
+// worlds add their ridge, false-thermal and cloud-thermal lift here while liftAt runs, so the viewer can tell them apart. edge: how close to a
+// thermal's edge the point was, 0..1 (a Full day: src/sim/day-lift.js)
+SW.liftDbg = { ridge: 0, false: 0, cloud: 0, edge: 0 };
 /* Lift viewer switches (Show thermals / Show ridge lift). They are on the DEV screen only, off until switched on there, and saved
    (liftTherm / liftRidge). The lift is drawn only while dev mode is on. */
 const devOpt = { therm: false, ridge: false };
@@ -79,7 +81,8 @@ function placeFlying(h, x, y, z) {
 // No stall, spin, dive or held speed left over from before.
 function steadyFlight() {
   S.vHold = S.spin = S.diveT = 0;
-  S.upright = S.stalled = false;
+  S.stalled = false;
+  S.upright = staysUpright();
 }
 const FINAL_OUT = 150;
 function skipToFinal() {
@@ -106,13 +109,44 @@ function skipToFinal() {
     z = spot.z - h.z * out,
     gs = E.groundAt(spot.x, spot.z);
   placeFlying(h, x, Math.max(gs + 1.9 + hgt, E.groundAt(x, z) + 1.9 + 12), z); // hgt (default 20 m) over the landing spot (at least 12 m over the ground here)
-  showFlash('FINAL · TAP TO GO UPRIGHT', 'trick');
+  showFlash(staysUpright() ? 'FINAL' : 'FINAL · TAP TO GO UPRIGHT', 'trick');
 }
 
-/* Airborne starts: begin the flight already flying, 1000 or 2000 ft over launch or just under cloud base there (a little out in front of it,
-     heading out the launch direction) or 3000 ft over the landing zone (into the wind), prone at trim speed. Works on any world:
-     launch = the world's start, LZ = the world's lz or the landing spot skip-to-final finds. */
-const FT = 0.3048;
+/* Airborne starts: begin the flight already flying, 1000, 2000 or 7500 ft over launch or just under cloud base there (a little out in front of
+     it, heading out the launch direction) or 3000 ft over the landing zone (into the wind), prone at trim speed. Works on any world:
+     launch = the world's start, LZ = the world's lz or the landing spot skip-to-final finds.
+     7500 ft is about 2,300 ft over the cloud tops, for looking down on them: there the tug heads so that your shadow crosses the nearest
+     cloud below. Let go and come down to within 1,500 ft of it to see the pilot's glory round the shadow (render/glory.js). */
+const FT = 0.3048,
+  OVER_LAUNCH = { l1000: 1000, l2000: 2000, l7500: 7500 }; // ft
+/* The heading h, straight and level from p (V3) at the tow speed, that takes your shadow over the grown cloud below it can reach first, and after
+     how many seconds t; null when there is none. The clouds drift with the wind at their height, you with the wind at yours. */
+function towToCloud(p) {
+  const MID = 150, // m over cloud base: about where the shadow falls on a cloud
+    base = E.world.cloudBase,
+    down = (p.y - base - MID) / SUN_DIR.y; // m along the sun's rays from the glider to there
+  if (!base || !(down > 0)) return null;
+  const shadow = p.clone().addScaledVector(SUN_DIR, -down),
+    here = windAt(p.y, {}, true),
+    there = windAt(base, {}, true),
+    drift = new V3(there.x - here.x, 0, there.z - here.z), // of the clouds, as seen from the glider
+    to = new V3();
+  let best = null,
+    soonest = 180; // s: a cloud farther off has faded by then
+  for (const { mesh, mat } of E.puffSets) {
+    const ball = mesh.geometry.boundingSphere;
+    if (mat.opacity < 0.6 || ball.radius > 1500) continue; // (too young or nearly gone; a cloud street is many clouds in one)
+    mesh.updateWorldMatrix(true, false);
+    to.copy(ball.center).applyMatrix4(mesh.matrixWorld).sub(shadow).setY(0);
+    // the time it takes to meet it: |to + drift t| = tow speed x t, by going back and forth between the two sides
+    let t = 0;
+    for (let i = 0; i < 12; i++) t = Math.hypot(to.x + drift.x * t, to.z + drift.z * t) / TOW.v;
+    if (!(t < soonest)) continue;
+    soonest = t;
+    best = to.clone().addScaledVector(drift, t);
+  }
+  return best && best.lengthSq() > 1 ? { h: best.normalize(), t: soonest } : null;
+}
 function covenantTP() {
   // the 'COVENANT COLLEGE' turnpoint of any of this world's cross-country tasks
   const w = E.world || SW.worlds[worldKey]; // (phones before the first launch: the site's summary)
@@ -165,7 +199,7 @@ function startAirborne(where) {
     overLZ = where === 'lz',
     cov = where === 'cov',
     atBase = where === 'base' || cov,
-    ft = overLZ ? 3000 : where === 'l2000' ? 2000 : 1000;
+    ft = overLZ ? 3000 : OVER_LAUNCH[where];
   const cb = (SW.xc.task && SW.xc.task.base) || SW.cloudBase(E.world.key); // cloud base (m, world height): the day's task base, else the world's
   let x, z, base, h;
   if (overLZ) {
@@ -194,6 +228,14 @@ function startAirborne(where) {
   }
   if (!(h.lengthSq() > 0)) h.set(0, 0, -1);
   freshRun();
+  if (where === 'l7500') {
+    E.update(0, 0.6); // (freshRun rolled the day's wind: this builds its clouds and puts them where they are)
+    const p = new V3(x, base + ft * FT, z);
+    let cloud = towToCloud(p);
+    // With a long way to go, start up to 800 m nearer: from this high that is still over launch, and the cloud may be gone a minute later.
+    if (cloud && cloud.t > 25) cloud = towToCloud(p.addScaledVector(cloud.h, Math.min((cloud.t - 25) * TOW.v, 800))) || cloud;
+    if (cloud) ({ h, x, z } = { h: cloud.h, x: p.x, z: p.z });
+  }
   placeFlying(h, x, Math.max(atBase ? cb - 30 : base + ft * FT, E.groundAt(x, z) + 30), z); // cloud base: 30 m (100 ft) under it
   towStart(h); // on tow behind the Dragonfly until a tap releases
   showFlash(
@@ -207,7 +249,7 @@ function startAirborne(where) {
 /* Aerotow: the airborne dev starts begin on tow behind a Moyes Dragonfly tug, 60 m of rope, the tug a little low.
      The tug flies straight and level at 30 mph through the air; the glider is held on the rope (its own flight model does not steer it)
      until a tap releases (launch.js launchTap). After release the tug turns away and goes down, and is gone after 40 s. */
-// Tug height: the horizon is at the pilot's eye, which hangs 1.3 m under the keel (helmetEyeLocal), so the tug flies 2.4 m BELOW the
+// Tug height: the horizon is at the pilot's eye, which hangs 1.3 m under the keel (ownEye), so the tug flies 2.4 m BELOW the
 // glider's keel (up): eye level then crosses the tug at its cockpit, about 1.1 m above its wheels and 0.8 m under its wing. Same for every
 // glider. v: tow speed (m/s), rope: its length (m), after: seconds since the release.
 const TOW = (SW.tow = { on: false, v: 13.4, rope: 60, up: -2.4, h: new V3(), tug: null, line: null, after: 0 });
@@ -351,7 +393,7 @@ document.querySelectorAll('button[data-air]').forEach(b =>
     ensureWorld(
       () => startAirborne(b.dataset.air),
       () => (menu.hidden = false)
-    ); // (phones: the site may not be loaded yet)
+    ); // (the site may not be loaded yet)
   })
 );
 
@@ -408,6 +450,29 @@ const lvMat = new THREE.ShaderMaterial({
   fragmentShader:
     'varying vec3 vC; varying float vA;\n#include <logdepthbuf_pars_fragment>\nvoid main(){\n#include <logdepthbuf_fragment>\nvec2 d = gl_PointCoord - 0.5; float r = dot(d, d) * 4.0; if (r > 1.0) discard; gl_FragColor = vec4(vC, vA * (1.0 - r * r)); }'
 });
+/* Ultra lights the scene in high dynamic range and lays its clouds over the finished picture: there the dots would come out pale and vanish
+   behind any cloud. So on Ultra they are drawn last, with its labels, in the same colours as on High (SW.ultra.over, render/ultra/post.js), and
+   find out themselves whether the ground, a tree or a glider stands in front of them. Clouds do not hide them. */
+const LV_PLAIN = { vert: lvMat.vertexShader, frag: lvMat.fragmentShader };
+let lvUltra = false;
+function lvSetUltra(on) {
+  lvUltra = on;
+  if (on) Object.assign(lvMat.uniforms, SW.ultra.over.uniforms);
+  lvMat.vertexShader = on
+    ? LV_PLAIN.vert
+        .replace('void main(){', 'varying float vZ;\nvoid main(){')
+        .replace('gl_Position = projectionMatrix * mv;', 'gl_Position = projectionMatrix * mv; vZ = -mv.z;')
+    : LV_PLAIN.vert;
+  lvMat.fragmentShader = on
+    ? LV_PLAIN.frag.replace(
+        'void main(){',
+        'uniform sampler2D tDepth; uniform float uFar; uniform vec2 uPx; varying float vZ;\nvoid main(){\nif (vZ > pow(uFar + 1.0, texture2D(tDepth, gl_FragCoord.xy * uPx).r) - 1.0) discard;'
+      )
+    : LV_PLAIN.frag;
+  lvMat.depthTest = !on;
+  lvMat.needsUpdate = true;
+  lvPts.layers.set(on ? SW.ultra.over.layer : 0);
+}
 const lvPts = new THREE.Points(lvGeo, lvMat);
 lvPts.frustumCulled = false;
 lvPts.visible = false;
@@ -453,6 +518,8 @@ function updateLiftViewer(dt) {
     lvOn = false;
     return;
   }
+  const ultra = !!(SW.ultra && SW.ultra.on);
+  if (ultra !== lvUltra) lvSetUltra(ultra);
   if (!lvOn) {
     for (let i = 0; i < LV_N; i++) lvSpawn(i);
     lvOn = true;
@@ -504,7 +571,7 @@ $('btnDevFinal').addEventListener('click', () => {
 $('btnDevFinal2').addEventListener('click', () => {
   if (state === 'loading') return;
   initAudio();
-  ensureWorld(skipToFinal, () => (menu.hidden = false)); // (phones: the site may not be loaded yet)
+  ensureWorld(skipToFinal, () => (menu.hidden = false)); // (the site may not be loaded yet)
 });
 [
   ['therm', 'liftTherm'],

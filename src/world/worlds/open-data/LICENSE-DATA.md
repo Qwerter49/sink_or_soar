@@ -7,6 +7,8 @@ The game code is MIT licensed. The data in this folder is not: each source keeps
 - **covenant-detail.js**, **pointpark-detail.js** and the Lookout backside sets (**backl-detail.js**, **backm-detail.js**, **backn-detail.js**, **backs-detail.js**): `chm` from Meta and World Resources Institute global canopy height maps v2 (10 m p95), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/), resampled; `dem` from USGS 3DEP 1 m lidar DEMs (GA Statewide 2018 B18, TN Hamilton County B25), public domain.
 - **lookout-detail.js**, **cloudland-detail.js**, **covenant-detail.js**, **pointpark-detail.js** and the four backside sets, `bld` (buildings) and `pow` (power lines (none shipped now)): derived from Overture Maps release 2026-12-16.0, which includes data © OpenStreetMap contributors. Available under the Open Database License 1.0 (https://opendatacommons.org/licenses/odbl/1-0/). This extract is a derivative database and is shared under the same license.
 
+- **hills-detail.js** (the training hills): `near` and `wide` (ground heights) and `trees` (tree heights) from USGS 3DEP lidar (GA Statewide 2018 B18), public domain; `cover` from ESA WorldCover 2021, CC BY 4.0. Made by `tools/make-hills-data.mjs`. The two buildings in `../hills-ground.js` are from Overture Maps, ODbL 1.0, as above.
+
 Generator scripts: `map-detail/tools/` (fetch_lidar.py, fetch_overture.py, build_lookout_detail.py).
 
 Henson's Gap sets (h*-detail.js, HENSONS MAP DEV, 2026-12-22): ground from USGS 3DEP lidar DEMs (TN West 2019, public domain); tree heights from USGS lidar (hlaunch, hridge) and from Meta and WRI global canopy height v2, CC BY 4.0 (hvalley); buildings from Overture Maps 2026-12-16 under ODbL 1.0, as above.

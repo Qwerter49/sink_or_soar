@@ -1,6 +1,6 @@
 /* HUD: speed/alt/vario/wind boxes, gate pip, combo meter, flash messages, hints.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, input/devices.js, app/run-state.js, modes/xc.js, util/util.js, sim/flight-state.js, ui/settings.js, sim/wind.js,
+   Uses: app/shared.js, input/devices.js, sim/day.js, app/run-state.js, modes/xc.js, util/util.js, sim/flight-state.js, ui/settings.js, sim/wind.js,
      modes/freestyle.js, sim/landing.js, sim/scoring.js, input/input-state.js, sim/free-score.js, modes/rivals.js, render/glider-model.js.
    Used by: 17 other files (most of the game).
 */
@@ -74,12 +74,15 @@ function updatePip() {
     tp = null;
   const list = gates();
   if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
-  else if (state === 'flying' && xcMode() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
+  else if (state === 'flying' && (tp = SW.careerUi.corner())) {
+    tp = tp.mark; // (on the ground, at its landmark)
+    target = pipT.set(tp.x, E.groundAt(tp.x, tp.z), tp.z);
+  } else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);
   pipD.textContent = tp
-    ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - tp.r) / 1000).toFixed(1)} km`
+    ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)) / 1000).toFixed(1)} km`
     : `${Math.round(lenF(target.distanceTo(S.pos)))} ${lenU()}`;
 }
 const el = {
@@ -94,12 +97,15 @@ const el = {
   comboLab: $('comboLab'),
   comboPts: $('comboPts'),
   comboFill: $('comboFill'),
-  danger: $('danger')
+  danger: $('danger'),
+  scoreTag: $('pScore').querySelector('.tag')
 };
 const elV = { val: $('vVal'), fill: $('vFill'), lift: $('vLift') };
 const elW = { arrow: $('wArrow'), lab: $('wLab'), val: $('wVal'), gs: $('gsVal') };
 let pulse = 0;
 function updateHUD(dt) {
+  const hills = worldKey === 'hills'; // no points there: how far from the launch instead
+  el.scoreTag.textContent = hills ? `FROM LAUNCH · ${lenU().toUpperCase()}` : 'SCORE';
   el.score.textContent = fmtN(score.banked);
   el.time.textContent = `TIME ${fmt(elapsed + penalty)}${penalty ? ` · +${penalty} s` : ''}`;
   el.spd.textContent = spdF(S.v);
@@ -157,7 +163,11 @@ function updateHUD(dt) {
   el.gate.textContent = freestyle()
     ? 'FREESTYLE'
     : !racing()
-      ? 'FREE FLIGHT'
+      ? SW.day.on
+        ? `${SW.fullDay.comp() ? `DAY ${SW.fullDay.info().no} OF ${SW.fullDay.days()}` : 'DAILY'} \u00b7 ${SW.day.text(SW.day.hour)}`
+        : SW.lessons.on()
+          ? `LESSON ${SW.lessons.number()}`
+          : 'FREE FLIGHT'
       : nextGate >= list.length
         ? 'FINISH'
         : `GATE ${nextGate + 1}/${list.length}`;
@@ -165,11 +175,13 @@ function updateHUD(dt) {
   const flying = state === 'flying',
     c = flying ? clamp(1 - S.prox / ZONE, 0, 1) * clearOfLaunch() : 0;
   if (ffOn()) {
-    el.score.textContent = fmtN(ffTotal());
+    el.score.textContent = fmtN(hills ? lenF(Math.hypot(S.pos.x - E.world.start.x, S.pos.z - E.world.start.z)) : ffTotal());
     el.comboLab.textContent = `${ffSummary()} · OUT ${dist1(FF.far)}`;
     el.comboPts.textContent = FF.tris.length ? `△ ${FF.tris.length}` : '';
     el.comboFill.style.width = '0%';
     el.combo.classList.remove('hot');
+    if (SW.wingman.on()) wingmanHud();
+    else if (SW.career.on()) careerHud();
   } else if (freestyle()) {
     [el.comboLab.textContent, el.comboPts.textContent] = fsHud();
   } // (src/modes/freestyle.js)
@@ -212,7 +224,7 @@ const LD = { buf: [], d: 0, px: 0, pz: 0 },
   elLD = { now: $('ldNow'), req: $('ldReq'), to: $('ldTo') };
 const ldTxt = x => (x >= 99 ? '99+' : x.toFixed(x < 10 ? 1 : 0));
 function glideTarget() {
-  if (xcMode() && SW.xc.task) {
+  if (onTask()) {
     const tp = SW.xc.target();
     return tp ? { x: tp.x, z: tp.z, r: tp.r, name: tp.isGoal ? 'GOAL' : tp.name } : null;
   }
@@ -251,6 +263,26 @@ function updateGlideBox(dt) {
   elLD.req.className = req === null || !air || Number.isNaN(now) ? '' : req <= now ? 'ok' : req <= now * 1.15 ? 'near' : 'bad';
 }
 
+// The Wingman Weekend: this flight's points so far, and on a task the next turnpoint, with the day on the line below.
+function wingmanHud() {
+  const X = SW.xc,
+    tp = X.target();
+  el.score.textContent = SW.wingman.yours().fly;
+  updatePip();
+  if (!onTask()) return;
+  el.time.textContent = el.gate.textContent;
+  el.gate.textContent = tp
+    ? `${tp.isGoal ? 'GOAL' : `TP ${X.next + 1}/${X.points.length - 1}`} \u00b7 ${tp.name}`
+    : 'TASK DONE \u00b7 LAND IT';
+}
+// Career mode: the flight's task and how far along it is (src/ui/career-ui.js), with the time of day on the line below.
+function careerHud() {
+  updatePip();
+  const line = SW.careerUi.hud();
+  if (!line) return;
+  el.time.textContent = el.gate.textContent;
+  el.gate.textContent = line;
+}
 function xcHud() {
   const X = SW.xc,
     tp = X.target(),
@@ -290,7 +322,9 @@ const ffSummary = () => `AIR ${fmt(FF.air).replace(/\.\d+$/, '')} · +${Math.rou
 function updateStallAndDanger() {
   const flying = state === 'flying';
   el.stall.hidden = !(S.stalled && flying && !quietWarn());
-  el.danger.style.opacity = flying ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0;
+  // (at the training hills a whole flight is near the ground, which is where it should be: only trees and buildings count)
+  const near = flying && !(staysUpright() && S.proxKind === 'ground');
+  el.danger.style.opacity = near ? clamp((6 - S.prox) / 6, 0, 1) * 0.9 * clearOfLaunch() : 0;
 }
 
 /* ---------- Sun glare ---------- */
@@ -306,9 +340,11 @@ function updateGlare(dt) {
   glareT -= dt;
   if (glareT <= 0) {
     glareT = 0.15;
-    glareVis = facing > 0.6 ? clamp(E.sunVis(camera.position.x, camera.position.y, camera.position.z), 0, 1) : 0;
+    glareVis = facing > 0.6 ? clamp(E.sunVis(camera.position.x, camera.position.y, camera.position.z, SUN_DIR), 0, 1) : 0;
   }
-  const op = U.smooth(0.72, 0.97, facing) * glareVis;
+  // (Max draws the sun's glare itself, in the picture: render/ultra/lens.js)
+  const low = SW.dayLight.now ? U.smooth(0.05, 0.6, SW.dayLight.now.sun.g) : 1, // (a Full day: you can look into a sun that is about to set)
+    op = SW.ultra && SW.ultra.max ? 0 : U.smooth(0.72, 0.97, facing) * glareVis * low;
   glare.style.opacity = op.toFixed(3);
   if (op < 0.01) return;
   sunP.copy(camera.position).addScaledVector(SUN_DIR, 1000).project(camera);

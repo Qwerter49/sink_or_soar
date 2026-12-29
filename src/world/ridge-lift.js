@@ -19,7 +19,7 @@
      opts.share(x, z)   this site's share of the air at (x, z) on the joined map (0 over the other site), optional
      opts.faceK(x, z)   extra multiplier on a face's lift (Lookout: wooded stretches of brow with no rock make less), optional
    Returns { lift(P), turb(P), info(P) }. lift adds to SW.liftDbg.ridge for the dev viewer and audits.
-   Uses: util/util.js, world/engine-world.js, sim/wind.js, dev/dev-tools.js.
+   Uses: util/util.js, sim/day.js, sim/day-wind.js, world/engine-world.js, sim/wind.js, dev/dev-tools.js.
    Used by: world/worlds/lookout.js, world/worlds/hensons.js, sim/wind.js.
 */
 (function () {
@@ -277,7 +277,7 @@
       }
       if (anaOn) {
         const ceilA = c.top + 0.25 * rel0;
-        r.ana = T.ANA * ana * (1 - 0.5 * Math.min(1, wf)) * smooth(ceilA, ceilA - 60, P.y);
+        r.ana = T.ANA * ana * (1 - 0.5 * Math.min(1, wf)) * smooth(ceilA, ceilA - 60, P.y) * SW.day.now.strength; // (a Full day: as warm as the ground is)
         r.lift += r.ana;
       }
       if (down > 0) {
@@ -295,6 +295,8 @@
         r.lee = Math.max(r.lee, lee2);
         r.sink += T.LEE_SINK * sp * lee2;
       }
+      // the morning of a Full day: the night wind runs down the slope, and the air over it sinks (src/sim/day-wind.js)
+      if (SW.day.now.night) r.sink -= SW.dayWind.nightOver(c.gx, c.gz, P.y - opts.height(P.x, P.z), cT).y;
       // how hard the rotor hits: grows faster than the wind (light winds barely, strong winds hard)
       r.rot = Math.min(1.3, Math.pow(wf, 1.5) * (r.lee + 1.1 * r.base + 0.4 * r.shadow));
       return r;
@@ -399,7 +401,12 @@
       SW.ridgeLift.rot = q.rot * T.JOLT;
       return q.wf * (T.ROTOR * q.lee + T.SHADOW * q.shadow + T.BASE_T * q.base);
     }
-    return { lift, turb, info, sample, tiles: () => Dc.size };
+    // reset: forget the ground looked up so far, after it changed (the level editor)
+    const reset = () => {
+      Hc.clear();
+      Dc.clear();
+    };
+    return { lift, turb, info, sample, tiles: () => Dc.size, reset };
   }
   SW.ridgeLift = { make, inst: {}, rot: 0 };
 })();

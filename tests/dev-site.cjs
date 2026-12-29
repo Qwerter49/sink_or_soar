@@ -109,8 +109,8 @@ check(
   check('no-arcade: reads back what it saved', open('/sink_or_soar/no-arcade/', saves).ls.getItem('groundhorny.steer') === 'tilt');
   check(
     'no-arcade: marked on the menu, in the title and in the manifest',
-    other.title.added === ' NO ARCADE' &&
-      other.page.document.title === 'Sink or Soar NO ARCADE' &&
+    other.title.added === ' TRY OUT' &&
+      other.page.document.title === 'Sink or Soar TRY OUT' &&
       /manifest-no-arcade\.webmanifest$/.test(other.manifest.href)
   );
   other.ls.clear();

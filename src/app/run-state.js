@@ -1,6 +1,6 @@
 /* Game state machine variable, race/free mode, run bookkeeping, score object, resetRun().
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: modes/comp.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
+   Uses: modes/comp.js, sim/day.js, render/day-light.js, modes/lessons.js, util/util.js, app/shared.js, ui/menus.js, modes/xc.js, input/input-state.js, sim/flight-state.js, sim/wind.js,
      render/gfx.js, modes/rivals.js, render/glider-model.js, THREE (three.js r128, loaded from index.html).
    Used by: 29 other files (most of the game).
 */
@@ -14,15 +14,20 @@ let landed = false,
   nextGate = 0,
   hits = 0,
   prevState = 'flying',
-  crashCause = '';
+  crashCause = '',
+  atSetup = false; // standing at the set-up area of a Full day (src/ui/setup-area.js), also while a menu lies over it
 const score = { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0 };
 const gates = () => E.gates;
 const racing = () => mode === 'race',
   isComp = () => mode === 'comp' || mode === 'comps',
   xcMode = () => isComp() || SW.SPORT.includes(mode) || SW.OPEN.includes(mode); // SW.OPEN = the open class tasks, comp = all of them in turn (src/modes/comp.js)
-// A mode this world can fly (cross-country needs the world's task)
+// Turnpoints to fly: a cross-country task, or a day of the Wingman Weekend that has one (src/modes/wingman.js)
+const onTask = () => (xcMode() && !!SW.xc.task) || SW.wingman.task();
+// A mode this world can fly (cross-country needs the world's task; a site can name the only ones it has: `only` in the world's file)
+const menuSite = () => SW.worlds[SW.menuWorld || worldKey] || {};
 const modeOK = m =>
-  (m !== 'race' || !!(SW.worlds[SW.menuWorld || worldKey] || {}).race) &&
+  (!menuSite().only || menuSite().only.includes(m)) &&
+  (m !== 'race' || !!menuSite().race) &&
   (m !== 'xc' || !!SW.xc.task) &&
   (m === 'xc' || !(SW.OPEN.includes(m) || SW.SPORT.includes(m)) || SW.xc.has(m)) &&
   (m !== 'comp' || SW.OPEN_COMP.slice(0, 5).every(k => SW.xc.has(k))) &&
@@ -30,7 +35,9 @@ const modeOK = m =>
 
 /* The pilot back at the start, standing ready: also used for another launch attempt the same day (blown launch in cross-country). */
 function resetPilot() {
+  atSetup = false;
   resetFallout(); // (src/sim/wind.js)
+  SW.coring.reset();
   camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
   finK = 0;
   resetVG(); // launch with the VG loose
@@ -40,6 +47,7 @@ function resetPilot() {
   S.fl = 0;
   S.dart = false;
   S.injured = false;
+  S.hitTree = false;
   S.crashTier = 0; // (the last crash's tier: src/sim/scoring.js crash)
   ffReset();
   clearWhack();
@@ -80,7 +88,12 @@ function resetPilot() {
   S.vPeak = 0;
   S.stallT = 0;
   S.pose = 0;
+  S.rolling = null; // on the wheels, and how flat the ground has pushed the pilot (src/sim/hill-flight.js)
+  S.dragK = S.flPk = 0;
+  SW.apron.set(staysUpright() || SW.career.apron()); // the training hills' harness, and career mode's until you own a pod (src/render/lesson-gear.js)
   S.stalled = false;
+  S.stallWait = 0; // s a stall lasts at least, when it isn't the usual one (src/sim/tail-launch.js)
+  S.missing = 0; // m/s of air that the wing missed at the end of the ramp (the same)
   S.spin = 0;
   S.spinRec = 0;
   S.spinAcc = 0;
@@ -114,17 +127,36 @@ function setWind(level) {
   wind.level = level;
   wind.on = level > 0;
 }
+// The strongest wind the site offers: Medium at the training hills.
+const windMost = () => (worldKey === 'hills' ? 2 : WLEVELS.length - 1);
+// The wind picked in the menu, as far as the site has it
+function pickedWind() {
+  const st = store.get('windLevel');
+  return Math.min(windMost(), st !== null && WLEVELS[+st] ? +st : wind.level);
+}
 function resetRun() {
+  SW.day.stop(); // midday, unless a Full day starts its clock right after this (src/modes/full-day.js begin)
   {
-    // competition days bring their own wind (SW.comp.wind); any other flight goes back to the wind picked in the menu
-    const st = store.get('windLevel'),
-      lv = isComp() ? SW.comp.wind() : st !== null && WLEVELS[+st] ? +st : wind.level;
+    // competition days and daily flying bring their own wind (SW.comp.wind, SW.fullDay.windLevel); any other flight goes back to the wind picked in the menu
+    // (a lesson of the training hills brings its own too, straight up the slope: src/modes/lessons.js; so does a placeholder lesson of career mode)
+    const placeholder = SW.career.hill() ? SW.career.current() : null,
+      lv = SW.lessons.on()
+        ? SW.lessons.wind()
+        : isComp()
+          ? SW.comp.wind()
+          : SW.fullDay.picked()
+            ? SW.fullDay.windLevel()
+            : placeholder
+              ? placeholder.wind
+              : pickedWind();
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
+    if (SW.lessons.on()) wind.dayCross = wind.dayOff = 0;
   }
-  if (!E.world) return; // phones before the first launch: there is no world to stand in yet; ensureWorld (menus.js) calls this again
+  if (!E.world) return; // before the first launch there is no world to stand in yet; ensureWorld (menus.js) calls this again
   E.treeFar = SW.FEAT.nearTreesOnly ? 4000 : 0; // m: phones draw trees within 4 km only (0 = all of them)
   if (E.world.newFlight) E.world.newFlight(); // a new thermal layout every flight (Lookout: docs/PHYSICS.md)
+  SW.dayLight.newMorning(); // (the training hills: the hour of this flight)
   resetPilot();
   launchTries = 0;
   elapsed = penalty = nextGate = hits = 0;
@@ -134,9 +166,11 @@ function resetRun() {
   Object.assign(score, { banked: 0, combo: 0, mult: 1, outT: 0, loops: 0, rolls: 0, orbs: 0, wos: 0 });
   fsReset();
   trickReps = {}; // (freestyle swoops: src/modes/freestyle.js)
+  SW.wingman.leave(); // (its task comes back in SW.fullDay.begin)
   SW.xc.reset();
   SW.rivals.order = isComp() ? SW.comp.order() : null;
   SW.rivals.outNames = isComp() ? SW.comp.out() : [];
+  SW.dayRivals.stop(); // (the Daily comp's own come back in SW.fullDay.begin)
   SW.rivals.reset();
   rivalT = 0;
   lastPlace = 0;

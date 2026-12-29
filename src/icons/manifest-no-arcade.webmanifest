@@ -1,6 +1,6 @@
 {
-  "name": "Sink or Soar no Arcade",
-  "short_name": "Soar no Arcade",
+  "name": "Sink or Soar Try Out",
+  "short_name": "Soar Try Out",
   "description": "A 3D hang gliding game: the test copy without the Arcade",
   "start_url": "../../index.html",
   "scope": "../../",

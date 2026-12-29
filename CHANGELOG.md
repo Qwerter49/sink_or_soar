@@ -4,13 +4,171 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
-- Branch `dev-no-arcade` (not on `dev`): the Arcade (Birg, Streif, Mystery Park) is removed, with its EUROPE card on the home menu.
-- DEV Build 485 (SOS-63, SOS-191): the Stunt Wing's leftover code is removed from the simulator. No menu there offered it, so nothing changes for players. The Arcade keeps its own.
-- DEV Build 484 (SOS-191): less code and a faster game, with nothing changed for players except the Milk Run. Full list and how it was checked: docs/SIZE-REPORT-484.md.
-  - The Milk Run (a task on DEV only) is removed, and with it the second mountain that every flight built 51 km away.
-  - Repeated and unused code is gone from the simulator and the Arcade, which now share files. The map data is packed tighter, value for value the same.
-  - A site builds in about two thirds of the time, a frame takes about a quarter less work, and the first launch downloads about a fifth less.
-- The rougher fall out of a thermal (SOS-170): on DEV only until it is tested (`SW.FEAT.thermalFallout`).
+- DEV Build 593: nothing in the notebook scrolls on phones either, and the hands are gone.
+  - The hands and thumbs holding the notebook are removed.
+  - On phones, what doesn't fit is on the next page: TURN OVER and TURN BACK, or swipe across. The main menu and pause are one page each, drawn a little smaller where the screen needs it.
+  - The DEV screen is in the notebook too.
+  - PLAY EUROPE is off the main menu. The Europe game and its maps are kept, with no way in from the menu.
+- DEV Build 592: a bigger field notebook on computers, with no scrollbars.
+  - In a desktop window the notebook now grows to fill most of the screen, writing and buttons with it.
+  - Nothing in it scrolls. What doesn't fit on a page is on the next one: TURN OVER and TURN BACK under it, or the mouse wheel. Phones are laid out as before.
+  - MY BESTS and the BUILDING screen are in the notebook too.
+  - The picture behind the menus is the view from the set-up area at Lookout, with the morning fog in the valley. Phones get it too.
+- DEV Build 591: flying is half as fast again.
+  - In the air, 1x is now 150% of the old speed, and the 2x, 5x, 10x and 20x buttons multiply that, so 20x is 30 times the old speed.
+  - The flight itself is the same, only sooner: glide, climb, scores and flight times are as before.
+  - The ramp and the launch run are at the old speed, and the new speed comes in over 3 seconds after takeoff. The set-up area and the day's clock on the ground are unchanged.
+  - In the air there is a third less time to react, the landing flare included.
+  - DEV: GAME SPEED on the DEV screen picks 100%, 125%, 150%, 175% or 200%.
+- DEV Build 590: the rest of the menus are in the field notebook too.
+  - The main menu, the flight steps, competitions, settings, HUD and graphics settings, how to fly, pause and the results are pages of the same notebook.
+  - Where the screen is wide, the main menu has the game's name on the left and what you can fly on the right.
+  - Europe (the old arcade game) looks as before.
+- DEV Build 589: career mode is a field notebook.
+  - Career mode's cards are now pages of your notebook, held up in front of the view, with your thumbs on the corners. Where the screen is wide there are two pages: the heading on the left, the rest on the right.
+  - At the set-up area, TASKS, WORK, SHOP, EVENTS and the logbook have tabs along the edge, so you can flip from one to another without going back.
+  - The career panel at the set-up area is a slip of the same paper.
+- DEV Build 588: recognition for every competition day (SOS-217).
+  - In career mode, each day of a sport or open class competition that you fly now earns XC recognition, shown on the day's results.
+  - For your flying: 1 for each km of the course you made, 1 for each 10 minutes in the air, 2 for each 1,000 ft your highest point was above launch, and 15 for making goal.
+  - For your place that day, 1st to 11th: 40, 32, 26, 21, 17, 14, 12, 10, 9, 8 and 7.
+  - The open class gives half as much again.
+  - A day you never left the ground, were hurt or sat out gives none. What you get at the end of the competition is unchanged.
+- DEV Build 587: Wingman Weekends come back, and count for more (SOS-217).
+  - In career mode the Wingman Weekend now comes round again 4 days after the last one ended, as long as the competitions don't take you yet (180 XC recognition). After that it is 10 days. It used to take another 30 flights.
+  - Every pilot who was in it gets XC recognition, also last place without a point. By place, 1st to 11th: 180, 140, 115, 95, 80, 70, 60, 50, 45, 40 and 35. Before: 150, 100, 75, 40, 40, 40, then 20, and nothing without points.
+  - The line under your career says how many days it is until the next one.
+  - The first weekend still comes after 30 flights. If you had one before this build, the next is open at once.
+- DEV Build 586: tomorrow's weather at the end of the day.
+  - When a day at Lookout ends, the weather report for the next day opens over your results: wind, direction, temperature, thermals and clouds for every hour. TOMORROW'S WEATHER on the results opens it again.
+  - In career mode it is also on the page where you pick how to rest, under the choices.
+  - It is the same forecast you get the next morning, 60 to 80% right. After a day off you fly a later day, so that morning brings a new report.
+  - No report after the last day of a competition or a Wingman Weekend.
+- DEV Build 585: more XC recognition, and two new career tasks (SOS-217).
+  - The cross-country tasks you get after your school tasks, the courses included, give about half as much recognition again. The first four (a thermal, ten minutes, above the ridge, half an hour) now come to 120, up from 75. The school tasks are unchanged.
+  - New task, two hours: stay up for two full hours ($90, 90 recognition). It opens when you have done the one hour task.
+  - New task, mile high: get 5,280 ft above sea level, about 3,260 ft over launch ($80, 80 recognition). It opens when you have done 1,000 ft over launch. The day's cloudbase has to be high enough, which it usually is from about 2 PM.
+  - Tasks you have already done give nothing extra.
+- DEV Build 584: held turns at 10x and 20x.
+  - Hold a turn too long at 20x and the game goes down to 10x by itself, after about a third of a circle. Keep holding and it goes on to 5x. From 10x it goes to 5x after most of a circle. It used to spin you round up to four times a second. Pick the speed again when you like.
+  - Go to 10x or 20x while you circle in a thermal and the circle goes on, at the same speed. A held key, a full stick or a phone tilted all the way now banks you 40 degrees in the thermal. It used to be 62, which was so steep that you sank.
+  - On the keys, a tap toward the turn tightens the circle and a tap against it widens it. Between taps it stays as it is. To leave, let go for a second or hold the key against the turn.
+- DEV Build 583: walk around the set-up area.
+  - At the set-up area you can now walk: around your glider, over the field behind the office and along the top of the cliff. Walls, trees, the fence and the gliders stop you, and you cannot go over the edge.
+  - On a phone or tablet, with tilt or touch, push the round joystick to walk and drag anywhere else to look. You can turn all the way round.
+  - On a computer W A S D walks and the arrow keys or a drag look around. On a controller the left stick walks and the right stick turns.
+  - The clock at the set-up area now goes at two minutes a minute. It was half an hour a minute. SPEED UP THE DAY is as fast as before, and waiting on the ramp is unchanged.
+  - A flight sped up with 2x to 20x no longer leaves that speed on when you are back on top.
+- DEV Build 582: other pilots mark the lift.
+  - The other pilots now circle on the middle of the thermal. They used to be 45 to 85 m off it on average, more often upwind in High wind, so following one could leave you in the sink beside the lift. The newer pilots still take longer to center, and any of them can still fall out for a moment and come back.
+  - At 5x, 10x and 20x they fly even circles, without jumps or flicker, so you can use them to find the lift at those speeds too.
+  - A pilot far above or below you is not over the middle of the lift at your height: a thermal leans with the wind.
+- DEV Build 581: new career tasks, and every task pays (SOS-217).
+  - Every task now pays money the first time you do it, from $5 for the first flights to $100 for the hardest. The list under TASKS shows what each one pays. Tasks you have already done pay nothing now.
+  - New cross-country tasks: fly over Sand Mountain ($45), Cloudland Canyon ($50), Covenant College ($75) and Point Park ($100), and get 100 ft above cloudbase ($90).
+  - New aero tasks: swoop a gazebo at either end of the landing field ($30), swoop launch ($40), and fly proximity for 2, 5, 10 and 20 seconds in one go ($10, $25, $50, $100). A swoop is 35 mph or faster. Proximity is within 40 ft of terrain, trees or a building, and the landing field does not count.
+  - Every one of them needs a safe landing.
+- DEV Build 580: finer controls at 10x and 20x, and normal speed before a crash.
+  - At 10x and 20x a tap on a key or a small nudge of the stick, a finger or the phone now turns you a few degrees, so you can correct your glide. At 20x the shortest tap used to turn you a third of a circle. Full bar still banks you all the way to circle in a thermal.
+  - Pushing all the way out at 10x and 20x flies slowly and no longer stalls.
+  - When you are about to fly into the ground, trees, a building or a cable at 10x or 20x, the game goes back to 1x with 7 seconds or more to turn away in nearly every case. Coming down on a landing field it does so too, in time to land. Pick the speed again when you are clear.
+  - The glider no longer jerks in the chase view at 5x, 10x and 20x when a picture comes late.
+- DEV Build 579: a rental for the Wingman Weekend, and spare parts for competitions (SOS-217).
+  - In career mode, if you break your glider or tear its sail in a Wingman Weekend and can't pay to mend it, the school lends you its Falcon: SHOP, then FLY IT. You can change back once yours is mended.
+  - A totaled glider of your own no longer ends the weekend: fly the school's. Totaling the school's still ends it. After the weekend you have your own glider back, in the state you left it.
+  - The shop sells spare parts once competitions are open to you: a spare tube ($50) and a spare control frame ($150), up to two of each. Buy them before you enter. A break in a competition then uses one up, mends the glider and costs you no day. A totaled glider still puts you out.
+- DEV Build 578: sail colors you can see from below (SOS-217).
+  - Light now shows through the sail, so from underneath it has its own colors and is no longer nearly black. This is on the phone graphics and on a computer's Low and High, for your sail and the other pilots'. Black stays black, and the sail from above is as it was.
+- DEV Build 577: leading edges for the rentals, and a new monarch sail (SOS-217).
+  - The Alpha has a blue leading edge and the school's Falcon a white one.
+  - A new Falcon in career mode has a new monarch sail: a red leading edge and blue, green, orange, red and yellow panels on black.
+- DEV Build 576: sails of their own for the rentals and the Falcons (SOS-217).
+  - A new Falcon in career mode has a monarch butterfly on its sail: orange with black veins, and dark edges with white spots.
+  - Rental sails are one color: the school's Falcon is red, the Alpha is orange (in the tutorial as well).
+  - The used Falcon you can buy is white, with a red leading edge and a red front part of the top.
+  - Your harness and helmet keep the colors you picked, and so do the sails of the Sport 3, the Litespeed and every glider outside career mode but the Alpha.
+- DEV Build 575: better pay and new prices in career mode (SOS-217).
+  - Odd jobs pay $15 an hour, and every day pays $40, whether you work or not. Days off count too.
+  - A hill instructor gets $25 an hour and $80 a day. Big jobs pay an instructor more as well, by the same share.
+  - A new Falcon costs $300 (it was $1,000) and a parachute $100 (it was $500).
+  - Parts for a used Falcon cost half: speed base tube $50, aero down tubes $50, aero king post $100. On every other glider they cost what they did.
+  - On a Falcon a long tear costs $225 to mend and a new sail $250, so that neither costs as much as a new Falcon.
+- DEV Build 574: an easier speed run, and box pattern markers on the ground (SOS-205, SOS-217).
+  - The speed run on the training hills asks for the bar in for 3 seconds, in one go or in pieces, however far you pull it. It was 60% of the flight, with the bar out again as you touch down. A belly flop still fails it.
+  - In career mode the marker of the box pattern stands on the ground at the windsock, the first house of the row, where New England Road meets Creek Road, and the creek. It used to hang in the sky at your own height. Where you have to fly is the same.
+- DEV Build 573: twice the energy in career mode (SOS-217).
+  - You have up to 200 energy and start with all of it. A night gives back 60, sleeping in until noon 120, and a whole day off 200. What flights and work take, and when your hands get slow, stays the same.
+  - The two longest big jobs take 10 and 12 hours again, for $240 and $300.
+- DEV Build 572: a kinder cold in career mode (SOS-217).
+  - Below the ridge the cold does nothing to you. Come down frozen and ice and numb hands are gone within seconds.
+  - However cold you are, you can pull in as far as ever. Only turning and pushing out get weaker.
+- DEV Build 571: energy in career mode (SOS-217).
+  - You have up to 100 energy and start with all of it. A flight at Lookout takes 10, and 1 more for every 10 minutes in the air. Work takes 10 an hour. The training hills take none.
+  - A night gives back 30. When a day is over you can also sleep in, which gives 60 and starts the next day at noon, or take the whole next day off for 100.
+  - Below 30 your hands on the bar get slower, at first hardly so, and at 10 plainly. Below 10 you can't launch.
+  - A Wingman Weekend waits for nobody: you can sleep in, but not take a day off. In a competition every night is an ordinary one.
+  - The two longest big jobs are shorter, as nobody has the energy for 12 hours: 9 hours for $220 and 10 for $270.
+- DEV Build 570: a weather report, temperature and cold (SOS-201, SOS-217).
+  - Every Full day begins with a weather report: wind, its direction, temperature, thermals and clouds at launch for each hour from 7 AM to 8 PM. At most 80% of it is right. WEATHER REPORT at the set-up area opens it again.
+  - Days have a temperature. It is low in the morning, highest just after midday and lower again in the evening, some days are warm and some cool, and it gets 3.6°F colder for every 1,000 ft you climb.
+  - In career mode you get cold without warm clothes. Ice grows in from the edges of the screen, and your hands lose their grip on the bar until you hardly steer at all. Fly lower to warm up. In the other modes you are dressed for it.
+  - The shop sells gloves ($20), warm pants ($30) and a warm jacket ($100). Each helps, and with all three on the cold does nothing to you.
+  - The glass-off comes only on warm days without over-development.
+  - DEV > TEMPERATURE picks how warm the days are, also for the day under way.
+- DEV Build 569: longer work in career mode (SOS-217).
+  - An 8 hour shift, at your usual pay an hour. It has to end by 8 PM, so start by noon.
+  - Big jobs: on some days one or two come up that take 5 to 12 hours and pay one sum, from $100 to $300. That is more an hour than any other work. The WORK button says BIG JOB while there is one.
+  - A big job that nobody takes is gone after 45 minutes to 2 hours of the day. There are none during a Wingman Weekend.
+- DEV Build 568: full days that you can't count on (SOS-201). On DEV only.
+  - The wind no longer comes up the hill all day. From mid-morning on it turns for half an hour to an hour at a time: across the launch, which is hard and at times impossible, or from behind, when you can only wait. Late afternoon has the most of it, the evening little.
+  - About one day in seven it blows over the back from late morning to the evening. Nobody launches then: fly early, or wait for the evening.
+  - One day in five over-develops, mostly around the peak hours: the clouds grow until they shut out the sun, and then nothing lifts any more, neither thermals nor ridge nor glass-off. On some of these days the sky opens again in the evening.
+  - The set-up area says what the air is doing now, and the day's results say what spoiled it. The other pilots wait for a launch window too.
+  - School days in career mode stay calm and steady.
+  - DEV > WEATHER picks the kind of day, also for the day under way.
+
+## Build 567r (2026-12-28): career mode, whole days at Lookout, the training hills, and a launch you balance
+
+DEV Builds 495 to 567 on top of 503r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over. What each DEV build changed, in full, is in this file at commit 7540c49.
+
+- CAREER, a new button on the home page (SOS-217). Learn at the training hills, fly your first mornings at Lookout on the Alpha and the school's Falcon, then whole days there: tasks, odd jobs, a shop with gliders, parts, varios and repairs, a logbook, recognition for cross-country or aerobatics, and events up to the Wingman Weekend and the competitions.
+- Whole days at Lookout, from sunrise to sunset (SOS-201, docs/DAILY-FLYING.md): Daily flying, the Daily comp (five days against five pilots) and the Wingman Weekend (three days against ten). The sun, the mountains' shadows, morning fog, wind, thermals, clouds and the evening glass-off follow the clock. Midday flights are as before.
+- The training hills, a new site with two small hills, the Alpha training glider and nine lessons (SOS-205, docs/TRAINING-HILLS.md).
+- Launching, at every site: you hold the nose and the wings with the bar while you stand on the ramp. Hold it in a little before you start, level the wings, and keep the pressure for about the first second of the run. The line on the ramp says what is wrong. On touch the first finger is the bar and a tap of a second one starts the run; a quick tap of one finger still works.
+- Flying: rolling follows the airspeed, a light pull-in adds a little speed instead of a dive, every glider has a real top speed and a steepest dive, and the roll is calmer on a slow final. Near the ground the wind eases and the glider levels off and floats before it lands.
+- Thermals: circle in the middle of one and you stay in it, in every wind. At 5x and up it almost holds you. Lookout's foothill thermals reach cloud base.
+- A 20x sim speed button.
+- You in the picture: the helmet cam sits in the pilot's head, with arms, hands on the bar and a body that moves. Launches and landings are redone after real ones. The gliders have speed bars with a real bend, and the Falcon is a true single surface glider.
+- The chase cam keeps the glider in the middle, and looking up takes it underneath.
+- The instrument sits in a pod at the corner of the bar, the look at it follows how far you squeeze the trigger, and it can be switched off.
+- On Ultra and Max the leaves show the lift, the gusts and the thermals (SOS-202).
+- GRAPHICS SETTINGS, in SETTINGS and in the pause menu: resolution, shadows, tree distance, frame rate, brightness, field of view and the effects, one by one (SOS-200).
+- The highlight reel is there for free flights too, always opens with the launch, and films it from close by.
+
+## Build 503r (2026-12-26): graphics picks in SETTINGS
+
+On top of 494r, only the graphics change of DEV Build 503; the other DEV builds since 494r are not in it.
+
+- Computers: SETTINGS > GRAPHICS has MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and PHONE.
+- Phones: with dev mode on, DEV > GRAPHICS LEVEL has PHONE, PC LOW, PC HIGH and PC HIGH + EFFECTS.
+- Every device: CLOUDS and LOW CLOUD are in SETTINGS (the FULL cloud look needs dev mode on a phone).
+
+## Build 494r (2026-12-25): Ultra and Max graphics, clouds you can climb beside, and a vario with a thermal assistant
+
+DEV Builds 484 to 494 on top of 483r, at the owner's word. Held back on DEV: the graphics level picker on the DEV screen, and the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over. What each DEV build changed, in full, is in this file at commit 57b623c.
+
+- Graphics on computers: a new level, ULTRA, and it is what computers now start on. Haze and softer light, clouds with depth and sunbeams, trees with leaves, standing grass, and gliders and pilots with real detail. A computer that had High saved starts on Ultra once; pick High again and it stays. MAX, in SETTINGS > GRAPHICS, is a level above it for strong graphics cards; its first start takes about a minute. The game lowers its resolution, and then the level, when a computer is too slow (docs/PERFORMANCE.md, docs/MAX-PLAN.md).
+- Clouds: fluffy edges and flat grey bases close up, wisps round cloud base, and low cloud and valley fog at Lookout. Phones get a light version (SOS-193, docs/CLOUDS.md).
+- The air round the clouds, at both sites: a strong thermal pulls you up into the cloud, where it is white and rough, and from Medium wind up there is smooth lift on a cloud's upwind side that carries you above cloud base. Away from clouds the air above base is still. Lower than about 1,150 ft under base the lift has not changed.
+- The pilot's glory: over a sunlit cloud, your glider's shadow with rings of rainbow light round it, on every graphics level (SOS-194).
+- A new instrument on the bar, THERMAL NAV: a map with your bank angle, red bubbles where you climbed and blue where you sank, and a ring on the core of the thermal. The vario from before stays as CLASSIC. SETTINGS > VARIO, or HUD SETTINGS in flight, picks the instrument and its side (SOS-195, docs/VARIO.md).
+- Look at the instrument in the helmet cam: hold LT or RT on a controller, Q or E on a keyboard, or a finger on the VARIO gauge on phones. The triggers no longer move the VG; LB and RB do.
+- The VG rope on the Sport 3 and the Litespeed RX gets longer as you pull VG on and streams in the wind. The base tubes have their real shapes: curved on the RX, slightly bent on the Sport 3, straight on the Falcon.
+- Phones: the score, speed, vario and buttons no longer lie over each other, upright or sideways, and pause, results, analysis and HUD SETTINGS fit small screens (SOS-192).
+- The menu: computers show a still picture too, so it opens sooner, and the site is built at the first launch. New pictures.
+- A site builds in about two thirds of the time and its first download is about a fifth smaller (SOS-191, docs/SIZE-REPORT-484.md). The Milk Run, switched off in production since 436.1r, is removed.
+- The clips in the highlights have no titles any more, on the screen and in SAVE REEL.
+- For developers: the level editor is in the repo (level-editor/README.md).
 
 ## Build 483r (2026-12-24): phones open the menu at once, and tilt is level after a pause
 

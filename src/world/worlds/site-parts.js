@@ -7,7 +7,7 @@
    How to change it: a change here changes every site. For one site only, change the numbers that site passes in.
    Keep the order of additions in the sums: the ground must come out exactly the same on every device and in the recorded flights.
    Uses: util/util.js, sim/wind.js (the windsock), THREE (three.js r128, loaded from index.html).
-   Used by: world/worlds/lookout.js, world/worlds/lookout-lz.js, world/worlds/hensons.js.
+   Used by: world/worlds/lookout.js, lookout-lz.js, hensons.js, hills-ground.js and hills.js.
 */
 (function () {
   'use strict';
@@ -241,18 +241,26 @@
       for (let a = 0; a < (rows.length - 1) * 2; a += 2) I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
       return add(new THREE.Mesh(surface(rows.flat(), I), material), false, true);
     };
+    // (userData.road: its width in m, for the picture of the country from the air: src/render/ultra/country.js)
+    const isRoad = (mesh, w) => {
+      mesh.userData.road = w;
+      return mesh;
+    };
     // A road w m wide along pts ({ x, z, nx, nz }, n the unit vector across it). edgeY(p, ax, az, bx, bz) gives the heights [left, right] of its edges.
     const road = (pts, w, material, edgeY) =>
-      strip(
-        pts.map(p => {
-          const ax = p.x - (p.nx * w) / 2,
-            az = p.z - (p.nz * w) / 2,
-            bx = p.x + (p.nx * w) / 2,
-            bz = p.z + (p.nz * w) / 2,
-            [ya, yb] = edgeY(p, ax, az, bx, bz);
-          return [ax, ya, az, bx, yb, bz];
-        }),
-        material
+      isRoad(
+        strip(
+          pts.map(p => {
+            const ax = p.x - (p.nx * w) / 2,
+              az = p.z - (p.nz * w) / 2,
+              bx = p.x + (p.nx * w) / 2,
+              bz = p.z + (p.nz * w) / 2,
+              [ya, yb] = edgeY(p, ax, az, bx, bz);
+            return [ax, ya, az, bx, yb, bz];
+          }),
+          material
+        ),
+        w
       );
     // edgeY for a road whose edges each lie `lift` m over the drawn ground
     const draped = lift => (p, ax, az, bx, bz) => [gridH(ax, az) + lift, gridH(bx, bz) + lift];
@@ -303,7 +311,9 @@
         if (prev >= 0) for (let j = 0; j < 3; j++) I.push(prev + j, b0 + j, prev + j + 1, prev + j + 1, b0 + j, b0 + j + 1);
         prev = b0;
       }
-      add(new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })), false, true);
+      const mesh = new THREE.Mesh(surface(P, I, C), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+      mesh.userData.bluff = true; // (for src/render/ultra/country-built.js)
+      add(mesh, false, true);
     };
 
     // The spot landing target: white and red rings of the given radii (m), biggest first, at (x, z) on ground height y
@@ -343,13 +353,14 @@
 
     /* The windsock at (x, z): reads the ground wind there, as the glider will feel it (SW.wind.ground: gusts and the LZ rotor included).
        Standard sock: five orange and white bands; it stands straight out at 15 kt and lifts quickly in light air (half way up by ~5 kt).
-       Limp in calm air, the tip points the way the air is going (land facing the mouth), it swings and flutters in gusts. */
-    const windsock = (x, z, poleMat) => {
-      const SIZE = 1.5, // times a standard sock
-        TOP = 11.1, // m up the pole
+       Limp in calm air, the tip points the way the air is going (land facing the mouth), it swings and flutters in gusts.
+       k: times the size of the one at a landing field. */
+    const windsock = (x, z, poleMat, k = 1) => {
+      const SIZE = 1.5 * k, // times a standard sock
+        TOP = 11.1 * k, // m up the pole
         g = gridH(x, z);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.17, 11.5, 6), poleMat);
-      pole.position.set(x, g + 5.75, z);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15 * k, 0.17 * k, 11.5 * k, 6), poleMat);
+      pole.position.set(x, g + 5.75 * k, z);
       add(pole, true);
       const map = api.canvasTex(16, 128, (c, w, h) => {
         for (let b = 0; b < 5; b++) {
@@ -376,14 +387,14 @@
         const W = SW.wind && SW.wind.ground ? SW.wind.ground(x, g + TOP, z, air) : { x: 0, z: 0, speed: 0 },
           kt = W.speed * 1.944;
         t += dt;
-        const k = Math.pow(clamp(kt / 15, 0, 1), 0.6),
+        const full = Math.pow(clamp(kt / 15, 0, 1), 0.6),
           ease = 1 - Math.exp(-dt * 2.5); // the sock has a little inertia
         if (W.speed > 0.2) {
           const y = Math.atan2(W.x, W.z);
           if (yaw === null) yaw = y;
           yaw += Math.atan2(Math.sin(y - yaw), Math.cos(y - yaw)) * ease;
         }
-        fill += (k - fill) * ease;
+        fill += (full - fill) * ease;
         pivot.rotation.y = (yaw || 0) + 0.09 * fill * Math.sin(t * (2 + 3 * fill)); // flutter: faster the more it fills
         pivot.rotation.x = (1 - fill) * 1.42 + 0.05 * fill * Math.sin(t * 3.7 + 1); // ~81 deg below level when limp, level at 15 kt
         sock.scale.set(lerp(0.6, 1, fill), lerp(0.6, 1, fill), lerp(0.85, 1, fill)); // a limp sock is collapsed
@@ -400,6 +411,7 @@
       dropHouses,
       put,
       strip,
+      isRoad,
       road,
       draped,
       pathPoints,

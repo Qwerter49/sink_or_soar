@@ -1,17 +1,17 @@
 /* Made by tools/make-site-cards.cjs: do not edit by hand, run it again instead.
-   On phones the menu works before any map is loaded (src/world/world-files.js). Until then these cards stand in for the two sites: what the
-   menu shows (names, texts, courses with their turnpoints in metres), nothing that can be flown. The real sites (lookout.js, hensons.js)
+   On phones the menu works before any map is loaded (src/world/world-files.js). Until then these cards stand in for the sites: what the
+   menu shows (names, texts, courses with their turnpoints in metres), nothing that can be flown. The real sites (lookout.js, hensons.js, hills.js)
    take their place in SW.worlds when they load. SW.worldFileSizes: bytes of each world file, for the loading screen's progress.
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 'use strict';
 SW.worldFileSizes = {
-  "src/world/worlds/site-air.js": 36625,
-  "src/world/worlds/site-parts.js": 18944,
+  "src/world/worlds/site-air.js": 43723,
+  "src/world/worlds/site-parts.js": 19415,
   "src/world/worlds/lookout-data.js": 75725,
   "src/world/worlds/region-data.js": 130407,
   "src/world/worlds/lookout-hidem.js": 44634,
   "src/world/worlds/lookout-hidem2.js": 48923,
-  "src/world/worlds/lookout-lz.js": 30794,
+  "src/world/worlds/lookout-lz.js": 30885,
   "src/world/worlds/open-data/lookout-detail.js": 480104,
   "src/world/worlds/open-data/cloudland-detail.js": 419262,
   "src/world/worlds/open-data/covenant-detail.js": 53228,
@@ -20,15 +20,18 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 135604,
+  "src/world/worlds/lookout.js": 140541,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
   "src/world/worlds/open-data/hridge-detail.js": 121216,
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,
   "src/world/worlds/hensons-data.js": 141713,
   "src/world/worlds/hensons-lz-data.js": 53090,
-  "src/world/worlds/hensons.js": 49728,
-  "src/world/worlds/joined.js": 5376,
-  "src/world/worlds/valley-thermals.js": 11845
+  "src/world/worlds/hensons.js": 50306,
+  "src/world/worlds/joined.js": 5693,
+  "src/world/worlds/valley-thermals.js": 13279,
+  "src/world/worlds/open-data/hills-detail.js": 85272,
+  "src/world/worlds/hills-ground.js": 11382,
+  "src/world/worlds/hills.js": 10258
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -82,5 +85,19 @@ Object.assign(SW.worlds, {
       "xs7": {"short":"Dunlap and back","name":"Henson’s sport class: Dunlap and back","sub":"Dunlap, launch, 14 km","ref":1100,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-2520,"z":-5307,"r":300,"name":"DUNLAP"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}},
       "xc7": {"short":"South brow and far rim","name":"Henson’s open class: south brow and far rim","sub":"south brow, far rim south, launch, 24 km","ref":1900,"base":1830,"tps":[{"x":-700,"z":19.2,"r":200,"name":"SOUTH RIDGE"},{"x":-5000,"z":1410,"r":300,"name":"SOUTH BROW"},{"x":-4000,"z":-7100,"r":400,"name":"FAR RIM SOUTH"},{"x":0,"z":-28,"r":250,"name":"LAUNCH"}],"goal":{"x":405.4,"z":-2121.7,"r":150,"name":"LZ GOAL"}}
     }
+  },
+  hills: {
+    "key": "hills",
+    "name": "Training Hills",
+    "sub": "two grass hills, 48 and 76 ft",
+    "tag": "LOOKOUT VALLEY · GA",
+    "blurb": "The training hills of Lookout Mountain Flight Park, down in the valley by the creek: a small round hill and a bigger one that face each other across a wide field.",
+    "only": ["free"],
+    "gliders": ["alpha","falcon"],
+    "start": {"x":-150.3,"z":-117},
+    "xcTasks": {
+
+    }
   }
 });
+if (!SW.FEAT.trainingHills) delete SW.worlds.hills; // (on DEV only)

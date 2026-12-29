@@ -44,7 +44,7 @@ function useGlider(g) {
 }
 function applyVG() {
   const b = GLIDERS[GL.key];
-  if (!b.vg) return useGlider(b); // no VG on this glider
+  if (!b.vg) return useGlider(SW.career.worn(b)); // no VG on this glider
   const g = vgS.cache || (vgS.cache = {}),
     k = vgS.v,
     F = b.vgFull || VG_FULL,
@@ -69,7 +69,7 @@ function applyVG() {
   g.kV = b.kV * lerp(1, F.kV, k);
   g.mushHi = lerp(1.18, 1.5, U.smooth(0, 0.6, k));
   g.warnHi = lerp(1.12, 1.3, U.smooth(0, 0.6, k)); // at 20 mph trim the wing is only ~1.25x stall: no mush or stall warning at trim
-  useGlider(g);
+  useGlider(SW.career.worn(g)); // (career mode: as worn as yours is, src/modes/career.js)
 }
 function updateVG(dt) {
   if (!vgOn()) {

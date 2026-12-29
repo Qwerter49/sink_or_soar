@@ -9,8 +9,8 @@
    To change it: N (how many), the strengths S in roll() (m/s of rising air), TOP (how high they reach), RO_K (strength by wind level).
    It has its own random numbers (rnd): asking for one more or fewer moves every thermal after it, but nothing else in the game.
    Everything is in Lookout's frame: origin 34.89604 N -85.44618 W, x = metres along compass 30, z = metres along compass 120.
-   Uses: util/util.js, world/worlds/joined.js, world/worlds/region-data.js, world/worlds/site-air.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js,
-     world/worlds/lookout.js, THREE (three.js r128, loaded from index.html).
+   Uses: util/util.js, world/cloud-air.js, world/worlds/joined.js, world/worlds/region-data.js, world/worlds/site-air.js, world/engine-world.js,
+     sim/wind.js, render/cloud-shade.js, world/worlds/lookout.js, THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js (SW.worldHooks), modes/rivals.js and world/birds.js (through Lookout's rivalThermals).
 */
 (function () {
@@ -31,7 +31,9 @@
     const k = ic * RG.na + ia;
     return (lcB[k >> 2] >> ((k & 3) * 2)) & 3;
   };
-  const COVER_K = [0.9, 1.05, 1.12, 0]; // how strong a thermal is over each kind of land
+  const COVER_K = [0.9, 1.05, 1.12, 0], // how strong a thermal is over each kind of land
+    X_COMPASS = 30, // the compass direction of +x, degrees
+    POINT_X = 16000; // m: where Lookout Mountain ends, at Point Park
 
   const LL = (lat, lon) => {
     // latitude and longitude to this frame
@@ -84,8 +86,11 @@
 
   /* ---------- The field of thermals ---------- */
   const N = 200,
-    TOP = SW.CLOUD.base + 120, // m: where the lift ends
-    CLOUD_Y = SW.CLOUD.base + SW.CLOUD.up, // m: where the clouds are drawn
+    // m, going by cloud base now (src/sim/day.js): where the columns end (from base on their clouds carry the lift, cloud-air.js), and the middle
+    // of a full-grown cloud
+    base = () => SW.day.now.base,
+    colTop = () => base() + 120,
+    cloudY = () => base() + SW.CLOUD.up,
     RO_K = [1, 1, 1.05, 0.8, 0.65], // strength by wind level, None .. Very strong
     LEAN = 0.3 / 2.8; // metres downwind per metre of height and m/s of wind
   // x, z: place (1e9: not used); g0: ground there, m; S: strength, m/s; R: radius, m; T: cycle, s; ph: where in the cycle it starts;
@@ -155,6 +160,14 @@
       f.ph = rnd() * f.T;
       f.g0 = api.gridH(f.x, f.z);
     });
+    SW.dayLift.deal(F, heat, f => (f.x < POINT_X ? SW.lookoutLift.onLookout(f) : 0), X_COMPASS);
+  }
+  // How hard a sun ([x, y, z] toward it) bakes the ground where thermal f starts: how squarely it hits the slope there, and the kind of land.
+  function heat(f, sun) {
+    const e = 75, // m: half the span the slope is measured over
+      gx = (api.gridH(f.x + e, f.z) - api.gridH(f.x - e, f.z)) / (2 * e),
+      gz = (api.gridH(f.x, f.z + e) - api.gridH(f.x, f.z - e)) / (2 * e);
+    return (Math.max(0.1, sun[1] - gx * sun[0] - gz * sun[2]) / Math.sqrt(1 + gx * gx + gz * gz)) * COVER_K[cover(f.x, f.z)];
   }
   const { cycle, col, columnShape } = SW.siteAir,
     cyc = (f, t) => cycle(f, t, f.on0); // where thermal f is in its cycle at time t (s)
@@ -167,17 +180,19 @@
   const ww = { x: 0, z: 0, speed: 0 };
   const meanWind = y => (SW.wind && SW.wind.mean ? SW.wind.mean(y, ww) : ww);
   function lift(P) {
-    if (P.y >= TOP) return 0;
+    const top = colTop();
+    if (P.y >= top) return 0;
     let L0 = 0;
-    const t = SW.wind ? SW.wind.t : 0;
+    const t = SW.wind ? SW.wind.t : 0,
+      Vm = meanWind(P.y);
     for (const f of F) {
-      if (Math.abs(P.x - f.x) > 1500 || Math.abs(P.z - f.z) > 1500) continue;
+      if (SW.siteAir.aside(P, f.x, f.g0, Vm)) continue;
       cyc(f, t);
       if (!f.on) continue;
       const agl = P.y - f.g0;
       if (agl < 6) continue;
-      if (!columnShape(f, P, lean(f, P.y, meanWind(P.y)), TOP, 0.55, 0.25)) continue;
-      L0 += f.S * RO_K[windLevel()] * f.life * smooth(6, 45, agl) * smooth(TOP, TOP - 220, P.y) * (col.core * col.lo * col.hi);
+      if (!columnShape(f, P, lean(f, P.y, Vm), top, 0.55, 0.25)) continue;
+      L0 += f.S * RO_K[windLevel()] * f.life * smooth(6, 45, agl) * smooth(top, top - 220, P.y) * (col.core * col.lo * col.hi);
     }
     return L0;
   }
@@ -188,7 +203,7 @@
     for (const g of F) {
       cyc(g, t);
       if (g.on && g.life > 0.3 && g.S * k * g.life >= 1.5)
-        out.push({ x: g.x, z: g.z, r: g.R, w: g.S * k * g.life, top: SW.CLOUD.base - 30, g0: g.g0, lk: LEAN });
+        out.push({ x: g.x, z: g.z, r: g.R * SW.day.now.width, w: g.S * k * g.life, top: base() - 30, g0: g.g0, lk: LEAN });
     }
     return out;
   }
@@ -198,19 +213,23 @@
   function makeCloud(f) {
     const { THREE } = api;
     const c = {
-      f,
-      grp: new THREE.Group(),
-      mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false }),
-      shadow: { x: 0, z: 0, r: 1, op: 0 }
-    };
+        f,
+        grp: new THREE.Group(),
+        mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false }),
+        shadow: { x: 0, z: 0, r: 1, op: 0 },
+        air: null // what it does to the air (cloud-air.js)
+      },
+      puffs = [];
     c.mat.color.setScalar(1.3);
     for (let j = 0; j < 3; j++) {
       const sp = new THREE.Sprite(c.mat),
         s = 300 + rnd() * 220;
       sp.scale.set(s, s * 0.58, 1);
       sp.position.set((rnd() - 0.5) * 320, (rnd() - 0.1) * 100, (rnd() - 0.5) * 260);
+      puffs.push([sp.position.x, sp.position.z, s / 2]);
       c.grp.add(sp);
     }
+    c.air = SW.cloudAir.make(puffs);
     c.grp.visible = false;
     api.add(c.grp);
     shadows.push(c.shadow);
@@ -219,20 +238,23 @@
   // Grows, moves and fades one cloud with its thermal; cp: where the camera is. Clouds over 16 km away are not drawn.
   function poseCloud(c, t, Vm, cp) {
     const f = cyc(c.f, t),
-      k = f.on ? smooth(0.08, 0.16, f.a) * smooth(f.on0, f.on0 - 0.08, f.a) : 0,
+      k = f.on ? smooth(0.08, 0.16, f.a) * smooth(f.on0, f.on0 - 0.08, f.a) * SW.dayLift.cloud(f) : 0,
       SUN = api.SUN_DIR;
     if (k <= 0.01 || Math.abs(f.x - cp.x) > 16000 || Math.abs(f.z - cp.z) > 16000) {
       c.grp.visible = false;
       c.shadow.op = 0;
+      c.air.k = 0;
       return;
     }
-    const [cx, cz] = lean(f, CLOUD_Y, Vm),
-      size = 0.45 + 0.55 * k,
-      down = (CLOUD_Y - f.g0) / Math.max(0.2, SUN.y); // how far along the sun's ray the ground is
+    const [cx, cz] = lean(f, cloudY(), Vm),
+      { cloud, tall } = SW.day.now, // (small in the morning of a Full day, flat in its evening)
+      size = (0.45 + 0.55 * k) * cloud,
+      down = (cloudY() - f.g0) / Math.max(0.2, SUN.y); // how far along the sun's ray the ground is
     c.grp.visible = true;
-    c.grp.position.set(cx, CLOUD_Y, cz);
-    c.grp.scale.setScalar(size);
+    c.grp.position.set(cx, base() + SW.CLOUD.up * cloud * tall, cz);
+    c.grp.scale.set(size, size * tall, size);
     c.mat.opacity = 0.95 * k;
+    SW.cloudAir.set(c.air, cx, cz, size, k, f.S * f.life * RO_K[windLevel()], f.R * SW.day.now.width, LEAN, 0, tall);
     c.shadow.x = cx - SUN.x * down;
     c.shadow.z = cz - SUN.z * down;
     c.shadow.r = 220 * size;
@@ -252,7 +274,7 @@
       cp = new a.THREE.Vector3();
     a.onUpdate(() => {
       const t = SW.wind ? SW.wind.t : 0,
-        Vm = meanWind(CLOUD_Y);
+        Vm = meanWind(cloudY());
       a.camera.getWorldPosition(cp);
       for (const c of clouds) poseCloud(c, t, Vm, cp);
     });

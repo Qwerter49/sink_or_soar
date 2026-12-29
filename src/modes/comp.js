@@ -99,12 +99,16 @@
       return null;
     }
   };
+  // A competition of career mode (src/modes/career.js) keeps a save of its own: 5 days at Lookout
+  const inCareer = () => !!(SW.career && SW.career.comp());
   const storageKey = (kind, cls, site) =>
-    kind === 't14'
-      ? `comp14.${cls}.v1`
-      : kind === 't7'
-        ? `comp7.${cls}.v1.${site}`
-        : `${cls === 'sport' ? 'comp.sport.v1' : 'comp.v1'}${site === 'lookout' ? '' : '.' + site}`;
+    inCareer()
+      ? `career.comp.${cls}.v1`
+      : kind === 't14'
+        ? `comp14.${cls}.v1`
+        : kind === 't7'
+          ? `comp7.${cls}.v1.${site}`
+          : `${cls === 'sport' ? 'comp.sport.v1' : 'comp.v1'}${site === 'lookout' ? '' : '.' + site}`;
 
   /* Recovery days: after a crash in a competition a pilot misses the next days, then flies again.
      tube: a broken tube (a snapped base tube or downtube, or the whole control frame), repaired overnight. injury: hurt in the crash.
@@ -218,7 +222,7 @@
           .map(r => r.name);
         c.day++;
         sv();
-        write('comp.last', `${kind}:${site}:${cls}`); // (the one flown last, for CONTINUE COMP on the home page)
+        if (!inCareer()) write('comp.last', `${kind}:${site}:${cls}`); // (the one flown last, for CONTINUE COMP on the home page)
       },
       // The wind is the day's own: 75% Weak or Medium, 25% None or High, rolled when the day is first flown and kept for it.
       wind() {
@@ -279,7 +283,7 @@
   // The kind of competition being flown (picked on the competition page; kept on this device).
   const kindOr5 = k => (SW.COMP_KINDS[k] ? k : 't5');
   Object.defineProperty(SW, 'compKind', {
-    get: () => kindOr5(read('comp.kind')),
+    get: () => (inCareer() ? 't5' : kindOr5(read('comp.kind'))),
     set: k => write('comp.kind', kindOr5(k))
   });
   // The site whose competition the menus and the flight mean: the one picked in the menu, else the one loaded.

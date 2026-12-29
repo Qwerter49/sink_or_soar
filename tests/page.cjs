@@ -6,6 +6,7 @@
      await P.wait(2);                let the page run for 2 seconds of its own time
      P.run('state')                  read or run anything in the game's scope
    open({ stillMenu: false }) keeps the live world behind the menu on a phone, to compare the two ways of loading.
+   A Full day here is a hot one, with a glass-off, unless `saved` says otherwise (dayHigh), and its weather report opens by itself only with open({ report: true }).
    P.net counts the downloads and can break them: P.net.mode = 'ok' | 'offline' | 'stalled'. P.frames counts frames asked for, P.draws
    pictures drawn, P.sound.state the sound device.
    What it can't show: layout, pictures, real touch, speed. Needs three (npm install); without it only the menus run (P.has3D is false).
@@ -66,6 +67,9 @@ class Element {
   get firstElementChild() {
     return this.children[0] || null;
   }
+  get lastElementChild() {
+    return this.children[this.children.length - 1] || null;
+  }
   get parentNode() {
     return this.parentElement;
   }
@@ -81,6 +85,10 @@ class Element {
   appendChild(n) {
     this.append(n);
     return n;
+  }
+  replaceChildren(...nodes) {
+    for (const c of [...this.childNodes]) c.remove();
+    this.append(...nodes);
   }
   remove() {
     if (this.parentElement) this.parentElement.childNodes = this.parentElement.childNodes.filter(c => c !== this);
@@ -226,7 +234,8 @@ function parseInto(parent, html) {
         }
     } else {
       const el = new Element(tag);
-      for (const [, k, , a, b, c] of attrs.matchAll(/([\w:-]+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g)) el.attributes[k] = plain(a ?? b ?? c ?? '');
+      for (const [, k, , a, b, c] of attrs.matchAll(/([\w:-]+)(\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+)))?/g))
+        el.attributes[k] = plain(a ?? b ?? c ?? '');
       if (tag === 'input') el.value = el.attributes.value || '';
       at.append(el);
       if (!VOID.has(tag.toLowerCase()) && !/\/\s*$/.test(attrs)) at = el;
@@ -257,7 +266,16 @@ function harmless(vectors) {
 }
 
 let page = null; // the open page (one per process)
-function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, saved = {}, storage = {}, webgl = true, seed = 1 } = {}) {
+function open({
+  root = path.join(__dirname, '..'),
+  phone = true,
+  stillMenu,
+  saved = {},
+  storage = {},
+  webgl = true,
+  seed = 1,
+  report = false
+} = {}) {
   const g = global,
     errors = [],
     html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
@@ -305,8 +323,7 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
     if (!String(url).startsWith('src/')) return new Promise(() => {});
     const refused = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
     if (signal && signal.aborted) throw refused();
-    if (net.mode === 'stalled')
-      return new Promise((_, no) => signal.addEventListener('abort', () => no(refused())));
+    if (net.mode === 'stalled') return new Promise((_, no) => signal.addEventListener('abort', () => no(refused())));
     if (net.mode === 'offline' && net.partly-- <= 0) throw new TypeError('Failed to fetch');
     const data = fs.readFileSync(path.join(root, url));
     net.bytes += data.length;
@@ -315,7 +332,13 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   }
 
   /* ---------- The browser's window ---------- */
-  const store = new Map([...Object.entries(saved).map(([k, v]) => ['groundhorny.' + k, String(v)]), ...Object.entries(storage)]);
+  const store = new Map([
+    ['groundhorny.dayHigh', 'hot'],
+    ['groundhorny.tryouts', '0'], // (the ideas being tried out: app/tryouts.js)
+    ['groundhorny.gameSpeed', '1'], // (the tests that time things run at 100%: app/main-loop.js)
+    ...Object.entries(saved).map(([k, v]) => ['groundhorny.' + k, String(v)]),
+    ...Object.entries(storage)
+  ]);
   const localStorage = new Proxy(
     {
       getItem: k => store.get(k) ?? null,
@@ -326,11 +349,15 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
         return store.size;
       }
     },
-    { ownKeys: () => [...store.keys()], getOwnPropertyDescriptor: (_, k) => ({ value: store.get(k), enumerable: true, configurable: true }) }
+    {
+      ownKeys: () => [...store.keys()],
+      getOwnPropertyDescriptor: (_, k) => ({ value: store.get(k), enumerable: true, configurable: true })
+    }
   );
   const sound = { state: 'none', made: 0 };
   const counts = { frames: 0, draws: 0, renderers: 0 };
   const define = (k, value) => Object.defineProperty(g, k, { value, configurable: true, writable: true });
+  const onWindow = {}; // type -> what listens for it on the window
   const browser = {
     window: g,
     self: g,
@@ -346,8 +373,15 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
     performance: { now: () => clock.now },
     matchMedia: q => ({ matches: phone && /pointer:coarse/.test(q) && !/any/.test(q), addEventListener() {}, addListener() {} }),
     getComputedStyle: () => ({ visibility: 'visible' }),
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(type, fn) {
+      (onWindow[type] = onWindow[type] || []).push(fn);
+    },
+    removeEventListener(type, fn) {
+      onWindow[type] = (onWindow[type] || []).filter(f => f !== fn);
+    },
+    dispatchEvent(e) {
+      for (const fn of onWindow[e.type] || []) fn(e);
+    },
     requestAnimationFrame: fn => (counts.frames++, clock.frames.push(fn)),
     cancelAnimationFrame() {},
     setTimeout: (fn, ms) => timer(fn, ms, 0),
@@ -390,15 +424,17 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
     THREE.WebGLRenderer = function () {
       if (!webgl) throw new Error('Error creating WebGL context.');
       counts.renderers++;
-      const quiet = harmless();
-      return new Proxy({}, { get: (_, k) => (k === 'render' ? () => counts.draws++ : quiet), set: () => true });
+      const quiet = harmless(),
+        kept = { render: () => counts.draws++ }; // and what the game sets on it (the exposure)
+      return new Proxy(kept, { get: (_, k) => (k in kept ? kept[k] : quiet) });
     };
     THREE.Sky = undefined; // (the game then paints its own simple sky dome)
   }
 
   /* ---------- Scripts ---------- */
   const queue = [];
-  const scripts = text => [...text.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].map(([, a, code]) => ({ src: (a.match(/src="([^"]+)"/) || [])[1], code }));
+  const scripts = text =>
+    [...text.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)].map(([, a, code]) => ({ src: (a.match(/src="([^"]+)"/) || [])[1], code }));
   document.write = text => queue.unshift(...scripts(text)); // a script that writes script tags: they run next
   const start = { bytes: 0, files: 0 }; // what the page itself loads
   function run(code, filename) {
@@ -418,7 +454,7 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
   queue.push(...scripts(html));
   while (queue.length) {
     const { src, code } = queue.shift();
-    if (src && !src.startsWith('src/')) continue; // three.js and Sky.js: above
+    if (/^https?:/.test(src)) continue; // three.js and Sky.js: above
     if (src && stillMenu !== undefined) g.SW_STILL_MENU = stillMenu; // (set by the page's own start-up script, before the first file)
     const text = src ? fs.readFileSync(path.join(root, src), 'utf8') : code;
     if (src) {
@@ -431,6 +467,9 @@ function open({ root = path.join(__dirname, '..'), phone = true, stillMenu, save
       errors.push(`${src || 'inline script'}: ${e.stack.split('\n').slice(0, 3).join(' | ')}`);
     }
   }
+
+  if (!report)
+    run('if (SW.weatherReport) { SW.weatherReport.due = () => {}; SW.weatherReport.openTomorrow = () => !!SW.fullDay.tomorrow(); }'); // (the next day is drawn all the same)
 
   /* ---------- What a test does ---------- */
   // Let the page run for some of its own seconds, or until a test in the game's scope is true. Real time is only spent on the work itself.

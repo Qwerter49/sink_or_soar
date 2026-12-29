@@ -1,9 +1,9 @@
 /* Menus: world/mode/glider/wind/colour pickers, pause menu, result screen.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, util/util.js, app/run-state.js, render/gfx.js, ui/settings.js, ui/hud.js, modes/xc.js, modes/comp.js,
+   Uses: app/shared.js, util/util.js, app/run-state.js, render/gfx.js, render/gfx-options.js, ui/settings.js, ui/hud.js, modes/xc.js, modes/comp.js,
      render/glider-model.js, sim/wind.js, config/gliders.js, sim/free-score.js,
      world/world-files.js, ui/loading-screen.js, app/still-menu.js, modes/rivals.js,
-     sim/flight-state.js, sim/scoring.js, modes/freestyle.js, ui/analysis.js, modes/highlights.js, input/devices.js, audio/audio.js.
+     sim/day.js, modes/full-day.js, ui/setup-area.js, sim/flight-state.js, sim/scoring.js, modes/freestyle.js, ui/analysis.js, modes/highlights.js, input/devices.js, audio/audio.js.
    Used by: modes/comp.js, ui/settings.js, app/run-state.js, sim/launch.js, sim/scoring.js, ui/scoreboard-ui.js, dev/dev-tools.js,
      ui/analysis.js, modes/spectate.js, modes/highlights.js, app/main-loop.js.
 */
@@ -106,23 +106,20 @@ const drawWorlds = () =>
     }
   );
 drawWorlds();
-let quality = ['low', 'high'].includes(store.get('gfx')) ? store.get('gfx') : SW.gfx.defaultQuality;
+let quality = SW.gfx.levels().includes(store.get('gfx')) ? store.get('gfx') : SW.gfx.defaultQuality();
+// High was the best look before there was Ultra: a computer that saved High starts on Ultra once (never over a level picked in DEV).
+if (quality === 'high' && SW.gfx.defaultQuality() === 'ultra' && !store.get('gfxUltra') && !window.SW_GFX_DEV) quality = 'ultra';
+store.set('gfxUltra', '1');
 SW.gfx.setQuality(quality);
+/* The first start on Max makes some 140 shaders, which takes up to a minute; the browser keeps them for the next time. The loading screen says so
+   (ensureWorld). Picked with a world already built there would be no loading screen, so the page starts afresh then. */
+const maxIsNew = () => quality === 'max' && store.get('maxMade') !== String(SW_BUILD.n);
 function setQuality(k) {
   quality = k;
   store.set('gfx', k);
+  if (maxIsNew() && E.renderer && SW.STILL_MENU) return location.reload();
   SW.gfx.setQuality(k);
 }
-radioGroup(
-  $('quality'),
-  [
-    { key: 'high', name: 'High', sub: 'best look' },
-    { key: 'low', name: 'Low', sub: 'smoother on phones' }
-  ],
-  'q',
-  quality,
-  setQuality
-);
 radioGroup(
   $('ctlModes'),
   [
@@ -133,21 +130,40 @@ radioGroup(
   ctlMode,
   setCtlMode
 );
-// Turns High graphics to Low, once, when the first 6 s of flying run below 28 frames a second.
+/* Steps the graphics down when this computer is too slow for them, going by the first seconds of flying, measured 6 s at a time.
+   Max and Ultra first lower their own resolution (render/ultra/post.js), so they get three goes: Max steps down to Ultra, and Ultra to High,
+   at once under 24 frames a second, or when the third 6 s are still under 42. High steps down to Low when its first 6 s are under 28. A level
+   that passes is kept.
+   With a FRAME RATE limit the numbers are at most 85% of the limit, since no more pictures than that are asked for.
+   A player who picked any of the level's settings by hand (render/gfx-options.js) is in charge: the level stays, and the game only says, once, that it is
+   slow and where to change that. */
+const STEP_DOWN = { max: 'ultra', ultra: 'high', high: 'low' };
 let fpsT = 0,
   fpsN = 0,
+  fpsGoes = 0,
   autoDone = false;
 function autoQuality(dt) {
-  if (autoDone || quality !== 'high' || state !== 'flying' || window.SW_GFX_DEV) return; // (never over a level picked in DEV)
+  if (autoDone || quality === 'low' || state !== 'flying' || window.SW_GFX_DEV) return; // (never over a level picked in DEV)
   fpsT += dt;
   fpsN++;
   if (fpsT < 6) return;
-  autoDone = true;
-  if (fpsN / fpsT < 28) {
-    setQuality('low');
-    checkRadio($('quality'), 'q', 'low');
-    showFlash('GRAPHICS SET TO LOW', false);
-  }
+  const fps = fpsN / fpsT,
+    ultra = quality === 'ultra' || quality === 'max',
+    last = !ultra || ++fpsGoes === 3;
+  fpsT = fpsN = 0;
+  const least = ultra ? (last ? 42 : 24) : 28,
+    limit = SW.gfxOptions.get('fps');
+  if (fps < (limit ? Math.min(least, 0.85 * limit) : least)) {
+    if (SW.gfxOptions.byHand().length) {
+      autoDone = SW.gfxOptions.slow = true; // (the GRAPHICS SETTINGS page says what helps)
+      return showFlash('RUNNING SLOWLY: SEE GRAPHICS IN THE PAUSE MENU', false);
+    }
+    const to = STEP_DOWN[quality];
+    fpsGoes = 0;
+    setQuality(to);
+    checkRadio($('quality'), 'q', to);
+    showFlash(`GRAPHICS SET TO ${to.toUpperCase()}`, false);
+  } else autoDone = last;
 }
 /* The mode menu: free flight, freestyle, race (sites that have one) and cross country. Cross country opens a CLASS row (sport, open) and
      the class its TASK row. mode is the key of what is picked: free, trick, race, a task's key, or a class's competition (comps = sport,
@@ -175,7 +191,19 @@ const MODE_NAME = k =>
   (k === 'xc' && SW.xc.has('xco') ? 'Sport: Valley loop' : (MODES.find(m => m.key === k) || { name: k }).name);
 const classOf = m =>
   !classes() || !xcMode() ? null : SW.OPEN.includes(m) || m === 'comp' ? 'open' : SW.SPORT.includes(m) || m === 'comps' ? 'sport' : xcCls;
-const topOf = m => (m === 'free' || m === 'trick' || m === 'race' ? m : 'xc');
+// The top row's keys: the modes themselves, 'xc' for every task, and the ways of flying a whole day, which are free flights to the rest of the
+// game (src/modes/full-day.js): 'day' Daily flying, 'daycomp' the Daily comp, 'wingman' the Wingman Weekend.
+const DAY_TYPES = { day: 'full', daycomp: 'comp', wingman: 'wing' };
+const topOf = m =>
+  m === 'free' && SW.fullDay.picked()
+    ? SW.fullDay.weekend()
+      ? 'wingman'
+      : SW.fullDay.comp()
+        ? 'daycomp'
+        : 'day'
+    : m === 'free' || m === 'trick' || m === 'race'
+      ? m
+      : 'xc';
 const kmSpan = L => {
   const d = L.filter(k => SW.xc.tasks[k]).map(k => Math.round(distF(SW.xc.tasks[k].total)));
   return d.length ? (Math.min(...d) === Math.max(...d) ? `${d[0]} ${distU()}` : `${Math.min(...d)}-${Math.max(...d)} ${distU()}`) : '';
@@ -188,10 +216,16 @@ const lastIn = c => {
 };
 const modeList = () => {
   // the top row
-  const rows = [
-    { key: 'free', name: 'Free flight', sub: 'thermals, no gates' },
-    { key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' }
-  ];
+  const rows = [{ key: 'free', name: 'Free flight', sub: worldKey === 'hills' ? 'off the hill you pick' : 'thermals, no gates' }];
+  if (modeOK('trick')) rows.push({ key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' });
+  if (SW.FEAT.fullDay && worldKey === 'lookout')
+    rows.splice(
+      1,
+      0,
+      { key: 'day', name: 'Daily flying', sub: 'sunrise to sunset, as many flights as you like' },
+      { key: 'daycomp', name: 'Daily comp', sub: '5 days against 5 pilots: time in the air and height' },
+      { key: 'wingman', name: 'Wingman Weekend', sub: '3 days against 10 pilots: your best flight each day counts' }
+    );
   if (modeOK('race')) {
     const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race;
     rows.push({ key: 'race', name: R.name, sub: R.sub });
@@ -201,7 +235,10 @@ const modeList = () => {
   return rows;
 };
 function pickTop(k) {
-  if (k !== 'xc') pickMode(k);
+  if (k === 'free' || DAY_TYPES[k]) {
+    SW.fullDay.pick(DAY_TYPES[k] || 'mid');
+    pickMode('free');
+  } else if (k !== 'xc') pickMode(k);
   else if (classes()) pickMode(lastIn(xcCls));
   else pickMode('xc');
 }
@@ -236,7 +273,7 @@ function drawModes() {
   }
   $('compPick').hidden = !isComp();
   if (isComp()) drawComp();
-  $('windPick').hidden = isComp(); // a competition day brings its own wind
+  $('windPick').hidden = isComp() || SW.fullDay.picked(); // a competition day brings its own wind, and so does a day of daily flying
 }
 const restartArm = twoTaps(drawComp, isComp);
 /* A competition's restart button (task page and competition page). label: its words before the first tap; restart: what clears it. */
@@ -296,15 +333,25 @@ radioGroup(
 );
 applyScheme(schemeKey);
 const windItems = WLEVELS.map(l => ({ key: l.key, name: l.name, sub: WIND_SUB(l) }));
-radioGroup($('winds'), windItems, 'wind', String(wind.level), k => {
-  setWind(+k);
-  store.set('windLevel', k);
-  updateWind();
-});
+// The winds that the picked site offers (windMost, app/run-state.js). The pick itself is kept for the other sites.
+function drawWinds() {
+  if (!isComp() && !SW.fullDay.picked()) setWind(pickedWind());
+  radioGroup($('winds'), windItems.slice(0, windMost() + 1), 'wind', String(wind.level), k => {
+    setWind(+k);
+    store.set('windLevel', k);
+    updateWind();
+  });
+}
+drawWinds();
 // Aerotow: free flight and freestyle can start on tow behind the Dragonfly instead of running off the ramp, released by a
 // tap at 2000 ft over launch (the dev tow start, src/dev/dev-tools.js startAirborne('l2000')). beginCountdown starts the tow; its bests are
 // kept apart (.tow) because the run starts 2000 ft up.
-SW.towOn = () => (mode === 'free' || mode === 'trick') && store.get('launchKind') === 'tow';
+SW.towOn = () =>
+  (mode === 'free' || mode === 'trick') &&
+  worldKey !== 'hills' &&
+  store.get('launchKind') === 'tow' &&
+  !SW.fullDay.picked() &&
+  !SW.career.on();
 radioGroup(
   $('launchKinds'),
   [
@@ -318,6 +365,155 @@ radioGroup(
     refreshMenu();
   }
 );
+/* Training hills: which of the two you launch from, 'small' or 'big' (LAUNCHES in src/world/worlds/hills-ground.js). The site's start follows it. */
+SW.hill = () => SW.lessons.hill() || ((SW.career.hill() || store.get('hill')) === 'big' ? 'big' : 'small'); // (a lesson has its own)
+const drawHills = () =>
+  radioGroup(
+    $('hills'),
+    [
+      { key: 'small', name: 'Small hill', sub: 'faces southeast' },
+      { key: 'big', name: 'Big hill', sub: 'faces north' }
+    ],
+    'hill',
+    SW.hill(),
+    k => {
+      store.set('hill', k);
+      refreshMenu();
+    }
+  );
+drawHills();
+/* The training hills' lessons (src/modes/lessons.js): a button for each on the hills' page, which flies it at once. The next one opens when the one
+   before it is passed. */
+function drawLessons() {
+  $('lessonPick').hidden = worldKey !== 'hills';
+  $('lessons').replaceChildren(
+    ...SW.lessons.LESSONS.map((l, n) => {
+      const b = document.createElement('button');
+      b.className = 'btn ghost';
+      b.textContent = `${n + 1}. ${l.name}${SW.lessons.passed(n) ? ' \u2713' : ''}`;
+      b.disabled = !SW.lessons.open(n);
+      b.addEventListener('click', () => SW.lessons.start(n));
+      return b;
+    })
+  );
+}
+/* A lesson has the Alpha, its own hill and its own wind, and none of that changes what you picked for yourself: your glider and wind come back when
+   you leave for the menu (leaveLesson). */
+let ownPicks = null;
+SW.lessons.start = (n = SW.lessons.next()) => {
+  if (state === 'loading' || !SW.lessons.open(n)) return;
+  if (worldKey !== 'hills') switchWorld('hills');
+  ownPicks = ownPicks || { glider: GL.key, wind: wind.level };
+  SW.lessons.set(n);
+  applyGlider('alpha');
+  const perm = enableSensors();
+  initAudio();
+  tryFullscreen();
+  requestWake();
+  perm.then(() => ensureWorld(beginCountdown, leaveLesson));
+};
+function leaveLesson() {
+  SW.lessons.leave();
+  if (!ownPicks) return;
+  if (worldKey === 'hills') applyGlider(ownPicks.glider);
+  setWind(ownPicks.wind);
+  ownPicks = null;
+}
+const dayCompArm = twoTaps(refreshMenu, () => SW.fullDay.comp());
+// The last page for the flight types that fly a whole day: the fog, where the comp stands, and the button's words.
+function drawDays() {
+  const comp = SW.fullDay.comp(),
+    d = SW.fullDay.info(),
+    under = d.started && !d.over;
+  $('windPick').hidden = isComp() || SW.fullDay.picked();
+  $('gearTitle').textContent = SW.fullDay.picked() ? 'Your glider' : 'Glider and wind'; // (the day brings its wind)
+  $('fogPick').hidden = !SW.fullDay.picked() || comp;
+  radioGroup(
+    $('dayFogs'),
+    [
+      { key: 'chance', name: 'By chance', sub: '7 mornings in 10' },
+      { key: 'thick', name: 'Thick', sub: 'the whole valley' },
+      { key: 'light', name: 'Light', sub: 'thin, and gone early' },
+      { key: 'none', name: 'None', sub: 'clear all day' }
+    ],
+    'fog',
+    SW.fullDay.fogPick(),
+    k => {
+      SW.fullDay.pickFog(k);
+      refreshMenu();
+    }
+  );
+  $('btnFly').textContent = !SW.fullDay.picked()
+    ? 'LAUNCH'
+    : under
+      ? 'CONTINUE'
+      : !comp
+        ? 'START DAY'
+        : SW.fullDay.waiting()
+          ? `SEE DAY ${d.no}`
+          : d.compOver
+            ? SW.fullDay.weekend()
+              ? 'NEW WEEKEND'
+              : 'NEW COMP'
+            : `START DAY ${d.done + 1}`;
+  $('dayCompState').hidden = !comp;
+  $('dayCompRow').innerHTML = '';
+  if (!comp) return;
+  $('dayCompState').textContent = dayCompLine(d, under);
+  if ((d.done && !d.compOver) || under)
+    $('dayCompRow').append(restartButton('btnDayCompRestart', 'Restart', dayCompArm, SW.fullDay.restartComp));
+}
+// Where the Daily comp or the Wingman Weekend stands, in a sentence or two.
+function dayCompLine(d, under) {
+  const all = SW.fullDay.standings(),
+    you = all.findIndex(r => r.you),
+    n = SW.fullDay.days(),
+    week = SW.fullDay.weekend();
+  const placed = !d.done
+    ? ''
+    : week
+      ? `${ordinal(you + 1)} of ${all.length} with ${all[you].pts} of ${100 * d.done} points`
+      : `${ordinal(you + 1)} of ${all.length} with ${fmtN(all[you].pts)} points and ${SW.fullDay.inAir(all[you].air)} in the air`;
+  if (d.compOver)
+    return `The last ${week ? 'weekend' : 'comp'} is over: you came ${placed}. NEW ${week ? 'WEEKEND' : 'COMP'} starts another from day 1.`;
+  if (SW.fullDay.waiting()) return `Day ${d.no} of ${n} is over for you. SEE DAY ${d.no} shows how the others did.`;
+  const today = under ? `Day ${d.done + 1} of ${n} is under way, ${SW.day.text(d.hour)}.` : `Day ${d.done + 1} of ${n} is next.`;
+  const course = week && GL.key !== 'falcon' ? ` The task: ${SW.fullDay.course().sub}.` : '';
+  return today + course + (placed ? ` You are ${placed}.` : '');
+}
+// What a flight of the Wingman Weekend is worth, for the glider picked (src/modes/wingman.js).
+const weekendNote = () => {
+  const fly =
+    GL.key === 'falcon'
+      ? 'The Falcon gets a point for every minute in the air, up to 60'
+      : 'The Sport 3 flies a cross-country task, another one each day: 60 points for all of it, shared evenly between its turnpoints and goal';
+  const [bull, ...rings] = SW.wingman.RINGS.map(r => r[1]);
+  return (
+    'Three days against ten other pilots, who launch right behind you. Only your best flight of each day counts, up to 100 points, so 300 is a perfect weekend. ' +
+    `${fly}. The landing: ${bull} for the bullseye, ${rings.join(', ')} for the rings around it, ${SW.wingman.SAFE} for a safe landing anywhere else. ` +
+    'The best three win a trophy. You keep your glider to the end; the Litespeed is not allowed. '
+  );
+};
+function dayNote() {
+  const d = SW.fullDay.info(),
+    n = d.flights.length;
+  return (
+    (d.started && !d.over && !SW.fullDay.comp()
+      ? `Your day stands at ${SW.day.text(d.hour)}, with ${n} flight${n === 1 ? '' : 's'}, ${SW.fullDay.inAir(d.air)} in the air and ${fmtN(d.pts)} points. `
+      : '') +
+    (SW.fullDay.weekend()
+      ? weekendNote()
+      : SW.fullDay.comp()
+        ? 'Five days in a row against five other pilots. Each day the most time in the air is worth 1,000 points, and so is the most height over launch; everyone else gets their share of that. The most points after day 5 wins. '
+        : '') +
+    'Fly as often as you like from 6:40 AM, just before sunrise, to 8:20 PM, just after sunset. A minute at the set-up area is two minutes of the day, and on the ramp half an hour; flying is real time; an hour after a landing you are back on top. ' +
+    'A broken tube takes 4 hours to mend. Anything worse, an injury, or hitting a tree ends the day. ' +
+    'Every day has a wind of its own, mostly 4 to 12 mph and seldom calm or very strong; before 9:30 AM it blows from behind. ' +
+    'Thermals start at 11, small and rough, and are strongest from 2 to 4 PM. ' +
+    'After 6 the whole ridge gives off smooth, gentle lift until just before sunset. ' +
+    'Morning fog is gone by 10:30. When it is thick it hides the landing field until 8 to 9:30, longer with less wind.'
+  );
+}
 const refreshWindSubs = () =>
   $('winds')
     .querySelectorAll('[role=radio]')
@@ -330,7 +526,22 @@ const refreshWindSubs = () =>
 // To let a class fly another glider, add its key (src/config/gliders.js) here; refreshMenu says which one you get when yours is not allowed.
 const CLASS_GL = { sport: ['falcon', 'sport'], open: ['rx'] };
 const gClass = () => classOf(mode);
-const gliderOK = k => !gClass() || CLASS_GL[gClass()].includes(k);
+const glidersIn = () => (gClass() ? CLASS_GL[gClass()] : SW.fullDay.gliders()); // null: all of them
+// Some gliders fly only at some sites (GL.sites), and the training hills have only some gliders
+const gliderHere = k => {
+  if (SW.career.on()) return k === SW.career.current().glider; // (career mode says which, also the Alpha at Lookout)
+  const { gliders } = SW.worlds[worldKey];
+  return (!GLIDERS[k].sites || GLIDERS[k].sites.includes(worldKey)) && (!gliders || gliders.includes(k));
+};
+const gliderOK = k => gliderHere(k) && (!glidersIn() || glidersIn().includes(k));
+// The glider for a site or class that does not have yours: your pick there, else the Sport 3, else the first it has.
+function otherGlider() {
+  const hills = worldKey === 'hills',
+    all = hills ? SW.worlds.hills.gliders : Object.keys(GLIDERS),
+    ok = all.filter(k => GLIDERS[k] && gliderOK(k)),
+    was = store.get(hills ? 'gliderHills' : 'glider');
+  return !glidersIn() && ok.includes(was) ? was : ok.includes('sport') ? 'sport' : ok[0];
+}
 const drawGliders = () =>
   radioGroup(
     $('gliders'),
@@ -339,22 +550,26 @@ const drawGliders = () =>
       .map(g => ({ key: g.key, name: g.name, sub: g.sub })),
     'glider',
     GL.key,
-    applyGlider
+    k => {
+      applyGlider(k);
+      if (SW.fullDay.weekend()) refreshMenu(); // (its page says what this glider scores)
+    }
   );
 drawGliders();
-applyGlider(GL.key);
+applyGlider(worldKey === 'hills' ? otherGlider() : GL.key);
 // The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
-// that start on tow are kept apart (.tow).
-const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn())}`;
-function bestSuffix(m, tow) {
-  return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '');
+// that start on tow (.tow) those of a Full day (.day) and of a Wingman Weekend (.wing) are kept apart.
+const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn(), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
+function bestSuffix(m, tow, day) {
+  if (day && SW.fullDay.weekend()) return '.v2.wing'; // (up to 100 points a flight)
+  return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '') + (day ? '.day' : '');
 }
 const getBest = () => {
   const b = parseFloat(store.get(bestKey()));
   return isFinite(b) ? b : null;
 };
 function refreshMenu() {
-  if (!gliderOK(GL.key)) applyGlider(gClass() === 'open' ? 'rx' : 'sport'); // entering a class on a glider it does not allow: switch to its glider
+  if (!gliderOK(GL.key)) applyGlider(otherGlider()); // entering a class or site on a glider it does not have: switch to one it has
   drawGliders();
   const w = SW.worlds[worldKey],
     b = getBest();
@@ -363,9 +578,15 @@ function refreshMenu() {
   $('gearNote').textContent =
     (gClass()
       ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'only the Litespeed RX' : 'the Falcon or the Sport 3'}; pick the other class in the task step for other gliders.`
-      : '') + (isComp() ? ' A competition day brings its own wind.' : '');
-  $('launchPick').hidden = !(mode === 'free' || mode === 'trick');
+      : '') +
+    (isComp() ? ' A competition day brings its own wind.' : '') +
+    (SW.fullDay.picked() ? dayNote() : '');
+  drawDays();
+  drawLessons();
+  $('hillPick').hidden = worldKey !== 'hills';
+  $('launchPick').hidden = !(mode === 'free' || mode === 'trick') || SW.fullDay.picked() || worldKey === 'hills'; // (no tow at the hills)
   $('bestMenu').textContent = b ? `Your best here: ${fmtN(b)} points.` : '';
+  drawWinds();
   drawWorlds();
   menuSync();
 }
@@ -378,6 +599,7 @@ function fallbackMode() {
   store.set('mode', mode);
 }
 function switchWorld(k) {
+  const moved = (k === 'hills') !== (worldKey === 'hills');
   worldKey = k;
   store.set('world', k);
   if (E.world && k === E.world.key) {
@@ -389,11 +611,12 @@ function switchWorld(k) {
   }
   fallbackMode();
   drawModes();
+  if (moved) applyGlider(otherGlider()); // (the hills remember their own glider)
   refreshMenu();
 }
 /* Have the picked site's world ready, then call cb (which launches, or opens the flight analysis). At once when it is already built.
    Otherwise the loading screen shows and, in order:
-     1. phones, the first time: the world files are downloaded, then run (src/world/world-files.js), with a progress bar and BACK;
+     1. the first time: the world files are downloaded, then run (src/world/world-files.js), with a progress bar and BACK;
      2. the world is built (E.loadWorld). That blocks the page for some seconds, so the screen says so before it starts.
    When something fails the loading screen says what, with TRY AGAIN and BACK. onBack: anything the caller must put back on BACK. */
 function ensureWorld(cb, onBack) {
@@ -413,7 +636,7 @@ function ensureWorld(cb, onBack) {
     stillMenu.hush();
   }
   const files = () =>
-    SW.worldFiles.get({
+    SW.worldFiles.get(worldKey, {
       download(part) {
         loadingScreen.cancelable(back);
         loadingScreen.step(`Step 1 of 3: downloading the map, ${Math.floor(100 * part)}%`, part);
@@ -449,14 +672,19 @@ function ensureWorld(cb, onBack) {
     );
   }
   async function start() {
-    const firstTime = !SW.worldFiles.ready();
+    const firstTime = !SW.worldFiles.ready(worldKey);
     state = 'loading';
     loadingScreen.open(site);
     await pause(40);
     try {
       await files();
-      if (firstTime) loadingScreen.step('Step 3 of 3: building the mountain. The screen stands still for a few seconds.', 1);
-      if (firstTime) await pause(40);
+      if (maxIsNew())
+        loadingScreen.step(
+          'First start on Max: making its graphics. The screen stands still for up to a minute; next time it takes seconds.',
+          1
+        );
+      else if (firstTime) loadingScreen.step('Step 3 of 3: building the mountain. The screen stands still for a few seconds.', 1);
+      if (firstTime || maxIsNew()) await pause(40);
       build();
     } catch (e) {
       failed(e);
@@ -464,7 +692,10 @@ function ensureWorld(cb, onBack) {
     }
     state = 'menu';
     cb();
-    stillMenu.whenDrawn(loadingScreen.close);
+    stillMenu.whenDrawn(() => {
+      if (quality === 'max') store.set('maxMade', String(SW_BUILD.n));
+      loadingScreen.close();
+    });
   }
   start();
 }
@@ -473,6 +704,7 @@ function ensureWorld(cb, onBack) {
 const CAUSE = {
   ground: 'Hit the ground',
   tree: 'Clipped a tree',
+  downtube: 'A bent downtube',
   chalet: 'Hit a building',
   'cable car pylon': 'Hit a cable car pylon',
   gondola: 'Hit a gondola',
@@ -487,6 +719,7 @@ const CAUSE = {
   'launch-pop': 'Blew the launch: the nose popped up',
   'launch-nose': 'Blew the launch: the nose went in',
   'launch-wing': 'Blew the launch: the wind lifted a wing',
+  'launch-tail': 'Blew the launch: with the wind from behind the wing had too little air',
   belly: 'Belly landing: go upright on final (tap below 50 ft)',
   whack: 'Whacked: flared too late',
   balloon: 'Flared too early: ballooned and stalled in',
@@ -494,7 +727,11 @@ const CAUSE = {
 };
 /* What your crash costs you in a competition (src/modes/comp.js SW.recoveryOf: a broken tube 1 day, an injury 3, a totaled glider out
      for good), from the crash tier (S.crashTier, src/sim/scoring.js crash) and whether you were hurt. {} when it costs nothing. */
-const youRecovery = () => (isComp() && state === 'crashed' ? SW.recoveryOf(youInjured(), S.crashTier || 0) : {});
+const youRecovery = () => {
+  if (!isComp() || state !== 'crashed') return {};
+  const tier = S.crashTier || 0; // (a spare part of career mode mends the break: then only an injury costs days)
+  return SW.recoveryOf(youInjured(), SW.career.spared() && tier < 3 ? 0 : tier);
+};
 const dayList = (a, b) => (a === b ? `day ${a}` : b === a + 1 ? `days ${a} and ${b}` : `days ${a} to ${b}`);
 // The result's line for it, in plain words. day: today's day number (from 1); n: days in the competition.
 function recoveryText(rec, day, n) {
@@ -588,7 +825,9 @@ function showDayTable(final) {
   el.hidden = true;
   el.innerHTML = '';
   $('btnAgain').textContent = 'LAUNCH AGAIN';
+  $('btnAgain').disabled = false;
   delete $('resTitle').dataset.comp;
+  delete $('resTitle').dataset.day;
   if (!xcMode() || !X.task) return null;
   let rows = SW.rivals.results({ pts: final, dist: X.distance(S.pos), goalTime: X.reachedGoal ? X.goalTime : 0 });
   if (isComp()) {
@@ -661,6 +900,14 @@ function showDayTable(final) {
   el.hidden = false;
   return tag;
 }
+// The parts of the results screen that belong to one flight. Hidden when it shows a whole Full day (src/ui/setup-area.js endDay).
+function flightParts(on) {
+  $('resStats').hidden = $('btnAnalysis').hidden = !on;
+  $('btnDayAnalysis').hidden = $('btnDayWeather').hidden = $('resTrophies').hidden = true; // (setup-area.js shows them with a day's results)
+  if (on) return;
+  for (const id of ['resParts', 'btnHowRes', 'btnHighlights', 'btnSaveReel']) $(id).hidden = true;
+  $('resBoard').textContent = '';
+}
 function showResult(kind, lost) {
   if (WATCH.on) {
     WATCH.pending = [kind, lost];
@@ -669,6 +916,7 @@ function showResult(kind, lost) {
   hud.hidden = true;
   result.hidden = false;
   pauseMenu.hidden = true;
+  flightParts(true);
   $('btnHowRes').hidden = kind !== 'crash';
   window.__howCrash = /^launch/.test(crashCause)
     ? 'launch'
@@ -681,7 +929,8 @@ function showResult(kind, lost) {
     tag,
     sub,
     partsRows = null;
-  const why = `${CAUSE[crashCause] || 'Crashed'} at ${spdF(S.v)} ${spdU()}.${CRASH.damage ? ' ' + CRASH.damage : ''}`; // (what broke: src/render/crash-fx.js)
+  const speed = crashCause === 'launch-tail' ? '' : ` at ${spdF(S.v)} ${spdU()}`; // (its sentence speaks of the wind, and this isn't the wind's speed)
+  const why = `${CAUSE[crashCause] || 'Crashed'}${speed}.${CRASH.damage ? ' ' + CRASH.damage : ''}`; // (what broke: src/render/crash-fx.js)
   if (ffOn()) {
     // free flight and cross-country: the flight scored on its own terms (src/sim/free-score.js)
     if (xcMode() && SW.xc.task) SW.rivals.finishDay(rivalT); // the other pilots fly out the day first: placing is final
@@ -699,7 +948,16 @@ function showResult(kind, lost) {
         : xcMode() && !SW.xc.reachedGoal
           ? 'Landed safely, short of goal.'
           : 'Landed safely.'; // one sentence on why
-    partsRows = parts.filter(q => q[1] > 0 || /Airtime|Landing|Spot|Turnpoints|Start|Placing/.test(q[0]));
+    if (SW.wingman.on()) {
+      // a flight of the Wingman Weekend has points of its own (src/modes/wingman.js)
+      const won = SW.wingman.yours();
+      final = won.pts;
+      if (won.where === 'NOT LANDED') sub = 'You ended the flight in the air: nothing for the landing.';
+      if (won.where === 'SAFE') sub = `Landed safely, outside the rings: ${won.land} points.`;
+    }
+    partsRows = SW.wingman.on()
+      ? SW.wingman.parts()
+      : parts.filter(q => q[1] > 0 || /Airtime|Landing|Spot|Turnpoints|Start|Placing/.test(q[0]));
   } else {
     const timeBonus = kind === 'finish' ? Math.max(0, Math.round((E.world.timeBase - total) * 30)) : 0;
     final = Math.round(score.banked + timeBonus);
@@ -720,50 +978,75 @@ function showResult(kind, lost) {
   if (freestyle()) {
     sub = `${sub}\n${fsSummary()}`;
   } // (the swoops and tricks: src/modes/freestyle.js)
+  const hills = worldKey === 'hills' ? SW.hillResult(kind) : null; // the training hills: no points (src/ui/hill-result.js)
+  if (hills) {
+    final = 0;
+    partsRows = null;
+    ({ tag, sub } = hills);
+  }
   if (S.injured || (xcMode() && youInjured())) {
     final = 0;
     tag = 'INJURED';
     sub = `${why} The pilot is injured: no points for this flight.`;
   } // a hard lawn dart (src/sim/landing.js)
+  const career = SW.careerUi ? SW.careerUi.judge() : () => {}; // (before the day writes the flight down, and before what a crash costs: a spare part)
   if (isComp() && !SW.comp.done()) {
     const rt = recoveryText(youRecovery(), SW.comp.day + 1, SW.comp.nDays());
     if (rt) sub = `${sub}\n${rt}`;
   } // (what the crash costs you in the competition: days missed, or the end of it)
-  const dayTag = showDayTable(final);
+  const compTag = showDayTable(final),
+    flown = setupArea.flightDone(final, tag), // (a flight of a day of daily flying: { tag, note })
+    dayTag = compTag || (flown && flown.tag);
+  if (flown && flown.note) sub = `${sub} ${flown.note}`;
   let best = getBest();
   const counts = racing() ? kind === 'finish' : final > 0;
   const isBest = counts && final > 0 && (best === null || final > best);
   if (isBest) {
     store.set(bestKey(), final);
-    store.set('date.' + bestKey(), new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' }));
+    store.set(
+      'date.' + bestKey(),
+      SW.career.on() ? `Day ${SW.career.current().day}` : new Date().toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+    );
     best = final;
     tag = 'NEW BEST';
     const tr = SW.analysis.pack();
     if (tr) store.set('track.' + bestKey(), tr);
   } // your best flight's track, for the scoreboard's analysis
   if (dayTag) tag = dayTag + (isBest ? ' · NEW BEST' : ''); // (competition day)
-  $('btnHighlights').hidden = !(freestyle() && hlCan()); // (the highlight reel: src/modes/highlights.js)
+  $('btnHighlights').hidden = !hlCan(); // (the highlight reel, freestyle and free flight: src/modes/highlights.js)
   SW.highlights.recShow(); // (SAVE REEL beside it)
   $('resTag').textContent = tag;
   $('resSub').textContent = sub;
   $('resSub').style.whiteSpace = freestyle() ? 'pre-line' : '';
-  $('resTitle').textContent = $('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`; // (competition: placement-first day points; the flight points below are the secondary part)
+  $('resTitle').textContent =
+    $('resTitle').dataset.day || ($('resTitle').dataset.comp ? `${fmtN(+$('resTitle').dataset.comp)} day pts` : `${fmtN(final)} pts`); // (competition: placement-first day points; the flight points below are the secondary part)
+  if (hills) $('resTitle').textContent = hills.title;
+  const lesson = hills && SW.lessons.judge(kind); // a lesson: passed, or try again (src/modes/lessons.js)
+  if (lesson) {
+    $('resTag').textContent = lesson.tag;
+    $('resTitle').textContent = lesson.title;
+    $('resSub').textContent = `${lesson.sentence || sub} ${lesson.note || ''}`.trim();
+    $('btnAgain').textContent = lesson.button;
+  }
   // the score breakdown as a small table (free flight, cross-country, competition)
   $('resParts').hidden = !partsRows;
   $('resParts').innerHTML = partsRows
     ? `<table><tbody>${partsRows.map(([a, p, v]) => `<tr><td>${escHtml(a)}</td><td>${escHtml(v)}</td><td>${escHtml(fmtN(p))}</td></tr>`).join('')}</tbody></table>`
     : '';
   // only the numbers that mean something for this flight
-  $('resGates').parentElement.hidden = !(racing() || xcMode());
+  $('resGates').parentElement.hidden = !(racing() || xcMode() || hills);
+  $('resBest').parentElement.hidden = $('btnResBoard').hidden = !!hills;
   $('resLoops').parentElement.hidden = $('resRolls').parentElement.hidden = !(racing() || freestyle());
   $('resTimeL').textContent = racing() ? 'TIME' : 'AIRTIME';
-  $('resGatesL').textContent = racing() ? 'GATES' : 'TURNPOINTS';
-  $('resTime').textContent = fmt(total);
-  $('resGates').textContent = racing()
-    ? `${hits}/${list.length}`
-    : xcMode()
-      ? `${SW.xc.next + (SW.xc.reachedGoal ? 1 : 0)}/${SW.xc.points.length}`
-      : '-';
+  $('resGatesL').textContent = hills ? 'FROM LAUNCH' : racing() ? 'GATES' : 'TURNPOINTS';
+  $('resTime').textContent = flown ? SW.fullDay.inAir(FF.air) : fmt(total); // (a day of daily flying counts from leaving the ramp, as its table does; `total` has the launch run in it)
+  $('resGates').textContent = hills
+    ? hills.far
+    : racing()
+      ? `${hits}/${list.length}`
+      : xcMode()
+        ? `${SW.xc.next + (SW.xc.reachedGoal ? 1 : 0)}/${SW.xc.points.length}`
+        : '-';
   $('resTop').textContent = `${spdF(S.maxV)} ${spdU()}`;
   $('resLoops').textContent = score.loops;
   $('resRolls').textContent = score.rolls;
@@ -771,14 +1054,20 @@ function showResult(kind, lost) {
   if (score.orbs) $('resSub').textContent += ` ${score.orbs} orb${score.orbs > 1 ? 's' : ''} collected.`;
   postRun(kind, final, total);
   refreshMenu();
+  career();
   $('btnAgain').focus();
 }
 
 /* ---------- Menu as steps ----------
-     Home -> Site -> Flight type -> [Task, cross-country only] -> Glider and wind.
+     Home (USA / EUROPE cards) -> Site -> Flight type -> [Task, cross-country only] -> Glider and wind.
      LAUNCH only appears on the last step; picking an option on Site, Type or Task moves on by itself. Settings and Competition are pages of
      their own. The pickers above fill the pages; this part only decides which page is on screen. */
 const TYPE_HELP = {
+  day: 'One day at Lookout from dawn to dusk, with its own wind, sun and thermals. Fly as often as you like and see what the day adds up to.',
+  daycomp:
+    'Five days in a row at Lookout against five other pilots, for the most time in the air and the greatest height. As many flights a day as you can fit in.',
+  wingman:
+    'Three days in a row at Lookout against ten other pilots. Fly as often as you like: your best flight of each day counts, for the flying and for the landing. Trophies for the best three.',
   free: 'Fly where you like. Points for airtime, height, distance and a good landing. No gates.',
   trick: 'Loops, rolls, wingovers and low swoops score points. Show off.',
   xc: 'Fly a course around turnpoints with other pilots. Goal first scores most; landing out still counts distance.'
@@ -816,7 +1105,7 @@ function menuSync() {
     if (e && j >= 0) e.textContent = `STEP ${j + 1} OF ${st.length}`;
   });
   $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || '';
-  const sum = `${SW.worlds[worldKey].name} · ${MODE_NAME(mode)} · ${GL.name}${isComp() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
+  const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? modeList().find(m => m.key === topOf(mode)).name : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)
 }
@@ -1000,6 +1289,7 @@ function refreshComp() {
         SW.comp.reset();
       })
     );
+  $('dayCompLink').hidden = !SW.FEAT.fullDay;
   $('compHow').innerHTML = compHowText();
   compHome();
 }
@@ -1071,6 +1361,17 @@ $('btnComp').addEventListener('click', () => {
   refreshComp();
   menuPage('comp');
 }); // (opens on the one under way, flown last)
+// The Daily comp and the Wingman Weekend are flight types of their own; these lead there from the competition page.
+for (const [id, type] of [
+  ['btnDayComp', 'daycomp'],
+  ['btnWingman', 'wingman']
+])
+  $(id).addEventListener('click', () => {
+    if (state === 'loading') return;
+    if (worldKey !== 'lookout') switchWorld('lookout');
+    pickTop(type);
+    menuPage('gear');
+  });
 SW._compReady = true;
 refreshComp();
 $('btnSim').addEventListener('click', () => {

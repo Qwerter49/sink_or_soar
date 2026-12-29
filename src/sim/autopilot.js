@@ -1,0 +1,117 @@
+/* Help with the slow parts of a flight: something else than the player picks the sim speed for a while, and may hold the bar too. This file only
+   does the taking over and the handing back. What is helped with, and how, is in the modes:
+     src/sim/thermal-ride.js   up a thermal
+     src/sim/glide-cruise.js   along a glide
+   Either can be left out; with none this file does nothing.
+
+   A mode is an object in SW.autopilot.modes, asked in that order. All of its functions but start and frame may be missing:
+     start({ fresh, dt })   each picture while no mode is on: the most sim speed it wants, to take over now, or 0. fresh: the speed that the
+                            player picked since the last picture, or 0. dt: s of the game since the last one
+     frame(dt, now, cap)    each picture while it is on: the sim speed it wants now (cap or less), 0 when it is done (the speed then eases down to
+                            1x with the mode still flying), or 'stop' (over at once). dt: s of real time. now: the speed now
+     steer(h)               before each flight step of h s: may set input.roll and input.pitch, which hold what the hands ask for
+     felt(h)                after each flight step, on or not
+     over(byPlayer)         it has ended. byPlayer: the player took the controls or the speed, or the glider can't fly on like this
+     text()                 what the button over the sim speeds says. Tapping that button, or the lit sim speed, ends it
+     holdsBar               true: the bar's finer feel at 10x and 20x (sim/fast-time.js) is not for the hands now
+
+   To tune it: UP and DOWN, how fast the speed changes.
+   Uses: util/util.js; in flight sim/flight-state.js (S), app/run-state.js (state), app/main-loop.js (simSpeed, gamePace, SW.setSimSpeed),
+     input/input-state.js, sim/wingover.js (WO), sim/launch.js (staysUpright). Used by: app/main-loop.js, sim/fast-time.js, input/devices.js.
+   Test: tests/easy-soaring.cjs. */
+(() => {
+  'use strict';
+  const UP = 1.5, // 1/s of real time: 1x to 20x takes about 2 s
+    DOWN = 4; // 20x to 1x: about 0.75 s
+  const modes = [],
+    hands = { roll: 0, pitch: 0 }; // the bar as the player has it
+  let mode = null,
+    cap = 1, // the most speed it may use
+    now = 1, // the speed it has, before rounding
+    given = 1, // the sim speed it set last
+    fresh = 0, // what the player picked since the last picture
+    ending = false;
+  const chip = document.createElement('button');
+  chip.id = 'autoChip';
+  chip.hidden = true;
+  $('speedBar').append(chip);
+
+  // Simply flying, past the launch: nothing else is asked of the pilot.
+  const free = () =>
+    state === 'flying' && S.airT > 8 && !(S.ldT > 0) && !S.upright && !S.stalled && !S.spin && !S.rolling && !WO.on && !staysUpright();
+  function setSpeed(k) {
+    given = Math.max(1, Math.round(k));
+    if (simSpeed !== given) SW.setSimSpeed(given, cap);
+    fresh = 0;
+  }
+  function stop(byPlayer) {
+    const was = mode;
+    mode = null;
+    ending = false;
+    chip.hidden = true;
+    if (simSpeed === given) SW.setSimSpeed(1); // (else the player or a crash ahead has set another)
+    fresh = 0;
+    if (was.over) was.over(byPlayer);
+  }
+  chip.addEventListener('pointerdown', e => {
+    e.stopPropagation();
+    e.preventDefault();
+    if (mode) stop(true);
+  });
+
+  // Before the controls are read: they go on from where the hands had the bar, not from where the mode has it.
+  function before() {
+    if (mode) Object.assign(input, hands);
+  }
+  // After it, once a picture. dt: s of real time.
+  function after(dt) {
+    if (state === 'paused') return;
+    if (mode) {
+      Object.assign(hands, { roll: input.roll, pitch: input.pitch });
+      if (!free()) return stop(true);
+      if (simSpeed !== given) {
+        if (simSpeed === 1 || !fresh) return stop(true); // (not picked by the player: a crash ahead, sim/fast-time.js)
+        cap = simSpeed;
+      }
+      const k = ending ? 0 : mode.frame(dt, now, cap);
+      if (k === 'stop') return stop(true);
+      ending = !k;
+      const to = clamp(k || 1, 1, cap);
+      now = to > now ? Math.min(to, now * Math.exp(UP * dt)) : Math.max(to, now * Math.exp(-DOWN * dt));
+      if (ending && now < 1.05) return stop(false);
+      setSpeed(now);
+      chip.textContent = mode.text ? mode.text() : '';
+    } else if (free()) {
+      for (const m of modes) {
+        const most = m.start({ fresh, dt: dt * gamePace * simSpeed });
+        if (!most) continue;
+        mode = m;
+        cap = most;
+        now = simSpeed;
+        ending = false;
+        Object.assign(hands, { roll: input.roll, pitch: input.pitch });
+        setSpeed(now);
+        SW.setSimSpeed(given, cap);
+        chip.hidden = false;
+        chip.textContent = m.text ? m.text() : '';
+        break;
+      }
+    }
+    fresh = 0;
+  }
+  SW.autopilot = {
+    modes,
+    hands,
+    before,
+    after,
+    picked: k => (fresh = k), // the sim speed was set (app/main-loop.js)
+    steer: h => mode && mode.steer && (Object.assign(input, hands), mode.steer(h)),
+    felt(h) {
+      for (const m of modes) if (m.felt) m.felt(h);
+    },
+    on: () => !!mode,
+    is: m => mode === m,
+    holdsBar: () => !!mode && !!mode.holdsBar,
+    stop: () => mode && stop(true)
+  };
+})();

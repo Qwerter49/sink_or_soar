@@ -1,5 +1,5 @@
 /* Grass tufts. A field of crossed-blade tufts that follows the camera across green
-   ground, shown only on High quality and only when you are low enough to see it. Not solid.
+   ground, shown only on High quality (Ultra grows its own: render/ultra/ground.js) and only when you are low enough to see it. Not solid.
    Uses: modes/xc.js, world/birds.js, world/canopy.js, util/util.js, world/engine-world.js, render/gfx.js,
      THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js.
@@ -67,6 +67,9 @@
     const E = SW.engine,
       { THREE: T } = api;
     const mesh = new T.InstancedMesh(geo, mat, MAX);
+    /* setColorAt makes room for as many colours as `count` says, which is 0 here: without room for all, every tuft is black. (The Arcade shares
+       this file and keeps its look: it has no SW.worldFiles.) */
+    if (SW.worldFiles) mesh.instanceColor = new T.BufferAttribute(new Float32Array(MAX * 3), 3);
     mesh.count = 0;
     mesh.frustumCulled = false;
     mesh.visible = false;
@@ -100,9 +103,10 @@
           if (!(g > r * 1.08 && g > b * 1.2) || h1 * 0.6 + h2 * 0.4 > 0.88) continue;
           if (E.slopeAt(x, z) > 0.5) continue;
           if (E.world.noGrass && E.world.noGrass(x, z)) continue; // a world can keep tufts off paved or mown ground (Lookout: the ramp and the LZ)
-          const s = 0.45 + h2 * 0.6;
+          const s = 0.45 + h2 * 0.6,
+            tall = E.world.tallGrass ? 1 + 0.5 * E.world.tallGrass(x, z) : 1; // (a world can have a place of tall grass: the training hills)
           q.setFromAxisAngle(up, h1 * 6.28);
-          m4.compose(p.set(x, E.groundAt(x, z) - 0.1, z), q, sc.set(s, s * (0.8 + h1 * 0.7), s));
+          m4.compose(p.set(x, E.groundAt(x, z) - 0.1, z), q, sc.set(s, s * (0.8 + h1 * 0.7) * tall, s));
           mesh.setMatrixAt(n, m4);
           const v = 1.9 + h1 * 0.7;
           mesh.setColorAt(n, col.setRGB(r * v * 1.05, g * v, b * v * 0.9));
@@ -114,7 +118,7 @@
     }
     api.onUpdate(() => {
       const cam = E.camera.position;
-      const show = SW.gfx && SW.gfx.quality === 'high' && cam.y - E.groundAt(cam.x, cam.z) < SHOW_AGL;
+      const show = SW.gfx && SW.gfx.quality === 'high' && !(SW.ultra && SW.ultra.on) && cam.y - E.groundAt(cam.x, cam.z) < SHOW_AGL;
       mesh.visible = !!show;
       if (show && Math.hypot(cam.x - cx, cam.z - cz) > 14) rebuild(cam.x, cam.z);
     });
