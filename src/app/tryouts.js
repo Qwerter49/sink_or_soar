@@ -21,6 +21,11 @@
       box.append(label);
     }
   };
-  SW.tryouts = { list, on, set: (key, yes) => store.set('try.' + key, yes ? '1' : '0'), add: (key, name, note) => list.push({ key, name, note }) };
+  SW.tryouts = {
+    list,
+    on,
+    set: (key, yes) => store.set('try.' + key, yes ? '1' : '0'),
+    add: (key, name, note) => list.push({ key, name, note })
+  };
   for (const id of ['btnDev', 'btnDevPause']) $(id).addEventListener('click', row);
 })();

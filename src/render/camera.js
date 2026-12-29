@@ -140,10 +140,10 @@ function easeLowest(az, el0, r, dt) {
   }
   lowest = lowest === null ? free : lerp(lowest, free, 1 - Math.exp(-dt * (free > lowest ? CHASE.rise : CHASE.fall)));
 }
-/* The chase cam's place for this frame: on its chase spot (camPos), or on the circle round the glider from there, as far as the player looks around.
+/* The chase cam's place for this frame: on its chase spot (from), or on the circle round the glider from there, as far as the player looks around.
    Looking up swings the camera down and under the glider, looking down lifts it over. Returns how high it stands over the glider (rad from level). */
-function placeChase(dt) {
-  _p.copy(camPos).sub(_mid);
+function placeChase(dt, from) {
+  _p.copy(from).sub(_mid);
   const r = _p.length() || 1,
     el0 = Math.asin(clamp(_p.y / r, -1, 1)),
     az = Math.atan2(_p.x, _p.z) - camLook.yawS;
@@ -166,7 +166,8 @@ function placeChase(dt) {
   }
   return el;
 }
-const _viewQ = new THREE.Quaternion();
+const _viewQ = new THREE.Quaternion(),
+  _from = new V3();
 /* The chase position eases after its spot at k (1/s of flight). At 5x to 20x the spot moves several metres from one picture to the next, and with a plain
    ease the camera would hang back by more after a late picture and less after an early one, which shows as a jerk of the glider. There it is
    worked out as if the spot had moved evenly in between, so the camera stays as far behind whatever the time between two pictures. */
@@ -280,24 +281,28 @@ function updateCamera(dt, moved = dt) {
   _wasDesired.copy(desired);
   _mid.copy(S.pos).addScaledVector(_u, -CHASE.mid);
   _knees.copy(S.pos).addScaledVector(_u, -2.2);
-  const el = placeChase(dt),
+  const calm = SW.calmCam.blend(_from.copy(camPos), _mid); // circling: farther out, at one angle (src/render/calm-cam.js)
+  const el = placeChase(dt, _from),
     looking = U.smooth(0, CHASE.blend, Math.hypot(camLook.yawS, camLook.pitS));
   if (state === 'flying') {
-    const sh = Math.max(0, S.v - 28) * 0.004 + Math.max(0, 10 - S.prox) * 0.012 * clearOfLaunch();
+    const sh = Math.max(0, S.v - 28) * 0.004 + Math.max(0, 10 - S.prox) * 0.012 * clearOfLaunch() * (1 - calm);
     camera.position.x += (Math.random() - 0.5) * sh;
     camera.position.y += (Math.random() - 0.5) * sh;
   }
-  camera.up.copy(camUp).lerp(AY, looking * U.smooth(0.6, 1.05, Math.abs(el))); // (steeply up or down a leaning camera would spin)
+  camera.up
+    .copy(camUp)
+    .lerp(AY, calm)
+    .lerp(AY, looking * U.smooth(0.6, 1.05, Math.abs(el))); // (steeply up or down a leaning camera would spin)
   // on the ramp run the chase cam looks along the glider's nose, down the ramp, as it does once flying.
   look
     .copy(S.pos)
     .addScaledVector(flying || !onEdge ? _f : S.heading, CHASE.ahead * clamp(camera.aspect, 0.4, 1))
     .addScaledVector(camUp, -0.2 - 0.3 * finK);
   if (kk > 0.001) look.lerp(_hp.copy(S.pos).addScaledVector(camTrack, 4).addScaledVector(camUp, -0.5), kk); // the glider, a little ahead on the track
-  look.lerp(_mid, looking); // while looking around the glider is the centre of the view
+  look.lerp(_mid, Math.max(looking, calm)); // while looking around the glider is the centre of the view
   camera.lookAt(look);
   const fov = lerp(clamp(60 + (feelV() - 17) * 0.65, 58, 92), 64, kk); // steady FOV in wingovers: no zoom pumping
-  easeFov(widened(fov), dt, chaseSnap);
+  easeFov(widened(lerp(fov, SW.calmCam.CALM.fov, calm)), dt, chaseSnap);
   chaseSnap = false;
 }
 /* yaw > 0 looks right, pit > 0 looks up. Look-around targets (camLook.yaw/pit, about -1..1, from the mouse or a second finger) become smooth
