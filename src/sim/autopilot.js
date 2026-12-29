@@ -2,6 +2,7 @@
    does the taking over and the handing back. What is helped with, and how, is in the modes:
      src/sim/thermal-ride.js   up a thermal
      src/sim/glide-cruise.js   along a glide
+     src/sim/ridge-run.js      along a ridge
    Either can be left out; with none this file does nothing.
 
    A mode is an object in SW.autopilot.modes, asked in that order. All of its functions but start and frame may be missing:
@@ -14,18 +15,18 @@
      felt(h)                after each flight step, on or not
      over(byPlayer)         it has ended. byPlayer: the player took the controls or the speed, or the glider can't fly on like this
      text()                 what the button over the sim speeds says. Tapping that button, or the lit sim speed, ends it
-     soft                   true: the speed eases in and out (SOFT) instead of UP and DOWN
+     soft                   [up, down], 1/s: how quickly the speed goes over to what it wants, slowly at both ends (3 divided by it is about the s it takes)
+     yields                 true: the modes before it may start while it is on, and take over
      holdsBar               true: the bar's finer feel at 10x and 20x (sim/fast-time.js) is not for the hands now
 
-   To tune it: UP, DOWN and SOFT, how fast the speed changes.
+   To tune it: UP and DOWN, how fast the speed changes, or the mode's own soft.
    Uses: util/util.js; in flight sim/flight-state.js (S), app/run-state.js (state), app/main-loop.js (simSpeed, gamePace, SW.setSimSpeed),
      input/input-state.js, sim/wingover.js (WO), sim/launch.js (staysUpright). Used by: app/main-loop.js, sim/fast-time.js, input/devices.js.
    Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
   const UP = 1.5, // 1/s of real time: 1x to 20x takes about 2 s
-    DOWN = 4, // 20x to 1x: about 0.75 s
-    SOFT = 1.6; // 1/s: 1x to 20x and back take about 3 s, slowly at both ends
+    DOWN = 4; // 20x to 1x: about 0.75 s
   const modes = [],
     hands = { roll: 0, pitch: 0 }; // the bar as the player has it
   let mode = null,
@@ -67,6 +68,23 @@
   function before() {
     if (mode) Object.assign(input, hands);
   }
+  // A mode that goes before the one that is on starts, at the speed there is.
+  function takeOver(dt) {
+    for (const m of modes) {
+      if (m === mode) return false;
+      const most = m.start({ fresh: 0, dt: dt * gamePace * now });
+      if (!most) continue;
+      if (mode.over) mode.over(false);
+      mode = m;
+      cap = most;
+      ending = false;
+      now = Math.min(now, cap);
+      setSpeed(now);
+      SW.setSimSpeed(given, cap);
+      return true;
+    }
+    return false;
+  }
   // After it, once a picture. dt: s of real time.
   function after(dt) {
     if (state === 'paused') return;
@@ -77,12 +95,14 @@
         if (simSpeed === 1 || !fresh) return stop(true); // (not picked by the player: a crash ahead, sim/fast-time.js)
         cap = simSpeed;
       }
+      if (mode.yields && takeOver(dt)) return;
       const k = ending ? 0 : mode.frame(dt, now, cap);
       if (k === 'stop') return stop(true);
       ending = !k;
       const to = clamp(k || 1, 1, cap);
       if (mode.soft) {
-        rush += SOFT * (SOFT * Math.log(to / now) - 2 * rush) * dt; // (critically damped)
+        const w = mode.soft[to > now ? 0 : 1];
+        rush += w * (w * Math.log(to / now) - 2 * rush) * dt; // (critically damped)
         now = clamp(now * Math.exp(rush * dt), 1, cap);
       } else now = to > now ? Math.min(to, now * Math.exp(UP * dt)) : Math.max(to, now * Math.exp(-DOWN * dt));
       if (ending && now < 1.15) return stop(false);
@@ -118,6 +138,7 @@
       for (const m of modes) if (m.felt) m.felt(h);
     },
     settle: dt => state === 'flying' && mode && mode.settle && mode.settle(dt),
+    steady: () => !!mode && !!mode.settle, // it sets the glider's place and attitude itself, smoothly
     pace: () => (mode && mode.holdsBar ? now : simSpeed), // the sim speed, not rounded on a ride: whole steps would be felt at 1x to 5x
     on: () => !!mode,
     is: m => mode === m,

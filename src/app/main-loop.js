@@ -209,7 +209,7 @@ function drawPicture(t, dt) {
   if (visFastK < 0.005) visFastK = 0; // (eased: no jerk when the speed is toggled)
   if (visFastK > 0 && state === 'flying') {
     if (_visQ.w === 2) _visQ.copy(S.q);
-    else visSlerp(_visQ, S.q, 1 - Math.exp(-dt * (SW.autopilot.holdsBar() ? 40 : lerp(60, 6, visFastK)))); // (a thermal ride is smooth already)
+    else visSlerp(_visQ, S.q, 1 - Math.exp(-dt * (SW.autopilot.steady() ? 40 : lerp(60, 6, visFastK)))); // (a thermal ride is smooth already)
     glider.quaternion.copy(_visQ);
   } // (portrait phone: the heading follows at once, camera.js)
   else {
