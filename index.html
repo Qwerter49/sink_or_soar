@@ -1,548 +1,1032 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
-<!-- The game's icon, drawn in src/icons/icon.svg (tools/make-icons.cjs makes the PNG sizes). These lines must stay inside the head:
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <style>
+      :root {
+        color-scheme: light;
+        box-sizing: border-box;
+        padding-top: env(safe-area-inset-top, 0px);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+      html {
+        scroll-padding-top: env(safe-area-inset-top, 0px);
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        font:
+          14px -apple-system,
+          BlinkMacSystemFont,
+          sans-serif;
+        background: #fff;
+        color: #000;
+      }
+      img {
+        max-width: 100%;
+      }
+      [hidden]:not([hidden='until-found' i]) {
+        display: none !important;
+      }
+    </style>
+    <!-- The game's icon, drawn in src/icons/icon.svg (tools/make-icons.cjs makes the PNG sizes). These lines must stay inside the head:
      browsers ignore an icon or a manifest further down. svg: browser tabs; png 32: older browsers; 180: iPhone and iPad home screens; the manifest:
      name and icon of an Android home screen shortcut. -->
-<link rel="icon" href="src/icons/icon-32.png" sizes="32x32" type="image/png">
-<link rel="icon" href="src/icons/icon.svg" sizes="any" type="image/svg+xml">
-<link rel="apple-touch-icon" href="src/icons/icon-180.png">
-<link rel="manifest" href="src/icons/manifest.webmanifest">
-<!-- First of all scripts: on the dev copy of the web site (/dev/) it gives the game its own saves and marks it DEV. Nothing elsewhere. -->
-<script src="src/app/dev-site.js"></script>
-</head><body>
-<!-- Sink or Soar: the page that loads the game.
+    <link rel="icon" href="src/icons/icon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="src/icons/icon.svg" sizes="any" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="src/icons/icon-180.png" />
+    <link rel="manifest" href="src/icons/manifest.webmanifest" />
+    <!-- First of all scripts: on the dev copy of the web site (/dev/) it gives the game its own saves and marks it DEV. Nothing elsewhere. -->
+    <script src="src/app/dev-site.js"></script>
+  </head>
+  <body>
+    <!-- Sink or Soar: the page that loads the game.
      What is here, top to bottom: the page boilerplate, the HUD and every menu screen as plain HTML (the scripts fill and show them),
      the start-up script that picks the graphics profile, three.js r128 and Sky.js from their CDNs, then every game script in load order.
      All game scripts share one global scope, so the order of the <script src> lines matters: a file can only use what loaded before it
      when it first runs. README.md lists the order by area; each file's header says what it uses and what uses it. -->
-<meta name="theme-color" content="#1f4f86">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<title>Sink or Soar DEV</title>
-<meta name="claude:search" content="A 3D hang gliding game with two parts. Simulator: soar real mountain ridges at Lookout and Hensons Gap, ride thermals and fly cross-country or competitions. Arcade: the original gate-racing game with tricks and medals. Steer by tilting the phone, dragging, or the keyboard.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;700&family=Caveat:wght@500;700&family=Special+Elite&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/ui/base.css"><link rel="stylesheet" href="src/ui/styles.css"><link rel="stylesheet" href="src/ui/hud-phone.css"><link rel="stylesheet" href="src/ui/journal.css">
-<canvas id="c"></canvas>
-<div id="vignette"></div>
-<div id="ice" aria-hidden="true" hidden></div>
-<div id="gVig" style="position:fixed;inset:0;pointer-events:none;opacity:0;z-index:2"></div>
-<div id="glare" aria-hidden="true"><i class="g0"></i><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div>
+    <meta name="theme-color" content="#1f4f86" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Sink or Soar DEV</title>
+    <meta
+      name="claude:search"
+      content="A 3D hang gliding game with two parts. Simulator: soar real mountain ridges at Lookout and Hensons Gap, ride thermals and fly cross-country or competitions. Arcade: the original gate-racing game with tricks and medals. Steer by tilting the phone, dragging, or the keyboard."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;700&family=Caveat:wght@500;700&family=Special+Elite&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="src/ui/base.css" /><link rel="stylesheet" href="src/ui/styles.css" /><link
+      rel="stylesheet"
+      href="src/ui/hud-phone.css"
+    /><link rel="stylesheet" href="src/ui/journal.css" />
+    <canvas id="c"></canvas>
+    <div id="vignette"></div>
+    <div id="ice" aria-hidden="true" hidden></div>
+    <div id="gVig" style="position: fixed; inset: 0; pointer-events: none; opacity: 0; z-index: 2"></div>
+    <div id="glare" aria-hidden="true"><i class="g0"></i><i class="g1"></i><i class="g2"></i><i class="g3"></i><i class="g4"></i></div>
 
-<div id="hud" hidden>
-  <div id="danger"></div>
-  <div class="panel" id="pScore"><span class="tag">SCORE</span><div class="big" id="score">0</div><div class="small" id="timeL">TIME 0:00.00</div></div>
-  <div class="panel" id="pSpeed"><span class="tag">SPEED</span><div class="big"><span id="spd">0</span><span class="unit" id="uSpd">km/h</span></div><div class="small"><span class="pair">AGL <span id="agl">0</span> <span id="uAgl">m</span></span><span class="dot"> · </span><span class="pair">ALT <span id="alt">0</span> <span id="uAlt">m</span></span></div></div>
-  <div id="hudAir">
-  <div id="windBox" title="Wind: the arrow shows where the air is going relative to your heading (pointing down = headwind). Ground speed is your speed over the ground."><svg viewBox="-12 -12 24 24" width="28" height="28"><g id="wArrow"><path d="M0 -9 L6 0 L2 0 L2 9 L-2 9 L-2 0 L-6 0 Z" fill="#fff"/></g></svg><div><div class="wt" id="wLab">HEADWIND</div><div><b id="wVal">8</b><span class="wu" id="uWind">mph</span></div></div><div class="wg"><div class="wt">GROUND</div><div><b id="gsVal">0</b><span class="wu" id="uGs">mph</span></div></div></div>
-  <div id="ldBox" title="Glide: your glide ratio over the ground for the last ~15 s, and the glide ratio you need to reach the next turnpoint (green = you are making it)."><div><div class="wt">GLIDE</div><b id="ldNow">--</b></div><div class="wg"><div class="wt" id="ldTo">TO TP</div><b id="ldReq">--</b></div></div>
-  </div>
-  <div id="vario" role="button" aria-label="Vario, tap to mute, hold to look at the vario on the bar" title="Vario: bar = vertical speed, yellow notch = rising air. Tap to mute, hold to look at the vario on the bar (helmet cam)."><span class="vt">VARIO</span><span id="vVal">+0.0</span><span id="vUnit">m/s</span><div id="vTrack"><div id="vFill"></div><div id="vLift" hidden></div><div id="vZero"></div></div><span id="vSnd">&#9834;</span></div>
-  <div id="vgRope" hidden role="slider" aria-label="VG rope: drag down to pull VG on" title="VG: drag the rope down to tighten (keys T Y U I O = loose, 1/4, 1/2, 3/4, full)"><span class="vt">VG</span><div id="vgTrack"><i style="top:25%"></i><i style="top:50%"></i><i style="top:75%"></i><i style="top:100%"></i><div id="vgTgt" hidden></div><div id="vgLine"></div><div id="vgKnot"></div></div><span id="vgVal">LOOSE</span></div>
-  <div id="speedBar"><button id="btnSpeed2" aria-pressed="false" title="Simulation speed 2x (click again for 1x)">2×</button><button id="btnSpeed5" aria-pressed="false" title="Simulation speed 5x (click again for 1x)">5×</button><button id="btnSpeed10" aria-pressed="false" title="Simulation speed 10x (click again for 1x)">10×</button><button id="btnSpeed20" aria-pressed="false" title="Simulation speed 20x (click again for 1x)">20×</button></div>
-  <div id="woaLabel" hidden></div>
-  <div id="flareTape" hidden aria-hidden="true"><span class="vt">HEIGHT</span><div id="ftTrack"><div id="ftBand"></div><div id="ftMark"></div></div><span id="ftVal">0</span></div>
-  <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><button id="btnCam" aria-label="Switch camera">CAM</button><button id="btnPause" aria-label="Pause">II</button></div>
-  <div id="combo"><div id="comboTop"><span id="comboLab">FLY LOW FOR POINTS</span><span id="comboPts"></span></div><div id="comboBar"><div id="comboFill"></div></div></div>
-  <div id="pip"><div class="ring"></div><div class="arrow" id="pipA"></div><div id="pipD"></div></div>
-  <div id="watchBox"><div class="wrow"><button id="wPrev" aria-label="Previous pilot">&#9664;</button><div id="wName">PILOT</div><button id="wNext" aria-label="Next pilot">&#9654;</button><button id="wAuto" aria-pressed="true" title="Follow the race leader">AUTO</button><button id="wFree" aria-pressed="false" title="No pilot: fly a free camera around the map (G)">FREE</button><button id="wBack" title="Back to your own glider (V or Esc)">BACK</button></div><div id="wLine1"></div><div id="wLine2"></div></div>
-  <div id="flash"></div>
-  <div id="lessonCue" aria-live="polite"></div>
-  <div id="whack" aria-live="assertive"></div>
-  <div id="stall" hidden>STALL</div>
-</div>
-
-<!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
-<div id="setup" hidden>
-  <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div><button class="btn ghost" id="btnWeather">WEATHER REPORT</button></div>
-  <!-- Career mode's line and buttons there (src/ui/career-ui.js) -->
-  <div id="setupCareer" hidden>
-    <b id="careerLine"></b><div id="careerEnergy"><span></span><div class="ccBar"><i></i></div></div><span id="careerNow"></span><span id="careerGoal"></span><span id="careerUp"></span>
-    <div class="row" id="careerBtns">
-      <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
-    </div>
-  </div>
-  <div id="setupFoot">
-  <!-- Walking there (src/ui/setup-walk.js): the joystick on touch screens, a hint for keys and controllers -->
-  <div id="walkStick" role="application" aria-label="Joystick: walk around" hidden><i></i></div>
-  <small id="walkHint" hidden></small>
-  <div id="setupBtns">
-    <button class="btn ghost" id="btnDayEnd"><span>END THE DAY</span><small></small></button>
-    <button class="btn ghost" id="btnDayRush"><span>SPEED UP THE DAY</span><small></small></button>
-    <button class="btn" id="btnToRamp"><span>TO THE RAMP</span><small></small></button>
-  </div>
-  </div>
-</div>
-<div id="dayFade" aria-hidden="true"></div>
-
-<div id="count" hidden><div id="lessonLine"></div><div id="countN">3</div><div id="countS">GET READY TO RUN</div></div>
-<!-- Phones: the picture behind the menus while no world is running (src/app/still-menu.js). -->
-<div id="still" hidden></div>
-<!-- The loading screen (src/ui/loading-screen.js). The step, the bar and the buttons show only where there is something to wait for (phones). -->
-<div id="loading"><div class="loadBox">
-  <div class="loadTitle"><span id="loadingVerb">BUILDING</span> <span id="loadingW">WORLD</span></div>
-  <div id="loadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
-  <p class="loadStep" id="loadStep" aria-live="polite" hidden></p>
-  <div class="row" id="loadBtns" hidden><button class="btn" id="btnLoadRetry" hidden>TRY AGAIN</button><button class="btn ghost" id="btnLoadBack">BACK</button></div>
-</div></div>
-
-<div class="overlay" id="menu">
-  <div class="card" id="menuCard">
-    <section class="mpage" data-page="home">
-      <h1 id="gameTitle">Sink or Soar</h1>
-      <p class="lede">Hang gliding for fun.</p>
-      <div class="homeCards">
-        <div class="homeCard" id="cardSim">
-          <span class="eyebrow">USA</span>
-          <p class="fine">Real mountains. Lookout and Henson's Gap: ridge lift, thermals, cross-country and competitions.</p>
-          <div class="usaPick"><button class="btn usaComp" id="btnComp"><span class="flyT">COMPETITION</span><span class="opt-s" id="compSub">a task a day, points add up</span></button>
-          <button class="btn ghost compEnd" id="btnCompEndHome" hidden aria-label="End this competition">END</button>
-          <button class="btn ghost" id="btnSim"><span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">pick site, flight type, glider and wind</span></button></div>
-          <div class="usaPick" id="careerRow" hidden><button class="btn" id="btnCareer"><span class="flyT">CAREER</span><span class="opt-s" id="careerSub"></span></button>
-          <button class="btn ghost compEnd" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
-          <button class="btn ghost compEnd devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
-          <button class="btn ghost compEnd devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button></div>
-          <button class="btn ghost" id="btnFlyLast" title="Launch with your last setup"><span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span></button>
-        </div>
-        <div class="homeCard" id="cardArc" hidden><!-- the Europe game (arcade/): no way in for now, its maps may be used again -->
-          <span class="eyebrow arc">EUROPE</span>
-          <p class="fine">The original game: gates, tricks and medals over Birg, Streif and Mystery Park.</p>
-          <a class="btn" id="btnArcade" href="arcade/index.html" title="The original game: Birg, Streif, Mystery Park">PLAY EUROPE</a>
+    <div id="hud" hidden>
+      <div id="danger"></div>
+      <div class="panel" id="pScore">
+        <span class="tag">SCORE</span>
+        <div class="big" id="score">0</div>
+        <div class="small" id="timeL">TIME 0:00.00</div>
+      </div>
+      <div class="panel" id="pSpeed">
+        <span class="tag">SPEED</span>
+        <div class="big"><span id="spd">0</span><span class="unit" id="uSpd">km/h</span></div>
+        <div class="small">
+          <span class="pair">AGL <span id="agl">0</span> <span id="uAgl">m</span></span
+          ><span class="dot"> · </span><span class="pair">ALT <span id="alt">0</span> <span id="uAlt">m</span></span>
         </div>
       </div>
-      <div class="row"><button class="btn ghost" id="btnBoard">MY BESTS</button><button class="btn ghost" id="btnSettings">SETTINGS</button><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div></div>
-      <p class="fine steerNote" hidden></p>
-      <p class="fine">New here? Read <a href="#" id="btnHowHome">HOW TO FLY</a>.</p>
-      <p class="rotate">Turn your phone sideways for the best view.</p>
-      <p id="buildTag" style="margin:2px 0 0;font-size:11px;opacity:.55;letter-spacing:.04em"></p>
-      <p style="margin:4px 0 0;font-size:12px;letter-spacing:.04em"><a id="feedbackLink" href="https://github.com/Qwerter49/sink_or_soar/issues/new?template=pilot_feedback.yml" target="_blank" rel="noopener" style="color:inherit;opacity:.8">SEND FEEDBACK</a><span id="feedbackFormWrap" hidden> · <a id="feedbackForm" href="#" target="_blank" rel="noopener" style="color:inherit;opacity:.8">NO GITHUB ACCOUNT? USE THE FORM</a></span></p>
-    </section>
-
-    <section class="mpage" data-page="site" hidden>
-      <span class="eyebrow" id="worldTag">LOOKOUT</span>
-      <h2>Where do you want to fly?</h2>
-      <div class="row" id="worlds" role="radiogroup" aria-label="Site" style="gap:8px"></div>
-      <p class="lede" id="worldBlurb"></p>
-    </section>
-
-    <section class="mpage" data-page="type" hidden>
-      <span class="eyebrow">STEP 2</span>
-      <h2>What kind of flight?</h2>
-      <div class="row" id="modes" role="radiogroup" aria-label="Flight type" style="gap:8px"></div>
-      <p class="fine" id="typeHelp"></p>
-    </section>
-
-    <section class="mpage" data-page="task" hidden>
-      <span class="eyebrow">STEP 3</span>
-      <h2>Pick your task</h2>
-      <div class="pick" id="classPick" hidden><span>CLASS</span><div class="row" id="classes" role="radiogroup" aria-label="Class" style="gap:8px"></div></div>
-      <div class="pick" id="taskPick" hidden><span>TASK</span><div class="row" id="tasks" role="radiogroup" aria-label="Task" style="gap:8px"></div></div>
-      <div class="pick" id="compPick" hidden><span>COMP</span><div class="row" id="compBtns" style="gap:8px;align-items:center"></div></div>
-    </section>
-
-    <section class="mpage" data-page="gear" hidden>
-      <span class="eyebrow" id="gearStep">LAST STEP</span>
-      <h2 id="gearTitle">Glider and wind</h2>
-      <div class="pick"><span>GLIDER</span><div class="row" id="gliders" role="radiogroup" aria-label="Glider" style="gap:8px"></div></div>
-      <div class="pick" id="windPick"><span>WIND</span><div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap:8px"></div></div>
-      <div class="pick" id="fogPick" hidden><span>FOG</span><div class="row" id="dayFogs" role="radiogroup" aria-label="Morning fog" style="gap:8px"></div></div>
-      <div class="pick" id="hillPick" hidden><span>HILL</span><div class="row" id="hills" role="radiogroup" aria-label="Hill" style="gap:8px"></div></div>
-      <div class="pick" id="lessonPick" hidden><span>LESSONS</span><div class="row" id="lessons" style="gap:8px"></div></div>
-      <div class="pick" id="launchPick" hidden><span>LAUNCH</span><div class="row" id="launchKinds" role="radiogroup" aria-label="Launch" style="gap:8px"></div></div>
-      <p class="compState" id="dayCompState" hidden></p>
-      <div class="row" id="dayCompRow" style="gap:8px"></div>
-      <p class="fine" id="gearNote"></p>
-      <p class="fine" id="gliderSpec"></p>
-      <p class="fine" id="bestMenu"></p>
-    </section>
-
-    <section class="mpage compPage" data-page="comp" hidden>
-      <span class="eyebrow">COMPETITION</span>
-      <h2 id="compHead">Competition</h2>
-      <div class="compTop"><p class="compState" id="compState" aria-live="polite"></p></div>
-      <div class="pick"><span>LENGTH</span><div class="row" id="compKind" role="radiogroup" aria-label="Competition length" style="gap:8px"></div></div>
-      <div class="pick"><span>CLASS</span><div class="row" id="compCls" role="radiogroup" aria-label="Competition class" style="gap:8px"></div></div>
-      <div class="pick" id="compSiteRow"><span>SITE</span><div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap:8px"></div></div>
-      <div class="pick"><span>GLIDER</span><div class="row" id="compGl" role="radiogroup" aria-label="Competition glider" style="gap:8px"></div></div>
-      <p class="fine" id="compOthers"></p>
-      <div class="row" id="dayCompLink" hidden><button class="opt" id="btnDayComp"><span class="opt-t">Daily comp</span><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button><button class="opt" id="btnWingman"><span class="opt-t">Wingman Weekend</span><span class="opt-s">3 days at Lookout: your best flight each day counts, up to 100 points</span></button></div>
-      <div class="row" id="compRestartRow" style="gap:8px"></div>
-      <div class="compHow"><span class="eyebrow">HOW IT WORKS</span><ul id="compHow"></ul></div>
-    </section>
-    <section class="mpage" data-page="settings" hidden>
-      <span class="eyebrow">SETTINGS</span>
-      <h2>Your setup</h2>
-      <div class="pick"><label for="callsign">PILOT</label><input id="callsign" class="field" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="Your callsign on the scoreboard"></div>
-      <div class="row">
-        <label class="toggle"><input type="checkbox" id="optImperial"> Imperial units</label>
-        <label class="toggle"><input type="checkbox" id="optVario"> Vario sound</label>
-        <label class="toggle"><input type="checkbox" id="optVib"> Vibration (g-force)</label>
-        <label class="toggle"><input type="checkbox" id="optInvert"> Invert pull in / push out</label>
+      <div id="hudAir">
+        <div
+          id="windBox"
+          title="Wind: the arrow shows where the air is going relative to your heading (pointing down = headwind). Ground speed is your speed over the ground."
+        >
+          <svg viewBox="-12 -12 24 24" width="28" height="28">
+            <g id="wArrow"><path d="M0 -9 L6 0 L2 0 L2 9 L-2 9 L-2 0 L-6 0 Z" fill="#fff" /></g>
+          </svg>
+          <div>
+            <div class="wt" id="wLab">HEADWIND</div>
+            <div><b id="wVal">8</b><span class="wu" id="uWind">mph</span></div>
+          </div>
+          <div class="wg">
+            <div class="wt">GROUND</div>
+            <div><b id="gsVal">0</b><span class="wu" id="uGs">mph</span></div>
+          </div>
+        </div>
+        <div
+          id="ldBox"
+          title="Glide: your glide ratio over the ground for the last ~15 s, and the glide ratio you need to reach the next turnpoint (green = you are making it)."
+        >
+          <div>
+            <div class="wt">GLIDE</div>
+            <b id="ldNow">--</b>
+          </div>
+          <div class="wg">
+            <div class="wt" id="ldTo">TO TP</div>
+            <b id="ldReq">--</b>
+          </div>
+        </div>
       </div>
-      <div class="pick steerRow"><span>STEERING</span><div class="steerPick"></div></div>
-      <p class="fine steerNote" hidden></p>
-      <div class="pick" id="padRow"><span>CONTROLLER</span><div class="row" style="gap:8px;align-items:center"><span id="padStat" class="mut">No controller found. Press a button on it.</span>
-        <select id="padSens" aria-label="Controller stick sensitivity"><option value="soft">Soft sticks</option><option value="normal">Normal sticks</option><option value="sharp">Sharp sticks</option></select>
-        <label class="toggle"><input type="checkbox" id="optPadVib"> Rumble</label>
-        <button id="btnPadSetup" type="button">SET UP BUTTONS</button>
-        <label class="toggle"><input type="checkbox" id="optPadTwin"> Twin stick (both sticks are your two hands on the bar)</label></div></div>
-      <div class="pick"><span>GRAPHICS</span><div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap:8px"></div></div>
-      <p class="fine" id="gfxMix" hidden></p>
-      <div class="pick"><span>CLOUDS</span><div class="row" id="cloudLookPick" role="radiogroup" aria-label="Clouds near you" style="gap:8px"></div></div>
-      <div class="pick"><span>LOW CLOUD</span><div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap:8px"></div></div>
-      <div class="pick"><span>VARIO</span><div class="row varioPick"></div></div>
-      <div class="pick"><span>CONTROLS</span><div class="row" id="ctlModes" role="radiogroup" aria-label="Flight controls" style="gap:8px"></div></div>
-      <div class="pick"><span>SAIL</span><div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap:8px"></div></div>
-      <div class="row"><button class="btn ghost" id="btnGfxMenu">GRAPHICS SETTINGS</button><button class="btn ghost" id="btnHudMenu">HUD SETTINGS</button><button class="btn ghost devOnly" id="btnDev">DEV</button></div>
-    </section>
-
-    <div class="stepbar" id="stepBar">
-      <button class="btn ghost" id="btnStepBack">BACK</button>
-      <span class="stepDots" id="stepDots" aria-hidden="true"></span>
-      <button class="btn ghost" id="btnStepNext">NEXT</button>
-      <button class="btn" id="btnFly">LAUNCH</button>
-      <button class="btn" id="btnCompGo" hidden>START</button>
-      <button class="btn ghost compEnd" id="btnCompEnd" hidden>END</button>
+      <div
+        id="vario"
+        role="button"
+        aria-label="Vario, tap to mute, hold to look at the vario on the bar"
+        title="Vario: bar = vertical speed, yellow notch = rising air. Tap to mute, hold to look at the vario on the bar (helmet cam)."
+      >
+        <span class="vt">VARIO</span><span id="vVal">+0.0</span><span id="vUnit">m/s</span>
+        <div id="vTrack">
+          <div id="vFill"></div>
+          <div id="vLift" hidden></div>
+          <div id="vZero"></div>
+        </div>
+        <span id="vSnd">&#9834;</span>
+      </div>
+      <div
+        id="vgRope"
+        hidden
+        role="slider"
+        aria-label="VG rope: drag down to pull VG on"
+        title="VG: drag the rope down to tighten (keys T Y U I O = loose, 1/4, 1/2, 3/4, full)"
+      >
+        <span class="vt">VG</span>
+        <div id="vgTrack">
+          <i style="top: 25%"></i><i style="top: 50%"></i><i style="top: 75%"></i><i style="top: 100%"></i>
+          <div id="vgTgt" hidden></div>
+          <div id="vgLine"></div>
+          <div id="vgKnot"></div>
+        </div>
+        <span id="vgVal">LOOSE</span>
+      </div>
+      <div id="speedBar">
+        <button id="btnSpeed2" aria-pressed="false" title="Simulation speed 2x (click again for 1x)">2×</button
+        ><button id="btnSpeed5" aria-pressed="false" title="Simulation speed 5x (click again for 1x)">5×</button
+        ><button id="btnSpeed10" aria-pressed="false" title="Simulation speed 10x (click again for 1x)">10×</button
+        ><button id="btnSpeed20" aria-pressed="false" title="Simulation speed 20x (click again for 1x)">20×</button>
+      </div>
+      <div id="woaLabel" hidden></div>
+      <div id="flareTape" hidden aria-hidden="true">
+        <span class="vt">HEIGHT</span>
+        <div id="ftTrack">
+          <div id="ftBand"></div>
+          <div id="ftMark"></div>
+        </div>
+        <span id="ftVal">0</span>
+      </div>
+      <div id="gateBar">
+        <span id="gateC">GATE 1</span
+        ><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button
+        ><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button
+        ><button id="btnCam" aria-label="Switch camera">CAM</button><button id="btnPause" aria-label="Pause">II</button>
+      </div>
+      <div id="combo">
+        <div id="comboTop"><span id="comboLab">FLY LOW FOR POINTS</span><span id="comboPts"></span></div>
+        <div id="comboBar"><div id="comboFill"></div></div>
+      </div>
+      <div id="pip">
+        <div class="ring"></div>
+        <div class="arrow" id="pipA"></div>
+        <div id="pipD"></div>
+      </div>
+      <div id="watchBox">
+        <div class="wrow">
+          <button id="wPrev" aria-label="Previous pilot">&#9664;</button>
+          <div id="wName">PILOT</div>
+          <button id="wNext" aria-label="Next pilot">&#9654;</button
+          ><button id="wAuto" aria-pressed="true" title="Follow the race leader">AUTO</button
+          ><button id="wFree" aria-pressed="false" title="No pilot: fly a free camera around the map (G)">FREE</button
+          ><button id="wBack" title="Back to your own glider (V or Esc)">BACK</button>
+        </div>
+        <div id="wLine1"></div>
+        <div id="wLine2"></div>
+      </div>
+      <div id="flash"></div>
+      <div id="lessonCue" aria-live="polite"></div>
+      <div id="whack" aria-live="assertive"></div>
+      <div id="stall" hidden>STALL</div>
     </div>
-  </div>
-</div>
 
-<div class="overlay" id="pauseMenu" hidden>
-  <div class="card">
-    <span class="eyebrow">PAUSED</span>
-    <h2>Catch your breath</h2>
-    <p class="lede" id="calibNote">Resume or recalibrate: the way you hold the phone at that moment is level flight.</p>
-    <div class="row"><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div><label class="toggle"><input type="checkbox" id="optInvert2"> Invert pull in / push out</label></div>
-    <p class="fine steerNote" hidden></p>
-    <div class="row">
-      <button class="btn" id="btnResume">RESUME</button>
-      <button class="btn ghost" id="btnCalib">RECALIBRATE</button>
-      <button class="btn ghost" id="btnEnd">END FLIGHT</button>
-      <button class="btn ghost" id="btnRestart">RESTART</button>
-      <button class="btn ghost" id="btnQuit">MENU</button>
-      <button class="btn ghost" id="btnHud">HUD SETTINGS</button>
-      <button class="btn ghost" id="btnGfx">GRAPHICS</button>
-      <button class="btn ghost" id="btnHowPause">HOW TO FLY</button>
-      <button class="btn ghost devOnly" id="btnDevPause">DEV</button>
+    <!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
+    <div id="setup" hidden>
+      <div id="setupClock">
+        <b id="setupTime">7:00 AM</b><span id="setupLine"></span>
+        <div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div>
+        <button class="btn ghost" id="btnWeather">WEATHER REPORT</button>
+      </div>
+      <!-- Career mode's line and buttons there (src/ui/career-ui.js) -->
+      <div id="setupCareer" hidden>
+        <b id="careerLine"></b>
+        <div id="careerEnergy">
+          <span></span>
+          <div class="ccBar"><i></i></div>
+        </div>
+        <span id="careerNow"></span><span id="careerGoal"></span><span id="careerUp"></span>
+        <div class="row" id="careerBtns">
+          <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button
+          ><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="events">EVENTS</button
+          ><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
+        </div>
+      </div>
+      <div id="setupFoot">
+        <!-- Walking there (src/ui/setup-walk.js): the joystick on touch screens, a hint for keys and controllers -->
+        <div id="walkStick" role="application" aria-label="Joystick: walk around" hidden><i></i></div>
+        <small id="walkHint" hidden></small>
+        <div id="setupBtns">
+          <button class="btn ghost" id="btnDayEnd"><span>END THE DAY</span><small></small></button>
+          <button class="btn ghost" id="btnDayRush"><span>SPEED UP THE DAY</span><small></small></button>
+          <button class="btn" id="btnToRamp"><span>TO THE RAMP</span><small></small></button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
+    <div id="dayFade" aria-hidden="true"></div>
 
-<div class="overlay" id="howto" hidden>
-  <div class="card">
-    <span class="eyebrow">HOW TO FLY</span>
-    <div id="howtoBody"></div>
-    <div class="row"><button class="btn" id="btnHowtoBack">BACK</button></div>
-  </div>
-</div>
-
-<div class="overlay" id="devScreen" hidden>
-  <div class="card">
-    <div class="jLeaf">
-    <span class="eyebrow">DEV</span>
-    <h2>Developer options</h2>
-    <p class="fine" id="devInfo"></p>
-    <div class="row"><span class="eyebrow">FLIGHT</span>
-      <button class="btn ghost" id="btnDevFinal2" title="Start on final approach">SKIP TO FINAL</button>
-      <button class="btn ghost" id="btnDevFinal" title="Jump to final approach now">SKIP TO FINAL (NOW)</button>
-      <button class="btn ghost" data-air="l1000" title="Start flying 1000 ft over launch">1000 FT OVER LAUNCH</button>
-      <button class="btn ghost" data-air="l2000" title="Start flying 2000 ft over launch">2000 FT OVER LAUNCH</button>
-      <button class="btn ghost" data-air="l7500" title="Start on tow 7500 ft over launch, high above the clouds, toward one that your shadow will cross">7500 FT OVER LAUNCH</button>
-      <button class="btn ghost" data-air="base" title="Start flying just under cloud base over launch">CLOUD BASE OVER LAUNCH</button>
-      <button class="btn ghost" data-air="cov" title="Start flying just under cloud base over Covenant College (Lookout)">CLOUD BASE OVER COVENANT</button>
-      <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
-      <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
+    <div id="count" hidden>
+      <div id="lessonLine"></div>
+      <div id="countN">3</div>
+      <div id="countS">GET READY TO RUN</div>
     </div>
-    <div class="row"><span class="eyebrow">GAME SPEED</span><div class="row" id="devSpeed" style="gap:8px"></div><span class="fine">How fast you fly at 1x. The 2x to 20x buttons multiply it. The launch keeps the original speed.</span></div>
-    <div class="row"><span class="eyebrow">TRY OUT</span><div class="row" id="devTry"></div></div>
-    <div class="row"><span class="eyebrow">PERFORMANCE</span><label class="toggle"><input type="checkbox" id="optFps"> Show the FPS meter, at the bottom of the screen: average and slowest 1% of frames over the last 5 s</label></div>
-    <div class="row" id="devDayRow"><span class="eyebrow">TIME OF DAY</span><input type="range" id="devDay" min="6.7" max="20.2" step="0.05" value="7" aria-label="Time of day"><button class="btn ghost" id="btnDevDay" title="Start or go on with a Full day at Lookout, at this hour"></button><span class="fine" id="devDayNow"></span></div>
-    <div class="row" id="devWeatherRow"><span class="eyebrow">WEATHER</span><div class="row" id="devWeather" style="gap:8px"></div><span class="fine" id="devWeatherNow"></span></div>
-    <div class="row" id="devHighRow"><span class="eyebrow">TEMPERATURE</span><div class="row" id="devHigh" style="gap:8px"></div><span class="fine" id="devHighNow"></span></div>
-    <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
-    <div class="row"><span class="eyebrow">OTHER PILOTS</span><label class="toggle"><input type="checkbox" id="optWatch"> Watch other pilots: a WATCH button (or V) in cross-country flights follows another pilot, or a free camera</label></div>
-    <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: left thumb and right thumb on each half of the screen</label></div>
-    <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons, shown in flight: they set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
-    <div class="row"><span class="eyebrow">VARIO</span><label class="toggle"><input type="checkbox" id="optVarioMove"> Vario buttons, shown in flight: they move the instrument on the bar: up / down, in / out and left / right (half an inch a tap), and tilt, turn and lean the glass (2° a tap). Hold a button to keep going. RESET puts it back, COPY copies the numbers</label></div>
-    <div class="row" id="gfxDevRow"><span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span><div class="row" id="gfxDevPick" style="gap:8px"></div><span class="fine" id="gfxDevNote"></span></div>
+    <!-- Phones: the picture behind the menus while no world is running (src/app/still-menu.js). -->
+    <div id="still" hidden></div>
+    <!-- The loading screen (src/ui/loading-screen.js). The step, the bar and the buttons show only where there is something to wait for (phones). -->
+    <div id="loading">
+      <div class="loadBox">
+        <div class="loadTitle"><span id="loadingVerb">BUILDING</span> <span id="loadingW">WORLD</span></div>
+        <div id="loadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+        <p class="loadStep" id="loadStep" aria-live="polite" hidden></p>
+        <div class="row" id="loadBtns" hidden>
+          <button class="btn" id="btnLoadRetry" hidden>TRY AGAIN</button><button class="btn ghost" id="btnLoadBack">BACK</button>
+        </div>
+      </div>
     </div>
-    <div class="row"><button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button></div>
-  </div>
-</div>
 
-<div class="overlay" id="hudSet" hidden>
-  <div class="card">
-    <div class="jLeaf">
-    <span class="eyebrow">HUD SETTINGS</span>
-    <h2>What's on screen</h2>
-    <div class="row hudOpts" id="hudOpts"></div>
-    <div class="pick"><span>ON THE BAR</span><div class="row varioPick"></div></div>
+    <div class="overlay" id="menu">
+      <div class="card" id="menuCard">
+        <section class="mpage" data-page="home">
+          <h1 id="gameTitle">Sink or Soar</h1>
+          <p class="lede">Hang gliding for fun.</p>
+          <div class="homeCards">
+            <div class="homeCard" id="cardSim">
+              <span class="eyebrow">USA</span>
+              <p class="fine">Real mountains. Lookout and Henson's Gap: ridge lift, thermals, cross-country and competitions.</p>
+              <div class="usaPick">
+                <button class="btn usaComp" id="btnComp">
+                  <span class="flyT">COMPETITION</span><span class="opt-s" id="compSub">a task a day, points add up</span>
+                </button>
+                <button class="btn ghost compEnd" id="btnCompEndHome" hidden aria-label="End this competition">END</button>
+                <button class="btn ghost" id="btnSim">
+                  <span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">pick site, flight type, glider and wind</span>
+                </button>
+              </div>
+              <div class="usaPick" id="careerRow" hidden>
+                <button class="btn" id="btnCareer"><span class="flyT">CAREER</span><span class="opt-s" id="careerSub"></span></button>
+                <button class="btn ghost compEnd" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
+                <button class="btn ghost compEnd devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
+                <button class="btn ghost compEnd devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button>
+              </div>
+              <button class="btn ghost" id="btnFlyLast" title="Launch with your last setup">
+                <span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span>
+              </button>
+            </div>
+            <div class="homeCard" id="cardArc" hidden>
+              <!-- the Europe game (arcade/): no way in for now, its maps may be used again -->
+              <span class="eyebrow arc">EUROPE</span>
+              <p class="fine">The original game: gates, tricks and medals over Birg, Streif and Mystery Park.</p>
+              <a class="btn" id="btnArcade" href="arcade/index.html" title="The original game: Birg, Streif, Mystery Park">PLAY EUROPE</a>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn ghost" id="btnBoard">MY BESTS</button><button class="btn ghost" id="btnSettings">SETTINGS</button>
+            <div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div>
+          </div>
+          <p class="fine steerNote" hidden></p>
+          <p class="fine">New here? Read <a href="#" id="btnHowHome">HOW TO FLY</a>.</p>
+          <p class="rotate">Turn your phone sideways for the best view.</p>
+          <p id="buildTag" style="margin: 2px 0 0; font-size: 11px; opacity: 0.55; letter-spacing: 0.04em"></p>
+          <p style="margin: 4px 0 0; font-size: 12px; letter-spacing: 0.04em">
+            <a
+              id="feedbackLink"
+              href="https://github.com/Qwerter49/sink_or_soar/issues/new?template=pilot_feedback.yml"
+              target="_blank"
+              rel="noopener"
+              style="color: inherit; opacity: 0.8"
+              >SEND FEEDBACK</a
+            ><span id="feedbackFormWrap" hidden>
+              ·
+              <a id="feedbackForm" href="#" target="_blank" rel="noopener" style="color: inherit; opacity: 0.8"
+                >NO GITHUB ACCOUNT? USE THE FORM</a
+              ></span
+            >
+          </p>
+        </section>
+
+        <section class="mpage" data-page="site" hidden>
+          <span class="eyebrow" id="worldTag">LOOKOUT</span>
+          <h2>Where do you want to fly?</h2>
+          <div class="row" id="worlds" role="radiogroup" aria-label="Site" style="gap: 8px"></div>
+          <p class="lede" id="worldBlurb"></p>
+        </section>
+
+        <section class="mpage" data-page="type" hidden>
+          <span class="eyebrow">STEP 2</span>
+          <h2>What kind of flight?</h2>
+          <div class="row" id="modes" role="radiogroup" aria-label="Flight type" style="gap: 8px"></div>
+          <p class="fine" id="typeHelp"></p>
+        </section>
+
+        <section class="mpage" data-page="task" hidden>
+          <span class="eyebrow">STEP 3</span>
+          <h2>Pick your task</h2>
+          <div class="pick" id="classPick" hidden>
+            <span>CLASS</span>
+            <div class="row" id="classes" role="radiogroup" aria-label="Class" style="gap: 8px"></div>
+          </div>
+          <div class="pick" id="taskPick" hidden>
+            <span>TASK</span>
+            <div class="row" id="tasks" role="radiogroup" aria-label="Task" style="gap: 8px"></div>
+          </div>
+          <div class="pick" id="compPick" hidden>
+            <span>COMP</span>
+            <div class="row" id="compBtns" style="gap: 8px; align-items: center"></div>
+          </div>
+        </section>
+
+        <section class="mpage" data-page="gear" hidden>
+          <span class="eyebrow" id="gearStep">LAST STEP</span>
+          <h2 id="gearTitle">Glider and wind</h2>
+          <div class="pick">
+            <span>GLIDER</span>
+            <div class="row" id="gliders" role="radiogroup" aria-label="Glider" style="gap: 8px"></div>
+          </div>
+          <div class="pick" id="windPick">
+            <span>WIND</span>
+            <div class="row" id="winds" role="radiogroup" aria-label="Wind" style="gap: 8px"></div>
+          </div>
+          <div class="pick" id="fogPick" hidden>
+            <span>FOG</span>
+            <div class="row" id="dayFogs" role="radiogroup" aria-label="Morning fog" style="gap: 8px"></div>
+          </div>
+          <div class="pick" id="hillPick" hidden>
+            <span>HILL</span>
+            <div class="row" id="hills" role="radiogroup" aria-label="Hill" style="gap: 8px"></div>
+          </div>
+          <div class="pick" id="lessonPick" hidden>
+            <span>LESSONS</span>
+            <div class="row" id="lessons" style="gap: 8px"></div>
+          </div>
+          <div class="pick" id="launchPick" hidden>
+            <span>LAUNCH</span>
+            <div class="row" id="launchKinds" role="radiogroup" aria-label="Launch" style="gap: 8px"></div>
+          </div>
+          <p class="compState" id="dayCompState" hidden></p>
+          <div class="row" id="dayCompRow" style="gap: 8px"></div>
+          <p class="fine" id="gearNote"></p>
+          <p class="fine" id="gliderSpec"></p>
+          <p class="fine" id="bestMenu"></p>
+        </section>
+
+        <section class="mpage compPage" data-page="comp" hidden>
+          <span class="eyebrow">COMPETITION</span>
+          <h2 id="compHead">Competition</h2>
+          <div class="compTop"><p class="compState" id="compState" aria-live="polite"></p></div>
+          <div class="pick">
+            <span>LENGTH</span>
+            <div class="row" id="compKind" role="radiogroup" aria-label="Competition length" style="gap: 8px"></div>
+          </div>
+          <div class="pick">
+            <span>CLASS</span>
+            <div class="row" id="compCls" role="radiogroup" aria-label="Competition class" style="gap: 8px"></div>
+          </div>
+          <div class="pick" id="compSiteRow">
+            <span>SITE</span>
+            <div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap: 8px"></div>
+          </div>
+          <div class="pick">
+            <span>GLIDER</span>
+            <div class="row" id="compGl" role="radiogroup" aria-label="Competition glider" style="gap: 8px"></div>
+          </div>
+          <p class="fine" id="compOthers"></p>
+          <div class="row" id="dayCompLink" hidden>
+            <button class="opt" id="btnDayComp">
+              <span class="opt-t">Daily comp</span
+              ><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button
+            ><button class="opt" id="btnWingman">
+              <span class="opt-t">Wingman Weekend</span
+              ><span class="opt-s">3 days at Lookout: your best flight each day counts, up to 100 points</span>
+            </button>
+          </div>
+          <div class="row" id="compRestartRow" style="gap: 8px"></div>
+          <div class="compHow">
+            <span class="eyebrow">HOW IT WORKS</span>
+            <ul id="compHow"></ul>
+          </div>
+        </section>
+        <section class="mpage" data-page="settings" hidden>
+          <span class="eyebrow">SETTINGS</span>
+          <h2>Your setup</h2>
+          <div class="pick">
+            <label for="callsign">PILOT</label
+            ><input
+              id="callsign"
+              class="field"
+              maxlength="16"
+              autocomplete="nickname"
+              spellcheck="false"
+              aria-label="Your callsign on the scoreboard"
+            />
+          </div>
+          <div class="row">
+            <label class="toggle"><input type="checkbox" id="optImperial" /> Imperial units</label>
+            <label class="toggle"><input type="checkbox" id="optVario" /> Vario sound</label>
+            <label class="toggle"><input type="checkbox" id="optVib" /> Vibration (g-force)</label>
+            <label class="toggle"><input type="checkbox" id="optInvert" /> Invert pull in / push out</label>
+            <label class="toggle"><input type="checkbox" id="optAssist" /> Thermal assistant control</label>
+          </div>
+          <div class="pick steerRow">
+            <span>STEERING</span>
+            <div class="steerPick"></div>
+          </div>
+          <p class="fine steerNote" hidden></p>
+          <div class="pick" id="padRow">
+            <span>CONTROLLER</span>
+            <div class="row" style="gap: 8px; align-items: center">
+              <span id="padStat" class="mut">No controller found. Press a button on it.</span>
+              <select id="padSens" aria-label="Controller stick sensitivity">
+                <option value="soft">Soft sticks</option>
+                <option value="normal">Normal sticks</option>
+                <option value="sharp">Sharp sticks</option>
+              </select>
+              <label class="toggle"><input type="checkbox" id="optPadVib" /> Rumble</label>
+              <button id="btnPadSetup" type="button">SET UP BUTTONS</button>
+              <label class="toggle"><input type="checkbox" id="optPadTwin" /> Twin stick (both sticks are your two hands on the bar)</label>
+            </div>
+          </div>
+          <div class="pick">
+            <span>GRAPHICS</span>
+            <div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap: 8px"></div>
+          </div>
+          <p class="fine" id="gfxMix" hidden></p>
+          <div class="pick">
+            <span>CLOUDS</span>
+            <div class="row" id="cloudLookPick" role="radiogroup" aria-label="Clouds near you" style="gap: 8px"></div>
+          </div>
+          <div class="pick">
+            <span>LOW CLOUD</span>
+            <div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap: 8px"></div>
+          </div>
+          <div class="pick">
+            <span>VARIO</span>
+            <div class="row varioPick"></div>
+          </div>
+          <div class="pick">
+            <span>CONTROLS</span>
+            <div class="row" id="ctlModes" role="radiogroup" aria-label="Flight controls" style="gap: 8px"></div>
+          </div>
+          <div class="pick">
+            <span>SAIL</span>
+            <div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap: 8px"></div>
+          </div>
+          <div class="row">
+            <button class="btn ghost" id="btnGfxMenu">GRAPHICS SETTINGS</button
+            ><button class="btn ghost" id="btnHudMenu">HUD SETTINGS</button><button class="btn ghost devOnly" id="btnDev">DEV</button>
+          </div>
+        </section>
+
+        <div class="stepbar" id="stepBar">
+          <button class="btn ghost" id="btnStepBack">BACK</button>
+          <span class="stepDots" id="stepDots" aria-hidden="true"></span>
+          <button class="btn ghost" id="btnStepNext">NEXT</button>
+          <button class="btn" id="btnFly">LAUNCH</button>
+          <button class="btn" id="btnCompGo" hidden>START</button>
+          <button class="btn ghost compEnd" id="btnCompEnd" hidden>END</button>
+        </div>
+      </div>
     </div>
-    <div class="row"><button class="btn" id="btnHudBack">BACK</button></div>
-  </div>
-</div>
 
-<!-- The graphics settings one by one, from SETTINGS and from the pause menu (src/ui/graphics-settings.js fills it from src/render/gfx-options.js). -->
-<div class="overlay" id="gfxSet" hidden>
-  <div class="card">
-    <div class="jLeaf">
-    <span class="eyebrow">GRAPHICS SETTINGS</span>
-    <h2>The picture</h2>
-    <div class="gfxNow"><p class="fine" id="gfxNow" aria-live="polite"></p><button class="opt opt-t" id="btnGfxLevel" hidden></button></div>
-    <div class="gfxRows" id="gfxRows"></div>
-    <div class="gfxEffects" id="gfxEffects"></div>
-    <div class="gfxNow" id="gfxNotes"><p class="fine" id="gfxNote"></p><button class="opt opt-t" id="btnGfxReload" hidden>RELOAD NOW</button></div>
+    <div class="overlay" id="pauseMenu" hidden>
+      <div class="card">
+        <span class="eyebrow">PAUSED</span>
+        <h2>Catch your breath</h2>
+        <p class="lede" id="calibNote">Resume or recalibrate: the way you hold the phone at that moment is level flight.</p>
+        <div class="row">
+          <div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div>
+          <label class="toggle"><input type="checkbox" id="optInvert2" /> Invert pull in / push out</label
+          ><label class="toggle"><input type="checkbox" id="optAssist2" /> Thermal assistant control</label>
+        </div>
+        <p class="fine steerNote" hidden></p>
+        <div class="row">
+          <button class="btn" id="btnResume">RESUME</button>
+          <button class="btn ghost" id="btnCalib">RECALIBRATE</button>
+          <button class="btn ghost" id="btnEnd">END FLIGHT</button>
+          <button class="btn ghost" id="btnRestart">RESTART</button>
+          <button class="btn ghost" id="btnQuit">MENU</button>
+          <button class="btn ghost" id="btnHud">HUD SETTINGS</button>
+          <button class="btn ghost" id="btnGfx">GRAPHICS</button>
+          <button class="btn ghost" id="btnHowPause">HOW TO FLY</button>
+          <button class="btn ghost devOnly" id="btnDevPause">DEV</button>
+        </div>
+      </div>
     </div>
-    <div class="row"><button class="btn" id="btnGfxBack">BACK</button></div>
-  </div>
-</div>
 
-<div class="overlay" id="result" hidden>
-  <div class="card">
-    <div class="jLeaf">
-    <span class="eyebrow" id="resTag">FINISH</span>
-    <h2 id="resTitle">0</h2>
-    <p class="lede" id="resSub"></p>
-    <div class="podium" id="resTrophies" hidden></div>
-    <div class="restable" id="resTable" hidden></div>
-    <div class="restable resparts" id="resParts" hidden></div>
-    <dl class="stats" id="resStats">
-      <div><dt id="resTimeL">TIME</dt><dd id="resTime">0:00</dd></div>
-      <div><dt id="resGatesL">GATES</dt><dd id="resGates">0</dd></div>
-      <div><dt>TOP SPEED</dt><dd id="resTop">0</dd></div>
-      <div><dt>LOOPS</dt><dd id="resLoops">0</dd></div>
-      <div><dt>ROLLS</dt><dd id="resRolls">0</dd></div>
-      <div><dt>BEST</dt><dd id="resBest">-</dd></div>
-    </dl>
-    <p class="fine" id="resBoard" aria-live="polite"></p>
+    <div class="overlay" id="howto" hidden>
+      <div class="card">
+        <span class="eyebrow">HOW TO FLY</span>
+        <div id="howtoBody"></div>
+        <div class="row"><button class="btn" id="btnHowtoBack">BACK</button></div>
+      </div>
     </div>
-    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnDayAnalysis" hidden>DAY ANALYSIS</button><button class="btn ghost" id="btnDayWeather" hidden>TOMORROW’S WEATHER</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
-  </div>
-</div>
 
-<!-- Career mode's cards: what you are told, the shop, work, tasks, events and the logbook (src/ui/career-ui.js fills it). -->
-<div class="overlay" id="careerCard" hidden>
-  <div class="card">
-    <span class="eyebrow" id="ccTag"></span>
-    <h2 id="ccTitle"></h2>
-    <p id="ccGoal"></p>
-    <div id="ccBody"></div>
-    <div class="row" id="ccBtns"></div>
-    <nav id="ccTabs" aria-label="Career pages" hidden></nav>
-  </div>
-</div>
+    <div class="overlay" id="devScreen" hidden>
+      <div class="card">
+        <div class="jLeaf">
+          <span class="eyebrow">DEV</span>
+          <h2>Developer options</h2>
+          <p class="fine" id="devInfo"></p>
+          <div class="row">
+            <span class="eyebrow">FLIGHT</span>
+            <button class="btn ghost" id="btnDevFinal2" title="Start on final approach">SKIP TO FINAL</button>
+            <button class="btn ghost" id="btnDevFinal" title="Jump to final approach now">SKIP TO FINAL (NOW)</button>
+            <button class="btn ghost" data-air="l1000" title="Start flying 1000 ft over launch">1000 FT OVER LAUNCH</button>
+            <button class="btn ghost" data-air="l2000" title="Start flying 2000 ft over launch">2000 FT OVER LAUNCH</button>
+            <button
+              class="btn ghost"
+              data-air="l7500"
+              title="Start on tow 7500 ft over launch, high above the clouds, toward one that your shadow will cross"
+            >
+              7500 FT OVER LAUNCH
+            </button>
+            <button class="btn ghost" data-air="base" title="Start flying just under cloud base over launch">CLOUD BASE OVER LAUNCH</button>
+            <button class="btn ghost" data-air="cov" title="Start flying just under cloud base over Covenant College (Lookout)">
+              CLOUD BASE OVER COVENANT
+            </button>
+            <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
+            <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
+          </div>
+          <div class="row">
+            <span class="eyebrow">GAME SPEED</span>
+            <div class="row" id="devSpeed" style="gap: 8px"></div>
+            <span class="fine">How fast you fly at 1x. The 2x to 20x buttons multiply it. The launch keeps the original speed.</span>
+          </div>
+          <div class="row">
+            <span class="eyebrow">THERMAL ASSISTANT CONTROL, ITS PARTS</span>
+            <div class="row" id="devTry"></div>
+          </div>
+          <div class="row">
+            <span class="eyebrow">PERFORMANCE</span
+            ><label class="toggle"
+              ><input type="checkbox" id="optFps" /> Show the FPS meter, at the bottom of the screen: average and slowest 1% of frames over
+              the last 5 s</label
+            >
+          </div>
+          <div class="row" id="devDayRow">
+            <span class="eyebrow">TIME OF DAY</span
+            ><input type="range" id="devDay" min="6.7" max="20.2" step="0.05" value="7" aria-label="Time of day" /><button
+              class="btn ghost"
+              id="btnDevDay"
+              title="Start or go on with a Full day at Lookout, at this hour"
+            ></button
+            ><span class="fine" id="devDayNow"></span>
+          </div>
+          <div class="row" id="devWeatherRow">
+            <span class="eyebrow">WEATHER</span>
+            <div class="row" id="devWeather" style="gap: 8px"></div>
+            <span class="fine" id="devWeatherNow"></span>
+          </div>
+          <div class="row" id="devHighRow">
+            <span class="eyebrow">TEMPERATURE</span>
+            <div class="row" id="devHigh" style="gap: 8px"></div>
+            <span class="fine" id="devHighNow"></span>
+          </div>
+          <div class="row">
+            <span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm" /> Show thermals</label
+            ><label class="toggle"><input type="checkbox" data-lift="ridge" /> Show ridge lift</label>
+          </div>
+          <div class="row">
+            <span class="eyebrow">OTHER PILOTS</span
+            ><label class="toggle"
+              ><input type="checkbox" id="optWatch" /> Watch other pilots: a WATCH button (or V) in cross-country flights follows another
+              pilot, or a free camera</label
+            >
+          </div>
+          <div class="row">
+            <span class="eyebrow">BAR</span
+            ><label class="toggle"
+              ><input type="checkbox" id="optBar2" /> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on
+              TOUCH: left thumb and right thumb on each half of the screen</label
+            >
+          </div>
+          <div class="row">
+            <span class="eyebrow">CAMERA</span
+            ><label class="toggle"
+              ><input type="checkbox" id="optHelmTilt" /> Helmet cam buttons, shown in flight: they set the helmet cam's tilt (2° a tap),
+              field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label
+            >
+          </div>
+          <div class="row">
+            <span class="eyebrow">VARIO</span
+            ><label class="toggle"
+              ><input type="checkbox" id="optVarioMove" /> Vario buttons, shown in flight: they move the instrument on the bar: up / down,
+              in / out and left / right (half an inch a tap), and tilt, turn and lean the glass (2° a tap). Hold a button to keep going.
+              RESET puts it back, COPY copies the numbers</label
+            >
+          </div>
+          <div class="row" id="gfxDevRow">
+            <span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span>
+            <div class="row" id="gfxDevPick" style="gap: 8px"></div>
+            <span class="fine" id="gfxDevNote"></span>
+          </div>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button>
+        </div>
+      </div>
+    </div>
 
-<div id="reel" hidden><div id="reelFade"></div><div class="reelBars"></div><div id="reelProg"><div id="reelBar"></div></div><button class="btn ghost" id="reelSave" hidden>● SAVE REEL</button><button class="btn ghost" id="reelSkip">SKIP ▶▶</button></div>
+    <div class="overlay" id="hudSet" hidden>
+      <div class="card">
+        <div class="jLeaf">
+          <span class="eyebrow">HUD SETTINGS</span>
+          <h2>What's on screen</h2>
+          <div class="row hudOpts" id="hudOpts"></div>
+          <div class="pick">
+            <span>ON THE BAR</span>
+            <div class="row varioPick"></div>
+          </div>
+        </div>
+        <div class="row"><button class="btn" id="btnHudBack">BACK</button></div>
+      </div>
+    </div>
 
-<div id="anal" hidden>
-  <div id="analView" aria-label="3D view of your flight: drag to turn, scroll or pinch to zoom"></div>
-  <div class="analTop"><span class="eyebrow" id="analTitle">FLIGHT ANALYSIS</span><span id="analNow"></span>
-    <span class="analBtns"><button class="btn ghost" id="analPlay">▶ PLAY</button><button class="btn ghost" id="analRate">20x</button><button class="btn ghost" id="analFollow">FOLLOW</button><button class="btn ghost" id="analFit">FIT</button><button class="btn ghost" id="analLayBtn">LAYERS</button><button class="btn" id="analClose">CLOSE</button></span></div>
-  <div id="analLayers" hidden></div>
-  <div id="analStats"></div>
-  <div class="analKey"><span class="analVz"><i style="background:#2244ff"></i>sink <i style="background:#f2f2f2"></i>level <i style="background:#ffd400"></i>climb <i style="background:#ff2a00"></i>strong</span><span class="analHelp">drag: pan · right-drag / two fingers: turn and tilt · scroll / pinch: zoom</span></div>
-  <canvas id="analGraph" aria-label="Timeline: altitude, speed and vario. Tap or drag to move through the flight."></canvas>
-</div>
+    <!-- The graphics settings one by one, from SETTINGS and from the pause menu (src/ui/graphics-settings.js fills it from src/render/gfx-options.js). -->
+    <div class="overlay" id="gfxSet" hidden>
+      <div class="card">
+        <div class="jLeaf">
+          <span class="eyebrow">GRAPHICS SETTINGS</span>
+          <h2>The picture</h2>
+          <div class="gfxNow">
+            <p class="fine" id="gfxNow" aria-live="polite"></p>
+            <button class="opt opt-t" id="btnGfxLevel" hidden></button>
+          </div>
+          <div class="gfxRows" id="gfxRows"></div>
+          <div class="gfxEffects" id="gfxEffects"></div>
+          <div class="gfxNow" id="gfxNotes">
+            <p class="fine" id="gfxNote"></p>
+            <button class="opt opt-t" id="btnGfxReload" hidden>RELOAD NOW</button>
+          </div>
+        </div>
+        <div class="row"><button class="btn" id="btnGfxBack">BACK</button></div>
+      </div>
+    </div>
 
-<div class="overlay" id="board" hidden>
-  <div class="card">
-    <span class="eyebrow">MY BESTS</span>
-    <h2>Your best flights</h2>
-    <div class="row" id="boardWorlds" role="radiogroup" aria-label="Scoreboard world" style="gap:8px"></div>
-    <ol id="boardList" class="board"></ol>
-    <p class="fine" id="boardNote" aria-live="polite"></p>
-    <div class="row"><button class="btn ghost" id="btnBoardClose">BACK</button></div>
-  </div>
-</div>
+    <div class="overlay" id="result" hidden>
+      <div class="card">
+        <div class="jLeaf">
+          <span class="eyebrow" id="resTag">FINISH</span>
+          <h2 id="resTitle">0</h2>
+          <p class="lede" id="resSub"></p>
+          <div class="podium" id="resTrophies" hidden></div>
+          <div class="restable" id="resTable" hidden></div>
+          <div class="restable resparts" id="resParts" hidden></div>
+          <dl class="stats" id="resStats">
+            <div>
+              <dt id="resTimeL">TIME</dt>
+              <dd id="resTime">0:00</dd>
+            </div>
+            <div>
+              <dt id="resGatesL">GATES</dt>
+              <dd id="resGates">0</dd>
+            </div>
+            <div>
+              <dt>TOP SPEED</dt>
+              <dd id="resTop">0</dd>
+            </div>
+            <div>
+              <dt>LOOPS</dt>
+              <dd id="resLoops">0</dd>
+            </div>
+            <div>
+              <dt>ROLLS</dt>
+              <dd id="resRolls">0</dd>
+            </div>
+            <div>
+              <dt>BEST</dt>
+              <dd id="resBest">-</dd>
+            </div>
+          </dl>
+          <p class="fine" id="resBoard" aria-live="polite"></p>
+        </div>
+        <div class="row">
+          <button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button
+          ><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button
+          ><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button
+          ><button class="btn ghost" id="btnDayAnalysis" hidden>DAY ANALYSIS</button
+          ><button class="btn ghost" id="btnDayWeather" hidden>TOMORROW’S WEATHER</button
+          ><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button>
+        </div>
+      </div>
+    </div>
 
-<!-- Load order matters (classic scripts, no bundler yet). See docs/WALKTHROUGH.md.
+    <!-- Career mode's cards: what you are told, the shop, work, tasks, events and the logbook (src/ui/career-ui.js fills it). -->
+    <div class="overlay" id="careerCard" hidden>
+      <div class="card">
+        <span class="eyebrow" id="ccTag"></span>
+        <h2 id="ccTitle"></h2>
+        <p id="ccGoal"></p>
+        <div id="ccBody"></div>
+        <div class="row" id="ccBtns"></div>
+        <nav id="ccTabs" aria-label="Career pages" hidden></nav>
+      </div>
+    </div>
+
+    <div id="reel" hidden>
+      <div id="reelFade"></div>
+      <div class="reelBars"></div>
+      <div id="reelProg"><div id="reelBar"></div></div>
+      <button class="btn ghost" id="reelSave" hidden>● SAVE REEL</button><button class="btn ghost" id="reelSkip">SKIP ▶▶</button>
+    </div>
+
+    <div id="anal" hidden>
+      <div id="analView" aria-label="3D view of your flight: drag to turn, scroll or pinch to zoom"></div>
+      <div class="analTop">
+        <span class="eyebrow" id="analTitle">FLIGHT ANALYSIS</span><span id="analNow"></span>
+        <span class="analBtns"
+          ><button class="btn ghost" id="analPlay">▶ PLAY</button><button class="btn ghost" id="analRate">20x</button
+          ><button class="btn ghost" id="analFollow">FOLLOW</button><button class="btn ghost" id="analFit">FIT</button
+          ><button class="btn ghost" id="analLayBtn">LAYERS</button><button class="btn" id="analClose">CLOSE</button></span
+        >
+      </div>
+      <div id="analLayers" hidden></div>
+      <div id="analStats"></div>
+      <div class="analKey">
+        <span class="analVz"
+          ><i style="background: #2244ff"></i>sink <i style="background: #f2f2f2"></i>level <i style="background: #ffd400"></i>climb
+          <i style="background: #ff2a00"></i>strong</span
+        ><span class="analHelp">drag: pan · right-drag / two fingers: turn and tilt · scroll / pinch: zoom</span>
+      </div>
+      <canvas id="analGraph" aria-label="Timeline: altitude, speed and vario. Tap or drag to move through the flight."></canvas>
+    </div>
+
+    <div class="overlay" id="board" hidden>
+      <div class="card">
+        <span class="eyebrow">MY BESTS</span>
+        <h2>Your best flights</h2>
+        <div class="row" id="boardWorlds" role="radiogroup" aria-label="Scoreboard world" style="gap: 8px"></div>
+        <ol id="boardList" class="board"></ol>
+        <p class="fine" id="boardNote" aria-live="polite"></p>
+        <div class="row"><button class="btn ghost" id="btnBoardClose">BACK</button></div>
+      </div>
+    </div>
+
+    <!-- Load order matters (classic scripts, no bundler yet). See docs/WALKTHROUGH.md.
      1. three r128 + Sky.js from node_modules (npm three@0.128.0; do not upgrade)
      2. util, worlds, scoreboard, sound engine, game-mode add-ons (cloud base, xc, comp, rivals: they register
         SW.worldHooks, so they load BEFORE the world engine), world engine, Lookout, gfx and grass (need SW.engine): self-contained IIFEs
      3. the game, split by system: these files share ONE global scope and must stay in this order -->
-<script>
-/* Graphics profile: one link for every device. Phones and tablets get the lighter phone profile; PC Ultra and Max are too much for them.
+    <script>
+      /* Graphics profile: one link for every device. Phones and tablets get the lighter phone profile; PC Ultra and Max are too much for them.
    A computer gets full graphics unless the phone ones are picked in SETTINGS (or ?gfx=phone in the address; ?gfx=full or ?gfx=auto undo it).
    Read once at start, so a change takes a reload. */
-(() => {
-  let pick = null;
-  // What this device is, whatever graphics are picked: 'phone' for a phone or tablet, 'full' for a computer.
-  const mm = q => !!(window.matchMedia && matchMedia(q).matches);
-  const touchOnly = mm('(pointer:coarse)') && !mm('(any-pointer:fine)');
-  const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
-  const device = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
-  window.SW_AUTO_PROFILE = device; // (the DEV screen names it: AUTO)
-  /* Phones, dev mode only: DEV > GRAPHICS LEVEL stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx) and reloads. While one is picked,
+      (() => {
+        let pick = null;
+        // What this device is, whatever graphics are picked: 'phone' for a phone or tablet, 'full' for a computer.
+        const mm = q => !!(window.matchMedia && matchMedia(q).matches);
+        const touchOnly = mm('(pointer:coarse)') && !mm('(any-pointer:fine)');
+        const ipad = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+        const device = touchOnly || ipad || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ? 'phone' : 'full';
+        window.SW_AUTO_PROFILE = device; // (the DEV screen names it: AUTO)
+        /* Phones, dev mode only: DEV > GRAPHICS LEVEL stores groundhorny.gfxDev (phone | pclow | pchigh | pcfx) and reloads. While one is picked,
      groundhorny.gfxBoot = 'pending' from the start of each load until 15 s of flying (src/dev/dev-screen.js clears it). A load that never got
      there (the browser crashed or the page died) finds it still pending and goes back to the normal pick, so a level that kills the phone
      can't get stuck. A pick that is no longer offered (Ultra, Max, or any on a computer) is undone the same way. */
-  try {
-    const ls = localStorage, lv = ls.getItem('groundhorny.gfxDev');
-    if (lv) {
-      const offered = device === 'phone' && ['phone', 'pclow', 'pchigh', 'pcfx'].includes(lv);
-      if (offered && ls.getItem('groundhorny.gfxBoot') !== 'pending') {
-        ls.setItem('groundhorny.gfxBoot', 'pending');
-        pick = lv === 'phone' ? 'phone' : 'full';
-        window.SW_GFX_DEV = lv; window.SW_GFX_FX = lv === 'pcfx';
-      } else {
-        if (offered) ls.setItem('groundhorny.gfxFell', lv);
-        for (const [from, to] of [['gfxPrevProfile', 'profile'], ['gfxPrevQ', 'gfx']]) {
-          const v = ls.getItem('groundhorny.' + from);
-          if (v) ls.setItem('groundhorny.' + to, v); else ls.removeItem('groundhorny.' + to);
+        try {
+          const ls = localStorage,
+            lv = ls.getItem('groundhorny.gfxDev');
+          if (lv) {
+            const offered = device === 'phone' && ['phone', 'pclow', 'pchigh', 'pcfx'].includes(lv);
+            if (offered && ls.getItem('groundhorny.gfxBoot') !== 'pending') {
+              ls.setItem('groundhorny.gfxBoot', 'pending');
+              pick = lv === 'phone' ? 'phone' : 'full';
+              window.SW_GFX_DEV = lv;
+              window.SW_GFX_FX = lv === 'pcfx';
+            } else {
+              if (offered) ls.setItem('groundhorny.gfxFell', lv);
+              for (const [from, to] of [
+                ['gfxPrevProfile', 'profile'],
+                ['gfxPrevQ', 'gfx']
+              ]) {
+                const v = ls.getItem('groundhorny.' + from);
+                if (v) ls.setItem('groundhorny.' + to, v);
+                else ls.removeItem('groundhorny.' + to);
+              }
+              for (const k of ['gfxDev', 'gfxBoot', 'gfxPrevProfile', 'gfxPrevQ']) ls.removeItem('groundhorny.' + k);
+            }
+          }
+        } catch (e) {
+          /* storage blocked: no DEV level */
         }
-        for (const k of ['gfxDev', 'gfxBoot', 'gfxPrevProfile', 'gfxPrevQ']) ls.removeItem('groundhorny.' + k);
-      }
-    }
-  } catch (e) { /* storage blocked: no DEV level */ }
-  if (!window.SW_GFX_DEV) {
-    try {
-      const ls = localStorage, q = new URLSearchParams(location.search).get('gfx');
-      if (q === 'phone' || q === 'full') ls.setItem('groundhorny.profile', q);
-      else if (q === 'auto') ls.removeItem('groundhorny.profile');
-      pick = ls.getItem('groundhorny.profile');
-      window.SW_GFX_FX = device === 'full' && pick !== 'phone' && ls.getItem('groundhorny.gfxFx') === '1';
-    } catch (e) { /* storage blocked: automatic pick */ }
-    if (device === 'phone' || (pick !== 'phone' && pick !== 'full')) pick = device;
-  }
-  /* The menu shows a still picture, and the world is downloaded and built when a flight is launched (src/world/world-files.js,
+        if (!window.SW_GFX_DEV) {
+          try {
+            const ls = localStorage,
+              q = new URLSearchParams(location.search).get('gfx');
+            if (q === 'phone' || q === 'full') ls.setItem('groundhorny.profile', q);
+            else if (q === 'auto') ls.removeItem('groundhorny.profile');
+            pick = ls.getItem('groundhorny.profile');
+            window.SW_GFX_FX = device === 'full' && pick !== 'phone' && ls.getItem('groundhorny.gfxFx') === '1';
+          } catch (e) {
+            /* storage blocked: automatic pick */
+          }
+          if (device === 'phone' || (pick !== 'phone' && pick !== 'full')) pick = device;
+        }
+        /* The menu shows a still picture, and the world is downloaded and built when a flight is launched (src/world/world-files.js,
      src/app/still-menu.js), on phones and computers alike. On a computer ?menu=live in the address, or SW_LIVE_MENU set by a page of tools
      (the level editor, tests/playtest), builds the world at once instead and shows it behind the menu. */
-  const live = !!window.SW_LIVE_MENU || new URLSearchParams(location.search).get('menu') === 'live';
-  window.SW_STILL_MENU = device === 'phone' || pick === 'phone' || !live;
-  if (window.SW_STILL_MENU) document.documentElement.classList.add('sw-still');
-  if (pick === 'phone') { window.SW_PROFILE = 'phone'; document.documentElement.classList.add('sw-phone'); }
-})();
-</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
-<script>/* HIGH + EFFECTS only (SETTINGS on computers, DEV on phones): three.js's post-processing scripts for the glow and colour pass (src/render/gfx.js),
+        const live = !!window.SW_LIVE_MENU || new URLSearchParams(location.search).get('menu') === 'live';
+        window.SW_STILL_MENU = device === 'phone' || pick === 'phone' || !live;
+        if (window.SW_STILL_MENU) document.documentElement.classList.add('sw-still');
+        if (pick === 'phone') {
+          window.SW_PROFILE = 'phone';
+          document.documentElement.classList.add('sw-phone');
+        }
+      })();
+    </script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/objects/Sky.js"></script>
+    <script>
+      /* HIGH + EFFECTS only (SETTINGS on computers, DEV on phones): three.js's post-processing scripts for the glow and colour pass (src/render/gfx.js),
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
-if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
-  .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
-<script>/* Career mode, the full day at Lookout, the training hills and the balancing before the launch run are on here and on main. DEV only: the rougher
+      if (window.SW_GFX_FX)
+        [
+          'shaders/CopyShader.js',
+          'shaders/LuminosityHighPassShader.js',
+          'postprocessing/EffectComposer.js',
+          'postprocessing/RenderPass.js',
+          'postprocessing/ShaderPass.js',
+          'postprocessing/UnrealBloomPass.js'
+        ].forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));
+    </script>
+    <script>
+      /* Career mode, the full day at Lookout, the training hills and the balancing before the launch run are on here and on main. DEV only: the rougher
    fall out of a thermal; main leaves thermalFallout out (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, fullDay: true, trainingHills: true, launchStance: true, career: true });</script>
-<script src="src/util/util.js"></script>
-<script src="src/util/unpack.js"></script>
-<script src="src/sim/day-weather.js"></script>
-<script src="src/sim/temperature.js"></script>
-<script src="src/sim/day.js"></script>
-<script src="src/sim/day-wind.js"></script>
-<script src="src/sim/coring.js"></script>
-<script src="src/sim/day-lift.js"></script>
-<script src="src/services/scoreboard.js"></script>
-<script src="src/audio/sound-engine.js"></script>
-<script src="src/world/cloud-base.js"></script>
-<script src="src/world/cloud-air.js"></script>
-<script src="src/modes/xc.js"></script>
-<script src="src/modes/comp.js"></script>
-<script src="src/modes/wingman.js"></script>
-<script src="src/modes/aero-pilots.js"></script>
-<script src="src/modes/day-rivals.js"></script>
-<script src="src/modes/forecast.js"></script>
-<script src="src/modes/full-day.js"></script>
-<script src="src/world/birds.js"></script>
-<script src="src/modes/rivals.js"></script>
-<script src="src/render/cloud-shade.js"></script>
-<script src="src/render/glory.js"></script>
-<script src="src/world/terrain-tiles.js"></script>
-<script src="src/render/gfx-options.js"></script>
-<script src="src/world/engine-world.js"></script>
-<script src="src/world/ridge-lift.js"></script>
-<script src="src/world/canopy.js"></script>
-<!-- Lookout and Henson's Gap, with their map data (24 files, listed in world-files.js). Computers load them right here; phones load a small
+      window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, {
+        thermalFallout: true,
+        fullDay: true,
+        trainingHills: true,
+        launchStance: true,
+        career: true
+      });
+    </script>
+    <script src="src/util/util.js"></script>
+    <script src="src/util/unpack.js"></script>
+    <script src="src/sim/day-weather.js"></script>
+    <script src="src/sim/temperature.js"></script>
+    <script src="src/sim/day.js"></script>
+    <script src="src/sim/day-wind.js"></script>
+    <script src="src/sim/coring.js"></script>
+    <script src="src/sim/day-lift.js"></script>
+    <script src="src/services/scoreboard.js"></script>
+    <script src="src/audio/sound-engine.js"></script>
+    <script src="src/world/cloud-base.js"></script>
+    <script src="src/world/cloud-air.js"></script>
+    <script src="src/modes/xc.js"></script>
+    <script src="src/modes/comp.js"></script>
+    <script src="src/modes/wingman.js"></script>
+    <script src="src/modes/aero-pilots.js"></script>
+    <script src="src/modes/day-rivals.js"></script>
+    <script src="src/modes/forecast.js"></script>
+    <script src="src/modes/full-day.js"></script>
+    <script src="src/world/birds.js"></script>
+    <script src="src/modes/rivals.js"></script>
+    <script src="src/render/cloud-shade.js"></script>
+    <script src="src/render/glory.js"></script>
+    <script src="src/world/terrain-tiles.js"></script>
+    <script src="src/render/gfx-options.js"></script>
+    <script src="src/world/engine-world.js"></script>
+    <script src="src/world/ridge-lift.js"></script>
+    <script src="src/world/canopy.js"></script>
+    <!-- Lookout and Henson's Gap, with their map data (24 files, listed in world-files.js). Computers load them right here; phones load a small
      summary of the sites for the menus, and the files themselves when a flight is launched. -->
-<script src="src/world/world-files.js"></script>
-<script src="src/render/gfx.js"></script>
-<script src="src/render/cloud-puffs.js"></script>
-<script src="src/world/cloud-detail.js"></script>
-<script src="src/world/hill-shadows.js"></script>
-<script src="src/render/valley-fog.js"></script>
-<script src="src/render/fog-glory.js"></script>
-<script src="src/render/hill-shade.js"></script>
-<script src="src/render/day-sky.js"></script>
-<script src="src/render/day-light.js"></script>
-<script>/* Ultra graphics (src/render/ultra/core.js says what each file does): for the PC graphics only, phones never download it. */
-window.SW_ULTRA = names => { if (window.SW_PROFILE !== 'phone') document.write(names.map(f => `<script src="${'src/render/ultra/' + f}.js"><\/script>`).join('')); };
-SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air', 'max-leaves', 'max-trees', 'max-ground', 'max-grass', 'forest', 'surface', 'max-build', 'max-terrain', 'country-land', 'country-yards', 'country-photo', 'country', 'ground', 'country-built', 'lens', 'sunlight', 'farshade', 'contact', 'around']);</script>
-<script src="src/world/grass.js"></script>
-<script src="src/app/shared.js"></script>
-<script src="src/app/tryouts.js"></script>
-<script src="src/modes/career-tasks.js"></script>
-<script src="src/modes/career.js"></script>
-<script src="src/sim/cold.js"></script>
-<script src="src/sim/tired.js"></script>
-<script src="src/sim/fast-time.js"></script>
-<script src="src/render/pilot-pose.js"></script>
-<script src="src/render/hands.js"></script>
-<script src="src/render/airframe.js"></script>
-<script src="src/render/sails.js"></script>
-<script src="src/render/glider-model.js"></script>
-<script src="src/render/base-tube.js"></script>
-<script src="src/render/lesson-gear.js"></script>
-<script src="src/render/own-body.js"></script>
-<script src="src/render/vario-screen.js"></script>
-<script src="src/render/vario.js"></script>
-<script>SW_ULTRA(['craft', 'craft-apron', 'craft-shapes', 'craft-gear', 'craft-sail', 'craft-pilot', 'craft-pilot-apron', 'craft-frame', 'craft-max']);</script>
-<script src="src/render/speed-streaks.js"></script>
-<script src="src/input/input-state.js"></script>
-<script src="src/ui/settings.js"></script>
-<script src="src/sim/wind.js"></script>
-<script src="src/input/key-bank.js"></script>
-<script src="src/input/devices.js"></script>
-<script src="src/input/steering.js"></script>
-<script src="src/audio/audio.js"></script>
-<script src="src/sim/flight-state.js"></script>
-<script src="src/config/gliders.js"></script>
-<script src="src/modes/lessons.js"></script>
-<script src="src/app/run-state.js"></script>
-<script src="src/sim/flight.js"></script>
-<script src="src/sim/wingover.js"></script>
-<script src="src/sim/launch.js"></script>
-<script src="src/sim/launch-stance.js"></script>
-<script src="src/sim/tail-launch.js"></script>
-<script src="src/sim/autopilot.js"></script>
-<script src="src/sim/landing.js"></script>
-<script src="src/sim/hill-flight.js"></script>
-<script src="src/sim/ground-effect.js"></script>
-<script src="src/sim/vg.js"></script>
-<script src="src/sim/flight-computer.js"></script>
-<script src="src/render/vg-rope.js"></script>
-<script src="src/render/streamer.js"></script>
-<script src="src/sim/tricks.js"></script>
-<script src="src/sim/collision.js"></script>
-<script src="src/sim/scoring.js"></script>
-<script src="src/sim/free-score.js"></script>
-<script src="src/modes/freestyle.js"></script>
-<script src="src/render/gforce.js"></script>
-<script src="src/render/ice.js"></script>
-<script src="src/render/calm-cam.js"></script>
-<script src="src/render/camera.js"></script>
-<script src="src/render/ground-shadow.js"></script>
-<script src="src/ui/hud.js"></script>
-<script src="src/sim/thermal-ride.js"></script>
-<script src="src/ui/trophies.js"></script>
-<script src="src/ui/hill-result.js"></script>
-<script src="src/ui/menus.js"></script>
-<script src="src/ui/journal.js"></script>
-<script src="src/ui/scoreboard-ui.js"></script>
-<script src="src/ui/career-cards.js"></script>
-<script src="src/ui/career-ui.js"></script>
-<script src="src/ui/weather-report.js"></script>
-<script src="src/ui/howto.js"></script>
-<script src="src/ui/graphics-settings.js"></script>
-<script src="src/dev/dev-tools.js"></script>
-<script src="src/dev/dev-screen.js"></script>
-<script src="src/ui/analysis.js"></script>
-<script src="src/modes/spectate.js"></script>
-<script src="src/render/crash-fx.js"></script>
-<script src="src/modes/highlights.js"></script>
-<script src="src/render/drone-cam.js"></script>
-<script src="src/sim/glide-cruise.js"></script>
-<script src="src/ui/loading-screen.js"></script>
-<script src="src/app/still-menu.js"></script>
-<script src="src/app/version.js"></script>
-<script src="src/ui/setup-walk.js"></script>
-<script src="src/ui/setup-area.js"></script>
-<script src="src/app/main-loop.js"></script>
-
-</body></html>
+    <script src="src/world/world-files.js"></script>
+    <script src="src/render/gfx.js"></script>
+    <script src="src/render/cloud-puffs.js"></script>
+    <script src="src/world/cloud-detail.js"></script>
+    <script src="src/world/hill-shadows.js"></script>
+    <script src="src/render/valley-fog.js"></script>
+    <script src="src/render/fog-glory.js"></script>
+    <script src="src/render/hill-shade.js"></script>
+    <script src="src/render/day-sky.js"></script>
+    <script src="src/render/day-light.js"></script>
+    <script>
+      /* Ultra graphics (src/render/ultra/core.js says what each file does): for the PC graphics only, phones never download it. */
+      window.SW_ULTRA = names => {
+        if (window.SW_PROFILE !== 'phone')
+          document.write(names.map(f => `<script src="${'src/render/ultra/' + f}.js"><\/script>`).join(''));
+      };
+      SW_ULTRA([
+        'core',
+        'textures',
+        'clouds',
+        'clouds-max',
+        'post',
+        'fog',
+        'tree-air',
+        'max-leaves',
+        'max-trees',
+        'max-ground',
+        'max-grass',
+        'forest',
+        'surface',
+        'max-build',
+        'max-terrain',
+        'country-land',
+        'country-yards',
+        'country-photo',
+        'country',
+        'ground',
+        'country-built',
+        'lens',
+        'sunlight',
+        'farshade',
+        'contact',
+        'around'
+      ]);
+    </script>
+    <script src="src/world/grass.js"></script>
+    <script src="src/app/shared.js"></script>
+    <script src="src/app/tryouts.js"></script>
+    <script src="src/modes/career-tasks.js"></script>
+    <script src="src/modes/career.js"></script>
+    <script src="src/sim/cold.js"></script>
+    <script src="src/sim/tired.js"></script>
+    <script src="src/sim/fast-time.js"></script>
+    <script src="src/render/pilot-pose.js"></script>
+    <script src="src/render/hands.js"></script>
+    <script src="src/render/airframe.js"></script>
+    <script src="src/render/sails.js"></script>
+    <script src="src/render/glider-model.js"></script>
+    <script src="src/render/base-tube.js"></script>
+    <script src="src/render/lesson-gear.js"></script>
+    <script src="src/render/own-body.js"></script>
+    <script src="src/render/vario-screen.js"></script>
+    <script src="src/render/vario.js"></script>
+    <script>
+      SW_ULTRA([
+        'craft',
+        'craft-apron',
+        'craft-shapes',
+        'craft-gear',
+        'craft-sail',
+        'craft-pilot',
+        'craft-pilot-apron',
+        'craft-frame',
+        'craft-max'
+      ]);
+    </script>
+    <script src="src/render/speed-streaks.js"></script>
+    <script src="src/input/input-state.js"></script>
+    <script src="src/ui/settings.js"></script>
+    <script src="src/sim/wind.js"></script>
+    <script src="src/input/key-bank.js"></script>
+    <script src="src/input/devices.js"></script>
+    <script src="src/input/steering.js"></script>
+    <script src="src/audio/audio.js"></script>
+    <script src="src/sim/flight-state.js"></script>
+    <script src="src/config/gliders.js"></script>
+    <script src="src/modes/lessons.js"></script>
+    <script src="src/app/run-state.js"></script>
+    <script src="src/sim/flight.js"></script>
+    <script src="src/sim/wingover.js"></script>
+    <script src="src/sim/launch.js"></script>
+    <script src="src/sim/launch-stance.js"></script>
+    <script src="src/sim/tail-launch.js"></script>
+    <script src="src/sim/autopilot.js"></script>
+    <script src="src/sim/landing.js"></script>
+    <script src="src/sim/hill-flight.js"></script>
+    <script src="src/sim/ground-effect.js"></script>
+    <script src="src/sim/vg.js"></script>
+    <script src="src/sim/flight-computer.js"></script>
+    <script src="src/render/vg-rope.js"></script>
+    <script src="src/render/streamer.js"></script>
+    <script src="src/sim/tricks.js"></script>
+    <script src="src/sim/collision.js"></script>
+    <script src="src/sim/scoring.js"></script>
+    <script src="src/sim/free-score.js"></script>
+    <script src="src/modes/freestyle.js"></script>
+    <script src="src/render/gforce.js"></script>
+    <script src="src/render/ice.js"></script>
+    <script src="src/render/calm-cam.js"></script>
+    <script src="src/render/camera.js"></script>
+    <script src="src/render/ground-shadow.js"></script>
+    <script src="src/ui/hud.js"></script>
+    <script src="src/sim/thermal-ride.js"></script>
+    <script src="src/ui/trophies.js"></script>
+    <script src="src/ui/hill-result.js"></script>
+    <script src="src/ui/menus.js"></script>
+    <script src="src/ui/journal.js"></script>
+    <script src="src/ui/scoreboard-ui.js"></script>
+    <script src="src/ui/career-cards.js"></script>
+    <script src="src/ui/career-ui.js"></script>
+    <script src="src/ui/weather-report.js"></script>
+    <script src="src/ui/howto.js"></script>
+    <script src="src/ui/graphics-settings.js"></script>
+    <script src="src/dev/dev-tools.js"></script>
+    <script src="src/dev/dev-screen.js"></script>
+    <script src="src/ui/analysis.js"></script>
+    <script src="src/modes/spectate.js"></script>
+    <script src="src/render/crash-fx.js"></script>
+    <script src="src/modes/highlights.js"></script>
+    <script src="src/render/drone-cam.js"></script>
+    <script src="src/sim/glide-cruise.js"></script>
+    <script src="src/ui/loading-screen.js"></script>
+    <script src="src/app/still-menu.js"></script>
+    <script src="src/app/version.js"></script>
+    <script src="src/ui/setup-walk.js"></script>
+    <script src="src/ui/setup-area.js"></script>
+    <script src="src/app/main-loop.js"></script>
+  </body>
+</html>
