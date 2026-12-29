@@ -1030,7 +1030,8 @@ function showResult(kind, lost) {
   if (hills) {
     SW.talk.queue(SW.talkWords.hill((lesson && lesson.sentence) || hills.sub));
     // (passed: what the next lesson is about, while they're at it)
-    if (lesson && lesson.button === 'NEXT LESSON') SW.talk.queue(SW.talkWords.brief(SW.lessons.current() + 1, 'alpha'));
+    // (in career mode that waits until the next lesson starts, after any card that is due: H1 before the big hill)
+    if (lesson && lesson.button === 'NEXT LESSON' && !SW.career.on()) SW.talk.queue(SW.talkWords.brief(SW.lessons.current() + 1, 'alpha'));
   }
   if (lesson) {
     $('resTag').textContent = lesson.tag;

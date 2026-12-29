@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 609: Dusty, after Jay's first try.
+  - At school the launch screen only says how to start (and if your nose is high). Dusty tells you the task first, and a marker shows the lesson's barrel.
+  - He walks you through the box pattern (map turned to the way you arrive from launch), downwind, base and final, when to go downwind by the red hill, and the angle to your spot. He has a word after each of your first ten mountain flights.
+  - A night's sleep between your H2 and the mountain talk, and H1 comes before the big hill talk.
+  - On an upright phone his page is smaller, with bigger text and no lines behind it. No more flash between two things he says.
+  - He only talks about holding the push after a really hard touchdown.
 - DEV Build 608: people who talk to you in career mode, each with a face, words that type out and a little voice. A tap shows the rest at once.
   - Dusty, a laid back hill instructor, explains the basics before each lesson and tells you how your flight went, in place of the old sentence on the results. He also walks you through mountain launching and the box pattern.
   - Willie runs the Wingman Weekend and the competitions and explains them. Roxy is your mentor in a weekend: when to fly each day, and a tip after each flight.

@@ -9,20 +9,76 @@ SW.careerCards = (() => {
     list = (...lines) => `<ul class="ccList">${lines.map(t => `<li>${t}</li>`).join('')}</ul>`,
     limit = i => SW.career.LIMITS[i];
 
-  /* The landing field from above, north up, as it lies in the game (src/world/worlds/lookout-lz.js): the box pattern in yellow, then the way in to
-     land in white, here for a wind from the north. */
-  const PATTERN = `<svg class="ccMap" viewBox="0 0 440 270" role="img" aria-label="The landing field from above: the box pattern goes from the windsock west to the houseline, south to New England Road, east to the creek and north to the windsock. Then downwind, base and final.">
-    <defs><marker id="ccA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#ffd23c"/></marker>
-    <marker id="ccB" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#fff"/></marker></defs>
-    <rect width="440" height="270" fill="#35582f"/><rect x="142" y="8" width="150" height="254" rx="26" fill="#7fa650"/>
+  /* The landing field from above, the way you come to it from launch (launch at the bottom: east), as it lies in the game
+     (src/world/worlds/lookout-lz.js): the box pattern in yellow, then the way in to land in white, here for a wind from the north (from the
+     right). The drawing under the labels is laid out north up and turned a quarter. */
+  const arrow = (id, color) =>
+    `<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${color}"/></marker>`;
+  const words = list =>
+    `<g fill="#fff" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="15">${list
+      .map(([x, y, t]) => `<text x="${x}" y="${y}">${t}</text>`)
+      .join('')}</g>`;
+  const picture = (w, h, label, what) =>
+    `<svg class="ccMap" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><defs>${arrow('ccA', '#ffd23c')}${arrow('ccB', '#fff')}</defs>${what}</svg>`;
+  const spot = (x, y) =>
+    `<circle cx="${x}" cy="${y}" r="12" fill="#fff"/><circle cx="${x}" cy="${y}" r="8" fill="#d63a2f"/><circle cx="${x}" cy="${y}" r="4" fill="#fff"/>`;
+  const PATTERN = picture(
+    270,
+    440,
+    'The landing field from above, launch at the bottom: the box pattern goes from the windsock to the houseline, New England Road, the creek and back. Then downwind, base and final.',
+    `<g transform="translate(270 0) rotate(90)"><rect width="440" height="270" fill="#35582f"/><rect x="142" y="8" width="150" height="254" rx="26" fill="#7fa650"/>
     <path d="M128 0V270M0 176Q70 158 128 182" stroke="#8d8f92" stroke-width="7" fill="none"/>
     <path d="M318 0Q302 70 322 130T312 270" stroke="#4f8791" stroke-width="9" fill="none"/>
     <g fill="#d8c9ae" stroke="#6b5b45">${[84, 100, 116, 132, 148].map(y => `<rect x="108" y="${y}" width="12" height="10"/>`).join('')}</g>
-    <circle cx="214" cy="104" r="12" fill="#fff"/><circle cx="214" cy="104" r="8" fill="#d63a2f"/><circle cx="214" cy="104" r="4" fill="#fff"/>
-    <path d="M262 112V92" stroke="#eee" stroke-width="3"/><path d="M262 92L268 112L258 110Z" fill="#ff7a1a"/>
+    ${spot(214, 104)}<path d="M262 112V92" stroke="#eee" stroke-width="3"/><path d="M262 92L268 112L258 110Z" fill="#ff7a1a"/>
     <g fill="none" stroke="#ffd23c" stroke-width="4" stroke-dasharray="9 5" marker-end="url(#ccA)"><path d="M252 88H136"/><path d="M118 96V186"/><path d="M128 200H304"/><path d="M314 190V96"/></g>
-    <g fill="none" stroke="#fff" stroke-width="3" marker-end="url(#ccB)"><path d="M284 100V216"/><path d="M278 226H222"/><path d="M214 220V126"/></g>
-    <g fill="#fff" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="15"><text x="236" y="76">1 WINDSOCK</text><text x="8" y="92">2 HOUSELINE</text><text x="6" y="206">3 NEW ENGLAND</text><text x="22" y="221">ROAD</text><text x="332" y="196">4 CREEK</text><text x="288" y="150">DOWNWIND</text><text x="232" y="243">BASE</text><text x="166" y="166">FINAL</text><text x="334" y="30">LAUNCH</text><text x="334" y="46">THIS SIDE</text></g></svg>`;
+    <g fill="none" stroke="#fff" stroke-width="3" marker-end="url(#ccB)"><path d="M284 100V216"/><path d="M278 226H222"/><path d="M214 220V126"/></g></g>` +
+      words([
+        [180, 252, '1 WINDSOCK'],
+        [118, 98, '2 HOUSELINE'],
+        [6, 154, '3 NEW ENGLAND ROAD'],
+        [130, 338, '4 CREEK'],
+        [88, 300, 'DOWNWIND'],
+        [8, 246, 'BASE'],
+        [88, 208, 'FINAL'],
+        [186, 424, 'FROM LAUNCH']
+      ])
+  );
+  const CIRCUIT = picture(
+    300,
+    270,
+    'Landing: downwind past the spot with the wind behind you, base across, final into the wind to the spot.',
+    `<rect width="300" height="270" fill="#7fa650"/>${spot(110, 90)}
+    <g fill="none" stroke="#fff" stroke-width="4" marker-end="url(#ccB)"><path d="M215 50V220"/><path d="M208 232H122"/><path d="M110 224V110"/></g>
+    <path d="M40 30V100" stroke="#ffd23c" stroke-width="5" marker-end="url(#ccA)"/>` +
+      words([
+        [20, 22, 'WIND'],
+        [222, 140, '1 DOWNWIND'],
+        [138, 256, '2 BASE'],
+        [46, 165, '3 FINAL'],
+        [128, 94, 'YOUR SPOT']
+      ])
+  );
+  const ANGLES = picture(
+    320,
+    200,
+    'From the side: level with the top of the red hill, go downwind. A steep look down at your spot means you are high, a flat one that you are low.',
+    `<rect width="320" height="200" fill="#8fbcd8"/><path d="M0 170H320V200H0Z" fill="#5f8a3c"/>
+    <path d="M210 170Q262 40 320 110V170Z" fill="#35582f"/><path d="M247 92Q262 75 281 86Q265 94 247 92Z" fill="#b4532e"/>
+    <path d="M20 82H262" stroke="#ffd23c" stroke-width="3" stroke-dasharray="8 6"/>
+    <path d="M60 82L90 170" stroke="#fff" stroke-width="3"/><path d="M160 82L90 170" stroke="#fff" stroke-width="3" stroke-dasharray="4 4"/>
+    <path d="M44 82L60 72L76 82L60 79Z M144 82L160 72L176 82L160 79Z" fill="#e0a526" stroke="#33486b" stroke-width="2"/>${spot(90, 170)}` +
+      words([
+        [20, 62, 'LEVEL WITH THE RED HILL'],
+        [14, 130, 'STEEP'],
+        [138, 130, 'ABOUT 45°'],
+        [72, 196, 'YOUR SPOT']
+      ])
+  );
+  // Asleep: a night sky over the hill
+  const SLEEP = `<svg class="ccJob" viewBox="0 0 320 180" role="img" aria-label="Night"><rect width="320" height="180" fill="#1b2742"/><circle cx="250" cy="44" r="20" fill="#f4ecc2"/><circle cx="260" cy="38" r="17" fill="#1b2742"/>
+    <g fill="#fff"><circle cx="30" cy="30" r="1.5"/><circle cx="80" cy="60" r="1"/><circle cx="130" cy="24" r="1.5"/><circle cx="180" cy="70" r="1"/><circle cx="295" cy="90" r="1.5"/><circle cx="52" cy="92" r="1"/></g>
+    <path d="M0 140Q90 80 180 122T320 112V180H0Z" fill="#101a12"/><path d="M96 150L122 120L150 150Z" fill="#c8572d"/><text x="150" y="112" fill="#fff" font-size="22">z</text><text x="166" y="94" fill="#fff" font-size="28">Z</text></svg>`;
 
   const WORDS = {
     welcome: () => ({
@@ -243,6 +299,9 @@ SW.careerCards = (() => {
   let last = -1;
   return {
     PATTERN,
+    CIRCUIT,
+    ANGLES,
+    SLEEP,
     get: key => WORDS[key](),
     gig: key => ({ ...GIGS[key], svg: JOBS.find(j => j.key === GIGS[key].pic).svg }),
     JOBS,

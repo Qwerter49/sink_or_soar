@@ -259,6 +259,7 @@ const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; goi
 /* The prompt in the middle of the screen: tap to launch, then tap to go prone. */
 function updateLaunchUI() {
   $('lessonCue').textContent = SW.lessons.cue(); // (in the air, during a lesson: src/modes/lessons.js)
+  if (SW.lessons.on() && (state === 'ready' || state === 'launch')) updatePip(); // (the lesson's barrel, from the start: ui/hud.js)
   const tap = coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
@@ -267,25 +268,29 @@ function updateLaunchUI() {
   count.hidden = !(ready || run || prone || fin);
   if (count.hidden) return;
   count.classList.add('ready');
-  $('lessonLine').textContent = ready ? SW.lessons.task() : ''; // (src/modes/lessons.js)
+  const quiet = SW.careerUi.quiet(); // (at school Dusty has said it all: only how to start, and what is wrong)
+  $('lessonLine').textContent = ready && !quiet ? SW.lessons.task() : ''; // (src/modes/lessons.js)
   $('countN').textContent = ready ? tap : '';
   const cs = $('countS');
   if (ready) {
     const [txt, good] = launchWindGrade(),
       LS = SW.launchStance,
       off = LS.on() ? LS.cue() : '';
-    cs.innerHTML =
-      SW.careerUi.cue() +
-      dayLine() +
-      (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
-      (steering.by() === 'tilt' && (!LS.on() || LS.levelling())
-        ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
-        : steering.tiltFailed() && coarseUI()
-          ? 'NO TILT HERE, DRAG TO STEER · '
-          : '') +
-      `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
-      `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>` +
-      (LS.on() ? `<br><span class="${off ? 'lwBad' : 'lwGood'}">${off || (good ? 'LEVEL \u00b7 GO' : 'LEVEL \u00b7 HOLD IT')}</span>` : '');
+    cs.innerHTML = quiet
+      ? `${tap} TO RUN${off ? `<br><span class="lwBad">${off}</span>` : ''}`
+      : SW.careerUi.cue() +
+        dayLine() +
+        (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
+        (steering.by() === 'tilt' && (!LS.on() || LS.levelling())
+          ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
+          : steering.tiltFailed() && coarseUI()
+            ? 'NO TILT HERE, DRAG TO STEER · '
+            : '') +
+        `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
+        `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>` +
+        (LS.on()
+          ? `<br><span class="${off ? 'lwBad' : 'lwGood'}">${off || (good ? 'LEVEL \u00b7 GO' : 'LEVEL \u00b7 HOLD IT')}</span>`
+          : '');
   } else if (run) {
     const cue =
       S.lA > 7

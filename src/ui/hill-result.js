@@ -9,7 +9,8 @@
   // [title, sentence]
   const WORDS = {
     perfect: ['On your feet', 'Ohhh, butter. On your feet and right on time. Do that, like, forever.'],
-    firm: ['On your feet', 'On your feet, nice. Hold that push a beat longer and it gets way softer.'],
+    fine: ['On your feet', 'On your feet, nice and clean. Good one.'],
+    firm: ['On your feet', 'On your feet, but you thumped it. Hold that push a beat longer and it gets softer.'],
     runout: ['Ran it out', 'You ran that one out, no worries. Push out harder and you stop in one step.'],
     wheels: ['Rolled in', 'Rolled it in, all cool. To land on your feet, push all the way out just before the ground.'],
     late: ['Belly flop', 'Belly flop, dude. That flare came too late or too soft. Push sooner, and all the way.'],
@@ -19,9 +20,11 @@
     dive: ['Bent downtube', 'Bent downtube. Happens. Ease the bar out before the ground does it for you.'],
     ended: ['Flight over', 'You bailed in the air on that one. All good, hike it back up.']
   };
+  const HARD_FIRM = 2.6; // m/s of sink at touchdown from which a firm landing gets a word
   function word(kind) {
     if (kind === 'crash') return WORDS[S.hitTree ? 'tree' : 'dive'];
     if (state !== 'landed' && !landed) return WORDS.ended;
+    if (S.landKind === 'firm' && S.landSink < HARD_FIRM) return WORDS.fine; // (only a hard one is worth advice)
     return WORDS[S.landKind === 'flop' ? S.flop || 'late' : S.landKind] || WORDS.wheels;
   }
   // For showResult: { tag, title, sub, far }. far: from the start of the run, in the player's units

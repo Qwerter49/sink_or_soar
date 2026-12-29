@@ -155,7 +155,7 @@ async function falcon() {
       let s = P.run(NOW);
       check('on the Alpha, the small hill, calm air at 8', s.glider === 'alpha' && s.hill === 'small' && s.wind === 0 && s.hour === 8, s);
       await P.wait(0.3);
-      check('you read what to do before the run', /^LESSON 1: /.test(P.run("$('lessonLine').textContent")));
+      check('Dusty has said what to do: the screen only says how to start', P.run("$('lessonLine').textContent") === '');
 
       s = await fly(P, false);
       check('rolling in does not pass', s.title === 'Try again' && s.button === 'TRY AGAIN' && s.saved === '0', s);

@@ -69,11 +69,9 @@ SW.careerUi = (() => {
     C.rest('night'); // (after a day that leaves nothing to pick)
     const due = C.card();
     if (due) return showCard(due);
-    const up = C.next(); // (Dusty, before a lesson you haven't heard about)
-    if (up.real) {
-      const words = SW.talkWords.brief(up.tutor, up.from ? 'falcon' : 'alpha');
-      if (words.length) return SW.talk.show(words, fly);
-    }
+    const up = C.next(), // (Dusty, before a lesson or a school flight you haven't heard about)
+      words = up.real ? SW.talkWords.brief(up.tutor, up.from ? 'falcon' : 'alpha') : isSchool(up) ? SW.talkWords.school(up) : [];
+    if (words.length) return SW.talk.show(words, fly);
     close();
     if (!C.on()) back = { world: worldKey, mode, glider: GL.key };
     const f = C.begin();
@@ -140,6 +138,9 @@ SW.careerUi = (() => {
       if (word) say(word.note);
       beaten();
       say(tally());
+      // (Dusty after each of the first ten mountain flights)
+      if (f.site === 'lookout' && !C.event() && FF.air > 0 && C.look().flights <= 10)
+        SW.talk.queue(SW.talkWords.afterFlight(state, S.landKind, C.landedOut(), C.look().flights));
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
       if (C.event() === 'wing' && SW.wingman.on()) SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours()));
       $('btnHowRes').hidden = true;
@@ -238,7 +239,11 @@ SW.careerUi = (() => {
           .join(', ')}${all.length > 3 ? ` and ${all.length - 3} more` : ''}`
       : 'All tasks done. Fly as you like.';
   const taskWords = f => f.task || (f.daily ? openWords(C.tasks()) : '');
+  // A school morning at Lookout: Dusty says what the flight is, so the screen doesn't
+  const isSchool = f => !!f && f.site === 'lookout' && !f.daily && !f.event;
+  const quiet = () => SW.lessons.on() || (C.on() && isSchool(C.current()));
   const cue = () => {
+    if (quiet()) return '';
     const f = C.current();
     return f ? `${f.title.toUpperCase()}<br>${f.real ? '' : `${taskWords(f)}<br>`}` : ''; // (the tutorial shows its own sentence)
   };
@@ -369,6 +374,7 @@ SW.careerUi = (() => {
     }
     tabs(tab);
     if (box.hidden) box.scrollTop = 0;
+    box.classList.toggle('jTalk', html.startsWith('<div class="talk"')); // (somebody talking: a smaller, plainer page)
     box.hidden = false;
     if (turned) $('ccBody').scrollTop = $('ccBody').scrollLeft = 0; // (a new page of the notebook starts at its first leaf)
     if ($('ccBtns').lastElementChild) $('ccBtns').lastElementChild.focus({ preventScroll: true });
@@ -403,7 +409,8 @@ SW.careerUi = (() => {
       words[words.length - 1].button = SW.careerCards.get(key).button;
       return SW.talk.show(words, () => {
         C.readCard(key);
-        fly();
+        if (key === 'h2') sleep(fly);
+        else fly();
       });
     }
     const c = SW.careerCards.get(key);
@@ -420,6 +427,25 @@ SW.careerUi = (() => {
       ]
     });
     box.scrollTop = 0;
+  }
+
+  // The night before your first mountain flight
+  const SLEEP_MS = 3200;
+  function sleep(then) {
+    let up = false;
+    const wake = () => {
+      if (up) return;
+      up = true;
+      then();
+    };
+    show({
+      tag: 'THAT NIGHT',
+      title: 'Zzz...',
+      goal: '',
+      html: SW.careerCards.SLEEP,
+      buttons: [['WAKE UP', wake]]
+    });
+    setTimeout(() => open() && $('ccTag').textContent === 'THAT NIGHT' && wake(), SLEEP_MS);
   }
 
   // A line of a list: words, small words, and what stands on the right
@@ -802,6 +828,7 @@ SW.careerUi = (() => {
     beaten,
     dayShown,
     cue,
+    quiet,
     draw,
     entered,
     refit,

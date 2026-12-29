@@ -184,8 +184,17 @@
     return steer(l, way, bank);
   }
 
+  // The barrel to fly at now, for the marker over it (ui/hud.js): { x, z }, or null
+  function aim() {
+    const l = lesson();
+    if (!l || l.hill !== 'big') return null;
+    const angle = l.via && !went(l.via) ? l.via : l.turn || 0;
+    return SW.hillsGround.barrels(GL.key).find(b => b.angle === angle);
+  }
+
   SW.lessons = {
     LESSONS,
+    aim,
     cue,
     onPass: null,
     on: () => flying !== null,

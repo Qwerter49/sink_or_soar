@@ -34,6 +34,7 @@ SW.talkWords = (() => {
   const BRIEF = [
     [
       "Heyyy, I'm Dusty. No rush, the hill's been here a while. The bar is your whole conversation with the glider.",
+      'Tap to run when you’re ready. If it says NOSE HIGH down there, hold the bar in till it quits complaining.',
       'Pull it in and you speed up and drop the nose. Push it out and you slow down and the nose comes up. Gentle, man.',
       'First one: run with the wings level and let her lift you. Just above the grass, push all the way out. That’s the flare. Land on your feet.'
     ],
@@ -42,7 +43,7 @@ SW.talkWords = (() => {
       'Same deal as before: wings level, hands soft, push out right over the grass.'
     ],
     [
-      'Big hill! Breathe. Now, turning: you don’t twist the bar, you move your body toward where you wanna go. The wing banks, and then it turns.',
+      'Big hill! Breathe. The marker shows the barrel you want. Now, turning: you don’t twist the bar, you move your body toward where you wanna go. The wing banks, and then it turns.',
       'To stop turning, shift back the other way till the wings are level. Today just go straight at the middle barrel. Tiny corrections, early.'
     ],
     [
@@ -51,7 +52,7 @@ SW.talkWords = (() => {
     ],
     ['Same groove, other side. Pull in a little, weight right, look at your barrel. Then ease back to level and let her glide.'],
     [
-      'Ninety degrees. That’s a longer turn, so start once you’re clear of the trees and keep that bit of speed on.',
+      'Ninety degrees to the left, past the trees. That’s a longer turn, so start once you’re clear of the trees and keep that bit of speed on.',
       'In a turn the wing works harder and sinks a bit more. Don’t push out to stop it. Just ride it, then level.'
     ],
     ['Ninety to the right. Get turning early, nice and smooth, and be level before you’re low. Wings level near the ground, always.'],
@@ -65,14 +66,57 @@ SW.talkWords = (() => {
     ]
   ];
   function brief(n, glider) {
-    if (glider === 'falcon')
-      return once('falconBrief')
-        ? dusty(
-            'New wings! This is the Falcon. She floats more than the Alpha and you fly her the same way, just a little further out.',
-            'Flare when the speed’s bled off, and remember: slow means lazy roll. Same hill, same barrels. Have fun with it.'
-          )
-        : [];
+    if (glider === 'falcon' && once('falconBrief'))
+      return dusty(
+        'New wings! This is the Falcon. She floats more than the Alpha and you fly her the same way, just a little further out.',
+        'Flare when the speed’s bled off, and remember: slow means lazy roll. Same hill, same barrels. Have fun with it.'
+      );
+    if (glider === 'falcon' && once(`falcon${n}`)) return dusty(`On the Falcon now. ${SW.lessons.LESSONS[n].task}`);
     return once(`brief${n}`) ? dusty(...(BRIEF[n] || [])) : [];
+  }
+  // Before a morning at school on the mountain (f: SW.career.next())
+  function school(f) {
+    if (!once(`school ${f.glider} ${f.upright ? 'upright' : 'prone'}`)) return [];
+    const wing = f.glider === 'alpha' ? 'Alpha' : 'Falcon';
+    return dusty(
+      f.upright
+        ? `This one’s on the ${wing}, upright, in the apron. Nothing fancy, just you and the air.`
+        : `Signed off, man! This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks.`,
+      `Here’s the job: ${f.task}`,
+      'Tap to run. If it says NOSE HIGH, hold the bar in till it quits.'
+    );
+  }
+  const DOWN_WORDS = {
+      tree: 'Trees don’t move, man. Stay high over them and keep the field in front of you.',
+      crash: 'Rough one. Shake it off. Slow down your thinking and set up earlier.',
+      out: 'You landed outside the field. When in doubt, head for the field early and box it there.',
+      flop: 'Belly flop. Wait till you’re just over the grass, then push all the way, like you mean it.',
+      wheels: 'Rolled in safe. To stand it up, push all the way out right as the glider slows over the grass.',
+      feet: 'On your feet! That’s the good stuff.'
+    },
+    // One thing to think about next, a different one each flight
+    TIPS = [
+      'Next time, look where you want to go and let the bar find its own speed.',
+      'Check the windsock before you’re low. Land into it, always.',
+      'Too high over the field? Box it: stay within reach the whole way round.',
+      'Going downwind, keep glancing at your spot. The angle tells you when to turn.',
+      'Fly final fast and level. Speed is your friend until the grass.'
+    ];
+  // After one of the first mountain flights. flights: how many you have now
+  function afterFlight(state, landKind, landedOut, flights) {
+    const how =
+      state === 'crashed'
+        ? S.hitTree
+          ? 'tree'
+          : 'crash'
+        : state !== 'landed'
+          ? null
+          : landedOut
+            ? 'out'
+            : landKind === 'flop' || landKind === 'wheels'
+              ? landKind
+              : 'feet';
+    return how ? dusty(`${DOWN_WORDS[how]} ${TIPS[(flights - 1) % TIPS.length]}`) : [];
   }
   const hill = sentence => (sentence ? dusty(sentence) : []);
 
@@ -97,14 +141,28 @@ SW.talkWords = (() => {
             'First step, fly away from the mountain! Straight out toward the field. Speed is your friend near the hill. Never push way out up high.',
             'Read the windsock and streamers before you’re low. You always land into the wind.'
           ),
+          ...dusty('On the ramp, tap to run. If it says NOSE HIGH, hold the bar in till it quits complaining.'),
           {
             who: 'dusty',
             text: 'Too high over the field? Fly the box: windsock, houseline, New England Road, creek, windsock. Always in reach of home.',
             html: SW.careerCards.PATTERN
           },
-          ...dusty(
-            'Then downwind past the target, turn base, turn final. Fly final fast and level, sit up, level off over the grass, and push!'
-          )
+          {
+            who: 'dusty',
+            text: 'Then the landing. Downwind: fly with the wind, past your spot. Base: turn across. Final: into the wind, straight at it.',
+            html: SW.careerCards.CIRCUIT
+          },
+          {
+            who: 'dusty',
+            text: 'When to go downwind? On rental gear, watch the red hill. When you’re down about level with its top, leave the box and head in.',
+            html: SW.careerCards.ANGLES
+          },
+          {
+            who: 'dusty',
+            text: 'Keep an eye on the angle down to your spot. Staring straight down? Too high, go longer. Way out flat? Low, turn now. About 45 degrees behind you, turn base.',
+            html: SW.careerCards.ANGLES
+          },
+          ...dusty('Fly final fast and level, sit up, level off just over the grass, and push all the way out. That’s the whole trip.')
         ],
         aero: () =>
           says(
@@ -202,5 +260,5 @@ SW.talkWords = (() => {
             : 'There’s up to 40 points on the target. Do your last turn so final points right at the bullseye.';
     return says('roxy', fly, land);
   }
-  return { brief, hill, card, tasks, wingDay, wingFlight, JOE_AT };
+  return { brief, school, afterFlight, hill, card, tasks, wingDay, wingFlight, JOE_AT };
 })();

@@ -159,6 +159,9 @@ SW.talk = (() => {
           () => {
             if (finish()) return;
             if (!last) return show(pages, done, at + 1);
+            // (straight on to what waits: closing first would show what lies under for a moment)
+            const then = !done && waiting.shift();
+            if (then) return show(then.pages, then.done);
             SW.careerUi.close();
             if (done) done();
           }

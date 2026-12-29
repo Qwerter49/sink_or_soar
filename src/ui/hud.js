@@ -74,7 +74,10 @@ function updatePip() {
     tp = null;
   const list = gates();
   if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
-  else if (state === 'flying' && (tp = SW.careerUi.corner())) {
+  else if (['ready', 'launch', 'flying'].includes(state) && SW.lessons.aim()) {
+    const b = SW.lessons.aim(); // (the lesson's barrel)
+    target = pipT.set(b.x, E.groundAt(b.x, b.z) + 2, b.z);
+  } else if (state === 'flying' && (tp = SW.careerUi.corner())) {
     tp = tp.mark; // (on the ground, at its landmark)
     target = pipT.set(tp.x, E.groundAt(tp.x, tp.z), tp.z);
   } else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
