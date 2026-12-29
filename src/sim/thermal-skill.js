@@ -48,7 +48,7 @@
   }
   function begin() {
     at = level() || 1;
-    angle = 2 * Math.PI * Math.random();
+    if (at < MOST) angle = 2 * Math.PI * Math.random();
     miss.lost = false;
     guess(false);
   }
