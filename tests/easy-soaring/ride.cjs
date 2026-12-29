@@ -1,0 +1,70 @@
+// The thermal ride (src/sim/thermal-ride.js)
+'use strict';
+module.exports = (H, check) => {
+  /* In thermal n at 850 m, aside radii from its middle. how: 'core' circles by hand at 1x until the ride starts, '10' or '20' picks that speed at
+     once, flying straight. then: what the hands do 1.5 s into the ride. Returns how it went, in real seconds. */
+  H.run(`SW.tryouts.set('ride', true);
+  const rideUp = (n, aside, how, then, Y = 850, tries = 0) => {
+    E.liftAt = liftAt; inAir(0, 1500, -900);
+    const f = thermal(n, Y), [x, z] = CORE(f, Y);
+    placeFlying(new V3(0, 0, -1), x - 12 + aside * f.r, Y, z); state = 'flying'; S.airT = 30;
+    const o = { began: -1, ended: -1, most: 1, far: 0, stalled: false, steps: 0, y0: Y, good: 0 };
+    seconds(0.2);
+    if (how !== 'core') SW.setSimSpeed(+how);
+    seconds(60, t => {
+      const on = SW.ride.on(), [mx, mz] = CORE(f, S.pos.y), alive = E.liftAt(new V3(mx, S.pos.y, mz)) > 1;
+      if (on && o.began < 0) { o.began = t; press(); }
+      if (!on && o.began >= 0) { o.ended = t; return false; }
+      if (!on && how === 'core') bankNow() < 32 ? press('ArrowRight') : press();
+      if (on && then && t - o.began > 1.5) press(...then);
+      if (alive) o.good = wind.t;
+      if (on && alive && t > o.began + 1) o.far = Math.max(o.far, Math.hypot(S.pos.x - mx, S.pos.z - mz) / f.r);
+      o.most = Math.max(o.most, simSpeed); o.stalled = o.stalled || S.stalled;
+    });
+    press();
+    if (wind.t - o.good > 40 && o.began < 0 && tries < 5) return rideUp(n, aside, how, then, Y, tries + 1); // (that one died before it could be cored)
+    o.after = wind.t - o.good; // s since the thermal's middle last climbed
+    return { ...o, y: S.pos.y, base: E.world.cloudBase, sim: simSpeed, state };
+  };`);
+  const say = r =>
+    `starts after ${r.began.toFixed(1)} s, ends ${(r.ended - r.began).toFixed(1)} s later at ${r.y.toFixed(0)} of ${r.base.toFixed(0)} m, up to ${r.most}x, at most ${r.far.toFixed(2)} radii off, ${r.after.toFixed(0)} s after the thermal's last lift`;
+  const fine = (r, most) =>
+    r.began >= 0 &&
+    r.ended > r.began &&
+    r.ended - r.began < 60 &&
+    r.most === most &&
+    r.sim === 1 &&
+    r.state === 'flying' &&
+    !r.stalled &&
+    r.far < 0.6 &&
+    r.after < 45 &&
+    (r.y > r.y0 || r.ended - r.began < 5); // (a thermal may die soon after)
+  for (const n of [1, 2, 3, 4]) {
+    const a = H.run(`rideUp(${n}, 0, 'core')`);
+    check(fine(a, 20) && a.began > 8 && a.began < 30, `cored by hand, wind ${n}: ${say(a)}`);
+    for (const [how, aside] of [
+      ['10', 0.3],
+      ['20', -0.5]
+    ]) {
+      const b = H.run(`rideUp(${n}, ${aside}, '${how}')`);
+      check(fine(b, +how) && b.began < 0.3, `${how}x picked flying straight, ${aside} radii aside, wind ${n}: ${say(b)}`);
+    }
+  }
+  const top = H.run(`rideUp(1, 0, '20', null, 1550)`);
+  check(top.y > top.base - 80 && top.y < top.base + 10, `from 1550 m: ${say(top)}`);
+  for (const [keys, what] of [
+    [['ArrowLeft'], 'a key against the turn'],
+    [['ArrowDown'], 'pulling in']
+  ]) {
+    const r = H.run(`rideUp(1, 0, '20', ${JSON.stringify(keys)})`);
+    check(r.sim === 1 && r.ended - r.began < 2.6, `${what} ends it after ${(r.ended - r.began - 1.5).toFixed(2)} s`);
+  }
+  const k = H.run(`rideUp(1, 0, '20', ['ArrowRight'])`);
+  check(k.ended - k.began > 5, 'the key toward the turn changes nothing');
+  const again = H.run(
+    `rideUp(1, 0, '20', ['ArrowLeft']); (() => { let on = false; press(); seconds(0.5); seconds(12, () => { bankNow() < 32 ? press('ArrowRight') : press(); on = on || SW.ride.on(); }); press(); return on; })()`
+  );
+  check(!again, 'after leaving by hand it stays off in the same circle');
+  const off = H.run(`SW.tryouts.set('ride', false); rideUp(1, 0, 'core').began`);
+  check(off < 0, 'switched off, it never starts');
+};
