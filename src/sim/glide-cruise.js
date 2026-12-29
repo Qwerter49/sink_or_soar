@@ -1,8 +1,8 @@
 /* A long glide: the glider flies its best glide, and time runs slowly faster until something comes up. A mode of sim/autopilot.js, which hands the bar and
    the speed over and back.
 
-   It starts by itself after CRUISE.calm s of straight flight with the hands quiet, CRUISE.high m or more over the ground, out of lift, with room for a long
-     glide. A slow pull all the way in (CRUISE.rise) starts it at once; a strong one does not, and one that stops half way neither.
+   It starts by itself near cloud base (AIM.under), after CRUISE.calm s of straight flight with the hands quiet, CRUISE.high m or more over the ground, out of lift, with room for a long
+     glide. Lower down only the speed goes up (sim/hands-off.js). A slow pull all the way in (CRUISE.rise) starts it at once; a strong one does not, and one that stops half way neither.
    The speed through the air (bestSpeed): the one that gets farthest over the ground for each m of height, with the wind and the sink or lift of the
      moment: faster into the wind and in sink, slower with the wind behind. The bar goes over to it and back to the hands softly (grip).
    Near cloud base (AIM.under) it turns gently toward the next big thermal cloud ahead, and holds on to it lower down too. A short push of the bar to a
@@ -61,7 +61,7 @@
   };
   // How a glide near cloud base aims at the next big cloud
   const AIM = {
-    under: 500, // m under cloud base, or less: it looks for one
+    under: 500, // m under cloud base, or less: the glide starts by itself, and looks for one
     cloud: 300, // m under cloud base: a thermal that gets this high makes a cloud
     ahead: 35 * DEG, // how far to the side of the track it looks by itself...
     side: [6 * DEG, 150 * DEG], // ...and from the cloud it flew to, when you ask for the next one on a side
@@ -208,12 +208,12 @@
       if (tp) weigh(tp, 'point', tp.isGoal ? 'GOAL' : tp.name, tp.x, tp.z, tp.r, 3);
     }
   }
-  // s of the game until the path is CRUISE.room over the ground, up to most
-  function untilLow(most) {
+  // s of the game until the path is room m over the ground, up to most
+  function untilLow(most, room = CRUISE.room) {
     p.copy(S.pos);
     const down = Math.min(S.vel.y, -1);
     for (let t = 0; t < most; t += 4) {
-      if (p.y - E.groundAt(p.x, p.z) < CRUISE.room) return t;
+      if (p.y - E.groundAt(p.x, p.z) < room) return t;
       p.x += V.x * 4;
       p.z += V.z * 4;
       p.y += down * 4;
@@ -237,7 +237,10 @@
   function onGlide(real, bank) {
     if (up > 1) off = false;
     const quiet = Math.abs(input.roll) < CRUISE.quiet[0] && Math.abs(input.pitch) < CRUISE.quiet[1] && bank < CRUISE.straight;
-    calm = !off && quiet && simSpeed === 1 && S.airT > 20 && up < CRUISE.lift ? calm + real : 0;
+    calm =
+      !off && quiet && (simSpeed === 1 || SW.handsOff.on()) && S.airT > 20 && S.pos.y > E.world.cloudBase - AIM.under && up < CRUISE.lift
+        ? calm + real
+        : 0;
     if (calm < CRUISE.calm) return false;
     calm -= 0.5; // (looks again in half a second)
     return untilLow(CRUISE.long) >= CRUISE.long && liftOnPath(track()) > CRUISE.long / 3;
@@ -492,12 +495,12 @@
     text: () =>
       `${to ? `${to.kind !== 'lift' ? to.name : guided ? 'LIFT' : 'CLOUD'} ${dist1(Math.max(0, to.d))} AHEAD` : 'BEST GLIDE'} · TAP TO STOP`
   };
-  SW.cruise = { CRUISE, AIM, fly: () => fly, on: () => SW.autopilot.is(cruise), to: () => to };
+  SW.cruise = { CRUISE, AIM, ahead: { track, untilLow, plain, V }, fly: () => fly, on: () => SW.autopilot.is(cruise), to: () => to };
   SW.autopilot.modes.push(cruise);
   SW.tryouts.add(
     'cruise',
     'Fast glides',
-    'on a long straight glide the glider flies its best glide and time speeds up; near cloud base it turns gently to the next big cloud, and a push to a side picks the next one there',
+    'near cloud base, hands off, the glider flies its best glide to the next big cloud and time speeds up; a push to a side picks the next cloud there. Anywhere high a slow pull all the way in starts it',
     true,
     true
   );

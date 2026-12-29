@@ -161,7 +161,7 @@
     sinceLook = 0;
     if (here < RUN.after) return 0;
     gone = here = 0;
-    return simSpeed > 1 ? simSpeed : RUN.speed;
+    return simSpeed > 1 && !SW.handsOff.on() ? simSpeed : RUN.speed;
   }
   function frame(dt, now, cap) {
     const R = ridge();

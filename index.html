@@ -178,6 +178,7 @@
         <label class="toggle"><input type="checkbox" id="optVib"> Vibration (g-force)</label>
         <label class="toggle"><input type="checkbox" id="optInvert"> Invert pull in / push out</label>
         <label class="toggle"><input type="checkbox" id="optAssist"> Thermal assistant control</label>
+        <label class="toggle"><input type="checkbox" id="optCine"> Cinematic launch and landing</label>
       </div>
       <div class="pick steerRow"><span>STEERING</span><div class="steerPick"></div></div>
       <p class="fine steerNote" hidden></p>
@@ -212,7 +213,7 @@
     <span class="eyebrow">PAUSED</span>
     <h2>Catch your breath</h2>
     <p class="lede" id="calibNote">Resume or recalibrate: the way you hold the phone at that moment is level flight.</p>
-    <div class="row"><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div><label class="toggle"><input type="checkbox" id="optInvert2"> Invert pull in / push out</label><label class="toggle"><input type="checkbox" id="optAssist2"> Thermal assistant control</label></div>
+    <div class="row"><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div><label class="toggle"><input type="checkbox" id="optInvert2"> Invert pull in / push out</label><label class="toggle"><input type="checkbox" id="optAssist2"> Thermal assistant control</label><label class="toggle"><input type="checkbox" id="optCine2"> Cinematic launch and landing</label></div>
     <p class="fine steerNote" hidden></p>
     <div class="row">
       <button class="btn" id="btnResume">RESUME</button>
@@ -518,6 +519,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/render/gforce.js"></script>
 <script src="src/render/ice.js"></script>
 <script src="src/render/calm-cam.js"></script>
+<script src="src/render/cine-cam.js"></script>
 <script src="src/render/camera.js"></script>
 <script src="src/render/ground-shadow.js"></script>
 <script src="src/ui/hud.js"></script>
@@ -542,6 +544,8 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/render/drone-cam.js"></script>
 <script src="src/sim/glide-cruise.js"></script>
 <script src="src/sim/ridge-run.js"></script>
+<script src="src/sim/hands-off.js"></script>
+<script src="src/sim/school-ferry.js"></script>
 <script src="src/ui/loading-screen.js"></script>
 <script src="src/app/still-menu.js"></script>
 <script src="src/app/version.js"></script>
