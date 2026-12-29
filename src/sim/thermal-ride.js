@@ -3,7 +3,8 @@
 
    It starts
      - by itself, once you have turned RIDE.turned one way in a thermal
-     - at once when you pick 10x or 20x in a thermal, circling already or not.
+     - at once when you pick 10x or 20x in a thermal, circling already or not
+     - at once when the glide of sim/glide-cruise.js has brought you to the middle of one.
    It ends, back at 1x and with the wing in your hands, when
      - you steer firmly against the turn or pull in hard, tap the lit speed or its button, or go upright. It does not start again by itself until you
        have leveled the wings or left that thermal
@@ -50,6 +51,7 @@
     weak = 0, // s it has been too weak
     out = 0, // s the hands have asked to get out
     under = RIDE.under[0], // m, as RIDE.under, for this thermal
+    asked = 0, // s of the game left in which it starts at once, asked to by the glide that ended here
     pulled = 0; // the bar's pitch at the start
   const toTop = () => ((E.world && E.world.cloudBase) || 1829) - under - S.pos.y;
   // Is it a very strong thermal, or is the rough air under a very strong one's cloud (a neighbor's lift counts too) close above?
@@ -68,7 +70,8 @@
     else turned += (G * Math.sin(bank) * TURN * dt) / Math.max(S.v, 7);
     under = RIDE.under[inside && strong() ? 1 : 0];
     if (!SW.tryouts.on('ride') || toTop() < 60 || S.agl < RIDE.low + 20) return 0;
-    const picked = simSpeed >= 10 && fresh && inside;
+    asked = Math.max(0, asked - dt);
+    const picked = inside && ((simSpeed >= 10 && fresh) || asked > 0);
     if (!picked && (left === core.of || Math.abs(turned) < RIDE.turned)) return 0;
     const side = S.vdir.x * (core.z - S.pos.z) - S.vdir.z * (core.x - S.pos.x); // + : the middle is to the right
     dir = Math.sign(Math.abs(bank) > 5 * DEG ? bank : side) || 1;
@@ -76,6 +79,7 @@
     climb = Math.max(climb, core.climb * 0.6);
     pulled = input.pitch;
     ride.on = true;
+    asked = 0;
     ringStart(bank);
     showFlash('RIDING THE THERMAL');
     return simSpeed >= 10 ? simSpeed : RIDE.speed;
@@ -191,7 +195,7 @@
   const ride = {
     on: false,
     holdsBar: true,
-    soft: true,
+    soft: [1.6, 1.6],
     start,
     frame,
     steer,
@@ -205,7 +209,9 @@
     },
     text: () => `RIDING THE THERMAL · ${fmtN(Math.max(0, lenF(toTop() + under)))} ${lenU()} TO BASE · TAP TO STOP`
   };
-  SW.ride = { RIDE, RING, ring, on: () => SW.autopilot.is(ride) };
+  /* For the glide that brings you here (sim/glide-cruise.js): ready: a ride could start now; ask: start it as soon as nothing else flies. */
+  const ready = () => SW.tryouts.on('ride') && core.there && core.climb > 0.6 && core.w > 0.6 * core.climb && toTop() > 60;
+  SW.ride = { RIDE, RING, ring, ready, ask: () => (asked = 5), on: () => SW.autopilot.is(ride) };
   SW.autopilot.modes.unshift(ride); // (in a thermal it comes before anything else)
   SW.tryouts.add(
     'ride',

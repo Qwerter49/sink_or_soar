@@ -1,10 +1,10 @@
-# Easier climbs and glides: four ideas to try
+# Easier climbs and glides: five ideas to try
 
 Jay, 2026-12-29: a keyboard should hold a bank, a cored thermal should carry you up by itself and fast, the follow camera should not spin with the glider, and long glides should speed up until something important comes. All of it is on the branch `claude/project-thread-4k2c6i`, from DEV Build 593. Nothing is on `dev` or `main`.
 
 Each idea is one commit with its own switch on the DEV screen (TRY OUT), all on at first. With a switch off the game flies as Build 593.
 
-Over the four stands the player's setting **Thermal assistant control** (SETTINGS and the pause menu, on at first): off, none of them does anything. Jay, 2026-12-29: both ways of flying stay in the game after a merge, and the four switches stay too.
+Over all of them stands the player's setting **Thermal assistant control** (SETTINGS and the pause menu, on at first): off, none of them does anything. Jay, 2026-12-29: both ways of flying stay in the game after a merge, and the separate switches stay too.
 
 | Commit                                                                         | Files                                                                                               | Needs     |
 | ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | --------- |
@@ -13,6 +13,7 @@ Over the four stands the player's setting **Thermal assistant control** (SETTING
 | Thermal ride, and the later commits "on rails" and "Thermal assistant control" | `src/sim/thermal-ride.js`, `site-air.js`                                                            | the first |
 | Calm camera                                                                    | `src/render/calm-cam.js`, hook in `camera.js`                                                       | the first |
 | Fast glides                                                                    | `src/sim/glide-cruise.js`                                                                           | the first |
+| Ridge running                                                                  | `src/sim/ridge-run.js`                                                                              | the first |
 
 To take some into `dev`: cherry-pick the first commit and the ones wanted, in this order. `index.html`, `tests/easy-soaring.cjs` and this page may need a line sorted out by hand. Then drop the switch (or keep it), and give the build its number and changelog entry.
 
@@ -48,16 +49,29 @@ If it feels wrong: `KEEP` in the file (`from`, `most`, `step`, `rate`).
 
 ## Fast glides
 
-- Starts after 3 s of straight flight, 300 m or more over the ground and out of lift, with a good thermal ahead; at once when a speed is picked on such a glide.
-- Looks 28° to each side of your track for the thermal that is straightest ahead, near and strong, within glide. Turnpoints and goal count on a task. Steer elsewhere and it takes what is ahead there.
-- With the hands off it corrects gently toward it. A turn slows time; a real turn (28° of bank) ends it.
-- Back to 1x at the edge of the thermal, in other lift, at a turnpoint, before the race start, and 200 m over the ground.
+Jay, 2026-12-29: first the most extreme version of the assistant, then tune it down.
 
-`CRUISE` holds the numbers.
+- Starts when you pull the VG rope to full and hold the bar in for 0.4 s, 300 m or more over the ground. On a glider without a rope: the bar well in for 1.2 s. Also when 10x or 20x is picked on a straight glide. It no longer starts by itself.
+- The speed goes up slowly, to 20x in about 5 s. Let the bar out in the first 4 s and it eases back to 1x. After that it is locked on and the bar can be let go.
+- It steers to the best thermal within glide, up to 100° to either side, that still works when you get there and has 250 m or more of climb left. It flies at 1.3 times the trim speed.
+- The speed eases down to 1x at the edge of the thermal; the glider flies on to the middle and the thermal ride starts. No message.
+- A firm turn is yours, and it then goes to what is ahead on the new course. Push out, let the rope off, or tap the button to end it. The bar has to be let out once before the next one.
+- Turnpoints and goal count on a task. It slows down before the ground (200 m), a turnpoint and the race start.
+
+`CRUISE` holds the numbers. To tune it down: `locks` (longer: you have to keep pulling), `ahead`, `bank`, `speed`.
+
+## Ridge running
+
+- Starts by itself after 4 s of flying along a ridge in its lift, with more of it ahead. Up to 10x in about 5 s.
+- Not on rails: your hands count, and with them off the glider follows the best lift in front of the edge, round its bends and over gaps of up to 160 m. A little steering or drifting toward the back of the cliff is held back. A firm turn that way (0.6 of the bar) is yours, so landing on top still works.
+- Slows down in a turn, near the ground and where the ridge ends. It ends when you leave the ridge or turn round, and starts again on the way back.
+- A thermal ride and a glide take over from it.
+
+`RUN` in `src/sim/ridge-run.js` holds the numbers.
 
 ## Tests
 
-`npm run easy-soaring` (parts: `keys`, `ride`, `camera`, `glide`, in `tests/easy-soaring/`). The older tests run with all switches off.
+`npm run easy-soaring` (parts: `keys`, `ride`, `camera`, `glide`, `ridge`, in `tests/easy-soaring/`). The older tests run with all switches off.
 
 ## To decide after flying
 
