@@ -79,7 +79,6 @@
 <div id="still" hidden></div>
 <!-- The loading screen (src/ui/loading-screen.js). The step, the bar and the buttons show only where there is something to wait for (phones). -->
 <div id="loading"><div class="loadBox">
-  <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
   <div class="loadTitle"><span id="loadingVerb">BUILDING</span> <span id="loadingW">WORLD</span></div>
   <div id="loadBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
   <p class="loadStep" id="loadStep" aria-live="polite" hidden></p>
@@ -88,10 +87,9 @@
 
 <div class="overlay" id="menu">
   <div class="card" id="menuCard">
-    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
     <section class="mpage" data-page="home">
       <h1 id="gameTitle">Sink or Soar</h1>
-      <p class="lede">Hang gliding for fun. Pick a part of the game.</p>
+      <p class="lede">Hang gliding for fun.</p>
       <div class="homeCards">
         <div class="homeCard" id="cardSim">
           <span class="eyebrow">USA</span>
@@ -105,7 +103,7 @@
           <button class="btn ghost compEnd devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button></div>
           <button class="btn ghost" id="btnFlyLast" title="Launch with your last setup"><span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span></button>
         </div>
-        <div class="homeCard" id="cardArc">
+        <div class="homeCard" id="cardArc" hidden><!-- the Europe game (arcade/): no way in for now, its maps may be used again -->
           <span class="eyebrow arc">EUROPE</span>
           <p class="fine">The original game: gates, tricks and medals over Birg, Streif and Mystery Park.</p>
           <a class="btn" id="btnArcade" href="arcade/index.html" title="The original game: Birg, Streif, Mystery Park">PLAY EUROPE</a>
@@ -210,7 +208,6 @@
 
 <div class="overlay" id="pauseMenu" hidden>
   <div class="card">
-    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
     <span class="eyebrow">PAUSED</span>
     <h2>Catch your breath</h2>
     <p class="lede" id="calibNote">Resume or recalibrate: the way you hold the phone at that moment is level flight.</p>
@@ -232,7 +229,6 @@
 
 <div class="overlay" id="howto" hidden>
   <div class="card">
-    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
     <span class="eyebrow">HOW TO FLY</span>
     <div id="howtoBody"></div>
     <div class="row"><button class="btn" id="btnHowtoBack">BACK</button></div>
@@ -241,6 +237,7 @@
 
 <div class="overlay" id="devScreen" hidden>
   <div class="card">
+    <div class="jLeaf">
     <span class="eyebrow">DEV</span>
     <h2>Developer options</h2>
     <p class="fine" id="devInfo"></p>
@@ -266,13 +263,13 @@
     <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons, shown in flight: they set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
     <div class="row"><span class="eyebrow">VARIO</span><label class="toggle"><input type="checkbox" id="optVarioMove"> Vario buttons, shown in flight: they move the instrument on the bar: up / down, in / out and left / right (half an inch a tap), and tilt, turn and lean the glass (2° a tap). Hold a button to keep going. RESET puts it back, COPY copies the numbers</label></div>
     <div class="row" id="gfxDevRow"><span class="eyebrow">GRAPHICS LEVEL</span><span class="fine" id="gfxDevNow"></span><div class="row" id="gfxDevPick" style="gap:8px"></div><span class="fine" id="gfxDevNote"></span></div>
+    </div>
     <div class="row"><button class="btn" id="btnDevBack">BACK</button><button class="btn ghost" id="btnDevOff">DEV MODE OFF</button></div>
   </div>
 </div>
 
 <div class="overlay" id="hudSet" hidden>
   <div class="card">
-    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
     <div class="jLeaf">
     <span class="eyebrow">HUD SETTINGS</span>
     <h2>What's on screen</h2>
@@ -286,7 +283,6 @@
 <!-- The graphics settings one by one, from SETTINGS and from the pause menu (src/ui/graphics-settings.js fills it from src/render/gfx-options.js). -->
 <div class="overlay" id="gfxSet" hidden>
   <div class="card">
-    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
     <div class="jLeaf">
     <span class="eyebrow">GRAPHICS SETTINGS</span>
     <h2>The picture</h2>
@@ -301,7 +297,6 @@
 
 <div class="overlay" id="result" hidden>
   <div class="card">
-    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
     <div class="jLeaf">
     <span class="eyebrow" id="resTag">FINISH</span>
     <h2 id="resTitle">0</h2>
@@ -332,7 +327,6 @@
     <div id="ccBody"></div>
     <div class="row" id="ccBtns"></div>
     <nav id="ccTabs" aria-label="Career pages" hidden></nav>
-    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
   </div>
 </div>
 
@@ -350,7 +344,6 @@
 
 <div class="overlay" id="board" hidden>
   <div class="card">
-    <i class="jThumb" aria-hidden="true"></i><i class="jThumb r" aria-hidden="true"></i>
     <span class="eyebrow">MY BESTS</span>
     <h2>Your best flights</h2>
     <div class="row" id="boardWorlds" role="radiogroup" aria-label="Scoreboard world" style="gap:8px"></div>

@@ -4,6 +4,11 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 593: nothing in the notebook scrolls on phones either, and the hands are gone.
+  - The hands and thumbs holding the notebook are removed.
+  - On phones, what doesn't fit is on the next page: TURN OVER and TURN BACK, or swipe across. The main menu and pause are one page each, drawn a little smaller where the screen needs it.
+  - The DEV screen is in the notebook too.
+  - PLAY EUROPE is off the main menu. The Europe game and its maps are kept, with no way in from the menu.
 - DEV Build 592: a bigger field notebook on computers, with no scrollbars.
   - In a desktop window the notebook now grows to fill most of the screen, writing and buttons with it.
   - Nothing in it scrolls. What doesn't fit on a page is on the next one: TURN OVER and TURN BACK under it, or the mouse wheel. Phones are laid out as before.

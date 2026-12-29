@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 593, waiting on the owner's flight and word (ships with 589, 590 and 592):
+
+- No hands on the notebook, pages in place of scrolling on phones, the DEV screen in the notebook, and PLAY EUROPE off the main menu (CHANGELOG.md; `src/ui/journal.css`, `journal.js`; `#cardArc` in `index.html` is hidden).
+
+To try before it ships, on the phone held both ways: the main menu, competition, settings, how to fly, shop and results. Does anything still scroll or get cut off? Does a swipe turn the page? Is anything too small on the main menu?
+
 Build 592, waiting on the owner's flight and word (ships with 589 and 590):
 
 - A bigger notebook in desktop windows with pages in place of scrollbars, MY BESTS and the loading screen in it, and the Lookout set-up view behind the menus (CHANGELOG.md; `src/ui/journal.js`, `journal.css`, `src/ui/pictures/`).
