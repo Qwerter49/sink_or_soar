@@ -31,11 +31,11 @@ If it feels wrong: `KEEP` in the file (`from`, `most`, `step`, `rate`).
 
 ## Thermal ride
 
-- Starts by itself once you have turned 140° one way in a thermal (2 to 4 s), or at once with 10x or 20x in a thermal, circling or not.
+- Starts once you have turned one full circle in a thermal, banked 20° or more. Picking 10x or 20x does not start it (Jay, 2026-12-29).
 - On rails: the glider flies a ring of 12 m round the thermal's middle, and never turns faster than 110° a second of real time (`RING`), so 20x looks as calm as 10x. The climb is still the real one. The speed eases up to 20x (10x if you picked 10x) and down again, about 3 s each, and need not be a whole number on the way.
 - The thermal does not die during the ride: its age stands still (`stayAlive`). It lives on normally afterwards. The rough air near base can't stall the glider.
 - Slows down and ends at the top: it hands over some 150 m under cloud base, or 250 m in a very strong thermal, where rough air begins that far under the cloud (`under`). You are still circling then, so fly on or keep climbing by hand. Also 30 m over the ground.
-- A drifting thumb or phone changes nothing. Steer firmly against the turn (a third of the bar, 0.3 s), pull in hard, or tap the lit speed or the button over it: 1x at once, in your hands. It starts again after the wings were level or in another thermal.
+- A drifting thumb or phone changes nothing. Steer firmly against the turn (a third of the bar, 0.3 s), pull in hard, or tap the screen, the lit speed or the button over it: 1x at once, in your hands. It starts again after the wings were level or in another thermal.
 
 `RIDE` holds the numbers.
 
@@ -49,21 +49,22 @@ If it feels wrong: `KEEP` in the file (`from`, `most`, `step`, `rate`).
 
 ## Fast glides
 
-Jay, 2026-12-29: first the most extreme version of the assistant, then tune it down.
+Jay, 2026-12-29: the glide that took you to a thermal did too much. It should only speed up the game on a long glide, started by a slow pull all the way in (not by a strong pull, not by half a pull), and taking you to lift should be a switch of its own.
 
-- Starts when you pull the VG rope to full and hold the bar in for 0.4 s, 300 m or more over the ground. On a glider without a rope: the bar well in for 1.2 s. Also when 10x or 20x is picked on a straight glide. It no longer starts by itself.
-- The speed goes up slowly, to 20x in about 5 s. Let the bar out in the first 4 s and it eases back to 1x. After that it is locked on and the bar can be let go.
-- It steers to the best thermal within glide, up to 100° to either side, that still works when you get there and has 250 m or more of climb left. It flies at 1.3 times the trim speed.
-- The speed eases down to 1x at the edge of the thermal; the glider flies on to the middle and the thermal ride starts. No message.
-- A firm turn is yours, and it then goes to what is ahead on the new course. Push out, let the rope off, or tap the button to end it. The bar has to be let out once before the next one.
-- Turnpoints and goal count on a task. It slows down before the ground (200 m), a turnpoint and the race start.
+- Pull in slowly, over 1 s or more, all the way, 300 m or more over the ground. The keys always pull in slowly, so there it takes 2.5 s of holding once the bar is in. The rope does not matter.
+- The speed goes up to 20x in about 5 s and stays while the bar is in. Let it out, or tap the screen, and it is over.
+- The wings are yours. A bar all the way in would dive, so the glide holds 1.3 times the trim speed instead.
+- The speed eases down in a good thermal that lies on the path and goes up again after it. Also before a turnpoint, in a turn and near the ground (200 m, where it ends). No messages in lift.
 
-`CRUISE` holds the numbers. To tune it down: `locks` (longer: you have to keep pulling), `ahead`, `bank`, `speed`.
+**Glides take you to lift** (its own switch, off at first): the same pull, and it steers to the best thermal within glide, up to 100° to either side, slows down there and starts the thermal ride. After 4 s it is locked on and the bar can be let go; push out or tap to end it. 10x or 20x picked on a straight glide starts it too.
+
+`CRUISE` holds the numbers: `rise` for how slow the pull has to be, `full` for how far in.
 
 ## Ridge running
 
 - Starts by itself after 4 s of flying along a ridge in its lift, with more of it ahead. Up to 10x in about 5 s.
 - Not on rails: your hands count, and with them off the glider follows the best lift in front of the edge, round its bends and over gaps of up to 160 m. A little steering or drifting toward the back of the cliff is held back. A firm turn that way (0.6 of the bar) is yours, so landing on top still works.
+- A tap on the screen ends it, and it stays off until you have left the ridge's lift for 3 s.
 - Slows down in a turn, near the ground and where the ridge ends. It ends when you leave the ridge or turn round, and starts again on the way back.
 - A thermal ride and a glide take over from it.
 

@@ -1,20 +1,20 @@
-/* The glide between two climbs: pull in with the VG rope at full, and the glider goes to the next good thermal by itself. Time runs slowly faster on the
-   way and slowly back to 1x at the thermal, where the ride up starts (sim/thermal-ride.js). A mode of sim/autopilot.js, which hands the bar and the
-   speed over and back.
+/* A long glide: pull in slowly, all the way, and time runs slowly faster until you let the bar out. A mode of sim/autopilot.js, which hands the bar
+   and the speed over and back.
 
-   It starts, CRUISE.high m over the ground,
-     - when the bar is held in for CRUISE.hold s with the rope at full; on a glider without a rope the pull alone does it, held longer. After each glide
-       or ride the bar has to be let out once first
-     - at once when you pick 10x or 20x on a straight glide.
-   Which thermal (find): strong enough, still working when you get there, and with room to climb above the height at which you get there. The straighter
-   ahead, the nearer and the stronger, the better. On a cross-country task the next turnpoint or goal counts as well. Once chosen it stays, unless it
-   dies.
-   The hands: while the speed goes up, letting the bar out ends it. After CRUISE.locks s it is locked on and the bar can be let go. A firm turn is
-   yours, and the glider then goes to what is ahead on the new course. Pushing out, letting the rope off, the lit speed or its button end it.
-   It ends too, slowing down first, at a turnpoint, before the ground comes near (CRUISE.room, looking ahead along the path) and before the start of a
-   race.
+   It starts, CRUISE.high m over the ground, when the bar has come in slowly (CRUISE.rise) to all the way in and stays there for a moment. A strong pull or one
+     that stops half way does not start it: the bar has to be let out first, and pulled in slowly. The keys always pull in slowly, so there the bar
+     has to be held in longer.
+   While it is on the wings are yours. The pull holds a fast glide (CRUISE.fast) in place of the dive that a bar all the way in makes.
+   The speed eases down, and up again after it, in a thermal that lies on the path, in a turn, before the ground, a turnpoint and the start of a race.
+   It ends when you let the bar out, tap the screen, the lit speed or its button, or the ground is near (CRUISE.room, looking ahead along the path). A bar still
+     all the way in then makes no dive until it has been let out some (rest).
 
-   To tune it: CRUISE below. Uses: util/util.js, sim/autopilot.js, app/tryouts.js; in flight sim/flight-state.js, sim/flight.js (nearSink), sim/vg.js, sim/wind.js
+   With the switch 'guide' it also takes you to lift: it steers to the next good thermal (find) and the ride up starts there (sim/thermal-ride.js). After
+     CRUISE.locks s the bar can be let go, and pushing out ends it. Which thermal: strong enough, still working when you get there, and with room to climb above
+     the height at which you get there. The straighter ahead, the nearer and the stronger, the better. A turnpoint or goal counts as well. A firm turn is
+     yours, and it then goes to what is ahead on the new course. Picking 10x or 20x on a straight glide starts it too.
+
+   To tune it: CRUISE below. Uses: util/util.js, sim/autopilot.js, app/tryouts.js; in flight sim/flight-state.js, sim/flight.js (nearSink), sim/fast-time.js, sim/wind.js
      (windHere), sim/thermal-ride.js (may be missing), modes/rivals.js (coreAt), modes/xc.js, app/run-state.js (onTask), config/gliders.js, ui/settings.js, ui/hud.js
      (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
 (() => {
@@ -23,10 +23,13 @@
     speed: 20, // the sim speed it goes up to
     soft: [0.75, 1.6], // 1/s, how gently: up (about 5 s to 20x) and down (sim/autopilot.js)
     quick: [0.75, 7], // ...and with a hill suddenly ahead or the bar pushed out
-    rope: 0.9, // VG at least this much on (1 full)...
-    pull: [0.35, 0.6], // ...and the bar pulled in this much, 0 .. 1 [with a rope, without]
-    hold: [0.4, 1.2], // ...for this long, s
-    out: 0.2, // bar under this: let out
+    // The pull that starts it, by the bar, 0 .. 1 (all the way in)
+    from: 0.15, // it begins here...
+    full: 0.9, // ...and has to get here
+    rise: [0.62, 0.34], // s of real time at least from the beginning, and from the half, to there (a finger that takes 1 s): a faster pull is a strong one
+    hold: [0.15, 2.5], // s that it has to stay there [as a rule, on the keys]
+    keep: [0.55, 0.35], // under this the bar is let out [as a rule, at 10x and up, where it is finer: sim/fast-time.js]
+    out: 0.2, // bar under this: let out, before it is locked on (guided)
     locks: 4, // s after which the bar can be let go
     turning: 0.3, // bar to a side: the hands turn it
     high: 300, // m over the ground to start
@@ -48,12 +51,18 @@
   let to = null, // where to: { of, kind, name, x, z, r, w, d (m to the edge) }
     turn = 0, // rad/s of the game, averaged
     sinceLook = 1, // s of real time
-    held = 0, // s the bar has been held in, before the start
+    rise = 0, // s since the pull began
+    half = 0, // s since it was half way in
+    slow = 0, // how it got all the way in: 0 not yet, 1 slowly, -1 too fast
+    held = 0, // s it has been all the way in
+    guided = false, // it takes you to lift
+    still = false, // it has ended with the bar all the way in...
+    rested = 0, // ...so many s of the game ago
     flown = 0, // s of real time since the start
     locked = false,
-    fresh = false, // the bar was let out since the last glide or ride
     out = 0, // s of real time the bar has been pushed out
     mine = false, // the hands turn it
+    ahead = Infinity, // s of the game to lift on the path (not guided)
     going = false; // it is on and has not begun to end
 
   function track() {
@@ -125,23 +134,34 @@
     return most;
   }
 
+  // Has the bar come in slowly, all the way? real: s since the last picture
+  function pulledIn(real) {
+    const p = input.pitch;
+    if (p < CRUISE.from) rise = half = slow = held = 0;
+    else {
+      rise += real;
+      if (p > 0.5) half += real;
+      if (!slow && p >= CRUISE.full) slow = rise >= CRUISE.rise[0] && half >= CRUISE.rise[1] ? 1 : -1;
+      held = slow > 0 && p >= CRUISE.full ? held + real : 0;
+    }
+    return held >= CRUISE.hold[input.kb ? 1 : 0];
+  }
   function start({ fresh: picked, dt }) {
-    const real = dt / (gamePace * simSpeed),
-      k = vgOn() ? 0 : 1,
-      roped = !vgOn() || vgS.v >= CRUISE.rope;
-    if (input.pitch < CRUISE.out) fresh = true;
-    held = fresh && roped && input.pitch > CRUISE.pull[k] ? held + real : 0;
+    const pulled = pulledIn(dt / (gamePace * simSpeed)),
+      guide = SW.tryouts.on('guide');
     axes();
     const bank = Math.abs(Math.atan2(-_r.y, _u.y)),
-      speed = picked >= 10 && bank < 15 * DEG;
-    if (!SW.tryouts.on('cruise') || S.agl < CRUISE.high || (!speed && (held < CRUISE.hold[k] || bank > 60 * DEG))) return 0;
+      speed = guide && picked >= 10 && bank < 15 * DEG;
+    if (!SW.tryouts.on('cruise') || S.agl < CRUISE.high || (!speed && (!pulled || bank > 60 * DEG))) return 0;
     track();
     if (untilLow(20) < 20) return 0;
     to = null;
-    find();
+    guided = guide;
+    if (guided) find();
     locked = speed;
     flown = out = held = 0;
-    mine = false;
+    slow = -1; // (the next one: after the bar was let out)
+    mine = still = false;
     going = true;
     return speed ? simSpeed : CRUISE.speed;
   }
@@ -150,24 +170,54 @@
     going = false;
     return 0;
   }
+  // s of the game to a good thermal that the path goes through, 0 in its first half; Infinity for none
+  function liftOnPath(over) {
+    let first = Infinity;
+    if (E.world.rivalThermals)
+      for (const t of E.world.rivalThermals(wind.t)) {
+        if (t.w < CRUISE.good || S.pos.y > t.top - 100 || (t.ymin && S.pos.y < t.ymin)) continue;
+        const [x, z] = SW.rivals.coreAt(t, S.pos.y),
+          dx = x - S.pos.x,
+          dz = z - S.pos.z,
+          along = (dx * V.x + dz * V.z) / over;
+        if (along > 0 && Math.abs(dx * V.z - dz * V.x) / over < 0.8 * t.r) first = Math.min(first, Math.max(0, along - t.r) / over);
+      }
+    return first;
+  }
+  // The most speed for a glide that only speeds up, by what lies ahead
+  function plain(dt, over, room) {
+    if ((sinceLook += dt) > 0.15) {
+      sinceLook = 0;
+      ahead = liftOnPath(over);
+    } else ahead -= dt * gamePace * SW.autopilot.pace();
+    let k = Math.max(1, ahead / room);
+    if (onTask() && SW.xc.started) {
+      const tp = SW.xc.target(),
+        d = tp ? Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - tp.r : Infinity;
+      if (d < 3000 && Math.abs(aside(tp.x, tp.z)) < 40 * DEG) k = Math.min(k, Math.max(1, d / over / room));
+    }
+    return k;
+  }
   function frame(dt, now, cap) {
     const { hands } = SW.autopilot;
     axes();
     flown += dt;
-    if (flown > CRUISE.locks) locked = true;
+    if (!guided && hands.pitch < CRUISE.keep[SW.fastTime.on() ? 1 : 0]) return end();
+    if (guided && flown > CRUISE.locks) locked = true;
     out = hands.pitch < -0.35 ? out + dt : 0;
     if (out > 0.3) cruise.soft = CRUISE.quick;
-    if (out > 0.3 || (vgOn() && vgS.target < 0.5) || (!locked && hands.pitch < CRUISE.out)) return end();
+    if (out > 0.3 || (guided && !locked && hands.pitch < CRUISE.out)) return end();
     const was = mine;
     mine = Math.abs(hands.roll) > CRUISE.turning;
     if (mine) to = null;
-    if ((sinceLook += dt) > 0.4 || (was && !mine)) {
+    if (!guided) to = null;
+    else if ((sinceLook += dt) > 0.4 || (was && !mine)) {
       sinceLook = 0;
       if (!mine) find();
     } else if (to) to.d = Math.hypot(to.x - S.pos.x, to.z - S.pos.z) - to.r;
     const over = track(),
       room = CRUISE.slow * gamePace; // s of the game at 1x that CRUISE.slow is
-    let k = cap;
+    let k = guided ? cap : plain(dt, over, room);
     if (to) {
       if (to.kind === 'lift') {
         if (to.d < to.r * 0.3 && SW.ride && SW.ride.ready()) {
@@ -180,17 +230,29 @@
     }
     const low = untilLow(cap * room);
     cruise.soft = low / room < 0.7 * now ? CRUISE.quick : CRUISE.soft;
-    if (low < room) return end('GROUND BELOW');
+    if (low < room) {
+      still = true;
+      return end('GROUND BELOW');
+    }
     k = Math.min(k, low / room);
     if (onTask() && !SW.xc.started) {
       const s = SW.xc.START_T - elapsed;
       if (s < room) return end('THE START IS NEAR');
       k = Math.min(k, s / room);
     }
-    return Math.max(1, Math.min(k, CRUISE.turn / (Math.abs(turn) * gamePace + 1e-6)));
+    return Math.max(1, Math.min(cap, k, CRUISE.turn / (Math.abs(turn) * gamePace + 1e-6)));
+  }
+  // After it has ended with the bar all the way in: no dive, until it is let out some
+  function rest(h) {
+    if (!still) return;
+    rested += h;
+    // (at first the bar only comes back to where the hands have it)
+    if (input.pitch < 0.2 || (input.pitch < 0.45 && rested > 1.5) || state !== 'flying') still = false;
+    else input.pitch = Math.min(input.pitch, 0.5);
   }
   function steer() {
     if (!going) {
+      rest(0);
       // slowing down, in your hands: only no stall while time still runs fast
       if (SW.autopilot.pace() > 2) input.pitch = Math.max(input.pitch, -0.15);
       return;
@@ -199,8 +261,8 @@
     track();
     // the bar for the speed it flies at (pullSpeed, sim/flight.js, the other way round), from where the hands had it
     const want = clamp((GL.vTrim * (CRUISE.fast - 1)) / (GL.vMax - GL.vTrim), 0, 1) ** (1 / GL.pullE);
-    input.pitch = lerp(input.pitch, Math.min(want, 0.5), clamp(flown, 0, 1));
-    if (mine) return;
+    input.pitch = lerp(input.pitch, Math.min(want, 0.5), clamp(flown / 0.7, 0, 1));
+    if (mine || !guided) return;
     const pace = SW.autopilot.pace(),
       most = lerp(CRUISE.bank[0], CRUISE.bank[1], clamp((pace - 1) / 19, 0, 1)),
       over = Math.max(CRUISE.steer[0], CRUISE.steer[1] * pace * gamePace),
@@ -213,23 +275,31 @@
     turn += ((-G * _r.y * TURN) / Math.max(S.v, 7)) * h - turn * Math.min(1, h);
   }
   const cruise = {
-    holdsBar: true,
+    exact: true,
+    get holdsBar() {
+      return guided; // (else the bar is as fine at 10x and 20x as without this)
+    },
     soft: CRUISE.soft,
     start,
     frame,
     steer,
     felt,
+    rest,
     over() {
-      going = fresh = false;
-      held = 0;
+      if (going) still = SW.autopilot.hands.pitch > 0.3;
+      rested = 0;
+      going = false;
+      slow = -1;
     },
     text: () => `${to ? `${to.kind === 'lift' ? 'LIFT' : to.name} ${dist1(Math.max(0, to.d))} AHEAD` : 'ON GLIDE'} · TAP TO STOP`
   };
   SW.cruise = { CRUISE, on: () => SW.autopilot.is(cruise), to: () => to };
   SW.autopilot.modes.push(cruise);
+  SW.tryouts.add('cruise', 'Fast glides', 'pull in slowly, all the way, and time speeds up until you let the bar out');
   SW.tryouts.add(
-    'cruise',
-    'Fast glides',
-    'full rope and pull in: the glider goes to the next good thermal by itself, time speeds up on the way, and the ride up starts there'
+    'guide',
+    'Glides take you to lift',
+    'the fast glide also steers to the next good thermal, and the ride up starts there',
+    false
   );
 })();

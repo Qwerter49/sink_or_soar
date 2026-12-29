@@ -7,7 +7,7 @@
    The bar stays yours, unlike on a thermal ride: what your hands do counts, and with them off the glider follows the line. Drifting or steering a
      little toward the back of the cliff is held back (RUN.guard). A firm turn that way is yours, to land on top. The pull is yours alone.
    The speed: up to RUN.speed, less in a turn, where the ridge or its lift ends ahead, and close to the ground.
-   It ends when you fly away from the ridge or turn round (it starts again along the new way), and when a thermal ride or a glide starts, which go before it.
+   A tap on the screen ends it, until you have left the ridge's lift for a while. It also ends when you fly away from the ridge or turn round (it starts again along the new way), and when a thermal ride or a glide starts, which go before it.
 
    To tune it: RUN below. Uses: util/util.js, sim/autopilot.js, app/tryouts.js; in flight world/ridge-lift.js (inst), sim/flight-state.js, sim/wind.js (windHere),
      config/gliders.js, ui/settings.js (simpleCtl), ui/hud.js (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
@@ -44,6 +44,8 @@
     turn = 0, // rad/s of the game, averaged
     sinceLook = 1, // s of real time
     good = 0, // m of ridge ahead
+    tapped = false, // ended by a tap: not again before the glider has left the ridge's lift
+    noLift = 0, // s of real time out of it
     way = 0; // rad: the course along the ridge
 
   const ridge = () => SW.ridgeLift && E.world && SW.ridgeLift.inst[E.world.key];
@@ -143,6 +145,7 @@
       R = ridge();
     if (!R || !SW.tryouts.on('ridge') || S.airT < 12 || S.agl < 30 || Math.abs(turn) > 0.25) {
       here = 0;
+      if (S.airT < 12) tapped = false; // (another flight)
       return 0;
     }
     if ((sinceLook += real) < 0.25) return 0;
@@ -151,7 +154,9 @@
       track();
       newWay();
     }
-    good = lift > RUN.lift && Math.abs(near(way - Math.atan2(V.x, -V.z))) < RUN.along ? lookAhead(R) : 0;
+    noLift = lift > RUN.lift / 2 ? 0 : noLift + sinceLook;
+    if (noLift > 3) tapped = false;
+    good = !tapped && lift > RUN.lift && Math.abs(near(way - Math.atan2(V.x, -V.z))) < RUN.along ? lookAhead(R) : 0;
     here = good >= RUN.step * 3 ? here + sinceLook : 0;
     sinceLook = 0;
     if (here < RUN.after) return 0;
@@ -198,14 +203,16 @@
   }
   const run = {
     holdsBar: true,
+    exact: true,
     yields: true,
     soft: RUN.soft,
     start,
     frame,
     steer,
     felt,
-    over(byPlayer) {
-      here = byPlayer ? -15 : 0; // (stopped by hand: not again for a while)
+    over(byPlayer, tap) {
+      here = 0;
+      if (tap) tapped = true;
     },
     text: () => 'ALONG THE RIDGE · TAP TO STOP'
   };

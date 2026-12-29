@@ -13,10 +13,13 @@
      steer(h)               before each flight step of h s: may set input.roll and input.pitch, which hold what the hands ask for
      settle(dt)             once a picture after its flight steps, while it is on: may set where and how the glider flies. dt: s of real time
      felt(h)                after each flight step, on or not
-     over(byPlayer)         it has ended. byPlayer: the player took the controls or the speed, or the glider can't fly on like this
-     text()                 what the button over the sim speeds says. Tapping that button, or the lit sim speed, ends it
+     rest(h)                before each flight step with no mode on
+     over(byPlayer, tap)    it has ended. byPlayer: the player took the controls or the speed, or the glider can't fly on like this. tap: by a tap on the screen,
+                            the button or the speed
+     text()                 what the button over the sim speeds says. Tapping that button, the lit sim speed or the screen ends it
      soft                   [up, down], 1/s: how quickly the speed goes over to what it wants, slowly at both ends (3 divided by it is about the s it takes)
      yields                 true: the modes before it may start while it is on, and take over
+     exact                  true: its speed need not be a whole number
      holdsBar               true: the bar's finer feel at 10x and 20x (sim/fast-time.js) is not for the hands now
 
    To tune it: UP and DOWN, how fast the speed changes, or the mode's own soft.
@@ -49,19 +52,19 @@
     if (simSpeed !== given) SW.setSimSpeed(given, cap);
     fresh = 0;
   }
-  function stop(byPlayer) {
+  function stop(byPlayer, tap) {
     const was = mode;
     mode = null;
     ending = false;
     chip.hidden = true;
     if (simSpeed === given) SW.setSimSpeed(1); // (else the player or a crash ahead has set another)
     fresh = 0;
-    if (was.over) was.over(byPlayer);
+    if (was.over) was.over(byPlayer, !!tap);
   }
   chip.addEventListener('pointerdown', e => {
     e.stopPropagation();
     e.preventDefault();
-    if (mode) stop(true);
+    if (mode) stop(true, true);
   });
 
   // Before the controls are read: they go on from where the hands had the bar, not from where the mode has it.
@@ -92,7 +95,7 @@
       Object.assign(hands, { roll: input.roll, pitch: input.pitch });
       if (!free()) return stop(true);
       if (simSpeed !== given) {
-        if (simSpeed === 1 || !fresh) return stop(true); // (not picked by the player: a crash ahead, sim/fast-time.js)
+        if (simSpeed === 1 || !fresh) return stop(true, simSpeed === 1 && !!fresh); // (not picked by the player: a crash ahead, sim/fast-time.js)
         cap = simSpeed;
       }
       if (mode.yields && takeOver(dt)) return;
@@ -133,15 +136,27 @@
     before,
     after,
     picked: k => (fresh = k), // the sim speed was set (app/main-loop.js)
-    steer: h => mode && mode.steer && (Object.assign(input, hands), mode.steer(h)),
+    steer(h) {
+      if (mode && mode.steer) {
+        Object.assign(input, hands);
+        mode.steer(h);
+      } else if (!mode) for (const m of modes) if (m.rest) m.rest(h);
+    },
+    // A tap on the screen (input/devices.js): true if it ended a mode
+    tapped() {
+      if (!mode) return false;
+      stop(true, true);
+      return true;
+    },
     felt(h) {
       for (const m of modes) if (m.felt) m.felt(h);
     },
     settle: dt => state === 'flying' && mode && mode.settle && mode.settle(dt),
     steady: () => !!mode && !!mode.settle, // it sets the glider's place and attitude itself, smoothly
-    pace: () => (mode && mode.holdsBar ? now : simSpeed), // the sim speed, not rounded on a ride: whole steps would be felt at 1x to 5x
+    pace: () => (mode && mode.exact ? now : simSpeed), // the sim speed, not rounded on a ride: whole steps would be felt at 1x to 5x
     on: () => !!mode,
     is: m => mode === m,
+    exact: () => !!mode && !!mode.exact,
     holdsBar: () => !!mode && !!mode.holdsBar,
     stop: () => mode && stop(true)
   };

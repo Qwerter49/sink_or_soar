@@ -1,22 +1,23 @@
 // The thermal ride (src/sim/thermal-ride.js)
 'use strict';
 module.exports = (H, check) => {
-  /* In thermal n at 850 m, aside radii from its middle. how: 'core' circles by hand at 1x until the ride starts, '10' or '20' picks that speed at
-     once, flying straight. then: what the hands do 1.5 s into the ride. Returns how it went, in real seconds. */
+  /* In thermal n at 850 m, aside radii from its middle. how: 'core' circles by hand until the ride starts, '10' or '20' picks that speed too,
+     1.5 s into the circle. then: what the hands do 1.5 s into the ride. Returns how it went, in real seconds. */
   H.run(`SW.tryouts.set('ride', true);
   const rideUp = (n, aside, how, then, Y = 1250, tries = 0) => {
     E.liftAt = liftAt; inAir(0, 1500, -900);
     const f = thermal(n, Y), [x, z] = CORE(f, Y);
     placeFlying(new V3(0, 0, -1), x - 12 + aside * f.r, Y, z); state = 'flying'; S.airT = 30;
-    const o = { offEnd: 9, began: -1, ended: -1, most: 1, far: 0, stalled: false, steps: 0, y0: Y, good: 0, jump: 0, rough: 0 };
+    const o = { offEnd: 9, began: -1, ended: -1, most: 1, far: 0, stalled: false, steps: 0, y0: Y, good: 0, jump: 0, rough: 0, turned: 0 };
     let pace = 0;
     seconds(0.2);
-    if (how !== 'core') SW.setSimSpeed(+how);
     seconds(110, t => {
       const on = SW.ride.on(), [mx, mz] = CORE(f, S.pos.y), alive = E.liftAt(new V3(mx, S.pos.y, mz)) > 1;
       if (on && o.began < 0) { o.began = t; press(); }
       if (!on && o.began >= 0) { o.ended = t; return false; }
-      if (!on && how === 'core') bankNow() < 32 ? press('ArrowRight') : press();
+      if (!on && o.began < 0 && how !== 'core' && t > 1.5 && simSpeed === 1) SW.setSimSpeed(+how);
+      if (o.began < 0 && Math.abs(bankNow()) > 20) o.turned += (Math.abs(G * _r.y * TURN) / Math.max(S.v, 7)) * DT / DEG;
+      if (!on) bankNow() < 32 ? press('ArrowRight') : press();
       if (on && then && t - o.began > 1.5) press(...then);
       if (on) { const p = SW.autopilot.pace(); if (pace) o.jump = Math.max(o.jump, Math.abs(Math.log(p / pace))); pace = p; o.rough = Math.max(o.rough, E.cloudTurb ? E.cloudTurb(S.pos) : 0); }
       if (alive) o.good = wind.t;
@@ -47,15 +48,23 @@ module.exports = (H, check) => {
     r.y > r.base - 330; // (some thermals end a little under the cloud; a stronger one beside it may take over)
   for (const n of [1, 2, 3, 4]) {
     const a = H.run(`rideUp(${n}, 0, 'core')`);
-    check(fine(a, 20) && a.began > 1 && a.began < 8, `cored by hand, wind ${n}: ${say(a)}`);
+    check(
+      fine(a, 20) && a.began > 2 && a.began < 9 && a.turned > 345 && a.turned < 390,
+      `cored by hand, wind ${n}: after ${a.turned.toFixed(0)} deg of turn, ${say(a)}`
+    );
     for (const [how, aside] of [
       ['10', 0.3],
       ['20', -0.5]
     ]) {
       const b = H.run(`rideUp(${n}, ${aside}, '${how}')`);
-      check(fine(b, +how) && b.began < 0.3, `${how}x picked flying straight, ${aside} radii aside, wind ${n}: ${say(b)}`);
+      check(fine(b, +how) && b.began > 1.5, `${how}x picked in the circle, ${aside} radii aside, wind ${n}: ${say(b)}`);
     }
   }
+  const straight =
+    H.run(`(() => { E.liftAt = liftAt; inAir(0, 1500, -900); const f = thermal(1, 1250); E.liftAt = () => { const L = liftAt(S.pos); SW.coring.note(f, S.pos.x + 5, S.pos.z, f.r, 3, 0.05); return Math.max(L, 3); };
+    let on = false; SW.setSimSpeed(20); seconds(3, () => { on = on || SW.ride.on(); }); SW.setSimSpeed(1);
+    press(); E.liftAt = liftAt; SW.autopilot.stop(); return on; })()`);
+  check(!straight, '20x picked in a thermal, flying straight: nothing starts');
   const top = H.run(`rideUp(1, 0, '20', null, 1400)`);
   check(top.y > top.base - 260 && top.y < top.base - 110, `from 1400 m: ${say(top)}`);
   for (const [keys, what] of [

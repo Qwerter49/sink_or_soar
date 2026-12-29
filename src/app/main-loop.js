@@ -171,8 +171,8 @@ function flyStep(dt, seen) {
   SW.autopilot.after(dt); // help up a thermal and along a glide (src/sim/autopilot.js)
   SW.fastTime.look(dt * gamePace * simRepeats()); // about to crash at 10x or 20x: back to 1x (src/sim/fast-time.js)
   const reps = simRepeats(),
-    // On a thermal ride the speed need not be a whole number, and the steps are as long as they may be: at 20x that is half the work or less
-    ride = SW.autopilot.holdsBar(),
+    // With the autopilot on the speed need not be a whole number, and the steps are as long as they may be: at 20x that is half the work or less
+    ride = SW.autopilot.exact(),
     all = dt * gamePace * (ride ? SW.autopilot.pace() : reps), // s of the game in this call
     steps = ride ? Math.max(1, Math.ceil(all / MAX_STEP - 1e-9)) : reps * Math.max(1, Math.ceil((dt * gamePace) / MAX_STEP - 1e-9)),
     h = all / steps; // s of the game in one step
