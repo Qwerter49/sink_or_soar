@@ -159,6 +159,14 @@ window.addEventListener(
   'keydown',
   e => {
     const c = keyName(e);
+    if (!$('soundMix').hidden) {
+      if (c === 'Escape') $('mixDone').click();
+      return;
+    }
+    if (c === 'Escape' && $('rackMore').open) {
+      $('rackMore').open = false;
+      return;
+    }
     keys[c] = true;
     if (!typing(e)) {
       if (c in VG_KEYS && !e.repeat) setVG(VG_KEYS[c]);
@@ -648,7 +656,7 @@ function padTick() {
 /* Menus with the controller. While any screen is open (main menu,
      settings, pause, results, HOW TO FLY, HUD settings, bests, dev), the D-pad or left stick moves a highlight to the nearest button
      that way, A presses it (ticks a box, steps a dropdown), B goes back (or resumes from pause), Start still pauses / resumes. */
-const PAD_BACK = ['btnHowtoBack', 'btnDevBack', 'btnHudBack', 'btnGfxBack', 'btnBoardClose', 'btnResume', 'btnStepBack'];
+const PAD_BACK = ['mixDone', 'btnHowtoBack', 'btnDevBack', 'btnHudBack', 'btnGfxBack', 'btnBoardClose', 'btnResume', 'btnStepBack'];
 const padVis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 let padFoc = null; // the button highlighted now
 // Move the highlight to e (null: none).
@@ -667,7 +675,8 @@ function padMenu(press, L) {
   }
   const ov = ovs[ovs.length - 1]; // the one drawn on top
   if (press[9]) {
-    if (state === 'paused' || state === 'flying') togglePause();
+    if (ov.id === 'soundMix') $('mixDone').click();
+    else if (state === 'paused' || state === 'flying') togglePause();
     return true;
   } // Start
   const items = Array.from(ov.querySelectorAll('button, a[href], input, select, [role=radio], [tabindex]:not([tabindex="-1"])')).filter(

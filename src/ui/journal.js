@@ -118,7 +118,7 @@
   const squeezed = [...document.querySelectorAll('#menuCard > .mpage[data-page="home"], .overlay > .card')];
   function squeeze(el) {
     el.style.zoom = '';
-    if (root.classList.contains('jBig') || el.offsetParent === null) return;
+    if (root.classList.contains('jBig') || el.offsetParent === null || el.id === 'rackHome' || el.closest('#menu.rackOpen')) return;
     for (let z = 1, i = 0; i < 3 && el.scrollHeight > el.clientHeight + 1 && el.clientHeight > 0; i++) {
       z = Math.max(0.55, (z * el.clientHeight) / el.scrollHeight);
       el.style.zoom = z.toFixed(3);

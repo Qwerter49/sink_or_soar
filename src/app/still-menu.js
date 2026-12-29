@@ -32,7 +32,7 @@ const stillMenu = (() => {
     if (!ac) return;
     updateAudio(1 / 60); // (on the menu every sound's level is 0)
     setTimeout(() => {
-      if (resting && state === 'menu' && ac.state === 'running') ac.suspend();
+      if (resting && state === 'menu' && !SW.music.active() && ac.state === 'running') ac.suspend();
     }, FADE_MS);
   }
   return {

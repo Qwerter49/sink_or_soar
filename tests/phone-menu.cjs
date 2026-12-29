@@ -7,6 +7,8 @@
 const { spawnSync } = require('child_process');
 const { open } = require('./page.cjs');
 
+// Music is fetched on interaction; map-loading checks exclude only music.
+const nonMusicDownloads = P => P.net.files.filter(f => !f.startsWith('src/audio/music/'));
 let failed = 0;
 function check(what, ok, got) {
   if (!ok) failed++;
@@ -52,7 +54,7 @@ const PARTS = {
     check('the menu opens on the still picture', onStillMenu(P));
     check(
       'no world and no 3D picture exist, and nothing of them was downloaded',
-      !P.run('E.world') && !P.run('E.renderer') && !P.net.bytes
+      !P.run('E.world') && !P.run('E.renderer') && !nonMusicDownloads(P).length
     );
     check('nothing runs behind it', await nothingRuns(P));
     check('FLY AGAIN names the last flight', /Lookout · Free flight/.test(P.text('#btnFlyLast')), P.text('#btnFlyLast'));
@@ -99,7 +101,7 @@ const PARTS = {
     await P.click('#btnHowHome');
     check('HOW TO FLY opens', P.shows('#howto'));
     await P.click('#btnHowtoBack');
-    check('still no world, no 3D picture, no download', !P.run('E.world') && !P.run('E.renderer') && !P.net.bytes && onStillMenu(P));
+    check('still no world, no 3D picture, no download', !P.run('E.world') && !P.run('E.renderer') && !nonMusicDownloads(P).length && onStillMenu(P));
     check('and still nothing runs', await nothingRuns(P));
     check('no errors on the way', !P.errors.length, P.errors);
 
@@ -114,7 +116,7 @@ const PARTS = {
     );
     await P.click('#btnLoadBack');
     check('BACK: the menu again', onStillMenu(P) && P.shows('#btnFlyLast'));
-    const kept = P.net.files.length;
+    const kept = nonMusicDownloads(P).length;
     P.net.mode = 'stalled';
     await P.click('#btnFlyLast');
     await P.wait(5);
@@ -133,7 +135,7 @@ const PARTS = {
     await P.click('TRY AGAIN');
     check('TRY AGAIN launches', await P.wait(20, LOADED), P.text('#loadStep') + P.errors);
     check('at the picked site', P.run('E.world.key') === 'hensons' && P.run('SW.xc.key') === 'xcs', P.run('E.world.key + SW.xc.key'));
-    check('no file was downloaded twice', new Set(P.net.files).size === P.net.files.length && kept === 5, kept);
+    check('no file was downloaded twice', new Set(nonMusicDownloads(P)).size === nonMusicDownloads(P).length && kept === 5, kept);
   },
 
   /* ---------- A phone's flights ---------- */
@@ -163,13 +165,14 @@ const PARTS = {
     P.run('startLaunch()');
     check('the glider flies', await P.wait(12, "state === 'flying' && S.airT > 3"), P.run('state + crashCause'));
     check('with sound', P.sound.state === 'running');
+  check('flight music requested', P.net.files.includes('src/audio/music/air.mp3'));
     await quitToMenu(P);
     check('MENU: the still picture again', onStillMenu(P));
     check('nothing runs behind it', await nothingRuns(P));
-    check('the sound is off', P.sound.state === 'suspended', P.sound.state);
+  check('menu music requested with sound running', P.sound.state === 'running' && P.net.files.includes('src/audio/music/menu.mp3'), P.sound.state);
 
     const world = P.run('E.world'),
-      bytes = P.net.bytes;
+      bytes = nonMusicDownloads(P).length;
     P.run('__loads = 0; __load = E.loadWorld; E.loadWorld = k => { __loads++; __load(k); }');
     await P.click('#btnFlyLast');
     check('the same site again: at once', P.run(LOADED) && P.run('__loads') === 0 && P.run('E.world') === world);
@@ -182,7 +185,7 @@ const PARTS = {
     await P.click('#btnFly');
     check(
       'the other site: built, not downloaded again',
-      (await P.wait(20, LOADED)) && P.run('E.world.key') === 'hensons' && P.net.bytes === bytes
+      (await P.wait(20, LOADED)) && P.run('E.world.key') === 'hensons' && nonMusicDownloads(P).length === bytes
     );
     P.run('startLaunch()');
     check('and flies', await P.wait(12, "state === 'flying' && S.airT > 3"), P.run('state + crashCause'));
@@ -257,12 +260,12 @@ const PARTS = {
     P.run('SW.worldFiles.ahead()'); // (the page calls it when it has loaded)
     await P.wait(1);
     const files = P.run("SW.worldFiles.of('lookout').length"); // (those of the picked site)
-    check('the map downloads meanwhile, and nothing is built', P.net.files.length === files && !P.run('E.world'), P.net.files.length);
+    check('the map downloads meanwhile, and nothing is built', nonMusicDownloads(P).length === files && !P.run('E.world'), nonMusicDownloads(P).length);
     check('nothing runs behind the menu', await nothingRuns(P));
     await P.click('#btnFlyLast');
     await P.wait(3);
     check('a launch builds the site and stands on the ramp', P.run(LOADED) && P.run("E.world.key === 'lookout'") && !P.shows('#still'));
-    check('and downloads nothing twice', P.net.files.length === files, P.net.files.length);
+    check('and downloads nothing twice', nonMusicDownloads(P).length === files, nonMusicDownloads(P).length);
     await quitToMenu(P);
     check('back on the menu nothing runs', onStillMenu(P) && (await nothingRuns(P)));
     check('no errors', !P.errors.length, P.errors);
@@ -276,7 +279,7 @@ const PARTS = {
       'with ?menu=live the world is behind the menu',
       P.run("E.world.key === 'lookout' && state === 'menu'") && P.draws > 30 && !P.shows('#still')
     );
-    check('and downloads nothing later', P.net.bytes === 0 && P.run('SW.worldFiles.ready()'));
+    check('and downloads nothing later', nonMusicDownloads(P).length === 0 && P.run('SW.worldFiles.ready()'));
     check('no errors', !P.errors.length, P.errors);
   },
   // The same phone page with the world loaded the old way, for the comparison below.

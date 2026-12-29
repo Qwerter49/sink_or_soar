@@ -9,6 +9,7 @@
   const A = (SW.audio = {});
   let ac = null,
     master = null,
+    windBus, gearBus,
     rumble = null,
     whistle = null,
     hiss = null,
@@ -43,14 +44,14 @@
     src.start();
     return src;
   }
-  function layer(type, freq, q) {
+  function layer(type, freq, q, bus = windBus) {
     const f = ac.createBiquadFilter();
     f.type = type;
     f.frequency.value = freq;
     f.Q.value = q;
     const g = ac.createGain();
     g.gain.value = 0;
-    noiseSource().connect(f).connect(g).connect(master);
+    noiseSource().connect(f).connect(g).connect(bus);
     return { f, g };
   }
   // Make a layer's volume wobble at hz: returns the oscillator and the gain that sets how deep.
@@ -74,11 +75,16 @@
       master = ac.createGain();
       master.gain.value = 0.9;
       master.connect(ac.destination);
+      windBus = ac.createGain();
+      gearBus = ac.createGain();
+      windBus.connect(master);
+      gearBus.connect(master);
+      A.mix(SW.feedback?.mix);
       rumble = layer('lowpass', 220, 0.7);
       whistle = layer('bandpass', 1400, 2.5);
       hiss = layer('highpass', 2500, 0.7);
-      flutter = layer('bandpass', 380, 1.2);
-      creak = layer('bandpass', 520, 9); // sail and frame creaking under load
+      flutter = layer('bandpass', 380, 1.2, gearBus);
+      creak = layer('bandpass', 520, 9, gearBus); // sail and frame creaking under load
       flutter.lfo = wobble(flutter, 'sine', 9).depth;
       const creakWobble = wobble(creak, 'sawtooth', 3.1);
       creak.lfo = creakWobble.depth;
@@ -114,7 +120,7 @@
     f.Q.value = q;
     hz.forEach(([to, s], i) => (i ? f.frequency.exponentialRampToValueAtTime(to, t + s) : f.frequency.setValueAtTime(to, t)));
     fade(g, t, vol, up, down);
-    src.connect(f).connect(g).connect(master);
+    src.connect(f).connect(g).connect(gearBus);
     src.stop(t + down + 0.05);
     return f;
   }
@@ -163,6 +169,14 @@
   // The game's own vario (src/audio/audio.js) and the highlight recorder share this context and output.
   A.ctx = () => ac;
   A.out = () => master;
+  A.gear = () => gearBus;
+  A.mix = mix => {
+    if (!ac || !mix) return;
+    const t = ac.currentTime;
+    master.gain.setTargetAtTime(mix.muted ? 0 : 0.9, t, 0.012);
+    windBus.gain.setTargetAtTime(mix.wind / 100, t, 0.025);
+    gearBus.gain.setTargetAtTime(mix.gear / 100, t, 0.025);
+  };
   // o: { flying, v (m/s, the glider's feel speed: feelV in camera.js), prox (m), stalled, hush 0..1, push 0..1, dt,
   //      air (-1..1, the headwind cue: airCue() in src/audio/audio.js), bumps (0..1, how rough the air is) }
   /* The wind layers' targets for one frame, from the same inputs as A.update: { rumble, rumbleHz, whistle, whistleHz, cue } (gains 0..1, Hz).

@@ -20,8 +20,9 @@
 <meta name="claude:search" content="A 3D hang gliding game with two parts. Simulator: soar real mountain ridges at Lookout and Hensons Gap, ride thermals and fly cross-country or competitions. Arcade: the original gate-racing game with tricks and medals. Steer by tilting the phone, dragging, or the keyboard.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;700&family=Caveat:wght@500;700&family=Special+Elite&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,500;0,700;0,800;1,800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="src/ui/base.css"><link rel="stylesheet" href="src/ui/styles.css"><link rel="stylesheet" href="src/ui/hud-phone.css"><link rel="stylesheet" href="src/ui/journal.css">
+<link rel="stylesheet" href="src/ui/card-rack.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
 <div id="ice" aria-hidden="true" hidden></div>
@@ -91,35 +92,44 @@
 
 <div class="overlay" id="menu">
   <div class="card" id="menuCard">
-    <section class="mpage" data-page="home">
-      <h1 id="gameTitle">Sink or Soar</h1>
-      <p class="lede">Hang gliding for fun.</p>
-      <div class="homeCards">
-        <div class="homeCard" id="cardSim">
-          <span class="eyebrow">USA</span>
-          <p class="fine">Real mountains. Lookout and Henson's Gap: ridge lift, thermals, cross-country and competitions.</p>
-          <div class="usaPick"><button class="btn usaComp" id="btnComp"><span class="flyT">COMPETITION</span><span class="opt-s" id="compSub">a task a day, points add up</span></button>
-          <button class="btn ghost compEnd" id="btnCompEndHome" hidden aria-label="End this competition">END</button>
-          <button class="btn ghost" id="btnSim"><span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">pick site, flight type, glider and wind</span></button></div>
-          <div class="usaPick" id="careerRow" hidden><button class="btn" id="btnCareer"><span class="flyT">CAREER</span><span class="opt-s" id="careerSub"></span></button>
-          <button class="btn ghost compEnd" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
-          <button class="btn ghost compEnd devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
-          <button class="btn ghost compEnd devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button></div>
-          <div class="usaPick" id="againRow"><button class="btn ghost" id="btnFlyLast" title="Launch with your last setup"><span class="flyT">FLY AGAIN</span><span class="opt-s" id="flyLastSub"></span></button>
-          <button class="btn ghost" id="btnWorkshop" title="Swap parts and colors in the garage (src/workshop/)"><span class="flyT">WORKSHOP</span><span class="opt-s">set up your glider</span></button></div>
+    <section class="mpage" id="rackHome" data-page="home">
+      <div class="rackView">
+        <div class="rackTop">
+          <span class="rackBrand"><svg aria-hidden="true" viewBox="0 0 66 32" fill="currentColor"><path d="M1 23 33 2 65 23 33 14zM30 17l-4 9h14l-4-9 3 1 6 11H21l6-11zM32 12h2v18h-2z"/></svg>Lookout Mountain</span>
+          <button id="btnSound" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>Sound</button>
+          <button id="btnSettings" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h8m4 0h6M3 12h3m4 0h11M3 18h11m4 0h3M11 4v4h4V4zM6 10v4h4v-4zm8 6v4h4v-4z"/></svg>SETTINGS</button>
         </div>
-        <div class="homeCard" id="cardArc" hidden><!-- the Europe game (arcade/): no way in for now, its maps may be used again -->
-          <span class="eyebrow arc">EUROPE</span>
-          <p class="fine">The original game: gates, tricks and medals over Birg, Streif and Mystery Park.</p>
-          <a class="btn" id="btnArcade" href="arcade/index.html" title="The original game: Birg, Streif, Mystery Park">PLAY EUROPE</a>
-        </div>
+        <h1 id="gameTitle" aria-label="Sink or Soar"><span>Sink</span><i>or</i><span>Soar</span></h1>
+        <button id="btnFlyLast" hidden title="Launch with your last setup"><span class="flyT">FLY AGAIN <svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span><span id="flyLastSub"></span></button>
       </div>
-      <div class="row"><button class="btn ghost" id="btnBoard">MY BESTS</button><button class="btn ghost" id="btnSettings">SETTINGS</button><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div></div>
-      <p class="fine steerNote" hidden></p>
-      <p class="fine">New here? Read <a href="#" id="btnHowHome">HOW TO FLY</a>.</p>
-      <p class="rotate">Turn your phone sideways for the best view.</p>
-      <p id="buildTag" style="margin:2px 0 0;font-size:11px;opacity:.55;letter-spacing:.04em"></p>
-      <p style="margin:4px 0 0;font-size:12px;letter-spacing:.04em"><a id="feedbackLink" href="https://github.com/Qwerter49/sink_or_soar/issues/new?template=pilot_feedback.yml" target="_blank" rel="noopener" style="color:inherit;opacity:.8">SEND FEEDBACK</a><span id="feedbackFormWrap" hidden> · <a id="feedbackForm" href="#" target="_blank" rel="noopener" style="color:inherit;opacity:.8">NO GITHUB ACCOUNT? USE THE FORM</a></span></p>
+      <div class="rackModes" id="cardSim">
+        <div id="careerRow" hidden>
+          <button id="btnCareer" class="rackTile"><span class="rackPrint"></span><span class="flyT">CAREER</span><span class="opt-s" id="careerSub"></span></button>
+        </div>
+        <button id="btnSim" class="rackTile"><span class="rackPrint"></span><span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">Site, wing &amp; wind</span></button>
+        <button id="btnComp" class="rackTile"><span class="rackPrint"></span><span class="flyT">COMPETITION</span><span class="opt-s" id="compSub"></span></button>
+        <button id="btnWorkshop" class="rackTile"><span class="rackPrint"></span><span class="flyT">WORKSHOP</span><span class="opt-s">Tune your glider</span></button>
+      </div>
+      <footer class="rackFoot">
+        <button id="btnHowHome"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4q4-2 9 1 5-3 9-1v15q-4-2-9 1-5-3-9-1zM12 5v15"/></svg>HOW TO FLY</button>
+        <button id="btnBoard"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 3h10v7a5 5 0 0 1-10 0zM6 5H3q0 7 5 7m10-7h3q0 7-5 7M12 15v5m-4 1h8"/></svg>MY BESTS</button>
+        <div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div>
+        <details id="rackMore">
+          <summary tabindex="0">More</summary>
+          <div class="rackExtra">
+            <button class="rackTool" id="btnCompEndHome" hidden aria-label="End this competition">END COMP</button>
+            <div id="careerTools" hidden>
+              <button class="rackTool" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
+              <button class="rackTool devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
+              <button class="rackTool devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button>
+            </div>
+            <p class="fine steerNote" hidden></p>
+            <p style="margin:4px 0 0;font-size:12px;letter-spacing:.04em"><a id="feedbackLink" href="https://github.com/Qwerter49/sink_or_soar/issues/new?template=pilot_feedback.yml" target="_blank" rel="noopener" style="color:inherit;opacity:.8">SEND FEEDBACK</a><span id="feedbackFormWrap" hidden> · <a id="feedbackForm" href="#" target="_blank" rel="noopener" style="color:inherit;opacity:.8">FEEDBACK FORM</a></span></p>
+            <p id="buildTag"></p>
+          </div>
+        </details>
+      </footer>
+      <div id="cardArc" hidden><a id="btnArcade" href="arcade/index.html">PLAY EUROPE</a></div>
     </section>
 
     <section class="mpage" data-page="site" hidden>
@@ -180,6 +190,7 @@
       <div class="row">
         <label class="toggle"><input type="checkbox" id="optImperial"> Imperial units</label>
         <label class="toggle"><input type="checkbox" id="optVario"> Vario sound</label>
+        <button class="btn ghost" id="btnSoundSettings">SOUND MIX</button>
         <label class="toggle"><input type="checkbox" id="optVib"> Vibration (g-force)</label>
         <label class="toggle"><input type="checkbox" id="optInvert"> Invert pull in / push out</label>
         <label class="toggle"><input type="checkbox" id="optAssist"> Thermal assistant control (career mode)</label>
@@ -228,6 +239,7 @@
       <button class="btn ghost" id="btnQuit">MENU</button>
       <button class="btn ghost" id="btnHud">HUD SETTINGS</button>
       <button class="btn ghost" id="btnGfx">GRAPHICS</button>
+      <button class="btn ghost" id="btnSoundPause">SOUND</button>
       <button class="btn ghost" id="btnHowPause">HOW TO FLY</button>
       <button class="btn ghost devOnly" id="btnDevPause">DEV</button>
     </div>
@@ -359,6 +371,22 @@
     <ol id="boardList" class="board"></ol>
     <p class="fine" id="boardNote" aria-live="polite"></p>
     <div class="row"><button class="btn ghost" id="btnBoardClose">BACK</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="soundMix" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="mixTitle">
+    <h2 id="mixTitle">Sound mix</h2>
+    <div class="row" id="clickKits" aria-label="Button sounds">
+      <button class="opt" data-kit="0">Latch</button>
+      <button class="opt" data-kit="1">Paper</button>
+      <button class="opt" data-kit="2">Buckle</button>
+    </div>
+    <div id="mixLevels"></div>
+    <div class="row">
+      <button class="btn ghost" id="mixMute" aria-pressed="false">Mute all</button>
+      <button class="btn" id="mixDone">Done</button>
+    </div>
   </div>
 </div>
 
@@ -506,6 +534,8 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/input/devices.js"></script>
 <script src="src/input/steering.js"></script>
 <script src="src/audio/audio.js"></script>
+<script src="src/audio/music.js"></script>
+<script src="src/audio/feedback.js"></script>
 <script src="src/sim/flight-state.js"></script>
 <script src="src/config/gliders.js"></script>
 <script src="src/modes/lessons.js"></script>

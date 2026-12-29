@@ -789,13 +789,14 @@ SW.careerUi = (() => {
   /* ---------- The home page ---------- */
   const restart = twoTaps(draw, () => menuPg === 'home');
   function draw() {
-    $('careerRow').hidden = !SW.FEAT.career;
+    $('careerTools').hidden = $('careerRow').hidden = !SW.FEAT.career;
     if (!SW.FEAT.career) return;
     const f = C.next();
     const { flights } = C.look();
     $('careerSub').textContent = `Day ${f.day} \u00b7 ${f.title}${flights ? ` \u00b7 ${flights} flown` : ''}`;
+    $('btnCareer').classList.toggle('continued', C.started());
     $('btnCareerRestart').hidden = !C.started();
-    $('btnCareerRestart').textContent = restart.armed() ? 'TAP AGAIN' : 'RESTART';
+    $('btnCareerRestart').textContent = restart.armed() ? 'TAP AGAIN' : 'RESTART CAREER';
   }
   $('btnCareer').addEventListener('click', () => {
     if (state === 'loading') return;

@@ -1100,6 +1100,7 @@ function menuPage(p) {
   menuSync();
 }
 function menuSync() {
+  $('menu').classList.toggle('rackOpen', menuPg === 'home');
   if ((menuPg === 'home' || menuPg === 'comp') && SW._compReady) refreshComp();
   const st = stepList(),
     i = st.indexOf(menuPg),
@@ -1323,7 +1324,7 @@ function compHome() {
     $('compSub').textContent = `${className(u.c)}, ${site}: day ${i.day + 1} of ${i.n}`;
     $('btnComp').setAttribute('aria-label', `Continue competition: ${compName(u)}, day ${i.day + 1}`);
   } else {
-    $('compSub').textContent = 'a task a day, points add up';
+    $('compSub').textContent = 'Race other pilots';
     $('btnComp').setAttribute('aria-label', 'Competition');
   }
   drawEnd($('btnCompEndHome'), endArm.home, !!u);
