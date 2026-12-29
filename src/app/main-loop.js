@@ -59,13 +59,26 @@ for (const [b, k] of speedBtns) {
 /* Game speed: how many seconds of the game pass in a real second of flying at 1x. The sim speed buttons multiply it, so 20x at 150% is 30 game
    seconds a second. It is all one clock (the flight, the weather, the other pilots, the flight times), so a flight flies and scores as at 100%, only
    sooner. It is the flying speed only: the ramp, the launch run, the ground and every screen keep real time. It comes in over EASE_S after takeoff,
-   so that the glider does not jump ahead as it leaves the hill. Picked on the DEV screen (dev/dev-screen.js). */
+   so that the glider does not jump ahead as it leaves the hill. Picked on the DEV screen (dev/dev-screen.js).
+   'custom' has two: CUSTOM.fly, and CUSTOM.slow for wingovers and other tricks and for landing (slowPart). */
 const GAME_SPEEDS = [1, 1.25, 1.5, 1.75, 2],
   GAME_SPEED = 1.5; // what players get
-let gameSpeed = GAME_SPEEDS.includes(+store.get('gameSpeed')) ? +store.get('gameSpeed') : GAME_SPEED;
+const CUSTOM = {
+  fly: 1.75,
+  slow: 1.25,
+  down: 0.8, // s of real time from fly to slow...
+  up: 2, // ...and back
+  dive: 17 * DEG, // a path steeper than this, up or down, or...
+  bank: 60 * DEG, // ...a bank over this belongs to a trick
+  after: 1.5, // s of real time that it stays slow after a trick, for the next one
+  land: [60, 90] // m over ground to land on: slow under the first, until over the second
+};
+let gameSpeed =
+  store.get('gameSpeed') === 'custom' ? 'custom' : GAME_SPEEDS.includes(+store.get('gameSpeed')) ? +store.get('gameSpeed') : GAME_SPEED;
 SW.gameSpeed = {
   LIST: GAME_SPEEDS,
   DEFAULT: GAME_SPEED,
+  CUSTOM,
   get: () => gameSpeed,
   set(k) {
     gameSpeed = k;
@@ -78,9 +91,27 @@ let gamePace = 1,
 const IN_AIR = ['flying', 'finished', 'watch', 'replay'];
 const PACE_KEPT = ['paused', 'analysis'];
 const EASE_S = 3; // s of real time
+let slowFor = 0, // s of real time that a trick still counts
+  landing = false;
+// Is this a part of the flight to fly slower (CUSTOM)? A trick, the dive into it, or low over ground to land on. dt: s of real time
+function slowPart(dt) {
+  if (state !== 'flying') return state === 'finished'; // (a replay or watching: as in flight)
+  landing = S.airT > 8 && S.agl < CUSTOM.land[landing ? 1 : 0] && landArea();
+  axes();
+  const steep = Math.abs(S.vdir.y) > Math.sin(CUSTOM.dive) || Math.abs(Math.atan2(-_r.y, _u.y)) > CUSTOM.bank,
+    trick = WO.on || S.rolling || S.loopOn || S.spin || (steep && S.airT > 8 && !SW.autopilot.on());
+  slowFor = trick ? CUSTOM.after : Math.max(0, slowFor - dt);
+  return landing || slowFor > 0;
+}
 function setPace(dt) {
-  if (IN_AIR.includes(state)) gamePace = airPace = Math.min(gameSpeed, airPace + (dt * (gameSpeed - 1)) / EASE_S);
-  else {
+  if (IN_AIR.includes(state)) {
+    if (gameSpeed === 'custom') {
+      const { fly, slow, down, up } = CUSTOM,
+        to = slowPart(dt) ? slow : fly;
+      gamePace = airPace =
+        to < airPace ? Math.max(to, airPace - (dt * (fly - slow)) / down) : Math.min(to, airPace + (dt * (fly - slow)) / up);
+    } else gamePace = airPace = Math.min(gameSpeed, airPace + (dt * (gameSpeed - 1)) / EASE_S);
+  } else {
     gamePace = 1;
     if (!PACE_KEPT.includes(state)) airPace = 1;
   }
