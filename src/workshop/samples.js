@@ -246,6 +246,7 @@ SW.workshop.samples = (() => {
       return wing({ ...bare, ...picks }, !!picks.under && !picks.top);
     },
     top: (id, setup) => wing({ ...setup, top: id }),
+    cloth: (id, setup) => wing({ ...setup, cloth: id }),
     under: (id, setup) => wing({ ...setup, under: id }, true),
     down: (id, setup) => tube(id, setup.downFinish),
     king: (id, setup) => tube(id, setup.kingFinish),

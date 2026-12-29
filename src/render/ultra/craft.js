@@ -540,6 +540,7 @@
       C.cloth.map = C.picture;
       C.cloth.needsUpdate = true;
     }
+    SW.sails.film(C.cloth, schemeOf(C).film);
     const v = C.own ? S.v : C.root.userData.parked ? 0 : 14; // m/s
     C.cloth.swFlap.value.set(locked ? 0 : SW.wing.tremble(C.kind, v, C.own && S.stalled), 16 + v * 0.7);
     C.cloth.swVg.value = C.own && !locked ? vgS.v : 0;

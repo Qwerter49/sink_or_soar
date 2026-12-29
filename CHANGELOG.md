@@ -4,6 +4,8 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 605: see-through Mylar sails for the Sport 3 and the Litespeed RX (SOS-241).
+  - A Cloth row, the last one on the topsail page: cloth or Mylar. With Mylar the frame and the sky show through the sail, in flight too. It is looks only.
 - DEV Build 604: the makers' own sail designs, with a color for every panel (SOS-241).
   - Sport 3 undersail: Wills Wing's Monarch and Whoosh, traced from their drawings.
   - Litespeed RX, top and bottom: Moyes' layout with leading edge, trailing edge, inner section, swoosh, swoosh shade, outer section, boomerang and batten tapes.

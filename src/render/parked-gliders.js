@@ -77,6 +77,7 @@
     mesh.userData.scheme = sailOf(setup); // (Ultra draws its own picture of it)
     if (G.cloth.map) G.cloth.map.dispose();
     G.cloth.map = drawSail(mesh.userData.scheme, key);
+    SW.sails.film(G.cloth, mesh.userData.scheme.film);
     G.cloth.needsUpdate = true;
   }
 

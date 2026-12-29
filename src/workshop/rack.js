@@ -94,7 +94,7 @@ SW.workshop.rack = (() => {
   const bill = () => Object.entries(tried).map(([id, choice]) => ({ row: setups.rowOf(id), ...price(setups.rowOf(id), { id: choice }) }));
 
   /* ---------- Picking ---------- */
-  const SAIL_ROWS = [...setups.SAIL, 'set'];
+  const SAIL_ROWS = [...setups.SAIL, 'set', 'cloth'];
   function pick(r, id) {
     if (r.id === 'glider') return bring(id);
     if (price(r, { id })) tried[r.id] = id;

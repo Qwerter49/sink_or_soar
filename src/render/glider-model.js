@@ -126,6 +126,7 @@ function wearSail() {
   ownScheme = { ...SW.gliderSetup.colors(SW.gliderSetup.now, { ...picked, ...design }), picked };
   if (sailMat.map) sailMat.map.dispose();
   sailMat.map = drawSail(ownScheme, GL.key);
+  SW.sails.film(sailMat, ownScheme.film);
   sailMat.needsUpdate = true;
 }
 function applyScheme(key) {

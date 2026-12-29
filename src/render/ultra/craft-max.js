@@ -166,6 +166,7 @@
       locked = C.own && sailLocked;
     shape(C, L);
     if (L.scheme !== scheme) G.paint(L.V, (L.scheme = scheme));
+    SW.sails.film(M.sail.material, scheme.film);
     M.sail.material.swMade.value.w = scheme.paint ? 1 : 0; // (a design of its own has no seams along the usual colours)
     root.updateMatrix();
     root.matrixWorld.copy(root.matrix); // (every craft hangs straight in the scene)

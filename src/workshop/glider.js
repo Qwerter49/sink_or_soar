@@ -199,6 +199,7 @@ void main() {
         sail.geometry = wingShape(key, FINE);
         const old = sail.material.map;
         sail.material.map = X.sailPicture(scheme, WIDE, false, key);
+        SW.sails.film(sail.material, scheme.film);
         sail.material.needsUpdate = !old;
         if (old) old.dispose();
       }

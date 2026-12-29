@@ -112,6 +112,21 @@
     );
   }
 
+  /* See-through Mylar (the workshop): material m of a sail lets what is behind it show, the frame and the sky. Ultra's and Max's cloth becomes film and lets
+     more light through (render/ultra/craft-sail.js). */
+  const SEEN = 0.76, // how much of the sail is left of what is behind it
+    LIT = 0.7; // the light that film lets through on Ultra and Max
+  function film(m, on = false) {
+    if (m.transparent === on) return;
+    m.transparent = on;
+    m.opacity = on ? SEEN : 1;
+    m.needsUpdate = true;
+    const made = m.swMade && m.swMade.value;
+    if (!made) return;
+    if (on) m.swCloth = [made.x, made.y];
+    [made.x, made.y] = on ? [1, LIT] : m.swCloth;
+  }
+
   const sail = (name, body, le, paint) => ({ name, le, body, te: body, tip: body, paint: paint || edged(body, le) });
   const DESIGNS = {
     alpha: sail('Rental orange', '#ee5a06', BLUE),
@@ -120,6 +135,7 @@
     falcon: sail('Monarch', INK, RED, monarch)
   };
   SW.sails = {
+    film,
     DESIGNS,
     UNDER,
     paintUnder,

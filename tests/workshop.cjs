@@ -104,7 +104,11 @@ const PARTS = {
     change('set', 'moyes');
     check('the Litespeed has its layout on top and below, eight colors', sail().join() === 'function,true' && P.run(`SW.gliderSetup.rows('top').filter(r => r.color).length`) === 8, sail()); // prettier-ignore
     change('set', 'own');
+    fly('sport');
+    check('see-through Mylar is a row of the topsail', change('cloth', 'mylar') && P.run('SW.gliderSetup.colors(SW.gliderSetup.now, {}).film') === true && P.run(`SW.gliderSetup.rows('top').some(r => r.id === 'cloth')`)); // prettier-ignore
+    change('cloth', 'dacron');
     fly('falcon');
+    check("...not the Falcon's", !P.run(`SW.gliderSetup.rows('top').some(r => r.id === 'cloth')`));
     change('set', 'monarch');
     check("the Falcon's monarch: seven colors", P.run(`SW.gliderSetup.rows('top').filter(r => r.color).length`) === 7 && sail()[0] === 'function'); // prettier-ignore
     change('set', 'own');

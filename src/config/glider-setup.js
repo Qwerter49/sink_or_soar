@@ -42,6 +42,10 @@ SW.gliderSetup = (() => {
   ];
   const only = (key, item) => ({ ...item, only: key }); // on one glider
 
+  // What the sail is made of, on the gliders that are sold with film: the last row of the topsail page
+  const CLOTH_ROW = { id: 'cloth', name: 'Cloth', list: [o('dacron', 'Cloth'), o('mylar', 'Mylar', 'See-through')] },
+    FILMED = ['sport', 'rx'];
+
   /* The ready-made looks on the first page: what each one picks. One with no picks is the sail as it comes. */
   const SETS = [
     { id: 'own', name: 'As it comes', picks: {} },
@@ -187,6 +191,7 @@ SW.gliderSetup = (() => {
     wheels: 'none',
     under: 'panels',
     top: '',
+    cloth: 'dacron',
     king: 'round',
     kingFinish: 'raw',
     telltale: 'none'
@@ -199,7 +204,8 @@ SW.gliderSetup = (() => {
 
   const allRows = PARTS.flatMap(p => p.rows),
     rowOf = id =>
-      allRows.find(r => r.id === id) || (id === 'set' ? { id, list: SETS } : COLOR_IDS.includes(id) ? { id, color: true } : undefined),
+      allRows.find(r => r.id === id) ||
+      (id === 'cloth' ? CLOTH_ROW : id === 'set' ? { id, list: SETS } : COLOR_IDS.includes(id) ? { id, color: true } : undefined),
     itemOf = (id, value) => (rowOf(id).list || []).find(i => i.id === value),
     fits = (id, value) => rowOf(id) && (rowOf(id).color ? /^#[0-9a-f]{6}$/i.test(value) : !!itemOf(id, value)),
     stock = key => ({ ...COMMON, ...STOCK[key] });
@@ -266,7 +272,9 @@ SW.gliderSetup = (() => {
       const sets = fitting(SETS);
       return sets.length > 1 ? [...list, { id: 'set', name: 'Colors', list: sets }] : list;
     }
-    return part === 'top' || part === 'under' ? [...list, ...colorRows(part, key)] : list;
+    if (part === 'under') return [...list, ...colorRows(part, key)];
+    if (part !== 'top') return list;
+    return [...list, ...colorRows(part, key), ...(FILMED.includes(key) ? [CLOTH_ROW] : [])];
   }
   // The design of a maker on the top or the undersail (render/sail-layouts.js), if it has one
   function layoutOf(part, setup, key = setup.key) {
@@ -361,6 +369,7 @@ SW.gliderSetup = (() => {
     } else if (top) c.paint = SW.sailPaint.TOPS[top] ? (g, w, h) => SW.sailPaint.TOPS[top](g, w, h, c) : undefined;
     const under = { front: setup.under1, stripe: setup.under2, back: setup.under3 },
       design = SW.sailPaint.UNDERS[setup.under];
+    c.film = setup.cloth === 'mylar'; // (see-through: render/sails.js film)
     c.under = below ? { full: true, paint: laidOut(below, setup).paint } : design ? { ...under, paint: design } : under;
     return c;
   }
