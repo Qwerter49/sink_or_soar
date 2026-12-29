@@ -1488,6 +1488,18 @@ body.atSetup #gateBar {
   }
 }
 /* Career mode (src/ui/career-ui.js): its line and buttons at the set-up area, and its cards */
+/* The card's CLOSE, and SHOW CARD beside the clock when it is shut */
+#careerHide {
+  float: right;
+  margin: 0 -4px 4px 12px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+#careerShow {
+  margin-left: 8px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
 #setupCareer {
   align-self: flex-start;
   max-width: min(620px, 100%);

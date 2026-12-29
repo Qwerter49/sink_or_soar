@@ -1276,52 +1276,6 @@
       add(board, true);
       addBox(sx, sz, SW_ / 2, SD / 2, gy - 2, gy + 10.4, 0, 'shop');
     }
-    // Two hang gliders set up behind the office, standing on their base bars, nose toward the brow: out of the way of the set-up area (`setup` below).
-    const sails = [
-      ['#1e6fd0', '#f2f2f2'],
-      ['#e8462a', '#ffd24a'],
-      ['#2b2b30', '#9be03b'],
-      ['#f2f2f2', '#d0214e']
-    ];
-    [
-      [-41, oz + D / 2 + 5, 0.1],
-      [-53, oz + D / 2 + 4, -0.08]
-    ].forEach(([gx, gz, yaw], i) => {
-      const grp = new THREE.Group(),
-        g = new THREE.BufferGeometry(),
-        N = [0, 2.5, -1.7],
-        L = [-5, 1.8, 0.9],
-        R = [5, 1.8, 0.9],
-        K = [0, 2.25, 1.1];
-      g.setAttribute('position', new THREE.Float32BufferAttribute([...N, ...L, ...K, ...N, ...K, ...R], 3));
-      g.setAttribute(
-        'color',
-        new THREE.Float32BufferAttribute(
-          [...Array(6)].flatMap((_, j) => {
-            const c = new THREE.Color(j === 1 || j === 5 ? sails[i][1] : sails[i][0]).convertSRGBToLinear();
-            return [c.r, c.g, c.b];
-          }),
-          3
-        )
-      );
-      g.computeVertexNormals();
-      grp.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-      const ln = new THREE.BufferGeometry();
-      ln.setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute(
-          [
-            0, 2.2, -0.2, -0.75, 0.05, -0.85, 0, 2.2, -0.2, 0.75, 0.05, -0.85, -0.75, 0.05, -0.85, 0.75, 0.05, -0.85, 0, 2.2, -0.2, 0, 3.3,
-            -0.1, 0, 3.3, -0.1, -5, 1.8, 0.9, 0, 3.3, -0.1, 5, 1.8, 0.9, 0, 3.3, -0.1, 0, 2.5, -1.7
-          ],
-          3
-        )
-      );
-      grp.add(new THREE.LineSegments(ln, new THREE.LineBasicMaterial({ color: 0x30343a })));
-      grp.position.set(gx, gridH(gx, gz), gz);
-      grp.rotation.y = yaw;
-      add(grp, true);
-    });
     // A low rail fence along the brow from the office to the ramp (none right of the ramp); posts every 2.5 m, two rails.
     {
       // a catch net on two poles across the foot of the apron
@@ -2946,10 +2900,10 @@
        you: where you stand and which way you look at first (look: rad clockwise from straight out over the valley); glider: where your own
        glider is parked, by its hang point, and the way its nose points (yaw: rad to the left of straight out). */
     setup: {
-      you: { x: -17.2, z: rimZ(-17.2) + 0.5, look: -0.05 },
+      you: { x: -33, z: rimZ(-33) + 9.5, look: 0.3 },
       glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
       /* Where you can walk from there (src/ui/setup-walk.js): x from and to, edge: how near the drop you come, back: how far from it, fences:
-         the ends of the rail fence, gliders: the two set up behind the office (where `sails` in buildLaunchSite puts them). */
+         the ends of the rail fence. */
       boxes: boxPlaces(), // your gliders' storage boxes (above)
       shop: { ...shopPlace(), yaw: 0, half: SHOP.map(m => m / 2), high: 10.4 }, // a click on it opens the workshop (src/ui/glider-boxes.js)
       walk: {
@@ -2961,10 +2915,6 @@
             [-34.5, rimZ(-34.5) + 4.5],
             [-21, rimZ(-21) + 4.5]
           ]
-        ],
-        gliders: [
-          { x: -41, z: rimZ(-44) + 18, yaw: 0.1 },
-          { x: -53, z: rimZ(-44) + 17, yaw: -0.08 }
         ]
       }
     },

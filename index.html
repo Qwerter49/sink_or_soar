@@ -53,9 +53,10 @@
 
 <!-- The set-up area of a Full day (src/ui/setup-area.js): the time, how far the day has gone, and what you can do. -->
 <div id="setup" hidden>
-  <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div><button class="btn ghost" id="btnWeather">WEATHER REPORT</button></div>
+  <div id="setupClock"><b id="setupTime">7:00 AM</b><span id="setupLine"></span><div id="setupDay" aria-hidden="true"><i id="setupSun"></i></div><button class="btn ghost" id="btnWeather">WEATHER REPORT</button><button class="btn ghost" id="careerShow" hidden>SHOW CARD</button></div>
   <!-- Career mode's line and buttons there (src/ui/career-ui.js) -->
   <div id="setupCareer" hidden>
+    <button class="btn ghost" id="careerHide" aria-label="Close the card">CLOSE</button>
     <b id="careerLine"></b><div id="careerEnergy"><span></span><div class="ccBar"><i></i></div></div><span id="careerNow"></span><span id="careerGoal"></span><span id="careerUp"></span>
     <div class="row" id="careerBtns">
       <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>

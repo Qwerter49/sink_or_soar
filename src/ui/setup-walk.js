@@ -10,14 +10,14 @@
      free(x, z, from)  can you step there from `from`? (for tests)
      at         { x, z, heading }: where you stand (world m) and which way you face (rad clockwise from straight out over the valley)
    To change it: how fast you walk is SPEED, how close you come to things BODY. Where you can go is `setup.walk` in the world's file
-   (world/worlds/lookout.js): the strip from the drop to the road, the fence and the display gliders. Buildings and trees stop you by themselves.
+   (world/worlds/lookout.js): the strip from the drop to the road, and the fence. Buildings and trees stop you by themselves.
    The looks: "Walking at the set-up area" in styles.css; the joystick and the hint are in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: input/input-state.js, input/devices.js, render/camera.js, render/glider-model.js, ui/glider-boxes.js, app/run-state.js, app/shared.js.
    Used by: ui/setup-area.js. */
 'use strict';
 const setupWalk = (() => {
-  const SPEED = 3, // m/s at a full push
+  const SPEED = 6, // m/s at a full push
     TURN = 1.8, // rad/s with the keys or the right stick
     TILT = 0.7, // up and down with them: of the look range a second (camLook.pit)
     BODY = 0.35, // m: your half width
@@ -57,7 +57,7 @@ const setupWalk = (() => {
     if (s.every(v => v > 0) || s.every(v => v < 0)) return true;
     return Math.min(toLine(x, z, a, b), toLine(x, z, b, c), toLine(x, z, c, a)) < BODY;
   }
-  let gliders = [], // yours, those in front of the storage boxes and those others have set up there
+  let gliders = [], // yours and those in front of the storage boxes (ui/glider-boxes.js)
     aside = null; // [x, z]: where you step to, out of the way of a glider that is set up
   // Can you step from `from` (where you are) to (x, z)?
   function free(x, z, from = at) {
@@ -146,9 +146,7 @@ const setupWalk = (() => {
   }
   function refresh() {
     const yours = gliderBoxes.spot();
-    gliders = [{ ...yours, k: rig.scale }, ...gliderBoxes.standing(), ...E.world.setup.walk.gliders].map(g =>
-      footprint(g.x, g.z, g.yaw, g.k)
-    );
+    gliders = [{ ...yours, k: rig.scale }, ...gliderBoxes.standing()].map(g => footprint(g.x, g.z, g.yaw, g.k));
     aside = gliders.some(g => inGlider(at.x, at.z, g)) ? clearPlace() : null;
   }
   const down = (a, b) => (keys[a] || keys[b] ? 1 : 0);
