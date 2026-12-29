@@ -224,7 +224,8 @@
     seen: {}, // cards read
     best: { air: 0, top: 0, dist: 0, tricks: 0 }, // in one flight: s, m above sea level, m, points
     bestDay: {}, // the day of the career each of them was flown on
-    air: 0 // s, all flights
+    air: 0, // s, all flights
+    navAir: 0 // s, flown with the thermal assistant vario: its level (sim/thermal-skill.js)
   });
   /* Saves of older builds have no `rules`.
      Before Build 566 a vario came for free after ten flights: who had it keeps a vario.
@@ -427,6 +428,8 @@
       luck = Math.random();
     return luck < tube ? 1 : luck < tube + frame ? 2 : TOTAL;
   }
+  // How well the thermal assistant circles, 1 to 4; 0 without its vario
+  const thermalLevel = s => (s.kit.nav ? SW.thermalSkill.ofHours(s.navAir / 3600) : 0);
   function judgeFlight(s, step, state, landKind) {
     const f = SW.careerTasks.sum(state, landKind),
       tier = state === 'crashed' ? S.crashTier || 0 : 0,
@@ -444,6 +447,12 @@
       notes.push(`-${takes} energy, ${s.energy} left.`);
       s.flights++;
       s.air += f.air;
+      if (s.kit.nav) {
+        const was = thermalLevel(s);
+        s.navAir += f.air;
+        const now = thermalLevel(s);
+        if (now > was) notes.push(`Thermal assistant level ${now}! ${SW.thermalSkill.LEVELS[now - 1].does}`);
+      }
       for (const k of ['air', 'top', 'dist', 'tricks'])
         if (f[k] > s.best[k]) {
           s.best[k] = f[k];
@@ -654,7 +663,14 @@
     if (!s.kit.helmet) add('helmet', 'Full face helmet', '+1 efficiency', PRICE.helmet, 'GEAR');
     if (!s.kit.chute) add('chute', 'Parachute', 'You need one over the ridge', PRICE.chute, 'GEAR');
     if (!s.kit.vario && !s.kit.nav) add('vario', 'Vario', 'Beeps when you climb, and shows how fast', PRICE.vario, 'GEAR');
-    if (!s.kit.nav) add('nav', 'Thermal assistant vario', 'A vario with a map that shows where the lift was strongest', PRICE.nav, 'GEAR');
+    if (!s.kit.nav)
+      add(
+        'nav',
+        'Thermal assistant vario',
+        'Its map shows where the lift was strongest, and it circles up in a thermal by itself: at level 1 at first, better the more you fly with it',
+        PRICE.nav,
+        'GEAR'
+      );
     const coldDay = 'Without gloves, pants and a jacket the cold takes your grip on the bar';
     if (!s.kit.gloves) add('gloves', 'Gloves', coldDay, PRICE.gloves, 'WARM CLOTHES');
     if (!s.kit.pants) add('pants', 'Warm pants', 'They keep out more of the cold than gloves', PRICE.pants, 'WARM CLOTHES');
@@ -1094,11 +1110,12 @@
   const dev = {
     STAGES,
     jump,
-    // what: 'money', 'energy', 'xc', 'aero', 'flights', 'hours' (on the glider you fly) or 'airtime' (hours in the air)
+    // what: 'money', 'energy', 'xc', 'aero', 'flights', 'hours' (on the glider you fly), 'airtime' (hours in the air) or 'nav' (hours with the thermal assistant vario)
     add: (what, n) =>
       change(s => {
         if (what === 'hours') s.wings[s.fly].h = Math.max(0, s.wings[s.fly].h + n);
         else if (what === 'airtime') s.air = Math.max(0, s.air + n * 3600);
+        else if (what === 'nav') s.navAir = Math.max(0, s.navAir + n * 3600);
         else s[what] = U.clamp(s[what] + n, 0, what === 'energy' ? ENERGY.most : Infinity);
       }),
     // Every glider and all the gear, new
@@ -1154,6 +1171,7 @@
     hill: () => (current && current.hill) || null,
     // The best instrument you own, as src/render/vario.js calls them; without one there is no gauge on the screen and no sound either
     bestVario: () => (look().kit.nav ? 'thermal' : look().kit.vario ? 'classic' : 'off'),
+    thermalLevel: () => thermalLevel(look()),
     noVario: () => !!current && !look().kit.vario && !look().kit.nav,
     senior: () => senior(look()),
     wage: () => wage(look()),

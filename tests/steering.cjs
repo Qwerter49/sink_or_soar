@@ -79,6 +79,8 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
     SW: {
       cold: { grip: 1 },
       fastTime: { on: () => false },
+      autopilot: { holdsBar: () => false, on: () => false, tapped: () => false },
+      keyBank: { roll: (key, r) => r, kept: () => 0 },
       launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} }
     }, // balancing on the launch: off unless a check switches it on
     vgS: { v: 0, target: 0 },

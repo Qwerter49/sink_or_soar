@@ -221,7 +221,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 
 ## Writing code here
 
-Every file should be readable by someone new to the project: see [docs/CODE-STANDARD.md](docs/CODE-STANDARD.md). How the flight works and which numbers to change: [docs/PHYSICS.md](docs/PHYSICS.md) and the tuning guide above `GLIDERS` in `src/config/gliders.js`. How the clouds work, what they cost and how to tune them: [docs/CLOUDS.md](docs/CLOUDS.md). The instrument on the bar, its thermal assistant and the VG rope: [docs/VARIO.md](docs/VARIO.md). Why some numbers are what they are (dated play-test notes moved out of the comments): [docs/DESIGN-NOTES.md](docs/DESIGN-NOTES.md). More detail on releases and testing: [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+Every file should be readable by someone new to the project: see [docs/CODE-STANDARD.md](docs/CODE-STANDARD.md). How the flight works and which numbers to change: [docs/PHYSICS.md](docs/PHYSICS.md) and the tuning guide above `GLIDERS` in `src/config/gliders.js`. How the clouds work, what they cost and how to tune them: [docs/CLOUDS.md](docs/CLOUDS.md). The instrument on the bar, its thermal assistant and the VG rope: [docs/VARIO.md](docs/VARIO.md). What flies the glider for you or speeds up time by itself, and where: [docs/EASY-SOARING.md](docs/EASY-SOARING.md) (tests: `npm run easy-soaring`, `npm run cine-cam`). Why some numbers are what they are (dated play-test notes moved out of the comments): [docs/DESIGN-NOTES.md](docs/DESIGN-NOTES.md). More detail on releases and testing: [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Saved data
 

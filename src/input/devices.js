@@ -94,7 +94,7 @@ $('c').addEventListener('pointerdown', e => {
   // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
   // The finger that holds the bar through the launch stays down (src/sim/launch-stance.js): then a second one's tap goes prone.
   const heldOff = SW.launchStance.on() && state === 'flying' && S.upright && S.airT <= 8;
-  if (touch.id === null || heldOff) tapStart = newest;
+  if (touch.id === null || heldOff || SW.autopilot.on()) tapStart = newest; // (a tap ends the autopilot, with another finger on the bar too)
   const flyByTouch = steering.by() === 'touch';
   if (bar2On() && !isMouse && flyByTouch) {
     // two thumbs, one per half of the screen: each is one hand on the bar
@@ -137,7 +137,9 @@ window.addEventListener('pointermove', e => {
       const T = tapStart;
       tapStart = null;
       if (t === 'pointerup' && Math.hypot(e.clientX - T.x, e.clientY - T.y) < 14 && e.timeStamp - T.t < (state === 'ready' ? 600 : 450))
-        state === 'setup' ? gliderBoxes.tap(e.clientX, e.clientY) : launchTap(); // (at the set-up area: ui/glider-boxes.js)
+        if (state === 'setup')
+          gliderBoxes.tap(e.clientX, e.clientY); // (at the set-up area: ui/glider-boxes.js)
+        else if (!SW.autopilot.tapped()) launchTap();
     } // (a tap: under ~14 px of movement and under 0.45 s)
     if (e.pointerId === hands.L.id) hands.L.id = null;
     else if (e.pointerId === hands.R.id) hands.R.id = null;
@@ -161,7 +163,10 @@ window.addEventListener(
     if (!typing(e)) {
       if (c in VG_KEYS && !e.repeat) setVG(VG_KEYS[c]);
       if (FLYKEYS.test(c)) e.preventDefault();
-      if (c === 'Space' && !e.repeat) (state === 'setup' ? setupArea.toRamp : launchTap)();
+      if (c === 'Space' && !e.repeat) {
+        if (state === 'setup') setupArea.toRamp();
+        else if (!SW.autopilot.tapped()) launchTap();
+      }
     }
     if ((c === 'Escape' && state !== 'watch') || c === 'KeyP') togglePause(); // (Esc while watching another pilot goes back to your glider: src/modes/spectate.js)
     if (c === 'KeyC' && !typing(e)) toggleCam();
@@ -604,7 +609,7 @@ function padTick() {
     }
     if (!(state === 'flying' && !S.upright)) want = 0;
     if (want && pad.held !== want) {
-      if (!pad.held) pad.was = simSpeed;
+      if (!pad.held) pad.was = SW.autopilot.on() ? 1 : simSpeed;
       pad.held = want;
       SW.setSimSpeed(want);
     } else if (!want && pad.held) {
@@ -829,7 +834,7 @@ function readInput(dt) {
   holdKey('r', kr, dt);
   holdKey('p', kp, dt);
   const onRun = state === 'ready' || state === 'launch',
-    fast = SW.fastTime.on() ? SW.fastTime : null, // 10x and 20x: a finer bar (src/sim/fast-time.js)
+    fast = SW.fastTime.on() && !SW.autopilot.holdsBar() ? SW.fastTime : null, // 10x and 20x: a finer bar (src/sim/fast-time.js)
     LS = SW.launchStance,
     keyIn = kp > 0 && LS.keysHold(); // a pull-in key on the launch holds the nose level, and builds up from there once you fly
   if (keyIn && !onRun) keyHold.p = Math.min(keyHold.p, 0.6);
@@ -866,6 +871,7 @@ function readInput(dt) {
       r = clamp(r + q.r, -1, 1);
       p = clamp(p + pp, -1, 1);
     }
+    r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!pad.lx));
     if (fast) {
       r = fast.roll(rcExpo(clamp(r, -1, 1), RC.expoR), dt, !!kr);
       p = fast.pitch(clamp(p, -1, 1));
@@ -950,6 +956,7 @@ function readInput(dt) {
     r = clamp(r + q.r * g, -1, 1);
     p = clamp(p + pp * g, -1, 1);
   }
+  if (!b2) r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!(pad.lx || (pad.twin && (pad.rx || pad.ly || pad.ry)))));
   const k = Math.min(1, dt * (fast ? fast.follow : onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
   if (fast) {
     r = fast.roll(clamp(r, -1, 1), dt, !!kr || b2key);
@@ -961,7 +968,7 @@ function readInput(dt) {
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
   const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)
-  if (kr || kp || b2key) keyHold.kb = 0.6;
+  if (kr || kp || b2key || SW.keyBank.kept()) keyHold.kb = 0.6;
   else keyHold.kb = Math.max(0, keyHold.kb - dt);
   const kb = keyHold.kb > 0 && !byDrag, // the bar is being flown on the keys (PC)
     direct = onRun || fastSim,

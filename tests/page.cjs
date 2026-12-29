@@ -334,6 +334,7 @@ function open({
   /* ---------- The browser's window ---------- */
   const store = new Map([
     ['groundhorny.dayHigh', 'hot'],
+    ['groundhorny.tryouts', '0'], // (the ideas being tried out: app/tryouts.js)
     ['groundhorny.gameSpeed', '1'], // (the tests that time things run at 100%: app/main-loop.js)
     ...Object.entries(saved).map(([k, v]) => ['groundhorny.' + k, String(v)]),
     ...Object.entries(storage)

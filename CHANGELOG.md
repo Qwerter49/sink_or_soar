@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 598: long flights without a speed button, and a thermal assistant that learns in career mode.
+  - Career mode: the thermal assistant vario now flies for you. Bank and turn one full circle in a thermal and the glider circles up to cloud base by itself, faster and faster, with a calm camera. There are four levels: at the first it often misses the core and may fall out of the thermal, at the fourth it always holds the core. Every 5 hours flown with the vario bring the next one; the logbook shows how far you are.
+  - With that vario the glider also flies its best glide by itself near cloud base, to the next big cloud. Push left or right to pick another cloud. Lower down a slow pull all the way in starts it. Along a ridge it speeds up time and keeps you from drifting behind the cliff.
+  - Every career pilot: fly straight without any input and time slowly speeds up, to 5x, until you steer. The upright school flights go to the landing field by themselves at 10x, from 5 seconds after takeoff. On a keyboard the glider keeps its bank when you let go of a turn key.
+  - THERMAL ASSISTANT CONTROL in SETTINGS and the pause menu switches all of that off.
+  - Custom flights are as before. The DEV screen has a switch for each assist there, and one for the level.
+  - New setting, CINEMATIC LAUNCH AND LANDING: the follow camera goes to your side and slightly in front while you launch and land. On at first.
+  - DEV: GAME SPEED has a Custom choice, 175% in flight and 125% for wingovers and landings. The default is still 150%.
 - DEV Build 597: the storage boxes are back by the cliff, and your gliders stand on the road side of them (SOS-252).
   - The boxes stand almost on the edge again, with about 1 m of grass behind them. Their doors open toward the road.
   - A glider comes out onto the grass between its box and the road, nose toward the road, with 4 to 6 m of grass left before it. There is still room to walk round all three.

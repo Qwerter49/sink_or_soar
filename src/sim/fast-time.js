@@ -144,6 +144,7 @@
       if (simSpeed !== 5 || input.pitch > -0.2) slowed = false;
       return;
     }
+    if (SW.autopilot.holdsBar()) return; // (a thermal ride looks out for the ground itself)
     if (S.ldT > 0) return; // (the dive off the launch always points at the hill)
     windHere(S.pos, wind);
     air.x = wind.x * S.gradK;
@@ -153,7 +154,7 @@
       low = landArea() ? AHEAD.landing : 0,
       turn = (-G * _r.y * TURN) / Math.max(S.v, 7);
     if (!meets(Math.max(low, AHEAD.turning) + dt, turn, now) && !meets(Math.max(low, AHEAD.straight) + dt, 0, now)) {
-      if (!runsAway(turn, dt)) return;
+      if (SW.autopilot.on() || !runsAway(turn, dt)) return; // (the autopilot looks after its own speed)
       setSpeed(simSpeed > 10 ? 10 : 5);
       slowed = simSpeed === 5;
       showFlash(`${simSpeed}× · HELD TURN`);

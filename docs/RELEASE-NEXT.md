@@ -4,6 +4,12 @@ Draft for the next production release, made from `dev`. Production now: Build 56
 
 ## Waiting on DEV
 
+Build 598, waiting on the owner's flight and word (flown before on the try-out page):
+
+- The assists in career mode, with four levels of the thermal assistant, the cinematic launch and landing, and the Custom game speed (CHANGELOG.md; docs/EASY-SOARING.md; `src/app/tryouts.js` decides where each works).
+
+To try before it ships, on the phone with touch and with tilt, and with the controller: a career flight without and with the thermal assistant vario, an upright school flight, a launch and a landing with the side camera (is the flare still fair from the side?), and a custom flight, where nothing should fly by itself. Is every 5 hours right for the levels?
+
 Builds 594 to 597, waiting on the owner's flight and word:
 
 - The three storage boxes between the office and the shop hold your gliders; a click sets one up on the grass on the road side of its box, and all three can stand there at once (CHANGELOG.md; `src/ui/glider-boxes.js`, `src/render/parked-gliders.js`, `BOXES` in `src/world/worlds/lookout.js`). New rule in career mode: three gliders of your own at the most (`BOXES` in `src/modes/career.js`). A save with more keeps them all.

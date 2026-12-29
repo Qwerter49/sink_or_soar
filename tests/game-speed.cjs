@@ -62,4 +62,23 @@ s = H.run(`(() => {
   E.liftAt = liftAt; return all;
 })()`);
 check(s > 0.3 && s < 8, `150% at 20x: a tap on a key turns ${s.toFixed(1)} degrees (under 8)`);
+// Custom: one speed to fly, another for tricks and landing
+s = H.run(`(() => {
+  const go = secs => { let most = 0; for (let i = 0, was = gamePace; i < secs * 60; i++) { frame((clockT += 1000 / 60)); most = Math.max(most, Math.abs(gamePace - was)); was = gamePace; } return most; };
+  const liftAt = E.liftAt, land = E.world.landable; E.liftAt = () => 0;
+  const o = { long: flown(1, 'custom') / 2, kept: store.get('gameSpeed') };
+  WO.on = true; const real = SW.gameSpeed.CUSTOM.after; o.jump = 0;
+  // (a wingover: only that it is on counts here)
+  for (let i = 0; i < 90; i++) { WO.on = true; const was = gamePace; setPace(1 / 60); o.jump = Math.max(o.jump, Math.abs(gamePace - was)); }
+  o.trick = gamePace; WO.on = false; go(5); o.after = gamePace;
+  E.world.landable = () => true; S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 50; go(1.5); o.land = gamePace; o.agl = S.agl;
+  E.world.landable = () => false; S.pos.set(0, 1900, -300); go(4); S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 50; go(0.5); o.ridge = gamePace;
+  E.world.landable = land; E.liftAt = liftAt; return o;
+})()`);
+check(near(s.long, 1.75) && s.kept === 'custom', `custom: ${(s.long * 100).toFixed(0)}% flying`);
+check(s.trick === 1.25 && s.after === 1.75 && s.jump < 0.02, `custom: ${s.trick * 100}% in a wingover, ${s.after * 100}% again after it`);
+check(
+  s.land === 1.25 && s.ridge === 1.75,
+  `custom: ${s.land * 100}% ${s.agl.toFixed(0)} m over a landing area, ${s.ridge * 100}% low over a ridge`
+);
 process.exit(bad ? 1 : 0);

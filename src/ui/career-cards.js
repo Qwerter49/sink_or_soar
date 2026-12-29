@@ -89,7 +89,7 @@ SW.careerCards = (() => {
       title: 'Thermals, and a vario to find them',
       html:
         p(
-          `Until now you flew by feel. A vario tells you whether you go up or down: $${SW.career.PRICE.vario} in the shop, or $${SW.career.PRICE.nav} for one with a thermal assistant, whose map shows where the lift was strongest.`
+          `Until now you flew by feel. A vario tells you whether you go up or down: $${SW.career.PRICE.vario} in the shop, or $${SW.career.PRICE.nav} for one with a thermal assistant, whose map shows where the lift was strongest. That one also circles up by itself once you have turned a full circle in a thermal. At first it often misses the core; it gets better with the hours you fly with it.`
         ) +
         list(
           '<b>It beeps</b> when you climb, faster the stronger the climb. A low drone means heavy sink: get out of there.',

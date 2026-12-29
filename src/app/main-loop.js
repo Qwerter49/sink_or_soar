@@ -22,7 +22,8 @@ function updateSun() {
 }
 let last = performance.now();
 // Sim speed buttons (bottom right): 2x, 5x, 10x and 20x each toggle between 1x and their own speed; pressing one turns the others off.
-let simSpeed = 1;
+let simSpeed = 1,
+  litSpeed = 1; // the button that is lit: while the speed changes by itself (sim/autopilot.js), the one it is on its way to
 const speedBtns = [
   [$('btnSpeed2'), 2],
   [$('btnSpeed5'), 5],
@@ -30,16 +31,18 @@ const speedBtns = [
   [$('btnSpeed20'), 20]
 ];
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
-SW.setSimSpeed = k => {
+SW.setSimSpeed = (k, lit = k) => {
   simSpeed = k;
+  litSpeed = lit;
+  SW.autopilot.picked(k);
   for (const [bb, kk] of speedBtns) {
-    bb.classList.toggle('fast', simSpeed === kk);
-    bb.setAttribute('aria-pressed', String(simSpeed === kk));
+    bb.classList.toggle('fast', lit === kk);
+    bb.setAttribute('aria-pressed', String(lit === kk));
   }
 };
 for (const [b, k] of speedBtns) {
   const flip = () => {
-    SW.setSimSpeed(simSpeed === k ? 1 : k);
+    SW.setSimSpeed(litSpeed === k ? 1 : k);
   };
   // Toggle on the press itself: with another finger already on the screen flying, phones often send no click for a second
   // touch, so the button acted dead while turning. A click with no pointer press (keyboard Enter/Space) still works.
@@ -56,13 +59,26 @@ for (const [b, k] of speedBtns) {
 /* Game speed: how many seconds of the game pass in a real second of flying at 1x. The sim speed buttons multiply it, so 20x at 150% is 30 game
    seconds a second. It is all one clock (the flight, the weather, the other pilots, the flight times), so a flight flies and scores as at 100%, only
    sooner. It is the flying speed only: the ramp, the launch run, the ground and every screen keep real time. It comes in over EASE_S after takeoff,
-   so that the glider does not jump ahead as it leaves the hill. Picked on the DEV screen (dev/dev-screen.js). */
+   so that the glider does not jump ahead as it leaves the hill. Picked on the DEV screen (dev/dev-screen.js).
+   'custom' has two: CUSTOM.fly, and CUSTOM.slow for wingovers and other tricks and for landing (slowPart). */
 const GAME_SPEEDS = [1, 1.25, 1.5, 1.75, 2],
   GAME_SPEED = 1.5; // what players get
-let gameSpeed = GAME_SPEEDS.includes(+store.get('gameSpeed')) ? +store.get('gameSpeed') : GAME_SPEED;
+const CUSTOM = {
+  fly: 1.75,
+  slow: 1.25,
+  down: 0.8, // s of real time from fly to slow...
+  up: 2, // ...and back
+  dive: 17 * DEG, // a path steeper than this, up or down, or...
+  bank: 60 * DEG, // ...a bank over this belongs to a trick
+  after: 1.5, // s of real time that it stays slow after a trick, for the next one
+  land: [60, 90] // m over ground to land on: slow under the first, until over the second
+};
+let gameSpeed =
+  store.get('gameSpeed') === 'custom' ? 'custom' : GAME_SPEEDS.includes(+store.get('gameSpeed')) ? +store.get('gameSpeed') : GAME_SPEED;
 SW.gameSpeed = {
   LIST: GAME_SPEEDS,
   DEFAULT: GAME_SPEED,
+  CUSTOM,
   get: () => gameSpeed,
   set(k) {
     gameSpeed = k;
@@ -75,9 +91,27 @@ let gamePace = 1,
 const IN_AIR = ['flying', 'finished', 'watch', 'replay'];
 const PACE_KEPT = ['paused', 'analysis'];
 const EASE_S = 3; // s of real time
+let slowFor = 0, // s of real time that a trick still counts
+  landing = false;
+// Is this a part of the flight to fly slower (CUSTOM)? A trick, the dive into it, or low over ground to land on. dt: s of real time
+function slowPart(dt) {
+  if (state !== 'flying') return state === 'finished'; // (a replay or watching: as in flight)
+  landing = S.airT > 8 && S.agl < CUSTOM.land[landing ? 1 : 0] && landArea();
+  axes();
+  const steep = Math.abs(S.vdir.y) > Math.sin(CUSTOM.dive) || Math.abs(Math.atan2(-_r.y, _u.y)) > CUSTOM.bank,
+    trick = WO.on || S.rolling || S.loopOn || S.spin || (steep && S.airT > 8 && !SW.autopilot.on());
+  slowFor = trick ? CUSTOM.after : Math.max(0, slowFor - dt);
+  return landing || slowFor > 0;
+}
 function setPace(dt) {
-  if (IN_AIR.includes(state)) gamePace = airPace = Math.min(gameSpeed, airPace + (dt * (gameSpeed - 1)) / EASE_S);
-  else {
+  if (IN_AIR.includes(state)) {
+    if (gameSpeed === 'custom') {
+      const { fly, slow, down, up } = CUSTOM,
+        to = slowPart(dt) ? slow : fly;
+      gamePace = airPace =
+        to < airPace ? Math.max(to, airPace - (dt * (fly - slow)) / down) : Math.min(to, airPace + (dt * (fly - slow)) / up);
+    } else gamePace = airPace = Math.min(gameSpeed, airPace + (dt * (gameSpeed - 1)) / EASE_S);
+  } else {
     gamePace = 1;
     if (!PACE_KEPT.includes(state)) airPace = 1;
   }
@@ -130,15 +164,20 @@ const simRepeats = () => (state === 'menu' || state === 'paused' ? 1 : simSpeed)
 // One step of the flight: dt s of real time. seen: the real s since the last picture, for the parts of the world that are only looked at, or 0 if
 // none is drawn now. At a game speed over 1 each step is that much longer, and cut in two where it would pass MAX_STEP.
 function flyStep(dt, seen) {
+  SW.autopilot.before();
   SW.tired.own();
   readInput(dt);
   SW.tired.lag(dt); // (src/sim/tired.js)
+  SW.autopilot.after(dt); // help up a thermal and along a glide (src/sim/autopilot.js)
   SW.fastTime.look(dt * gamePace * simRepeats()); // about to crash at 10x or 20x: back to 1x (src/sim/fast-time.js)
   const reps = simRepeats(),
-    cuts = Math.max(1, Math.ceil((dt * gamePace) / MAX_STEP - 1e-9)),
-    h = (dt * gamePace) / cuts; // s of the game in one step
+    // With the autopilot on the speed need not be a whole number, and the steps are as long as they may be: at 20x that is half the work or less
+    ride = SW.autopilot.exact(),
+    all = dt * gamePace * (ride ? SW.autopilot.pace() : reps), // s of the game in this call
+    steps = ride ? Math.max(1, Math.ceil(all / MAX_STEP - 1e-9)) : reps * Math.max(1, Math.ceil((dt * gamePace) / MAX_STEP - 1e-9)),
+    h = all / steps; // s of the game in one step
   SW.cold.step(dt * gamePace * reps); // (src/sim/cold.js)
-  for (let i = 0; i < reps * cuts; i++) {
+  for (let i = 0; i < steps; i++) {
     if (state === 'paused') E.updatePaused();
     else {
       wind.t += h;
@@ -164,7 +203,9 @@ function flyStep(dt, seen) {
         SW.hillFlight.step(h); // on the wheels, at the training hills
         continue;
       }
+      SW.autopilot.steer(h);
       step(h);
+      SW.autopilot.felt(h);
       SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
       if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)
@@ -181,6 +222,7 @@ function flyStep(dt, seen) {
       }
     }
   }
+  SW.autopilot.settle(dt);
 }
 // Everything that is seen: the poses, the other pilots, the cameras, the instruments, the sound, and the picture itself. dt: s of real time since
 // the last one.
@@ -198,7 +240,7 @@ function drawPicture(t, dt) {
   if (visFastK < 0.005) visFastK = 0; // (eased: no jerk when the speed is toggled)
   if (visFastK > 0 && state === 'flying') {
     if (_visQ.w === 2) _visQ.copy(S.q);
-    else visSlerp(_visQ, S.q, 1 - Math.exp(-dt * lerp(60, 6, visFastK)));
+    else visSlerp(_visQ, S.q, 1 - Math.exp(-dt * (SW.autopilot.steady() ? 40 : lerp(60, 6, visFastK)))); // (a thermal ride is smooth already)
     glider.quaternion.copy(_visQ);
   } // (portrait phone: the heading follows at once, camera.js)
   else {
@@ -253,6 +295,8 @@ function drawPicture(t, dt) {
       glider.quaternion.multiply(_flInv.copy(_flQ).invert());
     }
     const shown = gdt * (1 + (visFastS - 1) * visFastK); // s of flight in this picture
+    SW.calmCam.step(dt, state === 'paused' ? 0 : gdt * reps);
+    SW.cineCam.step(dt);
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
     if (tipped) {
       glider.quaternion.copy(_flFull);

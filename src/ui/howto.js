@@ -98,7 +98,8 @@
       'SPEED (VG) AND SPEEDS',
       () => [
         `Variable geometry (VG): ${touch() ? 'drag the rope on screen' : 'press T, Y, U, I or O'} from loose (slow, floaty) to tight (fast, flat). Loose to climb in a thermal, tight to run between them.`,
-        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal.'
+        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal. In career mode time also speeds up by itself: fly straight without any input and it slowly goes faster, up to 5x, until you steer.',
+        'In career mode the thermal assistant vario flies for you. Turn one full circle in a thermal and it carries you up. Near cloud base, hands off, it flies its best glide to the next big cloud; steer left or right to pick another. Lower down, pull in slowly all the way to start a best glide. Along a ridge it keeps you in the lift. Steer firmly or tap the screen to take over. It gets better the more you fly with it.'
       ]
     ],
     [

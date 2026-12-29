@@ -437,6 +437,36 @@ const PARTS = {
       A.save().money,
       P.run('SW.vario.kind')
     ]);
+    // the thermal assistant's level (src/sim/thermal-skill.js)
+    const level = () => P.run('SW.thermalSkill.level()');
+    P.run(`store.set('tryouts', '1')`);
+    check('with it the thermal assistant is at level 1', level() === 1 && P.run(`SW.tryouts.on('ride')`), level());
+    P.run(`SW.career.dev.add('nav', 4.99)`);
+    const before = level();
+    P.run(`S.airT = 60; FF.air = 60; S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 2; state = 'flying'`);
+    const said = P.run(`SW.career.judge('landed', 'firm').note`);
+    check('...and after 5 hours with it at level 2, which it says', before === 1 && level() === 2 && /assistant level 2/.test(said), [
+      before,
+      level(),
+      said
+    ]);
+    P.run(`SW.careerUi.page('log')`);
+    check('...as does the logbook', /Level 2 of 4/.test(P.text('#ccBody')), P.text('#ccBody'));
+    P.run(`SW.careerUi.close(); SW.career.dev.add('nav', 10)`);
+    check('...and 15 hours make level 4', level() === 4, level());
+    P.run(`{ const s = SW.career.progress(); delete s.kit.nav; store.set('career', JSON.stringify(s)); }`);
+    check(
+      'without the vario nothing flies by itself, the keys still hold a bank',
+      level() === 0 &&
+        ['ride', 'cruise', 'guide', 'ridge', 'calmCam'].every(k => !P.run(`SW.tryouts.on('${k}')`)) &&
+        ['keyBank', 'idle', 'ferry'].every(k => P.run(`SW.tryouts.on('${k}')`))
+    );
+    check(
+      '...and in a custom flight no assist works, but for those switched on on the DEV screen',
+      P.run(`(() => { const on = SW.career.on; SW.career.on = () => false; const keys = SW.tryouts.list.map(q => q.key), none = keys.every(k => !SW.tryouts.on(k));
+        SW.tryouts.set('ride', true); const one = keys.filter(k => SW.tryouts.on(k)).join(); SW.tryouts.set('ride', false); SW.career.on = on; return none && one === 'ride'; })()`)
+    );
+    P.run(`store.set('tryouts', '0')`);
     const free = await A.jump('free');
     check('after 20 flights: any hour, any wind', free.join() === 'free' && stop(14, 12) === '' && stop(18, 9) === '', [
       free,

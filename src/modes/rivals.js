@@ -1829,4 +1829,5 @@
   };
   R.place = (playerDist, playerGoalTime) => R.standings(playerDist, playerGoalTime).findIndex(r => r.you) + 1;
   R.count = () => R.list.length + 1;
+  R.coreAt = coreAt; // (src/sim/glide-cruise.js looks for the next thermal with it)
 })();
