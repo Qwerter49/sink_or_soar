@@ -2,6 +2,10 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 672.1r (2026-12-30): no more freeze on BUILDING WORLD after an update
+
+If you had opened the game a few hours before an update, your browser could mix the old build's files with the new page, and the game stopped at BUILDING WORLD. Now every build's files have their own address, so that can't happen. Nothing else changed.
+
 ## Build 672r (2026-12-30): the pilot release: a great flying day, the Moyes Gecko, tougher aerobatics, and a scoreboard for all pilots
 
 DEV Builds 615 to 672 on top of 658r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first), the test menu, and photos and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit 699be0b.

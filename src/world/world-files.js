@@ -83,7 +83,7 @@
     let timer = setTimeout(stop, STALL_MS);
     stopped.addEventListener('abort', stop);
     try {
-      const answer = await fetch(file, { signal: one.signal });
+      const answer = await fetch(file + SW.fresh, { signal: one.signal });
       if (!answer.ok) throw failure('download', `${file}: ${answer.status}`);
       if (!answer.body || !answer.body.getReader) return await answer.text(); // (an older browser: no progress inside a file)
       const reader = answer.body.getReader(),
@@ -201,9 +201,9 @@
     }
   };
 
-  if (!WITH_PAGE) document.write(`<script src="${FOLDER}site-cards.js"><\/script>`);
+  if (!WITH_PAGE) document.write(`<script src="${FOLDER}site-cards.js${SW.fresh}"><\/script>`);
   else {
     ALL.forEach(f => ran.add(f));
-    document.write(ALL.map(f => `<script src="${f}"><\/script>`).join('\n'));
+    document.write(ALL.map(f => `<script src="${f}${SW.fresh}"><\/script>`).join('\n'));
   }
 })();

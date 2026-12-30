@@ -6,6 +6,9 @@
   'use strict';
   const SW = (window.SW = window.SW || {});
   SW.worlds = SW.worlds || {};
+  /* What goes behind the address of every file the game loads by itself: '?v=' and the build on the web site, nothing elsewhere. Publishing puts
+     the same behind the files in index.html (.github/workflows/pages.yml), so a browser never mixes files it kept from an older build with new ones. */
+  SW.fresh = ((document.currentScript && document.currentScript.src) || '').match(/\?v=\w+$|$/)[0];
   SW.PHONE = window.SW_PROFILE === 'phone'; // the lighter phone build (index.html sets it on phones): see docs/PERFORMANCE.md
   // A still picture behind the menus and no world until a flight is launched (index.html decides; src/app/still-menu.js).
   SW.STILL_MENU = !!window.SW_STILL_MENU;

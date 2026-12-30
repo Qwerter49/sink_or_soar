@@ -62,6 +62,21 @@ jobs:
           for copy in dev no-arcade; do
             if [ -f $copy/index.html ]; then (cd $copy && cp -r index.html src $(ls -d arcade 2>/dev/null) LICENSE ../_site/$copy/); fi
           done
+      # Browsers keep files for hours. With the commit in each file's address (?v=), a page never runs with files kept from an older build.
+      # The files the game loads by itself get the same from SW.fresh (src/util/util.js).
+      - name: Give each build's files their own address
+        run: |
+          stamp() { # the folder of a copy on the site, the checkout it came from
+            v=$(git -C "$2" rev-parse --short=10 HEAD)
+            for page in "$1/index.html" "$1/arcade/index.html"; do
+              if [ -f "$page" ]; then sed -E -i "s#(src|href)=\"((\.\./)?src/[^\"?]+\.(js|css))\"#\1=\"\2?v=$v\"#g" "$page"; fi
+            done
+          }
+          stamp _site main
+          grep -q 'src="src/util/util.js?v=' _site/index.html
+          for copy in dev no-arcade; do
+            if [ -f _site/$copy/index.html ]; then stamp _site/$copy $copy; fi
+          done
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
