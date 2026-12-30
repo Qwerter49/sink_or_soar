@@ -76,7 +76,8 @@ const PARTS = {
 
   /* ---------- The day's own weather (src/sim/day-weather.js; its numbers: day-weather.cjs) ---------- */
   async weather() {
-    const { P, begin, fly } = page('full', { dayWeather: 'back' }),
+    // (opened on another flight type: on this one the page draws a day of its own at once, before the wind is set below)
+    const { P, begin, fly } = page('full', { dayWeather: 'back', mode: 'xcp' }),
       line = async hour => {
         P.run(`SW.day.start(${hour})`);
         await P.wait(0.2);
@@ -90,7 +91,8 @@ const PARTS = {
     check('a day over the back: at 3 PM the set-up area says not to launch', /from behind, don't launch/.test(peak), peak);
     await P.click('#btnToRamp');
     await P.wait(1);
-    check('...and so does the ramp', /DON'T LAUNCH/.test(P.run('launchWindGrade()[0]')), P.run('launchWindGrade()'));
+    // (the wind comes in puffs: in a lull it is only RISKY for a while)
+    check('...and so does the ramp', await P.wait(40, `/DON'T LAUNCH/.test(launchWindGrade()[0])`), P.run('launchWindGrade()'));
     await P.click('#btnPause');
     await P.click('#btnQuit');
     await P.click('#btnFlyLast');
