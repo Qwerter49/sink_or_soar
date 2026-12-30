@@ -13,7 +13,7 @@
      (CRUISE.room, looking ahead along the path). After a tap or a push it does not start by itself again until you have been in lift. A bar that is
      still all the way in at the end makes no dive until it has been let out some (rest).
 
-   To tune it: CRUISE below. Uses: util/util.js, sim/autopilot.js, app/tryouts.js; in flight sim/flight-state.js, sim/flight.js (nearSink), sim/fast-time.js, sim/wind.js
+   To tune it: CRUISE below. Uses: util/util.js, sim/autopilot.js, app/tryouts.js; in flight sim/flight-state.js, sim/flight.js (nearSink), sim/fast-time.js, input/devices.js (pad), sim/wind.js
      (windHere), modes/rivals.js (coreAt), modes/xc.js, app/run-state.js (onTask), config/gliders.js, ui/settings.js, ui/hud.js
      (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
 (() => {
@@ -220,7 +220,8 @@
   // Is this a long glide with quiet hands? real: s since the last picture
   function onGlide(real, bank) {
     if (up > 1) off = false;
-    const quiet = Math.abs(input.roll) < CRUISE.quiet[0] && Math.abs(input.pitch) < CRUISE.quiet[1] && bank < CRUISE.straight;
+    const quiet =
+      !pad.steers() && Math.abs(input.roll) < CRUISE.quiet[0] && Math.abs(input.pitch) < CRUISE.quiet[1] && bank < CRUISE.straight;
     calm =
       !off && quiet && (simSpeed === 1 || SW.handsOff.on()) && S.airT > 20 && S.pos.y > E.world.cloudBase - AIM.under && up < CRUISE.lift
         ? calm + real

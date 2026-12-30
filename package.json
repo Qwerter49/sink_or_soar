@@ -21,6 +21,7 @@
     "vg-twitch": "node tests/vg-twitch.cjs",
     "monkey-bar": "node tests/monkey-bar.cjs",
     "steering": "node tests/steering.cjs",
+    "controller": "node tests/controller.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
     "coring": "node tests/coring.cjs",
     "rival-circles": "node tests/rival-circles.cjs",

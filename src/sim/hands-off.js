@@ -6,14 +6,14 @@
    on the screen slows down too, and it stays off until you have steered. A speed that you pick with the buttons is yours.
 
    To tune it: PACE. Uses: util/util.js, sim/autopilot.js, sim/glide-cruise.js, app/tryouts.js; in flight sim/flight-state.js, config/gliders.js,
-     input/input-state.js. Test: node tests/easy-soaring.cjs idle. */
+     input/input-state.js, input/devices.js (pad). Test: node tests/easy-soaring.cjs idle. */
 (() => {
   'use strict';
   const PACE = {
     speed: 5, // the sim speed it goes up to
     soft: [0.22, 2.2], // 1/s: up in about 20 s, down in about 2 (sim/autopilot.js)
     after: 2, // s of real time with quiet hands before it starts
-    quiet: 0.15, // the bar this close to its middle counts as no input
+    quiet: 0.15, // the bar this close to its middle counts as no input (a controller: the stick at its middle)
     bank: 12 * DEG, // more is a turn
     trim: [0.85, 1.2], // times the trim speed
     low: 120, // m over the ground, also on the path ahead: normal speed
@@ -21,7 +21,7 @@
   };
   let still = 0, // s of real time without input
     off = false; // ended with a tap
-  const quiet = h => Math.abs(h.roll) < PACE.quiet && Math.abs(h.pitch) < PACE.quiet;
+  const quiet = h => !pad.steers() && Math.abs(h.roll) < PACE.quiet && Math.abs(h.pitch) < PACE.quiet;
   const level = () => {
     axes();
     return Math.abs(Math.atan2(-_r.y, _u.y)) < PACE.bank;

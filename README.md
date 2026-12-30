@@ -219,6 +219,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run follow-cam` checks that the chase cam keeps the glider and the pilot in the middle of the picture while you look around, in the air, over trees, on the ramp and on landing.
 - `npm run graphics` sets each of the graphics settings on a phone and a computer, checks what it changes, and that a frame rate limit leaves the flight the same.
 - `npm run vario` checks the instrument, its thermal assistant and the VG rope at both sites (docs/VARIO.md).
+- `npm run controller` checks that a stick thrown over rolls the wing no faster than a thumb can follow, off the launch and in flight.
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - `npm run tilt-lessons` flies training hill lessons on tilt, as a new pilot with a phone in hand would (made-up readings).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).

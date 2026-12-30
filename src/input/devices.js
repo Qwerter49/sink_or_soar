@@ -342,7 +342,24 @@ function relSpring(ax, v, t, dt) {
      - moving out or reversing: the move-out spring (stiffer for big steps and flicks; keys also capped in speed);
      - on the run, or at 5x / 10x: a plain first-order follow (k per frame): direct is true. */
 const EASE_W = 11; // critically damped: 90% of the step in ~0.35 s
-function barFilter(ax, v, t, direct, kb, k, dt, sn) {
+/* The controller's roll. A thumb throws the stick over in a twentieth of a second, which a finger on the glass or a tilted phone can't, and as a
+     flick that rolls the wing over at once. So here the bar has a top speed, there is no snap, and it is back sooner once the stick is let go.
+     All of it goes by real seconds, so a faster game speed makes the stick no sharper. */
+const PAD_ROLL = {
+  cap: 1.4, // bar units/s, moving out: the whole way takes about 0.8 s
+  back: 5, // spring W with the stick let go: 95% in about 1 s
+  off: 0.6 // the most roll just off the launch, where hanging upright swings the bar further (UPRIGHT_ROLL_BOOST, src/sim/flight.js)
+};
+function barFilter(ax, v, t, direct, kb, k, dt, sn, byPad) {
+  if (byPad) {
+    const out = Math.abs(t) > Math.abs(v) || t * v < 0;
+    if (direct) return out ? v + clamp((t - v) * k, -PAD_ROLL.cap * dt, PAD_ROLL.cap * dt) : lerp(v, t, k);
+    return t === 0
+      ? barSpring(ax, v, t, PAD_ROLL.back, 0, dt)
+      : out
+        ? outSpring(ax, v, t, RC.outR, PAD_ROLL.cap, dt, 0)
+        : barSpring(ax, v, t, EASE_W, 0, dt);
+  }
   if (direct) return lerp(v, t, k);
   if (t === 0) return relSpring(ax, v, t, dt);
   const r = ax === 'r',
@@ -377,6 +394,7 @@ const syncBar2 = () => {
 const handMix = (uL, uR) => ({ r: clamp(uL - uR, -1, 1), p: -(uL + uR) / 2 });
 const pad = {
   on: false,
+  rolls: false, // the stick was the last to roll the wing
   name: '',
   lx: 0,
   ly: 0,
@@ -387,7 +405,9 @@ const pad = {
   prev: [],
   hold: {}, // seconds each PAD_HOLD button has been held
   sens: store.get('padSens') || 'normal',
-  twin: store.get('padTwin') === '1'
+  twin: store.get('padTwin') === '1',
+  // Is a stick being held over? By the stick and not by the bar, because half a stick is still little bar
+  steers: () => pad.on && Math.max(Math.hypot(pad.lx, pad.ly), pad.twin ? Math.hypot(pad.rx, pad.ry) : 0) > 0.15
 };
 const PAD_EXPO = { soft: 1.35, normal: 1, sharp: 0.6 },
   PAD_DZ = 0.12;
@@ -877,11 +897,9 @@ function padBar() {
   return { r: ex(pad.lx, padRollE()), p: ex(p, p < 0 ? RC.expoPush : RC.expoP) };
 }
 // A softer roll curve for the stick:
-// half stick gives 20% roll, and 16% on the run and for the first ~3 s off launch, easing back by 6 s. Full stick is still full.
-const padRollE = () => {
-  const off = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0;
-  return lerp(0.8, 0.9, off);
-};
+// half stick gives 20% roll, and 16% on the run and for the first ~3 s off launch, easing back by 6 s.
+const justOff = () => (state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0); // 1 just off the launch .. 0
+const padRollE = () => lerp(0.8, 0.9, state === 'ready' || state === 'launch' ? 1 : justOff());
 /* How far the finger has slid for pitch: 0 where it went down, 1 at a full pull-in (DRAG_IN px), below 0 pushed out.
      A finger that slides on past a full pull-in in flight takes the end of the range with it (farIn), and on the way back the whole way counts:
      the bar comes out from the first pixel, and is at trim where the finger went down. It lasts until the finger is back there or lifted. */
@@ -987,9 +1005,11 @@ function readInput(dt) {
     const q = padBar(),
       g = onRun ? 0.85 : 1,
       pp = invertPitch ? -q.p : q.p;
-    r = clamp(r + q.r * g, -1, 1);
+    r = clamp(r + q.r * g * lerp(1, PAD_ROLL.off, justOff()), -1, 1);
+    if (q.r) pad.rolls = true;
     p = clamp(p + pp * g, -1, 1);
   }
+  if (kr || b2key || byDrag || (byTilt && !pad.steers())) pad.rolls = false;
   if (!b2) r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!(pad.lx || (pad.twin && (pad.rx || pad.ly || pad.ry)))));
   const k = Math.min(1, dt * (fast ? fast.follow : onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
   if (fast) {
@@ -1017,6 +1037,6 @@ function readInput(dt) {
   input.snapR = direct ? 0 : sR;
   input.snapP = direct ? 0 : sP;
   if (direct) barV.r = barV.p = 0;
-  input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR);
+  input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR, pad.rolls && !onRun && !fast);
   input.pitch = barFilter('p', input.pitch, p, direct, kb, onRun ? k : Math.min(1, dt * 5), dt, sP);
 }

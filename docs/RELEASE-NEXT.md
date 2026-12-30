@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 683: the controller's roll (`PAD_ROLL` in `src/input/devices.js`: `cap` higher is quicker, `off` is the roll just off the launch; test: `npm run controller`). Cause: the stick reached full bar in under 0.2 s, and since the faster game speed (Build 591, 175% since 610) the Falcon banked up to 60 degrees in half a second off the launch; production has it too. To try, with a controller: launch the Falcon and turn along the ridge, circle in a thermal, then a wingover on the Sport 3. Still too sharp, or now too slow? Touch, tilt and keys are unchanged. Not tested on a real controller.
+
 Build 681: the school's rental Falcon is mended for free in career mode (test: `npm run career`). To try: fly the rental, break a tube or tear the sail, and fix it in the shop, also with no money. A totaled rental still can't be mended.
 
 Build 680: the Woody Valley Tenax 4 (`TENAX_PTS` and `PRICE.tenax` in `src/modes/career.js`; test: `node tests/career.cjs`). The $300 price is Claude's choice. To try: in career mode with a pod harness, buy it in the shop or try it on in the workshop, and check the efficiency goes up by one.
