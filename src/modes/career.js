@@ -65,13 +65,15 @@
     { flights: 10, wind: 6, to: 11 },
     { flights: 20, wind: 8, to: 12 }
   ];
+  const FIRST_AERO = ['wo1', 'wo3']; // the aerobatics tasks of flights AERO_AT to FREE_AT, in order
   const BEHIND = 1, // mph from behind at the most, as long as you have limits
     CALM = 0.5, // mph
     TEN_AT = 10, // flights before Dusty says how things work from here, and about thermals the flight after
     VARIO_AT = 15, // ...before he says to get a vario
     GLASS_BY = 15, // ...and up to which a day has a glass-off for sure, until one is flown (from a flight before TEN_AT: a day holds several)
     FREE_AT = 20, // ...before the open tasks begin, and any hour
-    AERO_AT = 22, // ...before the aerobatics crew comes over
+    AERO_AT = 12, // ...before Joe comes over and his first wingovers are on the list (FIRST_AERO)
+    CREW_AT = 22, // ...before the rest of the aero tasks, and the aerobatics crew flies with you
     WEEKEND_AT = 30, // ...before the first Wingman Weekend
     WEEKEND_EVERY = { closed: 4, open: 10 }, // days from the last day of one to day 1 of the next: until the competitions take you, and after
     MIDDAY = [12, 17], // hours in which you need all your own gear
@@ -315,7 +317,9 @@
       const left = T.SCHOOL.filter(t => !s.done[t.key] && !STEPS.some(q => (q.tasks || []).includes(t.key))),
         rank = t => FROM_TEN.indexOf(t.key) + 1 || FROM_TEN.length + 1;
       if (s.flights >= TEN_AT) left.sort((a, b) => rank(a) - rank(b));
-      return left.slice(0, 1);
+      // (once you know the aerobatics crew, their first wingovers count on top of the school task, one at a time)
+      const aero = s.flights < AERO_AT ? [] : T.OPEN.filter(t => FIRST_AERO.includes(t.key) && !s.done[t.key]).slice(0, 1);
+      return [...left.slice(0, 1), ...aero];
     }
     return openTasks(s);
   }
@@ -324,7 +328,11 @@
     s.flights < FREE_AT
       ? []
       : SW.careerTasks.OPEN.filter(
-          t => !s.done[t.key] && (!t.after || s.done[t.after]) && (!t.rx || ownsRx(s)) && (t.kind !== 'aero' || s.flights >= AERO_AT)
+          t =>
+            !s.done[t.key] &&
+            (!t.after || s.done[t.after]) &&
+            (!t.rx || ownsRx(s)) &&
+            (t.kind !== 'aero' || s.flights >= CREW_AT || (s.flights >= AERO_AT && FIRST_AERO.includes(t.key)))
         );
   // The course among them that is flown: the one you picked, else the first
   function courseOf(s) {
@@ -536,7 +544,8 @@
         s.grounded = true;
         notes.push('You were seen flying over the ridge without a parachute. You are grounded until you buy one.');
       }
-      if (!step.tasks && !s.event && !done.length && tasks.length === 1) notes.push(`Not yet: ${tasks[0].text}`);
+      const school = tasks.filter(t => !FIRST_AERO.includes(t.key)); // (the wingovers on top can wait: no 'not yet' for them)
+      if (!step.tasks && !s.event && !done.length && school.length === 1) notes.push(`Not yet: ${school[0].text}`);
     }
     write(s);
     return { passed: done.length > 0, note: notes.join(' '), first };
@@ -920,6 +929,7 @@
     }
     if (s.flights < LIMITS[0].flights) return `${n(LIMITS[0].flights)} to launch until ${SW.day.text(LIMITS[1].to)}`;
     if (s.flights < LIMITS[1].flights) return `${n(LIMITS[1].flights)} to launch until ${SW.day.text(LIMITS[2].to)}`;
+    if (s.flights < AERO_AT) return `${n(AERO_AT)} to meet the aerobatics crew`;
     if (s.flights < FREE_AT) return `${n(FREE_AT)} to launch in any wind, and at midday with your own gear`;
     const lacks = [
       [s.fly === 'school' || !owns(s, s.fly), 'your own glider'],
@@ -928,7 +938,6 @@
       [!s.kit.chute, 'a parachute']
     ].filter(([no]) => no);
     if (lacks.length) return `get ${lacks.map(([, what]) => what).join(', ')}, and you fly at midday`;
-    if (s.flights < AERO_AT) return `${n(AERO_AT)} to meet the aerobatics crew`;
     if (s.flights < WEEKEND_AT) return `${n(WEEKEND_AT)} to enter the Wingman Weekend`;
     if (!compsOpen(s)) {
       const days = weekendIn(s),
@@ -1043,7 +1052,7 @@
     if (!current || !current.daily) return null; // (in daily flying there are always the beginners)
     const s = look(),
       midday = !limitsOf(s) && fullKit(s),
-      aero = s.flights >= AERO_AT;
+      aero = s.flights >= CREW_AT;
     return { midday, aero };
   }
   const BEAT = { air: 3, top: 3, tricks: 5 }, // recognition for each pilot you beat, once a day: XC, and aero for the tricks
@@ -1073,9 +1082,9 @@
     ['daily', daily],
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
     ['thermals', s => daily(s) && s.flights > TEN_AT && s.flights < FREE_AT],
+    ['aero', s => daily(s) && s.flights >= AERO_AT],
     ['vario', s => daily(s) && s.flights >= VARIO_AT && s.flights < FREE_AT && !s.kit.vario && !s.kit.nav],
     ['free', s => daily(s) && s.flights >= FREE_AT],
-    ['aero', s => daily(s) && s.flights >= AERO_AT],
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
     ['xc', compsOpen], // (Greg comes over: cross-country, before his invitation)
     ['comps', compsOpen],
@@ -1119,9 +1128,9 @@
     ['daily', 'Daily flying, flight 5', { step: 4, day: 4, flights: 4 }],
     ['six', 'Flight 6', { step: 4, day: 6, flights: 5 }],
     ['ten', 'Flight 11, ten behind you', { step: 4, day: 9, flights: 10, money: 50 }],
+    ['aero', 'Flight 13, the aero crew', { step: 4, day: 11, flights: 12, xc: 60 }],
     ['vario', 'Flight 16, the vario', { step: 4, day: 12, flights: 15, money: 50 }],
     ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
-    ['aero', 'Flight 23, the aero crew', { step: 4, day: 17, flights: 22, xc: 120 }],
     ['weekend', 'Wingman Weekend', { step: 4, day: 22, flights: 30, xc: 120 }],
     ['comps', 'Competitions', { step: 4, day: 30, flights: 40, xc: SPORT_AT, weekendEnd: 29 }],
     ['promoted', 'Hill instructor', { step: 4, day: 38, flights: SENIOR.flights, air: SENIOR.air * 3600, xc: SPORT_AT, weekendEnd: 37 }]
@@ -1272,6 +1281,7 @@
     company,
     BEAT,
     AERO_AT,
+    CREW_AT,
     beat,
     dayOver: () => change(dayPasses),
     stop,

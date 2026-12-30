@@ -434,11 +434,15 @@ const PARTS = {
     ]);
     P.run(`SW.career.flyWith('school')`);
     check('...but midday takes your own gear', /Midday/.test(stop(14, 3)) && stop(18, 3) === '', stop(14, 3));
-    check('two tasks are open', P.run('SW.career.tasks().map(t => t.key)').join() === 'thermal,ten');
+    check('two tasks are open', P.run('SW.career.tasks().map(t => t.key)').join() === 'thermal,ten,wo1');
     P.run('SW.career.dev.taskDone()');
-    check('one done opens the next', P.run('SW.career.tasks().map(t => t.key)').join() === 'ten,ridge');
+    check('one done opens the next', P.run('SW.career.tasks().map(t => t.key)').join() === 'ten,ridge,wo1');
     const crew = await A.jump('aero');
-    check('the aerobatics crew brings aero tasks', crew.join() === 'aero' && P.run(`SW.career.tasks().some(t => t.kind === 'aero')`), crew);
+    check(
+      'Joe comes over after 12 flights with a first wingover on top of the school task',
+      crew.join() === 'aero' && P.run(`SW.career.tasks().map(t => t.kind).join()`) === 'xc,aero',
+      crew
+    );
   },
 
   // Landing out, trees, a totaled glider, and the recognition they cost
@@ -976,7 +980,8 @@ const PARTS = {
     await A.end('firm');
     check('longer up than all five: recognition', A.save().xc >= xc + 15 && /You beat/.test(P.text('#resSub')), P.text('#resSub'));
 
-    await A.jump('aero');
+    await A.jump('free');
+    P.run(`{ const s = SW.career.progress(); s.flights = SW.career.CREW_AT; store.set('career', JSON.stringify(s)); }`); // the crew flies with you later than Joe comes over
     P.run('SW.fullDay.calmDay(); SW.fullDay.devHour(6.8)');
     P.run('toMenu()');
     await A.fly();
@@ -1132,7 +1137,7 @@ const PARTS = {
     const ten = await A.jump('ten');
     check('ten flights: Dusty on how things work now', ten.join() === 'ten', ten);
     check('...the flight after: thermals', card(11) === 'thermals', card(11));
-    check('...at fifteen: the vario', card(15, { thermals: 1 }) === 'vario', card(15));
+    check('...at fifteen: the vario', card(15, { thermals: 1, aero: 1 }) === 'vario', card(15));
     check('...and nothing of it after twenty', card(20, { free: 1 }) === null, card(20));
     card(10);
     check('the task is to look around', P.run(`SW.career.tasks()[0].key`) === 'look', P.run(`SW.career.tasks()[0].key`));

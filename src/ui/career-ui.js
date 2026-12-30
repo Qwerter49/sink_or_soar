@@ -153,7 +153,10 @@ SW.careerUi = (() => {
       if (f.site === 'lookout' && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut() && !C.look().seen.xc)
         SW.talk.queue(SW.talkWords.landOut()); // (after Greg's talk it is fine)
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
-      if (C.event() === 'wing' && SW.wingman.on()) SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours()));
+      if (C.event() === 'wing' && SW.wingman.on()) {
+        const flown = SW.fullDay.info().flights; // (this one is written down by now: ui/setup-area.js)
+        SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours(), flown.length ? flown[flown.length - 1].at : SW.day.hour));
+      }
       $('btnHowRes').hidden = true;
       if (flight) compDay(flight);
     };
@@ -573,7 +576,7 @@ SW.careerUi = (() => {
                 .join('')
             : '') +
           (open
-            ? `<p class="fine">Each midday pilot you beat on time in the air or on height: +${C.BEAT.air} XC, once a day.${s.flights >= C.AERO_AT ? ` Each aerobatics pilot you beat on trick points in the calm hours: +${C.BEAT.tricks} aero.` : ''}</p>`
+            ? `<p class="fine">Each midday pilot you beat on time in the air or on height: +${C.BEAT.air} XC, once a day.${s.flights >= C.CREW_AT ? ` Each aerobatics pilot you beat on trick points in the calm hours: +${C.BEAT.tricks} aero.` : ''}</p>`
             : '') +
           (done.length ? head(`DONE: ${done.length}`) + `<p class="fine">${done.map(t => escHtml(t.name)).join(', ')}</p>` : ''),
         act: {

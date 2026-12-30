@@ -7,13 +7,13 @@
      SW.talkWords.landOut()         Dusty after the first landing outside the field
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
-     SW.talkWords.wingDay()         Roxy before a day of the weekend: when to fly
-     SW.talkWords.wingFlight(r)     Roxy after a flight of it: r is SW.wingman.yours()
+     SW.talkWords.wingDay()         Roxy before a day of the weekend: the weather, when to fly and when not to
+     SW.talkWords.wingFlight(r, at) Roxy after a flight of it: r is SW.wingman.yours(), at is the hour it was launched
    Uses: modes/career.js, modes/wingman.js, modes/full-day.js, modes/forecast.js, sim/day.js, ui/career-cards.js (the box pattern), app/shared.js.
    Used by: ui/career-ui.js, ui/menus.js. */
 'use strict';
 SW.talkWords = (() => {
-  const JOE_AT = 60, // aero recognition from which Joe comes to say well done...
+  const JOE_AT = 10, // aero recognition from which Joe comes to say well done (a first wingover)...
     JOE_COMP_AT = 200, // ...and talks about aero comps; Greg from the recognition that opens the sport comps (modes/career.js SPORT_AT)
     says = (who, ...texts) => texts.map(text => ({ who, text })),
     dusty = (...t) => says('dusty', ...t);
@@ -191,7 +191,11 @@ SW.talkWords = (() => {
           says(
             'joe',
             'Nice flying. Ever been upside down? I’m Joe. I run the aerobatics crew, if anybody actually runs it.',
-            'We want you trying wingovers with us. Aero tasks are in your list now. They earn aero recognition. Impress me.'
+            'Aerobatics is trading speed for height and back. Start with a wingover: pull in for speed, roll into a turn, then push out so she climbs.',
+            'At the top she goes slow and light, swings over the low wingtip and dives out. That dive gives you your speed back. Then roll the other way.',
+            'Straight talk: this is riskier than anything you’ve done. Hang up there with the wings level and she stalls, and the dive eats height fast.',
+            'So do it high, clear of the ridge and everybody else. Never low. Get it wrong near the ground and you’re hurt, or buying tubes.',
+            'One wingover and a safe landing. It’s on your task list and pays aero recognition. No rush, stay in one piece.'
           ),
         weekend: () =>
           says(
@@ -239,31 +243,88 @@ SW.talkWords = (() => {
     return pages;
   }
 
-  /* The hour of the report with the best lift that can be launched in: not much wind, and not from behind the ramp */
-  function bestHour() {
-    const good = SW.fullDay
-      .forecast()
-      .filter(h => h.hour >= Math.floor(SW.day.hour) && h.mph <= 18 && (h.mph < SW.forecast.CALM || Math.abs(h.from) < 70));
-    const lift = h => (h.lift === SW.forecast.GLASS ? 1.5 : h.lift);
-    return good.reduce((best, h) => (!best || lift(h) > lift(best) ? h : best), null);
+  /* ---------- Roxy, in a Wingman Weekend. All she knows is the report (modes/forecast.js), which can be wrong ---------- */
+  const MORNING_TO = 11, // the hour from which a flight is no early one
+    GOOD_MPH = 18, // more wind than this is too much
+    BEHIND_MPH = 2, // from behind...
+    CROSS_MPH = 6.7, // ...or across, this much and nobody launches (sim/day-wind.js launchable)
+    LIGHT_MPH = 3; // under this, which way it blows is not worth a word
+  // Why not to launch in the wind of an hour of the report: a key of WHY, or ''
+  function badWind(h) {
+    if (h.mph > GOOD_MPH) return 'strong';
+    if (h.mph < SW.forecast.CALM) return '';
+    const a = (h.from * Math.PI) / 180;
+    if (h.mph * Math.cos(a) <= -BEHIND_MPH) return 'back';
+    return Math.abs(h.mph * Math.sin(a)) >= CROSS_MPH ? 'cross' : '';
+  }
+  const WHY = {
+    back: 'it’s over the back. You’d be running downwind, never get flying speed and drop off the ramp.',
+    cross: 'too much cross wind. It lifts a wing on your run and swings you toward the trees.',
+    strong: 'it’s blowing too hard. You can’t hold the wing on the ramp, and it can push you back over the mountain.'
+  };
+  // The hours of each kind of bad wind, in words: [[kind, '11:00 AM to 2:00 PM']]
+  function badTimes(hours) {
+    const spans = {};
+    for (const h of hours) {
+      const kind = badWind(h);
+      if (!kind) continue;
+      const list = (spans[kind] = spans[kind] || []),
+        last = list[list.length - 1];
+      if (last && last[1] === h.hour) last[1]++;
+      else list.push([h.hour, h.hour + 1]);
+    }
+    return Object.entries(spans).map(([kind, list]) => [
+      kind,
+      list.map(([a, b]) => `${SW.day.text(a)} to ${SW.day.text(b)}`).join(' and ')
+    ]);
+  }
+  // The day in a few lines: morning, afternoon and evening, and clouds that shut out the sun
+  function breakdown(report) {
+    const part = (hour, name) => {
+      const h = report.find(q => q.hour === hour);
+      if (!h) return '';
+      const a = Math.abs(h.from),
+        way = h.mph < LIGHT_MPH ? '' : a <= 30 ? ' up the ramp' : a >= 100 ? ' over the back' : ' across';
+      return `${name} ${tempWords(h.temp)}, ${h.mph} mph${way}.`;
+    };
+    const shut = report.find(h => h.hour >= 11 && h.cloud >= 90);
+    return [
+      `Here’s today. ${[part(9, 'Morning:'), part(14, 'Afternoon:'), part(18, 'Evening:')].filter(Boolean).join(' ')}`,
+      ...(shut ? [`Clouds cover the sky around ${SW.day.text(shut.hour)}. Once the sun’s gone, the air goes dead.`] : [])
+    ];
   }
   function wingDay() {
     if (!once(`wingDay${SW.career.look().day}`)) return [];
-    const h = bestHour(),
+    const report = SW.fullDay.forecast(),
+      left = report.filter(h => h.hour >= Math.floor(SW.day.hour)),
+      good = left.filter(h => !badWind(h)),
       hello = once('roxy')
         ? says('roxy', "Hi, I'm Roxy. Willie paired us up for the weekend. I'll tell you when I'd fly, and what I see after each flight.")
         : [];
-    if (!h) return [...hello, ...says('roxy', 'The report has nothing friendly left today. Watch the windsock, and don’t force it.')];
-    const at = SW.day.text(h.hour),
-      lift = SW.forecast.LIFT[h.lift];
+    // The early flight is for a landing on the board, so nothing here about lift
+    const early = good.find(h => h.hour >= 8 && h.hour < MORNING_TO),
+      later = good.filter(h => h.hour >= (early ? MORNING_TO : Math.floor(SW.day.hour))),
+      glass = later.find(h => h.lift === SW.forecast.GLASS),
+      best = later.reduce((b, h) => (h.lift < SW.forecast.GLASS && (!b || h.lift > b.lift) ? h : b), null),
+      plan = [];
+    if (early)
+      plan.push(
+        `Go early first, around ${SW.day.text(early.hour)}. ${early.mph <= 8 ? 'Calm and easy.' : 'It’s manageable then.'} Only your best flight counts, so get a good landing on the board before anything else.`
+      );
+    else if (SW.day.hour < MORNING_TO) plan.push('No good early launch in the report today, so don’t force one. Wait for it.');
+    if (glass)
+      plan.push(
+        `${early ? 'Then go back up' : 'I’d go'} for the glass-off, around ${SW.day.text(glass.hour)}. Smooth evening lift along the ridge: that’s your shot at a long one.`
+      );
+    else if (best)
+      plan.push(
+        `No glass-off in the report. ${early ? 'For a second go' : 'I’d fly'} around ${SW.day.text(best.hour)}${best.lift ? `, when it calls the lift ${SW.forecast.LIFT[best.lift]}` : ', and make the landing count'}.`
+      );
+    if (!good.length) plan.push('The report has nothing friendly left today. Watch the windsock, and don’t force it.');
+    const bad = badTimes(left).map(([kind, when]) => `Don’t launch ${when}: ${WHY[kind]}`);
     return [
       ...hello,
-      ...says(
-        'roxy',
-        h.lift
-          ? `I'd launch around ${at}. The report calls the lift ${lift} then, wind about ${h.mph} mph. It can be wrong, so watch the birds too.`
-          : `No real lift in the report. I'd go around ${at}, about ${h.mph} mph of wind, and put everything into the landing.`
-      )
+      ...says('roxy', ...breakdown(report), ...plan, ...bad, 'The report can be wrong, so check the windsock before you run.')
     ];
   }
   // As you get to the set-up area: the first day with ridge lift that you may launch in, and a glass-off while you still hear about those from him
@@ -312,7 +373,7 @@ SW.talkWords = (() => {
         )
       : [];
   }
-  function wingFlight(r) {
+  function wingFlight(r, at) {
     const W = SW.wingman;
     if (r.where === 'INJURED' || r.where === 'CRASHED')
       return says(
@@ -320,19 +381,21 @@ SW.talkWords = (() => {
         'You okay? A broken landing scores nothing. Tomorrow: set up early, fly final straight and fast, and flare once.'
       );
     if (r.where === 'NOT LANDED') return says('roxy', 'A flight only scores a landing if you land it. Bring it home next time.');
+    const land =
+      r.land >= W.RINGS[0][1]
+        ? 'And a bullseye. I have nothing to teach you there.'
+        : r.land > W.SAFE
+          ? 'Nice spot landing. The middle is worth 40, so plan your final a little tighter.'
+          : 'There’s up to 40 points on the target. Do your last turn so final points right at the bullseye.';
+    if (at < MORNING_TO)
+      return says('roxy', `That’s ${r.pts} points on the board before lunch. Now you can go again later with nothing to lose.`, land);
     const fly = r.what.endsWith('min')
-        ? r.fly >= W.AIR_MOST
-          ? 'A full hour. Maximum air points, beautiful.'
-          : `${r.what} up, a point a minute. When it beeps, circle and stay with it. No lift? Work the ridge.`
-        : r.what === 'whole task'
-          ? 'Whole task! That’s every flying point there is.'
-          : `You made ${r.what}. Climb higher before you glide off, and leave a thermal only when you can reach the next.`,
-      land =
-        r.land >= W.RINGS[0][1]
-          ? 'And a bullseye. I have nothing to teach you there.'
-          : r.land > W.SAFE
-            ? 'Nice spot landing. The middle is worth 40, so plan your final a little tighter.'
-            : 'There’s up to 40 points on the target. Do your last turn so final points right at the bullseye.';
+      ? r.fly >= W.AIR_MOST
+        ? 'A full hour. Maximum air points, beautiful.'
+        : `${r.what} up, a point a minute. When it beeps, circle and stay with it. No lift? Work the ridge.`
+      : r.what === 'whole task'
+        ? 'Whole task! That’s every flying point there is.'
+        : `You made ${r.what}. Climb higher before you glide off, and leave a thermal only when you can reach the next.`;
     return says('roxy', fly, land);
   }
   return { brief, school, afterFlight, hill, card, tasks, today, landOut, wingDay, wingFlight, JOE_AT };
