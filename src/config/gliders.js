@@ -40,6 +40,7 @@ const fitPolar = (v1, s1, v2, s2) => {
      rollGain 3.0-3.8       how fast the bank chases the target (per second). rollMax 1.9-2.2 rad/s: the fastest it ever rolls.
      rollTrim 0.35-0.6      share of that roll rate left at trim speed: higher = less lag. rollSlowV 0.88-0.93, rollFullV 1.3-1.4: times trim
                       speed, below which there is next to no roll and above which there is all of it (rollAuthority in src/sim/flight.js).
+     vgTwitch 0-1           how twitchy the roll gets at full VG in a dive (src/sim/vg-twitch.js). Sport 3 0.3, Gecko and Litespeed RX 1; none when not given.
      turn 2.5-2.8           how quickly the heading follows the bank (1 = a textbook coordinated turn).
    Pitch (the bar asks for a speed; the nose finds the angle that gives it):
      kV 3.0, kVd 4.6        degrees of nose change per m/s too fast (kV) or too slow (kVd). Higher = twitchier speed hold.
@@ -94,6 +95,7 @@ const GLIDERS = {
     vg: true,
     woEasy: true, // woEasy: wingovers start more easily (src/sim/wingover.js) // VG: src/sim/vg.js (these are the loose numbers)
     woBankMax: 145 * DEG,
+    vgTwitch: 0.3,
     area: 14.4,
     areaFt: 155,
     spanM: 9.6,
@@ -189,6 +191,7 @@ const GLIDERS = {
     canLoop: true,
     woBankMax: 179 * DEG,
     canRoll: true, // loops; barrel rolls (freestyle, src/sim/flight.js S.rollOn)
+    vgTwitch: 1,
     area: 13.9,
     areaFt: 150,
     spanM: 10.27,

@@ -199,8 +199,8 @@ function pushDive(t) {
      2. startSpinIfHeld   a stall held banked and pulled up becomes a flat spin (then stepSpin flies the step instead)
      3. readControls      the bar after it is softened for the situation (just off launch, upright, near the stall, loops)
      4. wingover          src/sim/wingover.js: a wingover flies the glider itself while it is on
-     5. rollRate          the bank the bar asks for and how fast the wing rolls toward it (also slip and barrel rolls); src/sim/settle.js calms a
-                          twitchy glider here and in 7
+     5. rollRate          the bank the bar asks for and how fast the wing rolls toward it (also slip and barrel rolls); src/sim/vg-twitch.js makes
+                          it twitchy at full VG in a dive, and src/sim/settle.js calms a twitchy glider here and in 7
      6. holdPushOut       a long deep push-out, released, turns into a recovery dive
      7. pitchRate         how fast the nose moves: the bar asks for a speed and the nose finds the angle (also stall, loop, flare)
      8. launchPitch       the dive off the ramp or cliff and the zoom after a strong-wind launch
@@ -230,7 +230,7 @@ function step(dt) {
   const woOn = wingover(dt, c.r, c.p, bank, gam); // a wingover flies the glider itself (src/sim/wingover.js)
   thermalFallout(dt, woOn); // circling out of a thermal: a rough patch and a short dive (src/sim/wind.js)
   const roll = rollRate(dt, c, bank, gam, fastSim, woOn),
-    rr = SW.settle.rollRate(roll.rr, c.r, bank),
+    rr = SW.settle.rollRate(SW.vgTwitch.rollRate(dt, roll.rr, bank, woOn), c.r, bank), // (full VG in a dive: src/sim/vg-twitch.js)
     slip = roll.slip * (1 - settled);
   // The wingover already dives out of the climb. Don't queue a second recovery dive on release.
   if (woOn) S.pushT = 0;

@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 640: full VG is for the glide, not for turning. In a dive with the VG all the way on, the Litespeed and the Gecko get twitchy in roll: they answer the bar sharply, swing past the bank you asked for and rock, and bumps kick them harder. The Sport 3 hardly does it, and at 3/4 VG nothing changes. Let some VG off, slow down, or push out a little to calm it.
 - DEV Build 639: steep turns cost height. A gentle thermal circle, up to about 40 degrees of bank, climbs as before, but from there on the sink grows quickly: at 60 degrees about twice what it was. Hold a hard, fully banked turn and the glider slips: it slides toward the low wing, turns wider, drops its nose, shudders and loses about three times the height it did (half as much again on the Falcon, which already slipped). Push out a little to tighten the turn and end most of the slip. The training hills fly as before.
 - DEV Build 638: Workshop: on a phone held sideways, or in a low window, the top of the garage picture could be black. It shows the whole garage now.
 - DEV Build 637: The workshop has a new page, Gear: pick the colors of your harness, its stripe and your helmet, and see them on a pilot under the glider. They go with you from glider to glider. The SAIL row in SETTINGS is gone; the colors you had picked there stay until you change them.

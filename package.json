@@ -17,6 +17,7 @@
     "stalls": "node tests/stalls.cjs",
     "breakup": "node tests/breakup.cjs",
     "turns": "node tests/turns.cjs",
+    "vg-twitch": "node tests/vg-twitch.cjs",
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
     "coring": "node tests/coring.cjs",

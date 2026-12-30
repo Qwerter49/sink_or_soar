@@ -68,6 +68,8 @@ jobs:
         run: node tests/breakup.cjs
       - name: Turns (a thermal circle stays cheap, a steep turn sinks, a hard one slips)
         run: node tests/turns.cjs
+      - name: Full VG in a dive is twitchy, 3/4 VG is not
+        run: node tests/vg-twitch.cjs
       - name: Guided mountain flights (Dusty's words and the landing markers)
         run: node tests/mountain-guide.cjs
       - name: Top speed (no dive passes a glider's never-exceed speed or its steepest angle)
