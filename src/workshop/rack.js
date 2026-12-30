@@ -2,12 +2,13 @@
    garage behind it (stage.js) wears what you pick at once. The name of the glider stands over the rack on every page. The cards fold away, so the whole glider is in view.
 
      SW.workshop.rack.begin(root)    fills the workshop's page (door.js) and shows the glider you fly
-     act(what)      does what a button says in its data-a: "part:2", "turn:1", "row:0", "pick:1:aero", "step:-1", "glider:1", "fold", "buy", "back", "done"
+     act(what)      does what a button says in its data-a: "part:2", "turn:1", "row:0", "pick:1:aero", "step:-1", "glider:1", "fold", "buy", "sail", "back", "done"
      key(e), pad(pressed, left, right)    the keyboard and the controller; both return true for what they used
      resize(), end()
 
    What there is to pick, what it does and where it is kept: config/glider-setup.js. In career mode a part of the shop can be tried on before it is yours: it hangs on the
-   glider here until you buy it or leave. The school's Falcon stays as it is.
+   glider here until you buy it or leave. The school's Falcon stays as it is, but for your vario. A used glider's sail pages are closed until it has a new sail, which
+   can be bought right there.
    To change: lay() and spots() say where everything goes, by the shape of the screen: 'wide', 'short' (a phone on its side) or 'tall' (held upright); the looks are in
      workshop.css.
    Uses: src/workshop/stage.js, config/glider-setup.js, gliders.js, modes/career.js, render/vario.js, sails.js, sim/vg.js, input/input-state.js, ui/menus.js (gliderOK), audio/feedback.js,
@@ -35,13 +36,16 @@ SW.workshop.rack = (() => {
     isSchools = () => wing() === 'school';
   const parts = () => setups.PARTS.filter(p => setups.rows(p.id).length);
   const partNow = () => parts()[part];
-  // The rows of the part that is open. The school's glider can only be changed for another one
-  const rows = () =>
-    partNow().id === 'main'
-      ? setups.rows('main').filter(r => r.id === 'glider' || !isSchools())
-      : isSchools()
-        ? []
-        : setups.rows(partNow().id);
+  // A page of the sail that came with a used glider: nothing on it can be changed
+  const closed = () => ['top', 'under', 'mylar'].includes(partNow().id) && setups.sewn();
+  // The rows of the part that is open. On the school's glider you can only take another one, and set your vario
+  const rows = () => {
+    if (closed()) return [];
+    const list = setups.rows(partNow().id);
+    return isSchools() ? list.filter(r => ['glider', 'vario', 'varioAt'].includes(r.id)) : list;
+  };
+  // The new sail of the shop, offered on a closed page
+  const newSail = () => (closed() && C.offHours() && C.shop().find(i => i.id === 'sail')) || null;
   // The gliders you can put on the stand: [{ id, name, note, key, off }]
   function gliders() {
     if (free())
@@ -131,9 +135,16 @@ SW.workshop.rack = (() => {
       draw();
     });
   }
+  function buySail() {
+    if (!newSail() || !C.buy('sail')) return;
+    SW.workshop.changed();
+    SW.feedback.play('go', 2);
+    stage.dress(setupNow(), varioNow(), 'sail');
+  }
   function buy() {
     const all = bill();
-    if (!all.length || !C.offHours() || all.reduce((sum, i) => sum + i.price, 0) > C.look().money) return;
+    if (!all.length) return buySail(); // (the button of a closed page, by key or controller)
+    if (!C.offHours() || all.reduce((sum, i) => sum + i.price, 0) > C.look().money) return;
     for (const { row: r, need } of all) {
       if (!C.buy(need)) continue;
       const id = tried[r.id];
@@ -184,6 +195,7 @@ SW.workshop.rack = (() => {
       bring(list[(i + +by + list.length) % list.length].id);
     },
     buy,
+    sail: buySail,
     fold() {
       const was = plan.rackHigh;
       folded = !folded;
@@ -197,13 +209,13 @@ SW.workshop.rack = (() => {
     done: () => SW.workshop.close()
   };
   // What asks for the cards while they are away only brings them back
-  const CARDS = ['part', 'turn', 'row', 'pick', 'step', 'back', 'buy'];
+  const CARDS = ['part', 'turn', 'row', 'pick', 'step', 'back', 'buy', 'sail'];
   function act(what) {
     let [name, ...args] = what.split(':');
     const before = viewNow();
     if (folded && CARDS.includes(name)) {
       ACTS.fold();
-      if (['step', 'back', 'buy'].includes(name)) name = '';
+      if (['step', 'back', 'buy', 'sail'].includes(name)) name = '';
     }
     if (name) ACTS[name](...args);
     SW.feedback.play(name === 'back' || !root ? 'back' : 'pick');
@@ -433,10 +445,17 @@ SW.workshop.rack = (() => {
               .join('') +
             (on.next < 0 ? '' : button(`row:${on.next}`, 'More \u25b8', { cls: 'tab more', style: spot.tab(on.shown) })) +
             options.map((o, i) => card(r, o, i, spot.card(i))).join('')
-          : '<p class="none">This one belongs to the school and stays as it is. Buy a glider of your own in the shop, and set it up here.</p>') +
-        (spot.stats ? `<ul class="stats" aria-label="How it flies" style="${spot.stats}">${bars()}</ul>` : '') +
+          : closed()
+            ? sewnWords()
+            : '<p class="none">This one belongs to the school and stays as it is. Buy a glider of your own in the shop, and set it up here.</p>') +
+        (spot.stats && !closed() ? `<ul class="stats" aria-label="How it flies" style="${spot.stats}">${bars()}</ul>` : '') +
         '</section>'
       );
+    }
+    function sewnWords() {
+      const sail = newSail(),
+        words = 'This sail came with the glider and stays as it is. Put a new sail on to pick your own design and colors.';
+      return `<p class="none">${words}${sail ? `<br><br>${button('sail', `New sail $${fmtN(sail.price)}`, { cls: 'buy', off: !sail.can })}` : ''}</p>`;
     }
     slide = 0;
     const again = had && [...menu.querySelectorAll('[data-a]')].find(b => b.dataset.a === had);

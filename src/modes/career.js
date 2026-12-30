@@ -7,7 +7,8 @@
      Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
                             all three cost recognition (LOSS). After Greg's talk on cross-country (card 'xc') landing out costs none
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith). You can have BOXES of them, one for each
-                            storage box at the set-up area (boxesOf, src/ui/glider-boxes.js)
+                            storage box at the set-up area (boxesOf, src/ui/glider-boxes.js). A used one comes with its sail as it is (sailSet): the workshop paints
+                            it only once you have put a new sail on
      Senior                 after SENIOR's flights and hours in the air you are a hill instructor, with better pay, and may buy more than a Falcon
      Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE;
                             each competition day you fly earns recognition (DAY_REC) on top of what the place at the end does (COMP_REC)
@@ -209,7 +210,7 @@
     done: {}, // tasks done: { key: 1 }
     course: null, // the course picked among the open tasks
     kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
-    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part, look: how you set it up (config/glider-setup.js) }
+    wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part, newSail: 1 once you replaced the sail, look: how you set it up (config/glider-setup.js) }
     fly: 'school', // the one you fly
     boxes: [], // your gliders by storage box (boxesOf)
     gigs: { day: 0, list: [] }, // the big jobs of that day (drawGigs)
@@ -629,6 +630,11 @@
   }
   // Which of your gliders (in WINGS) you are on when you fly glider `key` (of GLIDERS); null outside career mode (src/render/sails.js)
   const flying = key => (current && WINGS[look().fly].GL === key ? look().fly : null);
+  // A used glider still has the sail it came with, which can't be painted. (The hours count too: saves of before newSail had a new one at 0)
+  const sailSet = k => {
+    const w = look().wings[k];
+    return !!w && WINGS[k].used && !w.newSail && w.h >= USED_H;
+  };
   // What the workshop asks (config/glider-setup.js): whether glider k (in WINGS) has a part of the shop, or you have a vario; and how you set k up
   const hasPart = (k, part) => {
       const s = look();
@@ -675,7 +681,8 @@
         'sail',
         `New sail: ${name}`,
         (w.torn === 3 ? `${TEARS[3]}.` : `${Math.floor(w.h)} hours on this one.`) +
-          (own && sailPts(w) < SAIL_PTS ? ` +${SAIL_PTS - sailPts(w)} efficiency` : ''),
+          (own && sailPts(w) < SAIL_PTS ? ` +${SAIL_PTS - sailPts(w)} efficiency.` : '') +
+          (sailSet(s.fly) ? ' And you pick its design and colors' : ''),
         WINGS[s.fly].sail,
         'REPAIRS'
       );
@@ -727,7 +734,9 @@
       if (k === 'school' || owns(s, k)) continue;
       const allowed = WINGS[k].GL === 'falcon' || senior(s),
         may = allowed && !full,
-        sub = used ? `${USED_H} hours on it, and baggy, but your own.` : 'A fresh sail, no parts on it.',
+        sub = used
+          ? `${USED_H} hours on it, and baggy, but your own. Its sail stays as it is.`
+          : 'A fresh sail in your own design, no parts on it.',
         needs = allowed
           ? 'Your storage boxes are full. Sell a glider first'
           : `You need ${SENIOR.flights} flights and ${SENIOR.air} hours in the air to buy one`;
@@ -747,8 +756,10 @@
       s.money -= item.price;
       if (id === 'fix') w.broken = 0;
       else if (id === 'patch') w.torn = 0;
-      else if (id === 'sail') w.h = w.torn = 0;
-      else if (PARTS.includes(id)) w[id] = 1;
+      else if (id === 'sail') {
+        w.h = w.torn = 0;
+        w.newSail = 1;
+      } else if (PARTS.includes(id)) w[id] = 1;
       else if (id.startsWith('spare-')) {
         const part = id.slice(6);
         s.spares = { ...s.spares, [part]: ((s.spares || {})[part] || 0) + 1 };
@@ -1273,6 +1284,7 @@
     worn,
     flying,
     hasPart,
+    sailSet,
     lookOf,
     setLook,
     designs,

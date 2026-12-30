@@ -292,7 +292,11 @@ const PARTS = {
     P.run(`SW.career.dev.add('money', 9000); SW.career.dev.add('flights', 45); SW.career.dev.add('airtime', 10)`);
     const at = P.run('setupWalk.at.x');
     P.run(`SW.careerUi.page('shop')`);
-    for (const id of ['falcon', 'sport']) P.run(`document.querySelector('[data-act="buy:${id}"]').click()`);
+    // (a new glider opens the workshop: leave it, and come back to the shop)
+    const buyNew = id => {
+      P.run(`document.querySelector('[data-act="buy:${id}"]').click(); SW.workshop.close(); SW.careerUi.page('shop')`);
+    };
+    for (const id of ['falcon', 'sport']) buyNew(id);
     check('two bought: a box each, and the school’s in the third', holds() === 'falcon,sport,school', holds());
     check(
       'the shop says which box',
@@ -300,7 +304,7 @@ const PARTS = {
       P.text('#ccBody')
     );
     check('buying leaves you where you stand', Math.abs(P.run('setupWalk.at.x') - at) < 6, [at, P.run('setupWalk.at.x')]);
-    P.run(`document.querySelector('[data-act="buy:rx"]').click()`);
+    buyNew('rx');
     check('the third takes the last box', holds() === 'falcon,sport,rx', holds());
     check('a fourth is not for sale', !P.run(`SW.career.buy('usedRx')`) && /boxes are full/.test(P.text('#ccBody')));
     P.run('SW.careerUi.close()');

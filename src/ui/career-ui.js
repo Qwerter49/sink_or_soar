@@ -652,9 +652,14 @@ SW.careerUi = (() => {
             SW.workshop.open(part);
           },
           buy(id) {
+            const sewn = id === 'sail' && C.sailSet(C.look().fly);
             if (!C.buy(id)) return;
             refit();
-            PAGES.shop();
+            // A new glider, or the first new sail of a used one: straight to the workshop to make it yours
+            const fresh = C.WINGS[id] && !C.WINGS[id].used;
+            if (!fresh && !sewn) return PAGES.shop();
+            close();
+            SW.workshop.open(fresh ? 'main' : 'top');
           },
           fly(k) {
             C.flyWith(k);

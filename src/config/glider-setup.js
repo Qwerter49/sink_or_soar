@@ -8,6 +8,7 @@
      of(key, wing)       the whole setup of glider `key` (of GLIDERS). wing: its name in career mode (WINGS in modes/career.js), else null
      rows(part, key)     the rows of a part that this glider has: a single sheet has no undersail, the Litespeed no kingpost
      lack(row, id)       career mode: what you have to buy first to pick this (an id of its shop), or null
+     sewn()              career mode: the glider still has the sail it came with (a used one), so nothing about its sail can be changed
      change(row, id)     picks it for the glider you fly, saves it and puts it on; '' takes a color or a painting off again
      as(setup, fn)       runs fn as if that were `now`
      colors(setup, picked)   the colors and the painting of its sail over `picked` (the colors of the menu): what drawSail and Ultra's pictures take
@@ -325,7 +326,10 @@ SW.gliderSetup = (() => {
     else if (row === 'load') {
       if (d.key !== key) return false;
       const picks = Object.entries(d.picks).filter(([r, v]) => fits(r, v) && !lack(r, v));
-      save(key, wing, Object.fromEntries(picks));
+      // (a sail that is sewn keeps what it has: only the rest of the design goes on)
+      const kept = sewn() ? Object.entries(saved(key, wing)) : [],
+        others = picks.filter(([r]) => !sewn() || !ofSail(r));
+      save(key, wing, Object.fromEntries([...others, ...kept.filter(([r]) => ofSail(r))]));
       applyGlider(key);
       applyVG();
     } else if (row === 'copy') copy(d);
@@ -343,6 +347,10 @@ SW.gliderSetup = (() => {
   }
 
   /* ---------- What is on a glider ---------- */
+  const ofSail = row => row === 'set' || SAIL.includes(row) || MYLAR.some(([id]) => id === row),
+    sewn = () => !!X.now.wing && career().sailSet(X.now.wing),
+    // A vario is yours, so it goes on the school's glider too. All else of that one, and of the Alpha, stays as it is
+    fixed = (row, key, wing) => key === 'alpha' || (wing === 'school' && !['vario', 'varioAt'].includes(row)) || (ofSail(row) && sewn()); // prettier-ignore
   // For the picture of a set: its picks, and a setup with its own sail
   const setPicks = (id, key) => SETS.find(s => s.id === id && (!s.only || s.only === key)).picks,
     bare = setup => ({ ...Object.fromEntries(Object.entries(setup).filter(([row]) => !SAIL.includes(row))), under: 'panels', top: '' });
@@ -357,6 +365,7 @@ SW.gliderSetup = (() => {
     rows,
     value,
     lack,
+    sewn,
     change,
     wear,
     as,
@@ -397,7 +406,7 @@ SW.gliderSetup = (() => {
         });
     if (part === 'main') {
       const sets = fitting(SETS);
-      return sets.length > 1 ? [...list, { id: 'set', name: 'Colors', list: sets }] : list;
+      return sets.length > 1 && !sewn() ? [...list, { id: 'set', name: 'Colors', list: sets }] : list;
     }
     if (part === 'under') return [...list, ...colorRows(part, key)];
     if (part !== 'top') return list;
@@ -478,7 +487,7 @@ SW.gliderSetup = (() => {
     const { key, wing } = X.now;
     if (row === 'set') return putOn(SETS.find(s => s.id === id && (!s.only || s.only === key)));
     if (DESIGN_ROWS[row]) return wing !== 'school' && key !== 'alpha' && designPick(row, id);
-    if ((id !== '' && !fits(row, id)) || lack(row, id) || wing === 'school' || key === 'alpha') return false; // (those two are not yours)
+    if ((id !== '' && !fits(row, id)) || lack(row, id) || fixed(row, key, wing)) return false;
     if (row === 'vario' || row === 'varioAt') SW.vario.pick(row === 'vario' ? 'kind' : 'side', id);
     else {
       const picks = { ...current(saved(key, wing), key), [row]: id };
@@ -492,7 +501,7 @@ SW.gliderSetup = (() => {
   // A whole look at once: what was picked for the sail goes, and the set's picks come
   function putOn(set) {
     const { key, wing } = X.now;
-    if (!set || wing === 'school' || key === 'alpha') return false;
+    if (!set || fixed('set', key, wing)) return false;
     const others = Object.entries(saved(key, wing)).filter(([row]) => !SAIL.includes(row));
     save(key, wing, { ...Object.fromEntries(others), ...set.picks });
     applyGlider(key);

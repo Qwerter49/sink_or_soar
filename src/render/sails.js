@@ -1,5 +1,6 @@
 /* The sails that come with a glider: the ones you rent are one color with a leading edge of another (the Alpha orange and blue, the Falcon red and white),
-   the used Falcon is white with a red front and the new one is the monarch, color panels on black behind a red leading edge. Any other sail has the colors
+   the used Falcon is white with a red front and the new one is the monarch, color panels on black behind a red leading edge. A used Sport 3 and a used Litespeed
+   have a set sail too. Any other sail has the colors
    picked in the menu (SCHEMES in render/glider-model.js), and so does the pilot under these: a design here only replaces the sail's own colors.
 
    A design: { name, le, body, te, tip, paint(g, w, h) }. The four colors are for what matches the sail on the detailed craft (nose cone, keel pocket,
@@ -16,6 +17,11 @@
     WHITE = '#f4f2ec',
     INK = '#141213',
     BLUE = '#1259c8',
+    NAVY = '#1b2a45',
+    SAND = '#d9cfb4',
+    TEAL = '#2b7f84',
+    GRAPHITE = '#2a2c31',
+    WINE = '#8e2430',
     EDGE = 0.17; // how far back a leading edge of its own color goes, as part of the chord
 
   const plain = color => (g, w, h) => {
@@ -210,12 +216,23 @@
     m.needsUpdate = true;
   }
 
+  // As edged, with a band of another color along the back edge
+  const banded = (body, edge, back) => (g, w, h) => {
+    edged(body, edge)(g, w, h);
+    g.fillStyle = back;
+    g.fillRect(0, h * (1 - 2 * EDGE), w, h * 2 * EDGE);
+    g.fillStyle = 'rgba(0,0,0,.3)'; // the seam
+    g.fillRect(0, h * (1 - 2 * EDGE), w, h / 200);
+  };
+
   const sail = (name, body, le, paint) => ({ name, le, body, te: body, tip: body, paint: paint || edged(body, le) });
   const DESIGNS = {
     alpha: sail('Rental orange', '#ee5a06', BLUE),
     school: sail('Rental red', '#c60c14', WHITE),
     usedFalcon: sail('Red front', WHITE, RED, redFront),
-    falcon: sail('Monarch', INK, RED, monarch)
+    falcon: sail('Monarch', INK, RED, monarch),
+    usedSport: { name: 'Sun faded', le: NAVY, body: SAND, te: TEAL, tip: NAVY, paint: banded(SAND, NAVY, TEAL) },
+    usedRx: { name: 'Old team red', le: GRAPHITE, body: WINE, te: WHITE, tip: GRAPHITE, paint: banded(WINE, GRAPHITE, WHITE) }
   };
   SW.sails = {
     film,

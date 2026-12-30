@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 620: used sails, and the workshop after buying. To try in career mode: buy a used glider and open the workshop (the sail pages offer only a new sail); change its wires and tube finish; buy the new sail there and paint it; buy a new glider and check the workshop opens on it; set your vario on the school's Falcon. A used Sport 3 or Litespeed from an older save now shows its set sail unless you had painted it. Not tested on a phone, controller or graphics card.
+
 Build 620: the training hills' sunrise, done again. To try: start a lesson on the small hill and one on the big hill, on the phone and on the computer. Is the sunrise pretty, do the wisps read as mist, can you still see the barrels and markers, and is the frame rate still good? The sun is painted ahead of you on both hills, so it is not where the real sun would be. Seen only in cloud play-test pictures (phone, High and Ultra graphics), not on a phone or a graphics card. This replaces the look of 615 and 617.
 
 Build 619: Greg's cross-country talk and the training hills on the Lookout map (`src/world/worlds/lookout-hills.js`). To try, with DEV's career jump "Competitions": hear Greg, check the task is Land at the training hills, fly there down the ridge (wind on the ridge or thermals) and land, and see that landing out costs no XC recognition. Not flown all the way yet, and not tried on a phone.
