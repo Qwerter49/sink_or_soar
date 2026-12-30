@@ -37,7 +37,7 @@ SW.careerCards = (() => {
         [88, 300, 'DOWNWIND'],
         [8, 246, 'BASE'],
         [88, 208, 'FINAL'],
-        [186, 424, 'FROM LAUNCH']
+        [172, 424, 'FROM LAUNCH']
       ])
   );
   const CIRCUIT = picture(

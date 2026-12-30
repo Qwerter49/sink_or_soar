@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 65
 
 ## Waiting on DEV
 
+Build 671: Dusty's box pattern and landing cards fit a phone held upright (`.ccMap` rules in `src/ui/styles.css`); production 658r has the hidden NEXT too. To try, on the phone, upright: start a career's mountain talk (or read it on a new career) and press NEXT through the two map cards. Checked in Chromium's phone view from 320 x 480 to 412 x 800, not on a real phone.
+
 Build 670: no HIGHLIGHTS, SAVE REEL or ANALYSIS on the results at the training hills (`showResult` in `src/ui/menus.js`; test: `npm run hills`). To try: land at the hills, and fly a lesson; then check one Lookout flight still has them.
 
 Build 668: a new player on a phone or tablet is asked TILT or TOUCH (`#steerAsk`, `src/input/steering.js`). To try, on the phone: TEST CHANGES, "First start on a phone", upright and sideways. On an iPhone, a real first visit matters too: tapping TILT there should bring up the motion access question (a private tab gives a first visit). Claude's choices: asked until one is picked; players with flights, a career, a name or a score are not asked; computers with a touch screen are not asked. Tested in Chromium's phone view. Not tested on a real phone or iPhone Safari.

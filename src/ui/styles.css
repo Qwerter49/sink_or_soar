@@ -2041,3 +2041,39 @@ body.bar2.coarse #h2R {
     width: 100%;
   }
 }
+/* (a phone held upright, somebody talking over a picture: the face goes beside the words and the picture shrinks to the room that is left, so
+   the button under it stays on the screen) */
+@media (orientation: portrait) and (max-width: 600px) {
+  html #careerCard.jTalk > .card.card:has(.ccMap) {
+    height: 100%;
+    padding: 14px 16px;
+    gap: 8px;
+  }
+  html #careerCard.jTalk .card #ccBody.jLeaf.jLeaf:has(.ccMap) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+  }
+  #careerCard .talk:has(+ .ccMap) {
+    display: block;
+    flex: none;
+  }
+  #careerCard .talk:has(+ .ccMap) .talkFace {
+    float: left;
+    width: 64px;
+    margin: 4px 12px 4px 0;
+  }
+  #careerCard.jTalk .talk:has(+ .ccMap) .lede {
+    font-size: clamp(14px, 2.5vh, 19px);
+    line-height: 1.4;
+  }
+  #careerCard .talk + .ccMap {
+    flex: 1 1 0;
+    min-height: 0;
+    max-height: none;
+    width: auto;
+    max-width: 100%;
+    align-self: center;
+  }
+}

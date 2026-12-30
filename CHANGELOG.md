@@ -6,6 +6,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 Build 658 is already live, as 658r.
 
+- DEV Build 671: on a phone held upright, Dusty’s box pattern and landing cards fit the screen again, so NEXT can be pressed. The face sits beside the words and the map shrinks to the room left.
 - DEV Build 670: after a flight at the training hills the results no longer offer HIGHLIGHTS, SAVE REEL or ANALYSIS. They are still there everywhere else.
 - DEV Build 669: a new picture behind the main menu: the Moyes Gecko 155 among the clouds, on Max graphics.
 - DEV Build 668: the first time you open the game on a phone or tablet, it asks how you want to steer: TILT or TOUCH. You can still change it in the menu. If you already have flights or a career, you are not asked.
