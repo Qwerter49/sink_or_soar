@@ -114,6 +114,8 @@ SW.careerUi = (() => {
       setTimeout(SW.talk.flush); // (after the weather report, if that opens: close() then brings Roxy)
     }
     if (!C.daily()) return;
+    SW.talk.queue(SW.talkWords.today()); // (the ridge, a glass-off)
+    setTimeout(SW.talk.flush); // (after the weather report, as above)
     const c = C.course();
     if (c) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
@@ -148,6 +150,7 @@ SW.careerUi = (() => {
       // (Dusty after each of the first ten mountain flights)
       if (f.site === 'lookout' && !C.event() && FF.air > 0 && C.look().flights <= 10)
         SW.talk.queue(SW.talkWords.afterFlight(state, S.landKind, C.landedOut(), C.look().flights));
+      if (f.site === 'lookout' && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut()) SW.talk.queue(SW.talkWords.landOut());
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
       if (C.event() === 'wing' && SW.wingman.on()) SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours()));
       $('btnHowRes').hidden = true;

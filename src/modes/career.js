@@ -66,7 +66,9 @@
   ];
   const BEHIND = 1, // mph from behind at the most, as long as you have limits
     CALM = 0.5, // mph
-    VARIO_AT = 10, // flights before you are told about thermals and the vario
+    TEN_AT = 10, // flights before Dusty says how things work from here, and about thermals the flight after
+    VARIO_AT = 15, // ...before he says to get a vario
+    GLASS_BY = 15, // ...and up to which a day has a glass-off for sure, until one is flown (from a flight before TEN_AT: a day holds several)
     FREE_AT = 20, // ...before the open tasks begin, and any hour
     AERO_AT = 22, // ...before the aerobatics crew comes over
     WEEKEND_AT = 30, // ...before the first Wingman Weekend
@@ -217,6 +219,7 @@
     weekendWon: false,
     compsOpen: false, // competitions stay open once you had the recognition for them
     seen: {}, // cards read
+    glassFlown: 0, // 1 once you were up in a glass-off with TEN_AT flights or more
     best: { air: 0, top: 0, dist: 0, tricks: 0 }, // in one flight: s, m above sea level, m, points
     bestDay: {}, // the day of the career each of them was flown on
     air: 0, // s, all flights
@@ -229,7 +232,7 @@
   function upToDate(s) {
     if (s.rules) return s;
     s.rules = RULES;
-    if (s.flights >= VARIO_AT) s.kit.vario = 1;
+    if (s.flights >= TEN_AT) s.kit.vario = 1;
     for (const [k, w] of Object.entries(s.wings)) {
       if ('base' in w) {
         w.down = w.base;
@@ -295,6 +298,8 @@
   let current = null; // the flight that is set up, null outside career mode. Kept as it is until the next one is set up
 
   /* ---------- What to fly next ---------- */
+  // With TEN_AT flights behind you, the school tasks that are about flying out and finding lift come first
+  const FROM_TEN = ['look', 'lift', 'circle', 'six', 'climb150'];
   const limitsOf = s => LIMITS.find(l => s.flights < l.flights) || null;
   // Tasks that the next flight can do
   function tasksOf(s) {
@@ -303,7 +308,12 @@
     if (s.event || step.lessons) return [];
     if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
     if (s.falconFlights < 5 && WINGS[s.fly].GL === 'falcon') return T.GUIDED.filter(t => !s.done[t.key]).slice(0, 1);
-    if (s.flights < FREE_AT) return T.SCHOOL.filter(t => !s.done[t.key] && !STEPS.some(q => (q.tasks || []).includes(t.key))).slice(0, 1);
+    if (s.flights < FREE_AT) {
+      const left = T.SCHOOL.filter(t => !s.done[t.key] && !STEPS.some(q => (q.tasks || []).includes(t.key))),
+        rank = t => FROM_TEN.indexOf(t.key) + 1 || FROM_TEN.length + 1;
+      if (s.flights >= TEN_AT) left.sort((a, b) => rank(a) - rank(b));
+      return left.slice(0, 1);
+    }
     return T.OPEN.filter(
       t => !s.done[t.key] && (!t.after || s.done[t.after]) && (!t.rx || ownsRx(s)) && (t.kind !== 'aero' || s.flights >= AERO_AT)
     );
@@ -454,6 +464,7 @@
       s.flights++;
       if (current.glider === 'falcon') s.falconFlights++;
       s.air += f.air;
+      if (SW.day.on && SW.day.now.glass > 0.3 && s.flights > TEN_AT) s.glassFlown = 1;
       if (s.kit.nav) {
         const was = thermalLevel(s);
         s.navAir += f.air;
@@ -563,7 +574,7 @@
     if (wing.torn)
       return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).${rental}`;
     if (current.event) return '';
-    if (s.grounded) return 'Grounded: buy a parachute first.';
+    if (s.grounded) return s.kit.pod ? 'Grounded: buy a parachute first.' : 'Grounded: buy your own harness, then a parachute.';
     if (l && hour >= l.to && hour < MIDDAY[1])
       return `Flight ${s.flights + 1}: no launches from ${SW.day.text(l.to)} to ${SW.day.text(MIDDAY[1])}. A good time to work.`;
     if (hour >= MIDDAY[0] && hour < MIDDAY[1] && !fullKit(s))
@@ -673,7 +684,10 @@
           );
     if (!s.kit.pod) add('pod', 'Pod harness', '+1 efficiency', PRICE.pod, 'GEAR');
     if (!s.kit.helmet) add('helmet', 'Full face helmet', '+1 efficiency', PRICE.helmet, 'GEAR');
-    if (!s.kit.chute) add('chute', 'Parachute', 'You need one over the ridge', PRICE.chute, 'GEAR');
+    if (!s.kit.chute) {
+      const sub = s.kit.pod ? 'You need one over the ridge' : 'Buy your own harness first';
+      add('chute', 'Parachute', sub, PRICE.chute, 'GEAR', !!s.kit.pod);
+    }
     if (!s.kit.vario && !s.kit.nav) add('vario', 'Vario', 'Beeps when you climb, and shows how fast', PRICE.vario, 'GEAR');
     if (!s.kit.nav)
       add(
@@ -1038,7 +1052,9 @@
     ['h2', s => s.step > 0],
     ['mountain', s => s.step > 0],
     ['daily', daily],
-    ['vario', s => daily(s) && s.flights >= VARIO_AT],
+    ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
+    ['thermals', s => daily(s) && s.flights > TEN_AT && s.flights < FREE_AT],
+    ['vario', s => daily(s) && s.flights >= VARIO_AT && s.flights < FREE_AT && !s.kit.vario && !s.kit.nav],
     ['free', s => daily(s) && s.flights >= FREE_AT],
     ['aero', s => daily(s) && s.flights >= AERO_AT],
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
@@ -1082,33 +1098,38 @@
     ['falcon', 'The Falcon at Lookout', { step: 3, day: 3, flights: 2 }],
     ['daily', 'Daily flying, flight 5', { step: 4, day: 4, flights: 4 }],
     ['six', 'Flight 6', { step: 4, day: 6, flights: 5 }],
-    ['vario', 'Flight 11, the vario', { step: 4, day: 9, flights: 10, money: 50 }],
+    ['ten', 'Flight 11, ten behind you', { step: 4, day: 9, flights: 10, money: 50 }],
+    ['vario', 'Flight 16, the vario', { step: 4, day: 12, flights: 15, money: 50 }],
     ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
     ['aero', 'Flight 23, the aero crew', { step: 4, day: 17, flights: 22, xc: 120 }],
     ['weekend', 'Wingman Weekend', { step: 4, day: 22, flights: 30, xc: 120 }],
     ['comps', 'Competitions', { step: 4, day: 30, flights: 40, xc: SPORT_AT, weekendEnd: 29 }],
     ['promoted', 'Hill instructor', { step: 4, day: 38, flights: SENIOR.flights, air: SENIOR.air * 3600, xc: SPORT_AT, weekendEnd: 37 }]
   ];
+  // The first of CARDS that is still to be read there
   const BEFORE = {
-    h1: 1,
-    h2: 2,
-    prone: 4,
-    falcon: 4,
-    daily: 4,
-    six: 5,
-    vario: 5,
-    free: 6,
-    aero: 7,
-    weekend: 8,
-    comps: 9,
-    promoted: 10
-  }; // how many of CARDS were read by then
+    start: 'welcome',
+    h1: 'h1',
+    h2: 'h2',
+    prone: 'daily',
+    falcon: 'daily',
+    daily: 'daily',
+    six: 'ten',
+    ten: 'ten',
+    vario: 'vario',
+    free: 'free',
+    aero: 'aero',
+    weekend: 'weekend',
+    comps: 'comps',
+    promoted: 'promoted'
+  };
   function jump(key) {
     const [, , at] = STAGES.find(q => q[0] === key),
       s = { ...fresh(), ...at };
     s.falconFlights = Math.max(0, s.flights - 2);
     if (s.flights >= FREE_AT) Object.assign(s, JSON.parse(JSON.stringify(RICH)), { wings: ownFalcon(), fly: 'falcon' });
-    for (const [card] of CARDS.slice(0, BEFORE[key] || 0)) s.seen[card] = 1;
+    const due = CARDS.findIndex(([card]) => card === BEFORE[key]);
+    for (const [card] of CARDS.slice(0, due)) s.seen[card] = 1;
     const { SCHOOL, GUIDED } = SW.careerTasks;
     const T = [...SCHOOL.slice(0, 4), ...GUIDED, ...SCHOOL.slice(4)];
     for (const t of T.slice(0, s.step < 4 ? Math.min(s.flights, 4) : s.flights)) s.done[t.key] = 1;
@@ -1172,7 +1193,12 @@
     SPORT_AT,
     SINK,
     FREE_AT,
+    TEN_AT,
+    VARIO_AT,
+    WEEKEND_AT,
     KIND_NAME,
+    // Is the day that is being drawn one that has a glass-off for sure? (src/modes/full-day.js)
+    glassDue: () => !!current && !!current.daily && !look().glassFlown && look().flights >= TEN_AT - 1 && look().flights < GLASS_BY,
     on: () => !!current,
     current: () => current,
     upright: () => !!(current && current.upright),

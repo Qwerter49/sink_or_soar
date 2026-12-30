@@ -138,24 +138,10 @@ SW.careerCards = (() => {
         ),
       button: 'LET ME FLY'
     }),
-    vario: () => ({
-      tag: 'FLIGHT 11',
-      title: 'Thermals, and a vario to find them',
-      html:
-        p(
-          `Until now you flew by feel. A vario tells you whether you go up or down: $${SW.career.PRICE.vario} in the shop, or $${SW.career.PRICE.nav} for one with a thermal assistant, whose map shows where the lift was strongest. That one also circles up by itself once you have turned a full circle in a thermal. At first it often misses the core; it gets better with the hours you fly with it.`
-        ) +
-        list(
-          '<b>It beeps</b> when you climb, faster the stronger the climb. A low drone means heavy sink: get out of there.',
-          '<b>The bar</b> on the left of the screen shows the same. The yellow notch is the air itself.',
-          '<b>Thermals</b> are bubbles of warm air. They begin about 11 AM over sunny ground. Look for young clouds, circling birds, and a wing that lifts.',
-          '<b>When it beeps,</b> count two, then turn toward the wing that lifted and keep circling where it beeps most.'
-        ) +
-        p(
-          `You can now launch until ${SW.day.text(limit(2).to)} and from ${SW.day.text(17)} on, in up to ${limit(2).wind} mph. Stay below the ridge unless you own a parachute.`
-        ),
-      button: 'GOOD TO KNOW'
-    }),
+    // (these three are told by Dusty, ui/talk-words.js: here is only the last button)
+    ten: () => ({ button: 'THANKS, DUSTY' }),
+    thermals: () => ({ button: 'GOT IT' }),
+    vario: () => ({ button: 'GOOD TO KNOW' }),
     free: () => ({
       tag: 'TWENTY FLIGHTS',
       title: 'Any time of the day',

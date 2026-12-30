@@ -231,6 +231,7 @@
     }
     t.high = t.high || SW.temperature.draw(highPick());
     t.morning = t.morning || rollMorning(contest() || school() ? 'chance' : SW.fullDay.fogPick());
+    glassDay(t);
     blowAs(t);
     day.foggy = t.morning.foggy;
     day.fromBehind = t.morning.fromBehind;
@@ -285,8 +286,22 @@
   function setAir(r) {
     windOf(r);
     highOf(r);
+    if (!r.flights.length && !r.told) glassDay(r);
     blowAs(r);
     keepMorning();
+  }
+  /* A day of career mode that has a glass-off for sure (SW.career.glassDue): warm enough, no over-development, no wind from the side or behind
+     in the evening, and light enough to launch in. What the DEV screen picked for new days stays. */
+  const GLASS = { high: 74, mph: 9, evening: 17 };
+  function glassDay(r) {
+    if (kind() !== 'career' || !SW.career.glassDue() || weatherPick() !== 'chance' || highPick() === 'cold') return;
+    r.high = Math.max(r.high, GLASS.high);
+    const { wind: was, weather } = r;
+    if (weather) r.weather = { ...weather, kind: 'usual', over: null, spells: weather.spells.filter(s => s.till <= GLASS.evening) };
+    if (was.mph > GLASS.mph) {
+      const level = nearest(GLASS.mph);
+      r.wind = { mph: GLASS.mph, level, cross: level === was.level ? was.cross : wind.rollDay(level) };
+    }
   }
   // The wind, the warmth and the weather of a day that has them
   function blowAs({ wind: { mph, level, cross }, high, weather }) {

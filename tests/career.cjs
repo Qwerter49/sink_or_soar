@@ -379,11 +379,11 @@ const PARTS = {
     check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === had35 - 50, A.save());
     check('what you can’t pay you don’t get', P.run(`SW.career.buy('usedRx')`) === false);
 
-    const eleven = await A.jump('vario');
+    const sixteen = await A.jump('vario');
     check(
-      'flight 11: the vario card, but no vario yet',
-      eleven.join() === 'vario' && P.run(`SW.vario.kind === 'off' && SW.career.noVario()`),
-      eleven
+      'flight 16: the vario card, but no vario yet',
+      sixteen.join() === 'vario' && P.run(`SW.vario.kind === 'off' && SW.career.noVario()`),
+      sixteen
     );
     P.run(`SW.careerUi.page('shop'); document.querySelector('[data-act="buy:vario"]').click()`);
     check('a vario for $50 is the simple one', A.save().money === 0 && P.run(`SW.vario.kind === 'classic' && !SW.career.noVario()`), [
@@ -1105,6 +1105,50 @@ const PARTS = {
     check('time in the air counts while you fly', P.run('SW.career.energyNow()') === 197, P.run('SW.career.energyNow()'));
     P.run('toMenu()');
     check('outside career mode nobody is tired', P.run('SW.career.energyNow()') === 200);
+    check('no errors', !P.errors.length, P.errors);
+  },
+
+  // What Dusty teaches from the tenth flight on
+  async dusty() {
+    const P = open({ dayWeather: '' }),
+      A = act(P),
+      card = (flights, seen = {}) =>
+        P.run(`{ const s = SW.career.progress(); s.flights = ${flights}; Object.assign(s.seen, ${JSON.stringify(seen)}); store.set('career', JSON.stringify(s)); }
+          SW.career.card()`);
+    const ten = await A.jump('ten');
+    check('ten flights: Dusty on how things work now', ten.join() === 'ten', ten);
+    check('...the flight after: thermals', card(11) === 'thermals', card(11));
+    check('...at fifteen: the vario', card(15, { thermals: 1 }) === 'vario', card(15));
+    check('...and nothing of it after twenty', card(20, { free: 1 }) === null, card(20));
+    card(10);
+    check('the task is to look around', P.run(`SW.career.tasks()[0].key`) === 'look', P.run(`SW.career.tasks()[0].key`));
+    const buy = () => P.run(`SW.career.buy('chute')`);
+    P.run(`SW.career.dev.add('money', 500)`);
+    check('no parachute before your own harness', !buy() && P.run(`SW.career.buy('pod')`) && buy());
+
+    // Days with a glass-off for sure, whatever was drawn
+    let glass = 0;
+    for (let i = 0; i < 12; i++) {
+      P.run(`toMenu(); { const s = SW.career.progress(); s.flights = 12; s.glassFlown = 0; store.set('career', JSON.stringify(s)); }
+        SW.fullDay.forgetCareer()`);
+      await A.fly();
+      if (P.run(`SW.forecast.truth().some(h => h.lift === SW.forecast.GLASS && h.mph <= 8)`)) glass++;
+    }
+    check('from flight ten a day has a glass-off', glass === 12, glass);
+    check('...and Dusty has told of it', P.run(`Object.keys(SW.career.look().seen).some(k => k.startsWith('glass'))`));
+
+    // Ridge soarable: said once
+    const words = P.run(`{ const s = SW.career.progress(); delete s.seen.ridge; store.set('career', JSON.stringify(s));
+      const was = SW.forecast.truth; SW.forecast.truth = () => [{ hour: 18, mph: 8, from: 0, lift: 0 }]; SW.day.start(17);
+      const a = SW.talkWords.today().map(p => p.text).join(' '), b = SW.talkWords.today().length; SW.forecast.truth = was; [a, b] }`);
+    check('the first ridge soarable day: the rules of the air, once', /mountain on their left/.test(words[0]) && words[1] === 0, words);
+
+    await A.ramp();
+    P.run(`S.launchG = S.pos.y; S.pos.set(E.world.lz.x + 900, E.groundAt(E.world.lz.x + 900, E.world.lz.z) + 2.7, E.world.lz.z);
+      S.landKind = 'firm'; state = 'flying'; FF.air = 300; S.airT = 300; land()`);
+    await P.wait(6);
+    const said = await A.read();
+    check('the first landing out: Dusty on the risk', P.run(`!!SW.career.look().seen.landOut`), [said, P.text('#resSub')]);
     check('no errors', !P.errors.length, P.errors);
   },
 

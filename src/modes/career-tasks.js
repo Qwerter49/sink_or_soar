@@ -128,7 +128,17 @@
     task('climb150', 'A real climb', 15, 20, 'Climb 150 ft in one go. Land in the field.', f => field(f) && f.climb >= 150 * FT, {
       upTo: f => ofFt(f.climb, 150)
     }),
-    task('spot40', 'On the rings', 20, 25, 'Land on the rings of the target, within 37 ft of the middle.', f => f.landed && near(f, 37))
+    task('spot40', 'On the rings', 20, 25, 'Land on the rings of the target, within 37 ft of the middle.', f => f.landed && near(f, 37)),
+    // (the first one with ten flights behind you: FROM_TEN in src/modes/career.js)
+    task(
+      'look',
+      'Have a look around',
+      5,
+      10,
+      'Once clear of the mountain, fly around and look for lift. Stay up 4 minutes, then land in the field.',
+      f => field(f) && f.air >= 4 * MIN,
+      { upTo: f => ofMin(f.air, 4) }
+    )
   ];
   function near(f, ft) {
     return f.spot !== null && f.spot <= ft * FT;

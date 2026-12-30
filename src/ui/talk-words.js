@@ -3,6 +3,8 @@
    Joe leads the aerobatics crew, Greg flies cross-country. A page is one short screen of words: keep it under about 200 letters.
      SW.talkWords.brief(n, glider)  Dusty before lesson n of modes/lessons.js, the first time: pages, or []
      SW.talkWords.hill(sentence)    Dusty after a flight at the hills
+     SW.talkWords.today()           Dusty at the set-up area: the first ridge soarable day, a glass-off
+     SW.talkWords.landOut()         Dusty after the first landing outside the field
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
      SW.talkWords.wingDay()         Roxy before a day of the weekend: when to fly
@@ -128,6 +130,28 @@ SW.talkWords = (() => {
             'Duuude. You launched, you flew straight, you landed on your feet. That’s an H1. Officially. I’m kinda emotional.',
             'Next up is the big hill, where we learn to turn. Bring water.'
           ),
+        ten: () => {
+          const [, early, late] = C.LIMITS;
+          return dusty(
+            `Dude! ${C.TEN_AT} mountain flights. I’m so proud I could cry into my sandwich. Let me tell you how things work now.`,
+            `Launch till ${SW.day.text(late.to)}, or from ${SW.day.text(17)} till dark, in up to ${late.wind} mph. Midday air still takes all your own gear.`,
+            `Next up: ${C.FREE_AT} flights, and the wind and the clock are your call. A Wingman Weekend comes at ${C.WEEKEND_AT}.`,
+            'Big one: get your own glider and your own harness. The school’s Falcon is baggy. Your own stuff flies better, and it opens up midday.',
+            'And work a shift now and then, man. Odd jobs buy wings. No shame in a rake.'
+          );
+        },
+        thermals: () =>
+          dusty(
+            'Once you’re away from the mountain, don’t beeline for the field. Fly around, look around. If you’re lucky there’s some lift out there.',
+            'Thermals are bubbles of warm air going up off sunny ground, from about 11. Look for young clouds, circling birds, a wing that lifts.',
+            'Feel one? Turn toward the wing that lifted and keep circling. If it quits, ease the circle over to where it was strongest.',
+            'Dead serious: don’t get above the ridge without a parachute. And you can’t buy one till you have your own harness.'
+          ),
+        vario: () =>
+          dusty(
+            `${C.VARIO_AT} flights! Time to get a vario, man. It beeps when you’re going up, faster when it’s better. Your butt only tells you so much.`,
+            `It’s $${C.PRICE.vario} in the shop. There’s a fancy one with a thermal assistant for $${C.PRICE.nav}, when you’re feeling rich.`
+          ),
         h2: () =>
           dusty(
             'That’s your H2, friend. Novice pilot. Turns, speed, the whole enchilada.',
@@ -236,6 +260,52 @@ SW.talkWords = (() => {
       )
     ];
   }
+  // As you get to the set-up area: the first day with ridge lift that you may launch in, and a glass-off while you still hear about those from him
+  function today() {
+    const C = SW.career,
+      s = C.look(),
+      l = C.limits(),
+      may = SW.forecast
+        .truth()
+        .filter(
+          h =>
+            h.hour >= Math.floor(SW.day.hour) &&
+            h.mph <= (l ? l.wind : 18) &&
+            (!l || h.hour < l.to || h.hour >= 17) &&
+            (h.hour < 12 || h.hour >= 17 || C.fullKit())
+        ),
+      pages = [];
+    if (may.some(h => h.hour >= 10 && h.mph >= 7 && Math.abs(h.from) <= 45) && once('ridge'))
+      pages.push(
+        ...dusty(
+          'Hey, it’s ridge soarable today! The wind hits the mountain and has to go up. Fly along the face in that air and you can stay up.',
+          `Stay out front, and turn away from the mountain, never toward it. Behind the ridge the air tumbles.${s.kit.chute ? '' : ' No parachute, so stay below the top.'}`,
+          'Rules of the air: flying straight at someone? Whoever has the mountain on their left turns out. Look before every turn.'
+        )
+      );
+    if (
+      s.flights >= C.TEN_AT &&
+      s.flights < C.FREE_AT &&
+      !s.glassFlown &&
+      may.some(h => h.lift === SW.forecast.GLASS) &&
+      once(`glass${s.day}`)
+    )
+      pages.push(
+        ...dusty(
+          'Glass-off coming this evening, dude. Smooth, buttery air along the mountain, about 6 till dark. You should totally go fly it.'
+        )
+      );
+    return pages;
+  }
+  // After a flight that ended outside the landing field: said once
+  function landOut() {
+    return once('landOut')
+      ? dusty(
+          'So you landed out. You’re OK, cool. But strange fields hide wires, fences, ditches and slopes, and help is a long walk off.',
+          'Till you’re ready for real cross-country flying, stay where you can reach the LZ. When in doubt, head home early.'
+        )
+      : [];
+  }
   function wingFlight(r) {
     const W = SW.wingman;
     if (r.where === 'INJURED' || r.where === 'CRASHED')
@@ -259,5 +329,5 @@ SW.talkWords = (() => {
             : 'There’s up to 40 points on the target. Do your last turn so final points right at the bullseye.';
     return says('roxy', fly, land);
   }
-  return { brief, school, afterFlight, hill, card, tasks, wingDay, wingFlight, JOE_AT };
+  return { brief, school, afterFlight, hill, card, tasks, today, landOut, wingDay, wingFlight, JOE_AT };
 })();
