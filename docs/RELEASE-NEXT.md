@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 65
 
 ## Waiting on DEV
 
+Build 672: the great flying day as Jay asked after Build 666, shown to Jay as a video first (`ARRIVES`, `MOVES` and `PARKED` in `src/scenes/show-flights.js`; `CHASE`, `ENDING`, `WORDS` and `RUSH` in `src/scenes/great-day.js`). To try: RESTART CAREER from the set-up area, then CAREER: nothing but Dusty and his card on the screen; his way in is one turn into the dive now (`entry`), and you stand still until he banks so that the windsock never hides him; listen for the wind, which should come only with the swoop; do the two crabbing pilots look right? Not tested on a real phone or controller; the sound was checked by its levels, not by ear.
+
 Build 671: Dusty's box pattern and landing cards fit a phone held upright (`.ccMap` rules in `src/ui/styles.css`); production 658r has the hidden NEXT too. To try, on the phone, upright: start a career's mountain talk (or read it on a new career) and press NEXT through the two map cards. Checked in Chromium's phone view from 320 x 480 to 412 x 800, not on a real phone.
 
 Build 670: no HIGHLIGHTS, SAVE REEL or ANALYSIS on the results at the training hills (`showResult` in `src/ui/menus.js`; test: `npm run hills`). To try: land at the hills, and fly a lesson; then check one Lookout flight still has them.

@@ -12,7 +12,7 @@
 
    The stunt flight is a point that flies: MOVES says how hard the wing pulls (load) and how it banks, and from these, the speed and gravity follow where it
    goes. So it speeds up in a dive, is slow over the top of the loop, and its bank always fits its turn. It is worked out from the top of the ramp, where place,
-   speed and slope are fixed (TOP): forward through the loop and the wingovers, and backward to how he got there.
+   speed and slope are fixed (TOP): forward through the loop and out, and backward to how he got there.
 
    To change it: the numbers in MOVES hang together. A new load early on moves everything after it, so change one move, then look at all that follow
    (tests/playtest/great-day.cjs draws the whole show, tests/great-day.cjs checks how close he comes to the ground and to the others). PARKED is free to
@@ -51,30 +51,33 @@
       i = Math.floor(x);
     return lerp(list[i], list[i + 1], smooth(0, 1, x - i));
   }
-  const bell = k => Math.sin(Math.PI * k) ** 2;
+  // The same, as one curve without a corner or a halt at the values (a Catmull-Rom spline)
+  function curve(list, k) {
+    const last = list.length - 1,
+      x = clamp(k, 0, 1) * last,
+      i = Math.min(Math.floor(x), last - 1),
+      t = x - i,
+      at = j => list[clamp(j, 0, last)],
+      [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)];
+    return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
+  }
 
   /* ---------- The stunt flight ---------- */
   // At the top of the ramp: the hang point (his chest is some 0.6 m over the concrete), how steep the way down is, m/s
   const TOP = { p: [0, 7.3, 10], climb: -18 * RAD, v: 25.5 };
   /* secs: how long a move takes. load: g, evenly spaced over the move. bank: degrees, to the right. */
   const MOVES = {
-    // backward from the top of the ramp: out of the dive, and before that the diving turn off the ridge
-    dive: { secs: 3.962, load: [1.3, 1.82, 0.648, 0.718, 0.703, 1], bank: 70.1 },
+    /* backward from the top of the ramp, to where he rolls in out of his glide: one diving turn to the right. The wings bank once and stay banked, and
+       the way down gets steeper and steeper until he pulls out along the deck. nose: degrees, the way he flies over level; bank: degrees. Both evenly
+       spaced over it, from the ramp back; the load follows from them */
+    entry: { secs: 4.2, nose: [-18, -26, -30, -22, -9, -4, -3], bank: [0, 5, 49, 66, 60, 30, 0] },
     ramp: { secs: 0.55, load: 0.85 }, // down along the deck and out over its end
     carve: { secs: 2.158, load: [0.8, 2.366, 2.241, 1.8], bank: -50.4 }, // to the left, so that the loop is seen from the side
-    loop: [2.022, 3.252, 3.106, 1.171, 0.639, 0.825, 2.644, 3.181, 2.088], // the load, evenly spaced over the round
-    // each wingover: a pull up, then the roll to 160 degrees and back while the nose comes round
-    wingovers: [
-      { up: 0.683, pull: 1.835, secs: 3.85, load: [1.2, 2.95, 0.186, 0.186, 3.015, 1.6], bank: 160 },
-      { up: 1.183, pull: 2.703, secs: 3.683, load: [1.2, 2.972, 0.168, 0.138, 2.659, 1.6], bank: -160 }
-    ]
+    loop: [2.022, 3.252, 3.106, 1.171, 0.639, 0.825, 2.644, 3.181, 2.088] // the load, evenly spaced over the round
   };
-  const ARRIVES = 19, // s before the top of the ramp that the show begins: he is far out over the valley, on his way in
+  const ARRIVES = 16, // s before the top of the ramp that the show begins: he is far out over the valley, on his way in
     LEAVES = 150, // s after it that the script ends. By then he has been parked in the sky for long, and drifts to and fro over the last DRIFTS s of it
     DRIFTS = 60;
-  // The way in: he comes from the valley over the ridge, among the ones in the lift, and turns right behind the launch into the dive
-  const WHEEL = { secs: 3.4, bank: 57 };
-
   // One step of dt s (below 0: back in time). bank: rad, or null: the wing goes straight on over the top (the loop). drift: m/s of wind that carries him
   function fly(s, load, bank, dt, drift) {
     if (bank !== null) s.u = wingUp(s.f, bank);
@@ -92,9 +95,9 @@
   const DRIFT = 5.5, // m/s of wind in front of the launch, where he loops: it carries him back toward you. None low over the ramp
     drifting = t => DRIFT * smooth(0.6, 3.1, t);
 
-  /* After the wingovers: the speed left over becomes height, and he flies away over the valley toward the low sun, held up by the lift. This part steers itself.
+  /* After the loop he flies straight out: the speed left over becomes height, and he flies away over the valley toward the low sun, held up by the lift. This part steers itself.
      nose: his heading; lift: m/s, less and less toward `top` (m). Into the wind that he meets out there he slows down over the ground until he is all
-     but parked (`stands`: from and to, s after the wingovers; crawl: what is left of his speed over the ground). */
+     but parked (`stands`: from and to, s after the loop; crawl: what is left of his speed over the ground). */
   const AWAY = { nose: -30 * RAD, lift: 4.6, top: 34, stands: [15, 40], crawl: 0.12 };
   function leave(s, hold, dt) {
     const since = (hold.t += dt),
@@ -118,7 +121,7 @@
   function workOut() {
     const dt = 1 / HZ,
       f = along(0, TOP.climb),
-      top = { p: TOP.p, f, u: wingUp(f, 0), v: TOP.v, load: MOVES.dive.load[0], t: 0 },
+      top = { p: TOP.p, f, u: wingUp(f, 0), v: TOP.v, load: 1.3, t: 0 },
       keep = s => ({ p: s.p.slice(), f: s.f, u: s.u, v: s.v, load: s.load }),
       before = [],
       after = [];
@@ -126,22 +129,22 @@
       for (let i = 0, n = Math.round(secs * HZ); i < n; i++) fn(i / n);
     };
 
-    // back in time: the dive, and the ridge before it
+    // back in time: the diving turn, and before it his glide in from the valley, straight and a little downhill
     let s = { ...top };
-    steps(MOVES.dive.secs, k => {
-      const bank = MOVES.dive.bank * RAD * Math.sin(Math.PI * smooth(0.12, 1, k));
-      fly(s, through(MOVES.dive.load, k), bank, -dt, WIND * smooth(1, 3.5, -s.t));
+    const { secs, nose, bank } = MOVES.entry,
+      EPS = 0.004;
+    steps(secs, k => {
+      // the load that turns his way down as fast as `nose` says, at this bank
+      const dropping = ((curve(nose, k - EPS) - curve(nose, k + EPS)) * RAD) / (2 * EPS * secs), // rad/s
+        banked = curve(bank, k) * RAD,
+        load = clamp((Math.sqrt(1 - s.f[1] ** 2) + (s.v / G) * dropping) / Math.cos(banked), 0.3, 2.6);
+      fly(s, load, banked, -dt, WIND * smooth(1, 3.5, -s.t));
       before.push(keep(s));
     });
-    steps(WHEEL.secs, k => {
-      const bank = WHEEL.bank * RAD * bell(k);
-      fly(s, Math.sqrt(1 - s.f[1] ** 2) / Math.cos(bank) - 1.2 * s.f[1], bank, -dt, WIND);
-      before.push(keep(s));
-    });
-    const soaring = { f: s.f, u: s.u, v: s.v, over: [s.f[0] * s.v, 0, s.f[2] * s.v + WIND] };
-    steps(ARRIVES - MOVES.dive.secs - WHEEL.secs, () => {
-      s.p = plus(s.p, soaring.over, -dt);
-      before.push({ p: s.p.slice(), ...soaring, load: 1 });
+    const gliding = { f: s.f, u: s.u, v: s.v, over: [s.f[0] * s.v, s.f[1] * s.v, s.f[2] * s.v + WIND] };
+    steps(ARRIVES - secs, () => {
+      s.p = plus(s.p, gliding.over, -dt);
+      before.push({ p: s.p.slice(), ...gliding, load: 1 });
     });
 
     // and on from the top of the ramp
@@ -158,10 +161,6 @@
       const load = through(MOVES.loop, round / 360);
       round += ((load - s.u[1]) * G * dt) / s.v / RAD;
       go(load, null);
-    }
-    for (const w of MOVES.wingovers) {
-      steps(w.up, k => go(through([1, w.pull, w.pull, 1.2], k), 0));
-      steps(w.secs, k => go(through(w.load, k), w.bank * RAD * bell(k)));
     }
     const hold = { t: 0, bank: 0, load: s.load };
     while (s.t < LEAVES) {
@@ -270,8 +269,8 @@
      it, along the ridge, out and up; round: s for once to and fro; from: where in that they begin, 0..1; v: m/s, how fast the glider flies.
      The bank is a sum of slow waves (WAVES: rad, how many rad/s), and the turn and the slide to the side that belong to it are worked out from it. */
   const PARKED = [
-      { glider: 'falcon', over: [9, 22, -13], wide: 6, deep: 2, high: 1.6, round: 88, from: 0.05, v: 10.2 },
-      { glider: 'sport', over: [57, 20.5, -14], wide: 8, deep: 3, high: 1.8, round: 104, from: 0.55, v: 10.8 },
+      { glider: 'falcon', over: [9, 22, -13], wide: 17, deep: 2, high: 1.6, round: 26, from: 0.05, v: 10.2 },
+      { glider: 'sport', over: [54, 20.5, -14], wide: 18, deep: 3, high: 1.8, round: 29, from: 0.55, v: 10.8 },
       { glider: 'gecko', over: [30, 29.5, -12], wide: 7, deep: 2, high: 1.5, round: 97, from: 0.3, v: 11 }
     ],
     WAVES = [
@@ -299,8 +298,11 @@
         aside -= ((most * G) / rate ** 2) * Math.sin(b);
       });
       const over = P.wide * w * Math.cos(a), // m/s over the ground, to the right
-        heading = Math.asin(clamp((1.5 * over) / P.v, -0.5, 0.5)) + 0.55 * turned,
+        heading = Math.asin(clamp((1.1 * over) / P.v, -0.6, 0.6)) + 0.55 * turned,
         rising = 0.7 * P.high * w * 2.3 * Math.cos(2.3 * a + i); // m/s
+      // (at each end of a crab the wing leans into the way back)
+      bank -= (P.wide * w * w * Math.sin(a)) / G;
+      rolling -= (P.wide * w ** 3 * Math.cos(a)) / G;
       out.p[0] = x + P.wide * Math.sin(a) + aside;
       out.p[1] = y + P.high * Math.sin(2.3 * a + i);
       out.p[2] = z + P.deep * Math.sin(2 * a + i);

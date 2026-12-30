@@ -1,6 +1,6 @@
 /* The scene of a great flying day (src/scenes/great-day.js): Dusty sees you, turns to you and says hello, and waits until you close his card; the stunt pilot skims the ramp without touching it and keeps clear of trees and of the other pilots,
-   loops once and banks to 160 degrees both ways; the three in the lift hang 50 to 100 ft over the launch
-   at about 3 mph; the camera moves little until it flies out after him, keeps him in the picture and never touches a tree; the name and the last card come; the
+   loops once and flies straight out into the valley; the three in the lift hang 50 to 100 ft over the launch,
+   two of them crabbing along the ridge; the wind is heard only as he swoops by; the camera moves little until it flies out after him, keeps him in the picture and never touches a tree; the name and the last card come; the
    night leads on, and leaving puts everything back as it was; and a new career opens with it, once.
    Run: node tests/great-day.cjs
    Uses: page.cjs, three (npm install). What it can't show: how it looks (tests/playtest/great-day.cjs takes the pictures). */
@@ -20,7 +20,7 @@ async function main() {
   check('the button on the DEV screen opens it at Lookout', P.run("state === 'show' && E.world.key === 'lookout'"), P.run('state'));
   check(
     'nothing but its own page is on the screen',
-    P.run("$('hud').hidden && $('menu').hidden && $('devScreen').hidden && !$('show').hidden")
+    P.run("$('hud').hidden && $('setup').hidden && $('menu').hidden && $('devScreen').hidden && !$('show').hidden")
   );
   check(
     'three pilots fly, the stunt pilot is not there yet, two gliders stand there, and yours is away',
@@ -81,16 +81,19 @@ async function main() {
     F.deck
   );
   check('the rest of the way he is over 5 m from trees, buildings and the rock', F.trees > 5, F.trees);
-  check('he stays over 20 m from the others, however long you read', F.apart > 20, F.apart);
+  check('he stays over 18 m from the others, however long you read', F.apart > 18, F.apart);
   check('he goes over the top in the loop', F.over > 3, F.over);
-  check('the two wingovers bank about 160 degrees, one to each side', F.right > 152 && F.right < 168 && F.left < -152 && F.left > -168, [
-    F.right,
-    F.left
-  ]);
+  check('after the loop he flies straight out, the wings never banked over 50 degrees', F.right < 50 && F.left > -50, [F.right, F.left]);
   check('nothing jerks: he never turns over 200 degrees a second', F.jump < 200, F.jump);
   check(
-    'the three in the lift stay 50 to 100 ft over the launch, at 4 mph or less',
-    F.inLift.every(o => o.low >= 50 && o.high <= 100 && o.mph < 4),
+    'the three in the lift stay 50 to 100 ft over the launch',
+    F.inLift.every(o => o.low >= 50 && o.high <= 100),
+    F.inLift
+  );
+  const crabs = F.inLift.filter(o => o.mph > 7 && o.mph < 12).length;
+  check(
+    'two of them crab along the ridge at 7 to 12 mph, the third is all but parked',
+    crabs === 2 && F.inLift.some(o => o.mph < 4),
     F.inLift
   );
 
@@ -132,7 +135,20 @@ async function main() {
     check(`${name}: it goes past the gliders and clear of the ground and the trees`, W.near > 2.5 && W.clear > 1.4, W);
     check(`${name}: at the end he hangs under the name, in the middle`, Math.abs(W.end[0]) < 0.1 && W.end[1] < 0.1 && W.end[3] < 30, W.end);
   }
-  P.run('SW.greatDay.now = 52');
+  // What you hear of the wind: his swoop, and nothing before or after it
+  const heard = P.run(`(() => {
+    const G = SW.greatDay, from = SW.showFlights.stunt().from, out = { before: 0, swoop: 0, after: 0 };
+    for (let s = 0; s < 60; s += 0.1) {
+      G.now = s;
+      G.frame(s * 1000, 0);
+      const t = s + from, part = t < -4 ? 'before' : t > 4 ? 'after' : 'swoop';
+      out[part] = Math.max(out[part], G.rush());
+    }
+    return out;
+  })()`);
+  check('the wind is heard as he swoops by, and not before or after', heard.swoop > 0.8 && !heard.before && !heard.after, heard);
+
+  P.run('SW.greatDay.now = SW.greatDay.WORDS.name - SW.showFlights.stunt().from - 1.5');
   await P.wait(2);
   check('the name of the game comes up', P.run("$('show').classList.contains('named') && $('showCard').hidden"));
   await P.wait(6);

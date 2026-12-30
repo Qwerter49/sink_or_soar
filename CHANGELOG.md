@@ -6,6 +6,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 Build 658 is already live, as 658r.
 
+- DEV Build 672: the great flying day, after Jay's look at Build 666. The swooping pilot starts closer, so his dive comes 3 seconds sooner, and he no longer levels out before it: he glides in, banks once, and that turn steepens straight into the dive. After the loop there are no wingovers: he flies straight out into the valley, the camera follows him, and SINK OR SOAR comes up about 20 seconds sooner. Two of the three parked pilots now crab along the ridge. You hear the wind only as he swoops by. The set-up area's clock and buttons no longer show over Dusty when you restart a career from there.
 - DEV Build 671: on a phone held upright, Dusty’s box pattern and landing cards fit the screen again, so NEXT can be pressed. The face sits beside the words and the map shrinks to the room left.
 - DEV Build 670: after a flight at the training hills the results no longer offer HIGHLIGHTS, SAVE REEL or ANALYSIS. They are still there everywhere else.
 - DEV Build 669: a new picture behind the main menu: the Moyes Gecko 155 among the clouds, on Max graphics.

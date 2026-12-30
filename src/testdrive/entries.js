@@ -93,6 +93,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'great-day-3',
+      builds: 'Builds 666, 672',
+      title: 'A new career opens with Dusty and a great day',
+      do: 'Press LOOK UP on Dusty’s card, watch and listen. At the end, press SLEEP TILL THE TRAINING HILLS.',
+      look: 'Only Dusty and his card at first. Two parked pilots crab along the ridge. Swoop, loop, straight out into the sunset, SINK OR SOAR. Wind only as he swoops by.',
+      run: () => SW.careerUi.fly()
+    },
+    {
       id: 'steer-ask',
       builds: 'Build 668',
       title: 'First start on a phone: tilt or touch?',
@@ -108,14 +116,6 @@
       look: 'The glider turns when you lean the phone, and keeps its speed. Go on to the next lessons if you like.',
       saved: { world: 'hills', steer: 'tilt', lessons: 8 },
       run: () => SW.lessons.start(3)
-    },
-    {
-      id: 'dusty-scene',
-      builds: 'Build 666',
-      title: 'A new career opens with Dusty and a great day',
-      do: 'Type a name, press LOOK UP on Dusty’s card and watch. At the end, press SLEEP TILL THE TRAINING HILLS.',
-      look: 'Dusty jumps and turns to you. A calm view of the parked pilots, the swoop through it, then out into the sunset and SINK OR SOAR.',
-      run: () => SW.careerUi.fly()
     },
     {
       id: 'monkey-stalls',

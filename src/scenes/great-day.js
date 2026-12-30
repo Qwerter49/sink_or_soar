@@ -1,5 +1,5 @@
-/* The scene of a great flying day at Lookout, some 55 s of film: you come to the set-up area, and Dusty (scenes/dusty.js) sees you, jumps, and says hello on a card. You close it, stand
-   there by two gliders that are ready to go, and look up at three pilots who hang in the ridge lift over the launch. A fourth on a Litespeed comes in between them, dives down the ramp, loops and does two wingovers. Then he flies away
+/* The scene of a great flying day at Lookout, some 40 s of film: you come to the set-up area, and Dusty (scenes/dusty.js) sees you, jumps, and says hello on a card. You close it, stand
+   there by two gliders that are ready to go, and look up at three pilots who hang in the ridge lift over the launch. A fourth on a Litespeed glides in beside them, banks into a dive down the ramp, loops and flies straight out
    into the evening; you follow him out over the valley, the game's name comes up in the sky over him, and there it stays, with a card: sleep till the training
    hills. It shows a new pilot what a good day looks like. You only watch: nobody flies here, and nothing of it is scored or saved.
 
@@ -33,7 +33,7 @@ SW.greatDay = (() => {
     RAD = Math.PI / 180;
 
   /* ---------- What is in it ---------- */
-  const HOURS = { from: 18.4, to: 19.45, over: [11, 53] }, // the time of day (sim/day.js): the evening goes by from 6:24 to 7:27 PM, between these s
+  const HOURS = { from: 18.4, to: 19.45, over: [8, 36] }, // the time of day (sim/day.js): the evening goes by from 6:24 to 7:27 PM, between these s
     WIND = 2, // the wind level that the windsock and the streamers show
     EYE = 1.7; // m
   // Places are x and z in metres from the middle of the ramp's red line, z back toward the road. turn: rad to the left
@@ -41,8 +41,9 @@ SW.greatDay = (() => {
     { key: 'rx', wing: 'usedRx', x: -13.6, z: 12.2, turn: -0.1 },
     { key: 'falcon', wing: 'falcon', x: -17.2, z: 19.6, turn: 0.08 }
   ];
-  // You take a few slow steps toward the fence. from and to: x and z; over: from when to when, s of his
-  const STAND = { from: [-21.8, 10], to: [-16.4, 3], over: [-16, 9] };
+  /* You take a few slow steps toward the fence. from and to: x and z; over: from when to when, s of his. Not before he banks: from where you stand
+     until then, he comes in under the tip of the windsock and not behind it */
+  const STAND = { from: [-21.8, 10], to: [-16.4, 3], over: [-6.5, 7] };
   /* Dusty: where he floats (x and z), the way he looks before he sees you (rad, as in scenes/dusty.js), when he does and when his card comes (s), and your view
      of him (degrees). turn: s for your eyes to go from him to OPENING */
   const MEET = { x: -21.2, z: 6.9, away: 2.7, sees: 1.4, card: 2.8, view: { aside: 4, up: -8, fov: 46, tallFov: 58 }, turn: 4 };
@@ -54,10 +55,11 @@ SW.greatDay = (() => {
      from the middle toward the edge of the picture he may be; least, most: the field of view, degrees; calm: s, over how long a stretch the zoom is evened out */
   const FOLLOW = { from: -10.5, to: -5.5, soft: 1.2, share: 0.7, least: 26, most: 62, tallMost: 88, calm: 1.6 };
   // Out over the valley behind him. from, to: s of his; behind: m, at first and then slowly more; below: m under his wing
-  const CHASE = { from: 13, to: 33.5, behind: [14, 21], drift: [34, 60], below: 1.2 };
+  const CHASE = { from: 8.5, to: 19, behind: [14, 21], drift: [19, 46], below: 1.2 };
   // The last picture: looking the way he flies (yaw as above), with the horizon low (share of half the picture under the middle) and the sky for the name
-  const ENDING = { yaw: -30, horizon: 0.3, fov: 44, tallHorizon: 0.16, tallFov: 70, from: 25, to: 35 };
-  const WORDS = { name: 34, card: 40 }; // s of his
+  const ENDING = { yaw: -30, horizon: 0.3, fov: 44, tallHorizon: 0.16, tallFov: 70, from: 12, to: 19.5 };
+  const WORDS = { name: 17.5, card: 23.5 }; // s of his
+  const RUSH = { far: [55, 16], until: [4, 2.5] }; // the sound of his swoop: from how far away to where it is full (m), and when it is gone (s of his)
   const SPAN = 10; // m: a glider
 
   /* ---------- Getting ready ---------- */
@@ -91,6 +93,10 @@ SW.greatDay = (() => {
   function begin() {
     resetRun();
     for (const el of [menu, result, pauseMenu, hud, $('devScreen')]) el.hidden = true;
+    // (from the set-up area of a Full day: its clock and buttons only go by themselves while a flight is on, ui/setup-area.js)
+    $('setup').hidden = true;
+    atSetup = false;
+    document.body.classList.remove('atSetup');
     page.hidden = false;
     state = 'show';
     E.setMode('free'); // (no turnpoints in the picture)
@@ -401,15 +407,23 @@ SW.greatDay = (() => {
     $('showCard').hidden = !card;
     if (card) $('btnShowSleep').focus({ preventScroll: true });
   }
-  // The wind where you stand, and the rush of the stunt pilot as he comes past
+  // The rush of the air as the stunt pilot swoops by, and no other wind: before and after it there is only the music. rush(): how much of it now, 0..1
+  const rush = () => (meeting ? 0 : smooth(...RUSH.far, fliers[0].mesh.position.distanceTo(eye)) * smooth(...RUSH.until, stuntTime()));
   function sound(dt) {
     if (!ac) return;
     SW.music.sync();
     SW.feedback.frame(state);
     const [{ mesh, pose }] = fliers,
       far = mesh.position.distanceTo(eye),
-      close = smooth(70, 12, far);
-    SW.audio.update({ flying: true, v: lerp(12, 1.15 * pose.v, close), prox: lerp(25, 6, smooth(34, 14, far)), push: 0, dt });
+      close = rush();
+    SW.audio.update({
+      flying: close > 0,
+      v: close > 0 ? 1.15 * pose.v : 0,
+      prox: lerp(25, 6, smooth(34, 14, far) * close),
+      push: 0,
+      hush: 1 - close,
+      dt
+    });
   }
 
   $('btnShowBack').addEventListener('click', close);
@@ -456,6 +470,7 @@ SW.greatDay = (() => {
     },
     fliers,
     lip,
+    rush,
     WORDS,
     CHASE
   };
