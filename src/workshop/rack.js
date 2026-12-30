@@ -49,7 +49,7 @@ SW.workshop.rack = (() => {
   // The gliders you can put on the stand: [{ id, name, note, key, off }]
   function gliders() {
     if (free()) {
-      const keys = ['falcon', 'sport', 'rx'];
+      const keys = ['falcon', 'sport', 'gecko', 'rx'];
       if (!keys.includes(GL.key)) keys.unshift(GL.key); // (the school's Alpha, while the Training Hills are the site)
       return keys.map(key => ({
         id: key,
@@ -80,7 +80,7 @@ SW.workshop.rack = (() => {
     if (r.color)
       return [
         { id: STOCK, name: 'Stock', color: r.stock === undefined ? stockColors()[r.id] : r.stock },
-        ...setups.COLORS.map(([name, color]) => ({ id: color, name, color }))
+        ...(r.colors || setups.COLORS).map(([name, color]) => ({ id: color, name, color }))
       ];
     return r.list;
   }
@@ -271,7 +271,7 @@ SW.workshop.rack = (() => {
         x = pad + 11.5 * u,
         stats = 16 * u,
         room = wide - x - stats - 2 * pad,
-        columns = color ? 7 : n,
+        columns = color ? Math.max(7, Math.ceil(n / 2)) : n, // (two lines of them)
         lines = Math.ceil(n / columns),
         gap = (color ? 0.5 : 0.85) * u,
         w = Math.min(color ? Infinity : 15.5 * u, (room - gap * (columns - 1)) / columns),
@@ -365,7 +365,7 @@ SW.workshop.rack = (() => {
   }
   /* How it flies, in the glider's own numbers: [name, words, 0..1 of the bar]. Hands off and roll are with the VG that you launch with. */
   function numbers() {
-    const { vne } = GL.pub || GL,
+    const vne = (GL.vgFull && GL.vgFull.vMax) || (GL.pub || GL).vne, // (the Gecko: faster with all the VG pulled, as the glide)
       glide = bestGlide(),
       roll = GL.rollMax * GL.rollTrim, // rad/s, at the speed it flies by itself
       speed = v => `${spdF(v)} ${spdU()}`,

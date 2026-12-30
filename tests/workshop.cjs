@@ -230,7 +230,9 @@ const PARTS = {
     check('Q past the first part: the last one', A.part() === 'Designs', A.part());
     await A.key('KeyQ');
     await A.key('KeyG');
-    check('G: the next glider, and a page that it has', P.run('GL.key') === 'rx' && A.part() === 'Whole glider', [
+    check('G: the next glider, on the same page', P.run('GL.key') === 'gecko' && A.part() === 'Kingpost', [P.run('GL.key'), A.part()]);
+    await A.key('KeyG');
+    check('G again: the next glider, and a page that it has', P.run('GL.key') === 'rx' && A.part() === 'Whole glider', [
       P.run('GL.key'),
       A.part()
     ]);

@@ -37,7 +37,7 @@ In order (each step is its own function, listed in the comment above `step()`):
 8. **Up and down.** The velocity is the speed along the path, then: rising air from the world (`E.liftAt`, section 4), extra sink in a wingover, a stall (`GL.stallSink`), mushing or slipping, the flare's balloon and parachute (`src/sim/landing.js`), and a sideways slide in a slipping turn.
 9. **Move.** Position moves by the velocity, then the whole air mass carries it with the wind (`windAt`, `src/sim/wind.js`). Ground speed is worked out from both.
 
-**Wingovers** (`src/sim/wingover.js`). In the game, dive for speed, then roll and push out together. Full input after a fast dive can carry the Sport 3 to 145° of bank and the Litespeed RX to 179° (`GL.woBankMax`). Less speed or less bar gives a smaller swing. The roll builds as the nose climbs and eases back as it drops. Centre the bar to recover, or reverse the roll in the dive to link another wingover. Each climb uses the speed gained in the preceding dive. The Falcon stays within 115° and the Alpha has no wingovers.
+**Wingovers** (`src/sim/wingover.js`). In the game, dive for speed, then roll and push out together. Full input after a fast dive can carry the Sport 3 to 145° of bank, the Gecko to 140° and the Litespeed RX to 179° (`GL.woBankMax`). Less speed or less bar gives a smaller swing. The roll builds as the nose climbs and eases back as it drops. Centre the bar to recover, or reverse the roll in the dive to link another wingover. Each climb uses the speed gained in the preceding dive. The Falcon stays within 115° and the Alpha has no wingovers.
 
 **Final** (`finalK` in `src/sim/flight.js`): below 15 m over a landing area the bar asks for at most `FINAL_BANK_SLOW` (8 degrees, at the stall) to `FINAL_BANK_FAST` (30, from 1.3 x trim) of bank, and near trim or slower rolls in with at most `FINAL_ROLL_MOST` (0.3) of the roll rate. Prone, the limit opens to the full bank by 1.7 x trim. Upright on final has no upright roll boost.
 
@@ -60,6 +60,7 @@ The top speed and the steepest dive are the limits in the makers' owner's manual
 |---|---|---|---|
 | Falcon 4 170 | 77 km/h (48 mph) | 30 degrees nose up or down | Wills Wing, Falcon 4 owner's manual, June 2015 |
 | Sport 3 155 | 85 km/h (53 mph) | 30 degrees nose up or down | Wills Wing, Sport 3 owner's manual, August 2025 |
+| Gecko 155 | 85 km/h (53 mph) with the VG loose; 93 km/h (58 mph) with it full, which is the owner's wish and above the manual ([GECKO.md](GECKO.md)) | 30 degrees nose up or down | Moyes, Gecko owner's manual, version 3 |
 | Litespeed RX 4 | 100 km/h (62 mph), truck-tested; the placard says 85 km/h (53 mph) | 30 degrees up and down | Moyes, Litespeed RX owner's manual, version 2 |
 
 The game holds the nose-down limit only. The nose-up limit and the manuals' 60 degree bank limit are not in it: wingovers, loops and hard bank go past them.

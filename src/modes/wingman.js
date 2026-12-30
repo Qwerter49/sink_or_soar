@@ -18,7 +18,7 @@
   'use strict';
   const SITE = 'lookout',
     DAYS = 3,
-    GLIDERS_IN = ['falcon', 'sport'],
+    GLIDERS_IN = ['falcon', 'sport', 'gecko'],
     AIR_MOST = 60, // points, and minutes
     TASK_MOST = 60,
     SAFE = 5; // a safe landing off the rings

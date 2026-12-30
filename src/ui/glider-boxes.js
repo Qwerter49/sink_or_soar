@@ -2,7 +2,7 @@
    Click or tap a box and its glider comes out and is set up in front of it; click it again and the glider goes back in. All three can stand there at once.
    A click on a glider that stands there: you fly it from now on, and if you do already, it goes back in its box.
 
-   Which glider is in which box: in career mode your own (SW.career.boxes: modes/career.js), else the three there are (STOCK).
+   Which glider is in which box: in career mode your own (SW.career.boxes: modes/career.js), else the three there are (stock).
    Which one you fly: the last one you took out, or the standing one you clicked. Until you take it out of its box, the glider you fly stands close to
    the ramp (`setup.glider` in world/worlds/lookout.js), ready to go. A competition day may bind you to one glider: the others can still be set up.
    What stands there is kept with the day (SW.fullDay.setUp) and is back in the boxes the next morning.
@@ -25,7 +25,8 @@
    Used by: ui/setup-area.js, ui/setup-walk.js, ui/career-ui.js, input/devices.js. */
 'use strict';
 const gliderBoxes = (() => {
-  const STOCK = ['falcon', 'sport', 'rx'], // outside career mode, by box
+  // Outside career mode, by box. The middle one holds the Gecko when that is the glider you picked last, else the Sport 3
+  const stock = () => ['falcon', store.get('glider') === 'gecko' && GLIDERS.gecko ? 'gecko' : 'sport', 'rx'],
     SHOW_S = 1.7, // s that a glider takes to come out and be set up, or to be put away
     REACH = 16, // m: what the button is about
     FAR = 70, // m: how far away a click still counts
@@ -43,7 +44,7 @@ const gliderBoxes = (() => {
   const out = [0, 0, 0];
   function contents() {
     const C = SW.career;
-    if (!C.on()) return STOCK.map(key => (GLIDERS[key] ? { id: key, key, wing: null, name: GLIDERS[key].name } : null));
+    if (!C.on()) return stock().map(key => (GLIDERS[key] ? { id: key, key, wing: null, name: GLIDERS[key].name } : null));
     const alpha = C.current().glider === 'alpha'; // (a school day on the training glider)
     return C.boxes().map(id => {
       if (!id) return null;
@@ -93,7 +94,7 @@ const gliderBoxes = (() => {
   }
   // You bought or sold a glider: the boxes hold what you have now
   function read() {
-    const now = SW.career.on() ? SW.career.look() : STOCK;
+    const now = SW.career.on() ? SW.career.look() : stock().join();
     if (now === from) return;
     from = now;
     const before = holds;

@@ -144,10 +144,12 @@
   const SAILS = {
     falcon: { sail: 250, patch: [200, 225] },
     sport: { sail: 700, patch: [250, 400] },
+    gecko: { sail: 900, patch: [280, 450] },
     rx: { sail: 1600, patch: [350, 600] }
   };
   const glider = (GL, name, used, price, about = '', parts = 1) => ({ GL, name, used, price, about, parts, ...SAILS[GL] });
   const VG = 'Double surface, with VG',
+    VG_MORE = 'Double surface, with a VG that does more: faster with it pulled',
     OPENS = 'Opens the open class tasks and competitions';
   const WINGS = {
     school: glider('falcon', "The school's Falcon", false, 0),
@@ -155,6 +157,8 @@
     falcon: glider('falcon', 'Falcon', false, 300),
     usedSport: glider('sport', 'Used Sport 3', true, 400, VG),
     sport: glider('sport', 'Sport 3', false, 2000, VG),
+    usedGecko: glider('gecko', 'Used Gecko', true, 700, VG_MORE),
+    gecko: glider('gecko', 'Gecko', false, 2800, VG_MORE),
     usedRx: glider('rx', 'Used Litespeed', true, 1500, OPENS),
     rx: glider('rx', 'Litespeed', false, 4000, OPENS)
   };
@@ -983,7 +987,7 @@
     return ownsRx(s) ? 'win an open class competition' : 'win a sport class competition, and save for a Litespeed';
   }
 
-  const BEST = ['rx', 'usedRx', 'sport', 'usedSport', 'falcon', 'usedFalcon'];
+  const BEST = ['rx', 'usedRx', 'gecko', 'usedGecko', 'sport', 'usedSport', 'falcon', 'usedFalcon'];
   // Which glider flies an event: yours if it may, else the best you have that may
   const eventWing = (s, kind) =>
     [s.fly, ...BEST].find(k => k !== 'school' && (WINGS[k].GL === 'rx') === (kind === 'open') && owns(s, k)) || null;
@@ -1208,7 +1212,7 @@
     allGear: () =>
       change(s => {
         s.kit = { pod: 1, helmet: 1, chute: 1, vario: 1, nav: 1, gloves: 1, pants: 1, jacket: 1 };
-        for (const k of ['falcon', 'sport', 'rx']) s.wings[k] = withParts(k);
+        for (const k of ['falcon', 'sport', 'gecko', 'rx']) s.wings[k] = withParts(k);
         s.grounded = false;
       }),
     noGear: () =>

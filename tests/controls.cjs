@@ -29,7 +29,8 @@ H.run(`store.set('mode','free'); mode='free'; store.set('windLevel','0'); E.lift
   var __row = () => { if (SW.ctlTrace && SW.ctlTrace.row) return SW.ctlTrace.row(); axes(); const r4 = x => Math.round(x * 1e4) / 1e4;
     return [S.airT, input.pitch, input.roll, Math.atan2(-_r.y, _u.y) / DEG, Math.asin(clamp(_f.y, -1, 1)) / DEG, S.v, S.vel.y, S.pos.x, S.pos.y, S.pos.z].map(r4); };`);
 const out = {};
-for (const gk of ['falcon', 'sport', 'rx']) {
+// (a flight starts from what the one before it left behind, so a new glider goes last: the traces of the others stay as they are)
+for (const gk of ['falcon', 'sport', 'rx', 'gecko']) {
   out[gk] =
     H.run(`(() => { applyGlider('${gk}'); resetRun(); startAirborne('l2000'); if (SW.tow && SW.tow.on) SW.tow.release(); /* (Build 451+: dev starts begin on tow; the suite flies free from the start) */ const dt = 1 / 60, rows = [], sc = ${JSON.stringify(SCRIPT)};
     for (let i = 0; i < 30 * 60; i++) { const t = i * dt, seg = sc.find(s => t >= s[0] && t < s[1]) || [0, 0, 0, 0];

@@ -246,6 +246,7 @@ SW.workshop.samples = (() => {
       return wing({ ...bare, ...picks }, !!picks.under && !picks.top);
     },
     top: (id, setup) => wing({ ...setup, top: id }),
+    logo: (id, setup) => wing({ ...setup, logo: id }),
     ...Object.fromEntries(
       ['Main', 'Swoosh', 'Shade', 'Outer', 'Back'].map(p => [`mylar${p}`, (id, setup) => wing({ ...setup, [`mylar${p}`]: id })])
     ),

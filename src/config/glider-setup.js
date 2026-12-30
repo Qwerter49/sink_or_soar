@@ -68,7 +68,9 @@ SW.gliderSetup = (() => {
   ];
   // Every row that holds a color of the sail
   const COLOR_IDS = ['edge', 'main', 'back', 'tip', 'under1', 'under2', 'under3', 'panel1', 'panel2', 'panel3', 'panel4', 'panel5', 'outer', 'swoosh', 'shade', 'boom', 'tapes']; // prettier-ignore
-  const SAIL = ['top', 'under', ...COLOR_IDS];
+  const SAIL = ['top', 'under', 'logo', ...COLOR_IDS];
+  // Gliders that get their maker's own designs and colors alone
+  const MAKERS = ['gecko'];
 
   const PARTS = [
     {
@@ -147,6 +149,10 @@ SW.gliderSetup = (() => {
             only('sport', o('monarch', 'Monarch', 'As Wills Wing cuts it')),
             only('sport', o('whoosh', 'Whoosh', 'As Wills Wing cuts it')),
             only('rx', o('moyes', 'Moyes', 'As Moyes lays it out')),
+            only('gecko', o('technora', 'Technora', 'Film on top, one panel underneath')),
+            only('gecko', o('flash', 'Flash', 'Film on top, a flash underneath')),
+            only('gecko', o('asym', 'Asymmetric', 'Film on top, two panels and the Moyes bird underneath')),
+            only('gecko', o('dacron', 'Dacron', 'Cloth all over')),
             o('plain', 'Plain'),
             o('stripes', 'Stripes'),
             o('arrows', 'Arrows'),
@@ -159,6 +165,11 @@ SW.gliderSetup = (() => {
       id: 'top',
       name: 'Topsail',
       rows: [
+        only('gecko', {
+          id: 'logo',
+          name: 'Print',
+          list: [o('name', 'Gecko name', 'On the left wing'), o('bird', 'Moyes bird', 'Across the keel')]
+        }),
         {
           id: 'top',
           name: 'Design',
@@ -204,6 +215,7 @@ SW.gliderSetup = (() => {
     wheels: 'none',
     under: 'panels',
     top: '',
+    logo: 'name',
     mylarMain: 'dacron',
     mylarSwoosh: 'dacron',
     mylarShade: 'dacron',
@@ -214,7 +226,8 @@ SW.gliderSetup = (() => {
     telltale: 'none'
   };
   const BLACK = { down: 'aero', downFinish: 'black', bar: 'aero', barFinish: 'black', king: 'aero', kingFinish: 'black' };
-  const STOCK = { falcon: {}, sport: BLACK, rx: BLACK, alpha: { bar: 'straight', wheels: 'big' } };
+  const STOCK = { falcon: {}, sport: BLACK, gecko: { ...BLACK, under: 'technora' }, rx: BLACK, alpha: { bar: 'straight', wheels: 'big' } };
+  const USED = { usedGecko: { under: 'dacron' } }; // the sail that a used glider of career mode comes with, where it is one of these designs
   // Without the part in career mode: [the row, what it is on then]
   const BARE = { speed: ['bar', 'straight'], down: ['down', 'round'], king: ['king', 'round'] };
   const TRIM = { slow: -1.5, stock: 0, fast: 2 }; // mph of the speed it flies hands off
@@ -246,8 +259,10 @@ SW.gliderSetup = (() => {
     if (key === 'alpha') return setup;
     const has = part => !wing || career().hasPart(wing, part);
     for (const [part, [row, bare]] of Object.entries(BARE)) if (!has(part)) setup[row] = bare;
+    const worn = wing && USED[wing] && career().sailSet(wing); // (its old sail: nothing of the sail was picked)
+    if (worn) Object.assign(setup, USED[wing]);
     for (const [row, value] of Object.entries(current(saved(key, wing), key))) {
-      if (!fits(row, value)) continue; // (from another build)
+      if (!fits(row, value) || (worn && ofSail(row))) continue; // (from another build)
       const { needs } = itemOf(row, value) || {};
       if (!needs || has(needs)) setup[row] = value;
     }
@@ -353,7 +368,11 @@ SW.gliderSetup = (() => {
     fixed = (row, key, wing) => key === 'alpha' || (wing === 'school' && !['vario', 'varioAt'].includes(row)) || (ofSail(row) && sewn()); // prettier-ignore
   // For the picture of a set: its picks, and a setup with its own sail
   const setPicks = (id, key) => SETS.find(s => s.id === id && (!s.only || s.only === key)).picks,
-    bare = setup => ({ ...Object.fromEntries(Object.entries(setup).filter(([row]) => !SAIL.includes(row))), under: 'panels', top: '' });
+    bare = setup => ({
+      ...Object.fromEntries(Object.entries(setup).filter(([row]) => !SAIL.includes(row))),
+      under: stock(setup.key).under,
+      top: ''
+    });
   const X = {
     PARTS,
     COLORS,
@@ -396,9 +415,10 @@ SW.gliderSetup = (() => {
     if (part === 'king' && key === 'rx') return [];
     const mounted = SW.vario.kind !== 'off',
       bought = part === 'top' && X.now.wing && SW.sails.ofWing(X.now.wing), // (a used glider comes with a painting of its own)
-      fitting = (list, on) => list.filter(o => !o.only || o.only === key || o.id === on),
+      own = MAKERS.includes(key),
+      fitting = (list, on) => list.filter(o => (own ? o.only === key : !o.only || o.only === key) || o.id === on),
       list = PARTS.find(p => p.id === part)
-        .rows.filter(r => r.id !== 'varioAt' || mounted)
+        .rows.filter(r => (r.id !== 'varioAt' || mounted) && (!r.only || r.only === key) && !(own && r.id === 'top')) // (its top goes with its undersail)
         .map(r => {
           if (r.id !== 'top' && r.id !== 'under') return r;
           const own = fitting(r.list, value(r.id)); // (a design that you have keeps its card)
@@ -444,6 +464,11 @@ SW.gliderSetup = (() => {
   }
   // The design of a maker on the top or the undersail (render/sail-layouts.js), if it has one
   function layoutOf(part, setup, key = setup.key) {
+    if (MAKERS.includes(key)) {
+      // one design for the whole sail: its undersail's, with a top of its own
+      const whole = SW.sailLayouts[key + setup.under[0].toUpperCase() + setup.under.slice(1)];
+      return whole ? (part === 'top' ? { ...whole, paint: whole.top } : whole) : null;
+    }
     const design = setup[part],
       name = design === 'monarch' ? (part === 'under' ? 'monarchSport' : key === 'falcon' && 'monarchFalcon') : design;
     return SW.sailLayouts[name] || null;
@@ -451,8 +476,8 @@ SW.gliderSetup = (() => {
   // The rows of color under the design: one for every panel of it
   function colorRows(part, key) {
     const layout = layoutOf(part, X.now, key),
-      row = ([id, name, stock]) => ({ id, name, stock, color: true });
-    if (layout) return layout.rows.map(row);
+      row = ([id, name, stock, colors]) => ({ id, name, stock, colors, color: true }); // colors: its maker's own, else COLORS
+    if (layout) return layout.rows.filter(([, , , , tab]) => !tab || tab === part).map(row);
     if (part === 'under') return [row(['under1', 'Front']), row(['under2', 'Stripe']), row(['under3', 'Back'])];
     const tips = key === 'sport' && value('top') === 'panels' ? [row(['tip', 'Raked tips'])] : [];
     return [row(['edge', 'Leading edge']), row(['main', 'Main sail']), row(['back', 'Trailing edge']), ...tips];
@@ -522,9 +547,9 @@ SW.gliderSetup = (() => {
      color of its own a sail keeps all of that. */
   const paintingOf = setup => setup.top || (['edge', 'main', 'back', 'tip'].some(k => setup[k]) ? 'panels' : ''); // ('': as it comes)
   // A maker's design with your colors over its own: { colors, paint(g, w, h) }
-  function laidOut(layout, setup) {
+  function laidOut(layout, setup, part) {
     const colors = Object.fromEntries(layout.rows.map(([id, , stock]) => [id, setup[id] || stock]));
-    return { colors, paint: (g, w, h) => layout.paint(g, w, h, colors) };
+    return { colors, paint: (g, w, h) => layout.paint(g, w, h, colors, setup, part) };
   }
   function colors(setup, picked) {
     const c = { ...picked },
@@ -534,17 +559,19 @@ SW.gliderSetup = (() => {
       above = layoutOf('top', setup),
       below = layoutOf('under', setup);
     if (above) {
-      const { colors: of_, paint } = laidOut(above, setup);
+      const { colors: all, paint } = laidOut(above, setup, 'top'),
+        of_ = above.tones ? above.tones(all) : all; // (a design without such rows says what they are)
       c.le = c.tip = of_.edge;
       c.body = of_.main;
       c.te = of_.back || of_.main;
       c.paint = paint;
+      c.battens = !!above.top; // (it draws its own: render/glider-model.js drawTop)
     } else if (top) c.paint = SW.sailPaint.TOPS[top] ? (g, w, h) => SW.sailPaint.TOPS[top](g, w, h, c) : undefined;
     const under = { front: setup.under1, stripe: setup.under2, back: setup.under3 },
       design = SW.sailPaint.UNDERS[setup.under];
     c.mylar = mylarOf(setup);
     c.film = !!c.mylar; // (see-through: render/sails.js film)
-    c.under = below ? { full: true, paint: laidOut(below, setup).paint } : design ? { ...under, paint: design } : under;
+    c.under = below ? { full: true, paint: laidOut(below, setup, 'under').paint } : design ? { ...under, paint: design } : under;
     return c;
   }
   X.now = of('falcon');

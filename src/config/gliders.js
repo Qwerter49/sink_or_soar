@@ -61,7 +61,8 @@ const fitPolar = (v1, s1, v2, s2) => {
      tame             no wingover, no slipping turn, no full stall outside a flare, and bankMax and maxUp hold whatever happens (src/sim/flight.js).
      uprightSink      m/s of extra sink with the pilot upright, when it isn't UPRIGHT_SINK (src/sim/launch.js).
      sites            the only sites that offer it (src/ui/menus.js).   wheels: big wheels on the base tube (src/render/lesson-gear.js).
-   VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG. */
+   VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG. vgFull.vMax: a top speed of its own
+     with the VG full (the Gecko). */
 const GLIDERS = {
   // The Falcon's published numbers; the rest of its flight numbers are the Sport 3's (see below the table).
   falcon: {
@@ -125,6 +126,49 @@ const GLIDERS = {
     stallSink: 2.0,
     trimK: 1.08,
     ldK: 1
+  },
+  /* The Moyes Gecko 155, a kingposted intermediate between the Malibu and the Litesport. From moyes.com.au's spec page and the owner's manual
+       (version 3, December 2016): 14.4 m2, 9.66 m span, AR 6.5, nose angle 124 degrees, 29.5 kg, Vne 85 kph, Va 74 kph, trim 32 kph, stall 26 kph,
+       best glide 13:1 at 40 kph, top speed "90+ kph". On paper it is the Sport 3's twin, so with the VG loose it IS the Sport 3 here: every flight
+       number that is not in this entry is copied from the Sport 3 below the table. What is its own: the VG does more (the makers and every review
+       single out the change from loose to full), so full VG trims 5 mph faster than the Sport 3's (35 mph), tops out 5 mph faster (vgFull.vMax; the
+       published gap is 3 mph), glides a little better at speed and is a little stiffer in roll; and wingovers stop 5 degrees of bank earlier.
+       docs/GECKO.md has the sources and what is the owner's wish and not a published number. */
+  gecko: {
+    key: 'gecko',
+    name: 'Gecko 155',
+    sub: 'Moyes · 6.5 AR · VG',
+    maker: 'Moyes',
+    vg: true,
+    woEasy: true,
+    woBankMax: 140 * DEG,
+    strength: 64, // (how much aerobatics it takes, of 100: the least of them; a field of its own, so that the Sport 3's is not copied)
+    vgTwitch: 1, // (how twitchy the roll gets with the VG full in a dive, 0 to 1: its own for the same reason)
+    area: 14.4,
+    areaFt: 155,
+    spanM: 9.66,
+    spanFt: 31.7,
+    ar: 6.5,
+    kg: 29.5,
+    lb: 65,
+    vne: 85 * KPH,
+    va: 74 * KPH,
+    vms: 32 * KPH,
+    vgTrim: [20 * MPHs, 35 * MPHs],
+    vgFull: {
+      polar: [27 * MPHs, 174 * FPMs, 45 * MPHs, 367 * FPMs],
+      vMax: 85 * KPH + 5 * MPHs,
+      dStall: 0.45,
+      dRecover: 0.45,
+      roll: 0.46,
+      rollMax: 0.55,
+      turn: 0.7,
+      bank: 0.92,
+      pGain: 1.35,
+      pRate: 1.15,
+      dive: 1.2,
+      kV: 1.25
+    }
   },
   /* Open class glider: the Moyes Litespeed RX 4, from moyes.com.au's spec page: 13.9 m2, 10.27 m span, AR 7.6, 33-35 kg,
        Vne 100 kph, Va 74 kph, trim 37 kph, stall 29 kph, best glide 15:1 at 48 kph, 10:1 at 77 kph. Those two glide points are the FULL VG
@@ -285,6 +329,8 @@ function setMinSink(g, target) {
   derivePolar(g);
 }
 setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little off min-sink speed, so 272 reads ~280 on the vario)
+// The Gecko with its VG loose is the Sport 3: all that its own entry leaves out (the polar, stall, roll, pitch and what follows from them).
+for (const [k, v] of Object.entries(GLIDERS.sport)) if (!(k in GLIDERS.gecko)) GLIDERS.gecko[k] = v;
 /* The Falcon flies almost exactly like the Sport 3 with its VG loose: it takes the Sport's flight numbers and the loose-VG
      trim (20 mph) and near-stall bands from src/sim/vg.js. Its own published specs stay in pub for the spec readout. */
 (() => {

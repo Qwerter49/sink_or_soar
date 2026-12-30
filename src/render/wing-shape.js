@@ -1,8 +1,10 @@
-/* The wings with an undersail: the Sport 3 and the Litespeed RX, each with its own outline, tips, battens and undersail, and how tight each sail is.
+/* The wings with an undersail: the Sport 3, the Gecko and the Litespeed RX, each with its own outline, tips, battens and undersail, and how tight each sail is.
    Every graphics level takes the shape from here (the single sheets of the Falcon and the Alpha: render/airframe.js).
 
    Where the shapes come from: measured on the makers' own drawings of the sail seen from straight above, and checked against their published span and
-   area (tests/wing-shape.cjs). Sport 3 155: Wills Wing's Glider Builder. Litespeed RX 4: Moyes' colour selector.
+   area (tests/wing-shape.cjs). Sport 3 155: Wills Wing's Glider Builder. Litespeed RX 4: Moyes' colour selector. The Gecko 155 has no drawing to
+   measure yet: its outline is the Sport 3's (the two have the same area and nearly the same span and nose angle), swept to Moyes' nose angle of 124
+   degrees, with Moyes' eight battens a side and an undersail from 70% of the chord at the keel to 90% at the tip (docs/GECKO.md).
 
    How a sail moves. The better the glider, the tighter its cloth: see CLOTH.
      puff      m that the cloth stands up between two battens
@@ -50,6 +52,20 @@
       thick: 0.108,
       root: 0.08
     },
+    gecko: {
+      span: 9.66,
+      area: 14.4,
+      front: [[0, 0], [0.18, 0.462], [0.371, 0.952], [0.567, 1.456], [0.699, 1.816], [0.8, 2.117], [0.9, 2.462], [0.956, 2.803], [1, 3.163]],
+      back: [[0, 2.171], [0.035, 2.188], [0.155, 2.338], [0.28, 2.519], [0.405, 2.702], [0.53, 2.885], [0.655, 3.073], [0.78, 3.254], [0.85, 3.329], [0.905, 3.379], [0.969, 3.336], [1, 3.163]],
+      battens: [0.035, 0.155, 0.28, 0.405, 0.53, 0.655, 0.78, 0.905],
+      short: [],
+      under: [[0, 0.7], [0.3, 0.74], [0.62, 0.82], [0.85, 0.88], [1, 0.9]],
+      seams: [[1.2, [0.951, 3.1]], [1.3, [0.951, 3.2]]],
+      cross: 0.567,
+      keel: 3.58,
+      thick: 0.108,
+      root: 0.08
+    },
     rx: {
       span: 10.27,
       area: 13.9,
@@ -69,6 +85,7 @@
     alpha: { puff: 0.055, flutter: 1.7 },
     falcon: { puff: 0.038, flutter: 1 },
     sport: { puff: [0.017, 0.004], flutter: 0, washout: [0.16, 0.085] },
+    gecko: { puff: [0.016, 0.003], flutter: 0, washout: [0.16, 0.07] },
     rx: { puff: [0.011, 0.002], flutter: 0, washout: [0.13, 0.05] }
   };
   // How far the back edge trembles (m) at airspeed v (m/s) for a flutter of 1, and in a stall
@@ -147,11 +164,11 @@
       chord = Math.max(0, W.back(s) - z0) * W.deep, // m
       up = Math.sin((W.rib(s) % 1) * Math.PI), // 0 on a batten .. 1 between two
       stands = lerp(puff[0], puff[1], tight) * up * up * smooth(0, 0.25, c) * smooth(0, 0.6, chord),
-      // the back edge is drawn in between the battens, the less the tighter
+      // the back edge is drawn in between the battens, the less the tighter: with the VG full it is a clean line
       k = W.tail.findIndex(t => t >= s),
       drawn = k < 1 ? 0 : Math.sin((Math.PI * (s - W.tail[k - 1])) / (W.tail[k] - W.tail[k - 1])),
       wide = k < 1 ? 0 : W.tail[k] - W.tail[k - 1],
-      z1 = W.back(s) - (0.28 * wide * drawn * drawn * lerp(1, 0.55, tight) * smooth(0.99, 0.9, s)) / W.deep,
+      z1 = W.back(s) - (0.28 * wide * drawn * drawn * (1 - tight) * smooth(0.99, 0.9, s)) / W.deep,
       backY = frontY(s) + W.root * (1 - s) + lerp(washout[0], washout[1], tight) * chord * s ** 1.5,
       arch = 0.05 * chord * Math.sin(Math.PI * Math.pow(c, 0.75)),
       end = W.low(s),

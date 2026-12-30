@@ -710,7 +710,8 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 [data-glider='alpha'] {
   --wing: url(pictures/rack-wing0.svg);
 }
-[data-glider='sport'] {
+[data-glider='sport'],
+[data-glider='gecko'] {
   --wing: url(pictures/rack-wing1.svg);
 }
 [data-glider='rx'] {

@@ -60,6 +60,7 @@ function drawTop(g, sc) {
     g.fillRect(0, 0, 80, h);
     g.fillRect(w - 80, 0, 80, h);
   }
+  if (sc.battens) return; // (a painting with its own)
   g.strokeStyle = 'rgba(255,255,255,.16)';
   g.lineWidth = 3;
   for (let x = 120; x < w - 110; x += 44) {

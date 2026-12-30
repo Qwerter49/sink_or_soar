@@ -15,6 +15,7 @@ The pictures are taken in the game on Ultra graphics; phones draw simpler versio
 | --- | --- | --- |
 | Falcon 4 170 | Yes, with its single surface frame | `src/render/glider-model.js`, `airframe.js` |
 | Sport 3 155 | Yes, with its own outline, curved tips, battens and undersail | `src/render/wing-shape.js`, `glider-model.js` |
+| Gecko 155 | Yes, the same way as the Sport 3, with its own outline (DEV Build 633, [GECKO.md](GECKO.md)) | `src/render/wing-shape.js`, `glider-model.js` |
 | Litespeed RX 4 | Yes, the same way, without kingpost | `src/render/wing-shape.js`, `glider-model.js` |
 | Alpha 235 | Yes, with frame and wheels | `src/render/glider-model.js`, `airframe.js`, `lesson-gear.js` |
 
@@ -29,7 +30,11 @@ The pictures are taken in the game on Ultra graphics; phones draw simpler versio
 | Menu colors (six sets) | Yes | `SCHEMES` in `src/render/glider-model.js` |
 | Undersails of the Sport 3 and the Litespeed | Yes, three panels in the sail's own colors | `UNDER` in `src/render/sails.js` |
 | Six topsail designs, five undersail designs, 12 colors for each panel (the workshop) | Yes | `src/render/sail-paint.js` |
+| Moyes Gecko: Technora, Flash, Asymmetric and Dacron, in Moyes' own colors, with the Gecko name or the Moyes bird printed on top (picture below) | Yes (DEV Build 633) | `src/render/sail-layouts.js` |
+| The Moyes bird on the Litespeed's Moyes design | Yes (DEV Build 633) | `src/render/sail-layouts.js` |
 | Torn or patched sail | Missing (SOS-249) | |
+
+![The Gecko's four sails, the bird in place of the name, and the Litespeed with the bird, from above and below](assets/gecko-sails.jpg)
 
 ## Parts
 

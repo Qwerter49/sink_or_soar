@@ -542,7 +542,8 @@ const PARTS = {
     set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 3, down: 1, king: 1, speed: 1 } }, fly: 'falcon', money: 200 });
     check(
       'your own totaled Falcon: a new one is for sale, parts are not',
-      P.run(`SW.career.shop().map(i => i.id).join()`) === 'pod,helmet,chute,vario,nav,gloves,pants,jacket,falcon,usedSport,sport,usedRx,rx',
+      P.run(`SW.career.shop().map(i => i.id).join()`) ===
+        'pod,helmet,chute,vario,nav,gloves,pants,jacket,falcon,usedSport,sport,usedGecko,gecko,usedRx,rx',
       P.run(`SW.career.shop().map(i => i.id).join()`)
     );
     P.run(`SW.careerUi.page('shop')`);
@@ -643,7 +644,7 @@ const PARTS = {
     P.run(`SW.career.dev.add('money', 9000)`);
     check(
       'no Sport 3 or Litespeed yet',
-      ['usedSport', 'sport', 'usedRx', 'rx'].every(k => !buy(k))
+      ['usedSport', 'sport', 'usedGecko', 'gecko', 'usedRx', 'rx'].every(k => !buy(k))
     );
     P.run(`SW.career.dev.add('flights', 45)`);
     check('...not with 50 flights alone', !buy('usedSport') && P.run('SW.career.wage()') === 15);
@@ -674,7 +675,10 @@ const PARTS = {
     for (const id of ['speed', 'down', 'king']) buy(id);
     check('...with the parts bought again: 13', eff() === 13, eff());
     const price = id => P.run(`(SW.career.shop().find(i => i.id === '${id}') || {}).price`);
-    check('used and new gliders', ['usedSport', 'sport', 'usedRx', 'rx'].map(price).join() === '400,2000,1500,4000');
+    check(
+      'used and new gliders',
+      ['usedSport', 'sport', 'usedGecko', 'gecko', 'usedRx', 'rx'].map(price).join() === '400,2000,700,2800,1500,4000'
+    );
     check(
       'a new Falcon is $300, a parachute $100',
       P.run('SW.career.WINGS.falcon.price') === 300 && price('chute') === 100,
@@ -709,7 +713,11 @@ const PARTS = {
       );
       for (const id of ['speed', 'down', 'king']) (P.run(`SW.career.dev.add('money', 200)`), buy(id));
     }
-    check('all six are yours, and none is for sale', !P.run(`SW.career.shop().some(i => i.group === 'GLIDERS')`), A.save().wings);
+    check(
+      'all six are yours: only the Geckos are for sale',
+      P.run(`SW.career.shop().filter(i => i.group === 'GLIDERS').map(i => i.id).join()`) === 'usedGecko,gecko',
+      A.save().wings
+    );
     P.run(`SW.careerUi.page('shop')`);
     const before = money(),
       tap = () => P.run(`document.querySelector('[data-act="sell:rx"]').click()`);
