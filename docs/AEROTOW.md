@@ -34,7 +34,9 @@ The tug rolls to 30 mph through the air (more for a glider that stalls faster), 
 steers onto a circle of 330 m to the left around a point between the field and launch. Where it meets 1.3 m/s of lift, above 400 ft, its pilot holds the left arm
 straight out and waves the forearm up and down for 2.5 s.
 
-The chase camera sits 1 m higher on tow, so that the tug shows over the wing.
+**The tug's turn** (`TURN`, Build 687; the owner: "cheat in to the turning side slightly right when they start to turn and it will pull you right on the turn"). Behind the tug or to the inside of its turn the rope takes the glider round, and it needs no bank of its own, as long as the turn asks for no more than 6 degrees of bank (the tug's circle asks for 3 to 4). To the outside the glider has to bank for the turn, and far out it is swung wide.
+
+The chase camera sits 0.4 m lower on tow (`CAM_UP`): the tug shows just over the wing. The rope is tied to the pilot's chest. The bar counts as in free flight: `input.pitch` above 0 is pulled in.
 
 ## Checked, and not
 

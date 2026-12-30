@@ -24,7 +24,7 @@
      SW.aerotow.state        A: phase, x, y, bank, why (the words of the release), for the tests and the pictures; SW.aerotow.tug: T
 
    To change: every number is in the constants below, with its unit.
-   Uses: render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, CORNERS), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
+   Uses: render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, CORNERS, PILOT_HELMET), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
      sim/flight.js (setAttitude, axes), sim/collision.js (measureProx), sim/scoring.js (crash), sim/free-score.js (ffReset), dev/dev-tools.js
      (steadyFlight), ui/hud.js (showFlash), app/shared.js (V3, clamp, lerp, DEG, G), util/util.js (U.smooth), the globals S, E, GL, input, state.
    Used by: app/main-loop.js, sim/launch.js, ui/menus.js, ui/scoreboard-ui.js. */
@@ -70,7 +70,12 @@
     WARN_K = 0.55, // of those: a warning
     RISE = 3.2, // m/s up or down for the bar fully out or in
     RISE_S = 0.7, // s to get there
+    /* The tug's turn. A glider behind a turning tug has to turn too: the bank that takes is the tug's own. The rope does that work for a glider that
+       sits `in` m to the inside of the turn, as long as the turn asks for no more than `easy` of bank; from `out` m (less than 0: on the outside) the
+       glider has to bank for all of it, and `far` m to the outside it is swung wide and needs `wide` as much again. */
+    TURN = { easy: 6 * DEG, in: 0, out: -4, far: 8, wide: 2 },
     HOLD_UP = 0.06, // 1/s: the rope's pull back to the tug's height
+    CAM_UP = -0.4, // m: the chase camera's height on tow, from where it is in free flight. Lower shows better where you are behind the tug; too low and the wing hides it
     FLOOR = 1.9, // m over the ground: the hang point's lowest while on the rope (the pilot's body skims)
     GUST = { roll: 0.09, lift: 0.7, s: 2.5 }; // the air: rad/s of roll and m/s up and down that come and go over about s seconds
 
@@ -113,7 +118,7 @@
     !SW.fullDay.picked() &&
     !SW.career.on();
   const on = () => A.phase === 'wait' || A.phase === 'roll' || A.phase === 'tow';
-  const right = h => _q.set(-h.z, 0, h.x);
+  const pushOut = () => clamp(-input.pitch, -1, 1); // the bar: 1 pushed out fully, -1 pulled in fully (input.pitch counts a pull in as +)
   const noise = (now, sd, dt) =>
     now + (-now / GUST.s) * dt + sd * Math.sqrt((2 * dt) / GUST.s) * (Math.random() + Math.random() + Math.random() - 1.5) * 2;
 
@@ -298,7 +303,7 @@
     warn(dt, Math.abs(A.bank) > TIP_WARN ? (A.bank > 0 ? 'RIGHT' : 'LEFT') + ' WING LOW · LEVEL IT' : '');
     if (Math.abs(A.bank) > TIP_DOWN) return wreck('tow-tip');
     // off the cart: sooner pushed out, later pulled in, and at the latest at the tug's own speed
-    const need = 1 - POP_BAR * clamp(input.pitch, -1, 1) * 0.5;
+    const need = 1 - POP_BAR * pushOut() * 0.5;
     if (fly * fly >= need * need || T.v >= vTow) {
       if (air < EARLY_K * GL.vStall) return wreck('tow-early');
       A.phase = 'tow';
@@ -312,7 +317,7 @@
     const gap = Math.sqrt(ROPE * ROPE - UP * UP),
       [hx, hz] = behind(gap),
       r = clamp(input.roll, -1, 1),
-      p = clamp(input.pitch, -1, 1),
+      p = pushOut(),
       side = Math.abs(A.x);
     A.t += dt;
     // the air, rougher where the tug has just found lift
@@ -322,8 +327,12 @@
     const lock = Math.sign(A.x) * LOCK_ROLL * U.smooth(LOCK_FROM, LOCK_FULL, side);
     A.bank = clamp(A.bank + (ROLL * r + A.gRoll + lock) * dt, -BANK_MOST, BANK_MOST);
     // sideways: a banked wing turns; the tug's own turn asks for a little bank; the rope pulls back to the middle
-    const turnBank = -Math.atan((T.v * T.turn) / G); // (the tug turning left: bank left)
-    A.vx += (G * (Math.tan(A.bank) - Math.tan(turnBank)) * 0.35 - PULL * A.x - DAMP * A.vx) * dt;
+    const turnBank = -Math.atan((T.v * T.turn) / G), // (the tug turning left: bank left)
+      inside = -Math.sign(T.turn) * A.x, // m toward the middle of the tug's turn
+      // On the inside the rope pulls the glider round and it needs no bank of its own, up to an easy turn; on the outside it is swung wide
+      easy = Math.min(1, TURN.easy / (Math.abs(turnBank) || 1e-6)),
+      own = 1 - easy * U.smooth(TURN.out, TURN.in, inside) + TURN.wide * U.smooth(0, TURN.far, -inside);
+    A.vx += (G * (Math.tan(A.bank) - Math.tan(turnBank) * own) * 0.35 - PULL * A.x - DAMP * A.vx) * dt;
     A.x += A.vx * dt;
     // up and down: the bar, the air, the rope
     A.vy += ((RISE * p + A.gLift - HOLD_UP * A.y * 4 - A.vy) / RISE_S) * dt;
@@ -441,6 +450,12 @@
   }
 
   /* ---------- The picture ---------- */
+  // Where the rope is tied on: the pilot's chest, a hand's width under and behind the helmet as they lie in the harness
+  function chest(out) {
+    if (!PILOT_HELMET) return out.set(0, -1.1, -0.55).applyQuaternion(S.q).add(S.pos);
+    PILOT_HELMET.getWorldPosition(out);
+    return out.add(_q.set(0, -0.2, 0.34).applyQuaternion(glider.quaternion));
+  }
   function draw(dt) {
     if (!plane) return;
     const shown = A.phase !== 'off' && !['menu', 'ready', 'launch', 'loading', 'watch'].includes(state);
@@ -483,11 +498,11 @@
       const at = rope.geometry.attributes.position;
       _p.copy(plane.userData.towPoint).applyMatrix4(plane.matrixWorld);
       at.setXYZ(0, _p.x, _p.y, _p.z);
-      _p.set(0, -1.1, -0.55).applyQuaternion(S.q).add(S.pos); // the pilot's shoulders
+      chest(_p);
       at.setXYZ(1, _p.x, _p.y, _p.z);
       at.needsUpdate = true;
     }
   }
 
-  SW.aerotow = { on, picked, feat, start, step, tapped, draw, state: A, tug: T, cart: CART, TOP, ROPE };
+  SW.aerotow = { CAM_UP, GUST, TURN, on, picked, feat, start, step, tapped, draw, state: A, tug: T, cart: CART, TOP, ROPE };
 })();

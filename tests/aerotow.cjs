@@ -16,7 +16,7 @@ H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode =
   var tow = (pilot, windLevel = 1, most = 260) => {
     store.set('windLevel', String(windLevel)); A.why = ''; beginCountdown();
     const out = { started: A.phase, from: E.world.places.gazebos.map(g => Math.hypot(S.pos.x - g.x, S.pos.z - g.z)), cartAgl: S.pos.y - E.groundAt(S.pos.x, S.pos.z),
-      side: 0, high: 0, low: 0, tugLow: 1e9, rollM: 0, popV: 0, waves: 0, climb: [] };
+      side: 0, high: 0, low: 0, tugLow: 1e9, rollM: 0, popV: 0, waves: 0, climb: [], lean: 0, turnS: 0 };
     const start = S.pos.clone(); let waving = false, t = 0;
     launchTap();
     for (; t < most && state === 'flying' && SW.aerotow.on(); t += 1 / 60) {
@@ -25,6 +25,10 @@ H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode =
         if (!out.popV) { out.popV = S.v; out.rollM = S.pos.distanceTo(start); }
         out.side = Math.max(out.side, Math.abs(A.x)); out.high = Math.max(out.high, A.y); out.low = Math.min(out.low, A.y);
         if (T.air && T.pos.y - T.lz > 100) { out.tugLow = Math.min(out.tugLow, T.pos.y - E.groundAt(T.pos.x, T.pos.z)); out.climb.push(T.vy); }
+        if (Math.abs(T.turn) > 0.03) {
+          out.lean += (-A.x * Math.sign(T.turn)) / 60;
+          out.turnS += 1 / 60;
+        } // (m to the inside of the tug's turn, while it turns)
         if (A.waveT > 0 && !waving) out.waves++;
         waving = A.waveT > 0;
       }
@@ -32,7 +36,7 @@ H.run(`window.SW_FEATURES = { aerotow: true }; store.set('mode', 'free'); mode =
     return Object.assign(out, { t, state, phase: A.phase, cause: crashCause, over: S.pos.y - T.lz, agl: S.pos.y - E.groundAt(S.pos.x, S.pos.z), v: S.v,
       bank: A.bank, flash: A.why || '', turned: Math.abs(Math.atan2(T.h.x, T.h.z)) });
   };
-  var steady = a => { input.roll = clamp(-a.bank * 3 - a.x * 0.08, -1, 1); input.pitch = a.phase === 'roll' ? 0 : clamp(-a.y * 0.3, -1, 1); };`);
+  var steady = a => { input.roll = clamp(-a.bank * 3 - a.x * 0.08, -1, 1); input.pitch = a.phase === 'roll' ? 0 : clamp(a.y * 0.3, -1, 1); };`);
 const tow = (pilot, more = '') => H.run(`tow(${pilot}${more})`);
 
 const good = tow('steady');
@@ -72,7 +76,7 @@ check(
   `${tap.over.toFixed(0)} m, "${tap.flash}"`
 );
 
-const push = tow('a => { input.roll = clamp(-a.bank * 3, -1, 1); input.pitch = 1; }');
+const push = tow('a => { input.roll = clamp(-a.bank * 3, -1, 1); input.pitch = -1; }');
 check(
   'pushed out on the cart: off too slow, a crash',
   push.state === 'crashed' && push.cause === 'tow-early',
@@ -93,11 +97,44 @@ check(
   `${lock.side.toFixed(0)} m, "${lock.flash}"`
 );
 
-const high = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 60) input.pitch = 1; }');
+const high = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 60) input.pitch = -1; }');
 check('pushed out on tow: too high, and the tug pilot lets go', high.phase === 'free' && /TOO HIGH/.test(high.flash), `"${high.flash}"`);
 
-const low = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 60) input.pitch = -1; }');
+const low = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 60) input.pitch = 1; }');
 check('pulled in on tow: too low, and the tug pilot lets go', low.phase === 'free' && /TOO LOW/.test(low.flash), `"${low.flash}"`);
+
+// The bar works as in free flight: weight to the right banks and moves right, pushed out it climbs
+const bar = H.run(`(() => { store.set('windLevel', '1'); beginCountdown(); launchTap();
+  for (let t = 0; t < 40 && A.phase !== 'tow'; t += 1 / 60) { input.roll = clamp(-A.bank * 3, -1, 1); input.pitch = 0; flyStep(1 / 60, 0); }
+  for (let i = 0; i < 300; i++) { steady(A); flyStep(1 / 60, 0); }
+  const y0 = A.y, x0 = A.x;
+  for (let i = 0; i < 90; i++) { input.roll = 1; input.pitch = -1; flyStep(1 / 60, 0); }
+  axes(); return { bank: Math.atan2(-_r.y, _u.y), dx: A.x - x0, dy: A.y - y0 }; })()`);
+check(
+  'on tow the bar works as in free flight: right is right, pushed out is up',
+  bar.bank > 0.3 && bar.dx > 0.5 && bar.dy > 0.8,
+  `bank ${bar.bank.toFixed(2)}, ${bar.dx.toFixed(1)} m right, ${bar.dy.toFixed(1)} m up`
+);
+
+// The rope pulls a glider on the inside of the tug's turn round; in a tighter turn, or from the outside, it has to bank too. The tug turns left, so the inside is to the left.
+// This pilot gets m metres to the inside before the turn, and only holds the wings level once the tug turns.
+const sideOf = m =>
+    tow(`a => { const turning = Math.abs(T.turn) > 0.02; input.roll = clamp(-a.bank * 3 - (turning ? 0 : (a.x + ${m}) * 0.08), -1, 1);
+    input.pitch = a.phase === 'roll' ? 0 : clamp(a.y * 0.3, -1, 1); }`),
+  calm = H.run('SW.aerotow.GUST.roll = SW.aerotow.GUST.lift = 0'), // (still air for these two, so that only the rope moves the glider)
+  inner = sideOf(2),
+  tight = (H.run('SW.aerotow.TURN.easy = 0'), sideOf(2)); // (a turn so tight that the rope can't do it for you)
+const mean = t => t.lean / t.turnS;
+check(
+  'a little to the inside as the tug starts its turn, wings level: the rope takes you round to 2,500 ft',
+  inner.phase === 'free' && /2,500/.test(inner.flash) && Math.abs(mean(inner)) < 2.5,
+  `on average ${mean(inner).toFixed(1)} m to the inside, "${inner.flash}"`
+);
+check(
+  '...in a turn too tight for that, wings level leaves you on the outside',
+  mean(tight) < mean(inner) - 2,
+  `${mean(tight).toFixed(1)} m to the inside`
+);
 
 check('the tug waved at lift on the way up', good.waves >= 1, good.waves);
 check('no script errors', H.errors.length === 0, H.errors.join(' | '));

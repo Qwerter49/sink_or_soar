@@ -276,7 +276,7 @@ function updateCamera(dt, moved = dt) {
   desired
     .copy(S.pos)
     .addScaledVector(flying ? S.vdir : _runDir, -(onEdge ? 9 : 10.5 + S.v * 0.1))
-    .addScaledVector(camUp, onEdge ? 6 : 2.8 - 2.5 * finK + (SW.aerotow && SW.aerotow.on() ? 1 : 0)); // (on tow: higher, the tug in view over the wing)
+    .addScaledVector(camUp, onEdge ? 6 : 2.8 - 2.5 * finK + (SW.aerotow && SW.aerotow.on() ? SW.aerotow.CAM_UP : 0)); // (on tow: the tug in view just over the wing)
   if (kk > 0.001) {
     // pan out: further back along the slow track, higher
     _hp

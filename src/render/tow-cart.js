@@ -18,7 +18,7 @@
   const V3 = THREE.Vector3;
   const WIDE = 2.0, // m: the front beam, wheel to wheel
     BEAM_Y = 0.36, // m over the ground
-    CRADLE_X = 0.5, // m from the middle to each cradle (the base tube is about 1.4 m long)
+    CRADLE_X = 0.68, // m from the middle to each cradle: outside the hands, near the corners of the base tube (it is 1.5 m long)
     CRADLE_Y = 0.75, // where the base tube lies
     LONG = 3.05, // m from the front beam back to the rear wheel
     KEEL_Y = 2.25, // the keel fork, as it stands
@@ -69,11 +69,21 @@
     g.add(c);
     return { fork: c, wheel: w };
   }
-  // A cradle for the base tube: a padded U on top of its upright, open upward
+  /* A cradle for the base tube: a low saddle on top of its upright, a strip of padding under the tube with a short lip in front and behind. Kept small and
+     outside the pilot's hands: it is right under their eyes in the helmet cam. */
   function cradle(g, x, M) {
+    const lip = (z, tilt) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.012, 0.05), M.frame);
+      m.position.set(x, CRADLE_Y - 0.012, z);
+      m.rotation.x = tilt;
+      g.add(m);
+    };
     tube(g, [x, BEAM_Y, 0], [x, CRADLE_Y - 0.05, 0], R * 0.85, M.frame);
-    tube(g, [x - 0.11, CRADLE_Y - 0.04, 0], [x + 0.11, CRADLE_Y - 0.04, 0], 0.035, M.pad, 10);
-    for (const z of [-0.06, 0.06]) tube(g, [x - 0.11, CRADLE_Y - 0.04, z], [x + 0.11, CRADLE_Y + 0.05, z * 1.3], 0.018, M.pad, 6);
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.014, 0.075), M.pad);
+    pad.position.set(x, CRADLE_Y - 0.035, 0);
+    g.add(pad);
+    lip(-0.055, -0.9);
+    lip(0.055, 0.9);
     tube(g, [x, BEAM_Y, 0], [x, BEAM_Y + 0.22, 0.3], R * 0.6, M.frame, 6); // its brace, back to the side rail
   }
   // A rope loop for a hand, hanging beside a cradle
@@ -95,7 +105,7 @@
       right = caster(g, WIDE / 2, M);
     for (const s of [-1, 1]) {
       cradle(g, s * CRADLE_X, M);
-      loop(g, s * (CRADLE_X + 0.2), M);
+      loop(g, s * (CRADLE_X - 0.14), M);
       tube(g, [s * 0.75, BEAM_Y, 0], [0, BEAM_Y - 0.04, LONG - 0.25], R, M.frame, 10); // the two side rails, meeting at the back
     }
     tube(g, [-0.42, BEAM_Y - 0.02, 1.1], [0.42, BEAM_Y - 0.02, 1.1], R * 0.8, M.frame); // a cross tube half way
