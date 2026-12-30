@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
-Nothing yet.
+Build 673: a waddle at the set-up area (`STRIDE`, `SWAY`, `BOUNCE`, `ROLL` in `src/ui/setup-walk.js`; test: `node tests/setup-walk.cjs`). To try, on the phone: walk about with the joystick. Funny enough, or too much for the stomach? A device set to reduce motion still glides. Not tested on a real phone or controller.
 
 ## Not checked by the owner one by one before 672r went out
 

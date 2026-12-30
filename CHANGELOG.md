@@ -4,7 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
-Nothing yet.
+- DEV Build 673: walking around the set-up area is a waddle: you rock from foot to foot and bounce with each step. You get around as fast as before.
 
 ## Build 672r (2026-12-30): the pilot release: a great flying day, the Moyes Gecko, tougher aerobatics, and a scoreboard for all pilots
 

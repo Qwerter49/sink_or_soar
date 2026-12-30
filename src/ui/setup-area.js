@@ -57,23 +57,25 @@ const setupArea = (() => {
     atSetup = true;
     state = 'setup';
   }
-  // The camera: your eyes, where you stand. The view stays where you leave it.
+  // The camera: your eyes, where you stand, rocking as you walk. The view stays where you leave it.
   function look(dt) {
     setPilotSelfVisible(true);
     body.visible = strap.visible = false; // (you are not on the glider)
     showArms(false);
     setupWalk.update(dt, LOOKS); // walking and turning (ui/setup-walk.js)
     updateLook(dt, LOOKS, 0);
-    const { at } = setupWalk,
+    const { at, sway } = setupWalk,
       yaw = at.heading + camLook.yawS, // clockwise from straight out
       { x, z, up = -DOWN } = E.world.setup.you,
       // (looking up at the sky from where you arrive goes over to looking at what stands around you in your first steps)
       pitch = camLook.pitS + lerp(up, -DOWN, U.smooth(0.5, 5, Math.hypot(at.x - x, at.z - z)));
-    spot.set(at.x, E.groundAt(at.x, at.z) + EYE, at.z);
+    // (the waddle shifts your eyes to the side of where you face, not where you stand)
+    spot.set(at.x + Math.cos(yaw) * sway.side, E.groundAt(at.x, at.z) + EYE + sway.up, at.z + Math.sin(yaw) * sway.side);
     gaze.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     camera.up.copy(AY);
     camera.position.copy(spot);
     camera.lookAt(gaze.add(spot));
+    camera.rotateZ(-sway.roll);
     easeFov(widened(62), dt, true);
   }
 

@@ -3,13 +3,15 @@
 
    W A S D, the controller's left stick and the joystick walk, the way you face. The arrow keys left and right and the right stick turn you,
    up and down look up and down. A drag turns your head, and where you let go is the way you face from then on.
+   Walking is a waddle: the view rocks from foot to foot and bounces with each step, in time with the ground you cover.
 
      reset()    back to the place the world gives, facing the valley (each time you arrive at the set-up area)
      refresh()  the gliders there have moved (ui/glider-boxes.js): walk round them where they are now. If one is set up where you stand, you step aside
      update()   once a frame, before the camera is placed
      free(x, z, from)  can you step there from `from`? (for tests)
      at         { x, z, heading }: where you stand (world m) and which way you face (rad clockwise from straight out over the valley)
-   To change it: how fast you walk is SPEED, how close you come to things BODY. Where you can go is `setup.walk` in the world's file
+     sway       { side, up, roll }: the waddle, for the camera: m to your right, m up, rad leaning to your right. All 0 standing still
+   To change it: how fast you walk is SPEED, the waddle STRIDE, SWAY, BOUNCE and ROLL, how close you come to things BODY. Where you can go is `setup.walk` in the world's file
    (world/worlds/lookout.js): the strip from the drop to the road, and the fence. Buildings and trees stop you by themselves.
    The looks: "Walking at the set-up area" in styles.css; the joystick and the hint are in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
@@ -22,11 +24,17 @@ const setupWalk = (() => {
     TILT = 0.7, // up and down with them: of the look range a second (camLook.pit)
     BODY = 0.35, // m: your half width
     STEEP = 0.9, // the steepest step: m up or down for each m
-    DEAD = 0.12; // of the joystick's throw: a resting thumb does not walk
+    DEAD = 0.12, // of the joystick's throw: a resting thumb does not walk
+    STRIDE = 2.1, // m a step (some 3 steps a second at a full push)
+    SWAY = 0.09, // m: how far you shift over each foot
+    BOUNCE = 0.11, // m: how high you come up between footfalls
+    ROLL = 3.5 * DEG; // how far you lean over each foot
   const stick = $('walkStick'),
     knob = stick.firstElementChild,
     hint = $('walkHint'),
     at = { x: 0, z: 0, heading: 0 },
+    sway = { side: 0, up: 0, roll: 0 },
+    calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)'), // (asked for less motion: you glide)
     probe = new V3(),
     hasTouch = navigator.maxTouchPoints > 0 || !!(window.matchMedia && matchMedia('(any-pointer:coarse)').matches),
     thumb = { id: null, x: 0, y: 0 }; // the finger on the joystick, and its push: x right, y ahead, each -1..1
@@ -135,6 +143,20 @@ const setupWalk = (() => {
   for (const t of ['blur', 'pagehide']) window.addEventListener(t, drop);
   document.addEventListener('visibilitychange', drop);
 
+  /* ---------- The waddle ---------- */
+  let phase = 0, // rad: half a turn each step
+    swing = 0; // 0 standing still .. 1 waddling in full
+  function waddle(dt, moved) {
+    const going = moved > 0.001 && !(calm && calm.matches);
+    swing += ((going ? Math.min(1, moved / (SPEED * dt * 0.5)) : 0) - swing) * (1 - Math.exp(-12 * dt));
+    if (swing < 0.01 && !going) phase = swing = 0;
+    else phase += (moved / STRIDE) * Math.PI;
+    const foot = Math.sin(phase); // -1 on your left foot, +1 on your right
+    sway.side = swing * SWAY * foot;
+    sway.up = swing * BOUNCE * (Math.abs(foot) - 0.5);
+    sway.roll = swing * ROLL * foot;
+  }
+
   /* ---------- Each frame ---------- */
   function reset() {
     const { you } = E.world.setup;
@@ -143,6 +165,7 @@ const setupWalk = (() => {
     at.heading = you.look;
     refresh();
     drop();
+    phase = swing = sway.side = sway.up = sway.roll = 0;
   }
   function refresh() {
     const yours = gliderBoxes.spot();
@@ -159,7 +182,7 @@ const setupWalk = (() => {
     stick.hidden = !hasTouch;
     hint.hidden = hasTouch && !pad.on;
     write(pad.on ? 'LEFT STICK WALKS' : 'W A S D WALKS \u00b7 ARROWS LOOK');
-    if (state !== 'setup' || SW.careerUi.open()) return void drop(); // (a menu lies over the place)
+    if (state !== 'setup' || SW.careerUi.open()) return void (drop(), waddle(dt, 0)); // (a menu lies over the place)
     // a drag that has ended is the way you face from here on, so that you can turn all the way round
     if (camLook.id === null && camLook.yaw) {
       const turned = softLim(camLook.yaw * range.yaw * 1.25, range.yaw, range.yaw);
@@ -173,8 +196,10 @@ const setupWalk = (() => {
     camLook.pit = clamp(camLook.pit + tip * TILT * dt, -1.2, 1.2);
     const ahead = down('KeyW') - down('KeyS') - (pad.on ? pad.ly : 0) + pushed(thumb.y),
       across = down('KeyD') - down('KeyA') + (pad.on ? pad.lx : 0) + pushed(thumb.x);
+    const { x, z } = at;
     if (aside) stepAside(dt);
     else step(dt, ahead, across);
+    waddle(dt, Math.hypot(at.x - x, at.z - z));
   }
-  return { at, reset, refresh, update, free };
+  return { at, sway, reset, refresh, update, free };
 })();

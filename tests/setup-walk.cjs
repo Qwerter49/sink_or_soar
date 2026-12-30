@@ -49,8 +49,15 @@ async function main() {
   back();
   await hold('KeyS', 0.5);
   check('S walks back, some 3 m in half a second', Math.abs(dist(start, where()) - 3) < 0.6, dist(start, where()));
+  await P.wait(1); // (the waddle has died down)
   const eye = run('camera.position.y - E.groundAt(setupWalk.at.x, setupWalk.at.z)');
   check('your eyes stay 1.7 m over the ground', Math.abs(eye - 1.7) < 0.01, eye);
+  key('keydown', 'KeyS');
+  await P.wait(0.4);
+  const rock = run('({ ...setupWalk.sway })');
+  key('keyup', 'KeyS');
+  await P.wait(1);
+  check('walking is a waddle, and standing still is not', Math.abs(rock.roll) + Math.abs(rock.up) > 0.01 && run('Math.abs(setupWalk.sway.roll) + Math.abs(setupWalk.sway.up)') === 0, rock); // prettier-ignore
   back();
   await hold('ArrowRight', 1.75);
   await P.wait(1);
