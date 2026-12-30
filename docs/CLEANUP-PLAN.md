@@ -22,7 +22,7 @@ Code:
 7. **"How much bank does the full bar ask for" is copied into six files** (the four assists, `key-bank.js`, `fast-time.js`). One shared function.
 8. **Switches for things that are always there**: `watch`, `highlights`, `realDetail` in `src/util/util.js`, and notes about `tools/build-phone.mjs`, which is not in the repo. Remove them. `thermalFallout` and the phone's switches stay.
 9. **Styles nothing uses**: `.homeCard`, `.homeCards`, `.usaPick` in `src/ui/styles.css`. The unused-looking ones in `base.css` belong to the Arcade and stay.
-10. **Wrong in the docs**: DEV-ONLY.md and CLOUDS.md say that the cloud rows are on the DEV screen only. Everybody has had them in SETTINGS since Build 503.
+10. (Build 624) **Wrong in the docs**: DEV-ONLY.md and CLOUDS.md say that the cloud rows are on the DEV screen only. Everybody has had them in SETTINGS since Build 503.
 
 Safe for players, but bigger, so last and each alone:
 
@@ -36,8 +36,8 @@ Safe for players, but bigger, so last and each alone:
 |---|---|---|
 | B1 | **CONTROLS: Simplistic**, the first game's steering, beside Realistic. The assists, keys and fast time each carry a second case for it | Remove it. Anybody on Simplistic moves to Realistic, which feels different |
 | B2 | **SAIL in SETTINGS** against the workshop. The workshop's sail colors go over it, but it is the only way to color the harness and helmet | Move harness and helmet colors to the workshop, then remove SAIL. Picked colors carry over |
-| B3 | **LOW CLOUD in SETTINGS** against the day's weather: a player can overrule the sky | Move it to the DEV screen; the weather decides |
-| B4 | **CLOUDS in SETTINGS** against GRAPHICS SETTINGS, with an "Old look" from before Build 487 | Move it to GRAPHICS SETTINGS and drop Old look |
+| B3 (Build 624) | **LOW CLOUD in SETTINGS** against the day's weather: a player can overrule the sky | Move it to the DEV screen; the weather decides |
+| B4 (Build 624) | **CLOUDS in SETTINGS** against GRAPHICS SETTINGS, with an "Old look" from before Build 487 | Move it to GRAPHICS SETTINGS and drop Old look |
 | B5 | **Daily comp and Wingman Weekend** are in Custom flight and on the COMPETITION page | Keep them on the COMPETITION page only |
 | B6 | **END and Restart** of a competition: Restart is END and then START | Keep END only |
 | B7 | **Race and its scoring** ("fly low for points", gates): no site has offered it since it was switched off (SOS-47). The Arcade has its own copy | Remove it from the simulator; it stays in Git and in the Arcade |

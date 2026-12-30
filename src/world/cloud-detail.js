@@ -72,7 +72,7 @@
 
   /* ---------- State ---------- */
   const X = (SW.cloudDetail = {
-    pick: { look: 'auto', low: 'auto' }, // the DEV screen's picks: look 'auto' | 'old' | 'light' | 'full'; low 'auto' | 'none' | 'some' | 'lots'
+    pick: { look: 'auto', low: 'auto' }, // look: GRAPHICS SETTINGS, 'auto' | 'light' | 'full'; low: the DEV screen, 'auto' | 'none' | 'some' | 'lots'
     salt: 1, // this flight's pattern: another number, another sky
     low: 'some', // this flight's low cloud
     detail: 1, // 1 = all of it; under 1 after the picture ran slow
@@ -608,13 +608,13 @@
     const now = performance.now(),
       ms = now - lastReal;
     lastReal = now;
-    if (ms > 400 || ms <= 0 || X.pick.look !== 'auto') return; // (a pause, or a level picked on the DEV screen)
+    if (ms > 400 || ms <= 0 || X.pick.look !== 'auto') return; // (a pause, or a look picked by hand)
     slowFor = ms > SLOW.ms && X.drawn > 150 ? slowFor + ms / 1000 : Math.max(0, slowFor - ms / 500);
     if (slowFor < SLOW.seconds) return;
     slowFor = 0;
     if (X.detail > SLOW.least) X.detail = Math.max(SLOW.least, X.detail * SLOW.step);
   }
-  // The version for this graphics level, or the one picked on the DEV screen.
+  // The version for this graphics level, or the one picked in GRAPHICS SETTINGS.
   const wanted = () => {
     const look = X.pick.look !== 'auto' ? X.pick.look : SW.gfx.quality === 'high' ? 'full' : 'light';
     return look === 'full' && SW.ultra && SW.ultra.on ? (SW.ultra.max ? 'max' : 'ultra') : look;
@@ -638,7 +638,7 @@
       X.drawn = 0;
       return;
     }
-    const low = X.pick.low === 'auto' ? X.low : X.pick.low;
+    const low = X.pick.low === 'auto' || !document.body.classList.contains('dev') ? X.low : X.pick.low;
     amount = LOW_K[low];
     if (w.lowCloud) lowBase = lerp(w.lowCloud.base[0], w.lowCloud.base[1], hash(X.salt, 91));
     if (level.solid) SW.ultra.clouds.low.base = lowBase;

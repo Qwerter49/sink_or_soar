@@ -141,7 +141,7 @@ The table is from Build 487. With the wisps under the clouds (Build 489) PC High
 
 ## Looking at it
 
-- **DEV > CLOUDS** switches at once, also in the air: AUTO, OLD LOOK, LIGHT or FULL, and the low cloud BY THE DAY, NO LOW CLOUD, SOME or LOTS. With the FPS meter on, that shows what each costs on a device; FULL also works on a phone. On Ultra, FULL is what players get, and OLD LOOK and LIGHT change only the small clouds. The slow-computer guard is off while a look is picked by hand.
+- **GRAPHICS SETTINGS > CLOUDS** switches at once, also in the air: AUTO, LIGHT or FULL. **DEV > LOW CLOUD** sets the low cloud: BY THE DAY, NONE, SOME or LOTS. With the FPS meter on, that shows what each costs on a device; FULL also works on a phone in dev mode. On Ultra, FULL is what players get, and LIGHT changes only the small clouds. The slow-computer guard is off while a look is picked by hand.
 - **DEV > CLOUD BASE OVER LAUNCH** starts a flight 100 ft under the clouds.
 - **DEV > 7500 FT OVER LAUNCH** starts a flight on tow about 2,300 ft over the cloud tops, to go down from there and see the pilot's glory.
 - `npm run cloud-lift` measures the air round the clouds at both sites and every wind level, and fails when it is not as described above.

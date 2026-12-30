@@ -107,8 +107,14 @@ const PARTS = {
     );
     check('its slider brings it back', P.run('varioOn') && /Vario50%/.test(P.text('#mixLevels')), P.text('#mixLevels'));
     await P.click('#mixDone');
-    await P.click('Old look');
-    check('SETTINGS: the cloud choice is kept', P.store.get('groundhorny.cloudLook') === 'old', P.store.get('groundhorny.cloudLook'));
+    await P.click('#btnGfxMenu');
+    await P.click('Light');
+    check(
+      'GRAPHICS SETTINGS: the cloud choice is kept',
+      P.store.get('groundhorny.cloudLook') === 'light',
+      P.store.get('groundhorny.cloudLook')
+    );
+    await P.click('#btnGfxBack');
     await P.click('#btnHudMenu');
     await P.click('#btnHudBack');
     await P.click('#btnStepBack');

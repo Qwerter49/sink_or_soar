@@ -164,9 +164,13 @@ SW.feedback = (() => {
     more = $('rackMore'),
     mute = $('mixMute');
   let opener;
-  // The Vario row also says when a tap on the HUD's vario has muted it (varioOn, ui/settings.js). Moving the slider brings the sound back.
+  // The Vario row stands at 0 and says so while a tap on the HUD's vario has muted it (varioOn, ui/settings.js). Its slider brings the sound back.
   const rows = {};
-  const showLevel = key => (rows[key].querySelector('output').textContent = key === 'vario' && !varioOn ? 'Muted' : mix[key] + '%');
+  function showLevel(key) {
+    const off = key === 'vario' && !varioOn;
+    rows[key].querySelector('input').value = off ? 0 : mix[key];
+    rows[key].querySelector('output').textContent = off ? 'Muted' : mix[key] + '%';
+  }
   function refresh() {
     showLevel('vario');
     mute.textContent = mix.muted ? 'Unmute' : 'Mute all';
