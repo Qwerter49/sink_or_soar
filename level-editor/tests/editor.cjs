@@ -65,7 +65,12 @@ const FLY = `var fly = (seconds, air) => {
   }
   return 'timeout ' + state;
 };
-var launch = () => { state = 'ready'; startLaunch(); return fly(20, 5); };`;
+// (as a pilot does, it waits on the ramp until the line there says that the wind is good: a strong cross wind drops a wing however it is held)
+var launch = () => {
+  state = 'ready';
+  for (let t = 0; t < 120 && !launchWindGrade()[1]; t += 1 / 60) { wind.t += 1 / 60; updateLaunchWind(1 / 60); }
+  startLaunch(); return fly(20, 5);
+};`;
 
 /* The edits used to test a game: one of each kind that changes the site. (x, z: Lookout's valley floor) */
 const EDITS = `
