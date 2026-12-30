@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 642: Nothing to see: Lookout and Henson's should look as before.
+
 Build 641: Lookout's launch site rebuilt (`src/world/worlds/lookout-launch.js`). To try: start a Full day and compare the first view with your screenshot; walk round the ramp on both sides, up the mound, and along the storage boxes; set up all three gliders; launch the Falcon and the RX, once with the wind from behind before 9 AM. The run is the same as before, measured, but it starts 2.4 m lower. Letting go of the bar on the run now fails a little more often in some winds (weak wind, Falcon: 55% fly away, was 80%; 20 launches each), holding it well works every time as before. Is the frame rate at the set-up area still good on the phone and at Max? Seen in pictures at the phone level, High, Ultra and Max; not tried on a real phone, controller or graphics card.
 
 Build 640: twitchy roll at full VG in a dive (`src/sim/vg-twitch.js`; `vgTwitch` per glider in `src/config/gliders.js`). To try, high up, on the Litespeed and the Gecko: VG full, pull in to about 50 mph and make small turns. Twitchy enough, or too much? Then at 3/4 VG (nothing should be different) and on the Sport 3 (hardly anything). When it rocks, push out a little: it should calm. It is off above 2x sim speed. Not tested on a real phone, controller or graphics card.

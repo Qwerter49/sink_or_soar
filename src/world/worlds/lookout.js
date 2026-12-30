@@ -719,24 +719,22 @@
   }
   /* Real map detail: inside each set's box the forest comes from USGS lidar: where the trees really stand (their cover replaces WorldCover's
      forest weight) and how tall they really are (canopyHAt, for canopy.js). Everything hand-made still wins: the brow, the cliff, the
-     paraglider slope, roads, the LZ and its photo layout all clear the canopy. Fades out over the last 300 m of the box. SW.FEAT.realDetail.
+     paraglider slope, roads, the LZ and its photo layout all clear the canopy. Fades out over the last 300 m of the box.
      Each set (open-data/*-detail.js: Lookout, Cloudland, the light Covenant College and Point Park sets, and the backside's) covers a box in
      the real frame: chm (tree heights), bld (buildings) and optionally dem (ground). A dem replaces the hand-made brow, face and cut-in cliff
      where it covers them (Cloudland Canyon). */
-  const RDS = SW.FEAT.realDetail
-    ? [
-        SW.lookoutDetail,
-        SW.cloudlandDetail,
-        SW.covenantDetail,
-        SW.pointparkDetail,
-        SW.backlDetail,
-        SW.backsDetail,
-        SW.backmDetail,
-        SW.backnDetail
-      ]
-        .filter(Boolean)
-        .map(PARTS.detailSet)
-    : [];
+  const RDS = [
+    SW.lookoutDetail,
+    SW.cloudlandDetail,
+    SW.covenantDetail,
+    SW.pointparkDetail,
+    SW.backlDetail,
+    SW.backsDetail,
+    SW.backmDetail,
+    SW.backnDetail
+  ]
+    .filter(Boolean)
+    .map(PARTS.detailSet);
   const RD = RDS.length ? RDS[0].D : null,
     DEMS = RDS.filter(S => S.dem);
   const DEMX = DEMS.length ? [Math.min(...DEMS.map(S => S.D.a0)), Math.max(...DEMS.map(S => S.box.a1))] : [1e9, -1e9];

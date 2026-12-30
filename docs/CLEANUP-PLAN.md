@@ -20,7 +20,7 @@ Code:
 5. (Build 627) **The turnpoint pointer always says km**, also with imperial units (`updatePip` in `src/ui/hud.js`, and the watch line in `src/modes/spectate.js`). Use `dist1`, as the vario does.
 6. (Build 627) **Two glide ratios** worked out over the same 15 s, one for the GLIDE box (`updateGlideBox`) and one for the vario (`src/sim/flight-computer.js`). They can disagree in the first seconds. Let the box read the flight computer.
 7. (Build 629) **"How much bank does the full bar ask for" is copied into six files** (the four assists, `key-bank.js`, `fast-time.js`). One shared function.
-8. (Build 628, realDetail still to do once the Lookout rebuild has landed) **Switches for things that are always there**: `watch`, `highlights`, `realDetail` in `src/util/util.js`, and notes about `tools/build-phone.mjs`, which is not in the repo. Remove them. `thermalFallout` and the phone's switches stay.
+8. (Builds 628 and 642) **Switches for things that are always there**: `watch`, `highlights`, `realDetail` in `src/util/util.js`, and notes about `tools/build-phone.mjs`, which is not in the repo. Remove them. `thermalFallout` and the phone's switches stay.
 9. (Build 628) **Styles nothing uses**: `.homeCard`, `.homeCards`, `.usaPick` in `src/ui/styles.css`. The unused-looking ones in `base.css` belong to the Arcade and stay.
 10. (Build 624) **Wrong in the docs**: DEV-ONLY.md and CLOUDS.md say that the cloud rows are on the DEV screen only. Everybody has had them in SETTINGS since Build 503.
 
