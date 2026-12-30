@@ -1,0 +1,1778 @@
+/* Simulator instruments, flight cues and walking controls. Loaded last by index.html, outside Arcade.
+   Uses the Card Rack palette and fonts, base.css safe areas, hud.js, main-loop.js and setup-area.js.
+   Only controls intercept the canvas. The top and bottom rows stay inside the device safe area. */
+:root {
+  --edge: clamp(6px, 1.3vmin, 16px);
+  --ht: calc(var(--sat) + var(--edge));
+  --hb: calc(var(--sab) + var(--edge));
+  --hl: calc(var(--sal) + var(--edge));
+  --hr: calc(var(--sar) + var(--edge));
+  --hud-black: rgba(24, 22, 19, 0.89);
+  --hud-paper: rgba(249, 241, 218, 0.96);
+  --golden: #ffcb70;
+  --climb: #90e5b6;
+  --hud-shadow: 0 2px 0 #17130ea6;
+  --gauge: clamp(78px, 18vh, 142px);
+  --flight-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+#hud,
+#setup,
+#count {
+  color: var(--paper);
+  font: 700 15px/1.08 var(--flight-font);
+  font-variant-numeric: tabular-nums;
+  --glass: var(--hud-black);
+  --warn: var(--golden);
+}
+#hud {
+  position: fixed;
+  inset: var(--ht) var(--hr) var(--hb) var(--hl);
+  pointer-events: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+#hud button,
+#vario,
+#vgRope {
+  pointer-events: auto;
+  touch-action: none;
+}
+#hud :is(.panel, #windBox, #ldBox, #gateBar, #vario, #vgRope, #flareTape, #speedBar, #combo, #watchBox, #woaLabel, #btnCine) {
+  inset: auto;
+  position: relative;
+  transform: none;
+  border-radius: 2px;
+  box-shadow: var(--hud-shadow);
+  color: var(--paper);
+  background: var(--hud-black);
+  font-family: var(--flight-font);
+}
+#hud button,
+#setup .btn {
+  background: var(--hud-paper);
+  color: var(--j-ink);
+  border: none;
+  border-radius: 2px;
+  box-shadow: var(--hud-shadow);
+  font: 800 15px/1 var(--flight-font);
+  letter-spacing: 0.035em;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#hud button {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 9px;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#hud button svg {
+  width: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+#hud button:is(:active, .fast, .on, [aria-pressed='true']),
+#hud #btnPause,
+#setup .btn:not(.ghost) {
+  background: var(--rust);
+  color: var(--paper);
+}
+#hud button:focus-visible,
+#setup button:focus-visible {
+  outline: 3px solid var(--golden);
+  outline-offset: 1px;
+}
+#hud button:active,
+#setup .btn:active {
+  box-shadow: none;
+  translate: 0 1px;
+}
+#hud :is(#pScore, #pSpeed) {
+  position: static;
+  min-width: 0;
+  display: grid;
+  align-items: center;
+  min-height: 48px;
+  overflow: visible;
+}
+#hud #pSpeed {
+  order: -1;
+  flex: none;
+  grid-template-columns: auto auto;
+  grid-template-rows: auto 1fr;
+  text-align: left;
+}
+#hud .panel :is(.tag, .big, .small) {
+  margin: 0;
+  padding: 0;
+  font-family: var(--flight-font);
+  background: none;
+  opacity: 1;
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+#hud .panel .tag,
+#hud :is(.vt, .wt) {
+  color: var(--golden);
+  font: 800 12px/1 var(--flight-font);
+  letter-spacing: 0.075em;
+  opacity: 1;
+}
+#hud .panel .big {
+  font-weight: 800;
+  font-size: 26px;
+}
+#hud .panel .small {
+  font-size: 14px;
+}
+#hud #pSpeed .tag {
+  padding: 5px 10px 0;
+  text-align: left;
+}
+#hud #pSpeed .big {
+  padding: 0 10px 4px;
+  white-space: nowrap;
+}
+#hud #pSpeed .unit {
+  font-size: 13px;
+  opacity: 0.85;
+  margin-left: 3px;
+}
+#hud #pSpeed .small {
+  grid-area: 1/2/3/3;
+  display: grid;
+  gap: 2px;
+  color: var(--j-ink);
+  background: var(--hud-paper);
+  align-self: stretch;
+  align-content: center;
+  padding: 3px 9px;
+}
+#pSpeed .dot {
+  display: none;
+}
+#pSpeed .pair {
+  white-space: nowrap;
+  font-weight: 600;
+}
+#pSpeed .pair :is(#agl, #alt) {
+  font-weight: 800;
+  font-size: 1.12em;
+}
+#hud #pScore {
+  padding: 3px 10px;
+  gap: 2px 7px;
+  grid-template-columns: auto 1fr;
+  max-width: clamp(124px, 24vw, 245px);
+  box-shadow:
+    inset 3px 0 var(--golden),
+    var(--hud-shadow);
+}
+#hud #pScore .big {
+  font-size: 21px;
+  white-space: nowrap;
+}
+#hud #pScore .small {
+  grid-column: 1/-1;
+  color: #f6eacc;
+}
+#hud #gateBar {
+  margin-left: auto;
+  position: static;
+  gap: 5px;
+  background: none;
+  box-shadow: none;
+}
+#hud #gateC {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 32%;
+  padding: 7px 12px;
+  background: var(--hud-black);
+  box-shadow: var(--hud-shadow);
+  color: var(--paper);
+  font: 800 16px/1.08 var(--flight-font);
+  text-align: center;
+  letter-spacing: 0.04em;
+  white-space: normal;
+  text-wrap: balance;
+  border-radius: 2px;
+}
+#hud #btnCine {
+  position: absolute;
+  bottom: 0;
+  right: 226px;
+  gap: 6px;
+}
+#hud #btnCine[aria-pressed='true'] {
+  background: var(--rust);
+}
+#hud #speedBar {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  gap: 3px;
+  background: none;
+  box-shadow: none;
+}
+#hud #speedBar button {
+  font-size: 17px;
+  min-width: 50px;
+}
+#hud #btnRate {
+  display: none;
+}
+#hud #speedBar #autoChip,
+#hud #woaLabel {
+  position: absolute;
+  right: 0;
+  bottom: 50px;
+  padding: 5px 8px;
+  color: var(--paper);
+  background: var(--hud-black);
+  height: auto;
+  font: 700 14px/1.2 var(--flight-font);
+  text-align: right;
+  max-width: min(260px, 60vw);
+  white-space: pre-line;
+}
+#hud #speedBar #autoChip {
+  border-left: 3px solid var(--golden);
+  min-height: 44px;
+  pointer-events: auto;
+}
+#hud #hudAir {
+  display: flex;
+  align-items: flex-end;
+  gap: 5px;
+  position: absolute;
+  left: 0;
+  bottom: 0;
+}
+#hud #hudAir > div {
+  padding: 6px 9px;
+  gap: 9px;
+  min-width: 0;
+  text-align: left;
+  line-height: 1;
+}
+#hud #windBox svg {
+  width: 24px;
+  height: 24px;
+}
+#hud #wArrow path {
+  fill: var(--golden);
+}
+#hud #hudAir .wg {
+  margin: 0;
+  padding: 0 0 0 8px;
+  border-left: 1px solid #efe6cf4d;
+  text-align: left;
+}
+#hud #hudAir b {
+  font: 800 20px/1.08 var(--flight-font);
+}
+#hud #hudAir .wu {
+  font: 700 12px var(--flight-font);
+  opacity: 0.86;
+}
+#hud #ldBox .wt {
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#hud #ldReq.ok {
+  color: var(--climb);
+}
+#hud #ldReq.bad {
+  color: #ff9878;
+}
+#hud #ldReq.near {
+  color: var(--golden);
+}
+/* Side instruments. Their entire columns take a touch, including the clear margins beside the tracks. */
+#hud :is(#vario, #vgRope, #flareTape) {
+  position: absolute;
+  top: 51%;
+  transform: translateY(-50%);
+  width: 50px;
+  gap: 3px;
+  padding: 6px 2px;
+  background: linear-gradient(var(--hud-black) 0 43px, transparent 43px);
+  box-shadow: none;
+  text-shadow: 0 1px 3px #15120f;
+}
+#hud #vario {
+  left: 0;
+}
+#hud #vgRope {
+  right: 0;
+  background: transparent;
+}
+#hud #flareTape {
+  left: 55px;
+  background: var(--hud-black);
+  width: 44px;
+}
+#hud:has(#vario.hudOff) #flareTape,
+body.noVario #hud #flareTape {
+  left: 0;
+}
+#hud #vario .vt {
+  display: none;
+}
+#hud #vVal {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1;
+}
+#hud #vUnit {
+  opacity: 1;
+  font-size: 12px;
+  color: var(--golden);
+}
+#hud #vSnd {
+  position: absolute;
+  right: 3px;
+  top: 26px;
+  font: 700 12px/1 sans-serif;
+}
+#hud :is(#vTrack, #ftTrack, #vgTrack) {
+  height: var(--gauge);
+  margin: 1px 0 0;
+  flex: none;
+}
+#hud #vTrack,
+#hud #ftTrack {
+  width: 13px;
+  background: repeating-linear-gradient(transparent 0 calc(10% - 1px), #fff7 calc(10% - 1px) 10%), #171512bd;
+  box-shadow: 0 0 0 1px #241f1973;
+  border-radius: 0;
+}
+#hud #vFill.up,
+#hud #ftBand {
+  background: var(--climb);
+}
+#hud #vFill.dn {
+  background: #fb815d;
+}
+#hud #vgTrack {
+  width: 20px;
+  background: #191613aa;
+  margin-bottom: 7px;
+}
+#hud #vgTrack i {
+  left: 1px;
+  right: 1px;
+  background: #efe6cfb3;
+}
+#hud #vgKnot {
+  background: var(--golden);
+  border: 2px solid var(--j-ink);
+  box-shadow: var(--hud-shadow);
+}
+#hud #vgRope :is(.vt, #vgVal) {
+  padding: 4px;
+  background: var(--hud-black);
+  min-width: 40px;
+  text-align: center;
+  font-size: 13px;
+}
+#hud #ftVal {
+  font-size: 16px;
+}
+#hud #flareTape.now {
+  color: var(--climb);
+  outline: 2px solid currentColor;
+}
+#hud #combo {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 40%;
+  padding: 6px 10px;
+}
+#hud #comboTop {
+  gap: 10px;
+  align-items: center;
+}
+#hud #comboTop span {
+  font: 800 15px/1.1 var(--flight-font);
+  letter-spacing: 0.02em;
+}
+#hud #comboPts {
+  color: var(--golden);
+}
+#hud #comboBar {
+  height: 3px;
+  margin-top: 4px;
+}
+
+#hud #combo.hot {
+  background: var(--rust);
+}
+
+/* Warnings and cues stay independent of optional readouts. */
+#hud #danger {
+  box-shadow: inset 0 0 clamp(35px, 10vmin, 100px) 12px #bf311fc4;
+}
+#hud #flash,
+#hud #stall,
+#hud #lessonCue,
+#count.ready #countS,
+#count :is(#lessonLine, #launchBrief) {
+  position: absolute;
+  inset: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(65%, 680px);
+  margin: 0;
+  border-radius: 2px;
+  padding: 6px 11px;
+  font: 800 clamp(15px, 2vmin, 22px)/1.18 var(--flight-font);
+  letter-spacing: 0.025em;
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
+  background: var(--hud-black);
+  color: var(--paper);
+  text-shadow: none;
+  box-shadow: var(--hud-shadow);
+}
+#hud #lessonCue:empty,
+#count :is(#lessonLine, #launchBrief):empty,
+#hud #flash:not(.show) {
+  display: none;
+}
+#hud #flash,
+#count :is(#lessonLine, #launchBrief) {
+  top: 14%;
+}
+#hud #flash.bad,
+#hud #stall {
+  background: #9b261b;
+  color: #fff8de;
+}
+#hud #flash.trick,
+#hud #lessonCue {
+  color: var(--golden);
+}
+#hud #stall {
+  top: 30%;
+  font: 400 clamp(17px, 2.3vmin, 25px)/1.1 var(--display);
+  animation: none;
+  outline: 2px solid var(--paper);
+}
+#hud #lessonCue {
+  bottom: 22%;
+}
+#count {
+  inset: var(--ht) var(--hr) var(--hb) var(--hl);
+}
+#count.ready #countS {
+  bottom: clamp(62px, 15vh, 155px);
+  font-size: clamp(14px, 1.9vmin, 21px);
+  border-left: 4px solid var(--golden);
+}
+#count .lwGood {
+  color: var(--climb);
+}
+#count .lwBad {
+  color: #ffad88;
+}
+/* A printed strip on the ramp. Leave room for the wind on the left and camera and speed on the right.
+   The score bar and glide ratio resume when the wing is flying. */
+#hud:has(~ #count.launching:not([hidden])) :is(#combo, #ldBox) {
+  display: none;
+}
+#count.launching.ready :is(#launchCard, #countS) {
+  position: absolute;
+  bottom: 0;
+  left: clamp(50% - 80px, 100% - 590px, 50%);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(460px, 100% - 572px);
+}
+#launchCard {
+  display: flex;
+  align-items: stretch;
+  background: var(--paper);
+  color: var(--j-ink);
+  border: 2px solid var(--j-ink);
+  border-radius: 3px;
+  box-shadow: 2px 3px var(--j-ink);
+}
+#launchAction {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 15px;
+  background: var(--dots), var(--rust);
+  font: 400 clamp(15px, 2.3vmin, 20px)/1.1 var(--display);
+  color: #fff6df;
+  text-align: center;
+  text-wrap: balance;
+  flex-shrink: 0;
+}
+#launchAction::before {
+  content: '';
+  background: var(--golden);
+  width: 1em;
+  height: 0.95em;
+  clip-path: polygon(0 0, 30% 0, 60% 50%, 30% 100%, 0 100%, 30% 50%, 0 0, 40% 0, 70% 0, 100% 50%, 70% 100%, 40% 100%, 70% 50%, 40% 0);
+}
+#launchChecks {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding: 5px 12px;
+  font: 800 clamp(14px, 1.9vmin, 17px)/1.08 var(--flight-font);
+  letter-spacing: 0.02em;
+  text-wrap: balance;
+}
+#launchChecks span:empty {
+  display: none;
+}
+#launchTrim {
+  color: #245040;
+}
+#count #launchChecks .lwBad {
+  color: var(--rust);
+}
+/* Keep course and steering reminders in the upper instrument row on wider screens. */
+@media (min-width: 1161px) and (min-height: 561px) {
+  #count.launching #launchBrief {
+    top: 38px;
+  }
+}
+#count.launching #launchBrief {
+  color: var(--paper);
+  font-size: clamp(12px, 1.8vmin, 16px);
+}
+#hud #whack {
+  font-family: var(--display);
+  color: var(--paper);
+  font-size: clamp(28px, 7vmin, 72px);
+  text-shadow: 3px 3px var(--rust);
+}
+#pip .ring {
+  width: 24px;
+  height: 24px;
+  left: -12px;
+  top: -12px;
+  border: 2px solid var(--golden);
+  box-shadow:
+    0 0 0 1px #251a0f,
+    inset 0 0 0 1px #251a0f;
+}
+#pip .arrow::before {
+  border-left-color: var(--golden);
+}
+#hud #pipD {
+  top: 16px;
+  width: max-content;
+  left: 0;
+  transform: translateX(-50%);
+  background: var(--hud-black);
+  padding: 2px 5px;
+  color: var(--paper);
+  font: 800 13px/1 var(--flight-font);
+  text-shadow: none;
+}
+#hud #watchBox {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: min(570px, 100% - 168px);
+  padding: 6px 9px;
+  text-align: left;
+}
+#hud #watchBox .wrow {
+  gap: 4px;
+}
+#hud #watchBox button {
+  background: var(--paper);
+  color: var(--j-ink);
+}
+#hud #watchBox button.on,
+#hud #watchBox button[aria-pressed='true'] {
+  background: var(--rust);
+  color: var(--paper);
+}
+#hud #wName {
+  font: 800 17px/1.1 var(--flight-font);
+  color: var(--golden);
+}
+#hud :is(#wLine1, #wLine2) {
+  font: 700 14px/1.16 var(--flight-font);
+  letter-spacing: 0;
+}
+body.watching #hud #flash {
+  top: 125px;
+}
+body.atSetup #hud #gateBar {
+  position: absolute;
+  right: 0;
+  top: 0;
+}
+body.atSetup #hud > :not(#gateBar),
+body.atSetup #hud #gateBar > :not(#btnPause) {
+  display: none;
+}
+/* Protect long task names and optional controls on tablets and short viewports. */
+@media (max-width: 1160px), (max-height: 560px) {
+  #hud #gateC {
+    top: 56px;
+    max-width: 65%;
+    font-size: 14px;
+    padding: 4px 9px;
+  }
+  #hud #combo {
+    bottom: 54px;
+    max-width: 62%;
+  }
+  #hud #flash,
+  #count :is(#lessonLine, #launchBrief) {
+    top: 90px;
+  }
+  #hud #stall {
+    top: max(133px, 30%);
+  }
+  #count.ready #countS {
+    bottom: 94px;
+  }
+}
+@media (max-width: 900px), (max-height: 510px) {
+  #count.launching.ready :is(#launchCard, #countS) {
+    left: calc(50% + 23px);
+    max-width: min(410px, 100% - 258px);
+  }
+  #launchAction {
+    font-size: 13px;
+    padding: 8px 9px;
+    gap: 5px;
+  }
+  #launchChecks {
+    font-size: 13px;
+    padding: 4px 8px;
+    gap: 1px;
+  }
+  #hud:has(#speedBar.choosing:not(.hudOff)) ~ #count.launching.ready :is(#launchCard, #countS) {
+    left: calc(50% - 120px);
+    max-width: min(410px, 100% - 244px);
+  }
+  :root {
+    --edge: 6px;
+    --gauge: clamp(62px, 15vh, 108px);
+  }
+  #hud {
+    gap: 4px;
+  }
+  #hud #gateBar {
+    gap: 2px;
+  }
+  #hud button {
+    min-width: 44px;
+    height: 44px;
+    padding: 0 6px;
+    font-size: 13px;
+    background: transparent;
+    box-shadow: none;
+    isolation: isolate;
+  }
+  #hud button::before {
+    content: '';
+    position: absolute;
+    inset: 5px 2px;
+    background: var(--hud-paper);
+    box-shadow: var(--hud-shadow);
+    border-radius: 2px;
+    z-index: -1;
+  }
+  #hud button:is(:active, .fast, .on, [aria-pressed='true']),
+  #hud #btnPause,
+  #hud #btnCine,
+  #hud #btnCine[aria-pressed='true'] {
+    background: transparent;
+    box-shadow: none;
+  }
+  #hud button:is(:active, .fast, .on, [aria-pressed='true'])::before,
+  #hud #btnPause::before {
+    background: var(--rust);
+  }
+  #hud #btnCine {
+    right: 55px;
+    color: var(--j-ink);
+  }
+  #hud #btnCine[aria-pressed='true'] {
+    color: var(--paper);
+  }
+  #hud #btnCine span {
+    display: none;
+  }
+  #hud #speedBar {
+    gap: 1px;
+    flex-direction: row;
+  }
+  #hud #speedBar button {
+    min-width: 44px;
+    font-size: 16px;
+  }
+  #hud #speedBar #autoChip {
+    bottom: 45px;
+    min-height: 44px;
+    font-size: 12px;
+  }
+  #hud #speedBar #autoChip::before,
+  #hud #watchBox button::before {
+    content: none;
+  }
+  #hud #speedBar #btnRate {
+    display: inline-flex;
+    order: 1;
+    gap: 1px;
+    min-width: 52px;
+  }
+  #hud #btnRate svg {
+    width: 14px;
+    order: -1;
+  }
+  #hud #btnRate[aria-expanded='true'] svg {
+    transform: rotate(180deg);
+  }
+  #hud #speedBar:not(.choosing) button[id^='btnSpeed'] {
+    display: none;
+  }
+  #hud #speedBar.choosing {
+    z-index: 2;
+    background: var(--hud-black);
+    padding: 0 2px;
+  }
+  #hud:has(#speedBar.choosing:not(.hudOff)) #btnCine {
+    visibility: hidden;
+  }
+  #hud #btnRate:has(~ .fast)::before {
+    background: var(--golden);
+  }
+  #hud :is(#pSpeed, #pScore) {
+    min-height: 39px;
+    margin-top: 4px;
+  }
+  #hud #pSpeed .tag {
+    font-size: 10px;
+    padding: 4px 6px 0;
+  }
+  #hud #pSpeed .big {
+    font-size: 21px;
+    padding: 0 6px 3px;
+  }
+  #hud #pSpeed .unit {
+    font-size: 11px;
+  }
+  #hud #pSpeed .small {
+    padding: 2px 6px;
+    gap: 0;
+    font-size: 12px;
+  }
+  #hud #pScore {
+    gap: 1px 5px;
+    padding: 3px 7px;
+    max-width: 170px;
+  }
+  #hud #pScore .big {
+    font-size: 18px;
+  }
+  #hud #pScore .tag {
+    font-size: 11px;
+  }
+  #hud #pScore .small {
+    font-size: 12px;
+  }
+  #hud #gateC {
+    top: 50px;
+    padding: 4px 8px;
+    max-width: 78%;
+    font-size: 13px;
+  }
+  #hud #hudAir {
+    bottom: 4px;
+    gap: 3px;
+  }
+  #hud #hudAir > div {
+    gap: 6px;
+    padding: 4px 6px;
+  }
+  #hud #windBox svg {
+    width: 18px;
+    height: 18px;
+  }
+  #hud #hudAir .wg {
+    padding-left: 6px;
+  }
+  #hud #hudAir .wt {
+    font-size: 10px;
+    letter-spacing: 0.035em;
+  }
+  #hud #hudAir .wu {
+    font-size: 10px;
+  }
+  #hud #hudAir b {
+    font-size: 16px;
+  }
+  #hud #ldBox .wt {
+    max-width: 90px;
+  }
+  #hud :is(#vario, #vgRope, #flareTape) {
+    width: 44px;
+    padding: 3px 0;
+    gap: 2px;
+  }
+  #hud #vario {
+    background: linear-gradient(var(--hud-black) 0 34px, transparent 34px);
+  }
+  #hud #vVal {
+    font-size: 17px;
+  }
+  #hud #vSnd {
+    top: 20px;
+    right: 2px;
+    font-size: 11px;
+  }
+  #hud #vUnit,
+  #hud #vgRope :is(.vt, #vgVal) {
+    font-size: 11px;
+  }
+  #hud #vgRope :is(.vt, #vgVal) {
+    padding: 3px 2px;
+    min-width: 34px;
+  }
+  #hud #flareTape {
+    left: 46px;
+    width: 34px;
+  }
+  #hud #flareTape .vt {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  #hud #combo {
+    bottom: 48px;
+    padding: 3px 7px;
+    max-width: 72%;
+  }
+  #hud #comboTop span {
+    font-size: 12px;
+  }
+  #hud #flash,
+  #count :is(#lessonLine, #launchBrief) {
+    top: 85px;
+  }
+  #count.ready #countS {
+    font-size: 14px;
+    bottom: 80px;
+    padding: 4px 7px;
+    max-width: min(90%, 520px);
+  }
+  #hud #watchBox {
+    top: 48px;
+    width: min(100%, 530px);
+    padding: 3px 6px;
+    left: 50%;
+    transform: translateX(-50%);
+  }
+  #hud #watchBox .wrow {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  #hud #watchBox button {
+    padding: 0 5px;
+    font-size: 13px;
+  }
+  #hud #wName {
+    font-size: 14px;
+  }
+  body.watching #hud #flash {
+    top: 49%;
+  }
+}
+@media (max-width: 640px), (max-height: 335px) {
+  #launchAction {
+    font-size: 12px;
+    padding: 7px;
+  }
+  #launchChecks {
+    font-size: 12px;
+    padding: 4px 7px;
+    letter-spacing: 0;
+  }
+  #launchAction::before {
+    display: none;
+  }
+}
+/* On the shortest phones keep the launch strip below the pilot, even with a long crosswind warning.
+   Wind is already on the strip and ground speed is zero on the ramp. */
+@media (max-width: 620px) and (orientation: landscape) {
+  #hud:has(~ #count.launching:not([hidden])) #hudAir {
+    visibility: hidden;
+  }
+  #count.launching.ready :is(#launchCard, #countS) {
+    left: clamp(50% - 54px, 100% - 280px, 50%);
+    max-width: min(346px, 100% - 108px);
+  }
+  #launchAction {
+    flex-shrink: 1;
+    padding: 5px 7px;
+  }
+  #launchChecks {
+    padding: 2px 6px;
+    line-height: 1.04;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  #count.launching.ready :is(#launchCard, #countS),
+  #hud:has(#speedBar.choosing:not(.hudOff)) ~ #count.launching.ready :is(#launchCard, #countS) {
+    bottom: 49px;
+    max-width: 100%;
+    left: 50%;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  #hud #pScore {
+    flex: 0 1 auto;
+    max-width: calc(100% - 208px);
+    padding: 3px 5px 3px 7px;
+  }
+  #hud #pScore .small {
+    font-size: 11px;
+  }
+  #hud #pScore .tag {
+    letter-spacing: 0.015em;
+    font-size: 10px;
+  }
+  #hud #pSpeed .small {
+    font-size: 11px;
+    padding: 2px 4px;
+  }
+  #hud #pSpeed .unit {
+    font-size: 10px;
+    margin-left: 2px;
+  }
+  #hud #pSpeed .big {
+    font-size: 19px;
+  }
+  #hud #gateC {
+    top: 66px;
+    max-width: calc(100% - 104px);
+  }
+  #hud :is(#btnWatch, #btnSetup) {
+    position: absolute;
+    right: 0;
+    top: 45px;
+  }
+  #hud #btnWatch:not([hidden]) + #btnSetup {
+    right: 52px;
+  }
+  #hud:has(#btnWatch:not([hidden])):has(#btnSetup:not([hidden])) #gateC {
+    left: 0;
+    transform: none;
+    max-width: calc(100% - 110px);
+  }
+  #hud #hudAir {
+    flex-direction: column-reverse;
+    align-items: flex-start;
+  }
+  #hud #ldBox .wt {
+    max-width: 115px;
+  }
+  #hud #combo {
+    left: auto;
+    right: 0;
+    transform: none;
+    max-width: 100%;
+    bottom: 48px;
+  }
+  #hud:has(#ldBox:not([hidden], .hudOff)) #combo {
+    bottom: 85px;
+  }
+  #hud #flash,
+  #count :is(#lessonLine, #launchBrief) {
+    top: 100px;
+  }
+  #hud #stall {
+    top: max(151px, 31%);
+  }
+  #count.ready #countS {
+    bottom: 93px;
+    max-width: 96%;
+    font-size: 13px;
+  }
+  #hud:has(#ldBox:not([hidden], .hudOff)):has(#combo:not([hidden], .hudOff)) ~ #count.ready #countS {
+    bottom: 120px;
+  }
+  #hud #watchBox {
+    top: 48px;
+  }
+  #hud #watchBox .wrow {
+    gap: 3px;
+  }
+  #hud #wName {
+    flex-basis: 100%;
+    order: -1;
+    max-width: 100%;
+  }
+  body.watching #hud #flash {
+    top: 178px;
+  }
+  #hud #woaLabel,
+  #hud #speedBar #autoChip {
+    max-width: 48vw;
+    bottom: 50px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  :root {
+    --gauge: clamp(55px, 21vh, 94px);
+  }
+  #hud #gateC {
+    left: auto;
+    right: 0;
+    top: 48px;
+    transform: none;
+    max-width: 44%;
+    font-size: 12px;
+  }
+  #hud #pScore {
+    max-width: 180px;
+  }
+  #hud #flash,
+  #count :is(#lessonLine, #launchBrief) {
+    top: 75px;
+    font-size: 14px;
+    padding: 4px 7px;
+  }
+  #hud #stall {
+    top: 114px;
+    font-size: 16px;
+  }
+  #hud #combo {
+    bottom: 46px;
+    max-width: 65%;
+    padding: 2px 5px;
+  }
+  #hud #comboTop span {
+    font-size: 12px;
+  }
+  #hud #ldBox .wt {
+    max-width: 80px;
+  }
+  #count.ready #countS {
+    bottom: 48px;
+    max-width: calc(100% - 176px);
+    font-size: 13px;
+    line-height: 1.1;
+  }
+  body:has(#combo:not([hidden], .hudOff)) #count.ready #countS {
+    bottom: 72px;
+  }
+  body:not(:has(#combo:not([hidden], .hudOff), #ldBox:not([hidden], .hudOff), #speedBar.choosing)) #count.ready #countS {
+    bottom: 1px;
+    left: calc(50% + 23px);
+    max-width: calc(100% - 255px);
+    font-size: 12px;
+  }
+  #hud #lessonCue {
+    bottom: 62px;
+    font-size: 14px;
+  }
+  #hud #watchBox {
+    top: 0;
+    left: 0;
+    transform: none;
+    width: calc(100% - 164px);
+  }
+  #hud #watchBox .wrow {
+    gap: 3px;
+  }
+  #hud #watchBox button {
+    font-size: 12px;
+  }
+  #hud #wName {
+    flex-basis: auto;
+    order: 0;
+  }
+}
+
+/* Walking. The day strip and action row leave the glider and boxes in the middle visible. */
+#setup {
+  inset: var(--ht) var(--hr) var(--hb) var(--hl);
+  padding: 0;
+  gap: 7px;
+  align-items: flex-start;
+}
+#setup #setupClock {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  column-gap: 6px;
+  width: max-content;
+  max-width: min(560px, 100% - 54px);
+  padding: 3px 9px 9px;
+  background: var(--hud-black);
+  box-shadow: var(--hud-shadow);
+  border-radius: 2px;
+}
+#setupTime {
+  grid-area: 1/1;
+  font: 800 22px/1.05 var(--flight-font);
+  color: var(--golden);
+}
+#setup #setupLine {
+  grid-area: 2/1/3/-1;
+  font: 600 16px/1.15 var(--flight-font);
+  letter-spacing: 0.01em;
+}
+#setup #setupDay {
+  grid-area: 3/1/4/-1;
+  margin-top: 8px;
+  height: 2px;
+}
+#setup #setupSun {
+  background: var(--golden);
+  width: 8px;
+  height: 8px;
+  top: -3px;
+}
+#setup #setupClock button,
+#setup #careerHide {
+  margin: 0;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 10px;
+  font-size: 14px;
+}
+#setup #setupClock button {
+  height: 44px;
+  grid-row: 1;
+  align-self: center;
+  color: var(--paper);
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: var(--golden);
+}
+#setup #careerHide {
+  color: var(--paper);
+  background: var(--j-ink);
+  margin-left: 5px;
+}
+#setup #setupCareer {
+  width: min(500px, 100%);
+  padding: 8px 10px;
+  max-height: 100%;
+  min-height: 0;
+  overflow: auto;
+  pointer-events: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+  box-shadow: var(--hud-shadow);
+  border: none;
+  border-left: 4px solid var(--rust);
+  background: var(--hud-paper);
+}
+#setup #careerLine {
+  font: 800 19px/1.1 var(--flight-font);
+}
+#setupCareer :is(#careerNow, #careerGoal, #careerUp, #careerEnergy) {
+  font: 600 15px/1.18 var(--flight-font);
+}
+#setup #careerEnergy {
+  margin-block: 3px;
+}
+#setup #careerBtns {
+  gap: 5px;
+  margin-top: 7px;
+  clear: both;
+}
+#setup #careerBtns button {
+  padding: 0 6px;
+  min-height: 44px;
+  min-width: 44px;
+  flex: 1;
+  background: var(--j-ink);
+  color: var(--paper);
+  font-size: 14px;
+}
+#setup #careerBtns button.new {
+  background: var(--rust);
+}
+#setupFoot {
+  margin-top: auto;
+  flex: none;
+  width: 100%;
+  position: relative;
+  gap: 9px;
+}
+#setup #walkStick {
+  align-self: flex-start;
+  width: clamp(80px, 14vmin, 108px);
+  height: auto;
+  aspect-ratio: 1;
+  background: radial-gradient(transparent 43%, #efe6cf42 44% 46%, transparent 47%), #18161380;
+  border: 2px solid #f5e7cad9;
+}
+#setup #walkStick i {
+  inset: 31%;
+  background: var(--paper);
+  box-shadow: 0 1px 3px #181613;
+}
+#setup #walkHint {
+  background: var(--hud-black);
+  font-size: 14px;
+  color: var(--paper);
+}
+#setup #boxAct {
+  position: absolute;
+  top: auto;
+  bottom: calc(100% - 68px);
+  width: max-content;
+  max-width: min(520px, 100% - 250px);
+  min-height: 44px;
+  align-items: center;
+  padding: 7px 12px;
+  gap: 6px;
+  letter-spacing: 0.01em;
+  font-size: 16px;
+}
+#setup #walkStick[hidden] ~ #boxAct {
+  bottom: calc(100% + 10px);
+}
+#setup #boxAct span {
+  font-weight: 600;
+}
+#setup #boxAct:disabled {
+  background: var(--hud-black);
+  opacity: 1;
+}
+#setup #setupBtns {
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+#setup #setupBtns .btn {
+  min-height: 46px;
+  min-width: 0;
+  font: 800 16px/1.05 var(--flight-font);
+  padding: 4px 12px;
+  letter-spacing: 0.015em;
+  flex: 0 1 auto;
+}
+#setup #setupBtns #btnDayRush {
+  flex: 0 1 210px;
+  order: 0;
+  touch-action: none;
+}
+#setup #setupBtns #btnDayRush.on {
+  background: var(--golden);
+}
+#setup #setupBtns .btn.ghost {
+  background: var(--hud-paper);
+  color: var(--j-ink);
+}
+#setup #setupBtns small {
+  font-size: 13px;
+  opacity: 0.9;
+}
+@media (max-width: 900px), (max-height: 560px) {
+  #setup {
+    gap: 5px;
+  }
+  #setup #setupClock {
+    padding: 0 7px 7px;
+    column-gap: 3px;
+  }
+  #setup #setupTime {
+    font-size: 18px;
+  }
+  #setup #setupLine {
+    font-size: 13px;
+  }
+  #setup #setupClock button,
+  #setup #careerHide {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  #setup #setupCareer {
+    padding: 5px 7px;
+  }
+  #setup #careerLine {
+    font-size: 16px;
+  }
+  #setup #setupCareer :is(#careerNow, #careerGoal, #careerUp, #careerEnergy) {
+    font: 600 13px/1.08 var(--flight-font);
+  }
+  #setup #careerBtns {
+    gap: 3px;
+    margin-top: 5px;
+  }
+  #setup #careerBtns button {
+    font-size: 12px;
+    padding: 0 3px;
+  }
+  #setup #setupBtns {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1fr;
+    gap: 5px;
+  }
+  #setup #setupBtns .btn {
+    min-height: 44px;
+    font-size: 14px;
+    padding: 4px;
+  }
+  #setup #setupBtns small {
+    font-size: 11px;
+  }
+  #setup #setupFoot {
+    gap: 5px;
+  }
+  #setup #walkStick {
+    width: 72px;
+  }
+  #setup #boxAct {
+    top: auto;
+    bottom: 60px;
+    left: auto;
+    right: 0;
+    transform: none;
+    max-width: calc(100% - 84px);
+    flex-direction: column;
+    gap: 1px;
+    font-size: 14px;
+    text-align: center;
+    padding: 5px 9px;
+  }
+  #setup #walkStick[hidden] ~ #boxAct {
+    top: auto;
+    bottom: 56px;
+  }
+  #setup #walkHint {
+    display: none;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #setup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) 44px;
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+  #setup #setupClock {
+    grid-area: 1/1;
+    width: 100%;
+    max-width: 100%;
+    align-self: start;
+  }
+  #setup #setupCareer {
+    grid-area: 1/2;
+    width: 100%;
+    margin: 0;
+    align-self: start;
+  }
+  #setup #setupCareer #careerBtns {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  #setup #careerBtns button {
+    flex: auto;
+  }
+  #setup #careerLine {
+    font-size: 14px;
+  }
+  #setup #setupTime {
+    font-size: 15px;
+  }
+  #setup #setupClock {
+    min-width: 0;
+  }
+  #setup #setupClock button {
+    padding: 0 3px;
+    font-size: 11px;
+  }
+  #setup #careerBtns button {
+    min-width: 44px;
+    padding: 0 1px;
+  }
+  #setup #setupCareer {
+    padding-inline: 4px;
+  }
+  #setup #setupFoot {
+    position: static;
+    grid-area: 2/1/3/4;
+  }
+  #setup #walkStick {
+    position: absolute;
+    left: 0;
+    bottom: 50px;
+    width: 68px;
+  }
+  #setup #boxAct,
+  #setup #walkStick[hidden] ~ #boxAct {
+    display: flex;
+    position: absolute;
+    right: auto;
+    left: 80px;
+    bottom: 52px;
+    max-width: calc(42% - 92px);
+    min-height: 44px;
+    padding: 3px 5px;
+    flex-direction: column;
+    gap: 0;
+    font-size: 13px;
+  }
+  #setup #boxAct span {
+    max-width: 100%;
+    white-space: normal;
+  }
+  #setup #setupBtns #btnDayRush {
+    display: flex;
+  }
+  #setup #setupLine {
+    font-size: 12px;
+  }
+  #setup #setupCareer :is(#careerNow, #careerGoal, #careerUp) {
+    display: block;
+    font-size: 12px;
+  }
+}
+
+/* Optional flight aids and playback use the same ink, paper and warning colours. */
+body.watching #hud #btnWatch {
+  display: none;
+}
+#hud #pip {
+  position: absolute;
+}
+#hud #pip.edge {
+  z-index: 1;
+}
+#h2L,
+#h2R {
+  background: #18161388;
+  border-radius: 0;
+  width: 4px;
+  height: 30%;
+  top: 35%;
+}
+#h2L {
+  left: var(--hl);
+}
+#h2R {
+  right: var(--hr);
+}
+#h2L i,
+#h2R i {
+  background: var(--golden);
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  left: -4px;
+  border: 1px solid var(--j-ink);
+}
+@media (orientation: landscape) {
+  body.bar2.coarse #hud #vgRope {
+    right: 10px;
+  }
+  body.bar2.coarse #hud #vario {
+    left: 10px;
+  }
+  body.bar2.coarse #hud #flareTape {
+    left: 60px;
+  }
+}
+#fpsMeter,
+.nudge,
+#devToast,
+#anal :is(#analStats, #analLayers, .analKey) {
+  border-radius: 2px;
+  color: var(--paper);
+  background: var(--hud-black);
+  box-shadow: var(--hud-shadow);
+}
+#fpsMeter {
+  font: 700 12px/1.1 var(--flight-font);
+  padding: 3px 6px;
+}
+#fpsMeter b,
+#anal #analStats h3 {
+  color: var(--golden);
+}
+.nudge button,
+#anal .btn,
+#reel .btn {
+  color: var(--j-ink);
+  background: var(--paper);
+  border: 0;
+  border-radius: 2px;
+  font-family: var(--flight-font);
+  font-weight: 800;
+  box-shadow: var(--hud-shadow);
+}
+#anal .btn[aria-pressed='true'],
+#reel #reelSkip {
+  background: var(--rust);
+  color: var(--paper);
+}
+#reelBar {
+  background: var(--golden);
+}
+#anal .analTop {
+  background: linear-gradient(var(--hud-black), transparent);
+  color: var(--paper);
+}
+#anal #analNow,
+#anal #analStats {
+  font-family: var(--flight-font);
+}
+@media (max-width: 900px), (max-height: 510px) {
+  #hud #speedBar:has(#autoChip:not([hidden])) ~ #woaLabel {
+    bottom: 92px;
+  }
+  #hud:has(#autoChip:not([hidden])) #combo {
+    bottom: 94px;
+  }
+  #hud:has(#speedBar.choosing:not(.hudOff)) #hudAir {
+    visibility: hidden;
+  }
+}
+
+@media (max-width: 525px) and (orientation: landscape) {
+  #setup:has(#setupCareer:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) 246px 44px;
+  }
+  #setup #setupClock #setupTime {
+    font-size: 13px;
+  }
+  #setup #setupCareer #careerBtns {
+    gap: 2px;
+  }
+  #setup #setupCareer #careerBtns button {
+    font-size: 11px;
+    padding: 0;
+    flex: 1;
+  }
+  #setup #setupCareer :is(#careerNow, #careerGoal, #careerUp) {
+    font-size: 11px;
+  }
+  #setup:has(#setupCareer:not([hidden])) #boxAct {
+    max-width: calc(100% - 378px);
+    font-size: 11px;
+  }
+}
+@media (max-height: 260px) and (orientation: landscape) {
+  #hud #gateC {
+    right: 50px;
+  }
+}
+@media (max-height: 335px) and (orientation: landscape) {
+  #setup #setupClock {
+    grid-column: 1/3;
+    width: calc(100% - 48px);
+    max-width: 460px;
+  }
+  #setup:has(#setupCareer:not([hidden])) #setupClock {
+    width: 100%;
+    grid-column: 1;
+  }
+  #setup #setupLine {
+    font-size: 11px;
+  }
+  #setup #walkStick {
+    width: 62px;
+  }
+  #setup #boxAct,
+  #setup #walkStick[hidden] ~ #boxAct {
+    left: 70px;
+    max-width: calc(42% - 82px);
+    font-size: 12px;
+  }
+}
+@media (max-width: 540px) and (orientation: portrait) {
+  #hud #gateC {
+    left: 0;
+    transform: none;
+    max-width: calc(100% - 54px);
+  }
+  #hud #btnSetup,
+  #hud #btnWatch {
+    top: 47px;
+  }
+}
+
+@media (max-height: 390px) and (orientation: landscape) {
+  #hud #speedBar #autoChip,
+  #hud #woaLabel {
+    right: 54px;
+    bottom: 45px;
+  }
+}
+
+#hud #pScore .small {
+  text-wrap: balance;
+}
+#hud #pScore .big {
+  text-align: right;
+}
+
+/* The switches are a single touch grid. Keep their order and saved values from HUD_OPTS. */
+#simulator #hudSet .card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: auto;
+  max-height: 100%;
+  width: min(770px, 100%);
+  padding: 16px;
+  overflow: auto;
+}
+#simulator #hudSet .hudSheet {
+  width: 100%;
+  text-align: left;
+}
+#simulator #hudSet h2 {
+  margin: 0 0 12px;
+}
+#simulator #hudSet .eyebrow {
+  display: none;
+}
+#hudSet #hudOpts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+}
+#hudSet #hudOpts .toggle {
+  min-height: 44px;
+  margin: 0;
+  padding: 5px 7px;
+  gap: 7px;
+  line-height: 1.02;
+  background: #faf3df;
+  border: 1px solid #a9a087;
+  color: var(--j-ink);
+  font: 700 16px/1.04 var(--flight-font);
+  cursor: pointer;
+  letter-spacing: 0;
+}
+#hudSet #hudOpts .toggle:has(:checked) {
+  background: var(--j-ink);
+  color: var(--paper);
+  border-color: var(--j-ink);
+}
+#hudSet #hudOpts .toggle input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: var(--rust);
+  margin: 0;
+}
+#hudSet .hudSheet .pick {
+  margin-top: 12px;
+}
+@media (max-width: 620px), (max-height: 510px) {
+  #simulator #hudSet .card {
+    padding: 9px;
+    gap: 7px;
+  }
+  #simulator #hudSet h2 {
+    font-size: 20px;
+    margin-bottom: 7px;
+  }
+  #hudSet .hudSheet .pick {
+    display: none;
+  }
+  #hudSet #hudOpts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  #hudSet #hudOpts .toggle {
+    font-size: 14px;
+    gap: 5px;
+    padding: 3px 5px;
+  }
+  #simulator #hudSet #btnHudBack {
+    font-size: 17px;
+    padding: 6px 18px;
+    min-height: 44px;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  #hudSet #hudOpts {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  #hudSet #hudOpts .toggle {
+    font-size: 13px;
+  }
+}
+
+@media (max-height: 260px) and (orientation: landscape) {
+  #simulator #hudSet .card {
+    padding: 4px;
+    gap: 3px;
+  }
+  #simulator #hudSet h2 {
+    font-size: 16px;
+    margin-bottom: 3px;
+  }
+  #hudSet #hudOpts {
+    gap: 2px;
+  }
+}
+
+@media (max-width: 540px) and (orientation: portrait) {
+  #hud #pScore {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 3px;
+    align-content: center;
+    max-width: min(144px, 100% - 195px);
+  }
+  #hud #pScore .small {
+    flex-basis: 100%;
+    text-wrap: pretty;
+  }
+  #hud #pScore .big {
+    font-size: 16px;
+  }
+  #hud #gateC {
+    top: 71px;
+  }
+}
+@media (max-width: 345px) and (orientation: portrait) {
+  #hud #pScore {
+    padding-inline: 5px 3px;
+  }
+  #hud #pScore .big {
+    font-size: 15px;
+  }
+  #hud #pSpeed .big {
+    font-size: 18px;
+    padding-inline: 4px;
+  }
+  #hud #pSpeed .small {
+    font-size: 10px;
+  }
+}

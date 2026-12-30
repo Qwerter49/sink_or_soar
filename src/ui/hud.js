@@ -45,6 +45,13 @@ const pip = $('pip'),
   pipA = $('pipA'),
   pv = new V3();
 const pipT = new V3();
+// Project in camera space, then reserve space for the controls at each edge. Only measure after layout changes.
+let hudFrame;
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => {
+    hudFrame = hud.getBoundingClientRect();
+  }).observe(hud);
+}
 function placeMarker(box, arrow, target) {
   pv.copy(target).project(camera);
   let x = pv.x,
@@ -54,12 +61,19 @@ function placeMarker(box, arrow, target) {
     x = -x;
     y = -y;
   }
-  const on = !behind && Math.abs(x) < 0.9 && Math.abs(y) < 0.85;
+  const w = hudFrame?.width || innerWidth,
+    h = hudFrame?.height || innerHeight;
+  const left = hudFrame?.left || 0,
+    top = hudFrame?.top || 0;
+  const margin = $('flareTape').hidden ? 74 : 115; // room for the vario and, on final, the height tape
+  const xLimit = Math.max(0.25, 1 - (2 * (x < 0 ? margin + left : 74 + innerWidth - w - left)) / innerWidth);
+  const yLimit = Math.max(0.2, 1 - (2 * (y > 0 ? 94 + top : 88 + innerHeight - h - top)) / innerHeight);
+  const on = !behind && Math.abs(x) < xLimit && Math.abs(y) < yLimit;
   if (!on) {
-    const m = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.8);
+    const m = Math.max(Math.abs(x) / xLimit, Math.abs(y) / yLimit);
     if (m < 1e-3) {
       x = 0;
-      y = -0.8;
+      y = -yLimit;
     } else {
       x /= m;
       y /= m;
@@ -67,7 +81,7 @@ function placeMarker(box, arrow, target) {
     arrow.style.transform = `rotate(${Math.atan2(-y, x)}rad)`;
   }
   box.classList.toggle('edge', !on);
-  box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth}px,${(-y * 0.5 + 0.5) * innerHeight}px)`;
+  box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth - left}px,${(-y * 0.5 + 0.5) * innerHeight - top}px)`;
 }
 function updatePip() {
   let target = null,
@@ -100,6 +114,7 @@ const el = {
   comboLab: $('comboLab'),
   comboPts: $('comboPts'),
   comboFill: $('comboFill'),
+  comboBar: $('comboBar'),
   danger: $('danger'),
   scoreTag: $('pScore').querySelector('.tag')
 };
@@ -158,6 +173,8 @@ function updateHUD(dt) {
     elW.gs.textContent = spdF(S.gs);
   }
   updateGlideBox(dt);
+  const summary = ffOn() || xcMode();
+  if (el.comboBar.hidden !== summary) el.comboBar.hidden = summary;
   if (xcMode()) {
     xcHud();
     return;
@@ -200,7 +217,10 @@ function updateHUD(dt) {
     el.combo.classList.toggle('hot', flying && S.prox < HOT && clearOfLaunch() >= 1);
   }
   pulse += dt * 5;
-  if (!racing()) return;
+  if (!racing()) {
+    if (!SW.wingman.on() && !SW.career.on() && !SW.lessons.on() && !pip.hidden) pip.hidden = true;
+    return;
+  }
   list.forEach((g, i) => {
     const sc = i === nextGate ? 1 + Math.sin(pulse) * 0.05 : 1;
     const [color, opacity] =

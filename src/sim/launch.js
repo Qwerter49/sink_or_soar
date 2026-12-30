@@ -116,7 +116,7 @@ function dayLine() {
     h = sun ? sun.hour : 13,
     hh = Math.floor(h),
     mm = Math.floor((h - hh) * 60);
-  return `DAY ${SW.comp.day + 1} · WIND ${WLEVELS[wind.level].name.toUpperCase()} · ${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} PM · `;
+  return `DAY ${SW.comp.day + 1} · WIND ${WLEVELS[wind.level].name.toUpperCase()} · ${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} PM`;
 }
 
 /* How much harder a cross wind pushes the wing over than an ordinary day's: more when a Full day's wind has swung round to the side (src/sim/day-weather.js).
@@ -256,7 +256,22 @@ const uprightSink = v => {
   return GL.uprightSink * fast ** (fast > 1 && staysUpright() ? 5 : 2);
 };
 const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; going prone cleans it up
-/* The prompt in the middle of the screen: tap to launch, then tap to go prone. */
+/* Keep the launch action and checks at the foot of the screen. Update only the readings that change. */
+function launchCheck(id, words, good) {
+  const label = $(id);
+  if (label.textContent !== words) label.textContent = words;
+  label.classList.toggle('lwBad', !good);
+}
+function launchInfo(stance) {
+  const steer =
+    steering.by() === 'tilt' && (!stance.on() || stance.levelling())
+      ? 'HOLD PHONE IN FLYING POSITION'
+      : steering.tiltFailed() && coarseUI()
+        ? 'NO TILT · DRAG TO STEER'
+        : '';
+  const retry = xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3` : '';
+  return [SW.careerUi.cue(), dayLine(), retry, steer].filter(Boolean).join(' · ');
+}
 function updateLaunchUI() {
   $('lessonCue').textContent = SW.lessons.cue(); // (in the air, during a lesson: src/modes/lessons.js)
   if (SW.lessons.on() && (state === 'ready' || state === 'launch')) updatePip(); // (the lesson's barrel, from the start: ui/hud.js)
@@ -268,29 +283,28 @@ function updateLaunchUI() {
   count.hidden = !(ready || run || prone || fin);
   if (count.hidden) return;
   count.classList.add('ready');
-  const quiet = SW.careerUi.quiet(); // (at school Dusty has said it all: only how to start, and what is wrong)
-  $('lessonLine').textContent = ready && !quiet ? SW.lessons.task() : ''; // (src/modes/lessons.js)
-  $('countN').textContent = ready ? tap : '';
-  const cs = $('countS');
+  const cs = $('countS'),
+    card = $('launchCard'),
+    line = $('launchBrief');
+  card.hidden = !ready;
+  cs.hidden = ready;
+  count.classList.toggle('launching', ready || run);
+  const quiet = SW.careerUi.quiet();
+  $('lessonLine').textContent = ready && !quiet ? SW.lessons.task() : '';
+  if (!ready) line.textContent = '';
   if (ready) {
     const [txt, good] = launchWindGrade(),
       LS = SW.launchStance,
-      off = LS.on() ? LS.cue() : '';
-    cs.innerHTML = quiet
-      ? `${tap} TO RUN${off ? `<br><span class="lwBad">${off}</span>` : ''}`
-      : SW.careerUi.cue() +
-        dayLine() +
-        (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
-        (steering.by() === 'tilt' && (!LS.on() || LS.levelling())
-          ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
-          : steering.tiltFailed() && coarseUI()
-            ? 'NO TILT HERE, DRAG TO STEER · '
-            : '') +
-        `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
-        `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>` +
-        (LS.on()
-          ? `<br><span class="${off ? 'lwBad' : 'lwGood'}">${off || (good ? 'LEVEL \u00b7 GO' : 'LEVEL \u00b7 HOLD IT')}</span>`
-          : '');
+      off = LS.on() ? LS.cue() : '',
+      brief = quiet ? '' : launchInfo(LS),
+      action = `${tap} TO ${!quiet && S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}`,
+      windText = quiet ? '' : `WIND ${spdF(LW.speed)} ${spdU()} · ${txt}`,
+      trim = off || (!quiet && LS.on() ? (good ? 'LEVEL · GO' : 'LEVEL · HOLD IT') : '');
+    if (line.textContent !== brief) line.textContent = brief;
+    if ($('launchAction').textContent !== action) $('launchAction').textContent = action;
+    $('launchChecks').hidden = !windText && !trim;
+    launchCheck('launchWind', windText, good);
+    launchCheck('launchTrim', trim, !off);
   } else if (run) {
     const cue =
       S.lA > 7

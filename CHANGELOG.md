@@ -4,6 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+### DEV Build 613 (2026-12-30) · Compact flight HUD
+
+- Speed, height, score and flight time share the top edge. Wind, ground speed and simulation speed sit along the bottom. The vario, VG rope and flare tape use slimmer tracks.
+- Compact screens have one speed button. Tap 1× to pick a speed, then tap the active speed once to return to 1×.
+- One launch card sits below the glider with the action, wind and wing corrections. The optional glide and score bars return in flight.
+- Landing, warnings, spectator controls and the walking area use the Card Rack palette. On phones the career card starts folded. Open it with Show card.
+- Pause and open HUD settings to choose the readings to keep. Your existing choices carry over.
+
 ### DEV Build 612 (2026-12-30) · Card Rack and sound
 
 - The simulator uses the workshop's print style for the home rack, flight options, career cards and controls. Site cards illustrate Lookout, Henson's Gap and the training hills.

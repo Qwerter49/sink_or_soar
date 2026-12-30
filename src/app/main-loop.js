@@ -24,6 +24,7 @@ let last = performance.now();
 // Sim speed buttons (bottom right): 2x, 5x, 10x and 20x each toggle between 1x and their own speed; pressing one turns the others off.
 let simSpeed = 1,
   litSpeed = 1; // the button that is lit: while the speed changes by itself (sim/autopilot.js), the one it is on its way to
+const rateButton = $('btnRate');
 const speedBtns = [
   [$('btnSpeed2'), 2],
   [$('btnSpeed5'), 5],
@@ -34,15 +35,44 @@ const speedBtns = [
 SW.setSimSpeed = (k, lit = k) => {
   simSpeed = k;
   litSpeed = lit;
+  if (rateButton.getAttribute('aria-expanded') === 'true') showRates(false);
+  $('rateNow').textContent = lit + '×';
+  rateButton.setAttribute('aria-label', lit === 1 ? 'Choose simulation speed' : lit + '× speed. Return to 1×');
   SW.autopilot.picked(k);
   for (const [bb, kk] of speedBtns) {
     bb.classList.toggle('fast', lit === kk);
     bb.setAttribute('aria-pressed', String(lit === kk));
   }
 };
+// The compact speed selector still uses the four original buttons, including for keyboard and controller input.
+function showRates(open) {
+  rateButton.setAttribute('aria-expanded', String(open));
+  $('speedBar').classList.toggle('choosing', open);
+}
+function ratePress() {
+  // Returning to real time should only take one touch, even with the other thumb steering.
+  if (litSpeed !== 1) SW.setSimSpeed(1);
+  else showRates(rateButton.getAttribute('aria-expanded') !== 'true');
+}
+rateButton.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  ratePress();
+});
+rateButton.addEventListener('click', e => {
+  if (e.detail === 0) ratePress();
+});
+document.addEventListener(
+  'pointerdown',
+  e => {
+    if (rateButton.getAttribute('aria-expanded') === 'true' && !e.target.closest?.('#speedBar')) showRates(false);
+  },
+  true
+);
 for (const [b, k] of speedBtns) {
   const flip = () => {
+    const menuOpen = rateButton.getAttribute('aria-expanded') === 'true';
     SW.setSimSpeed(litSpeed === k ? 1 : k);
+    if (menuOpen) rateButton.focus({ preventScroll: true });
   };
   // Toggle on the press itself: with another finger already on the screen flying, phones often send no click for a second
   // touch, so the button acted dead while turning. A click with no pointer press (keyboard Enter/Space) still works.

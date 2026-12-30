@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 613 moves the flight instruments to the edges and puts simulation speeds behind the 1× button on small screens. Check that the launch card clears the wing and pilot. Test the return to 1×, vario mute, VG drag and flare tape in both orientations. Show card opens career details while walking.
+
 Build 612 brings the workshop's print style to the simulator, three button sounds, a saved mixer and four original instrumental loops. Arcade stays separate. On a phone, check the rack in both orientations and listen through the walk to launch, a workshop visit, takeoff, pause and return to the menu.
 
 ## Not flown by the owner before 611r went out

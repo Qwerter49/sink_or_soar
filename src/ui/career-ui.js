@@ -245,7 +245,7 @@ SW.careerUi = (() => {
   const cue = () => {
     if (quiet()) return '';
     const f = C.current();
-    return f ? `${f.title.toUpperCase()}<br>${f.real ? '' : `${taskWords(f)}<br>`}` : ''; // (the tutorial shows its own sentence)
+    return f ? [f.title.toUpperCase(), !f.real && taskWords(f)].filter(Boolean).join(' · ') : ''; // (the tutorial shows its own sentence)
   };
   const atLookout = () => C.on() && C.current().site === 'lookout' && !C.event();
   // The next corner of the box, while a task asks for it
@@ -280,7 +280,7 @@ SW.careerUi = (() => {
   const write = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
-  let cardShut = false; // the set-up card is closed (CLOSE), until SHOW CARD opens it again
+  let cardShut = !!window.matchMedia?.('(max-width: 620px), (max-height: 480px)').matches; // the set-up card is closed (CLOSE), until SHOW CARD opens it again
   $('careerHide').addEventListener('click', () => (cardShut = true));
   $('careerShow').addEventListener('click', () => (cardShut = false));
   function setupLine() {

@@ -125,6 +125,8 @@ function updateVGUI(t) {
   const txt = vgS.v < 0.02 ? 'LOOSE' : vgS.v > 0.98 ? 'FULL' : Math.round(vgS.v * 100) + '%';
   if (vgS.shown !== txt) {
     vgEl.val.textContent = txt;
+    vgEl.box.setAttribute('aria-valuenow', String(Math.round(vgS.v * 100)));
+    vgEl.box.setAttribute('aria-valuetext', txt);
     vgS.shown = txt;
   }
 }

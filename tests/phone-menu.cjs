@@ -150,6 +150,20 @@ const PARTS = {
     await P.wait(0.5);
     check('the flight shows and draws', !P.shows('#still') && !P.shows('#loading') && !P.shows('#menu') && P.shows('#hud') && P.draws > 10);
     check('one 3D picture was made', P.renderers === 1);
+    check(
+      'one launch action on the ramp',
+      P.shows('#launchCard') && !P.shows('#countS') && /^(TAP|SPACE) TO RUN$/.test(P.text('#launchAction'))
+    );
+    check('wind and stance on the launch card', /CALM/.test(P.text('#launchWind')) && !!P.text('#launchTrim'));
+    // A second finger on the screen may never produce a click. Check the actual pointerdown route.
+    const pressRate = id => P.run(`$('${id}').dispatchEvent({type:'pointerdown',preventDefault(){},stopPropagation(){}})`);
+    const opened = () => P.run("$('btnRate').getAttribute('aria-expanded') === 'true'");
+    pressRate('btnRate');
+    check('compact HUD opens the speed choices', opened());
+    pressRate('btnSpeed5');
+    check('choosing 5x closes the choices and shows the speed', !opened() && P.run('simSpeed === 5') && P.text('#rateNow') === '5×');
+    pressRate('btnRate');
+    check('one tap restores real time', !opened() && P.run('simSpeed === 1') && P.text('#rateNow') === '1×');
     console.log('WORLD ' + P.run(FINGERPRINT));
 
     const [cards, sizes] = JSON.parse(asLoaded);
@@ -165,6 +179,7 @@ const PARTS = {
     P.run(STEADY);
     P.run('startLaunch()');
     check('the glider flies', await P.wait(12, "state === 'flying' && S.airT > 3"), P.run('state + crashCause'));
+    check('launch card clears after takeoff', !P.shows('#launchCard'));
     check('with sound', P.sound.state === 'running');
     check('flight music requested', P.net.files.includes('src/audio/music/air.mp3'));
     await quitToMenu(P);
