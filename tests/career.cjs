@@ -77,6 +77,32 @@ const act = P => ({
 });
 
 const PARTS = {
+  // The pilot's name: asked once before anything, by a new career and by one kept from before; kept safe to show
+  async name() {
+    const P = open({ callsign: '', career: JSON.stringify({ step: 4, flights: 12, money: 300 }) }),
+      A = act(P),
+      money = () => A.save().money;
+    await P.click('#btnCareer');
+    check('a career without a name is asked for one', P.run('SW.careerUi.open()') && P.text('#ccTag') === 'PILOT', P.text('#ccTag'));
+    P.run(`$('ccBtns').lastElementChild.click()`);
+    check('no name, no flight', P.text('#ccTag') === 'PILOT' && P.run('SW.pilot.name()') === '');
+    P.run(`document.querySelector('[data-act="suggest:1"]').click()`);
+    check('a name can be suggested', P.run(`$('pilotName').value.length > 0`));
+    P.run(`$('pilotName').value = '  <b>Jay</b>   "the" pilot of the ridge  '; $('ccBtns').lastElementChild.click()`);
+    await P.wait(2);
+    const name = P.run('SW.pilot.name()');
+    check('the name is kept, short and without markup', name === 'bJayb the pilot', name);
+    check('and SETTINGS shows it', P.run(`$('callsign').value`) === name);
+    check('the career is as it was', money() === 300 && A.save().flights === 12, money());
+    check('then the career goes on', P.text('#ccTag') !== 'PILOT', P.text('#ccTag'));
+    P.run(`SW.careerUi.close(); toMenu()`);
+    await P.click('#btnCareer');
+    check('it is not asked again', P.text('#ccTag') !== 'PILOT', P.text('#ccTag'));
+    P.run(`SW.careerUi.close(); SW.careerUi.page('log'); document.querySelector('[data-act="name:1"]').click()`);
+    check('the LOGBOOK changes it', P.run(`$('pilotName').value`) === name, P.run(`$('pilotName').value`));
+    P.run(`$('pilotName').value = 'Jay K'; $('ccBtns').lastElementChild.click()`);
+    check('back to the LOGBOOK with the new name', P.text('#ccTag') === 'LOGBOOK' && /Jay K/.test(P.text('#ccBody')), P.text('#ccTag'));
+  },
   async order() {
     const P = open({ windLevel: 3 }),
       A = act(P);

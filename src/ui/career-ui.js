@@ -5,6 +5,7 @@
      entered()    you stand at the set-up area (ui/setup-area.js): the course picked among the tasks is put up
      setupLine()  the line and buttons there, once a frame; returns why you may not go to the ramp, or ''
      show()       puts a page of its own on the overlay (ui/weather-report.js)
+     The first CAREER asks for the pilot's name (PAGES.name), once; the LOGBOOK changes it
      hud()        the task and how far along it is, in the air (ui/hud.js); corner(): the next corner of the box pattern, for the marker
      judge()      from showResult (ui/menus.js), before the Full day writes the flight down: returns a function that puts the words on the results
      dayShown()   the results of a whole day (ui/setup-area.js)
@@ -14,7 +15,7 @@
      open()       is the overlay open? The day's clock stands still meanwhile
    To change it: a page of the overlay is a function in PAGES; its looks are "Career mode" in styles.css.
    Uses: modes/career.js, modes/career-tasks.js, modes/lessons.js, modes/full-day.js, modes/wingman.js, modes/comp.js, modes/xc.js, render/vario.js, app/run-state.js,
-     app/shared.js, config/gliders.js, workshop/door.js, ui/career-cards.js, ui/analysis.js (fAlt, fDist), ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js.
+     app/shared.js, config/gliders.js, input/devices.js (pad), services/scoreboard.js, workshop/door.js, ui/career-cards.js, ui/analysis.js (fAlt, fDist), ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js.
    Used by: ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/glider-boxes.js, ui/hud.js, sim/launch.js. */
 'use strict';
 SW.careerUi = (() => {
@@ -65,6 +66,7 @@ SW.careerUi = (() => {
   }
   function fly() {
     if (state === 'loading') return;
+    if (!SW.pilot.name()) return PAGES.name(fly); // (once: before a new career, or the next flight of one that has none)
     if (C.restPicks().length) return PAGES.rest();
     C.rest('night'); // (after a day that leaves nothing to pick)
     const due = C.card() === 'daily' ? null : C.card(); // ('daily' is told at the set-up area: entered)
@@ -398,6 +400,7 @@ SW.careerUi = (() => {
     }
     tabs(tab);
     if (box.hidden) box.scrollTop = 0;
+    box.classList.remove('naming', 'typing');
     box.classList.toggle('jTalk', html.startsWith('<div class="talk"')); // (somebody talking: a smaller, plainer page)
     box.hidden = false;
     if (turned) $('ccBody').scrollTop = $('ccBody').scrollLeft = 0; // (a new page of the notebook starts at its first leaf)
@@ -508,7 +511,84 @@ SW.careerUi = (() => {
     return C.canWork(h) ? `${n} energy` : `Takes ${n} energy, you have ${C.look().energy}`;
   };
 
+  /* ---------- The pilot's name ---------- */
+  // A controller has no keys to type with: it gets the letters as buttons
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const letterKeys = () =>
+    `<div class="ccKeys">${[...LETTERS].map(c => button(`key:${c}`, c)).join('')}${button('key:space', 'SPACE')}${button('key:del', 'DELETE')}</div>`;
+  // Typed letters follow the ones before: a capital starts a word
+  const typed = (name, key) =>
+    key === 'del'
+      ? name.slice(0, -1)
+      : key === 'space'
+        ? `${name} `
+        : name + (!name || name.endsWith(' ') ? key : key.toLowerCase());
+  const MAX_NAME = 16;
+  const nameShown = () => open() && box.classList.contains('naming');
+  // (a phone's keyboard covers the lower half: while it is up only the box and the buttons stand, at the top)
+  $('ccBody').addEventListener('focusin', e => {
+    if (e.target.id === 'pilotName' && matchMedia('(pointer: coarse)').matches) box.classList.add('typing');
+  });
+  $('ccBody').addEventListener('focusout', () => box.classList.remove('typing'));
+  // (a tap on a button must not take the keyboard away first: the button would move from under the finger)
+  $('ccBtns').addEventListener('mousedown', e => {
+    if (box.classList.contains('typing')) e.preventDefault();
+  });
+
   const PAGES = {
+    // Who are you? then: where to go once the name is kept. BACK keeps none
+    name(then) {
+      const old = SW.pilot.name();
+      const save = () => {
+        const words = SW.board.cleanCallsign($('pilotName').value);
+        if (!words) {
+          $('pilotNote').textContent = 'Type a name first, or take a suggested one.';
+          return;
+        }
+        $('pilotName').blur();
+        SW.pilot.setName(words);
+        then();
+      };
+      const put = words => ($('pilotName').value = words.slice(0, MAX_NAME));
+      show({
+        tag: 'PILOT',
+        title: old ? 'Your name' : 'Who are you?',
+        goal: '',
+        html:
+          '<p class="lede ccAsk">What should we call you?</p>' +
+          `<div class="ccName"><input id="pilotName" class="field" maxlength="${MAX_NAME}" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Pilot name" aria-label="Pilot name">` +
+          `${button('suggest:1', 'SUGGEST ONE')}</div>` +
+          (pad.on ? letterKeys() : '') +
+          '<p class="fine ccAsk" id="pilotNote">Other pilots will see it. You can change it in SETTINGS or the LOGBOOK.</p>',
+        buttons: [
+          ['BACK', old ? then : close, true],
+          [old ? 'SAVE' : "THAT'S ME", save]
+        ],
+        act: {
+          suggest() {
+            const names = SW.careerCards.CALL_NAMES.filter(n => n !== $('pilotName').value);
+            put(names[Math.floor(Math.random() * names.length)]);
+          },
+          key(k) {
+            put(typed($('pilotName').value, k));
+          }
+        }
+      });
+      box.classList.add('naming');
+      const input = $('pilotName');
+      input.value = old;
+      // (its keys are letters, not the game's)
+      input.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter' && !e.repeat && nameShown()) {
+          e.preventDefault();
+          save();
+        }
+      });
+      // (a keyboard at hand: type at once. A phone's comes up with a tap, and a controller picks letters)
+      if (!pad.on && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+    },
+
     // A day is over: how do you rest?
     rest() {
       const { day, energy } = C.look(),
@@ -753,6 +833,7 @@ SW.careerUi = (() => {
         tab: 'log',
         title: `Day ${s.day}`,
         html:
+          line('Pilot', SW.pilot.name() || 'No name yet', button('name:1', 'CHANGE')) +
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}</dl>` +
           assistantWords(s) +
@@ -761,6 +842,7 @@ SW.careerUi = (() => {
             .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))
             .join('')}</dl>` +
           '<p class="fine">Flights at Lookout Mountain. Altitude is above sea level.</p>',
+        act: { name: () => PAGES.name(PAGES.log) },
         buttons: [CLOSE]
       });
     },

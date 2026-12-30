@@ -182,7 +182,7 @@ window.addEventListener(
         else if (!SW.autopilot.tapped()) launchTap();
       }
     }
-    if ((c === 'Escape' && state !== 'watch') || c === 'KeyP') togglePause(); // (Esc while watching another pilot goes back to your glider: src/modes/spectate.js)
+    if ((c === 'Escape' && state !== 'watch') || (c === 'KeyP' && !typing(e))) togglePause(); // (Esc while watching another pilot goes back to your glider: src/modes/spectate.js)
     if (c === 'KeyC' && !typing(e)) toggleCam();
     if (c === 'KeyM' && !typing(e) && !e.repeat) SW.monkey.toggle(); // (src/sim/monkey-bar.js)
   },

@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 653: the pilot name in career mode. To try on the phone: press CAREER, tap the name box and check that the box and THAT'S ME stay above the keyboard, upright and sideways; then change it in the LOGBOOK. With a controller, pick the letters. If you had typed a name in SETTINGS before, you won't be asked. Not tested on a real phone or controller.
+
 Build 652: lift at cloud base (`STAGE`, `SUCK` and `WEAK` in `src/world/cloud-air.js`, docs/CLOUDS.md). To try: DEV, CLOUD BASE OVER LAUNCH, then fly under a few clouds: a narrow tall one pulls you up into it, a wide or flat one lifts you gently from edge to edge and lets go at base. Can you tell them apart from a distance, on the phone too? Is the weak lift enough to stay up in on the Falcon? A thermal ride's last stretch is slower under a built cloud. The recorded test flights did not change. Not tested on a real phone, controller or graphics card.
 
 Build 651: the monkey bar has real drag, bumps and wind throw it about, and it has more pitch (`BAR` in `src/sim/monkey-bar.js`: `sink`, `bumps`, `windy`, `pitch`). To try: free flight high up in None, Medium and Very strong wind; hold it hands off, then pull in and push out. Is the drop fast enough, is the wind too much? Not tested on a real phone, with tilt or on a controller.

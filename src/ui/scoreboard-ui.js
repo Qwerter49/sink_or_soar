@@ -13,11 +13,14 @@ const boardKey = (w, m) => `${w}.${m}`;
 const callsignInput = $('callsign');
 let callsign = B.cleanCallsign(store.get('callsign')) || `Pilot ${100 + Math.floor(Math.random() * 900)}`;
 callsignInput.value = callsign;
-callsignInput.addEventListener('change', () => {
-  callsign = B.cleanCallsign(callsignInput.value) || callsign;
+function setCallsign(words) {
+  callsign = B.cleanCallsign(words) || callsign;
   callsignInput.value = callsign;
   store.set('callsign', callsign);
-});
+}
+callsignInput.addEventListener('change', () => setCallsign(callsignInput.value));
+// The name the player chose, '' until they have (the made-up "Pilot 123" is not kept). Career mode asks for it (ui/career-ui.js)
+SW.pilot = { name: () => B.cleanCallsign(store.get('callsign')), setName: setCallsign };
 ['keydown', 'keyup'].forEach(t => callsignInput.addEventListener(t, e => e.stopPropagation()));
 function postRun(kind, final, total) {
   // the shared board is artifact-only; the Simulator keeps just your bests (MY BESTS below)

@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 653: career mode asks your pilot name, the first time you press CAREER. If you already have a career, it asks once before your next flight, and nothing in the career changes. Type it, or press SUGGEST ONE; with a controller, pick the letters on the screen. Change it later in SETTINGS (PILOT) or in the career LOGBOOK. It stays on your device; nothing is sent anywhere. If you had typed a name in SETTINGS before, that one is used.
 - DEV Build 652: cloud suck only under clouds that are still building. A built or dying cloud, which is most of them, has weak lift under its whole width instead: you climb slowly there and come to a stop near cloud base. You can see which is which: a building cloud is narrow and tall, a built one wide, a dying one flat, thin and grayer. Near cloud base the best glide now prefers a cloud that is building.
 - DEV Build 651: the monkey bar is wilder. Standing on the bar is now a lot of drag: you sink about twice as fast, and the speed of a dive is soon gone. Bumps and wind throw you around: a calm day is still smooth, Medium wind rocks you, and in High and Very strong wind you fight to stay level. In return pulling in and pushing out do more, still for about a second at a time.
 - DEV Build 650: under the parachute time speeds up by itself, up to 10x, and is back to normal by 200 ft over the ground. The speed buttons work there too: pick 20x, or 1x to watch.

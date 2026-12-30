@@ -23,6 +23,7 @@
    To change the order or a lesson: STEPS. Limits, prices, wages, prizes, recognition: the tables below. Tasks: career-tasks.js.
    Saved on this device, in the game's store:
      career      see fresh()
+     callsign    the pilot's name (ui/scoreboard-ui.js). Not part of the career: starting it again keeps it
      careerBack  your own menu picks while a career flight is on, put back when you leave (also after the page was closed mid-flight)
    Uses: app/shared.js (store), modes/lessons.js, modes/career-tasks.js, config/gliders.js (derivePolar), sim/day.js, sim/day-wind.js.
    Used by: config/gliders.js, sim/vg.js (worn), render/sails.js, modes/full-day.js, modes/comp.js, modes/lessons.js, app/run-state.js, app/main-loop.js, sim/launch.js, audio/audio.js,

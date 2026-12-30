@@ -182,8 +182,29 @@ SW.careerCards = (() => {
     }
   ];
 
+  // Names for a pilot who would rather not make one up (ui/career-ui.js, SUGGEST ONE)
+  const CALL_NAMES = [
+    'Ridge Rat',
+    'Thermal Tess',
+    'Cloud Dog',
+    'Windsock',
+    'Bar Mitts',
+    'Low Saver',
+    'Dust Devil',
+    'Buzzard',
+    'Flare Late',
+    'Glass-Off',
+    'Sky Hobo',
+    'Turkey Vee',
+    'Downwind Dan',
+    'Lift Lizard',
+    'Whack Jr',
+    'Mud Hawk'
+  ];
+
   let last = -1;
   return {
+    CALL_NAMES,
     PATTERN,
     CIRCUIT,
     ANGLES,

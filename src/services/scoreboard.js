@@ -11,11 +11,17 @@
   const B = (SW.board = { status: 'offline', uid: null, mine: null, canWrite: false });
   let db = null,
     writing = Promise.resolve();
+  // A pilot's name as it is kept and shown: letters, digits, spaces and . ' _ - only, 16 at most (others will read it)
   B.cleanCallsign = s =>
-    String(s || '')
-      .replace(/\s+/g, ' ')
-      .trim()
-      .slice(0, 16);
+    Array.from(
+      String(s || '')
+        .replace(/\s+/g, ' ')
+        .replace(/[^\p{L}\p{M}\p{N} .'\u2019_-]/gu, '')
+        .trim()
+    )
+      .slice(0, 16)
+      .join('')
+      .trim();
 
   B.init = async function () {
     const c = window.claude;
