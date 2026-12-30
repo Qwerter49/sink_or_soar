@@ -106,7 +106,8 @@
      world that lies otherwise says the compass bearing of -z itself (bearing).
      lowest: how low it may stand (rad). */
   function sunDirection(hour, out, lowest = LOWEST) {
-    const { az, el } = SW.day.sunAt(hour),
+    const { az, el: sunEl } = SW.day.sunAt(hour),
+      el = sunEl + (E.world.sunrise ? E.world.sunLift : 0), // (a sunrise world lifts the sun clear of its trees)
       up = Math.max(lowest, el * RAD),
       turned = (az - (E.world.bearing ?? E.world.wind.compass)) * RAD; // clockwise from straight out
     return out.set(Math.cos(up) * Math.sin(turned), Math.sin(up), -Math.cos(up) * Math.cos(turned));

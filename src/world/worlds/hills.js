@@ -206,6 +206,7 @@
       'The training hills of Lookout Mountain Flight Park, down in the valley by the creek: a small round hill and a bigger one that face each other across a wide field.',
     uprightOnly: true, // nobody goes prone here, and the pilot wears an apron harness (src/sim/launch.js staysUpright, src/render/lesson-gear.js)
     morning: [8, 10], // the hours that a flight here can be at, 9.5 = 9:30 AM: each one picks its own (src/render/day-light.js)
+    sunLift: 20, // degrees the sun is lifted at a sunrise, so it shows above the trees to the east
     sunrise: [7.1, 7.6], // the hours that a flight starts at instead: the sun just up over the valley, so every flight has a sunrise (src/render/day-light.js)
     bearing: 0, // the compass bearing of -z: this map lies north up, whichever hill you launch from
     gliders: ['alpha', 'falcon'], // what you can fly here; the first is the one you begin with (src/ui/menus.js)

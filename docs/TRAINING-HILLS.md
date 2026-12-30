@@ -250,5 +250,6 @@ After every build the recorded test flights at Lookout and Henson's have to come
 
 ## Sunrise and wisps (DEV Build 615)
 
+- Sunrise (Build 617): the sun is lifted 20 degrees (`sunLift`, used in sunDirection in src/render/day-light.js) so it shows above the trees to the east. The sky stays lilac in the start view; a visible sun glow is not reached yet.
 - Every flight starts at a sunrise: its hour is picked between 7:06 and 7:36 AM (`sunrise` in src/world/worlds/hills.js; newMorning in src/render/day-light.js). The lesson's own clock hour no longer sets the light here.
 - Wisps: 18 thin, see-through sheets of mist, 2.5 to 6.5 m above the grass, placed from a fixed seed and kept 110 m from each launch (`wisps()` in src/world/worlds/hills.js). Their picture scrolls slowly. Not flown on a real phone yet.

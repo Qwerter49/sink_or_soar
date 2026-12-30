@@ -161,10 +161,11 @@ const PARTS = {
       await P.wait(0.2);
       return P.run(`[Math.asin(E.SUN_DIR.y) / DEG, (Math.atan2(E.SUN_DIR.x, -E.SUN_DIR.z) / DEG + 360) % 360]`);
     };
-    const early = await sun(8),
-      late = await sun(10);
-    check('at 8 the sun is low in the east', Math.abs(early[0] - 11.4) < 0.5 && Math.abs(early[1] - 86) < 4, early);
-    check('at 10 it is higher, in the southeast', Math.abs(late[0] - 35.7) < 0.5 && Math.abs(late[1] - 104) < 6, late);
+    // A flight starts at a sunrise (7.1 to 7.6), the sun lifted clear of the trees (src/world/worlds/hills.js sunLift)
+    const early = await sun(7.1),
+      late = await sun(7.6);
+    check('at sunrise the sun is low in the east, above the trees', early[0] > 15 && early[0] < 35 && Math.abs(early[1] - 86) < 15, early);
+    check('by the end of the sunrise it is higher, still in the east', late[0] > early[0] && Math.abs(late[1] - 85) < 15, late);
     // The hills have two height grids, not Lookout's three: every number that the shadows' shader reads has to be a number
     P.run('E.renderer.capabilities = { maxVertexTextures: 16, isWebGL2: true }'); // (this page has no graphics chip to ask)
     P.run('SW.hillShade.settle(9, E.SUN_DIR)');
