@@ -4,7 +4,7 @@ const PAGES = 'https://qwerter49.github.io',
   FOLDER = '/sink_or_soar',
   SITE = 'https://sinkorsoar.com',
   // Which copy's players are sent on from the old address: dev is /dev/, main is the game. Turn one on only after trying this address.
-  MOVE = { dev: false, main: false };
+  MOVE = { dev: true, main: false };
 
 export default {
   async fetch(request) {
