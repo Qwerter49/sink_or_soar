@@ -71,7 +71,8 @@ html:not(.sw-still) #menu.rackOpen,
 html:not(.sw-still) #menu.rackOpen #menuCard {
   background: transparent;
 }
-html:not(.sw-still) #rackHome .rackView::before {
+html:not(.sw-still) #rackHome /* rack.jpg: the Gecko 155 among the clouds, a still taken in the game on Max graphics, 1600 x 900. */
+.rackView::before {
   background: linear-gradient(#efe6cf66, transparent 35%, #181613aa);
 }
 html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
@@ -95,7 +96,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 .rackView::before {
   background:
     linear-gradient(0deg, #301a127a, transparent 24%),
-    url(pictures/rack.jpg) 0 72% / max(100vw, min(129vw, 375cqh)) auto no-repeat #ecdfc5;
+    url(pictures/rack.jpg) 0 80% / max(100vw, min(129vw, 375cqh)) auto no-repeat #ecdfc5;
   filter: sepia(0.19) saturate(1.28) contrast(1.06);
 }
 .rackView::after {
