@@ -82,10 +82,10 @@ for (const key of ['falcon', 'sport', 'gecko', 'rx'])
 for (const [key, sail, push, roll] of [
   ['falcon', 1, -1, 1],
   ['falcon', 0, -1, 1],
-  ['sport', 1, -0.65, 1],
+  ['sport', 1, -1, 1],
   ['sport', 0.25, -0.65, 0.5],
-  ['gecko', 1, -0.65, 0.5],
-  ['rx', 1, -0.65, 0.8],
+  ['gecko', 1, -1, 1],
+  ['rx', 1, -1, 1],
   ['rx', 0.25, -0.65, 0.5]
 ]) {
   wear(sail);
@@ -120,15 +120,17 @@ function rate(sail, wires, key = 'rx', push = -1, roll = 1) {
   }
   return broke / N;
 }
-const risk = [rate(1, 'heavy'), rate(1, 'stock'), rate(0.25, 'stock'), rate(0, 'thin')];
-check(`rx, one wingover onto its back: breaks ${risk.map(r => `${Math.round(r * 100)}%`).join(', ')} of the time (new and heavy wires, new, used, bagged out and thin wires)`, risk[1] > 0 && risk[1] < 0.4 && risk[0] <= risk[1] && risk[2] > risk[1] && risk[3] > 0.6, risk); // prettier-ignore
+for (const key of ['sport', 'gecko', 'rx']) check(`${key}, new sail, thin wires: no wingover breaks it`, !rate(1, 'thin', key), key);
+const risk = [rate(0.25, 'heavy'), rate(0.25, 'stock'), rate(0, 'stock'), rate(0, 'thin')];
+check(`rx, one wingover onto its back: breaks ${risk.map(r => `${Math.round(r * 100)}%`).join(', ')} of the time (used and heavy wires, used, bagged out, and thin wires too)`, risk[0] > 0 && risk[0] <= risk[1] && risk[1] < risk[2] && risk[3] > 0.6, risk); // prettier-ignore
 
-const weakest = [rate(1, 'stock', 'gecko'), rate(1, 'stock', 'gecko', -0.65, 0.5)];
+const same = ['gecko', 'rx', 'sport'].map(key => rate(0.25, 'stock', key, -0.65, 0.8));
 check(
-  `gecko, new sail: its steepest wingover breaks ${weakest[0]}, one at 50% roll ${weakest[1]}`,
-  weakest[0] > 0 && weakest[0] < 0.4 && !weakest[1],
-  weakest
+  `used sail, the same wingover at 80% roll: Gecko ${same[0]}, RX ${same[1]}, Sport 3 ${same[2]}`,
+  same[0] > same[1] && same[0] > same[2],
+  same
 );
+check('...and at 40% roll the Gecko holds', !rate(0.25, 'stock', 'gecko', -0.65, 0.4));
 
 /* 4. The fall, with the game's own frame step. */
 function breakAt(agl) {

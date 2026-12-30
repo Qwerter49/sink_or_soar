@@ -93,6 +93,33 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'new-sail-holds',
+      builds: 'Build 656',
+      title: 'New gliders hold in wingovers',
+      do: 'You are high on a new Litespeed. Fly full wingovers onto its back, as many as you like.',
+      look: 'It never breaks and never creaks from the bank. Only a full stall upside down breaks it.',
+      saved: { glider: 'rx' },
+      run: () => air('l2000')
+    },
+    {
+      id: 'worn-sail-breaks',
+      builds: 'Build 656',
+      title: 'A bagged out sail still breaks',
+      do: 'Career, on a Litespeed with 200 hours on its sail and a parachute. Launch, get high, then full wingovers.',
+      look: 'It creaks past about 110° of bank and soon breaks. Is that too often or too rare?',
+      run: () =>
+        career(
+          'free',
+          s => {
+            read(s, ...ALL_CARDS);
+            Object.assign(s.wings, { usedRx: wing({ h: 200 }) });
+            Object.assign(s.kit, { pod: 1, helmet: 1, chute: 1 });
+            s.fly = 'usedRx';
+          },
+          () => {}
+        )
+    },
+    {
       id: 'clips',
       builds: 'Build 654',
       title: 'Photos, recording, MY CLIPS',
@@ -228,7 +255,7 @@
       id: 'breakup',
       builds: 'Build 636',
       title: 'The glider breaks, the chute saves you',
-      do: 'Fly it past 145° in a wingover, or wait: it breaks by itself after 20 seconds. Then tap or Space.',
+      do: 'Stall it upside down, or wait: it breaks by itself after 20 seconds. Then tap or Space.',
       look: 'The creaking, the wings folding, the camera backing off, the parachute, an unhurt landing.',
       run: () => air('l2000', () => setTimeout(() => state === 'flying' && !SW.breakup.on() && SW.breakup.snap(), 20000))
     },

@@ -4,7 +4,8 @@
      x its sail (career mode: SAIL at bagged out .. 1 new; new everywhere else) x its wires (WIRES, picked in the workshop: config/glider-setup.js).
    It breaks
      - stalled upside down: at once. In a wingover that is running out of speed past UPSIDE of bank (slowest())
-     - banked past what it bears (safeBank()): by chance, the likelier the farther past it and the weaker the glider (RISK). Loops don't count as bank
+     - with a worn sail, banked past what it bears (safeBank()): by chance, the likelier the farther past it, the weaker the glider (RISK) and the more
+       worn the sail (wear()). With a new sail never, whatever the glider and its wires. Loops don't count as bank
    It creaks (strain(), 0..1: audio/sound-engine.js A.strain) as either of the two comes near.
    Then the wing folds up (render/crash-fx.js foldInAir), the sim goes to 1x, the camera backs off (render/breakup-cam.js) and it falls. Under the full parachute time speeds up (sim/chute-ride.js). A tap, Space or A
      throws the parachute (render/parachute.js), in career mode only if you own one. Touching down slower than HURT_V leaves you unhurt. The glider is totaled
@@ -29,11 +30,12 @@ SW.breakup = (() => {
     SAIL = 0.6,
     WIRES = { thin: 0.88, stock: 1, heavy: 1.1 };
   /* When. A glider of FIRM integrity bears FIRM_BANK; each point more or less moves that by a degree. At `over` past it the chance to break is `most` per
-     second, for a glider of FIRM integrity (one with 30 points less: twice that). One crest of a wingover lasts about half a second. */
+     second, for a glider of FIRM integrity (one with 30 points less: twice that) with a bagged out sail. One crest of a wingover lasts about half a second. */
   const FIRM = 80,
     FIRM_BANK = 145 * DEG,
     RISK = { over: 35 * DEG, most: 0.25, power: 1.3, up: 2.2 },
     UPSIDE = 120 * DEG,
+    STALLED = 0.55,
     AFTER_S = 8; // s after take-off: launches go wrong in their own ways
   // The creaking begins this much before the bank it bears, and this many times over the speed at which it breaks upside down
   const NEAR = { bank: 18 * DEG, past: 12 * DEG, slow: 1.35, stall: 2.1 };
@@ -77,8 +79,11 @@ SW.breakup = (() => {
   // The glider you fly now
   const integrity = () => of(GL.key, SW.career.on() ? SW.career.sailLeft() : 1, SW.gliderSetup.now.wires);
   const safeBank = (n = integrity()) => FIRM_BANK + (n - FIRM) * DEG;
-  // x the stall speed: slower than this past UPSIDE of bank it breaks. A wingover unloads the wing, so it flies on below the usual stall speed
-  const slowest = n => clamp(0.8 + (FIRM - n) * 0.005, 0.72, 1);
+  // How worn the sail is: 0 new .. 1 bagged out
+  const wear = () => (SW.career.on() ? 1 - SW.career.sailLeft() : 0);
+  /* x the stall speed: slower than this past UPSIDE of bank it breaks. A wingover unloads the wing, so it flies on below the usual stall speed: with a new
+     sail down to STALLED, which linked wingovers don't come to, and with a worn one sooner. */
+  const slowest = (n, worn) => lerp(STALLED, clamp(0.8 + (FIRM - n) * 0.005, 0.72, 1), Math.min(1, 2 * worn));
 
   /* ---------- Does it break? ---------- */
   const mayBreak = () =>
@@ -96,15 +101,16 @@ SW.breakup = (() => {
       slow = S.v / V_STALL;
     if (l < 60 * DEG && !B.strain) return;
     const n = integrity(),
+      worn = wear(),
       safe = safeBank(n),
-      limit = slowest(n);
+      limit = slowest(n, worn);
     if ((S.stalled && inverted) || (WO.on && l > UPSIDE && slow < limit)) return snap();
     let near = 0;
-    if (!S.loopOn) {
-      near = U.smooth(safe - NEAR.bank, safe + NEAR.past, l);
+    if (!S.loopOn && worn > 0) {
+      near = U.smooth(safe - NEAR.bank, safe + NEAR.past, l) * Math.min(1, 4 * worn);
       if (l > safe) {
         const weak = 1 + Math.max(-0.5, (FIRM - n) / 30),
-          chance = RISK.most * weak * Math.min(RISK.up, Math.pow((l - safe) / RISK.over, RISK.power));
+          chance = RISK.most * worn * weak * Math.min(RISK.up, Math.pow((l - safe) / RISK.over, RISK.power));
         if (Math.random() < chance * dt) return snap();
       }
     }
