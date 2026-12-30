@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 646: Tidied the launch: the code of the launch from before the balancing is gone. The launch feels as it did.
 - DEV Build 645: Dusty tells you more instead of cards of text: the welcome, any time of day from your tenth flight, the instructor job and the first whole day. In TASKS the descriptions are behind a WHAT? button, so the list is short.
 - DEV Build 644: in career mode, wires are now a real choice. Thin wires give 1 more efficiency, but the glider breaks sooner. Thick wires cost 1, and it holds longer. The shop shows what yours do, and you change them in the workshop.
 - DEV Build 643: the monkey bar, a new trick. High up, press MONKEY BAR (M on a keyboard, a tap on Y on a controller): the pilot grabs the down tubes and puts both feet on the bar. You only get slow, flat rolls, and can pull in or push out for about a second at a time. It pays for as long as you hold it, more every second and up to four times as much right beside the ground, trees or buildings; after a minute in one go it pays no more, and a crash loses that one's points. Press again to go back to prone. It is in free flight and freestyle. In career mode Joe tells you about it after your task with three wingovers, and it has two tasks; until then you can't do it. Loops are no longer mentioned in career mode before you own a Litespeed.

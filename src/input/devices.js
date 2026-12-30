@@ -81,9 +81,9 @@ function startLook(e, capture) {
 $('c').addEventListener('pointerdown', e => {
   const isMouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
   // Standing on launch: slide a finger (or drag the mouse) to look around without launching; only a quick tap starts the run.
-  // With SW.FEAT.launchStance a finger that steers is on the bar already while you stand there (below), and a tap of a second one starts the run.
+  // A finger that steers is on the bar already while you stand there (below), and a tap of a second one starts the run.
   const newest = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp },
-    balancing = state === 'ready' && SW.launchStance.on() && !isMouse && steering.by() === 'touch';
+    balancing = state === 'ready' && !isMouse && steering.by() === 'touch';
   if (balancing) tapStart = newest;
   else if (state === 'ready' || state === 'setup' || state === 'watch') {
     // (watching another pilot, src/modes/spectate.js, or at the set-up area, src/ui/setup-area.js: one finger looks around too)
@@ -93,7 +93,7 @@ $('c').addEventListener('pointerdown', e => {
   }
   // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
   // The finger that holds the bar through the launch stays down (src/sim/launch-stance.js): then a second one's tap goes prone.
-  const heldOff = SW.launchStance.on() && state === 'flying' && S.upright && S.airT <= 8;
+  const heldOff = state === 'flying' && S.upright && S.airT <= 8;
   if (SW.breakup.on()) {
     SW.breakup.tapped(); // broken in the air: any press throws the parachute, however long it is held (src/sim/breakup.js), and looks around
     startLook(e, true);

@@ -36,7 +36,7 @@ const press = selector => P.run(`document.querySelector('${selector}').click()`)
   if (P.run(`typeof SW_BUILD.n`) !== 'number') {
     check(`production build ${P.run('SW_BUILD.n')}: dev mode is off`, !devMode());
     check('no rougher fall out of a thermal', P.run('SW.FEAT.thermalFallout') === false);
-    check('career mode and what it needs are on', P.run('SW.FEAT.career && SW.FEAT.fullDay && SW.FEAT.trainingHills && SW.FEAT.launchStance') === true);
+    check('career mode and what it needs are on', P.run('SW.FEAT.career && SW.FEAT.fullDay && SW.FEAT.trainingHills') === true);
     check('...without its DEV buttons', !P.run(`document.body.classList.contains('dev')`) && P.run(`['btnCareerSkip', 'btnCareerDev'].every(id => document.getElementById(id).classList.contains('devOnly'))`));
     check('no DEV graphics level running', P.run('!window.SW_GFX_DEV'));
     for (let i = 0; i < 5; i++) press('#gameTitle');

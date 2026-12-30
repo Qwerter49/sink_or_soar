@@ -26,7 +26,7 @@ Code:
 
 Safe for players, but bigger, so last and each alone:
 
-11. **The old launch** is still in the code beside the balanced one, which is on everywhere (`SW.FEAT.launchStance`, 8 places, and the drawn wing flutter in `main-loop.js`). Most tests, the golden flights included, still fly the old one, so they have to move over first. Waits until the threads that change the flying (hard turns, swoops, breaking gliders) have landed, because it moves the golden flights.
+11. (Build 646) **The old launch** was still in the code beside the balanced one, which is on everywhere. It is gone, with its switch `launchStance` and the drawn wing flutter in `main-loop.js`; the tests fly the balanced launch.
 12. **The switches for career, the full day and the training hills** are on on both branches. Remove them after 11.
 13. (Build 631, in part) **The flight display is styled in up to three files on top of each other** (`base.css`, `styles.css`, `flight-hud.css`), and career cards and menus in `styles.css`, `journal.css` and `card-rack.css`. Move each part's rules into the file that wins today, with pictures before and after that must match. `base.css` is shared with the Arcade: only override rules move, its own stay. Done: the 79 lines that the same selector overrides later on are gone; every element's computed style is the same as before at four screen sizes. Left alone: rules that only a stronger selector overrides. Sorting those is hand work with nothing to see for it.
 

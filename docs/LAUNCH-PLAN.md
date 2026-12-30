@@ -99,7 +99,7 @@ The help on the hills fades over the lessons: full in lesson 1, no cues in lesso
 
 ## Order of the builds
 
-Behind a switch, `SW_FEATURES.launchStance`, on in production too since Build 567r, with steps 1 and 2 built. Off means exactly today's launch.
+Steps 1 and 2 are built, in production since Build 567r. The launch before them, and the switch between the two, are gone since Build NNN.
 
 1. **Calm the picture, keep the bar.** Remove the nodding and the drawn-on tip. Carry nose, bank and pressure from standing into the run and through take-off, on every control.
 2. **Balance.** Roll and nose while standing, by wind level, and the pressure on the run.
@@ -128,13 +128,8 @@ New test `tests/launch.cjs`, on every wind level and glider:
 - Calm: the high wing changes sides. Holding level takes more corrections in calm air than in Medium between gusts.
 - Standing never moves faster than the limits above.
 - On the hills with full help, a beginner's slow, rough input still works.
-- Switch off: the same launches as today, number for number.
 
 The test pilots in the smoke, tail-launch, hills, full-day, daily, phone-menu and tree-air tests start with no pressure, so they have to learn to stand first.
-
-## Known
-
-- With `launchStance` off and the training hills on, Medium wind at the hills needs no pull-in. Neither is on `main`; both are on for DEV.
 
 ## Choices made here, easy to change
 

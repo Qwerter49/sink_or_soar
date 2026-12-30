@@ -150,12 +150,6 @@ function setPace(dt) {
 }
 const MAX_STEP = 0.05; // s: the longest step the flight is flown with
 const _visQ = new THREE.Quaternion(0, 0, 0, 2);
-const _flQ = new THREE.Quaternion(), // the launch tip of this frame
-  _flFull = new THREE.Quaternion(),
-  _flInv = new THREE.Quaternion(),
-  _flAxis = new THREE.Vector3(0, 0, 1);
-let launchFlutterT = 0,
-  launchFlutterK = 0; // (the launch flutter, below)
 /* The player's FRAME RATE limit (render/gfx-options.js). The screen asks for a picture 60, 90, 120 or more times a second. frame() flies every one of
    those steps as ever, so the flight is the same with any limit, and only leaves out the drawing, which is nearly all of the work.
    pictureDue(t): is it time for the next picture? t: ms. A screen whose rate is no multiple of the limit gets pictures that are unevenly spaced but
@@ -287,21 +281,6 @@ function drawPicture(t, dt) {
     glider.quaternion.copy(S.q);
   }
   SW.launchStance.drawWing(glider); // balancing on the launch: only the wing sways (src/sim/launch-stance.js)
-  // Wind you can feel on the ramp. Visual only, standing and on the run: a crosswind tips the upwind side of the wing up, with a slow rock, and a
-  // wind straight up the slope barely moves it. The cameras do not follow the tip, so the ramp and the world hold still. Nothing in the sim changes.
-  // (With SW.FEAT.launchStance the wing really moves, and you hold it: no tip.)
-  launchFlutterK =
-    !SW.launchStance.on() && (state === 'ready' || state === 'launch')
-      ? U.smooth(0.5, 9, Math.max(0, LW.head) + 0.5 * Math.hypot(S.vel.x, S.vel.z))
-      : 0;
-  if (launchFlutterK > 0.001) {
-    launchFlutterT += dt;
-    const t = launchFlutterT,
-      side = clamp(LW.cross / 3, -1, 1), // + = from the right, which tips the right side up (+ about z)
-      rock = 0.7 * Math.sin(t * 2.3) + 0.3 * Math.sin(t * 5.9 + 1);
-    _flQ.setFromAxisAngle(_flAxis, (side * (1.2 + 0.6 * rock) + 0.2 * rock) * launchFlutterK * DEG);
-    glider.quaternion.multiply(_flQ);
-  }
   const thrown = updateFlarePose(gdt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
   touchdownEase(gdt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
   // Your body: standing, running, hanging, prone (src/render/pilot-pose.js, glider-model.js). In the freestyle highlight reel (src/modes/highlights.js) it is
@@ -328,20 +307,10 @@ function drawPicture(t, dt) {
   else if (state === 'replay') droneCamera(gdt);
   else if (state === 'watch') watchCamera(Math.min(0.25, gdt * reps));
   else {
-    // (the launch tip is the wing's alone: the camera is placed from the wing without it)
-    const tipped = launchFlutterK > 0.001;
-    if (tipped) {
-      _flFull.copy(glider.quaternion);
-      glider.quaternion.multiply(_flInv.copy(_flQ).invert());
-    }
     const shown = gdt * (1 + (visFastS - 1) * visFastK); // s of flight in this picture
     SW.calmCam.step(dt, state === 'paused' ? 0 : gdt * reps);
     SW.cineCam.step(dt);
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
-    if (tipped) {
-      glider.quaternion.copy(_flFull);
-      glider.updateMatrixWorld(true);
-    }
   }
   setupArea.step(dt, reps * gamePace); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
   updateStreaks();

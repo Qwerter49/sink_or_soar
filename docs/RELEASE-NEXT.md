@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 646: Nothing to see: the launch run should feel just as before, on the ramp and at the training hills.
+
 Build 645: less text, part two (docs/TEXT-DECLUTTER.md). To try on the phone: start a new career and listen to Dusty's welcome, read him at your first whole day, and open TASKS and tap WHAT? on a task. Not tried on a real phone or controller.
 
 Build 644: wires and efficiency in career mode. To try: in the workshop put thin, then thick wires on your own glider and look at the shop: the efficiency goes one up or one down, now out of 14. In a competition thin wires never make a glider better than the game's own.
@@ -409,7 +411,7 @@ The owner gave the word for 494r with these still open. Look at them in the game
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has career, fullDay, trainingHills and launchStance and not thermalFallout, title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has career, fullDay and trainingHills and not thermalFallout, title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 

@@ -19,7 +19,7 @@ const LEAN_T = 0.55,
 const headYaw = () => Math.atan2(-S.heading.x, -S.heading.z);
 // Turn the glider to pitch, yaw and roll (rad; nose up +, right wing down -).
 const setAttitude = (pitch, yaw, roll) => S.q.setFromEuler(new THREE.Euler(pitch, yaw, roll, 'YXZ'));
-// Take the bar's position now as neutral (at the start of the run and at take-off).
+// Take the bar's position now as neutral (src/sim/school-ferry.js, on arriving).
 function centreBar() {
   calibrate();
   touch.x0 = touch.x;
@@ -27,10 +27,9 @@ function centreBar() {
   input.roll = 0;
   input.pitch = 0;
 }
-// The feet leave the ground: hand over from the launch to the flight.
+// The feet leave the ground: hand over from the launch to the flight. The bar stays as it is held.
 function takeOff() {
   state = 'flying';
-  if (!SW.launchStance.on()) centreBar(); // (else the bar stays as it is held)
   S.airT = 0;
   S.vario = 0;
   S.upright = true;
@@ -103,17 +102,16 @@ function rampPitch(runD, runLen, wk, wkStand = wk) {
   const end = runLen ? Math.max(1, runLen - STAND.lipM) : STAND.runM;
   return lerp(standPitch(wkStand), runPitch(wk), U.smooth(0, end, runD));
 }
-const standWK = () => (SW.launchStance.on() ? SW.launchStance.steadyWK() : launchWK());
+const standWK = () => SW.launchStance.steadyWK();
 const runAtt = () => runPitch(launchWK()) + 0.7 * S.lA;
 const standAtt = () => standPitch(standWK()) + 0.7 * S.lA;
 // Standing at the start ('ready'): the wing follows the standing angle as the launch wind changes (eased over about half a second).
 function holdStance(dt) {
-  const LS = SW.launchStance;
-  if (LS.on()) LS.hold(dt);
+  SW.launchStance.hold(dt);
   const f = _stF.set(0, 0, -1).applyQuaternion(S.q),
     now = Math.asin(clamp(f.y, -1, 1)) / DEG,
     to = now + (standAtt() - now) * Math.min(1, dt * 4);
-  setAttitude(to * DEG, headYaw(), LS.on() ? -S.lB * DEG : 0);
+  setAttitude(to * DEG, headYaw(), -S.lB * DEG);
 }
 const _stF = new THREE.Vector3();
 // The player's pitch so far along the run (runD metres), with their nose input.
@@ -711,10 +709,10 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, gam, fastSim) {
 }
 /* 8. Launch: the dive off the ramp or cliff, and the zoom after a strong-wind launch. Returns the pitch rate, changed or not. */
 function launchPitch(dt, pr, p, gam) {
-  if (SW.launchStance.on()) SW.launchStance.running(dt);
+  SW.launchStance.running(dt);
   if (S.ldT > 0) {
-    const D = SW.launchStance.on() ? SW.launchStance.dive(p) : null, // (the pressure from the run, still held or let go too soon)
-      held = D ? p * D.deeper : p;
+    const D = SW.launchStance.dive(p), // (the pressure from the run, still held or let go too soon)
+      held = p * D.deeper;
     S.ldT -= dt * (held > 0.2 ? 0.4 : 1);
     if ((p < -0.25 && S.airT > 1.2) || S.stalled) S.ldT = 0;
     else {
@@ -723,7 +721,7 @@ function launchPitch(dt, pr, p, gam) {
       // The nose eases into the dive over 0.7 s in calm air, 1.1 s in a strong wind; how deep it goes is launchDiveDeg (shallow in calm air).
       const el = S.ldT0 - S.ldT,
         out = U.smooth(0, 1.4, S.ldT) + (held > 0.2 ? 0.6 * (1 - U.smooth(0, 1.4, S.ldT)) : 0),
-        dive = lerp(S.ldG0 || 0, S.ldG, U.smooth(0, lerp(0.7, 1.1, Math.min(1, S.lwK || 0)), el)) * Math.min(1, out) * (D ? D.share : 1),
+        dive = lerp(S.ldG0 || 0, S.ldG, U.smooth(0, lerp(0.7, 1.1, Math.min(1, S.lwK || 0)), el)) * Math.min(1, out) * D.share,
         // (a tame glider leaves the ramp with little speed to spare: held flatter than its own glide it would slow down to the stall)
         dg = GL.tame ? Math.max(dive, Math.asin(Math.min(1, polarSink(GL.vTrim) / GL.vTrim))) : dive;
       pr = clamp((-(dg + LD_P * DEG * (S.ldK || 0.5) * Math.max(0, held)) - gam) * 1.4, -0.35, 0.35) * Math.max(_u.y, 0);

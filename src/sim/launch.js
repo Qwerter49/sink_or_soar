@@ -133,26 +133,15 @@ function launchControl(dt, vRun) {
   const gusting = 40 * hk * U.smooth(7.5, 11, LW.speed),
     side = Math.abs(LW.from) < 90 ? Math.sign(LW.from) * U.smooth(22, 45, Math.abs(LW.from)) * Math.min(1, LW.speed / 5) : 0;
   const LS = SW.launchStance;
-  if (LS.on()) {
-    // It goes on from how the glider was held standing: the pressure on the bar holds the nose, a lean stays until it is corrected
-    LS.running(dt);
-    const rough = hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting;
-    const nose = Math.max(LS.NOSE.low, LS.lift(q) + rough - LS.bar(input.pitch));
-    // (at the training hills a high nose is no crash: the wing lifts off too soon and sinks back onto the grass, src/sim/hill-flight.js)
-    S.lA += 3 * (nose - S.lA) * dt;
-    if (staysUpright()) S.lA = Math.min(S.lA, NOSE_POP - 0.5);
-    const pushed = LS.gentle() * hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + LS.sway();
-    S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
-    return launchHeld(dt);
-  }
-  // Pulling in hard only pins the nose low: the bar alone can never nose it in, and pushing out alone does not pop it in calm air. Strong wind
-  // wants a firm pull-in to hold the nose down.
-  const pb = input.pitch > 0 ? 45 * input.pitch : 11 * input.pitch;
-  S.lA +=
-    3 *
-    (Math.max(NOSE_IN + 3, (12 - 3 * launchWK()) * q + hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting - pb) - S.lA) *
-    dt; // a strong gust is more than the bar can hold
-  S.lB += 3 * (hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + 22 * input.roll - S.lB) * dt; // and so is a strong cross
+  // It goes on from how the glider was held standing: the pressure on the bar holds the nose, a lean stays until it is corrected
+  LS.running(dt);
+  const rough = hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting;
+  const nose = Math.max(LS.NOSE.low, LS.lift(q) + rough - LS.bar(input.pitch));
+  // (at the training hills a high nose is no crash: the wing lifts off too soon and sinks back onto the grass, src/sim/hill-flight.js)
+  S.lA += 3 * (nose - S.lA) * dt;
+  if (staysUpright()) S.lA = Math.min(S.lA, NOSE_POP - 0.5);
+  const pushed = LS.gentle() * hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + LS.sway();
+  S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
   return launchHeld(dt);
 }
 // Is the glider still in hand? False: the launch is blown.
@@ -206,13 +195,7 @@ function startLaunch() {
   if (state !== 'ready') return;
   const stop = SW.career.stop(); // (career mode: the wind or the hour changed while you stood here)
   if (stop) return SW.career.timeShut() ? SW.careerUi.page('hours') : showFlash(stop, 'bad');
-  if (SW.launchStance.on())
-    SW.launchStance.begin(); // (the bar, the nose and the wings stay as they are held)
-  else {
-    S.lA = 0;
-    S.lB = 0;
-    centreBar(); // (src/sim/flight.js)
-  }
+  SW.launchStance.begin(); // (the bar, the nose and the wings stay as they are held)
   state = 'launch';
   store.set('flights', String(flightsFlown() + 1));
   showFlash('GO!', 'trick');
@@ -265,7 +248,7 @@ function launchCheck(id, words, good) {
 }
 function launchInfo(stance) {
   const steer =
-    steering.by() === 'tilt' && (!stance.on() || stance.levelling())
+    steering.by() === 'tilt' && stance.levelling()
       ? 'HOLD PHONE IN FLYING POSITION'
       : steering.tiltFailed() && coarseUI()
         ? 'NO TILT · DRAG TO STEER'
@@ -298,11 +281,11 @@ function updateLaunchUI() {
   if (ready) {
     const [txt, good] = launchWindGrade(),
       LS = SW.launchStance,
-      off = LS.on() ? LS.cue() : '',
+      off = LS.cue(),
       brief = quiet ? '' : launchInfo(LS),
       action = `${tap} TO ${!quiet && S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}`,
       windText = quiet ? '' : `WIND ${spdF(LW.speed)} ${spdU()} · ${txt}`,
-      trim = off || (!quiet && LS.on() ? (good ? 'LEVEL · GO' : 'LEVEL · HOLD IT') : '');
+      trim = off || (quiet ? '' : good ? 'LEVEL · GO' : 'LEVEL · HOLD IT');
     if (line.textContent !== brief) line.textContent = brief;
     if ($('launchAction').textContent !== action) $('launchAction').textContent = action;
     $('launchChecks').hidden = !windText && !trim;

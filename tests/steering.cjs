@@ -83,8 +83,8 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
       keyBank: { roll: (key, r) => r, kept: () => 0 },
       breakup: { on: () => false },
       monkey: { bar: (r, p) => [r, p], toggle() {} },
-      launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} }
-    }, // balancing on the launch: off unless a check switches it on
+      launchStance: { keysHold: () => false, levelAgain() {} }
+    },
     vgS: { v: 0, target: 0 },
     VG_KEYS: {},
     invertPitch: false,
@@ -321,17 +321,14 @@ async function testGame(name, folder) {
     check(`${how.toUpperCase()}: a tap still launches, goes prone and flares`, g.page.taps === before + 1, g.page.taps);
   }
   // Simulator only: balancing the glider on the launch (src/sim/launch-stance.js). A finger is on the bar before the run already.
-  for (const balancing of [false, true]) {
-    const b = startPage('.'),
-      say = balancing ? 'TOUCH, balancing' : 'TOUCH, not balancing';
+  {
+    const b = startPage('.');
     b.choose('touch');
-    b.page.balancing = balancing;
     b.run("state = 'ready'");
     b.fingerDown(1, 400, 200);
     b.fingerTo(1, 400, 280);
     b.fly();
-    check(`${say}: on the launch a finger ${balancing ? 'pulls the bar in' : 'looks around'}`, balancing ? b.pitch() > 0.3 : near0(b.pitch()), b.pitch()); // prettier-ignore
-    if (!balancing) continue;
+    check('TOUCH: on the launch a finger pulls the bar in', b.pitch() > 0.3, b.pitch());
     b.fingerDown(2, 200, 300);
     check('...a second one looks around', b.run('camLook.id') === 2, b.run('camLook.id'));
     b.fingerUp(2, 201, 300);
