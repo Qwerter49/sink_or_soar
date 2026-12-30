@@ -86,6 +86,7 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
       launchStance: { keysHold: () => false, levelAgain() {} }
     },
     vgS: { v: 0, target: 0 },
+    staysUpright: () => page.hills === true, // (at the training hills)
     VG_KEYS: {},
     invertPitch: false,
     launchTap() {
@@ -346,6 +347,23 @@ async function testGame(name, folder) {
     check('...but later in the flight it only looks around, as ever', b.page.taps === 2, b.page.taps);
     b.fingerUp(1, 400, 280, 3000);
     check('...and letting go of the bar is no tap', b.page.taps === 2, b.page.taps);
+  }
+  // At the training hills a lean to the side is no push or pull, and a phone a little back of level is still level; elsewhere tilt is as it was
+  {
+    const b = startPage('.'),
+      lean = (roll, tip) => {
+        b.tiltTo(roll, tip);
+        b.fly();
+        return b.pitch();
+      };
+    b.tiltTo(0);
+    b.fly();
+    const [side, back] = [lean(45, 0), lean(0, 4.5)];
+    b.page.hills = true;
+    check('TILT elsewhere: a big lean and 4.5 degrees back move the bar', Math.abs(side) > 0.05 && back < -0.02, [side, back]);
+    check('TILT at the training hills: neither does', near0(lean(45, 0)) && near0(lean(0, 4.5)), b.pitch());
+    check('TILT at the training hills: a flare is still all the way out', lean(0, 18) < -0.97, b.pitch());
+    check('TILT at the training hills: a small pull-in is as elsewhere', lean(0, -10) > 0.1, b.pitch());
   }
   // Hands numb with cold (src/sim/cold.js): pulling in works in full, turning and pushing out don't
   {

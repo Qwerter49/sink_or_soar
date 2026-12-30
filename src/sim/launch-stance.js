@@ -112,13 +112,14 @@
     off = false;
     levelAgain();
     S.lB = 0;
-    S.lA = lift(0);
+    S.lA = settling() ? 0 : lift(0);
   }
   // A phone that is still on its way up to where it will be held must not become level half way.
   const phone = { open: true, t: 0, still: 0, roll: 0, pitch: 0 };
   const levelAgain = () => Object.assign(phone, { open: true, t: 0, still: 0, roll: tilt.roll, pitch: tilt.pitch });
   function takeLevel(s) {
     if (!phone.open) return;
+    if (staysUpright() && SW.careerUi.open()) levelAgain(); // (reading a card, the phone is not held as it will be flown)
     phone.t += s;
     phone.still += s;
     if (Math.max(Math.abs(tilt.roll - phone.roll), Math.abs(tilt.pitch - phone.pitch)) > LEVEL.within)
@@ -127,9 +128,18 @@
     if ((phone.t >= LEVEL.least && phone.still >= LEVEL.still) || phone.t >= LEVEL.most) phone.open = false;
   }
   const levelling = () => phone.open;
+  /* At the training hills nothing asks for the bar until the phone has its level: the wing stands still and level. Otherwise a new pilot tips the phone
+     to bring the nose down, that becomes level, and the glider then flies with the bar pushed out. */
+  const settling = () => state !== 'launch' && phone.open && staysUpright() && steering.by() === 'tilt';
   function hold(dt) {
     takeLevel(dt / simSpeed);
     const go = (now, to, most) => now + clamp((to - now) * 2.5, -most, most) * dt;
+    if (settling()) {
+      const left = Math.exp(-6 * dt); // (after a pause, or when the first tilt reading comes late, the wing may be off level)
+      S.lA *= left;
+      S.lB *= left;
+      return;
+    }
     S.lA = go(S.lA, Math.max(NOSE.low, lift(0) + NOSE.gust * gentle() * clamp(LW.dHead, 0, 3) - bar(input.pitch)), MOVES.nose);
     S.lB = clamp(go(S.lB, sway() - SWAY.cross * LW.cross + SWAY.bar * input.roll, MOVES.bank), -MOVES.most, MOVES.most);
   }
@@ -174,6 +184,7 @@
   const keyPull = held => (Math.min(1, need() + 0.03) * smooth(0, 0.9, held)) / (1 + 0.4 * vgS.v); // (readInput adds the VG's part)
 
   function cue() {
+    if (settling() && state === 'ready') return 'HOLD THE PHONE STILL';
     if (S.lA > OFF.high) return 'NOSE HIGH \u00b7 HOLD THE BAR IN';
     if (S.lB < -OFF.bank) return 'RIGHT WING HIGH \u00b7 LEAN RIGHT';
     if (S.lB > OFF.bank) return 'LEFT WING HIGH \u00b7 LEAN LEFT';

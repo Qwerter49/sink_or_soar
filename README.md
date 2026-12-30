@@ -220,6 +220,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run graphics` sets each of the graphics settings on a phone and a computer, checks what it changes, and that a frame rate limit leaves the flight the same.
 - `npm run vario` checks the instrument, its thermal assistant and the VG rope at both sites (docs/VARIO.md).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
+- `npm run tilt-lessons` flies training hill lessons on tilt, as a new pilot with a phone in hand would (made-up readings).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).
 - `npm run monkey-bar` checks the monkey bar position: its flat rolls, how long the bar can be held in or out, the points, the pilot's pose, and where it is offered.
 - `npm run alpha` checks the training glider: how it glides and turns, that nothing stalls it, that pilots stay upright at the training hills, and that it is offered only there.

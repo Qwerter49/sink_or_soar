@@ -22,11 +22,26 @@ function onOrient(e) {
     sy = ux * Math.sin(a) + uy * Math.cos(a);
   tilt.roll = Math.asin(clamp(-sx, -1, 1)) / DEG;
   tilt.pitch = Math.atan2(sy, uz) / DEG;
+  const up = Math.asin(clamp(sy, -1, 1)) / DEG,
+    back = Math.acos(clamp(uz, -1, 1)) / DEG;
+  tilt.pitchLo = up + 2 * Math.max(0, back - 90); // (the added parts: the phone past upright, and past flat)
+  tilt.pitchHi = back + 2 * Math.min(0, up);
   if (!tilt.ok) {
     tilt.ok = true;
     steering.sync(); // the first reading: tilt works here (src/input/steering.js)
   }
 }
+/* How far the phone is tipped from level, deg, more than 0: the top away from you (pull in). Leaning a phone to the side tips it a little as well:
+   turned like a wheel it reads as a pull-in, rolled over its long side as a push-out, up to 12 deg for a big lean. pitchLo .. pitchHi is every tip
+   that such a lean could have made of the same reading; with no lean they are the same number. At the training hills only what lies outside that
+   counts, so that a turn there is only a turn: a glider this slow stops answering when the bar goes out with it. */
+function tiltTip() {
+  if (!staysUpright()) return tilt.cPitch - tilt.pitch;
+  return tilt.cPitch - clamp(tilt.cPitch, tilt.pitchLo, tilt.pitchHi);
+}
+/* In the air at the training hills the phone may come back this many deg short of level, toward you, before the bar goes out: after holding the nose
+   down on the run nobody finds level to the degree, and a bar left a little out costs the speed that turns the glider. A full push is as far as elsewhere. */
+const HILLS_REST = 5;
 /* The way the device is held now becomes level flight: all tilt steering is measured from here. Taken at launch, by RECALIBRATE, and by
    readInput() after every pause (RESUME) and whenever there is no level yet. */
 const calibrate = () => {
@@ -927,7 +942,9 @@ function readInput(dt) {
   } // WASD / arrows add to (and can be mixed with) a mouse or touch drag
   else if (byTilt && tilt.levelled) {
     r = rcExpo(dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05), RC.expoR);
-    p = expoP(pushK(dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06), 1.5));
+    const tip = clamp(tiltTip() / 24, -1, 1),
+      rest = tip < 0 && state === 'flying' && staysUpright() ? HILLS_REST / 24 : 0.06;
+    p = expoP(pushK(dz(tip, rest), 1.5));
     if (invertPitch) p = -p;
   }
   if (b2) {

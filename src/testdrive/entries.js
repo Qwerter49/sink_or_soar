@@ -93,6 +93,15 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'tilt-lessons',
+      builds: 'Build 667',
+      title: 'Lessons on tilt',
+      do: 'On the phone. Hold it still until the words change, then fly lesson 4: 45 left.',
+      look: 'The glider turns when you lean the phone, and keeps its speed. Go on to the next lessons if you like.',
+      saved: { world: 'hills', steer: 'tilt', lessons: 8 },
+      run: () => SW.lessons.start(3)
+    },
+    {
       id: 'dusty-scene',
       builds: 'Build 666',
       title: 'A new career opens with Dusty and a great day',
