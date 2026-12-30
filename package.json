@@ -46,6 +46,7 @@
     "graphics": "node tests/graphics-settings.cjs",
     "site-cards": "node tools/make-site-cards.cjs",
     "dev-site": "node tests/dev-site.cjs",
+    "move": "node tests/move.cjs",
     "arcade": "node tests/arcade.cjs",
     "day": "node tests/day.cjs",
     "day-wind": "node tests/day-wind.cjs",
