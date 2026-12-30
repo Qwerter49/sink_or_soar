@@ -125,6 +125,22 @@ SW.talkWords = (() => {
   function card(key) {
     const C = SW.career,
       list = {
+        welcome: () =>
+          dusty(
+            'Hey, welcome to WatchOut Flight Park! Your career in free flight starts today. Erm, tomorrow. Lessons begin at 7 AM.',
+            'Lessons cost money, but there’s work here. Do odd jobs, and lessons and rental gear are free. Save up for your own.'
+          ),
+        free: () =>
+          dusty(
+            `${C.FREE_AT} flights! No more limits on wind or hour, man. It’s your call now. Midday still takes all your own gear.`,
+            'Five good pilots fly midday, from 12:30, most on better gliders. Watch who climbs, and where.',
+            'Your tasks are open too. All the unlocked ones count on every flight, and each one opens more. See TASKS.'
+          ),
+        promoted: () =>
+          dusty(
+            `${C.SENIOR.flights} flights and ${C.SENIOR.air} hours, dude. The school wants you instructing at the training hills, like me.`,
+            `That’s $${C.DAILY.hill} every day now, and work pays $${C.WAGE.hill} an hour. The shop sells you the Sport 3 and the Litespeed too.`
+          ),
         h1: () =>
           says(
             'dusty',
@@ -267,7 +283,8 @@ SW.talkWords = (() => {
         ? `New pilots fly the mellow air. For flight ${n}, launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph.`
         : `No more limits for you. Midday still takes your own glider, pod, full face helmet and parachute.`,
       `It opens up as you fly: until ${SW.day.text(second.to)} after ${C.LIMITS[0].flights} flights, ${SW.day.text(third.to)} after ${second.flights}, any time after ${third.flights}.`,
-      'Shut out? Get some work in, or rest till evening. SPEED UP THE DAY passes the time, and END THE DAY is your night’s sleep.'
+      'Shut out? Get some work in, or rest till evening. SPEED UP THE DAY passes the time, and END THE DAY is your night’s sleep.',
+      `The ride back up takes an hour, so you can fly more than once. WORK pays $${C.WAGE.odd} an hour, and you get $${C.DAILY.odd} a day anyway.`
     );
   }
 

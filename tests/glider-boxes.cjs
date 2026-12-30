@@ -271,7 +271,7 @@ const PARTS = {
       holds = () => P.run('gliderBoxes.holds().map(h => h && h.id)').join(),
       read = async () => {
         await P.wait(1);
-        for (let i = 0; i < 12 && P.run('SW.careerUi.open()'); i++) {
+        for (let i = 0; i < 30 && P.run('SW.careerUi.open()'); i++) {
           P.run(`$('ccBtns').lastElementChild.click()`);
           await P.wait(1);
         }
@@ -312,6 +312,7 @@ const PARTS = {
     check('the third takes the last box', holds() === 'falcon,sport,rx', holds());
     check('a fourth is not for sale', !P.run(`SW.career.buy('usedRx')`) && /boxes are full/.test(P.text('#ccBody')));
     P.run('SW.careerUi.close()');
+    await read(); // (Dusty may have the ridge to tell you about)
     for (const i of [0, 1, 2]) {
       await A.standAt(i);
       await A.clickBox(i);

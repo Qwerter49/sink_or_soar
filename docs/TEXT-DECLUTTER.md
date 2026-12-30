@@ -49,7 +49,8 @@ Settings switches repeated in SETTINGS, the pause menu and the home screen belon
 Build 630: broken items 1 to 5, the unused card text, the repeated goal line and results boxes, HOW TO FLY (one topic at a time), the
 competition page's HOW IT WORKS (told by Willie) and the shop.
 
-Still to do, once the first-10-flights work is on `dev`: the full-day card and the three other cards as talking cards, and the task list.
+Build 645: the full-day, welcome, "any time of day" and instructor cards are told by Dusty, and the task list shows descriptions behind
+WHAT? when it holds more than two.
 
 ## Order of work
 

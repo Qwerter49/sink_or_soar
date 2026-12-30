@@ -114,28 +114,12 @@ SW.careerUi = (() => {
       setTimeout(SW.talk.flush); // (after the weather report, if that opens: close() then brings Roxy)
     }
     if (!C.daily()) return;
-    if (C.card() === 'daily') SW.talk.queue(SW.talkWords.daySystem(), showDay);
+    if (C.card() === 'daily') SW.talk.queue(SW.talkWords.daySystem(), () => C.readCard('daily'));
     SW.talk.queue(SW.talkWords.today()); // (the ridge, a glass-off)
     setTimeout(SW.talk.flush); // (after the weather report, as above)
     const c = C.course();
     if (c) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
-  }
-  // After Dusty: the rest of what a whole day is about
-  function showDay() {
-    const c = SW.careerCards.get('daily');
-    show({
-      ...c,
-      buttons: [
-        [
-          c.button,
-          () => {
-            C.readCard('daily');
-            close();
-          }
-        ]
-      ]
-    });
   }
   // You bought something or took another glider: it stands there now, and you stay where you are
   function refit() {
@@ -443,30 +427,15 @@ SW.careerUi = (() => {
   });
   const CLOSE = ['BACK', close];
   const page = name => PAGES[name]();
+  // A career card that is due: a person tells it (ui/talk-words.js)
   function showCard(key) {
-    const words = SW.talkWords.card(key); // (a person tells it: ui/talk-words.js)
-    if (words) {
-      words[words.length - 1].button = SW.careerCards.get(key).button;
-      return SW.talk.show(words, () => {
-        C.readCard(key);
-        if (key === 'h2') sleep(fly);
-        else fly();
-      });
-    }
-    const c = SW.careerCards.get(key);
-    show({
-      ...c,
-      buttons: [
-        [
-          c.button,
-          () => {
-            C.readCard(key);
-            fly();
-          }
-        ]
-      ]
+    const words = SW.talkWords.card(key);
+    words[words.length - 1].button = SW.careerCards.button(key);
+    SW.talk.show(words, () => {
+      C.readCard(key);
+      if (key === 'h2') sleep(fly);
+      else fly();
     });
-    box.scrollTop = 0;
   }
 
   // The night before your first mountain flight
@@ -495,6 +464,8 @@ SW.careerUi = (() => {
     `<button class="btn ghost ccDo" data-act="${act}"${off ? ' disabled' : ''}>${escHtml(words)}</button>`;
   const head = words => `<h3>${words}</h3>`;
   const rec = t => `<em>+${t.rec} ${C.KIND_NAME[t.kind]} \u00b7 $${t.pay}</em>`;
+
+  const openTasks = new Set(); // tasks whose description was asked for
 
   // SELL takes two taps. selling: the glider it was last tapped for
   let selling = '',
@@ -604,7 +575,10 @@ SW.careerUi = (() => {
         flown = C.course(),
         of = kind => all.filter(t => t.kind === kind && !t.course),
         courses = all.filter(t => t.course),
-        list = ts => ts.map(t => line(t.name, t.text, rec(t))).join('');
+        few = all.length <= 2, // (a new pilot reads what the one or two tasks ask)
+        told = t => (few || openTasks.has(t.key) ? t.text : ''),
+        more = t => (few ? '' : button(`more:${t.key}`, openTasks.has(t.key) ? 'LESS' : 'WHAT?').replace('ccDo', 'ccDo ccWhat')),
+        list = ts => ts.map(t => line(t.name, told(t), rec(t) + more(t))).join('');
       const T = SW.careerTasks,
         done = [...T.SCHOOL, ...T.GUIDED, ...T.OPEN, T.HILLS_TASK].filter(t => s.done[t.key]);
       const open = s.flights >= C.FREE_AT;
@@ -637,6 +611,10 @@ SW.careerUi = (() => {
             : '') +
           (done.length ? head(`DONE: ${done.length}`) + `<p class="fine">${done.map(t => escHtml(t.name)).join(', ')}</p>` : ''),
         act: {
+          more(key) {
+            if (!openTasks.delete(key)) openTasks.add(key);
+            PAGES.tasks();
+          },
           course(key) {
             C.pickCourse(key);
             refit();

@@ -162,6 +162,11 @@
   font-size: 21px;
   padding: 7px 12px;
 }
+/* (a task's WHAT? is small, so that it stays on the task's own line) */
+#careerCard .ccDo.ccWhat {
+  font-size: 15px;
+  padding: 4px 8px;
+}
 :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn:focus-visible,
 :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .padFocus,
 #ccTabs button:focus-visible {
