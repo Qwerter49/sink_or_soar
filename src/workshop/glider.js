@@ -273,7 +273,7 @@ void main() {
         telltale.clear();
         telltale.add(pieces(SW.telltale.shape(setup.telltale)));
       }
-      telltale.visible = key !== 'rx';
+      telltale.visible = !GLIDERS[key].topless;
       telltale.position.set(0, 1.07, -0.4 * own.scale.z);
     }
     function flash(what) {

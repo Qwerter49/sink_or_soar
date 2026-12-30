@@ -5,7 +5,7 @@
    Used by: modes/rivals.js, app/run-state.js, app/main-loop.js.
 */
 'use strict';
-const WO_SINK = { falcon: 11, sport: 6.5, rx: 5.8 }; // m/s: extra sink in a wingover (updateSpeed): raise it to lose more height
+const WO_SINK = { falcon: 11, sport: 6.5, rx: 5.8, t3: 5.8 }; // m/s: extra sink in a wingover (updateSpeed): raise it to lose more height
 /* Cliff launch (LEAN_* and DIVE_*): the pilot stands on the very edge, leans the glider forward, takes two steps and dives off nose-down.
    The dive builds speed fast; then the glider flies out of it on its own. */
 const PP_T = 1.0,

@@ -7,6 +7,7 @@
      whoosh         the undersail of the Sport 3 (the same)
      moyes          the Litespeed RX on top and underneath (Moyes' color selector)
      geckoDacron, geckoTechnora, geckoFlash, geckoAsym   the four sails of the Gecko (the same): paint is the undersail, top the top that goes with it
+     t3W            the T3: film on top, the W underneath (Wills Wing's color selector and two photos)
    A row may bring the colors its maker offers for it, and the tab it is on: [row, name, stock color, [[name, color]], 'top' or 'under'].
    paint gets two more: the setup (config/glider-setup.js) and the part it paints, 'top' or 'under'.
    The Sport 3 ones are kept as points of the maker's drawing (px), with its front and back edge, so that they can be checked against it.
@@ -317,6 +318,33 @@ SW.sailLayouts = (() => {
     rimUnder(g, w, h);
   }
 
+  /* ---------- Wills Wing T3 ----------
+     The undersurface as Wills Wing's color selector parts it: the perimeter forward of the W, the W, the central area behind the W, and the large panel.
+     The W is a band that follows the front edge from tip to tip and bends back to a point at the keel. Measured on the selector's drawing (the owner's
+     screenshot, docs/T3.md). keel: [s, m behind the nose] of a line close to the keel; gap: m behind the front edge from there out to the tip. */
+  // prettier-ignore
+  const W_FRONT = { keel: [[0, 0.672], [0.03, 0.782], [0.06, 0.687], [0.1075, 0.567], [0.155, 0.531]], gap: 0.09 },
+    W_BACK = { keel: [[0, 0.789], [0.03, 0.926], [0.048, 0.866], [0.084, 0.732], [0.149, 0.648]], gap: 0.18 },
+    BEHIND_W = [[0.03, 0.926], [0.018, 1.225], [0.024, 1.52], [0.03, 1.807]]; // the outer side of the central area, from the W back
+  const t3 = () => SW.wing.of('t3'),
+    onWing = (W, s, m) => [s, Math.min(1, Math.max(0, (m - W.frontM(s)) / chord(W, s)))];
+  function wLine(W, { keel, gap }) {
+    const line = keel.map(([s, m]) => onWing(W, s, m));
+    for (let i = 10; i <= 50; i++) line.push(onWing(W, i / 50, W.frontM(i / 50) + gap));
+    return line;
+  }
+  function t3Under(g, w, h, c) {
+    const W = t3(),
+      [front, back] = [W_FRONT, W_BACK].map(line => wLine(W, line));
+    whole(g, w, h, c.under3);
+    halves(g, w, h, () => {
+      shape(g, c.under2, [back[0], ...BEHIND_W.map(([s, m]) => onWing(W, s, m)), [0.03, 1], [0, 1]]);
+      shape(g, c.under1, [...front, [1, 0], [0, 0]]);
+      shape(g, c.swoosh, between(front, back));
+    });
+    strip(g, w, h, c.edge, () => 0, frontEdge(W, 0.07)); // prettier-ignore
+  }
+
   const panels = stock => stock.map((color, i) => [`panel${i + 1}`, `Panel ${i + 1}`, color]);
   const MONARCH = ['#0a6bd4', '#6fdc0c', '#ff5a0a', '#d8101c', '#f8d40c'], // blue, green, orange, red, yellow: as on the Falcon
     BLACK = '#141213';
@@ -450,6 +478,28 @@ SW.sailLayouts = (() => {
         logo(g, w, h, setup, c.panel2, c.panel1);
       },
       paint: asymUnder
+    },
+    // As in the owner's photos: a light front edge, film that shows the undersurface and the battens, blue ahead of a black W, a green panel
+    t3W: {
+      rows: [
+        ['edge', 'Leading edge', RIM, FRONTS, 'top'],
+        ['tapes', 'Battens', '#a3352b', undefined, 'top'],
+        ['under1', 'Front of the W', '#1259c8', undefined, 'under'],
+        ['swoosh', 'The W', INK, undefined, 'under'],
+        ['under2', 'Behind the W', INK, undefined, 'under'],
+        ['under3', 'Large panel', '#58c80e', undefined, 'under']
+      ],
+      tones: c => ({ edge: c.edge, main: c.under3 }),
+      top(g, w, h, c) {
+        const W = t3();
+        t3Under(g, w, h, c);
+        whole(g, w, h, 'rgba(52,54,58,.5)'); // (the film's smoke over the undersurface)
+        strip(g, w, h, SMOKE, W.low, () => 1);
+        battens(g, w, h, W, c.tapes);
+        strip(g, w, h, c.edge, () => 0, frontEdge(W, 0.34)); // prettier-ignore
+        strip(g, w, h, RIM, s => 1 - 0.1 / chord(W, s), () => 1); // prettier-ignore
+      },
+      paint: t3Under
     }
   };
   /* ---------- Moyes Malibu 2 ----------

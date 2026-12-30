@@ -6,7 +6,7 @@ let bad = H.errors.length;
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 console.log(`${H.scripts - H.errors.length}/${H.scripts} scripts loaded`);
 H.run(`store.set('mode','free'); mode='free';`);
-for (const gk of ['falcon', 'sport', 'gecko', 'rx', 'malibu'])
+for (const gk of ['falcon', 'sport', 'gecko', 'rx', 'malibu', 't3'])
   for (const wl of [0, 2]) {
     let r;
     try {

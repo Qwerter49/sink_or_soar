@@ -389,7 +389,7 @@ SW.workshop.stage = (() => {
     stand.position.y = high;
     stand.rotation.x = nose;
     // the rope of the hoist: from the kingpost, or from the keel of a glider without one
-    const hook = tipped(new V3(0, craft.key === 'rx' ? 0.1 : 1.05, -0.4 * craft.scale.z), nose, high);
+    const hook = tipped(new V3(0, GLIDERS[craft.key].topless ? 0.1 : 1.05, -0.4 * craft.scale.z), nose, high);
     rope.visible = up > 0.03;
     rope.position.copy(hook);
     // what it stands on stays where it is on the floor

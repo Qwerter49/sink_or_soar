@@ -147,7 +147,8 @@
     malibu: { sail: 300, patch: [200, 225] },
     sport: { sail: 700, patch: [250, 400] },
     gecko: { sail: 900, patch: [280, 450] },
-    rx: { sail: 1600, patch: [350, 600] }
+    rx: { sail: 1600, patch: [350, 600] },
+    t3: { sail: 1600, patch: [350, 600] }
   };
   const glider = (GL, name, used, price, about = '', parts = 1) => ({ GL, name, used, price, about, parts, ...SAILS[GL] });
   const VG = 'Double surface, with VG',
@@ -164,7 +165,9 @@
     usedGecko: glider('gecko', 'Used Gecko', true, 700, VG_MORE),
     gecko: glider('gecko', 'Gecko', false, 2800, VG_MORE),
     usedRx: glider('rx', 'Used Litespeed', true, 1500, OPENS),
-    rx: glider('rx', 'Litespeed', false, 4000, OPENS)
+    rx: glider('rx', 'Litespeed', false, 4000, OPENS),
+    usedT3: glider('t3', 'Used T3', true, 1500, OPENS),
+    t3: glider('t3', 'T3', false, 4000, OPENS)
   };
   // Made hill instructor, and may buy the gliders above the Falcon?
   const senior = s => s.flights >= SENIOR.flights && s.air >= SENIOR.air * 3600,
@@ -172,7 +175,8 @@
     dayPay = s => (senior(s) ? DAILY.hill : DAILY.odd);
   const TOTAL = 3,
     owns = (s, k) => !!s.wings[k] && s.wings[k].broken < TOTAL, // have it, and it is not a wreck
-    ownsRx = s => owns(s, 'rx') || owns(s, 'usedRx');
+    openWing = k => !!GLIDERS[WINGS[k].GL].open, // an open class glider: the Litespeed, the T3
+    ownsRx = s => Object.keys(WINGS).some(k => openWing(k) && owns(s, k));
   // $. The speed base tube, the down tubes and the king post: partPrice says what one costs on a glider. FIX, the same on every glider: by crash tier, a tube (base or down), or the control frame (all three); a destroyed glider (tier TOTAL) can't be mended
   const FIX = [50, 150],
     SPARES = ['tube', 'frame'], // spare parts for a competition, by crash tier; each costs what that repair does (FIX)
@@ -349,7 +353,7 @@
         );
   // The course among them that is flown: the one you picked, else the first
   function courseOf(s) {
-    const all = tasksOf(s).filter(t => t.course && (!t.rx || (WINGS[s.fly].GL === 'rx' && owns(s, s.fly))));
+    const all = tasksOf(s).filter(t => t.course && (!t.rx || (openWing(s.fly) && owns(s, s.fly))));
     return all.find(t => t.course === s.course) || all[0] || null;
   }
   // The monkey bar's tasks wait until Joe has told you about it (CARDS)
@@ -995,13 +999,12 @@
         ].filter(Boolean);
       return `${lacking.join(' and ')} to become a hill instructor, and to buy a Sport 3`;
     }
-    return ownsRx(s) ? 'win an open class competition' : 'win a sport class competition, and save for a Litespeed';
+    return ownsRx(s) ? 'win an open class competition' : 'win a sport class competition, and save for a Litespeed or a T3';
   }
 
-  const BEST = ['rx', 'usedRx', 'gecko', 'usedGecko', 'sport', 'usedSport', 'malibu', 'usedMalibu', 'falcon', 'usedFalcon'];
+  const BEST = ['rx', 'usedRx', 't3', 'usedT3', 'gecko', 'usedGecko', 'sport', 'usedSport', 'malibu', 'usedMalibu', 'falcon', 'usedFalcon'];
   // Which glider flies an event: yours if it may, else the best you have that may
-  const eventWing = (s, kind) =>
-    [s.fly, ...BEST].find(k => k !== 'school' && (WINGS[k].GL === 'rx') === (kind === 'open') && owns(s, k)) || null;
+  const eventWing = (s, kind) => [s.fly, ...BEST].find(k => k !== 'school' && openWing(k) === (kind === 'open') && owns(s, k)) || null;
   // What there is to enter: [{ kind, name, sub, price, why: what is missing, or '' }]
   function events() {
     const s = read();
@@ -1010,7 +1013,7 @@
     const missing = kind =>
       !eventWing(s, kind)
         ? kind === 'open'
-          ? 'You need a Litespeed.'
+          ? 'You need a Litespeed or a T3.'
           : 'You need your own Falcon or Sport 3.'
         : !KIT.every(k => s.kit[k])
           ? 'You need a pod, a full face helmet and a parachute.'
@@ -1226,7 +1229,7 @@
     allGear: () =>
       change(s => {
         s.kit = { pod: 1, helmet: 1, chute: 1, vario: 1, nav: 1, gloves: 1, pants: 1, jacket: 1 };
-        for (const k of ['falcon', 'malibu', 'sport', 'gecko', 'rx']) s.wings[k] = withParts(k);
+        for (const k of ['falcon', 'malibu', 'sport', 'gecko', 'rx', 't3']) s.wings[k] = withParts(k);
         s.grounded = false;
       }),
     noGear: () =>

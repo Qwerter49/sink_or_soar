@@ -81,6 +81,7 @@ The top speed and the steepest dive are the limits in the makers' owner's manual
 | Sport 3 155 | 85 km/h (53 mph) | 30 degrees nose up or down | Wills Wing, Sport 3 owner's manual, August 2025 |
 | Gecko 155 | 85 km/h (53 mph) with the VG loose; 93 km/h (58 mph) with it full, which is the owner's wish and above the manual ([GECKO.md](GECKO.md)) | 30 degrees nose up or down | Moyes, Gecko owner's manual, version 3 |
 | Litespeed RX 4 | 100 km/h (62 mph), truck-tested; the placard says 85 km/h (53 mph) | 30 degrees up and down | Moyes, Litespeed RX owner's manual, version 2 |
+| T3 144 | 100 km/h (62 mph), as the Litespeed, so that the two can race; the placard says 85 km/h (53 mph) ([T3.md](T3.md)) | 30 degrees nose up or down | Wills Wing, T3 specifications; T2 owner's manual, 6th edition |
 
 The game holds the nose-down limit only. The nose-up limit and the manuals' 60 degree bank limit are not in it: wingovers, loops and hard bank go past them.
 

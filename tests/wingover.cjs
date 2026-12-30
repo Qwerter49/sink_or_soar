@@ -114,7 +114,8 @@ const fly = opts => {
 for (const [key, limit] of [
   ['sport', 145],
   ['gecko', 140],
-  ['rx', 179]
+  ['rx', 179],
+  ['t3', 179]
 ]) {
   for (const opts of [
     { roll: 1, vg: 0, hz: 30 },

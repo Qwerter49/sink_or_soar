@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 676: the Wills Wing T3 144 (`t3` in `src/config/gliders.js`, `OUTLINES.t3` in `src/render/wing-shape.js`, `t3W` in `src/render/sail-layouts.js`; [T3.md](T3.md) has the sources and which numbers are choices). To try: pick the T3 in a free flight and fly it against the Litespeed: thermal, glide with full VG, a loop. Look at the sail from above and below, and change its colors in the workshop. In career mode, see it in the shop. Does it feel competitive, and is the look right?
+
 Build 675: the Moyes Malibu 2 ([MALIBU.md](MALIBU.md)). To try: pick it in CUSTOM FLIGHT and fly it; in the workshop, Topsail, change the rim, mainsail and undersurface and look from above and below; are the colors, the lettering and the Technora right? Are the career prices right? Not tested on a real phone, controller or graphics card.
 
 Build 673: a waddle at the set-up area (`STRIDE`, `SWAY`, `BOUNCE`, `ROLL` in `src/ui/setup-walk.js`; test: `node tests/setup-walk.cjs`). To try, on the phone: walk about with the joystick. Funny enough, or too much for the stomach? A device set to reduce motion still glides. Not tested on a real phone or controller.

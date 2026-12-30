@@ -43,7 +43,7 @@
   // What the uprights of the glider that is being built are made of, and its bar: raw aluminum, black, or carbon
   const uprights = ({ key, down, downFinish }) => ({
       ...TUBES[down],
-      slot: downFinish === 'raw' ? 'alloy' : key === 'rx' && down === 'aero' ? 'carbon' : 'dark'
+      slot: downFinish === 'raw' ? 'alloy' : GLIDERS[key].topless && down === 'aero' ? 'carbon' : 'dark'
     }),
     barOf = ({ barFinish }) => (barFinish === 'raw' ? 'alloy' : SW.baseTube.bar.carbon ? 'carbon' : 'dark');
 
@@ -425,7 +425,7 @@
     kit.box(0.05, 0.012, 0.03, 0.004, new M4().setPosition(back.x, back.y - 0.002, back.z), { slot: slot.dark });
     if (AF.single(key)) openFrame(kit, Sc, wires);
     // the kingpost and its cables
-    if (key !== 'rx') {
+    if (!GLIDERS[key].topless) {
       const K = { bone: BONES.king },
         foot = new Vec(0, KEEL_Y + 0.01, -0.4 * Sc.z), // (on the keel, through the sail)
         top = new Vec(0, 1.05, -0.4 * Sc.z);

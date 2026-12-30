@@ -289,11 +289,11 @@
       'Loop it',
       60,
       90,
-      'One loop on the Litespeed: dive to 50 mph, then push the bar all the way out and hold it. Land safely.',
+      'One loop on the Litespeed or the T3: dive to 50 mph, then push the bar all the way out and hold it. Land safely.',
       f => down(f) && f.loops >= 1,
       { ...aero, after: 'link3', rx: true, upTo: f => ofN(f.loops, 1) }
     ),
-    task('roll', 'Barrel roll', 60, 100, 'One barrel roll on the Litespeed. Land safely.', f => down(f) && f.rolls >= 1, {
+    task('roll', 'Barrel roll', 60, 100, 'One barrel roll on the Litespeed or the T3. Land safely.', f => down(f) && f.rolls >= 1, {
       ...aero,
       after: 'loop',
       rx: true,

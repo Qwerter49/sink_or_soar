@@ -689,11 +689,11 @@ SW.careerUi = (() => {
             ? head('COURSES') +
               courses
                 .map(t => {
-                  const off = t.rx && C.WINGS[s.fly].GL !== 'rx',
+                  const off = t.rx && !GLIDERS[C.WINGS[s.fly].GL].open,
                     on = flown === t;
                   return line(
                     t.name,
-                    off ? `${t.text} On the Litespeed.` : t.text,
+                    off ? `${t.text} On an open class glider.` : t.text,
                     rec(t) + button(`course:${t.course}`, on ? 'FLYING IT' : 'FLY IT', off || on),
                     on ? 'on' : ''
                   );

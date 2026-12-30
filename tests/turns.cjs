@@ -20,7 +20,7 @@ H.run(`store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '0'); E.
       if (i > 1620 - N) { bank += b / N; slip += (S.slip || 0) / N; turn += Math.abs(Math.atan2(Math.sin(h - was), Math.cos(h - was))) / DEG / (N / 60); }
       was = h; }
     return { bank, sink: ((y - S.pos.y) / (N / 60)) * 196.85, turn, slip }; };`);
-for (const key of ['falcon', 'sport', 'gecko', 'rx']) {
+for (const key of ['falcon', 'sport', 'gecko', 'rx', 't3']) {
   const turn = (...a) => H.run(`tTurn('${key}', ${a.map(x => JSON.stringify(x)).join(', ')})`),
     level = turn(0),
     [t30, t40, t60] = [30, 40, 60].map(b => turn(b)),

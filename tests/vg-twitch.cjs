@@ -26,6 +26,8 @@ const rx = swing('rx', 1, 0.6),
 check(rx[0] > 6 && rx[1] > 4, `rx, full VG in a dive: twitchy, ${say(rx)}`);
 check(gecko[0] > 6 && gecko[1] > 4, `gecko, full VG in a dive: twitchy, ${say(gecko)}`);
 check(Math.max(...sport) < Math.max(...rx) / 3, `sport, full VG in a dive: far less, ${say(sport)}`);
+const t3 = swing('t3', 1, 0.6);
+check(t3[0] > 3 && t3[0] < rx[0], `t3, full VG in a dive: twitchy, less than the rx, ${say(t3)}`);
 for (const key of ['rx', 'gecko', 'sport']) {
   for (const vg of [0, 0.75])
     check(Math.max(...swing(key, vg, 0.6)) < 1, `${key}, VG ${vg} in a dive: steady, ${say(swing(key, vg, 0.6))}`);

@@ -255,7 +255,10 @@ const PARTS = {
     check('D-pad right: the next card', A.setup().down === 'round', A.setup().down);
     await pad(-1, [1, 0.5]);
     await pad(3);
-    check('Y: the next glider', P.run('GL.key') === 'falcon');
+    check('Y: the next glider', P.run('GL.key') === 't3');
+    await pad(-1);
+    await pad(3);
+    check('Y again: round to the first one', P.run('GL.key') === 'falcon');
     const was = frames();
     await P.wait(1);
     check('the game waits meanwhile', frames() === was && P.run('state') === 'menu');

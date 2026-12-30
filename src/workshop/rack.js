@@ -49,7 +49,7 @@ SW.workshop.rack = (() => {
   // The gliders you can put on the stand: [{ id, name, note, key, off }]
   function gliders() {
     if (free()) {
-      const keys = ['falcon', 'malibu', 'sport', 'gecko', 'rx'];
+      const keys = ['falcon', 'malibu', 'sport', 'gecko', 'rx', 't3'];
       if (!keys.includes(GL.key)) keys.unshift(GL.key); // (the school's Alpha, while the Training Hills are the site)
       return keys.map(key => ({
         id: key,

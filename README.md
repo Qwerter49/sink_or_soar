@@ -150,7 +150,7 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 - **Daily flying, the Daily comp and the Wingman Weekend** (Lookout): one day from sunrise to sunset, five in a row against five other pilots, or three against ten where your best flight of each day counts, flight after flight, with a set-up area at the cliff where you wait and speed up the day ([docs/DAILY-FLYING.md](docs/DAILY-FLYING.md), [docs/FULL-DAY.md](docs/FULL-DAY.md)).
 - **Dev option:** watching the other pilots (WATCH button or V) in cross-country flights, switched on at DEV > Watch other pilots (`src/modes/spectate.js`).
 - **Switched off:** Lookout race mode (`raceOff` in `lookout.js`). The Milk Run, a dev-only task between the two sites, was removed in Build 484 ([docs/SIZE-REPORT-484.md](docs/SIZE-REPORT-484.md) says how to put it back).
-- **Gliders:** Wills Wing Falcon 4 170 and Sport 3 155, Moyes Malibu 2 166 ([docs/MALIBU.md](docs/MALIBU.md)), Gecko 155 ([docs/GECKO.md](docs/GECKO.md)) and Litespeed RX 4. The Arcade has its own Stunt Wing.
+- **Gliders:** Wills Wing Falcon 4 170 and Sport 3 155, Moyes Malibu 2 166 ([docs/MALIBU.md](docs/MALIBU.md)), Gecko 155 ([docs/GECKO.md](docs/GECKO.md)) and Litespeed RX 4, Wills Wing T3 144 ([docs/T3.md](docs/T3.md)). The Arcade has its own Stunt Wing.
 - **Arcade** (`arcade/`): the original game (Birg, Streif, Mystery Park), kept as it was. Where it plays the same as the Simulator it loads the Simulator's own files (`arcade/index.html` lists them), so a change to one of those shows in both. Its saves are its own. **Work on the Simulator must not change the Arcade** (the owner, 2026-12-26: "Basically none of our changes should"): it plays and looks as it does on `main`. Before you edit a file it loads, look for a way that leaves that file alone; `npm run arcade` compares it with `main` and fails when it differs.
 
 ## Project layout
@@ -224,7 +224,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).
 - `npm run monkey-bar` checks the monkey bar position: its flat rolls, how long the bar can be held in or out, the points, the pilot's pose, and where it is offered.
 - `npm run alpha` checks the training glider: how it glides and turns, that nothing stalls it, that pilots stay upright at the training hills, and that it is offered only there.
-- `npm run wing-shape` checks the wings of the Sport 3, the Gecko and the Litespeed RX: span and area against the makers' numbers, a closed shape, and that the better the glider the tighter its sail and the calmer its back edge.
+- `npm run wing-shape` checks the wings of the Sport 3, the Gecko, the Litespeed RX and the T3: span and area against the makers' numbers, a closed shape, and that the better the glider the tighter its sail and the calmer its back edge.
 - `npm run airframe` checks the Falcon's single surface wing: which gliders show the open frame, that it hangs clear of the cloth, and that a wreck folds it.
 - `npm run hills` checks the training hills: the ground against the lidar, both launches, the site loaded without the others and beside them (docs/TRAINING-HILLS.md).
 - `npm run phone-menu` presses through the phone's menus with no world behind them, launches both sites, quits, breaks the download, and flies a 14-day competition over its change of site.

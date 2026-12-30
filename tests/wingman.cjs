@@ -279,7 +279,7 @@ const PARTS = {
     await P.click('#btnPause');
     await P.click('#btnQuit');
     P.run(`SW.fullDay.pick('mid'); drawModes(); refreshMenu()`);
-    check('a free flight has all five gliders', P.run('SW.fullDay.gliders()') === null && P.run(`document.querySelectorAll('#gliders [data-glider]').length`) === 5); // prettier-ignore
+    check('a free flight has all six gliders', P.run('SW.fullDay.gliders()') === null && P.run(`document.querySelectorAll('#gliders [data-glider]').length`) === 6); // prettier-ignore
     await P.click('#btnFlyLast');
     await P.wait(20, "state === 'ready'");
     check('...and no task', !P.run('onTask()') && !P.run('SW.day.on'));

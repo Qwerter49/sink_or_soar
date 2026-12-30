@@ -20,7 +20,7 @@
 // when the last one counted, on clock; vStall: the stall speed at this load; mom: extra entry speed, 0..1.
 // entryV: speed going into this climb (m/s), arc: how far the bank can open (0..1), rollRate: bank rate (rad/s).
 const WO = { vStall: 7, on: false, t: 0, gam: 0, n: 1, calm: 0, chain: 0, lastT: -99, clock: 0 }; // (the rest are set as one starts)
-const WO_N = { falcon: 3.0, sport: 3.0, rx: 3.0 }; // most g the pilot can pull with the bar
+const WO_N = { falcon: 3.0, sport: 3.0, rx: 3.0, t3: 3.0 }; // most g the pilot can pull with the bar
 // Speed needed to start one, m/s. GL.woEasy (the Sport 3): less speed, less bank and less push.
 const woVEntry = () => (GL.woEasy ? Math.max(GL.vTrim * 1.08, V_STALL * 1.65) : Math.max(GL.vTrim * 1.12, V_STALL * 1.75));
 // On the keys a wingover needs a deliberate entry, clearly more speed (dive for it first) and a firmer push out, so a pushed-out thermal
@@ -36,7 +36,7 @@ const WO_PUSH = 0.3,
   WO_PUSH_KB = 0.55; // how far the bar must be pushed out to start one (touch / tilt: 0.1 less)
 // The manoeuvre runs this much faster than the raw point-mass rates: about 3.5 s per linked wingover on the Sport 3 and Falcon.
 // Speed and height still come from step().
-const WO_TS = { falcon: 1.2, sport: 1.2, rx: 1.2 };
+const WO_TS = { falcon: 1.2, sport: 1.2, rx: 1.2, t3: 1.2 };
 const WO_DOWN = -80 * DEG,
   WO_UP = 62 * DEG;
 const WO_FAST = 1.12, // the whole manoeuvre's speed, on top of WO_TS

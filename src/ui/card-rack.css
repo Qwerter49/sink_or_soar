@@ -684,7 +684,8 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 [data-glider='gecko'] {
   --wing: url(pictures/rack-wing1.svg);
 }
-[data-glider='rx'] {
+[data-glider='rx'],
+[data-glider='t3'] {
   --wing: url(pictures/rack-wing2.svg);
 }
 #soundMix {

@@ -202,7 +202,7 @@ function setPilotSelfVisible(v) {
 function showArms(v) {
   for (const a of arms) a.arm.visible = a.fore.visible = a.hand.visible = v;
 }
-const TOPLESS = { rx: true }, // gliders without a kingpost
+const TOPLESS = { rx: true, t3: true }, // gliders without a kingpost (`topless` in config/gliders.js, which loads after this file)
   KING_TOP = new V3(0, 1.05, -0.4);
 /* The tubes of the frame, as the setup of the glider has them (config/glider-setup.js). FINISH: their color. TUBE: how thick a tube is across and from
    front to back, x as built (rod, below), round or streamlined. WIRE: how plain the wires show. (Ultra and Max build their own tubes in the real size:

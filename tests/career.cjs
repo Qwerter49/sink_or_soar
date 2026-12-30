@@ -593,7 +593,7 @@ const PARTS = {
     check(
       'your own totaled Falcon: a new one is for sale, parts are not',
       P.run(`SW.career.shop().map(i => i.id).join()`) ===
-        'pod,helmet,chute,vario,nav,gloves,pants,jacket,falcon,usedMalibu,malibu,usedSport,sport,usedGecko,gecko,usedRx,rx',
+        'pod,helmet,chute,vario,nav,gloves,pants,jacket,falcon,usedMalibu,malibu,usedSport,sport,usedGecko,gecko,usedRx,rx,usedT3,t3',
       P.run(`SW.career.shop().map(i => i.id).join()`)
     );
     P.run(`SW.careerUi.page('shop')`);
@@ -745,7 +745,7 @@ const PARTS = {
     P.run(`SW.career.dev.add('money', 9000)`);
     check(
       'no Sport 3 or Litespeed yet',
-      ['usedSport', 'sport', 'usedGecko', 'gecko', 'usedRx', 'rx'].every(k => !buy(k))
+      ['usedSport', 'sport', 'usedGecko', 'gecko', 'usedRx', 'rx', 'usedT3', 't3'].every(k => !buy(k))
     );
     P.run(`SW.career.dev.add('flights', 45)`);
     check('...not with 50 flights alone', !buy('usedSport') && P.run('SW.career.wage()') === 15);
@@ -778,7 +778,8 @@ const PARTS = {
     const price = id => P.run(`(SW.career.shop().find(i => i.id === '${id}') || {}).price`);
     check(
       'used and new gliders',
-      ['usedSport', 'sport', 'usedGecko', 'gecko', 'usedRx', 'rx'].map(price).join() === '400,2000,700,2800,1500,4000'
+      ['usedSport', 'sport', 'usedGecko', 'gecko', 'usedRx', 'rx', 'usedT3', 't3'].map(price).join() ===
+        '400,2000,700,2800,1500,4000,1500,4000'
     );
     check(
       'a new Falcon is $300, a parachute $100',
@@ -815,8 +816,8 @@ const PARTS = {
       for (const id of ['speed', 'down', 'king']) (P.run(`SW.career.dev.add('money', 200)`), buy(id));
     }
     check(
-      'all six are yours: only the Malibus and the Geckos are for sale',
-      P.run(`SW.career.shop().filter(i => i.group === 'GLIDERS').map(i => i.id).join()`) === 'usedMalibu,malibu,usedGecko,gecko',
+      'all six are yours: only the Malibus, the Geckos and the T3s are for sale',
+      P.run(`SW.career.shop().filter(i => i.group === 'GLIDERS').map(i => i.id).join()`) === 'usedMalibu,malibu,usedGecko,gecko,usedT3,t3',
       A.save().wings
     );
     P.run(`SW.careerUi.page('shop')`);

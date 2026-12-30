@@ -132,7 +132,7 @@
       R().lineUp(p.r, 0);
       Object.assign(p.r, { line: null, slot: -1e9 });
     }
-    if (p.aero) p.fig = SW.aeroPilots.begin(p.aero[0], p.r.gear.key === 'rx' ? p.aero[1] : 0);
+    if (p.aero) p.fig = SW.aeroPilots.begin(p.aero[0], GLIDERS[p.r.gear.key].canLoop ? p.aero[1] : 0);
     Object.assign(p.r, { home: false, net: 0 });
     p.now = { at: D.hour, top: 0 };
     D.ramp = D.hour + RAMP_GAP / 3600;

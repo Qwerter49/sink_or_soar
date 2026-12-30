@@ -78,7 +78,7 @@ SW.gliderSetup = (() => {
     ['helmet', 'Helmet', 'helmet']
   ];
   // Gliders that get their maker's own designs and colors alone
-  const MAKERS = ['gecko', 'malibu'];
+  const MAKERS = ['gecko', 'malibu', 't3'];
 
   const PARTS = [
     {
@@ -166,6 +166,7 @@ SW.gliderSetup = (() => {
             only('gecko', o('asym', 'Asymmetric', 'Film on top, two panels and the Moyes bird underneath')),
             only('gecko', o('dacron', 'Dacron', 'Cloth all over')),
             only('malibu', o('rim', 'Moyes', 'As Moyes sews it')),
+            only('t3', o('w', 'The W', 'Film on top, the W underneath')),
             o('plain', 'Plain'),
             o('stripes', 'Stripes'),
             o('arrows', 'Arrows'),
@@ -246,9 +247,10 @@ SW.gliderSetup = (() => {
     gecko: { ...BLACK, under: 'technora' },
     malibu: { under: 'rim' },
     rx: BLACK,
+    t3: { ...BLACK, under: 'w' },
     alpha: { bar: 'straight', wheels: 'big' }
   };
-  const USED = { usedGecko: { under: 'dacron' } }; // the sail that a used glider of career mode comes with, where it is one of these designs
+  const USED = { usedGecko: { under: 'dacron' }, usedT3: { under: 'w', tapes: '#141416', under1: '#b8202a', under3: '#f1ede2' } }; // the sail that a used glider of career mode comes with, where it is one of these designs
   // Without the part in career mode: [the row, what it is on then]
   const BARE = { speed: ['bar', 'straight'], down: ['down', 'round'], king: ['king', 'round'] };
   const TRIM = { slow: -1.5, stock: 0, fast: 2 }; // mph of the speed it flies hands off
@@ -451,7 +453,7 @@ SW.gliderSetup = (() => {
     }
     if (part === 'mylar') return key === 'rx' ? mylarRows(key) : [];
     if (part === 'under' && !SW.wing.of(key)) return [];
-    if (part === 'king' && key === 'rx') return [];
+    if (part === 'king' && GLIDERS[key].topless) return [];
     const mounted = SW.vario.kind !== 'off',
       bought = part === 'top' && X.now.wing && SW.sails.ofWing(X.now.wing), // (a used glider comes with a painting of its own)
       own = MAKERS.includes(key),

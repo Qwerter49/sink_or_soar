@@ -1,8 +1,9 @@
-/* The wings with an undersail: the Sport 3, the Gecko and the Litespeed RX, each with its own outline, tips, battens and undersail, and how tight each sail is.
+/* The wings with an undersail: the Sport 3, the Gecko, the Litespeed RX and the T3, each with its own outline, tips, battens and undersail, and how tight each sail is.
    Every graphics level takes the shape from here (the single sheets of the Falcon and the Alpha: render/airframe.js).
 
    Where the shapes come from: measured on the makers' own drawings of the sail seen from straight above, and checked against their published span and
-   area (tests/wing-shape.cjs). Sport 3 155: Wills Wing's Glider Builder. Litespeed RX 4: Moyes' colour selector. The Gecko 155 has no drawing to
+   area (tests/wing-shape.cjs). Sport 3 155: Wills Wing's Glider Builder. Litespeed RX 4: Moyes' colour selector. T3 144: Wills Wing's
+   colour selector (11 battens and 4 short ones a side, the tip flat across its last tenth; docs/T3.md). The Gecko 155 has no drawing to
    measure yet: its outline is the Sport 3's (the two have the same area and nearly the same span and nose angle), swept to Moyes' nose angle of 124
    degrees, with Moyes' eight battens a side and an undersail from 70% of the chord at the keel to 90% at the tip (docs/GECKO.md).
 
@@ -79,6 +80,20 @@
       keel: 3.48,
       thick: 0.104,
       root: 0.06
+    },
+    t3: {
+      span: 10.0,
+      area: 13.4,
+      front: [[0, 0], [0.25, 0.612], [0.5, 1.224], [0.75, 1.836], [0.864, 2.115], [0.896, 2.222], [0.928, 2.401], [0.95, 2.545], [0.971, 2.742], [0.986, 2.9], [1, 3.118]],
+      back: [[0, 1.89], [0.023, 1.9], [0.097, 1.98], [0.172, 2.088], [0.246, 2.204], [0.321, 2.321], [0.416, 2.473], [0.511, 2.625], [0.606, 2.778], [0.701, 2.93], [0.797, 3.038], [0.848, 3.082], [0.896, 3.118], [1, 3.118]],
+      battens: [0.023, 0.095, 0.17, 0.244, 0.319, 0.414, 0.511, 0.606, 0.701, 0.797, 0.892],
+      short: [0.559, 0.654, 0.751, 0.848],
+      under: [[0, 0.93], [0.5, 0.92], [1, 0.9]],
+      seams: [[1.15, [0.985, 3.0]], [1.29, [0.985, 3.08]]],
+      cross: 0.51,
+      keel: 3.3,
+      thick: 0.104,
+      root: 0.06
     }
   };
   const CLOTH = {
@@ -87,7 +102,8 @@
     malibu: { puff: 0.038, flutter: 1 },
     sport: { puff: [0.017, 0.004], flutter: 0, washout: [0.16, 0.085] },
     gecko: { puff: [0.016, 0.003], flutter: 0, washout: [0.16, 0.07] },
-    rx: { puff: [0.011, 0.002], flutter: 0, washout: [0.13, 0.05] }
+    rx: { puff: [0.011, 0.002], flutter: 0, washout: [0.13, 0.05] },
+    t3: { puff: [0.011, 0.002], flutter: 0, washout: [0.13, 0.05] }
   };
   // How far the back edge trembles (m) at airspeed v (m/s) for a flutter of 1, and in a stall
   const TREMBLE = { still: 0.004, byWind: 0.0011, stall: 0.05 };

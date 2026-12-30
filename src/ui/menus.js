@@ -239,7 +239,7 @@ function drawModes() {
           name: 'Sport class',
           sub: `Falcon, Malibu, Sport 3, Gecko · ${SW.SPORT.filter(modeOK).length} tasks · ${kmSpan(SW.SPORT)}`
         },
-        { key: 'open', name: 'Open class', sub: `Litespeed RX · ${SW.OPEN.filter(modeOK).length} tasks · ${kmSpan(SW.OPEN)}` }
+        { key: 'open', name: 'Open class', sub: `Litespeed RX, T3 · ${SW.OPEN.filter(modeOK).length} tasks · ${kmSpan(SW.OPEN)}` }
       ],
       'cls',
       cls,
@@ -444,7 +444,7 @@ const weekendNote = () => {
   return (
     'Three days against ten other pilots, who launch right behind you. Only your best flight of each day counts, up to 100 points, so 300 is a perfect weekend. ' +
     `${fly}. The landing: ${bull} for the bullseye, ${rings.join(', ')} for the rings around it, ${SW.wingman.SAFE} for a safe landing anywhere else. ` +
-    'The best three win a trophy. You keep your glider to the end; the Litespeed is not allowed. '
+    'The best three win a trophy. You keep your glider to the end; open class gliders are not allowed. '
   );
 };
 function dayNote() {
@@ -474,10 +474,10 @@ const refreshWindSubs = () =>
       const e = b.querySelector('.opt-s');
       if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]);
     });
-// Class gliders: open class (its tasks, its competition) flies only the Moyes Litespeed RX, sport class only the Falcon, the Malibu, the Sport 3 and the Gecko. A
+// Class gliders: open class (its tasks, its competition) flies only the Moyes Litespeed RX and the Wills Wing T3, sport class only the Falcon, the Malibu, the Sport 3 and the Gecko. A
 // glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
 // To let a class fly another glider, add its key (src/config/gliders.js) here; refreshMenu says which one you get when yours is not allowed.
-const CLASS_GL = { sport: ['falcon', 'malibu', 'sport', 'gecko'], open: ['rx'] };
+const CLASS_GL = { sport: ['falcon', 'malibu', 'sport', 'gecko'], open: ['rx', 't3'] };
 const gClass = () => classOf(mode);
 const glidersIn = () => (gClass() ? CLASS_GL[gClass()] : SW.fullDay.gliders()); // null: all of them
 // Some gliders fly only at some sites (GL.sites), and the training hills have only some gliders
@@ -530,7 +530,7 @@ function refreshMenu() {
   $('worldBlurb').textContent = w.blurb;
   $('gearNote').textContent =
     (gClass()
-      ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'only the Litespeed RX' : 'the Falcon, the Malibu, the Sport 3 or the Gecko'}; pick the other class in the task step for other gliders.`
+      ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'the Litespeed RX or the T3' : 'the Falcon, the Malibu, the Sport 3 or the Gecko'}; pick the other class in the task step for other gliders.`
       : '') +
     (isComp() ? ' A competition day brings its own wind.' : '') +
     (SW.fullDay.picked() ? dayNote() : '');
@@ -1164,7 +1164,7 @@ const COMP_HOW = [
   'Ten other pilots launch with you and race the same task. The wind is the day\u2019s own, and the day\u2019s winner launches first next day.',
   'Points: 0.3 a metre, 2,500 a turnpoint, 5,000 for goal plus 1,500 to 3,000 for speed, 1,000 for each pilot you beat, up to 600 for your landing.',
   'A hard landing costs points. A broken tube: you miss a day. Hurt: no score, and you miss three. A destroyed glider and you\u2019re out.',
-  'Highest total after the last day wins. Sport class is the Falcon 4, Malibu 2, Sport 3 or Gecko; open class, the Litespeed RX. Tap END twice to drop one.'
+  'Highest total after the last day wins. Sport class is the Falcon 4, Malibu 2, Sport 3 or Gecko; open class, the Litespeed RX or T3. Tap END twice to drop one.'
 ];
 $('btnCompHow').addEventListener('click', () => SW.talk.show(COMP_HOW.map(text => ({ who: 'willie', text }))));
 /* END on this page (endArm.page) or beside the home page's red button (endArm.home), two taps. It ends the

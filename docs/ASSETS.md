@@ -18,6 +18,7 @@ The pictures are taken in the game on Ultra graphics; phones draw simpler versio
 | Gecko 155 | Yes, the same way as the Sport 3, with its own outline (DEV Build 633, [GECKO.md](GECKO.md)) | `src/render/wing-shape.js`, `glider-model.js` |
 | Malibu 2 166 | Yes, the same way as the Falcon (DEV Build 675, [MALIBU.md](MALIBU.md)) | `src/render/airframe.js` |
 | Litespeed RX 4 | Yes, the same way, without kingpost | `src/render/wing-shape.js`, `glider-model.js` |
+| T3 144 | Yes, the same way, without kingpost, with its own outline (DEV Build 676, [T3.md](T3.md)) | `src/render/wing-shape.js`, `glider-model.js` |
 | Alpha 235 | Yes, with frame and wheels | `src/render/glider-model.js`, `airframe.js`, `lesson-gear.js` |
 | Folded wings, after a breakup in the air | Yes, made from the glider you fly, with its own sail | `src/render/crash-fx.js` (`foldInAir`) |
 
@@ -34,6 +35,7 @@ The pictures are taken in the game on Ultra graphics; phones draw simpler versio
 | Six topsail designs, five undersail designs, 12 colors for each panel (the workshop) | Yes | `src/render/sail-paint.js` |
 | Moyes Gecko: Technora, Flash, Asymmetric and Dacron, in Moyes' own colors, with the Gecko name or the Moyes bird printed on top (picture below) | Yes (DEV Build 633) | `src/render/sail-layouts.js` |
 | Moyes Malibu: rim, mainsail (cloth or Technora) and undersurface in Moyes' colors, with the name on top | Yes (DEV Build 675) | `src/render/sail-layouts.js` |
+| Wills Wing T3: the W, film on top (picture in [T3.md](T3.md)) | Yes (DEV Build 676) | `src/render/sail-layouts.js` |
 | The Moyes bird on the Litespeed's Moyes design | Yes (DEV Build 633) | `src/render/sail-layouts.js` |
 | Torn or patched sail | Missing (SOS-249) | |
 
