@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 628: DEV screen: two game speeds, and one switch less under ASSISTS IN CUSTOM FLIGHTS.
+
 Build 627: Cross-country task with imperial units: the turnpoint pointer says miles, and the GLIDE box agrees with the vario.
 
 Build 626: COMPETITION page: start a Daily comp and a Wingman Weekend from there, go BACK, and check that Custom flight shows neither. END a competition and START it again.

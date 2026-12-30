@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 628: DEV screen: GAME SPEED offers Original and Custom, and the switch \"Glides take you to lift\" is gone. Fast glides still head for the next big cloud.
 - DEV Build 627: Turnpoint distances and the task line are in miles when you fly with imperial units, also while you watch other pilots. The GLIDE box and the vario show the same glide ratio.
 - DEV Build 626: The Daily comp and the Wingman Weekend now start from the COMPETITION page only, and go straight to picking your glider. Custom flight no longer opens an old competition by mistake. To start a competition over, tap END and then START.
 - DEV Build 625: stalls recover. A glider that stalls in a hard turn levels its wings, drops its nose and flies again; let the bar go and the Falcon is level again in under 3 seconds. Before, it could spiral on its wingtip for good, with the camera swinging round. On the Sport 3 and the Litespeed RX a flat spin ends by itself once you let the turn go, or sooner if you pull in. And when a glider rocks from side to side or up and down, push out a little: it slows down, levels and goes mushy, until you pull in a little again.

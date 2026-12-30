@@ -11,7 +11,6 @@ Where they work (Jay: only a DEV setting in custom flights, and part of the upgr
 | Best glide, ridge running                              | with the thermal assistant vario | off, a switch on the DEV screen |
 | Hands off, time speeds up; the keys hold the bank      | always                           | off, a switch on the DEV screen |
 | The instructor's guided flights (see below)            | always, in career mode           | no such flights                 |
-| Glides take you to lift                                | never                            | off, a switch on the DEV screen |
 | Cinematic launch and landing (a camera, not an assist) | off; the button or the setting   | off; the button or the setting  |
 
 A career pilot can switch all assists off: **Thermal assistant control** in SETTINGS and the pause menu. Both ways of flying stay in the game.
@@ -79,8 +78,6 @@ Jay, later that day: on glide it should fly the best glide (the most ground spee
 - A short push of the bar to a side goes over to the next cloud on that side, once a push. With none in reach there it says so and flies on. Holding the bar firmly to a side for over a second takes the turn, and a tap ends the glide. `AIM` holds the numbers.
 - "In reach" counts the glide with wind and sink, the ground, and whether the cloud still works when you arrive. In a race it aims at clouds too, not at turnpoints.
 - The speed eases down in lift on the path and up again after it, and before a turnpoint. No messages in lift.
-
-**Glides take you to lift** (custom flights only, its own switch): started by the slow pull, not by itself, and it steers to the best thermal within glide, up to 100° to either side, slows down there and starts the thermal ride. After 4 s it is locked on and the bar can be let go; push out or tap to end it. 10x or 20x picked on a straight glide starts it too.
 
 `CRUISE` holds the numbers: `rise` for how slow the pull has to be, `full` for how far in.
 

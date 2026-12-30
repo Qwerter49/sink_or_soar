@@ -3,7 +3,7 @@
 module.exports = (H, check) => {
   /* Four big clouds round the start: a at 15 deg to the right, b 45 right, c 30 left, and a weak one straight ahead that makes no cloud. hands(t): the
      bar to the side, t s after the start of the glide. Returns the track over time and where it flew to. */
-  H.run(`SW.tryouts.set('cruise', true); SW.tryouts.set('guide', false); SW.tryouts.set('ride', true); steering.by = () => 'touch';
+  H.run(`SW.tryouts.set('cruise', true); SW.tryouts.set('ride', true); steering.by = () => 'touch';
   const side = p => { touch.active = p !== 0; touch.x0 = touch.y0 = touch.y = touch.x = 0; touch.x = 220 * p; };
   const fly = (under, hands = () => 0, secs = 14, list = [['a', 15, 5000, 1], ['b', 45, 5000, 1], ['c', -30, 5000, 1], ['low', 0, 4000, 0]]) => {
     SW.autopilot.stop(); side(0); press(); wind.level = 0; const base = E.world.cloudBase;

@@ -418,7 +418,7 @@ const PARTS = {
     check(
       'without the vario nothing flies by itself, the calm camera works and the keys still hold a bank',
       level() === 0 &&
-        ['ride', 'cruise', 'guide', 'ridge'].every(k => !P.run(`SW.tryouts.on('${k}')`)) &&
+        ['ride', 'cruise', 'ridge'].every(k => !P.run(`SW.tryouts.on('${k}')`)) &&
         ['keyBank', 'idle', 'calmCam'].every(k => P.run(`SW.tryouts.on('${k}')`))
     );
     check(

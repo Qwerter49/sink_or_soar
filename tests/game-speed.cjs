@@ -34,7 +34,8 @@ check(
 );
 let s = H.run(`store.set('tryouts', '0'); flown(1); flown(1)`);
 check(near(s, 3.5), `2 s at 1x, high up, are ${s.toFixed(2)} s of flight (3.5)`);
-for (const speed of [1, 1.25, 1.5, 1.75, 2])
+// (the DEV screen offers 100% and Custom; 175% and 200% test the clock itself)
+for (const speed of [1, 1.75, 2])
   for (const sim of [1, 5, 20]) {
     s = H.run(`flown(${sim}, ${speed})`);
     check(near(s, 2 * speed * sim), `${speed * 100}% at ${sim}x: ${s.toFixed(1)} s of flight (${2 * speed * sim})`);

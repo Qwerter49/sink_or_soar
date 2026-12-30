@@ -8,8 +8,7 @@
    Either can be left out; with none this file does nothing.
 
    A mode is an object in SW.autopilot.modes, asked in that order. All of its functions but start and frame may be missing:
-     start({ fresh, dt })   each picture while no mode is on: the most sim speed it wants, to take over now, or 0. fresh: the speed that the
-                            player picked since the last picture, or 0. dt: s of the game since the last one
+     start({ dt })          each picture while no mode is on: the most sim speed it wants, to take over now, or 0. dt: s of the game since the last one
      frame(dt, now, cap)    each picture while it is on: the sim speed it wants now (cap or less), 0 when it is done (the speed then eases down to
                             1x with the mode still flying), or 'stop' (over at once). dt: s of real time. now: the speed now
      steer(h)               before each flight step of h s: may set input.roll and input.pitch, which hold what the hands ask for
@@ -96,7 +95,7 @@
   function takeOver(dt) {
     for (const m of modes) {
       if (m === mode) return false;
-      const most = m.start({ fresh: 0, dt: dt * gamePace * now });
+      const most = m.start({ dt: dt * gamePace * now });
       if (!most) continue;
       if (mode.over) mode.over(false);
       mode = m;
@@ -134,7 +133,7 @@
     } else {
       for (const m of modes) {
         if (!free(m)) continue;
-        const most = m.start({ fresh, dt: dt * gamePace * simSpeed });
+        const most = m.start({ dt: dt * gamePace * simSpeed });
         if (!most) continue;
         mode = m;
         cap = most;

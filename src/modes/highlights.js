@@ -34,7 +34,7 @@ const _hq = new THREE.Quaternion(),
   _hv = new THREE.Vector3();
 function hlReset() {
   HL.free = mode === 'free';
-  HL.on = !!SW.FEAT.highlights && (freestyle() || HL.free);
+  HL.on = freestyle() || HL.free;
   HL.flight++;
   Object.assign(HL, hlFresh());
   if (HL.on && !HL.buf) HL.buf = new Float32Array(HL_N * HL_F);

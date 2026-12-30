@@ -93,7 +93,7 @@ for (const [b, k] of speedBtns) {
    sooner. It is the flying speed only: the ramp, the launch run, the ground and every screen keep real time. It comes in over EASE_S after takeoff,
    so that the glider does not jump ahead as it leaves the hill. Picked on the DEV screen (dev/dev-screen.js).
    'custom' has two: CUSTOM.fly, and CUSTOM.slow for wingovers and other tricks and for landing (slowPart). */
-const GAME_SPEEDS = [1, 1.25, 1.5, 1.75, 2],
+const GAME_SPEEDS = [1], // the original speed, next to 'custom'
   GAME_SPEED = 'custom'; // what players get
 const CUSTOM = {
   fly: 1.75,
@@ -109,7 +109,6 @@ const CUSTOM = {
 let gameSpeed = GAME_SPEEDS.includes(+store.get('flySpeed')) ? +store.get('flySpeed') : GAME_SPEED;
 SW.gameSpeed = {
   LIST: GAME_SPEEDS,
-  DEFAULT: GAME_SPEED,
   CUSTOM,
   get: () => gameSpeed,
   set(k) {

@@ -1057,41 +1057,6 @@ body:has(.overlay:not([hidden])) .nudge {
 .mpage[hidden] {
   display: none;
 }
-.homeCards {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-.homeCard {
-  flex: 1 1 250px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: rgba(255, 255, 255, 0.09);
-  border-radius: 6px;
-  padding: 12px 14px;
-  align-items: flex-start;
-}
-.homeCard .btn {
-  font-size: 19px;
-  padding: 9px 20px;
-  text-decoration: none;
-  display: inline-block;
-}
-.homeCard .btn.ghost {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  font-size: 16px;
-  padding: 7px 16px;
-  text-align: left;
-}
-.homeCard .btn.ghost .opt-s {
-  letter-spacing: 0.04em;
-  font-weight: 500;
-  white-space: normal;
-}
 .eyebrow.arc {
   background: #1f6fbf;
 }
@@ -1119,14 +1084,6 @@ body:has(.overlay:not([hidden])) .nudge {
   }
   .mpage {
     gap: 6px;
-  }
-  .homeCard {
-    padding: 8px 10px;
-    gap: 5px;
-  }
-  .homeCard .btn {
-    font-size: 16px;
-    padding: 6px 14px;
   }
   .stepbar .btn {
     font-size: 16px;
@@ -1795,28 +1752,7 @@ body.bar2.coarse #h2R {
   outline: 3px solid var(--warn) !important;
   outline-offset: 3px;
 }
-/* Competition page and the USA card's two choices */
-.usaPick {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  align-items: stretch;
-}
-.usaPick .btn {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  text-align: left;
-  max-width: 100%; /* a long line wraps inside the card on a phone held sideways */
-}
-.usaPick .opt-s {
-  letter-spacing: 0.04em;
-  font-weight: 500;
-  font-size: 12px;
-  opacity: 0.85;
-  white-space: normal;
-}
+/* Competition page */
 .compPage {
   justify-content: flex-start;
   gap: 12px;
@@ -1900,9 +1836,6 @@ body.bar2.coarse #h2R {
   .compHow li {
     font-size: 14px;
   }
-  .usaPick .opt-s {
-    font-size: 11px;
-  }
 }
 /* END COMP: a small button right of CONTINUE (home page) and of the competition page's CONTINUE, two taps to end one under way. */
 .btn.compEnd {
@@ -1911,10 +1844,6 @@ body.bar2.coarse #h2R {
   align-self: center;
   flex: none;
   min-width: 0;
-}
-.usaPick .btn.compEnd {
-  align-items: center;
-  justify-content: center;
 }
 .stepbar .btn.compEnd {
   font-size: 13px;
