@@ -4,6 +4,8 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+Build 658 is already live, as 658r.
+
 - DEV Build 658: getting ready to move to sinkorsoar.com. Once the new address is open, the old one sends you there and brings your career, bests, competitions and settings with you. Nothing changes until then.
 - DEV Build 657: the camera is smoother in wingovers. The chase camera swings round about 30% less, more in the first wingover, and no longer jolts as you roll in. It stays a little more to the side of you and a touch farther out. The helmet camera and the flying are the same.
 - DEV Build 656: a glider with a new sail no longer breaks in a wingover, however steep. Only stalling it upside down breaks it. The risk comes back bit by bit as the sail wears.

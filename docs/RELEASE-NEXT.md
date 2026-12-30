@@ -1,6 +1,6 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 614r (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: Build 658r (`main`): 614r plus the save move of Build 658 (`src/app/move.js`). What they brought is in CHANGELOG.md.
 
 ## Waiting on DEV
 
