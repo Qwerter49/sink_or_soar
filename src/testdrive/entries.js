@@ -93,6 +93,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'level-in-pause',
+      builds: 'Build 684',
+      title: 'Max from the pause menu',
+      do: 'Pause (P or Esc), GRAPHICS, pick Max under LEVEL, then BACK and fly on.',
+      look: 'The flight goes on. The first Max on a new build stands still for up to a minute and says so.',
+      run: () => air('l2000')
+    },
+    {
       id: 'great-day-3',
       builds: 'Builds 666, 672',
       title: 'A new career opens with Dusty and a great day',

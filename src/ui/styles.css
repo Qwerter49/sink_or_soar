@@ -752,6 +752,20 @@
 body:has(#gfxSet:not([hidden])) :is(#hud, #count) {
   visibility: hidden;
 }
+/* LEVEL: under one another like a table, as many to a line as fit. */
+.gfxLevel {
+  grid-template-columns: 104px 1fr;
+}
+#quality {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 8px;
+}
+/* A level that would reload the page, in a paused flight. */
+#quality .opt:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
 .gfxRows {
   display: grid;
   gap: 8px 22px;

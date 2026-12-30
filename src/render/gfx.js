@@ -282,7 +282,7 @@ void main() {
     resize();
     if (SW.gfxOptions) SW.gfxOptions.apply();
   };
-  // What this device can pick from (SETTINGS > GRAPHICS), best first, and what it starts on.
+  // What this device can pick from (LEVEL in GRAPHICS SETTINGS), best first, and what it starts on.
   // (Functions: SW.ultra loads after this file.)
   // Max is only for who picks it: it asks for a strong graphics card.
   X.levels = () => (SW.ultra && SW.ultra.able() ? ['max', 'ultra', 'high', 'low'] : ['high', 'low']);

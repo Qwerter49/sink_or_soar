@@ -43,7 +43,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Graphics are picked per device: Ultra on computers that can run it (SETTINGS > GRAPHICS has every level, from Max for strong graphics cards to the phone graphics). Phones and tablets get the phone graphics; in dev mode they can try the PC levels below Ultra. SETTINGS > GRAPHICS SETTINGS, also in the pause menu, sets the parts one by one: resolution, shadows, tree distance, frame rate, brightness, field of view and the effects ([docs/PERFORMANCE.md](docs/PERFORMANCE.md) says what each does and costs). On a computer `?gfx=full` or `?gfx=phone` in the address chooses by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`.
+Graphics are picked per device: Ultra on computers that can run it (LEVEL in GRAPHICS SETTINGS has every level, from Max for strong graphics cards to the phone graphics). Phones and tablets get the phone graphics; in dev mode they can try the PC levels below Ultra. GRAPHICS SETTINGS is in SETTINGS and in the pause menu. Below LEVEL it sets the parts one by one: resolution, shadows, tree distance, frame rate, brightness, field of view and the effects ([docs/PERFORMANCE.md](docs/PERFORMANCE.md) says what each does and costs). On a computer `?gfx=full` or `?gfx=phone` in the address chooses by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`.
 
 ## Tech stack
 

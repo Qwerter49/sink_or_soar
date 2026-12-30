@@ -1,5 +1,5 @@
 /* The separate graphics settings: what a player can pick one by one, what each graphics level has, and what this player picked by hand.
-   The page that shows them is src/ui/graphics-settings.js (SETTINGS > GRAPHICS SETTINGS, and GRAPHICS in the pause menu).
+   The page that shows them is src/ui/graphics-settings.js (SETTINGS > GRAPHICS SETTINGS, and GRAPHICS in the pause menu; the levels are on it too).
 
    Two kinds:
      of the level    resolution, shadows, tree distance and the effects. The graphics level (Max, Ultra, High, Low, the phone graphics) fills them

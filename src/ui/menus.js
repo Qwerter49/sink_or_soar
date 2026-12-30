@@ -106,12 +106,13 @@ if (quality === 'high' && SW.gfx.defaultQuality() === 'ultra' && !store.get('gfx
 store.set('gfxUltra', '1');
 SW.gfx.setQuality(quality);
 /* The first start on Max makes some 140 shaders, which takes up to a minute; the browser keeps them for the next time. The loading screen says so
-   (ensureWorld). Picked with a world already built there would be no loading screen, so the page starts afresh then. */
+   (ensureWorld). Picked with a world already built there would be no loading screen, so the page starts afresh then; in a paused flight it is
+   made where it is (ui/graphics-settings.js, makeMax), since a reload would end the flight. */
 const maxIsNew = () => quality === 'max' && store.get('maxMade') !== String(SW_BUILD.n);
 function setQuality(k) {
   quality = k;
   store.set('gfx', k);
-  if (maxIsNew() && E.renderer && SW.STILL_MENU) return location.reload();
+  if (maxIsNew() && E.renderer && SW.STILL_MENU && state !== 'paused') return location.reload();
   SW.gfx.setQuality(k);
 }
 /* Steps the graphics down when this computer is too slow for them, going by the first seconds of flying, measured 6 s at a time.

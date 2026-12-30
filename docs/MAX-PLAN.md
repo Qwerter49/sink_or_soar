@@ -1,6 +1,6 @@
 # Max graphics: what is left to do
 
-Max is the level above Ultra (SETTINGS > GRAPHICS), first playable in DEV Build 491 and in production since 494r, where it is picked by hand. This is the list of known work, the most useful first. Times are on a GTX 980 Ti at 1920 x 1080; 60 frames a second leave 16.7 ms.
+Max is the level above Ultra (LEVEL in GRAPHICS SETTINGS), first playable in DEV Build 491 and in production since 494r, where it is picked by hand. This is the list of known work, the most useful first. Times are on a GTX 980 Ti at 1920 x 1080; 60 frames a second leave 16.7 ms.
 
 ## Still open since it went to production
 
