@@ -11,14 +11,15 @@
      sewn()              career mode: the glider still has the sail it came with (a used one), so nothing about its sail can be changed
      change(row, id)     picks it for the glider you fly, saves it and puts it on; '' takes a color or a painting off again
      as(setup, fn)       runs fn as if that were `now`
-     colors(setup, picked)   the colors and the painting of its sail over `picked` (the colors of the menu): what drawSail and Ultra's pictures take
+     colors(setup, picked)   the colors and the painting of its sail over `picked` (baseColors in render/glider-model.js): what drawSail and Ultra's pictures take
      tuned(g)            glider numbers g with your trim
+     gear()              what you wear, over the colors that SCHEMES gives (render/glider-model.js): { pod, stripe, helmet }, those you picked
      frame(setup)        names what the shape of the frame depends on, for whoever keeps shapes
 
    What flies differently: `trim` alone (TRIM, below). `wires` count for how much the glider bears before it breaks (src/sim/breakup.js). In career mode the speed base tube, the aero down tubes and the aero king post help as ever once you
    own them (modes/career.js), whatever you hang on the glider. All else is looks.
    Saved: in free flight under `setups`, in career mode with the glider in the career's own save. Only what differs from the glider as it comes is kept, so a
-   new default reaches everybody who has not picked that part.
+   new default reaches everybody who has not picked that part. The harness and the helmet are yours and go from glider to glider: `gear`.
 
    To add something to pick: give it a line in PARTS, then draw it: the frame in render/glider-model.js (dressFrame), render/ultra/craft.js and
      craft-frame.js, a painting in render/sail-paint.js, its picture in workshop/samples.js.
@@ -69,6 +70,12 @@ SW.gliderSetup = (() => {
   // Every row that holds a color of the sail
   const COLOR_IDS = ['edge', 'main', 'back', 'tip', 'under1', 'under2', 'under3', 'panel1', 'panel2', 'panel3', 'panel4', 'panel5', 'outer', 'swoosh', 'shade', 'boom', 'tapes']; // prettier-ignore
   const SAIL = ['top', 'under', 'logo', ...COLOR_IDS];
+  // What you wear: [the row, its name, the color of SCHEMES that it replaces]
+  const GEAR = [
+    ['harness', 'Harness', 'pod'],
+    ['stripe', 'Harness stripe', 'stripe'],
+    ['helmet', 'Helmet', 'helmet']
+  ];
   // Gliders that get their maker's own designs and colors alone
   const MAKERS = ['gecko'];
 
@@ -205,6 +212,7 @@ SW.gliderSetup = (() => {
   ];
   PARTS.push(
     { id: 'mylar', name: 'Mylar', rows: MYLAR.map(([id, , name]) => ({ id, name, list: CLOTHS })) },
+    { id: 'gear', name: 'Gear', rows: GEAR.map(([id, name]) => ({ id, name, color: true })) },
     { id: 'saved', name: 'Designs', rows: [] } // (its rows: designRows)
   );
   /* Each glider as it comes. COMMON holds for all of them, STOCK for one. The Alpha of the training hills stays as it is: nobody owns it.
@@ -272,6 +280,18 @@ SW.gliderSetup = (() => {
     }
     return setup;
   }
+
+  function gearPicks() {
+    try {
+      return JSON.parse(store.get('gear')) || {};
+    } catch (e) {
+      return {};
+    }
+  }
+  const gear = () => {
+    const picks = gearPicks();
+    return Object.fromEntries(GEAR.filter(([id]) => fits(id, picks[id])).map(([id, , part]) => [part, picks[id]]));
+  };
 
   // Picks of an earlier build, as they are kept now: a whole sail of film is film on the main sail and the trailing edge
   function current(picks, key) {
@@ -366,7 +386,8 @@ SW.gliderSetup = (() => {
   }
 
   /* ---------- What is on a glider ---------- */
-  const ofSail = row => row === 'set' || SAIL.includes(row) || MYLAR.some(([id]) => id === row),
+  const isGear = row => GEAR.some(([id]) => id === row),
+    ofSail = row => row === 'set' || SAIL.includes(row) || MYLAR.some(([id]) => id === row),
     sewn = () => !!X.now.wing && career().sailSet(X.now.wing),
     // A vario is yours, so it goes on the school's glider too. All else of that one, and of the Alpha, stays as it is
     fixed = (row, key, wing) => key === 'alpha' || (wing === 'school' && !['vario', 'varioAt'].includes(row)) || (ofSail(row) && sewn()); // prettier-ignore
@@ -394,6 +415,7 @@ SW.gliderSetup = (() => {
     as,
     colors,
     frame,
+    gear,
     tuned,
     rowOf,
     setPicks,
@@ -414,6 +436,10 @@ SW.gliderSetup = (() => {
   }
   function rows(part, key = GL.key) {
     if (part === 'saved') return key === 'alpha' || X.now.wing === 'school' ? [] : designRows();
+    if (part === 'gear') {
+      const stock = SCHEMES[schemeKey]; // (without a harness of your own you fly in the school's apron)
+      return GEAR.filter(([id]) => id === 'helmet' || !career().on() || career().look().kit.pod).map(([id, name, of_]) => ({ id, name, color: true, stock: stock[of_] })); // prettier-ignore
+    }
     if (part === 'mylar') return key === 'rx' ? mylarRows(key) : [];
     if (part === 'under' && !SW.wing.of(key)) return [];
     if (part === 'king' && key === 'rx') return [];
@@ -506,6 +532,7 @@ SW.gliderSetup = (() => {
     if (row === 'vario') return SW.vario.kind;
     if (row === 'varioAt') return SW.vario.side;
     if (row === 'set') return setOn();
+    if (isGear(row)) return gearPicks()[row];
     return row === 'top' ? paintingOf(X.now) || (X.now.wing && SW.sails.ofWing(X.now.wing) ? '' : 'panels') : X.now[row];
   }
   function lack(row, id) {
@@ -515,6 +542,13 @@ SW.gliderSetup = (() => {
   function change(row, id) {
     const { key, wing } = X.now;
     if (row === 'set') return putOn(SETS.find(s => s.id === id && (!s.only || s.only === key)));
+    if (isGear(row)) {
+      if (id !== '' && !fits(row, id)) return false;
+      const { [row]: was, ...others } = gearPicks();
+      store.set('gear', JSON.stringify(id ? { ...others, [row]: id } : others));
+      wearGear();
+      return true;
+    }
     if (DESIGN_ROWS[row]) return wing !== 'school' && key !== 'alpha' && designPick(row, id);
     if ((id !== '' && !fits(row, id)) || lack(row, id) || fixed(row, key, wing)) return false;
     if (row === 'vario' || row === 'varioAt') SW.vario.pick(row === 'vario' ? 'kind' : 'side', id);
@@ -547,7 +581,7 @@ SW.gliderSetup = (() => {
   }
 
   /* ---------- Its sail ----------
-     picked: { le, body, te, tip, ... }, the colors of the menu, and what a career glider's own design makes of them (render/sails.js). Without a design or a
+     picked: { le, body, te, tip, ... }, the colors under it all, and what a career glider's own design makes of them (render/sails.js). Without a design or a
      color of its own a sail keeps all of that. */
   const paintingOf = setup => setup.top || (['edge', 'main', 'back', 'tip'].some(k => setup[k]) ? 'panels' : ''); // ('': as it comes)
   // A maker's design with your colors over its own: { colors, paint(g, w, h) }

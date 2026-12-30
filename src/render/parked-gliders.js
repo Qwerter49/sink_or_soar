@@ -54,7 +54,7 @@
 
   // The colors of its sail: those you picked in the menu, over them the design that comes with the glider (render/sails.js), and what you picked for it in
   // the workshop
-  const sailOf = setup => SW.gliderSetup.colors(setup, { ...SCHEMES[schemeKey], ...(setup.wing ? SW.sails.ofWing(setup.wing) : null) });
+  const sailOf = setup => SW.gliderSetup.colors(setup, { ...baseColors(), ...(setup.wing ? SW.sails.ofWing(setup.wing) : null) });
   const asIts = (mesh, fn) =>
     SW.rivals.onRig(mesh, () => SW.gliderSetup.as(mesh.userData.setup, () => SW.baseTube.as(mesh.userData.glider, fn)));
   function dress(i, { key, wing }) {

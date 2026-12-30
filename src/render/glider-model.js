@@ -111,7 +111,11 @@ const podMat = new THREE.MeshLambertMaterial(),
   stripeMat = new THREE.MeshLambertMaterial(),
   helmetMat = new THREE.MeshLambertMaterial();
 let schemeKey = SCHEMES[store.get('scheme')] ? store.get('scheme') : 'glacier';
-/* What your glider and harness wear: the colors you picked in the menu, with the sail that comes with the glider (render/sails.js) and what you picked in
+// The colors under everything that is picked in the workshop: a set of SCHEMES (saved as `scheme`: the ones picked in the menu of earlier builds stay),
+// with your harness and helmet over it
+let wornColors = null;
+const baseColors = () => (wornColors = wornColors || { ...SCHEMES[schemeKey], ...SW.gliderSetup.gear() });
+/* What your glider and harness wear: those colors, with the sail that comes with the glider (render/sails.js) and what you picked in
    the workshop (config/glider-setup.js) over them. It is a new object
    whenever something about it changes (render/ultra/craft.js draws its own picture then). */
 let ownScheme = null,
@@ -120,7 +124,7 @@ let ownScheme = null,
 // Put the right sail on: after another glider (applyGlider) or other colors
 function wearSail() {
   const design = SW.sails.of(GL.key),
-    picked = SCHEMES[schemeKey];
+    picked = baseColors();
   const setup = JSON.stringify(SW.gliderSetup.now) + (SW.gfx && SW.gfx.level ? SW.gfx.level() : ''); // (film shows more on better graphics)
   if (ownScheme && ownDesign === design && ownScheme.picked === picked && ownSetup === setup) return;
   ownSetup = setup;
@@ -133,13 +137,17 @@ function wearSail() {
 }
 function applyScheme(key) {
   schemeKey = key;
-  const sc = SCHEMES[key];
+  store.set('scheme', key);
+  wearGear();
+}
+// Your harness and helmet, after other colors for them
+function wearGear() {
+  wornColors = null;
+  const sc = baseColors();
   wearSail();
   podMat.color.copy(lin(sc.pod));
   stripeMat.color.copy(lin(sc.stripe));
   helmetMat.color.copy(lin(sc.helmet));
-  store.set('scheme', key);
-  document.querySelectorAll('[data-scheme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.scheme === key)));
 }
 let sailGeo = null,
   sailBase = null,

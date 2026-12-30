@@ -636,7 +636,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   letter-spacing: -0.025em;
   transform: none;
 }
-#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt, .swatch),
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt),
 #setupCareer .btn,
 #loading .btn,
 #careerCard #ccTabs button {
@@ -646,16 +646,13 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   transform: none;
   transition: transform 0.12s;
 }
-#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt, .swatch),
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt),
 #setupCareer .btn,
 #loading .btn {
   color: var(--j-ink);
   background: #faf3df;
 }
-#simulator
-  .overlay:not(.rackOpen)
-  > .card
-  :is(.btn:not(.ghost), .opt[aria-checked='true'], .swatch[aria-checked='true'], .opt[aria-pressed='true']),
+#simulator .overlay:not(.rackOpen) > .card :is(.btn:not(.ghost), .opt[aria-checked='true'], .opt[aria-pressed='true']),
 #setupCareer .btn.new,
 #loading .btn:not(.ghost),
 #careerCard #ccTabs button[aria-current='page'] {
@@ -668,15 +665,15 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   font-weight: 800;
   text-transform: uppercase;
 }
-#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt, .swatch):enabled:hover {
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt):enabled:hover {
   border-color: var(--rust);
   transform: translateY(-1px);
 }
-#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt, .swatch):active {
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt):active {
   box-shadow: none;
   transform: translate(2px, 2px);
 }
-#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt, .swatch):focus-visible {
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt):focus-visible {
   outline: 3px solid #ce943f;
   outline-offset: 2px;
 }
@@ -814,7 +811,7 @@ html #soundMix.overlay .card :is(.btn, .opt) {
 }
 @media (prefers-reduced-motion: reduce) {
   #rackHome .rackTile,
-  #simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt, .swatch) {
+  #simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt) {
     transition: none;
   }
 }

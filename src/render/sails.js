@@ -1,7 +1,7 @@
 /* The sails that come with a glider: the ones you rent are one color with a leading edge of another (the Alpha orange and blue, the Falcon red and white),
    the used Falcon is white with a red front and the new one is the monarch, color panels on black behind a red leading edge. A used Sport 3 and a used Litespeed
    have a set sail too. Any other sail has the colors
-   picked in the menu (SCHEMES in render/glider-model.js), and so does the pilot under these: a design here only replaces the sail's own colors.
+   saved as `scheme` (SCHEMES in render/glider-model.js), and so does the pilot under these: a design here only replaces the sail's own colors.
 
    A design: { name, le, body, te, tip, paint(g, w, h) }. The four colors are for what matches the sail on the detailed craft (nose cone, keel pocket,
      knuckles). paint draws the whole picture: w across from tip to tip, h from the front edge (0) to the back edge (h). It is stretched over the wing.

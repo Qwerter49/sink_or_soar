@@ -132,6 +132,14 @@ const PARTS = {
     check("the hills' Alpha stays as it is", change('bar', 'aero') === false && now().bar === 'straight' && now().wheels === 'big');
     P.run(`store.set('setups', '{"falcon":{"bar":"nonsense","edge":"red","nothing":1}}')`);
     fly('falcon');
+    // What you wear goes from glider to glider, over the colors picked in the menu of earlier builds
+    const worn = () => P.run('[ownScheme.pod, ownScheme.stripe, ownScheme.helmet, helmetMat.color.getHexString()].join()');
+    P.run("applyScheme('ember')");
+    const before_ = worn();
+    check('a harness and a helmet of your own colors', change('helmet', '#9bc53d') && change('harness', '#6a3aa0') && worn() !== before_ && P.run("ownScheme.helmet === '#9bc53d' && ownScheme.pod === '#6a3aa0' && ownScheme.stripe === SCHEMES.ember.stripe"), worn()); // prettier-ignore
+    check('...on every glider', (fly('falcon'), P.run("ownScheme.helmet")) === '#9bc53d' && P.run("SW.gliderSetup.value('helmet')") === '#9bc53d', worn()); // prettier-ignore
+    check('...and stock again', change('helmet', '') && change('harness', '') && worn() === before_, worn());
+    check('a color that is none is refused', change('helmet', 'red') === false && worn() === before_);
     check('a broken save is ignored', now().bar === 'speed' && !now().edge, now());
     check('no errors', !P.errors.length, P.errors);
   },
@@ -175,9 +183,9 @@ const PARTS = {
     await P.click('#btnWorkshop');
     await A.in();
     const PAGES = {
-      falcon: 'Whole glider,Down tubes,Control bar,Topsail,Kingpost,Designs',
-      sport: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Kingpost,Designs',
-      rx: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Mylar,Designs'
+      falcon: 'Whole glider,Down tubes,Control bar,Topsail,Kingpost,Gear,Designs',
+      sport: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Kingpost,Gear,Designs',
+      rx: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Mylar,Gear,Designs'
     };
     for (const [key, pages] of Object.entries(PAGES)) {
       await A.act('part:0', `pick:0:${key}`);
@@ -228,6 +236,7 @@ const PARTS = {
     await A.key('KeyQ');
     await A.key('KeyQ');
     check('Q past the first part: the last one', A.part() === 'Designs', A.part());
+    await A.key('KeyQ');
     await A.key('KeyQ');
     await A.key('KeyG');
     check('G: the next glider, on the same page', P.run('GL.key') === 'gecko' && A.part() === 'Kingpost', [P.run('GL.key'), A.part()]);

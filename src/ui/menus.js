@@ -20,21 +20,15 @@ function span(cls, text) {
   s.textContent = text;
   return s;
 }
-/* Fill container with one option button for each item { key, name, sub, swatch }: sub is the small second line, swatch a CSS background shown
-   as a sail. The key goes in data-<attr>, current is the picked key, and onPick(key) runs on a tap. */
+/* Fill container with one option button for each item { key, name, sub }: sub is the small second line. The key goes in data-<attr>, current is the picked key, and onPick(key) runs on a tap. */
 function radioGroup(container, items, attr, current, onPick) {
   container.innerHTML = '';
   items.forEach(it => {
     const b = document.createElement('button');
-    b.className = it.swatch ? 'swatch' : 'opt';
+    b.className = 'opt';
     b.setAttribute('role', 'radio');
     b.dataset[attr] = it.key;
     b.setAttribute('aria-checked', String(it.key === current));
-    if (it.swatch) {
-      const s = span('sail', '');
-      s.style.background = it.swatch;
-      b.append(s);
-    }
     b.append(span('opt-t', it.name));
     if (it.sub) b.append(span('opt-s', it.sub));
     b.addEventListener('click', () => {
@@ -288,17 +282,6 @@ function compChanged(text) {
   refreshComp();
 }
 drawModes();
-radioGroup(
-  $('swatches'),
-  Object.entries(SCHEMES).map(([key, sc]) => ({
-    key,
-    name: sc.name,
-    swatch: `linear-gradient(180deg,${sc.le} 0 26%,${sc.body} 26% 58%,${sc.te} 58%)`
-  })),
-  'scheme',
-  schemeKey,
-  applyScheme
-);
 applyScheme(schemeKey);
 const windItems = WLEVELS.map(l => ({ key: l.key, name: l.name, sub: WIND_SUB(l) }));
 // The winds that the picked site offers (windMost, app/run-state.js). The pick itself is kept for the other sites.

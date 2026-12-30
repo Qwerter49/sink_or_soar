@@ -378,15 +378,14 @@ html #gfxSet .gfxRows .pick {
 html #gfxSet .gfxRows .pick > span {
   letter-spacing: 0;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.opt, .swatch) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .opt {
   color: var(--j-ink);
   background: rgba(255, 255, 255, 0.3);
   border: 2px solid rgba(43, 40, 31, 0.45);
   border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
   outline: none;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen)
-  :is(.opt[aria-checked='true'], .swatch[aria-checked='true'], .opt[aria-pressed='true']) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.opt[aria-checked='true'], .opt[aria-pressed='true']) {
   background: rgba(147, 56, 28, 0.14);
   border: 3px solid var(--rust);
   border-radius: var(--j-round);

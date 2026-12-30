@@ -11,7 +11,8 @@ const PICKS = {
   bar: { barFinish: 'raw', wheels: 'big' },
   under: { under: 'arrows' },
   top: { top: 'tiedye' },
-  king: { telltale: 'flags' }
+  king: { telltale: 'flags' },
+  gear: { harness: '#b8202a', helmet: '#e0a21c' }
 };
 
 async function main() {

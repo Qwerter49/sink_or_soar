@@ -42,7 +42,7 @@ SW.workshop.rack = (() => {
   const rows = () => {
     if (closed()) return [];
     const list = setups.rows(partNow().id);
-    return isSchools() ? list.filter(r => ['glider', 'vario', 'varioAt'].includes(r.id)) : list;
+    return isSchools() ? list.filter(r => ['glider', 'vario', 'varioAt', 'harness', 'stripe', 'helmet'].includes(r.id)) : list;
   };
   // The new sail of the shop, offered on a closed page
   const newSail = () => (closed() && C.offHours() && C.shop().find(i => i.id === 'sail')) || null;
@@ -69,7 +69,7 @@ SW.workshop.rack = (() => {
   // The colours the sail has without a pick, by the row that changes each
   function stockColors() {
     const { now } = setups,
-      bare = { ...SCHEMES[schemeKey], ...(now.wing ? SW.sails.ofWing(now.wing) : null) },
+      bare = { ...baseColors(), ...(now.wing ? SW.sails.ofWing(now.wing) : null) },
       sc = setups.colors(now, bare),
       U = SW.sails.UNDER[now.key] || {};
     return { edge: bare.le, main: bare.body, back: bare.te, tip: sc.le, under1: sc[U.front], under2: sc[U.stripe], under3: sc[U.back] };
@@ -112,7 +112,7 @@ SW.workshop.rack = (() => {
     }
     SW.workshop.changed();
     SW.feedback.play('fit', 2);
-    stage.dress(setupNow(), varioNow(), SAIL_ROWS.includes(r.id) ? 'sail' : 'frame');
+    stage.dress(setupNow(), varioNow(), partNow().id === 'gear' ? '' : SAIL_ROWS.includes(r.id) ? 'sail' : 'frame');
   }
   // Another glider: the hoist brings it, and from then on you fly it
   function bring(id) {

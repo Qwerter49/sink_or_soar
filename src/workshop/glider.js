@@ -117,7 +117,7 @@ void main() {
   /* ---------- A sail ---------- */
   const WIDE = 2048; // px across the picture of a sail
   // The colours that glider `key` wears with a setup, as the game has them in flight (glider-model.js wearSail)
-  const schemeOf = setup => SW.gliderSetup.colors(setup, { ...SCHEMES[schemeKey], ...(setup.wing ? SW.sails.ofWing(setup.wing) : null) });
+  const schemeOf = setup => SW.gliderSetup.colors(setup, { ...baseColors(), ...(setup.wing ? SW.sails.ofWing(setup.wing) : null) });
   const sizeOf = key => sizeRig(GLIDERS[key], new V3());
   const wings = {};
   function wingShape(key, fine) {
@@ -150,6 +150,59 @@ void main() {
     for (const [name, a] of Object.entries(geometry.attributes)) g.setAttribute(name, a);
     return g.setIndex(geometry.index);
   }
+  /* You, prone in the harness under the glider: shown on the page of your gear. wear(scheme, corner): its colors, and where the base tube is. The sizes are
+     those of the pilot in render/glider-model.js. */
+  function hanging() {
+    const g = new THREE.Group(),
+      [pod, stripe, helmet] = [std('#ffffff', 0.7), std('#ffffff', 0.6), std('#ffffff', 0.3)],
+      [suit, dark] = [std(0x23272e), std(0x101214, 0.15)],
+      ball = new THREE.SphereGeometry(1, 32, 20),
+      add = (mat, scale, at, shape = ball) => {
+        const m = new THREE.Mesh(shape, mat);
+        m.scale.set(...scale);
+        m.position.set(...at);
+        g.add(m);
+        return m;
+      };
+    add(pod, [0.215, 0.205, 0.4], [0, 0, 0.25]);
+    add(stripe, [0.222, 0.075, 0.31], [0, 0.06, 0.3]);
+    add(pod, [0.185, 0.185, 0.58], [0, 0, 0.9]);
+    add(stripe, [0.192, 0.068, 0.42], [0, 0.055, 0.84]);
+    add(suit, [0.2, 0.13, 0.16], [0, 0.03, -0.04]);
+    add(helmet, [0.155, 0.155, 0.165], [0, 0.118, -0.235]);
+    add(dark, [0.12, 0.06, 0.1], [0, 0.105, -0.315]);
+    const rod = new THREE.CylinderGeometry(1, 1, 1, 14),
+      limbs = [-1, 1].map(sd => [sd, add(suit, [1, 1, 1], [0, 0, 0], rod), add(suit, [1, 1, 1], [0, 0, 0], rod), add(dark, [0.05, 0.045, 0.055], [0, 0, 0])]), // prettier-ignore
+      strap = add(dark, [1, 1, 1], [0, 0, 0], rod),
+      between = (m, a, b, r) => {
+        m.position.copy(a).add(b).multiplyScalar(0.5);
+        m.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
+        m.scale.set(r, a.distanceTo(b), r);
+      };
+    g.position.set(0, -1.4, -0.45);
+    g.visible = false;
+    g.userData.wear = (sc, corner) => {
+      for (const [m, c] of [
+        [pod, sc.pod],
+        [stripe, sc.stripe],
+        [helmet, sc.helmet]
+      ])
+        m.color.copy(lin(c));
+      for (const [sd, upper, fore, hand] of limbs) {
+        const shoulder = new V3(sd * 0.19, 0.03, -0.05),
+          grip = new V3(sd * 0.3, corner.y, corner.z).sub(g.position),
+          elbow = shoulder
+            .clone()
+            .lerp(grip, 0.48)
+            .add(new V3(sd * 0.1, -0.03, 0.04));
+        between(upper, shoulder, elbow, 0.048);
+        between(fore, elbow, grip, 0.038);
+        hand.position.copy(grip);
+      }
+      between(strap, new V3(0, 0.15, 0.25), new V3(0, 1.4, 0.45), 0.012);
+    };
+    return g;
+  }
   function make() {
     const group = new THREE.Group(),
       frame = new THREE.Mesh(new THREE.BufferGeometry(), metal()),
@@ -157,12 +210,13 @@ void main() {
       sail = new THREE.Mesh(new THREE.BufferGeometry(), cloth(null)),
       wheels = [new THREE.Group(), new THREE.Group()],
       telltale = new THREE.Group(),
+      pilot = hanging(),
       made = { frame: '', sail: '', wheels: '', telltale: '' }, // what they show now: only what changed is built again
       flashing = new Map();
     wires.renderOrder = 3;
     wires.frustumCulled = false;
-    group.add(frame, wires, sail, ...wheels, telltale);
-    const own = { group, frame, sail, key: '', scale: new V3(1, 1, 1), low: 0, wheels: 'none', dress, flash, frameStep, free };
+    group.add(frame, wires, sail, ...wheels, telltale, pilot);
+    const own = { group, pilot, frame, sail, key: '', scale: new V3(1, 1, 1), low: 0, wheels: 'none', dress, flash, frameStep, free };
 
     // The corners of the control frame and the end of the keel, for standing it on the floor
     own.corner = () => FRAME.BR.clone().multiply(own.scale);
@@ -193,6 +247,7 @@ void main() {
       const scheme = schemeOf(setup),
         look = `${key} ${['le', 'body', 'te', 'tip', 'pod'].map(k => scheme[k]).join()} ${JSON.stringify(setup)}`;
       frame.material.paint(scheme);
+      pilot.userData.wear(scheme, own.corner());
       frame.material.uniforms_.uScreen.value = SW.workshop.samples.face(vario.kind);
       if (made.sail !== look) {
         made.sail = look;
