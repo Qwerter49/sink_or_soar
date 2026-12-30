@@ -135,7 +135,7 @@ const PARTS = {
   /* One flight for each limit and screen: launch, prone, turns, pulling in and pushing out, with the same chance numbers. What is drawn takes
      its chance numbers from another list, since fewer pictures would take fewer of them. */
   async flight(limit, screen) {
-    const H = require('./harness.cjs')();
+    const H = require('./harness.cjs')(undefined, 1, true); // (own ids: a new object in the world draws no other sky)
     const log = H.run(`(() => {
       SW.gfxOptions.set('fps', ${limit}); store.set('mode', 'free'); mode = 'free'; stillMenu.rest = () => false;
       applyGlider('sport'); resetRun(); state = 'ready'; result.hidden = true;

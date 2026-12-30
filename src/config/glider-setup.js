@@ -13,7 +13,7 @@
      as(setup, fn)       runs fn as if that were `now`
      colors(setup, picked)   the colors and the painting of its sail over `picked` (baseColors in render/glider-model.js): what drawSail and Ultra's pictures take
      tuned(g)            glider numbers g with your trim
-     gear()              what you wear, over the colors that SCHEMES gives (render/glider-model.js): { pod, stripe, helmet }, those you picked; harness: 'libero' for that one
+     gear()              what you wear, over the colors that SCHEMES gives (render/glider-model.js): { pod, stripe, helmet }, those you picked; harness: 'libero' or 'tenax' for those
      frame(setup)        names what the shape of the frame depends on, for whoever keeps shapes
 
    What flies differently: `trim` alone (TRIM, below). `wires` count for how much the glider bears before it breaks (src/sim/breakup.js) and, in career
@@ -80,8 +80,11 @@ SW.gliderSetup = (() => {
   ];
   const HARNESSES = [
     o('', 'Race pod', 'Pick its color and its stripe'),
-    o('libero', 'Woody Valley Libero', 'Slim black pod with a colored side stripe')
+    o('libero', 'Woody Valley Libero', 'Slim black pod with a colored side stripe'),
+    o('tenax', 'Woody Valley Tenax 4', 'Racing pod with a long tail. Career: 2 points of efficiency', 'tenax')
   ];
+  // The Tenax 4 as its maker shows it, until you pick other colors: black with a red top
+  const TENAX = { pod: '#17181a', stripe: '#c8202c' };
   // The Libero is black, and its maker sews the side stripe in one of these; the first is the one it comes with
   const LIBERO_BLACK = '#17181a',
     LIBERO_SIDES = [
@@ -322,11 +325,25 @@ SW.gliderSetup = (() => {
       return {};
     }
   }
+  // The harness that is worn: '' the race pod, 'libero', 'tenax'. In career mode the Tenax must be bought first
+  function model() {
+    const picked = gearPicks().model || '',
+      C = career();
+    return picked === 'tenax' && C && C.on() && !C.look().kit.tenax ? '' : picked;
+  }
+  // Put a harness on (modes/career.js, when one is bought)
+  function wearModel(id) {
+    const { model: was, ...others } = gearPicks();
+    store.set('gear', JSON.stringify(id ? { ...others, model: id } : others));
+    wearGear();
+  }
   const gear = () => {
     const picks = gearPicks();
-    const libero = picks.model === 'libero',
+    const worn_ = model(),
+      libero = worn_ === 'libero',
       worn = GEAR.filter(([id]) => fits(id, picks[id]) && id !== 'libero').map(([id, , part]) => [part, picks[id]]);
     return {
+      ...(worn_ === 'tenax' ? { harness: 'tenax', ...TENAX } : {}),
       ...Object.fromEntries(worn),
       ...(libero ? { harness: 'libero', pod: LIBERO_BLACK, stripe: fits('libero', picks.libero) ? picks.libero : LIBERO_SIDES[0][1] } : {})
     };
@@ -455,6 +472,8 @@ SW.gliderSetup = (() => {
     colors,
     frame,
     gear,
+    model,
+    wearModel,
     tuned,
     rowOf,
     setPicks,
@@ -478,11 +497,16 @@ SW.gliderSetup = (() => {
     if (part === 'gear') {
       const stock = SCHEMES[schemeKey]; // (without a harness of your own you fly in the school's apron)
       const own = !career().on() || career().look().kit.pod,
-        libero = gearPicks().model === 'libero',
+        libero = model() === 'libero',
         shown = id => id === 'helmet' || (own && (id === 'model' || (id === 'libero') === libero));
       return PARTS.find(p => p.id === 'gear')
         .rows.filter(r => shown(r.id))
-        .map(r => (r.color ? { ...r, stock: r.id === 'libero' ? LIBERO_SIDES[0][1] : stock[GEAR.find(([id]) => id === r.id)[2]] } : r));
+        .map(r => {
+          if (!r.color) return r;
+          const part = GEAR.find(([id]) => id === r.id)[2],
+            own = r.id === 'libero' ? LIBERO_SIDES[0][1] : model() === 'tenax' && TENAX[part];
+          return { ...r, stock: own || stock[part] };
+        });
     }
     if (part === 'mylar') return key === 'rx' ? mylarRows(key) : [];
     if (part === 'under' && !SW.wing.of(key)) return [];
@@ -576,6 +600,7 @@ SW.gliderSetup = (() => {
     if (row === 'vario') return SW.vario.kind;
     if (row === 'varioAt') return SW.vario.side;
     if (row === 'set') return setOn();
+    if (row === 'model') return model();
     if (isGear(row)) return gearPicks()[row] || '';
     return row === 'top' ? paintingOf(X.now) || (X.now.wing && SW.sails.ofWing(X.now.wing) ? '' : 'panels') : X.now[row];
   }
@@ -587,10 +612,17 @@ SW.gliderSetup = (() => {
     const { key, wing } = X.now;
     if (row === 'set') return putOn(SETS.find(s => s.id === id && (!s.only || s.only === key)));
     if (isGear(row)) {
-      if (id !== '' && !fits(row, id)) return false;
-      const { [row]: was, ...others } = gearPicks();
-      store.set('gear', JSON.stringify(id ? { ...others, [row]: id } : others));
-      wearGear();
+      if (id !== '' && (!fits(row, id) || lack(row, id))) return false;
+      if (row === 'model') wearModel(id);
+      else {
+        const { [row]: was, ...others } = gearPicks();
+        store.set('gear', JSON.stringify(id ? { ...others, [row]: id } : others));
+        wearGear();
+      }
+      if (row === 'model') {
+        applyGlider(key); // (the Tenax flies better)
+        applyVG();
+      }
       return true;
     }
     if (DESIGN_ROWS[row]) return wing !== 'school' && key !== 'alpha' && designPick(row, id);
@@ -636,6 +668,8 @@ SW.gliderSetup = (() => {
   function colors(setup, picked) {
     const c = { ...picked },
       own = { le: setup.edge, body: setup.main, te: setup.back, tip: setup.tip || setup.edge };
+    if (setup.model === 'tenax' && c.harness !== 'tenax') Object.assign(c, { harness: 'tenax' }, TENAX, gear()); // (only tried on, in the workshop)
+    if (setup.model === 'tenax') c.harness = 'tenax';
     for (const [k, v] of Object.entries(own)) if (v) c[k] = v;
     const top = paintingOf(setup),
       above = layoutOf('top', setup),

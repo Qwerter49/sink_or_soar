@@ -144,6 +144,12 @@ const PARTS = {
     check('...in a color of its maker', change('libero', '#14a9b5') && P.run("ownScheme.stripe === '#14a9b5'"), worn());
     check('...with its own rows on the page', P.run("SW.gliderSetup.rows('gear').map(r => r.id).join()") === 'model,libero,helmet');
     check('...and the race pod again as it was', change('model', '') && change('libero', '') && worn() === before_ && bands() === 'false true', worn() + ' ' + bands()); // prettier-ignore
+    check('the Tenax 4: black with a red top and a long tail', change('model', 'tenax') && P.run("ownScheme.harness === 'tenax' && ownScheme.pod === '#17181a' && ownScheme.stripe === '#c8202c' && FIGURE.getObjectByName('longTail').visible && FIGURE.getObjectByName('topDeck').visible") && bands() === 'false false', worn()); // prettier-ignore
+    check(
+      '...off with the race pod',
+      change('model', '') && !P.run("FIGURE.getObjectByName('longTail').visible") && worn() === before_,
+      worn()
+    );
     check('a color that is none is refused', change('helmet', 'red') === false && worn() === before_);
     check('a broken save is ignored', now().bar === 'speed' && !now().edge, now());
     check('no errors', !P.errors.length, P.errors);

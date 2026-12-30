@@ -4,7 +4,7 @@
    Uses: harness.cjs. */
 'use strict';
 Date.now = () => 1766600000000; // (the thermals north of Lookout start from the clock: this gives every run the same sky)
-const H = require('./harness.cjs')(process.argv[2]);
+const H = require('./harness.cjs')(process.argv[2], 1, true); // (own ids: a new object in the world draws no other sky)
 let bad = H.errors.length;
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 const check = (what, ok) => {

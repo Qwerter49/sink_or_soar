@@ -168,7 +168,10 @@ void main() {
     const race = [add(stripe, [0.222, 0.075, 0.31], [0, 0.06, 0.3])];
     add(pod, [0.185, 0.185, 0.58], [0, 0, 0.9]);
     race.push(add(stripe, [0.192, 0.068, 0.42], [0, 0.055, 0.84]));
-    const libero = [add(stripe, [0.2235, 0.026, 0.36], [0, 0, 0.3]), add(stripe, [0.191, 0.022, 0.54], [0, 0, 0.88])];
+    const libero = [add(stripe, [0.2, 0.034, 0.36], [0, 0.09, 0.3]), add(stripe, [0.172, 0.03, 0.54], [0, 0.082, 0.88])];
+    const deck = [add(stripe, [0.15, 0.06, 0.34], [0, 0.156, 0.3]), add(stripe, [0.125, 0.052, 0.54], [0, 0.141, 0.88])];
+    const cone = (radius, length) => new THREE.ConeGeometry(radius, length, 24).rotateX(Math.PI / 2),
+      tenax = [add(pod, [1, 1, 1], [0, 0, 1.51], cone(0.1, 0.5)), add(stripe, [1, 1, 1], [0, 0, 1.67], cone(0.037, 0.19))];
     add(suit, [0.2, 0.13, 0.16], [0, 0.03, -0.04]);
     add(helmet, [0.155, 0.155, 0.165], [0, 0.118, -0.235]);
     add(dark, [0.12, 0.06, 0.1], [0, 0.105, -0.315]);
@@ -189,8 +192,10 @@ void main() {
         [helmet, sc.helmet]
       ])
         m.color.copy(lin(c));
-      for (const m of race) m.visible = sc.harness !== 'libero';
+      for (const m of race) m.visible = !sc.harness;
+      for (const m of deck) m.visible = sc.harness === 'tenax';
       for (const m of libero) m.visible = sc.harness === 'libero';
+      for (const m of tenax) m.visible = sc.harness === 'tenax';
       for (const [sd, upper, fore, hand] of limbs) {
         const shoulder = new V3(sd * 0.19, 0.03, -0.05),
           grip = new V3(sd * 0.3, corner.y, corner.z).sub(g.position),

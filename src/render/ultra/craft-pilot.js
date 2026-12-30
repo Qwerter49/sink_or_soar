@@ -775,27 +775,40 @@
   }
   const podBone = z =>
     z < 0.42 ? FIG : z < 0.6 ? [FIG, POD1, smooth(0.42, 0.6, z)] : z < 0.82 ? POD1 : z < 1.04 ? [POD1, POD2, smooth(0.82, 1.04, z)] : POD2;
-  // libero: the Woody Valley Libero, plain black with one stripe down each side, in place of the race pod and its picture
-  function harness(kit, libero = false) {
+  /* model '': the race pod. The Woody Valley harnesses are plain, without the pod's picture: 'libero' with one stripe high down each side, 'tenax'
+     (the Tenax 4) with a colored top and its tail drawn out. */
+  function harness(kit, model = '') {
+    const libero = model === 'libero',
+      stretch = model === 'tenax' ? 1.3 : 1;
     const p = new Vec();
-    kit.sheet(56, 80, (u, v, out) => podPoint(((u % 1) + 1) % 1, limit(v, 0, 1), out), {
-      slot: libero ? slot.black : slot.pod,
+    const shell = (u, v, out) => {
+      podPoint(((u % 1) + 1) % 1, limit(v, 0, 1), out);
+      if (out.z > 0.85) out.z = 0.85 + (out.z - 0.85) * stretch;
+    };
+    kit.sheet(56, 80, shell, {
+      slot: model ? slot.pod0 : slot.pod,
       at: (u, v) => [u, v],
       bone: (u, v) => podBone(podPoint(u % 1, v, p).z)
     });
-    if (libero)
-      for (const sd of [1, -1]) {
-        // from under the arm to the foot, narrower all the way; u round the pod (mirrored for the left side)
-        const round = (u, v) => {
-          const t = lerp(0.025, -0.004, v) + (u - 0.5) * lerp(0.085, 0.035, v);
-          return ((sd > 0 ? t : 0.5 - t) + 1) % 1;
-        };
-        kit.sheet(6, 64, (u, v, out) => podPoint(round(u, v), lerp(0.02, 0.93, v), out, 0.0025), {
-          slot: slot.accent,
-          turn: sd < 0,
-          bone: (u, v) => podBone(podPoint(round(u, v), lerp(0.02, 0.93, v), p).z)
-        });
-      }
+    // a colored strip lying on the pod; centre, width: round the pod, at its front and at its foot
+    const strip = (centre, width, turn) => {
+      const at = (u, v, out) => {
+        const t = lerp(...centre, v) + (u - 0.5) * lerp(...width, v);
+        podPoint(((turn ? 0.5 - t : t) + 1) % 1, lerp(0.02, 0.93, v), out, 0.0025);
+        return out;
+      };
+      kit.sheet(
+        8,
+        64,
+        (u, v, out) => {
+          at(u, v, out);
+          if (out.z > 0.85) out.z = 0.85 + (out.z - 0.85) * stretch;
+        },
+        { slot: slot.accent, turn, bone: (u, v) => podBone(at(u, v, p).z) }
+      );
+    };
+    if (libero) for (const left of [false, true]) strip([0.085, 0.06], [0.07, 0.04], left);
+    if (model === 'tenax') strip([0.25, 0.25], [0.17, 0.13], false);
     // piping round the opening, and the soft lining inside it
     const edge = (t, out) => podPoint(((t % 1) + 1) % 1, 0, out, 0.001);
     kit.tube(edge, (t, out) => out.set(0, 0, 1), 0.0052, { steps: 80, seg: 8, slot: slot.accent });
@@ -1319,10 +1332,10 @@
   /* ---------- Putting it together ---------- */
   const shapes = { body: {}, arms: {}, count: 0 }; // body: by outfit; arms: by outfit and by what the hands close round
   // For the glider that is flown (SW.baseTube.bar). apron: the outfit of the training hills (craft-pilot-apron.js), else the racing harness.
-  function build(apron = false, libero = false) {
+  function build(apron = false, model = '') {
     const { round, hand: held } = SW.baseTube.bar;
     podPicture();
-    const wear = apron ? 'apron' : libero ? 'libero' : 'pod';
+    const wear = apron ? 'apron' : model || 'pod';
     if (!shapes.body[wear]) {
       const kit = new Kit();
       torso(kit, apron);
@@ -1334,7 +1347,7 @@
         W.face(kit, HEAD);
         W.openHelmet(kit, HEAD);
       } else {
-        harness(kit, libero);
+        harness(kit, model);
         helmet(kit);
       }
       strap(kit);

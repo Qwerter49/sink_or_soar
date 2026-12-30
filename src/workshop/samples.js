@@ -247,13 +247,21 @@ SW.workshop.samples = (() => {
         m.position.set(0, y, z);
         g.add(m);
       },
-      body = libero ? 0x17181a : 0x1b2a45,
-      mark = libero ? 0xc8202c : 0x19a3d6;
+      body = id ? 0x17181a : 0x1b2a45,
+      mark = id ? 0xc8202c : 0x19a3d6;
     add(body, [0.215, 0.205, 0.4], 0.25);
     add(body, [0.185, 0.185, 0.58], 0.9);
+    if (id === 'tenax') {
+      const tail = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.5, 24).rotateX(Math.PI / 2), std(body, 0.7));
+      tail.position.z = 1.51;
+      g.add(tail);
+    }
     if (libero) {
-      add(mark, [0.2235, 0.026, 0.36], 0.3);
-      add(mark, [0.191, 0.022, 0.54], 0.88);
+      add(mark, [0.2, 0.034, 0.36], 0.3, 0.09);
+      add(mark, [0.172, 0.03, 0.54], 0.88, 0.082);
+    } else if (id === 'tenax') {
+      add(mark, [0.15, 0.06, 0.34], 0.3, 0.156);
+      add(mark, [0.125, 0.052, 0.54], 0.88, 0.141);
     } else {
       add(mark, [0.222, 0.075, 0.31], 0.3, 0.06);
       add(mark, [0.192, 0.068, 0.42], 0.84, 0.055);

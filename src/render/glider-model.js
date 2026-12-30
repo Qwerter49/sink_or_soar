@@ -161,10 +161,16 @@ function wearGear() {
 // Which stripes are on your pod: the race pod's, or the Libero's
 function dressHarness() {
   if (!LEGS.bands) return; // (the figure is not built yet)
-  const libero = baseColors().harness === 'libero';
-  for (const m of LEGS.stripes) m.visible = !libero;
-  for (const m of LEGS.bands) m.visible = libero;
-  if (SW.apron && SW.apron.on) for (const m of LEGS.pod) m.visible = false;
+  const libero = baseColors().harness === 'libero',
+    tenax = baseColors().harness === 'tenax';
+  for (const m of LEGS.cones) m.visible = tenax;
+  const apron = !!(SW.apron && SW.apron.on); // (no pod at all: lesson-gear.js)
+  LEGS.stripes[0].visible = !libero && !tenax && !apron;
+  LEGS.stripes[1].visible = !libero && !tenax; // (on the tail, which goes with the pod)
+  LEGS.decks[0].visible = tenax && !apron;
+  LEGS.decks[1].visible = tenax;
+  LEGS.bands[0].visible = libero && !apron;
+  LEGS.bands[1].visible = libero;
 }
 let sailGeo = null,
   sailBase = null,
@@ -373,12 +379,21 @@ const CORNERS = { A: new V3(0, -0.02, -0.55), BL: new V3(-0.75, -1.8, -1.05), BR
   PILOT_HELMET = part(FIGURE, new THREE.SphereGeometry(0.155, 14, 10), helmetMat, [1, 1, 1], [0, 0.118, -0.235], false);
   PILOT_HELMET.name = 'helmet';
   // The Libero's one long stripe down each side, in place of the race pod's (dressHarness)
-  const band = part(FIGURE, stripe.geometry, stripeMat, [0.2235, 0.026, 0.36], [0, 0, 0.3], false),
-    tailBand = part(tail, stripe.geometry, stripeMat, [0.191, 0.022, 0.54], [0, 0, 0.4], false);
+  const band = part(FIGURE, stripe.geometry, stripeMat, [0.2, 0.034, 0.36], [0, 0.09, 0.3], false), // (high on the flank)
+    tailBand = part(tail, stripe.geometry, stripeMat, [0.172, 0.03, 0.54], [0, 0.082, 0.4], false),
+    // the Tenax 4's colored top
+    deck = part(FIGURE, stripe.geometry, stripeMat, [0.15, 0.06, 0.34], [0, 0.156, 0.3], false),
+    tailDeck = part(tail, stripe.geometry, stripeMat, [0.125, 0.052, 0.54], [0, 0.141, 0.4], false);
   body.add(FIGURE);
-  LEGS.pod = [FIGURE.children[0], stripe, tail, band]; // the pod harness (an apron takes its place at the training hills: lesson-gear.js)
+  LEGS.pod = [FIGURE.children[0], stripe, tail]; // the pod harness (an apron takes its place at the training hills: lesson-gear.js)
   LEGS.stripes = [stripe, tail.children[1]];
   LEGS.bands = [band, tailBand];
+  LEGS.decks = [deck, tailDeck];
+  for (const m of LEGS.decks) m.name = 'topDeck';
+  // The Tenax 4's long tail: a cone out of the end of the boot, with its tip in the stripe's color
+  const cone = (mat, radius, length, z) => part(tail, new THREE.ConeGeometry(radius, length, 14).rotateX(Math.PI / 2), mat, [1, 1, 1], [0, 0, z], false); // prettier-ignore
+  LEGS.cones = [cone(podMat, 0.1, 0.5, 1.03), cone(stripeMat, 0.037, 0.19, 1.19)];
+  for (const m of LEGS.cones) m.name = 'longTail';
   for (const m of LEGS.stripes) m.name = 'raceStripe';
   for (const m of LEGS.bands) m.name = 'sideStripe';
   dressHarness();
@@ -912,7 +927,7 @@ function copyGlider(sc, cloth = sailCloth({ map: drawSail(sc, 'sport', 512) })) 
     ...Object.values(FRAME.mats).map(m => [m, m.clone()])
   ]);
   m.traverse(o => {
-    if (o.name === 'raceStripe' || o.name === 'sideStripe') o.visible = o.name === 'raceStripe'; // (the other pilots fly the race pod)
+    if (['raceStripe', 'sideStripe', 'longTail', 'topDeck'].includes(o.name)) o.visible = o.name === 'raceStripe'; // (the other pilots fly the race pod)
     if (o.isMesh) {
       o.material = mats.get(o.material) || o.material;
       o.castShadow = false;

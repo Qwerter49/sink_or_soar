@@ -2,7 +2,7 @@
 //   how strong each glider is; what never breaks (upright stalls, ordinary wingovers) and what does (upside down and slow, far past the bank it bears)
 //   the fall, the parachute in time, too late and not owned, and what the flight ends as
 'use strict';
-const H = require('./harness.cjs')(process.argv[2]);
+const H = require('./harness.cjs')(process.argv[2], 1, true); // (own ids: a new object in the world draws no other chances)
 if (H.errors.length) {
   H.errors.forEach(e => console.error('LOAD ERROR', e));
   process.exit(1);

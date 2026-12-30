@@ -181,19 +181,33 @@
   const FIX = [50, 150],
     SPARES = ['tube', 'frame'], // spare parts for a competition, by crash tier; each costs what that repair does (FIX)
     SPARE_MOST = 2, // of each that you can carry
-    PRICE = { speed: 100, down: 100, king: 200, pod: 50, helmet: 30, chute: 100, vario: 50, nav: 300, gloves: 20, pants: 30, jacket: 100 },
+    PRICE = {
+      speed: 100,
+      down: 100,
+      king: 200,
+      pod: 50,
+      tenax: 300,
+      helmet: 30,
+      chute: 100,
+      vario: 50,
+      nav: 300,
+      gloves: 20,
+      pants: 30,
+      jacket: 100
+    },
     partPrice = (k, id) => PRICE[id] * WINGS[k].parts,
     RESALE = 0.5; // the share of the price of a glider and of its parts that you get when you sell it
   const USED_H = 60, // hours on a used glider: 2 points are left of its sail
     PARTS = ['speed', 'down', 'king'],
     KIT = ['pod', 'helmet', 'chute'], // what midday and events ask for
     CLOTHES = ['gloves', 'pants', 'jacket'], // against the cold (src/sim/cold.js)
-    WORN = [...KIT, ...CLOTHES, 'vario', 'nav']; // all you carry from glider to glider. nav: the vario with the thermal assistant
+    WORN = [...KIT, ...CLOTHES, 'tenax', 'vario', 'nav']; // all you carry from glider to glider. nav: the vario with the thermal assistant
   const SAIL_PTS = 8,
     SAIL_H = 10, // hours of flight that cost a point
     WIRE_PTS = { thin: 1, heavy: -1 },
-    EFF_FULL = SAIL_PTS + PARTS.length + 2, // everything the shop sells, on the wires a glider comes with
-    EFF_MOST = EFF_FULL + WIRE_PTS.thin;
+    TENAX_PTS = 2, // the Tenax 4, worn in place of the pod harness with its 1
+    EFF_FULL = SAIL_PTS + PARTS.length + 2, // everything the shop sells for the race pod, on the wires a glider comes with
+    EFF_MOST = EFF_FULL + TENAX_PTS - 1 + WIRE_PTS.thin;
   /* How much a glider sinks by its efficiency, times the game's own numbers: [slow, fast] (the induced and the parasite part), from none to EFF_FULL, and as much again for each point over it. In an event
      nobody has better than the game's own. dive: without a speed base tube this share of the steepest dive.
      The Alpha is the bottom of the ladder: from the ramp to the landing field at trim it has about 430 ft to spare, the school's Falcon 570 prone (enough for
@@ -654,11 +668,12 @@
   // [[what, points now, the most]], for the shop
   const effParts = (s = look()) => {
     const w = s.wings[s.fly],
-      own = s.fly !== 'school';
+      own = s.fly !== 'school',
+      tenax = s.kit.tenax && SW.gliderSetup.model() === 'tenax';
     return [
       ['Sail', own ? sailPts(w) : 0, SAIL_PTS],
       ...PARTS.map(id => [PART_NAME[id], has(w, id), 1]),
-      ['Pod harness', s.kit.pod ? 1 : 0, 1],
+      tenax ? ['Tenax 4 harness', TENAX_PTS, TENAX_PTS] : ['Pod harness', s.kit.pod ? 1 : 0, 1],
       ['Full face helmet', s.kit.helmet ? 1 : 0, 1]
     ];
   };
@@ -695,6 +710,7 @@
   // What the workshop asks (config/glider-setup.js): whether glider k (in WINGS) has a part of the shop, or you have a vario; and how you set k up
   const hasPart = (k, part) => {
       const s = look();
+      if (part === 'tenax') return !!s.kit.tenax;
       return part === 'vario' ? !!(s.kit.vario || s.kit.nav) : part === 'nav' ? !!s.kit.nav : !!has(s.wings[k] || {}, part);
     },
     lookOf = k => (look().wings[k] || {}).look || null,
@@ -711,11 +727,12 @@
   const yourGear = () => ({ key: WINGS[look().fly].GL, eff: efficiency() });
   function worn(g) {
     if (!current || current.site !== 'lookout' || g.key === 'alpha') return g;
-    if (made && made.g === g && made.save === store.get('career') && !g.vg) return made.w; // (vg.js fills one object over and over)
+    const save = store.get('career') + store.get('gear'); // (the harness that is worn counts too)
+    if (made && made.g === g && made.save === save && !g.vg) return made.w; // (vg.js fills one object over and over)
     const s = look(),
       w = withGear(g, efficiency(s), has(s.wings[s.fly], 'speed'), current.event ? 1 : 0);
     if (g.uprightSink) w.uprightSink = Math.min(g.uprightSink, SINK.upright);
-    made = { g, w, save: store.get('career') };
+    made = { g, w, save };
     return w;
   }
 
@@ -754,6 +771,8 @@
             'PARTS'
           );
     if (!s.kit.pod) add('pod', 'Pod harness', '+1 efficiency', PRICE.pod, 'GEAR');
+    else if (!s.kit.tenax)
+      add('tenax', 'Tenax 4 harness', `Racing pod: ${TENAX_PTS} efficiency in place of the pod's 1`, PRICE.tenax, 'GEAR');
     if (!s.kit.helmet) add('helmet', 'Full face helmet', '+1 efficiency', PRICE.helmet, 'GEAR');
     if (!s.kit.chute) {
       const sub = s.kit.pod ? 'You need one over the ridge' : 'Buy your own harness first';
@@ -825,6 +844,7 @@
         take(s, id);
       }
     });
+    if (id === 'tenax') SW.gliderSetup.wearModel('tenax'); // (bought: put it on)
     return true;
   }
   // Fly glider k from now on. A wreck of your own that you leave behind is thrown away; the school's stays, as it has no other one for you

@@ -119,13 +119,13 @@
   function shape(C, L, scheme) {
     const key = keyNow(),
       apron = C.own && SW.apron.on, // (the outfit goes by the site: render/lesson-gear.js)
-      libero = scheme.harness === 'libero',
+      model = scheme.harness || '',
       frame = X.frameWork.key(),
       M = L.meshes,
       sphere = (g, r, y) => (g.boundingSphere = new THREE.Sphere(new Vec(0, y, 0), r));
     L.wire.value = X.frameWork.WIRE[SW.gliderSetup.now.wires];
-    if (L.frame !== frame || L.apron !== apron || L.libero !== libero) {
-      const P = X.pilot.build(apron, libero),
+    if (L.frame !== frame || L.apron !== apron || L.model !== model) {
+      const P = X.pilot.build(apron, model),
         F = X.frameWork.build(key);
       M.body.geometry = P.body;
       M.arms.geometry = P.arms; // (other hands on another bar)
@@ -137,7 +137,7 @@
       sphere(F.wires, 4.5, -0.5);
       L.frame = frame;
       L.apron = apron;
-      L.libero = libero;
+      L.model = model;
     }
     if (L.key === key && M.sail) return;
     L.key = key;
