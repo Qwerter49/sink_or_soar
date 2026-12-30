@@ -28,12 +28,23 @@ Close to the camera (1.7 to 2.4 km) the distant look of a puff fades out as the 
 
 ## The air round a cumulus
 
-From 350 m (1,150 ft) under base upward the clouds decide what the air does. Lower down it is the thermals and the ridges alone.
+From 350 m (1,150 ft) under base upward the clouds decide what the air does. Lower down it is the thermals and the ridges, plus some of the weak lift under a cloud down to 700 m (2,300 ft) under base. Still lower they are alone.
+
+**A cloud is building, built or dying**, and only a building one has cloud suck (Jay, 2026-12-30). About one cloud in three or four is building at any time.
+
+| Stage | Share of its life | How it looks | The air |
+| --- | --- | --- | --- |
+| Building | the first 35 to 40%, some 2 minutes | narrow and tall, growing | cloud suck in the core |
+| Built | the middle | full width, normal height | weak lift from edge to edge, no cloud suck |
+| Dying | the last 30 to 40% | flat, thin, grayer | the same, a little weaker |
+
+Weak lift is 1.5 to 2.1 m/s of rising air (300 to 410 fpm), against 3 to 4.5 m/s in a strong core: a turning glider climbs slowly in it. At base it is down to about 1.5 m/s, so you come to a stop near base instead of going into the cloud. A cloud street is made of built clouds. On an over-developed day the weak lift dies with the thermals. The numbers are `STAGE` and `WEAK` in `cloud-air.js`, and are Claude's choice.
 
 | Where | What the air does |
 | --- | --- |
-| **In the core, near base** | Cloud suck: from 250 m under base the lift of a strong thermal grows, up to a fifth more at base |
-| **In the cloud** | The core goes on up, up to half as strong again and never over 6.5 m/s (1,280 fpm), and dies out at the top, about 350 m (1,150 ft) over base. Very rough. On phones and PC Low the bumps start a little before the view goes white |
+| **Under a built or dying cloud** | Weak lift across its whole width, from 700 m (2,300 ft) under base, fully from 350 m. The thermal's core fades to the same over the last 350 m. No extra bumps |
+| **In the core of a building cloud, near base** | Cloud suck: from 250 m under base the lift of a strong thermal grows, up to a fifth more at base |
+| **In a building cloud** | The core goes on up, up to half as strong again and never over 6.5 m/s (1,280 fpm), and dies out at the top, about 350 m (1,150 ft) over base. Very rough. On phones and PC Low the bumps start a little before the view goes white |
 | **Upwind side** | Side lift, in wind only: smooth, best about 200 m (650 ft) out from the edge, from under base to well over the top |
 | **Downwind side** | Sink of about 0.7 m/s, starting inside the cloud, and more behind the side lift, where the air comes down again. A little rough |
 | **The other sides, and every side in calm air** | Sink of about 0.8 m/s, gone within one cloud radius |
@@ -154,6 +165,8 @@ The table is from Build 487. With the wisps under the clouds (Build 489) PC High
 | To get | Change | Where |
 | --- | --- | --- |
 | Stronger or weaker cloud suck | `SUCK` | `cloud-air.js` |
+| How long a cloud builds, and how the stages look | `STAGE` | `cloud-air.js` |
+| Stronger or weaker lift under a built or dying cloud, and how far down | `WEAK` | `cloud-air.js` |
 | Side lift: how strong at each wind, how far out, how high | `SIDE` | `cloud-air.js` |
 | The sink round the clouds | `SKIRT` | `cloud-air.js` |
 | How rough it is in a cloud | `ROUGH` (1.8) | `cloud-air.js` |

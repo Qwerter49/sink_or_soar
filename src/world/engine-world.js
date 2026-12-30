@@ -1184,7 +1184,8 @@
     return w && w.liftCap ? w.liftCap(p, L) : L;
   } // (a world may soften the strongest lift: Lookout)
   /* The climb of the air at p, m/s, clouds included (worlds with a cloudBase). Up to SW.cloudAir.REACH under base it is the lift of the site
-     alone. From there up src/world/cloud-air.js takes over: strong thermals pull on into their cloud, there is smooth lift upwind of a cloud
+     alone, and some way lower also the weak lift under a built cloud. From there up src/world/cloud-air.js takes over: strong thermals pull on
+     into a cloud that is building and go soft under any other, there is smooth lift upwind of a cloud
      on a windy day and sink round it, and the clear air over base is still. */
   function cloudAir(p) {
     const b = E.world && E.world.cloudBase;
@@ -1192,7 +1193,8 @@
     return SW.cloudAir.lift(p, b, p.y < b ? liftRaw(p) : 0, SW.liftDbg);
   }
   /* How rough the clouds make the air at p (added to the turbulence strength, src/sim/wind.js): very rough inside one, a little in the sink
-     downwind of it; and just under base where a very strong core (over SW.CLOUD.strong, measured just under base) punches up into it. */
+     downwind of it; and just under base where a very strong core (over SW.CLOUD.strong, measured just under base) punches up into one that is
+     building. */
   const _cq = new V3();
   function cloudTurb(p) {
     const b = E.world && E.world.cloudBase;
@@ -1201,7 +1203,7 @@
     if (p.y > b + 40) return cloud;
     const raw = liftRaw(_cq.set(p.x, b - SW.CLOUD.fade, p.z)),
       core = U.smooth(SW.CLOUD.strong, SW.CLOUD.strong + 1.2, raw) * U.smooth(b - 250, b - 40, p.y) * U.smooth(b + 40, b - 20, p.y);
-    return Math.max(cloud, 3.2 * core);
+    return core > 0 ? Math.max(cloud, 3.2 * core * (1 - SW.cloudAir.softness(p, b))) : cloud;
   }
   // A live getter (Object.assign would copy only its value at startup).
   Object.defineProperty(E, 'mode', { get: () => mode });

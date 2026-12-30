@@ -233,7 +233,7 @@
       if (middle.distanceTo(cam) > none + ball.radius) continue;
       const { big, kids, n } = cumulusShape(set),
         scale = Math.hypot(e[0], e[1], e[2]),
-        high = SW.day.on ? Math.hypot(e[4], e[5], e[6]) : scale, // (a Full day's evening clouds are flatter than they are wide)
+        high = Math.hypot(e[4], e[5], e[6]), // (tall while it builds, flat when it dies and in a Full day's evening)
         streakTurn = Math.atan2(e[2], e[0]), // how far the cloud is turned
         up = SW.CLOUD.up;
       for (let i = 0; i < n; i++) {

@@ -74,7 +74,7 @@ for (const hour of [7, 9, 10.95]) {
   const [sky, lifts, base] = at(17);
   check(
     `5 PM: ${sky.all.toFixed(0)} flat clouds, base ${feet(base)} ft, climbs ${fpm(best(lifts))}`,
-    sky.all < 0.4 * midday[0].all && sky.high < 0.65 && feet(base) === 6900 && best(lifts) < 0.4 * best(midday[1])
+    sky.all < 0.4 * midday[0].all && sky.high < 0.65 * midday[0].high && feet(base) === 6900 && best(lifts) < 0.4 * best(midday[1])
   );
 }
 check('6 PM: no thermal worth a stop, a few scraps of cloud', !at(18)[1].length && at(18)[0].all > 2 && at(18)[0].size < 0.5);

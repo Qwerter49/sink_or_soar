@@ -5,7 +5,7 @@
      glide. Lower down only the speed goes up (sim/hands-off.js). A slow pull all the way in (CRUISE.rise) starts it at once; a strong one does not, and one that stops half way neither.
    The speed through the air (bestSpeed): the one that gets farthest over the ground for each m of height, with the wind and the sink or lift of the
      moment: faster into the wind and in sink, slower with the wind behind. The bar goes over to it and back to the hands softly (grip).
-   Near cloud base (AIM.under) it turns gently toward the next big thermal cloud ahead, and holds on to it lower down too. A short push of the bar to a
+   Near cloud base (AIM.under) it turns gently toward the next big thermal cloud ahead, rather one that is still building, and holds on to it lower down too. A short push of the bar to a
      side goes over to the next cloud on that side; with none there it stays on its way. A long firm push makes the turn yours.
    Else the wings are yours. The sim speed eases down, and up again after it, in a thermal that lies on the path, in other lift, near a turnpoint, before the ground
    and the start of a race.
@@ -53,6 +53,7 @@
   const AIM = {
     under: 500, // m under cloud base, or less: the glide starts by itself, and looks for one
     cloud: 300, // m under cloud base: a thermal that gets this high makes a cloud
+    young: [0.75, 0.6], // a cloud that is building counts as so much nearer, and one that still is when you get there as so much nearer again
     ahead: 35 * DEG, // how far to the side of the track it looks by itself...
     side: [6 * DEG, 150 * DEG], // ...and from the cloud it flew to, when you ask for the next one on a side
     lean: 9 * DEG, // the most bank by itself...
@@ -152,7 +153,7 @@
       const d = Math.hypot(x - S.pos.x, z - S.pos.z) || 1;
       return Math.max(4, v + (air.x * (x - S.pos.x) + air.z * (z - S.pos.z)) / d);
     };
-    const weigh = (of, x, z, r, w) => {
+    const weigh = (of, x, z, r, w, pull) => {
       const d = Math.hypot(x - S.pos.x, z - S.pos.z) - r,
         a = Math.abs(aside(x, z)),
         same = !!was && was.of === of;
@@ -164,18 +165,18 @@
         return;
       }
       if (!same && (d < CRUISE.least || a > AIM.ahead)) return;
-      const c = same ? -1 : (d + 300) * (1 + (a / CRUISE.best) ** 2) * (3 / (1.5 + Math.min(w, 4)));
+      const c = same ? -1 : (d + 300) * (1 + (a / CRUISE.best) ** 2) * (3 / (1.5 + Math.min(w, 4))) * pull;
       if (c >= cost) return;
       cost = c;
       to = { of, x, z, r, w, d };
     };
     if (E.world.rivalThermals) {
       const sink = nearSink(v) * 1.25, // (some sink on the way)
-        later = new Map(); // which ones still work so many minutes from now
-      const works = (id, secs) => {
+        later = new Map(); // so many minutes from now: which ones still work, and how much each one's cloud is still building (0..1)
+      const then = secs => {
         const min = Math.ceil(secs / 60);
-        if (!later.has(min)) later.set(min, new Set(E.world.rivalThermals(wind.t + min * 60).map(idOf)));
-        return later.get(min).has(id);
+        if (!later.has(min)) later.set(min, new Map(E.world.rivalThermals(wind.t + min * 60).map(q => [idOf(q), q.young || 0])));
+        return later.get(min);
       };
       for (const t of E.world.rivalThermals(wind.t)) {
         if (t.w < CRUISE.good || t.top < big || idOf(t) === passed) continue;
@@ -185,8 +186,9 @@
         if (y < E.groundAt(x, z) + CRUISE.room + 50 || y > t.top - CRUISE.climb || (t.ymin && y < t.ymin + 50)) continue;
         [x, z] = SW.rivals.coreAt(t, y);
         const id = idOf(t);
-        if (!(was && was.of === id) && !works(id, secs + 60)) continue;
-        weigh(id, x, z, t.r, t.w);
+        if (!(was && was.of === id) && !then(secs + 60).has(id)) continue;
+        const pull = lerp(1, AIM.young[0], t.young || 0) * lerp(1, AIM.young[1], then(secs).get(id) || 0);
+        weigh(id, x, z, t.r, t.w, pull);
       }
     }
   }
