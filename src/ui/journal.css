@@ -282,14 +282,6 @@
 }
 
 /* ---------- The set-up area's slip ---------- */
-#setupCareer {
-  font-family: var(--f-type);
-  color: var(--j-ink);
-  background: repeating-linear-gradient(transparent 0 23px, rgba(60, 80, 110, 0.14) 23px 24px) var(--paper);
-  border: 2px solid var(--paper-edge);
-  border-radius: 10px;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
-}
 #setupCareer #careerLine {
   font: 700 22px/1.1 var(--f-hand);
   letter-spacing: 0.02em;
@@ -316,13 +308,8 @@
 #setupCareer .btn {
   font: 700 20px/1 var(--f-hand);
   letter-spacing: 0.03em;
-  color: var(--j-ink);
-  background: rgba(255, 255, 255, 0.28);
-  border: 2px solid var(--j-ink);
-  border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
 }
 #setupCareer .btn.new {
-  color: var(--rust);
   border-color: var(--rust);
 }
 
@@ -491,11 +478,6 @@ html #howtoBody .howTabs .opt {
 }
 #loading .btn {
   font: 700 24px/1 var(--f-hand);
-  color: var(--j-ink);
-  background: transparent;
-  border: 3px solid var(--rust);
-  border-radius: var(--j-round);
-  box-shadow: none;
   padding: 8px 22px;
 }
 #loading .btn.ghost {

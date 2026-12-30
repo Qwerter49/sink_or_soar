@@ -952,7 +952,6 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
 @media (max-width: 540px) and (orientation: portrait) {
   #hud #pScore {
     flex: 0 1 auto;
-    max-width: calc(100% - 208px);
     padding: 3px 5px 3px 7px;
   }
   #hud #pScore .small {
@@ -972,10 +971,6 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
   }
   #hud #pSpeed .big {
     font-size: 19px;
-  }
-  #hud #gateC {
-    top: 66px;
-    max-width: calc(100% - 104px);
   }
   #hud :is(#btnWatch, #btnSetup) {
     position: absolute;
@@ -1668,7 +1663,6 @@ body.watching #hud #btnWatch {
   margin: 0;
   padding: 5px 7px;
   gap: 7px;
-  line-height: 1.02;
   background: #faf3df;
   border: 1px solid #a9a087;
   color: var(--j-ink);
