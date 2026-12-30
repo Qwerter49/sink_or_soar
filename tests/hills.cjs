@@ -107,6 +107,12 @@ const PARTS = {
     check('with the wind up its slope', P.run('E.world.wind.compass') === 345 && P.run('E.world.start.dz') < -0.9);
     P.run('startLaunch()');
     check('it flies', await P.wait(12, "state === 'flying' && S.airT > 2"), P.run('state + crashCause'));
+    P.run("showResult('end')");
+    check(
+      'the results have no highlights, save reel or analysis',
+      P.shows('#result') && !P.shows('#btnHighlights') && !P.shows('#btnSaveReel') && !P.shows('#btnAnalysis')
+    );
+    P.run("result.hidden = true; hud.hidden = false");
     await quitToMenu(P);
 
     const before = maps.files.length;

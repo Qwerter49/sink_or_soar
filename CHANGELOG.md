@@ -6,6 +6,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 Build 658 is already live, as 658r.
 
+- DEV Build 670: after a flight at the training hills the results no longer offer HIGHLIGHTS, SAVE REEL or ANALYSIS. They are still there everywhere else.
 - DEV Build 669: a new picture behind the main menu: the Moyes Gecko 155 among the clouds, on Max graphics.
 - DEV Build 668: the first time you open the game on a phone or tablet, it asks how you want to steer: TILT or TOUCH. You can still change it in the menu. If you already have flights or a career, you are not asked.
 - DEV Build 667: the training hill lessons can be flown with TILT. The game now waits until it knows how you hold the phone before it asks you to balance the nose; it says HOLD THE PHONE STILL and the wing stays level meanwhile. Before, the way you tipped the phone to bring the nose down could become "level", and the glider then flew the whole lesson with the bar pushed out. At the hills, leaning the phone to turn no longer pushes or pulls the bar too, and up to 5 degrees back from level still counts as level. Touch, keys and controllers fly as before, and so does tilt at the other sites.

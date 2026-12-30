@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 65
 
 ## Waiting on DEV
 
+Build 670: no HIGHLIGHTS, SAVE REEL or ANALYSIS on the results at the training hills (`showResult` in `src/ui/menus.js`; test: `npm run hills`). To try: land at the hills, and fly a lesson; then check one Lookout flight still has them.
+
 Build 668: a new player on a phone or tablet is asked TILT or TOUCH (`#steerAsk`, `src/input/steering.js`). To try, on the phone: TEST CHANGES, "First start on a phone", upright and sideways. On an iPhone, a real first visit matters too: tapping TILT there should bring up the motion access question (a private tab gives a first visit). Claude's choices: asked until one is picked; players with flights, a career, a name or a score are not asked; computers with a touch screen are not asked. Tested in Chromium's phone view. Not tested on a real phone or iPhone Safari.
 
 Build 667: lessons on tilt (`settling` in `src/sim/launch-stance.js`, `tiltTip` and `HILLS_REST` in `src/input/devices.js`; test: `npm run tilt-lessons`). To try, on the phone with STEERING on TILT: lessons 1, 4, 6 and 9. Does HOLD THE PHONE STILL go away soon enough, do turns answer, does the flare still come when you tip the phone back? Flown with made-up tilt readings only, not on a real phone.

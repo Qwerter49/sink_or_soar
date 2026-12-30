@@ -967,7 +967,8 @@ function showResult(kind, lost) {
     if (tr) store.set('track.' + bestKey(), tr);
   } // your best flight's track, for the scoreboard's analysis
   if (dayTag) tag = dayTag + (isBest ? ' · NEW BEST' : ''); // (competition day)
-  $('btnHighlights').hidden = !hlCan(); // (the highlight reel, freestyle and free flight: src/modes/highlights.js)
+  $('btnAnalysis').hidden = !!hills; // (no analysis, highlights or SAVE REEL at the training hills)
+  $('btnHighlights').hidden = !!hills || !hlCan(); // (the highlight reel, freestyle and free flight: src/modes/highlights.js)
   SW.highlights.recShow(); // (SAVE REEL beside it)
   $('resTag').textContent = tag;
   $('resSub').textContent = sub;
