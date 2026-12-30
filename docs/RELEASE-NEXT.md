@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 625: stalls and twitchy gliders (`src/sim/flight.js` stalledRoll, `src/sim/settle.js`). To try, high up: on the Falcon, hold a hard turn and push out until it stalls, then let go. Does it level fast enough, and is the camera calm? The same on the Sport 3. Then dive, rock the wings quickly from side to side and push out a little: is it slow, level and mushy enough, and does a little pull-in give the turn back at once? Fly a rough thermal with the bar a little out: it must not level you out of the turn.
+
 Build 624: CLOUDS in GRAPHICS SETTINGS, LOW CLOUD on the DEV screen only. To try: pause in flight, GRAPHICS, and switch CLOUDS near a cloud. Somebody who had picked the old look gets Auto. Seen in browser pictures of the menus on a computer and phone sizes, not on a real phone.
 
 Build 623: SETTINGS without the second VARIO row and the Vario sound tick box. To try: tap the VARIO gauge in flight, open SOUND in the pause menu (it says Muted) and move its slider to bring the sound back; switch Vibration off on the phone and land. Not tried on a phone.

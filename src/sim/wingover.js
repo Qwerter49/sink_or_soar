@@ -157,7 +157,8 @@ function wingover(dt, r, p, bank, gam) {
         Math.sign(r) === Math.sign(bank) &&
         gam > -55 * DEG &&
         gam < 40 * DEG &&
-        !S.loopOn;
+        !S.loopOn &&
+        !SW.settle.due(); // (a small push out calms a rocking glider: src/sim/settle.js)
     if (!go) {
       _woQ0.copy(S.q);
       _woV0.copy(S.vdir);

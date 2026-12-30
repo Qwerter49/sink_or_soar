@@ -231,15 +231,17 @@ function updateCamera(dt, moved = dt) {
     return;
   }
   helmetQ.w = 2;
-  const woLive = state === 'flying' && typeof WO !== 'undefined' && WO.on;
+  // (a stalled wing swings about more than its path does: the same calm framing for it, sooner, and in a flat spin the view does not turn along)
+  const lost = state === 'flying' && !S.upright && (S.stalled || S.spin),
+    woLive = lost || (state === 'flying' && typeof WO !== 'undefined' && WO.on);
   woCamHold = woLive ? 2.5 : Math.max(0, woCamHold - dt);
-  woCamK = lerp(woCamK, woCamHold > 0 ? 1 : 0, 1 - Math.exp(-dt * (woCamHold > 0 ? 1.2 : 0.8))); // eases in over ~2 s, out a bit slower
+  woCamK = lerp(woCamK, woCamHold > 0 ? 1 : 0, 1 - Math.exp(-dt * (lost ? 4 : woCamHold > 0 ? 1.2 : 0.8))); // eases in over ~2 s, out a bit slower
   // 5x / 10x: the same calm framing as a wingover, following the glider's heading at CAM_FAST_TRACK per REAL second (dt here is sim-scaled, so
   // rates are divided by spF).
   const spF = 1 + (visFastS - 1) * visFastK,
     kk = Math.max(woCamK, visFastK);
   _ct.set(S.vdir.x, 0, S.vdir.z);
-  if (_ct.lengthSq() > 1e-4)
+  if (_ct.lengthSq() > 1e-4 && !S.spin)
     camTrack.lerp(_ct.normalize(), 1 - Math.exp(-dt * lerp(lerp(6, 0.9, woCamK), CAM_FAST_TRACK / spF, visFastK))).normalize();
   upT
     .set(0, 1, 0)

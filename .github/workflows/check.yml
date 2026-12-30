@@ -62,6 +62,8 @@ jobs:
         run: node tests/roll.cjs
       - name: Wingovers (bank at the crest, recovery and linked turns)
         run: node tests/wingover.cjs
+      - name: Stalls level out and recover, and a small push out settles a rocking glider
+        run: node tests/stalls.cjs
       - name: Guided mountain flights (Dusty's words and the landing markers)
         run: node tests/mountain-guide.cjs
       - name: Top speed (no dive passes a glider's never-exceed speed or its steepest angle)

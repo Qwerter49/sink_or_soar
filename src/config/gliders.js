@@ -51,6 +51,7 @@ const fitPolar = (v1, s1, v2, s2) => {
      dive 40-46             extra dive, in degrees, at a full pull-in, up to maxDn: higher reaches the limit with less bar.
    Stalls and tricks:
      stallSink 2.0-2.2      extra sink while stalled, m/s.
+     noSpin           no flat spin, and a stalled wing levels faster.   stallTime: s a full stall lasts at least (2.4 when not given; src/sim/flight.js).
      loopV            a loop needs speed above vFast (va + 8 mph) x loopV. loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
                       canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
@@ -296,7 +297,7 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
   for (const k of shared.split(' ')) f[k] = s[k];
   // the Falcon is the gentle one. No aggressive bank (past 62 deg more roll makes a slipping turn, flight.js), no flat
   // spin (any stall recovers as a dive back to trim), and only small wingovers that never pass 115 deg of bank (wingover.js woBankMax).
-  Object.assign(f, { noSpin: true, slipBank: 62 * DEG, hardBank: 90 * DEG, woBankMax: 115 * DEG, woN: 2.5, hiWindK: 0.6 }); // hiWindK: High wind upsets it 40% less
+  Object.assign(f, { noSpin: true, stallTime: 1.2, slipBank: 62 * DEG, hardBank: 90 * DEG, woBankMax: 115 * DEG, woN: 2.5, hiWindK: 0.6 }); // hiWindK: High wind upsets it 40% less
   f.pa = s.pa0;
   setMinSink(f, 281 * FPMs);
   f.pub.minSink = 290 * FPMs; // reads ~290 fpm on the vario (see setMinSink)
