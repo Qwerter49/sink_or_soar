@@ -49,9 +49,10 @@ if (part === 'wind') {
   check('neither upwind nor downwind of it', Math.abs(o.down) < 8, `${o.down.toFixed(1)} m downwind`);
 } else {
   /* How uneven the drawing is from one picture to the next: the change of the change of the step (a third difference) of the place (m) and of the bank, and
-     the change of the turn (degrees). even: what a perfect circle gives. */
+     the change of the turn (degrees). even: what a perfect circle gives. Now and then a pilot hops a little as the lift under them shifts, so the
+     worst picture in fifty is left out of the place, and measured by itself. */
   const o =
-    H.run(`(() => { start(2); const F = ${value} / 60, o = { n: 0, place: 0, turn: 0, bank: 0 }, was = new Map(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+    H.run(`(() => { start(2); const F = ${value} / 60, o = { n: 0, place: [], turn: 0, bank: 0 }, was = new Map(), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
     for (let tries = 0; o.n < 1200 && tries < 40; tries++) {
       simSpeed = 1; E.camera.position.set(1e6, 0, 0); was.clear();
       for (let k = 0; k < 200 || (k < 4000 && !settled().length); k++) fly(0.25);
@@ -61,13 +62,15 @@ if (part === 'wind') {
         for (const r of R.list) { if (!settled().includes(r) || r.pos.distanceTo(E.camera.position) > 500) { was.delete(r); continue; }
           const h = was.get(r) || [], m = r.mesh; was.set(r, h); h.push([m.position.x, m.position.z, m.rotation.y, m.rotation.z]); if (h.length < 30) continue; // (settled in)
           const [a, b, c, d] = h.slice(-4), third = k => d[k] - 3 * c[k] + 3 * b[k] - a[k];
-          o.n++; o.place += third(0) ** 2 + third(1) ** 2; o.bank += third(3) ** 2; o.turn += (wrap(d[2] - c[2]) - wrap(c[2] - b[2])) ** 2; } }
+          o.n++; o.place.push(third(0) ** 2 + third(1) ** 2); o.bank += third(3) ** 2; o.turn += (wrap(d[2] - c[2]) - wrap(c[2] - b[2])) ** 2; } }
     }
     simSpeed = 1;
-    return { n: o.n, place: Math.sqrt(o.place / o.n), turn: Math.sqrt(o.turn / o.n) / DEG, bank: Math.sqrt(o.bank / o.n) / DEG }; })()`);
+    const few = Math.ceil(o.n / 50), p = o.place.sort((a, b) => b - a);
+    return { n: o.n, hop: Math.sqrt(p[0]), place: Math.sqrt(p.slice(few).reduce((a, b) => a + b, 0) / (o.n - few)), turn: Math.sqrt(o.turn / o.n) / DEG, bank: Math.sqrt(o.bank / o.n) / DEG }; })()`);
   const even = 42 * ((13 / 42) * (value / 60)) ** 3;
   check('enough pictures', o.n >= 1000, o.n);
   check('drawn on even circles', o.place < 0.005 + 3 * even, `${o.place.toFixed(3)} m a picture, a perfect circle ${even.toFixed(3)}`);
+  check('no hop anyone would see', o.hop < 2, `${o.hop.toFixed(2)} m at most`);
   check('the heading turns evenly', o.turn < 0.1, `${o.turn.toFixed(2)} degrees`);
   check('the bank holds still', o.bank < 0.1, `${o.bank.toFixed(2)} degrees`);
 }

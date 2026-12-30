@@ -35,6 +35,7 @@
     'lookout-hidem.js',
     'lookout-hidem2.js',
     'lookout-lz.js',
+    'lookout-launch.js',
     'open-data/lookout-detail.js',
     'open-data/cloudland-detail.js',
     'open-data/covenant-detail.js',

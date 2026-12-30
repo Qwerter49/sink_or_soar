@@ -29,7 +29,7 @@ const setupArea = (() => {
     rampBtn = $('btnToRamp'),
     backBtn = $('btnSetup');
   const EYE = 1.7, // m: your eyes over the ground
-    DOWN = 4 * DEG, // how far down you look out over the valley
+    DOWN = 4 * DEG, // how far down you look at first, where the world's `you.up` does not say
     LOOKS = { yaw: 140 * DEG, up: 45 * DEG, down: 50 * DEG }, // how far one drag turns you each way, and how far up and down you look
     FADE_MS = 260, // must match #dayFade in styles.css
     KEEP_S = 5; // how often the clock is saved while you wait
@@ -66,7 +66,9 @@ const setupArea = (() => {
     updateLook(dt, LOOKS, 0);
     const { at } = setupWalk,
       yaw = at.heading + camLook.yawS, // clockwise from straight out
-      pitch = camLook.pitS - DOWN;
+      { x, z, up = -DOWN } = E.world.setup.you,
+      // (looking up at the sky from where you arrive goes over to looking at what stands around you in your first steps)
+      pitch = camLook.pitS + lerp(up, -DOWN, U.smooth(0.5, 5, Math.hypot(at.x - x, at.z - z)));
     spot.set(at.x, E.groundAt(at.x, at.z) + EYE, at.z);
     gaze.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
     camera.up.copy(AY);

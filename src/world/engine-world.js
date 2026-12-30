@@ -913,27 +913,32 @@
         vis = clamp(sunVis(x, y + 8, z), 0, 1);
       return new THREE.Color(v * lerp(tint[0], 1, vis), v * lerp(tint[1], 1, vis) * (0.95 + rand() * 0.1), v * lerp(tint[2], 1, vis));
     };
+    // world.clearing: a spot without trees. They are drawn and then left out, so that a new clearing does not move the woods everywhere else.
+    const cleared = (x, z) => !!world.clearing && world.clearing(x, z);
+    let left = 0;
     if (world.rowTrees)
       for (const q of world.rowTrees(rand)) {
         // hand-placed rows (e.g. a creek line of tall trees)
         const y = gridH(q.x, q.z),
-          t = { x: q.x, y: y - 0.5, z: q.z, s: q.s, s2: q.s2, rot: rand() * 6.28, col: treeCol(q.x, y, q.z) };
-        addTree(t);
+          t = { x: q.x, y: y - 0.5, z: q.z, s: q.s, s2: q.s2, rot: rand() * 6.28, col: treeCol(q.x, y, q.z), wood: q.wood };
+        if (!cleared(q.x, q.z)) addTree(t);
       }
-    for (let k = 0; k < world.treeCount * 14 && trees.length < world.treeCount; k++) {
+    for (let k = 0; k < world.treeCount * 14 && trees.length + left < world.treeCount; k++) {
       const x = lerp(NEAR.x0 + 20, NEAR.x1 - 20, rand()),
         z = lerp(NEAR.z0 + 20, NEAR.z1 - 20, rand()),
         y = gridH(x, z);
       if (rand() > world.treeDensity(x, y, z, slopeAt(x, z))) continue;
       if (nearCourse(x, z, 0)) continue;
       probe.set(x, y + 5, z);
-      if (boxClear(probe) < 8) continue;
+      if (boxClear(probe) < 8 && !cleared(x, z)) continue;
       probe.y = y + 12;
       if (cableClear(probe) < 12) continue;
       const ts = (world.treeScale || 1) * (world.treeScaleAt ? world.treeScaleAt(x, y, z) : 1),
         s = lerp(0.65 + rand() * 0.7, 1, 0.6 * (world.treeNarrow ? world.treeNarrow(x, y, z) : 0)) * ts,
         s2 = s * (0.9 + rand() * 0.3);
-      addTree({ x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) });
+      const t = { x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) };
+      if (cleared(x, z)) left++;
+      else addTree(t);
     }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],

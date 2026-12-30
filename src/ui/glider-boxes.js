@@ -31,7 +31,7 @@ const gliderBoxes = (() => {
     REACH = 16, // m: what the button is about
     FAR = 70, // m: how far away a click still counts
     DOOR = 110 * DEG, // how far the doors open
-    FOLDED = { across: 0.07, tall: 0.2, up: 0.9, in: 3.2 }; // a folded glider: its share of the span and of its height, m over the ground, m inside the door
+    FOLDED = { across: 0.07, tall: 0.2, up: 0.9, in: 3.2, out: 2.9 }; // a folded glider: its share of the span and of its height, m over the ground, m inside the door, m in front of it before it unfolds on the way to its place
   const chip = $('boxAct'),
     [chipDo, chipWhat, chipKey] = chip.children,
     canvas = $('c');
@@ -130,7 +130,7 @@ const gliderBoxes = (() => {
     if (holds[i]) {
       SW.parked.rest(b.glider, sizeOf(holds[i].key), _pos, _q, holds[i].key);
       if (open < 1) {
-        const far = lerp(-FOLDED.in, Math.hypot(b.glider.x - b.x, b.glider.z - b.z) - b.half[1], slid); // m in front of the door
+        const far = lerp(-FOLDED.in, FOLDED.out, slid); // m in front of the door
         _in.set(b.x - Math.sin(b.yaw) * (b.half[1] + far), 0, b.z - Math.cos(b.yaw) * (b.half[1] + far));
         _in.y = E.gridH(_in.x, _in.z) + FOLDED.up;
         _pos.lerpVectors(_in, _pos, open);

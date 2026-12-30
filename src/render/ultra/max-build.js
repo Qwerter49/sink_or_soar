@@ -32,7 +32,7 @@
       'chalk' // 16 paint on grass
     ],
     BY_COLOR = {
-      boards: '8a6446 dcd2bf cfc4ae e4ddcd cfc3ad d8d2c4 c9b79c 8b6a4e ebe8e0 9db8c4 e6e1d4 8a6d50 c9bca4',
+      boards: '8a6446 dcd2bf cfc4ae e4ddcd cfc3ad d8d2c4 c9b79c 8b6a4e ebe8e0 9db8c4 e6e1d4 8a6d50 c9bca4 d2cec4',
       planks: '9c7a55 7a6248',
       seam: '3e4a3b 6d7378 3f5a3a a8322a 8aa4b0 dcdcd8 9aa0a6',
       ribbed: 'b9bcbf e9e9e5 b3b7bb',
@@ -43,9 +43,9 @@
       ramp: 'b9b5ad a9a59d',
       line: 'd01818',
       door: 'dedfe0 5d6166',
-      container: '8e3a2e 2f5f8a 3f6f4a 7a3226 284f74 355e3e',
-      timber: '5e412c 6b4a32 7a5a3c 6e5236 8a6a48 5e4630 735638 5a4636 5a4432',
-      car: 'efeeea b8262a 2a3e6b d8d8d4 222326 8a8f96 6b2a20 e8e6de 34503a',
+      container: 'b5877c 889fb2 8ca391 a8776b 7990a4 7d9583',
+      timber: '5e412c 6b4a32 7a5a3c 6e5236 8a6a48 6b5a48 5e4630 735638 5a4636 5a4432',
+      car: 'efeeea b8262a 2a3e6b d8d8d4 222326 8a8f96 6b2a20 e8e6de 34503a 2b3540 e8eaea 9a9ea3',
       window: 'dfe6ea 2a3440',
       chalk: 'f4f4f4 d9382b'
     };

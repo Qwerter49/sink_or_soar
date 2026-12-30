@@ -49,9 +49,14 @@ if (update || !fs.existsSync(file)) {
 }
 const gold = JSON.parse(fs.readFileSync(file, 'utf8')).traces;
 let bad = 0;
+const COLS = 10,
+  Y = 8, // the column of the height
+  r4 = v => Math.round(v * 1e4) / 1e4;
 for (const gk of Object.keys(out)) {
-  const a = out[gk],
-    b = gold[gk] || [];
+  // heights are compared from where the flight starts (2000 ft over the ramp), so that the ramp can be rebuilt higher or lower
+  const fromStart = rows => rows.map(r => (r.length === COLS ? r.map((v, i) => (i === Y ? r4(v - rows[0][Y]) : v)) : r)),
+    a = fromStart(out[gk]),
+    b = fromStart(gold[gk] || []);
   let first = -1;
   for (let i = 0; i < Math.max(a.length, b.length); i++)
     if (JSON.stringify(a[i]) !== JSON.stringify(b[i])) {

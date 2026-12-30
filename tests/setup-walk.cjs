@@ -80,9 +80,9 @@ async function main() {
     (run('SW.day.hour') - hour) * 60
   );
 
-  // Your glider and the field behind the office are within a walk of where you start
+  // Your glider, the lawn, the banks of the ramp, its top and the other side of it are within a walk of where you start
   check(
-    'you can walk to your glider and the field',
+    'you can walk to your glider, along the office, up both banks of the ramp, over its top and round it',
     run(`(() => {
     setupWalk.reset();
     const at = setupWalk.at, S = 0.5, x0 = at.x, z0 = at.z, seen = new Set(['0,0']), todo = [[0, 0]];
@@ -97,7 +97,8 @@ async function main() {
       }
     }
     const G = E.world.setup.glider;
-    return [[G.x, G.z - 4], [G.x, G.z + 4], [-45, z0 + 20]].every(([x, z]) => seen.has(Math.round((x - x0) / S) + ',' + Math.round((z - z0) / S)));
+    const d = m => E.world.ramp.zEnd + m;
+    return [[G.x, G.z - 4], [G.x, G.z + 4], [-45, d(17)], [-12, d(14)], [12, d(14)], [0, d(12)], [0, d(5)], [30, d(8)], [0, d(21)]].every(([x, z]) => seen.has(Math.round((x - x0) / S) + ',' + Math.round((z - z0) / S)));
   })()`)
   );
 
