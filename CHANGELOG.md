@@ -2,6 +2,10 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 658r (2026-12-30): ready for sinkorsoar.com
+
+DEV Build 658 alone on top of 614r. Once the new address is open, the old one sends you there and brings your career, bests, competitions and settings with you. Nothing changes until then.
+
 ## Build 614r (2026-12-30): a new home screen, sound and music, a compact flight display, and guided first flights
 
 DEV Builds 612 to 614 on top of 611r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit 3cc19ac.
