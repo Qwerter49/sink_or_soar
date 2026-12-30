@@ -120,6 +120,7 @@ SW.careerCards = (() => {
     thermals: () => ({ button: 'GOT IT' }),
     vario: () => ({ button: 'GOOD TO KNOW' }),
     aero: () => ({ button: 'I\u2019M IN' }),
+    monkey: () => ({ button: 'LET ME TRY' }),
     weekend: () => ({ button: 'COUNT ME IN' }),
     xc: () => ({ button: 'I\u2019M GOING' }),
     comps: () => ({ button: 'BRING IT ON' }),

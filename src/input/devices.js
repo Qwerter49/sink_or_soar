@@ -157,7 +157,7 @@ window.addEventListener('pointermove', e => {
 );
 // Keyboard: arrow keys and WASD both fly the glider. Matched by physical key (code) and by the typed letter (so AZERTY/Dvorak layouts still
 // get WASD), captured at the window so it works whatever has focus.
-const keyName = e => (/^[wasdpctyuio]$/i.test(e.key || '') ? 'Key' + e.key.toUpperCase() : e.code);
+const keyName = e => (/^[wasdpctyuiom]$/i.test(e.key || '') ? 'Key' + e.key.toUpperCase() : e.code);
 // A key typed into a text box is not a game key.
 const typing = e => e.target && /input|textarea/i.test(e.target.tagName);
 const FLYKEYS = /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space)$/;
@@ -184,6 +184,7 @@ window.addEventListener(
     }
     if ((c === 'Escape' && state !== 'watch') || c === 'KeyP') togglePause(); // (Esc while watching another pilot goes back to your glider: src/modes/spectate.js)
     if (c === 'KeyC' && !typing(e)) toggleCam();
+    if (c === 'KeyM' && !typing(e) && !e.repeat) SW.monkey.toggle(); // (src/sim/monkey-bar.js)
   },
   true
 );
@@ -347,6 +348,7 @@ const PAD_HOLD = [
     [1, 5], // B held: 5x
     [3, 10] // Y held: 10x
   ],
+  PAD_Y = 3,
   PAD_HOLD_S = 0.3; // seconds a button must be held before it counts as a hold (a shorter press is a tap)
 const hands = { L: { id: null, y0: 0, y: 0, u: 0 }, R: { id: null, y0: 0, y: 0, u: 0 }, on: store.get('bar2') === '1' };
 const bar2On = () => hands.on && document.body.classList.contains('dev'); // (the two-hand bar is a DEV screen option)
@@ -627,6 +629,7 @@ function padTick() {
   {
     const dt = 1 / 60;
     let want = 0;
+    if (!b(PAD_Y) && pad.hold[PAD_Y] > 0 && pad.hold[PAD_Y] <= PAD_HOLD_S) SW.monkey.toggle(); // Y, a tap: the monkey bar (src/sim/monkey-bar.js)
     for (const [i, x] of PAD_HOLD) {
       pad.hold[i] = b(i) ? (pad.hold[i] || 0) + dt : 0;
       if (pad.hold[i] > PAD_HOLD_S) want = Math.max(want, x);
@@ -972,6 +975,7 @@ function readInput(dt) {
   if (vgS.v > 0) p *= 1 + 0.4 * vgS.v * (p > 0 ? 1 - (S.deepK || 0) * Math.min(1, p) : 1);
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
+  [r, p] = SW.monkey.bar(r, p, dt); // feet on the bar: not much of it is left
   const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)
   if (kr || kp || b2key || SW.keyBank.kept()) keyHold.kb = 0.6;
   else keyHold.kb = Math.max(0, keyHold.kb - dt);

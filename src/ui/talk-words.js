@@ -192,12 +192,21 @@ SW.talkWords = (() => {
         aero: () =>
           says(
             'joe',
-            'Nice flying. Ever been upside down? I’m Joe. I run the aerobatics crew, if anybody actually runs it.',
+            'Nice flying. I’m Joe. I run the aerobatics crew, if anybody actually runs it.',
             'Aerobatics is trading speed for height and back. Start with a wingover: pull in for speed, roll into a turn, then push out so she climbs.',
             'At the top she goes slow and light, swings over the low wingtip and dives out. That dive gives you your speed back. Then roll the other way.',
             'Straight talk: this is riskier than anything you’ve done. Hang up there with the wings level and she stalls, and the dive eats height fast.',
             'So do it high, clear of the ridge and everybody else. Never low. Get it wrong near the ground and you’re hurt, or buying tubes.',
             'One wingover and a safe landing. It’s on your task list and pays aero recognition. No rush, stay in one piece.'
+          ),
+        monkey: () =>
+          says(
+            'joe',
+            'Three wingovers in one flight! Okay, you’re ready for something advanced. It’s called the monkey bar.',
+            'Let go of the base tube, grab the down tubes and plant both feet on the bar. Hang there like a monkey.',
+            'You give up most of your control. You only get slow, flat rolls, and you can pull in or push out for a second at most.',
+            'The longer you hold it, the more it’s worth, and it’s worth the most close to things. Start high anyway. Crash out of it and you get nothing.',
+            `Get prone again before you land. ${matchMedia('(pointer:coarse)').matches ? 'The MONKEY BAR button puts you up there, and back.' : 'M puts you up there, and M again brings you back. On a controller, tap Y.'}`
           ),
         weekend: () =>
           says(

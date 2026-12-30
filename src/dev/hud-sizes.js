@@ -294,6 +294,7 @@ const PARTS = {
   'gate name': '#gateC',
   CAM: '#btnCam',
   cinematic: '#btnCine',
+  'monkey bar': '#btnMonkey',
   watch: '#btnWatch',
   assist: '#autoChip',
   'SET-UP': '#btnSetup',

@@ -215,6 +215,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run vario` checks the instrument, its thermal assistant and the VG rope at both sites (docs/VARIO.md).
 - `npm run steering` checks that only the picked one of tilt and touch flies the glider, in the Simulator and the Arcade (made-up fingers and tilt readings, no packages needed).
 - `npm run editor` checks that the level editor still works with this build ([level-editor/README.md](level-editor/README.md)).
+- `npm run monkey-bar` checks the monkey bar position: its flat rolls, how long the bar can be held in or out, the points, the pilot's pose, and where it is offered.
 - `npm run alpha` checks the training glider: how it glides and turns, that nothing stalls it, that pilots stay upright at the training hills, and that it is offered only there.
 - `npm run wing-shape` checks the wings of the Sport 3, the Gecko and the Litespeed RX: span and area against the makers' numbers, a closed shape, and that the better the glider the tighter its sail and the calmer its back edge.
 - `npm run airframe` checks the Falcon's single surface wing: which gliders show the open frame, that it hangs clear of the cloth, and that a wreck folds it.

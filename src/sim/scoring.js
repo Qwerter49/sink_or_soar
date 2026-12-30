@@ -113,6 +113,7 @@ function crash() {
     vibrate([120, 30, 220]);
   } // nose-first impacts
   if (broke >= 2 && !SW.breakup.soft()) vibrate([200, 40, 300]);
+  SW.monkey.fell(); // (src/sim/monkey-bar.js)
   if (ffOn()) ffCrash(crashCause);
   const lost = score.combo;
   score.combo = 0;

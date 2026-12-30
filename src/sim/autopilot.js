@@ -56,6 +56,7 @@
     !S.spin &&
     !S.rolling &&
     !WO.on &&
+    !SW.monkey.on() &&
     !staysUpright();
   function setSpeed(k, lit = cap) {
     given = Math.max(1, Math.round(k));

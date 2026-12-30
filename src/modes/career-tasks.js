@@ -239,6 +239,32 @@
       after: 'wo1',
       upTo: f => ofN(f.wos, 3)
     }),
+    task(
+      'monkey',
+      'Monkey bar',
+      20,
+      25,
+      'Hold the monkey bar for 5 seconds in one go, high up. Land safely.',
+      f => down(f) && f.monkey >= 5,
+      {
+        ...aero,
+        after: 'wo3',
+        upTo: f => ofS(f.monkey, 5)
+      }
+    ),
+    task(
+      'monkey20',
+      'Hang in there',
+      30,
+      45,
+      'Hold the monkey bar for 20 seconds in one go. Land safely.',
+      f => down(f) && f.monkey >= 20,
+      {
+        ...aero,
+        after: 'monkey',
+        upTo: f => ofS(f.monkey, 20)
+      }
+    ),
     task('link3', 'Link three', 25, 35, 'Three wingovers linked, one out of the other. Land safely.', f => down(f) && f.chain >= 3, {
       ...aero,
       after: 'wo3',
@@ -340,7 +366,7 @@
       gazebo: false,
       swooped: false
     });
-    Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0 });
+    Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0, monkey: 0 });
   }
   reset();
   const SETTLED = 15; // s after take-off: the dive off the ramp and what comes out of it is no climb
@@ -416,6 +442,8 @@
       T.chain = Math.max(T.chain, chain || 1);
     } else T.rolls++;
   }
+  // The monkey bar, held for t s so far (src/sim/monkey-bar.js)
+  const held = t => (T.monkey = Math.max(T.monkey, t));
   // The corners of the box pattern over the field, in order (`box` in world/worlds/lookout.js); the windsock is the first and the last
   const BOX_NEAR = 85; // m from a corner that count as over it
   const corners = () => {
@@ -427,15 +455,15 @@
   /* The flight in numbers: landed (safely), feet (on them), spot (m from the target, null: not landed), air (s), left, right, row (360s: each way, the
      most in a row the same way), rising (s), climb (m, the most in one go), over (m over launch, the highest), top (m above sea level), base (reached
      cloudbase), above (got over it), seen (places flown over), prox (s close to things,
-     the most in one go), gazebo, swooped (the launch), hills (landed at the training hills), box (patterns flown), far, dist (m), wos, loops, rolls, chain, tricks (points), course (flown), goal (reached) */
+     the most in one go), gazebo, swooped (the launch), hills (landed at the training hills), box (patterns flown), far, dist (m), wos, loops, rolls, chain, monkey (s, the longest), tricks (points), course (flown), goal (reached) */
   function sum(state, landKind) {
     const { left, right, row, rising, climb, base, box, wos, loops, rolls, chain, top } = T,
-      { seen, prox, above, gazebo, swooped } = T,
+      { seen, prox, above, gazebo, swooped, monkey } = T,
       landed = state === 'landed' && !S.injured,
       flew = S.airT > 0;
     return {
       ...{ left, right, row, rising, climb, base, box, wos, loops, rolls, chain },
-      ...{ seen, prox, above, gazebo, swooped },
+      ...{ seen, prox, above, gazebo, swooped, monkey },
       landed,
       hills: landed && atHills(),
       feet: landed && FEET.includes(landKind),
@@ -445,7 +473,7 @@
       over: flew && top > -Infinity ? top - S.launchG : 0,
       far: FF.far,
       dist: FF.dist,
-      tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + FF.woPoints,
+      tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + FF.woPoints + FF.monkey,
       course: SW.wingman.solo(),
       goal: SW.xc.reachedGoal
     };
@@ -460,6 +488,7 @@
     reset,
     step,
     trick,
+    held,
     sum,
     target,
     corner: () => T.corner

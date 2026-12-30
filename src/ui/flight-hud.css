@@ -38,7 +38,23 @@
   pointer-events: auto;
   touch-action: none;
 }
-#hud :is(.panel, #windBox, #ldBox, #gateBar, #vario, #vgRope, #flareTape, #speedBar, #combo, #watchBox, #woaLabel, #btnCine) {
+#hud
+  :is(
+    .panel,
+    #windBox,
+    #ldBox,
+    #gateBar,
+    #vario,
+    #vgRope,
+    #flareTape,
+    #speedBar,
+    #combo,
+    #watchBox,
+    #woaLabel,
+    #btnCine,
+    #btnMonkey,
+    #monkeyTape
+  ) {
   inset: auto;
   position: relative;
   transform: none;
@@ -215,6 +231,49 @@
 }
 #hud #btnCine[aria-pressed='true'] {
   background: var(--rust);
+}
+/* The monkey bar (src/sim/monkey-bar.js): its button, left of CINEMATIC, and what it is worth so far */
+#hud #btnMonkey {
+  position: absolute;
+  bottom: 0;
+  right: 226px;
+  gap: 6px;
+}
+#hud #btnCine:not([hidden]) ~ #btnMonkey {
+  bottom: 50px;
+}
+#hud #btnMonkey[aria-pressed='true'] {
+  background: var(--rust);
+}
+#hud #btnMonkey svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#hud #monkeyTape {
+  position: absolute;
+  bottom: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  padding: 6px 12px;
+  white-space: nowrap;
+  font: 800 clamp(16px, 2.4vmin, 24px)/1.1 var(--flight-font);
+}
+#hud #monkeyTape[hidden] {
+  display: none;
+}
+#hud #monkeyTape span {
+  color: var(--golden);
+}
+#hud #monkeyTape.hot {
+  background: var(--rust);
+}
+#hud #monkeyTape.hot span {
+  color: var(--paper);
 }
 #hud #speedBar {
   position: absolute;
@@ -726,14 +785,23 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
   #hud #btnPause::before {
     background: var(--rust);
   }
-  #hud #btnCine {
+  #hud #btnCine,
+  #hud #btnMonkey {
     right: 55px;
     color: var(--j-ink);
   }
-  #hud #btnCine[aria-pressed='true'] {
+  #hud #btnCine:not([hidden]) ~ #btnMonkey {
+    bottom: 45px;
+  }
+  #hud #btnMonkey,
+  #hud #btnMonkey[aria-pressed='true'] {
+    background: transparent;
+    box-shadow: none;
+  }
+  #hud :is(#btnCine, #btnMonkey)[aria-pressed='true'] {
     color: var(--paper);
   }
-  #hud #btnCine span {
+  #hud :is(#btnCine, #btnMonkey) span {
     display: none;
   }
   #hud #speedBar {
@@ -774,7 +842,7 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
     background: var(--hud-black);
     padding: 0 2px;
   }
-  #hud:has(#speedBar.choosing:not(.hudOff)) #btnCine {
+  #hud:has(#speedBar.choosing:not(.hudOff)) :is(#btnCine, #btnMonkey) {
     visibility: hidden;
   }
   #hud #btnRate:has(~ .fast)::before {

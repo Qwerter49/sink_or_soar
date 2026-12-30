@@ -65,7 +65,7 @@
     { flights: 10, wind: 6, to: 11 },
     { flights: 20, wind: 8, to: 12 }
   ];
-  const FIRST_AERO = ['wo1', 'wo3']; // the aerobatics tasks of flights AERO_AT to FREE_AT, in order
+  const FIRST_AERO = ['wo1', 'wo3', 'monkey']; // the aerobatics tasks of flights AERO_AT to FREE_AT, in order
   const GUIDE_FLIGHTS = 10; // the instructor takes you to the field on your first flights (src/sim/school-ferry.js)
   const BEHIND = 1, // mph from behind at the most, as long as you have limits
     CALM = 0.5, // mph
@@ -324,7 +324,7 @@
         rank = t => FROM_TEN.indexOf(t.key) + 1 || FROM_TEN.length + 1;
       if (s.flights >= TEN_AT) left.sort((a, b) => rank(a) - rank(b));
       // (once you know the aerobatics crew, their first wingovers count on top of the school task, one at a time)
-      const aero = s.flights < AERO_AT ? [] : T.OPEN.filter(t => FIRST_AERO.includes(t.key) && !s.done[t.key]).slice(0, 1);
+      const aero = s.flights < AERO_AT ? [] : T.OPEN.filter(t => FIRST_AERO.includes(t.key) && !s.done[t.key] && told(s, t)).slice(0, 1);
       return [...left.slice(0, 1), ...aero];
     }
     return openTasks(s);
@@ -336,6 +336,7 @@
       : SW.careerTasks.OPEN.filter(
           t =>
             !s.done[t.key] &&
+            told(s, t) &&
             (!t.after || s.done[t.after]) &&
             (!t.rx || ownsRx(s)) &&
             (t.kind !== 'aero' || s.flights >= CREW_AT || (s.flights >= AERO_AT && FIRST_AERO.includes(t.key)))
@@ -345,6 +346,8 @@
     const all = tasksOf(s).filter(t => t.course && (!t.rx || (WINGS[s.fly].GL === 'rx' && owns(s, s.fly))));
     return all.find(t => t.course === s.course) || all[0] || null;
   }
+  // The monkey bar's tasks wait until Joe has told you about it (CARDS)
+  const told = (s, t) => !t.key.startsWith('monkey') || !!s.seen.monkey;
   const EVENTS = { wing: 'Wingman Weekend', sport: 'Sport class competition', open: 'Open class competition' };
 
   /* The flight the save asks for: { site, glider (its key in GLIDERS), step, day, title, task }. A lesson also has lesson, hill, wind, feet, real (the tutorial's own), tutor (its number there), from (which of them is number 1 here);
@@ -1113,6 +1116,7 @@
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
     ['thermals', s => daily(s) && s.flights > TEN_AT && s.flights < FREE_AT],
     ['aero', s => daily(s) && s.flights >= AERO_AT],
+    ['monkey', s => daily(s) && !!s.done.wo3],
     ['vario', s => daily(s) && s.flights >= VARIO_AT && s.flights < FREE_AT && !s.kit.vario && !s.kit.nav],
     ['free', s => daily(s) && s.flights >= FREE_AT],
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
@@ -1159,6 +1163,7 @@
     ['six', 'Flight 6', { step: 4, day: 6, flights: 5 }],
     ['ten', 'Flight 11, ten behind you', { step: 4, day: 9, flights: 10, money: 50 }],
     ['aero', 'Flight 13, the aero crew', { step: 4, day: 11, flights: 12, xc: 60 }],
+    ['monkey', 'The monkey bar', { step: 4, day: 12, flights: 14, xc: 60, done: { wo1: 1, wo3: 1 } }],
     ['vario', 'Flight 16, the vario', { step: 4, day: 12, flights: 15, money: 50 }],
     ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
     ['weekend', 'Wingman Weekend', { step: 4, day: 22, flights: 30, xc: 120 }],
@@ -1178,17 +1183,18 @@
     vario: 'vario',
     free: 'free',
     aero: 'aero',
+    monkey: 'monkey',
     weekend: 'weekend',
     comps: 'xc', // (Greg on cross-country, then the comps card)
     promoted: 'promoted'
   };
   function jump(key) {
     const [, , at] = STAGES.find(q => q[0] === key),
-      s = { ...fresh(), ...at };
+      s = { ...fresh(), ...JSON.parse(JSON.stringify(at)) };
     s.falconFlights = Math.max(0, s.flights - 2);
     if (s.flights >= FREE_AT) Object.assign(s, JSON.parse(JSON.stringify(RICH)), { wings: ownFalcon(), fly: 'falcon' });
     const due = CARDS.findIndex(([card]) => card === BEFORE[key]);
-    for (const [card] of CARDS.slice(0, due)) s.seen[card] = 1;
+    for (const [card] of CARDS.slice(0, due)) if (card !== 'monkey') s.seen[card] = 1; // (Joe still tells you, after your third wingover)
     const { SCHOOL, GUIDED } = SW.careerTasks;
     const T = [...SCHOOL.slice(0, 4), ...GUIDED, ...SCHOOL.slice(4)];
     for (const t of T.slice(0, s.step < 4 ? Math.min(s.flights, 4) : s.flights)) s.done[t.key] = 1;
@@ -1296,6 +1302,10 @@
       (current.glider === 'alpha' || current.glider === 'falcon') &&
       look().flights < GUIDE_FLIGHTS,
     daily: () => !!(current && current.daily),
+    // Has Joe told you about the monkey bar (src/sim/monkey-bar.js)?
+    monkey: () => !!look().seen.monkey,
+    // May the game speak of loops? In career mode only once you own a Litespeed
+    loops: () => !current || ownsRx(look()),
     // Is there time to work and to go to the shop? In daily flying, and between the flights of a Wingman Weekend
     offHours: () => !!(current && (current.daily || current.event === 'wing')),
     event,

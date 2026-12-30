@@ -2,7 +2,7 @@
      airtime (10 per second in the air), height gained above launch (3 per m, best reached), distance flown (0.3 per m of track),
      furthest from launch (0.5 per m, straight line), the biggest closed triangle (1,000 + 1 per m of perimeter),
      spot landing (up to 1,000 at the bullseye, fading out ~45 m away), a good landing (perfect 600, firm 300, ran it out 200),
-     loops 100, barrel rolls 60 and wingovers by peak bank (40 at 90 degrees). A crash keeps the flight points but scores nothing for the landing.
+     loops 100, barrel rolls 60, wingovers by peak bank (40 at 90 degrees) and the monkey bar by the second (src/sim/monkey-bar.js). A crash keeps the flight points but scores nothing for the landing.
    Lookout cross-country  scores turnpoints (2,500 each) and goal (5,000).
    Rules that keep the points fair:
    - Cross-country scores the task, not the wandering: task distance made good (0.3 per m, the same distance the standings use), a speed
@@ -42,7 +42,7 @@ const FF_PTS = {
 function ffReset() {
   SW.careerTasks.reset(); // (src/modes/career-tasks.js)
   const { x, y, z } = S.pos;
-  Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0, woPoints: 0 });
+  Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0, woPoints: 0, monkey: 0 });
   Object.assign(FF, { spot: 0, spotD: null, landPts: 0, landKind: null }); // the landing: points and metres from the bullseye
   Object.assign(FF, { tps: 0, goal: false, track: [], triFrom: 0 }); // turnpoints made, in goal; the track and where this triangle began
   Object.assign(FF, { x0: x, y0: y, z0: z, lx: x, lz: z }); // where the flight began, and the last point the distance was counted to
@@ -191,7 +191,14 @@ function ffParts() {
     ],
     ['Spot landing', FF.spot, FF.spotD == null ? '-' : `${Math.round(lenF(FF.spotD))} ${lenU()} out`],
     ['Landing', FF.landPts, FF.landKind || '-'],
-    ['Loops / rolls / wingovers', FF.loops * FF_PTS.loop + FF.rolls * FF_PTS.roll + FF.woPoints, `${FF.loops} / ${FF.rolls} / ${FF.wos}`]
+    SW.career.loops() // (in career mode nobody speaks of loops before you own a Litespeed)
+      ? [
+          'Loops / rolls / wingovers',
+          FF.loops * FF_PTS.loop + FF.rolls * FF_PTS.roll + FF.woPoints,
+          `${FF.loops} / ${FF.rolls} / ${FF.wos}`
+        ]
+      : ['Wingovers', FF.woPoints, `${FF.wos}`],
+    ...(FF.monkey ? [['Monkey bar', FF.monkey, `${SW.monkey.sum().longest.toFixed(1)} s`]] : [])
   ].map(([a, p, v]) => [a, Math.round(p), v]);
 }
 const ffTotal = () =>

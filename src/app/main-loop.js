@@ -254,6 +254,7 @@ function flyStep(dt, seen) {
         else crash();
       } else if (state === 'flying') {
         updateScore(h);
+        SW.monkey.step(h); // (src/sim/monkey-bar.js)
         checkGates();
         updateXC();
         rumble(h);
@@ -352,6 +353,7 @@ function drawPicture(t, dt) {
   if (state !== 'menu' && state !== 'analysis' && state !== 'replay') updateHUD(dt);
   if (state !== 'menu') {
     updateLaunchUI();
+    SW.monkey.draw();
     updateFlareTape();
   }
   updateWatchUI();

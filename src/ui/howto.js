@@ -16,11 +16,12 @@
     'Arrow keys or W A S D steer. Hold longer for more.',
     'Down or S pulls in (faster), up or W pushes out (slower). SETTINGS can flip this.',
     'Drag the mouse to look around. C: camera. P or Esc: pause.',
+    'M: monkey bar, in free flight and freestyle. M again: back to prone.',
     'Helmet cam: hold Q or E to look at the vario.'
   ];
   const PAD = [
     'Left stick flies the bar, right stick looks around. X: camera. Start: pause.',
-    'A runs, goes prone or upright, and flares. In flight hold A for 2x, B for 5x, Y for 10x.',
+    'A runs, goes prone or upright, and flares. In flight hold A for 2x, B for 5x, Y for 10x. Tap Y for the monkey bar.',
     'LB / RB: VG out or on. LT / RT in the helmet cam: look at the vario. D-pad: 2x, 5x, 10x.',
     'TWIN STICK (SETTINGS): each stick is one hand on the bar. Both sideways turns, both down pulls in, both up pushes out.'
   ];
@@ -94,6 +95,7 @@
       'EXTRAS',
       () => [
         touch() ? 'Slide a finger to look around (a second finger with TOUCH steering).' : 'C: camera. P or Esc: pause.',
+        'MONKEY BAR (free flight, freestyle): feet on the bar, hands on the down tubes. The longer and lower, the more points. In career, Joe teaches it.',
         'HUD SETTINGS, in the pause menu, turns screen parts on or off.',
         'MY BESTS keeps your best flights. ANALYSIS plays a flight back.'
       ]

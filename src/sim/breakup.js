@@ -131,6 +131,7 @@ SW.breakup = (() => {
       score.mult = 1;
     }
     SW.autopilot.stop();
+    SW.monkey.fell();
     SW.setSimSpeed(1);
     woReset();
     SW.settle.reset();

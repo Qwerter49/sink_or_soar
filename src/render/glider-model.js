@@ -446,8 +446,9 @@ function legJoints(P, i, sd) {
     low = l.phi - l.kap,
     apart = lerp(0.2, 1, P.legsOut); // (close together inside the harness)
   _H.set(sd * 0.085 * apart, 0, LEGS.hipZ);
-  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x = sd * lerp(0.1, 0.075, P.cross) * apart;
-  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart);
+  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x =
+    sd * lerp(lerp(0.1, 0.075, P.cross) * apart, SW.pilotPose.MONKEY.knee, P.monkey);
+  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart, sd);
 }
 // Which leg of a pose a side has: the right leg leads.
 const legOf = sd => (sd > 0 ? 0 : 1);
@@ -486,7 +487,7 @@ function placeBody(P, b, pitch, higher, aside = LEVEL) {
   // (all three axes: a crash swings the pilot about other axes too, src/render/crash-fx.js)
   b.quaternion.setFromAxisAngle(ACROSS, Math.PI / 2 - P.lean - pitch); // 0 in line with the glider
   b.quaternion.premultiply(_tilt.setFromAxisAngle(UP, aside.yaw * k)).premultiply(_tilt.setFromAxisAngle(ALONG, aside.roll * k));
-  b.position.set(aside.x * k, y * c - P.f * s, -(P.f * c + y * s)).sub(figurePlace(_at).applyQuaternion(b.quaternion));
+  b.position.set(aside.x * k + P.aside, y * c - P.f * s, -(P.f * c + y * s)).sub(figurePlace(_at).applyQuaternion(b.quaternion));
 }
 // The other way round: where a body has the shoulders, as a pose tells it (f, y, lean).
 function shouldersOf(b, pitch) {
@@ -717,6 +718,7 @@ function bendStrap(geo, bow) {
 }
 /* ---------- Your own pilot ---------- */
 const UPRIGHT_S = 2.3, // s: how long it takes to come upright on final...
+  BAR_S = 0.7, // ...from there onto the monkey bar, or off it...
   PRONE_S = 1.8; // ...and to go prone after take-off
 const OWN = {
   push: 0, // how far the launch run has begun (0..1)
@@ -759,8 +761,10 @@ function hangStill() {
 /* S.pose: 1 prone .. 0 upright, how far the change has got. It runs evenly; what moves when is in render/pilot-pose.js PARTS. Coming upright
    hurries when there is no time left: in the flare and on the ground. */
 function changePose(prone, dt) {
-  prone = prone && !(SW.apron.on && noProne());
-  const hurry = !prone && (landed || S.fl > 0.1 || (state === 'flying' && S.agl < 1.5)) ? 2.5 : 1,
+  const bar = SW.monkey.on(); // up on the bar: as coming upright, and then the feet go onto it
+  S.barK = clamp((S.barK || 0) + ((bar && S.pose < 0.4 ? 1 : -1) * dt) / BAR_S, 0, 1);
+  prone = prone && !bar && !(SW.apron.on && noProne());
+  const hurry = bar ? 1.8 : !prone && (landed || S.fl > 0.1 || (state === 'flying' && S.agl < 1.5)) ? 2.5 : 1,
     by = (dt * hurry) / (prone ? PRONE_S : UPRIGHT_S);
   S.pose = prone ? Math.min(1, S.pose + by) : Math.max(0, S.pose - by);
 }
@@ -803,6 +807,7 @@ function poseOwnPilot(dt, thrown, replay) {
       thrown,
       dragged: SW.hillFlight.getUp(dt),
       prone,
+      monkey: { k: S.barK || 0, pull: OWN.pull, shift: OWN.shift, bar: { f: -_bar.z, y: _bar.y, x: _bar.x } },
       at
     },
     dt

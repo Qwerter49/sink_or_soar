@@ -25,7 +25,16 @@
     down = 0, // s it has been down
     told = -1e9;
   const may = () =>
-    state === 'flying' && !S.upright && S.airT > 8 && !S.stalled && !S.spin && !S.rolling && !WO.on && !staysUpright() && finalK() <= 0;
+    state === 'flying' &&
+    !S.upright &&
+    S.airT > 8 &&
+    !S.stalled &&
+    !S.spin &&
+    !S.rolling &&
+    !WO.on &&
+    !staysUpright() &&
+    !SW.monkey.on() &&
+    finalK() <= 0;
   /* What the roll of the bar is worth, -1 .. 1. key: -1, 0, 1. r: what it is without this. others: something else than the keys steers.
      dt: s of real time. */
   function roll(key, r, dt, others) {

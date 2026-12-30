@@ -123,6 +123,7 @@ function resetPilot() {
   SW.settle.reset();
   SW.swoopAssist.reset();
   SW.vgTwitch.reset();
+  SW.monkey.reset();
   snapCamera();
 }
 /* Spectator mode (src/modes/spectate.js): following another pilot. from = the state you left (ready, flying, landed, crashed), i = the pilot,

@@ -469,6 +469,24 @@ const PARTS = {
       crew.join() === 'aero' && P.run(`SW.career.tasks().map(t => t.kind).join()`) === 'xc,aero',
       crew
     );
+    check(
+      'no word of loops before you own a Litespeed',
+      !P.run('SW.career.loops()') &&
+        !/loop|upside/i.test(P.run(`JSON.stringify([SW.talkWords.card('aero'), SW.talkWords.card('monkey'), ffParts()])`))
+    );
+    P.run(`{ const s = SW.career.progress(); s.done.wo1 = 1; store.set('career', JSON.stringify(s)); }`);
+    check('two wingover tasks to go: no monkey bar', P.run('SW.career.card()') !== 'monkey' && !P.run('SW.career.monkey()'));
+    P.run(`{ const s = SW.career.progress(); s.done.wo3 = 1; store.set('career', JSON.stringify(s)); }`);
+    check(
+      'after three wingovers in a flight Joe tells of it, and only then is it a task',
+      P.run('SW.career.card()') === 'monkey' && !P.run(`SW.career.tasks().some(t => t.key === 'monkey')`)
+    );
+    const bar = await A.jump('monkey');
+    check(
+      'told: it is on the list and yours',
+      bar.join() === 'monkey' && P.run('SW.career.monkey()') && P.run(`SW.career.tasks().map(t => t.key)[1]`) === 'monkey',
+      bar
+    );
   },
 
   // Landing out, trees, a totaled glider, and the recognition they cost

@@ -45,6 +45,8 @@
     <button id="btnSpeed2" aria-pressed="false" title="Simulation speed 2x (click again for 1x)">2×</button><button id="btnSpeed5" aria-pressed="false" title="Simulation speed 5x (click again for 1x)">5×</button><button id="btnSpeed10" aria-pressed="false" title="Simulation speed 10x (click again for 1x)">10×</button><button id="btnSpeed20" aria-pressed="false" title="Simulation speed 20x (click again for 1x)">20×</button></div>
   <div id="woaLabel" hidden></div>
   <button id="btnCine" aria-label="Cinematic camera" aria-pressed="false" title="Film this launch or landing from the side" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 10l6-4v12l-6-4z"/></svg><span>CINEMATIC</span></button>
+  <button id="btnMonkey" type="button" aria-label="Monkey bar" aria-pressed="false" title="Monkey bar: feet on the bar, hands on the down tubes (M). Again: back to prone" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 21h16zM8.5 11.5h7M9 21v-4m6 4v-4"/></svg><span>MONKEY BAR</span></button>
+  <div id="monkeyTape" hidden aria-hidden="true"><b></b><span></span></div>
   <div id="flareTape" hidden aria-hidden="true"><span class="vt">HEIGHT</span><div id="ftTrack"><div id="ftBand"></div><div id="ftMark"></div></div><span id="ftVal">0</span></div>
   <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><button id="btnCam" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="btnPause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="5" d="M8 4v16m8-16v16"/></svg></button></div>
   <div id="combo"><div id="comboTop"><span id="comboLab">FLY LOW FOR POINTS</span><span id="comboPts"></span></div><div id="comboBar"><div id="comboFill"></div></div></div>
@@ -566,6 +568,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/sim/scoring.js"></script>
 <script src="src/sim/free-score.js"></script>
 <script src="src/modes/freestyle.js"></script>
+<script src="src/sim/monkey-bar.js"></script>
 <script src="src/render/gforce.js"></script>
 <script src="src/render/ice.js"></script>
 <script src="src/render/calm-cam.js"></script>

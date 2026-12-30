@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 643: the monkey bar (`src/sim/monkey-bar.js`, `BAR`; pose: `MONKEY` in `src/render/pilot-pose.js`). To try: in a free flight high up press MONKEY BAR on the phone while steering with the other thumb, by touch and by tilt; roll, pull in and push out, and go back to prone. Is it shaky enough, or too tame? Then low over the trees in freestyle: are the points right beside a swoop or a wingover (10 s high up is worth about two wingovers)? In career: DEV jump "The monkey bar", read Joe, fly the task. Claude's choices, to change if wrong: 24° of bank, 0.9 s of bar, 60 s of pay in one go, a repeat is worth 0.8 of the one before, the sim speed stays at 1x, and it is off in competitions, the race and cross-country. Not tested on a real phone, controller or graphics card.
+
 Build 642: Nothing to see: Lookout and Henson's should look as before.
 
 Build 641: Lookout's launch site rebuilt (`src/world/worlds/lookout-launch.js`). To try: start a Full day and compare the first view with your screenshot; walk round the ramp on both sides, up the mound, and along the storage boxes; set up all three gliders; launch the Falcon and the RX, once with the wind from behind before 9 AM. The run is the same as before, measured, but it starts 2.4 m lower. Letting go of the bar on the run now fails a little more often in some winds (weak wind, Falcon: 55% fly away, was 80%; 20 launches each), holding it well works every time as before. Is the frame rate at the set-up area still good on the phone and at Max? Seen in pictures at the phone level, High, Ultra and Max; not tried on a real phone, controller or graphics card.

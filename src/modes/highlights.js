@@ -22,7 +22,7 @@
 'use strict';
 const HL_HZ = 20,
   HL_N = 30 * 60 * HL_HZ,
-  HL_F = 19; // values per sample (see hlRecord)
+  HL_F = 20; // values per sample (see hlRecord)
 // A sample: 0 t, 1-3 glider position, 4-7 glider quaternion, 8-10 pilot body position, 11-13 pilot body rotation, 14 S.pose,
 // 15 speed as felt (feelV), 16 proximity (S.prox), 17 flags (1 upright)
 // What starts afresh each flight: w samples written, clock and lastT the recording's time now and at the last sample, endT when it landed.
@@ -68,9 +68,10 @@ function hlRecord(dt, reps) {
   B[o + 16] = S.prox;
   B[o + 17] = S.upright ? 1 : 0;
   B[o + 18] = airCue();
+  B[o + 19] = S.barK;
   HL.w++;
 }
-// A moment worth showing. kind: loop, roll, wo, swoop, land, crash.
+// A moment worth showing. kind: loop, roll, wo, swoop, monkey, land, crash.
 function hlMark(kind, name, pts, extra) {
   if (!HL.on) return;
   HL.marks.push({ kind, name, pts: pts || 0, t: HL.clock, ...extra });
@@ -113,6 +114,7 @@ function hlSample(t) {
   HLS.v = L(15);
   HLS.prox = L(16);
   HLS.air = L(18);
+  HLS.barK = L(19);
   return HLS;
 }
 function hlPos(t, out) {
@@ -223,6 +225,7 @@ const HL_SHOT = {
   roll: 'lead',
   wo: 'track',
   swoop: 'flyby',
+  monkey: 'lead',
   land: 'dolly',
   crash: 'blooper',
   launch: 'reveal'
@@ -231,7 +234,7 @@ const HL_LEN = 30; // s of reel
 const HL_LAUNCH = 5, // the launch clip that opens the reel, s
   HL_LAUNCH_MIN = 3; // the least of it when a moment comes right off the ramp
 // The stretch of flight a moment needs, s before and after its mark (a swoop's depends on how long the pass was).
-const HL_AROUND = { loop: [4.5, 1.5], roll: [3.5, 1.2], wo: [4, 1.2] };
+const HL_AROUND = { loop: [4.5, 1.5], roll: [3.5, 1.2], wo: [4, 1.2], monkey: [5, 0.7] };
 function hlWin(m) {
   if (m.kind === 'swoop') {
     const s = m.t - 0.5 - m.dur;
@@ -483,6 +486,7 @@ function hlReplayPose(dt) {
   body.position.copy(HLS.bp);
   body.rotation.set(HLS.br.x, HLS.br.y, HLS.br.z);
   S.pose = HLS.pose;
+  S.barK = HLS.barK;
 }
 // The game's own sounds in the reel (no music): wind by the recorded speed, the swoop hiss by the recorded proximity, and the
 // trick and landing beeps again as each moment comes round. (The crash crunch comes from the blooper's CRASH.start.)
