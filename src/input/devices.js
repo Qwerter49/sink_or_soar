@@ -666,7 +666,17 @@ function padTick() {
 /* Menus with the controller. While any screen is open (main menu,
      settings, pause, results, HOW TO FLY, HUD settings, bests, dev), the D-pad or left stick moves a highlight to the nearest button
      that way, A presses it (ticks a box, steps a dropdown), B goes back (or resumes from pause), Start still pauses / resumes. */
-const PAD_BACK = ['mixDone', 'btnHowtoBack', 'btnDevBack', 'btnHudBack', 'btnGfxBack', 'btnBoardClose', 'btnResume', 'btnStepBack'];
+const PAD_BACK = [
+  'mixDone',
+  'btnHowtoBack',
+  'btnDevBack',
+  'btnHudBack',
+  'btnGfxBack',
+  'btnBoardClose',
+  'btnClipsBack',
+  'btnResume',
+  'btnStepBack'
+];
 const padVis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 let padFoc = null; // the button highlighted now
 // Move the highlight to e (null: none).

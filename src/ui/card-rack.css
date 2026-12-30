@@ -375,14 +375,14 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   transform: translate(2px, 2px);
   box-shadow: none;
 }
-#rackHome :is(#btnBoard, #btnSettings, #btnHowHome) {
+#rackHome :is(#btnBoard, #btnClips, #btnSettings, #btnHowHome) {
   text-transform: lowercase;
 }
-#rackHome :is(#btnBoard, #btnSettings, #btnHowHome) span {
+#rackHome :is(#btnBoard, #btnClips, #btnSettings, #btnHowHome) span {
   text-transform: lowercase;
   display: inline-block;
 }
-#rackHome :is(#btnBoard, #btnSettings, #btnHowHome) span::first-letter {
+#rackHome :is(#btnBoard, #btnClips, #btnSettings, #btnHowHome) span::first-letter {
   text-transform: uppercase;
 }
 @media (max-aspect-ratio: 1/1), (max-width: 610px) and (min-height: 500px) {

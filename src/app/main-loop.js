@@ -3,7 +3,7 @@
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/run-state.js, modes/spectate.js, render/glider-model.js, sim/flight-state.js, app/shared.js, util/util.js, input/devices.js,
      sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, sim/breakup.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
-     ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
+     ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, modes/clips.js, render/crash-fx.js,
      render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js,
      audio/audio.js, render/streamer.js, render/gfx.js, render/gfx-options.js,
      ui/menus.js, ui/setup-area.js, workshop/door.js, scenes/great-day.js, render/day-light.js, app/still-menu.js, modes/comp.js, config/gliders.js,
@@ -335,7 +335,9 @@ function drawPicture(t, dt) {
   SW.vgRope.frame(dt); // the loose end of the VG rope (src/render/vg-rope.js)
   SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
+  SW.clips.before(); // (no floating names in a photo or a recording: src/modes/clips.js)
   SW.gfx.render();
+  SW.clips.frame(); // (copy the picture, while the drawing buffer still holds it)
   if (state === 'replay') SW.highlights.frame(); // (SAVE REEL: copy the frame into the recording)
   autoQuality(dt);
 }

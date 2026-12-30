@@ -417,7 +417,8 @@ const HUD_OPTS = [
   ['combo', 'Bottom score bar', false],
   ['pip', 'Gate / turnpoint pointer', true],
   ['speedBar', 'Sim speed buttons', true],
-  ['flash', 'Pop-up messages', true]
+  ['flash', 'Pop-up messages', true],
+  ['capBtns', 'Photo and record buttons', true]
 ];
 const hudShown = (id, def) => {
   const v = store.get('hud.' + id);

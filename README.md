@@ -163,12 +163,12 @@ src/render/           camera, glider model, effects, the graphics levels (gfx.js
 src/world/            terrain engine, ridge lift, trees, birds, which clouds are drawn near the camera (cloud-detail.js), when the mountains throw their shadows (hill-shadows.js)
 src/world/worlds/     each site, what the sites share (site-parts.js: ground and building helpers, site-air.js: thermals and clouds,
                       joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
-src/modes/            cross-country, competition, freestyle, daily flying (full-day.js, day-rivals.js), career mode (career.js: its rules, career-tasks.js, aero-pilots.js), rivals, spectate, highlights
+src/modes/            cross-country, competition, freestyle, daily flying (full-day.js, day-rivals.js), career mode (career.js: its rules, career-tasks.js, aero-pilots.js), rivals, spectate, highlights, photos and recordings (clips.js)
 src/ui/               menus, HUD, the full day's set-up area (setup-area.js), walking there (setup-walk.js) and its storage boxes (glider-boxes.js), career mode's cards, shop and logbook (career-ui.js, career-cards.js), settings, analysis, loading screen, styles (journal.css: the field notebook skin over the others, loaded last, and journal.js, which scales it up on a desktop and turns its pages; base.css: the look shared with the Arcade, styles.css: the
                       simulator's own, flight-hud.css for flight and walking, hud-phone.css for phone menus and analysis); pictures/ holds the phone menu's still picture
 src/workshop/         the garage where you set up your glider: door.js opens it, the rest is loaded on the first visit (room, light, glider, camera, card rack)
 src/scenes/           scenes to watch, not to fly: the great flying day at Lookout (great-day.js) and its scripted flights (show-flights.js)
-src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
+src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere); clip-store.js keeps the photos and recordings in the browser
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
 arcade/               the Arcade: only what differs from the simulator

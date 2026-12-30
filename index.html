@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="src/ui/base.css"><link rel="stylesheet" href="src/ui/styles.css"><link rel="stylesheet" href="src/ui/hud-phone.css"><link rel="stylesheet" href="src/ui/journal.css">
 <link rel="stylesheet" href="src/ui/card-rack.css">
 <link rel="stylesheet" href="src/ui/flight-hud.css">
+<link rel="stylesheet" href="src/ui/clips.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
 <div id="ice" aria-hidden="true" hidden></div>
@@ -48,7 +49,7 @@
   <button id="btnMonkey" type="button" aria-label="Monkey bar" aria-pressed="false" title="Monkey bar: feet on the bar, hands on the down tubes (M). Again: back to prone" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 21h16zM8.5 11.5h7M9 21v-4m6 4v-4"/></svg><span>MONKEY BAR</span></button>
   <div id="monkeyTape" hidden aria-hidden="true"><b></b><span></span></div>
   <div id="flareTape" hidden aria-hidden="true"><span class="vt">HEIGHT</span><div id="ftTrack"><div id="ftBand"></div><div id="ftMark"></div></div><span id="ftVal">0</span></div>
-  <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><button id="btnCam" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="btnPause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="5" d="M8 4v16m8-16v16"/></svg></button></div>
+  <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><span id="capBtns"><button id="btnPhoto" type="button" aria-label="Take a photo" title="Photo without the display (K). See it in MY CLIPS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4"/><circle cx="12" cy="12" r="3.5"/></svg></button><button id="btnRec" type="button" aria-label="Record video" aria-pressed="false" title="Record a video without the display, until you tap again (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="dot" cx="12" cy="12" r="5"/><rect class="halt" x="8.5" y="8.5" width="7" height="7"/></svg><span id="recTime"></span></button></span><button id="btnCam" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="btnPause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="5" d="M8 4v16m8-16v16"/></svg></button></div>
   <div id="combo"><div id="comboTop"><span id="comboLab">FLY LOW FOR POINTS</span><span id="comboPts"></span></div><div id="comboBar"><div id="comboFill"></div></div></div>
   <div id="pip" hidden><div class="ring"></div><div class="arrow" id="pipA"></div><div id="pipD"></div></div>
   <div id="watchBox"><div class="wrow"><button id="wPrev" aria-label="Previous pilot">&#9664;</button><div id="wName">PILOT</div><button id="wNext" aria-label="Next pilot">&#9654;</button><button id="wAuto" aria-pressed="true" title="Follow the race leader">AUTO</button><button id="wFree" aria-pressed="false" title="No pilot: fly a free camera around the map (G)">FREE</button><button id="wBack" title="Back to your own glider (V or Esc)">BACK</button></div><div id="wLine1"></div><div id="wLine2"></div></div>
@@ -129,6 +130,7 @@
       <footer class="rackFoot">
         <button id="btnHowHome"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4q4-2 9 1 5-3 9-1v15q-4-2-9 1-5-3-9-1zM12 5v15"/></svg><span>HOW TO FLY</span></button>
         <button id="btnBoard"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 3h10v7a5 5 0 0 1-10 0zM6 5H3q0 7 5 7m10-7h3q0 7-5 7M12 15v5m-4 1h8"/></svg><span>MY BESTS</span></button>
+        <button id="btnClips"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg><span>MY CLIPS</span></button>
         <div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div>
         <details id="rackMore">
           <summary tabindex="0">More</summary>
@@ -345,7 +347,7 @@
     </dl>
     <p class="fine" id="resBoard" aria-live="polite"></p>
     </div>
-    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnDayAnalysis" hidden>DAY ANALYSIS</button><button class="btn ghost" id="btnDayWeather" hidden>TOMORROW’S WEATHER</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
+    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnDayAnalysis" hidden>DAY ANALYSIS</button><button class="btn ghost" id="btnDayWeather" hidden>TOMORROW’S WEATHER</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnResClips" hidden>MY CLIPS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
   </div>
 </div>
 
@@ -381,6 +383,17 @@
     <ol id="boardList" class="board"></ol>
     <p class="fine" id="boardNote" aria-live="polite"></p>
     <div class="row"><button class="btn ghost" id="btnBoardClose">BACK</button></div>
+  </div>
+</div>
+
+<div class="overlay" id="clips" hidden>
+  <div class="card">
+    <span class="eyebrow">MY CLIPS</span>
+    <h2 id="clipsTitle">Photos and videos</h2>
+    <div id="clipsView"></div>
+    <p class="fine" id="clipsNote"></p>
+    <p class="fine" id="clipsSay" aria-live="polite"></p>
+    <div class="row"><button class="btn ghost" id="btnClipsNewer">‹ NEWER</button><button class="btn ghost" id="btnClipsOlder">OLDER ›</button><button class="btn" id="btnClipSave">SAVE</button><button class="btn ghost" id="btnClipDel">DELETE</button><button class="btn ghost" id="btnClipsBack">BACK</button></div>
   </div>
 </div>
 
@@ -476,6 +489,7 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: t
 <script src="src/sim/coring.js"></script>
 <script src="src/sim/day-lift.js"></script>
 <script src="src/services/scoreboard.js"></script>
+<script src="src/services/clip-store.js"></script>
 <script src="src/audio/sound-engine.js"></script>
 <script src="src/world/cloud-base.js"></script>
 <script src="src/world/cloud-air.js"></script>
@@ -605,6 +619,8 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/render/crash-fx.js"></script>
 <script src="src/modes/highlights.js"></script>
 <script src="src/render/drone-cam.js"></script>
+<script src="src/modes/clips.js"></script>
+<script src="src/ui/clips-page.js"></script>
 <script src="src/sim/glide-cruise.js"></script>
 <script src="src/sim/ridge-run.js"></script>
 <script src="src/sim/hands-off.js"></script>

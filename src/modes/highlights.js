@@ -14,7 +14,7 @@
      (before CRASH.step), the drone camera (src/render/drone-cam.js) films it.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: util/util.js, modes/freestyle.js, app/run-state.js, render/glider-model.js, sim/flight-state.js, render/camera.js,
-     app/shared.js, render/crash-fx.js, ui/menus.js, ui/hud.js, audio/audio.js, world/engine-world.js, audio/sound-engine.js,
+     app/shared.js, render/crash-fx.js, ui/menus.js, ui/hud.js, audio/audio.js, world/engine-world.js, audio/sound-engine.js, services/clip-store.js,
      THREE (three.js r128, loaded from index.html).
    Used by: audio/audio.js, app/run-state.js, sim/tricks.js, sim/scoring.js, modes/freestyle.js, ui/menus.js, render/drone-cam.js,
      app/main-loop.js.
@@ -537,8 +537,7 @@ function hlStop(done) {
      The first watch of a flight's reel records it (SAVE REEL during playback saves when it ends; SAVE REEL after a finished watch saves
      at once; SAVE REEL with no video plays and records, then saves). While it plays a 2D canvas copies each rendered frame (scaled down, with the bars, fade and
      progress line the DOM overlay would show) into MediaRecorder together with the game's sound (a MediaStreamDestination off the
-     master gain). mp4 where the browser can, else webm. Saving: the artifact frame refuses downloads, so claude.use('downloads')
-     (needs the capability declared on the artifact), else a plain download link (localhost, the PC dev server). */
+     master gain). mp4 where the browser can, else webm. Saved with SW.clipStore.saveFile (src/services/clip-store.js). */
 // on: recording now; want: save it when the reel ends; blob: this flight's video; cv, cx: the canvas copied into; dst: the sound's tap;
 // flight: the flight blob belongs to; saving: a save is under way; w, h: the video's size.
 const REC = {
@@ -556,15 +555,8 @@ const REC = {
   w: 0,
   h: 0
 };
-// The best video format this browser records ('' for none).
-const recMime = () =>
-  (window.MediaRecorder &&
-    ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(
-      m => MediaRecorder.isTypeSupported(m)
-    )) ||
-  '';
 const recBtn = $('btnSaveReel'),
-  recOk = () => !!recMime() && !!HTMLCanvasElement.prototype.captureStream;
+  recOk = () => !!SW.clipStore.videoMime();
 function recLabel() {
   recBtn.textContent = REC.saving ? 'SAVING…' : REC.blob ? `SAVE REEL · ${(REC.blob.size / 1048576).toFixed(1)} MB` : 'SAVE REEL';
   // during playback: shown while this watch is recording; once tapped, the video saves itself when the reel ends
@@ -586,7 +578,7 @@ function recShowBtn() {
   recLabel();
 }
 function recStart() {
-  const mime = recMime(),
+  const mime = SW.clipStore.videoMime(),
     src = SW.engine.renderer.domElement;
   if (!mime || REC.on) return;
   try {
@@ -683,29 +675,8 @@ async function recSave() {
   const name = `sink-or-soar-reel-${HL.flight}.${REC.mime.startsWith('video/mp4') ? 'mp4' : 'webm'}`;
   REC.saving = true;
   recLabel();
-  try {
-    const inApp = window.claude && window.claude.use,
-      dl = inApp ? await window.claude.use('downloads') : null;
-    if (inApp && !dl) {
-      showFlash('SAVING IS ONLY FOR THE OWNER IN THIS APP: USE THE PC BUILD', 'bad');
-    } else if (dl) {
-      await dl.save({ filename: name, data: REC.blob });
-      showFlash('REEL SAVED', 'trick');
-    } else {
-      const u = URL.createObjectURL(REC.blob),
-        a = document.createElement('a');
-      a.href = u;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(u), 60000);
-      showFlash('REEL SAVED TO DOWNLOADS', 'trick');
-    }
-  } catch (e) {
-    const why = { declined: 'SAVE CANCELLED', host_unavailable: 'THIS APP CANNOT SAVE FILES: OPEN IT IN A BROWSER' };
-    showFlash(why[e && e.code] || 'SAVE FAILED', 'bad');
-  }
+  const r = await SW.clipStore.saveFile(REC.blob, name, 'REEL'); // (src/services/clip-store.js)
+  showFlash(r.words, r.ok ? 'trick' : 'bad');
   REC.saving = false;
   recLabel();
 }
