@@ -1,0 +1,162 @@
+/* The DEV test menu's looks (testdrive/testdrive.js): the field notebook's paper. Loaded by that script, on the DEV page only.
+   Uses: the colors and fonts of ui/journal.css. */
+#tdVeil {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: flex;
+  padding: 8px;
+  background: rgba(14, 18, 20, 0.45);
+}
+#tdVeil[hidden],
+#tdChip[hidden] {
+  display: none;
+}
+#tdSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  width: min(680px, 100%);
+  margin: auto;
+  padding: 14px 18px 16px;
+  color: var(--j-ink);
+  font: 14px/1.35 var(--f-type);
+  text-align: left;
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 14px;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+}
+#tdSheet h2 {
+  margin: 0;
+  font: 700 27px/1.05 var(--f-hand);
+  color: var(--j-ink);
+  text-shadow: none;
+}
+#tdSheet p {
+  margin: 0;
+}
+.tdEyebrow {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: var(--rust);
+}
+.tdSmall {
+  font-size: 12px;
+  color: var(--j-soft);
+}
+.tdLook {
+  color: var(--pen);
+}
+.tdRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.tdRow .tdBtn {
+  flex: 1 1 0;
+}
+.tdBtn,
+#tdChip {
+  min-height: 40px;
+  padding: 6px 8px;
+  font: 700 19px/1 var(--f-hand);
+  letter-spacing: 0.03em;
+  color: var(--j-ink);
+  background: transparent;
+  border: 2px solid var(--j-ink);
+  border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
+  cursor: pointer;
+}
+.tdBtn.tdMain {
+  border: 3px solid var(--rust);
+  border-radius: 1px;
+}
+.tdBtn.tdOn {
+  color: #f7efd8;
+  background: var(--olive);
+}
+.tdBtn:disabled {
+  opacity: 0.35;
+}
+.tdGrid {
+  display: grid;
+  gap: 5px 10px;
+}
+.tdItem {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  align-items: center;
+  height: 41px;
+  padding: 2px 6px;
+  overflow: hidden;
+  font: 700 17px/1.05 var(--f-hand);
+  color: var(--j-ink);
+  text-align: left;
+  background: rgba(110, 95, 64, 0.12);
+  border: 1px solid var(--paper-edge);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.tdItem i {
+  grid-row: span 2;
+  font-style: normal;
+  color: var(--olive);
+}
+.tdItem i.tdBad {
+  color: var(--rust);
+}
+.tdItem span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tdItem small {
+  font: 11px var(--f-type);
+  color: var(--j-soft);
+}
+.tdItem.tdNow {
+  border: 2px solid var(--rust);
+}
+#tdSheet input,
+#tdSheet textarea {
+  width: 100%;
+  padding: 8px;
+  font: 14px var(--f-type);
+  color: var(--j-ink);
+  background: #fbf5e2;
+  border: 1px solid var(--paper-edge);
+  border-radius: 4px;
+}
+#tdChip {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 1px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  z-index: 8999;
+  min-height: 24px;
+  padding: 2px 10px;
+  font-size: 14px;
+  background: var(--paper);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+}
+/* A sideways phone: less room from top to bottom */
+@media (max-height: 460px) {
+  #tdSheet {
+    gap: 4px;
+    padding: 8px 14px 10px;
+    font-size: 12.5px;
+  }
+  #tdSheet h2 {
+    font-size: 21px;
+  }
+  .tdBtn {
+    min-height: 32px;
+    font-size: 17px;
+  }
+  #tdSheet input {
+    padding: 4px 8px;
+  }
+}

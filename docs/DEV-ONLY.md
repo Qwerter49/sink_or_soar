@@ -7,11 +7,22 @@ When a release is made from `dev` (README, Branches), each item below is left ou
 |---|---|---|---|
 | Rougher fall out of a thermal (SOS-170: bumps and a short nose drop when circling out of a thermal, for you and the other pilots) | `index.html`: `SW_FEATURES.thermalFallout = true` on `dev`, not set on `main` (`SW.FEAT.thermalFallout`, `src/util/util.js`; the code is `FALLOUT` in `src/sim/wind.js` and `fallOut` in `src/modes/rivals.js`) | The owner wants to test it first (2026-12-22: "That needs to be tested"). Off, thermals fly as in Build 476 | The owner has flown it on DEV and says it can ship |
 | The great flying day (a scene to watch at Lookout) | `src/scenes/`; its only button is on the DEV screen (`btnGreatDay`, SCENES) | Only the scene is built. It is meant to come before the training hills in career mode, which does not open it yet | The owner likes it, and career mode opens it: `SW.greatDay.open({ back })` |
+| The test menu: TEST CHANGES shows the new changes one at a time, on a copy of your saves (temporary) | `src/testdrive/`; two script tags near the top of `index.html` | A tool for confirming the changes on DEV | Never: it is removed once everything is confirmed (below) |
 | Page title "Sink or Soar DEV" | `index.html` `<title>` | Tells the two pages apart | Never: production keeps "Sink or Soar" |
 
 Career mode, the Full day at Lookout, the training hills and the balancing before the launch run went out with 567r, at the owner's word. They have no switches any more (Build 649); a release from an older `dev` than that needs them in `SW_FEATURES`.
 
 The Milk Run used to stand here. It was removed in Build 484 (docs/SIZE-REPORT-484.md), and from production with 494r.
+
+## Removing the test menu
+
+Also to leave it off `main` in a release:
+
+1. Delete the folder `src/testdrive/`.
+2. In `index.html`, delete the comment "DEV only, temporary: the test menu" and the line of two `<script src="src/testdrive/...">` tags under it.
+3. Delete its row in the table above, and this section.
+
+Nothing else in the game knows about it. Marks left in a browser (`testdrive.results`) do no harm.
 
 On both branches:
 
