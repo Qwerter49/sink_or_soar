@@ -250,6 +250,19 @@
   </div>
 </div>
 
+<!-- The first start on a phone or tablet: how to steer (src/input/steering.js). -->
+<div class="overlay" id="steerAsk" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="steerAskTitle">
+    <span class="eyebrow">BEFORE YOU FLY</span>
+    <h2 id="steerAskTitle">How do you want to steer?</h2>
+    <div class="steerChoices">
+      <button type="button" data-first="tilt"><b>TILT</b><span>Lean the phone like a control bar</span></button>
+      <button type="button" data-first="touch"><b>TOUCH</b><span>Drag a finger on the screen</span></button>
+    </div>
+    <p class="fine">You can change this any time in the menu.</p>
+  </div>
+</div>
+
 <div class="overlay" id="pauseMenu" hidden>
   <div class="card">
     <span class="eyebrow">PAUSED</span>

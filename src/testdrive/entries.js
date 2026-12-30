@@ -93,6 +93,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'steer-ask',
+      builds: 'Build 668',
+      title: 'First start on a phone: tilt or touch?',
+      do: 'The question that a new player gets. Pick one, then open the main menu’s STEERING switch.',
+      look: 'Both buttons are easy to read and tap, upright and sideways, and the switch shows what you picked.',
+      run: () => steering.ask()
+    },
+    {
       id: 'tilt-lessons',
       builds: 'Build 667',
       title: 'Lessons on tilt',

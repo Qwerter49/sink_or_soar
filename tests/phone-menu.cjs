@@ -44,12 +44,22 @@ const FINGERPRINT = `(() => {
 })()`;
 
 const PARTS = {
+  /* ---------- The first start asks how to steer ---------- */
+  async firstStart() {
+    const P = open({ saved: { callsign: null } });
+    check('a new player on a phone is asked: tilt or touch', P.shows('#steerAsk'));
+    await P.click('#steerAsk [data-first="touch"]');
+    check('the pick closes the question', !P.shows('#steerAsk'));
+    check('the pick is saved', P.run("store.get('steer')") === 'touch', P.run("store.get('steer')"));
+  },
+
   /* ---------- The menus, before any world exists ---------- */
   async menus() {
     const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free' } });
     check('the page loads without an error', !P.errors.length, P.errors);
     await P.wait(1);
     check('the menu opens on the still picture', onStillMenu(P));
+    check('someone who plays already is not asked how to steer', !P.shows('#steerAsk'));
     check(
       'no world and no 3D picture exist, and nothing of them was downloaded',
       !P.run('E.world') && !P.run('E.renderer') && !P.net.files.length

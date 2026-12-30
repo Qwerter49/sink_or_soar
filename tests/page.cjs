@@ -357,6 +357,7 @@ function open({
     ...Object.entries(saved).map(([k, v]) => ['groundhorny.' + k, String(v)]),
     ...Object.entries(storage)
   ]);
+  for (const [k, v] of Object.entries(saved)) if (v === null) store.delete('groundhorny.' + k); // (a first visit: callsign: null)
   const localStorage = new Proxy(
     {
       getItem: k => store.get(k) ?? null,

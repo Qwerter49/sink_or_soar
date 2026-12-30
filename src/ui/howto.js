@@ -7,7 +7,7 @@
 (() => {
   const touch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const PHONE = [
-    'STEERING picks TILT or TOUCH: on the home screen, in SETTINGS and in the pause menu.',
+    'STEERING picks TILT or TOUCH: on the home screen, in SETTINGS and in the pause menu. The first start asks.',
     'TILT: lean the phone to bank, tip it to dive or climb. How you hold it at launch or RESUME is level.',
     'TOUCH: drag up to climb, down to dive, sideways to bank.',
     'Pull in is faster, push out is slower. SETTINGS can flip this.'
