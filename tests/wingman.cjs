@@ -21,9 +21,8 @@ function page(glider, more = {}) {
     saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1, glider, dayKind: 'mid', ...more }
   });
   const begin = async () => {
-    await P.click('CUSTOM FLIGHT');
-    await P.click('Lookout');
-    await P.click('Wingman Weekend');
+    await P.click('#btnComp');
+    await P.click('#btnWingman');
     await P.click('#btnFly');
     await P.wait(60, "state === 'setup'");
     await P.wait(0.5);
@@ -86,9 +85,27 @@ const PARTS = {
   /* ---------- A weekend on the Falcon ---------- */
   async falcon() {
     const { P, begin, go, down, endDay } = page('rx');
+    await P.click('#btnComp');
+    await P.click('#btnWingman');
+    check(
+      'it is one page: LAUNCH is there, and no step count',
+      P.shows('#btnFly') && P.run("$('stepDots').textContent") === '',
+      P.run("$('stepDots').textContent")
+    );
+    await P.click('#btnStepBack');
+    check('BACK leads to the competition page', P.run('menuPg') === 'comp', P.run('menuPg'));
+    await P.click('#btnStepBack');
     await P.click('CUSTOM FLIGHT');
-    await P.click('Lookout');
-    await P.click('Wingman Weekend');
+    check(
+      'Custom flight leaves the weekend',
+      !P.run('SW.fullDay.comp()') && !/Wingman|Daily comp/.test(P.text('#modes')),
+      P.text('#modes')
+    );
+    P.run(`pickMode('comp'); pickMode('comps'); $('btnSim').click(); pickMode(lastIn('open'))`);
+    check('a competition is never the last task of its class', P.run('!isComp() && SW.OPEN.includes(mode)'), P.run('mode'));
+    P.run(`menuPage('home')`);
+    await P.click('#btnComp');
+    await P.click('#btnWingman');
     check('the Litespeed is not offered', P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`) === 'falcon,sport' && P.run('GL.key') === 'sport', P.run('GL.key')); // prettier-ignore
     await P.click('Falcon');
     check('the page says what counts', /point for every minute/.test(P.text('#gearNote')) && /40 for the bullseye/.test(P.text('#gearNote')), P.text('#gearNote')); // prettier-ignore

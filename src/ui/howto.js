@@ -83,7 +83,7 @@
       'day',
       'DAILY FLYING, THE DAILY COMP AND THE WINGMAN WEEKEND (LOOKOUT)',
       () => [
-        'Three flight types that fly the day from dawn at 6:40 AM to dusk at 8:20 PM, as many flights as you like. Each day has a wind of its own.',
+        'These fly the day from dawn at 6:40 AM to dusk at 8:20 PM, as many flights as you like. Each day has a wind of its own. Daily flying is under CUSTOM FLIGHT, the other two under COMPETITION.',
         `You start at the set-up area. Time runs normally there and on the ramp. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
         `Between the office and the shop stand three storage boxes, each with a glider in it. ${touch() ? 'Tap' : 'Click'} one and its glider is set up in front of it; all three can stand there at once. You fly the last one you set up or ${touch() ? 'tapped' : 'clicked'}. A press on the box puts it away again.`,
         'In the air the day runs in real time. An hour after a landing you are back on top; a broken tube takes 4 hours. Anything worse, an injury, or hitting a tree ends the day.',

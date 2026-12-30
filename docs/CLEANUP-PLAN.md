@@ -13,7 +13,7 @@ Settings:
 1. (Build 623) **Vario sound is set in three places**: the tick box in SETTINGS, a tap on the HUD's vario, and the Vario level in SOUND. Remove the tick box. The tap stays, and SOUND shows when the tap has muted it. A vario that was switched off (`vario` = 0) stays off.
 2. (Build 623) **The VARIO row is in SETTINGS and again in HUD SETTINGS**, with the same buttons, and both pages open from SETTINGS. Remove it from SETTINGS. HUD SETTINGS also opens in flight. The workshop keeps its own.
 3. (Build 623) **Vibration (g-force) switches off only half of the vibration** (tried). There are two `vibrate()` functions; the one in `src/ui/hud.js` (taps, landings, crashes, tricks) ignores the setting. Keep one function that obeys it, and call the setting Vibration. The controller's Rumble keeps its own switch.
-4. **Custom flight can still open a competition** (tried): after an open and then a sport competition, Custom flight > Cross country > Open class picks the old competition with no task marked. It is a leftover from before the COMPETITION page. Remove the COMP row (`compPick`, `drawComp`, `btnCompRestart`) and never return a competition from `lastIn` (`src/ui/menus.js`).
+4. (Build 626) **Custom flight can still open a competition** (tried): after an open and then a sport competition, Custom flight > Cross country > Open class picks the old competition with no task marked. It is a leftover from before the COMPETITION page. Remove the COMP row (`compPick`, `drawComp`, `btnCompRestart`) and never return a competition from `lastIn` (`src/ui/menus.js`).
 
 Code:
 
@@ -38,8 +38,8 @@ Safe for players, but bigger, so last and each alone:
 | B2 | **SAIL in SETTINGS** against the workshop. The workshop's sail colors go over it, but it is the only way to color the harness and helmet | Move harness and helmet colors to the workshop, then remove SAIL. Picked colors carry over |
 | B3 (Build 624) | **LOW CLOUD in SETTINGS** against the day's weather: a player can overrule the sky | Move it to the DEV screen; the weather decides |
 | B4 (Build 624) | **CLOUDS in SETTINGS** against GRAPHICS SETTINGS, with an "Old look" from before Build 487 | Move it to GRAPHICS SETTINGS and drop Old look |
-| B5 | **Daily comp and Wingman Weekend** are in Custom flight and on the COMPETITION page | Keep them on the COMPETITION page only |
-| B6 | **END and Restart** of a competition: Restart is END and then START | Keep END only |
+| B5 (Build 626) | **Daily comp and Wingman Weekend** are in Custom flight and on the COMPETITION page | Keep them on the COMPETITION page only |
+| B6 (Build 626) | **END and Restart** of a competition: Restart is END and then START | Keep END only |
 | B7 | **Race and its scoring** ("fly low for points", gates): no site has offered it since it was switched off (SOS-47). The Arcade has its own copy | Remove it from the simulator; it stays in Git and in the Arcade |
 | B8 | **DEV: Glides take you to lift** against Fast glides: with it on, they no longer start by themselves. You asked for it as its own switch on 2026-12-29; it never works in career mode | Remove it, if you don't use it |
 | B9 | **DEV: five fixed game speeds** beside Custom 175 / 125%, which everybody gets | Keep Original (100%), which the tests need, and Custom |

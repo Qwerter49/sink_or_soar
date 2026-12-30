@@ -167,10 +167,10 @@ function autoQuality(dt) {
 }
 /* The mode menu: free flight, freestyle, race (sites that have one) and cross country. Cross country opens a CLASS row (sport, open) and
      the class its TASK row. mode is the key of what is picked: free, trick, race, a task's key, or a class's competition (comps = sport,
-     comp = open), which adds a line on where it stands and RESTART. A site without classes has the one task 'xc'. */
+     comp = open: from the competition page only). A site without classes has the one task 'xc'. */
 let xcCls = store.get('xcClass') === 'open' ? 'open' : 'sport';
 const classes = () => SW.xc.has('xco');
-const CLS = { sport: { list: SW.SPORT, comp: 'comps', last: 'lastSport' }, open: { list: SW.OPEN, comp: 'comp', last: 'lastOpen' } };
+const CLS = { sport: { list: SW.SPORT, last: 'lastSport' }, open: { list: SW.OPEN, last: 'lastOpen' } };
 function pickMode(k) {
   mode = k;
   store.set('mode', k);
@@ -178,7 +178,7 @@ function pickMode(k) {
   else if ((SW.SPORT.includes(k) && classes()) || k === 'comps') xcCls = 'sport';
   if (xcMode() && classes()) {
     store.set('xcClass', xcCls);
-    store.set(CLS[xcCls].last, k);
+    if (!isComp()) store.set(CLS[xcCls].last, k);
   }
   E.setMode(k);
   resetRun();
@@ -192,8 +192,9 @@ const MODE_NAME = k =>
 const classOf = m =>
   !classes() || !xcMode() ? null : SW.OPEN.includes(m) || m === 'comp' ? 'open' : SW.SPORT.includes(m) || m === 'comps' ? 'sport' : xcCls;
 // The top row's keys: the modes themselves, 'xc' for every task, and the ways of flying a whole day, which are free flights to the rest of the
-// game (src/modes/full-day.js): 'day' Daily flying, 'daycomp' the Daily comp, 'wingman' the Wingman Weekend.
-const DAY_TYPES = { day: 'full', daycomp: 'comp', wingman: 'wing' };
+// game (src/modes/full-day.js): 'day' Daily flying, 'daycomp' the Daily comp, 'wingman' the Wingman Weekend. The last two are on the competition page.
+const DAY_TYPES = { day: 'full', daycomp: 'comp', wingman: 'wing' },
+  DAY_NAMES = { day: 'Daily flying', daycomp: 'Daily comp', wingman: 'Wingman Weekend' };
 const topOf = m =>
   m === 'free' && SW.fullDay.picked()
     ? SW.fullDay.weekend()
@@ -212,20 +213,14 @@ const taskSub = k => (SW.xc.tasks[k] && SW.xc.tasks[k].task.sub) || '';
 const lastIn = c => {
   const C = CLS[c],
     v = store.get(C.last);
-  return (C.list.includes(v) || v === C.comp) && modeOK(v) ? v : C.list.find(modeOK);
+  return C.list.includes(v) && modeOK(v) ? v : C.list.find(modeOK);
 };
 const modeList = () => {
   // the top row
   const rows = [{ key: 'free', name: 'Free flight', sub: worldKey === 'hills' ? 'off the hill you pick' : 'thermals, no gates' }];
   if (modeOK('trick')) rows.push({ key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' });
   if (SW.FEAT.fullDay && worldKey === 'lookout')
-    rows.splice(
-      1,
-      0,
-      { key: 'day', name: 'Daily flying', sub: 'sunrise to sunset, as many flights as you like' },
-      { key: 'daycomp', name: 'Daily comp', sub: '5 days against 5 pilots: time in the air and height' },
-      { key: 'wingman', name: 'Wingman Weekend', sub: '3 days against 10 pilots: your best flight each day counts' }
-    );
+    rows.splice(1, 0, { key: 'day', name: DAY_NAMES.day, sub: 'sunrise to sunset, as many flights as you like' });
   if (modeOK('race')) {
     const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race;
     rows.push({ key: 'race', name: R.name, sub: R.sub });
@@ -271,17 +266,14 @@ function drawModes() {
       pickMode
     );
   }
-  $('compPick').hidden = !isComp();
-  if (isComp()) drawComp();
   $('windPick').hidden = isComp() || SW.fullDay.picked(); // a competition day brings its own wind, and so does a day of daily flying
 }
-const restartArm = twoTaps(drawComp, isComp);
-/* A competition's restart button (task page and competition page). label: its words before the first tap; restart: what clears it. */
-function restartButton(id, label, arm, restart) {
+/* The restart button of the Daily comp and the Wingman Weekend (the last page). The cross-country competitions have END. restart: what clears it. */
+function restartButton(id, arm, restart) {
   const b = document.createElement('button');
   b.className = 'opt';
   b.id = id;
-  b.append(span('opt-t', arm.armed() ? 'TAP AGAIN TO RESTART' : label), span('opt-s', 'back to day 1, totals cleared'));
+  b.append(span('opt-t', arm.armed() ? 'TAP AGAIN TO RESTART' : 'Restart'), span('opt-s', 'back to day 1, totals cleared'));
   b.addEventListener('click', () =>
     arm.tap(() => {
       restart();
@@ -300,24 +292,6 @@ function compChanged(text) {
   drawModes();
   showFlash(text, false);
   refreshComp();
-}
-function drawComp() {
-  const box = $('compBtns');
-  box.innerHTML = '';
-  const C = SW.comp,
-    started = C.day > 0 && !C.over();
-  const next = SHORT(MODE_NAME(C.taskKey()));
-  box.append(
-    span(
-      'opt-s compInfo',
-      C.over()
-        ? 'The last competition is over. Launching starts a new one.'
-        : started
-          ? `Day ${C.day + 1} of ${C.nDays()} next · ${next}. Launching continues it.`
-          : `Day 1 of ${C.nDays()} · ${next}. Wind is random each day.`
-    )
-  );
-  if (started || C.over()) box.append(restartButton('btnCompRestart', 'Restart', restartArm, () => C.reset()));
 }
 drawModes();
 radioGroup(
@@ -464,8 +438,7 @@ function drawDays() {
   $('dayCompRow').innerHTML = '';
   if (!comp) return;
   $('dayCompState').textContent = dayCompLine(d, under);
-  if ((d.done && !d.compOver) || under)
-    $('dayCompRow').append(restartButton('btnDayCompRestart', 'Restart', dayCompArm, SW.fullDay.restartComp));
+  if ((d.done && !d.compOver) || under) $('dayCompRow').append(restartButton('btnDayCompRestart', dayCompArm, SW.fullDay.restartComp));
 }
 // Where the Daily comp or the Wingman Weekend stands, in a sentence or two.
 function dayCompLine(d, under) {
@@ -1076,16 +1049,13 @@ function showResult(kind, lost) {
      their own. The pickers above fill the pages; this part only decides which page is on screen. */
 const TYPE_HELP = {
   day: 'One day at Lookout from dawn to dusk, with its own wind, sun and thermals. Fly as often as you like and see what the day adds up to.',
-  daycomp:
-    'Five days in a row at Lookout against five other pilots, for the most time in the air and the greatest height. As many flights a day as you can fit in.',
-  wingman:
-    'Three days in a row at Lookout against ten other pilots. Fly as often as you like: your best flight of each day counts, for the flying and for the landing. Trophies for the best three.',
   free: 'Fly where you like. Points for airtime, height, distance and a good landing. No gates.',
   trick: 'Loops, rolls, wingovers and low swoops score points. Show off.',
   xc: 'Fly a course around turnpoints with other pilots. Goal first scores most; landing out still counts distance.'
 };
 let menuPg = 'home';
-const stepList = () => ['site', 'type', ...(classes() && xcMode() ? ['task'] : []), 'gear'];
+// (the Daily comp and the Wingman Weekend come from the competition page and have the last page only)
+const stepList = () => (SW.fullDay.comp() ? ['gear'] : ['site', 'type', ...(classes() && xcMode() ? ['task'] : []), 'gear']);
 // The step n steps on from the page shown; undefined past either end, and on a page that is no step.
 const stepFrom = n => {
   const st = stepList(),
@@ -1111,14 +1081,14 @@ function menuSync() {
   $('btnStepNext').hidden = !stepFrom(1); // NEXT only on a step that has one after it
   if (menuPg !== 'comp') $('btnCompEnd').hidden = true; // (refreshComp shows it on the competition page while one is under way)
   $('btnStepBack').textContent = menuPg === 'settings' ? 'DONE' : 'BACK';
-  $('stepDots').textContent = inStep ? `STEP ${i + 1} OF ${st.length}` : '';
+  $('stepDots').textContent = inStep && st.length > 1 ? `STEP ${i + 1} OF ${st.length}` : '';
   ['type', 'task', 'gear'].forEach(k => {
     const e = document.querySelector(`#menuCard [data-page=${k}] .eyebrow`),
       j = st.indexOf(k);
-    if (e && j >= 0) e.textContent = `STEP ${j + 1} OF ${st.length}`;
+    if (e && j >= 0) e.textContent = st.length > 1 ? `STEP ${j + 1} OF ${st.length}` : DAY_NAMES[topOf(mode)].toUpperCase();
   });
   $('typeHelp').textContent = TYPE_HELP[topOf(mode)] || '';
-  const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? modeList().find(m => m.key === topOf(mode)).name : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
+  const sum = `${SW.worlds[worldKey].name} · ${SW.fullDay.picked() ? DAY_NAMES[topOf(mode)] : MODE_NAME(mode)} · ${GL.name}${isComp() || SW.fullDay.picked() ? '' : ' · ' + (wind.level ? WLEVELS[wind.level].name + ' wind' : 'calm air')}`;
   $('flyLastSub').textContent = sum;
   $('btnFlyLast').hidden = !hasFlown(); // (FLY AGAIN only once you have flown on this device)
 }
@@ -1155,8 +1125,8 @@ $('menuCard').addEventListener(
 /* Competition page. The USA card offers COMPETITION (this page) or CUSTOM FLIGHT (the steps: site, flight type, task, glider and wind).
      This page picks the kind of competition (5 days or 7 days at one site, or 14 days at both: src/modes/comp.js), the class, the site
      and the glider, and starts or continues that competition (pickMode 'comp' / 'comps', ensureWorld, beginCountdown). Each kind, class
-     and site keeps its own competition. A finished one starts afresh only when the new one is flown (beginCountdown); RESTART (two taps)
-     sends one under way back to day 1, and END (two taps, here and on the home page) removes it, so another can be started.
+     and site keeps its own competition. A finished one starts afresh only when the new one is flown (beginCountdown); END
+     (two taps, here and on the home page) removes one under way, so another can be started.
      compSel is the pick: w site, c class, g glider, t kind. A 14-day competition has no site of its own; w then only says which site the
      5- and 7-day rows show. */
 const COMP_SITES = SW.COMP_SITES;
@@ -1223,10 +1193,9 @@ function compHowText() {
     .map(t => `<li>${t}</li>`)
     .join('');
 }
-/* The two-tap buttons: RESTART, and END on this page (endArm.page) or beside the home page's red button (endArm.home). END ends the
+/* END on this page (endArm.page) or beside the home page's red button (endArm.home), two taps. It ends the
      competition picked here, or the one the red button continues; the home page then offers the next one under way, if any. */
-const compArm = twoTaps(refreshComp, () => menuPg === 'comp'),
-  endArm = { home: twoTaps(refreshComp), page: twoTaps(refreshComp) };
+const endArm = { home: twoTaps(refreshComp), page: twoTaps(refreshComp) };
 function endComp(x) {
   compObj(x).end();
   compChanged('COMPETITION ENDED');
@@ -1294,14 +1263,6 @@ function refreshComp() {
   $('compOthers').textContent = others.length
     ? 'Also under way: ' + others.map(x => `${compName(x)}, day ${compInfo(x).day + 1} next`).join('; ') + '.'
     : '';
-  $('compRestartRow').innerHTML = '';
-  if (under)
-    $('compRestartRow').append(
-      restartButton('btnCompRestart2', 'Restart this competition', compArm, () => {
-        compSetup();
-        SW.comp.reset();
-      })
-    );
   $('dayCompLink').hidden = !SW.FEAT.fullDay;
   $('compHow').innerHTML = compHowText();
   compHome();
@@ -1374,7 +1335,7 @@ $('btnComp').addEventListener('click', () => {
   refreshComp();
   menuPage('comp');
 }); // (opens on the one under way, flown last)
-// The Daily comp and the Wingman Weekend are flight types of their own; these lead there from the competition page.
+// The Daily comp and the Wingman Weekend start from the competition page: these buttons lead to their only other page.
 for (const [id, type] of [
   ['btnDayComp', 'daycomp'],
   ['btnWingman', 'wingman']
@@ -1388,14 +1349,16 @@ for (const [id, type] of [
 SW._compReady = true;
 refreshComp();
 $('btnSim').addEventListener('click', () => {
-  if (isComp()) pickMode(CLS[xcCls].list.find(modeOK) || 'free');
+  if (isComp()) pickMode(lastIn(xcCls) || 'free');
+  if (SW.fullDay.comp()) pickTop('free');
   menuPage('site');
 }); // (custom flight: competitions live on their own page now)
 $('btnFlyLast').addEventListener('click', () => $('btnFly').click());
 $('btnWorkshop').addEventListener('click', () => SW.workshop.open()); // (the garage where you set up your glider: src/workshop/door.js)
 $('btnSettings').addEventListener('click', () => menuPage('settings'));
 $('btnHudMenu').addEventListener('click', () => openHudSet(menu));
-$('btnStepBack').addEventListener('click', () => menuPage(stepFrom(-1) || 'home'));
+// (from the last page of a Daily comp or a weekend, the only one it has, BACK leads to the competition page)
+$('btnStepBack').addEventListener('click', () => menuPage(stepFrom(-1) || (menuPg === 'gear' ? 'comp' : 'home')));
 $('btnStepNext').addEventListener('click', () => {
   const next = stepFrom(1);
   if (next) menuPage(next);

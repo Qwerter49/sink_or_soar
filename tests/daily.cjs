@@ -20,9 +20,7 @@ function page(dayKind, more = {}) {
     saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1, glider: 'falcon', dayKind, ...more }
   });
   const begin = async type => {
-    await P.click('CUSTOM FLIGHT');
-    await P.click('Lookout');
-    await P.click(type);
+    for (const button of type === 'Daily comp' ? ['#btnComp', '#btnDayComp'] : ['CUSTOM FLIGHT', 'Lookout', type]) await P.click(button);
     await P.click('#btnFly');
     await P.wait(60, "state === 'setup'");
     await P.wait(0.5);

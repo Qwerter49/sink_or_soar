@@ -52,8 +52,8 @@ const PARTS = {
       A = act(P);
     await A.lastPage();
     check(
-      'the flight types have Daily flying and the Daily comp',
-      /Daily flying/.test(P.text('#modes')) && /Daily comp/.test(P.text('#modes'))
+      'the flight types have Daily flying, and leave the Daily comp to the competition page',
+      /Daily flying/.test(P.text('#modes')) && !/Daily comp|Wingman/.test(P.text('#modes'))
     );
     check('Free flight stays at midday, with a wind to pick', !P.run('SW.fullDay.picked()') && P.shows('#winds'));
     check('the button says LAUNCH', P.text('#btnFly') === 'LAUNCH');

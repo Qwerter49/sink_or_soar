@@ -18,7 +18,8 @@ const open = (saved = {}) =>
 
 const act = P => ({
   async day(kind) {
-    for (const button of ['CUSTOM FLIGHT', 'Lookout', kind, '#btnFly']) await P.click(button);
+    const way = kind === 'Wingman Weekend' ? ['#btnComp', '#btnWingman'] : ['CUSTOM FLIGHT', 'Lookout', kind];
+    for (const button of [...way, '#btnFly']) await P.click(button);
     await P.wait(60, "state === 'setup'");
     P.run('SW.careerUi.close()'); // (the weather report)
     await P.wait(0.5);
