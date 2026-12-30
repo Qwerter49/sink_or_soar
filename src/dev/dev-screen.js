@@ -229,6 +229,8 @@
       ['usual', 'Usual', 'windows come and go'],
       ['back', 'Over the back', 'wind from behind'],
       ['develops', 'Over-develops', 'clouds shut out the sun'],
+      ['north', 'North wind', 'aerotow day'],
+      ['south', 'South wind', 'aerotow day'],
       ['steady', 'Steady', 'nothing turns']
     ];
     const plan = w => {

@@ -13,9 +13,11 @@ The older start in the air ("Aerotow", 2000 ft over launch, `TOW` in `src/dev/de
 
 1. **Built, DEV Build 682.** The models (`src/render/tow-plane.js`, `src/render/tow-cart.js`) and the whole tow (`src/sim/aerotow.js`), as a third LAUNCH choice in
    free flight and freestyle at Lookout: "Aerotow from the field". DEV only (`SW_FEATURES.aerotow`, docs/DEV-ONLY.md).
-2. **Not built.** North and south wind days: the wind's direction as part of the day, the mountain closed on them, and aerotow as the way to fly then (Full day
-   and career mode).
-3. **Not built.** Then: remove the old start in the air; the tug and the cart in docs/ASSETS.md; what a tow costs in career mode (not asked for yet).
+2. **Built, DEV Build 686.** North and south wind days, on a Full day ("Daily flying") where there is a tug: 1 day in 5 (`TOW` in `src/sim/day-weather.js`). The
+   wind blows along the landing field from dawn to dusk at every height, which is across the launch (north) or over its back (south). The set-up area says
+   "north wind, an aerotow day", TO THE RAMP reads AEROTOW FROM THE FIELD and starts on the cart (`src/ui/setup-area.js`), and the day's results say why.
+   Not in career mode, competitions or the Wingman Weekend yet: the owner has not said what a tow costs or who may take one.
+3. **Not built.** Wind days in career mode, competitions and the Wingman Weekend; remove the old start in the air; the tug and the cart in docs/ASSETS.md; what a tow costs in career mode (not asked for yet).
 
 ## How it flies
 
@@ -38,6 +40,7 @@ The chase camera sits 1 m higher on tow, so that the tug shows over the wing.
 
 - `node tests/aerotow.cjs`: a good tow to 2,500 ft, a tap, pushing out and a low wing on the cart, a lockout, too high, too low, the tug's climb and its height
   over the ground.
+- `node tests/day-weather.cjs`: how many wind days there are, that they blow along the field at every height all day, and that the launch is shut on them.
 - Pictures: `tests/playtest/tow.cjs` (the models).
 - Not checked: how it feels by hand, on a phone or a controller. The numbers are first guesses. The owner's video (youtube 4m85zjDLUCw) could not be opened
   from the cloud; nothing here is taken from it.

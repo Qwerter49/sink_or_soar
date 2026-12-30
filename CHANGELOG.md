@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 686 (DEV only): north and south wind days. In Daily flying at Lookout, about 1 day in 5 the wind blows from the north or the south all day, along the landing field. Nobody launches the mountain in that. The set-up area tells you it is an aerotow day, and TO THE RAMP becomes AEROTOW FROM THE FIELD: you start on the cart behind the tug, from the end of the field that the wind comes over. DEV > WEATHER can pick a north or a south day. Not in career mode, competitions or the Wingman Weekend yet.
 - DEV Build 685: the school's rental Falcon can't be totaled. Its worst crash breaks the control frame, which the school fixes for free. A career with a totaled rental gets it back in one piece.
 - DEV Build 684: the graphics level (Max, Ultra, High, Low) is now picked in GRAPHICS SETTINGS, so you can change it from the pause menu without ending your flight. It is no longer a row of its own in SETTINGS. High + effects and Phone reload the game, so in a flight they are greyed out.
 - DEV Build 683: rolling with a controller is no longer twitchy. Throwing the stick over used to snap the wing over, worst on the Falcon and the Malibu and right off the launch; now it rolls in about half as fast there, and faster game time makes the stick no sharper. Full stick still gives a full turn, except in the first seconds off the launch. Time no longer speeds up by itself while you hold the stick a little to one side.

@@ -227,7 +227,7 @@
       const mph = drawWind(),
         level = nearest(mph);
       t.wind = { mph: level ? mph : 0, level, cross: wind.rollDay(level) };
-      t.weather = SW.dayWeather.draw(weatherPick());
+      t.weather = SW.dayWeather.draw(weatherPick(), Math.random, hasTug());
     }
     t.high = t.high || SW.temperature.draw(highPick());
     t.morning = t.morning || rollMorning(contest() || school() ? 'chance' : SW.fullDay.fogPick());
@@ -258,7 +258,7 @@
       const mph = drawWind(),
         level = nearest(mph);
       r.wind = { mph: level ? mph : 0, level, cross: wind.rollDay(level) };
-      r.weather = SW.dayWeather.draw(weatherPick());
+      r.weather = SW.dayWeather.draw(weatherPick(), Math.random, hasTug());
       save();
     }
     if (r.wind.mph === undefined) r.wind.mph = speedOf(r.wind.level); // (a day saved by an older build, with a wind picked in the menu)
@@ -281,6 +281,9 @@
     }
     save();
   }
+  // Is there a tug to fly behind on this kind of day? Then some days blow from the north or south (sim/day-weather.js). Not in career mode, a
+  // competition or a Wingman Weekend yet.
+  const hasTug = () => kind() === 'full' && !!(SW.aerotow && SW.aerotow.feat());
   const weatherPick = () => (SW.dayWeather.PICKS.includes(store.get('dayWeather')) ? store.get('dayWeather') : 'chance');
   // Puts the day's air on the hill: its wind, its morning and its weather. The clock starts after it.
   function setAir(r) {
@@ -499,7 +502,7 @@
       delete r.next;
       save();
       if (!r.wind || r.over) return;
-      r.weather = SW.dayWeather.draw(pick);
+      r.weather = SW.dayWeather.draw(pick, Math.random, hasTug());
       changed(r);
     },
     highPick,
@@ -549,6 +552,8 @@
     },
     // The plan of the day under way (src/sim/day-weather.js), or null
     weather: () => record().weather || null,
+    // a north or south day with a tug: nobody launches the mountain, the start is from the cart in the landing field (ui/setup-area.js)
+    towDay: () => hasTug() && SW.dayWeather.towDay(record().weather),
     // The wind level the day is flown on. resetRun (app/run-state.js) asks it.
     windLevel: () => windOf(record()).level,
     nextDay,

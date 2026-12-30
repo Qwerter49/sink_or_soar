@@ -101,6 +101,7 @@ const setupArea = (() => {
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
       state = 'ready';
+      if (SW.fullDay.towDay()) SW.aerotow.start(); // a north or south day: down in the landing field, on the cart behind the tug (sim/aerotow.js)
     });
   };
   const toSetup = () => fadeTo(stand);
@@ -252,7 +253,12 @@ const setupArea = (() => {
   };
   const why = d => WHY[d.out ? 'out' : d.why] || '';
   // What the weather did to a whole day (src/sim/day-weather.js)
-  const SKY = { back: ' The wind blew over the back from midday on.', develops: ' The clouds over-developed and shut out the sun.' };
+  const SKY = {
+    back: ' The wind blew over the back from midday on.',
+    develops: ' The clouds over-developed and shut out the sun.',
+    north: ' The wind was from the north all day: no launching the mountain, an aerotow day.',
+    south: ' The wind was from the south all day: no launching the mountain, an aerotow day.'
+  };
   const HOW = ['', 'BROKE A TUBE', 'BROKE THE FRAME', 'GLIDER DESTROYED']; // by crash tier
   const DAY_OF = d => `DAY ${d.no} OF ${SW.fullDay.days()}`;
   let dayToSee = false; // the flight on the results screen ended the day: its first button leads to the day's results
@@ -481,6 +487,8 @@ const setupArea = (() => {
     if (strength < 0.1) return '';
     return h < 12.5 ? ', first thermals' : h < 13.5 ? ', thermals building' : strength > 0.8 ? ', strong thermals' : ', thermals fading';
   }
+  // ...a north or south day, when the mountain is shut and the tug flies (src/sim/day-weather.js)...
+  const towWords = () => (SW.fullDay.towDay() ? ` \u00b7 ${SW.fullDay.weather().kind} wind, an aerotow day` : '');
   // ...and in the morning, what the weather report has for 2 PM (src/modes/forecast.js: it can be wrong).
   function laterWords() {
     if (SW.day.hour >= 12) return '';
@@ -513,7 +521,7 @@ const setupArea = (() => {
     write($('setupTime'), `${SW.day.text(h)}${SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : ''}`);
     write(
       $('setupLine'),
-      `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${laterWords()}${todayWords(d, n)}`
+      `${partOfDay(h)} \u00b7 ${tempWords(SW.day.now.temp)}, ${airWords()}${fogWords()}${liftWords()}${towWords()}${laterWords()}${todayWords(d, n)}`
     );
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
@@ -522,7 +530,10 @@ const setupArea = (() => {
       shut = SW.career.timeShut();
     rampBtn.disabled = stopped && !shut; // (outside your hours a press says why)
     rampBtn.classList.toggle('shut', !!shut);
-    write(rampBtn.firstElementChild, shut ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}` : 'TO THE RAMP');
+    write(
+      rampBtn.firstElementChild,
+      shut ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}` : SW.fullDay.towDay() ? 'AEROTOW FROM THE FIELD' : 'TO THE RAMP'
+    );
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);
     rushBtn.classList.toggle('on', held.size > 0);

@@ -207,6 +207,7 @@ The owner, 2026-12-28: launch windows less consistent, with more cross and tail 
 | Usual | 65% | The wind swings off the launch for half an hour to an hour at a time, and back |
 | Over the back | 15% | From some time between 11 and 12:15 until 5 to 6:45 PM it comes from behind. Early morning and, as a rule, the evening can be flown |
 | Over-develops | 20% | The turns of a usual day, and clouds that shut out the sun |
+| North or south wind | 20% of the days of Daily flying on DEV, taken from the usual ones (Build 686; none elsewhere) | The wind blows along the landing field all day at every height. The mountain is shut; the start is an aerotow from the field (docs/AEROTOW.md) |
 
 **The turns.** The share of the time that the wind is off, on a usual day: none before 9:30, 10% at 10:30, 20% at noon, 35% at 2 PM, 40% at 4, 10% at 7. Some days have half of that, some half as much again. At first one turn in four comes from behind, by 4 PM every second one. A turn takes 12 minutes of the day.
 
