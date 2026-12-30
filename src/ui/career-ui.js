@@ -708,7 +708,9 @@ SW.careerUi = (() => {
           // (what the bar over the list is made of: at the end, so that the things to buy come first)
           `<p class="fine">Efficiency: ${C.effParts()
             .map(([what, n, most]) => `${escHtml(what)} ${n}/${most}`)
-            .join(', ')}. The sail loses 1 every 10 flying hours.</p>`,
+            .join(
+              ', '
+            )}, wires ${['-1', '0', '+1'][C.wirePts() + 1]}. The sail loses 1 every 10 flying hours. Thin wires give 1 but break sooner, thick ones cost 1 and hold longer: change them in the workshop.</p>`,
         act: {
           garage(part) {
             close();

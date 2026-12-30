@@ -4,7 +4,7 @@
    Used by: dev/dev-tools.js.
 */
 'use strict';
-window.SW_BUILD = { n: 643, at: '2026-12-30 17:19 UTC' };
+window.SW_BUILD = { n: 644, at: '2026-12-30 17:24 UTC' };
 (() => {
   const el = document.getElementById('buildTag');
   if (el)

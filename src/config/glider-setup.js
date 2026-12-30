@@ -16,8 +16,9 @@
      gear()              what you wear, over the colors that SCHEMES gives (render/glider-model.js): { pod, stripe, helmet }, those you picked
      frame(setup)        names what the shape of the frame depends on, for whoever keeps shapes
 
-   What flies differently: `trim` alone (TRIM, below). `wires` count for how much the glider bears before it breaks (src/sim/breakup.js). In career mode the speed base tube, the aero down tubes and the aero king post help as ever once you
-   own them (modes/career.js), whatever you hang on the glider. All else is looks.
+   What flies differently: `trim` alone (TRIM, below). `wires` count for how much the glider bears before it breaks (src/sim/breakup.js) and, in career
+   mode, for its efficiency (modes/career.js). There the speed base tube, the aero down tubes and the aero king post help as ever once you own them,
+   whatever you hang on the glider. All else is looks.
    Saved: in free flight under `setups`, in career mode with the glider in the career's own save. Only what differs from the glider as it comes is kept, so a
    new default reaches everybody who has not picked that part. The harness and the helmet are yours and go from glider to glider: `gear`.
 
@@ -106,9 +107,9 @@ SW.gliderSetup = (() => {
           id: 'wires',
           name: 'Wires',
           list: [
-            o('thin', '5/64 in', 'Thin: breaks sooner'),
+            o('thin', '5/64 in', 'Breaks sooner. Career: +1 efficiency'),
             o('stock', '3/32 in', 'As it comes'),
-            o('heavy', '1/8 in', 'Strongest, for aerobatics')
+            o('heavy', '1/8 in', 'Strongest. Career: -1 efficiency')
           ]
         }
       ]

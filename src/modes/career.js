@@ -16,6 +16,7 @@
 
    Efficiency: how well your glider flies, 0 (the school's) to EFF_MOST (better than the same glider elsewhere in the game). Up to SAIL_PTS for the sail, which loses one
      every SAIL_H hours (a used glider comes with USED_H on it), and a point each for the speed base tube, the aero down tubes, the aero king post, a pod and a full face helmet.
+     The wires picked in the workshop: thin ones a point more, thick ones a point less (WIRE_PTS), and the glider breaks sooner or later (src/sim/breakup.js).
      Less of it makes the glider sink more (worn, SINK); without a speed base tube the nose does not go down as far.
 
    This file is the rules and the save; src/ui/career-ui.js puts them on the screen, src/ui/career-cards.js has the words and pictures.
@@ -183,8 +184,10 @@
     WORN = [...KIT, ...CLOTHES, 'vario', 'nav']; // all you carry from glider to glider. nav: the vario with the thermal assistant
   const SAIL_PTS = 8,
     SAIL_H = 10, // hours of flight that cost a point
-    EFF_MOST = SAIL_PTS + PARTS.length + 2;
-  /* How much a glider sinks by its efficiency, times the game's own numbers: [slow, fast] (the induced and the parasite part), from none to EFF_MOST. In an event
+    WIRE_PTS = { thin: 1, heavy: -1 },
+    EFF_FULL = SAIL_PTS + PARTS.length + 2, // everything the shop sells, on the wires a glider comes with
+    EFF_MOST = EFF_FULL + WIRE_PTS.thin;
+  /* How much a glider sinks by its efficiency, times the game's own numbers: [slow, fast] (the induced and the parasite part), from none to EFF_FULL, and as much again for each point over it. In an event
      nobody has better than the game's own. dive: without a speed base tube this share of the steepest dive.
      The Alpha is the bottom of the ladder: from the ramp to the landing field at trim it has about 430 ft to spare, the school's Falcon 570 prone (enough for
      the whole box pattern and a landing), and a new one with everything 710. */
@@ -652,7 +655,9 @@
       ['Full face helmet', s.kit.helmet ? 1 : 0, 1]
     ];
   };
-  const efficiency = s => effParts(s).reduce((sum, [, n]) => sum + n, 0);
+  // What the wires on your glider give or cost
+  const wirePts = (s = look()) => WIRE_PTS[(s.wings[s.fly].look || {}).wires] || 0;
+  const efficiency = s => Math.max(0, effParts(s).reduce((sum, [, n]) => sum + n, 0) + wirePts(s));
   const fixPrice = (s, k) => (s.wings[k] && s.wings[k].broken && owns(s, k) ? FIX[s.wings[k].broken - 1] : 0);
   const tearPrice = (s, k) => {
     const { torn } = s.wings[k];
@@ -666,7 +671,7 @@
   let made = null;
   // Glider g with `eff` points of efficiency, and with or without a speed base tube. least: no less than this share of the game's own sink
   function withGear(g, eff, bar, least = 0) {
-    const lack = 1 - eff / EFF_MOST,
+    const lack = 1 - eff / EFF_FULL,
       [slow, fast] = [0, 1].map(i => Math.max(SINK.full[i] + (SINK.none[i] - SINK.full[i]) * lack, least)),
       dive = bar ? 1 : SINK.dive,
       w = { ...g, pa: g.pa * slow, pb: g.pb * fast, maxDn: g.maxDn * dive, dive: g.dive * dive };
@@ -1255,6 +1260,7 @@
     SENIOR,
     WINGS,
     EFF_MOST,
+    EFF_FULL,
     SPORT_AT,
     SINK,
     FREE_AT,
@@ -1348,6 +1354,7 @@
     setDesigns,
     efficiency: () => efficiency(look()),
     effParts: () => effParts(),
+    wirePts: () => wirePts(),
     shop,
     buy,
     sellPrice: k => sellPrice(look(), k),

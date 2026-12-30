@@ -829,6 +829,18 @@ const PARTS = {
       A.save().kit.chute === 1 && Math.abs(sink() - best) < 1e-9 && P.run('GL.maxDn') === dive,
       sink()
     );
+    const wires = id => P.run(`SW.gliderSetup.change('wires', '${id}')`);
+    const got = ['thin', 'heavy', 'stock'].map(id => (wires(id), [eff(), sink(), P.run('SW.breakup.integrity()')]));
+    check(
+      'thin wires give a point, thick ones cost one',
+      got.map(g => g[0]).join() === '14,12,13' && P.run('SW.career.EFF_MOST') === 14,
+      got
+    );
+    check('...it glides better or worse for it, and breaks sooner or later', got[0][1] < best && got[1][1] > best && Math.abs(got[2][1] - best) < 1e-9 && got[0][2] < got[2][2] && got[1][2] > got[2][2], got); // prettier-ignore
+    wires('thin');
+    P.run(`SW.careerUi.page('shop')`);
+    check('...and the shop says so', /14 of 14/.test(P.text('#ccTitle')) && /wires \+1/.test(P.text('#ccBody')), P.text('#ccBody'));
+    wires('stock');
     P.run('SW.careerUi.close()');
     P.run(`SW.career.dev.add('hours', 10)`);
     check('10 hours cost a point', eff() === 12, eff());

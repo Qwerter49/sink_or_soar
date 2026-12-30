@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 644: wires and efficiency in career mode. To try: in the workshop put thin, then thick wires on your own glider and look at the shop: the efficiency goes one up or one down, now out of 14. In a competition thin wires never make a glider better than the game's own.
+
 Build 643: the monkey bar (`src/sim/monkey-bar.js`, `BAR`; pose: `MONKEY` in `src/render/pilot-pose.js`). To try: in a free flight high up press MONKEY BAR on the phone while steering with the other thumb, by touch and by tilt; roll, pull in and push out, and go back to prone. Is it shaky enough, or too tame? Then low over the trees in freestyle: are the points right beside a swoop or a wingover (10 s high up is worth about two wingovers)? In career: DEV jump "The monkey bar", read Joe, fly the task. Claude's choices, to change if wrong: 24° of bank, 0.9 s of bar, 60 s of pay in one go, a repeat is worth 0.8 of the one before, the sim speed stays at 1x, and it is off in competitions, the race and cross-country. Not tested on a real phone, controller or graphics card.
 
 Build 642: Nothing to see: Lookout and Henson's should look as before.

@@ -73,7 +73,7 @@
     upAfter: 60 // ...this many s off the ramp (the dive off it is none)
   };
 
-  /* What career mode's pilots fly: [glider (its key in GLIDERS), efficiency (0 .. SW.career.EFF_MOST)]; none here: what you fly. PAULA and RAFE
+  /* What career mode's pilots fly: [glider (its key in GLIDERS), efficiency (0 .. SW.career.EFF_FULL)]; none here: what you fly. PAULA and RAFE
      always do; BEN too while you are on a Falcon, or PAULA is not there yet. */
   const GEAR = {
     SUKI: ['falcon', 0], // the school's
