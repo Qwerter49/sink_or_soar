@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
-Nothing yet.
+Build 612 brings the workshop's print style to the simulator, three button sounds, a saved mixer and four original instrumental loops. Arcade stays separate. On a phone, check the rack in both orientations and listen through the walk to launch, a workshop visit, takeoff, pause and return to the menu.
 
 ## Not flown by the owner before 611r went out
 

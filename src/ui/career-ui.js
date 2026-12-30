@@ -793,7 +793,9 @@ SW.careerUi = (() => {
     if (!SW.FEAT.career) return;
     const f = C.next();
     const { flights } = C.look();
-    $('careerSub').textContent = `Day ${f.day} \u00b7 ${f.title}${flights ? ` \u00b7 ${flights} flown` : ''}`;
+    const lesson = f.title.match(/lesson \d+ of \d+/i);
+    $('careerSub').textContent = `Day ${f.day} · ${lesson ? lesson[0] : f.title.split(',')[0]}`;
+    $('btnCareer').title = f.title + (flights ? ' · ' + flights + ' flown' : '');
     $('btnCareer').classList.toggle('continued', C.started());
     $('btnCareerRestart').hidden = !C.started();
     $('btnCareerRestart').textContent = restart.armed() ? 'TAP AGAIN' : 'RESTART CAREER';

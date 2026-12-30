@@ -1,7 +1,7 @@
 /* The field notebook's pages (its looks: ui/journal.css): nothing in the book scrolls. What doesn't fit on a page goes on the next one, turned
    with the buttons under it, a swipe or the mouse wheel. On a desktop the book is also scaled up to fill the window.
    A "leaf" is the part of a card that runs over into pages: it is laid out in columns, and a page is as many columns as it shows at once.
-   The main menu and pause are one page each, drawn smaller where a small screen needs it.
+   The main menu uses the responsive rack in card-rack.css. Pause fits a single page.
    Uses: the DOM only. Used by: index.html; ui/journal.css reads html.jBook, html.jBig, --j-z, --j-w and --j-h.
 */
 'use strict';
@@ -114,11 +114,11 @@
     book.pages = Math.ceil(filled / columns);
     turn(book, book.page);
   }
-  // A card (or the main menu's page) whose fixed parts don't fit a small screen is drawn smaller
-  const squeezed = [...document.querySelectorAll('#menuCard > .mpage[data-page="home"], .overlay > .card')];
+  // Shrink cards with fixed parts that don't fit. The home rack has its own responsive layout.
+  const squeezed = [...document.querySelectorAll('.overlay > .card')];
   function squeeze(el) {
     el.style.zoom = '';
-    if (root.classList.contains('jBig') || el.offsetParent === null || el.id === 'rackHome' || el.closest('#menu.rackOpen')) return;
+    if (root.classList.contains('jBig') || el.offsetParent === null || el.closest('#menu.rackOpen')) return;
     for (let z = 1, i = 0; i < 3 && el.scrollHeight > el.clientHeight + 1 && el.clientHeight > 0; i++) {
       z = Math.max(0.55, (z * el.clientHeight) / el.scrollHeight);
       el.style.zoom = z.toFixed(3);

@@ -4,6 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+### DEV Build 612 (2026-12-30) · Card Rack and sound
+
+- The simulator uses the workshop's print style for the home rack, flight options, career cards and controls. Site cards illustrate Lookout, Henson's Gap and the training hills.
+- Open Sound from home, settings or pause. Pick a button sound, adjust the five levels or mute everything. Launch steps, sail tension and touchdown all respond to flight state.
+- Four original instrumentals follow the main menu, the walk around launch, the workshop and flight. Each loads on demand and fades into the next. Flight music sits lower in the mix so the vario stays clear.
+
 ## Build 611r (2026-12-29): the workshop, assists that fly long flights, and energy, weather and cold in career mode
 
 DEV Builds 568 to 611 on top of 567r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over; a game speed picked on the DEV screen needs picking again. What each DEV build changed, in full, is in this file at commit 2f2ac8a.

@@ -2,7 +2,9 @@
 
 A 3D hang gliding game that runs in the browser. Soar real ridges at Lookout Mountain (Trenton, Georgia) and Henson's Gap, work thermals, and fly cross-country, competitions and freestyle on gliders modelled on real wings. The original gate-racing game (formerly Ground Horny) lives on as the Arcade.
 
-The build in play is shown on the main menu and set in `src/app/version.js`; [CHANGELOG.md](CHANGELOG.md) lists every release.
+Open **More** on the main menu to see the build set in `src/app/version.js`. [CHANGELOG.md](CHANGELOG.md) lists every release.
+
+The simulator starts its soundtrack on the first tap, click or key press. **Sound** on the main menu or pause screen opens the mixer. Choose Latch, Paper or Buckle and set music, buttons, wind, gear and vario levels. Settings are saved on this device. The existing vario switch still controls whether the instrument beeps.
 
 ## Screenshots
 
@@ -39,7 +41,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Graphics are picked per device: Ultra on computers that can run it (SETTINGS > GRAPHICS has every level, from Max for strong graphics cards to the phone graphics). Phones and tablets get the phone graphics; in dev mode they can try the PC levels below Ultra. SETTINGS > GRAPHICS SETTINGS, also in the pause menu, sets the parts one by one: resolution, shadows, tree distance, frame rate, brightness, field of view and the effects ([docs/PERFORMANCE.md](docs/PERFORMANCE.md) says what each does and costs). On a computer `?gfx=full` or `?gfx=phone` in the address chooses by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
+Graphics are picked per device: Ultra on computers that can run it (SETTINGS > GRAPHICS has every level, from Max for strong graphics cards to the phone graphics). Phones and tablets get the phone graphics; in dev mode they can try the PC levels below Ultra. SETTINGS > GRAPHICS SETTINGS, also in the pause menu, sets the parts one by one: resolution, shadows, tree distance, frame rate, brightness, field of view and the effects ([docs/PERFORMANCE.md](docs/PERFORMANCE.md) says what each does and costs). On a computer `?gfx=full` or `?gfx=phone` in the address chooses by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`.
 
 ## Tech stack
 
@@ -54,7 +56,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`), the pilot's glory on all clouds (`src/render/glory.js`) | Written in those files |
 | Ultra graphics (computers) | Our own WebGL 2 shaders and generated textures and shapes, no downloads | Haze and sky, volumetric clouds, HDR picture, leaf-card trees, ground, grass, glider and pilot | `src/render/ultra/` (8 files; `core.js` says what each does), loaded by `index.html` unless the phone graphics are picked; switched by `SW.gfx.setQuality('ultra')` |
 | Post-processing | three.js r128 `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass` | Glow and colour grade on High (`src/render/gfx.js`) | The Arcade always loads them; the simulator only for HIGH + EFFECTS, picked in SETTINGS on a computer |
-| Audio | Web Audio API, all sound made in code (oscillators, filtered noise) | Wind, vario, flutter, creak, crash | `src/audio/sound-engine.js`, `src/audio/audio.js` |
+| Audio | Web Audio API, synthesized effects and four original MP3 loops | Menu, walking, workshop and flight music, button feedback, wind, vario and gear | `src/audio/` and `npm run sound-mix` |
 | Input | Pointer Events, keyboard, DeviceOrientation (tilt), Gamepad API, Vibration API and gamepad rumble (`vibrationActuator`) | Flying, looking around, menus | `src/input/devices.js`, `src/input/steering.js` (tilt or touch), `src/input/input-state.js` |
 | Screen | Fullscreen API, Screen Wake Lock | Full screen at flight start and screen kept awake; no orientation lock | `src/ui/scoreboard-ui.js` |
 | Saved data | `localStorage` | Settings, bests, flight tracks, competitions | Keys `groundhorny.*` (via `store` in `src/app/shared.js`; the separate graphics settings are `groundhorny.gfxOwn`), competitions under `comp.v1`, `comp.sport.v1` (and `.hensons`), `comp.last` (`src/modes/comp.js`) |

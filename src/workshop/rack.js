@@ -104,7 +104,7 @@ SW.workshop.rack = (() => {
       if (value(r) !== id) setups.change(r.id, id === STOCK ? '' : id);
     }
     SW.workshop.changed();
-    SW.feedback.play("fit", 2);
+    SW.feedback.play('fit', 2);
     stage.dress(setupNow(), varioNow(), SAIL_ROWS.includes(r.id) ? 'sail' : 'frame');
   }
   // Another glider: the hoist brings it, and from then on you fly it
@@ -142,7 +142,7 @@ SW.workshop.rack = (() => {
       setups.change(r.id, id);
     }
     SW.workshop.changed();
-    SW.feedback.play("go", 2);
+    SW.feedback.play('go', 2);
     stage.dress(setupNow(), varioNow());
   }
   const viewNow = () => {

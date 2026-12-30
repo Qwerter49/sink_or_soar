@@ -112,7 +112,7 @@
     o.stop(t + (dur || 0.12) + 0.02);
   };
   // One short noise burst from t (s, audio clock): a filter sweeping through hz [[Hz, s from t], ...], up to vol over up s, silent by down s. Returns the filter.
-  function burst(t, type, q, hz, vol, up, down) {
+  function burst(t, type, q, hz, vol, up, down, bus = gearBus) {
     const src = noiseSource(),
       f = ac.createBiquadFilter(),
       g = ac.createGain();
@@ -120,7 +120,7 @@
     f.Q.value = q;
     hz.forEach(([to, s], i) => (i ? f.frequency.exponentialRampToValueAtTime(to, t + s) : f.frequency.setValueAtTime(to, t)));
     fade(g, t, vol, up, down);
-    src.connect(f).connect(g).connect(gearBus);
+    src.connect(f).connect(g).connect(bus);
     src.stop(t + down + 0.05);
     return f;
   }
@@ -136,7 +136,8 @@
       ],
       0.25 * strength,
       0.12,
-      0.5
+      0.5,
+      windBus
     );
   /* A crash (src/render/crash-fx.js): a thud, and with crack > 0 that many sharp snaps of breaking aluminium tubes, a few ms apart. */
   A.crunch = (strength, crack) => {
@@ -162,7 +163,7 @@
     o.frequency.setValueAtTime(110, t);
     o.frequency.exponentialRampToValueAtTime(42, t + 0.3);
     fade(g, t, 0.5 * (0.3 + 0.7 * (k || 0.5)), 0.02, 0.38);
-    o.connect(g).connect(master);
+    o.connect(g).connect(gearBus);
     o.start(t);
     o.stop(t + 0.42);
   };

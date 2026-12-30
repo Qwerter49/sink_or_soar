@@ -34,8 +34,7 @@ SW.workshop = (() => {
     page.hidden = true;
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-label', 'Workshop');
-    for (const href of [`${FOLDER}workshop.css`])
-      document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${FOLDER}workshop.css` }));
     document.body.append(page);
   }
   const script = src =>

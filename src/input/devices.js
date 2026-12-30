@@ -701,6 +701,12 @@ function padMenu(press, L) {
       else dy = Math.sign(L[1]);
     }
   } else pad.navT = 0;
+  if (dx && ov.id === 'soundMix' && padFoc.type === 'range') {
+    padFoc.value = String(Number(padFoc.value) + dx * 5);
+    padFoc.dispatchEvent(new Event('input', { bubbles: true }));
+    padFoc.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
   if (dx || dy) {
     const r0 = padFoc.getBoundingClientRect(),
       cx = r0.left + r0.width / 2,

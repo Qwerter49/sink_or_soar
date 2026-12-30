@@ -32,6 +32,7 @@
     "hills": "node tests/hills.cjs",
     "lessons": "node tests/lessons.cjs && node tests/lessons.cjs falcon",
     "barrels": "node tests/barrels.cjs",
+    "sound-mix": "node tests/sound-mix.cjs",
     "phone-menu": "node tests/phone-menu.cjs",
     "graphics": "node tests/graphics-settings.cjs",
     "site-cards": "node tools/make-site-cards.cjs",

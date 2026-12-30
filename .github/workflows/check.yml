@@ -46,6 +46,8 @@ jobs:
         run: node tests/wingman.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
         run: node tests/phone-menu.cjs
+      - name: Music transitions, pause and sound mix
+        run: node tests/sound-mix.cjs
       - name: The Alpha, the training glider (its glide and turns, no stall, upright at the hills, offered only there)
         run: node tests/alpha.cjs
       - name: The Falcon's open frame (shown on the right gliders, clear of the cloth, folded in a wreck and whole again after)

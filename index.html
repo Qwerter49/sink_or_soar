@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html id="simulator"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <!-- The game's icon, drawn in src/icons/icon.svg (tools/make-icons.cjs makes the PNG sizes). These lines must stay inside the head:
      browsers ignore an icon or a manifest further down. svg: browser tabs; png 32: older browsers; 180: iPhone and iPad home screens; the manifest:
      name and icon of an Android home screen shortcut. -->
@@ -97,7 +97,7 @@
         <div class="rackTop">
           <span class="rackBrand"><svg aria-hidden="true" viewBox="0 0 66 32" fill="currentColor"><path d="M1 23 33 2 65 23 33 14zM30 17l-4 9h14l-4-9 3 1 6 11H21l6-11zM32 12h2v18h-2z"/></svg>Lookout Mountain</span>
           <button id="btnSound" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>Sound</button>
-          <button id="btnSettings" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h8m4 0h6M3 12h3m4 0h11M3 18h11m4 0h3M11 4v4h4V4zM6 10v4h4v-4zm8 6v4h4v-4z"/></svg>SETTINGS</button>
+          <button id="btnSettings" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h8m4 0h6M3 12h3m4 0h11M3 18h11m4 0h3M11 4v4h4V4zM6 10v4h4v-4zm8 6v4h4v-4z"/></svg><span>SETTINGS</span></button>
         </div>
         <h1 id="gameTitle" aria-label="Sink or Soar"><span>Sink</span><i>or</i><span>Soar</span></h1>
         <button id="btnFlyLast" hidden title="Launch with your last setup"><span class="flyT">FLY AGAIN <svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span><span id="flyLastSub"></span></button>
@@ -111,8 +111,8 @@
         <button id="btnWorkshop" class="rackTile"><span class="rackPrint"></span><span class="flyT">WORKSHOP</span><span class="opt-s">Tune your glider</span></button>
       </div>
       <footer class="rackFoot">
-        <button id="btnHowHome"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4q4-2 9 1 5-3 9-1v15q-4-2-9 1-5-3-9-1zM12 5v15"/></svg>HOW TO FLY</button>
-        <button id="btnBoard"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 3h10v7a5 5 0 0 1-10 0zM6 5H3q0 7 5 7m10-7h3q0 7-5 7M12 15v5m-4 1h8"/></svg>MY BESTS</button>
+        <button id="btnHowHome"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4q4-2 9 1 5-3 9-1v15q-4-2-9 1-5-3-9-1zM12 5v15"/></svg><span>HOW TO FLY</span></button>
+        <button id="btnBoard"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 3h10v7a5 5 0 0 1-10 0zM6 5H3q0 7 5 7m10-7h3q0 7-5 7M12 15v5m-4 1h8"/></svg><span>MY BESTS</span></button>
         <div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div>
         <details id="rackMore">
           <summary tabindex="0">More</summary>

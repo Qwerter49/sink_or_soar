@@ -328,7 +328,8 @@ function open({
   const realImmediate = setImmediate;
 
   /* ---------- Downloads ---------- */
-  const net = { mode: 'ok', bytes: 0, files: [], partly: 0 }; // partly: while 'offline', this many downloads still work first
+  // Keep the full request log and measure map budgets independently of the soundtrack.
+  const net = { mode: 'ok', bytes: 0, files: [], nonMusic: { bytes: 0, files: [] }, partly: 0 }; // partly: while 'offline', this many downloads still work first
   async function fetchFile(url, { signal } = {}) {
     if (!String(url).startsWith('src/')) return new Promise(() => {});
     const refused = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
@@ -338,6 +339,10 @@ function open({
     const data = fs.readFileSync(path.join(root, url));
     net.bytes += data.length;
     net.files.push(url);
+    if (!/^src\/audio\/music\/(menu|walk|shop|air)\.mp3$/.test(url)) {
+      net.nonMusic.files.push(url);
+      net.nonMusic.bytes += data.length;
+    }
     return new Response(data);
   }
 

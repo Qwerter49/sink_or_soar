@@ -1,0 +1,10 @@
+<!-- lookout site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="166" cy="42" r="31" fill="#8c2a1f"/>
+ <path d="M0 20H75L37 16ZM131 31H240l-53-5ZM70 35l55-3-14 4Z" fill="#efe6cf"/>
+ <path fill="#a88755" d="M0 54L37 43 84 52 109 45 151 53 206 37 240 48V120H0Z"/><path fill="#efe6cf" d="M70 64Q220 47 165 71T51 114H31Q70 91 130 81T70 64"/><path fill="#181613" d="M0 28L45 43 91 55 115 72 136 78 114 83 55 82 110 95 153 120H0Z"/><path fill="#dfa54e" d="M10 54L118 72 149 87 37 70Z"/><path fill="#efe6cf" d="M20 57L117 74 137 84 42 69Z"/>
+ <g transform="translate(108 8) rotate(-11)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

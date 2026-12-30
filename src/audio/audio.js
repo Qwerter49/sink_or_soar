@@ -1,6 +1,6 @@
 /* WebAudio: wind noise, vario beeps, beeps, stall warning, vibration.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: audio/sound-engine.js, util/util.js, input/input-state.js, render/gforce.js, ui/settings.js, app/shared.js.
+   Uses: audio/sound-engine.js, audio/feedback.js, audio/music.js, util/util.js, input/input-state.js, render/gforce.js, ui/settings.js, app/shared.js.
    Used by: sim/flight.js, sim/launch.js, sim/landing.js, sim/tricks.js, sim/scoring.js, sim/free-score.js, modes/freestyle.js,
      ui/menus.js, ui/scoreboard-ui.js, dev/dev-tools.js, modes/highlights.js, app/main-loop.js.
 */

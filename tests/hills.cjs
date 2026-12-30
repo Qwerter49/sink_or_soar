@@ -80,8 +80,10 @@ const PARTS = {
     const P = open({ saved: { world: 'hills', mode: 'free', flights: 1, windLevel: 0, launchKind: 'tow' } });
     await P.click('#btnFlyLast');
     check('a launch loads the hills', (await P.wait(20, LOADED)) && P.run("E.world.key === 'hills'"), P.errors);
-    check('with their own files only', P.net.files.length === 4 && !P.net.files.some(f => /lookout|hensons|region/.test(f)), P.net.files);
-    check('less than 300 KB of them', P.net.bytes < 300e3, P.net.bytes);
+    const maps = P.net.nonMusic;
+    check('with their own files only', maps.files.length === 4 && !maps.files.some(f => /lookout|hensons|region/.test(f)), maps.files);
+    check('less than 300 KB of them', maps.bytes < 300e3, maps.bytes);
+    check('menu and walking music under 1.4 MB together', P.net.bytes - maps.bytes < 1.4e6, P.net.bytes - maps.bytes);
     check('the small hill is the first choice', Math.abs(P.run('S.pos.x') + 150.3) < 1, P.run('S.pos.x'));
     P.run(STEADY);
     P.run('startLaunch()');
@@ -107,7 +109,7 @@ const PARTS = {
     check('it flies', await P.wait(12, "state === 'flying' && S.airT > 2"), P.run('state + crashCause'));
     await quitToMenu(P);
 
-    const before = P.net.files.length;
+    const before = maps.files.length;
     await P.click('CUSTOM FLIGHT');
     await P.click('Lookout');
     await P.click('Free flight');
@@ -119,7 +121,7 @@ const PARTS = {
       (await P.wait(20, "state === 'flying' && SW.tow.on")) && P.run("E.world.key === 'lookout'"),
       P.errors
     );
-    check('and fetches only what is missing', P.net.files.length - before === P.run("SW.worldFiles.of('lookout').length") - 1);
+    check('and fetches only what is missing', maps.files.length - before === P.run("SW.worldFiles.of('lookout').length") - 1);
     console.log('WORLD ' + P.run(FINGERPRINT));
     check('no errors', !P.errors.length, P.errors);
   },
