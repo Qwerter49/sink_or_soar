@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 639: sink in steep turns and slipping turns (`turnSink`, `hardTurnSlip` in `src/sim/flight.js`; numbers in docs/PHYSICS.md, step 8). To try, high up, on the Falcon and on the Sport 3: hold a full turn for two or three circles and watch the height; do the same with a small push out. Is it enough, or too much? Then circle in a thermal at 1x and at 10x: it should climb as before. Fly a box pattern with one turn too steep. The golden flights were recorded again on purpose. Other pilots' own sink is unchanged. Not tested on a real phone, controller or graphics card.
+
 Build 638: Workshop on a phone held sideways: the picture reaches from the top of the screen down to the cards.
 
 Build 637: Workshop, page Gear: pick a harness and a helmet color, leave, and look at your pilot in flight. Also open the workshop on a phone held sideways. SETTINGS has no SAIL row any more, and your old colors are still on.

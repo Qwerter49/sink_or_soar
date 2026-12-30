@@ -66,6 +66,8 @@ jobs:
         run: node tests/stalls.cjs
       - name: A glider that breaks in the air, the fall and the parachute
         run: node tests/breakup.cjs
+      - name: Turns (a thermal circle stays cheap, a steep turn sinks, a hard one slips)
+        run: node tests/turns.cjs
       - name: Guided mountain flights (Dusty's words and the landing markers)
         run: node tests/mountain-guide.cjs
       - name: Top speed (no dive passes a glider's never-exceed speed or its steepest angle)

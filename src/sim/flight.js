@@ -236,7 +236,7 @@ function step(dt) {
   if (woOn) S.pushT = 0;
   else holdPushOut(dt, c, fastSim);
   const fl = (S.fl = !S.upright ? 0 : staysUpright() ? SW.hillFlight.build(flareAmount(input.pitch), dt) : flareAmount(input.pitch)); // flaring: upright, low and pushed out hard (src/sim/landing.js)
-  let pr = SW.settle.pitchRate(pitchRate(dt, c, bank, gam, fastSim, fl), gam);
+  let pr = SW.settle.pitchRate(pitchRate(dt, c, bank, gam, fastSim, fl) - slipNoseDrop(slip), gam);
   pr = launchPitch(dt, pr, c.p, gam);
   pr = wingBuffet(pr, slip, woOn, settled);
   if (!S.stalled && !c.looping) pr = limitDive(pr, gam);
@@ -412,6 +412,22 @@ const finalBank = (v, full) =>
     full,
     S.upright ? 0 : U.smooth(GL.vTrim * 1.3, GL.vTrim * 1.7, v)
   );
+/* How far a hard turn slips, 0 .. HARD_SLIP: from the bank HARD_SLIP_BANK[0] on, all of it at [1], with the roll held past HARD_SLIP_ROLL. None with the
+   bar pushed out past HARD_SLIP_PUSH[1], and none over the top of a wingover or a roll, nor at the training hills. */
+const HARD_SLIP = 0.75, // 0 (no slip) .. 1 (as far as with the bar pulled in)
+  HARD_SLIP_BANK = [48 * DEG, 66 * DEG],
+  HARD_SLIP_ROLL = [0.65, 0.95],
+  HARD_SLIP_PUSH = [0.08, 0.35],
+  SLIP_NOSE_DROP = 0.4; // rad/s: how firmly the nose falls toward the low wing in a full slip. It settles some degrees lower and a few mph faster
+const hardTurnSlip = (r, p, bank, trick) =>
+  trick || r * bank <= 0 || staysUpright()
+    ? 0
+    : HARD_SLIP *
+      U.smooth(...HARD_SLIP_ROLL, Math.abs(r)) *
+      U.smooth(...HARD_SLIP_BANK, Math.abs(bank)) *
+      U.smooth(100 * DEG, 85 * DEG, Math.abs(bank)) *
+      (1 - U.smooth(...HARD_SLIP_PUSH, -p));
+const slipNoseDrop = slip => (staysUpright() ? 0 : SLIP_NOSE_DROP * slip * Math.abs(_r.y) * Math.max(_u.y, 0)); // rad/s (more in a steeper bank; not at the training hills)
 /* 5. Roll. Returns rr, the roll rate (rad/s, + = rolling right), and slip (0 .. 1, how far the turn is slipping). */
 function rollRate(dt, c, bank, gam, fastSim, woOn) {
   const { r, p, ug, ma, looping } = c;
@@ -438,10 +454,13 @@ function rollRate(dt, c, bank, gam, fastSim, woOn) {
     rEase0 = lerp(0.75, 1, tEase);
   bankCap *= lerp(0.85, 1, tEase);
   let slip = GL.slipBank ? U.smooth(0, 0.35, (Math.abs(r) * bankCap) / GL.slipBank - 1) : 0;
-  // Slipping turn: hard roll with the bar pulled well in and the wing steep slips toward the low wing: the
-  // heading turns less, it sinks more, it slides sideways and the wing shudders (where slip is used below).
-  if (!S.stalled && !GL.tame)
+  // Slipping turn: the wing slides toward its low side, because it is banked further than the bar holds it up for. The heading turns less, it sinks
+  // more, the nose drops and the wing shudders (where slip is used below). Two ways into it: hard roll with the bar pulled well in...
+  if (!S.stalled && !GL.tame) {
     slip = Math.max(slip, U.smooth(0.6, 1.0, Math.abs(r)) * U.smooth(0.2, 0.75, p) * U.smooth(bankN * 0.6, bankN, Math.abs(bank)));
+    // ...and hard roll held in a steep bank. Pushing out a little pulls the turn round and ends this one.
+    slip = Math.max(slip, hardTurnSlip(r, p, bank, looping || woOn || S.rollOn));
+  }
   S.slip = slip;
   // on final the bar asks for little bank, less the slower you are
   const fk = finalK();
@@ -780,6 +799,19 @@ function updateSpeed(dt, pr, fl, woOn) {
   // and 450 on the RX.
   if (woOn) S.vel.y -= (WO_SINK[GL.key] || 0) * U.smooth(0, 0.6, WO.t) * (1 - U.smooth(0, 0.5, WO.calm));
 }
+/* What a steep turn costs in height, m/s of extra sink. A wing banked by b has to carry 1 / cos(b) of the weight, and the induced part of its sink
+   (GL.pa / v) grows with the square of that: 1 + tan²(b). The drag in updateSpeed has 1 + sin²(b) of it, which keeps the speed in a turn steady and
+   easy to hold. The rest, tan² x sin², is height only: 0.5 of the induced sink at 45 degrees, 2.3 at 60, 5.3 at 68. TURN_SINK_FROM fades it in, so that
+   a normal circle in a thermal, up to some 40 degrees, climbs as well as ever (a game aid) and a steep one pays. It stops growing at TURN_SINK_BANK. */
+const TURN_SINK_FROM = [Math.sin(33 * DEG), Math.sin(55 * DEG)], // the banks where it starts and where it is whole
+  TURN_SINK_BANK = 68 * DEG, // raise it for more sink in the very steepest turns only
+  TURN_SINK_MOST = Math.sin(TURN_SINK_BANK) ** 2;
+function turnSink(woOn) {
+  if (woOn || GL.tame || staysUpright() || S.loopOn || S.rollOn || _u.y <= 0) return 0; // (a wingover has its own: WO_SINK. Not at the training hills)
+  const s2 = Math.min(_r.y * _r.y, TURN_SINK_MOST);
+  return (((GL.pa * S.ge) / Math.max(S.v, V_STALL)) * s2 * s2 * U.smooth(...TURN_SINK_FROM, Math.abs(_r.y))) / (1 - s2);
+}
+const SLIP_SINK = 1.6; // m/s: the extra sink of a turn that slips all the way
 /* 12. Up and down: everything that adds to or takes from the climb rate besides the glide itself. */
 function updateVertical(dt, mush, slip, fl, woOn) {
   const D = SW.liftDbg; // (the worlds add their ridge and false-thermal parts here while liftAt runs: src/dev/dev-tools.js)
@@ -793,7 +825,7 @@ function updateVertical(dt, mush, slip, fl, woOn) {
   if (fl > 0) S.vel.y += FLARE_LIFT * fl * Math.max(0, S.v - V_STALL * 0.7); // ...and turns what speed is left into a brief balloon
   S.vel.y -= SW.launchStance.mush(); // (the bar let go too soon on the launch)
   if (S.stalled) S.vel.y -= GL.stallSink;
-  else S.vel.y -= 1.1 * mush + 1.6 * slip + (S.lightSt > 0 ? 0.5 : 0); // (a slipping turn sinks)
+  else S.vel.y -= 1.1 * mush + SLIP_SINK * slip + turnSink(woOn) + (S.lightSt > 0 ? 0.5 : 0);
   if (slip > 0 && !S.stalled && !woOn) {
     const sb = -_r.y,
       sh = Math.hypot(_r.x, _r.z) || 1;

@@ -16,6 +16,7 @@
     "free-highlights": "node tests/free-highlights.cjs",
     "stalls": "node tests/stalls.cjs",
     "breakup": "node tests/breakup.cjs",
+    "turns": "node tests/turns.cjs",
     "steering": "node tests/steering.cjs",
     "cloud-lift": "node tests/cloud-lift.cjs",
     "coring": "node tests/coring.cjs",
