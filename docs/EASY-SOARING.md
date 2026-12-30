@@ -10,7 +10,7 @@ Where they work (Jay: only a DEV setting in custom flights, and part of the upgr
 | Calm camera                                            | always                           | on, a switch on the DEV screen  |
 | Best glide, ridge running                              | with the thermal assistant vario | off, a switch on the DEV screen |
 | Hands off, time speeds up; the keys hold the bank      | always                           | off, a switch on the DEV screen |
-| Upright flights go to the landing field                | always                           | no such flights                 |
+| The instructor's guided flights (see below)            | always, in career mode           | no such flights                 |
 | Glides take you to lift                                | never                            | off, a switch on the DEV screen |
 | Cinematic launch and landing (a camera, not an assist) | off; the button or the setting   | off; the button or the setting  |
 

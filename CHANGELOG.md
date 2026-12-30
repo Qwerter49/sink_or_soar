@@ -4,7 +4,14 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
-### DEV Build 613 (2026-12-30) · Compact flight HUD
+### DEV Build 614 (2026-12-30) · Guided first flights and bigger wingovers
+
+- Career: after the training hills you go straight to Lookout, on the Alpha and then the Falcon (SOS-254). The second stay at the hills on the Falcon is gone, and so is the school morning: the full day starts after four mountain flights. Saved careers carry on where they were.
+- Career: the instructor flies your Alpha flights and your first five Falcon flights out over the red farmhouse and onto downwind. You get the bar at 150 ft, with DOWNWIND, BASE and FINAL markers on the first three flights with each wing.
+- Full days at Lookout: the clock runs in real time at set-up and on the ramp. Hold SPEED UP THE DAY to wait less.
+- Wingovers: smoother entry and recovery, up to 145° of bank on the Sport 3 and 179° on the Litespeed RX, and more points the further you go (SOS-255).
+
+### DEV Build 613 (2026-12-30) · Compact flight HUD (SOS-253, SOS-192)
 
 - Speed, height, score and flight time share the top edge. Wind, ground speed and simulation speed sit along the bottom. The vario, VG rope and flare tape use slimmer tracks.
 - Compact screens have one speed button. Tap 1× to pick a speed, then tap the active speed once to return to 1×.
@@ -12,7 +19,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 - Landing, warnings, spectator controls and the walking area use the Card Rack palette. On phones the career card starts folded. Open it with Show card.
 - Pause and open HUD settings to choose the readings to keep. Your existing choices carry over.
 
-### DEV Build 612 (2026-12-30) · Card Rack and sound
+### DEV Build 612 (2026-12-30) · Card Rack and sound (SOS-253)
 
 - The simulator uses the workshop's print style for the home rack, flight options, career cards and controls. Site cards illustrate Lookout, Henson's Gap and the training hills.
 - Open Sound from home, settings or pause. Pick a button sound, adjust the five levels or mute everything. Launch steps, sail tension and touchdown all respond to flight state.

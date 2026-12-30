@@ -239,7 +239,7 @@ SW.careerUi = (() => {
           .join(', ')}${all.length > 3 ? ` and ${all.length - 3} more` : ''}`
       : 'All tasks done. Fly as you like.';
   const taskWords = f => f.task || (f.daily ? openWords(C.tasks()) : '');
-  // A school morning at Lookout: Dusty says what the flight is, so the screen doesn't
+  // A school flight at Lookout: Dusty says what the flight is, so the screen doesn't
   const isSchool = f => !!f && f.site === 'lookout' && !f.daily && !f.event;
   const quiet = () => SW.lessons.on() || (C.on() && isSchool(C.current()));
   const cue = () => {

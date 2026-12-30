@@ -75,8 +75,8 @@ async function main() {
   const hour = run('SW.day.hour');
   await P.wait(30);
   check(
-    'half a minute at the set-up area is one minute of the day',
-    Math.abs((run('SW.day.hour') - hour) * 60 - 1) < 0.1,
+    'the clock runs in real time at the set-up area: half a minute is half a minute of the day',
+    Math.abs((run('SW.day.hour') - hour) * 60 - 0.5) < 0.05,
     (run('SW.day.hour') - hour) * 60
   );
 

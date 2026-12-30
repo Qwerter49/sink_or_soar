@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 614: guided first flights (SOS-254) and bigger wingovers (SOS-255). Try a new career from the second hill lesson to your first full day, on an upright and a prone flight: is the handover at 150 ft comfortable, and do the DOWNWIND, BASE and FINAL markers make sense? Load your old career and check it carries on. In Daily flying, the Daily comp and the Wingman Weekend, waiting at set-up and on the ramp now runs in real time: is that what you want there too? Fly wingovers on the Sport 3 and the RX, at full bank and linked.
+
 Build 613 moves the flight instruments to the edges and puts simulation speeds behind the 1× button on small screens. Check that the launch card clears the wing and pilot. Test the return to 1×, vario mute, VG drag and flare tape in both orientations. Show card opens career details while walking.
 
 Build 612 brings the workshop's print style to the simulator, three button sounds, a saved mixer and four original instrumental loops. Arcade stays separate. On a phone, check the rack in both orientations and listen through the walk to launch, a workshop visit, takeoff, pause and return to the menu.
