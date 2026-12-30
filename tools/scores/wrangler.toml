@@ -6,4 +6,4 @@ workers_dev = true
 [[d1_databases]]
 binding = "DB"
 database_name = "sinkorsoar-scores"
-database_id = "PUT-THE-ID-HERE"
+database_id = "e4466406-47b8-4b24-8f38-7d2330eae503"

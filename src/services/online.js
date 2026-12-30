@@ -9,7 +9,7 @@
    Used by: ui/scoreboard-ui.js. */
 'use strict';
 (() => {
-  const SCORES_URL = '', // the Worker's address, without a slash at the end ('' until it is set up: tools/scores/README.md)
+  const SCORES_URL = 'https://sinkorsoar-scores.sinkorsoar.workers.dev', // the Worker's address, without a slash at the end (tools/scores/README.md)
     HOSTS = ['sinkorsoar.com', 'www.sinkorsoar.com', 'qwerter49.github.io'],
     WAITING = 20; // flights kept while the server can't be reached
   // (a page or a test can point somewhere else; otherwise a copy run from a PC or a test never writes to the real board)

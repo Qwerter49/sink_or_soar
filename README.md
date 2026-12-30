@@ -33,7 +33,7 @@ Play online:
 
 The game is moving to its own address, sinkorsoar.com: [tools/domain/README.md](tools/domain/README.md).
 
-Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push to either branch; the addresses never change. The shared scoreboard only works on the game's claude.ai page.
+Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push to either branch; the addresses never change. The shared scoreboard of all pilots is on DEV only so far (`tools/scores/`).
 
 No build step and no install. The game is plain HTML, CSS and JavaScript; three.js r128 and fonts load from public CDNs, so you need an internet connection.
 
@@ -62,7 +62,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Input | Pointer Events, keyboard, DeviceOrientation (tilt), Gamepad API, Vibration API and gamepad rumble (`vibrationActuator`) | Flying, looking around, menus | `src/input/devices.js`, `src/input/steering.js` (tilt or touch), `src/input/input-state.js` |
 | Screen | Fullscreen API, Screen Wake Lock | Full screen at flight start and screen kept awake; no orientation lock | `src/ui/scoreboard-ui.js` |
 | Saved data | `localStorage` | Settings, bests, flight tracks, competitions | Keys `groundhorny.*` (via `store` in `src/app/shared.js`; the separate graphics settings are `groundhorny.gfxOwn`), competitions under `comp.v1`, `comp.sport.v1` (and `.hensons`), `comp.last` (`src/modes/comp.js`) |
-| Shared scoreboard | The claude.ai artifact storage (`window.claude.use('db')`) | One best per pilot per board, read by everyone | `src/services/scoreboard.js`; offline (local bests only) anywhere else |
+| Shared scoreboard | A Cloudflare Worker and D1 database (`tools/scores/`) | Longest flights, competition days and aerobatics of all pilots (DEV only so far) | `src/services/online.js` |
 | Fonts | Google Fonts: Barlow Condensed, JetBrains Mono, and Bowlby One in the workshop | All text | `<link>` in `index.html` and `arcade/index.html`; `src/workshop/door.js` |
 | Map data | Pre-built JavaScript data files, unpacked at load by `src/util/unpack.js` (an arithmetic decoder that guesses each value from its neighbours, no libraries); written by `tools/pack-map-data.cjs` | Real ground, land cover, trees and buildings | `src/world/worlds/*-data.js`, `lookout-hidem*.js`, `open-data/*-detail.js`; sources below |
 | Tests | Node 22 with npm `three@0.128.0` | `tests/smoke.cjs` loads the whole page headless and flies launches; `tests/controls.cjs` compares scripted bar inputs with `tests/golden/`; `tests/harness.cjs` is the stubbed browser both use; `tests/phone-menu.cjs` presses through the menus on a stand-in page (`tests/page.cjs`) | `package.json` (`npm run smoke`, `npm run controls`, `npm run phone-menu`) |

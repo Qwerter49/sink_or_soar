@@ -14,8 +14,10 @@ freestyle flight. A crash, an injury, a tow start, a DEV start and the training 
 **Private page:** `<worker address>/admin`, any user name, password = the Worker's secret `ADMIN_KEY`. It lists who has played and can hide a pilot
 from the boards. Change the password by setting the secret again.
 
-**Set up or update** (with `wrangler`, logged in to the Cloudflare account): `wrangler d1 create sinkorsoar-scores`, put its id in
-`wrangler.toml`, `wrangler d1 execute sinkorsoar-scores --remote --file schema.sql`, `wrangler deploy`, `wrangler secret put ADMIN_KEY`.
-Then put the Worker's address in `SCORES_URL` in `src/services/online.js`. While that is '' the game has no shared scoreboard and sends nothing.
+It is at `https://sinkorsoar-scores.sinkorsoar.workers.dev` (`SCORES_URL` in `src/services/online.js`), set up on 2026-12-30.
+
+**Update** (with `wrangler`, logged in to the Cloudflare account): `wrangler deploy`; after a change to `schema.sql`,
+`wrangler d1 execute sinkorsoar-scores --remote --file schema.sql`; new password: `wrangler secret put ADMIN_KEY`.
+Deploy again after changing `worker.js`: a push to GitHub does not do it.
 
 **Limits:** the game runs in the player's browser, so a determined player can send a made-up score. The Worker refuses impossible ones and floods.
