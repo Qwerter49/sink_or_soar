@@ -253,6 +253,7 @@ const FULL_STALL_K = 0.88, // the light stall (mushing, no STALL warning) spans 
   LIGHT_STALL_MAX_S = 2, // s: hanging in a light stall longer than this becomes a full stall
   SWOOP_MIN_S = 0.3, // s: a light stall at least this long, flown out of, becomes a swoop dive (pushDive)
   ATTITUDE_STALL_K = 1.45, // below vStall x 1.45, too much bank or too steep a climb stalls the wing as well...
+  LOOP_STALL_K = 1.1, // ...(in a loop the wing is hardly loaded over the top: x 1.1)...
   ATTITUDE_STALL_BANK = 105 * DEG, // ...more bank than this (past vertical)...
   ATTITUDE_STALL_CLIMB = 58 * DEG, // ...or a climb steeper than this
   RECOVER_NOSE_DOWN = -10 * DEG, // a full stall recovers once the speed is back over V_RECOVER with the nose at least this far down...
@@ -271,6 +272,7 @@ function stalledRoll(r, bank, gam) {
   const most = GL.noSpin ? STALLED_LEVEL_MOST_EASY : STALLED_LEVEL_MOST;
   return clamp((r * STALLED_BANK - bank) * STALLED_LEVEL_GAIN, -most, most) * Math.cos(gam) + turb.roll; // (nose straight up or down there is no bank to level)
 }
+const attitudeStall = () => V_STALL * (S.loopOn ? LOOP_STALL_K : ATTITUDE_STALL_K); // m/s
 function updateStall(dt, bank, gam, fastSim) {
   // Just under the stall speed the wing only goes light, mushes and lets the nose drop (S.lightSt, no STALL); the full stall comes 12%
   // further down, or after 2 s of hanging in a light stall. (Upright / flaring keeps the single stall. At 2x sim speed a
@@ -294,7 +296,7 @@ function updateStall(dt, bank, gam, fastSim) {
   if (
     mayStall &&
     ((soft ? S.v < vSt * FULL_STALL_K || S.lightSt > LIGHT_STALL_MAX_S : S.v < vSt) ||
-      (S.v < V_STALL * ATTITUDE_STALL_K && (Math.abs(bank) > ATTITUDE_STALL_BANK || gam > ATTITUDE_STALL_CLIMB) && !WO.on)) &&
+      (S.v < attitudeStall() && (Math.abs(bank) > ATTITUDE_STALL_BANK || gam > ATTITUDE_STALL_CLIMB) && !WO.on)) &&
     !S.stalled
   ) {
     S.stalled = true;
@@ -336,6 +338,53 @@ const UPRIGHT_ROLL_BOOST = 0.6, // upright after launch the roll is up to 1.6x s
   LAUNCH_SETTLE_S = 3.5, // s after take-off before small roll inputs work fully (the pilot is still getting into the harness)
   STALLED_ROLL = 0.4, // roll input left while stalled in a flare or just off the ramp (in the air: stalledRoll)
   MUSH_RATE_CUT = 0.6; // at the edge of the stall the roll and pitch rates drop by up to 60% (ma = 1 - 0.6 x mush)
+/* Loops, on a glider with GL.canLoop (the RX): dive to GL.vFast x GL.loopV, then push out straight ahead and hold it. Only a dive arms one, so
+   pushing out of a fast glide stays a plain pull-up. The dive counts for LOOP.due seconds more, because the bar takes a while to come out (on the
+   keys most of a second) and the climb has begun by then. Until the wing is past vertical, letting the bar in or rolling hard ends the loop; from
+   there it comes round by itself. */
+const LOOP = {
+  dive: 14 * DEG, // nose at least this far down: a dive
+  due: 2.5, // s
+  push: 0.55, // the bar this far out starts it...
+  pushKeys: 0.4, // ...or this far on the keys, which are still on their way to full
+  hold: 0.12, // s: ...for this long
+  least: 0.72, // x GL.vFast: too slow by now to get over the top
+  bank: 25 * DEG, // banked more than this, a push is a wingover
+  roll: 0.4, // and so is one with more roll than this...
+  rollKeys: 0.1, // ...on the keys, any
+  wide: 1.02, // x GL.vFast: started slower than this, the loop is flown tighter, so that the speed lasts over the top
+  slowest: 0.8, // the least share of GL.loopRate left when slow
+  over: 80 * DEG // of the loop flown: from here on it finishes by itself
+};
+function loopEntry(dt, r, p) {
+  axes();
+  const gam = Math.asin(clamp(_f.y, -1, 1));
+  if (S.loopOn) {
+    const over = S.loopAcc > LOOP.over;
+    if (S.stalled || (!over && (p > -0.25 || Math.abs(r) > 0.6 || S.v < GL.vFast * 0.4))) S.loopOn = false;
+    return;
+  }
+  S.loopDue = gam < -LOOP.dive && S.v > GL.vFast * GL.loopV ? LOOP.due : Math.max(0, (S.loopDue || 0) - dt);
+  S.loopPush = p < -(input.kb ? LOOP.pushKeys : LOOP.push) ? (S.loopPush || 0) + dt : 0;
+  if (
+    S.loopDue > 0 &&
+    S.loopPush > LOOP.hold &&
+    Math.abs(r) < (input.kb ? LOOP.rollKeys : LOOP.roll) &&
+    Math.abs(Math.atan2(-_r.y, _u.y)) < LOOP.bank &&
+    S.v > GL.vFast * LOOP.least &&
+    simSpeed <= 2 && // (faster than that a push out lasts too long to mean one)
+    !WO.on &&
+    !S.stalled &&
+    !S.upright &&
+    !SW.autopilot.on()
+  )
+    Object.assign(S, {
+      loopOn: true,
+      loopDue: 0,
+      loopAcc: Math.max(0, gam),
+      loopTight: clamp(Math.pow((GL.vFast * LOOP.wide) / S.v, 1.5), 1, 1.45)
+    }); // (the climb so far is part of the loop)
+}
 /* 3. The bar, softened for the situation. Returns what the later stages need:
      r, p   roll and pitch input after softening (-1 .. 1; p > 0 = pulled in)
      ug     roll authority, 1 prone or on final .. 1.6 upright after launch (the body hangs low and swings the bar further)
@@ -358,13 +407,7 @@ function readControls(dt) {
       input.pitch *
       (1 - UPRIGHT_PITCH_CUT * S.upK * (input.pitch > 0 && staysUpright() ? 0.5 : 1)) *
       (input.pitch > 0 ? SW.launchStance.eased() : 1);
-  // The RX can loop, but only with a lot of speed and a firm pull: it has to start near top speed, and the climb bleeds off
-  // about 2g/rate of speed, so a late or lazy pull runs out of energy over the top.
-  if (GL.canLoop) {
-    if (S.loopOn) {
-      if (p > -0.5 || Math.abs(r) > 0.6 || S.v < GL.vFast * 0.4 || S.stalled) S.loopOn = false;
-    } else if (!WO.on && S.hardP > 0.3 && Math.abs(r) < 0.3 && !S.stalled && S.v > GL.vFast * GL.loopV && _u.y > 0.5) S.loopOn = true;
-  } // a loop is a straight pull (gliders with GL.canLoop: the RX)
+  if (GL.canLoop) loopEntry(dt, r, p);
   const mush = S.stalled ? 0 : S.lightSt > 0 ? 1 : U.smooth(V_STALL * (GL.mushHi || 1.5), V_STALL * 1.08, S.v),
     ma = 1 - MUSH_RATE_CUT * mush; // near the stall the wing goes mushy: slow to respond, sinking
   S.hardR = Math.abs(r) > HARD ? (S.hardR || 0) + dt : 0;
@@ -545,7 +588,11 @@ function pitchRate(dt, c, bank, gam, fastSim, fl) {
     pr = clamp((-(38 + 14 * U.smooth(0.5, 3.5, S.stallT)) * DEG - gam) * 3, -2.2, 2.2) * clamp(_u.y / 0.3, -1, 1) - 0.4 * Math.max(_u.y, 0);
   else if (looping)
     // a loop is lopsided: the pull is uneven and the wing leans, never a perfect circle
-    pr = GL.loopRate * Math.min(1, S.v / (GL.vFast * 0.6)) * (1 - 0.3 * GL.loopSkew * Math.sin(S.loopAcc * 0.9 + 0.4));
+    pr =
+      GL.loopRate *
+      S.loopTight *
+      clamp(S.v / (GL.vFast * 0.6), LOOP.slowest, 1) *
+      (1 - 0.3 * GL.loopSkew * Math.sin(S.loopAcc * 0.9 + 0.4));
   else pr = pitchFromBar(dt, c, bank, gam, fastSim);
   // the flare rounds out to a level path (no zoom); the speed goes into drag and a balloon
   if (fl > 0 && !S.stalled && !S.dart) pr = clamp((FLARE_GAM - gam) * 2.4, -1.6, 1.6) * Math.max(_u.y, 0);

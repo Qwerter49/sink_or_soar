@@ -87,6 +87,7 @@ function resetPilot() {
   S.loopAcc = 0;
   S.rollAcc = 0;
   S.loopOn = false;
+  S.loopDue = S.loopPush = 0;
   S.vHold = 0;
   S.vPeak = 0;
   S.stallT = 0;

@@ -9,6 +9,7 @@ function trackTricks(dt, pr, rr) {
   else S.loopAcc = Math.max(0, S.loopAcc - dt * 1.5);
   if (S.loopAcc > Math.PI * 1.9) {
     S.loopAcc = 0;
+    S.loopOn = false; // (the next one needs its own dive)
     score.loops++;
     if (ffOn()) ffTrick('loop');
     else award('LOOP', 800, 1);

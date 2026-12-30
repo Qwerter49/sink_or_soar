@@ -17,6 +17,7 @@
     "stalls": "node tests/stalls.cjs",
     "breakup": "node tests/breakup.cjs",
     "turns": "node tests/turns.cjs",
+    "loops": "node tests/loops.cjs",
     "vg-twitch": "node tests/vg-twitch.cjs",
     "monkey-bar": "node tests/monkey-bar.cjs",
     "steering": "node tests/steering.cjs",

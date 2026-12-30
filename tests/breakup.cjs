@@ -102,9 +102,10 @@ for (const [key, sail, push, roll] of [
 wear(1);
 airborne('rx');
 fly(3, () => [1, 0]);
-const loop = fly(8, () => [-1, 0]);
+const slowing = t => (axes(), _u.y < 0 && (S.v = Math.max(7, S.v - 0.35)), [-1, 0]), // (a loop always starts with speed enough: here it is taken away on top)
+  loop = fly(8, slowing);
 check(
-  `rx: a loop without the speed for it breaks on top (creaking ${loop.heard.toFixed(2)} before)`,
+  `rx: a loop that loses its speed on top breaks (creaking ${loop.heard.toFixed(2)} before)`,
   loop.broke !== null && loop.heard > 0.3,
   loop
 );

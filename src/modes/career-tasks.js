@@ -289,7 +289,7 @@
       'Loop it',
       60,
       90,
-      'One loop on the Litespeed: a hard dive, then all the way back. Land safely.',
+      'One loop on the Litespeed: dive to 50 mph, then push the bar all the way out and hold it. Land safely.',
       f => down(f) && f.loops >= 1,
       { ...aero, after: 'link3', rx: true, upTo: f => ofN(f.loops, 1) }
     ),

@@ -70,6 +70,8 @@ jobs:
         run: node tests/turns.cjs
       - name: Full VG in a dive is twitchy, 3/4 VG is not
         run: node tests/vg-twitch.cjs
+      - name: Loops on the Litespeed, on every control
+        run: node tests/loops.cjs
       - name: The monkey bar (flat rolls, a second of bar, the points, the pose, when it is offered)
         run: node tests/monkey-bar.cjs
       - name: Guided mountain flights (Dusty's words and the landing markers)

@@ -53,7 +53,7 @@ const fitPolar = (v1, s1, v2, s2) => {
    Stalls and tricks:
      stallSink 2.0-2.2      extra sink while stalled, m/s.
      noSpin           no flat spin, and a stalled wing levels faster.   stallTime: s a full stall lasts at least (2.4 when not given; src/sim/flight.js).
-     loopV            a loop needs speed above vFast (va + 8 mph) x loopV. loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
+     loopV            a loop needs a dive to vFast (va + 8 mph) x loopV (loopEntry, src/sim/flight.js). loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
                       canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
      woBankMax              bank limit in a wingover. The Sport 3 and RX reach it with full roll and push after a fast dive.
@@ -179,7 +179,7 @@ const GLIDERS = {
        Vne 100 kph, Va 74 kph, trim 37 kph, stall 29 kph, best glide 15:1 at 48 kph, 10:1 at 77 kph. Those two glide points are the FULL VG
        polar (30 mph 176 fpm, 48 mph 422 fpm: 15:1 and 10:1); loose VG (the polar here) floats a little better slow and sinks much more fast
        (13:1 at 27 mph). VG trims 23 mph loose to 33 mph full (src/sim/vg.js vgTrim/vgFull). It is a kingposted performance wing: heavier and
-       slower in roll than the Sport 3, a wider turn, a higher stall, a much better glide at speed. It loops (GL.canLoop): dive past vFast*loopV and pull hard.
+       slower in roll than the Sport 3, a wider turn, a higher stall, a much better glide at speed. It loops (GL.canLoop): dive past vFast*loopV and push out hard.
        Vne 100 kph (62 mph) is the truck-tested figure in Moyes' specification table; the placard in the same manual says 85 kph (53 mph). */
   rx: {
     key: 'rx',
@@ -235,7 +235,7 @@ const GLIDERS = {
     kVd: 4.6,
     dive: 46,
     loopRate: 2.1,
-    loopV: 0.92,
+    loopV: 0.84,
     loopSkew: 0.8,
     maxUp: 55 * DEG,
     maxDn: 30 * DEG,
@@ -417,7 +417,7 @@ function refreshGliderSpec() {
   else if (th)
     th.textContent =
       'On the flex wings: with speed, bank and push out for a wingover; at the bottom of the dive roll the other way and push out to link the next.' +
-      (GL.canLoop ? ' Dive hard and pull all the way back to loop.' : '') +
+      (GL.canLoop ? ' Dive hard, then push the bar all the way out to loop.' : '') +
       (GL.canRoll ? ' Dive past Va and hold full roll to barrel roll.' : '') +
       ' ';
 }

@@ -36,6 +36,7 @@ const S = {
   loopAcc: 0,
   rollAcc: 0,
   loopOn: false,
+  loopTight: 1, // x GL.loopRate (loopEntry, src/sim/flight.js)
   spin: 0,
   spinRec: 0,
   spinAcc: 0,

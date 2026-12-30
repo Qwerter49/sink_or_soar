@@ -110,7 +110,8 @@ SW.breakup = (() => {
     // too slow for upside down
     const runsOut = WO.on
       ? U.smooth(105 * DEG, UPSIDE, l) * U.smooth(limit * NEAR.slow, limit, slow)
-      : U.smooth(100 * DEG, UPSIDE, l) * U.smooth(NEAR.stall, ATTITUDE_STALL_K, slow);
+      : U.smooth(100 * DEG, UPSIDE, l) *
+        U.smooth(NEAR.stall * (attitudeStall() / V_STALL / ATTITUDE_STALL_K), attitudeStall() / V_STALL, slow);
     const to = Math.max(near, runsOut);
     B.strain += (to - B.strain) * (1 - Math.exp(-dt * (to > B.strain ? 9 : 2.5)));
     if (B.strain < 0.01) B.strain = 0;
