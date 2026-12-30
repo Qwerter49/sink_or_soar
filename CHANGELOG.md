@@ -5,6 +5,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 ## Next release (on `dev`, not released yet)
 
 - DEV Build 615: the training hills start at a sunrise every time, and thin wisps of mist drift over the field.
+- DEV Build 616: the Turn over button in the shop works on a computer again (it was hidden under the card's buttons). A glider you buy is the one you fly from your next launch, also during the school flights. Lookout's map no longer downloads from the main menu or the training hills: it loads when a flight needs it, before Dusty's mountain briefing. "Wingman Weekend" is named without "a".
 
 ## Build 614r (2026-12-30): a new home screen, sound and music, a compact flight display, and guided first flights
 

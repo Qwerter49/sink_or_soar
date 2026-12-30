@@ -172,7 +172,7 @@ SW.talkWords = (() => {
         weekend: () =>
           says(
             'willie',
-            'Name’s Willie. I run the events round here. Thirty flights, so you’re ready for a Wingman Weekend.',
+            'Name’s Willie. I run the events round here. Thirty flights, so you’re ready for Wingman Weekend.',
             'Three days, ten other pilots, and only your best flight of each day counts. Landing near the bullseye is worth a lot of points.',
             'On a Falcon you score for time in the air. On a Sport 3 you fly a task. All ten fly the same glider as you.',
             'Bring your own Falcon or Sport 3, pod, full face helmet and parachute. You’ll get a mentor. Everyone earns XC recognition.',

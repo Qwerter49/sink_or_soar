@@ -259,6 +259,7 @@
   }
   #ccBtns {
     grid-area: buttons;
+    justify-self: start; /* (the page turning shares this cell: it sits at the other end, not under the buttons) */
   }
   #ccTabs {
     position: absolute;

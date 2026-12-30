@@ -3,7 +3,8 @@
    a small summary of the two sites (site-cards.js), and the files are run the first time a flight is launched, by SW.worldFiles.get(), called
    from ensureWorld (src/ui/menus.js). When they are downloaded:
      - Phones: at that launch, so a phone that only opens the menu spends no data on them.
-     - Computers: quietly as soon as the menu is there (ahead()), so that a launch only has to build the world.
+     - Computers: at the launch as well. ahead() (fetch while the menu is open) is not called at start-up, so the main menu and the
+       training hills download nothing; the career's mountain briefing starts the launch that brings Lookout in.
    Two kinds of page load them right here instead, as ordinary scripts in the listed order: one that shows the live world behind the menu
    (?menu=live, index.html), and the game opened from the disk (file://), where a browser does not let a page fetch files.
    A flight needs the files of its site (FILES_OF). Lookout and Henson's Gap have one list between them: they share one map of the valley

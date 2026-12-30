@@ -341,16 +341,19 @@
     const at = { site: 'lookout', step: s.step, day: s.day, hill: null, upright: false, apron: !s.kit.pod };
     if (s.event && !s.event.over) return { ...at, glider: WINGS[s.fly].GL, event: s.event.kind, title: EVENTS[s.event.kind], task: '' };
     const [task] = tasksOf(s);
-    if (step.tasks)
+    if (step.tasks) {
+      // The school's glider for these flights, until you have bought one of your own: that one is flown from the very next launch
+      const glider = daily(s) || s.fly !== 'school' ? WINGS[s.fly].GL : step.glider;
       return {
         ...at,
-        glider: daily(s) ? WINGS[s.fly].GL : step.glider,
+        glider,
         daily: daily(s),
         upright: !s.upright,
         apron: !s.kit.pod,
-        title: `Flight ${s.flights + 1}, ${step.glider === 'alpha' ? 'Alpha' : 'Falcon'}: ${s.upright ? 'prone' : 'upright, in the apron'}`,
+        title: `Flight ${s.flights + 1}, ${glider === 'alpha' ? 'Alpha' : 'Falcon'}: ${s.upright ? 'prone' : 'upright, in the apron'}`,
         task: task.text
       };
+    }
     return {
       ...at,
       glider: WINGS[s.fly].GL,

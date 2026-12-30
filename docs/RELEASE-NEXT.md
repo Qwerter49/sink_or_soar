@@ -4,7 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
-Nothing yet.
+Build 616: on a computer, the shop's TURN OVER button (the page turning under the card) and the Lookout loading. To try: open the shop from the set-up area in a wide window and turn the pages with the button; buy a glider in the school flights and check you fly it at the next launch; in the browser's network tab, the main menu and the training hills fetch no Lookout files, and the first Lookout launch still loads them. Also check "Wingman Weekend" reads without "a" in Dusty's and Willie's words and on the Broken? card in the career. Not tested on a phone or controller.
 
 ## Not flown by the owner before 614r went out
 

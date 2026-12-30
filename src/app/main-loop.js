@@ -377,6 +377,6 @@ if (SW.STILL_MENU) {
   // No world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
   SW.menuWorld = worldKey;
   SW.xc.preview(SW.worlds[worldKey]);
-  window.addEventListener('load', () => SW.worldFiles.ahead(worldKey)); // (computers: the map downloads while the menu is open)
+  // (no download while the menu is open: Lookout's files load when a launch needs them, before Dusty's mountain briefing in career mode)
 } else E.loadWorld(worldKey);
 openFirstMenu();
