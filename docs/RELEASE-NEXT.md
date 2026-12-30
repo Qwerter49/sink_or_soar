@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 627: Cross-country task with imperial units: the turnpoint pointer says miles, and the GLIDE box agrees with the vario.
+
 Build 626: COMPETITION page: start a Daily comp and a Wingman Weekend from there, go BACK, and check that Custom flight shows neither. END a competition and START it again.
 
 Build 625: stalls and twitchy gliders (`src/sim/flight.js` stalledRoll, `src/sim/settle.js`). To try, high up: on the Falcon, hold a hard turn and push out until it stalls, then let go. Does it level fast enough, and is the camera calm? The same on the Sport 3. Then dive, rock the wings quickly from side to side and push out a little: is it slow, level and mushy enough, and does a little pull-in give the turn back at once? Fly a rough thermal with the bar a little out: it must not level you out of the turn.

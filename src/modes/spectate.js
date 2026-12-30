@@ -392,7 +392,7 @@ function updateWatchUI() {
     : !X.started
       ? `START IN ${mmss(Math.max(0, X.START_T - rivalT))}`
       : tp
-        ? `${tp.isGoal ? 'GOAL' : `TP ${r.next + 1}/${X.points.length - 1}`} ${tp.name} ${(Math.max(0, Math.hypot(tp.x - r.pos.x, tp.z - r.pos.z) - tp.r) / 1000).toFixed(1)} km`
+        ? `${tp.isGoal ? 'GOAL' : `TP ${r.next + 1}/${X.points.length - 1}`} ${tp.name} ${dist1(Math.max(0, Math.hypot(tp.x - r.pos.x, tp.z - r.pos.z) - tp.r))}`
         : '';
   wEl.l2.textContent = [
     r.style === 'ridge' ? 'ridge runner' : r.style,
