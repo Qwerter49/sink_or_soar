@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 647: a scene to watch, not to fly: a great flying day at Lookout. A Litespeed dives down the launch ramp a few feet over the concrete, pulls up into a full loop, swings through two wingovers at about 160° of bank and flies away along the ridge. Three pilots hang almost still in the ridge lift, 50 to 100 ft over launch, and two gliders stand set up on the grass. It plays by itself and starts over; look around with a finger, the mouse or the right stick. For now it is only on the DEV screen (SCENES, GREAT FLYING DAY).
 - DEV Build 646: Tidied the launch: the code of the launch from before the balancing is gone. The launch feels as it did.
 - DEV Build 645: Dusty tells you more instead of cards of text: the welcome, any time of day from your tenth flight, the instructor job and the first whole day. In TASKS the descriptions are behind a WHAT? button, so the list is short.
 - DEV Build 644: in career mode, wires are now a real choice. Thin wires give 1 more efficiency, but the glider breaks sooner. Thick wires cost 1, and it holds longer. The shop shows what yours do, and you change them in the workshop.

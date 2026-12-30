@@ -56,6 +56,7 @@
     "day-fog": "node tests/day-fog.cjs",
     "full-day": "node tests/full-day.cjs",
     "setup-walk": "node tests/setup-walk.cjs",
+    "great-day": "node tests/great-day.cjs",
     "glider-boxes": "node tests/glider-boxes.cjs",
     "workshop": "node tests/workshop.cjs",
     "daily": "node tests/daily.cjs",

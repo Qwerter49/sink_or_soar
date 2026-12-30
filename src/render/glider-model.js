@@ -753,10 +753,19 @@ function hangOwnPilot(dt) {
     sink: (0.05 * SW.gf.load - 0.04 * SW.gf.float) * (1 - stallHush()) // (g-force: deeper in the harness under load, lighter over the top)
   });
 }
-// The same for the other pilots: hanging still, at trim.
-function hangStill() {
+// The same for the other pilots: hanging still, at trim. how: what they do instead (pull, shift, swing, sway: SW.pilotPose.hang; load: g)
+const AT_TRIM = { pull: 0, shift: 0, swing: 0, sway: 0, load: 1 };
+function hangStill({ pull, shift, swing, sway, load } = AT_TRIM) {
   handAt(1, 1, _bar);
-  return SW.pilotPose.hang({ pull: 0, shift: 0, bar: { f: -_bar.z, y: _bar.y, x: _bar.x }, sz: rig.scale.z });
+  return SW.pilotPose.hang({
+    pull,
+    shift,
+    swing,
+    sway,
+    sink: 0.02 * (load - 1),
+    bar: { f: -_bar.z, y: _bar.y, x: _bar.x },
+    sz: rig.scale.z
+  });
 }
 /* S.pose: 1 prone .. 0 upright, how far the change has got. It runs evenly; what moves when is in render/pilot-pose.js PARTS. Coming upright
    hurries when there is no time left: in the flare and on the ground. */
@@ -914,13 +923,14 @@ function copyGlider(sc, cloth = sailCloth({ map: drawSail(sc, 'sport', 512) })) 
      speed   m/s over the ground, for the stride
      push    true on the launch run
      ramp    true before take-off and just after it, false on final and landed
-     flying  false on the ramp and once down }
+     flying  false on the ramp and once down
+     hang    prone: what the pilot does with the bar (hangStill), else still at trim }
    The mesh has to be where it is drawn already. When nothing changes (prone, or standing and waiting) nothing is redone. Drawing only. */
 const STILL_S = 1.5; // s: after this long without a change a pilot has stopped swinging
 function poseRivalPilot(m, how, dt) {
   const V = m.userData.pilot,
     pitch = how.up ? pitchOf(m) : 0,
-    moves = how.speed > 0.05 || (how.up > 0 && how.up < 1),
+    moves = !!how.hang || how.speed > 0.05 || (how.up > 0 && how.up < 1),
     key = `${how.up} ${how.ramp} ${how.up ? pitch.toFixed(2) : ''}`;
   V.still = moves || V.key !== key ? 0 : V.still + dt;
   if (V.still > STILL_S) {
@@ -944,7 +954,7 @@ function poseRivalPilot(m, how, dt) {
       rests: how.ramp || !how.flying,
       runLean: SW.pilotPose.RUN.lean,
       thrown: 0,
-      prone: hangStill()
+      prone: hangStill(how.hang)
     },
     Math.min(dt, 0.1)
   );

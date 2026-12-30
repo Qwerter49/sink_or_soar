@@ -6,7 +6,7 @@
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
      render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js,
      audio/audio.js, render/streamer.js, render/gfx.js, render/gfx-options.js,
-     ui/menus.js, ui/setup-area.js, workshop/door.js, render/day-light.js, app/still-menu.js, modes/comp.js, config/gliders.js,
+     ui/menus.js, ui/setup-area.js, workshop/door.js, scenes/great-day.js, render/day-light.js, app/still-menu.js, modes/comp.js, config/gliders.js,
      THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
 */
@@ -183,6 +183,7 @@ function frame(t) {
   if (state === 'loading') return;
   setPace(dt);
   undrawn = due ? 0 : since;
+  if (state === 'show') return void (due && SW.greatDay.frame(t, since)); // a scene to watch (src/scenes/great-day.js): nobody flies
   flyStep(dt, due ? since : 0);
   if (due) drawPicture(t, since);
 }

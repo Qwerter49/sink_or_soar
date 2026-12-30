@@ -6,6 +6,7 @@ When a release is made from `dev` (README, Branches), each item below is left ou
 | What | Where | Why it stays on DEV | What would move it to production |
 |---|---|---|---|
 | Rougher fall out of a thermal (SOS-170: bumps and a short nose drop when circling out of a thermal, for you and the other pilots) | `index.html`: `SW_FEATURES.thermalFallout = true` on `dev`, not set on `main` (`SW.FEAT.thermalFallout`, `src/util/util.js`; the code is `FALLOUT` in `src/sim/wind.js` and `fallOut` in `src/modes/rivals.js`) | The owner wants to test it first (2026-12-22: "That needs to be tested"). Off, thermals fly as in Build 476 | The owner has flown it on DEV and says it can ship |
+| The great flying day (a scene to watch at Lookout) | `src/scenes/`; its only button is on the DEV screen (`btnGreatDay`, SCENES) | Only the scene is built. It is meant to come before the training hills in career mode, which does not open it yet | The owner likes it, and career mode opens it: `SW.greatDay.open({ back })` |
 | Page title "Sink or Soar DEV" | `index.html` `<title>` | Tells the two pages apart | Never: production keeps "Sink or Soar" |
 
 Career mode, the Full day at Lookout, the training hills and the balancing before the launch run went out with 567r, at the owner's word. Their switches in `SW_FEATURES` are on on both branches; career mode needs the Full day and the training hills.

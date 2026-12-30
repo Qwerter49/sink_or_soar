@@ -1591,6 +1591,23 @@ body.noVario #vario {
 #dayFade.on {
   opacity: 1;
 }
+/* The scene of a great flying day (src/scenes/great-day.js): two buttons, and nothing else over the picture */
+#show {
+  position: fixed;
+  inset: calc(10px + var(--sat)) calc(12px + var(--sar)) auto calc(12px + var(--sal));
+  z-index: 4;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+}
+#show[hidden] {
+  display: none;
+}
+#show .btn {
+  padding: 8px 14px;
+  font-size: 14px;
+  pointer-events: auto;
+}
 /* Freestyle highlight reel (src/modes/highlights.js): letterbox bars, progress, SKIP */
 #reel {
   position: fixed;

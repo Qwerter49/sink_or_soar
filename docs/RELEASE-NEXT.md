@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 647: the great flying day, a scripted scene (`src/scenes/great-day.js`; the flights are `src/scenes/show-flights.js`). To try: main menu, DEV, SCENES, GREAT FLYING DAY; watch it once through (70 s, then it starts over), on the phone upright and sideways, and look around. Does the pass down the ramp feel close and fast enough, does the loop look round, do the three pilots look parked, and does it run smoothly on the phone? Claude's choices, to change if wrong: the light of 4:36 PM, the view that strolls from the set-up gliders to the fence, a loop that drifts left so you see it from the side, and flying away to the right. Career mode does not use it yet. Not tested on a real phone, controller or graphics card, and nobody has listened to it.
+
 Build 646: Nothing to see: the launch run should feel just as before, on the ramp and at the training hills.
 
 Build 645: less text, part two (docs/TEXT-DECLUTTER.md). To try on the phone: start a new career and listen to Dusty's welcome, read him at your first whole day, and open TASKS and tap WHAT? on a task. Not tried on a real phone or controller.

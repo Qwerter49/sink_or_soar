@@ -46,6 +46,7 @@ Then **open the pictures and look at them**. A run without errors only says that
 - `full-day.cjs`: a Full day at Lookout: the set-up area as you see it to every side, your parked glider and the display gliders from outside, the ramp, a flight, and the texts at each stop to the end of the day, on any glider and graphics level (docs/FULL-DAY.md).
 - `workshop.cjs`: the workshop: the shop as you walk up to it, the garage after a click on it, each part of a glider close up with other parts on, and the glider outside afterwards, on any glider, level (but Max) and size.
 - `boxes.cjs`: the storage boxes at the set-up area: shut, a glider coming out, one set up and all three, from where you stand and from the air, with the button's words and the draw calls at each stop, on any graphics level.
+- `great-day.cjs`: the great flying day at the seconds you give it, as you see it or from beside each pilot (`side`), on any graphics level, on a computer, or a phone held sideways (`phone`) or upright (`tall`).
 - `day-light.cjs`: the light of a Full day: the same view at every hour you give it, from the set-up area, toward the sun, back at the cliff or over the valley, on any graphics level (docs/FULL-DAY.md).
 - `comps.cjs`: the competitions: the page's choices, a 14-day competition across the change of site, END, an injury before the change, the 5- and 7-day task lists, and competitions saved by an older build (`old`, run on its own).
 

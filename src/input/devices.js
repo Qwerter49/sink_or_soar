@@ -1,7 +1,7 @@
 /* Input devices: device tilt, finger drag, look around, keyboard (WASD/arrows), controller, readInput().
    Whether tilt or touch flies the glider is the player's choice: input/steering.js.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js, ui/setup-area.js, ui/glider-boxes.js, workshop/door.js, sim/day.js.
+   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js, ui/setup-area.js, ui/glider-boxes.js, workshop/door.js, scenes/great-day.js, sim/day.js.
    Used by: input/steering.js, sim/flight.js, sim/launch.js, render/gforce.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
 */
 'use strict';
@@ -85,8 +85,8 @@ $('c').addEventListener('pointerdown', e => {
   const newest = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp },
     balancing = state === 'ready' && !isMouse && steering.by() === 'touch';
   if (balancing) tapStart = newest;
-  else if (state === 'ready' || state === 'setup' || state === 'watch') {
-    // (watching another pilot, src/modes/spectate.js, or at the set-up area, src/ui/setup-area.js: one finger looks around too)
+  else if (['ready', 'setup', 'watch', 'show'].includes(state)) {
+    // (watching another pilot, src/modes/spectate.js, or a scene, src/scenes/great-day.js, or at the set-up area, src/ui/setup-area.js: one finger looks around too)
     if (!tapStart) tapStart = newest;
     startLook(e, true);
     return;
@@ -612,6 +612,7 @@ function padTick() {
     pad.prev[i] = d;
   }
   if (SW.workshop.pad(press, L, R)) return; // the garage is open (src/workshop/door.js)
+  if (SW.greatDay.pad(press)) return; // a scene to watch (src/scenes/great-day.js)
   if (padMenu(press, L)) return; // a menu or screen is open: the controller moves through it (below)
   if (state === 'setup') {
     setupArea.pad(press, b);

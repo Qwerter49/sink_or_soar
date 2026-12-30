@@ -84,6 +84,9 @@
 </div>
 <div id="dayFade" aria-hidden="true"></div>
 
+<!-- The scene of a great flying day (src/scenes/great-day.js) -->
+<div id="show" hidden><button class="btn ghost" id="btnShowBack">BACK</button><button class="btn ghost" id="btnShowAgain">FROM THE START</button></div>
+
 <div id="count" hidden>
   <div id="lessonLine"></div>
   <div id="launchBrief"></div>
@@ -276,6 +279,7 @@
       <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
+    <div class="row"><span class="eyebrow">SCENES</span><button class="btn ghost" id="btnGreatDay" title="Lookout's set-up area on a great flying day. You only watch">GREAT FLYING DAY</button></div>
     <div class="row"><span class="eyebrow">GAME SPEED</span><div class="row" id="devSpeed" style="gap:8px"></div><span class="fine">How fast you fly at 1x. The 2x to 20x buttons multiply it. Custom slows down for wingovers and landing. The launch keeps the original speed.</span></div>
     <div class="row"><span class="eyebrow">ASSISTS IN CUSTOM FLIGHTS</span><div class="row" id="devTry"></div></div>
     <div class="row"><span class="eyebrow">THERMAL ASSISTANT LEVEL</span><div class="row" id="devLevel" style="gap:8px"></div><span class="fine">How well it finds the core. By itself: your level in career mode, 4 in custom flights.</span></div>
@@ -537,6 +541,8 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/sim/wind.js"></script>
 <script src="src/input/key-bank.js"></script>
 <script src="src/workshop/door.js"></script>
+<script src="src/scenes/show-flights.js"></script>
+<script src="src/scenes/great-day.js"></script>
 <script src="src/input/devices.js"></script>
 <script src="src/input/steering.js"></script>
 <script src="src/audio/audio.js"></script>
