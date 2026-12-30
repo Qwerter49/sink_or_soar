@@ -1,4 +1,5 @@
-/* Photos and recordings in flight: the two buttons at the top of the screen (keys K and R). Both take the picture the game draws, so none of
+/* Photos and recordings in flight: the two buttons at the top of the screen (keys K and R). Off until switched on on the DEV screen (RECORDING,
+   saved as clipsOn): off, there are no buttons, keys or MY CLIPS. Both take the picture the game draws, so none of
    the display is in it: the HUD is page elements over the picture. The floating names of turnpoints and other pilots are part of the drawn
    world, so they are switched off while recording and in a photo (SW.labels: modes/rivals.js, modes/xc.js).
    - A photo is the next picture drawn, at its full size.
@@ -7,7 +8,7 @@
      the game's sound. It stands still while the game is paused or in the background. A second at a time it goes to services/clip-store.js;
      when there is no room left it stops there and keeps what it has.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: services/clip-store.js, util/util.js, app/run-state.js, ui/hud.js (showFlash), input/devices.js (typing), audio/sound-engine.js, world/engine-world.js.
+   Uses: services/clip-store.js, util/util.js, app/shared.js (store), app/run-state.js, ui/hud.js (showFlash), input/devices.js (typing), audio/sound-engine.js, world/engine-world.js.
    Used by: app/main-loop.js (before and frame, round the render), ui/clips-page.js.
 */
 'use strict';
@@ -25,6 +26,7 @@
     time = $('recTime');
   let job = null, // the recording under way
     starting = false,
+    on = store.get('clipsOn') === '1', // the DEV screen's switch
     shot = false, // a photo is wanted
     clean = false, // the names are off
     made = 0; // clips made since the page loaded
@@ -35,7 +37,7 @@
   const newClip = (type, mime) => ({ id: `${Date.now()}-${type}`, type, mime, at: Date.now(), secs: 0, bytes: 0, where: where() });
   function counted(n) {
     made += n;
-    $('btnResClips').hidden = made <= 0;
+    $('btnResClips').hidden = !on || made <= 0;
   }
   // A small first picture for a video that hasn't been played yet.
   function poster(cv) {
@@ -78,7 +80,7 @@
   }
   async function start() {
     const mime = SW.clipStore.videoMime();
-    if (job || starting || !mime) return;
+    if (!on || job || starting || !mime) return;
     starting = true;
     const room = await SW.clipStore.room();
     starting = false;
@@ -236,8 +238,18 @@
 
   const toggle = () => (job ? stop() : start());
   const snap = () => {
-    if (flightOn() && state !== 'paused') shot = true;
+    if (on && flightOn() && state !== 'paused') shot = true;
   };
+  function set(to) {
+    on = to;
+    if (!on) stop();
+    store.set('clipsOn', on ? '1' : '0');
+    $('optClips').checked = on;
+    box.hidden = $('btnClips').hidden = !on;
+    counted(0);
+  }
+  $('optClips').addEventListener('change', () => set($('optClips').checked));
+  set(on);
   recBtn.hidden = !SW.clipStore.videoMime();
   recBtn.addEventListener('click', () => {
     recBtn.blur(); // (so Space stays the flight's)
@@ -249,7 +261,7 @@
   });
   window.addEventListener('keydown', e => {
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || hud.hidden || state === 'paused' || typing(e)) return;
-    if (e.code === 'KeyR' && !recBtn.hidden && flightOn()) toggle();
+    if (e.code === 'KeyR' && on && !recBtn.hidden && flightOn()) toggle();
     else if (e.code === 'KeyK') snap();
   });
   SW.clips = { before, frame, recording: () => !!job, forget: () => counted(-1) };

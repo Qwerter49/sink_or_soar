@@ -1,5 +1,5 @@
 /* The MY CLIPS page: the photos and recordings, one at a time, newest first. Watch, save to a file (the share sheet on phones) or delete.
-   Opened from the main menu and, once there is a clip from this visit, from a flight's results.
+   Opened from the main menu and, once there is a clip from this visit, from a flight's results; only with recording switched on (modes/clips.js).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: services/clip-store.js, modes/clips.js, util/util.js.
    Used by: index.html; input/devices.js presses btnClipsBack for B on a controller.

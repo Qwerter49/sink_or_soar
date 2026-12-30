@@ -431,6 +431,7 @@ function drawHudOpts() {
   const box = $('hudOpts');
   box.innerHTML = '';
   for (const [id, label, def] of HUD_OPTS) {
+    if (id === 'capBtns' && $(id).hidden) continue; // (recording is switched off on the DEV screen: src/modes/clips.js)
     const l = document.createElement('label');
     l.className = 'toggle';
     const cb = document.createElement('input');

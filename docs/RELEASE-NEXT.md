@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 65
 
 ## Waiting on DEV
 
+Build 659: photos and recording (Build 654) are off until switched on: DEV screen, RECORDING (`clipsOn`, `src/modes/clips.js`). Turn it on before trying 654.
+
 Build 658: saves move to sinkorsoar.com (`src/app/move.js`, `tools/domain/`; test: `npm run move`). Nothing happens until the address is set up and `MOVE` in `tools/domain/worker.js` is turned on. To try then: with `dev` on only, open the old DEV page on the phone; you should land on sinkorsoar.com/dev/ with your career and settings. If the game is on your home screen, add it again from the new address. Photos and recordings don't move: save them first. Tested in Chromium with both addresses stood in for. Not tested on a real phone or in Safari.
 
 Build 657: smoother chase camera in wingovers (`WO_TRACK`, `WO_TRACK_IN` in `src/render/camera.js`; lower `WO_TRACK` swings less). To try: fly linked wingovers on the phone. Smooth enough, and do you still see where you are heading? Measured in Node on the Falcon, Sport 3 and RX: the view turns about 30% slower on average over linked wingovers, about 45% in the first 5 s. Not tested on a real phone, controller or graphics card.

@@ -131,8 +131,9 @@
       id: 'clips',
       builds: 'Build 654',
       title: 'Photos, recording, MY CLIPS',
-      do: 'Take a photo (K), then record and stop (R): the two buttons up top. EXIT, then open MY CLIPS.',
+      do: 'Take a photo (K), then record and stop (R): the two buttons up top. End the flight and tap MY CLIPS.',
       look: 'No display or names in the picture; watch, save and delete work. These clips are real: delete them after.',
+      saved: { clipsOn: 1 },
       run: () => air('l1000')
     },
     {
