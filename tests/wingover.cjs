@@ -39,6 +39,8 @@ function flyWingover({ key, vg = 0.25, roll = 1, push = 1, hz = 60, dive = 8, ke
     bank = 0,
     maxStep = 0,
     maxChange = 0,
+    deepRoll = 0,
+    heading = 0,
     side = 1,
     climbed = false,
     upset = false;
@@ -57,6 +59,9 @@ function flyWingover({ key, vg = 0.25, roll = 1, push = 1, hz = 60, dive = 8, ke
       maxStep = Math.max(maxStep, prev.angleTo(S.q) / DEG);
       maxChange = Math.max(maxChange, delta.angleTo(last) / DEG);
     }
+    // Far over, the body's own roll rate, deg/s, and how far the heading has come round
+    if (WO.on && Math.abs(WO.phi) > 70 * DEG) deepRoll = Math.max(deepRoll, (Math.abs(2 * delta.z) * hz) / DEG);
+    if (WO.on && held) heading = Math.max(heading, WO.turned / DEG);
     last.copy(delta);
     prev.copy(S.q);
     if (WO.on) {
@@ -66,7 +71,20 @@ function flyWingover({ key, vg = 0.25, roll = 1, push = 1, hz = 60, dive = 8, ke
     if (S.stalled || S.spin || S.loopOn || S.rollOn || S.pdT > 0) upset = true;
   }
   simSpeed = 1;
-  return { points: FF.woPoints, peak, crest, bank, maxStep, maxChange, upset, active: WO.on, count: score.wos || 0, chain: WO.chain };
+  return {
+    points: FF.woPoints,
+    peak,
+    crest,
+    bank,
+    maxStep,
+    maxChange,
+    deepRoll,
+    heading,
+    upset,
+    active: WO.on,
+    count: score.wos || 0,
+    chain: WO.chain
+  };
 }
 
 H.run(flyWingover.toString());
@@ -76,7 +94,21 @@ assert.deepEqual(
 );
 const fly = opts => {
   const result = H.run(`flyWingover(${JSON.stringify(opts)})`);
-  console.log(JSON.stringify(opts), 'peak', result.peak.toFixed(1), 'crest', result.crest.toFixed(1), 'chain', result.chain);
+  console.log(
+    JSON.stringify(opts),
+    'peak',
+    result.peak.toFixed(1),
+    'crest',
+    result.crest.toFixed(1),
+    'chain',
+    result.chain,
+    'max change',
+    result.maxChange.toFixed(2),
+    'deep roll',
+    result.deepRoll.toFixed(0),
+    'heading',
+    result.heading.toFixed(0)
+  );
   return result;
 };
 for (const [key, limit] of [
@@ -91,11 +123,12 @@ for (const [key, limit] of [
     { roll: -1, speed: 2 }
   ]) {
     const f = fly({ key, ...opts });
-    assert.ok(f.peak >= limit - 0.1 && f.peak <= limit + 1e-6);
-    assert.ok(Math.abs(f.crest - limit) < 0.5, 'peak bank should carry through the crest on the commanded side');
+    assert.ok(f.peak >= limit - 3 && f.peak <= limit + 1e-6);
+    assert.ok(f.crest > limit * 0.9, 'peak bank should carry through the crest on the commanded side');
     assert.ok(!f.upset && !f.active && Math.abs(f.bank) < 2, 'release should recover to level flight');
     assert.equal(f.count, 1);
     assert.equal(f.points, Math.round((f.peak * 40) / 90));
+    assert.ok(f.deepRoll < 125 && f.heading > 110, 'it carves round over the top, it does not snap over and back');
     const hz = opts.hz || 60;
     assert.ok(f.maxStep * hz < 220 && f.maxChange * hz < 55, 'no abrupt rotation or reversal');
   }

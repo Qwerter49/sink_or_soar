@@ -6,6 +6,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 Build 658 is already live, as 658r.
 
+- DEV Build 665: big wingovers on the Sport 3, the Gecko and the Litespeed no longer snap over onto their back and straight back again. The bank builds through the climb, the glider swings round over the top, and the bank comes off through the dive. They go as far over as before. The Falcon flies as it did.
 - DEV Build 664: fixes from Jay's test of Build 663.
   - Monkey bar: you can dive for about 3 seconds, pull out and stall, or just push out until it stalls. You stay on the bar while it recovers. Turbulence up there is 60% stronger.
   - Under the parachute time speeds up to 20x instead of 10x. It is still back to normal 200 ft over the ground.

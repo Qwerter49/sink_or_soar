@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 65
 
 ## Waiting on DEV
 
+Build 665: deep wingovers carve over the top (`WO_ROLL_RATE`, `WO_OPEN`, `WO_CLOSE`, `WO_CARVE` in `src/sim/wingover.js`; test: `npm run wingover`). To try, on the Litespeed, the Sport 3 and the Gecko: a full dive, then full roll and push out, one by one and linked, and look at them in the highlight reel. Is the swing over the top smooth, and still quick enough to link? The Litespeed still goes to 179° on full input: too far over? Let go after one: the glider keeps some of its speed and eases back to trim. Measured in Node in still air; not tried on a real phone or controller.
+
 Build 664: Jay's test results of 663. To try, all in TEST CHANGES: stall on the monkey bar from trim and out of a dive, in High wind; the parachute ride at 20x; loops on the Litespeed at 60 mph; WHAT? in OPEN TASKS; WORKSHOP on the day's card. Not tried on a real phone or controller.
 
 Build 662: shared scoreboard and who has played (`src/services/online.js`, `tools/scores/`; test: `npm run scores`). Behind `SW_FEATURES.online`; the server is set up (Build 663). To try: fly and land on DEV, open MY BESTS, ALL PILOTS; check the private page. Do the four lists rank what you meant? Tried in Node, in Chromium with a stand-in server, and in wrangler locally; the live server has not been called from a test. Not tested on a real phone or controller.
