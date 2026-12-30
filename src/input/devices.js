@@ -115,6 +115,7 @@ $('c').addEventListener('pointerdown', e => {
     touch.active = true;
     touch.x0 = touch.x = e.clientX;
     touch.y0 = touch.y = e.clientY;
+    farIn = DRAG_IN;
   } else if (e.pointerId !== touch.id) startLook(e);
 });
 window.addEventListener('pointermove', e => {
@@ -847,6 +848,17 @@ const padRollE = () => {
   const off = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0;
   return lerp(0.8, 0.9, off);
 };
+/* How far the finger has slid for pitch: 0 where it went down, 1 at a full pull-in (DRAG_IN px), below 0 pushed out.
+     A finger that slides on past a full pull-in in flight takes the end of the range with it (farIn), and on the way back the whole way counts:
+     the bar comes out from the first pixel, and is at trim where the finger went down. It lasts until the finger is back there or lifted. */
+const DRAG_IN = 110; // px
+let farIn = DRAG_IN;
+function dragPitch() {
+  const px = (touch.y - touch.y0) * (invertPitch ? -1 : 1);
+  if (px <= 0) farIn = DRAG_IN;
+  else if (state === 'flying' && !S.upright) farIn = Math.max(farIn, px);
+  return px / (px > 0 ? farIn : DRAG_IN);
+}
 function readInput(dt) {
   bar.letGo = Math.max(0, bar.letGo - dt);
   let r = 0,
@@ -888,9 +900,7 @@ function readInput(dt) {
     expoP = v => rcExpo(v, v < 0 ? RC.expoPush : RC.expoP);
   if (byDrag) {
     r = rcExpo(clamp((touch.x - touch.x0) / 220, -1, 1), RC.expoR);
-    let dy = clamp((touch.y - touch.y0) / 110, -1, 1);
-    if (invertPitch) dy = -dy;
-    p = expoP(pushK(dy, 1.6));
+    p = expoP(pushK(clamp(dragPitch(), -1, 1), 1.6));
   } // drag up = climb, down = dive; bank needs a long drag (220 px for full bank)
   if (kr || kp) {
     r = clamp(r + kr * amtOf(keyHold.r), -1, 1);
@@ -952,7 +962,9 @@ function readInput(dt) {
   }
   r *= SW.cold.grip; // (numb hands: src/sim/cold.js. 1 as long as you are warm. Pulling in stays as it is)
   if (p < 0) p *= SW.cold.grip;
-  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead
+  // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead. On the way out of a full
+  // dive (S.deepK, src/sim/flight.js) that fades toward a full pull, so the bar answers there from the start as well.
+  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v * (p > 0 ? 1 - (S.deepK || 0) * Math.min(1, p) : 1);
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
   const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)

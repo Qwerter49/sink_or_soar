@@ -1,7 +1,7 @@
 /* THE FLIGHT MODEL: stepLaunch() (ramp run) and step(dt) (one flight step). See docs/PHYSICS.md section 2.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, sim/flight-state.js, app/run-state.js, input/devices.js, input/input-state.js, audio/audio.js, config/gliders.js,
-     ui/settings.js, sim/wind.js, sim/coring.js, sim/ground-effect.js, THREE (three.js r128, loaded from index.html).
+     ui/settings.js, sim/wind.js, sim/coring.js, sim/ground-effect.js, sim/swoop-assist.js, THREE (three.js r128, loaded from index.html).
    Used by: modes/rivals.js, app/run-state.js, app/main-loop.js.
 */
 'use strict';
@@ -244,6 +244,7 @@ function step(dt) {
   if (GL.tame) pr = limitClimb(pr, gam);
   if (woOn) pr = 0;
   else rotateGlider(dt, pr, rr, slip);
+  SW.swoopAssist.step(dt, woOn); // fast and about to clip something: skim it (src/sim/swoop-assist.js)
   updateSpeed(dt, pr, fl, woOn);
   updateVertical(dt, c.mush, slip, fl, woOn);
   moveGlider(dt, pr, woOn ? 0 : rr, woOn);
@@ -554,7 +555,7 @@ function pitchFromBar(dt, c, bank, gam, fastSim) {
   const g0 = Math.asin(clamp(nearSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.9));
   // bar out: slower; bar fully out and held: below stall speed
   const { vc0, vc, dm } = commandedSpeed(dt, p, pe, gam, fastSim);
-  let { gt, ppK } = noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim);
+  let { gt, ppK } = noseTarget(dt, p, pe, g0, vc, dm, mush, gam, fastSim);
   if (fastSim) {
     // Fast sim speeds: a held bar would dive or zoom for that much longer in sim time than you held it, so here the bar simply sets a glide
     // speed (pulled in: up to the fast speed, pushed out: slower) and the wing settles onto it, with no remembered dive speed and no zoom.
@@ -628,6 +629,19 @@ function commandedSpeed(dt, p, pe, gam, fastSim) {
 const PULL_DIVE = [0.5, 0.95];
 const pullSpeed = p => lerp(GL.vTrim, GL.vMax, Math.pow(clamp(p, 0, 1), GL.pullE * (staysUpright() ? SW.hillFlight.QUICK.pullE : 1)));
 const pullDive = p => U.smooth(PULL_DIVE[0], PULL_DIVE[1], p);
+/* Out of a full dive the nose follows the bar evenly: from the steepest dive (GL.maxDn) at a full pull to the glide at trim, over the whole
+   travel of the finger or stick. (On the way in, half the travel is for the speed and the dive is in the other half: pullDive.) So the dive
+   can be eased by a few degrees, held there and deepened again, to follow a slope down.
+   fullDive() gives S.deepK, 0 .. 1: 1 once the bar has been right in and the nose is down; 0 again with the bar at trim, or let go.
+   Not while the bar is thrown out (a zoom or a wingover answers as fast as ever), on the keys (they have no half way), upright, just off the
+   launch, low over a landing area, or above 1x. */
+const DIVE_EVEN = 0.55; // undoes the bend of the stick curve (RC.expoP, src/input/devices.js): half the finger's travel is about half the dive
+const BAR_THROWN = 3; // bar travel per s, outward: a quick push out, not an easing (barV, src/input/devices.js)
+function fullDive(pull, gam, fastSim) {
+  if (fastSim || input.kb || S.upright || bar.letGo > 0 || pull < 0.01 || (S.ldT0 && S.airT < OFF_RAMP_S)) return (S.deepK = 0);
+  if (gam < -12 * DEG) S.deepK = Math.max(S.deepK || 0, U.smooth(0.75, 0.95, pull));
+  return (S.deepK || 0) * (1 - finalK()) * U.smooth(-BAR_THROWN, -BAR_THROWN / 2, barV.p);
+}
 function pullNose(p, vMin) {
   const v = Math.max(S.v, 5),
     sink = nearSink(v) + (GL.pa / v) * _r.y * _r.y, // (a bank adds drag, as in updateSpeed: without it a light pull in a turn would slow down)
@@ -637,7 +651,7 @@ function pullNose(p, vMin) {
 /* 7c. The nose angle the wing heads for, gt (rad, nose up positive): the glide angle at this speed (g0) plus GL.kV / GL.kVd degrees for
    each m/s too fast / too slow, then the dive a pull-in holds, the push-then-pull dive, feathering a dive, and pitch damping.
    ppK (0..1): how much of a push-then-pull dive is on (it also speeds up the nose-down rate in 7a). */
-function noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim) {
+function noseTarget(dt, p, pe, g0, vc, dm, mush, gam, fastSim) {
   let gt = clamp(
     -g0 +
       (S.v - vc) *
@@ -656,8 +670,15 @@ function noseTarget(dt, p, pe, g0, vc, dm, mush, fastSim) {
   if (p > 0) {
     const dive = Math.min(gt, -(Math.min(g0, 10 * DEG) + p * GL.dive * DEG + PP_DEG * ppK)); // a dive angle, held as long as you hold it
     const pull = Math.max(p, input.pitch * SW.launchStance.eased()); // the bar's own travel: upright p is cut (readControls), but a full pull is still the full dive
-    gt = lerp(gt, lerp(pullNose(pull, S.vHold || 0), dive, pullDive(pull)), U.smooth(0, 0.08, pull));
-  }
+    const fast = pullNose(pull, S.vHold || 0),
+      nose = lerp(fast, dive, pullDive(pull)),
+      k = fullDive(pull, gam, fastSim);
+    gt = lerp(
+      gt,
+      k > 0 ? lerp(nose, lerp(lerp(fast, -GL.maxDn, Math.pow(pull, DIVE_EVEN)), dive, U.smooth(0.92, 1, pull)), k) : nose,
+      U.smooth(0, 0.08, pull)
+    );
+  } else S.deepK = 0;
   // (feathering: the climb out of a dive grows with the push)
   if (dm > 0 && p < 0.05) gt = Math.min(gt, lerp(gt, lerp(4, 74, U.smooth(0.15, 0.8, -p)) * DEG, dm));
   // Pitch damping: with the bar back near neutral after a dive or a push-out the nose would swing well past the trim glide and creep back.

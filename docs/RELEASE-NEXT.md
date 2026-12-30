@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 635: swoops (`src/sim/swoop-assist.js`, `fullDive` in `src/sim/flight.js`, `dragPitch` in `src/input/devices.js`). To try on the phone, by touch: pull into a full dive, drag on a little further, then ease your finger back in small steps and hold; the nose should follow every step. Then swoop the launch, the office roof and the treetops below the brow, a little too low on purpose. Do you ever feel the help? If so it is too much: say where. Fly straight at a tree or the office: still a crash. Check once more on the new ramp when it lands. Not tested on a real phone, tilt, controller or graphics card.
+
 Build 634: a fix, nothing to look for. A flight you quit in the Daily comp or the Wingman Weekend no longer keeps the landings the others made during it. Scores already counted twice in a saved competition stay as they are.
 
 Build 633: the Moyes Gecko 155 ([GECKO.md](GECKO.md)). To try: pick it in the glider list and fly it beside the Sport 3 with the VG loose (should feel the same), then pull the VG full (hands off about 35 mph, top speed about 58 mph) and fly wingovers (they stop at 140°). In the workshop go through the four sails on Undersail and the name or the bird on Topsail, with a few colors each, and compare with Moyes' pictures: are the flash, the asymmetric bird, the name's size and place right? Look at the Litespeed's Moyes design for the bird. Pull the VG on the Sport 3, the Gecko and the Litespeed and watch the trailing edge: wavy with it loose, a clean line with it full. In career mode buy a used and a new one. Open: whether the film top should really be see-through (it is painted), and the choices listed at the end of GECKO.md.

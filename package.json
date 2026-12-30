@@ -11,6 +11,7 @@
     "wingover": "node tests/wingover.cjs",
     "top-speed": "node tests/top-speed.cjs",
     "pull-in": "node tests/pull-in.cjs",
+    "swoops": "node tests/swoops.cjs",
     "ground-effect": "node tests/ground-effect.cjs",
     "free-highlights": "node tests/free-highlights.cjs",
     "stalls": "node tests/stalls.cjs",

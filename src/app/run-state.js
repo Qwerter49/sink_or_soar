@@ -101,6 +101,7 @@ function resetPilot() {
   S.diveT = 0;
   S.pushT = 0;
   S.dvMem = 0;
+  S.deepK = 0;
   S.vhRel = 0;
   S.ldT0 = 0;
   S.runAtt = null;
@@ -118,6 +119,7 @@ function resetPilot() {
   S.rollOn = false;
   woReset();
   SW.settle.reset();
+  SW.swoopAssist.reset();
   snapCamera();
 }
 /* Spectator mode (src/modes/spectate.js): following another pilot. from = the state you left (ready, flying, landed, crashed), i = the pilot,

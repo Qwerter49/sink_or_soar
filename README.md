@@ -188,6 +188,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run roll` checks how much roll the bar has at each airspeed, on every glider.
 - `npm run top-speed` checks that no dive passes a glider's never-exceed speed or its steepest nose-down angle.
 - `npm run pull-in` checks that a light pull on the bar adds a little speed without dropping the nose, on every glider and by touch.
+- `npm run swoops` eases a full dive by touch on every glider, and dives at slopes, trees, roofs and cables: just clipping one is skimmed, head on is a crash.
 - `npm run dev-switches` checks that Show thermals and Show ridge lift draw the lift on the DEV page, on a phone and a computer.
 - `npm run day` checks that the full summer day's clock says what docs/FULL-DAY.md promises, and that every other flight stays at midday.
 - `npm run arcade` flies each of the Arcade's worlds and compares the flight, the light and the picture's settings with those on `main` (tests/golden/arcade.json).
