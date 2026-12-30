@@ -1,8 +1,14 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 658r (`main`): 614r plus the save move of Build 658 (`src/app/move.js`). What they brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: Build 672r (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
+
+Nothing yet.
+
+## Not checked by the owner one by one before 672r went out
+
+The owner gave the word for 672r, the pilot release, on 2026-12-30 ("Everything looks good"). The notes below are what each build asked to have tried; whatever fails becomes a ticket.
 
 Build 672: the great flying day as Jay asked after Build 666, shown to Jay as a video first (`ARRIVES`, `MOVES` and `PARKED` in `src/scenes/show-flights.js`; `CHASE`, `ENDING`, `WORDS` and `RUSH` in `src/scenes/great-day.js`). To try: RESTART CAREER from the set-up area, then CAREER: nothing but Dusty and his card on the screen; his way in is one turn into the dive now (`entry`), and you stand still until he banks so that the windsock never hides him; listen for the wind, which should come only with the swoop; do the two crabbing pilots look right? Not tested on a real phone or controller; the sound was checked by its levels, not by ear.
 
@@ -455,7 +461,7 @@ The owner gave the word for 494r with these still open. Look at them in the game
 
 ## Switches that differ
 
-Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (thermalFallout stays off), title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has `online` only (thermalFallout stays off), no test menu (docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
@@ -463,8 +469,8 @@ Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (therma
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 
-## Rollback from 614r
+## Rollback from 672r
 
-Production returns to 611r by putting the game files of commit fc6f06c back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both, but 611r was not made for a career save that 614r has played on.
+Production returns to 658r by putting the game files of commit e07e73e back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both, but 658r was not made for a career save that 672r has played on (it does not know the Gecko, for one).
 
-To take only one part of 614r back: remove its name from the `SW_FEATURES` line in `index.html`. Without `fullDay` or `trainingHills` career mode is off too. (Releases made from Build 649 on have no such switches.)
+To switch off only the shared scoreboard: remove `online` from the `SW_FEATURES` line in `index.html`.

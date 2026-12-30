@@ -513,7 +513,7 @@
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
 <script>/* DEV only: the rougher
-   fall out of a thermal and the shared scoreboard; main leaves thermalFallout and online out (docs/DEV-ONLY.md). */
+   fall out of a thermal and the shared scoreboard; main has the scoreboard only (docs/DEV-ONLY.md). */
 window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>

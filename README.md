@@ -33,7 +33,7 @@ Play online:
 
 The game is moving to its own address, sinkorsoar.com: [tools/domain/README.md](tools/domain/README.md).
 
-Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push to either branch; the addresses never change. The shared scoreboard of all pilots is on DEV only so far (`tools/scores/`).
+Both are GitHub Pages, published by `.github/workflows/pages.yml` on every push to either branch; the addresses never change. Both share the score server (`tools/scores/`), each with its own lists.
 
 No build step and no install. The game is plain HTML, CSS and JavaScript; three.js r128 and fonts load from public CDNs, so you need an internet connection.
 
