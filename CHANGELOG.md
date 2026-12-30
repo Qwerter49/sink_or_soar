@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 677: wingovers on the Moyes Gecko lose height as on the Sport 3. Until now they cost it almost none.
 - DEV Build 676: a new glider, the Wills Wing T3 144, the topless competition wing that races the Litespeed RX. It flies in the open class, loops and rolls, climbs and turns a touch better than the Litespeed and glides a touch worse at speed. Its sail is Wills Wing's W design in your colors. In career mode the shop has it used and new, at the Litespeed's prices.
 - DEV Build 675: a new glider, the Moyes Malibu 2 166. It flies like the Falcon. Its sail comes in Moyes' own colors with a Technora mainsail, and the workshop colors its rim, mainsail and undersurface. It is in sport class, the Wingman Weekend and the career shop (used $150, new $450).
 - DEV Build 674: after an update the game no longer freezes on BUILDING WORLD. Every build's files have their own address, so a browser can't mix old and new ones. Already live, as 672.1r.

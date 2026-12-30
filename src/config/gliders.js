@@ -164,6 +164,7 @@ const GLIDERS = {
        docs/GECKO.md has the sources and what is the owner's wish and not a published number. */
   gecko: {
     key: 'gecko',
+    like: 'sport', // (what goes by the glider's key treats it as this one: the extra sink and pull in a wingover)
     name: 'Gecko 155',
     sub: 'Moyes · 6.5 AR · VG',
     maker: 'Moyes',
