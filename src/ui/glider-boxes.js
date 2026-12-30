@@ -25,8 +25,12 @@
    Used by: ui/setup-area.js, ui/setup-walk.js, ui/career-ui.js, input/devices.js. */
 'use strict';
 const gliderBoxes = (() => {
-  // Outside career mode, by box. The middle one holds the Gecko when that is the glider you picked last, else the Sport 3
-  const stock = () => ['falcon', store.get('glider') === 'gecko' && GLIDERS.gecko ? 'gecko' : 'sport', 'rx'],
+  // Outside career mode, by box. The first holds the Malibu, and the middle one the Gecko, when that is the glider you picked last, else the Sport 3
+  const stock = () => [
+      store.get('glider') === 'malibu' ? 'malibu' : 'falcon',
+      store.get('glider') === 'gecko' && GLIDERS.gecko ? 'gecko' : 'sport',
+      'rx'
+    ],
     SHOW_S = 1.7, // s that a glider takes to come out and be set up, or to be put away
     REACH = 16, // m: what the button is about
     FAR = 70, // m: how far away a click still counts

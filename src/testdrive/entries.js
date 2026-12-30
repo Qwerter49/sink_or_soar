@@ -303,6 +303,15 @@
       run: () => world(() => place(150, 675, -110, Math.PI / 2, -0.35, 20))
     },
     {
+      id: 'malibu',
+      builds: 'Build 675',
+      title: 'New glider: Moyes Malibu 2',
+      do: 'Fly it, and look at it from above and below.',
+      look: 'Flies like the Falcon. Scarlet rim, Technora, neon red round the front tube, the name on the left wing.',
+      saved: { glider: 'malibu' },
+      run: () => air('l2000')
+    },
+    {
       id: 'gecko',
       builds: 'Build 633',
       title: 'New glider: Moyes Gecko 155',

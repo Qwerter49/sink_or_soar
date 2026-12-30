@@ -87,6 +87,26 @@ const GLIDERS = {
     ldK: 0.75,
     strength: 90
   },
+  /* The Moyes Malibu 2 166, a single surface beginner's glider. From moyes.com.au's spec page: 15.4 m2, 9.2 m span, AR 5.5, nose angle 120.5
+     degrees, 23 kg, Vne 85 kph, Va 55 kph, best glide 9.5:1 at 38 kph, stall 22 kph. It flies as the Falcon (the owner, 2026-12-30): every
+     flight number that is not in this entry is copied from the Falcon below the table. Only the card shows Moyes' speeds and glide. */
+  malibu: {
+    key: 'malibu',
+    like: 'falcon', // (what goes by the glider's key treats it as this one)
+    name: 'Malibu 2 166',
+    single: true,
+    wrap: true, // the cloth round its front tube has a color of its own from below (render/airframe.js)
+    sub: 'Moyes · 5.5 AR',
+    maker: 'Moyes',
+    area: 15.4,
+    areaFt: 166,
+    spanM: 9.2,
+    spanFt: 30,
+    ar: 5.5,
+    kg: 23,
+    lb: 51,
+    strength: 90
+  },
   sport: {
     key: 'sport',
     name: 'Sport 3 155',
@@ -363,6 +383,11 @@ for (const [k, v] of Object.entries(GLIDERS.sport)) if (!(k in GLIDERS.gecko)) G
   f.mushHi = 1.18;
   f.warnHi = 1.12;
 })();
+// The Malibu flies as the Falcon: all that its own entry leaves out. Its card has Moyes' published speeds and glide.
+for (const [k, v] of Object.entries(GLIDERS.falcon)) if (!(k in GLIDERS.malibu)) GLIDERS.malibu[k] = v;
+GLIDERS.malibu.pub = { ...GLIDERS.falcon.pub, vne: 85 * KPH, va: 55 * KPH, LD: 9.5, vBG: 38 * KPH };
+// The key that the Falcon's and the other gliders' own numbers go by (wingovers, flare, the Falcon's tasks)
+const likeOf = key => (GLIDERS[key] && GLIDERS[key].like) || key;
 {
   const a = GLIDERS.alpha; // (a slower trim than the rule for the others gives)
   a.vTrim = 17 * MPHs;

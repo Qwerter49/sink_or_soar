@@ -218,9 +218,9 @@ function wingover(dt, r, p, bank, gam) {
   const peak = U.smooth(vs * 2.3, vs * 1.7, v) * U.smooth(-5 * DEG, 20 * DEG, WO.gam);
   const dt1 = dt;
   // Ease off the accelerated clock as the wing rolls past vertical, even on a fast entry.
-  const kT = (WO_TS[GL.key] || 1) * lerp(1.45, 1, peak * (1 - 0.85 * WO.mom)) * (1 + 0.2 * WO.mom) * WO_FAST * (1 - 0.4 * over);
+  const kT = (WO_TS[likeOf(GL.key)] || 1) * lerp(1.45, 1, peak * (1 - 0.85 * WO.mom)) * (1 + 0.2 * WO.mom) * WO_FAST * (1 - 0.4 * over);
   dt *= kT;
-  const nMax = Math.min(GL.woN || WO_N[GL.key] || 2.8, 0.93 * (v / vs) ** 2),
+  const nMax = Math.min(GL.woN || WO_N[likeOf(GL.key)] || 2.8, 0.93 * (v / vs) ** 2),
     nNeu = Math.min((v / vt) ** 2, nMax);
   const light = U.smooth(vs * 1.45, vs * 2.25, v); // near the top the bar goes light: the slow wing can't be loaded up
   let nCmd = p > 0 ? nNeu * (1 - 0.85 * Math.min(p, 1)) : lerp(nNeu, nMax, U.smooth(0, 1, push) * light);
@@ -238,7 +238,7 @@ function wingover(dt, r, p, bank, gam) {
   nCmd = lerp(nCmd, clamp(1 - WO.gam * 2, 0.4, 2.3), settle);
   nCmd = lerp(nCmd, WO_CREST_N, power * U.smooth(WO_CARVE[0], WO_CARVE[1], Math.abs(WO.phi))); // unload through the crest so the nose can arc into the dive
   WO.n = Math.min(WO.n + (nCmd - WO.n) * (1 - Math.exp(-dt * 4)), nMax); // (never more than the wing can hold at this speed)
-  WO.vStall = vs * Math.sqrt(Math.max(WO.n, 0.3)) * (WO_STALL_K[GL.key] || 1); // the stall speed at this load (step() checks it)
+  WO.vStall = vs * Math.sqrt(Math.max(WO.n, 0.3)) * (WO_STALL_K[likeOf(GL.key)] || 1); // the stall speed at this load (step() checks it)
   woBank(dt1, kT, r, push, power, over);
   // Rolling against the bank without pushing out to link, or pulling in on the climb, damps the swing.
   const counter = r * WO.phi < 0 ? U.smooth(0.1, 0.4, Math.abs(r)) : 0;
@@ -295,7 +295,7 @@ function wingover(dt, r, p, bank, gam) {
   }
   // it ends once the wing is back near level flight and the bar is let off (or near the stall the normal wing takes over)
   WO.calm = Math.abs(WO.phi) < (30 + 12 * resist) * DEG && Math.abs(WO.gam) < (18 + 8 * resist) * DEG && push < 0.3 ? WO.calm + dt1 : 0;
-  if (WO.calm > 0.5 - 0.3 * resist || (S.v < vs * 0.8 * (WO_STALL_K[GL.key] || 1) && Math.abs(WO.phi) < 45 * DEG)) {
+  if (WO.calm > 0.5 - 0.3 * resist || (S.v < vs * 0.8 * (WO_STALL_K[likeOf(GL.key)] || 1) && Math.abs(WO.phi) < 45 * DEG)) {
     WO.on = false; // (hung up slow with the wings level, it falls out of the sky like any stall)
     if (woSteep()) {
       // the speed left from the dive bleeds off gently, as after any dive that is let go (commandedSpeed, sim/flight.js): no jerk up

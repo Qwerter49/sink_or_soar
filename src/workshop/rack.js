@@ -49,7 +49,7 @@ SW.workshop.rack = (() => {
   // The gliders you can put on the stand: [{ id, name, note, key, off }]
   function gliders() {
     if (free()) {
-      const keys = ['falcon', 'sport', 'gecko', 'rx'];
+      const keys = ['falcon', 'malibu', 'sport', 'gecko', 'rx'];
       if (!keys.includes(GL.key)) keys.unshift(GL.key); // (the school's Alpha, while the Training Hills are the site)
       return keys.map(key => ({
         id: key,
@@ -365,7 +365,7 @@ SW.workshop.rack = (() => {
   }
   /* How it flies, in the glider's own numbers: [name, words, 0..1 of the bar]. Hands off and roll are with the VG that you launch with. */
   function numbers() {
-    const vne = (GL.vgFull && GL.vgFull.vMax) || (GL.pub || GL).vne, // (the Gecko: faster with all the VG pulled, as the glide)
+    const vne = (GL.vgFull && GL.vgFull.vMax) || GL.vMax, // (the top speed that the game flies, not a card's published one)
       glide = bestGlide(),
       roll = GL.rollMax * GL.rollTrim, // rad/s, at the speed it flies by itself
       speed = v => `${spdF(v)} ${spdU()}`,

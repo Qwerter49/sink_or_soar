@@ -125,7 +125,7 @@ void main() {
     if (wings[id]) return wings[id];
     const shape = { ...fine, scale: sizeOf(key) },
       W = SW.wing.of(key);
-    return (wings[id] = W ? SW.wing.build(W, shape) : SW.airframe.sheet({ ...shape, step: shape.step * 2 }));
+    return (wings[id] = W ? SW.wing.build(W, shape) : SW.airframe.sheet({ ...shape, step: shape.step * 2, wrap: SW.airframe.wraps(key) }));
   }
   const FINE = { step: 6, top: 20, low: 12 },
     SMALL = { step: 2, top: 8, low: 5 };

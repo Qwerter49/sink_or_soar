@@ -270,7 +270,7 @@ const PARTS = {
     const list = () => P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`),
       now = () => P.run('GL.key'),
       saved = () => P.run("store.get('glider')");
-    check('at Lookout: the four gliders, without the Alpha', list() === 'falcon,sport,gecko,rx' && now() === 'rx', [list(), now()]);
+    check('at Lookout: the five gliders, without the Alpha', list() === 'falcon,malibu,sport,gecko,rx' && now() === 'rx', [list(), now()]);
     P.run("switchWorld('hills')");
     check(
       'at the hills: the Alpha is picked, the Falcon offered',

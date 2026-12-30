@@ -78,7 +78,7 @@ SW.gliderSetup = (() => {
     ['helmet', 'Helmet', 'helmet']
   ];
   // Gliders that get their maker's own designs and colors alone
-  const MAKERS = ['gecko'];
+  const MAKERS = ['gecko', 'malibu'];
 
   const PARTS = [
     {
@@ -165,6 +165,7 @@ SW.gliderSetup = (() => {
             only('gecko', o('flash', 'Flash', 'Film on top, a flash underneath')),
             only('gecko', o('asym', 'Asymmetric', 'Film on top, two panels and the Moyes bird underneath')),
             only('gecko', o('dacron', 'Dacron', 'Cloth all over')),
+            only('malibu', o('rim', 'Moyes', 'As Moyes sews it')),
             o('plain', 'Plain'),
             o('stripes', 'Stripes'),
             o('arrows', 'Arrows'),
@@ -239,7 +240,14 @@ SW.gliderSetup = (() => {
     telltale: 'none'
   };
   const BLACK = { down: 'aero', downFinish: 'black', bar: 'aero', barFinish: 'black', king: 'aero', kingFinish: 'black' };
-  const STOCK = { falcon: {}, sport: BLACK, gecko: { ...BLACK, under: 'technora' }, rx: BLACK, alpha: { bar: 'straight', wheels: 'big' } };
+  const STOCK = {
+    falcon: {},
+    sport: BLACK,
+    gecko: { ...BLACK, under: 'technora' },
+    malibu: { under: 'rim' },
+    rx: BLACK,
+    alpha: { bar: 'straight', wheels: 'big' }
+  };
   const USED = { usedGecko: { under: 'dacron' } }; // the sail that a used glider of career mode comes with, where it is one of these designs
   // Without the part in career mode: [the row, what it is on then]
   const BARE = { speed: ['bar', 'straight'], down: ['down', 'round'], king: ['king', 'round'] };

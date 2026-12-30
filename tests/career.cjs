@@ -593,7 +593,7 @@ const PARTS = {
     check(
       'your own totaled Falcon: a new one is for sale, parts are not',
       P.run(`SW.career.shop().map(i => i.id).join()`) ===
-        'pod,helmet,chute,vario,nav,gloves,pants,jacket,falcon,usedSport,sport,usedGecko,gecko,usedRx,rx',
+        'pod,helmet,chute,vario,nav,gloves,pants,jacket,falcon,usedMalibu,malibu,usedSport,sport,usedGecko,gecko,usedRx,rx',
       P.run(`SW.career.shop().map(i => i.id).join()`)
     );
     P.run(`SW.careerUi.page('shop')`);
@@ -815,8 +815,8 @@ const PARTS = {
       for (const id of ['speed', 'down', 'king']) (P.run(`SW.career.dev.add('money', 200)`), buy(id));
     }
     check(
-      'all six are yours: only the Geckos are for sale',
-      P.run(`SW.career.shop().filter(i => i.group === 'GLIDERS').map(i => i.id).join()`) === 'usedGecko,gecko',
+      'all six are yours: only the Malibus and the Geckos are for sale',
+      P.run(`SW.career.shop().filter(i => i.group === 'GLIDERS').map(i => i.id).join()`) === 'usedMalibu,malibu,usedGecko,gecko',
       A.save().wings
     );
     P.run(`SW.careerUi.page('shop')`);

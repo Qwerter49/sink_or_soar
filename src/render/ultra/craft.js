@@ -103,7 +103,7 @@
   function wing(key) {
     const W = SW.wing.of(key),
       fine = { step: W ? 6 : 10, top: 20, low: 12 };
-    return W ? SW.wing.build(W, fine) : SW.airframe.sheet(fine);
+    return W ? SW.wing.build(W, fine) : SW.airframe.sheet({ ...fine, wrap: SW.airframe.wraps(key) });
   }
   // The glider that craft C is (of GLIDERS)
   const kindOfCraft = C => (C && C.root.userData.glider) || SW.baseTube.key;

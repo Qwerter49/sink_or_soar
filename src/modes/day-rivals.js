@@ -87,7 +87,7 @@
   };
   function gearOf(name, crew) {
     const yours = SW.career.yourGear();
-    if (!GEAR[name] || (name === 'BEN' && (yours.key === 'falcon' || !crew.midday))) return yours;
+    if (!GEAR[name] || (name === 'BEN' && (likeOf(yours.key) === 'falcon' || !crew.midday))) return yours;
     const [key, eff] = GEAR[name];
     return { key, eff };
   }

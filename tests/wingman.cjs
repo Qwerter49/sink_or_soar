@@ -106,7 +106,7 @@ const PARTS = {
     P.run(`menuPage('home')`);
     await P.click('#btnComp');
     await P.click('#btnWingman');
-    check('the Litespeed is not offered', P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`) === 'falcon,sport,gecko' && P.run('GL.key') === 'sport', P.run('GL.key')); // prettier-ignore
+    check('the Litespeed is not offered', P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`) === 'falcon,malibu,sport,gecko' && P.run('GL.key') === 'sport', P.run('GL.key')); // prettier-ignore
     await P.click('Falcon');
     check('the page says what counts', /point for every minute/.test(P.text('#gearNote')) && /40 for the bullseye/.test(P.text('#gearNote')), P.text('#gearNote')); // prettier-ignore
     P.run(`menuPage('home')`);
@@ -279,7 +279,7 @@ const PARTS = {
     await P.click('#btnPause');
     await P.click('#btnQuit');
     P.run(`SW.fullDay.pick('mid'); drawModes(); refreshMenu()`);
-    check('a free flight has all four gliders', P.run('SW.fullDay.gliders()') === null && P.run(`document.querySelectorAll('#gliders [data-glider]').length`) === 4); // prettier-ignore
+    check('a free flight has all five gliders', P.run('SW.fullDay.gliders()') === null && P.run(`document.querySelectorAll('#gliders [data-glider]').length`) === 5); // prettier-ignore
     await P.click('#btnFlyLast');
     await P.wait(20, "state === 'ready'");
     check('...and no task', !P.run('onTask()') && !P.run('SW.day.on'));
@@ -342,7 +342,7 @@ const PARTS = {
     // Restart
     P.run('resetRun()');
     P.run(`SW.fullDay.restartComp(); refreshMenu()`);
-    check('a restart begins at day 1, with its three gliders to pick', info(P).done === 0 && P.run('SW.fullDay.gliders().length') === 3);
+    check('a restart begins at day 1, with its four gliders to pick', info(P).done === 0 && P.run('SW.fullDay.gliders().length') === 4);
     // Ended from the pause menu
     await P.click('#btnFlyLast');
     await P.wait(20, "state === 'setup'");

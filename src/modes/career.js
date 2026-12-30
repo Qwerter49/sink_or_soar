@@ -144,6 +144,7 @@
      one put on), patch (a small tear, a long one). `about` is a word on it in the shop. parts: the share of PRICE that its parts cost. You can have one of each, and BOXES in all. */
   const SAILS = {
     falcon: { sail: 250, patch: [200, 225] },
+    malibu: { sail: 300, patch: [200, 225] },
     sport: { sail: 700, patch: [250, 400] },
     gecko: { sail: 900, patch: [280, 450] },
     rx: { sail: 1600, patch: [350, 600] }
@@ -156,6 +157,8 @@
     school: glider('falcon', "The school's Falcon", false, 0),
     usedFalcon: glider('falcon', 'Used Falcon', true, 100, '', 0.5),
     falcon: glider('falcon', 'Falcon', false, 300),
+    usedMalibu: glider('malibu', 'Used Malibu', true, 150, '', 0.5),
+    malibu: glider('malibu', 'Malibu', false, 450),
     usedSport: glider('sport', 'Used Sport 3', true, 400, VG),
     sport: glider('sport', 'Sport 3', false, 2000, VG),
     usedGecko: glider('gecko', 'Used Gecko', true, 700, VG_MORE),
@@ -321,7 +324,7 @@
     if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
     // After Greg's talk the training hills come first: no other XC task until you have landed there
     if (s.seen.xc && !s.done.hills) return [T.HILLS_TASK, ...openTasks(s).filter(t => t.kind === 'aero')];
-    if (s.falconFlights < 5 && WINGS[s.fly].GL === 'falcon') return T.GUIDED.filter(t => !s.done[t.key]).slice(0, 1);
+    if (s.falconFlights < 5 && likeOf(WINGS[s.fly].GL) === 'falcon') return T.GUIDED.filter(t => !s.done[t.key]).slice(0, 1);
     if (s.flights < FREE_AT) {
       const left = T.SCHOOL.filter(t => !s.done[t.key] && !STEPS.some(q => (q.tasks || []).includes(t.key))),
         rank = t => FROM_TEN.indexOf(t.key) + 1 || FROM_TEN.length + 1;
@@ -490,7 +493,7 @@
       s.energy -= takes;
       notes.push(`-${takes} energy, ${s.energy} left.`);
       s.flights++;
-      if (current.glider === 'falcon') s.falconFlights++;
+      if (likeOf(current.glider) === 'falcon') s.falconFlights++;
       s.air += f.air;
       if (SW.day.on && SW.day.now.glass > 0.3 && s.flights > TEN_AT) s.glassFlown = 1;
       if (s.kit.nav) {
@@ -781,7 +784,7 @@
     const full = yours(s).length >= BOXES;
     for (const [k, { name: what, used, price, about }] of Object.entries(WINGS)) {
       if (k === 'school' || owns(s, k)) continue;
-      const allowed = WINGS[k].GL === 'falcon' || senior(s),
+      const allowed = likeOf(WINGS[k].GL) === 'falcon' || senior(s),
         may = allowed && !full,
         sub = used ? `Baggy, ${USED_H} hours, sail stays as it is.` : 'Your own sail design, no parts yet.',
         needs = allowed
@@ -995,7 +998,7 @@
     return ownsRx(s) ? 'win an open class competition' : 'win a sport class competition, and save for a Litespeed';
   }
 
-  const BEST = ['rx', 'usedRx', 'gecko', 'usedGecko', 'sport', 'usedSport', 'falcon', 'usedFalcon'];
+  const BEST = ['rx', 'usedRx', 'gecko', 'usedGecko', 'sport', 'usedSport', 'malibu', 'usedMalibu', 'falcon', 'usedFalcon'];
   // Which glider flies an event: yours if it may, else the best you have that may
   const eventWing = (s, kind) =>
     [s.fly, ...BEST].find(k => k !== 'school' && (WINGS[k].GL === 'rx') === (kind === 'open') && owns(s, k)) || null;
@@ -1223,7 +1226,7 @@
     allGear: () =>
       change(s => {
         s.kit = { pod: 1, helmet: 1, chute: 1, vario: 1, nav: 1, gloves: 1, pants: 1, jacket: 1 };
-        for (const k of ['falcon', 'sport', 'gecko', 'rx']) s.wings[k] = withParts(k);
+        for (const k of ['falcon', 'malibu', 'sport', 'gecko', 'rx']) s.wings[k] = withParts(k);
         s.grounded = false;
       }),
     noGear: () =>
@@ -1305,7 +1308,7 @@
     guided: () =>
       !!current &&
       current.site === 'lookout' &&
-      (current.glider === 'alpha' || current.glider === 'falcon') &&
+      (current.glider === 'alpha' || likeOf(current.glider) === 'falcon') &&
       look().flights < GUIDE_FLIGHTS,
     daily: () => !!(current && current.daily),
     // Has Joe told you about the monkey bar (src/sim/monkey-bar.js)?
@@ -1427,7 +1430,7 @@
           s.done[t.key] = 1;
         }
         s.flights++;
-        if (next().glider === 'falcon') s.falconFlights++;
+        if (likeOf(next().glider) === 'falcon') s.falconFlights++;
         if (!step.tasks) dayPasses(s);
         else if (!s.upright) s.upright = true;
         else {

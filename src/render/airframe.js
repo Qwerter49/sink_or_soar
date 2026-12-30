@@ -23,6 +23,7 @@
     BAYS = BATTENS + 1,
     TUBE = 0.026, // m: half the thickness of the front tubes and the crossbar
     SLEEVE = { r: 0.034, deep: 0.2 }, // m: how thick round the front tube, and how far back it is sewn to the sheet
+    WRAP = 0.42, // m: how far back it goes on a glider with a color of its own there (`wrap` in config/gliders.js)
     CAMBER = { arch: 0.11, foil: 0.045, puff: 1.2 }, // arch: m, and puff x what the cloth stands up between two battens on top of it
     CROSS = { s: 0.56, middle: [0, 0.012, -0.9], under: 0.062 }, // the place on the front tube, over the keel (m), and how far under the front tube
     KEEL = { y: -0.055, r: 0.021, from: -2.42, to: 1.32 };
@@ -41,10 +42,11 @@
     };
 
   // Where the sleeve ends, as a share of the chord
-  const sleeveEnd = s => Math.min(0.5, SLEEVE.deep / ((backZ(s) - frontZ(s)) * rig.scale.z));
+  const wraps = key => typeof GLIDERS !== 'undefined' && !!(GLIDERS[key || SW.baseTube.key] || {}).wrap, // (also asked before config/gliders.js has run)
+    sleeveEnd = (s, deep = SLEEVE.deep) => Math.min(0.5, deep / ((backZ(s) - frontZ(s)) * rig.scale.z));
   /* A point of the cloth, for u -1 (left tip) .. 1. sign 1: the sheet; -1: the underside of the sleeve (c up to sleeveEnd; from there on it is the
      sheet again). */
-  function cloth(sign, u, c, out) {
+  function cloth(sign, u, c, out, deep) {
     const s = Math.abs(u),
       bay = bayAt(s),
       stands = puffNow(),
@@ -59,7 +61,7 @@
       round = d < r ? Math.sqrt(Math.max(0, r * r - (r - d) ** 2)) : r,
       top = line + arch * smooth(0, 3 * r, d) + puff + (d < r ? round : r * Math.exp(-(((d - r) / 0.25) ** 2)));
     let y = top;
-    if (sign < 0) y = d < r ? line - round : lerp(line - r, top, smooth(r, sleeveEnd(s) * (z1 - z0), d));
+    if (sign < 0) y = d < r ? line - round : lerp(line - r, top, smooth(r, sleeveEnd(s, deep) * (z1 - z0), d));
     return out.set(u * HALF, y, lerp(z0, z1, c));
   }
   // The middle of the front tube
@@ -150,15 +152,19 @@
      few points it is flat, so a batten hangs `gap` under it (make). */
   const plain = (u, c, out) => cloth(1, u, c, out);
   /* The sheet and its sleeve in triangles. step: columns to a bay; top, low: rows on the sheet and on the underside of the sleeve (0: without it);
-     scale: the rig's, for a shape in real metres. Its points carry the same as those of a wing with an undersail: render/wing-shape.js (build). */
-  function sheet({ step, top, low, scale = null }) {
+     scale: the rig's, for a shape in real metres; wrap: the underside of the sleeve is deeper and lies in the lower half of the sail's picture, as an
+     undersail does. Its points carry the same as those of a wing with an undersail: render/wing-shape.js (build). */
+  function sheet({ step, top, low, scale = null, wrap = false }) {
+    if (wrap) low = low || 4;
+    const deep = wrap ? WRAP : SLEEVE.deep,
+      end = s => sleeveEnd(s, deep);
     const n = BAYS * step,
       wide = n * 2 + 1,
       size = scale || new Vec(1, 1, 1),
       list = { position: [], normal: [], uv: [], aFlap: [], aWing: [], aRib: [] },
       idx = [],
       [p, a, b, nor] = [0, 0, 0, 0].map(() => new Vec()),
-      at = (sign, u, c, out) => cloth(sign, u, c, out).multiply(size),
+      at = (sign, u, c, out) => cloth(sign, u, c, out, deep).multiply(size),
       E = 0.0015;
     const skins = (rows, end, sign) => {
       const base = list.position.length / 3;
@@ -179,9 +185,9 @@
           const chord = (backZ(s) - frontZ(s)) * rig.scale.z;
           list.position.push(p.x, p.y, p.z);
           list.normal.push(nor.x, nor.y, nor.z);
-          list.uv.push(u * 0.5 + 0.5, 1 - c * 0.5);
+          list.uv.push(u * 0.5 + 0.5, (wrap && sign < 0 ? 0.5 : 1) - c * 0.5);
           list.aFlap.push(c * c);
-          list.aWing.push(u, c, sign, sleeveEnd(s));
+          list.aWing.push(u, c, sign, end(s));
           list.aRib.push(s * BAYS, (HALF * rig.scale.x) / BAYS, chord);
           if (j === rows || i === n) continue;
           const v = base + j * wide + i + n,
@@ -192,7 +198,7 @@
       }
     };
     skins(top, () => 1, 1);
-    if (low) skins(low, sleeveEnd, -1);
+    if (low) skins(low, end, -1);
     const g = new THREE.BufferGeometry(),
       sizes = { uv: 2, aFlap: 1, aWing: 4 };
     for (const [name, data] of Object.entries(list)) g.setAttribute(name, new THREE.Float32BufferAttribute(data, sizes[name] || 3));
@@ -230,6 +236,7 @@
     },
     // Is this glider a single surface one? key: its key, or none for the glider flown now
     single,
+    wraps,
     /* What the game's own model shows under the sail of glider `key`: the whole frame under a single sheet, else the keel. Shared by all that fly this
        glider. */
     plain: key => (made[key] = made[key] || (single(key) ? frame({ sheet: plain, gap: 0.06, keel: true, drop: 0.03 }) : keelOf(key))),

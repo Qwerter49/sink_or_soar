@@ -850,7 +850,7 @@ function updateSpeed(dt, pr, fl, woOn) {
   // Wingover height loss: while one is on, the loaded, draggy wing sinks steadily (WO_SINK, m/s), easing in as it starts and out as it
   // settles. Height only: the speed, load and bank are untouched. Linked AUTO WO loses about 550 ft per 5 on the Falcon, 510 on the Sport 3
   // and 450 on the RX.
-  if (woOn) S.vel.y -= (WO_SINK[GL.key] || 0) * U.smooth(0, 0.6, WO.t) * (1 - U.smooth(0, 0.5, WO.calm));
+  if (woOn) S.vel.y -= (WO_SINK[likeOf(GL.key)] || 0) * U.smooth(0, 0.6, WO.t) * (1 - U.smooth(0, 0.5, WO.calm));
 }
 /* What a steep turn costs in height, m/s of extra sink. A wing banked by b has to carry 1 / cos(b) of the weight, and the induced part of its sink
    (GL.pa / v) grows with the square of that: 1 + tan²(b). The drag in updateSpeed has 1 + sin²(b) of it, which keeps the speed in a turn steady and

@@ -22,7 +22,8 @@ const SCHEMES = {
      key    the glider it is for; a single sheet (the Falcon, the Alpha) has no undersail, so its picture is the top alone, twice as tall as its half
      wide   pixels across */
 function drawSail(sc, key = 'sport', wide = 1024) {
-  const two = !!SW.wing.of(key),
+  const W = SW.wing.of(key),
+    two = !!W || SW.airframe.wraps(key),
     t = E.canvasTex(
       wide,
       (wide / 4) * (two ? 2 : 1),
@@ -31,13 +32,20 @@ function drawSail(sc, key = 'sport', wide = 1024) {
         drawTop(g, sc);
         if (!two) return;
         g.translate(0, 256);
-        SW.sails.paintUnder(g, 1024, 256, SW.wing.of(key), sc);
-        if (sc.mylar) SW.sails.mylar(g, SW.wing.of(key), sc.mylar);
+        if (!W) return paintWrap(g, 1024, 256, sc);
+        SW.sails.paintUnder(g, 1024, 256, W, sc);
+        if (sc.mylar) SW.sails.mylar(g, W, sc.mylar);
       },
       true
     );
   if (!two) topOnly(t);
   return t;
+}
+// What shows from below of the cloth round the front tube (a `wrap` glider): its maker's painting, else the front edge's color
+function paintWrap(g, w, h, sc) {
+  if (sc.under && sc.under.paint) return sc.under.paint(g, w, h);
+  g.fillStyle = sc.le;
+  g.fillRect(0, 0, w, h);
 }
 // A picture without an undersail fills the upper half of the places that a sail's points have in it
 function topOnly(t) {
@@ -238,7 +246,7 @@ const plainSails = {};
 function plainSail(key) {
   if (plainSails[key]) return plainSails[key];
   const W = SW.wing.of(key),
-    g = W ? SW.wing.build(W, { step: 2, top: 6, low: 4 }) : SW.airframe.sheet({ step: 2, top: 6, low: 0 });
+    g = W ? SW.wing.build(W, { step: 2, top: 6, low: 4 }) : SW.airframe.sheet({ step: 2, top: 6, low: 0, wrap: SW.airframe.wraps(key) });
   for (const name of ['aWing', 'aRib']) g.deleteAttribute(name); // (only Max reads these)
   Object.assign(g.userData, {
     loose: Float32Array.from(g.attributes.position.array),

@@ -400,7 +400,7 @@
     if (!r.closing) return;
     r.done.push({
       mph: windOf(r).mph,
-      ...(weekend() ? { task: r.glider === 'falcon' ? null : taskOf(r) } : {}),
+      ...(weekend() ? { task: likeOf(r.glider) === 'falcon' ? null : taskOf(r) } : {}),
       rows: rows().map(({ name, you, air, top, n, pts, fly, land, what, where }) => ({
         name,
         ...(you ? { you: true } : {}),

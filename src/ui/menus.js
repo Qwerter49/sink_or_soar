@@ -237,7 +237,7 @@ function drawModes() {
         {
           key: 'sport',
           name: 'Sport class',
-          sub: `Falcon, Sport 3, Gecko · ${SW.SPORT.filter(modeOK).length} tasks · ${kmSpan(SW.SPORT)}`
+          sub: `Falcon, Malibu, Sport 3, Gecko · ${SW.SPORT.filter(modeOK).length} tasks · ${kmSpan(SW.SPORT)}`
         },
         { key: 'open', name: 'Open class', sub: `Litespeed RX · ${SW.OPEN.filter(modeOK).length} tasks · ${kmSpan(SW.OPEN)}` }
       ],
@@ -431,13 +431,13 @@ function dayCompLine(d, under) {
     return `The last ${week ? 'weekend' : 'comp'} is over: you came ${placed}. NEW ${week ? 'WEEKEND' : 'COMP'} starts another from day 1.`;
   if (SW.fullDay.waiting()) return `Day ${d.no} of ${n} is over for you. SEE DAY ${d.no} shows how the others did.`;
   const today = under ? `Day ${d.done + 1} of ${n} is under way, ${SW.day.text(d.hour)}.` : `Day ${d.done + 1} of ${n} is next.`;
-  const course = week && GL.key !== 'falcon' ? ` The task: ${SW.fullDay.course().sub}.` : '';
+  const course = week && likeOf(GL.key) !== 'falcon' ? ` The task: ${SW.fullDay.course().sub}.` : '';
   return today + course + (placed ? ` You are ${placed}.` : '');
 }
 // What a flight of the Wingman Weekend is worth, for the glider picked (src/modes/wingman.js).
 const weekendNote = () => {
   const fly =
-    GL.key === 'falcon'
+    likeOf(GL.key) === 'falcon'
       ? 'The Falcon gets a point for every minute in the air, up to 60'
       : 'The Sport 3 flies a cross-country task, another one each day: 60 points for all of it, shared evenly between its turnpoints and goal';
   const [bull, ...rings] = SW.wingman.RINGS.map(r => r[1]);
@@ -474,10 +474,10 @@ const refreshWindSubs = () =>
       const e = b.querySelector('.opt-s');
       if (e) e.textContent = WIND_SUB(WLEVELS[+b.dataset.wind]);
     });
-// Class gliders: open class (its tasks, its competition) flies only the Moyes Litespeed RX, sport class only the Falcon, the Sport 3 and the Gecko. A
+// Class gliders: open class (its tasks, its competition) flies only the Moyes Litespeed RX, sport class only the Falcon, the Malibu, the Sport 3 and the Gecko. A
 // glider a mode does not allow is not listed at all. The other pilots fly copies of your glider.
 // To let a class fly another glider, add its key (src/config/gliders.js) here; refreshMenu says which one you get when yours is not allowed.
-const CLASS_GL = { sport: ['falcon', 'sport', 'gecko'], open: ['rx'] };
+const CLASS_GL = { sport: ['falcon', 'malibu', 'sport', 'gecko'], open: ['rx'] };
 const gClass = () => classOf(mode);
 const glidersIn = () => (gClass() ? CLASS_GL[gClass()] : SW.fullDay.gliders()); // null: all of them
 // Some gliders fly only at some sites (GL.sites), and the training hills have only some gliders
@@ -530,7 +530,7 @@ function refreshMenu() {
   $('worldBlurb').textContent = w.blurb;
   $('gearNote').textContent =
     (gClass()
-      ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'only the Litespeed RX' : 'the Falcon, the Sport 3 or the Gecko'}; pick the other class in the task step for other gliders.`
+      ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'only the Litespeed RX' : 'the Falcon, the Malibu, the Sport 3 or the Gecko'}; pick the other class in the task step for other gliders.`
       : '') +
     (isComp() ? ' A competition day brings its own wind.' : '') +
     (SW.fullDay.picked() ? dayNote() : '');
@@ -1164,7 +1164,7 @@ const COMP_HOW = [
   'Ten other pilots launch with you and race the same task. The wind is the day\u2019s own, and the day\u2019s winner launches first next day.',
   'Points: 0.3 a metre, 2,500 a turnpoint, 5,000 for goal plus 1,500 to 3,000 for speed, 1,000 for each pilot you beat, up to 600 for your landing.',
   'A hard landing costs points. A broken tube: you miss a day. Hurt: no score, and you miss three. A destroyed glider and you\u2019re out.',
-  'Highest total after the last day wins. Sport class is the Falcon 4, Sport 3 or Gecko; open class, the Litespeed RX. Tap END twice to drop one.'
+  'Highest total after the last day wins. Sport class is the Falcon 4, Malibu 2, Sport 3 or Gecko; open class, the Litespeed RX. Tap END twice to drop one.'
 ];
 $('btnCompHow').addEventListener('click', () => SW.talk.show(COMP_HOW.map(text => ({ who: 'willie', text }))));
 /* END on this page (endArm.page) or beside the home page's red button (endArm.home), two taps. It ends the

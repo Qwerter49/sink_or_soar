@@ -119,7 +119,7 @@ function updateFlareTape() {
   const on = state === 'flying' && S.upright && S.airT > 8 && S.agl < FINAL_AGL && landArea();
   if (ftEl.box.hidden === on) ftEl.box.hidden = !on;
   if (!on) return;
-  const w = FLARE_WIN[GL.key] || FLARE_WIN.falcon,
+  const w = FLARE_WIN[likeOf(GL.key)] || FLARE_WIN.falcon,
     y = v => (1 - Math.min(v, FT_MAX) / FT_MAX) * 100;
   ftEl.band.style.top = y(w[1]) + '%';
   ftEl.band.style.height = y(w[0]) - y(w[1]) + '%';

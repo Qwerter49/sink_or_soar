@@ -18,7 +18,7 @@
   'use strict';
   const SITE = 'lookout',
     DAYS = 3,
-    GLIDERS_IN = ['falcon', 'sport', 'gecko'],
+    GLIDERS_IN = ['falcon', 'malibu', 'sport', 'gecko'],
     AIR_MOST = 60, // points, and minutes
     TASK_MOST = 60,
     SAFE = 5; // a safe landing off the rings
@@ -70,7 +70,7 @@
   // solo: only the course, flown for a task of career mode: none of the weekend's points (src/ui/career-ui.js)
   function enter(key, solo) {
     leave(); // (the glider can change between flights in career mode: put the last course away first)
-    on = { task: GL.key === 'falcon' && !solo ? null : key, solo: !!solo };
+    on = { task: likeOf(GL.key) === 'falcon' && !solo ? null : key, solo: !!solo };
     if (!on.task) return;
     SW.xc.select(key);
     SW.xc.showOnly(key);

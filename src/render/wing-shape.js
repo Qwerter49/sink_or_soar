@@ -84,6 +84,7 @@
   const CLOTH = {
     alpha: { puff: 0.055, flutter: 1.7 },
     falcon: { puff: 0.038, flutter: 1 },
+    malibu: { puff: 0.038, flutter: 1 },
     sport: { puff: [0.017, 0.004], flutter: 0, washout: [0.16, 0.085] },
     gecko: { puff: [0.016, 0.003], flutter: 0, washout: [0.16, 0.07] },
     rx: { puff: [0.011, 0.002], flutter: 0, washout: [0.13, 0.05] }
