@@ -298,7 +298,7 @@ function beginCountdown() {
   if (SW.fullDay.picked() && setupArea.backToResults()) return;
   if (SW.fullDay.picked()) SW.fullDay.nextDay(); // (a day that is over makes way for the next: resetRun asks for its wind)
   SW.lessons.again(); // (after a pass the next try is the next lesson)
-  ranked = !SW._towing && !SW.towOn(); // (a start in the air doesn't go on the shared scoreboard)
+  ranked = !SW._towing && !SW.towOn() && !(SW.aerotow && SW.aerotow.picked()); // (a start in the air doesn't go on the shared scoreboard)
   resetRun();
   menu.hidden = true;
   result.hidden = true;
@@ -319,6 +319,8 @@ function beginCountdown() {
       SW._towing = false;
     }
   } // aerotow start (free flight / freestyle, menus.js)
+  else if (SW.aerotow && SW.aerotow.picked() && !SW._towing && SW.aerotow.start())
+    store.set('flights', String((parseInt(store.get('flights') || '0', 10) || 0) + 1)); // from the cart in the landing field (src/sim/aerotow.js)
 }
 $('btnFly').addEventListener('click', () => {
   if (state === 'loading') return;

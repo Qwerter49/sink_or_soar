@@ -1,0 +1,493 @@
+/* AEROTOW FROM THE FIELD: the glider starts on a cart in Lookout's landing field, on 60 m of rope behind the Dragonfly, and is towed up to
+   2,500 ft over the field. (The older start in the air, 2000 ft over launch, is `TOW` in src/dev/dev-tools.js; it stays until this replaces it.)
+
+   What happens, in order (A.phase):
+     'wait'  on the cart, the tug standing. A tap, or WAIT_S, and the tug goes.
+     'roll'  the tug pulls the cart down the field. Hold the wings level and leave the bar alone: the glider flies off the cart by itself at
+             POP_K x its stall speed. Pushed out it comes off too slow (below EARLY_K: it drops back, a crash); a wing tip on the ground is one too.
+     'tow'   flying on the rope. The glider's place is counted from where it should be: the tug's track, GAP m behind it, with the tug on the
+             horizon. x: m to the right of that, y: m above it. The bar moves it: weight to a side banks the wing and it goes that way, pulled in it
+             sinks, pushed out it climbs; the air pushes it about too. The rope pulls it back toward the middle, but past LOCK_FROM m to a side the
+             rope rolls the wing further away (a lockout). Too far out to a side or too high or low, and the tug pilot lets go of the rope.
+     'free'  released: the flight model has the glider again (src/sim/flight.js), from where and how it was. The tug turns away left and goes down.
+
+   The tug: rolls to V_TOW through the air, climbs CLIMB m/s without a pause, straight down the field to TURN_AGL, then a wide circle to the left around
+   a point between the field and the mountain (circle()). Where it meets lift (WAVE_LIFT) its pilot waves; a tap releases, as at any time. At TOP m over
+   the field the tug pilot waves and lets go.
+
+     SW.aerotow.on()         is the glider on the cart or on the rope? main-loop.js then calls step() in place of the flight model
+     SW.aerotow.picked()     is this start chosen in the menu? (menus.js: LAUNCH on the Glider and wind page; scoreboard-ui.js starts it)
+     SW.aerotow.start()      puts everything in the field, from the end that the wind comes over (after beginCountdown has made a fresh run)
+     SW.aerotow.step(dt)     one step of the game
+     SW.aerotow.tapped()     a tap or Space: true when it was used up (launch.js launchTap)
+     SW.aerotow.draw(dt)     the plane, the cart and the rope, once a picture (main-loop.js)
+     SW.aerotow.state        A: phase, x, y, bank, why (the words of the release), for the tests and the pictures; SW.aerotow.tug: T
+
+   To change: every number is in the constants below, with its unit.
+   Uses: render/tow-plane.js, render/tow-cart.js, render/glider-model.js (glider, CORNERS), render/wing-shape.js (SW.wing.keelEnd), sim/wind.js,
+     sim/flight.js (setAttitude, axes), sim/collision.js (measureProx), sim/scoring.js (crash), sim/free-score.js (ffReset), dev/dev-tools.js
+     (steadyFlight), ui/hud.js (showFlash), app/shared.js (V3, clamp, lerp, DEG, G), util/util.js (U.smooth), the globals S, E, GL, input, state.
+   Used by: app/main-loop.js, sim/launch.js, ui/menus.js, ui/scoreboard-ui.js. */
+(function () {
+  'use strict';
+  const FT = 0.3048;
+  // The rope and the tug
+  const ROPE = 60, // m
+    UP = 2.4, // m: the glider's hang point over the tug's wheels when it is where it should be (the tug on the horizon)
+    V_TOW_MIN = 13.4, // m/s through the air (30 mph), more for a glider that stalls faster: TOW_K x its stall speed
+    TOW_K = 1.45,
+    ACCEL = 1.3, // m/s2 on the ground
+    CLIMB = 900 * (FT / 60), // m/s: 900 ft a minute
+    TOP = 2500 * FT, // m over the field: the tug pilot lets go
+    TURN_AGL = 60, // m over the field: from here the tug steers for its circle
+    CIRCLE_R = 330, // m
+    TURN_MOST = 0.055, // rad/s: the tug's steepest turn (a wide, slow one)
+    WAVE_LIFT = 1.3, // m/s of rising air at the tug: its pilot waves
+    WAVE_S = 2.5, // s of waving
+    WAVE_AGAIN = 25, // s before the next
+    WAVE_AGL = 120; // m over the field: no waving below
+  // On the cart
+  const WAIT_S = 4,
+    NOSE_UP = 9 * DEG, // how the glider sits on the cart
+    POP_K = 1.22, // it flies off at this x its stall speed with the bar left alone...
+    POP_BAR = 0.55, // ...pushed out fully that much sooner, pulled in fully that much later
+    EARLY_K = 1.06, // off the cart below this x the stall speed: it drops back
+    CART_ROLL = 0.5, // rad/s of bank for a full weight shift at flying speed, on the cart
+    TIP_WARN = 9 * DEG,
+    TIP_DOWN = 24 * DEG, // a wing tip is on the ground
+    CART_BRAKE = 2.2; // m/s2: the empty cart rolls out
+  // On the rope
+  const ROLL = 0.75, // rad/s of bank for a full weight shift
+    BANK_MOST = 50 * DEG,
+    PULL = 0.075, // 1/s2: the rope's pull back to the middle, per m to the side...
+    DAMP = 0.3, // ...and what slows the swing, 1/s
+    LOCK_FROM = 13, // m to a side: from here the rope rolls the wing further out...
+    LOCK_FULL = 24, // ...and here with LOCK_ROLL rad/s, more than the pilot has
+    LOCK_ROLL = 1.0,
+    SIDE_OUT = 26, // m to a side: the tug pilot lets go
+    HIGH_OUT = 11, // m too high: it lifts the tug's tail
+    LOW_OUT = 9, // m too low
+    WARN_K = 0.55, // of those: a warning
+    RISE = 3.2, // m/s up or down for the bar fully out or in
+    RISE_S = 0.7, // s to get there
+    HOLD_UP = 0.06, // 1/s: the rope's pull back to the tug's height
+    FLOOR = 1.9, // m over the ground: the hang point's lowest while on the rope (the pilot's body skims)
+    GUST = { roll: 0.09, lift: 0.7, s: 2.5 }; // the air: rad/s of roll and m/s up and down that come and go over about s seconds
+
+  const A = {
+      phase: 'off',
+      t: 0,
+      x: 0,
+      vx: 0,
+      y: 0,
+      vy: 0,
+      bank: 0,
+      gRoll: 0,
+      gLift: 0,
+      warnT: 0,
+      wave: 0,
+      waveT: 0,
+      sinceWave: 99,
+      top: false
+    },
+    T = { pos: new V3(), h: new V3(0, 0, -1), v: 0, vy: 0, air: false, turn: 0, s: 0, after: 0, lz: 0 }, // the tug
+    CART = { pos: new V3(), yaw: 0, v: 0, pitch: 0, seat: null }, // the cart; seat: how the glider sits on it
+    trail = []; // the tug's track: { x, z, hx, hz, s (m along it) }, oldest first
+  let vTow = V_TOW_MIN,
+    plane = null,
+    cart = null,
+    rope = null,
+    field = null; // { n, s (the two ends), mid, toHill: where the circle's middle lies }
+  const _w = {},
+    _p = new V3(),
+    _q = new V3(),
+    _e = new THREE.Euler();
+
+  const feat = () => !!(window.SW_FEATURES && window.SW_FEATURES.aerotow);
+  const hasField = () => !!(E.world && E.world.places && E.world.places.gazebos);
+  const picked = () =>
+    feat() &&
+    (mode === 'free' || mode === 'trick') &&
+    worldKey === 'lookout' &&
+    store.get('launchKind') === 'field' &&
+    !SW.fullDay.picked() &&
+    !SW.career.on();
+  const on = () => A.phase === 'wait' || A.phase === 'roll' || A.phase === 'tow';
+  const right = h => _q.set(-h.z, 0, h.x);
+  const noise = (now, sd, dt) =>
+    now + (-now / GUST.s) * dt + sd * Math.sqrt((2 * dt) / GUST.s) * (Math.random() + Math.random() + Math.random() - 1.5) * 2;
+
+  /* ---------- The start ---------- */
+  // How the glider sits on the cart: its base tube in the cradles and its keel on the fork, NOSE_UP. up, back: the hang point from the cart's origin (m)
+  function seatOn(cartMesh) {
+    const k = glider.scale,
+      base = { y: (CORNERS.BL.y - 0.03) * k.y, z: CORNERS.BL.z * k.z },
+      keel = { y: -0.075 * k.y, z: SW.wing.keelEnd(GL.key) * k.z },
+      slope = Math.atan2(keel.y - base.y, keel.z - base.z) - NOSE_UP, // of the line from the base tube to the keel's end, as it sits
+      { cradleY, keel: fork, setKeel } = cartMesh.userData;
+    setKeel(cradleY + Math.tan(slope) * fork.z);
+    return {
+      up: cradleY - (base.y * Math.cos(NOSE_UP) - base.z * Math.sin(NOSE_UP)),
+      back: -(base.y * Math.sin(NOSE_UP) + base.z * Math.cos(NOSE_UP))
+    };
+  }
+  function build() {
+    plane = SW.towPlane.make();
+    cart = SW.towCart.make();
+    rope = new THREE.Line(
+      new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)),
+      new THREE.LineBasicMaterial({ color: 0xf2f2ea })
+    );
+    rope.frustumCulled = false;
+    scene.add(plane, cart, rope);
+  }
+  // The field's two ends (its pavilions) and where the tug circles: a third of the way from the field to the launch, CIRCLE_R at the least from the field
+  function findField() {
+    const [n, s] = E.world.places.gazebos,
+      st = E.world.start,
+      mid = new V3((n.x + s.x) / 2, 0, (n.z + s.z) / 2),
+      to = new V3(st.x - mid.x, 0, st.z - mid.z),
+      far = to.length();
+    field = { n, s, mid, hill: mid.clone().addScaledVector(to.normalize(), Math.min(far * 0.4, CIRCLE_R + 250)) };
+  }
+  function start() {
+    if (!hasField()) return false;
+    if (!plane) build();
+    findField();
+    // into the wind: from the end that the wind blows toward. In calm air from the north end.
+    const { n, s } = field,
+      W = SW.wind.mean(E.groundAt(field.mid.x, field.mid.z) + 10, {}),
+      south = new V3(s.x - n.x, 0, s.z - n.z).normalize(),
+      fromNorth = !(W.speed > 0.3) || W.x * south.x + W.z * south.z <= 0,
+      from = fromNorth ? n : s,
+      h = fromNorth ? south : south.clone().negate();
+    vTow = Math.max(V_TOW_MIN, TOW_K * GL.vStall);
+    Object.assign(A, {
+      phase: 'wait',
+      t: 0,
+      x: 0,
+      vx: 0,
+      y: 0,
+      vy: 0,
+      bank: 0,
+      gRoll: 0,
+      gLift: 0,
+      warnT: 0,
+      wave: 0,
+      waveT: 0,
+      sinceWave: 99,
+      top: false
+    });
+    // the cart 30 m out from the pavilion, the tug a rope's length further
+    CART.pos.set(from.x + h.x * 30, 0, from.z + h.z * 30);
+    CART.pos.y = E.groundAt(CART.pos.x, CART.pos.z);
+    CART.yaw = Math.atan2(-h.x, -h.z);
+    CART.v = 0;
+    CART.seat = seatOn(cart);
+    const gap = Math.sqrt(ROPE * ROPE - UP * UP);
+    T.h.copy(h);
+    T.pos.copy(CART.pos).addScaledVector(h, gap + CART.seat.back);
+    T.pos.y = E.groundAt(T.pos.x, T.pos.z);
+    Object.assign(T, { v: 0, vy: 0, air: false, turn: 0, s: 0, after: 0, lz: T.pos.y });
+    trail.length = 0;
+    for (let d = gap + CART.seat.back + 4; d >= 0; d -= 2)
+      trail.push({ x: T.pos.x - h.x * d, z: T.pos.z - h.z * d, hx: h.x, hz: h.z, s: -d });
+    S.heading.copy(h);
+    S.vdir.copy(h);
+    S.v = S.prevV = S.gs = 0;
+    S.vel.set(0, 0, 0);
+    S.airT = 0;
+    steadyFlight();
+    S.upright = false;
+    S.pose = 1; // (prone in the harness from the start: render/glider-model.js changePose)
+    state = 'flying';
+    onCart();
+    snapCamera();
+    showFlash('ON THE CART · TAP WHEN READY', 'trick');
+    return true;
+  }
+
+  /* ---------- The tug ---------- */
+  // The heading (unit, level) that takes the tug onto its circle to the left around c: along the circle, leaning in or out to get onto it
+  function circle(c) {
+    const ex = T.pos.x - c.x,
+      ez = T.pos.z - c.z,
+      r = Math.hypot(ex, ez) || 1,
+      lean = clamp((CIRCLE_R - r) / 150, -1, 1); // inside the circle: outward
+    return _p.set(ez / r + (ex / r) * lean, 0, -ex / r + (ez / r) * lean).normalize();
+  }
+  function stepTug(dt) {
+    const wantAir = A.phase === 'tow' || A.phase === 'free';
+    windAt(T.pos.y, _w, true);
+    const agl = T.pos.y - E.groundAt(T.pos.x, T.pos.z),
+      wk = clamp(agl / 20, 0.3, 1), // (less wind near the ground)
+      wx = (_w.x || 0) * wk,
+      wz = (_w.z || 0) * wk,
+      head = -(wx * T.h.x + wz * T.h.z);
+    if (!T.air) {
+      // on its wheels: up to towing speed through the air, and off once the glider flies
+      if (A.phase !== 'wait') T.v = Math.min(vTow, T.v + ACCEL * dt);
+      const roll = Math.max(0, T.v - Math.max(0, head));
+      T.pos.addScaledVector(T.h, roll * dt);
+      T.pos.y = E.groundAt(T.pos.x, T.pos.z);
+      T.s += roll * dt;
+      if (wantAir && T.v >= vTow * 0.97) T.air = true;
+    } else {
+      const over = T.pos.y - T.lz,
+        free = A.phase === 'free';
+      let turn = 0;
+      if (free)
+        turn = TURN_MOST * 3 * Math.min(1, T.after / 3); // let go of the glider: away to the left and down
+      else if (over > TURN_AGL) {
+        const to = circle(field.hill);
+        turn = clamp(Math.asin(clamp(T.h.z * to.x - T.h.x * to.z, -1, 1)) * 0.6, -TURN_MOST, TURN_MOST); // (+ = to the left)
+      }
+      T.turn += (turn - T.turn) * Math.min(1, dt * 1.5);
+      const a = T.turn * dt,
+        hx = T.h.x * Math.cos(a) + T.h.z * Math.sin(a),
+        hz = T.h.z * Math.cos(a) - T.h.x * Math.sin(a);
+      T.h.set(hx, 0, hz).normalize();
+      T.vy += clamp((free ? -3 * Math.min(1, T.after / 3) : CLIMB) - T.vy, -1.5 * dt, 1.5 * dt);
+      T.pos.x += (T.h.x * T.v + wx) * dt;
+      T.pos.z += (T.h.z * T.v + wz) * dt;
+      T.pos.y = Math.max(T.pos.y + T.vy * dt, E.groundAt(T.pos.x, T.pos.z));
+      T.s += Math.hypot(T.h.x * T.v + wx, T.h.z * T.v + wz) * dt;
+    }
+    const last = trail[trail.length - 1];
+    if (T.s - last.s > 1) trail.push({ x: T.pos.x, z: T.pos.z, hx: T.h.x, hz: T.h.z, s: T.s });
+  }
+  // Where the glider should be: on the tug's track, `gap` m behind it. Sets _p (x, z) and returns the track's heading there as [hx, hz]
+  function behind(gap) {
+    const s = T.s - gap;
+    while (trail.length > 2 && trail[1].s <= s) trail.shift();
+    const a = trail[0],
+      b = trail[1],
+      k = clamp((s - a.s) / (b.s - a.s || 1), 0, 1),
+      hx = lerp(a.hx, b.hx, k),
+      hz = lerp(a.hz, b.hz, k),
+      n = Math.hypot(hx, hz) || 1;
+    _p.set(lerp(a.x, b.x, k), 0, lerp(a.z, b.z, k));
+    return [hx / n, hz / n];
+  }
+
+  /* ---------- The glider ---------- */
+  // On the cart: the glider where the cart is, as it sits on it, banked by A.bank
+  function onCart() {
+    const { up, back } = CART.seat,
+      h = S.heading;
+    S.pos.set(CART.pos.x + h.x * back * -1, CART.pos.y + up, CART.pos.z + h.z * back * -1);
+    S.q.setFromEuler(_e.set(NOSE_UP, CART.yaw, -A.bank, 'YXZ'));
+  }
+  function stepCart(dt) {
+    const gap = Math.sqrt(ROPE * ROPE - UP * UP) + CART.seat.back,
+      [hx, hz] = behind(gap),
+      was = _q.copy(CART.pos);
+    CART.pos.set(_p.x, E.groundAt(_p.x, _p.z), _p.z);
+    CART.v = dt > 0 ? Math.hypot(CART.pos.x - was.x, CART.pos.z - was.z) / dt : 0;
+    S.heading.set(hx, 0, hz);
+    CART.yaw = Math.atan2(-hx, -hz);
+    windAt(CART.pos.y + 2, _w, true);
+    const air = Math.max(0, CART.v - 0.3 * ((_w.x || 0) * hx + (_w.z || 0) * hz)), // m/s over the wing
+      fly = air / (POP_K * GL.vStall); // 1: it flies off with the bar left alone
+    // the wings: a weight shift and the air roll it, more the faster it goes; standing, the cart holds it level
+    A.gRoll = noise(A.gRoll, GUST.roll * 0.8, dt);
+    A.bank += (CART_ROLL * input.roll + A.gRoll) * Math.min(1, fly * fly) * dt - A.bank * 1.2 * (1 - Math.min(1, fly)) * dt;
+    S.v = S.gs = CART.v;
+    S.vel.set(hx * CART.v, 0, hz * CART.v);
+    onCart();
+    warn(dt, Math.abs(A.bank) > TIP_WARN ? (A.bank > 0 ? 'RIGHT' : 'LEFT') + ' WING LOW · LEVEL IT' : '');
+    if (Math.abs(A.bank) > TIP_DOWN) return wreck('tow-tip');
+    // off the cart: sooner pushed out, later pulled in, and at the latest at the tug's own speed
+    const need = 1 - POP_BAR * clamp(input.pitch, -1, 1) * 0.5;
+    if (fly * fly >= need * need || T.v >= vTow) {
+      if (air < EARLY_K * GL.vStall) return wreck('tow-early');
+      A.phase = 'tow';
+      A.t = 0;
+      A.x = A.vx = A.vy = 0;
+      A.y = S.pos.y - (T.pos.y + UP);
+      showFlash('FLYING · STAY BEHIND THE TUG', 'trick');
+    }
+  }
+  function stepTow(dt) {
+    const gap = Math.sqrt(ROPE * ROPE - UP * UP),
+      [hx, hz] = behind(gap),
+      r = clamp(input.roll, -1, 1),
+      p = clamp(input.pitch, -1, 1),
+      side = Math.abs(A.x);
+    A.t += dt;
+    // the air, rougher where the tug has just found lift
+    A.gRoll = noise(A.gRoll, GUST.roll * (1 + A.wave), dt);
+    A.gLift = noise(A.gLift, GUST.lift * (1 + A.wave), dt);
+    // bank: the weight shift, the air, and past LOCK_FROM the rope rolling the wing away from the tug
+    const lock = Math.sign(A.x) * LOCK_ROLL * U.smooth(LOCK_FROM, LOCK_FULL, side);
+    A.bank = clamp(A.bank + (ROLL * r + A.gRoll + lock) * dt, -BANK_MOST, BANK_MOST);
+    // sideways: a banked wing turns; the tug's own turn asks for a little bank; the rope pulls back to the middle
+    const turnBank = -Math.atan((T.v * T.turn) / G); // (the tug turning left: bank left)
+    A.vx += (G * (Math.tan(A.bank) - Math.tan(turnBank)) * 0.35 - PULL * A.x - DAMP * A.vx) * dt;
+    A.x += A.vx * dt;
+    // up and down: the bar, the air, the rope
+    A.vy += ((RISE * p + A.gLift - HOLD_UP * A.y * 4 - A.vy) / RISE_S) * dt;
+    A.y += A.vy * dt;
+    const base = T.pos.y + UP;
+    S.pos.set(_p.x - hz * A.x, base + A.y, _p.z + hx * A.x);
+    const floor = E.groundAt(S.pos.x, S.pos.z) + FLOOR;
+    if (S.pos.y < floor) {
+      S.pos.y = floor;
+      A.y = floor - base;
+      A.vy = Math.max(A.vy, 0);
+    }
+    // how it points: along the track, turned a little toward where it is going, the nose with the climb
+    S.heading.set(hx, 0, hz);
+    const up = T.air ? T.vy : 0,
+      yaw = Math.atan2(-hx, -hz) - clamp(A.vx / vTow, -0.5, 0.5) + clamp(A.x / ROPE, -0.4, 0.4) * 0.5; // (the rope turns the nose toward the tug)
+    S.q.setFromEuler(_e.set(Math.atan2(up + A.vy * 0.5, vTow) + 4 * DEG + 6 * DEG * p, yaw, -A.bank, 'YXZ'));
+    S.v = S.prevV = T.v;
+    S.vel.set(hx * T.v - hz * A.vx, up + A.vy, hz * T.v + hx * A.vx);
+    S.vdir.set(S.vel.x, 0, S.vel.z).normalize(); // (level: the chase camera stays behind and above, with the tug in view over the wing)
+    S.gs = Math.hypot(S.vel.x, S.vel.z);
+    S.climb = S.vario = S.vel.y;
+    S.airT = Math.min(A.t, 5); // (stays a fresh take-off: the camera's and the landing's low-flight changes wait for the release)
+    measureProx(); // (the height over the ground, for the instruments)
+    // the tug pilot's patience
+    const high = A.y / HIGH_OUT,
+      low = -A.y / LOW_OUT,
+      out = side / SIDE_OUT;
+    if (out >= 1) return release('LOCKOUT · THE TUG PILOT RELEASED YOU', true);
+    if (high >= 1) return release('TOO HIGH · THE TUG PILOT RELEASED YOU', true);
+    if (low >= 1 && S.pos.y > floor + 0.5) return release('TOO LOW · THE TUG PILOT RELEASED YOU', true);
+    warn(
+      dt,
+      out > WARN_K
+        ? `TOO FAR ${A.x > 0 ? 'RIGHT' : 'LEFT'} · GET BACK BEHIND THE TUG`
+        : high > WARN_K
+          ? 'TOO HIGH · PULL IN'
+          : low > WARN_K && S.pos.y > floor + 0.5
+            ? 'TOO LOW · EASE OUT'
+            : ''
+    );
+    signals(dt);
+  }
+  // The tug pilot's arm: a wave in lift, and at the top the wave and the release
+  function signals(dt) {
+    const over = T.pos.y - T.lz;
+    A.sinceWave += dt;
+    if (A.waveT > 0) {
+      A.waveT -= dt;
+      if (A.waveT <= 0 && A.top) return release('2,500 FT · RELEASED');
+    } else if (over >= TOP) {
+      A.top = true;
+      A.waveT = 1.2;
+    } else if (over > WAVE_AGL && A.sinceWave > WAVE_AGAIN && E.liftAt(T.pos) > WAVE_LIFT) {
+      A.waveT = WAVE_S;
+      A.sinceWave = 0;
+      showFlash('THERMAL · TAP TO RELEASE', 'trick');
+    }
+  }
+  // A warning on the screen, no more often than every 2.5 s
+  function warn(dt, text) {
+    A.warnT -= dt;
+    if (!text || A.warnT > 0) return;
+    A.warnT = 2.5;
+    showFlash(text, 'bad');
+    beep(520, 0.12, 0.1);
+  }
+  // Off the rope: the flight model takes over the glider as it flies now
+  function release(text, early) {
+    A.phase = 'free';
+    A.why = text;
+    A.waveT = 0;
+    T.after = 0;
+    axes();
+    S.vdir.set(S.vel.x, early ? S.vel.y : 0, S.vel.z).normalize();
+    S.v = S.prevV = Math.max(T.v, GL.vStall * 1.25);
+    S.vel.copy(S.vdir).multiplyScalar(S.v);
+    S.airT = 30;
+    steadyFlight();
+    S.upright = false;
+    ffReset(); // free-flight points count from the release
+    showFlash(text, early ? 'bad' : 'trick');
+    beep(early ? 300 : 1040, 0.2, 0.14);
+  }
+  // It went wrong on the cart
+  function wreck(cause) {
+    A.phase = 'free';
+    T.after = 0;
+    crashCause = cause;
+    crash();
+  }
+
+  function step(dt) {
+    if (state !== 'flying') return;
+    if (A.phase === 'wait') {
+      A.t += dt;
+      onCart();
+      if (A.t >= WAIT_S) go();
+      return;
+    }
+    stepTug(dt);
+    if (A.phase === 'roll') stepCart(dt);
+    else if (A.phase === 'tow') stepTow(dt);
+  }
+  function go() {
+    A.phase = 'roll';
+    A.t = 0;
+    showFlash('GO · WINGS LEVEL, LEAVE THE BAR ALONE', 'trick');
+  }
+  function tapped() {
+    if (state !== 'flying' || !on()) return false;
+    if (A.phase === 'wait') go();
+    else if (A.phase === 'tow') release('RELEASED');
+    return true;
+  }
+
+  /* ---------- The picture ---------- */
+  function draw(dt) {
+    if (!plane) return;
+    const shown = A.phase !== 'off' && !['menu', 'ready', 'launch', 'loading', 'watch'].includes(state);
+    if (!shown || (A.phase === 'free' && T.after > 45)) {
+      plane.visible = rope.visible = false;
+      cart.visible = shown;
+      if (!shown) A.phase = 'off';
+      return;
+    }
+    if (state === 'paused') return;
+    if (A.phase === 'free') {
+      // the tug flies on by itself, the empty cart rolls out
+      T.after += dt;
+      if (state === 'flying' && T.air) stepTug(dt);
+    }
+    if (A.phase !== 'wait' && A.phase !== 'roll' && CART.v > 0) {
+      CART.v = Math.max(0, CART.v - CART_BRAKE * dt);
+      CART.pos.x -= Math.sin(CART.yaw) * CART.v * dt;
+      CART.pos.z -= Math.cos(CART.yaw) * CART.v * dt;
+      CART.pos.y = E.groundAt(CART.pos.x, CART.pos.z);
+    }
+    plane.visible = cart.visible = true;
+    plane.position.copy(T.pos);
+    const tail = U.smooth(vTow * 0.35, vTow * 0.75, T.v); // the tail comes up as it gathers speed
+    plane.rotation.set(
+      T.air ? 0.05 + T.vy * 0.012 : SW.towPlane.GROUND_PITCH * (1 - tail),
+      Math.atan2(-T.h.x, -T.h.z),
+      clamp(T.turn * 7, -0.6, 0.6),
+      'YXZ'
+    );
+    plane.userData.prop.rotation.z += dt * (A.phase === 'wait' ? 25 : 70);
+    A.wave += ((A.phase === 'tow' && A.waveT > 0 ? 1 : 0) - A.wave) * Math.min(1, dt * 6);
+    SW.towPlane.wave(plane, A.wave, Math.sin(elapsed * 9));
+    cart.position.copy(CART.pos);
+    cart.rotation.y = CART.yaw;
+    for (const w of cart.userData.wheels) w.rotation.x -= (CART.v * dt) / 0.2;
+    rope.visible = on();
+    if (rope.visible) {
+      plane.updateMatrixWorld(true);
+      const at = rope.geometry.attributes.position;
+      _p.copy(plane.userData.towPoint).applyMatrix4(plane.matrixWorld);
+      at.setXYZ(0, _p.x, _p.y, _p.z);
+      _p.set(0, -1.1, -0.55).applyQuaternion(S.q).add(S.pos); // the pilot's shoulders
+      at.setXYZ(1, _p.x, _p.y, _p.z);
+      at.needsUpdate = true;
+    }
+  }
+
+  SW.aerotow = { on, picked, feat, start, step, tapped, draw, state: A, tug: T, cart: CART, TOP, ROPE };
+})();

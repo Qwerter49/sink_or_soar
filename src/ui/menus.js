@@ -306,10 +306,16 @@ radioGroup(
   $('launchKinds'),
   [
     { key: 'ramp', name: 'From launch', sub: 'run off the ramp' },
-    { key: 'tow', name: 'Aerotow', sub: 'tap to release, 2000 ft over launch' }
+    { key: 'tow', name: 'Aerotow', sub: 'tap to release, 2000 ft over launch' },
+    // (DEV, Lookout only: from the cart in the landing field, src/sim/aerotow.js)
+    ...(SW.aerotow && SW.aerotow.feat()
+      ? [{ key: 'field', name: 'Aerotow from the field', sub: 'Lookout: off the cart behind the tug' }]
+      : [])
   ],
   'launch',
-  store.get('launchKind') === 'tow' ? 'tow' : 'ramp',
+  ['tow', 'field'].includes(store.get('launchKind')) && (store.get('launchKind') === 'tow' || (SW.aerotow && SW.aerotow.feat()))
+    ? store.get('launchKind')
+    : 'ramp',
   k => {
     store.set('launchKind', k);
     refreshMenu();
@@ -512,7 +518,8 @@ drawGliders();
 applyGlider(worldKey === 'hills' ? otherGlider() : GL.key);
 // The save key of the best score here. The version (.v2, .v3) goes up when a mode's scoring changes, so old scores no longer count; flights
 // that start on tow (.tow) those of a Full day (.day) and of a Wingman Weekend (.wing) are kept apart.
-const bestKey = () => `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn(), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
+const bestKey = () =>
+  `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn() || !!(SW.aerotow && SW.aerotow.picked()), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
 function bestSuffix(m, tow, day) {
   if (day && SW.fullDay.weekend()) return '.v2.wing'; // (up to 100 points a flight)
   return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '') + (day ? '.day' : '');
@@ -655,6 +662,8 @@ function ensureWorld(cb, onBack) {
 
 // What the result screen says you hit or did wrong, by crash cause (the kind of thing hit, or how the launch or landing failed).
 const CAUSE = {
+  'tow-tip': 'A wing tip caught the ground on the cart',
+  'tow-early': 'Pushed out on the cart: it came off too slow and dropped',
   ground: 'Hit the ground',
   tree: 'Clipped a tree',
   downtube: 'A bent downtube',

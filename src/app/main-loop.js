@@ -235,6 +235,10 @@ function flyStep(dt, seen) {
         if (SW.breakup.fall(h)) crash(); // it broke in the air, and is down now
         continue;
       }
+      if (SW.aerotow && SW.aerotow.on()) {
+        SW.aerotow.step(h); // on the cart or on the rope behind the tug (src/sim/aerotow.js)
+        continue;
+      }
       SW.autopilot.steer(h);
       step(h);
       SW.autopilot.felt(h);
@@ -293,6 +297,7 @@ function drawPicture(t, dt) {
     poseOwnPilot(gdt, thrown);
     hlRecord(gdt, reps);
   }
+  if (SW.aerotow) SW.aerotow.draw(gdt); // the tug, the cart and the rope (src/sim/aerotow.js)
   CRASH.step(gdt); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
   if (state !== 'replay' && state !== 'paused') SW.breakup.draw(gdt); // broken in the air: the parachute
   updateGroundShadow(); // the glider's shadow on the ground: a height cue for the flare (src/render/ground-shadow.js)
