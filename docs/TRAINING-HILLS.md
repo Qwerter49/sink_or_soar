@@ -231,14 +231,13 @@ Each is one DEV build that the owner can fly, behind a switch that is off on mai
 6. **Quick retry,** crash rules, wind (built, DEV Build 550; the wind in 548)
 7. **Lessons** and the instructor's cues: see TUTORIAL-PLAN.md, which replaces "The lessons" above
 8. **Look, phones, the way in** from the menu. Checked after DEV Build 550 with the phone graphics on a computer, upright and sideways: menu, launch, flight and result fit. A picture takes about half as long to draw as at Lookout (493,000 triangles in 135 draws in the air, against 1,134,000 in 286). Not yet tried on a real phone. The hills are under CUSTOM FLIGHT; the lessons get their own way in (TUTORIAL-PLAN.md)
-9. Later: the same hills in the Lookout map. They really lie about 5 miles southwest of launch, not beside the landing field
+9. The same hills in the Lookout map (built, DEV Build 619): where they really lie, 5 miles southwest of launch. `src/world/worlds/lookout-hills.js` turns them into Lookout's frame and lays their ground, woods, road and windsock over Lookout's; the barrels stay at the hills' own site
 
 After every build the recorded test flights at Lookout and Henson's have to come out exactly as before, except for the upright Falcon (above).
 
 ## Open
 
 - The Alpha's exact numbers: worked out in build 3, changed in step 4 after flying, and settled by flying again.
-- Lookout's far view is flattened where the hills belong, so step 9 needs work of its own.
 
 ## How the ground is built
 

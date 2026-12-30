@@ -5,7 +5,7 @@
                             mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition (XC or aero) and money.
      Energy                 a flight, its time in the air and every hour of work take some (ENERGY); after each day you pick how you rest (REST)
      Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
-                            all three cost recognition (LOSS)
+                            all three cost recognition (LOSS). After Greg's talk on cross-country (card 'xc') landing out costs none
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith). You can have BOXES of them, one for each
                             storage box at the set-up area (boxesOf, src/ui/glider-boxes.js)
      Senior                 after SENIOR's flights and hours in the air you are a hill instructor, with better pay, and may buy more than a Falcon
@@ -307,6 +307,8 @@
       step = STEPS[s.step];
     if (s.event || step.lessons) return [];
     if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
+    // After Greg's talk the training hills come first: no other XC task until you have landed there
+    if (s.seen.xc && !s.done.hills) return [T.HILLS_TASK, ...openTasks(s).filter(t => t.kind === 'aero')];
     if (s.falconFlights < 5 && WINGS[s.fly].GL === 'falcon') return T.GUIDED.filter(t => !s.done[t.key]).slice(0, 1);
     if (s.flights < FREE_AT) {
       const left = T.SCHOOL.filter(t => !s.done[t.key] && !STEPS.some(q => (q.tasks || []).includes(t.key))),
@@ -314,10 +316,15 @@
       if (s.flights >= TEN_AT) left.sort((a, b) => rank(a) - rank(b));
       return left.slice(0, 1);
     }
-    return T.OPEN.filter(
-      t => !s.done[t.key] && (!t.after || s.done[t.after]) && (!t.rx || ownsRx(s)) && (t.kind !== 'aero' || s.flights >= AERO_AT)
-    );
+    return openTasks(s);
   }
+  // Every open task that is unlocked and not done; none before FREE_AT
+  const openTasks = s =>
+    s.flights < FREE_AT
+      ? []
+      : SW.careerTasks.OPEN.filter(
+          t => !s.done[t.key] && (!t.after || s.done[t.after]) && (!t.rx || ownsRx(s)) && (t.kind !== 'aero' || s.flights >= AERO_AT)
+        );
   // The course among them that is flown: the one you picked, else the first
   function courseOf(s) {
     const all = tasksOf(s).filter(t => t.course && (!t.rx || (WINGS[s.fly].GL === 'rx' && owns(s, s.fly))));
@@ -515,7 +522,7 @@
       }
       const out = (state === 'landed' || (state === 'crashed' && ON_GROUND.includes(crashCause))) && f.air > 0 && landedOut(),
         tree = state === 'crashed' && S.hitTree,
-        loss = tree ? LOSS.tree[tier] : Math.max(out ? LOSS.out : 0, tier >= TOTAL ? LOSS.total : 0);
+        loss = tree ? LOSS.tree[tier] : Math.max(out && !s.seen.xc ? LOSS.out : 0, tier >= TOTAL ? LOSS.total : 0); // (after Greg's talk, landing out is cross-country)
       if (out) {
         s.money -= RIDE;
         notes.push(`You landed out: $${RIDE} for the ride back${s.money < 0 ? ', which you owe until you work' : ''}.`);
@@ -895,6 +902,7 @@
       if (daily(s)) return 'land on your feet to finish Falcon training';
       return step.glider === 'alpha' ? 'do this task, and you move up to the Falcon' : 'do this task, and daily flying begins';
     }
+    if (s.seen.xc && !s.done.hills && !s.event) return 'fly to the training hills, 5 miles south-west, and land there';
     if (s.event && !s.event.over) {
       if (s.event.kind !== 'wing') return 'win the competition';
       return compsOpen(s) ? 'win the weekend' : 'win the weekend: it opens the sport class competitions';
@@ -1058,6 +1066,7 @@
     ['free', s => daily(s) && s.flights >= FREE_AT],
     ['aero', s => daily(s) && s.flights >= AERO_AT],
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
+    ['xc', compsOpen], // (Greg comes over: cross-country, before his invitation)
     ['comps', compsOpen],
     ['promoted', s => daily(s) && senior(s)]
   ];
@@ -1120,7 +1129,7 @@
     free: 'free',
     aero: 'aero',
     weekend: 'weekend',
-    comps: 'comps',
+    comps: 'xc', // (Greg on cross-country, then the comps card)
     promoted: 'promoted'
   };
   function jump(key) {

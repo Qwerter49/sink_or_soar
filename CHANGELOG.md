@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 619: Greg comes over to talk about cross-country (at 180 XC recognition, or after winning a Wingman Weekend, before he invites you to the competitions). After that, landing out costs no XC recognition; the ride back is still $10. Your next XC task is to fly 5 miles south-west and land at the training hills, which are now on the Lookout map with their windsock and dirt road. A marker on the screen points the way.
 - DEV Build 618: Dusty teaches more. After ten mountain flights he says how the days work now and what comes next, then explains thermals. He speaks up about a vario at fifteen flights, about ridge soaring and the rules of the air on the first day for it, about a glass-off when one is coming (there is one for sure by flight fifteen), and after your first landing outside the field. A new task, Have a look around. A parachute now takes your own harness first.
 - DEV Build 617: the training hills' sunrise is brighter and warmer, the sun lifted clear of the trees to the east, and the wisps of mist catch the light.
 - DEV Build 615: the training hills start at a sunrise every time, and thin wisps of mist drift over the field.

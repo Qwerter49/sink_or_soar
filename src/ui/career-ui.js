@@ -150,7 +150,8 @@ SW.careerUi = (() => {
       // (Dusty after each of the first ten mountain flights)
       if (f.site === 'lookout' && !C.event() && FF.air > 0 && C.look().flights <= 10)
         SW.talk.queue(SW.talkWords.afterFlight(state, S.landKind, C.landedOut(), C.look().flights));
-      if (f.site === 'lookout' && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut()) SW.talk.queue(SW.talkWords.landOut());
+      if (f.site === 'lookout' && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut() && !C.look().seen.xc)
+        SW.talk.queue(SW.talkWords.landOut()); // (after Greg's talk it is fine)
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
       if (C.event() === 'wing' && SW.wingman.on()) SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours()));
       $('btnHowRes').hidden = true;
@@ -251,8 +252,14 @@ SW.careerUi = (() => {
     return f ? [f.title.toUpperCase(), !f.real && taskWords(f)].filter(Boolean).join(' · ') : ''; // (the tutorial shows its own sentence)
   };
   const atLookout = () => C.on() && C.current().site === 'lookout' && !C.event();
-  // The next corner of the box, while a task asks for it
-  const corner = () => (atLookout() && C.tasks().some(t => t.box) ? SW.careerTasks.target() : null);
+  // The next corner of the box, while a task asks for it; else the training hills, while that is the task. The HUD's marker goes to `mark`
+  function corner() {
+    if (!atLookout()) return null;
+    const all = C.tasks();
+    if (all.some(t => t.box)) return SW.careerTasks.target();
+    const hills = all.some(t => t.key === 'hills') && E.world && E.world.places && E.world.places.hills;
+    return hills ? { name: 'TRAINING HILLS', mark: hills } : null;
+  }
   // What the cold does to you, before anything else the line in the air could say
   function coldWords() {
     const { level } = SW.cold;
@@ -538,7 +545,8 @@ SW.careerUi = (() => {
         of = kind => all.filter(t => t.kind === kind && !t.course),
         courses = all.filter(t => t.course),
         list = ts => ts.map(t => line(t.name, t.text, rec(t))).join('');
-      const done = [...SW.careerTasks.SCHOOL, ...SW.careerTasks.GUIDED, ...SW.careerTasks.OPEN].filter(t => s.done[t.key]);
+      const T = SW.careerTasks,
+        done = [...T.SCHOOL, ...T.GUIDED, ...T.OPEN, T.HILLS_TASK].filter(t => s.done[t.key]);
       const open = s.flights >= C.FREE_AT;
       show({
         tag: 'TASKS',

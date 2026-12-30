@@ -202,11 +202,17 @@ SW.talkWords = (() => {
             'Bring your own Falcon or Sport 3, pod, full face helmet and parachute. You’ll get a mentor. Everyone earns XC recognition.',
             'Sign up under EVENTS. It comes back every four days until the competitions take you, less often after. Between flights you can work and repair.'
           ),
-        comps: () => [
-          ...says(
+        xc: () =>
+          says(
             'greg',
-            'Greg. I fly cross-country. Been watching your tracklogs, and you’ve earned it: I want you in the sport class competition.'
+            'Greg. I fly cross-country. Been watching your tracklogs. So far the landing field has been your whole world, hasn’t it?',
+            'Cross-country is leaving it behind. Climb, glide, climb again, and go as far as the day lets you.',
+            'Landing out is what buys you that freedom. So from now on it costs you no XC recognition. The ride home is still yours to pay.',
+            'Pick an open field, check the wind, and land into it. Flying over the ridge takes a parachute.',
+            'First one: the training hills, 5 miles south-west. Left off launch, ride the ridge or thermals, get high, then glide out to them.'
           ),
+        comps: () => [
+          ...says('greg', 'You’ve got the XC bug now, and you’ve earned this: I want you in the sport class competition.'),
           ...says(
             'willie',
             `Willie again. XC comp: five days, a task a day, through the turnpoints to goal. Entry $100. Prizes $${C.PRIZE[0]}, $${C.PRIZE[1]} and $${C.PRIZE[2]}.`,
@@ -228,7 +234,7 @@ SW.talkWords = (() => {
       pages.push(
         ...says('joe', 'You’re one of us now. There’s no aero comp on the calendar yet, but when there is, your spot is saved. Stay sharp.')
       );
-    if (went.length && xc >= SW.career.SPORT_AT)
+    if (went.length && xc >= SW.career.SPORT_AT && SW.career.look().seen.xc)
       pages.push(...says('greg', `${went.join(' and ')}, done. That’s real cross-country flying. Keep reading the sky.`));
     return pages;
   }

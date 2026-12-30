@@ -571,6 +571,20 @@ const PARTS = {
     await A.jump('comps');
     set({ money: 0 });
     await down(...field);
+    check(
+      'after Greg’s talk landing out costs no recognition',
+      A.save().seen.xc && A.save().xc === P.run('SW.career.SPORT_AT'),
+      A.save().xc
+    );
+    check(
+      '...and the training hills are the next XC task',
+      P.run('SW.career.tasks()[0].key') === 'hills',
+      P.run('SW.career.tasks().map(t => t.key)')
+    );
+    // Before the talk it costs, as ever
+    await A.fly('#btnAgain');
+    set({ money: 0, seen: { ...A.save().seen, xc: 0 } });
+    await down(...field);
     check('without money you owe the ride', A.save().money === -10 && /owe/.test(P.text('#resSub')), P.text('#resSub'));
     check(
       'competitions stay open below their recognition',
@@ -846,7 +860,7 @@ const PARTS = {
     check('...counted once', P.run('SW.career.eventOver(1, true)') === words && A.save().xc === 300, A.save().xc);
     P.run('toMenu()');
     cards = await A.fly();
-    check('then the comps card, and daily flying again', cards.join() === 'comps' && !P.run('SW.career.event()'), cards);
+    check('then Greg on XC and the comps card, and daily flying again', cards.join() === 'xc,comps' && !P.run('SW.career.event()'), cards);
 
     P.run(`SW.careerUi.page('events'); document.querySelector('[data-act="enter:sport"]').click()`);
     await A.read();

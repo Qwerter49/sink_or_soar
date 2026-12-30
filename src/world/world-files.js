@@ -55,7 +55,11 @@
   ].map(f => FOLDER + f);
   const HILLS = ['site-parts.js', 'open-data/hills-detail.js', 'hills-ground.js', 'hills.js'].map(f => FOLDER + f);
   const FILES_OF = { lookout: FILES, hensons: FILES };
-  if (SW.FEAT && SW.FEAT.trainingHills) FILES_OF.hills = HILLS;
+  if (SW.FEAT && SW.FEAT.trainingHills) {
+    FILES_OF.hills = HILLS;
+    // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
+    FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
+  }
   const listOf = site => FILES_OF[site] || FILES,
     ALL = [...new Set(Object.values(FILES_OF).flat())];
   const PARALLEL = 4, // downloads at the same time: more gains little on a phone and makes each one slower

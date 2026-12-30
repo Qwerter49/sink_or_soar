@@ -1,6 +1,7 @@
 /* Career mode's flight tasks: what each asks for, what it is worth, and what a flight did (the tracker).
      SCHOOL   flown in this order, one a flight, until you have MOUNTAIN_FLIGHTS behind you (src/modes/career.js); a task not done is the next flight's again
      OPEN     after that: every task that is unlocked counts on every flight. A task opens when the one in its `after` is done, so each one done opens more
+     HILLS_TASK  after Greg's talk on cross-country: the only XC task until it is done
    A task: key, name (short, for the HUD and the lists), text (what to do, one sentence), rec (recognition), pay ($, 5 for the easiest to 100;
      both are earned the first time it is done), kind ('xc' or 'aero': which recognition),
      test(f)  is it done? f: see sum(). Every task also wants a safe landing: down() and field() below
@@ -143,6 +144,22 @@
   function near(f, ft) {
     return f.spot !== null && f.spot <= ft * FT;
   }
+
+  // Greg's first cross-country flight (career.js): the training hills are 5 miles down the valley (world/worlds/lookout-hills.js)
+  const HILLS_NEAR = 350; // m from the middle of their big field that count as there
+  const atHills = () => {
+    const h = E.world && E.world.places && E.world.places.hills;
+    return !!h && Math.hypot(S.pos.x - h.x, S.pos.z - h.z) < HILLS_NEAR;
+  };
+  const HILLS_TASK = task(
+    'hills',
+    'Land at the training hills',
+    40,
+    40,
+    'Fly 5 miles south-west down the ridge to the training hills, and land safely there.',
+    f => down(f) && f.hills,
+    { upTo: () => (atHills() ? 'THERE: LAND IT' : toGo('hills')) }
+  );
 
   const aero = { kind: 'aero' };
   // Fly over a place in the world (`places` in world/worlds/lookout.js)
@@ -410,7 +427,7 @@
   /* The flight in numbers: landed (safely), feet (on them), spot (m from the target, null: not landed), air (s), left, right, row (360s: each way, the
      most in a row the same way), rising (s), climb (m, the most in one go), over (m over launch, the highest), top (m above sea level), base (reached
      cloudbase), above (got over it), seen (places flown over), prox (s close to things,
-     the most in one go), gazebo, swooped (the launch), box (patterns flown), far, dist (m), wos, loops, rolls, chain, tricks (points), course (flown), goal (reached) */
+     the most in one go), gazebo, swooped (the launch), hills (landed at the training hills), box (patterns flown), far, dist (m), wos, loops, rolls, chain, tricks (points), course (flown), goal (reached) */
   function sum(state, landKind) {
     const { left, right, row, rising, climb, base, box, wos, loops, rolls, chain, top } = T,
       { seen, prox, above, gazebo, swooped } = T,
@@ -420,6 +437,7 @@
       ...{ left, right, row, rising, climb, base, box, wos, loops, rolls, chain },
       ...{ seen, prox, above, gazebo, swooped },
       landed,
+      hills: landed && atHills(),
       feet: landed && FEET.includes(landKind),
       spot: FF.spotD,
       air: flew ? FF.air : 0,
@@ -437,7 +455,8 @@
     SCHOOL,
     GUIDED,
     OPEN,
-    get: key => GUIDED.find(t => t.key === key) || SCHOOL.find(t => t.key === key) || OPEN.find(t => t.key === key),
+    HILLS_TASK,
+    get: key => [...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK].find(t => t.key === key),
     reset,
     step,
     trick,

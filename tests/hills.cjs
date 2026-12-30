@@ -121,7 +121,10 @@ const PARTS = {
       (await P.wait(20, "state === 'flying' && SW.tow.on")) && P.run("E.world.key === 'lookout'"),
       P.errors
     );
-    check('and fetches only what is missing', maps.files.length - before === P.run("SW.worldFiles.of('lookout').length") - 1);
+    check(
+      'and fetches only what is missing',
+      maps.files.length - before === P.run("SW.worldFiles.of('lookout').filter(f => !SW.worldFiles.of('hills').includes(f)).length")
+    );
     console.log('WORLD ' + P.run(FINGERPRINT));
     check('no errors', !P.errors.length, P.errors);
   },
@@ -195,7 +198,7 @@ const PARTS = {
     const P = open({ saved: { world: 'lookout', mode: 'free', flights: 1, windLevel: 0 } });
     await P.click('#btnFlyLast');
     check('Lookout loads first', (await P.wait(20, LOADED)) && P.run("E.world.key === 'lookout'"), P.errors);
-    check('without the hills', !P.net.files.some(f => /hills/.test(f)));
+    check('with the hills on its map', P.net.files.some(f => /lookout-hills/.test(f)) && P.run('!!E.world.places.hills'));
     console.log('WORLD ' + P.run(FINGERPRINT));
     await quitToMenu(P);
     await P.click('CUSTOM FLIGHT');

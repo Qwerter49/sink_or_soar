@@ -171,6 +171,15 @@ SW.careerCards = (() => {
       ),
       button: 'COUNT ME IN'
     }),
+    xc: () => ({
+      tag: 'CROSS-COUNTRY',
+      title: 'Go for distance',
+      html: p(
+        'Cross-country is leaving the landing field behind. Landing out costs you no XC recognition any more, only the ride home.',
+        'First: fly 5 miles south-west to the training hills, and land there.'
+      ),
+      button: 'I’M GOING'
+    }),
     comps: () => ({
       tag: 'YOU HAVE MADE A NAME',
       title: 'Competitions',
