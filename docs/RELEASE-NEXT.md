@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 651: the monkey bar has real drag, bumps and wind throw it about, and it has more pitch (`BAR` in `src/sim/monkey-bar.js`: `sink`, `bumps`, `windy`, `pitch`). To try: free flight high up in None, Medium and Very strong wind; hold it hands off, then pull in and push out. Is the drop fast enough, is the wind too much? Not tested on a real phone, with tilt or on a controller.
+
 Build 650: time under the parachute (`src/sim/chute-ride.js`). To try: break a glider high up, throw the parachute and wait. Does the speed come in and go out softly, is it easy to watch from far off, and is 200 ft the right height to be back at normal speed? Tap the button over the speeds to go back to 1x. Not tried on a real phone.
 
 Build 649: Nothing to see: career mode, the full day and the training hills are there as before.

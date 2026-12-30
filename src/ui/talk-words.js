@@ -221,6 +221,7 @@ SW.talkWords = (() => {
             'Three wingovers in one flight! Okay, you’re ready for something advanced. It’s called the monkey bar.',
             'Let go of the base tube, grab the down tubes and plant both feet on the bar. Hang there like a monkey.',
             'You give up most of your control. You only get slow, flat rolls, and you can pull in or push out for a second at most.',
+            'Standing up there is a lot of drag, so you drop about twice as fast. And every bump throws you around. Try it on a calm day first.',
             'The longer you hold it, the more it’s worth, and it’s worth the most close to things. Start high anyway. Crash out of it and you get nothing.',
             `Get prone again before you land. ${matchMedia('(pointer:coarse)').matches ? 'The MONKEY BAR button puts you up there, and back.' : 'M puts you up there, and M again brings you back. On a controller, tap Y.'}`
           ),

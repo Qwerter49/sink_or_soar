@@ -82,7 +82,7 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
       autopilot: { holdsBar: () => false, on: () => false, tapped: () => false },
       keyBank: { roll: (key, r) => r, kept: () => 0 },
       breakup: { on: () => false },
-      monkey: { bar: (r, p) => [r, p], toggle() {} },
+      monkey: { bar: (r, p) => [r, p], toggle() {}, sink: () => 0, rough: I => I },
       launchStance: { keysHold: () => false, levelAgain() {} }
     },
     vgS: { v: 0, target: 0 },

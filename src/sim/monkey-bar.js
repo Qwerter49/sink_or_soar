@@ -1,8 +1,10 @@
 /* The monkey bar position, a trick: the pilot lets go of the base tube, holds the down tubes and puts both feet on the bar. Like a grind, it pays for
    as long as it is held, more every second and much more close to the ground, trees or buildings.
      flying     flat rolls only (BAR.bank), at a slow rate, and the bar in or out for BAR.reach seconds at a time: then it is back at trim until the pilot
-                has let go of it for BAR.rest seconds. No wingovers, loops or spins from here. It works on the bar alone (bar(), called by readInput in
-                input/devices.js), so without it nothing in the flight model differs
+                has let go of it for BAR.rest seconds (bar(), called by readInput in input/devices.js). No wingovers, loops or spins from here
+     air        standing up in the wind is a lot of drag: it sinks about twice as fast and a dive's speed is soon gone (sink(), sim/flight.js). With the
+                weight up high and only the feet on the bar, every bump throws the wing about, and a strong wind does it all the time (rough(), sim/wind.js).
+                All of it comes in with S.barK, so without the monkey bar nothing in the flight model differs
      ends       with the button again (back to prone), upright on final, in a stall, or with the sim speed over 1x
      points     so much a second, growing over BAR.grows seconds. In free flight they are kept as they come (FF.monkey), in freestyle they go into the
                 combo. Crash out of it and that one's points are gone. After BAR.pays seconds in one go it pays no more. A repeat is worth less, as in award()
@@ -11,15 +13,21 @@
    Drawn by render/pilot-pose.js (MONKEY); how far the pilot has got into it is S.barK, 0 .. 1 (changePose, render/glider-model.js).
    To change: BAR below.
    Uses: app/shared.js, sim/flight-state.js, app/run-state.js, sim/free-score.js, sim/tricks.js, sim/scoring.js, sim/wingover.js, sim/launch.js (staysUpright),
-     modes/freestyle.js, modes/highlights.js, modes/career.js, audio/audio.js. Used by: input/devices.js, sim/autopilot.js, input/key-bank.js, app/main-loop.js,
-     app/run-state.js, sim/scoring.js, sim/free-score.js, modes/freestyle.js, modes/career-tasks.js, render/glider-model.js. Test: tests/monkey-bar.cjs. */
+     modes/freestyle.js, modes/highlights.js, modes/career.js, audio/audio.js, sim/wind.js. Used by: input/devices.js, sim/flight.js, sim/wind.js,
+     sim/ground-effect.js, sim/autopilot.js, input/key-bank.js, app/main-loop.js, app/run-state.js, sim/scoring.js, sim/free-score.js, modes/freestyle.js, modes/career-tasks.js, render/glider-model.js. Test: tests/monkey-bar.cjs. */
 SW.monkey = (() => {
   'use strict';
   const BAR = {
     bank: 24 * DEG, // the most bank it can ask for
-    pitch: 0.6, // how much of the bar's travel is left, in and out...
-    reach: 0.9, // s it can be held away from trim (it takes a moment to get back)...
+    pitch: { in: 0.85, out: 0.75 }, // how much of the bar's travel is left, in and out...
+    quick: 2, // ...and this many times sooner than the hands ask for it: there is only a second
+    reach: 1, // s it can be held away from trim (it takes a moment to get back)...
     rest: 0.8, // s at the middle before it can be moved again
+    sink: 1.2, // m/s: what its drag costs at trim. It grows with the cube of the speed
+    bumps: 4, // how many times rougher the air feels
+    windy: 1.4, // the roughness that the wind alone gives, at its strongest (as turb.I)...
+    wind: [3, 20], // m/s: ...from this much wind to this much
+    wildest: 2.2, // the most roughness of it all
     enter: 50 * DEG, // steeper than this the feet don't find the bar
     rate: { free: 3, trick: 40 }, // points a second to begin with, in free flight and in freestyle
     grows: 5, // s: after so long it is twice that, then three times...
@@ -78,7 +86,7 @@ SW.monkey = (() => {
   // What is left of the bar: [roll, pitch], each -1 .. 1, of what the hands ask for. dt: s of real time
   function bar(r, p, dt) {
     if (!on || state !== 'flying') return [r, p];
-    if (Math.abs(p) > 0.12) {
+    if (Math.abs(p) > 0.06) {
       held += dt;
       idle = 0;
       if (held > BAR.reach) spent = true;
@@ -86,8 +94,16 @@ SW.monkey = (() => {
       held = 0;
       spent = false;
     }
-    return [(r * BAR.bank) / Math.max(GL.bankMax, BAR.bank), spent ? 0 : p * BAR.pitch];
+    return [
+      (r * BAR.bank) / Math.max(GL.bankMax, BAR.bank),
+      spent ? 0 : clamp(p * BAR.quick, -1, 1) * (p < 0 ? BAR.pitch.out : BAR.pitch.in)
+    ];
   }
+  // m/s of sink that the pilot's drag adds at speed v
+  const sink = v => (S.barK ? S.barK * BAR.sink * (v / GL.vTrim) ** 3 : 0);
+  // How rough the air is up there, from how rough it is (I)
+  const rough = I =>
+    S.barK ? lerp(I, Math.max(I, Math.min(BAR.wildest, I * BAR.bumps + BAR.windy * U.smooth(...BAR.wind, wind.speed))), S.barK) : I;
   // Points a second after t seconds, prox m from the nearest thing
   function rate(t, prox) {
     if (t > BAR.pays) return 0;
@@ -143,5 +159,21 @@ SW.monkey = (() => {
   btn.addEventListener('click', e => {
     if (!e.detail) toggle();
   });
-  return { BAR, on: () => on, offered, toggle, end, bar, rate, step, fell, reset, draw, time: () => time, sum: () => ({ count, longest }) };
+  return {
+    BAR,
+    on: () => on,
+    offered,
+    toggle,
+    end,
+    bar,
+    sink,
+    rough,
+    rate,
+    step,
+    fell,
+    reset,
+    draw,
+    time: () => time,
+    sum: () => ({ count, longest })
+  };
 })();

@@ -834,7 +834,9 @@ function updateSpeed(dt, pr, fl, woOn) {
   // a clean wing at speed: less drag, so a dive's energy lasts through a wingover
   // (a tame glider's drag stops growing below the stall speed, or it would hang there nose down and never get its speed back)
   const vInd = GL.tame ? Math.max(S.v, V_STALL) : S.v,
-    drag = (G * ((GL.pa * n2 * S.ge) / vInd + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v)) / S.v;
+    drag =
+      (G * ((GL.pa * n2 * S.ge) / vInd + GL.pb * (1 - 0.35 * U.smooth(GL.vTrim, GL.vFast, S.v)) * S.v * S.v * S.v + SW.monkey.sink(S.v))) /
+      S.v; // (feet on the bar: src/sim/monkey-bar.js)
   let dv = -G * S.vdir.y - drag - FLARE_DRAG * S.v * fl; // flaring (src/sim/landing.js): the wing at high angle bleeds speed fast...
   if (dv > 0) dv *= 1 - U.smooth(GL.vMax * TOP_SPEED_EASE, GL.vMax, S.v);
   S.v = clamp(S.v + dv * dt, 5, GL.vMax);

@@ -1,5 +1,6 @@
 // The monkey bar position (src/sim/monkey-bar.js), over Lookout in still air (npm run monkey-bar):
 //   the bar: flat rolls both ways, a pull-in and a push-out that last about a second, and prone again after
+//   the air: more sink, and wind that throws the wing about, only while on the bar
 //   where it is offered: free flight and freestyle, in career mode only once Joe has told you
 //   the points: more the longer and the closer, gone in a crash
 //   the pose: the hands on the uprights, the feet on the bar, on every glider
@@ -68,14 +69,16 @@ for (const key of ['falcon', 'sport', 'rx', 'gecko'].filter(k => GLIDERS[k])) {
     ['KeyS', 1],
     ['KeyW', -1]
   ]) {
-    // prettier-ignore
-    let away = 0,
-      end = 0;
-    fly(6, k, t => {
-      if (input.pitch * sign > 0.05) away += dt;
-      end = Math.abs(input.pitch);
+    const bar = [];
+    fly(6, k, () => bar.push(input.pitch * sign));
+    const far = Math.max(...bar),
+      away = bar.filter(b => b > far / 2).length * dt, // (s it is more than halfway to its farthest)
+      end = Math.abs(bar[bar.length - 1]);
+    check(`${key}: ${k === 'KeyS' ? 'in' : 'out'} for about a second`, far > 0.3 && away > 0.6 && away < 1.4 && end < 0.02, {
+      far,
+      away,
+      end
     });
-    check(`${key}: ${k === 'KeyS' ? 'in' : 'out'} for about a second`, away > 0.6 && away < 1.7 && end < 0.02, { away, end });
     fly(2);
   }
   check(`${key}: it flew on`, SW.monkey.on() && !S.stalled && S.v > V_STALL, [S.v, V_STALL]);
@@ -108,6 +111,47 @@ for (const key of ['falcon', 'sport', 'rx', 'gecko'].filter(k => GLIDERS[k])) {
   fly(3);
   check(`${key}: prone again`, !SW.monkey.on() && S.pose === 1 && S.barK === 0, [S.pose, S.barK]);
   check(`${key}: the whole bar again`, most(4, 'KeyD', bankNow) > prone * 0.85);
+}
+
+/* The air. What 20 s hands off are like: sink in m/s, and how far the wing rocks, deg (rms) */
+function handsOff(key, level, on) {
+  start(key);
+  wind.level = level;
+  if (on) SW.monkey.toggle();
+  fly(4);
+  const y = S.pos.y;
+  let sum = 0,
+    n = 0;
+  fly(20, '', () => {
+    sum += bankNow() ** 2;
+    n++;
+  });
+  const out = { sink: (y - S.pos.y) / 20, rocks: Math.sqrt(sum / n), on: SW.monkey.on() };
+  wind.level = 0;
+  return out;
+}
+// How far the nose goes down in a second and a half of pulling in, deg
+function pull(key, on) {
+  start(key);
+  if (on) SW.monkey.toggle();
+  fly(4);
+  const nose = () => Math.asin(_f.y) / DEG,
+    from = nose();
+  return most(1.5, 'KeyS', () => from - nose());
+}
+for (const key of ['falcon', 'rx']) {
+  const [prone, calm, medium, strong] = [handsOff(key, 0, false), handsOff(key, 0, true), handsOff(key, 2, true), handsOff(key, 4, true)],
+    windy = handsOff(key, 4, false);
+  check(`${key}: it sinks much faster`, calm.sink > prone.sink * 1.6 && calm.sink < prone.sink * 3, [calm, prone]);
+  check(`${key}: calm air is still smooth`, calm.rocks < 0.5, calm);
+  check(`${key}: wind rocks it, a strong one more`, medium.rocks > 2.5 && strong.rocks > 6 && strong.rocks > medium.rocks, [
+    medium,
+    strong
+  ]);
+  check(`${key}: and only it`, windy.rocks < 2, windy);
+  check(`${key}: still flying after 24 s of strong wind`, strong.on, strong);
+  const [few, all] = [pull(key, true), pull(key, false)];
+  check(`${key}: a pull-in does something`, few > 8 && few < all, [few, all]);
 }
 
 /* Points */
