@@ -1,10 +1,16 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 611r (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: Build 614r (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
 
-Build 614: guided first flights (SOS-254) and bigger wingovers (SOS-255). Try a new career from the second hill lesson to your first full day, on an upright and a prone flight: is the handover at 150 ft comfortable, and do the DOWNWIND, BASE and FINAL markers make sense? Load your old career and check it carries on. In Daily flying, the Daily comp and the Wingman Weekend, waiting at set-up and on the ramp now runs in real time: is that what you want there too? Fly wingovers on the Sport 3 and the RX, at full bank and linked.
+Nothing yet.
+
+## Not flown by the owner before 614r went out
+
+The owner gave the word for 614r on 2026-12-30. Look at these in the game itself; whatever fails becomes a ticket.
+
+Build 614: guided first flights (SOS-254) and bigger wingovers (SOS-255). Try a new career from the second hill lesson to your first full day, on an upright and a prone flight: is the handover at 150 ft comfortable, and do the DOWNWIND, BASE and FINAL markers make sense? Load your old career and check it carries on. Waiting at set-up and on the ramp runs in real time in every mode (the owner: "Everywhere works great"). Fly wingovers on the Sport 3 and the RX, at full bank and linked.
 
 Build 613 moves the flight instruments to the edges and puts simulation speeds behind the 1× button on small screens. Check that the launch card clears the wing and pilot. Test the return to 1×, vario mute, VG drag and flare tape in both orientations. Show card opens career details while walking.
 
@@ -356,8 +362,8 @@ Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has ca
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 
-## Rollback from 611r
+## Rollback from 614r
 
-Production returns to 567r by putting the game files of commit eb4eeac back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both. 567r ignores what is new in 611r (saved designs, glider setups, the new game speed choice) and leaves it alone, but it was not made for a career save that 611r has played on.
+Production returns to 611r by putting the game files of commit fc6f06c back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both, but 611r was not made for a career save that 614r has played on.
 
 To take only one part back: remove its name from the `SW_FEATURES` line in `index.html`. Without `fullDay` or `trainingHills` career mode is off too.
