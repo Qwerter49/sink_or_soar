@@ -36,23 +36,26 @@ SW.weatherReport = (() => {
     const kit = SW.career.clothes(),
       missing = Object.keys(SW.cold.WARMTH).filter(k => !kit[k]),
       top = SW.temperature.higher(Math.max(...hours.map(h => h.temp)), 1500); // (about as high as a good afternoon takes you)
-    if (!missing.length) return ' Your gloves, pants and jacket keep the cold out.';
+    if (!missing.length) return ' Your warm clothes keep the cold out.';
     if (top > SW.cold.comfort(kit)) return '';
-    return ` You will get cold up high without ${missing.map(k => (k === 'jacket' ? 'a jacket' : k)).join(' and ')}. The shop sells them.`;
+    return ` Cold up high without ${missing.map(k => (k === 'jacket' ? 'a jacket' : k)).join(' and ')}: see the shop.`;
   }
-  function table(hours) {
+  const note = hours =>
+    `Only a forecast. It gets ${imperial ? '3.6\u00b0F colder every 1,000 ft' : '6.6\u00b0C colder every 1,000 m'} up.${clothes(hours)}`;
+  // foot: whether the note stands under the table
+  function table(hours, foot = true) {
     return (
       '<table class="wxTable"><thead><tr><th>TIME</th><th>WIND</th><th>FROM</th><th>TEMP</th><th>THERMALS</th><th>CLOUDS</th></tr></thead><tbody>' +
       hours.map(h => row(h, state === 'setup' ? Math.floor(SW.day.hour) : null)).join('') +
-      `</tbody></table><p class="fine">A forecast, so do not count on all of it. It gets ${imperial ? '3.6\u00b0F colder for every 1,000 ft' : '6.6\u00b0C colder for every 1,000 m'} you climb.${clothes(hours)}</p>`
+      `</tbody></table>${foot ? `<p class="fine">${note(hours)}</p>` : ''}`
     );
   }
   const show = (title, forecast) =>
     SW.careerUi.show({
       tag: 'WEATHER REPORT',
       title,
-      goal: '',
-      html: table(forecast),
+      goal: note(forecast), // (under the title: the table alone fills a page of the notebook)
+      html: table(forecast, false),
       buttons: [['CLOSE', SW.careerUi.close]]
     });
   const open = () => show('Today at launch', SW.fullDay.forecast());

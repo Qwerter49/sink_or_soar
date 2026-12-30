@@ -716,22 +716,21 @@
       add(
         'nav',
         'Thermal assistant vario',
-        'Its map shows where the lift was strongest, and it circles up in a thermal by itself: at level 1 at first, better the more you fly with it',
+        'Maps the strongest lift and circles up in it for you. Gets better as you fly',
         PRICE.nav,
         'GEAR'
       );
-    const coldDay = 'Without gloves, pants and a jacket the cold takes your grip on the bar';
+    const coldDay = 'Cold hands lose their grip on the bar';
     if (!s.kit.gloves) add('gloves', 'Gloves', coldDay, PRICE.gloves, 'WARM CLOTHES');
-    if (!s.kit.pants) add('pants', 'Warm pants', 'They keep out more of the cold than gloves', PRICE.pants, 'WARM CLOTHES');
-    if (!s.kit.jacket)
-      add('jacket', 'Warm jacket', 'Half of the warmth. With all three on, no cold gets to you', PRICE.jacket, 'WARM CLOTHES');
+    if (!s.kit.pants) add('pants', 'Warm pants', 'Warmer than gloves', PRICE.pants, 'WARM CLOTHES');
+    if (!s.kit.jacket) add('jacket', 'Warm jacket', 'Half the warmth. All three keep out all cold', PRICE.jacket, 'WARM CLOTHES');
     if (compsOpen(s))
       for (const [i, part] of SPARES.entries()) {
         const n = (s.spares || {})[part] || 0;
         add(
           `spare-${part}`,
           `Spare ${SPARE_NAME[part]}`,
-          `You have ${n}. In a competition it mends a broken ${SPARE_NAME[part]}, and you miss no day`,
+          `You have ${n}. Mends one in a competition, with no day missed`,
           FIX[i],
           'SPARES',
           n < SPARE_MOST
@@ -743,9 +742,7 @@
       if (k === 'school' || owns(s, k)) continue;
       const allowed = WINGS[k].GL === 'falcon' || senior(s),
         may = allowed && !full,
-        sub = used
-          ? `${USED_H} hours on it, and baggy, but your own. Its sail stays as it is.`
-          : 'A fresh sail in your own design, no parts on it.',
+        sub = used ? `Baggy, ${USED_H} hours, sail stays as it is.` : 'Your own sail design, no parts yet.',
         needs = allowed
           ? 'Your storage boxes are full. Sell a glider first'
           : `You need ${SENIOR.flights} flights and ${SENIOR.air} hours in the air to buy one`;

@@ -1111,12 +1111,6 @@ body:has(.overlay:not([hidden])) .nudge {
   overflow: auto;
   max-height: calc(100dvh - 130px);
 }
-#howtoBody h3 {
-  margin: 8px 0 3px;
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  color: #8fd0ff;
-}
 #howtoBody ul {
   margin: 0;
   padding-left: 18px;
@@ -1790,27 +1784,6 @@ body.bar2.coarse #h2R {
 .compPage .opt-s {
   font-size: 13px;
 }
-.compHow {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.compHow ul {
-  margin: 0;
-  padding-left: 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  max-width: 62ch;
-}
-.compHow li {
-  font-size: 16px;
-  line-height: 1.35;
-  color: #dfe8f3;
-}
-.compHow b {
-  color: #fff;
-}
 @media (max-height: 440px) {
   .compPage {
     gap: 7px;
@@ -1832,9 +1805,6 @@ body.bar2.coarse #h2R {
   }
   .compPage .opt-s {
     font-size: 12px;
-  }
-  .compHow li {
-    font-size: 14px;
   }
 }
 /* END COMP: a small button right of CONTINUE (home page) and of the competition page's CONTINUE, two taps to end one under way. */

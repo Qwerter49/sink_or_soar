@@ -90,32 +90,6 @@ SW.careerCards = (() => {
       ),
       button: 'SEE YOU AT 7'
     }),
-    h1: () => ({
-      tag: 'CONGRATULATIONS',
-      title: 'You are an H1 pilot',
-      html: p(
-        'You have cleared the small hill: you can launch, fly straight and land on your feet. Next is the big hill, where you learn to turn.'
-      ),
-      button: 'TO THE BIG HILL'
-    }),
-    h2: () => ({
-      tag: 'CONGRATULATIONS',
-      title: 'You are an H2 pilot',
-      html: p('You have cleared the big hill. That makes you a novice pilot, and it means one thing: tomorrow you fly off the mountain.'),
-      button: 'TO THE MOUNTAIN'
-    }),
-    mountain: () => ({
-      tag: 'FIRST MOUNTAIN FLIGHT',
-      title: 'The whole flight',
-      html:
-        list(
-          '<b>Launch.</b> Wings level, nose a little down, a light wind up the ramp. Run hard and keep running until the glider carries you. Pull in a little as you leave.',
-          '<b>Flying.</b> Fly straight out, away from the hill, toward the field. Let the bar find its own place. In is faster, out is slower; never push far out up high.',
-          '<b>The box pattern.</b> Too high over the field? Lose height in a box, always within reach of it: windsock, houseline, New England Road, creek, and back to the windsock.',
-          '<b>Landing.</b> Read the wind first, from the windsock and the streamers: you land into it. Then downwind past the target, a turn onto base, a turn onto final. Fly final fast, wings level, sit upright, level off just over the grass, and push out all the way as the glider slows.'
-        ) + PATTERN,
-      button: 'READY'
-    }),
     daily: () => ({
       tag: 'MOUNTAIN PILOT',
       title: 'Your first full day',
@@ -138,10 +112,17 @@ SW.careerCards = (() => {
         ),
       button: 'LET ME FLY'
     }),
-    // (these three are told by Dusty, ui/talk-words.js: here is only the last button)
+    // (a person tells these, ui/talk-words.js: here is only the last button)
+    h1: () => ({ button: 'TO THE BIG HILL' }),
+    h2: () => ({ button: 'TO THE MOUNTAIN' }),
+    mountain: () => ({ button: 'READY' }),
     ten: () => ({ button: 'THANKS, DUSTY' }),
     thermals: () => ({ button: 'GOT IT' }),
     vario: () => ({ button: 'GOOD TO KNOW' }),
+    aero: () => ({ button: 'I\u2019M IN' }),
+    weekend: () => ({ button: 'COUNT ME IN' }),
+    xc: () => ({ button: 'I\u2019M GOING' }),
+    comps: () => ({ button: 'BRING IT ON' }),
     free: () => ({
       tag: 'TWENTY FLIGHTS',
       title: 'Any time of the day',
@@ -150,45 +131,6 @@ SW.careerCards = (() => {
         'Your tasks are open too. All that are unlocked count on every flight, and each one you do opens more. Find them under TASKS.'
       ),
       button: 'MY CALL'
-    }),
-    aero: () => ({
-      tag: 'THE AEROBATICS CREW',
-      title: '“Nice flying. Ever been upside down?”',
-      html: p(
-        'Three pilots walk over from the ramp. They have watched you fly, and they want you to try wingovers with them.',
-        'Aero tasks are now in your list. They earn aero recognition; cross-country and soaring tasks earn XC recognition.'
-      ),
-      button: 'I’M IN'
-    }),
-    weekend: () => ({
-      tag: 'THIRTY FLIGHTS',
-      title: 'Wingman Weekend',
-      html: p(
-        'Three days, ten other pilots, and your best flight of each day counts. You fly your own gear, so you need your own Falcon or Sport 3, a pod, a full face helmet and a parachute.',
-        'Everyone who flies it gets XC recognition, more the higher you place. Win it, and you are in the sport class competitions. Enter under EVENTS.',
-        'It comes back every four days until the competitions take you, and less often after that.',
-        'Between flights you can work and repair your gear. All ten fly the same glider as you.'
-      ),
-      button: 'COUNT ME IN'
-    }),
-    xc: () => ({
-      tag: 'CROSS-COUNTRY',
-      title: 'Go for distance',
-      html: p(
-        'Cross-country is leaving the landing field behind. Landing out costs you no XC recognition any more, only the ride home.',
-        'First: fly 5 miles south-west to the training hills, and land there.'
-      ),
-      button: 'I’M GOING'
-    }),
-    comps: () => ({
-      tag: 'YOU HAVE MADE A NAME',
-      title: 'Competitions',
-      html: p(
-        `The sport class competitions take you now. Entry is $100. First place wins $${SW.career.PRIZE[0]}, second $${SW.career.PRIZE[1]} and third $${SW.career.PRIZE[2]}, and a lot of recognition.`,
-        'Every day you fly also earns recognition: for the distance, airtime, height and goal of your flight, and for your place that day.',
-        'With a Litespeed you can fly the open class too. Enter under EVENTS.'
-      ),
-      button: 'BRING IT ON'
     }),
     promoted: () => ({
       tag: `${SW.career.SENIOR.flights} FLIGHTS, ${SW.career.SENIOR.air} HOURS`,

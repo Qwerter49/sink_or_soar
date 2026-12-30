@@ -45,11 +45,14 @@ const steering = (() => {
   const by = () => (want === 'tilt' && tilt.ok ? 'tilt' : 'touch');
   const tiltFailed = () => want === 'tilt' && !!problem && !tilt.ok;
 
+  // A computer with no touch screen steers by keys, mouse or controller, so the switch stays hidden there.
+  const hasTouch = navigator.maxTouchPoints > 0 || !!(window.matchMedia && matchMedia('(any-pointer:coarse)').matches);
+
   // Make every switch show the player's pick and every note say why tilt is not steering yet, if so. RECALIBRATE only while tilt steers.
   function sync() {
     document.querySelectorAll('.steerPick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.steer === want)));
     document.querySelectorAll('.steerNote').forEach(note => {
-      note.hidden = !tiltFailed();
+      note.hidden = !hasTouch || !tiltFailed();
       note.textContent = WHY_NO_TILT[problem] || '';
       if (problem === 'framed') note.append(tiltLink());
     });
@@ -102,8 +105,6 @@ const steering = (() => {
   }
 
   /* ---------- The switch on the page ---------- */
-  // A computer with no touch screen steers by keys, mouse or controller, so the switch stays hidden there.
-  const hasTouch = navigator.maxTouchPoints > 0 || !!(window.matchMedia && matchMedia('(any-pointer:coarse)').matches);
   document.querySelectorAll('.steerPick').forEach(box => {
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Steering');

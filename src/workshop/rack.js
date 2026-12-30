@@ -48,14 +48,17 @@ SW.workshop.rack = (() => {
   const newSail = () => (closed() && C.offHours() && C.shop().find(i => i.id === 'sail')) || null;
   // The gliders you can put on the stand: [{ id, name, note, key, off }]
   function gliders() {
-    if (free())
-      return ['falcon', 'sport', 'rx'].map(key => ({
+    if (free()) {
+      const keys = ['falcon', 'sport', 'rx'];
+      if (!keys.includes(GL.key)) keys.unshift(GL.key); // (the school's Alpha, while the Training Hills are the site)
+      return keys.map(key => ({
         id: key,
         name: GLIDERS[key].name,
         note: GLIDERS[key].sub.split(' \u00b7 ').slice(1).join(', '),
         key,
         off: state === 'setup' && !gliderOK(key)
       }));
+    }
     const { wings, fly } = C.look();
     return Object.keys(wings)
       .filter(k => k === fly || (k !== 'school' && wings[k].broken < C.TOTAL))

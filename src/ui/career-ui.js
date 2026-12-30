@@ -597,6 +597,7 @@ SW.careerUi = (() => {
       show({
         tag: C.senior() ? 'HILL INSTRUCTOR' : 'ODD JOBS',
         tab: 'work',
+        goal: '', // (it stands on the set-up card, TASKS and the LOGBOOK)
         title: 'Work',
         html:
           `<p class="lede">${C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} and takes ${C.ENERGY.work} energy an hour, and the day goes on without you. You have ${C.look().energy} energy.</p>` +
@@ -637,18 +638,20 @@ SW.careerUi = (() => {
       show({
         tag: `SHOP \u00b7 YOU HAVE ${money(s.money)}`,
         tab: 'shop',
+        goal: '',
         title: `${C.WINGS[s.fly].name}: ${eff} of ${C.EFF_MOST}`,
         html:
           line('The workshop', 'Try on tubes, bars and varios, and paint the sail', button('garage:main', 'OPEN'), 'on') +
           `<div class="ccBar"><i style="width:${(100 * eff) / C.EFF_MOST}%"></i></div>` +
-          `<p class="fine">Efficiency: ${C.effParts()
-            .map(([what, n, most]) => `${escHtml(what)} ${n}/${most}`)
-            .join(', ')}. The sail loses 1 for every 10 hours of flight.</p>` +
           head(`YOUR GLIDERS${C.owned() <= C.BOXES ? `: ${C.owned()} OF ${C.BOXES}` : ''}`) +
           own.map(k => gliderLine(s, k)).join('') +
           Object.entries(groups)
             .map(([g, items]) => head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, money(i.price), !i.can))).join(''))
-            .join(''),
+            .join('') +
+          // (what the bar over the list is made of: at the end, so that the things to buy come first)
+          `<p class="fine">Efficiency: ${C.effParts()
+            .map(([what, n, most]) => `${escHtml(what)} ${n}/${most}`)
+            .join(', ')}. The sail loses 1 every 10 flying hours.</p>`,
         act: {
           garage(part) {
             close();
@@ -688,6 +691,7 @@ SW.careerUi = (() => {
       show({
         tag: 'EVENTS',
         tab: 'events',
+        goal: '',
         title: 'Enter',
         html: C.events()
           .map(e =>

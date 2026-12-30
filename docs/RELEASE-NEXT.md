@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 630: less text (docs/TEXT-DECLUTTER.md). To try on the phone: HOW TO FLY (the topic buttons), COMPETITION > HOW IT WORKS (Willie), the shop, and WORKSHOP right after a flight at the Training Hills.
+
 Build 629: SETTINGS has no CONTROLS row. Fly the Falcon and the Litespeed: they should feel exactly as they did with Realistic.
 
 Build 628: DEV screen: two game speeds, and one switch less under ASSISTS IN CUSTOM FLIGHTS.

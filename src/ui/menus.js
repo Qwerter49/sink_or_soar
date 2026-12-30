@@ -1025,6 +1025,9 @@ function showResult(kind, lost) {
   $('resLoops').textContent = score.loops;
   $('resRolls').textContent = score.rolls;
   $('resBest').textContent = best ? fmtN(best) : '-';
+  // What the table or the title has said already gets no box of its own
+  $('resTime').parentElement.hidden = !!partsRows && partsRows.some(([name]) => name === 'Airtime');
+  if (isBest) $('resBest').parentElement.hidden = true;
   if (score.orbs) $('resSub').textContent += ` ${score.orbs} orb${score.orbs > 1 ? 's' : ''} collected.`;
   postRun(kind, final, total);
   refreshMenu();
@@ -1168,21 +1171,15 @@ function compLine(i, t) {
   return `Day ${i.day} of ${i.n} flown.${missed} You are ${ordinal(i.place)} of ${i.of} with ${fmtN(i.pts)} points.${lead} CONTINUE flies day ${i.day + 1}.`;
 }
 const compShort = x => (x.started && !x.done ? `day ${x.day + 1} of ${x.n} next` : x.done ? 'finished' : `${x.n} days`);
-function compHowText() {
-  return [
-    `<b>One task a day.</b> 5 days flies five of a site's tasks, 7 days flies seven, and 14 days flies Lookout's seven and then Henson's Gap's seven. Each kind, class and site keeps its own competition, saved on this device, so you can stop after any day and come back.`,
-    `<b>A task</b> is a cross-country course: launch, fly round the turnpoints in order and reach goal.`,
-    `<b>You fly against 10 other pilots</b>, from strong to new, who launch with you and race the same task.`,
-    `<b>Points for the day:</b> 0.3 for every metre of the task you make good, 2,500 for each turnpoint, 5,000 for reaching goal plus a speed bonus (1,500 at the task's reference time, up to 3,000 if faster), 1,000 for every pilot you beat, and up to 600 for a good landing close to the spot.`,
-    `<b>Points add up.</b> The day's points go onto everyone's total. The day's top scorer launches first the next day. Highest total after the last day wins.`,
-    `<b>The wind is the day's own.</b> Three days in four bring weak or medium wind, the rest calm or strong, and it stays the same if you fly that day again.`,
-    `<b>Crashes:</b> a hard landing costs points. A broken tube (base tube, downtube or the control frame) means you miss the next day while it's repaired. An injury scores nothing that day and you miss the next 3. A destroyed glider ends your competition. The other pilots fly the days you miss, and follow the same rules.`,
-    `<b>END</b> removes a competition under way (tap it twice), so you can start another.`,
-    `<b>Classes:</b> Sport class flies the Falcon 4 or the Sport 3 on the sport tasks. Open class flies the Litespeed RX on the longer open tasks.`
-  ]
-    .map(t => `<li>${t}</li>`)
-    .join('');
-}
+// HOW IT WORKS on the competition page: Willie, who runs the events, on a card of his own (ui/talk.js)
+const COMP_HOW = [
+  'One task a day: a cross-country course. Launch, fly the turnpoints in order and reach goal. Each competition is saved, so stop after any day.',
+  'Ten other pilots launch with you and race the same task. The wind is the day\u2019s own, and the day\u2019s winner launches first next day.',
+  'Points: 0.3 a metre, 2,500 a turnpoint, 5,000 for goal plus 1,500 to 3,000 for speed, 1,000 for each pilot you beat, up to 600 for your landing.',
+  'A hard landing costs points. A broken tube: you miss a day. Hurt: no score, and you miss three. A destroyed glider and you\u2019re out.',
+  'Highest total after the last day wins. Sport class is the Falcon 4 or Sport 3; open class, the Litespeed RX. Tap END twice to drop one.'
+];
+$('btnCompHow').addEventListener('click', () => SW.talk.show(COMP_HOW.map(text => ({ who: 'willie', text }))));
 /* END on this page (endArm.page) or beside the home page's red button (endArm.home), two taps. It ends the
      competition picked here, or the one the red button continues; the home page then offers the next one under way, if any. */
 const endArm = { home: twoTaps(refreshComp), page: twoTaps(refreshComp) };
@@ -1254,7 +1251,6 @@ function refreshComp() {
     ? 'Also under way: ' + others.map(x => `${compName(x)}, day ${compInfo(x).day + 1} next`).join('; ') + '.'
     : '';
   $('dayCompLink').hidden = !SW.FEAT.fullDay;
-  $('compHow').innerHTML = compHowText();
   compHome();
 }
 /* The home page's red button: CONTINUE COMP while a competition is under way (any kind, site or class), else COMPETITION.

@@ -44,6 +44,13 @@ Talking-card pages stay under about 200 letters, as in `src/ui/talk-words.js`.
 
 Settings switches repeated in SETTINGS, the pause menu and the home screen belong to the settings and systems cleanup, not to this.
 
+## Built
+
+Build 630: broken items 1 to 5, the unused card text, the repeated goal line and results boxes, HOW TO FLY (one topic at a time), the
+competition page's HOW IT WORKS (told by Willie) and the shop.
+
+Still to do, once the first-10-flights work is on `dev`: the full-day card and the three other cards as talking cards, and the task list.
+
 ## Order of work
 
 1. Broken items 1 to 5.

@@ -358,7 +358,7 @@
 :is(#howto, #hudSet, #gfxSet, #board, #devScreen) .card {
   max-width: 820px;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.pick > span, .steerLabel, .compHow .eyebrow) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.pick > span, .steerLabel) {
   color: var(--rust);
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -379,6 +379,17 @@
 }
 #menu .pick .opt span {
   color: inherit;
+}
+/* The label stays beside the first choices of a long list, also when the list runs on over a page */
+#menu :is(#classPick, #taskPick) > span {
+  align-self: start;
+}
+/* GRAPHICS SETTINGS: its longest labels, BRIGHTNESS and RESOLUTION, fit beside their buttons */
+html #gfxSet .gfxRows .pick {
+  grid-template-columns: 104px 1fr;
+}
+html #gfxSet .gfxRows .pick > span {
+  letter-spacing: 0;
 }
 :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.opt, .swatch) {
   color: var(--j-ink);
@@ -430,13 +441,19 @@
   background: rgba(147, 56, 28, 0.08);
   border: 2px dashed var(--rust);
 }
-#menu :is(.compState, .compInfo, .compHow li, .compHow b),
+#menu :is(.compState, .compInfo),
 #howtoBody :is(ul, li, p, b) {
   color: var(--j-ink);
 }
-#howtoBody h3 {
-  color: var(--rust);
-  font-weight: 400;
+/* HOW TO FLY: the topics, one row or two of small buttons */
+html #howtoBody .howTabs {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+html #howtoBody .howTabs .opt {
+  padding: 3px 9px;
+  min-height: 34px;
+  justify-content: center;
 }
 #howtoBody ul {
   line-height: 1.45;
