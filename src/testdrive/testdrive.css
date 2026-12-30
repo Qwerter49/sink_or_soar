@@ -142,6 +142,11 @@
   background: var(--paper);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
+/* On the main menu: the top left corner, which is empty */
+#tdChip.tdMenu {
+  left: max(8px, env(safe-area-inset-left));
+  transform: none;
+}
 /* A sideways phone: less room from top to bottom */
 @media (max-height: 460px) {
   #tdSheet {

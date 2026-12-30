@@ -305,6 +305,7 @@
     // (with no test open the chip is only for the main menu)
     const watch = () => {
       chip.hidden = !here && state !== 'menu';
+      chip.classList.toggle('tdMenu', state === 'menu'); // (on the menu it stands at the left, clear of Sound and Settings)
       requestAnimationFrame(watch);
     };
     watch();

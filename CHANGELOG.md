@@ -6,6 +6,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 Build 658 is already live, as 658r.
 
+- DEV Build 661: the TEST CHANGES button on the main menu sits at the top left, so it no longer covers Sound on a narrow phone.
 - DEV Build 660: the main menu no longer shows "Lookout Mountain" and its logo at the top.
 - DEV Build 659: photos and recording are now a DEV switch. Turn on RECORDING on the DEV screen to get the two buttons in flight and MY CLIPS; off, which is how it starts, there is no sign of them.
 - DEV Build 658: getting ready to move to sinkorsoar.com. Once the new address is open, the old one sends you there and brings your career, bests, competitions and settings with you. Nothing changes until then.
