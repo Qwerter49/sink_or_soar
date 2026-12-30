@@ -331,8 +331,9 @@ const PARTS = {
     await P.wait(20, "state === 'setup'");
     await P.wait(0.3);
     // Down at once, and away before the others are: they are put back in the air where they were
+    P.run('var can = SW.dayWind.launchable; SW.dayWind.launchable = () => true'); // (the day is drawn at random: on a blown-out one they stay down)
     await go(14);
-    P.run('SW.dayRivals.catchUpSoon = () => {}');
+    P.run('SW.dayWind.launchable = can; SW.dayRivals.catchUpSoon = () => {}');
     await down(1, 500);
     const up = P.run('SW.dayRivals.pilots().filter(p => p.now).length');
     await P.click('#btnMenu');

@@ -57,6 +57,8 @@ check(s === 1, 'the pause keeps real time');
 /* A tap on the stick at 20x turns no more at 150% than it may at 100% */
 s = H.run(`(() => {
   const near = d => d - Math.round(d / 360) * 360, heading = () => Math.atan2(S.vdir.x, -S.vdir.z) / DEG, liftAt = E.liftAt;
+  // (still air: a gust left over in the warm-up banks the wing a little, and 45 s of flight turn that into degrees of their own)
+  const gusts = turbulence; turbulence = () => Object.assign(turb, { w: 0, roll: 0, pitch: 0, x: 0, z: 0, I: 0 });
   E.liftAt = () => 0; wind.level = 0; SW.gameSpeed.set(1.5);
   flown(20);
   let all = 0, was = heading();
@@ -65,7 +67,7 @@ s = H.run(`(() => {
     frame((clockT += 1000 / 60));
     all += near(heading() - was); was = heading();
   }
-  E.liftAt = liftAt; return all;
+  E.liftAt = liftAt; turbulence = gusts; return all;
 })()`);
 check(s > 0.3 && s < 8, `150% at 20x: a tap on a key turns ${s.toFixed(1)} degrees (under 8)`);
 // Custom: one speed to fly, another for tricks and landing

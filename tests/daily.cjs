@@ -369,6 +369,7 @@ const PARTS = {
     P.run('SW.setSimSpeed(10)');
     await P.wait(20);
     P.run('SW.setSimSpeed(1)');
+    P.run(`SW.dayRivals.pilots()[0].flights.push({ at: SW.day.hour, air: 60, top: 500, how: 'LANDED' })`); // (one of them lands during your flight)
     await P.click('#btnPause');
     await P.click('#btnQuit');
     check('in the menu nobody flies', P.run('!SW.dayRivals.on() && !SW.rivals.free && SW.rivals.list.every(r => !r.mesh.visible)'));
