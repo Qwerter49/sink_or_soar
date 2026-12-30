@@ -169,6 +169,16 @@ const PARTS = {
       late = await sun(7.6);
     check('at sunrise the sun is low in the east, above the trees', early[0] > 15 && early[0] < 35 && Math.abs(early[1] - 86) < 15, early);
     check('by the end of the sunrise it is higher, still in the east', late[0] > early[0] && Math.abs(late[1] - 85) < 15, late);
+    // The sun you see is ahead of the pilot and low, whichever hill: [degrees to the right of the launch's way, degrees up]
+    const seen = P.run(`['small', 'big'].map(k => {
+      const [az, el] = E.world.sunrise.disc[k];
+      return [((az - SW.hillsGround.LAUNCHES[k].compass + 540) % 360) - 180, el];
+    })`);
+    check(
+      'the sun is seen ahead of the pilot, low, on both hills',
+      seen.every(([off, el]) => off > 0 && off < 45 && el > 1 && el < 12),
+      seen
+    );
     // The hills have two height grids, not Lookout's three: every number that the shadows' shader reads has to be a number
     P.run('E.renderer.capabilities = { maxVertexTextures: 16, isWebGL2: true }'); // (this page has no graphics chip to ask)
     P.run('SW.hillShade.settle(9, E.SUN_DIR)');

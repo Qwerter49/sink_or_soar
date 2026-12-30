@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 620: the training hills' sunrise, done again. To try: start a lesson on the small hill and one on the big hill, on the phone and on the computer. Is the sunrise pretty, do the wisps read as mist, can you still see the barrels and markers, and is the frame rate still good? The sun is painted ahead of you on both hills, so it is not where the real sun would be. Seen only in cloud play-test pictures (phone, High and Ultra graphics), not on a phone or a graphics card. This replaces the look of 615 and 617.
+
 Build 619: Greg's cross-country talk and the training hills on the Lookout map (`src/world/worlds/lookout-hills.js`). To try, with DEV's career jump "Competitions": hear Greg, check the task is Land at the training hills, fly there down the ridge (wind on the ridge or thermals) and land, and see that landing out costs no XC recognition. Not flown all the way yet, and not tried on a phone.
 
 Build 618: Dusty from the tenth flight on (`src/ui/talk-words.js`). To try, with DEV's career jumps "Flight 11" and "Flight 16": read his cards, check the task is Have a look around, try to buy a parachute without a harness, fly on to an evening and see whether the glass-off is there, and land outside the field once. Claude's choices, to change if wrong: the vario card moved from flight 11 to 16 and is skipped if you own one; the guaranteed glass-off is forced on days begun with 9 to 14 flights until you have flown in one (warm, no over-development, no more than 9 mph); ridge soarable means 7 mph or more within 45 degrees of straight up the ramp, inside your own limits. Not tested on a phone or controller.

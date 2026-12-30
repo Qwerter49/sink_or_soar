@@ -4,7 +4,7 @@
 
    Two launches: SW.hill() (src/ui/menus.js) says which hill is picked, 'small' or 'big'; start and lz follow it. The wind comes at the launch, as
    at the other sites. There is no lift: lessons are flown in quiet morning air, and
-   every flight starts at a sunrise, between 7:06 and 7:36 AM (sunrise: the light only, not the clock, wind or fog of a Full day). Wisps of mist drift over the field (wisps()).
+   every flight starts at a sunrise (sunrise: the sky and the light only, not the clock, wind or fog of a Full day). Wisps of mist drift over the field (wisps()).
    Mown: the launches, the landing areas and the set-up area. The rest of the field is tall grass.
    Off the big hill five barrels stand in the field, for turns, with a windsock behind the middle one. Every glider has its own set of places, just
    past its longest glide (barrels in hills-ground.js), so they move when you change the glider.
@@ -114,9 +114,19 @@
     return place;
   }
 
-  /* Wisps: thin sheets of mist, a few metres above the grass, that drift slowly across the field. They are wispy, not a bank: each is a flat
-     streaked picture, see-through, and no more than a few in a view. Their places are made from a fixed seed, so every flight has the same ones. */
-  const WISP = { n: 18, seed: 61, keepOut: 110, drift: 0.006 }; // how many; the seed; m from each launch with none; texture scroll, per second
+  /* Wisps: thin streaks of mist that lie just over the grass, in the field and along the edges of the woods, and catch the low sun. Each is a
+     see-through picture that always faces you, so it shows from the low view at the start too. They drift slowly to and fro, and thin away as you
+     come near, so that none covers a launch, a marker or the view from inside. Their places are made from a fixed seed: every flight has the same. */
+  const WISP = {
+    field: 40, // how many in the open
+    edge: 50, // how many along the woods
+    seed: 61,
+    keepOut: 45, // m from each launch with none
+    near: [15, 70], // m from the camera: not seen, and seen in full
+    drift: 6, // m to and fro
+    color: 0xffdfcc,
+    ultra: 0.65 // x how solid they are on Ultra and Max, whose bright air shows them more
+  };
   function wisps(api) {
     const { THREE } = api,
       canvas = document.createElement('canvas');
@@ -125,49 +135,53 @@
     const ctx = canvas.getContext('2d');
     let s = WISP.seed;
     const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    // Soft streaks along the picture, fainter at the ends so that they fade into the air
-    for (let i = 0; i < 46; i++) {
-      const x = rnd() * 256,
-        y = 10 + rnd() * 44,
-        rx = 14 + rnd() * 40,
-        ry = 1.5 + rnd() * 4,
-        a = 0.1 + rnd() * 0.3,
-        g = ctx.createRadialGradient(x, y, 0, x, y, rx);
-      g.addColorStop(0, `rgba(255,255,255,${a})`);
+    // Soft streaks, long and thin, all well inside the picture so that no edge of it shows
+    for (let i = 0; i < 60; i++) {
+      const rx = 20 + rnd() * 70,
+        ry = 1 + rnd() * 3.5,
+        x = rx + rnd() * (256 - 2 * rx),
+        y = 18 + rnd() * 28,
+        g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+      g.addColorStop(0, `rgba(255,255,255,${0.2 + rnd() * 0.3})`);
       g.addColorStop(1, 'rgba(255,255,255,0)');
       ctx.save();
       ctx.translate(x, y);
       ctx.scale(1, ry / rx);
-      ctx.translate(-x, -y);
       ctx.fillStyle = g;
-      ctx.fillRect(x - rx, y - rx, rx * 2, rx * 2);
+      ctx.fillRect(-rx, -rx, rx * 2, rx * 2);
       ctx.restore();
     }
-    const base = new THREE.CanvasTexture(canvas);
-    base.wrapS = base.wrapT = THREE.RepeatWrapping;
-    const launches = [G.LAUNCHES.small, G.LAUNCHES.big],
-      sheets = [];
-    while (sheets.length < WISP.n) {
-      const x = -260 + rnd() * 520,
-        z = -260 + rnd() * 520;
+    const map = new THREE.CanvasTexture(canvas),
+      launches = [G.LAUNCHES.small, G.LAUNCHES.big],
+      cover = [0, 0, 0, 0],
+      all = [];
+    for (let tries = 0, field = 0, edge = 0; (field < WISP.field || edge < WISP.edge) && tries < 20000; tries++) {
+      const x = -300 + rnd() * 660,
+        z = -320 + rnd() * 640,
+        woods = G.cover(x, z, G.height(x, z), cover)[0],
+        atEdge = woods > 0.1 && woods < 0.6;
+      if (atEdge ? edge >= WISP.edge : woods > 0.1 || field >= WISP.field) continue;
       if (launches.some(L => Math.hypot(x - L.x, z - L.z) < WISP.keepOut)) continue;
-      const tex = base.clone();
-      tex.needsUpdate = true;
-      tex.repeat.set(1 + rnd(), 1);
-      tex.offset.set(rnd(), rnd());
-      const w = 90 + rnd() * 80,
-        d = 40 + rnd() * 50,
-        mesh = new THREE.Mesh(
-          new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2),
-          new THREE.MeshBasicMaterial({ map: tex, color: 0xf2f5f8, transparent: true, opacity: 0.3 + rnd() * 0.25, depthWrite: false })
-        );
-      mesh.position.set(x, api.gridH(x, z) + 2.5 + rnd() * 4, z);
-      mesh.rotation.y = rnd() * Math.PI * 2;
-      api.add(mesh);
-      sheets.push({ tex, speed: WISP.drift * (0.5 + rnd()) });
+      if (atEdge) edge++;
+      else field++;
+      const wide = 50 + rnd() * 70,
+        high = 4 + rnd() * 6,
+        sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map, color: WISP.color, transparent: true, depthWrite: false }));
+      sprite.scale.set(wide, high, 1);
+      sprite.position.set(x, api.gridH(x, z) + high * 0.4 + rnd() * 1.5, z);
+      api.add(sprite);
+      all.push({ sprite, x, z, most: 0.5 + rnd() * 0.3, phase: rnd() * 7, speed: 0.04 + rnd() * 0.05 });
     }
+    let t = 0;
     api.onUpdate(dt => {
-      for (const { tex, speed } of sheets) tex.offset.x += speed * dt;
+      t += dt;
+      const eye = SW.engine.camera.position;
+      for (const w of all) {
+        const p = w.sprite.position;
+        p.x = w.x + WISP.drift * Math.sin(w.phase + t * w.speed);
+        w.sprite.material.opacity =
+          w.most * (SW.ultra && SW.ultra.on ? WISP.ultra : 1) * smooth(...WISP.near, Math.hypot(eye.x - p.x, eye.z - w.z));
+      }
     });
   }
 
@@ -206,8 +220,25 @@
       'The training hills of Lookout Mountain Flight Park, down in the valley by the creek: a small round hill and a bigger one that face each other across a wide field.',
     uprightOnly: true, // nobody goes prone here, and the pilot wears an apron harness (src/sim/launch.js staysUpright, src/render/lesson-gear.js)
     morning: [8, 10], // the hours that a flight here can be at, 9.5 = 9:30 AM: each one picks its own (src/render/day-light.js)
-    sunLift: 20, // degrees the sun is lifted at a sunrise, so it shows above the trees to the east
-    sunrise: [7.1, 7.6], // the hours that a flight starts at instead: the sun just up over the valley, so every flight has a sunrise (src/render/day-light.js)
+    /* A sunrise at the start of every flight (src/render/day-light.js, day-sky.js). It is painted to look good rather than to be true to the map. */
+    sunrise: {
+      hours: [7.1, 7.6], // the hour that a flight has, in place of a lesson's own
+      lift: 20, // degrees the light on the land comes from above the true sun, so that the trees do not leave the field in shade
+      // The sun you see, [compass, degrees up], on each hill: ahead of the pilot and a little to the right, just over the ridge or the horizon
+      disc: { small: [174, 8.6], big: [9, 3.6] },
+      sky: { top: 0x5877bd, mid: 0xee9aa6, hor: 0xffb257 }, // overhead, 10 degrees up, at the horizon
+      // In place of the hour's light, as shares of midday's (the names are those of `light` in day-light.js)
+      light: {
+        sun: [1, 0.66, 0.36],
+        sky: [0.76, 0.68, 0.8],
+        warm: [1, 0.55, 0.24],
+        rose: [0.95, 0.46, 0.52],
+        band: 0.95,
+        blush: 0.6,
+        haze: 2.2,
+        eye: 1.5
+      }
+    },
     bearing: 0, // the compass bearing of -z: this map lies north up, whichever hill you launch from
     gliders: ['alpha', 'falcon'], // what you can fly here; the first is the one you begin with (src/ui/menus.js)
     only: ['free'], // the flight types it has (src/app/run-state.js modeOK)

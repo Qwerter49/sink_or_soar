@@ -64,6 +64,7 @@
     dim: 0.7 // 0..1: how much of what your eyes open up in dim light (day-light.js, eye) the sky does not take part in: it is bright anyway
   };
 
+  const DAWN = { share: 0.85, bright: 1.25 }; // a sunrise world's sky: how much of it covers the air's colour, and how bright it is
   const SHUT = 0.26; // how bright a sky is that clouds have closed, next to the lit air
 
   // The colour and the clearness of the air: swAir(d, m) for a path of m metres along the world direction d.
@@ -291,6 +292,10 @@ vec3 swSky(vec3 d) { // all the way out
     const b = AIR.bright,
       [x, y, z] = X.max ? AIR.max.light : [b * 0.86, b * 0.98, b * 1.12];
     Object.assign(SHARED.uSunC.value, { x: x * sky.r * dim, y: y * sky.g * dim, z: z * sky.b * dim });
+    const dawn = now === MIDDAY ? null : w.sunrise,
+      u = dome.material.uniforms;
+    u.uDawnK.value = dawn ? DAWN.share : 0;
+    if (dawn) for (const [k, v] of Object.entries(dawn.sky)) u[`uDawn${k[0].toUpperCase()}${k.slice(1)}`].value.copy(SW.util.lin(v));
     E.gradSky.visible = E.skyObj.visible = false;
     dome.visible = true;
   }
@@ -305,18 +310,30 @@ vec3 swSky(vec3 d) { // all the way out
       fog: false,
       // uShut: how closed the sky is on a day whose clouds have over-developed, 0..1 (sim/day-weather.js)
       // uVeil: how much of the high ice cloud there is, 0..1 (none in the morning of a Full day)
-      uniforms: Object.assign({ tNoise: { value: null }, uVeil: { value: 1 }, uShut: { value: 0 } }, SHARED),
+      // uDawn: a sunrise world's own sky (overhead, 10 degrees up, horizon), laid over the air's colour; uDawnK: how much of it, 0 elsewhere
+      uniforms: Object.assign(
+        { tNoise: { value: null }, uVeil: { value: 1 }, uShut: { value: 0 }, uDawnK: { value: 0 } },
+        { uDawnTop: { value: new THREE.Color() }, uDawnMid: { value: new THREE.Color() }, uDawnHor: { value: new THREE.Color() } },
+        SHARED
+      ),
       vertexShader: `varying vec3 vD;
 #include <common>
 void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 gl_Position.z = gl_Position.w * 0.99999; // behind everything
 }`,
       fragmentShader: `varying vec3 vD; uniform sampler2D tNoise; uniform float uTime; uniform float uVeil; uniform float uShut; uniform vec4 uSunK;
+uniform float uDawnK; uniform vec3 uDawnTop, uDawnMid, uDawnHor;
 #include <common>
 ${GLSL}
 void main() {
   vec3 d = normalize(vD), c = swSky(d);
   float mu = dot(d, uDisc);
+  if (uDawnK > 0.0) {
+    float up = max(d.y, 0.0);
+    vec3 g = up < 0.18 ? mix(uDawnHor, uDawnMid, up / 0.18) : mix(uDawnMid, uDawnTop, pow((up - 0.18) / 0.82, 0.7));
+    g += uDawnHor * (0.5 * pow(max(mu, 0.0), 24.0) + 0.15 * pow(max(mu, 0.0), 4.0)); // (the glow round the sun)
+    c = mix(c, g * ${DAWN.bright.toFixed(2)}, uDawnK);
+  }
   if (d.y > 0.02) { // cirrus, ~9 km up: streaks drawn out along the high wind
     vec2 p = d.xz / (d.y + 0.06) + uTime * 0.00004;
     float warp = texture2D(tNoise, p * 0.035).a;

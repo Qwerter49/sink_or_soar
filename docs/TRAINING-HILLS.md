@@ -247,8 +247,9 @@ After every build the recorded test flights at Lookout and Henson's have to come
 - Each site loads its own files (`src/world/world-files.js`): the hills about 120 KB, Lookout and Henson's Gap 2.5 MB together.
 - Switch: `SW_FEATURES.trainingHills` in `index.html`, on in production too since Build 567r. Test: `npm run hills`.
 
-## Sunrise and wisps (DEV Build 615)
+## Sunrise and wisps (DEV Build 620)
 
-- Sunrise (Build 617): the sun is lifted 20 degrees (`sunLift`, used in sunDirection in src/render/day-light.js) so it shows above the trees to the east. The sky stays lilac in the start view; a visible sun glow is not reached yet.
-- Every flight starts at a sunrise: its hour is picked between 7:06 and 7:36 AM (`sunrise` in src/world/worlds/hills.js; newMorning in src/render/day-light.js). The lesson's own clock hour no longer sets the light here.
-- Wisps: 18 thin, see-through sheets of mist, 2.5 to 6.5 m above the grass, placed from a fixed seed and kept 110 m from each launch (`wisps()` in src/world/worlds/hills.js). Their picture scrolls slowly. Not flown on a real phone yet.
+- Every flight starts at a sunrise. All of it is `sunrise` in src/world/worlds/hills.js: the sky's three colours, the light's colours, and where the sun is seen on each hill. The lesson's clock hour does not change the light here.
+- The sun you see is placed for the view, ahead of the pilot and a little right (compass 174 on the small hill, 9 on the big one), not where the map would have it. The light on the land comes from the true sun, lifted 20 degrees (`lift`), so the field is not in the trees' shade.
+- Ultra and Max have a sky of their own; the sunrise colours are laid over it (DAWN in src/render/ultra/core.js).
+- Wisps: 90 thin camera-facing streaks just over the grass and along the woods, from a fixed seed (`wisps()` in hills.js). They thin away within 70 m of the camera and drift a little. Not flown on a real phone yet.
