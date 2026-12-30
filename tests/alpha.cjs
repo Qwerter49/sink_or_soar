@@ -3,7 +3,6 @@
      land   the hills' own launch and landings (src/sim/hill-flight.js): the run, a flare onto the feet, the wheels, a belly flop, and the Falcon goes farther
      hills  whole flights there: upright from the run to the landing, whatever is pressed; the apron and the wheels come and go with site and glider
      menu   it is offered at the hills only, and a lesson does not change the glider you fly elsewhere
-     off    without the training hills there is no Alpha, also not from a saved game
    Run: npm run alpha. Each part runs in its own process. Needs three (npm install).
    What it can't show: how it looks (tests/playtest). */
 'use strict';
@@ -15,7 +14,6 @@ function check(what, ok, got) {
 }
 const within = (what, v, lo, hi) => check(`${what}: ${v.toFixed(2)}`, v >= lo && v <= hi, [lo, hi]);
 function game() {
-  global.SW_FEATURES = { trainingHills: true };
   const H = require('./harness.cjs')(undefined, 3, true);
   check('the game loads', !H.errors.length, H.errors);
   H.run(`store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '0');
@@ -297,13 +295,6 @@ const PARTS = {
     P.run("switchWorld('lookout')");
     check('...and the Litespeed at Lookout', P.run('GL.key') === 'rx' && P.run("store.get('glider')") === 'rx', P.run('GL.key'));
     check('no errors', !P.errors.length, P.errors);
-  },
-  off() {
-    global.SW_FEATURES = { trainingHills: false };
-    const H = require('./harness.cjs')();
-    check('the game loads', !H.errors.length, H.errors);
-    check('without the training hills there is no Alpha', H.run('GLIDERS.alpha === undefined'));
-    check('...and picking it gives the Sport 3', H.run(`applyGlider('alpha'); GL.key`) === 'sport', H.run('GL.key'));
   }
 };
 

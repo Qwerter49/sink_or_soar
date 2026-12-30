@@ -119,7 +119,7 @@
         <button id="btnFlyLast" hidden title="Launch with your last setup"><span class="flyT">FLY AGAIN <svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span><span id="flyLastSub"></span></button>
       </div>
       <div class="rackModes" id="cardSim">
-        <div id="careerRow" hidden>
+        <div id="careerRow">
           <button id="btnCareer" class="rackTile"><span class="rackPrint"></span><span class="flyT">CAREER</span><span class="opt-s" id="careerSub"></span></button>
         </div>
         <button id="btnSim" class="rackTile"><span class="rackPrint"></span><span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">Site, wing &amp; wind</span></button>
@@ -134,7 +134,7 @@
           <summary tabindex="0">More</summary>
           <div class="rackExtra">
             <button class="rackTool" id="btnCompEndHome" hidden aria-label="End this competition">END COMP</button>
-            <div id="careerTools" hidden>
+            <div id="careerTools">
               <button class="rackTool" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
               <button class="rackTool devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
               <button class="rackTool devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button>
@@ -194,7 +194,7 @@
       <div class="pick" id="compSiteRow"><span>SITE</span><div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap:8px"></div></div>
       <div class="pick"><span>GLIDER</span><div class="row" id="compGl" role="radiogroup" aria-label="Competition glider" style="gap:8px"></div></div>
       <p class="fine" id="compOthers"></p>
-      <div class="row" id="dayCompLink" hidden><button class="opt" id="btnDayComp"><span class="opt-t">Daily comp</span><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button><button class="opt" id="btnWingman"><span class="opt-t">Wingman Weekend</span><span class="opt-s">3 days at Lookout: your best flight each day counts, up to 100 points</span></button></div>
+      <div class="row" id="dayCompLink"><button class="opt" id="btnDayComp"><span class="opt-t">Daily comp</span><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button><button class="opt" id="btnWingman"><span class="opt-t">Wingman Weekend</span><span class="opt-s">3 days at Lookout: your best flight each day counts, up to 100 points</span></button></div>
       <div class="row"><button class="btn ghost" id="btnCompHow">HOW IT WORKS</button></div>
     </section>
     <section class="mpage" data-page="settings" hidden>
@@ -464,9 +464,9 @@
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
-<script>/* Career mode, the full day at Lookout and the training hills are on here and on main. DEV only: the rougher
+<script>/* DEV only: the rougher
    fall out of a thermal; main leaves thermalFallout out (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, fullDay: true, trainingHills: true, career: true });</script>
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>

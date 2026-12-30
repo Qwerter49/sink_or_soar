@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 649: Nothing to see: career mode, the full day and the training hills are there as before.
+
 Build 648: easier loops on the Litespeed (`loopEntry` and `LOOP` in `src/sim/flight.js`, `loopV` in `src/config/gliders.js`). To try, high up on the Litespeed: dive to about 50 mph, push out and hold; on the phone by touch and by tilt, on the keyboard and on a controller. Does one ever start when you only wanted to climb out of a dive or swoop, or go into a wingover? Then push out less, or roll first. A loop no longer runs out of speed by itself, so it hardly ever breaks the glider. Not above 2x sim speed. Not tested on a real phone, controller or graphics card.
 
 Build 647: the great flying day, a scripted scene (`src/scenes/great-day.js`; the flights are `src/scenes/show-flights.js`). To try: main menu, DEV, SCENES, GREAT FLYING DAY; watch it once through (70 s, then it starts over), on the phone upright and sideways, and look around. Does the pass down the ramp feel close and fast enough, does the loop look round, do the three pilots look parked, and does it run smoothly on the phone? Claude's choices, to change if wrong: the light of 4:36 PM, the view that strolls from the set-up gliders to the fence, a loop that drifts left so you see it from the side, and flying away to the right. Career mode does not use it yet. Not tested on a real phone, controller or graphics card, and nobody has listened to it.
@@ -415,7 +417,7 @@ The owner gave the word for 494r with these still open. Look at them in the game
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has career, fullDay and trainingHills and not thermalFallout, title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: no `SW_FEATURES` line in `index.html` (thermalFallout stays off), title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
@@ -427,4 +429,4 @@ Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has ca
 
 Production returns to 611r by putting the game files of commit fc6f06c back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both, but 611r was not made for a career save that 614r has played on.
 
-To take only one part back: remove its name from the `SW_FEATURES` line in `index.html`. Without `fullDay` or `trainingHills` career mode is off too.
+To take only one part of 614r back: remove its name from the `SW_FEATURES` line in `index.html`. Without `fullDay` or `trainingHills` career mode is off too. (Releases made from Build 649 on have no such switches.)

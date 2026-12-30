@@ -9,7 +9,6 @@ const PART = process.env.PART;
 
 /* ---------- One part (a process of its own) ---------- */
 if (PART) {
-  global.SW_FEATURES = { trainingHills: true };
   const H = require('./harness.cjs')();
   const level = +PART || 0,
     glider = process.env.GLIDER || 'falcon';

@@ -29,7 +29,6 @@
      sim/tired.js, render/vario.js, render/day-light.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/career-ui.js. */
 (function () {
   'use strict';
-  SW.FEAT.career = !!(SW.FEAT.career && SW.FEAT.fullDay && SW.FEAT.trainingHills);
   const MPH = 0.44704; // m/s
 
   // A lesson: which hill, the wind level (0 calm, 1 weak), whether only a landing on your feet passes it, and what the pilot is told to do

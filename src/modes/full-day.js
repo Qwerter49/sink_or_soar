@@ -467,8 +467,8 @@
     },
     nearest,
     score,
-    // It exists in free flight at Lookout (SW.FEAT.fullDay, sim/day.js)...
-    offered: () => SW.FEAT.fullDay && typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
+    // It exists in free flight at Lookout...
+    offered: () => typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
     // ...and is flown when one of its flight types is picked there.
     picked: () => SW.fullDay.offered() && (school() ? SW.career.offHours() : ['full', 'comp', 'wing'].includes(store.get('dayKind'))),
     comp: () => SW.fullDay.picked() && contest(), // one against other pilots: the Daily comp or the Wingman Weekend

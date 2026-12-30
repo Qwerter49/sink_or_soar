@@ -9,7 +9,7 @@
    (?menu=live, index.html), and the game opened from the disk (file://), where a browser does not let a page fetch files.
    A flight needs the files of its site (FILES_OF). Lookout and Henson's Gap have one list between them: they share one map of the valley
    (worlds/joined.js), each built on the other's ground, and the thermals between them reach Lookout's Point Park course
-   (worlds/valley-thermals.js). The training hills (SW.FEAT.trainingHills) have a short list of their own, so that lessons start fast.
+   (worlds/valley-thermals.js). The training hills have a short list of their own, so that lessons start fast.
    A file that is in both lists is run once.
 
    How get(site) works, and how to change it:
@@ -55,12 +55,9 @@
     'valley-thermals.js'
   ].map(f => FOLDER + f);
   const HILLS = ['site-parts.js', 'open-data/hills-detail.js', 'hills-ground.js', 'hills.js'].map(f => FOLDER + f);
-  const FILES_OF = { lookout: FILES, hensons: FILES };
-  if (SW.FEAT && SW.FEAT.trainingHills) {
-    FILES_OF.hills = HILLS;
-    // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
-    FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
-  }
+  const FILES_OF = { lookout: FILES, hensons: FILES, hills: HILLS };
+  // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
+  FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
   const listOf = site => FILES_OF[site] || FILES,
     ALL = [...new Set(Object.values(FILES_OF).flat())];
   const PARALLEL = 4, // downloads at the same time: more gains little on a phone and makes each one slower

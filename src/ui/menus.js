@@ -203,8 +203,7 @@ const modeList = () => {
   // the top row
   const rows = [{ key: 'free', name: 'Free flight', sub: worldKey === 'hills' ? 'off the hill you pick' : 'thermals, no gates' }];
   if (modeOK('trick')) rows.push({ key: 'trick', name: 'Freestyle', sub: 'tricks and swoops' });
-  if (SW.FEAT.fullDay && worldKey === 'lookout')
-    rows.splice(1, 0, { key: 'day', name: DAY_NAMES.day, sub: 'sunrise to sunset, as many flights as you like' });
+  if (worldKey === 'lookout') rows.splice(1, 0, { key: 'day', name: DAY_NAMES.day, sub: 'sunrise to sunset, as many flights as you like' });
   if (modeOK('race')) {
     const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race;
     rows.push({ key: 'race', name: R.name, sub: R.sub });
@@ -1237,7 +1236,6 @@ function refreshComp() {
   $('compOthers').textContent = others.length
     ? 'Also under way: ' + others.map(x => `${compName(x)}, day ${compInfo(x).day + 1} next`).join('; ') + '.'
     : '';
-  $('dayCompLink').hidden = !SW.FEAT.fullDay;
   compHome();
 }
 /* The home page's red button: CONTINUE COMP while a competition is under way (any kind, site or class), else COMPETITION.

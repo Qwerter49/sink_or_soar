@@ -20,7 +20,6 @@
       highGfx: !SW.PHONE,
       fineTiles: !SW.PHONE,
       nearTreesOnly: SW.PHONE,
-      trainingHills: false, // the training hills, a site of its own (src/world/worlds/hills.js): on where index.html says so
       thermalFallout: false // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
     },
     window.SW_FEATURES || {}

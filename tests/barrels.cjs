@@ -9,7 +9,6 @@ const GLIDERS = ['alpha', 'falcon'],
   ANGLES = [-90, -45, 0, 45, 90];
 
 function part(key, half) {
-  global.SW_FEATURES = { trainingHills: true };
   const H = require('./harness.cjs')(require('path').join(__dirname, '..'), 3, true);
   let failed = 0;
   const check = (what, ok, got) => {

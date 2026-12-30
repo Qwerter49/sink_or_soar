@@ -21,17 +21,17 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 132027,
+  "src/world/worlds/lookout.js": 131929,
   "src/world/worlds/open-data/hills-detail.js": 85272,
   "src/world/worlds/hills-ground.js": 11382,
-  "src/world/worlds/hills.js": 14552,
-  "src/world/worlds/lookout-hills.js": 5054,
+  "src/world/worlds/hills.js": 14492,
+  "src/world/worlds/lookout-hills.js": 4985,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
   "src/world/worlds/open-data/hridge-detail.js": 121216,
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,
   "src/world/worlds/hensons-data.js": 141713,
   "src/world/worlds/hensons-lz-data.js": 53090,
-  "src/world/worlds/hensons.js": 50306,
+  "src/world/worlds/hensons.js": 50240,
   "src/world/worlds/joined.js": 5693,
   "src/world/worlds/valley-thermals.js": 13279
 };
@@ -102,4 +102,3 @@ Object.assign(SW.worlds, {
     }
   }
 });
-if (!SW.FEAT.trainingHills) delete SW.worlds.hills; // (on DEV only)

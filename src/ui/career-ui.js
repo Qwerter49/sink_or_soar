@@ -858,8 +858,6 @@ SW.careerUi = (() => {
   /* ---------- The home page ---------- */
   const restart = twoTaps(draw, () => menuPg === 'home');
   function draw() {
-    $('careerTools').hidden = $('careerRow').hidden = !SW.FEAT.career;
-    if (!SW.FEAT.career) return;
     const f = C.next();
     const { flights } = C.look();
     const lesson = f.title.match(/lesson \d+ of \d+/i);

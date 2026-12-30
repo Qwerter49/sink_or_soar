@@ -366,8 +366,7 @@
   flex: none;
 }
 #dayCompRow:empty,
-#dayCompState[hidden],
-#dayCompLink[hidden] {
+#dayCompState[hidden] {
   display: none;
 }
 /* Trophies (src/ui/trophies.js): the best three at the end of a Wingman Weekend, the winner's largest, and your own in MY BESTS */

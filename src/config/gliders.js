@@ -368,7 +368,6 @@ for (const [k, v] of Object.entries(GLIDERS.sport)) if (!(k in GLIDERS.gecko)) G
   a.vTrim = 17 * MPHs;
   a.runSpeed = a.vTrim * 1.12;
 }
-if (!SW.FEAT.trainingHills) delete GLIDERS.alpha;
 // Dev testing glider: with dev mode on, every visit starts on the Litespeed RX (pick another in the menu for that visit)
 const devGL = (store.get('devMode') === '1' || /[?&]dev=1\b/.test(location.search)) && GLIDERS.rx ? 'rx' : null;
 // No glider picked yet (or one that is gone): start on the Sport 3, and on the Falcon in a first competition (src/ui/menus.js).

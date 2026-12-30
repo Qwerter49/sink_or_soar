@@ -4,7 +4,7 @@
    fading in over FADE m at the edge of the hills' fine ground, so that the two meet without a step. It adds the windsock and the dirt road.
    The barrels and the launches stay at the hills' own site.
    Lookout's frame: x = compass 30, z = compass 120. The hills' frame: x east, z south. So the hills stand turned 60 degrees.
-   It is there with SW.FEAT.trainingHills on. It must load after lookout.js and hills.js, and before joined.js, which takes the ground as it is then.
+   It must load after lookout.js and hills.js, and before joined.js, which takes the ground as it is then.
    Uses: util/util.js, world/worlds/lookout.js, world/worlds/hills-ground.js, world/worlds/hills.js, world/worlds/site-parts.js,
      THREE (three.js r128, loaded from index.html).
    Used by: world/engine-world.js (through SW.worlds.lookout), modes/career-tasks.js (places.hills).
@@ -14,7 +14,7 @@
   const L = SW.worlds.lookout,
     H = SW.worlds.hills,
     G = SW.hillsGround;
-  if (!SW.FEAT.trainingHills || !L || !H || !G) return;
+  if (!L || !H || !G) return;
   const { smooth, lerp } = SW.util;
   // The middle of the big field in Lookout's frame (from its latitude and longitude: tools/make-hills-data.mjs HOME and valley())
   const HX = -7716,

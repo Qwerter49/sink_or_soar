@@ -1,6 +1,6 @@
 /* World: the training hills of Lookout Mountain Flight Park as a small site of its own (docs/TRAINING-HILLS.md). The hills themselves are
    hills-ground.js; this file puts light, colours, woods and roads on them and says where you start.
-   It is there with SW.FEAT.trainingHills on (index.html), and it loads without Lookout's and Henson's files (src/world/world-files.js).
+   It loads without Lookout's and Henson's files (src/world/world-files.js).
 
    Two launches: SW.hill() (src/ui/menus.js) says which hill is picked, 'small' or 'big'; start and lz follow it. The wind comes at the launch, as
    at the other sites. There is no lift: lessons are flown in quiet morning air, and

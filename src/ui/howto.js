@@ -105,11 +105,10 @@
   // One topic on the page at a time, picked by the buttons over it
   function build(open) {
     box.innerHTML = '';
-    const secs = SECS.filter(([id]) => id !== 'day' || SW.FEAT.fullDay),
-      [id, title, f] = secs.find(sec => sec[0] === open) || secs[0];
+    const [id, title, f] = SECS.find(sec => sec[0] === open) || SECS[0];
     const tabs = document.createElement('div');
     tabs.className = 'row howTabs';
-    for (const [other, name] of secs) {
+    for (const [other, name] of SECS) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'opt opt-t';

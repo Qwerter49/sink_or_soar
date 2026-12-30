@@ -9,7 +9,7 @@ When a release is made from `dev` (README, Branches), each item below is left ou
 | The great flying day (a scene to watch at Lookout) | `src/scenes/`; its only button is on the DEV screen (`btnGreatDay`, SCENES) | Only the scene is built. It is meant to come before the training hills in career mode, which does not open it yet | The owner likes it, and career mode opens it: `SW.greatDay.open({ back })` |
 | Page title "Sink or Soar DEV" | `index.html` `<title>` | Tells the two pages apart | Never: production keeps "Sink or Soar" |
 
-Career mode, the Full day at Lookout, the training hills and the balancing before the launch run went out with 567r, at the owner's word. Their switches in `SW_FEATURES` are on on both branches; career mode needs the Full day and the training hills.
+Career mode, the Full day at Lookout, the training hills and the balancing before the launch run went out with 567r, at the owner's word. They have no switches any more (Build 649); a release from an older `dev` than that needs them in `SW_FEATURES`.
 
 The Milk Run used to stand here. It was removed in Build 484 (docs/SIZE-REPORT-484.md), and from production with 494r.
 

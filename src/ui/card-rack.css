@@ -220,9 +220,6 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   gap: 1.85vw;
   padding: clamp(18px, 5vh, 50px) 3.6vw 0.5em;
 }
-#rackHome .rackModes:has(#careerRow[hidden]) {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
 #rackHome .rackTile {
   width: 100%;
   height: 100%;
@@ -404,8 +401,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
     font-size: min(11vw, 22cqh);
     top: 24%;
   }
-  #rackHome .rackModes,
-  #rackHome .rackModes:has(#careerRow[hidden]) {
+  #rackHome .rackModes {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1em 4vw;
     padding: 1.5em 4vw 0.5em;
