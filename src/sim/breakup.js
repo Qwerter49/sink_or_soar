@@ -6,7 +6,7 @@
      - stalled upside down: at once. In a wingover that is running out of speed past UPSIDE of bank (slowest())
      - banked past what it bears (safeBank()): by chance, the likelier the farther past it and the weaker the glider (RISK). Loops don't count as bank
    It creaks (strain(), 0..1: audio/sound-engine.js A.strain) as either of the two comes near.
-   Then the wing folds up (render/crash-fx.js foldInAir), the sim goes to 1x, the camera backs off (render/breakup-cam.js) and it falls. A tap, Space or A
+   Then the wing folds up (render/crash-fx.js foldInAir), the sim goes to 1x, the camera backs off (render/breakup-cam.js) and it falls. Under the full parachute time speeds up (sim/chute-ride.js). A tap, Space or A
      throws the parachute (render/parachute.js), in career mode only if you own one. Touching down slower than HURT_V leaves you unhurt. The glider is totaled
      either way: scoring.js crash() with the cause 'breakup'.
    Never at the training hills, on the Alpha, or in the first seconds off the ramp. The other pilots' gliders don't break.
@@ -49,6 +49,7 @@ SW.breakup = (() => {
   const FRESH = {
     on: false,
     t: 0,
+    sway: 0,
     down: false,
     downT: 0,
     soft: false,
@@ -163,7 +164,9 @@ SW.breakup = (() => {
   /* ---------- The fall ---------- */
   function fall(dt) {
     if (B.down) return true;
+    const seen = dt / SW.autopilot.pace(); // (under the parachute time may run faster, sim/chute-ride.js: it swings and turns as slowly as ever)
     B.t += dt;
+    B.sway += seen;
     S.airT += dt;
     const was = B.open;
     if (B.chuteT !== null) {
@@ -189,11 +192,11 @@ SW.breakup = (() => {
     S.climb = S.vario = S.vel.y;
     S.lift = 0;
     // Broken it turns over once, then goes round and round like a falling leaf; under the parachute it hangs and swings
-    B.yaw += B.side * lerp(TURN_BY.fall, TURN_BY.canopy, full) * Math.min(1, B.t) * dt;
+    B.yaw += B.side * lerp(TURN_BY.fall, TURN_BY.canopy, full) * Math.min(1, B.t) * seen;
     const calm = 1 - 0.75 * full,
-      t = B.t;
+      t = B.sway;
     turn.set((-14 + 13 * Math.sin(t * 1.7) * calm) * DEG, B.yaw, B.side * (12 + 12 * Math.sin(t * 2.2 + 1)) * calm * DEG);
-    S.q.slerp(way.setFromEuler(turn), 1 - Math.exp(-dt * lerp(0.8, 3, U.smooth(0, 2, B.t)))).normalize();
+    S.q.slerp(way.setFromEuler(turn), 1 - Math.exp(-seen * lerp(0.8, 3, U.smooth(0, 2, B.t)))).normalize();
     S.agl = S.pos.y - FEET - E.groundAt(S.pos.x, S.pos.z);
     S.prox = Math.max(0, S.agl);
     if (touches()) {
@@ -225,7 +228,7 @@ SW.breakup = (() => {
     if (!B.on || B.chuteT === null) return;
     if (B.down) {
       B.downT += dt;
-      SW.parachute.show(S.pos, AY, B.soft ? 1 : B.open, B.t);
+      SW.parachute.show(S.pos, AY, B.soft ? 1 : B.open, B.sway);
       up.set(air.x || 0, 0, air.z || 0);
       if (up.lengthSq() < 0.01) up.set(1, 0, 0);
       up.normalize(); // downwind
@@ -236,9 +239,9 @@ SW.breakup = (() => {
     // It pulls against the air, more or less straight up, and swings
     up.copy(rel).multiplyScalar(-0.6 / Math.max(1, S.v));
     up.y = Math.max(0.4, up.y + 0.6);
-    up.x += 0.07 * Math.sin(B.t * 1.3);
-    up.z += 0.07 * Math.sin(B.t * 1.05 + 2);
-    SW.parachute.show(S.pos, up.normalize(), 0.75 * B.open + 0.25 * Math.min(1, B.chuteT / THROW.out), B.t);
+    up.x += 0.07 * Math.sin(B.sway * 1.3);
+    up.z += 0.07 * Math.sin(B.sway * 1.05 + 2);
+    SW.parachute.show(S.pos, up.normalize(), 0.75 * B.open + 0.25 * Math.min(1, B.chuteT / THROW.out), B.sway);
   }
 
   function cue(tap) {

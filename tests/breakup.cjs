@@ -161,6 +161,54 @@ breakAt(400);
 const saved = down(2);
 check(`400 m, parachute after 2 s: down at ${saved.hit.toFixed(1)} m/s, unhurt, totaled`, saved.state === 'crashed' && !saved.hurt && saved.tier === 3 && saved.hit < 7, saved); // prettier-ignore
 check('...it says so', /parachute brought you down/.test(B.words()), B.words());
+// Time under the parachute: r.k: the most speed; r.low: the most below 200 ft; r.step: the biggest change from one picture to the next, times over
+function rideDown(agl, each = () => {}) {
+  const r = { real: 0, k: 0, low: 0, step: 1, early: 0, turn: 0, end: 0 };
+  breakAt(agl);
+  let was = 1;
+  const q = new THREE.Quaternion().copy(S.q);
+  for (; r.real < 200 && state === 'flying'; r.real += dt) {
+    if (r.real >= 2) launchTap();
+    each(r);
+    flyStep(dt, 0);
+    if (state !== 'flying') break;
+    const k = SW.autopilot.pace();
+    if (B.open() < 1) r.early = Math.max(r.early, k);
+    if (S.agl < 61) r.low = Math.max(r.low, k, simSpeed);
+    else r.end = S.agl;
+    r.step = Math.max(r.step, k / was, was / k);
+    r.turn = Math.max(r.turn, q.angleTo(S.q) / DEG);
+    q.copy(S.q);
+    was = k;
+    r.k = Math.max(r.k, k);
+  }
+  return Object.assign(r, { state, hurt: youInjured() });
+}
+const quick = rideDown(1200);
+check(`1200 m under the parachute: ${quick.real.toFixed(0)} s of real time, up to ${quick.k.toFixed(1)}x`, quick.k > 9.5 && quick.real < 45 && !quick.hurt && quick.state === 'crashed', quick); // prettier-ignore
+check('...1x until it is open, and from 200 ft down', quick.early === 1 && quick.low === 1, quick);
+check('...softly in and out, and it turns as gently as ever', quick.step < 1.17 && quick.turn < 4, quick);
+const windy = (() => {
+  store.set('windLevel', '3');
+  wind.level = 3;
+  const r = rideDown(700);
+  store.set('windLevel', '0');
+  wind.level = 0;
+  return r;
+})();
+check('...also in wind', windy.low === 1 && windy.k > 5, windy);
+let asked = 0;
+const picked = rideDown(1500, r => {
+  if (r.real > 9 && asked === 0) (SW.setSimSpeed(1), (asked = 1));
+  if (r.real > 10 && asked === 1) ((asked = simSpeed === 1 ? 2 : 9), SW.setSimSpeed(20));
+  if (S.agl < 50) SW.setSimSpeed(5);
+});
+check('1x picked stays, 20x picked speeds up again, and not below 200 ft', asked === 2 && picked.k > 15 && picked.low === 1, [
+  asked,
+  picked
+]);
+const low = rideDown(110);
+check('thrown low: no speed-up', low.k === 1, low);
 breakAt(400);
 fly(0.1, () => [0, 0]);
 launchTap();

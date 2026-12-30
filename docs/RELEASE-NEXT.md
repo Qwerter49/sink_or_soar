@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 650: time under the parachute (`src/sim/chute-ride.js`). To try: break a glider high up, throw the parachute and wait. Does the speed come in and go out softly, is it easy to watch from far off, and is 200 ft the right height to be back at normal speed? Tap the button over the speeds to go back to 1x. Not tried on a real phone.
+
 Build 649: Nothing to see: career mode, the full day and the training hills are there as before.
 
 Build 648: easier loops on the Litespeed (`loopEntry` and `LOOP` in `src/sim/flight.js`, `loopV` in `src/config/gliders.js`). To try, high up on the Litespeed: dive to about 50 mph, push out and hold; on the phone by touch and by tilt, on the keyboard and on a controller. Does one ever start when you only wanted to climb out of a dive or swoop, or go into a wingover? Then push out less, or roll first. A loop no longer runs out of speed by itself, so it hardly ever breaks the glider. Not above 2x sim speed. Not tested on a real phone, controller or graphics card.

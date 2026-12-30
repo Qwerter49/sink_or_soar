@@ -34,7 +34,7 @@ const speedBtns = [
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
 SW.setSimSpeed = (k, lit) => {
   if (lit === undefined && state === 'flying' && SW.ferry.on()) return; // the lesson sets the pace
-  if (SW.breakup.on() && k > 1) return; // (no hurry while you fall)
+  if (SW.breakup.on() && k > 1 && (SW.breakup.open() < 1 || SW.chuteRide.room() < 0)) return; // (no hurry while you fall, or close to the ground)
   lit ??= k;
   simSpeed = k;
   litSpeed = lit;

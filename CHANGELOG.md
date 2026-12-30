@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 650: under the parachute time speeds up by itself, up to 10x, and is back to normal by 200 ft over the ground. The speed buttons work there too: pick 20x, or 1x to watch.
 - DEV Build 649: Tidied the code: career mode, the full day and the training hills are always there, without a switch behind them. Nothing plays different.
 - DEV Build 648: loops on the Litespeed are much easier. Dive straight ahead to about 47 mph, then push the bar out and hold it. You no longer need a perfect full push at top speed, and the wing keeps its speed over the top instead of stalling there. Once you are past vertical the loop finishes by itself, even if you let the bar go. On the keyboard a loop hardly ever started before; now holding the climb key after a dive does it. For a plain climb out of a dive, push out less than halfway, or tap the key. The other gliders fly as before.
 - DEV Build 647: a scene to watch, not to fly: a great flying day at Lookout. A Litespeed dives down the launch ramp a few feet over the concrete, pulls up into a full loop, swings through two wingovers at about 160° of bank and flies away along the ridge. Three pilots hang almost still in the ridge lift, 50 to 100 ft over launch, and two gliders stand set up on the grass. It plays by itself and starts over; look around with a finger, the mouse or the right stick. For now it is only on the DEV screen (SCENES, GREAT FLYING DAY).
