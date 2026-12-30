@@ -228,7 +228,9 @@ function step(dt) {
   const woOn = wingover(dt, c.r, c.p, bank, gam); // a wingover flies the glider itself (src/sim/wingover.js)
   thermalFallout(dt, woOn); // circling out of a thermal: a rough patch and a short dive (src/sim/wind.js)
   const { rr, slip } = rollRate(dt, c, bank, fastSim, woOn);
-  holdPushOut(dt, c, fastSim);
+  // The wingover already dives out of the climb. Don't queue a second recovery dive on release.
+  if (woOn) S.pushT = 0;
+  else holdPushOut(dt, c, fastSim);
   const fl = (S.fl = !S.upright ? 0 : staysUpright() ? SW.hillFlight.build(flareAmount(input.pitch), dt) : flareAmount(input.pitch)); // flaring: upright, low and pushed out hard (src/sim/landing.js)
   let pr = pitchRate(dt, c, bank, gam, fastSim, fl);
   pr = launchPitch(dt, pr, c.p, gam);
@@ -339,7 +341,7 @@ function readControls(dt) {
   if (GL.canLoop) {
     if (S.loopOn) {
       if (p > -0.5 || Math.abs(r) > 0.6 || S.v < GL.vFast * 0.4 || S.stalled) S.loopOn = false;
-    } else if (S.hardP > 0.3 && Math.abs(r) < 0.3 && !S.stalled && S.v > GL.vFast * GL.loopV && _u.y > 0.5) S.loopOn = true;
+    } else if (!WO.on && S.hardP > 0.3 && Math.abs(r) < 0.3 && !S.stalled && S.v > GL.vFast * GL.loopV && _u.y > 0.5) S.loopOn = true;
   } // a loop is a straight pull (gliders with GL.canLoop: the RX)
   const mush = S.stalled ? 0 : S.lightSt > 0 ? 1 : U.smooth(V_STALL * (GL.mushHi || 1.5), V_STALL * 1.08, S.v),
     ma = 1 - MUSH_RATE_CUT * mush; // near the stall the wing goes mushy: slow to respond, sinking

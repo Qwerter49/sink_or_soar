@@ -36,6 +36,8 @@ In order (each step is its own function, listed in the comment above `step()`):
 8. **Up and down.** The velocity is the speed along the path, then: rising air from the world (`E.liftAt`, section 4), extra sink in a wingover, a stall (`GL.stallSink`), mushing or slipping, the flare's balloon and parachute (`src/sim/landing.js`), and a sideways slide in a slipping turn.
 9. **Move.** Position moves by the velocity, then the whole air mass carries it with the wind (`windAt`, `src/sim/wind.js`). Ground speed is worked out from both.
 
+**Wingovers** (`src/sim/wingover.js`). In the game, dive for speed, then roll and push out together. Full input after a fast dive can carry the Sport 3 to 145° of bank and the Litespeed RX to 179° (`GL.woBankMax`). Less speed or less bar gives a smaller swing. The roll builds as the nose climbs and eases back as it drops. Centre the bar to recover, or reverse the roll in the dive to link another wingover. Each climb uses the speed gained in the preceding dive. The Falcon stays within 115° and the Alpha has no wingovers.
+
 **Final** (`finalK` in `src/sim/flight.js`): below 15 m over a landing area the bar asks for at most `FINAL_BANK_SLOW` (8 degrees, at the stall) to `FINAL_BANK_FAST` (30, from 1.3 x trim) of bank, and near trim or slower rolls in with at most `FINAL_ROLL_MOST` (0.3) of the roll rate. Prone, the limit opens to the full bank by 1.7 x trim. Upright on final has no upright roll boost.
 
 **Near the ground** (`src/sim/ground-effect.js`, its tuning block says what each number does). None of it acts in the first 8 s after take-off.
@@ -86,6 +88,7 @@ The lift is read 60 m over the ground, where a glider just off launch flies, on 
 2. Run the checks from the repo root:
    - `node tests/smoke.cjs`: every script loads and each glider flies off the ramp.
    - `node tests/roll.cjs`: the roll at each airspeed.
+   - `node tests/wingover.cjs` checks the bank at the crest, the smoothness of the rotation, recovery and linked wingovers.
    - `node tests/pull-in.cjs`: how much speed and nose each part of the bar's travel gives.
    - `node tests/top-speed.cjs`: the top speed and the steepest dive.
    - `node tests/controls.cjs`: each glider flies the same scripted bar inputs; the trace must match `tests/golden/controls.json`.
