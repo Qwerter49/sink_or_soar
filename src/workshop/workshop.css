@@ -211,6 +211,38 @@
   font-weight: 400;
   color: #fff;
 }
+/* whose gliders are shown */
+#workshop .makers {
+  left: 50%;
+  top: 0;
+  height: 3em;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 46%;
+  transform: translateX(-42%);
+  white-space: nowrap;
+}
+#workshop .makers span {
+  min-width: 0;
+  margin-left: 0.4em;
+  overflow: hidden;
+  color: var(--w-soft);
+}
+#workshop .maker {
+  padding: 0.4em 0.8em 0.25em;
+  color: var(--w-soft);
+  border: 1.5px solid var(--w-line);
+}
+#workshop .maker:hover:enabled {
+  color: #fff;
+  border-color: #8a7f6b;
+}
+#workshop .maker[aria-pressed='true'] {
+  color: var(--w-coal);
+  background: var(--w-bone);
+  border-color: var(--w-bone);
+}
 #workshop .money {
   right: 1.2em;
   top: 0;
@@ -422,6 +454,40 @@
   right: calc(8px + env(safe-area-inset-right, 0px));
   min-height: 36px;
   padding: 0.3em 1em 0;
+}
+/* on its side the makers stand over the rack, beside the name; held upright they have a line of their own under the tabs */
+#workshop:not([data-form='wide']) .makers span {
+  display: none;
+}
+#workshop[data-form='short'] .makers {
+  top: auto;
+  bottom: 100%;
+  height: auto;
+  max-width: none;
+  gap: 4px;
+  transform: translateX(-50%);
+}
+#workshop[data-form='short'] .maker {
+  min-height: 34px;
+  padding-block: 0.25em 0.1em;
+  background: var(--w-coal);
+}
+#workshop[data-form='short'] .maker[aria-pressed='true'] {
+  background: var(--w-bone);
+}
+#workshop[data-form='tall'] .makers {
+  left: 10px;
+  right: 10px;
+  top: 90px;
+  height: 34px;
+  max-width: none;
+  justify-content: center;
+  transform: none;
+}
+#workshop[data-form='tall'] .maker {
+  flex: 1;
+  max-width: 180px;
+  min-height: 34px;
 }
 /* on its side: the name stands beside the way out, and the rack is all cards */
 #workshop[data-form='short'] .parts {

@@ -25,7 +25,7 @@ const hands = P => ({
   async act(...all) {
     for (const what of all) {
       P.run(`SW.workshop.rack.act('${what}')`);
-      await P.wait(what.startsWith('glider') || what.startsWith('pick:0') ? 1.5 : 0.1); // (the hoist brings another glider)
+      await P.wait(what.startsWith('glider') || what.startsWith('step') || what.startsWith('pick:0') ? 1.5 : 0.1); // (the hoist brings another glider)
     }
   },
   async key(code) {
@@ -182,6 +182,17 @@ const PARTS = {
     check('WORKSHOP is on the home page', P.shows('#btnWorkshop'));
     await P.click('#btnWorkshop');
     await A.in();
+    const shown = () => P.run(`[...document.querySelectorAll('#workshop .card')].map(b => b.dataset.a.split(':')[2]).join()`);
+    const chip = () => P.run(`document.querySelector('#workshop .maker[aria-pressed="true"]').textContent`);
+    await A.act('part:0');
+    check("the gliders of your glider's maker", chip() === 'Wills Wing' && shown() === 'falcon,sport,t3', [chip(), shown()]);
+    await A.act('maker:Moyes');
+    check("Moyes: Moyes' gliders, and you keep yours", chip() === 'Moyes' && shown() === 'malibu,gecko,rx' && P.run('GL.key') === 'falcon', [chip(), shown(), P.run('GL.key')]); // prettier-ignore
+    await A.act('step:1');
+    check('right: the first of them', P.run('GL.key') === 'malibu' && chip() === 'Moyes', [P.run('GL.key'), chip()]);
+    await A.act('step:-1');
+    check('left: back to the one before, and its maker', P.run('GL.key') === 't3' && chip() === 'Wills Wing', [P.run('GL.key'), chip()]); // prettier-ignore
+    await A.act('pick:0:falcon');
     const PAGES = {
       falcon: 'Whole glider,Down tubes,Control bar,Topsail,Kingpost,Gear,Designs',
       sport: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Kingpost,Gear,Designs',
@@ -239,12 +250,10 @@ const PARTS = {
     await A.key('KeyQ');
     await A.key('KeyQ');
     await A.key('KeyG');
-    check('G: the next glider, on the same page', P.run('GL.key') === 'gecko' && A.part() === 'Kingpost', [P.run('GL.key'), A.part()]);
+    check('G: the next glider of the same maker, and a page that it has', P.run('GL.key') === 't3' && A.part() === 'Whole glider', [P.run('GL.key'), A.part()]); // prettier-ignore
     await A.key('KeyG');
-    check('G again: the next glider, and a page that it has', P.run('GL.key') === 'rx' && A.part() === 'Whole glider', [
-      P.run('GL.key'),
-      A.part()
-    ]);
+    check("G again: on to the other maker's", P.run('GL.key') === 'malibu' && A.part() === 'Whole glider', [P.run('GL.key'), A.part()]); // prettier-ignore
+    await A.key('KeyG');
     const pad = async (i, right = [0, 0]) => {
       P.run(`(() => { const p = []; if (${i} >= 0) p[${i}] = true; SW.workshop.pad(p, [0, 0], ${JSON.stringify(right)}); })()`);
       await P.wait(1.5);
@@ -255,10 +264,10 @@ const PARTS = {
     check('D-pad right: the next card', A.setup().down === 'round', A.setup().down);
     await pad(-1, [1, 0.5]);
     await pad(3);
-    check('Y: the next glider', P.run('GL.key') === 't3');
+    check('Y: the next glider', P.run('GL.key') === 'rx', P.run('GL.key'));
     await pad(-1);
     await pad(3);
-    check('Y again: round to the first one', P.run('GL.key') === 'falcon');
+    check('Y again: round to the first one', P.run('GL.key') === 'falcon', P.run('GL.key'));
     const was = frames();
     await P.wait(1);
     check('the game waits meanwhile', frames() === was && P.run('state') === 'menu');

@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 678: Wills Wing or Moyes in the workshop (`MAKERS`, `makers` in `src/workshop/rack.js`; test: `node tests/workshop.cjs`). To try: open the workshop and switch between the two, also on the phone upright and sideways. Picking a maker only shows its gliders; you keep flying yours until you tap a card. The G key and Y button still step through every glider, now one maker after the other. In career mode a maker that you own no glider of is greyed. Seen in Chromium at desktop and phone sizes, not on a real phone or controller.
+
 Build 677: the Gecko's wingovers had no extra sink and less pull than the Sport 3's (`like: 'sport'` in `src/config/gliders.js`; also live in 672r). To try: a few linked wingovers on the Gecko, VG loose; they should feel like the Sport 3's and stop 5 degrees of bank earlier.
 
 Build 676: the Wills Wing T3 144 (`t3` in `src/config/gliders.js`, `OUTLINES.t3` in `src/render/wing-shape.js`, `t3W` in `src/render/sail-layouts.js`; [T3.md](T3.md) has the sources and which numbers are choices). To try: pick the T3 in a free flight and fly it against the Litespeed: thermal, glide with full VG, a loop. Look at the sail from above and below, and change its colors in the workshop. In career mode, see it in the shop. Does it feel competitive, and is the look right?
