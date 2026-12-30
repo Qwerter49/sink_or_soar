@@ -68,6 +68,8 @@ let finK = 0; // 0..1: how far the chase camera has moved into its final-approac
 /* Wingover framing: while wingovers are on (and for a moment after, so linked ones don't pump the camera) the chase cam
      eases back and up, follows a slow, level track direction instead of the swinging flight path, rolls only a little with the
      wing and looks at the glider rather than past its nose: the whole half-pipe stays in view and the swivel doesn't whip it. */
+const WO_TRACK = 0.55, // 1/s: how fast the slow track turns after the flight path in a wingover: lower swings the view less
+  WO_TRACK_IN = 4; // the track slows down this many times sooner than the rest of the framing, so the first swing doesn't whip it either
 let woCamK = 0,
   woCamHold = 0;
 const camTrack = new V3(0, 0, 1),
@@ -247,11 +249,12 @@ function updateCamera(dt, moved = dt) {
   const spF = 1 + (visFastS - 1) * visFastK,
     kk = Math.max(woCamK, visFastK);
   _ct.set(S.vdir.x, 0, S.vdir.z);
+  const track = lost ? lerp(6, 0.9, woCamK) : lerp(6, WO_TRACK, Math.min(1, woCamK * WO_TRACK_IN)); // 1/s
   if (_ct.lengthSq() > 1e-4 && !S.spin)
-    camTrack.lerp(_ct.normalize(), 1 - Math.exp(-dt * lerp(lerp(6, 0.9, woCamK), CAM_FAST_TRACK / spF, visFastK))).normalize();
+    camTrack.lerp(_ct.normalize(), 1 - Math.exp(-dt * lerp(track, CAM_FAST_TRACK / spF, visFastK))).normalize();
   upT
     .set(0, 1, 0)
-    .lerp(_u, _u.y > 0.35 ? 0.4 : 1)
+    .lerp(_u, lerp(1, 0.4, U.smooth(0.25, 0.45, _u.y))) // (a steep bank: the wing's own up, eased over to, so the view doesn't jolt)
     .normalize();
   if (kk > 0.001) upT.lerp(_hp.set(0, 1, 0).lerp(_u, 0.3).normalize(), kk).normalize(); // only ~30% of the wing's roll
   if (chaseSnap) camUp.copy(upT);

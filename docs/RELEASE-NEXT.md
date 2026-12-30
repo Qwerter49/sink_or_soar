@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 657: smoother chase camera in wingovers (`WO_TRACK`, `WO_TRACK_IN` in `src/render/camera.js`; lower `WO_TRACK` swings less). To try: fly linked wingovers on the phone. Smooth enough, and do you still see where you are heading? Measured in Node on the Falcon, Sport 3 and RX: the view turns about 30% slower on average over linked wingovers, about 45% in the first 5 s. Not tested on a real phone, controller or graphics card.
+
 Build 656: gliders in full condition hold (`src/sim/breakup.js` wear). To try: in free flight fly full wingovers on every glider, they should never break. Stall one upside down: it breaks. In career mode do the same on a used glider: it creaks, and may break. Is the risk at 10, 60 and 80 hours right?
 
 Build 654: photos and recordings (`src/modes/clips.js`, `src/services/clip-store.js`, `src/ui/clips-page.js`). To try on the phone: record a whole flight, launch to landing, with a photo or two on the way; watch it in MY CLIPS, tap SAVE (it should offer Save Video in the share sheet), then close the game and see that the clip is still there. Does the game stay smooth while recording? Is the sound right (it has the vario, as you hear it)? Claude's choices, to change if wrong: the video is the camera you fly with (it does not switch to the cinematic camera), at most 960 px on a phone and 1280 px on a computer; a recording stops when the results come up; turnpoint and pilot names are off while recording; no controller button. Tested in Chromium without a graphics card. Not tested on a real phone, iPhone Safari, controller or graphics card.

@@ -93,6 +93,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'wingover-camera',
+      builds: 'Build 657',
+      title: 'Smoother camera in wingovers',
+      do: 'You are high up. Dive for speed, then fly linked wingovers from side to side, in the chase camera.',
+      look: 'The view swings less and more gently. Is it smooth enough, and can you still see where you are going?',
+      run: () => air('l2000')
+    },
+    {
       id: 'new-sail-holds',
       builds: 'Build 656',
       title: 'New gliders hold in wingovers',
