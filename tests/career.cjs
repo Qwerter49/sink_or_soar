@@ -434,7 +434,7 @@ const PARTS = {
     P.run(`SW.career.dev.break(); SW.career.dev.add('money', 35)`);
     const had35 = A.save().money;
     check('a broken glider does not fly', /Broken/.test(stop(9, 3)));
-    check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === had35 - 50, A.save());
+    check('...until it is mended', P.run(`SW.career.buy('fix')`) && stop(9, 3) === '' && A.save().money === had35, A.save()); // (the school's: free)
     check('what you can’t pay you don’t get', P.run(`SW.career.buy('usedRx')`) === false);
 
     const sixteen = await A.jump('vario');
@@ -631,6 +631,21 @@ const PARTS = {
     await A.fly('#btnAgain');
     await down(...field, 'whack', 0.65);
     check('...other crashes do not', !/tear in the sail/.test(P.text('#resSub')), P.text('#resSub'));
+    for (const [wear, id] of [
+      [{ broken: 2 }, 'fix'],
+      [{ torn: 2 }, 'patch'],
+      [{ torn: 3 }, 'sail']
+    ]) {
+      set({ wings: { ...A.save().wings, school: { h: 5, broken: 0, ...wear } }, fly: 'school', money: -20 });
+      check(
+        `the school mends its Falcon for nothing (${id}), also with money owed`,
+        /free/.test(P.run('SW.career.stop()')) &&
+          P.run(`SW.career.buy('${id}')`) &&
+          A.save().money === -20 &&
+          P.run('SW.career.stop()') === '',
+        [P.run('SW.career.stop()'), A.save()]
+      );
+    }
     const tears = v =>
       P.run(
         `(() => { const n = [0, 0, 0, 0]; for (let i = 0; i < 4000; i++) n[SW.career.treeTear(${v})]++; return n.map(k => k / 4000); })()`

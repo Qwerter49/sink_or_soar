@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 681: the school's rental Falcon is mended for free in career mode (test: `npm run career`). To try: fly the rental, break a tube or tear the sail, and fix it in the shop, also with no money. A totaled rental still can't be mended.
+
 Build 680: the Woody Valley Tenax 4 (`TENAX_PTS` and `PRICE.tenax` in `src/modes/career.js`; test: `node tests/career.cjs`). The $300 price is Claude's choice. To try: in career mode with a pod harness, buy it in the shop or try it on in the workshop, and check the efficiency goes up by one.
 
 Build 679: the Woody Valley Libero in the workshop (`HARNESSES` and `LIBERO_SIDES` in `src/config/glider-setup.js`; test: `node tests/workshop.cjs`). Its look is from the maker's description, not yet compared with their pictures. To try: WORKSHOP, Gear, Harness: Woody Valley Libero, then the side stripe colors; fly with it and look from the chase camera.

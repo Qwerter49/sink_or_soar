@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 681: in career mode, mending the school's rental Falcon is free: a broken tube or control frame, a sail patch or a new sail.
 - DEV Build 680: a second Woody Valley harness, the Tenax 4: a racing pod with a long tail, black with a red top until you pick other harness and stripe colors. In career mode it costs $300 once you have a pod harness, and gives 2 points of efficiency where the pod gives 1, so the most a glider can have is now 15.
 - DEV Build 679: a new harness, the Woody Valley Libero: a black pod with one colored stripe down each side. Pick it in the workshop under Gear, with its side stripe in one of the maker's seven colors: red, turquoise, orange, lime green, white, blue or grey. In career mode it needs a pod harness of your own, and it flies the same as that one.
 - DEV Build 678: the workshop sorts the gliders by their maker. Pick Wills Wing or Moyes over the glider cards to see that maker's gliders.

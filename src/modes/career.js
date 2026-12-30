@@ -556,11 +556,13 @@
       if (spare) notes.push(`Your spare ${SPARE_NAME[spare]} mends the glider overnight, so you miss no day for it.`);
       else if (tier) {
         s.wings[s.fly].broken = Math.max(s.wings[s.fly].broken, tier);
-        notes.push(tier >= TOTAL ? `The glider is totaled. ${newOne(s)}` : `${BROKEN[tier]}: $${fixPrice(s, s.fly)} to fix in the shop.`);
+        notes.push(
+          tier >= TOTAL ? `The glider is totaled. ${newOne(s)}` : `${BROKEN[tier]}: ${costs(fixPrice(s, s.fly))} to fix in the shop.`
+        );
       }
       if (torn) {
         s.wings[s.fly].torn = Math.max(s.wings[s.fly].torn || 0, torn);
-        notes.push(`${TEARS[torn]}: $${tearPrice(s, s.fly)} for ${torn < 3 ? 'a patch' : 'a new one'} in the shop.`);
+        notes.push(`${TEARS[torn]}: ${costs(tearPrice(s, s.fly))} for ${torn < 3 ? 'a patch' : 'a new one'} in the shop.`);
       }
       const out = (state === 'landed' || (state === 'crashed' && ON_GROUND.includes(crashCause))) && f.air > 0 && landedOut(),
         tree = state === 'crashed' && S.hitTree,
@@ -649,9 +651,9 @@
       l = limitsOf(s);
     if (wing.broken >= TOTAL) return `Totaled. ${newOne(s)}`;
     const rental = rentalDue(s) ? ' Or take the school’s Falcon there.' : '';
-    if (wing.broken) return `Broken: fix the glider in the shop first ($${fixPrice(s, s.fly)}).${rental}`;
+    if (wing.broken) return `Broken: fix the glider in the shop first (${costs(fixPrice(s, s.fly))}).${rental}`;
     if (wing.torn)
-      return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).${rental}`;
+      return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first (${costs(tearPrice(s, s.fly))}).${rental}`;
     if (current.event) return '';
     if (s.grounded) return s.kit.pod ? 'Grounded: buy a parachute first.' : 'Grounded: buy your own harness, then a parachute.';
     const shut = hoursShut(s, hour);
@@ -680,11 +682,13 @@
   // What the wires on your glider give or cost
   const wirePts = (s = look()) => WIRE_PTS[(s.wings[s.fly].look || {}).wires] || 0;
   const efficiency = s => Math.max(0, effParts(s).reduce((sum, [, n]) => sum + n, 0) + wirePts(s));
-  const fixPrice = (s, k) => (s.wings[k] && s.wings[k].broken && owns(s, k) ? FIX[s.wings[k].broken - 1] : 0);
+  // The school mends its own Falcon (the rental) for nothing: a tube, the control frame and the sail
+  const fixPrice = (s, k) => (k !== 'school' && s.wings[k] && s.wings[k].broken && owns(s, k) ? FIX[s.wings[k].broken - 1] : 0);
   const tearPrice = (s, k) => {
     const { torn } = s.wings[k];
-    return !torn || !owns(s, k) ? 0 : torn < 3 ? WINGS[k].patch[torn - 1] : WINGS[k].sail;
+    return k === 'school' || !torn || !owns(s, k) ? 0 : torn < 3 ? WINGS[k].patch[torn - 1] : WINGS[k].sail;
   };
+  const costs = price => (price ? `$${price}` : 'free');
   // What you get for a glider of yours: its hours, breaks and tears don't matter. 0: it is not for sale (the school's, or a wreck)
   const sellPrice = (s, k) =>
     k === 'school' || !owns(s, k) ? 0 : RESALE * PARTS.reduce((sum, id) => sum + has(s.wings[k], id) * partPrice(k, id), WINGS[k].price);
@@ -745,7 +749,7 @@
       name = WINGS[s.fly].name,
       list = [];
     const add = (id, title, sub, price, group, may = true) =>
-      list.push({ id, name: title, sub, price, group, can: may && s.money >= price });
+      list.push({ id, name: title, sub, price, group, can: may && (!price || s.money >= price) }); // (free: also with money owed)
     if (w.broken && owns(s, s.fly))
       add('fix', `Fix: ${name}`, `${BROKEN[w.broken]}. You can't fly it before that`, fixPrice(s, s.fly), 'REPAIRS');
     if (mine && (w.torn === 1 || w.torn === 2))
@@ -757,7 +761,7 @@
         (w.torn === 3 ? `${TEARS[3]}.` : `${Math.floor(w.h)} hours on this one.`) +
           (own && sailPts(w) < SAIL_PTS ? ` +${SAIL_PTS - sailPts(w)} efficiency.` : '') +
           (sailSet(s.fly) ? ' And you pick its design and colors' : ''),
-        WINGS[s.fly].sail,
+        s.fly === 'school' ? 0 : WINGS[s.fly].sail,
         'REPAIRS'
       );
     if (own)

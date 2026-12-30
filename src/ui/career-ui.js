@@ -775,7 +775,7 @@ SW.careerUi = (() => {
           head(`YOUR GLIDERS${C.owned() <= C.BOXES ? `: ${C.owned()} OF ${C.BOXES}` : ''}`) +
           own.map(k => gliderLine(s, k)).join('') +
           Object.entries(groups)
-            .map(([g, items]) => head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, money(i.price), !i.can))).join(''))
+            .map(([g, items]) => head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, i.price ? money(i.price) : 'FREE', !i.can))).join(''))
             .join('') +
           // (what the bar over the list is made of: at the end, so that the things to buy come first)
           `<p class="fine">Efficiency: ${C.effParts()
