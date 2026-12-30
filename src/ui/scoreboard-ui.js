@@ -242,8 +242,9 @@ function togglePause() {
     state = 'paused';
     // On top in a Full day there is no flight to end or to fly again; the level is taken on the ramp.
     const onTop = SW.day.on && (prevState === 'setup' || prevState === 'ready');
-    $('btnEnd').hidden = racing() || onTop;
-    $('btnRestart').hidden = onTop;
+    const broke = SW.breakup.on(); // (falling: no way out of what that costs)
+    $('btnEnd').hidden = racing() || onTop || broke;
+    $('btnRestart').hidden = onTop || (broke && SW.career.on());
     $('btnResume').parentElement.classList.toggle('fewer', onTop);
     pauseMenu.hidden = false;
     steering.sync(); // (RECALIBRATE only while tilt steers)

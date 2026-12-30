@@ -625,6 +625,57 @@ const PARTS = {
     check('no errors', !P.errors.length, P.errors);
   },
 
+  // A glider that breaks in the air (src/sim/breakup.js): strength by its wear, the parachute you own, and what it costs
+  async breakup() {
+    const P = open({}),
+      A = act(P);
+    await A.jump('comps');
+    const set = more =>
+      P.run(
+        `{ const s = SW.career.progress(); Object.assign(s, ${JSON.stringify(more)}); store.set('career', JSON.stringify(s)); applyGlider(GL.key); }`
+      );
+    const wings = { ...A.save().wings, sport: { h: 0, broken: 0 } };
+    const kit = { pod: 1, helmet: 1, chute: 1 };
+    set({ wings, kit, fly: 'sport', xc: 100, money: 500 });
+    const strong = P.run('SW.breakup.integrity()');
+    set({ wings: { ...wings, sport: { h: 60, broken: 0 } } });
+    const used = P.run('SW.breakup.integrity()');
+    set({ wings: { ...wings, sport: { h: 200, broken: 0 } } });
+    const baggy = P.run('SW.breakup.integrity()');
+    check('the sail wears, and the glider gets weaker', strong > used + 10 && used > baggy, [strong, used, baggy]);
+    P.run(`SW.careerUi.page('shop')`);
+    check('the shop says how strong each of yours is', P.text('#ccBody').includes(`Integrity ${baggy} of 100`), P.text('#ccBody'));
+    P.run(`document.querySelector('#ccBtns').lastElementChild.click()`);
+    // Breaks at 300 m; presses Space after 2 s. Returns what the flight ended as
+    const broken = async () => {
+      set({ wings, fly: 'sport', xc: 100, energy: 100 });
+      P.run('SW.day.start(8); SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: 1, from: 0 })');
+      await A.ramp();
+      P.run(`S.pos.set(E.world.lz.x, E.groundAt(E.world.lz.x, E.world.lz.z) + 300, E.world.lz.z); S.vel.set(0, -3, -9); S.airT = 60; FF.air = 60;
+        state = 'flying'; SW.breakup.snap(); for (let i = 0; i < 6000 && state === 'flying'; i++) { if (i === 120) launchTap(); flyStep(1 / 60, 0); }`);
+      const r = P.run('({ state, tier: S.crashTier, hurt: S.injured, vy: S.vel.y })');
+      await P.wait(6);
+      return { ...r, text: P.text('#resSub'), tag: P.text('#resTag'), save: A.save() };
+    };
+    const saved = await broken();
+    check(
+      'with your parachute: down unhurt, the glider totaled',
+      !saved.hurt && saved.tier === 3 && saved.save.wings.sport.broken === 3,
+      saved
+    );
+    check('...and it says so', /parachute brought you down/.test(saved.text) && /totaled/.test(saved.text), saved.text);
+    await A.read();
+    await A.jump('comps');
+    set({ kit: { ...kit, chute: 0 } });
+    const hurt = await broken();
+    check(
+      'without one: hurt',
+      hurt.hurt && hurt.vy < -15 && hurt.save.wings.sport.broken === 3 && /INJURED|DESTROYED/.test(hurt.tag + hurt.text.toUpperCase()),
+      hurt
+    );
+    check('no errors', !P.errors.length, P.errors);
+  },
+
   // Efficiency, wear, the parachute
   async gear() {
     const P = open({}),

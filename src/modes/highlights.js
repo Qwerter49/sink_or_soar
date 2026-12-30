@@ -41,7 +41,7 @@ function hlReset() {
 }
 // Each frame, after the flight pose and the flare pose (main-loop.js). reps: the sim speed (5x / 10x run that much game time a frame).
 function hlRecord(dt, reps) {
-  if (!HL.on || !HL.buf) return;
+  if (!HL.on || !HL.buf || SW.breakup.on()) return; // (a glider that broke in the air: the reel ends before that)
   if (state === 'launch') {
     if (HL.launchT == null) HL.launchT = HL.clock;
     HL.clock += dt;
@@ -434,7 +434,8 @@ function hlPlay(save) {
   if (state !== 'replay') HL.prev = state;
   state = 'replay';
   HL.blooper = false;
-  if (HL.crash) CRASH.reset();
+  if (HL.crash || SW.breakup.on()) CRASH.reset();
+  SW.parachute.hide();
   result.hidden = true;
   hud.hidden = true;
   hlEl.box.hidden = false;

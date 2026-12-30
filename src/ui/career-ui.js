@@ -510,7 +510,8 @@ SW.careerUi = (() => {
       parts = C.PARTS.filter(id => w[id]).map(id => C.PART_NAME[id].toLowerCase()),
       box = SW.worlds.lookout.setup.boxes[C.boxOf(k)],
       kept = wreck ? '' : box ? `In the ${box.name} box. ` : k === 'school' ? '' : 'Kept in the shop. ',
-      sub = kept + (k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', ')),
+      strong = SW.breakup.of(C.WINGS[k].GL, C.sailLeft(k), SW.gliderSetup.of(C.WINGS[k].GL, k).wires),
+      sub = `${kept}${k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', ')}${wreck ? '' : `. Integrity ${strong} of 100`}`,
       sure = selling === k && sale.armed();
     return line(
       C.WINGS[k].name,

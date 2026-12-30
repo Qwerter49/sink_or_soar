@@ -1323,6 +1323,9 @@
     // Over the ridge without a parachute? over: m over launch
     noChute: over => !!current && !!current.daily && over > OVER && !look().kit.chute,
     fullKit: () => fullKit(look()),
+    // For src/sim/breakup.js: what is left of the sail of glider k, 0 bagged out (the school's) .. 1 new, and whether you have a parachute to throw
+    sailLeft: (k = look().fly) => (k === 'school' || !look().wings[k] ? 0 : sailPts(look().wings[k]) / SAIL_PTS),
+    hasChute: () => !current || !!look().kit.chute,
     // The warm clothes you wear, for src/sim/cold.js: { gloves, pants, jacket }, 1 for each you own
     clothes: () => look().kit,
     worn,

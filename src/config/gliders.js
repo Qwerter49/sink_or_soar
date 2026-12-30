@@ -57,6 +57,7 @@ const fitPolar = (v1, s1, v2, s2) => {
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
      woBankMax              bank limit in a wingover. The Sport 3 and RX reach it with full roll and push after a fast dive.
      ldK 0.75-1.1           how deep the dive off the ramp is.
+     strength 46-90         structural integrity with a new sail and stock wires, of 100: lower breaks sooner in steep wingovers (src/sim/breakup.js).
    A glider for lessons (the Alpha):
      tame             no wingover, no slipping turn, no full stall outside a flare, and bankMax and maxUp hold whatever happens (src/sim/flight.js).
      uprightSink      m/s of extra sink with the pilot upright, when it isn't UPRIGHT_SINK (src/sim/launch.js).
@@ -82,7 +83,8 @@ const GLIDERS = {
     va: 68 * KPH,
     vms: 29 * KPH,
     polar: [19 * MPHs, 215 * FPMs, 34 * MPHs, 530 * FPMs],
-    ldK: 0.75
+    ldK: 0.75,
+    strength: 90
   },
   sport: {
     key: 'sport',
@@ -125,7 +127,8 @@ const GLIDERS = {
     vSlow: 8.5,
     stallSink: 2.0,
     trimK: 1.08,
-    ldK: 1
+    ldK: 1,
+    strength: 84
   },
   /* The Moyes Gecko 155, a kingposted intermediate between the Malibu and the Litesport. From moyes.com.au's spec page and the owner's manual
        (version 3, December 2016): 14.4 m2, 9.66 m span, AR 6.5, nose angle 124 degrees, 29.5 kg, Vne 85 kph, Va 74 kph, trim 32 kph, stall 26 kph,
@@ -142,7 +145,7 @@ const GLIDERS = {
     vg: true,
     woEasy: true,
     woBankMax: 140 * DEG,
-    strength: 64, // (how much aerobatics it takes, of 100: the least of them; a field of its own, so that the Sport 3's is not copied)
+    strength: 46, // (how much aerobatics it takes, of 100: the least of them; a field of its own, so that the Sport 3's is not copied)
     vgTwitch: 1, // (how twitchy the roll gets with the VG full in a dive, 0 to 1: its own for the same reason)
     area: 14.4,
     areaFt: 155,
@@ -236,7 +239,8 @@ const GLIDERS = {
     vSlow: 9.4,
     stallSink: 2.2,
     trimK: 1.08,
-    ldK: 1.06
+    ldK: 1.06,
+    strength: 77
   }, // ldK: launch dive depth (src/sim/flight.js)
   /* The training glider: the Wills Wing Alpha 235. Published: size, weight, the speed of least sink (17 mph) and Vne (45 mph; the manual says 42 to 44).
      All else is ours (docs/TRAINING-HILLS.md). Its polar is that of a pilot who hangs upright, as everybody does at the hills: 300 ft/min at trim (5 to 1),
@@ -404,7 +408,7 @@ function refreshGliderSpec() {
     w = imperial ? `${GL.spanFt} ft` : `${GL.spanM} m`,
     m = imperial ? `${GL.lb} lb` : `${GL.kg} kg`;
   const sink = imperial ? `${Math.round(P.minSink / FPMs)} fpm` : `${P.minSink.toFixed(1)} m/s`;
-  e.textContent = `${GL.maker} ${GL.name}: ${a}, ${w} span, aspect ratio ${GL.ar}, ${m}. Vne ${sp(P.vne)}, Va ${sp(P.va)}, min sink at ${sp(GL.vms)} (about ${sink}). Best glide about ${P.LD.toFixed(1)}:1 at ${sp(P.vBG)}. ${GL.tame ? 'Slow and forgiving: it does no wingovers.' : 'Dive for speed: hard bank gives big wingovers.'}`;
+  e.textContent = `${GL.maker} ${GL.name}: ${a}, ${w} span, aspect ratio ${GL.ar}, ${m}. Vne ${sp(P.vne)}, Va ${sp(P.va)}, min sink at ${sp(GL.vms)} (about ${sink}). Best glide about ${P.LD.toFixed(1)}:1 at ${sp(P.vBG)}.${GL.tame ? '' : ` Structural integrity ${SW.breakup.integrity()} of 100.`} ${GL.tame ? 'Slow and forgiving: it does no wingovers.' : 'Dive for speed: hard bank gives big wingovers.'}`;
   if (th && GL.tame)
     th.textContent = 'Slow and steady: it does no wingovers, and pushed all the way out it mushes down with its wings level. ';
   else if (th)

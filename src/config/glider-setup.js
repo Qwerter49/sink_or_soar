@@ -15,7 +15,7 @@
      tuned(g)            glider numbers g with your trim
      frame(setup)        names what the shape of the frame depends on, for whoever keeps shapes
 
-   What flies differently: `trim` alone (TRIM, below). In career mode the speed base tube, the aero down tubes and the aero king post help as ever once you
+   What flies differently: `trim` alone (TRIM, below). `wires` count for how much the glider bears before it breaks (src/sim/breakup.js). In career mode the speed base tube, the aero down tubes and the aero king post help as ever once you
    own them (modes/career.js), whatever you hang on the glider. All else is looks.
    Saved: in free flight under `setups`, in career mode with the glider in the career's own save. Only what differs from the glider as it comes is kept, so a
    new default reaches everybody who has not picked that part.
@@ -98,7 +98,11 @@ SW.gliderSetup = (() => {
         {
           id: 'wires',
           name: 'Wires',
-          list: [o('thin', '5/64 in', 'Thin'), o('stock', '3/32 in', 'As it comes'), o('heavy', '1/8 in', 'For hard use')]
+          list: [
+            o('thin', '5/64 in', 'Thin: breaks sooner'),
+            o('stock', '3/32 in', 'As it comes'),
+            o('heavy', '1/8 in', 'Strongest, for aerobatics')
+          ]
         }
       ]
     },

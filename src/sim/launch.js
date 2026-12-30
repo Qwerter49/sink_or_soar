@@ -237,6 +237,7 @@ function goProne() {
 }
 /* A tap on the screen (or Space): start the run when ready, go prone after take-off. */
 function launchTap() {
+  if (SW.breakup.tapped()) return; // broken in the air: it throws the parachute (src/sim/breakup.js)
   if (SW.tow && SW.tow.on && state === 'flying') {
     SW.tow.release();
     return;
@@ -278,9 +279,11 @@ function updateLaunchUI() {
   const tap = coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
-    prone = !noProne() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
-  const fin = !ready && !run && !prone && state === 'flying' && !SW.lessons.on() ? landingCue(tap) : null; // (a lesson has its own cues)
-  count.hidden = !(ready || run || prone || fin);
+    prone = !noProne() && !SW.breakup.on() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
+  const broke = SW.breakup.cue(tap); // (broken in the air: src/sim/breakup.js)
+  const fin = !ready && !run && !prone && state === 'flying' && !SW.lessons.on() && !SW.breakup.on() ? landingCue(tap) : null; // (a lesson has its own cues)
+  count.classList.toggle('broke', !!broke);
+  count.hidden = !(ready || run || prone || fin || broke);
   if (count.hidden) return;
   count.classList.add('ready');
   const cs = $('countS'),
@@ -317,6 +320,7 @@ function updateLaunchUI() {
               ? 'LEFT WING UP · LEAN LEFT'
               : '';
     cs.innerHTML = `<span class="${cue ? 'lwBad' : 'lwGood'}">${cue || 'NOSE LEVEL'}</span>`;
-  } else if (fin) cs.innerHTML = `<span class="${fin[1] ? 'lwGood' : 'lwBad'}">${fin[0]}</span>`;
+  } else if (broke) cs.innerHTML = `<span class="lwBad">${broke[0]}</span>`;
+  else if (fin) cs.innerHTML = `<span class="${fin[1] ? 'lwGood' : 'lwBad'}">${fin[0]}</span>`;
   else cs.textContent = `${tap} TO GO PRONE`;
 }

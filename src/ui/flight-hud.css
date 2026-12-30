@@ -487,6 +487,18 @@ body.noVario #hud #flareTape {
   font-size: clamp(14px, 1.9vmin, 21px);
   border-left: 4px solid var(--golden);
 }
+/* Broken in the air: what to press, large and in the middle (sim/breakup.js) */
+#count.ready.broke #countS {
+  inset: auto;
+  left: 50%;
+  bottom: 24%;
+  font: 400 clamp(20px, 3.4vmin, 38px)/1.1 var(--display);
+  background: #9b261b;
+  border: 3px solid var(--paper);
+}
+#count.broke .lwBad {
+  color: #fff8de;
+}
 #count .lwGood {
   color: var(--climb);
 }

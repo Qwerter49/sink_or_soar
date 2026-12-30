@@ -220,6 +220,12 @@ function updateCamera(dt, moved = dt) {
     return;
   }
   updateLook(dt / gamePace); // (you look around in real time, at any game speed)
+  if (SW.breakup.on()) {
+    setPilotSelfVisible(true);
+    chaseSnap = true;
+    SW.breakupCam.frame(dt / gamePace);
+    return;
+  } // broken in the air: from far off (src/render/breakup-cam.js)
   if (CRASH.camOn()) {
     setPilotSelfVisible(true);
     CRASH.camera(dt);
@@ -404,7 +410,7 @@ function eyesTo() {
   if (camera.position.y < floor) camera.position.y = floor;
 }
 function updateStreaks() {
-  const op = state === 'flying' ? clamp((feelV() - 22) / 25, 0, 0.5) * (1 - stallHush()) : 0;
+  const op = state === 'flying' && !SW.breakup.on() ? clamp((feelV() - 22) / 25, 0, 0.5) * (1 - stallHush()) : 0;
   streakMat.opacity = op;
   if (op <= 0) return;
   camera.getWorldDirection(tmp);

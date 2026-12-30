@@ -900,14 +900,14 @@ function showResult(kind, lost) {
     tag,
     sub,
     partsRows = null;
-  const speed = crashCause === 'launch-tail' ? '' : ` at ${spdF(S.v)} ${spdU()}`; // (its sentence speaks of the wind, and this isn't the wind's speed)
-  const why = `${CAUSE[crashCause] || 'Crashed'}${speed}.${CRASH.damage ? ' ' + CRASH.damage : ''}`; // (what broke: src/render/crash-fx.js)
+  const speed = ['launch-tail', 'breakup'].includes(crashCause) ? '' : ` at ${spdF(S.v)} ${spdU()}`; // (its sentence speaks of the wind, and this isn't the wind's speed)
+  const why = `${crashCause === 'breakup' ? SW.breakup.words() : CAUSE[crashCause] || 'Crashed'}${speed}.${CRASH.damage ? ' ' + CRASH.damage : ''}`; // (what broke: src/render/crash-fx.js)
   if (ffOn()) {
     // free flight and cross-country: the flight scored on its own terms (src/sim/free-score.js)
     if (xcMode() && SW.xc.task) SW.rivals.finishDay(rivalT); // the other pilots fly out the day first: placing is final
     const parts = ffParts();
     final = ffTotal();
-    tag = kind === 'crash' ? 'CRASHED' : 'LANDED';
+    tag = kind === 'crash' ? (SW.breakup.soft() ? 'DOWN BY PARACHUTE' : 'CRASHED') : 'LANDED';
     if (xcMode()) {
       // cross-country: free-flight points with the turnpoints on top
       tag = SW.xc.reachedGoal ? (xcPlace() === 1 ? 'WINNER' : 'GOAL') : kind === 'crash' ? 'CRASHED' : 'LANDED OUT';

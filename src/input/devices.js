@@ -94,6 +94,11 @@ $('c').addEventListener('pointerdown', e => {
   // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
   // The finger that holds the bar through the launch stays down (src/sim/launch-stance.js): then a second one's tap goes prone.
   const heldOff = SW.launchStance.on() && state === 'flying' && S.upright && S.airT <= 8;
+  if (SW.breakup.on()) {
+    SW.breakup.tapped(); // broken in the air: any press throws the parachute, however long it is held (src/sim/breakup.js), and looks around
+    startLook(e, true);
+    return;
+  }
   if (touch.id === null || heldOff || SW.autopilot.on()) tapStart = newest; // (a tap ends the autopilot, with another finger on the bar too)
   const flyByTouch = steering.by() === 'touch';
   if (bar2On() && !isMouse && flyByTouch) {

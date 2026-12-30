@@ -52,6 +52,8 @@ function resetPilot() {
   ffReset();
   clearWhack();
   CRASH.reset(); // a mended glider (src/render/crash-fx.js)
+  SW.breakup.reset();
+  SW.breakupCam.reset();
   const st = E.world.start;
   S.heading.set(st.dx, 0, st.dz).normalize();
   S.gs = 0;

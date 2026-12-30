@@ -2,7 +2,7 @@
    drawPicture() shows it, unless the player's FRAME RATE limit says that it is too soon for another picture (pictureDue).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/run-state.js, modes/spectate.js, render/glider-model.js, sim/flight-state.js, app/shared.js, util/util.js, input/devices.js,
-     sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
+     sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, sim/breakup.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
      ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
      render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js,
      audio/audio.js, render/streamer.js, render/gfx.js, render/gfx-options.js,
@@ -34,6 +34,7 @@ const speedBtns = [
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
 SW.setSimSpeed = (k, lit) => {
   if (lit === undefined && state === 'flying' && SW.ferry.on()) return; // the lesson sets the pace
+  if (SW.breakup.on() && k > 1) return; // (no hurry while you fall)
   lit ??= k;
   simSpeed = k;
   litSpeed = lit;
@@ -130,7 +131,7 @@ function slowPart(dt) {
   landing = S.airT > 8 && S.agl < CUSTOM.land[landing ? 1 : 0] && landArea();
   axes();
   const steep = Math.abs(S.vdir.y) > Math.sin(CUSTOM.dive) || Math.abs(Math.atan2(-_r.y, _u.y)) > CUSTOM.bank,
-    trick = WO.on || S.rolling || S.loopOn || S.spin || (steep && S.airT > 8 && !SW.autopilot.on());
+    trick = WO.on || SW.breakup.on() || S.rolling || S.loopOn || S.spin || (steep && S.airT > 8 && !SW.autopilot.on());
   slowFor = trick ? CUSTOM.after : Math.max(0, slowFor - dt);
   return landing || slowFor > 0;
 }
@@ -235,9 +236,14 @@ function flyStep(dt, seen) {
         SW.hillFlight.step(h); // on the wheels, at the training hills
         continue;
       }
+      if (SW.breakup.on()) {
+        if (SW.breakup.fall(h)) crash(); // it broke in the air, and is down now
+        continue;
+      }
       SW.autopilot.steer(h);
       step(h);
       SW.autopilot.felt(h);
+      SW.breakup.fly(h); // does the glider bear that? (src/sim/breakup.js)
       SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
       if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)
@@ -307,6 +313,7 @@ function drawPicture(t, dt) {
     hlRecord(gdt, reps);
   }
   CRASH.step(gdt); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
+  if (state !== 'replay' && state !== 'paused') SW.breakup.draw(gdt); // broken in the air: the parachute
   updateGroundShadow(); // the glider's shadow on the ground: a height cue for the flare (src/render/ground-shadow.js)
   const rivalsOn = xcMode() && !['menu', 'loading', 'analysis'].includes(state); // (the analysis draws its own markers)
   if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries))

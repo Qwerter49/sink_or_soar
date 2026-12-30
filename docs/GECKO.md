@@ -90,4 +90,4 @@ comes as Technora and opens the workshop.
 
 Made while building; change them freely: the prices ($700 used, $2,800 new, $900 for a new sail); Technora as the sail it comes with; the used
 Gecko's white Dacron; the bird's place and size on the Gecko; the full-VG trim, glide and roll numbers; the Gecko in the middle storage box of a
-free Full day when it is the glider you picked last; `strength: 64` (asked for by the thread that builds glider strength).
+free Full day when it is the glider you picked last; `strength: 46`, the weakest of them (PHYSICS.md section 2, Breaking up).
