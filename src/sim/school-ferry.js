@@ -82,7 +82,7 @@
       bank = Math.atan2(-_r.y, _u.y),
       limit = a.passed ? 23 * DEG : 9 * DEG,
       want = clamp((error * S.v) / ((a.passed ? 1 : 4) * G * TURN), -limit, limit),
-      full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax;
+      full = GL.bankMax;
     input.roll = clamp((want + (want - bank)) / full, -1, 1);
   }
 

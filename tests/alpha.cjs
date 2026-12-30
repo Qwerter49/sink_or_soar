@@ -65,7 +65,6 @@ const PARTS = {
         'the same lying down',
         'e => { S.pos.y += 2500; E.world.uprightOnly = S.upright = false; random(100)(e); E.world.uprightOnly = true; }'
       ],
-      ['simplistic controls', "e => { ctlMode = 'simple'; fly(4, 1, 0, e); fly(10, -1, 1, e); ctlMode = 'real'; }"],
       ['twice the speed', 'e => { simSpeed = 2; fly(6, 1, 0, e); fly(12, -1, 1, e); simSpeed = 1; }']
     ]) {
       const w = H.run(`worst(${how})`);

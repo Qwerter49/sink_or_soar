@@ -175,7 +175,7 @@
   const keysHold = () =>
     on() &&
     (state === 'ready' || state === 'launch' || (state === 'flying' && off && (S.airT < AIR.deeper[0] || (kept && staysUpright()))));
-  const keyPull = held => (Math.min(1, need() + 0.03) * smooth(0, 0.9, held)) / (simpleCtl() ? 1 : 1 + 0.4 * vgS.v); // (readInput adds the VG's part, but for the simplistic controls)
+  const keyPull = held => (Math.min(1, need() + 0.03) * smooth(0, 0.9, held)) / (1 + 0.4 * vgS.v); // (readInput adds the VG's part)
 
   function cue() {
     if (S.lA > OFF.high) return 'NOSE HIGH \u00b7 HOLD THE BAR IN';

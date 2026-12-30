@@ -10,7 +10,7 @@
    A tap on the screen ends it, until you have left the ridge's lift for a while. It also ends when you fly away from the ridge or turn round (it starts again along the new way), and when a thermal ride or a glide starts, which go before it.
 
    To tune it: RUN below. Uses: util/util.js, sim/autopilot.js, app/tryouts.js; in flight world/ridge-lift.js (inst), sim/flight-state.js, sim/wind.js (windHere),
-     config/gliders.js, ui/settings.js (simpleCtl), ui/hud.js (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
+     config/gliders.js, ui/hud.js (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
   const RUN = {
@@ -188,7 +188,7 @@
       secs = Math.max(RUN.aim[0] / over / 2, 0.5 * pace * gamePace),
       want = clamp((a / secs) * (Math.max(S.v, 7) / (G * TURN)), -most, most),
       bank = Math.atan2(-_r.y, _u.y),
-      full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax,
+      full = GL.bankMax,
       line = (want + (want - bank)) / full;
     const hands = input.roll,
       firm = Math.abs(hands) > RUN.firm,

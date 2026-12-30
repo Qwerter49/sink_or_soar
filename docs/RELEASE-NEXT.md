@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 629: SETTINGS has no CONTROLS row. Fly the Falcon and the Litespeed: they should feel exactly as they did with Realistic.
+
 Build 628: DEV screen: two game speeds, and one switch less under ASSISTS IN CUSTOM FLIGHTS.
 
 Build 627: Cross-country task with imperial units: the turnpoint pointer says miles, and the GLIDE box agrees with the vario.

@@ -874,43 +874,6 @@ function readInput(dt) {
     calibrate();
     LS.levelAgain(); // (standing on the launch: only once the phone is held still)
   }
-  if (simpleCtl()) {
-    // SIMPLISTIC controls (menu CONTROLS): the original game's input, linear and lightly smoothed, no expo, bar springs or flicks
-    const amtS = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds up to full over about 1.5 s
-    if (byDrag) {
-      r = (touch.x - touch.x0) / 220;
-      p = (touch.y - touch.y0) / 110;
-      if (invertPitch) p = -p;
-    }
-    if (kr || kp) {
-      r = clamp(r + kr * amtS(keyHold.r), -1, 1);
-      p = clamp(p + kp * (keyIn ? LS.keyPull(onRun ? keyHold.p : 1) : amtS(keyHold.p)), -1, 1);
-    } else if (byTilt && tilt.levelled) {
-      r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
-      p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
-      if (invertPitch) p = -p;
-    }
-    if (pad.on && (pad.lx || pad.ly || pad.rx || pad.ry)) {
-      const q = padBar(),
-        pp = invertPitch ? -q.p : q.p;
-      r = clamp(r + q.r, -1, 1);
-      p = clamp(p + pp, -1, 1);
-    }
-    r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!pad.lx));
-    if (fast) {
-      r = fast.roll(rcExpo(clamp(r, -1, 1), RC.expoR), dt, !!kr);
-      p = fast.pitch(clamp(p, -1, 1));
-    }
-    r *= SW.cold.grip;
-    if (p < 0) p *= SW.cold.grip;
-    const ks = Math.min(1, dt * 10);
-    barV.r = barV.p = 0;
-    input.snapR = input.snapP = 0;
-    input.kb = false;
-    input.roll = lerp(input.roll, clamp(r, -1, 1), ks);
-    input.pitch = lerp(input.pitch, clamp(p, -1, 1), ks);
-    return;
-  }
   // In flight a tap is gentle and holding a key builds the input up to full over about 1.5 s. On the launch run the bar needs fine,
   // small corrections, so a key starts from nothing and leans in gradually (about 0.4 after half a second, 0.85 at most).
   // Roll keys go through the expo too: a tap is ~0.29 bank input, a long hold still reaches full.

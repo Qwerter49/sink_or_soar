@@ -409,7 +409,7 @@
       most = chosen ? own : Math.min(own, AIM.lean, Math.atan((AIM.rate * Math.max(S.v, 7)) / (pace * gamePace * G * TURN))),
       over = Math.max(CRUISE.steer[0], CRUISE.steer[1] * pace * gamePace),
       bank = Math.atan2(-_r.y, _u.y),
-      full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax,
+      full = GL.bankMax,
       level = to ? clamp((aside(to.x, to.z) / over) * (Math.max(S.v, 7) / (G * TURN)), -most, most) : 0;
     input.roll = clamp((level + (level - bank)) / full, -1, 1);
   }

@@ -12,7 +12,7 @@
 
    It is on rails: a ring round the middle that the thermal reports (at a lower level: beside it, sim/thermal-skill.js), wind or not, flown at a calm turn rate at any sim speed (settle). The thermal does not die under it: its age stands still at its best (stayAlive) and runs on after the ride.
 
-   To tune it: RIDE below. Uses: util/util.js, sim/autopilot.js, sim/thermal-skill.js, app/tryouts.js; in flight sim/coring.js, sim/flight-state.js, config/gliders.js, ui/settings.js (simpleCtl,
+   To tune it: RIDE below. Uses: util/util.js, sim/autopilot.js, sim/thermal-skill.js, app/tryouts.js; in flight sim/coring.js, sim/flight-state.js, config/gliders.js, ui/settings.js (
      lenF), ui/hud.js (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
@@ -122,7 +122,7 @@
     S.v = Math.max(S.v, V_STALL * 1.12); // (the rough air under a cloud can't stall it out of the thermal)
     axes();
     const bank = bankNow(),
-      full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax; // what the whole bar asks for (rollRate, sim/flight.js)
+      full = GL.bankMax; // what the whole bar asks for (rollRate, sim/flight.js)
     const want = RIDE.bank * dir;
     input.roll = clamp((want + (want - bank) * 1.5) / full, -1, 1);
     input.pitch = clamp(-0.08 + (V_STALL * 1.28 - S.v) * 0.2, -0.08, 0.4); // near the slowest sink, and no slower

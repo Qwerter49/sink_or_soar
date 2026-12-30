@@ -341,7 +341,7 @@ const UPRIGHT_ROLL_BOOST = 0.6, // upright after launch the roll is up to 1.6x s
      r, p   roll and pitch input after softening (-1 .. 1; p > 0 = pulled in)
      ug     roll authority, 1 prone or on final .. 1.6 upright after launch (the body hangs low and swings the bar further)
      mush   0 flying cleanly .. 1 at the edge of the stall; ma = 1 - 0.6 x mush scales the roll and pitch rates down near the stall
-     looping, ARC (the simple bar-to-bank law of the SIMPLISTIC controls), gb (the glide angle at this speed, deg) */
+     looping, gb (the glide angle at this speed, deg) */
 function readControls(dt) {
   S.airT = (S.airT || 0) + dt;
   S.upK = lerp(S.upK || 0, S.upright ? 1 : 0, Math.min(1, dt * 3));
@@ -371,16 +371,13 @@ function readControls(dt) {
   S.hardR = Math.abs(r) > HARD ? (S.hardR || 0) + dt : 0;
   S.hardP = p < -HARD ? (S.hardP || 0) + dt : 0; // how long the control has been held at its limit
   const looping = !!S.loopOn;
-  // ARC: the simple bar-to-bank / bar-to-pitch law, which the SIMPLISTIC setting (menu CONTROLS) puts on any glider, on that
-  // glider's own physics.
-  const ARC = simpleCtl(),
-    // (gb: the glide angle the nose holds at trim, deg)
-    gb = Math.asin(clamp(polarSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.9)) / DEG;
+  // gb: the glide angle the nose holds at trim, deg
+  const gb = Math.asin(clamp(polarSink(Math.max(S.v, 5)) / Math.max(S.v, 5), 0, 0.9)) / DEG;
   S.warn =
     state === 'flying' && !S.stalled && S.airT > 3
       ? clamp((V_STALL * (GL.warnHi || 1.3) - S.v) / (V_STALL * ((GL.warnHi || 1.3) - 1)), 0, 1)
       : 0; // approaching the stall: HUD warning, beeps and a wing buffet
-  return { r, p, ug, mush, ma, looping, ARC, gb };
+  return { r, p, ug, mush, ma, looping, gb };
 }
 /* Roll authority by airspeed: how much of the glider's roll rate the bar gets at speed v (m/s), as a share 0 .. 1. The three numbers are each
    glider's own (src/config/gliders.js):
@@ -388,7 +385,7 @@ function readControls(dt) {
      at trim                         GL.rollTrim: the wing answers slowly, and a turn is started with a little speed first
      GL.rollSlowV x trim or less     ROLL_SLOW: next to nothing, for rolling in and for rolling out; pull in for speed to get the roll back
    The curve is flat round trim, so small changes of speed there don't change the feel. It goes by the trim speed of the moment, so it moves
-   with the VG. It scales the rate, not the bank asked for. Wingovers, loops, barrel rolls and SIMPLISTIC controls have their own roll. */
+   with the VG. It scales the rate, not the bank asked for. Wingovers, loops and barrel rolls have their own roll. */
 const ROLL_SLOW = 0.08;
 const rollAuthority = v =>
   v < GL.vTrim
@@ -416,7 +413,7 @@ const finalBank = (v, full) =>
   );
 /* 5. Roll. Returns rr, the roll rate (rad/s, + = rolling right), and slip (0 .. 1, how far the turn is slipping). */
 function rollRate(dt, c, bank, gam, fastSim, woOn) {
-  const { r, p, ug, ma, looping, ARC } = c;
+  const { r, p, ug, ma, looping } = c;
   // Wingover: with full roll while fast (above manoeuvring speed Va) the wing can be thrown past vertical, up to 140 deg of bank; as the
   // speed bleeds off in the turn the limit eases back to 86 deg and the wing rolls out
   S.vPeak = Math.max(S.v, (S.vPeak || S.v) - 5 * dt);
@@ -428,46 +425,44 @@ function rollRate(dt, c, bank, gam, fastSim, woOn) {
   const vEff = S.vPeak; // the speed you rolled in with counts for a moment, so a wingover can be carried over the top
   // Hard bank: full roll at speed banks past the normal limit up to GL.hardBank. The extra bank comes in smoothly with how far the bar is
   // over (|r| 0.55 -> 1) and with speed over a wide band around Va, and past the normal limit the wing rolls on slowly (hardEase below).
-  const bankN = ARC ? 0 : Math.min(GL.bankMax, 86 * DEG),
+  const bankN = Math.min(GL.bankMax, 86 * DEG),
     hardB = GL.hardBank || 176 * DEG;
-  const hk = ARC || S.stalled ? 0 : U.smooth(0.55, 1.0, Math.abs(r)) * U.smooth(GL.va * 0.72, GL.va * 1.1, vEff);
-  let bankCap = ARC ? 0 : lerp(bankN, hardB, hk);
+  const hk = S.stalled ? 0 : U.smooth(0.55, 1.0, Math.abs(r)) * U.smooth(GL.va * 0.72, GL.va * 1.1, vEff);
+  let bankCap = lerp(bankN, hardB, hk);
   // Falcon: no aggressive bank. Past GL.slipBank more roll does not bank it further: the turn slips instead (the
   // heading turns less, the wing sinks more). (bankCap is the bank the full roll would go to; slip = how far past the limit the bar asks.)
   // Turns want a little pull-in: at trim with the bar neutral or pushed out the wing rolls in slowly and banks less
   // (a wide, slow turn); a little pull-in, or the speed it brings, gives the full roll rate and bank.
-  const tEase = ARC || fastSim ? 1 : Math.max(U.smooth(-0.05, 0.3, p), U.smooth(GL.vTrim, GL.vTrim * 1.35, S.v)),
+  const tEase = fastSim ? 1 : Math.max(U.smooth(-0.05, 0.3, p), U.smooth(GL.vTrim, GL.vTrim * 1.35, S.v)),
     rEase0 = lerp(0.75, 1, tEase);
-  if (!ARC) bankCap *= lerp(0.85, 1, tEase);
-  let slip = GL.slipBank && !ARC ? U.smooth(0, 0.35, (Math.abs(r) * bankCap) / GL.slipBank - 1) : 0;
+  bankCap *= lerp(0.85, 1, tEase);
+  let slip = GL.slipBank ? U.smooth(0, 0.35, (Math.abs(r) * bankCap) / GL.slipBank - 1) : 0;
   // Slipping turn: hard roll with the bar pulled well in and the wing steep slips toward the low wing: the
   // heading turns less, it sinks more, it slides sideways and the wing shudders (where slip is used below).
-  if (!ARC && !S.stalled && !GL.tame)
+  if (!S.stalled && !GL.tame)
     slip = Math.max(slip, U.smooth(0.6, 1.0, Math.abs(r)) * U.smooth(0.2, 0.75, p) * U.smooth(bankN * 0.6, bankN, Math.abs(bank)));
   S.slip = slip;
   // on final the bar asks for little bank, less the slower you are
-  const fk = finalK(),
-    normal = ARC ? (GL.tame ? GL.bankMax : 80 * DEG) : bankCap,
-    capped = lerp(normal, Math.min(normal, finalBank(S.v, normal)), fk);
-  if (!ARC) bankCap = capped;
+  const fk = finalK();
+  bankCap = lerp(bankCap, Math.min(bankCap, finalBank(S.v, bankCap)), fk);
   // Bank target: the stick sets it; the Falcon's slip limit only clips it.
-  let tgtB = GL.slipBank && !ARC ? clamp(r * bankCap, -GL.slipBank, GL.slipBank) : r * bankCap;
+  let tgtB = GL.slipBank ? clamp(r * bankCap, -GL.slipBank, GL.slipBank) : r * bankCap;
   if (GL.tame) tgtB *= U.smooth(V_STALL * 0.9, V_STALL, S.v); // (it levels its wings in the mush)
   // Fast sim speeds: the wing banks that much faster on screen, so a thumb would overshoot past vertical and the nose fall through. There
   // the bank stops at 62 deg (plenty to core a thermal); wingovers are left alone.
-  if (fastSim && !ARC && !WO.on) tgtB = clamp(tgtB, -62 * DEG, 62 * DEG);
+  if (fastSim && !WO.on) tgtB = clamp(tgtB, -62 * DEG, 62 * DEG);
   // Let go of the bar or ease it back toward centre: the wing levels slowly on its own (x LET_GO centred, x0.75 easing off); rolling the
   // other way has its own limit (below). The neutral-bar roll-in ease (rEase) is for rolling in; that limit counts it too.
   const rollingIn = Math.abs(tgtB) > Math.abs(bank) && tgtB * bank >= 0;
-  const ro = !ARC && !fastSim && !rollingIn && r * bank >= -0.01 && Math.abs(bank) < 100 * DEG ? (Math.abs(r) < 0.08 ? LET_GO : 0.75) : 1,
+  const ro = !fastSim && !rollingIn && r * bank >= -0.01 && Math.abs(bank) < 100 * DEG ? (Math.abs(r) < 0.08 ? LET_GO : 0.75) : 1,
     // (past the normal bank limit the wing rolls on slowly into the hard bank)
-    hardEase = rollingIn && !ARC ? lerp(1, 0.4, U.smooth(bankN - 4 * DEG, bankN + 16 * DEG, Math.abs(bank))) : 1,
+    hardEase = rollingIn ? lerp(1, 0.4, U.smooth(bankN - 4 * DEG, bankN + 16 * DEG, Math.abs(bank))) : 1,
     rEase = rollingIn ? rEase0 * hardEase : 1;
   // pulling while rolling in: the roll-in is a little slower so the nose can climb before the wing is thrown over
   const rs = 1 - 0.5 * U.smooth(0.3, 0.8, -p) * U.smooth(115 * DEG, 80 * DEG, Math.abs(bank));
   // Barrel roll, on a glider with GL.canRoll (the RX): full roll held at speed (past Va) takes the wing past vertical, and once it is over
   // 150 deg it keeps rolling, right round. Let the roll go, run out of speed, stall, loop or wingover and it stops.
-  if (GL.canRoll && !ARC) {
+  if (GL.canRoll) {
     if (S.rollOn) {
       if (Math.abs(r) < HARD || S.stalled || S.v < V_STALL * 1.5 || looping || woOn) S.rollOn = false;
     } else if (
@@ -497,15 +492,14 @@ function rollRate(dt, c, bank, gam, fastSim, woOn) {
   }
   let rr;
   if (S.rollOn) rr = Math.sign(r) * GL.rollMax * ma + turb.roll;
-  else if (!ARC && looping) rr = r * 0.6 + turb.roll + GL.loopSkew * 0.55 * Math.sin(S.loopAcc * 0.5 + 0.6);
-  else if (!ARC) rr = clamp((tgtB - bank) * gain * ro, -most, most) + turb.roll;
-  else rr = clamp((r * capped - bank) * 3 * ug * calm, -2.4 * ma * ug, 2.4 * ma * ug);
+  else if (looping) rr = r * 0.6 + turb.roll + GL.loopSkew * 0.55 * Math.sin(S.loopAcc * 0.5 + 0.6);
+  else rr = clamp((tgtB - bank) * gain * ro, -most, most) + turb.roll;
   return { rr, slip };
 }
 /* 6. Deep push-out held. */
 function holdPushOut(dt, c, fastSim) {
-  const { p, ARC } = c;
-  if (!ARC && !S.upright && !fastSim) {
+  const { p } = c;
+  if (!S.upright && !fastSim) {
     // deep push-out held (any time in the air, stall or not): released, it becomes a recovery dive (pushDive)
     const deep = U.smooth(0.5, 0.85, -p);
     if (deep > 0.05 && !S.stalled) S.pushT = (S.pushT || 0) + dt * deep;
@@ -519,7 +513,7 @@ function holdPushOut(dt, c, fastSim) {
    trim, pulled in is faster. The nose target gt is the glide angle at this speed plus kV / kVd degrees for each m/s too fast / too slow,
    and the nose moves toward it at GL.pGain, never faster than GL.pRate. The glider numbers are explained above GLIDERS (src/config/gliders.js). */
 function pitchRate(dt, c, bank, gam, fastSim, fl) {
-  const { p, mush, ma, looping, ARC, gb } = c;
+  const { looping } = c;
   let pr;
   if (S.stalled && fl > 0 && S.upright && !S.flareSt && S.agl > dartAGL())
     S.dart = true; // ballooned and stalled in the flare, well above the flare window ...
@@ -534,10 +528,6 @@ function pitchRate(dt, c, bank, gam, fastSim, fl) {
   else if (looping)
     // a loop is lopsided: the pull is uneven and the wing leans, never a perfect circle
     pr = GL.loopRate * Math.min(1, S.v / (GL.vFast * 0.6)) * (1 - 0.3 * GL.loopSkew * Math.sin(S.loopAcc * 0.9 + 0.4));
-  else if (ARC)
-    pr =
-      clamp(((p >= 0 ? -gb - p * 48 : -gb - p * 22 * (1 - mush)) * DEG - gam - (p > -0.4 ? 20 * DEG * mush : 0)) * 2.4, -1.6, 1.6 * ma) *
-      _u.y; // mushy and slow: the nose will not come up; let go and it dives to regain speed
   else pr = pitchFromBar(dt, c, bank, gam, fastSim);
   // the flare rounds out to a level path (no zoom); the speed goes into drag and a balloon
   if (fl > 0 && !S.stalled && !S.dart) pr = clamp((FLARE_GAM - gam) * 2.4, -1.6, 1.6) * Math.max(_u.y, 0);

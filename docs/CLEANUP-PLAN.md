@@ -19,7 +19,7 @@ Code:
 
 5. (Build 627) **The turnpoint pointer always says km**, also with imperial units (`updatePip` in `src/ui/hud.js`, and the watch line in `src/modes/spectate.js`). Use `dist1`, as the vario does.
 6. (Build 627) **Two glide ratios** worked out over the same 15 s, one for the GLIDE box (`updateGlideBox`) and one for the vario (`src/sim/flight-computer.js`). They can disagree in the first seconds. Let the box read the flight computer.
-7. **"How much bank does the full bar ask for" is copied into six files** (the four assists, `key-bank.js`, `fast-time.js`). One shared function.
+7. (Build 629) **"How much bank does the full bar ask for" is copied into six files** (the four assists, `key-bank.js`, `fast-time.js`). One shared function.
 8. (Build 628, realDetail still to do once the Lookout rebuild has landed) **Switches for things that are always there**: `watch`, `highlights`, `realDetail` in `src/util/util.js`, and notes about `tools/build-phone.mjs`, which is not in the repo. Remove them. `thermalFallout` and the phone's switches stay.
 9. (Build 628) **Styles nothing uses**: `.homeCard`, `.homeCards`, `.usaPick` in `src/ui/styles.css`. The unused-looking ones in `base.css` belong to the Arcade and stay.
 10. (Build 624) **Wrong in the docs**: DEV-ONLY.md and CLOUDS.md say that the cloud rows are on the DEV screen only. Everybody has had them in SETTINGS since Build 503.
@@ -34,7 +34,7 @@ Safe for players, but bigger, so last and each alone:
 
 |                | What overlaps                                                                                                                                                                         | Suggestion                                                                                 |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| B1             | **CONTROLS: Simplistic**, the first game's steering, beside Realistic. The assists, keys and fast time each carry a second case for it                                                | Remove it. Anybody on Simplistic moves to Realistic, which feels different                 |
+| B1 (Build 629) | **CONTROLS: Simplistic**, the first game's steering, beside Realistic. The assists, keys and fast time each carry a second case for it                                                | Remove it. Anybody on Simplistic moves to Realistic, which feels different                 |
 | B2             | **SAIL in SETTINGS** against the workshop. The workshop's sail colors go over it, but it is the only way to color the harness and helmet                                              | Move harness and helmet colors to the workshop, then remove SAIL. Picked colors carry over |
 | B3 (Build 624) | **LOW CLOUD in SETTINGS** against the day's weather: a player can overrule the sky                                                                                                    | Move it to the DEV screen; the weather decides                                             |
 | B4 (Build 624) | **CLOUDS in SETTINGS** against GRAPHICS SETTINGS, with an "Old look" from before Build 487                                                                                            | Move it to GRAPHICS SETTINGS and drop Old look                                             |

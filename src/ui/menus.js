@@ -120,16 +120,6 @@ function setQuality(k) {
   if (maxIsNew() && E.renderer && SW.STILL_MENU) return location.reload();
   SW.gfx.setQuality(k);
 }
-radioGroup(
-  $('ctlModes'),
-  [
-    { key: 'real', name: 'Realistic', sub: 'current bar feel' },
-    { key: 'simple', name: 'Simplistic', sub: 'original controls' }
-  ],
-  'c',
-  ctlMode,
-  setCtlMode
-);
 /* Steps the graphics down when this computer is too slow for them, going by the first seconds of flying, measured 6 s at a time.
    Max and Ultra first lower their own resolution (render/ultra/post.js), so they get three goes: Max steps down to Ultra, and Ultra to High,
    at once under 24 frames a second, or when the third 6 s are still under 42. High steps down to Low when its first 6 s are under 28. A level

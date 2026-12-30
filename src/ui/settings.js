@@ -14,13 +14,6 @@ let invertPitch = store.get('invert') === '1';
     $('optInvert').checked = $('optInvert2').checked = invertPitch;
   });
 });
-// Controls setting: REALISTIC (default, the layered bar model) or SIMPLISTIC (the original game's input + bar-to-bank / bar-to-pitch law, on the same glider physics).
-let ctlMode = store.get('ctl') === 'simple' ? 'simple' : 'real';
-const simpleCtl = () => ctlMode === 'simple';
-const setCtlMode = m => {
-  ctlMode = m === 'simple' ? 'simple' : 'real';
-  store.set('ctl', ctlMode);
-};
 let imperial = store.get('imperial') !== '0'; // imperial unless switched off (imperial on first launch)
 const spdF = v => Math.round(imperial ? v * 2.23694 : v * 3.6),
   lenF = m => (imperial ? m * 3.28084 : m),

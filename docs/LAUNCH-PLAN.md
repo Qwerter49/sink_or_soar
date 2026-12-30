@@ -94,7 +94,7 @@ The help on the hills fades over the lessons: full in lesson 1, no cues in lesso
 
 - Wind from behind on Full day mornings: an untidy run still counts against you.
 - Three attempts a day in competitions, and the step off a cliff edge.
-- Simplistic controls, two-hand bar, inverted pitch, 5x and 10x speed.
+- Two-hand bar, inverted pitch, 5x and 10x speed.
 - The flight after the first seconds: same speeds, dive and glide.
 
 ## Order of the builds

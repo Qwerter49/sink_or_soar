@@ -8,7 +8,7 @@
    sim/fast-time.js has the circle, and back from there the bank is kept again. After a thermal ride the
    wings level.
 
-   To tune it: KEEP below. Uses: util/util.js; in flight sim/flight-state.js (S, _r, _u), sim/flight.js (finalK), config/gliders.js (GL), ui/settings.js (simpleCtl),
+   To tune it: KEEP below. Uses: util/util.js; in flight sim/flight-state.js (S, _r, _u), sim/flight.js (finalK), config/gliders.js (GL),
      sim/fast-time.js, sim/autopilot.js, app/tryouts.js. Used by: input/devices.js (readInput). Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
@@ -61,7 +61,7 @@
       }
     }
     if (!kept) return r;
-    const full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax; // what the whole bar asks for (rollRate, sim/flight.js)
+    const full = GL.bankMax; // what the whole bar asks for (rollRate, sim/flight.js)
     return clamp((kept + (kept - bank) * 2) / full, -1, 1);
   }
   SW.keyBank = { KEEP, roll, kept: () => kept };
