@@ -474,6 +474,7 @@ Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has `o
 - `npm run check`, `npm run steering`, `npm run phone-menu`, `npm run smoke`, `npm run controls`, `npm run cloud-lift`, `npm run glory`, `npm run vario`, `npm run graphics`, `npm run own-body`, `npm run follow-cam`, `npm run pilot-pose`, `npm run dev-switches`; the `tests/playtest` scripts for what changed.
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
+- In a browser that still holds the files of the build now live (open that one first, then the new one, without clearing anything): the menu, a flight and the workshop load. A fresh browser hides mix-ups of old and new files, as after 672r. Code that loads a file by itself adds `SW.fresh` to its address (`src/util/util.js`).
 
 ## Rollback from 672r
 
