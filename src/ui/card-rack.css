@@ -103,7 +103,6 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   opacity: 0.24;
 }
 .rackTop,
-.rackBrand,
 #rackHome .rackTool,
 #rackHome .rackFoot,
 .rackFoot > button,
@@ -115,18 +114,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
 .rackTop {
   padding: max(12px, env(safe-area-inset-top)) max(3.6vw, env(safe-area-inset-right)) 0 max(3.6vw, env(safe-area-inset-left));
   gap: 0.85em;
-}
-.rackBrand {
-  margin-right: auto;
-  color: var(--ink);
-  text-transform: uppercase;
-  font:
-    800 1em/1 'Barlow Condensed',
-    sans-serif;
-  letter-spacing: 0.07em;
-}
-.rackBrand svg {
-  width: 2.6em;
+  justify-content: flex-end;
 }
 #rackHome .rackTool,
 #rackHome #btnFlyLast,
@@ -438,25 +426,13 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   #rackHome .rackTool {
     padding: 0.65em 0.6em;
   }
-  #rackHome .rackBrand {
-    font-size: 0.95em;
-  }
 }
 @media (max-width: 500px) {
-  #rackHome .rackBrand {
-    max-width: 8.5em;
-  }
-  #rackHome .rackBrand svg {
-    min-width: 2.7em;
-  }
   #rackHome .rackTop {
     gap: 0.6em;
   }
   #rackHome .rackFoot {
     font-size: clamp(12px, 3.65vw, 15px);
-  }
-  #rackHome .rackBrand {
-    letter-spacing: 0.04em;
   }
   #rackHome .rackTile {
     padding: 0.36em 0.36em 0.55em;
@@ -785,9 +761,6 @@ html #soundMix.overlay .card :is(.btn, .opt) {
   #rackHome .rackTool {
     font-size: 12px;
     padding: 0.6em;
-  }
-  #rackHome .rackBrand {
-    font-size: 11px;
   }
   #rackHome .rackTile .flyT {
     font-size: 11px;

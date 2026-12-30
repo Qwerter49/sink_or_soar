@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 65
 
 ## Waiting on DEV
 
+Build 660: "Lookout Mountain" and its logo are off the main menu. To try: open the main menu on the phone and see that Sound and Settings still sit at the top right.
+
 Build 659: photos and recording (Build 654) are off until switched on: DEV screen, RECORDING (`clipsOn`, `src/modes/clips.js`). Turn it on before trying 654.
 
 Build 658: saves move to sinkorsoar.com (`src/app/move.js`, `tools/domain/`; test: `npm run move`). Nothing happens until the address is set up and `MOVE` in `tools/domain/worker.js` is turned on. To try then: with `dev` on only, open the old DEV page on the phone; you should land on sinkorsoar.com/dev/ with your career and settings. If the game is on your home screen, add it again from the new address. Photos and recordings don't move: save them first. Tested in Chromium with both addresses stood in for. Not tested on a real phone or in Safari.
