@@ -34,7 +34,14 @@ function flyWingover({ key, vg = 0.25, roll = 1, push = 1, hz = 60, dive = 8, ke
   const prev = S.q.clone(),
     delta = new THREE.Quaternion(),
     last = new THREE.Quaternion();
-  let peak = 0, crest = 0, bank = 0, maxStep = 0, maxChange = 0, side = 1, climbed = false, upset = false;
+  let peak = 0,
+    crest = 0,
+    bank = 0,
+    maxStep = 0,
+    maxChange = 0,
+    side = 1,
+    climbed = false,
+    upset = false;
   const hold = link ? 11 : keyboard ? 3.2 : 2.65;
   for (let i = 0; i < (hold + 4) * hz; i++) {
     if (WO.on && WO.gam > 15 * DEG) climbed = true;
@@ -63,13 +70,19 @@ function flyWingover({ key, vg = 0.25, roll = 1, push = 1, hz = 60, dive = 8, ke
 }
 
 H.run(flyWingover.toString());
-assert.deepEqual([75, 90, 120].map(bank => H.run(`wingoverPoints(300, ${bank} * DEG)`)), [250, 300, 400]);
+assert.deepEqual(
+  [75, 90, 120].map(bank => H.run(`wingoverPoints(300, ${bank} * DEG)`)),
+  [250, 300, 400]
+);
 const fly = opts => {
   const result = H.run(`flyWingover(${JSON.stringify(opts)})`);
   console.log(JSON.stringify(opts), 'peak', result.peak.toFixed(1), 'crest', result.crest.toFixed(1), 'chain', result.chain);
   return result;
 };
-for (const [key, limit] of [['sport', 145], ['rx', 179]]) {
+for (const [key, limit] of [
+  ['sport', 145],
+  ['rx', 179]
+]) {
   for (const opts of [
     { roll: 1, vg: 0, hz: 30 },
     { roll: -1, vg: 1, hz: 120 },
@@ -81,7 +94,7 @@ for (const [key, limit] of [['sport', 145], ['rx', 179]]) {
     assert.ok(Math.abs(f.crest - limit) < 0.5, 'peak bank should carry through the crest on the commanded side');
     assert.ok(!f.upset && !f.active && Math.abs(f.bank) < 2, 'release should recover to level flight');
     assert.equal(f.count, 1);
-    assert.equal(f.points, Math.round(f.peak * 40 / 90));
+    assert.equal(f.points, Math.round((f.peak * 40) / 90));
     const hz = opts.hz || 60;
     assert.ok(f.maxStep * hz < 220 && f.maxChange * hz < 55, 'no abrupt rotation or reversal');
   }

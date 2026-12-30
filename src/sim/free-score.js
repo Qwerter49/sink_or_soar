@@ -191,11 +191,7 @@ function ffParts() {
     ],
     ['Spot landing', FF.spot, FF.spotD == null ? '-' : `${Math.round(lenF(FF.spotD))} ${lenU()} out`],
     ['Landing', FF.landPts, FF.landKind || '-'],
-    [
-      'Loops / rolls / wingovers',
-      FF.loops * FF_PTS.loop + FF.rolls * FF_PTS.roll + FF.woPoints,
-      `${FF.loops} / ${FF.rolls} / ${FF.wos}`
-    ]
+    ['Loops / rolls / wingovers', FF.loops * FF_PTS.loop + FF.rolls * FF_PTS.roll + FF.woPoints, `${FF.loops} / ${FF.rolls} / ${FF.wos}`]
   ].map(([a, p, v]) => [a, Math.round(p), v]);
 }
 const ffTotal = () =>

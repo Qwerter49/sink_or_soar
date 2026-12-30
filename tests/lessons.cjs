@@ -118,8 +118,10 @@ async function falcon() {
   await P.wait(20, 'SW.careerUi.open()');
   await hear(P);
   await P.wait(20, "state === 'ready'");
-  check('the Falcon starts at Lookout without repeating the lessons',
-    P.run("state === 'ready' && worldKey === 'lookout' && GL.key === 'falcon' && !SW.lessons.on()"));
+  check(
+    'the Falcon starts at Lookout without repeating the lessons',
+    P.run("state === 'ready' && worldKey === 'lookout' && GL.key === 'falcon' && !SW.lessons.on()")
+  );
   check('no errors', !P.errors.length, P.errors);
   process.exit(failed ? 1 : 0);
 }

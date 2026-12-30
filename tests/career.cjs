@@ -219,9 +219,11 @@ const PARTS = {
     const P = open({ career: JSON.stringify({ step: 2, lesson: 4, day: 3, flights: 2 }), lessons: '9' }),
       A = act(P);
     await A.fly();
-    check('an old Falcon hill save opens on the Lookout ramp',
+    check(
+      'an old Falcon hill save opens on the Lookout ramp',
       A.now().glider === 'falcon' && A.now().world === 'lookout' && !P.run('SW.lessons.on()') && A.now().state === 'ready',
-      A.now());
+      A.now()
+    );
     check('first Falcon flight', A.save().falconFlights === 0 && P.run('SW.career.guided(1)'));
   },
 
@@ -252,7 +254,9 @@ const PARTS = {
     check('a guided landing does the task', A.save().done.guidedField, P.text('#resSub'));
     check('...and says so', /^TASK DONE/.test(P.text('#resTag')), P.text('#resTag'));
     const beforeBox = P.run("store.get('career')");
-    P.run(`{ const s = SW.career.progress(); s.falconFlights = 5; s.flights = 7; s.done.both360 = 1; store.set('career', JSON.stringify(s)); }`);
+    P.run(
+      `{ const s = SW.career.progress(); s.falconFlights = 5; s.flights = 7; s.done.both360 = 1; store.set('career', JSON.stringify(s)); }`
+    );
     check('after five Falcon flights control is manual', !P.run('SW.career.guided()'));
     // The box pattern is next: each corner's marker stands on the ground, close enough to where the corner counts
     const marks = JSON.parse(

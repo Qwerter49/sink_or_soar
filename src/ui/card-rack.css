@@ -194,7 +194,7 @@ html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
   transform: rotate(1.8deg);
 }
 #rackHome #gameTitle i {
-  font: 400 0.37em/.96 var(--display);
+  font: 400 0.37em/0.96 var(--display);
   position: absolute;
   left: 88%;
   top: 30%;

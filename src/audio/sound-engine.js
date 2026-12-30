@@ -9,7 +9,8 @@
   const A = (SW.audio = {});
   let ac = null,
     master = null,
-    windBus, gearBus,
+    windBus,
+    gearBus,
     rumble = null,
     whistle = null,
     hiss = null,

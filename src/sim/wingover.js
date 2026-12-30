@@ -102,10 +102,7 @@ function woBank(dt, kT, r, push, power, over) {
   if (WO.gam > 0 && Math.abs(r) > 0.2)
     phT =
       Math.sign(r) *
-      Math.max(
-        Math.abs(phT),
-        lerp(0, 94 * DEG, GL.woEasy ? U.smooth(vs * 2.2, vs * 1.6, v) : U.smooth(vs * 1.85, vs * 1.4, v))
-      ); // close to the stall (sooner on the Sport 3) the high wing swings over by itself
+      Math.max(Math.abs(phT), lerp(0, 94 * DEG, GL.woEasy ? U.smooth(vs * 2.2, vs * 1.6, v) : U.smooth(vs * 1.85, vs * 1.4, v))); // close to the stall (sooner on the Sport 3) the high wing swings over by itself
 
   // A committed climbing turn can roll past the ordinary limit before the speed bleeds off.
   // Build the bank over about a second of climbing, carry it over the crest, then unwind

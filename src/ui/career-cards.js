@@ -120,8 +120,12 @@ SW.careerCards = (() => {
       tag: 'MOUNTAIN PILOT',
       title: 'Your first full day',
       html:
-        p('On your first five Falcon flights, Dusty flies you to downwind. Take control at 150 ft. The DOWNWIND, BASE and FINAL markers guide you on your first three.') +
-        p('From now on you start in the set-up area at dawn. Check the weather report, then head to the ramp when the wind is right. You can fly several times before dusk.') +
+        p(
+          'On your first five Falcon flights, Dusty flies you to downwind. Take control at 150 ft. The DOWNWIND, BASE and FINAL markers guide you on your first three.'
+        ) +
+        p(
+          'From now on you start in the set-up area at dawn. Check the weather report, then head to the ramp when the wind is right. You can fly several times before dusk.'
+        ) +
         list(
           `<b>Launch hours.</b> After ${limit(0).flights} mountain flights, launch before ${SW.day.text(limit(1).to)} or from ${SW.day.text(17)} on, in winds up to ${limit(1).wind} mph. Tasks earn recognition and money.`,
           '<b>Time.</b> Getting back up after a flight takes an hour. Hold SPEED UP THE DAY to wait for better conditions, or end the day to rest.',

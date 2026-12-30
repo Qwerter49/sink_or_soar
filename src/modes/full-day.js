@@ -530,9 +530,7 @@
     restReport() {
       const k = SW.career.event() === 'wing' ? 'careerWing' : 'career',
         r = recs[k] || parsed(KINDS[k]);
-      return r && r.over && r.next && r.next.day === SW.career.look().day
-        ? { forecast: r.next.forecast }
-        : null;
+      return r && r.over && r.next && r.next.day === SW.career.look().day ? { forecast: r.next.forecast } : null;
     },
     // The plan of the day under way (src/sim/day-weather.js), or null
     weather: () => record().weather || null,

@@ -77,7 +77,9 @@ SW.talkWords = (() => {
         ? `This one’s on the ${wing}, upright, in the apron. ${wing === 'Falcon' ? 'She floats farther than the Alpha. Give her time to slow down.' : 'Nothing fancy, just you and the air.'}`
         : `Signed off, man! This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks.`,
       ...(f.upright
-        ? ['I’ll fly you out and line you up on downwind. At 150 ft above the ground, you have the bar. Follow the DOWNWIND, BASE and FINAL markers on your first three flights on this wing.']
+        ? [
+            'I’ll fly you out and line you up on downwind. At 150 ft above the ground, you have the bar. Follow the DOWNWIND, BASE and FINAL markers on your first three flights on this wing.'
+          ]
         : []),
       `Here’s the job: ${f.task}`,
       'Tap to run. If it says NOSE HIGH, hold the bar in till it quits.'

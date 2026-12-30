@@ -56,7 +56,13 @@ module.exports = (H, check) => {
     E.liftAt = liftAt;
     return o;
   }`);
-  for (const [stage, count] of [['h2', 0], ['prone', 0], ['falcon', 0], ['daily', 4], ['daily', 5]]) {
+  for (const [stage, count] of [
+    ['h2', 0],
+    ['prone', 0],
+    ['falcon', 0],
+    ['daily', 4],
+    ['daily', 5]
+  ]) {
     const r = H.run(`flightToField('${stage}', ${count})`);
     if (count === 5) {
       check(r.state === 'flying' && r.first < 0 && r.manual, 'the sixth Falcon flight remains manual');
@@ -67,15 +73,27 @@ module.exports = (H, check) => {
     check(
       (r.upright ? r.first >= 0 && r.first < 0.05 : r.first > 1 && r.first < 1.1) &&
         r.speeds.map(s => s.to).join() === '20,5,2,1' &&
-        fast.dive <= 0 && house.from > 19 && house.d < 15 && r.roof < 5 &&
-        Math.abs(low.from - 5) < 0.15 && Math.abs(low.agl - 250) < 3 &&
-        Math.abs(final.from - 2) < 0.1 && r.jump < 0.16,
+        fast.dive <= 0 &&
+        house.from > 19 &&
+        house.d < 15 &&
+        r.roof < 5 &&
+        Math.abs(low.from - 5) < 0.15 &&
+        Math.abs(low.agl - 250) < 3 &&
+        Math.abs(final.from - 2) < 0.1 &&
+        r.jump < 0.16,
       `${name} smooth 20×, 5×, 2×, 1× over the farmhouse and field (${r.roof.toFixed(1)} m from roof)`
     );
     check(
-      r.state === 'flying' && r.low > 5 && r.released && r.simSpeed === 1 && r.manual &&
-        Math.abs(r.agl - 150) < 2 && Math.abs(r.along) < 25 && Math.abs(r.offset - 60) < 5 &&
-        r.dir > 0.9 && Math.abs(r.bank) < 6,
+      r.state === 'flying' &&
+        r.low > 5 &&
+        r.released &&
+        r.simSpeed === 1 &&
+        r.manual &&
+        Math.abs(r.agl - 150) < 2 &&
+        Math.abs(r.along) < 25 &&
+        Math.abs(r.offset - 60) < 5 &&
+        r.dir > 0.9 &&
+        Math.abs(r.bank) < 6,
       `${name} level on downwind at ${r.agl.toFixed(1)} ft, ${r.offset.toFixed(1)} m beside target with full control`
     );
   }
