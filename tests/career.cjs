@@ -21,6 +21,12 @@ const act = P => ({
     return this.read();
   },
   async read() {
+    // (a new career opens with a scene: tests/great-day.cjs)
+    for (let i = 0; i < 6 && !P.run("state === 'show' || SW.careerUi.open()"); i++) await P.wait(0.5);
+    if (P.run("state === 'show'")) {
+      P.run('SW.greatDay.sleep()');
+      await P.wait(1.5);
+    }
     const cards = [];
     let presses = 0;
     await P.wait(1);

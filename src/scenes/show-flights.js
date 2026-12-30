@@ -69,8 +69,11 @@
       { up: 1.183, pull: 2.703, secs: 3.683, load: [1.2, 2.972, 0.168, 0.138, 2.659, 1.6], bank: -160 }
     ]
   };
-  const ARRIVES = 17, // s before the top of the ramp that he comes into the show, soaring along the ridge from the right
-    LEAVES = 53; // s after it that he is out of sight, far down the ridge on the right
+  const ARRIVES = 19, // s before the top of the ramp that the show begins: he is far out over the valley, on his way in
+    LEAVES = 150, // s after it that the script ends. By then he has been parked in the sky for long, and drifts to and fro over the last DRIFTS s of it
+    DRIFTS = 60;
+  // The way in: he comes from the valley over the ridge, among the ones in the lift, and turns right behind the launch into the dive
+  const WHEEL = { secs: 3.4, bank: 57 };
 
   // One step of dt s (below 0: back in time). bank: rad, or null: the wing goes straight on over the top (the loop). drift: m/s of wind that carries him
   function fly(s, load, bank, dt, drift) {
@@ -89,22 +92,26 @@
   const DRIFT = 5.5, // m/s of wind in front of the launch, where he loops: it carries him back toward you. None low over the ramp
     drifting = t => DRIFT * smooth(0.6, 3.1, t);
 
-  /* After the wingovers: the speed left over becomes height in a wide turn to the right, then he flies away along the ridge, held up by the lift. This part steers itself.
-     off: m in front of the ramp that he flies along the ridge; lift: m/s, less and less toward `top` (m); nose: how far he crabs into the wind. */
-  const AWAY = { off: 86, lift: 3.4, top: 34, nose: 48 * RAD };
+  /* After the wingovers: the speed left over becomes height, and he flies away over the valley toward the low sun, held up by the lift. This part steers itself.
+     nose: his heading; lift: m/s, less and less toward `top` (m). Into the wind that he meets out there he slows down over the ground until he is all
+     but parked (`stands`: from and to, s after the wingovers; crawl: what is left of his speed over the ground). */
+  const AWAY = { nose: -30 * RAD, lift: 4.6, top: 34, stands: [15, 40], crawl: 0.12 };
   function leave(s, hold, dt) {
     const since = (hold.t += dt),
       calm = smooth(0, 3, since),
+      idle = 0.02 * Math.sin(0.83 * since) + 0.016 * Math.sin(1.37 * since), // rad: the wings are never quite still
       heading = headingOf(s.f),
       climb = Math.asin(s.f[1]),
-      want = AWAY.nose - clamp((AWAY.off + s.p[2]) * 0.6 * RAD, -20 * RAD, 30 * RAD),
-      toBank = clamp((want - heading) * 1.1, -48 * RAD, 48 * RAD),
+      toBank = clamp((AWAY.nose - heading) * 1.1, -48 * RAD, 48 * RAD) + idle,
       toClimb = clamp(0.055 * (s.v - TRIM) - 1 / GLIDE, -0.12, 0.42);
     hold.bank += (toBank - hold.bank) * (1 - Math.exp(-dt * 1.4));
     const turnUp = Math.cos(climb) / Math.cos(hold.bank) + clamp((toClimb - climb) * 1.6, -0.8, 1.4);
     hold.load += (turnUp - hold.load) * (1 - Math.exp(-dt * 3.5));
-    fly(s, hold.load, hold.bank, dt, lerp(DRIFT, WIND, calm));
-    s.p[1] += lerp(AWAY.lift, -Math.min(0, s.f[1] * s.v), smooth(0, AWAY.top, s.p[1])) * calm * dt;
+    const from = s.p.slice();
+    fly(s, hold.load, hold.bank, dt, DRIFT);
+    s.p[1] += lerp(AWAY.lift, -Math.min(0, s.f[1] * s.v), smooth(AWAY.top - 14, AWAY.top, s.p[1])) * calm * dt;
+    const share = lerp(1, AWAY.crawl, smooth(...AWAY.stands, since));
+    for (const i of [0, 2]) s.p[i] = lerp(from[i], s.p[i], share);
   }
 
   // The whole flight as a list of moments, 1 / HZ s apart
@@ -126,8 +133,13 @@
       fly(s, through(MOVES.dive.load, k), bank, -dt, WIND * smooth(1, 3.5, -s.t));
       before.push(keep(s));
     });
+    steps(WHEEL.secs, k => {
+      const bank = WHEEL.bank * RAD * bell(k);
+      fly(s, Math.sqrt(1 - s.f[1] ** 2) / Math.cos(bank) - 1.2 * s.f[1], bank, -dt, WIND);
+      before.push(keep(s));
+    });
     const soaring = { f: s.f, u: s.u, v: s.v, over: [s.f[0] * s.v, 0, s.f[2] * s.v + WIND] };
-    steps(ARRIVES - MOVES.dive.secs, () => {
+    steps(ARRIVES - MOVES.dive.secs - WHEEL.secs, () => {
       s.p = plus(s.p, soaring.over, -dt);
       before.push({ p: s.p.slice(), ...soaring, load: 1 });
     });
@@ -236,7 +248,10 @@
       from,
       to: from + (n - 1) / HZ,
       at(t, out) {
-        const x = clamp((t - from) * HZ, 0, n - 1.001),
+        // (past its end the last DRIFTS s of it run back and forth, slower and slower at the turns: he hangs there)
+        const over = t - (LEAVES - DRIFTS / 2),
+          when = over > 0 ? LEAVES - DRIFTS / 2 + (DRIFTS / 2) * Math.sin(over / (DRIFTS / 2)) : t,
+          x = clamp((when - from) * HZ, 0, n - 1.001),
           i = Math.floor(x),
           k = x - i,
           a = moments[i],
@@ -255,9 +270,9 @@
      it, along the ridge, out and up; round: s for once to and fro; from: where in that they begin, 0..1; v: m/s, how fast the glider flies.
      The bank is a sum of slow waves (WAVES: rad, how many rad/s), and the turn and the slide to the side that belong to it are worked out from it. */
   const PARKED = [
-      { glider: 'falcon', over: [28, 22, -34], wide: 11, deep: 3, high: 1.6, round: 88, from: 0.05, v: 10.2 },
-      { glider: 'sport', over: [64, 20.5, -44], wide: 13, deep: 4, high: 1.8, round: 104, from: 0.55, v: 10.8 },
-      { glider: 'gecko', over: [-7, 30, -27], wide: 11, deep: 3, high: 1.5, round: 97, from: 0.3, v: 11 }
+      { glider: 'falcon', over: [9, 22, -13], wide: 6, deep: 2, high: 1.6, round: 88, from: 0.05, v: 10.2 },
+      { glider: 'sport', over: [57, 20.5, -14], wide: 8, deep: 3, high: 1.8, round: 104, from: 0.55, v: 10.8 },
+      { glider: 'gecko', over: [30, 29.5, -12], wide: 7, deep: 2, high: 1.5, round: 97, from: 0.3, v: 11 }
     ],
     WAVES = [
       [0.028, 0.83],

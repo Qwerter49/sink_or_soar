@@ -34,9 +34,10 @@ SW.talkWords = (() => {
   }
 
   // By the lesson's number in modes/lessons.js LESSONS
+  const HI = "Heyyy, I'm Dusty. ";
   const BRIEF = [
     [
-      "Heyyy, I'm Dusty. No rush, the hill's been here a while. The bar is your whole conversation with the glider.",
+      HI + "No rush, the hill's been here a while. The bar is your whole conversation with the glider.",
       'Tap to run when you’re ready. If it says NOSE HIGH down there, hold the bar in till it quits complaining.',
       'Pull it in and you speed up and drop the nose. Push it out and you slow down and the nose comes up. Gentle, man.',
       'First one: run with the wings level and let her lift you. Just above the grass, push all the way out. That’s the flare. Land on your feet.'
@@ -69,7 +70,10 @@ SW.talkWords = (() => {
     ]
   ];
   function brief(n) {
-    return once(`brief${n}`) ? dusty(...(BRIEF[n] || [])) : [];
+    const pages = BRIEF[n] || [];
+    // (a new career met him the day before, at the set-up area)
+    const met = !n && SW.career.progress().seen.greatDay ? [pages[0].replace(HI, ''), ...pages.slice(1)] : pages;
+    return once(`brief${n}`) ? dusty(...met) : [];
   }
   // Before a morning at school on the mountain (f: SW.career.next())
   function school(f) {
@@ -127,7 +131,7 @@ SW.talkWords = (() => {
       list = {
         welcome: () =>
           dusty(
-            'Hey, welcome to WatchOut Flight Park! Your career in free flight starts today. Erm, tomorrow. Lessons begin at 7 AM.',
+            'Morning! 7 AM, right on time. Yesterday was the ridge on a good day. Your career in free flight starts down here, on the grass.',
             'Lessons cost money, but there’s work here. Do odd jobs, and lessons and rental gear are free. Save up for your own.'
           ),
         free: () =>

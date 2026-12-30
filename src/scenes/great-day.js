@@ -1,25 +1,31 @@
-/* The scene of a great flying day at Lookout: you stand in the set-up area between two gliders that are ready to go, three pilots hang in the ridge lift over
-   the launch, and a fourth on a Litespeed dives down the ramp, loops, does two wingovers and flies away along the ridge. It shows a new pilot what a good
-   day looks like. You only watch: nobody flies here, and nothing of it is scored or saved.
+/* The scene of a great flying day at Lookout, some 55 s of film: you come to the set-up area, and Dusty (scenes/dusty.js) sees you, jumps, and says hello on a card. You close it, stand
+   there by two gliders that are ready to go, and look up at three pilots who hang in the ridge lift over the launch. A fourth on a Litespeed comes in between them, dives down the ramp, loops and does two wingovers. Then he flies away
+   into the evening; you follow him out over the valley, the game's name comes up in the sky over him, and there it stays, with a card: sleep till the training
+   hills. It shows a new pilot what a good day looks like. You only watch: nobody flies here, and nothing of it is scored or saved.
 
-     SW.greatDay.open({ back })   shows it, once the map is there. back: what happens when you leave; none: the main menu
-     SW.greatDay.close()          leaves it, as BACK, Esc and the controller's B do
+     SW.greatDay.open({ skip, sleep })   shows it, once the map is there. sleep: what comes after the night, once the scene is put away; none: the next lesson
+                                  at the training hills. skip: true: the button in the corner is SKIP and leads there too; none: it is BACK, to the main menu
+     SW.greatDay.close()          the button in the corner, as Esc and the controller's B
+     SW.greatDay.sleep()          the last card's button: a fade to black, and on
      SW.greatDay.frame(t, dt)     one picture (app/main-loop.js), while state is 'show'
      SW.greatDay.restart()        from the start
-   Where to watch it now: the DEV screen, GREAT FLYING DAY. Career mode does not use it yet.
+   Where it shows: a new career opens with it (ui/career-ui.js fly). The DEV screen has it too, GREAT FLYING DAY.
 
-   How it works. Everything is a function of one clock (now, s): who flies where is in scenes/show-flights.js, where you walk and look is WALK and LOOKS here.
-   So it is the same every time. When the stunt pilot is out of sight (LAP) he comes round again, for as long as you watch; the three in the lift never stop.
+   How it works. After Dusty's hello, which waits for you, everything is a function of one clock (now, s), so it is the same every time: who flies where is in scenes/show-flights.js, where you stand and
+   look is worked out here. The stunt pilot has a clock of his own (stuntTime), which is 0 at the top of the ramp; the times below named "s of his" are on it.
+   The view turns no more than it must: it looks where he is on average over a second or two (FOLLOW), and he moves about in the picture.
    The four pilots are the models of the other pilots in competitions (modes/rivals.js), the two that stand there are those of your own gliders at the storage
    boxes (render/parked-gliders.js). So the scene adds no models of its own, and the next flight dresses them again for itself (resetRun).
 
-   To change: HOUR the light, STANDING the gliders that stand there, WALK your way, LOOKS what you look at and when.
+   To change: MEET and HELLO what Dusty does and says, HOURS the light, STANDING the gliders that stand there, STAND and OPENING the first view, FOLLOW how the view follows him, CHASE the flight out
+   behind him, ENDING the last picture, WORDS when the name and the card come.
    Pictures of it: tests/playtest/great-day.cjs. Test: tests/great-day.cjs.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html. Before input/devices.js, because its keys go first.
-   Uses: scenes/show-flights.js, app/run-state.js, app/still-menu.js, ui/menus.js (ensureWorld, switchWorld), ui/scoreboard-ui.js (toMenu), modes/rivals.js, render/glider-model.js,
-     render/parked-gliders.js, render/ground-shadow.js, render/streamer.js, render/camera.js, render/day-light.js, sim/launch.js (the wind at the windsock), sim/wind.js,
-     sim/day.js, audio/audio.js, app/shared.js, util/util.js, THREE (three.js r128, loaded from index.html).
-   Used by: app/main-loop.js, input/devices.js, audio/music.js, dev/dev-tools.js. */
+   Uses: scenes/show-flights.js, scenes/dusty.js, app/run-state.js, app/still-menu.js, ui/menus.js (ensureWorld, switchWorld, SW.lessons.start), ui/scoreboard-ui.js (toMenu, SW.pilot),
+     modes/rivals.js, modes/lessons.js, render/glider-model.js, render/parked-gliders.js, render/ground-shadow.js, render/streamer.js, render/camera.js,
+     render/day-light.js, sim/launch.js (the wind at the windsock), sim/wind.js, sim/day.js, audio/audio.js, input/devices.js (enableSensors), app/shared.js,
+     util/util.js, THREE (three.js r128, loaded from index.html).
+   Used by: app/main-loop.js, ui/career-ui.js, input/devices.js, audio/music.js, dev/dev-tools.js. */
 SW.greatDay = (() => {
   'use strict';
   const { showFlights } = SW,
@@ -27,54 +33,55 @@ SW.greatDay = (() => {
     RAD = Math.PI / 180;
 
   /* ---------- What is in it ---------- */
-  const HOUR = 16.6, // the time of day (sim/day.js): 4:36 PM
+  const HOURS = { from: 18.4, to: 19.45, over: [11, 53] }, // the time of day (sim/day.js): the evening goes by from 6:24 to 7:27 PM, between these s
     WIND = 2, // the wind level that the windsock and the streamers show
-    LAP = 70, // s from one dive down the ramp to the next
     EYE = 1.7; // m
   // Places are x and z in metres from the middle of the ramp's red line, z back toward the road. turn: rad to the left
   const STANDING = [
-    { key: 'rx', wing: 'usedRx', x: -26.4, z: 9.8, turn: -0.06 },
-    { key: 'falcon', wing: 'falcon', x: -20.3, z: 17.6, turn: 0.1 }
+    { key: 'rx', wing: 'usedRx', x: -13.6, z: 12.2, turn: -0.1 },
+    { key: 'falcon', wing: 'falcon', x: -17.2, z: 19.6, turn: 0.08 }
   ];
-  /* You stand still at first, then stroll between the two gliders to the fence beside the ramp. from, to: s; along: [x, z] where it begins, the corner that it
-     bends round, and where it ends. */
-  const WALK = {
-    from: 4,
-    to: 13,
-    along: [
-      [-29.6, 22.6],
-      [-26.6, 12],
-      [-17.6, 5.3]
-    ]
-  };
-  /* What you look at. at: s of the lap from when on; over: s that the eyes take to get there; what: 'launch' (the whole place, at first), 'near' or 'far' (one
-     or two of the pilots in the lift), 'stunt'; fov: degrees up and down, none: as close as the stunt pilot's distance asks for.
-     Only the first lap has the ones with `once`. */
-  const LOOKS = [
-    { at: -10, over: 1, what: 'far', fov: 56 }, // (from the lap before)
-    { at: 0, over: 0, what: 'launch', fov: 64, once: true },
-    { at: 5.2, over: 3.6, what: 'far', fov: 56 },
-    { at: 10.2, over: 2.4, what: 'stunt' },
-    { at: 46, over: 6, what: 'near', fov: 52 },
-    { at: 56, over: 7, what: 'far', fov: 56 }
-  ];
-  const SPAN = 10, // m: a glider
-    CLOSE = { share: 0.26, least: 25, most: 56 }; // the share of the picture's width or height that the stunt pilot fills, and the field of view for it (deg)
+  // You take a few slow steps toward the fence. from and to: x and z; over: from when to when, s of his
+  const STAND = { from: [-21.8, 10], to: [-16.4, 3], over: [-16, 9] };
+  /* Dusty: where he floats (x and z), the way he looks before he sees you (rad, as in scenes/dusty.js), when he does and when his card comes (s), and your view
+     of him (degrees). turn: s for your eyes to go from him to OPENING */
+  const MEET = { x: -21.2, z: 6.9, away: 2.7, sees: 1.4, card: 2.8, view: { aside: 4, up: -8, fov: 46, tallFov: 58 }, turn: 4 };
+  const HELLO = name =>
+    `Hey, you made it${name ? `, ${name}` : ''}! I’m Dusty. I teach down on the training hills. Now look up. This is what a great day looks like.`;
+  // The first view, of the three in the lift and the glider under them. yaw: degrees to the right of straight out, up: degrees over level, fov: degrees up and down
+  const OPENING = { yaw: 66, up: 10, fov: 58, tall: { up: 11, fov: 74 } }; // (tall: on a phone held upright)
+  /* From him you see. from, to: s of his, from the first view to him; soft: s, over how long a stretch of his way the view takes the average; share: how far
+     from the middle toward the edge of the picture he may be; least, most: the field of view, degrees; calm: s, over how long a stretch the zoom is evened out */
+  const FOLLOW = { from: -10.5, to: -5.5, soft: 1.2, share: 0.7, least: 26, most: 62, tallMost: 88, calm: 1.6 };
+  // Out over the valley behind him. from, to: s of his; behind: m, at first and then slowly more; below: m under his wing
+  const CHASE = { from: 13, to: 33.5, behind: [14, 21], drift: [34, 60], below: 1.2 };
+  // The last picture: looking the way he flies (yaw as above), with the horizon low (share of half the picture under the middle) and the sky for the name
+  const ENDING = { yaw: -30, horizon: 0.3, fov: 44, tallHorizon: 0.16, tallFov: 70, from: 25, to: 35 };
+  const WORDS = { name: 34, card: 40 }; // s of his
+  const SPAN = 10; // m: a glider
 
   /* ---------- Getting ready ---------- */
   const page = $('show'),
     lip = new V3(); // the middle of the red line: every place above is from here
   let stunt = null, // his flight, worked out once
     now = 0, // s
-    leave = null,
+    next = null, // what comes after the night
+    skips = false, // the button in the corner is SKIP
+    dusty = null,
+    hello = 0, // s since you came
+    meeting = false, // until you close his card
+    air = 0, // s: the clock of the three in the lift, which never waits
+    asleep = false, // the picture is fading to black
     before = null, // what to put back
     shadow = null; // the stunt pilot's, soft, on the ground
   const fliers = []; // the four who fly: { mesh, pose }
 
-  function open({ back = null } = {}) {
+  function open({ skip = false, sleep: after = null } = {}) {
     if (state === 'show' || state === 'loading') return;
     before = { world: worldKey, wind: wind.level };
-    leave = back;
+    skips = skip;
+    $('btnShowBack').textContent = skip ? 'SKIP' : 'BACK';
+    next = after || (() => SW.lessons.start());
     if (worldKey !== 'lookout') switchWorld('lookout');
     ensureWorld(begin, () => {
       restore();
@@ -87,7 +94,7 @@ SW.greatDay = (() => {
     page.hidden = false;
     state = 'show';
     E.setMode('free'); // (no turnpoints in the picture)
-    SW.day.start(HOUR);
+    SW.day.start(HOURS.from);
     setWind(WIND);
     wind.dayCross = wind.dayOff = 0;
     const { x, zEnd } = E.world.ramp;
@@ -109,6 +116,9 @@ SW.greatDay = (() => {
     });
     castShadows(fliers[0].mesh, SW.gfx.quality === 'high'); // (a true shadow races down the ramp with him, where the graphics have those)
     if (!shadow) scene.add((shadow = gShadow.forParked()));
+    if (!dusty) scene.add((dusty = SW.dusty.make()).mesh);
+    dusty.mesh.visible = true;
+    dusty.mesh.position.set(lip.x + MEET.x, E.groundAt(lip.x + MEET.x, lip.z + MEET.z), lip.z + MEET.z);
     const size = new V3(),
       pos = new V3(),
       q = new THREE.Quaternion();
@@ -122,30 +132,57 @@ SW.greatDay = (() => {
   const stands = [],
     tagOf = mesh => mesh.children.find(o => o.isSprite),
     castShadows = (mesh, on) => mesh.traverse(o => o.isMesh && (o.castShadow = on));
+  const near = a => Math.atan2(Math.sin(a), Math.cos(a)); // an angle, brought into -PI..PI
   function restart() {
-    now = 0;
+    now = air = hello = 0;
+    meeting = true;
+    asleep = false;
+    page.classList.remove('named', 'asleep');
+    $('showTalk').hidden = $('showCard').hidden = true;
     camLook.id = null;
     camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
   }
 
   /* ---------- Leaving ---------- */
   function close() {
-    if (state !== 'show') return;
+    if (state !== 'show' || asleep) return;
+    if (skips) return sleep();
     page.hidden = true;
+    putAway();
+    toMenu();
+  }
+  function putAway() {
+    still();
     for (const { mesh } of fliers) {
       mesh.visible = false;
       tagOf(mesh).visible = true;
     }
     castShadows(fliers[0].mesh, false);
-    shadow.visible = false;
+    shadow.visible = dusty.mesh.visible = false;
     STANDING.forEach((_, i) => SW.parked.hide(i));
     glider.visible = true;
     restore();
-    if (leave) {
-      state = 'menu';
-      resetRun();
-      leave();
-    } else toMenu();
+  }
+  const NIGHT = 1.4; // s of fading to black (#showNight in ui/styles.css)
+  function sleep() {
+    if (state !== 'show' || asleep) return;
+    asleep = true;
+    // What the next flight asks the browser for has to be asked in the click itself
+    enableSensors();
+    initAudio();
+    tryFullscreen();
+    setTimeout(() => {
+      if (state !== 'show') return;
+      putAway();
+      toMenu();
+      next();
+      morning();
+    }, NIGHT * 1000);
+  }
+  // It stays dark behind the cards and the loading screen, until the next flight or the menu is there
+  function morning() {
+    if (state === 'loading' || SW.careerUi.open()) return void setTimeout(morning, 100);
+    if (state !== 'show') page.hidden = true;
   }
   function restore() {
     setWind(before.wind);
@@ -154,8 +191,7 @@ SW.greatDay = (() => {
   }
 
   /* ---------- Those who fly ---------- */
-  // s on the stunt pilot's own clock, where 0 is the top of the ramp
-  const stuntTime = () => stunt.from + (now % LAP),
+  const stuntTime = () => stunt.from + now,
     _down = new V3(),
     _tilt = new THREE.Quaternion();
   function hang({ mesh, pose }, dt) {
@@ -167,11 +203,11 @@ SW.greatDay = (() => {
   function moveAll(dt) {
     const [first, ...others] = fliers,
       t = stuntTime();
-    first.mesh.visible = t < stunt.to;
     stunt.at(t, first.pose);
+    first.mesh.visible = !meeting; // (until then he is a dot, far out)
     hang(first, dt);
     others.forEach((f, i) => {
-      showFlights.parked[i].at(now, f.pose);
+      showFlights.parked[i].at(air, f.pose);
       hang(f, dt);
     });
     stands.forEach(({ pos, q }, i) => SW.parked.place(i, pos, q, { across: 1, tall: 1 }));
@@ -197,51 +233,124 @@ SW.greatDay = (() => {
   }
   const SPAN_HALF = 5.3; // m, for a rig as built
 
+  /* ---------- Dusty ---------- */
+  const LETTER_MS = 24,
+    PITCH = 210; // Hz, his voice
+  let words = '', // on his card
+    typing = 0; // the timer that writes them
+  function still() {
+    clearInterval(typing);
+    typing = 0;
+  }
+  function talk() {
+    let at = 0;
+    const put = () => {
+      $('showSaid').textContent = words.slice(0, at);
+      $('showRest').textContent = words.slice(at); // (there already, unseen, so that nothing moves)
+    };
+    words = HELLO(SW.pilot.name());
+    put();
+    $('showTalk').hidden = false;
+    $('btnShowLook').focus({ preventScroll: true });
+    still();
+    typing = setInterval(() => {
+      at++;
+      put();
+      if (at % 3 === 1 && /\S/.test(words[at - 1])) SW.audio.beep(PITCH * (0.92 + 0.16 * Math.random()), 0.05, 0.05, 'square');
+      if (at >= words.length) still();
+    }, LETTER_MS);
+  }
+  // You close his card, and the show begins
+  function begins() {
+    if (!meeting) return;
+    still();
+    $('showTalk').hidden = true;
+    meeting = false;
+  }
+  function moveDusty() {
+    const { p } = fliers[0].pose,
+      toYou = Math.atan2(STAND.from[0] - MEET.x, STAND.from[1] - MEET.z),
+      toHim = Math.atan2(p[0] - MEET.x, p[2] - MEET.z), // (after his hello he watches too)
+      k = smooth(0.4, 2.2, now);
+    dusty.pose({ t: air, saw: hello - MEET.sees, from: MEET.away, to: toYou + near(toHim - toYou) * k, talks: !!typing });
+    if (meeting && hello >= MEET.card && $('showTalk').hidden) talk();
+  }
+
   /* ---------- Your eyes ---------- */
   const eye = new V3(),
-    seen = new V3();
+    seen = new V3(),
+    his = showFlights.pose(),
+    tall = () => camera.aspect < 1;
   function stand() {
-    const k = now < LAP ? smooth(WALK.from, WALK.to, now) : 1,
-      [a, b, c] = WALK.along,
-      on = i => (1 - k) ** 2 * a[i] + 2 * k * (1 - k) * b[i] + k ** 2 * c[i],
-      x = lip.x + on(0),
-      z = lip.z + on(1);
+    const k = smooth(...STAND.over, stuntTime()),
+      x = lip.x + lerp(STAND.from[0], STAND.to[0], k),
+      z = lip.z + lerp(STAND.from[1], STAND.to[1], k),
+      t = stuntTime();
     eye.set(x, E.groundAt(x, z) + EYE, z);
+    if (t <= CHASE.from) return;
+    // off the edge and after him, to a place right behind him
+    const { behind, drift, below } = CHASE,
+      yaw = ENDING.yaw * RAD,
+      back = lerp(...behind, smooth(...drift, t)) * (tall() ? 1.15 : 1),
+      { p } = stunt.at(t, his);
+    seen.set(lip.x + p[0] - Math.sin(yaw) * back, lip.y + p[1] - below, lip.z + p[2] + Math.cos(yaw) * back);
+    eye.lerp(seen, smooth(CHASE.from, CHASE.to, t));
   }
-  // Which way (yaw: rad to the right of straight out, up: rad) and how wide (fov) you look for one of LOOKS
-  function view({ what, fov }) {
-    const [first, right, farRight, over] = fliers.map(f => f.mesh.position);
-    if (what === 'launch') {
-      // slowly from the glider ahead to the one on the right; a phone held upright shows less at once, so there the eyes go farther
-      const [a, b] = camera.aspect < 1 ? [-2, 46] : [12, 22];
-      return { yaw: lerp(a, b, smooth(0.5, 6, now)) * RAD, up: 11 * RAD, fov };
-    }
-    if (what === 'near') seen.copy(over);
-    else if (what === 'far') seen.lerpVectors(right, farRight, 0.5);
-    else seen.copy(first);
-    seen.sub(eye);
-    const far = seen.length(),
-      low = what === 'stunt' ? 0 : 5 * RAD; // (the ones in the lift stand a little over the middle, with the valley under them)
-    const look = { yaw: Math.atan2(seen.x, -seen.z), up: Math.asin(seen.y / far) - low, fov };
-    if (!fov) {
-      // On a phone held upright the width is what counts
-      const most = Math.min(1, camera.aspect);
-      look.fov = clamp((2 * Math.atan(SPAN / (2 * CLOSE.share * most * far))) / RAD, CLOSE.least / Math.sqrt(most), CLOSE.most);
-    }
-    return look;
+  // Which way (yaw: rad to the right of straight out, up: rad) you look to see him at a moment on his clock, and how much of the view he takes (half: rad)
+  function toHim(t) {
+    const { p } = stunt.at(t, his);
+    seen.set(lip.x + p[0], lip.y + p[1], lip.z + p[2]).sub(eye);
+    const far = seen.length();
+    return { yaw: Math.atan2(seen.x, -seen.z), up: Math.asin(seen.y / far), half: Math.atan(SPAN / 2 / far) };
   }
-  const near = a => Math.atan2(Math.sin(a), Math.cos(a)); // an angle, brought into -PI..PI
+  const STEPS = 8; // places on his way to each side of now
+  function following(t) {
+    // the average, near ones counting more
+    const soft = FOLLOW.soft * (tall() ? 0.55 : 1) * (1 - 0.7 * smooth(CHASE.from, CHASE.to, t)),
+      way = [];
+    let yaw = 0,
+      up = 0,
+      sum = 0;
+    for (let i = -STEPS; i <= STEPS; i++) {
+      const at = { ...toHim(t + (soft * i) / STEPS), w: Math.cos((Math.PI / 2) * (i / (STEPS + 1))) ** 2 };
+      if (way.length) at.yaw = way[0].yaw + near(at.yaw - way[0].yaw);
+      way.push(at);
+      yaw += at.yaw * at.w;
+      up += at.up * at.w;
+      sum += at.w;
+    }
+    yaw /= sum;
+    up /= sum;
+    // and as wide as it takes to keep him in the picture all along that stretch. (A sum of high powers is a maximum without corners.)
+    let most = 0;
+    for (const at of way) {
+      const across = Math.tan(Math.min(1.2, (Math.abs(at.yaw - yaw) * Math.cos(up) + at.half) / FOLLOW.share)) / camera.aspect,
+        high = Math.tan(Math.min(1.2, (Math.abs(at.up - up) + at.half) / FOLLOW.share));
+      most += (at.w / sum) * (across ** 6 + high ** 6);
+    }
+    const fov = (2 * Math.atan(most ** (1 / 6))) / RAD;
+    return { yaw, up, fov: clamp(fov, FOLLOW.least, tall() ? FOLLOW.tallMost : FOLLOW.most) };
+  }
+  function followed(t) {
+    let fov = 0;
+    for (let i = -3; i <= 3; i++) fov += following(t + (FOLLOW.calm * i) / 3).fov / 7;
+    return { ...following(t), fov };
+  }
+  const between = (a, b, k) => ({ yaw: a.yaw + near(b.yaw - a.yaw) * k, up: lerp(a.up, b.up, k), fov: lerp(a.fov, b.fov, k) });
   function looking() {
-    const t = now % LAP,
-      list = LOOKS.filter(l => !l.once || now < LAP);
-    let i = list.length - 1;
-    while (list[i].at > t) i--;
-    // from the look before this one, while the eyes are still under way
-    const to = view(list[i]),
-      k = list[i].over ? smooth(0, list[i].over, t - list[i].at) : 1;
-    if (k === 1 || !i) return to;
-    const from = view(list[i - 1]);
-    return { yaw: from.yaw + near(to.yaw - from.yaw) * k, up: lerp(from.up, to.up, k), fov: lerp(from.fov, to.fov, k) };
+    const t = stuntTime(),
+      first = { ...OPENING, ...(tall() ? OPENING.tall : null) };
+    let him = { yaw: first.yaw * RAD, up: first.up * RAD, fov: first.fov };
+    if (now < MEET.turn) {
+      const { aside, up, fov, tallFov } = MEET.view,
+        yaw = Math.atan2(MEET.x - STAND.from[0], STAND.from[1] - MEET.z) + aside * RAD;
+      him = between({ yaw, up: up * RAD, fov: tall() ? tallFov : fov }, him, smooth(0, MEET.turn, now));
+    }
+    if (t > FOLLOW.from) him = between(him, followed(t), smooth(FOLLOW.from, FOLLOW.to, t));
+    if (t <= ENDING.from) return him;
+    const fov = tall() ? ENDING.tallFov : ENDING.fov,
+      ending = { yaw: ENDING.yaw * RAD, up: Math.atan((tall() ? ENDING.tallHorizon : ENDING.horizon) * Math.tan((fov / 2) * RAD)), fov };
+    return between(him, ending, smooth(ENDING.from, ENDING.to, t));
   }
   const DRAG = { yaw: 140 * RAD, up: 60 * RAD, down: 40 * RAD }; // how far a drag turns your head; let go, and you look on
   function look(dt) {
@@ -262,7 +371,10 @@ SW.greatDay = (() => {
 
   /* ---------- One picture ---------- */
   function frame(t, dt) {
-    now += dt;
+    air += dt;
+    hello += dt;
+    if (!meeting) now += dt;
+    SW.day.start(lerp(HOURS.from, HOURS.to, smooth(...HOURS.over, now)));
     wind.t += dt;
     E.update(dt, dt);
     updateLaunchWind(dt);
@@ -270,12 +382,24 @@ SW.greatDay = (() => {
     gShadow.mS.visible = gShadow.mB.visible = false;
     stand();
     moveAll(dt);
+    moveDusty();
     look(dt);
     SW.dayLight.frame();
     updateSun();
     updateStreamer(t / 1000);
     sound(dt);
+    titles();
     SW.gfx.render();
+  }
+  // The name in the sky, and then the card
+  function titles() {
+    const name = stuntTime() >= WORDS.name,
+      card = stuntTime() >= WORDS.card && !asleep;
+    page.classList.toggle('named', name);
+    page.classList.toggle('asleep', asleep);
+    if ($('showCard').hidden === !card) return;
+    $('showCard').hidden = !card;
+    if (card) $('btnShowSleep').focus({ preventScroll: true });
   }
   // The wind where you stand, and the rush of the stunt pilot as he comes past
   function sound(dt) {
@@ -283,13 +407,15 @@ SW.greatDay = (() => {
     SW.music.sync();
     SW.feedback.frame(state);
     const [{ mesh, pose }] = fliers,
-      far = mesh.visible ? mesh.position.distanceTo(eye) : 999,
+      far = mesh.position.distanceTo(eye),
       close = smooth(70, 12, far);
     SW.audio.update({ flying: true, v: lerp(12, 1.15 * pose.v, close), prox: lerp(25, 6, smooth(34, 14, far)), push: 0, dt });
   }
 
   $('btnShowBack').addEventListener('click', close);
   $('btnShowAgain').addEventListener('click', restart);
+  $('btnShowSleep').addEventListener('click', sleep);
+  $('btnShowLook').addEventListener('click', begins);
   // The game's keys mean nothing here; Tab and Enter still move to the buttons and press them
   window.addEventListener(
     'keydown',
@@ -303,24 +429,34 @@ SW.greatDay = (() => {
   return {
     open,
     close,
+    sleep,
     restart,
     frame,
-    // The controller, once a picture (input/devices.js): B or Start leaves, A shows it again
+    // The controller, once a picture (input/devices.js): B or Start is the button in the corner; A is the one on a card, and on the last card X shows it all again
     pad(press) {
       if (state !== 'show') return false;
       if (press[1] || press[9]) close();
-      else if (press[0]) restart();
+      else if (!$('showTalk').hidden) {
+        if (press[0]) begins();
+      } else if (!$('showCard').hidden) {
+        if (press[0]) sleep();
+        else if (press[2]) restart();
+      }
       return true;
     },
-    // (for tests and pictures: the clock, and where everybody is)
+    begins, // Dusty's card is closed
+    // (for tests and pictures: the clock, from when his card is closed, and where everybody is)
     get now() {
       return now;
     },
     set now(s) {
-      now = s;
+      begins();
+      now = air = s;
+      hello = 99;
     },
     fliers,
     lip,
-    LAP
+    WORDS,
+    CHASE
   };
 })();

@@ -70,6 +70,18 @@ SW.careerUi = (() => {
     if (C.restPicks().length) return PAGES.rest();
     C.rest('night'); // (after a day that leaves nothing to pick)
     const due = C.card() === 'daily' ? null : C.card(); // ('daily' is told at the set-up area: entered)
+    // A new career opens at the set-up area: Dusty's hello and the great flying day (src/scenes/great-day.js), then a night, and on
+    const { step, lesson, seen } = C.progress();
+    if (due === 'welcome' && !step && !lesson && !seen.greatDay) {
+      close();
+      return SW.greatDay.open({
+        skip: true,
+        sleep() {
+          C.readCard('greatDay');
+          fly();
+        }
+      });
+    }
     const up = C.next();
     // Build Lookout before Dusty's mountain briefing. BACK leaves the briefing unread.
     if ((due === 'mountain' || (!due && isSchool(up))) && (worldKey !== 'lookout' || !E.world || SW.menuWorld)) {

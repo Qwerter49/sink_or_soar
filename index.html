@@ -90,7 +90,20 @@
 <div id="dayFade" aria-hidden="true"></div>
 
 <!-- The scene of a great flying day (src/scenes/great-day.js) -->
-<div id="show" hidden><button class="btn ghost" id="btnShowBack">BACK</button><button class="btn ghost" id="btnShowAgain">FROM THE START</button></div>
+<div id="show" hidden>
+  <div id="showName" aria-hidden="true"><span>SINK OR SOAR</span></div>
+  <button class="btn ghost" id="btnShowBack">BACK</button>
+  <div id="showTalk" class="showCard" role="dialog" aria-label="Dusty" hidden>
+    <p><b>DUSTY</b><span id="showSaid"></span><span id="showRest"></span></p>
+    <button class="btn" id="btnShowLook">LOOK UP</button>
+  </div>
+  <div id="showCard" class="showCard" role="dialog" aria-labelledby="showWords" hidden>
+    <p id="showWords">What a day. Tomorrow it is your turn: first light, on the training hills.</p>
+    <button class="btn" id="btnShowSleep">SLEEP TILL THE TRAINING HILLS</button>
+    <button class="btn ghost" id="btnShowAgain">WATCH IT AGAIN</button>
+  </div>
+  <div id="showNight"></div>
+</div>
 
 <div id="count" hidden>
   <div id="lessonLine"></div>
@@ -566,6 +579,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/input/key-bank.js"></script>
 <script src="src/workshop/door.js"></script>
 <script src="src/scenes/show-flights.js"></script>
+<script src="src/scenes/dusty.js"></script>
 <script src="src/scenes/great-day.js"></script>
 <script src="src/input/devices.js"></script>
 <script src="src/input/steering.js"></script>

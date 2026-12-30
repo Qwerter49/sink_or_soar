@@ -78,7 +78,7 @@ SW.careerCards = (() => {
 
   // The last button of each career card. Who says the rest: ui/talk-words.js
   const BUTTONS = {
-    welcome: 'SEE YOU AT 7',
+    welcome: 'LET\u2019S GO',
     h1: 'TO THE BIG HILL',
     h2: 'TO THE MOUNTAIN',
     mountain: 'READY',

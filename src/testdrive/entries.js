@@ -93,6 +93,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'dusty-scene',
+      builds: 'Build 666',
+      title: 'A new career opens with Dusty and a great day',
+      do: 'Type a name, press LOOK UP on Dusty’s card and watch. At the end, press SLEEP TILL THE TRAINING HILLS.',
+      look: 'Dusty jumps and turns to you. A calm view of the parked pilots, the swoop through it, then out into the sunset and SINK OR SOAR.',
+      run: () => SW.careerUi.fly()
+    },
+    {
       id: 'monkey-stalls',
       builds: 'Build 664',
       title: 'Monkey bar: dives and stalls',
@@ -217,14 +225,6 @@
       look: 'Lift that grows near base and can pull you into the cloud. You can tell the clouds apart by shape.',
       saved: { dayKind: 'full' },
       run: () => day(12.5, () => underCloud(true))
-    },
-    {
-      id: 'great-day',
-      builds: 'Build 647',
-      title: 'Scene: a great flying day',
-      do: 'Just watch. Drag to look around.',
-      look: 'The dive down the ramp, loop and wingovers; pilots hanging in the ridge lift.',
-      run: () => SW.greatDay.open()
     },
     {
       id: 'monkey',

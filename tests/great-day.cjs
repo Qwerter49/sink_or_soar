@@ -1,6 +1,7 @@
-/* The scene of a great flying day (src/scenes/great-day.js): the stunt pilot skims the ramp without touching it and keeps clear of trees and of the other pilots,
-   loops once and banks to 160 degrees both ways; the three in the lift hang 50 to 100 ft over the launch at about 3 mph; you walk clear of the gliders that
-   stand there; and leaving it puts everything back as it was.
+/* The scene of a great flying day (src/scenes/great-day.js): Dusty sees you, turns to you and says hello, and waits until you close his card; the stunt pilot skims the ramp without touching it and keeps clear of trees and of the other pilots,
+   loops once and banks to 160 degrees both ways; the three in the lift hang 50 to 100 ft over the launch
+   at about 3 mph; the camera moves little until it flies out after him, keeps him in the picture and never touches a tree; the name and the last card come; the
+   night leads on, and leaving puts everything back as it was; and a new career opens with it, once.
    Run: node tests/great-day.cjs
    Uses: page.cjs, three (npm install). What it can't show: how it looks (tests/playtest/great-day.cjs takes the pictures). */
 'use strict';
@@ -18,27 +19,38 @@ async function main() {
   await P.wait(0.5);
   check('the button on the DEV screen opens it at Lookout', P.run("state === 'show' && E.world.key === 'lookout'"), P.run('state'));
   check(
-    'only its own two buttons are on the screen',
+    'nothing but its own page is on the screen',
     P.run("$('hud').hidden && $('menu').hidden && $('devScreen').hidden && !$('show').hidden")
   );
   check(
-    'three pilots and the stunt pilot fly, two gliders stand there, and yours is away',
+    'three pilots fly, the stunt pilot is not there yet, two gliders stand there, and yours is away',
     P.run(
-      'SW.rivals.list.filter(r => r.mesh.visible).length === 4 && SW.parked.list.filter(g => g.mesh.visible).length === 2 && !glider.visible'
+      'SW.rivals.list.filter(r => r.mesh.visible).length === 3 && SW.parked.list.filter(g => g.mesh.visible).length === 2 && !glider.visible'
     )
   );
+
+  // Dusty
+  const card = "!$('showTalk').hidden";
+  check('Dusty has no card up before he has seen you', !P.run(card));
+  await P.wait(4);
+  check('then he says hello, and the scene waits for you', P.run(`${card} && SW.greatDay.now === 0`));
+  await P.wait(4);
+  check('for as long as you like', P.run(`${card} && SW.greatDay.now === 0 && $('showRest').textContent === ''`), P.run('SW.greatDay.now'));
+  P.run("$('btnShowLook').click()");
+  await P.wait(1);
+  check('LOOK UP starts it', P.run(`!(${card}) && SW.greatDay.now > 0.5`), P.run('SW.greatDay.now'));
 
   // The flights, from the script itself
   const F = P.run(`(() => {
     const F = SW.showFlights, stunt = F.stunt(), at = SW.greatDay.lip, a = F.pose(), b = F.pose(), v = new V3(), up = new V3(), q = new THREE.Quaternion(),
       out = { deck: 9, trees: 99, apart: 99, right: 0, left: 0, jump: 0, over: 0, inLift: [] };
-    for (let t = stunt.from; t < stunt.to; t += 1 / 30) {
+    for (let t = stunt.from; t < 60; t += 1 / 30) {
       stunt.at(t, a);
       v.set(at.x + a.p[0], at.y + a.p[1], at.z + a.p[2]);
       if (t > -0.3 && t < 0.4) out.deck = Math.min(out.deck, v.y - E.groundAt(v.x, v.z));
       else out.trees = Math.min(out.trees, E.treeClear(v), E.boxClear(v));
-      for (const p of F.parked) for (let lap = 0; lap < 5; lap++) {
-        p.at(t - stunt.from + lap * SW.greatDay.LAP, b);
+      for (const p of F.parked) for (let wait = 0; wait < 5; wait++) {
+        p.at(t - stunt.from + wait * 17, b); // (they fly on while you read Dusty's card)
         out.apart = Math.min(out.apart, Math.hypot(a.p[0] - b.p[0], a.p[1] - b.p[1], a.p[2] - b.p[2]));
       }
       q.set(...a.q).normalize();
@@ -69,7 +81,7 @@ async function main() {
     F.deck
   );
   check('the rest of the way he is over 5 m from trees, buildings and the rock', F.trees > 5, F.trees);
-  check('he stays over 25 m from the others, on any lap', F.apart > 25, F.apart);
+  check('he stays over 20 m from the others, however long you read', F.apart > 20, F.apart);
   check('he goes over the top in the loop', F.over > 3, F.over);
   check('the two wingovers bank about 160 degrees, one to each side', F.right > 152 && F.right < 168 && F.left < -152 && F.left > -168, [
     F.right,
@@ -82,20 +94,55 @@ async function main() {
     F.inLift
   );
 
-  // Your walk, and everything at any second of two laps
-  const W = P.run(`(() => {
-    const G = SW.greatDay, out = { bad: 0, near: 99, low: 99 };
-    for (let s = 0; s < 2 * G.LAP; s += 0.5) {
-      G.now = s;
-      G.frame(s * 1000, 1 / 60);
-      if (![...camera.position.toArray(), ...camera.quaternion.toArray(), camera.fov].every(Number.isFinite)) out.bad++;
-      for (const g of SW.parked.list.slice(0, 2)) out.near = Math.min(out.near, Math.hypot(camera.position.x - g.mesh.position.x, camera.position.z - g.mesh.position.z));
-      out.low = Math.min(out.low, camera.position.y - E.groundAt(camera.position.x, camera.position.z));
-    }
-    return out;
-  })()`);
-  check('the camera is somewhere at every second', !W.bad, W);
-  check('you walk past the gliders, not through their middle, on your feet', W.near > 2.5 && W.low > 1.5, W);
+  // Your eyes at every moment, on a wide screen and on a phone held upright
+  for (const [name, aspect] of [
+    ['wide', 16 / 9],
+    ['upright', 0.45]
+  ]) {
+    const W = P.run(`(() => {
+      const G = SW.greatDay, out = { bad: 0, near: 99, clear: 99, lost: [], steps: 0, far: 0, spin: 0 }, him = new V3(), way = new V3(), was = new V3(), last = new V3();
+      camera.aspect = ${aspect};
+      camera.updateProjectionMatrix();
+      const from = SW.showFlights.stunt().from;
+      for (let s = 0; s < 140; s += 0.1) {
+        G.now = s;
+        G.frame(s * 1000, 0);
+        camera.updateMatrixWorld(true);
+        const p = camera.position, t = s + from;
+        if (![...p.toArray(), ...camera.quaternion.toArray(), camera.fov].every(Number.isFinite)) out.bad++;
+        for (const g of SW.parked.list.slice(0, 2)) out.near = Math.min(out.near, Math.hypot(p.x - g.mesh.position.x, p.z - g.mesh.position.z));
+        out.clear = Math.min(out.clear, E.treeClear(p), p.y - E.groundAt(p.x, p.z));
+        him.copy(G.fliers[0].mesh.position).project(camera);
+        if (t > -5 && (Math.abs(him.x) > 0.9 || Math.abs(him.y) > 0.9 || him.z > 1)) out.lost.push(+t.toFixed(1));
+        camera.getWorldDirection(way);
+        if (s) {
+          if (t < G.CHASE.from) out.steps += p.distanceTo(last);
+          out.spin = Math.max(out.spin, way.angleTo(was) * 10 * 180 / Math.PI);
+        }
+        last.copy(p);
+        was.copy(way);
+      }
+      out.end = [him.x, him.y, camera.fov, G.fliers[0].mesh.position.distanceTo(camera.position)];
+      return out;
+    })()`);
+    check(`${name}: the camera is somewhere at every moment`, !W.bad, W.bad);
+    check(`${name}: the stunt pilot never leaves the picture from the dive on`, !W.lost.length, W.lost);
+    check(`${name}: you take only a few steps (under 10 m) until the camera flies out after him`, W.steps < 10, W.steps);
+    check(`${name}: the view never whips round (under 80 degrees a second)`, W.spin < 80, W.spin);
+    check(`${name}: it goes past the gliders and clear of the ground and the trees`, W.near > 2.5 && W.clear > 1.4, W);
+    check(`${name}: at the end he hangs under the name, in the middle`, Math.abs(W.end[0]) < 0.1 && W.end[1] < 0.1 && W.end[3] < 30, W.end);
+  }
+  P.run('SW.greatDay.now = 52');
+  await P.wait(2);
+  check('the name of the game comes up', P.run("$('show').classList.contains('named') && $('showCard').hidden"));
+  await P.wait(6);
+  check('and then the card', P.run("!$('showCard').hidden"));
+  P.run("$('btnShowAgain').click()");
+  await P.wait(0.5);
+  check(
+    'WATCH IT AGAIN starts with Dusty',
+    P.run("$('showCard').hidden && !$('show').classList.contains('named') && SW.greatDay.now === 0")
+  );
 
   P.run('SW.greatDay.close()');
   await P.wait(0.5);
@@ -106,6 +153,42 @@ async function main() {
     [P.run('worldKey'), P.run('mode'), P.run('wind.level'), wind]
   );
   check('nobody of the scene is left', P.run('!SW.rivals.list.some(r => r.mesh.visible) && !SW.parked.list.some(g => g.mesh.visible)'));
+  check(
+    'nor Dusty',
+    P.run(
+      "!scene.children.some(o => o.visible && o.children.length === 2 && o.children[1].geometry && o.children[1].geometry.type === 'CircleGeometry')"
+    )
+  );
+
+  // A new career
+  P.run("store.set('career', ''); SW.pilot.setName('Sam'); $('btnCareer').click()");
+  await P.wait(3);
+  check('a new career opens with it', P.run("state === 'show' && $('btnShowBack').textContent === 'SKIP'"), P.run('state'));
+  await P.wait(3);
+  check('Dusty knows your name', /Sam/.test(P.run("$('showTalk').textContent")), P.run("$('showTalk').textContent"));
+  P.run("$('btnShowLook').click(); SW.greatDay.now = 60");
+  await P.wait(0.5);
+  P.run("$('btnShowSleep').click()");
+  await P.wait(3);
+  check(
+    'after the night Dusty has the first card of the career',
+    P.run("SW.careerUi.open() && SW.career.card() === 'welcome' && state === 'menu'"),
+    P.run('state')
+  );
+  check('on black, not over the menu', P.run("!$('show').hidden && $('show').classList.contains('asleep')"));
+  for (let i = 0; i < 20 && P.run('SW.careerUi.open()'); i++) {
+    P.run("$('ccBtns').lastElementChild.click()");
+    await P.wait(1);
+  }
+  await P.wait(3);
+  check(
+    'and then the first lesson, at the training hills',
+    P.run("worldKey === 'hills' && SW.lessons.on() && $('show').hidden"),
+    P.run("[worldKey, state, $('show').hidden]")
+  );
+  P.run('toMenu(); $("btnCareer").click()');
+  await P.wait(3);
+  check('it plays once', P.run("state !== 'show'"), P.run('state'));
   console.log(failed ? `${failed} FAILED` : 'All good');
   process.exit(failed ? 1 : 0);
 }
