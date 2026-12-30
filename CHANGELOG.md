@@ -2,6 +2,17 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 614r (2026-12-30): a new home screen, sound and music, a compact flight display, and guided first flights
+
+DEV Builds 612 to 614 on top of 611r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit 3cc19ac.
+
+- A new home screen, flight options, career cards and controls in the workshop's print style (SOS-253).
+- SOUND, on the home screen, in settings and in the pause menu: pick a button sound, set five levels or mute everything. Four original instrumentals, and sounds for the launch steps, the sail and touchdown.
+- A compact flight display: readings along the top and bottom edges, slimmer vario, VG and flare tracks, one speed button on small screens and one launch card below the glider (SOS-192).
+- Career: after the training hills you go straight to Lookout, and the instructor flies your first mountain flights out to downwind (SOS-254).
+- Full days at Lookout: the clock runs in real time at set-up and on the ramp. Hold SPEED UP THE DAY to wait less.
+- Wingovers: smoother, up to 145° of bank on the Sport 3 and 179° on the Litespeed RX, and more points the further you go (SOS-255).
+
 ## Build 611r (2026-12-29): the workshop, assists that fly long flights, and energy, weather and cold in career mode
 
 DEV Builds 568 to 611 on top of 567r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over; a game speed picked on the DEV screen needs picking again. What each DEV build changed, in full, is in this file at commit 2f2ac8a.

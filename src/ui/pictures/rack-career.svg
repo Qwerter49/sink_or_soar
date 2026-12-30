@@ -1,0 +1,29 @@
+<!-- career artwork for the simulator cards, displayed by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice">
+<circle cx="139" cy="35" r="28" fill="#8c2a1f"/>
+<path d="M-5 83 12 58 32 62 48 43 55 41 82 11 94 16 115 49 128 43 145 56 160 40 178 59 211 65V110H-5z" fill="#181613"/>
+<path d="M15 81 80 17 59 48 68 43 41 68 58 61 14 92M84 17 83 42 74 52 76 33M86 19 105 41 92 36M128 48 101 73 116 67M159 46 136 77 153 61" fill="#efe6cf"/>
+<path d="M-3 89l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M8 70l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M19 75l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M30 80l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M41 85l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M52 66l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M63 71l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M74 76l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M85 81l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M96 86l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M107 67l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M118 72l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M129 77l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M140 82l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M151 87l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M162 68l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M173 73l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M184 78l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M195 83l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M206 88l-6 16h4l-8 13h6l-7 12h24l-7-13h5l-7-12h3Z" fill="#181613"/>
+<path d="M110 102Q60 94 101 82T86 72" fill="none" stroke="#efe6cf" stroke-width="4"/>
+<path d="M80 16V-3" fill="none" stroke="#181613" stroke-width="2"/>
+<path d="M81 -1 105 4 81 10Z" fill="#8c2a1f"/>
+</svg>

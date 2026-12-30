@@ -46,6 +46,8 @@ jobs:
         run: node tests/wingman.cjs
       - name: Phone menu (still picture, world loaded at launch, weak signal, a competition that changes site)
         run: node tests/phone-menu.cjs
+      - name: Music transitions, pause and sound mix
+        run: node tests/sound-mix.cjs
       - name: The Alpha, the training glider (its glide and turns, no stall, upright at the hills, offered only there)
         run: node tests/alpha.cjs
       - name: The Falcon's open frame (shown on the right gliders, clear of the cloth, folded in a wreck and whole again after)
@@ -58,6 +60,10 @@ jobs:
         run: node tests/controls.cjs
       - name: Roll (how much roll the bar has at each speed, on every glider)
         run: node tests/roll.cjs
+      - name: Wingovers (bank at the crest, recovery and linked turns)
+        run: node tests/wingover.cjs
+      - name: Guided mountain flights (Dusty's words and the landing markers)
+        run: node tests/mountain-guide.cjs
       - name: Top speed (no dive passes a glider's never-exceed speed or its steepest angle)
         run: node tests/top-speed.cjs
       - name: Pull-in (a light pull adds a little speed, a hard one dives, on every glider and by touch)

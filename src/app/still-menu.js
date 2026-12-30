@@ -26,13 +26,12 @@ const stillMenu = (() => {
     frames = 0, // since the last wake()
     waiting = []; // to run once the first frame is on the screen
 
-  // Fade every flying sound, then switch the sound device off: silent sound layers still cost battery. initAudio (audio.js) switches it on
-  // again when a launch button is pressed.
+  // Wind fades even when frames stop. Keep the context running for the score while the phone rests.
   function hush() {
     if (!ac) return;
-    updateAudio(1 / 60); // (on the menu every sound's level is 0)
+    updateAudio(1 / 60); // Bring the flight layers down and switch to the menu score.
     setTimeout(() => {
-      if (resting && state === 'menu' && ac.state === 'running') ac.suspend();
+      if (resting && state === 'menu' && !SW.music.active() && ac.state === 'running') ac.suspend();
     }, FADE_MS);
   }
   return {

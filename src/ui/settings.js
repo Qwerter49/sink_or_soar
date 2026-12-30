@@ -58,6 +58,7 @@ const syncVario = () => {
   $('optVario').checked = varioOn;
   $('vSnd').textContent = varioOn ? '\u266a' : '\u00d7';
   $('vario').classList.toggle('mute', !varioOn);
+  $('vario').setAttribute('aria-pressed', String(varioOn));
 };
 const setVario = on => {
   varioOn = on;

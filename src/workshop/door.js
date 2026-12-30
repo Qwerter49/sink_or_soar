@@ -20,7 +20,6 @@ SW.workshop = (() => {
     PARTS_3D = ['craft-shapes', 'craft-slots', 'sail-picture', 'craft-frame'], // the glider's fine parts: Ultra has loaded them already
     FILES = ['room-pictures', 'room', 'glider', 'samples', 'stage', 'rack'],
     LIGHT = 'room-light.bin',
-    FONT = 'https://fonts.googleapis.com/css2?family=Bowlby+One&display=swap',
     FONT_MS = 1500; // how long the pictures wait for it
   let page = null, // its element, from the first time on
     loading = null,
@@ -35,8 +34,7 @@ SW.workshop = (() => {
     page.hidden = true;
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-label', 'Workshop');
-    for (const href of [`${FOLDER}workshop.css`, FONT])
-      document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${FOLDER}workshop.css` }));
     document.body.append(page);
   }
   const script = src =>
@@ -63,6 +61,7 @@ SW.workshop = (() => {
   async function open(part) {
     if (X.isOpen) return;
     X.isOpen = true;
+    SW.music.sync();
     isChanged = isOther = false;
     before = document.activeElement;
     if (!page) build();
@@ -92,6 +91,7 @@ SW.workshop = (() => {
   function close() {
     if (!X.isOpen) return;
     X.isOpen = false;
+    SW.music.sync();
     if (X.rack) X.rack.end();
     if (X.stage) X.stage.stop();
     page.hidden = true;

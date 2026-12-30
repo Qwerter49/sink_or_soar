@@ -65,13 +65,7 @@ SW.talkWords = (() => {
       'Hold it a few seconds, then let the bar out and bleed it off before you flare. Too much, too low, and you plow.'
     ]
   ];
-  function brief(n, glider) {
-    if (glider === 'falcon' && once('falconBrief'))
-      return dusty(
-        'New wings! This is the Falcon. She floats more than the Alpha and you fly her the same way, just a little further out.',
-        'Flare when the speed’s bled off, and remember: slow means lazy roll. Same hill, same barrels. Have fun with it.'
-      );
-    if (glider === 'falcon' && once(`falcon${n}`)) return dusty(`On the Falcon now. ${SW.lessons.LESSONS[n].task}`);
+  function brief(n) {
     return once(`brief${n}`) ? dusty(...(BRIEF[n] || [])) : [];
   }
   // Before a morning at school on the mountain (f: SW.career.next())
@@ -80,8 +74,13 @@ SW.talkWords = (() => {
     const wing = f.glider === 'alpha' ? 'Alpha' : 'Falcon';
     return dusty(
       f.upright
-        ? `This one’s on the ${wing}, upright, in the apron. Nothing fancy, just you and the air.`
+        ? `This one’s on the ${wing}, upright, in the apron. ${wing === 'Falcon' ? 'She floats farther than the Alpha. Give her time to slow down.' : 'Nothing fancy, just you and the air.'}`
         : `Signed off, man! This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks.`,
+      ...(f.upright
+        ? [
+            'I’ll fly you out and line you up on downwind. At 150 ft above the ground, you have the bar. Follow the DOWNWIND, BASE and FINAL markers on your first three flights on this wing.'
+          ]
+        : []),
       `Here’s the job: ${f.task}`,
       'Tap to run. If it says NOSE HIGH, hold the bar in till it quits.'
     );
@@ -137,14 +136,14 @@ SW.talkWords = (() => {
         mountain: () => [
           ...dusty(
             'Okay. Mountain. Deep breath. Same glider, same you, just way more air underneath.',
-            'Launch: wings level, nose a little down, wind coming up the ramp. Run hard and keep running till she takes you. Pull in a touch as you leave.',
-            'First step, fly away from the mountain! Straight out toward the field. Speed is your friend near the hill. Never push way out up high.',
+            'Launch: wings level, nose a little down, wind coming up the ramp. Run hard and keep running till she takes you.',
+            'I\u2019ll take the bar after launch. Watch for the red house just before the field. That\u2019s where we start slowing things down.',
             'Read the windsock and streamers before you’re low. You always land into the wind.'
           ),
           ...dusty('On the ramp, tap to run. If it says NOSE HIGH, hold the bar in till it quits complaining.'),
           {
             who: 'dusty',
-            text: 'Too high over the field? Fly the box: windsock, houseline, New England Road, creek, windsock. Always in reach of home.',
+            text: 'Later, when you fly the whole approach yourself, you can lose extra height in a box. Start at the windsock, pass the houseline, New England Road and the creek, then head back to the windsock.',
             html: SW.careerCards.PATTERN
           },
           {

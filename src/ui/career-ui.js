@@ -68,12 +68,19 @@ SW.careerUi = (() => {
     if (C.restPicks().length) return PAGES.rest();
     C.rest('night'); // (after a day that leaves nothing to pick)
     const due = C.card();
+    const up = C.next();
+    // Build Lookout before Dusty's mountain briefing. BACK leaves the briefing unread.
+    if ((due === 'mountain' || (!due && isSchool(up))) && (worldKey !== 'lookout' || !E.world || SW.menuWorld)) {
+      close();
+      if (!C.on() && !back) back = { world: worldKey, mode, glider: GL.key };
+      if (worldKey !== 'lookout') switchWorld('lookout');
+      return ensureWorld(fly, toMenu);
+    }
     if (due) return showCard(due);
-    const up = C.next(), // (Dusty, before a lesson or a school flight you haven't heard about)
-      words = up.real ? SW.talkWords.brief(up.tutor, up.from ? 'falcon' : 'alpha') : isSchool(up) ? SW.talkWords.school(up) : [];
+    const words = up.real ? SW.talkWords.brief(up.tutor) : isSchool(up) ? SW.talkWords.school(up) : [];
     if (words.length) return SW.talk.show(words, fly);
     close();
-    if (!C.on()) back = { world: worldKey, mode, glider: GL.key };
+    if (!C.on() && !back) back = { world: worldKey, mode, glider: GL.key };
     const f = C.begin();
     apply(f, C.freshEvent());
     ensureWorld(beginCountdown, toMenu); // (BACK on the loading screen)
@@ -190,17 +197,10 @@ SW.careerUi = (() => {
       $('btnAgain').textContent = 'BACK TO LOOKOUT';
       return;
     }
-    const f = C.next(),
-      { day } = C.look();
-    $('btnAgain').textContent = C.restPicks().length
-      ? 'GET SOME REST'
-      : f.site === 'hills'
-        ? 'BACK TO THE TRAINING HILL'
-        : f.daily
-          ? `DAY ${day}`
-          : 'ANOTHER MORNING';
+    const { day } = C.look();
+    $('btnAgain').textContent = C.restPicks().length ? 'GET SOME REST' : `DAY ${day}`;
     say(tally());
-    $('resTag').textContent = C.daily() ? `DAY ${day - 1} OVER` : 'SCHOOL IS OVER FOR TODAY';
+    $('resTag').textContent = `DAY ${day - 1} OVER`;
   }
 
   /* ---------- In the air and on the ramp ---------- */
@@ -239,13 +239,13 @@ SW.careerUi = (() => {
           .join(', ')}${all.length > 3 ? ` and ${all.length - 3} more` : ''}`
       : 'All tasks done. Fly as you like.';
   const taskWords = f => f.task || (f.daily ? openWords(C.tasks()) : '');
-  // A school morning at Lookout: Dusty says what the flight is, so the screen doesn't
+  // A school flight at Lookout: Dusty says what the flight is, so the screen doesn't
   const isSchool = f => !!f && f.site === 'lookout' && !f.daily && !f.event;
   const quiet = () => SW.lessons.on() || (C.on() && isSchool(C.current()));
   const cue = () => {
     if (quiet()) return '';
     const f = C.current();
-    return f ? `${f.title.toUpperCase()}<br>${f.real ? '' : `${taskWords(f)}<br>`}` : ''; // (the tutorial shows its own sentence)
+    return f ? [f.title.toUpperCase(), !f.real && taskWords(f)].filter(Boolean).join(' · ') : ''; // (the tutorial shows its own sentence)
   };
   const atLookout = () => C.on() && C.current().site === 'lookout' && !C.event();
   // The next corner of the box, while a task asks for it
@@ -280,7 +280,7 @@ SW.careerUi = (() => {
   const write = (el, text) => {
     if (el.textContent !== text) el.textContent = text;
   };
-  let cardShut = false; // the set-up card is closed (CLOSE), until SHOW CARD opens it again
+  let cardShut = !!window.matchMedia?.('(max-width: 620px), (max-height: 480px)').matches; // the set-up card is closed (CLOSE), until SHOW CARD opens it again
   $('careerHide').addEventListener('click', () => (cardShut = true));
   $('careerShow').addEventListener('click', () => (cardShut = false));
   function setupLine() {
@@ -521,7 +521,7 @@ SW.careerUi = (() => {
               )
             )
             .join('') +
-          (next ? head('TOMORROW AT LAUNCH') + SW.weatherReport.table(next.forecast, next.morning) : '') +
+          (next ? head('TOMORROW AT LAUNCH') + SW.weatherReport.table(next.forecast) : '') +
           `<p class="fine">A flight takes ${flight} energy, and 1 more for every ${per / 60} minutes in the air. An hour of work takes ${work}. Below ${SW.tired.FROM} your hands get slow on the bar, and below ${flight} you can’t fly.</p>`,
         act: { rest },
         buttons: [['GET UP EARLY', () => rest('night')]]
@@ -535,7 +535,7 @@ SW.careerUi = (() => {
         of = kind => all.filter(t => t.kind === kind && !t.course),
         courses = all.filter(t => t.course),
         list = ts => ts.map(t => line(t.name, t.text, rec(t))).join('');
-      const done = [...SW.careerTasks.SCHOOL, ...SW.careerTasks.OPEN].filter(t => s.done[t.key]);
+      const done = [...SW.careerTasks.SCHOOL, ...SW.careerTasks.GUIDED, ...SW.careerTasks.OPEN].filter(t => s.done[t.key]);
       const open = s.flights >= C.FREE_AT;
       show({
         tag: 'TASKS',
@@ -789,13 +789,16 @@ SW.careerUi = (() => {
   /* ---------- The home page ---------- */
   const restart = twoTaps(draw, () => menuPg === 'home');
   function draw() {
-    $('careerRow').hidden = !SW.FEAT.career;
+    $('careerTools').hidden = $('careerRow').hidden = !SW.FEAT.career;
     if (!SW.FEAT.career) return;
     const f = C.next();
     const { flights } = C.look();
-    $('careerSub').textContent = `Day ${f.day} \u00b7 ${f.title}${flights ? ` \u00b7 ${flights} flown` : ''}`;
+    const lesson = f.title.match(/lesson \d+ of \d+/i);
+    $('careerSub').textContent = `Day ${f.day} · ${lesson ? lesson[0] : f.title.split(',')[0]}`;
+    $('btnCareer').title = f.title + (flights ? ' · ' + flights + ' flown' : '');
+    $('btnCareer').classList.toggle('continued', C.started());
     $('btnCareerRestart').hidden = !C.started();
-    $('btnCareerRestart').textContent = restart.armed() ? 'TAP AGAIN' : 'RESTART';
+    $('btnCareerRestart').textContent = restart.armed() ? 'TAP AGAIN' : 'RESTART CAREER';
   }
   $('btnCareer').addEventListener('click', () => {
     if (state === 'loading') return;

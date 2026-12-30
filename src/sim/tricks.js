@@ -24,10 +24,11 @@ function trackTricks(dt, pr, rr) {
   }
 }
 // Wingover (src/sim/wingover.js): counted when the wing has climbed, swung round over the top and is diving out the other way; linked ones build a chain.
-function awardWingover(chain) {
+const wingoverPoints = (base, bank = 90 * DEG) => Math.round((base * bank) / (90 * DEG));
+function awardWingover(chain, bankMax) {
   score.wos = (score.wos || 0) + 1;
-  if (ffOn()) ffTrick('wingover', chain);
-  else award(chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER', 300 + 100 * Math.min(chain - 1, 5), 0.5);
+  if (ffOn()) ffTrick('wingover', chain, bankMax);
+  else award(chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER', wingoverPoints(300 + 100 * Math.min(chain - 1, 5), bankMax), 0.5);
 }
 /* Freestyle repeats: the same trick again in one combo is worth less each time (x0.8, down to x0.2), and raises the multiplier less, so
      mixing tricks and swoops pays. The count starts over when the combo banks or is lost (bankCombo / crash, src/sim/scoring.js). */

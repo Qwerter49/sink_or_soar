@@ -194,7 +194,7 @@ function beginCountdown() {
   state = 'ready'; // stand at the start; a tap starts the run (src/sim/launch.js)
   if (SW.fullDay.picked()) setupArea.enter(SW._towing); // a Full day starts at the set-up area (_towing: a DEV start in the air)
   stillMenu.wake(); // the frame loop stood still on the menu
-  beep(520, 0.1, 0.12);
+  SW.feedback.play('go');
   if (SW.towOn() && !SW._towing) {
     SW._towing = true;
     try {

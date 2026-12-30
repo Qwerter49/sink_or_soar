@@ -2,7 +2,9 @@
 
 A 3D hang gliding game that runs in the browser. Soar real ridges at Lookout Mountain (Trenton, Georgia) and Henson's Gap, work thermals, and fly cross-country, competitions and freestyle on gliders modelled on real wings. The original gate-racing game (formerly Ground Horny) lives on as the Arcade.
 
-The build in play is shown on the main menu and set in `src/app/version.js`; [CHANGELOG.md](CHANGELOG.md) lists every release.
+Open **More** on the main menu to see the build set in `src/app/version.js`. [CHANGELOG.md](CHANGELOG.md) lists every release.
+
+The simulator starts its soundtrack on the first tap, click or key press. **Sound** on the main menu or pause screen opens the mixer. Choose Latch, Paper or Buckle and set music, buttons, wind, gear and vario levels. Settings are saved on this device. The existing vario switch still controls whether the instrument beeps.
 
 ## Screenshots
 
@@ -39,7 +41,7 @@ python3 -m http.server 8000
 # then open http://localhost:8000
 ```
 
-Graphics are picked per device: Ultra on computers that can run it (SETTINGS > GRAPHICS has every level, from Max for strong graphics cards to the phone graphics). Phones and tablets get the phone graphics; in dev mode they can try the PC levels below Ultra. SETTINGS > GRAPHICS SETTINGS, also in the pause menu, sets the parts one by one: resolution, shadows, tree distance, frame rate, brightness, field of view and the effects ([docs/PERFORMANCE.md](docs/PERFORMANCE.md) says what each does and costs). On a computer `?gfx=full` or `?gfx=phone` in the address chooses by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`, or press PLAY EUROPE on the main menu.
+Graphics are picked per device: Ultra on computers that can run it (SETTINGS > GRAPHICS has every level, from Max for strong graphics cards to the phone graphics). Phones and tablets get the phone graphics; in dev mode they can try the PC levels below Ultra. SETTINGS > GRAPHICS SETTINGS, also in the pause menu, sets the parts one by one: resolution, shadows, tree distance, frame rate, brightness, field of view and the effects ([docs/PERFORMANCE.md](docs/PERFORMANCE.md) says what each does and costs). On a computer `?gfx=full` or `?gfx=phone` in the address chooses by hand, and `?menu=live` to build the world at once and see it behind the menu (for tools). The Arcade is at `arcade/index.html`.
 
 ## Tech stack
 
@@ -54,7 +56,7 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Custom shaders | GLSL injected into three.js materials (`onBeforeCompile`), and one `ShaderMaterial` of its own for the near clouds | Terrain and rock detail and bump (`src/render/gfx.js`), cloud shadows (`src/render/cloud-shade.js`), terrain tiles (`src/world/engine-world.js`), clouds close up (`src/render/cloud-puffs.js`), the pilot's glory on all clouds (`src/render/glory.js`) | Written in those files |
 | Ultra graphics (computers) | Our own WebGL 2 shaders and generated textures and shapes, no downloads | Haze and sky, volumetric clouds, HDR picture, leaf-card trees, ground, grass, glider and pilot | `src/render/ultra/` (8 files; `core.js` says what each does), loaded by `index.html` unless the phone graphics are picked; switched by `SW.gfx.setQuality('ultra')` |
 | Post-processing | three.js r128 `EffectComposer`, `RenderPass`, `UnrealBloomPass`, `ShaderPass` | Glow and colour grade on High (`src/render/gfx.js`) | The Arcade always loads them; the simulator only for HIGH + EFFECTS, picked in SETTINGS on a computer |
-| Audio | Web Audio API, all sound made in code (oscillators, filtered noise) | Wind, vario, flutter, creak, crash | `src/audio/sound-engine.js`, `src/audio/audio.js` |
+| Audio | Web Audio API, synthesized effects and four original MP3 loops | Menu, walking, workshop and flight music, button feedback, wind, vario and gear | `src/audio/` and `npm run sound-mix` |
 | Input | Pointer Events, keyboard, DeviceOrientation (tilt), Gamepad API, Vibration API and gamepad rumble (`vibrationActuator`) | Flying, looking around, menus | `src/input/devices.js`, `src/input/steering.js` (tilt or touch), `src/input/input-state.js` |
 | Screen | Fullscreen API, Screen Wake Lock | Full screen at flight start and screen kept awake; no orientation lock | `src/ui/scoreboard-ui.js` |
 | Saved data | `localStorage` | Settings, bests, flight tracks, competitions | Keys `groundhorny.*` (via `store` in `src/app/shared.js`; the separate graphics settings are `groundhorny.gfxOwn`), competitions under `comp.v1`, `comp.sport.v1` (and `.hensons`), `comp.last` (`src/modes/comp.js`) |
@@ -105,7 +107,7 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 - **The garage of the workshop:** `src/workshop/room.js` builds it, `VIEWS` in `stage.js` says where the camera stands for each part, `rack.js` and `workshop.css` are the menu. After a change to the room run `node tools/make-workshop-light.cjs`, which works out its light.
 - **A new site:** a world file in `src/world/worlds/` that sets `SW.worlds.<key>` (height, colours, lift, tasks, launch and landing), its data files, and their names in `src/world/world-files.js` in load order. Then `npm run site-cards`, so the phone menu knows the site.
 - **A new cross-country task:** add it to the world's `xcTasks` (turnpoints, goal, reference time; see the south valley tasks in `lookout.js`), add its key to `SW.SPORT` or `SW.OPEN` in `src/modes/comp.js`, and give it a menu name in `MODES` in `src/ui/menus.js`. Competitions use their own fixed lists (`SW.SPORT_COMP`, `SW.OPEN_COMP`). After any change to a site's texts or courses, run `npm run site-cards`.
-- **The HUD on phones:** `src/ui/hud-phone.css` lays it out as one grid; its header has the plan of it, upright and sideways, and what to change. Look at the result in `src/dev/hud-sizes.html` (serve the folder, or open `dev/src/dev/hud-sizes.html` on the web site): every screen at the sizes of real phones, with a list of what overlaps, is cut off or is too small to read or tap. CHECK ALL goes through all of them at once.
+- **Flight HUD** uses `src/ui/flight-hud.css` for the simulator's instruments, warnings, walking controls and HUD settings. To check sizes, open `src/dev/hud-sizes.html` from a local server or the DEV site. CHECK ALL measures overlap, clipping, small text and tap targets using the game's markup.
 - **A new menu page:** a `<section class="mpage" data-page="...">` in `index.html`, then open it with `menuPage('...')` in `src/ui/menus.js`.
 - **A graphics setting:** an entry in `OPTIONS` in `src/render/gfx-options.js`, and `SW.gfxOptions.get('its name')` where it counts. The page in SETTINGS draws itself from that list (`src/ui/graphics-settings.js`).
 - **The full summer day:** `BY_HOUR` in `src/sim/day.js` holds its fog, cloud base, wind and lift by the hour, and `PACE` how fast it goes by. [docs/FULL-DAY.md](docs/FULL-DAY.md) is the plan and says which steps are built. The colors of its light are `BY_HOUR` in `src/render/day-light.js`, and where the colors of twilight lie on the sky is `TWILIGHT_AT` in `src/render/day-sky.js`; how soft and how dark the mountains' shadows are is `EDGE` and `SKY` in `src/render/hill-shade.js`. How often a morning has the wind from behind, no wind or a headwind, and how much fog goes with it, is `MORNINGS` in `src/modes/full-day.js`; how thick the night wind is that runs down the mountain, its puffs, and which slopes have it, is `NIGHT` in `src/sim/day-wind.js`, and how risky a launch in it is `CARRIES` and `FALL` in `src/sim/tail-launch.js`. Which thermals start first and stop last is `ORDER`, and how rough the first ones are is `EDGE`, both in `src/sim/day-lift.js`; the evening's smooth lift along the ridge is `GLASS` there. How often and how far the wind turns off the launch, and how often the clouds over-develop, is `SHARE`, `AIM` and `KINDS` in `src/sim/day-weather.js` (DEV > WEATHER picks a kind of day). How deep and how thick the morning fog is, when each part of the valley clears and how much of it each wind pick has is `FOG`, `CLEAR` and `BY_WIND` in `src/render/valley-fog.js`; what clings to Lookout's slope is `CLING` there, and the pilot's glory on the fog is `LOOK` in `src/render/fog-glory.js`. The rules (an hour from a landing to being back on top, when the day is over) are `src/modes/full-day.js`; where you stand while you wait is `setup` in `src/world/worlds/lookout.js`.
@@ -113,6 +115,8 @@ The state machine lives in `src/app/run-state.js` (`state`: loading, menu, ready
 - **A setting:** read and write it with `store.get` / `store.set` (saved under `groundhorny.`).
 
 ## Controls
+
+On small screens, tap **1×** in the lower right to reveal 2×, 5×, 10× and 20×. Tap the active speed once to return to 1×. Pause and choose **HUD Settings** to toggle individual readings. While walking on a phone, **Show card** opens the career panel and **Close** puts it away.
 
 **Keyboard and mouse**
 
@@ -160,7 +164,7 @@ src/world/worlds/     each site, what the sites share (site-parts.js: ground and
                       joined.js: the valley between them, valley-thermals.js), and *-data.js files with terrain height and land cover
 src/modes/            cross-country, competition, freestyle, daily flying (full-day.js, day-rivals.js), career mode (career.js: its rules, career-tasks.js, aero-pilots.js), rivals, spectate, highlights
 src/ui/               menus, HUD, the full day's set-up area (setup-area.js), walking there (setup-walk.js) and its storage boxes (glider-boxes.js), career mode's cards, shop and logbook (career-ui.js, career-cards.js), settings, analysis, loading screen, styles (journal.css: the field notebook skin over the others, loaded last, and journal.js, which scales it up on a desktop and turns its pages; base.css: the look shared with the Arcade, styles.css: the
-                      simulator's own, hud-phone.css: the HUD, pause, results and analysis on phone screens); pictures/ holds the phone menu's still picture
+                      simulator's own, flight-hud.css for flight and walking, hud-phone.css for phone menus and analysis); pictures/ holds the phone menu's still picture
 src/workshop/         the garage where you set up your glider: door.js opens it, the rest is loaded on the first visit (room, light, glider, camera, card rack)
 src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere)
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones

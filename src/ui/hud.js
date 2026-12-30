@@ -45,6 +45,13 @@ const pip = $('pip'),
   pipA = $('pipA'),
   pv = new V3();
 const pipT = new V3();
+// Project in camera space, then reserve space for the controls at each edge. Only measure after layout changes.
+let hudFrame;
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => {
+    hudFrame = hud.getBoundingClientRect();
+  }).observe(hud);
+}
 function placeMarker(box, arrow, target) {
   pv.copy(target).project(camera);
   let x = pv.x,
@@ -54,12 +61,19 @@ function placeMarker(box, arrow, target) {
     x = -x;
     y = -y;
   }
-  const on = !behind && Math.abs(x) < 0.9 && Math.abs(y) < 0.85;
+  const w = hudFrame?.width || innerWidth,
+    h = hudFrame?.height || innerHeight;
+  const left = hudFrame?.left || 0,
+    top = hudFrame?.top || 0;
+  const margin = $('flareTape').hidden ? 74 : 115; // room for the vario and, on final, the height tape
+  const xLimit = Math.max(0.25, 1 - (2 * (x < 0 ? margin + left : 74 + innerWidth - w - left)) / innerWidth);
+  const yLimit = Math.max(0.2, 1 - (2 * (y > 0 ? 94 + top : 88 + innerHeight - h - top)) / innerHeight);
+  const on = !behind && Math.abs(x) < xLimit && Math.abs(y) < yLimit;
   if (!on) {
-    const m = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.8);
+    const m = Math.max(Math.abs(x) / xLimit, Math.abs(y) / yLimit);
     if (m < 1e-3) {
       x = 0;
-      y = -0.8;
+      y = -yLimit;
     } else {
       x /= m;
       y /= m;
@@ -67,13 +81,48 @@ function placeMarker(box, arrow, target) {
     arrow.style.transform = `rotate(${Math.atan2(-y, x)}rad)`;
   }
   box.classList.toggle('edge', !on);
-  box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth}px,${(-y * 0.5 + 0.5) * innerHeight}px)`;
+  box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth - left}px,${(-y * 0.5 + 0.5) * innerHeight - top}px)`;
+}
+// Start on the side of the field where the guided glide handed over. Keep the
+// same turn points even if the wind shifts or the pilot overshoots a leg.
+let landingGuide = null;
+function landingMarker() {
+  if (!SW.ferry.released() || !SW.career.guided(3)) {
+    landingGuide = null;
+    return null;
+  }
+  const lz = E.world.lz,
+    d = SW.ferry.approach();
+  if (!landingGuide || landingGuide.d !== d) {
+    const side = (S.pos.x - lz.x) * d.z - (S.pos.z - lz.z) * d.x,
+      offset = Math.sign(side || 1) * clamp(Math.abs(side), 55, 90),
+      end = GL.key === 'alpha' ? 105 : 130; // metres past the spot
+    landingGuide = { d, offset, end, leg: 0 };
+  }
+  const g = landingGuide,
+    { offset, end } = g,
+    dx = S.pos.x - lz.x,
+    dz = S.pos.z - lz.z,
+    along = dx * d.x + dz * d.z,
+    across = (dx * d.z - dz * d.x) * Math.sign(offset);
+  // Lead the turn by roughly two seconds. Cut the pattern short if low.
+  if (!g.leg && (along >= end - 20 || S.agl < 28)) g.leg = 1;
+  if (g.leg === 1 && (across <= 20 || S.agl < 16)) g.leg = 2;
+  const out = g.leg === 2 ? 0 : end,
+    over = g.leg === 0 ? offset : 0;
+  return {
+    label: ['DOWNWIND', 'BASE', 'FINAL'][g.leg],
+    x: lz.x + d.x * out + d.z * over,
+    z: lz.z + d.z * out - d.x * over
+  };
 }
 function updatePip() {
   let target = null,
     tp = null;
-  const list = gates();
-  if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
+  const list = gates(),
+    leg = state === 'flying' && landingMarker();
+  if (leg) target = pipT.set(leg.x, E.groundAt(leg.x, leg.z) + 2, leg.z);
+  else if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
   else if (['ready', 'launch', 'flying'].includes(state) && SW.lessons.aim()) {
     const b = SW.lessons.aim(); // (the lesson's barrel)
     target = pipT.set(b.x, E.groundAt(b.x, b.z) + 2, b.z);
@@ -84,6 +133,10 @@ function updatePip() {
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);
+  if (leg) {
+    pipD.textContent = leg.label;
+    return;
+  }
   pipD.textContent = tp
     ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)) / 1000).toFixed(1)} km`
     : `${Math.round(lenF(target.distanceTo(S.pos)))} ${lenU()}`;
@@ -100,6 +153,7 @@ const el = {
   comboLab: $('comboLab'),
   comboPts: $('comboPts'),
   comboFill: $('comboFill'),
+  comboBar: $('comboBar'),
   danger: $('danger'),
   scoreTag: $('pScore').querySelector('.tag')
 };
@@ -158,6 +212,8 @@ function updateHUD(dt) {
     elW.gs.textContent = spdF(S.gs);
   }
   updateGlideBox(dt);
+  const summary = ffOn() || xcMode();
+  if (el.comboBar.hidden !== summary) el.comboBar.hidden = summary;
   if (xcMode()) {
     xcHud();
     return;
@@ -200,7 +256,10 @@ function updateHUD(dt) {
     el.combo.classList.toggle('hot', flying && S.prox < HOT && clearOfLaunch() >= 1);
   }
   pulse += dt * 5;
-  if (!racing()) return;
+  if (!racing()) {
+    if (!SW.wingman.on() && !SW.career.on() && !SW.lessons.on() && !pip.hidden) pip.hidden = true;
+    return;
+  }
   list.forEach((g, i) => {
     const sc = i === nextGate ? 1 + Math.sin(pulse) * 0.05 : 1;
     const [color, opacity] =

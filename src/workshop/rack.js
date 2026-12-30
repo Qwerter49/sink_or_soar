@@ -10,7 +10,7 @@
    glider here until you buy it or leave. The school's Falcon stays as it is.
    To change: lay() and spots() say where everything goes, by the shape of the screen: 'wide', 'short' (a phone on its side) or 'tall' (held upright); the looks are in
      workshop.css.
-   Uses: src/workshop/stage.js, config/glider-setup.js, gliders.js, modes/career.js, render/vario.js, sails.js, sim/vg.js, input/input-state.js, ui/menus.js (gliderOK), audio/audio.js (beep),
+   Uses: src/workshop/stage.js, config/glider-setup.js, gliders.js, modes/career.js, render/vario.js, sails.js, sim/vg.js, input/input-state.js, ui/menus.js (gliderOK), audio/feedback.js,
      app/shared.js, app/run-state.js, util/util.js. Used by: src/workshop/door.js. */
 SW.workshop.rack = (() => {
   'use strict';
@@ -104,7 +104,7 @@ SW.workshop.rack = (() => {
       if (value(r) !== id) setups.change(r.id, id === STOCK ? '' : id);
     }
     SW.workshop.changed();
-    beep(440, 0.05, 0.06);
+    SW.feedback.play('fit', 2);
     stage.dress(setupNow(), varioNow(), SAIL_ROWS.includes(r.id) ? 'sail' : 'frame');
   }
   // Another glider: the hoist brings it, and from then on you fly it
@@ -142,7 +142,7 @@ SW.workshop.rack = (() => {
       setups.change(r.id, id);
     }
     SW.workshop.changed();
-    beep(660, 0.1, 0.08);
+    SW.feedback.play('go', 2);
     stage.dress(setupNow(), varioNow());
   }
   const viewNow = () => {
@@ -206,6 +206,7 @@ SW.workshop.rack = (() => {
       if (['step', 'back', 'buy'].includes(name)) name = '';
     }
     if (name) ACTS[name](...args);
+    SW.feedback.play(name === 'back' || !root ? 'back' : 'pick');
     if (!root) return; // (closed)
     draw();
     if (viewNow() !== before) stage.go(viewNow());

@@ -54,6 +54,7 @@ const fitPolar = (v1, s1, v2, s2) => {
      loopV            a loop needs speed above vFast (va + 8 mph) x loopV. loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
                       canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
+     woBankMax              bank limit in a wingover. The Sport 3 and RX reach it with full roll and push after a fast dive.
      ldK 0.75-1.1           how deep the dive off the ramp is.
    A glider for lessons (the Alpha):
      tame             no wingover, no slipping turn, no full stall outside a flare, and bankMax and maxUp hold whatever happens (src/sim/flight.js).
@@ -88,6 +89,7 @@ const GLIDERS = {
     maker: 'Wills Wing',
     vg: true,
     woEasy: true, // woEasy: wingovers start more easily (src/sim/wingover.js) // VG: src/sim/vg.js (these are the loose numbers)
+    woBankMax: 145 * DEG,
     area: 14.4,
     areaFt: 155,
     spanM: 9.6,
@@ -137,6 +139,7 @@ const GLIDERS = {
     vg: true,
     vgDefault: 0.25,
     canLoop: true,
+    woBankMax: 179 * DEG,
     canRoll: true, // loops; barrel rolls (freestyle, src/sim/flight.js S.rollOn)
     area: 13.9,
     areaFt: 150,

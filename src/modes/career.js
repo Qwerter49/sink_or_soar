@@ -1,8 +1,6 @@
 /* Career mode (SOS-217): the way of a new pilot, from the training hill to competitions, and how far they are.
-     Steps 1 to 4 (STEPS)   the lessons on the Alpha; a morning at Lookout on it; the big hill on the Falcon; the same morning on the school's Falcon.
-                            A morning is a Full day (src/modes/full-day.js) that begins as the fog leaves, with launches until 10 and again from 5 PM. The first flight is
-                            upright in the apron; do its task and the next one is prone. A morning whose prone flight did its task moves you on.
-                            On your feet on the rings of the target (BULLSEYE) does any task of your first flights, and ends the morning when prone.
+     School                 Alpha lessons at the hills, then straight to the Lookout ramp on the Alpha and Falcon.
+                            For each wing pass the upright task first, then the prone one. The full day begins on the Falcon after four mountain flights.
      Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE, GIGS), and buy,
                             mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition (XC or aero) and money.
      Energy                 a flight, its time in the air and every hour of work take some (ENERGY); after each day you pick how you rest (REST)
@@ -51,21 +49,18 @@
   const STEPS = [
     { site: 'hills', glider: 'alpha', tutorial: true, lessons: [...SMALL_HILL, ...BIG_HILL] },
     { site: 'lookout', glider: 'alpha', tasks: ['straight', 'bar'] },
-    { site: 'hills', glider: 'falcon', tutorial: true, first: SMALL_HILL.length, lessons: BIG_HILL },
+    {}, // reserved for older saves that repeated the big hill on the Falcon
     { site: 'lookout', glider: 'falcon', tasks: ['falcon', 'turn360'] },
     { site: 'lookout', daily: true }
   ];
   const LESSON_EARLIER = 1; // h: career lessons begin at 7, the tutorial's own at 8 (src/modes/lessons.js)
-  /* A school morning: from the hour the landing field comes out of the fog to the last launch; a light, calm one with no wind from behind.
-     wind: mph in the afternoon (in the morning only a share of it blows) and its wind level. */
-  const MORNING = { from: 8.25, to: 10, wind: { mph: 5, level: 1, cross: 0 }, fog: 0.15 }; // (a thin fog: more hides the field until 9)
   const ON_FEET = ['perfect', 'firm', 'runout'],
     DOWN = [...ON_FEET, 'wheels', 'flop']; // where a safe landing will do. A ground loop ('loop') is none
 
   /* When you may launch: with fewer than `flights` behind you, up to `wind` mph up the hill and until the hour `to`. The first row that fits counts;
      with more flights than the last row there is no limit. The evening, from the end of the midday hours (MIDDAY) on, is always open, in the same wind. */
   const LIMITS = [
-    { flights: 5, wind: 4, to: 10 },
+    { flights: 4, wind: 4, to: 10 },
     { flights: 10, wind: 6, to: 11 },
     { flights: 20, wind: 8, to: 12 }
   ];
@@ -199,9 +194,9 @@
     step: 0, // in STEPS
     lesson: 0,
     upright: false, // signed off to fly prone, this morning's step
-    prone: 0, // prone flights this morning that did their task
     day: 1,
     flights: 0,
+    falconFlights: 0,
     spares: {}, // { tube, frame }: how many of each you carry
     money: 0,
     energy: ENERGY.most,
@@ -252,7 +247,12 @@
   function read() {
     try {
       const s = JSON.parse(store.get('career'));
-      if (s && s.step >= 0 && s.step < STEPS.length) return { ...fresh(), ...upToDate({ ...fresh(), rules: 0, ...s }) };
+      if (s && s.step >= 0 && s.step < STEPS.length) {
+        // Old saves only counted mountain flights together. Assume two Alpha flights before the Falcon.
+        if (s.falconFlights == null) s.falconFlights = s.step >= 3 ? Math.max(0, (s.flights || 0) - 2) : 0;
+        if (s.step === 2) Object.assign(s, { step: 3, lesson: 0, upright: false });
+        return { ...fresh(), ...upToDate({ ...fresh(), rules: 0, ...s }) };
+      }
     } catch (e) {
       /* a broken save starts over */
     }
@@ -276,11 +276,12 @@
     write(s);
     return out;
   };
-  const daily = s => !!STEPS[s.step].daily;
+  // A retry counts too. Finish any remaining Falcon tasks during daily flying.
+  const daily = s => !!STEPS[s.step].daily || (s.step === 3 && s.flights >= LIMITS[0].flights);
 
   // The tutorial's lessons that are built
   const built = () => (SW.lessons ? SW.lessons.LESSONS : []);
-  // The tutorial's number of a step's lesson i (src/modes/lessons.js): the Falcon begins at the big hill
+  // The lesson number in the tutorial (src/modes/lessons.js)
   const tutorNo = (step, i) => i + (step.first || 0);
   // A step's lessons; the built ones stand in for the placeholders. real: the tutorial's own
   const lessonsOf = step =>
@@ -301,6 +302,7 @@
       step = STEPS[s.step];
     if (s.event || step.lessons) return [];
     if (step.tasks) return [T.get(step.tasks[s.upright ? 1 : 0])];
+    if (s.falconFlights < 5 && WINGS[s.fly].GL === 'falcon') return T.GUIDED.filter(t => !s.done[t.key]).slice(0, 1);
     if (s.flights < FREE_AT) return T.SCHOOL.filter(t => !s.done[t.key] && !STEPS.some(q => (q.tasks || []).includes(t.key))).slice(0, 1);
     return T.OPEN.filter(
       t => !s.done[t.key] && (!t.after || s.done[t.after]) && (!t.rx || ownsRx(s)) && (t.kind !== 'aero' || s.flights >= AERO_AT)
@@ -342,9 +344,10 @@
     if (step.tasks)
       return {
         ...at,
-        glider: step.glider,
+        glider: daily(s) ? WINGS[s.fly].GL : step.glider,
+        daily: daily(s),
         upright: !s.upright,
-        apron: true,
+        apron: !s.kit.pod,
         title: `Flight ${s.flights + 1}, ${step.glider === 'alpha' ? 'Alpha' : 'Falcon'}: ${s.upright ? 'prone' : 'upright, in the apron'}`,
         task: task.text
       };
@@ -359,7 +362,7 @@
 
   // Forget one step's progress and go to the next one
   function advance(s) {
-    Object.assign(s, { step: s.step + 1, lesson: 0, upright: false, prone: 0 });
+    Object.assign(s, { step: s.step === 1 ? 3 : s.step + 1, lesson: 0, upright: false });
   }
 
   /* The flight that was set up is over. state: 'landed', 'crashed'...; landKind: S.landKind (sim/landing.js, sim/hill-flight.js).
@@ -446,6 +449,7 @@
       s.energy -= takes;
       notes.push(`-${takes} energy, ${s.energy} left.`);
       s.flights++;
+      if (current.glider === 'falcon') s.falconFlights++;
       s.air += f.air;
       if (s.kit.nav) {
         const was = thermalLevel(s);
@@ -458,7 +462,7 @@
           s.best[k] = f[k];
           s.bestDay[k] = current.day;
         }
-      if (!step.tasks) s.wings[s.fly].h += f.air / 3600;
+      if (current.daily || current.event) s.wings[s.fly].h += f.air / 3600;
     }
     const first = done.filter(t => !s.done[t.key]); // (for those who say well done: ui/talk-words.js)
     for (const t of done) {
@@ -469,16 +473,21 @@
       } else notes.push(`${t.name}: done.`);
       s.done[t.key] = 1;
     }
-    if (step.tasks) {
+    if (step.tasks && !current.event) {
       if (!done.length) notes.push(`Not yet: ${tasks[0].text}`);
       else if (current.upright) {
         s.upright = true;
         notes.push('Signed off: your next flight is prone.');
       } else {
-        s.prone++;
-        if (bullseye) s.moveOn = true;
+        advance(s);
+        if (step.glider === 'alpha') notes.push('Next up, the Falcon at Lookout.');
       }
-    } else {
+      if (!current.daily) {
+        if (daily(s)) notes.push('Your first full day is next.');
+        if (daily(s) || s.step !== current.step || s.energy < ENERGY.flight) dayPasses(s);
+      }
+    }
+    if (current.daily || current.event) {
       const spare = useSpare(s, tier);
       current.spared = !!spare; // (src/ui/menus.js: then the break costs no day)
       if (spare) notes.push(`Your spare ${SPARE_NAME[spare]} mends the glider overnight, so you miss no day for it.`);
@@ -505,7 +514,7 @@
         s.grounded = true;
         notes.push('You were seen flying over the ridge without a parachute. You are grounded until you buy one.');
       }
-      if (!s.event && !done.length && tasks.length === 1) notes.push(`Not yet: ${tasks[0].text}`);
+      if (!step.tasks && !s.event && !done.length && tasks.length === 1) notes.push(`Not yet: ${tasks[0].text}`);
     }
     write(s);
     return { passed: done.length > 0, note: notes.join(' '), first };
@@ -531,32 +540,16 @@
           ? 'The school has no other one for you: buy your own.'
           : 'You need to buy a new one.';
 
-  // A day at Lookout is over (SW.fullDay closes it): a school morning goes on to the next step when a prone flight did its task.
-  function morningOver() {
-    const s = read(),
-      step = STEPS[s.step];
-    if (step.lessons) return;
-    if (step.tasks && s.prone > 0) advance(s);
-    s.prone = 0;
-    delete s.moveOn;
-    dayPasses(s);
-    write(s);
-  }
-
   /* ---------- May you launch? ---------- */
   const fullKit = s => KIT.every(k => s.kit[k]) && s.fly !== 'school';
   const _air = {};
-  /* Why you may not launch right now, in a few words; '' when you may. A school day only has its hours: the air is right. In an event the air is your own
+  /* Why you may not launch right now, in a few words; '' when you may. In an event the air is your own
      call; the Wingman Weekend still asks for a glider in one piece, as its days leave time to work and to repair (a competition's don't). */
   function stop() {
     if (!current || (current.event && current.event !== 'wing') || current.site !== 'lookout' || !SW.day.on) return '';
     const s = look(),
       hour = SW.day.hour;
     if (s.energy < ENERGY.flight) return `Too tired: a flight takes ${ENERGY.flight} energy, you have ${s.energy}. End the day and rest.`;
-    if (!current.daily && !current.event)
-      return hour >= MORNING.to && hour < MIDDAY[1]
-        ? `School flies until ${SW.day.text(MORNING.to)} and from ${SW.day.text(MIDDAY[1])}. Wait for the evening, or end the day.`
-        : '';
     const wing = s.wings[s.fly],
       { speed, from } = SW.dayWind.atLaunch(_air),
       head = (speed * Math.cos((from * Math.PI) / 180)) / MPH,
@@ -573,7 +566,7 @@
     if (hour >= MIDDAY[0] && hour < MIDDAY[1] && !fullKit(s))
       return `Midday air takes your own glider, a pod, a full face helmet and a parachute. Fly before ${SW.day.text(MIDDAY[0])}${l ? '' : ` or after ${SW.day.text(MIDDAY[1])}`}.`;
     if (l && head < -BEHIND) return 'Wind from behind: wait until it turns.';
-    if (l && speed / MPH > Math.max(CALM, l.wind)) return `Too windy for flight ${s.flights + 1}: ${l.wind} mph at the most.`;
+    if (l && speed > Math.max(CALM, l.wind) * MPH) return `Too windy for flight ${s.flights + 1}: ${l.wind} mph at the most.`;
     return '';
   }
 
@@ -875,15 +868,14 @@
       step = STEPS[s.step],
       n = to => `${to - s.flights} more flight${to - s.flights === 1 ? '' : 's'}`;
     if (step.lessons) {
-      const alpha = step.glider === 'alpha',
-        small = alpha && s.lesson < SMALL_HILL.length,
+      const small = s.lesson < SMALL_HILL.length,
         left = (small ? SMALL_HILL.length : step.lessons.length) - s.lesson,
-        what = small ? 'become an H1 pilot' : alpha ? 'become an H2 pilot' : 'fly the Falcon at Lookout';
+        what = small ? 'become an H1 pilot' : 'become an H2 pilot';
       return `${left} more lesson${left === 1 ? '' : 's'} to ${what}`;
     }
     if (step.tasks) {
       if (!s.upright) return 'do this task, and you fly prone';
-      if (s.prone) return step.glider === 'alpha' ? 'the big hill on the Falcon' : 'daily flying, tomorrow';
+      if (daily(s)) return 'land on your feet to finish Falcon training';
       return step.glider === 'alpha' ? 'do this task, and you move up to the Falcon' : 'do this task, and daily flying begins';
     }
     if (s.event && !s.event.over) {
@@ -1043,8 +1035,7 @@
     ['h2', s => s.step > 0],
     ['mountain', s => s.step > 0],
     ['daily', daily],
-    ['morning', s => daily(s) && s.flights >= LIMITS[0].flights && s.flights < VARIO_AT],
-    ['vario', s => s.flights >= VARIO_AT],
+    ['vario', s => daily(s) && s.flights >= VARIO_AT],
     ['free', s => daily(s) && s.flights >= FREE_AT],
     ['aero', s => daily(s) && s.flights >= AERO_AT],
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
@@ -1085,9 +1076,8 @@
     ['h1', 'H1, the big hill', { lesson: 2 }],
     ['h2', 'H2, first mountain flight', { step: 1, day: 2 }],
     ['prone', 'First prone flight', { step: 1, day: 2, upright: true, flights: 1 }],
-    ['falconHill', 'The Falcon at the hill', { step: 2, day: 3, flights: 2 }],
-    ['falcon', 'The Falcon at Lookout', { step: 3, day: 4, flights: 2 }],
-    ['daily', 'Daily flying, flight 5', { step: 4, day: 5, flights: 4 }],
+    ['falcon', 'The Falcon at Lookout', { step: 3, day: 3, flights: 2 }],
+    ['daily', 'Daily flying, flight 5', { step: 4, day: 4, flights: 4 }],
     ['six', 'Flight 6', { step: 4, day: 6, flights: 5 }],
     ['vario', 'Flight 11, the vario', { step: 4, day: 9, flights: 10, money: 50 }],
     ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
@@ -1100,23 +1090,24 @@
     h1: 1,
     h2: 2,
     prone: 4,
-    falconHill: 4,
     falcon: 4,
     daily: 4,
     six: 5,
-    vario: 6,
-    free: 7,
-    aero: 8,
-    weekend: 9,
-    comps: 10,
-    promoted: 11
+    vario: 5,
+    free: 6,
+    aero: 7,
+    weekend: 8,
+    comps: 9,
+    promoted: 10
   }; // how many of CARDS were read by then
   function jump(key) {
     const [, , at] = STAGES.find(q => q[0] === key),
       s = { ...fresh(), ...at };
+    s.falconFlights = Math.max(0, s.flights - 2);
     if (s.flights >= FREE_AT) Object.assign(s, JSON.parse(JSON.stringify(RICH)), { wings: ownFalcon(), fly: 'falcon' });
     for (const [card] of CARDS.slice(0, BEFORE[key] || 0)) s.seen[card] = 1;
-    const T = SW.careerTasks.SCHOOL;
+    const { SCHOOL, GUIDED } = SW.careerTasks;
+    const T = [...SCHOOL.slice(0, 4), ...GUIDED, ...SCHOOL.slice(4)];
     for (const t of T.slice(0, s.step < 4 ? Math.min(s.flights, 4) : s.flights)) s.done[t.key] = 1;
     // (the tutorial opens a lesson only after the one before it)
     const passed = s.step > 0 ? built().length : s.lesson;
@@ -1163,7 +1154,6 @@
 
   SW.career = {
     STEPS,
-    MORNING,
     LIMITS,
     ON_FEET,
     PRIZE,
@@ -1211,10 +1201,13 @@
     canWork: hours => canWork(look(), hours),
     // The hour the day begins for you when you slept in, else null (src/modes/full-day.js)
     late: () => (look().late === look().day ? LATE : null),
-    // Nothing more to do on this school day once the morning's hours are over?
-    schoolDone: () => look().prone > 0,
-    // The set morning of a day that is flown at school; null: a day with weather of its own
-    morning: () => (current && !current.daily ? MORNING : null),
+    school: () => !!current && !current.daily && !!STEPS[current.step].tasks,
+    guided: limit =>
+      !!current &&
+      current.site === 'lookout' &&
+      (current.glider === 'alpha'
+        ? limit == null || look().flights < limit
+        : current.glider === 'falcon' && look().falconFlights < (limit ?? 5)),
     daily: () => !!(current && current.daily),
     // Is there time to work and to go to the shop? In daily flying, and between the flights of a Wingman Weekend
     offHours: () => !!(current && (current.daily || current.event === 'wing')),
@@ -1223,13 +1216,10 @@
     comp: () => ['sport', 'open'].includes(event()),
     next,
     goal,
-    // A bullseye on the morning's prone flight: the morning is over (src/modes/full-day.js)
-    moveOn: () => !!look().moveOn,
     tasks: () => tasksOf(look()),
     course: () => courseOf(look()),
     pickCourse: key => change(s => (s.course = key)),
     judge,
-    morningOver,
     company,
     BEAT,
     AERO_AT,
@@ -1323,6 +1313,7 @@
           s.done[t.key] = 1;
         }
         s.flights++;
+        if (next().glider === 'falcon') s.falconFlights++;
         if (!step.tasks) dayPasses(s);
         else if (!s.upright) s.upright = true;
         else {

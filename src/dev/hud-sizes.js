@@ -35,7 +35,9 @@ const PHONES = {
     ['iPhone SE 2 and 3', 667, 331],
     ['Galaxy S22 to S25, bars', 748, 315],
     ['iPhone 13 mini', 812, 325, [0, 50, 21, 50]],
-    ['iPhone 14, from home screen', 844, 390, [0, 47, 21, 47]]
+    ['iPhone 14, from home screen', 844, 390, [0, 47, 21, 47]],
+    ['Wide phone', 1280, 591],
+    ['Compact phone, browser bars', 480, 240]
   ]
 };
 // Copies of the game on the same web site to look at (.github/workflows/pages.yml), as paths from this copy's folder.
@@ -58,10 +60,15 @@ const race = p => {
   p.put('score', '12,480').put('timeL', 'TIME 12:34.56 · 14.3 KM · 3rd/12').put('gateC', 'TP 2/5 · NORTH OF FOOTHILLS').put('vgVal', '50%');
   p.q('#vgLine').style.height = p.q('#vgKnot').style.top = '50%';
 };
-const prompt = (p, html, tap) => {
-  p.show('count').put('countN', tap ? 'TAP' : '');
+const prompt = (p, html) => {
+  p.show('count', 'countS');
   p.q('#count').classList.add('ready');
   p.q('#countS').innerHTML = html;
+};
+const launch = (p, brief, wind, trim) => {
+  p.show('count', 'launchCard').put('launchAction', 'TAP TO RUN').put('launchBrief', brief).put('launchWind', wind).put('launchTrim', trim);
+  p.q('#count').classList.add('ready', 'launching');
+  p.q('#launchTrim').classList.add('lwBad');
 };
 const flash = (p, text, kind) => {
   p.put('flash', text);
@@ -80,15 +87,43 @@ const storageBox = (p, does, what) => {
 };
 const SCENES = {
   free: flight,
+  high: p => {
+    race(p);
+    p.show('btnWatch').put('score', '142,550').put('spd', '107').put('agl', '12345').put('alt', '13,460').put('uSpd', 'km/h');
+  },
+  speeds: p => {
+    race(p);
+    p.q('#speedBar').classList.add('choosing');
+    p.q('#btnRate').setAttribute('aria-expanded', 'true');
+  },
+  accelerated: p => {
+    race(p);
+    p.put('rateNow', '20×');
+    p.q('#btnSpeed20').classList.add('fast');
+    p.q('#speedBar').insertAdjacentHTML('beforeend', '<button id="autoChip">THERMAL ASSIST · 20×</button>');
+  },
+  walking: p => {
+    SCENES.setup(p);
+    p.show('careerShow');
+    p.put('setupTime', '12:41 PM');
+  },
   race,
+  launch: p => {
+    flight(p);
+    p.show('vgRope', 'btnCine').put('score', '0').put('timeL', 'TIME 0:00.00').put('spd', '0').put('agl', '0').put('alt', '2,044');
+    p.put('wLab', 'CALM').put('wVal', '0').put('gsVal', '0').put('vVal', '+0').put('vgVal', '25%');
+    p.q('#vFill').style.height = '0';
+    p.q('#vgLine').style.height = p.q('#vgKnot').style.top = '25%';
+    launch(p, '', 'WIND 0 mph · CALM', 'NOSE HIGH · HOLD THE BAR IN');
+  },
   ramp: p => {
     race(p);
     p.put('gateC', 'START IN 4:59 · CLIMB!').put('timeL', 'PRE-START · 12 PILOTS · GET HIGH');
-    prompt(
+    launch(
       p,
-      'DAY 1 · WIND MEDIUM · 1:30 PM · HOLD YOUR PHONE THE WAY YOU WANT TO FLY · TAP TO RUN' +
-        '<br><span class="lwGood">LAUNCH WIND 7 mph · STRAIGHT IN · GOOD</span>',
-      true
+      'DAY 1 · WIND MEDIUM · 1:30 PM · HOLD PHONE IN FLYING POSITION',
+      'WIND 7 mph · STRAIGHT IN · GOOD',
+      'RIGHT WING HIGH · LEAN RIGHT'
     );
   },
   // The set-up area of a Full day (src/ui/setup-area.js), with its longest texts.
@@ -135,12 +170,9 @@ const SCENES = {
   },
   dayramp: p => {
     race(p);
-    p.show('btnSetup').put('gateC', 'DAY 2 OF 5 · 12:41 PM').put('timeL', 'TIME 0:00.00');
-    prompt(
-      p,
-      'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · TAP TO RUN<br><span class="lwGood">LAUNCH WIND 7 mph · STRAIGHT IN · GOOD</span>',
-      true
-    );
+    p.show('btnSetup', 'btnCine').put('gateC', 'DAY 2 OF 5 · 12:41 PM').put('timeL', 'TIME 0:00.00');
+    launch(p, 'HOLD PHONE IN FLYING POSITION', "WIND 7 mph · FROM BEHIND · DON'T LAUNCH", 'NOSE LOW · EASE OFF');
+    p.q('#launchWind').classList.add('lwBad');
   },
   warnings: p => {
     race(p);
@@ -155,7 +187,7 @@ const SCENES = {
   },
   final: p => {
     flight(p);
-    p.show('flareTape').put('ftVal', '9');
+    p.show('flareTape', 'btnCine').put('ftVal', '9');
     p.q('#ftBand').style.cssText = 'top:86%;height:6%';
     p.q('#ftMark').style.top = '75%';
     prompt(p, '<span class="lwGood">UPRIGHT · PUSH OUT HARD TO FLARE JUST BEFORE TOUCHDOWN</span>');
@@ -261,6 +293,9 @@ const PARTS = {
   speed: '#pSpeed',
   'gate name': '#gateC',
   CAM: '#btnCam',
+  cinematic: '#btnCine',
+  watch: '#btnWatch',
+  assist: '#autoChip',
   'SET-UP': '#btnSetup',
   clock: '#setupClock',
   'END THE DAY': '#btnDayEnd',
@@ -280,15 +315,19 @@ const PARTS = {
   'watch box': '#watchBox',
   message: '#flash',
   STALL: '#stall',
-  prompt: '#countS'
+  prompt: '#countS',
+  brief: '#launchBrief',
+  lesson: '#lessonLine',
+  launch: '#launchCard'
 };
+// Minimum readable type and tap dimensions are independent of visible button decoration.
 const SMALLEST_PRINT = 10, // CSS pixels: anything smaller is hard to read at arm's length
   SMALLEST_TAP = 44, // CSS pixels, each way: the size phone makers ask for
   TOUCHING = 2; // CSS pixels two parts may share before it counts as lying over each other
 
 // The rectangle round what a part really draws: a box with a background as it is, bare text by its lines.
 function drawn(doc, el) {
-  if (el.id !== 'countS' && el.id !== 'flash') return el.getBoundingClientRect();
+  if (el.id !== 'flash') return el.getBoundingClientRect();
   const r = doc.createRange();
   r.selectNodeContents(el);
   return r.getBoundingClientRect();
@@ -319,17 +358,26 @@ function measure(doc, [w, h, [top, right, bottom, left] = [0, 0, 0, 0]]) {
     boxes.forEach(([name, a], i) => {
       if (a.left < left - 1 || a.top < top - 1 || a.right > w - right + 1 || a.bottom > h - bottom + 1)
         notes.push(`${name} is cut off or under the notch`);
+      // In the rear launch view the pilot's feet reach about 77% of the screen height.
+      if (name === 'launch' && a.top < h * 0.77) notes.push('launch card is over the pilot');
       for (const [other, b] of boxes.slice(i + 1)) {
         const across = Math.min(a.right, b.right) - Math.max(a.left, b.left),
           down = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
         if (across > TOUCHING && down > TOUCHING) notes.push(`${name} and ${other} overlap by ${Math.round(across)} x ${Math.round(down)}`);
       }
     });
+  // A panel can fit while a six-digit score spills out over the camera or pause control.
+  if (!menuUp) {
+    for (const id of ['pScore', 'pSpeed']) {
+      const panel = doc.getElementById(id);
+      if (visible(panel) && panel.scrollWidth > panel.clientWidth + 1) notes.push(id + ' text overflows');
+    }
+  }
   const shown = menuUp || [doc.querySelector('#setup'), doc.querySelector('#hud')].find(visible);
-  for (const b of shown.querySelectorAll('button, .toggle')) {
+  for (const b of shown.querySelectorAll('button, .toggle, #vario, #vgRope')) {
     if (!visible(b)) continue;
     const r = b.getBoundingClientRect(),
-      name = b.textContent.trim();
+      name = b.getAttribute('aria-label') || b.textContent.trim();
     if (b.closest('.mpage') && (r.bottom > h - bottom || r.top < top)) continue; // (a page of the menu scrolls)
     if (r.bottom > h - bottom + 1 || r.right > w - right + 1 || r.top < top - 1 || r.left < left - 1)
       notes.push(`${name} is off the screen`);

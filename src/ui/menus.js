@@ -510,7 +510,7 @@ function dayNote() {
       : SW.fullDay.comp()
         ? 'Five days in a row against five other pilots. Each day the most time in the air is worth 1,000 points, and so is the most height over launch; everyone else gets their share of that. The most points after day 5 wins. '
         : '') +
-    'Fly as often as you like from 6:40 AM, just before sunrise, to 8:20 PM, just after sunset. A minute at the set-up area is two minutes of the day, and on the ramp half an hour; flying is real time; an hour after a landing you are back on top. ' +
+    'Fly as often as you like from 6:40 AM, just before sunrise, to 8:20 PM, just after sunset. Time runs normally at setup, on the ramp and in flight. You return to the top an hour after landing. ' +
     'A broken tube takes 4 hours to mend. Anything worse, an injury, or hitting a tree ends the day. ' +
     'Every day has a wind of its own, mostly 4 to 12 mph and seldom calm or very strong; before 9:30 AM it blows from behind. ' +
     'Thermals start at 11, small and rough, and are strongest from 2 to 4 PM. ' +
@@ -1100,6 +1100,7 @@ function menuPage(p) {
   menuSync();
 }
 function menuSync() {
+  $('menu').classList.toggle('rackOpen', menuPg === 'home');
   if ((menuPg === 'home' || menuPg === 'comp') && SW._compReady) refreshComp();
   const st = stepList(),
     i = st.indexOf(menuPg),
@@ -1323,7 +1324,7 @@ function compHome() {
     $('compSub').textContent = `${className(u.c)}, ${site}: day ${i.day + 1} of ${i.n}`;
     $('btnComp').setAttribute('aria-label', `Continue competition: ${compName(u)}, day ${i.day + 1}`);
   } else {
-    $('compSub').textContent = 'a task a day, points add up';
+    $('compSub').textContent = 'Race other pilots';
     $('btnComp').setAttribute('aria-label', 'Competition');
   }
   drawEnd($('btnCompEndHome'), endArm.home, !!u);

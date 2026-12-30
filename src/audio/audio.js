@@ -1,6 +1,6 @@
 /* WebAudio: wind noise, vario beeps, beeps, stall warning, vibration.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: audio/sound-engine.js, util/util.js, input/input-state.js, render/gforce.js, ui/settings.js, app/shared.js.
+   Uses: audio/sound-engine.js, audio/feedback.js, audio/music.js, util/util.js, input/input-state.js, render/gforce.js, ui/settings.js, app/shared.js.
    Used by: sim/flight.js, sim/launch.js, sim/landing.js, sim/tricks.js, sim/scoring.js, sim/free-score.js, modes/freestyle.js,
      ui/menus.js, ui/scoreboard-ui.js, dev/dev-tools.js, modes/highlights.js, app/main-loop.js.
 */
@@ -13,6 +13,7 @@ let ac = null,
 function initAudio() {
   SW.audio.init();
   if (!ac) ac = SW.audio.ctx();
+  if (ac) SW.music.sync();
 }
 const beep = (f, dur, vol, type) => SW.audio.beep(f, dur, vol, type);
 /* The headwind cue for the wind sound (src/audio/sound-engine.js, AIR): +1 flying straight into the wind, -1 straight downwind, 0 across
@@ -38,6 +39,8 @@ function airBumps() {
 }
 function updateAudio(dt) {
   if (!ac) return;
+  SW.music.sync();
+  SW.feedback.frame(state);
   const rp = state === 'replay' ? hlAudio() : null; // the highlight reel: the wind and the swoop hiss from the recording (src/modes/highlights.js)
   if (rp) {
     SW.audio.update(Object.assign(rp, { dt: dt || 1 / 60 }));
@@ -69,15 +72,16 @@ function varioAudio() {
   const live = varioOn && !SW.career.noVario() && (state === 'flying' || state === 'finished'),
     t = ac.currentTime,
     vz = S.vario;
-  if (!live || t < nextTick) return;
+  const level = SW.feedback.mix.vario / 100;
+  if (!live || !level || t < nextTick) return;
   if (vz > 0.1) {
     const k = clamp((vz - 0.1) / 4.4, 0, 1),
       period = lerp(0.6, 0.1, k);
-    beep(430 + k * 650, period * 0.55, 0.22);
+    beep(430 + k * 650, period * 0.55, 0.22 * level);
     nextTick = t + period;
   } else if (S.lift > 0.2 && state === 'flying') {
     const period = lerp(1.2, 0.6, clamp(S.lift / 1.5, 0, 1));
-    beep(250 + S.lift * 70, 0.07, 0.09, 'triangle');
+    beep(250 + S.lift * 70, 0.07, 0.09 * level, 'triangle');
     nextTick = t + period;
   }
 }
