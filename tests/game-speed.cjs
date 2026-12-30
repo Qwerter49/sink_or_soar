@@ -14,6 +14,7 @@ const check = (ok, what) => {
 };
 H.run(`store.set('mode', 'free'); mode = 'free'; worldKey = 'lookout'; if (!E.world || E.world.key !== 'lookout') E.loadWorld('lookout');
 var clockT = 0, longestStep = 0;
+const noGusts = () => Object.assign(turb, { w: 0, roll: 0, pitch: 0, x: 0, z: 0, I: 0 });
 const realStep = step; step = h => { longestStep = Math.max(longestStep, h); realStep(h); };
 // s of flight in 2 s of real time: high over launch, at the sim speed, game speed and frame rate
 const flown = (sim, speed, fps = 60) => {
@@ -43,8 +44,10 @@ for (const speed of [1, 1.75, 2])
 s = H.run('flown(1, 2, 20)');
 const longest = H.run('longestStep');
 check(near(s, 4) && longest <= 0.0501, `200% at 20 pictures a second: ${s.toFixed(2)} s of flight, longest step ${longest.toFixed(3)} s`);
-s = H.run(`SW.gameSpeed.set(2); resetRun(); state = 'ready'; frame((clockT += 1000 / 60)); launchTap(); elapsed = 0;
-  for (let i = 0; i < 30; i++) frame((clockT += 1000 / 60)); [state, elapsed]`);
+// (in calm air: nobody holds the wing here, and a side wind would drop it)
+s =
+  H.run(`SW.gameSpeed.set(2); resetRun(); const day = wind.level; wind.level = 0; state = 'ready'; frame((clockT += 1000 / 60)); launchTap(); elapsed = 0;
+  for (let i = 0; i < 30; i++) frame((clockT += 1000 / 60)); wind.level = day; [state, elapsed]`);
 check(s[0] === 'launch' && near(s[1], 0.5), `the launch run keeps real time: ${s[1].toFixed(2)} s in 0.5 s (${s[0]})`);
 s =
   H.run(`resetRun(); frame((clockT += 1000 / 60)); placeFlying(new V3(0, 0, -1), 0, 1900, -300); state = 'flying'; S.airT = 30; S.ldT0 = S.ldT = 0;
@@ -58,7 +61,7 @@ check(s === 1, 'the pause keeps real time');
 s = H.run(`(() => {
   const near = d => d - Math.round(d / 360) * 360, heading = () => Math.atan2(S.vdir.x, -S.vdir.z) / DEG, liftAt = E.liftAt;
   // (still air: a gust left over in the warm-up banks the wing a little, and 45 s of flight turn that into degrees of their own)
-  const gusts = turbulence; turbulence = () => Object.assign(turb, { w: 0, roll: 0, pitch: 0, x: 0, z: 0, I: 0 });
+  const gusts = turbulence; turbulence = noGusts;
   E.liftAt = () => 0; wind.level = 0; SW.gameSpeed.set(1.5);
   flown(20);
   let all = 0, was = heading();
@@ -73,7 +76,8 @@ check(s > 0.3 && s < 8, `150% at 20x: a tap on a key turns ${s.toFixed(1)} degre
 // Custom: one speed to fly, another for tricks and landing
 s = H.run(`(() => {
   const go = secs => { let most = 0; for (let i = 0, was = gamePace; i < secs * 60; i++) { frame((clockT += 1000 / 60)); most = Math.max(most, Math.abs(gamePace - was)); was = gamePace; } return most; };
-  const liftAt = E.liftAt, land = E.world.landable; E.liftAt = () => 0;
+  const liftAt = E.liftAt, land = E.world.landable, gusts = turbulence; E.liftAt = () => 0;
+  turbulence = noGusts; // (a gust that banks the wing past 60 degrees counts as a trick, and slows the flight)
   const o = { long: flown(1, 'custom') / 2, kept: store.get('flySpeed') };
   WO.on = true; const real = SW.gameSpeed.CUSTOM.after; o.jump = 0;
   // (a wingover: only that it is on counts here)
@@ -81,7 +85,7 @@ s = H.run(`(() => {
   o.trick = gamePace; WO.on = false; go(5); o.after = gamePace;
   E.world.landable = () => true; S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 50; go(1.5); o.land = gamePace; o.agl = S.agl;
   E.world.landable = () => false; S.pos.set(0, 1900, -300); go(4); S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 50; go(0.5); o.ridge = gamePace;
-  E.world.landable = land; E.liftAt = liftAt; return o;
+  E.world.landable = land; E.liftAt = liftAt; turbulence = gusts; return o;
 })()`);
 check(near(s.long, 1.75) && s.kept === 'custom', `custom: ${(s.long * 100).toFixed(0)}% flying`);
 check(s.trick === 1.25 && s.after === 1.75 && s.jump < 0.02, `custom: ${s.trick * 100}% in a wingover, ${s.after * 100}% again after it`);
