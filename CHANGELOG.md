@@ -4,7 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
-Nothing yet.
+- DEV Build 615: the training hills start at a sunrise every time, and thin wisps of mist drift over the field.
 
 ## Build 614r (2026-12-30): a new home screen, sound and music, a compact flight display, and guided first flights
 

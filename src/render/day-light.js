@@ -246,7 +246,9 @@
     morning: 9, // the hour of this flight in a morning world
     // A new flight in a world with a morning: any hour between its two, or a lesson's own
     newMorning() {
-      if (E.world.morning) X.morning = SW.lessons.hour() ?? lerp(...E.world.morning, Math.random()) - SW.career.lessonEarlier();
+      if (E.world.sunrise)
+        X.morning = lerp(...E.world.sunrise, Math.random()); // (a sunrise every time: the lesson's hour does not change the light)
+      else if (E.world.morning) X.morning = SW.lessons.hour() ?? lerp(...E.world.morning, Math.random()) - SW.career.lessonEarlier();
     },
     frame,
     sunDirection,

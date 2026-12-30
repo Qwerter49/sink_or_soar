@@ -4,7 +4,7 @@
 
    Two launches: SW.hill() (src/ui/menus.js) says which hill is picked, 'small' or 'big'; start and lz follow it. The wind comes at the launch, as
    at the other sites. There is no lift: lessons are flown in quiet morning air, and
-   every flight is between 8 and 10 AM (morning: the light only, not the clock, wind or fog of a Full day).
+   every flight starts at a sunrise, between 7:06 and 7:36 AM (sunrise: the light only, not the clock, wind or fog of a Full day). Wisps of mist drift over the field (wisps()).
    Mown: the launches, the landing areas and the set-up area. The rest of the field is tall grass.
    Off the big hill five barrels stand in the field, for turns, with a windsock behind the middle one. Every glider has its own set of places, just
    past its longest glide (barrels in hills-ground.js), so they move when you change the glider.
@@ -114,6 +114,63 @@
     return place;
   }
 
+  /* Wisps: thin sheets of mist, a few metres above the grass, that drift slowly across the field. They are wispy, not a bank: each is a flat
+     streaked picture, see-through, and no more than a few in a view. Their places are made from a fixed seed, so every flight has the same ones. */
+  const WISP = { n: 18, seed: 61, keepOut: 110, drift: 0.006 }; // how many; the seed; m from each launch with none; texture scroll, per second
+  function wisps(api) {
+    const { THREE } = api,
+      canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    let s = WISP.seed;
+    const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    // Soft streaks along the picture, fainter at the ends so that they fade into the air
+    for (let i = 0; i < 46; i++) {
+      const x = rnd() * 256,
+        y = 10 + rnd() * 44,
+        rx = 14 + rnd() * 40,
+        ry = 1.5 + rnd() * 4,
+        a = 0.1 + rnd() * 0.3,
+        g = ctx.createRadialGradient(x, y, 0, x, y, rx);
+      g.addColorStop(0, `rgba(255,255,255,${a})`);
+      g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1, ry / rx);
+      ctx.translate(-x, -y);
+      ctx.fillStyle = g;
+      ctx.fillRect(x - rx, y - rx, rx * 2, rx * 2);
+      ctx.restore();
+    }
+    const base = new THREE.CanvasTexture(canvas);
+    base.wrapS = base.wrapT = THREE.RepeatWrapping;
+    const launches = [G.LAUNCHES.small, G.LAUNCHES.big],
+      sheets = [];
+    while (sheets.length < WISP.n) {
+      const x = -260 + rnd() * 520,
+        z = -260 + rnd() * 520;
+      if (launches.some(L => Math.hypot(x - L.x, z - L.z) < WISP.keepOut)) continue;
+      const tex = base.clone();
+      tex.needsUpdate = true;
+      tex.repeat.set(1 + rnd(), 1);
+      tex.offset.set(rnd(), rnd());
+      const w = 90 + rnd() * 80,
+        d = 40 + rnd() * 50,
+        mesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(w, d).rotateX(-Math.PI / 2),
+          new THREE.MeshBasicMaterial({ map: tex, color: 0xf2f5f8, transparent: true, opacity: 0.3 + rnd() * 0.25, depthWrite: false })
+        );
+      mesh.position.set(x, api.gridH(x, z) + 2.5 + rnd() * 4, z);
+      mesh.rotation.y = rnd() * Math.PI * 2;
+      api.add(mesh);
+      sheets.push({ tex, speed: WISP.drift * (0.5 + rnd()) });
+    }
+    api.onUpdate(dt => {
+      for (const { tex, speed } of sheets) tex.offset.x += speed * dt;
+    });
+  }
+
   function build(api) {
     const { THREE, lin } = api,
       { mat, windsock, box, road, draped, decal } = PARTS.builder(api),
@@ -133,6 +190,7 @@
     track(G.ROAD, 2.8);
     for (const [x, z, w, d, h, turn] of G.BUILDINGS) box(x, z, w, h, d, 'chalet', turn, 0xc9c2b2);
     windsock(G.windsock.x, G.windsock.z, mat(0x9a9d9f), 0.6);
+    wisps(api);
     SW.worlds.hills.newFlight = drums(api, mat); // (made anew at every build, because cloud-detail.js wraps it)
   }
 
@@ -148,6 +206,7 @@
       'The training hills of Lookout Mountain Flight Park, down in the valley by the creek: a small round hill and a bigger one that face each other across a wide field.',
     uprightOnly: true, // nobody goes prone here, and the pilot wears an apron harness (src/sim/launch.js staysUpright, src/render/lesson-gear.js)
     morning: [8, 10], // the hours that a flight here can be at, 9.5 = 9:30 AM: each one picks its own (src/render/day-light.js)
+    sunrise: [7.1, 7.6], // the hours that a flight starts at instead: the sun just up over the valley, so every flight has a sunrise (src/render/day-light.js)
     bearing: 0, // the compass bearing of -z: this map lies north up, whichever hill you launch from
     gliders: ['alpha', 'falcon'], // what you can fly here; the first is the one you begin with (src/ui/menus.js)
     only: ['free'], // the flight types it has (src/app/run-state.js modeOK)

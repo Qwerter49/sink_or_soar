@@ -247,3 +247,8 @@ After every build the recorded test flights at Lookout and Henson's have to come
 - `src/world/worlds/open-data/hills-detail.js`: the map data, 85 KB, made by `tools/make-hills-data.mjs`.
 - Each site loads its own files (`src/world/world-files.js`): the hills about 120 KB, Lookout and Henson's Gap 2.5 MB together.
 - Switch: `SW_FEATURES.trainingHills` in `index.html`, on in production too since Build 567r. Test: `npm run hills`.
+
+## Sunrise and wisps (DEV Build 615)
+
+- Every flight starts at a sunrise: its hour is picked between 7:06 and 7:36 AM (`sunrise` in src/world/worlds/hills.js; newMorning in src/render/day-light.js). The lesson's own clock hour no longer sets the light here.
+- Wisps: 18 thin, see-through sheets of mist, 2.5 to 6.5 m above the grass, placed from a fixed seed and kept 110 m from each launch (`wisps()` in src/world/worlds/hills.js). Their picture scrolls slowly. Not flown on a real phone yet.

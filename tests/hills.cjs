@@ -145,15 +145,15 @@ const PARTS = {
     check('no errors', !P.errors.length, P.errors);
   },
 
-  // Every flight at the hills is between 8 and 10 in the morning, by its light; the Full day's clock stays still, and other sites keep midday
+  // Every flight at the hills starts at a sunrise, between 7:06 and 7:36 by its light; the Full day's clock stays still, and other sites keep midday
   async morning() {
     const P = open({ saved: { world: 'hills', mode: 'free', flights: 1, windLevel: 0 } });
     await P.click('#btnFlyLast');
     await P.wait(20, LOADED);
     const hours = P.run(`Array.from({ length: 200 }, () => (resetRun(), SW.dayLight.morning))`);
     check(
-      'each flight has its own hour from 8 to 10',
-      hours.every(h => h >= 8 && h <= 10) && Math.max(...hours) - Math.min(...hours) > 1.8
+      'each flight starts at a sunrise, its own hour from 7.1 to 7.6',
+      hours.every(h => h >= 7.1 && h <= 7.6) && Math.max(...hours) - Math.min(...hours) > 0.3
     );
     // [degrees up, compass bearing] of the sun that lights the picture, on this map that lies north up
     const sun = async hour => {
