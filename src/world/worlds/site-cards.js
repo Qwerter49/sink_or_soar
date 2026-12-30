@@ -23,7 +23,7 @@ SW.worldFileSizes = {
   "src/world/worlds/lookout.js": 147149,
   "src/world/worlds/open-data/hills-detail.js": 85272,
   "src/world/worlds/hills-ground.js": 11382,
-  "src/world/worlds/hills.js": 13069,
+  "src/world/worlds/hills.js": 14552,
   "src/world/worlds/lookout-hills.js": 5054,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
   "src/world/worlds/open-data/hridge-detail.js": 121216,

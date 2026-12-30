@@ -745,7 +745,7 @@ function padMenu(press, L) {
   } // B
   return true;
 }
-/* Controller rumble: the controller rumbles exactly when the phone vibrates: every vibrate() call in hud.js and gforce.js also pulses the pad,
+/* Controller rumble: the controller rumbles exactly when the phone vibrates: every vibrate() call (ui/hud.js) also pulses the pad,
      as long as that pulse. p: a vibrate() pattern (ms, or [on, off, on, ...]). Gamepad vibration API (Chrome / Edge; others may ignore it).
      SETTINGS > CONTROLLER > Rumble turns it off. */
 pad.vib = store.get('padVib') !== '0';

@@ -91,6 +91,22 @@ const PARTS = {
     await P.click('#btnBoardClose');
     await P.click('SETTINGS');
     check('SETTINGS: no PC graphics on a phone', P.run(`document.getElementById('quality').closest('.pick').hidden`));
+    check(
+      'SETTINGS: no second place for the vario',
+      !P.run(`document.querySelector('[data-page=settings] .varioPick') || document.getElementById('optVario')`)
+    );
+    P.run(`globalThis.buzzed = 0; navigator.vibrate = () => ++buzzed; setVario(false)`);
+    P.run('SW.gf.setVib(false); buzzed = 0; vibrate(50)');
+    check('Vibration off: nothing vibrates', P.run('buzzed') === 0);
+    P.run('SW.gf.setVib(true); vibrate(50)');
+    check('Vibration on: it does', P.run('buzzed') === 1);
+    await P.click('#btnSoundSettings');
+    check('SOUND says that the vario is muted', /VarioMuted/.test(P.text('#mixLevels')), P.text('#mixLevels'));
+    P.run(
+      `(r => { r.value = 50; r.parentElement.dispatchEvent({ type: 'input', target: r }); })([...document.querySelectorAll('#mixLevels input')].pop())`
+    );
+    check('its slider brings it back', P.run('varioOn') && /Vario50%/.test(P.text('#mixLevels')), P.text('#mixLevels'));
+    await P.click('#mixDone');
     await P.click('Old look');
     check('SETTINGS: the cloud choice is kept', P.store.get('groundhorny.cloudLook') === 'old', P.store.get('groundhorny.cloudLook'));
     await P.click('#btnHudMenu');

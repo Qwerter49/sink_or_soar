@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 623: SETTINGS without the second VARIO row and the Vario sound tick box. To try: tap the VARIO gauge in flight, open SOUND in the pause menu (it says Muted) and move its slider to bring the sound back; switch Vibration off on the phone and land. Not tried on a phone.
+
 Build 622: Joe's first aero tasks and Roxy's weekend advice. To try: with DEV, jump to "Flight 13, the aero crew", read Joe's card and fly the First wingover task on the Falcon; is 12 flights the right time, and can you do a wingover there? Jump to "Wingman Weekend", enter it and read Roxy before day 1, then fly once before 11 AM and see what she says after. Her weather comes from the report, which can be wrong. Not tested on a phone or controller.
 Build 620: used sails, and the workshop after buying. To try in career mode: buy a used glider and open the workshop (the sail pages offer only a new sail); change its wires and tube finish; buy the new sail there and paint it; buy a new glider and check the workshop opens on it; set your vario on the school's Falcon. A used Sport 3 or Litespeed from an older save now shows its set sail unless you had painted it. Not tested on a phone, controller or graphics card.
 Build 621: used sails, and the workshop after buying. To try in career mode: buy a used glider and open the workshop (the sail pages offer only a new sail); change its wires and tube finish; buy the new sail there and paint it; buy a new glider and check the workshop opens on it; set your vario on the school's Falcon. A used Sport 3 or Litespeed from an older save now shows its set sail unless you had painted it. Not tested on a phone, controller or graphics card.

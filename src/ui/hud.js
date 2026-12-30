@@ -32,14 +32,15 @@ function clearWhack() {
   whackEl.classList.remove('show');
 }
 whackEl.addEventListener('animationend', clearWhack);
+// All vibration goes through here. The setting Vibration switches off the phone's (SW.gf.vibOn), Rumble the controller's (padPulse).
 function vibrate(p) {
   try {
-    if (navigator.vibrate) navigator.vibrate(p);
+    if (SW.gf.vibOn && navigator.vibrate) navigator.vibrate(p);
   } catch (e) {
     /* unsupported */
   }
-  if (typeof padPulse === 'function') padPulse(p);
-} // (and the controller's rumble: src/input/devices.js)
+  if (typeof padPulse === 'function') padPulse(p); // (src/input/devices.js)
+}
 const pip = $('pip'),
   pipD = $('pipD'),
   pipA = $('pipA'),

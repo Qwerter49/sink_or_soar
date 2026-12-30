@@ -1,4 +1,4 @@
-/* Menu options: invert dive, imperial units (spdF/lenF/spdU/lenU/applyUnits), vario sound toggle.
+/* Menu options: invert dive, imperial units (spdF/lenF/spdU/lenU/applyUnits), vario sound (a tap on the HUD's vario; its loudness is in SOUND).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, render/gforce.js, render/vario.js, util/util.js.
    Used by: 15 other files (most of the game).
@@ -55,7 +55,6 @@ $('optImperial').addEventListener('change', e => {
 });
 let varioOn = store.get('vario') !== '0';
 const syncVario = () => {
-  $('optVario').checked = varioOn;
   $('vSnd').textContent = varioOn ? '\u266a' : '\u00d7';
   $('vario').classList.toggle('mute', !varioOn);
   $('vario').setAttribute('aria-pressed', String(varioOn));
@@ -65,7 +64,6 @@ const setVario = on => {
   store.set('vario', on ? '1' : '0');
   syncVario();
 };
-$('optVario').addEventListener('change', e => setVario(e.target.checked));
 /* The gauge on the HUD: tap it to mute or unmute; hold it to look at the instrument on the bar for as long as the finger is down (helmet cam:
    src/render/vario.js). */
 {
@@ -97,4 +95,4 @@ syncVario();
       else store.set('vib', e.target.checked ? '1' : '0');
     });
   }
-} // g-force vibration (render/gforce.js loads later; both read store 'vib')
+} // the phone's vibration (vibrate in ui/hud.js asks SW.gf.vibOn; render/gforce.js loads later; both read store 'vib')

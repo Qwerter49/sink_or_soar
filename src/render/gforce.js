@@ -2,9 +2,9 @@
    The load factor n is read from the flight's own acceleration (S.vel change + gravity, along the wing's up), smoothed ~0.15 s.
    Outputs on SW.gf: n, load 0..1 (1 g -> 4 g), float 0..1 (under ~0.35 g, the top of a wingover), vig 0..1 (grey edges past ~3 g, never a blackout).
    Used by camera.js (helmet sink / float + FOV), audio.js -> sound-engine.js (creak, heavier wind, quiet float, thump) and the vibration below.
-   Uses: util/util.js, app/shared.js, input/devices.js, app/run-state.js, sim/flight-state.js, audio/sound-engine.js,
+   Uses: util/util.js, app/shared.js, input/devices.js, app/run-state.js, sim/flight-state.js, audio/sound-engine.js, ui/hud.js (vibrate),
      THREE (three.js r128, loaded from index.html).
-   Used by: ui/settings.js, audio/audio.js, render/camera.js.
+   Used by: ui/settings.js, ui/hud.js (vibOn, the Vibration setting), audio/audio.js, render/camera.js.
 */
 (function () {
   'use strict';
@@ -22,15 +22,6 @@
     sinceHigh = 9,
     vigEl = null;
   const sm = SW.util.smooth;
-  function vibrate(p) {
-    if (gf.vibOn)
-      try {
-        if (navigator.vibrate) navigator.vibrate(p);
-      } catch (e) {
-        /* unsupported */
-      }
-    if (typeof padPulse === 'function') padPulse(p);
-  } // (controller rumble has its own switch: src/input/devices.js)
   gf.setVib = on => {
     gf.vibOn = on;
     store.set('vib', on ? '1' : '0');

@@ -2,7 +2,7 @@
 
 Jay, 2026-12-30: remove settings buttons that are now redundant, and clean up systems that compete or overlap. The game's text is a separate job.
 
-Scanned on DEV Build 619. Nothing in the game is changed yet: career mode, the shop, stalls and gliders are still being worked on. Check each item against the newest `dev` before starting it. One build per system; mark an item here with its build number when it is done.
+Scanned on DEV Build 619. Jay approved all of B on 2026-12-30. What touches career mode, stalls or gliders waits until the work on those has landed. Check each item against the newest `dev` before starting it. One build per system; mark an item here with its build number when it is done.
 
 How it was looked at: every control in `index.html`, every saved setting, the file headers of the simulator, and searches for names and styles that nothing uses. Items marked (tried) were also run in the stand-in page of `tests/page.cjs`. Nothing was tried on a phone or in a browser.
 
@@ -10,9 +10,9 @@ How it was looked at: every control in `index.html`, every saved setting, the fi
 
 Settings:
 
-1. **Vario sound is set in three places**: the tick box in SETTINGS, a tap on the HUD's vario, and the Vario level in SOUND. Remove the tick box. The tap stays, and SOUND shows when the tap has muted it. A vario that was switched off (`vario` = 0) stays off.
-2. **The VARIO row is in SETTINGS and again in HUD SETTINGS**, with the same buttons, and both pages open from SETTINGS. Remove it from SETTINGS. HUD SETTINGS also opens in flight. The workshop keeps its own.
-3. **Vibration (g-force) switches off only half of the vibration** (tried). There are two `vibrate()` functions; the one in `src/ui/hud.js` (taps, landings, crashes, tricks) ignores the setting. Keep one function that obeys it, and call the setting Vibration. The controller's Rumble keeps its own switch.
+1. (Build 623) **Vario sound is set in three places**: the tick box in SETTINGS, a tap on the HUD's vario, and the Vario level in SOUND. Remove the tick box. The tap stays, and SOUND shows when the tap has muted it. A vario that was switched off (`vario` = 0) stays off.
+2. (Build 623) **The VARIO row is in SETTINGS and again in HUD SETTINGS**, with the same buttons, and both pages open from SETTINGS. Remove it from SETTINGS. HUD SETTINGS also opens in flight. The workshop keeps its own.
+3. (Build 623) **Vibration (g-force) switches off only half of the vibration** (tried). There are two `vibrate()` functions; the one in `src/ui/hud.js` (taps, landings, crashes, tricks) ignores the setting. Keep one function that obeys it, and call the setting Vibration. The controller's Rumble keeps its own switch.
 4. **Custom flight can still open a competition** (tried): after an open and then a sport competition, Custom flight > Cross country > Open class picks the old competition with no task marked. It is a leftover from before the COMPETITION page. Remove the COMP row (`compPick`, `drawComp`, `btnCompRestart`) and never return a competition from `lastIn` (`src/ui/menus.js`).
 
 Code:
@@ -30,7 +30,7 @@ Safe for players, but bigger, so last and each alone:
 12. **The switches for career, the full day and the training hills** are on on both branches. Remove them after 11.
 13. **The flight display is styled in up to three files on top of each other** (`base.css`, `styles.css`, `flight-hud.css`), and career cards and menus in `styles.css`, `journal.css` and `card-rack.css`. Move each part's rules into the file that wins today, with pictures before and after that must match. `base.css` is shared with the Arcade: only override rules move, its own stay.
 
-## B. Jay decides: these change what a player sees or can do
+## B. These change what a player sees or can do (all approved by Jay)
 
 | | What overlaps | Suggestion |
 |---|---|---|
