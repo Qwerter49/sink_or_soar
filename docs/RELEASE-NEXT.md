@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 638: Workshop on a phone held sideways: the picture reaches from the top of the screen down to the cards.
+
 Build 637: Workshop, page Gear: pick a harness and a helmet color, leave, and look at your pilot in flight. Also open the workshop on a phone held sideways. SETTINGS has no SAIL row any more, and your old colors are still on.
 
 Build 636: breaking up in the air (`src/sim/breakup.js`, docs/PHYSICS.md section 2; SOS-242). To try, high up on the Litespeed RX: stall it upside down, and fly full wingovers onto its back until it breaks, then the same on the Gecko, the weakest. Is it too often or too rare, do you hear the creaking before, does the far camera feel calm, and does the parachute fly on a tap, a click and Space? Four full wingovers in a row without a new dive end upside down without speed, and break a new Sport 3 too: is that fair? Then the Falcon: ordinary wingovers must never break it. In career mode, do it with and without a parachute. Not tried on a real phone, controller or graphics card, and the creaking was not listened to. The bank angles and chances are made up. Thin wires only have a downside for now.
