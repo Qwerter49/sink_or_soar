@@ -2,6 +2,22 @@
 
 Builds are numbered as they are shared. The build in play is shown on the main menu.
 
+## Build 672r (2026-12-30): the pilot release: a great flying day, the Moyes Gecko, tougher aerobatics, and a scoreboard for all pilots
+
+DEV Builds 615 to 672 on top of 658r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first), the test menu, and photos and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit 699be0b.
+
+- A new career opens at Lookout with Dusty in person and a great flying day to watch: a dive down the ramp, a loop and out into the sunset. SKIP takes you straight to the training hills.
+- ALL PILOTS, on the MY BESTS page: a shared scoreboard for longest flight, farthest from launch, best competition day and best aerobatics, all time and this week (SOS-45). It shows your pilot name. Your best flights, how many you have flown and a random ID are stored on the game's server; a switch on that page stops sending.
+- On a phone, the first start asks whether you want to steer by TILT or TOUCH. The training hill lessons can be flown with TILT. NEXT shows again on Dusty's box pattern and landing cards.
+- A new glider, the Moyes Gecko 155, with Moyes' own sails. It is also the new picture behind the main menu.
+- Aerobatics: the monkey bar, a trick that pays by the second. Loops on the Litespeed are much easier. Big wingovers swing round over the top, with a smoother camera, and swoops are easier to hold.
+- Aerobatics can break your glider (SOS-242): stall it upside down and the wings fold, and a worn sail makes it likelier. Throw your parachute and you come down unhurt. In career mode you must own one.
+- Flying: steep turns cost height and hard turns slip, stalls recover by themselves, and full VG in a dive is twitchy. Only a cloud that is still building pulls you up into it; the others have weak lift under them.
+- Lookout's launch is rebuilt from photos of the real one, and the training hills start at a real sunrise.
+- Career mode: your pilot name, the instructor flies you to the landing field for your first ten mountain flights, launch hours are explained and you can rest till evening. Joe brings the first wingovers after 12 flights, Greg a first cross-country to the training hills, and Dusty teaches more. Used gliders keep their sail, and wires change efficiency.
+- The workshop has a Gear page for harness and helmet colors.
+- Shorter texts and settings. Everybody flies the realistic bar: the CONTROLS choice is gone. Competitions start from the COMPETITION page only. No highlights or analysis after training hill flights.
+
 ## Build 658r (2026-12-30): ready for sinkorsoar.com
 
 DEV Build 658 alone on top of 614r. Once the new address is open, the old one sends you there and brings your career, bests, competitions and settings with you. Nothing changes until then.

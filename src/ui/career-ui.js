@@ -5,6 +5,7 @@
      entered()    you stand at the set-up area (ui/setup-area.js): the course picked among the tasks is put up
      setupLine()  the line and buttons there, once a frame; returns why you may not go to the ramp, or ''
      show()       puts a page of its own on the overlay (ui/weather-report.js)
+     The first CAREER asks for the pilot's name (PAGES.name), once; the LOGBOOK changes it
      hud()        the task and how far along it is, in the air (ui/hud.js); corner(): the next corner of the box pattern, for the marker
      judge()      from showResult (ui/menus.js), before the Full day writes the flight down: returns a function that puts the words on the results
      dayShown()   the results of a whole day (ui/setup-area.js)
@@ -14,7 +15,7 @@
      open()       is the overlay open? The day's clock stands still meanwhile
    To change it: a page of the overlay is a function in PAGES; its looks are "Career mode" in styles.css.
    Uses: modes/career.js, modes/career-tasks.js, modes/lessons.js, modes/full-day.js, modes/wingman.js, modes/comp.js, modes/xc.js, render/vario.js, app/run-state.js,
-     app/shared.js, config/gliders.js, workshop/door.js, ui/career-cards.js, ui/analysis.js (fAlt, fDist), ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js.
+     app/shared.js, config/gliders.js, input/devices.js (pad), services/scoreboard.js, workshop/door.js, ui/career-cards.js, ui/analysis.js (fAlt, fDist), ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js.
    Used by: ui/menus.js, ui/scoreboard-ui.js, ui/setup-area.js, ui/glider-boxes.js, ui/hud.js, sim/launch.js. */
 'use strict';
 SW.careerUi = (() => {
@@ -65,9 +66,22 @@ SW.careerUi = (() => {
   }
   function fly() {
     if (state === 'loading') return;
+    if (!SW.pilot.name()) return PAGES.name(fly); // (once: before a new career, or the next flight of one that has none)
     if (C.restPicks().length) return PAGES.rest();
     C.rest('night'); // (after a day that leaves nothing to pick)
-    const due = C.card();
+    const due = C.card() === 'daily' ? null : C.card(); // ('daily' is told at the set-up area: entered)
+    // A new career opens at the set-up area: Dusty's hello and the great flying day (src/scenes/great-day.js), then a night, and on
+    const { step, lesson, seen } = C.progress();
+    if (due === 'welcome' && !step && !lesson && !seen.greatDay) {
+      close();
+      return SW.greatDay.open({
+        skip: true,
+        sleep() {
+          C.readCard('greatDay');
+          fly();
+        }
+      });
+    }
     const up = C.next();
     // Build Lookout before Dusty's mountain briefing. BACK leaves the briefing unread.
     if ((due === 'mountain' || (!due && isSchool(up))) && (worldKey !== 'lookout' || !E.world || SW.menuWorld)) {
@@ -114,6 +128,9 @@ SW.careerUi = (() => {
       setTimeout(SW.talk.flush); // (after the weather report, if that opens: close() then brings Roxy)
     }
     if (!C.daily()) return;
+    if (C.card() === 'daily') SW.talk.queue(SW.talkWords.daySystem(), () => C.readCard('daily'));
+    SW.talk.queue(SW.talkWords.today()); // (the ridge, a glass-off)
+    setTimeout(SW.talk.flush); // (after the weather report, as above)
     const c = C.course();
     if (c) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
@@ -148,8 +165,13 @@ SW.careerUi = (() => {
       // (Dusty after each of the first ten mountain flights)
       if (f.site === 'lookout' && !C.event() && FF.air > 0 && C.look().flights <= 10)
         SW.talk.queue(SW.talkWords.afterFlight(state, S.landKind, C.landedOut(), C.look().flights));
+      if (f.site === 'lookout' && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut() && !C.look().seen.xc)
+        SW.talk.queue(SW.talkWords.landOut()); // (after Greg's talk it is fine)
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
-      if (C.event() === 'wing' && SW.wingman.on()) SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours()));
+      if (C.event() === 'wing' && SW.wingman.on()) {
+        const flown = SW.fullDay.info().flights; // (this one is written down by now: ui/setup-area.js)
+        SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours(), flown.length ? flown[flown.length - 1].at : SW.day.hour));
+      }
       $('btnHowRes').hidden = true;
       if (flight) compDay(flight);
     };
@@ -248,8 +270,24 @@ SW.careerUi = (() => {
     return f ? [f.title.toUpperCase(), !f.real && taskWords(f)].filter(Boolean).join(' · ') : ''; // (the tutorial shows its own sentence)
   };
   const atLookout = () => C.on() && C.current().site === 'lookout' && !C.event();
-  // The next corner of the box, while a task asks for it
-  const corner = () => (atLookout() && C.tasks().some(t => t.box) ? SW.careerTasks.target() : null);
+  /* Below LOW_FT over the landing field the box pattern's corners give way to the DOWNWIND, BASE and FINAL markers (ui/hud.js): while a
+     task asks for the box, and after the instructor has handed you the glider. */
+  const LOW_FT = 300,
+    FIELD_M = 600; // ...this near the target
+  const overField = () => {
+    const lz = E.world && E.world.lz;
+    return !!lz && S.pos.y - E.groundAt(lz.x, lz.z) < LOW_FT * 0.3048 && Math.hypot(S.pos.x - lz.x, S.pos.z - lz.z) < FIELD_M;
+  };
+  const boxAsked = () => atLookout() && C.tasks().some(t => t.box);
+  /* The next corner of the box, while a task asks for it and you are still high enough; else the training hills, while that is the task.
+     The HUD's marker goes to `mark` */
+  function corner() {
+    if (!atLookout()) return null;
+    if (boxAsked()) return overField() ? null : SW.careerTasks.target();
+    const hills = C.tasks().some(t => t.key === 'hills') && E.world && E.world.places && E.world.places.hills;
+    return hills ? { name: 'TRAINING HILLS', mark: hills } : null;
+  }
+  const pattern = () => (boxAsked() || (SW.ferry.released() && C.guided())) && overField();
   // What the cold does to you, before anything else the line in the air could say
   function coldWords() {
     const { level } = SW.cold;
@@ -305,7 +343,7 @@ SW.careerUi = (() => {
     for (const b of $('careerBtns').children) {
       const page = b.dataset.career;
       b.hidden =
-        page === 'work' || page === 'shop' ? !free : page === 'events' ? !daily || !someEvent() : page === 'tasks' ? !!f.event : false;
+        ['work', 'shop', 'workshop'].includes(page) ? !free : page === 'events' ? !daily || !someEvent() : page === 'tasks' ? !!f.event : false;
     }
     const work = $('careerBtns').querySelector('[data-career="work"]'),
       big = !work.hidden && C.gigs(SW.day.hour).length > 0;
@@ -343,7 +381,9 @@ SW.careerUi = (() => {
   }
   $('careerBtns').addEventListener('click', e => {
     const b = e.target.closest('[data-career]');
-    if (b && state === 'setup') page(b.dataset.career);
+    if (!b || state !== 'setup') return;
+    if (b.dataset.career === 'workshop') SW.workshop.open();
+    else page(b.dataset.career);
   });
 
   /* ---------- The overlay ---------- */
@@ -374,6 +414,7 @@ SW.careerUi = (() => {
     }
     tabs(tab);
     if (box.hidden) box.scrollTop = 0;
+    box.classList.remove('naming', 'typing');
     box.classList.toggle('jTalk', html.startsWith('<div class="talk"')); // (somebody talking: a smaller, plainer page)
     box.hidden = false;
     if (turned) $('ccBody').scrollTop = $('ccBody').scrollLeft = 0; // (a new page of the notebook starts at its first leaf)
@@ -403,30 +444,15 @@ SW.careerUi = (() => {
   });
   const CLOSE = ['BACK', close];
   const page = name => PAGES[name]();
+  // A career card that is due: a person tells it (ui/talk-words.js)
   function showCard(key) {
-    const words = SW.talkWords.card(key); // (a person tells it: ui/talk-words.js)
-    if (words) {
-      words[words.length - 1].button = SW.careerCards.get(key).button;
-      return SW.talk.show(words, () => {
-        C.readCard(key);
-        if (key === 'h2') sleep(fly);
-        else fly();
-      });
-    }
-    const c = SW.careerCards.get(key);
-    show({
-      ...c,
-      buttons: [
-        [
-          c.button,
-          () => {
-            C.readCard(key);
-            fly();
-          }
-        ]
-      ]
+    const words = SW.talkWords.card(key);
+    words[words.length - 1].button = SW.careerCards.button(key);
+    SW.talk.show(words, () => {
+      C.readCard(key);
+      if (key === 'h2') sleep(fly);
+      else fly();
     });
-    box.scrollTop = 0;
   }
 
   // The night before your first mountain flight
@@ -456,6 +482,8 @@ SW.careerUi = (() => {
   const head = words => `<h3>${words}</h3>`;
   const rec = t => `<em>+${t.rec} ${C.KIND_NAME[t.kind]} \u00b7 $${t.pay}</em>`;
 
+  const openTasks = new Set(); // tasks whose description was asked for
+
   // SELL takes two taps. selling: the glider it was last tapped for
   let selling = '',
     sale = null;
@@ -470,7 +498,8 @@ SW.careerUi = (() => {
       parts = C.PARTS.filter(id => w[id]).map(id => C.PART_NAME[id].toLowerCase()),
       box = SW.worlds.lookout.setup.boxes[C.boxOf(k)],
       kept = wreck ? '' : box ? `In the ${box.name} box. ` : k === 'school' ? '' : 'Kept in the shop. ',
-      sub = kept + (k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', ')),
+      strong = SW.breakup.of(C.WINGS[k].GL, C.sailLeft(k), SW.gliderSetup.of(C.WINGS[k].GL, k).wires),
+      sub = `${kept}${k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', ')}${wreck ? '' : `. Integrity ${strong} of 100`}`,
       sure = selling === k && sale.armed();
     return line(
       C.WINGS[k].name,
@@ -496,7 +525,84 @@ SW.careerUi = (() => {
     return C.canWork(h) ? `${n} energy` : `Takes ${n} energy, you have ${C.look().energy}`;
   };
 
+  /* ---------- The pilot's name ---------- */
+  // A controller has no keys to type with: it gets the letters as buttons
+  const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  const letterKeys = () =>
+    `<div class="ccKeys">${[...LETTERS].map(c => button(`key:${c}`, c)).join('')}${button('key:space', 'SPACE')}${button('key:del', 'DELETE')}</div>`;
+  // Typed letters follow the ones before: a capital starts a word
+  const typed = (name, key) =>
+    key === 'del'
+      ? name.slice(0, -1)
+      : key === 'space'
+        ? `${name} `
+        : name + (!name || name.endsWith(' ') ? key : key.toLowerCase());
+  const MAX_NAME = 16;
+  const nameShown = () => open() && box.classList.contains('naming');
+  // (a phone's keyboard covers the lower half: while it is up only the box and the buttons stand, at the top)
+  $('ccBody').addEventListener('focusin', e => {
+    if (e.target.id === 'pilotName' && matchMedia('(pointer: coarse)').matches) box.classList.add('typing');
+  });
+  $('ccBody').addEventListener('focusout', () => box.classList.remove('typing'));
+  // (a tap on a button must not take the keyboard away first: the button would move from under the finger)
+  $('ccBtns').addEventListener('mousedown', e => {
+    if (box.classList.contains('typing')) e.preventDefault();
+  });
+
   const PAGES = {
+    // Who are you? then: where to go once the name is kept. BACK keeps none
+    name(then) {
+      const old = SW.pilot.name();
+      const save = () => {
+        const words = SW.board.cleanCallsign($('pilotName').value);
+        if (!words) {
+          $('pilotNote').textContent = 'Type a name first, or take a suggested one.';
+          return;
+        }
+        $('pilotName').blur();
+        SW.pilot.setName(words);
+        then();
+      };
+      const put = words => ($('pilotName').value = words.slice(0, MAX_NAME));
+      show({
+        tag: 'PILOT',
+        title: old ? 'Your name' : 'Who are you?',
+        goal: '',
+        html:
+          '<p class="lede ccAsk">What should we call you?</p>' +
+          `<div class="ccName"><input id="pilotName" class="field" maxlength="${MAX_NAME}" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Pilot name" aria-label="Pilot name">` +
+          `${button('suggest:1', 'SUGGEST ONE')}</div>` +
+          (pad.on ? letterKeys() : '') +
+          '<p class="fine ccAsk" id="pilotNote">Other pilots will see it. You can change it in SETTINGS or the LOGBOOK.</p>',
+        buttons: [
+          ['BACK', old ? then : close, true],
+          [old ? 'SAVE' : "THAT'S ME", save]
+        ],
+        act: {
+          suggest() {
+            const names = SW.careerCards.CALL_NAMES.filter(n => n !== $('pilotName').value);
+            put(names[Math.floor(Math.random() * names.length)]);
+          },
+          key(k) {
+            put(typed($('pilotName').value, k));
+          }
+        }
+      });
+      box.classList.add('naming');
+      const input = $('pilotName');
+      input.value = old;
+      // (its keys are letters, not the game's)
+      input.addEventListener('keydown', e => {
+        e.stopPropagation();
+        if (e.key === 'Enter' && !e.repeat && nameShown()) {
+          e.preventDefault();
+          save();
+        }
+      });
+      // (a keyboard at hand: type at once. A phone's comes up with a tap, and a controller picks letters)
+      if (!pad.on && matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
+    },
+
     // A day is over: how do you rest?
     rest() {
       const { day, energy } = C.look(),
@@ -528,14 +634,47 @@ SW.careerUi = (() => {
       });
     },
 
+    // You tried to launch outside your hours
+    hours() {
+      const shut = C.timeShut(),
+        s = C.look(),
+        evening = SW.day.text(C.MIDDAY[1]),
+        now = C.limits();
+      if (!shut) return close();
+      const top = C.LIMITS[C.LIMITS.length - 1].flights,
+        row = (mine, words) => `<li>${mine ? `<b>You: ${words}</b>` : words}</li>`,
+        rows = C.LIMITS.map((l, i) =>
+          row(now === l, `Flights ${i ? C.LIMITS[i - 1].flights + 1 : 1}\u2013${l.flights}: before ${SW.day.text(l.to)}, ${l.wind} mph`)
+        );
+      rows.push(row(!now, `From ${top + 1}: any time, midday with all your own gear`));
+      show({
+        tag: 'LAUNCH HOURS',
+        title: `No launches until ${evening}`,
+        goal: '',
+        html:
+          `<p class="lede">It is ${SW.day.text(SW.day.hour)}. ${shut.gear ? 'Midday air takes all your own gear.' : `On flight ${s.flights + 1} you are rated for the calmer hours.`} Everyone may fly from ${evening}.</p>` +
+          `<ul class="ccList">${rows.join('')}</ul>` +
+          `<p class="fine">Work meanwhile, or rest until ${evening}: ${C.NAP} energy an hour, same day.</p>`,
+        buttons: [
+          ['BACK', close, true],
+          ['WORK', PAGES.work, true],
+          [`REST UNTIL ${evening}`, restTillEvening]
+        ]
+      });
+    },
+
     tasks() {
       const all = C.tasks(),
         s = C.look(),
         flown = C.course(),
         of = kind => all.filter(t => t.kind === kind && !t.course),
         courses = all.filter(t => t.course),
-        list = ts => ts.map(t => line(t.name, t.text, rec(t))).join('');
-      const done = [...SW.careerTasks.SCHOOL, ...SW.careerTasks.GUIDED, ...SW.careerTasks.OPEN].filter(t => s.done[t.key]);
+        few = s.flights < C.FREE_AT, // (a new pilot reads what the one or two tasks ask)
+        told = t => (few || openTasks.has(t.key) ? t.text : ''),
+        more = t => (few ? '' : button(`more:${t.key}`, openTasks.has(t.key) ? 'LESS' : 'WHAT?').replace('ccDo', 'ccDo ccWhat')),
+        list = ts => ts.map(t => line(t.name, told(t), rec(t) + more(t))).join('');
+      const T = SW.careerTasks,
+        done = [...T.SCHOOL, ...T.GUIDED, ...T.OPEN, T.HILLS_TASK].filter(t => s.done[t.key]);
       const open = s.flights >= C.FREE_AT;
       show({
         tag: 'TASKS',
@@ -562,10 +701,14 @@ SW.careerUi = (() => {
                 .join('')
             : '') +
           (open
-            ? `<p class="fine">Each midday pilot you beat on time in the air or on height: +${C.BEAT.air} XC, once a day.${s.flights >= C.AERO_AT ? ` Each aerobatics pilot you beat on trick points in the calm hours: +${C.BEAT.tricks} aero.` : ''}</p>`
+            ? `<p class="fine">Each midday pilot you beat on time in the air or on height: +${C.BEAT.air} XC, once a day.${s.flights >= C.CREW_AT ? ` Each aerobatics pilot you beat on trick points in the calm hours: +${C.BEAT.tricks} aero.` : ''}</p>`
             : '') +
           (done.length ? head(`DONE: ${done.length}`) + `<p class="fine">${done.map(t => escHtml(t.name)).join(', ')}</p>` : ''),
         act: {
+          more(key) {
+            if (!openTasks.delete(key)) openTasks.add(key);
+            PAGES.tasks();
+          },
           course(key) {
             C.pickCourse(key);
             refit();
@@ -583,6 +726,7 @@ SW.careerUi = (() => {
       show({
         tag: C.senior() ? 'HILL INSTRUCTOR' : 'ODD JOBS',
         tab: 'work',
+        goal: '', // (it stands on the set-up card, TASKS and the LOGBOOK)
         title: 'Work',
         html:
           `<p class="lede">${C.senior() ? 'New pilots are waiting at the training hills.' : 'There is always something to do around the flight park.'} It pays $${wage} and takes ${C.ENERGY.work} energy an hour, and the day goes on without you. You have ${C.look().energy} energy.</p>` +
@@ -623,27 +767,36 @@ SW.careerUi = (() => {
       show({
         tag: `SHOP \u00b7 YOU HAVE ${money(s.money)}`,
         tab: 'shop',
+        goal: '',
         title: `${C.WINGS[s.fly].name}: ${eff} of ${C.EFF_MOST}`,
         html:
           line('The workshop', 'Try on tubes, bars and varios, and paint the sail', button('garage:main', 'OPEN'), 'on') +
           `<div class="ccBar"><i style="width:${(100 * eff) / C.EFF_MOST}%"></i></div>` +
-          `<p class="fine">Efficiency: ${C.effParts()
-            .map(([what, n, most]) => `${escHtml(what)} ${n}/${most}`)
-            .join(', ')}. The sail loses 1 for every 10 hours of flight.</p>` +
           head(`YOUR GLIDERS${C.owned() <= C.BOXES ? `: ${C.owned()} OF ${C.BOXES}` : ''}`) +
           own.map(k => gliderLine(s, k)).join('') +
           Object.entries(groups)
             .map(([g, items]) => head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, money(i.price), !i.can))).join(''))
-            .join(''),
+            .join('') +
+          // (what the bar over the list is made of: at the end, so that the things to buy come first)
+          `<p class="fine">Efficiency: ${C.effParts()
+            .map(([what, n, most]) => `${escHtml(what)} ${n}/${most}`)
+            .join(
+              ', '
+            )}, wires ${['-1', '0', '+1'][C.wirePts() + 1]}. The sail loses 1 every 10 flying hours. Thin wires give 1 but break sooner, thick ones cost 1 and hold longer: change them in the workshop.</p>`,
         act: {
           garage(part) {
             close();
             SW.workshop.open(part);
           },
           buy(id) {
+            const sewn = id === 'sail' && C.sailSet(C.look().fly);
             if (!C.buy(id)) return;
             refit();
-            PAGES.shop();
+            // A new glider, or the first new sail of a used one: straight to the workshop to make it yours
+            const fresh = C.WINGS[id] && !C.WINGS[id].used;
+            if (!fresh && !sewn) return PAGES.shop();
+            close();
+            SW.workshop.open(fresh ? 'main' : 'top');
           },
           fly(k) {
             C.flyWith(k);
@@ -669,6 +822,7 @@ SW.careerUi = (() => {
       show({
         tag: 'EVENTS',
         tab: 'events',
+        goal: '',
         title: 'Enter',
         html: C.events()
           .map(e =>
@@ -693,6 +847,7 @@ SW.careerUi = (() => {
         tab: 'log',
         title: `Day ${s.day}`,
         html:
+          line('Pilot', SW.pilot.name() || 'No name yet', button('name:1', 'CHANGE')) +
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}</dl>` +
           assistantWords(s) +
@@ -701,6 +856,7 @@ SW.careerUi = (() => {
             .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))
             .join('')}</dl>` +
           '<p class="fine">Flights at Lookout Mountain. Altitude is above sea level.</p>',
+        act: { name: () => PAGES.name(PAGES.log) },
         buttons: [CLOSE]
       });
     },
@@ -760,6 +916,15 @@ SW.careerUi = (() => {
     }
   };
 
+  function restTillEvening() {
+    const hours = C.nap();
+    if (hours) {
+      if (SW.dayRivals.on()) SW.dayRivals.catchUpSoon(SW.day.hour + hours, () => {}); // (the others fly on meanwhile)
+      SW.fullDay.pass(hours);
+    }
+    close();
+  }
+
   // Off to work: the picture of the job while the hours go by, then what you made
   // gig: the key of a big job, none for work by the hour
   function atWork(hours, gig) {
@@ -789,8 +954,6 @@ SW.careerUi = (() => {
   /* ---------- The home page ---------- */
   const restart = twoTaps(draw, () => menuPg === 'home');
   function draw() {
-    $('careerTools').hidden = $('careerRow').hidden = !SW.FEAT.career;
-    if (!SW.FEAT.career) return;
     const f = C.next();
     const { flights } = C.look();
     const lesson = f.title.match(/lesson \d+ of \d+/i);
@@ -838,6 +1001,7 @@ SW.careerUi = (() => {
     setupLine,
     hud,
     corner,
+    pattern,
     open,
     show,
     close,

@@ -69,7 +69,6 @@ H.run(`var launches = aim => { let away = 0; for (let i = 0; i < 12; i++) { rese
     for (let t = 0; t < 12 && (state === 'launch' || state === 'flying'); t += 1 / 60) { const run = state === 'launch'; input.pitch = run ? clamp(0.12 + S.lA / 12, -1, 1) : 0; input.roll = run ? clamp(-S.lB / 10, -1, 1) : 0;
       wind.t += 1 / 60; flyStep(1 / 60, 0); }
     if (state === 'flying') away++; } state = 'ready'; return away / 12; };`);
-H.run('SW.launchStance.on = () => true'); // (as on DEV: the wings are held before the run too)
 const away = [null, 60, 80, 150].map(aim => H.run(`launches(${aim})`));
 check(`launches that fly away: ${away.map(pct).join(', ')} (as ever, 60 and 80 degrees across, from behind)`, away[0] > 0.75 && away[1] > 0 && away[1] < 0.8 && away[2] < 0.3 && away[3] < 0.2); // prettier-ignore
 const face = [H.run('put(null, 14); ridge()'), H.run('put(turned(150), 14); ridge()')];

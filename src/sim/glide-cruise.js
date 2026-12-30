@@ -5,7 +5,7 @@
      glide. Lower down only the speed goes up (sim/hands-off.js). A slow pull all the way in (CRUISE.rise) starts it at once; a strong one does not, and one that stops half way neither.
    The speed through the air (bestSpeed): the one that gets farthest over the ground for each m of height, with the wind and the sink or lift of the
      moment: faster into the wind and in sink, slower with the wind behind. The bar goes over to it and back to the hands softly (grip).
-   Near cloud base (AIM.under) it turns gently toward the next big thermal cloud ahead, and holds on to it lower down too. A short push of the bar to a
+   Near cloud base (AIM.under) it turns gently toward the next big thermal cloud ahead, rather one that is still building, and holds on to it lower down too. A short push of the bar to a
      side goes over to the next cloud on that side; with none there it stays on its way. A long firm push makes the turn yours.
    Else the wings are yours. The sim speed eases down, and up again after it, in a thermal that lies on the path, in other lift, near a turnpoint, before the ground
    and the start of a race.
@@ -13,14 +13,8 @@
      (CRUISE.room, looking ahead along the path). After a tap or a push it does not start by itself again until you have been in lift. A bar that is
      still all the way in at the end makes no dive until it has been let out some (rest).
 
-   With the switch 'guide' it also takes you to lift: it steers to the next good thermal (find) and the ride up starts there (sim/thermal-ride.js). After
-     CRUISE.locks s the bar can be let go, and pushing out ends it. Which thermal: strong enough, still working when you get there, and with room to climb above
-     the height at which you get there. The straighter ahead, the nearer and the stronger, the better. A turnpoint or goal counts as well. A firm turn is
-     yours, and it then goes to what is ahead on the new course. It starts by the slow pull, or by
-     picking 10x or 20x on a straight glide, not by itself.
-
    To tune it: CRUISE below. Uses: util/util.js, sim/autopilot.js, app/tryouts.js; in flight sim/flight-state.js, sim/flight.js (nearSink), sim/fast-time.js, sim/wind.js
-     (windHere), sim/thermal-ride.js (may be missing), modes/rivals.js (coreAt), modes/xc.js, app/run-state.js (onTask), config/gliders.js, ui/settings.js, ui/hud.js
+     (windHere), modes/rivals.js (coreAt), modes/xc.js, app/run-state.js (onTask), config/gliders.js, ui/settings.js, ui/hud.js
      (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
@@ -44,12 +38,8 @@
     hard: [0.75, 0.35], // a pull this far in, within s of real time, takes over (a slower one goes on with the glide)
     bank: 25 * DEG, // a real turn takes over
     stay: [1.2, 2.5], // m/s of lift, and s of real time in it, that end it
-    out: 0.2, // bar under this: let out, before it is locked on (guided)
-    locks: 4, // s after which the bar can be let go
-    turning: 0.3, // bar to a side: the hands turn it
     high: 300, // m over the ground to start
     room: 200, // m over the ground where it ends
-    ahead: 100 * DEG, // how far to the side of your track it looks
     best: 35 * DEG, // a thermal this far to the side counts as twice as far away
     good: 1.8, // m/s: a thermal worth flying to
     climb: 250, // m of climb that it must still have above you when you get there
@@ -63,6 +53,7 @@
   const AIM = {
     under: 500, // m under cloud base, or less: the glide starts by itself, and looks for one
     cloud: 300, // m under cloud base: a thermal that gets this high makes a cloud
+    young: [0.75, 0.6], // a cloud that is building counts as so much nearer, and one that still is when you get there as so much nearer again
     ahead: 35 * DEG, // how far to the side of the track it looks by itself...
     side: [6 * DEG, 150 * DEG], // ...and from the cloud it flew to, when you ask for the next one on a side
     lean: 9 * DEG, // the most bank by itself...
@@ -73,7 +64,7 @@
   const V = { x: 0, z: 0 }, // over the ground, m/s
     air = { x: 0, z: 0 },
     p = new V3();
-  let to = null, // where to: { of, kind, name, x, z, r, w, d (m to the edge) }
+  let to = null, // the cloud it flies to: { of, x, z, r, w, d (m to the edge) }
     turn = 0, // rad/s of the game, averaged
     sinceLook = 1, // s of real time
     sinceAim = 1,
@@ -81,13 +72,10 @@
     half = 0, // s since it was half way in
     slow = 0, // how it got all the way in: 0 not yet, 1 slowly, -1 too fast
     held = 0, // s it has been all the way in
-    guided = false, // it takes you to lift
     still = false, // it has ended with the bar all the way in...
     rested = 0, // ...so many s of the game ago
     flown = 0, // s of real time since the start
-    locked = false,
     out = 0, // s of real time the bar has been pushed out
-    mine = false, // the hands turn it
     fly = 0, // m/s: the speed it flies at now
     up = 0, // m/s: the lift (sink: under 0) around, averaged
     calm = 0, // s of real time of quiet straight flight
@@ -98,7 +86,7 @@
     left = null, // { pace, grip } as it began to end
     turned = 0, // s of real time in a real turn
     inLift = 0, // s of real time
-    ahead = Infinity, // s of the game to lift on the path (not guided)
+    ahead = Infinity, // s of the game to lift on the path
     pushed = 0, // s of real time that the bar has been to a side, while it aims
     asked = false, // ...and that has picked another cloud
     chosen = false, // the hands picked the cloud
@@ -151,9 +139,8 @@
     }
     return -a;
   }
-  /* The place to fly to, into `to`. aims: a big cloud only, for a glide that is not guided; dir: the next one to the left (-1) or right (1) of the one
-     there is */
-  function find(aims = false, dir = 0) {
+  // The big cloud to fly to, into `to`. dir: the next one to the left (-1) or right (1) of the one there is
+  function find(dir = 0) {
     track();
     const v = fly,
       was = to;
@@ -166,7 +153,7 @@
       const d = Math.hypot(x - S.pos.x, z - S.pos.z) || 1;
       return Math.max(4, v + (air.x * (x - S.pos.x) + air.z * (z - S.pos.z)) / d);
     };
-    const weigh = (of, kind, name, x, z, r, w) => {
+    const weigh = (of, x, z, r, w, pull) => {
       const d = Math.hypot(x - S.pos.x, z - S.pos.z) - r,
         a = Math.abs(aside(x, z)),
         same = !!was && was.of === of;
@@ -174,38 +161,35 @@
         const step = near(aside(x, z) - from) * dir;
         if (same || d < 0 || step < AIM.side[0] || step > AIM.side[1] || step >= cost) return;
         cost = step;
-        to = { of, kind, name, x, z, r, w, d };
+        to = { of, x, z, r, w, d };
         return;
       }
-      if (!same && (d < CRUISE.least || a > (aims ? AIM.ahead : CRUISE.ahead))) return;
-      const c = same ? -1 : (d + 300) * (1 + (a / CRUISE.best) ** 2) * (3 / (1.5 + Math.min(w, 4)));
+      if (!same && (d < CRUISE.least || a > AIM.ahead)) return;
+      const c = same ? -1 : (d + 300) * (1 + (a / CRUISE.best) ** 2) * (3 / (1.5 + Math.min(w, 4))) * pull;
       if (c >= cost) return;
       cost = c;
-      to = { of, kind, name, x, z, r, w, d };
+      to = { of, x, z, r, w, d };
     };
     if (E.world.rivalThermals) {
       const sink = nearSink(v) * 1.25, // (some sink on the way)
-        later = new Map(); // which ones still work so many minutes from now
-      const works = (id, secs) => {
+        later = new Map(); // so many minutes from now: which ones still work, and how much each one's cloud is still building (0..1)
+      const then = secs => {
         const min = Math.ceil(secs / 60);
-        if (!later.has(min)) later.set(min, new Set(E.world.rivalThermals(wind.t + min * 60).map(idOf)));
-        return later.get(min).has(id);
+        if (!later.has(min)) later.set(min, new Map(E.world.rivalThermals(wind.t + min * 60).map(q => [idOf(q), q.young || 0])));
+        return later.get(min);
       };
       for (const t of E.world.rivalThermals(wind.t)) {
-        if (t.w < CRUISE.good || (aims && (t.top < big || idOf(t) === passed))) continue;
+        if (t.w < CRUISE.good || t.top < big || idOf(t) === passed) continue;
         let [x, z] = SW.rivals.coreAt(t, S.pos.y);
         const secs = Math.hypot(x - S.pos.x, z - S.pos.z) / over(x, z),
           y = S.pos.y - secs * sink; // the height there
         if (y < E.groundAt(x, z) + CRUISE.room + 50 || y > t.top - CRUISE.climb || (t.ymin && y < t.ymin + 50)) continue;
         [x, z] = SW.rivals.coreAt(t, y);
         const id = idOf(t);
-        if (!(was && was.of === id) && !works(id, secs + 60)) continue;
-        weigh(id, 'lift', '', x, z, t.r, t.w);
+        if (!(was && was.of === id) && !then(secs + 60).has(id)) continue;
+        const pull = lerp(1, AIM.young[0], t.young || 0) * lerp(1, AIM.young[1], then(secs).get(id) || 0);
+        weigh(id, x, z, t.r, t.w, pull);
       }
-    }
-    if (!aims && onTask() && SW.xc.started) {
-      const tp = SW.xc.target();
-      if (tp) weigh(tp, 'point', tp.isGoal ? 'GOAL' : tp.name, tp.x, tp.z, tp.r, 3);
     }
   }
   // s of the game until the path is room m over the ground, up to most
@@ -245,33 +229,28 @@
     calm -= 0.5; // (looks again in half a second)
     return untilLow(CRUISE.long) >= CRUISE.long && liftOnPath(track()) > CRUISE.long / 3;
   }
-  function start({ fresh: picked, dt }) {
+  function start({ dt }) {
     const real = dt / (gamePace * simSpeed),
-      pulled = pulledIn(real),
-      guide = SW.tryouts.on('guide');
+      pulled = pulledIn(real);
     axes();
-    const bank = Math.abs(Math.atan2(-_r.y, _u.y)),
-      speed = guide && picked >= 10 && bank < 15 * DEG;
+    const bank = Math.abs(Math.atan2(-_r.y, _u.y));
     if (!SW.tryouts.on('cruise') || S.agl < CRUISE.high) {
       calm = 0;
       return 0;
     }
     track();
-    if (!(speed || (pulled && bank < 60 * DEG) || (!guide && onGlide(real, bank)))) return 0;
+    if (!(pulled && bank < 60 * DEG) && !onGlide(real, bank)) return 0;
     if (untilLow(20) < 20) return 0;
     to = null;
     pushed = 0;
     sinceAim = 1;
     asked = chosen = firm = false;
     fly = bestSpeed();
-    guided = guide;
-    if (guided) find();
-    locked = speed;
     flown = out = held = calm = grip = turned = inLift = 0;
     slow = -1; // (the next one: after the bar was let out)
-    mine = still = off = loose = false;
+    still = off = loose = false;
     going = true;
-    return speed ? simSpeed : CRUISE.speed;
+    return CRUISE.speed;
   }
   function end(text) {
     if (text) showFlash(text);
@@ -328,7 +307,7 @@
         asked = true;
         passed = '';
         const was = to;
-        find(true, dir);
+        find(dir);
         if (to) {
           chosen = true;
           showFlash(`NEXT CLOUD ${dir < 0 ? 'LEFT' : 'RIGHT'} · ${dist1(Math.max(0, to.d))}`);
@@ -347,10 +326,10 @@
     if ((sinceAim += dt) < 0.5) return false;
     sinceAim = 0;
     if (!to) chosen = false;
-    if (to || S.pos.y > E.world.cloudBase - AIM.under) find(true);
+    if (to || S.pos.y > E.world.cloudBase - AIM.under) find();
     return false;
   }
-  // The most speed for a glide that only speeds up, by what lies ahead
+  // The most speed, by what lies ahead
   function plain(dt, over, room) {
     if ((sinceLook += dt) > 0.15) {
       sinceLook = 0;
@@ -370,47 +349,27 @@
     flown += dt;
     fly += (bestSpeed() - fly) * Math.min(1, dt / 1.5);
     inLift = loose && up > CRUISE.stay[0] && now < 3 ? inLift + dt : 0;
-    if (!guided && aim(dt, hands)) {
+    if (aim(dt, hands)) {
       cruise.soft = CRUISE.quick; // (the bar is held to a side: no turns at high speed)
       to = null;
       firm = true;
       return end();
     }
-    if (!guided && handsOn(dt)) {
+    if (handsOn(dt)) {
       cruise.soft = CRUISE.brisk;
       return end();
     }
-    if (!guided && inLift > CRUISE.stay[1]) return end();
-    if (guided && flown > CRUISE.locks) locked = true;
+    if (inLift > CRUISE.stay[1]) return end();
     out = hands.pitch < -0.35 * (fine() ? 0.6 : 1) ? out + dt : 0;
     if (out > 0.3) {
       cruise.soft = CRUISE.quick;
       off = true;
+      return end();
     }
-    if (out > 0.3 || (guided && !locked && hands.pitch < CRUISE.out)) return end();
-    const was = mine;
-    mine = Math.abs(hands.roll) > CRUISE.turning;
-    if (guided && mine) to = null;
-    if (!guided) {
-      // (aim() has done it)
-    } else if ((sinceLook += dt) > 0.4 || (was && !mine)) {
-      sinceLook = 0;
-      if (!mine) find();
-    } else if (to) to.d = Math.hypot(to.x - S.pos.x, to.z - S.pos.z) - to.r;
     const over = track(),
       room = CRUISE.slow * gamePace; // s of the game at 1x that CRUISE.slow is
-    let k = guided ? cap : plain(dt, over, room);
-    if (to && !guided) k = Math.min(k, Math.max(1, to.d / over / room));
-    else if (to) {
-      if (to.kind === 'lift') {
-        if (to.d < to.r * 0.3 && SW.ride && SW.ride.ready()) {
-          SW.ride.ask();
-          return end();
-        }
-        if (to.d < -0.7 * to.r) return end(); // (in the middle, and no ride)
-      } else if (to.d < 0) return end(to.name);
-      k = Math.min(k, to.d / over / room);
-    }
+    let k = plain(dt, over, room);
+    if (to) k = Math.min(k, Math.max(1, to.d / over / room));
     const low = untilLow(cap * room);
     cruise.soft = low / room < 0.7 * now ? CRUISE.quick : CRUISE.soft;
     if (low < room) {
@@ -447,12 +406,12 @@
     }
     input.pitch = lerp(input.pitch, barFor(fly), U.smooth(0, 1, grip));
     if (!going) return;
-    if (!to && (mine || !guided)) return;
+    if (!to) return;
     const own = lerp(CRUISE.lean[0], CRUISE.lean[1], clamp((pace - 1) / 19, 0, 1)),
-      most = guided || chosen ? own : Math.min(own, AIM.lean, Math.atan((AIM.rate * Math.max(S.v, 7)) / (pace * gamePace * G * TURN))),
+      most = chosen ? own : Math.min(own, AIM.lean, Math.atan((AIM.rate * Math.max(S.v, 7)) / (pace * gamePace * G * TURN))),
       over = Math.max(CRUISE.steer[0], CRUISE.steer[1] * pace * gamePace),
       bank = Math.atan2(-_r.y, _u.y),
-      full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax,
+      full = GL.bankMax,
       level = to ? clamp((aside(to.x, to.z) / over) * (Math.max(S.v, 7) / (G * TURN)), -most, most) : 0;
     input.roll = clamp((level + (level - bank)) / full, -1, 1);
   }
@@ -469,7 +428,7 @@
   const cruise = {
     exact: true,
     get holdsBar() {
-      return guided || !!to; // (else the bar is as fine at 10x and 20x as without this)
+      return !!to; // (else the bar is as fine at 10x and 20x as without this)
     },
     soft: CRUISE.soft,
     start,
@@ -492,8 +451,7 @@
       slow = -1;
       calm = 0;
     },
-    text: () =>
-      `${to ? `${to.kind !== 'lift' ? to.name : guided ? 'LIFT' : 'CLOUD'} ${dist1(Math.max(0, to.d))} AHEAD` : 'BEST GLIDE'} · TAP TO STOP`
+    text: () => `${to ? `CLOUD ${dist1(Math.max(0, to.d))} AHEAD` : 'BEST GLIDE'} · TAP TO STOP`
   };
   SW.cruise = { CRUISE, AIM, ahead: { track, untilLow, plain, V }, fly: () => fly, on: () => SW.autopilot.is(cruise), to: () => to };
   SW.autopilot.modes.push(cruise);
@@ -503,7 +461,4 @@
     'near cloud base, hands off, the glider flies its best glide to the next big cloud and time speeds up; a push to a side picks the next cloud there. Anywhere high a slow pull all the way in starts it',
     { career: 'vario' }
   );
-  SW.tryouts.add('guide', 'Glides take you to lift', 'the fast glide also steers to the next good thermal, and the ride up starts there', {
-    career: 'no'
-  });
 })();

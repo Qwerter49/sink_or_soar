@@ -132,6 +132,14 @@ const PARTS = {
     check("the hills' Alpha stays as it is", change('bar', 'aero') === false && now().bar === 'straight' && now().wheels === 'big');
     P.run(`store.set('setups', '{"falcon":{"bar":"nonsense","edge":"red","nothing":1}}')`);
     fly('falcon');
+    // What you wear goes from glider to glider, over the colors picked in the menu of earlier builds
+    const worn = () => P.run('[ownScheme.pod, ownScheme.stripe, ownScheme.helmet, helmetMat.color.getHexString()].join()');
+    P.run("applyScheme('ember')");
+    const before_ = worn();
+    check('a harness and a helmet of your own colors', change('helmet', '#9bc53d') && change('harness', '#6a3aa0') && worn() !== before_ && P.run("ownScheme.helmet === '#9bc53d' && ownScheme.pod === '#6a3aa0' && ownScheme.stripe === SCHEMES.ember.stripe"), worn()); // prettier-ignore
+    check('...on every glider', (fly('falcon'), P.run("ownScheme.helmet")) === '#9bc53d' && P.run("SW.gliderSetup.value('helmet')") === '#9bc53d', worn()); // prettier-ignore
+    check('...and stock again', change('helmet', '') && change('harness', '') && worn() === before_, worn());
+    check('a color that is none is refused', change('helmet', 'red') === false && worn() === before_);
     check('a broken save is ignored', now().bar === 'speed' && !now().edge, now());
     check('no errors', !P.errors.length, P.errors);
   },
@@ -175,9 +183,9 @@ const PARTS = {
     await P.click('#btnWorkshop');
     await A.in();
     const PAGES = {
-      falcon: 'Whole glider,Down tubes,Control bar,Topsail,Kingpost,Designs',
-      sport: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Kingpost,Designs',
-      rx: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Mylar,Designs'
+      falcon: 'Whole glider,Down tubes,Control bar,Topsail,Kingpost,Gear,Designs',
+      sport: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Kingpost,Gear,Designs',
+      rx: 'Whole glider,Down tubes,Control bar,Undersail,Topsail,Mylar,Gear,Designs'
     };
     for (const [key, pages] of Object.entries(PAGES)) {
       await A.act('part:0', `pick:0:${key}`);
@@ -229,8 +237,11 @@ const PARTS = {
     await A.key('KeyQ');
     check('Q past the first part: the last one', A.part() === 'Designs', A.part());
     await A.key('KeyQ');
+    await A.key('KeyQ');
     await A.key('KeyG');
-    check('G: the next glider, and a page that it has', P.run('GL.key') === 'rx' && A.part() === 'Whole glider', [
+    check('G: the next glider, on the same page', P.run('GL.key') === 'gecko' && A.part() === 'Kingpost', [P.run('GL.key'), A.part()]);
+    await A.key('KeyG');
+    check('G again: the next glider, and a page that it has', P.run('GL.key') === 'rx' && A.part() === 'Whole glider', [
       P.run('GL.key'),
       A.part()
     ]);
@@ -364,7 +375,23 @@ const PARTS = {
     );
     await A.act('part:5', 'part:4', 'pick:0:aero', 'buy');
     check('a king post for $100 is too much now', money() === 50 && A.setup().king === 'round', [money(), A.setup().king]);
-    await A.act('part:3', 'pick:0:tiedye', 'row:1', 'pick:1:#6a3aa0');
+    // The sail a used glider came with stays until it has a new one
+    await A.act('part:3');
+    check(
+      'a used sail can\u2019t be painted',
+      /came with the glider/.test(words()) && !P.run(`document.querySelector('#workshop .card')`),
+      words()
+    );
+    check('...by no way round it', !P.run(`SW.gliderSetup.change('top', 'tiedye') || SW.gliderSetup.change('edge', '#6a3aa0') || SW.gliderSetup.change('set', 'monarch')`)); // prettier-ignore
+    check(
+      '...while tubes and wires are yours to change',
+      P.run(`SW.gliderSetup.change('wires', 'heavy') && SW.gliderSetup.change('downFinish', 'black')`)
+    );
+    check('...and a new sail too dear is not sold', /New sail \$250/.test(words()) && P.run(`document.querySelector('#workshop .buy').disabled`), words()); // prettier-ignore
+    P.run(`SW.career.dev.add('money', 250)`);
+    await A.act('sail');
+    check('a new sail bought there opens it', money() === 50 && !P.run('SW.gliderSetup.sewn()'), [money(), words()]);
+    await A.act('pick:0:tiedye', 'row:1', 'pick:1:#6a3aa0');
     check('paint is free', money() === 50 && A.setup().top === 'tiedye' && A.setup().edge === '#6a3aa0');
     await A.act('row:0');
     check('the sail it came with is a card too', P.run(`document.querySelector('#workshop .card b').textContent`) === 'Red front', words());
@@ -372,6 +399,26 @@ const PARTS = {
     check('...and can be put on again', A.setup().top === '' && !P.run('SW.workshop.isOpen'));
     P.run(`for (let i = 0; i < 4; i++) SW.gliderSetup.change('load', 'new')`);
     check('three saved designs at most', P.run('SW.career.designs().length') === 3 && P.run(`SW.gliderSetup.rows('saved')[0].list[0].off`) === true, P.run('SW.career.designs()')); // prettier-ignore
+    // A used glider of an earlier build that had its sail replaced there can be painted, and one that did not cannot
+    check('an old save with a new sail is not sewn', P.run(`(() => { const s = SW.career.progress(); delete s.wings.usedFalcon.newSail; s.wings.usedFalcon.h = 12; store.set('career', JSON.stringify(s)); return !SW.career.sailSet('usedFalcon'); })()`)); // prettier-ignore
+    check('...one with its used sail is', P.run(`(() => { const s = SW.career.progress(); s.wings.usedFalcon.h = 61; store.set('career', JSON.stringify(s)); return SW.career.sailSet('usedFalcon'); })()`)); // prettier-ignore
+    // Loading a design onto it puts on all but the sail
+    P.run(`SW.gliderSetup.change('wires', 'thin'); SW.gliderSetup.change('load', 'd0')`);
+    check('a saved design leaves a sewn sail alone', A.setup().wires !== 'thin' && A.setup().top === '', A.setup());
+    // On the school's Falcon the vario is still yours to set
+    P.run(`SW.career.flyWith('school'); SW.careerUi.refit(); SW.workshop.open('bar')`);
+    await A.in();
+    check("on the school's glider the vario shows", /Vario/.test(words()) && !/belongs to the school/.test(words()), words());
+    await A.act('pick:0:classic');
+    check('...can be tried on', /Buy for \$50/.test(words()), words());
+    await A.act('part:1');
+    check('...and the rest is still the school\u2019s', /belongs to the school/.test(words()), words());
+    await A.act('done');
+    // A new glider goes straight to the workshop
+    P.run(`SW.career.dev.add('money', 300); SW.careerUi.page('shop'); document.querySelector('[data-act="buy:falcon"]').click()`);
+    await A.in();
+    check('a new glider opens the workshop on it', A.name() === 'Falcon' && !P.run('SW.careerUi.open()') && !P.run('SW.gliderSetup.sewn()'), [A.name()]); // prettier-ignore
+    await A.act('done');
     P.run('SW.careerUi.leave()');
     P.run(`applyGlider('falcon')`);
     check('outside career mode your Falcon has kept nothing of it', A.setup().bar === 'speed' && !A.setup().edge, A.setup());

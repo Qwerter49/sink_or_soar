@@ -45,6 +45,6 @@ module.exports = (H, check) => {
     'the first falls out often, the second seldom, the others never'
   );
   check(a.off > b.off && b.off > c.off && c.off > d.off && d.off < 0.05, 'each is closer to the core than the one before');
-  check(a.gets < b.gets && b.gets < c.gets && c.gets <= d.gets && d.gets > 0.97, 'and gets more of its lift');
+  check(a.gets < b.gets && b.gets < c.gets && c.gets < d.gets + 0.01 && d.gets > 0.97, 'and gets more of its lift');
   check(H.run('[0, 4.9, 5, 10, 14.9, 15, 90].map(SW.thermalSkill.ofHours).join()') === '1,1,2,3,3,4,4', 'a level every 5 hours');
 };

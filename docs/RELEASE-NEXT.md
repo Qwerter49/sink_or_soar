@@ -1,10 +1,123 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 611r (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: Build 672r (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
 
-Build 614: guided first flights (SOS-254) and bigger wingovers (SOS-255). Try a new career from the second hill lesson to your first full day, on an upright and a prone flight: is the handover at 150 ft comfortable, and do the DOWNWIND, BASE and FINAL markers make sense? Load your old career and check it carries on. In Daily flying, the Daily comp and the Wingman Weekend, waiting at set-up and on the ramp now runs in real time: is that what you want there too? Fly wingovers on the Sport 3 and the RX, at full bank and linked.
+Nothing yet.
+
+## Not checked by the owner one by one before 672r went out
+
+The owner gave the word for 672r, the pilot release, on 2026-12-30 ("Everything looks good"). The notes below are what each build asked to have tried; whatever fails becomes a ticket.
+
+Build 672: the great flying day as Jay asked after Build 666, shown to Jay as a video first (`ARRIVES`, `MOVES` and `PARKED` in `src/scenes/show-flights.js`; `CHASE`, `ENDING`, `WORDS` and `RUSH` in `src/scenes/great-day.js`). To try: RESTART CAREER from the set-up area, then CAREER: nothing but Dusty and his card on the screen; his way in is one turn into the dive now (`entry`), and you stand still until he banks so that the windsock never hides him; listen for the wind, which should come only with the swoop; do the two crabbing pilots look right? Not tested on a real phone or controller; the sound was checked by its levels, not by ear.
+
+Build 671: Dusty's box pattern and landing cards fit a phone held upright (`.ccMap` rules in `src/ui/styles.css`); production 658r has the hidden NEXT too. To try, on the phone, upright: start a career's mountain talk (or read it on a new career) and press NEXT through the two map cards. Checked in Chromium's phone view from 320 x 480 to 412 x 800, not on a real phone.
+
+Build 670: no HIGHLIGHTS, SAVE REEL or ANALYSIS on the results at the training hills (`showResult` in `src/ui/menus.js`; test: `npm run hills`). To try: land at the hills, and fly a lesson; then check one Lookout flight still has them.
+
+Build 668: a new player on a phone or tablet is asked TILT or TOUCH (`#steerAsk`, `src/input/steering.js`). To try, on the phone: TEST CHANGES, "First start on a phone", upright and sideways. On an iPhone, a real first visit matters too: tapping TILT there should bring up the motion access question (a private tab gives a first visit). Claude's choices: asked until one is picked; players with flights, a career, a name or a score are not asked; computers with a touch screen are not asked. Tested in Chromium's phone view. Not tested on a real phone or iPhone Safari.
+
+Build 667: lessons on tilt (`settling` in `src/sim/launch-stance.js`, `tiltTip` and `HILLS_REST` in `src/input/devices.js`; test: `npm run tilt-lessons`). To try, on the phone with STEERING on TILT: lessons 1, 4, 6 and 9. Does HOLD THE PHONE STILL go away soon enough, do turns answer, does the flare still come when you tip the phone back? Flown with made-up tilt readings only, not on a real phone.
+
+Build 666: a new career opens with Dusty and the great flying day (`src/scenes/great-day.js`, `dusty.js`, `show-flights.js`; the hook is in `fly` in `src/ui/career-ui.js`). To try, on the phone: RESTART CAREER, then CAREER, and watch it through once upright and once sideways; the test menu's entry does the same. Is Dusty's jump funny enough, is the view calm enough now, does the flight out behind the pilot feel like the promo's last shot, does it run smoothly? Claude's choices: evening light that goes from 6:24 to 7:27 PM during the scene; SKIP leads to the training hills too; careers that have begun do not get it. A new career now loads Lookout first and then the training hills, so the first start takes longer. Not tested on a real phone, controller or graphics card, and nobody has listened to it.
+
+Build 665: deep wingovers carve over the top (`WO_ROLL_RATE`, `WO_OPEN`, `WO_CLOSE`, `WO_CARVE` in `src/sim/wingover.js`; test: `npm run wingover`). To try, on the Litespeed, the Sport 3 and the Gecko: a full dive, then full roll and push out, one by one and linked, and look at them in the highlight reel. Is the swing over the top smooth, and still quick enough to link? The Litespeed still goes to 179° on full input: too far over? Let go after one: the glider keeps some of its speed and eases back to trim. Measured in Node in still air; not tried on a real phone or controller.
+
+Build 664: Jay's test results of 663. To try, all in TEST CHANGES: stall on the monkey bar from trim and out of a dive, in High wind; the parachute ride at 20x; loops on the Litespeed at 60 mph; WHAT? in OPEN TASKS; WORKSHOP on the day's card. Not tried on a real phone or controller.
+
+Build 662: shared scoreboard and who has played (`src/services/online.js`, `tools/scores/`; test: `npm run scores`). Behind `SW_FEATURES.online`; the server is set up (Build 663). To try: fly and land on DEV, open MY BESTS, ALL PILOTS; check the private page. Do the four lists rank what you meant? Tried in Node, in Chromium with a stand-in server, and in wrangler locally; the live server has not been called from a test. Not tested on a real phone or controller.
+
+Build 660: "Lookout Mountain" and its logo are off the main menu. To try: open the main menu on the phone and see that Sound and Settings still sit at the top right.
+
+Build 659: photos and recording (Build 654) are off until switched on: DEV screen, RECORDING (`clipsOn`, `src/modes/clips.js`). Turn it on before trying 654.
+
+Build 658: saves move to sinkorsoar.com (`src/app/move.js`, `tools/domain/`; test: `npm run move`). Nothing happens until the address is set up and `MOVE` in `tools/domain/worker.js` is turned on. To try then: with `dev` on only, open the old DEV page on the phone; you should land on sinkorsoar.com/dev/ with your career and settings. If the game is on your home screen, add it again from the new address. Photos and recordings don't move: save them first. Tested in Chromium with both addresses stood in for. Not tested on a real phone or in Safari.
+
+Build 657: smoother chase camera in wingovers (`WO_TRACK`, `WO_TRACK_IN` in `src/render/camera.js`; lower `WO_TRACK` swings less). To try: fly linked wingovers on the phone. Smooth enough, and do you still see where you are heading? Measured in Node on the Falcon, Sport 3 and RX: the view turns about 30% slower on average over linked wingovers, about 45% in the first 5 s. Not tested on a real phone, controller or graphics card.
+
+Build 656: gliders in full condition hold (`src/sim/breakup.js` wear). To try: in free flight fly full wingovers on every glider, they should never break. Stall one upside down: it breaks. In career mode do the same on a used glider: it creaks, and may break. Is the risk at 10, 60 and 80 hours right?
+
+Build 654: photos and recordings (`src/modes/clips.js`, `src/services/clip-store.js`, `src/ui/clips-page.js`). To try on the phone: record a whole flight, launch to landing, with a photo or two on the way; watch it in MY CLIPS, tap SAVE (it should offer Save Video in the share sheet), then close the game and see that the clip is still there. Does the game stay smooth while recording? Is the sound right (it has the vario, as you hear it)? Claude's choices, to change if wrong: the video is the camera you fly with (it does not switch to the cinematic camera), at most 960 px on a phone and 1280 px on a computer; a recording stops when the results come up; turnpoint and pilot names are off while recording; no controller button. Tested in Chromium without a graphics card. Not tested on a real phone, iPhone Safari, controller or graphics card.
+
+Build 653: the pilot name in career mode. To try on the phone: press CAREER, tap the name box and check that the box and THAT'S ME stay above the keyboard, upright and sideways; then change it in the LOGBOOK. With a controller, pick the letters. If you had typed a name in SETTINGS before, you won't be asked. Not tested on a real phone or controller.
+
+Build 652: lift at cloud base (`STAGE`, `SUCK` and `WEAK` in `src/world/cloud-air.js`, docs/CLOUDS.md). To try: DEV, CLOUD BASE OVER LAUNCH, then fly under a few clouds: a narrow tall one pulls you up into it, a wide or flat one lifts you gently from edge to edge and lets go at base. Can you tell them apart from a distance, on the phone too? Is the weak lift enough to stay up in on the Falcon? A thermal ride's last stretch is slower under a built cloud. The recorded test flights did not change. Not tested on a real phone, controller or graphics card.
+
+Build 651: the monkey bar has real drag, bumps and wind throw it about, and it has more pitch (`BAR` in `src/sim/monkey-bar.js`: `sink`, `bumps`, `windy`, `pitch`). To try: free flight high up in None, Medium and Very strong wind; hold it hands off, then pull in and push out. Is the drop fast enough, is the wind too much? Not tested on a real phone, with tilt or on a controller.
+
+Build 650: time under the parachute (`src/sim/chute-ride.js`). To try: break a glider high up, throw the parachute and wait. Does the speed come in and go out softly, is it easy to watch from far off, and is 200 ft the right height to be back at normal speed? Tap the button over the speeds to go back to 1x. Not tried on a real phone.
+
+Build 649: Nothing to see: career mode, the full day and the training hills are there as before.
+
+Build 648: easier loops on the Litespeed (`loopEntry` and `LOOP` in `src/sim/flight.js`, `loopV` in `src/config/gliders.js`). To try, high up on the Litespeed: dive to about 50 mph, push out and hold; on the phone by touch and by tilt, on the keyboard and on a controller. Does one ever start when you only wanted to climb out of a dive or swoop, or go into a wingover? Then push out less, or roll first. A loop no longer runs out of speed by itself, so it hardly ever breaks the glider. Not above 2x sim speed. Not tested on a real phone, controller or graphics card.
+
+Build 647: the great flying day, a scripted scene (`src/scenes/great-day.js`; the flights are `src/scenes/show-flights.js`). To try: main menu, DEV, SCENES, GREAT FLYING DAY; watch it once through (70 s, then it starts over), on the phone upright and sideways, and look around. Does the pass down the ramp feel close and fast enough, does the loop look round, do the three pilots look parked, and does it run smoothly on the phone? Claude's choices, to change if wrong: the light of 4:36 PM, the view that strolls from the set-up gliders to the fence, a loop that drifts left so you see it from the side, and flying away to the right. Career mode does not use it yet. Not tested on a real phone, controller or graphics card, and nobody has listened to it.
+
+Build 646: Nothing to see: the launch run should feel just as before, on the ramp and at the training hills.
+
+Build 645: less text, part two (docs/TEXT-DECLUTTER.md). To try on the phone: start a new career and listen to Dusty's welcome, read him at your first whole day, and open TASKS and tap WHAT? on a task. Not tried on a real phone or controller.
+
+Build 644: wires and efficiency in career mode. To try: in the workshop put thin, then thick wires on your own glider and look at the shop: the efficiency goes one up or one down, now out of 14. In a competition thin wires never make a glider better than the game's own.
+
+Build 643: the monkey bar (`src/sim/monkey-bar.js`, `BAR`; pose: `MONKEY` in `src/render/pilot-pose.js`). To try: in a free flight high up press MONKEY BAR on the phone while steering with the other thumb, by touch and by tilt; roll, pull in and push out, and go back to prone. Is it shaky enough, or too tame? Then low over the trees in freestyle: are the points right beside a swoop or a wingover (10 s high up is worth about two wingovers)? In career: DEV jump "The monkey bar", read Joe, fly the task. Claude's choices, to change if wrong: 24° of bank, 0.9 s of bar, 60 s of pay in one go, a repeat is worth 0.8 of the one before, the sim speed stays at 1x, and it is off in competitions, the race and cross-country. Not tested on a real phone, controller or graphics card.
+
+Build 642: Nothing to see: Lookout and Henson's should look as before.
+
+Build 641: Lookout's launch site rebuilt (`src/world/worlds/lookout-launch.js`). To try: start a Full day and compare the first view with your screenshot; walk round the ramp on both sides, up the mound, and along the storage boxes; set up all three gliders; launch the Falcon and the RX, once with the wind from behind before 9 AM. The run is the same as before, measured, but it starts 2.4 m lower. Letting go of the bar on the run now fails a little more often in some winds (weak wind, Falcon: 55% fly away, was 80%; 20 launches each), holding it well works every time as before. Is the frame rate at the set-up area still good on the phone and at Max? Seen in pictures at the phone level, High, Ultra and Max; not tried on a real phone, controller or graphics card.
+
+Build 640: twitchy roll at full VG in a dive (`src/sim/vg-twitch.js`; `vgTwitch` per glider in `src/config/gliders.js`). To try, high up, on the Litespeed and the Gecko: VG full, pull in to about 50 mph and make small turns. Twitchy enough, or too much? Then at 3/4 VG (nothing should be different) and on the Sport 3 (hardly anything). When it rocks, push out a little: it should calm. It is off above 2x sim speed. Not tested on a real phone, controller or graphics card.
+
+Build 639: sink in steep turns and slipping turns (`turnSink`, `hardTurnSlip` in `src/sim/flight.js`; numbers in docs/PHYSICS.md, step 8). To try, high up, on the Falcon and on the Sport 3: hold a full turn for two or three circles and watch the height; do the same with a small push out. Is it enough, or too much? Then circle in a thermal at 1x and at 10x: it should climb as before. Fly a box pattern with one turn too steep. The golden flights were recorded again on purpose. Other pilots' own sink is unchanged. Not tested on a real phone, controller or graphics card.
+
+Build 638: Workshop on a phone held sideways: the picture reaches from the top of the screen down to the cards.
+
+Build 637: Workshop, page Gear: pick a harness and a helmet color, leave, and look at your pilot in flight. Also open the workshop on a phone held sideways. SETTINGS has no SAIL row any more, and your old colors are still on.
+
+Build 636: breaking up in the air (`src/sim/breakup.js`, docs/PHYSICS.md section 2; SOS-242). To try, high up on the Litespeed RX: stall it upside down, then in career mode fly full wingovers with a worn sail until it breaks, also on the Gecko, the weakest. Is it too often or too rare, do you hear the creaking before, does the far camera feel calm, and does the parachute fly on a tap, a click and Space? Then the Falcon: ordinary wingovers must never break it. In career mode, do it with and without a parachute. Not tried on a real phone, controller or graphics card, and the creaking was not listened to. The bank angles and chances are made up. Thin wires only have a downside for now.
+
+Build 635: swoops (`src/sim/swoop-assist.js`, `fullDive` in `src/sim/flight.js`, `dragPitch` in `src/input/devices.js`). To try on the phone, by touch: pull into a full dive, drag on a little further, then ease your finger back in small steps and hold; the nose should follow every step. Then swoop the launch, the office roof and the treetops below the brow, a little too low on purpose. Do you ever feel the help? If so it is too much: say where. Fly straight at a tree or the office: still a crash. Check once more on the new ramp when it lands. Not tested on a real phone, tilt, controller or graphics card.
+
+Build 634: a fix, nothing to look for. A flight you quit in the Daily comp or the Wingman Weekend no longer keeps the landings the others made during it. Scores already counted twice in a saved competition stay as they are.
+
+Build 633: the Moyes Gecko 155 ([GECKO.md](GECKO.md)). To try: pick it in the glider list and fly it beside the Sport 3 with the VG loose (should feel the same), then pull the VG full (hands off about 35 mph, top speed about 58 mph) and fly wingovers (they stop at 140°). In the workshop go through the four sails on Undersail and the name or the bird on Topsail, with a few colors each, and compare with Moyes' pictures: are the flash, the asymmetric bird, the name's size and place right? Look at the Litespeed's Moyes design for the bird. Pull the VG on the Sport 3, the Gecko and the Litespeed and watch the trailing edge: wavy with it loose, a clean line with it full. In career mode buy a used and a new one. Open: whether the film top should really be see-through (it is painted), and the choices listed at the end of GECKO.md.
+Build 632: the first ten flights and the day system. To try: a new career from the first mountain flight. Is the handover at the farmhouse (400 ft above the field) high enough to set up an approach, and also to fly the box pattern task? Do the markers below 300 ft help? At your first whole day read Dusty, then press the ramp button at noon: read the card, rest until evening and launch. Claude's choices, to change if wrong: the instructor's help lasts all ten flights (before: every Alpha flight and five on the Falcon), 5 energy for each hour rested, and markers within 600 m of the target. Seen only in cloud play-test pictures, not on a phone or controller.
+
+Build 631: Nothing to see: menus, career cards, the set-up area and the flight display should look as before.
+
+Build 630: less text (docs/TEXT-DECLUTTER.md). To try on the phone: HOW TO FLY (the topic buttons), COMPETITION > HOW IT WORKS (Willie), the shop, and WORKSHOP right after a flight at the Training Hills.
+
+Build 629: SETTINGS has no CONTROLS row. Fly the Falcon and the Litespeed: they should feel exactly as they did with Realistic.
+
+Build 628: DEV screen: two game speeds, and one switch less under ASSISTS IN CUSTOM FLIGHTS.
+
+Build 627: Cross-country task with imperial units: the turnpoint pointer says miles, and the GLIDE box agrees with the vario.
+
+Build 626: COMPETITION page: start a Daily comp and a Wingman Weekend from there, go BACK, and check that Custom flight shows neither. END a competition and START it again.
+
+Build 625: stalls and twitchy gliders (`src/sim/flight.js` stalledRoll, `src/sim/settle.js`). To try, high up: on the Falcon, hold a hard turn and push out until it stalls, then let go. Does it level fast enough, and is the camera calm? The same on the Sport 3. Then dive, rock the wings quickly from side to side and push out a little: is it slow, level and mushy enough, and does a little pull-in give the turn back at once? Fly a rough thermal with the bar a little out: it must not level you out of the turn.
+
+Build 624: CLOUDS in GRAPHICS SETTINGS, LOW CLOUD on the DEV screen only. To try: pause in flight, GRAPHICS, and switch CLOUDS near a cloud. Somebody who had picked the old look gets Auto. Seen in browser pictures of the menus on a computer and phone sizes, not on a real phone.
+
+Build 623: SETTINGS without the second VARIO row and the Vario sound tick box. To try: tap the VARIO gauge in flight, open SOUND in the pause menu (it says Muted) and move its slider to bring the sound back; switch Vibration off on the phone and land. Not tried on a phone.
+
+Build 622: Joe's first aero tasks and Roxy's weekend advice. To try: with DEV, jump to "Flight 13, the aero crew", read Joe's card and fly the First wingover task on the Falcon; is 12 flights the right time, and can you do a wingover there? Jump to "Wingman Weekend", enter it and read Roxy before day 1, then fly once before 11 AM and see what she says after. Her weather comes from the report, which can be wrong. Not tested on a phone or controller.
+Build 620: used sails, and the workshop after buying. To try in career mode: buy a used glider and open the workshop (the sail pages offer only a new sail); change its wires and tube finish; buy the new sail there and paint it; buy a new glider and check the workshop opens on it; set your vario on the school's Falcon. A used Sport 3 or Litespeed from an older save now shows its set sail unless you had painted it. Not tested on a phone, controller or graphics card.
+Build 621: used sails, and the workshop after buying. To try in career mode: buy a used glider and open the workshop (the sail pages offer only a new sail); change its wires and tube finish; buy the new sail there and paint it; buy a new glider and check the workshop opens on it; set your vario on the school's Falcon. A used Sport 3 or Litespeed from an older save now shows its set sail unless you had painted it. Not tested on a phone, controller or graphics card.
+
+Build 620: the training hills' sunrise, done again. To try: start a lesson on the small hill and one on the big hill, on the phone and on the computer. Is the sunrise pretty, do the wisps read as mist, can you still see the barrels and markers, and is the frame rate still good? The sun is painted ahead of you on both hills, so it is not where the real sun would be. Seen only in cloud play-test pictures (phone, High and Ultra graphics), not on a phone or a graphics card. This replaces the look of 615 and 617.
+
+Build 619: Greg's cross-country talk and the training hills on the Lookout map (`src/world/worlds/lookout-hills.js`). To try, with DEV's career jump "Competitions": hear Greg, check the task is Land at the training hills, fly there down the ridge (wind on the ridge or thermals) and land, and see that landing out costs no XC recognition. Not flown all the way yet, and not tried on a phone.
+
+Build 618: Dusty from the tenth flight on (`src/ui/talk-words.js`). To try, with DEV's career jumps "Flight 11" and "Flight 16": read his cards, check the task is Have a look around, try to buy a parachute without a harness, fly on to an evening and see whether the glass-off is there, and land outside the field once. Claude's choices, to change if wrong: the vario card moved from flight 11 to 16 and is skipped if you own one; the guaranteed glass-off is forced on days begun with 9 to 14 flights until you have flown in one (warm, no over-development, no more than 9 mph); ridge soarable means 7 mph or more within 45 degrees of straight up the ramp, inside your own limits. Not tested on a phone or controller.
+
+Build 616: on a computer, the shop's TURN OVER button (the page turning under the card) and the Lookout loading. To try: open the shop from the set-up area in a wide window and turn the pages with the button; buy a glider in the school flights and check you fly it at the next launch; in the browser's network tab, the main menu and the training hills fetch no Lookout files, and the first Lookout launch still loads them. Also check "Wingman Weekend" reads without "a" in Dusty's and Willie's words and on the Broken? card in the career. Not tested on a phone or controller.
+
+## Not flown by the owner before 614r went out
+
+The owner gave the word for 614r on 2026-12-30. Look at these in the game itself; whatever fails becomes a ticket.
+
+Build 617: the training hills' sunrise is brighter, with the sun lifted 20 degrees clear of the trees (sunLift). Build 615: the training hills start at a sunrise every time, with thin wisps of mist over the field. Fly a few lessons on the hills: is the sun low and warm at the start, and do the wisps look like mist and not a wall? Check the frame rate on a phone. Build 614: guided first flights (SOS-254) and bigger wingovers (SOS-255). Try a new career from the second hill lesson to your first full day, on an upright and a prone flight: is the handover at 150 ft comfortable, and do the DOWNWIND, BASE and FINAL markers make sense? Load your old career and check it carries on. Waiting at set-up and on the ramp runs in real time in every mode (the owner: "Everywhere works great"). Fly wingovers on the Sport 3 and the RX, at full bank and linked.
 
 Build 613 moves the flight instruments to the edges and puts simulation speeds behind the 1× button on small screens. Check that the launch card clears the wing and pilot. Test the return to 1×, vario mute, VG drag and flare tape in both orientations. Show card opens career details while walking.
 
@@ -348,7 +461,7 @@ The owner gave the word for 494r with these still open. Look at them in the game
 
 ## Switches that differ
 
-Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has career, fullDay, trainingHills and launchStance and not thermalFallout, title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
+Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has `online` only (thermalFallout stays off), no test menu (docs/DEV-ONLY.md), title "Sink or Soar", Lookout race mode off, build number with `r`. Keep the start-up lines that set `SW_STILL_MENU` and the `sw-still` class (SOS-189); after any change to `lookout.js` or `hensons.js` on `main`, run `npm run site-cards`.
 
 ## Check before shipping
 
@@ -356,8 +469,8 @@ Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has ca
 - `src/dev/hud-sizes.html?scene=all` on the dev site: "nothing found" under every screen.
 - On a phone: whatever changed in the menus, and one launch and landing.
 
-## Rollback from 611r
+## Rollback from 672r
 
-Production returns to 567r by putting the game files of commit eb4eeac back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both. 567r ignores what is new in 611r (saved designs, glider setups, the new game speed choice) and leaves it alone, but it was not made for a career save that 611r has played on.
+Production returns to 658r by putting the game files of commit e07e73e back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both, but 658r was not made for a career save that 672r has played on (it does not know the Gecko, for one).
 
-To take only one part back: remove its name from the `SW_FEATURES` line in `index.html`. Without `fullDay` or `trainingHills` career mode is off too.
+To switch off only the shared scoreboard: remove `online` from the `SW_FEATURES` line in `index.html`.

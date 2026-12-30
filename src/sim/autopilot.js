@@ -4,12 +4,12 @@
      src/sim/glide-cruise.js   along a glide
      src/sim/ridge-run.js      along a ridge
      src/sim/hands-off.js      nobody steers: only the speed
-     src/sim/school-ferry.js   the guided approaches in career mode
+     src/sim/school-ferry.js   the guided glides to the field in career mode
+     src/sim/chute-ride.js     under the parachute of a broken glider: only the speed
    Either can be left out; with none this file does nothing.
 
    A mode is an object in SW.autopilot.modes, asked in that order. All of its functions but start and frame may be missing:
-     start({ fresh, dt })   each picture while no mode is on: the most sim speed it wants, to take over now, or 0. fresh: the speed that the
-                            player picked since the last picture, or 0. dt: s of the game since the last one
+     start({ dt })          each picture while no mode is on: the most sim speed it wants, to take over now, or 0. dt: s of the game since the last one
      frame(dt, now, cap)    each picture while it is on: the sim speed it wants now (cap or less), 0 when it is done (the speed then eases down to
                             1x with the mode still flying), or 'stop' (over at once). dt: s of real time. now: the speed now
      steer(h)               before each flight step of h s: may set input.roll and input.pitch, which hold what the hands ask for
@@ -23,6 +23,7 @@
      yields                 true: the modes before it may start while it is on, and take over
      exact                  true: its speed need not be a whole number
      lesson                 true: takes the controls from launch or going prone. The lesson sets its own end and speed
+     falling                true: for a glider that broke in the air (sim/breakup.js) and no other. The others leave it alone
      leaves                 true: a speed that the player picks ends it, and stays
      tap()                  a tap ends it slowly: it has to let go from here on. Without this function a tap ends it at once
      holdsBar               true: the bar's finer feel at 10x and 20x (sim/fast-time.js) is not for the hands now
@@ -52,11 +53,13 @@
   // Simply flying, past the launch: nothing else is asked of the pilot.
   const free = m =>
     state === 'flying' &&
-    (m.lesson || (S.airT > 8 && !(S.ldT > 0) && !S.upright)) &&
+    SW.breakup.on() === !!m.falling &&
+    (m.falling || m.lesson || (S.airT > 8 && !(S.ldT > 0) && !S.upright)) &&
     !S.stalled &&
     !S.spin &&
     !S.rolling &&
     !WO.on &&
+    !SW.monkey.on() &&
     !staysUpright();
   function setSpeed(k, lit = cap) {
     given = Math.max(1, Math.round(k));
@@ -96,7 +99,7 @@
   function takeOver(dt) {
     for (const m of modes) {
       if (m === mode) return false;
-      const most = m.start({ fresh: 0, dt: dt * gamePace * now });
+      const most = m.start({ dt: dt * gamePace * now });
       if (!most) continue;
       if (mode.over) mode.over(false);
       mode = m;
@@ -134,7 +137,7 @@
     } else {
       for (const m of modes) {
         if (!free(m)) continue;
-        const most = m.start({ fresh, dt: dt * gamePace * simSpeed });
+        const most = m.start({ dt: dt * gamePace * simSpeed });
         if (!most) continue;
         mode = m;
         cap = most;

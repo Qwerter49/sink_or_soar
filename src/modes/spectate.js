@@ -39,7 +39,7 @@ const watchBox = $('optWatch');
 watchBox.checked = store.get('devWatch') === '1';
 watchBox.addEventListener('change', () => store.set('devWatch', watchBox.checked ? '1' : '0'));
 const watchAllowed = () => watchBox.checked && (document.body.classList.contains('dev') || typeof SW_BUILD.n === 'number');
-const watchable = () => watchAllowed() && SW.FEAT.watch && xcMode() && !!SW.xc.task && !SW.xc.task.solo && SW.rivals.list.length > 0;
+const watchable = () => watchAllowed() && xcMode() && !!SW.xc.task && !SW.xc.task.solo && SW.rivals.list.length > 0;
 const yourGoalTime = () => (SW.xc.reachedGoal ? SW.xc.goalTime : 0);
 // The view straight ahead again.
 const lookAhead = () => {
@@ -392,7 +392,7 @@ function updateWatchUI() {
     : !X.started
       ? `START IN ${mmss(Math.max(0, X.START_T - rivalT))}`
       : tp
-        ? `${tp.isGoal ? 'GOAL' : `TP ${r.next + 1}/${X.points.length - 1}`} ${tp.name} ${(Math.max(0, Math.hypot(tp.x - r.pos.x, tp.z - r.pos.z) - tp.r) / 1000).toFixed(1)} km`
+        ? `${tp.isGoal ? 'GOAL' : `TP ${r.next + 1}/${X.points.length - 1}`} ${tp.name} ${dist1(Math.max(0, Math.hypot(tp.x - r.pos.x, tp.z - r.pos.z) - tp.r))}`
         : '';
   wEl.l2.textContent = [
     r.style === 'ridge' ? 'ridge runner' : r.style,

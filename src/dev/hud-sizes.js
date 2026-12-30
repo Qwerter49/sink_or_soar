@@ -177,7 +177,7 @@ const SCENES = {
   warnings: p => {
     race(p);
     p.show('stall');
-    flash(p, 'FLAT SPIN · CENTRE + PUSH TO RECOVER', 'bad');
+    flash(p, 'FLAT SPIN · CENTRE + PULL IN TO RECOVER', 'bad');
   },
   everything: p => {
     race(p);
@@ -294,6 +294,7 @@ const PARTS = {
   'gate name': '#gateC',
   CAM: '#btnCam',
   cinematic: '#btnCine',
+  'monkey bar': '#btnMonkey',
   watch: '#btnWatch',
   assist: '#autoChip',
   'SET-UP': '#btnSetup',

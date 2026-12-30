@@ -1,10 +1,10 @@
 /* The graphics picks. Three parts:
      GRAPHICS in SETTINGS    the levels. Computers: MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and the phone graphics. Phones have no such row: their
                              levels are on the DEV screen (dev/dev-screen.js). A level fills in all the separate settings.
-     CLOUDS, LOW CLOUD       in SETTINGS on every device: the clouds near you and how much low cloud there is.
      GRAPHICS SETTINGS       a page of its own (#gfxSet), from SETTINGS and from the pause menu, where a change shows at once: resolution, shadows,
-                             tree distance, frame rate, brightness, field of view and the effects, one by one. What can be picked, and what each
-                             pick does, is in render/gfx-options.js; the page is drawn from its list.
+                             tree distance, clouds, frame rate, brightness, field of view and the effects, one by one. What can be picked, and what each
+                             pick does, is in render/gfx-options.js; the page is drawn from its list, and CLOUDS from cloudLine() here.
+     LOW CLOUD               on the DEV screen.
    Uses: ui/menus.js (radioGroup, checkRadio, quality, setQuality, menu, pauseMenu), util/util.js, render/gfx.js, render/gfx-options.js,
      world/cloud-detail.js, app/run-state.js.
 */
@@ -51,43 +51,22 @@
     });
   }
 }
-/* ---------- Clouds ----------
-   Clouds near the camera (world/cloud-detail.js). AUTO suits the device and the graphics level. FULL is a PC look, so phones get it in dev mode only. */
+/* ---------- Low cloud ----------
+   On the DEV screen: how much low cloud there is, in place of what the day brings. It counts only with dev mode on (world/cloud-detail.js). */
 {
-  const C = SW.cloudDetail;
-  for (const [what, id, saved, list] of [
-    [
-      'look',
-      'cloudLookPick',
-      'cloudLook',
-      [
-        ['auto', 'Auto'],
-        ['old', 'Old look'],
-        ['light', 'Light'],
-        ['full', 'Full']
-      ]
-    ],
-    [
-      'low',
-      'cloudLowPick',
-      'cloudLow',
-      [
-        ['auto', 'By the day'],
-        ['none', 'None'],
-        ['some', 'Some'],
-        ['lots', 'Lots']
-      ]
-    ]
-  ]) {
-    const items = list.map(([key, name]) => ({ key, name }));
-    if (items.some(i => i.key === store.get(saved))) C.pick[what] = store.get(saved);
-    radioGroup($(id), items, what, C.pick[what], k => {
-      C.pick[what] = k;
-      store.set(saved, k);
-      checkRadio($(id), what, k);
-    });
-    if (what === 'look' && window.SW_AUTO_PROFILE === 'phone') $(id).querySelector('[data-look=full]').classList.add('devOnly');
-  }
+  const { pick } = SW.cloudDetail,
+    items = [
+      { key: 'auto', name: 'By the day' },
+      { key: 'none', name: 'None' },
+      { key: 'some', name: 'Some' },
+      { key: 'lots', name: 'Lots' }
+    ];
+  if (items.some(i => i.key === store.get('cloudLow'))) pick.low = store.get('cloudLow');
+  radioGroup($('cloudLowPick'), items, 'low', pick.low, k => {
+    pick.low = k;
+    store.set('cloudLow', k);
+    checkRadio($('cloudLowPick'), 'low', k);
+  });
 }
 /* ---------- GRAPHICS SETTINGS ----------
    Every control is made once, with a function that shows how its setting stands (shown). sync() calls them all after any change, since a pick can
@@ -132,6 +111,26 @@ SW.gfxPage = (() => {
     box.setAttribute('role', 'group');
     line(o.name, box);
     shown.push(() => (value.textContent = words(O.get(key))));
+  }
+  /* The clouds near the camera (world/cloud-detail.js). Auto suits the device and the graphics level. Full is a PC look, so phones get it in dev
+     mode only. A saved look that is no longer there counts as Auto. */
+  function cloudLine() {
+    const { pick } = SW.cloudDetail,
+      box = make('div', 'row'),
+      items = [
+        { key: 'auto', name: 'Auto' },
+        { key: 'light', name: 'Light' },
+        { key: 'full', name: 'Full' }
+      ];
+    if (items.some(i => i.key === store.get('cloudLook'))) pick.look = store.get('cloudLook');
+    box.setAttribute('role', 'radiogroup');
+    radioGroup(box, items, 'look', pick.look, k => {
+      pick.look = k;
+      store.set('cloudLook', k);
+      checkRadio(box, 'look', k);
+    });
+    if (window.SW_AUTO_PROFILE === 'phone') box.querySelector('[data-look=full]').classList.add('devOnly');
+    line('CLOUDS', box);
   }
   // Something to switch on and off.
   function effectSwitch(key) {
@@ -188,6 +187,7 @@ SW.gfxPage = (() => {
     if (o.choices) choiceLine(key, o);
     else if (o.step) numberLine(key, o, WORDS[key]);
     else effectSwitch(key);
+  cloudLine();
   sync();
 
   // Opens the page over the menu or the pause menu (from), and goes back to where it was opened.

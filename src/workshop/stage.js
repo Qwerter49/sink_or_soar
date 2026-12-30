@@ -35,6 +35,7 @@ SW.workshop.stage = (() => {
     vario: { look: [-0.12, -1.55, -1], from: [165, 32, 2.1], w: 1.9, h: 1 },
     under: { look: [-0.25, 0.1, -0.35], from: [-15, -6, 6.6], w: 10.4, h: 3.9, nose: 46, tall: { w: 10.2 } },
     top: { look: [-0.2, 0, -0.4], from: [-14, 14, 7.2], w: 9.9, h: 3.2, nose: -34, tall: { w: 9.9 } },
+    gear: { look: [0, -1.42, 0.15], from: [-62, 14, 3.6], w: 2.9, h: 1.2, nose: 3 },
     king: { look: [0, 0.5, -0.35], from: [-34, 30, 3.4], w: 2.2, h: 1.5 }
   };
   const LIGHT = {
@@ -296,6 +297,7 @@ SW.workshop.stage = (() => {
   }
   function go(name, fast) {
     view = name;
+    craft.pilot.visible = name === 'gear';
     to = placeOf(name);
     from = at || to;
     way = fast || !at || still() ? 1 : 0;

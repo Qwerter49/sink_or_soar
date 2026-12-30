@@ -16,7 +16,6 @@ if (!part) {
   return;
 }
 Date.now = () => 1766600000000; // (the same sky every run)
-if (part === 'ferry') global.SW_FEATURES = { trainingHills: true, career: true, launchStance: true };
 const H = require('./harness.cjs')(undefined, 3);
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 let bad = H.errors.length;

@@ -19,7 +19,7 @@
 
    To tune it: NEAR and CURVE for the bar, RING for the circle, WILD for how long a held turn keeps its speed, AHEAD for how early the speed drops.
    Uses: util/util.js; once the game runs: app/run-state.js (state), app/main-loop.js (simSpeed, gamePace, SW.setSimSpeed), sim/flight-state.js (S, _r, _u, TURN),
-     config/gliders.js (GL), ui/settings.js (simpleCtl), sim/coring.js, sim/flight.js (pullDive), sim/landing.js (landArea), sim/wind.js (windHere, wind, turb),
+     config/gliders.js (GL), sim/coring.js, sim/flight.js (pullDive), sim/landing.js (landArea), sim/wind.js (windHere, wind, turb),
      input/devices.js (pad), ui/hud.js, world/engine-world.js (E).
    Used by: app/main-loop.js, input/devices.js, sim/flight.js. Tests: tests/fast-time.cjs. */
 (function () {
@@ -65,10 +65,9 @@
   const ring = { dir: 0, bar: 0, off: 0, left: false };
   let spun = 0, // rad turned too fast in the turn being held
     slowed = false; // 5x came by itself, and the bar is still pushed out
-  const fullBank = () => (simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax); // what the whole bar asks for (rollRate, src/sim/flight.js)
   function roll(r, dt, keys) {
     const held = SW.coring.held(),
-      most = Math.min(1, RING.bank / fullBank()),
+      most = Math.min(1, RING.bank / GL.bankMax),
       bank = Math.atan2(-_r.y, _u.y),
       hands = Math.abs(r) > 0.02;
     // (once the lift ends, a turn still held goes on no steeper than it was)
@@ -77,7 +76,7 @@
       if (!hands) ring.dir = 0;
     } else if (!ring.dir && held > 0.5 && Math.abs(bank) > RING.from && (!ring.left || (hands && r * bank > 0))) {
       ring.dir = Math.sign(bank);
-      ring.bar = Math.min(most, Math.abs(bank) / fullBank());
+      ring.bar = Math.min(most, Math.abs(bank) / GL.bankMax);
       ring.off = 0;
     }
     if (!ring.dir) return bend(r, 'roll');

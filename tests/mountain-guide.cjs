@@ -10,29 +10,38 @@ const P = require('./page.cjs').open({ saved: { world: 'hills', flights: 3, care
   assert.match(P.text('#ccTitle'), /Dusty/);
   assert.equal(P.run('E.world.key'), 'lookout');
   assert.ok(!P.run('SW.menuWorld'));
+  // (height: m above the landing field)
   P.run(`SW.career.begin(); state = 'flying'; applyGlider('alpha');
-    const markLeg = (along, across, agl) => {
-      S.pos.set(E.world.lz.x + along, E.world.lz.y + agl, E.world.lz.z + across);
-      S.agl = agl; updatePip(); return pip.hidden ? '' : pipD.textContent;
+    const markLeg = (along, across, height) => {
+      const { x, z } = E.world.lz;
+      S.pos.set(x + along, E.groundAt(x, z) + height, z + across);
+      S.agl = height; updatePip(); return pip.hidden ? '' : pipD.textContent;
     };
     S.schoolApproach = { down: { x: 1, z: 0 }, released: false };`);
-  assert.equal(P.run('markLeg(0, 60, 60)'), '');
-  assert.equal(P.run('S.schoolApproach.released = true; markLeg(0, 60, 45)'), 'DOWNWIND');
+  assert.equal(P.run('markLeg(0, 60, 60)'), '', 'none while the instructor has the bar');
+  assert.equal(P.run('S.schoolApproach.released = true; markLeg(0, 60, 100)'), '', 'none above 300 ft');
+  assert.equal(P.run('markLeg(0, 60, 85)'), 'DOWNWIND');
+  assert.equal(P.run('markLeg(95, 60, 75)'), 'DOWNWIND', 'still high: it holds at the downwind end');
   assert.equal(P.run('markLeg(95, 60, 32)'), 'BASE');
   assert.equal(P.run('markLeg(105, 16, 23)'), 'FINAL');
   assert.equal(P.run('markLeg(60, 25, 12)'), 'FINAL');
   for (const stage of ['h2', 'falcon']) {
     P.run(`SW.career.dev.jump('${stage}'); SW.career.begin(); applyGlider(SW.career.current().glider);
       S.schoolApproach = { down: { x: -1, z: 0 }, released: true };`);
-    for (const count of [2, 3]) {
-      P.run(`{ const save = SW.career.progress();
-        save.flights = ${count + (stage === 'falcon' ? 2 : 0)};
-        save.falconFlights = ${stage === 'falcon' ? count : 0};
-        store.set('career', JSON.stringify(save)); }`);
-      assert.equal(P.run('markLeg(0, 60, 45)'), count === 2 ? 'DOWNWIND' : '');
-      assert.ok(P.run('SW.career.guided()'));
+    for (const count of [9, 10]) {
+      P.run(`{ const save = SW.career.progress(); save.flights = ${count}; store.set('career', JSON.stringify(save)); }`);
+      assert.equal(P.run('markLeg(0, 60, 45)'), count === 9 ? 'DOWNWIND' : '');
+      assert.equal(P.run('SW.career.guided()'), count === 9);
     }
   }
+  // While a task asks for the box, its corners give way to the same three below 300 ft
+  P.run(`SW.career.dev.jump('six');
+    { const save = SW.career.progress(); save.flights = 7; save.falconFlights = 5; save.done.both360 = 1; store.set('career', JSON.stringify(save)); }
+    SW.career.begin(); SW.careerTasks.reset(); S.schoolApproach = null;`);
+  assert.ok(P.run('SW.career.tasks().some(t => t.box)'));
+  assert.ok(P.run('markLeg(0, 60, 120); !!SW.careerUi.corner()'));
+  assert.equal(P.run('markLeg(0, 60, 80)'), 'DOWNWIND');
+  assert.ok(P.run('!SW.careerUi.corner()'));
   assert.deepEqual(P.errors, []);
-  console.log('Lookout loads before Dusty, then the marker guides all three legs after handoff.');
+  console.log('Lookout loads before Dusty; downwind, base and final show below 300 ft, after the handover and on a box task.');
 })();

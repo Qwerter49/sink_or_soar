@@ -913,27 +913,32 @@
         vis = clamp(sunVis(x, y + 8, z), 0, 1);
       return new THREE.Color(v * lerp(tint[0], 1, vis), v * lerp(tint[1], 1, vis) * (0.95 + rand() * 0.1), v * lerp(tint[2], 1, vis));
     };
+    // world.clearing: a spot without trees. They are drawn and then left out, so that a new clearing does not move the woods everywhere else.
+    const cleared = (x, z) => !!world.clearing && world.clearing(x, z);
+    let left = 0;
     if (world.rowTrees)
       for (const q of world.rowTrees(rand)) {
         // hand-placed rows (e.g. a creek line of tall trees)
         const y = gridH(q.x, q.z),
-          t = { x: q.x, y: y - 0.5, z: q.z, s: q.s, s2: q.s2, rot: rand() * 6.28, col: treeCol(q.x, y, q.z) };
-        addTree(t);
+          t = { x: q.x, y: y - 0.5, z: q.z, s: q.s, s2: q.s2, rot: rand() * 6.28, col: treeCol(q.x, y, q.z), wood: q.wood };
+        if (!cleared(q.x, q.z)) addTree(t);
       }
-    for (let k = 0; k < world.treeCount * 14 && trees.length < world.treeCount; k++) {
+    for (let k = 0; k < world.treeCount * 14 && trees.length + left < world.treeCount; k++) {
       const x = lerp(NEAR.x0 + 20, NEAR.x1 - 20, rand()),
         z = lerp(NEAR.z0 + 20, NEAR.z1 - 20, rand()),
         y = gridH(x, z);
       if (rand() > world.treeDensity(x, y, z, slopeAt(x, z))) continue;
       if (nearCourse(x, z, 0)) continue;
       probe.set(x, y + 5, z);
-      if (boxClear(probe) < 8) continue;
+      if (boxClear(probe) < 8 && !cleared(x, z)) continue;
       probe.y = y + 12;
       if (cableClear(probe) < 12) continue;
       const ts = (world.treeScale || 1) * (world.treeScaleAt ? world.treeScaleAt(x, y, z) : 1),
         s = lerp(0.65 + rand() * 0.7, 1, 0.6 * (world.treeNarrow ? world.treeNarrow(x, y, z) : 0)) * ts,
         s2 = s * (0.9 + rand() * 0.3);
-      addTree({ x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) });
+      const t = { x, y: y - 0.5, z, s, s2, rot: rand() * 6.28, col: treeCol(x, y, z) };
+      if (cleared(x, z)) left++;
+      else addTree(t);
     }
     const mat = new THREE.MeshLambertMaterial({ vertexColors: true });
     const far = [],
@@ -1179,7 +1184,8 @@
     return w && w.liftCap ? w.liftCap(p, L) : L;
   } // (a world may soften the strongest lift: Lookout)
   /* The climb of the air at p, m/s, clouds included (worlds with a cloudBase). Up to SW.cloudAir.REACH under base it is the lift of the site
-     alone. From there up src/world/cloud-air.js takes over: strong thermals pull on into their cloud, there is smooth lift upwind of a cloud
+     alone, and some way lower also the weak lift under a built cloud. From there up src/world/cloud-air.js takes over: strong thermals pull on
+     into a cloud that is building and go soft under any other, there is smooth lift upwind of a cloud
      on a windy day and sink round it, and the clear air over base is still. */
   function cloudAir(p) {
     const b = E.world && E.world.cloudBase;
@@ -1187,7 +1193,8 @@
     return SW.cloudAir.lift(p, b, p.y < b ? liftRaw(p) : 0, SW.liftDbg);
   }
   /* How rough the clouds make the air at p (added to the turbulence strength, src/sim/wind.js): very rough inside one, a little in the sink
-     downwind of it; and just under base where a very strong core (over SW.CLOUD.strong, measured just under base) punches up into it. */
+     downwind of it; and just under base where a very strong core (over SW.CLOUD.strong, measured just under base) punches up into one that is
+     building. */
   const _cq = new V3();
   function cloudTurb(p) {
     const b = E.world && E.world.cloudBase;
@@ -1196,7 +1203,7 @@
     if (p.y > b + 40) return cloud;
     const raw = liftRaw(_cq.set(p.x, b - SW.CLOUD.fade, p.z)),
       core = U.smooth(SW.CLOUD.strong, SW.CLOUD.strong + 1.2, raw) * U.smooth(b - 250, b - 40, p.y) * U.smooth(b + 40, b - 20, p.y);
-    return Math.max(cloud, 3.2 * core);
+    return core > 0 ? Math.max(cloud, 3.2 * core * (1 - SW.cloudAir.softness(p, b))) : cloud;
   }
   // A live getter (Object.assign would copy only its value at startup).
   Object.defineProperty(E, 'mode', { get: () => mode });

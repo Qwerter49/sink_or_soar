@@ -2,6 +2,7 @@
    swooping the launch.
    Points come from two things, and they share one combo (score.combo x score.mult, banked when you leave it alone for a moment):
    - Tricks: wingovers (linked ones build a chain), loops and barrel rolls (the RX: GL.canLoop, GL.canRoll). Each one goes into the combo and raises the multiplier (award() in src/sim/tricks.js).
+   - The monkey bar (src/sim/monkey-bar.js): it pays by the second and keeps the combo open while it is held.
    - Swoops: a pass close to something (the ground or a ridge, trees, buildings, cables), measured by the proximity probes
      (src/sim/collision.js, S.prox / S.proxKind). The closer and faster, the more it scores while you are in it, and what you swoop counts:
      trees and buildings more than open ground, cables the most. When the pass ends it gets its bonuses and a flash:
@@ -131,6 +132,7 @@ function fsEndSwoop() {
 }
 // HUD combo meter text in freestyle (src/ui/hud.js)
 function fsHud() {
+  if (SW.monkey.on() && SW.monkey.time() > 0) return [`MONKEY BAR ×${score.mult.toFixed(1)}`, `+${fmtN(score.combo)}`];
   if (score.combo > 0) return [`${FS.on ? 'SWOOP' : 'COMBO'} ×${score.mult.toFixed(1)}`, `+${fmtN(score.combo)}`];
   return ['SWOOP CLOSE · TRICKS FOR POINTS', ''];
 }
@@ -142,5 +144,7 @@ function fsSummary() {
     ];
   if (FS.best) L.push(`Best swoop: ${FS.bestName.replace(/ · \d+ \w+$/, '')} +${fmtN(FS.best)}`);
   L.push(`Wingovers ${wos} · loops ${score.loops} · barrel rolls ${score.rolls}`);
+  const bars = SW.monkey.sum(); // (src/sim/monkey-bar.js)
+  if (bars.count) L.push(`Monkey bar ${bars.count} · longest ${bars.longest.toFixed(1)} s`);
   return L.join('\n');
 }

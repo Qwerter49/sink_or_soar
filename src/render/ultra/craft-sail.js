@@ -23,6 +23,7 @@
     falcon: { film: 0, through: 0.4 },
     alpha: { film: 0, through: 0.4 },
     sport: { film: 0, through: 0.38 },
+    gecko: { film: 0, through: 0.4 },
     rx: { film: 1, through: 0.46 }
   };
 

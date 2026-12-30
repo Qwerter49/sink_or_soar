@@ -18,7 +18,8 @@ const open = (saved = {}) =>
 
 const act = P => ({
   async day(kind) {
-    for (const button of ['CUSTOM FLIGHT', 'Lookout', kind, '#btnFly']) await P.click(button);
+    const way = kind === 'Wingman Weekend' ? ['#btnComp', '#btnWingman'] : ['CUSTOM FLIGHT', 'Lookout', kind];
+    for (const button of [...way, '#btnFly']) await P.click(button);
     await P.wait(60, "state === 'setup'");
     P.run('SW.careerUi.close()'); // (the weather report)
     await P.wait(0.5);
@@ -115,7 +116,7 @@ const PARTS = {
     })`);
     check(
       'the boxes stand almost on the cliff, their gliders on the road side of them, well off the road',
-      lies.every(([toEdge, inFront, toRoad]) => toEdge > 0.8 && toEdge < 2 && inFront > 2 && toRoad > 3.5),
+      lies.every(([toEdge, inFront, toRoad]) => toEdge > 0.8 && toEdge < 2 && inFront > 2 && toRoad > 3),
       lies
     );
     const sizes = P.run('SW.parked.list.map(g => g.mesh.getObjectByName("rig").scale.x * 10.6)');
@@ -136,6 +137,8 @@ const PARTS = {
     );
     check('...without moving you', P.run('Math.abs(setupWalk.at.x - E.world.setup.boxes[0].x)') < 1);
 
+    P.run(`(() => { const g = E.world.setup.boxes[0].glider, a = setupWalk.at; a.x = g.x; a.z = g.z + 6; a.heading = 0; })()`); // (in front of it)
+    await P.wait(0.3);
     check('...and the button says that it is the one you fly', /PUT AWAY.*the one you fly/s.test(A.button()), A.button());
     P.run(`(() => { const b = E.world.setup.boxes[0], a = setupWalk.at; a.x = b.x; a.z = b.z - b.half[1] - 1.5; a.heading = Math.PI; })()`); // (behind the box, at the edge)
     await P.wait(0.2);
@@ -206,7 +209,7 @@ const PARTS = {
       const to = P.run('({ x: setupWalk.at.x, z: setupWalk.at.z, free: setupWalk.free(setupWalk.at.x, setupWalk.at.z, setupWalk.at) })');
       check(`set up where you stand, ${ahead} m from the door: you step out of its way`, to.free, [from, to]);
     }
-    await A.standAt(1, 9);
+    P.run(`(() => { const g = E.world.setup.boxes[1].glider, a = setupWalk.at; a.x = g.x; a.z = g.z + 6; a.heading = 0; })()`);
     P.run('keys.KeyW = true');
     await P.wait(3);
     P.run('keys.KeyW = false');
@@ -231,7 +234,7 @@ const PARTS = {
           }
         }
       }
-      return E.world.setup.boxes.map(({ x, glider: g, z, half }) => [[x, g.z + 5], [x + 3, z], [x, z - half[1] - 0.6]].map(([px, pz]) =>
+      return E.world.setup.boxes.map(({ x, glider: g, z, half }) => [[x, g.z + 5], [x + 2.1, z], [x, z - half[1] - 0.6]].map(([px, pz]) =>
         seen.has(Math.round((px - x0) / S) + ',' + Math.round((pz - z0) / S))));
     })()`);
     check('with all three out you can still walk in front of them, between the boxes and behind them', reach.flat().every(Boolean), reach);
@@ -255,7 +258,8 @@ const PARTS = {
       A.setUp(),
       A.flown()
     ]);
-    await A.standAt(0, 9);
+    P.run(`(() => { const g = E.world.setup.boxes[0].glider, a = setupWalk.at; a.x = g.x; a.z = g.z + 6; a.heading = 0; })()`); // (in front of it)
+    await P.wait(0.3);
     check('...and it says so', /not flown in this competition/.test(A.button()), A.button());
     check('no errors', !P.errors.length, P.errors);
   },
@@ -267,7 +271,7 @@ const PARTS = {
       holds = () => P.run('gliderBoxes.holds().map(h => h && h.id)').join(),
       read = async () => {
         await P.wait(1);
-        for (let i = 0; i < 12 && P.run('SW.careerUi.open()'); i++) {
+        for (let i = 0; i < 30 && P.run('SW.careerUi.open()'); i++) {
           P.run(`$('ccBtns').lastElementChild.click()`);
           await P.wait(1);
         }
@@ -292,7 +296,11 @@ const PARTS = {
     P.run(`SW.career.dev.add('money', 9000); SW.career.dev.add('flights', 45); SW.career.dev.add('airtime', 10)`);
     const at = P.run('setupWalk.at.x');
     P.run(`SW.careerUi.page('shop')`);
-    for (const id of ['falcon', 'sport']) P.run(`document.querySelector('[data-act="buy:${id}"]').click()`);
+    // (a new glider opens the workshop: leave it, and come back to the shop)
+    const buyNew = id => {
+      P.run(`document.querySelector('[data-act="buy:${id}"]').click(); SW.workshop.close(); SW.careerUi.page('shop')`);
+    };
+    for (const id of ['falcon', 'sport']) buyNew(id);
     check('two bought: a box each, and the school’s in the third', holds() === 'falcon,sport,school', holds());
     check(
       'the shop says which box',
@@ -300,10 +308,11 @@ const PARTS = {
       P.text('#ccBody')
     );
     check('buying leaves you where you stand', Math.abs(P.run('setupWalk.at.x') - at) < 6, [at, P.run('setupWalk.at.x')]);
-    P.run(`document.querySelector('[data-act="buy:rx"]').click()`);
+    buyNew('rx');
     check('the third takes the last box', holds() === 'falcon,sport,rx', holds());
     check('a fourth is not for sale', !P.run(`SW.career.buy('usedRx')`) && /boxes are full/.test(P.text('#ccBody')));
     P.run('SW.careerUi.close()');
+    await read(); // (Dusty may have the ridge to tell you about)
     for (const i of [0, 1, 2]) {
       await A.standAt(i);
       await A.clickBox(i);

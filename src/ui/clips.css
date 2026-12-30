@@ -1,0 +1,126 @@
+/* Photos and recordings: the two buttons in flight (modes/clips.js) and the MY CLIPS page (ui/clips-page.js). The page's paper, type and
+   buttons are the field notebook's (journal.css). Used by: index.html. */
+#capBtns {
+  display: flex;
+  gap: 5px;
+}
+#hud #capBtns button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 32px;
+  min-width: 40px;
+  padding: 0 9px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+#hud #capBtns button[hidden] {
+  display: none;
+}
+#capBtns svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+}
+#btnRec .dot {
+  fill: #c02a1e;
+  stroke: none;
+}
+#btnRec .halt {
+  display: none;
+}
+#hud #capBtns #btnRec[aria-pressed='true'] {
+  color: #fff;
+  background-color: var(--rust);
+}
+#btnRec[aria-pressed='true'] .dot {
+  display: none;
+}
+#btnRec[aria-pressed='true'] .halt {
+  display: block;
+  fill: currentColor;
+  stroke: none;
+}
+#recTime:empty {
+  display: none;
+}
+/* (switched off in HUD SETTINGS, the buttons still show while a recording runs: it has to be stoppable) */
+#hud #capBtns.rec.hudOff {
+  display: flex !important;
+}
+@media (max-width: 900px), (max-height: 510px) {
+  #capBtns {
+    gap: 2px;
+  }
+  #hud #capBtns button {
+    height: 44px;
+    min-width: 44px;
+    padding: 0 6px;
+  }
+  /* (the paper behind a phone's button is drawn by ::before, so the button itself has no background) */
+  #hud #capBtns #btnRec[aria-pressed='true'] {
+    background-color: transparent;
+  }
+}
+
+/* (an upright phone has no room beside the score: they go on a row of their own, under the camera and pause buttons) */
+@media (max-width: 560px) and (orientation: portrait) {
+  #hud #capBtns {
+    position: absolute;
+    top: 46px;
+    right: 0;
+  }
+}
+
+/* ---------- MY CLIPS ---------- */
+#clips .card {
+  text-align: center;
+}
+#clipsView {
+  display: flex;
+  justify-content: center;
+  margin: 6px 0;
+}
+#clipsView:empty {
+  display: none;
+}
+#clipsView :is(img, video) {
+  width: 100%;
+  height: min(360px, calc(100dvh - 310px));
+  min-height: 90px;
+  object-fit: contain;
+  background: #000;
+  border-radius: 6px;
+}
+html.jBig #clipsView :is(img, video) {
+  height: calc(var(--j-h) - 250px);
+}
+#clips :is(#clipsNote, #clipsSay) {
+  max-width: none;
+  margin: 2px 0;
+  text-align: center;
+}
+#clipsSay:empty {
+  display: none;
+}
+#clips .row {
+  justify-content: center;
+}
+@media (max-height: 500px) {
+  #clips .eyebrow {
+    display: none;
+  }
+  #clips h2 {
+    margin: 0;
+    font-size: 24px;
+  }
+  #clips .card {
+    padding-block: 8px 10px;
+  }
+  #clipsView :is(img, video) {
+    height: calc(100dvh - 190px);
+  }
+}

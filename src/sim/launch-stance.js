@@ -1,4 +1,4 @@
-/* Balancing the glider before and during the launch run (docs/LAUNCH-PLAN.md). The switch is SW.FEAT.launchStance (index.html); off = the launch as in Build 545.
+/* Balancing the glider before and during the launch run (docs/LAUNCH-PLAN.md).
    Two angles are held with the bar from the moment you stand on launch, and go on into the run as they are when it starts:
      S.lA  the nose, deg over the launch attitude. With no pressure on the bar it floats up, further in more wind; holding the bar in brings it down
      S.lB  the bank, deg, + = right wing down. In calm air the wing sinks slowly to one side and then the other. Wind steadies it, but every gust lifts
@@ -65,7 +65,6 @@
     OFF = { high: 3.5, low: -5.5, bank: 3.5 }, // deg: from here on it is worth a word
     VIEW = { nose: 0.7, bank: 1 }; // the share of the balancing that the camera does not follow
 
-  const on = () => !!SW.FEAT.launchStance;
   let off = false, // this flight began with a run (and not in the air, as the tow and the DEV starts do)
     ran = 0, // s since the start of the run
     kept = false, // the pull-in key has been down since before the run
@@ -82,7 +81,7 @@
   const air = () => (clamp((state === 'launch' ? S.v : 0) + LW.head, 0, 30) / 17) ** 2;
   const need = () => (lift(state === 'ready' ? 0 : air()) - (state === 'flying' ? NOSE.hills * windy() : 0)) / NOSE.bar;
   // The hard pull for the hills' medium wind is still on the bar when the feet leave the ground: 0 .. 1, how much of it flies the glider then
-  const eased = () => (on() && off && staysUpright() ? 1 - 0.65 * windy() * smooth(2.6, 0.8, S.airT) : 1);
+  const eased = () => (off && staysUpright() ? 1 - 0.65 * windy() * smooth(2.6, 0.8, S.airT) : 1);
 
   /* ---------- The bank ---------- */
   // Which side the gust of this moment lifts, and how much of it there is: the gust of the launch wind (launchWindIn), about one in 22 s, and
@@ -113,13 +112,14 @@
     off = false;
     levelAgain();
     S.lB = 0;
-    S.lA = on() ? lift(0) : 0;
+    S.lA = settling() ? 0 : lift(0);
   }
   // A phone that is still on its way up to where it will be held must not become level half way.
   const phone = { open: true, t: 0, still: 0, roll: 0, pitch: 0 };
   const levelAgain = () => Object.assign(phone, { open: true, t: 0, still: 0, roll: tilt.roll, pitch: tilt.pitch });
   function takeLevel(s) {
     if (!phone.open) return;
+    if (staysUpright() && SW.careerUi.open()) levelAgain(); // (reading a card, the phone is not held as it will be flown)
     phone.t += s;
     phone.still += s;
     if (Math.max(Math.abs(tilt.roll - phone.roll), Math.abs(tilt.pitch - phone.pitch)) > LEVEL.within)
@@ -128,9 +128,18 @@
     if ((phone.t >= LEVEL.least && phone.still >= LEVEL.still) || phone.t >= LEVEL.most) phone.open = false;
   }
   const levelling = () => phone.open;
+  /* At the training hills nothing asks for the bar until the phone has its level: the wing stands still and level. Otherwise a new pilot tips the phone
+     to bring the nose down, that becomes level, and the glider then flies with the bar pushed out. */
+  const settling = () => state !== 'launch' && phone.open && staysUpright() && steering.by() === 'tilt';
   function hold(dt) {
     takeLevel(dt / simSpeed);
     const go = (now, to, most) => now + clamp((to - now) * 2.5, -most, most) * dt;
+    if (settling()) {
+      const left = Math.exp(-6 * dt); // (after a pause, or when the first tilt reading comes late, the wing may be off level)
+      S.lA *= left;
+      S.lB *= left;
+      return;
+    }
     S.lA = go(S.lA, Math.max(NOSE.low, lift(0) + NOSE.gust * gentle() * clamp(LW.dHead, 0, 3) - bar(input.pitch)), MOVES.nose);
     S.lB = clamp(go(S.lB, sway() - SWAY.cross * LW.cross + SWAY.bar * input.roll, MOVES.bank), -MOVES.most, MOVES.most);
   }
@@ -145,13 +154,11 @@
 
   /* ---------- Off the ground ---------- */
   const slowed = () =>
-    on()
-      ? clamp(
-          AIR.cost * (S.lA - AIR.free),
-          0,
-          Math.max(0, S.v - V_STALL * lerp(AIR.least[0], AIR.least[1], Math.max(Math.min(1, launchWK()), windy())))
-        )
-      : 0;
+    clamp(
+      AIR.cost * (S.lA - AIR.free),
+      0,
+      Math.max(0, S.v - V_STALL * lerp(AIR.least[0], AIR.least[1], Math.max(Math.min(1, launchWK()), windy())))
+    );
   // The bar let go in the first moments of the run and the flight adds up; after them it is forgotten again.
   function running(dt) {
     ran += dt;
@@ -167,17 +174,17 @@
   }
 
   // m/s more sink, while the wing still suffers from it
-  const mush = () => (on() && off && !staysUpright() && !S.missing ? AIR.mush * slack * smooth(5, 3, S.airT) : 0);
+  const mush = () => (off && !staysUpright() && !S.missing ? AIR.mush * slack * smooth(5, 3, S.airT) : 0);
 
   /* ---------- Keys, words, camera ---------- */
   // (At the training hills as long as it has been down since before the run: let go and press again to dive.)
   // A pull-in key held on the launch: the bar comes in to where the nose is level, and stays there until a moment after take-off.
   const keysHold = () =>
-    on() &&
-    (state === 'ready' || state === 'launch' || (state === 'flying' && off && (S.airT < AIR.deeper[0] || (kept && staysUpright()))));
-  const keyPull = held => (Math.min(1, need() + 0.03) * smooth(0, 0.9, held)) / (simpleCtl() ? 1 : 1 + 0.4 * vgS.v); // (readInput adds the VG's part, but for the simplistic controls)
+    state === 'ready' || state === 'launch' || (state === 'flying' && off && (S.airT < AIR.deeper[0] || (kept && staysUpright())));
+  const keyPull = held => (Math.min(1, need() + 0.03) * smooth(0, 0.9, held)) / (1 + 0.4 * vgS.v); // (readInput adds the VG's part)
 
   function cue() {
+    if (settling() && state === 'ready') return 'HOLD THE PHONE STILL';
     if (S.lA > OFF.high) return 'NOSE HIGH \u00b7 HOLD THE BAR IN';
     if (S.lB < -OFF.bank) return 'RIGHT WING HIGH \u00b7 LEAN RIGHT';
     if (S.lB > OFF.bank) return 'LEFT WING HIGH \u00b7 LEAN LEFT';
@@ -193,7 +200,7 @@
   function view(q) {
     const standing = state === 'ready' || state === 'launch',
       flying = state === 'flying' && off && S.airT < VIEW_S;
-    if (!on() || !(standing || flying || state === 'paused')) {
+    if (!(standing || flying || state === 'paused')) {
       part.x = part.z = 0;
       return false;
     }
@@ -232,7 +239,7 @@
   let rolled = 0; // rad, about the keel: what the pilot does not go along with
   const moved = new THREE.Vector3(); // m: how far the glider is drawn from where it is because of that (no step of the pilot's)
   function drawWing(glider) {
-    const share = !on() ? 0 : state === 'ready' || state === 'launch' ? 1 : state === 'flying' && off ? 1 - smooth(0, 1, S.airT) : 0;
+    const share = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && off ? 1 - smooth(0, 1, S.airT) : 0;
     moved.set(0, 0, 0);
     if ((state === 'paused' || state === 'watch') && rolled) return shift(glider);
     rolled = share ? share * _e.setFromQuaternion(glider.quaternion, 'YXZ').z : 0;
@@ -252,7 +259,6 @@
   }
 
   SW.launchStance = {
-    on,
     gentle,
     drawWing,
     drawPilot,

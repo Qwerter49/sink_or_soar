@@ -52,6 +52,8 @@ function resetPilot() {
   ffReset();
   clearWhack();
   CRASH.reset(); // a mended glider (src/render/crash-fx.js)
+  SW.breakup.reset();
+  SW.breakupCam.reset();
   const st = E.world.start;
   S.heading.set(st.dx, 0, st.dz).normalize();
   S.gs = 0;
@@ -85,6 +87,7 @@ function resetPilot() {
   S.loopAcc = 0;
   S.rollAcc = 0;
   S.loopOn = false;
+  S.loopDue = S.loopPush = 0;
   S.vHold = 0;
   S.vPeak = 0;
   S.stallT = 0;
@@ -101,6 +104,7 @@ function resetPilot() {
   S.diveT = 0;
   S.pushT = 0;
   S.dvMem = 0;
+  S.deepK = 0;
   S.vhRel = 0;
   S.ldT0 = 0;
   S.runAtt = null;
@@ -117,6 +121,10 @@ function resetPilot() {
   S.lwK = 0;
   S.rollOn = false;
   woReset();
+  SW.settle.reset();
+  SW.swoopAssist.reset();
+  SW.vgTwitch.reset();
+  SW.monkey.reset();
   snapCamera();
 }
 /* Spectator mode (src/modes/spectate.js): following another pilot. from = the state you left (ready, flying, landed, crashed), i = the pilot,

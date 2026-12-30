@@ -59,8 +59,26 @@
   background: var(--rust);
 }
 
-/* ---------- What is on the pages ---------- */
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .eyebrow {
+/* ---------- The first start's question: tilt or touch ---------- */
+#steerAsk {
+  justify-content: center;
+  background: rgba(14, 18, 20, 0.6);
+}
+#steerAsk .card {
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+  gap: 10px;
+  padding: 18px 20px;
+  text-align: center;
+  color: var(--j-ink);
+  font-family: var(--f-type);
+  background: var(--paper);
+  border: 2px solid var(--paper-edge);
+  border-radius: 14px;
+  box-shadow: 0 22px 46px rgba(0, 0, 0, 0.55);
+}
+#steerAsk .eyebrow {
   background: none;
   padding: 0;
   color: var(--rust);
@@ -68,7 +86,49 @@
   font-size: 13px;
   letter-spacing: 0.08em;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) h2 {
+#steerAsk h2 {
+  font: 700 36px / 1 var(--f-hand);
+  color: var(--j-ink);
+  text-wrap: balance;
+}
+#steerAsk .steerChoices {
+  display: flex;
+  gap: 10px;
+}
+#steerAsk .steerChoices button {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 16px 8px;
+  color: #f7efd8;
+  font: 15px/1.25 var(--f-type);
+  background: var(--olive);
+  border: 2px solid var(--paper-edge);
+  border-radius: 10px;
+}
+#steerAsk .steerChoices button + button {
+  background: #3f5566;
+}
+#steerAsk .steerChoices b {
+  font: 700 34px / 1 var(--f-hand);
+  letter-spacing: 0.04em;
+}
+#steerAsk .fine {
+  color: var(--j-soft);
+}
+
+/* ---------- What is on the pages ---------- */
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .eyebrow {
+  background: none;
+  padding: 0;
+  color: var(--rust);
+  font-weight: 400;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) h2 {
   font: 700 clamp(34px, 5vw, 58px) / 0.95 var(--f-hand);
   color: var(--j-ink);
   text-wrap: balance;
@@ -86,7 +146,7 @@
   font-size: 13px;
   letter-spacing: 0.1em;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .lede,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .lede,
 #careerCard .ccList {
   color: var(--j-ink);
   font-weight: 400;
@@ -98,7 +158,7 @@
   color: var(--rust);
   font-weight: 400;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .fine {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .fine {
   color: var(--j-soft);
   font-size: 13px;
   line-height: 1.45;
@@ -136,7 +196,7 @@
   color: var(--rust);
   font: 700 19px var(--f-hand);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn {
   font-family: var(--f-hand);
   font-weight: 700;
   font-size: 27px;
@@ -149,10 +209,10 @@
   border-radius: var(--j-round);
   box-shadow: none;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn:hover {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn:hover {
   background: rgba(147, 56, 28, 0.12);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn.ghost {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn.ghost {
   border: 2px solid var(--j-ink);
   border-radius: 14px 5px 12px 6px / 6px 12px 5px 14px;
   font-size: 23px;
@@ -162,8 +222,13 @@
   font-size: 21px;
   padding: 7px 12px;
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn:focus-visible,
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .padFocus,
+/* (a task's WHAT? is small, so that it stays on the task's own line) */
+#careerCard .ccDo.ccWhat {
+  font-size: 15px;
+  padding: 4px 8px;
+}
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn:focus-visible,
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .padFocus,
 #ccTabs button:focus-visible {
   outline: 3px solid var(--pen) !important;
   outline-offset: 2px;
@@ -185,14 +250,14 @@
 #careerCard .ccStep {
   color: var(--j-ink);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .stats div {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .stats div {
   background: rgba(110, 95, 64, 0.13);
   color: var(--j-ink);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .stats dt {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .stats dt {
   color: var(--j-soft);
 }
-:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .stats dd {
+:is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .stats dd {
   color: var(--j-ink);
   font-family: var(--f-hand);
 }
@@ -259,6 +324,7 @@
   }
   #ccBtns {
     grid-area: buttons;
+    justify-self: start; /* (the page turning shares this cell: it sits at the other end, not under the buttons) */
   }
   #ccTabs {
     position: absolute;
@@ -281,14 +347,6 @@
 }
 
 /* ---------- The set-up area's slip ---------- */
-#setupCareer {
-  font-family: var(--f-type);
-  color: var(--j-ink);
-  background: repeating-linear-gradient(transparent 0 23px, rgba(60, 80, 110, 0.14) 23px 24px) var(--paper);
-  border: 2px solid var(--paper-edge);
-  border-radius: 10px;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
-}
 #setupCareer #careerLine {
   font: 700 22px/1.1 var(--f-hand);
   letter-spacing: 0.02em;
@@ -315,25 +373,20 @@
 #setupCareer .btn {
   font: 700 20px/1 var(--f-hand);
   letter-spacing: 0.03em;
-  color: var(--j-ink);
-  background: rgba(255, 255, 255, 0.28);
-  border: 2px solid var(--j-ink);
-  border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
 }
 #setupCareer .btn.new {
-  color: var(--rust);
   border-color: var(--rust);
 }
 
 /* ---------- The other menus: the main menu, pause, results, how to fly and the settings ---------- */
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) {
   justify-content: center;
   background: rgba(14, 18, 20, 0.45);
 }
 #menu {
   background: rgba(14, 18, 20, 0.2);
 }
-:is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .card,
+:is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .card,
 #menuCard {
   position: relative;
   margin-inline: auto;
@@ -354,10 +407,10 @@
   max-width: 720px;
   width: 100%;
 }
-:is(#howto, #hudSet, #gfxSet, #board, #devScreen) .card {
+:is(#howto, #hudSet, #gfxSet, #board, #clips, #devScreen) .card {
   max-width: 820px;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.pick > span, .steerLabel, .compHow .eyebrow) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) :is(.pick > span, .steerLabel) {
   color: var(--rust);
   font-weight: 400;
   letter-spacing: 0.08em;
@@ -379,39 +432,50 @@
 #menu .pick .opt span {
   color: inherit;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(.opt, .swatch) {
+/* The label stays beside the first choices of a long list, also when the list runs on over a page */
+#menu :is(#classPick, #taskPick) > span {
+  align-self: start;
+}
+/* GRAPHICS SETTINGS: its longest labels, BRIGHTNESS and RESOLUTION, fit beside their buttons */
+html #gfxSet .gfxRows .pick {
+  grid-template-columns: 104px 1fr;
+}
+html #gfxSet .gfxRows .pick > span {
+  letter-spacing: 0;
+}
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt {
   color: var(--j-ink);
   background: rgba(255, 255, 255, 0.3);
   border: 2px solid rgba(43, 40, 31, 0.45);
   border-radius: 12px 5px 10px 6px / 6px 10px 5px 12px;
   outline: none;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen)
-  :is(.opt[aria-checked='true'], .swatch[aria-checked='true'], .opt[aria-pressed='true']) {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen)
+  :is(.opt[aria-checked='true'], .opt[aria-pressed='true']) {
   background: rgba(147, 56, 28, 0.14);
   border: 3px solid var(--rust);
   border-radius: var(--j-round);
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .opt-t {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt-t {
   font: 700 21px/1.05 var(--f-hand);
   letter-spacing: 0.02em;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .opt-s {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt-s {
   letter-spacing: 0;
   font-family: var(--f-type);
   font-weight: 400;
   opacity: 0.85;
 }
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) :is(button, a, input, select):focus-visible,
-:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .padFocus {
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) :is(button, a, input, select):focus-visible,
+:is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .padFocus {
   outline: 3px solid var(--pen) !important;
   outline-offset: 2px;
 }
-:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #devScreen) :is(.toggle, .mut) {
+:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen) :is(.toggle, .mut) {
   color: var(--j-ink);
 }
 .paper,
-:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #devScreen) .toggle input {
+:is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen) .toggle input {
   accent-color: var(--rust);
 }
 #menu :is(.field, select),
@@ -429,13 +493,19 @@
   background: rgba(147, 56, 28, 0.08);
   border: 2px dashed var(--rust);
 }
-#menu :is(.compState, .compInfo, .compHow li, .compHow b),
+#menu :is(.compState, .compInfo),
 #howtoBody :is(ul, li, p, b) {
   color: var(--j-ink);
 }
-#howtoBody h3 {
-  color: var(--rust);
-  font-weight: 400;
+/* HOW TO FLY: the topics, one row or two of small buttons */
+html #howtoBody .howTabs {
+  gap: 6px;
+  margin-bottom: 8px;
+}
+html #howtoBody .howTabs .opt {
+  padding: 3px 9px;
+  min-height: 34px;
+  justify-content: center;
 }
 #howtoBody ul {
   line-height: 1.45;
@@ -473,11 +543,6 @@
 }
 #loading .btn {
   font: 700 24px/1 var(--f-hand);
-  color: var(--j-ink);
-  background: transparent;
-  border: 3px solid var(--rust);
-  border-radius: var(--j-round);
-  box-shadow: none;
   padding: 8px 22px;
 }
 #loading .btn.ghost {
@@ -526,7 +591,7 @@ html.jBig #loading .loadBox {
 
 /* (on a phone the results' and pause buttons stay at the foot while the rest scrolls) */
 @media (max-height: 440px), (max-width: 480px) and (orientation: portrait) {
-  :is(#pauseMenu, #result, #hudSet, #gfxSet, #board, #devScreen) .card > .row:last-child {
+  :is(#pauseMenu, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .card > .row:last-child {
     background: var(--paper);
   }
 }
@@ -622,7 +687,7 @@ html.jBig #loading .loadBox {
     font-size: 18px;
     padding: 6px 10px;
   }
-  :is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .card,
+  :is(#pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .card,
   #menuCard {
     padding: 8px 14px 10px;
     border-radius: 10px;
@@ -630,11 +695,11 @@ html.jBig #loading .loadBox {
   #menuCard {
     max-height: calc(100dvh - 26px);
   }
-  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .btn {
+  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .btn {
     font-size: 20px;
     padding: 5px 14px;
   }
-  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .opt-t {
+  :is(#menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt-t {
     font-size: 18px;
   }
   #ccTabs {
@@ -694,10 +759,10 @@ html.jBig #loading .loadBox {
   :is(#pauseMenu, #result) .lede {
     font-size: 17px;
   }
-  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #devScreen) .fine {
+  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen) .fine {
     font-size: 15px;
   }
-  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #devScreen) .opt-s {
+  :is(#menu, #pauseMenu, #hudSet, #gfxSet, #board, #clips, #devScreen) .opt-s {
     font-size: 13px;
   }
   #howtoBody ul {
@@ -726,10 +791,10 @@ html:not(.jBook) div.jLeaf:not(#ccBody, #howtoBody, .mpage) {
 .jTurn .btn:disabled {
   opacity: 0.3;
 }
-html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) {
+html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) {
   overflow: hidden;
 }
-html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) > .card {
+html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > .card {
   box-sizing: border-box;
   width: 100%;
   height: 100%;
@@ -737,14 +802,14 @@ html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #d
   margin: auto;
   overflow: visible;
 }
-html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) > #menuCard {
+html.jBook :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > #menuCard {
   max-width: min(1040px, 100%);
 }
 html.jBook #pauseMenu > .card {
   max-height: 100%;
   overflow: visible;
 }
-html.jBook :is(#howto, #result, #hudSet, #gfxSet, #board, #devScreen) > .card {
+html.jBook :is(#howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > .card {
   display: flex;
   flex-direction: column;
   flex-wrap: nowrap;
@@ -832,7 +897,7 @@ html.jBook .jLeaf > .jPad {
     align-self: center;
   }
 }
-html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .jTurn .btn {
+html.jBook :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .jTurn .btn {
   font-size: 18px;
   padding: 4px 10px;
 }
@@ -844,10 +909,10 @@ html.jBook #result .restable {
 }
 
 /* ---------- Desktop screens: the book is scaled up to fill the window ---------- */
-html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) > .card {
+html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > .card {
   zoom: var(--j-z);
 }
-html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) > .card {
+html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) > .card {
   width: var(--j-w);
   max-width: none;
   height: var(--j-h);
@@ -855,10 +920,44 @@ html.jBig :is(#careerCard, #menu, #howto, #result, #hudSet, #gfxSet, #board, #de
 html.jBig .jLeaf .pick > :first-child {
   min-width: 8.6em;
 }
-html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #devScreen) .jTurn .btn {
+html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet, #board, #clips, #devScreen) .jTurn .btn {
   font-size: 19px;
   padding: 4px 12px;
 }
 html.jBig #setupCareer {
   zoom: min(var(--j-z), 1.35);
+}
+
+/* ALL PILOTS, the shared scoreboard (ui/scoreboard-ui.js): place, name, score, site; the rows of choices side by side where there is room. */
+#boardPicks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+#board .board.all li {
+  grid-template-columns: 2.2em minmax(0, 1fr) auto 7.5em;
+}
+#board .board.all li.empty {
+  display: block;
+}
+#boardShare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#boardShare[hidden],
+#boardPicks [hidden] {
+  display: none;
+}
+@media (max-height: 500px) {
+  #board:has(.board.all) .fine {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  #board:has(.board.all) h2 {
+    display: none;
+  }
+  #board:has(.board.all) .opt {
+    padding-block: 2px;
+  }
 }

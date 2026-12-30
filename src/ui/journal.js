@@ -137,7 +137,7 @@
       watch.takeRecords(); // (what fit() itself changed)
     });
   }
-  for (const id of ['menu', 'pauseMenu', 'howto', 'result', 'hudSet', 'gfxSet', 'careerCard', 'board', 'devScreen']) {
+  for (const id of ['menu', 'pauseMenu', 'howto', 'result', 'hudSet', 'gfxSet', 'careerCard', 'board', 'clips', 'devScreen']) {
     const el = document.getElementById(id);
     if (el)
       watch.observe(el, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['hidden', 'class'] });

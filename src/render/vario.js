@@ -6,7 +6,7 @@
      the look squeeze the trigger on its side (LT left, RT right): in the helmet cam the head turns to the instrument as far as the trigger is
               squeezed, from a glance to its glass filling most of the view, and stays there while the trigger does. Q, E and a finger on the
               HUD's vario are all or nothing.
-   Picked in SETTINGS, in HUD SETTINGS (every .varioPick on the page gets the buttons) and in the workshop (pick), saved as varioKind and varioSide.
+   Picked in HUD SETTINGS (every .varioPick on the page gets the buttons) and in the workshop (pick), saved as varioKind and varioSide.
 
    This file gives the instrument its place and its shapes. High, Low and phones draw it here (plain). On Ultra craft.js lays the same shapes on the
    bar of every glider, and on Max craft-frame.js builds a finer one in the same place.

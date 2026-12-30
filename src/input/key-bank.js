@@ -8,7 +8,7 @@
    sim/fast-time.js has the circle, and back from there the bank is kept again. After a thermal ride the
    wings level.
 
-   To tune it: KEEP below. Uses: util/util.js; in flight sim/flight-state.js (S, _r, _u), sim/flight.js (finalK), config/gliders.js (GL), ui/settings.js (simpleCtl),
+   To tune it: KEEP below. Uses: util/util.js; in flight sim/flight-state.js (S, _r, _u), sim/flight.js (finalK), config/gliders.js (GL),
      sim/fast-time.js, sim/autopilot.js, app/tryouts.js. Used by: input/devices.js (readInput). Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
@@ -25,7 +25,16 @@
     down = 0, // s it has been down
     told = -1e9;
   const may = () =>
-    state === 'flying' && !S.upright && S.airT > 8 && !S.stalled && !S.spin && !S.rolling && !WO.on && !staysUpright() && finalK() <= 0;
+    state === 'flying' &&
+    !S.upright &&
+    S.airT > 8 &&
+    !S.stalled &&
+    !S.spin &&
+    !S.rolling &&
+    !WO.on &&
+    !staysUpright() &&
+    !SW.monkey.on() &&
+    finalK() <= 0;
   /* What the roll of the bar is worth, -1 .. 1. key: -1, 0, 1. r: what it is without this. others: something else than the keys steers.
      dt: s of real time. */
   function roll(key, r, dt, others) {
@@ -61,7 +70,7 @@
       }
     }
     if (!kept) return r;
-    const full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax; // what the whole bar asks for (rollRate, sim/flight.js)
+    const full = GL.bankMax; // what the whole bar asks for (rollRate, sim/flight.js)
     return clamp((kept + (kept - bank) * 2) / full, -1, 1);
   }
   SW.keyBank = { KEEP, roll, kept: () => kept };

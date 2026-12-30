@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="src/ui/base.css"><link rel="stylesheet" href="src/ui/styles.css"><link rel="stylesheet" href="src/ui/hud-phone.css"><link rel="stylesheet" href="src/ui/journal.css">
 <link rel="stylesheet" href="src/ui/card-rack.css">
 <link rel="stylesheet" href="src/ui/flight-hud.css">
+<link rel="stylesheet" href="src/ui/clips.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
 <div id="ice" aria-hidden="true" hidden></div>
@@ -47,8 +48,10 @@
     <button id="btnSpeed2" aria-pressed="false" title="Simulation speed 2x (click again for 1x)">2×</button><button id="btnSpeed5" aria-pressed="false" title="Simulation speed 5x (click again for 1x)">5×</button><button id="btnSpeed10" aria-pressed="false" title="Simulation speed 10x (click again for 1x)">10×</button><button id="btnSpeed20" aria-pressed="false" title="Simulation speed 20x (click again for 1x)">20×</button></div>
   <div id="woaLabel" hidden></div>
   <button id="btnCine" aria-label="Cinematic camera" aria-pressed="false" title="Film this launch or landing from the side" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h12v12H3zM15 10l6-4v12l-6-4z"/></svg><span>CINEMATIC</span></button>
+  <button id="btnMonkey" type="button" aria-label="Monkey bar" aria-pressed="false" title="Monkey bar: feet on the bar, hands on the down tubes (M). Again: back to prone" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 21h16zM8.5 11.5h7M9 21v-4m6 4v-4"/></svg><span>MONKEY BAR</span></button>
+  <div id="monkeyTape" hidden aria-hidden="true"><b></b><span></span></div>
   <div id="flareTape" hidden aria-hidden="true"><span class="vt">HEIGHT</span><div id="ftTrack"><div id="ftBand"></div><div id="ftMark"></div></div><span id="ftVal">0</span></div>
-  <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><button id="btnCam" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="btnPause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="5" d="M8 4v16m8-16v16"/></svg></button></div>
+  <div id="gateBar"><span id="gateC">GATE 1</span><button id="btnWatch" aria-label="Watch the other pilots" title="Watch another pilot fly (V)" hidden>WATCH</button><button id="btnSetup" aria-label="Back to the set-up area" title="Back to the set-up area (B)" hidden>SET-UP</button><span id="capBtns"><button id="btnPhoto" type="button" aria-label="Take a photo" title="Photo without the display (K). See it in MY CLIPS"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V4h5M16 4h5v4M21 16v4h-5M8 20H3v-4"/><circle cx="12" cy="12" r="3.5"/></svg></button><button id="btnRec" type="button" aria-label="Record video" aria-pressed="false" title="Record a video without the display, until you tap again (R)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="dot" cx="12" cy="12" r="5"/><rect class="halt" x="8.5" y="8.5" width="7" height="7"/></svg><span id="recTime"></span></button></span><button id="btnCam" aria-label="Switch camera" title="Switch camera"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="4"/></svg></button><button id="btnPause" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path stroke-width="5" d="M8 4v16m8-16v16"/></svg></button></div>
   <div id="combo"><div id="comboTop"><span id="comboLab">FLY LOW FOR POINTS</span><span id="comboPts"></span></div><div id="comboBar"><div id="comboFill"></div></div></div>
   <div id="pip" hidden><div class="ring"></div><div class="arrow" id="pipA"></div><div id="pipD"></div></div>
   <div id="watchBox"><div class="wrow"><button id="wPrev" aria-label="Previous pilot">&#9664;</button><div id="wName">PILOT</div><button id="wNext" aria-label="Next pilot">&#9654;</button><button id="wAuto" aria-pressed="true" title="Follow the race leader">AUTO</button><button id="wFree" aria-pressed="false" title="No pilot: fly a free camera around the map (G)">FREE</button><button id="wBack" title="Back to your own glider (V or Esc)">BACK</button></div><div id="wLine1"></div><div id="wLine2"></div></div>
@@ -66,7 +69,7 @@
     <button class="btn ghost" id="careerHide" aria-label="Close the card">CLOSE</button>
     <b id="careerLine"></b><div id="careerEnergy"><span></span><div class="ccBar"><i></i></div></div><span id="careerNow"></span><span id="careerGoal"></span><span id="careerUp"></span>
     <div class="row" id="careerBtns">
-      <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
+      <button class="btn ghost" data-career="tasks">TASKS</button><button class="btn ghost" data-career="work">WORK</button><button class="btn ghost" data-career="shop">SHOP</button><button class="btn ghost" data-career="workshop">WORKSHOP</button><button class="btn ghost" data-career="events">EVENTS</button><button class="btn ghost" data-career="log">LOGBOOK</button><button class="btn ghost devOnly" data-career="dev">DEV</button>
     </div>
   </div>
   <div id="setupFoot">
@@ -83,6 +86,22 @@
   </div>
 </div>
 <div id="dayFade" aria-hidden="true"></div>
+
+<!-- The scene of a great flying day (src/scenes/great-day.js) -->
+<div id="show" hidden>
+  <div id="showName" aria-hidden="true"><span>SINK OR SOAR</span></div>
+  <button class="btn ghost" id="btnShowBack">BACK</button>
+  <div id="showTalk" class="showCard" role="dialog" aria-label="Dusty" hidden>
+    <p><b>DUSTY</b><span id="showSaid"></span><span id="showRest"></span></p>
+    <button class="btn" id="btnShowLook">LOOK UP</button>
+  </div>
+  <div id="showCard" class="showCard" role="dialog" aria-labelledby="showWords" hidden>
+    <p id="showWords">What a day. Tomorrow it is your turn: first light, on the training hills.</p>
+    <button class="btn" id="btnShowSleep">SLEEP TILL THE TRAINING HILLS</button>
+    <button class="btn ghost" id="btnShowAgain">WATCH IT AGAIN</button>
+  </div>
+  <div id="showNight"></div>
+</div>
 
 <div id="count" hidden>
   <div id="lessonLine"></div>
@@ -108,7 +127,6 @@
     <section class="mpage" id="rackHome" data-page="home">
       <div class="rackView">
         <div class="rackTop">
-          <span class="rackBrand"><svg aria-hidden="true" viewBox="0 0 66 32" fill="currentColor"><path d="M1 23 33 2 65 23 33 14zM30 17l-4 9h14l-4-9 3 1 6 11H21l6-11zM32 12h2v18h-2z"/></svg>Lookout Mountain</span>
           <button id="btnSound" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9h4l5-5v16l-5-5H3zM16 8q4 4 0 8m3-11q7 7 0 14"/></svg>Sound</button>
           <button id="btnSettings" class="rackTool"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6h8m4 0h6M3 12h3m4 0h11M3 18h11m4 0h3M11 4v4h4V4zM6 10v4h4v-4zm8 6v4h4v-4z"/></svg><span>SETTINGS</span></button>
         </div>
@@ -116,7 +134,7 @@
         <button id="btnFlyLast" hidden title="Launch with your last setup"><span class="flyT">FLY AGAIN <svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></span><span id="flyLastSub"></span></button>
       </div>
       <div class="rackModes" id="cardSim">
-        <div id="careerRow" hidden>
+        <div id="careerRow">
           <button id="btnCareer" class="rackTile"><span class="rackPrint"></span><span class="flyT">CAREER</span><span class="opt-s" id="careerSub"></span></button>
         </div>
         <button id="btnSim" class="rackTile"><span class="rackPrint"></span><span class="flyT">CUSTOM FLIGHT</span><span class="opt-s">Site, wing &amp; wind</span></button>
@@ -126,12 +144,13 @@
       <footer class="rackFoot">
         <button id="btnHowHome"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4q4-2 9 1 5-3 9-1v15q-4-2-9 1-5-3-9-1zM12 5v15"/></svg><span>HOW TO FLY</span></button>
         <button id="btnBoard"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M7 3h10v7a5 5 0 0 1-10 0zM6 5H3q0 7 5 7m10-7h3q0 7-5 7M12 15v5m-4 1h8"/></svg><span>MY BESTS</span></button>
+        <button id="btnClips"><svg aria-hidden="true" viewBox="0 0 24 24" class="ic" stroke="currentColor" fill="none" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5h18v14H3zM10 9l5 3-5 3z"/></svg><span>MY CLIPS</span></button>
         <div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div>
         <details id="rackMore">
           <summary tabindex="0">More</summary>
           <div class="rackExtra">
             <button class="rackTool" id="btnCompEndHome" hidden aria-label="End this competition">END COMP</button>
-            <div id="careerTools" hidden>
+            <div id="careerTools">
               <button class="rackTool" id="btnCareerRestart" hidden aria-label="Start the career again">RESTART</button>
               <button class="rackTool devOnly" id="btnCareerSkip" title="DEV: count the next career flight as done">SKIP</button>
               <button class="rackTool devOnly" id="btnCareerDev" title="DEV: go straight to any part of the career">JUMP</button>
@@ -164,7 +183,6 @@
       <h2>Pick your task</h2>
       <div class="pick" id="classPick" hidden><span>CLASS</span><div class="row" id="classes" role="radiogroup" aria-label="Class" style="gap:8px"></div></div>
       <div class="pick" id="taskPick" hidden><span>TASK</span><div class="row" id="tasks" role="radiogroup" aria-label="Task" style="gap:8px"></div></div>
-      <div class="pick" id="compPick" hidden><span>COMP</span><div class="row" id="compBtns" style="gap:8px;align-items:center"></div></div>
     </section>
 
     <section class="mpage" data-page="gear" hidden>
@@ -192,9 +210,8 @@
       <div class="pick" id="compSiteRow"><span>SITE</span><div class="row" id="compSite" role="radiogroup" aria-label="Competition site" style="gap:8px"></div></div>
       <div class="pick"><span>GLIDER</span><div class="row" id="compGl" role="radiogroup" aria-label="Competition glider" style="gap:8px"></div></div>
       <p class="fine" id="compOthers"></p>
-      <div class="row" id="dayCompLink" hidden><button class="opt" id="btnDayComp"><span class="opt-t">Daily comp</span><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button><button class="opt" id="btnWingman"><span class="opt-t">Wingman Weekend</span><span class="opt-s">3 days at Lookout: your best flight each day counts, up to 100 points</span></button></div>
-      <div class="row" id="compRestartRow" style="gap:8px"></div>
-      <div class="compHow"><span class="eyebrow">HOW IT WORKS</span><ul id="compHow"></ul></div>
+      <div class="row" id="dayCompLink"><button class="opt" id="btnDayComp"><span class="opt-t">Daily comp</span><span class="opt-s">no tasks: 5 days at Lookout for the most time in the air and the greatest height</span></button><button class="opt" id="btnWingman"><span class="opt-t">Wingman Weekend</span><span class="opt-s">3 days at Lookout: your best flight each day counts, up to 100 points</span></button></div>
+      <div class="row"><button class="btn ghost" id="btnCompHow">HOW IT WORKS</button></div>
     </section>
     <section class="mpage" data-page="settings" hidden>
       <span class="eyebrow">SETTINGS</span>
@@ -202,9 +219,8 @@
       <div class="pick"><label for="callsign">PILOT</label><input id="callsign" class="field" maxlength="16" autocomplete="nickname" spellcheck="false" aria-label="Your callsign on the scoreboard"></div>
       <div class="row">
         <label class="toggle"><input type="checkbox" id="optImperial"> Imperial units</label>
-        <label class="toggle"><input type="checkbox" id="optVario"> Vario sound</label>
         <button class="btn ghost" id="btnSoundSettings">SOUND MIX</button>
-        <label class="toggle"><input type="checkbox" id="optVib"> Vibration (g-force)</label>
+        <label class="toggle"><input type="checkbox" id="optVib"> Vibration</label>
         <label class="toggle"><input type="checkbox" id="optInvert"> Invert pull in / push out</label>
         <label class="toggle"><input type="checkbox" id="optAssist"> Thermal assistant control (career mode)</label>
         <label class="toggle"><input type="checkbox" id="optCine"> Cinematic launch and landing</label>
@@ -218,11 +234,6 @@
         <label class="toggle"><input type="checkbox" id="optPadTwin"> Twin stick (both sticks are your two hands on the bar)</label></div></div>
       <div class="pick"><span>GRAPHICS</span><div class="row" id="quality" role="radiogroup" aria-label="Graphics quality" style="gap:8px"></div></div>
       <p class="fine" id="gfxMix" hidden></p>
-      <div class="pick"><span>CLOUDS</span><div class="row" id="cloudLookPick" role="radiogroup" aria-label="Clouds near you" style="gap:8px"></div></div>
-      <div class="pick"><span>LOW CLOUD</span><div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap:8px"></div></div>
-      <div class="pick"><span>VARIO</span><div class="row varioPick"></div></div>
-      <div class="pick"><span>CONTROLS</span><div class="row" id="ctlModes" role="radiogroup" aria-label="Flight controls" style="gap:8px"></div></div>
-      <div class="pick"><span>SAIL</span><div class="row" id="swatches" role="radiogroup" aria-label="Sail colors" style="gap:8px"></div></div>
       <div class="row"><button class="btn ghost" id="btnGfxMenu">GRAPHICS SETTINGS</button><button class="btn ghost" id="btnHudMenu">HUD SETTINGS</button><button class="btn ghost devOnly" id="btnDev">DEV</button></div>
     </section>
 
@@ -234,6 +245,19 @@
       <button class="btn" id="btnCompGo" hidden>START</button>
       <button class="btn ghost compEnd" id="btnCompEnd" hidden>END</button>
     </div>
+  </div>
+</div>
+
+<!-- The first start on a phone or tablet: how to steer (src/input/steering.js). -->
+<div class="overlay" id="steerAsk" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="steerAskTitle">
+    <span class="eyebrow">BEFORE YOU FLY</span>
+    <h2 id="steerAskTitle">How do you want to steer?</h2>
+    <div class="steerChoices">
+      <button type="button" data-first="tilt"><b>TILT</b><span>Lean the phone like a control bar</span></button>
+      <button type="button" data-first="touch"><b>TOUCH</b><span>Drag a finger on the screen</span></button>
+    </div>
+    <p class="fine">You can change this any time in the menu.</p>
   </div>
 </div>
 
@@ -284,6 +308,7 @@
       <button class="btn ghost" data-air="lz" title="Start flying 3000 ft over the landing zone">3000 FT OVER LZ</button>
       <button class="btn ghost" id="btnAutoWO" aria-pressed="false" title="Autopilot flies linked wingovers">AUTO WINGOVERS</button>
     </div>
+    <div class="row"><span class="eyebrow">SCENES</span><button class="btn ghost" id="btnGreatDay" title="Lookout's set-up area on a great flying day. You only watch">GREAT FLYING DAY</button></div>
     <div class="row"><span class="eyebrow">GAME SPEED</span><div class="row" id="devSpeed" style="gap:8px"></div><span class="fine">How fast you fly at 1x. The 2x to 20x buttons multiply it. Custom slows down for wingovers and landing. The launch keeps the original speed.</span></div>
     <div class="row"><span class="eyebrow">ASSISTS IN CUSTOM FLIGHTS</span><div class="row" id="devTry"></div></div>
     <div class="row"><span class="eyebrow">THERMAL ASSISTANT LEVEL</span><div class="row" id="devLevel" style="gap:8px"></div><span class="fine">How well it finds the core. By itself: your level in career mode, 4 in custom flights.</span></div>
@@ -291,8 +316,10 @@
     <div class="row" id="devDayRow"><span class="eyebrow">TIME OF DAY</span><input type="range" id="devDay" min="6.7" max="20.2" step="0.05" value="7" aria-label="Time of day"><button class="btn ghost" id="btnDevDay" title="Start or go on with a Full day at Lookout, at this hour"></button><span class="fine" id="devDayNow"></span></div>
     <div class="row" id="devWeatherRow"><span class="eyebrow">WEATHER</span><div class="row" id="devWeather" style="gap:8px"></div><span class="fine" id="devWeatherNow"></span></div>
     <div class="row" id="devHighRow"><span class="eyebrow">TEMPERATURE</span><div class="row" id="devHigh" style="gap:8px"></div><span class="fine" id="devHighNow"></span></div>
+    <div class="row"><span class="eyebrow">LOW CLOUD</span><div class="row" id="cloudLowPick" role="radiogroup" aria-label="Low cloud" style="gap:8px"></div></div>
     <div class="row"><span class="eyebrow">LIFT</span><label class="toggle"><input type="checkbox" data-lift="therm"> Show thermals</label><label class="toggle"><input type="checkbox" data-lift="ridge"> Show ridge lift</label></div>
     <div class="row"><span class="eyebrow">OTHER PILOTS</span><label class="toggle"><input type="checkbox" id="optWatch"> Watch other pilots: a WATCH button (or V) in cross-country flights follows another pilot, or a free camera</label></div>
+    <div class="row"><span class="eyebrow">RECORDING</span><label class="toggle"><input type="checkbox" id="optClips"> Photos and recording: two buttons at the top of the screen in flight, and MY CLIPS on the main menu and results</label></div>
     <div class="row"><span class="eyebrow">BAR</span><label class="toggle"><input type="checkbox" id="optBar2"> Two-hand bar: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: left thumb and right thumb on each half of the screen</label></div>
     <div class="row"><span class="eyebrow">CAMERA</span><label class="toggle"><input type="checkbox" id="optHelmTilt"> Helmet cam buttons, shown in flight: they set the helmet cam's tilt (2° a tap), field of view (2°), forward / back and up / down (1 inch a tap), with RESET. Values are from today's view (camera only)</label></div>
     <div class="row"><span class="eyebrow">VARIO</span><label class="toggle"><input type="checkbox" id="optVarioMove"> Vario buttons, shown in flight: they move the instrument on the bar: up / down, in / out and left / right (half an inch a tap), and tilt, turn and lean the glass (2° a tap). Hold a button to keep going. RESET puts it back, COPY copies the numbers</label></div>
@@ -348,7 +375,7 @@
     </dl>
     <p class="fine" id="resBoard" aria-live="polite"></p>
     </div>
-    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnDayAnalysis" hidden>DAY ANALYSIS</button><button class="btn ghost" id="btnDayWeather" hidden>TOMORROW’S WEATHER</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
+    <div class="row"><button class="btn" id="btnAgain">LAUNCH AGAIN</button><button class="btn ghost" id="btnHowRes" hidden>HOW TO FLY</button><button class="btn ghost" id="btnHighlights" hidden>HIGHLIGHTS</button><button class="btn ghost" id="btnSaveReel" hidden>SAVE REEL</button><button class="btn ghost" id="btnAnalysis">ANALYSIS</button><button class="btn ghost" id="btnDayAnalysis" hidden>DAY ANALYSIS</button><button class="btn ghost" id="btnDayWeather" hidden>TOMORROW’S WEATHER</button><button class="btn ghost" id="btnResBoard">MY BESTS</button><button class="btn ghost" id="btnResClips" hidden>MY CLIPS</button><button class="btn ghost" id="btnMenu">MENU</button></div>
   </div>
 </div>
 
@@ -378,12 +405,28 @@
 
 <div class="overlay" id="board" hidden>
   <div class="card">
-    <span class="eyebrow">MY BESTS</span>
-    <h2>Your best flights</h2>
+    <span class="eyebrow" id="boardTag">MY BESTS</span>
+    <h2 id="boardTitle">Your best flights</h2>
+    <div id="boardPicks">
+      <div class="row" id="boardWho" role="radiogroup" aria-label="Whose flights" style="gap:8px" hidden></div>
+      <div class="row" id="boardKinds" role="radiogroup" aria-label="Scoreboard" style="gap:8px" hidden></div>
+      <div class="row" id="boardPeriods" role="radiogroup" aria-label="Period" style="gap:8px" hidden></div>
+    </div>
     <div class="row" id="boardWorlds" role="radiogroup" aria-label="Scoreboard world" style="gap:8px"></div>
     <ol id="boardList" class="board"></ol>
     <p class="fine" id="boardNote" aria-live="polite"></p>
-    <div class="row"><button class="btn ghost" id="btnBoardClose">BACK</button></div>
+    <div class="row"><button class="btn ghost" id="btnBoardClose">BACK</button><label class="fine" id="boardShare" hidden><input type="checkbox" id="optShare"> Send my flights to the shared scoreboard</label></div>
+  </div>
+</div>
+
+<div class="overlay" id="clips" hidden>
+  <div class="card">
+    <span class="eyebrow">MY CLIPS</span>
+    <h2 id="clipsTitle">Photos and videos</h2>
+    <div id="clipsView"></div>
+    <p class="fine" id="clipsNote"></p>
+    <p class="fine" id="clipsSay" aria-live="polite"></p>
+    <div class="row"><button class="btn ghost" id="btnClipsNewer">‹ NEWER</button><button class="btn ghost" id="btnClipsOlder">OLDER ›</button><button class="btn" id="btnClipSave">SAVE</button><button class="btn ghost" id="btnClipDel">DELETE</button><button class="btn ghost" id="btnClipsBack">BACK</button></div>
   </div>
 </div>
 
@@ -467,9 +510,8 @@
    about 24 KB, loaded in order before the game starts. Nobody else downloads them. */
 if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShader.js', 'postprocessing/EffectComposer.js', 'postprocessing/RenderPass.js', 'postprocessing/ShaderPass.js', 'postprocessing/UnrealBloomPass.js']
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
-<script>/* Career mode (src/modes/career.js), the two parts it needs (the full day at Lookout, the training hills) and the balancing before the
-   launch run. dev switches on more: docs/DEV-ONLY.md. */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { fullDay: true, trainingHills: true, launchStance: true, career: true });</script>
+<script>/* The shared scoreboard of all pilots (src/services/online.js). dev switches on more: docs/DEV-ONLY.md. */
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { online: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>
@@ -479,6 +521,8 @@ window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { fullDay: true, tr
 <script src="src/sim/coring.js"></script>
 <script src="src/sim/day-lift.js"></script>
 <script src="src/services/scoreboard.js"></script>
+<script src="src/services/clip-store.js"></script>
+<script src="src/services/online.js"></script>
 <script src="src/audio/sound-engine.js"></script>
 <script src="src/world/cloud-base.js"></script>
 <script src="src/world/cloud-air.js"></script>
@@ -544,6 +588,9 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/sim/wind.js"></script>
 <script src="src/input/key-bank.js"></script>
 <script src="src/workshop/door.js"></script>
+<script src="src/scenes/show-flights.js"></script>
+<script src="src/scenes/dusty.js"></script>
+<script src="src/scenes/great-day.js"></script>
 <script src="src/input/devices.js"></script>
 <script src="src/input/steering.js"></script>
 <script src="src/audio/audio.js"></script>
@@ -555,6 +602,9 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/app/run-state.js"></script>
 <script src="src/sim/flight.js"></script>
 <script src="src/sim/wingover.js"></script>
+<script src="src/sim/settle.js"></script>
+<script src="src/sim/breakup.js"></script>
+<script src="src/sim/vg-twitch.js"></script>
 <script src="src/sim/launch.js"></script>
 <script src="src/sim/launch-stance.js"></script>
 <script src="src/sim/tail-launch.js"></script>
@@ -562,6 +612,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/sim/landing.js"></script>
 <script src="src/sim/hill-flight.js"></script>
 <script src="src/sim/ground-effect.js"></script>
+<script src="src/sim/swoop-assist.js"></script>
 <script src="src/sim/vg.js"></script>
 <script src="src/sim/flight-computer.js"></script>
 <script src="src/render/vg-rope.js"></script>
@@ -571,11 +622,14 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/sim/scoring.js"></script>
 <script src="src/sim/free-score.js"></script>
 <script src="src/modes/freestyle.js"></script>
+<script src="src/sim/monkey-bar.js"></script>
 <script src="src/render/gforce.js"></script>
 <script src="src/render/ice.js"></script>
 <script src="src/render/calm-cam.js"></script>
 <script src="src/render/cine-cam.js"></script>
 <script src="src/render/camera.js"></script>
+<script src="src/render/parachute.js"></script>
+<script src="src/render/breakup-cam.js"></script>
 <script src="src/render/ground-shadow.js"></script>
 <script src="src/ui/hud.js"></script>
 <script src="src/sim/thermal-skill.js"></script>
@@ -599,9 +653,12 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/render/crash-fx.js"></script>
 <script src="src/modes/highlights.js"></script>
 <script src="src/render/drone-cam.js"></script>
+<script src="src/modes/clips.js"></script>
+<script src="src/ui/clips-page.js"></script>
 <script src="src/sim/glide-cruise.js"></script>
 <script src="src/sim/ridge-run.js"></script>
 <script src="src/sim/hands-off.js"></script>
+<script src="src/sim/chute-ride.js"></script>
 <script src="src/sim/school-ferry.js"></script>
 <script src="src/ui/loading-screen.js"></script>
 <script src="src/app/still-menu.js"></script>

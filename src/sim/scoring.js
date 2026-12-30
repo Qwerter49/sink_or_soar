@@ -83,8 +83,9 @@ function checkGates() {
   g.prevS = s;
 }
 /* Hurt in this crash? (in a competition an injury costs 3 days: src/modes/comp.js SW.recoveryOf) Lawn darts that hurt, stall drops,
-     trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. */
-const SAFE_CRASH = ['whack', 'belly', 'downtube', 'launch-pop', 'launch-nose', 'launch-wing', 'launch-tail'];
+     trees, the ground and anything solid: yes. A whack (flared late), a belly landing or a blown launch: no, just points. Broken in the air: src/sim/breakup.js
+     sets S.injured, as the parachute decides. */
+const SAFE_CRASH = ['breakup', 'whack', 'belly', 'downtube', 'launch-pop', 'launch-nose', 'launch-wing', 'launch-tail'];
 const SAFE_OUT = ['ground', 'balloon', 'lawndart']; // ...and in career mode no landing out does
 const youInjured = () =>
   S.injured ||
@@ -101,20 +102,23 @@ function crash() {
   S.hitTree = crashCause === 'tree' || (crashCause === 'downtube' && S.hitTree); // (whatever the crash is called in the end: a tree ends a day of daily flying, ui/setup-area.js)
   if (S.missing > 0 && S.airT < 8) crashCause = 'launch-tail'; // it fell off the ramp, whatever it hit then (src/sim/tail-launch.js)
   state = 'crashed';
-  vibrate([60, 40, 160]);
-  beep(90, 0.4, 0.3);
-  const broke = (S.crashTier = CRASH.start()); // how hard: broken tubes, a destroyed glider, the pilot thrown (src/render/crash-fx.js); a competition reads S.crashTier
+  if (!SW.breakup.on()) {
+    vibrate([60, 40, 160]);
+    beep(90, 0.4, 0.3);
+  }
+  const broke = (S.crashTier = SW.breakup.on() ? SW.breakup.landed() : CRASH.start()); // how hard: broken tubes, a destroyed glider, the pilot thrown (src/render/crash-fx.js); a competition reads S.crashTier
   const whacked = ['whack', 'lawndart', 'launch-nose'].includes(crashCause);
   if (whacked && broke < 3) {
     showWhack('WHACK!');
     vibrate([120, 30, 220]);
   } // nose-first impacts
-  if (broke >= 2) vibrate([200, 40, 300]);
+  if (broke >= 2 && !SW.breakup.soft()) vibrate([200, 40, 300]);
+  SW.monkey.fell(); // (src/sim/monkey-bar.js)
   if (ffOn()) ffCrash(crashCause);
   const lost = score.combo;
   score.combo = 0;
   trickReps = {};
-  resultAfter('crash', broke >= 3 ? 3600 : broke >= 1 || CRASH.wreck ? 2600 : whacked ? 1800 : 900, lost); // (time to see the WHACK! or the wreck)
+  resultAfter('crash', broke >= 3 ? (SW.breakup.on() ? 4200 : 3600) : broke >= 1 || CRASH.wreck ? 2600 : whacked ? 1800 : 900, lost); // (time to see the WHACK! or the wreck)
 }
 // A gentle touchdown on flattish ground is a landing, not a crash.
 function canLand() {

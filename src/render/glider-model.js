@@ -60,6 +60,7 @@ function drawTop(g, sc) {
     g.fillRect(0, 0, 80, h);
     g.fillRect(w - 80, 0, 80, h);
   }
+  if (sc.battens) return; // (a painting with its own)
   g.strokeStyle = 'rgba(255,255,255,.16)';
   g.lineWidth = 3;
   for (let x = 120; x < w - 110; x += 44) {
@@ -110,7 +111,11 @@ const podMat = new THREE.MeshLambertMaterial(),
   stripeMat = new THREE.MeshLambertMaterial(),
   helmetMat = new THREE.MeshLambertMaterial();
 let schemeKey = SCHEMES[store.get('scheme')] ? store.get('scheme') : 'glacier';
-/* What your glider and harness wear: the colors you picked in the menu, with the sail that comes with the glider (render/sails.js) and what you picked in
+// The colors under everything that is picked in the workshop: a set of SCHEMES (saved as `scheme`: the ones picked in the menu of earlier builds stay),
+// with your harness and helmet over it
+let wornColors = null;
+const baseColors = () => (wornColors = wornColors || { ...SCHEMES[schemeKey], ...SW.gliderSetup.gear() });
+/* What your glider and harness wear: those colors, with the sail that comes with the glider (render/sails.js) and what you picked in
    the workshop (config/glider-setup.js) over them. It is a new object
    whenever something about it changes (render/ultra/craft.js draws its own picture then). */
 let ownScheme = null,
@@ -119,7 +124,7 @@ let ownScheme = null,
 // Put the right sail on: after another glider (applyGlider) or other colors
 function wearSail() {
   const design = SW.sails.of(GL.key),
-    picked = SCHEMES[schemeKey];
+    picked = baseColors();
   const setup = JSON.stringify(SW.gliderSetup.now) + (SW.gfx && SW.gfx.level ? SW.gfx.level() : ''); // (film shows more on better graphics)
   if (ownScheme && ownDesign === design && ownScheme.picked === picked && ownSetup === setup) return;
   ownSetup = setup;
@@ -132,13 +137,17 @@ function wearSail() {
 }
 function applyScheme(key) {
   schemeKey = key;
-  const sc = SCHEMES[key];
+  store.set('scheme', key);
+  wearGear();
+}
+// Your harness and helmet, after other colors for them
+function wearGear() {
+  wornColors = null;
+  const sc = baseColors();
   wearSail();
   podMat.color.copy(lin(sc.pod));
   stripeMat.color.copy(lin(sc.stripe));
   helmetMat.color.copy(lin(sc.helmet));
-  store.set('scheme', key);
-  document.querySelectorAll('[data-scheme]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.scheme === key)));
 }
 let sailGeo = null,
   sailBase = null,
@@ -437,8 +446,9 @@ function legJoints(P, i, sd) {
     low = l.phi - l.kap,
     apart = lerp(0.2, 1, P.legsOut); // (close together inside the harness)
   _H.set(sd * 0.085 * apart, 0, LEGS.hipZ);
-  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x = sd * lerp(0.1, 0.075, P.cross) * apart;
-  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart);
+  stepInFigure(_K.copy(_H), P.lean, thigh * Math.sin(l.phi), -thigh * Math.cos(l.phi)).x =
+    sd * lerp(lerp(0.1, 0.075, P.cross) * apart, SW.pilotPose.MONKEY.knee, P.monkey);
+  stepInFigure(_F.copy(_K), P.lean, shin * Math.sin(low), -shin * Math.cos(low)).x = sd * SW.pilotPose.ankleSide(P, 0.105 * apart, sd);
 }
 // Which leg of a pose a side has: the right leg leads.
 const legOf = sd => (sd > 0 ? 0 : 1);
@@ -477,7 +487,7 @@ function placeBody(P, b, pitch, higher, aside = LEVEL) {
   // (all three axes: a crash swings the pilot about other axes too, src/render/crash-fx.js)
   b.quaternion.setFromAxisAngle(ACROSS, Math.PI / 2 - P.lean - pitch); // 0 in line with the glider
   b.quaternion.premultiply(_tilt.setFromAxisAngle(UP, aside.yaw * k)).premultiply(_tilt.setFromAxisAngle(ALONG, aside.roll * k));
-  b.position.set(aside.x * k, y * c - P.f * s, -(P.f * c + y * s)).sub(figurePlace(_at).applyQuaternion(b.quaternion));
+  b.position.set(aside.x * k + P.aside, y * c - P.f * s, -(P.f * c + y * s)).sub(figurePlace(_at).applyQuaternion(b.quaternion));
 }
 // The other way round: where a body has the shoulders, as a pose tells it (f, y, lean).
 function shouldersOf(b, pitch) {
@@ -708,6 +718,7 @@ function bendStrap(geo, bow) {
 }
 /* ---------- Your own pilot ---------- */
 const UPRIGHT_S = 2.3, // s: how long it takes to come upright on final...
+  BAR_S = 0.7, // ...from there onto the monkey bar, or off it...
   PRONE_S = 1.8; // ...and to go prone after take-off
 const OWN = {
   push: 0, // how far the launch run has begun (0..1)
@@ -742,16 +753,27 @@ function hangOwnPilot(dt) {
     sink: (0.05 * SW.gf.load - 0.04 * SW.gf.float) * (1 - stallHush()) // (g-force: deeper in the harness under load, lighter over the top)
   });
 }
-// The same for the other pilots: hanging still, at trim.
-function hangStill() {
+// The same for the other pilots: hanging still, at trim. how: what they do instead (pull, shift, swing, sway: SW.pilotPose.hang; load: g)
+const AT_TRIM = { pull: 0, shift: 0, swing: 0, sway: 0, load: 1 };
+function hangStill({ pull, shift, swing, sway, load } = AT_TRIM) {
   handAt(1, 1, _bar);
-  return SW.pilotPose.hang({ pull: 0, shift: 0, bar: { f: -_bar.z, y: _bar.y, x: _bar.x }, sz: rig.scale.z });
+  return SW.pilotPose.hang({
+    pull,
+    shift,
+    swing,
+    sway,
+    sink: 0.02 * (load - 1),
+    bar: { f: -_bar.z, y: _bar.y, x: _bar.x },
+    sz: rig.scale.z
+  });
 }
 /* S.pose: 1 prone .. 0 upright, how far the change has got. It runs evenly; what moves when is in render/pilot-pose.js PARTS. Coming upright
    hurries when there is no time left: in the flare and on the ground. */
 function changePose(prone, dt) {
-  prone = prone && !(SW.apron.on && noProne());
-  const hurry = !prone && (landed || S.fl > 0.1 || (state === 'flying' && S.agl < 1.5)) ? 2.5 : 1,
+  const bar = SW.monkey.on(); // up on the bar: as coming upright, and then the feet go onto it
+  S.barK = clamp((S.barK || 0) + ((bar && S.pose < 0.4 ? 1 : -1) * dt) / BAR_S, 0, 1);
+  prone = prone && !bar && !(SW.apron.on && noProne());
+  const hurry = bar ? 1.8 : !prone && (landed || S.fl > 0.1 || (state === 'flying' && S.agl < 1.5)) ? 2.5 : 1,
     by = (dt * hurry) / (prone ? PRONE_S : UPRIGHT_S);
   S.pose = prone ? Math.min(1, S.pose + by) : Math.max(0, S.pose - by);
 }
@@ -794,6 +816,7 @@ function poseOwnPilot(dt, thrown, replay) {
       thrown,
       dragged: SW.hillFlight.getUp(dt),
       prone,
+      monkey: { k: S.barK || 0, pull: OWN.pull, shift: OWN.shift, bar: { f: -_bar.z, y: _bar.y, x: _bar.x } },
       at
     },
     dt
@@ -900,13 +923,14 @@ function copyGlider(sc, cloth = sailCloth({ map: drawSail(sc, 'sport', 512) })) 
      speed   m/s over the ground, for the stride
      push    true on the launch run
      ramp    true before take-off and just after it, false on final and landed
-     flying  false on the ramp and once down }
+     flying  false on the ramp and once down
+     hang    prone: what the pilot does with the bar (hangStill), else still at trim }
    The mesh has to be where it is drawn already. When nothing changes (prone, or standing and waiting) nothing is redone. Drawing only. */
 const STILL_S = 1.5; // s: after this long without a change a pilot has stopped swinging
 function poseRivalPilot(m, how, dt) {
   const V = m.userData.pilot,
     pitch = how.up ? pitchOf(m) : 0,
-    moves = how.speed > 0.05 || (how.up > 0 && how.up < 1),
+    moves = !!how.hang || how.speed > 0.05 || (how.up > 0 && how.up < 1),
     key = `${how.up} ${how.ramp} ${how.up ? pitch.toFixed(2) : ''}`;
   V.still = moves || V.key !== key ? 0 : V.still + dt;
   if (V.still > STILL_S) {
@@ -930,7 +954,7 @@ function poseRivalPilot(m, how, dt) {
       rests: how.ramp || !how.flying,
       runLean: SW.pilotPose.RUN.lean,
       thrown: 0,
-      prone: hangStill()
+      prone: hangStill(how.hang)
     },
     Math.min(dt, 0.1)
   );

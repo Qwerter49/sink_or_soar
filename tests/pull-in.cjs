@@ -30,6 +30,8 @@ for (const [key, vg] of [
   ['falcon', 0],
   ['sport', 0],
   ['sport', 1],
+  ['gecko', 0],
+  ['gecko', 1],
   ['rx', 0],
   ['rx', 1]
 ]) {

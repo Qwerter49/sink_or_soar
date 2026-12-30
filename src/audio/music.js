@@ -13,7 +13,7 @@ SW.music = (() => {
   function scene(s, workshop) {
     if (workshop) return 'shop';
     if (s === 'menu') return 'menu';
-    if (s === 'setup' || s === 'ready') return 'walk';
+    if (s === 'setup' || s === 'ready' || s === 'show') return 'walk';
     if (s === 'launch' || s === 'flying' || s === 'finished') return 'air';
     return '';
   }

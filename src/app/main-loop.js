@@ -2,11 +2,11 @@
    drawPicture() shows it, unless the player's FRAME RATE limit says that it is too soon for another picture (pictureDue).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/run-state.js, modes/spectate.js, render/glider-model.js, sim/flight-state.js, app/shared.js, util/util.js, input/devices.js,
-     sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
-     ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, render/crash-fx.js,
+     sim/wind.js, sim/launch.js, sim/vg.js, sim/flight.js, sim/breakup.js, ui/analysis.js, dev/dev-tools.js, sim/collision.js, sim/scoring.js,
+     ui/scoreboard-ui.js, render/camera.js, input/input-state.js, sim/landing.js, modes/highlights.js, modes/clips.js, render/crash-fx.js,
      render/ground-shadow.js, sim/flight-computer.js, render/vario.js, render/vg-rope.js, modes/rivals.js, render/drone-cam.js, ui/hud.js,
      audio/audio.js, render/streamer.js, render/gfx.js, render/gfx-options.js,
-     ui/menus.js, ui/setup-area.js, workshop/door.js, render/day-light.js, app/still-menu.js, modes/comp.js, config/gliders.js,
+     ui/menus.js, ui/setup-area.js, workshop/door.js, scenes/great-day.js, render/day-light.js, app/still-menu.js, modes/comp.js, config/gliders.js,
      THREE (three.js r128, loaded from index.html).
    Used by: input/devices.js, sim/flight.js, sim/wingover.js, render/gforce.js, render/camera.js.
 */
@@ -34,6 +34,7 @@ const speedBtns = [
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
 SW.setSimSpeed = (k, lit) => {
   if (lit === undefined && state === 'flying' && SW.ferry.on()) return; // the lesson sets the pace
+  if (SW.breakup.on() && k > 1 && (SW.breakup.open() < 1 || SW.chuteRide.room() < 0)) return; // (no hurry while you fall, or close to the ground)
   lit ??= k;
   simSpeed = k;
   litSpeed = lit;
@@ -93,7 +94,7 @@ for (const [b, k] of speedBtns) {
    sooner. It is the flying speed only: the ramp, the launch run, the ground and every screen keep real time. It comes in over EASE_S after takeoff,
    so that the glider does not jump ahead as it leaves the hill. Picked on the DEV screen (dev/dev-screen.js).
    'custom' has two: CUSTOM.fly, and CUSTOM.slow for wingovers and other tricks and for landing (slowPart). */
-const GAME_SPEEDS = [1, 1.25, 1.5, 1.75, 2],
+const GAME_SPEEDS = [1], // the original speed, next to 'custom'
   GAME_SPEED = 'custom'; // what players get
 const CUSTOM = {
   fly: 1.75,
@@ -109,7 +110,6 @@ const CUSTOM = {
 let gameSpeed = GAME_SPEEDS.includes(+store.get('flySpeed')) ? +store.get('flySpeed') : GAME_SPEED;
 SW.gameSpeed = {
   LIST: GAME_SPEEDS,
-  DEFAULT: GAME_SPEED,
   CUSTOM,
   get: () => gameSpeed,
   set(k) {
@@ -131,7 +131,7 @@ function slowPart(dt) {
   landing = S.airT > 8 && S.agl < CUSTOM.land[landing ? 1 : 0] && landArea();
   axes();
   const steep = Math.abs(S.vdir.y) > Math.sin(CUSTOM.dive) || Math.abs(Math.atan2(-_r.y, _u.y)) > CUSTOM.bank,
-    trick = WO.on || S.rolling || S.loopOn || S.spin || (steep && S.airT > 8 && !SW.autopilot.on());
+    trick = WO.on || SW.breakup.on() || S.rolling || S.loopOn || S.spin || (steep && S.airT > 8 && !SW.autopilot.on());
   slowFor = trick ? CUSTOM.after : Math.max(0, slowFor - dt);
   return landing || slowFor > 0;
 }
@@ -150,12 +150,6 @@ function setPace(dt) {
 }
 const MAX_STEP = 0.05; // s: the longest step the flight is flown with
 const _visQ = new THREE.Quaternion(0, 0, 0, 2);
-const _flQ = new THREE.Quaternion(), // the launch tip of this frame
-  _flFull = new THREE.Quaternion(),
-  _flInv = new THREE.Quaternion(),
-  _flAxis = new THREE.Vector3(0, 0, 1);
-let launchFlutterT = 0,
-  launchFlutterK = 0; // (the launch flutter, below)
 /* The player's FRAME RATE limit (render/gfx-options.js). The screen asks for a picture 60, 90, 120 or more times a second. frame() flies every one of
    those steps as ever, so the flight is the same with any limit, and only leaves out the drawing, which is nearly all of the work.
    pictureDue(t): is it time for the next picture? t: ms. A screen whose rate is no multiple of the limit gets pictures that are unevenly spaced but
@@ -189,6 +183,7 @@ function frame(t) {
   if (state === 'loading') return;
   setPace(dt);
   undrawn = due ? 0 : since;
+  if (state === 'show') return void (due && SW.greatDay.frame(t, since)); // a scene to watch (src/scenes/great-day.js): nobody flies
   flyStep(dt, due ? since : 0);
   if (due) drawPicture(t, since);
 }
@@ -236,9 +231,14 @@ function flyStep(dt, seen) {
         SW.hillFlight.step(h); // on the wheels, at the training hills
         continue;
       }
+      if (SW.breakup.on()) {
+        if (SW.breakup.fall(h)) crash(); // it broke in the air, and is down now
+        continue;
+      }
       SW.autopilot.steer(h);
       step(h);
       SW.autopilot.felt(h);
+      SW.breakup.fly(h); // does the glider bear that? (src/sim/breakup.js)
       SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
       if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)
@@ -249,6 +249,7 @@ function flyStep(dt, seen) {
         else crash();
       } else if (state === 'flying') {
         updateScore(h);
+        SW.monkey.step(h); // (src/sim/monkey-bar.js)
         checkGates();
         updateXC();
         rumble(h);
@@ -281,21 +282,6 @@ function drawPicture(t, dt) {
     glider.quaternion.copy(S.q);
   }
   SW.launchStance.drawWing(glider); // balancing on the launch: only the wing sways (src/sim/launch-stance.js)
-  // Wind you can feel on the ramp. Visual only, standing and on the run: a crosswind tips the upwind side of the wing up, with a slow rock, and a
-  // wind straight up the slope barely moves it. The cameras do not follow the tip, so the ramp and the world hold still. Nothing in the sim changes.
-  // (With SW.FEAT.launchStance the wing really moves, and you hold it: no tip.)
-  launchFlutterK =
-    !SW.launchStance.on() && (state === 'ready' || state === 'launch')
-      ? U.smooth(0.5, 9, Math.max(0, LW.head) + 0.5 * Math.hypot(S.vel.x, S.vel.z))
-      : 0;
-  if (launchFlutterK > 0.001) {
-    launchFlutterT += dt;
-    const t = launchFlutterT,
-      side = clamp(LW.cross / 3, -1, 1), // + = from the right, which tips the right side up (+ about z)
-      rock = 0.7 * Math.sin(t * 2.3) + 0.3 * Math.sin(t * 5.9 + 1);
-    _flQ.setFromAxisAngle(_flAxis, (side * (1.2 + 0.6 * rock) + 0.2 * rock) * launchFlutterK * DEG);
-    glider.quaternion.multiply(_flQ);
-  }
   const thrown = updateFlarePose(gdt); // flare nose-up and the landing / whack animations (src/sim/landing.js)
   touchdownEase(gdt); // the glider drawn rising to its standing height after touchdown (src/render/glider-model.js)
   // Your body: standing, running, hanging, prone (src/render/pilot-pose.js, glider-model.js). In the freestyle highlight reel (src/modes/highlights.js) it is
@@ -308,6 +294,7 @@ function drawPicture(t, dt) {
     hlRecord(gdt, reps);
   }
   CRASH.step(gdt); // a crash: broken tubes, the tumbling wreck and a thrown pilot (src/render/crash-fx.js)
+  if (state !== 'replay' && state !== 'paused') SW.breakup.draw(gdt); // broken in the air: the parachute
   updateGroundShadow(); // the glider's shadow on the ground: a height cue for the flare (src/render/ground-shadow.js)
   const rivalsOn = xcMode() && !['menu', 'loading', 'analysis'].includes(state); // (the analysis draws its own markers)
   if (rivalsOn && state !== 'paused' && (state !== 'ready' || launchTries || WATCH.dayOn) && !(state === 'crashed' && launchTries))
@@ -321,20 +308,10 @@ function drawPicture(t, dt) {
   else if (state === 'replay') droneCamera(gdt);
   else if (state === 'watch') watchCamera(Math.min(0.25, gdt * reps));
   else {
-    // (the launch tip is the wing's alone: the camera is placed from the wing without it)
-    const tipped = launchFlutterK > 0.001;
-    if (tipped) {
-      _flFull.copy(glider.quaternion);
-      glider.quaternion.multiply(_flInv.copy(_flQ).invert());
-    }
     const shown = gdt * (1 + (visFastS - 1) * visFastK); // s of flight in this picture
     SW.calmCam.step(dt, state === 'paused' ? 0 : gdt * reps);
     SW.cineCam.step(dt);
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
-    if (tipped) {
-      glider.quaternion.copy(_flFull);
-      glider.updateMatrixWorld(true);
-    }
   }
   setupArea.step(dt, reps * gamePace); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
   updateStreaks();
@@ -346,6 +323,7 @@ function drawPicture(t, dt) {
   if (state !== 'menu' && state !== 'analysis' && state !== 'replay') updateHUD(dt);
   if (state !== 'menu') {
     updateLaunchUI();
+    SW.monkey.draw();
     updateFlareTape();
   }
   updateWatchUI();
@@ -357,7 +335,9 @@ function drawPicture(t, dt) {
   SW.vgRope.frame(dt); // the loose end of the VG rope (src/render/vg-rope.js)
   SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
+  SW.clips.before(); // (no floating names in a photo or a recording: src/modes/clips.js)
   SW.gfx.render();
+  SW.clips.frame(); // (copy the picture, while the drawing buffer still holds it)
   if (state === 'replay') SW.highlights.frame(); // (SAVE REEL: copy the frame into the recording)
   autoQuality(dt);
 }
@@ -377,6 +357,6 @@ if (SW.STILL_MENU) {
   // No world yet. The saved site is only "picked", as after a tap on it in the menu; ensureWorld (src/ui/menus.js) builds it at launch.
   SW.menuWorld = worldKey;
   SW.xc.preview(SW.worlds[worldKey]);
-  window.addEventListener('load', () => SW.worldFiles.ahead(worldKey)); // (computers: the map downloads while the menu is open)
+  // (no download while the menu is open: Lookout's files load when a launch needs them, before Dusty's mountain briefing in career mode)
 } else E.loadWorld(worldKey);
 openFirstMenu();

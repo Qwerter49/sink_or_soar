@@ -147,6 +147,7 @@ void main() {
 
   /* ---------- Each frame of a Full day ---------- */
   const FACE = new THREE.Color(),
+    WHITE = new THREE.Color(1, 1, 1),
     SHUT = [0.36, 0.44, 0.55]; // the light of a sky that clouds have closed, seen from below
   /* light: render/day-light.js's light of the hour; glow: the hue of the light round the sun; disc: toward the sun's disc; shown: false on Ultra and
      Max, which take the colours of twilight alone. */
@@ -157,13 +158,15 @@ void main() {
     if (!shown) return off(true);
     if (!dome) make();
     const u = dome.material.uniforms,
-      { skyGrad } = E.world;
+      dawn = E.world.sunrise, // (a sunrise world paints its own sky, as it is: not dimmed by the hour's light)
+      skyGrad = dawn ? dawn.sky : E.world.skyGrad,
+      shade = dawn ? WHITE : light.sky;
     dome.visible = true;
     E.gradSky.visible = false;
     dome.position.copy(E.camera.position);
-    u.uTop.value.copy(lin(skyGrad.top)).multiply(light.sky);
-    u.uMid.value.copy(lin(skyGrad.mid)).multiply(light.sky);
-    u.uHor.value.copy(lin(skyGrad.hor)).multiply(light.sky);
+    u.uTop.value.copy(lin(skyGrad.top)).multiply(shade);
+    u.uMid.value.copy(lin(skyGrad.mid)).multiply(shade);
+    u.uHor.value.copy(lin(skyGrad.hor)).multiply(shade);
     u.uWarm.value.copy(light.warm);
     u.uGlow.value.copy(lin(0xfff6e0)).multiply(glow);
     FACE.setRGB(1, lerp(0.8, 1, smooth(0.05, 0.7, light.sun.g)), lerp(0.34, 0.95, smooth(0.1, 0.95, light.sun.g)));

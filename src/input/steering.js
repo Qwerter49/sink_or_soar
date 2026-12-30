@@ -1,10 +1,12 @@
 /* Steering choice for phones and tablets: TILT (lean the device) or TOUCH (drag a finger). Only the chosen one flies the glider.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html (after input/devices.js).
-   Uses: app/shared.js, input/input-state.js, input/devices.js. Page: every element with the class steerPick or steerNote.
+   Uses: app/shared.js, input/input-state.js, input/devices.js. Page: #steerAsk, and every element with the class steerPick or steerNote.
    Used by: input/devices.js, sim/launch.js, ui/scoreboard-ui.js.
 
    How it works
    - want is what the player picked. It is saved as 'steer' in the game's settings; a new player starts on TILT.
+   - On a phone or tablet the first start asks for TILT or TOUCH (#steerAsk) before anything else. It asks until one is picked, and never
+     someone who has picked before or has progress here (saves moved from the old address are in place by then: app/move.js).
    - steering.by() is what flies the glider now. It is 'tilt' only when TILT is picked AND the device has sent a tilt reading. In every
      other case it is 'touch', so a device with no tilt sensor, or a browser that refuses it, can still be flown.
      readInput() and the finger handling in input/devices.js ask steering.by(), so the two can never steer together.
@@ -45,11 +47,14 @@ const steering = (() => {
   const by = () => (want === 'tilt' && tilt.ok ? 'tilt' : 'touch');
   const tiltFailed = () => want === 'tilt' && !!problem && !tilt.ok;
 
+  // A computer with no touch screen steers by keys, mouse or controller, so the switch stays hidden there.
+  const hasTouch = navigator.maxTouchPoints > 0 || !!(window.matchMedia && matchMedia('(any-pointer:coarse)').matches);
+
   // Make every switch show the player's pick and every note say why tilt is not steering yet, if so. RECALIBRATE only while tilt steers.
   function sync() {
     document.querySelectorAll('.steerPick button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.steer === want)));
     document.querySelectorAll('.steerNote').forEach(note => {
-      note.hidden = !tiltFailed();
+      note.hidden = !hasTouch || !tiltFailed();
       note.textContent = WHY_NO_TILT[problem] || '';
       if (problem === 'framed') note.append(tiltLink());
     });
@@ -102,8 +107,6 @@ const steering = (() => {
   }
 
   /* ---------- The switch on the page ---------- */
-  // A computer with no touch screen steers by keys, mouse or controller, so the switch stays hidden there.
-  const hasTouch = navigator.maxTouchPoints > 0 || !!(window.matchMedia && matchMedia('(any-pointer:coarse)').matches);
   document.querySelectorAll('.steerPick').forEach(box => {
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Steering');
@@ -122,6 +125,29 @@ const steering = (() => {
   });
   sync();
 
+  /* ---------- The question at the first start ---------- */
+  // Flights flown, a career, a name, a glider or a score: someone who plays already and knows their way to the switch.
+  function played() {
+    try {
+      return Object.keys(localStorage).some(
+        k =>
+          /groundhorny\.(flights|career|callsign|designs|best\.|arcade\.medal\.)/.test(k) ||
+          (/comp\./.test(k) && /"days":\s*\[\s*\{/.test(localStorage.getItem(k) || ''))
+      );
+    } catch (e) {
+      return false; // storage blocked: nothing is remembered, so ask
+    }
+  }
+  const ask = () => ($('steerAsk').hidden = false);
+  for (const b of document.querySelectorAll('#steerAsk [data-first]'))
+    b.addEventListener('click', () => {
+      choose(b.dataset.first); // (from the tap itself, so that an iPhone can ask for motion access)
+      $('steerAsk').hidden = true;
+    });
+  // Phones and tablets only: a computer with a touch screen is steered by its mouse and keys.
+  const handheld = hasTouch && !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
+  if (handheld && !saved && !played()) ask();
+
   // Where no permission is needed (most Android browsers), look for the sensor as the page opens, so the menu can say if there is none.
   // Elsewhere the first LAUNCH asks (scoreboard-ui.js), because an iPhone only allows it from a tap.
   function lookEarly() {
@@ -130,6 +156,7 @@ const steering = (() => {
   }
 
   return {
+    ask,
     by,
     sync,
     lookEarly,

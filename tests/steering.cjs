@@ -81,12 +81,14 @@ function startPage(folder, { touch = true, permission, framed = false, saved = {
       fastTime: { on: () => false },
       autopilot: { holdsBar: () => false, on: () => false, tapped: () => false },
       keyBank: { roll: (key, r) => r, kept: () => 0 },
-      launchStance: { on: () => !!page.balancing, keysHold: () => false, levelAgain() {} }
-    }, // balancing on the launch: off unless a check switches it on
+      breakup: { on: () => false },
+      monkey: { bar: (r, p) => [r, p], toggle() {}, sink: () => 0, rough: I => I },
+      launchStance: { keysHold: () => false, levelAgain() {} }
+    },
     vgS: { v: 0, target: 0 },
+    staysUpright: () => page.hills === true, // (at the training hills)
     VG_KEYS: {},
     invertPitch: false,
-    simpleCtl: () => false,
     launchTap() {
       page.taps = (page.taps || 0) + 1;
     },
@@ -320,17 +322,14 @@ async function testGame(name, folder) {
     check(`${how.toUpperCase()}: a tap still launches, goes prone and flares`, g.page.taps === before + 1, g.page.taps);
   }
   // Simulator only: balancing the glider on the launch (src/sim/launch-stance.js). A finger is on the bar before the run already.
-  for (const balancing of [false, true]) {
-    const b = startPage('.'),
-      say = balancing ? 'TOUCH, balancing' : 'TOUCH, not balancing';
+  {
+    const b = startPage('.');
     b.choose('touch');
-    b.page.balancing = balancing;
     b.run("state = 'ready'");
     b.fingerDown(1, 400, 200);
     b.fingerTo(1, 400, 280);
     b.fly();
-    check(`${say}: on the launch a finger ${balancing ? 'pulls the bar in' : 'looks around'}`, balancing ? b.pitch() > 0.3 : near0(b.pitch()), b.pitch()); // prettier-ignore
-    if (!balancing) continue;
+    check('TOUCH: on the launch a finger pulls the bar in', b.pitch() > 0.3, b.pitch());
     b.fingerDown(2, 200, 300);
     check('...a second one looks around', b.run('camLook.id') === 2, b.run('camLook.id'));
     b.fingerUp(2, 201, 300);
@@ -349,8 +348,25 @@ async function testGame(name, folder) {
     b.fingerUp(1, 400, 280, 3000);
     check('...and letting go of the bar is no tap', b.page.taps === 2, b.page.taps);
   }
+  // At the training hills a lean to the side is no push or pull, and a phone a little back of level is still level; elsewhere tilt is as it was
+  {
+    const b = startPage('.'),
+      lean = (roll, tip) => {
+        b.tiltTo(roll, tip);
+        b.fly();
+        return b.pitch();
+      };
+    b.tiltTo(0);
+    b.fly();
+    const [side, back] = [lean(45, 0), lean(0, 4.5)];
+    b.page.hills = true;
+    check('TILT elsewhere: a big lean and 4.5 degrees back move the bar', Math.abs(side) > 0.05 && back < -0.02, [side, back]);
+    check('TILT at the training hills: neither does', near0(lean(45, 0)) && near0(lean(0, 4.5)), b.pitch());
+    check('TILT at the training hills: a flare is still all the way out', lean(0, 18) < -0.97, b.pitch());
+    check('TILT at the training hills: a small pull-in is as elsewhere', lean(0, -10) > 0.1, b.pitch());
+  }
   // Hands numb with cold (src/sim/cold.js): pulling in works in full, turning and pushing out don't
-  for (const simple of [false, true]) {
+  {
     const b = startPage('.', { touch: false }),
       held = (code, axis) => {
         b.key(code, true);
@@ -361,12 +377,11 @@ async function testGame(name, folder) {
         return v;
       },
       all = () => [held('KeyS', 'pitch'), held('KeyW', 'pitch'), held('KeyD', 'roll')];
-    b.page.simpleCtl = () => simple;
     b.run("state = 'flying'; S.airT = 60; S.upright = false");
     const warm = all();
     b.page.SW.cold.grip = 0.12;
     const cold = all();
-    check(`frozen${simple ? ', simplistic controls' : ''}: pulling in as far as ever, pushing out and turning hardly`, near0(cold[0] - warm[0]) && warm[0] > 0.9 && cold[1] < 0.3 * warm[1] && cold[2] < 0.3 * warm[2], [warm, cold]); // prettier-ignore
+    check('frozen: pulling in as far as ever, pushing out and turning hardly', near0(cold[0] - warm[0]) && warm[0] > 0.9 && cold[1] < 0.3 * warm[1] && cold[2] < 0.3 * warm[2], [warm, cold]); // prettier-ignore
   }
   console.log(failed ? `\n${failed} FAILED` : '\nall passed');
   process.exit(failed ? 1 : 0);

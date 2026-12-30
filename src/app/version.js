@@ -4,11 +4,11 @@
    Used by: dev/dev-tools.js.
 */
 'use strict';
-window.SW_BUILD = { n: '658r', at: '2026-12-30 19:25 UTC' };
+window.SW_BUILD = { n: '672r', at: '2026-12-30 22:10 UTC' };
 (() => {
   const el = document.getElementById('buildTag');
   if (el)
-    el.textContent = `Build ${SW_BUILD.n} · ${SW_BUILD.at}${window.SW_PROFILE === 'phone' ? ' · phone' : ''}${SW.FEAT && SW.FEAT.realDetail ? ' · map data: USGS, © OpenStreetMap contributors, Overture Maps, Meta canopy height (CC BY 4.0)' : ''}`;
+    el.textContent = `Build ${SW_BUILD.n} · ${SW_BUILD.at}${window.SW_PROFILE === 'phone' ? ' · phone' : ''} · map data: USGS, © OpenStreetMap contributors, Overture Maps, Meta canopy height (CC BY 4.0)`;
 })();
 /* SOS-6: the menu's SEND FEEDBACK link opens the pilot feedback form on GitHub with this build filled in. */
 (() => {

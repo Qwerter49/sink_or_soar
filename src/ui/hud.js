@@ -32,14 +32,15 @@ function clearWhack() {
   whackEl.classList.remove('show');
 }
 whackEl.addEventListener('animationend', clearWhack);
+// All vibration goes through here. The setting Vibration switches off the phone's (SW.gf.vibOn), Rumble the controller's (padPulse).
 function vibrate(p) {
   try {
-    if (navigator.vibrate) navigator.vibrate(p);
+    if (SW.gf.vibOn && navigator.vibrate) navigator.vibrate(p);
   } catch (e) {
     /* unsupported */
   }
-  if (typeof padPulse === 'function') padPulse(p);
-} // (and the controller's rumble: src/input/devices.js)
+  if (typeof padPulse === 'function') padPulse(p); // (src/input/devices.js)
+}
 const pip = $('pip'),
   pipD = $('pipD'),
   pipA = $('pipA'),
@@ -83,11 +84,11 @@ function placeMarker(box, arrow, target) {
   box.classList.toggle('edge', !on);
   box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth - left}px,${(-y * 0.5 + 0.5) * innerHeight - top}px)`;
 }
-// Start on the side of the field where the guided glide handed over. Keep the
+// Start on the side of the field where you are when it comes up. Keep the
 // same turn points even if the wind shifts or the pilot overshoots a leg.
 let landingGuide = null;
 function landingMarker() {
-  if (!SW.ferry.released() || !SW.career.guided(3)) {
+  if (!SW.careerUi.pattern()) {
     landingGuide = null;
     return null;
   }
@@ -106,7 +107,7 @@ function landingMarker() {
     along = dx * d.x + dz * d.z,
     across = (dx * d.z - dz * d.x) * Math.sign(offset);
   // Lead the turn by roughly two seconds. Cut the pattern short if low.
-  if (!g.leg && (along >= end - 20 || S.agl < 28)) g.leg = 1;
+  if (!g.leg && ((along >= end - 20 && S.agl < 60) || S.agl < 28)) g.leg = 1; // (still high: hold at the downwind end)
   if (g.leg === 1 && (across <= 20 || S.agl < 16)) g.leg = 2;
   const out = g.leg === 2 ? 0 : end,
     over = g.leg === 0 ? offset : 0;
@@ -138,7 +139,7 @@ function updatePip() {
     return;
   }
   pipD.textContent = tp
-    ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)) / 1000).toFixed(1)} km`
+    ? dist1(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)))
     : `${Math.round(lenF(target.distanceTo(S.pos)))} ${lenU()}`;
 }
 const el = {
@@ -211,7 +212,7 @@ function updateHUD(dt) {
     elW.val.textContent = spdF(wind.speed);
     elW.gs.textContent = spdF(S.gs);
   }
-  updateGlideBox(dt);
+  updateGlideBox();
   const summary = ffOn() || xcMode();
   if (el.comboBar.hidden !== summary) el.comboBar.hidden = summary;
   if (xcMode()) {
@@ -282,8 +283,7 @@ function updateHUD(dt) {
      both measured over the last 15 s like a flight computer (an instant value jumps around with every bump). Needed L/D = distance to the edge of
      the next turnpoint's cylinder / height above the ground there; on other flights the target is the landing field. Green when your
      current glide makes it, amber when it is close (within 15%), red when it doesn't. */
-const LD = { buf: [], d: 0, px: 0, pz: 0 },
-  elLD = { now: $('ldNow'), req: $('ldReq'), to: $('ldTo') };
+const elLD = { now: $('ldNow'), req: $('ldReq'), to: $('ldTo') };
 const ldTxt = x => (x >= 99 ? '99+' : x.toFixed(x < 10 ? 1 : 0));
 function glideTarget() {
   if (onTask()) {
@@ -293,26 +293,10 @@ function glideTarget() {
   const lz = E.world && E.world.lz;
   return lz ? { x: lz.x, z: lz.z, r: 0, name: 'LZ' } : null;
 }
-function updateGlideBox(dt) {
+function updateGlideBox() {
   const air = state === 'flying' || state === 'finished';
-  let now = Infinity;
-  if (!air) {
-    LD.buf.length = 0;
-    LD.d = 0;
-  } else {
-    // ground distance flown (wind drift included) and height over the last 15 s of flight
-    if (LD.buf.length) LD.d += Math.hypot(S.pos.x - LD.px, S.pos.z - LD.pz);
-    LD.px = S.pos.x;
-    LD.pz = S.pos.z;
-    LD.buf.push({ t: elapsed, d: LD.d, y: S.pos.y });
-    while (LD.buf.length > 2 && elapsed - LD.buf[1].t > 15) LD.buf.shift();
-    const a = LD.buf[0],
-      loss = a.y - S.pos.y,
-      run = LD.d - a.d;
-    if (elapsed - a.t > 2) now = loss > 0.3 ? run / loss : Infinity;
-    else now = NaN;
-  }
-  elLD.now.textContent = !air || Number.isNaN(now) ? '--' : isFinite(now) ? ldTxt(now) : '↑';
+  const now = air ? SW.computer.glide : NaN;
+  elLD.now.textContent = Number.isNaN(now) ? '--' : isFinite(now) ? ldTxt(now) : '↑';
   const t = glideTarget();
   let req = null;
   if (t) {
@@ -322,7 +306,7 @@ function updateGlideBox(dt) {
   }
   elLD.to.textContent = t ? `TO ${t.name}` : 'TO TP';
   elLD.req.textContent = req === null ? '--' : req === 0 ? 'IN' : isFinite(req) ? ldTxt(req) : '∞';
-  elLD.req.className = req === null || !air || Number.isNaN(now) ? '' : req <= now ? 'ok' : req <= now * 1.15 ? 'near' : 'bad';
+  elLD.req.className = req === null || Number.isNaN(now) ? '' : req <= now ? 'ok' : req <= now * 1.15 ? 'near' : 'bad';
 }
 
 // The Wingman Weekend: this flight's points so far, and on a task the next turnpoint, with the day on the line below.
@@ -359,7 +343,7 @@ function xcHud() {
     lastPlace = 0;
   } else {
     const place = xcPlace();
-    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${(X.distance(S.pos) / 1000).toFixed(1)} KM · ${ordinal(place)}/${pilots}`;
+    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${dist1(X.distance(S.pos)).toUpperCase()} · ${ordinal(place)}/${pilots}`;
     if (state === 'flying') {
       SW.rivals.events.shift(); // (the other pilots' news is not shown: your place is in the time line)
       lastPlace = place;
@@ -433,7 +417,8 @@ const HUD_OPTS = [
   ['combo', 'Bottom score bar', false],
   ['pip', 'Gate / turnpoint pointer', true],
   ['speedBar', 'Sim speed buttons', true],
-  ['flash', 'Pop-up messages', true]
+  ['flash', 'Pop-up messages', true],
+  ['capBtns', 'Photo and record buttons', true]
 ];
 const hudShown = (id, def) => {
   const v = store.get('hud.' + id);
@@ -446,6 +431,7 @@ function drawHudOpts() {
   const box = $('hudOpts');
   box.innerHTML = '';
   for (const [id, label, def] of HUD_OPTS) {
+    if (id === 'capBtns' && $(id).hidden) continue; // (recording is switched off on the DEV screen: src/modes/clips.js)
     const l = document.createElement('label');
     l.className = 'toggle';
     const cb = document.createElement('input');

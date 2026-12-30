@@ -62,12 +62,26 @@ jobs:
         run: node tests/roll.cjs
       - name: Wingovers (bank at the crest, recovery and linked turns)
         run: node tests/wingover.cjs
+      - name: Stalls level out and recover, and a small push out settles a rocking glider
+        run: node tests/stalls.cjs
+      - name: A glider that breaks in the air, the fall and the parachute
+        run: node tests/breakup.cjs
+      - name: Turns (a thermal circle stays cheap, a steep turn sinks, a hard one slips)
+        run: node tests/turns.cjs
+      - name: Full VG in a dive is twitchy, 3/4 VG is not
+        run: node tests/vg-twitch.cjs
+      - name: Loops on the Litespeed, on every control
+        run: node tests/loops.cjs
+      - name: The monkey bar (flat rolls, a second of bar, the points, the pose, when it is offered)
+        run: node tests/monkey-bar.cjs
       - name: Guided mountain flights (Dusty's words and the landing markers)
         run: node tests/mountain-guide.cjs
       - name: Top speed (no dive passes a glider's never-exceed speed or its steepest angle)
         run: node tests/top-speed.cjs
       - name: Pull-in (a light pull adds a little speed, a hard one dives, on every glider and by touch)
         run: node tests/pull-in.cjs
+      - name: Swoops (a full dive eases evenly by touch, a near miss is skimmed, head on is a crash)
+        run: node tests/swoops.cjs
       - name: Ground effect (the float low down, the wind gradient on the approach, on every glider)
         run: node tests/ground-effect.cjs
       - name: Free flight highlight reel
@@ -94,7 +108,11 @@ jobs:
         run: node tests/own-body.cjs
       - name: The chase cam (the glider in the middle of the picture, looking around in the air, over trees, on the ramp and on landing)
         run: node tests/follow-cam.cjs
+      - name: The great flying day (Dusty's hello, clear of the ramp and the trees, the loop and out, wind only with the swoop, a calm view, a new career opens with it)
+        run: node tests/great-day.cjs
       - name: The pilot on launch and landing (straight legs, the lean, the strap, feet that don't slide, on every glider)
         run: node tests/pilot-pose.cjs
+      - name: The shared scoreboard (the server's checks and lists, what the game sends, the ALL PILOTS page)
+        run: node tests/scores.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs

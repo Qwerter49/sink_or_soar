@@ -19,7 +19,7 @@
    To change: the numbers below (s, m, rad), each on its own.
    Uses: app/shared.js, sim/flight-state.js (S), app/run-state.js (state, elapsed), sim/wind.js, config/gliders.js (GL), modes/xc.js,
      ui/hud.js (glideTarget), world/engine-world.js (E).
-   Used by: render/vario-screen.js, app/main-loop.js, tests/vario.cjs.
+   Used by: render/vario-screen.js, ui/hud.js (the GLIDE box), app/main-loop.js, tests/vario.cjs.
 */
 'use strict';
 SW.computer = (() => {
@@ -69,7 +69,7 @@ SW.computer = (() => {
       if (X.trail.length || X.last) reset();
       return;
     }
-    if (state !== 'flying') return;
+    if (state !== 'flying' && state !== 'finished') return;
     const dt = clock === null ? 0 : elapsed - clock;
     clock = elapsed;
     if (dt < 0 || dt > 5) return reset(); // (another flight, or a jump on the DEV screen)

@@ -177,11 +177,11 @@ check(H.run('pad.was') === 5, 'after a step down, letting go of a held speed but
 /* Circles a strong thermal at 1x for 20 s, then picks speed. hands from then on: held (a key toward the turn), taps (0.1 s of it, two or three a second),
    stick (all the way over), widen (one short tap against the turn, then taps toward it), leave (a key against it for 0.4 s, then nothing), off (nothing),
    enter (held, but the circle at 1x is left out: the turn itself starts at that speed).
-   The end of the thermal ends it.
+   The end of the thermal ends it. One that has died before the speed is picked says nothing about it: then the next thermal (other) is flown.
    Returns the farthest from the thermal's middle (radii) and the same at the end, the bank (deg) at the end, the climb (m/s), and the speed. */
 H.run(`const CORE = (f, y, V = wind.mean(y, {})) => [f.x + V.x * f.lk * (y - f.g0), f.z + V.z * f.lk * (y - f.g0)];
 const bankNow = () => (axes(), Math.atan2(-_r.y, _u.y) / DEG);
-const core = (speed, hands, n) => {
+const core = (speed, hands, n, other = 0) => {
   E.liftAt = liftAt;
   input.roll = input.pitch = 0;
   inAir(1, 0, 1500, -900);
@@ -190,7 +190,7 @@ const core = (speed, hands, n) => {
   const Y = 850, key = f => f.x + ',' + f.z, later = new Set(E.world.rivalThermals(wind.t + 200).map(key)),
     all = E.world.rivalThermals(wind.t).filter(f => f.lk && f.w > 2.2 && f.r < 200 && f.g0 < 700 && later.has(key(f))
       && E.liftAt(new V3(CORE(f, Y)[0], Y, CORE(f, Y)[1])) > 1.5),
-    f = all[(n * 7) % all.length], [cx, cz] = CORE(f, Y);
+    f = all[(n * 7 + other) % all.length], [cx, cz] = CORE(f, Y);
   placeFlying(new V3(0, 0, -1), cx - 12, Y, cz);
   state = 'flying'; S.airT = 30;
   const off = () => { const [x, z] = CORE(f, S.pos.y); return Math.hypot(S.pos.x - x, S.pos.z - z) / f.r; };
@@ -211,6 +211,7 @@ const core = (speed, hands, n) => {
   });
   keys.ArrowRight = keys.ArrowLeft = false;
   stick(0, 0);
+  if (!flown && other < 3) return core(speed, hands, n, other + 1);
   return { far, end: off(), bank, climb: (S.pos.y - y0) / flown, flown, sim };
 };`);
 for (const speed of [10, 20]) {

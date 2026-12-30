@@ -1,14 +1,10 @@
-/* Career mode's cards: the words you read on the way (WORDS), the drawing of the box pattern, and the odd jobs with their pictures (JOBS).
-     SW.careerCards.get(key)   { tag, title, html, button } of a card. When each one is due: CARDS in src/modes/career.js
+/* Career mode's cards: the button that ends each one, the drawing of the box pattern, and the odd jobs with their pictures (JOBS).
+     SW.careerCards.button(key)  the words on a card's last button. When each card is due: CARDS in src/modes/career.js
      SW.careerCards.job()      a job by chance: { doing, svg }; job(true): one of a hill instructor's; gig(key): a big one, { name, doing, svg }
    To add a job: a line in JOBS, with a picture of 320 x 180 on the lawn that scene() draws.
-   Uses: modes/career.js (limits, prices), sim/day.js.   Used by: ui/career-ui.js. */
+   Used by: ui/career-ui.js, ui/talk-words.js (the drawings). */
 'use strict';
 SW.careerCards = (() => {
-  const p = (...lines) => lines.map(t => `<p class="lede">${t}</p>`).join(''),
-    list = (...lines) => `<ul class="ccList">${lines.map(t => `<li>${t}</li>`).join('')}</ul>`,
-    limit = i => SW.career.LIMITS[i];
-
   /* The landing field from above, the way you come to it from launch (launch at the bottom: east), as it lies in the game
      (src/world/worlds/lookout-lz.js): the box pattern in yellow, then the way in to land in white, here for a wind from the north (from the
      right). The drawing under the labels is laid out north up and turned a quarter. */
@@ -41,7 +37,7 @@ SW.careerCards = (() => {
         [88, 300, 'DOWNWIND'],
         [8, 246, 'BASE'],
         [88, 208, 'FINAL'],
-        [186, 424, 'FROM LAUNCH']
+        [172, 424, 'FROM LAUNCH']
       ])
   );
   const CIRCUIT = picture(
@@ -80,130 +76,22 @@ SW.careerCards = (() => {
     <g fill="#fff"><circle cx="30" cy="30" r="1.5"/><circle cx="80" cy="60" r="1"/><circle cx="130" cy="24" r="1.5"/><circle cx="180" cy="70" r="1"/><circle cx="295" cy="90" r="1.5"/><circle cx="52" cy="92" r="1"/></g>
     <path d="M0 140Q90 80 180 122T320 112V180H0Z" fill="#101a12"/><path d="M96 150L122 120L150 150Z" fill="#c8572d"/><text x="150" y="112" fill="#fff" font-size="22">z</text><text x="166" y="94" fill="#fff" font-size="28">Z</text></svg>`;
 
-  const WORDS = {
-    welcome: () => ({
-      tag: 'CAREER',
-      title: 'Welcome to WatchOut Flight Park',
-      html: p(
-        'Your career in free flight starts today, erm, tomorrow. Your lessons will begin at 7 AM tomorrow.',
-        'Normally lessons cost money, but luckily for you there is work available at WatchOut! By taking odd jobs not only are your lessons and rental gear free, but you can also save up for your own gear.'
-      ),
-      button: 'SEE YOU AT 7'
-    }),
-    h1: () => ({
-      tag: 'CONGRATULATIONS',
-      title: 'You are an H1 pilot',
-      html: p(
-        'You have cleared the small hill: you can launch, fly straight and land on your feet. Next is the big hill, where you learn to turn.'
-      ),
-      button: 'TO THE BIG HILL'
-    }),
-    h2: () => ({
-      tag: 'CONGRATULATIONS',
-      title: 'You are an H2 pilot',
-      html: p('You have cleared the big hill. That makes you a novice pilot, and it means one thing: tomorrow you fly off the mountain.'),
-      button: 'TO THE MOUNTAIN'
-    }),
-    mountain: () => ({
-      tag: 'FIRST MOUNTAIN FLIGHT',
-      title: 'The whole flight',
-      html:
-        list(
-          '<b>Launch.</b> Wings level, nose a little down, a light wind up the ramp. Run hard and keep running until the glider carries you. Pull in a little as you leave.',
-          '<b>Flying.</b> Fly straight out, away from the hill, toward the field. Let the bar find its own place. In is faster, out is slower; never push far out up high.',
-          '<b>The box pattern.</b> Too high over the field? Lose height in a box, always within reach of it: windsock, houseline, New England Road, creek, and back to the windsock.',
-          '<b>Landing.</b> Read the wind first, from the windsock and the streamers: you land into it. Then downwind past the target, a turn onto base, a turn onto final. Fly final fast, wings level, sit upright, level off just over the grass, and push out all the way as the glider slows.'
-        ) + PATTERN,
-      button: 'READY'
-    }),
-    daily: () => ({
-      tag: 'MOUNTAIN PILOT',
-      title: 'Your first full day',
-      html:
-        p(
-          'On your first five Falcon flights, Dusty flies you to downwind. Take control at 150 ft. The DOWNWIND, BASE and FINAL markers guide you on your first three.'
-        ) +
-        p(
-          'From now on you start in the set-up area at dawn. Check the weather report, then head to the ramp when the wind is right. You can fly several times before dusk.'
-        ) +
-        list(
-          `<b>Launch hours.</b> After ${limit(0).flights} mountain flights, launch before ${SW.day.text(limit(1).to)} or from ${SW.day.text(17)} on, in winds up to ${limit(1).wind} mph. Tasks earn recognition and money.`,
-          '<b>Time.</b> Getting back up after a flight takes an hour. Hold SPEED UP THE DAY to wait for better conditions, or end the day to rest.',
-          `<b>Work.</b> No good for flying? Take an odd job for $${SW.career.WAGE.odd} an hour. It takes hours of your day. On top of it you get $${SW.career.DAILY.odd} every day, work or no work. Now and then a big job comes up that pays more: take it soon, or it is gone.`,
-          `<b>Energy.</b> A flight takes ${SW.career.ENERGY.flight}, and 1 more for every ${SW.career.ENERGY.per / 60} minutes in the air. An hour of work takes ${SW.career.ENERGY.work}. Tired pilots have slow hands, and below ${SW.career.ENERGY.flight} you can’t fly. A night gives back ${SW.career.REST.night}, sleeping in until noon ${SW.career.REST.sleep}, a day off all of it.`,
-          `<b>Shop.</b> For now you fly the school's Falcon: baggy, and it sinks. Your own gear is more efficient, and midday air (${SW.day.text(12)} to ${SW.day.text(17)}) takes your own glider, a pod, a full face helmet and a parachute. Gliders you buy stay yours, up to ${SW.career.BOXES}: one for each storage box between the office and the shop. Click a box there to set its glider up. Fly the one you like, or sell one for half its price.`,
-          '<b>Broken?</b> Fix it in the shop before you fly it again. A tree can cost you a tube, a torn sail or the whole glider, and a totaled one you have to replace. In a Wingman Weekend the school lends you its Falcon if yours is totaled, or you can’t pay to mend it.',
-          `<b>Landing out</b> costs $${SW.career.RIDE} for the ride back. That, trees and a totaled glider also cost you recognition.`,
-          '<b>Parachute.</b> Fly over the ridge without one and you are grounded until you buy one.'
-        ),
-      button: 'LET ME FLY'
-    }),
-    vario: () => ({
-      tag: 'FLIGHT 11',
-      title: 'Thermals, and a vario to find them',
-      html:
-        p(
-          `Until now you flew by feel. A vario tells you whether you go up or down: $${SW.career.PRICE.vario} in the shop, or $${SW.career.PRICE.nav} for one with a thermal assistant, whose map shows where the lift was strongest. That one also circles up by itself once you have turned a full circle in a thermal. At first it often misses the core; it gets better with the hours you fly with it.`
-        ) +
-        list(
-          '<b>It beeps</b> when you climb, faster the stronger the climb. A low drone means heavy sink: get out of there.',
-          '<b>The bar</b> on the left of the screen shows the same. The yellow notch is the air itself.',
-          '<b>Thermals</b> are bubbles of warm air. They begin about 11 AM over sunny ground. Look for young clouds, circling birds, and a wing that lifts.',
-          '<b>When it beeps,</b> count two, then turn toward the wing that lifted and keep circling where it beeps most.'
-        ) +
-        p(
-          `You can now launch until ${SW.day.text(limit(2).to)} and from ${SW.day.text(17)} on, in up to ${limit(2).wind} mph. Stay below the ridge unless you own a parachute.`
-        ),
-      button: 'GOOD TO KNOW'
-    }),
-    free: () => ({
-      tag: 'TWENTY FLIGHTS',
-      title: 'Any time of the day',
-      html: p(
-        'No more limits on the wind or the hour: it is your call now. Midday still takes all your own gear. Five good pilots fly then, from 12:30 on, most of them on better gliders: watch who climbs, and where.',
-        'Your tasks are open too. All that are unlocked count on every flight, and each one you do opens more. Find them under TASKS.'
-      ),
-      button: 'MY CALL'
-    }),
-    aero: () => ({
-      tag: 'THE AEROBATICS CREW',
-      title: '“Nice flying. Ever been upside down?”',
-      html: p(
-        'Three pilots walk over from the ramp. They have watched you fly, and they want you to try wingovers with them.',
-        'Aero tasks are now in your list. They earn aero recognition; cross-country and soaring tasks earn XC recognition.'
-      ),
-      button: 'I’M IN'
-    }),
-    weekend: () => ({
-      tag: 'THIRTY FLIGHTS',
-      title: 'Wingman Weekend',
-      html: p(
-        'Three days, ten other pilots, and your best flight of each day counts. You fly your own gear, so you need your own Falcon or Sport 3, a pod, a full face helmet and a parachute.',
-        'Everyone who flies it gets XC recognition, more the higher you place. Win it, and you are in the sport class competitions. Enter under EVENTS.',
-        'It comes back every four days until the competitions take you, and less often after that.',
-        'Between flights you can work and repair your gear. All ten fly the same glider as you.'
-      ),
-      button: 'COUNT ME IN'
-    }),
-    comps: () => ({
-      tag: 'YOU HAVE MADE A NAME',
-      title: 'Competitions',
-      html: p(
-        `The sport class competitions take you now. Entry is $100. First place wins $${SW.career.PRIZE[0]}, second $${SW.career.PRIZE[1]} and third $${SW.career.PRIZE[2]}, and a lot of recognition.`,
-        'Every day you fly also earns recognition: for the distance, airtime, height and goal of your flight, and for your place that day.',
-        'With a Litespeed you can fly the open class too. Enter under EVENTS.'
-      ),
-      button: 'BRING IT ON'
-    }),
-    promoted: () => ({
-      tag: `${SW.career.SENIOR.flights} FLIGHTS, ${SW.career.SENIOR.air} HOURS`,
-      title: 'You are a hill instructor',
-      html: p(
-        `The school wants you at the training hills. From now on you get $${SW.career.DAILY.hill} every day, and work pays $${SW.career.WAGE.hill} an hour.`,
-        'You also know enough for a faster glider: the shop now sells you the Sport 3 and the Litespeed.'
-      ),
-      button: 'I’LL TAKE IT'
-    })
+  // The last button of each career card. Who says the rest: ui/talk-words.js
+  const BUTTONS = {
+    welcome: 'LET\u2019S GO',
+    h1: 'TO THE BIG HILL',
+    h2: 'TO THE MOUNTAIN',
+    mountain: 'READY',
+    ten: 'THANKS, DUSTY',
+    thermals: 'GOT IT',
+    vario: 'GOOD TO KNOW',
+    aero: 'I\u2019M IN',
+    monkey: 'LET ME TRY',
+    weekend: 'COUNT ME IN',
+    xc: 'I\u2019M GOING',
+    comps: 'BRING IT ON',
+    free: 'MY CALL',
+    promoted: 'I\u2019LL TAKE IT'
   };
 
   /* ---------- Odd jobs ---------- */
@@ -294,13 +182,34 @@ SW.careerCards = (() => {
     }
   ];
 
+  // Names for a pilot who would rather not make one up (ui/career-ui.js, SUGGEST ONE)
+  const CALL_NAMES = [
+    'Ridge Rat',
+    'Thermal Tess',
+    'Cloud Dog',
+    'Windsock',
+    'Bar Mitts',
+    'Low Saver',
+    'Dust Devil',
+    'Buzzard',
+    'Flare Late',
+    'Glass-Off',
+    'Sky Hobo',
+    'Turkey Vee',
+    'Downwind Dan',
+    'Lift Lizard',
+    'Whack Jr',
+    'Mud Hawk'
+  ];
+
   let last = -1;
   return {
+    CALL_NAMES,
     PATTERN,
     CIRCUIT,
     ANGLES,
     SLEEP,
-    get: key => WORDS[key](),
+    button: key => BUTTONS[key],
     gig: key => ({ ...GIGS[key], svg: JOBS.find(j => j.key === GIGS[key].pic).svg }),
     JOBS,
     // instructor: work at the training hills instead of an odd job

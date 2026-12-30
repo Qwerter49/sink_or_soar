@@ -281,7 +281,8 @@ function open({
   storage = {},
   webgl = true,
   seed = 1,
-  report = false
+  report = false,
+  server // (answers the game's requests to http addresses: tests/scores.cjs)
 } = {}) {
   const g = global,
     errors = [],
@@ -331,6 +332,7 @@ function open({
   // Keep the full request log and measure map budgets independently of the soundtrack.
   const net = { mode: 'ok', bytes: 0, files: [], nonMusic: { bytes: 0, files: [] }, partly: 0 }; // partly: while 'offline', this many downloads still work first
   async function fetchFile(url, { signal } = {}) {
+    if (server && /^https?:/.test(url)) return server(String(url), arguments[1] || {});
     if (!String(url).startsWith('src/')) return new Promise(() => {});
     const refused = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
     if (signal && signal.aborted) throw refused();
@@ -349,11 +351,13 @@ function open({
   /* ---------- The browser's window ---------- */
   const store = new Map([
     ['groundhorny.dayHigh', 'hot'],
+    ['groundhorny.callsign', 'Tester'], // (career mode asks for a name before anything: ui/career-ui.js)
     ['groundhorny.tryouts', '0'], // (the ideas being tried out: app/tryouts.js)
     ['groundhorny.flySpeed', '1'], // (the tests that time things run at 100%: app/main-loop.js)
     ...Object.entries(saved).map(([k, v]) => ['groundhorny.' + k, String(v)]),
     ...Object.entries(storage)
   ]);
+  for (const [k, v] of Object.entries(saved)) if (v === null) store.delete('groundhorny.' + k); // (a first visit: callsign: null)
   const localStorage = new Proxy(
     {
       getItem: k => store.get(k) ?? null,

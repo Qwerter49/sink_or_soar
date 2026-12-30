@@ -74,7 +74,7 @@ for (const hour of [7, 9, 10.95]) {
   const [sky, lifts, base] = at(17);
   check(
     `5 PM: ${sky.all.toFixed(0)} flat clouds, base ${feet(base)} ft, climbs ${fpm(best(lifts))}`,
-    sky.all < 0.4 * midday[0].all && sky.high < 0.65 && feet(base) === 6900 && best(lifts) < 0.4 * best(midday[1])
+    sky.all < 0.4 * midday[0].all && sky.high < 0.65 * midday[0].high && feet(base) === 6900 && best(lifts) < 0.4 * best(midday[1])
   );
 }
 check('6 PM: no thermal worth a stop, a few scraps of cloud', !at(18)[1].length && at(18)[0].all > 2 && at(18)[0].size < 0.5);
@@ -83,7 +83,8 @@ check('7:05 PM: an empty sky', at(19.1)[0].all === 0);
 /* 2. Rough edges: straight through the middle of a thermal in calm air, 100 m over launch. The strongest turbulence on the way, and the same half
    way in the core. */
 const rough = hour =>
-  H.run(`(() => { setHour(${hour}, 0); const y = S.launchG + 100, th = E.world.rivalThermals(0).filter(q => !q.ymin && q.w > 1).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
+  H.run(`(() => { setHour(${hour}, 0); const y = S.launchG + 100, lasts = q => E.world.rivalThermals(40).some(p => p.w > 1 && Math.hypot(p.x - q.x, p.z - q.z) < 5), // (they come and go)
+      th = E.world.rivalThermals(0).filter(q => !q.ymin && q.w > 1 && lasts(q)).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z))[0];
     placeFlying(ahead.clone(), th.x, y, th.z + 2 * th.r); let edge = 0, core = 0;
     for (let t = 0; t < 40 && S.pos.z > th.z - 2 * th.r; t += 1 / 60) { input.pitch = input.roll = 0; flyStep(1 / 60, 0); edge = Math.max(edge, turb.I); if (Math.abs(S.pos.z - th.z) < 0.2 * th.r) core = Math.max(core, turb.I); }
     return [edge, core]; })()`);

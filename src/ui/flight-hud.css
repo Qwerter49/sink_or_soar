@@ -38,7 +38,23 @@
   pointer-events: auto;
   touch-action: none;
 }
-#hud :is(.panel, #windBox, #ldBox, #gateBar, #vario, #vgRope, #flareTape, #speedBar, #combo, #watchBox, #woaLabel, #btnCine) {
+#hud
+  :is(
+    .panel,
+    #windBox,
+    #ldBox,
+    #gateBar,
+    #vario,
+    #vgRope,
+    #flareTape,
+    #speedBar,
+    #combo,
+    #watchBox,
+    #woaLabel,
+    #btnCine,
+    #btnMonkey,
+    #monkeyTape
+  ) {
   inset: auto;
   position: relative;
   transform: none;
@@ -215,6 +231,49 @@
 }
 #hud #btnCine[aria-pressed='true'] {
   background: var(--rust);
+}
+/* The monkey bar (src/sim/monkey-bar.js): its button, left of CINEMATIC, and what it is worth so far */
+#hud #btnMonkey {
+  position: absolute;
+  bottom: 0;
+  right: 226px;
+  gap: 6px;
+}
+#hud #btnCine:not([hidden]) ~ #btnMonkey {
+  bottom: 50px;
+}
+#hud #btnMonkey[aria-pressed='true'] {
+  background: var(--rust);
+}
+#hud #btnMonkey svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#hud #monkeyTape {
+  position: absolute;
+  bottom: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  padding: 6px 12px;
+  white-space: nowrap;
+  font: 800 clamp(16px, 2.4vmin, 24px)/1.1 var(--flight-font);
+}
+#hud #monkeyTape[hidden] {
+  display: none;
+}
+#hud #monkeyTape span {
+  color: var(--golden);
+}
+#hud #monkeyTape.hot {
+  background: var(--rust);
+}
+#hud #monkeyTape.hot span {
+  color: var(--paper);
 }
 #hud #speedBar {
   position: absolute;
@@ -487,6 +546,18 @@ body.noVario #hud #flareTape {
   font-size: clamp(14px, 1.9vmin, 21px);
   border-left: 4px solid var(--golden);
 }
+/* Broken in the air: what to press, large and in the middle (sim/breakup.js) */
+#count.ready.broke #countS {
+  inset: auto;
+  left: 50%;
+  bottom: 24%;
+  font: 400 clamp(20px, 3.4vmin, 38px)/1.1 var(--display);
+  background: #9b261b;
+  border: 3px solid var(--paper);
+}
+#count.broke .lwBad {
+  color: #fff8de;
+}
 #count .lwGood {
   color: var(--climb);
 }
@@ -714,14 +785,23 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
   #hud #btnPause::before {
     background: var(--rust);
   }
-  #hud #btnCine {
+  #hud #btnCine,
+  #hud #btnMonkey {
     right: 55px;
     color: var(--j-ink);
   }
-  #hud #btnCine[aria-pressed='true'] {
+  #hud #btnCine:not([hidden]) ~ #btnMonkey {
+    bottom: 45px;
+  }
+  #hud #btnMonkey,
+  #hud #btnMonkey[aria-pressed='true'] {
+    background: transparent;
+    box-shadow: none;
+  }
+  #hud :is(#btnCine, #btnMonkey)[aria-pressed='true'] {
     color: var(--paper);
   }
-  #hud #btnCine span {
+  #hud :is(#btnCine, #btnMonkey) span {
     display: none;
   }
   #hud #speedBar {
@@ -762,7 +842,7 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
     background: var(--hud-black);
     padding: 0 2px;
   }
-  #hud:has(#speedBar.choosing:not(.hudOff)) #btnCine {
+  #hud:has(#speedBar.choosing:not(.hudOff)) :is(#btnCine, #btnMonkey) {
     visibility: hidden;
   }
   #hud #btnRate:has(~ .fast)::before {
@@ -952,7 +1032,6 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
 @media (max-width: 540px) and (orientation: portrait) {
   #hud #pScore {
     flex: 0 1 auto;
-    max-width: calc(100% - 208px);
     padding: 3px 5px 3px 7px;
   }
   #hud #pScore .small {
@@ -972,10 +1051,6 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
   }
   #hud #pSpeed .big {
     font-size: 19px;
-  }
-  #hud #gateC {
-    top: 66px;
-    max-width: calc(100% - 104px);
   }
   #hud :is(#btnWatch, #btnSetup) {
     position: absolute;
@@ -1278,6 +1353,10 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
   padding: 4px 12px;
   letter-spacing: 0.015em;
   flex: 0 1 auto;
+}
+#setup #setupBtns #btnToRamp.shut {
+  background: #8f2d1f;
+  color: #fff;
 }
 #setup #setupBtns #btnDayRush {
   flex: 0 1 210px;
@@ -1668,7 +1747,6 @@ body.watching #hud #btnWatch {
   margin: 0;
   padding: 5px 7px;
   gap: 7px;
-  line-height: 1.02;
   background: #faf3df;
   border: 1px solid #a9a087;
   color: var(--j-ink);
@@ -1775,4 +1853,8 @@ body.watching #hud #btnWatch {
   #hud #pSpeed .small {
     font-size: 10px;
   }
+}
+/* (the longest word on the card: on a narrow phone the others give it their room) */
+#setup #setupCareer #careerBtns button[data-career='workshop'] {
+  min-width: max-content;
 }

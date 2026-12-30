@@ -59,6 +59,7 @@ function updateAudio(dt) {
     push: barPush(),
     gLoad: SW.gf.load,
     gCreak: SW.gf.creak,
+    strain: SW.breakup.strain(),
     gFloat: SW.gf.float,
     air: flying ? airCue() : 0,
     bumps: flying ? airBumps() : 0,

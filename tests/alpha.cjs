@@ -3,7 +3,6 @@
      land   the hills' own launch and landings (src/sim/hill-flight.js): the run, a flare onto the feet, the wheels, a belly flop, and the Falcon goes farther
      hills  whole flights there: upright from the run to the landing, whatever is pressed; the apron and the wheels come and go with site and glider
      menu   it is offered at the hills only, and a lesson does not change the glider you fly elsewhere
-     off    without the training hills there is no Alpha, also not from a saved game
    Run: npm run alpha. Each part runs in its own process. Needs three (npm install).
    What it can't show: how it looks (tests/playtest). */
 'use strict';
@@ -15,7 +14,6 @@ function check(what, ok, got) {
 }
 const within = (what, v, lo, hi) => check(`${what}: ${v.toFixed(2)}`, v >= lo && v <= hi, [lo, hi]);
 function game() {
-  global.SW_FEATURES = { trainingHills: true };
   const H = require('./harness.cjs')(undefined, 3, true);
   check('the game loads', !H.errors.length, H.errors);
   H.run(`store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '0');
@@ -65,7 +63,6 @@ const PARTS = {
         'the same lying down',
         'e => { S.pos.y += 2500; E.world.uprightOnly = S.upright = false; random(100)(e); E.world.uprightOnly = true; }'
       ],
-      ['simplistic controls', "e => { ctlMode = 'simple'; fly(4, 1, 0, e); fly(10, -1, 1, e); ctlMode = 'real'; }"],
       ['twice the speed', 'e => { simSpeed = 2; fly(6, 1, 0, e); fly(12, -1, 1, e); simSpeed = 1; }']
     ]) {
       const w = H.run(`worst(${how})`);
@@ -273,7 +270,7 @@ const PARTS = {
     const list = () => P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`),
       now = () => P.run('GL.key'),
       saved = () => P.run("store.get('glider')");
-    check('at Lookout: the three gliders, without the Alpha', list() === 'falcon,sport,rx' && now() === 'rx', [list(), now()]);
+    check('at Lookout: the four gliders, without the Alpha', list() === 'falcon,sport,gecko,rx' && now() === 'rx', [list(), now()]);
     P.run("switchWorld('hills')");
     check(
       'at the hills: the Alpha is picked, the Falcon offered',
@@ -298,13 +295,6 @@ const PARTS = {
     P.run("switchWorld('lookout')");
     check('...and the Litespeed at Lookout', P.run('GL.key') === 'rx' && P.run("store.get('glider')") === 'rx', P.run('GL.key'));
     check('no errors', !P.errors.length, P.errors);
-  },
-  off() {
-    global.SW_FEATURES = { trainingHills: false };
-    const H = require('./harness.cjs')();
-    check('the game loads', !H.errors.length, H.errors);
-    check('without the training hills there is no Alpha', H.run('GLIDERS.alpha === undefined'));
-    check('...and picking it gives the Sport 3', H.run(`applyGlider('alpha'); GL.key`) === 'sport', H.run('GL.key'));
   }
 };
 

@@ -185,6 +185,7 @@ function turbulence() {
   turb.I *= hiWindK() * SW.day.now.gusts; // (gusts: 1, but for the smooth hours of a Full day)
   if (SW.day.on) turb.I += SW.dayLift.edgeRough(S.thermEdge || 0) * clamp((S.airT - 3) / 4, 0, 1) * hiWindK(); // the rough edges of the morning's thermals, on every wind pick
   if (E.cloudTurb) turb.I += E.cloudTurb(S.pos) * clamp((S.airT - 3) / 4, 0, 1); // in cloud, or a very strong core punching into it (engine-world.js), whatever the wind
+  turb.I = SW.monkey.rough(turb.I); // (feet on the bar, every bump counts)
   turb.w = turb.I * 0.75 * tn(1, t);
   turb.roll = turb.I * 0.4 * tn(2, t);
   turb.pitch = turb.I * 0.16 * tn(3, t);

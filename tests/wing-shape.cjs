@@ -12,7 +12,7 @@ function check(what, ok, got) {
 }
 H.run(`store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '0');`);
 
-for (const key of ['sport', 'rx']) {
+for (const key of ['sport', 'gecko', 'rx']) {
   // The outline on the rig as it is scaled, against the glider's own numbers in config/gliders.js
   const size =
     H.run(`(() => { applyGlider('${key}'); resetRun(); const W = SW.wing.of('${key}'), G = GLIDERS['${key}'], N = 400; let area = 0;
@@ -71,7 +71,7 @@ for (const [name, m] of [
 
 // The other pilots' gliders have the shape of what they fly
 H.run(`applyGlider('falcon'); resetRun(); SW.rivals.styleModels();`);
-for (const key of ['falcon', 'sport', 'rx']) {
+for (const key of ['falcon', 'sport', 'gecko', 'rx']) {
   const copy = H.run(`(() => { const m = SW.rivals.list[0].mesh; styleCopy(m, '${key}'); const at = n => m.getObjectByName(n);
     return { sail: at('sail').geometry === plainSail('${key}'), frame: at('airframe').geometry === SW.airframe.plain('${key}'), king: at('kingpost').visible }; })()`);
   check(

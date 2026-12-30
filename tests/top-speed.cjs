@@ -6,8 +6,9 @@
 const H = require('./harness.cjs')(process.argv[2]);
 let bad = H.errors.length;
 H.errors.forEach(e => console.error('LOAD ERROR', e));
-// The makers' numbers, written out here so that a slip in the glider table shows: never-exceed speed (km/h) and pitch limit (deg).
-const LIMITS = { falcon: [77, 30], sport: [85, 30], rx: [100, 30] };
+// The makers' numbers, written out here so that a slip in the glider table shows: never-exceed speed (km/h) and pitch limit (deg). A third number:
+// the top speed with the VG full, where it is not the same (the Gecko: 5 mph more than the Sport 3).
+const LIMITS = { falcon: [77, 30], sport: [85, 30], gecko: [85, 30, 85 + 5 * 1.609344], rx: [100, 30] };
 H.run(`store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '0'); E.liftAt = () => 0;
   var tsMax = { v: 0, dive: 0 };
   // Fly s seconds of play with the bar at pitch p, roll r (+ = in, right), or until done() is true; tsMax keeps the fastest and the steepest.
@@ -31,8 +32,9 @@ const DIVES = {
   'at 5x': 'simSpeed = 5; tsFly(10, 1, 0); simSpeed = 1',
   'at 10x': 'simSpeed = 10; tsFly(5, 1, 0); simSpeed = 1'
 };
-for (const [key, [kph, deg]] of Object.entries(LIMITS))
+for (const [key, [loose, deg, full = loose]] of Object.entries(LIMITS))
   for (const vg of key === 'falcon' ? [0] : [0, 1]) {
+    const kph = vg ? full : loose;
     console.log(`${key}, VG ${vg}: at most ${kph} km/h and ${deg} deg nose down`);
     for (const [name, dive] of Object.entries(DIVES)) {
       const [v, d] = H.run(`tsStart('${key}', ${vg}); ${dive}; [tsMax.v * 3.6, tsMax.dive]`);

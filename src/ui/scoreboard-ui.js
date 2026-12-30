@@ -1,6 +1,6 @@
 /* Leaderboard UI and result posting (uses SW.board, offline outside the Claude artifact viewer).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: services/scoreboard.js, util/util.js, app/shared.js, app/run-state.js, modes/xc.js, sim/flight-state.js, ui/analysis.js,
+   Uses: services/scoreboard.js, services/online.js, sim/free-score.js, util/util.js, app/shared.js, app/run-state.js, modes/xc.js, sim/flight-state.js, ui/analysis.js,
      modes/comp.js, ui/menus.js, ui/hud.js, audio/audio.js, dev/dev-tools.js, input/devices.js, input/input-state.js, render/camera.js,
      sim/scoring.js, sim/launch.js, app/still-menu.js, sim/day.js, modes/full-day.js, ui/setup-area.js.
    Used by: input/devices.js, sim/launch.js, ui/menus.js, dev/dev-tools.js, app/main-loop.js.
@@ -13,14 +13,32 @@ const boardKey = (w, m) => `${w}.${m}`;
 const callsignInput = $('callsign');
 let callsign = B.cleanCallsign(store.get('callsign')) || `Pilot ${100 + Math.floor(Math.random() * 900)}`;
 callsignInput.value = callsign;
-callsignInput.addEventListener('change', () => {
-  callsign = B.cleanCallsign(callsignInput.value) || callsign;
+function setCallsign(words) {
+  callsign = B.cleanCallsign(words) || callsign;
   callsignInput.value = callsign;
   store.set('callsign', callsign);
-});
+}
+callsignInput.addEventListener('change', () => setCallsign(callsignInput.value));
+// The name the player chose, '' until they have (the made-up "Pilot 123" is not kept). Career mode asks for it (ui/career-ui.js)
+SW.pilot = { name: () => B.cleanCallsign(store.get('callsign')), setName: setCallsign };
 ['keydown', 'keyup'].forEach(t => callsignInput.addEventListener(t, e => e.stopPropagation()));
+// What the flight that just ended is worth on the shared scoreboard (tools/scores/README.md says what counts).
+let ranked = true; // false for a tow or a DEV start (beginCountdown)
+function shareRun(kind, final) {
+  const hurt = S.injured || (xcMode() && youInjured());
+  if (!ranked || hurt || kind === 'crash' || (worldKey !== 'lookout' && worldKey !== 'hensons')) return SW.online.flight({});
+  const f = { site: worldKey };
+  if (ffOn()) {
+    f.air = Math.round(FF.air * 10) / 10;
+    f.dist = Math.round(Math.max(FF.far, xcMode() ? SW.xc.distance(S.pos) : 0));
+  } else f.air = Math.round(elapsed * 10) / 10;
+  if (isComp()) f.comp = +$('resTitle').dataset.comp || 0;
+  if (freestyle()) f.aero = final;
+  return SW.online.flight(f);
+}
 function postRun(kind, final, total) {
-  // the shared board is artifact-only; the Simulator keeps just your bests (MY BESTS below)
+  shareRun(kind, final);
+  // the board below is the claude.ai page's own; elsewhere the Simulator keeps your bests here (MY BESTS) and sends to the shared one above
   resBoard.textContent = '';
   const counts = racing() ? kind === 'finish' : final > 0;
   if (SW.wingman.on() || SW.career.on() || worldKey === 'hills') return; // (scored out of 100: not to be compared with a free flight; lessons are not for the board)
@@ -66,8 +84,103 @@ const BEST_GROUPS = [
   ['Open tasks', SW.OPEN],
   ['Competition', ['comp', 'comps']]
 ];
+/* ---------- ALL PILOTS: the shared scoreboard (src/services/online.js) ---------- */
+const BOARD_KINDS = [
+    { key: 'time', name: 'Longest flight', show: v => flightClock(v) },
+    { key: 'dist', name: 'Farthest', show: v => dist1(v) },
+    { key: 'comp', name: 'Comp day', show: v => fmtN(v) },
+    { key: 'aero', name: 'Aerobatics', show: v => fmtN(v) }
+  ],
+  flightClock = s => {
+    const h = Math.floor(s / 3600),
+      m = Math.floor(s / 60) % 60,
+      pad = n => String(Math.floor(n)).padStart(2, '0');
+    return h ? `${h}:${pad(m)}:${pad(s % 60)}` : `${m}:${pad(s % 60)}`;
+  };
+let boardWho = 'mine',
+  boardKind = 'time',
+  boardPeriod = 'all',
+  boardAsk = 0; // (only the answer to the last question is shown)
+function renderAll() {
+  const ask = ++boardAsk;
+  boardList.innerHTML = '';
+  boardList.append(note('empty', 'Loading\u2026'));
+  SW.online.top(boardKind, boardPeriod).then(
+    rows => {
+      if (ask !== boardAsk || boardWho !== 'all') return;
+      const kind = BOARD_KINDS.find(k => k.key === boardKind);
+      boardList.innerHTML = '';
+      if (!rows.length)
+        boardList.append(note('empty', boardPeriod === 'week' ? 'Nobody has flown this week yet.' : 'No flights yet. Be the first.'));
+      rows.forEach((r, i) => {
+        const li = document.createElement('li');
+        if (r.you) li.className = 'me';
+        li.append(
+          span('rk', String(i + 1)),
+          span('cs', r.name),
+          span('sc', kind.show(r.value)),
+          span('tm', SW.worlds[r.site] ? SW.worlds[r.site].name : '')
+        );
+        boardList.append(li);
+      });
+    },
+    () => {
+      if (ask !== boardAsk || boardWho !== 'all') return;
+      boardList.innerHTML = '';
+      boardList.append(note('empty', 'The scoreboard can\u2019t be reached. Try again later.'));
+    }
+  );
+  boardNote.textContent =
+    'Stored on the game\u2019s server: your pilot name, a random ID, your best flights and how many you have flown. No email, no location. ' +
+    (SW.pilot.name() ? `You fly as ${SW.pilot.name()}.` : 'Set your name in SETTINGS (PILOT).');
+}
+// The page's parts for the side that is showing.
+function showWho() {
+  const online = SW.online.on(),
+    all = online && boardWho === 'all';
+  $('boardWho').hidden = !online;
+  $('boardKinds').hidden = $('boardPeriods').hidden = $('boardShare').hidden = !all;
+  $('boardWorlds').hidden = all;
+  boardList.classList.toggle('all', all);
+  $('boardTag').textContent = all ? 'SCOREBOARD' : 'MY BESTS';
+  $('boardTitle').textContent = all ? 'All pilots' : 'Your best flights';
+  return all;
+}
+radioGroup(
+  $('boardWho'),
+  [
+    { key: 'mine', name: 'My bests' },
+    { key: 'all', name: 'All pilots' }
+  ],
+  'who',
+  boardWho,
+  k => {
+    boardWho = k;
+    renderBoard();
+  }
+);
+radioGroup($('boardKinds'), BOARD_KINDS, 'kind', boardKind, k => {
+  boardKind = k;
+  renderBoard();
+});
+radioGroup(
+  $('boardPeriods'),
+  [
+    { key: 'all', name: 'All time' },
+    { key: 'week', name: 'This week' }
+  ],
+  'period',
+  boardPeriod,
+  k => {
+    boardPeriod = k;
+    renderBoard();
+  }
+);
+$('optShare').checked = SW.online.sharing();
+$('optShare').addEventListener('change', () => SW.online.share($('optShare').checked));
 function renderBoard() {
   if (boardEl.hidden) return;
+  if (showWho()) return renderAll();
   boardList.innerHTML = '';
   let any = false;
   // Career mode's own, with the day of the career. During the career they are the only ones
@@ -153,6 +266,7 @@ $('btnBoardClose').addEventListener('click', () => {
   $(boardEl.dataset.from || 'menu').hidden = false;
 });
 B.init();
+SW.online.visit();
 let wakeLock = null;
 function requestWake() {
   try {
@@ -184,6 +298,7 @@ function beginCountdown() {
   if (SW.fullDay.picked() && setupArea.backToResults()) return;
   if (SW.fullDay.picked()) SW.fullDay.nextDay(); // (a day that is over makes way for the next: resetRun asks for its wind)
   SW.lessons.again(); // (after a pass the next try is the next lesson)
+  ranked = !SW._towing && !SW.towOn(); // (a start in the air doesn't go on the shared scoreboard)
   resetRun();
   menu.hidden = true;
   result.hidden = true;
@@ -242,8 +357,9 @@ function togglePause() {
     state = 'paused';
     // On top in a Full day there is no flight to end or to fly again; the level is taken on the ramp.
     const onTop = SW.day.on && (prevState === 'setup' || prevState === 'ready');
-    $('btnEnd').hidden = racing() || onTop;
-    $('btnRestart').hidden = onTop;
+    const broke = SW.breakup.on(); // (falling: no way out of what that costs)
+    $('btnEnd').hidden = racing() || onTop || broke;
+    $('btnRestart').hidden = onTop || (broke && SW.career.on());
     $('btnResume').parentElement.classList.toggle('fewer', onTop);
     pauseMenu.hidden = false;
     steering.sync(); // (RECALIBRATE only while tilt steers)

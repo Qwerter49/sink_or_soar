@@ -1,6 +1,7 @@
 /* Career mode's flight tasks: what each asks for, what it is worth, and what a flight did (the tracker).
      SCHOOL   flown in this order, one a flight, until you have MOUNTAIN_FLIGHTS behind you (src/modes/career.js); a task not done is the next flight's again
      OPEN     after that: every task that is unlocked counts on every flight. A task opens when the one in its `after` is done, so each one done opens more
+     HILLS_TASK  after Greg's talk on cross-country: the only XC task until it is done
    A task: key, name (short, for the HUD and the lists), text (what to do, one sentence), rec (recognition), pay ($, 5 for the easiest to 100;
      both are earned the first time it is done), kind ('xc' or 'aero': which recognition),
      test(f)  is it done? f: see sum(). Every task also wants a safe landing: down() and field() below
@@ -38,9 +39,9 @@
     ofMin = (v, most) => `${Math.floor(Math.min(v / MIN, most))} of ${most} min`;
 
   const task = (key, name, rec, pay, text, test, more) => ({ key, name, rec, pay, text, test, kind: 'xc', ...more });
-  // The pilot takes over at 150 ft. Leave the turns for flights with full control.
+  // The pilot takes over beside the field. Leave the turns for flights with full control.
   const GUIDED = [
-    task('guidedField', 'Find the field', 10, 10, 'Take over at 150 ft and land safely in the field.', field),
+    task('guidedField', 'Find the field', 10, 10, 'Take over at the field and land safely in it.', field),
     task('guidedFeet', 'Stand it up', 10, 10, 'Level off over the grass and flare to land on your feet in the field.', feet),
     task('guidedSpot', 'Close to the spot', 10, 10, 'Land safely within 100 m of the target.', f => field(f) && f.spot <= 100)
   ];
@@ -128,11 +129,37 @@
     task('climb150', 'A real climb', 15, 20, 'Climb 150 ft in one go. Land in the field.', f => field(f) && f.climb >= 150 * FT, {
       upTo: f => ofFt(f.climb, 150)
     }),
-    task('spot40', 'On the rings', 20, 25, 'Land on the rings of the target, within 37 ft of the middle.', f => f.landed && near(f, 37))
+    task('spot40', 'On the rings', 20, 25, 'Land on the rings of the target, within 37 ft of the middle.', f => f.landed && near(f, 37)),
+    // (the first one with ten flights behind you: FROM_TEN in src/modes/career.js)
+    task(
+      'look',
+      'Have a look around',
+      5,
+      10,
+      'Once clear of the mountain, fly around and look for lift. Stay up 4 minutes, then land in the field.',
+      f => field(f) && f.air >= 4 * MIN,
+      { upTo: f => ofMin(f.air, 4) }
+    )
   ];
   function near(f, ft) {
     return f.spot !== null && f.spot <= ft * FT;
   }
+
+  // Greg's first cross-country flight (career.js): the training hills are 5 miles down the valley (world/worlds/lookout-hills.js)
+  const HILLS_NEAR = 350; // m from the middle of their big field that count as there
+  const atHills = () => {
+    const h = E.world && E.world.places && E.world.places.hills;
+    return !!h && Math.hypot(S.pos.x - h.x, S.pos.z - h.z) < HILLS_NEAR;
+  };
+  const HILLS_TASK = task(
+    'hills',
+    'Land at the training hills',
+    40,
+    40,
+    'Fly 5 miles south-west down the ridge to the training hills, and land safely there.',
+    f => down(f) && f.hills,
+    { upTo: () => (atHills() ? 'THERE: LAND IT' : toGo('hills')) }
+  );
 
   const aero = { kind: 'aero' };
   // Fly over a place in the world (`places` in world/worlds/lookout.js)
@@ -212,6 +239,32 @@
       after: 'wo1',
       upTo: f => ofN(f.wos, 3)
     }),
+    task(
+      'monkey',
+      'Monkey bar',
+      20,
+      25,
+      'Hold the monkey bar for 5 seconds in one go, high up. Land safely.',
+      f => down(f) && f.monkey >= 5,
+      {
+        ...aero,
+        after: 'wo3',
+        upTo: f => ofS(f.monkey, 5)
+      }
+    ),
+    task(
+      'monkey20',
+      'Hang in there',
+      30,
+      45,
+      'Hold the monkey bar for 20 seconds in one go. Land safely.',
+      f => down(f) && f.monkey >= 20,
+      {
+        ...aero,
+        after: 'monkey',
+        upTo: f => ofS(f.monkey, 20)
+      }
+    ),
     task('link3', 'Link three', 25, 35, 'Three wingovers linked, one out of the other. Land safely.', f => down(f) && f.chain >= 3, {
       ...aero,
       after: 'wo3',
@@ -236,7 +289,7 @@
       'Loop it',
       60,
       90,
-      'One loop on the Litespeed: a hard dive, then all the way back. Land safely.',
+      'One loop on the Litespeed: dive to 50 mph, then push the bar all the way out and hold it. Land safely.',
       f => down(f) && f.loops >= 1,
       { ...aero, after: 'link3', rx: true, upTo: f => ofN(f.loops, 1) }
     ),
@@ -313,7 +366,7 @@
       gazebo: false,
       swooped: false
     });
-    Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0 });
+    Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0, monkey: 0 });
   }
   reset();
   const SETTLED = 15; // s after take-off: the dive off the ramp and what comes out of it is no climb
@@ -389,6 +442,8 @@
       T.chain = Math.max(T.chain, chain || 1);
     } else T.rolls++;
   }
+  // The monkey bar, held for t s so far (src/sim/monkey-bar.js)
+  const held = t => (T.monkey = Math.max(T.monkey, t));
   // The corners of the box pattern over the field, in order (`box` in world/worlds/lookout.js); the windsock is the first and the last
   const BOX_NEAR = 85; // m from a corner that count as over it
   const corners = () => {
@@ -400,16 +455,17 @@
   /* The flight in numbers: landed (safely), feet (on them), spot (m from the target, null: not landed), air (s), left, right, row (360s: each way, the
      most in a row the same way), rising (s), climb (m, the most in one go), over (m over launch, the highest), top (m above sea level), base (reached
      cloudbase), above (got over it), seen (places flown over), prox (s close to things,
-     the most in one go), gazebo, swooped (the launch), box (patterns flown), far, dist (m), wos, loops, rolls, chain, tricks (points), course (flown), goal (reached) */
+     the most in one go), gazebo, swooped (the launch), hills (landed at the training hills), box (patterns flown), far, dist (m), wos, loops, rolls, chain, monkey (s, the longest), tricks (points), course (flown), goal (reached) */
   function sum(state, landKind) {
     const { left, right, row, rising, climb, base, box, wos, loops, rolls, chain, top } = T,
-      { seen, prox, above, gazebo, swooped } = T,
+      { seen, prox, above, gazebo, swooped, monkey } = T,
       landed = state === 'landed' && !S.injured,
       flew = S.airT > 0;
     return {
       ...{ left, right, row, rising, climb, base, box, wos, loops, rolls, chain },
-      ...{ seen, prox, above, gazebo, swooped },
+      ...{ seen, prox, above, gazebo, swooped, monkey },
       landed,
+      hills: landed && atHills(),
       feet: landed && FEET.includes(landKind),
       spot: FF.spotD,
       air: flew ? FF.air : 0,
@@ -417,7 +473,7 @@
       over: flew && top > -Infinity ? top - S.launchG : 0,
       far: FF.far,
       dist: FF.dist,
-      tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + FF.woPoints,
+      tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + FF.woPoints + FF.monkey,
       course: SW.wingman.solo(),
       goal: SW.xc.reachedGoal
     };
@@ -427,10 +483,12 @@
     SCHOOL,
     GUIDED,
     OPEN,
-    get: key => GUIDED.find(t => t.key === key) || SCHOOL.find(t => t.key === key) || OPEN.find(t => t.key === key),
+    HILLS_TASK,
+    get: key => [...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK].find(t => t.key === key),
     reset,
     step,
     trick,
+    held,
     sum,
     target,
     corner: () => T.corner

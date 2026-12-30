@@ -1,6 +1,6 @@
 # The game's own address: sinkorsoar.com
 
-The domain is registered at Cloudflare. A Cloudflare Worker (`worker.js`, named `sinkorsoar`) is attached to `sinkorsoar.com` and `www.sinkorsoar.com`
+The domain is registered at Cloudflare, in the owner's own account. A Cloudflare Worker (`worker.js`, named `sinkorsoar`) is attached to `sinkorsoar.com` and `www.sinkorsoar.com`
 as a custom domain and passes every request on to GitHub Pages, so a push to `dev` or `main` shows up at both addresses with nothing else to do.
 
 **Don't set a custom domain in GitHub Pages.** The old address would then forward everything, and players' saves there could never be read again.

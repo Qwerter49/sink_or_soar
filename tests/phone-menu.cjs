@@ -44,12 +44,22 @@ const FINGERPRINT = `(() => {
 })()`;
 
 const PARTS = {
+  /* ---------- The first start asks how to steer ---------- */
+  async firstStart() {
+    const P = open({ saved: { callsign: null } });
+    check('a new player on a phone is asked: tilt or touch', P.shows('#steerAsk'));
+    await P.click('#steerAsk [data-first="touch"]');
+    check('the pick closes the question', !P.shows('#steerAsk'));
+    check('the pick is saved', P.run("store.get('steer')") === 'touch', P.run("store.get('steer')"));
+  },
+
   /* ---------- The menus, before any world exists ---------- */
   async menus() {
     const P = open({ saved: { flights: 3, world: 'lookout', mode: 'free' } });
     check('the page loads without an error', !P.errors.length, P.errors);
     await P.wait(1);
     check('the menu opens on the still picture', onStillMenu(P));
+    check('someone who plays already is not asked how to steer', !P.shows('#steerAsk'));
     check(
       'no world and no 3D picture exist, and nothing of them was downloaded',
       !P.run('E.world') && !P.run('E.renderer') && !P.net.files.length
@@ -91,8 +101,30 @@ const PARTS = {
     await P.click('#btnBoardClose');
     await P.click('SETTINGS');
     check('SETTINGS: no PC graphics on a phone', P.run(`document.getElementById('quality').closest('.pick').hidden`));
-    await P.click('Old look');
-    check('SETTINGS: the cloud choice is kept', P.store.get('groundhorny.cloudLook') === 'old', P.store.get('groundhorny.cloudLook'));
+    check(
+      'SETTINGS: no second place for the vario',
+      !P.run(`document.querySelector('[data-page=settings] .varioPick') || document.getElementById('optVario')`)
+    );
+    P.run(`globalThis.buzzed = 0; navigator.vibrate = () => ++buzzed; setVario(false)`);
+    P.run('SW.gf.setVib(false); buzzed = 0; vibrate(50)');
+    check('Vibration off: nothing vibrates', P.run('buzzed') === 0);
+    P.run('SW.gf.setVib(true); vibrate(50)');
+    check('Vibration on: it does', P.run('buzzed') === 1);
+    await P.click('#btnSoundSettings');
+    check('SOUND says that the vario is muted', /VarioMuted/.test(P.text('#mixLevels')), P.text('#mixLevels'));
+    P.run(
+      `(r => { r.value = 50; r.parentElement.dispatchEvent({ type: 'input', target: r }); })([...document.querySelectorAll('#mixLevels input')].pop())`
+    );
+    check('its slider brings it back', P.run('varioOn') && /Vario50%/.test(P.text('#mixLevels')), P.text('#mixLevels'));
+    await P.click('#mixDone');
+    await P.click('#btnGfxMenu');
+    await P.click('Light');
+    check(
+      'GRAPHICS SETTINGS: the cloud choice is kept',
+      P.store.get('groundhorny.cloudLook') === 'light',
+      P.store.get('groundhorny.cloudLook')
+    );
+    await P.click('#btnGfxBack');
     await P.click('#btnHudMenu');
     await P.click('#btnHudBack');
     await P.click('#btnStepBack');

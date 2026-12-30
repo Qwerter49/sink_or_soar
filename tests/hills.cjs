@@ -107,6 +107,12 @@ const PARTS = {
     check('with the wind up its slope', P.run('E.world.wind.compass') === 345 && P.run('E.world.start.dz') < -0.9);
     P.run('startLaunch()');
     check('it flies', await P.wait(12, "state === 'flying' && S.airT > 2"), P.run('state + crashCause'));
+    P.run("showResult('end')");
+    check(
+      'the results have no highlights, save reel or analysis',
+      P.shows('#result') && !P.shows('#btnHighlights') && !P.shows('#btnSaveReel') && !P.shows('#btnAnalysis')
+    );
+    P.run("result.hidden = true; hud.hidden = false");
     await quitToMenu(P);
 
     const before = maps.files.length;
@@ -121,7 +127,10 @@ const PARTS = {
       (await P.wait(20, "state === 'flying' && SW.tow.on")) && P.run("E.world.key === 'lookout'"),
       P.errors
     );
-    check('and fetches only what is missing', maps.files.length - before === P.run("SW.worldFiles.of('lookout').length") - 1);
+    check(
+      'and fetches only what is missing',
+      maps.files.length - before === P.run("SW.worldFiles.of('lookout').filter(f => !SW.worldFiles.of('hills').includes(f)).length")
+    );
     console.log('WORLD ' + P.run(FINGERPRINT));
     check('no errors', !P.errors.length, P.errors);
   },
@@ -145,15 +154,15 @@ const PARTS = {
     check('no errors', !P.errors.length, P.errors);
   },
 
-  // Every flight at the hills is between 8 and 10 in the morning, by its light; the Full day's clock stays still, and other sites keep midday
+  // Every flight at the hills starts at a sunrise, between 7:06 and 7:36 by its light; the Full day's clock stays still, and other sites keep midday
   async morning() {
     const P = open({ saved: { world: 'hills', mode: 'free', flights: 1, windLevel: 0 } });
     await P.click('#btnFlyLast');
     await P.wait(20, LOADED);
     const hours = P.run(`Array.from({ length: 200 }, () => (resetRun(), SW.dayLight.morning))`);
     check(
-      'each flight has its own hour from 8 to 10',
-      hours.every(h => h >= 8 && h <= 10) && Math.max(...hours) - Math.min(...hours) > 1.8
+      'each flight starts at a sunrise, its own hour from 7.1 to 7.6',
+      hours.every(h => h >= 7.1 && h <= 7.6) && Math.max(...hours) - Math.min(...hours) > 0.3
     );
     // [degrees up, compass bearing] of the sun that lights the picture, on this map that lies north up
     const sun = async hour => {
@@ -161,10 +170,21 @@ const PARTS = {
       await P.wait(0.2);
       return P.run(`[Math.asin(E.SUN_DIR.y) / DEG, (Math.atan2(E.SUN_DIR.x, -E.SUN_DIR.z) / DEG + 360) % 360]`);
     };
-    const early = await sun(8),
-      late = await sun(10);
-    check('at 8 the sun is low in the east', Math.abs(early[0] - 11.4) < 0.5 && Math.abs(early[1] - 86) < 4, early);
-    check('at 10 it is higher, in the southeast', Math.abs(late[0] - 35.7) < 0.5 && Math.abs(late[1] - 104) < 6, late);
+    // A flight starts at a sunrise (7.1 to 7.6), the sun lifted clear of the trees (src/world/worlds/hills.js sunLift)
+    const early = await sun(7.1),
+      late = await sun(7.6);
+    check('at sunrise the sun is low in the east, above the trees', early[0] > 15 && early[0] < 35 && Math.abs(early[1] - 86) < 15, early);
+    check('by the end of the sunrise it is higher, still in the east', late[0] > early[0] && Math.abs(late[1] - 85) < 15, late);
+    // The sun you see is ahead of the pilot and low, whichever hill: [degrees to the right of the launch's way, degrees up]
+    const seen = P.run(`['small', 'big'].map(k => {
+      const [az, el] = E.world.sunrise.disc[k];
+      return [((az - SW.hillsGround.LAUNCHES[k].compass + 540) % 360) - 180, el];
+    })`);
+    check(
+      'the sun is seen ahead of the pilot, low, on both hills',
+      seen.every(([off, el]) => off > 0 && off < 45 && el > 1 && el < 12),
+      seen
+    );
     // The hills have two height grids, not Lookout's three: every number that the shadows' shader reads has to be a number
     P.run('E.renderer.capabilities = { maxVertexTextures: 16, isWebGL2: true }'); // (this page has no graphics chip to ask)
     P.run('SW.hillShade.settle(9, E.SUN_DIR)');
@@ -194,7 +214,7 @@ const PARTS = {
     const P = open({ saved: { world: 'lookout', mode: 'free', flights: 1, windLevel: 0 } });
     await P.click('#btnFlyLast');
     check('Lookout loads first', (await P.wait(20, LOADED)) && P.run("E.world.key === 'lookout'"), P.errors);
-    check('without the hills', !P.net.files.some(f => /hills/.test(f)));
+    check('with the hills on its map', P.net.files.some(f => /lookout-hills/.test(f)) && P.run('!!E.world.places.hills'));
     console.log('WORLD ' + P.run(FINGERPRINT));
     await quitToMenu(P);
     await P.click('CUSTOM FLIGHT');

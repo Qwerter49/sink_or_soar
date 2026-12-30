@@ -14,7 +14,7 @@
      (before CRASH.step), the drone camera (src/render/drone-cam.js) films it.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: util/util.js, modes/freestyle.js, app/run-state.js, render/glider-model.js, sim/flight-state.js, render/camera.js,
-     app/shared.js, render/crash-fx.js, ui/menus.js, ui/hud.js, audio/audio.js, world/engine-world.js, audio/sound-engine.js,
+     app/shared.js, render/crash-fx.js, ui/menus.js, ui/hud.js, audio/audio.js, world/engine-world.js, audio/sound-engine.js, services/clip-store.js,
      THREE (three.js r128, loaded from index.html).
    Used by: audio/audio.js, app/run-state.js, sim/tricks.js, sim/scoring.js, modes/freestyle.js, ui/menus.js, render/drone-cam.js,
      app/main-loop.js.
@@ -22,7 +22,7 @@
 'use strict';
 const HL_HZ = 20,
   HL_N = 30 * 60 * HL_HZ,
-  HL_F = 19; // values per sample (see hlRecord)
+  HL_F = 20; // values per sample (see hlRecord)
 // A sample: 0 t, 1-3 glider position, 4-7 glider quaternion, 8-10 pilot body position, 11-13 pilot body rotation, 14 S.pose,
 // 15 speed as felt (feelV), 16 proximity (S.prox), 17 flags (1 upright)
 // What starts afresh each flight: w samples written, clock and lastT the recording's time now and at the last sample, endT when it landed.
@@ -34,14 +34,14 @@ const _hq = new THREE.Quaternion(),
   _hv = new THREE.Vector3();
 function hlReset() {
   HL.free = mode === 'free';
-  HL.on = !!SW.FEAT.highlights && (freestyle() || HL.free);
+  HL.on = freestyle() || HL.free;
   HL.flight++;
   Object.assign(HL, hlFresh());
   if (HL.on && !HL.buf) HL.buf = new Float32Array(HL_N * HL_F);
 }
 // Each frame, after the flight pose and the flare pose (main-loop.js). reps: the sim speed (5x / 10x run that much game time a frame).
 function hlRecord(dt, reps) {
-  if (!HL.on || !HL.buf) return;
+  if (!HL.on || !HL.buf || SW.breakup.on()) return; // (a glider that broke in the air: the reel ends before that)
   if (state === 'launch') {
     if (HL.launchT == null) HL.launchT = HL.clock;
     HL.clock += dt;
@@ -68,9 +68,10 @@ function hlRecord(dt, reps) {
   B[o + 16] = S.prox;
   B[o + 17] = S.upright ? 1 : 0;
   B[o + 18] = airCue();
+  B[o + 19] = S.barK;
   HL.w++;
 }
-// A moment worth showing. kind: loop, roll, wo, swoop, land, crash.
+// A moment worth showing. kind: loop, roll, wo, swoop, monkey, land, crash.
 function hlMark(kind, name, pts, extra) {
   if (!HL.on) return;
   HL.marks.push({ kind, name, pts: pts || 0, t: HL.clock, ...extra });
@@ -113,6 +114,7 @@ function hlSample(t) {
   HLS.v = L(15);
   HLS.prox = L(16);
   HLS.air = L(18);
+  HLS.barK = L(19);
   return HLS;
 }
 function hlPos(t, out) {
@@ -223,6 +225,7 @@ const HL_SHOT = {
   roll: 'lead',
   wo: 'track',
   swoop: 'flyby',
+  monkey: 'lead',
   land: 'dolly',
   crash: 'blooper',
   launch: 'reveal'
@@ -231,7 +234,7 @@ const HL_LEN = 30; // s of reel
 const HL_LAUNCH = 5, // the launch clip that opens the reel, s
   HL_LAUNCH_MIN = 3; // the least of it when a moment comes right off the ramp
 // The stretch of flight a moment needs, s before and after its mark (a swoop's depends on how long the pass was).
-const HL_AROUND = { loop: [4.5, 1.5], roll: [3.5, 1.2], wo: [4, 1.2] };
+const HL_AROUND = { loop: [4.5, 1.5], roll: [3.5, 1.2], wo: [4, 1.2], monkey: [5, 0.7] };
 function hlWin(m) {
   if (m.kind === 'swoop') {
     const s = m.t - 0.5 - m.dur;
@@ -434,7 +437,8 @@ function hlPlay(save) {
   if (state !== 'replay') HL.prev = state;
   state = 'replay';
   HL.blooper = false;
-  if (HL.crash) CRASH.reset();
+  if (HL.crash || SW.breakup.on()) CRASH.reset();
+  SW.parachute.hide();
   result.hidden = true;
   hud.hidden = true;
   hlEl.box.hidden = false;
@@ -482,6 +486,7 @@ function hlReplayPose(dt) {
   body.position.copy(HLS.bp);
   body.rotation.set(HLS.br.x, HLS.br.y, HLS.br.z);
   S.pose = HLS.pose;
+  S.barK = HLS.barK;
 }
 // The game's own sounds in the reel (no music): wind by the recorded speed, the swoop hiss by the recorded proximity, and the
 // trick and landing beeps again as each moment comes round. (The crash crunch comes from the blooper's CRASH.start.)
@@ -532,8 +537,7 @@ function hlStop(done) {
      The first watch of a flight's reel records it (SAVE REEL during playback saves when it ends; SAVE REEL after a finished watch saves
      at once; SAVE REEL with no video plays and records, then saves). While it plays a 2D canvas copies each rendered frame (scaled down, with the bars, fade and
      progress line the DOM overlay would show) into MediaRecorder together with the game's sound (a MediaStreamDestination off the
-     master gain). mp4 where the browser can, else webm. Saving: the artifact frame refuses downloads, so claude.use('downloads')
-     (needs the capability declared on the artifact), else a plain download link (localhost, the PC dev server). */
+     master gain). mp4 where the browser can, else webm. Saved with SW.clipStore.saveFile (src/services/clip-store.js). */
 // on: recording now; want: save it when the reel ends; blob: this flight's video; cv, cx: the canvas copied into; dst: the sound's tap;
 // flight: the flight blob belongs to; saving: a save is under way; w, h: the video's size.
 const REC = {
@@ -551,15 +555,8 @@ const REC = {
   w: 0,
   h: 0
 };
-// The best video format this browser records ('' for none).
-const recMime = () =>
-  (window.MediaRecorder &&
-    ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'].find(
-      m => MediaRecorder.isTypeSupported(m)
-    )) ||
-  '';
 const recBtn = $('btnSaveReel'),
-  recOk = () => !!recMime() && !!HTMLCanvasElement.prototype.captureStream;
+  recOk = () => !!SW.clipStore.videoMime();
 function recLabel() {
   recBtn.textContent = REC.saving ? 'SAVING…' : REC.blob ? `SAVE REEL · ${(REC.blob.size / 1048576).toFixed(1)} MB` : 'SAVE REEL';
   // during playback: shown while this watch is recording; once tapped, the video saves itself when the reel ends
@@ -581,7 +578,7 @@ function recShowBtn() {
   recLabel();
 }
 function recStart() {
-  const mime = recMime(),
+  const mime = SW.clipStore.videoMime(),
     src = SW.engine.renderer.domElement;
   if (!mime || REC.on) return;
   try {
@@ -678,29 +675,8 @@ async function recSave() {
   const name = `sink-or-soar-reel-${HL.flight}.${REC.mime.startsWith('video/mp4') ? 'mp4' : 'webm'}`;
   REC.saving = true;
   recLabel();
-  try {
-    const inApp = window.claude && window.claude.use,
-      dl = inApp ? await window.claude.use('downloads') : null;
-    if (inApp && !dl) {
-      showFlash('SAVING IS ONLY FOR THE OWNER IN THIS APP: USE THE PC BUILD', 'bad');
-    } else if (dl) {
-      await dl.save({ filename: name, data: REC.blob });
-      showFlash('REEL SAVED', 'trick');
-    } else {
-      const u = URL.createObjectURL(REC.blob),
-        a = document.createElement('a');
-      a.href = u;
-      a.download = name;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(u), 60000);
-      showFlash('REEL SAVED TO DOWNLOADS', 'trick');
-    }
-  } catch (e) {
-    const why = { declined: 'SAVE CANCELLED', host_unavailable: 'THIS APP CANNOT SAVE FILES: OPEN IT IN A BROWSER' };
-    showFlash(why[e && e.code] || 'SAVE FAILED', 'bad');
-  }
+  const r = await SW.clipStore.saveFile(REC.blob, name, 'REEL'); // (src/services/clip-store.js)
+  showFlash(r.words, r.ok ? 'trick' : 'bad');
   REC.saving = false;
   recLabel();
 }

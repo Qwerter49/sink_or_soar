@@ -19,8 +19,6 @@
 (function () {
   'use strict';
   const { linear } = SW.util;
-  // The Full day is there only on a page that says window.SW_FEATURES = { fullDay: true }, as index.html does.
-  SW.FEAT.fullDay = !!SW.FEAT.fullDay;
   const RAD = Math.PI / 180;
 
   const SUNRISE = 7,

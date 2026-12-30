@@ -1,8 +1,11 @@
 /* Cloud air: what the air does close under, inside, beside and above a cumulus. docs/CLOUDS.md tells it in plain words, with the sources.
 
-   Four things, all measured from the clouds you can see:
-   - cloud suck: a thermal does not stop at cloud base. Under a strong one the lift grows over the last SUCK.from metres, carries on into the
-     cloud and dies out at its top. The core stands a little upwind of the cloud's middle.
+   A cumulus is building, built or dying (STAGE), and looks like it: it grows up small and tall, spreads out, and at the end goes flat and thin.
+   Five things, all measured from the clouds you can see:
+   - cloud suck, only while it is building: the thermal does not stop at cloud base. Under a strong one the lift grows over the last SUCK.from
+     metres, carries on into the cloud and dies out at its top. The core stands a little upwind of the cloud's middle.
+   - weak lift, once it is built and while it dies: the core of its thermal goes soft near base, and under the whole cloud the air rises gently,
+     which ends in the cloud's lowest part (WEAK). This is the usual cloud: it lasts more than twice as long as the building.
    - side lift: when the wind grows with height, it has to climb over the slower cloud. That makes a band of smooth lift in the clear air on the
      upwind side, best a little under one cloud radius out from the edge, from under base to well over the top. Downwind the air comes down again.
      No wind, no band.
@@ -10,10 +13,11 @@
    - everywhere else above base the air is still.
 
    How it works: the sites (site-air.js, valley-thermals.js) make one entry per cumulus with make(), from the same puffs that are drawn, and keep
-   its place, size and thermal up to date with set() every frame. engine-world.js asks lift() for the climb of the air (m/s) and rough() for the
-   turbulence. Lower than REACH under base nothing here changes the air.
+   its place, size and thermal up to date with set() and age() every frame. engine-world.js asks lift() for the climb of the air (m/s) and rough()
+   for the turbulence. Lower than REACH under base only the weak lift changes the air, and that never takes lift away there; lower than
+   WEAK.all[0] nothing does.
 
-   To tune it: SUCK, SIDE and SKIRT below. Lengths named "radii" grow with the cloud (a big one is about 400 m from middle to edge).
+   To tune it: STAGE, SUCK, WEAK, SIDE and SKIRT below. Lengths named "radii" grow with the cloud (a big one is about 400 m from middle to edge).
    Uses: util/util.js (at load); sim/wind.js, sim/coring.js (in flight). Load it before the worlds.
    Used by: world/engine-world.js, world/worlds/site-air.js, world/worlds/valley-thermals.js, tests/cloud-lift.cjs.
 */
@@ -21,7 +25,26 @@
   'use strict';
   const { clamp, lerp, smooth, monotone } = SW.util;
 
-  const SUCK = {
+  /* How far a cloud's thermal is through its working time, 0 .. 1: a cloud shows at about 0.12 and is gone at 1. */
+  const STAGE = {
+      built: [0.36, 0.48], // building up to the first, built from the second
+      dying: [0.66, 1], // it starts to die at the first, and is gone at the second
+      young: 0.45, // how wide a new cloud is, share of full size...
+      tall: 1.6, // ...and how high for its width while it builds
+      old: [0.85, 0.4, 0.5, 0.72] // at its end: how wide, how high for its width, how solid it still looks, and how bright
+    },
+    // The lift under a cloud that is built or dying
+    WEAK = {
+      share: 0.65, // of its thermal's full strength...
+      most: 2.1, // m/s: ...and never more than this (a glider sinks 1 to 1.5 in its turns)
+      dying: 0.75, // the share of it that is left at the cloud's end
+      all: [700, 350], // m under base: under the whole cloud the air rises like that, from the first on a little, from the second fully
+      core: [350, 120], // m under base: a stronger core goes soft from the first on, and is no stronger than the rest from the second
+      base: 0.75, // the share of it at base, so that you come to a stop about there...
+      into: 80, // m over base: ...and here the cloud's inside takes over
+      inside: 0.3 // m/s in there
+    },
+    SUCK = {
       from: 250, // m under base where the pull starts
       core: [2.2, 3.6], // m/s: a thermal of the first strength is not pulled at all, one of the second fully
       under: 0.2, // how much stronger the core is at base (share of its strength)...
@@ -87,7 +110,9 @@
         S: 0, // its thermal: strength (m/s)...
         cr: 1, // ...core radius (m)...
         lk: 0, // ...how much its column leans, m downwind per m of height and m/s of wind...
-        fwd: 0 // ...or, for one that does not lean, how far upwind of the cloud's middle it stands, m
+        fwd: 0, // ...or, for one that does not lean, how far upwind of the cloud's middle it stands, m
+        young: 0, // 1 while it is building .. 0 once it is built
+        weak: 0 // m/s: the lift under it when it is not building
       };
     c.off.set(c.at);
     for (let a = 0; a < 12; a++) {
@@ -120,6 +145,23 @@
     c.lk = lk;
     c.fwd = fwd;
     c.tall = tall;
+  }
+  // 1 while a cloud is building .. 0 once it is built. done: how far its thermal is through its working time, 0 .. 1.
+  const building = done => smooth(STAGE.built[1], STAGE.built[0], done);
+  // How a cloud looks then, as shares of full: { wide, tall (its height for its width), solid, bright }.
+  const seen = { wide: 1, tall: 1, solid: 1, bright: 1 };
+  function look(done) {
+    const old = smooth(...STAGE.dying, done);
+    seen.wide = lerp(STAGE.young, 1, smooth(0.12, STAGE.built[1], done)) * lerp(1, STAGE.old[0], old);
+    seen.tall = lerp(lerp(1, STAGE.tall, building(done)), STAGE.old[1], old);
+    seen.solid = lerp(1, STAGE.old[2], old);
+    seen.bright = lerp(1, STAGE.old[3], old);
+    return seen;
+  }
+  // Tells cloud c its stage: done as above; full: how strong its thermal is at its best at this hour, m/s.
+  function age(c, done, full) {
+    c.young = building(done);
+    c.weak = Math.min(WEAK.most, WEAK.share * full) * lerp(1, WEAK.dying, smooth(...STAGE.dying, done));
   }
   const clear = () => (list.length = 0);
   /* How far downwind of its thermal's core at base a cloud's middle is, m, for a cloud that drifts with its thermal (site-air.js, cloud
@@ -175,12 +217,57 @@
   /* ---------- The air ---------- */
   const sinks = [], // for lift(): the sink of each cloud near by...
     depths = []; // ...and how deep in it the point is
+  /* The weak lift under the clouds that are built or dying, at p. Afterwards calm holds: to: how fast the air rises there, m/s; up: how much of
+     that it gets where it rises less, 0..1; down: how much of a stronger lift is taken away, 0..1. */
+  const calm = { to: 0, up: 0, down: 0 };
+  function settle(p, b) {
+    const y = p.y,
+      over = Math.max(0, y - b),
+      whole = smooth(b - WEAK.all[0], b - WEAK.all[1], y),
+      soft = smooth(b - WEAK.core[0], b - WEAK.core[1], y);
+    let sum = 0,
+      weights = 0,
+      none = 1,
+      stays = 1, // the share of the point that no building cloud's core has
+      up = 0;
+    calm.to = calm.up = calm.down = 0;
+    if (y <= b - WEAK.all[0]) return calm;
+    for (const c of list) {
+      if (c.k < 0.02) continue;
+      const dx = p.x - c.x,
+        dz = p.z - c.z,
+        far = c.R * c.size + 450;
+      if (Math.abs(dx) > far || Math.abs(dz) > far) continue;
+      const grown = smooth(0, 0.4, c.k),
+        back = c.lk * (SW.CLOUD.up - Math.min(0, y - b)) * V.speed + c.fwd,
+        d = Math.hypot(dx + W.ux * back, dz + W.uz * back) / c.cr;
+      if (c.S > 0) stays *= 1 - c.young * grown * smooth(SUCK.wide, 0.7, d);
+      const m = (1 - c.young) * grown;
+      if (m <= 0) continue;
+      const under = m * smooth(40, -80, edge(c, dx, dz, over)), // under the cloud, or in it
+        core = m * smooth(SUCK.wide, 0.9, d) * smooth(b + 80, b, y),
+        w = Math.max(under, core);
+      if (w <= 0) continue;
+      up = Math.max(up, under);
+      none *= 1 - w;
+      sum += w * c.weak;
+      weights += w;
+    }
+    if (!weights) return calm;
+    calm.to = lerp((sum / weights) * lerp(1, WEAK.base, smooth(b - 100, b, y)), WEAK.inside, smooth(b, b + WEAK.into, y));
+    calm.up = up * whole;
+    calm.down = (1 - none) * stays * soft;
+    return calm;
+  }
+  const settled = (air, q) => air + (q.to - air) * (q.to > air ? q.up : q.down);
+
   /* The climb of the air at p, m/s. b: cloud base, m. raw: what the thermals, the ridges and the rest give there, before cloud base counts (0
      from base up). D: the dev sums (SW.liftDbg) or undefined: side lift counts as ridge lift there. */
   function lift(p, b, raw, D) {
     const y = p.y;
-    if (y <= b - REACH) return raw;
+    if (y <= b - WEAK.all[0]) return raw;
     readWind(b);
+    if (y <= b - REACH) return settled(raw, settle(p, b));
     const h = smooth(b - FADE, b, y), // 0: the thermals' own lift .. 1: the clouds'
       up = Math.max(0, y - b);
     let core = 0, // m/s, from the clouds' thermals
@@ -207,7 +294,7 @@
         d = Math.hypot(dx + W.ux * back, dz + W.uz * back) / c.cr,
         own = smooth(1, 0.55, d);
       if (d < SUCK.wide) {
-        const pull = smooth(...SUCK.core, c.S),
+        const pull = c.young * smooth(...SUCK.core, c.S),
           near = smooth(b - SUCK.from, b, y),
           x = up / (top - b),
           v = (1 + pull * (SUCK.under * near + SUCK.inside * smooth(0, 0.6, x))) * smooth(1.1, 0.8, x),
@@ -258,7 +345,9 @@
       D.cloud *= 1 - h;
     }
     core += Math.max(0, street - streetOwn);
-    return Math.min(SUCK.most, raw * (1 - h) + core + SUCK.rest * inC * h * (1 - heart) + side - sink);
+    const q = settle(p, b),
+      air = settled(raw * (1 - h) + core + SUCK.rest * inC * h * (1 - heart), q);
+    return Math.min(SUCK.most, air + side * (1 - Math.max(q.up, q.down)) - sink);
   }
 
   /* How rough a cloud makes the air at p (added to the turbulence strength, src/sim/wind.js): very rough inside, a little in the sink
@@ -281,6 +370,11 @@
     }
     return out;
   }
+  // 0 .. 1: how much of a strong core's lift, and of its bumps, a built or dying cloud takes away at p.
+  function softness(p, b) {
+    readWind(b);
+    return settle(p, b).down;
+  }
   // 0 .. 1: how deep in a cloud p is.
   function depth(p, b) {
     let out = 0;
@@ -288,5 +382,25 @@
     return out;
   }
 
-  SW.cloudAir = { list, make, turn, set, clear, ahead, lift, rough, depth, REACH, SUCK, SIDE, SKIRT };
+  SW.cloudAir = {
+    list,
+    make,
+    turn,
+    set,
+    building,
+    look,
+    age,
+    clear,
+    ahead,
+    lift,
+    rough,
+    softness,
+    depth,
+    REACH,
+    STAGE,
+    SUCK,
+    WEAK,
+    SIDE,
+    SKIRT
+  };
 })();

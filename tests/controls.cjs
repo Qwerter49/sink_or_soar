@@ -29,7 +29,8 @@ H.run(`store.set('mode','free'); mode='free'; store.set('windLevel','0'); E.lift
   var __row = () => { if (SW.ctlTrace && SW.ctlTrace.row) return SW.ctlTrace.row(); axes(); const r4 = x => Math.round(x * 1e4) / 1e4;
     return [S.airT, input.pitch, input.roll, Math.atan2(-_r.y, _u.y) / DEG, Math.asin(clamp(_f.y, -1, 1)) / DEG, S.v, S.vel.y, S.pos.x, S.pos.y, S.pos.z].map(r4); };`);
 const out = {};
-for (const gk of ['falcon', 'sport', 'rx']) {
+// (a flight starts from what the one before it left behind, so a new glider goes last: the traces of the others stay as they are)
+for (const gk of ['falcon', 'sport', 'rx', 'gecko']) {
   out[gk] =
     H.run(`(() => { applyGlider('${gk}'); resetRun(); startAirborne('l2000'); if (SW.tow && SW.tow.on) SW.tow.release(); /* (Build 451+: dev starts begin on tow; the suite flies free from the start) */ const dt = 1 / 60, rows = [], sc = ${JSON.stringify(SCRIPT)};
     for (let i = 0; i < 30 * 60; i++) { const t = i * dt, seg = sc.find(s => t >= s[0] && t < s[1]) || [0, 0, 0, 0];
@@ -48,9 +49,14 @@ if (update || !fs.existsSync(file)) {
 }
 const gold = JSON.parse(fs.readFileSync(file, 'utf8')).traces;
 let bad = 0;
+const COLS = 10,
+  Y = 8, // the column of the height
+  r4 = v => Math.round(v * 1e4) / 1e4;
 for (const gk of Object.keys(out)) {
-  const a = out[gk],
-    b = gold[gk] || [];
+  // heights are compared from where the flight starts (2000 ft over the ramp), so that the ramp can be rebuilt higher or lower
+  const fromStart = rows => rows.map(r => (r.length === COLS ? r.map((v, i) => (i === Y ? r4(v - rows[0][Y]) : v)) : r)),
+    a = fromStart(out[gk]),
+    b = fromStart(gold[gk] || []);
   let first = -1;
   for (let i = 0; i < Math.max(a.length, b.length); i++)
     if (JSON.stringify(a[i]) !== JSON.stringify(b[i])) {

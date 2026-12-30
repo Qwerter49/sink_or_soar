@@ -1,9 +1,7 @@
 /* The thermal ride: once you have cored a thermal the glider keeps circling in it by itself, and time runs faster and faster until cloud base is
    near or the thermal fades. A mode of sim/autopilot.js, which hands the bar and the speed over and back.
 
-   It starts
-     - once you have banked (RIDE.banked) and turned a full circle one way in a thermal. Picking a sim speed does not start it
-     - at once when the glide of sim/glide-cruise.js has brought you to the middle of one.
+   It starts once you have banked (RIDE.banked) and turned a full circle one way in a thermal. Picking a sim speed does not start it.
    It ends, back at 1x and with the wing in your hands, when
      - you steer firmly against the turn or pull in hard, tap the screen, the lit speed or its button, or go upright. It does not start again by itself until you
        have leveled the wings or left that thermal
@@ -14,7 +12,7 @@
 
    It is on rails: a ring round the middle that the thermal reports (at a lower level: beside it, sim/thermal-skill.js), wind or not, flown at a calm turn rate at any sim speed (settle). The thermal does not die under it: its age stands still at its best (stayAlive) and runs on after the ride.
 
-   To tune it: RIDE below. Uses: util/util.js, sim/autopilot.js, sim/thermal-skill.js, app/tryouts.js; in flight sim/coring.js, sim/flight-state.js, config/gliders.js, ui/settings.js (simpleCtl,
+   To tune it: RIDE below. Uses: util/util.js, sim/autopilot.js, sim/thermal-skill.js, app/tryouts.js; in flight sim/coring.js, sim/flight-state.js, config/gliders.js, ui/settings.js (
      lenF), ui/hud.js (showFlash), world/engine-world.js. Test: tests/easy-soaring.cjs. */
 (() => {
   'use strict';
@@ -51,7 +49,6 @@
     weak = 0, // s it has been too weak
     out = 0, // s the hands have asked to get out
     under = RIDE.under[0], // m, as RIDE.under, for this thermal
-    asked = 0, // s of the game left in which it starts at once, asked to by the glide that ended here
     pulled = 0; // the bar's pitch at the start
   const toTop = () => ((E.world && E.world.cloudBase) || 1829) - under - S.pos.y;
   // Is it a very strong thermal, or is the rough air under a very strong one's cloud (a neighbor's lift counts too) close above?
@@ -70,16 +67,13 @@
     else turned += (G * Math.sin(bank) * TURN * dt) / Math.max(S.v, 7);
     under = RIDE.under[inside && strong() ? 1 : 0];
     if (!SW.tryouts.on('ride') || toTop() < 60 || S.agl < RIDE.low + 20) return 0;
-    asked = Math.max(0, asked - dt);
-    const brought = inside && asked > 0;
-    if (!brought && (left === core.of || Math.abs(turned) < RIDE.turned)) return 0;
+    if (left === core.of || Math.abs(turned) < RIDE.turned) return 0;
     const side = S.vdir.x * (core.z - S.pos.z) - S.vdir.z * (core.x - S.pos.x); // + : the middle is to the right
     dir = Math.sign(Math.abs(bank) > 5 * DEG ? bank : side) || 1;
     weak = out = turned = flown = other = 0;
     climb = Math.max(climb, core.climb * 0.6);
     pulled = input.pitch;
     ride.on = true;
-    asked = 0;
     SW.thermalSkill.begin();
     ringStart(bank);
     showFlash('RIDING THE THERMAL');
@@ -128,7 +122,7 @@
     S.v = Math.max(S.v, V_STALL * 1.12); // (the rough air under a cloud can't stall it out of the thermal)
     axes();
     const bank = bankNow(),
-      full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax; // what the whole bar asks for (rollRate, sim/flight.js)
+      full = GL.bankMax; // what the whole bar asks for (rollRate, sim/flight.js)
     const want = RIDE.bank * dir;
     input.roll = clamp((want + (want - bank) * 1.5) / full, -1, 1);
     input.pitch = clamp(-0.08 + (V_STALL * 1.28 - S.v) * 0.2, -0.08, 0.4); // near the slowest sink, and no slower
@@ -231,9 +225,7 @@
     text: () =>
       `RIDING THE THERMAL · ${SW.career.on() ? `LEVEL ${SW.thermalSkill.level()} · ` : ''}${fmtN(Math.max(0, lenF(toTop() + under)))} ${lenU()} TO BASE · TAP TO STOP`
   };
-  /* For the glide that brings you here (sim/glide-cruise.js): ready: a ride could start now; ask: start it as soon as nothing else flies. */
-  const ready = () => SW.tryouts.on('ride') && core.there && core.climb > 0.6 && core.w > 0.6 * core.climb && toTop() > 60;
-  SW.ride = { RIDE, RING, ring, ready, ask: () => (asked = 5), on: () => SW.autopilot.is(ride) };
+  SW.ride = { RIDE, RING, ring, on: () => SW.autopilot.is(ride) };
   SW.autopilot.modes.unshift(ride); // (in a thermal it comes before anything else)
   SW.tryouts.add(
     'ride',

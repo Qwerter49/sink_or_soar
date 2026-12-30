@@ -158,6 +158,20 @@ SW.pilotPose = (() => {
     hips: 0.1, // ...and the hips farther still
     reach: [0.93, 0.985] // of the arms' whole length: from the first on the bar pulls the body along, and beyond the second they never go
   };
+  /* The monkey bar (src/sim/monkey-bar.js): the hands on the uprights, the feet on the base tube where the hands were, the seat hanging back between them. The
+     body holds on to the control frame, so all of it is in the glider's own frame and goes with it. */
+  const MONKEY = {
+    f: 0.14, // m: the shoulders ahead of the glider's middle...
+    y: -0.95, // ...and above it
+    lean: -22 * DEG, // leaning back
+    neck: -0.35, // rad: the chin down at the most, to look ahead
+    grip: 0.44, // where on the uprights the hands are: 0 the top .. 1 the bar
+    knee: 0.24, // m: each knee from the middle
+    side: 0.1, // m: how far the body goes to the side at a full weight shift...
+    pull: 0.1, // ...and ahead or back with the bar
+    foot: [-0.03, 0.1], // m: the ankle from the bar, ahead and up...
+    toe: -18 * DEG // ...and the toes up
+  };
   /* Coming upright and going prone, each from 0 (its start) to 1 (done), and which part of it each thing takes. Both ways the feet go first, and the
      hands follow one at a time, the second when the first has hold. The time all of it takes: render/glider-model.js UPRIGHT_S and PRONE_S. */
   const PARTS = {
@@ -273,6 +287,9 @@ SW.pilotPose = (() => {
     cross: 0, // 0 .. 1: the ankles crossed (CROSS)
     tuck: 0, // 0 .. 1: the knees up over close ground (TUCK)
     gait: 0, // strides so far, both feet
+    monkey: 0, // 0 .. 1: up on the bar (MONKEY)...
+    aside: 0, // m: ...the body to the right...
+    footX: 0, // ...and each foot from the middle
     set: false // (the first step puts everything where it belongs, with no swing)
   });
 
@@ -360,6 +377,7 @@ SW.pilotPose = (() => {
        thrown   0..1: the nose has hit the ground and the pilot is thrown forward
        dragged  0..1: the glider is on its wheels, or nearly, and the ground pushes the pilot flat behind the bar, the legs trailing (sim/hill-flight.js)
        prone    { f, y, turn }: where the shoulders are when prone, in the glider's own frame, and the body's nose up from its line (hang)
+       monkey   { k: 0 .. 1 how far up on the bar, pull, shift: the bar as in hang, bar: { f, y, x } the right hand's place on the base tube } (yours only)
        at       { f, y, lean } (replays only): where the shoulders are and how the torso leans, instead of working it out
      } */
   const G_ = { f: 0, y: 0, lean: 0 };
@@ -501,8 +519,18 @@ SW.pilotPose = (() => {
     P.f = lerp(lying.f, A.f, up);
     P.y = lerp(lying.y, A.y, up);
     P.lean = lerp(LYING - I.pitch - I.prone.turn, A.lean, up);
+    const onBar = I.monkey,
+      mk = (P.monkey = onBar ? smooth(0, 1, onBar.k) : 0);
+    P.aside = mk ? mk * MONKEY.side * onBar.shift : 0;
+    if (mk) {
+      const sat = onGlider(MONKEY.f + MONKEY.pull * onBar.pull, MONKEY.y, I.pitch);
+      P.f = lerp(P.f, sat.f, mk);
+      P.y = lerp(P.y, sat.y, mk);
+      P.lean = lerp(P.lean, MONKEY.lean - I.pitch, mk);
+      P.footX = onBar.bar.x;
+    }
     if (I.at) Object.assign(P, I.at);
-    P.neck = clamp(P.lean + I.pitch * (1 - up), 0, 1.75); // (upright they look at the horizon, prone along the wing)
+    P.neck = clamp(P.lean + I.pitch * (1 - up), MONKEY.neck * mk, 1.75); // (upright they look at the horizon, prone along the wing)
     for (const k of [0, 1]) P.hands[k] = part(w => w.hands[k], I.up, rising);
     const out = part(w => w.legs, I.up, rising);
     P.legsOut = smooth(0, 0.35, out);
@@ -568,6 +596,15 @@ SW.pilotPose = (() => {
           toe = lerp(Math.min(toe, 0.1), FINAL.skim.toe, trails);
         }
       }
+      if (mk) {
+        // the feet on the base tube, one after the other
+        const k = smooth(i * 0.3, 0.7 + i * 0.3, mk),
+          foot = onGlider(onBar.bar.f + MONKEY.foot[0], onBar.bar.y + MONKEY.foot[1], I.pitch);
+        reachFor(foot.f - hF, foot.y - hY);
+        l.phi = lerp(l.phi, bend.phi, k);
+        l.kap = lerp(l.kap, bend.kap, k);
+        toe = lerp(toe, MONKEY.toe - I.pitch, k);
+      }
       l.toe = dt > 0 ? lerp(l.toe, toe, Math.min(1, dt * 25)) : toe;
     });
 
@@ -575,6 +612,7 @@ SW.pilotPose = (() => {
     const flare = Math.max(steep, (I.flying ? I.final : 0) * smooth(2 * DEG, 14 * DEG, I.pitch)),
       below = lerp(HANDS.below, RUN.hands, leaning * footing) * (1 - trail);
     let grip = lerp(clamp(alongUpright(P.y + P.lower - below, I.pitch, I.sz), HANDS.highest, HANDS.lowest), HANDS.flare, flare);
+    grip = lerp(grip, MONKEY.grip, mk);
     while (grip > HANDS.highest && away(grip, P) > arm && away(grip - 0.02, P) < away(grip, P)) grip -= 0.02;
     P.grip = dt > 0 ? lerp(P.grip, grip, Math.min(1, dt * (away(P.grip, P) > arm ? 30 : 12))) : grip; // (at once where the arms don't reach)
     const reach = up * clamp(howLow(P.grip, P), 0, HANDS.lower);
@@ -590,7 +628,27 @@ SW.pilotPose = (() => {
   }
 
   // How far to its own side of the middle an ankle is: `apart` m, or over to the other side when they are crossed
-  const ankleSide = (P, apart) => lerp(apart, -CROSS.side, smooth(0.35, 1, P.cross));
+  // (sd: that side, -1 or 1). On the bar the feet stay where they are as the body goes to the side
+  const ankleSide = (P, apart, sd = 1) => lerp(lerp(apart, -CROSS.side, smooth(0.35, 1, P.cross)), P.footX - sd * P.aside, P.monkey);
 
-  return { BODY, STRAP, HANDS, STAND, RUN, HANG, FINAL, CROSS, TUCK, PRONE, PARTS, ankleSide, fresh, step, hang, hangPoint, onGlider };
+  return {
+    BODY,
+    STRAP,
+    HANDS,
+    STAND,
+    RUN,
+    HANG,
+    FINAL,
+    CROSS,
+    TUCK,
+    PRONE,
+    MONKEY,
+    PARTS,
+    ankleSide,
+    fresh,
+    step,
+    hang,
+    hangPoint,
+    onGlider
+  };
 })();

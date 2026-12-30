@@ -397,6 +397,14 @@ document.querySelectorAll('button[data-air]').forEach(b =>
   })
 );
 
+// The scene of a great flying day (src/scenes/great-day.js), from the DEV screen's SCENES row
+$('btnGreatDay').addEventListener('click', () => {
+  if (state === 'loading') return;
+  $('devScreen').hidden = true;
+  initAudio();
+  SW.greatDay.open();
+});
+
 /* Lift viewer: particles that drift with the wind and rise with the lift, kept where the lift is, coloured by strength only
      (blue weak .. red 1500 fpm). Strong lift stands out from weak: particles are placed
      with a chance that grows with the lift there (so a core holds many times more than the thermal's edge), rise faster than linearly
