@@ -106,7 +106,7 @@ jobs:
         run: node tests/own-body.cjs
       - name: The chase cam (the glider in the middle of the picture, looking around in the air, over trees, on the ramp and on landing)
         run: node tests/follow-cam.cjs
-      - name: The great flying day (a scripted scene: clear of the ramp and the trees, the loop, the wingovers, everything put back)
+      - name: The great flying day (a scripted scene, clear of the ramp and the trees, the loop, the wingovers, everything put back)
         run: node tests/great-day.cjs
       - name: The pilot on launch and landing (straight legs, the lean, the strap, feet that don't slide, on every glider)
         run: node tests/pilot-pose.cjs
