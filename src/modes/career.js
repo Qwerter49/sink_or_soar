@@ -66,6 +66,7 @@
     { flights: 20, wind: 8, to: 12 }
   ];
   const FIRST_AERO = ['wo1', 'wo3']; // the aerobatics tasks of flights AERO_AT to FREE_AT, in order
+  const GUIDE_FLIGHTS = 10; // the instructor takes you to the field on your first flights (src/sim/school-ferry.js)
   const BEHIND = 1, // mph from behind at the most, as long as you have limits
     CALM = 0.5, // mph
     TEN_AT = 10, // flights before Dusty says how things work from here, and about thermals the flight after
@@ -84,6 +85,7 @@
      per: s in the air that take one more. */
   const ENERGY = { most: 200, flight: 10, per: 600, work: 10 }, // work: an hour
     REST = { night: 60, sleep: 120, off: 200 }, // what you get back: up early, sleeping in until LATE, or the whole next day off
+    NAP = 5, // an hour of rest at the flight park, waiting for the evening
     LATE = 12;
   const flightTakes = air => ENERGY.flight + Math.floor(air / ENERGY.per),
     canWork = (s, hours) => s.energy >= ENERGY.work * hours;
@@ -574,6 +576,35 @@
   /* ---------- May you launch? ---------- */
   const fullKit = s => KIT.every(k => s.kit[k]) && s.fly !== 'school';
   const _air = {};
+  /* Is it the hour that keeps you on the ground? { words, gear: it is your gear that is missing for midday }, or null. The evening, from
+     MIDDAY[1] on, is open to everybody. */
+  function hoursShut(s, hour) {
+    const l = limitsOf(s);
+    if (l && hour >= l.to && hour < MIDDAY[1])
+      return {
+        gear: false,
+        words: `Flight ${s.flights + 1}: no launches from ${SW.day.text(l.to)} to ${SW.day.text(MIDDAY[1])}. Work, or rest until then.`
+      };
+    if (hour >= MIDDAY[0] && hour < MIDDAY[1] && !fullKit(s))
+      return {
+        gear: true,
+        words: `Midday air takes your own glider, a pod, a full face helmet and a parachute. Fly before ${SW.day.text(MIDDAY[0])}${l ? '' : ` or after ${SW.day.text(MIDDAY[1])}`}.`
+      };
+    return null;
+  }
+  // The same, only when the hour is the first thing in the way
+  function timeShut() {
+    const why = stop(),
+      shut = why && hoursShut(look(), SW.day.hour);
+    return shut && shut.words === why ? shut : null;
+  }
+  // Rest at the flight park until the evening, without ending the day. Returns the hours it takes (the caller moves the clock on)
+  function nap() {
+    const hours = MIDDAY[1] - SW.day.hour;
+    if (!(hours > 0)) return 0;
+    change(s => (s.energy = Math.min(ENERGY.most, s.energy + Math.round(NAP * hours))));
+    return hours;
+  }
   /* Why you may not launch right now, in a few words; '' when you may. In an event the air is your own
      call; the Wingman Weekend still asks for a glider in one piece, as its days leave time to work and to repair (a competition's don't). */
   function stop() {
@@ -592,10 +623,8 @@
       return `Torn: ${wing.torn < 3 ? 'patch the sail' : 'buy a new sail'} in the shop first ($${tearPrice(s, s.fly)}).${rental}`;
     if (current.event) return '';
     if (s.grounded) return s.kit.pod ? 'Grounded: buy a parachute first.' : 'Grounded: buy your own harness, then a parachute.';
-    if (l && hour >= l.to && hour < MIDDAY[1])
-      return `Flight ${s.flights + 1}: no launches from ${SW.day.text(l.to)} to ${SW.day.text(MIDDAY[1])}. A good time to work.`;
-    if (hour >= MIDDAY[0] && hour < MIDDAY[1] && !fullKit(s))
-      return `Midday air takes your own glider, a pod, a full face helmet and a parachute. Fly before ${SW.day.text(MIDDAY[0])}${l ? '' : ` or after ${SW.day.text(MIDDAY[1])}`}.`;
+    const shut = hoursShut(s, hour);
+    if (shut) return shut.words;
     if (l && head < -BEHIND) return 'Wind from behind: wait until it turns.';
     if (l && speed > Math.max(CALM, l.wind) * MPH) return `Too windy for flight ${s.flights + 1}: ${l.wind} mph at the most.`;
     return '';
@@ -1257,12 +1286,11 @@
     // The hour the day begins for you when you slept in, else null (src/modes/full-day.js)
     late: () => (look().late === look().day ? LATE : null),
     school: () => !!current && !current.daily && !!STEPS[current.step].tasks,
-    guided: limit =>
+    guided: () =>
       !!current &&
       current.site === 'lookout' &&
-      (current.glider === 'alpha'
-        ? limit == null || look().flights < limit
-        : current.glider === 'falcon' && look().falconFlights < (limit ?? 5)),
+      (current.glider === 'alpha' || current.glider === 'falcon') &&
+      look().flights < GUIDE_FLIGHTS,
     daily: () => !!(current && current.daily),
     // Is there time to work and to go to the shop? In daily flying, and between the flights of a Wingman Weekend
     offHours: () => !!(current && (current.daily || current.event === 'wing')),
@@ -1282,6 +1310,11 @@
     beat,
     dayOver: () => change(dayPasses),
     stop,
+    timeShut,
+    nap,
+    NAP,
+    MIDDAY,
+    GUIDE_FLIGHTS,
     limits: () => limitsOf(look()),
     // Over the ridge without a parachute? over: m over launch
     noChute: over => !!current && !!current.daily && over > OVER && !look().kit.chute,

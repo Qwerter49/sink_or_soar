@@ -39,9 +39,9 @@
     ofMin = (v, most) => `${Math.floor(Math.min(v / MIN, most))} of ${most} min`;
 
   const task = (key, name, rec, pay, text, test, more) => ({ key, name, rec, pay, text, test, kind: 'xc', ...more });
-  // The pilot takes over at 150 ft. Leave the turns for flights with full control.
+  // The pilot takes over beside the field. Leave the turns for flights with full control.
   const GUIDED = [
-    task('guidedField', 'Find the field', 10, 10, 'Take over at 150 ft and land safely in the field.', field),
+    task('guidedField', 'Find the field', 10, 10, 'Take over at the field and land safely in it.', field),
     task('guidedFeet', 'Stand it up', 10, 10, 'Level off over the grass and flare to land on your feet in the field.', feet),
     task('guidedSpot', 'Close to the spot', 10, 10, 'Land safely within 100 m of the target.', f => field(f) && f.spot <= 100)
   ];

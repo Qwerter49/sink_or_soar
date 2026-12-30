@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 61
 
 ## Waiting on DEV
 
+Build 632: the first ten flights and the day system. To try: a new career from the first mountain flight. Is the handover at the farmhouse (400 ft above the field) high enough to set up an approach, and also to fly the box pattern task? Do the markers below 300 ft help? At your first whole day read Dusty, then press the ramp button at noon: read the card, rest until evening and launch. Claude's choices, to change if wrong: the instructor's help lasts all ten flights (before: every Alpha flight and five on the Falcon), 5 energy for each hour rested, and markers within 600 m of the target. Seen only in cloud play-test pictures, not on a phone or controller.
+
 Build 631: Nothing to see: menus, career cards, the set-up area and the flight display should look as before.
 
 Build 630: less text (docs/TEXT-DECLUTTER.md). To try on the phone: HOW TO FLY (the topic buttons), COMPETITION > HOW IT WORKS (Willie), the shop, and WORKSHOP right after a flight at the Training Hills.

@@ -84,11 +84,11 @@ function placeMarker(box, arrow, target) {
   box.classList.toggle('edge', !on);
   box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth - left}px,${(-y * 0.5 + 0.5) * innerHeight - top}px)`;
 }
-// Start on the side of the field where the guided glide handed over. Keep the
+// Start on the side of the field where you are when it comes up. Keep the
 // same turn points even if the wind shifts or the pilot overshoots a leg.
 let landingGuide = null;
 function landingMarker() {
-  if (!SW.ferry.released() || !SW.career.guided(3)) {
+  if (!SW.careerUi.pattern()) {
     landingGuide = null;
     return null;
   }
@@ -107,7 +107,7 @@ function landingMarker() {
     along = dx * d.x + dz * d.z,
     across = (dx * d.z - dz * d.x) * Math.sign(offset);
   // Lead the turn by roughly two seconds. Cut the pattern short if low.
-  if (!g.leg && (along >= end - 20 || S.agl < 28)) g.leg = 1;
+  if (!g.leg && ((along >= end - 20 && S.agl < 60) || S.agl < 28)) g.leg = 1; // (still high: hold at the downwind end)
   if (g.leg === 1 && (across <= 20 || S.agl < 16)) g.leg = 2;
   const out = g.leg === 2 ? 0 : end,
     over = g.leg === 0 ? offset : 0;

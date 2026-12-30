@@ -90,7 +90,9 @@ const setupArea = (() => {
     }, FADE_MS);
   }
   const toRamp = () => {
-    if (SW.careerUi.open() || SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
+    if (SW.careerUi.open()) return;
+    if (SW.career.timeShut()) return SW.careerUi.page('hours'); // (career mode: outside your launch hours)
+    if (SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
     fadeTo(() => {
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
@@ -512,7 +514,11 @@ const setupArea = (() => {
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
     write(rampBtn.lastElementChild, ramp);
-    rampBtn.disabled = !!SW.careerUi.setupLine(); // (career mode: its own line and buttons)
+    const stopped = !!SW.careerUi.setupLine(), // (career mode: its own line and buttons)
+      shut = SW.career.timeShut();
+    rampBtn.disabled = stopped && !shut; // (outside your hours a press says why)
+    rampBtn.classList.toggle('shut', !!shut);
+    write(rampBtn.firstElementChild, shut ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}` : 'TO THE RAMP');
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
     write(endBtn.lastElementChild, end);
     rushBtn.classList.toggle('on', held.size > 0);

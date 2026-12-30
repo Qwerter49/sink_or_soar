@@ -3,10 +3,10 @@
 module.exports = (H, check) => {
   H.run(`
   const readOwn = readInput;
-  function flightToField(stage, falconFlights) {
+  function flightToField(stage, flights) {
     SW.career.leave();
     SW.career.dev.jump(stage);
-    if (stage === 'daily') store.set('career', JSON.stringify({ ...SW.career.progress(), falconFlights, flights: falconFlights + 2 }));
+    if (stage === 'daily') store.set('career', JSON.stringify({ ...SW.career.progress(), falconFlights: flights - 2, flights }));
     const f = SW.career.begin();
     applyGlider(f.glider);
     store.set('windLevel', '1');
@@ -60,41 +60,24 @@ module.exports = (H, check) => {
     ['h2', 0],
     ['prone', 0],
     ['falcon', 0],
-    ['daily', 4],
-    ['daily', 5]
+    ['daily', 6],
+    ['daily', 9],
+    ['daily', 10]
   ]) {
     const r = H.run(`flightToField('${stage}', ${count})`);
-    if (count === 5) {
-      check(r.state === 'flying' && r.first < 0 && r.manual, 'the sixth Falcon flight remains manual');
+    if (count === 10) {
+      check(r.state === 'flying' && r.first < 0 && r.manual, 'the eleventh flight remains manual');
       continue;
     }
     const name = `${r.wing} ${r.upright ? 'upright' : 'prone'}`,
-      [fast, house, low, final] = r.speeds;
+      speeds = r.speeds.map(s => s.to).join();
     check(
-      (r.upright ? r.first >= 0 && r.first < 0.05 : r.first > 1 && r.first < 1.1) &&
-        r.speeds.map(s => s.to).join() === '20,5,2,1' &&
-        fast.dive <= 0 &&
-        house.from > 19 &&
-        house.d < 15 &&
-        r.roof < 5 &&
-        Math.abs(low.from - 5) < 0.15 &&
-        Math.abs(low.agl - 250) < 3 &&
-        Math.abs(final.from - 2) < 0.1 &&
-        r.jump < 0.16,
-      `${name} smooth 20×, 5×, 2×, 1× over the farmhouse and field (${r.roof.toFixed(1)} m from roof)`
+      (r.upright ? r.first >= 0 && r.first < 0.05 : r.first > 1 && r.first < 1.1) && speeds === '20,5,2,1' && r.jump < 0.16,
+      `${name} smooth 20×, 5×, 2×, 1× to the farmhouse (${speeds}, largest step ${r.jump.toFixed(2)})`
     );
     check(
-      r.state === 'flying' &&
-        r.low > 5 &&
-        r.released &&
-        r.simSpeed === 1 &&
-        r.manual &&
-        Math.abs(r.agl - 150) < 2 &&
-        Math.abs(r.along) < 25 &&
-        Math.abs(r.offset - 60) < 5 &&
-        r.dir > 0.9 &&
-        Math.abs(r.bank) < 6,
-      `${name} level on downwind at ${r.agl.toFixed(1)} ft, ${r.offset.toFixed(1)} m beside target with full control`
+      r.state === 'flying' && r.low > 5 && r.released && r.simSpeed === 1 && r.manual && r.roof < 90 && r.agl > 250 && Math.abs(r.bank) < 8,
+      `${name} handed over by the farmhouse (${r.roof.toFixed(0)} m from it) at ${r.agl.toFixed(0)} ft, level, with full control`
     );
   }
 };

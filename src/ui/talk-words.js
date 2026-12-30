@@ -7,6 +7,7 @@
      SW.talkWords.landOut()         Dusty after the first landing outside the field
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
+     SW.talkWords.daySystem()       Dusty at the first whole day: the clock and your launch hours
      SW.talkWords.wingDay()         Roxy before a day of the weekend: the weather, when to fly and when not to
      SW.talkWords.wingFlight(r, at) Roxy after a flight of it: r is SW.wingman.yours(), at is the hour it was launched
    Uses: modes/career.js, modes/wingman.js, modes/full-day.js, modes/forecast.js, sim/day.js, ui/career-cards.js (the box pattern), app/shared.js.
@@ -80,7 +81,7 @@ SW.talkWords = (() => {
         : `Signed off, man! This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks.`,
       ...(f.upright
         ? [
-            'I’ll fly you out and line you up on downwind. At 150 ft above the ground, you have the bar. Follow the DOWNWIND, BASE and FINAL markers on your first three flights on this wing.'
+            'I’ll fly you out to the field. At the red farmhouse you have the bar, and the approach is yours. Under 300 ft, follow DOWNWIND, BASE and FINAL.'
           ]
         : []),
       `Here’s the job: ${f.task}`,
@@ -161,7 +162,8 @@ SW.talkWords = (() => {
           ...dusty(
             'Okay. Mountain. Deep breath. Same glider, same you, just way more air underneath.',
             'Launch: wings level, nose a little down, wind coming up the ramp. Run hard and keep running till she takes you.',
-            'I\u2019ll take the bar after launch. Watch for the red house just before the field. That\u2019s where we start slowing things down.',
+            `For your first ${SW.career.GUIDE_FLIGHTS} flights we’ll give you a hand getting to the LZ. I’ll take the bar after launch and fly you over there.`,
+            'At the red house by the field I let go. From there you set up your own approach, man. Under 300 ft, the markers help.',
             'Read the windsock and streamers before you’re low. You always land into the wind.'
           ),
           ...dusty('On the ramp, tap to run. If it says NOSE HIGH, hold the bar in till it quits complaining.'),
@@ -241,6 +243,23 @@ SW.talkWords = (() => {
     if (went.length && xc >= SW.career.SPORT_AT && SW.career.look().seen.xc)
       pages.push(...says('greg', `${went.join(' and ')}, done. That’s real cross-country flying. Keep reading the sky.`));
     return pages;
+  }
+
+  // Dusty, the first time you stand at the set-up area for a whole day: how the day and your launch hours work
+  function daySystem() {
+    const C = SW.career,
+      l = C.limits(),
+      evening = SW.day.text(C.MIDDAY[1]),
+      [, second, third] = C.LIMITS,
+      n = C.look().flights + 1;
+    return dusty(
+      'Welcome to a whole day on the mountain. The clock runs from dawn to dusk, and the air changes with it. Check the report before the ramp.',
+      l
+        ? `New pilots fly the mellow air. For flight ${n}, launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph.`
+        : `No more limits for you. Midday still takes your own glider, pod, full face helmet and parachute.`,
+      `It opens up as you fly: until ${SW.day.text(second.to)} after ${C.LIMITS[0].flights} flights, ${SW.day.text(third.to)} after ${second.flights}, any time after ${third.flights}.`,
+      'Shut out? Get some work in, or rest till evening. SPEED UP THE DAY passes the time, and END THE DAY is your night’s sleep.'
+    );
   }
 
   /* ---------- Roxy, in a Wingman Weekend. All she knows is the report (modes/forecast.js), which can be wrong ---------- */
@@ -398,5 +417,5 @@ SW.talkWords = (() => {
         : `You made ${r.what}. Climb higher before you glide off, and leave a thermal only when you can reach the next.`;
     return says('roxy', fly, land);
   }
-  return { brief, school, afterFlight, hill, card, tasks, today, landOut, wingDay, wingFlight, JOE_AT };
+  return { brief, school, afterFlight, hill, card, tasks, daySystem, today, landOut, wingDay, wingFlight, JOE_AT };
 })();

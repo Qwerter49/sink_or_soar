@@ -780,7 +780,7 @@ function updateVertical(dt, mush, slip, fl, woOn) {
     S.vel.z += (_r.z / sh) * sb * 3.2 * slip;
   } // ...and slides sideways toward the low wing
   S.vel.y += groundCushion(); // (src/sim/ground-effect.js)
-  if (SW.ferry.on()) SW.ferry.descent(); // the instructor's glide path onto downwind
+  if (SW.ferry.on()) SW.ferry.descent(); // the instructor's glide path to the field
   S.flareSt = fl > 0 && S.stalled && !S.dart ? (S.flareSt || 0) + dt : 0;
   if (S.flareSt > 0) {
     S.vel.x *= 0.5;

@@ -4,7 +4,7 @@
      src/sim/glide-cruise.js   along a glide
      src/sim/ridge-run.js      along a ridge
      src/sim/hands-off.js      nobody steers: only the speed
-     src/sim/school-ferry.js   the guided approaches in career mode
+     src/sim/school-ferry.js   the guided glides to the field in career mode
    Either can be left out; with none this file does nothing.
 
    A mode is an object in SW.autopilot.modes, asked in that order. All of its functions but start and frame may be missing:

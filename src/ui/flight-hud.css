@@ -1274,6 +1274,10 @@ body.atSetup #hud #gateBar > :not(#btnPause) {
   letter-spacing: 0.015em;
   flex: 0 1 auto;
 }
+#setup #setupBtns #btnToRamp.shut {
+  background: #8f2d1f;
+  color: #fff;
+}
 #setup #setupBtns #btnDayRush {
   flex: 0 1 210px;
   order: 0;

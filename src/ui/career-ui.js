@@ -67,7 +67,7 @@ SW.careerUi = (() => {
     if (state === 'loading') return;
     if (C.restPicks().length) return PAGES.rest();
     C.rest('night'); // (after a day that leaves nothing to pick)
-    const due = C.card();
+    const due = C.card() === 'daily' ? null : C.card(); // ('daily' is told at the set-up area: entered)
     const up = C.next();
     // Build Lookout before Dusty's mountain briefing. BACK leaves the briefing unread.
     if ((due === 'mountain' || (!due && isSchool(up))) && (worldKey !== 'lookout' || !E.world || SW.menuWorld)) {
@@ -114,11 +114,28 @@ SW.careerUi = (() => {
       setTimeout(SW.talk.flush); // (after the weather report, if that opens: close() then brings Roxy)
     }
     if (!C.daily()) return;
+    if (C.card() === 'daily') SW.talk.queue(SW.talkWords.daySystem(), showDay);
     SW.talk.queue(SW.talkWords.today()); // (the ridge, a glass-off)
     setTimeout(SW.talk.flush); // (after the weather report, as above)
     const c = C.course();
     if (c) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
+  }
+  // After Dusty: the rest of what a whole day is about
+  function showDay() {
+    const c = SW.careerCards.get('daily');
+    show({
+      ...c,
+      buttons: [
+        [
+          c.button,
+          () => {
+            C.readCard('daily');
+            close();
+          }
+        ]
+      ]
+    });
   }
   // You bought something or took another glider: it stands there now, and you stay where you are
   function refit() {
@@ -255,14 +272,24 @@ SW.careerUi = (() => {
     return f ? [f.title.toUpperCase(), !f.real && taskWords(f)].filter(Boolean).join(' · ') : ''; // (the tutorial shows its own sentence)
   };
   const atLookout = () => C.on() && C.current().site === 'lookout' && !C.event();
-  // The next corner of the box, while a task asks for it; else the training hills, while that is the task. The HUD's marker goes to `mark`
+  /* Below LOW_FT over the landing field the box pattern's corners give way to the DOWNWIND, BASE and FINAL markers (ui/hud.js): while a
+     task asks for the box, and after the instructor has handed you the glider. */
+  const LOW_FT = 300,
+    FIELD_M = 600; // ...this near the target
+  const overField = () => {
+    const lz = E.world && E.world.lz;
+    return !!lz && S.pos.y - E.groundAt(lz.x, lz.z) < LOW_FT * 0.3048 && Math.hypot(S.pos.x - lz.x, S.pos.z - lz.z) < FIELD_M;
+  };
+  const boxAsked = () => atLookout() && C.tasks().some(t => t.box);
+  /* The next corner of the box, while a task asks for it and you are still high enough; else the training hills, while that is the task.
+     The HUD's marker goes to `mark` */
   function corner() {
     if (!atLookout()) return null;
-    const all = C.tasks();
-    if (all.some(t => t.box)) return SW.careerTasks.target();
-    const hills = all.some(t => t.key === 'hills') && E.world && E.world.places && E.world.places.hills;
+    if (boxAsked()) return overField() ? null : SW.careerTasks.target();
+    const hills = C.tasks().some(t => t.key === 'hills') && E.world && E.world.places && E.world.places.hills;
     return hills ? { name: 'TRAINING HILLS', mark: hills } : null;
   }
+  const pattern = () => (boxAsked() || (SW.ferry.released() && C.guided())) && overField();
   // What the cold does to you, before anything else the line in the air could say
   function coldWords() {
     const { level } = SW.cold;
@@ -541,6 +568,35 @@ SW.careerUi = (() => {
       });
     },
 
+    // You tried to launch outside your hours
+    hours() {
+      const shut = C.timeShut(),
+        s = C.look(),
+        evening = SW.day.text(C.MIDDAY[1]),
+        now = C.limits();
+      if (!shut) return close();
+      const top = C.LIMITS[C.LIMITS.length - 1].flights,
+        row = (mine, words) => `<li>${mine ? `<b>You: ${words}</b>` : words}</li>`,
+        rows = C.LIMITS.map((l, i) =>
+          row(now === l, `Flights ${i ? C.LIMITS[i - 1].flights + 1 : 1}\u2013${l.flights}: before ${SW.day.text(l.to)}, ${l.wind} mph`)
+        );
+      rows.push(row(!now, `From ${top + 1}: any time, midday with all your own gear`));
+      show({
+        tag: 'LAUNCH HOURS',
+        title: `No launches until ${evening}`,
+        goal: '',
+        html:
+          `<p class="lede">It is ${SW.day.text(SW.day.hour)}. ${shut.gear ? 'Midday air takes all your own gear.' : `On flight ${s.flights + 1} you are rated for the calmer hours.`} Everyone may fly from ${evening}.</p>` +
+          `<ul class="ccList">${rows.join('')}</ul>` +
+          `<p class="fine">Work meanwhile, or rest until ${evening}: ${C.NAP} energy an hour, same day.</p>`,
+        buttons: [
+          ['BACK', close, true],
+          ['WORK', PAGES.work, true],
+          [`REST UNTIL ${evening}`, restTillEvening]
+        ]
+      });
+    },
+
     tasks() {
       const all = C.tasks(),
         s = C.look(),
@@ -783,6 +839,15 @@ SW.careerUi = (() => {
     }
   };
 
+  function restTillEvening() {
+    const hours = C.nap();
+    if (hours) {
+      if (SW.dayRivals.on()) SW.dayRivals.catchUpSoon(SW.day.hour + hours, () => {}); // (the others fly on meanwhile)
+      SW.fullDay.pass(hours);
+    }
+    close();
+  }
+
   // Off to work: the picture of the job while the hours go by, then what you made
   // gig: the key of a big job, none for work by the hour
   function atWork(hours, gig) {
@@ -861,6 +926,7 @@ SW.careerUi = (() => {
     setupLine,
     hud,
     corner,
+    pattern,
     open,
     show,
     close,

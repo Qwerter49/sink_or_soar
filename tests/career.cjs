@@ -186,7 +186,7 @@ const PARTS = {
     check('not on your feet: still upright next', !A.save().upright);
     await A.fly('#btnAgain');
     check('repeat on the ramp', A.now().state === 'ready' && A.now().glider === 'falcon', A.now());
-    check('a retry counts toward Falcon guidance', A.save().falconFlights === 1 && !P.run('SW.career.guided(1)'));
+    check('a retry counts, and the guide goes on', A.save().falconFlights === 1 && P.run('SW.career.guided()'));
     await A.end('firm');
     const cards = await A.fly('#btnAgain');
     check('flight four unlocks the day even with a retry', cards.join() === 'daily' && A.now().state === 'setup', A.now());
@@ -224,7 +224,7 @@ const PARTS = {
       A.now().glider === 'falcon' && A.now().world === 'lookout' && !P.run('SW.lessons.on()') && A.now().state === 'ready',
       A.now()
     );
-    check('first Falcon flight', A.save().falconFlights === 0 && P.run('SW.career.guided(1)'));
+    check('first Falcon flight', A.save().falconFlights === 0 && P.run('SW.career.guided()'));
   },
 
   // Daily flying: when you may launch, tasks, a crash and the shop, work
@@ -243,13 +243,34 @@ const PARTS = {
     check('...up to 6 mph', stop(9, 6) === '' && /6 mph/.test(stop(9, 7)));
     check('...and a cutoff of 11', stop(10.5, 5) === '' && /11/.test(stop(11, 3)));
     check('...not with 3 mph from behind', /behind/.test(stop(9, 3, 180)));
+    stop(12, 3);
+    await P.wait(1);
+    check('outside your hours the ramp button says until when', /NO LAUNCH UNTIL 5:00 PM/.test(P.text('#btnToRamp')), P.text('#btnToRamp'));
+    await A.ramp();
+    check(
+      '...and a press brings the card on launch hours',
+      P.run('SW.careerUi.open()') && P.text('#ccTag') === 'LAUNCH HOURS' && /WORK/.test(P.text('#ccBtns')),
+      P.text('#ccTitle')
+    );
+    const tired = P.run(`{ const s = SW.career.progress(); s.energy = 100; store.set('career', JSON.stringify(s)); s.day }`);
+    P.run(`$('ccBtns').lastElementChild.click()`);
+    await P.wait(1);
+    check(
+      'resting until evening: the same day, more energy, and you may launch',
+      P.run('SW.day.hour') >= 17 &&
+        A.save().day === tired &&
+        A.save().energy === 125 &&
+        A.now().state === 'setup' &&
+        P.run('SW.career.stop()') === '',
+      [P.run('SW.day.hour'), A.save().energy, P.run('SW.career.stop()')]
+    );
     stop(9, 7);
     await P.wait(1);
     await A.ramp();
     check('TO THE RAMP is off then', A.now().state === 'setup' && P.run(`$('btnToRamp').disabled`), P.text('#careerNow'));
     stop(9, 3);
     await A.ramp();
-    check('the third Falcon flight has a landing task', P.run("SW.career.guided(3) && SW.career.tasks()[0].key === 'guidedField'"));
+    check('the third Falcon flight has a landing task', P.run("SW.career.guided() && SW.career.tasks()[0].key === 'guidedField'"));
     await A.end('firm');
     check('a guided landing does the task', A.save().done.guidedField, P.text('#resSub'));
     check('...and says so', /^TASK DONE/.test(P.text('#resTag')), P.text('#resTag'));
@@ -257,7 +278,12 @@ const PARTS = {
     P.run(
       `{ const s = SW.career.progress(); s.falconFlights = 5; s.flights = 7; s.done.both360 = 1; store.set('career', JSON.stringify(s)); }`
     );
-    check('after five Falcon flights control is manual', !P.run('SW.career.guided()'));
+    check('the guide lasts through ten flights', P.run('SW.career.guided()'));
+    check(
+      '...and not the eleventh',
+      !P.run(`{ const was = store.get('career'); store.set('career', JSON.stringify({ ...SW.career.progress(), flights: 10 }));
+        const on = SW.career.guided(); store.set('career', was); on }`)
+    );
     // The box pattern is next: each corner's marker stands on the ground, close enough to where the corner counts
     const marks = JSON.parse(
       P.run(`{ const was = state, out = []; state = 'flying'; SW.careerTasks.reset();

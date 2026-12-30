@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 632: your first ten mountain flights and the day. The instructor flies you to the red farmhouse by the landing field, fast and then slowing, and hands you the glider there, so the approach is yours; Dusty says so before your first one. Below 300 ft over the field, DOWNWIND, BASE and FINAL markers come up, also in place of the box pattern's corners. At your first whole day Dusty explains the clock and your launch hours. Outside your hours the ramp button says until when, and a press explains why and offers work, or a rest until 5 PM that gives back 5 energy an hour without ending the day.
 - DEV Build 631: Tidied the styles of the menus and the flight display. Nothing should look different.
 - DEV Build 630: less text. HOW TO FLY shows one topic at a time, in shorter words. On the competition page, Willie tells you how it works (HOW IT WORKS). The shop has shorter lines, and what counts for efficiency is at its end. Free flight results no longer show airtime and your best twice. Fixed: the workshop did not open after flying at the Training Hills; two labels ran into their buttons in GRAPHICS SETTINGS on an upright phone; a computer could show a note about tilt steering; the weather report took two pages on a phone.
 - DEV Build 628: DEV screen: GAME SPEED offers Original and Custom, and the switch \"Glides take you to lift\" is gone. Fast glides still head for the next big cloud.

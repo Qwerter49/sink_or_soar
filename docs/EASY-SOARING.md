@@ -93,11 +93,13 @@ Jay, 2026-12-29: at trim speed with no input the game should very slowly ramp up
 
 ## Guided career flights
 
-At Lookout the instructor guides every Alpha flight and the first five Falcon flights. This is part of the lesson, independent of the thermal assistant settings. The player runs the launch and goes prone when the flight calls for it.
+At Lookout the instructor guides your first ten flights (`GUIDE_FLIGHTS` in `src/modes/career.js`). This is part of the lesson, independent of the thermal assistant settings. The player runs the launch and goes prone when the flight calls for it.
 
 - `src/sim/school-ferry.js` takes the bar after takeoff on upright flights and after going prone on the others. Time eases up to 20× when the launch dive finishes.
-- Over the red farmhouse the lesson eases to 5× and turns onto downwind. At 250 ft AGL it slows to 2×. At 150 ft AGL the player has the controls at normal speed.
-- The guided glide follows a fixed descent profile so both wings arrive alongside the target with enough height for the landing pattern.
+- It flies straight to the red farmhouse beside the field, easing to 5× at 400 m from it and 2× at 160 m.
+- At the farmhouse, 400 ft above the field, the player has the controls at normal speed. The approach is the player's own: nothing turns them onto downwind.
+- The glide follows a fixed descent profile, so every wing arrives with the same height.
+- Below 300 ft above the field, within 600 m of the target, DOWNWIND, BASE and FINAL markers come up (`src/ui/hud.js`), and the same while a task asks for the box pattern.
 
 ## Cinematic launch and landing
 
