@@ -34,13 +34,13 @@ SW.workshop = (() => {
     page.hidden = true;
     page.setAttribute('role', 'dialog');
     page.setAttribute('aria-label', 'Workshop');
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: `${FOLDER}workshop.css` }));
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: FOLDER + 'workshop.css' + SW.fresh }));
     document.body.append(page);
   }
   const script = src =>
     new Promise((done, fail) => {
       const s = document.createElement('script');
-      Object.assign(s, { src, async: false, onload: done, onerror: () => fail(new Error(src)) });
+      Object.assign(s, { src: src + SW.fresh, async: false, onload: done, onerror: () => fail(new Error(src)) });
       document.head.append(s);
     });
   async function load() {
@@ -49,7 +49,7 @@ SW.workshop = (() => {
         ? Promise.race([document.fonts.load('40px "Bowlby One"'), new Promise(done => setTimeout(done, FONT_MS))])
         : null;
     const [bytes] = await Promise.all([
-      fetch(FOLDER + LIGHT)
+      fetch(FOLDER + LIGHT + SW.fresh)
         .then(r => (r.ok ? r.arrayBuffer() : null))
         .catch(() => null), // (without it the garage is lit evenly)
       ...files.map(script),

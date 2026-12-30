@@ -1,6 +1,6 @@
 # Next release: draft notes
 
-Draft for the next production release, made from `dev`. Production now: Build 672r (`main`). What it brought is in CHANGELOG.md.
+Draft for the next production release, made from `dev`. Production now: Build 672.1r (`main`). What it brought is in CHANGELOG.md.
 
 ## Waiting on DEV
 
@@ -470,6 +470,8 @@ Before a release commit on `main`: the `SW_FEATURES` line in `index.html` has `o
 - On a phone: whatever changed in the menus, and one launch and landing.
 
 ## Rollback from 672r
+
+Keep `.github/workflows/pages.yml` as it is, and `SW.fresh` where the files use it: without them browsers mix files of the two builds and freeze on BUILDING WORLD.
 
 Production returns to 658r by putting the game files of commit e07e73e back on `main` (`index.html`, `src/`, `arcade/`; the publishing file is the same). Bests, saved flights, competitions and career saves are stored under the same names in both, but 658r was not made for a career save that 672r has played on (it does not know the Gecko, for one).
 

@@ -4,7 +4,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 674: after an update the game no longer freezes on BUILDING WORLD. Every build's files have their own address, so a browser can't mix old and new ones. Already live, as 672.1r.
 - DEV Build 673: walking around the set-up area is a waddle: you rock from foot to foot and bounce with each step. You get around as fast as before.
+
+## Build 672.1r (2026-12-30): no more freeze on BUILDING WORLD after an update
+
+If you had opened the game a few hours before an update, your browser could mix the old build's files with the new page, and the game stopped at BUILDING WORLD. Now every build's files have their own address, so that can't happen. Nothing else changed.
 
 ## Build 672r (2026-12-30): the pilot release: a great flying day, the Moyes Gecko, tougher aerobatics, and a scoreboard for all pilots
 
