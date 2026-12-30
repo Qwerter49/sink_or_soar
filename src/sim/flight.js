@@ -275,10 +275,10 @@ function stalledRoll(r, bank, gam) {
 const attitudeStall = () => V_STALL * (S.loopOn ? LOOP_STALL_K : ATTITUDE_STALL_K); // m/s
 function updateStall(dt, bank, gam, fastSim) {
   // Just under the stall speed the wing only goes light, mushes and lets the nose drop (S.lightSt, no STALL); the full stall comes 12%
-  // further down, or after 2 s of hanging in a light stall. (Upright / flaring keeps the single stall. At 2x sim speed a
+  // further down, or after 2 s of hanging in a light stall. (Upright, flaring and on the monkey bar there is the single stall. At 2x sim speed a
   // wingover keeps the light-stall margin over the top, as at 1x; normal flight at 2x has none.)
   const vSt = WO.on ? WO.vStall : V_STALL,
-    soft = !S.upright && (!fastSim || (WO.on && simSpeed === 2)),
+    soft = !S.upright && !SW.monkey.on() && (!fastSim || (WO.on && simSpeed === 2)),
     lightNow = soft && !GL.tame && !S.stalled && S.v < vSt && S.v >= vSt * FULL_STALL_K;
   // A light stall is a swoop tool: you keep control, the nose drops hard, and once the wing flies again it carries on
   // into a steep dive (pushDive). S.lightStall = in one now (read by the freestyle scoring); S.swoopDive = the dive it led to.
@@ -338,39 +338,44 @@ const UPRIGHT_ROLL_BOOST = 0.6, // upright after launch the roll is up to 1.6x s
   LAUNCH_SETTLE_S = 3.5, // s after take-off before small roll inputs work fully (the pilot is still getting into the harness)
   STALLED_ROLL = 0.4, // roll input left while stalled in a flare or just off the ramp (in the air: stalledRoll)
   MUSH_RATE_CUT = 0.6; // at the edge of the stall the roll and pitch rates drop by up to 60% (ma = 1 - 0.6 x mush)
-/* Loops, on a glider with GL.canLoop (the RX): dive to GL.vFast x GL.loopV, then push out straight ahead and hold it. Only a dive arms one, so
-   pushing out of a fast glide stays a plain pull-up. The dive counts for LOOP.due seconds more, because the bar takes a while to come out (on the
+/* Loops, on a glider with GL.canLoop (the RX): dive to GL.vFast x GL.loopV, then push out straight ahead and hold it. A dive arms one, so
+   pushing out of a fast glide stays a plain pull-up; at close to top speed (LOOP.top) the speed alone does. The faster, the easier: at top speed
+   less push is enough, more roll and bank are let through, and it finishes by itself sooner (the pairs below). The dive counts for LOOP.due seconds more, because the bar takes a while to come out (on the
    keys most of a second) and the climb has begun by then. Until the wing is past vertical, letting the bar in or rolling hard ends the loop; from
    there it comes round by itself. */
 const LOOP = {
   dive: 14 * DEG, // nose at least this far down: a dive
   due: 2.5, // s
-  push: 0.55, // the bar this far out starts it...
-  pushKeys: 0.4, // ...or this far on the keys, which are still on their way to full
+  top: 0.93, // x GL.vMax: from this speed up no dive is needed
+  easy: [1, 1.12], // x GL.vFast: from the first to the second number of a pair, between these speeds
+  push: [0.55, 0.4], // the bar this far out starts it...
+  pushKeys: [0.4, 0.3], // ...or this far on the keys, which are still on their way to full
   hold: 0.12, // s: ...for this long
   least: 0.72, // x GL.vFast: too slow by now to get over the top
-  bank: 25 * DEG, // banked more than this, a push is a wingover
-  roll: 0.4, // and so is one with more roll than this...
+  bank: [25 * DEG, 40 * DEG], // banked more than this, a push is a wingover
+  roll: [0.4, 0.6], // and so is one with more roll than this...
   rollKeys: 0.1, // ...on the keys, any
   wide: 1.02, // x GL.vFast: started slower than this, the loop is flown tighter, so that the speed lasts over the top
   slowest: 0.8, // the least share of GL.loopRate left when slow
-  over: 80 * DEG // of the loop flown: from here on it finishes by itself
+  over: [80 * DEG, 50 * DEG] // of the loop flown: from here on it finishes by itself
 };
 function loopEntry(dt, r, p) {
   axes();
   const gam = Math.asin(clamp(_f.y, -1, 1));
   if (S.loopOn) {
-    const over = S.loopAcc > LOOP.over;
+    const over = S.loopAcc > S.loopOver;
     if (S.stalled || (!over && (p > -0.25 || Math.abs(r) > 0.6 || S.v < GL.vFast * 0.4))) S.loopOn = false;
     return;
   }
-  S.loopDue = gam < -LOOP.dive && S.v > GL.vFast * GL.loopV ? LOOP.due : Math.max(0, (S.loopDue || 0) - dt);
-  S.loopPush = p < -(input.kb ? LOOP.pushKeys : LOOP.push) ? (S.loopPush || 0) + dt : 0;
+  const easy = U.smooth(GL.vFast * LOOP.easy[0], GL.vFast * LOOP.easy[1], S.v),
+    at = pair => lerp(...pair, easy);
+  S.loopDue = (gam < -LOOP.dive && S.v > GL.vFast * GL.loopV) || S.v > GL.vMax * LOOP.top ? LOOP.due : Math.max(0, (S.loopDue || 0) - dt);
+  S.loopPush = p < -at(input.kb ? LOOP.pushKeys : LOOP.push) ? (S.loopPush || 0) + dt : 0;
   if (
     S.loopDue > 0 &&
     S.loopPush > LOOP.hold &&
-    Math.abs(r) < (input.kb ? LOOP.rollKeys : LOOP.roll) &&
-    Math.abs(Math.atan2(-_r.y, _u.y)) < LOOP.bank &&
+    Math.abs(r) < (input.kb ? LOOP.rollKeys : at(LOOP.roll)) &&
+    Math.abs(Math.atan2(-_r.y, _u.y)) < at(LOOP.bank) &&
     S.v > GL.vFast * LOOP.least &&
     simSpeed <= 2 && // (faster than that a push out lasts too long to mean one)
     !WO.on &&
@@ -382,6 +387,7 @@ function loopEntry(dt, r, p) {
       loopOn: true,
       loopDue: 0,
       loopAcc: Math.max(0, gam),
+      loopOver: at(LOOP.over),
       loopTight: clamp(Math.pow((GL.vFast * LOOP.wide) / S.v, 1.5), 1, 1.45)
     }); // (the climb so far is part of the loop)
 }

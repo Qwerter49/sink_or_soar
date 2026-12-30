@@ -1854,3 +1854,7 @@ body.watching #hud #btnWatch {
     font-size: 10px;
   }
 }
+/* (the longest word on the card: on a narrow phone the others give it their room) */
+#setup #setupCareer #careerBtns button[data-career='workshop'] {
+  min-width: max-content;
+}

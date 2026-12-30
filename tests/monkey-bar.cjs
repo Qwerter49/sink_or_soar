@@ -1,5 +1,6 @@
 // The monkey bar position (src/sim/monkey-bar.js), over Lookout in still air (npm run monkey-bar):
-//   the bar: flat rolls both ways, a pull-in and a push-out that last about a second, and prone again after
+//   the bar: flat rolls both ways, a pull-in that lasts about three seconds and a push-out about twice that, and prone again after
+//   the stall: pushed out from trim, and climbing out of a dive; it flies again by itself, still on the bar
 //   the air: more sink, and wind that throws the wing about, only while on the bar
 //   where it is offered: free flight and freestyle, in career mode only once Joe has told you
 //   the points: more the longer and the closer, gone in a crash
@@ -10,7 +11,8 @@ if (H.errors.length) {
   H.errors.forEach(e => console.error('LOAD ERROR', e));
   process.exit(1);
 }
-let bad = 0;
+let bad = 0,
+  stalled = false;
 const check = (what, ok, got) => {
   console.log(ok ? 'ok  ' : 'FAIL', what, ok ? '' : JSON.stringify(got));
   if (!ok) bad++;
@@ -65,23 +67,41 @@ for (const key of ['falcon', 'sport', 'rx', 'gecko'].filter(k => GLIDERS[k])) {
   const left = most(4, 'KeyA', () => -bankNow());
   check(`${key}: flat rolls, both ways`, [right, left].every(b => b > 8 && b < 27) && prone > right * 1.5, { right, left, prone });
   fly(3);
-  for (const [k, sign] of [
-    ['KeyS', 1],
-    ['KeyW', -1]
+  for (const [k, sign, s] of [
+    ['KeyS', 1, 3],
+    ['KeyW', -1, 6]
   ]) {
     const bar = [];
-    fly(6, k, () => bar.push(input.pitch * sign));
+    fly(s + 3, k, () => bar.push(input.pitch * sign));
     const far = Math.max(...bar),
       away = bar.filter(b => b > far / 2).length * dt, // (s it is more than halfway to its farthest)
       end = Math.abs(bar[bar.length - 1]);
-    check(`${key}: ${k === 'KeyS' ? 'in' : 'out'} for about a second`, far > 0.3 && away > 0.6 && away < 1.4 && end < 0.02, {
+    check(`${key}: ${k === 'KeyS' ? 'in' : 'out'} for about ${s} s`, far > 0.3 && away > s - 1 && away < s + 0.5 && end < 0.02, {
       far,
       away,
       end
     });
-    fly(2);
+    fly(8);
   }
   check(`${key}: it flew on`, SW.monkey.on() && !S.stalled && S.v > V_STALL, [S.v, V_STALL]);
+
+  // Stalls: from trim, and out of a dive. up: the most the nose is over the horizon, deg
+  for (const dive of [0, 3]) {
+    start(key);
+    SW.monkey.toggle();
+    fly(3);
+    fly(dive, 'KeyS');
+    const fast = S.v,
+      up = most(5, 'KeyW', () => (S.stalled && (stalled = true), Math.asin(_f.y) / DEG));
+    fly(5);
+    const got = { stalled, fast, up, on: SW.monkey.on(), still: S.stalled, v: S.v, spin: S.spin };
+    check(`${key}: pushed out ${dive ? 'of a dive' : 'from trim'} it stalls`, stalled && (!dive || key === 'falcon' || up > 10), got);
+    check('...and flies again, still on the bar', SW.monkey.on() && !S.stalled && !S.spin && S.v > V_STALL, got);
+    stalled = false;
+  }
+  start(key);
+  SW.monkey.toggle();
+  fly(3);
 
   // The pose, on the drawn figure
   const B = SW.pilotPose.BODY;

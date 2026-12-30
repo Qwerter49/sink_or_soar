@@ -187,7 +187,7 @@ function rideDown(agl, each = () => {}) {
   return Object.assign(r, { state, hurt: youInjured() });
 }
 const quick = rideDown(1200);
-check(`1200 m under the parachute: ${quick.real.toFixed(0)} s of real time, up to ${quick.k.toFixed(1)}x`, quick.k > 9.5 && quick.real < 45 && !quick.hurt && quick.state === 'crashed', quick); // prettier-ignore
+check(`1200 m under the parachute: ${quick.real.toFixed(0)} s of real time, up to ${quick.k.toFixed(1)}x`, quick.k > 19 && quick.real < 35 && !quick.hurt && quick.state === 'crashed', quick); // prettier-ignore
 check('...1x until it is open, and from 200 ft down', quick.early === 1 && quick.low === 1, quick);
 check('...softly in and out, and it turns as gently as ever', quick.step < 1.17 && quick.turn < 4, quick);
 const windy = (() => {

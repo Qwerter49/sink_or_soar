@@ -1,11 +1,13 @@
 /* The monkey bar position, a trick: the pilot lets go of the base tube, holds the down tubes and puts both feet on the bar. Like a grind, it pays for
    as long as it is held, more every second and much more close to the ground, trees or buildings.
      flying     flat rolls only (BAR.bank), at a slow rate, and the bar in or out for BAR.reach seconds at a time: then it is back at trim until the pilot
-                has let go of it for BAR.rest seconds (bar(), called by readInput in input/devices.js). No wingovers, loops or spins from here
+                has let go of it for BAR.rest seconds (bar(), called by readInput in input/devices.js). Going from in to out starts a new count, so a
+                dive can be pushed out of. Pushed out and held, the wing stalls: from trim, and higher up out of a dive. You stay on the bar while it
+                drops its nose and flies again. No wingovers, loops or spins from here
      air        standing up in the wind is a lot of drag: it sinks about twice as fast and a dive's speed is soon gone (sink(), sim/flight.js). With the
                 weight up high and only the feet on the bar, every bump throws the wing about, and a strong wind does it all the time (rough(), sim/wind.js).
                 All of it comes in with S.barK, so without the monkey bar nothing in the flight model differs
-     ends       with the button again (back to prone), upright on final, in a stall, or with the sim speed over 1x
+     ends       with the button again (back to prone), upright on final, in a spin, or with the sim speed over 1x
      points     so much a second, growing over BAR.grows seconds. In free flight they are kept as they come (FF.monkey), in freestyle they go into the
                 combo. Crash out of it and that one's points are gone. After BAR.pays seconds in one go it pays no more. A repeat is worth less, as in award()
      where      free flight and freestyle, not at the training hills, in lessons or in competitions. In career mode on every day of daily flying once
@@ -19,15 +21,15 @@ SW.monkey = (() => {
   'use strict';
   const BAR = {
     bank: 24 * DEG, // the most bank it can ask for
-    pitch: { in: 0.85, out: 0.75 }, // how much of the bar's travel is left, in and out...
+    pitch: { in: 0.85, out: 1 }, // how much of the bar's travel is left, in and out...
     quick: 2, // ...and this many times sooner than the hands ask for it: there is only a second
-    reach: 1, // s it can be held away from trim (it takes a moment to get back)...
+    reach: { in: 3, out: 6 }, // s it can be held in, for a dive, and out, for the stall (it takes a moment to get back)...
     rest: 0.8, // s at the middle before it can be moved again
     sink: 1.2, // m/s: what its drag costs at trim. It grows with the cube of the speed
-    bumps: 4, // how many times rougher the air feels
-    windy: 1.4, // the roughness that the wind alone gives, at its strongest (as turb.I)...
+    bumps: 6.4, // how many times rougher the air feels
+    windy: 2.24, // the roughness that the wind alone gives, at its strongest (as turb.I)...
     wind: [3, 20], // m/s: ...from this much wind to this much
-    wildest: 2.2, // the most roughness of it all
+    wildest: 2.9, // the most roughness of it all
     enter: 50 * DEG, // steeper than this the feet don't find the bar
     rate: { free: 3, trick: 40 }, // points a second to begin with, in free flight and in freestyle
     grows: 5, // s: after so long it is twice that, then three times...
@@ -36,7 +38,8 @@ SW.monkey = (() => {
     pays: 60 // s in one go
   };
   let on = false,
-    held = 0, // s the bar has been away from the middle
+    held = 0, // s the bar has been away from the middle...
+    side = 0, // ...in (1) or out (-1)
     idle = 0, // s it has been back there
     spent = false, // the arms have given out
     time = 0, // s in place, this time
@@ -53,15 +56,15 @@ SW.monkey = (() => {
       ? SW.career.daily() && SW.career.monkey()
       : (mode === 'free' || mode === 'trick') && !SW.lessons.on() && !SW.wingman.on() && !(SW.day.on && SW.fullDay.comp()));
   const flying = () => state === 'flying' && !S.upright && !S.rolling && S.airT > 8 && !(S.ldT > 0) && !SW.ferry.on();
-  const upset = () => S.stalled || S.spin || WO.on || S.loopOn || S.rollOn;
+  const upset = () => S.spin || WO.on || S.loopOn || S.rollOn;
   function start() {
     if (SW.autopilot.on() && !SW.autopilot.tapped()) return;
     axes();
-    if (upset() || S.pose < 0.9 || Math.abs(Math.atan2(-_r.y, _u.y)) > BAR.enter) return showFlash('LEVEL OUT FIRST', 'bad');
+    if (upset() || S.stalled || S.pose < 0.9 || Math.abs(Math.atan2(-_r.y, _u.y)) > BAR.enter) return showFlash('LEVEL OUT FIRST', 'bad');
     if (simSpeed !== 1) SW.setSimSpeed(1);
     on = true;
     spent = false;
-    held = idle = time = points = 0;
+    held = side = idle = time = points = 0;
     beep(780, 0.08, 0.1);
     vibrate(20);
   }
@@ -87,11 +90,16 @@ SW.monkey = (() => {
   function bar(r, p, dt) {
     if (!on || state !== 'flying') return [r, p];
     if (Math.abs(p) > 0.06) {
+      if (Math.sign(p) !== side) {
+        side = Math.sign(p);
+        held = 0;
+        spent = false;
+      }
       held += dt;
       idle = 0;
-      if (held > BAR.reach) spent = true;
+      if (held > (side > 0 ? BAR.reach.in : BAR.reach.out)) spent = true;
     } else if ((idle += dt) > BAR.rest) {
-      held = 0;
+      held = side = 0;
       spent = false;
     }
     return [

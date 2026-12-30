@@ -6,6 +6,12 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 Build 658 is already live, as 658r.
 
+- DEV Build 664: fixes from Jay's test of Build 663.
+  - Monkey bar: you can dive for about 3 seconds, pull out and stall, or just push out until it stalls. You stay on the bar while it recovers. Turbulence up there is 60% stronger.
+  - Under the parachute time speeds up to 20x instead of 10x. It is still back to normal 200 ft over the ground.
+  - Litespeed loops are easiest at top speed: less push starts one, some roll doesn't stop it, and you no longer have to push out straight after the dive.
+  - Career, OPEN TASKS: every task has its WHAT? button, also when there are only one or two.
+  - Career, set-up area: a WORKSHOP button on the day's card, next to SHOP.
 - DEV Build 663 (SOS-45): the shared scoreboard is on. Open MY BESTS, then ALL PILOTS: longest flight, farthest from launch, best competition day and best aerobatics, all time and this week.
 - DEV Build 662 (SOS-45): a shared scoreboard is built, and stays hidden until its server is set up. Then MY BESTS gets an ALL PILOTS side: longest flight, farthest from launch, best competition day and best aerobatics, each all time and this week. Your pilot name, a random ID, your best flights and how many you have flown are stored on the server; a switch on that page stops sending. Crashes, tow starts and the training hills are not ranked.
 - DEV Build 661: the TEST CHANGES button on the main menu sits at the top left, so it no longer covers Sound on a narrow phone.

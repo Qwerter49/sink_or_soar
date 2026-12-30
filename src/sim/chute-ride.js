@@ -8,7 +8,7 @@
 SW.chuteRide = (() => {
   'use strict';
   const RIDE = {
-    speed: 10, // the sim speed it goes up to
+    speed: 20, // the sim speed it goes up to
     end: 200 * 0.3048, // m over the ground (200 ft): the normal speed from here down
     spare: 4, // m over that at which it is there
     slope: 16, // m of height for each 1x more

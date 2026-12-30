@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 65
 
 ## Waiting on DEV
 
+Build 664: Jay's test results of 663. To try, all in TEST CHANGES: stall on the monkey bar from trim and out of a dive, in High wind; the parachute ride at 20x; loops on the Litespeed at 60 mph; WHAT? in OPEN TASKS; WORKSHOP on the day's card. Not tried on a real phone or controller.
+
 Build 662: shared scoreboard and who has played (`src/services/online.js`, `tools/scores/`; test: `npm run scores`). Behind `SW_FEATURES.online`; the server is set up (Build 663). To try: fly and land on DEV, open MY BESTS, ALL PILOTS; check the private page. Do the four lists rank what you meant? Tried in Node, in Chromium with a stand-in server, and in wrangler locally; the live server has not been called from a test. Not tested on a real phone or controller.
 
 Build 660: "Lookout Mountain" and its logo are off the main menu. To try: open the main menu on the phone and see that Sound and Settings still sit at the top right.

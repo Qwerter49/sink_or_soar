@@ -50,7 +50,7 @@ Build 630: broken items 1 to 5, the unused card text, the repeated goal line and
 competition page's HOW IT WORKS (told by Willie) and the shop.
 
 Build 645: the full-day, welcome, "any time of day" and instructor cards are told by Dusty, and the task list shows descriptions behind
-WHAT? when it holds more than two.
+WHAT? in OPEN TASKS (from the 21st flight on); before that the one or two tasks show theirs.
 
 ## Order of work
 

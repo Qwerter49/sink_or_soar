@@ -93,6 +93,61 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'monkey-stalls',
+      builds: 'Build 664',
+      title: 'Monkey bar: dives and stalls',
+      do: 'High wind, 2,000 ft. Press MONKEY BAR (M, or tap Y). Push out and hold: it stalls. Then pull in for 3 seconds and push out.',
+      look: 'It climbs out of the dive, stalls and flies again, and you stay on the bar. The bumps are 60% stronger.',
+      saved: { windLevel: 3 },
+      run: () => air('l2000')
+    },
+    {
+      id: 'chute-20x',
+      builds: 'Build 664',
+      title: 'Time under the chute: 20x',
+      do: 'Your glider breaks after 2 seconds, high over the landing field. Tap (or Space) to throw the parachute.',
+      look: 'Time speeds up to 20x and is normal again by 200 ft. The speed buttons still work.',
+      run: () => air('lz', breakIt)
+    },
+    {
+      id: 'loops-top-speed',
+      builds: 'Build 664',
+      title: 'Loops at top speed',
+      do: 'Pull all the way in until you are at about 60 mph, then push out and hold it. Try it from a slower dive (47 mph) too.',
+      look: 'At top speed a loop is easiest: less push is enough, some roll doesn’t matter, and you can level out first.',
+      saved: { glider: 'rx' },
+      run: () => air('l2000')
+    },
+    {
+      id: 'tasks-what-button',
+      builds: 'Build 664',
+      title: 'Task list: WHAT?',
+      do: 'Career, day 15. The TASKS page opens. Tap WHAT? beside a task.',
+      look: 'Every open task has a WHAT? button. Before, it was hidden when there were only one or two tasks.',
+      run: () =>
+        career(
+          'free',
+          s => read(s, ...ALL_CARDS),
+          () => SW.careerUi.page('tasks')
+        )
+    },
+    {
+      id: 'wires-workshop',
+      builds: 'Build 664',
+      title: 'Workshop button on the day card',
+      do: 'Career, a whole day. Tap WORKSHOP on the card with TASKS, WORK and SHOP. Change the wires on the down tubes, then Done.',
+      look: 'The workshop opens straight from the card, and Done brings you back to the set-up area.',
+      run: () =>
+        career(
+          'free',
+          s => {
+            read(s, ...ALL_CARDS);
+            s.money = 9000;
+          },
+          () => {}
+        )
+    },
+    {
       id: 'wingover-camera',
       builds: 'Build 657',
       title: 'Smoother camera in wingovers',
@@ -164,59 +219,12 @@
       run: () => day(12.5, () => underCloud(true))
     },
     {
-      id: 'monkey-wild',
-      builds: 'Build 651',
-      title: 'Monkey bar in strong wind',
-      do: 'High wind, 2,000 ft. Press MONKEY BAR (M, or tap Y), then pull in and push out.',
-      look: 'Lots of drag (about twice the sink), bumps that rock you, and stronger pitch for about a second.',
-      saved: { windLevel: 3 },
-      run: () => air('l2000')
-    },
-    {
-      id: 'chute-time',
-      builds: 'Build 650',
-      title: 'Time speeds up under the chute',
-      do: 'Your glider breaks after 2 seconds, high over the landing field. Tap (or Space) to throw the parachute.',
-      look: 'Time speeds up to 10x and is normal again by 200 ft. The speed buttons still work.',
-      run: () => air('lz', breakIt)
-    },
-    {
-      id: 'loops',
-      builds: 'Build 648',
-      title: 'Easier loops on the Litespeed',
-      do: 'Dive straight to about 47 mph, then push the bar out and hold it.',
-      look: 'A loop without a perfect push, keeping speed over the top. Past vertical it finishes by itself.',
-      saved: { glider: 'rx' },
-      run: () => air('l2000')
-    },
-    {
       id: 'great-day',
       builds: 'Build 647',
       title: 'Scene: a great flying day',
       do: 'Just watch. Drag to look around.',
       look: 'The dive down the ramp, loop and wingovers; pilots hanging in the ridge lift.',
       run: () => SW.greatDay.open()
-    },
-    {
-      id: 'tasks-what',
-      builds: 'Build 645',
-      title: 'Shorter task list',
-      do: 'Career, day 4. The TASKS page opens. Tap WHAT? beside a task.',
-      look: 'A short list; a description only when you ask.',
-      run: () =>
-        career(
-          'free',
-          s => read(s, ...ALL_CARDS),
-          () => SW.careerUi.page('tasks')
-        )
-    },
-    {
-      id: 'wires',
-      builds: 'Build 644',
-      title: 'Thin or thick wires',
-      do: 'The shop, with a Falcon of your own. Close it, open the workshop and change the wires on the down tubes.',
-      look: 'Thin: +1 efficiency, breaks sooner. Thick: -1, holds longer. The shop says what yours do.',
-      run: () => shop()
     },
     {
       id: 'monkey',

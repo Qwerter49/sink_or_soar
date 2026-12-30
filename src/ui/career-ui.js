@@ -331,7 +331,7 @@ SW.careerUi = (() => {
     for (const b of $('careerBtns').children) {
       const page = b.dataset.career;
       b.hidden =
-        page === 'work' || page === 'shop' ? !free : page === 'events' ? !daily || !someEvent() : page === 'tasks' ? !!f.event : false;
+        ['work', 'shop', 'workshop'].includes(page) ? !free : page === 'events' ? !daily || !someEvent() : page === 'tasks' ? !!f.event : false;
     }
     const work = $('careerBtns').querySelector('[data-career="work"]'),
       big = !work.hidden && C.gigs(SW.day.hour).length > 0;
@@ -369,7 +369,9 @@ SW.careerUi = (() => {
   }
   $('careerBtns').addEventListener('click', e => {
     const b = e.target.closest('[data-career]');
-    if (b && state === 'setup') page(b.dataset.career);
+    if (!b || state !== 'setup') return;
+    if (b.dataset.career === 'workshop') SW.workshop.open();
+    else page(b.dataset.career);
   });
 
   /* ---------- The overlay ---------- */
@@ -655,7 +657,7 @@ SW.careerUi = (() => {
         flown = C.course(),
         of = kind => all.filter(t => t.kind === kind && !t.course),
         courses = all.filter(t => t.course),
-        few = all.length <= 2, // (a new pilot reads what the one or two tasks ask)
+        few = s.flights < C.FREE_AT, // (a new pilot reads what the one or two tasks ask)
         told = t => (few || openTasks.has(t.key) ? t.text : ''),
         more = t => (few ? '' : button(`more:${t.key}`, openTasks.has(t.key) ? 'LESS' : 'WHAT?').replace('ccDo', 'ccDo ccWhat')),
         list = ts => ts.map(t => line(t.name, told(t), rec(t) + more(t))).join('');
