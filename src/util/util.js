@@ -20,6 +20,7 @@
       highGfx: !SW.PHONE,
       fineTiles: !SW.PHONE,
       nearTreesOnly: SW.PHONE,
+      online: false, // the shared scoreboard (src/services/online.js): on DEV only until the owner has tried it
       thermalFallout: false // the rougher fall out of a thermal (SOS-170, src/sim/wind.js FALLOUT): on DEV only until the owner has tested it
     },
     window.SW_FEATURES || {}

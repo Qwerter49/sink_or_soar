@@ -170,10 +170,11 @@ src/ui/               menus, HUD, the full day's set-up area (setup-area.js), wa
                       simulator's own, flight-hud.css for flight and walking, hud-phone.css for phone menus and analysis); pictures/ holds the phone menu's still picture
 src/workshop/         the garage where you set up your glider: door.js opens it, the rest is loaded on the first visit (room, light, glider, camera, card rack)
 src/scenes/           scenes to watch, not to fly: the great flying day at Lookout (great-day.js) and its scripted flights (show-flights.js)
-src/services/         shared scoreboard (works only inside the claude.ai artifact viewer; offline elsewhere); clip-store.js keeps the photos and recordings in the browser
+src/services/         online.js (the shared scoreboard, its server is tools/scores/); scoreboard.js (the older one of the claude.ai artifact viewer); clip-store.js keeps the photos and recordings in the browser
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
 arcade/               the Arcade: only what differs from the simulator
+tools/scores/         the shared scoreboard's server: a Cloudflare Worker and its database
 tools/check.mjs       syntax check for every script (also run by CI)
 tools/make-icons.cjs  makes the PNG icons from src/icons/icon.svg
 tools/make-site-cards.cjs  writes the sites' summary for the phone menu (src/world/worlds/site-cards.js)

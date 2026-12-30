@@ -281,7 +281,8 @@ function open({
   storage = {},
   webgl = true,
   seed = 1,
-  report = false
+  report = false,
+  server // (answers the game's requests to http addresses: tests/scores.cjs)
 } = {}) {
   const g = global,
     errors = [],
@@ -331,6 +332,7 @@ function open({
   // Keep the full request log and measure map budgets independently of the soundtrack.
   const net = { mode: 'ok', bytes: 0, files: [], nonMusic: { bytes: 0, files: [] }, partly: 0 }; // partly: while 'offline', this many downloads still work first
   async function fetchFile(url, { signal } = {}) {
+    if (server && /^https?:/.test(url)) return server(String(url), arguments[1] || {});
     if (!String(url).startsWith('src/')) return new Promise(() => {});
     const refused = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
     if (signal && signal.aborted) throw refused();

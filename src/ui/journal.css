@@ -867,3 +867,37 @@ html.jBig :is(#careerCard, #menu, #pauseMenu, #howto, #result, #hudSet, #gfxSet,
 html.jBig #setupCareer {
   zoom: min(var(--j-z), 1.35);
 }
+
+/* ALL PILOTS, the shared scoreboard (ui/scoreboard-ui.js): place, name, score, site; the rows of choices side by side where there is room. */
+#boardPicks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+}
+#board .board.all li {
+  grid-template-columns: 2.2em minmax(0, 1fr) auto 7.5em;
+}
+#board .board.all li.empty {
+  display: block;
+}
+#boardShare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#boardShare[hidden],
+#boardPicks [hidden] {
+  display: none;
+}
+@media (max-height: 500px) {
+  #board:has(.board.all) .fine {
+    font-size: 11px;
+    line-height: 1.35;
+  }
+  #board:has(.board.all) h2 {
+    display: none;
+  }
+  #board:has(.board.all) .opt {
+    padding-block: 2px;
+  }
+}

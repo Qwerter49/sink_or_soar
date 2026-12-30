@@ -112,5 +112,7 @@ jobs:
         run: node tests/great-day.cjs
       - name: The pilot on launch and landing (straight legs, the lean, the strap, feet that don't slide, on every glider)
         run: node tests/pilot-pose.cjs
+      - name: The shared scoreboard (the server's checks and lists, what the game sends, the ALL PILOTS page)
+        run: node tests/scores.cjs
       - name: Level editor (opens, edits, flies and saves on this build)
         run: node level-editor/tests/editor.cjs

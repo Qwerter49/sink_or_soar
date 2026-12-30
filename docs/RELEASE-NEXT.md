@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 65
 
 ## Waiting on DEV
 
+Build 662: shared scoreboard and who has played (`src/services/online.js`, `tools/scores/`; test: `npm run scores`). Behind `SW_FEATURES.online`, and nothing shows until the server is set up and its address is in `SCORES_URL`. To try then: fly and land on DEV, open MY BESTS, ALL PILOTS; check the private page. Do the four lists rank what you meant? Tried in Node, in Chromium with a stand-in server, and in wrangler on this PC's side only, not on the real Cloudflare. Not tested on a real phone or controller.
+
 Build 660: "Lookout Mountain" and its logo are off the main menu. To try: open the main menu on the phone and see that Sound and Settings still sit at the top right.
 
 Build 659: photos and recording (Build 654) are off until switched on: DEV screen, RECORDING (`clipsOn`, `src/modes/clips.js`). Turn it on before trying 654.
