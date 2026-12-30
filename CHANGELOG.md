@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 679: a new harness, the Woody Valley Libero: a black pod with one colored stripe down each side. Pick it in the workshop under Gear, with its side stripe in one of the maker's seven colors: red, turquoise, orange, lime green, white, blue or grey. In career mode it needs a pod harness of your own, and it flies the same as that one.
 - DEV Build 678: the workshop sorts the gliders by their maker. Pick Wills Wing or Moyes over the glider cards to see that maker's gliders.
 - DEV Build 677: wingovers on the Moyes Gecko lose height as on the Sport 3. Until now they cost it almost none.
 - DEV Build 676: a new glider, the Wills Wing T3 144, the topless competition wing that races the Litespeed RX. It flies in the open class, loops and rolls, climbs and turns a touch better than the Litespeed and glides a touch worse at speed. Its sail is Wills Wing's W design in your colors. In career mode the shop has it used and new, at the Litespeed's prices.

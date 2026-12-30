@@ -156,6 +156,15 @@ function wearGear() {
   podMat.color.copy(lin(sc.pod));
   stripeMat.color.copy(lin(sc.stripe));
   helmetMat.color.copy(lin(sc.helmet));
+  dressHarness();
+}
+// Which stripes are on your pod: the race pod's, or the Libero's
+function dressHarness() {
+  if (!LEGS.bands) return; // (the figure is not built yet)
+  const libero = baseColors().harness === 'libero';
+  for (const m of LEGS.stripes) m.visible = !libero;
+  for (const m of LEGS.bands) m.visible = libero;
+  if (SW.apron && SW.apron.on) for (const m of LEGS.pod) m.visible = false;
 }
 let sailGeo = null,
   sailBase = null,
@@ -363,8 +372,16 @@ const CORNERS = { A: new V3(0, -0.02, -0.55), BL: new V3(-0.75, -1.8, -1.05), BR
   LEGS.tail = tail;
   PILOT_HELMET = part(FIGURE, new THREE.SphereGeometry(0.155, 14, 10), helmetMat, [1, 1, 1], [0, 0.118, -0.235], false);
   PILOT_HELMET.name = 'helmet';
+  // The Libero's one long stripe down each side, in place of the race pod's (dressHarness)
+  const band = part(FIGURE, stripe.geometry, stripeMat, [0.2235, 0.026, 0.36], [0, 0, 0.3], false),
+    tailBand = part(tail, stripe.geometry, stripeMat, [0.191, 0.022, 0.54], [0, 0, 0.4], false);
   body.add(FIGURE);
-  LEGS.pod = [FIGURE.children[0], stripe, tail]; // the pod harness (an apron takes its place at the training hills: lesson-gear.js)
+  LEGS.pod = [FIGURE.children[0], stripe, tail, band]; // the pod harness (an apron takes its place at the training hills: lesson-gear.js)
+  LEGS.stripes = [stripe, tail.children[1]];
+  LEGS.bands = [band, tailBand];
+  for (const m of LEGS.stripes) m.name = 'raceStripe';
+  for (const m of LEGS.bands) m.name = 'sideStripe';
+  dressHarness();
   body.position.set(0, -1.55, 0);
   glider.add(body);
   const suit = new THREE.MeshLambertMaterial({ color: lin(0x23272e) });
@@ -895,6 +912,7 @@ function copyGlider(sc, cloth = sailCloth({ map: drawSail(sc, 'sport', 512) })) 
     ...Object.values(FRAME.mats).map(m => [m, m.clone()])
   ]);
   m.traverse(o => {
+    if (o.name === 'raceStripe' || o.name === 'sideStripe') o.visible = o.name === 'raceStripe'; // (the other pilots fly the race pod)
     if (o.isMesh) {
       o.material = mats.get(o.material) || o.material;
       o.castShadow = false;

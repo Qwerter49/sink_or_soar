@@ -69,6 +69,7 @@ What each glider can wear is one list: `PARTS` in `src/config/glider-setup.js`. 
 | Gear | Model | Made in |
 | --- | --- | --- |
 | Pod harness | Yes | `src/render/glider-model.js`, `ultra/craft-pilot.js` |
+| Woody Valley Libero harness, seven side stripe colors | Yes | `src/config/glider-setup.js`, `render/glider-model.js`, `ultra/craft-pilot.js` |
 | Apron harness, jeans, sneakers | Yes | `src/render/lesson-gear.js`, `ultra/craft-apron.js` |
 | Full face helmet | Yes, but it comes with the pod, bought or not (SOS-245) | `src/render/glider-model.js`, `ultra/craft-pilot.js` |
 | Open helmet | Yes (comes with the apron) | `src/render/lesson-gear.js` |

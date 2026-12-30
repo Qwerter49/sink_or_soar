@@ -165,9 +165,10 @@ void main() {
         return m;
       };
     add(pod, [0.215, 0.205, 0.4], [0, 0, 0.25]);
-    add(stripe, [0.222, 0.075, 0.31], [0, 0.06, 0.3]);
+    const race = [add(stripe, [0.222, 0.075, 0.31], [0, 0.06, 0.3])];
     add(pod, [0.185, 0.185, 0.58], [0, 0, 0.9]);
-    add(stripe, [0.192, 0.068, 0.42], [0, 0.055, 0.84]);
+    race.push(add(stripe, [0.192, 0.068, 0.42], [0, 0.055, 0.84]));
+    const libero = [add(stripe, [0.2235, 0.026, 0.36], [0, 0, 0.3]), add(stripe, [0.191, 0.022, 0.54], [0, 0, 0.88])];
     add(suit, [0.2, 0.13, 0.16], [0, 0.03, -0.04]);
     add(helmet, [0.155, 0.155, 0.165], [0, 0.118, -0.235]);
     add(dark, [0.12, 0.06, 0.1], [0, 0.105, -0.315]);
@@ -188,6 +189,8 @@ void main() {
         [helmet, sc.helmet]
       ])
         m.color.copy(lin(c));
+      for (const m of race) m.visible = sc.harness !== 'libero';
+      for (const m of libero) m.visible = sc.harness === 'libero';
       for (const [sd, upper, fore, hand] of limbs) {
         const shoulder = new V3(sd * 0.19, 0.03, -0.05),
           grip = new V3(sd * 0.3, corner.y, corner.z).sub(g.position),

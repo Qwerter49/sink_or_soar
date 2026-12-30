@@ -139,6 +139,11 @@ const PARTS = {
     check('a harness and a helmet of your own colors', change('helmet', '#9bc53d') && change('harness', '#6a3aa0') && worn() !== before_ && P.run("ownScheme.helmet === '#9bc53d' && ownScheme.pod === '#6a3aa0' && ownScheme.stripe === SCHEMES.ember.stripe"), worn()); // prettier-ignore
     check('...on every glider', (fly('falcon'), P.run("ownScheme.helmet")) === '#9bc53d' && P.run("SW.gliderSetup.value('helmet')") === '#9bc53d', worn()); // prettier-ignore
     check('...and stock again', change('helmet', '') && change('harness', '') && worn() === before_, worn());
+    const bands = () => P.run("FIGURE.getObjectByName('sideStripe').visible + ' ' + FIGURE.getObjectByName('raceStripe').visible");
+    check('the Libero: black, a red side stripe of its own', change('model', 'libero') && P.run("ownScheme.pod === '#17181a' && ownScheme.stripe === '#c8202c'") && bands() === 'true false', worn()); // prettier-ignore
+    check('...in a color of its maker', change('libero', '#14a9b5') && P.run("ownScheme.stripe === '#14a9b5'"), worn());
+    check('...with its own rows on the page', P.run("SW.gliderSetup.rows('gear').map(r => r.id).join()") === 'model,libero,helmet');
+    check('...and the race pod again as it was', change('model', '') && change('libero', '') && worn() === before_ && bands() === 'false true', worn() + ' ' + bands()); // prettier-ignore
     check('a color that is none is refused', change('helmet', 'red') === false && worn() === before_);
     check('a broken save is ignored', now().bar === 'speed' && !now().edge, now());
     check('no errors', !P.errors.length, P.errors);

@@ -13,7 +13,7 @@
      as(setup, fn)       runs fn as if that were `now`
      colors(setup, picked)   the colors and the painting of its sail over `picked` (baseColors in render/glider-model.js): what drawSail and Ultra's pictures take
      tuned(g)            glider numbers g with your trim
-     gear()              what you wear, over the colors that SCHEMES gives (render/glider-model.js): { pod, stripe, helmet }, those you picked
+     gear()              what you wear, over the colors that SCHEMES gives (render/glider-model.js): { pod, stripe, helmet }, those you picked; harness: 'libero' for that one
      frame(setup)        names what the shape of the frame depends on, for whoever keeps shapes
 
    What flies differently: `trim` alone (TRIM, below). `wires` count for how much the glider bears before it breaks (src/sim/breakup.js) and, in career
@@ -73,10 +73,26 @@ SW.gliderSetup = (() => {
   const SAIL = ['top', 'under', 'logo', ...COLOR_IDS];
   // What you wear: [the row, its name, the color of SCHEMES that it replaces]
   const GEAR = [
-    ['harness', 'Harness', 'pod'],
+    ['harness', 'Harness color', 'pod'],
     ['stripe', 'Harness stripe', 'stripe'],
+    ['libero', 'Side stripe', 'stripe'], // (the Libero's)
     ['helmet', 'Helmet', 'helmet']
   ];
+  const HARNESSES = [
+    o('', 'Race pod', 'Pick its color and its stripe'),
+    o('libero', 'Woody Valley Libero', 'Slim black pod with a colored side stripe')
+  ];
+  // The Libero is black, and its maker sews the side stripe in one of these; the first is the one it comes with
+  const LIBERO_BLACK = '#17181a',
+    LIBERO_SIDES = [
+      ['Red', '#c8202c'],
+      ['Turquoise', '#14a9b5'],
+      ['Orange', '#ee6a14'],
+      ['Lime green', '#8cc63f'],
+      ['White', '#f1ede2'],
+      ['Blue', '#1e5fb4'],
+      ['Grey', '#8d9093']
+    ];
   // Gliders that get their maker's own designs and colors alone
   const MAKERS = ['gecko', 'malibu', 't3'];
 
@@ -215,7 +231,14 @@ SW.gliderSetup = (() => {
   ];
   PARTS.push(
     { id: 'mylar', name: 'Mylar', rows: MYLAR.map(([id, , name]) => ({ id, name, list: CLOTHS })) },
-    { id: 'gear', name: 'Gear', rows: GEAR.map(([id, name]) => ({ id, name, color: true })) },
+    {
+      id: 'gear',
+      name: 'Gear',
+      rows: [
+        { id: 'model', name: 'Harness', list: HARNESSES },
+        ...GEAR.map(([id, name]) => ({ id, name, color: true, ...(id === 'libero' ? { colors: LIBERO_SIDES.slice(1) } : {}) }))
+      ]
+    },
     { id: 'saved', name: 'Designs', rows: [] } // (its rows: designRows)
   );
   /* Each glider as it comes. COMMON holds for all of them, STOCK for one. The Alpha of the training hills stays as it is: nobody owns it.
@@ -301,7 +324,12 @@ SW.gliderSetup = (() => {
   }
   const gear = () => {
     const picks = gearPicks();
-    return Object.fromEntries(GEAR.filter(([id]) => fits(id, picks[id])).map(([id, , part]) => [part, picks[id]]));
+    const libero = picks.model === 'libero',
+      worn = GEAR.filter(([id]) => fits(id, picks[id]) && id !== 'libero').map(([id, , part]) => [part, picks[id]]);
+    return {
+      ...Object.fromEntries(worn),
+      ...(libero ? { harness: 'libero', pod: LIBERO_BLACK, stripe: fits('libero', picks.libero) ? picks.libero : LIBERO_SIDES[0][1] } : {})
+    };
   };
 
   // Picks of an earlier build, as they are kept now: a whole sail of film is film on the main sail and the trailing edge
@@ -397,7 +425,7 @@ SW.gliderSetup = (() => {
   }
 
   /* ---------- What is on a glider ---------- */
-  const isGear = row => GEAR.some(([id]) => id === row),
+  const isGear = row => row === 'model' || GEAR.some(([id]) => id === row),
     ofSail = row => row === 'set' || SAIL.includes(row) || MYLAR.some(([id]) => id === row),
     sewn = () => !!X.now.wing && career().sailSet(X.now.wing),
     // A vario is yours, so it goes on the school's glider too. All else of that one, and of the Alpha, stays as it is
@@ -449,7 +477,12 @@ SW.gliderSetup = (() => {
     if (part === 'saved') return key === 'alpha' || X.now.wing === 'school' ? [] : designRows();
     if (part === 'gear') {
       const stock = SCHEMES[schemeKey]; // (without a harness of your own you fly in the school's apron)
-      return GEAR.filter(([id]) => id === 'helmet' || !career().on() || career().look().kit.pod).map(([id, name, of_]) => ({ id, name, color: true, stock: stock[of_] })); // prettier-ignore
+      const own = !career().on() || career().look().kit.pod,
+        libero = gearPicks().model === 'libero',
+        shown = id => id === 'helmet' || (own && (id === 'model' || (id === 'libero') === libero));
+      return PARTS.find(p => p.id === 'gear')
+        .rows.filter(r => shown(r.id))
+        .map(r => (r.color ? { ...r, stock: r.id === 'libero' ? LIBERO_SIDES[0][1] : stock[GEAR.find(([id]) => id === r.id)[2]] } : r));
     }
     if (part === 'mylar') return key === 'rx' ? mylarRows(key) : [];
     if (part === 'under' && !SW.wing.of(key)) return [];
@@ -543,7 +576,7 @@ SW.gliderSetup = (() => {
     if (row === 'vario') return SW.vario.kind;
     if (row === 'varioAt') return SW.vario.side;
     if (row === 'set') return setOn();
-    if (isGear(row)) return gearPicks()[row];
+    if (isGear(row)) return gearPicks()[row] || '';
     return row === 'top' ? paintingOf(X.now) || (X.now.wing && SW.sails.ofWing(X.now.wing) ? '' : 'panels') : X.now[row];
   }
   function lack(row, id) {

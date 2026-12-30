@@ -775,13 +775,27 @@
   }
   const podBone = z =>
     z < 0.42 ? FIG : z < 0.6 ? [FIG, POD1, smooth(0.42, 0.6, z)] : z < 0.82 ? POD1 : z < 1.04 ? [POD1, POD2, smooth(0.82, 1.04, z)] : POD2;
-  function harness(kit) {
+  // libero: the Woody Valley Libero, plain black with one stripe down each side, in place of the race pod and its picture
+  function harness(kit, libero = false) {
     const p = new Vec();
     kit.sheet(56, 80, (u, v, out) => podPoint(((u % 1) + 1) % 1, limit(v, 0, 1), out), {
-      slot: slot.pod,
+      slot: libero ? slot.black : slot.pod,
       at: (u, v) => [u, v],
       bone: (u, v) => podBone(podPoint(u % 1, v, p).z)
     });
+    if (libero)
+      for (const sd of [1, -1]) {
+        // from under the arm to the foot, narrower all the way; u round the pod (mirrored for the left side)
+        const round = (u, v) => {
+          const t = lerp(0.025, -0.004, v) + (u - 0.5) * lerp(0.085, 0.035, v);
+          return ((sd > 0 ? t : 0.5 - t) + 1) % 1;
+        };
+        kit.sheet(6, 64, (u, v, out) => podPoint(round(u, v), lerp(0.02, 0.93, v), out, 0.0025), {
+          slot: slot.accent,
+          turn: sd < 0,
+          bone: (u, v) => podBone(podPoint(round(u, v), lerp(0.02, 0.93, v), p).z)
+        });
+      }
     // piping round the opening, and the soft lining inside it
     const edge = (t, out) => podPoint(((t % 1) + 1) % 1, 0, out, 0.001);
     kit.tube(edge, (t, out) => out.set(0, 0, 1), 0.0052, { steps: 80, seg: 8, slot: slot.accent });
@@ -1305,10 +1319,10 @@
   /* ---------- Putting it together ---------- */
   const shapes = { body: {}, arms: {}, count: 0 }; // body: by outfit; arms: by outfit and by what the hands close round
   // For the glider that is flown (SW.baseTube.bar). apron: the outfit of the training hills (craft-pilot-apron.js), else the racing harness.
-  function build(apron = false) {
+  function build(apron = false, libero = false) {
     const { round, hand: held } = SW.baseTube.bar;
     podPicture();
-    const wear = apron ? 'apron' : 'pod';
+    const wear = apron ? 'apron' : libero ? 'libero' : 'pod';
     if (!shapes.body[wear]) {
       const kit = new Kit();
       torso(kit, apron);
@@ -1320,7 +1334,7 @@
         W.face(kit, HEAD);
         W.openHelmet(kit, HEAD);
       } else {
-        harness(kit);
+        harness(kit, libero);
         helmet(kit);
       }
       strap(kit);

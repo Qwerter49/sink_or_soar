@@ -186,8 +186,8 @@
     return list;
   }
   const NODES = nodesOf(glider);
-  const [torso, stripe, tail, head] = FIGURE.children,
-    [tailPod, tailStripe] = tail.children;
+  const [torso, stripe, tail, head, band] = FIGURE.children,
+    [tailPod, tailStripe, tailBand] = tail.children;
   let parts = null;
   function build() {
     if (parts) return parts;
@@ -225,6 +225,26 @@
             strips(TAIL, [
               [0.02, 0.075],
               [0.425, 0.48]
+            ])
+          )
+        ],
+        [
+          band,
+          at(
+            band,
+            strips(TORSO, [
+              [-0.035, 0.025],
+              [0.475, 0.535]
+            ])
+          )
+        ],
+        [
+          tailBand,
+          at(
+            tailBand,
+            strips(TAIL, [
+              [-0.028, 0.02],
+              [0.48, 0.528]
             ])
           )
         ],

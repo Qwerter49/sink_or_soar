@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 679: the Woody Valley Libero in the workshop (`HARNESSES` and `LIBERO_SIDES` in `src/config/glider-setup.js`; test: `node tests/workshop.cjs`). Its look is from the maker's description, not yet compared with their pictures. To try: WORKSHOP, Gear, Harness: Woody Valley Libero, then the side stripe colors; fly with it and look from the chase camera.
+
 Build 678: Wills Wing or Moyes in the workshop (`MAKERS`, `makers` in `src/workshop/rack.js`; test: `node tests/workshop.cjs`). To try: open the workshop and switch between the two, also on the phone upright and sideways. Picking a maker only shows its gliders; you keep flying yours until you tap a card. The G key and Y button still step through every glider, now one maker after the other. In career mode a maker that you own no glider of is greyed. Seen in Chromium at desktop and phone sizes, not on a real phone or controller.
 
 Build 677: the Gecko's wingovers had no extra sink and less pull than the Sport 3's (`like: 'sport'` in `src/config/gliders.js`; also live in 672r). To try: a few linked wingovers on the Gecko, VG loose; they should feel like the Sport 3's and stop 5 degrees of bank earlier.

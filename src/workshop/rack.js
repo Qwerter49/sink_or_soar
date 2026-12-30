@@ -45,7 +45,9 @@ SW.workshop.rack = (() => {
   const rows = () => {
     if (closed()) return [];
     const list = setups.rows(partNow().id);
-    return isSchools() ? list.filter(r => ['glider', 'vario', 'varioAt', 'harness', 'stripe', 'helmet'].includes(r.id)) : list;
+    return isSchools()
+      ? list.filter(r => ['glider', 'vario', 'varioAt', 'model', 'harness', 'stripe', 'libero', 'helmet'].includes(r.id))
+      : list;
   };
   // The new sail of the shop, offered on a closed page
   const newSail = () => (closed() && C.offHours() && C.shop().find(i => i.id === 'sail')) || null;

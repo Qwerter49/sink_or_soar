@@ -204,6 +204,7 @@ SW.apron = (() => {
       SW.wheels.refit(); // (every glider has them there)
       if (same) return;
       for (const o of LEGS.pod) o.visible = !on;
+      dressHarness();
       if (on) {
         LEGS.mat.color.copy(lin(COLORS.jeans));
         LEGS.shoe.color.copy(lin(COLORS.shoes));
