@@ -570,7 +570,7 @@ const PARTS = {
     for (const [luck, tier, loss] of [
       [0.01, 1, 10],
       [0.65, 2, 20],
-      [0.99, 3, 40]
+      [0.99, 2, 20] // (the school's is never totaled)
     ]) {
       await A.jump('six');
       set({ money: 200, xc: 50 });
@@ -581,15 +581,14 @@ const PARTS = {
         [A.save(), P.text('#resSub')]
       );
     }
-    check('a totaled glider can’t be mended', !P.run(`SW.career.shop().some(i => i.id === 'fix')`) && !P.run(`SW.career.buy('fix')`));
+    set({
+      wings: { ...A.save().wings, usedFalcon: { h: 60, broken: 0 }, falcon: { h: 5, broken: 3, down: 1, king: 1, speed: 1 } },
+      fly: 'falcon',
+      money: 200
+    });
     P.run(`SW.careerUi.close(); SW.day.start(8)`);
+    check('a totaled glider can’t be mended', !P.run(`SW.career.shop().some(i => i.id === 'fix')`) && !P.run(`SW.career.buy('fix')`));
     check('...nor flown', /Totaled/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
-    check(
-      '...but replaced',
-      P.run(`SW.career.buy('usedFalcon')`) && P.run('SW.career.stop()') === '' && A.save().fly === 'usedFalcon',
-      P.run('SW.career.stop()')
-    );
-    set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 3, down: 1, king: 1, speed: 1 } }, fly: 'falcon', money: 200 });
     check(
       'your own totaled Falcon: a new one is for sale, parts are not',
       P.run(`SW.career.shop().map(i => i.id).join()`) ===
@@ -982,6 +981,7 @@ const PARTS = {
     P.run(`{ const s = SW.career.progress(); s.money = ${cash}; s.wings.falcon.broken = 0; store.set('career', JSON.stringify(s)); }`);
     // With your own totaled the weekend goes on, on the school's
     const before = P.run(`store.get('career')`);
+    P.run('window.realCrash = CRASH.start');
     const totaled = `SW.day.start(14); resetPilot(); state = 'flying'; S.airT = 5; FF.air = 600; elapsed = 600; crashCause = 'whack'; CRASH.start = () => 3; crash()`;
     const crashIt = async () => {
       P.run(totaled);
@@ -996,9 +996,24 @@ const PARTS = {
     check('...on the school’s', P.run(`SW.career.flyWith('school')`) && !P.run('SW.career.stop()'), P.run('SW.career.stop()'));
     P.run('toMenu()');
     await A.fly();
-    // Totaling the school's ends it: the others fly on
+    // The school's can't be totaled: the hardest crash breaks its control frame, and the weekend goes on
+    P.run(`CRASH.start = () => (S.vel.set(0, -40, 0), window.realCrash())`);
+    P.run(totaled.replace('CRASH.start = () => 3; ', ''));
+    await P.wait(5, "!document.getElementById('result').hidden");
+    check('the school’s is not totaled', A.save().wings.school.broken === 2 && !A.save().event.over, [A.save().wings, A.save().event]);
+    P.run(`CRASH.reset(); CRASH.start = window.realCrash`);
+    check('...also not by breaking in the air', P.run('SW.career.worst()') === 2);
+    // A save with a totaled rental from an older build
+    P.run(`{ const s = SW.career.progress(); s.wings.school.broken = 3; store.set('career', JSON.stringify(s)); }`);
+    check('a totaled rental is given back in one piece', P.run('SW.career.progress().wings.school.broken') === 0);
+    // The weekend ends: the others fly on
+    P.run(`{ const s = SW.career.progress(); s.wings.school.broken = 0; s.event.own = 'falcon'; store.set('career', JSON.stringify(s)); }`);
+    P.run(`SW.career.flyWith('falcon')`);
+    await P.click('#btnAgain');
+    await P.wait(300, '!SW.fullDay.waiting()');
+    await A.fly('#btnAgain');
     await crashIt();
-    check('the school’s totaled ends the weekend', !!A.save().event.over && P.text('#btnAgain') === 'BACK TO LOOKOUT' && P.run('SW.fullDay.standings()[0].days.length') === 3, [A.save().event, P.text('#btnAgain')]); // prettier-ignore
+    check('your last day ends the weekend', !!A.save().event.over && P.text('#btnAgain') === 'BACK TO LOOKOUT' && P.run('SW.fullDay.standings()[0].days.length') === 3, [A.save().event, P.text('#btnAgain')]); // prettier-ignore
     await A.fly('#btnAgain');
     check(
       '...and at Lookout your own is back, still totaled',

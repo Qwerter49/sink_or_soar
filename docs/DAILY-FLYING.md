@@ -80,7 +80,7 @@ Three days in a row against all ten pilots (Build 541). The days, the wind, the 
 
 - **Only the best flight of the day counts,** yours and theirs. A flight is worth up to 100 points, so a perfect weekend is 300. The winner has the most points over the three days; on a tie the better landings decide, then the longer time in the air.
 - **In career mode** the first weekend comes after 30 flights. The next can begin 4 days after the last one ended while the competitions don't take you yet, 10 days after that (`WEEKEND_EVERY`). Every pilot gets XC recognition by place, with or without points (`WEEKEND_REC`, both in `src/modes/career.js`).
-- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly. Total it and your weekend is over: your points so far count, and the others fly the days that are left. In career mode the school lends you its Falcon when yours is totaled, or broken or torn and you can’t pay to mend it (SHOP); the others then fly what you fly, and only totaling the school’s ends the weekend.
+- **You keep your glider** from your first flight to the end of the weekend. The Litespeed RX does not fly. Total it and your weekend is over: your points so far count, and the others fly the days that are left. In career mode the school lends you its Falcon when yours is totaled, or broken or torn and you can’t pay to mend it (SHOP); the others then fly what you fly, and the school’s can’t be totaled: its worst crash breaks the control frame, which is mended for free.
 
 | | Falcon | Sport 3 |
 | --- | --- | --- |

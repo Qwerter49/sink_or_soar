@@ -4,7 +4,7 @@
      Then daily flying      whole days at Lookout, as many flights as the day and your limits (LIMITS) allow. In between you work for money (WAGE, GIGS), and buy,
                             mend and improve gear (PRICE). Every flight has a task (src/modes/career-tasks.js), which earns recognition (XC or aero) and money.
      Energy                 a flight, its time in the air and every hour of work take some (ENERGY); after each day you pick how you rest (REST)
-     Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good, and
+     Mishaps                landing out costs a ride back (RIDE) but never hurts you, a tree breaks something (treeTier) and can tear the sail (treeTear), a destroyed glider is gone for good (never the school's: worst), and
                             all three cost recognition (LOSS). After Greg's talk on cross-country (card 'xc') landing out costs none
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith). You can have BOXES of them, one for each
                             storage box at the set-up area (boxesOf, src/ui/glider-boxes.js). A used one comes with its sail as it is (sailSet): the workshop paints
@@ -287,7 +287,10 @@
         // Old saves only counted mountain flights together. Assume two Alpha flights before the Falcon.
         if (s.falconFlights == null) s.falconFlights = s.step >= 3 ? Math.max(0, (s.flights || 0) - 2) : 0;
         if (s.step === 2) Object.assign(s, { step: 3, lesson: 0, upright: false });
-        return { ...fresh(), ...upToDate({ ...fresh(), rules: 0, ...s }) };
+        const save = { ...fresh(), ...upToDate({ ...fresh(), rules: 0, ...s }) },
+          rental = save.wings.school;
+        if (rental && rental.broken >= TOTAL) rental.broken = 0; // (totaled in an older build: the school has it in one piece again)
+        return save;
       }
     } catch (e) {
       /* a broken save starts over */
@@ -602,9 +605,7 @@
       ? 'Take the school’s rental Falcon in the SHOP.'
       : Object.keys(s.wings).some(k => owns(s, k))
         ? 'Take another one in the shop, or buy one.'
-        : s.fly === 'school'
-          ? 'The school has no other one for you: buy your own.'
-          : 'You need to buy a new one.';
+        : 'You need to buy a new one.';
 
   /* ---------- May you launch? ---------- */
   const fullKit = s => KIT.every(k => s.kit[k]) && s.fly !== 'school';
@@ -851,7 +852,7 @@
     if (id === 'tenax') SW.gliderSetup.wearModel('tenax'); // (bought: put it on)
     return true;
   }
-  // Fly glider k from now on. A wreck of your own that you leave behind is thrown away; the school's stays, as it has no other one for you
+  // Fly glider k from now on. A wreck of your own that you leave behind is thrown away
   function take(s, k) {
     const was = boxesOf(s);
     if (k !== 'school' && !was.includes(k) && was.includes(s.fly)) was[was.indexOf(s.fly)] = k; // (it had no box: it gets that of the one you flew)
@@ -1315,6 +1316,8 @@
     lessonEarlier: () => (current ? LESSON_EARLIER : 0),
     landedOut,
     treeTier,
+    // The worst a crash can do to the glider you are on: the school's Falcon breaks its control frame at the most, so it can always be mended
+    worst: () => (current && look().fly === 'school' ? TOTAL - 1 : TOTAL),
     treeTear,
     withGear,
     yourGear,

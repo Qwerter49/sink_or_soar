@@ -50,7 +50,7 @@ In order (each step is its own function, listed in the comment above `step()`):
 - **A new sail** (Jay, 2026-12-30): the bank never breaks the glider, whichever glider and wires. Only a full stall upside down does.
 - **Bank it bears** with a worn sail: 145° at an integrity of 80, a degree more or less for each point. Past it the chance to break grows with the angle, with the wear of the sail (none new, all of it bagged out) and with the weakness of the glider. One wingover onto its back breaks an RX in about 45% of tries with a used sail (60 hours), 65% bagged out and 75% bagged out on thin wires. The angles and chances are made up for the game, not measured.
 - **Stalled upside down** (past 120° of bank): it breaks at once. So does a wingover past 120° that runs out of speed: with a new sail below 0.55 x the stall speed, which linked wingovers don't come to, and with a half worn one or worse at about 0.8. A loop counts here, but not for the bank; it starts only with speed enough to get round.
-- **The fall**: 20 m/s with the wing folded, 5.6 m/s under the parachute. Slower than 8.5 m/s at the ground you are unhurt. The glider is totaled either way.
+- **The fall**: 20 m/s with the wing folded, 5.6 m/s under the parachute. Slower than 8.5 m/s at the ground you are unhurt. The glider is totaled either way, except the school’s Falcon in career mode, which only needs a new control frame.
 - **Time under the parachute** (`src/sim/chute-ride.js`): once it is full the sim speed goes up to 20x by itself and is back at 1x by 200 ft over the ground. The sim speed buttons work in between.
 - Never at the training hills, on the Alpha, or in the first 8 s after take-off.
 

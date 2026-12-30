@@ -226,7 +226,7 @@ SW.breakup = (() => {
     S.hitTree = false;
     CRASH.landFolded(B.soft);
     if (B.soft) showFlash('DOWN SAFELY', 'trick');
-    return SW.career.TOTAL;
+    return SW.career.worst();
   }
 
   // Each picture (main-loop.js): the parachute over the glider, and coming down beside you once you are on the ground

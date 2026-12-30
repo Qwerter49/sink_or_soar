@@ -4,8 +4,9 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
-Build 684: LEVEL on the GRAPHICS SETTINGS page (`gfxLevels`, `makeMax` in `src/ui/graphics-settings.js`; `#quality` in `index.html`). To try on a computer: fly, pause, GRAPHICS, pick Max, then BACK: the flight goes on. The first Max on a new build stands still for up to a minute. Not tested on a real graphics card.
+Build 685: the rental can't be totaled (`worst` in `src/modes/career.js`). To try: fly the rental into the ground or a tree as hard as you can. The result should say the control frame broke, and the shop should fix it for free.
 
+Build 684: LEVEL on the GRAPHICS SETTINGS page (`gfxLevels`, `makeMax` in `src/ui/graphics-settings.js`; `#quality` in `index.html`). To try on a computer: fly, pause, GRAPHICS, pick Max, then BACK: the flight goes on. The first Max on a new build stands still for up to a minute. Not tested on a real graphics card.
 
 Build 683: the controller's roll (`PAD_ROLL` in `src/input/devices.js`: `cap` higher is quicker, `off` is the roll just off the launch; test: `npm run controller`). Cause: the stick reached full bar in under 0.2 s, and since the faster game speed (Build 591, 175% since 610) the Falcon banked up to 60 degrees in half a second off the launch; production has it too. To try, with a controller: launch the Falcon and turn along the ridge, circle in a thermal, then a wingover on the Sport 3. Still too sharp, or now too slow? Touch, tilt and keys are unchanged. Not tested on a real controller.
 
