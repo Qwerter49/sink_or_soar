@@ -83,11 +83,46 @@ function placeMarker(box, arrow, target) {
   box.classList.toggle('edge', !on);
   box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth - left}px,${(-y * 0.5 + 0.5) * innerHeight - top}px)`;
 }
+// Start on the side of the field where the guided glide handed over. Keep the
+// same turn points even if the wind shifts or the pilot overshoots a leg.
+let landingGuide = null;
+function landingMarker() {
+  if (!SW.ferry.released() || !SW.career.guided(3)) {
+    landingGuide = null;
+    return null;
+  }
+  const lz = E.world.lz,
+    d = SW.ferry.approach();
+  if (!landingGuide || landingGuide.d !== d) {
+    const side = (S.pos.x - lz.x) * d.z - (S.pos.z - lz.z) * d.x,
+      offset = Math.sign(side || 1) * clamp(Math.abs(side), 55, 90),
+      end = GL.key === 'alpha' ? 105 : 130; // metres past the spot
+    landingGuide = { d, offset, end, leg: 0 };
+  }
+  const g = landingGuide,
+    { offset, end } = g,
+    dx = S.pos.x - lz.x,
+    dz = S.pos.z - lz.z,
+    along = dx * d.x + dz * d.z,
+    across = (dx * d.z - dz * d.x) * Math.sign(offset);
+  // Lead the turn by roughly two seconds. Cut the pattern short if low.
+  if (!g.leg && (along >= end - 20 || S.agl < 28)) g.leg = 1;
+  if (g.leg === 1 && (across <= 20 || S.agl < 16)) g.leg = 2;
+  const out = g.leg === 2 ? 0 : end,
+    over = g.leg === 0 ? offset : 0;
+  return {
+    label: ['DOWNWIND', 'BASE', 'FINAL'][g.leg],
+    x: lz.x + d.x * out + d.z * over,
+    z: lz.z + d.z * out - d.x * over
+  };
+}
 function updatePip() {
   let target = null,
     tp = null;
-  const list = gates();
-  if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
+  const list = gates(),
+    leg = state === 'flying' && landingMarker();
+  if (leg) target = pipT.set(leg.x, E.groundAt(leg.x, leg.z) + 2, leg.z);
+  else if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
   else if (['ready', 'launch', 'flying'].includes(state) && SW.lessons.aim()) {
     const b = SW.lessons.aim(); // (the lesson's barrel)
     target = pipT.set(b.x, E.groundAt(b.x, b.z) + 2, b.z);
@@ -98,6 +133,10 @@ function updatePip() {
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);
+  if (leg) {
+    pipD.textContent = leg.label;
+    return;
+  }
   pipD.textContent = tp
     ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)) / 1000).toFixed(1)} km`
     : `${Math.round(lenF(target.distanceTo(S.pos)))} ${lenU()}`;

@@ -74,6 +74,7 @@ function resetPilot() {
   S.v = 0;
   S.runD = 0;
   S.airT = 0;
+  S.schoolApproach = null;
   S.vario = 0;
   S.lift = 0;
   S.prevV = 0;
@@ -146,9 +147,11 @@ function resetRun() {
           ? SW.comp.wind()
           : SW.fullDay.picked()
             ? SW.fullDay.windLevel()
-            : placeholder
-              ? placeholder.wind
-              : pickedWind();
+            : SW.career.school()
+              ? 0
+              : placeholder
+                ? placeholder.wind
+                : pickedWind();
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
     if (SW.lessons.on()) wind.dayCross = wind.dayOff = 0;

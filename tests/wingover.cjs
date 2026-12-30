@@ -59,10 +59,11 @@ function flyWingover({ key, vg = 0.25, roll = 1, push = 1, hz = 60, dive = 8, ke
     if (S.stalled || S.spin || S.loopOn || S.rollOn || S.pdT > 0) upset = true;
   }
   simSpeed = 1;
-  return { peak, crest, bank, maxStep, maxChange, upset, active: WO.on, count: score.wos || 0, chain: WO.chain };
+  return { points: FF.woPoints, peak, crest, bank, maxStep, maxChange, upset, active: WO.on, count: score.wos || 0, chain: WO.chain };
 }
 
 H.run(flyWingover.toString());
+assert.deepEqual([75, 90, 120].map(bank => H.run(`wingoverPoints(300, ${bank} * DEG)`)), [250, 300, 400]);
 const fly = opts => {
   const result = H.run(`flyWingover(${JSON.stringify(opts)})`);
   console.log(JSON.stringify(opts), 'peak', result.peak.toFixed(1), 'crest', result.crest.toFixed(1), 'chain', result.chain);
@@ -80,6 +81,7 @@ for (const [key, limit] of [['sport', 145], ['rx', 179]]) {
     assert.ok(Math.abs(f.crest - limit) < 0.5, 'peak bank should carry through the crest on the commanded side');
     assert.ok(!f.upset && !f.active && Math.abs(f.bank) < 2, 'release should recover to level flight');
     assert.equal(f.count, 1);
+    assert.equal(f.points, Math.round(f.peak * 40 / 90));
     const hz = opts.hz || 60;
     assert.ok(f.maxStep * hz < 220 && f.maxChange * hz < 55, 'no abrupt rotation or reversal');
   }

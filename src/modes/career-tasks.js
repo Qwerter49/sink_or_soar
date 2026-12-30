@@ -9,7 +9,7 @@
    To add one: a line in SCHOOL or OPEN. A key is saved with the career: do not change it.
 
    The tracker watches a flight at Lookout from take-off: step() each step in the air, trick() for each trick. sum() is what it saw.
-   Uses: util/util.js; once the game runs: sim/flight-state.js (S), input/input-state.js (input, clearOfLaunch), sim/free-score.js (FF, FF_PTS), modes/xc.js,
+   Uses: util/util.js; once the game runs: sim/flight-state.js (S), input/input-state.js (clearOfLaunch), sim/free-score.js (FF, FF_PTS), modes/xc.js,
      modes/freestyle.js (fsAtLaunch), sim/scoring.js (HOT), sim/day.js, app/run-state.js, world/engine-world.js (E).
    Used by: modes/career.js, ui/career-ui.js, app/main-loop.js (step), sim/free-score.js (reset, trick), ui/hud.js (target). */
 (function () {
@@ -38,37 +38,18 @@
     ofMin = (v, most) => `${Math.floor(Math.min(v / MIN, most))} of ${most} min`;
 
   const task = (key, name, rec, pay, text, test, more) => ({ key, name, rec, pay, text, test, kind: 'xc', ...more });
-  const barTask = f => f.barIn >= 3 && f.barOut >= 3,
-    barUpTo = f => `IN ${ofS(f.barIn, 3)}, OUT ${ofS(f.barOut, 3)}`;
+  // The pilot takes over at 150 ft. Leave the turns for flights with full control.
+  const GUIDED = [
+    task('guidedField', 'Find the field', 10, 10, 'Take over at 150 ft and land safely in the field.', field),
+    task('guidedFeet', 'Stand it up', 10, 10, 'Level off over the grass and flare to land on your feet in the field.', feet),
+    task('guidedSpot', 'Close to the spot', 10, 10, 'Land safely within 100 m of the target.', f => field(f) && f.spot <= 100)
+  ];
+  // Keep the original keys for saved careers.
   const SCHOOL = [
-    task('straight', 'Straight to the field', 5, 5, 'Fly straight out to the landing field and land there on your feet.', feet),
-    task(
-      'bar',
-      'Bar in, bar out',
-      5,
-      5,
-      'Go prone. High up, pull in for 3 seconds, then push out gently for 3. Land in the field on your feet.',
-      f => feet(f) && barTask(f),
-      { upTo: barUpTo }
-    ),
-    task(
-      'falcon',
-      'Get to know the Falcon',
-      5,
-      5,
-      'The same on the Falcon: bar in for 3 seconds, out for 3, and land in the field on your feet.',
-      f => feet(f) && barTask(f),
-      { upTo: barUpTo }
-    ),
-    task(
-      'turn360',
-      'Your first 360',
-      10,
-      10,
-      'Go prone, fly out over the valley and make one full 360. Then land in the field on your feet.',
-      f => feet(f) && f.left + f.right >= 1,
-      { upTo: f => ofN(f.left + f.right, 1) }
-    ),
+    task('straight', 'First mountain landing', 5, 5, 'Stay upright and land in the field on your feet.', feet),
+    task('bar', 'Prone on the Alpha', 5, 5, 'Go prone. Sit up for the flare and land in the field on your feet.', feet),
+    task('falcon', 'Get to know the Falcon', 5, 5, 'Stay upright. Let the Falcon slow down and land in the field on your feet.', feet),
+    task('turn360', 'Prone on the Falcon', 10, 10, 'Go prone. Sit up before landing and flare to land in the field on your feet.', feet),
     task(
       'both360',
       'A 360 each way',
@@ -316,8 +297,6 @@
   const T = {};
   function reset() {
     Object.assign(T, {
-      barIn: 0,
-      barOut: 0,
       left: 0,
       right: 0,
       row: 0,
@@ -347,10 +326,6 @@
   }
   function step(dt) {
     if (S.airT <= 0) return;
-    if (S.agl > 60) {
-      if (input.pitch > 0.25) T.barIn += dt;
-      if (input.pitch < -0.15) T.barOut += dt;
-    }
     // Turning: how far round to each side, where turning back undoes it
     const head = Math.atan2(S.vdir.x, -S.vdir.z);
     if (T.head !== null) {
@@ -423,16 +398,16 @@
   const target = () => corners()[T.corner] || null;
 
   /* The flight in numbers: landed (safely), feet (on them), spot (m from the target, null: not landed), air (s), left, right, row (360s: each way, the
-     most in a row the same way), barIn, barOut, rising (s), climb (m, the most in one go), over (m over launch, the highest), top (m above sea level), base (reached
+     most in a row the same way), rising (s), climb (m, the most in one go), over (m over launch, the highest), top (m above sea level), base (reached
      cloudbase), above (got over it), seen (places flown over), prox (s close to things,
      the most in one go), gazebo, swooped (the launch), box (patterns flown), far, dist (m), wos, loops, rolls, chain, tricks (points), course (flown), goal (reached) */
   function sum(state, landKind) {
-    const { barIn, barOut, left, right, row, rising, climb, base, box, wos, loops, rolls, chain, top } = T,
+    const { left, right, row, rising, climb, base, box, wos, loops, rolls, chain, top } = T,
       { seen, prox, above, gazebo, swooped } = T,
       landed = state === 'landed' && !S.injured,
       flew = S.airT > 0;
     return {
-      ...{ barIn, barOut, left, right, row, rising, climb, base, box, wos, loops, rolls, chain },
+      ...{ left, right, row, rising, climb, base, box, wos, loops, rolls, chain },
       ...{ seen, prox, above, gazebo, swooped },
       landed,
       feet: landed && FEET.includes(landKind),
@@ -442,7 +417,7 @@
       over: flew && top > -Infinity ? top - S.launchG : 0,
       far: FF.far,
       dist: FF.dist,
-      tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + wos * FF_PTS.wingover,
+      tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + FF.woPoints,
       course: SW.wingman.solo(),
       goal: SW.xc.reachedGoal
     };
@@ -450,8 +425,9 @@
 
   SW.careerTasks = {
     SCHOOL,
+    GUIDED,
     OPEN,
-    get: key => SCHOOL.find(t => t.key === key) || OPEN.find(t => t.key === key),
+    get: key => GUIDED.find(t => t.key === key) || SCHOOL.find(t => t.key === key) || OPEN.find(t => t.key === key),
     reset,
     step,
     trick,

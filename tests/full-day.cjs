@@ -113,7 +113,7 @@ const PARTS = {
     // The three paces
     let h = A.hour();
     await P.wait(10);
-    check('10 s at the set-up area is 20 seconds', near(A.hour() - h, MINUTE / 3, 0.02 * MINUTE), (A.hour() - h) * 60);
+    check('10 s at the set-up area is 10 seconds', near(A.hour() - h, MINUTE / 6, 0.02 * MINUTE), (A.hour() - h) * 60);
     h = A.hour();
     A.finger('pointerdown', 'btnDayRush');
     await P.wait(2.5);
@@ -121,7 +121,7 @@ const PARTS = {
     check('SPEED UP THE DAY: 2.5 s are an hour', near(A.hour() - h, 1, 0.03), A.hour() - h);
     h = A.hour();
     await P.wait(2);
-    check('let go, and it is back to waiting', near(A.hour() - h, MINUTE / 15, 0.01 * MINUTE), (A.hour() - h) * 60);
+    check('let go, and it is back to waiting', near(A.hour() - h, MINUTE / 30, 0.01 * MINUTE), (A.hour() - h) * 60);
     h = A.hour();
     A.key('keydown', 'KeyF', 'f');
     await P.wait(1);
@@ -146,7 +146,7 @@ const PARTS = {
     check('the bar on top has the time', /^DAILY \u00b7 \d+:\d\d AM$/.test(P.text('#gateC')), P.text('#gateC'));
     h = A.hour();
     await P.wait(10);
-    check('waiting on the ramp is waiting too', near(A.hour() - h, 5 * MINUTE, 0.2 * MINUTE));
+    check('waiting on the ramp is waiting too', near(A.hour() - h, MINUTE / 6, 0.02 * MINUTE));
     await P.click('#btnSetup');
     await P.wait(1);
     check('SET-UP leads back', A.state() === 'setup');
@@ -475,7 +475,7 @@ const PARTS = {
     await P.click('NEW DAY');
     await P.wait(1);
     P.run('SW.day.start(SW.day.DUSK - 0.01)');
-    await P.wait(20); // (36 s of the day, at two minutes a minute)
+    await P.wait(38); // 36 seconds until dusk
     check(
       'waiting past sunset ends the day',
       P.run('SW.fullDay.info().over') && P.shows('#result') && /No flights/.test(P.text('#resTitle'))

@@ -1,111 +1,113 @@
-/* The upright flights of career mode (SW.career.upright: the school's first ones at Lookout) go out to the landing field by themselves, at 10x: there is
-   nothing to learn on the way, the lesson is flown over the field. FERRY.after s after takeoff the glider turns toward the field and time speeds up; it
-   slows down before the field, or while there is still FERRY.least m of height left for a landing pattern, and the wing is in your hands again.
-
-   Steer, pull in or push out, and the wing is yours at once; let go and it goes on. A tap ends it for this flight. The
-   other modes of sim/autopilot.js don't fly a pilot who hangs upright.
-
-   To tune it: FERRY. Uses: util/util.js, sim/autopilot.js, sim/glide-cruise.js (ahead), app/tryouts.js; in flight sim/flight-state.js, config/gliders.js,
-     input/input-state.js, modes/career.js, the world's landing field (E.world.lz). Test: node tests/easy-soaring.cjs ferry. */
+/* Lookout career training. The pilot runs the launch and, on a prone flight, gets into the harness. The instructor flies
+   the glide and the turn onto downwind. The player has the bar back at 150 ft AGL. Tests: tests/easy-soaring/ferry.cjs. */
 (() => {
   'use strict';
-  const FERRY = {
-    after: 5, // s of real time after takeoff
-    again: 2.5, // s of quiet hands after which it goes on
-    speed: 10, // the sim speed
-    soft: [1.1, 1.3], // 1/s, up and down (sim/autopilot.js)
-    brisk: [1.1, 3], // ...when the hands take over
-    slow: 2, // s of real time in which it slows down
-    there: 60, // m from the middle of the field: it is over it
-    least: 70, // m over the ground, near the field: enough for a pattern
-    clear: 18, // m over the slope on the way
-    quiet: 0.2, // the bar this close to its middle is no input
-    lean: [20 * DEG, 9 * DEG], // the most bank, at 1x and at 10x
-    steer: [4, 0.5] // it corrects over this many s of the game, and at least this many real ones
-  };
-  let wait = FERRY.after, // s of real time until it starts
-    was = 0, // S.airT a moment ago
-    done = false, // it has been there, or was ended with a tap
-    going = false;
-  const near = a => a - Math.round(a / (2 * Math.PI)) * 2 * Math.PI;
-  const far = () => Math.hypot(E.world.lz.x - S.pos.x, E.world.lz.z - S.pos.z);
-  const quiet = h => Math.abs(h.roll) < FERRY.quiet && Math.abs(h.pitch) < FERRY.quiet;
-  const may = () => SW.career.upright() && !staysUpright() && !!E.world.lz && SW.tryouts.on('ferry');
+  const SLOW = 250 * 0.3048,
+    RELEASE = 150 * 0.3048, // m above ground
+    OFFSET = 60; // m from the target toward the mountain, on downwind
+  const on = () => SW.autopilot.is(ferry);
 
-  function start({ dt }) {
-    const real = dt / (gamePace * simSpeed);
-    if (S.airT < was) done = false;
-    if (S.airT < was || S.airT < 0.5) wait = FERRY.after; // (another flight)
-    was = S.airT;
-    if (done || !may()) return 0;
-    wait = quiet(input) || wait > FERRY.again ? wait - real : FERRY.again;
-    if (wait > 0 || !quiet(input)) return 0;
-    if (far() < 3 * FERRY.there || S.agl < FERRY.clear) return 0;
-    going = true;
-    ferry.soft = FERRY.soft;
-    return FERRY.speed;
+  // Like the other pilots (rivals.js), land along the long axis, into the wind. Keep the choice through final.
+  function approach() {
+    if (S.schoolApproach) return S.schoolApproach.down;
+    const { x, z, hx, hz } = E.world.lz,
+      w = wind.mean(E.groundAt(x, z) + 20, {}),
+      dir = Math.hypot(w.x, w.z) > 0.3 && hx * w.x + hz * w.z > 0 ? 1 : -1;
+    return { x: hx * dir, z: hz * dir };
   }
-  function end(text) {
-    going = false;
-    if (text) showFlash(text);
-    return 0;
+
+  function start() {
+    if (S.schoolApproach?.released || !SW.career.guided() || (S.upright && !SW.career.upright()) || S.missing) return 0;
+    S.schoolApproach ??= { down: approach(), passed: false, released: false };
+    return 20;
   }
-  function frame(dt, now, cap) {
-    was = S.airT;
-    if (!quiet(SW.autopilot.hands)) {
-      wait = FERRY.again;
-      ferry.soft = FERRY.brisk;
-      return end();
+
+  // Fly through the red farmhouse, then a broad turn that rolls out alongside the target.
+  // The last section is straight so the pilot gets a level wing.
+  function plan(a) {
+    const lz = E.world.lz,
+      house = E.world.places.redHouse,
+      point = along => new THREE.Vector2(lz.x - OFFSET * lz.hz + along * a.down.x, lz.z + OFFSET * lz.hx + along * a.down.z),
+      roof = new THREE.Vector2(house.x, house.z),
+      from = new THREE.Vector2(S.pos.x, S.pos.z),
+      inwards = roof.clone().sub(from).normalize();
+    a.roof = roof;
+    a.inwards = inwards;
+    a.turn = new THREE.CubicBezierCurve(roof, roof.clone().addScaledVector(inwards, 90), point(-145), point(-40));
+    a.length = a.turn.getLength();
+    a.toGo = a.length;
+    a.entry = point(0);
+    a.y = E.groundAt(a.entry.x, a.entry.y) + 1.9 + RELEASE;
+    a.slope = (S.pos.y - a.y) / (from.distanceTo(roof) + a.length + 40);
+  }
+
+  function frame() {
+    const a = S.schoolApproach;
+    if (!a.turn) {
+      if (S.ldT > 0 || S.airT < LAUNCH_SETTLE_S) return 1;
+      plan(a);
     }
-    const { track, untilLow } = SW.cruise.ahead,
-      over = track(),
-      room = FERRY.slow * gamePace, // s of the game at 1x
-      left = far() - FERRY.there,
-      flat = S.pos.y - E.world.lz.y < FERRY.least + 40, // (down at the field's level: what is left is for the pattern)
-      low = untilLow(cap * room, flat ? FERRY.least : FERRY.clear);
-    if (left < over * room * 0.5 || (flat && low < room * 0.5)) {
-      done = true;
-      return end('OVER THE LANDING FIELD · YOU HAVE THE GLIDER');
-    }
-    return Math.max(1, Math.min(cap, left / over / room, low / room));
+    if (!a.passed) return 20;
+    if (S.agl <= RELEASE) return 0;
+    if (S.agl <= SLOW) a.slow = true;
+    // Give the last ease from 2x to 1x a fraction of a real second to settle before the handoff.
+    if (S.agl < RELEASE + 1.5 * gamePace) a.landing = true;
+    return a.landing ? 1 : a.slow ? 2 : 5;
   }
-  function steer() {
-    if (!going) return;
+
+  const aim = new THREE.Vector2(),
+    pos = new THREE.Vector2();
+  function steer(h) {
+    input.roll = input.pitch = input.snapR = input.snapP = 0;
+    const a = S.schoolApproach;
+    if (!a.turn) return;
+    pos.set(S.pos.x, S.pos.z);
+    const { track, V } = SW.cruise.ahead,
+      speed = track();
+    if (!a.passed && (pos.x - a.roof.x) * a.inwards.x + (pos.y - a.roof.y) * a.inwards.y >= 0) a.passed = true;
+    if (!a.passed) {
+      aim.copy(a.roof).addScaledVector(a.inwards, 8);
+      a.left = pos.distanceTo(a.roof) + a.length + 40;
+    } else {
+      // Look ahead along the curve by about two seconds of flight.
+      a.toGo -= speed * h;
+      const ahead = a.toGo - speed * 2;
+      if (ahead > 0) a.turn.getPointAt(1 - ahead / a.length, aim);
+      else aim.set(a.entry.x - a.down.x * (40 + ahead), a.entry.y - a.down.z * (40 + ahead));
+      a.left = a.toGo + 40;
+    }
     axes();
-    const { track, V } = SW.cruise.ahead;
-    track();
-    const pace = SW.autopilot.pace(),
-      a = near(Math.atan2(E.world.lz.x - S.pos.x, -(E.world.lz.z - S.pos.z)) - Math.atan2(V.x, -V.z)),
-      most = lerp(FERRY.lean[0], FERRY.lean[1], clamp((pace - 1) / 9, 0, 1)),
-      over = Math.max(FERRY.steer[0], FERRY.steer[1] * pace * gamePace),
-      want = clamp((a / over) * (Math.max(S.v, 7) / (G * TURN)), -most, most),
+    const delta = Math.atan2(aim.x - pos.x, pos.y - aim.y) - Math.atan2(V.x, -V.z),
+      error = Math.atan2(Math.sin(delta), Math.cos(delta)),
       bank = Math.atan2(-_r.y, _u.y),
+      limit = a.passed ? 23 * DEG : 9 * DEG,
+      want = clamp((error * S.v) / ((a.passed ? 1 : 4) * G * TURN), -limit, limit),
       full = simpleCtl() && !GL.tame ? 80 * DEG : GL.bankMax;
     input.roll = clamp((want + (want - bank)) / full, -1, 1);
-    input.pitch = 0;
   }
+
+  // The lesson uses a fixed glide path, like the guided circle in thermal-ride.js. Keep the real wind, speed and
+  // steering, easing out differences in sink and lift so both wings arrive on downwind at the same height.
+  function descent() {
+    const a = S.schoolApproach;
+    if (a.turn && a.left > 0) S.vel.y += clamp((a.y + a.slope * a.left - S.pos.y) * 0.7, -4, 4);
+  }
+
   const ferry = {
+    lesson: true,
     exact: true,
-    upright: true,
     holdsBar: true,
-    soft: FERRY.soft,
+    soft: [3, 5],
     start,
     frame,
     steer,
-    tap() {
-      done = true;
-      end();
-    },
-    over(byPlayer, tap) {
-      going = false;
-      if (tap) done = true;
-      wait = FERRY.again;
-    },
-    text: () => `TO THE LANDING FIELD · ${dist1(far())} · TAP TO STOP`
+    over(interrupted) {
+      if (interrupted) return;
+      S.schoolApproach.released = true;
+      centreBar();
+      showFlash('YOU HAVE THE GLIDER');
+    }
   };
-  SW.ferry = { FERRY, on: () => SW.autopilot.is(ferry) };
-  SW.autopilot.modes.push(ferry);
-  SW.tryouts.add('ferry', 'Upright career flights', 'go to the landing field by themselves at 10x, from 5 seconds after takeoff', {
-    custom: false
-  });
+  SW.ferry = { on, approach, descent, released: () => !!S.schoolApproach?.released };
+  SW.autopilot.modes.unshift(ferry);
 })();

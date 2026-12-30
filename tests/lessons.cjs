@@ -1,7 +1,7 @@
 /* The training hills' lessons (src/modes/lessons.js): flown through the real menus by a test pilot who flares, or doesn't. A lesson sets its hill,
    wind, glider and hour, passes when flown as asked, opens the next one, and leaves your own picks as they were. The cues are flown by a pilot who
    does only what they say.
-   Run: npm run lessons (falcon: the course on the Falcon in career mode). Needs three (npm install).
+   Run: npm run lessons (falcon: old Falcon career saves). Needs three (npm install).
    What it can't show: how the line before the run and the results screen look. */
 'use strict';
 const { open } = require('./page.cjs');
@@ -102,7 +102,7 @@ async function fly(P, flare, turn, script) {
   return now;
 }
 
-// The Falcon's course in career mode, from the big hill on: every lesson can be flown, and each wants its own barrel
+// Older saves on the Falcon course now go straight to the Lookout ramp.
 async function falcon() {
   const P = open({
     saved: {
@@ -114,26 +114,12 @@ async function falcon() {
       career: JSON.stringify({ step: 2, lesson: 0, day: 3, flights: 2, seen: { welcome: 1, h1: 1, h2: 1, mountain: 1 } })
     }
   });
-  const next = async from => {
-    await P.click(from);
-    await hear(P);
-    await P.wait(20, "state === 'ready'");
-    await P.wait(1);
-  };
-  await next('#btnCareer');
-  const flown = [[0], [-45], [45], [-90, pilot(false, -90, 2.2)], [90], [0, sturn], [0, speedRun(0.2)]];
-  for (const [i, [turn, script]] of flown.entries()) {
-    let s;
-    if (i === 1) {
-      s = await fly(P, false, 0);
-      check('the Falcon, 45 left flown straight: try again', s.title === 'Try again' && P.run('SW.career.progress().lesson') === 1, s);
-      await next('#btnAgain');
-    }
-    s = await fly(P, false, turn, script);
-    check(`the Falcon, lesson ${i + 1} flown as asked passes`, s.glider === 'falcon' && s.title === 'Passed', s);
-    if (i < 6) await next('#btnAgain');
-  }
-  check('then it is off to Lookout', P.run('SW.career.progress().step') === 3, P.run('SW.career.progress()'));
+  await P.click('#btnCareer');
+  await P.wait(20, 'SW.careerUi.open()');
+  await hear(P);
+  await P.wait(20, "state === 'ready'");
+  check('the Falcon starts at Lookout without repeating the lessons',
+    P.run("state === 'ready' && worldKey === 'lookout' && GL.key === 'falcon' && !SW.lessons.on()"));
   check('no errors', !P.errors.length, P.errors);
   process.exit(failed ? 1 : 0);
 }

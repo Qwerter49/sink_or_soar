@@ -32,7 +32,9 @@ const speedBtns = [
   [$('btnSpeed20'), 20]
 ];
 // One way to set the sim speed (buttons, D-pad, and the controller's held A / B: src/input/devices.js); the buttons show it.
-SW.setSimSpeed = (k, lit = k) => {
+SW.setSimSpeed = (k, lit) => {
+  if (lit === undefined && state === 'flying' && SW.ferry.on()) return; // the lesson sets the pace
+  lit ??= k;
   simSpeed = k;
   litSpeed = lit;
   if (rateButton.getAttribute('aria-expanded') === 'true') showRates(false);

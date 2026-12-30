@@ -284,8 +284,8 @@ function wingover(dt, r, p, bank, gam) {
     WO.lastT = WO.clock;
     WO.up = WO.gam;
     WO.turned = 0;
+    awardWingover(WO.chain, WO.bankMax);
     WO.bankMax = 0;
-    awardWingover(WO.chain);
   }
   // it ends once the wing is back near level flight and the bar is let off (or near the stall the normal wing takes over)
   WO.calm = Math.abs(WO.phi) < (30 + 12 * resist) * DEG && Math.abs(WO.gam) < (18 + 8 * resist) * DEG && push < 0.3 ? WO.calm + dt1 : 0;

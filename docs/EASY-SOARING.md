@@ -94,13 +94,13 @@ Jay, 2026-12-29: at trim speed with no input the game should very slowly ramp up
 - How it fits with best glide: hands off gives 5x everywhere, and best glide (20x) takes over by itself only near cloud base, or with the slow pull. A thermal ride and a ridge run take over too. A speed picked with the buttons stays as picked.
 - A tap slows down, and it stays off until you have steered.
 
-## Upright career flights
+## Guided career flights
 
-Jay, 2026-12-29: all upright career flights should go at 10x, by themselves, to over the landing zone, from 5 s after launch.
+At Lookout the instructor guides every Alpha flight and the first five Falcon flights. This is part of the lesson, independent of the thermal assistant settings. The player runs the launch and goes prone when the flight calls for it.
 
-- `src/sim/school-ferry.js` (`FERRY`): the flights where career mode keeps you upright at Lookout (`SW.career.upright`), not the training hills. No vario needed.
-- The glider steers to the field, slows down over about 3 s and gives the wing back over its middle, some 80 to 170 m up, or earlier if it is down to 70 m near the field.
-- Steering or moving the bar takes over; 2.5 s of quiet hands and it goes on. A tap ends it for that flight.
+- `src/sim/school-ferry.js` takes the bar after takeoff on upright flights and after going prone on the others. Time eases up to 20× when the launch dive finishes.
+- Over the red farmhouse the lesson eases to 5× and turns onto downwind. At 250 ft AGL it slows to 2×. At 150 ft AGL the player has the controls at normal speed.
+- The guided glide follows a fixed descent profile so both wings arrive alongside the target with enough height for the landing pattern.
 
 ## Cinematic launch and landing
 

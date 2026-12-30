@@ -40,28 +40,26 @@ SW.weatherReport = (() => {
     if (top > SW.cold.comfort(kit)) return '';
     return ` You will get cold up high without ${missing.map(k => (k === 'jacket' ? 'a jacket' : k)).join(' and ')}. The shop sells them.`;
   }
-  // The report as a table, with what goes with it. morning: the set hours of a school morning, or null
-  function table(forecast, morning) {
-    const hours = forecast.filter(h => !morning || (h.hour >= Math.floor(morning.from) && h.hour <= morning.to));
+  function table(hours) {
     return (
       '<table class="wxTable"><thead><tr><th>TIME</th><th>WIND</th><th>FROM</th><th>TEMP</th><th>THERMALS</th><th>CLOUDS</th></tr></thead><tbody>' +
       hours.map(h => row(h, state === 'setup' ? Math.floor(SW.day.hour) : null)).join('') +
       `</tbody></table><p class="fine">A forecast, so do not count on all of it. It gets ${imperial ? '3.6\u00b0F colder for every 1,000 ft' : '6.6\u00b0C colder for every 1,000 m'} you climb.${clothes(hours)}</p>`
     );
   }
-  const show = (title, forecast, morning) =>
+  const show = (title, forecast) =>
     SW.careerUi.show({
       tag: 'WEATHER REPORT',
       title,
       goal: '',
-      html: table(forecast, morning),
+      html: table(forecast),
       buttons: [['CLOSE', SW.careerUi.close]]
     });
-  const open = () => show('Today at launch', SW.fullDay.forecast(), SW.fullDay.morning());
+  const open = () => show('Today at launch', SW.fullDay.forecast());
   // The evening report, on the results of a day. Returns whether there is one
   function openTomorrow() {
     const next = SW.fullDay.tomorrow();
-    if (next) show('Tomorrow at launch', next.forecast, next.morning);
+    if (next) show('Tomorrow at launch', next.forecast);
     return !!next;
   }
   return {

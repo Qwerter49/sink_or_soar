@@ -22,7 +22,7 @@ The plan for one whole flying day at Lookout, from a 7 AM sunrise to an 8 PM sun
 - **Afternoon:** cloud base climbs from 4,000 ft above the landing field at 1 PM to almost 7,000 ft at 5 PM. Wind and the landing field are at their roughest from 2 to 4 PM, and most of the lift is gone by 5.
 - **Evening:** after 6 the ridge gives up its heat, with smooth, light lift along its whole length while the sun goes down over Sand Mountain.
 
-It plays a little like a competition: flight after flight through one day, until you end it or the sun goes down. A minute at the set-up area takes two minutes of the day and a minute of waiting on the ramp half an hour (SPEED UP THE DAY is for longer waits), flying runs in real time, and an hour after each landing you are back on top.
+It plays a little like a competition: flight after flight through one day, until you end it or the sun goes down. Time passes normally at setup, on the ramp and in flight. Hold SPEED UP THE DAY at setup for longer waits. You return to the top an hour after each landing.
 
 The flight park's own weather page backs nearly all of this. The riskiest part to build is the moving sunlight on the ground, because the game paints the mountains' shadows into the ground once, while it loads.
 
@@ -77,7 +77,7 @@ The wind at launch is for the Medium pick.
 ## What the owner chose
 
 1. **Cloud base heights:** 4,000 and almost 7,000 ft are measured from the landing field. That is 2,660 and about 5,600 ft over launch.
-2. **The clock:** flying runs in real time. Waiting on the ramp, one real minute is 30 minutes of the day; at the set-up area it is 2.
+2. **The clock** runs in real time in flight, on the ramp and at setup.
 3. **Phones:** they get the full day from the start.
 4. **After you land:** you are back on top one hour later, on the same day. Like a competition, you can end the day early or fly it to the end.
 

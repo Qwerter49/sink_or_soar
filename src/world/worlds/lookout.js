@@ -2928,6 +2928,7 @@
     ].map(([name, at, mark]) => ({ name, ...lzXZ(...at), mark: lzXZ(...mark) })),
     // What career mode's tasks ask you to fly over or close to (src/modes/career-tasks.js)
     places: {
+      redHouse: lzXZ(LZL.redHouse.u, LZL.redHouse.v),
       canyon: OLD(-5100, -150), // Cloudland Canyon's mouth, as in the courses
       covenant: { x: X_COV, z: rimZ(X_COV) + 140 }, // Carter Hall
       point: { x: X_END, z: rimZ(X_END) + 170 }, // the peace memorial

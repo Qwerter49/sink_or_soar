@@ -118,11 +118,13 @@ SW.careerCards = (() => {
     }),
     daily: () => ({
       tag: 'MOUNTAIN PILOT',
-      title: 'Daily flying',
+      title: 'Your first full day',
       html:
-        p('You have flown prone on the Falcon. From here the days are yours.') +
+        p('On your first five Falcon flights, Dusty flies you to downwind. Take control at 150 ft. The DOWNWIND, BASE and FINAL markers guide you on your first three.') +
+        p('From now on you start in the set-up area at dawn. Check the weather report, then head to the ramp when the wind is right. You can fly several times before dusk.') +
         list(
-          `<b>Fly.</b> Your first ${limit(0).flights} flights are before ${SW.day.text(limit(0).to)} or from ${SW.day.text(17)} on, in less than ${limit(0).wind} mph. Each flight has a task, and tasks earn recognition and money.`,
+          `<b>Launch hours.</b> After ${limit(0).flights} mountain flights, launch before ${SW.day.text(limit(1).to)} or from ${SW.day.text(17)} on, in winds up to ${limit(1).wind} mph. Tasks earn recognition and money.`,
+          '<b>Time.</b> Getting back up after a flight takes an hour. Hold SPEED UP THE DAY to wait for better conditions, or end the day to rest.',
           `<b>Work.</b> No good for flying? Take an odd job for $${SW.career.WAGE.odd} an hour. It takes hours of your day. On top of it you get $${SW.career.DAILY.odd} every day, work or no work. Now and then a big job comes up that pays more: take it soon, or it is gone.`,
           `<b>Energy.</b> A flight takes ${SW.career.ENERGY.flight}, and 1 more for every ${SW.career.ENERGY.per / 60} minutes in the air. An hour of work takes ${SW.career.ENERGY.work}. Tired pilots have slow hands, and below ${SW.career.ENERGY.flight} you can’t fly. A night gives back ${SW.career.REST.night}, sleeping in until noon ${SW.career.REST.sleep}, a day off all of it.`,
           `<b>Shop.</b> For now you fly the school's Falcon: baggy, and it sinks. Your own gear is more efficient, and midday air (${SW.day.text(12)} to ${SW.day.text(17)}) takes your own glider, a pod, a full face helmet and a parachute. Gliders you buy stay yours, up to ${SW.career.BOXES}: one for each storage box between the office and the shop. Click a box there to set its glider up. Fly the one you like, or sell one for half its price.`,
@@ -131,14 +133,6 @@ SW.careerCards = (() => {
           '<b>Parachute.</b> Fly over the ridge without one and you are grounded until you buy one.'
         ),
       button: 'LET ME FLY'
-    }),
-    morning: () => ({
-      tag: 'FIVE FLIGHTS DONE',
-      title: 'A little more air',
-      html: p(
-        `Up to your tenth flight you can now launch until ${SW.day.text(limit(1).to)}, and from ${SW.day.text(17)} on as before, in up to ${limit(1).wind} mph.`
-      ),
-      button: 'GOOD'
     }),
     vario: () => ({
       tag: 'FLIGHT 11',

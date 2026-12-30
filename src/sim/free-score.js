@@ -2,7 +2,7 @@
      airtime (10 per second in the air), height gained above launch (3 per m, best reached), distance flown (0.3 per m of track),
      furthest from launch (0.5 per m, straight line), the biggest closed triangle (1,000 + 1 per m of perimeter),
      spot landing (up to 1,000 at the bullseye, fading out ~45 m away), a good landing (perfect 600, firm 300, ran it out 200),
-     loops 100, barrel rolls 60 and wingovers 40 each. A crash keeps the flight points but scores nothing for the landing.
+     loops 100, barrel rolls 60 and wingovers by peak bank (40 at 90 degrees). A crash keeps the flight points but scores nothing for the landing.
    Lookout cross-country  scores turnpoints (2,500 each) and goal (5,000).
    Rules that keep the points fair:
    - Cross-country scores the task, not the wandering: task distance made good (0.3 per m, the same distance the standings use), a speed
@@ -42,7 +42,7 @@ const FF_PTS = {
 function ffReset() {
   SW.careerTasks.reset(); // (src/modes/career-tasks.js)
   const { x, y, z } = S.pos;
-  Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0 });
+  Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0, woPoints: 0 });
   Object.assign(FF, { spot: 0, spotD: null, landPts: 0, landKind: null }); // the landing: points and metres from the bullseye
   Object.assign(FF, { tps: 0, goal: false, track: [], triFrom: 0 }); // turnpoints made, in goal; the track and where this triangle began
   Object.assign(FF, { x0: x, y0: y, z0: z, lx: x, lz: z }); // where the flight began, and the last point the distance was counted to
@@ -118,13 +118,15 @@ const xcSpeedPts = (goalTime, ref) =>
   goalTime > 0 ? Math.min(FF_PTS.speedMax, (FF_PTS.speed * (ref || 1500)) / Math.max(60, goalTime)) : 0;
 // Landing points in cross-country: scaled down so they never outweigh a place (src/modes/rivals.js uses the same).
 const xcLandPts = (spot, landPts) => spot * FF_PTS.xcSpot + (landPts > 0 ? landPts * FF_PTS.xcLand : landPts);
-function ffTrick(kind, chain) {
+function ffTrick(kind, chain, bankMax = 90 * DEG) {
+  const pts = kind === 'wingover' ? wingoverPoints(FF_PTS.wingover, bankMax) : FF_PTS[kind] || FF_PTS.roll;
   if (kind === 'loop') FF.loops++;
-  else if (kind === 'wingover') FF.wos++;
-  else FF.rolls++;
+  else if (kind === 'wingover') {
+    FF.wos++;
+    FF.woPoints += pts;
+  } else FF.rolls++;
   SW.careerTasks.trick(kind, chain);
-  const pts = FF_PTS[kind] || FF_PTS.roll,
-    nm = kind === 'loop' ? 'LOOP' : kind === 'wingover' ? (chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER') : 'BARREL ROLL';
+  const nm = kind === 'loop' ? 'LOOP' : kind === 'wingover' ? (chain > 1 ? `WINGOVER x${chain}` : 'WINGOVER') : 'BARREL ROLL';
   showFlash(xcMode() || SW.wingman.on() ? nm : `${nm}  +${pts}`, 'trick');
   hlMark(kind === 'wingover' ? 'wo' : kind, nm, 1000, { chain: chain || 1 }); // (the highlight reel; off in cross-country)
   beep(990, 0.1, 0.15); // (no trick points in cross-country)
@@ -191,7 +193,7 @@ function ffParts() {
     ['Landing', FF.landPts, FF.landKind || '-'],
     [
       'Loops / rolls / wingovers',
-      FF.loops * FF_PTS.loop + FF.rolls * FF_PTS.roll + FF.wos * FF_PTS.wingover,
+      FF.loops * FF_PTS.loop + FF.rolls * FF_PTS.roll + FF.woPoints,
       `${FF.loops} / ${FF.rolls} / ${FF.wos}`
     ]
   ].map(([a, p, v]) => [a, Math.round(p), v]);
