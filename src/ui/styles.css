@@ -1292,6 +1292,19 @@ body.atSetup #gateBar {
   opacity: 1;
   box-shadow: none;
 }
+/* Over the button for the next step of setting up your glider (src/ui/setup-stages.js) */
+#setup #btnStageSkip {
+  position: fixed; /* (under the pause button) */
+  right: calc(12px + var(--sar));
+  top: calc(70px + var(--sat));
+  min-height: 40px;
+  padding: 8px 14px;
+  font-size: 13px;
+  pointer-events: auto;
+}
+#setup #btnStageSkip[hidden] {
+  display: none;
+}
 @media (max-width: 620px) and (min-height: 441px) {
   /* A phone held upright: beside the joystick, and it moves with it, so it never covers career mode's panel */
   #boxAct {
@@ -2341,6 +2354,10 @@ body.bar2.coarse #h2R {
   border-color: #8a8272;
   background: #8a8272;
   cursor: default;
+}
+.saleBtns .salePlan {
+  border-color: #2f6b3f;
+  color: #2f6b3f;
 }
 .saleBtns .saleWhy,
 .saleBtns .saleOwn {

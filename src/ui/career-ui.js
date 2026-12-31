@@ -201,7 +201,32 @@ SW.careerUi = (() => {
     const won = SW.fullDay.beaten();
     if (won.length) say(C.beat(won));
   }
-  const paid = () => (C.paidFor() ? `${money(C.paidFor())} for the day.` : 'No flying, no pay for the day.');
+  const paid = () => `${C.paidFor() ? `${money(C.paidFor())} for the day.` : 'No flying, no pay for the day.'} ${planNews()}`.trim();
+  // What the day's end did to your payment plan
+  function planNews() {
+    const d = C.planned();
+    if (!d) return '';
+    const taken = d.paid ? `${money(d.paid)} paid on your ${d.name}${d.left ? '' : ': it is all yours now'}.` : '';
+    return `${taken} ${d.late ? `${money(d.late)} of your payment is late and comes out of your next pay.` : ''}`.trim();
+  }
+  // What buying on a plan comes to, in words
+  const planWords = p => `${money(p.now)} now and ${money(p.each)} a day for ${p.days} days`;
+  // The plan you are on, with PAY OFF; '' without one
+  function planLine(s) {
+    const p = s.plan;
+    if (!p) return '';
+    const days = Math.ceil((p.left - p.late) / p.each),
+      late = p.late ? ` ${money(p.late)} is late and comes out of your next pay.` : '';
+    return (
+      head('PAYMENT PLAN') +
+      line(
+        p.name,
+        `${money(p.left)} still to pay, ${money(p.each)} a day${days ? ` for ${days} more day${days > 1 ? 's' : ''}` : ''}.${late} One plan at a time`,
+        button('payoff:1', `PAY OFF ${money(p.left)}`, s.money < p.left),
+        'on'
+      )
+    );
+  }
   // What a competition day's recognition goes by, of the flight that just ended
   function compFlight() {
     const { air, over, goal } = SW.careerTasks.sum(state, S.landKind);
@@ -541,13 +566,14 @@ SW.careerUi = (() => {
       box = SW.worlds.lookout.setup.boxes[C.boxOf(k)],
       kept = wreck ? '' : box ? `In the ${box.name} box. ` : k === 'school' ? '' : 'Kept in the shop. ',
       strong = SW.breakup.of(C.WINGS[k].GL, C.sailLeft(k), SW.gliderSetup.of(C.WINGS[k].GL, k).wires),
-      sub = `${kept}${k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', ')}${wreck ? '' : `. Integrity ${strong} of 100`}`,
+      owed = !!s.plan && s.plan.k === k,
+      sub = `${kept}${k === 'school' ? 'A rental, free' : [`${Math.floor(w.h)} hours`, ...parts].join(', ')}${wreck ? '' : `. Integrity ${strong} of 100`}${owed ? '. Not paid off yet' : ''}`,
       sure = selling === k && sale.armed();
     return line(
       C.WINGS[k].name,
       state + sub,
       button(`fly:${k}`, flown ? 'FLYING IT' : 'FLY IT', flown || !C.mayFly(k)) +
-        (price ? button(`sell:${k}`, sure ? 'TAP AGAIN' : `SELL ${money(price)}`, !!C.event()) : ''),
+        (price ? button(`sell:${k}`, sure ? 'TAP AGAIN' : `SELL ${money(price)}`, !!C.event()) : owed ? button('sell:', 'SELL', true) : ''),
       flown ? 'on' : ''
     );
   }
@@ -894,12 +920,23 @@ SW.careerUi = (() => {
           line('The workshop', 'Try on tubes, bars and varios, and paint the sail', button('garage:main', 'OPEN'), 'on') +
           `<p class="fine">Gear, parts and spares are under the office porch. Used gliders are on the office wall, over the bench.</p>` +
           `<div class="ccBar"><i style="width:${(100 * eff) / C.EFF_MOST}%"></i></div>` +
+          planLine(s) +
           head(`YOUR GLIDERS${C.owned() <= C.BOXES ? `: ${C.owned()} OF ${C.BOXES}` : ''}`) +
           own.map(k => gliderLine(s, k)).join('') +
           Object.entries(groups)
             .map(
               ([g, items]) =>
-                head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, i.price ? money(i.price) : 'FREE', !i.can))).join('')
+                head(g) +
+                items
+                  .map(i =>
+                    line(
+                      i.name,
+                      i.plan ? `${i.sub.replace(/\.$/, '')}. Or ${planWords(i.plan)}` : i.sub,
+                      button(`buy:${i.id}`, i.price ? money(i.price) : 'FREE', !i.can) +
+                        (i.plan ? button(`plan:${i.id}`, `${money(i.plan.now)} NOW`) : '')
+                    )
+                  )
+                  .join('')
             )
             .join('') +
           // (what the bar over the list is made of: at the end, so that the things to buy come first)
@@ -913,9 +950,17 @@ SW.careerUi = (() => {
             close();
             SW.workshop.open(part);
           },
-          buy(id) {
+          payoff() {
+            if (!C.payOff()) return;
+            refit();
+            PAGES.shop();
+          },
+          plan(id) {
+            this.buy(id, true);
+          },
+          buy(id, onPlan) {
             const sewn = id === 'sail' && C.sailSet(C.look().fly);
-            if (!C.buy(id)) return;
+            if (!C.buy(id, onPlan)) return;
             refit();
             // A new glider, or the first new sail of a used one: straight to the workshop to make it yours
             const fresh = C.WINGS[id] && !C.WINGS[id].used;
@@ -1071,12 +1116,15 @@ SW.careerUi = (() => {
     });
     if (SW.dayRivals.on()) SW.dayRivals.catchUpSoon(SW.day.hour + hours, () => {}); // (the others fly on meanwhile)
     timer = setTimeout(() => {
-      const earned = gig ? C.workGig(gig) : C.work(hours);
+      const late = () => (C.plan() ? C.plan().late : 0),
+        wasLate = late(),
+        earned = gig ? C.workGig(gig) : C.work(hours),
+        toPlan = wasLate - late();
       SW.fullDay.pass(hours);
       show({
         tag: 'PAYDAY',
         title: `+${money(earned)}`,
-        html: `${job.svg}<p class="lede">It is ${SW.day.text(SW.day.hour)}, and you have ${money(C.look().money)} and ${C.look().energy} energy.</p>`,
+        html: `${job.svg}<p class="lede">It is ${SW.day.text(SW.day.hour)}, and you have ${money(C.look().money)} and ${C.look().energy} energy.${toPlan > 0 ? ` ${money(toPlan)} of it went to your payment plan.` : ''}</p>`,
         buttons: [
           ['TO THE SHOP', PAGES.shop, true],
           ['BACK TO THE HILL', close]
@@ -1134,6 +1182,7 @@ SW.careerUi = (() => {
     draw,
     entered,
     refit,
+    planWords,
     setupLine,
     hud,
     corner,

@@ -9,6 +9,7 @@
      refresh()  the gliders there have moved (ui/glider-boxes.js): walk round them where they are now. If one is set up where you stand, you step aside
      update()   once a frame, before the camera is placed
      free(x, z, from)  can you step there from `from`? (for tests)
+     footprint, inGlider   the ground a parked glider takes, and whether a place is on it
      at         { x, z, heading }: where you stand (world m) and which way you face (rad clockwise from straight out over the valley)
      sway       { side, up, roll }: the waddle, for the camera: m to your right, m up, rad leaning to your right. All 0 standing still
    To change it: how fast you walk is SPEED, the waddle STRIDE, SWAY, BOUNCE and ROLL, how close you come to things BODY. Where you can go is `setup.walk` in the world's file
@@ -16,7 +17,7 @@
    The looks: "Walking at the set-up area" in styles.css; the joystick and the hint are in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: input/input-state.js, input/devices.js, render/camera.js, render/glider-model.js, ui/glider-boxes.js, app/run-state.js, app/shared.js.
-   Used by: ui/setup-area.js. */
+   Used by: ui/setup-area.js, modes/pilot-gliders.js. */
 'use strict';
 const setupWalk = (() => {
   const SPEED = 6, // m/s at a full push
@@ -76,7 +77,7 @@ const setupWalk = (() => {
     probe.set(x, y + 1, z);
     if (E.boxClear(probe) < BODY || E.treeClear(probe) < BODY) return false;
     if (walk.fences.some(([a, b]) => toLine(x, z, a, b) < BODY)) return false;
-    return !gliders.some(g => inGlider(x, z, g));
+    return !SW.setupPilots.blocks(x, z, from) && !SW.pilotGliders.blocks(x, z, from) && !gliders.some(g => inGlider(x, z, g));
   }
   // The nearest place where you can stand, looked for in rings round you
   function clearPlace() {
@@ -201,5 +202,5 @@ const setupWalk = (() => {
     else step(dt, ahead, across);
     waddle(dt, Math.hypot(at.x - x, at.z - z));
   }
-  return { at, sway, reset, refresh, update, free };
+  return { at, sway, reset, refresh, update, free, footprint, inGlider };
 })();

@@ -11,6 +11,7 @@
                             it only once you have put a new sail on
      Henson's Gap           after HENSONS's flights a membership (paid once) lets you fly a day there instead of at Lookout: you pick at the start of a
                             day, or at the set-up area until your first flight. Events are flown at Lookout. Behind SW_FEATURES.hensonsCareer
+     Payment plans          half now and the rest by the day, one at a time (PLAN).
      Better gliders         the shop sells the Sport 3 and the Gecko after SPORT_CLASS's flights and hours in the air, and the open class gliders,
                             the Litespeed and the T3, after OPEN_CLASS's. After SENIOR's you are a hill instructor, with better pay
      Sponsor                the maker of the glider you fly on your first decent flight pays you to fly its wings (SPONSOR)
@@ -79,6 +80,59 @@
     MIDDAY = [12, 17], // hours in which you need all your own gear
     OVER = 15; // m over launch: flying over the ridge, which takes a parachute
 
+  /* ---------- Payment plans ---------- */
+  /* Buy a thing for half its price and pay off the rest, a part as each day ends (nextDay): over PLAN.short days up to PLAN.most $, over PLAN.long
+     above it. One plan at a time. What a day's payment can't get is late, and is taken from the next money you earn (earn). Nothing is taken back, and
+     a glider with something on it that isn't paid off can't be sold (sellPrice). */
+  const PLAN = { most: 500, short: 7, long: 28 };
+  const plansOn = () => !!(window.SW_FEATURES || {}).payPlans;
+  // What a plan on a price comes to: { now, rest, days, each }
+  function planTerms(price) {
+    const now = Math.ceil(price / 2),
+      days = price > PLAN.most ? PLAN.long : PLAN.short;
+    return { now, rest: price - now, days, each: Math.ceil((price - now) / days) };
+  }
+  // The terms offered on a price, or null: you have a plan already, or not the first half
+  function planFor(s, price, may = true) {
+    if (!plansOn() || s.plan || !may || price < 2) return null;
+    const terms = planTerms(price);
+    return s.money >= terms.now ? terms : null;
+  }
+  const startPlan = (s, name, k, { rest, each }) => {
+    s.plan = { name, k, left: rest, each, late: 0 };
+  };
+  // Takes $ of what is owed out of your money, as far as it goes, and returns what it took
+  function payDown(s, most) {
+    const paid = Math.max(0, Math.min(most, s.plan.left, s.money));
+    s.money -= paid;
+    s.plan.left -= paid;
+    return paid;
+  }
+  // Money you earned. What is late comes out of it first
+  function earn(s, pay) {
+    s.money += pay;
+    if (!s.plan || !s.plan.late) return;
+    s.plan.late -= payDown(s, Math.min(s.plan.late, pay));
+    if (s.plan.left <= 0) s.plan = null;
+  }
+  // A day ends: its payment, and whatever is late
+  function chargePlan(s) {
+    if (!s.plan) return;
+    const due = Math.min(s.plan.left, s.plan.late + s.plan.each),
+      paid = payDown(s, due);
+    s.plan.late = due - paid;
+    s.planDay = { day: s.day, name: s.plan.name, paid, late: s.plan.late, left: s.plan.left };
+    if (s.plan.left <= 0) s.plan = null;
+  }
+  // Pays all that is left at once; returns whether you could
+  const payOff = () =>
+    change(s => {
+      if (!s.plan || s.money < s.plan.left) return false;
+      s.money -= s.plan.left;
+      s.plan = null;
+      return true;
+    });
+
   /* ---------- Sites ---------- */
   const HENSONS = { flights: 20, price: 100 }; // flights behind you, and $ once
   const mountain = site => site === 'lookout' || site === 'hensons';
@@ -115,7 +169,8 @@
     canWork = (s, hours) => s.energy >= ENERGY.work * hours;
   // A day you flew on pays (dayPay) as it ends. s.flew: the last day with a flight or a lesson
   function nextDay(s) {
-    if (s.flew === s.day) s.money += dayPay(s);
+    if (s.flew === s.day) earn(s, dayPay(s));
+    chargePlan(s);
     s.day++;
   }
   function recover(s, how) {
@@ -283,6 +338,8 @@
     falconFlights: 0,
     spares: {}, // { tube, frame }: how many of each you carry
     money: 0,
+    plan: null, // what you are still paying off: { name, k (the glider it is on, '' for gear), left ($), each ($ a day), late ($ of left that was missed) }
+    planDay: null, // the last day it was charged: { day, paid, late }
     energy: ENERGY.most,
     night: false, // a day is over, and how you rest is still to be picked
     late: 0, // the day you slept in for
@@ -320,13 +377,14 @@
      Before Build 566 a vario came for free after ten flights: who had it keeps a vario.
      Before Build 694 the hills had nine lessons (modes/lessons.js): the place in them is turned into the place among the five.
      Before Build 565 a save had one glider of each make, { used: 1 } when it was bought used, and called the aero down tubes `base`. */
-  const RULES = 694,
+  const RULES = 707,
     STILL = [0, 2, 5, 6, 7]; // the old lessons that are still here
   function upToDate(s) {
     if (s.rules >= RULES) return s;
-    const old = !s.rules;
+    const old = !s.rules,
+      nineHills = !(s.rules >= 694);
     s.rules = RULES;
-    if (s.step === 0) s.lesson = Math.min(STILL.filter(n => n < s.lesson).length, STILL.length - 1); // (the last one is always still to fly)
+    if (nineHills && s.step === 0) s.lesson = Math.min(STILL.filter(n => n < s.lesson).length, STILL.length - 1); // (the last one is always still to fly)
     if (!old) return s;
     if (s.flights >= TEN_AT) s.kit.vario = 1;
     for (const [k, w] of Object.entries(s.wings)) {
@@ -641,16 +699,17 @@
       if (current.daily || current.event) s.wings[s.fly].h += f.air / 3600;
     }
     const first = done.filter(t => !s.done[t.key]); // (for those who say well done: ui/talk-words.js)
+    const wasLate = (s.plan && s.plan.late) || 0; // (before this flight's pay)
     for (const t of done) {
       if (!s.done[t.key]) {
         s[t.kind] += t.rec;
-        s.money += t.pay;
+        earn(s, t.pay);
         notes.push(`${t.name}: done, +${t.rec} ${KIND_NAME[t.kind]} recognition and $${t.pay}.`);
       } else notes.push(`${t.name}: done.`);
       s.done[t.key] = 1;
     }
     for (const t of extras.filter(q => q.test(f))) {
-      s.money += t.pay;
+      earn(s, t.pay);
       s.done[t.key] = 1;
       notes.push(`${t.name}: done, $${t.pay}.`);
     }
@@ -661,7 +720,7 @@
       if (!s.sponsor && f.feet && f.air >= SPONSOR.air) s.sponsor = signed = maker;
       const pay = s.sponsor === maker ? sponsorPay(s, f) : 0;
       if (pay) {
-        s.money += pay;
+        earn(s, pay);
         s.sponsorPaid += pay;
         notes.push(`${maker} pays you $${pay} for that flight.`);
       }
@@ -712,6 +771,8 @@
       const school = tasks.filter(t => !FIRST_AERO.includes(t.key)); // (the wingovers on top can wait: no 'not yet' for them)
       if (!step.tasks && !s.event && !done.length && school.length === 1) notes.push(`Not yet: ${school[0].text}`);
     }
+    const toPlan = wasLate - ((s.plan && s.plan.late) || 0);
+    if (toPlan > 0) notes.push(`$${toPlan} of your pay went to your payment plan.`);
     write(s);
     const seen = SW.discovery.words();
     if (seen) notes.push(seen);
@@ -732,7 +793,7 @@
     if (look().shots[key]) return false;
     change(s => {
       s.shots = { ...s.shots, [key]: 1 };
-      s.money += PHOTO_PAY;
+      earn(s, PHOTO_PAY);
     });
     return true;
   };
@@ -865,7 +926,7 @@
   /* What you get for a glider of yours: RESALE of what it and its parts cost, less what it takes to mend it (fixPrice, tearPrice), but no less than
      SCRAP of it. Its hours don't matter. 0: it is not for sale (the school's, or a wreck) */
   function sellPrice(s, k) {
-    if (k === 'school' || !owns(s, k)) return 0;
+    if (k === 'school' || !owns(s, k) || (s.plan && s.plan.k === k)) return 0;
     const whole = PARTS.reduce((sum, id) => sum + has(s.wings[k], id) * partPrice(k, id), WINGS[k].price);
     return Math.max(Math.round(SCRAP * whole), RESALE * whole - fixPrice(s, k) - tearPrice(s, k));
   }
@@ -929,7 +990,16 @@
       list = [];
     const add = (id, title, sub, price, group, may = true) =>
       // (free: also with money owed. porch: sold under the office porch and not in the SHOP card)
-      list.push({ id, name: title, sub, price, group, porch: PORCH_GROUPS.includes(group), can: may && (!price || s.money >= price) });
+      list.push({
+        id,
+        name: title,
+        sub,
+        price,
+        group,
+        porch: PORCH_GROUPS.includes(group),
+        can: may && (!price || s.money >= price),
+        plan: id === 'fix' || id === 'patch' ? null : planFor(s, price, may) // (a mend is paid for in full)
+      });
     if (w.broken && owns(s, s.fly))
       add('fix', `Fix: ${name}`, `${BROKEN[w.broken]}. You can't fly it before that`, fixPrice(s, s.fly), 'REPAIRS');
     if (mine && (w.torn === 1 || w.torn === 2))
@@ -1058,20 +1128,24 @@
     return s.ads.list.map(a => {
       const why = notYet(s, a.k),
         price = adPrice(a);
-      return { ...a, key: WINGS[a.k].GL, name: WINGS[a.k].name, about: WINGS[a.k].about, price, why, can: !why && s.money >= price };
+      const plan = planFor(s, price, !why);
+      return { ...a, key: WINGS[a.k].GL, name: WINGS[a.k].name, about: WINGS[a.k].about, price, why, can: !why && s.money >= price, plan };
     });
   }
-  // Buys the glider of the poster with this id; returns whether you did
-  function buyAd(id) {
+  // Buys the glider of the poster with this id, onPlan: on a payment plan; returns whether you did
+  function buyAd(id, onPlan) {
+    onPlan = onPlan === true;
     const ad = ads().find(a => a.id === id);
-    if (!ad || !ad.can) return false;
+    if (!ad || !(onPlan ? ad.plan : ad.can)) return false;
     change(s => {
-      s.money -= ad.price;
+      s.money -= onPlan ? ad.plan.now : ad.price;
       const { k, h, paint } = s.ads.list.find(a => a.id === id),
         w = { h, broken: 0, paint };
       for (const part of PARTS) if (ad[part]) w[part] = 1;
       s.wings[k] = w;
       take(s, k);
+      freeOf(s, k);
+      if (onPlan) startPlan(s, ad.name, k, ad.plan);
       s.ads.list = s.ads.list.filter(a => a.id !== id);
       s.ads.taken++;
       putUp(s);
@@ -1108,6 +1182,7 @@
         price,
         own: mine,
         can: !!(item && item.can),
+        plan: (item && item.plan) || null,
         why,
         gain: ['speed', 'down', 'king', 'pod', 'helmet', 'tenax'].includes(id) && !mine ? 1 : 0
       };
@@ -1134,13 +1209,15 @@
   // A glider from the shop is bare: its speed base tube, down tubes and king post are its own (PARTS), so each glider needs them bought anew. What you wear (KIT) stays yours
   const newWing = k => ({ h: WINGS[k].used ? USED_H : 0, broken: 0 }),
     withParts = k => ({ ...newWing(k), speed: 1, down: 1, king: 1 });
-  // Buys one; returns whether you did
-  function buy(id) {
+  // Buys one, onPlan: on a payment plan; returns whether you did
+  function buy(id, onPlan) {
+    onPlan = onPlan === true; // (a list's own `every` hands over an index here)
     const item = shop().find(i => i.id === id);
-    if (!item || !item.can) return false;
+    if (!item || !(onPlan ? item.plan : item.can)) return false;
     change(s => {
-      const w = s.wings[s.fly];
-      s.money -= item.price;
+      const w = s.wings[s.fly],
+        on = PARTS.includes(id) || id === 'sail' ? s.fly : WINGS[id] ? id : ''; // the glider it goes on
+      s.money -= onPlan ? item.plan.now : item.price;
       if (id === 'fix') w.broken = 0;
       else if (id === 'patch') w.torn = 0;
       else if (id === 'sail') {
@@ -1156,16 +1233,25 @@
       } else {
         s.wings[id] = newWing(id);
         take(s, id);
+        freeOf(s, id);
       }
+      if (onPlan) startPlan(s, item.name, on, item.plan);
     });
     if (id === 'tenax') SW.gliderSetup.wearModel('tenax'); // (bought: put it on)
     return true;
   }
+  // A glider new to you owes nothing, whatever is still being paid on one you had before it
+  const freeOf = (s, k) => {
+    if (s.plan && s.plan.k === k) s.plan.k = '';
+  };
   // Fly glider k from now on. A wreck of your own that you leave behind is thrown away
   function take(s, k) {
     const was = boxesOf(s);
     if (k !== 'school' && !was.includes(k) && was.includes(s.fly)) was[was.indexOf(s.fly)] = k; // (it had no box: it gets that of the one you flew)
-    if (s.fly !== 'school' && !owns(s, s.fly)) delete s.wings[s.fly];
+    if (s.fly !== 'school' && !owns(s, s.fly)) {
+      freeOf(s, s.fly);
+      delete s.wings[s.fly];
+    }
     s.fly = k;
     s.boxes = was;
     s.boxes = boxesOf(s);
@@ -1263,7 +1349,7 @@
       if (!canWork(s, hours)) return 0;
       s.energy -= ENERGY.work * hours;
       s.gigs.list = s.gigs.list.filter(g => g.key !== key);
-      s.money += pay;
+      earn(s, pay);
       return pay;
     });
   const work = hours =>
@@ -1271,7 +1357,7 @@
       if (!canWork(s, hours)) return 0;
       const pay = wage(s) * hours;
       s.energy -= ENERGY.work * hours;
-      s.money += pay;
+      earn(s, pay);
       return pay;
     });
 
@@ -1402,7 +1488,7 @@
         rec = wing ? WEEKEND_REC[i] || WEEKEND_REC[WEEKEND_REC.length - 1] : scored ? COMP_REC[e.kind][i] || 25 : 0,
         prize = !wing && scored ? PRIZE[i] || 0 : 0;
       s.xc += rec;
-      s.money += prize;
+      earn(s, prize);
       if (e.own && s.wings[e.own]) s.fly = e.own; // (the rental goes back to the school)
       if (wing) {
         s.weekendEnd = s.day - 1; // (its last day is over)
@@ -1749,6 +1835,12 @@
     buy,
     ads,
     buyAd,
+    planTerms,
+    payOff,
+    // What you are paying off, or null
+    plan: () => look().plan,
+    // What the day that just ended did to the plan: { name, paid, late, left }, or null
+    planned: () => (look().planDay && look().planDay.day === look().day - 1 ? look().planDay : null),
     sailLeftOf: h => sailPts({ h }),
     SAIL_PTS,
     goods,

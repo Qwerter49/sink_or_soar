@@ -17,7 +17,7 @@
    To change it: the place is `setup` in the world's file (world/worlds/lookout.js), how fast the day goes PACE in sim/day.js, the looks
    "The set-up area" in styles.css, the buttons in index.html (#setup).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: ui/setup-walk.js, ui/glider-boxes.js, render/parked-gliders.js, sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
+   Uses: ui/setup-walk.js, ui/setup-stages.js, ui/glider-boxes.js, render/parked-gliders.js, sim/day.js, sim/day-wind.js, modes/full-day.js, app/run-state.js, app/shared.js, input/input-state.js, input/devices.js, sim/launch.js, render/camera.js,
      render/glider-model.js, ui/menus.js, ui/hud.js, ui/weather-report.js, THREE (three.js r128, loaded from index.html).
    Used by: app/main-loop.js, render/camera.js, input/devices.js, ui/menus.js, ui/scoreboard-ui.js, ui/career-ui.js, ui/glider-boxes.js. */
 'use strict';
@@ -53,6 +53,7 @@ const setupArea = (() => {
     camLook.yaw = camLook.pit = camLook.yawS = camLook.pitS = 0;
     gliderBoxes.arrive();
     park();
+    setupStages.arrive();
     setupWalk.reset();
     SW.setSimSpeed(1); // (a flight sped up with 2x to 20x leaves no speed behind up here)
     atSetup = true;
@@ -98,6 +99,7 @@ const setupArea = (() => {
     if (SW.careerUi.open()) return;
     if (SW.career.timeShut()) return SW.careerUi.page('hours'); // (career mode: outside your launch hours)
     if (SW.career.stop()) return; // (career mode: not in this air, or not with this gear)
+    setupStages.finish(); // (nobody walks to the ramp with a glider in its bag)
     fadeTo(() => {
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
@@ -158,7 +160,9 @@ const setupArea = (() => {
       }
     }
     gliderBoxes.frame(dt);
+    setupStages.frame(dt);
     SW.setupShop.frame();
+    SW.setupPilots.frame(dt);
     draw();
   }
 

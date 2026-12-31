@@ -75,7 +75,7 @@ function shadowUnder(from) {
   return p;
 }
 function updateGroundShadow() {
-  const on = !['menu', 'loading'].includes(state) && !(SW.gfx && SW.gfx.quality === 'off');
+  const on = !['menu', 'loading'].includes(state) && !(SW.setupStages && SW.setupStages.hides()) && !(SW.gfx && SW.gfx.quality === 'off');
   const { mS, mB } = gShadow,
     p = shadowUnder(S.pos);
   const h = Math.max(0, S.pos.y - 2.7 - p.y + 0.08); // height of the pilot's feet above the shadow

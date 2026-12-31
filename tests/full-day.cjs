@@ -96,7 +96,11 @@ const PARTS = {
       A.hour()
     );
     check('its buttons and the pause button show', ['#btnDayEnd', '#btnDayRush', '#btnToRamp', '#btnPause'].every(P.shows));
-    check('the pilot is not drawn, the glider is', P.run('!body.visible && !strap.visible && glider.visible'));
+    check('the pilot is not drawn', P.run('!body.visible && !strap.visible'));
+    check('the glider is still in its bag (setup-stages.cjs sets it up)', P.run('setupStages.active() && !glider.visible'));
+    await P.click('#btnStageSkip');
+    await P.wait(0.5);
+    check('...and is drawn once set up', P.run('glider.visible'));
     const eye = P.run(
       `({ up: camera.position.y - E.groundAt(camera.position.x, camera.position.z), out: E.world.setup.you.z - E.world.start.z })`
     );

@@ -4,7 +4,7 @@
    'groundhorny.'), run (sets the situation up, once GO is pressed; the page is freshly loaded then).
    To add one: add it here. Nothing else needs to change.
    Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
-     (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
+     (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-stages.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
    Used by: index.html. */
 'use strict';
 (() => {
@@ -164,6 +164,63 @@
       run: () => world(beginCountdown)
     },
     {
+      id: 'glider-setup',
+      builds: 'Build 706',
+      title: 'Set up your glider from the bag',
+      do: 'You are at the set-up area with your glider in its bag. Press the button three times, or click the bag. Try SKIP SET-UP on another go.',
+      look: 'A closed bag, then up on the control frame, then the wings spread without battens, then ready to fly. Do the bag and the loose sail look right?',
+      run: () =>
+        day(10.5, () => {
+          noReport();
+          when(() => state === 'setup', setupStages.restart);
+        })
+    },
+    {
+      id: 'launch-line',
+      builds: 'Build 710',
+      title: 'Other pilots set up and line up',
+      do: 'Career, just before 12:30. After about 10 seconds five pilots pick up their gliders. Walk along with them and round them. Go TO THE RAMP while they wait.',
+      look: 'Gliders stand in rows by the office. Each pilot walks theirs to a line that curves from the ramp into the set-up area. It moves up as they launch. Nobody stands in the woods.',
+      run: () =>
+        career(
+          'free',
+          s => read(s, ...ALL_CARDS),
+          () => {
+            SW.careerUi.close();
+            SW.fullDay.setHour(12.3);
+            const five = () => SW.dayRivals.pilots().filter(p => p.role === 'midday');
+            when(
+              () => five().some(p => p.rig != null),
+              () => setTimeout(() => five().forEach(p => !p.now && !p.flights.length && (p.ready = SW.dayRivals.hour())), 8000)
+            );
+          }
+        )
+    },
+    {
+      id: 'setup-pilots',
+      builds: 'Build 705',
+      title: 'Pilots to talk to at the set-up area',
+      do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y). Walk round and talk to the others. Fly, and come back.',
+      look: 'They tell you the weather now, where the lift is and when they fly. It should fit the day. A pilot who is flying is not on the grass.',
+      saved: { setupPilots: '3' },
+      run: () =>
+        career(
+          'free',
+          s => read(s, ...ALL_CARDS),
+          () => {
+            SW.careerUi.close();
+            SW.fullDay.setHour(10);
+            when(
+              () => SW.setupPilots.spots().length > 0,
+              () => {
+                const p = SW.setupPilots.spots()[0];
+                Object.assign(setupWalk.at, { x: p.x + 1, z: p.z + 4, heading: Math.atan2(-1, 4) });
+              }
+            );
+          }
+        )
+    },
+    {
       id: 'weather-ridge',
       builds: 'Build 704',
       title: 'Career weather: ridge lift on flight 6',
@@ -295,6 +352,14 @@
       do: 'You have $9,000. Click a thing on the porch table or rack, read the price and stats, then BUY. SHOP no longer sells these.',
       look: 'Can you tell what each thing is? Is anything missing or hard to click?',
       run: () => atSales(-39.4, sales => sales.porch.rim + 15)
+    },
+    {
+      id: 'payment-plans',
+      builds: 'Build 707',
+      title: 'Payment plans in the shop',
+      do: 'You have $1,200 and may buy a Sport 3. In SHOP, press $1000 NOW on it: half now. Then work or fly and let days pass.',
+      look: 'Is the daily amount clear before you buy, and what you still owe after? The same button is on the posters and the porch gear.',
+      run: () => shop(s => Object.assign(s, { money: 1200, flights: 30, air: 4 * 3600 }))
     },
     {
       id: 'discovery-first',
