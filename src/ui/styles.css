@@ -2355,6 +2355,10 @@ body.bar2.coarse #h2R {
   background: #8a8272;
   cursor: default;
 }
+.saleBtns .salePlan {
+  border-color: #2f6b3f;
+  color: #2f6b3f;
+}
 .saleBtns .saleWhy,
 .saleBtns .saleOwn {
   order: 3;

@@ -322,6 +322,15 @@ SW.setupShop = (() => {
   const row = (what, value, cls = '') => `<div class="saleRow ${cls}"><span>${what}</span><b>${value}</b></div>`;
   const buyButton = (can, price, why) =>
     `<button class="saleBuy" data-sale="buy" ${can ? '' : 'disabled'}>BUY \u00b7 ${money(price)}</button>${why ? `<p class="saleWhy">${escHtml(why)}</p>` : ''}`;
+  // Beside BUY: half now and the rest by the day, with what that comes to; or what you still owe, which is why it isn't offered
+  function planButton(item) {
+    const owed = SW.career.plan();
+    if (owed) return `<p class="saleWhy">One payment plan at a time: ${money(owed.left)} still to pay on your ${escHtml(owed.name)}.</p>`;
+    const p = item.plan;
+    return p
+      ? `<button class="salePlan" data-sale="plan">PAY ${money(p.now)} NOW</button><p class="saleWhy">Or ${SW.careerUi.planWords(p)}.</p>`
+      : '';
+  }
   const picture = img => (img ? `<img alt="" src="${cropped(img)[0].toDataURL('image/jpeg', 0.85)}">` : '<i></i>');
   function posterHtml(ad) {
     const shot = taken[ad.id] || {},
@@ -338,7 +347,7 @@ SW.setupShop = (() => {
       '<h4>UPGRADES ON IT</h4>' +
       SW.career.PARTS.map(has).join('') +
       `<p class="saleWhy">You have ${money(SW.career.look().money)}. Its sail stays as it is until you buy it a new one.</p>` +
-      `<div class="saleBtns">${buyButton(ad.can, ad.price, ad.why || (ad.can ? '' : `${money(ad.price - SW.career.look().money)} short`))}` +
+      `<div class="saleBtns">${buyButton(ad.can, ad.price, ad.why || (ad.can ? '' : `${money(ad.price - SW.career.look().money)} short`))}${planButton(ad)}` +
       '<button data-sale="close">PIN IT BACK</button></div></div>'
     );
   }
@@ -349,7 +358,7 @@ SW.setupShop = (() => {
       `<div class="salePaper"><h3>${escHtml(g.name)}</h3><p class="salePrice">${g.price ? money(g.price) : 'FREE'}</p><p>${escHtml(g.sub)}</p>` +
       (g.gain ? row('Efficiency', `${eff} \u2192 ${eff + tenax} of ${SW.career.EFF_MOST}`, 'yes') : '') +
       row('You have', money(SW.career.look().money)) +
-      `<div class="saleBtns">${g.own ? '<p class="saleOwn">YOURS</p>' : buyButton(g.can, g.price, g.why)}<button data-sale="close">CLOSE</button></div></div>`
+      `<div class="saleBtns">${g.own ? '<p class="saleOwn">YOURS</p>' : buyButton(g.can, g.price, g.why) + planButton(g)}<button data-sale="close">CLOSE</button></div></div>`
     );
   }
   // Fills the card with what is open, and fits it to the screen (nothing scrolls)
@@ -393,10 +402,10 @@ SW.setupShop = (() => {
     draw();
     beep(520, 0.06, 0.08);
   }
-  function buy() {
+  function buy(onPlan) {
     if (!open) return;
     const { what, id } = open;
-    if (!(what === 'ad' ? SW.career.buyAd(id) : id === 'libero' ? false : SW.career.buy(id))) return;
+    if (!(what === 'ad' ? SW.career.buyAd(id, onPlan) : id === 'libero' ? false : SW.career.buy(id, onPlan))) return;
     beep(880, 0.12, 0.12);
     SW.careerUi.refit();
     setupArea.refit();
@@ -408,8 +417,8 @@ SW.setupShop = (() => {
   card.addEventListener('click', e => {
     const b = e.target.closest('[data-sale]');
     if (!b) return;
-    if (b.dataset.sale === 'buy') buy();
-    else shut();
+    if (b.dataset.sale === 'close') shut();
+    else buy(b.dataset.sale === 'plan');
   });
 
   /* ---------- Presses ---------- */
@@ -444,7 +453,7 @@ SW.setupShop = (() => {
     const { name, price, can } = item;
     if (!open || open.id !== id) return { words: 'LOOK', name: `${name}, ${price ? money(price) : 'free'}`, go: () => show(what, id) };
     if (item.own) return { words: 'YOURS', name };
-    return can ? { words: `BUY \u00b7 ${money(price)}`, name, go: buy } : { words: 'CLOSE', name, go: shut };
+    return can ? { words: `BUY \u00b7 ${money(price)}`, name, go: () => buy() } : { words: 'CLOSE', name, go: shut };
   }
 
   function frame() {

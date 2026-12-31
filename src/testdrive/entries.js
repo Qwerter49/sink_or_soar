@@ -324,6 +324,14 @@
       run: () => atSales(-39.4, sales => sales.porch.rim + 15)
     },
     {
+      id: 'payment-plans',
+      builds: 'Build 707',
+      title: 'Payment plans in the shop',
+      do: 'You have $1,200 and may buy a Sport 3. In SHOP, press $1000 NOW on it: half now. Then work or fly and let days pass.',
+      look: 'Is the daily amount clear before you buy, and what you still owe after? The same button is on the posters and the porch gear.',
+      run: () => shop(s => Object.assign(s, { money: 1200, flights: 30, air: 4 * 3600 }))
+    },
+    {
       id: 'discovery-first',
       builds: 'Build 699',
       title: 'Discovery: your first new place',
