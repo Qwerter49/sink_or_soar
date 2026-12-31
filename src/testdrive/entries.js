@@ -39,7 +39,7 @@
   // No morning weather report over what is to be seen (this page load only)
   const noReport = () => (SW.weatherReport.due = () => {});
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area
-  const ALL_CARDS = 'welcome h1 h2 mountain daily ten thermals aero monkey vario free weekend xc comps promoted'.split(' ');
+  const ALL_CARDS = 'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo'.split(' ');
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
   function career(stage, patch, then) {
     SW.career.dev.jump(stage);

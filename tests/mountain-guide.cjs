@@ -36,7 +36,7 @@ const P = require('./page.cjs').open({ saved: { world: 'hills', flights: 3, care
   }
   // While a task asks for the box, its corners give way to the same three below 300 ft
   P.run(`SW.career.dev.jump('six');
-    { const save = SW.career.progress(); save.flights = 7; save.falconFlights = 5; save.done.both360 = 1; store.set('career', JSON.stringify(save)); }
+    { const save = SW.career.progress(); save.flights = 7; save.falconFlights = 5; save.solo = 1; save.done.both360 = 1; store.set('career', JSON.stringify(save)); }
     SW.career.begin(); SW.careerTasks.reset(); S.schoolApproach = null;`);
   assert.ok(P.run('SW.career.tasks().some(t => t.box)'));
   assert.ok(P.run('markLeg(0, 60, 120); !!SW.careerUi.corner()'));

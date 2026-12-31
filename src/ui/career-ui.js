@@ -135,10 +135,16 @@ SW.careerUi = (() => {
     if (!C.daily()) return;
     if (C.card() === 'daily') SW.talk.queue(SW.talkWords.daySystem(), () => C.readCard('daily'));
     SW.talk.queue(SW.talkWords.today()); // (the ridge, a glass-off)
+    if (C.soloChoice() && !C.look().seen.solo) SW.talk.queue(SW.talkWords.solo(soloPicked), () => C.readCard('solo'));
     setTimeout(SW.talk.flush); // (after the weather report, as above)
     const c = C.course();
     if (c) SW.wingman.enter(c.course, true);
     else SW.wingman.leave();
+  }
+  // Who flies you to the field from now on. The flight that is set up is set up anew
+  function soloPicked(on) {
+    C.setSolo(on);
+    refit();
   }
   // You bought something or took another glider: it stands there now, and you stay where you are
   function refit() {
@@ -173,6 +179,7 @@ SW.careerUi = (() => {
       if (f.site === 'lookout' && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut() && !C.look().seen.xc)
         SW.talk.queue(SW.talkWords.landOut()); // (after Greg's talk it is fine)
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
+      if (word && word.signed) SW.talk.queue(SW.talkWords.sponsor(word.signed));
       if (C.event() === 'wing' && SW.wingman.on()) {
         const flown = SW.fullDay.info().flights; // (this one is written down by now: ui/setup-area.js)
         SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours(), flown.length ? flown[flown.length - 1].at : SW.day.hour));
@@ -188,7 +195,7 @@ SW.careerUi = (() => {
     const won = SW.fullDay.beaten();
     if (won.length) say(C.beat(won));
   }
-  const paid = () => `${money(C.dayPay())} for the day.`;
+  const paid = () => (C.paidFor() ? `${money(C.paidFor())} for the day.` : 'No flying, no pay for the day.');
   // What a competition day's recognition goes by, of the flight that just ended
   function compFlight() {
     const { air, over, goal } = SW.careerTasks.sum(state, S.landKind);
@@ -347,8 +354,13 @@ SW.careerUi = (() => {
     $('careerNow').classList.toggle('stop', !!stop);
     for (const b of $('careerBtns').children) {
       const page = b.dataset.career;
-      b.hidden =
-        ['work', 'shop', 'workshop'].includes(page) ? !free : page === 'events' ? !daily || !someEvent() : page === 'tasks' ? !!f.event : false;
+      b.hidden = ['work', 'shop', 'workshop'].includes(page)
+        ? !free
+        : page === 'events'
+          ? !daily || !someEvent()
+          : page === 'tasks'
+            ? !!f.event
+            : false;
     }
     const work = $('careerBtns').querySelector('[data-career="work"]'),
       big = !work.hidden && C.gigs(SW.day.hour).length > 0;
@@ -537,11 +549,7 @@ SW.careerUi = (() => {
     `<div class="ccKeys">${[...LETTERS].map(c => button(`key:${c}`, c)).join('')}${button('key:space', 'SPACE')}${button('key:del', 'DELETE')}</div>`;
   // Typed letters follow the ones before: a capital starts a word
   const typed = (name, key) =>
-    key === 'del'
-      ? name.slice(0, -1)
-      : key === 'space'
-        ? `${name} `
-        : name + (!name || name.endsWith(' ') ? key : key.toLowerCase());
+    key === 'del' ? name.slice(0, -1) : key === 'space' ? `${name} ` : name + (!name || name.endsWith(' ') ? key : key.toLowerCase());
   const MAX_NAME = 16;
   const nameShown = () => open() && box.classList.contains('naming');
   // (a phone's keyboard covers the lower half: while it is up only the box and the buttons stand, at the top)
@@ -679,14 +687,23 @@ SW.careerUi = (() => {
         more = t => (few ? '' : button(`more:${t.key}`, openTasks.has(t.key) ? 'LESS' : 'WHAT?').replace('ccDo', 'ccDo ccWhat')),
         list = ts => ts.map(t => line(t.name, told(t), rec(t) + more(t))).join('');
       const T = SW.careerTasks,
-        done = [...T.SCHOOL, ...T.GUIDED, ...T.OPEN, T.HILLS_TASK].filter(t => s.done[t.key]);
+        done = [...T.SCHOOL, ...T.GUIDED, ...T.OPEN, ...T.EXTRA, T.HILLS_TASK].filter(t => s.done[t.key]),
+        extras = C.extras();
       const open = s.flights >= C.FREE_AT;
       show({
         tag: 'TASKS',
         tab: 'tasks',
         title: open ? 'Open tasks' : 'Next task',
         html:
-          (all.length ? '' : '<p class="lede">Nothing left to do here. Fly as you like.</p>') +
+          (all.length || extras.length ? '' : '<p class="lede">Nothing left to do here. Fly as you like.</p>') +
+          (C.soloChoice()
+            ? line(
+                C.solo() ? 'You fly the whole flight' : 'Dusty flies you to the field',
+                C.solo() ? 'He can take you over again.' : 'You can have the bar from launch to landing instead.',
+                button(`solo:${C.solo() ? 0 : 1}`, C.solo() ? 'FLY ME OVER' : 'FLY IT MYSELF'),
+                'on'
+              )
+            : '') +
           (open && of('xc').length ? head('XC RECOGNITION') : '') +
           list(of('xc')) +
           (of('aero').length ? head('AERO RECOGNITION') + list(of('aero')) : '') +
@@ -708,10 +725,15 @@ SW.careerUi = (() => {
           (open
             ? `<p class="fine">Each midday pilot you beat on time in the air or on height: +${C.BEAT.air} XC, once a day.${s.flights >= C.CREW_AT ? ` Each aerobatics pilot you beat on trick points in the calm hours: +${C.BEAT.tricks} aero.` : ''}</p>`
             : '') +
+          (extras.length ? head('ALSO, ON ANY FLIGHT') + extras.map(t => line(t.name, t.text, `$${t.pay}`)).join('') : '') +
           (done.length ? head(`DONE: ${done.length}`) + `<p class="fine">${done.map(t => escHtml(t.name)).join(', ')}</p>` : ''),
         act: {
           more(key) {
             if (!openTasks.delete(key)) openTasks.add(key);
+            PAGES.tasks();
+          },
+          solo(on) {
+            soloPicked(on === '1');
             PAGES.tasks();
           },
           course(key) {
@@ -780,7 +802,10 @@ SW.careerUi = (() => {
           head(`YOUR GLIDERS${C.owned() <= C.BOXES ? `: ${C.owned()} OF ${C.BOXES}` : ''}`) +
           own.map(k => gliderLine(s, k)).join('') +
           Object.entries(groups)
-            .map(([g, items]) => head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, i.price ? money(i.price) : 'FREE', !i.can))).join(''))
+            .map(
+              ([g, items]) =>
+                head(g) + items.map(i => line(i.name, i.sub, button(`buy:${i.id}`, i.price ? money(i.price) : 'FREE', !i.can))).join('')
+            )
             .join('') +
           // (what the bar over the list is made of: at the end, so that the things to buy come first)
           `<p class="fine">Efficiency: ${C.effParts()
@@ -855,6 +880,7 @@ SW.careerUi = (() => {
           line('Pilot', SW.pilot.name() || 'No name yet', button('name:1', 'CHANGE')) +
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
           `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}</dl>` +
+          (s.sponsor ? line('Sponsor', `${s.sponsor}: ${money(s.sponsorPaid)} so far. Pays for flights on its wings`, '') : '') +
           assistantWords(s) +
           head('YOUR BEST FLIGHTS') +
           `<dl class="stats">${bests()

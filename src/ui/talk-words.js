@@ -143,8 +143,13 @@ SW.talkWords = (() => {
         promoted: () =>
           dusty(
             `${C.SENIOR.flights} flights and ${C.SENIOR.air} hours, dude. The school wants you instructing at the training hills, like me.`,
-            `That’s $${C.DAILY.hill} every day now, and work pays $${C.WAGE.hill} an hour. The shop sells you the Sport 3 and the Gecko too.`,
+            `That’s $${C.DAILY.hill} for every day you fly now, and work pays $${C.WAGE.hill} an hour.`,
             `The Litespeed and the T3 wait until ${C.OPEN_CLASS.flights} flights and ${C.OPEN_CLASS.air} hours.`
+          ),
+        sport3: () =>
+          dusty(
+            `${C.SPORT_CLASS.flights} flights and ${C.SPORT_CLASS.air} hours, man. You’re ready for more wing than a Falcon.`,
+            'The shop sells you the Sport 3 and the Gecko now. Used ones too.'
           ),
         open: () =>
           says(
@@ -193,6 +198,7 @@ SW.talkWords = (() => {
             'Launch: wings level, nose a little down, wind coming up the ramp. Run hard and keep running till she takes you.',
             `For your first ${SW.career.GUIDE_FLIGHTS} flights we’ll give you a hand getting to the LZ. I’ll take the bar after launch and fly you over there.`,
             'At the red house by the field I let go. From there you set up your own approach, man. Under 300 ft, the markers help.',
+            'Want the whole flight to yourself? From your fifth one, just say so.',
             'Read the windsock and streamers before you’re low. You always land into the wind.'
           ),
           ...dusty('On the ramp, tap to run. If it says NOSE HIGH, hold the bar in till it quits complaining.'),
@@ -298,7 +304,7 @@ SW.talkWords = (() => {
         : `No more limits for you. Midday still takes your own glider, pod, full face helmet and parachute.`,
       `It opens up as you fly: until ${SW.day.text(second.to)} after ${C.LIMITS[0].flights} flights, ${SW.day.text(third.to)} after ${second.flights}, any time after ${third.flights}.`,
       'Shut out? Get some work in, or rest till evening. SPEED UP THE DAY passes the time, and END THE DAY is your night’s sleep.',
-      `The ride back up takes an hour, so you can fly more than once. WORK pays $${C.WAGE.odd} an hour, and you get $${C.DAILY.odd} a day anyway.`
+      `The ride back up takes an hour, so you can fly more than once. WORK pays $${C.WAGE.odd} an hour, and every day you fly pays $${C.DAILY.odd} on top.`
     );
   }
 
@@ -457,5 +463,19 @@ SW.talkWords = (() => {
         : `You made ${r.what}. Climb higher before you glide off, and leave a thermal only when you can reach the next.`;
     return says('roxy', fly, land);
   }
-  return { brief, school, afterFlight, hill, card, tasks, daySystem, today, landOut, wingDay, wingFlight, JOE_AT };
+  // From the fifth mountain flight: who flies to the field? pick(true): you do, all of it
+  function solo(pick) {
+    const [page] = dusty('You’re getting it, man. Want the bar from launch to landing now? Or I keep flying you over to the field.');
+    return [{ ...page, button: 'I’LL FLY IT', act: () => pick(true), other: ['FLY ME OVER', () => pick(false)] }];
+  }
+  // A maker signs you, after your first decent flight
+  function sponsor(maker) {
+    const C = SW.career;
+    return says(
+      'willie',
+      `Hey! The ${maker} rep watched that flight and wants you flying their wings. I told them you’re all right.`,
+      `Every flight on a ${maker} glider that ends safely pays a little now. Fly longer, higher, farther and cleaner, get known, and it pays more. Never over $${C.SPONSOR.most}.`
+    );
+  }
+  return { solo, sponsor, brief, school, afterFlight, hill, card, tasks, daySystem, today, landOut, wingDay, wingFlight, JOE_AT };
 })();

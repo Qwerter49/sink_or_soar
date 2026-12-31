@@ -148,24 +148,25 @@ SW.talk = (() => {
       last = at === pages.length - 1,
       words = escHtml(page.text);
     SW.audio.init(); // (a press got us here, mostly)
+    // A button of the page: act is its own to do
+    const next = act => {
+      if (finish()) return;
+      if (act) act();
+      if (!last) return show(pages, done, at + 1);
+      // (straight on to what waits: closing first would show what lies under for a moment)
+      const then = !done && waiting.shift();
+      if (then) return show(then.pages, then.done);
+      SW.careerUi.close();
+      if (done) done();
+    };
     SW.careerUi.show({
       tag: who.role,
       title: who.name,
       goal: '',
       html: `<div class="talk">${who.face()}<p class="lede"><span class="talkSaid"></span><span class="talkRest">${words}</span></p></div>${page.html || ''}`,
       buttons: [
-        [
-          page.button || (last ? 'GOT IT' : 'NEXT'),
-          () => {
-            if (finish()) return;
-            if (!last) return show(pages, done, at + 1);
-            // (straight on to what waits: closing first would show what lies under for a moment)
-            const then = !done && waiting.shift();
-            if (then) return show(then.pages, then.done);
-            SW.careerUi.close();
-            if (done) done();
-          }
-        ]
+        [page.button || (last ? 'GOT IT' : 'NEXT'), () => next(page.act)],
+        ...(page.other ? [[page.other[0], () => next(page.other[1]), true]] : [])
       ]
     });
     type(page.who, page.text);

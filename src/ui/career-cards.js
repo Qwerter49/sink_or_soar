@@ -87,6 +87,7 @@ SW.careerCards = (() => {
     vario: 'GOOD TO KNOW',
     aero: 'I\u2019M IN',
     monkey: 'LET ME TRY',
+    sport3: 'NICE',
     weekend: 'COUNT ME IN',
     xc: 'I\u2019M GOING',
     comps: 'BRING IT ON',

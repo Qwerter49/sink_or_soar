@@ -316,6 +316,11 @@ const PARTS = {
       !P.run(`{ const was = store.get('career'); store.set('career', JSON.stringify({ ...SW.career.progress(), flights: 10 }));
         const on = SW.career.guided(); store.set('career', was); on }`)
     );
+    // told to leave the bar alone: no ride, and the school's turns and the box are yours at once
+    check(
+      'from the fifth flight you may fly it all yourself',
+      P.run(`SW.career.soloChoice() && (SW.career.setSolo(true), !SW.career.guided() && !/^guided/.test(SW.career.tasks()[0].key))`)
+    );
     // The box pattern is next: each corner's marker stands on the ground, close enough to where the corner counts
     const marks = JSON.parse(
       P.run(`{ const was = state, out = []; state = 'flying'; SW.careerTasks.reset();
@@ -595,7 +600,9 @@ const PARTS = {
       await P.wait(6);
     };
     await A.jump('six');
-    set({ money: 25, xc: 50, flights: 7, falconFlights: 5 });
+    // (the guided tasks and the side jobs done, so that only the ride and the loss move money)
+    const paidUp = P.run(`Object.fromEntries([...SW.careerTasks.GUIDED, ...SW.careerTasks.EXTRA].map(t => [t.key, 1]))`);
+    set({ money: 25, xc: 50, flights: 7, falconFlights: 5, done: { ...A.save().done, ...paidUp } });
     const field =
       P.run(`(() => { for (let r = 300; r < 3000; r += 40) for (let a = 0; a < 6.28; a += 0.2) { const x = r * Math.cos(a), z = r * Math.sin(a);
       if (E.world.landable(E.world.lz.x + x, E.world.lz.z + z) && E.world.lzM(E.world.lz.x + x, E.world.lz.z + z) > 1.5) return [x, z]; } })()`);
@@ -663,8 +670,8 @@ const PARTS = {
     const wing = () => A.save().wings.falcon,
       buy = id => P.run(`SW.career.buy('${id}')`);
     for (const [torn, id, price] of [
-      [1, 'patch', 200],
-      [2, 'patch', 225],
+      [1, 'patch', 75], // (a quarter and two fifths of a new Falcon's $300)
+      [2, 'patch', 120],
       [3, 'sail', 250]
     ]) {
       set({ wings: { ...A.save().wings, falcon: { h: 5, broken: 0, torn } }, fly: 'falcon', money: 500 });
@@ -743,6 +750,31 @@ const PARTS = {
   },
 
   // A glider that breaks in the air (src/sim/breakup.js): strength by its wear, the parachute you own, and what it costs
+  // A maker signs you after your first decent flight, and pays for the flights on its wings; side jobs pay beside the task
+  async sponsor() {
+    const P = open({}),
+      A = act(P);
+    const fly = async air => {
+      P.run(`SW.day.start(8); SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: 1, from: 0 })`);
+      await A.ramp();
+      P.run(`{ const X = E.world.lz.x + 25, Z = E.world.lz.z; S.pos.set(X, E.groundAt(X, Z) + 2.7, Z); S.v = 10; S.vel.set(0, -1, -4);
+        S.landKind = 'firm'; S.injured = false; S.upright = true; S.airT = ${air}; FF.air = ${air}; FF.spotD = 25; state = 'flying'; crashCause = ''; land() }`);
+      await P.wait(6);
+    };
+    await A.jump('free');
+    await fly(200);
+    check('a short flight signs nobody', !A.save().sponsor, A.save().sponsor);
+    check('...but does a side job', A.save().done.xMin2 === 1, A.save().done);
+    await A.fly('#btnAgain');
+    const before = A.save().money;
+    await fly(600);
+    await A.read();
+    const s = A.save();
+    check('a decent flight on a Falcon: Wills Wing signs you', s.sponsor === 'Wills Wing', P.text('#resSub'));
+    check('...and pays for it', s.sponsorPaid > 0 && s.sponsorPaid <= 40 && s.money >= before + s.sponsorPaid, [before, s.money, s.sponsorPaid]);
+    check('...and says so', /Wills Wing pays you \$\d+/.test(P.text('#resSub')), P.text('#resSub'));
+  },
+
   async breakup() {
     const P = open({}),
       A = act(P);
@@ -1000,11 +1032,13 @@ const PARTS = {
     P.run('SW.careerUi.close()');
     await A.fly('#btnAgain');
 
-    // every day pays, a day off too
-    const paidFor = fn => P.run(`(() => { const a = SW.career.progress().money; ${fn}; return SW.career.progress().money - a; })()`);
-    check('a day pays $80 to an instructor', paidFor('SW.career.dayOver()') === 80);
-    check('...a day off as well', paidFor(`SW.career.rest('off')`) === 80);
-    check('...$40 before that', paidFor(`SW.career.dev.add('airtime', -20); SW.career.dayOver()`) === 40);
+    // a day you flew on pays, any other doesn't
+    const paidFor = fn => P.run(`(() => { const a = SW.career.progress().money; ${fn}; return SW.career.progress().money - a; })()`),
+      flewToday = `{ const s = SW.career.progress(); s.flew = s.day; store.set('career', JSON.stringify(s)); }`;
+    check('a flown day pays $80 to an instructor', paidFor(`${flewToday} SW.career.dayOver()`) === 80);
+    check('...a day off after it pays nothing', paidFor(`SW.career.rest('off')`) === 0);
+    check('...a day with no flight pays nothing', paidFor('SW.career.dayOver()') === 0);
+    check('...$40 before that', paidFor(`SW.career.dev.add('airtime', -20); ${flewToday} SW.career.dayOver()`) === 40);
 
     // over the ridge
     P.run(`{ const s = SW.career.progress(); s.kit.chute = 0; store.set('career', JSON.stringify(s)); }`);
@@ -1133,7 +1167,7 @@ const PARTS = {
 
     P.run(`SW.careerUi.page('events'); document.querySelector('[data-act="enter:sport"]').click()`);
     await A.read();
-    check('a sport class comp costs $100, and two days paid $40 each', A.save().money === 480 && P.run(`mode === 'comps' && isComp()`), [
+    check('a sport class comp costs $100, and days without a flight pay nothing', A.save().money === 400 && P.run(`mode === 'comps' && isComp()`), [
       A.save().money,
       A.now()
     ]);
@@ -1147,7 +1181,7 @@ const PARTS = {
     check('a comp day earns recognition for the flying and the place', !!got && +got[2] >= 3 && +got[3] >= 7 && A.save().xc - rec === +got[1], [said, rec, A.save().xc]); // prettier-ignore
     check('a comp day is a career day', A.save().day === day + 1 && P.run('SW.comp.day') === 1, [A.save().day, P.run('SW.comp.day')]);
     words = P.run('SW.career.eventOver(2, true)');
-    check('second place wins $500', A.save().money === 1020 && /500/.test(words), words);
+    check('second place wins $500, after $40 for the day flown', A.save().money >= 940 && /500/.test(words), words);
     await A.fly('#btnAgain');
     check('and back to daily flying', A.now().state === 'setup' && !P.run('isComp()') && !A.save().event, A.now());
 

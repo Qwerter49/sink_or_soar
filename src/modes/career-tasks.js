@@ -43,7 +43,54 @@
   const GUIDED = [
     task('guidedField', 'Find the field', 10, 10, 'Take over at the field and land safely in it.', field),
     task('guidedFeet', 'Stand it up', 10, 10, 'Level off over the grass and flare to land on your feet in the field.', feet),
-    task('guidedSpot', 'Close to the spot', 10, 10, 'Land safely within 100 m of the target.', f => field(f) && f.spot <= 100)
+    task('guidedSpot', 'Close to the spot', 10, 10, 'Land safely within 100 m of the target.', f => field(f) && f.spot <= 100),
+    task(
+      'guidedSoft',
+      'Soft as butter',
+      5,
+      10,
+      'Flare all the way at the right moment: a perfect landing in the field.',
+      f => field(f) && f.perfect
+    ),
+    task('guidedClose', 'Closer in', 5, 10, 'Land on your feet within 150 ft of the target.', f => feet(f) && near(f, 150)),
+    task('guidedRings', 'By the rings', 5, 15, 'Land on your feet within 75 ft of the target.', f => feet(f) && near(f, 75))
+  ];
+  /* Side jobs: all of them count on every Lookout flight, beside the flight's task, and pay once. Money only: no recognition, so they bring nothing
+     else forward. solo: not while the instructor flies you over. f.streak, f.logged, f.logAir and f.hour are the career's (judgeFlight). */
+  const extra = (key, name, pay, text, test, more) => task(key, name, 0, pay, text, test, { extra: true, ...more });
+  const EXTRA = [
+    extra('xFeet3', 'Three in a row', 10, 'Land on your feet in the field three flights running.', f => f.streak >= 3),
+    extra('xFeet10', 'Ten in a row', 30, 'Land on your feet in the field ten flights running.', f => f.streak >= 10),
+    extra('xEarly', 'Early bird', 5, 'Launch before 8 AM and land in the field.', f => field(f) && f.hour !== null && f.hour < 8),
+    extra('xEvening', 'Evening glider', 5, 'Launch after 5 PM and land in the field.', f => field(f) && f.hour !== null && f.hour >= 17),
+    extra('xLog10', 'Ten in the logbook', 10, 'Make ten mountain flights, and land the tenth safely.', f => down(f) && f.logged >= 10),
+    extra('xHour1', 'An hour in the log', 15, 'One hour in the air, all your flights together.', f => down(f) && f.logAir >= 60 * MIN),
+    extra(
+      'xHour5',
+      'Five hours in the log',
+      40,
+      'Five hours in the air, all your flights together.',
+      f => down(f) && f.logAir >= 300 * MIN
+    ),
+    extra('xMin2', 'Stay up two minutes', 5, 'Two minutes in the air, then land safely.', f => down(f) && f.air >= 2 * MIN, {
+      solo: true
+    }),
+    extra('xTurn', 'First full circle', 5, 'One 360, either way, then land safely.', f => down(f) && f.left + f.right >= 1, {
+      solo: true
+    }),
+    extra('xTurns5', 'Five circles', 10, 'Five 360s in one flight, then land safely.', f => down(f) && f.left + f.right >= 5, {
+      solo: true
+    }),
+    extra(
+      'xMile',
+      'A mile out and back',
+      15,
+      'Get a mile from launch, then come back and land in the field.',
+      f => field(f) && f.far >= 1609,
+      {
+        solo: true
+      }
+    )
   ];
   // Keep the original keys for saved careers.
   const SCHOOL = [
@@ -364,7 +411,8 @@
       prox: 0,
       above: false,
       gazebo: false,
-      swooped: false
+      swooped: false,
+      hour: null
     });
     Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0, monkey: 0 });
   }
@@ -379,6 +427,7 @@
   }
   function step(dt) {
     if (S.airT <= 0) return;
+    if (T.hour === null && SW.day.on) T.hour = SW.day.hour; // (when you left the ramp)
     // Turning: how far round to each side, where turning back undoes it
     const head = Math.atan2(S.vdir.x, -S.vdir.z);
     if (T.head !== null) {
@@ -467,6 +516,8 @@
       landed,
       hills: landed && atHills(),
       feet: landed && FEET.includes(landKind),
+      perfect: landed && landKind === 'perfect',
+      hour: T.hour,
       spot: FF.spotD,
       air: flew ? FF.air : 0,
       top: flew && top > -Infinity ? top : 0,
@@ -484,7 +535,8 @@
     GUIDED,
     OPEN,
     HILLS_TASK,
-    get: key => [...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK].find(t => t.key === key),
+    EXTRA,
+    get: key => [...EXTRA, ...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK].find(t => t.key === key),
     reset,
     step,
     trick,
