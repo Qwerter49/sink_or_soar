@@ -3,7 +3,7 @@
    An entry: id (its marks are kept under it), builds, title, do and look (a line or two each), saved (game settings for it, without
    'groundhorny.'), run (sets the situation up, once GO is pressed; the page is freshly loaded then).
    To add one: add it here. Nothing else needs to change.
-   Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, towRelease), ui/scoreboard-ui.js
+   Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
      (beginCountdown), modes/career.js (SW.career, its DEV jumps), ui/career-ui.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
    Used by: index.html. */
 'use strict';
@@ -94,6 +94,34 @@
       then
     );
 
+  // A career flight that starts in the air, `back` m short of a place nobody has found yet and `up` m over it (modes/discovery.js)
+  const careerOver = (key, back, up) =>
+    career(
+      'free',
+      s => {
+        read(s, ...ALL_CARDS);
+        s.sights = { ...s.sights, [key]: 0 };
+        s.shots = { ...s.shots, [key]: 0 };
+      },
+      () => {
+        // (whatever the day's wind and hour, this page load only: off the ramp, not on a tow from the field)
+        SW.fullDay.towDay = () => false;
+        SW.career.stop = () => '';
+        SW.career.timeShut = () => false;
+        SW.fullDay.setHour(14); // (no morning fog over what is to be seen)
+        setupArea.toRamp();
+        when(
+          () => state === 'ready',
+          () => {
+            const p = E.world.sights.find(q => q.key === key),
+              h = new V3(0, 0, -1); // (toward -z, at the place)
+            freshRun();
+            placeFlying(h, p.x, E.world.height(p.x, p.z) + up, p.z + back);
+          }
+        );
+      }
+    );
+
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
@@ -119,6 +147,22 @@
       do: 'GO opens the try-out page in a new tab. Fly from the three Jungfrau launches. Come back to this tab to mark it.',
       look: 'Does the mountain look huge and real? Any holes, seams or slowdowns? "©swisstopo" must show.',
       run: tryOut
+    },
+    {
+      id: 'discovery-first',
+      builds: 'Build 699',
+      title: 'Discovery: your first new place',
+      do: 'A career flight, in the air just short of the red-roof house. Fly straight over it, then on over the landing field.',
+      look: 'NEW PLACE and +1 as you pass over it. Land: the results name the places, and LOG lists them.',
+      run: () => careerOver('lk_red', 220, 90)
+    },
+    {
+      id: 'discovery-photo',
+      builds: 'Build 699',
+      title: 'Discovery: a photo that pays',
+      do: 'A career flight, the red-roof house ahead and below. With it in the picture, tap the photo button (top of the screen, or K).',
+      look: 'PHOTO OF THE RED-ROOF HOUSE: $5, once. The picture is in MY CLIPS on the main menu.',
+      run: () => careerOver('lk_red', 250, 110)
     },
     {
       id: 'jordan-lesson',

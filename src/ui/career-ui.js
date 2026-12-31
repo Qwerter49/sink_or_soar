@@ -255,6 +255,17 @@ SW.careerUi = (() => {
     };
     return [...up.map(how), ...(line ? [`${line} in line for the ramp`] : [])].join('. ');
   }
+  // The places of Lookout you have flown over, for the logbook ('photo' beside one that has paid for its picture)
+  function placesWords(s) {
+    const all = (SW.worlds.lookout && SW.worlds.lookout.sights) || [],
+      found = all.filter(p => s.sights[p.key]),
+      named = p => escHtml(p.name[0].toUpperCase() + p.name.slice(1)) + (s.shots[p.key] ? ' (photo)' : '');
+    return (
+      head(`PLACES FOUND: ${found.length} OF ${all.length}`) +
+      (found.length ? `<p class="fine">${found.map(named).join(', ')}</p>` : '') +
+      `<p class="fine">Fly over a place for discovery points. A photo of one (the button at the top, or K) pays $${C.PHOTO_PAY} once.</p>`
+    );
+  }
   // The thermal assistant's level and the way to the next, for the logbook; '' without its vario
   function assistantWords(s) {
     const { LEVELS, EVERY, MOST } = SW.thermalSkill,
@@ -913,9 +924,10 @@ SW.careerUi = (() => {
         html:
           line('Pilot', SW.pilot.name() || 'No name yet', button('name:1', 'CHANGE')) +
           `<dl class="stats">${cell('FLIGHTS', s.flights)}${cell('TOTAL AIRTIME', inAir(s.air))}${cell('MONEY', money(s.money))}${cell('ENERGY', s.energy)}` +
-          `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}</dl>` +
+          `${cell('XC RECOGN.', s.xc)}${cell('AERO RECOGN.', s.aero)}${cell('TASKS DONE', Object.keys(s.done).length)}${cell('DISCOVERY', s.disc)}</dl>` +
           (s.sponsor ? line('Sponsor', `${s.sponsor}: ${money(s.sponsorPaid)} so far. Pays for flights on its wings`, '') : '') +
           assistantWords(s) +
+          placesWords(s) +
           head('YOUR BEST FLIGHTS') +
           `<dl class="stats">${bests()
             .map(({ name, v, day }) => cell(name.toUpperCase(), v ? v + (day ? ` <small>${day}</small>` : '') : '-'))

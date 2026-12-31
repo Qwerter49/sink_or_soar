@@ -263,6 +263,9 @@
     xc: 0, // recognition
     aero: 0,
     done: {}, // tasks done: { key: 1 }
+    disc: 0, // discovery points (src/modes/discovery.js)
+    sights: {}, // places flown over: { key: 1 }
+    shots: {}, // places whose photo has paid: { key: 1 }
     course: null, // the course picked among the open tasks
     kit: {}, // { pod, helmet, chute, vario, nav, gloves, pants, jacket }: 1 when you own it
     wings: { school: { h: 0, broken: 0 } }, // gliders you can fly: { h: hours on the sail, broken: crash tier to mend, torn: the sail's tear (TEARS), speed, down, king: 1 with that part, newSail: 1 once you replaced the sail, look: how you set it up (config/glider-setup.js) }
@@ -669,8 +672,29 @@
       if (!step.tasks && !s.event && !done.length && school.length === 1) notes.push(`Not yet: ${school[0].text}`);
     }
     write(s);
+    const seen = SW.discovery.words();
+    if (seen) notes.push(seen);
     return { passed: done.length > 0, note: notes.join(' '), first, signed };
   }
+  /* ---------- Discovery (src/modes/discovery.js) ---------- */
+  const PHOTO_PAY = 5; // $ for the first photo of a place
+  // Both write at once, and are true the first time only
+  const discover = (key, points) => {
+    if (look().sights[key]) return false;
+    change(s => {
+      s.sights = { ...s.sights, [key]: 1 };
+      s.disc += points;
+    });
+    return true;
+  };
+  const photoPay = key => {
+    if (look().shots[key]) return false;
+    change(s => {
+      s.shots = { ...s.shots, [key]: 1 };
+      s.money += PHOTO_PAY;
+    });
+    return true;
+  };
   const SPARE_NAME = { tube: 'tube', frame: 'control frame' };
   // In a competition a spare part mends a broken tube or control frame at once. Uses it up, and returns which; null: you had none to fit
   function useSpare(s, tier) {
@@ -1403,6 +1427,10 @@
   };
 
   SW.career = {
+    PHOTO_PAY,
+    discover,
+    photoPay,
+    shot: key => !!look().shots[key],
     STEPS,
     LIMITS,
     ON_FEET,

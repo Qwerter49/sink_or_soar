@@ -41,6 +41,7 @@ const FF_PTS = {
 };
 function ffReset() {
   SW.careerTasks.reset(); // (src/modes/career-tasks.js)
+  if (SW.discovery) SW.discovery.reset(); // (src/modes/discovery.js, which loads after this file)
   const { x, y, z } = S.pos;
   Object.assign(FF, { air: 0, gain: 0, dist: 0, far: 0, tris: [], loops: 0, rolls: 0, wos: 0, woPoints: 0, monkey: 0 });
   Object.assign(FF, { spot: 0, spotD: null, landPts: 0, landKind: null }); // the landing: points and metres from the bullseye

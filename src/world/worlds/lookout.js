@@ -1560,6 +1560,10 @@
         mk(x + c * (n * 15 + 40), z - sn * (n * 15 + 40), rot, rand() < 0.5, true); // the farmhouse
       }
       if (barns.length) {
+        // (the one nearest to straight across the valley from launch is the one to find)
+        const far = b => Math.hypot(b.x, b.z - sandBrowZ(0) + 1500);
+        chickens = barns.reduce((a, b) => (far(b) < far(a) ? b : a));
+        SIGHTS = null;
         const bodyG = new THREE.BoxGeometry(1, 1, 1);
         bodyG.translate(0, 0.5, 0);
         const roofG = new THREE.CylinderGeometry(0.5, 0.5, 1, 3, 1);
@@ -2494,6 +2498,55 @@
       ])
     };
   }
+  /* Things to notice from the air (career mode's discovery: src/modes/discovery.js, which says what the numbers are). Every one is something that is
+     drawn here. NEAR: the landing field and the slope. MID: the ridge and the valley. FAR: a flight of its own. */
+  const NEAR = { h: 4, r: 55, see: 600, points: 1 },
+    MID = { h: 6, r: 110, see: 900, points: 2 },
+    FAR = { h: 12, r: 350, see: 2200, points: 3 };
+  let SIGHTS = null,
+    chickens = null; // a chicken house on Sand Mountain (build())
+  function sights() {
+    if (SIGHTS) return SIGHTS;
+    const s = (key, name, at, kind, more) => ({ key, name, x: at.x, z: at.z, ...kind, ...more }),
+      px = (x, y) => lzXZ(...LZL.P(x, y)), // (a spot on the photo of the landing field: lookout-lz.js)
+      brow = (x, out) => ({ x, z: rimZ(x) - out }),
+      sand = (x, inn) => ({ x, z: onSand(x, sandBrowZ(x), inn) }),
+      group = name => cabins().groups.find(g => g.name === name),
+      cabin = (key, name, of) => s(key, name, group(of), NEAR, { r: 70 }),
+      mast = OX(4300);
+    SIGHTS = [
+      s('lk_bunk', 'the hang glider bunkhouse', px(660, 212), NEAR, { r: 35 }),
+      s('lk_town', 'the townhouses', px(725, 174), NEAR),
+      s('lk_pavN', 'the north pavilion', lzXZ(282, 8), NEAR, { r: 35 }),
+      s('lk_pavS', 'the south pavilion', lzXZ(-300, 2), NEAR, { r: 35 }),
+      s('lk_rv', 'the RV park', px(598, 290), NEAR),
+      s('lk_hangars', 'the glider hangars', px(567, 426), NEAR, { r: 45 }),
+      s('lk_tall', 'the two tall houses', px(548, 484), NEAR, { r: 35 }),
+      s('lk_pool', 'the swimming pool', px(527, 716), NEAR, { h: 1, r: 40 }),
+      s('lk_red', 'the red-roof house', lzXZ(LZL.redHouse.u, LZL.redHouse.v), NEAR),
+      cabin('lk_treetop', 'Treetop Escapes', 'Treetop Escapes'),
+      cabin('lk_views', 'Red White and Blue Views', 'Red White and Blue Views'),
+      cabin('lk_tiny', 'the tiny homes', 'tiny homes'),
+      cabin('lk_slope', 'the slope cabins', 'slope cabins'),
+      cabin('lk_logs', 'the log cabins', 'Scenic View Log Cabins'),
+      cabin('lk_canopy', 'Canopy Treesort', 'Canopy Treesort'),
+      s('lk_knobN', 'the north knob', HILLS[0], MID),
+      s('lk_knobS', 'the south knob', HILLS[1], MID),
+      s('lk_gap', 'Burkhalter Gap', brow(GAPX, 20), MID),
+      s('lk_hills', 'the training hills', SW.worlds.lookout.places.hills, MID, { r: 300, see: 1500 }),
+      s('lk_north', 'the north brow', brow(OX(3400), 0), MID, { r: 150 }),
+      s('lk_south', 'the south brow', brow(OX(-2800), 0), MID, { r: 150 }),
+      s('lk_covenant', 'Covenant College', SW.worlds.lookout.places.covenant, FAR),
+      s('lk_point', 'the Point Park memorial', SW.worlds.lookout.places.point, FAR, { h: 25 }),
+      s('lk_canyon', 'Cloudland Canyon', OLD(-5100, -150), FAR, { r: 500, h: 0 }),
+      s('lk_trenton', 'Trenton', { x: xOfA(-4000), z: gameZ(-4000, -4125) }, FAR, { r: 400 }),
+      s('lk_i59', 'Interstate 59', { x: xOfA(-6500), z: gameZ(-6500, -4000) }, FAR, { h: 2 }),
+      s('lk_sand', 'Sand Mountain’s brow', sand(-800, 80), FAR),
+      s('lk_masts', 'the radio masts', { x: mast, z: sandBrowZ(mast) - 120 }, FAR, { h: 80 }),
+      ...(chickens ? [s('lk_chickens', 'the chicken houses', chickens, FAR)] : [])
+    ];
+    return SIGHTS;
+  }
   SW.worlds.lookout = {
     key: 'lookout',
     name: 'Lookout',
@@ -2631,6 +2684,9 @@
       ['NEW ENGLAND ROAD', [-160, -125], [-116, -121]],
       ['THE CREEK', [-160, 125], [-150, 139]]
     ].map(([name, at, mark]) => ({ name, ...lzXZ(...at), mark: lzXZ(...mark) })),
+    get sights() {
+      return sights();
+    },
     // What career mode's tasks ask you to fly over or close to (src/modes/career-tasks.js)
     places: {
       redHouse: lzXZ(LZL.redHouse.u, LZL.redHouse.v),

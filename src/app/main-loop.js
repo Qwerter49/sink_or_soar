@@ -248,7 +248,10 @@ function flyStep(dt, seen) {
       SW.dream.step(h); // (the dream of a new career: src/scenes/dream-flight.js)
       SW.towStep(h);
       SW.ctlTrace.rec(); // (dev: the control trace, src/dev/dev-tools.js)
-      if (SW.career.on()) SW.careerTasks.step(h); // (src/modes/career-tasks.js)
+      if (SW.career.on()) {
+        SW.careerTasks.step(h); // (src/modes/career-tasks.js)
+        SW.discovery.step();
+      }
       if (staysUpright()) SW.hillFlight.low(h);
       if (measureProx() < 0) {
         if (SW.hillFlight.touch()) continue;
