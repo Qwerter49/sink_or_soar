@@ -33,7 +33,7 @@
   function airAt(p) {
     const C = GH.course,
       run = GH.run;
-    C.locate(p.x, p.z, _l);
+    C.locate(p.x, p.z, _l, run.at);
     let up = cfg.ridge.lift * band(_l.off, p.y - _l.y) * (1 - C.dead(_l.s)),
       thermal = 0;
     for (const t of C.thermals) if (Math.abs(t.s - _l.s) < 1200) thermal = Math.max(thermal, thermalAt(t, p.x, p.y, p.z));
@@ -46,7 +46,7 @@
   GH.liftBand = (x, y, z) => {
     const C = GH.course;
     if (!C) return 0;
-    C.locate(x, z, _l);
+    C.locate(x, z, _l, GH.run && GH.run.at);
     return band(_l.off, y - _l.y) * (1 - C.dead(_l.s));
   };
   GH.airAt = airAt;

@@ -47,8 +47,8 @@
     day: {
       start: 80, // s of daylight a run starts with
       max: 150, // s: the most the sun can be held back to
-      camp: 30, // s given at each camp
-      light: 0.35, // s for each light collected
+      camp: 34, // s given at each camp
+      light: 0.4, // s for each light collected
       ring: 2, // s for each ring flown through
       chain: 5, // s more for a whole chain of rings
       top: 8, // s for topping out a thermal under its cloud
@@ -91,9 +91,9 @@
       top: { falcon: 36, malibu: 36, sport: 40, gecko: 44, rx: 48, t3: 52, alpha: 32 },
       trim: 0.62,
       sink: 0.85,
-      turn: 0.7,
+      turn: 0.55,
       roll: 2.2,
-      bank: 52
+      bank: 46
     },
     touch: {
       cost: 6,
@@ -104,6 +104,8 @@
       out: 80,
       safe: 2.5,
       safeBump: 2,
+      more: 2,
+      most: 12,
       again: 6,
       under: 60,
       low: 240,
@@ -117,13 +119,17 @@
     // gain: rad of bank per rad the trail is off the nose; bank, bankLost: the most degrees of bank it uses, and when the trail is well off the
     // nose. pull: how far it holds the bar in; slope: more of that per m/m the trail is below. near, reach, lights: it looks at up to `lights`
     // lights from near to reach m ahead; out, up: where the trail is beside the rim when there are none. arrow: degrees off the nose from
-    // which the HUD points the way. keyIn, keyBack: how fast the keys move the bar over and back to the middle, per s. over: m above the lights that it flies (they are caught from above as well).
+    // which the HUD points the way. keyIn, keyInP, keyBack: how fast the keys move the bar over (roll, pitch) and back to the middle, per s; keyUp, keyDown: how far Up and Down move it. stages: the share of the turn back to the trail that is left in each stage (after the first camp: none). over: m above the lights that it flies (they are caught from above as well).
     assist: {
       line: 1,
       height: 1,
       dead: 0.06,
-      keyIn: 4.5,
+      keyIn: 3.2,
+      keyInP: 2.5,
       keyBack: 8,
+      keyUp: 0.28,
+      keyDown: 0.8,
+      stages: [1, 0, 0, 0, 0],
       wait: 0.25,
       ease: 0.6,
       gain: 0.5,
@@ -287,6 +293,8 @@
     safeT: 0, // s that nothing can touch you (after a gust)
     bumpT: -99, // the run's time at the last bump, and how many there were in a row
     bumps: 0,
+    crashes: 0, // hits that cost daylight: each costs more than the last
+    unlocks: [], // what the camps of this run have opened: [{ glider } | { course }]
     offT: 0, // s flown away from the course
     topSpeed: 0,
     over: false,

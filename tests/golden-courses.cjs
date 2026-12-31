@@ -18,6 +18,7 @@ if (!key) {
   for (const k of keys) bad += spawnSync(process.execPath, [__filename, k, 'falcon'], { stdio: 'inherit' }).status ? 1 : 0;
   process.exit(bad ? 1 : 0);
 }
+globalThis.SW_FEATURES = { jungfrau: true }; // (the Mürren course's map is behind its own switch: docs/DEV-ONLY.md)
 Date.now = () => 1766600000000;
 const H = require('./harness.cjs')(undefined, 1, true);
 H.errors.forEach(e => console.error('LOAD ERROR', e));

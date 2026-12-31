@@ -76,7 +76,7 @@
       if (!run.boostT) GH.emit('boostEnd', {});
     }
     run.kickT = Math.max(0, run.kickT - h);
-    C.locate(p.x, p.z, _l);
+    C.locate(p.x, p.z, _l, run.at); // (from where it was: a line that comes back past itself must not swap sides)
     run.at = _l.s;
     run.off = _l.off;
     run.high = p.y - _l.y;
@@ -203,8 +203,9 @@
         run.warned = false;
       } else addDay(bonus);
       run.points += cfg.score.camp;
-      keepBest(false);
-      GH.emit('camp', { camp: next, index: run.camp, bonus, saved });
+      const opened = newlyOpen(() => keepBest(false)).opened; // (a camp is kept at once: what it opens is said here, where it is won)
+      run.unlocks.push(...opened);
+      GH.emit('camp', { camp: next, index: run.camp, bonus, saved, unlocks: opened });
     }
     const F = C.finish;
     if (F.r ? Math.hypot(F.x - p.x, F.y - p.y, F.z - p.z) < F.r : _l.s >= C.len - 2) finish('summit');
@@ -280,16 +281,19 @@
       return true; // (still inside the last touch: nothing more is lost)
     }
     run.touches++;
-    let cost = bumped ? T.bump : T.cost;
+    // A scrape costs a little. A crash costs more each time (T.cost, then T.more on top for each one before, up to T.most), and all of
+    // the boost. The first seconds of a run are free, and so is one crash after that.
+    let cost = bumped ? T.bump : Math.min(T.most, T.cost + T.more * run.crashes);
     if (run.t < T.free) cost = 0;
     else if (!bumped && run.secondWind > 0) {
       run.secondWind--;
       cost = 0;
     }
+    if (!bumped && cost) run.crashes++;
     run.daylight = Math.max(1, run.daylight - cost);
     if (run.chain >= 8) GH.emit('chainBreak', { chain: run.chain });
     run.chain = 0;
-    run.flow = Math.max(0, run.flow - cfg.touch.flow); // (and some of the boost that was filling: hitting the hill pays nothing)
+    run.flow = bumped || !cost ? Math.max(0, run.flow - cfg.touch.flow) : 0; // (hitting the hill pays nothing: the boost goes too)
     if (bumped) {
       GH.emit('scrape', { x: S.pos.x, y: S.pos.y, z: S.pos.z, cost });
       if (cost) GH.toast('SCRAPE  −' + cost + ' s', 'bad');
@@ -297,7 +301,7 @@
       run.bumpT = run.t;
     } else {
       GH.emit('secondWind', { left: run.secondWind, cost });
-      GH.toast(cost ? 'GUST!  −' + cost + ' s' : 'SECOND WIND', cost ? 'bad' : 'info');
+      GH.toast(cost ? 'CRASH  −' + cost + ' s · BOOST LOST' : 'SAVED BY A GUST · THE NEXT CRASH COSTS DAYLIGHT', 'bad', 2.6);
       GH.gust(run.at);
       run.safeT = T.safe;
       run.bumps = 0;
@@ -342,6 +346,16 @@
     GH.keep();
     return was;
   }
+  // What a change of the best results opens: { was: what change() gave back, opened: [{ glider } | { course }] }.
+  function newlyOpen(change) {
+    const open = thing => GH.unlocked(thing),
+      had = { gliders: GH.gliders.filter(open), courses: GH.courses.filter(open) },
+      was = change(),
+      opened = [];
+    for (const g of GH.gliders) if (!had.gliders.includes(g) && open(g)) opened.push({ glider: g });
+    for (const c of GH.courses) if (!had.courses.includes(c) && open(c)) opened.push({ course: c });
+    return { was, opened };
+  }
   function finish(reason) {
     const run = GH.run,
       C = GH.course;
@@ -353,13 +367,9 @@
     run.score = Math.round(
       run.s * K.m + run.points + (summit ? K.summit + Math.floor(run.daylight) * K.left : 0) // (lights, rings, camps and style are in points)
     );
-    const open = thing => GH.unlocked(thing),
-      had = { gliders: GH.gliders.filter(open), courses: GH.courses.filter(open) },
-      was = keepBest(true),
+    const { was, opened } = newlyOpen(() => keepBest(true)),
       now = GH.save.best[C.key],
-      unlocks = [];
-    for (const g of GH.gliders) if (!had.gliders.includes(g) && open(g)) unlocks.push({ glider: g });
-    for (const c of GH.courses) if (!had.courses.includes(c) && open(c)) unlocks.push({ course: c });
+      unlocks = run.unlocks.concat(opened); // (with what the camps of this run opened)
     const next = C.camps[run.camp];
     GH.result = {
       reason,

@@ -136,6 +136,22 @@ check(
   `${mean(tight).toFixed(1)} m to the inside`
 );
 
+// The inside of the turn holds you: a pilot who rolls hard into the tug's turn and keeps the bar there is swung back, not locked out. To the outside
+// the same hand is a lockout.
+const hard = way =>
+    tow(`a => { const turning = Math.abs(T.turn) > 0.02; input.roll = turning ? -(${way}) * Math.sign(T.turn) : clamp(-a.bank * 3 - a.x * 0.08, -1, 1);
+    input.pitch = a.phase === 'roll' ? 0 : clamp(a.y * 0.3, -1, 1); }`),
+  rolledIn = (H.run('SW.aerotow.TURN.easy = 6 * DEG'), hard(1)), // (T.turn is more than 0 in a left turn, a roll to the left less)
+  rolledOut = hard(-1),
+  gusty = (H.run('SW.aerotow.GUST.roll = 0.09; SW.aerotow.GUST.lift = 0.7'), hard(1));
+check(
+  'the bar held hard into the turn: the rope holds you, no lockout',
+  rolledIn.phase === 'free' && /2,500/.test(rolledIn.flash) && rolledIn.side < 13,
+  `${rolledIn.side.toFixed(1)} m to the side at the most, "${rolledIn.flash}"`
+);
+check('...in rough air too', gusty.phase === 'free' && /2,500/.test(gusty.flash), `${gusty.side.toFixed(1)} m, "${gusty.flash}"`);
+check('...held hard out of the turn it is a lockout', /LOCKOUT/.test(rolledOut.flash), `"${rolledOut.flash}"`);
+
 check('the tug waved at lift on the way up', good.waves >= 1, good.waves);
 check('no script errors', H.errors.length === 0, H.errors.join(' | '));
 console.log(failed ? `${failed} FAILED` : 'aerotow: all passed');

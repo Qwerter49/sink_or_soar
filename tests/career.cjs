@@ -821,6 +821,21 @@ const PARTS = {
       '50 flights and 10 hours: hill instructor at $25 and $80 a day',
       P.run('SW.career.senior() && SW.career.wage()') === 25 && P.run('SW.career.dayPay()') === 80
     );
+    // The open class gliders come later: 75 flights and 15 hours
+    const offer = id => P.run(`SW.career.shop().find(i => i.id === '${id}')`);
+    check(
+      '...the Sport 3 and the Gecko are for sale, the Litespeed and the T3 are not yet',
+      offer('usedSport').can &&
+        offer('gecko').can &&
+        !offer('usedRx').can &&
+        !offer('t3').can &&
+        /75 flights and 15 hours/.test(offer('usedRx').sub),
+      offer('usedRx')
+    );
+    P.run(`SW.career.dev.add('flights', 25)`);
+    check('...not with 75 flights alone', !offer('usedRx').can && !buy('usedRx'));
+    P.run(`SW.career.dev.add('airtime', 5)`);
+    check('75 flights and 15 hours: the Litespeed and the T3 are for sale', P.run('SW.career.advanced()') && offer('usedRx').can && offer('t3').can, offer('usedRx')); // prettier-ignore
     check('a used Falcon is a 2', buy('usedFalcon') && eff() === 2, eff());
     for (const id of ['speed', 'down', 'king', 'pod', 'helmet']) buy(id);
     P.run(`applyGlider('falcon')`);
@@ -859,6 +874,25 @@ const PARTS = {
       flown = () => A.save().fly;
     check('the used Falcon is still yours, parts and all', P.run(`SW.career.flyWith('usedFalcon')`) && eff() === 7, A.save().wings);
     check('...half of $100 and of $200 for the parts', P.run(`SW.career.sellPrice('usedFalcon')`) === 150);
+    // One in need of mending brings less: what the repair costs comes off, down to a tenth of what it and its parts cost
+    const mend = w =>
+      P.run(
+        `{ const s = SW.career.progress(); Object.assign(s.wings.usedFalcon, ${JSON.stringify(w)}); store.set('career', JSON.stringify(s)); }`
+      );
+    mend({ broken: 1 });
+    check(
+      '...with a broken tube, $50 less',
+      P.run(`SW.career.sellPrice('usedFalcon')`) === 100,
+      P.run(`SW.career.sellPrice('usedFalcon')`)
+    );
+    mend({ broken: 2, torn: 1 });
+    check(
+      '...broken and torn, a tenth of it: $30',
+      P.run(`SW.career.sellPrice('usedFalcon')`) === 30,
+      P.run(`SW.career.sellPrice('usedFalcon')`)
+    );
+    mend({ broken: 0, torn: 0 });
+    check('...mended, $150 again', P.run(`SW.career.sellPrice('usedFalcon')`) === 150);
     // Three storage boxes, so three gliders. A save from before Build 594 can have more, and keeps them
     const inBoxes = () => P.run('SW.career.boxes()').join();
     check('two gliders and the school’s Falcon fill the boxes', inBoxes() === 'usedFalcon,falcon,school', inBoxes());
@@ -1412,9 +1446,22 @@ const PARTS = {
     const P = open({}),
       A = act(P);
     for (const key of P.run('SW.career.dev.STAGES.map(s => s[0])')) {
-      await A.jump(key);
-      const n = A.now();
+      const cards = await A.jump(key),
+        n = A.now();
       check(`jump: ${key}`, n.on && ['ready', 'setup'].includes(n.state) && !P.run('SW.careerUi.open()'), n);
+      // (Greg's first cross-country flight comes before every other goal)
+      if (key === 'promoted' || key === 'open')
+        P.run(`{ const s = SW.career.progress(); s.done.hills = 1; store.set('career', JSON.stringify(s)); }`);
+      if (key === 'promoted')
+        check('...a hill instructor still has flights to go for the open class', /25 more flights and 5 more hours in the air to buy a Litespeed or a T3/.test(P.run('SW.career.goal()')), P.run('SW.career.goal()')); // prettier-ignore
+      if (key === 'open') {
+        check('...Greg says that the open class gliders are for sale', cards.includes('open'), cards);
+        check(
+          '...and the goal is to save for one',
+          /save for a Litespeed or a T3/.test(P.run('SW.career.goal()')),
+          P.run('SW.career.goal()')
+        );
+      }
     }
     for (const page of ['tasks', 'work', 'shop', 'events', 'log', 'dev']) {
       P.run(`SW.careerUi.page('${page}')`);

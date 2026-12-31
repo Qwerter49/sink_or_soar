@@ -5,7 +5,7 @@
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 'use strict';
 SW.worldFileSizes = {
-  "src/world/worlds/site-air.js": 43846,
+  "src/world/worlds/site-air.js": 45128,
   "src/world/worlds/site-parts.js": 19415,
   "src/world/worlds/lookout-data.js": 75725,
   "src/world/worlds/region-data.js": 130407,
@@ -33,7 +33,12 @@ SW.worldFileSizes = {
   "src/world/worlds/hensons-lz-data.js": 53090,
   "src/world/worlds/hensons.js": 50240,
   "src/world/worlds/joined.js": 5693,
-  "src/world/worlds/valley-thermals.js": 13279
+  "src/world/worlds/valley-thermals.js": 13655,
+  "src/world/worlds/jungfrau-data.js": 671380,
+  "src/world/worlds/jungfrau-fine-data.js": 1741101,
+  "src/world/worlds/jungfrau-air.js": 9080,
+  "src/world/worlds/jungfrau-thermals.js": 10528,
+  "src/world/worlds/jungfrau.js": 17832
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -100,5 +105,21 @@ Object.assign(SW.worlds, {
     "xcTasks": {
 
     }
+  },
+  murren: {
+    "key": "murren",
+    "name": "Mürren",
+    "sub": "off a 2,500 ft wall in the Swiss Alps",
+    "tag": "JUNGFRAU REGION · SWITZERLAND",
+    "blurb": "The Lauterbrunnen valley in the Bernese Oberland: a trench a kilometre wide between walls up to 800 m high, with waterfalls down both. You run off a timber deck on the lip of the wall at Mürren, with the Eiger, Mönch and Jungfrau across the valley, and the air that climbs the sunlit wall carries you up.",
+    "only": ["free"],
+    "feature": "jungfrau",
+    "cloudBase": 3900,
+    "start": {"x":-4942,"z":3464},
+    "xcTasks": {
+
+    }
   }
 });
+// A site behind a switch (its feature: SW.FEAT, src/util/util.js) is on the menu only where that switch is on.
+for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !SW.FEAT[site.feature]) delete SW.worlds[key];

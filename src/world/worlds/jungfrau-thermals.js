@@ -1,0 +1,226 @@
+/* Thermals and cumulus of the Jungfrau map (worlds/jungfrau.js): columns of rising air that leave the ground at the crests over sunlit
+   slopes and reach cloud base, each with its cloud and its shadow. The slope lift of worlds/jungfrau-air.js ends a few hundred metres over
+   a crest; these carry on from there to cloud base, which is how you get from the wall at Mürren to the height of the Eiger.
+
+   How it works, as in worlds/valley-thermals.js: roll() places up to N thermals. First the house thermals of a site (opts.house: places
+   that work on most days), then the rest where the sun warms steep ground (opts.warmth), each moved up its slope to the crest or
+   shoulder where the warm air lets go. Each lives a cycle of T seconds (SW.siteAir.cycle) and leans with the wind (LEAN). Its cumulus is a
+   group of flat puffs; the engine merges them, and Ultra and Max draw them as volumes in the same places (world/engine-world.js mergePuffs,
+   render/ultra/clouds.js). What the air does at and in the clouds is world/cloud-air.js. A new flight rolls a new field.
+   To change it: N (how many), the strengths S in roll() (m/s of rising air), RO_K (strength by wind level), the puffs in makeCloud().
+   It has its own random numbers (rnd): asking for one more or fewer moves every thermal after it, but nothing else in the game.
+
+   make(api, opts), once per world build:
+     opts.box            { x0, z0, x1, z1 }: where thermals may stand, m
+     opts.base           cloud base, m above sea level
+     opts.height(x, z)   the ground, m
+     opts.warmth(x, z)   how much air the sun sends up there (jungfrau-air.js heatAt)
+     opts.water(x, z)    is it a lake?
+     opts.house          [[x, z], ...]: where the house thermals start their way up the slope
+   Returns { lift(P), strongOnes(t), newFlight() }: m/s of rise at P; the working thermals as the birds and the glide help see them
+   (world.rivalThermals); and a new field for a new flight.
+   Uses: util/util.js, world/cloud-air.js, world/worlds/site-air.js (at load); sim/wind.js, sim/day.js, sim/day-lift.js, render/cloud-shade.js,
+     world/engine-world.js (in flight); THREE.
+   Used by: world/worlds/jungfrau.js. */
+(function () {
+  'use strict';
+  const { smooth, clamp, lerp } = SW.util;
+  const { cycle, col, columnShape, aside } = SW.siteAir;
+  const N = 140,
+    RO_K = [1, 1, 1.05, 0.9, 0.75], // strength by wind level, None .. Very strong
+    LEAN = 0.3 / 2.8, // metres downwind per metre of height and m/s of wind
+    X_COMPASS = 90, // the compass direction of +x, degrees
+    APART = 700, // m: no two thermals start nearer than this
+    UNDER_BASE = 500, // m: ground nearer to cloud base than this starts no thermal
+    SEEN = 22000; // m: clouds further than this from the camera, along x or z, are not drawn
+
+  function make(api, opts) {
+    const { THREE } = api,
+      { box, base, height } = opts,
+      colTop = base + 120, // m: where the columns end (from base on their clouds carry the lift, cloud-air.js)
+      cloudY = base + SW.CLOUD.up; // m: the middle of a full-grown cloud
+    // x, z: place (1e9: not used); g0: ground there, m; S: strength, m/s; R: radius, m; T: cycle, s; ph: where in the cycle it starts;
+    // on0: the part of the cycle it works
+    const F = Array.from({ length: N }, () => ({ x: 1e9, z: 1e9, g0: 0, S: 0, R: 140, T: 700, ph: 0, on0: 0.7 }));
+    let seed = 46;
+    const rnd = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    // The slope of the ground at (x, z), measured over 2e metres: [rise per metre toward +x, toward +z].
+    const grade = (x, z, e) => [(height(x + e, z) - height(x - e, z)) / (2 * e), (height(x, z + e) - height(x, z - e)) / (2 * e)];
+    // From (x, z) up the slope, 80 m at a time, to where it flattens: warm air climbs a face and lets go at its crest or at a shoulder.
+    function crest(x, z) {
+      for (let i = 0; i < 10; i++) {
+        const [gx, gz] = grade(x, z, 60),
+          steep = Math.hypot(gx, gz);
+        if (steep < 0.14) break;
+        x += (gx / steep) * 80;
+        z += (gz / steep) * 80;
+      }
+      return [clamp(x, box.x0, box.x1), clamp(z, box.z0, box.z1)];
+    }
+    function roll() {
+      const pts = [],
+        near = (x, z) => pts.some(p => Math.hypot(p.x - x, p.z - z) < APART),
+        fits = (x, z) => height(x, z) < base - UNDER_BASE && !opts.water(x, z) && !near(x, z);
+      // 1) The house thermals: strong, and working for most of their cycle.
+      for (const [hx, hz] of opts.house) {
+        const [x, z] = crest(hx, hz);
+        if (fits(x, z)) pts.push({ x, z, S: 3.0 + 0.5 * rnd(), house: true });
+      }
+      // 2) The rest: more of them, and stronger, where the sun warms the ground more.
+      for (let k = 0; k < 8000 && pts.length < N; k++) {
+        const x0 = lerp(box.x0, box.x1, rnd()),
+          z0 = lerp(box.z0, box.z1, rnd()),
+          warm = opts.warmth(x0, z0);
+        if (rnd() > clamp(warm / 0.8, 0.04, 1)) continue;
+        const [x, z] = crest(x0, z0);
+        if (fits(x, z)) pts.push({ x, z, S: (2.2 + 1.3 * rnd()) * clamp(0.8 + 0.3 * warm, 0.8, 1.15) });
+      }
+      F.forEach((f, i) => {
+        const p = pts[i];
+        if (!p) {
+          f.x = f.z = 1e9;
+          f.S = 0;
+          return;
+        }
+        f.x = p.x;
+        f.z = p.z;
+        f.S = p.S;
+        f.on0 = p.house ? 0.85 : 0.7;
+        f.R = 130 + 60 * rnd();
+        f.T = 540 + 360 * rnd();
+        f.ph = rnd() * f.T;
+        f.g0 = height(f.x, f.z);
+      });
+      SW.dayLift.deal(F, heat, () => 0, X_COMPASS);
+    }
+    // How hard a sun ([x, y, z] toward it) bakes the ground where thermal f starts: how squarely it hits the slope there (a Full day's turns).
+    function heat(f, sun) {
+      const [gx, gz] = grade(f.x, f.z, 75);
+      return Math.max(0.1, sun[1] - gx * sun[0] - gz * sun[2]) / Math.sqrt(1 + gx * gx + gz * gz);
+    }
+    const cyc = (f, t) => cycle(f, t, f.on0); // where thermal f is in its cycle at time t (s)
+    // The middle of thermal f at height y, leaning with the mean wind Vm.
+    const lean = (f, y, Vm) => {
+      const s = LEAN * Math.max(0, y - f.g0);
+      return [f.x + Vm.x * s, f.z + Vm.z * s];
+    };
+    const windLevel = () => (SW.wind ? clamp(SW.wind.level | 0, 0, 4) : 1);
+    const ww = { x: 0, z: 0, speed: 0 };
+    const meanWind = y => (SW.wind && SW.wind.mean ? SW.wind.mean(y, ww) : ww);
+    function lift(P) {
+      if (P.y >= colTop) return 0;
+      let L0 = 0;
+      const t = SW.wind ? SW.wind.t : 0,
+        Vm = meanWind(P.y);
+      for (const f of F) {
+        if (aside(P, f.x, f.g0, Vm)) continue;
+        cyc(f, t);
+        if (!f.on) continue;
+        const agl = P.y - f.g0;
+        if (agl < 6) continue;
+        if (!columnShape(f, P, lean(f, P.y, Vm), colTop, 0.55, 0.25)) continue;
+        L0 += f.S * RO_K[windLevel()] * f.life * smooth(6, 45, agl) * smooth(colTop, colTop - 220, P.y) * (col.core * col.lo * col.hi);
+      }
+      return L0;
+    }
+    // The same thermals as the birds and the glide help see them: place, radius, strength (m/s), top (m), ground (m) and lean.
+    function strongOnes(t) {
+      const out = [],
+        k = RO_K[windLevel()];
+      for (const g of F) {
+        cyc(g, t);
+        if (g.on && g.life > 0.3 && g.S * k * g.life >= 1.5)
+          out.push({
+            x: g.x,
+            z: g.z,
+            r: g.R * SW.day.now.width,
+            w: g.S * k * g.life,
+            top: base - 30,
+            young: SW.cloudAir.building(g.done),
+            g0: g.g0,
+            lk: LEAN
+          });
+      }
+      return out;
+    }
+
+    /* ---------- Clouds and their shadows ---------- */
+    const shadows = [];
+    function makeCloud(f) {
+      const c = {
+          f,
+          grp: new THREE.Group(),
+          mat: new THREE.SpriteMaterial({ map: api.cloudTex, transparent: true, opacity: 0, depthWrite: false, fog: false }),
+          shadow: { x: 0, z: 0, r: 1, op: 0 },
+          air: null // what it does to the air (cloud-air.js)
+        },
+        puffs = [];
+      c.mat.color.setScalar(1.3);
+      for (let j = 0; j < 4; j++) {
+        const sp = new THREE.Sprite(c.mat),
+          s = 320 + rnd() * 260;
+        sp.scale.set(s, s * 0.58, 1);
+        sp.position.set((rnd() - 0.5) * 380, (rnd() - 0.1) * 110, (rnd() - 0.5) * 320);
+        puffs.push([sp.position.x, sp.position.z, s / 2]);
+        c.grp.add(sp);
+      }
+      c.air = SW.cloudAir.make(puffs);
+      c.grp.visible = false;
+      api.add(c.grp);
+      shadows.push(c.shadow);
+      return c;
+    }
+    // Grows, moves and fades one cloud with its thermal; cp: where the camera is.
+    function poseCloud(c, t, Vm, cp) {
+      const f = cyc(c.f, t),
+        k = f.on ? smooth(0.08, 0.16, f.a) * smooth(f.on0, f.on0 - 0.08, f.a) * SW.dayLift.cloud(f) : 0,
+        SUN = api.SUN_DIR;
+      if (k <= 0.01 || Math.abs(f.x - cp.x) > SEEN || Math.abs(f.z - cp.z) > SEEN) {
+        c.grp.visible = false;
+        c.shadow.op = 0;
+        c.air.k = 0;
+        return;
+      }
+      const [cx, cz] = lean(f, cloudY, Vm),
+        { cloud, tall } = SW.day.now, // (small in the morning of a Full day, flat in its evening)
+        look = SW.cloudAir.look(f.done), // (building, built or dying)
+        high = tall * look.tall,
+        size = look.wide * (0.6 + 0.4 * k) * cloud,
+        down = (cloudY - height(cx, cz)) / Math.max(0.2, SUN.y); // how far along the sun's ray the ground is
+      c.grp.visible = true;
+      c.grp.position.set(cx, base + SW.CLOUD.up * size * high, cz);
+      c.grp.scale.set(size, size * high, size);
+      c.mat.opacity = 0.95 * k * look.solid;
+      c.mat.color.setScalar(1.3 * look.bright);
+      SW.cloudAir.set(c.air, cx, cz, size, k, f.S * f.life * RO_K[windLevel()], f.R * SW.day.now.width, LEAN, 0, high);
+      SW.cloudAir.age(c.air, f.done, f.S * RO_K[windLevel()] * SW.day.now.strength);
+      c.shadow.x = cx - SUN.x * down;
+      c.shadow.z = cz - SUN.z * down;
+      c.shadow.r = 240 * size;
+      c.shadow.op = k;
+    }
+
+    roll();
+    const clouds = F.map(makeCloud),
+      cp = new THREE.Vector3();
+    api.onUpdate(() => {
+      const t = SW.wind ? SW.wind.t : 0,
+        Vm = meanWind(cloudY);
+      api.camera.getWorldPosition(cp);
+      for (const c of clouds) poseCloud(c, t, Vm, cp);
+      SW.cloudShade.set(shadows, api.camera);
+    });
+    return {
+      lift,
+      strongOnes,
+      newFlight() {
+        seed = ((Math.random() * 4294967296) ^ (seed * 31)) >>> 0;
+        roll();
+      }
+    };
+  }
+  SW.jungfrauThermals = { make };
+})();

@@ -9,7 +9,8 @@
      Your gliders           stay yours until you sell them (sellPrice) or total them; you fly whichever you pick (flyWith). You can have BOXES of them, one for each
                             storage box at the set-up area (boxesOf, src/ui/glider-boxes.js). A used one comes with its sail as it is (sailSet): the workshop paints
                             it only once you have put a new sail on
-     Senior                 after SENIOR's flights and hours in the air you are a hill instructor, with better pay, and may buy more than a Falcon
+     Senior                 after SENIOR's flights and hours in the air you are a hill instructor, with better pay, and may buy more than a Falcon:
+                            the Sport 3 and the Gecko. The open class gliders, the Litespeed and the T3, come after OPEN_CLASS's
      Events                 the Wingman Weekend after WEEKEND_AT flights and again every few days (WEEKEND_EVERY), and competitions, which cost ENTRY and pay PRIZE;
                             each competition day you fly earns recognition (DAY_REC) on top of what the place at the end does (COMP_REC)
    A flight counts once it has left the ramp at Lookout. The training hills count for none.
@@ -135,6 +136,7 @@
   const WAGE = { odd: 15, hill: 25 }, // $ an hour: for odd jobs, and as a hill instructor (senior)
     DAILY = { odd: 40, hill: 80 }, // $ for every day that passes (nextDay)
     SENIOR = { flights: 50, air: 10 }, // flights, and hours in the air
+    OPEN_CLASS = { flights: 75, air: 15 }, // the same, before the shop sells you an open class glider (openWing)
     HOURS = [1, 2, 4, 8], // how long you can work at a time
     WORK_TO = 20, // no work after this hour
     ENTRY = 100,
@@ -170,8 +172,10 @@
     usedT3: glider('t3', 'Used T3', true, 1500, OPENS),
     t3: glider('t3', 'T3', false, 4000, OPENS)
   };
-  // Made hill instructor, and may buy the gliders above the Falcon?
-  const senior = s => s.flights >= SENIOR.flights && s.air >= SENIOR.air * 3600,
+  // Made hill instructor, and may buy the gliders above the Falcon? advanced: the open class ones too?
+  const flown = (s, { flights, air }) => s.flights >= flights && s.air >= air * 3600,
+    senior = s => flown(s, SENIOR),
+    advanced = s => flown(s, OPEN_CLASS),
     wage = s => (senior(s) ? WAGE.hill : WAGE.odd),
     dayPay = s => (senior(s) ? DAILY.hill : DAILY.odd);
   const TOTAL = 3,
@@ -197,7 +201,8 @@
       jacket: 100
     },
     partPrice = (k, id) => PRICE[id] * WINGS[k].parts,
-    RESALE = 0.5; // the share of the price of a glider and of its parts that you get when you sell it
+    RESALE = 0.5, // the share of the price of a glider and of its parts that you get when you sell it...
+    SCRAP = 0.1; // ...and the share that one in need of mending still brings at the least
   const USED_H = 60, // hours on a used glider: 2 points are left of its sail
     PARTS = ['speed', 'down', 'king'],
     KIT = ['pod', 'helmet', 'chute'], // what midday and events ask for
@@ -717,9 +722,13 @@
     return k === 'school' || !torn || !owns(s, k) ? 0 : torn < 3 ? WINGS[k].patch[torn - 1] : WINGS[k].sail;
   };
   const costs = price => (price ? `$${price}` : 'free');
-  // What you get for a glider of yours: its hours, breaks and tears don't matter. 0: it is not for sale (the school's, or a wreck)
-  const sellPrice = (s, k) =>
-    k === 'school' || !owns(s, k) ? 0 : RESALE * PARTS.reduce((sum, id) => sum + has(s.wings[k], id) * partPrice(k, id), WINGS[k].price);
+  /* What you get for a glider of yours: RESALE of what it and its parts cost, less what it takes to mend it (fixPrice, tearPrice), but no less than
+     SCRAP of it. Its hours don't matter. 0: it is not for sale (the school's, or a wreck) */
+  function sellPrice(s, k) {
+    if (k === 'school' || !owns(s, k)) return 0;
+    const whole = PARTS.reduce((sum, id) => sum + has(s.wings[k], id) * partPrice(k, id), WINGS[k].price);
+    return Math.max(Math.round(SCRAP * whole), RESALE * whole - fixPrice(s, k) - tearPrice(s, k));
+  }
   /* Glider g (an entry of GLIDERS, or what src/sim/vg.js made of it) as you own it: the same one with another sink, and a flatter steepest dive without a speed base tube. The Alpha
      and the training hills keep theirs, and so does everything outside career mode. */
   let made = null;
@@ -839,12 +848,13 @@
     const full = yours(s).length >= BOXES;
     for (const [k, { name: what, used, price, about }] of Object.entries(WINGS)) {
       if (k === 'school' || owns(s, k)) continue;
-      const allowed = likeOf(WINGS[k].GL) === 'falcon' || senior(s),
+      const gate = likeOf(WINGS[k].GL) === 'falcon' ? null : openWing(k) ? OPEN_CLASS : SENIOR,
+        allowed = !gate || flown(s, gate),
         may = allowed && !full,
         sub = used ? `Baggy, ${USED_H} hours, sail stays as it is.` : 'Your own sail design, no parts yet.',
         needs = allowed
           ? 'Your storage boxes are full. Sell a glider first'
-          : `You need ${SENIOR.flights} flights and ${SENIOR.air} hours in the air to buy one`;
+          : `You need ${gate.flights} flights and ${gate.air} hours in the air to buy one`;
       add(k, used ? what : `New ${what}`, may ? `${sub} ${about}`.trim() : needs, price, 'GLIDERS', may);
     }
     return list;
@@ -1043,15 +1053,18 @@
         ? `${need} to enter competitions. Next Wingman Weekend in ${days} day${days === 1 ? '' : 's'}`
         : `${need}, or win the Wingman Weekend, to enter competitions`;
     }
-    if (!senior(s)) {
-      const left = Math.ceil((SENIOR.air - s.air / 3600) * 10) / 10,
-        lacking = [
-          s.flights < SENIOR.flights && `${n(SENIOR.flights)}`,
-          left > 0 && `${left} more hour${left === 1 ? '' : 's'} in the air`
-        ].filter(Boolean);
-      return `${lacking.join(' and ')} to become a hill instructor, and to buy a Sport 3`;
-    }
-    return ownsRx(s) ? 'win an open class competition' : 'win a sport class competition, and save for a Litespeed or a T3';
+    // What is still to fly for a gate (SENIOR, OPEN_CLASS), in words
+    const lacking = gate => {
+      const left = Math.ceil((gate.air - s.air / 3600) * 10) / 10;
+      return [s.flights < gate.flights && `${n(gate.flights)}`, left > 0 && `${left} more hour${left === 1 ? '' : 's'} in the air`]
+        .filter(Boolean)
+        .join(' and ');
+    };
+    if (!senior(s)) return `${lacking(SENIOR)} to become a hill instructor, and to buy a Sport 3`;
+    if (ownsRx(s)) return 'win an open class competition';
+    return advanced(s)
+      ? 'win a sport class competition, and save for a Litespeed or a T3'
+      : `${lacking(OPEN_CLASS)} to buy a Litespeed or a T3`;
   }
 
   const BEST = ['rx', 'usedRx', 't3', 'usedT3', 'gecko', 'usedGecko', 'sport', 'usedSport', 'malibu', 'usedMalibu', 'falcon', 'usedFalcon'];
@@ -1185,7 +1198,8 @@
     ['weekend', s => daily(s) && s.flights >= WEEKEND_AT],
     ['xc', compsOpen], // (Greg comes over: cross-country, before his invitation)
     ['comps', compsOpen],
-    ['promoted', s => daily(s) && senior(s)]
+    ['promoted', s => daily(s) && senior(s)],
+    ['open', s => daily(s) && advanced(s) && !ownsRx(s)] // (Greg: the open class gliders are for sale)
   ];
   function card() {
     const s = read(),
@@ -1231,7 +1245,12 @@
     ['free', 'Flight 21, open tasks', { step: 4, day: 15, flights: 20, xc: 100 }],
     ['weekend', 'Wingman Weekend', { step: 4, day: 22, flights: 30, xc: 120 }],
     ['comps', 'Competitions', { step: 4, day: 30, flights: 40, xc: SPORT_AT, weekendEnd: 29 }],
-    ['promoted', 'Hill instructor', { step: 4, day: 38, flights: SENIOR.flights, air: SENIOR.air * 3600, xc: SPORT_AT, weekendEnd: 37 }]
+    ['promoted', 'Hill instructor', { step: 4, day: 38, flights: SENIOR.flights, air: SENIOR.air * 3600, xc: SPORT_AT, weekendEnd: 37 }],
+    [
+      'open',
+      'Open class gliders',
+      { step: 4, day: 50, flights: OPEN_CLASS.flights, air: OPEN_CLASS.air * 3600, xc: SPORT_AT, weekendEnd: 49 }
+    ]
   ];
   // The first of CARDS that is still to be read there
   const BEFORE = {
@@ -1249,7 +1268,8 @@
     monkey: 'monkey',
     weekend: 'weekend',
     comps: 'xc', // (Greg on cross-country, then the comps card)
-    promoted: 'promoted'
+    promoted: 'promoted',
+    open: 'open'
   };
   function jump(key) {
     const [, , at] = STAGES.find(q => q[0] === key),
@@ -1316,6 +1336,7 @@
     WAGE,
     DAILY,
     SENIOR,
+    OPEN_CLASS,
     WINGS,
     EFF_MOST,
     EFF_FULL,
@@ -1338,6 +1359,7 @@
     thermalLevel: () => thermalLevel(look()),
     noVario: () => !!current && !look().kit.vario && !look().kit.nav,
     senior: () => senior(look()),
+    advanced: () => advanced(look()),
     wage: () => wage(look()),
     dayPay: () => dayPay(look()),
     lessonEarlier: () => (current ? LESSON_EARLIER : 0),

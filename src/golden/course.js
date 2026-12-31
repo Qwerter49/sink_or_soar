@@ -3,7 +3,8 @@
    A course is a definition (SW.golden.courses, docs/GOLDEN-HOUR.md): the world it is flown in, and its line, which is either
      from, to, rimNear, rimMin    the rim of the mountain, found in the terrain: it runs along +x from x = from to x = to (m), with the valley toward
                                   -z; rimNear is the rim's z at x = from, and ground lower than rimMin (m) is never the rim
-     path: [[x, z], ...]          or a line of its own, in any direction, with `valley: 'left' | 'right'` saying which side the valley is on
+     path: [[x, z], ...]          or a line of its own, in any direction, with `valley: 'left' | 'right'` saying which side the valley is on;
+                                  [[x, z, y], ...] gives the line its own heights too (a line along a face, not along a rim)
      lineY                        optional: a number or (x, z) => m, the line's height instead of the ground's (a course in the sky)
    and stages (five names), shares, plan (the beats, as PLAN below), build(C, tools), start, finish, finishName, cfg.
    SW.golden.course, after SW.golden.buildCourse(world, def):
@@ -111,19 +112,22 @@
     for (let pass = 0; pass < 3; pass++) smoothLine(zs);
     return { xs, zs };
   }
-  // A line given as corners [[x, z], ...]: a point every STEP m along it, its corners rounded a little.
+  // A line given as corners [[x, z], ...] or, with its own heights, [[x, z, y], ...]: a point every STEP m along it, its corners rounded a
+  // little.
   function alongPath(path) {
     const xs = [],
-      zs = [];
+      zs = [],
+      ys = path[0].length > 2 ? [] : null;
     let left = 0; // m to go to the next point
     for (let i = 0; i < path.length - 1; i++) {
-      const [ax, az] = path[i],
-        [bx, bz] = path[i + 1],
+      const [ax, az, ay] = path[i],
+        [bx, bz, by] = path[i + 1],
         d = Math.hypot(bx - ax, bz - az);
       let at = left;
       for (; at <= d; at += STEP) {
         xs.push(lerp(ax, bx, at / d));
         zs.push(lerp(az, bz, at / d));
+        if (ys) ys.push(lerp(ay, by, at / d));
       }
       left = at - d;
     }
@@ -131,12 +135,14 @@
     if (Math.hypot(end[0] - xs[xs.length - 1], end[1] - zs[zs.length - 1]) > STEP * 0.3) {
       xs.push(end[0]);
       zs.push(end[1]);
+      if (ys) ys.push(end[2]);
     }
     for (let pass = 0; pass < 2; pass++) {
       smoothLine(xs);
       smoothLine(zs);
+      if (ys) smoothLine(ys);
     }
-    return { xs, zs };
+    return { xs, zs, ys };
   }
   function smoothLine(v) {
     const was = v.slice(),
@@ -155,14 +161,14 @@
     const G = def || world.golden;
     if (!G) return null;
     const h = world.height,
-      { xs, zs } = G.path ? alongPath(G.path) : findRim(world, G),
+      { xs, zs, ys: own } = G.path ? alongPath(G.path) : findRim(world, G),
       side = G.valley === 'right' ? -1 : 1, // the valley is to the left of the line, or to its right
       n = xs.length,
       ss = new Array(n),
-      ys = new Array(n);
+      ys = own || new Array(n);
     ss[0] = 0;
     for (let i = 1; i < n; i++) ss[i] = ss[i - 1] + Math.hypot(xs[i] - xs[i - 1], zs[i] - zs[i - 1]);
-    for (let i = 0; i < n; i++) {
+    for (let i = 0; i < n && !own; i++) {
       if (G.lineY != null) {
         ys[i] = typeof G.lineY === 'function' ? G.lineY(xs[i], zs[i]) : G.lineY;
         continue;
@@ -178,7 +184,7 @@
       for (let back = 0; back <= 60; back += 15) top = Math.max(top, h(xs[i] + bx * back, zs[i] + bz * back));
       ys[i] = top;
     }
-    if (G.lineY == null) for (let pass = 0; pass < 2; pass++) smoothLine(ys);
+    if (G.lineY == null && !own) for (let pass = 0; pass < 2; pass++) smoothLine(ys);
     const len = ss[n - 1];
     let last = 0; // where locate() found the glider last: the search starts there
     const C = {
@@ -218,13 +224,19 @@
         out.nz = (-side * dx) / d;
         return out;
       },
-      locate(x, z, out) {
+      locate(x, z, out, near) {
         out = out || {};
-        // the nearest point of the rim line, looked for near the last one found (the whole line when that is far off)
+        // the nearest point of the rim line, looked for near the last one found (the whole line when that is far off). With `near`, an s:
+        // within 700 m of the line from there, for a line that comes back past itself (a valley flown up one side and down the other).
         let bi = -1,
           bd = 1e18,
           bk = 0;
-        const span = Math.hypot(x - xs[last], z - zs[last]) > 600 ? n : 14,
+        if (near != null) {
+          last = Math.min(n - 2, Math.floor(clamp(near / len, 0, 1) * (n - 1)));
+          while (last > 0 && ss[last] > near) last--;
+          while (last < n - 2 && ss[last + 1] < near) last++;
+        }
+        const span = near == null && Math.hypot(x - xs[last], z - zs[last]) > 600 ? n : 14,
           i0 = span === n ? 0 : Math.max(0, last - span),
           i1 = span === n ? n - 2 : Math.min(n - 2, last + span);
         for (let i = i0; i <= i1; i++) {

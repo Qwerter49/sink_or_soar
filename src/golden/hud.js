@@ -81,6 +81,8 @@
       H.line.appendChild(u);
     }
   }
+  const later = []; // toasts that wait for the one on screen: [text, kind, secs]
+  let saidNoBoost = -99; // the run's time when "no boost yet" was last said
   function toast(text, kind, secs) {
     H.toast.textContent = text;
     H.toast.className = 'gh-toast on ' + (kind || 'info');
@@ -128,26 +130,27 @@
     put(H.score, 'score', score.toLocaleString('en-US'));
     put(H.scoreBest, 'best', best ? (score > best ? 'NEW BEST' : 'BEST ' + best.toLocaleString('en-US')) : 'SCORE');
     // the bar under the boosts says what Space will do
-    put(H.hint, 'hint', run.boostT > 0 ? 'BOOST!' : whole > 0 ? (SW.PHONE ? 'TAP: BOOST' : 'SPACE: BOOST') : 'COLLECT LIGHT TO FILL');
+    put(H.hint, 'hint', run.boostT > 0 ? 'BOOST!' : whole > 0 ? (SW.PHONE ? 'TAP: BOOST' : 'SPACE: BOOST') : 'LIGHT FILLS THE BAR');
     // off the trail: which way it is
     const A = GH.assist,
       lost = A.lost && GH.phase === 'run';
     H.arrow.classList.toggle('on', lost);
     if (lost) {
-      const back = Math.abs(A.turn) > 115 * DEG;
       H.arrow.classList.toggle('right', A.turn > 0);
       H.arrow.classList.toggle('left', A.turn <= 0);
-      put(H.arrowText, 'arrow', back ? 'TURN AROUND' : 'TRAIL');
+      put(H.arrowText, 'arrow', A.back ? 'TURN AROUND' : 'TRAIL');
     }
     if (toastT > 0) {
       toastT -= dt;
       if (toastT <= 0) H.toast.classList.remove('on');
-    }
+    } else if (later.length && GH.phase === 'run') toast(...later.shift());
   }
   GH.on('runStart', () => {
     shown = {};
     ticks();
     H.toast.classList.remove('on');
+    later.length = 0;
+    saidNoBoost = -99;
     const C = GH.course;
     toast(C.name.toUpperCase() + ' · FOLLOW THE LIGHTS', 'info');
   });
@@ -165,11 +168,16 @@
   GH.on('ring', e => {
     gained(cfg.day.ring);
     flash('ring');
+    toast('RING  +' + cfg.day.ring + ' s', 'good', 0.8);
   });
   GH.on('camp', e => {
     gained(e.bonus);
     flash('camp');
     toast(e.saved ? e.camp.name.toUpperCase() + ' · THE SUN IS BACK' : e.camp.name.toUpperCase() + '  +' + e.bonus + ' s', 'good');
+    // what this camp opens is said here, where it is won
+    for (const u of e.unlocks || [])
+      later.push([u.glider ? u.glider.name.toUpperCase() + ' UNLOCKED' : 'NEW COURSE · ' + u.course.name.toUpperCase(), 'good', 2.4]);
+    if (e.index === 1 && cfg.assist.stages[1] < cfg.assist.stages[0]) later.push(['FROM HERE THE STEERING IS ALL YOURS', 'info', 2.6]);
   });
   GH.on('thermalTop', () => gained(cfg.day.top));
   GH.on('burst', () => flash('burst'));
@@ -183,7 +191,10 @@
     }
   });
   GH.on('noBoost', () => {
-    if (toastT <= 0) toast('NO BOOST YET · COLLECT LIGHT TO FILL THE BAR', 'info');
+    if (toastT <= 0 && GH.run.t - saidNoBoost > 12) {
+      toast('NO BOOST YET · COLLECT LIGHT TO FILL THE BAR', 'info');
+      saidNoBoost = GH.run.t;
+    }
     H.flow.classList.remove('no');
     void H.flow.offsetWidth;
     H.flow.classList.add('no');

@@ -77,6 +77,6 @@
     start: { out: 70, up: 60 },
     finishName: 'The Ramp',
     // Later in the evening than the main course: weaker ridge, a little more daylight to start with, and the sun nearly down from the first second.
-    cfg: { day: { start: 90, camp: 50, hourFull: 18.6, hourSet: 20.3 }, ridge: { lift: 2 }, sink: 0.9 }
+    cfg: { day: { start: 90, camp: 44, hourFull: 18.6, hourSet: 20.3 }, ridge: { lift: 2 }, sink: 0.9 }
   });
 })();

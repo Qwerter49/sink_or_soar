@@ -91,7 +91,8 @@ SW.careerCards = (() => {
     xc: 'I\u2019M GOING',
     comps: 'BRING IT ON',
     free: 'MY CALL',
-    promoted: 'I\u2019LL TAKE IT'
+    promoted: 'I\u2019LL TAKE IT',
+    open: 'ABOUT TIME'
   };
 
   /* ---------- Odd jobs ---------- */

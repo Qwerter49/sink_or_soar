@@ -103,7 +103,7 @@
        so a glider that has sunk under the trail is carried back up to it, and nobody climbs away over it. Little sink beside it, because
        the whole course is over the valley. */
     cfg: {
-      day: { start: 55, camp: 20, hourFull: 17.9, hourSet: 20.3 },
+      day: { start: 60, camp: 23, hourFull: 17.9, hourSet: 20.3 },
       ridge: { lift: 1.7, out: [-150, -60, 60, 150], up: [-320, -220, 20, 80] },
       sink: 0.5
     }

@@ -261,8 +261,8 @@
   };
 
   /* ---------- The gate at a camp ----------
-     Two pillars of light, one on the rim and one out over the valley, with a band of light between them at flying height. Crossing it
-     sends a wave of light up from the band.
+     Two pillars of light, one on the rim and one out over the valley, with a band of light between them at flying height, soft at its
+     edges. Crossing it sends a wave of light up from the band.
 
        const gate = FX.gate({ parent: scene, x, y, z, nx, nz, span: 300 });   // (x, y, z) on the rim; (nx, nz) the way out to the valley
        gate.cross();                 // the wave; the gate then stays gold.   gate.reset() makes it cool again for a new run
@@ -303,10 +303,10 @@
         varying vec2 vUv;
         void main() {
           float ends = smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x);
-          float up = pow(1.0 - vUv.y, 2.0);                                             // brightest at its foot
+          float up = smoothstep(0.0, 0.22, vUv.y) * pow(1.0 - vUv.y, 2.0) * 1.7;       // brightest low down, soft at both edges
           float run = 0.6 + 0.4 * sin(vUv.x * 60.0 - uTime * 5.0);                      // light running out along it
           vec3 c = mix(uDusk, uGold, uLit);
-          gl_FragColor = vec4(c * ends * up * run * (0.6 + 0.3 * uLit + uWave * 0.45), 1.0);
+          gl_FragColor = vec4(c * ends * up * run * (0.4 + 0.3 * uLit + uWave * 0.35), 1.0);
           #include <encodings_fragment>
         }`
     });
@@ -328,7 +328,7 @@
       });
       bandMat.uniforms.uLit.value = lit;
       bandMat.uniforms.uWave.value = wave + swell * 0.6;
-      band.scale.y = 14 + 240 * (1 - wave) * (wave > 0 ? 1 : 0); // the wave: the band shoots up 250 m as it fades
+      band.scale.y = 18 + 70 * (1 - wave) * (wave > 0 ? 1 : 0); // the wave: the band rises 70 m as it fades
     }
     apply();
     return FX.extend(P, {

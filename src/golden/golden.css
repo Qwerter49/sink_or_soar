@@ -834,3 +834,21 @@ body.golden #tdChip {
     font-size: 28px;
   }
 }
+
+/* The pause menu during a run: only what the mode uses (resume, again, the start screen, graphics, sound), in the mode's colours. */
+body.golden #pauseMenu .card {
+  background: linear-gradient(180deg, rgba(58, 30, 70, 0.96), rgba(28, 16, 40, 0.96));
+  border: 1px solid rgba(255, 214, 120, 0.45);
+  color: #fff3d6;
+}
+body.golden #pauseMenu .eyebrow {
+  color: #ffd678;
+}
+body.golden #pauseMenu #btnEnd,
+body.golden #pauseMenu #btnHud,
+body.golden #pauseMenu #btnHowPause,
+body.golden #pauseMenu #btnDevPause,
+body.golden #pauseMenu .steerRow,
+body.golden #pauseMenu .steerNote {
+  display: none !important;
+}

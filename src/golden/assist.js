@@ -2,18 +2,21 @@
      - the turn keys answer at once and let go at once. The classic game moves the bar as an arm would (it is still coming back two seconds
        after the key is let go, and the glider turns on); here the bar is at the key's side in a quarter of a second and back in the middle
        in an eighth. (The classic "bank held" for the keys, input/key-bank.js, is off in this mode as well: golden/flight.js.)
+     - up and down move the bar only part of the way (cfg.assist.keyUp, keyDown), so that Up is a climb and not a loop
    and while the bar is let go:
      - the wings level
-     - the glider eases back to fly along the trail: toward the middle of the next lights, or along the rim where there are none. That help
-       is whole up to the first camp and less after each one
      - it holds the trail's height, a little pulled in, so that it flies fast and turns well, and a boost does not climb into the sky
+     - up to the first camp only (cfg.assist.stages), the glider eases back to fly along the trail: toward the middle of the next lights,
+       or along the rim where there are none. After that the way is the player's: let go, it flies straight on
    Any input on an axis takes that axis back at once, and gets all of it: the hand only helps a bar that is let go. cfg.assist says how much
    (line and height: 0 is none).
    SW.golden.assist, for the HUD and the tests:
      to      { x, y, z }: where the trail goes from here
      turn    rad that it is to the right of the nose (- = to the left)
      far     m to it
-     lost    the trail is behind, or far off to the side: the HUD points the way (hud.js)
+     lost    the trail is behind, or far off to the side: the HUD points the way (hud.js). It takes half a second to come on and a third to
+             go, and stays off inside a thermal, which is flown in circles
+     back    it is behind: "turn around"
      roll, pitch   what the hand adds to the bar now
    It wraps readInput (input/devices.js) and loads before golden/bot.js, whose pilot takes the bar over altogether.
    Uses: golden/core.js, course.js, rules.js, input/devices.js (readInput, keys, invertPitch), input/input-state.js, sim/flight-state.js (S),
@@ -23,8 +26,7 @@
   const GH = SW.golden,
     cfg = GH.cfg,
     { clamp, smooth } = SW.util;
-  const A = (GH.assist = { to: { x: 0, y: 0, z: 0 }, turn: 0, far: 0, lost: false, roll: 0, pitch: 0 });
-  const LATER = [1, 0.8, 0.6, 0.45, 0.35]; // how much of the turn back to the trail is left after each camp: the first stage welcomes, the last asks
+  const A = (GH.assist = { to: { x: 0, y: 0, z: 0 }, turn: 0, far: 0, lost: false, back: false, roll: 0, pitch: 0 });
   const _p = {},
     _r = new THREE.Vector3(),
     _u = new THREE.Vector3();
@@ -34,12 +36,13 @@
     keyR = 0, // where the keys have the bar, -1 .. 1
     keyP = 0,
     offR = 0, // s that the player has let the roll (the pitch) of the bar go
-    offP = 0;
+    offP = 0,
+    lostT = 0; // 0 .. 1: how sure it is that the trail is lost
   GH.on('runStart', () => {
     from = 0;
-    mineR = mineP = keyR = keyP = 0;
+    mineR = mineP = keyR = keyP = lostT = 0;
     offR = offP = 1; // (a run starts with the hand on: the first lights are caught with no key down)
-    A.lost = false;
+    A.lost = A.back = false;
   });
 
   // Where the trail goes: the middle of the next few lights that are still there, or a point beside the rim where there are none.
@@ -75,6 +78,11 @@
     }
     return T;
   }
+  // Is the glider in a thermal's column, or right beside it?
+  function inThermal(p) {
+    for (const t of GH.course.thermals) if (Math.abs(t.s - GH.run.at) < 1500 && Math.hypot(p.x - t.x, p.z - t.z) < t.r * 1.3) return true;
+    return false;
+  }
   // One axis of the bar on the keys: toward the key at `into` a second, back to the middle (or over to the other side) at `back` a second.
   const toKey = (v, key, into, back, dt) =>
     v + clamp(key - v, -(key < v && v > 0 ? back : into) * dt, (key > v && v < 0 ? back : into) * dt);
@@ -87,8 +95,8 @@
     real(dt);
     mineR = mineP = 0;
     if (!GH.arcade || GH.phase !== 'run' || state !== 'flying' || !GH.course) {
-      A.roll = A.pitch = keyR = keyP = 0;
-      A.lost = false;
+      A.roll = A.pitch = keyR = keyP = lostT = 0;
+      A.lost = A.back = false;
       return;
     }
     const K = cfg.assist,
@@ -99,7 +107,7 @@
         kr = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0),
         kp = ((keys.ArrowDown || keys.KeyS ? 1 : 0) - (keys.ArrowUp || keys.KeyW ? 1 : 0)) * flip;
       keyR = toKey(keyR, kr, K.keyIn, K.keyBack, dt);
-      keyP = toKey(keyP, kp, K.keyIn, K.keyBack, dt);
+      keyP = toKey(keyP, kp > 0 ? K.keyDown : kp < 0 ? -K.keyUp : 0, K.keyInP, K.keyBack, dt);
       input.roll = keyR;
       input.pitch = keyP;
     } else keyR = keyP = 0;
@@ -114,7 +122,11 @@
       d = Math.hypot(dx, dz) || 1;
     A.turn = Math.atan2(hx * dz - hz * dx, hx * dx + hz * dz);
     A.far = d;
-    A.lost = Math.abs(A.turn) > K.arrow * DEG && d > 50;
+    // the arrow: on after half a second of it, off after a third without, and not while a thermal is flown
+    const off = Math.abs(A.turn) > K.arrow * DEG && d > 50 && !inThermal(p);
+    lostT = clamp(lostT + (off ? dt / 0.5 : -dt / 0.35), 0, 1);
+    A.lost = A.lost ? lostT > 0 : lostT >= 1;
+    A.back = A.lost && Math.abs(A.turn) > (A.back ? 95 : 120) * DEG;
     offR = Math.abs(input.roll) < K.dead ? offR + dt : 0;
     offP = Math.abs(input.pitch) < K.dead ? offP + dt : 0;
     if (WO.on || S.rolling || S.upright) {
@@ -122,7 +134,8 @@
       return; // (a wingover or a roll is the player's own)
     }
     const kLevel = smooth(0.02, 0.1, offR), // (the wings level at once)
-      kR = K.line * LATER[Math.min(run.camp, LATER.length - 1)] * smooth(K.wait, K.wait + K.ease, offR), // (the turn back comes in after a moment)
+      stage = K.stages[Math.min(run.camp, K.stages.length - 1)],
+      kR = K.line * stage * smooth(K.wait, K.wait + K.ease, offR), // (the turn back comes in after a moment)
       kP = K.height * smooth(K.wait, K.wait + K.ease, offP);
     if (kLevel > 0) {
       // a gentle bank toward the trail; a firm one when it is well off the nose
