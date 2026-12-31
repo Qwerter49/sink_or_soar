@@ -17,7 +17,7 @@
    Used by: render/glider-model.js, render/ultra/craft.js, craft-max.js, ui/setup-area.js, ui/glider-boxes.js. */
 (function () {
   'use strict';
-  const HOW_MANY = 4, // one for each storage box, and the last for the photos of the gliders for sale (ui/setup-shop.js)
+  const HOW_MANY = 3, // one for each storage box
     KEEL_Y = -0.075; // m: the underside of the keel
   const list = []; // each: { mesh, cloth (the material of its sail), shadow (its soft one, made when it first stands there), look: what it wears now, saved: the save that this comes from }
   let ground = null; // the scene, for the shadows
@@ -57,13 +57,15 @@
   const sailOf = setup => SW.gliderSetup.colors(setup, { ...baseColors(), ...(setup.wing ? SW.sails.ofWing(setup.wing) : null) });
   const asIts = (mesh, fn) =>
     SW.rivals.onRig(mesh, () => SW.gliderSetup.as(mesh.userData.setup, () => SW.baseTube.as(mesh.userData.glider, fn)));
-  function dress(i, { key, wing, sale }) {
-    const G = list[i],
+  function dress(i, what) {
+    const { key, wing, sale } = what,
+      G = list[i],
       { mesh } = G,
       // (asked every frame, so only a changed save is looked into)
       saved = sale ? `${key} ${JSON.stringify(sale)} ${schemeKey}` : `${key} ${wing} ${schemeKey} ${store.get(wing ? 'career' : 'setups')}`;
     if (G.saved === saved) return;
     G.saved = saved;
+    G.what = what;
     const setup = sale ? SW.gliderSetup.forSale(key, sale.paint, sale) : SW.gliderSetup.of(key, wing || null),
       look = `${JSON.stringify(setup)} ${schemeKey}`;
     if (G.look === look) return;
@@ -108,11 +110,26 @@
     if (list[i].shadow) list[i].shadow.visible = false;
   }
 
+  // Lend copy i out, wearing what (as dress takes it), to fn(mesh), which may place it; then it is back where it stood, in what it wore
+  // (the photos of the gliders for sale, ui/setup-shop.js)
+  function lend(i, what, fn) {
+    const G = list[i],
+      { mesh } = G,
+      was = G.what,
+      stood = mesh.visible && { pos: mesh.position.clone(), q: mesh.quaternion.clone(), across: mesh.scale.x, tall: mesh.scale.y };
+    dress(i, what);
+    fn(mesh);
+    hide(i);
+    if (was) dress(i, was);
+    if (stood) place(i, stood.pos, stood.q, stood);
+  }
+
   SW.parked = {
     list,
     init,
     rest,
     dress,
+    lend,
     place,
     hide,
     asIts,

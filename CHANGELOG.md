@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 709 (DEV only): a tidy-up after the poster sales (Build 702). The photos on the posters no longer keep a fourth glider of their own, which had also shifted where the clouds form.
 - DEV Build 708 (DEV only): a fix to Build 707's payment plans: buying several things at once could put one on a plan.
 - DEV Build 707 (DEV only): payment plans in career mode (SOS-217). Buy a glider, gear, a part or a new sail for half now and pay the rest as the days end: over 7 days for things up to $500, over 28 days for dearer gliders. The SHOP, the posters on the office wall and the gear under the porch show what a day will cost before you buy, and the SHOP shows what you still owe, with PAY OFF. One plan at a time. A day you can't pay is taken out of the next money you earn, and nothing is taken back. A glider with something unpaid on it can't be sold.
 - DEV Build 706 (DEV only): you set your glider up. At the first set-up of each day at Lookout it lies on the grass in its bag. Three presses (the button, a click on the bag, G or Y) set it up: the control frame goes on and the bagged glider stands up on it, then the bag comes off and the wings spread without battens, then the battens go in and the sail pulls tight. SKIP SET-UP, TO THE RAMP or opening a storage box finishes it at once.

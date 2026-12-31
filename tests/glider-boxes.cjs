@@ -52,7 +52,7 @@ const act = P => ({
   flown: () => P.run('SW.career.on() ? SW.career.look().fly : GL.key'),
   setUp: () => P.run('SW.fullDay.setUp()').join(),
   // Which copies stand there, by box
-  copies: () => P.run('SW.parked.list.slice(0, 3).map(g => (g.mesh.visible ? g.mesh.userData.glider : "-"))').join(),
+  copies: () => P.run('SW.parked.list.map(g => (g.mesh.visible ? g.mesh.userData.glider : "-"))').join(),
   // How far your own glider is from where box i sets one up, and from its place by the ramp, m
   yours: i =>
     P.run(

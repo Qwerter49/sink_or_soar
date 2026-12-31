@@ -26,7 +26,7 @@ SW.setupShop = (() => {
     // Where a glider for sale stands for its photo (on the grass by the porch: how it rests there is how it rests in the picture), and the two views of it:
     // [m ahead of its nose, m over its hang point, m over it that the picture looks at]
     PHOTO = { x: -18, d: 13, yaw: Math.PI, fov: 37, size: [1024, 576], front: [10.5, 0.2, -0.35], back: [-10, 3.6, -0.2] },
-    COPY = 3, // the copy of render/parked-gliders.js that poses
+    COPY = 0, // which box glider of render/parked-gliders.js is borrowed to pose
     AWAY = 1.5; // m: walk this far and what is open closes
 
   let group = null, // everything, in the scene
@@ -188,33 +188,33 @@ SW.setupShop = (() => {
       at = { x: PHOTO.x, z: E.world.setup.sales.porch.rim + PHOTO.d, yaw: PHOTO.yaw },
       pos = new V3(),
       q = new THREE.Quaternion(),
-      { mesh } = SW.parked.list[COPY],
-      home = mesh.parent,
       shots = {};
     studio = studio || makeStudio();
     const { scene, eye, target } = studio;
-    SW.parked.dress(COPY, { key: ad.key, sale: { paint: ad.paint, speed: ad.speed, down: ad.down, king: ad.king } });
-    SW.parked.rest(at, sizeRig(GLIDERS[ad.key], new V3()), pos, q, ad.key); // (as it stands on the grass by the porch)
-    SW.parked.place(COPY, pos, q, { across: 1, tall: 1 });
-    mesh.position.y -= E.gridH(at.x, at.z);
-    pos.copy(mesh.position);
-    scene.add(mesh);
-    studio.set.position.set(at.x, 0, at.z);
-    const ahead = new V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(),
-      renderer = E.renderer;
-    target.texture.encoding = renderer.outputEncoding;
-    for (const side of ['front', 'back']) {
-      const [far, up, look] = PHOTO[side];
-      eye.position.copy(pos).addScaledVector(ahead, far).y += up;
-      eye.lookAt(pos.x, pos.y + look, pos.z);
-      renderer.setRenderTarget(target);
-      renderer.clear();
-      renderer.render(scene, eye);
-      shots[side] = toCanvas(renderer, target, w, h);
-    }
-    renderer.setRenderTarget(null);
-    home.add(mesh);
-    SW.parked.hide(COPY);
+    const sale = { paint: ad.paint, speed: ad.speed, down: ad.down, king: ad.king };
+    SW.parked.lend(COPY, { key: ad.key, sale }, mesh => {
+      const home = mesh.parent;
+      SW.parked.rest(at, sizeRig(GLIDERS[ad.key], new V3()), pos, q, ad.key); // (as it stands on the grass by the porch)
+      SW.parked.place(COPY, pos, q, { across: 1, tall: 1 });
+      mesh.position.y -= E.gridH(at.x, at.z);
+      pos.copy(mesh.position);
+      scene.add(mesh);
+      studio.set.position.set(at.x, 0, at.z);
+      const ahead = new V3(0, 0, -1).applyQuaternion(q).setY(0).normalize(),
+        renderer = E.renderer;
+      target.texture.encoding = renderer.outputEncoding;
+      for (const side of ['front', 'back']) {
+        const [far, up, look] = PHOTO[side];
+        eye.position.copy(pos).addScaledVector(ahead, far).y += up;
+        eye.lookAt(pos.x, pos.y + look, pos.z);
+        renderer.setRenderTarget(target);
+        renderer.clear();
+        renderer.render(scene, eye);
+        shots[side] = toCanvas(renderer, target, w, h);
+      }
+      renderer.setRenderTarget(null);
+      home.add(mesh);
+    });
     return shots;
   }
   // The picture just drawn, the right way up
