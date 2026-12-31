@@ -31,7 +31,7 @@ const inducedFactor = (h, span) => {
 };
 const gradientFactor = h => clamp(Math.log(Math.max(h, GRAD_MIN_H) / GRAD_Z0) / Math.log(GRAD_TOP / GRAD_Z0), 0, 1);
 // The glider's sink (polar) with ground effect taken off its induced part.
-const nearSink = v => polarSink(v) - ((1 - (S.ge || 1)) * GL.pa) / v;
+const nearSink = v => polarSink(v) - ((1 - (S.ge || 1)) * GL.pa) / v + SW.monkey.sink(v); // (standing on the bar: more)
 /* Once a step, before the speed is worked out: S.hw (wing height, m), S.ge (induced drag factor) and S.gradK (share of the wind that is
    left this low). The change in gradK changes the airspeed. */
 // 0 .. 1: how much of it there is, s after take-off. The training hills have it from the start: their flights last 8 s

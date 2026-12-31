@@ -3,12 +3,13 @@
    a small summary of the two sites (site-cards.js), and the files are run the first time a flight is launched, by SW.worldFiles.get(), called
    from ensureWorld (src/ui/menus.js). When they are downloaded:
      - Phones: at that launch, so a phone that only opens the menu spends no data on them.
-     - Computers: quietly as soon as the menu is there (ahead()), so that a launch only has to build the world.
+     - Computers: at the launch as well. ahead() (fetch while the menu is open) is not called at start-up, so the main menu and the
+       training hills download nothing; the career's mountain briefing starts the launch that brings Lookout in.
    Two kinds of page load them right here instead, as ordinary scripts in the listed order: one that shows the live world behind the menu
    (?menu=live, index.html), and the game opened from the disk (file://), where a browser does not let a page fetch files.
    A flight needs the files of its site (FILES_OF). Lookout and Henson's Gap have one list between them: they share one map of the valley
    (worlds/joined.js), each built on the other's ground, and the thermals between them reach Lookout's Point Park course
-   (worlds/valley-thermals.js). The training hills (SW.FEAT.trainingHills) have a short list of their own, so that lessons start fast.
+   (worlds/valley-thermals.js). The training hills have a short list of their own, so that lessons start fast.
    A file that is in both lists is run once.
 
    How get(site) works, and how to change it:
@@ -34,6 +35,7 @@
     'lookout-hidem.js',
     'lookout-hidem2.js',
     'lookout-lz.js',
+    'lookout-launch.js',
     'open-data/lookout-detail.js',
     'open-data/cloudland-detail.js',
     'open-data/covenant-detail.js',
@@ -53,8 +55,9 @@
     'valley-thermals.js'
   ].map(f => FOLDER + f);
   const HILLS = ['site-parts.js', 'open-data/hills-detail.js', 'hills-ground.js', 'hills.js'].map(f => FOLDER + f);
-  const FILES_OF = { lookout: FILES, hensons: FILES };
-  if (SW.FEAT && SW.FEAT.trainingHills) FILES_OF.hills = HILLS;
+  const FILES_OF = { lookout: FILES, hensons: FILES, hills: HILLS };
+  // Lookout has the hills too (lookout-hills.js): after lookout.js, and before joined.js, which takes the ground as it is then
+  FILES.splice(FILES.indexOf(FOLDER + 'lookout.js') + 1, 0, ...[...HILLS.slice(1), FOLDER + 'lookout-hills.js']);
   const listOf = site => FILES_OF[site] || FILES,
     ALL = [...new Set(Object.values(FILES_OF).flat())];
   const PARALLEL = 4, // downloads at the same time: more gains little on a phone and makes each one slower
@@ -80,7 +83,7 @@
     let timer = setTimeout(stop, STALL_MS);
     stopped.addEventListener('abort', stop);
     try {
-      const answer = await fetch(file, { signal: one.signal });
+      const answer = await fetch(file + SW.fresh, { signal: one.signal });
       if (!answer.ok) throw failure('download', `${file}: ${answer.status}`);
       if (!answer.body || !answer.body.getReader) return await answer.text(); // (an older browser: no progress inside a file)
       const reader = answer.body.getReader(),
@@ -198,9 +201,9 @@
     }
   };
 
-  if (!WITH_PAGE) document.write(`<script src="${FOLDER}site-cards.js"><\/script>`);
+  if (!WITH_PAGE) document.write(`<script src="${FOLDER}site-cards.js${SW.fresh}"><\/script>`);
   else {
     ALL.forEach(f => ran.add(f));
-    document.write(ALL.map(f => `<script src="${f}"><\/script>`).join('\n'));
+    document.write(ALL.map(f => `<script src="${f}${SW.fresh}"><\/script>`).join('\n'));
   }
 })();

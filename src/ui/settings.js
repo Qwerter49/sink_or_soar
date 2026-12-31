@@ -1,4 +1,4 @@
-/* Menu options: invert dive, imperial units (spdF/lenF/spdU/lenU/applyUnits), vario sound toggle.
+/* Menu options: invert dive, imperial units (spdF/lenF/spdU/lenU/applyUnits), vario sound (a tap on the HUD's vario; its loudness is in SOUND).
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, render/gforce.js, render/vario.js, util/util.js.
    Used by: 15 other files (most of the game).
@@ -14,13 +14,6 @@ let invertPitch = store.get('invert') === '1';
     $('optInvert').checked = $('optInvert2').checked = invertPitch;
   });
 });
-// Controls setting: REALISTIC (default, the layered bar model) or SIMPLISTIC (the original game's input + bar-to-bank / bar-to-pitch law, on the same glider physics).
-let ctlMode = store.get('ctl') === 'simple' ? 'simple' : 'real';
-const simpleCtl = () => ctlMode === 'simple';
-const setCtlMode = m => {
-  ctlMode = m === 'simple' ? 'simple' : 'real';
-  store.set('ctl', ctlMode);
-};
 let imperial = store.get('imperial') !== '0'; // imperial unless switched off (imperial on first launch)
 const spdF = v => Math.round(imperial ? v * 2.23694 : v * 3.6),
   lenF = m => (imperial ? m * 3.28084 : m),
@@ -55,16 +48,15 @@ $('optImperial').addEventListener('change', e => {
 });
 let varioOn = store.get('vario') !== '0';
 const syncVario = () => {
-  $('optVario').checked = varioOn;
   $('vSnd').textContent = varioOn ? '\u266a' : '\u00d7';
   $('vario').classList.toggle('mute', !varioOn);
+  $('vario').setAttribute('aria-pressed', String(varioOn));
 };
 const setVario = on => {
   varioOn = on;
   store.set('vario', on ? '1' : '0');
   syncVario();
 };
-$('optVario').addEventListener('change', e => setVario(e.target.checked));
 /* The gauge on the HUD: tap it to mute or unmute; hold it to look at the instrument on the bar for as long as the finger is down (helmet cam:
    src/render/vario.js). */
 {
@@ -96,4 +88,4 @@ syncVario();
       else store.set('vib', e.target.checked ? '1' : '0');
     });
   }
-} // g-force vibration (render/gforce.js loads later; both read store 'vib')
+} // the phone's vibration (vibrate in ui/hud.js asks SW.gf.vibOn; render/gforce.js loads later; both read store 'vib')

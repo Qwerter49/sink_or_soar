@@ -73,7 +73,7 @@
     upAfter: 60 // ...this many s off the ramp (the dive off it is none)
   };
 
-  /* What career mode's pilots fly: [glider (its key in GLIDERS), efficiency (0 .. SW.career.EFF_MOST)]; none here: what you fly. PAULA and RAFE
+  /* What career mode's pilots fly: [glider (its key in GLIDERS), efficiency (0 .. SW.career.EFF_FULL)]; none here: what you fly. PAULA and RAFE
      always do; BEN too while you are on a Falcon, or PAULA is not there yet. */
   const GEAR = {
     SUKI: ['falcon', 0], // the school's
@@ -87,7 +87,7 @@
   };
   function gearOf(name, crew) {
     const yours = SW.career.yourGear();
-    if (!GEAR[name] || (name === 'BEN' && (yours.key === 'falcon' || !crew.midday))) return yours;
+    if (!GEAR[name] || (name === 'BEN' && (likeOf(yours.key) === 'falcon' || !crew.midday))) return yours;
     const [key, eff] = GEAR[name];
     return { key, eff };
   }
@@ -132,7 +132,7 @@
       R().lineUp(p.r, 0);
       Object.assign(p.r, { line: null, slot: -1e9 });
     }
-    if (p.aero) p.fig = SW.aeroPilots.begin(p.aero[0], p.r.gear.key === 'rx' ? p.aero[1] : 0);
+    if (p.aero) p.fig = SW.aeroPilots.begin(p.aero[0], GLIDERS[p.r.gear.key].canLoop ? p.aero[1] : 0);
     Object.assign(p.r, { home: false, net: 0 });
     p.now = { at: D.hour, top: 0 };
     D.ramp = D.hour + RAMP_GAP / 3600;
@@ -382,8 +382,11 @@
   }
 
   // What is kept with the day (src/modes/full-day.js): everything but the pilots' meshes and the fine points of a climb under way.
+  // A copy, and begin() works on a copy of it: what they do from here on does not change what was kept.
+  const copy = kept => JSON.parse(JSON.stringify(kept));
   const snapshot = () =>
-    D && {
+    D &&
+    copy({
       hour: D.hour,
       pilots: D.pilots.map(({ r, now, ...p }) => ({
         ...p,
@@ -399,7 +402,7 @@
           goal: r.goalTime
         }
       }))
-    };
+    });
 
   /* The pilots of a day, new (kept: nothing) or as they were kept, flown on to `hour`. Call it after resetRun() and with the day's clock and wind set. */
   function begin(kept, hour) {
@@ -416,7 +419,8 @@
     for (const r of rivals.list) if (!flies(r)) Object.assign(r, { mode: 'out', dnf: true });
     for (const r of rivals.list) r.gear = crew && flies(r) ? gearOf(r.name, crew) : null;
     rivals.styleModels(); // (each looks like the glider it is)
-    const saved = name => (kept ? kept.pilots.find(p => p.name === name) : null);
+    const own = kept && copy(kept),
+      saved = name => (own ? own.pilots.find(p => p.name === name) : null);
     D = {
       hour: kept ? kept.hour : day.DAWN,
       ramp: 0,

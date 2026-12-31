@@ -27,7 +27,8 @@
      fullDay, dayComp, dayWing   the day under way of each: { hour, over, why, wind: { mph, level, cross }, morning: { pick, kind, foggy, fromBehind },
                weather (the day's plan, src/sim/day-weather.js), high (how warm it gets, src/sim/temperature.js), forecast (its weather report,
                src/modes/forecast.js), told (you have seen it), next (the next day as drawn for the evening report: its wind, morning, weather, high,
-               forecast, and in career mode `day`, the career day it is for), flights }: the clock
+               forecast, and in career mode `day`, the career day it is for), setUp (the gliders that stand in front of their storage boxes, by the
+               names of ui/glider-boxes.js), flights }: the clock
                (13.5 = 1:30 PM), whether the day is over and what ended it, the wind at launch from 2 to 4 PM (the speed, the wind level it is flown
                on and its direction in deg), the fog pick with the morning it gave (rollMorning).
                flights: [{ at, air, pts, how, top, tube }]: launched at, seconds in the air, points, how it ended, highest point (m above sea level), whether it
@@ -103,8 +104,7 @@
           ? store.get('dayKind')
           : 'full',
     contest = () => kind() === 'comp' || weekend(), // against other pilots, over several days
-    weekend = () => kind() === 'wing' || kind() === 'careerWing',
-    morning = () => (kind() === 'career' ? SW.career.morning() : null); // the set morning of a school day
+    weekend = () => kind() === 'wing' || kind() === 'careerWing';
   const parsed = key => {
     try {
       return JSON.parse(store.get(key));
@@ -113,40 +113,23 @@
     }
   };
   const late = () => (school() ? SW.career.late() : null); // the hour you got up in career mode, when you slept in
-  // (a school morning begins as the fog leaves, with a wind and a morning that are set, not drawn)
-  const fresh = () => {
-    if (!morning())
-      return {
-        hour: late() || day.DAWN,
-        over: false,
-        wind: null,
-        morning: null,
-        weather: null,
-        high: null,
-        forecast: null,
-        told: false,
-        flights: []
-      };
-    const { from, wind, fog } = morning();
-    return {
-      hour: late() || from,
-      over: false,
-      wind: { ...wind },
-      morning: { pick: 'career', kind: 'calm', foggy: fog, fromBehind: 0 },
-      weather: SW.dayWeather.steady(),
-      high: SW.temperature.SCHOOL,
-      forecast: null,
-      told: false,
-      flights: []
-    };
-  };
-  // The hour from which there are no more launches: dusk, or the end of the morning on a school day that has done its flying
-  const lastLaunch = () => (morning() && SW.career.schoolDone() ? morning().to : day.DUSK);
+  const fresh = () => ({
+    hour: late() || day.DAWN,
+    over: false,
+    wind: null,
+    morning: null,
+    weather: null,
+    high: null,
+    forecast: null,
+    told: false,
+    flights: []
+  });
+  const lastLaunch = () => day.DUSK;
   function record() {
     const k = kind();
     if (recs[k]) return recs[k];
     let r = parsed(KINDS[k]);
-    if (!r || !Array.isArray(r.flights) || !(r.hour >= day.DAWN)) r = fresh();
+    if (!r || r.morning?.pick === 'career' || !Array.isArray(r.flights) || !(r.hour >= day.DAWN)) r = fresh();
     if (k !== 'full' && !Array.isArray(r.done)) r.done = [];
     if (weekend() && !Array.isArray(r.tasks)) r.tasks = SW.wingman.drawTasks();
     return (recs[k] = r);
@@ -244,10 +227,11 @@
       const mph = drawWind(),
         level = nearest(mph);
       t.wind = { mph: level ? mph : 0, level, cross: wind.rollDay(level) };
-      t.weather = SW.dayWeather.draw(weatherPick());
+      t.weather = SW.dayWeather.draw(weatherPick(), Math.random, hasTug());
     }
     t.high = t.high || SW.temperature.draw(highPick());
     t.morning = t.morning || rollMorning(contest() || school() ? 'chance' : SW.fullDay.fogPick());
+    glassDay(t);
     blowAs(t);
     day.foggy = t.morning.foggy;
     day.fromBehind = t.morning.fromBehind;
@@ -274,7 +258,7 @@
       const mph = drawWind(),
         level = nearest(mph);
       r.wind = { mph: level ? mph : 0, level, cross: wind.rollDay(level) };
-      r.weather = SW.dayWeather.draw(weatherPick());
+      r.weather = SW.dayWeather.draw(weatherPick(), Math.random, hasTug());
       save();
     }
     if (r.wind.mph === undefined) r.wind.mph = speedOf(r.wind.level); // (a day saved by an older build, with a wind picked in the menu)
@@ -297,13 +281,30 @@
     }
     save();
   }
+  // Is there a tug to fly behind on this kind of day? Then some days blow from the north or south (sim/day-weather.js). In career mode from
+  // the flight the tug pilot takes you (SW.career.mayTow); not in a competition or a Wingman Weekend.
+  const hasTug = () => !!(SW.aerotow && SW.aerotow.feat()) && (kind() === 'full' || (kind() === 'career' && SW.career.mayTow()));
   const weatherPick = () => (SW.dayWeather.PICKS.includes(store.get('dayWeather')) ? store.get('dayWeather') : 'chance');
   // Puts the day's air on the hill: its wind, its morning and its weather. The clock starts after it.
   function setAir(r) {
     windOf(r);
     highOf(r);
+    if (!r.flights.length && !r.told) glassDay(r);
     blowAs(r);
     keepMorning();
+  }
+  /* A day of career mode that has a glass-off for sure (SW.career.glassDue): warm enough, no over-development, no wind from the side or behind
+     in the evening, and light enough to launch in. What the DEV screen picked for new days stays. */
+  const GLASS = { high: 74, mph: 9, evening: 17 };
+  function glassDay(r) {
+    if (kind() !== 'career' || !SW.career.glassDue() || weatherPick() !== 'chance' || highPick() === 'cold') return;
+    r.high = Math.max(r.high, GLASS.high);
+    const { wind: was, weather } = r;
+    if (weather) r.weather = { ...weather, kind: 'usual', over: null, spells: weather.spells.filter(s => s.till <= GLASS.evening) };
+    if (was.mph > GLASS.mph) {
+      const level = nearest(GLASS.mph);
+      r.wind = { mph: GLASS.mph, level, cross: level === was.level ? was.cross : wind.rollDay(level) };
+    }
   }
   // The wind, the warmth and the weather of a day that has them
   function blowAs({ wind: { mph, level, cross }, high, weather }) {
@@ -317,7 +318,7 @@
   // One morning for the whole day, until another fog is picked. A contest's comes by chance.
   function keepMorning() {
     const r = record(),
-      pick = morning() ? 'career' : contest() || school() ? 'chance' : SW.fullDay.fogPick();
+      pick = contest() || school() ? 'chance' : SW.fullDay.fogPick();
     if (!r.morning || r.morning.pick !== pick) r.morning = rollMorning(pick);
     day.foggy = r.morning.foggy;
     day.fromBehind = r.morning.fromBehind;
@@ -392,7 +393,7 @@
       if (SW.dayRivals.on() && !SW.dayRivals.flown()) withoutYou();
       return;
     }
-    if (kind() === 'career') return SW.career.morningOver(); // (its days are not among your best ones)
+    if (kind() === 'career') return SW.career.dayOver(); // (its days are not among your best ones)
     r.best = better(BEST_DAY, sum(r.flights, 'pts'));
     r.bestAir = better(BEST_AIR, sum(r.flights, 'air'));
   }
@@ -402,7 +403,7 @@
     if (!r.closing) return;
     r.done.push({
       mph: windOf(r).mph,
-      ...(weekend() ? { task: r.glider === 'falcon' ? null : taskOf(r) } : {}),
+      ...(weekend() ? { task: likeOf(r.glider) === 'falcon' ? null : taskOf(r) } : {}),
       rows: rows().map(({ name, you, air, top, n, pts, fly, land, what, where }) => ({
         name,
         ...(you ? { you: true } : {}),
@@ -462,7 +463,6 @@
         store.set('dayTracks.' + k, '');
       }
     },
-    morning,
     // The clock jumps ahead while you are away from the hill (work, in career mode)
     pass(hours) {
       day.start(day.hour + hours);
@@ -470,10 +470,10 @@
     },
     nearest,
     score,
-    // It exists in free flight at Lookout (SW.FEAT.fullDay, sim/day.js)...
-    offered: () => SW.FEAT.fullDay && typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
+    // It exists in free flight at Lookout...
+    offered: () => typeof mode !== 'undefined' && mode === MODE && worldKey === SITE,
     // ...and is flown when one of its flight types is picked there.
-    picked: () => SW.fullDay.offered() && (school() || ['full', 'comp', 'wing'].includes(store.get('dayKind'))),
+    picked: () => SW.fullDay.offered() && (school() ? SW.career.offHours() : ['full', 'comp', 'wing'].includes(store.get('dayKind'))),
     comp: () => SW.fullDay.picked() && contest(), // one against other pilots: the Daily comp or the Wingman Weekend
     weekend: () => SW.fullDay.picked() && weekend(),
     days: () => DAYS[kind()], // how many days it has
@@ -501,8 +501,8 @@
       const r = record();
       delete r.next;
       save();
-      if (!r.wind || r.over || morning()) return;
-      r.weather = SW.dayWeather.draw(pick);
+      if (!r.wind || r.over) return;
+      r.weather = SW.dayWeather.draw(pick, Math.random, hasTug());
       changed(r);
     },
     highPick,
@@ -512,9 +512,15 @@
       const r = record();
       delete r.next;
       save();
-      if (!r.wind || r.over || morning()) return;
+      if (!r.wind || r.over) return;
       r.high = SW.temperature.draw(pick);
       changed(r);
+    },
+    // The gliders you have set up in front of the storage boxes on the day under way (src/ui/glider-boxes.js)
+    setUp: () => record().setUp || [],
+    keepSetUp(list) {
+      record().setUp = list;
+      save();
     },
     // How warm the day under way gets, °F, or null
     high: () => record().high || null,
@@ -527,7 +533,7 @@
       save();
       return true;
     },
-    /* The evening of a day that is over: the next day's report, { forecast, from, to (the hours of a school morning) }, or null when there is none.
+    /* The evening of a day that is over: the next day's report, { forecast }, or null when there is none.
        The first call draws that day (drawTomorrow) */
     tomorrow() {
       const r = record();
@@ -536,18 +542,19 @@
         r.next = drawTomorrow();
         save();
       }
-      return { forecast: r.next.forecast, morning: morning() };
+      return { forecast: r.next.forecast };
     },
     /* The same for the page on which you pick how to rest (career mode), which can be opened from the menu: only a day already drawn is told. */
     restReport() {
       const k = SW.career.event() === 'wing' ? 'careerWing' : 'career',
         r = recs[k] || parsed(KINDS[k]);
-      return r && r.over && r.next && r.next.day === SW.career.look().day
-        ? { forecast: r.next.forecast, morning: SW.career.morning() }
-        : null;
+      return r && r.over && r.next && r.next.day === SW.career.look().day ? { forecast: r.next.forecast } : null;
     },
     // The plan of the day under way (src/sim/day-weather.js), or null
     weather: () => record().weather || null,
+    // a north or south day with a tug: nobody launches the mountain, the start is from the cart in the landing field (ui/setup-area.js)
+    towDay: () => hasTug() && SW.dayWeather.towDay(record().weather),
+    towPrice: () => (kind() === 'career' ? SW.career.TOW.price : 0), // what a tow costs on this kind of day
     // The wind level the day is flown on. resetRun (app/run-state.js) asks it.
     windLevel: () => windOf(record()).level,
     nextDay,
@@ -609,15 +616,14 @@
         close(f.tree ? 'tree' : f.hurt ? 'hurt' : f.tier >= 3 ? 'totaled' : 'frame');
       } else {
         r.hour = Math.min(day.DUSK, day.hour + (tube ? REPAIR_H : BACK_UP_H));
-        if (morning() && SW.career.moveOn()) close('bullseye');
-        else if (r.hour >= lastLaunch()) close(r.hour < day.DUSK ? 'school' : tube ? 'repair' : 'sunset');
+        if (r.hour >= lastLaunch()) close(tube ? 'repair' : 'sunset');
       }
       save();
     },
     end() {
       if (record().over) return;
       SW.fullDay.keepHour();
-      close(day.hour >= lastLaunch() ? (day.hour < day.DUSK ? 'school' : 'sunset') : 'ended');
+      close(day.hour >= lastLaunch() ? 'sunset' : 'ended');
       save();
     },
     // Seconds in the air as a clock, to the second, so that the flights of a day visibly add up to its total: "0:48", "25:10", "2:05:33".

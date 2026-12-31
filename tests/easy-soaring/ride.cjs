@@ -88,9 +88,10 @@ module.exports = (H, check) => {
   );
   check(!again, 'after leaving by hand it stays off in the same circle');
   const none = H.run(
-    `SW.tryouts.setAssist(false); (() => { const n = rideUp(1, 0, 'core').began; SW.tryouts.setAssist(true); return n; })()`
+    `(() => { const { on, thermalLevel } = SW.career; Object.assign(SW.career, { on: () => true, thermalLevel: () => 4 }); SW.tryouts.setAssist(true); const yes = rideUp(1, 0, 'core').began;
+      SW.tryouts.setAssist(false); const no = rideUp(1, 0, 'core').began; Object.assign(SW.career, { on, thermalLevel }); return { yes, no }; })()`
   );
-  check(none < 0, 'Thermal assistant control off: it never starts');
+  check(none.yes > 0 && none.no < 0, 'in career mode it starts with the vario, and never with Thermal assistant control off');
   const off = H.run(`SW.tryouts.set('ride', false); rideUp(1, 0, 'core').began`);
   check(off < 0, 'switched off, it never starts');
 };

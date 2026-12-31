@@ -131,6 +131,7 @@
   SW.tryouts.add(
     'calmCam',
     'Calm camera',
-    'while you circle, the follow camera stays farther out at one angle in place of turning with the glider'
+    'while you circle, the follow camera stays farther out at one angle in place of turning with the glider',
+    { career: 'all', on: true }
   );
 })();

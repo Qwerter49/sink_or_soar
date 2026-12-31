@@ -225,9 +225,9 @@ void main() { float best = 9.0; for (int i = -8; i <= 8; i++) best = min(best, l
       if (!s.grp.visible || !s.grp.parent || o < 0.01) continue;
       s.grp.updateMatrixWorld();
       const up = X.max ? towers(s) : null;
-      const k = s.grp.matrixWorld.getMaxScaleOnAxis(),
+      const k = s.grp.scale.x,
         c = _s.setFromMatrixPosition(s.grp.matrixWorld),
-        flat = SW.day.on ? s.grp.scale.y / s.grp.scale.x : 1; // (a Full day's evening clouds are flatter)
+        flat = s.grp.scale.y / k; // (tall while it builds, flat when it dies and in a Full day's evening)
       if (Math.abs(c.x - cx) > HALF + 3000 || Math.abs(c.z - cz) > HALF + 3000) continue;
       for (let i = 0; i < s.at.length && n < MAX; i += 4) {
         _p.set(s.at[i], s.at[i + 1], s.at[i + 2]).applyMatrix4(s.grp.matrixWorld);

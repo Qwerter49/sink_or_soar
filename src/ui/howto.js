@@ -1,27 +1,29 @@
 'use strict';
 /* HOW TO FLY: one help screen for phone and PC, opened from the home screen, the pause menu and a crash result.
-   The controls block for this device comes first. Sections have ids so a crash can open the matching one (openHowTo('landing')).
+   The controls block for this device comes first. It shows one topic at a time, so a crash can open the matching one (openHowTo('landing')).
    Uses: util/util.js (SW.FEAT). (The STEERING switch it describes is src/input/steering.js.)
    Used by: nothing calls into it; it hooks its own HOW TO FLY buttons (home screen, pause menu, crash result).
 */
 (() => {
   const touch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches);
   const PHONE = [
-    'STEERING picks TILT or TOUCH, one at a time. It is on the home screen, in SETTINGS and in the pause menu.',
-    'TILT: tilt your phone sideways to bank, forward or back to dive or climb. The way you hold it at launch is level, and again each time you press RESUME.',
-    'TOUCH: drag up to climb, down to dive, sideways to bank. Touch also steers while no tilt reading reaches the game (some apps block it; a browser does not).',
-    'Pull in (hands back) is faster, push out (hands forward) is slower. SETTINGS can flip this.'
+    'STEERING picks TILT or TOUCH: on the home screen, in SETTINGS and in the pause menu. The first start asks.',
+    'TILT: lean the phone to bank, tip it to dive or climb. How you hold it at launch or RESUME is level.',
+    'TOUCH: drag up to climb, down to dive, sideways to bank.',
+    'Pull in is faster, push out is slower. SETTINGS can flip this.'
   ];
-  const PC_TOO = ['On a phone you steer by tilt or by touch: STEERING on the home screen picks.'];
   const PC = [
-    'Arrow keys or W A S D steer. Hold a key longer for a bigger input.',
+    'Arrow keys or W A S D steer. Hold longer for more.',
     'Down or S pulls in (faster), up or W pushes out (slower). SETTINGS can flip this.',
-    'Drag the mouse to look around. C changes camera, P or Esc pauses. In the helmet cam, hold Q (left) or E (right) to look at the vario on that side.'
+    'Drag the mouse to look around. C: camera. P or Esc: pause.',
+    'M: monkey bar, in free flight and freestyle. M again: back to prone.',
+    'Helmet cam: hold Q or E to look at the vario.'
   ];
   const PAD = [
-    'Left stick flies the bar: left and right bank, up and down push out or pull in like the W and S keys. SETTINGS can flip this.',
-    'Right stick looks around. A starts your run, goes prone or upright and flares. While flying, hold A for 2x speed, B for 5x and Y for 10x. X changes camera. Start pauses.',
-    'In the helmet cam, squeeze LT to look at a vario on the left of the bar, RT on the right: the further you squeeze, the closer you look. LB and RB let the VG out or pull it on, a quarter per press. D-pad up, down and left toggle 5x, 10x and 2x. SETTINGS > CONTROLLER sets stick sensitivity and TWIN STICK: the sticks are your two hands on the bar, and it takes both. Both left or right shifts your weight to turn; twisting the bar (one stick down, the other up) banks harder, into a hard bank at speed. Both down pulls in, both up pushes out; one stick alone gives half. Pull in, then sweep both round and up in a J to start a wingover that way.'
+    'Left stick flies the bar, right stick looks around. X: camera. Start: pause.',
+    'A runs, goes prone or upright, and flares. In flight hold A for 2x, B for 5x, Y for 10x. Tap Y for the monkey bar.',
+    'LB / RB: VG out or on. LT / RT in the helmet cam: look at the vario. D-pad: 2x, 5x, 10x.',
+    'TWIN STICK (SETTINGS): each stick is one hand on the bar. Both sideways turns, both down pulls in, both up pushes out.'
   ];
   const padOn = () => {
     try {
@@ -31,116 +33,112 @@
     }
   };
   const BAR2 = [
-    'TWO-HAND BAR is on (dev option). Each hand holds one side of the bar. Keyboard: W / S = left hand, Up / Down = right hand. Phone, with STEERING on TOUCH: slide your left thumb on the left half and your right thumb on the right half, up to push out, down to pull in.',
-    'Both hands together push out or pull in. One hand pushed out more than the other banks you toward it. Let go and the bar eases back to trim.'
+    'TWO-HAND BAR (dev option): each hand holds one side. Keys: W / S left hand, Up / Down right hand.',
+    'On a phone with TOUCH: left thumb on the left half, right thumb on the right half.',
+    'Both hands push out or pull in. One hand further out banks toward it.'
   ];
   const bar2On = () => document.body.classList.contains('bar2');
   const SECS = [
-    [
-      'steer',
-      'STEERING',
-      () =>
-        bar2On()
-          ? BAR2.concat(padOn() ? PAD.slice(0, 1) : [])
-          : padOn()
-            ? PAD.concat(PC.slice(0, 1))
-            : touch()
-              ? PHONE.concat(PC.slice(0, 1))
-              : PC.concat(PC_TOO)
-    ],
+    ['steer', 'STEERING', () => (bar2On() ? BAR2.concat(padOn() ? PAD.slice(0, 1) : []) : padOn() ? PAD : touch() ? PHONE : PC)],
     [
       'launch',
       'LAUNCH',
       () => [
-        `${touch() ? 'Tap' : 'Press Space or click'} to start your run. Pull in a little as you go and keep the nose level.`,
-        `Once airborne you hang upright. ${touch() ? 'Tap' : 'Space or click'} again to go prone, which glides cleaner.`,
-        'A bad launch (nose popped, nosed in, wing lifted) lets you try again.'
+        `${touch() ? 'Tap' : 'Press Space or click'} to run. Pull in a little and keep the nose level.`,
+        `In the air, ${touch() ? 'tap' : 'Space or click'} again to go prone and glide cleaner.`,
+        'A bad launch lets you try again.'
       ]
     ],
     [
       'soar',
       'STAYING UP',
       () => [
-        'Ridge lift: fly along the slope the wind blows up, close to the hill and facing the wind.',
-        'Thermals: rising air under clouds and where birds circle. When the vario beeps, turn tight and stay in it.',
-        `The THERMAL NAV on the bar draws bubbles behind you: red is lift, blue is sink, bigger is stronger. Circling, move your turn toward the amber ring. ${touch() ? 'Hold a finger on the VARIO gauge in the helmet cam to look at it. ' : ''}SETTINGS and HUD SETTINGS pick the vario and its side.`,
-        'The vario shows climb or sink. Wind and glide boxes show the breeze and how far you go per height lost. HUD SETTINGS shows or hides them.',
-        'A strong cloud can suck you in. It is rough and white in there: pull in and fly out of the side before you reach the base.',
-        'In Medium wind or more, smooth lift stands on the upwind side of a cloud. Slide out into it just under the base and climb beside the cloud.'
+        'Ridge lift: fly along a slope that faces the wind, close to the hill.',
+        'Thermals: under clouds and where birds circle. When the vario beeps, turn tight and stay in it.',
+        'THERMAL NAV: red bubbles are lift, blue are sink. Circle toward the amber ring.',
+        'A strong cloud can suck you in: pull in and fly out before you reach its base.'
       ]
     ],
     [
       'landing',
       'LANDING',
       () => [
-        `Low over the landing area, ${touch() ? 'tap' : 'press Space'} to sit upright. It slows you down.`,
-        'Come in fast, more so in wind: the wind drops off near the ground and takes airspeed with it. With speed the glider levels off just above the grass and floats. Bleed it off there, sit upright, then flare.',
-        'Push out hard just before touchdown (flare) so you land on your feet. The flare tape on the side shows your height.',
-        'Landing too fast, too early or too late (belly, nose first, dropped in) is a crash. Hills, trees and buildings are too.'
+        `Low over the field, ${touch() ? 'tap' : 'press Space'} to sit upright.`,
+        'Come in fast, faster in wind. Level off just over the grass and let the speed bleed off.',
+        'Push out hard just before touchdown (flare). The tape on the side shows your height.',
+        'Too fast, too early or too late is a crash.'
       ]
     ],
     [
       'day',
-      'DAILY FLYING, THE DAILY COMP AND THE WINGMAN WEEKEND (LOOKOUT)',
+      'FULL DAYS',
       () => [
-        'Three flight types that fly the day from dawn at 6:40 AM to dusk at 8:20 PM, as many flights as you like. Each day has a wind of its own.',
-        `You start at the set-up area. A minute of waiting there is two minutes of the day, and on the ramp half an hour. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} for an hour in 2.5 seconds, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go and launch.`,
-        'In the air the day runs in real time. An hour after a landing you are back on top; a broken tube takes 4 hours. Anything worse, an injury, or hitting a tree ends the day.',
-        'At the end you see your total time in the air. DAY ANALYSIS lays all your flights over each other; each has an ANALYSIS of its own too.',
-        'The Daily comp is five such days against five other pilots, who fly the same sky by the same rules. The most time in the air and the most height over launch are worth 1,000 points each, every day.',
-        'The Wingman Weekend is three days against ten pilots who launch right behind you, 5 seconds apart. Only the best flight of each day counts, up to 100 points. On the Falcon every minute in the air is a point, up to 60; on the Sport 3 a cross-country task is worth 60, another one each day. The landing gives up to 40: 40 on the bullseye, 30, 20 and 10 on the rings around it, 5 for a safe landing elsewhere. The best three after day 3 win a trophy.',
-        'END THE DAY closes it early. The day is saved, so you can leave after any flight and go on later.'
+        'Daily flying is under CUSTOM FLIGHT; the Daily comp and the Wingman Weekend are under COMPETITION.',
+        `You start at the set-up area. ${touch() ? 'Hold SPEED UP THE DAY' : 'Hold F'} to wait, ${touch() ? 'tap TO THE RAMP' : 'press Space'} to go.`,
+        `${touch() ? 'Tap' : 'Click'} a storage box to set up its glider. You fly the last one you ${touch() ? 'tapped' : 'clicked'}.`,
+        'After a landing you are back on top in an hour, or 4 with a broken tube. An injury or a tree ends the day.',
+        'Daily comp: 5 days. Most airtime and most height over launch are worth 1,000 each, every day.',
+        'Wingman Weekend: 3 days, best flight of each counts, up to 100: 60 for flying, 40 for a bullseye.'
       ]
     ],
     [
       'vg',
-      'SPEED (VG) AND SPEEDS',
+      'SPEED',
       () => [
-        `Variable geometry (VG): ${touch() ? 'drag the rope on screen' : 'press T, Y, U, I or O'} from loose (slow, floaty) to tight (fast, flat). Loose to climb in a thermal, tight to run between them.`,
-        '2x, 5x, 10x and 20x buttons speed up the sim while you wait in a climb. Tap again for normal. With THERMAL ASSISTANT CONTROL on in SETTINGS, a thermal that you have circled in carries you up by itself, faster, and the glider follows a ridge that you fly along. Fly straight without any input and time slowly goes faster, up to 5x, until you steer. Near cloud base the glider then flies its best glide to the next big cloud; steer left or right to pick another. A slow pull all the way in starts a best glide lower down. Turn, or tap the screen, to take over.'
+        `VG: ${touch() ? 'drag the rope on screen' : 'T, Y, U, I, O'}. Loose to climb, tight to run.`,
+        '2x to 20x buttons speed up time. Tap again for normal. In career, flying hands off speeds it up too.',
+        'Career: with the thermal assistant vario, turn one full circle in a thermal and it climbs for you. Steer to take over.'
       ]
     ],
     [
       'extra',
       'EXTRAS',
       () => [
-        touch()
-          ? 'Slide a finger to look around (a second finger when you steer by touch). Pause with the button at the top.'
-          : 'C: camera. P or Esc: pause.',
-        'Pause > HUD SETTINGS turns screen parts and pop-up messages on or off.',
-        'Your best flights are under MY BESTS. Each flight can be played back in ANALYSIS.'
+        touch() ? 'Slide a finger to look around (a second finger with TOUCH steering).' : 'C: camera. P or Esc: pause.',
+        'MONKEY BAR (free flight, freestyle): feet on the bar, hands on the down tubes. The longer and lower, the more points. In career, Joe teaches it.',
+        'HUD SETTINGS, in the pause menu, turns screen parts on or off.',
+        'MY BESTS keeps your best flights. ANALYSIS plays a flight back.'
       ]
     ]
   ];
   const box = document.getElementById('howtoBody');
-  function build() {
+  // One topic on the page at a time, picked by the buttons over it
+  function build(open) {
     box.innerHTML = '';
-    for (const [id, title, f] of SECS) {
-      if (id === 'day' && !SW.FEAT.fullDay) continue;
-      const s = document.createElement('section');
-      s.id = 'ht-' + id;
-      const h = document.createElement('h3');
-      h.textContent = title;
-      s.append(h);
-      const u = document.createElement('ul');
-      for (const t of f()) {
-        const li = document.createElement('li');
-        li.textContent = t;
-        u.append(li);
-      }
-      s.append(u);
-      box.append(s);
+    const [id, title, f] = SECS.find(sec => sec[0] === open) || SECS[0];
+    const tabs = document.createElement('div');
+    tabs.className = 'row howTabs';
+    for (const [other, name] of SECS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'opt opt-t';
+      b.textContent = name;
+      b.setAttribute('aria-pressed', String(other === id));
+      b.addEventListener('click', () => {
+        build(other);
+        box.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+      });
+      tabs.append(b);
     }
+    const s = document.createElement('section');
+    s.id = 'ht-' + id;
+    const u = document.createElement('ul');
+    for (const t of f()) {
+      const li = document.createElement('li');
+      li.textContent = t;
+      u.append(li);
+    }
+    s.setAttribute('aria-label', title);
+    s.append(u);
+    box.append(tabs, s);
   }
   let from = null;
   window.openHowTo = function (sec) {
     from = ['menu', 'pauseMenu', 'result'].find(i => !document.getElementById(i).hidden) || null;
     if (from) document.getElementById(from).hidden = true;
-    build();
+    build(sec);
     document.getElementById('howto').hidden = false;
-    const t = document.getElementById('ht-' + sec);
-    if (t) t.scrollIntoView();
-    else box.scrollTop = box.scrollLeft = 0;
+    box.scrollTop = box.scrollLeft = 0;
   };
   document.getElementById('btnHowtoBack').addEventListener('click', () => {
     document.getElementById('howto').hidden = true;

@@ -1,0 +1,142 @@
+<!doctype html>
+<!-- Calm mode (Cloud Nine) sound: a page to hear its place, music and effects without the game (src/audio/calm-sound.js).
+     Open it from the dev site: .../src/dev/calm-sound.html. PLAY A HOLE flies a pretend two minute hole; the buttons fire one sound each;
+     the sliders are what the mode sends each frame. tests/calm-sound.cjs uses renderRun() here to record the same hole to a file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Nine sound</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; background: #14301f; color: #eef7e4; margin: 0; padding: 20px; max-width: 760px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { margin: 4px 0 14px; opacity: 0.8; }
+  button { font: inherit; padding: 10px 14px; margin: 4px; border: 0; border-radius: 8px; background: #9fd08a; color: #14301f; cursor: pointer; }
+  button.big { background: #d9f0b0; font-weight: 700; }
+  label { display: grid; grid-template-columns: 110px 1fr 50px; gap: 10px; align-items: center; margin: 6px 0; }
+  #meter { font-variant-numeric: tabular-nums; opacity: 0.8; }
+</style>
+</head>
+<body>
+<h1>Cloud Nine sound</h1>
+<p>Everything here is made in code. Click a button first: browsers only start sound after a click.</p>
+<div>
+  <button class="big" id="run">PLAY A HOLE (2 min)</button>
+  <button class="big" id="begin">Start music</button>
+  <button class="big" id="end">Stop</button>
+</div>
+<div id="shots"></div>
+<div id="sliders"></div>
+<p id="meter"></p>
+<script>
+  // The two things the sound file needs from the game: the audio context with its output, and the sound sliders.
+  window.SW = {
+    audio: { ac: null, dest: null, ctx() { return this.ac; }, out() { return this.dest; } },
+    feedback: { mix: { music: 42, wind: 85, gear: 78, muted: false } }
+  };
+</script>
+<script src="../audio/calm-sound.js"></script>
+<script>
+'use strict';
+const G = SW.calmSound;
+const frameValues = { height: 60, lift: 0, trees: 0.6, water: 0, hour: 10, climb: 0, green: 0 };
+let count = 0, script = null, recording = false;
+function unlock() {
+  if (!SW.audio.ac) {
+    SW.audio.ac = new (window.AudioContext || window.webkitAudioContext)();
+    SW.audio.dest = SW.audio.ac.createGain();
+    SW.audio.dest.gain.value = 0.9;
+    SW.audio.dest.connect(SW.audio.ac.destination);
+  }
+  SW.audio.ac.resume();
+}
+/* The pretend hole, the same for the page and the recording: what frame() gets at t seconds, and the one-shots as [second, call].
+   A morning hole: flyover, tee off at 6 s, a climb from 22 to 47 s, past a stream, the green reached at 70 s, down at 85 s, a birdie.
+   Then, from 95 s, the flyover of an evening hole (crickets) and the end of the round. */
+function runFrame(t) {
+  const evening = t > 95;
+  return {
+    dt: 0.1,
+    height: t < 22 ? 120 - 3 * t : t < 47 ? 55 + 9 * (t - 22) : Math.max(2, 280 - 7.3 * (t - 47)),
+    lift: t > 20 && t < 47 ? 2.5 : 0,
+    trees: 0.7,
+    water: t > 55 && t < 66 ? 0.8 : 0,
+    hour: evening ? 19.6 : 9,
+    climb: t > 22 && t < 47 ? (t - 22) / 25 : 0,
+    green: Math.max(0, Math.min(1, (t - 55) / 30))
+  };
+}
+function runShots() {
+  return [
+    [0.2, () => G.holeIntro(1)], [6, () => G.teeOff()], [20, () => G.thermal()], [22, () => G.climbStart()], [47, () => G.climbEnd(true)],
+    [52, () => G.collect(0)], [53, () => G.collect(1)], [54, () => G.collect(2)], [70, () => G.reach()], [85, () => G.land(0.9)],
+    [88.5, () => G.score(-1)], [95, () => G.holeIntro(9)], [108, () => G.roundDone(-4)]
+  ];
+}
+// Record the pretend hole without a sound card: seconds long, returns { rate, left, right } as sample arrays, and the state along the way.
+async function renderRun(seconds, rate = 44100) {
+  const off = new OfflineAudioContext(2, rate * seconds, rate),
+    shots = runShots(),
+    log = [];
+  recording = true; // the page's own frames must not steer the sound meanwhile
+  SW.audio.ac = off;
+  SW.audio.dest = off.destination;
+  G.attach(off, off.destination);
+  G.begin({ seed: 7, hour: 9 });
+  for (let i = 1; i < seconds * 10; i++) {
+    const t = i / 10;
+    off.suspend(t).then(() => {
+      while (shots.length && shots[0][0] <= t) shots.shift()[1]();
+      G.frame(runFrame(t));
+      G.pump();
+      if (i % 50 === 0) log.push(Object.assign({ t }, G.state()));
+      off.resume();
+    });
+  }
+  const buf = await off.startRendering();
+  G.end();
+  recording = false;
+  return { rate, left: buf.getChannelData(0), right: buf.getChannelData(1), log };
+}
+document.getElementById('run').onclick = () => {
+  unlock();
+  G.begin({ seed: 7, hour: 9 });
+  script = { from: performance.now(), shots: runShots() };
+};
+document.getElementById('begin').onclick = () => { unlock(); script = null; G.begin({ seed: Date.now(), hour: frameValues.hour }); };
+document.getElementById('end').onclick = () => { script = null; G.end(); };
+const shotButtons = {
+  'Collect (climbs)': () => G.collect(count++), Goal: () => G.goal(), Thermal: () => G.thermal(),
+  'Climb start': () => G.climbStart(), 'Climb end (topped)': () => G.climbEnd(true), 'Climb end (left)': () => G.climbEnd(false),
+  'Reach the green': () => G.reach(), 'Land (good)': () => G.land(0.9), 'Land (plain)': () => G.land(0.3),
+  Ace: () => G.score(-3), Eagle: () => G.score(-2), Birdie: () => G.score(-1), Par: () => G.score(0), Bogey: () => G.score(1), 'Double bogey': () => G.score(2),
+  Drop: () => G.drop(), 'Hole intro': () => G.holeIntro(1 + (count++ % 9)), 'Tee off': () => G.teeOff(), 'Round done': () => G.roundDone(-4),
+  Done: () => G.done(), Unlock: () => G.unlock(), Tap: () => G.tap()
+};
+for (const [name, fire] of Object.entries(shotButtons)) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => { unlock(); fire(); };
+  document.getElementById('shots').append(b);
+}
+const tops = { height: 300, lift: 5, hour: 24 };
+for (const key of Object.keys(frameValues)) {
+  const row = document.createElement('label');
+  row.innerHTML = `<span>${key}</span><input type="range" min="0" max="${tops[key] || 1}" step="0.01" value="${frameValues[key]}"><output>${frameValues[key]}</output>`;
+  row.oninput = e => { frameValues[key] = +e.target.value; row.querySelector('output').textContent = e.target.value; };
+  document.getElementById('sliders').append(row);
+}
+(function tick() {
+  requestAnimationFrame(tick);
+  if (!G.on || recording) return;
+  if (script) {
+    const t = (performance.now() - script.from) / 1000;
+    while (script.shots.length && script.shots[0][0] <= t) script.shots.shift()[1]();
+    if (t < 125) G.frame(runFrame(t));
+  } else G.frame(frameValues);
+  const s = G.state();
+  document.getElementById('meter').textContent = `${s.mode} · chord ${s.chord} · hour ${s.hour.toFixed(1)}${s.closing ? ' · closing' : ''}`;
+})();
+</script>
+</body>
+</html>

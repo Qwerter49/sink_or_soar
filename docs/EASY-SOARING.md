@@ -1,21 +1,21 @@
-# Easier climbs and glides: five ideas to try
+# Assists: easier climbs, glides and long flights
 
-Jay, 2026-12-29: a keyboard should hold a bank, a cored thermal should carry you up by itself and fast, the follow camera should not spin with the glider, and long glides should speed up until something important comes. All of it is on the branch `claude/project-thread-4k2c6i`, from DEV Build 593. Nothing is on `dev` or `main`.
+Jay, 2026-12-29: a keyboard should hold a bank, a cored thermal should carry you up by itself and fast, the follow camera should not spin with the glider, and nobody should ever need a speed button, without the game taking hours of real time. Tried out as Builds 593.1 to 593.91; on `dev` since Build 598.
 
-Each idea is one commit with its own switch on the DEV screen (TRY OUT), all on at first. With a switch off the game flies as Build 593.
+Where they work (Jay: only a DEV setting in custom flights, and part of the upgrades in career mode), decided in `src/app/tryouts.js`:
 
-Over all of them stands the player's setting **Thermal assistant control** (SETTINGS and the pause menu, on at first): off, none of them does anything. Jay, 2026-12-29: both ways of flying stay in the game after a merge, and the separate switches stay too.
+| Assist                                                 | Career mode                      | Custom flights                  |
+| ------------------------------------------------------ | -------------------------------- | ------------------------------- |
+| Thermal ride                                           | with the thermal assistant vario | on, a switch on the DEV screen  |
+| Calm camera                                            | always                           | on, a switch on the DEV screen  |
+| Best glide, ridge running                              | with the thermal assistant vario | off, a switch on the DEV screen |
+| Hands off, time speeds up; the keys hold the bank      | always                           | off, a switch on the DEV screen |
+| The instructor's guided flights (see below)            | always, in career mode           | no such flights                 |
+| Cinematic launch and landing (a camera, not an assist) | off; the button or the setting   | off; the button or the setting  |
 
-| Commit                                                                         | Files                                                                                               | Needs     |
-| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | --------- |
-| Try-out switches and the autopilot they share                                  | `src/app/tryouts.js`, `src/sim/autopilot.js`, hooks in `main-loop.js`, `fast-time.js`, `devices.js` | nothing   |
-| Keyboard: the bank stays                                                       | `src/input/key-bank.js`                                                                             | the first |
-| Thermal ride, and the later commits "on rails" and "Thermal assistant control" | `src/sim/thermal-ride.js`, `site-air.js`                                                            | the first |
-| Calm camera                                                                    | `src/render/calm-cam.js`, hook in `camera.js`                                                       | the first |
-| Fast glides                                                                    | `src/sim/glide-cruise.js`                                                                           | the first |
-| Ridge running                                                                  | `src/sim/ridge-run.js`                                                                              | the first |
+A career pilot can switch all assists off: **Thermal assistant control** in SETTINGS and the pause menu. Both ways of flying stay in the game.
 
-To take some into `dev`: cherry-pick the first commit and the ones wanted, in this order. `index.html`, `tests/easy-soaring.cjs` and this page may need a line sorted out by hand. Then drop the switch (or keep it), and give the build its number and changelog entry.
+They share `src/sim/autopilot.js` (who flies, and the speed); hooks are in `main-loop.js`, `fast-time.js` and `devices.js`.
 
 ## Why the keyboard is hard, and the plan
 
@@ -60,7 +60,7 @@ Jay, 2026-12-29: buying the thermal assistant vario unlocks the assistant at its
 
 - `src/sim/thermal-skill.js` (`LEVELS`, `EVERY`). It only moves the middle of the ring; the climb is what the air gives there.
 - The hours count from the day you own the vario (`navAir` in the career's save), in game time as the logbook counts it.
-- Without that vario, in career mode, none of the ideas that fly the glider work: thermal ride, fast glides, glides to lift, ridge running. The keyboard's bank and the calm camera do. Outside career mode it is always level 4.
+- In custom flights, switched on, it is always level 4.
 - Glides and ridge running have no levels yet.
 - The level shows in the logbook, over the lit speed during a ride, and after the flight that reaches it. DEV screen: THERMAL ASSISTANT LEVEL picks one; the career's DEV page adds hours.
 
@@ -74,12 +74,10 @@ Jay, later that day: on glide it should fly the best glide (the most ground spee
 - Flies the speed that gets farthest over the ground for each metre of height, with the wind and the sink of the moment (`bestSpeed`): faster into the wind and in sink, slower with the wind behind. Never past half the bar, where a dive begins. The bar goes over to it in about 2 s (`grip`).
 - The speed goes up to 20x in about 6 s. Lower down the wings are yours: small corrections change nothing else.
 - Ends, slowing down over 1 to 3 s while the bar comes back to your hands: in a real turn (25° of bank), when you push out or pull in hard, with a tap, when you stay in lift with the bar let out, and 200 m over the ground. After a turn it starts again by itself. After a tap or a push it stays off until you have been in lift, or pull in slowly.
-- Near cloud base (500 m under it, or less) it turns gently toward the next big thermal cloud, up to 35° to a side, with 9° of bank at most (Jay, 2026-12-29). It stays with that cloud lower down too, and slows down when it gets there; the climb is yours to start.
+- Near cloud base (500 m under it, or less) it turns gently toward the next big thermal cloud, rather one that is still building (`young`), up to 35° to a side, with 9° of bank at most (Jay, 2026-12-29). It stays with that cloud lower down too, and slows down when it gets there; the climb is yours to start.
 - A short push of the bar to a side goes over to the next cloud on that side, once a push. With none in reach there it says so and flies on. Holding the bar firmly to a side for over a second takes the turn, and a tap ends the glide. `AIM` holds the numbers.
 - "In reach" counts the glide with wind and sink, the ground, and whether the cloud still works when you arrive. In a race it aims at clouds too, not at turnpoints.
 - The speed eases down in lift on the path and up again after it, and before a turnpoint. No messages in lift.
-
-**Glides take you to lift** (its own switch, off at first): started by the slow pull, not by itself, and it steers to the best thermal within glide, up to 100° to either side, slows down there and starts the thermal ride. After 4 s it is locked on and the bar can be let go; push out or tap to end it. 10x or 20x picked on a straight glide starts it too.
 
 `CRUISE` holds the numbers: `rise` for how slow the pull has to be, `full` for how far in.
 
@@ -93,19 +91,21 @@ Jay, 2026-12-29: at trim speed with no input the game should very slowly ramp up
 - How it fits with best glide: hands off gives 5x everywhere, and best glide (20x) takes over by itself only near cloud base, or with the slow pull. A thermal ride and a ridge run take over too. A speed picked with the buttons stays as picked.
 - A tap slows down, and it stays off until you have steered.
 
-## Upright career flights
+## Guided career flights
 
-Jay, 2026-12-29: all upright career flights should go at 10x, by themselves, to over the landing zone, from 5 s after launch.
+At Lookout the instructor guides your first ten flights (`GUIDE_FLIGHTS` in `src/modes/career.js`). This is part of the lesson, independent of the thermal assistant settings. The player runs the launch and goes prone when the flight calls for it.
 
-- `src/sim/school-ferry.js` (`FERRY`): the flights where career mode keeps you upright at Lookout (`SW.career.upright`), not the training hills. No vario needed.
-- The glider steers to the field, slows down over about 3 s and gives the wing back over its middle, some 80 to 170 m up, or earlier if it is down to 70 m near the field.
-- Steering or moving the bar takes over; 2.5 s of quiet hands and it goes on. A tap ends it for that flight.
+- `src/sim/school-ferry.js` takes the bar after takeoff on upright flights and after going prone on the others. Time eases up to 20× when the launch dive finishes.
+- It flies straight to the red farmhouse beside the field, easing to 5× at 400 m from it and 2× at 160 m.
+- At the farmhouse, 400 ft above the field, the player has the controls at normal speed. The approach is the player's own: nothing turns them onto downwind.
+- The glide follows a fixed descent profile, so every wing arrives with the same height.
+- Below 300 ft above the field, within 600 m of the target, DOWNWIND, BASE and FINAL markers come up (`src/ui/hud.js`), and the same while a task asks for the box pattern.
 
 ## Cinematic launch and landing
 
 Jay, 2026-12-29: the follow camera goes to the side and slightly in front on a launch and a landing, without the highlight reel, and it can be switched off.
 
-- `src/render/cine-cam.js` (`CINE`). The setting **Cinematic launch and landing** in SETTINGS and the pause menu, on at first here. Follow camera only, not at the training hills.
+- `src/render/cine-cam.js` (`CINE`). The setting Off unless asked for (Build 610): the **CINEMATIC** button shows on the ramp and on the landing approach (under `CINE.offer` m over the landing ground) and counts for that launch or landing; **Cinematic launch and landing** in SETTINGS and the pause menu films all of them (saved as `cineOn`). Follow camera only, not at the training hills.
 - From the start of the run until 4 s after takeoff, and from 13 m over the landing field until you stand. It picks the side with more room and stays behind where there is none.
 
 ## Ridge running

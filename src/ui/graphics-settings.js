@@ -1,17 +1,20 @@
 /* The graphics picks. Three parts:
-     GRAPHICS in SETTINGS    the levels. Computers: MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and the phone graphics. Phones have no such row: their
-                             levels are on the DEV screen (dev/dev-screen.js). A level fills in all the separate settings.
-     CLOUDS, LOW CLOUD       in SETTINGS on every device: the clouds near you and how much low cloud there is.
-     GRAPHICS SETTINGS       a page of its own (#gfxSet), from SETTINGS and from the pause menu, where a change shows at once: resolution, shadows,
-                             tree distance, frame rate, brightness, field of view and the effects, one by one. What can be picked, and what each
-                             pick does, is in render/gfx-options.js; the page is drawn from its list.
+     LEVEL                   the levels. Computers: MAX, ULTRA, HIGH, HIGH + EFFECTS, LOW and the phone graphics. Phones have no such row: their
+                             levels are on the DEV screen (dev/dev-screen.js). A level fills in all the separate settings. In a paused flight
+                             the picks that reload the page are greyed out.
+     GRAPHICS SETTINGS       the page LEVEL is on (#gfxSet), from SETTINGS and from the pause menu, where a change shows at once: below the level,
+                             resolution, shadows, tree distance, clouds, frame rate, brightness, field of view and the effects, one by one. What can
+                             be picked, and what each pick does, is in render/gfx-options.js; the page is drawn from its list, and CLOUDS from
+                             cloudLine() here.
+     LOW CLOUD               on the DEV screen.
    Uses: ui/menus.js (radioGroup, checkRadio, quality, setQuality, menu, pauseMenu), util/util.js, render/gfx.js, render/gfx-options.js,
      world/cloud-detail.js, app/run-state.js.
 */
 'use strict';
 /* ---------- The levels ---------- */
-{
+const gfxLevels = (() => {
   const row = $('quality');
+  let lock = () => {}; // greys out what would reload the page in a paused flight
   if (window.SW_AUTO_PROFILE === 'phone') row.closest('.pick').hidden = true;
   else {
     const phoneBuild = window.SW_PROFILE === 'phone';
@@ -21,10 +24,10 @@
           { key: 'phone', name: 'Phone', sub: 'lightest' }
         ]
       : [
-          { key: 'max', name: 'Max', sub: 'for strong graphics cards' },
+          { key: 'max', name: 'Max', sub: 'strong computers' },
           { key: 'ultra', name: 'Ultra', sub: 'realistic' },
           { key: 'high', name: 'High', sub: 'for older computers' },
-          { key: 'fx', name: 'High + effects', sub: 'glow and colour, reloads' },
+          { key: 'fx', name: 'High + effects', sub: 'glow, reloads' },
           { key: 'low', name: 'Low', sub: 'smoothest' },
           { key: 'phone', name: 'Phone', sub: 'lightest, reloads' }
         ].filter(l => l.key === 'fx' || l.key === 'phone' || SW.gfx.levels().includes(l.key));
@@ -32,6 +35,8 @@
     radioGroup(row, items, 'q', current, k => {
       SW.gfxOptions.reset(); // a level fills in all of its settings, also when it is the one in use
       SW.gfxPage.sync();
+      // The first Max on a build stands still while it is made: in a flight, say so and let that show before it starts.
+      if (k === 'max' && state === 'paused' && maxIsNew()) return SW.gfxPage.makeMax();
       if (phoneBuild) {
         if (k === 'phone') return;
         store.set('profile', 'full');
@@ -40,7 +45,10 @@
         const fx = k === 'fx';
         store.set('gfxFx', fx ? '1' : '0');
         // The effects' scripts load at start only, so switching them on reloads; so does HIGH without them while they are loaded.
-        if (!fx && !(k === 'high' && window.SW_GFX_FX)) return setQuality(k);
+        if (!reloads(k)) {
+          setQuality(k);
+          return SW.gfxPage.sync(); // the page says which level it is
+        }
         store.set('gfx', 'high');
       }
       // (?gfx= in the address would undo the pick on the way back in)
@@ -49,45 +57,33 @@
       history.replaceState(null, '', url);
       location.reload();
     });
+    // The effects' scripts load at start only, so switching them on reloads; so does HIGH without them while they are loaded.
+    const reloads = k => (phoneBuild ? k === 'full' : k === 'phone' || k === 'fx' || (k === 'high' && !!window.SW_GFX_FX));
+    lock = () =>
+      items.forEach(it => {
+        const b = row.querySelector(`[data-q=${it.key}]`);
+        b.disabled = state === 'paused' && reloads(it.key);
+        b.querySelector('.opt-s').textContent = b.disabled ? 'in main menu' : it.sub;
+      });
   }
-}
-/* ---------- Clouds ----------
-   Clouds near the camera (world/cloud-detail.js). AUTO suits the device and the graphics level. FULL is a PC look, so phones get it in dev mode only. */
+  return { lock: () => lock() };
+})();
+/* ---------- Low cloud ----------
+   On the DEV screen: how much low cloud there is, in place of what the day brings. It counts only with dev mode on (world/cloud-detail.js). */
 {
-  const C = SW.cloudDetail;
-  for (const [what, id, saved, list] of [
-    [
-      'look',
-      'cloudLookPick',
-      'cloudLook',
-      [
-        ['auto', 'Auto'],
-        ['old', 'Old look'],
-        ['light', 'Light'],
-        ['full', 'Full']
-      ]
-    ],
-    [
-      'low',
-      'cloudLowPick',
-      'cloudLow',
-      [
-        ['auto', 'By the day'],
-        ['none', 'None'],
-        ['some', 'Some'],
-        ['lots', 'Lots']
-      ]
-    ]
-  ]) {
-    const items = list.map(([key, name]) => ({ key, name }));
-    if (items.some(i => i.key === store.get(saved))) C.pick[what] = store.get(saved);
-    radioGroup($(id), items, what, C.pick[what], k => {
-      C.pick[what] = k;
-      store.set(saved, k);
-      checkRadio($(id), what, k);
-    });
-    if (what === 'look' && window.SW_AUTO_PROFILE === 'phone') $(id).querySelector('[data-look=full]').classList.add('devOnly');
-  }
+  const { pick } = SW.cloudDetail,
+    items = [
+      { key: 'auto', name: 'By the day' },
+      { key: 'none', name: 'None' },
+      { key: 'some', name: 'Some' },
+      { key: 'lots', name: 'Lots' }
+    ];
+  if (items.some(i => i.key === store.get('cloudLow'))) pick.low = store.get('cloudLow');
+  radioGroup($('cloudLowPick'), items, 'low', pick.low, k => {
+    pick.low = k;
+    store.set('cloudLow', k);
+    checkRadio($('cloudLowPick'), 'low', k);
+  });
 }
 /* ---------- GRAPHICS SETTINGS ----------
    Every control is made once, with a function that shows how its setting stands (shown). sync() calls them all after any change, since a pick can
@@ -133,6 +129,26 @@ SW.gfxPage = (() => {
     line(o.name, box);
     shown.push(() => (value.textContent = words(O.get(key))));
   }
+  /* The clouds near the camera (world/cloud-detail.js). Auto suits the device and the graphics level. Full is a PC look, so phones get it in dev
+     mode only. A saved look that is no longer there counts as Auto. */
+  function cloudLine() {
+    const { pick } = SW.cloudDetail,
+      box = make('div', 'row'),
+      items = [
+        { key: 'auto', name: 'Auto' },
+        { key: 'light', name: 'Light' },
+        { key: 'full', name: 'Full' }
+      ];
+    if (items.some(i => i.key === store.get('cloudLook'))) pick.look = store.get('cloudLook');
+    box.setAttribute('role', 'radiogroup');
+    radioGroup(box, items, 'look', pick.look, k => {
+      pick.look = k;
+      store.set('cloudLook', k);
+      checkRadio(box, 'look', k);
+    });
+    if (window.SW_AUTO_PROFILE === 'phone') box.querySelector('[data-look=full]').classList.add('devOnly');
+    line('CLOUDS', box);
+  }
   // Something to switch on and off.
   function effectSwitch(key) {
     const box = make('input', ''),
@@ -159,6 +175,7 @@ SW.gfxPage = (() => {
     SW.PHONE ? 'PHONE GRAPHICS' : SW.gfx.level() === 'high' && window.SW_GFX_FX ? 'HIGH + EFFECTS' : SW.gfx.level().toUpperCase();
 
   function sync() {
+    gfxLevels.lock();
     shown.forEach(show => show());
     const mine = O.byHand().map(key => nameOf(key).toLowerCase()),
       mix = `${levelName()} with your changes: ${mine.join(', ')}.`;
@@ -178,6 +195,21 @@ SW.gfxPage = (() => {
           : '';
     $('gfxNotes').hidden = !$('gfxNote').textContent;
   }
+  function makeMax() {
+    $('gfxNote').textContent = 'Making Max graphics: the screen stands still for up to a minute. Next time it takes seconds.';
+    $('gfxNotes').hidden = false;
+    $('btnGfxReload').hidden = true;
+    const next = fn => requestAnimationFrame(() => setTimeout(fn)); // after the next picture is on the screen
+    next(() => {
+      setQuality('max');
+      next(() =>
+        next(() => {
+          store.set('maxMade', String(SW_BUILD.n));
+          sync();
+        })
+      );
+    });
+  }
   function set(key, value) {
     O.set(key, value);
     sync();
@@ -188,6 +220,7 @@ SW.gfxPage = (() => {
     if (o.choices) choiceLine(key, o);
     else if (o.step) numberLine(key, o, WORDS[key]);
     else effectSwitch(key);
+  cloudLine();
   sync();
 
   // Opens the page over the menu or the pause menu (from), and goes back to where it was opened.
@@ -211,5 +244,5 @@ SW.gfxPage = (() => {
   window.addEventListener('keydown', e => {
     if (!page.hidden && (e.key === 'Escape' || e.code === 'KeyP')) page.hidden = true;
   }); // (the pause key has already resumed the flight)
-  return { sync };
+  return { sync, makeMax };
 })();

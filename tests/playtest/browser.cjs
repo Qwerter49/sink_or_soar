@@ -35,7 +35,8 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 // Runs before the page's first script: settings, random numbers and the clock. o: { seed, saved, storage } as in playtest.cjs.
 function beforePage(o) {
   localStorage.clear();
-  for (const [k, v] of Object.entries(o.saved || {})) localStorage.setItem('groundhorny.' + k, String(v));
+  // (goldenDoor: the classic game's play-tests go in past Golden Hour's start screen; tests/playtest/golden.cjs asks for it)
+  for (const [k, v] of Object.entries(Object.assign({ goldenDoor: 'classic' }, o.saved))) localStorage.setItem('groundhorny.' + k, String(v));
   for (const [k, v] of Object.entries(o.storage || {})) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v));
   let s = (o.seed || 1) >>> 0;
   Math.random = () => {
@@ -270,6 +271,7 @@ async function open({ root, width, height }) {
     return {
       errors,
       evaluate,
+      tell, // (a DevTools command for this tab, such as Page.captureScreenshot: tests/playtest/golden.cjs)
       call: (fn, ...args) => evaluate(`(${fn})(...${JSON.stringify(args)})`),
       close: () => send('Target.closeTarget', { targetId })
     };

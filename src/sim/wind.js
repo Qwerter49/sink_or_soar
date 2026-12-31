@@ -99,8 +99,9 @@ function windAt(y, out, steady, ahead = 0) {
       const b = lerp(prof.from0, prof.from1, f(ya === null ? prof.alt0 : ya));
       wind.dayOff = wind.dayCross * b < 0 ? wind.dayCross - b : wind.dayCross;
       // a Full day: the wind swings round to a cross or a tail wind at launch for a while (src/sim/day-weather.js)
-      const { veer, aim } = SW.day.now;
+      const { veer, aim, all } = SW.day.now;
       if (veer) wind.dayOff += veer * (aim - b - wind.dayOff);
+      if (veer && all) from = lerp(from, b, veer); // a north or south day: from there at every height, down to the landing field
     } else {
       sp = windEase(L.mph * MPH);
       wind.dayOff = wind.dayCross;
@@ -185,6 +186,7 @@ function turbulence() {
   turb.I *= hiWindK() * SW.day.now.gusts; // (gusts: 1, but for the smooth hours of a Full day)
   if (SW.day.on) turb.I += SW.dayLift.edgeRough(S.thermEdge || 0) * clamp((S.airT - 3) / 4, 0, 1) * hiWindK(); // the rough edges of the morning's thermals, on every wind pick
   if (E.cloudTurb) turb.I += E.cloudTurb(S.pos) * clamp((S.airT - 3) / 4, 0, 1); // in cloud, or a very strong core punching into it (engine-world.js), whatever the wind
+  turb.I = SW.monkey.rough(turb.I); // (feet on the bar, every bump counts)
   turb.w = turb.I * 0.75 * tn(1, t);
   turb.roll = turb.I * 0.4 * tn(2, t);
   turb.pitch = turb.I * 0.16 * tn(3, t);

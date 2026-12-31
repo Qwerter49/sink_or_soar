@@ -115,6 +115,7 @@
       sp.scale.set(p.r * 0.9, p.r * 0.225, 1);
       sp.position.set(p.x, Math.min(base - 100, g + 600), p.z);
       sp.renderOrder = 5;
+      (SW.labels = SW.labels || []).push(sp.material); // (off in photos and recordings: modes/clips.js)
       group.add(sp);
       b.points.push({ ...p, g, mat, ringMat, isGoal });
     });

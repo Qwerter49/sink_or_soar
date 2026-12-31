@@ -1,12 +1,12 @@
 /* The flight instrument on the base tube: which one it is, on which side it hangs, the pod that carries it, and the look at it from the helmet cam.
      KINDS    the two instruments: CLASSIC, and the THERMAL NAV with its map and thermal assistant. Their faces: src/render/vario-screen.js
      OFF      no instrument at all: nothing on the bar, and nothing to look at (the gauge on the HUD and the sound have their own switches)
-     side     left or right on the bar, mirrored
+     side     left or right on the bar, mirrored; or tube: on the left down tube, inside the frame, on a short arm
      the pod  a flat teardrop of carbon, clamped to the bar beside the corner of the control frame, that points ahead with the instrument in its thick end
      the look squeeze the trigger on its side (LT left, RT right): in the helmet cam the head turns to the instrument as far as the trigger is
               squeezed, from a glance to its glass filling most of the view, and stays there while the trigger does. Q, E and a finger on the
               HUD's vario are all or nothing.
-   Picked in SETTINGS and in HUD SETTINGS (every .varioPick on the page gets the buttons), saved as varioKind and varioSide.
+   Picked in HUD SETTINGS (every .varioPick on the page gets the buttons) and in the workshop (pick), saved as varioKind and varioSide.
 
    This file gives the instrument its place and its shapes. High, Low and phones draw it here (plain). On Ultra craft.js lays the same shapes on the
    bar of every glider, and on Max craft-frame.js builds a finer one in the same place.
@@ -26,6 +26,7 @@ SW.vario = (() => {
   };
   const OFF = 'off'; // the third choice for X.kind: none of them
   const EDGE = { x: 0.009, y: 0.025, up: 0.006 }, // m: case less glass, across and down, and how far the glass sits above the middle
+    TUBE = { down: 0.6, in: 0.1, back: 0.045 }, // on the down tube: how far down it (0 its top .. 1 the corner), and m from it into the frame and toward the pilot
     PLACE = 0.9, // the clamp on the bar, 0 the middle .. 1 the corner; the hands hold it at 0.545
     /* The pod reaches ahead from the corner, as on real gliders, so that the instrument is still ahead of the pilot's eyes when the bar is pulled in a bit: it
        is in the picture then without turning the head. All in m. up and ahead are where the owner put it with the buttons of DEV > VARIO: 7.5 inches higher
@@ -65,7 +66,7 @@ SW.vario = (() => {
     KINDS,
     AMBER,
     kind: saved('varioKind', ['classic', 'thermal', OFF], 'thermal'),
-    side: saved('varioSide', ['left', 'right'], 'left'), // (left: clear of the VG rope, which is always on the right)
+    side: saved('varioSide', ['left', 'right', 'tube'], 'left'), // (left: clear of the VG rope, which is always on the right)
     moved: Object.fromEntries(Object.keys(MOVES).map(k => [k, +store.get(MOVED + k) || 0])),
     held: false, // a finger rests on the HUD's vario
     looking: 0, // 0..1: how far the head has gone over
@@ -75,12 +76,15 @@ SW.vario = (() => {
     shapes,
     look,
     frame,
-    move
+    move,
+    pick,
+    as
   };
   // Names the instrument as it hangs now: when this changes, its shapes have to be made again.
   function key() {
-    return `${SW.baseTube.key} ${SW.wheels.on ? 'wheels ' : ''}${X.kind} ${X.side} ${Object.values(X.moved)}`;
+    return `${SW.baseTube.id} ${wheels()} ${X.kind} ${X.side} ${Object.values(X.moved)}`;
   }
+  const wheels = () => (SW.apron.on ? 'big' : SW.gliderSetup.now.wheels); // (every glider has big ones at the training hills: lesson-gear.js)
   // Moves it by d (inches, degrees) in one of the ways of MOVES; without one, back to where the game has it.
   function move(way, d) {
     for (const k of way ? [way] : Object.keys(MOVES)) {
@@ -91,19 +95,26 @@ SW.vario = (() => {
 
   /* ---------- Where it hangs ---------- */
   /* In the glider's own frame, real metres: { m: the matrix that puts a case centred on 0 there, its glass toward +z and its top toward +y;
-     t, bar: the clamp on the bar (base-tube.js), and the middle of the bar there; tail: the same point, seen from the case; w, h: the glass }. */
+     t, bar: the clamp on the bar (base-tube.js), and the middle of the bar there; on the down tube t is null, bar the middle of that tube, and along
+     which way it runs; tail: the same point as bar, seen from the case; w, h: the glass }. */
   let placed = null;
   function place() {
     if (placed && placed.key === key()) return placed;
     const K = KINDS[X.kind],
-      sd = X.side === 'left' ? -1 : 1,
-      t = sd * (SW.wheels.on ? SW.wheels.WHEEL.vario : PLACE), // (inside the wheel)
-      bar = SW.baseTube.point(t, new V3()).multiply(rig.scale),
+      onTube = X.side === 'tube',
+      sd = X.side === 'right' ? 1 : -1,
+      rolls = SW.wheels.WHEELS[wheels()],
+      t = onTube ? null : sd * (rolls ? rolls.vario : PLACE), // (inside the wheel)
+      top = new V3().copy(FRAME.A).multiply(rig.scale),
+      corner = new V3().copy(FRAME.BL).multiply(rig.scale),
+      bar = onTube ? top.clone().lerp(corner, TUBE.down) : SW.baseTube.point(t, new V3()).multiply(rig.scale),
       hands = FRAME.BR.z * rig.scale.z + FRAME.grip.z, // (z of the bar where they hold it)
       by = X.moved,
-      mid = new V3(bar.x - sd * POD.in + by.side * INCH, bar.y + POD.up + by.up * INCH, hands - POD.ahead - by.out * INCH),
+      mid = onTube
+        ? new V3(bar.x + TUBE.in + K.w / 2, bar.y, bar.z + TUBE.back)
+        : new V3(bar.x - sd * POD.in + by.side * INCH, bar.y + POD.up + by.up * INCH, hands - POD.ahead - by.out * INCH),
       along = new V3().subVectors(bar, mid).normalize(), // the pod, from the instrument back to the clamp
-      n = new V3(0, bar.y + POD.eyes.over, hands - POD.eyes.ahead).sub(mid), // to the eyes
+      n = new V3(0, corner.y + POD.eyes.over, hands - POD.eyes.ahead).sub(mid), // to the eyes
       x = new V3(0, 1, 0).cross(n.addScaledVector(along, -n.dot(along)).normalize()).normalize(),
       y = new V3().crossVectors(n, x),
       turn = new THREE.Euler(-by.tilt * DEG, by.turn * DEG, -by.lean * DEG, 'YXZ'),
@@ -113,6 +124,7 @@ SW.vario = (() => {
       sd,
       t,
       bar,
+      along: corner.sub(top).normalize(),
       tail: bar.clone().applyMatrix4(new THREE.Matrix4().copy(m).invert()),
       m,
       w: K.w - EDGE.x,
@@ -166,6 +178,16 @@ SW.vario = (() => {
       curveSegments: 5
     }).translate(0, 0, b - d / 2);
   }
+  // The clamp of the pod: round the bar, or round the down tube
+  function clampOn({ t, bar, along }) {
+    const T = SW.baseTube;
+    if (t !== null)
+      return T.sweep(T.rows(t - 0.035, t + 0.035), (at, a, o) => T.section(at, a, o, T.FAR + 0.0025), 18).scale(...rig.scale.toArray());
+    return new THREE.CylinderGeometry(1, 1, 0.07, 18)
+      .scale(0.034, 1, 0.056)
+      .applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, -1, 0), along)))
+      .translate(bar.x, bar.y, bar.z);
+  }
   // Several shapes as one, from real metres into the frame of rig, which is stretched for each glider.
   function join(list) {
     const pos = [],
@@ -198,7 +220,7 @@ SW.vario = (() => {
         if (j === long || i === around) continue;
         const a = j * (around + 1) + i,
           b = a + around + 1;
-        if (X.side === 'left') index.push(a, b, a + 1, a + 1, b, b + 1);
+        if (X.side !== 'right') index.push(a, b, a + 1, a + 1, b, b + 1);
         else index.push(a, a + 1, b, a + 1, b + 1, b);
       }
     const g = new THREE.BufferGeometry();
@@ -214,12 +236,10 @@ SW.vario = (() => {
     for (const part of made ? ['body', 'bumper', 'glass'] : []) made[part].dispose();
     if (X.kind === OFF) return (made = { key: key(), body: none(), bumper: none(), glass: none() });
     const K = KINDS[X.kind],
-      P = place(),
-      T = SW.baseTube,
-      grip = T.sweep(T.rows(P.t - 0.035, P.t + 0.035), (t, a, o) => T.section(t, a, o, T.FAR + 0.0025), 18).scale(...rig.scale.toArray()); // (round the bar)
+      P = place();
     made = {
       key: key(),
-      body: join([slab(K.w, K.h, K.d, 0.01).applyMatrix4(P.m), podShape().applyMatrix4(P.m), grip]),
+      body: join([slab(K.w, K.h, K.d, 0.01).applyMatrix4(P.m), podShape().applyMatrix4(P.m), clampOn(P)]),
       bumper: K.bumper
         ? join([
             slab(K.w + 0.007, K.h + 0.007, K.d * 0.55, 0.013)
@@ -281,7 +301,7 @@ SW.vario = (() => {
     if (X.kind === OFF) return 0;
     if (state === 'paused') return wanted; // (as it was)
     if (!['ready', 'launch', 'flying', 'finished', 'landed'].includes(state)) return 0;
-    const left = X.side === 'left',
+    const left = X.side !== 'right',
       trigger = pad.on ? pad.trig[left ? 0 : 1] : 0; // (the trigger of the other side has nothing to look at)
     return keys[left ? 'KeyQ' : 'KeyE'] || X.held ? 1 : clamp((trigger - LOOK.slack) / (LOOK.full - LOOK.slack), 0, 1);
   }
@@ -349,6 +369,16 @@ SW.vario = (() => {
     store.set(what === 'kind' ? 'varioKind' : 'varioSide', value);
     sync();
   }
+  // Runs fn as if this instrument hung there, owned or not (what you try on in the workshop: src/workshop/glider.js)
+  function as(kind, side, fn) {
+    const was = { kind: X.kind, side: X.side };
+    Object.assign(X, { kind, side });
+    try {
+      return fn();
+    } finally {
+      Object.assign(X, was);
+    }
+  }
   function sync() {
     for (const b of document.querySelectorAll('.varioPick [data-vario]')) {
       const [what, value] = b.dataset.vario.split(' ');
@@ -369,10 +399,11 @@ SW.vario = (() => {
       ],
       [
         'side',
-        'Side of the bar',
+        'Where it hangs',
         [
           ['left', 'LEFT'],
-          ['right', 'RIGHT']
+          ['right', 'RIGHT'],
+          ['tube', 'DOWN TUBE']
         ]
       ]
     ]) {

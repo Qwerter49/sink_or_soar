@@ -20,9 +20,7 @@ function page(dayKind, more = {}) {
     saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1, glider: 'falcon', dayKind, ...more }
   });
   const begin = async type => {
-    await P.click('CUSTOM FLIGHT');
-    await P.click('Lookout');
-    await P.click(type);
+    for (const button of type === 'Daily comp' ? ['#btnComp', '#btnDayComp'] : ['CUSTOM FLIGHT', 'Lookout', type]) await P.click(button);
     await P.click('#btnFly');
     await P.wait(60, "state === 'setup'");
     await P.wait(0.5);
@@ -78,7 +76,8 @@ const PARTS = {
 
   /* ---------- The day's own weather (src/sim/day-weather.js; its numbers: day-weather.cjs) ---------- */
   async weather() {
-    const { P, begin, fly } = page('full', { dayWeather: 'back' }),
+    // (opened on another flight type: on this one the page draws a day of its own at once, before the wind is set below)
+    const { P, begin, fly } = page('full', { dayWeather: 'back', mode: 'xcp' }),
       line = async hour => {
         P.run(`SW.day.start(${hour})`);
         await P.wait(0.2);
@@ -92,7 +91,8 @@ const PARTS = {
     check('a day over the back: at 3 PM the set-up area says not to launch', /from behind, don't launch/.test(peak), peak);
     await P.click('#btnToRamp');
     await P.wait(1);
-    check('...and so does the ramp', /DON'T LAUNCH/.test(P.run('launchWindGrade()[0]')), P.run('launchWindGrade()'));
+    // (the wind comes in puffs: in a lull it is only RISKY for a while)
+    check('...and so does the ramp', await P.wait(40, `/DON'T LAUNCH/.test(launchWindGrade()[0])`), P.run('launchWindGrade()'));
     await P.click('#btnPause');
     await P.click('#btnQuit');
     await P.click('#btnFlyLast');
@@ -371,6 +371,7 @@ const PARTS = {
     P.run('SW.setSimSpeed(10)');
     await P.wait(20);
     P.run('SW.setSimSpeed(1)');
+    P.run(`SW.dayRivals.pilots()[0].flights.push({ at: SW.day.hour, air: 60, top: 500, how: 'LANDED' })`); // (one of them lands during your flight)
     await P.click('#btnPause');
     await P.click('#btnQuit');
     check('in the menu nobody flies', P.run('!SW.dayRivals.on() && !SW.rivals.free && SW.rivals.list.every(r => !r.mesh.visible)'));

@@ -48,7 +48,6 @@ const HEADER = `/* Made by tools/make-site-cards.cjs: do not edit by hand, run i
 `;
 module.exports = { makeCards, fileSizes };
 if (require.main === module) {
-  global.SW_FEATURES = { trainingHills: true }; // (the site that is only on DEV has its card in the file too)
   const H = require('../tests/harness.cjs')();
   if (H.errors.length) throw new Error(H.errors.join('\n'));
   const file = path.join(root, 'src/world/worlds/site-cards.js');
@@ -64,7 +63,7 @@ if (require.main === module) {
     cards = Object.entries(makeCards(H)).map(([k, card]) => `  ${k}: ${lines(card)}`);
   fs.writeFileSync(
     file,
-    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\nif (!SW.FEAT.trainingHills) delete SW.worlds.hills; // (on DEV only)\n`
+    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\n`
   );
   console.log(`${path.relative(root, file)}: ${fs.statSync(file).size} bytes`);
 }

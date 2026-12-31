@@ -18,6 +18,7 @@ How the pilot stands, runs, hangs, lies and lands, where that comes from, and wh
 | Final | Upright, but leaning forward (27 degrees): head and shoulders ahead of the hips, the feet trailing. |
 | Over the grass | While the glider is still too fast to run, the knees bend and the feet trail just above the grass. |
 | The flare | The body stretches up under the wing with the arms pushed out straight, and one foot reaches ahead. |
+| The monkey bar | Comes upright (1.3 s), then one foot after the other goes onto the base tube, where the hands were. The seat hangs back, the body leans back 22 degrees, the hands hold the uprights at shoulder height. All of it is fixed to the control frame (`MONKEY`), from a photo the owner sent. |
 | Down | A run-out for as long as there is speed, then standing. |
 
 A person of 1.80 m, on every graphics level (table `BODY`). Before Build 496 only Max had a pilot of that size; the others drew one about 2.4 m long.

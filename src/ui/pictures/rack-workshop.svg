@@ -1,0 +1,16 @@
+<!-- workshop artwork for the simulator cards, displayed by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice">
+<circle cx="100" cy="51" r="42" fill="#8c2a1f"/>
+<circle cx="100" cy="51" r="34" fill="#efe6cf"/>
+<circle cx="100" cy="51" r="31" fill="#8c2a1f"/>
+<g transform="translate(100 53) rotate(48) scale(1.18)">
+<path d="M-6 38V-25C-18-31-19-48-8-54V-39L0-34 8-39V-54C19-48 18-31 6-25V38C16 54-16 54-6 38Z" fill="#181613"/>
+<circle cx="0" cy="41" r="3.6" fill="#efe6cf"/>
+</g>
+<g transform="translate(100 53) rotate(-48) scale(1.18)">
+<path d="M0 -42V40" fill="none" stroke="#efe6cf" stroke-width="17"/>
+<path d="M-6 38V-25C-18-31-19-48-8-54V-39L0-34 8-39V-54C19-48 18-31 6-25V38C16 54-16 54-6 38Z" fill="#181613"/>
+<circle cx="0" cy="41" r="3.6" fill="#efe6cf"/>
+</g>
+<path d="M27 26 31 37 42 41 31 45 27 56 23 45 12 41 23 37M168 52 171 59 180 62 171 65 168 73 165 65 156 62 165 59" fill="#181613"/>
+</svg>

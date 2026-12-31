@@ -112,14 +112,14 @@ function updateFlarePose(dt) {
 }
 /* Height tape on final: the feet's height above the ground on a 0-12 m scale, with this glider's flare window in green. */
 const dartAGL = () => 6.5; // m: stalling in a flare higher than this (a balloon) lawn darts (src/sim/flight.js); lower, the wing parachutes in
-const FLARE_WIN = { falcon: [1.0, 1.6], sport: [1.0, 1.6], rx: [1.0, 1.6] },
+const FLARE_WIN = { falcon: [1.0, 1.6], sport: [1.0, 1.6], rx: [1.0, 1.6], t3: [1.0, 1.6] },
   FT_MAX = 12,
   ftEl = { box: $('flareTape'), band: $('ftBand'), mark: $('ftMark'), val: $('ftVal') };
 function updateFlareTape() {
   const on = state === 'flying' && S.upright && S.airT > 8 && S.agl < FINAL_AGL && landArea();
   if (ftEl.box.hidden === on) ftEl.box.hidden = !on;
   if (!on) return;
-  const w = FLARE_WIN[GL.key] || FLARE_WIN.falcon,
+  const w = FLARE_WIN[likeOf(GL.key)] || FLARE_WIN.falcon,
     y = v => (1 - Math.min(v, FT_MAX) / FT_MAX) * 100;
   ftEl.band.style.top = y(w[1]) + '%';
   ftEl.band.style.height = y(w[0]) - y(w[1]) + '%';

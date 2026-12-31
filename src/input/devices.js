@@ -1,7 +1,7 @@
 /* Input devices: device tilt, finger drag, look around, keyboard (WASD/arrows), controller, readInput().
    Whether tilt or touch flies the glider is the player's choice: input/steering.js.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js, ui/setup-area.js, sim/day.js.
+   Uses: app/shared.js, input/input-state.js, input/steering.js, app/main-loop.js, util/util.js, ui/settings.js, ui/setup-area.js, ui/glider-boxes.js, workshop/door.js, scenes/great-day.js, sim/day.js.
    Used by: input/steering.js, sim/flight.js, sim/launch.js, render/gforce.js, ui/hud.js, ui/menus.js, ui/scoreboard-ui.js, app/main-loop.js.
 */
 'use strict';
@@ -22,11 +22,26 @@ function onOrient(e) {
     sy = ux * Math.sin(a) + uy * Math.cos(a);
   tilt.roll = Math.asin(clamp(-sx, -1, 1)) / DEG;
   tilt.pitch = Math.atan2(sy, uz) / DEG;
+  const up = Math.asin(clamp(sy, -1, 1)) / DEG,
+    back = Math.acos(clamp(uz, -1, 1)) / DEG;
+  tilt.pitchLo = up + 2 * Math.max(0, back - 90); // (the added parts: the phone past upright, and past flat)
+  tilt.pitchHi = back + 2 * Math.min(0, up);
   if (!tilt.ok) {
     tilt.ok = true;
     steering.sync(); // the first reading: tilt works here (src/input/steering.js)
   }
 }
+/* How far the phone is tipped from level, deg, more than 0: the top away from you (pull in). Leaning a phone to the side tips it a little as well:
+   turned like a wheel it reads as a pull-in, rolled over its long side as a push-out, up to 12 deg for a big lean. pitchLo .. pitchHi is every tip
+   that such a lean could have made of the same reading; with no lean they are the same number. At the training hills only what lies outside that
+   counts, so that a turn there is only a turn: a glider this slow stops answering when the bar goes out with it. */
+function tiltTip() {
+  if (!staysUpright()) return tilt.cPitch - tilt.pitch;
+  return tilt.cPitch - clamp(tilt.cPitch, tilt.pitchLo, tilt.pitchHi);
+}
+/* In the air at the training hills the phone may come back this many deg short of level, toward you, before the bar goes out: after holding the nose
+   down on the run nobody finds level to the degree, and a bar left a little out costs the speed that turns the glider. A full push is as far as elsewhere. */
+const HILLS_REST = 5;
 /* The way the device is held now becomes level flight: all tilt steering is measured from here. Taken at launch, by RECALIBRATE, and by
    readInput() after every pause (RESUME) and whenever there is no level yet. */
 const calibrate = () => {
@@ -81,19 +96,24 @@ function startLook(e, capture) {
 $('c').addEventListener('pointerdown', e => {
   const isMouse = e.pointerType === 'mouse' || e.pointerType === 'pen';
   // Standing on launch: slide a finger (or drag the mouse) to look around without launching; only a quick tap starts the run.
-  // With SW.FEAT.launchStance a finger that steers is on the bar already while you stand there (below), and a tap of a second one starts the run.
+  // A finger that steers is on the bar already while you stand there (below), and a tap of a second one starts the run.
   const newest = { id: e.pointerId, x: e.clientX, y: e.clientY, t: e.timeStamp },
-    balancing = state === 'ready' && SW.launchStance.on() && !isMouse && steering.by() === 'touch';
+    balancing = state === 'ready' && !isMouse && steering.by() === 'touch';
   if (balancing) tapStart = newest;
-  else if (state === 'ready' || state === 'setup' || state === 'watch') {
-    // (watching another pilot, src/modes/spectate.js, or at the set-up area, src/ui/setup-area.js: one finger looks around too)
+  else if (['ready', 'setup', 'watch', 'show'].includes(state)) {
+    // (watching another pilot, src/modes/spectate.js, or a scene, src/scenes/great-day.js, or at the set-up area, src/ui/setup-area.js: one finger looks around too)
     if (!tapStart) tapStart = newest;
     startLook(e, true);
     return;
   }
   // Going prone or upright in the air needs a real tap: a hold or a slide (flying the bar) does nothing.
   // The finger that holds the bar through the launch stays down (src/sim/launch-stance.js): then a second one's tap goes prone.
-  const heldOff = SW.launchStance.on() && state === 'flying' && S.upright && S.airT <= 8;
+  const heldOff = state === 'flying' && S.upright && S.airT <= 8;
+  if (SW.breakup.on()) {
+    SW.breakup.tapped(); // broken in the air: any press throws the parachute, however long it is held (src/sim/breakup.js), and looks around
+    startLook(e, true);
+    return;
+  }
   if (touch.id === null || heldOff || SW.autopilot.on()) tapStart = newest; // (a tap ends the autopilot, with another finger on the bar too)
   const flyByTouch = steering.by() === 'touch';
   if (bar2On() && !isMouse && flyByTouch) {
@@ -115,6 +135,7 @@ $('c').addEventListener('pointerdown', e => {
     touch.active = true;
     touch.x0 = touch.x = e.clientX;
     touch.y0 = touch.y = e.clientY;
+    farIn = DRAG_IN;
   } else if (e.pointerId !== touch.id) startLook(e);
 });
 window.addEventListener('pointermove', e => {
@@ -137,7 +158,9 @@ window.addEventListener('pointermove', e => {
       const T = tapStart;
       tapStart = null;
       if (t === 'pointerup' && Math.hypot(e.clientX - T.x, e.clientY - T.y) < 14 && e.timeStamp - T.t < (state === 'ready' ? 600 : 450))
-        if (!SW.autopilot.tapped()) launchTap();
+        if (state === 'setup')
+          gliderBoxes.tap(e.clientX, e.clientY); // (at the set-up area: ui/glider-boxes.js)
+        else if (!SW.autopilot.tapped()) launchTap();
     } // (a tap: under ~14 px of movement and under 0.45 s)
     if (e.pointerId === hands.L.id) hands.L.id = null;
     else if (e.pointerId === hands.R.id) hands.R.id = null;
@@ -149,7 +172,7 @@ window.addEventListener('pointermove', e => {
 );
 // Keyboard: arrow keys and WASD both fly the glider. Matched by physical key (code) and by the typed letter (so AZERTY/Dvorak layouts still
 // get WASD), captured at the window so it works whatever has focus.
-const keyName = e => (/^[wasdpctyuio]$/i.test(e.key || '') ? 'Key' + e.key.toUpperCase() : e.code);
+const keyName = e => (/^[wasdpctyuiom]$/i.test(e.key || '') ? 'Key' + e.key.toUpperCase() : e.code);
 // A key typed into a text box is not a game key.
 const typing = e => e.target && /input|textarea/i.test(e.target.tagName);
 const FLYKEYS = /^(KeyW|KeyA|KeyS|KeyD|ArrowUp|ArrowDown|ArrowLeft|ArrowRight|Space)$/;
@@ -157,6 +180,14 @@ window.addEventListener(
   'keydown',
   e => {
     const c = keyName(e);
+    if (!$('soundMix').hidden) {
+      if (c === 'Escape') $('mixDone').click();
+      return;
+    }
+    if (c === 'Escape' && $('rackMore').open) {
+      $('rackMore').open = false;
+      return;
+    }
     keys[c] = true;
     if (!typing(e)) {
       if (c in VG_KEYS && !e.repeat) setVG(VG_KEYS[c]);
@@ -166,8 +197,9 @@ window.addEventListener(
         else if (!SW.autopilot.tapped()) launchTap();
       }
     }
-    if ((c === 'Escape' && state !== 'watch') || c === 'KeyP') togglePause(); // (Esc while watching another pilot goes back to your glider: src/modes/spectate.js)
+    if ((c === 'Escape' && state !== 'watch') || (c === 'KeyP' && !typing(e))) togglePause(); // (Esc while watching another pilot goes back to your glider: src/modes/spectate.js)
     if (c === 'KeyC' && !typing(e)) toggleCam();
+    if (c === 'KeyM' && !typing(e) && !e.repeat) SW.monkey.toggle(); // (src/sim/monkey-bar.js)
   },
   true
 );
@@ -185,6 +217,15 @@ window.addEventListener('keydown', e => {
   const r = document.getElementById('result'),
     a = document.getElementById('btnAgain'),
     f = document.activeElement;
+  // (a person talking over the results, ui/talk.js: Space presses its button. Enter does that by itself)
+  const card = document.getElementById('careerCard');
+  if (card && !card.hidden) {
+    const next = document.getElementById('ccBtns').lastElementChild;
+    if (e.code !== 'Space' || !r || r.hidden || !next) return;
+    e.preventDefault();
+    next.click();
+    return;
+  }
   if (!r || r.hidden || !a || a.hidden || (f && f !== a && f !== document.body && r.contains(f)) || (f === a && e.code !== 'Space')) return;
   // (another focused button keeps its keys; a focused LAUNCH AGAIN takes Enter itself, while Space is held for the flight keys)
   e.preventDefault();
@@ -301,7 +342,24 @@ function relSpring(ax, v, t, dt) {
      - moving out or reversing: the move-out spring (stiffer for big steps and flicks; keys also capped in speed);
      - on the run, or at 5x / 10x: a plain first-order follow (k per frame): direct is true. */
 const EASE_W = 11; // critically damped: 90% of the step in ~0.35 s
-function barFilter(ax, v, t, direct, kb, k, dt, sn) {
+/* The controller's roll. A thumb throws the stick over in a twentieth of a second, which a finger on the glass or a tilted phone can't, and as a
+     flick that rolls the wing over at once. So here the bar has a top speed, there is no snap, and it is back sooner once the stick is let go.
+     All of it goes by real seconds, so a faster game speed makes the stick no sharper. */
+const PAD_ROLL = {
+  cap: 1.4, // bar units/s, moving out: the whole way takes about 0.8 s
+  back: 5, // spring W with the stick let go: 95% in about 1 s
+  off: 0.6 // the most roll just off the launch, where hanging upright swings the bar further (UPRIGHT_ROLL_BOOST, src/sim/flight.js)
+};
+function barFilter(ax, v, t, direct, kb, k, dt, sn, byPad) {
+  if (byPad) {
+    const out = Math.abs(t) > Math.abs(v) || t * v < 0;
+    if (direct) return out ? v + clamp((t - v) * k, -PAD_ROLL.cap * dt, PAD_ROLL.cap * dt) : lerp(v, t, k);
+    return t === 0
+      ? barSpring(ax, v, t, PAD_ROLL.back, 0, dt)
+      : out
+        ? outSpring(ax, v, t, RC.outR, PAD_ROLL.cap, dt, 0)
+        : barSpring(ax, v, t, EASE_W, 0, dt);
+  }
   if (direct) return lerp(v, t, k);
   if (t === 0) return relSpring(ax, v, t, dt);
   const r = ax === 'r',
@@ -322,6 +380,7 @@ const PAD_HOLD = [
     [1, 5], // B held: 5x
     [3, 10] // Y held: 10x
   ],
+  PAD_Y = 3,
   PAD_HOLD_S = 0.3; // seconds a button must be held before it counts as a hold (a shorter press is a tap)
 const hands = { L: { id: null, y0: 0, y: 0, u: 0 }, R: { id: null, y0: 0, y: 0, u: 0 }, on: store.get('bar2') === '1' };
 const bar2On = () => hands.on && document.body.classList.contains('dev'); // (the two-hand bar is a DEV screen option)
@@ -335,6 +394,7 @@ const syncBar2 = () => {
 const handMix = (uL, uR) => ({ r: clamp(uL - uR, -1, 1), p: -(uL + uR) / 2 });
 const pad = {
   on: false,
+  rolls: false, // the stick was the last to roll the wing
   name: '',
   lx: 0,
   ly: 0,
@@ -345,7 +405,9 @@ const pad = {
   prev: [],
   hold: {}, // seconds each PAD_HOLD button has been held
   sens: store.get('padSens') || 'normal',
-  twin: store.get('padTwin') === '1'
+  twin: store.get('padTwin') === '1',
+  // Is a stick being held over? By the stick and not by the bar, because half a stick is still little bar
+  steers: () => pad.on && Math.max(Math.hypot(pad.lx, pad.ly), pad.twin ? Math.hypot(pad.rx, pad.ry) : 0) > 0.15
 };
 const PAD_EXPO = { soft: 1.35, normal: 1, sharp: 0.6 },
   PAD_DZ = 0.12;
@@ -584,6 +646,8 @@ function padTick() {
     press[i] = d && !pad.prev[i];
     pad.prev[i] = d;
   }
+  if (SW.workshop.pad(press, L, R)) return; // the garage is open (src/workshop/door.js)
+  if (SW.greatDay.pad(press)) return; // a scene to watch (src/scenes/great-day.js)
   if (padMenu(press, L)) return; // a menu or screen is open: the controller moves through it (below)
   if (state === 'setup') {
     setupArea.pad(press, b);
@@ -601,6 +665,7 @@ function padTick() {
   {
     const dt = 1 / 60;
     let want = 0;
+    if (!b(PAD_Y) && pad.hold[PAD_Y] > 0 && pad.hold[PAD_Y] <= PAD_HOLD_S) SW.monkey.toggle(); // Y, a tap: the monkey bar (src/sim/monkey-bar.js)
     for (const [i, x] of PAD_HOLD) {
       pad.hold[i] = b(i) ? (pad.hold[i] || 0) + dt : 0;
       if (pad.hold[i] > PAD_HOLD_S) want = Math.max(want, x);
@@ -636,7 +701,17 @@ function padTick() {
 /* Menus with the controller. While any screen is open (main menu,
      settings, pause, results, HOW TO FLY, HUD settings, bests, dev), the D-pad or left stick moves a highlight to the nearest button
      that way, A presses it (ticks a box, steps a dropdown), B goes back (or resumes from pause), Start still pauses / resumes. */
-const PAD_BACK = ['btnHowtoBack', 'btnDevBack', 'btnHudBack', 'btnGfxBack', 'btnBoardClose', 'btnResume', 'btnStepBack'];
+const PAD_BACK = [
+  'mixDone',
+  'btnHowtoBack',
+  'btnDevBack',
+  'btnHudBack',
+  'btnGfxBack',
+  'btnBoardClose',
+  'btnClipsBack',
+  'btnResume',
+  'btnStepBack'
+];
 const padVis = el => !!el && !el.hidden && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
 let padFoc = null; // the button highlighted now
 // Move the highlight to e (null: none).
@@ -655,7 +730,8 @@ function padMenu(press, L) {
   }
   const ov = ovs[ovs.length - 1]; // the one drawn on top
   if (press[9]) {
-    if (state === 'paused' || state === 'flying') togglePause();
+    if (ov.id === 'soundMix') $('mixDone').click();
+    else if (state === 'paused' || state === 'flying') togglePause();
     return true;
   } // Start
   const items = Array.from(ov.querySelectorAll('button, a[href], input, select, [role=radio], [tabindex]:not([tabindex="-1"])')).filter(
@@ -680,6 +756,12 @@ function padMenu(press, L) {
       else dy = Math.sign(L[1]);
     }
   } else pad.navT = 0;
+  if (dx && ov.id === 'soundMix' && padFoc.type === 'range') {
+    padFoc.value = String(Number(padFoc.value) + dx * 5);
+    padFoc.dispatchEvent(new Event('input', { bubbles: true }));
+    padFoc.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
   if (dx || dy) {
     const r0 = padFoc.getBoundingClientRect(),
       cx = r0.left + r0.width / 2,
@@ -718,7 +800,7 @@ function padMenu(press, L) {
   } // B
   return true;
 }
-/* Controller rumble: the controller rumbles exactly when the phone vibrates: every vibrate() call in hud.js and gforce.js also pulses the pad,
+/* Controller rumble: the controller rumbles exactly when the phone vibrates: every vibrate() call (ui/hud.js) also pulses the pad,
      as long as that pulse. p: a vibrate() pattern (ms, or [on, off, on, ...]). Gamepad vibration API (Chrome / Edge; others may ignore it).
      SETTINGS > CONTROLLER > Rumble turns it off. */
 pad.vib = store.get('padVib') !== '0';
@@ -815,11 +897,20 @@ function padBar() {
   return { r: ex(pad.lx, padRollE()), p: ex(p, p < 0 ? RC.expoPush : RC.expoP) };
 }
 // A softer roll curve for the stick:
-// half stick gives 20% roll, and 16% on the run and for the first ~3 s off launch, easing back by 6 s. Full stick is still full.
-const padRollE = () => {
-  const off = state === 'ready' || state === 'launch' ? 1 : state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0;
-  return lerp(0.8, 0.9, off);
-};
+// half stick gives 20% roll, and 16% on the run and for the first ~3 s off launch, easing back by 6 s.
+const justOff = () => (state === 'flying' && S.ldT0 ? 1 - U.smooth(3, 6, S.airT) : 0); // 1 just off the launch .. 0
+const padRollE = () => lerp(0.8, 0.9, state === 'ready' || state === 'launch' ? 1 : justOff());
+/* How far the finger has slid for pitch: 0 where it went down, 1 at a full pull-in (DRAG_IN px), below 0 pushed out.
+     A finger that slides on past a full pull-in in flight takes the end of the range with it (farIn), and on the way back the whole way counts:
+     the bar comes out from the first pixel, and is at trim where the finger went down. It lasts until the finger is back there or lifted. */
+const DRAG_IN = 110; // px
+let farIn = DRAG_IN;
+function dragPitch() {
+  const px = (touch.y - touch.y0) * (invertPitch ? -1 : 1);
+  if (px <= 0) farIn = DRAG_IN;
+  else if (state === 'flying' && !S.upright) farIn = Math.max(farIn, px);
+  return px / (px > 0 ? farIn : DRAG_IN);
+}
 function readInput(dt) {
   bar.letGo = Math.max(0, bar.letGo - dt);
   let r = 0,
@@ -847,43 +938,6 @@ function readInput(dt) {
     calibrate();
     LS.levelAgain(); // (standing on the launch: only once the phone is held still)
   }
-  if (simpleCtl()) {
-    // SIMPLISTIC controls (menu CONTROLS): the original game's input, linear and lightly smoothed, no expo, bar springs or flicks
-    const amtS = t => lerp(0.5, 1, U.smooth(0, 1.6, t)); // a tap is gentle; holding a key builds up to full over about 1.5 s
-    if (byDrag) {
-      r = (touch.x - touch.x0) / 220;
-      p = (touch.y - touch.y0) / 110;
-      if (invertPitch) p = -p;
-    }
-    if (kr || kp) {
-      r = clamp(r + kr * amtS(keyHold.r), -1, 1);
-      p = clamp(p + kp * (keyIn ? LS.keyPull(onRun ? keyHold.p : 1) : amtS(keyHold.p)), -1, 1);
-    } else if (byTilt && tilt.levelled) {
-      r = dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05);
-      p = dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06);
-      if (invertPitch) p = -p;
-    }
-    if (pad.on && (pad.lx || pad.ly || pad.rx || pad.ry)) {
-      const q = padBar(),
-        pp = invertPitch ? -q.p : q.p;
-      r = clamp(r + q.r, -1, 1);
-      p = clamp(p + pp, -1, 1);
-    }
-    r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!pad.lx));
-    if (fast) {
-      r = fast.roll(rcExpo(clamp(r, -1, 1), RC.expoR), dt, !!kr);
-      p = fast.pitch(clamp(p, -1, 1));
-    }
-    r *= SW.cold.grip;
-    if (p < 0) p *= SW.cold.grip;
-    const ks = Math.min(1, dt * 10);
-    barV.r = barV.p = 0;
-    input.snapR = input.snapP = 0;
-    input.kb = false;
-    input.roll = lerp(input.roll, clamp(r, -1, 1), ks);
-    input.pitch = lerp(input.pitch, clamp(p, -1, 1), ks);
-    return;
-  }
   // In flight a tap is gentle and holding a key builds the input up to full over about 1.5 s. On the launch run the bar needs fine,
   // small corrections, so a key starts from nothing and leans in gradually (about 0.4 after half a second, 0.85 at most).
   // Roll keys go through the expo too: a tap is ~0.29 bank input, a long hold still reaches full.
@@ -898,9 +952,7 @@ function readInput(dt) {
     expoP = v => rcExpo(v, v < 0 ? RC.expoPush : RC.expoP);
   if (byDrag) {
     r = rcExpo(clamp((touch.x - touch.x0) / 220, -1, 1), RC.expoR);
-    let dy = clamp((touch.y - touch.y0) / 110, -1, 1);
-    if (invertPitch) dy = -dy;
-    p = expoP(pushK(dy, 1.6));
+    p = expoP(pushK(clamp(dragPitch(), -1, 1), 1.6));
   } // drag up = climb, down = dive; bank needs a long drag (220 px for full bank)
   if (kr || kp) {
     r = clamp(r + kr * amtOf(keyHold.r), -1, 1);
@@ -908,7 +960,9 @@ function readInput(dt) {
   } // WASD / arrows add to (and can be mixed with) a mouse or touch drag
   else if (byTilt && tilt.levelled) {
     r = rcExpo(dz(clamp((tilt.roll - tilt.cRoll) / 35, -1, 1), 0.05), RC.expoR);
-    p = expoP(pushK(dz(clamp((tilt.cPitch - tilt.pitch) / 24, -1, 1), 0.06), 1.5));
+    const tip = clamp(tiltTip() / 24, -1, 1),
+      rest = tip < 0 && state === 'flying' && staysUpright() ? HILLS_REST / 24 : 0.06;
+    p = expoP(pushK(dz(tip, rest), 1.5));
     if (invertPitch) p = -p;
   }
   if (b2) {
@@ -951,9 +1005,11 @@ function readInput(dt) {
     const q = padBar(),
       g = onRun ? 0.85 : 1,
       pp = invertPitch ? -q.p : q.p;
-    r = clamp(r + q.r * g, -1, 1);
+    r = clamp(r + q.r * g * lerp(1, PAD_ROLL.off, justOff()), -1, 1);
+    if (q.r) pad.rolls = true;
     p = clamp(p + pp * g, -1, 1);
   }
+  if (kr || b2key || byDrag || (byTilt && !pad.steers())) pad.rolls = false;
   if (!b2) r = SW.keyBank.roll(kr, r, dt, byDrag || (pad.on && !!(pad.lx || (pad.twin && (pad.rx || pad.ly || pad.ry)))));
   const k = Math.min(1, dt * (fast ? fast.follow : onRun && !byDrag && !byTilt ? 4 : 10)); // keyboard on the run: softer onset and release
   if (fast) {
@@ -962,9 +1018,12 @@ function readInput(dt) {
   }
   r *= SW.cold.grip; // (numb hands: src/sim/cold.js. 1 as long as you are warm. Pulling in stays as it is)
   if (p < 0) p *= SW.cold.grip;
-  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v; // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead
+  // VG on: a tight sail answers small pitch inputs with bigger movements (src/sim/vg.js); roll gets stiffer instead. On the way out of a full
+  // dive (S.deepK, src/sim/flight.js) that fades toward a full pull, so the bar answers there from the start as well.
+  if (vgS.v > 0) p *= 1 + 0.4 * vgS.v * (p > 0 ? 1 - (S.deepK || 0) * Math.min(1, p) : 1);
   r = clamp(r, -1, 1);
   p = clamp(p, -1, 1);
+  [r, p] = SW.monkey.bar(r, p, dt); // feet on the bar: not much of it is left
   const fastSim = typeof simSpeed !== 'undefined' && simSpeed > 1; // (5x / 10x: the bar must answer quickly, or the wing drifts for 5-10x as long in sim time)
   if (kr || kp || b2key || SW.keyBank.kept()) keyHold.kb = 0.6;
   else keyHold.kb = Math.max(0, keyHold.kb - dt);
@@ -978,6 +1037,6 @@ function readInput(dt) {
   input.snapR = direct ? 0 : sR;
   input.snapP = direct ? 0 : sP;
   if (direct) barV.r = barV.p = 0;
-  input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR);
+  input.roll = barFilter('r', input.roll, r, direct, kb, k, dt, sR, pad.rolls && !onRun && !fast);
   input.pitch = barFilter('p', input.pitch, p, direct, kb, onRun ? k : Math.min(1, dt * 5), dt, sP);
 }

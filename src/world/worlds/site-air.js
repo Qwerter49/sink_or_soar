@@ -139,6 +139,7 @@
   function cycle(f, t, on = 0.65) {
     const a = ((t + f.ph) % f.T) / f.T;
     f.a = a;
+    f.done = a / on; // (how far it is through its working time: the stage of its cloud, cloud-air.js)
     f.on = a < on && f.S > 0;
     f.life = smooth(0, 0.1, a) * smooth(on, on - 0.1, a) * SW.dayLift.works(f);
     f.top = smooth(0, 0.15, a);
@@ -397,6 +398,7 @@
       o.a = a;
       o.src = sl; // (whose cycle it is: sim/thermal-ride.js)
       o.on = a < kind.on;
+      o.done = a / kind.on;
       o.life = smooth(0, kind.born, a) * smooth(kind.on, kind.off, a) * SW.dayLift.works(sl);
       o.top = smooth(0, kind.up, a);
       o.bot = smooth(kind.off, kind.on, a);
@@ -454,6 +456,7 @@
     const inColumn = (f, P, Vm, top, coreK, sinkK, climb) => columnShape(f, P, lean(f, P.y, Vm, climb), top, coreK, sinkK);
 
     /* ---------- Cumulus and their shadows ---------- */
+    const BRIGHT = 1.3; // how white a cumulus is
     const shadowers = []; // every cumulus's shadow: { x, z, r, op }, drawn by the ground, canopy and tree shaders (render/cloud-shade.js)
     // Soft puffs in one material, extra bright and without fog so that you can see them from launch.
     const puffMaterial = (opacity, bright) => {
@@ -464,7 +467,7 @@
     /* A cumulus of n puffs, s0 to s0 + s1 m wide (flat: height / width), in a box of sx x sy x sz m. rnd: its random numbers.
        Returns { grp, mat, cs: its shadow, air: what it does to the air (cloud-air.js) }. */
     function cloudGroup(n, s0, s1, sx, sy, sz, flat = 0.58, rnd = rand) {
-      const c = { grp: new THREE.Group(), mat: puffMaterial(0, 1.3), cs: { x: 0, z: 0, r: 1, op: 0 }, air: null },
+      const c = { grp: new THREE.Group(), mat: puffMaterial(0, BRIGHT), cs: { x: 0, z: 0, r: 1, op: 0 }, air: null },
         puffs = [];
       for (let j = 0; j < n; j++) {
         const sp = new THREE.Sprite(c.mat),
@@ -491,13 +494,13 @@
       s.r = r;
       s.op = op;
     }
-    /* Puts cloud c over (x, z), grown to the share sc of its full size, on cloud base. In a Full day clouds are small in the morning and flat in
-       the evening (`cloud` and `tall` in src/sim/day.js). Returns the size it has now. */
-    function placeCloud(c, x, z, sc) {
+    /* Puts cloud c over (x, z) on cloud base, sc wide and `high` high for its width (shares of full: cloudAir.look()). In a Full day clouds are
+       small in the morning and flat in the evening (`cloud` and `tall` in src/sim/day.js). Returns the size it has now. */
+    function placeCloud(c, x, z, sc, high) {
       const { cloud, tall } = SW.day.now,
         size = sc * cloud;
-      c.grp.position.set(x, base() + SW.CLOUD.up * cloud * tall, z);
-      c.grp.scale.set(size, size * tall, size);
+      c.grp.position.set(x, base() + SW.CLOUD.up * size * tall * high, z);
+      c.grp.scale.set(size, size * tall * high, size);
       return size;
     }
     // Shows cloud c over the column f, grown to k (0..1); size: m across when full. K: how strong the wind lets such columns be (0..1.2).
@@ -507,9 +510,12 @@
       c.air.k = 0;
       if (!c.grp.visible) return;
       const [x, z] = lean(f, cloudY(), Vm, climb),
-        sc = placeCloud(c, x, z, 0.45 + 0.55 * k);
-      c.mat.opacity = 0.95 * k;
-      SW.cloudAir.set(c.air, x, z, sc, k, f.S * f.life * K, f.R * SW.day.now.width, leanS(1, climb), 0, SW.day.now.tall);
+        { wide, tall, solid, bright } = SW.cloudAir.look(f.done),
+        sc = placeCloud(c, x, z, wide * (0.6 + 0.4 * k), tall);
+      c.mat.opacity = 0.95 * k * solid;
+      c.mat.color.setScalar(BRIGHT * bright);
+      SW.cloudAir.set(c.air, x, z, sc, k, f.S * f.life * K, f.R * SW.day.now.width, leanS(1, climb), 0, SW.day.now.tall * tall);
+      SW.cloudAir.age(c.air, f.done, f.S * K * SW.day.now.strength);
       castShadow(c.cs, x, z, size * sc * 0.5, k);
     }
     // How grown the cloud over a column is, 0..1: it shows from born and shrinks from full to gone (shares of the column's cycle).
@@ -542,6 +548,7 @@
       o.top = smooth(0, 0.35, o.a);
       o.bot = smooth(0.65, 1, o.a);
       o.f = smooth(0.3, 0.42, o.a) * smooth(1, 0.9, o.a);
+      o.done = lerp(-0.25, 1, o.a); // (its cloud shows from 0.3 of the cycle on, and that is 0.125 here)
       o.S0 = 0.75 + 0.25 * Math.sin(Math.PI * o.a);
       if (o.kc !== k || o.salt !== SALT) {
         o.kc = k;
@@ -593,11 +600,12 @@
         const o = cloudState(clouds[i], t),
           [cx, cz] = drifted(o, Vm),
           k = SW.dayLift.cloud(clouds[i]), // (how much of it there is at this hour of a Full day)
-          grown = 0.5 + 0.5 * o.f,
+          { wide, tall, solid, bright } = SW.cloudAir.look(o.done),
+          grown = wide * (0.6 + 0.4 * o.f),
           fwd = SW.cloudAir.ahead(Vm.speed, c.air.R * grown * SW.day.now.cloud),
           x = cx + (Vm.speed > 0 ? Vm.x / Vm.speed : 0) * fwd,
           z = cz + (Vm.speed > 0 ? Vm.z / Vm.speed : 0) * fwd;
-        const sc = placeCloud(c, x, z, grown);
+        const sc = placeCloud(c, x, z, grown, tall);
         SW.cloudAir.set(
           c.air,
           x,
@@ -608,9 +616,11 @@
           o.R * SW.day.now.width,
           0,
           fwd,
-          SW.day.now.tall
+          SW.day.now.tall * tall
         );
-        c.mat.opacity = smooth(0, 0.25, o.f) * k;
+        SW.cloudAir.age(c.air, o.done, o.S * SW.day.now.strength);
+        c.mat.opacity = smooth(0, 0.25, o.f) * k * solid;
+        c.mat.color.setScalar(BRIGHT * bright);
         castShadow(c.cs, x, z, 620 * sc * 0.5, smooth(0, 0.35, o.f) * k);
       });
     }
@@ -625,6 +635,7 @@
         WIDE = 350,
         LEN = 9000,
         PUFFS = 0.92, // how solid their puffs are
+        STREET_STAGE = 0.6, // their clouds are built ones (cloud-air.js, STAGE): no cloud suck
         TURN = { starts: 0.7, stops: 0.5 }, // in a Full day they line up after 1 PM and break up after 4 (src/sim/day-lift.js)
         w = windBox(),
         groups = [];
@@ -741,6 +752,7 @@
           for (const { a, c } of g.air) {
             SW.cloudAir.turn(c, ST.dx, ST.dz);
             SW.cloudAir.set(c, ST.dx * a - ST.dz * g.st.c, ST.dz * a + ST.dx * g.st.c, 1, on ? k : 0, streetLift(g.st, a) * works, WIDE, 0);
+            SW.cloudAir.age(c, STREET_STAGE, (streetLift(g.st, a) * works) / SW.cloudAir.WEAK.share); // (as strong as the street itself, up to WEAK.most)
           }
           for (const c of g.cs)
             castShadow(c, -ST.dz * g.st.c + ST.dx * c.a, ST.dx * g.st.c + ST.dz * c.a, 260 * c.k, on ? 0.55 * c.k * k : 0);
@@ -803,10 +815,19 @@
     const routeThermals = n => Array.from({ length: n }, (_, i) => ({ i, x: 1e9, z: 1e9, g0: 0, S: 0, R: 100, T: 600, ph: 0 }));
 
     /* ---------- What the other pilots and the birds see (src/modes/rivals.js) ----------
-       Each: x, z, r (m), w: climb (m/s), top (m); g0 and lk: how the column leans downwind (centre at height y = source + wind x lk x (y - g0)). */
+       Each: x, z, r (m), w: climb (m/s), top (m); young: 1 while its cloud is building .. 0 (the glide looks for those, src/sim/glide-cruise.js); g0 and lk: how the column leans downwind (centre at height y = source + wind x lk x (y - g0)). */
     const seeColumn = (out, o, K, climb) => {
       if (o.on && o.life > 0.3)
-        out.push({ x: o.x, z: o.z, r: o.R * SW.day.now.width, w: o.S * K * o.life, top: base() - 30, g0: o.g0, lk: 0.3 / climb });
+        out.push({
+          x: o.x,
+          z: o.z,
+          r: o.R * SW.day.now.width,
+          w: o.S * K * o.life,
+          top: base() - 30,
+          young: SW.cloudAir.building(o.done),
+          g0: o.g0,
+          lk: 0.3 / climb
+        });
     };
     // The cloud thermals (cd: they move with the air at each height; ymin: only from their base up) and the big ones (dage: s of drift).
     const sw = windBox();
@@ -823,6 +844,7 @@
           r: o.R * SW.day.now.width,
           w: o.S * o.S0 * SW.dayLift.works(c),
           top: base() - 60,
+          young: SW.cloudAir.building(o.done),
           ymin: g + (base() + 60 - g) * o.bot + 60,
           cd: { ox: o.x, oz: o.z, age: o.age, k: DRIFT, ana: upslope() }
         });

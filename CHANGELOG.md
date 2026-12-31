@@ -4,128 +4,76 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
-- DEV Build 593: nothing in the notebook scrolls on phones either, and the hands are gone.
-  - The hands and thumbs holding the notebook are removed.
-  - On phones, what doesn't fit is on the next page: TURN OVER and TURN BACK, or swipe across. The main menu and pause are one page each, drawn a little smaller where the screen needs it.
-  - The DEV screen is in the notebook too.
-  - PLAY EUROPE is off the main menu. The Europe game and its maps are kept, with no way in from the menu.
-- DEV Build 592: a bigger field notebook on computers, with no scrollbars.
-  - In a desktop window the notebook now grows to fill most of the screen, writing and buttons with it.
-  - Nothing in it scrolls. What doesn't fit on a page is on the next one: TURN OVER and TURN BACK under it, or the mouse wheel. Phones are laid out as before.
-  - MY BESTS and the BUILDING screen are in the notebook too.
-  - The picture behind the menus is the view from the set-up area at Lookout, with the morning fog in the valley. Phones get it too.
-- DEV Build 591: flying is half as fast again.
-  - In the air, 1x is now 150% of the old speed, and the 2x, 5x, 10x and 20x buttons multiply that, so 20x is 30 times the old speed.
-  - The flight itself is the same, only sooner: glide, climb, scores and flight times are as before.
-  - The ramp and the launch run are at the old speed, and the new speed comes in over 3 seconds after takeoff. The set-up area and the day's clock on the ground are unchanged.
-  - In the air there is a third less time to react, the landing flare included.
-  - DEV: GAME SPEED on the DEV screen picks 100%, 125%, 150%, 175% or 200%.
-- DEV Build 590: the rest of the menus are in the field notebook too.
-  - The main menu, the flight steps, competitions, settings, HUD and graphics settings, how to fly, pause and the results are pages of the same notebook.
-  - Where the screen is wide, the main menu has the game's name on the left and what you can fly on the right.
-  - Europe (the old arcade game) looks as before.
-- DEV Build 589: career mode is a field notebook.
-  - Career mode's cards are now pages of your notebook, held up in front of the view, with your thumbs on the corners. Where the screen is wide there are two pages: the heading on the left, the rest on the right.
-  - At the set-up area, TASKS, WORK, SHOP, EVENTS and the logbook have tabs along the edge, so you can flip from one to another without going back.
-  - The career panel at the set-up area is a slip of the same paper.
-- DEV Build 588: recognition for every competition day (SOS-217).
-  - In career mode, each day of a sport or open class competition that you fly now earns XC recognition, shown on the day's results.
-  - For your flying: 1 for each km of the course you made, 1 for each 10 minutes in the air, 2 for each 1,000 ft your highest point was above launch, and 15 for making goal.
-  - For your place that day, 1st to 11th: 40, 32, 26, 21, 17, 14, 12, 10, 9, 8 and 7.
-  - The open class gives half as much again.
-  - A day you never left the ground, were hurt or sat out gives none. What you get at the end of the competition is unchanged.
-- DEV Build 587: Wingman Weekends come back, and count for more (SOS-217).
-  - In career mode the Wingman Weekend now comes round again 4 days after the last one ended, as long as the competitions don't take you yet (180 XC recognition). After that it is 10 days. It used to take another 30 flights.
-  - Every pilot who was in it gets XC recognition, also last place without a point. By place, 1st to 11th: 180, 140, 115, 95, 80, 70, 60, 50, 45, 40 and 35. Before: 150, 100, 75, 40, 40, 40, then 20, and nothing without points.
-  - The line under your career says how many days it is until the next one.
-  - The first weekend still comes after 30 flights. If you had one before this build, the next is open at once.
-- DEV Build 586: tomorrow's weather at the end of the day.
-  - When a day at Lookout ends, the weather report for the next day opens over your results: wind, direction, temperature, thermals and clouds for every hour. TOMORROW'S WEATHER on the results opens it again.
-  - In career mode it is also on the page where you pick how to rest, under the choices.
-  - It is the same forecast you get the next morning, 60 to 80% right. After a day off you fly a later day, so that morning brings a new report.
-  - No report after the last day of a competition or a Wingman Weekend.
-- DEV Build 585: more XC recognition, and two new career tasks (SOS-217).
-  - The cross-country tasks you get after your school tasks, the courses included, give about half as much recognition again. The first four (a thermal, ten minutes, above the ridge, half an hour) now come to 120, up from 75. The school tasks are unchanged.
-  - New task, two hours: stay up for two full hours ($90, 90 recognition). It opens when you have done the one hour task.
-  - New task, mile high: get 5,280 ft above sea level, about 3,260 ft over launch ($80, 80 recognition). It opens when you have done 1,000 ft over launch. The day's cloudbase has to be high enough, which it usually is from about 2 PM.
-  - Tasks you have already done give nothing extra.
-- DEV Build 584: held turns at 10x and 20x.
-  - Hold a turn too long at 20x and the game goes down to 10x by itself, after about a third of a circle. Keep holding and it goes on to 5x. From 10x it goes to 5x after most of a circle. It used to spin you round up to four times a second. Pick the speed again when you like.
-  - Go to 10x or 20x while you circle in a thermal and the circle goes on, at the same speed. A held key, a full stick or a phone tilted all the way now banks you 40 degrees in the thermal. It used to be 62, which was so steep that you sank.
-  - On the keys, a tap toward the turn tightens the circle and a tap against it widens it. Between taps it stays as it is. To leave, let go for a second or hold the key against the turn.
-- DEV Build 583: walk around the set-up area.
-  - At the set-up area you can now walk: around your glider, over the field behind the office and along the top of the cliff. Walls, trees, the fence and the gliders stop you, and you cannot go over the edge.
-  - On a phone or tablet, with tilt or touch, push the round joystick to walk and drag anywhere else to look. You can turn all the way round.
-  - On a computer W A S D walks and the arrow keys or a drag look around. On a controller the left stick walks and the right stick turns.
-  - The clock at the set-up area now goes at two minutes a minute. It was half an hour a minute. SPEED UP THE DAY is as fast as before, and waiting on the ramp is unchanged.
-  - A flight sped up with 2x to 20x no longer leaves that speed on when you are back on top.
-- DEV Build 582: other pilots mark the lift.
-  - The other pilots now circle on the middle of the thermal. They used to be 45 to 85 m off it on average, more often upwind in High wind, so following one could leave you in the sink beside the lift. The newer pilots still take longer to center, and any of them can still fall out for a moment and come back.
-  - At 5x, 10x and 20x they fly even circles, without jumps or flicker, so you can use them to find the lift at those speeds too.
-  - A pilot far above or below you is not over the middle of the lift at your height: a thermal leans with the wind.
-- DEV Build 581: new career tasks, and every task pays (SOS-217).
-  - Every task now pays money the first time you do it, from $5 for the first flights to $100 for the hardest. The list under TASKS shows what each one pays. Tasks you have already done pay nothing now.
-  - New cross-country tasks: fly over Sand Mountain ($45), Cloudland Canyon ($50), Covenant College ($75) and Point Park ($100), and get 100 ft above cloudbase ($90).
-  - New aero tasks: swoop a gazebo at either end of the landing field ($30), swoop launch ($40), and fly proximity for 2, 5, 10 and 20 seconds in one go ($10, $25, $50, $100). A swoop is 35 mph or faster. Proximity is within 40 ft of terrain, trees or a building, and the landing field does not count.
-  - Every one of them needs a safe landing.
-- DEV Build 580: finer controls at 10x and 20x, and normal speed before a crash.
-  - At 10x and 20x a tap on a key or a small nudge of the stick, a finger or the phone now turns you a few degrees, so you can correct your glide. At 20x the shortest tap used to turn you a third of a circle. Full bar still banks you all the way to circle in a thermal.
-  - Pushing all the way out at 10x and 20x flies slowly and no longer stalls.
-  - When you are about to fly into the ground, trees, a building or a cable at 10x or 20x, the game goes back to 1x with 7 seconds or more to turn away in nearly every case. Coming down on a landing field it does so too, in time to land. Pick the speed again when you are clear.
-  - The glider no longer jerks in the chase view at 5x, 10x and 20x when a picture comes late.
-- DEV Build 579: a rental for the Wingman Weekend, and spare parts for competitions (SOS-217).
-  - In career mode, if you break your glider or tear its sail in a Wingman Weekend and can't pay to mend it, the school lends you its Falcon: SHOP, then FLY IT. You can change back once yours is mended.
-  - A totaled glider of your own no longer ends the weekend: fly the school's. Totaling the school's still ends it. After the weekend you have your own glider back, in the state you left it.
-  - The shop sells spare parts once competitions are open to you: a spare tube ($50) and a spare control frame ($150), up to two of each. Buy them before you enter. A break in a competition then uses one up, mends the glider and costs you no day. A totaled glider still puts you out.
-- DEV Build 578: sail colors you can see from below (SOS-217).
-  - Light now shows through the sail, so from underneath it has its own colors and is no longer nearly black. This is on the phone graphics and on a computer's Low and High, for your sail and the other pilots'. Black stays black, and the sail from above is as it was.
-- DEV Build 577: leading edges for the rentals, and a new monarch sail (SOS-217).
-  - The Alpha has a blue leading edge and the school's Falcon a white one.
-  - A new Falcon in career mode has a new monarch sail: a red leading edge and blue, green, orange, red and yellow panels on black.
-- DEV Build 576: sails of their own for the rentals and the Falcons (SOS-217).
-  - A new Falcon in career mode has a monarch butterfly on its sail: orange with black veins, and dark edges with white spots.
-  - Rental sails are one color: the school's Falcon is red, the Alpha is orange (in the tutorial as well).
-  - The used Falcon you can buy is white, with a red leading edge and a red front part of the top.
-  - Your harness and helmet keep the colors you picked, and so do the sails of the Sport 3, the Litespeed and every glider outside career mode but the Alpha.
-- DEV Build 575: better pay and new prices in career mode (SOS-217).
-  - Odd jobs pay $15 an hour, and every day pays $40, whether you work or not. Days off count too.
-  - A hill instructor gets $25 an hour and $80 a day. Big jobs pay an instructor more as well, by the same share.
-  - A new Falcon costs $300 (it was $1,000) and a parachute $100 (it was $500).
-  - Parts for a used Falcon cost half: speed base tube $50, aero down tubes $50, aero king post $100. On every other glider they cost what they did.
-  - On a Falcon a long tear costs $225 to mend and a new sail $250, so that neither costs as much as a new Falcon.
-- DEV Build 574: an easier speed run, and box pattern markers on the ground (SOS-205, SOS-217).
-  - The speed run on the training hills asks for the bar in for 3 seconds, in one go or in pieces, however far you pull it. It was 60% of the flight, with the bar out again as you touch down. A belly flop still fails it.
-  - In career mode the marker of the box pattern stands on the ground at the windsock, the first house of the row, where New England Road meets Creek Road, and the creek. It used to hang in the sky at your own height. Where you have to fly is the same.
-- DEV Build 573: twice the energy in career mode (SOS-217).
-  - You have up to 200 energy and start with all of it. A night gives back 60, sleeping in until noon 120, and a whole day off 200. What flights and work take, and when your hands get slow, stays the same.
-  - The two longest big jobs take 10 and 12 hours again, for $240 and $300.
-- DEV Build 572: a kinder cold in career mode (SOS-217).
-  - Below the ridge the cold does nothing to you. Come down frozen and ice and numb hands are gone within seconds.
-  - However cold you are, you can pull in as far as ever. Only turning and pushing out get weaker.
-- DEV Build 571: energy in career mode (SOS-217).
-  - You have up to 100 energy and start with all of it. A flight at Lookout takes 10, and 1 more for every 10 minutes in the air. Work takes 10 an hour. The training hills take none.
-  - A night gives back 30. When a day is over you can also sleep in, which gives 60 and starts the next day at noon, or take the whole next day off for 100.
-  - Below 30 your hands on the bar get slower, at first hardly so, and at 10 plainly. Below 10 you can't launch.
-  - A Wingman Weekend waits for nobody: you can sleep in, but not take a day off. In a competition every night is an ordinary one.
-  - The two longest big jobs are shorter, as nobody has the energy for 12 hours: 9 hours for $220 and 10 for $270.
-- DEV Build 570: a weather report, temperature and cold (SOS-201, SOS-217).
-  - Every Full day begins with a weather report: wind, its direction, temperature, thermals and clouds at launch for each hour from 7 AM to 8 PM. At most 80% of it is right. WEATHER REPORT at the set-up area opens it again.
-  - Days have a temperature. It is low in the morning, highest just after midday and lower again in the evening, some days are warm and some cool, and it gets 3.6°F colder for every 1,000 ft you climb.
-  - In career mode you get cold without warm clothes. Ice grows in from the edges of the screen, and your hands lose their grip on the bar until you hardly steer at all. Fly lower to warm up. In the other modes you are dressed for it.
-  - The shop sells gloves ($20), warm pants ($30) and a warm jacket ($100). Each helps, and with all three on the cold does nothing to you.
-  - The glass-off comes only on warm days without over-development.
-  - DEV > TEMPERATURE picks how warm the days are, also for the day under way.
-- DEV Build 569: longer work in career mode (SOS-217).
-  - An 8 hour shift, at your usual pay an hour. It has to end by 8 PM, so start by noon.
-  - Big jobs: on some days one or two come up that take 5 to 12 hours and pay one sum, from $100 to $300. That is more an hour than any other work. The WORK button says BIG JOB while there is one.
-  - A big job that nobody takes is gone after 45 minutes to 2 hours of the day. There are none during a Wingman Weekend.
-- DEV Build 568: full days that you can't count on (SOS-201). On DEV only.
-  - The wind no longer comes up the hill all day. From mid-morning on it turns for half an hour to an hour at a time: across the launch, which is hard and at times impossible, or from behind, when you can only wait. Late afternoon has the most of it, the evening little.
-  - About one day in seven it blows over the back from late morning to the evening. Nobody launches then: fly early, or wait for the evening.
-  - One day in five over-develops, mostly around the peak hours: the clouds grow until they shut out the sun, and then nothing lifts any more, neither thermals nor ridge nor glass-off. On some of these days the sky opens again in the evening.
-  - The set-up area says what the air is doing now, and the day's results say what spoiled it. The other pilots wait for a launch window too.
-  - School days in career mode stay calm and steady.
-  - DEV > WEATHER picks the kind of day, also for the day under way.
+- Try-out Build 690.1 (try-out page only, not on `dev`): GOLDEN HOUR, a new game mode, and the first thing you see. You start in the air beside Lookout's cliff with the sun going down, and race it 16 km along the ridge to the Point. Lights along the trail, rings and camps give daylight back; thermals are flown straight through and throw you up; flying close and collecting fills a boost for Space. Touching the mountain never ends a run: you are bumped clear and lose 3 seconds. Only the sunset ends it, and the result tells you how close you came. Six courses, five gliders that are unlocked by reaching camps and the Point, its own music and sounds, and its own effects. The game as it was is one tap away: Classic Sink or Soar.
+- DEV Build 690: a rating now passes all your training, not just the hills: the two Alpha flights and the first two Falcon flights at Lookout too. You start with whole days of flying on the Falcon, on day 4, with the pay and recognition those four flights give.
+- DEV Build 689: a pilot who already has a rating can skip the training hills. At the end of the great flying day that opens a new career, Dusty asks, with a button for each: sleep till the training hills, or I have a rating, to the mountain. With a rating you wake at Lookout on day 2 with the $40 for the day, as after the last lesson. SKIP now goes on to that question instead of straight to the hills.
+- DEV Build 688 (DEV only): aerotow days in career mode. Once you have 10 flights, about 1 day in 5 blows from the north or the south. The mountain is shut on such a day, and the set-up area offers AEROTOW FROM THE FIELD for $10 a tow. Without $10 you work first. Before your 10th flight there are no such days, and competitions and Wingman Weekends have none.
+- DEV Build 687 (DEV only): aerotow, after the first flights on it. Pulling in and pushing out on tow now work as in free flight (they were the wrong way round). The tow line is tied to your chest. When the tug turns, the rope takes you round with it as long as you sit behind it or a little to the inside: cheat in slightly as it starts to turn. In a tighter turn, or from the outside, you have to bank too. The follow cam sits lower on tow, so you see better where you are behind the plane. The cart's grey pads are gone: the base tube lies in two small saddles outside your hands.
+- DEV Build 686 (DEV only): north and south wind days. In Daily flying at Lookout, about 1 day in 5 the wind blows from the north or the south all day, along the landing field. Nobody launches the mountain in that. The set-up area tells you it is an aerotow day, and TO THE RAMP becomes AEROTOW FROM THE FIELD: you start on the cart behind the tug, from the end of the field that the wind comes over. DEV > WEATHER can pick a north or a south day. Not in career mode, competitions or the Wingman Weekend yet.
+- DEV Build 685: the school's rental Falcon can't be totaled. Its worst crash breaks the control frame, which the school fixes for free. A career with a totaled rental gets it back in one piece.
+- DEV Build 684: the graphics level (Max, Ultra, High, Low) is now picked in GRAPHICS SETTINGS, so you can change it from the pause menu without ending your flight. It is no longer a row of its own in SETTINGS. High + effects and Phone reload the game, so in a flight they are greyed out.
+- DEV Build 683: rolling with a controller is no longer twitchy. Throwing the stick over used to snap the wing over, worst on the Falcon and the Malibu and right off the launch; now it rolls in about half as fast there, and faster game time makes the stick no sharper. Full stick still gives a full turn, except in the first seconds off the launch. Time no longer speeds up by itself while you hold the stick a little to one side.
+- DEV Build 682 (DEV only): aerotow from the field, a first version to try. In free flight and freestyle at Lookout, LAUNCH has a new choice, Aerotow from the field. You start on a cart in the landing field, on a rope behind a new, detailed Dragonfly, from the end of the field that the wind comes over. Tap when ready. On the roll keep the wings level and leave the bar alone: the glider flies off the cart by itself (pushed out it comes off too slow and drops). Then stay behind the tug. Too far to a side the rope rolls you further out, a lockout, and the tug pilot lets you go; the same too high or too low. The tug climbs 900 ft a minute in a wide circle to the left toward the mountain. When it finds a thermal its pilot holds an arm out and waves it up and down: tap to release, or stay on to 2,500 ft. The older Aerotow start in the air is still there.
+- DEV Build 681: in career mode, mending the school's rental Falcon is free: a broken tube or control frame, a sail patch or a new sail.
+- DEV Build 680: a second Woody Valley harness, the Tenax 4: a racing pod with a long tail, black with a red top until you pick other harness and stripe colors. In career mode it costs $300 once you have a pod harness, and gives 2 points of efficiency where the pod gives 1, so the most a glider can have is now 15.
+- DEV Build 679: a new harness, the Woody Valley Libero: a black pod with one colored stripe down each side. Pick it in the workshop under Gear, with its side stripe in one of the maker's seven colors: red, turquoise, orange, lime green, white, blue or grey. In career mode it needs a pod harness of your own, and it flies the same as that one.
+- DEV Build 678: the workshop sorts the gliders by their maker. Pick Wills Wing or Moyes over the glider cards to see that maker's gliders.
+- DEV Build 677: wingovers on the Moyes Gecko lose height as on the Sport 3. Until now they cost it almost none.
+- DEV Build 676: a new glider, the Wills Wing T3 144, the topless competition wing that races the Litespeed RX. It flies in the open class, loops and rolls, climbs and turns a touch better than the Litespeed and glides a touch worse at speed. Its sail is Wills Wing's W design in your colors. In career mode the shop has it used and new, at the Litespeed's prices.
+- DEV Build 675: a new glider, the Moyes Malibu 2 166. It flies like the Falcon. Its sail comes in Moyes' own colors with a Technora mainsail, and the workshop colors its rim, mainsail and undersurface. It is in sport class, the Wingman Weekend and the career shop (used $150, new $450).
+- DEV Build 674: after an update the game no longer freezes on BUILDING WORLD. Every build's files have their own address, so a browser can't mix old and new ones. Already live, as 672.1r.
+- DEV Build 673: walking around the set-up area is a waddle: you rock from foot to foot and bounce with each step. You get around as fast as before.
+
+## Build 672.1r (2026-12-30): no more freeze on BUILDING WORLD after an update
+
+If you had opened the game a few hours before an update, your browser could mix the old build's files with the new page, and the game stopped at BUILDING WORLD. Now every build's files have their own address, so that can't happen. Nothing else changed.
+
+## Build 672r (2026-12-30): the pilot release: a great flying day, the Moyes Gecko, tougher aerobatics, and a scoreboard for all pilots
+
+DEV Builds 615 to 672 on top of 658r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first), the test menu, and photos and recording (a DEV switch). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit 699be0b.
+
+- A new career opens at Lookout with Dusty in person and a great flying day to watch: a dive down the ramp, a loop and out into the sunset. SKIP takes you straight to the training hills.
+- ALL PILOTS, on the MY BESTS page: a shared scoreboard for longest flight, farthest from launch, best competition day and best aerobatics, all time and this week (SOS-45). It shows your pilot name. Your best flights, how many you have flown and a random ID are stored on the game's server; a switch on that page stops sending.
+- On a phone, the first start asks whether you want to steer by TILT or TOUCH. The training hill lessons can be flown with TILT. NEXT shows again on Dusty's box pattern and landing cards.
+- A new glider, the Moyes Gecko 155, with Moyes' own sails. It is also the new picture behind the main menu.
+- Aerobatics: the monkey bar, a trick that pays by the second. Loops on the Litespeed are much easier. Big wingovers swing round over the top, with a smoother camera, and swoops are easier to hold.
+- Aerobatics can break your glider (SOS-242): stall it upside down and the wings fold, and a worn sail makes it likelier. Throw your parachute and you come down unhurt. In career mode you must own one.
+- Flying: steep turns cost height and hard turns slip, stalls recover by themselves, and full VG in a dive is twitchy. Only a cloud that is still building pulls you up into it; the others have weak lift under them.
+- Lookout's launch is rebuilt from photos of the real one, and the training hills start at a real sunrise.
+- Career mode: your pilot name, the instructor flies you to the landing field for your first ten mountain flights, launch hours are explained and you can rest till evening. Joe brings the first wingovers after 12 flights, Greg a first cross-country to the training hills, and Dusty teaches more. Used gliders keep their sail, and wires change efficiency.
+- The workshop has a Gear page for harness and helmet colors.
+- Shorter texts and settings. Everybody flies the realistic bar: the CONTROLS choice is gone. Competitions start from the COMPETITION page only. No highlights or analysis after training hill flights.
+
+## Build 658r (2026-12-30): ready for sinkorsoar.com
+
+DEV Build 658 alone on top of 614r. Once the new address is open, the old one sends you there and brings your career, bests, competitions and settings with you. Nothing changes until then.
+
+## Build 614r (2026-12-30): a new home screen, sound and music, a compact flight display, and guided first flights
+
+DEV Builds 612 to 614 on top of 611r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings, competitions and careers carry over. What each DEV build changed, in full, is in this file at commit 3cc19ac.
+
+- A new home screen, flight options, career cards and controls in the workshop's print style (SOS-253).
+- SOUND, on the home screen, in settings and in the pause menu: pick a button sound, set five levels or mute everything. Four original instrumentals, and sounds for the launch steps, the sail and touchdown.
+- A compact flight display: readings along the top and bottom edges, slimmer vario, VG and flare tracks, one speed button on small screens and one launch card below the glider (SOS-192).
+- Career: after the training hills you go straight to Lookout, and the instructor flies your first mountain flights out to downwind (SOS-254).
+- Full days at Lookout: the clock runs in real time at set-up and on the ramp. Hold SPEED UP THE DAY to wait less.
+- Wingovers: smoother, up to 145° of bank on the Sport 3 and 179° on the Litespeed RX, and more points the further you go (SOS-255).
+
+## Build 611r (2026-12-29): the workshop, assists that fly long flights, and energy, weather and cold in career mode
+
+DEV Builds 568 to 611 on top of 567r, at the owner's word. Held back on DEV: the rougher fall out of a thermal (to be tested first). Bests, saved flights, settings and competitions carry over; a game speed picked on the DEV screen needs picking again. What each DEV build changed, in full, is in this file at commit 2f2ac8a.
+
+- WORKSHOP, in the shop and on the main menu: set up your glider part by part and color by color, with the makers' own sail designs and Mylar panels on the Litespeed RX. Save your designs: three in career mode, as many as you like outside it (SOS-241).
+- Flying runs at 175% of the old speed, 125% for wingovers and landing. The launch is as before.
+- Long flights without a speed button: the calm camera and the thermal ride circle you up to cloud base, faster and faster. In career mode the thermal ride comes with the thermal assistant vario, in four levels; with it the glider also flies best glide to the next cloud. Fly hands off and time speeds up. THERMAL ASSISTANT CONTROL in SETTINGS switches it off.
+- Finer controls at 10x and 20x, held turns that slow time down, and 1x again before a crash.
+- A CINEMATIC button on the ramp and the landing approach for a side camera. The heavy sink tone in a fast dive is gone.
+- The menus and career mode are a field notebook, with no scrolling. PLAY EUROPE is off the main menu.
+- Career mode: energy and rest, temperature, cold and warm clothes, the 8 hour shift and big jobs, new tasks that all pay, new prices and pay, spare parts and rentals, more recognition, and tomorrow's weather.
+- People talk to you in career mode: Dusty, Willie, Roxy, Joe and Greg, with easier lessons and box pattern markers.
+- Whole days at Lookout: a weather report, wind that turns, tail days and over-development, and walking around the set-up area, where your gliders wait in the storage boxes.
+- Gliders: the Sport 3 and the Litespeed RX have their own wing shapes, new sails on the Falcons and the Alpha, and light shows through the sail from below.
+- Other pilots circle on the middle of the thermal.
 
 ## Build 567r (2026-12-28): career mode, whole days at Lookout, the training hills, and a launch you balance
 

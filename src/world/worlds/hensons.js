@@ -53,13 +53,11 @@
   /* Real map detail, from the launch outwards along the ridge and into the valley. Sets in open-data/h*-detail.js
      (map-detail/tools/build_hensons_detail.py), each a box in this frame (a = x, c = z): chm (tree heights, USGS lidar), dem (ground, USGS
      1 m lidar DEM) and bld (Overture, ODbL). Finer sets blend over coarser ones; each fades out over its box's edge (fade m). Hand-made
-     things (ramp, pad, roads, the LZ lidar, the launch clearing, the lip) still win. SW.FEAT.realDetail. */
-  const HDS = SW.FEAT.realDetail
-    ? [SW.hvalleyDetail, SW.hridgeDetail, SW.hlaunchDetail]
-        .filter(Boolean)
-        .map(D => ({ ...PARTS.detailSet(D), f: D.fade || 200 }))
-        .sort((p, q) => q.D.step - p.D.step)
-    : []; // coarse first: finer sets blend over them
+     things (ramp, pad, roads, the LZ lidar, the launch clearing, the lip) still win. */
+  const HDS = [SW.hvalleyDetail, SW.hridgeDetail, SW.hlaunchDetail]
+    .filter(Boolean)
+    .map(D => ({ ...PARTS.detailSet(D), f: D.fade || 200 }))
+    .sort((p, q) => q.D.step - p.D.step); // coarse first: finer sets blend over them
   let hdDW = 0; // how much of the last hdDem point was real ground
   function hdDem(x, z, h) {
     hdDW = 0;

@@ -5,13 +5,14 @@
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 'use strict';
 SW.worldFileSizes = {
-  "src/world/worlds/site-air.js": 43723,
+  "src/world/worlds/site-air.js": 43846,
   "src/world/worlds/site-parts.js": 19415,
   "src/world/worlds/lookout-data.js": 75725,
   "src/world/worlds/region-data.js": 130407,
   "src/world/worlds/lookout-hidem.js": 44634,
   "src/world/worlds/lookout-hidem2.js": 48923,
-  "src/world/worlds/lookout-lz.js": 30885,
+  "src/world/worlds/lookout-lz.js": 30927,
+  "src/world/worlds/lookout-launch.js": 49177,
   "src/world/worlds/open-data/lookout-detail.js": 480104,
   "src/world/worlds/open-data/cloudland-detail.js": 419262,
   "src/world/worlds/open-data/covenant-detail.js": 53228,
@@ -20,18 +21,19 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 140541,
+  "src/world/worlds/lookout.js": 131929,
+  "src/world/worlds/open-data/hills-detail.js": 85272,
+  "src/world/worlds/hills-ground.js": 11382,
+  "src/world/worlds/hills.js": 14492,
+  "src/world/worlds/lookout-hills.js": 4985,
   "src/world/worlds/open-data/hvalley-detail.js": 138537,
   "src/world/worlds/open-data/hridge-detail.js": 121216,
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,
   "src/world/worlds/hensons-data.js": 141713,
   "src/world/worlds/hensons-lz-data.js": 53090,
-  "src/world/worlds/hensons.js": 50306,
+  "src/world/worlds/hensons.js": 50240,
   "src/world/worlds/joined.js": 5693,
-  "src/world/worlds/valley-thermals.js": 13279,
-  "src/world/worlds/open-data/hills-detail.js": 85272,
-  "src/world/worlds/hills-ground.js": 11382,
-  "src/world/worlds/hills.js": 10258
+  "src/world/worlds/valley-thermals.js": 13279
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -100,4 +102,3 @@ Object.assign(SW.worlds, {
     }
   }
 });
-if (!SW.FEAT.trainingHills) delete SW.worlds.hills; // (on DEV only)

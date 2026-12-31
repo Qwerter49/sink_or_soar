@@ -306,6 +306,7 @@ ${X.TREE_AIR_GLSL}${X.maxGround.NOISE_GLSL}${X.NATURAL_GLSL}`;
       sz = (u - n) / s;
     if (Math.hypot(sx, sz) > 0.75) return null;
     if (W.standTop && W.standTop(x, z) > -1e8) return null;
+    if (W.bareGround && W.bareGround(x, z)) return null; // (gravel, dirt, turf mats)
     const rough = Math.abs(e + w - 2 * y) + Math.abs(u + n - 2 * y);
     return {
       x,

@@ -116,7 +116,7 @@ function dayLine() {
     h = sun ? sun.hour : 13,
     hh = Math.floor(h),
     mm = Math.floor((h - hh) * 60);
-  return `DAY ${SW.comp.day + 1} · WIND ${WLEVELS[wind.level].name.toUpperCase()} · ${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} PM · `;
+  return `DAY ${SW.comp.day + 1} · WIND ${WLEVELS[wind.level].name.toUpperCase()} · ${hh > 12 ? hh - 12 : hh}:${String(mm).padStart(2, '0')} PM`;
 }
 
 /* How much harder a cross wind pushes the wing over than an ordinary day's: more when a Full day's wind has swung round to the side (src/sim/day-weather.js).
@@ -133,26 +133,15 @@ function launchControl(dt, vRun) {
   const gusting = 40 * hk * U.smooth(7.5, 11, LW.speed),
     side = Math.abs(LW.from) < 90 ? Math.sign(LW.from) * U.smooth(22, 45, Math.abs(LW.from)) * Math.min(1, LW.speed / 5) : 0;
   const LS = SW.launchStance;
-  if (LS.on()) {
-    // It goes on from how the glider was held standing: the pressure on the bar holds the nose, a lean stays until it is corrected
-    LS.running(dt);
-    const rough = hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting;
-    const nose = Math.max(LS.NOSE.low, LS.lift(q) + rough - LS.bar(input.pitch));
-    // (at the training hills a high nose is no crash: the wing lifts off too soon and sinks back onto the grass, src/sim/hill-flight.js)
-    S.lA += 3 * (nose - S.lA) * dt;
-    if (staysUpright()) S.lA = Math.min(S.lA, NOSE_POP - 0.5);
-    const pushed = LS.gentle() * hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + LS.sway();
-    S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
-    return launchHeld(dt);
-  }
-  // Pulling in hard only pins the nose low: the bar alone can never nose it in, and pushing out alone does not pop it in calm air. Strong wind
-  // wants a firm pull-in to hold the nose down.
-  const pb = input.pitch > 0 ? 45 * input.pitch : 11 * input.pitch;
-  S.lA +=
-    3 *
-    (Math.max(NOSE_IN + 3, (12 - 3 * launchWK()) * q + hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting - pb) - S.lA) *
-    dt; // a strong gust is more than the bar can hold
-  S.lB += 3 * (hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + 22 * input.roll - S.lB) * dt; // and so is a strong cross
+  // It goes on from how the glider was held standing: the pressure on the bar holds the nose, a lean stays until it is corrected
+  LS.running(dt);
+  const rough = hk * (1.5 * Math.max(0, LW.dHead) + 0.6 * chop) + 0.75 * gusting;
+  const nose = Math.max(LS.NOSE.low, LS.lift(q) + rough - LS.bar(input.pitch));
+  // (at the training hills a high nose is no crash: the wing lifts off too soon and sinks back onto the grass, src/sim/hill-flight.js)
+  S.lA += 3 * (nose - S.lA) * dt;
+  if (staysUpright()) S.lA = Math.min(S.lA, NOSE_POP - 0.5);
+  const pushed = LS.gentle() * hk * (crossPush() * (-3.2 * LW.cross * Math.min(va / 17, 1.5) - 30 * side) + 0.4 * chop) + LS.sway();
+  S.lB += 3 * (pushed + LS.keeps() * S.lB + 22 * input.roll - S.lB) * dt;
   return launchHeld(dt);
 }
 // Is the glider still in hand? False: the launch is blown.
@@ -205,14 +194,8 @@ const coarseUI = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').ma
 function startLaunch() {
   if (state !== 'ready') return;
   const stop = SW.career.stop(); // (career mode: the wind or the hour changed while you stood here)
-  if (stop) return showFlash(stop, 'bad');
-  if (SW.launchStance.on())
-    SW.launchStance.begin(); // (the bar, the nose and the wings stay as they are held)
-  else {
-    S.lA = 0;
-    S.lB = 0;
-    centreBar(); // (src/sim/flight.js)
-  }
+  if (stop) return SW.career.timeShut() ? SW.careerUi.page('hours') : showFlash(stop, 'bad');
+  SW.launchStance.begin(); // (the bar, the nose and the wings stay as they are held)
   state = 'launch';
   store.set('flights', String(flightsFlown() + 1));
   showFlash('GO!', 'trick');
@@ -237,6 +220,8 @@ function goProne() {
 }
 /* A tap on the screen (or Space): start the run when ready, go prone after take-off. */
 function launchTap() {
+  if (SW.breakup.tapped()) return; // broken in the air: it throws the parachute (src/sim/breakup.js)
+  if (SW.aerotow && SW.aerotow.tapped()) return; // on the cart: go; on the rope: release (src/sim/aerotow.js)
   if (SW.tow && SW.tow.on && state === 'flying') {
     SW.tow.release();
     return;
@@ -256,36 +241,57 @@ const uprightSink = v => {
   return GL.uprightSink * fast ** (fast > 1 && staysUpright() ? 5 : 2);
 };
 const UPRIGHT_SINK = 0.45; // m/s: hanging upright in the harness is draggy; going prone cleans it up
-/* The prompt in the middle of the screen: tap to launch, then tap to go prone. */
+/* Keep the launch action and checks at the foot of the screen. Update only the readings that change. */
+function launchCheck(id, words, good) {
+  const label = $(id);
+  if (label.textContent !== words) label.textContent = words;
+  label.classList.toggle('lwBad', !good);
+}
+function launchInfo(stance) {
+  const steer =
+    steering.by() === 'tilt' && stance.levelling()
+      ? 'HOLD PHONE IN FLYING POSITION'
+      : steering.tiltFailed() && coarseUI()
+        ? 'NO TILT · DRAG TO STEER'
+        : '';
+  const retry = xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3` : '';
+  return [SW.careerUi.cue(), dayLine(), retry, steer].filter(Boolean).join(' · ');
+}
 function updateLaunchUI() {
   $('lessonCue').textContent = SW.lessons.cue(); // (in the air, during a lesson: src/modes/lessons.js)
+  if (SW.lessons.on() && (state === 'ready' || state === 'launch')) updatePip(); // (the lesson's barrel, from the start: ui/hud.js)
   const tap = coarseUI() ? 'TAP' : 'SPACE',
     ready = state === 'ready',
     run = state === 'launch',
-    prone = !noProne() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
-  const fin = !ready && !run && !prone && state === 'flying' && !SW.lessons.on() ? landingCue(tap) : null; // (a lesson has its own cues)
-  count.hidden = !(ready || run || prone || fin);
+    prone = !noProne() && !SW.breakup.on() && state === 'flying' && S.upright && (S.airT <= 8 || S.agl >= FINAL_AGL);
+  const broke = SW.breakup.cue(tap); // (broken in the air: src/sim/breakup.js)
+  const fin = !ready && !run && !prone && state === 'flying' && !SW.lessons.on() && !SW.breakup.on() ? landingCue(tap) : null; // (a lesson has its own cues)
+  count.classList.toggle('broke', !!broke);
+  count.hidden = !(ready || run || prone || fin || broke);
   if (count.hidden) return;
   count.classList.add('ready');
-  $('lessonLine').textContent = ready ? SW.lessons.task() : ''; // (src/modes/lessons.js)
-  $('countN').textContent = ready ? tap : '';
-  const cs = $('countS');
+  const cs = $('countS'),
+    card = $('launchCard'),
+    line = $('launchBrief');
+  card.hidden = !ready;
+  cs.hidden = ready;
+  count.classList.toggle('launching', ready || run);
+  const quiet = SW.careerUi.quiet();
+  $('lessonLine').textContent = ready && !quiet ? SW.lessons.task() : '';
+  if (!ready) line.textContent = '';
   if (ready) {
     const [txt, good] = launchWindGrade(),
       LS = SW.launchStance,
-      off = LS.on() ? LS.cue() : '';
-    cs.innerHTML =
-      SW.careerUi.cue() +
-      dayLine() +
-      (xcMode() && launchTries ? `LAUNCH ATTEMPT ${launchTries + 1} OF 3 · ` : '') +
-      (steering.by() === 'tilt' && (!LS.on() || LS.levelling())
-        ? 'HOLD YOUR PHONE THE WAY YOU WANT TO FLY · '
-        : steering.tiltFailed() && coarseUI()
-          ? 'NO TILT HERE, DRAG TO STEER · '
-          : '') +
-      `${tap} TO ${S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}` +
-      `<br><span class="${good ? 'lwGood' : 'lwBad'}">LAUNCH WIND ${spdF(LW.speed)} ${spdU()} · ${txt}</span>` +
-      (LS.on() ? `<br><span class="${off ? 'lwBad' : 'lwGood'}">${off || (good ? 'LEVEL \u00b7 GO' : 'LEVEL \u00b7 HOLD IT')}</span>` : '');
+      off = LS.cue(),
+      brief = quiet ? '' : launchInfo(LS),
+      action = `${tap} TO ${!quiet && S.edgeD >= 0 ? 'STEP OFF' : 'RUN'}`,
+      windText = quiet ? '' : `WIND ${spdF(LW.speed)} ${spdU()} · ${txt}`,
+      trim = off || (quiet ? '' : good ? 'LEVEL · GO' : 'LEVEL · HOLD IT');
+    if (line.textContent !== brief) line.textContent = brief;
+    if ($('launchAction').textContent !== action) $('launchAction').textContent = action;
+    $('launchChecks').hidden = !windText && !trim;
+    launchCheck('launchWind', windText, good);
+    launchCheck('launchTrim', trim, !off);
   } else if (run) {
     const cue =
       S.lA > 7
@@ -298,6 +304,7 @@ function updateLaunchUI() {
               ? 'LEFT WING UP · LEAN LEFT'
               : '';
     cs.innerHTML = `<span class="${cue ? 'lwBad' : 'lwGood'}">${cue || 'NOSE LEVEL'}</span>`;
-  } else if (fin) cs.innerHTML = `<span class="${fin[1] ? 'lwGood' : 'lwBad'}">${fin[0]}</span>`;
+  } else if (broke) cs.innerHTML = `<span class="lwBad">${broke[0]}</span>`;
+  else if (fin) cs.innerHTML = `<span class="${fin[1] ? 'lwGood' : 'lwBad'}">${fin[0]}</span>`;
   else cs.textContent = `${tap} TO GO PRONE`;
 }

@@ -1,6 +1,7 @@
 /* Cinematic launch and landing: the follow camera goes round to the side of the glider and slightly in front of it while you run and take off, and again
-   from the last metres of a landing until you stand. The flight is not touched. It is the player's own setting, Cinematic launch and landing
-   (SETTINGS and the pause menu), and only for the follow camera. Not at the training hills, whose lessons need the view ahead.
+   from the last metres of a landing until you stand. The flight is not touched. It is off unless the player asks for it: with the CINEMATIC button, which shows on the ramp and on the landing
+   approach and counts for that one launch or landing, or for all of them with the setting Cinematic launch and landing (SETTINGS and the pause
+   menu). Only for the follow camera. Not at the training hills, whose lessons need the view ahead.
 
    It picks the side with more room, and does nothing where trees or the hill leave none. Looking around works as always (placeChase, render/camera.js).
 
@@ -17,6 +18,7 @@
     back: 2.6, // ...and back behind the glider
     air: 4, // s after takeoff it starts to go back
     land: 13, // m over the ground: it goes to the side for the landing
+    offer: 60, // m over the ground: the button shows for the landing
     again: 30, // m: ...and back if you climb away
     room: 1.5, // m that it needs over the ground and to the trees
     ahead: [0, 1.5, 3, 5] // s ahead that it looks for that room
@@ -26,8 +28,17 @@
     on = false,
     tried = false, // it has looked for room on this launch or landing
     side = 1, // 1: to the glider's right
-    psi = null; // rad: the glider's heading, smoothed
-  const picked = () => (store.get('cine') ?? (store.get('tryouts') === '0' ? '0' : '1')) !== '0';
+    psi = null, // rad: the glider's heading, smoothed
+    offered = false, // the button is showing
+    once = null; // what the button asked for: 'up', this launch; 'down', this landing
+  const picked = () => store.get('cineOn') === '1';
+  const btn = $('btnCine');
+  const phase = () => (state === 'ready' ? 'up' : 'down');
+  function offer(show) {
+    offered = show;
+    btn.hidden = !show;
+    if (show) btn.setAttribute('aria-pressed', once === phase());
+  }
   const heading = () => {
     const v = state === 'ready' || state === 'launch' || landed ? S.heading : S.vdir;
     return Math.atan2(v.x, -v.z);
@@ -54,15 +65,21 @@
   // Once a picture. dt: s of real time
   function step(dt) {
     if (state === 'paused') return;
+    const can = camMode === 'chase' && !staysUpright();
     if (['ready', 'menu', 'loading', 'setup'].includes(state)) {
       k = 0;
       on = tried = false;
       psi = null;
+      if (state !== 'ready' || once !== 'up') once = null;
+      offer(state === 'ready' && can && !picked());
       return;
     }
-    const may = picked() && camMode === 'chase' && !staysUpright(),
-      off = state === 'launch' || (state === 'flying' && S.airT < CINE.air),
-      down = (state === 'flying' && S.airT > 8 && landArea() && S.agl < (on ? CINE.again : CINE.land)) || (landed && on);
+    const off = state === 'launch' || (state === 'flying' && S.airT < CINE.air),
+      final = state === 'flying' && S.airT > 8 && landArea(),
+      down = (final && S.agl < (on ? CINE.again : CINE.land)) || (landed && on),
+      may = can && (picked() || once === (off ? 'up' : 'down'));
+    if (!off && once === 'up') once = null;
+    offer(can && !picked() && final && S.agl < CINE.offer);
     if (!may || !(off || down)) on = tried = false;
     else if (!on && !tried) {
       tried = true;
@@ -93,9 +110,18 @@
   const show = () => ticks.forEach(t => (t.checked = picked()));
   for (const t of ticks)
     t.addEventListener('change', () => {
-      store.set('cine', t.checked ? '1' : '0');
+      store.set('cineOn', t.checked ? '1' : '0');
       show();
     });
   show();
-  SW.cineCam = { CINE, step, blend, k: () => k, side: () => side };
+  btn.addEventListener('mousedown', e => e.preventDefault()); // (no focus: Space stays the game's)
+  function tap() {
+    once = once === phase() ? null : phase();
+    btn.setAttribute('aria-pressed', once === phase());
+  }
+  btn.addEventListener('click', () => {
+    tap();
+    btn.blur();
+  });
+  SW.cineCam = { CINE, step, blend, tap, offered: () => offered, k: () => k, side: () => side };
 })();

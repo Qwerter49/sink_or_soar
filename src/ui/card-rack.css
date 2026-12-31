@@ -1,0 +1,788 @@
+/* Simulator Card Rack. Loaded after journal.css. Layout uses the same pages, focus targets and turn controls as journal.js.
+   The two title fonts are shared with the workshop. See fonts/ for licenses. */
+@font-face {
+  font-family: 'Bowlby One';
+  src: url(fonts/bowlby-one.woff2) format('woff2');
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Special Elite';
+  src: url(fonts/special-elite.woff2) format('woff2');
+  font-display: swap;
+}
+:root {
+  --display: 'Bowlby One', Impact, sans-serif;
+  --dots: radial-gradient(#efe6cf18 1px, transparent 1.25px) 0 0/7px 7px;
+  --print: radial-gradient(#392f2333 0.8px, transparent 1.25px) 0 0/4px 4px;
+  --cut: polygon(0 0, 99% 1%, 100% 98%, 1% 100%);
+  --stamp: 3px 4px #181613;
+}
+html #menu.rackOpen,
+html.jBook #menu.rackOpen {
+  padding: 0;
+  overflow: hidden;
+  background: var(--j-ink);
+}
+html #menu.rackOpen #menuCard {
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--dots), var(--j-ink);
+  box-shadow: none;
+  zoom: 1 !important;
+  transform: none;
+  gap: 0;
+  overflow: auto;
+}
+#menu #rackHome:not([hidden]) {
+  --ink: var(--j-ink);
+  --red: var(--rust);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  overflow: auto;
+  font: clamp(15px, 1.5vw, 23px)/1.2 var(--f-type);
+  color: var(--paper);
+  text-align: left;
+  zoom: 1 !important;
+}
+#rackHome :is(button, summary) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#rackHome .ic {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+/* Tool pages can still opt into the simulator's live camera with ?menu=live. */
+html:not(.sw-still) #menu.rackOpen,
+html:not(.sw-still) #menu.rackOpen #menuCard {
+  background: transparent;
+}
+html:not(.sw-still) #rackHome /* rack.jpg: the Gecko 155 among the clouds, a still taken in the game on Max graphics, 1600 x 900. */
+.rackView::before {
+  background: linear-gradient(#efe6cf66, transparent 35%, #181613aa);
+}
+html:not(.sw-still) #rackHome :is(.rackFoot, .rackModes) {
+  background: var(--dots), var(--j-ink);
+}
+#rackHome .rackView {
+  position: relative;
+  flex: 1 0 148px;
+  isolation: isolate;
+  container-type: size;
+  overflow: hidden;
+}
+.rackView::before,
+.rackView::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+}
+.rackView::before {
+  background:
+    linear-gradient(0deg, #301a127a, transparent 24%),
+    url(pictures/rack.jpg) 0 80% / max(100vw, min(129vw, 375cqh)) auto no-repeat #ecdfc5;
+  filter: sepia(0.19) saturate(1.28) contrast(1.06);
+}
+.rackView::after {
+  background: var(--print);
+  opacity: 0.24;
+}
+.rackTop,
+#rackHome .rackTool,
+#rackHome .rackFoot,
+.rackFoot > button,
+#rackHome #btnFlyLast .flyT {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+}
+.rackTop {
+  padding: max(12px, env(safe-area-inset-top)) max(3.6vw, env(safe-area-inset-right)) 0 max(3.6vw, env(safe-area-inset-left));
+  gap: 0.85em;
+  justify-content: flex-end;
+}
+#rackHome .rackTool,
+#rackHome #btnFlyLast,
+#rackHome .rackTile {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--stamp);
+  border: none;
+  border-radius: 0;
+  letter-spacing: 0;
+  font: inherit;
+  text-align: left;
+  padding: 0.6em 0.82em;
+  transform: rotate(-1.2deg);
+}
+#rackHome #btnSettings {
+  color: var(--paper);
+  background: var(--ink);
+  transform: rotate(1deg);
+}
+#rackHome #btnFlyLast {
+  position: absolute;
+  bottom: 9%;
+  right: 3.6vw;
+  background: var(--red);
+  color: var(--paper);
+  width: clamp(195px, 23vw, 380px);
+}
+#rackHome #btnFlyLast .flyT {
+  font: 400 1.25em/1 var(--display);
+  justify-content: space-between;
+}
+#flyLastSub {
+  display: block;
+  font-size: 0.77em;
+  margin-top: 0.28em;
+}
+#rackHome #gameTitle {
+  font: 400 min(8.7vw, 26cqh)/0.96 var(--display);
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
+  transform: rotate(-4deg);
+  position: absolute;
+  left: 5%;
+  top: 26%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: fit-content;
+  filter: drop-shadow(0.055em 0.07em 0 #120f0bc7);
+}
+#rackHome #gameTitle span {
+  display: block;
+  padding: 0.08em 0.16em 0.06em;
+  color: var(--ink);
+  background: var(--paper);
+  clip-path: var(--cut);
+  position: relative;
+}
+#rackHome #gameTitle span:nth-of-type(2) {
+  background: var(--ink);
+  color: var(--paper);
+  margin: -0.025em 0 0 0.13em;
+  transform: rotate(1.8deg);
+}
+#rackHome #gameTitle i {
+  font: 400 0.37em/0.96 var(--display);
+  position: absolute;
+  left: 88%;
+  top: 30%;
+  transform: rotate(11deg);
+  background: var(--red);
+  color: var(--paper);
+  z-index: 1;
+  padding: 0.24em;
+  clip-path: var(--cut);
+}
+#rackHome #gameTitle small {
+  position: absolute;
+  bottom: 3%;
+  left: 103%;
+  font: 700 0.19em/1 var(--f-hand) !important;
+  color: var(--paper) !important;
+  background: var(--red);
+  padding: 0.23em;
+}
+#rackHome .rackModes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.85vw;
+  padding: clamp(18px, 5vh, 50px) 3.6vw 0.5em;
+}
+#rackHome .rackTile {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 0.47em 0.47em 0.72em;
+  position: relative;
+  box-shadow: 3px 5px #080704b0;
+  transition: transform 0.14s;
+}
+#rackHome .rackTile:nth-child(even) {
+  transform: rotate(1deg);
+}
+#rackHome #btnComp {
+  transform: rotate(-0.5deg);
+}
+#btnCareer.continued::after {
+  content: 'Continue';
+  position: absolute;
+  top: -0.38em;
+  right: -0.1em;
+  transform: rotate(4deg);
+  color: var(--paper);
+  background: var(--red);
+  font: 0.9em/1 var(--f-type);
+  padding: 0.32em 0.48em;
+}
+#rackHome .rackPrint {
+  height: min(9.3vw, 16vh);
+  background:
+    var(--art) center/100% 100% no-repeat,
+    var(--print),
+    #d1c4a6;
+}
+#btnCareer {
+  --art: url(pictures/rack-career.svg);
+}
+#btnSim {
+  --art: url(pictures/rack-custom.svg);
+}
+#btnComp {
+  --art: url(pictures/rack-comp.svg);
+}
+#btnWorkshop {
+  --art: url(pictures/rack-workshop.svg);
+}
+#rackHome .rackTile .flyT {
+  font: 400 clamp(13px, 1.85vw, 34px)/1.1 var(--display);
+  padding: 0.59em 0.2em 0.24em;
+  letter-spacing: -0.025em;
+}
+#rackHome .rackTile .opt-s {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font: 0.85em/1.18 var(--f-type);
+  padding: 0.2em 0.26em 0;
+  opacity: 1;
+  color: inherit;
+}
+#rackHome .rackFoot {
+  gap: 1.5em;
+  padding: 0.4em 3.6vw max(0.8em, env(safe-area-inset-bottom));
+  font-size: 0.93em;
+}
+#rackHome .rackFoot > button,
+#rackMore summary {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  padding: 0.35em 0;
+}
+#menu #rackHome .steerLabel {
+  color: var(--paper);
+  font: 700 1em var(--f-hand);
+}
+#rackHome .steerPick .opt {
+  padding: 0.35em 0.6em;
+  min-height: 0;
+  background: var(--paper);
+  font: 700 1em var(--f-hand);
+}
+#rackHome .steerPick .opt[aria-pressed='true'] {
+  background: var(--red);
+  color: var(--paper);
+}
+#rackMore {
+  margin-left: auto;
+  position: relative;
+}
+#rackMore summary {
+  list-style: none;
+}
+#rackMore:not([open]) .rackExtra {
+  display: none;
+}
+#rackMore summary::after {
+  content: '  +';
+}
+#rackMore[open] summary::after {
+  content: '  −';
+}
+#rackMore .rackExtra {
+  position: absolute;
+  right: 0;
+  bottom: 100%;
+  width: min(330px, 88vw);
+  padding: 1em;
+  background: var(--ink);
+  color: var(--paper);
+  border: 2px solid;
+  box-shadow: 6px 6px #0008;
+  max-height: 78dvh;
+  overflow: auto;
+}
+#rackMore .rackTool {
+  display: inline-flex;
+  margin: 0 0.45em 0.64em 0;
+  font-size: 14px;
+}
+#rackMore :is(p, a) {
+  color: inherit;
+  font: 13px/1.3 var(--f-type);
+}
+#rackHome button:is(:focus-visible, .padFocus),
+#rackMore summary:focus-visible {
+  outline: 3px solid #dfa54e;
+  outline-offset: 2px;
+}
+@media (hover: hover) {
+  #rackHome #cardSim .rackTile:hover {
+    transform: translateY(-5%) rotate(-1deg);
+    background: #fff6df;
+  }
+  #rackHome .rackTool:hover,
+  #rackHome #btnSettings:hover,
+  #rackHome .rackFoot > button:hover,
+  #rackMore summary:hover {
+    color: #dfa54e;
+    background: var(--ink);
+  }
+  #rackHome #btnFlyLast:hover {
+    background: #ae382c;
+  }
+}
+#rackHome #cardSim .rackTile:active,
+#rackHome button:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+#rackHome :is(#btnBoard, #btnClips, #btnSettings, #btnHowHome) {
+  text-transform: lowercase;
+}
+#rackHome :is(#btnBoard, #btnClips, #btnSettings, #btnHowHome) span {
+  text-transform: lowercase;
+  display: inline-block;
+}
+#rackHome :is(#btnBoard, #btnClips, #btnSettings, #btnHowHome) span::first-letter {
+  text-transform: uppercase;
+}
+@media (max-aspect-ratio: 1/1), (max-width: 610px) and (min-height: 500px) {
+  #rackHome .rackView {
+    flex-basis: 195px;
+  }
+  .rackView::before {
+    background-size:
+      cover,
+      max(162vw, 182cqh) auto;
+    background-position:
+      center,
+      32% 73%;
+  }
+  #rackHome #gameTitle {
+    font-size: min(11vw, 22cqh);
+    top: 24%;
+  }
+  #rackHome .rackModes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1em 4vw;
+    padding: 1.5em 4vw 0.5em;
+  }
+  #rackHome .rackPrint {
+    height: min(20vw, 10vh);
+  }
+  #rackHome .rackTile .flyT {
+    font-size: clamp(12px, 3.6vw, 26px);
+  }
+  #rackHome .rackTile .opt-s {
+    font-size: clamp(11px, 2.8vw, 16px);
+  }
+  #rackHome #btnFlyLast {
+    right: 4%;
+    bottom: 5%;
+    width: auto;
+    max-width: 72%;
+    font-size: 0.87em;
+  }
+  #rackHome .rackFoot {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.2em 0.8em;
+  }
+  #rackHome .steerRow {
+    order: 4;
+    justify-content: center;
+    width: 100%;
+  }
+  #rackHome .rackTop {
+    font-size: 0.86em;
+  }
+  #rackHome .rackTool {
+    padding: 0.65em 0.6em;
+  }
+}
+@media (max-width: 500px) {
+  #rackHome .rackTop {
+    gap: 0.6em;
+  }
+  #rackHome .rackFoot {
+    font-size: clamp(12px, 3.65vw, 15px);
+  }
+  #rackHome .rackTile {
+    padding: 0.36em 0.36em 0.55em;
+  }
+}
+@media (max-height: 525px) and (orientation: landscape) {
+  #menu #rackHome {
+    font-size: 13px;
+  }
+  #rackHome .rackView {
+    flex-basis: 130px;
+  }
+  #rackHome .rackModes {
+    padding-top: 1.1em;
+    padding-bottom: 0.2em;
+  }
+  #rackHome .rackTile {
+    padding: 0.35em 0.35em 0.45em;
+  }
+  #rackHome .rackTile .flyT {
+    font-size: clamp(10px, 1.8vw, 17px);
+    padding-top: 0.42em;
+  }
+  #rackHome .rackTile .opt-s {
+    font-size: 11px;
+  }
+  #rackHome .rackTop {
+    padding-top: max(6px, env(safe-area-inset-top));
+  }
+  #rackHome #gameTitle {
+    font-size: min(8vw, 25cqh);
+    top: 30%;
+  }
+  #rackHome #btnFlyLast {
+    min-width: 0;
+    width: 26vw;
+    font-size: 12px;
+  }
+  #rackHome .rackFoot {
+    padding-block: 0.4em max(0.4em, env(safe-area-inset-bottom));
+    gap: 1em;
+  }
+  #rackHome .rackPrint {
+    height: min(7.2vw, 14vh);
+    background-size:
+      contain,
+      4px 4px,
+      auto;
+  }
+  #rackHome .rackTile .opt-s {
+    -webkit-line-clamp: 1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    display: block;
+  }
+  #rackHome #btnFlyLast .flyT {
+    font-size: 1.08em;
+  }
+  #rackHome .rackTool {
+    padding: 0.5em 0.7em;
+  }
+}
+@media (max-width: 660px) and (orientation: landscape) {
+  #rackHome .steerLabel {
+    display: none;
+  }
+  #rackHome .rackTile .opt-s {
+    font-size: 10px;
+  }
+  #rackHome #btnFlyLast {
+    width: 28vw;
+  }
+  #rackHome .rackTop {
+    font-size: 12px;
+  }
+}
+/* All simulator pages share the workshop stock, heavy outlines and pressed selection. */
+#simulator .overlay:not(.rackOpen) {
+  background: var(--dots), #181613ba;
+}
+#simulator .overlay:not(.rackOpen) > .card,
+#setupCareer,
+#loading .card {
+  background: var(--paper);
+  border: 2px solid var(--j-ink);
+  color: var(--j-ink);
+  border-radius: 1px;
+  box-shadow: 6px 7px #100f0dcc;
+  font-family: var(--f-type);
+}
+@media (orientation: landscape) and (min-width: 600px) {
+  #careerCard .card::after {
+    content: '';
+    grid-area: map;
+    align-self: center;
+    width: 100%;
+    max-height: 100%;
+    aspect-ratio: 2;
+    background:
+      url(pictures/rack-career.svg) center/contain no-repeat,
+      var(--print),
+      #d1c4a6;
+  }
+}
+#menu [data-world='lookout'] {
+  --site: url(pictures/rack-lookout.svg);
+}
+#menu [data-world='hensons'] {
+  --site: url(pictures/rack-hensons.svg);
+}
+#menu [data-world='hills'] {
+  --site: url(pictures/rack-hills.svg);
+}
+@media (min-width: 900px) and (min-height: 520px) {
+  html.jBook #menu #menuCard .jLeaf[data-page='site'] {
+    column-count: 1;
+  }
+  #menu #worlds {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    padding: 8px 4px 15px;
+    column-gap: 16px !important;
+  }
+  #menu #worlds .opt {
+    align-items: stretch;
+    min-width: 0;
+    padding: 10px 10px 14px;
+  }
+  #menu #worlds .opt::before {
+    content: '';
+    width: 100%;
+    aspect-ratio: 2;
+    display: block;
+    background:
+      var(--site) center / cover no-repeat,
+      var(--print),
+      #d1c4a6;
+    margin-bottom: 10px;
+  }
+  #menu #worlds .opt .opt-t {
+    font: 400 19px/1.2 var(--display);
+    text-transform: uppercase;
+    margin-bottom: 0.25em;
+  }
+  #menu #worldBlurb {
+    max-width: 70ch;
+  }
+}
+@media (orientation: portrait) {
+  #menu #worlds .opt {
+    display: grid;
+    grid-template-columns: 26% 1fr;
+    column-gap: 10px;
+    flex-basis: 100%;
+    align-content: center;
+  }
+  #menu #worlds .opt::before {
+    content: '';
+    grid-row: 1/3;
+    align-self: stretch;
+    justify-self: stretch;
+    min-height: 42px;
+    background:
+      var(--site) center / cover no-repeat,
+      var(--print),
+      #d1c4a6;
+  }
+}
+#simulator .overlay:not(.rackOpen) > .card h2 {
+  font: 400 clamp(22px, 3.1vw, 40px)/1.08 var(--display);
+  color: var(--j-ink);
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  transform: none;
+}
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt),
+#setupCareer .btn,
+#loading .btn,
+#careerCard #ccTabs button {
+  border-radius: 1px;
+  box-shadow: 2px 3px var(--j-ink);
+  border: 2px solid var(--j-ink);
+  transform: none;
+  transition: transform 0.12s;
+}
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt),
+#setupCareer .btn,
+#loading .btn {
+  color: var(--j-ink);
+  background: #faf3df;
+}
+#simulator .overlay:not(.rackOpen) > .card :is(.btn:not(.ghost), .opt[aria-checked='true'], .opt[aria-pressed='true']),
+#setupCareer .btn.new,
+#loading .btn:not(.ghost),
+#careerCard #ccTabs button[aria-current='page'] {
+  color: var(--paper);
+  background: var(--rust);
+}
+#simulator .overlay:not(.rackOpen) > .card .btn,
+#setupCareer .btn {
+  font-family: var(--f-hand);
+  font-weight: 800;
+  text-transform: uppercase;
+}
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt):enabled:hover {
+  border-color: var(--rust);
+  transform: translateY(-1px);
+}
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt):active {
+  box-shadow: none;
+  transform: translate(2px, 2px);
+}
+#simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt):focus-visible {
+  outline: 3px solid #ce943f;
+  outline-offset: 2px;
+}
+#careerCard #ccTabs button:not([aria-current='page']) {
+  background: var(--j-ink);
+  color: var(--paper);
+}
+#menu .pick .opt .opt-s {
+  opacity: 1;
+}
+#menu .pick .opt .opt-t {
+  font-weight: 800;
+}
+#menu .mpage .pick > span:first-child {
+  font-family: var(--f-hand);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+#menu #gliders .opt::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: clamp(42px, 8vh, 82px);
+  background:
+    var(--wing) center/contain no-repeat,
+    var(--print),
+    #d1c4a6;
+  margin-bottom: 0.35em;
+}
+[data-glider='falcon'],
+[data-glider='alpha'] {
+  --wing: url(pictures/rack-wing0.svg);
+}
+[data-glider='sport'],
+[data-glider='gecko'] {
+  --wing: url(pictures/rack-wing1.svg);
+}
+[data-glider='rx'],
+[data-glider='t3'] {
+  --wing: url(pictures/rack-wing2.svg);
+}
+#soundMix {
+  z-index: 110;
+  justify-content: center;
+  overflow: auto;
+}
+#soundMix .card {
+  width: min(480px, 96vw);
+  height: auto;
+  max-height: 100%;
+  overflow: auto;
+  margin: auto;
+  gap: 1em;
+  padding: clamp(14px, 3vh, 30px);
+  text-align: center;
+}
+#soundMix h2 {
+  margin: 0;
+}
+#soundMix .row {
+  flex-wrap: nowrap;
+  gap: 0.7em;
+}
+html #soundMix.overlay .card :is(.btn, .opt) {
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  font: 800 19px/1 var(--f-hand);
+  padding: 0.65em 0.25em;
+  letter-spacing: 0.04em;
+  min-width: 0;
+  text-transform: uppercase;
+  text-align: center;
+}
+#mixLevels label {
+  display: grid;
+  grid-template-columns: 5em 1fr 3em;
+  gap: 0.7em;
+  align-items: center;
+  text-align: left;
+  min-height: clamp(34px, 6vh, 54px);
+  font: clamp(13px, 2vw, 17px) var(--f-type);
+}
+#mixLevels output {
+  text-align: right;
+}
+#mixLevels input {
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  accent-color: var(--rust);
+  cursor: pointer;
+}
+@media (max-height: 520px) {
+  #simulator .overlay:not(.rackOpen) > .card h2 {
+    font-size: 22px;
+  }
+  #menu #gliders .opt::before {
+    display: none;
+  }
+  #soundMix .card {
+    gap: 8px;
+    padding: 10px 20px;
+  }
+  html #soundMix.overlay .card :is(.btn, .opt) {
+    padding: 0.4em 0.25em;
+    font-size: 16px;
+  }
+  #mixLevels label {
+    min-height: 28px;
+  }
+}
+@media (max-width: 370px) {
+  #rackHome .rackTool {
+    font-size: 12px;
+    padding: 0.6em;
+  }
+  #rackHome .rackTile .flyT {
+    font-size: 11px;
+  }
+  #rackHome #btnFlyLast {
+    font-size: 11px;
+    bottom: 4%;
+  }
+  #rackHome .rackView {
+    flex-basis: 182px;
+  }
+  .rackView::before {
+    background-size:
+      cover,
+      max(155vw, 182cqh) auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rackHome .rackTile,
+  #simulator .overlay:not(.rackOpen) > .card :is(.btn, .opt) {
+    transition: none;
+  }
+}

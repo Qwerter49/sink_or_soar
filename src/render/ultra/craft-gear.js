@@ -1,6 +1,6 @@
 /* Max graphics: what the glider and the pilot are made of, and the light on them.
    One shader draws everything on a craft but the sail and the wires: cloth, webbing, leather, carbon, metal, paint, the visor, the screen of
-   the instrument. Each face knows its slot (SLOTS): a colour, how smooth it is and a kind, and the kind draws the fine work per pixel (weave,
+   the instrument. Each face knows its slot (craft-slots.js): a colour, how smooth it is and a kind, and the kind draws the fine work per pixel (weave,
    stitches, wrinkles) by formula or from two small pictures. So a whole pilot is one draw call, whatever they wear.
    Moving parts: every point follows one or two bones (a matrix each, in the craft's own frame), so a sleeve bends at the elbow.
 
@@ -14,8 +14,8 @@
 
    From a chase camera thin tubes and straps are drawn a little thicker (THIN), or they would break up into dashes.
 
-   To change: SLOTS (colours, 0xrrggbb; rough 0 mirror .. 1 matt; metal; coat: clear lacquer on top), SHADE, ENV.
-   Uses: render/ultra/core.js, textures.js, render/cloud-shade.js, THREE.
+   To change: SLOTS in craft-slots.js, SHADE, ENV.
+   Uses: render/ultra/core.js, craft-slots.js, textures.js, render/cloud-shade.js, THREE.
    Used by: render/ultra/craft.js, craft-pilot.js, craft-frame.js, craft-sail.js.
 */
 (function () {
@@ -27,48 +27,7 @@
   const SCREEN_LIGHT = 1.25; // how bright white is on the instrument's screen (sunlight is 3.5)
   const SHADE = { px: 1536, reach: 4.1, mid: [0, -1.15, -0.15], far: 7, none: 80, skip: [2, 3] }, // m: the box round the frame and the pilot, and its middle; it is drawn every 2nd frame, from far m on every 3rd, from none m on no more
     ENV = { w: 512, h: 256, every: 1.5 };
-  /* kind: 0 plain, 1 flying suit, 2 webbing, 3 carbon, 4 harness (its picture), 5 glove leather, 6 helmet paint, 7 visor, 8 grip tape,
-     9 brushed metal, 10 screen, 11 soft cloth, 12 a glove. as: the scheme colour it takes. */
-  const SLOTS = {
-    pod: { color: 0x1b2a45, rough: 0.62, kind: 4, as: 'pod' },
-    suit: { color: 0x656669, rough: 0.88, kind: 1 },
-    chest: { color: 0x656669, rough: 0.88, kind: 11 }, // the suit without its panels
-    accent: { color: 0x19a3d6, rough: 0.7, kind: 11, as: 'stripe' },
-    black: { color: 0x232428, rough: 0.86, kind: 11 },
-    glove: { color: 0x25262a, rough: 0.6, kind: 5 },
-    hand: { color: 0x303136, rough: 0.6, kind: 12 }, // the glove itself: its panels and seams
-    palm: { color: 0x4b4d50, rough: 0.72, kind: 5 },
-    helmet: { color: 0xf3f6f9, rough: 0.35, kind: 6, coat: 1, as: 'helmet' },
-    visor: { color: 0x05070a, rough: 0.04, kind: 7 },
-    webbing: { color: 0x2a2b2f, rough: 0.8, kind: 2 },
-    loop: { color: 0x8d2f28, rough: 0.75, kind: 2 }, // the hang loop and the parachute handle
-    alloy: { color: 0xc4c8cc, rough: 0.34, metal: 1, kind: 9 },
-    dark: { color: 0x2b2d31, rough: 0.38, metal: 0.8, kind: 9 }, // black anodised
-    steel: { color: 0xb9bbbd, rough: 0.24, metal: 1, kind: 0 },
-    carbon: { color: 0x2a2b2e, rough: 0.42, metal: 0.55, kind: 3, coat: 1 },
-    grip: { color: 0x252527, rough: 0.9, kind: 8 },
-    plastic: { color: 0x232428, rough: 0.5, kind: 0 },
-    rubber: { color: 0x18191b, rough: 0.72, kind: 0 },
-    white: { color: 0xe6e8ea, rough: 0.4, kind: 0 },
-    screen: { color: 0xffffff, rough: 0.5, kind: 10, coat: 0.45 },
-    bumper: { color: SW.vario.AMBER, rough: 0.62, kind: 0 }, // the instrument's rubber edge
-    cord: { color: 0xf0b91e, rough: 0.75, kind: 0 }, // the VG rope (render/vg-rope.js COLOR.rope)
-    sole: { color: 0x5b5a56, rough: 0.85, kind: 0 },
-    boot: { color: 0x2c2b2a, rough: 0.7, kind: 5 },
-    brass: { color: 0x9a7b3e, rough: 0.35, metal: 1, kind: 0 },
-    cone: { color: 0xdfe3e6, rough: 0.36, kind: 13, coat: 0.5, as: 'le' }, // the nose cone
-    pocket: { color: 0x1b2a45, rough: 0.75, kind: 11, as: 'te' }, // the cloth round the keel
-    tint: { color: 0x808890, rough: 0.35, metal: 0.9, kind: 9 }, // anodised in the scheme's colour (set by paint)
-    // at the training hills (craft-pilot-apron.js; the colours of render/lesson-gear.js)
-    apron: { color: SW.apron.COLORS.cloth, rough: 0.92, kind: 11 },
-    shirt: { color: SW.apron.COLORS.shirt, rough: 0.9, kind: 11 },
-    denim: { color: SW.apron.COLORS.jeans, rough: 0.92, kind: 11 },
-    skin: { color: SW.apron.COLORS.skin, rough: 0.55, kind: 0 },
-    lid: { color: 0xf3f6f9, rough: 0.35, kind: 0, coat: 1, as: 'helmet' },
-    sneaker: { color: SW.apron.COLORS.shoes, rough: 0.8, kind: 11 }
-  };
-  const NAMES = Object.keys(SLOTS),
-    slot = Object.fromEntries(NAMES.map((n, i) => [n, i]));
+  const { SLOTS, NAMES, slot } = X.slots;
 
   /* ---------- Pictures ---------- */
   // Cloth: r fine wrinkles, g broad folds, b woven threads, a leather grain. All tile.
@@ -145,7 +104,7 @@ void main() { vec2 a = (vUv - 0.5) * vec2(6.2831853, 3.1415927); vec3 d = vec3(c
   /* ---------- Shared by the gear, the sail and the wires ---------- */
   // swSail: does the sail stand in the way from p along d (both in the craft's frame, m)? x: 0 no .. 1 yes, y and z: where on it (u -1..1, c 0 the front .. 1 the back).
   const LIGHT_GLSL = `
-uniform vec4 uWing; uniform vec3 uSunG; uniform mat3 uViewG; uniform vec3 uGlow; uniform float uOwn; uniform mat4 uShadeM;
+uniform vec4 uWing; uniform vec2 uEdge[${SW.wing.EDGES}]; uniform float uTwo; uniform vec3 uSunG; uniform mat3 uViewG; uniform vec3 uGlow; uniform float uOwn; uniform mat4 uShadeM;
 uniform highp sampler2DShadow tShade; uniform sampler2D tEnv; uniform sampler2D tSail; uniform sampler2D tCloth;
 varying vec3 vCraft;
 vec3 swSail(vec3 p, vec3 d, float soft) {
@@ -155,11 +114,13 @@ vec3 swSail(vec3 p, vec3 d, float soft) {
   if (d.y < 0.03 || uWing.y < 0.01) return vec3(0.0);
   float t = (uWing.w - p.y) / d.y; float x = (p.x + d.x * t) / uWing.x; t = (uWing.w - 0.16 * min(x * x, 1.5) - p.y) / d.y;
   if (t <= 0.0) return vec3(0.0);
-  vec3 q = p + d * t; float s = abs(q.x) / uWing.x, a = (-2.5 + 2.9 * s) * uWing.z, b = (0.95 - 0.1 * s) * uWing.z, w = 0.004 + soft * t;
+  vec3 q = p + d * t; float s = abs(q.x) / uWing.x, w = 0.004 + soft * t, k = min(s, 0.999) * ${(SW.wing.EDGES - 1).toFixed(1)}; int i = int(k);
+  vec2 e = mix(uEdge[i], uEdge[i + 1], fract(k)) * uWing.z; float a = e.x, b = e.y; // its front and back edge there
   return vec3(smoothstep(0.03, 0.16, d.y) * smoothstep(-w, w, q.z - a) * smoothstep(-w, w, b - q.z) * smoothstep(-w, w, (1.0 - s) * uWing.x), q.x / uWing.x, clamp((q.z - a) / max(b - a, 0.05), 0.0, 1.0));
 }
 vec3 swSailColor(vec2 at, float wide) { // the lit cloth from below, over a patch wide m across (a pixel of its picture is 2.5 mm)
-  vec3 c = textureLod(tSail, vec2(at.x * 0.5 + 0.5, 1.0 - at.y), clamp(log2(max(wide, 0.003) / 0.0025), 0.0, 9.0)).rgb; return c * c * uGlow; }
+  float down = 1.0 - at.y; if (uTwo > 0.5) down = down * 0.5 + (at.y > 0.86 ? 0.5 : 0.0); // (the undersail, and behind it the upper skin)
+  vec3 c = textureLod(tSail, vec2(at.x * 0.5 + 0.5, down), clamp(log2(max(wide, 0.003) / 0.0025), 0.0, 9.0)).rgb; return c * c * uGlow; }
 float swShadow(vec3 p) { // the frame and the pilot between this point and the sun
   if (uOwn < 0.5) return 1.0;
   vec3 q = (uShadeM * vec4(p, 1.0)).xyz; if (any(greaterThan(abs(q - 0.5), vec3(0.499)))) return 1.0;
@@ -315,6 +276,8 @@ ${LIT}`
     return {
       uPaint: { value: paint },
       uWing: { value: { x: 5, y: 1, z: 1, w: 0.02 } }, // half span (m), is it there, its depth against the model, height of its underside (m)
+      uEdge: { value: SW.wing.edges('falcon') }, // its front and back edge from the middle to the tip (render/wing-shape.js)
+      uTwo: { value: 0 }, // 1: it has an undersail
       uSunG: { value: { x: 0, y: 1, z: 0 } },
       uViewG: { value: new Float32Array(9) },
       uGlow: { value: { x: 1, y: 1, z: 1 } },
@@ -482,7 +445,9 @@ void main() { ${SKIN} gl_Position = projectionMatrix * modelViewMatrix * (swB * 
     _c3 = new THREE.Matrix3(),
     _v = new THREE.Vector3();
   // V: a craft's values; root: its top object; half: half its span (m); deep: its depth against the model; there: is the sail whole.
-  function aim(V, root, half, deep, there, picture) {
+  function aim(V, root, half, deep, there, picture, key) {
+    V.uEdge.value = SW.wing.edges(key);
+    V.uTwo.value = SW.wing.of(key) ? 1 : 0;
     _q3.setFromMatrix4(root.matrixWorld).transpose(); // (it only turns, so this is the way back)
     _v.copy(E.SUN_DIR).applyMatrix3(_q3);
     Object.assign(V.uSunG.value, { x: _v.x, y: _v.y, z: _v.z });

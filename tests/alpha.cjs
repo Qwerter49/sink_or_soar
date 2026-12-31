@@ -3,7 +3,6 @@
      land   the hills' own launch and landings (src/sim/hill-flight.js): the run, a flare onto the feet, the wheels, a belly flop, and the Falcon goes farther
      hills  whole flights there: upright from the run to the landing, whatever is pressed; the apron and the wheels come and go with site and glider
      menu   it is offered at the hills only, and a lesson does not change the glider you fly elsewhere
-     off    without the training hills there is no Alpha, also not from a saved game
    Run: npm run alpha. Each part runs in its own process. Needs three (npm install).
    What it can't show: how it looks (tests/playtest). */
 'use strict';
@@ -15,7 +14,6 @@ function check(what, ok, got) {
 }
 const within = (what, v, lo, hi) => check(`${what}: ${v.toFixed(2)}`, v >= lo && v <= hi, [lo, hi]);
 function game() {
-  global.SW_FEATURES = { trainingHills: true };
   const H = require('./harness.cjs')(undefined, 3, true);
   check('the game loads', !H.errors.length, H.errors);
   H.run(`store.set('mode', 'free'); mode = 'free'; store.set('windLevel', '0');
@@ -65,7 +63,6 @@ const PARTS = {
         'the same lying down',
         'e => { S.pos.y += 2500; E.world.uprightOnly = S.upright = false; random(100)(e); E.world.uprightOnly = true; }'
       ],
-      ['simplistic controls', "e => { ctlMode = 'simple'; fly(4, 1, 0, e); fly(10, -1, 1, e); ctlMode = 'real'; }"],
       ['twice the speed', 'e => { simSpeed = 2; fly(6, 1, 0, e); fly(12, -1, 1, e); simSpeed = 1; }']
     ]) {
       const w = H.run(`worst(${how})`);
@@ -82,7 +79,7 @@ const PARTS = {
     const H = game();
     H.run(`E.loadWorld('hills'); worldKey = 'hills'; E.liftAt = () => 0;
       var flight = (key, bar) => { applyGlider(key); resetRun(); state = 'ready'; input.pitch = input.roll = 0; startLaunch();
-        const out = { prone: 0, asked: 0, dressed: SW.apron.on, wheels: SW.wheels.sides[1].visible };
+        const out = { prone: 0, asked: 0, dressed: SW.apron.on, wheels: SW.wheels.mine[1].g.visible };
         for (let n = 0; n < 3600 && (state === 'launch' || state === 'flying'); n++) {
           input.pitch = state === 'launch' ? clamp(0.12 + S.lA / 12, -1, 1) : bar(); input.roll = state === 'launch' ? clamp(-S.lB / 10, -1, 1) : 0;
           wind.t += 1 / 60; E.update(1 / 60, 0); updateWind(); if (state === 'launch') stepLaunch(1 / 60); else { measureProx(); step(1 / 60); if (state === 'flying') { launchTap(); goProne(); updateLaunchUI(); } }
@@ -102,7 +99,7 @@ const PARTS = {
     // The wheels: round in real metres, clear of the uprights and of the flight instrument
     const w =
       H.run(`(() => { applyGlider('alpha'); resetRun(); glider.position.set(0, 0, 0); glider.quaternion.set(0, 0, 0, 1); glider.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(SW.wheels.sides[1].children[0].children[0]), s = box.getSize(new V3()), R = rig.scale, W = SW.wheels.WHEEL;
+      const box = new THREE.Box3().setFromObject(SW.wheels.mine[1].turns.children[0]), s = box.getSize(new V3()), R = rig.scale, W = SW.wheels.WHEELS.big;
       const top = FRAME.A.clone().multiply(R), low = FRAME.BR.clone().multiply(R), y = low.y + W.r, k = (y - low.y) / (top.y - low.y);
       return { size: s.toArray(), low: box.min.y - low.y, gap: low.x + (top.x - low.x) * k - box.max.x, pod: box.min.x - W.vario * low.x, king: FRAME.king.visible, open: SW.airframe.single(),
         straight: Math.abs(SW.baseTube.point(0, new V3()).z - FRAME.BR.z), turn: FRAME.gripTurn }; })()`);
@@ -117,7 +114,7 @@ const PARTS = {
     const snapped =
       H.run(`(() => { const were = rig.children.length; state = 'flying'; S.airT = 20; crashCause = 'ground'; S.vel.set(0, -14, -14); S.v = 20; S.pos.y = E.gridH(S.pos.x, S.pos.z) + 2; crash();
       let wheels = 0; rig.traverse(o => { if (o.name === 'wheel' && !FRAME.base.children.includes(o)) wheels++; }); const gone = !FRAME.base.visible; resetRun();
-      return { tier: S.crashTier, gone, wheels, back: FRAME.base.visible && SW.wheels.sides[-1].visible, tidy: rig.children.length === were }; })()`);
+      return { tier: S.crashTier, gone, wheels, back: FRAME.base.visible && SW.wheels.mine[0].g.visible, tidy: rig.children.length === were }; })()`);
     check(
       'a snapped base tube keeps a wheel on each half, and the next flight has them back',
       (!snapped.gone || snapped.wheels === 2) && snapped.back && snapped.tidy,
@@ -125,7 +122,7 @@ const PARTS = {
     );
     // Back at Lookout: the pod again
     const back = H.run(`(() => { E.loadWorld('lookout'); worldKey = 'lookout'; applyGlider('falcon'); resetRun();
-      return { on: SW.apron.on, pod: LEGS.pod.every(o => o.visible), legs: LEGS.mat.color.getHex() === arms[0].arm.material.color.getHex(), wheels: SW.wheels.sides[1].visible, stays: staysUpright() }; })()`);
+      return { on: SW.apron.on, pod: LEGS.pod.every(o => o.visible), legs: LEGS.mat.color.getHex() === arms[0].arm.material.color.getHex(), wheels: SW.wheels.mine[1].g.visible, stays: staysUpright() }; })()`);
     check('at Lookout the pilot has the pod harness again', !back.on && back.pod && back.legs && !back.wheels && !back.stays, back);
   },
 
@@ -208,6 +205,11 @@ const PARTS = {
         far: $('resGates').textContent, points: !$('resParts').hidden || !$('resBest').parentElement.hidden })`);
     };
     const again = async what => {
+      // Dusty says how it went on a card over the results (src/ui/talk.js): Space presses through it
+      for (let i = 0; i < 6 && P.run('SW.careerUi.open()'); i++) {
+        P.run(`dispatchEvent({ type: 'keydown', code: 'Space', key: ' ', repeat: false, preventDefault() {}, stopPropagation() {} })`);
+        await P.wait(0.1);
+      }
       P.run(
         `for (const type of ['keydown', 'keyup']) dispatchEvent({ type, code: 'Space', key: ' ', repeat: false, preventDefault() {}, stopPropagation() {} })`
       );
@@ -247,12 +249,12 @@ const PARTS = {
     const tree = await (async () => (
       await P.wait(25, "!document.getElementById('result').hidden"),
       P.run(
-        `({ state, tier: S.crashTier, broke: CRASH.damage, hurt: youInjured(), title: $('resTitle').textContent, sub: $('resSub').textContent })`
+        `({ state, tier: S.crashTier, broke: CRASH.damage, hurt: youInjured(), title: $('resTitle').textContent, said: $('ccBody').textContent })`
       )
     ))();
     check(
       'a tree: one bent downtube, nobody hurt',
-      tree.state === 'crashed' && tree.tier === 1 && /downtube/.test(tree.broke) && !tree.hurt && /trees/.test(tree.sub),
+      tree.state === 'crashed' && tree.tier === 1 && /downtube/.test(tree.broke) && !tree.hurt && /trees/.test(tree.said),
       tree
     );
     await again('after a tree');
@@ -268,7 +270,10 @@ const PARTS = {
     const list = () => P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`),
       now = () => P.run('GL.key'),
       saved = () => P.run("store.get('glider')");
-    check('at Lookout: the three gliders, without the Alpha', list() === 'falcon,sport,rx' && now() === 'rx', [list(), now()]);
+    check('at Lookout: the six gliders, without the Alpha', list() === 'falcon,malibu,sport,gecko,rx,t3' && now() === 'rx', [
+      list(),
+      now()
+    ]);
     P.run("switchWorld('hills')");
     check(
       'at the hills: the Alpha is picked, the Falcon offered',
@@ -293,13 +298,6 @@ const PARTS = {
     P.run("switchWorld('lookout')");
     check('...and the Litespeed at Lookout', P.run('GL.key') === 'rx' && P.run("store.get('glider')") === 'rx', P.run('GL.key'));
     check('no errors', !P.errors.length, P.errors);
-  },
-  off() {
-    global.SW_FEATURES = { trainingHills: false };
-    const H = require('./harness.cjs')();
-    check('the game loads', !H.errors.length, H.errors);
-    check('without the training hills there is no Alpha', H.run('GLIDERS.alpha === undefined'));
-    check('...and picking it gives the Sport 3', H.run(`applyGlider('alpha'); GL.key`) === 'sport', H.run('GL.key'));
   }
 };
 

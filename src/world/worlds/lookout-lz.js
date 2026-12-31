@@ -649,6 +649,7 @@
   const neDist = (u, v) => (u > 120 && u < 420 && v > -720 && v < -360 ? segD(ROADS[2][0], u, v) : 1e9); // (lookout.js cuts the foothills' saddle along it)
   const roadNear = (u, v, r) => ROADS.some(([pts, w]) => segD(pts, u, v) < w / 2 + r);
   SW.lookoutLZ = {
+    redHouse: B.find(b => b.k === 'red'),
     roadNear,
     P,
     halfW,

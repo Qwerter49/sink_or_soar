@@ -1,19 +1,33 @@
-/* Ideas being tried out, each with its own switch on the DEV screen (TRY OUT), so that they can be flown one by one or together. The ideas and
-   how they work: docs/EASY-SOARING.md. A file that brings an idea registers it; with its switch off the game flies as it did without that file.
-     SW.tryouts.add(key, name, note, atFirst, flies)   puts a switch on the DEV screen. atFirst: false for one that starts switched off; flies: true for
-                                       one that flies the glider, which in career mode takes the thermal assistant vario (sim/thermal-skill.js)
-     SW.tryouts.on(key)                is it switched on? They are until the player switches one off, but for those that start off
-   Over all of them stands the player's own setting, Thermal assistant control (SETTINGS and the pause menu; SW.tryouts.assist(), setAssist(yes)):
-   off, none of them does anything, whatever the DEV screen says.
-   Uses: app/shared.js (store, $); sim/thermal-skill.js once the game runs. Used by: the files named in docs/EASY-SOARING.md. The tests start with all of them off (tests/harness.cjs). */
+/* The assists: what flies the glider for you or speeds up time by itself. The ideas and how they work: docs/EASY-SOARING.md. A file that brings one registers
+   it, and asks on() whether it works at the moment; with all of them off the game flies as it does without those files.
+
+     in career mode     they are part of the upgrades: those marked `vario` come with the thermal assistant vario, and get better with the hours flown with it
+                        (sim/thermal-skill.js). The others help every career pilot. The player can switch all of them off: Thermal assistant control, in
+                        SETTINGS and the pause menu
+     everywhere else    they are off, but for those marked `on` (calm camera, thermal ride), which are on until switched off. The DEV screen has a
+                        switch for each
+
+     SW.tryouts.add(key, name, note, { career, custom, on })   career: 'all', 'vario' or 'no'. custom: false for one without a switch on the DEV
+                                                       screen. on: true for one that is on in custom flights
+     SW.tryouts.on(key)                does it work in this flight?
+     SW.tryouts.set(key, yes)          the switch for custom flights. SW.tryouts.assist(), setAssist(yes): the career pilot's own setting
+   Uses: app/shared.js (store, $); sim/thermal-skill.js and modes/career.js once the game runs. Used by: the files named in docs/EASY-SOARING.md.
+   The tests start with all of them off, in career mode too (the save `tryouts` = 0: tests/harness.cjs, page.cjs). */
 (() => {
   'use strict';
   const list = [];
-  const off = new Set(); // the ones that are off until they are picked
-  const flying = new Set(); // the ones that need the vario in career mode
-  const picked = key => (store.get('try.' + key) ?? store.get('tryouts') ?? (off.has(key) ? '0' : '1')) !== '0'; // its own switch
-  const assist = () => store.get('assist') !== '0';
-  const on = key => assist() && picked(key) && !(flying.has(key) && !SW.thermalSkill.level());
+  // Its switch for custom flights. The ones on by default are saved as `on.key`: a switch saved while they were off by default no longer counts.
+  const saved = key => (list.find(q => q.key === key)?.byDefault ? 'on.' : 'try.') + key;
+  const picked = key => {
+    const byDefault = list.find(q => q.key === key)?.byDefault && store.get('tryouts') !== '0';
+    return (store.get(saved(key)) ?? (byDefault ? '1' : '0')) === '1';
+  };
+  const assist = () => (store.get('assist') ?? store.get('tryouts')) !== '0';
+  const on = key => {
+    if (!SW.career.on()) return picked(key);
+    const { career } = list.find(q => q.key === key);
+    return assist() && (career === 'all' || (career === 'vario' && SW.thermalSkill.level() > 0));
+  };
   const ticks = ['optAssist', 'optAssist2'].map($);
   const show = () => ticks.forEach(t => (t.checked = assist()));
   const setAssist = yes => {
@@ -25,13 +39,14 @@
   const row = () => {
     const box = $('devTry');
     box.innerHTML = '';
-    for (const { key, name, note } of list) {
+    for (const { key, name, note, custom } of list) {
+      if (!custom) continue;
       const label = document.createElement('label'),
         tick = document.createElement('input');
       label.className = 'toggle';
       tick.type = 'checkbox';
       tick.checked = picked(key);
-      tick.addEventListener('change', () => store.set('try.' + key, tick.checked ? '1' : '0'));
+      tick.addEventListener('change', () => store.set(saved(key), tick.checked ? '1' : '0'));
       label.append(tick, ` ${name}: ${note}`);
       box.append(label);
     }
@@ -59,11 +74,9 @@
     on,
     assist,
     setAssist,
-    set: (key, yes) => store.set('try.' + key, yes ? '1' : '0'),
-    add(key, name, note, atFirst = true, flies = false) {
-      list.push({ key, name, note });
-      if (!atFirst) off.add(key);
-      if (flies) flying.add(key);
+    set: (key, yes) => store.set(saved(key), yes ? '1' : '0'),
+    add(key, name, note, { career = 'all', custom = true, on: byDefault = false } = {}) {
+      list.push({ key, name, note, career, custom, byDefault });
     }
   };
   for (const id of ['btnDev', 'btnDevPause'])

@@ -1,0 +1,10 @@
+<!-- hensons site print for the custom flight menu. Used by card-rack.css. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 120" preserveAspectRatio="xMidYMid slice">
+ <circle cx="75" cy="42" r="31" fill="#8c2a1f"/>
+ <path d="M0 20H75L37 16ZM131 31H240l-53-5ZM70 35l55-3-14 4Z" fill="#efe6cf"/>
+ <path fill="#a88755" d="M0 66L37 55 77 63 144 45 182 51 240 35V120H0Z"/><path fill="#efe6cf" d="M0 80L52 70 124 74 204 58 221 84 45 120H0Z"/><path fill="#181613" d="M0 29L44 45 103 66 141 84 100 82 0 105ZM240 34L175 62 152 84 76 102 0 112V120H240Z"/><path fill="#dfa54e" d="M240 50L181 68 155 87 201 71ZM3 34L58 56 11 45Z"/>
+ <g transform="translate(101 12) rotate(-11)">
+ <path d="M0 17L32 1 68 18 33 10Z" fill="#181613"/><path fill="#efe6cf" d="M15 12L32 3 30 9Z"/>
+ <path d="M32 9v9l-5 4h9M26 19l13 1" fill="none" stroke="#181613" stroke-width="2"/>
+ </g>
+</svg>

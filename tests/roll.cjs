@@ -22,13 +22,17 @@ const check = (ok, what) => {
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`);
 };
 // The share of the full roll rate each glider has at trim: the Falcon answers quickest, the Litespeed RX slowest.
-const AT_TRIM = { falcon: [0.4, 0.55], sport: [0.28, 0.4], rx: [0.2, 0.3] };
+const AT_TRIM = { falcon: [0.4, 0.55], sport: [0.28, 0.4], gecko: [0.28, 0.4], rx: [0.2, 0.3], t3: [0.2, 0.34] };
 for (const [key, vg] of [
   ['falcon', 0],
   ['sport', 0],
   ['sport', 1],
+  ['gecko', 0],
+  ['gecko', 1],
   ['rx', 0],
-  ['rx', 1]
+  ['rx', 1],
+  ['t3', 0],
+  ['t3', 1]
 ]) {
   console.log(`${key}, VG ${vg}`);
   const rate = (k, b, r) => H.run(`rtRate('${key}', ${vg}, ${k}, ${b}, ${r})`);

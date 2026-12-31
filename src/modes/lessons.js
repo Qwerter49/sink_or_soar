@@ -122,18 +122,18 @@
 
   // What was wrong with the flying of a big hill lesson, in a sentence; '' when it was as asked
   function fault({ turn, via, speed }) {
-    if (!path.length) return 'That flight was too short to count.';
+    if (!path.length) return 'Blink and you missed it. That one was too short to count, man.';
     if (speed) {
-      if (S.landKind === 'flop') return 'That was too much bar, and you hit hard. A little is enough.';
+      if (S.landKind === 'flop') return 'Whoa, too much bar and you hit hard. A little is plenty.';
       return barIn() < FAST.time
-        ? `The bar was in for ${barIn().toFixed(1)} seconds. It needs ${FAST.time}: ease it in soon after take-off.`
+        ? `You had the bar in ${barIn().toFixed(1)} seconds, and we want ${FAST.time}. Ease it in soon after take-off.`
         : '';
     }
-    if (via && !went(via)) return `Go ${side(via)} first: point at the barrel there and hold it a second, then come back.`;
+    if (via && !went(via)) return `Go ${side(via)} first, friend. Point at that barrel, hang there a second, then come back.`;
     if (!turn) {
       const most = path.filter(p => p[0] > HOLD.settle).reduce((m, p) => (Math.abs(p[1]) > Math.abs(m) ? p[1] : m), 0);
       return Math.abs(most) > HOLD.straight
-        ? `You drifted ${Math.round(Math.abs(most))} degrees to the ${side(most)}. Correct early, and gently.`
+        ? `You wandered ${Math.round(Math.abs(most))} degrees to the ${side(most)}. Fix it early and gently, no big moves.`
         : '';
     }
     const last = path.filter(p => p[0] >= path[path.length - 1][0] - HOLD.end),
@@ -144,12 +144,13 @@
         .map(p => round(p.way - p.to.way) * Math.sign(turn)),
       over = misses.length ? mean(misses) : 0; // more than 0: too far round; right at the barrel: 0
     if (Math.abs(over) > HOLD.off) {
-      if (flew * turn < 0 && Math.abs(flew) > HOLD.straight) return `That was a turn to the ${side(flew)}. This one goes ${side(turn)}.`;
+      if (flew * turn < 0 && Math.abs(flew) > HOLD.straight)
+        return `Ha, that was a turn to the ${side(flew)}. This one goes ${side(turn)}.`;
       return over > 0
-        ? `You went ${Math.round(over)} degrees past the barrel. Level your wings sooner.`
-        : `You stopped ${Math.round(-over)} degrees short of the barrel. Start the turn sooner.`;
+        ? `You sailed ${Math.round(over)} degrees past the barrel. Level your wings sooner.`
+        : `You came up ${Math.round(-over)} degrees short of the barrel. Start the turn sooner.`;
     }
-    return mean(last.map(p => Math.abs(p[2]))) > HOLD.bank ? 'You were still banked at the end. Level your wings before you are low.' : '';
+    return mean(last.map(p => Math.abs(p[2]))) > HOLD.bank ? 'Still banked at the end there. Level your wings before you get low.' : '';
   }
 
   // The cue for the turn under way; '' when the pilot is doing it
@@ -183,8 +184,17 @@
     return steer(l, way, bank);
   }
 
+  // The barrel to fly at now, for the marker over it (ui/hud.js): { x, z }, or null
+  function aim() {
+    const l = lesson();
+    if (!l || l.hill !== 'big') return null;
+    const angle = l.via && !went(l.via) ? l.via : l.turn || 0;
+    return SW.hillsGround.barrels(GL.key).find(b => b.angle === angle);
+  }
+
   SW.lessons = {
     LESSONS,
+    aim,
     cue,
     onPass: null,
     on: () => flying !== null,

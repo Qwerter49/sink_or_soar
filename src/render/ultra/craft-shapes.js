@@ -1,6 +1,6 @@
 /* Max graphics: the tools that model the glider and the pilot out of formulas (no downloaded models).
    new Kit() collects parts into one geometry, so that a whole pilot is one draw call. Each part has:
-     slot   what it is made of (render/ultra/craft-gear.js, SLOTS)
+     slot   what it is made of (render/ultra/craft-slots.js)
      bone   which moving part it follows: a number, or a function (u, v) -> [bone A, bone B, share of B] for cloth across a joint
      ao     0 a deep crease .. 1 open: a number or a function (u, v)
    The parts:
@@ -11,11 +11,11 @@
      box      a box with round edges
      blob     a body from a distance formula (sdf), for hands: smooth where fingers meet the palm
    Everything is in metres. Faces are seen from outside: u turns to the left about the way v goes; turn: true flips a sheet.
-   Uses: THREE. Used by: render/ultra/craft-pilot.js, craft-frame.js.
+   Uses: THREE. Used by: render/ultra/craft-pilot.js, craft-frame.js, src/workshop/.
 */
 (function () {
   'use strict';
-  const X = SW.ultra,
+  const X = SW.ultra || (SW.parts3d = SW.parts3d || {}), // (a phone's workshop: craft-slots.js)
     Vec = THREE.Vector3;
   const _a = new Vec(),
     _b = new Vec(),

@@ -203,7 +203,16 @@
     for (const g of F) {
       cyc(g, t);
       if (g.on && g.life > 0.3 && g.S * k * g.life >= 1.5)
-        out.push({ x: g.x, z: g.z, r: g.R * SW.day.now.width, w: g.S * k * g.life, top: base() - 30, g0: g.g0, lk: LEAN });
+        out.push({
+          x: g.x,
+          z: g.z,
+          r: g.R * SW.day.now.width,
+          w: g.S * k * g.life,
+          top: base() - 30,
+          young: SW.cloudAir.building(g.done),
+          g0: g.g0,
+          lk: LEAN
+        });
     }
     return out;
   }
@@ -248,13 +257,17 @@
     }
     const [cx, cz] = lean(f, cloudY(), Vm),
       { cloud, tall } = SW.day.now, // (small in the morning of a Full day, flat in its evening)
-      size = (0.45 + 0.55 * k) * cloud,
+      look = SW.cloudAir.look(f.done), // (building, built or dying)
+      high = tall * look.tall,
+      size = look.wide * (0.6 + 0.4 * k) * cloud,
       down = (cloudY() - f.g0) / Math.max(0.2, SUN.y); // how far along the sun's ray the ground is
     c.grp.visible = true;
-    c.grp.position.set(cx, base() + SW.CLOUD.up * cloud * tall, cz);
-    c.grp.scale.set(size, size * tall, size);
-    c.mat.opacity = 0.95 * k;
-    SW.cloudAir.set(c.air, cx, cz, size, k, f.S * f.life * RO_K[windLevel()], f.R * SW.day.now.width, LEAN, 0, tall);
+    c.grp.position.set(cx, base() + SW.CLOUD.up * size * high, cz);
+    c.grp.scale.set(size, size * high, size);
+    c.mat.opacity = 0.95 * k * look.solid;
+    c.mat.color.setScalar(1.3 * look.bright);
+    SW.cloudAir.set(c.air, cx, cz, size, k, f.S * f.life * RO_K[windLevel()], f.R * SW.day.now.width, LEAN, 0, high);
+    SW.cloudAir.age(c.air, f.done, f.S * RO_K[windLevel()] * SW.day.now.strength);
     c.shadow.x = cx - SUN.x * down;
     c.shadow.z = cz - SUN.z * down;
     c.shadow.r = 220 * size;

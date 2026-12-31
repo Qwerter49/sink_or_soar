@@ -1,7 +1,8 @@
 /* World: Lookout (Lookout Mountain Flight Park, Rising Fawn GA). Built from published site numbers:
    launch 2,020 ft MSL / 1,340 ft AGL, NW-facing radial ramp, ridge runs SW-NE, LZ 2,000 ft long, ~1 mile out at ~680 ft.
    Uses: util/util.js, world/worlds/lookout-data.js, world/worlds/lookout-hidem.js, world/worlds/lookout-hidem2.js,
-     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/open-data/lookout-detail.js,
+     world/worlds/region-data.js, world/worlds/site-parts.js, world/worlds/lookout-lz.js, world/worlds/lookout-launch.js,
+     world/worlds/open-data/lookout-detail.js,
      world/worlds/open-data/cloudland-detail.js, world/worlds/open-data/covenant-detail.js, world/worlds/open-data/pointpark-detail.js,
      world/worlds/open-data/backl-detail.js, world/worlds/open-data/backs-detail.js, world/worlds/open-data/backm-detail.js,
      world/worlds/open-data/backn-detail.js, world/engine-world.js, sim/wind.js, render/cloud-shade.js, world/ridge-lift.js,
@@ -117,14 +118,16 @@
       x = x0 + 400;
     return { x, z: rimZ(x) - r0, H, s: sd };
   }); // shifted a quarter mile north along the ridge, same distance below the brow
-  // The ramp: 18 m long at 36% (~20 deg), its end at the brow
-  const RAMP = { zE: RZ0, zB: RZ0 + 18, wB: 7, wF: 17, slope: 0.36 };
+  /* The ramp: 18 m long at 36% (~20 deg), its end at the brow. low: how far its end lies under the lawn beside it (m). The run is cut into the brow, so
+     that its top stands only some 2.4 m over the lawn, as the real one does; a change moves the whole run up or down and leaves its shape alone. */
+  const RAMP = { zE: RZ0, zB: RZ0 + 18, wB: 4.5, wF: 9, slope: 0.36, low: 2.4 },
+    BARE_W = 17; // m to each side of it where no trees and boulders are placed
   // The lip is rounded: over the last 5 m the deck bends down, from 20 deg
   // to about 40 deg at the red line, instead of ending in a sharp edge.
   const RAMP_ROUND = 5,
     rampY = z => {
       const d = Math.max(0, RAMP_ROUND - (Math.min(z, RAMP.zB) - RAMP.zE));
-      return PADY + RAMP.slope * (Math.min(z, RAMP.zB) - RAMP.zE) - 0.05 * d * d + 0.05 * RAMP_ROUND * RAMP_ROUND;
+      return PADY - RAMP.low + RAMP.slope * (Math.min(z, RAMP.zB) - RAMP.zE) - 0.05 * d * d + 0.05 * RAMP_ROUND * RAMP_ROUND;
     };
   // Past the red line a concrete apron carries on down the face, so the ground falls away under the pilot as the wing lifts them off instead
   // of the run stopping at an edge: ~40 deg at the line, ~55 by 2 m, ~70 deg by 7 m (13 m down). APRON_C is the bend; the rock face under it
@@ -135,7 +138,7 @@
       const u = clamp(RAMP.zE - z, 0, APRON);
       return rampY(RAMP.zE) - 0.86 * u - APRON_C * u * u;
     };
-  const { halfW: rampHW, weight: rampW } = PARTS.fanRamp(RAMP);
+  const { halfW: rampHW } = PARTS.fanRamp(RAMP);
   // The ridge's profile [m in front of the brow, height m]. The top slopes gently down behind the brow. Below the lip stands a sheer 12 m rock face (a rock mesh with box colliders, see build());
   // the terrain grid is lowered from 12 m behind the lip and the foot blends into the ~18 deg ridge slope down to the LZ.
   const prof = U.monotone(
@@ -460,11 +463,12 @@
 
   const WALL = { x: 1650, back: -24, front: 0.5 };
   // The top of the launch is a rounded mound: from ROLL_Z (the calm-wind start spot, 9 m up, `start.back` level 0) it keeps the ramp's slope
-  // and bends over in one smooth Hermite curve to the plateau, and the concrete follows it over the top and down the back to DECK_Z, where it
+  // and bends over in one smooth Hermite curve to the plateau, and the ground follows it over the top and down the back to DECK_Z, where it
   // meets the grass flush by MOUND_Z. Starting the roll any lower would bend the ground under that start spot.
   const ROLL_Z = RAMP.zE + 9,
     MOUND_Z = RZ0 + 20,
-    DECK_Z = MOUND_Z - 0.5;
+    DECK_Z = MOUND_Z - 0.5,
+    CREST_D = 12.5; // m behind the brow: the concrete ends just over the top, and turf goes on down the back
   let PLAT0 = null;
   const earthY = z => {
     if (z <= ROLL_Z) return rampY(z);
@@ -476,17 +480,26 @@
       y0 = rampY(ROLL_Z);
     return (2 * t3 - 3 * t2 + 1) * y0 + (t3 - 2 * t2 + t) * L * RAMP.slope + (3 * t2 - 2 * t3) * PLAT0;
   };
-  const moundW = (x, z) => {
-    const hw = rampHW(z),
-      fl = lerp(4, 7, smooth(RZ0 + 8, RZ0 + 14, z));
-    return smooth(hw + fl, hw - 0.5, Math.abs(x)) * smooth(RAMP.zE - 3, RAMP.zE, z) * smooth(MOUND_Z + 2, MOUND_Z - 0.5, z);
-  };
+  // The banks: how much of the ground at (x, z) follows the ramp's height, 1 on the deck .. 0 where the lawn begins, BANK m beside it. An even slope
+  // rounded at its top and foot, gentle enough to walk up (src/ui/setup-walk.js STEEP).
+  const BANK = 11,
+    moundW = (x, z) => {
+      const t = clamp((Math.abs(x) - rampHW(z) + 0.5) / BANK, 0, 1);
+      return (1 - lerp(t, t * t * (3 - 2 * t), 0.6)) * smooth(RAMP.zE - 5, RAMP.zE - 2, z) * smooth(MOUND_Z + 2, MOUND_Z - 0.5, z);
+    };
   const deckK = (x, z) => {
     const hw = rampHW(z);
     return smooth(hw + 0.6, hw + 0.1, Math.abs(x)) * smooth(DECK_Z + 0.6, DECK_Z + 0.1, z);
   };
-  // top of the cliff strip: flat plateau, with the ramp wedge and its mound on it
-  const wallTop = (x, z) => lerp(crestY(x) - 0.1, earthY(z) - 0.12, moundW(x, z));
+  // Toward its end the ramp is a slab that stands out over the drop: the rock under it and close beside it lies NOTCH m under the lawn
+  const NOTCH = 6.5,
+    notchK = (x, z) => smooth(RAMP.zE + 8.6, RAMP.zE + 5, z) * smooth(rampHW(z) + 4.6, rampHW(z) + 1.2, Math.abs(x));
+  // top of the cliff strip: flat plateau, with the ramp's mound on it and the rock under the ramp's end. The ramp itself: surface()
+  const wallTop = (x, z) => {
+    const y = lerp(crestY(x) - 0.1, earthY(z) - 0.12, moundW(x, z)),
+      k = notchK(x, z);
+    return k > 0 ? lerp(y, crestY(0) - NOTCH - 1.4 * vnoise(x * 0.35, z * 0.35), k) : y;
+  };
   /* Sheer cliff along the whole brow (the ridge got less and less defined away from launch). Most of the ridgeline is a rock
      face; short stretches (150-400 m, never long) have no rock, just a steep wooded slope, and those make less ridge lift. By launch the
      hand-built 12 m face keeps its look but loses about 30% of its length to wooded slope (NEAR_GAPS). Away from launch (|x| > WALL.x) the face is
@@ -582,7 +595,7 @@
     const r = rimZ(x) - z;
     let q = r > WALL.back && r < WALL.front ? wallTop(x, z) : -1e9;
     // (the deck only, toward the top: the mound beside it is lower)
-    if (z < RZ0 + RAMP.zB - RZ0 + 6 && z > RAMP.zE - 1 && (z < RZ0 + 8 ? rampW(x, z) : deckK(x, z)) > 0.5) q = Math.max(q, earthY(z) - 0.1);
+    if (z < RZ0 + RAMP.zB - RZ0 + 6 && z > RAMP.zE - 1 && deckK(x, z) > 0.5) q = Math.max(q, earthY(z) - 0.1);
     // the apron down the face // the ramp itself: the pilot stands exactly on it, never in a grid cell's idea of it
     if (z <= RAMP.zE && z > RAMP.zE - APRON && Math.abs(x) < RAMP.wF) q = Math.max(q, apronY(z) - 0.1);
     return q;
@@ -594,7 +607,7 @@
   function standTop(x, z) {
     if (Math.abs(x) > RAMP.wF + 1) return -1e9;
     if (z <= RAMP.zE && z > RAMP.zE - APRON && Math.abs(x) < RAMP.wF) return apronY(z) + 0.05; // the apron down the face
-    if (z < RAMP.zB + 6 && z > RAMP.zE && (z < RZ0 + 8 ? rampW(x, z) : deckK(x, z)) > 0.5) return earthY(z) + 0.05; // the deck
+    if (z < RAMP.zB + 6 && z > RAMP.zE && deckK(x, z) > 0.5) return earthY(z) + 0.05; // the deck
     return -1e9;
   }
 
@@ -621,12 +634,15 @@
         if (r > -52 && r < 360) h -= K * CL_GROW * clAt('hc', x) * smooth(-52, -44, r) * smooth(360, 110, r);
       }
     } else if (Math.abs(x) < 1700) h -= nearDropAt(x, rimZ(x) - z); // the taller face by launch
+    // The ground between the cliff and the road along the launch site is drawn finer than this grid can (lookout-launch.js): here it stays under
+    // it, or it comes up through it here and there as a patch of another green
+    if (x > -156 && x < 48 && z > rimZ(x) && z < rimZ(x) - WALL.back + 1) h = Math.min(h, crestY(x) - 0.13);
     if (x > PG.a - 4 && x < PG.b + 4) {
       const w = 1 - pgK(x),
         r = rimZ(x) - z;
       if (w > 0 && r > -26 && r < 1.5) h -= w * 3 * smooth(-26, -1, r);
     } // the paraglider slope
-    if (Math.abs(x) < RAMP.wF + 14 && z < RAMP.zE + 1 && z > RAMP.zE - APRON - 14)
+    if (Math.abs(x) < BARE_W + 14 && z < RAMP.zE + 1 && z > RAMP.zE - APRON - 14)
       // (nothing pokes up through the apron)
       h = Math.min(h, apronY(z) - 2.5 - 0.25 * Math.max(0, RAMP.zE - APRON - z) - 0.4 * Math.max(0, Math.abs(x) - RAMP.wF));
     return h;
@@ -703,24 +719,22 @@
   }
   /* Real map detail: inside each set's box the forest comes from USGS lidar: where the trees really stand (their cover replaces WorldCover's
      forest weight) and how tall they really are (canopyHAt, for canopy.js). Everything hand-made still wins: the brow, the cliff, the
-     paraglider slope, roads, the LZ and its photo layout all clear the canopy. Fades out over the last 300 m of the box. SW.FEAT.realDetail.
+     paraglider slope, roads, the LZ and its photo layout all clear the canopy. Fades out over the last 300 m of the box.
      Each set (open-data/*-detail.js: Lookout, Cloudland, the light Covenant College and Point Park sets, and the backside's) covers a box in
      the real frame: chm (tree heights), bld (buildings) and optionally dem (ground). A dem replaces the hand-made brow, face and cut-in cliff
      where it covers them (Cloudland Canyon). */
-  const RDS = SW.FEAT.realDetail
-    ? [
-        SW.lookoutDetail,
-        SW.cloudlandDetail,
-        SW.covenantDetail,
-        SW.pointparkDetail,
-        SW.backlDetail,
-        SW.backsDetail,
-        SW.backmDetail,
-        SW.backnDetail
-      ]
-        .filter(Boolean)
-        .map(PARTS.detailSet)
-    : [];
+  const RDS = [
+    SW.lookoutDetail,
+    SW.cloudlandDetail,
+    SW.covenantDetail,
+    SW.pointparkDetail,
+    SW.backlDetail,
+    SW.backsDetail,
+    SW.backmDetail,
+    SW.backnDetail
+  ]
+    .filter(Boolean)
+    .map(PARTS.detailSet);
   const RD = RDS.length ? RDS[0].D : null,
     DEMS = RDS.filter(S => S.dem);
   const DEMX = DEMS.length ? [Math.min(...DEMS.map(S => S.D.a0)), Math.max(...DEMS.map(S => S.box.a1))] : [1e9, -1e9];
@@ -869,8 +883,10 @@
       smooth(4, 14, r) *
       smooth(320, 200, r) *
       smooth(560, 420, Math.abs(x));
-  // stunted trees at the foot of the face so the treetops stay well below the ramp
-  const treeScaleAt = (x, y, z) => lerp(0.5, 1, Math.max(smooth(8, 70, rimZ(x) - z), smooth(600, 420, Math.abs(x))));
+  // stunted trees at the foot of the face so the treetops stay well below the ramp, and topped (the tallest by about 2 m) in front of it
+  const topped = (x, r) => 1 - 0.06 * smooth(75, 45, Math.abs(x)) * smooth(130, 80, r),
+    footK = (x, r) => lerp(0.5, 1, Math.max(smooth(8, 70, r), smooth(600, 420, Math.abs(x)))) * topped(x, r),
+    treeScaleAt = (x, y, z) => footK(x, rimZ(x) - z);
   function treeDensity0(x, y, z, slope) {
     const r = rimZ(x) - z;
     if (slope > 0.9 || lzM(x, z) < 1.6) return 0;
@@ -991,286 +1007,46 @@
     return out;
   }
 
-  /* The launch site, from the pages of the real Lookout Mountain Flight Park, laid out here with no random draws: the office on the brow left
-     of the ramp (two storeys, wood, a small deck hanging over the cliff, stairs on its ramp side), a big two-storey garage shop past it, a
-     gravel lot toward Scenic Hwy, gliders standing on their bars, a low rail fence along the brow, a net under the apron, and the paraglider
-     slope (PG, a grass slope at the top of the rock face) to the right of the ramp. */
+  // The top of the launch: office, storage boxes, shop, parking lot and the ground round the ramp
+  const SITE = SW.lookoutLaunch({ rimZ, roadZ, ramp: RAMP, rampHW, bankW: moundW, wallTop, standTop, earthY, apronY, APRON, CREST_D });
   let LAUNCH_HOUSES = []; // the houses build() placed (rowTrees keeps its extra trees clear of them)
-  function buildLaunchSite(api, mat, box) {
-    const { THREE, add, addBox, gridH } = api,
-      Z0 = RZ0;
-    const wood = mat(0x8a6446),
-      woodD = mat(0x5e412c),
-      roofM = mat(0x3e4a3b),
-      deckM = mat(0x9c7a55),
-      glass = mat(0x2a3440),
-      trimM = mat(0xe6e0d2);
+  // A catch net on two poles across the foot of the apron
+  function catchNet({ THREE, add, canvasTex }, mat) {
     const mk = (w, h, d, m, x, y, z) => {
       const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
       o.position.set(x, y, z);
       return add(o, true, true);
     };
-    // The walls under a gable roof: a triangular prism, w long (along x), d deep and h high at its ridge
-    const gable = (w, d, h, m, x, y, z) => {
-      const sh = new THREE.Shape();
-      sh.moveTo(-d / 2, 0);
-      sh.lineTo(d / 2, 0);
-      sh.lineTo(0, h);
-      sh.lineTo(-d / 2, 0);
-      const g = new THREE.ExtrudeGeometry(sh, { depth: w, bevelEnabled: false });
-      g.rotateY(Math.PI / 2);
-      g.translate(-w / 2, 0, 0);
-      const o = new THREE.Mesh(g, m);
-      o.position.set(x, y, z);
-      add(o, true, true);
-    };
-    const tex = (w, h, draw) => {
-      const t = api.canvasTex(w, h, draw, true);
-      t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      return t;
-    };
-    const drape = (x0, x1, z0, z1, map, rep) => {
-      // a decal that follows the ground (mown grass, gravel, dirt)
-      const nx = Math.max(1, Math.ceil((x1 - x0) / 4)),
-        nz = Math.max(1, Math.ceil((z1 - z0) / 4)),
-        g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz);
-      g.rotateX(-Math.PI / 2);
-      const P = g.attributes.position,
-        uv = g.attributes.uv;
-      for (let i = 0; i < P.count; i++) {
-        const x = P.getX(i) + (x0 + x1) / 2,
-          z = P.getZ(i) + (z0 + z1) / 2;
-        P.setXYZ(i, x, gridH(x, z) + 0.07, z);
-        uv.setXY(i, uv.getX(i) * rep[0], uv.getY(i) * rep[1]);
-      }
-      g.computeVertexNormals();
-      return add(
-        new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })),
-        false,
-        true
-      );
-    };
-    {
-      const lz0 = Math.max(rimZ(-150), rimZ(-132), rimZ(-114)) + 6; // a gravel parking lot past the shop, to the south
-      drape(
-        -150,
-        -114,
-        lz0,
-        lz0 + 17,
-        tex(32, 32, (c, w, h) => {
-          c.fillStyle = '#8a857c';
-          c.fillRect(0, 0, w, h);
-          for (let i = 0; i < 90; i++) {
-            c.fillStyle = i % 3 ? '#7d786f' : '#96918a';
-            c.fillRect((i * 29) % w, (i * 47) % h, 2, 2);
-          }
-        }),
-        [7, 3]
-      );
-    }
-    // The office: on the brow left of the ramp, its front wall just back from the lip; a deck a third of its
-    // width, centred, hanging out over the cliff on struts; outside stairs on its ramp side, climbing from the front toward the back.
-    const ox = -44,
-      W = 16,
-      D = 11,
-      oz = rimZ(ox) + 2 + D / 2,
-      g0 = Math.max(gridH(ox - W / 2, oz + D / 2), gridH(ox + W / 2, oz + D / 2), gridH(ox, oz));
-    mk(W + 0.6, 6, D + 0.6, mat(0x8f8a80), ox, g0 - 2.6, oz); // footing (deep at the front: the lip under it is ragged)
-    mk(W, 6.4, D, wood, ox, g0 + 3.6, oz);
-    mk(W + 0.1, 0.25, D + 0.1, trimM, ox, g0 + 3.5, oz);
-    mk(W + 0.1, 0.25, D + 0.1, trimM, ox, g0 + 6.75, oz);
-    const rh = 2.8,
-      half = D / 2 + 0.9,
-      len = Math.hypot(half, rh);
-    for (const sd of [-1, 1]) {
-      const o = mk(W + 1.4, 0.3, len, roofM, ox, g0 + 6.8 + rh / 2, oz + (sd * half) / 2);
-      o.rotation.x = sd * Math.atan2(rh, half);
-    }
-    gable(W, D, rh, wood, ox, g0 + 6.8, oz);
-    for (const fy of [1.7, 5])
-      for (const dx of [-5.5, -2, 2, 5.5]) {
-        mk(2.2, 1.5, 0.12, glass, ox + dx, g0 + fy + 0.3, oz - D / 2 - 0.02);
-        mk(2.2, 1.5, 0.12, glass, ox + dx, g0 + fy + 0.3, oz + D / 2 + 0.02);
-      }
-    for (const fy of [1.7, 5])
-      for (const dz of [-2.5, 2.5]) {
-        mk(0.12, 1.5, 2, glass, ox - W / 2 - 0.02, g0 + fy + 0.3, oz + dz);
-        mk(0.12, 1.5, 2, glass, ox + W / 2 + 0.02, g0 + fy + 0.3, oz + dz);
-      }
-    mk(1.4, 2.3, 0.14, woodD, ox, g0 + 1.35, oz + D / 2 + 0.03); // door at the back
-    const DW = W / 3,
-      DD = 3.6,
-      dy = g0 + 3.55,
-      dz0 = oz - D / 2 - DD / 2; // the upper deck, out over the drop
-    mk(DW, 0.2, DD, deckM, ox, dy, dz0);
-    for (const sx of [-1, 1]) {
-      const o = mk(0.18, 0.18, 4.4, woodD, ox + sx * (DW / 2 - 0.2), dy - 1.6, oz - D / 2 - 1.5);
-      o.rotation.x = -0.75;
-    } // struts back to the wall below
-    mk(DW, 0.1, 0.1, woodD, ox, dy + 1.05, dz0 - DD / 2);
-    for (const sx of [-1, 1]) mk(0.1, 0.1, DD, woodD, ox + (sx * DW) / 2, dy + 1.05, dz0);
-    for (let i = 0; i <= 8; i++) mk(0.05, 1, 0.05, woodD, ox - DW / 2 + (i * DW) / 8, dy + 0.55, dz0 - DD / 2);
-    for (const sx of [-1, 1])
-      for (let i = 1; i < 5; i++) mk(0.05, 1, 0.05, woodD, ox + (sx * DW) / 2, dy + 0.55, dz0 - DD / 2 + (i * DD) / 5);
-    for (let i = 0; i < 12; i++) {
-      const t = i / 11;
-      mk(1.2, 0.12, 0.34, deckM, ox + W / 2 + 0.75, lerp(g0 + 0.15, dy, t), lerp(oz - D / 2 + 1, oz + D / 2 - 0.8, t));
-    } // the outside stairs: up from the front toward the back
-    {
-      const o = mk(0.12, 0.12, Math.hypot(dy - g0, D - 1.8) + 0.3, woodD, ox + W / 2 + 1.38, (dy + g0) / 2 + 0.6, oz + 0.1);
-      o.rotation.x = -Math.atan2(dy - g0, D - 1.8);
-    } // stair rail
-    mk(1.3, 0.2, 1.6, deckM, ox + W / 2 + 0.75, dy, oz + D / 2 - 0.2); // landing at the top, by a side door
-    addBox(ox, oz, W / 2 + 0.3, D / 2 + 0.3, g0 - 2, g0 + 6.8 + rh, 0, 'office');
-    addBox(ox, dz0, DW / 2, DD / 2, dy - 0.5, dy + 1.1, 0, 'office');
-    // Three shipping containers left of the office, and the big two-storey garage shop past them, toward the south.
-    // [x, turn (rad), colour, colour of its corrugation ribs]
-    [
-      [-62, 0.05, 0x8e3a2e, 0x7a3226],
-      [-65, -0.02, 0x2f5f8a, 0x284f74],
-      [-68, 0.03, 0x3f6f4a, 0x355e3e]
-    ].forEach(([cx, ry, hex, ribs], k) => {
-      const cz = rimZ(cx) + 14 + k * 0.4,
-        gy = gridH(cx, cz);
-      mk(2.44, 2.6, 12.2, mat(hex), cx, gy + 1.3, cz).rotation.y = ry;
-      addBox(cx, cz, 1.22, 6.1, gy - 1, gy + 2.6, ry, 'container');
-      for (let r = -5; r <= 5; r++) mk(2.5, 2.3, 0.08, mat(ribs), cx, gy + 1.3, cz + r * 1.1).rotation.y = ry;
-    });
-    {
-      const sx = -98,
-        sz = Math.max(rimZ(sx - 12), rimZ(sx), rimZ(sx + 12)) + 7 + 15 / 2, // (not off the side of the cliff)
-        SW_ = 24,
-        SD = 15,
-        gy = Math.max(
-          gridH(sx - SW_ / 2, sz - SD / 2),
-          gridH(sx + SW_ / 2, sz - SD / 2),
-          gridH(sx - SW_ / 2, sz + SD / 2),
-          gridH(sx + SW_ / 2, sz + SD / 2)
-        );
-      const metal = mat(0xb9bcbf),
-        metalD = mat(0x6d7378);
-      mk(SW_ + 0.4, 1.5, SD + 0.4, mat(0x9a958c), sx, gy - 0.5, sz);
-      mk(SW_, 8.5, SD, metal, sx, gy + 4.25, sz);
-      mk(SW_ + 0.1, 0.2, SD + 0.1, metalD, sx, gy + 4.3, sz);
-      for (const sd of [-1, 1]) {
-        const o = mk(SW_ + 1, 0.25, SD / 2 + 0.8, metalD, sx, gy + 8.5 + 0.9, sz + sd * (SD / 4 + 0.2));
-        o.rotation.x = sd * 0.24;
-      }
-      gable(SW_, SD, 1.9, metal, sx, gy + 8.5, sz);
-      for (const dx of [-7, 0, 7]) mk(4.2, 4.4, 0.12, mat(0xdedfe0), sx + dx, gy + 2.2, sz - SD / 2 - 0.04); // roll-up doors (facing the brow)
-      for (const dx of [-8, -3, 3, 8]) mk(2, 1.2, 0.12, glass, sx + dx, gy + 6.4, sz - SD / 2 - 0.04); // upper floor windows
-      addBox(sx, sz, SW_ / 2, SD / 2, gy - 2, gy + 10.4, 0, 'shop');
-    }
-    // Two hang gliders set up behind the office, standing on their base bars, nose toward the brow: out of the way of the set-up area (`setup` below).
-    const sails = [
-      ['#1e6fd0', '#f2f2f2'],
-      ['#e8462a', '#ffd24a'],
-      ['#2b2b30', '#9be03b'],
-      ['#f2f2f2', '#d0214e']
-    ];
-    [
-      [-41, oz + D / 2 + 5, 0.1],
-      [-53, oz + D / 2 + 4, -0.08]
-    ].forEach(([gx, gz, yaw], i) => {
-      const grp = new THREE.Group(),
-        g = new THREE.BufferGeometry(),
-        N = [0, 2.5, -1.7],
-        L = [-5, 1.8, 0.9],
-        R = [5, 1.8, 0.9],
-        K = [0, 2.25, 1.1];
-      g.setAttribute('position', new THREE.Float32BufferAttribute([...N, ...L, ...K, ...N, ...K, ...R], 3));
-      g.setAttribute(
-        'color',
-        new THREE.Float32BufferAttribute(
-          [...Array(6)].flatMap((_, j) => {
-            const c = new THREE.Color(j === 1 || j === 5 ? sails[i][1] : sails[i][0]).convertSRGBToLinear();
-            return [c.r, c.g, c.b];
-          }),
-          3
-        )
-      );
-      g.computeVertexNormals();
-      grp.add(new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide })));
-      const ln = new THREE.BufferGeometry();
-      ln.setAttribute(
-        'position',
-        new THREE.Float32BufferAttribute(
-          [
-            0, 2.2, -0.2, -0.75, 0.05, -0.85, 0, 2.2, -0.2, 0.75, 0.05, -0.85, -0.75, 0.05, -0.85, 0.75, 0.05, -0.85, 0, 2.2, -0.2, 0, 3.3,
-            -0.1, 0, 3.3, -0.1, -5, 1.8, 0.9, 0, 3.3, -0.1, 5, 1.8, 0.9, 0, 3.3, -0.1, 0, 2.5, -1.7
-          ],
-          3
-        )
-      );
-      grp.add(new THREE.LineSegments(ln, new THREE.LineBasicMaterial({ color: 0x30343a })));
-      grp.position.set(gx, gridH(gx, gz), gz);
-      grp.rotation.y = yaw;
-      add(grp, true);
-    });
-    // A low rail fence along the brow from the office to the ramp (none right of the ramp); posts every 2.5 m, two rails.
-    {
-      // a catch net on two poles across the foot of the apron
-      const nz = RAMP.zE - APRON - 0.2,
-        ny = apronY(RAMP.zE - APRON),
-        W = 2 * RAMP.wF + 3,
-        H = 3.5;
-      const net = tex(64, 64, (c, w, h) => {
-        c.clearRect(0, 0, w, h);
-        c.strokeStyle = 'rgba(30,32,30,0.95)';
-        c.lineWidth = 3;
-        for (let i = 0; i <= 8; i++) {
-          c.beginPath();
-          c.moveTo((i * w) / 8, 0);
-          c.lineTo((i * w) / 8, h);
-          c.stroke();
-          c.beginPath();
-          c.moveTo(0, (i * h) / 8);
-          c.lineTo(w, (i * h) / 8);
-          c.stroke();
-        }
-      });
-      net.repeat.set(W / 2, H / 2); // it sticks straight out from the face, flat, H m deep
-      const m = new THREE.Mesh(
-        new THREE.PlaneGeometry(W, H),
-        new THREE.MeshLambertMaterial({ map: net, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide })
-      );
-      m.rotation.x = -Math.PI / 2;
-      m.position.set(0, ny - 0.5, nz - H / 2);
-      add(m, false, true);
-      for (const sx of [-1, 1]) mk(0.12, 0.12, H + 0.6, mat(0x3a3c3e), (sx * W) / 2, ny - 0.45, nz - H / 2 + 0.3); // side booms out from the face
-      mk(W, 0.07, 0.07, mat(0x2a2c2e), 0, ny - 0.45, nz - H + 0.02); // the outer edge rope
-    }
-    const posts = []; // from the office's ramp side to the ramp, 4.5 m back from the ragged lip
-    for (let x = -34.5; x <= -21 + 0.01; x += 2.5) {
-      const z = rimZ(x) + 4.5;
-      posts.push([x, gridH(x, z), z]);
-    }
-    const dm = new THREE.Object3D(),
-      pm = new THREE.InstancedMesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), woodD, posts.length);
-    posts.forEach(([x, y, z], i) => {
-      dm.position.set(x, y + 0.45, z);
-      dm.rotation.set(0, 0, 0);
-      dm.scale.set(1, 1, 1);
-      dm.updateMatrix();
-      pm.setMatrixAt(i, dm.matrix);
-    });
-    add(pm, true);
-    const rm = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 0.08, 0.05), wood, (posts.length - 1) * 2);
-    posts.slice(1).forEach((q, k) => {
-      const p = posts[k],
-        dx = q[0] - p[0],
-        dyy = q[1] - p[1],
-        dzz = q[2] - p[2],
-        l = Math.hypot(dx, dyy, dzz);
-      for (const hy of [0.45, 0.9]) {
-        dm.position.set((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + hy, (p[2] + q[2]) / 2);
-        dm.rotation.set(0, -Math.atan2(dzz, dx), Math.atan2(dyy, Math.hypot(dx, dzz)));
-        dm.scale.set(l, 1, 1);
-        dm.updateMatrix();
-        rm.setMatrixAt(k * 2 + (hy > 0.5 ? 1 : 0), dm.matrix);
+    const nz = RAMP.zE - APRON - 0.2,
+      ny = apronY(RAMP.zE - APRON),
+      W = 2 * RAMP.wF + 3,
+      H = 3.5;
+    const net = canvasTex(64, 64, (c, w, h) => {
+      c.clearRect(0, 0, w, h);
+      c.strokeStyle = 'rgba(30,32,30,0.95)';
+      c.lineWidth = 3;
+      for (let i = 0; i <= 8; i++) {
+        c.beginPath();
+        c.moveTo((i * w) / 8, 0);
+        c.lineTo((i * w) / 8, h);
+        c.stroke();
+        c.beginPath();
+        c.moveTo(0, (i * h) / 8);
+        c.lineTo(w, (i * h) / 8);
+        c.stroke();
       }
     });
-    add(rm, true);
+    net.wrapS = net.wrapT = THREE.RepeatWrapping;
+    net.repeat.set(W / 2, H / 2); // it sticks straight out from the face, flat, H m deep
+    const m = new THREE.Mesh(
+      new THREE.PlaneGeometry(W, H),
+      new THREE.MeshLambertMaterial({ map: net, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide })
+    );
+    m.rotation.x = -Math.PI / 2;
+    m.position.set(0, ny - 0.5, nz - H / 2);
+    add(m, false, true);
+    for (const sx of [-1, 1]) mk(0.12, 0.12, H + 0.6, mat(0x3a3c3e), (sx * W) / 2, ny - 0.45, nz - H / 2 + 0.3); // side booms out from the face
+    mk(W, 0.07, 0.07, mat(0x2a2c2e), 0, ny - 0.45, nz - H + 0.02); // the outer edge rope
   }
   function build(api) {
     // landing spot (dev: skip to final): final up the field from its south end (runway 02 direction), 300 m out
@@ -1294,15 +1070,16 @@
         stripeOverlay,
         windsock
       } = PARTS.builder(api);
-    const concrete = mat(0xb9b5ad);
+    const concrete = mat(0xb9b5ad),
+      lips = []; // [x, z] of the edge you see, along the face by launch
     // Ramp: top surface sits 5 cm above the baked-in ground. Red line at the end; takeoff triggers ~2 ft past it.
     {
       const zs = [],
         hw = rampHW;
-      for (let z = DECK_Z; z > ROLL_Z + 0.1; z -= 0.6) zs.push(z);
+      for (let z = RAMP.zE + CREST_D; z > ROLL_Z + 0.1; z -= 0.6) zs.push(z);
       zs.push(ROLL_Z, RAMP.zE + RAMP_ROUND, RAMP.zE + 3.5, RAMP.zE + 2.2, RAMP.zE + 1, RAMP.zE);
       for (let i = 0; i + 1 < zs.length; i++)
-        // the deck, bending over at the lip and rolling over the top toward the road
+        // the deck, from just over its top, bending over at the lip
         quad(zs[i], zs[i + 1], hw(zs[i]), hw(zs[i + 1]), earthY(zs[i]) + 0.05, earthY(zs[i + 1]) + 0.05, 0xb9b5ad, -2);
     }
     quad(RAMP.zE + 0.5, RAMP.zE, RAMP.wF, RAMP.wF, rampY(RAMP.zE + 0.5) + 0.07, rampY(RAMP.zE) + 0.07, 0xd01818, -4);
@@ -1411,7 +1188,10 @@
                 fz = Math.max(fz, RAMP.zE - u + 0.6);
               }
             } // (under the apron: the rock stays behind it)
-            if (j === 0) fzTop = fz;
+            if (j === 0) {
+              fzTop = fz;
+              if (!isFar) lips.push([x, fz]);
+            }
             FP.push(x, y, fz);
             const L = Math.floor(Math.max(0, h + 2.2 * vnoise(x * 0.011 + 4, 2.3)) / 2.6),
               band = nz(L * 3.7 + 1, 5.5 + Math.floor(x / 7) * 0.37),
@@ -1450,6 +1230,8 @@
               p3 = p2 + 1;
             FI.push(p0, p1, p2, p1, p3, p2);
           }
+          const x = TP[(tb0 + c * 5) * 3];
+          if (!isFar && x > SITE.x0 && x < SITE.x1 - 1.5) continue; // (the launch site has its own ground: SITE.build)
           for (let r2 = 0; r2 < 4; r2++) {
             const q0 = tb0 + c * 5 + r2,
               q1 = q0 + 1,
@@ -1494,7 +1276,7 @@
         for (let x = a; x < b; x += 5 + wr() * 6) {
           const zf = rimZ(x) - FRONT - 2 - wr() * 12,
             rad = 0.7 + Math.pow(wr(), 2) * 3.4;
-          if (Math.abs(x) < RAMP.wF + 6) {
+          if (Math.abs(x) < BARE_W + 6) {
             skipDraws(8);
             continue;
           } // (none under the apron; the draws keep the rest where they were)
@@ -1508,7 +1290,7 @@
           // scattered rock debris thinning out down the slope, tying the face into the ridge
           const zf = rimZ(x) - FRONT - 8 - Math.pow(wr(), 1.6) * 70,
             rad = 0.35 + Math.pow(wr(), 3) * 1.4;
-          if (Math.abs(x) < RAMP.wF + 6 && zf > RAMP.zE - APRON - 10) {
+          if (Math.abs(x) < BARE_W + 6 && zf > RAMP.zE - APRON - 10) {
             skipDraws(7);
             continue;
           }
@@ -1558,7 +1340,14 @@
         } else addBox(xc, zc, hw, hd, y0, top, th, 'cliff');
       }
     }
-    buildLaunchSite(api, mat, box); // the flight park office, set-up field, fences and paraglider slope
+    catchNet(api, mat);
+    SITE.build(api, PARTS.builder(api), x => {
+      const i = Math.max(
+        1,
+        lips.findIndex(p => p[0] >= x)
+      );
+      return lerp(lips[i - 1][1], lips[i][1], clamp((x - lips[i - 1][0]) / (lips[i][0] - lips[i - 1][0]), 0, 1));
+    });
     {
       // Covenant College, on the brow 6 miles north-east: Carter Hall (the long white "castle on the mountain" with its towers) and the campus behind it
       const cx = X_COV,
@@ -2744,12 +2533,12 @@
           z = rimZ(x) - r,
           s0 = 0.65 + rr() * 0.7;
         if (
-          (Math.abs(x) < RAMP.wF + 6 && r < APRON + 3) ||
+          (Math.abs(x) < BARE_W + 6 && r < APRON + 3) ||
           roadDist(x, z)[0] < 14 ||
           rr() > smooth(0, 9, r) * (0.55 + 0.45 * forestMask(x, z) + 0.3)
         )
           continue;
-        const s = 0.6 * s0 * lerp(0.5, 1, Math.max(smooth(8, 70, r), smooth(600, 420, Math.abs(x)))) * belowK(x, r);
+        const s = 0.6 * s0 * footK(x, r) * belowK(x, r);
         out.push({ x, z, s, s2: s * (0.9 + 0.2 * rr()) });
       }
       // woods right behind Scenic Hwy along the launch stretch, clear of the houses and the launch site's lot and shop
@@ -2778,7 +2567,7 @@
         const nr = U.makeRand(7373),
           netY = apronY(RAMP.zE - APRON);
         for (let k = 0, m = 0; k < 400 && m < 70; k++) {
-          const x = lerp(-RAMP.wF - 16, RAMP.wF + 16, nr()),
+          const x = lerp(-BARE_W - 16, BARE_W + 16, nr()),
             r = APRON + 3 + Math.pow(nr(), 1.4) * 34,
             z = rimZ(x) - r;
           const top = netY - 0.6 - 2.5 * nr() - 0.12 * Math.max(0, r - APRON - 6),
@@ -2788,13 +2577,7 @@
           m++;
         }
       }
-      // ("a couple trees between the office and launch almost right on the edge")
-      for (const [x, r, s] of [
-        [-27.5, 2.2, 0.85],
-        [-24, 1.5, 0.7],
-        [-31.5, 1.8, 0.6]
-      ])
-        out.push({ x, z: rimZ(x) + r, s, s2: s * 1.05 });
+      for (const [x, d, wide, high, wood] of SITE.trees) out.push({ x, z: rimZ(x) + d, s: wide, s2: high, wood });
       for (const t of LZL.handTrees(U.makeRand(7272), lzXZ)) out.push(t); // the LZ's yards and RV park (lookout-lz.js)
       return out;
     },
@@ -2825,32 +2608,9 @@
         return this.back + 1.2;
       } /* (takeoff ~1 m down the apron, as the ground falls away) */
     },
-    /* The set-up area of a Full day (src/ui/setup-area.js), left of the ramp. The trees between the office and the ramp and the ramp's own bank
-       hide the valley farther back, so you stand close to the ramp, about 5 ft from the edge, with your glider behind you on the left. The nearest
-       tree is 7 m to the left: farther from the ramp or from the edge it comes into the view, most of all in its simple shape on phones.
-       you: where you stand and which way you look at first (look: rad clockwise from straight out over the valley); glider: where your own
-       glider is parked, by its hang point, and the way its nose points (yaw: rad to the left of straight out). */
-    setup: {
-      you: { x: -17.2, z: rimZ(-17.2) + 0.5, look: -0.05 },
-      glider: { x: -22.5, z: rimZ(-22.5) + 9.2, yaw: 0 },
-      /* Where you can walk from there (src/ui/setup-walk.js): x from and to, edge: how near the lip you come, back: how far behind that, fences:
-         the ends of the rail fence, gliders: the two set up behind the office (where `sails` in buildLaunchSite puts them). */
-      walk: {
-        x: [-75, 4],
-        edge: x => rimZ(x) + 0.5,
-        back: 32,
-        fences: [
-          [
-            [-34.5, rimZ(-34.5) + 4.5],
-            [-21, rimZ(-21) + 4.5]
-          ]
-        ],
-        gliders: [
-          { x: -41, z: rimZ(-44) + 18, yaw: 0.1 },
-          { x: -53, z: rimZ(-44) + 17, yaw: -0.08 }
-        ]
-      }
-    },
+    setup: SITE.setup, // the set-up area of a Full day (src/ui/setup-area.js)
+    bareGround: SITE.bare,
+    clearing: SITE.clearing,
     /* The corners of the box pattern over the landing field, in flying order (career mode: src/modes/career-tasks.js): the windsock, the row of houses on
        Creek Road, where New England Road meets it, and the creek on the mountain's side. x, z: where the corner is flown. mark: the landmark itself, where the marker stands. */
     box: [
@@ -2861,6 +2621,7 @@
     ].map(([name, at, mark]) => ({ name, ...lzXZ(...at), mark: lzXZ(...mark) })),
     // What career mode's tasks ask you to fly over or close to (src/modes/career-tasks.js)
     places: {
+      redHouse: lzXZ(LZL.redHouse.u, LZL.redHouse.v),
       canyon: OLD(-5100, -150), // Cloudland Canyon's mouth, as in the courses
       covenant: { x: X_COV, z: rimZ(X_COV) + 140 }, // Carter Hall
       point: { x: X_END, z: rimZ(X_END) + 170 }, // the peace memorial
@@ -2880,9 +2641,11 @@
     wind: { alt0: 207, alt1: 1219, mph0: 3, mph1: 25, from0: 45, from1: 0, compass: 300 },
     noGrass: (x, z) =>
       lzM(x, z) < 1.08 ||
-      (Math.abs(x) < RAMP.wF + 12 && z > RAMP.zE - 8 && z < RAMP.zB + 30) ||
-      // (and the launch site: set-up field, office, gravel lot) // no tufts on the ramp and launch pad, or in the mown LZ
-      (x > -152 && x < 38 && z > RZ0 - 4 && z < RZ0 + 25),
+      (Math.abs(x) < BARE_W + 12 && z > RAMP.zE - 8 && z < RAMP.zB + 30) ||
+      // (and the launch site: lawn, office, parking lot, the road behind them) // no tufts on the ramp and launch pad, or in the mown LZ
+      (x > -152 && x < 46 && z > RZ0 - 4 && z < rimZ(x) + 31.5) ||
+      SITE.clearing(x, z) ||
+      Math.abs(z - roadZ(x)) < 4.5,
     xcTasks: courses(),
     liftCap: (P, L) => AIR.liftCap(L, P.y - height(P.x, P.z), rimZ(P.x) - P.z),
     /* Landing (final prompt, upright, flare, touchdown): down in the valley, never on the ridge, and (landing

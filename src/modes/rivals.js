@@ -119,6 +119,7 @@
     sp.scale.set(0.15, 0.0375, 1);
     sp.position.set(0, 2.8, 0);
     sp.renderOrder = 6;
+    (SW.labels = SW.labels || []).push(sp.material); // (off in photos and recordings: modes/clips.js)
     return sp;
   }
 

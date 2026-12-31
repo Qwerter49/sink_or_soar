@@ -1,8 +1,8 @@
-/* Variable geometry (VG) on the Sport 3: the rope on the right of the screen (drag it down to pull VG on), keys T Y U I O for
+/* Variable geometry (VG) on the Sport 3, the Gecko, the Litespeed RX and the T3: the rope on the right of the screen (drag it down to pull VG on), keys T Y U I O for
    loose, 1/4, 1/2, 3/4 and full. VG on tightens the sail: a stiffer, laggier glider in roll, a lighter and more sensitive bar
    in pitch, a faster trim, a higher stall speed, a better glide at speed, so it penetrates the wind better.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
-   Uses: config/gliders.js, app/shared.js, sim/flight-state.js, app/run-state.js, input/input-state.js.
+   Uses: config/gliders.js, config/glider-setup.js, app/shared.js, sim/flight-state.js, app/run-state.js, input/input-state.js.
    Used by: input/devices.js, app/run-state.js, app/main-loop.js.
 */
 'use strict';
@@ -37,7 +37,7 @@ function resetVG() {
 }
 // Fly with glider numbers g from now on.
 function useGlider(g) {
-  GL = g;
+  GL = SW.gliderSetup.tuned(g); // (with your trim: src/config/glider-setup.js)
   TURN = g.turn;
   V_STALL = g.vStall;
   V_RECOVER = g.vRecover;
@@ -56,6 +56,7 @@ function applyVG() {
   g.pb = lerp(b.pb, fp.pb, k);
   derivePolar(g);
   g.vTrim = lerp(VT[0], VT[1], k);
+  g.vMax = lerp(b.vMax, F.vMax || b.vMax, k); // (the Gecko: faster with the VG on)
   g.vStall = b.vStall + F.dStall * k;
   g.vRecover = b.vRecover + F.dRecover * k;
   g.vSlow = Math.min(b.vSlow, g.vStall * 1.08 + 0.75 * (g.vTrim - g.vStall * 1.08)); // bar out still slows you below trim
@@ -125,6 +126,8 @@ function updateVGUI(t) {
   const txt = vgS.v < 0.02 ? 'LOOSE' : vgS.v > 0.98 ? 'FULL' : Math.round(vgS.v * 100) + '%';
   if (vgS.shown !== txt) {
     vgEl.val.textContent = txt;
+    vgEl.box.setAttribute('aria-valuenow', String(Math.round(vgS.v * 100)));
+    vgEl.box.setAttribute('aria-valuetext', txt);
     vgS.shown = txt;
   }
 }

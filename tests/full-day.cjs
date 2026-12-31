@@ -52,8 +52,8 @@ const PARTS = {
       A = act(P);
     await A.lastPage();
     check(
-      'the flight types have Daily flying and the Daily comp',
-      /Daily flying/.test(P.text('#modes')) && /Daily comp/.test(P.text('#modes'))
+      'the flight types have Daily flying, and leave the Daily comp to the competition page',
+      /Daily flying/.test(P.text('#modes')) && !/Daily comp|Wingman/.test(P.text('#modes'))
     );
     check('Free flight stays at midday, with a wind to pick', !P.run('SW.fullDay.picked()') && P.shows('#winds'));
     check('the button says LAUNCH', P.text('#btnFly') === 'LAUNCH');
@@ -102,23 +102,18 @@ const PARTS = {
     );
     check('you look out of your own eyes, 1.7 m up', near(eye.up, 1.7, 0.01), eye);
 
-    // Nothing in the way of the valley: no tree or building within 25 m, over the whole width of a phone held sideways (53 degrees to each side)
-    const blocked = P.run(`(() => {
-      const hits = [], at = new V3();
-      for (let turn = -53; turn <= 53; turn += 4)
-        for (let far = 1; far <= 25; far += 0.5) {
-          const way = E.world.setup.you.look + turn * DEG;
-          at.set(camera.position.x + Math.sin(way) * far, camera.position.y, camera.position.z - Math.cos(way) * far);
-          if (E.treeClear(at) < 0 || E.boxClear(at) < 0) hits.push(turn);
-        }
-      return hits;
+    // You stand clear of the trees and buildings. (Build 603 put the spawn point among trees, as in the picture Jay took there, so the view is not
+    // checked for trees in the way: the valley is seen between them. Walking round them is in tests/setup-walk.cjs.)
+    const clear = P.run(`(() => {
+      const at = new V3(camera.position.x, camera.position.y, camera.position.z);
+      return Math.min(E.treeClear(at), E.boxClear(at));
     })()`);
-    check('no tree stands in the view over the cliff', !blocked.length, blocked);
+    check('you stand clear of every tree and building', clear >= 0, clear);
 
     // The three paces
     let h = A.hour();
     await P.wait(10);
-    check('10 s at the set-up area is 20 seconds', near(A.hour() - h, MINUTE / 3, 0.02 * MINUTE), (A.hour() - h) * 60);
+    check('10 s at the set-up area is 10 seconds', near(A.hour() - h, MINUTE / 6, 0.02 * MINUTE), (A.hour() - h) * 60);
     h = A.hour();
     A.finger('pointerdown', 'btnDayRush');
     await P.wait(2.5);
@@ -126,7 +121,7 @@ const PARTS = {
     check('SPEED UP THE DAY: 2.5 s are an hour', near(A.hour() - h, 1, 0.03), A.hour() - h);
     h = A.hour();
     await P.wait(2);
-    check('let go, and it is back to waiting', near(A.hour() - h, MINUTE / 15, 0.01 * MINUTE), (A.hour() - h) * 60);
+    check('let go, and it is back to waiting', near(A.hour() - h, MINUTE / 30, 0.01 * MINUTE), (A.hour() - h) * 60);
     h = A.hour();
     A.key('keydown', 'KeyF', 'f');
     await P.wait(1);
@@ -151,7 +146,7 @@ const PARTS = {
     check('the bar on top has the time', /^DAILY \u00b7 \d+:\d\d AM$/.test(P.text('#gateC')), P.text('#gateC'));
     h = A.hour();
     await P.wait(10);
-    check('waiting on the ramp is waiting too', near(A.hour() - h, 5 * MINUTE, 0.2 * MINUTE));
+    check('waiting on the ramp is waiting too', near(A.hour() - h, MINUTE / 6, 0.02 * MINUTE));
     await P.click('#btnSetup');
     await P.wait(1);
     check('SET-UP leads back', A.state() === 'setup');
@@ -480,7 +475,7 @@ const PARTS = {
     await P.click('NEW DAY');
     await P.wait(1);
     P.run('SW.day.start(SW.day.DUSK - 0.01)');
-    await P.wait(20); // (36 s of the day, at two minutes a minute)
+    await P.wait(38); // 36 seconds until dusk
     check(
       'waiting past sunset ends the day',
       P.run('SW.fullDay.info().over') && P.shows('#result') && /No flights/.test(P.text('#resTitle'))

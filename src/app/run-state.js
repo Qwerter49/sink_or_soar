@@ -52,6 +52,8 @@ function resetPilot() {
   ffReset();
   clearWhack();
   CRASH.reset(); // a mended glider (src/render/crash-fx.js)
+  SW.breakup.reset();
+  SW.breakupCam.reset();
   const st = E.world.start;
   S.heading.set(st.dx, 0, st.dz).normalize();
   S.gs = 0;
@@ -74,6 +76,7 @@ function resetPilot() {
   S.v = 0;
   S.runD = 0;
   S.airT = 0;
+  S.schoolApproach = null;
   S.vario = 0;
   S.lift = 0;
   S.prevV = 0;
@@ -84,12 +87,14 @@ function resetPilot() {
   S.loopAcc = 0;
   S.rollAcc = 0;
   S.loopOn = false;
+  S.loopDue = S.loopPush = 0;
   S.vHold = 0;
   S.vPeak = 0;
   S.stallT = 0;
   S.pose = 0;
   S.rolling = null; // on the wheels, and how flat the ground has pushed the pilot (src/sim/hill-flight.js)
   S.dragK = S.flPk = 0;
+  wearGear(); // your harness (in career mode the Tenax only once it is bought)
   SW.apron.set(staysUpright() || SW.career.apron()); // the training hills' harness, and career mode's until you own a pod (src/render/lesson-gear.js)
   S.stalled = false;
   S.stallWait = 0; // s a stall lasts at least, when it isn't the usual one (src/sim/tail-launch.js)
@@ -100,6 +105,7 @@ function resetPilot() {
   S.diveT = 0;
   S.pushT = 0;
   S.dvMem = 0;
+  S.deepK = 0;
   S.vhRel = 0;
   S.ldT0 = 0;
   S.runAtt = null;
@@ -116,6 +122,10 @@ function resetPilot() {
   S.lwK = 0;
   S.rollOn = false;
   woReset();
+  SW.settle.reset();
+  SW.swoopAssist.reset();
+  SW.vgTwitch.reset();
+  SW.monkey.reset();
   snapCamera();
 }
 /* Spectator mode (src/modes/spectate.js): following another pilot. from = the state you left (ready, flying, landed, crashed), i = the pilot,
@@ -146,9 +156,11 @@ function resetRun() {
           ? SW.comp.wind()
           : SW.fullDay.picked()
             ? SW.fullDay.windLevel()
-            : placeholder
-              ? placeholder.wind
-              : pickedWind();
+            : SW.career.school()
+              ? 0
+              : placeholder
+                ? placeholder.wind
+                : pickedWind();
     if (lv !== wind.level) setWind(lv);
     wind.rollDay(lv); // the day's wind direction: sometimes cross
     if (SW.lessons.on()) wind.dayCross = wind.dayOff = 0;

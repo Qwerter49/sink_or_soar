@@ -28,15 +28,22 @@ var measure = level => {
     const V = wind.mean(base, {}), ux = V.speed ? V.x / V.speed : 1, uz = V.speed ? V.z / V.speed : 0;
     for (const c of CA.list) {
       if (c.k < 0.95 || !c.band) continue;
-      const R = c.R * c.size, top = base + c.H * c.size;
+      const R = c.R * c.size, top = base + c.H * c.size * c.tall;
       // n m upwind of the cloud's middle, m m across the wind, height y
       const air = (n, m, y) => E.liftAt(at.set(c.x - ux * n - uz * m, y, c.z - uz * n + ux * m));
       if (c.S > 2) {
         const core = y => c.lk * (SW.CLOUD.up - Math.min(0, y - base)) * V.speed + c.fwd;
-        add('under', air(core(base - 150), 0, base - 150));
-        add('atBase', air(core(base), 0, base));
-        add('inCloud', air(core(base + 1), 0, base + 0.4 * c.H * c.size));
-        add('overTop', air(core(base + 1), 0, top + 60));
+        // building (young), or built and dying (old); the ones half way between count for neither
+        const age = c.young > 0.95 ? 'young' : c.young < 0.05 ? 'old' : '';
+        if (age) {
+          add(age, 1);
+          add(age + 'Low', air(core(base - CA.REACH), 0, base - CA.REACH));
+          add(age + 'Under', air(core(base - 120), 0, base - 120));
+          add(age + 'AtBase', air(core(base), 0, base));
+          add(age + 'InCloud', air(core(base + 1), 0, base + 0.4 * c.H * c.size * c.tall));
+          for (let a = 0; a < 6; a++) add(age + 'Edge', air(0.6 * R * Math.cos(a), 0.6 * R * Math.sin(a), base - 200));
+        }
+        if (age) add('overTop', air(core(base + 1), 0, top + 60));
       }
       if (CA.list.some(q => q !== c && q.k > 0.02 && Math.hypot(q.x - c.x, q.z - c.z) < 4 * R + q.R * q.size)) continue;
       add('side', air(R * (1 + CA.SIDE.out), 0, base + 150));
@@ -49,7 +56,7 @@ var measure = level => {
       }
     }
   }
-  return Object.fromEntries(Object.entries(M).map(([k, a]) => [k, mean(a)]));
+  return Object.fromEntries(Object.entries(M).map(([k, a]) => [k, k === 'young' || k === 'old' ? a.length : mean(a)]));
 };`);
 
 let bad = H.errors.length;
@@ -76,13 +83,18 @@ for (let level = 0; level < 5; level++) {
   check(`${NAMES[level]} wind, sink downwind`, m.down, level < 3 ? -1 : -1.6, -0.5); // (more in strong wind: the air comes down again there)
   check(`${NAMES[level]} wind, sink across the wind`, m.across, -1.1, -0.5);
   if (level === 1) check('Weak wind, sink upwind', m.up, -0.6, -0.1);
-  // (in strong wind the side lift adds to the core under base, but not in the cloud)
-  check(`${NAMES[level]} wind, the core at base against 150 m under it`, m.atBase / m.under, level < 3 ? 0.98 : 0.8, 2.2);
-  check(`${NAMES[level]} wind, the core in the cloud`, m.inCloud, 1.5, 6.5);
+  // A cloud that is building pulls on; any other has weak lift from side to side, and that ends at base.
+  check(`${NAMES[level]} wind, a building cloud's core at base against 120 m under it`, m.youngAtBase / m.youngUnder, 0.8, 2.2);
+  check(`${NAMES[level]} wind, a building cloud's core inside it`, m.youngInCloud, 2, 6.5);
+  check(`${NAMES[level]} wind, 120 m under a built cloud, against the thermal lower down`, m.oldUnder / m.oldLow, 0.4, 0.9);
+  check(`${NAMES[level]} wind, a built cloud's core at base`, m.oldAtBase, 1, 2.4);
+  check(`${NAMES[level]} wind, a built cloud's core inside it`, m.oldInCloud, -0.6, 1.2);
+  check(`${NAMES[level]} wind, out toward the edge under a built cloud`, m.oldEdge, 1, 2.6);
+  check(`${NAMES[level]} wind, built and dying clouds for each one that is building`, m.old / m.young, 1.5, 5);
   check(`${NAMES[level]} wind, over the cloud's top`, m.overTop, -0.6, 3);
 }
 
-// 2. Lower down nothing changes; far from any cloud the air over base is still and smooth; and there are no steps anywhere.
+// 2. Lower down nothing changes but for the weak lift under a cloud; far from any cloud the air over base is still and smooth; and there are no steps anywhere.
 const r = H.run(`(() => {
   const rnd = U.makeRand(5), list = CA.list.slice(), res = { low: 0, still: 0, stillN: 0, rough: 0, step: 0 };
   const spot = (y0, y1) => at.set((rnd() - 0.5) * 9000, y0 + (y1 - y0) * rnd(), -5000 + 6000 * rnd());
@@ -92,7 +104,9 @@ const r = H.run(`(() => {
       spot(600, base - CA.REACH);
       const L = E.liftAt(at);
       CA.list.length = 0;
-      if (E.liftAt(at) !== L) res.low++;
+      const own = E.liftAt(at);
+      // (between the two heights a cloud may only add weak lift)
+      if (at.y <= base - CA.WEAK.all[0] ? own !== L : L < own - 1e-9 || L > Math.max(own, CA.WEAK.most)) res.low++;
       CA.list.push(...list);
     }
     // (few places are clear of every cloud, and how many are hit goes with the sky, which one more 3D object in the game is enough to change)
@@ -132,7 +146,7 @@ check('how rough clear air over base is', r.rough, 0, 0.001);
 check('the steepest change of the lift, m/s per m', r.step, 0, 0.2); // (the edge of a thermal's core is about 0.15)
 
 // 3. A cloud and its thermal belong together: no lift in a cloud whose thermal does not get there, and a thermal that is strong 350 m under base
-// goes on up into its cloud. High and Very strong wind, straight in and from one side: there the columns lean most.
+// goes on up into its cloud while that is building. High and Very strong wind, straight in and from one side: there the columns lean most.
 const pair = H.run(`(() => {
   const res = { n: 0, dead: 0, strong: 0, stops: 0 };
   for (const level of [3, 4])
@@ -150,7 +164,7 @@ const pair = H.run(`(() => {
           res.n++;
           if (low < 0.3 * c.S) res.dead++;
         }
-        if (low >= 1.5) {
+        if (low >= 1.5 && c.young > 0.95) {
           res.strong++;
           if (core(base) < 0.5 * low) res.stops++;
         }
@@ -180,7 +194,7 @@ const mid = H.run(`(() => {
   return most; })()`);
 check('the steepest change over the middle of a cloud, m/s per m', mid, 0, 0.12);
 
-// 5. Under a cloud street the lift is even: as strong at base as lower down, and about as strong between two clouds as under those two.
+// 5. Under a cloud street the lift is even: nearly as strong at base as lower down (its clouds are built ones), and about as strong between two clouds as under those two.
 const st = H.run(`(() => {
   wind.level = 2;
   Math.random = U.makeRand(11);
@@ -198,7 +212,7 @@ console.log(
   `${site}: cloud street of ${st.n} clouds, lift 200 m under base ${f(st.low)}, at base ${f(st.under)}, between two clouds ${st.gap.toFixed(2)} of that under them`
 );
 check('clouds in a street', st.n, 5, 1000);
-check('a street at base against 200 m lower', st.under / st.low, 0.85, 1.4);
+check('a street at base against 200 m lower', st.under / st.low, 0.65, 1.1);
 check('a street between two clouds against under them', st.gap, 0.5, 1.3);
 console.log(bad ? `${site}: ${bad} wrong` : `${site}: all well`);
 process.exit(bad ? 1 : 0);

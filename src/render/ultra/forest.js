@@ -535,7 +535,7 @@ ${X.TREE_AIR_GLSL}`;
       }
       const r1 = hash(Math.round(t.x * 7), Math.round(t.z * 7)),
         r2 = hash(Math.round(t.z * 5) + 9, Math.round(t.x * 5)),
-        sp = species(t.x, t.z, r1, r2),
+        sp = species(t.x, t.z, t.wood ? (t.wood === 'pine' ? 0 : 1) : r1, r2), // (t.wood: the world says which it is, 'oak' or 'pine')
         lit = Math.min(1, t.col.g); // (the engine darkens trees that stand in the mountain's shadow)
       by.get(k).push({
         x: t.x,

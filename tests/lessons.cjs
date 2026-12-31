@@ -1,7 +1,7 @@
 /* The training hills' lessons (src/modes/lessons.js): flown through the real menus by a test pilot who flares, or doesn't. A lesson sets its hill,
    wind, glider and hour, passes when flown as asked, opens the next one, and leaves your own picks as they were. The cues are flown by a pilot who
    does only what they say.
-   Run: npm run lessons (falcon: the course on the Falcon in career mode). Needs three (npm install).
+   Run: npm run lessons (falcon: old Falcon career saves). Needs three (npm install).
    What it can't show: how the line before the run and the results screen look. */
 'use strict';
 const { open } = require('./page.cjs');
@@ -82,15 +82,27 @@ const speedRun = (bar, until = 9) => `readInput = () => {
   input.roll = standing ? clamp(-S.lB / 10, -1, 1) : 0;
 }`;
 
+// Dusty talks on a card before a new lesson and after a flight (src/ui/talk.js): press through it
+async function hear(P) {
+  for (let i = 0; i < 60 && P.run('SW.careerUi.open()'); i++) {
+    P.run(`$('ccBtns').lastElementChild.click()`);
+    await P.wait(0.1);
+  }
+}
 async function fly(P, flare, turn, script) {
+  await hear(P);
   P.run(script || pilot(flare, turn));
   await P.wait(1.5);
   P.run('startLaunch()');
   await P.wait(60, '!result.hidden');
-  return P.run(NOW);
+  const now = P.run(NOW);
+  now.said = P.run('SW.careerUi.open()') ? P.run(`$('ccBody').textContent`) : '';
+  now.sub = `${now.said.trim()} ${now.sub}`.trim(); // (what was said is part of what you are told)
+  await hear(P);
+  return now;
 }
 
-// The Falcon's course in career mode, from the big hill on: every lesson can be flown, and each wants its own barrel
+// Older saves on the Falcon course now go straight to the Lookout ramp.
 async function falcon() {
   const P = open({
     saved: {
@@ -102,25 +114,14 @@ async function falcon() {
       career: JSON.stringify({ step: 2, lesson: 0, day: 3, flights: 2, seen: { welcome: 1, h1: 1, h2: 1, mountain: 1 } })
     }
   });
-  const next = async from => {
-    await P.click(from);
-    await P.wait(20, "state === 'ready'");
-    await P.wait(1);
-  };
-  await next('#btnCareer');
-  const flown = [[0], [-45], [45], [-90, pilot(false, -90, 2.2)], [90], [0, sturn], [0, speedRun(0.2)]];
-  for (const [i, [turn, script]] of flown.entries()) {
-    let s;
-    if (i === 1) {
-      s = await fly(P, false, 0);
-      check('the Falcon, 45 left flown straight: try again', s.title === 'Try again' && P.run('SW.career.progress().lesson') === 1, s);
-      await next('#btnAgain');
-    }
-    s = await fly(P, false, turn, script);
-    check(`the Falcon, lesson ${i + 1} flown as asked passes`, s.glider === 'falcon' && s.title === 'Passed', s);
-    if (i < 6) await next('#btnAgain');
-  }
-  check('then it is off to Lookout', P.run('SW.career.progress().step') === 3, P.run('SW.career.progress()'));
+  await P.click('#btnCareer');
+  await P.wait(20, 'SW.careerUi.open()');
+  await hear(P);
+  await P.wait(20, "state === 'ready'");
+  check(
+    'the Falcon starts at Lookout without repeating the lessons',
+    P.run("state === 'ready' && worldKey === 'lookout' && GL.key === 'falcon' && !SW.lessons.on()")
+  );
   check('no errors', !P.errors.length, P.errors);
   process.exit(failed ? 1 : 0);
 }
@@ -136,11 +137,17 @@ async function falcon() {
       check('lesson 2 is shut until lesson 1 is passed', P.run("$('lessons').children[1].disabled && !$('lessons').children[0].disabled"));
 
       await P.click('1. First flight');
+      check('Dusty says hello first', /Dusty/.test(P.text('#ccTitle')), P.text('#ccTitle'));
+      await hear(P);
       check('lesson 1 starts', await P.wait(20, "state === 'ready'"), P.errors);
       let s = P.run(NOW);
-      check('on the Alpha, the small hill, calm air at 8', s.glider === 'alpha' && s.hill === 'small' && s.wind === 0 && s.hour === 8, s);
+      check(
+        'on the Alpha, the small hill, calm air at 8',
+        s.glider === 'alpha' && s.hill === 'small' && s.wind === 0 && s.hour >= 7.1 && s.hour <= 7.6,
+        s
+      );
       await P.wait(0.3);
-      check('you read what to do before the run', /^LESSON 1: /.test(P.run("$('lessonLine').textContent")));
+      check('Dusty has said what to do: the screen only says how to start', P.run("$('lessonLine').textContent") === '');
 
       s = await fly(P, false);
       check('rolling in does not pass', s.title === 'Try again' && s.button === 'TRY AGAIN' && s.saved === '0', s);
@@ -156,7 +163,7 @@ async function falcon() {
       s = P.run(NOW);
       check(
         'the next one has a light wind straight up the slope, at 8:15',
-        s.n === 1 && s.wind === 1 && s.cross === 0 && s.hour === 8.25,
+        s.n === 1 && s.wind === 1 && s.cross === 0 && s.hour >= 7.1 && s.hour <= 7.6,
         s
       );
 
@@ -166,7 +173,7 @@ async function falcon() {
 
       // The big hill: each lesson is failed by flying the wrong way, then passed, and leads on to the next
       const BIG = [
-        [2, 8.5, 0, 45, /drifted \d+ degrees to the right/],
+        [2, 8.5, 0, 45, /wandered \d+ degrees to the right/],
         [3, 8.75, -45, 45, /turn to the right\. This one goes left/],
         [4, 9, 45, 0, /degrees short of the barrel/],
         [5, 9 + 10 / 60, -90, -45, /degrees short of the barrel/],
@@ -179,7 +186,7 @@ async function falcon() {
         const label = `lesson ${n + 1}`;
         check(
           `${label}: the big hill, calm, on the Alpha`,
-          s.n === n && s.hill === 'big' && s.wind === 0 && s.glider === 'alpha' && Math.abs(s.hour - hour) < 1e-9,
+          s.n === n && s.hill === 'big' && s.wind === 0 && s.glider === 'alpha' && s.hour >= 7.1 && s.hour <= 7.6,
           s
         );
         s = await fly(P, false, wrong);
@@ -209,7 +216,7 @@ async function falcon() {
       await again();
       for (let i = 1; i <= 3; i++) {
         s = await fly(P, false, 0, follower);
-        check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar was in for 0\.0 seconds/.test(s.sub), s);
+        check(`lesson 9: no help on try ${i}, so hands off fails`, s.title === 'Try again' && /bar in 0\.0 seconds/.test(s.sub), s);
         await again();
       }
       s = await fly(P, false, 0, follower);

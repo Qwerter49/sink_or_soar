@@ -40,6 +40,7 @@ const fitPolar = (v1, s1, v2, s2) => {
      rollGain 3.0-3.8       how fast the bank chases the target (per second). rollMax 1.9-2.2 rad/s: the fastest it ever rolls.
      rollTrim 0.35-0.6      share of that roll rate left at trim speed: higher = less lag. rollSlowV 0.88-0.93, rollFullV 1.3-1.4: times trim
                       speed, below which there is next to no roll and above which there is all of it (rollAuthority in src/sim/flight.js).
+     vgTwitch 0-1           how twitchy the roll gets at full VG in a dive (src/sim/vg-twitch.js). Sport 3 0.3, T3 0.7, Gecko and Litespeed RX 1; none when not given.
      turn 2.5-2.8           how quickly the heading follows the bank (1 = a textbook coordinated turn).
    Pitch (the bar asks for a speed; the nose finds the angle that gives it):
      kV 3.0, kVd 4.6        degrees of nose change per m/s too fast (kV) or too slow (kVd). Higher = twitchier speed hold.
@@ -51,15 +52,22 @@ const fitPolar = (v1, s1, v2, s2) => {
      dive 40-46             extra dive, in degrees, at a full pull-in, up to maxDn: higher reaches the limit with less bar.
    Stalls and tricks:
      stallSink 2.0-2.2      extra sink while stalled, m/s.
-     loopV            a loop needs speed above vFast (va + 8 mph) x loopV. loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
-                      canLoop / canRoll turn loops and barrel rolls on. All five on the RX only.
+     noSpin           no flat spin, and a stalled wing levels faster.   stallTime: s a full stall lasts at least (2.4 when not given; src/sim/flight.js).
+     loopV            a loop needs a dive to vFast (va + 8 mph) x loopV (loopEntry, src/sim/flight.js). loopRate rad/s: pitch rate in a loop. loopSkew: how lopsided the loop is.
+                      canLoop / canRoll turn loops and barrel rolls on. All five on the RX and the T3 only.
      woEasy                 wingovers start with less speed, bank and push (src/sim/wingover.js).
+     woBankMax              bank limit in a wingover. The Sport 3 and RX reach it with full roll and push after a fast dive.
      ldK 0.75-1.1           how deep the dive off the ramp is.
+     strength 46-90         structural integrity with a new sail and stock wires, of 100: lower breaks sooner in steep wingovers (src/sim/breakup.js).
    A glider for lessons (the Alpha):
      tame             no wingover, no slipping turn, no full stall outside a flare, and bankMax and maxUp hold whatever happens (src/sim/flight.js).
      uprightSink      m/s of extra sink with the pilot upright, when it isn't UPRIGHT_SINK (src/sim/launch.js).
      sites            the only sites that offer it (src/ui/menus.js).   wheels: big wheels on the base tube (src/render/lesson-gear.js).
-   VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG. */
+   VG gliders (vg, vgDefault, vgTrim, vgFull): src/sim/vg.js blends these numbers between loose and full VG. vgFull.vMax: a top speed of its own
+     with the VG full (the Gecko).
+   Classes and frame:
+     open             an open class glider: it flies the open class tasks and competitions, the others the sport class (src/ui/menus.js, modes/career.js).
+     topless          no kingpost (src/render/glider-model.js, render/ultra/craft-frame.js, the workshop). */
 const GLIDERS = {
   // The Falcon's published numbers; the rest of its flight numbers are the Sport 3's (see below the table).
   falcon: {
@@ -79,7 +87,28 @@ const GLIDERS = {
     va: 68 * KPH,
     vms: 29 * KPH,
     polar: [19 * MPHs, 215 * FPMs, 34 * MPHs, 530 * FPMs],
-    ldK: 0.75
+    ldK: 0.75,
+    strength: 90
+  },
+  /* The Moyes Malibu 2 166, a single surface beginner's glider. From moyes.com.au's spec page: 15.4 m2, 9.2 m span, AR 5.5, nose angle 120.5
+     degrees, 23 kg, Vne 85 kph, Va 55 kph, best glide 9.5:1 at 38 kph, stall 22 kph. It flies as the Falcon (the owner, 2026-12-30): every
+     flight number that is not in this entry is copied from the Falcon below the table. Only the card shows Moyes' speeds and glide. */
+  malibu: {
+    key: 'malibu',
+    like: 'falcon', // (what goes by the glider's key treats it as this one)
+    name: 'Malibu 2 166',
+    single: true,
+    wrap: true, // the cloth round its front tube has a color of its own from below (render/airframe.js)
+    sub: 'Moyes · 5.5 AR',
+    maker: 'Moyes',
+    area: 15.4,
+    areaFt: 166,
+    spanM: 9.2,
+    spanFt: 30,
+    ar: 5.5,
+    kg: 23,
+    lb: 51,
+    strength: 90
   },
   sport: {
     key: 'sport',
@@ -88,6 +117,8 @@ const GLIDERS = {
     maker: 'Wills Wing',
     vg: true,
     woEasy: true, // woEasy: wingovers start more easily (src/sim/wingover.js) // VG: src/sim/vg.js (these are the loose numbers)
+    woBankMax: 145 * DEG,
+    vgTwitch: 0.3,
     area: 14.4,
     areaFt: 155,
     spanM: 9.6,
@@ -121,23 +152,72 @@ const GLIDERS = {
     vSlow: 8.5,
     stallSink: 2.0,
     trimK: 1.08,
-    ldK: 1
+    ldK: 1,
+    strength: 84
+  },
+  /* The Moyes Gecko 155, a kingposted intermediate between the Malibu and the Litesport. From moyes.com.au's spec page and the owner's manual
+       (version 3, December 2016): 14.4 m2, 9.66 m span, AR 6.5, nose angle 124 degrees, 29.5 kg, Vne 85 kph, Va 74 kph, trim 32 kph, stall 26 kph,
+       best glide 13:1 at 40 kph, top speed "90+ kph". On paper it is the Sport 3's twin, so with the VG loose it IS the Sport 3 here: every flight
+       number that is not in this entry is copied from the Sport 3 below the table. What is its own: the VG does more (the makers and every review
+       single out the change from loose to full), so full VG trims 5 mph faster than the Sport 3's (35 mph), tops out 5 mph faster (vgFull.vMax; the
+       published gap is 3 mph), glides a little better at speed and is a little stiffer in roll; and wingovers stop 5 degrees of bank earlier.
+       docs/GECKO.md has the sources and what is the owner's wish and not a published number. */
+  gecko: {
+    key: 'gecko',
+    like: 'sport', // (what goes by the glider's key treats it as this one: the extra sink and pull in a wingover)
+    name: 'Gecko 155',
+    sub: 'Moyes · 6.5 AR · VG',
+    maker: 'Moyes',
+    vg: true,
+    woEasy: true,
+    woBankMax: 140 * DEG,
+    strength: 46, // (how much aerobatics it takes, of 100: the least of them; a field of its own, so that the Sport 3's is not copied)
+    vgTwitch: 1, // (how twitchy the roll gets with the VG full in a dive, 0 to 1: its own for the same reason)
+    area: 14.4,
+    areaFt: 155,
+    spanM: 9.66,
+    spanFt: 31.7,
+    ar: 6.5,
+    kg: 29.5,
+    lb: 65,
+    vne: 85 * KPH,
+    va: 74 * KPH,
+    vms: 32 * KPH,
+    vgTrim: [20 * MPHs, 35 * MPHs],
+    vgFull: {
+      polar: [27 * MPHs, 174 * FPMs, 45 * MPHs, 367 * FPMs],
+      vMax: 85 * KPH + 5 * MPHs,
+      dStall: 0.45,
+      dRecover: 0.45,
+      roll: 0.46,
+      rollMax: 0.55,
+      turn: 0.7,
+      bank: 0.92,
+      pGain: 1.35,
+      pRate: 1.15,
+      dive: 1.2,
+      kV: 1.25
+    }
   },
   /* Open class glider: the Moyes Litespeed RX 4, from moyes.com.au's spec page: 13.9 m2, 10.27 m span, AR 7.6, 33-35 kg,
        Vne 100 kph, Va 74 kph, trim 37 kph, stall 29 kph, best glide 15:1 at 48 kph, 10:1 at 77 kph. Those two glide points are the FULL VG
        polar (30 mph 176 fpm, 48 mph 422 fpm: 15:1 and 10:1); loose VG (the polar here) floats a little better slow and sinks much more fast
        (13:1 at 27 mph). VG trims 23 mph loose to 33 mph full (src/sim/vg.js vgTrim/vgFull). It is a kingposted performance wing: heavier and
-       slower in roll than the Sport 3, a wider turn, a higher stall, a much better glide at speed. It loops (GL.canLoop): dive past vFast*loopV and pull hard.
+       slower in roll than the Sport 3, a wider turn, a higher stall, a much better glide at speed. It loops (GL.canLoop): dive past vFast*loopV and push out hard.
        Vne 100 kph (62 mph) is the truck-tested figure in Moyes' specification table; the placard in the same manual says 85 kph (53 mph). */
   rx: {
     key: 'rx',
     name: 'Litespeed RX 4',
     sub: 'Moyes · 7.6 AR · VG · open class',
     maker: 'Moyes',
+    open: true,
+    topless: true,
     vg: true,
     vgDefault: 0.25,
     canLoop: true,
+    woBankMax: 179 * DEG,
     canRoll: true, // loops; barrel rolls (freestyle, src/sim/flight.js S.rollOn)
+    vgTwitch: 1,
     area: 13.9,
     areaFt: 150,
     spanM: 10.27,
@@ -181,15 +261,62 @@ const GLIDERS = {
     kVd: 4.6,
     dive: 46,
     loopRate: 2.1,
-    loopV: 0.92,
+    loopV: 0.84,
     loopSkew: 0.8,
     maxUp: 55 * DEG,
     maxDn: 30 * DEG,
     vSlow: 9.4,
     stallSink: 2.2,
     trimK: 1.08,
-    ldK: 1.06
+    ldK: 1.06,
+    strength: 77
   }, // ldK: launch dive depth (src/sim/flight.js)
+  /* Open class glider: the Wills Wing T3 144, the topless competition wing that flies against the Litespeed RX. From Wills Wing's spec page: 13.4 m2,
+       10.0 m span, AR 7.6, nose angle 127 to 132 degrees, 92% double surface, 32.2 kg, Vne 85 kph, Va 74 kph, Vms 34 kph, Vd 113 kph. Wills Wing
+       publishes no polar for it, so it is the RX's with what the maker and the T2C manual say of it: every flight number that is not in this entry is
+       copied from the RX below the table. Its own: it flies a little slower before it stalls (Vms 34 kph against 37) and sinks a touch less there
+       (the raked tips; "climb is unquestionably improved"), it gives the RX about 2% of glide at speed, and it rolls a little more willingly, above
+       all with the VG full (the bearing tips: "handling at full VG comparable to a T2C at VG 50%"), where it also gets less twitchy than the RX.
+       It tops out at the RX's 100 kph, so that neither wins a glide on a placard: the placard's 85 kph (the same as on the RX's) is in pub for the
+       spec readout. docs/T3.md has the sources and what is a choice. */
+  t3: {
+    key: 't3',
+    name: 'T3 144',
+    sub: 'Wills Wing · 7.6 AR · VG · open class',
+    maker: 'Wills Wing',
+    open: true,
+    topless: true,
+    vgTwitch: 0.7,
+    area: 13.4,
+    areaFt: 144,
+    spanM: 10.0,
+    spanFt: 32.8,
+    ar: 7.6,
+    kg: 32.2,
+    lb: 71,
+    vne: 100 * KPH,
+    va: 74 * KPH,
+    vms: 34 * KPH,
+    polar: [25 * MPHs, 169 * FPMs, 45 * MPHs, 488 * FPMs],
+    vStall: 7.9,
+    vRecover: 9.75,
+    vSlow: 9.25,
+    vgFull: {
+      polar: [30 * MPHs, 175 * FPMs, 48 * MPHs, 430 * FPMs],
+      dStall: 0.45,
+      dRecover: 0.45,
+      roll: 0.7,
+      rollMax: 0.72,
+      turn: 0.78,
+      bank: 0.92,
+      pGain: 1.3,
+      pRate: 1.15,
+      dive: 1.2,
+      kV: 1.25
+    },
+    rollGain: 3.1,
+    rollTrim: 0.38
+  },
   /* The training glider: the Wills Wing Alpha 235. Published: size, weight, the speed of least sink (17 mph) and Vne (45 mph; the manual says 42 to 44).
      All else is ours (docs/TRAINING-HILLS.md). Its polar is that of a pilot who hangs upright, as everybody does at the hills: 300 ft/min at trim (5 to 1),
      about 5.4 to 1 at best, less than an upright Falcon. From the Lookout ramp it reaches the landing field at trim with about 430 ft to spare. vSlow lies under the stall on purpose: upright the bar reaches only part of the way there, and it can't stall. */
@@ -243,6 +370,8 @@ const GLIDERS = {
     hiWindK: 0.8
   }
 };
+// The T3 is the RX in all that its own entry leaves out (pitch, bank, trim, loops and rolls, strength). Before the polars are fitted: its own goes in there.
+for (const [k, v] of Object.entries(GLIDERS.rx)) if (!(k in GLIDERS.t3)) GLIDERS.t3[k] = v;
 // The speeds and glide that follow from a glider's polar (pa, pb): best-glide speed, best glide ratio, min sink and its speed.
 function derivePolar(g) {
   g.vBG = (g.pa / g.pb) ** 0.25;
@@ -281,6 +410,10 @@ function setMinSink(g, target) {
   derivePolar(g);
 }
 setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little off min-sink speed, so 272 reads ~280 on the vario)
+// The Gecko with its VG loose is the Sport 3: all that its own entry leaves out (the polar, stall, roll, pitch and what follows from them).
+for (const [k, v] of Object.entries(GLIDERS.sport)) if (!(k in GLIDERS.gecko)) GLIDERS.gecko[k] = v;
+// The maker's own speeds of the T3, for the spec readout (it flies to the RX's top speed)
+GLIDERS.t3.pub = { vne: 85 * KPH, va: GLIDERS.t3.va, minSink: GLIDERS.t3.minSink, LD: GLIDERS.t3.LD, vBG: GLIDERS.t3.vBG };
 /* The Falcon flies almost exactly like the Sport 3 with its VG loose: it takes the Sport's flight numbers and the loose-VG
      trim (20 mph) and near-stall bands from src/sim/vg.js. Its own published specs stay in pub for the spec readout. */
 (() => {
@@ -293,7 +426,7 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
   for (const k of shared.split(' ')) f[k] = s[k];
   // the Falcon is the gentle one. No aggressive bank (past 62 deg more roll makes a slipping turn, flight.js), no flat
   // spin (any stall recovers as a dive back to trim), and only small wingovers that never pass 115 deg of bank (wingover.js woBankMax).
-  Object.assign(f, { noSpin: true, slipBank: 62 * DEG, hardBank: 90 * DEG, woBankMax: 115 * DEG, woN: 2.5, hiWindK: 0.6 }); // hiWindK: High wind upsets it 40% less
+  Object.assign(f, { noSpin: true, stallTime: 1.2, slipBank: 62 * DEG, hardBank: 90 * DEG, woBankMax: 115 * DEG, woN: 2.5, hiWindK: 0.6 }); // hiWindK: High wind upsets it 40% less
   f.pa = s.pa0;
   setMinSink(f, 281 * FPMs);
   f.pub.minSink = 290 * FPMs; // reads ~290 fpm on the vario (see setMinSink)
@@ -306,12 +439,16 @@ setMinSink(GLIDERS.sport, 272 * FPMs); // (in the sim the wing flies a little of
   f.mushHi = 1.18;
   f.warnHi = 1.12;
 })();
+// The Malibu flies as the Falcon: all that its own entry leaves out. Its card has Moyes' published speeds and glide.
+for (const [k, v] of Object.entries(GLIDERS.falcon)) if (!(k in GLIDERS.malibu)) GLIDERS.malibu[k] = v;
+GLIDERS.malibu.pub = { ...GLIDERS.falcon.pub, vne: 85 * KPH, va: 55 * KPH, LD: 9.5, vBG: 38 * KPH };
+// The key that the Falcon's and the other gliders' own numbers go by (wingovers, flare, the Falcon's tasks)
+const likeOf = key => (GLIDERS[key] && GLIDERS[key].like) || key;
 {
   const a = GLIDERS.alpha; // (a slower trim than the rule for the others gives)
   a.vTrim = 17 * MPHs;
   a.runSpeed = a.vTrim * 1.12;
 }
-if (!SW.FEAT.trainingHills) delete GLIDERS.alpha;
 // Dev testing glider: with dev mode on, every visit starts on the Litespeed RX (pick another in the menu for that visit)
 const devGL = (store.get('devMode') === '1' || /[?&]dev=1\b/.test(location.search)) && GLIDERS.rx ? 'rx' : null;
 // No glider picked yet (or one that is gone): start on the Sport 3, and on the Falcon in a first competition (src/ui/menus.js).
@@ -324,7 +461,9 @@ function sizeRig(g, out) {
   return out.set(sx, 1, g.area / 20.7 / sx);
 }
 function applyGlider(key) {
-  GL = SW.career.worn(GLIDERS[key] || GLIDERS.sport); // (career mode: as worn as yours is)
+  const glider = GLIDERS[key] || GLIDERS.sport;
+  SW.gliderSetup.wear(glider.key); // (what is on it: src/config/glider-setup.js)
+  GL = SW.gliderSetup.tuned(SW.career.worn(glider)); // (career mode: as worn as yours is)
   SPAN = GL.spanM / 2;
   sizeRig(GL, rig.scale);
   wearSail(); // (render/glider-model.js)
@@ -335,10 +474,10 @@ function applyGlider(key) {
   // The hills keep their own pick, so that a lesson does not change the glider you fly elsewhere
   if (GL.sites || worldKey === 'hills') store.set('gliderHills', GL.key);
   else store.set('glider', GL.key);
-  if (SW.airframe) SW.airframe.set(GL.single); // the frame under a single surface wing (src/render/airframe.js)
-  if (SW.setKing) SW.setKing(GL.key); // kingpost on the Falcon and Sport 3 (src/render/glider-model.js)
   if (SW.baseTube) SW.baseTube.set(GL.key); // each glider's own base tube (src/render/base-tube.js)
-  if (SW.wheels) SW.wheels.fit(GL.wheels || SW.apron.on); // (src/render/lesson-gear.js)
+  if (SW.airframe) SW.airframe.set(GL.key); // the frame under a single surface wing, or the keel (src/render/airframe.js)
+  if (SW.setWing) SW.setWing(GL.key); // its sail, its wires, and a kingpost on all but the RX (src/render/glider-model.js)
+  if (SW.wheels) SW.wheels.refit(); // (src/render/lesson-gear.js)
   document.querySelectorAll('[data-glider]').forEach(b => b.setAttribute('aria-checked', String(b.dataset.glider === GL.key)));
   refreshGliderSpec();
 }
@@ -352,13 +491,13 @@ function refreshGliderSpec() {
     w = imperial ? `${GL.spanFt} ft` : `${GL.spanM} m`,
     m = imperial ? `${GL.lb} lb` : `${GL.kg} kg`;
   const sink = imperial ? `${Math.round(P.minSink / FPMs)} fpm` : `${P.minSink.toFixed(1)} m/s`;
-  e.textContent = `${GL.maker} ${GL.name}: ${a}, ${w} span, aspect ratio ${GL.ar}, ${m}. Vne ${sp(P.vne)}, Va ${sp(P.va)}, min sink at ${sp(GL.vms)} (about ${sink}). Best glide about ${P.LD.toFixed(1)}:1 at ${sp(P.vBG)}. ${GL.tame ? 'Slow and forgiving: it does no wingovers.' : 'Dive for speed: hard bank gives big wingovers.'}`;
+  e.textContent = `${GL.maker} ${GL.name}: ${a}, ${w} span, aspect ratio ${GL.ar}, ${m}. Vne ${sp(P.vne)}, Va ${sp(P.va)}, min sink at ${sp(GL.vms)} (about ${sink}). Best glide about ${P.LD.toFixed(1)}:1 at ${sp(P.vBG)}.${GL.tame ? '' : ` Structural integrity ${SW.breakup.integrity()} of 100.`} ${GL.tame ? 'Slow and forgiving: it does no wingovers.' : 'Dive for speed: hard bank gives big wingovers.'}`;
   if (th && GL.tame)
     th.textContent = 'Slow and steady: it does no wingovers, and pushed all the way out it mushes down with its wings level. ';
   else if (th)
     th.textContent =
       'On the flex wings: with speed, bank and push out for a wingover; at the bottom of the dive roll the other way and push out to link the next.' +
-      (GL.canLoop ? ' Dive hard and pull all the way back to loop.' : '') +
+      (GL.canLoop ? ' Dive hard, then push the bar all the way out to loop.' : '') +
       (GL.canRoll ? ' Dive past Va and hold full roll to barrel roll.' : '') +
       ' ';
 }

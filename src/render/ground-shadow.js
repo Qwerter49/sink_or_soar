@@ -4,7 +4,7 @@
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, app/run-state.js, render/gfx.js, render/ultra/sunlight.js (Max), util/util.js, sim/flight-state.js, render/glider-model.js,
      THREE (three.js r128, loaded from index.html).
-   Used by: app/main-loop.js.
+   Used by: app/main-loop.js, render/parked-gliders.js.
 */
 'use strict';
 const gShadow = (() => {
@@ -49,24 +49,39 @@ const gShadow = (() => {
     m.frustumCulled = false;
     scene.add(m);
   }
-  return { mS, mB, p: new THREE.Vector3(), d: new THREE.Vector3() };
+  // The same shadow for a glider that stands on the ground (render/parked-gliders.js): sharp, at its full strength
+  const forParked = () => {
+    const m = new THREE.Mesh(geo, mat(sharp));
+    m.renderOrder = 2;
+    return m;
+  };
+  return { mS, mB, p: new THREE.Vector3(), d: new THREE.Vector3(), forParked, dark: 0 };
 })();
+const SHADOW_DARK = 0.62, // of a glider on the ground
+  SHADOW_LONG = 5.2; // m from nose to tail, for a rig as built
+// Where the shadow of a glider with its hang point at `from` falls: into gShadow.p, 8 cm over the ground
+function shadowUnder(from) {
+  const { p, d } = gShadow;
+  d.set(SUN_DIR.x, SUN_DIR.y + 2.6, SUN_DIR.z).normalize(); // a steeper sun than the real one: the shadow stays near the glider, in view
+  // follow the sun's ray down from the glider to the ground (two refinements are plenty on these slopes)
+  let t = Math.max(0, from.y - E.groundAt(from.x, from.z)) / Math.max(0.2, d.y);
+  for (let i = 0; i < 3; i++) {
+    p.copy(from).addScaledVector(d, -t);
+    const gy = E.groundAt(p.x, p.z);
+    t = Math.max(0, t + (p.y - gy) / Math.max(0.2, d.y));
+  }
+  p.copy(from).addScaledVector(d, -t);
+  p.y = E.groundAt(p.x, p.z) + 0.08;
+  return p;
+}
 function updateGroundShadow() {
   const on = !['menu', 'loading'].includes(state) && !(SW.gfx && SW.gfx.quality === 'off');
-  const { mS, mB, p } = gShadow,
-    sd = gShadow.d.set(SUN_DIR.x, SUN_DIR.y + 2.6, SUN_DIR.z).normalize(); // a steeper sun than the real one: the shadow stays near the glider, in view
-  // follow the sun's ray down from the glider to the ground (two refinements are plenty on these slopes)
-  let t = Math.max(0, S.pos.y - E.groundAt(S.pos.x, S.pos.z)) / Math.max(0.2, sd.y);
-  for (let i = 0; i < 3; i++) {
-    p.copy(S.pos).addScaledVector(sd, -t);
-    const gy = E.groundAt(p.x, p.z);
-    t = Math.max(0, t + (p.y - gy) / Math.max(0.2, sd.y));
-  }
-  p.copy(S.pos).addScaledVector(sd, -t);
-  p.y = E.groundAt(p.x, p.z) + 0.08;
+  const { mS, mB } = gShadow,
+    p = shadowUnder(S.pos);
   const h = Math.max(0, S.pos.y - 2.7 - p.y + 0.08); // height of the pilot's feet above the shadow
   const cue = SW.ultra && SW.ultra.max && SW.gfx.shadowsOn ? SW.ultra.sunlight.painted() : 1; // (Max draws the true shadow sharp: this one only fills in for it)
-  const a = on ? 0.62 * U.smooth(90, 3, h) * cue : 0,
+  gShadow.dark = on ? SHADOW_DARK * cue : 0;
+  const a = gShadow.dark * U.smooth(90, 3, h),
     sharpK = U.smooth(14, 2, h);
   mS.visible = mB.visible = a > 0.005;
   if (!mS.visible) return;
@@ -75,7 +90,7 @@ function updateGroundShadow() {
     bank = Math.atan2(-_r.y, _u.y),
     grow = 1 + h / 35; // blurrier and bigger the higher you are
   const sx = SPAN * 2 * Math.max(0.25, Math.abs(Math.cos(bank))) * grow,
-    sz = 5.2 * rig.scale.z * grow;
+    sz = SHADOW_LONG * rig.scale.z * grow;
   for (const m of [mS, mB]) {
     m.position.copy(p);
     m.rotation.set(0, yaw, 0);

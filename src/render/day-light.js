@@ -3,6 +3,7 @@
 
    A world with a `morning` (the training hills) has this light too, with no Full day: each flight there stands at one hour of its own, between the
    world's two (newMorning). Only the light: the clock does not run, and wind, lift and fog stay what they are without a Full day.
+   A world with a `sunrise` (also the training hills) starts every flight at one: its own colours, and its own place for the sun's disc.
 
    Midday, every other flight, has nothing to do with this file: the light is the world's own (setAtmosphere in world/engine-world.js).
    When a Full day ends, or another flight starts, restore() puts exactly that back.
@@ -105,8 +106,10 @@
   /* Toward the sun at an hour, in the game's own axes: -z is straight out from launch (the world's compass bearing there), x to the right of it. A
      world that lies otherwise says the compass bearing of -z itself (bearing).
      lowest: how low it may stand (rad). */
-  function sunDirection(hour, out, lowest = LOWEST) {
-    const { az, el } = SW.day.sunAt(hour),
+  function sunDirection(hour, out, lowest = LOWEST, disc = false) {
+    const real = SW.day.sunAt(hour),
+      dawn = E.world.sunrise, // (a sunrise world lifts the light clear of its trees, and puts the disc where the picked hill's pilot looks)
+      [az, el] = !dawn ? [real.az, real.el] : disc ? dawn.disc[SW.hill()] : [real.az, real.el + dawn.lift],
       up = Math.max(lowest, el * RAD),
       turned = (az - (E.world.bearing ?? E.world.wind.compass)) * RAD; // clockwise from straight out
     return out.set(Math.cos(up) * Math.sin(turned), Math.sin(up), -Math.cos(up) * Math.cos(turned));
@@ -125,6 +128,11 @@
     L.blush = curve.blush(hour);
     L.haze = curve.haze(hour);
     L.eye = curve.eye(hour);
+    if (w.sunrise)
+      for (const [k, v] of Object.entries(w.sunrise.light))
+        // (a sunrise world has its own colours, in place of the hour's)
+        if (Array.isArray(v)) L[k].setRGB(...v);
+        else L[k] = v;
     const { grey } = SW.day.now;
     if (grey) {
       L.sun.multiplyScalar(lerp(1, OVERCAST.sun, grey));
@@ -200,7 +208,7 @@
     if (moved) {
       const S = sunDirection(hour, E.SUN_DIR);
       E.sun.shadow.bias = E.SHADOW_BIAS * clamp((BIAS.lean * Math.hypot(S.x, S.z)) / S.y, 1, BIAS.most);
-      sunDirection(hour, discAt, -Math.PI / 2);
+      sunDirection(hour, discAt, -Math.PI / 2, true);
       workOut(hour);
       if (!ultra) lamps();
       // the hue of the light round the sun: its brightest colour full on, and some way to white. Under the horizon it keeps the last one it had
@@ -246,7 +254,9 @@
     morning: 9, // the hour of this flight in a morning world
     // A new flight in a world with a morning: any hour between its two, or a lesson's own
     newMorning() {
-      if (E.world.morning) X.morning = SW.lessons.hour() ?? lerp(...E.world.morning, Math.random()) - SW.career.lessonEarlier();
+      if (E.world.sunrise)
+        X.morning = lerp(...E.world.sunrise.hours, Math.random()); // (a sunrise every time: the lesson's hour does not change the light)
+      else if (E.world.morning) X.morning = SW.lessons.hour() ?? lerp(...E.world.morning, Math.random()) - SW.career.lessonEarlier();
     },
     frame,
     sunDirection,

@@ -1,46 +1,83 @@
-// The upright flights of career mode go to the landing field by themselves (src/sim/school-ferry.js)
+// Fly actual Lookout launches. While the instructor holds the bar, try to interrupt each flight with keys, a tap and a speed change.
 'use strict';
 module.exports = (H, check) => {
-  /* Off the ramp, upright, in a light wind (level). hands(t): what they do at t s. Returns how it went, up to 6 s after it gave the glider back. */
-  H.run(`SW.tryouts.set('ferry', true); let upright = true; SW.career.upright = () => upright;
-  const ferry = (glider, level, hands = () => {}, secs = 60) => {
-    SW.autopilot.stop(); applyGlider(glider); E.liftAt = () => 0; press(); wind.level = level;
-    const st = E.world.start, lz = E.world.lz, y = E.groundAt(st.x, st.z) + 4;
-    inAir(st.x + st.dx * 30, y, st.z + st.dz * 30, st.dx, st.dz); S.airT = 0; S.upright = true;
-    const o = { began: -1, ended: -1, most: 1, jump: 0, low: 1e9, bank: 0, again: 0 }; let pace = 1, was = false;
-    seconds(secs, t => {
-      hands(t); const on = SW.ferry.on(), now = SW.autopilot.on() ? SW.autopilot.pace() : simSpeed;
-      if (on && o.began < 0) o.began = t;
-      if (on && !was) o.again++;
-      if (on) { o.most = Math.max(o.most, now); o.low = Math.min(o.low, S.agl, E.treeClear(S.pos)); o.bank = Math.max(o.bank, Math.abs(bankNow())); }
-      if (!on && was) { o.ended = t; o.far = Math.hypot(S.pos.x - lz.x, S.pos.z - lz.z); o.agl = S.agl; }
-      if (was && !on && o.far < 400) return false;
-      o.jump = Math.max(o.jump, Math.abs(Math.log(now / pace))); pace = now; was = on;
+  H.run(`
+  const readOwn = readInput;
+  function flightToField(stage, flights) {
+    SW.career.leave();
+    SW.career.dev.jump(stage);
+    if (stage === 'daily') store.set('career', JSON.stringify({ ...SW.career.progress(), falconFlights: flights - 2, flights }));
+    const f = SW.career.begin();
+    applyGlider(f.glider);
+    store.set('windLevel', '1');
+    resetRun();
+    state = 'ready';
+    wind.t = 0;
+    gamePace = 1;
+    if (stage !== 'daily') E.liftAt = () => 0;
+    const lz = E.world.lz, house = E.world.places.redHouse;
+    readInput = () => { input.pitch = SW.launchStance.need(); input.roll = clamp(-S.lB / 6, -1, 1); };
+    for (let n = 0; n < 180; n++) flyStep(DT, 0);
+    startLaunch();
+    while (state === 'launch') flyStep(DT, 0);
+    readInput = readOwn;
+    const o = { wing: GL.key, upright: f.upright, first: -1, roof: Infinity, speeds: [], jump: 0, low: Infinity };
+    let pace = 1, last = 1;
+    seconds(60, t => {
+      if (!f.upright && S.upright && t > 1) goProne();
+      if (stage === 'daily') gamePace = 1.75;
+      if (SW.ferry.on()) {
+        if (o.first < 0) o.first = t;
+        press('ArrowLeft', 'ArrowDown');
+        SW.setSimSpeed(10);
+        SW.autopilot.tapped();
+      }
+      const now = SW.autopilot.pace(), d = Math.hypot(S.pos.x - house.x, S.pos.z - house.z);
+      o.roof = Math.min(o.roof, d);
+      o.jump = Math.max(o.jump, Math.abs(Math.log(now / pace)));
+      pace = now;
+      if (S.airT > 5) o.low = Math.min(o.low, S.prox);
+      if (last !== litSpeed) {
+        o.speeds.push({ to: litSpeed, from: now, agl: S.agl / 0.3048, d, dive: S.ldT });
+        last = litSpeed;
+      }
+      if (SW.ferry.released() || (!SW.career.guided() && t > 8)) return false;
     });
-    press(); o.state = state; o.sim = simSpeed; E.liftAt = liftAt; return o;
-  };`);
-  const say = o =>
-    `starts after ${o.began.toFixed(1)} s, up to ${o.most.toFixed(1)}x, ends after ${o.ended.toFixed(1)} s ${(o.far ?? -1).toFixed(0)} m from the middle of the field, ${(o.agl ?? -1).toFixed(0)} m over it, lowest ${o.low.toFixed(0)} m, bank ${o.bank.toFixed(0)}, ${(o.jump * 100).toFixed(1)}% a picture, ${o.state}`;
-  for (const glider of ['alpha', 'falcon'])
-    for (const level of [0, 1]) {
-      const r = H.run(`ferry('${glider}', ${level})`);
-      check(
-        r.began > 4.5 &&
-          r.began < 5.6 &&
-          r.most > 9 &&
-          r.far < 200 &&
-          r.agl > 50 &&
-          r.low > 12 &&
-          r.state === 'flying' &&
-          r.sim === 1 &&
-          r.jump < 0.16,
-        `${glider}, wind ${level}: ${say(r)}`
-      );
+    const down = SW.ferry.approach(), dx = S.pos.x - lz.x, dz = S.pos.z - lz.z;
+    Object.assign(o, {
+      state, simSpeed, along: dx * down.x + dz * down.z, offset: dz * lz.hx - dx * lz.hz,
+      agl: S.agl / 0.3048, dir: S.vdir.x * down.x + S.vdir.z * down.z, bank: bankNow(), released: SW.ferry.released()
+    });
+    press('ArrowRight');
+    seconds(0.5);
+    o.manual = input.roll > 0 && !SW.ferry.on();
+    press();
+    SW.autopilot.stop();
+    E.liftAt = liftAt;
+    return o;
+  }`);
+  for (const [stage, count] of [
+    ['h2', 0],
+    ['prone', 0],
+    ['falcon', 0],
+    ['daily', 6],
+    ['daily', 9],
+    ['daily', 10]
+  ]) {
+    const r = H.run(`flightToField('${stage}', ${count})`);
+    if (count === 10) {
+      check(r.state === 'flying' && r.first < 0 && r.manual, 'the eleventh flight remains manual');
+      continue;
     }
-  const mine = H.run(`ferry('falcon', 0, t => press(...(t > 8 && t < 9 ? ['ArrowRight'] : [])))`);
-  check(mine.again === 2 && mine.far < 200, `steering takes over, and it goes on after it: ${say(mine)}`);
-  const tap = H.run(`(() => { let n = 0; return ferry('falcon', 0, t => { if (t > 8 && !n++) SW.autopilot.tapped(); }, 20); })()`);
-  check(tap.again === 1 && tap.sim === 1, `a tap ends it for this flight: ${say(tap)}`);
-  const prone = H.run(`(() => { upright = false; const o = ferry('falcon', 0, undefined, 12); upright = true; return o; })()`);
-  check(prone.began < 0, 'not on other flights');
+    const name = `${r.wing} ${r.upright ? 'upright' : 'prone'}`,
+      speeds = r.speeds.map(s => s.to).join();
+    check(
+      (r.upright ? r.first >= 0 && r.first < 0.05 : r.first > 1 && r.first < 1.1) && speeds === '20,5,2,1' && r.jump < 0.16,
+      `${name} smooth 20×, 5×, 2×, 1× to the farmhouse (${speeds}, largest step ${r.jump.toFixed(2)})`
+    );
+    check(
+      r.state === 'flying' && r.low > 5 && r.released && r.simSpeed === 1 && r.manual && r.roof < 90 && r.agl > 250 && Math.abs(r.bank) < 8,
+      `${name} handed over by the farmhouse (${r.roof.toFixed(0)} m from it) at ${r.agl.toFixed(0)} ft, level, with full control`
+    );
+  }
 };

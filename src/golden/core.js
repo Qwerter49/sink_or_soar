@@ -1,0 +1,307 @@
+/* Golden Hour: the mode's switchboard. Golden Hour is an arcade game of its own inside the simulator: you start in the air late in the
+   afternoon and fly the whole mountain to the far end before the sun sets (docs/GOLDEN-HOUR.md is the design and the guide to its files).
+   This file holds what every other file of the mode shares and nothing that draws or flies:
+     SW.golden.cfg      every number of the game's balance, in one place
+     SW.golden.run      the run being flown (daylight left, distance, light collected, flow, boosts...)
+     SW.golden.save     what is kept between visits (bests, the gliders you have opened), under the saved key `golden`
+     SW.golden.on/emit  the mode's events: the rules announce what happened, and the picture, the sound and the screens answer
+   Classic script; everything is inside one function, and only SW.golden is added to the page.
+   Uses: util/util.js (SW), app/shared.js (store). Used by: every file in src/golden/, app/main-loop.js (the hooks), ui/menus.js.
+   Load order: first of the src/golden/ files, after app/shared.js.
+
+   The phases (SW.golden.phase):
+     'off'     the classic game is in charge; nothing of the mode runs
+     'title'   the mode's home screen
+     'run'     flying
+     'ending'  the last seconds after a run is decided (the summit's turn, the last glide after sunset, a crash)
+     'result'  the result screen
+   SW.golden.active is true in every phase but 'off'.
+
+   The events (name: what it carries). Listeners must not throw; one that does is reported once and the rest still run.
+     phase       { from, to }
+     runStart    { course, glider }
+     runEnd      { reason: 'summit' | 'sunset' | 'landed' | 'crashed', result }   (result: see rules.js finish())
+     step        h                 once a step of the flight, s of game time (rules and lift)
+     frame       { dt, gdt, t }    once a picture: dt real s, gdt game s, t s since the page opened (everything that is drawn)
+     light       { item, chain, value }      a light was collected; chain = how many in a row without a miss
+     ring        { item, chain, last }       flown through a ring; last = it closed its chain
+     ringMiss    { item }
+     burst       { item }                    thrown up by an updraft burst
+     thermalIn   { thermal }   thermalTop { thermal }   thermalOut { thermal }
+     camp        { camp, index, bonus }      crossed a camp line; bonus = s of daylight given
+     boost       { left }      boostEnd {}
+     skim        { kind: 'cliff' | 'trees' | 'ground', secs, points }   one finished stretch of flying close
+     trick       { name, points }
+     secondWind  { left, cost }   (the gust: thrown back up beside the rim)
+     scrape      { x, y, z, cost }   (a graze of the ground or the trees: bumped clear, flying on)
+     sunLow      { left }      (daylight is down to cfg.day.warn s)      sunset {}
+     flowFull    {}
+     unlock      { glider } | { course }
+     toast       { text, kind }   a line for the HUD to show for a moment; kind: 'good' | 'bad' | 'info'
+*/
+'use strict';
+(() => {
+  /* ---------- The balance: every number of the game ----------
+     Times are seconds of real time unless marked (game s). Distances are metres, speeds m/s. */
+  const cfg = {
+    day: {
+      start: 80, // s of daylight a run starts with
+      max: 150, // s: the most the sun can be held back to
+      camp: 35, // s given at each camp
+      light: 0.45, // s for each light collected
+      ring: 2.5, // s for each ring flown through
+      chain: 5, // s more for a whole chain of rings
+      top: 8, // s for topping out a thermal under its cloud
+      warn: 20, // s left: the low sun warning
+      afterglow: 22, // s the last glide lasts after the sun is down, if you stay in the air
+      hourFull: 18.5, // the hour of the day (6:30 PM) the sky shows with cfg.day.max s left...
+      hourSet: 20.0 // ...and with none left: sunset (the last glide runs on to dusk, 8:20 PM)
+    },
+    flow: {
+      light: 0.035, // share of one boost for each light
+      ring: 0.2,
+      skim: 0.22, // per s of flying close
+      trick: 0.5,
+      top: 0.5, // topping out a thermal
+      most: 3 // boosts that can be held
+    },
+    boost: {
+      secs: 2.4, // game s a boost lasts
+      push: 15, // m/s2 along the path while it lasts
+      top: 1.3, // x the glider's top speed that a boost may reach
+      lift: 3 // m/s of rising air with it, so that a boost low down is not a trap
+    },
+    pick: { light: 15, burst: 36 }, // m: how close counts
+    skim: { near: 16, least: 0.6 }, // m to the ground, a cliff or the trees that counts as close; s a stretch must last to score
+    ridge: {
+      lift: 2.5, // m/s in the best of the band along the rim
+      out: [-70, 15, 110, 300], // m out from the rim: none, full, full, none
+      up: [-280, -150, 50, 190] // m over the rim: none, full, full, none
+    },
+    thermal: { climb: 20, r: 125, core: 0.6, over: 230, ease: 60, ladder: 90 }, // m/s in the core; radius m; the flat middle's share; top, m over the rim; fade under the top; m the ladder of lights climbs
+    burst: { v: 20, secs: 2 }, // m/s of lift for (game) s after flying through one
+    sink: 1.1, // m/s of sinking air out over the valley, beyond the ridge band and outside thermals: the valley is not a place to cruise
+    secondWind: 1, // rescues a run: about to hit the ground, a gust throws you back up beside the rim
+    score: { m: 0.1, light: 10, ring: 50, camp: 500, summit: 3000, left: 25, skim: 40, trick: 150 }, // points: per metre, each light...
+    pace: { fly: 1.75, slow: 1.4 }, // the game's speed in the air and in tricks (app/main-loop.js setPace)
+    // The gliders fly faster here than they really do. top: m/s; trim: the share of it flown hands off; sink: x the real sink at the matching
+    // speed; turn: x the real rate of turn; roll: x the real roll rate.
+    tune: { top: { falcon: 36, malibu: 36, sport: 40, gecko: 44, rx: 48, t3: 52, alpha: 32 }, trim: 0.62, sink: 0.85, turn: 1, roll: 1.25 },
+    touch: { cost: 6, bump: 3, free: 25, up: 45, out: 80, safe: 2.5, safeBump: 1.2, low: 240, far: 900, clear: 14, most: 34, keep: 0.85 }, // touching the mountain: s of daylight it costs; s of a run in which it is free; m the gust lifts you over the rim and out from it; s nothing can touch you after; m below the rim and m out from it where the gust comes without a touch
+    start: { out: 70, up: 45, v: 0.8 } // where a run starts: m out from the rim and over it, and the share of the top speed
+  };
+  const baseCfg = JSON.parse(JSON.stringify(cfg));
+  // Fly with a course's own numbers: `over` holds what differs from the balance above, section by section ({ day: { start: 100 }, sink: 0.5 }).
+  function useCfg(over) {
+    const merge = (to, base, mine) => {
+      for (const k in base) {
+        const b = base[k],
+          m = mine ? mine[k] : undefined;
+        if (b && typeof b === 'object' && !Array.isArray(b)) merge(to[k], b, m);
+        else to[k] = m != null ? m : Array.isArray(b) ? b.slice() : b;
+      }
+    };
+    merge(cfg, baseCfg, over || {});
+  }
+
+  /* ---------- The gliders, in the order they open ----------
+     need: what opens it, read by unlocked() below and shown as `how`. stats: 1..5, for the bars on the screen only. */
+  const gliders = [
+    {
+      key: 'falcon',
+      name: 'Falcon 4',
+      line: 'Easy, forgiving, turns on a dime.',
+      stats: { speed: 2, glide: 2, agile: 5 },
+      need: null,
+      how: ''
+    },
+    {
+      key: 'sport',
+      name: 'Sport 3',
+      line: 'Faster and it glides further.',
+      stats: { speed: 3, glide: 3, agile: 4 },
+      need: { camp: 1 },
+      how: 'Reach Camp 1'
+    },
+    {
+      key: 'gecko',
+      name: 'Gecko',
+      line: 'Quick, slippery, loves a dive.',
+      stats: { speed: 4, glide: 4, agile: 3 },
+      need: { camp: 3 },
+      how: 'Reach Camp 3'
+    },
+    {
+      key: 'rx',
+      name: 'Litespeed RX',
+      line: 'A racing wing. It loops.',
+      stats: { speed: 5, glide: 5, agile: 3 },
+      need: { summit: 1 },
+      how: 'Reach the end of the mountain'
+    },
+    {
+      key: 't3',
+      name: 'T3',
+      line: 'The fastest wing there is.',
+      stats: { speed: 5, glide: 5, agile: 4 },
+      need: { summit: 1, left: 25 },
+      how: 'Finish with 25 s of daylight left'
+    }
+  ];
+  /* The courses, in the order they are offered. Each is a definition as docs/GOLDEN-HOUR.md describes it; more are added by the files in
+     src/golden/courses/ with SW.golden.addCourse. world: its key in SW.worlds. need: as for the gliders. */
+  const courses = [
+    {
+      key: 'lookout',
+      world: 'lookout',
+      name: 'The Long Ridge',
+      place: 'Lookout Mountain',
+      line: 'Ten miles of cliffs, from the ramp to the Point.',
+      need: null,
+      how: '',
+      from: 150,
+      to: 16100,
+      rimNear: -160,
+      rimMin: 470,
+      stages: ['Rising Fawn', 'The Long Wall', 'The Saddle', 'High Rim', 'Sunset Rock'],
+      finishName: 'The Point'
+    }
+  ];
+  function addCourse(def) {
+    const at = courses.findIndex(c => c.key === def.key);
+    if (at >= 0) courses[at] = def;
+    else courses.push(def);
+  }
+
+  /* ---------- What is kept between visits ---------- */
+  const KEY = 'golden';
+  const freshSave = () => ({
+    v: 1,
+    runs: 0,
+    glider: 'falcon',
+    course: 'lookout',
+    best: {}, // by course key: { s (m), camp, summit (times), left (s, the most at a finish), score, time (s, the fastest finish) }
+    seen: {} // hints shown once
+  });
+  function loadSave() {
+    try {
+      const got = JSON.parse(store.get(KEY) || 'null');
+      if (got && got.v === 1) return Object.assign(freshSave(), got);
+    } catch (e) {
+      /* a broken save: start again */
+    }
+    return freshSave();
+  }
+  const bestOf = key => GH.save.best[key] || { s: 0, camp: 0, summit: 0, left: 0, score: 0, time: 0 };
+  // Is this glider or course open? need: { camp, summit, left }, counted on any course (the first course for a course).
+  function unlocked(thing) {
+    const need = thing.need;
+    if (!need) return true;
+    const all = Object.values(GH.save.best);
+    const most = k => all.reduce((m, b) => Math.max(m, b[k] || 0), 0);
+    return most('camp') >= (need.camp || 0) && most('summit') >= (need.summit || 0) && most('left') >= (need.left || 0);
+  }
+
+  /* ---------- The run ---------- */
+  const freshRun = () => ({
+    t: 0, // s of real time flown
+    s: 0, // m along the course (the furthest reached)
+    at: 0, // m along the course now
+    off: 0, // m out from the rim now (+ = over the valley)
+    high: 0, // m over the rim now
+    gained: 0, // s of daylight won back
+    warned: false, // the low sun warning was given
+    daylight: cfg.day.start, // s left
+    sunDown: 0, // s since the sun set (the last glide)
+    light: 0,
+    chain: 0, // lights in a row
+    chainT: 0, // s since the last light
+    bestChain: 0,
+    rings: 0,
+    flow: 0, // 0 .. cfg.flow.most: whole numbers are boosts ready
+    boostT: 0, // game s of boost left
+    boosts: 0, // boosts spent
+    score: 0,
+    kickT: 0, // game s of an updraft burst left
+    camp: 0, // camps reached
+    thermal: null, // the thermal you are in
+    tops: 0, // thermals topped out
+    skimT: 0, // s of the stretch of close flying under way
+    skimKind: '',
+    skimAll: 0, // s flown close in all
+    tricks: 0,
+    points: 0, // style points so far (lights, rings, skims, tricks)
+    secondWind: cfg.secondWind,
+    touches: 0, // times the mountain was touched
+    safeT: 0, // s that nothing can touch you (after a gust)
+    offT: 0, // s flown away from the course
+    topSpeed: 0,
+    over: false,
+    reason: ''
+  });
+
+  const hooks = {};
+  const told = new Set();
+  const GH = (SW.golden = {
+    active: false,
+    phase: 'off',
+    cfg,
+    gliders,
+    courses,
+    addCourse,
+    useCfg,
+    def: null, // the definition of the course being flown
+    arcade: false, // the gliders fly with the mode's tune (flight.js)
+    run: freshRun(),
+    result: null, // the last run's result (rules.js)
+    course: null, // the course being flown (course.js)
+    save: null,
+    errors: [],
+    freshRun,
+    bestOf,
+    unlocked,
+    glider: key => gliders.find(g => g.key === key) || gliders[0],
+    courseInfo: key => courses.find(c => c.key === key) || courses[0],
+    // Listen for an event.
+    on(name, fn) {
+      (hooks[name] || (hooks[name] = [])).push(fn);
+    },
+    // Tell every listener. A listener that throws is reported once and does not stop the others or the game.
+    emit(name, data) {
+      const list = hooks[name];
+      if (!list) return;
+      for (let i = 0; i < list.length; i++) {
+        try {
+          list[i](data);
+        } catch (e) {
+          GH.fail(name, e);
+        }
+      }
+    },
+    fail(where, e) {
+      const what = where + ': ' + ((e && e.message) || e);
+      if (told.has(what)) return;
+      told.add(what);
+      GH.errors.push(what);
+      console.error('[golden] ' + what, e);
+    },
+    setPhase(to) {
+      const from = GH.phase;
+      if (from === to) return;
+      GH.phase = to;
+      GH.active = to !== 'off';
+      document.body.classList.toggle('golden', GH.active);
+      document.body.dataset.goldenPhase = to;
+      GH.emit('phase', { from, to });
+    },
+    toast(text, kind) {
+      GH.emit('toast', { text, kind: kind || 'info' });
+    },
+    keep() {
+      store.set(KEY, JSON.stringify(GH.save));
+    }
+  });
+  GH.save = loadSave();
+  if (!unlocked(GH.glider(GH.save.glider))) GH.save.glider = 'falcon';
+  if (!unlocked(GH.courseInfo(GH.save.course))) GH.save.course = 'lookout';
+})();

@@ -82,6 +82,10 @@ class Element {
       if (node.tagName === 'SCRIPT' && node.isLive) page.runScript(node);
     }
   }
+  contains(n) {
+    for (; n; n = n.parentElement) if (n === this) return true;
+    return false;
+  }
   appendChild(n) {
     this.append(n);
     return n;
@@ -176,6 +180,9 @@ class Element {
   }
   getContext() {
     return harmless();
+  }
+  toDataURL() {
+    return 'data:,';
   }
   matches(sel) {
     return sel.split(',').some(s => matchesChain(this, s.trim().split(/\s*>\s*|\s+/)));
@@ -274,13 +281,17 @@ function open({
   storage = {},
   webgl = true,
   seed = 1,
-  report = false
+  report = false,
+  server // (answers the game's requests to http addresses: tests/scores.cjs)
 } = {}) {
   const g = global,
     errors = [],
     html = fs.readFileSync(path.join(root, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '');
   let s = seed >>> 0;
+  let id = 77;
   Math.random = () => {
+    // (three.js draws the ids of its objects apart: otherwise each new object in the game gives these tests other weather)
+    if (/generateUUID/.test(new Error().stack)) return (id = (id * 16807) % 2147483647) / 2147483647;
     s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
     return s / 4294967296;
   };
@@ -318,8 +329,10 @@ function open({
   const realImmediate = setImmediate;
 
   /* ---------- Downloads ---------- */
-  const net = { mode: 'ok', bytes: 0, files: [], partly: 0 }; // partly: while 'offline', this many downloads still work first
+  // Keep the full request log and measure map budgets independently of the soundtrack.
+  const net = { mode: 'ok', bytes: 0, files: [], nonMusic: { bytes: 0, files: [] }, partly: 0 }; // partly: while 'offline', this many downloads still work first
   async function fetchFile(url, { signal } = {}) {
+    if (server && /^https?:/.test(url)) return server(String(url), arguments[1] || {});
     if (!String(url).startsWith('src/')) return new Promise(() => {});
     const refused = () => Object.assign(new Error('aborted'), { name: 'AbortError' });
     if (signal && signal.aborted) throw refused();
@@ -328,17 +341,24 @@ function open({
     const data = fs.readFileSync(path.join(root, url));
     net.bytes += data.length;
     net.files.push(url);
+    if (!/^src\/audio\/music\/(menu|walk|shop|air)\.mp3$/.test(url)) {
+      net.nonMusic.files.push(url);
+      net.nonMusic.bytes += data.length;
+    }
     return new Response(data);
   }
 
   /* ---------- The browser's window ---------- */
   const store = new Map([
     ['groundhorny.dayHigh', 'hot'],
+    ['groundhorny.callsign', 'Tester'], // (career mode asks for a name before anything: ui/career-ui.js)
     ['groundhorny.tryouts', '0'], // (the ideas being tried out: app/tryouts.js)
-    ['groundhorny.gameSpeed', '1'], // (the tests that time things run at 100%: app/main-loop.js)
+    ['groundhorny.flySpeed', '1'], // (the tests that time things run at 100%: app/main-loop.js)
+    ['groundhorny.goldenDoor', 'classic'], // (these tests are of the classic game: they go in past Golden Hour's start screen, golden/boot.js)
     ...Object.entries(saved).map(([k, v]) => ['groundhorny.' + k, String(v)]),
     ...Object.entries(storage)
   ]);
+  for (const [k, v] of Object.entries(saved)) if (v === null) store.delete('groundhorny.' + k); // (a first visit: callsign: null)
   const localStorage = new Proxy(
     {
       getItem: k => store.get(k) ?? null,
@@ -380,7 +400,9 @@ function open({
       onWindow[type] = (onWindow[type] || []).filter(f => f !== fn);
     },
     dispatchEvent(e) {
-      for (const fn of onWindow[e.type] || []) fn(e);
+      let stopped = false;
+      e.stopImmediatePropagation = () => (stopped = true);
+      for (const fn of onWindow[e.type] || []) if (!stopped) fn(e);
     },
     requestAnimationFrame: fn => (counts.frames++, clock.frames.push(fn)),
     cancelAnimationFrame() {},
@@ -443,12 +465,15 @@ function open({
   page = {
     document,
     runScript(el) {
-      if (!el.textContent) return; // (a script with an address: not used here)
+      const { src } = el; // (a file that the page asks for later on: src/workshop/door.js)
+      if (!el.textContent && !src) return;
       try {
-        run(el.textContent, (el.textContent.match(/sourceURL=(\S+)/) || [])[1]);
+        if (src) run(fs.readFileSync(path.join(root, src), 'utf8'), src);
+        else run(el.textContent, (el.textContent.match(/sourceURL=(\S+)/) || [])[1]);
       } catch (e) {
         errors.push(e.stack.split('\n').slice(0, 3).join(' | '));
       }
+      if (src && el.onload) el.onload();
     }
   };
   queue.push(...scripts(html));

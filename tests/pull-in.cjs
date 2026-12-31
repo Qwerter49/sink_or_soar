@@ -30,8 +30,12 @@ for (const [key, vg] of [
   ['falcon', 0],
   ['sport', 0],
   ['sport', 1],
+  ['gecko', 0],
+  ['gecko', 1],
   ['rx', 0],
-  ['rx', 1]
+  ['rx', 1],
+  ['t3', 0],
+  ['t3', 1]
 ]) {
   for (const roll of [0, 0.7]) {
     console.log(`${key}, VG ${vg}, ${roll ? 'in a steep turn' : 'level'}`);

@@ -1,0 +1,738 @@
+/* Golden Hour: the mode's screens (src/golden/hud.js builds them). The layers show by the mode's phase, which core.js writes on the body:
+   body.golden (the mode is open) and body[data-golden-phase='title' | 'run' | 'ending' | 'result'].
+   While the mode is open the classic game's menu, HUD and result screen are hidden. */
+:root {
+  --gh-gold: #ffc94a;
+  --gh-amber: #ff9a2e;
+  --gh-rose: #ff5d6c;
+  --gh-ink: #1a0f1e;
+  --gh-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --gh-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+body.golden #menu,
+body.golden #result,
+body.golden #hud,
+body.golden #count {
+  display: none !important;
+}
+#ghHud,
+#ghTitle,
+#ghResult {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: none;
+  font-family: var(--gh-font);
+  color: #fff;
+  -webkit-user-select: none;
+  user-select: none;
+}
+body[data-golden-phase='run'] #ghHud,
+body[data-golden-phase='ending'] #ghHud {
+  display: block;
+  pointer-events: none;
+}
+body[data-golden-phase='title'] #ghTitle {
+  display: flex;
+}
+body[data-golden-phase='result'] #ghResult {
+  display: flex;
+}
+
+/* ---------- In flight ---------- */
+.gh-sun {
+  position: absolute;
+  top: calc(14px + var(--sat));
+  left: 50%;
+  transform: translateX(-50%);
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 6px 18px 10px 12px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(26, 15, 30, 0.62), rgba(26, 15, 30, 0.38));
+  box-shadow:
+    0 0 0 1px rgba(255, 201, 74, 0.25),
+    0 8px 30px rgba(0, 0, 0, 0.25);
+  backdrop-filter: blur(6px);
+}
+.gh-sun-disc {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #fff6c8 0 30%, var(--gh-gold) 55%, var(--gh-amber) 100%);
+  box-shadow: 0 0 22px 6px rgba(255, 180, 60, 0.75);
+}
+.gh-sun-time {
+  font: italic 800 44px/1 var(--gh-font);
+  letter-spacing: 0.02em;
+  min-width: 96px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+  font-variant-numeric: tabular-nums;
+}
+.gh-sun-bar {
+  grid-column: 1 / 3;
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+}
+.gh-sun-bar i {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--gh-rose), var(--gh-amber) 30%, var(--gh-gold));
+}
+.gh-sun-gain {
+  position: absolute;
+  left: 100%;
+  top: 8px;
+  margin-left: 12px;
+  white-space: nowrap;
+  font: italic 800 30px/1 var(--gh-font);
+  color: var(--gh-gold);
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.25s,
+    transform 0.25s;
+}
+.gh-sun-gain.on {
+  opacity: 1;
+  transform: none;
+}
+.gh-sun.low .gh-sun-time {
+  color: var(--gh-rose);
+  animation: gh-pulse 0.7s ease-in-out infinite;
+}
+.gh-sun.low .gh-sun-disc {
+  background: radial-gradient(circle at 50% 50%, #ffd9a8 0 30%, #ff7a3c 55%, #d6304a 100%);
+  box-shadow: 0 0 22px 6px rgba(255, 90, 60, 0.8);
+}
+.gh-sun.down .gh-sun-time {
+  font-size: 30px;
+  color: #c9b6ff;
+}
+.gh-sun.down .gh-sun-disc {
+  background: #3b2a55;
+  box-shadow: none;
+}
+@keyframes gh-pulse {
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.gh-way {
+  position: absolute;
+  top: calc(18px + var(--sat));
+  left: max(20px, calc(var(--sal) + 14px));
+  width: min(300px, 30vw);
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+.gh-way-stage {
+  font: italic 800 22px/1 var(--gh-font);
+  letter-spacing: 0.06em;
+}
+.gh-way-line {
+  position: relative;
+  height: 6px;
+  margin: 9px 0 7px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.gh-way-line i {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  transform-origin: 0 50%;
+  background: var(--gh-gold);
+}
+.gh-way-line b {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 2px var(--gh-gold);
+}
+.gh-way-line u,
+.gh-r-way u {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 14px;
+  margin-left: -1px;
+  background: rgba(255, 255, 255, 0.75);
+}
+.gh-way-next {
+  font: 500 17px/1 var(--gh-font);
+  letter-spacing: 0.04em;
+  opacity: 0.92;
+}
+
+.gh-flow {
+  position: absolute;
+  left: 50%;
+  bottom: calc(26px + var(--sab));
+  transform: translateX(-50%);
+  width: min(320px, 46vw);
+  text-align: center;
+}
+.gh-flow-pips {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+.gh-flow-pips span {
+  width: 16px;
+  height: 16px;
+  transform: rotate(45deg);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  border-radius: 3px;
+  transition:
+    background 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+.gh-flow-pips span.on {
+  background: var(--gh-gold);
+  border-color: #fff3c4;
+  box-shadow: 0 0 14px 3px rgba(255, 190, 60, 0.9);
+  transform: rotate(45deg) scale(1.15);
+}
+.gh-flow-bar {
+  height: 7px;
+  border-radius: 4px;
+  background: rgba(26, 15, 30, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+.gh-flow-bar i {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #7ad7ff, #fff);
+}
+.gh-flow-hint {
+  margin-top: 7px;
+  font: italic 800 17px/1 var(--gh-font);
+  letter-spacing: 0.16em;
+  opacity: 0;
+  transition: opacity 0.2s;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+}
+.gh-flow.ready .gh-flow-hint {
+  opacity: 1;
+  color: var(--gh-gold);
+  animation: gh-pulse 1s ease-in-out infinite;
+}
+.gh-flow.firing .gh-flow-bar i {
+  background: linear-gradient(90deg, var(--gh-amber), #fff);
+}
+.gh-flow.no {
+  animation: gh-no 0.25s linear;
+}
+@keyframes gh-no {
+  25% {
+    transform: translateX(calc(-50% - 7px));
+  }
+  75% {
+    transform: translateX(calc(-50% + 7px));
+  }
+}
+
+.gh-speed {
+  position: absolute;
+  left: max(22px, calc(var(--sal) + 16px));
+  bottom: calc(22px + var(--sab));
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+.gh-speed b {
+  font: italic 800 54px/0.9 var(--gh-font);
+  font-variant-numeric: tabular-nums;
+}
+.gh-speed span {
+  margin-left: 6px;
+  font: 700 18px/1 var(--gh-font);
+  letter-spacing: 0.1em;
+  opacity: 0.8;
+}
+.gh-chain {
+  position: absolute;
+  right: max(24px, calc(var(--sar) + 16px));
+  top: 32%;
+  text-align: right;
+  opacity: 0;
+  transform: translateX(12px);
+  transition:
+    opacity 0.2s,
+    transform 0.2s;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.7);
+}
+.gh-chain.on {
+  opacity: 1;
+  transform: none;
+}
+.gh-chain b {
+  display: block;
+  font: italic 800 56px/0.9 var(--gh-font);
+  color: var(--gh-gold);
+}
+.gh-chain span {
+  font: 700 16px/1 var(--gh-font);
+  letter-spacing: 0.14em;
+  opacity: 0.85;
+}
+.gh-toast {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translate(-50%, 10px);
+  padding: 8px 22px;
+  white-space: nowrap;
+  font: italic 800 34px/1.05 var(--gh-font);
+  letter-spacing: 0.05em;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+  opacity: 0;
+  transition:
+    opacity 0.3s,
+    transform 0.3s;
+}
+.gh-toast.on {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+.gh-toast.good {
+  color: var(--gh-gold);
+}
+.gh-toast.bad {
+  color: #ff8f8f;
+}
+.gh-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.gh-flash.on {
+  animation: gh-flash 0.5s ease-out;
+}
+.gh-flash.ring,
+.gh-flash.camp {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 220, 130, 0.55), rgba(255, 190, 80, 0) 65%);
+}
+.gh-flash.camp {
+  animation-duration: 0.9s;
+}
+.gh-flash.burst,
+.gh-flash.boost {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0) 30%, rgba(190, 235, 255, 0.5) 100%);
+}
+.gh-flash.gust {
+  background: #fff;
+  animation-duration: 0.8s;
+}
+@keyframes gh-flash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* ---------- The start screen ---------- */
+#ghTitle {
+  align-items: flex-end;
+  justify-content: flex-start;
+  overflow: auto;
+  background: linear-gradient(180deg, #2a1b4a 0%, #6b2f5e 34%, #d8593f 62%, #ffb54a 80%, #ffe29a 100%);
+}
+.gh-t-sky {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      circle at 72% 78%,
+      #fff8d6 0 4.5vmin,
+      rgba(255, 214, 120, 0.9) 5vmin,
+      rgba(255, 170, 70, 0.35) 16vmin,
+      rgba(255, 150, 60, 0) 46vmin
+    ),
+    linear-gradient(180deg, rgba(20, 10, 30, 0) 55%, rgba(20, 10, 30, 0.55) 100%);
+  pointer-events: none;
+}
+.gh-t-sky::after {
+  /* the ridge against the sky */
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #1a0f1e;
+  clip-path: polygon(
+    0 100%,
+    0 71%,
+    9% 69%,
+    17% 72%,
+    26% 68%,
+    33% 70%,
+    41% 74%,
+    52% 76%,
+    61% 80%,
+    70% 84%,
+    82% 87%,
+    92% 90%,
+    100% 91%,
+    100% 100%
+  );
+  opacity: 0.92;
+}
+.gh-t-body {
+  position: relative;
+  width: min(760px, 94vw);
+  margin: auto auto auto max(5vw, calc(var(--sal) + 16px));
+  padding: calc(18px + var(--sat)) 0 calc(18px + var(--sab));
+}
+.gh-t-kicker,
+.gh-r-kicker {
+  font: 700 17px/1 var(--gh-font);
+  letter-spacing: 0.42em;
+  opacity: 0.85;
+}
+.gh-t-name {
+  margin: 4px 0 2px;
+  font: italic 800 clamp(64px, 13vmin, 150px) / 0.86 var(--gh-font);
+  letter-spacing: -0.01em;
+  color: #fff7d6;
+  text-shadow:
+    0 0 46px rgba(255, 180, 60, 0.65),
+    0 4px 0 rgba(120, 40, 30, 0.55);
+}
+.gh-t-line {
+  margin: 10px 0 20px;
+  font: 500 clamp(19px, 2.8vmin, 27px) / 1.2 var(--gh-font);
+  letter-spacing: 0.02em;
+}
+.gh-t-courses,
+.gh-t-gliders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.gh-card {
+  flex: 1 1 128px;
+  max-width: 190px;
+  padding: 9px 11px 10px;
+  text-align: left;
+  color: #fff;
+  font-family: var(--gh-font);
+  background: rgba(26, 15, 30, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 10px;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+  transition:
+    border-color 0.15s,
+    transform 0.15s,
+    background 0.15s;
+}
+.gh-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.gh-card b {
+  display: block;
+  font: italic 800 21px/1 var(--gh-font);
+  letter-spacing: 0.02em;
+}
+.gh-card span {
+  display: block;
+  min-height: 2.3em;
+  margin-top: 4px;
+  font: 500 14px/1.15 var(--gh-font);
+  opacity: 0.86;
+}
+.gh-card.picked {
+  border-color: var(--gh-gold);
+  background: rgba(70, 36, 30, 0.72);
+  box-shadow: 0 0 22px rgba(255, 190, 60, 0.35);
+}
+.gh-card.locked {
+  cursor: default;
+  opacity: 0.62;
+}
+.gh-card.locked:hover {
+  transform: none;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.gh-stats {
+  margin-top: 6px;
+}
+.gh-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-style: normal;
+}
+.gh-stat em {
+  width: 38px;
+  font: 500 11px/1.5 var(--gh-font);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.gh-stat s {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--gh-gold) calc(var(--n) * 20%), rgba(255, 255, 255, 0.18) 0);
+}
+.gh-t-fly,
+.gh-r-again {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-top: 6px;
+  padding: 12px 34px 14px;
+  color: var(--gh-ink);
+  background: linear-gradient(180deg, #fff3b8, var(--gh-gold) 55%, var(--gh-amber));
+  border: 0;
+  border-radius: 14px;
+  box-shadow:
+    0 6px 0 #a8521c,
+    0 14px 34px rgba(0, 0, 0, 0.35);
+  cursor: pointer;
+  transition:
+    transform 0.1s,
+    box-shadow 0.1s;
+}
+.gh-t-fly b,
+.gh-r-again b {
+  font: italic 800 46px/1 var(--gh-font);
+  letter-spacing: 0.04em;
+}
+.gh-t-fly span,
+.gh-r-again span {
+  font: 700 18px/1 var(--gh-font);
+  letter-spacing: 0.06em;
+  opacity: 0.75;
+}
+.gh-t-fly:hover,
+.gh-r-again:hover {
+  transform: translateY(-2px);
+}
+.gh-t-fly:active,
+.gh-r-again:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 2px 0 #a8521c,
+    0 8px 20px rgba(0, 0, 0, 0.35);
+}
+.gh-t-best {
+  margin-top: 18px;
+  font: 500 18px/1.2 var(--gh-font);
+  letter-spacing: 0.03em;
+}
+.gh-t-keys {
+  margin-top: 6px;
+  font: 500 15px/1.2 var(--gh-font);
+  letter-spacing: 0.03em;
+  opacity: 0.75;
+}
+.gh-t-classic {
+  position: absolute;
+  top: calc(14px + var(--sat));
+  right: max(16px, calc(var(--sar) + 12px));
+  padding: 8px 14px;
+  color: #fff;
+  font: 700 16px/1 var(--gh-font);
+  letter-spacing: 0.05em;
+  background: rgba(26, 15, 30, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.gh-t-busy {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font: italic 800 34px/1 var(--gh-font);
+  letter-spacing: 0.1em;
+  background: rgba(26, 15, 30, 0.72);
+}
+body.golden-busy .gh-t-busy {
+  display: flex;
+}
+
+/* ---------- The result ---------- */
+#ghResult {
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  background: radial-gradient(ellipse at 50% 40%, rgba(26, 15, 30, 0.55), rgba(26, 15, 30, 0.86));
+  animation: gh-in 0.5s ease-out;
+}
+@keyframes gh-in {
+  from {
+    opacity: 0;
+  }
+}
+.gh-r-body {
+  width: min(820px, 92vw);
+  padding: calc(16px + var(--sat)) 0 calc(16px + var(--sab));
+  text-align: center;
+}
+.gh-r-head {
+  margin: 6px 0 4px;
+  font: italic 800 clamp(52px, 11vmin, 118px) / 0.9 var(--gh-font);
+  color: #c9b6ff;
+  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+}
+#ghResult[data-reason='summit'] .gh-r-head {
+  color: #fff7d6;
+  text-shadow: 0 0 50px rgba(255, 190, 60, 0.8);
+}
+.gh-r-line {
+  margin: 0 0 18px;
+  font: 500 clamp(20px, 3vmin, 28px) / 1.2 var(--gh-font);
+}
+.gh-r-way {
+  position: relative;
+  height: 8px;
+  margin: 0 auto 22px;
+  width: min(620px, 86vw);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+}
+.gh-r-way i {
+  position: absolute;
+  inset: 0;
+  border-radius: 4px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--gh-amber), var(--gh-gold));
+}
+.gh-r-way u.got {
+  background: var(--gh-gold);
+}
+.gh-r-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px 30px;
+  margin-bottom: 18px;
+}
+.gh-r-stat b {
+  display: block;
+  font: italic 800 40px/1 var(--gh-font);
+}
+.gh-r-stat span {
+  font: 700 14px/1.4 var(--gh-font);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+.gh-r-stat.best b,
+.gh-r-stat.best span {
+  color: var(--gh-gold);
+  opacity: 1;
+}
+.gh-r-unlocks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.gh-r-unlock {
+  padding: 10px 20px 12px;
+  border-radius: 12px;
+  border: 2px solid var(--gh-gold);
+  background: rgba(70, 36, 30, 0.75);
+  box-shadow: 0 0 30px rgba(255, 190, 60, 0.4);
+  animation: gh-pop 0.5s 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) backwards;
+}
+.gh-r-unlock em {
+  display: block;
+  font: 700 13px/1.4 var(--gh-font);
+  letter-spacing: 0.3em;
+  font-style: normal;
+  color: var(--gh-gold);
+}
+.gh-r-unlock b {
+  display: block;
+  font: italic 800 30px/1 var(--gh-font);
+}
+.gh-r-unlock span {
+  font: 500 15px/1.3 var(--gh-font);
+  opacity: 0.85;
+}
+@keyframes gh-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+.gh-r-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px 22px;
+}
+.gh-r-menu {
+  padding: 12px 20px;
+  color: #fff;
+  font: 700 19px/1 var(--gh-font);
+  letter-spacing: 0.05em;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+/* ---------- Phones ---------- */
+@media (max-height: 520px), (max-width: 640px) {
+  .gh-sun-time {
+    font-size: 32px;
+    min-width: 70px;
+  }
+  .gh-sun-disc {
+    width: 24px;
+    height: 24px;
+  }
+  .gh-way-stage {
+    font-size: 17px;
+  }
+  .gh-way-next {
+    font-size: 14px;
+  }
+  .gh-speed b {
+    font-size: 38px;
+  }
+  .gh-toast {
+    font-size: 24px;
+  }
+  .gh-t-line {
+    margin-bottom: 10px;
+  }
+  .gh-card span {
+    display: none;
+  }
+  .gh-stats {
+    display: none;
+  }
+  .gh-card {
+    flex-basis: 90px;
+  }
+  .gh-r-stat b {
+    font-size: 28px;
+  }
+}

@@ -48,9 +48,16 @@ async function main() {
   check('W walks toward the lip, and stops at it', ahead.z < start.z + 0.01 && ahead.z >= run(`E.world.setup.walk.edge(${ahead.x})`) - 0.01, ahead); // prettier-ignore
   back();
   await hold('KeyS', 0.5);
-  check('S walks back, some 1.5 m in half a second', Math.abs(dist(start, where()) - 1.5) < 0.4, dist(start, where()));
+  check('S walks back, some 3 m in half a second', Math.abs(dist(start, where()) - 3) < 0.6, dist(start, where()));
+  await P.wait(1); // (the waddle has died down)
   const eye = run('camera.position.y - E.groundAt(setupWalk.at.x, setupWalk.at.z)');
   check('your eyes stay 1.7 m over the ground', Math.abs(eye - 1.7) < 0.01, eye);
+  key('keydown', 'KeyS');
+  await P.wait(0.4);
+  const rock = run('({ ...setupWalk.sway })');
+  key('keyup', 'KeyS');
+  await P.wait(1);
+  check('walking is a waddle, and standing still is not', Math.abs(rock.roll) + Math.abs(rock.up) > 0.01 && run('Math.abs(setupWalk.sway.roll) + Math.abs(setupWalk.sway.up)') === 0, rock); // prettier-ignore
   back();
   await hold('ArrowRight', 1.75);
   await P.wait(1);
@@ -75,14 +82,14 @@ async function main() {
   const hour = run('SW.day.hour');
   await P.wait(30);
   check(
-    'half a minute at the set-up area is one minute of the day',
-    Math.abs((run('SW.day.hour') - hour) * 60 - 1) < 0.1,
+    'the clock runs in real time at the set-up area: half a minute is half a minute of the day',
+    Math.abs((run('SW.day.hour') - hour) * 60 - 0.5) < 0.05,
     (run('SW.day.hour') - hour) * 60
   );
 
-  // Your glider and the field behind the office are within a walk of where you start
+  // Your glider, the lawn, the banks of the ramp, its top and the other side of it are within a walk of where you start
   check(
-    'you can walk to your glider and the field',
+    'you can walk to your glider, along the office, up both banks of the ramp, over its top and round it',
     run(`(() => {
     setupWalk.reset();
     const at = setupWalk.at, S = 0.5, x0 = at.x, z0 = at.z, seen = new Set(['0,0']), todo = [[0, 0]];
@@ -97,7 +104,8 @@ async function main() {
       }
     }
     const G = E.world.setup.glider;
-    return [[G.x, G.z - 4], [G.x, G.z + 4], [-45, z0 + 30]].every(([x, z]) => seen.has(Math.round((x - x0) / S) + ',' + Math.round((z - z0) / S)));
+    const d = m => E.world.ramp.zEnd + m;
+    return [[G.x, G.z - 4], [G.x, G.z + 4], [-45, d(17)], [-12, d(14)], [12, d(14)], [0, d(12)], [0, d(5)], [30, d(8)], [0, d(21)]].every(([x, z]) => seen.has(Math.round((x - x0) / S) + ',' + Math.round((z - z0) / S)));
   })()`)
   );
 

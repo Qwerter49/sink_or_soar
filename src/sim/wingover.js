@@ -18,8 +18,9 @@
 // The wingover under way. on; t: s since it started; psi, gam, phi: heading, path angle and bank (rad); n: load factor; calm: s near level at
 // its end; up, turned, bankMax: highest path angle, heading swung through and most bank so far (for scoring); chain: linked wingovers; lastT:
 // when the last one counted, on clock; vStall: the stall speed at this load; mom: extra entry speed, 0..1.
+// entryV: speed going into this climb (m/s), arc: how far the bank can open (0..1), rollRate: bank rate (rad/s).
 const WO = { vStall: 7, on: false, t: 0, gam: 0, n: 1, calm: 0, chain: 0, lastT: -99, clock: 0 }; // (the rest are set as one starts)
-const WO_N = { falcon: 3.0, sport: 3.0, rx: 3.0 }; // most g the pilot can pull with the bar
+const WO_N = { falcon: 3.0, sport: 3.0, rx: 3.0, t3: 3.0 }; // most g the pilot can pull with the bar
 // Speed needed to start one, m/s. GL.woEasy (the Sport 3): less speed, less bank and less push.
 const woVEntry = () => (GL.woEasy ? Math.max(GL.vTrim * 1.08, V_STALL * 1.65) : Math.max(GL.vTrim * 1.12, V_STALL * 1.75));
 // On the keys a wingover needs a deliberate entry, clearly more speed (dive for it first) and a firmer push out, so a pushed-out thermal
@@ -35,7 +36,9 @@ const WO_PUSH = 0.3,
   WO_PUSH_KB = 0.55; // how far the bar must be pushed out to start one (touch / tilt: 0.1 less)
 // The manoeuvre runs this much faster than the raw point-mass rates: about 3.5 s per linked wingover on the Sport 3 and Falcon.
 // Speed and height still come from step().
-const WO_TS = { falcon: 1.2, sport: 1.2, rx: 1.2 };
+const WO_TS = { falcon: 1.2, sport: 1.2, rx: 1.2, t3: 1.2 };
+const WO_DOWN = -80 * DEG,
+  WO_UP = 62 * DEG;
 const WO_FAST = 1.12, // the whole manoeuvre's speed, on top of WO_TS
   WO_LOAD = 0.95, // a little less lift while climbing: lower climbs, deeper and faster dives, more height lost
   WO_PIVOT = 1.0, // rad/s: the swivel round the low tip at the top
@@ -86,6 +89,51 @@ function woReset() {
   WO.offV.set(0, 0, 0);
   WO.seed = false;
 }
+// A deep wingover is a carve over the top, not a roll onto the back and a roll back: the bank opens through the climb and closes
+// through the dive at WO_OPEN and WO_CLOSE (share of the way per second), never faster than WO_ROLL_RATE.
+const WO_ROLL_RATE = 115 * DEG, // rad/s, the fastest a deep wingover's bank changes
+  WO_ROLL_ACCEL = 920 * DEG, // rad/s², including changes of direction
+  WO_DEEP_ACCEL = 400 * DEG, // rad/s², the same in a deep one
+  WO_OPEN = 0.65,
+  WO_CLOSE = 0.65;
+// Between these banks a deep wingover unloads (to WO_CREST_N g): up to there the loaded wing swings the heading round.
+const WO_CARVE = [90 * DEG, 130 * DEG],
+  WO_CREST_N = 0.6;
+const woSteep = () => GL.woBankMax > 115 * DEG;
+function woBank(dt, kT, r, push, power, over) {
+  const v = Math.max(S.v, 6),
+    vs = V_STALL;
+  // Ordinary wingovers bank further as speed bleeds away. The Falcon keeps this envelope.
+  const slow = U.smooth(Math.max(woVEntry() * 0.9, vs * 2.15), vs * 1.7, v),
+    bCap = lerp(38 * DEG, 104 * DEG, Math.max(slow, 0.35 * U.smooth(10 * DEG, 45 * DEG, WO.gam))); // (the wing banks on as the nose comes up, so it turns into the climb)
+  let phT = clamp(r * 112 * DEG, -bCap, bCap);
+  if (WO.gam > 0 && Math.abs(r) > 0.2)
+    phT =
+      Math.sign(r) *
+      Math.max(Math.abs(phT), lerp(0, 94 * DEG, GL.woEasy ? U.smooth(vs * 2.2, vs * 1.6, v) : U.smooth(vs * 1.85, vs * 1.4, v))); // close to the stall (sooner on the Sport 3) the high wing swings over by itself
+
+  // A committed climbing turn can roll past the ordinary limit before the speed bleeds off.
+  // Build the bank through the climb, carry it over the crest, then unwind it through the dive. The pilot still controls the direction and depth throughout.
+  const effort = U.smooth(0.3, 1, Math.abs(r)) * U.smooth(0.12, 0.8, push);
+  const high = power * effort;
+  if (power > 0) {
+    const rise = Math.max(U.smooth(4 * DEG, 24 * DEG, WO.gam), U.smooth(0.25, 0.5, WO.arc));
+    WO.arc = clamp(WO.arc + dt * (WO.gam > 0 ? rise * WO_OPEN : -WO_CLOSE), 0, 1);
+    const b = lerp(38 * DEG, GL.woBankMax, U.smooth(0, 1, WO.arc));
+    phT = lerp(phT, Math.sign(r) * b, high);
+  }
+  // Limit acceleration through reversals. Convert the ordinary rate from the wingover clock
+  // to flight seconds so the faster roll stays bounded even when the nose swings through.
+  const rate = GL.rollMax * (woSteep() ? 0.5 : 0.6) * clamp(v / (1.6 * vs), 0.6, 1.15);
+  const boost = Math.max(high * U.smooth(0, 0.3, WO.arc), over);
+  const limit = lerp(rate * kT, WO_ROLL_RATE, boost);
+  const wanted = clamp((phT - WO.phi) * lerp(2.2 * kT, 7, boost), -limit, limit);
+  const change = lerp(WO_ROLL_ACCEL, WO_DEEP_ACCEL, boost) * dt;
+  WO.rollRate += clamp((wanted - WO.rollRate) * (1 - Math.exp(-dt * 21)), -change, change);
+  WO.phi += WO.rollRate * dt + turb.roll * dt * kT * 0.5;
+  WO.phi = clamp(WO.phi, -GL.woBankMax, GL.woBankMax);
+}
+
 // Called by step() every frame. Returns true when the wingover flies the glider this frame (step() then skips its own attitude update).
 function wingover(dt, r, p, bank, gam) {
   WO.clock += dt;
@@ -116,7 +164,8 @@ function wingover(dt, r, p, bank, gam) {
         Math.sign(r) === Math.sign(bank) &&
         gam > -55 * DEG &&
         gam < 40 * DEG &&
-        !S.loopOn;
+        !S.loopOn &&
+        !SW.settle.due(); // (a small push out calms a rocking glider: src/sim/settle.js)
     if (!go) {
       _woQ0.copy(S.q);
       _woV0.copy(S.vdir);
@@ -129,6 +178,9 @@ function wingover(dt, r, p, bank, gam) {
       psi: Math.atan2(-S.vdir.x, -S.vdir.z),
       gam: Math.asin(clamp(S.vdir.y, -1, 1)),
       phi: bank,
+      entryV: S.v,
+      arc: 0,
+      rollRate: 0,
       n: 1,
       calm: 0,
       up: 0,
@@ -154,11 +206,21 @@ function wingover(dt, r, p, bank, gam) {
   const v = Math.max(S.v, 6),
     vs = V_STALL,
     vt = GL.vTrim;
+
+  // Keep the speed at the bottom through the climb. Update it on the next pull-out.
+  if (WO.gam < 0 && Math.abs(WO.phi) < 45 * DEG) {
+    WO.entryV = v;
+    WO.arc = 0;
+  }
+  const power = woSteep() ? U.smooth(0.54, 0.91, WO.entryV / GL.vMax) : 0;
+  const over = power * U.smooth(60 * DEG, 105 * DEG, Math.abs(WO.phi));
   // The roll-in, climb and dive run 45% quicker; near the top (slow and nose up or swinging over) the clock eases back.
   const peak = U.smooth(vs * 2.3, vs * 1.7, v) * U.smooth(-5 * DEG, 20 * DEG, WO.gam);
   const dt1 = dt;
-  dt *= (WO_TS[GL.key] || 1) * lerp(1.45, 1, peak * (1 - 0.85 * (WO.mom || 0))) * (1 + 0.2 * (WO.mom || 0)) * WO_FAST; // the wingover's own clock (WO_TS). Entered with more momentum it goes over the top faster too
-  const nMax = Math.min(GL.woN || WO_N[GL.key] || 2.8, 0.93 * (v / vs) ** 2),
+  // Ease off the accelerated clock as the wing rolls past vertical, even on a fast entry.
+  const kT = (WO_TS[likeOf(GL.key)] || 1) * lerp(1.45, 1, peak * (1 - 0.85 * WO.mom)) * (1 + 0.2 * WO.mom) * WO_FAST * (1 - 0.4 * over);
+  dt *= kT;
+  const nMax = Math.min(GL.woN || WO_N[likeOf(GL.key)] || 2.8, 0.93 * (v / vs) ** 2),
     nNeu = Math.min((v / vt) ** 2, nMax);
   const light = U.smooth(vs * 1.45, vs * 2.25, v); // near the top the bar goes light: the slow wing can't be loaded up
   let nCmd = p > 0 ? nNeu * (1 - 0.85 * Math.min(p, 1)) : lerp(nNeu, nMax, U.smooth(0, 1, push) * light);
@@ -170,31 +232,17 @@ function wingover(dt, r, p, bank, gam) {
       U.smooth(-WO_DIVE_DEG, -20 * DEG, WO.gam) * U.smooth(5 * DEG, -10 * DEG, WO.gam) * U.smooth(35 * DEG, 60 * DEG, Math.abs(WO.phi))
     ); // (only while still banked over from the top: once rolled toward level / the next side it pulls out again)
   nCmd *= WO.gam > 0 ? WO_LOAD : 1;
+  // On release, ease the nose back toward level. At dive speed the usual neutral load
+  // would pull straight into a second climb even with the wings level.
+  const settle = 1 - U.smooth(0.05, 0.35, Math.max(Math.abs(r), Math.abs(p)));
+  nCmd = lerp(nCmd, clamp(1 - WO.gam * 2, 0.4, 2.3), settle);
+  nCmd = lerp(nCmd, WO_CREST_N, power * U.smooth(WO_CARVE[0], WO_CARVE[1], Math.abs(WO.phi))); // unload through the crest so the nose can arc into the dive
   WO.n = Math.min(WO.n + (nCmd - WO.n) * (1 - Math.exp(-dt * 4)), nMax); // (never more than the wing can hold at this speed)
-  WO.vStall = vs * Math.sqrt(Math.max(WO.n, 0.3)) * (WO_STALL_K[GL.key] || 1); // the stall speed at this load (step() checks it)
-  // Bank: the bar sideways sets it. While fast it is held to ~40 deg, so pushing out climbs the nose steeply first (and at the bottom of the
-  // dive pulls it back up the next wall); as the speed bleeds off the wing is let over (up to 112 deg with full roll) and swivels round.
-  const bTop = Math.min(104 * DEG, GL.woBankMax ? GL.woBankMax - 10 * DEG : 104 * DEG); // (the Falcon's smaller wingovers)
-  const slow = U.smooth(Math.max(woVEntry() * 0.9, vs * 2.15), vs * 1.7, v),
-    bCap = lerp(38 * DEG, bTop, Math.max(slow, 0.35 * U.smooth(10 * DEG, 45 * DEG, WO.gam))); // (the wing banks on as the nose comes up, so it turns into the climb)
-  let phT = clamp(r * 112 * DEG, -bCap, bCap);
-  if (WO.gam > 0 && Math.abs(r) > 0.2)
-    phT =
-      Math.sign(r) *
-      Math.max(
-        Math.abs(phT),
-        lerp(0, Math.min(94 * DEG, bTop), GL.woEasy ? U.smooth(vs * 2.2, vs * 1.6, v) : U.smooth(vs * 1.85, vs * 1.4, v))
-      ); // close to the stall (sooner on the Sport 3) the high wing swings over by itself
-  const rate = GL.rollMax * 0.6 * clamp(v / (1.6 * vs), 0.6, 1.15);
-  WO.phi += clamp((phT - WO.phi) * 2.2, -rate, rate) * dt + turb.roll * dt * 0.5;
-  const bMax = GL.woBankMax || 125 * DEG;
-  WO.phi = clamp(WO.phi, -bMax, bMax); // (Falcon: never past 115 deg)
-  // Settling out: rolling against the
-  // bank without pushing out to link, or pulling in on the climb, damps the swing back toward level flight and ends the wingover sooner.
-  const resist =
-    push < 0.15
-      ? Math.max(Math.sign(r) !== Math.sign(WO.phi) ? U.smooth(0.1, 0.4, Math.abs(r)) : 0, WO.gam > 0 ? U.smooth(0.1, 0.4, p) : 0)
-      : 0;
+  WO.vStall = vs * Math.sqrt(Math.max(WO.n, 0.3)) * (WO_STALL_K[likeOf(GL.key)] || 1); // the stall speed at this load (step() checks it)
+  woBank(dt1, kT, r, push, power, over);
+  // Rolling against the bank without pushing out to link, or pulling in on the climb, damps the swing.
+  const counter = r * WO.phi < 0 ? U.smooth(0.1, 0.4, Math.abs(r)) : 0;
+  const resist = U.smooth(0.25, 0.05, push) * Math.max(counter, WO.gam > 0 ? U.smooth(0.1, 0.4, p) : 0);
   const cg = Math.max(Math.cos(WO.gam), 0.2);
   const dGam = (G * (WO.n * Math.cos(WO.phi) - Math.cos(WO.gam))) / v + turb.pitch * 0.4 - 1.6 * resist * WO.gam;
   const pivot =
@@ -203,10 +251,11 @@ function wingover(dt, r, p, bank, gam) {
     U.smooth(vs * 1.65, vs * 1.15, v) *
     U.smooth(-15 * DEG, 20 * DEG, WO.gam) *
     U.smooth(35 * DEG, 75 * DEG, Math.abs(WO.phi)); // the swivel: slow at the top, the glider pivots round its low tip
-  const kT = dt / Math.max(dt1, 1e-6),
-    tipW = v / (WO_TIP * (GL.spanM || 9.5) * kT); // the fastest the glider can swing round with its low tip as the (rough) fixed point: speed / radius, in the wingover's own clock
+  const tipW = v / (WO_TIP * (GL.spanM || 9.5) * kT); // the fastest the glider can swing round with its low tip as the (rough) fixed point: speed / radius, in the wingover's own clock
   const dPsi = clamp((G * WO.n * Math.sin(WO.phi)) / (v * cg) + pivot, -tipW, tipW); // (capped so the diving wing never corkscrews in place)
-  WO.gam = clamp(WO.gam + dGam * dt, -80 * DEG, 62 * DEG);
+  // Ease into the path limits on successive swings, when there can still be plenty of pitch rate left.
+  const pitch = clamp(dGam, (WO_DOWN - WO.gam) * 4, (WO_UP - WO.gam) * 4);
+  WO.gam = clamp(WO.gam + pitch * dt, WO_DOWN, WO_UP);
   WO.psi -= dPsi * dt; // (yaw is counter-clockwise: a right bank turns it down)
   _woE.set(WO.gam, WO.psi, -WO.phi);
   _woPQ.setFromEuler(_woE);
@@ -226,24 +275,34 @@ function wingover(dt, r, p, bank, gam) {
     WO.offV.addScaledVector(WO.offV, -2 * w * h).addScaledVector(WO.off, -w * w * h);
     WO.off.addScaledVector(WO.offV, h);
     if (WO.off.lengthSq() < 1e-10 && WO.offV.lengthSq() < 1e-8) (WO.off.set(0, 0, 0), WO.offV.set(0, 0, 0));
-    S.q.copy(_woPQ).multiply(woVecQ(WO.off, _woOQ)).normalize();
+    // Fade the last trace of the entry offset before the crest, so the drawn wing shares the bank limit.
+    _woB.copy(WO.off).multiplyScalar(1 - U.smooth(0.5, 1, WO.arc));
+    S.q.copy(_woPQ).multiply(woVecQ(_woB, _woOQ)).normalize();
   } else S.q.copy(_woPQ);
   axes();
   // scoring: climbed, swung round and now diving out
   WO.up = Math.max(WO.up, WO.gam);
   WO.turned += Math.abs(dPsi) * dt;
   WO.bankMax = Math.max(WO.bankMax, Math.abs(WO.phi));
-  if (WO.up > 22 * DEG && WO.gam < -12 * DEG && WO.turned > 2.1 && WO.bankMax > 62 * DEG) {
+  const pastPeak = Math.abs(WO.phi) < WO.bankMax - 1 * DEG; // (it pays for the most bank, which a deep one reaches just after the crest)
+  if (WO.up > 22 * DEG && WO.gam < -12 * DEG && WO.turned > 2.1 && WO.bankMax > 62 * DEG && pastPeak) {
     WO.chain = WO.clock - WO.lastT < 7 ? WO.chain + 1 : 1;
     WO.lastT = WO.clock;
     WO.up = WO.gam;
     WO.turned = 0;
+    awardWingover(WO.chain, WO.bankMax);
     WO.bankMax = 0;
-    awardWingover(WO.chain);
   }
   // it ends once the wing is back near level flight and the bar is let off (or near the stall the normal wing takes over)
   WO.calm = Math.abs(WO.phi) < (30 + 12 * resist) * DEG && Math.abs(WO.gam) < (18 + 8 * resist) * DEG && push < 0.3 ? WO.calm + dt1 : 0;
-  if (WO.calm > 0.5 - 0.3 * resist || (S.v < vs * 0.8 * (WO_STALL_K[GL.key] || 1) && Math.abs(WO.phi) < 45 * DEG)) WO.on = false; // (hung up slow with the wings level, it falls out of the sky like any stall)
+  if (WO.calm > 0.5 - 0.3 * resist || (S.v < vs * 0.8 * (WO_STALL_K[likeOf(GL.key)] || 1) && Math.abs(WO.phi) < 45 * DEG)) {
+    WO.on = false; // (hung up slow with the wings level, it falls out of the sky like any stall)
+    if (woSteep()) {
+      // the speed left from the dive bleeds off gently, as after any dive that is let go (commandedSpeed, sim/flight.js): no jerk up
+      S.vHold = Math.max(S.vHold || 0, S.v);
+      S.vhRel = 2;
+    }
+  }
   return true;
 }
 

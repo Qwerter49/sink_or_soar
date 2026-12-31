@@ -19,8 +19,6 @@
 (function () {
   'use strict';
   const { linear } = SW.util;
-  // The Full day is there only on a page that says window.SW_FEATURES = { fullDay: true }, as index.html does.
-  SW.FEAT.fullDay = !!SW.FEAT.fullDay;
   const RAD = Math.PI / 180;
 
   const SUNRISE = 7,
@@ -30,8 +28,8 @@
   // How fast the day goes by, in seconds of the day for each real second.
   const PACE = {
     air: 1, // flying: real time
-    setup: 2, // at the set-up area: a real minute is two minutes
-    wait: 30, // on the ramp, before a launch: a real minute is half an hour
+    setup: 1, // real time unless the pilot holds SPEED UP THE DAY
+    wait: 1, // watch the wind and traffic in real time on the ramp
     rush: 1440 // holding SPEED UP THE DAY: an hour in 2.5 seconds
   };
   const LZ_ASL = 207.3; // m above sea level: the landing field. Heights through the day are measured from it

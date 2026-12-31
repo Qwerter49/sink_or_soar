@@ -124,12 +124,11 @@
     box.addEventListener('change', () => set(box.checked));
     set(store.get('fpsMeter') === '1');
   }
-  /* GAME SPEED: how fast you fly at 1x, from the original speed in steps of a quarter, or custom: one speed to fly and one for
-     tricks and landing (SW.gameSpeed, app/main-loop.js). Kept on this device. */
+  /* GAME SPEED: how fast you fly at 1x: the original speed, or custom, one speed to fly and one for tricks and landing (SW.gameSpeed, app/main-loop.js). Kept on this device. */
   {
     const show = () => {
       const row = $('devSpeed'),
-        { LIST, DEFAULT, CUSTOM, get, set } = SW.gameSpeed;
+        { LIST, CUSTOM, get, set } = SW.gameSpeed;
       row.innerHTML = '';
       for (const k of [...LIST, 'custom']) {
         const b = document.createElement('button');
@@ -137,8 +136,8 @@
         b.setAttribute('role', 'radio');
         b.setAttribute('aria-checked', String(k === get()));
         const custom = k === 'custom',
-          name = custom ? `Custom ${CUSTOM.fly * 100} / ${CUSTOM.slow * 100}%` : `${k * 100}%`,
-          note = custom ? 'flying / wingovers, landing' : k === DEFAULT ? 'default' : k === 1 ? 'original' : '';
+          name = custom ? `Custom ${CUSTOM.fly * 100} / ${CUSTOM.slow * 100}%` : 'Original',
+          note = custom ? 'flying / wingovers, landing (default)' : '100% all the time';
         b.innerHTML = `<span class="opt-t">${name}</span><span class="opt-s">${note}</span>`;
         b.addEventListener('click', () => {
           set(k);
@@ -230,6 +229,8 @@
       ['usual', 'Usual', 'windows come and go'],
       ['back', 'Over the back', 'wind from behind'],
       ['develops', 'Over-develops', 'clouds shut out the sun'],
+      ['north', 'North wind', 'aerotow day'],
+      ['south', 'South wind', 'aerotow day'],
       ['steady', 'Steady', 'nothing turns']
     ];
     const plan = w => {

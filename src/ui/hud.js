@@ -32,19 +32,27 @@ function clearWhack() {
   whackEl.classList.remove('show');
 }
 whackEl.addEventListener('animationend', clearWhack);
+// All vibration goes through here. The setting Vibration switches off the phone's (SW.gf.vibOn), Rumble the controller's (padPulse).
 function vibrate(p) {
   try {
-    if (navigator.vibrate) navigator.vibrate(p);
+    if (SW.gf.vibOn && navigator.vibrate) navigator.vibrate(p);
   } catch (e) {
     /* unsupported */
   }
-  if (typeof padPulse === 'function') padPulse(p);
-} // (and the controller's rumble: src/input/devices.js)
+  if (typeof padPulse === 'function') padPulse(p); // (src/input/devices.js)
+}
 const pip = $('pip'),
   pipD = $('pipD'),
   pipA = $('pipA'),
   pv = new V3();
 const pipT = new V3();
+// Project in camera space, then reserve space for the controls at each edge. Only measure after layout changes.
+let hudFrame;
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(() => {
+    hudFrame = hud.getBoundingClientRect();
+  }).observe(hud);
+}
 function placeMarker(box, arrow, target) {
   pv.copy(target).project(camera);
   let x = pv.x,
@@ -54,12 +62,19 @@ function placeMarker(box, arrow, target) {
     x = -x;
     y = -y;
   }
-  const on = !behind && Math.abs(x) < 0.9 && Math.abs(y) < 0.85;
+  const w = hudFrame?.width || innerWidth,
+    h = hudFrame?.height || innerHeight;
+  const left = hudFrame?.left || 0,
+    top = hudFrame?.top || 0;
+  const margin = $('flareTape').hidden ? 74 : 115; // room for the vario and, on final, the height tape
+  const xLimit = Math.max(0.25, 1 - (2 * (x < 0 ? margin + left : 74 + innerWidth - w - left)) / innerWidth);
+  const yLimit = Math.max(0.2, 1 - (2 * (y > 0 ? 94 + top : 88 + innerHeight - h - top)) / innerHeight);
+  const on = !behind && Math.abs(x) < xLimit && Math.abs(y) < yLimit;
   if (!on) {
-    const m = Math.max(Math.abs(x) / 0.9, Math.abs(y) / 0.8);
+    const m = Math.max(Math.abs(x) / xLimit, Math.abs(y) / yLimit);
     if (m < 1e-3) {
       x = 0;
-      y = -0.8;
+      y = -yLimit;
     } else {
       x /= m;
       y /= m;
@@ -67,22 +82,64 @@ function placeMarker(box, arrow, target) {
     arrow.style.transform = `rotate(${Math.atan2(-y, x)}rad)`;
   }
   box.classList.toggle('edge', !on);
-  box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth}px,${(-y * 0.5 + 0.5) * innerHeight}px)`;
+  box.style.transform = `translate(${(x * 0.5 + 0.5) * innerWidth - left}px,${(-y * 0.5 + 0.5) * innerHeight - top}px)`;
+}
+// Start on the side of the field where you are when it comes up. Keep the
+// same turn points even if the wind shifts or the pilot overshoots a leg.
+let landingGuide = null;
+function landingMarker() {
+  if (!SW.careerUi.pattern()) {
+    landingGuide = null;
+    return null;
+  }
+  const lz = E.world.lz,
+    d = SW.ferry.approach();
+  if (!landingGuide || landingGuide.d !== d) {
+    const side = (S.pos.x - lz.x) * d.z - (S.pos.z - lz.z) * d.x,
+      offset = Math.sign(side || 1) * clamp(Math.abs(side), 55, 90),
+      end = GL.key === 'alpha' ? 105 : 130; // metres past the spot
+    landingGuide = { d, offset, end, leg: 0 };
+  }
+  const g = landingGuide,
+    { offset, end } = g,
+    dx = S.pos.x - lz.x,
+    dz = S.pos.z - lz.z,
+    along = dx * d.x + dz * d.z,
+    across = (dx * d.z - dz * d.x) * Math.sign(offset);
+  // Lead the turn by roughly two seconds. Cut the pattern short if low.
+  if (!g.leg && ((along >= end - 20 && S.agl < 60) || S.agl < 28)) g.leg = 1; // (still high: hold at the downwind end)
+  if (g.leg === 1 && (across <= 20 || S.agl < 16)) g.leg = 2;
+  const out = g.leg === 2 ? 0 : end,
+    over = g.leg === 0 ? offset : 0;
+  return {
+    label: ['DOWNWIND', 'BASE', 'FINAL'][g.leg],
+    x: lz.x + d.x * out + d.z * over,
+    z: lz.z + d.z * out - d.x * over
+  };
 }
 function updatePip() {
   let target = null,
     tp = null;
-  const list = gates();
-  if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
-  else if (state === 'flying' && (tp = SW.careerUi.corner())) {
+  const list = gates(),
+    leg = state === 'flying' && landingMarker();
+  if (leg) target = pipT.set(leg.x, E.groundAt(leg.x, leg.z) + 2, leg.z);
+  else if (state === 'flying' && racing() && nextGate < list.length) target = list[nextGate].pos;
+  else if (['ready', 'launch', 'flying'].includes(state) && SW.lessons.aim()) {
+    const b = SW.lessons.aim(); // (the lesson's barrel)
+    target = pipT.set(b.x, E.groundAt(b.x, b.z) + 2, b.z);
+  } else if (state === 'flying' && (tp = SW.careerUi.corner())) {
     tp = tp.mark; // (on the ground, at its landmark)
     target = pipT.set(tp.x, E.groundAt(tp.x, tp.z), tp.z);
   } else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);
+  if (leg) {
+    pipD.textContent = leg.label;
+    return;
+  }
   pipD.textContent = tp
-    ? `${(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)) / 1000).toFixed(1)} km`
+    ? dist1(Math.max(0, Math.hypot(tp.x - S.pos.x, tp.z - S.pos.z) - (tp.r || 0)))
     : `${Math.round(lenF(target.distanceTo(S.pos)))} ${lenU()}`;
 }
 const el = {
@@ -97,6 +154,7 @@ const el = {
   comboLab: $('comboLab'),
   comboPts: $('comboPts'),
   comboFill: $('comboFill'),
+  comboBar: $('comboBar'),
   danger: $('danger'),
   scoreTag: $('pScore').querySelector('.tag')
 };
@@ -154,7 +212,9 @@ function updateHUD(dt) {
     elW.val.textContent = spdF(wind.speed);
     elW.gs.textContent = spdF(S.gs);
   }
-  updateGlideBox(dt);
+  updateGlideBox();
+  const summary = ffOn() || xcMode();
+  if (el.comboBar.hidden !== summary) el.comboBar.hidden = summary;
   if (xcMode()) {
     xcHud();
     return;
@@ -197,7 +257,10 @@ function updateHUD(dt) {
     el.combo.classList.toggle('hot', flying && S.prox < HOT && clearOfLaunch() >= 1);
   }
   pulse += dt * 5;
-  if (!racing()) return;
+  if (!racing()) {
+    if (!SW.wingman.on() && !SW.career.on() && !SW.lessons.on() && !pip.hidden) pip.hidden = true;
+    return;
+  }
   list.forEach((g, i) => {
     const sc = i === nextGate ? 1 + Math.sin(pulse) * 0.05 : 1;
     const [color, opacity] =
@@ -220,8 +283,7 @@ function updateHUD(dt) {
      both measured over the last 15 s like a flight computer (an instant value jumps around with every bump). Needed L/D = distance to the edge of
      the next turnpoint's cylinder / height above the ground there; on other flights the target is the landing field. Green when your
      current glide makes it, amber when it is close (within 15%), red when it doesn't. */
-const LD = { buf: [], d: 0, px: 0, pz: 0 },
-  elLD = { now: $('ldNow'), req: $('ldReq'), to: $('ldTo') };
+const elLD = { now: $('ldNow'), req: $('ldReq'), to: $('ldTo') };
 const ldTxt = x => (x >= 99 ? '99+' : x.toFixed(x < 10 ? 1 : 0));
 function glideTarget() {
   if (onTask()) {
@@ -231,26 +293,10 @@ function glideTarget() {
   const lz = E.world && E.world.lz;
   return lz ? { x: lz.x, z: lz.z, r: 0, name: 'LZ' } : null;
 }
-function updateGlideBox(dt) {
+function updateGlideBox() {
   const air = state === 'flying' || state === 'finished';
-  let now = Infinity;
-  if (!air) {
-    LD.buf.length = 0;
-    LD.d = 0;
-  } else {
-    // ground distance flown (wind drift included) and height over the last 15 s of flight
-    if (LD.buf.length) LD.d += Math.hypot(S.pos.x - LD.px, S.pos.z - LD.pz);
-    LD.px = S.pos.x;
-    LD.pz = S.pos.z;
-    LD.buf.push({ t: elapsed, d: LD.d, y: S.pos.y });
-    while (LD.buf.length > 2 && elapsed - LD.buf[1].t > 15) LD.buf.shift();
-    const a = LD.buf[0],
-      loss = a.y - S.pos.y,
-      run = LD.d - a.d;
-    if (elapsed - a.t > 2) now = loss > 0.3 ? run / loss : Infinity;
-    else now = NaN;
-  }
-  elLD.now.textContent = !air || Number.isNaN(now) ? '--' : isFinite(now) ? ldTxt(now) : '↑';
+  const now = air ? SW.computer.glide : NaN;
+  elLD.now.textContent = Number.isNaN(now) ? '--' : isFinite(now) ? ldTxt(now) : '↑';
   const t = glideTarget();
   let req = null;
   if (t) {
@@ -260,7 +306,7 @@ function updateGlideBox(dt) {
   }
   elLD.to.textContent = t ? `TO ${t.name}` : 'TO TP';
   elLD.req.textContent = req === null ? '--' : req === 0 ? 'IN' : isFinite(req) ? ldTxt(req) : '∞';
-  elLD.req.className = req === null || !air || Number.isNaN(now) ? '' : req <= now ? 'ok' : req <= now * 1.15 ? 'near' : 'bad';
+  elLD.req.className = req === null || Number.isNaN(now) ? '' : req <= now ? 'ok' : req <= now * 1.15 ? 'near' : 'bad';
 }
 
 // The Wingman Weekend: this flight's points so far, and on a task the next turnpoint, with the day on the line below.
@@ -297,7 +343,7 @@ function xcHud() {
     lastPlace = 0;
   } else {
     const place = xcPlace();
-    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${(X.distance(S.pos) / 1000).toFixed(1)} KM · ${ordinal(place)}/${pilots}`;
+    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${dist1(X.distance(S.pos)).toUpperCase()} · ${ordinal(place)}/${pilots}`;
     if (state === 'flying') {
       SW.rivals.events.shift(); // (the other pilots' news is not shown: your place is in the time line)
       lastPlace = place;
@@ -371,7 +417,8 @@ const HUD_OPTS = [
   ['combo', 'Bottom score bar', false],
   ['pip', 'Gate / turnpoint pointer', true],
   ['speedBar', 'Sim speed buttons', true],
-  ['flash', 'Pop-up messages', true]
+  ['flash', 'Pop-up messages', true],
+  ['capBtns', 'Photo and record buttons', true]
 ];
 const hudShown = (id, def) => {
   const v = store.get('hud.' + id);
@@ -384,6 +431,7 @@ function drawHudOpts() {
   const box = $('hudOpts');
   box.innerHTML = '';
   for (const [id, label, def] of HUD_OPTS) {
+    if (id === 'capBtns' && $(id).hidden) continue; // (recording is switched off on the DEV screen: src/modes/clips.js)
     const l = document.createElement('label');
     l.className = 'toggle';
     const cb = document.createElement('input');

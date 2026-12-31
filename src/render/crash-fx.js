@@ -9,10 +9,11 @@
    motion is a short canned curve. On the ground the wreck slides a few metres and settles nose-in on a wingtip; the clipped-in pilot
    swings a little on the strap and settles; a totaled glider's pilot flies a short arc, tumbling, and slides to a stop lying on the ground.
    In a tree or a building the wreck stays where it hit. The crash camera frames the wreck (and a thrown pilot).
+   A glider that breaks in the air (src/sim/breakup.js) is folded here as well: foldInAir() folds both wings up over the pilot, landFolded(soft) puts it down.
    Classic script: all game files share ONE global scope and must load in the order listed in index.html.
    Uses: app/shared.js, sim/flight-state.js, render/glider-model.js, audio/sound-engine.js, util/util.js, app/run-state.js, ui/hud.js,
      render/camera.js, input/input-state.js, THREE (three.js r128, loaded from index.html).
-   Used by: app/run-state.js, sim/landing.js, sim/scoring.js, render/camera.js, ui/menus.js, modes/highlights.js, app/main-loop.js.
+   Used by: app/run-state.js, sim/landing.js, sim/scoring.js, sim/breakup.js, render/camera.js, ui/menus.js, modes/highlights.js, app/main-loop.js.
 */
 'use strict';
 const CRASH = (() => {
@@ -125,21 +126,29 @@ const CRASH = (() => {
   // The player's sail gets its own copy of the geometry (rivals and the ghost share the original), folded about a broken leading edge.
   let SG = 5.3; // the sail geometry's half span, as built
   function setupFold(hit) {
-    SG = Math.abs(sailBase[0]);
     const sd = sideOf(hit) || anySide();
-    C.fold = {
-      k: 0,
-      wings: [
-        { sd, s0: 0.32 + Math.random() * 0.18, th: (105 + Math.random() * 40) * DEG },
-        { sd: -sd, s0: 0.55 + Math.random() * 0.15, th: (25 + Math.random() * 30) * DEG }
-      ],
-      seed: Math.random() * 100
-    };
+    fold([
+      { sd, s0: 0.32 + Math.random() * 0.18, th: (105 + Math.random() * 40) * DEG },
+      { sd: -sd, s0: 0.55 + Math.random() * 0.15, th: (25 + Math.random() * 30) * DEG }
+    ]);
+  }
+  /* Where the leading edges break, from the tips in. sd: the side (1 right), s0: how far out (0 the keel .. 1 the tip), th: how far what is outside it folds
+     up (rad). */
+  const IN_AIR = side => [
+    { sd: side, s0: 0.62, th: 38 * DEG },
+    { sd: -side, s0: 0.55, th: 24 * DEG },
+    { sd: side, s0: 0.13, th: 74 * DEG },
+    { sd: -side, s0: 0.16, th: 61 * DEG }
+  ];
+  function fold(wings) {
+    SG = Math.abs(sailBase[0]);
+    C.fold = { k: 0, wings, seed: Math.random() * 100 };
     // the frame under a single surface wing folds with the cloth
     const A = SW.airframe.mesh;
     C.frame = A.visible ? { was: A.geometry, at: Float32Array.from(A.geometry.attributes.position.array) } : null;
     if (C.frame) A.geometry = A.geometry.clone();
-    if (!C.geo) C.geo = sailGeo.clone();
+    if (C.geo) C.geo.dispose();
+    C.geo = sailGeo.clone(); // (each glider has another shape)
     C.geo.attributes.position.array.set(sailBase);
     sailMesh.geometry = C.geo;
     sailLocked = true;
@@ -385,13 +394,40 @@ const CRASH = (() => {
     }
   }
 
+  /* ---------- broken in the air (src/sim/breakup.js) ---------- */
+  // The wing with both sides folded up. side: the one that goes first and farthest (1 right, -1 left)
+  function foldInAir(side) {
+    Object.assign(C, { on: true, tier: 3, broke: [], t: 0, damage: '' });
+    const { A, BL, BR } = FRAME,
+      kink = new V3(side * 0.45, 0.25, 1).normalize();
+    snap(side < 0 ? FRAME.dl : FRAME.dr, A, side < 0 ? BL : BR, 0.045, kink, 0.5, -0.45);
+    FRAME.wires.visible = false; // (they go slack)
+    fold(IN_AIR(side));
+    if (SW.audio.crunch) SW.audio.crunch(1, 4);
+  }
+  // It is down. soft: under the parachute, the pilot stands and the broken wing comes to rest over them; else it goes in
+  function landFolded(soft) {
+    if (soft) {
+      puff(S.pos, 0.15);
+      return;
+    }
+    const eff = S.vel.length();
+    C.shake = 1;
+    wreckStart(3, 0);
+    swingStart(eff);
+    puff(S.pos, 1);
+    if (SW.audio.crunch) SW.audio.crunch(1, 3);
+    showWhack(SW.career.worst() < SW.career.TOTAL ? 'CRASHED!' : 'TOTALED!');
+  }
+
   /* ---------- start / update / reset ---------- */
   function start() {
     if (C.on || !(S.airT > 0) || /^launch/.test(crashCause)) return 0;
     const cause = crashCause,
       eff = impact(cause),
       // (at the training hills never more than a bent downtube: src/sim/hill-flight.js. In career mode a tree always breaks something: src/modes/career.js)
-      tier = cause === 'downtube' ? 1 : cause === 'tree' && SW.career.on() ? SW.career.treeTier(S.vel.length()) : tierOf(eff),
+      rolled = cause === 'downtube' ? 1 : cause === 'tree' && SW.career.on() ? SW.career.treeTier(S.vel.length()) : tierOf(eff),
+      tier = Math.min(rolled, SW.career.worst()),
       ground = GROUND_HIT.includes(cause),
       hit = S.hitProbe || 0;
     Object.assign(C, { on: true, tier, eff, broke: [], t: 0, shake: Math.min(1, eff / 18), camInit: false });
@@ -522,6 +558,8 @@ const CRASH = (() => {
   }
   return {
     start,
+    foldInAir,
+    landFolded,
     step,
     post,
     camOn,

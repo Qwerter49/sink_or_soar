@@ -2,13 +2,15 @@
    speed and proximity,
    a sail flutter when stalled, a whoosh when you skim past something, and short blips.
    Uses: util/util.js.
-   Used by: audio/audio.js, render/gforce.js, render/crash-fx.js, modes/highlights.js.
+   Used by: audio/audio.js, render/gforce.js, render/crash-fx.js, modes/highlights.js, sim/breakup.js.
 */
 (function () {
   'use strict';
   const A = (SW.audio = {});
   let ac = null,
     master = null,
+    windBus,
+    gearBus,
     rumble = null,
     whistle = null,
     hiss = null,
@@ -43,14 +45,14 @@
     src.start();
     return src;
   }
-  function layer(type, freq, q) {
+  function layer(type, freq, q, bus = windBus) {
     const f = ac.createBiquadFilter();
     f.type = type;
     f.frequency.value = freq;
     f.Q.value = q;
     const g = ac.createGain();
     g.gain.value = 0;
-    noiseSource().connect(f).connect(g).connect(master);
+    noiseSource().connect(f).connect(g).connect(bus);
     return { f, g };
   }
   // Make a layer's volume wobble at hz: returns the oscillator and the gain that sets how deep.
@@ -74,11 +76,16 @@
       master = ac.createGain();
       master.gain.value = 0.9;
       master.connect(ac.destination);
+      windBus = ac.createGain();
+      gearBus = ac.createGain();
+      windBus.connect(master);
+      gearBus.connect(master);
+      A.mix(SW.feedback?.mix);
       rumble = layer('lowpass', 220, 0.7);
       whistle = layer('bandpass', 1400, 2.5);
       hiss = layer('highpass', 2500, 0.7);
-      flutter = layer('bandpass', 380, 1.2);
-      creak = layer('bandpass', 520, 9); // sail and frame creaking under load
+      flutter = layer('bandpass', 380, 1.2, gearBus);
+      creak = layer('bandpass', 520, 9, gearBus); // sail and frame creaking under load
       flutter.lfo = wobble(flutter, 'sine', 9).depth;
       const creakWobble = wobble(creak, 'sawtooth', 3.1);
       creak.lfo = creakWobble.depth;
@@ -90,7 +97,8 @@
   // Volume envelope: from silence at t up to vol over up s, back to silence by down s.
   function fade(g, t, vol, up, down) {
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + up);
+    // (an exponential ramp cannot end at 0: a sound asked for at no volume would throw)
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), t + up);
     g.gain.exponentialRampToValueAtTime(0.0001, t + down);
   }
   A.beep = (f, dur, vol, type) => {
@@ -106,7 +114,7 @@
     o.stop(t + (dur || 0.12) + 0.02);
   };
   // One short noise burst from t (s, audio clock): a filter sweeping through hz [[Hz, s from t], ...], up to vol over up s, silent by down s. Returns the filter.
-  function burst(t, type, q, hz, vol, up, down) {
+  function burst(t, type, q, hz, vol, up, down, bus = gearBus) {
     const src = noiseSource(),
       f = ac.createBiquadFilter(),
       g = ac.createGain();
@@ -114,7 +122,7 @@
     f.Q.value = q;
     hz.forEach(([to, s], i) => (i ? f.frequency.exponentialRampToValueAtTime(to, t + s) : f.frequency.setValueAtTime(to, t)));
     fade(g, t, vol, up, down);
-    src.connect(f).connect(g).connect(master);
+    src.connect(f).connect(g).connect(bus);
     src.stop(t + down + 0.05);
     return f;
   }
@@ -130,7 +138,8 @@
       ],
       0.25 * strength,
       0.12,
-      0.5
+      0.5,
+      windBus
     );
   /* A crash (src/render/crash-fx.js): a thud, and with crack > 0 that many sharp snaps of breaking aluminium tubes, a few ms apart. */
   A.crunch = (strength, crack) => {
@@ -147,6 +156,49 @@
       burst(at, 'bandpass', 3, [], 0.5 * s, 0.003, 0.09).frequency.value = 1800 + Math.random() * 1600;
     }
   };
+  /* The frame of a glider close to breaking (src/sim/breakup.js), k 0..1: a creak is a slow run of clicks, as a tube sticks and slips in its fitting, ringing
+     in two notes of the metal. They come closer together, louder and higher as k grows; from CREAK.ping on a wire pings as well. */
+  const CREAK = { from: 0.06, gap: [0.95, 0.16], vol: [0.5, 1.5], clicks: [26, 60], ping: 0.6 };
+  let nextCreak = 0;
+  A.strain = k => {
+    if (!ac || k < CREAK.from || ac.currentTime < nextCreak) return;
+    const t = ac.currentTime,
+      mid = ([a, b]) => a + (b - a) * k,
+      long = 0.16 + 0.3 * Math.random(),
+      o = ac.createOscillator(),
+      g = ac.createGain(),
+      hz = mid(CREAK.clicks) * (0.8 + 0.4 * Math.random());
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(hz, t);
+    o.frequency.exponentialRampToValueAtTime(hz * (Math.random() < 0.6 ? 1.7 : 0.6), t + long);
+    fade(g, t, mid(CREAK.vol), 0.03, long);
+    for (const ring of [430 + 260 * k, 1150 + 700 * k]) {
+      const f = ac.createBiquadFilter();
+      f.type = 'bandpass';
+      f.Q.value = 9;
+      f.frequency.value = ring * (0.9 + 0.2 * Math.random());
+      o.connect(f).connect(g);
+    }
+    g.connect(gearBus);
+    o.start(t);
+    o.stop(t + long + 0.02);
+    if (k > CREAK.ping && Math.random() < 0.6) A.beep(1900 + 900 * Math.random(), 0.12, 0.05 * k, 'triangle');
+    nextCreak = t + long * 0.5 + mid(CREAK.gap) * (0.6 + 0.8 * Math.random());
+  };
+  // It breaks: tubes go one after the other, a wire twangs, the sail tears
+  A.snap = () => {
+    if (!ac) return;
+    const t = ac.currentTime;
+    A.crunch(1, 6);
+    A.beep(170, 0.7, 0.2, 'sawtooth');
+    burst(t + 0.08, 'bandpass', 0.9, [[900, 0], [3800, 0.5], [1500, 0.8]], 0.6, 0.05, 0.85); // prettier-ignore
+  };
+  // The parachute runs out and fills
+  A.chute = () => {
+    if (!ac) return;
+    burst(ac.currentTime, 'bandpass', 1.1, [[2400, 0], [700, 0.6]], 0.4, 0.08, 0.7); // prettier-ignore
+    burst(ac.currentTime + 1, 'lowpass', 0.8, [[1400, 0], [160, 0.5]], 0.8, 0.12, 0.7); // prettier-ignore
+  };
   /* The pull-out thump (render/gforce.js): a short low boom as the wing loads up after a dive. */
   A.thump = k => {
     if (!ac) return;
@@ -156,15 +208,23 @@
     o.frequency.setValueAtTime(110, t);
     o.frequency.exponentialRampToValueAtTime(42, t + 0.3);
     fade(g, t, 0.5 * (0.3 + 0.7 * (k || 0.5)), 0.02, 0.38);
-    o.connect(g).connect(master);
+    o.connect(g).connect(gearBus);
     o.start(t);
     o.stop(t + 0.42);
   };
   // The game's own vario (src/audio/audio.js) and the highlight recorder share this context and output.
   A.ctx = () => ac;
   A.out = () => master;
+  A.gear = () => gearBus;
+  A.mix = mix => {
+    if (!ac || !mix) return;
+    const t = ac.currentTime;
+    master.gain.setTargetAtTime(mix.muted ? 0 : 0.9, t, 0.012);
+    windBus.gain.setTargetAtTime(mix.wind / 100, t, 0.025);
+    gearBus.gain.setTargetAtTime(mix.gear / 100, t, 0.025);
+  };
   // o: { flying, v (m/s, the glider's feel speed: feelV in camera.js), prox (m), stalled, hush 0..1, push 0..1, dt,
-  //      air (-1..1, the headwind cue: airCue() in src/audio/audio.js), bumps (0..1, how rough the air is) }
+  //      strain (0..1, how close the glider is to breaking), air (-1..1, the headwind cue: airCue() in src/audio/audio.js), bumps (0..1, how rough the air is) }
   /* The wind layers' targets for one frame, from the same inputs as A.update: { rumble, rumbleHz, whistle, whistleHz, cue } (gains 0..1, Hz).
      Pure, so tests can log the levels without an audio device (A.update applies them). */
   A.windLevels = o => {
@@ -201,6 +261,7 @@
       creak.lfo.gain.setTargetAtTime(0.16 * ck * (1 - (o.gFloat || 0)), t, 0.1);
       creak.g.gain.setTargetAtTime(0.04 * ck, t, 0.1);
     }
+    A.strain(o.flying ? o.strain || 0 : 0);
     hiss.g.gain.setTargetAtTime(close * close * 0.22 * (0.4 + sp), t, 0.06);
     flutter.lfo.gain.setTargetAtTime(o.stalled && o.flying ? 0.35 * (1 - 0.8 * (o.hush || 0)) : 0, t, 0.08);
     if (o.flying && o.prox < 9 && lastProx - o.prox > 2.5 && whooshT <= 0) {

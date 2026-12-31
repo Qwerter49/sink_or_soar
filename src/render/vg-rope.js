@@ -50,7 +50,7 @@ SW.vgRope = (() => {
   let fixed = null;
   function line() {
     const slim = !!(SW.ultra && SW.ultra.on), // (Ultra's uprights are half as thick)
-      key = SW.baseTube.key + slim;
+      key = SW.baseTube.id + slim;
     if (fixed && fixed.key === key) return fixed;
     const at = t => SW.baseTube.point(t, new V3()).multiply(rig.scale),
       A = FRAME.A.clone().multiply(rig.scale),

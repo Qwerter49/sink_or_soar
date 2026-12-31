@@ -34,7 +34,7 @@
     r.render(lines, E.camera);
     r.autoClear = auto;
   }
-  const keyNow = () => (X.bars[SW.baseTube.key] ? SW.baseTube.key : 'falcon');
+  const keyNow = () => SW.baseTube.key;
 
   function dress(C, of) {
     const V = G.values(C.own),
@@ -47,7 +47,9 @@
         man: new Float32Array(G.BONES * 16),
         solid: new Float32Array(G.BONES * 16),
         show: { value: new THREE.Vector2(1, 1) },
-        flap: { value: new THREE.Vector3() },
+        flap: { value: new THREE.Vector2() },
+        vg: { value: 0 },
+        wire: { value: X.frameWork.WIRE.stock },
         meshes: {},
         pose: {
           own: C.own,
@@ -71,7 +73,7 @@
         const o = new THREE.Mesh(new THREE.BufferGeometry(), material);
         o.matrixAutoUpdate = false;
         o.receiveShadow = true;
-        o.castShadow = shadow && C.own;
+        o.castShadow = shadow && (C.own || !!C.root.userData.parked);
         if (material.swDepth) o.customDepthMaterial = material.swDepth;
         o.frustumCulled = !C.own;
         o.visible = false;
@@ -81,7 +83,7 @@
     add('body', man, true);
     add('arms', man, true);
     add('frame', solid, true);
-    const wires = add('wires', X.frameWork.wireMaterial(V, L.show), false, lines);
+    const wires = add('wires', X.frameWork.wireMaterial(V, L.show, L.wire), false, lines);
     wires.matrixWorld = C.root.matrixWorld;
     wires.frustumCulled = false;
     dressed.add(C);
@@ -91,12 +93,14 @@
     if (C.own) for (const n of ['body', 'arms', 'frame']) G.castHere(L.meshes[n]);
   }
   /* A crash puts broken halves in the place of a tube (render/crash-fx.js, snap): as thick as the tube was, and made of the same. */
-  const HALVES = { alloy: 0xaeb3b8, carbon: 0x26282c }; // 0xrrggbb
+  const HALVES = { alloy: 0xaeb3b8, carbon: 0x26282c, dark: 0x26282c }; // 0xrrggbb
   let kids = 0; // how many parts the game's glider had when it was last looked through
-  function dressHalves(key) {
+  function dressHalves() {
     if (rig.children.length === kids) return;
     kids = rig.children.length;
-    const T = X.frameWork.TUBES[key],
+    const { TUBES, slots } = X.frameWork,
+      T = TUBES[SW.gliderSetup.now.down],
+      its = slots(),
       made = of => {
         if (typeof HALVES[of] === 'number')
           HALVES[of] = X.surface(new THREE.MeshLambertMaterial({ color: SW.util.lin(HALVES[of]) }), 'metal');
@@ -106,44 +110,43 @@
       if (g.isGroup && g.children.length === 1 && g.children[0].isMesh && !g.name) {
         const m = g.children[0],
           upright = m.geometry.type === 'CylinderGeometry'; // (else a half of the base tube)
-        m.material = made(upright ? T.slot : X.bars[key].carbon ? 'carbon' : 'alloy');
+        m.material = made(upright ? its.upright : its.bar);
         m.castShadow = true;
         if (upright) m.scale.set((T.half * 1.5) / m.geometry.parameters.radiusTop, 1, (T.half * 1.5) / m.geometry.parameters.radiusTop);
       }
   }
-  // The glider changed, or this craft was just dressed: its shapes.
-  function shape(C, L) {
+  // The glider or what is on it changed, or this craft was just dressed: its shapes.
+  function shape(C, L, scheme) {
     const key = keyNow(),
       apron = C.own && SW.apron.on, // (the outfit goes by the site: render/lesson-gear.js)
-      frame = X.frameWork.key(key);
-    if (L.key === key && L.frame !== frame) {
-      // only the instrument is another one
-      L.meshes.frame.geometry = X.frameWork.build(key).solid;
-      L.meshes.frame.geometry.boundingSphere = new THREE.Sphere(new Vec(0, -0.8, 0), 3.2);
-      L.frame = frame;
-    }
-    if (L.key === key && L.apron === apron && (!C.own || L.meshes.sail)) return;
-    L.key = key;
-    L.apron = apron;
-    L.frame = frame;
-    const P = X.pilot.build(apron),
-      F = X.frameWork.build(key),
+      model = scheme.harness || '',
+      frame = X.frameWork.key(),
       M = L.meshes,
       sphere = (g, r, y) => (g.boundingSphere = new THREE.Sphere(new Vec(0, y, 0), r));
-    M.body.geometry = P.body;
-    M.arms.geometry = P.arms;
-    M.frame.geometry = F.solid;
-    M.wires.geometry = F.wires;
-    sphere(P.body, 3, -1.2);
-    sphere(P.arms, 3, -1.2);
-    sphere(F.solid, 3.2, -0.8);
-    sphere(F.wires, 4.5, -0.5);
+    L.wire.value = X.frameWork.WIRE[SW.gliderSetup.now.wires];
+    if (L.frame !== frame || L.apron !== apron || L.model !== model) {
+      const P = X.pilot.build(apron, model),
+        F = X.frameWork.build(key);
+      M.body.geometry = P.body;
+      M.arms.geometry = P.arms; // (other hands on another bar)
+      M.frame.geometry = F.solid;
+      M.wires.geometry = F.wires;
+      sphere(P.body, 3, -1.2);
+      sphere(P.arms, 3, -1.2);
+      sphere(F.solid, 3.2, -0.8);
+      sphere(F.wires, 4.5, -0.5);
+      L.frame = frame;
+      L.apron = apron;
+      L.model = model;
+    }
+    if (L.key === key && M.sail) return;
+    L.key = key;
     if (M.sail) C.root.remove(M.sail);
-    const sail = new THREE.Mesh(X.sail.build(key), X.sail.material(L.V, key, L.flap));
+    const sail = new THREE.Mesh(X.sail.build(key), X.sail.material(L.V, key, L.flap, L.vg));
     sphere(sail.geometry, 6, 0);
     sail.matrixAutoUpdate = false;
     sail.receiveShadow = true;
-    sail.castShadow = C.own;
+    sail.castShadow = C.own || !!C.root.userData.parked;
     C.root.add(sail);
     M.sail = sail;
   }
@@ -163,8 +166,9 @@
       P = L.pose,
       root = C.root,
       locked = C.own && sailLocked;
-    shape(C, L);
+    shape(C, L, scheme);
     if (L.scheme !== scheme) G.paint(L.V, (L.scheme = scheme));
+    SW.sails.film(M.sail.material, scheme.film);
     M.sail.material.swMade.value.w = scheme.paint ? 1 : 0; // (a design of its own has no seams along the usual colours)
     root.updateMatrix();
     root.matrixWorld.copy(root.matrix); // (every craft hangs straight in the scene)
@@ -187,11 +191,12 @@
     X.frameWork.pose(L.solid, L.of, locked);
     L.show.value.set(L.of(FRAME.wires).visible ? 1 : 0, L.of(FRAME.king).visible ? 1 : 0);
     M.sail.visible = !locked;
-    if (C.own) dressHalves(L.key);
+    if (C.own) dressHalves();
     if (C.own) C.sail.layers.mask = L.of(SW.airframe.mesh).layers.mask = locked ? 1 : 0;
     const v = C.own ? S.v : 14;
-    L.flap.value.set(C.own && S.stalled ? 0.045 : 0.0015 + 0.006 * limit(v / 40, 0, 1), 16 + v * 0.7, SW.airframe.single() ? 1 : 0);
-    G.aim(L.V, root, Math.abs(sailBase[0]) * rig.scale.x, rig.scale.z, !locked, picture);
+    L.flap.value.set(SW.wing.tremble(L.key, v, C.own && S.stalled), 16 + v * 0.7);
+    L.vg.value = C.own ? vgS.v : 0;
+    G.aim(L.V, root, Math.abs(sailBase[0]) * rig.scale.x, rig.scale.z, !locked, picture, L.key);
     const cam = E.camera;
     M.wires.material.uniforms.uPix.value = (2 * Math.tan((cam.fov * Math.PI) / 360)) / Math.max(1, X.targets() ? X.targets().h : 1080);
   }
@@ -203,7 +208,7 @@
     // Is this other pilot close enough? (own: always)
     near(C) {
       if (C.own) return true;
-      if (C.root.userData.glider) return false; // (these details are made for the glider that you fly: another one stays as Ultra draws it)
+      if (C.root.userData.glider && !C.root.userData.parked) return false; // (these details are made for the glider that you fly: a rival on another one stays as Ultra draws it)
       const d = _a.setFromMatrixPosition(E.camera.matrixWorld).distanceTo(C.root.position);
       return d < NEAR[C.look && C.look.on ? 1 : 0];
     },

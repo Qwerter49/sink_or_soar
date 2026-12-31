@@ -21,9 +21,8 @@ function page(glider, more = {}) {
     saved: { flights: 3, world: 'lookout', mode: 'free', dayWeather: 'steady', windLevel: 1, glider, dayKind: 'mid', ...more }
   });
   const begin = async () => {
-    await P.click('CUSTOM FLIGHT');
-    await P.click('Lookout');
-    await P.click('Wingman Weekend');
+    await P.click('#btnComp');
+    await P.click('#btnWingman');
     await P.click('#btnFly');
     await P.wait(60, "state === 'setup'");
     await P.wait(0.5);
@@ -86,10 +85,28 @@ const PARTS = {
   /* ---------- A weekend on the Falcon ---------- */
   async falcon() {
     const { P, begin, go, down, endDay } = page('rx');
+    await P.click('#btnComp');
+    await P.click('#btnWingman');
+    check(
+      'it is one page: LAUNCH is there, and no step count',
+      P.shows('#btnFly') && P.run("$('stepDots').textContent") === '',
+      P.run("$('stepDots').textContent")
+    );
+    await P.click('#btnStepBack');
+    check('BACK leads to the competition page', P.run('menuPg') === 'comp', P.run('menuPg'));
+    await P.click('#btnStepBack');
     await P.click('CUSTOM FLIGHT');
-    await P.click('Lookout');
-    await P.click('Wingman Weekend');
-    check('the Litespeed is not offered', P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`) === 'falcon,sport' && P.run('GL.key') === 'sport', P.run('GL.key')); // prettier-ignore
+    check(
+      'Custom flight leaves the weekend',
+      !P.run('SW.fullDay.comp()') && !/Wingman|Daily comp/.test(P.text('#modes')),
+      P.text('#modes')
+    );
+    P.run(`pickMode('comp'); pickMode('comps'); $('btnSim').click(); pickMode(lastIn('open'))`);
+    check('a competition is never the last task of its class', P.run('!isComp() && SW.OPEN.includes(mode)'), P.run('mode'));
+    P.run(`menuPage('home')`);
+    await P.click('#btnComp');
+    await P.click('#btnWingman');
+    check('the Litespeed is not offered', P.run(`[...document.querySelectorAll('#gliders [data-glider]')].map(b => b.dataset.glider).join()`) === 'falcon,malibu,sport,gecko' && P.run('GL.key') === 'sport', P.run('GL.key')); // prettier-ignore
     await P.click('Falcon');
     check('the page says what counts', /point for every minute/.test(P.text('#gearNote')) && /40 for the bullseye/.test(P.text('#gearNote')), P.text('#gearNote')); // prettier-ignore
     P.run(`menuPage('home')`);
@@ -262,7 +279,7 @@ const PARTS = {
     await P.click('#btnPause');
     await P.click('#btnQuit');
     P.run(`SW.fullDay.pick('mid'); drawModes(); refreshMenu()`);
-    check('a free flight has all three gliders', P.run('SW.fullDay.gliders()') === null && P.run(`document.querySelectorAll('#gliders [data-glider]').length`) === 3); // prettier-ignore
+    check('a free flight has all six gliders', P.run('SW.fullDay.gliders()') === null && P.run(`document.querySelectorAll('#gliders [data-glider]').length`) === 6); // prettier-ignore
     await P.click('#btnFlyLast');
     await P.wait(20, "state === 'ready'");
     check('...and no task', !P.run('onTask()') && !P.run('SW.day.on'));
@@ -314,8 +331,9 @@ const PARTS = {
     await P.wait(20, "state === 'setup'");
     await P.wait(0.3);
     // Down at once, and away before the others are: they are put back in the air where they were
+    P.run('var can = SW.dayWind.launchable; SW.dayWind.launchable = () => true'); // (the day is drawn at random: on a blown-out one they stay down)
     await go(14);
-    P.run('SW.dayRivals.catchUpSoon = () => {}');
+    P.run('SW.dayWind.launchable = can; SW.dayRivals.catchUpSoon = () => {}');
     await down(1, 500);
     const up = P.run('SW.dayRivals.pilots().filter(p => p.now).length');
     await P.click('#btnMenu');
@@ -324,7 +342,7 @@ const PARTS = {
     // Restart
     P.run('resetRun()');
     P.run(`SW.fullDay.restartComp(); refreshMenu()`);
-    check('a restart begins at day 1, with both gliders to pick', info(P).done === 0 && P.run('SW.fullDay.gliders().length') === 2);
+    check('a restart begins at day 1, with its four gliders to pick', info(P).done === 0 && P.run('SW.fullDay.gliders().length') === 4);
     // Ended from the pause menu
     await P.click('#btnFlyLast');
     await P.wait(20, "state === 'setup'");

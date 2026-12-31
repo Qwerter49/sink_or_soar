@@ -1,5 +1,5 @@
 /* How well the thermal assistant circles: four levels. In career mode it comes with the thermal assistant vario, at level 1, and gets better with the hours
-   you fly with that vario (EVERY); without the vario the glider flies nothing by itself. Everywhere else it is at its best.
+   you fly with that vario (EVERY); without the vario the glider flies nothing by itself. In custom flights, where the DEV screen can switch it on, it is at its best.
 
    The levels only move the middle of the ring that sim/thermal-ride.js flies: at a low level the pilot believes the core to be somewhere else (miss), tries
    again after a while, and may lose the thermal. The climb is what the air gives there, so a worse circle climbs slower without another rule.
