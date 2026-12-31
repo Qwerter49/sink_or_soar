@@ -221,7 +221,8 @@ window.addEventListener('keydown', e => {
   const card = document.getElementById('careerCard');
   if (card && !card.hidden) {
     const next = document.getElementById('ccBtns').lastElementChild;
-    if (e.code !== 'Space' || !r || r.hidden || !next) return;
+    // (over the results, or over a flight that the card holds)
+    if (e.code !== 'Space' || !next || !((r && !r.hidden) || SW.flightTalk.holding())) return;
     e.preventDefault();
     next.click();
     return;

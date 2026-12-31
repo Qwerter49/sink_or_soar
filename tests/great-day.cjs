@@ -158,12 +158,18 @@ async function main() {
   await P.wait(0.5);
   check(
     'then you fly the Litespeed, with the card of tricks and SKIP, and nothing else of the HUD',
-    P.run("state === 'flying' && GL.key === 'rx' && SW.dream.on() && !$('dream').hidden && !$('hud').hidden && $('show').hidden && document.body.classList.contains('dream')"),
+    P.run(
+      "state === 'flying' && GL.key === 'rx' && SW.dream.on() && !$('dream').hidden && !$('hud').hidden && $('show').hidden && document.body.classList.contains('dream')"
+    ),
     P.run('[state, GL.key]')
   );
   check('high over the ground', P.run('S.agl > 60'), P.run('S.agl'));
-  P.run("togglePause(); launchTap(); SW.setSimSpeed(5)");
-  check('no pause, no sitting up, no faster time', P.run("state === 'flying' && !S.upright && simSpeed === 1"), P.run('[state, S.upright, simSpeed]'));
+  P.run('togglePause(); launchTap(); SW.setSimSpeed(5)');
+  check(
+    'no pause, no sitting up, no faster time',
+    P.run("state === 'flying' && !S.upright && simSpeed === 1"),
+    P.run('[state, S.upright, simSpeed]')
+  );
   P.run('S.pos.y = E.groundAt(S.pos.x, S.pos.z) + 40');
   const low = P.run('S.pos.y - E.groundAt(S.pos.x, S.pos.z)');
   await P.wait(3);
@@ -173,12 +179,18 @@ async function main() {
   check('a trick is ticked', P.run("$('dreamList').querySelectorAll('.done').length === 1"));
   P.run('score.wos = 2; score.loops = 1');
   await P.wait(8, 'SW.dream.shut() > 0.9');
-  check('your eyes close before Dusty comes', P.run("state === 'flying' && !$('eyelids').hidden && $('show').hidden"), P.run('[state, SW.dream.shut()]'));
+  check(
+    'your eyes close before Dusty comes',
+    P.run("state === 'flying' && !$('eyelids').hidden && $('show').hidden"),
+    P.run('[state, SW.dream.shut()]')
+  );
   await P.wait(8, "state === 'show'");
   await P.wait(2);
   check(
     'with all three done, Dusty pops up and asks whether you are dreaming',
-    P.run("state === 'show' && !SW.dream.on() && $('dream').hidden && $('hud').hidden && !$('showCard').hidden && /dreaming/.test($('showWords').textContent)"),
+    P.run(
+      "state === 'show' && !SW.dream.on() && $('dream').hidden && $('hud').hidden && !$('showCard').hidden && /dreaming/.test($('showWords').textContent)"
+    ),
     P.run("[state, $('showWords').textContent]")
   );
   P.run("$('btnShowAgain').click()");
@@ -193,7 +205,8 @@ async function main() {
   check('BACK leads to the main menu', P.run("state === 'menu' && $('show').hidden && !$('menu').hidden"));
   check(
     'your glider and flight type are as before the dream',
-    JSON.stringify(P.run("[store.get('glider'), mode, GL.key]")) === JSON.stringify(saved) && P.run("!document.body.classList.contains('dream')"),
+    JSON.stringify(P.run("[store.get('glider'), mode, GL.key]")) === JSON.stringify(saved) &&
+      P.run("!document.body.classList.contains('dream')"),
     [saved, P.run("[store.get('glider'), mode, GL.key]")]
   );
   check(
@@ -258,8 +271,8 @@ async function main() {
   P.run("$('btnShowRated').click()");
   await P.wait(4);
   check(
-    'with a rating, Dusty is at the mountain the next morning',
-    P.run("SW.careerUi.open() && SW.career.card() === 'mountain' && worldKey === 'lookout'"),
+    'with a rating, you are at the mountain the next morning, with no briefing first',
+    P.run("SW.career.progress().seen.tour === 1 && worldKey === 'lookout'"),
     P.run('[SW.career.card(), worldKey, state]')
   );
   check(

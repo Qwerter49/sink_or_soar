@@ -166,7 +166,11 @@ const PARTS = {
     const P = open({ career: JSON.stringify({ step: 1, lesson: 0, upright: false, prone: 0, day: 2 }) }),
       A = act(P);
     const cards = await A.fly();
-    check('H1, H2 and how to fly the mountain', cards.slice(-2).join() === 'h2,mountain', cards);
+    check(
+      'H1, H2, and no briefing before the mountain',
+      cards.join().includes('h2') && A.save().seen.mountain && A.save().seen.tour && !P.run('SW.careerUi.open()'),
+      cards
+    );
     let n = A.now();
     check(
       'the morning starts on the ramp at Lookout, on the Alpha',
@@ -1489,6 +1493,26 @@ const PARTS = {
   },
 
   // What Dusty teaches from the tenth flight on
+  // Choosing to be flown over again brings no card a second time
+  async solo() {
+    const P = open({}),
+      A = act(P);
+    await A.jump('falcon');
+    P.run(`toMenu(); { const s = SW.career.progress(); Object.assign(s, { step: 4, flights: 4, falconFlights: 2 }); delete s.seen.solo; delete s.seen.daily;
+      store.set('career', JSON.stringify(s)); } SW.fullDay.forgetCareer()`);
+    await P.click('#btnCareer');
+    await P.wait(3);
+    const said = [];
+    for (let i = 0; i < 60 && P.run('SW.careerUi.open()'); i++) {
+      const page = P.run(`$('ccBody').textContent.trim()`);
+      if (page !== said[said.length - 1]) said.push(page);
+      P.run(`$('ccBtns').lastElementChild.click()`); // (the last button of the solo card: FLY ME OVER)
+      await P.wait(1);
+    }
+    const offers = said.filter(t => /Want the bar/.test(t)).length;
+    check('FLY ME OVER: the offer is made once', offers === 1 && P.run('SW.career.progress().seen.solo') === 1, [offers, said]);
+  },
+
   async dusty() {
     const P = open({ dayWeather: '' }),
       A = act(P),

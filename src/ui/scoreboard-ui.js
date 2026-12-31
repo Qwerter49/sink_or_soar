@@ -365,6 +365,7 @@ $('btnQuit').addEventListener('click', toMenu);
 function togglePause() {
   if (SW.dream.on()) return; // (no pause menu in the dream; it has SKIP: scenes/dream-flight.js)
   if (SW.controlsCard.open()) return SW.controlsCard.close(); // (Esc, P or Start put the card away first: ui/controls-card.js)
+  if (SW.flightTalk.holding()) return; // (a card holds the flight: ui/flight-talk.js)
   if (['flying', 'ready', 'launch', 'watch', 'setup'].includes(state)) {
     prevState = state;
     state = 'paused';

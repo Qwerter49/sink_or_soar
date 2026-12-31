@@ -65,54 +65,71 @@ SW.talkWords = (() => {
     const met = !n && SW.career.progress().seen.greatDay ? [pages[0].replace(HI, ''), ...pages.slice(1)] : pages;
     return once(`brief:${SW.lessons.LESSONS[n].name}`) ? dusty(...met) : [];
   }
-  // Before a morning at school on the mountain (f: SW.career.next())
+  // Before a morning at school on the mountain (f: SW.career.next()): one short card
   function school(f) {
     if (!once(`school ${f.glider} ${f.upright ? 'upright' : 'prone'}`)) return [];
     const wing = f.glider === 'alpha' ? 'Alpha' : 'Falcon';
     return dusty(
-      f.upright
-        ? `This one’s on the ${wing}, upright, in the apron. ${wing === 'Falcon' ? 'She floats farther than the Alpha. Give her time to slow down.' : 'Nothing fancy, just you and the air.'}`
-        : `Signed off, man! This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks.`,
-      ...(f.upright
-        ? [
-            'I’ll fly you out to the field. At the red farmhouse you have the bar, and the approach is yours. Under 300 ft, follow DOWNWIND, BASE and FINAL.'
-          ]
-        : []),
-      `Here’s the job: ${f.task}`,
-      'Tap to run. If it says NOSE HIGH, hold the bar in till it quits.'
+      (f.upright
+        ? `This one’s on the ${wing}, upright, in the apron. `
+        : `This one’s on the ${wing}, and you go prone once you’re clear. Tap when it asks. `) + `Here’s the job: ${f.task}`
     );
   }
+  /* ---------- What he says as you fly your first mountain flights (ui/flight-talk.js picks the moment) ---------- */
+  // His mountain card was just read: from now on the rest is said in the air. The card before the first school flight is that one.
+  function startTour() {
+    const C = SW.career,
+      f = C.next();
+    C.readCard('tour');
+    if (f.site === 'lookout' && !f.daily && f.upright) once(`school ${f.glider} upright`);
+  }
+  function flight(id) {
+    const C = SW.career,
+      way = SW.controlsCard.way(), // 'touch', 'tilt', 'keys', 'pad' or 'twin'
+      tap = way === 'keys' ? 'press Space' : way === 'pad' ? 'press A' : 'tap the screen',
+      page = (text, html) => [{ who: 'dusty', text, html }],
+      { PATTERN, CIRCUIT, ANGLES } = SW.careerCards,
+      words = {
+        launch: () =>
+          page(
+            'Okay. Mountain. Deep breath. Wings level, nose a little down, then tap and run till she takes you. I’ll take the bar after launch.'
+          ),
+        downwind: () => page('Now the landing. Downwind: fly with the wind, past your spot. The windsock tells you which way.', CIRCUIT),
+        base: () => page('Base: turn across.', CIRCUIT),
+        final: () =>
+          page(
+            'Final: into the wind, straight at it. You’ve got the glider! Fly it fast and level, level off just over the grass, and push all the way out.',
+            CIRCUIT
+          ),
+        sitUp: () =>
+          page(`You’ve got the glider! Under 50 ft, ${tap} to sit up. Then level off just over the grass and push all the way out.`),
+        box: () =>
+          page(
+            'Too high? Box it: windsock, houseline, New England Road, creek, windsock. When you’re down about level with the red hill’s top, leave the box and head in.',
+            PATTERN
+          ),
+        yours: () =>
+          page('That’s the red house. You’ve got the glider! Downwind: fly with the wind, past your spot. Watch the windsock.', CIRCUIT),
+        yourBase: () => page('Base: turn across. Next time, start it when your spot is about 45 degrees behind you.', ANGLES),
+        yourFinal: () =>
+          page(
+            `Final: into the wind, straight at your spot. Fly fast and level, ${tap} to sit up under 50 ft, level off just over the grass, and push all the way out.`,
+            CIRCUIT
+          )
+      };
+    return words[id]();
+  }
+  // After one of the first mountain flights, if the landing went wrong (on your feet, the results say it all)
   const DOWN_WORDS = {
-      tree: 'Trees don’t move, man. Stay high over them and keep the field in front of you.',
-      crash: 'Rough one. Shake it off. Slow down your thinking and set up earlier.',
-      out: 'You landed outside the field. When in doubt, head for the field early and box it there.',
-      flop: 'Belly flop. Wait till you’re just over the grass, then push all the way, like you mean it.',
-      wheels: 'Rolled in safe. To stand it up, push all the way out right as the glider slows over the grass.',
-      feet: 'On your feet! That’s the good stuff.'
-    },
-    // One thing to think about next, a different one each flight
-    TIPS = [
-      'Next time, look where you want to go and let the bar find its own speed.',
-      'Check the windsock before you’re low. Land into it, always.',
-      'Too high over the field? Box it: stay within reach the whole way round.',
-      'Going downwind, keep glancing at your spot. The angle tells you when to turn.',
-      'Fly final fast and level. Speed is your friend until the grass.'
-    ];
-  // After one of the first mountain flights. flights: how many you have now
-  function afterFlight(state, landKind, landedOut, flights) {
-    const how =
-      state === 'crashed'
-        ? S.hitTree
-          ? 'tree'
-          : 'crash'
-        : state !== 'landed'
-          ? null
-          : landedOut
-            ? 'out'
-            : landKind === 'flop' || landKind === 'wheels'
-              ? landKind
-              : 'feet';
-    return how ? dusty(`${DOWN_WORDS[how]} ${TIPS[(flights - 1) % TIPS.length]}`) : [];
+    tree: 'Trees don’t move, man. Stay high over them and keep the field in front of you.',
+    crash: 'Rough one. Shake it off. Slow down your thinking and set up earlier.',
+    out: 'You landed outside the field. When in doubt, head for the field early and box it there.',
+    flop: 'Belly flop. Wait till you’re just over the grass, then push all the way, like you mean it.',
+    wheels: 'Rolled in safe. To stand it up, push all the way out right as the glider slows over the grass.'
+  };
+  function afterFlight(state, landKind, landedOut) {
+    const how = state === 'crashed' ? (S.hitTree ? 'tree' : 'crash') : state !== 'landed' ? null : landedOut ? 'out' : landKind;
+    return DOWN_WORDS[how] && once(`down ${how}`) ? dusty(DOWN_WORDS[how]) : []; // (each said once in a career)
   }
   const hill = sentence => (sentence ? dusty(sentence) : []);
 
@@ -266,40 +283,6 @@ SW.talkWords = (() => {
             'That’s your H2, friend. Novice pilot. Turns, speed, the whole enchilada.',
             'Which means tomorrow... the mountain. Sleep good.'
           ),
-        mountain: () => [
-          ...dusty(
-            C.progress().seen.rated
-              ? 'Okay. You’ve got a rating, so you’re signed off for the whole day up here. A quick word about our mountain.'
-              : 'Okay. Mountain. Deep breath. Same glider, same you, just way more air underneath.',
-            'Launch: wings level, nose a little down, wind coming up the ramp. Run hard and keep running till she takes you.',
-            `For your first ${SW.career.GUIDE_FLIGHTS} flights we’ll give you a hand getting to the LZ. I’ll take the bar after launch and fly you over there.`,
-            'At the red house by the field I let go. From there you set up your own approach, man. Under 300 ft, the markers help.',
-            'Want the whole flight to yourself? From your fifth one, just say so.',
-            'Read the windsock and streamers before you’re low. You always land into the wind.'
-          ),
-          ...dusty('On the ramp, tap to run. If it says NOSE HIGH, hold the bar in till it quits complaining.'),
-          {
-            who: 'dusty',
-            text: 'Later, when you fly the whole approach yourself, you can lose extra height in a box. Start at the windsock, pass the houseline, New England Road and the creek, then head back to the windsock.',
-            html: SW.careerCards.PATTERN
-          },
-          {
-            who: 'dusty',
-            text: 'Then the landing. Downwind: fly with the wind, past your spot. Base: turn across. Final: into the wind, straight at it.',
-            html: SW.careerCards.CIRCUIT
-          },
-          {
-            who: 'dusty',
-            text: 'When to go downwind? On rental gear, watch the red hill. When you’re down about level with its top, leave the box and head in.',
-            html: SW.careerCards.ANGLES
-          },
-          {
-            who: 'dusty',
-            text: 'Keep an eye on the angle down to your spot. Staring straight down? Too high, go longer. Way out flat? Low, turn now. About 45 degrees behind you, turn base.',
-            html: SW.careerCards.ANGLES
-          },
-          ...dusty('Fly final fast and level, sit up, level off just over the grass, and push all the way out. That’s the whole trip.')
-        ],
         aero: () =>
           says(
             'joe',
@@ -383,18 +366,12 @@ SW.talkWords = (() => {
     const C = SW.career,
       l = C.limits(),
       evening = SW.day.text(C.MIDDAY[1]),
-      [, second, third] = C.LIMITS,
       n = C.look().flights + 1;
     return dusty(
-      'Welcome to a whole day on the mountain. The clock runs from dawn to dusk, and the air changes with it. Check the report before the ramp.',
-      l
-        ? `New pilots fly the mellow air. For flight ${n}, launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph.`
-        : `No more limits for you. Midday still takes your own glider, pod, full face helmet and parachute.`,
-      `It opens up as you fly: until ${SW.day.text(second.to)} after ${C.LIMITS[0].flights} flights, ${SW.day.text(third.to)} after ${second.flights}, any time after ${third.flights}.`,
-      SW.vanHome.on()
-        ? 'Shut out? Get some work in, or rest till evening. You do both in your van, parked right here.'
-        : 'Shut out? Get some work in, or rest till evening. SPEED UP THE DAY passes the time, and END THE DAY is your night’s sleep.',
-      `The ride back up takes an hour, so you can fly more than once. WORK pays $${C.WAGE.odd} an hour, and every day you fly pays $${C.DAILY.odd} on top.`
+      'Welcome to a whole day on the mountain. ' +
+        (l
+          ? `For flight ${n}, launch before ${SW.day.text(l.to)} or from ${evening} on, in up to ${l.wind} mph.`
+          : 'No more limits for you. Midday still takes your own glider, pod, full face helmet and parachute.')
     );
   }
 
@@ -655,6 +632,8 @@ SW.talkWords = (() => {
     sponsor,
     brief,
     school,
+    startTour,
+    flight,
     afterFlight,
     hill,
     card,

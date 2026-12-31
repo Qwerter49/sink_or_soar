@@ -97,7 +97,14 @@
   const SCHOOL = [
     task('straight', 'First mountain landing', 5, 5, 'Stay upright and land in the field on your feet.', feet),
     task('bar', 'Prone on the Alpha', 5, 5, 'Go prone. Sit up for the flare and land in the field on your feet.', feet),
-    task('falcon', 'Get to know the Falcon', 5, 5, 'Stay upright. Let the Falcon slow down and land in the field on your feet.', feet),
+    task(
+      'falcon',
+      'Get to know the Falcon',
+      5,
+      5,
+      'Go prone. Let the Falcon slow down, sit up for the flare and land in the field on your feet.',
+      feet
+    ),
     task('turn360', 'Prone on the Falcon', 10, 10, 'Go prone. Sit up before landing and flare to land in the field on your feet.', feet),
     task(
       'both360',

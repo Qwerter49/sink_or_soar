@@ -162,6 +162,7 @@ SW.careerUi = (() => {
   }
   // Who flies you to the field from now on. The flight that is set up is set up anew
   function soloPicked(on) {
+    C.readCard('solo'); // (first: setting the flight up anew asks again what is still to be said)
     C.setSolo(on);
     refit();
   }
@@ -194,7 +195,7 @@ SW.careerUi = (() => {
       say(tally());
       // (Dusty after each of the first ten mountain flights)
       if (C.mountain(f.site) && !C.event() && FF.air > 0 && C.look().flights <= 10)
-        SW.talk.queue(SW.talkWords.afterFlight(state, S.landKind, C.landedOut(), C.look().flights));
+        SW.talk.queue(SW.talkWords.afterFlight(state, S.landKind, C.landedOut()));
       if (C.mountain(f.site) && !C.event() && FF.air > 0 && state === 'landed' && C.landedOut() && !C.look().seen.xc)
         SW.talk.queue(SW.talkWords.landOut()); // (after Greg's talk it is fine)
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
@@ -536,6 +537,12 @@ SW.careerUi = (() => {
   const page = (name, ...more) => PAGES[name](...more);
   // A career card that is due: a person tells it (ui/talk-words.js)
   function showCard(key) {
+    // The mountain is talked through as you fly it (ui/flight-talk.js), not before
+    if (key === 'mountain') {
+      C.readCard(key);
+      SW.talkWords.startTour();
+      return fly();
+    }
     const words = SW.talkWords.card(key);
     words[words.length - 1].button = SW.careerCards.button(key);
     SW.talk.show(words, () => {

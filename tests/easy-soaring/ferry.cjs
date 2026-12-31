@@ -34,6 +34,7 @@ module.exports = (H, check) => {
       }
       const now = SW.autopilot.pace(), d = Math.hypot(S.pos.x - house.x, S.pos.z - house.z);
       o.roof = Math.min(o.roof, d);
+      o.kind = SW.ferry.kind();
       o.jump = Math.max(o.jump, Math.abs(Math.log(now / pace)));
       pace = now;
       if (S.airT > 5) o.low = Math.min(o.low, S.prox);
@@ -70,14 +71,22 @@ module.exports = (H, check) => {
       continue;
     }
     const name = `${r.wing} ${r.upright ? 'upright' : 'prone'}`,
-      speeds = r.speeds.map(s => s.to).join();
+      speeds = r.speeds.map(s => s.to).join(),
+      roof = r.kind === 'roof',
+      round = { shown: '20,5,2,1', sit: '20,10,2,1' }[r.kind] || '20,5,2,1';
     check(
-      (r.upright ? r.first >= 0 && r.first < 0.05 : r.first > 1 && r.first < 1.1) && speeds === '20,5,2,1' && r.jump < 0.16,
-      `${name} smooth 20×, 5×, 2×, 1× to the farmhouse (${speeds}, largest step ${r.jump.toFixed(2)})`
+      (r.upright ? r.first >= 0 && r.first < 0.05 : r.first > 1 && r.first < 1.1) && speeds === round && r.jump < 0.16,
+      `${name} smooth ${round.split(',').join('×, ')}× ${roof ? 'to the farmhouse' : 'round the pattern'} (${speeds}, largest step ${r.jump.toFixed(2)})`
     );
     check(
-      r.state === 'flying' && r.low > 5 && r.released && r.simSpeed === 1 && r.manual && r.roof < 90 && r.agl > 250 && Math.abs(r.bank) < 8,
-      `${name} handed over by the farmhouse (${r.roof.toFixed(0)} m from it) at ${r.agl.toFixed(0)} ft, level, with full control`
+      r.state === 'flying' &&
+        r.low > 5 &&
+        r.released &&
+        r.simSpeed === 1 &&
+        r.manual &&
+        Math.abs(r.bank) < 8 &&
+        (roof ? r.roof < 90 && r.agl > 250 : r.agl > 40 && r.agl < 110 && r.dir > 0.95 && Math.abs(r.offset) < 20),
+      `${name} handed over ${roof ? `by the farmhouse (${r.roof.toFixed(0)} m from it)` : `on final (${r.offset.toFixed(0)} m off the line)`} at ${r.agl.toFixed(0)} ft, level, with full control`
     );
   }
 };

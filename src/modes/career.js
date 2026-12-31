@@ -593,9 +593,9 @@
         ...at,
         glider,
         daily: daily(s),
-        upright: !s.upright,
+        upright: !s.upright && step.glider !== 'falcon', // (the first Falcon flight is flown prone)
         apron: !s.kit.pod,
-        title: `Flight ${s.flights + 1}, ${glider === 'alpha' ? 'Alpha' : 'Falcon'}: ${s.upright ? 'prone' : 'upright, in the apron'}`,
+        title: `Flight ${s.flights + 1}, ${glider === 'alpha' ? 'Alpha' : 'Falcon'}: ${s.upright || step.glider === 'falcon' ? 'prone' : 'upright, in the apron'}`,
         task: task.text
       };
     }
@@ -779,9 +779,9 @@
     }
     if (step.tasks && !current.event) {
       if (!done.length) notes.push(`Not yet: ${tasks[0].text}`);
-      else if (current.upright) {
+      else if (!s.upright) {
         s.upright = true;
-        notes.push('Signed off: your next flight is prone.');
+        notes.push(step.glider === 'alpha' ? 'Signed off: your next flight is prone.' : 'Signed off: one more on the Falcon.');
       } else {
         advance(s);
         if (step.glider === 'alpha') notes.push('Next up, the Falcon at Lookout.');
