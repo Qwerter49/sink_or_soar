@@ -1,7 +1,14 @@
-/* What the DEV test menu shows (testdrive/testdrive.js): one entry per change on dev that a player can see and that is not confirmed yet. Newest
-   first. Confirmed entries are taken out.
+/* What the DEV test menu shows (testdrive/testdrive.js): one entry per change on dev that a player can see and that is not confirmed yet.
+   Confirmed entries are taken out.
    An entry: id (its marks are kept under it), builds, title, do and look (a line or two each), saved (game settings for it, without
    'groundhorny.'), run (sets the situation up, once GO is pressed; the page is freshly loaded then).
+   Where it comes in the run, all optional (the order in this file does not matter):
+     group   'must' (the quick first pass), 'career', 'world' (maps, modes, graphics) or 'flying' (flying, gliders, gear).
+             Without one it shows under JUST LANDED, right after the quick pass.
+     order   a number, low first within its group. Leave gaps (10, 20, ...). Without one it goes to the end of the group.
+     mins    how long trying it takes (2 if left out), for the times on the first page.
+     max     true: needs the computer on Max. phone: true: worth trying on the phone too.
+     chose   what Claude decided without asking Jay, in a sentence, so that Jay can say no.
    To add one: add it here. Nothing else needs to change.
    Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, skipToFinal, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
      (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-stages.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store),
@@ -174,6 +181,10 @@
     },
     {
       id: 'golden',
+      group: 'world',
+      order: 20,
+      mins: 10,
+      max: true,
       builds: 'Build 725',
       title: 'Golden Hour',
       do: 'GO opens its start screen. Press FLY and race the sunset down the line of lights. Outside this test it is the GOLDEN HOUR tile on the home page. What you win here is not kept.',
@@ -182,6 +193,10 @@
     },
     {
       id: 'scenic',
+      group: 'world',
+      order: 10,
+      mins: 10,
+      max: true,
       builds: 'Build 725',
       title: 'Scenic Route',
       do: 'GO opens its first screen. Press SET OUT. Outside this test it is the SCENIC ROUTE tile on the home page. What you find here is not kept.',
@@ -190,6 +205,10 @@
     },
     {
       id: 'swiss',
+      group: 'world',
+      order: 30,
+      mins: 10,
+      max: true,
       builds: 'Build 725',
       title: 'Swiss launches',
       do: 'You stand on the launch at Mürren. Fly it, then pick Schilthorn and Männlichen in CUSTOM FLIGHT, and one of their tasks.',
@@ -199,6 +218,11 @@
     },
     {
       id: 'flare-pose',
+      group: 'must',
+      order: 95,
+      mins: 3,
+      phone: true,
+      chose: "The glider is drawn running on for up to about 1 m after touchdown, so that it doesn't stop dead.",
       builds: 'Build 723',
       title: 'Coming upright, the flare and the steps after it',
       do: 'You are on final, lying down. Tap to go upright, once also with the bar pulled in. Flare at 1 to 2 m, and try one late. Watch from the side: drag or Q / E. Then FLY AGAIN, and tap to lie down after the launch.',
@@ -208,6 +232,10 @@
     },
     {
       id: 'max-ghosts',
+      group: 'world',
+      order: 5,
+      mins: 3,
+      max: true,
       builds: 'Build 720',
       title: 'Ghosts in the clouds and on the pod',
       do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Go upright and prone again (Space), then fly close past a cloud and roll left and right.',
@@ -216,6 +244,10 @@
     },
     {
       id: 'van-home',
+      group: 'must',
+      order: 25,
+      mins: 4,
+      phone: true,
       builds: 'Builds 713, 717',
       title: 'Live in the van',
       do: 'Career, 6:40 in the morning. Look round, then use everything once: weather, stove, bed, work, map, tasks, phone, glider. GO OUTSIDE, walk about, and go back in with TO THE VAN or a tap on the van.',
@@ -230,6 +262,10 @@
     },
     {
       id: 'van-day',
+      group: 'career',
+      order: 65,
+      mins: 8,
+      phone: true,
       builds: 'Build 717',
       title: 'A whole day out of the van',
       do: 'Hear the weather, go when it says to fly, fly, land, go back to the van, then END THE DAY from the bed. You wake up in it the next morning.',
@@ -238,14 +274,22 @@
     },
     {
       id: 'max-sharp-launch',
-      builds: 'Build 716',
-      title: 'Sharp ground at launch on Max',
-      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Launch, and watch the ramp and the trees below you.',
-      look: 'Do they stay sharp while you move? Any flicker in the leaves when you turn fast?',
+      group: 'must',
+      order: 100,
+      mins: 3,
+      max: true,
+      builds: 'Builds 684, 716',
+      title: 'Max: switch in flight, sharp at launch',
+      do: 'Computer only. On the ramp pause (P or Esc), GRAPHICS, pick Max under LEVEL, BACK. Launch and watch the ramp and trees below.',
+      look: 'The flight goes on after picking Max (the first time can take a minute). Ground and trees stay sharp. Flicker in leaves on fast turns?',
       run: ramp
     },
     {
       id: 'weather2-cross',
+      group: 'career',
+      order: 90,
+      mins: 4,
+      chose: 'A reserve on loan on all the weather days but this one.',
       builds: 'Build 715',
       title: 'Career weather 1. a light crosswind, flight 6',
       do: 'Read Dusty, SKIP TO 5 PM, then launch and land.',
@@ -254,6 +298,9 @@
     },
     {
       id: 'weather2-glass',
+      group: 'career',
+      order: 110,
+      mins: 5,
       builds: 'Build 715',
       title: 'Career weather 2. the glass-off, flight 9',
       do: 'Read Dusty, SKIP TO 6:30 PM, launch and fly the ridge, then to the field yourself.',
@@ -262,6 +309,9 @@
     },
     {
       id: 'weather2-ridge',
+      group: 'career',
+      order: 120,
+      mins: 5,
       builds: 'Build 715',
       title: 'Career weather 3. ridge lift, flight 11',
       do: 'Read Dusty, SKIP TO 5 PM, fly along the face in front of the mountain.',
@@ -270,6 +320,10 @@
     },
     {
       id: 'weather2-thermals',
+      group: 'career',
+      order: 150,
+      mins: 6,
+      chose: 'Midday without your own gear on the thermal day, until 2 PM.',
       builds: 'Build 715',
       title: 'Career weather 4. gentle thermals, flight 13',
       do: 'Read Dusty, SKIP TO noon, launch and find a thermal.',
@@ -278,6 +332,9 @@
     },
     {
       id: 'weather2-bumpy',
+      group: 'career',
+      order: 160,
+      mins: 5,
       builds: 'Build 715',
       title: 'Career weather 5. a bumpier day, flight 17',
       do: 'Read Dusty, SKIP TO 12:30, launch and fly it to the field.',
@@ -286,6 +343,9 @@
     },
     {
       id: 'air-start-pose',
+      group: 'flying',
+      order: 10,
+      mins: 1,
       builds: 'Build 714',
       title: 'Flights in the air start lying down',
       do: 'You start on tow, 2,000 ft over launch. Watch the pilot in the first second. Pause and RESTART to see it again.',
@@ -294,6 +354,11 @@
     },
     {
       id: 'first-falcon',
+      group: 'must',
+      order: 20,
+      mins: 2,
+      chose:
+        'Given after your fourth mountain flight, 80 hours on the sail so no efficiency, sells for $50, and no second Falcon until you sell it.',
       builds: 'Build 712',
       title: 'Your first Falcon, free',
       do: 'Your school flights are just behind you. Hear Dusty out, then open GLIDER & GEAR in the van: your Falcon and the school’s are there. SELL $50 is in the shop, on the PHONE.',
@@ -302,6 +367,10 @@
     },
     {
       id: 'florida',
+      group: 'world',
+      order: 40,
+      mins: 10,
+      max: true,
       builds: 'Build 711, 718',
       title: 'Florida: Paradise Airsports and the Green Swamp',
       do: 'Tow up, find a thermal, climb to 7,500 ft and run under the clouds to the south. Then pick Round the Green Swamp on the menu.',
@@ -311,6 +380,10 @@
     },
     {
       id: 'glider-setup',
+      group: 'must',
+      order: 30,
+      mins: 2,
+      phone: true,
       builds: 'Builds 706, 724',
       title: 'Set up your glider from the bag',
       do: 'You are at the set-up area with your glider in its bag. Press the button three times, or click the bag. Then walk to a storage box and open it, and try SKIP SET-UP.',
@@ -329,6 +402,10 @@
     },
     {
       id: 'glider-setup-animated',
+      group: 'must',
+      order: 35,
+      mins: 3,
+      max: true,
       builds: 'Build 726',
       title: 'Set up your glider, animated (PC)',
       do: 'Same place, same glider. Press once, or click the bag, and watch it set up. Press again to hurry it. SET-UP at the top right switches between this and the three presses.',
@@ -347,6 +424,11 @@
     },
     {
       id: 'launch-line',
+      group: 'must',
+      order: 40,
+      mins: 3,
+      phone: true,
+      chose: 'At least 3 minutes in line, 40 s between launches, the ramp is yours for 90 s, and midday pilots come from 11:06.',
       builds: 'Builds 710, 713',
       title: 'Other pilots set up and line up',
       do: 'Career, just before 12:30. After about 10 seconds five pilots pick up their gliders. Walk along with them and round them. Go TO THE RAMP while they wait.',
@@ -368,6 +450,11 @@
     },
     {
       id: 'setup-pilots',
+      group: 'must',
+      order: 50,
+      mins: 2,
+      phone: true,
+      chose: 'Nobody on half the days and three pilots at most.',
       builds: 'Build 705',
       title: 'Pilots to talk to at the set-up area',
       do: 'Three pilots are about, one right ahead of you. Press TALK (G, tap or Y). Walk round and talk to the others. Fly, and come back.',
@@ -392,6 +479,11 @@
     },
     {
       id: 'alpsTicket',
+      group: 'career',
+      order: 270,
+      mins: 3,
+      phone: true,
+      chose: "Five flights at Henson's Gap first, a ticket for every trip, and no aerotow, boxes, office or big jobs over there.",
       builds: 'Build 729',
       title: 'Swiss Alps: the invitation, the ticket, the flight in',
       do: 'Read Greg and the postcard, buy the ticket, watch the flight in (or SKIP), then read Lena.',
@@ -400,6 +492,10 @@
     },
     {
       id: 'alpsDay',
+      group: 'career',
+      order: 280,
+      mins: 7,
+      chose: 'What opens each Swiss launch.',
       builds: 'Build 729',
       title: 'Swiss Alps: a career day in Mürren',
       do: 'Look at TASKS, SITE and WORK. Go to launch, run down the slope, fly past some places and land at Stechelberg.',
@@ -416,6 +512,11 @@
     },
     {
       id: 'alpsCup',
+      group: 'career',
+      order: 290,
+      mins: 8,
+      chose:
+        'The Cup costs $100 to enter, comes back after seven days, and the other pilots start in the air and fly to a result worked out before.',
       builds: 'Build 729',
       title: 'Swiss Alps: the Jungfrau Cup',
       do: 'EVENTS: enter for $100. Fly the course around noon, end the day, and look at the results. Two more days, two more launches.',
@@ -429,6 +530,11 @@
     },
     {
       id: 'hensonsSite',
+      group: 'career',
+      order: 182,
+      mins: 4,
+      phone: true,
+      chose: 'The ramp is 18 m long (the real one about 16), and there is no launching from Burnside or the paraglider slope.',
       builds: 'Build 719',
       title: 'Henson’s Gap: the ramp and the set-up area',
       do: 'You wake up in your van. Go out of the door and walk under the trees to the clubhouse, and the storage boxes. Take a glider out of a box, then TO THE RAMP.',
@@ -445,6 +551,10 @@
     },
     {
       id: 'hensonsTasks',
+      group: 'career',
+      order: 185,
+      mins: 5,
+      chose: 'The new tasks pay $35, and $50 a course; where the big power line runs.',
       builds: 'Build 719',
       title: 'Henson’s Gap: Greg’s briefing, tasks and landing field',
       do: 'Read Greg’s pages, look at TASKS, fly out to the field and land on either strip.',
@@ -462,6 +572,10 @@
     },
     {
       id: 'hensonsJoin',
+      group: 'career',
+      order: 180,
+      mins: 1,
+      chose: "$100 once, you keep flying Henson's until you pick Lookout, and events stay at Lookout.",
       builds: 'Build 703',
       title: 'Henson’s Gap: joining after 20 flights',
       do: 'With 20 flights and $150, press JOIN, then FLY HERE at Henson’s Gap.',
@@ -474,6 +588,9 @@
     },
     {
       id: 'hensonsDay',
+      group: 'career',
+      order: 190,
+      mins: 6,
       builds: 'Build 703',
       title: 'Henson’s Gap: a career day there',
       do: 'Look at TASKS and SITE, walk about, fly off the ramp and land in the field.',
@@ -490,6 +607,11 @@
     },
     {
       id: 'levelling',
+      group: 'must',
+      order: 90,
+      mins: 2,
+      phone: true,
+      chose: 'A push rolls you level at 60% of full roll, steering against a bank at 70%, and a turn held with roll stays.',
       builds: 'Build 701',
       title: 'Push out to level the wings',
       do: 'You start in a steep turn on the Litespeed. Push out a little. Bank again, and steer against it.',
@@ -503,6 +625,11 @@
     },
     {
       id: 'career-link',
+      group: 'career',
+      order: 260,
+      mins: 4,
+      phone: true,
+      chose: "Linking keeps the computer's career. After that the newest save wins, and the last three replaced careers are kept.",
       builds: 'Build 700',
       title: 'One career on phone and computer',
       do: 'Open this test on both. Computer: SHOW A CODE. Phone: TYPE A CODE, then LINK. BACK, and press CAREER on either.',
@@ -515,6 +642,11 @@
     },
     {
       id: 'used-posters',
+      group: 'must',
+      order: 70,
+      mins: 2,
+      phone: true,
+      chose: 'A price moves 1% per hour of wear from 50, a patched sail takes 15% off, and a locked glider keeps its poster with a stamp.',
       builds: 'Build 702',
       title: 'Used gliders on the office wall',
       do: 'You have $9,000. Click a poster (or LOOK) to take it off the wall, read its back, then BUY or PIN IT BACK.',
@@ -523,6 +655,11 @@
     },
     {
       id: 'porch-gear',
+      group: 'career',
+      order: 200,
+      mins: 2,
+      phone: true,
+      chose: 'Gear is sold under the porch only, no longer in SHOP.',
       builds: 'Build 702',
       title: 'Gear for sale under the office porch',
       do: 'You have $9,000. Click a thing on the porch table or rack, read the price and stats, then BUY. SHOP no longer sells these.',
@@ -531,6 +668,11 @@
     },
     {
       id: 'payment-plans',
+      group: 'career',
+      order: 210,
+      mins: 3,
+      phone: true,
+      chose: 'A week up to $500 and four weeks above, one plan at a time, a late payment comes out of your next money.',
       builds: 'Build 707',
       title: 'Payment plans in the shop',
       do: 'You have $1,200 and may buy a Sport 3. In SHOP, press $1000 NOW on it: half now. Then work or fly and let days pass.',
@@ -539,6 +681,10 @@
     },
     {
       id: 'discovery-first',
+      group: 'must',
+      order: 80,
+      mins: 2,
+      chose: '29 places worth 1 to 3 points. Points buy nothing yet.',
       builds: 'Build 699',
       title: 'Discovery: your first new place',
       do: 'A career flight, in the air just short of the red-roof house. Fly straight over it, then on over the landing field.',
@@ -547,6 +693,11 @@
     },
     {
       id: 'discovery-photo',
+      group: 'career',
+      order: 170,
+      mins: 2,
+      phone: true,
+      chose: '$5 a photo, once a place, also for a place you have not flown over.',
       builds: 'Build 699',
       title: 'Discovery: a photo that pays',
       do: 'A career flight, the red-roof house ahead and below. With it in the picture, tap the photo button (top of the screen, or K).',
@@ -555,14 +706,21 @@
     },
     {
       id: 'jordan-lesson',
+      group: 'must',
+      order: 60,
+      mins: 3,
+      phone: true,
       builds: 'Build 698',
-      title: 'Jordan teaches your first aerotow',
-      do: 'Pick TOW · $10, read Jordan, then TO THE CART. Fly the tow. Land, and read what Jordan says.',
-      look: 'Is the lesson clear and short enough, and does it match how the tow flies? Jordan’s face and voice.',
+      title: 'Jordan and your first aerotow',
+      do: 'Press AEROTOW (L, or RB), pick $10, read Jordan, then TO THE CART. Fly the tow, land, and read what Jordan says.',
+      look: 'Do the buttons fit? Is the lesson short, clear and true to how the tow flies? Jordan’s face and voice.',
       run: () => towStart(false, () => SW.careerUi.page('tow'))
     },
     {
       id: 'tow-1000',
+      group: 'career',
+      order: 70,
+      mins: 3,
       builds: 'Build 698',
       title: 'Career tow: $10 to 1,000 ft',
       do: 'You start on the cart. Tap, wings level, then stay behind the tug until it lets you go.',
@@ -571,6 +729,9 @@
     },
     {
       id: 'tow-3500',
+      group: 'career',
+      order: 80,
+      mins: 5,
       builds: 'Build 698',
       title: 'Career tow: $20 to 3,500 ft',
       do: 'You start on the cart. About four minutes on the rope. A tap lets go sooner.',
@@ -578,20 +739,11 @@
       run: () => towStart(true, () => setupArea.tow(1))
     },
     {
-      id: 'tow-button',
-      builds: 'Build 698',
-      title: 'Jordan’s welcome and the AEROTOW button',
-      do: 'Read Jordan’s card after 5 flights, then press AEROTOW at the set-up area (L, or RB).',
-      look: 'Four buttons fit, also on a phone. TO THE RAMP still works as before.',
-      run: () =>
-        career('free', s => {
-          read(s, ...ALL_CARDS);
-          delete s.seen.tow;
-          s.money = 100;
-        })
-    },
-    {
       id: 'race-course',
+      group: 'world',
+      order: 50,
+      mins: 5,
+      chose: 'Calm air, game speed 150%, no autopilot, and medals at 20,000, 45,000 and 70,000 points.',
       builds: 'Build 696',
       title: 'Cloudland run: the race down the mountain',
       do: 'Launch, turn left along the cliff and follow the gates down. The yellow one is next. R (or RESTART in the pause menu) starts again.',
@@ -601,6 +753,12 @@
     },
     {
       id: 'dream-fly',
+      group: 'must',
+      order: 10,
+      mins: 3,
+      phone: true,
+      chose:
+        "You take over 15 s into the stunt pilot's flight, three tricks to try, the air lifts you near the ground, and Dusty comes after 150 s at the latest.",
       builds: 'Build 695, Build 728',
       title: 'You fly the great flying day',
       do: 'GO jumps to just before the stunt pilot hands over. Fly two wingovers and a loop, or try SKIP. Then wake up.',
@@ -609,6 +767,9 @@
     },
     {
       id: 'five-lessons',
+      group: 'career',
+      order: 40,
+      mins: 5,
       builds: 'Build 694',
       title: 'Training hills: five lessons',
       do: 'Career on the hills, the first flight behind you. Fly the big hill: straight, 90 left, 90 right, S turn.',
@@ -617,6 +778,11 @@
     },
     {
       id: 'sponsor',
+      group: 'career',
+      order: 230,
+      mins: 7,
+      chose:
+        'A decent flight is 5 minutes, your own flying, on your feet. The sponsor pays only for flights on its wings and stays for good.',
       builds: 'Build 693',
       title: 'Sign with a sponsor',
       do: 'Career, flight 21 on a Falcon. Fly at least 5 minutes (the thermal ride helps) and land on your feet.',
@@ -629,6 +795,10 @@
     },
     {
       id: 'side-jobs',
+      group: 'career',
+      order: 130,
+      mins: 3,
+      chose: 'What the side jobs are and pay.',
       builds: 'Build 693',
       title: 'Side jobs and pay for days flown',
       do: 'The TASKS page opens at flight 11. Do a side job or two. Then let a day pass without flying.',
@@ -642,6 +812,9 @@
     },
     {
       id: 'solo-ask',
+      group: 'career',
+      order: 100,
+      mins: 2,
       builds: 'Build 693',
       title: 'Fly the whole flight yourself',
       do: 'Career, flight 6. Close the weather report. Dusty asks who flies you to the field: try I’LL FLY IT.',
@@ -650,6 +823,10 @@
     },
     {
       id: 'shop-25',
+      group: 'career',
+      order: 240,
+      mins: 2,
+      chose: 'Litespeed and T3 open only after 75 flights and 15 hours.',
       builds: 'Builds 692, 693',
       title: 'Shop at flight 25: what opens',
       do: 'The shop opens at flight 25 with $9,000. Look at the Sport 3, Gecko, Litespeed and T3.',
@@ -658,6 +835,10 @@
     },
     {
       id: 'damaged',
+      group: 'career',
+      order: 250,
+      mins: 2,
+      chose: 'A tear takes 25% or 40% off the price.',
       builds: 'Builds 692, 693',
       title: 'Selling a damaged glider',
       do: 'You own a used Sport 3 with a bent frame and a torn sail. Look at what it sells for and what mending costs.',
@@ -670,15 +851,22 @@
     },
     {
       id: 'tow-turns',
-      builds: 'Build 691',
-      title: 'Aerotow: turns and the tug’s sound',
-      do: 'Launch off the cart, then follow the tug round its turn. Roll too far into it, then try the outside.',
-      look: 'Too far inside swings you back out. The outside still locks out. The engine idles, runs up and fades.',
+      group: 'world',
+      order: 70,
+      mins: 4,
+      builds: 'Builds 682 to 691',
+      title: 'Free flight aerotow from the field',
+      do: 'Tap when ready, wings level, bar alone on the roll. Follow the tug round its turn, roll too far in, then try the outside. Tap releases.',
+      look: 'Off the cart by itself. Too far inside swings you back, the outside still locks out. The engine runs up and fades. Too hard?',
       saved: { glider: 'falcon', launchKind: 'field' },
       run: () => ramp()
     },
     {
       id: 'rating-skip',
+      group: 'career',
+      order: 10,
+      mins: 2,
+      chose: 'A pilot who skips wakes on day 4 with $145, and nobody is asked to prove the rating.',
       builds: 'Builds 689, 690',
       title: 'I have a rating: skip to the mountain',
       do: 'GO jumps to Dusty’s question at the end of the night. Press I HAVE A RATING.',
@@ -686,16 +874,10 @@
       run: () => greatDayAt(() => SW.greatDay.WORDS.card)
     },
     {
-      id: 'tow-field',
-      builds: 'Builds 682, 687',
-      title: 'Aerotow from the field',
-      do: 'Tap when ready. Wings level, leave the bar alone on the roll. Stay behind the tug; tap to release.',
-      look: 'Off the cart by itself, pull and push work as usual, the view shows the tug well. Is it too hard?',
-      saved: { glider: 'falcon', launchKind: 'field' },
-      run: () => ramp()
-    },
-    {
       id: 'wind-day',
+      group: 'world',
+      order: 60,
+      mins: 3,
       builds: 'Build 686',
       title: 'A north wind day',
       do: 'Daily flying with the wind from the north. Press AEROTOW FROM THE FIELD.',
@@ -705,6 +887,9 @@
     },
     {
       id: 'school-falcon',
+      group: 'career',
+      order: 60,
+      mins: 2,
       builds: 'Builds 681, 685',
       title: 'School Falcon: never totaled, free to fix',
       do: 'The shop opens with the school’s Falcon broken. Mend it, then fly and crash it as hard as you like.',
@@ -716,15 +901,10 @@
         }, 'daily')
     },
     {
-      id: 'level-in-pause',
-      builds: 'Build 684',
-      title: 'Max from the pause menu',
-      do: 'Pause (P or Esc), GRAPHICS, pick Max under LEVEL, then BACK and fly on.',
-      look: 'The flight goes on. The first Max on a new build stands still for up to a minute and says so.',
-      run: () => air('l2000')
-    },
-    {
       id: 'controller',
+      group: 'flying',
+      order: 20,
+      mins: 3,
       builds: 'Build 683',
       title: 'Controller roll',
       do: 'With a controller: launch the Falcon and throw the stick side to side. Then speed up time.',
@@ -734,6 +914,10 @@
     },
     {
       id: 'harnesses',
+      group: 'flying',
+      order: 100,
+      mins: 2,
+      chose: 'The Tenax 4 costs $300 in career.',
       builds: 'Builds 679, 680',
       title: 'Libero and Tenax 4 harnesses',
       do: 'The workshop opens on GEAR. Try both new harnesses and their colors, on the pilot and in flight.',
@@ -742,6 +926,10 @@
     },
     {
       id: 'makers',
+      group: 'flying',
+      order: 90,
+      mins: 1,
+      phone: true,
       builds: 'Build 678',
       title: 'Workshop sorted by maker',
       do: 'The workshop opens. Switch between Wills Wing and Moyes over the glider cards.',
@@ -750,6 +938,9 @@
     },
     {
       id: 'gecko-wingovers',
+      group: 'flying',
+      order: 60,
+      mins: 3,
       builds: 'Build 677',
       title: 'Gecko wingovers cost height',
       do: 'You are high on the Gecko. Fly linked wingovers and watch your height.',
@@ -759,6 +950,9 @@
     },
     {
       id: 't3',
+      group: 'flying',
+      order: 70,
+      mins: 4,
       builds: 'Build 676',
       title: 'New glider: Wills Wing T3 144',
       do: 'Fly it, compare with the Litespeed, and look at the sail from above and below.',
@@ -768,6 +962,9 @@
     },
     {
       id: 'malibu',
+      group: 'flying',
+      order: 80,
+      mins: 3,
       builds: 'Build 675',
       title: 'New glider: Moyes Malibu 2',
       do: 'Fly it, and look at it from above and below.',
@@ -777,6 +974,10 @@
     },
     {
       id: 'waddle',
+      group: 'flying',
+      order: 110,
+      mins: 1,
+      phone: true,
       builds: 'Build 673',
       title: 'Walking is a waddle',
       do: 'Walk around the set-up area.',
@@ -786,6 +987,11 @@
     },
     {
       id: 'steer-ask',
+      group: 'career',
+      order: 20,
+      mins: 1,
+      phone: true,
+      chose: 'Asked until one is picked. Players with a career or a score, and computers with a touch screen, are not asked.',
       builds: 'Build 668',
       title: 'First start on a phone: tilt or touch?',
       do: 'The question that a new player gets. Pick one, then open the main menu’s STEERING switch.',
@@ -794,6 +1000,10 @@
     },
     {
       id: 'tilt-lessons',
+      group: 'career',
+      order: 30,
+      mins: 3,
+      phone: true,
       builds: 'Build 667',
       title: 'Lessons on tilt',
       do: 'On the phone. Hold it still until the words change, then fly lesson 3: 90 left.',
@@ -803,6 +1013,10 @@
     },
     {
       id: 'monkey-stalls',
+      group: 'flying',
+      order: 40,
+      mins: 3,
+      phone: true,
       builds: 'Build 664',
       title: 'Monkey bar: dives and stalls',
       do: 'High wind, 2,000 ft. Press MONKEY BAR (M, or tap Y). Push out and hold: it stalls. Then pull in for 3 seconds and push out.',
@@ -812,6 +1026,10 @@
     },
     {
       id: 'chute-20x',
+      group: 'flying',
+      order: 50,
+      mins: 2,
+      phone: true,
       builds: 'Build 664',
       title: 'Time under the chute: 20x',
       do: 'Your glider breaks after 2 seconds, high over the landing field. Tap (or Space) to throw the parachute.',
@@ -820,6 +1038,10 @@
     },
     {
       id: 'loops-top-speed',
+      group: 'flying',
+      order: 30,
+      mins: 3,
+      phone: true,
       builds: 'Build 664',
       title: 'Loops at top speed',
       do: 'Pull all the way in until you are at about 60 mph, then push out and hold it. Try it from a slower dive (47 mph) too.',
@@ -829,6 +1051,10 @@
     },
     {
       id: 'tasks-what-button',
+      group: 'career',
+      order: 140,
+      mins: 1,
+      phone: true,
       builds: 'Build 664',
       title: 'Task list: WHAT?',
       do: 'Career, day 15. The TASKS page opens. Tap WHAT? beside a task.',
@@ -842,6 +1068,10 @@
     },
     {
       id: 'wires-workshop',
+      group: 'career',
+      order: 220,
+      mins: 1,
+      phone: true,
       builds: 'Build 664',
       title: 'Workshop button on the day card',
       do: 'Career, a whole day. Tap WORKSHOP on the card with TASKS, WORK and SHOP. Change the wires on the down tubes, then Done.',
@@ -858,6 +1088,11 @@
     },
     {
       id: 'name-first',
+      group: 'career',
+      order: 5,
+      mins: 1,
+      phone: true,
+      chose: 'A name is required, with SUGGEST ONE; DEV flights are hidden on the private page unless asked for, and rows are kept a year.',
       builds: 'Build 722',
       title: 'Your name at the first start',
       do: 'Type a name or tap SUGGEST ONE, then THAT\u2019S ME.',
@@ -867,9 +1102,12 @@
     },
     {
       id: 'modes-recorded',
+      group: 'world',
+      order: 80,
+      mins: 5,
       builds: 'Build 727',
       title: 'Golden Hour and Scenic Route are recorded',
-      do: 'Close this list. On the menu, fly one GOLDEN HOUR run and one leg of SCENIC ROUTE from their tiles. Then open the players page and press "Show them too".',
+      do: 'Press STOP to leave the run. On the menu, fly one GOLDEN HOUR run and one leg of SCENIC ROUTE from their tiles. Then open the players page and press "Show them too".',
       look: 'Both show under your name with the course, the time in the air and how it ended. Flights started from this test list are not sent.',
       run: () => {}
     }

@@ -1,10 +1,12 @@
-/* TEST THE CHANGES: a DEV menu that shows the new changes one at a time, each in the situation that shows it, and notes which are good. Temporary: it
-   goes away once everything is confirmed (docs/DEV-ONLY.md, Removing the test menu). Never on production.
+/* TEST THE CHANGES: a DEV playtest run through the new changes, one at a time, each in the situation that shows it, noting which are good.
+   Temporary: it goes away once everything is confirmed (docs/DEV-ONLY.md, Removing the test menu). Never on production.
+   The run goes group by group (GROUPS), and in each by the entry's order. START or CONTINUE takes the next step that is not marked; PHONE STEPS
+   and TO DECIDE run only the entries marked phone: true, or with a choice Claude made (chose). Marks are kept per device: COPY RESULTS on each.
 
    Your saves are never touched. While a test is open (a mark in sessionStorage) the whole page runs on a copy of localStorage that lives in memory
    and is thrown away with the page: the game reads and writes it as usual. Every test, and EXIT, loads the page afresh. Only the marks you give are
    written to the real store (RESULTS).
-     TEST CHANGES   on the main menu and the DEV screen; or open the DEV page with ?test at the end of its address
+     PLAYTEST       on the main menu and the DEV screen; or open the DEV page with ?test at the end of its address
    The list of changes and how each is set up: testdrive/entries.js (TEST_CHANGES). Looks: testdrive/testdrive.css.
    Must load after app/dev-site.js and before anything else touches localStorage.
    Uses: testdrive/entries.js (when the page is in); of the game: app/version.js (SW_BUILD), app/run-state.js (state, togglePause).
@@ -14,6 +16,17 @@
   const MARK = 'sw.testdrive', // sessionStorage: the id of the test that is open
     OPEN = 'sw.testdrive.list', // sessionStorage: show the list after this load
     RESULTS = 'groundhorny.testdrive.results', // { id: { ok, note, build } }
+    AT = 'groundhorny.testdrive.at', // the step opened last, for CONTINUE
+    PASS = 'sw.testdrive.pass', // sessionStorage: 'phone' or 'decide' while only those steps are run
+    // the run's groups, in order. 'new' is for entries that name none, so that they are seen.
+    GROUPS = [
+      ['must', 'Must try'],
+      ['new', 'Just landed'],
+      ['career', 'Career, start to end'],
+      ['world', 'Maps, modes, graphics'],
+      ['flying', 'Flying and gliders']
+    ],
+    PASSES = { phone: c => c.phone, decide: c => c.chose },
     real = (() => {
       try {
         return window.localStorage;
@@ -114,17 +127,28 @@
     return b;
   };
 
+  const groupOf = c => (GROUPS.some(g => g[0] === c.group) ? c.group : 'new'),
+    groupName = key => GROUPS.find(g => g[0] === key)[1],
+    orderOf = c => (Number.isFinite(c.order) ? c.order : 1e9),
+    minutes = list => list.reduce((sum, c) => sum + (c.mins || 2), 0);
+  // All entries as the run takes them: group by group, then by order (ties stay as in entries.js)
+  const inOrder = changes => {
+    const at = c => GROUPS.findIndex(g => g[0] === groupOf(c));
+    return [...changes].sort((a, b) => at(a) - at(b) || orderOf(a) - orderOf(b));
+  };
+  TD.inOrder = inOrder;
+
   function start() {
-    const changes = window.TEST_CHANGES;
-    if (!changes || !window.SW_BUILD || typeof SW_BUILD.n !== 'number') return; // (a plain build number is the DEV page)
+    if (!window.TEST_CHANGES || !window.SW_BUILD || typeof SW_BUILD.n !== 'number') return; // (a plain build number is the DEV page)
+    const changes = inOrder(window.TEST_CHANGES);
     const css = el('link');
     css.rel = 'stylesheet';
     css.href = 'src/testdrive/testdrive.css';
     document.head.append(css);
 
-    const veil = el('div'),
+    const veil = el('div', 'overlay'), // (an .overlay: the controller moves through it, and the game under it takes no input)
       sheet = el('div'),
-      chip = button('', () => panel(), '');
+      chip = button('', () => (here ? panel() : home()), '');
     veil.id = 'tdVeil';
     sheet.id = 'tdSheet';
     chip.id = 'tdChip';
@@ -134,22 +158,42 @@
 
     let page = 0,
       paused = false,
-      ran = false;
-    const at = changes.findIndex(c => c.id === TD.current),
-      here = changes[at],
+      ran = false,
+      pass = PASSES[session.get(PASS)] ? session.get(PASS) : null;
+    const here = changes.find(c => c.id === TD.current),
       markOf = c => {
         const r = results()[c.id];
         return !r ? '' : r.ok ? '✓' : '✗';
+      },
+      // the steps of the run under way (a step opened from the list may be outside it: then all of them)
+      run = () => {
+        const some = pass ? changes.filter(PASSES[pass]) : changes;
+        return here && !some.includes(here) ? changes : some;
+      },
+      // the first step of `steps` that is not marked, from step `from` on and round again
+      unmarked = (steps, from = 0) => {
+        const marks = results();
+        return [...steps.slice(from), ...steps.slice(0, from)].find(c => !marks[c.id]);
       };
+    if (here) real.setItem(AT, here.id);
+    const open = (c, only = pass) => {
+      session.set(PASS, only);
+      go(c.id);
+    };
     const shut = () => {
       veil.hidden = true;
       sheet.replaceChildren();
       if (paused && state === 'paused') togglePause();
       paused = false;
     };
-    const show = (...parts) => {
+    // (the button for the main thing has the focus, so that Enter, Space and the controller's A take it)
+    let back = shut;
+    const show = (onBack, ...parts) => {
+      back = onBack;
       sheet.replaceChildren(...parts);
       veil.hidden = false;
+      const main = sheet.querySelector('.tdMain') || sheet.querySelector('button');
+      if (main) main.focus({ preventScroll: true });
     };
     const hold = () => {
       if (!paused && ['flying', 'ready', 'launch', 'setup'].includes(state)) {
@@ -157,56 +201,119 @@
         paused = true;
       }
     };
+    // Keys stay with these screens: arrows move between the buttons, Esc goes back
+    veil.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Escape') return back();
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      const step = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      const all = [...sheet.querySelectorAll('button:not(:disabled), input')],
+        at = all.indexOf(document.activeElement);
+      all[(at + step + all.length) % all.length].focus();
+    });
+
+    const foot = (...parts) => {
+      const row = el('div', 'tdRow');
+      row.append(...parts);
+      return row;
+    };
+    const eyebrow = () =>
+      el('div', 'tdEyebrow', `DEV BUILD ${SW_BUILD.n} · ${changes.filter(c => results()[c.id]).length} OF ${changes.length} MARKED`);
+
+    // The first page: go on with the run, or pick a part of it
+    function home() {
+      if (here) hold();
+      const last = changes.findIndex(c => c.id === real.getItem(AT)),
+        next = unmarked(changes, Math.max(0, last)),
+        started = changes.some(c => results()[c.id]) || last >= 0;
+      const main = button(
+        !next ? 'ALL MARKED · COPY RESULTS' : started ? `CONTINUE: ${next.title}` : 'START',
+        e => (next ? open(next, null) : copy(e.target)),
+        'tdBtn tdMain tdGo'
+      );
+      const grid = el('div', 'tdGroups');
+      const part = (name, steps, only) => {
+        if (!steps.length) return;
+        const left = steps.filter(c => !results()[c.id]),
+          b = button('', () => open(unmarked(steps) || steps[0], only), 'tdItem tdGroup');
+        b.append(el('span', '', name), el('small', '', left.length ? `${left.length} to do · about ${minutes(left)} min` : 'all marked ✓'));
+        grid.append(b);
+      };
+      for (const [key, name] of GROUPS)
+        part(
+          name,
+          changes.filter(c => groupOf(c) === key),
+          null
+        );
+      part('Phone steps only', changes.filter(PASSES.phone), 'phone');
+      part('Claude chose: you decide', changes.filter(PASSES.decide), 'decide');
+      show(
+        here ? panel : shut,
+        eyebrow(),
+        el('h2', '', 'Playtest run'),
+        el('p', 'tdSmall', 'Each step opens in a copy of your game: career, photos and settings stay as they are. Stop any time.'),
+        main,
+        grid,
+        foot(
+          button('COPY RESULTS', e => copy(e.target), 'tdBtn'),
+          button('LIST', () => ((page = 0), list()), 'tdBtn'),
+          button(here ? 'BACK TO THE STEP' : 'CLOSE', here ? panel : shut, 'tdBtn'),
+          ...(here ? [button('EXIT', () => go(), 'tdBtn')] : [])
+        )
+      );
+    }
 
     // The list: as many to a page as fit, never scrolling
     function list() {
-      if (here) hold();
       const cols = innerWidth >= 620 ? 2 : 1,
-        rows = Math.max(3, Math.floor((Math.min(innerHeight, 760) - 190) / 46)),
+        rows = Math.max(3, Math.floor((Math.min(innerHeight, 760) - 160) / 46)),
         per = cols * rows,
-        pages = Math.ceil(changes.length / per),
-        done = changes.filter(c => results()[c.id]).length;
+        pages = Math.ceil(changes.length / per);
       page = Math.max(0, Math.min(page, pages - 1));
       const grid = el('div', 'tdGrid');
-      grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      grid.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
       for (const c of changes.slice(page * per, (page + 1) * per)) {
-        const b = button('', () => go(c.id), c === here ? 'tdItem tdNow' : 'tdItem');
+        const b = button('', () => open(c, null), c === here ? 'tdItem tdNow' : 'tdItem');
         const m = markOf(c);
-        b.append(el('i', m === '✗' ? 'tdBad' : 'tdGood', m), el('span', '', c.title), el('small', '', c.builds));
+        b.append(
+          el('i', m === '✗' ? 'tdBad' : 'tdGood', m),
+          el('span', '', c.title),
+          el('small', '', `${groupName(groupOf(c))} · ${c.builds}`)
+        );
         grid.append(b);
       }
-      const turn = el('div', 'tdRow');
-      const back = button('‹ TURN BACK', () => (page--, list()), 'tdBtn'),
+      const prev = button('‹ TURN BACK', () => (page--, list()), 'tdBtn'),
         on = button('TURN OVER ›', () => (page++, list()), 'tdBtn');
-      back.disabled = page === 0;
+      prev.disabled = page === 0;
       on.disabled = page >= pages - 1;
-      turn.append(back, el('span', 'tdSmall', `PAGE ${page + 1} OF ${pages}`), on);
-      const foot = el('div', 'tdRow');
-      foot.append(
-        button('COPY RESULTS', e => copy(e.target), 'tdBtn tdMain'),
-        button(here ? 'BACK TO THE TEST' : 'CLOSE', here ? () => panel() : shut, 'tdBtn')
-      );
-      if (here) foot.append(button('EXIT', () => go(), 'tdBtn'));
-      else if (done) foot.append(button('CLEAR MARKS', () => (real.removeItem(RESULTS), list()), 'tdBtn'));
       show(
-        el('div', 'tdEyebrow', `DEV BUILD ${SW_BUILD.n} · ${done} OF ${changes.length} MARKED`),
-        el('h2', '', 'Test the changes'),
-        el('p', 'tdSmall', 'Each one opens in a copy of your game. Your career, saves and settings stay as they are.'),
+        home,
+        eyebrow(),
         grid,
-        turn,
-        foot
+        foot(prev, el('span', 'tdSmall', `PAGE ${page + 1} OF ${pages}`), on),
+        foot(
+          button('BACK', home, 'tdBtn'),
+          ...(changes.some(c => results()[c.id])
+            ? [button('CLEAR MARKS', () => (real.removeItem(RESULTS), real.removeItem(AT), list()), 'tdBtn')]
+            : [])
+        )
       );
     }
 
     function report() {
       const all = results(),
+        said = c => (!all[c.id] ? 'not tried' : (all[c.id].ok ? 'GOOD' : 'NOT GOOD') + (all[c.id].note ? ': ' + all[c.id].note : '')),
         line = c => `${all[c.id].ok ? 'GOOD' : 'NOT GOOD'} · ${c.builds} ${c.title}${all[c.id].note ? ': ' + all[c.id].note : ''}`,
         marked = changes.filter(c => all[c.id]),
-        left = changes.filter(c => !all[c.id]);
+        left = changes.filter(c => !all[c.id]),
+        chosen = marked.filter(c => c.chose);
       return [
-        `Test results, DEV Build ${SW_BUILD.n}`,
+        `Test results, DEV Build ${SW_BUILD.n}, ${window.SW_PROFILE === 'phone' ? 'phone' : 'computer'}`,
         ...marked.filter(c => !all[c.id].ok).map(line),
         ...marked.filter(c => all[c.id].ok).map(line),
+        ...(chosen.length ? ["Claude's choices:", ...chosen.map(c => `- ${c.chose} (${said(c)})`)] : []),
         left.length ? `Not tried (${left.length}): ${left.map(c => c.title).join('; ')}` : 'All tried.'
       ].join('\n');
     }
@@ -217,37 +324,39 @@
           const box = el('textarea');
           box.value = text;
           box.rows = 8;
-          show(
-            el('h2', '', 'Copy this'),
-            box,
-            button('BACK', () => list(), 'tdBtn')
-          );
+          show(home, el('h2', '', 'Copy this'), box, button('BACK', home, 'tdBtn'));
           box.select();
         };
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(said, byHand);
       else byHand();
     }
 
-    // One test: what to do, what to look for, and the marks
+    // One step: what to do, what to look for, and the marks
     function panel() {
-      if (!here) return list();
+      if (!here) return home();
       hold();
-      const next = changes[at + 1],
-        before = changes[at - 1],
-        was = results()[here.id];
+      const steps = run(),
+        at = steps.indexOf(here),
+        next = steps[at + 1],
+        before = steps[at - 1],
+        was = results()[here.id],
+        part = steps.filter(c => groupOf(c) === groupOf(here)),
+        where = pass && steps !== changes ? (pass === 'phone' ? 'Phone steps' : 'To decide') : groupName(groupOf(here)),
+        count = pass && steps !== changes ? `${at + 1} OF ${steps.length}` : `${part.indexOf(here) + 1} OF ${part.length}`;
       const note = el('input');
       note.type = 'text';
       note.placeholder = 'What is wrong? (optional)';
       note.value = (was && was.note) || '';
-      note.addEventListener('keydown', e => e.stopPropagation());
       note.addEventListener('change', () => results()[here.id] && mark(here.id, results()[here.id].ok, note.value));
+      // (GOOD goes on to the next step still to do; NOT GOOD stays, for the note)
       const judge = ok => {
         mark(here.id, ok, note.value);
-        if (ok && next) go(next.id);
-        else if (ok) list();
-        else panel();
+        if (!ok) return panel();
+        const to = unmarked(steps, at + 1);
+        if (to) go(to.id);
+        else home();
       };
-      const run = () => {
+      const set = () => {
         ran = true;
         shut();
         try {
@@ -256,66 +365,60 @@
           here.run();
         } catch (e) {
           console.error(e);
-          show(
-            el('h2', '', 'This one did not open'),
-            el('p', '', String(e.message || e)),
-            button('BACK', () => panel(), 'tdBtn')
-          );
+          show(panel, el('h2', '', 'This one did not open'), el('p', '', String(e.message || e)), button('BACK', panel, 'tdBtn'));
         }
       };
-      const marks = el('div', 'tdRow'),
-        nav = el('div', 'tdRow');
-      marks.append(
-        button('✓ GOOD', () => judge(true), was && was.ok ? 'tdBtn tdOn' : 'tdBtn'),
-        button('✗ NOT GOOD', () => judge(false), was && !was.ok ? 'tdBtn tdOn' : 'tdBtn')
-      );
       const prev = button('‹ PREV', () => go(before.id), 'tdBtn'),
-        fwd = button('NEXT ›', () => go(next.id), 'tdBtn');
+        fwd = button(was ? 'NEXT ›' : 'SKIP ›', () => (next ? go(next.id) : home()), 'tdBtn');
       prev.disabled = !before;
-      fwd.disabled = !next;
-      nav.append(
-        prev,
-        button('LIST', () => list(), 'tdBtn'),
-        fwd,
-        button('EXIT', () => go(), 'tdBtn')
-      );
-      const head = el('div', 'tdRow');
-      head.append(
-        ran ? button('BACK TO IT', shut, 'tdBtn tdMain') : button('GO', run, 'tdBtn tdMain'),
-        ...(ran ? [button('START OVER', () => go(here.id), 'tdBtn')] : [])
-      );
+      const tags = [here.max && 'COMPUTER ON MAX', here.phone && 'TRY ON THE PHONE TOO'].filter(Boolean).join(' · ');
       show(
-        el('div', 'tdEyebrow', `${at + 1} OF ${changes.length} · ${here.builds}`),
+        ran ? shut : home,
+        el('div', 'tdEyebrow', `${where.toUpperCase()} · ${count} · ${here.builds}${tags ? ' · ' + tags : ''}`),
         el('h2', '', here.title),
         el('p', '', here.do),
         el('p', 'tdLook', 'Look for: ' + here.look),
-        head,
-        marks,
+        ...(here.chose ? [el('p', 'tdChose', `Claude chose without asking: ${here.chose} Keep it? If not, say so in the note.`)] : []),
+        foot(
+          ran ? button('BACK TO IT', shut, 'tdBtn tdMain') : button('GO', set, 'tdBtn tdMain'),
+          ...(ran ? [button('START OVER', () => go(here.id), 'tdBtn')] : [])
+        ),
+        foot(
+          button('✓ GOOD', () => judge(true), was && was.ok ? 'tdBtn tdOn' : 'tdBtn'),
+          button('✗ NOT GOOD', () => judge(false), was && !was.ok ? 'tdBtn tdOn' : 'tdBtn')
+        ),
         note,
-        nav
+        foot(
+          prev,
+          button('MENU', home, 'tdBtn'),
+          fwd,
+          button('STOP', () => go(), 'tdBtn')
+        )
       );
     }
 
+    TD.home = home;
     TD.list = list;
     TD.panel = panel;
     TD.report = report;
-    chip.textContent = here ? `TEST ${at + 1}/${changes.length} ▾` : 'TEST CHANGES';
+    chip.textContent = here ? `STEP ${run().indexOf(here) + 1}/${run().length} ▾` : 'PLAYTEST';
     chip.title = here ? here.title : 'Test the changes, one at a time';
     chip.classList.toggle('tdIn', !!here);
     // (with no test open the chip is only for the main menu)
     const watch = () => {
       chip.hidden = !here && state !== 'menu';
       chip.classList.toggle('tdMenu', state === 'menu'); // (on the menu it stands at the left, clear of Sound and Settings)
+      chip.classList.toggle('tdPlay', state !== 'menu');
       requestAnimationFrame(watch);
     };
     watch();
     const dev = document.getElementById('devScreen');
     if (dev) {
       const b = button(
-        'TEST THE CHANGES',
+        'PLAYTEST RUN',
         () => {
           document.getElementById('btnDevBack').click();
-          list();
+          home();
         },
         'btn ghost'
       );
@@ -326,7 +429,7 @@
     if (here) panel();
     else if (session.get(OPEN) || /[?&]test(=|&|$)/.test(location.search)) {
       session.set(OPEN, null);
-      list();
+      home();
     }
   }
   if (document.readyState === 'complete') start();

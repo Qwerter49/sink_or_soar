@@ -5,6 +5,7 @@
   inset: 0;
   z-index: 9000;
   display: flex;
+  justify-content: center;
   padding: 8px;
   background: rgba(14, 18, 20, 0.45);
 }
@@ -48,6 +49,31 @@
 .tdLook {
   color: var(--pen);
 }
+.tdChose {
+  color: var(--rust);
+}
+.tdGroups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 10px;
+}
+.tdItem.tdGroup {
+  grid-template-columns: 1fr;
+  height: auto;
+  min-height: 41px;
+  padding: 4px 8px;
+}
+.tdItem.tdGroup span {
+  white-space: normal;
+}
+.tdBtn.tdGo {
+  min-height: 48px;
+}
+#tdSheet button:focus-visible,
+#tdSheet button.padFocus {
+  outline: 3px solid var(--rust);
+  outline-offset: 1px;
+}
 .tdRow {
   display: flex;
   gap: 8px;
@@ -56,6 +82,7 @@
 }
 .tdRow .tdBtn {
   flex: 1 1 0;
+  min-width: 0;
 }
 .tdBtn,
 #tdChip {
@@ -142,6 +169,13 @@
   background: var(--paper);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
 }
+/* With a step open and the game on: at the right edge, under the buttons of the corner, clear of the flight's labels and gauges */
+#tdChip.tdPlay {
+  top: calc(env(safe-area-inset-top) + 108px);
+  right: max(6px, env(safe-area-inset-right));
+  left: auto;
+  transform: none;
+}
 /* On the main menu: the top left corner, which is empty */
 #tdChip.tdMenu {
   left: max(8px, env(safe-area-inset-left));
@@ -157,11 +191,40 @@
   #tdSheet h2 {
     font-size: 21px;
   }
-  .tdBtn {
+  .tdBtn,
+  .tdBtn.tdGo {
     min-height: 32px;
     font-size: 17px;
   }
+  .tdItem.tdGroup {
+    min-height: 34px;
+  }
   #tdSheet input {
     padding: 4px 8px;
+  }
+}
+/* An upright phone: less room from side to side, so smaller words keep a step on one screen */
+@media (max-width: 420px) {
+  #tdSheet {
+    gap: 5px;
+    padding: 9px 11px 11px;
+    font-size: 12.5px;
+  }
+  #tdSheet h2 {
+    font-size: 21px;
+  }
+  .tdEyebrow {
+    font-size: 10.5px;
+    letter-spacing: 0.08em;
+  }
+  .tdRow {
+    gap: 5px;
+  }
+  .tdBtn {
+    min-height: 36px;
+    padding: 4px 3px;
+    font-size: 15px;
+    letter-spacing: 0;
+    white-space: nowrap;
   }
 }

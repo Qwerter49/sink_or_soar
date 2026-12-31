@@ -737,9 +737,9 @@ function padMenu(press, L) {
     else if (state === 'paused' || state === 'flying') togglePause();
     return true;
   } // Start
-  const items = Array.from(ov.querySelectorAll('button, a[href], input, select, [role=radio], [tabindex]:not([tabindex="-1"])')).filter(
-    e => padVis(e) && !e.disabled
-  );
+  const items = Array.from(ov.querySelectorAll('button, a[href], input, select, [role=radio], [tabindex]:not([tabindex="-1"])'))
+    .concat((ov.id !== 'tdVeil' && document.getElementById('tdChip')) || []) // (DEV: the playtest run's button lies over the screens: src/testdrive)
+    .filter(e => padVis(e) && !e.disabled);
   if (!items.length) return true;
   // Start where the page put focus (e.g. LAUNCH AGAIN after a flight), else on the option picked, else the first button.
   if (!items.includes(padFoc))
