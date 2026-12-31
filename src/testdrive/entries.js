@@ -1,10 +1,11 @@
-/* What the DEV test menu shows (testdrive/testdrive.js): one entry per change on dev that a player can see and that is not confirmed yet. First
-   the modes on the try-out page, then newest first. Confirmed entries are taken out.
+/* What the DEV test menu shows (testdrive/testdrive.js): one entry per change on dev that a player can see and that is not confirmed yet. Newest
+   first. Confirmed entries are taken out.
    An entry: id (its marks are kept under it), builds, title, do and look (a line or two each), saved (game settings for it, without
    'groundhorny.'), run (sets the situation up, once GO is pressed; the page is freshly loaded then).
    To add one: add it here. Nothing else needs to change.
    Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, skipToFinal, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
-     (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-stages.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
+     (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-stages.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store),
+     golden/boot.js (SW.golden.open), scenic/boot.js (SW.scenic.boot.open).
    Used by: index.html. */
 'use strict';
 (() => {
@@ -92,8 +93,6 @@
       () => (SW.greatDay.now = at() - SW.showFlights.stunt().from)
     );
   };
-  // The modes that are not on this page: theirs opens in a tab of its own, which keeps this test's copy of your saves out of it
-  const tryOut = () => window.open('https://sinkorsoar.com/no-arcade/', '_blank', 'noopener');
   // Career mode on a whole day with money for a tow, Jordan's lesson heard or not (taught). then: once you stand at the set-up area
   const towStart = (taught, then) =>
     career(
@@ -165,6 +164,31 @@
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'golden',
+      builds: 'Build 725',
+      title: 'Golden Hour',
+      do: 'GO opens its start screen. Press FLY and race the sunset down the line of lights. Outside this test it is the GOLDEN HOUR tile on the home page. What you win here is not kept.',
+      look: 'Is a run fun, is it clear what to do, and do you want another go?',
+      run: () => later(() => SW.golden.open())
+    },
+    {
+      id: 'scenic',
+      builds: 'Build 725',
+      title: 'Scenic Route',
+      do: 'GO opens its first screen. Press SET OUT. Outside this test it is the SCENIC ROUTE tile on the home page. What you find here is not kept.',
+      look: 'Is it calm and relaxing: time to plan, a view worth looking at, no rushed button presses?',
+      run: () => later(() => SW.scenic.boot.open())
+    },
+    {
+      id: 'swiss',
+      builds: 'Build 725',
+      title: 'Swiss launches',
+      do: 'You stand on the launch at Mürren. Fly it, then pick Schilthorn and Männlichen in CUSTOM FLIGHT, and one of their tasks.',
+      look: 'Does the mountain look huge and real? Any holes, seams or slowdowns? Names stand on the peaks and villages. In the menu the site’s text must end with "© swisstopo".',
+      saved: { world: 'murren' },
+      run: ramp
+    },
     {
       id: 'flare-pose',
       builds: 'Build 723',
@@ -419,30 +443,6 @@
         SW.careerUi.draw();
         later(SW.careerLinkUi.show);
       }
-    },
-    {
-      id: 'golden',
-      builds: 'Try-out 690.94',
-      title: 'Golden Hour (try-out page)',
-      do: 'GO opens the try-out page in a new tab; pick Golden Hour there. Its saves are your real ones. Come back to this tab to mark it.',
-      look: 'Is a run fun, is it clear what to do, and do you want another go?',
-      run: tryOut
-    },
-    {
-      id: 'scenic',
-      builds: 'Try-out 690.94',
-      title: 'Scenic Route (try-out page)',
-      do: 'GO opens the try-out page in a new tab; pick Scenic Route there. Come back to this tab to mark it.',
-      look: 'Is it calm and relaxing: time to plan, a view worth looking at, no rushed button presses?',
-      run: tryOut
-    },
-    {
-      id: 'swiss',
-      builds: 'Try-out 690.94',
-      title: 'Swiss launches (try-out page)',
-      do: 'GO opens the try-out page in a new tab. Fly from the three Jungfrau launches. Come back to this tab to mark it.',
-      look: 'Does the mountain look huge and real? Any holes, seams or slowdowns? "©swisstopo" must show.',
-      run: tryOut
     },
     {
       id: 'used-posters',

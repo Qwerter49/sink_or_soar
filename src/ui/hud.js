@@ -131,6 +131,8 @@ function updatePip() {
     tp = tp.mark; // (on the ground, at its landmark)
     target = pipT.set(tp.x, E.groundAt(tp.x, tp.z), tp.z);
   } else if (state === 'flying' && onTask() && (tp = SW.xc.target())) target = pipT.set(tp.x, S.pos.y, tp.z);
+  // a map with place names (worlds/jungfrau-labels.js): the way to the landing field, when nothing else is pointed at
+  else if (state === 'flying' && (tp = SW.mapNames && SW.mapNames.lz())) target = pipT.set(tp.x, E.groundAt(tp.x, tp.z) + 2, tp.z);
   pip.hidden = !target;
   if (!target) return;
   placeMarker(pip, pipA, target);
@@ -332,6 +334,7 @@ function careerHud() {
 function xcHud() {
   const X = SW.xc,
     tp = X.target(),
+    solo = X.task && X.task.solo, // flown alone: no other pilots to count or to place among (the Jungfrau map's tasks, the level editor's)
     pilots = SW.rivals.count();
   el.score.textContent = fmtN(ffTotal());
   if (!X.started) {
@@ -339,11 +342,11 @@ function xcHud() {
       m = Math.floor(left / 60),
       sec = Math.ceil(left - m * 60);
     el.gate.textContent = `START IN ${sec === 60 ? m + 1 : m}:${String(sec % 60).padStart(2, '0')} · CLIMB!`;
-    el.time.textContent = `PRE-START · ${pilots} PILOTS · GET HIGH`;
+    el.time.textContent = solo ? 'PRE-START · GET HIGH' : `PRE-START · ${pilots} PILOTS · GET HIGH`;
     lastPlace = 0;
   } else {
     const place = xcPlace();
-    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${dist1(X.distance(S.pos)).toUpperCase()} · ${ordinal(place)}/${pilots}`;
+    el.time.textContent = `TIME ${fmt(X.raceTime(elapsed))} · ${dist1(X.distance(S.pos)).toUpperCase()}${solo ? '' : ` · ${ordinal(place)}/${pilots}`}`;
     if (state === 'flying') {
       SW.rivals.events.shift(); // (the other pilots' news is not shown: your place is in the time line)
       lastPlace = place;

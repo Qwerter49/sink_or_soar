@@ -137,7 +137,9 @@ function slowPart(dt) {
   return landing || slowFor > 0;
 }
 function setPace(dt) {
-  if (IN_AIR.includes(state)) {
+  const own = SW.golden.pace(dt); // Golden Hour flies at its own speed (src/golden/rules.js)
+  if (own) gamePace = airPace = own;
+  else if (IN_AIR.includes(state)) {
     if (gameSpeed === 'custom' && SW.race.here()) gamePace = airPace = Math.min(SW.race.PACE, airPace + (dt * (SW.race.PACE - 1)) / EASE_S);
     else if (gameSpeed === 'custom') {
       const { fly, slow, down, up } = CUSTOM,
@@ -253,7 +255,10 @@ function flyStep(dt, seen) {
         SW.discovery.step();
       }
       if (staysUpright()) SW.hillFlight.low(h);
+      SW.golden.step(h); // Golden Hour: what was collected and reached in this step (src/golden/rules.js)
       if (measureProx() < 0) {
+        if (SW.golden.touch()) continue; // (there a gust throws the glider back up)
+        if (SW.scenic && SW.scenic.touch()) continue; // Scenic Route: no crash, it is set down softly (src/scenic/rules.js)
         if (SW.hillFlight.touch()) continue;
         if (canLand()) land();
         else crash();
@@ -325,6 +330,7 @@ function drawPicture(t, dt) {
     SW.cineCam.step(dt);
     updateCamera(Math.min(0.25, shown), shown); // the chase camera keeps up at higher sim speeds
   }
+  SW.golden.frame(dt, gdt, t / 1000); // Golden Hour: its clock, its sky and all it draws (src/golden/rules.js)
   setupArea.step(dt, reps * gamePace); // a Full day: its clock, and the buttons at the set-up area (src/ui/setup-area.js)
   SW.race.frame(); // the ghost of your best run (src/modes/race.js)
   updateStreaks();
@@ -348,6 +354,7 @@ function drawPicture(t, dt) {
   SW.vgRope.frame(dt); // the loose end of the VG rope (src/render/vg-rope.js)
   SW.vario.frame(dt); // the instrument on the bar and its screen (src/render/vario.js)
   updateLiftViewer(state === 'paused' ? 0 : dt);
+  if (SW.scenic) SW.scenic.frame(dt, gdt, t / 1000); // Scenic Route: its rules, its camera and its screens (src/scenic/rules.js)
   SW.clips.before(); // (no floating names in a photo or a recording: src/modes/clips.js)
   SW.gfx.render();
   SW.vanHome.draw(); // (the inside of the van round you: src/ui/van-home.js)

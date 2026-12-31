@@ -149,7 +149,8 @@ const setupArea = (() => {
   let aloft = false, // in the air a frame ago
     sinceKept = 0;
   function step(dt, reps) {
-    if (SW.day.on && state !== 'paused' && !SW.careerUi.open()) {
+    if (SW.day.on && state !== 'paused' && !SW.careerUi.open() && !SW.golden.active) {
+      // (Golden Hour sets the hour itself: src/golden/sky.js)
       const waiting = state === 'setup' || state === 'ready',
         up = ['launch', 'flying', 'finished'].includes(state);
       if (up && !aloft) SW.fullDay.launch();

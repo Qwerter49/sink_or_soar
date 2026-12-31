@@ -37,6 +37,15 @@ SW.worldFileSizes = {
   "src/world/worlds/hensons.js": 53141,
   "src/world/worlds/joined.js": 5693,
   "src/world/worlds/valley-thermals.js": 13655,
+  "src/world/worlds/jungfrau-data.js": 671380,
+  "src/world/worlds/jungfrau-cover-data.js": 289330,
+  "src/world/worlds/jungfrau-fine-data.js": 1741101,
+  "src/world/worlds/jungfrau-air.js": 9080,
+  "src/world/worlds/jungfrau-thermals.js": 12939,
+  "src/world/worlds/jungfrau-rock.js": 20158,
+  "src/world/worlds/jungfrau-villages.js": 4322,
+  "src/world/worlds/jungfrau-labels.js": 7909,
+  "src/world/worlds/jungfrau.js": 35453,
   "src/world/worlds/florida-data.js": 1480389,
   "src/world/worlds/florida-air.js": 12922,
   "src/world/worlds/florida.js": 21954
@@ -124,6 +133,60 @@ Object.assign(SW.worlds, {
       "xco": {"name":"Florida: Round the Green Swamp","short":"Round the Green Swamp","sub":"Highways 33 and 474, Dean Still Road, Highways 98 and 471, Lacoochee, Tarrytown, 117 km","solo":true,"ref":9000,"tps":[{"x":2289,"z":17507,"r":1200,"name":"HWY 33 AND 474"},{"x":2404,"z":31431,"r":1500,"name":"DEAN STILL"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"},{"x":-31846,"z":7588,"r":1500,"name":"LACOOCHEE"},{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
       "xcp": {"name":"Florida: The east side","short":"The east side","sub":"Highway 27, Polk City, 94 km","solo":true,"ref":7500,"tps":[{"x":18429,"z":31050,"r":1500,"name":"HWY 27 AND DEAN STILL"},{"x":2220,"z":38976,"r":1500,"name":"POLK CITY"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
       "xcs": {"name":"Florida: Across the swamp","short":"Across the swamp","sub":"Tarrytown, Highways 98 and 471, 92 km","solo":true,"ref":7200,"tps":[{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}}
+    }
+  },
+  murren: {
+    "key": "murren",
+    "name": "Mürren",
+    "sub": "Swiss Alps · 5,590 ft · 2,780 ft AGL",
+    "tag": "JUNGFRAU REGION · SWITZERLAND",
+    "blurb": "The Lauterbrunnen valley in the Bernese Oberland: a trench a kilometre wide between walls up to 800 m high, with waterfalls down both. You run down the meadow of Wurmegg above Mürren, as the pilots there do, and 600 m out the ground is gone: the wall, with the Eiger, Mönch and Jungfrau across the valley. The air that climbs the sunlit wall carries you up. The landing field lies at its foot, beside the cable car station.",
+    "credit": "Mountains: swissALTI3D © swisstopo · Land cover: ESA WorldCover 2021",
+    "only": ["free","xc","xs2","xco","xcp"],
+    "feature": "jungfrau",
+    "cloudBase": 4600,
+    "start": {"x":-5567,"z":3798},
+    "xcTasks": {
+      "xc": {"name":"Mürren: Waterfall wall","short":"Waterfall wall","cls":"sport","sub":"The Staubbach falls, Stechelberg, 11 km","solo":true,"ref":1500,"tps":[{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"},{"x":-4528,"z":5228,"r":400,"name":"STECHELBERG"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xs2": {"name":"Mürren: Up the Schilthorn","short":"Up the Schilthorn","cls":"sport","sub":"Birg, the Schilthorn, 9 km","solo":true,"ref":2400,"tps":[{"x":-7860,"z":3180,"r":400,"name":"BIRG"},{"x":-9608,"z":3699,"r":400,"name":"SCHILTHORN"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xco": {"name":"Mürren: Round the Eiger","short":"Round the Eiger","cls":"open","sub":"Kleine Scheidegg, round the Eiger, 18 km","solo":true,"ref":2700,"tps":[{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"},{"x":3427,"z":1373,"r":1500,"name":"EIGER"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xcp": {"name":"Mürren: Three giants","short":"Three giants","cls":"open","sub":"Eiger, Mönch, Jungfrau, 20 km","solo":true,"ref":4800,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}}
+    }
+  },
+  schilthorn: {
+    "key": "schilthorn",
+    "name": "Schilthorn",
+    "sub": "Swiss Alps · 9,720 ft · 6,900 ft AGL",
+    "tag": "JUNGFRAU REGION · SWITZERLAND",
+    "blurb": "The Schilthorn, 2,970 m, above Mürren. The launch is short and stony: a few steps off the summit and the scree falls away under you, with the Eiger, Mönch and Jungfrau in a row across the valley. You glide down past the Birg and over the terrace of Mürren, and then the ground drops away again: the Lauterbrunnen wall, with the landing field at its foot, 2,100 m under the launch.",
+    "credit": "Mountains: swissALTI3D © swisstopo · Land cover: ESA WorldCover 2021",
+    "only": ["free","xc","xs2","xco","xcp"],
+    "feature": "jungfrau",
+    "cloudBase": 4600,
+    "start": {"x":-9588,"z":3714.5},
+    "xcTasks": {
+      "xc": {"name":"Schilthorn: Down to the valley","short":"Down to the valley","cls":"sport","sub":"Birg, Mürren, Gimmelwald, 7 km","solo":true,"ref":900,"tps":[{"x":-7860,"z":3180,"r":400,"name":"BIRG"},{"x":-5197,"z":3487,"r":400,"name":"MÜRREN"},{"x":-5296,"z":4921,"r":400,"name":"GIMMELWALD"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xs2": {"name":"Schilthorn: Waterfall wall","short":"Waterfall wall","cls":"sport","sub":"Mürren, the Staubbach falls, 12 km","solo":true,"ref":1200,"tps":[{"x":-5197,"z":3487,"r":400,"name":"MÜRREN"},{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xco": {"name":"Schilthorn: Across to Männlichen","short":"Across to Männlichen","cls":"open","sub":"Männlichen, Kleine Scheidegg, 20 km","solo":true,"ref":2400,"tps":[{"x":-1740,"z":-3120,"r":500,"name":"MÄNNLICHEN"},{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xcp": {"name":"Schilthorn: Three giants","short":"Three giants","cls":"open","sub":"Jungfrau, Mönch, Eiger, 24 km","solo":true,"ref":5700,"tps":[{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}}
+    }
+  },
+  mannlichen: {
+    "key": "mannlichen",
+    "name": "Männlichen",
+    "sub": "Swiss Alps · 7,380 ft · 4,260 ft AGL",
+    "tag": "JUNGFRAU REGION · SWITZERLAND",
+    "blurb": "Männlichen, 2,290 m, the grass ridge between Lauterbrunnen and Grindelwald. You run down the meadow under the lift station toward Grindelwald, with the Wetterhorn ahead and the north face of the Eiger, 1,800 m of dark rock, to your right. The landing field is at Grund on the floor of the Grindelwald valley, 7 km out and 1,300 m down: into the wind that is a long glide, so use the lift of the slope and the thermals on the way.",
+    "credit": "Mountains: swissALTI3D © swisstopo · Land cover: ESA WorldCover 2021",
+    "only": ["free","xc","xs2","xco","xcp"],
+    "feature": "jungfrau",
+    "cloudBase": 4600,
+    "start": {"x":-1469.4,"z":-2884},
+    "xcTasks": {
+      "xc": {"name":"Männlichen: Eiger north wall","short":"Eiger north wall","cls":"sport","sub":"Kleine Scheidegg, the Eiger north wall, 11 km","solo":true,"ref":1800,"tps":[{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"},{"x":3200,"z":300,"r":400,"name":"EIGER NORTH WALL"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
+      "xs2": {"name":"Männlichen: Grindelwald valley","short":"Grindelwald valley","cls":"sport","sub":"Grindelwald, Pfingstegg, 11 km","solo":true,"ref":1500,"tps":[{"x":6165,"z":-3838,"r":400,"name":"GRINDELWALD"},{"x":7276,"z":-2735,"r":400,"name":"PFINGSTEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
+      "xco": {"name":"Männlichen: Schilthorn and back","short":"Schilthorn and back","cls":"open","sub":"The Schilthorn, Kleine Scheidegg, 27 km","solo":true,"ref":3300,"tps":[{"x":-9608,"z":3699,"r":400,"name":"SCHILTHORN"},{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
+      "xcp": {"name":"Männlichen: Three giants","short":"Three giants","cls":"open","sub":"Eiger, Mönch, Jungfrau, 23 km","solo":true,"ref":4800,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}}
     }
   }
 });

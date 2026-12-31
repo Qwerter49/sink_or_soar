@@ -29,6 +29,8 @@
 <link rel="stylesheet" href="src/ui/card-rack.css">
 <link rel="stylesheet" href="src/ui/flight-hud.css">
 <link rel="stylesheet" href="src/ui/clips.css">
+<link rel="stylesheet" href="src/golden/golden.css">
+<link rel="stylesheet" href="src/scenic/scenic.css">
 <canvas id="c"></canvas>
 <div id="vignette"></div>
 <div id="ice" aria-hidden="true" hidden></div>
@@ -193,6 +195,7 @@
       <h2>Where do you want to fly?</h2>
       <div class="row" id="worlds" role="radiogroup" aria-label="Site" style="gap:8px"></div>
       <p class="lede" id="worldBlurb"></p>
+      <p class="fine" id="worldCredit" hidden></p>
     </section>
 
     <section class="mpage" data-page="type" hidden>
@@ -248,6 +251,7 @@
         <label class="toggle"><input type="checkbox" id="optInvert"> Invert pull in / push out</label>
         <label class="toggle"><input type="checkbox" id="optAssist"> Thermal assistant control (career mode)</label>
         <label class="toggle"><input type="checkbox" id="optCine"> Cinematic launch and landing</label>
+        <label class="toggle" hidden><input type="checkbox" id="optNames"> Place names and landing pointer</label>
       </div>
       <div class="pick steerRow"><span>STEERING</span><div class="steerPick"></div></div>
       <p class="fine steerNote" hidden></p>
@@ -289,7 +293,7 @@
     <span class="eyebrow">PAUSED</span>
     <h2>Catch your breath</h2>
     <p class="lede" id="calibNote">Resume or recalibrate: the way you hold the phone at that moment is level flight.</p>
-    <div class="row"><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div><label class="toggle"><input type="checkbox" id="optInvert2"> Invert pull in / push out</label><label class="toggle"><input type="checkbox" id="optAssist2"> Thermal assistant control (career mode)</label><label class="toggle"><input type="checkbox" id="optCine2"> Cinematic launch and landing</label></div>
+    <div class="row"><div class="steerRow"><span class="steerLabel">STEERING</span><span class="steerPick"></span></div><label class="toggle"><input type="checkbox" id="optInvert2"> Invert pull in / push out</label><label class="toggle"><input type="checkbox" id="optAssist2"> Thermal assistant control (career mode)</label><label class="toggle" hidden><input type="checkbox" id="optNames2"> Place names and landing pointer</label><label class="toggle"><input type="checkbox" id="optCine2"> Cinematic launch and landing</label></div>
     <p class="fine steerNote" hidden></p>
     <div class="row">
       <button class="btn" id="btnResume">RESUME</button>
@@ -536,8 +540,9 @@ if (window.SW_GFX_FX) ['shaders/CopyShader.js', 'shaders/LuminosityHighPassShade
   .forEach(f => document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/' + f + '"><\/script>'));</script>
 <script>/* DEV only: the rougher
    fall out of a thermal, aerotow from the field, Florida, the race course, one career on several devices, Henson's Gap in career mode, setting up your glider,
-   payment plans, the shared scoreboard and its flight record (with the name asked at the first start); main has the scoreboard only (docs/DEV-ONLY.md). */
-window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, setupStages: true, payPlans: true, vanHome: true, flightLog: true });</script>
+   payment plans, Golden Hour, Scenic Route, the Jungfrau map, the shared scoreboard and its flight record (with the name asked at the first start); main has the
+   scoreboard only (docs/DEV-ONLY.md). */
+window.SW_FEATURES = Object.assign(window.SW_FEATURES || {}, { thermalFallout: true, online: true, aerotow: true, florida: true, raceCourse: true, careerLink: true, hensonsCareer: true, setupStages: true, payPlans: true, vanHome: true, flightLog: true, golden: true, scenic: true, jungfrau: true });</script>
 <script src="src/util/util.js"></script>
 <script src="src/util/unpack.js"></script>
 <script src="src/sim/day-weather.js"></script>
@@ -635,6 +640,8 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/audio/audio.js"></script>
 <script src="src/audio/music.js"></script>
 <script src="src/audio/feedback.js"></script>
+<script src="src/audio/golden-sound.js"></script>
+<script src="src/audio/calm-sound.js"></script>
 <script src="src/sim/flight-state.js"></script>
 <script src="src/config/gliders.js"></script>
 <script src="src/modes/lessons.js"></script>
@@ -712,6 +719,58 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/setup-stages.js"></script>
 <script src="src/ui/van-home.js"></script>
 <script src="src/ui/setup-area.js"></script>
+<!-- Golden Hour, the arcade mode (docs/GOLDEN-HOUR.md). Its rules load before the main loop, which calls them; its screens and its door after. -->
+<script src="src/golden/core.js"></script>
+<script src="src/golden/course.js"></script>
+<script src="src/golden/courses/murren.js"></script>
+<script src="src/golden/courses/reverse.js"></script>
+<script src="src/golden/courses/street.js"></script>
+<script src="src/golden/courses/hensons.js"></script>
+<script src="src/golden/courses/canyon.js"></script>
+<script src="src/golden/courses/pointrun.js"></script>
+<script src="src/golden/world.js"></script>
+<script src="src/golden/flight.js"></script>
+<script src="src/golden/rules.js"></script>
+<script src="src/golden/sky.js"></script>
+<script src="src/golden/fx/core.js"></script>
+<script src="src/golden/fx/fire.js"></script>
+<script src="src/golden/fx/orbs.js"></script>
+<script src="src/golden/fx/rings.js"></script>
+<script src="src/golden/fx/lift.js"></script>
+<script src="src/golden/fx/burst.js"></script>
+<script src="src/golden/fx/camp.js"></script>
+<script src="src/golden/fx/beacon.js"></script>
+<script src="src/golden/fx/birds.js"></script>
+<script src="src/golden/fx/trails.js"></script>
+<script src="src/golden/fx/boost.js"></script>
+<script src="src/golden/fx/stage.js"></script>
 <script src="src/app/main-loop.js"></script>
+<script src="src/golden/assist.js"></script>
+<script src="src/golden/bot.js"></script>
+<script src="src/golden/hud.js"></script>
+<script src="src/golden/boot.js"></script>
+<!-- Scenic Route, the calm mode: a slow day out, planned from cloud to cloud (docs/SCENIC-ROUTE.md). core.js first, boot.js last. -->
+<script src="src/scenic/core.js"></script>
+<script src="src/scenic/routes/lookout.js"></script>
+<script src="src/scenic/air.js"></script>
+<script src="src/scenic/flight.js"></script>
+<script src="src/scenic/rules.js"></script>
+<script src="src/scenic/view.js"></script>
+<script src="src/scenic/hud.js"></script>
+<script src="src/scenic/album.js"></script>
+<script src="src/scenic/boot.js"></script>
+<!-- Scenic Route, what is drawn in the world: the field, the line, the lift, the sights, the dusk (src/scenic/fx/stage.js wires it to the mode) -->
+<script src="src/scenic/fx/core.js"></script>
+<script src="src/scenic/fx/fire.js"></script>
+<script src="src/scenic/fx/birds.js"></script>
+<script src="src/scenic/fx/camp.js"></script>
+<script src="src/scenic/fx/ground.js"></script>
+<script src="src/scenic/fx/field.js"></script>
+<script src="src/scenic/fx/line.js"></script>
+<script src="src/scenic/fx/lift.js"></script>
+<script src="src/scenic/fx/puff.js"></script>
+<script src="src/scenic/fx/dusk.js"></script>
+<script src="src/scenic/fx/sights.js"></script>
+<script src="src/scenic/fx/stage.js"></script>
 
 </body></html>

@@ -538,6 +538,11 @@ function refreshMenu() {
     b = getBest();
   $('worldTag').textContent = w.tag;
   $('worldBlurb').textContent = w.blurb;
+  const credit = $('worldCredit'); // whose map data it is, for a site that has to say so (the Simulator's page only)
+  if (credit) {
+    credit.textContent = w.credit || '';
+    credit.hidden = !w.credit;
+  }
   $('gearNote').textContent =
     (gClass()
       ? `${gClass() === 'open' ? 'Open' : 'Sport'} class flies ${gClass() === 'open' ? 'the Litespeed RX or the T3' : 'the Falcon, the Malibu, the Sport 3 or the Gecko'}; pick the other class in the task step for other gliders.`

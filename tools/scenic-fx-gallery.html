@@ -1,0 +1,236 @@
+<!doctype html>
+<!-- Scenic Route gallery: every piece of src/scenic/fx/ on a bare three.js page, without the game. For looking at one piece while changing
+     it, and for pictures (tools/scenic-fx-shots.cjs). Not deployed (only index.html, src/ and arcade/ are).
+     Open through a local web server from the repo's root:  npx http-server . , then /tools/scenic-fx-gallery.html?show=field
+       show   field | approach | plan | lift | barn | chapel | tower | pond | balloon | camp | mist | puff | leaves
+       dusk   0..1 (default 0): the evening
+       q      high (default) or phone
+     In the console: advance(seconds) steps the scene on and draws it; FXG holds the pieces. -->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Scenic Route gallery</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+      canvas { display: block; }
+    </style>
+  </head>
+  <body>
+    <script src="../node_modules/three/build/three.min.js"></script>
+    <script>
+      if (!window.THREE) document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>');
+    </script>
+    <script src="../src/scenic/fx/core.js"></script>
+    <script src="../src/scenic/fx/fire.js"></script>
+    <script src="../src/scenic/fx/birds.js"></script>
+    <script src="../src/scenic/fx/camp.js"></script>
+    <script src="../src/scenic/fx/ground.js"></script>
+    <script src="../src/scenic/fx/field.js"></script>
+    <script src="../src/scenic/fx/line.js"></script>
+    <script src="../src/scenic/fx/lift.js"></script>
+    <script src="../src/scenic/fx/puff.js"></script>
+    <script src="../src/scenic/fx/dusk.js"></script>
+    <script src="../src/scenic/fx/sights.js"></script>
+    <script>
+      'use strict';
+      const FX = SW.scenicFx;
+      const params = new URLSearchParams(location.search);
+      const show = params.get('show') || 'field',
+        quality = params.get('q') || 'high',
+        dusk = +params.get('dusk') || 0;
+
+      /* ---------- A stand-in world: rolling green country under a soft sky that turns to evening with ?dusk ---------- */
+      const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+      renderer.outputEncoding = THREE.sRGBEncoding;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.setSize(innerWidth, innerHeight);
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene(),
+        camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.3, 40000);
+      const mix = (a, b) => new THREE.Color(a).lerp(new THREE.Color(b), dusk);
+      const horizon = mix(0xc4d8e8, 0xe89a62),
+        zenith = mix(0x4f86c8, 0x26305c);
+      scene.fog = new THREE.Fog(horizon.clone().multiplyScalar(0.8), 1500, 14000);
+      const sky = new THREE.Mesh(
+        new THREE.SphereGeometry(30000, 32, 16),
+        new THREE.ShaderMaterial({
+          side: THREE.BackSide,
+          depthWrite: false,
+          uniforms: { lo: { value: horizon }, hi: { value: zenith } },
+          vertexShader: 'varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+          fragmentShader: `varying vec3 vP; uniform vec3 lo, hi;
+            void main() { gl_FragColor = vec4(mix(lo, hi, pow(clamp(normalize(vP).y, 0.0, 1.0), 0.5)) * 0.8, 1.0); }`
+        })
+      );
+      scene.add(sky);
+      scene.add(new THREE.HemisphereLight(mix(0xbfd4f0, 0x6a70a8), 0x3a3a22, 0.75 - dusk * 0.35));
+      const sun = new THREE.DirectionalLight(mix(0xfff0d8, 0xff9050), 1.15 - dusk * 0.6);
+      sun.position.set(0.5, 0.7 - dusk * 0.55, -0.6).multiplyScalar(1000);
+      scene.add(sun);
+      const groundAt = (x, z) => 40 * Math.sin(x / 520) * Math.cos(z / 610) + 9 * Math.sin(x / 130 + 1) * Math.sin(z / 170) + 60;
+      const landGeo = new THREE.PlaneGeometry(16000, 16000, 320, 320);
+      landGeo.rotateX(-Math.PI / 2);
+      const lp = landGeo.attributes.position,
+        lc = new Float32Array(lp.count * 3),
+        tint = new THREE.Color();
+      for (let i = 0; i < lp.count; i++) {
+        const h = groundAt(lp.getX(i), lp.getZ(i));
+        lp.setY(i, h);
+        tint.setHSL(0.27 + 0.03 * Math.sin(lp.getX(i) / 300) * Math.sin(lp.getZ(i) / 240), 0.5, 0.12 + (h - 20) / 900).toArray(lc, i * 3);
+      }
+      landGeo.setAttribute('color', new THREE.BufferAttribute(lc, 3));
+      landGeo.computeVertexNormals();
+      scene.add(new THREE.Mesh(landGeo, new THREE.MeshLambertMaterial({ vertexColors: true })));
+
+      /* ---------- A stand-in glider: a delta wing, 10.6 m span, flying towards -z in its own axes ---------- */
+      const SPAN = 5.3;
+      const wingGeo = new THREE.BufferGeometry();
+      wingGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, -1.6, SPAN, 0.1, 1.5, 0, 0, 1.0, 0, 0, -1.6, 0, 0, 1.0, -SPAN, 0.1, 1.5]), 3));
+      wingGeo.computeVertexNormals();
+      const glider = new THREE.Mesh(wingGeo, new THREE.MeshLambertMaterial({ color: 0xe8e2d0, side: THREE.DoubleSide }));
+      glider.rotation.y = -Math.PI / 2; // heading +x
+      scene.add(glider);
+      const S = { pos: new THREE.Vector3(0, groundAt(0, 0) + 260, 0) };
+
+      const o = { parent: scene, quality, groundAt };
+      const FXG = (window.FXG = {});
+      let time = 0,
+        each = () => {};
+      const steps = [];
+      const look = (fx, fy, fz, tx, ty, tz) => (camera.position.set(fx, fy, fz), camera.lookAt(tx, ty, tz));
+      const chase = () => look(S.pos.x - 13, S.pos.y + 4.5, S.pos.z + 3, S.pos.x + 60, S.pos.y - 14, S.pos.z);
+
+      function fieldAt(x, z) {
+        const field = (FXG.field = FX.field(o)),
+          flies = (FXG.flies = FX.fireflies(o));
+        field.moveTo(x, z);
+        flies.moveTo(x, groundAt(x, z), z);
+        return dt => {
+          field.update(dt, { wind: { x: 3.5 + 2.5 * Math.sin(time * 0.5), z: 2 * Math.cos(time * 0.3) }, dusk });
+          flies.update(dt, { amount: dusk });
+        };
+      }
+      function sight(kind, dist, up) {
+        const s = (FXG.sight = FX.sights.place(kind, 300, 200, Object.assign({ seed: 3, heading: 0.5 }, o)));
+        const g = groundAt(300, 200);
+        glider.visible = false;
+        look(300 - dist, g + up, 200 - dist * 0.7, 300, g + 6, 200);
+        each = dt => {
+          s.update(dt, { dusk, wind: { x: 2, z: 1 } });
+          if (kind === 'balloon') {
+            const b = s.balloon || s.group.position;
+            look(b.x - 60, b.y + 25, b.z - 45, b.x, b.y + 12, b.z);
+          }
+        };
+      }
+
+      /* ---------- The scenes ---------- */
+      const scenes = {
+        // the landing field from the ground and from the air
+        field() {
+          glider.visible = false;
+          const g = groundAt(400, 100);
+          look(400 - 34, g + 9, 100 - 30, 400 + 6, g + 3, 100 + 4);
+          each = fieldAt(400, 100);
+        },
+        approach() {
+          const upd = fieldAt(700, 0),
+            reach = (FXG.reach = FX.reach(o)),
+            line = (FXG.line = FX.line(o));
+          S.pos.set(0, groundAt(700, 0) + 170, 90);
+          const to = new THREE.Vector3(700, groundAt(700, 0), 0);
+          each = dt => {
+            look(S.pos.x - 14, S.pos.y + 5, S.pos.z + 9, 700, groundAt(700, 0) + 40, 0);
+            upd(dt);
+            reach.update(dt, { at: { x: 560, y: 0, z: 30 }, reaches: time > 3, show: true, camera });
+            line.update(dt, { from: S.pos, to, camera, strength: 0.45, warm: 1 });
+          };
+        },
+        // planning: the line to a cloud's thermal, the reach ring short of it, the picked thermal brighter
+        plan() {
+          const line = (FXG.line = FX.line(o)),
+            lift = (FXG.lift = FX.lift(o)),
+            reach = (FXG.reach = FX.reach(o));
+          const th = [
+            { x: 1500, z: -260, r: 130, top: 1300, ground: groundAt(1500, -260) },
+            { x: 2100, z: 700, r: 130, top: 1300, ground: groundAt(2100, 700) }
+          ];
+          lift.setThermals(th);
+          lift.setTarget(0);
+          S.pos.set(0, 520, 0);
+          const to = new THREE.Vector3(1500, 760, -260);
+          each = dt => {
+            chase();
+            camera.lookAt(700, 420, -80);
+            line.update(dt, { from: S.pos, to, camera, strength: 0.9, warm: 0 });
+            lift.update(dt, { pilot: S.pos });
+            reach.update(dt, { at: { x: 1800, y: 0, z: -330 }, reaches: true, show: true, camera });
+          };
+        },
+        lift() {
+          const lift = (FXG.lift = FX.lift(o));
+          lift.setThermals([
+            { x: 500, z: -200, r: 130, top: 900, ground: groundAt(500, -200) },
+            { x: 1500, z: 300, r: 130, top: 900, ground: groundAt(1500, 300) }
+          ]);
+          lift.setTarget(0);
+          glider.visible = false;
+          look(0, 330, 150, 520, 380, -200);
+          each = dt => lift.update(dt, { pilot: S.pos });
+        },
+        barn: () => sight('barn', 70, 34),
+        chapel: () => sight('chapel', 46, 22),
+        tower: () => sight('tower', 46, 26),
+        pond: () => sight('pond', 80, 44),
+        balloon: () => sight('balloon', 110, 70),
+        camp: () => sight('camp', 30, 12),
+        mist() {
+          const mist = (FXG.mist = FX.mist(o));
+          mist.moveTo(900, 0);
+          glider.visible = false;
+          look(0, 190, 0, 900, 60, 0);
+          each = dt => mist.update(dt, { amount: 0.9, dusk });
+        },
+        puff() {
+          const puff = (FXG.puff = FX.puff(o));
+          const g = groundAt(100, 0);
+          S.pos.set(100, g + 1.2, 0);
+          look(100 - 15, g + 4, 9, 100, g + 1, 0);
+          steps.push([0.3, () => puff.fire(100, g, 0, true)]);
+          each = dt => puff.update(dt);
+        },
+        leaves() {
+          const leaves = (FXG.leaves = FX.leaves(o));
+          const g = groundAt(100, 0);
+          S.pos.set(100, g + 6, 0);
+          look(100 - 17, g + 8, 10, 100, g + 6, 0);
+          steps.push([0.3, () => leaves.fire()]);
+          each = dt => leaves.update(dt, { pos: S.pos });
+        }
+      };
+      (scenes[show] || scenes.field)();
+
+      function step(dt) {
+        time += dt;
+        for (const s of steps) if (!s.done && time >= s[0]) ((s.done = true), s[1]());
+        glider.position.copy(S.pos);
+        each(dt);
+        FX.frame(dt, camera, renderer);
+      }
+      window.advance = seconds => {
+        for (let t = 0; t < seconds; t += 1 / 60) step(1 / 60);
+        renderer.render(scene, camera);
+        return renderer.info.render.calls;
+      };
+      if (!params.has('still')) {
+        let last = performance.now();
+        (function loop(now) {
+          requestAnimationFrame(loop);
+          step(Math.min(0.05, (now - last) / 1000 || 0));
+          last = now;
+          renderer.render(scene, camera);
+        })(last);
+      }
+    </script>
+  </body>
+</html>

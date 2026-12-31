@@ -1,0 +1,156 @@
+<!doctype html>
+<!-- Golden Hour sound: a page to hear the mode's music and effects without the game (src/audio/golden-sound.js).
+     Open it from the dev site: .../src/dev/golden-sound.html. PLAY A RUN flies a pretend 90 second run; the buttons fire one sound each;
+     the sliders are what the mode sends each frame. tests/golden-sound.cjs uses renderRun() here to record the same run to a file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Golden Hour sound</title>
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; background: #2a1a12; color: #ffe9c9; margin: 0; padding: 20px; max-width: 760px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  p { margin: 4px 0 14px; opacity: 0.8; }
+  button { font: inherit; padding: 10px 14px; margin: 4px; border: 0; border-radius: 8px; background: #f6a13a; color: #2a1a12; cursor: pointer; }
+  button.big { background: #ffd36b; font-weight: 700; }
+  label { display: grid; grid-template-columns: 110px 1fr 50px; gap: 10px; align-items: center; margin: 6px 0; }
+  #meter { font-variant-numeric: tabular-nums; opacity: 0.8; }
+</style>
+</head>
+<body>
+<h1>Golden Hour sound</h1>
+<p>Everything here is made in code. Click a button first: browsers only start sound after a click.</p>
+<div>
+  <button class="big" id="run">PLAY A RUN (90 s)</button>
+  <button class="big" id="begin">Start music</button>
+  <button class="big" id="end">Stop</button>
+</div>
+<div id="shots"></div>
+<div id="sliders"></div>
+<p id="meter"></p>
+<script>
+  // The two things the sound file needs from the game: the audio context with its output, and the sound sliders.
+  window.SW = {
+    audio: { ac: null, dest: null, ctx() { return this.ac; }, out() { return this.dest; } },
+    feedback: { mix: { music: 42, gear: 78, muted: false } }
+  };
+</script>
+<script src="../audio/golden-sound.js"></script>
+<script>
+'use strict';
+const G = SW.goldenSound;
+const frameValues = { progress: 0, sun: 1, lift: 0, cliff: 0, boost: 0 };
+let streak = 0, script = null, recording = false;
+function unlock() {
+  if (!SW.audio.ac) {
+    SW.audio.ac = new (window.AudioContext || window.webkitAudioContext)();
+    SW.audio.dest = SW.audio.ac.createGain();
+    SW.audio.dest.gain.value = 0.9;
+    SW.audio.dest.connect(SW.audio.ac.destination);
+  }
+  SW.audio.ac.resume();
+}
+/* The pretend run, the same for the page and the recording: what frame() gets at t seconds, and the one-shots as [second, call].
+   A thermal at 20 s, a boost at 36 s and 62 s, daylight short from 68 s, the Point at 90 s. */
+function runFrame(t) {
+  return {
+    dt: 0.1,
+    progress: Math.min(1, t / 90),
+    sun: Math.max(0, 1 - t / 96),
+    lift: t > 20 && t < 30 ? 3 : t > 50 && t < 55 ? 1.5 : 0,
+    cliff: t > 40 && t < 48 ? 0.9 : 0,
+    boost: (t > 36 && t < 39) || (t > 62 && t < 65) ? 1 : 0
+  };
+}
+function runShots() {
+  const shots = [[0.2, () => G.countdown(0)]];
+  let n = 0;
+  for (const [from, count, gap] of [[4, 6, 0.45], [12, 4, 0.6], [31, 12, 0.3], [41, 8, 0.4], [56, 5, 0.5], [70, 14, 0.28], [82, 6, 0.4]]) {
+    for (let i = 0; i < count; i++) shots.push([from + i * gap, (k => () => G.light(k))(i)]);
+    shots.push([from + count * gap + 1.2, n++ % 2 ? () => G.streakLost() : () => G.sunGain(count / 14)]);
+  }
+  shots.push([20, () => G.thermal()], [50, () => G.thermal()], [16, () => G.camp()]);
+  shots.push([36, () => G.boost()], [62, () => G.boost()], [43, () => G.nearMiss()], [45.5, () => G.nearMiss()], [46.5, () => G.scrape()], [68, () => G.sunLow()]);
+  shots.push([24, () => G.thermalTop()], [26, () => G.ring(0)], [27, () => G.ring(1)], [28.2, () => G.ring(2)], [29.4, () => G.ring(3, true)]);
+  shots.push([33, () => G.flowFull()], [39, () => G.boostEnd()], [48.5, () => G.burst()], [59, () => G.camp()], [76, () => G.secondWind()]);
+  shots.push([90, () => G.result('summit', 2)], [97, () => G.unlock()]);
+  return shots.sort((a, b) => a[0] - b[0]);
+}
+// Record the pretend run without a sound card: seconds long, returns { rate, left, right } as plain sample arrays, and the band's state along the way.
+async function renderRun(seconds, rate = 44100) {
+  const off = new OfflineAudioContext(2, rate * seconds, rate),
+    shots = runShots(),
+    log = [];
+  recording = true; // the page's own frames must not steer the band meanwhile
+  SW.audio.ac = off;
+  SW.audio.dest = off.destination;
+  G.attach(off, off.destination);
+  G.begin({ seed: 7 });
+  for (let i = 1; i < seconds * 10; i++) {
+    const t = i / 10;
+    off.suspend(t).then(() => {
+      while (shots.length && shots[0][0] <= t) shots.shift()[1]();
+      G.frame(runFrame(t));
+      if (i % 50 === 0) log.push(Object.assign({ t }, G.state()));
+      off.resume();
+    });
+  }
+  const buf = await off.startRendering();
+  G.end();
+  recording = false;
+  return { rate, left: buf.getChannelData(0), right: buf.getChannelData(1), log };
+}
+document.getElementById('run').onclick = () => {
+  unlock();
+  G.begin({ seed: 7 });
+  script = { from: performance.now(), shots: runShots() };
+};
+document.getElementById('begin').onclick = () => { unlock(); script = null; G.begin({ seed: Date.now() }); };
+document.getElementById('end').onclick = () => { script = null; G.end(); };
+const shotButtons = {
+  'Light (streak up)': () => G.light(streak++),
+  'Streak lost': () => { streak = 0; G.streakLost(); },
+  'Sun gained': () => G.sunGain(0.6),
+  Boost: () => G.boost(),
+  Thermal: () => G.thermal(),
+  Gate: () => G.gate(),
+  'Near miss': () => G.nearMiss(),
+  Scrape: () => G.scrape(),
+  'Sun low': () => G.sunLow(),
+  '3': () => G.countdown(3),
+  Go: () => G.countdown(0),
+  Win: () => G.win(3),
+  Lose: () => G.lose(),
+  Tap: () => G.tap(),
+  'Ring 1': () => G.ring(0), 'Ring 2': () => G.ring(1), 'Ring 3': () => G.ring(2), 'Ring last': () => G.ring(3, true),
+  Burst: () => G.burst(), 'Thermal top': () => G.thermalTop(), Camp: () => G.camp(), 'Flow full': () => G.flowFull(),
+  'Boost end': () => G.boostEnd(), 'Second wind': () => G.secondWind(), Sunset: () => G.sunset(), Unlock: () => G.unlock(),
+  'Title music': () => G.title(), Landed: () => G.result('landed'), Crashed: () => G.result('crashed')
+};
+for (const [name, fire] of Object.entries(shotButtons)) {
+  const b = document.createElement('button');
+  b.textContent = name;
+  b.onclick = () => { unlock(); fire(); };
+  document.getElementById('shots').append(b);
+}
+for (const key of Object.keys(frameValues)) {
+  const row = document.createElement('label'),
+    max = key === 'lift' ? 5 : 1;
+  row.innerHTML = `<span>${key}</span><input type="range" min="0" max="${max}" step="0.01" value="${frameValues[key]}"><output>${frameValues[key]}</output>`;
+  row.oninput = e => { frameValues[key] = +e.target.value; row.querySelector('output').textContent = e.target.value; };
+  document.getElementById('sliders').append(row);
+}
+(function tick() {
+  requestAnimationFrame(tick);
+  if (!G.on || recording) return;
+  if (script) {
+    const t = (performance.now() - script.from) / 1000;
+    while (script.shots.length && script.shots[0][0] <= t) script.shots.shift()[1]();
+    if (t < 90) G.frame(runFrame(t));
+  } else G.frame(frameValues);
+  const s = G.state();
+  document.getElementById('meter').textContent = `${s.mode} · intensity ${s.intensity.toFixed(2)} · step ${s.step}${s.low ? ' · daylight short' : ''}`;
+})();
+</script>
+</body>
+</html>

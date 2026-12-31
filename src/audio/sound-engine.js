@@ -97,7 +97,8 @@
   // Volume envelope: from silence at t up to vol over up s, back to silence by down s.
   function fade(g, t, vol, up, down) {
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.exponentialRampToValueAtTime(vol, t + up);
+    // (an exponential ramp cannot end at 0: a sound asked for at no volume would throw)
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0001, vol), t + up);
     g.gain.exponentialRampToValueAtTime(0.0001, t + down);
   }
   A.beep = (f, dur, vol, type) => {

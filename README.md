@@ -84,6 +84,8 @@ Everything runs in the browser. There is no server, no bundler and no build step
 | Florida: land cover | USGS National Land Cover Database 2021 | Public domain | `florida-data.js` |
 | Florida: highways | OpenStreetMap contributors | ODbL 1.0 | `SW.floridaRoads` in `florida-data.js` |
 | Buildings | Overture Maps (includes OpenStreetMap) | ODbL 1.0 | the `bld` lists in `open-data/*-detail.js` |
+| Ground height of the Jungfrau map, from 2 m lidar | swissALTI3D, ©swisstopo | Free with the source named (swisstopo's terms for free geodata) | `jungfrau-data.js`, `jungfrau-fine-data.js`; made by `tools/jungfrau/` (docs/JUNGFRAU.md) |
+| Land cover of the Jungfrau map | ESA WorldCover 2021 | CC BY 4.0 | `jungfrau-cover-data.js`; made by `tools/jungfrau/cover.mjs` |
 
 Each data file starts with a comment giving its grid, units and source. The scripts that generated them are not in this repo yet (backlog SOS-12).
 
@@ -154,6 +156,8 @@ The in-game HOW TO FLY screen covers launching, ridge and thermal soaring, landi
 - **Daily flying, the Daily comp and the Wingman Weekend** (Lookout): one day from sunrise to sunset, five in a row against five other pilots, or three against ten where your best flight of each day counts, flight after flight, with a set-up area at the cliff where you wait and speed up the day ([docs/DAILY-FLYING.md](docs/DAILY-FLYING.md), [docs/FULL-DAY.md](docs/FULL-DAY.md)).
 - **Dev option:** watching the other pilots (WATCH button or V) in cross-country flights, switched on at DEV > Watch other pilots (`src/modes/spectate.js`).
 - **Race, on DEV only:** the Cloudland run, 20 gates down Lookout Mountain with medals and a ghost (`src/world/worlds/lookout-course.js`, `src/modes/race.js`).
+- **Golden Hour, on DEV only:** an arcade mode of its own, the GOLDEN HOUR tile on the home page. You start in the air late in the afternoon and race the sunset along a line of lights, on seven courses (`src/golden/`; [docs/GOLDEN-HOUR.md](docs/GOLDEN-HOUR.md)).
+- **Scenic Route, on DEV only:** the calm mode, the SCENIC ROUTE tile on the home page. A slow day in the sky in six legs: you pick where to glide next, the glider flies there, and what you find goes into a journal (`src/scenic/`; [docs/SCENIC-ROUTE.md](docs/SCENIC-ROUTE.md)).
 - **Switched off:** the older Lookout race to Covenant College (`raceOff` in `lookout.js`). The Milk Run, a dev-only task between the two sites, was removed in Build 484 ([docs/SIZE-REPORT-484.md](docs/SIZE-REPORT-484.md) says how to put it back).
 - **Gliders:** Wills Wing Falcon 4 170 and Sport 3 155, Moyes Malibu 2 166 ([docs/MALIBU.md](docs/MALIBU.md)), Gecko 155 ([docs/GECKO.md](docs/GECKO.md)) and Litespeed RX 4, Wills Wing T3 144 ([docs/T3.md](docs/T3.md)). The Arcade has its own Stunt Wing.
 - **Arcade** (`arcade/`): the original game (Birg, Streif, Mystery Park), kept as it was. Where it plays the same as the Simulator it loads the Simulator's own files (`arcade/index.html` lists them), so a change to one of those shows in both. Its saves are its own. **Work on the Simulator must not change the Arcade** (the owner, 2026-12-26: "Basically none of our changes should"): it plays and looks as it does on `main`. Before you edit a file it loads, look for a way that leaves that file alone; `npm run arcade` compares it with `main` and fails when it differs.
@@ -175,6 +179,8 @@ src/ui/               menus, HUD, the full day's set-up area (setup-area.js), wa
                       simulator's own, flight-hud.css for flight and walking, hud-phone.css for phone menus and analysis); pictures/ holds the phone menu's still picture
 src/workshop/         the garage where you set up your glider: door.js opens it, the rest is loaded on the first visit (room, light, glider, camera, card rack)
 src/scenes/           scenes to watch, not to fly: the great flying day at Lookout that opens a new career (great-day.js), its scripted flights (show-flights.js), and Dusty in person (dusty.js)
+src/golden/           Golden Hour, the race against the sunset: rules, courses, the helping hand, its HUD and what it draws (fx/); docs/GOLDEN-HOUR.md
+src/scenic/           Scenic Route, the calm mode: rules, the route, the journal, its HUD and what it draws (fx/); docs/SCENIC-ROUTE.md
 src/services/         online.js (the shared scoreboard, its server is tools/scores/); career-link.js (one career on several devices, its server is tools/careers/); scoreboard.js (the older one of the claude.ai artifact viewer); clip-store.js keeps the photos and recordings in the browser
 src/dev/              dev tools, hidden unless dev mode is on; hud-sizes.html shows the HUD at the sizes of real phones
 src/icons/            the game's icon: icon.svg is the drawing, the PNG sizes are made from it; manifest.webmanifest names the home screen shortcut
@@ -238,6 +244,7 @@ The scripts are classic `<script>` tags that share one global scope, so their or
 - `npm run airframe` checks the Falcon's single surface wing: which gliders show the open frame, that it hangs clear of the cloth, and that a wreck folds it.
 - `npm run hills` checks the training hills: the ground against the lidar, both launches, the site loaded without the others and beside them (docs/TRAINING-HILLS.md).
 - `npm run phone-menu` presses through the phone's menus with no world behind them, launches both sites, quits, breaks the download, and flies a 14-day competition over its change of site.
+- `node tests/golden-courses.cjs` flies each Golden Hour course with the mode's own bot and says how much daylight was left; `node tests/scenic.cjs` plays a whole Scenic Route day in a real browser (needs Playwright). Neither is in the GitHub check: run them after a change to the flight model, to the modes, or to the maps they fly on.
 - Play every new build before handing it over: [tests/playtest/PLAYTEST.md](tests/playtest/PLAYTEST.md) flies it in Node and saves pictures to look at (`look.cjs` for every build, plus a short script for the new feature).
 - Before a pilot build: run [docs/SMOKE-TEST.md](docs/SMOKE-TEST.md), measure with [docs/PERFORMANCE.md](docs/PERFORMANCE.md), send [docs/PILOT-NOTE.md](docs/PILOT-NOTE.md).
 - Work is tracked on a private board; [BACKLOG.md](BACKLOG.md) is a snapshot from 2026-12-21 and is no longer updated. Issue and PR templates are in `.github/`.

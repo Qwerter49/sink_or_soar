@@ -9,7 +9,8 @@
    (?menu=live, index.html), and the game opened from the disk (file://), where a browser does not let a page fetch files.
    A flight needs the files of its site (FILES_OF). Lookout and Henson's Gap have one list between them: they share one map of the valley
    (worlds/joined.js), each built on the other's ground, and the thermals between them reach Lookout's Point Park course
-   (worlds/valley-thermals.js). The training hills have a short list of their own, so that lessons start fast.
+   (worlds/valley-thermals.js). The training hills have a short list of their own, so that lessons start fast,
+   and so has the Jungfrau region, whose map shares nothing with the others.
    A file that is in both lists is run once.
 
    How get(site) works, and how to change it:
@@ -59,6 +60,22 @@
   ].map(f => FOLDER + f);
   const HILLS = ['site-parts.js', 'open-data/hills-detail.js', 'hills-ground.js', 'hills.js'].map(f => FOLDER + f);
   const FILES_OF = { lookout: FILES, hensons: FILES, hills: HILLS };
+  // The Jungfrau region (worlds/jungfrau.js): one map for all of its sites. A phone does without the fine ground of the flying area.
+  const JUNGFRAU = [
+    'site-air.js',
+    'site-parts.js',
+    'jungfrau-data.js',
+    'jungfrau-cover-data.js',
+    ...(SW.PHONE ? [] : ['jungfrau-fine-data.js']),
+    'jungfrau-air.js',
+    'jungfrau-thermals.js',
+    'jungfrau-rock.js',
+    'jungfrau-villages.js',
+    'jungfrau-labels.js',
+    'jungfrau.js'
+  ].map(f => FOLDER + f);
+  // (on DEV only until the owner has flown it: docs/DEV-ONLY.md. The level editor's packer runs this file without the game's switches.)
+  if ((SW.FEAT || {}).jungfrau) for (const site of ['murren', 'schilthorn', 'mannlichen']) FILES_OF[site] = JUNGFRAU;
   // Florida round the Green Swamp (worlds/florida.js): shares nothing with the others
   const FLORIDA = ['site-air.js', 'site-parts.js', 'florida-data.js', 'florida-air.js', 'florida.js'].map(f => FOLDER + f);
   if ((SW.FEAT || {}).florida) FILES_OF.paradise = FLORIDA; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
