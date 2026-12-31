@@ -10,8 +10,8 @@
    with smaller copies of it (each half the size). color() reads the copy that fits the cells that ask (`cell`, m, from world/terrain-tiles.js):
    far away one ground cell covers many woods and fields, and a single point of the map would make it flicker. Close up the place that is
    looked up is pushed about by a noise (WARP), so that the edges of woods and lakes wander and are no stairs of 40 m.
-   Past the map's edge the land goes on as its own mirror image (mirror()), drawn on a ring 40 km wide (beyond()), so that no edge shows from
-   cloud base. Its colours are read from the coarse copies.
+   Past the map's edge the land goes on as its own mirror image (mirror()) as far as the camera sees (OVER), so that no edge shows from
+   cloud base.
 
    PLACES, TURNS and TASKS are plain data that other code may read (SW.florida). To add a task: a row in TASKS with a mode key of SW.SPORT
    or SW.OPEN (modes/comp.js), then `npm run site-cards`.
@@ -120,7 +120,7 @@
 
   /* ---------- 4. Its colours ---------- */
   // By kind, 0xrrggbb: as it looks from the air on a dry spring day
-  const LOOK = [0x8e9a56, 0x3f5a34, 0x33492f, 0x6d7d4c, 0x2c4a63, 0x74803f, 0x7b9650, 0x8d9478, 0xa29d92, 0x8d8a58, 0xd8ccac],
+  const LOOK = [0x8e9a56, 0x5f7d40, 0x57743c, 0x6d7d4c, 0x2c4a63, 0x74803f, 0x7b9650, 0x8d9478, 0xa29d92, 0x8d8a58, 0xd8ccac],
     // How much the tone of each kind wanders from place to place, and from one lot of land to the next (as shares)
     MOTTLE = [0.14, 0.16, 0.2, 0.2, 0.05, 0.12, 0.1, 0.16, 0.2, 0.18, 0.08],
     LOTS = [0.17, 0.05, 0, 0, 0, 0.26, 0.05, 0.06, 0.06, 0.12, 0],
@@ -289,8 +289,8 @@
   const BASE_FT = 7500,
     CLOUD_BASE = BASE_FT * FT, // m above the sea
     HOUSE = [
-      { x: 520, z: 900, S: 4.2 }, // beside the tug's circle: the climb out of every flight
-      { x: -900, z: -600, S: 3.6 }
+      { x: 520, z: 900, S: 5 }, // beside the tug's circle: the climb out of every flight
+      { x: -900, z: -600, S: 4.4 }
     ];
   // Highways: ribbons a little wider than they are, so that they show from cloud base. By the kind in the data: width, m, and tone
   const ROADS = [
@@ -344,40 +344,6 @@
       api.add(mesh);
     });
   }
-  // The land past the map's edge: a flat ring RING m wide, in the colours of the map's mirror image
-  function beyond(api) {
-    const { THREE } = api,
-      RING = 40000,
-      CELL = 640,
-      n = Math.round((COVER.x1 - COVER.x0 + 2 * RING) / CELL),
-      in0 = Math.round(RING / CELL),
-      in1 = n - in0,
-      P = [],
-      N = [],
-      K = [],
-      I = [],
-      c = new THREE.Color();
-    for (let j = 0; j <= n; j++)
-      for (let i = 0; i <= n; i++) {
-        const x = COVER.x0 - RING + i * CELL,
-          z = COVER.z0 - RING + j * CELL;
-        P.push(x, height(x, z), z);
-        N.push(0, 1, 0);
-        color(x, 0, z, 1, c, CELL);
-        K.push(c.r, c.g, c.b);
-        if (i === n || j === n || (i >= in0 && i < in1 && j >= in0 && j < in1)) continue;
-        const o = j * (n + 1) + i;
-        I.push(o, o + n + 1, o + 1, o + 1, o + n + 1, o + n + 2);
-      }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3));
-    g.setIndex(I);
-    const mesh = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ vertexColors: true }));
-    mesh.frustumCulled = false;
-    api.add(mesh);
-  }
   // The airfield: hangars and the clubhouse west of 18/36, a windsock where the runways cross
   function furnish(api) {
     const { mat, box, windsock, targetRings } = SW.siteParts.builder(api);
@@ -386,7 +352,8 @@
     windsock(-62, 90, mat(0x9a9d9f));
     targetRings([12, 8, 4], LZ.x, height(LZ.x, LZ.z), LZ.z);
   }
-  const LZ = { x: -15, z: 60 };
+  const LZ = { x: -15, z: 60 },
+    OVER = 40960; // (as far as the camera sees)
 
   let air = null; // this build's air (florida-air.js)
   const W = {
@@ -408,17 +375,23 @@
     seed: 28,
     near: { x0: -340, x1: 340, z0: -560, z1: 400, gx: 340, gz: 480 }, // 2 m
     far: { x0: BASE.x0, x1: BASE.x1, z0: BASE.z0, z1: BASE.z1, gx: 256, gz: 256 },
-    tiles: SW.PHONE
-      ? { x0: BASE.x0, z0: BASE.z0, roots: [1, 1], levels: 8, cell: 20, base: 1, k: 1.6 }
-      : { x0: BASE.x0, z0: BASE.z0, roots: [1, 1], levels: 8, cell: 20, k: 4.4, cache: 1100 },
+    // The ground that is drawn: the map and OVER m past each of its edges, where height and color give its mirror image
+    tiles: {
+      x0: BASE.x0 - OVER,
+      z0: BASE.z0 - OVER,
+      roots: [2, 2],
+      levels: 8,
+      cell: 20,
+      ...(SW.PHONE ? { base: 1, k: 1.6 } : { k: 4.4, cache: 1100 })
+    },
     maxH: 95, // m: nothing here is higher
     sun: [-0.36, 0.86, 0.36], // early afternoon in spring: from the south-west, 60 degrees up
     sunColor: 0xfff4e2,
     sunInt: 3.0,
     hemi: [0xcfe2f8, 0x74745c, 1.05],
     skyGrad: { top: 0x2f6cc0, mid: 0x6ba0da, hor: 0xc3d6e6 },
-    haze: 0xc0d2e2,
-    fog: 0.00004, // m^-1: on a dry spring day you see some 40 km from cloud base
+    haze: 0xc8d2d6,
+    fog: 0.000028, // m^-1: on a clear spring day you see some 40 km from cloud base
     exposure: 0.6,
     sky: { turbidity: 5, rayleigh: 1.2, mie: 0.005, g: 0.82 },
     shadowTint: [0.6, 0.65, 0.78],
@@ -432,7 +405,7 @@
     wind: { alt0: 30, alt1: CLOUD_BASE, mph0: 6, mph1: 9, from0: 0, from1: 12, compass: 180 }, // from the south, a little west of it higher up
     lz: { x: LZ.x, z: LZ.z, out: 100, hgt: 15 }, // (no line of its own: the final is flown into the wind)
     gates: () => [],
-    noGrass: (x, z) => isWater(x, z) || share(BUILT, x, z) > 0.6 || toStrip(x, z) < 0,
+    noGrass: (x, z) => isWater(x, z) || share(BUILT, x, z) > 0.6 || toStrip(x, z) < 8,
     landable: open,
     clearing: (x, z) => onField(x, z) > 0,
     openField: open,
@@ -447,7 +420,6 @@
       api.setLift(P => air.lift(P));
       W.rivalThermals = air.strongOnes; // (the birds circle in them, and the glide help finds them)
       W.newFlight = air.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
-      beyond(api);
       highways(api);
       furnish(api);
     }

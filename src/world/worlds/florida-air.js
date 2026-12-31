@@ -27,9 +27,9 @@
   const { cycle, col, columnShape } = SW.siteAir;
   const LONG = 1700, // m along the wind between two thermals of a street
     WIDE = 3400, // m between two streets
-    STRONG = [2.8, 5.2], // m/s of rising air in the core over the best ground (550 to 1,000 ft a minute; a glider sinks 200 in its circle)
-    SIZE = [190, 320], // m: a core's radius
-    CYCLE = [1000, 1700], // s from one start to the next...
+    STRONG = [3.5, 6.2], // m/s of rising air in the core over the best ground (700 to 1,200 ft a minute; a glider sinks 200 in its circle)
+    SIZE = [220, 360], // m: a core's radius
+    CYCLE = [1400, 2200], // s from one start to the next...
     WORKS = 0.75, // ...and the share of it that it works
     STREET = { up: 0.9, down: 0.55, half: 480, from: 350, full: 1300 }, // m/s up along a street and down between two; m from its middle line; m over the ground
     RO_K = [1, 1, 1.05, 0.95, 0.8], // strength by wind level, None .. Very strong

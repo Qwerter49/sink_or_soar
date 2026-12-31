@@ -51,13 +51,14 @@ async function fly(width, height) {
   P.tick(2);
   shot('fly-1-on-the-cart');
   P.run('launchTap()');
-  const follow = most => {
+  const settle = () => P.tick(1.5), // (the camera catches up with the glider: flyStep does not move it)
+    follow = most => {
     for (let t = 0; t < most && SW.aerotow.on() && P.run('state') === 'flying'; t += dt) {
       P.run('input').roll = Math.max(-1, Math.min(1, -A.bank * 3 - A.x * 0.08));
       P.run('input').pitch = A.phase === 'roll' ? 0 : Math.max(-1, Math.min(1, A.y * 0.3));
       P.run('flyStep(1 / 60, 0)');
     }
-    P.tick(0.05);
+    settle();
   };
   follow(14);
   shot('fly-2-off-the-ground');
@@ -85,12 +86,12 @@ async function fly(width, height) {
     P.run('flyStep(1 / 60, 0)');
     if (!half && S.pos.y > 1400) {
       half = true;
-      P.tick(0.05);
+      settle();
       shot('fly-5-climbing');
       log.push(`1,400 m ${t.toFixed(0)} s after the rope`);
     }
   }
-  P.tick(0.05);
+  settle();
   shot('fly-6-cloud-base');
   shot('fly-7-cloud-base-ahead', { at: [5, 3, 14], look: [0, -0.5, 0] });
   log.push(`${S.pos.y.toFixed(0)} m, ${P.run('state')}`);
