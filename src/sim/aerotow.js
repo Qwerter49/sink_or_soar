@@ -114,14 +114,17 @@
     _e = new THREE.Euler();
 
   const feat = () => !!(window.SW_FEATURES && window.SW_FEATURES.aerotow);
-  const hasField = () => !!(E.world && E.world.places && E.world.places.gazebos);
+  const hasField = () => !!(E.world && (E.world.towField || (E.world.places && E.world.places.gazebos)));
+  // A site with no launch on foot: every flight there starts on the cart (world.towOnly: worlds/florida.js)
+  const towSite = () => !!(SW.worlds[worldKey] && SW.worlds[worldKey].towOnly);
   const picked = () =>
-    feat() &&
-    (mode === 'free' || mode === 'trick') &&
-    worldKey === 'lookout' &&
-    store.get('launchKind') === 'field' &&
-    !SW.fullDay.picked() &&
-    !SW.career.on();
+    towSite() ||
+    (feat() &&
+      (mode === 'free' || mode === 'trick') &&
+      worldKey === 'lookout' &&
+      store.get('launchKind') === 'field' &&
+      !SW.fullDay.picked() &&
+      !SW.career.on());
   const on = () => A.phase === 'wait' || A.phase === 'roll' || A.phase === 'tow';
   const pushOut = () => clamp(-input.pitch, -1, 1); // the bar: 1 pushed out fully, -1 pulled in fully (input.pitch counts a pull in as +)
   const noise = (now, sd, dt) =>
@@ -160,19 +163,40 @@
       far = to.length();
     field = { n, s, mid, hill: mid.clone().addScaledVector(to.normalize(), Math.min(far * 0.4, CIRCLE_R + 250)) };
   }
+  /* The same for a site with runways of its own (world.towField.strips: each [one end, the other], { x, z }): the runway, and the way along it,
+     that points best into the wind W, and a circle that the tug goes straight into from the end of its climb-out. The first in calm air. */
+  function findStrip(W) {
+    let best = null;
+    for (const strip of E.world.towField.strips)
+      for (const [a, b] of [strip, [strip[1], strip[0]]]) {
+        const h = new V3(b.x - a.x, 0, b.z - a.z).normalize(),
+          into = W.speed > 0.3 ? -(W.x * h.x + W.z * h.z) / W.speed : 0;
+        if (!best || into > best.into + 0.02) best = { a, b, h, into };
+      }
+    const { a, b, h } = best,
+      mid = new V3((a.x + b.x) / 2, 0, (a.z + b.z) / 2);
+    field = { mid, hill: new V3(b.x + h.x * 250 + h.z * CIRCLE_R, 0, b.z + h.z * 250 - h.x * CIRCLE_R) }; // (to the left of the way it flies)
+    return best;
+  }
   // end: where the tug pilot lets go, { ft, from: 'launch' } or { ft, from: 'field' }; nothing: TOP over the field
   function start(end) {
     if (!hasField()) return false;
     S.launchG = E.gridH(E.world.start.x, E.world.start.z);
     if (!plane) build();
-    findField();
-    // into the wind: from the end that the wind blows toward. In calm air from the north end.
-    const { n, s } = field,
-      W = SW.wind.mean(E.groundAt(field.mid.x, field.mid.z) + 10, {}),
-      south = new V3(s.x - n.x, 0, s.z - n.z).normalize(),
-      fromNorth = !(W.speed > 0.3) || W.x * south.x + W.z * south.z <= 0,
-      from = fromNorth ? n : s,
+    let from, h;
+    if (E.world.towField) {
+      const { x, z } = E.world.start;
+      ({ a: from, h } = findStrip(SW.wind.mean(E.groundAt(x, z) + 10, {})));
+    } else {
+      findField();
+      // into the wind: from the end that the wind blows toward. In calm air from the north end.
+      const { n, s } = field,
+        W = SW.wind.mean(E.groundAt(field.mid.x, field.mid.z) + 10, {}),
+        south = new V3(s.x - n.x, 0, s.z - n.z).normalize(),
+        fromNorth = !(W.speed > 0.3) || W.x * south.x + W.z * south.z <= 0;
+      from = fromNorth ? n : s;
       h = fromNorth ? south : south.clone().negate();
+    }
     vTow = Math.max(V_TOW_MIN, TOW_K * GL.vStall);
     Object.assign(A, {
       phase: 'wait',

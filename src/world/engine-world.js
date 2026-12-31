@@ -1065,9 +1065,9 @@
       tint: world.shadowTint,
       sunVis,
       height: drawnH,
-      color: (x, y, z, ny, c) => {
+      color: (x, y, z, ny, c, cell) => {
         // solid forest gets the canopy's darker green, so the ground past the canopy's ~3 km reads as the same woods
-        world.color(x, y, z, ny, c);
+        world.color(x, y, z, ny, c, cell);
         const cv = world.canopy ? world.canopy(x, z) : 0;
         if (cv > 0.3) c.multiplyScalar(lerp(1, world.canopyFarK || 0.62, U.smooth(0.3, 0.62, cv)));
         return c;

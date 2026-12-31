@@ -13,9 +13,10 @@ function makeCards(H) {
   const metres = v => Math.round(v * 10) / 10;
   const point = p => ({ x: metres(p.x), z: metres(p.z), r: p.r, name: p.name });
   const cards = {};
-  for (const key of ['lookout', 'hensons', 'hills']) {
-    const w = H.run(`SW.worlds.${key}`),
-      { name, sub, tag, blurb, only, gliders, cloudBase } = w,
+  for (const key of ['lookout', 'hensons', 'hills', 'paradise']) {
+    const w = H.run(`SW.worlds.${key}`);
+    if (!w) continue; // (a site behind a switch that is off on this page)
+    const { name, sub, tag, blurb, only, feature, towOnly, gliders, cloudBase } = w,
       race = H.run('SW.race.on && SW.race.CARD') === w.race ? undefined : w.race; // (Lookout's own race: run-state.js puts it on the card, where it is on)
     H.run('wind.level = 2'); // the launch point moves a few metres with the wind; Medium is the middle
     const card = (cards[key] = {
@@ -25,6 +26,8 @@ function makeCards(H) {
       tag,
       blurb,
       only,
+      feature,
+      towOnly,
       gliders,
       cloudBase,
       race,
@@ -48,7 +51,12 @@ const HEADER = `/* Made by tools/make-site-cards.cjs: do not edit by hand, run i
    Uses: util/util.js. Used by: world/world-files.js, ui/menus.js, modes/comp.js, modes/xc.js, ui/scoreboard-ui.js, app/run-state.js. */
 `;
 module.exports = { makeCards, fileSizes };
+// The last lines of the file: a site behind a switch has a card only where the switch is on.
+const SWITCHED = `// A site behind a switch (its feature: SW.FEAT, src/util/util.js) is on the menu only where that switch is on.
+for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !(SW.FEAT || {})[site.feature]) delete SW.worlds[key];`;
+
 if (require.main === module) {
+  global.SW_FEATURES = { florida: true }; // the sites behind a DEV switch get their card too (docs/DEV-ONLY.md)
   const H = require('../tests/harness.cjs')();
   if (H.errors.length) throw new Error(H.errors.join('\n'));
   const file = path.join(root, 'src/world/worlds/site-cards.js');
@@ -64,7 +72,7 @@ if (require.main === module) {
     cards = Object.entries(makeCards(H)).map(([k, card]) => `  ${k}: ${lines(card)}`);
   fs.writeFileSync(
     file,
-    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\n`
+    `${HEADER}'use strict';\nSW.worldFileSizes = ${JSON.stringify(fileSizes(H), null, 2)};\nObject.assign(SW.worlds, {\n${cards.join(',\n')}\n});\n${SWITCHED}\n`
   );
   console.log(`${path.relative(root, file)}: ${fs.statSync(file).size} bytes`);
 }

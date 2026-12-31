@@ -12,7 +12,7 @@ SW.worldFileSizes = {
   "src/world/worlds/lookout-hidem.js": 44634,
   "src/world/worlds/lookout-hidem2.js": 48923,
   "src/world/worlds/lookout-lz.js": 30927,
-  "src/world/worlds/lookout-launch.js": 49177,
+  "src/world/worlds/lookout-launch.js": 50561,
   "src/world/worlds/lookout-course.js": 16879,
   "src/world/worlds/open-data/lookout-detail.js": 480104,
   "src/world/worlds/open-data/cloudland-detail.js": 419262,
@@ -22,7 +22,7 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/backs-detail.js": 44357,
   "src/world/worlds/open-data/backm-detail.js": 37105,
   "src/world/worlds/open-data/backn-detail.js": 68899,
-  "src/world/worlds/lookout.js": 133085,
+  "src/world/worlds/lookout.js": 136640,
   "src/world/worlds/open-data/hills-detail.js": 85272,
   "src/world/worlds/hills-ground.js": 11382,
   "src/world/worlds/hills.js": 14492,
@@ -32,9 +32,12 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,
   "src/world/worlds/hensons-data.js": 141713,
   "src/world/worlds/hensons-lz-data.js": 53090,
-  "src/world/worlds/hensons.js": 50240,
+  "src/world/worlds/hensons.js": 54647,
   "src/world/worlds/joined.js": 5693,
-  "src/world/worlds/valley-thermals.js": 13655
+  "src/world/worlds/valley-thermals.js": 13655,
+  "src/world/worlds/florida-data.js": 1480389,
+  "src/world/worlds/florida-air.js": 12916,
+  "src/world/worlds/florida.js": 21954
 };
 Object.assign(SW.worlds, {
   lookout: {
@@ -101,5 +104,26 @@ Object.assign(SW.worlds, {
     "xcTasks": {
 
     }
+  },
+  paradise: {
+    "key": "paradise",
+    "name": "Paradise Airsports",
+    "sub": "Florida · aerotow · 7,500 ft cloudbase",
+    "tag": "WILOTREE PARK · GROVELAND, FLORIDA",
+    "blurb": "Flat land and big air. The Dragonfly tows you off the grass at Wilotree Park near Clermont, and from there it is all thermals: strong ones, many of them, under cumulus at 7,500 ft that line up in streets with the wind. South of the field lies the Green Swamp, 50 km of cypress where the lift is weak and there is nowhere to land. Stay high, run under the clouds, and fly around it.",
+    "only": ["free","xc","xs2","xco","xcp","xcs"],
+    "feature": "florida",
+    "towOnly": true,
+    "cloudBase": 2286,
+    "start": {"x":-33,"z":-470},
+    "xcTasks": {
+      "xc": {"name":"Florida: Down 33 and back","short":"Down 33 and back","sub":"Seminole-Lake Gliderport, 29 km","solo":true,"ref":3000,"tps":[{"x":885,"z":14195,"r":1000,"name":"SEMINOLE-LAKE"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
+      "xs2": {"name":"Florida: Clermont and 474","short":"Clermont and 474","sub":"Clermont, Highways 33 and 474, 46 km","solo":true,"ref":4500,"tps":[{"x":7812,"z":-2326,"r":1000,"name":"CLERMONT"},{"x":2289,"z":17507,"r":1200,"name":"HWY 33 AND 474"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
+      "xco": {"name":"Florida: Round the Green Swamp","short":"Round the Green Swamp","sub":"Highways 33 and 474, Dean Still Road, Highways 98 and 471, Lacoochee, Tarrytown, 117 km","solo":true,"ref":9000,"tps":[{"x":2289,"z":17507,"r":1200,"name":"HWY 33 AND 474"},{"x":2404,"z":31431,"r":1500,"name":"DEAN STILL"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"},{"x":-31846,"z":7588,"r":1500,"name":"LACOOCHEE"},{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
+      "xcp": {"name":"Florida: The east side","short":"The east side","sub":"Highway 27, Polk City, 94 km","solo":true,"ref":7500,"tps":[{"x":18429,"z":31050,"r":1500,"name":"HWY 27 AND DEAN STILL"},{"x":2220,"z":38976,"r":1500,"name":"POLK CITY"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}},
+      "xcs": {"name":"Florida: Across the swamp","short":"Across the swamp","sub":"Tarrytown, Highways 98 and 471, 92 km","solo":true,"ref":7200,"tps":[{"x":-20409,"z":-2326,"r":1500,"name":"TARRYTOWN"},{"x":-20492,"z":31722,"r":1500,"name":"HWY 98 AND 471"}],"goal":{"x":0,"z":60,"r":400,"name":"LZ GOAL"}}
+    }
   }
 });
+// A site behind a switch (its feature: SW.FEAT, src/util/util.js) is on the menu only where that switch is on.
+for (const [key, site] of Object.entries(SW.worlds)) if (site.feature && !(SW.FEAT || {})[site.feature]) delete SW.worlds[key];
