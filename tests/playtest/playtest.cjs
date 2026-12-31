@@ -47,7 +47,7 @@ function start({ root, out = '.', width = 800, height = 450, gfx = 'phone', leve
   const style = doc.createElement('style');
   style.textContent = css; // so that hidden parts of the page count as hidden in screenText()
   doc.head.appendChild(style);
-  for (const [k, v] of Object.entries({ callsign: 'Tester', ...saved })) win.localStorage.setItem('groundhorny.' + k, String(v)); // (no name, and the first start asks for one)
+  for (const [k, v] of Object.entries({ callsign: 'Tester', ctrlSeen: 'touch,tilt,keys,pad,twin', ...saved })) win.localStorage.setItem('groundhorny.' + k, String(v)); // (no name, and the first start asks for one)
   for (const [k, v] of Object.entries(storage)) win.localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); // raw keys
   addCanvas2D(win);
 

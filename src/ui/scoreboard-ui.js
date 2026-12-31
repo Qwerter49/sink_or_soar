@@ -329,6 +329,7 @@ function beginCountdown() {
     SW.flightLog.begin('aerotow');
     store.set('flights', String((parseInt(store.get('flights') || '0', 10) || 0) + 1)); // from the cart in the landing field (src/sim/aerotow.js)
   }
+  SW.controlsCard.due(); // the training hills: how to steer, once for each way (ui/controls-card.js)
 }
 $('btnFly').addEventListener('click', () => {
   if (state === 'loading') return;
@@ -363,6 +364,7 @@ $('btnMenu').addEventListener('click', toMenu);
 $('btnQuit').addEventListener('click', toMenu);
 function togglePause() {
   if (SW.dream.on()) return; // (no pause menu in the dream; it has SKIP: scenes/dream-flight.js)
+  if (SW.controlsCard.open()) return SW.controlsCard.close(); // (Esc, P or Start put the card away first: ui/controls-card.js)
   if (['flying', 'ready', 'launch', 'watch', 'setup'].includes(state)) {
     prevState = state;
     state = 'paused';
@@ -381,9 +383,11 @@ function resume() {
   pauseMenu.hidden = true;
   state = prevState;
 }
+// Back from the pause menu onto a launch: a way of steering just picked there is told first (ui/controls-card.js)
 $('btnPause').addEventListener('click', togglePause);
 $('btnCam').addEventListener('click', toggleCam);
 $('btnResume').addEventListener('click', resume);
+$('btnResume').addEventListener('click', () => SW.controlsCard.due());
 $('btnCalib').addEventListener('click', () => {
   calibrate();
   showFlash('LEVEL SET', false);

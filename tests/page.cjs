@@ -354,6 +354,7 @@ function open({
   const store = new Map([
     ['groundhorny.dayHigh', 'hot'],
     ['groundhorny.callsign', 'Tester'], // (career mode asks for a name before anything: ui/career-ui.js)
+    ['groundhorny.ctrlSeen', 'touch,tilt,keys,pad,twin'], // (no controls card over a launch at the hills: ui/controls-card.js)
     ['groundhorny.tryouts', '0'], // (the ideas being tried out: app/tryouts.js)
     ['groundhorny.flySpeed', '1'], // (the tests that time things run at 100%: app/main-loop.js)
     ['groundhorny.goldenDoor', 'classic'], // (these tests are of the classic game: they go in past Golden Hour's start screen, golden/boot.js)

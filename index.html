@@ -306,9 +306,19 @@
       <button class="btn ghost" id="btnHud">HUD SETTINGS</button>
       <button class="btn ghost" id="btnGfx">GRAPHICS</button>
       <button class="btn ghost" id="btnSoundPause">SOUND</button>
+      <button class="btn ghost" id="btnCtrlPause">CONTROLS</button>
       <button class="btn ghost" id="btnHowPause">HOW TO FLY</button>
       <button class="btn ghost devOnly" id="btnDevPause">DEV</button>
     </div>
+  </div>
+</div>
+
+<div class="overlay" id="ctrlCard" hidden>
+  <div class="card">
+    <span class="eyebrow">YOUR CONTROLS</span>
+    <h2 id="ctrlTitle"></h2>
+    <div id="ctrlBody"></div>
+    <div class="row"><button class="btn" id="btnCtrlOk">GOT IT</button></div>
   </div>
 </div>
 
@@ -703,6 +713,7 @@ SW_ULTRA(['core', 'textures', 'clouds', 'clouds-max', 'post', 'fog', 'tree-air',
 <script src="src/ui/talk-words.js"></script>
 <script src="src/ui/weather-report.js"></script>
 <script src="src/ui/howto.js"></script>
+<script src="src/ui/controls-card.js"></script>
 <script src="src/ui/graphics-settings.js"></script>
 <script src="src/dev/dev-tools.js"></script>
 <script src="src/dev/dev-screen.js"></script>

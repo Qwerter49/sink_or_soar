@@ -752,6 +752,16 @@
       run: () => flight('race')
     },
     {
+      id: 'controls-card',
+      phone: true,
+      builds: 'Build 732',
+      title: 'Training hills: your controls, at the start',
+      do: 'GO opens lesson 1. Read the card, press GOT IT, then launch. Change STEERING in the pause menu and resume while still standing, or press CONTROLS there.',
+      look: 'Does it match how you actually steer? One glance enough? Nothing to scroll?',
+      saved: { world: 'hills', ctrlSeen: '', lessons: 0, lessonList: 5 },
+      run: () => SW.lessons.start(0)
+    },
+    {
       id: 'dream-fly',
       group: 'must',
       order: 10,
