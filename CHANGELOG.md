@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 718 (DEV only): Florida, stronger thermals. The best ones now climb at 1,500 ft a minute. Most are gentler, about 500, and one in ten gives 1,000 or more, so it pays to look for the good clouds.
 - DEV Build 717 (DEV only): career mode, you live in a camper van. Each day begins at sunrise in your converted Sprinter, parked beside the set-up area with its door open to the launch. Everything a day needs is decided in there: the weather on the radio, now with a simple "When to fly" at the bottom, sleep and rest on the bed, breakfast and coffee for some energy, the job board, the map, your tasks and logbook, the shop and events on your phone, and your gliders and repairs under the bed. The day's clock stands still in the van. Outside is for flying, and TO THE VAN (or a tap on it) takes you back in at any hour.
 - DEV Build 716: Max graphics, the ground and the trees below you stay sharp while you run and take off. Until now they smeared as soon as you moved, most of all right after launch, and the joints in the concrete under the glider vanished. The other graphics levels are as they were.
 - DEV Build 715: career mode, the early weather days come in a new order: first a light crosswind (6th flight), then the evening glass-off (9th), ridge lift (11th), gentle thermals (13th) and the bumpier day (17th). Dusty can skip the clock to the right time for each, so there is no waiting.

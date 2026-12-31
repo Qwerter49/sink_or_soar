@@ -12,7 +12,7 @@ SW.worldFileSizes = {
   "src/world/worlds/lookout-hidem.js": 44634,
   "src/world/worlds/lookout-hidem2.js": 48923,
   "src/world/worlds/lookout-lz.js": 30927,
-  "src/world/worlds/lookout-launch.js": 50561,
+  "src/world/worlds/lookout-launch.js": 51442,
   "src/world/worlds/lookout-course.js": 16879,
   "src/world/worlds/open-data/lookout-detail.js": 480104,
   "src/world/worlds/open-data/cloudland-detail.js": 419262,
@@ -36,7 +36,7 @@ SW.worldFileSizes = {
   "src/world/worlds/joined.js": 5693,
   "src/world/worlds/valley-thermals.js": 13655,
   "src/world/worlds/florida-data.js": 1480389,
-  "src/world/worlds/florida-air.js": 12916,
+  "src/world/worlds/florida-air.js": 12922,
   "src/world/worlds/florida.js": 21954
 };
 Object.assign(SW.worlds, {

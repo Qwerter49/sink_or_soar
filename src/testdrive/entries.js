@@ -251,10 +251,10 @@
     },
     {
       id: 'florida',
-      builds: 'Build 711',
+      builds: 'Build 711, 718',
       title: 'Florida: Paradise Airsports and the Green Swamp',
       do: 'Tow up, find a thermal, climb to 7,500 ft and run under the clouds to the south. Then pick Round the Green Swamp on the menu.',
-      look: 'Are the thermals strong and close enough? Does it look like Florida from up there? Can you find your way by the roads and lakes?',
+      look: 'The best thermals climb at 1,500 ft a minute, most at about 500: is that right? Does it look like Florida from up there? Can you find your way by the roads and lakes?',
       saved: { world: 'paradise', mode: 'free' },
       run: () => world(beginCountdown)
     },
