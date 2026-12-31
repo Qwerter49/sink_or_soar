@@ -4,6 +4,7 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 716: Max only, the picture stays sharp in motion (`KEEP`, `CLOSE`, `CORE`, `FLOOR` in `src/render/ultra/lens.js`). The owner saw the ground blur at launch. The cause: the old frames counted for too much where things pass by fast, and the ground under the glider was taken for a part of it. Measured off the ramp at Lookout, the trees below kept about 60% of their detail in motion before and about 90% now. To try, on a computer on Max: TEST CHANGES, "Sharp ground at launch on Max"; look for flicker in the leaves when you turn fast. Not looked at yet: Henson's Gap, other graphics cards, the frame rate.
 Build 715: the weather days of 704 in the owner's order (crosswind 6, glass-off 9, ridge 11, thermals 13, then bumpy 17), and Dusty offers to skip the clock to each (`at` in `src/modes/career-weather.js`; `skipTo` in `src/ui/career-ui.js`). Nobody flies you to the field on the glass-off day now, not the ridge day. To try: the "Career weather 1 to 5" entries in TEST CHANGES.
 Build 714: flights that start in the air open prone (`poseAtOnce` in `src/render/glider-model.js`, called by `placeFlying` and the aerotow's start; test: `npm run air-starts`). To try: TEST CHANGES, "Flights in the air start lying down", or any flight with the start set to tow.
 

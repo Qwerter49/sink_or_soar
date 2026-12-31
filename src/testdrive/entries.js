@@ -156,6 +156,14 @@
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
     {
+      id: 'max-sharp-launch',
+      builds: 'Build 716',
+      title: 'Sharp ground at launch on Max',
+      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Launch, and watch the ramp and the trees below you.',
+      look: 'Do they stay sharp while you move? Any flicker in the leaves when you turn fast?',
+      run: ramp
+    },
+    {
       id: 'weather2-cross',
       builds: 'Build 715',
       title: 'Career weather 1. a light crosswind, flight 6',

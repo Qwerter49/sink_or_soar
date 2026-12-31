@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 716: Max graphics, the ground and the trees below you stay sharp while you run and take off. Until now they smeared as soon as you moved, most of all right after launch, and the joints in the concrete under the glider vanished. The other graphics levels are as they were.
 - DEV Build 715: career mode, the early weather days come in a new order: first a light crosswind (6th flight), then the evening glass-off (9th), ridge lift (11th), gentle thermals (13th) and the bumpier day (17th). Dusty can skip the clock to the right time for each, so there is no waiting.
 - DEV Build 714: a flight that starts in the air (on tow, over the landing field, right before a landing, the great flying day) opens with the pilot already lying in the harness, hands on the bar. Until now the pilot hung upright for the first moment and then lay down.
 - DEV Build 713: the line for the ramp now goes to the right, so the grass by the office is yours. The other pilots set their gliders up right of the ramp and wait there along the kerb. In the room that makes, a camper van is parked by the road next to the set-up area, close to your glider (DEV only): it will be your home in career mode.
