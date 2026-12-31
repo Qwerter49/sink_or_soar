@@ -146,6 +146,7 @@ function pickedWind() {
   return Math.min(windMost(), st !== null && WLEVELS[+st] ? +st : wind.level);
 }
 function resetRun() {
+  if (SW.flightLog) SW.flightLog.left(); // (before the clock and the tallies are cleared: services/flight-log.js)
   SW.day.stop(); // midday, unless a Full day starts its clock right after this (src/modes/full-day.js begin)
   {
     // competition days and daily flying bring their own wind (SW.comp.wind, SW.fullDay.windLevel); any other flight goes back to the wind picked in the menu

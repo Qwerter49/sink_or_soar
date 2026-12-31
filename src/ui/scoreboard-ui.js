@@ -25,9 +25,12 @@ SW.pilot = { name: () => B.cleanCallsign(store.get('callsign')), setName: setCal
 // What the flight that just ended is worth on the shared scoreboard (tools/scores/README.md says what counts).
 let ranked = true; // false for a tow or a DEV start (beginCountdown)
 function shareRun(kind, final) {
-  const hurt = S.injured || (xcMode() && youInjured());
-  if (!ranked || hurt || kind === 'crash' || (worldKey !== 'lookout' && worldKey !== 'hensons')) return SW.online.flight({});
-  const f = { site: worldKey };
+  const hurt = S.injured || (xcMode() && youInjured()),
+    how = hurt ? 'injured' : kind === 'crash' ? (SW.breakup.soft() ? 'parachute' : 'crash') : kind === 'end' ? 'ended' : kind,
+    log = SW.flightLog.end(how, final),
+    more = log ? { log } : {};
+  if (!ranked || hurt || kind === 'crash' || (worldKey !== 'lookout' && worldKey !== 'hensons')) return SW.online.flight(more);
+  const f = { site: worldKey, ...more };
   if (ffOn()) {
     f.air = Math.round(FF.air * 10) / 10;
     f.dist = Math.round(Math.max(FF.far, xcMode() ? SW.xc.distance(S.pos) : 0));
@@ -131,7 +134,9 @@ function renderAll() {
     }
   );
   boardNote.textContent =
-    'Stored on the game\u2019s server: your pilot name, a random ID, your best flights and how many you have flown. No email, no location. ' +
+    (SW.FEAT.flightLog
+      ? 'Stored on the game\u2019s server: your pilot name, a random ID and each flight (when, site, glider, mode, time, distance, height, score, how it ended, phone or computer). No email, no location. '
+      : 'Stored on the game\u2019s server: your pilot name, a random ID, your best flights and how many you have flown. No email, no location. ') +
     (SW.pilot.name() ? `You fly as ${SW.pilot.name()}.` : 'Set your name in SETTINGS (PILOT).');
 }
 // The page's parts for the side that is showing.
@@ -314,13 +319,16 @@ function beginCountdown() {
     SW._towing = true;
     try {
       startAirborne('l2000');
+      SW.flightLog.begin('tow');
       store.set('flights', String((parseInt(store.get('flights') || '0', 10) || 0) + 1));
     } finally {
       SW._towing = false;
     }
   } // aerotow start (free flight / freestyle, menus.js)
-  else if (SW.aerotow && SW.aerotow.picked() && !SW._towing && SW.aerotow.start())
+  else if (SW.aerotow && SW.aerotow.picked() && !SW._towing && SW.aerotow.start()) {
+    SW.flightLog.begin('aerotow');
     store.set('flights', String((parseInt(store.get('flights') || '0', 10) || 0) + 1)); // from the cart in the landing field (src/sim/aerotow.js)
+  }
 }
 $('btnFly').addEventListener('click', () => {
   if (state === 'loading') return;

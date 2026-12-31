@@ -1,7 +1,8 @@
 /* The shared scoreboard's side in the game: a random id for this device, what is sent to the server (tools/scores/worker.js) and what is asked of it.
      SW.online.on()           is there a shared scoreboard here? Only with SW_FEATURES.online, a server address, and on the game's own web addresses
      SW.online.visit()        the game was opened
-     SW.online.flight(f)      a flight ended: f = { site, air (s), dist (m), comp (points), aero (points) }; {} for one that goes on no board
+     SW.online.flight(f)      a flight ended: f = { site, air (s), dist (m), comp (points), aero (points), log }; no site for one on no board
+     SW.online.left(log)      a flight was left before its end (services/flight-log.js makes the records)
      SW.online.top(board, period)   Promise of [{ name, value, site, at, you }] ('time' 'dist' 'comp' 'aero'; 'all' or 'week')
      SW.online.sharing() / share(yes)   the player's own switch: off, and nothing is sent
    A flight that could not be sent waits in the saves and goes with the next one. Nothing here ever holds up or breaks a flight.
@@ -34,9 +35,10 @@
       return [];
     }
   };
-  async function post(flight) {
+  async function post(flight, log) {
     const body = { player: playerId(), copy: copy(), name: SW.pilot.name(), build: String(window.SW_BUILD.n) };
     if (flight) body.flight = flight;
+    if (log) body.log = log;
     // (plain text, so the browser sends it without asking the server first)
     const r = await fetch(url() + '/report', {
       method: 'POST',
@@ -51,14 +53,19 @@
   // The flights that wait, oldest first; one that fails stays with all behind it.
   async function flush() {
     for (let list = waiting(); list.length; list = waiting()) {
-      const { at, ...f } = list[0],
+      const { at, log, left, ...f } = list[0],
         ago = Math.round((Date.now() - at) / 1000);
       if (ago > 60) f.ago = ago;
-      await post(f);
+      await post(left ? null : f, log && (ago > 60 ? { ...log, ago } : log));
       store.set('outbox', JSON.stringify(waiting().slice(1)));
     }
   }
   const send = job => (queue = queue.then(job).catch(() => {}));
+  function keep(item) {
+    if (!on() || !sharing() || testing()) return queue;
+    store.set('outbox', JSON.stringify([...waiting(), { ...item, at: Date.now() }].slice(-WAITING)));
+    return send(flush);
+  }
 
   SW.online = {
     on,
@@ -75,11 +82,9 @@
         await flush();
       });
     },
-    flight(f) {
-      if (!on() || !sharing() || testing()) return queue;
-      store.set('outbox', JSON.stringify([...waiting(), { ...f, at: Date.now() }].slice(-WAITING)));
-      return send(flush);
-    },
+    flight: keep,
+    // A flight left before its end: its record only, and it is not counted as a flight that ended
+    left: log => keep({ left: true, log }),
     async top(board, period) {
       await queue; // (the flight just flown is on the list)
       const r = await fetch(`${url()}/top?board=${board}&period=${period}&copy=${copy()}&player=${sharing() ? playerId() : ''}`);

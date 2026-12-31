@@ -777,6 +777,15 @@
           },
           () => {}
         )
+    },
+    {
+      id: 'name-first',
+      builds: 'Build 722',
+      title: 'Your name at the first start',
+      do: 'Type a name or tap SUGGEST ONE, then THAT\u2019S ME.',
+      look: 'A brand new player is asked this before anything else, on every kind of device.',
+      saved: { callsign: '' },
+      run: () => SW.careerUi.page('name', SW.careerUi.close, true)
     }
   ];
   if (window.TEST_DRIVE) TEST_DRIVE.prepare(window.TEST_CHANGES);

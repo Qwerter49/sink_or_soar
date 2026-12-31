@@ -140,6 +140,7 @@ function canLand() {
 /* The result screen, ms after the touchdown or crash. On a cross-country day with other pilots the rest of the day is flown out first (it
      decides your placing), right away and a slice a frame (SW.rivals.flyOut), so the game never freezes. */
 function resultAfter(kind, ms, lost) {
+  SW.flightLog.down(kind);
   const t0 = performance.now(),
     go = () => setTimeout(() => showResult(kind, lost), Math.max(0, ms - (performance.now() - t0)));
   if (ffOn() && xcMode() && SW.xc.task && !SW.xc.task.solo) SW.rivals.flyOut(rivalT, go, Math.max(ms, 1500));

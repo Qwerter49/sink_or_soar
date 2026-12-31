@@ -197,6 +197,7 @@ function startLaunch() {
   if (stop) return SW.career.timeShut() ? SW.careerUi.page('hours') : showFlash(stop, 'bad');
   SW.launchStance.begin(); // (the bar, the nose and the wings stay as they are held)
   state = 'launch';
+  SW.flightLog.begin('foot');
   store.set('flights', String(flightsFlown() + 1));
   showFlash('GO!', 'trick');
   beep(1040, 0.2, 0.15);

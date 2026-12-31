@@ -5,7 +5,7 @@
      entered()    you stand at the set-up area (ui/setup-area.js): the course picked among the tasks is put up
      setupLine()  the line and buttons there, once a frame; returns why you may not go to the ramp, or ''
      show()       puts a page of its own on the overlay (ui/weather-report.js)
-     The first CAREER asks for the pilot's name (PAGES.name), once; the LOGBOOK changes it
+     The pilot's name (PAGES.name): asked at the very first start (SW_FEATURES.flightLog), else by the first CAREER; the LOGBOOK changes it
      hud()        the task and how far along it is, in the air (ui/hud.js); corner(): the next corner of the box pattern, for the marker
      judge()      from showResult (ui/menus.js), before the Full day writes the flight down: returns a function that puts the words on the results
      dayShown()   the results of a whole day (ui/setup-area.js)
@@ -523,7 +523,7 @@ SW.careerUi = (() => {
     acts[name](value);
   });
   const CLOSE = ['BACK', close];
-  const page = name => PAGES[name]();
+  const page = (name, ...more) => PAGES[name](...more);
   // A career card that is due: a person tells it (ui/talk-words.js)
   function showCard(key) {
     const words = SW.talkWords.card(key);
@@ -634,7 +634,7 @@ SW.careerUi = (() => {
 
   const PAGES = {
     // Who are you? then: where to go once the name is kept. BACK keeps none
-    name(then) {
+    name(then, first) {
       const old = SW.pilot.name();
       const save = () => {
         const words = SW.board.cleanCallsign($('pilotName').value);
@@ -644,6 +644,7 @@ SW.careerUi = (() => {
         }
         $('pilotName').blur();
         SW.pilot.setName(words);
+        if (first) SW.online.visit(); // (the name is on the owner's page at once)
         then();
       };
       const put = words => ($('pilotName').value = words.slice(0, MAX_NAME));
@@ -656,9 +657,9 @@ SW.careerUi = (() => {
           `<div class="ccName"><input id="pilotName" class="field" maxlength="${MAX_NAME}" autocomplete="nickname" autocapitalize="words" spellcheck="false" enterkeyhint="done" placeholder="Pilot name" aria-label="Pilot name">` +
           `${button('suggest:1', 'SUGGEST ONE')}</div>` +
           (pad.on ? letterKeys() : '') +
-          '<p class="fine ccAsk" id="pilotNote">Other pilots will see it. You can change it in SETTINGS or the LOGBOOK.</p>',
+          `<p class="fine ccAsk" id="pilotNote">Other pilots will see it${first ? ', and your flights are recorded under it' : ''}. You can change it in SETTINGS or the LOGBOOK.</p>`,
         buttons: [
-          ['BACK', old ? then : close, true],
+          ...(first ? [] : [['BACK', old ? then : close, true]]),
           ...(!old && !C.started() && SW.careerLink.on() ? [['TYPE A CODE', () => SW.careerLinkUi.enter(), true]] : []),
           [old ? 'SAVE' : "THAT'S ME", save]
         ],
@@ -1377,3 +1378,5 @@ SW.careerUi = (() => {
     page
   };
 })();
+// The very first start asks who you are, so that every flight has a pilot's name (not under a test driver, which has nobody to ask)
+if (SW.FEAT.flightLog && !SW.pilot.name() && !navigator.webdriver) SW.careerUi.page('name', SW.careerUi.close, true);

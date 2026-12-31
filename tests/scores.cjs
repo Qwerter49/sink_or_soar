@@ -70,7 +70,7 @@ function d1() {
   check((await call('/admin')).status === 401, 'the private page needs the password');
   const auth = { authorization: 'Basic ' + btoa('jay:secret') };
   const page = await (await call('/admin', { headers: auth })).text();
-  check(page.includes('Ada') && page.includes('F u c k') && page.includes('2 on the game'), 'the private page lists who has played');
+  check(page.includes('Ada') && page.includes('F u c k') && page.includes('2 players'), 'the private page lists who has played');
   await call('/admin', {
     method: 'POST',
     headers: { ...auth, origin: BASE, 'content-type': 'application/x-www-form-urlencoded' },
@@ -112,6 +112,46 @@ function d1() {
   P.run("$('optShare').checked = false; SW.online.share(false)");
   await fly('free', 'end');
   check(count('SELECT flights AS n FROM players') === 3, 'with sharing off nothing is sent');
+  /* ---------- The record of each flight ---------- */
+  P.run("$('optShare').checked = true; SW.online.share(true)");
+  await P.wait(1);
+  env.DB.raw.exec('UPDATE players SET last_flight = 0; DELETE FROM flights');
+  P.run("mode = 'free'; SW.flightLog.begin('foot'); ffReset(); elapsed = 640; FF.air = 600; showResult('end')");
+  await P.run('SW.online.top("time", "all")');
+  await P.wait(0.2);
+  const flown = () => env.DB.raw.prepare('SELECT * FROM flights ORDER BY id').all();
+  let f = flown()[0];
+  check(
+    f && f.mode === 'free' && f.site === 'lookout' && f.air === 600 && f.how === 'ended' && f.glider && f.place === 'main',
+    'a flight is kept with its mode, site, glider, time and ending: ' + JSON.stringify(f)
+  );
+  const ended = count('SELECT flights AS n FROM players');
+  P.run("SW.flightLog.begin('foot'); ffReset(); FF.air = 45; resetRun()");
+  await P.run('SW.online.top("time", "all")');
+  await P.wait(0.2);
+  f = flown()[1];
+  check(
+    f && f.how === 'left' && f.air === 45 && count('SELECT flights AS n FROM players') === ended,
+    'a flight left early is kept, not counted'
+  );
+  await send({ player: a, copy: 'main', name: 'Ada', build: '1', flight: { site: 'hensons', air: 300, dist: 900 } });
+  check(
+    count("SELECT COUNT(*) AS n FROM flights WHERE site = 'hensons' AND air = 300") === 1,
+    'a build without the record still gets a row'
+  );
+  const text = async (path, init) => (await call(path, init)).text();
+  check((await text('/admin')).includes('list of all players'), 'the private page says what it is for');
+  const signed = await call('/admin', {
+    method: 'POST',
+    headers: { origin: BASE, 'content-type': 'application/x-www-form-urlencoded' },
+    body: 'password=secret'
+  });
+  const cookie = (signed.headers.get('set-cookie') || '').split(';')[0];
+  const all = await text('/admin', { headers: { cookie } });
+  check(all.includes('All players') && all.includes('Tester') && all.includes('10 min'), 'its password box signs in and lists the players');
+  const one = await text(`/admin?player=${a}&copy=main`, { headers: { cookie } });
+  check(one.includes('hensons'), "a player's own flights are listed");
+
   process.exit(bad ? 1 : 0);
 })().catch(e => {
   console.error(e);
