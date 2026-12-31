@@ -591,6 +591,37 @@ body.scenic #pauseMenu #btnEnd {
   font-size: clamp(12px, 1.2vw, 15px);
   color: var(--n-soft);
 }
+/* the pictures of a leg: small prints stuck in beside its note, each a little askew */
+#scenic .sNote.sHas {
+  grid-template-columns: 5.2em 1fr auto;
+}
+#scenic .sShots {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+#scenic .sShots img {
+  display: block;
+  height: clamp(40px, 6.4vh, 58px);
+  width: auto;
+  border: 3px solid #fbf8ee;
+  box-shadow: 0 1px 4px rgba(20, 20, 15, 0.4);
+  transform: rotate(-1.6deg);
+  transition: transform 0.25s ease;
+  transform-origin: right center;
+  pointer-events: auto;
+}
+#scenic .sShots img:nth-child(even) {
+  transform: rotate(1.4deg);
+}
+#scenic .sShots img.sBig,
+#scenic .sShots img:hover {
+  transform: scale(3.2) rotate(0deg);
+  position: relative;
+  z-index: 3;
+}
 #scenic .sLine:empty {
   display: none;
 }

@@ -50,8 +50,9 @@ A sight is seen from within 330 m. Each has a cloud of its own close by, since o
 | `src/scenic/air.js` | the mode's own sky: the hour's light, a low cloud base, one cumulus over every thermal, the lift under it |
 | `src/scenic/flight.js` | the calm flight: soft hands, the line, the circle under a cloud, the landing, where the glide reaches |
 | `src/scenic/rules.js` | the trip, the legs, the look around, the landing, the journal notes; the three hooks |
-| `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown) and plain stand-in shapes |
+| `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown, journal) and plain stand-in shapes |
 | `src/scenic/hud.js`, `scenic.css` | every screen, in the simulator's own journal look |
+| `src/scenic/album.js` | the day's pictures: taken by itself at each sight and landing, shown in the journal, kept only in memory |
 | `src/scenic/boot.js` | the tile on the home page, the way in and out |
 | `src/scenic/fx/*.js` | the field, the line, lift hints, sights, touchdown puff, leaves, dusk, mist (`stage.js` wires them to the events) |
 | `src/audio/calm-sound.js` | music, place sounds and effects, all made in code |
@@ -64,6 +65,7 @@ Four lines, each a no-op unless the mode is on:
 - `src/sim/launch.js`: `SW.scenic.tapped()` first in `launchTap()` (the controller's A).
 - `src/audio/music.js`: the recorded music rests while `SW.calmSound.on`.
 
+`album.js` wraps `SW.clips.frame` while a day is on (the call right after each picture is drawn) to copy a picture when one is wanted.
 `flight.js` also puts two modes in front of `SW.autopilot.modes` (the circle and the glide) and wraps `SW.autopilot.tapped`, so that a
 tap is the mode's own while it is on. `air.js` wraps `SW.engine.liftAt` and sets `SW.day.now` while a trip runs, and puts both back.
 `rules.js` borrows a free flight at the route's site and puts back the mode, site, wind, glider and day the menu had picked.
