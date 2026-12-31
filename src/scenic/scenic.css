@@ -98,6 +98,9 @@ body.scenic #pauseMenu #btnEnd {
 #scenic .sTo span.sOk {
   color: var(--n-ok);
 }
+#scenicTo[hidden] + .sTool {
+  margin-left: auto; /* (the pause button keeps its corner while the box beside it is away) */
+}
 #scenic .sTool {
   background: rgba(239, 230, 207, 0.9);
   border: 0;
