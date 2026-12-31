@@ -506,24 +506,27 @@ vec3 swLit(vec4 ph, vec3 v, vec3 sunC, vec3 skyC, out vec3 sky) { // sky: the pa
   return c; }
 `;
   /* The sheet of treetops is a smooth skin over the crowns, and seen at a low angle a flat picture on it smears. Up to RELIEF[1] m away the sight
-     line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them. */
+     line is followed down among the crowns, whose height is how much sun the picture has there: near crowns hide the gaps behind them.
+     top: how high among them it ended, 0..1. */
   // The side of a wood, as seen from low down: along: the place across the sight line (m)
   const SIDE = `vec4 swTrunks(vec3 at, float along) { vec2 e = vec2(distance(at, cameraPosition) * 0.0013, 0.0) / 1024.0;
   vec4 t = textureGrad(tCrown, vec2(along, at.y * 1.4) / 1024.0, e, e.yx); return vec4(vec3(0.042, 0.064, 0.024) * (0.5 + 0.75 * t.b), (0.12 + 0.95 * min(0.7, t.r)) * uPRoom.x); }
 `;
   const RELIEF = [1300, 2300], // m: full relief, none
     AMONG = `uniform sampler2D tCrown;
-vec4 swAmong(vec3 at, vec3 n) {
-  vec2 p = at.xz, px = dFdx(p), py = dFdy(p); vec3 v = at - cameraPosition; float far = length(v); v /= far;
-  float k = 1.0 - smoothstep(${RELIEF[0].toFixed(1)}, ${RELIEF[1].toFixed(1)}, far), low = 1.0 - smoothstep(0.3, 0.62, dot(-v, n)); k *= low;
+vec4 swAmong(vec3 at, vec3 n, out float top) {
+  top = 1.0; vec2 p = at.xz, px = dFdx(p), py = dFdy(p); vec3 v = at - cameraPosition; float far = length(v); v /= far;
+  float k = 1.0 - smoothstep(${RELIEF[0].toFixed(1)}, ${RELIEF[1].toFixed(1)}, far), s = dot(-v, n), low = 1.0 - smoothstep(0.3, 0.62, s); k *= low;
   if (k <= 0.0) return swPhoto(p, px, py);
   vec2 d = normalize(v.xz); float e = max(length(px), length(py)), one = far * 0.0013; // one: a pixel's width there (m)
   vec2 gx = vec2(-d.y, d.x) * max(one, min(length(px), length(py))), gy = d * mix(e, min(e, one * 2.2), k);
-  float reach = 24.0 * k, h = 1.0, t, over = 0.08; vec2 q = p; vec4 c = vec4(0.0), last;
+  float reach = min(36.0, 10.0 * sqrt(1.0 - s * s) / max(s, 0.05)) * k, h = 1.0, // (as far as the line goes while it sinks 10 m, the depth of the crowns)
+    t, over = 0.08; vec2 q = p; vec4 c = vec4(0.0), last;
   for (int i = 0; i < 12; i++) { h = 1.0 - (float(i) + 0.5) / 12.0; last = c; q = p + d * reach * (0.7 - h); c = swPhoto(q, gx, gy); t = smoothstep(0.0, 0.6, c.a * uPRoom.y);
     if (t >= h) { // hit, somewhere between the last step (over: how far that one was above the crowns) and this one
       float w = over / max(over + t - h, 1e-3); if (i > 0) c = mix(last, c, w); h += (1.0 - w) / 12.0; q = p + d * reach * (0.7 - h); break; }
     over = h - t; }
+  top = h;
   float f = k * (1.0 - smoothstep(750.0, 1400.0, far)) * smoothstep(0.085, 0.055, c.g) * step(c.a, 0.9); // the sprays of leaves on a crown, finer than the picture's texels
   if (f > 0.0) { // on top of a crown laid flat, on its side standing up (a picture from above has nothing to say about sides)
     vec2 g = vec2(one, 0.0) / 1024.0, u = q / 1024.0, s = vec2(d.x * d.x > 0.5 ? q.y : q.x, at.y + h * 9.0) / 1024.0;
@@ -540,6 +543,13 @@ vec4 swAmong(vec3 at, vec3 n) {
   if (swNear < 0.5 && swEye.y < -0.14 && swYard(vGPos.xz) > 0.5) { vec2 go = swEye.xz / -swEye.y; // (lower than 8 degrees you see over a yard, not into it)
     for (int i = 1; i <= 6; i++) { float t = float(i) / 6.0; vec2 q = vGPos.xz + go * t * ${DEEP.toFixed(1)}; if (swYard(q) < 0.5) { swWall = t; swWallAt = vec3(q.x, vGPos.y - t * ${DEEP.toFixed(1)}, q.y); break; } }
     if (swWall == 0.0) discard; }
+`;
+  /* The sheet ends in a smooth line where a wooded hill stands against what is behind it. Within CREST m of that line the gaps between the crowns
+     are cut out of it. How far the line is follows from how fast the sheet turns away from the eye (swTurn: its slope toward you, 0 at the line). */
+  const CREST = 5, // m
+    ABOVE = `  float swTurn = dot(-swEye, normalize(vWoodN)), swLine = max(swTurn, 0.0) * distance(vGPos, cameraPosition) * length(dFdx(swEye)) / max(2.0 * length(vec2(dFdx(swTurn), dFdy(swTurn))), 1e-6);
+`,
+    CUT = `  if (swTurn < 0.3 && swNear < 0.5 && swWall == 0.0 && swC.g < 0.075 && swLine < (1.0 - swTop) * ${CREST.toFixed(1)} * (1.0 - smoothstep(${RELIEF[0].toFixed(1)}, ${RELIEF[1].toFixed(1)}, distance(vGPos, cameraPosition)))) discard;
 `;
   const CROWN = { value: null };
   const OUT = /vec3 outgoingLight = [^;]+;/, // three.js: all light together
@@ -635,21 +645,25 @@ vec4 swAmong(vec3 at, vec3 n) {
       sh.uniforms.uWoodSide = X.alps.side;
       Object.assign(sh.uniforms, yards.U);
       sh.vertexShader =
-        'varying vec3 vWoodN;\n' +
-        sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal;');
+        'varying vec3 vWoodN; attribute float skirt; varying float vSkirt;\n' +
+        sh.vertexShader.replace(
+          '#include <project_vertex>',
+          '#include <project_vertex>\n  vWoodN = mat3(modelMatrix) * objectNormal; vSkirt = skirt;'
+        );
       sh.fragmentShader =
-        'varying vec3 vWoodN; uniform float uWoodSide;\n' +
+        'varying vec3 vWoodN; varying float vSkirt; uniform float uWoodSide;\n' +
         sh.fragmentShader.replace('void main() {', yards.GLSL + AMONG + SIDE + 'void main() {');
       sh.fragmentShader = sh.fragmentShader
-        .replace(/float swNear = [^\n]+/, all => all + '\n' + LOOK_DOWN)
+        .replace(/float swNear = [^\n]+/, all => all + '\n' + LOOK_DOWN.replace('  if (', ABOVE + '  if ('))
         .replace(
           OUT,
           DAY +
-            `  vec4 swC = swAmong(vGPos, normalize(vWoodN)); float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
+            `  float swTop; vec4 swC = swAmong(vGPos, normalize(vWoodN), swTop);
+${CUT}  float swN = dot(normalize(vWoodN), uSunD) / max(uSunD.y, 0.2);
   // Where a wood ends the sheet falls to the ground: there it is the wood's side that you see, not what lies beside it
   vec3 swF = normalize(cross(dFdx(vGPos), dFdy(vGPos))); float swSide = smoothstep(0.8, 0.6, abs(swF.y)) * (1.0 - smoothstep(0.075, 0.03, swC.g) * 0.6) * (1.0 - smoothstep(0.14, 0.34, -swEye.y));
   swSide = max(swSide, max(smoothstep(0.94, 0.82, abs(swF.y)) * smoothstep(0.052, 0.075, swC.g), smoothstep(0.76, 0.6, abs(swF.y))) * (1.0 - smoothstep(0.5, 0.8, -swEye.y))); // (a field's colour must not run up the trees, nor a crown be drawn out down their side)
-  swSide *= uWoodSide;
+  swSide *= uWoodSide * smoothstep(0.02, 0.2, vSkirt); // (in the middle of a wood a steep piece of the sheet is a steep hill, still all treetops)
   if (swC.a < 0.9) swC.a = min(swC.a * mix(1.0, clamp(swN * 0.7 + 0.3, 0.45, 1.18), smoothstep(0.085, 0.055, swC.g)), 0.88); // (its hills and hollows are those of the treetops, not of a field beside them)
   { float e = swYard(vGPos.xz); if (swWall == 0.0 && e > 0.2) swC = mix(swC, vec4(0.042, 0.064, 0.024, 0.45 * uPRoom.x), smoothstep(0.2, 0.4, e) * smoothstep(0.055, 0.085, swC.g)); } // (treetops up to the very edge)
   if (swSide > 0.0) swC = mix(swC, swTrunks(vGPos, abs(swF.x) > abs(swF.z) ? vGPos.z : vGPos.x) * vec4(1.0, 1.0, 1.0, 0.75), swSide);

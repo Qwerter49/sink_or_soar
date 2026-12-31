@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 741: the woods from about 450 m to 2,300 m away on Max (`swAmong`, `CREST` in `src/render/ultra/country.js`; `skirt` in `src/world/canopy.js`). Every map with solid woods, the Alps too. Other graphics levels are drawn as before.
+
 Build 739: shorter Tour seasons (`STOPS`, `CHAMPION` in `src/modes/tour.js`; test: `npm run tour`; docs/TOUR.md has the season and the hours). The owner asked for shorter seasons. Claude's choices, waiting for the owner: 6 days in the sport class, 11 in the open one, which comps went, and smaller champion's prizes so that a day pays about as much as before. To try: TEST CHANGES, "The Tour: the seven-day Final, open class" and "The Tour: Florida, three days".
 
 Build 738: Lookout’s real cliffs (`src/world/worlds/lookout-cliff.js`, `rock-face.js`, data by `tools/cliff/make.py`; [CLIFFS.md](CLIFFS.md) says what is real and how it works; test: `npm run cliff`). For everyone who flies at Lookout, no switch. The owner asked for a more accurate and prettier cliffline, above all away from launch. Claude’s choices: the mile either side of launch stays as it is; ridge lift is held at about what it was (`FAR_K` in `lookout.js`); a few houses that would stand on rock are gone. To try: TEST CHANGES, "The real cliffs, north-east" and "south-west". Not tried on a real phone: watch for a stutter as you fly close along the rock.

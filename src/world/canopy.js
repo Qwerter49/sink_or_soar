@@ -149,6 +149,7 @@
       if (closed && cell > 12) closeGaps(CV, H, w, x0, z0, cell);
       const pos = [],
         cols = [],
+        skirt = closed ? [] : null, // for Max: 1 where the sheet is down on the ground at the edge of a wood, 0 inside it
         uv = [],
         idx = [],
         map = new Int32Array(w * w).fill(-1);
@@ -171,6 +172,7 @@
           .lerp(autumn, 0.4 * smooth(0.5, 0.9, vnoise(x * 0.004 - 5, z * 0.004 + 2) * 0.5 + 0.5))
           .lerp(pine, 0.6 * smooth(0.25, 0.75, vnoise(x * 0.006 + 11, z * 0.006 - 4) * 0.5 + 0.5) * (1 - v2 * 0.5)); // stands of different trees: hardwoods, pines
         if (cc) cc(x, z, col);
+        if (skirt) skirt.push(1 - e);
         const sh = (0.7 + 0.3 * e) * 1.3; // (the crown texture darkens it about as much: same green as the terrain's forest) // the skirt at the edge sits in the shade of the trees
         cols.push(col.r * sh, col.g * sh, col.b * sh);
         return map[k];
@@ -195,6 +197,7 @@
       g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
       g.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
       g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      if (skirt) g.setAttribute('skirt', new THREE.Float32BufferAttribute(skirt, 1));
       g.setIndex(idx);
       g.computeVertexNormals();
       g.computeBoundingSphere();
@@ -297,9 +300,11 @@
         closed = max;
         job = null;
         for (const S of subs) {
-          if (S.mid) S.mid.dispose();
-          S.mid = undefined;
-          if (S.lod === 'mid') S.lod = '-'; // (built again just below)
+          for (const k of ['near', 'mid']) {
+            if (S[k]) S[k].dispose();
+            S[k] = undefined;
+          }
+          if (S.lod) S.lod = '-'; // (built again just below)
         }
         update(true);
       }
