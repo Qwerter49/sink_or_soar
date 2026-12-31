@@ -37,7 +37,7 @@
      page()                 the journal page opens
      arrive(quality)        the end of a leg, quality 0..1 (1 = touched down on the spot): brighter the better, never a failure
      breeze()               came down short and a breeze carries you back up
-     legIntro(n)            the flyover that opens leg n (1, 2, 3 ... each starts a step higher)
+     legIntro(n)            the flyover that opens leg n (1, 2, 3 ...): each leg has its own key, so the day keeps changing
      setOff()               the player takes over after a flyover
      dayDone()              the end of the whole day: the closing phrase and a last bright run
      land(quality)          touched down; quality 0..1 makes it brighter
@@ -116,6 +116,9 @@ SW.calmSound = (() => {
     trees: -1, // -1: not given, taken from the height
     water: 0,
     home: 0,
+    key: 0, // semitones above C, from LEG_KEYS
+    flowShape: 0, // which of FLOW.shapes this flowing passage uses
+    flowGap: 0.47, // s between its steps
     planning: false, // plan() was called: only the chord, until go()
     section: 'sparse', // 'sparse': single phrases; 'flow': the plucked pattern with a tune (see flowNotes)
     sectionLeft: 2, // phrases left in a sparse passage, or bars left in a flowing one
@@ -134,6 +137,10 @@ SW.calmSound = (() => {
   }
   const between = ([a, b]) => a + (b - a) * random();
   const clamp01 = x => Math.max(0, Math.min(1, x || 0));
+  /* The key of each leg, in semitones above C: the whole day's music and effects move with it, so every leg has its own colour and
+     a long day does not tire (C, F, E flat, B flat, D, and home to C for the last leg). legIntro(n) sets it. */
+  const LEG_KEYS = [0, 5, 3, -2, 2, 0];
+  const root = () => C3 + run.key;
   const hz = midi => 440 * Math.pow(2, (midi - 69) / 12);
   const mix = () => SW.feedback?.mix || { music: 42, wind: 85, gear: 78, muted: false };
   // How much of the day's sounds there is at this hour: birds 0..1 (dawn chorus to dusk), crickets 0..1 (evening and night).
@@ -354,50 +361,64 @@ SW.calmSound = (() => {
       evening = run.hour >= 19 || run.hour < 6,
       slow = evening ? 1.35 : 1;
     for (const tone of [c.bass + 12, c.tones[1] - 12, c.tones[2] - 12, c.tones[3] - 12])
-      pad(t, C3 + tone, LEVEL.pad, PACE.swell, PACE.hold, PACE.fade);
+      pad(t, root() + tone, LEVEL.pad, PACE.swell, PACE.hold, PACE.fade);
     let at = t + 1.2 + random(),
       count = random() < 0.2 ? 0 : 3 + Math.floor(random() * 3) + Math.round(2 * rising),
       i = Math.floor(random() * 3);
     for (let n = 0; n < count; n++) {
       const tone = c.tones[i % c.tones.length] + 12 * Math.floor(i / c.tones.length) - (evening ? 12 : 0);
-      piano(at, C3 + 12 + tone, LEVEL.piano * (0.7 + 0.3 * random()), musicBus, random() * 0.6 - 0.3);
+      piano(at, root() + 12 + tone, LEVEL.piano * (0.7 + 0.3 * random()), musicBus, random() * 0.6 - 0.3);
       at += between(PACE.note) * slow * (1 - 0.3 * rising);
       i = rising > 0.4 || random() < 0.6 ? i + 1 : Math.max(0, i - 1 - Math.floor(random() * 2));
       i = Math.min(7, i);
     }
     run.nextPhrase = Math.max(at, t + PACE.swell + PACE.hold) + between(PACE.rest) * slow;
     // After two or three phrases the music moves into a flowing passage of four to eight bars.
-    if (--run.sectionLeft <= 0)
-      Object.assign(run, { section: 'flow', sectionLeft: 4 + Math.floor(random() * 5), flowAt: run.nextPhrase - 1, flowStep: 0 });
+    if (--run.sectionLeft <= 0) startFlow(run.nextPhrase - 1, 4 + Math.floor(random() * 5));
   }
-  /* The flowing passage: a bar is eight even steps (FLOW.gap s apart, slower in the evening) on one chord. A soft plucked string
-     rocks through the chord (FLOW.shape), a low note opens each bar, and the piano plays a slow tune on a few of the steps: it moves
+  /* The flowing passage: a bar is eight even steps (FLOW.gap s apart, drawn for each passage, slower in the evening) on one chord. A soft plucked string
+     rocks through the chord (one of FLOW.shapes), a low note opens each bar, and the piano plays a slow tune on a few of the steps: it moves
      by one or two notes of the chord at a time, so it sings rather than jumps. Then the music goes back to single phrases. */
-  const FLOW = { gap: 0.47, shape: [0, 2, 1, 2, 3, 2, 1, 2], tuneAt: [0, 3, 4, 6] };
+  const FLOW = {
+    gap: [0.42, 0.53],
+    shapes: [
+      [0, 2, 1, 2, 3, 2, 1, 2],
+      [0, 1, 2, 3, 4, 3, 2, 1],
+      [0, 2, 3, 2, 0, 2, 4, 2],
+      [0, 3, 2, 1, 0, 3, 2, 4]
+    ],
+    tuneAt: [0, 3, 4, 6]
+  };
+  // Begin a flowing passage of so many bars at audio time t. Each one draws its own pattern and pace, so no two sound alike.
+  function startFlow(t, bars) {
+    Object.assign(run, { section: 'flow', sectionLeft: bars, flowAt: t, flowStep: 0 });
+    run.flowShape = Math.floor(random() * FLOW.shapes.length);
+    run.flowGap = between(FLOW.gap);
+  }
   function flowNotes(now) {
-    const gap = FLOW.gap * (run.hour >= 19 || run.hour < 6 ? 1.15 : 1);
+    const gap = run.flowGap * (run.hour >= 19 || run.hour < 6 ? 1.15 : 1);
     while (run.flowAt < now + 0.35) {
       const t = Math.max(run.flowAt, now + 0.02),
         inBar = run.flowStep % 8;
       if (inBar === 0) {
         if (run.sectionLeft-- <= 0) {
           Object.assign(run, { section: 'sparse', sectionLeft: 2 + Math.floor(random() * 2), nextPhrase: t + between(PACE.rest) });
-          piano(t, C3 + 12 + CHORDS[run.chord].tones[0], LEVEL.piano * 0.8); // the passage comes to rest on the chord's own note
+          piano(t, root() + 12 + CHORDS[run.chord].tones[0], LEVEL.piano * 0.8); // the passage comes to rest on the chord's own note
           return;
         }
         nextChord();
         const c = CHORDS[run.chord];
-        for (const tone of [c.bass + 12, c.tones[1] - 12, c.tones[2] - 12]) pad(t, C3 + tone, LEVEL.pad, 1.2, gap * 8 - 2, 2.5);
-        bass(t, C3 + c.bass, gap * 6);
+        for (const tone of [c.bass + 12, c.tones[1] - 12, c.tones[2] - 12]) pad(t, root() + tone, LEVEL.pad, 1.2, gap * 8 - 2, 2.5);
+        bass(t, root() + c.bass, gap * 6);
         run.tuneNote = Math.max(1, Math.min(6, run.tuneNote + Math.round(random() * 2 - 1)));
       }
       const c = CHORDS[run.chord];
-      guitar(t, C3 + c.tones[FLOW.shape[inBar]], LEVEL.guitar * (inBar % 4 ? 0.7 : 1), inBar % 2 ? 0.35 : -0.35);
+      guitar(t, root() + c.tones[FLOW.shapes[run.flowShape][inBar]], LEVEL.guitar * (inBar % 4 ? 0.7 : 1), inBar % 2 ? 0.35 : -0.35);
       if (FLOW.tuneAt.includes(inBar) && random() < (inBar ? 0.55 : 0.85)) {
         const i = run.tuneNote;
         piano(
           t,
-          C3 + 12 + c.tones[i % c.tones.length] + 12 * Math.floor(i / c.tones.length),
+          root() + 12 + c.tones[i % c.tones.length] + 12 * Math.floor(i / c.tones.length),
           LEVEL.piano * (0.65 + 0.3 * random()),
           musicBus,
           0.1
@@ -424,12 +445,12 @@ SW.calmSound = (() => {
         if (n) nextChord();
         const c = CHORDS[run.chord];
         for (const tone of [c.bass + 12, c.tones[1] - 12, c.tones[2] - 12, c.tones[3] - 12])
-          pad(t, C3 + tone, LEVEL.pad * 1.2, 1.5, CLIMB.gap * CLIMB.bar - 2.5, 3);
+          pad(t, root() + tone, LEVEL.pad * 1.2, 1.5, CLIMB.gap * CLIMB.bar - 2.5, 3);
       }
       const c = CHORDS[run.chord],
         i = CLIMB.shape[n % CLIMB.shape.length] + Math.round(4 * clamp01(run.climb)),
         tone = c.tones[i % c.tones.length] + 12 * Math.floor(i / c.tones.length);
-      piano(t, C3 + 12 + tone, LEVEL.piano * (n % 3 ? 0.6 : 0.85), musicBus, n % 2 ? 0.3 : -0.3);
+      piano(t, root() + 12 + tone, LEVEL.piano * (n % 3 ? 0.6 : 0.85), musicBus, n % 2 ? 0.3 : -0.3);
       run.climbAt += CLIMB.gap;
     }
     run.nextPhrase = run.climbAt + 4;
@@ -441,8 +462,8 @@ SW.calmSound = (() => {
     nextChord();
     const c = CHORDS[run.chord];
     for (const tone of [c.bass + 12, c.tones[1] - 12, c.tones[2] - 12, c.tones[3] - 12])
-      pad(now + 0.1, C3 + tone, LEVEL.pad * 1.2, 3, 3, 4);
-    piano(now + 2.5 + 2 * random(), C3 + 24 + c.tones[Math.floor(random() * 3)], LEVEL.piano * 0.5, musicBus, random() * 0.6 - 0.3);
+      pad(now + 0.1, root() + tone, LEVEL.pad * 1.2, 3, 3, 4);
+    piano(now + 2.5 + 2 * random(), root() + 24 + c.tones[Math.floor(random() * 3)], LEVEL.piano * 0.5, musicBus, random() * 0.6 - 0.3);
     run.nextPhrase = now + 8 + 3 * random();
   }
   /* ---------- The place ---------- */
@@ -520,6 +541,7 @@ SW.calmSound = (() => {
       trees: -1,
       height: 60,
       home: 0,
+      key: 0,
       planning: false,
       climb: 0,
       climbing: false,
@@ -550,7 +572,7 @@ SW.calmSound = (() => {
     run.lift = o.lift || 0;
     run.water = o.water || 0;
     run.trees = Number.isFinite(o.trees) ? o.trees : -1;
-    run.home = o.home || o.green || 0; // green: the field's earlier name, see the end of this file
+    run.home = o.home || 0;
     run.climb = o.climb || 0;
   }
   // True when an effect may sound now.
@@ -567,23 +589,23 @@ SW.calmSound = (() => {
     if (!live()) return;
     const i = Math.max(0, Math.floor(n)),
       step = i <= 10 ? i : 8 + (i % 3);
-    kalimba(soon(), C3 + 24 + penta(step), 0.13, ((i % 3) - 1) * 0.3);
+    kalimba(soon(), root() + 24 + penta(step), 0.13, ((i % 3) - 1) * 0.3);
   }
   // A target reached: two notes a fifth apart that ring on, with a piano note under them.
   function goal() {
     if (!live()) return;
     const t = soon(),
       c = chord();
-    kalimba(t, C3 + 24 + c.tones[0] - 12, 0.14, -0.25, 1.8);
-    kalimba(t + 0.16, C3 + 24 + c.tones[2] - 12, 0.15, 0.25, 2.2);
-    piano(t, C3 + c.tones[0], 0.08, fxBus);
+    kalimba(t, root() + 24 + c.tones[0] - 12, 0.14, -0.25, 1.8);
+    kalimba(t + 0.16, root() + 24 + c.tones[2] - 12, 0.15, 0.25, 2.2);
+    piano(t, root() + c.tones[0], 0.08, fxBus);
   }
   // Into lift: three piano notes climbing the chord, and a breath of rising air.
   function thermal() {
     if (!live()) return;
     const t = soon(),
       c = chord();
-    [0, 2, 4].forEach((tone, n) => piano(t + n * 0.22, C3 + 12 + c.tones[tone], 0.07, fxBus, -0.3 + 0.3 * n));
+    [0, 2, 4].forEach((tone, n) => piano(t + n * 0.22, root() + 12 + c.tones[tone], 0.07, fxBus, -0.3 + 0.3 * n));
     hiss(t, 'bandpass', 0.6, 380, 1100, 0.045, 0.9, 1.4, fxBus);
   }
   function climbStart() {
@@ -598,18 +620,18 @@ SW.calmSound = (() => {
     const t = Math.max(run.climbAt, soon()),
       c = chord();
     run.nextPhrase = t + 9;
-    if (!topped) return piano(t, C3 + 12 + c.tones[0], LEVEL.piano, musicBus);
-    for (const tone of [c.bass, c.bass + 7, c.tones[1], c.tones[2], c.tones[4]]) pad(t, C3 + tone, LEVEL.pad * 1.5, 0.8, 2.5, 4);
-    c.tones.forEach((tone, n) => kalimba(t + n * 0.11, C3 + 24 + tone, 0.1, -0.5 + n / 4, n === 4 ? 2.6 : 1.2));
-    piano(t, C3 + 12 + c.tones[0], LEVEL.piano, musicBus);
+    if (!topped) return piano(t, root() + 12 + c.tones[0], LEVEL.piano, musicBus);
+    for (const tone of [c.bass, c.bass + 7, c.tones[1], c.tones[2], c.tones[4]]) pad(t, root() + tone, LEVEL.pad * 1.5, 0.8, 2.5, 4);
+    c.tones.forEach((tone, n) => kalimba(t + n * 0.11, root() + 24 + tone, 0.1, -0.5 + n / 4, n === 4 ? 2.6 : 1.2));
+    piano(t, root() + 12 + c.tones[0], LEVEL.piano, musicBus);
   }
   // The landing field comes within reach: three clear rising notes (G, C, E), each doubled an octave up so they carry.
   function reach() {
     if (!live()) return;
     const t = soon();
     [7, 12, 16].forEach((note, n) => {
-      kalimba(t + n * 0.13, C3 + 24 + note, 0.15, -0.3 + 0.3 * n, n === 2 ? 2 : 1);
-      kalimba(t + n * 0.13, C3 + 36 + note, 0.06, -0.3 + 0.3 * n, 0.8);
+      kalimba(t + n * 0.13, root() + 24 + note, 0.15, -0.3 + 0.3 * n, n === 2 ? 2 : 1);
+      kalimba(t + n * 0.13, root() + 36 + note, 0.06, -0.3 + 0.3 * n, 0.8);
     });
   }
   /* How well a leg ended, level 0..3 (arrive() and dayDone() use it). Each level climbs higher and longer; 0 is a warm third, a nod. Every one ends on a note of
@@ -621,18 +643,18 @@ SW.calmSound = (() => {
       k = Math.max(0, Math.min(3, Math.round(level))),
       up = REWARD[k],
       last = t + up.length * 0.12;
-    up.forEach((note, n) => kalimba(t + n * 0.12, C3 + 24 + note, 0.13, -0.4 + (0.8 * n) / up.length, n === up.length - 1 ? 2.2 : 1));
-    if (k) for (const note of [0, 7, 16, 19]) pad(last, C3 + note, LEVEL.pad * (1 + 0.25 * k), 0.6, 1.5, 3, fxBus);
+    up.forEach((note, n) => kalimba(t + n * 0.12, root() + 24 + note, 0.13, -0.4 + (0.8 * n) / up.length, n === up.length - 1 ? 2.2 : 1));
+    if (k) for (const note of [0, 7, 16, 19]) pad(last, root() + note, LEVEL.pad * (1 + 0.25 * k), 0.6, 1.5, 3, fxBus);
     if (k >= 2) hiss(last, 'highpass', 0.7, 5000, 9000, 0.02, 0.5, 1.2, fxBus);
-    piano(last, C3 + 12, 0.07, fxBus);
+    piano(last, root() + 12, 0.07, fxBus);
   }
   // Came down short: a breeze lifts you back. A breath of air and two notes up.
   function breeze() {
     if (!live()) return;
     const t = soon();
     hiss(t, 'bandpass', 0.6, 320, 900, 0.06, 0.8, 1.2, fxBus);
-    piano(t + 0.3, C3 + 19, 0.07, fxBus, -0.2);
-    piano(t + 0.65, C3 + 24, 0.07, fxBus, 0.2);
+    piano(t + 0.3, root() + 19, 0.07, fxBus, -0.2);
+    piano(t + 0.65, root() + 24, 0.07, fxBus, 0.2);
   }
   // The flyover of a leg: the home chord swells in and three piano notes open it, starting a step higher for each leg.
   function legIntro(n = 1) {
@@ -641,18 +663,19 @@ SW.calmSound = (() => {
       run.climbing = false;
       run.planning = false;
       run.nextPhrase = ctx.currentTime + 7;
+      run.key = LEG_KEYS[(Math.max(1, Math.floor(n)) - 1) % LEG_KEYS.length];
     }
     if (!live()) return;
     const t = soon() + 0.1,
       i = (Math.max(1, Math.floor(n)) - 1) % 5;
-    for (const note of [0, 7, 16]) pad(t, C3 + note, LEVEL.pad * 1.3, 1.5, 3, 4);
-    [i, i + 2, i + 1].forEach((step, k) => piano(t + 0.6 + k * 0.55, C3 + 12 + penta(step), 0.085, musicBus, -0.3 + 0.3 * k));
+    for (const note of [0, 7, 16]) pad(t, root() + note, LEVEL.pad * 1.3, 1.5, 3, 4);
+    [i, i + 2, i + 1].forEach((step, k) => piano(t + 0.6 + k * 0.55, root() + 12 + penta(step), 0.085, musicBus, -0.3 + 0.3 * k));
   }
   // The player takes over: one thumb piano note and a soft puff of air.
   function setOff() {
     if (run.on && ctx && run.mode === 'play') run.closing = run.planning = false;
     if (!live()) return;
-    kalimba(soon(), C3 + 24 + 7, 0.11, 0, 1.2);
+    kalimba(soon(), root() + 24 + 7, 0.11, 0, 1.2);
     hiss(soon(), 'bandpass', 0.7, 500, 1400, 0.05, 0.25, 0.6, fxBus);
   }
   // The end of a leg: quality 0..1, 1 = touched down on the spot.
@@ -671,26 +694,19 @@ SW.calmSound = (() => {
   // Looking at another target: one very soft low tick, a different note each time.
   function aim() {
     if (!live()) return;
-    kalimba(soon(), C3 + 12 + penta(Math.floor(random() * 5)), 0.045, 0, 0.35);
+    kalimba(soon(), root() + 12 + penta(Math.floor(random() * 5)), 0.045, 0, 0.35);
   }
   // The target is chosen: two notes stepping up, a soft push of air, and the music sets off into a flowing passage.
   function go() {
     if (run.on && ctx && run.mode === 'play') {
-      const now = ctx.currentTime;
-      Object.assign(run, {
-        planning: false,
-        closing: false,
-        section: 'flow',
-        sectionLeft: 4 + Math.floor(random() * 4),
-        flowAt: now + 1.2,
-        flowStep: 0
-      });
+      Object.assign(run, { planning: false, closing: false });
+      startFlow(ctx.currentTime + 1.2, 4 + Math.floor(random() * 4));
     }
     if (!live()) return;
     const t = soon(),
       c = chord();
-    kalimba(t, C3 + 24 + c.tones[0] - 12, 0.11, -0.2, 1);
-    kalimba(t + 0.14, C3 + 24 + c.tones[2] - 12, 0.12, 0.2, 1.6);
+    kalimba(t, root() + 24 + c.tones[0] - 12, 0.11, -0.2, 1);
+    kalimba(t + 0.14, root() + 24 + c.tones[2] - 12, 0.12, 0.2, 1.6);
     hiss(t, 'bandpass', 0.7, 450, 1300, 0.04, 0.3, 0.7, fxBus);
   }
   // A sight for the journal: two notes a third apart with a little shimmer; n climbs the scale through the day.
@@ -698,9 +714,9 @@ SW.calmSound = (() => {
     if (!live()) return;
     const t = soon(),
       i = Math.max(0, Math.floor(n)) % 10;
-    kalimba(t, C3 + 24 + penta(i), 0.12, -0.25, 1.6);
-    kalimba(t + 0.12, C3 + 24 + penta(i + 2), 0.12, 0.25, 2.2);
-    piano(t, C3 + 12 + penta(i), 0.05, fxBus);
+    kalimba(t, root() + 24 + penta(i), 0.12, -0.25, 1.6);
+    kalimba(t + 0.12, root() + 24 + penta(i + 2), 0.12, 0.25, 2.2);
+    piano(t, root() + 12 + penta(i), 0.05, fxBus);
     hiss(t + 0.1, 'highpass', 0.7, 6000, 9000, 0.012, 0.3, 0.9, fxBus);
   }
   // The journal opens: a page turning, and three quiet notes of the chord.
@@ -710,7 +726,7 @@ SW.calmSound = (() => {
       c = chord();
     hiss(t, 'bandpass', 0.9, 1800, 4200, 0.07, 0.08, 0.22, fxBus, -0.2);
     hiss(t + 0.2, 'bandpass', 1.2, 3600, 1500, 0.04, 0.03, 0.18, fxBus, 0.2);
-    [0, 1, 2].forEach(n => piano(t + 0.35 + n * 0.2, C3 + 12 + c.tones[n], 0.055, fxBus, -0.2 + 0.2 * n));
+    [0, 1, 2].forEach(n => piano(t + 0.35 + n * 0.2, root() + 12 + c.tones[n], 0.055, fxBus, -0.2 + 0.2 * n));
   }
   // Touched down: soft feet on grass, then a warm chord. A good landing (quality towards 1) adds a bright note on top.
   function land(quality = 0.5) {
@@ -719,27 +735,27 @@ SW.calmSound = (() => {
       q = clamp01(quality);
     hiss(t, 'lowpass', 0.7, 700, 180, 0.12, 0.01, 0.22, fxBus);
     hiss(t + 0.19, 'lowpass', 0.7, 600, 160, 0.08, 0.01, 0.2, fxBus);
-    for (const [at, note] of [[0.45, 0], [0.6, 7], [0.75, 16]]) piano(t + at, C3 + 12 + note, 0.08, fxBus); // prettier-ignore
-    if (q > 0.6) kalimba(t + 0.95, C3 + 36 + (q > 0.85 ? 7 : 4), 0.1 * q, 0.2, 2);
+    for (const [at, note] of [[0.45, 0], [0.6, 7], [0.75, 16]]) piano(t + at, root() + 12 + note, 0.08, fxBus); // prettier-ignore
+    if (q > 0.6) kalimba(t + 0.95, root() + 36 + (q > 0.85 ? 7 : 4), 0.1 * q, 0.2, 2);
   }
   // The end of a flight: a slow phrase coming home to C, a last chord, and no new phrases (the place goes on).
   function done() {
     run.closing = true;
     if (!live()) return;
     const t = soon() + 0.2;
-    [[0, 19], [0.7, 16], [1.4, 14], [2.3, 12]].forEach(([at, note]) => piano(t + at, C3 + 12 + note, 0.09, musicBus)); // prettier-ignore
-    for (const note of [0, 7, 16, 19]) pad(t + 2.3, C3 + note, LEVEL.pad * 1.3, 2, 3, 5);
-    piano(t + 3.4, C3 + 36, 0.05, musicBus);
+    [[0, 19], [0.7, 16], [1.4, 14], [2.3, 12]].forEach(([at, note]) => piano(t + at, root() + 12 + note, 0.09, musicBus)); // prettier-ignore
+    for (const note of [0, 7, 16, 19]) pad(t + 2.3, root() + note, LEVEL.pad * 1.3, 2, 3, 5);
+    piano(t + 3.4, root() + 36, 0.05, musicBus);
   }
   // Something new opened: five thumb piano notes turning upward, like a music box.
   function unlock() {
     if (!live()) return;
     const t = soon();
-    [7, 9, 12, 16, 19].forEach((note, n) => kalimba(t + n * 0.14, C3 + 24 + note, 0.11, n % 2 ? 0.35 : -0.35, n === 4 ? 2.2 : 0.9));
+    [7, 9, 12, 16, 19].forEach((note, n) => kalimba(t + n * 0.14, root() + 24 + note, 0.11, n % 2 ? 0.35 : -0.35, n === 4 ? 2.2 : 0.9));
   }
   function tap() {
     if (!live()) return;
-    kalimba(soon(), C3 + 24 + penta(Math.floor(random() * 3)), 0.08, 0, 0.5);
+    kalimba(soon(), root() + 24 + penta(Math.floor(random() * 3)), 0.08, 0, 0.5);
   }
 
   return {
@@ -775,12 +791,6 @@ SW.calmSound = (() => {
     legIntro,
     setOff,
     dayDone,
-    // The names these calls had before; the mode is moving to the ones above, then these go.
-    holeIntro: legIntro,
-    teeOff: setOff,
-    score: rel => arrive((2 - rel) / 4),
-    roundDone: dayDone,
-    drop: breeze,
     unlock,
     tap,
     // For the test and the listening page: the state, and a way to play into another audio context.
