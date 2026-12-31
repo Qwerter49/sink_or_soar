@@ -201,7 +201,9 @@
   window.TEST_CHANGES = [
     {
       id: 'tour-first',
-      mins: 10,
+      group: 'must',
+      order: 70,
+      mins: 5,
       builds: 'Build 735',
       title: 'The Tour: your first comp',
       do: 'One day at Lookout. Read the page before the day, fly the course, land, and read what one of them says after it. Then EVENTS on the phone, STANDINGS.',
@@ -212,6 +214,8 @@
     },
     {
       id: 'tour-final',
+      group: 'career',
+      order: 300,
       mins: 8,
       builds: 'Build 739',
       title: 'The Tour: the seven-day Final, open class',
@@ -223,6 +227,8 @@
     },
     {
       id: 'tour-florida',
+      group: 'career',
+      order: 310,
       mins: 15,
       builds: 'Build 739',
       title: 'The Tour: Florida, three days',
@@ -233,11 +239,13 @@
     },
     {
       id: 'tour-alps',
+      group: 'career',
+      order: 295,
       mins: 12,
-      builds: 'Build 735',
+      builds: 'Builds 729, 735',
       title: 'The Tour in the Alps: the Jungfrau Cup',
       do: 'EVENTS: enter for $100, then fly the course the next morning, end the day and read the table. After day 3 the Tour points are given.',
-      look: 'Your rivals are in the air and in the table, beside Lena and three locals. STANDINGS on the phone has the Cup under THE SEASON.',
+      look: 'Do ten pilots circle by launch and set out together? Your rivals are in the air and in the table. STANDINGS on the phone has the Cup under THE SEASON.',
       chose: 'The Cup counts once a season, whenever you fly it, and for the most points of all: 350.',
       run: () =>
         career(
@@ -251,6 +259,8 @@
     },
     {
       id: 'tour-next-season',
+      group: 'career',
+      order: 320,
       mins: 2,
       builds: 'Build 735',
       title: 'NEXT SEASON',
@@ -317,8 +327,8 @@
     {
       id: 'flare-pose',
       group: 'must',
-      order: 95,
-      mins: 3,
+      order: 110,
+      mins: 2,
       phone: true,
       chose: "The glider is drawn running on for up to about 1 m after touchdown, so that it doesn't stop dead.",
       builds: 'Build 723',
@@ -341,28 +351,16 @@
       run: () => air('l7500')
     },
     {
-      id: 'van-quiet',
-      group: 'must',
-      order: 24,
-      mins: 3,
-      phone: true,
-      chose: 'The cards of the people you meet are cut to one to three short pages, and each waits at its thing in the van.',
-      builds: 'Builds 730, 734',
-      title: 'The van: one card, then you tap things',
-      do: 'On the phone, held upright. Wake up in the van as a new pilot, then tap everything with a red dot. The radio has the weather.',
-      look: 'Is one card in the morning few enough? Do you see when to fly at once? Does each word come at the right thing? Can you hit everything with a thumb?',
-      run: () => career('daily', s => (read(s, 'welcome', 'h1', 'h2', 'mountain'), ['van', 'daily', 'gift'].forEach(k => delete s.seen[k])))
-    },
-    {
       id: 'van-home',
       group: 'must',
-      order: 25,
+      order: 10,
       mins: 4,
       phone: true,
-      builds: 'Builds 713, 717',
+      builds: 'Builds 713, 717, 730, 734',
       title: 'Live in the van',
-      do: 'Career, 6:40 in the morning. Look round, then use everything once: weather, stove, bed, work, map, tasks, phone, glider. GO OUTSIDE, walk about, and go back in with TO THE VAN or a tap on the van.',
-      look: 'Is anything hard to find or to read? Does the light suit the hour? Is anything missing outside that you want back there?',
+      do: 'Career, 6:40 AM. Read the one card, then tap or click the things: weather, stove, bed, work, map, tasks, phone, gear. From the gear, open the WORKSHOP and Done. GO OUTSIDE, then back in.',
+      look: 'One card and no more? Is each thing easy to find and tap, also on an upright phone? Is it quiet enough, does the light suit the hour, and does Done bring you back?',
+      chose: 'The cards of the people you meet are cut to one to three short pages, and each waits at its thing in the van.',
       run: () =>
         career(
           'free',
@@ -385,8 +383,8 @@
     },
     {
       id: 'max-sharp-launch',
-      group: 'must',
-      order: 100,
+      group: 'world',
+      order: 4,
       mins: 3,
       max: true,
       builds: 'Builds 684, 716',
@@ -466,7 +464,7 @@
     {
       id: 'first-falcon',
       group: 'must',
-      order: 20,
+      order: 50,
       mins: 2,
       chose:
         'Given after your fourth mountain flight, 80 hours on the sail so no efficiency, sells for $50, and no second Falcon until you sell it.',
@@ -491,8 +489,8 @@
     },
     {
       id: 'glider-setup',
-      group: 'must',
-      order: 30,
+      group: 'career',
+      order: 97,
       mins: 2,
       phone: true,
       builds: 'Builds 706, 724',
@@ -514,7 +512,7 @@
     {
       id: 'glider-setup-animated',
       group: 'must',
-      order: 35,
+      order: 60,
       mins: 3,
       max: true,
       builds: 'Build 726',
@@ -536,7 +534,7 @@
     {
       id: 'launch-line',
       group: 'must',
-      order: 40,
+      order: 90,
       mins: 3,
       phone: true,
       chose: 'At least 3 minutes in line, 40 s between launches, the ramp is yours for 90 s, and midday pilots come from 11:06.',
@@ -561,8 +559,8 @@
     },
     {
       id: 'setup-pilots',
-      group: 'must',
-      order: 50,
+      group: 'career',
+      order: 95,
       mins: 2,
       phone: true,
       chose: 'Nobody on half the days and three pilots at most.',
@@ -590,8 +588,8 @@
     },
     {
       id: 'alpsTicket',
-      group: 'career',
-      order: 270,
+      group: 'must',
+      order: 80,
       mins: 3,
       phone: true,
       chose: "Five flights at Henson's Gap first, a ticket for every trip, and no aerotow, boxes, office or big jobs over there.",
@@ -622,28 +620,11 @@
         )
     },
     {
-      id: 'alpsCup',
-      group: 'career',
-      order: 290,
-      mins: 8,
-      chose:
-        'The Cup costs $100 to enter, comes back after seven days, and the other pilots start in the air and fly to a result worked out before.',
-      builds: 'Build 729',
-      title: 'Swiss Alps: the Jungfrau Cup',
-      do: 'EVENTS: enter for $100. Fly the course around noon, end the day, and look at the results. Two more days, two more launches.',
-      look: 'Ten pilots circle by launch and set out after three minutes. The table has your points, and after day 3 the prizes are given.',
-      run: () =>
-        career(
-          'alpsCup',
-          s => read(s, ...ALL_CARDS),
-          () => SW.careerUi.page('events')
-        )
-    },
-    {
       id: 'cliffs-north-east',
-      builds: 'Build 738',
       group: 'world',
-      order: 5,
+      order: 33,
+      mins: 4,
+      builds: 'Build 738',
       phone: true,
       title: 'The real cliffs, north-east',
       do: 'You start in the air 4 miles north-east of launch, beside the brow, flying away from launch. Follow the rock toward Point Park, close to it.',
@@ -652,9 +633,10 @@
     },
     {
       id: 'cliffs-south-west',
-      builds: 'Build 738',
       group: 'world',
-      order: 6,
+      order: 34,
+      mins: 4,
+      builds: 'Build 738',
       phone: true,
       chose: 'The launch and a mile round it stay as they were, and the ridge lift stays about as strong as before.',
       title: 'The real cliffs, south-west',
@@ -689,10 +671,10 @@
       order: 185,
       mins: 5,
       chose: 'The new tasks pay $35, and $50 a course; where the big power line runs.',
-      builds: 'Build 719',
+      builds: 'Builds 703, 719',
       title: 'Henson’s Gap: Greg’s briefing, tasks and landing field',
-      do: 'Read Greg’s pages, look at TASKS, fly out to the field and land on either strip.',
-      look: 'Greg tells you about wind, lift, the field and the power lines. Tasks are Henson’s own. The big windsock is by the bend in the road, and streamers turn with the wind at their own spot. Hitting a pole, a wire or a fence says so.',
+      do: 'Read Greg’s pages, look at TASKS in the van (TO THE VAN), take off the ramp, fly out to the field and land on either strip.',
+      look: 'Greg covers wind, lift, the field and the power lines. Tasks are Henson’s own. Money, energy and new places work as at Lookout. Streamers turn with the wind; a pole, wire or fence says so.',
       run: () =>
         career(
           'free',
@@ -721,28 +703,9 @@
         })
     },
     {
-      id: 'hensonsDay',
-      group: 'career',
-      order: 190,
-      mins: 6,
-      builds: 'Build 703',
-      title: 'Henson’s Gap: a career day there',
-      do: 'Look at TASKS and SITE, walk about, fly off the ramp and land in the field.',
-      look: 'Money, energy, the task and the weather work as at Lookout. New places are found. No aerotow.',
-      run: () =>
-        career(
-          'free',
-          s => {
-            read(s, ...ALL_CARDS);
-            Object.assign(s, { hensons: 1, site: 'hensons', siteDay: s.day, money: 120 });
-          },
-          () => {}
-        )
-    },
-    {
       id: 'levelling',
       group: 'must',
-      order: 90,
+      order: 120,
       mins: 2,
       phone: true,
       chose: 'A push rolls you level at 60% of full roll, steering against a bank at 70%, and a turn held with roll stays.',
@@ -776,8 +739,8 @@
     },
     {
       id: 'used-posters',
-      group: 'must',
-      order: 70,
+      group: 'career',
+      order: 195,
       mins: 2,
       phone: true,
       chose: 'A price moves 1% per hour of wear from 50, a patched sail takes 15% off, and a locked glider keeps its poster with a stamp.',
@@ -815,8 +778,8 @@
     },
     {
       id: 'discovery-first',
-      group: 'must',
-      order: 80,
+      group: 'career',
+      order: 165,
       mins: 2,
       chose: '29 places worth 1 to 3 points. Points buy nothing yet.',
       builds: 'Build 699',
@@ -841,7 +804,7 @@
     {
       id: 'jordan-lesson',
       group: 'must',
-      order: 60,
+      order: 100,
       mins: 3,
       phone: true,
       builds: 'Build 698',
@@ -887,6 +850,9 @@
     },
     {
       id: 'controls-card',
+      group: 'must',
+      order: 20,
+      mins: 2,
       phone: true,
       builds: 'Build 732',
       title: 'Training hills: your controls, at the start',
@@ -898,7 +864,7 @@
     {
       id: 'dream-fly',
       group: 'must',
-      order: 10,
+      order: 40,
       mins: 3,
       phone: true,
       chose:
@@ -1007,9 +973,9 @@
     },
     {
       id: 'dusty-in-flight',
-      group: 'career',
-      order: 5,
-      mins: 6,
+      group: 'must',
+      order: 30,
+      mins: 4,
       chose:
         'The first Falcon flight is prone. Flight 1 is flown for you to final; flight 2 to final with you sitting up; on later ones 20x runs right up to the red house.',
       builds: 'Builds 733, 736',
@@ -1225,26 +1191,6 @@
           'free',
           s => read(s, ...ALL_CARDS),
           () => SW.careerUi.page('tasks')
-        )
-    },
-    {
-      id: 'wires-workshop',
-      group: 'career',
-      order: 220,
-      mins: 1,
-      phone: true,
-      builds: 'Build 664',
-      title: 'Workshop button on the day card',
-      do: 'Career, a whole day. Tap WORKSHOP on the card with TASKS, WORK and SHOP. Change the wires on the down tubes, then Done.',
-      look: 'The workshop opens straight from the card, and Done brings you back to the set-up area.',
-      run: () =>
-        career(
-          'free',
-          s => {
-            read(s, ...ALL_CARDS);
-            s.money = 9000;
-          },
-          () => {}
         )
     },
     {
