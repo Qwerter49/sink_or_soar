@@ -286,7 +286,7 @@
     if (!GH.active || GH.phase === 'title') return 0;
     const to = GH.phase === 'run' ? (typeof WO !== 'undefined' && WO.on ? cfg.pace.slow : cfg.pace.fly) : GH.phase === 'ending' ? 0.6 : 1;
     pace += clamp(to - pace, -dt * 1.2, dt * 0.8);
-    if (GH.run.hitT > 0) pace = Math.min(pace, 0.55); // (a crash: time catches its breath, then runs up again)
+    if (GH.run.hitT > 0) pace = Math.min(pace, GH.run.hitT > 0.36 ? 0.08 : 0.55); // (a crash: time stops for a beat, then runs up again)
     return pace;
   };
 

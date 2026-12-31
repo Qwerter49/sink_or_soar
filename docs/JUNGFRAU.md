@@ -84,13 +84,28 @@ is the flattest open ground the land cover shows in reach.
   degrees and scree where it lies flatter; any ground steeper than 37 to 52 degrees is rock; snow and ice let go of walls steeper than 52 to
   65 degrees, so the Eiger's north face is dark with snow fields. The lakes of Thun and Brienz are water at their levels, tarns by the cover.
   The edges of each kind are ragged by noise, because the grid's own edges are straight lines 20 m long.
+- **Woods** (`woods`, `SOFT`, `RIM`): the grid's share of woods from five points 16 m apart with a noise on it, so their edge is about
+  30 m wide and wanders. With a sharp edge they were jagged dark patches on the meadows, because the engine paints the ground with one
+  colour every 10 m or coarser. There are none on ground steeper than 45 to 60 degrees, and none within 40 m of a wall's rim or foot
+  (where the ground 40 m away is 34 to 48 m higher or lower): the engine's sheet of treetops has cells of up to 25 m, and one with a
+  corner in the woods and the next down the wall hung over the rock as a green curtain. Far woods are painted 0.6 as dark as open
+  ground (`canopyFarK`). Between 950 and 1,350 m the woods turn from the leafy green of the valley floors to spruce, darker and a
+  little blue (`SPRUCE`): on the ground by `color()`, on the engine's sheet of treetops by `canopyCol`. The single trees are the
+  engine's: spruce cones on Low and High, its own leafy trees and pines on Ultra and Max.
 - **Relief** (`relief`, `RELIEF`): how far a place stands out of the ground 45 m round it. Gullies are painted darker and ribs lighter,
   rock most of all, and snow lies in the gullies of a face that is too steep for it on the ribs. Far away, where the engine's mesh is too
   coarse to shade a rib, this is what shows the face's shape.
 - **Sun** (`SUN`): from the south-south-east (158), 52 degrees up, at every site: its light rakes along both walls of the Lauterbrunnen
-  valley. From the south-east (135) the wall across from Mürren was one dark shape.
-- **Launch**: a timber deck 26 m long that stands out over the falling ground on posts (`DECK`), solid through `world.surface`: boards
-  laid across in four tones, the last one red. The pilot stands 4 m from its back end and runs off the far end. On the bare lip the glider stood half in the slope, and a cliff launch off the deck put the wing tips
+  valley. From the south-east (135) the wall across from Mürren was one dark shape. Ground in a mountain's shadow is painted
+  `shadowTint` [0.6, 0.65, 0.78] of its colour; at [0.5, 0.54, 0.64] a shadowed wall close up was near black.
+- **Rock on Max**: Max paints the far ground from a picture of the country from above (`render/ultra/country-photo.js`), which reads
+  two things into a world's own colour: dark ground is a wood's floor and gets brush, and ground with more red than green is bare clay
+  with grass creeping in. The dark beds and gullies of the warm grey rock came out as green streaks on olive walls. While Max is on,
+  `color()` keeps the rock above that tone (`MAX_ROCK`) and takes its red out. Ground painted on another level keeps its colours
+  until it is built again, so right after a switch to or from Max the near rock can be a little lighter or darker than it should.
+- **Launch**: a timber deck 26 m long that stands out over the falling ground on a trestle (`DECK`), solid through `world.surface`:
+  boards laid across in four tones, the last one red, on posts with crossed braces and rails between them in storeys of at most 6 m.
+  On bare posts it read as a table on stilts from the air. The pilot stands 4 m from its back end and runs off the far end. On the bare lip the glider stood half in the slope, and a cliff launch off the deck put the wing tips
   through its planks in the dive, so it is a run.
 - **Landing field**: open meadow on a valley floor. No woods are grown at launches and landing fields (`cleared`).
 - **Wind**: onto the launch, growing gently with height (at Mürren 5 mph at the valley floor to 9 mph at 2,400 m, as a shape: the wind
@@ -100,6 +115,33 @@ is the flattest open ground the land cover shows in reach.
   than 4.5 of its sizes (the other levels and sites: 3), because the far ground here is rock faces in full view. That is 955 tiles and
   about a million vertices drawn where the other levels have 535 tiles; all of them take about 10 s to build after a jump to a new place,
   coarse ones first, so the far ground sharpens in the first seconds of a flight.
+
+## The rock faces close up (`src/world/worlds/jungfrau-rock.js`)
+
+The engine draws the ground as a grid seen from above, so on a wall of 75 degrees its triangles are 10 m wide and 40 m tall with one
+colour at each corner: close up a wall was a flat grey slab that filled the screen (Golden Hour flies 30 to 60 m out along it). On Low
+and High a second skin lies on the steep rock within 800 m of the camera: the ground's own two triangles for each cell again, 0.5 m in
+front of it along the ground's normal, with a picture of limestone laid on the face itself, beds lying level with a ledge's shadow
+under each, cracks, streaks of running water. The picture is drawn once on a canvas (512 px for 46 m, tiling) and laid on from the east
+and from the south, mixed by which way the face looks.
+
+- **Where**: where the map says rock and no snow, and the ground is steeper than 39 degrees (in full from 49), by the map's own
+  steepness over 15 m. The skin is see-through by that share, so it has no edge: the ground itself shows where it ends. (Painted solid
+  in the ground's colour it showed as a stepped pale border beside the launch, where the engine's finer grid shades differently.)
+- **Cost**: made in squares of 16 cells (160 m), the nearest first, one a frame, 1 to 6 ms each; about 45,000 triangles near a wall. Dropped
+  300 m past its reach. Round the launch it follows the engine's fine grid (`world.near`) and leaves the tiles' cells out.
+- **Ultra and Max**: not made. They paint the ground their own way close up, and the skin stood out on it as pale patches.
+- **A phone**: made from its 40 m ground, so the skin has the same coarse shape as the wall under it. Built in Node only, never seen.
+
+## The villages (`src/world/worlds/jungfrau-villages.js`)
+
+A chalet stands on 0.62 of every second point that the land cover marks as built up inside the flying area (a phone: 0.2), picked by
+the point's own numbers, so a village is the same in every flight: Mürren on its terrace, Wengen, Lauterbrunnen and Stechelberg along
+the valley floor, Grindelwald, and the hamlets between them. They are the engine's own chalets (`api.chalets`: timber or plaster walls,
+a pitched roof), so they are solid to the glider and Ultra and Max dress them as they do at the other sites. Each is turned so that its
+ridge runs down the slope (one in four along it), stands on the lowest ground under its corners and is that much taller. None on ground
+steeper than 1 in 2, on water, within 170 m of a launch or on a landing field. Interlaken and the towns outside the flying area have
+none: they are more than 8 km from any launch.
 
 ## The air (`src/world/worlds/jungfrau-air.js`)
 
@@ -134,23 +176,52 @@ its own wind aloft for a world with clouds (`src/sim/wind.js` ALOFT), so the sit
 
 ## Testing
 
-`node tests/playtest/jungfrau.cjs <folder> [view ...] [fly] [air] [--level ultra|max|high|low] [--site murren|schilthorn|mannlichen] [--size 1600x900] [--k 6]`
+`node tests/playtest/jungfrau.cjs <folder> [view ...] [fly] [air] [--level ultra|max|high|low] [--site murren|schilthorn|mannlichen] [--size 1600x900] [--k 6] [--short]`
 opens the game in a hidden browser on the PC's graphics card. A view is a still from a named place (`launch`, `valley`, `wall`,
-`jungfrau`, `eiger`, `trio`, `grindelwald`, `high`, `lakes`, `edge`, `west`), printed with what it cost in tiles; `--k` tries another split
-distance for the tiles. `fly` at Mürren launches off the deck, flies along the wall both ways by waypoints, climbs in the nearest building
+`jungfrau`, `eiger`, `trio`, `grindelwald`, `high`, `lakes`, `edge`, `west`; close to the wall and the launch: `rim`, `face`, `monk`,
+`deck`, `ramp`, `lip`, `crags`; the villages: `village`, `floor`), printed with what it cost in tiles and in squares of the rock skin; `--k` tries another split
+distance for the tiles and `--bare` hides the rock skin. For each view the world is built again at that place, because the sheet of
+treetops is made in full only at a world's start. The test saves `gfxUltra` with its level: without it the menu starts a saved High on
+Ultra once, and pictures asked for on High were Ultra's. `fly` at Mürren launches off the deck, flies along the wall both ways by waypoints, climbs in the nearest building
 thermal that stands over lower ground, then lands in the field from the DEV screen's skip to final, with a picture at each step and a
-line of the log for each leg. At the other sites it launches, flies straight on for two minutes and lands the same way. `air` prints the
-air's rise on a section across the valley at the Mürren launch.
+line of the log for each leg. At the other sites, and at Mürren with `--short`, it launches, flies straight on for two minutes and
+lands the same way. `air` prints the air's rise on a section across the valley at the Mürren launch.
+
+Before the skip to final the test levels the wings and flies hands off for 4 s, and it logs each second of the final (nose, bank,
+track, wind). The DEV screen's skip to final (`src/dev/dev-tools.js`) carries some of the glider's turn over: skipped to out of a
+thermal's circle, the glider swung 150 degrees in its first two seconds on final, landed with the wind at 8.7 m/s and crashed;
+skipped to right after the last press of a key it swung 70 degrees and landed across the wind; hands off first, it flies the final
+straight (nose within 4 degrees). That is the test's and the DEV tool's doing, not the map's air: the field's wind is 2.8 m/s.
+A `fly` run now ends with `FAILED: ...` and exit code 1 when the page was not standing ready on the launch, no launch flew, or the
+glider did not land. Read the whole log, not its last lines: on 2026-12-31 one run stayed in the menu and still "landed", because the
+skip to final works from the menu too.
 
 On 2026-12-31 at Mürren it climbed from 1,620 m at the launch to 1,910 m on the wall and from 1,640 to 2,430 m in the house thermal over
 Lauterbrunnen, and landed; off the Schilthorn it climbed 90 m over the summit slope in the first minute; off Männlichen it was 8 m over
 the grass after 2 s and 160 m after 26 s. The test's own circling loses a thermal's core as it leans; the game's thermal ride was not tried.
 
+`node tests/jungfrau.cjs` loads the three sites in Node on the computer's build and on the phone's (no fine ground): each launch deck
+stands clear of the ground, a launch flies 8 s without a crash in no wind and in a medium one, and each landing field is open and
+flat. It is not in the GitHub check.
+
+On 2026-12-31, after the rock skin, the woods' edges and the trestle: `npm run check`, `npm run smoke`, `npm run controls`,
+`tests/jungfrau.cjs` and `tests/phone-menu.cjs` passed; `fly` on High took off, flew and landed at all three sites with no page error;
+the views were looked at on Low, High, Ultra and Max.
+
+On 2026-12-31, after the villages and the spruce woods (985bb47): `npm run check`, `npm run smoke`, `npm run controls`,
+`tests/jungfrau.cjs` and `tests/phone-menu.cjs` passed; `fly` on High took off, flew and landed at the Schilthorn and Männlichen, and
+at Mürren after the wall and 12 minutes in a thermal (with the test's hands-off seconds before the skip to final; without them it
+crashed on the field as described above); the village views were looked at on Low, Ultra and Max.
+
 ## Still to do
 
 - The far mountains are still soft: colour and shading are per vertex, so a face 5 km away shows nothing finer than 40 to 80 m.
-- Colours from the aerial photo (SWISSIMAGE) in place of one colour per kind; spruce in place of the leafy trees; houses in the villages.
+- Colours from the aerial photo (SWISSIMAGE) in place of one colour per kind; spruce in place of the leafy tree shapes on Ultra and Max (the woods' colour is spruce already);
+  churches, hotels, the railways and the cable cars in the villages.
 - Past the 41 km square there is no ground. From 3,600 m over the flying area the haze hides the edge (views `edge` and `west`), but a
   flight of 15 km to the north or west reaches it.
 - More sites on the same map: the Jungfraujoch, First above Grindelwald.
-- A real phone, a controller and the Max, High and Low levels have not been tried.
+- The woods' sheet of treetops still has ragged edges from 650 m to 3 km on Low and High (its cells are 25 m there).
+- On Max a far wall is smooth grey: the picture it is painted from has no beds at that distance.
+- Not tried: a real phone (its build runs in Node only, and `--phone` of the play-test does not reach it: the test's page asks for
+  full graphics), a controller, and a graphics card other than this PC's. All pictures are from the test's hidden browser.

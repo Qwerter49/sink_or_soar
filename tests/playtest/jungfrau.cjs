@@ -1,8 +1,10 @@
 /* Pictures of the Jungfrau map (docs/JUNGFRAU.md) from this computer's own graphics card, in a hidden browser (browser.cjs): the mountains from
    fixed places, then a flight off the launch of the picked site.
-   Run: node tests/playtest/jungfrau.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--site murren] [--size 1600x900]
+   Run: node tests/playtest/jungfrau.cjs <picture folder> [view ...] [--level ultra|max|high|low] [--site murren] [--size 1600x900] [--short]
    Without a view: all of VIEWS, then the flight (fly). A view is a place to stand and a place to look at, in the map's metres (x east,
    y up, z south); to add one, add a line to VIEWS. Prints every error of the page and how long the map took to build.
+   The flight's log has a line for each leg and for each second of the final. A flight that did not start, fly or land ends the run
+   with FAILED and exit code 1. --short: at Mürren too, straight on for two minutes and land (no wall, no thermal).
    Then look at every picture.
    Uses: browser.cjs, look.cjs (launch, menus and keys; loaded into the page). */
 'use strict';
@@ -20,6 +22,8 @@ const VIEWS = {
   ramp: [-4850, 1640, 3400, -4930, 1618, 3464, 60], // and from 100 m off, a little above it
   lip: [-4800, 1660, 3560, -4960, 1600, 3440, 60], // the wall's lip at the launch from ahead: where the rock meets the meadow
   crags: [-4740, 1893, 3300, -5100, 1500, 2700, 65], // from over the launch, north-west onto the woods and crags above the wall
+  village: [-4750, 1740, 3850, -5250, 1640, 3550, 55], // Mürren's houses on the terrace, from over the wall's lip
+  floor: [-3700, 1050, 300, -4050, 800, -500, 60], // Lauterbrunnen on the valley floor, from 250 m over it
   valley: [-4000, 1700, -3200, -4300, 900, 4500, 55], // up the Lauterbrunnen valley from over the village
   wall: [-3700, 1150, 2700, -4900, 1350, 3700, 60], // the wall under Mürren from over the valley floor
   jungfrau: [-5200, 1750, 3300, 200, 3300, 5900, 50], // the Jungfrau from Mürren
@@ -67,7 +71,7 @@ function splitAt(k) {
   E.loadWorld(E.world.key);
 }
 // In the page: a flight off the launch. Returns [{ name, picture }] and what happened.
-async function fly(width, height) {
+async function fly(width, height, short) {
   const shots = [],
     shot = (name, v) => shots.push({ name, picture: P.shot({ view: v, width, height, quality: 0.9 }) }),
     log = [];
@@ -105,6 +109,18 @@ async function fly(width, height) {
       P.tick(1 / 20);
     }
     FLYING.steer(P, null, null);
+  };
+  // Wings level for `seconds`, then hands off for 4 s more
+  // (the DEV screen's skip to final keeps some of the glider's turn: skipped to out of a thermal's circle, the glider swings 150 degrees
+  // in its first two seconds on final, lands with the wind and crashes; skipped to right after the last press of a key, 70 degrees)
+  const level = seconds => {
+    for (let i = 0; i < seconds * 20 && P.run('state') === 'flying'; i++) {
+      const bank = (Math.atan2(-_r.y, _u.y) * 180) / Math.PI;
+      FLYING.steer(P, null, bank < -4 ? 'ArrowRight' : bank > 4 ? 'ArrowLeft' : null);
+      P.tick(1 / 20);
+    }
+    FLYING.steer(P, null, null);
+    P.tick(4);
   };
   // The working thermals (world.rivalThermals), nearest first, and where the core of one is at the glider's height (it leans with the wind).
   const wind = { x: 0, z: 0, speed: 0 },
@@ -152,7 +168,7 @@ async function fly(width, height) {
   shot('fly-5-from-ahead', { at: [14, 5, 22], look: [0, -1, 0] });
   where('6 s');
   // At the other sites: straight on for two minutes
-  if (E.world.key !== 'murren') {
+  if (E.world.key !== 'murren' || short) {
     for (let t = 20; t <= 120 && P.run('state') === 'flying'; t += 20) {
       P.tick(20);
       shot(`fly-6-after-${t}-s`);
@@ -188,11 +204,24 @@ async function fly(width, height) {
   return land();
   // The landing: the DEV screen's skip to final, then straight in with a flare
   function land() {
+    level(8);
+    where('level, before the skip to final');
     P.run('skipToFinal()');
     P.tick(0.5);
     shot('fly-10-final');
     where('on final');
-    log.push('landing: ' + FLYING.land(P));
+    // (each second of it: where the nose points and the bank, beside the track over the ground, and the steady wind there)
+    let ticks = 0;
+    const deg = r => ((r * 180) / Math.PI + 360) % 360,
+      end = FLYING.land(P, 2.2, () => {
+        if (ticks++ % 60) return;
+        const w = SW.wind.mean(S.pos.y, wind);
+        where(
+          `  final, ${(ticks / 60) | 0} s upright: nose ${deg(Math.atan2(_f.x, -_f.z)).toFixed(0)}, bank ${((Math.atan2(-_r.y, _u.y) * 180) / Math.PI).toFixed(0)}, ` +
+            `wind ${w.speed.toFixed(1)} m/s toward ${deg(Math.atan2(w.x, -w.z)).toFixed(0)}`
+        );
+      });
+    log.push('landing: ' + end);
     P.tick(2);
     shot('fly-11-landed');
     where('landed');
@@ -217,6 +246,7 @@ async function main() {
     sectionZ = +option('z', 3464),
     k = +option('k', 0),
     phone = words.includes('--phone') && !!words.splice(words.indexOf('--phone'), 1), // the phone's lighter build (index.html's profile)
+    short = words.includes('--short') && !!words.splice(words.indexOf('--short'), 1), // fly: at Mürren too, straight on and land (no wall, no thermal)
     bare = words.includes('--bare') && !!words.splice(words.indexOf('--bare'), 1), // the ground without the rock faces' skin (worlds/jungfrau-rock.js)
     [width, height] = option('size', '1600x900').split('x').map(Number),
     [out, ...wanted] = words;
@@ -254,9 +284,17 @@ async function main() {
       console.log(`  ${((Date.now() - t) / 1000).toFixed(1)} s`);
     }
     if (names.includes('fly')) {
-      const { shots, log } = await page.call(fly, width, height);
+      const { shots, log } = await page.call(fly, width, height, short);
       for (const s of shots) save(site === 'murren' ? s.name : s.name.replace('fly', site), s.picture);
       console.log(log.join('\n'));
+      // A flight that never left the menu, never flew or did not land is a failed run, said in so many words
+      const failed = [
+        [!log.some(l => /^standing at .*ready$/.test(l)), 'the flight did not start: the page was not standing ready on the launch'],
+        [!log.some(l => /^launch \d+: flying/.test(l)), 'no launch flew'],
+        [!log.some(l => /^landing: landed/.test(l)), 'the glider did not land']
+      ].filter(f => f[0]);
+      for (const f of failed) console.log('FAILED: ' + f[1]);
+      if (failed.length) process.exitCode = 1;
     }
     if (names.includes('air')) {
       // The air across the Lauterbrunnen valley at the launch, west to east, every 100 m; ground heights on the last line

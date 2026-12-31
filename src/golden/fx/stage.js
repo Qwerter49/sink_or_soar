@@ -171,6 +171,7 @@
     boosting = won = false;
     dusk = 0;
     sunDown = false;
+    unblink();
   }
 
   /* ---------- Each picture ---------- */
@@ -234,6 +235,7 @@
     P.birds.update(dt, { pilot: st && st.pos });
     P.gust.update(dt, { pos: st && st.pos });
     P.fireworks.update(dt);
+    thrown(dt);
 
     const inRun = GH.phase === 'run' || GH.phase === 'ending';
     if (st && inRun) {
@@ -303,6 +305,40 @@
   }
 
   /* ---------- The events ---------- */
+  /* A crash throws the glider. For a moment the one in the picture tumbles, a roll and a nod, and for as long as no hit counts it
+     blinks. The picture only: the flight goes on from where the gust put the glider (flight.js), and the camera, placed before this,
+     keeps its own line. */
+  const THROWN = { tumble: 0.8, blink: 2.2 }; // s
+  let tumbleT = 0,
+    tumbleSide = 1,
+    blinkT = 0,
+    blinkWas = null; // whether the glider was to be seen before the blinking began
+  const _tq = new THREE.Quaternion(),
+    _tz = new THREE.Vector3(0, 0, 1),
+    _tx = new THREE.Vector3(1, 0, 0);
+  function unblink() {
+    if (blinkWas !== null) glider.visible = blinkWas;
+    blinkWas = null;
+    blinkT = tumbleT = 0;
+  }
+  function thrown(dt) {
+    if (typeof glider === 'undefined') return;
+    if (GH.phase !== 'run') return unblink();
+    if (tumbleT > 0) {
+      tumbleT = Math.max(0, tumbleT - dt);
+      const k = 1 - tumbleT / THROWN.tumble,
+        out = 1 - (1 - k) ** 3;
+      glider.quaternion
+        .multiply(_tq.setFromAxisAngle(_tz, tumbleSide * out * Math.PI * 2))
+        .multiply(_tq.setFromAxisAngle(_tx, Math.sin(k * Math.PI) * 0.7));
+    }
+    if (blinkT > 0) {
+      if (blinkWas === null) blinkWas = glider.visible;
+      blinkT = Math.max(0, blinkT - dt);
+      if (blinkT <= 0) return unblink();
+      glider.visible = blinkWas && Math.floor(blinkT * 12) % 3 !== 0; // (out for one beat in three)
+    }
+  }
   const safe = fn => e => {
     if (P && course) fn(e || {});
   };
@@ -380,6 +416,9 @@
     safe(e => {
       P.gust.fire();
       sparks(e, 3); // (where it hit, before the gust took it away)
+      tumbleT = THROWN.tumble;
+      tumbleSide = Math.random() < 0.5 ? -1 : 1;
+      blinkT = THROWN.blink;
     })
   );
   GH.on(

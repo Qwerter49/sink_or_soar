@@ -110,8 +110,12 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
 - `node tests/scenic.cjs` (about 3 minutes, needs Playwright with Chromium, not in the GitHub check): the real page on low graphics, stepped by
   hand. The tile, the keys and buttons, hands on and off, a touchdown off the field, the camera button and the journal's pictures and
   stamps, the low glide to a cloud over a sight and the close look, the whole day hands off to the journal (two legs by way of the
-  sights), the game's clock against the mode's day, the saves, and what leaving puts back.
+  sights, the last by the chapel's cloud, which is come to too high and must still give its close look), the game's clock against the mode's day, the saves, and what leaving puts back.
 - `node tests/scenic-fx.cjs`: the things drawn in the world. `node tests/calm-sound.cjs`: the sound's levels.
+- No menu scrolls (Jay's rule for phones). Measured by hand, not in a test: after a whole day by way of the sights (six fields, five
+  sights, eleven pictures) the journal's content is as tall as its card at 1280x720, 1280x640, 1280x600, 1024x560, 1100x520, 960x500,
+  932x430, 844x390, 812x375, 740x360, 667x375, 640x360 and 568x320. The compact layout in scenic.css starts at 540 px of height, a
+  tighter one at 340 px. Held upright the game asks for the phone to be turned, and there the journal would scroll.
 
 ## Decisions (Claude's, Jay asleep)
 
@@ -129,8 +133,14 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
   day under way, GO ON FROM LEG n is the first screen's main button. The mode's layer is put away while the game's pause menu is open.
 - A field's windsock stands beyond the spot and to the right of the way in from the leg's first cloud, on a 14 m pole: ahead of the
   pilot all the way down.
+- The glider is set down level: the game's landing animation (sim/landing.js) holds the nose some 13 degrees up over that, and its
+  clock is kept up with the mode's own (rules.js, phase `down`), because it goes by the pictures drawn.
 - The windsock at the Lookout landing field is the site's own and stands 56 m north of the target, so the first leg's cliff cloud was
   put where the way in passes clear of it.
+- A glide that was sent to the cloud over a sight finds the sight when it gets to that cloud, however high it still is (`cfg.sight.early`).
+  The way from the town cloud to the chapel's cloud on the last leg is too short to come down on: the Falcon is still 258 m over the
+  ground there, over the 210 m under which a sight is seen, so until this rule the chapel was promised on the plan and never found
+  hands off. Found by a test flight of leg 6 by way of the chapel; the earlier flights had all taken the tower's cloud.
 - Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
 - Cloud base is low (500 m over the valley) so that every climb is short and every cloud is close.
 - What "reaches" means is measured, not worked out: every glider's hands-off glide was flown in the simulator (`cfg.gliders`), and the
@@ -149,12 +159,17 @@ No real graphics card, phone or controller here: frame rates, touch feel and the
 On Jay's card the lead flew leg 1 to the landing on Ultra (at 0e1cfef). Not seen on a real card: the later legs, the close looks, the
 faster time on long glides. The faster time is the autopilot's sim speed (`glide.start()` in flight.js returns the most it may ask
 for; it returned 1 until 863d3cd, so nothing sped up): it was measured by stepping the game's own `flyStep`, which the frame loop
-calls; the frame loop itself draws about one picture a second here, too slow to time a glide.
+calls (the glide to the barn's cloud: 67 s of real time instead of 117 s). With the frame loop itself, which draws about one picture a
+second here, leg 1 showed the speed ramp from 1.00 up to 2.00 on the glide and back to 1.00 about 500 m before the field.
+
+The pond: the map's pond at Lookout is paint on the ground, and Ultra draws that ground as mud within the detail rings round the
+glider, so from close the dock stands on a bank of mud by blue paint. The effects' own water (`water: false` taken off the sight) was
+tried there and looks like a pale plastic disc on Ultra, so it stayed off. A good pond needs real water in the map.
 
 ## What the simulated players said
 
 Six personas played by Claude (the playtest thread), no sound. Round 1 (1f0d667): relaxing 8 of 10, choosing 3 to 5, play again 3 to 5;
 everyone stopped after 2 or 3 legs. After the trade-offs and close looks (d123d76; golf fan, pilot, non-gamer): choosing 7, 7, 5,
 relaxing 9, 9, 8, play again 6, 6, 6; the close look at the red barn was the best moment for all three. Still open from them: the
-sights are plain from close (boxes, a flat pond), the pretty way costs little, heights in feet mean nothing to a non-gamer, and the
+the pond is plain from close (the barn got boards, a cupola, hay bales and a tractor in 0126fba), the pretty way costs little, heights in feet mean nothing to a non-gamer, and the
 whole journal is only shown at the end of the day.

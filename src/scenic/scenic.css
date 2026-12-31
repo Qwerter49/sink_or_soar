@@ -863,7 +863,7 @@ body:has(#pauseMenu:not([hidden])) #scenic {
 }
 
 /* A phone held sideways: smaller boxes, the cards along the left edge at full height */
-@media (max-height: 480px) {
+@media (max-height: 540px) {
   #scenic .sCard {
     bottom: 10px;
     left: 10px;
@@ -939,6 +939,26 @@ body:has(#pauseMenu:not([hidden])) #scenic {
   #scenicJournal .sGo {
     padding-top: 7px;
     padding-bottom: 7px;
+  }
+}
+/* The smallest phones held sideways (320 px high): the journal's six lines and its buttons still all on the screen */
+@media (max-height: 340px) {
+  #scenic #scenicJournal h2 {
+    font-size: 20px;
+  }
+  #scenic .sNote {
+    padding: 1px 0 2px;
+  }
+  #scenic .sShots img {
+    height: 22px;
+  }
+  #scenicJournalSaw,
+  #scenicJournalTop {
+    display: none;
+  }
+  #scenicJournal .sGo {
+    padding-top: 5px;
+    padding-bottom: 5px;
   }
 }
 /* A phone held upright: the top boxes wrap, the cards span the width */

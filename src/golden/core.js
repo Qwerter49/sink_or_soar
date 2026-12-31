@@ -58,7 +58,8 @@
       warn: 20, // s left: the low sun warning
       afterglow: 9, // s the last glide lasts after the sun is down, if you stay in the air
       hourFull: 18.5, // the hour of the day (6:30 PM) the sky shows with cfg.day.max s left...
-      hourSet: 20.0 // ...and with none left: sunset (the last glide runs on to dusk, 8:20 PM)
+      hourSet: 19.8, // ...and with none left: the sun on the horizon
+      hourDusk: 20.05 // ...and at the end of the last glide: the sun just down, the sky still light (real dusk is too dark to fly in)
     },
     flow: {
       light: 0.035, // share of one boost for each light

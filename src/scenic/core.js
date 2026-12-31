@@ -129,6 +129,7 @@
       r: 280, // m: flown by this close...
       high: 210, // ...and no higher than this over it, a sight is seen: from high up it is a speck, so a sight is flown down to
       pass: 115, // m over the ground: how low the glide to a cloud over a sight comes in, for a close look
+      early: 40, // m before the ring where its cloud takes the glider: there a glide sent to a sight's cloud has the sight, however high
       look: 6.5, // s: how long the close look lasts (scenic/view.js)
       least: 2 // s of it that are shown whatever else happens
     },

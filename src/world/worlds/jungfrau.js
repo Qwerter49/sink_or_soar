@@ -17,7 +17,7 @@
    One map, several sites: each is a world of its own in SW.worlds that only differs in where you launch and land, the wind and the sun (SITES).
    To add one: an entry in SITES, its key in FILES_OF (src/world/world-files.js) and in tools/make-site-cards.cjs, then `npm run site-cards`.
    Uses: util/util.js, world/worlds/jungfrau-data.js, jungfrau-cover-data.js, jungfrau-fine-data.js (when loaded); in build():
-     world/worlds/jungfrau-air.js, world/worlds/jungfrau-thermals.js, world/worlds/jungfrau-rock.js.
+     world/worlds/jungfrau-air.js, world/worlds/jungfrau-thermals.js, world/worlds/jungfrau-rock.js, world/worlds/jungfrau-villages.js.
    Used by: world/engine-world.js (through SW.worlds), ui/menus.js.
 */
 (function () {
@@ -71,7 +71,8 @@
     ROCK = [0.8, 0.62], // ny (the normal's up part): from a slope of 37 degrees the ground shows rock, from 52 nothing else
     SNOW_CLIFF = [0.62, 0.42], // ny: snow and ice let go of a wall between these, 52 and 65 degrees
     SHOWS = [0.3, 0.7], // the share of a kind round a place at which it starts to show, and at which nothing else does
-    TREE_LINE = 1900; // m: about where the woods end here; trees are drawn smaller toward it
+    TREE_LINE = 1900, // m: about where the woods end here; trees are drawn smaller toward it
+    SPRUCE = [950, 1350]; // m: the woods turn from leafy to spruce between these heights
   const isWater = (x, y) => LAKES.some(L => y < L.level && L.where(x));
   // How much of the ground round (x, z) is of a kind, 0..1: between the four points of the cover grid.
   function share(kind, x, z) {
@@ -155,7 +156,9 @@
   }
 
   let C = null; // the colours, made when first asked for
+  const spruceAt = y => smooth(SPRUCE[0], SPRUCE[1], y); // how much of the woods at this height is spruce, 0..1
   const MAX_ROCK = 0.215; // the darkest tone of rock on Max (see color())
+  let SHEET_SPRUCE = null; // the sheet of treetops' spruce green (lighter than C.spruce: the engine darkens the sheet with its picture of crowns)
   const shares = [0, 0, 0];
   // The colour of the ground at (x, y, z). The engine's ny goes by its mesh, which is coarse far away; the lidar ground tells it better.
   function color(x, y, z, ny, out) {
@@ -163,7 +166,8 @@
       C = {
         valley: U.lin(0x6da544), // the mown meadows of the valley floor
         alp: U.lin(0x8a9a50), // the high pastures
-        forest: U.lin(0x34522c),
+        forest: U.lin(0x34522c), // the leafy woods of the valley floors
+        spruce: U.lin(0x26402f), // the spruce of the slopes: darker and a little blue
         dark: U.lin(0x24402a),
         scree: U.lin(0x8d877b),
         rock: U.lin(0x7d7b76),
@@ -184,7 +188,10 @@
     out.copy(C.valley).lerp(C.alp, smooth(1100, 2100, y)); // meadows, yellower with height
     out.lerp(C.scree, 1 - grass);
     out.lerp(C.village, 0.6 * patch(KIND.built, x, z));
-    out.lerp(C.forest, w).lerp(C.dark, w * smooth(-0.2, 0.6, fbm(x * 0.0025 + 9, z * 0.0025, 3)) * 0.5);
+    out
+      .lerp(C.forest, w)
+      .lerp(C.spruce, 0.9 * w * spruceAt(y))
+      .lerp(C.dark, w * smooth(-0.2, 0.6, fbm(x * 0.0025 + 9, z * 0.0025, 3)) * 0.5);
     out.lerp(C.rock, rock).lerp(C.band, rock * beds * 0.6);
     out.lerp(C.snow, snow).lerp(C.ice, snow * smooth(0.2, 0.7, vnoise(x * 0.003 + 7, z * 0.003)) * smooth(3100, 2500, y) * 0.6);
     out.lerp(C.stream, 0.8 * patch(KIND.water, x, z) * smooth(0.9, 0.97, flat));
@@ -396,6 +403,13 @@
       W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
       W.newFlight = therm.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
       D.draw(api);
+      SW.jungfrauVillages.make(api, {
+        cover: COVER,
+        built: KIND.built,
+        box: { x0: THERMALS.x0 - 1000, z0: THERMALS.z0 - 1000, x1: THERMALS.x1 + 1000, z1: THERMALS.z1 + 1000 }, // the flying area
+        height,
+        keep: (x, z) => cleared(x, z) > 0.99 && !isWater(x, height(x, z))
+      });
       SW.jungfrauRock.make(api, {
         step: SW.PHONE ? 40 : 10,
         x0: BASE.x0,
@@ -471,6 +485,8 @@
       treeScaleAt: (x, y) => lerp(1.1, 0.55, smooth(TREE_LINE - 500, TREE_LINE + 60, y)), // smaller toward the tree line
       canopy,
       canopyH: 13,
+      // The colour of the engine's sheet of treetops (world/canopy.js), which mixes its own leafy greens: toward spruce on the slopes
+      canopyCol: (x, z, col) => col.lerp(SHEET_SPRUCE || (SHEET_SPRUCE = U.lin(0x2c4c38)), 0.85 * spruceAt(height(x, z))),
       build
     };
     return W;

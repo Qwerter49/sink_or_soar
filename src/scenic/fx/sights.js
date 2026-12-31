@@ -1,5 +1,5 @@
-/* Scenic Route, things drawn in the world: the sights. Small scenes to fly over and look at: a red barn with a silo and a farmhouse, a
-   pond with a dock and a rowing boat, a hot-air balloon that drifts, a camp with a fire, a wooden lookout tower and a small white chapel.
+/* Scenic Route, things drawn in the world: the sights. Small scenes to fly over and look at: a red barn with a silo, a farmhouse, hay bales and a tractor, a
+   pond with a dock, a rowing boat and ducks, a hot-air balloon that drifts, a camp with a fire, a wooden lookout tower and a small white chapel.
    Uses: core.js, fire.js, camp.js (FX = SW.scenicFx), THREE r128.   Used by: stage.js.
 
      const sight = FX.sights.place('barn', x, z, { parent: scene, groundAt: SW.engine.groundAt, seed: 1, heading: 0.4 });
@@ -131,6 +131,36 @@
       // a paddock fence
       for (let i = 0; i < 9; i++) S.parts.push(box(0.14, 1.2, 0.14, 0x6b5138, -9 + i * 3, 0, 14));
       S.parts.push(box(24.2, 0.12, 0.1, 0x6b5138, 3, 0.95, 14), box(24.2, 0.12, 0.1, 0x6b5138, 3, 0.5, 14));
+      // what a look from close finds: white boards at the barn's corners and across the door, a cupola with a weathervane on the ridge,
+      // hoops round the silo, round bales of hay in the paddock, and a green tractor by the door
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) S.parts.push(box(0.3, 6, 0.3, TRIM, sx * 5.03, 0, sz * 8.03));
+      S.parts.push(beam([-1.7, 0.2, 8.24], [1.7, 3.7, 8.24], 0.08, TRIM), beam([1.7, 0.2, 8.24], [-1.7, 3.7, 8.24], 0.08, TRIM));
+      S.parts.push(box(1.7, 1.5, 1.7, RED, 0, 9.5, 0), gable(1.7, 1.7, 0.9, 0.25, ROOF, 0, 11, 0));
+      S.parts.push(beam([0, 11.9, 0], [0, 13.1, 0], 0.04, 0x33363a), box(1, 0.07, 0.07, 0x33363a, 0, 12.75, 0, 0.6));
+      for (const y of [2.6, 6.2, 9.8]) S.parts.push(cyl(2.46, 2.46, 0.2, 0x8f959b, 8.6, y, -4, 14));
+      for (const [bx, bz, turn] of [
+        [-5.5, 18.5, 0.3],
+        [-2.6, 19.4, -0.2],
+        [0.4, 18.2, 0.5],
+        [5.2, 20.3, 0.1],
+        [7.9, 19.2, -0.4]
+      ]) {
+        const bale = cyl(0.8, 0.8, 1.5, 0xd8c178, bx, 0, bz, 12);
+        bale.rotation.set(0, turn, Math.PI / 2); // (on its side)
+        bale.position.y = 0.8;
+        S.parts.push(bale);
+      }
+      const GREEN = 0x2f6b3c,
+        TYRE = 0x26282b,
+        wheel = (r, w, x, z) => {
+          const m = cyl(r, r, w, TYRE, x, 0, z, 12);
+          m.rotation.z = Math.PI / 2;
+          m.position.y = r;
+          return m;
+        };
+      S.parts.push(box(1.1, 0.9, 2.5, GREEN, -3.6, 0.7, 11.6), box(1.2, 1.3, 1.1, GREEN, -3.6, 1.5, 10.8)); // bonnet, cab
+      S.parts.push(box(1.4, 0.08, 1.3, 0x1f4a29, -3.6, 2.8, 10.8), beam([-3.25, 1.6, 12.4], [-3.25, 2.5, 12.4], 0.05, 0x33363a)); // roof, exhaust
+      for (const sx of [-1, 1]) S.parts.push(wheel(0.85, 0.4, -3.6 + sx * 0.85, 10.7), wheel(0.45, 0.25, -3.6 + sx * 0.7, 12.5));
     },
     chapel(S) {
       const WHITE = 0xf3f0e8,
@@ -223,6 +253,20 @@
       hull.position.set(6.4, y + 0.35, 11.5);
       hull.rotation.y = 0.2;
       S.parts.push(hull, box(1.1, 0.08, 0.3, 0xc9b48a, 6.4, y + 0.22, 11.5, 0.2));
+      // three ducks by the dock
+      for (const [dx, dz, turn] of [
+        [9.5, 6.5, 0.4],
+        [10.6, 5.4, 0.9],
+        [11.2, 7.2, 0.1]
+      ]) {
+        const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 6), mat(0xf4f1e6));
+        body.scale.set(0.75, 0.6, 1.3);
+        body.position.set(dx, y + 0.12, dz);
+        body.rotation.y = turn;
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.13, 6, 5), mat(0xf4f1e6));
+        head.position.set(dx + Math.sin(turn) * 0.3, y + 0.36, dz + Math.cos(turn) * 0.3);
+        S.parts.push(body, head, box(0.07, 0.05, 0.14, 0xe0902a, dx + Math.sin(turn) * 0.44, y + 0.32, dz + Math.cos(turn) * 0.44, turn));
+      }
       // reeds at the far bank
       const rnd = FX.rand(o.seed * 7 + 3);
       for (let i = 0; i < 26; i++) {

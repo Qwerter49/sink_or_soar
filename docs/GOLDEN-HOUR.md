@@ -19,7 +19,7 @@ It changes through the night; the newest push of `claude/project-thread-48jtlb` 
 
 A whole run is 6 to 8 minutes. The first camp is under a minute away.
 
-### The rules as they stand (Build 690.7), after five rounds of testers
+### The rules as they stand (Build 690.93), after seven rounds of testers
 
 - **A camp pays by the lights you took on the way to it** (`GH.campPay()`, `cfg.day.camp`, `need`, `least`): the whole bonus for 60% of
   the stage's lights (a ring counts as three), a quarter of it for none. The line under the progress bar says what the next camp will
@@ -27,12 +27,30 @@ A whole run is 6 to 8 minutes. The first camp is under a minute away.
 - **The helping hand is a corridor** (`assist.js`, `cfg.assist.stages` and `free`): it keeps the wings level and holds the trail's
   height, and it turns the glider back only by as much as it points away from the trail beyond a free angle (8° at first, 24° from
   Camp 3) and with less strength at each camp. It does not fly the trail for the player.
+- **The hand lets go when nobody steers** (`A.idle`, `A.hand`, `cfg.assist.idle` and `idleEase`): after 3 s with no input it fades
+  over 2 s; only the wings-level part stays. It comes back for real steering, not for a tap on a key now and then: about a second of
+  steering (`cfg.assist.work`), of which 0.15 s is forgotten in each second with the bar let go (`workFall`). Doing nothing ends near
+  4.2 km with 6 lights; a blind 0.1 s tap every 2.5 s ends near 4.2 km with 15. Before these rules both reached Camp 2.
 - **Crashes cost.** The free save by a gust is there only before Camp 1. After that a hit costs 8 s of daylight (17 s for more than
-  three in a row) and the boost bar. The HUD shows it: a red flash, CRASH in the middle, the seconds lost at the sun.
+  three in a row) and the boost bar. The HUD shows it: a red flash, CRASH in the middle, the seconds lost at the sun. A crash is
+  a moment: time all but stops for a beat (0.08 for 0.14 s) and runs at 0.55 for the rest of half a second (`run.hitT`, `GH.pace`),
+  the camera shakes and sparks fly, and the glider in the picture is thrown into a tumble (0.8 s) and blinks for 2.2 s (`thrown` in
+  `fx/stage.js`: the picture only, the flight goes on from where the gust put the glider).
+- **The last glide is flown in the last light** (`cfg.day.hourSet` 19.8, `hourDusk` 20.05, `sky.js`): the sun stands on the horizon
+  when the daylight is gone and has just set when the glide ends. Real dusk (20.33) was near black.
+- **A house is a crash** (`E.boxClear(p) < 1.2`, looked at every third step): `GH.touch(true)`.
+- **Dive lines** (`kind: 'dive'` in a course's PLAN, `depth` in m; `C.dives`): the trail drops under the rim and comes back up, the
+  game says DIVE LINE. The main course has two.
+- **Points grow with a chain of lights** (`GH.chainX()`: ×1 to ×5, one step for every ten lights in a row).
+- **A boost fires from 90% of the bar**, so a bar that looks full is full.
 - **A low sun doubles the lights** (`cfg.day.low`, under `cfg.day.warn` s).
 - **The mark to beat**: the best run's distance on this course (`run.bestS`) stands as a rose shaft beside the rim (`fx/stage.js`) and
-  as a marker on the progress line. Passing it emits `beat`.
-- **Three stars a course** (`GH.starsOf(key)`): the middle camp, the end, the end with 20 s to spare. Nothing is bought with them yet.
+  as a marker on the progress line. The game points it out about 500 m before it. Passing it emits `beat`.
+- **Three stars a course** (`GH.starsOf(key)`): the middle camp, the end, the end with 20 s to spare. A run opens by naming the next
+  one. Nothing is bought with them yet.
+- **The start screen takes a controller and the arrow keys** (`hud.js`: `pick(dx, dy)`): stick or D-pad picks glider and course, A
+  starts, B on the result goes back.
+- **A camp's pay holds the message line** (`toast(text, kind, secs, hold)` in `hud.js`): other messages wait for it.
 - **Dead stretches hold you under the rim** (`world.js`, `alive`): the missing lift is missing at the rim's height and above; from
   95 m under it the face lifts as usual.
 - **The dive back from a thermal has lights between its rings** (`layThermal` in `course.js`).
@@ -216,8 +234,10 @@ similar games (flying, wingsuit, endless runners, time-attack).
 
 ## Status
 
-- 09:40 UTC, Build 690.7 on the try-out page: see "The rules as they stand" above. Not tested: a real phone, a real controller, the
-  sound by ear. The older notes below are the night's history.
+- 14:30 UTC, Build 690.93 on the try-out page: see "The rules as they stand" above. Not tested: a real phone, a real controller, the
+  sound by ear. Open after the testers' last round: doing nothing still reaches Camp 1; a dive into the village mostly gives a
+  scrape, not a house crash; the last stretch and the 20 s after sunset are dark and flat; "LIGHTS BUY +9 s" is not understood. The
+  older notes below are the night's history.
 
 - 05:35 UTC: **the skeleton is playable and pushed.** Start screen, a run that starts in the air, the arcade tune, the mode's lift, the
   rules, the sun that follows the daylight, a plain HUD and result screen. `SW.golden.start(courseKey, gliderKey)` starts a run from the
