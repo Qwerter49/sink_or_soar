@@ -416,7 +416,7 @@
   }
   /* A thermal at s, `out` m over the valley, in `room` m of the line. From beside the rim a row of lights leads out to it; a ladder of lights
      climbs straight through its middle, at the angle its lift carries a glider up; and from where that comes out a chain of rings dives back
-     to the rim. The thermal goes on up to its top (cfg.thermal.over m over the rim) for whoever turns in it. */
+     to the rim, with lights between them. The thermal goes on up to its top (cfg.thermal.over m over the rim) for whoever turns in it. */
   function layThermal(C, s, room, out, p, q) {
     const T = GH.cfg.thermal,
       r = T.r,
@@ -491,6 +491,15 @@
         last: i === spots.length - 1
       });
     });
+    // lights down the same dive, between the rings and on to the rim (none within 30 m of a ring: its middle is its own)
+    const n = Math.max(2, Math.round(d / (SPACING * 1.5)));
+    for (let i = 1; i <= n; i++) {
+      const k = i / n;
+      if (spots.some(o => Math.abs(o - k) * d < 30)) continue;
+      const lx = bx + dx * k,
+        lz = bz + dz * k;
+      C.lights.push({ x: lx, y: lifted(lx, by + dy * k, lz, 14), z: lz, s: lerp(sAt + r + 90, sBack, k), taken: false });
+    }
   }
 
   // Put every light, ring and burst back for a new run.

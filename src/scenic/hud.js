@@ -7,12 +7,12 @@
      climb     the same, with "circling up"
      down      where the glider came down
      arrive    the leg's note for the journal
-     journal   the day's page after the last leg
+     journal   the day's page after the last leg: each leg's note, with the pictures taken on it (scenic/album.js)
    The layer is built the first time the mode opens, so the page and the tests carry nothing of it until then. The simulator's own HUD is
    hidden while the mode is on (scenic.css, body.scenic).
    Uses: scenic/core.js, scenic/rules.js, scenic/view.js (it sets the camera before the marks are placed); ui/settings.js (imperial),
      sim/day.js (SW.day.text), config/gliders.js (GL), ui/scoreboard-ui.js (togglePause), world/engine-world.js (camera), app/shared.js ($),
-     THREE. Used by: scenic/boot.js (SW.scenic.hud). */
+     scenic/album.js (the day's pictures, read when the journal is drawn), THREE. Used by: scenic/boot.js (SW.scenic.hud). */
 'use strict';
 (() => {
   const N = SW.scenic,
@@ -136,6 +136,12 @@
     tap('next', () => N.rules.aimStep(1));
     tap('go', () => N.rules.go());
     tap('menu', () => togglePause());
+    // a tap on a picture in the journal holds it up large; another tap, or one on another picture, puts it back
+    el.notes.addEventListener('click', e => {
+      const was = el.notes.querySelector('img.sBig');
+      if (was) was.classList.remove('sBig');
+      if (e.target.tagName === 'IMG' && e.target !== was) e.target.classList.add('sBig');
+    });
     return true;
   }
 
@@ -336,13 +342,15 @@
         ? `${count(T.notes.length, 'field', 'fields')}, ${count(today, 'sight', 'sights')}`
         : `A day out: ${count(T.notes.length, 'field', 'fields')}`
     );
+    // each leg's note, and beside it the pictures taken on that leg (scenic/album.js): the sights flown by, then the landing
     el.notes.innerHTML = T.notes
-      .map(
-        (n, i) =>
-          `<div class="sNote"><i>${SW.day.text(T.route.legs[i].hour || 12)}</i><b>${cap(n.field)}</b><span>${near(n.dist)} from the windsock${n.spot ? ' ★' : ''}${
-            n.sights.length ? ' · ' + n.sights.join(', ') : ''
-          }</span></div>`
-      )
+      .map((n, i) => {
+        const shots = N.album ? N.album.of(i) : [],
+          prints = shots.map(p => `<img src="${p.url}" alt="${esc(p.name)}" title="${esc(p.name)}">`).join('');
+        return `<div class="sNote${shots.length ? ' sHas' : ''}"><i>${SW.day.text(T.route.legs[i].hour || 12)}</i><b>${cap(n.field)}</b><span>${near(n.dist)} from the windsock${
+          n.spot ? ' ★' : ''
+        }${n.sights.length ? ' · ' + n.sights.join(', ') : ''}</span>${shots.length ? `<div class="sShots">${prints}</div>` : ''}</div>`;
+      })
       .join('');
     set(
       'journalSaw',

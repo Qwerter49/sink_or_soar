@@ -111,6 +111,14 @@
     at.y = Math.max(p.y + 4.5, over(at.x, at.z, 2.5));
     look.set(p.x + (dx / len) * near * 0.5, p.y + 2.2, p.z + (dz / len) * near * 0.5);
   }
+  // The journal: high over the day's last field, going round it slowly, the valley behind the page.
+  function journal(leg) {
+    const f = leg.field,
+      turn = 0.6 + 0.045 * leg.t;
+    at.set(f.x + Math.sin(turn) * 170, 0, f.z - Math.cos(turn) * 170);
+    at.y = Math.max(f.y + 70, over(at.x, at.z, 45));
+    look.set(f.x, f.y + 12, f.z);
+  }
   // Every picture, after the game's own camera.
   function frame({ dt }) {
     const leg = N.leg;
@@ -141,6 +149,11 @@
       down(leg);
       want = 1;
       rate = 1.1;
+    } else if (N.phase === 'journal') {
+      journal(leg);
+      want = 1;
+      rate = 0.5;
+      follow = 1.5;
     }
     if (want && mix < 0.001) fresh = true;
     mix = rate > 50 ? want : clamp(mix + (want ? 1 : -1) * rate * dt, 0, 1);

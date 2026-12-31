@@ -60,6 +60,6 @@
     start: { out: 60, up: 40 },
     finishName: 'South Brow',
     // Short daylight and small gifts at the camps, a strong ridge and a valley that sinks: speed along the rock is what wins here.
-    cfg: { day: { start: 45, camp: 20, hourFull: 18.2, hourSet: 20.3 }, ridge: { lift: 3.2 }, sink: 1.4 }
+    cfg: { day: { start: 45, camp: 25, hourFull: 18.2, hourSet: 20.3 }, ridge: { lift: 3.2 }, sink: 1.4 }
   });
 })();
