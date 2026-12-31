@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 742: how far single trees stand on Max follows your height over the woods (`follow`, `LOW`, `HIGH`, `UP` in `src/render/ultra/forest.js`). The owner asked for it. TREE DISTANCE still scales it. Claude’s choices: 1,000 m up to 80 m over the woods, 540 m from 400 m up. Compared at Lookout on a GTX 980 Ti at 960x540: no difference in time per picture that could be measured. To try: the Build 742 entry in TEST CHANGES, and whether it stays smooth at full window size.
+
 Build 741: the woods from about 450 m to 2,300 m away on Max (`swAmong`, `CREST` in `src/render/ultra/country.js`; `skirt` in `src/world/canopy.js`). Every map with solid woods, the Alps too. Other graphics levels are drawn as before.
 
 Build 739: shorter Tour seasons (`STOPS`, `CHAMPION` in `src/modes/tour.js`; test: `npm run tour`; docs/TOUR.md has the season and the hours). The owner asked for shorter seasons. Claude's choices, waiting for the owner: 6 days in the sport class, 11 in the open one, which comps went, and smaller champion's prizes so that a day pays about as much as before. To try: TEST CHANGES, "The Tour: the seven-day Final, open class" and "The Tour: Florida, three days".

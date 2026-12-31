@@ -12,7 +12,7 @@ Max is the level above Ultra (LEVEL in GRAPHICS SETTINGS), first playable in DEV
 
 ## What still looks like a game
 
-1. **Woods between 500 and 1,000 m** are one sheet with flat facets, most of all on the mountainside beside the ridge. Single trees reach 640 m now (`REACH`, `src/render/ultra/forest.js`). Out to 1,000 m on Max alone they cost 0.4 to 1.2 ms on the graphics card and up to 0.9 on the processor.
+1. **Woods between 500 and 1,000 m:** built in Builds 741 and 742. The sheet of treetops has no flat pieces on steep hills any more, and treetops along a hill's top line; single trees stand out to about 1,000 m low over the woods and 540 m high over them (`follow` in `src/render/ultra/forest.js`). Still open: the single trees are a little yellower than the sheet behind them.
 2. **Trees from under 10 m:** leaves sit on cards you can make out, limbs are short and thick, pines are weaker than the hardwoods.
 3. **Inside a cloud** it is an even grey. Cloud suck now takes you in there, so it deserves shapes and light that change.
 4. **Cloud towers** sometimes stand up like a thumb, and small crumbs float beside a cloud.

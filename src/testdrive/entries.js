@@ -339,6 +339,18 @@
       run: () => world(skipToFinal)
     },
     {
+      id: 'max-woods',
+      group: 'world',
+      order: 5,
+      mins: 4,
+      max: true,
+      builds: 'Builds 741, 742',
+      title: 'Trees farther out on Max',
+      do: 'Computer only, with LEVEL on Max in GRAPHICS (pause menu). Launch, fly low along the ridge, then climb or leave the ridge and look down.',
+      look: 'Do you still see a circle of trees loading around you? Do the mountainsides farther off look like woods? Is it as smooth as before?',
+      run: () => air('l1000')
+    },
+    {
       id: 'max-ghosts',
       group: 'world',
       order: 5,

@@ -4,6 +4,7 @@ Builds are numbered as they are shared. The build in play is shown on the main m
 
 ## Next release (on `dev`, not released yet)
 
+- DEV Build 742: on Max, the circle of trees that loaded around you is much farther off. Low over the woods, single trees now stand out to about 1,000 m, up from 640 m, and they are planted before they come into view. High up, where you look down on the woods, the circle shrinks to save work for the graphics card.
 - DEV Build 741: on Max, wooded mountainsides far off look like woods. Steep slopes no longer show flat dark pieces, trees seen from low down are no longer squashed into dashes, and the top line of a hill has treetops on it instead of a smooth edge.
 - DEV Build 740 (DEV only): the playtest run is sorted again with today's last builds. The quick must-try pass is about 35 minutes and starts with the van, your first flights, the animated set-up, the Tour and the Alps. Steps that newer builds replaced are merged.
 - DEV Build 739 (DEV only): shorter seasons on the Tour. A sport season is three comps of 1, 2 and 3 days, with the last one in Florida. An open season is three comps of 1, 3 and 7 days, with Florida in the middle and the Final at Lookout. The champion’s prize is $600 in the sport class and $1,200 in the open one. The Jungfrau Cup still counts for both. If you were in the middle of a longer season, you go on with the last comp of the short one.

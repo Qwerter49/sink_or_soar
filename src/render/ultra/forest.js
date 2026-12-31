@@ -12,7 +12,8 @@
    Trees stand in square patches. stream() builds the patches round the camera a few ms a frame and keeps them for when you come back.
 
    To change: PALETTE (leaf colours), REACH and LOD (how far the detail goes, m), SPACING (m between treetops of the solid woods).
-   The player's TREE DISTANCE (render/gfx-options.js) sets reach, the share of REACH in use; frame() sees a change and plants the woods anew.
+   The player's TREE DISTANCE (render/gfx-options.js) sets picked, the share of REACH in use; frame() sees a change and plants the woods anew. On Max the
+   reach then follows how high you are over the woods (follow: LOW, HIGH, UP).
    Uses: render/ultra/core.js, tree-air.js (how the leaves move), textures.js, country.js and country-yards.js (Max), world/engine-world.js, world/canopy.js (world.canopyTop, SW.canopyStyle),
      render/cloud-shade.js, render/gfx-options.js, util/util.js, THREE.
    Used by: render/ultra/ground.js (stream), farshade.js (eachCaster), world/canopy.js (canopyMaterial).
@@ -21,14 +22,20 @@
   'use strict';
   const X = SW.ultra,
     E = SW.engine,
-    { makeRand, hash, vnoise, smooth, lerp } = SW.util,
+    { makeRand, hash, vnoise, smooth, lerp, clamp } = SW.util,
     V3 = THREE.Vector3;
   const REACH = 640, // m, with TREE DISTANCE on Normal
-    reach = { value: REACH }, // m, as picked: one value for every material that needs it
+    reach = { value: REACH }, // m, now (follow): one value for every material that needs it
     LOD = [80, 270], // m: full detail within the first, middle within the second
     SINGLE = 6500, // m: how far the trees out in the open are drawn, with TREE DISTANCE on Normal
     SPACING = 7.4, // m
     PATCH = 124, // m
+    LOW = 1.6, // Max: times the reach picked, near the woods
+    HIGH = 0.85, // and high over them
+    UP = [80, 400], // m over the woods: up to where LOW holds, and from where HIGH does
+    STEP = 2, // m a picture: how fast the reach may change
+    AHEAD = 100, // m: Max, patches are made this far outside the reach, so that they are there when it comes
+    THIN = 750, // m: Max, fewer leaves on each tree past this
     COARSE = 3, // patches a side of a far patch
     WOODS = 0.185; // how bright the picture of the treetops is: as the single treetops look from above
   // Sunlit leaf colours (linear light): hardwoods from dark oak to yellow-green poplar, then pine.
@@ -40,6 +47,8 @@
       [0.088, 0.1, 0.036]
     ],
     PINE = [0.034, 0.055, 0.03];
+  let picked = REACH, // m: the reach by TREE DISTANCE, whatever your height
+    fresh = true; // the woods or the place are new: take the right reach at once
   const cam = { value: { x: 0, y: 0, z: 0 } }; // the camera's place, for materials that three.js does not tell it
 
   /* ---------- Shapes ---------- */
@@ -367,13 +376,14 @@ ${X.TREE_AIR_GLSL}`;
     ball = new THREE.Sphere(),
     pv = new THREE.Matrix4();
   // Where the middle detail ends (m): nearer with a shorter reach, but not farther with a longer one, which would cost more than the far trees.
-  const middle = () => LOD[1] * Math.min(1, reach.value / REACH);
+  const middle = () => LOD[1] * Math.min(1, picked / REACH);
   function dress(P, dist, shown) {
-    const lv = dist < LOD[0] ? 0 : dist < middle() ? 1 : 2;
+    const lv = dist < LOD[0] ? 0 : dist < middle() ? 1 : X.max && dist > THIN ? 3 : 2;
     if (lv !== P.level) {
       P.level = lv;
       for (const a of P.ims) {
-        a.im.geometry = forms(a.im.userData.mats)[a.kind][lv];
+        const g = forms(a.im.userData.mats)[a.kind];
+        a.im.geometry = g[lv] || g[2]; // (a bush has no fourth level)
         a.im.visible = lv < 2 || a.kind <= PINES; // (Max: no bushes from afar)
       }
     }
@@ -475,7 +485,9 @@ ${X.TREE_AIR_GLSL}`;
     far = [], // far patches of single trees: { p, fine: [patch] }
     sheetOn = true;
   function build() {
-    reach.value = wanted();
+    picked = wanted();
+    reach.value = picked * (X.max ? LOW : 1);
+    fresh = true;
     if (group && group.parent) group.parent.remove(group);
     group = new THREE.Group();
     E.scene.add(group);
@@ -682,6 +694,13 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
   X.forest = { eachCaster, reach, look: () => look, woods: () => woods }; // (the last two for tests/playtest/gfx-rig.js and the console)
   // TREE DISTANCE as picked now, in m.
   const wanted = () => REACH * SW.gfxOptions.treeReach();
+  /* Max: how far the single treetops of the woods stand (m) follows how high you are over them (up, m). Low down you look along the woods and would
+     see where the trees begin; from high up you look at them from above, where the sheet looks the same, and the time is better spent elsewhere. */
+  function follow(up) {
+    const want = picked * lerp(LOW, HIGH, smooth(UP[0], UP[1], up));
+    reach.value = fresh ? want : reach.value + clamp(want - reach.value, -STEP, STEP);
+    fresh = false;
+  }
   X.parts.push({
     set(on) {
       E.hideTrees(on);
@@ -707,20 +726,22 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
         x = c[12],
         y = c[13],
         z = c[14];
+      if (Math.hypot(x - cam.value.x, y - cam.value.y, z - cam.value.z) > 100) fresh = true; // (somewhere else at once: a new flight)
       Object.assign(cam.value, { x, y, z });
       if (!group) return;
-      if (reach.value !== wanted()) build();
+      if (picked !== wanted()) build();
       group.visible = true;
       frustum.setFromProjectionMatrix(pv.multiplyMatrices(E.camera.projectionMatrix, E.camera.matrixWorldInverse));
       if (woods) {
         // The higher over the woods, the smaller the circle of single treetops. Over the woods: over the highest ground round here.
         let top = E.footH(x, z);
         for (let i = 0; i < 12; i++) {
-          const r = reach.value * (i % 2 ? 0.9 : 0.45);
+          const r = picked * (i % 2 ? 0.9 : 0.45);
           top = Math.max(top, E.footH(x + r * Math.cos(i * 0.5236), z + r * Math.sin(i * 0.5236)));
         }
         const up = Math.max(0, y - top - 40);
-        woods.update(x, z, up < reach.value ? Math.sqrt(reach.value ** 2 - up * up) : 0);
+        if (X.max) follow(up);
+        woods.update(x, z, up < reach.value ? Math.sqrt(reach.value ** 2 - up * up) + (X.max ? AHEAD : 0) : 0);
       }
       for (const f of far) {
         const d = Math.hypot(f.p.x - x, f.p.z - z) - f.p.rad,
@@ -728,7 +749,7 @@ vec3 swLeafy(vec3 c, vec4 t, vec2 p) { float l = dot(c, vec3(0.25, 0.65, 0.1)); 
         if (near && !f.fine.length) split(f);
         ball.center.set(f.p.x, f.p.y, f.p.z);
         ball.radius = f.p.rad + 14;
-        f.p.group.visible = !near && d < SINGLE * (reach.value / REACH) && frustum.intersectsSphere(ball);
+        f.p.group.visible = !near && d < SINGLE * (picked / REACH) && frustum.intersectsSphere(ball);
         if (X.max && f.p.group.visible) X.maxTrees.far(f.p, d);
         for (const p of f.fine) dress(p, Math.max(0, Math.hypot(p.x - x, p.y - y, p.z - z) - p.rad), near);
       }
