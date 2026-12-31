@@ -1,7 +1,8 @@
 /* The calm mode's own soundscape, music and sound effects, all made in code (WebAudio oscillators and noise), so there are no sound
    files and nothing to license. Three parts:
    - the place: birdsong near trees, a stream near water, crickets toward evening, a soft breath of air in lift;
-   - the music: single soft piano-like notes over a warm chord that swells and goes, with long gaps, never the same twice. No beat;
+   - the music: quiet background music that never loops. It moves between two kinds of passage: single soft piano notes over a warm
+     chord with room to breathe, and a flowing passage where a soft plucked pattern carries a slow piano tune. No drums;
    - the effects: quiet, tuned to the music, never a warning.
    Classic script: defines SW.calmSound. Nothing here runs or sounds until begin() or title() is called, so other modes are unchanged.
    Uses: audio/sound-engine.js (SW.audio.ctx, SW.audio.out), audio/feedback.js (SW.feedback.mix: the Music, Wind and Gear sliders).
@@ -21,20 +22,26 @@
                               water   0..1 how near a stream or lake is
                               hour    time of day, 24 h (birds by day, crickets from about 18:30, quiet at night)
                               climb   0..1 how far up the current climb is (the climbing music rises with it)
-                              green   0..1 how near the green is (the harmony comes home as you close in)
+                              home    0..1 how near the landing field is (the harmony comes home as you close in)
      collect(n)             something picked up or reached; n = 0, 1, 2 ... climbs the scale
      goal()                 a target or checkpoint reached
      thermal()              entered lift
      climbStart()           a climb begins: the music blooms into a slow rising pattern for as long as it lasts
      climbEnd(topped)       the climb is over; topped = it went all the way up, which gets a bright last chord
-     reach()                the glide first reaches the green: three clear notes, meant to be heard without looking
-     score(rel)             strokes minus par for the hole: -3 or less an ace ... 0 par ... +1 a bogey; none sounds like failure
-     drop()                 came down short and a breeze carries you back up
-     holeIntro(n)           the flyover of hole n (1..9): a short opening phrase
-     teeOff()               the player takes over
-     roundDone(rel)         the scorecard at the end of the round; rel as in score()
+     reach()                the landing field comes within reach: three clear notes, heard without looking
+     plan()                 the look-around begins (circling at the top of a climb, choosing where to go, no hurry): the music
+                            thins to a chord that comes and goes, and waits
+     aim()                  the player looks at another target: a very soft tick
+     go()                   the player commits to a target: the music sets off again
+     sight(n)               a sight worth seeing is found (n = 0, 1, 2 ... counts up through the day)
+     page()                 the journal page opens
+     arrive(quality)        the end of a leg, quality 0..1 (1 = touched down on the spot): brighter the better, never a failure
+     breeze()               came down short and a breeze carries you back up
+     legIntro(n)            the flyover that opens leg n (1, 2, 3 ... each starts a step higher)
+     setOff()               the player takes over after a flyover
+     dayDone()              the end of the whole day: the closing phrase and a last bright run
      land(quality)          touched down; quality 0..1 makes it brighter
-     done()                 a flight is over: a slow closing phrase, and no new music until begin(), holeIntro() or teeOff()
+     done()                 a flight is over: a slow closing phrase, and no new music until begin(), legIntro() or setOff()
      unlock()               something new opened
      tap()                  a button in the mode's own menus
 
@@ -45,9 +52,21 @@
 SW.calmSound = (() => {
   /* ---------- Tuning ---------- */
   // Linear gains. music, place and fx are the three buses (Music, Wind and Gear sliders); the rest are single sounds within them.
-  const LEVEL = { music: 1, place: 1, fx: 0.9, piano: 0.085, pad: 0.012, bird: 0.03, cricket: 0.006, stream: 0.03, air: 0.028 };
+  const LEVEL = {
+    music: 1,
+    place: 1,
+    fx: 0.9,
+    piano: 0.085,
+    guitar: 0.05,
+    bass: 0.05,
+    pad: 0.012,
+    bird: 0.03,
+    cricket: 0.006,
+    stream: 0.03,
+    air: 0.028
+  };
   // Seconds: between two notes of a phrase, the silence after a phrase, and how long a chord swells in, holds and goes.
-  const PACE = { note: [0.7, 2.1], rest: [3, 8], swell: 4, hold: 5, fade: 5 };
+  const PACE = { note: [0.7, 2.1], rest: [2, 5], swell: 4, hold: 5, fade: 5 };
   /* Chords in semitones above C3 (MIDI 48): the notes the piano may take, and the bass. All from C major, so nothing clashes.
      NEXT lists which chords may follow each one; the music walks through them at random and never loops. */
   const C3 = 48;
@@ -96,7 +115,13 @@ SW.calmSound = (() => {
     lift: 0,
     trees: -1, // -1: not given, taken from the height
     water: 0,
-    green: 0,
+    home: 0,
+    planning: false, // plan() was called: only the chord, until go()
+    section: 'sparse', // 'sparse': single phrases; 'flow': the plucked pattern with a tune (see flowNotes)
+    sectionLeft: 2, // phrases left in a sparse passage, or bars left in a flowing one
+    flowAt: 0, // audio time of the next step of the flowing passage
+    flowStep: 0,
+    tuneNote: 2, // where the piano's tune is in the chord
     climb: 0,
     climbing: false,
     climbAt: 0, // audio time of the next note of the climbing pattern
@@ -243,6 +268,25 @@ SW.calmSound = (() => {
     f.connect(g);
     pan(g, where, bus);
   }
+  // A soft plucked string, like a nylon guitar far off: a triangle behind a lowpass that closes fast.
+  function guitar(t, midi, vol, where = 0) {
+    const g = ctx.createGain(),
+      f = ctx.createBiquadFilter();
+    f.type = 'lowpass';
+    f.frequency.setValueAtTime(1800, t);
+    f.frequency.exponentialRampToValueAtTime(420, t + 0.5);
+    shape(g, t, vol, 0.005, 1.5);
+    osc('triangle', hz(midi), t, t + 1.6).connect(f);
+    f.connect(g);
+    pan(g, where, musicBus);
+  }
+  // A low soft note under a bar: a sine that swells a little and goes. long in s.
+  function bass(t, midi, long) {
+    const g = ctx.createGain();
+    shape(g, t, LEVEL.bass, 0.06, long);
+    osc('sine', hz(midi), t, t + long + 0.1).connect(g);
+    g.connect(musicBus);
+  }
   // A thumb piano (kalimba) note for the effects: a sine with a short bright tick on top.
   function kalimba(t, midi, vol, where = 0, life = 1.1) {
     const g = ctx.createGain(),
@@ -322,10 +366,51 @@ SW.calmSound = (() => {
       i = Math.min(7, i);
     }
     run.nextPhrase = Math.max(at, t + PACE.swell + PACE.hold) + between(PACE.rest) * slow;
+    // After two or three phrases the music moves into a flowing passage of four to eight bars.
+    if (--run.sectionLeft <= 0)
+      Object.assign(run, { section: 'flow', sectionLeft: 4 + Math.floor(random() * 5), flowAt: run.nextPhrase - 1, flowStep: 0 });
   }
-  // Walk on to a chord that may follow this one. Close to the green the walk comes home: C or F.
+  /* The flowing passage: a bar is eight even steps (FLOW.gap s apart, slower in the evening) on one chord. A soft plucked string
+     rocks through the chord (FLOW.shape), a low note opens each bar, and the piano plays a slow tune on a few of the steps: it moves
+     by one or two notes of the chord at a time, so it sings rather than jumps. Then the music goes back to single phrases. */
+  const FLOW = { gap: 0.47, shape: [0, 2, 1, 2, 3, 2, 1, 2], tuneAt: [0, 3, 4, 6] };
+  function flowNotes(now) {
+    const gap = FLOW.gap * (run.hour >= 19 || run.hour < 6 ? 1.15 : 1);
+    while (run.flowAt < now + 0.35) {
+      const t = Math.max(run.flowAt, now + 0.02),
+        inBar = run.flowStep % 8;
+      if (inBar === 0) {
+        if (run.sectionLeft-- <= 0) {
+          Object.assign(run, { section: 'sparse', sectionLeft: 2 + Math.floor(random() * 2), nextPhrase: t + between(PACE.rest) });
+          piano(t, C3 + 12 + CHORDS[run.chord].tones[0], LEVEL.piano * 0.8); // the passage comes to rest on the chord's own note
+          return;
+        }
+        nextChord();
+        const c = CHORDS[run.chord];
+        for (const tone of [c.bass + 12, c.tones[1] - 12, c.tones[2] - 12]) pad(t, C3 + tone, LEVEL.pad, 1.2, gap * 8 - 2, 2.5);
+        bass(t, C3 + c.bass, gap * 6);
+        run.tuneNote = Math.max(1, Math.min(6, run.tuneNote + Math.round(random() * 2 - 1)));
+      }
+      const c = CHORDS[run.chord];
+      guitar(t, C3 + c.tones[FLOW.shape[inBar]], LEVEL.guitar * (inBar % 4 ? 0.7 : 1), inBar % 2 ? 0.35 : -0.35);
+      if (FLOW.tuneAt.includes(inBar) && random() < (inBar ? 0.55 : 0.85)) {
+        const i = run.tuneNote;
+        piano(
+          t,
+          C3 + 12 + c.tones[i % c.tones.length] + 12 * Math.floor(i / c.tones.length),
+          LEVEL.piano * (0.65 + 0.3 * random()),
+          musicBus,
+          0.1
+        );
+        run.tuneNote = Math.max(1, Math.min(7, i + (random() < 0.5 ? 1 : -1) * (random() < 0.75 ? 1 : 2)));
+      }
+      run.flowStep++;
+      run.flowAt += gap;
+    }
+  }
+  // Walk on to a chord that may follow this one. Close to the landing field the walk comes home: C or F.
   function nextChord() {
-    const options = run.green > 0.6 ? (run.chord === 'C' ? ['F'] : ['C']) : NEXT[run.chord];
+    const options = run.home > 0.6 ? (run.chord === 'C' ? ['F'] : ['C']) : NEXT[run.chord];
     run.chord = options[Math.floor(random() * options.length)];
   }
   /* The climb: while circling up, a slow even pattern of piano notes (CLIMB.gap s apart) rocks up through the chord, and the whole
@@ -348,6 +433,17 @@ SW.calmSound = (() => {
       run.climbAt += CLIMB.gap;
     }
     run.nextPhrase = run.climbAt + 4;
+    Object.assign(run, { section: 'sparse', sectionLeft: 1 }); // after a climb: one phrase, then a flowing passage
+  }
+  // While the player looks around: the chord swells in and goes, about every nine seconds, with one quiet high note. Nothing else.
+  function waitChord(now) {
+    if (now < run.nextPhrase) return;
+    nextChord();
+    const c = CHORDS[run.chord];
+    for (const tone of [c.bass + 12, c.tones[1] - 12, c.tones[2] - 12, c.tones[3] - 12])
+      pad(now + 0.1, C3 + tone, LEVEL.pad * 1.2, 3, 3, 4);
+    piano(now + 2.5 + 2 * random(), C3 + 24 + c.tones[Math.floor(random() * 3)], LEVEL.piano * 0.5, musicBus, random() * 0.6 - 0.3);
+    run.nextPhrase = now + 8 + 3 * random();
   }
   /* ---------- The place ---------- */
   // One bird call, from one side, at its own pitch.
@@ -378,7 +474,10 @@ SW.calmSound = (() => {
     placeBus.gain.setTargetAtTime((off * LEVEL.place * m.wind) / 85, now, 0.3);
     fxBus.gain.setTargetAtTime((off * LEVEL.fx * m.gear) / 78, now, 0.05);
     if (run.climbing) climbNotes(now);
-    else if (!run.closing && now >= run.nextPhrase) phrase(now + 0.1);
+    else if (run.planning) waitChord(now);
+    else if (run.closing) run.section = 'sparse';
+    else if (run.section === 'flow') flowNotes(now);
+    else if (now >= run.nextPhrase) phrase(now + 0.1);
     const ground = nearGround(),
       trees = run.trees < 0 ? 0.6 : run.trees,
       birds = birdsAt(run.hour) * ground * trees,
@@ -420,9 +519,12 @@ SW.calmSound = (() => {
       water: 0,
       trees: -1,
       height: 60,
-      green: 0,
+      home: 0,
+      planning: false,
       climb: 0,
-      climbing: false
+      climbing: false,
+      section: 'sparse',
+      sectionLeft: 2
     });
     Object.assign(run, { nextPhrase: now + 0.6, nextBird: now + 1.5, nextCricket: now + 1 });
     for (const b of [musicBus, placeBus, fxBus]) b.gain.cancelScheduledValues(now);
@@ -448,7 +550,7 @@ SW.calmSound = (() => {
     run.lift = o.lift || 0;
     run.water = o.water || 0;
     run.trees = Number.isFinite(o.trees) ? o.trees : -1;
-    run.green = o.green || 0;
+    run.home = o.home || o.green || 0; // green: the field's earlier name, see the end of this file
     run.climb = o.climb || 0;
   }
   // True when an effect may sound now.
@@ -501,7 +603,7 @@ SW.calmSound = (() => {
     c.tones.forEach((tone, n) => kalimba(t + n * 0.11, C3 + 24 + tone, 0.1, -0.5 + n / 4, n === 4 ? 2.6 : 1.2));
     piano(t, C3 + 12 + c.tones[0], LEVEL.piano, musicBus);
   }
-  // The glide reaches the green: three clear rising notes (G, C, E), each doubled an octave up so they carry.
+  // The landing field comes within reach: three clear rising notes (G, C, E), each doubled an octave up so they carry.
   function reach() {
     if (!live()) return;
     const t = soon();
@@ -510,50 +612,34 @@ SW.calmSound = (() => {
       kalimba(t + n * 0.13, C3 + 36 + note, 0.06, -0.3 + 0.3 * n, 0.8);
     });
   }
-  /* The hole's score, rel = strokes minus par. Under par climbs higher and longer the better it is; par is a warm third; over par
-     is a small shrug that still comes home to C. Every one ends on a note of the C chord. */
-  function score(rel = 0) {
+  /* How well a leg ended, level 0..3 (arrive() and dayDone() use it). Each level climbs higher and longer; 0 is a warm third, a nod. Every one ends on a note of
+     the C chord, and from 1 up a chord swells under it. */
+  const REWARD = [[0, 4], [4, 7, 12], [0, 4, 7, 12, 16], [0, 4, 7, 12, 16, 19, 24, 28]]; // prettier-ignore
+  function reward(level) {
     if (!live()) return;
     const t = soon(),
-      up =
-        rel <= -3
-          ? [0, 4, 7, 12, 16, 19, 24, 28]
-          : rel === -2
-            ? [0, 4, 7, 12, 16]
-            : rel === -1
-              ? [4, 7, 12]
-              : rel === 0
-                ? [0, 4]
-                : rel === 1
-                  ? [4, 2, 0]
-                  : [2, 0];
-    up.forEach((note, n) =>
-      kalimba(
-        t + n * (rel > 0 ? 0.22 : 0.12),
-        C3 + 24 + note,
-        rel > 0 ? 0.09 : 0.13,
-        -0.4 + (0.8 * n) / up.length,
-        n === up.length - 1 ? 2.2 : 1
-      )
-    );
-    const land = t + up.length * 0.12;
-    if (rel < 0) for (const note of [0, 7, 16, 19]) pad(land, C3 + note, LEVEL.pad * (1.2 - 0.2 * rel), 0.6, 1.5, 3, fxBus);
-    if (rel <= -2) hiss(land, 'highpass', 0.7, 5000, 9000, 0.02, 0.5, 1.2, fxBus);
-    piano(rel > 0 ? t + up.length * 0.22 : land, C3 + 12, 0.07, fxBus);
+      k = Math.max(0, Math.min(3, Math.round(level))),
+      up = REWARD[k],
+      last = t + up.length * 0.12;
+    up.forEach((note, n) => kalimba(t + n * 0.12, C3 + 24 + note, 0.13, -0.4 + (0.8 * n) / up.length, n === up.length - 1 ? 2.2 : 1));
+    if (k) for (const note of [0, 7, 16, 19]) pad(last, C3 + note, LEVEL.pad * (1 + 0.25 * k), 0.6, 1.5, 3, fxBus);
+    if (k >= 2) hiss(last, 'highpass', 0.7, 5000, 9000, 0.02, 0.5, 1.2, fxBus);
+    piano(last, C3 + 12, 0.07, fxBus);
   }
   // Came down short: a breeze lifts you back. A breath of air and two notes up.
-  function drop() {
+  function breeze() {
     if (!live()) return;
     const t = soon();
     hiss(t, 'bandpass', 0.6, 320, 900, 0.06, 0.8, 1.2, fxBus);
     piano(t + 0.3, C3 + 19, 0.07, fxBus, -0.2);
     piano(t + 0.65, C3 + 24, 0.07, fxBus, 0.2);
   }
-  // The flyover of a hole: its chord swells in and three piano notes open it, starting a step higher for each hole of the round.
-  function holeIntro(n = 1) {
+  // The flyover of a leg: the home chord swells in and three piano notes open it, starting a step higher for each leg.
+  function legIntro(n = 1) {
     if (run.on && ctx && run.mode === 'play') {
       run.closing = false;
       run.climbing = false;
+      run.planning = false;
       run.nextPhrase = ctx.currentTime + 7;
     }
     if (!live()) return;
@@ -563,16 +649,68 @@ SW.calmSound = (() => {
     [i, i + 2, i + 1].forEach((step, k) => piano(t + 0.6 + k * 0.55, C3 + 12 + penta(step), 0.085, musicBus, -0.3 + 0.3 * k));
   }
   // The player takes over: one thumb piano note and a soft puff of air.
-  function teeOff() {
-    if (run.on && ctx && run.mode === 'play') run.closing = false;
+  function setOff() {
+    if (run.on && ctx && run.mode === 'play') run.closing = run.planning = false;
     if (!live()) return;
     kalimba(soon(), C3 + 24 + 7, 0.11, 0, 1.2);
     hiss(soon(), 'bandpass', 0.7, 500, 1400, 0.05, 0.25, 0.6, fxBus);
   }
-  // The end of the round: the closing phrase, then the round's score on top of its last chord.
-  function roundDone(rel = 0) {
+  // The end of a leg: quality 0..1, 1 = touched down on the spot.
+  const arrive = (quality = 0.5) => reward(Math.round(3 * clamp01(quality)));
+  // The end of the day: the closing phrase, then the brightest run on top of its last chord.
+  function dayDone() {
     done();
-    if (ready()) setTimeout(() => run.on && score(Math.max(-3, Math.min(2, Math.sign(rel) * Math.ceil(Math.abs(rel) / 3)))), 3600);
+    if (ready()) setTimeout(() => run.on && reward(3), 3600);
+  }
+  // The look-around begins: the music thins to a chord that comes and goes (waitChord) until go().
+  function plan() {
+    if (!run.on || !ctx || run.mode !== 'play') return;
+    if (run.climbing) climbEnd(false);
+    Object.assign(run, { planning: true, closing: false, nextPhrase: ctx.currentTime + 2.5 });
+  }
+  // Looking at another target: one very soft low tick, a different note each time.
+  function aim() {
+    if (!live()) return;
+    kalimba(soon(), C3 + 12 + penta(Math.floor(random() * 5)), 0.045, 0, 0.35);
+  }
+  // The target is chosen: two notes stepping up, a soft push of air, and the music sets off into a flowing passage.
+  function go() {
+    if (run.on && ctx && run.mode === 'play') {
+      const now = ctx.currentTime;
+      Object.assign(run, {
+        planning: false,
+        closing: false,
+        section: 'flow',
+        sectionLeft: 4 + Math.floor(random() * 4),
+        flowAt: now + 1.2,
+        flowStep: 0
+      });
+    }
+    if (!live()) return;
+    const t = soon(),
+      c = chord();
+    kalimba(t, C3 + 24 + c.tones[0] - 12, 0.11, -0.2, 1);
+    kalimba(t + 0.14, C3 + 24 + c.tones[2] - 12, 0.12, 0.2, 1.6);
+    hiss(t, 'bandpass', 0.7, 450, 1300, 0.04, 0.3, 0.7, fxBus);
+  }
+  // A sight for the journal: two notes a third apart with a little shimmer; n climbs the scale through the day.
+  function sight(n = 0) {
+    if (!live()) return;
+    const t = soon(),
+      i = Math.max(0, Math.floor(n)) % 10;
+    kalimba(t, C3 + 24 + penta(i), 0.12, -0.25, 1.6);
+    kalimba(t + 0.12, C3 + 24 + penta(i + 2), 0.12, 0.25, 2.2);
+    piano(t, C3 + 12 + penta(i), 0.05, fxBus);
+    hiss(t + 0.1, 'highpass', 0.7, 6000, 9000, 0.012, 0.3, 0.9, fxBus);
+  }
+  // The journal opens: a page turning, and three quiet notes of the chord.
+  function page() {
+    if (!live()) return;
+    const t = soon(),
+      c = chord();
+    hiss(t, 'bandpass', 0.9, 1800, 4200, 0.07, 0.08, 0.22, fxBus, -0.2);
+    hiss(t + 0.2, 'bandpass', 1.2, 3600, 1500, 0.04, 0.03, 0.18, fxBus, 0.2);
+    [0, 1, 2].forEach(n => piano(t + 0.35 + n * 0.2, C3 + 12 + c.tones[n], 0.055, fxBus, -0.2 + 0.2 * n));
   }
   // Touched down: soft feet on grass, then a warm chord. A good landing (quality towards 1) adds a bright note on top.
   function land(quality = 0.5) {
@@ -627,15 +765,26 @@ SW.calmSound = (() => {
     climbStart,
     climbEnd,
     reach,
-    score,
-    drop,
-    holeIntro,
-    teeOff,
-    roundDone,
+    plan,
+    aim,
+    go,
+    sight,
+    page,
+    arrive,
+    breeze,
+    legIntro,
+    setOff,
+    dayDone,
+    // The names these calls had before; the mode is moving to the ones above, then these go.
+    holeIntro: legIntro,
+    teeOff: setOff,
+    score: rel => arrive((2 - rel) / 4),
+    roundDone: dayDone,
+    drop: breeze,
     unlock,
     tap,
     // For the test and the listening page: the state, and a way to play into another audio context.
-    state: () => ({ on: run.on, mode: run.mode, chord: run.chord, hour: run.hour, closing: run.closing }),
+    state: () => ({ on: run.on, mode: run.mode, chord: run.chord, hour: run.hour, closing: run.closing, section: run.section }),
     attach,
     pump
   };
