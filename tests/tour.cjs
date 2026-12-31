@@ -225,27 +225,36 @@ function check(what, ok, got) {
   await P.wait(3);
   await hear(/^$/);
   await enter();
-  check(
-    'a season from when they were longer goes on with its last comp, the Green Swamp Open: Florida, three days',
-    P.run(`worldKey === 'paradise'`) && tag() === 'DAY 1 OF 3',
-    [j('worldKey'), tag()]
-  );
-  await press('FLY DAY');
-  await P.wait(90, 'SW.careerUi.open()');
-  await P.wait(1);
-  check(
-    'before the first tow there, Bev draws the field',
-    P.text('#ccTitle') === 'Bev' && !!P.run(`!!$('ccBody').querySelector('svg.chalk')`),
-    P.text('#ccTitle')
-  );
-  P.run(`$('ccBtns').lastElementChild.click()`); // (SKIP)
-  await P.wait(90, "['ready', 'flying', 'launch'].includes(state)");
-  await P.wait(2);
-  check(
-    'on the cart, with the other pilots in the task',
-    P.run('SW.aerotow.on() && !SW.xc.solo() && isComp()'),
-    j('[state, mode, SW.xc.key, SW.aerotow.on()]')
-  );
+  if (!P.run('!!SW.worlds.paradise'))
+    // (production, where Florida's map is off)
+    check(
+      'without Florida its comp is the Three Day Open at Henson’s Gap',
+      P.run(`worldKey === 'hensons'`) && tag() === 'DAY 1 OF 3' && !/Florida|Swamp|Paradise/.test(P.text('#careerCard')),
+      [j('worldKey'), tag(), P.text('#careerCard')]
+    );
+  else {
+    check(
+      'a season from when they were longer goes on with its last comp, the Green Swamp Open: Florida, three days',
+      P.run(`worldKey === 'paradise'`) && tag() === 'DAY 1 OF 3',
+      [j('worldKey'), tag()]
+    );
+    await press('FLY DAY');
+    await P.wait(90, 'SW.careerUi.open()');
+    await P.wait(1);
+    check(
+      'before the first tow there, Bev draws the field',
+      P.text('#ccTitle') === 'Bev' && !!P.run(`!!$('ccBody').querySelector('svg.chalk')`),
+      P.text('#ccTitle')
+    );
+    P.run(`$('ccBtns').lastElementChild.click()`); // (SKIP)
+    await P.wait(90, "['ready', 'flying', 'launch'].includes(state)");
+    await P.wait(2);
+    check(
+      'on the cart, with the other pilots in the task',
+      P.run('SW.aerotow.on() && !SW.xc.solo() && isComp()'),
+      j('[state, mode, SW.xc.key, SW.aerotow.on()]')
+    );
+  }
   console.log(failed ? `${failed} FAILED` : 'ALL OK');
   process.exit(failed ? 1 : 0);
 })().catch(e => {

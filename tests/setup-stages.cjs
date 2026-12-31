@@ -73,13 +73,24 @@ async function main() {
   const at = what => P.run(`gliderBoxes.offer({ what: '${what}', i: 1 }).words`),
     yaws = P.run('JSON.stringify(E.world.setup.boxes.map(b => Math.cos(b.glider.yaw) > 0.99))');
   check('the stored gliders point their noses to the cliff', yaws === '[true,true,true]', yaws);
-  check('a set-up one breaks down before it goes away', at('box') === 'BREAK DOWN' && at('glider') === 'FLY THIS ONE', [at('box'), at('glider')]);
+  check('a set-up one breaks down before it goes away', at('box') === 'BREAK DOWN' && at('glider') === 'FLY THIS ONE', [
+    at('box'),
+    at('glider')
+  ]);
   P.run(`gliderBoxes.offer({ what: 'box', i: 1 }).go()`);
   await P.wait(4);
-  check('...the battens out first', P.run(`setupStages.offer('sport').words`) === 'FOLD THE WINGS', P.run(`setupStages.offer('sport').words`));
+  check(
+    '...the battens out first',
+    P.run(`setupStages.offer('sport').words`) === 'FOLD THE WINGS',
+    P.run(`setupStages.offer('sport').words`)
+  );
   await step('sport');
   await step('sport');
-  check('...until it lies in its bag', bagged().includes('sport') && P.run(`setupStages.offer('sport').words`) === 'BUILD THE CONTROL FRAME', bagged());
+  check(
+    '...until it lies in its bag',
+    bagged().includes('sport') && P.run(`setupStages.offer('sport').words`) === 'BUILD THE CONTROL FRAME',
+    bagged()
+  );
   check('...and can be put away', at('box') === 'PUT AWAY', at('box'));
   check('...which it is', await box(1, false));
   check('...and out again', await box(1, true));
@@ -182,13 +193,15 @@ async function animated() {
     P.run(`setupStages.bagged('sport') && !setupStages.downing('sport')`),
     P.run(`setupStages.offer('sport').words`)
   );
-  // The step of the DEV test list starts the day itself (the loading screen stays up over a step that does not)
-  P.run('toMenu()');
-  await P.wait(1);
-  P.run(`TEST_CHANGES.find(t => t.id === 'glider-setup').run()`);
-  await P.wait(20, "state === 'setup'");
-  await P.wait(4);
-  check('the test list’s step puts you by the bag', P.run('state') === 'setup' && !shown(), [P.run('state'), shown()]);
+  // The step of the DEV test list starts the day itself (the loading screen stays up over a step that does not). Production has no list
+  if (P.run(`typeof TEST_CHANGES !== 'undefined'`)) {
+    P.run('toMenu()');
+    await P.wait(1);
+    P.run(`TEST_CHANGES.find(t => t.id === 'glider-setup').run()`);
+    await P.wait(20, "state === 'setup'");
+    await P.wait(4);
+    check('the test list’s step puts you by the bag', P.run('state') === 'setup' && !shown(), [P.run('state'), shown()]);
+  }
   check('nothing failed on the PC page', !P.errors.length, P.errors);
 }
 

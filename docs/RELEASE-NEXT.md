@@ -4,6 +4,8 @@ Draft for the next production release, made from `dev`. Production now: Build 67
 
 ## Waiting on DEV
 
+Build 768: the credits line under More (`src/app/version.js`) names ESA WorldCover, and ©swisstopo where the Jungfrau map is on. swisstopo asks for the source to be named, and career mode and Golden Hour never showed it. Nothing to try. With it, tests that were out of date: `hensons`, and `tour` and `setup-stages` also run on a production tree now.
+
 Build 765: stored gliders stand nose to the cliff (`glider.yaw` in `boxPlaces`, `src/world/worlds/lookout-launch.js`; for everyone at Lookout), a bought used glider's poster stays marked BOUGHT for 3 game days (`putUp` in `src/modes/career.js`), and, with `SW_FEATURES.setupStages`, a set-up stored glider breaks down again before it is put away, and a PC has the animated set-up only (`src/ui/setup-stages.js`). Tests: `npm run sales`, `node tests/setup-stages.cjs`, `node tests/glider-boxes.cjs`. To try: TEST CHANGES, "Break down and set up your stored gliders" and "Used gliders on the office wall".
 
 Build 762: chalk talk boards painted from the world (`src/ui/chalk-map.js`; marks, close-up and words in `src/ui/chalk-talk.js`; test: `npm run chalk`). The owner asked for more realistic, more useful maps. To try: CHALK TALK at Lookout, Henson’s Gap and the Niederhorn, on a phone held upright too, and whether the close-up of the landing field helps. Painting a board takes under a second on a computer in a headless browser; not timed on a phone. Florida’s board waits for the rework of that map.

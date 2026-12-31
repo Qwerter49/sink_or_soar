@@ -46,7 +46,7 @@ function check(what, ok, got) {
   const cards = await read();
   check('you are there', P.run('E.world.key + state') === 'hensonssetup', P.run('E.world.key + " " + state'));
   const talk = P.run(`SW.chalk.pages('hensons').map(p => p.who + (p.html.includes('<svg') ? '' : ' no board'))`);
-  check('and Greg draws you the site', !!P.run('SW.career.look().seen.talk_hensons') && talk.join() === 'greg,greg,greg,greg', [
+  check('and Greg draws you the site', !!P.run('SW.career.look().seen.talk_hensons') && talk.join() === 'greg,greg,greg,greg,greg', [
     cards,
     talk
   ]);
