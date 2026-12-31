@@ -36,7 +36,7 @@ SW.worldFileSizes = {
   "src/world/worlds/joined.js": 5693,
   "src/world/worlds/valley-thermals.js": 13655,
   "src/world/worlds/florida-data.js": 1480389,
-  "src/world/worlds/florida-air.js": 12916,
+  "src/world/worlds/florida-air.js": 12922,
   "src/world/worlds/florida.js": 21954
 };
 Object.assign(SW.worlds, {

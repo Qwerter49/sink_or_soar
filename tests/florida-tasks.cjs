@@ -6,20 +6,23 @@
    under cloud base, and looks again. The flight ends in goal, on the ground, or at the time limit.
    It is no test of how the game feels, and a player flies a task faster: the pilot climbs to the top of every thermal it takes.
    Run: node tests/florida-tasks.cjs                        every task (sport class on the Falcon and the Sport 3, open class on the
-                                                            Litespeed RX), each in a process of its own, at most three at a time
+                                                            Litespeed RX), each in a process of its own, at most three at a time;
+                                                            one that lands out is flown again on another day
         node tests/florida-tasks.cjs xco rx                 one task, one glider (- for all)
         ... --wind 2                                        the wind level, 0 none .. 4 very strong (1 unless given)
+        ... --day 3                                         another day: other thermals (1 unless given)
         ... --trace                                         every decision the pilot takes
    Ends with code 1 when a task is not flown into goal.
    Uses: tests/harness.cjs. */
 'use strict';
 global.SW_FEATURES = { florida: true, aerotow: true }; // (the map is behind a DEV switch: docs/DEV-ONLY.md)
-const H = require('./harness.cjs')(undefined, 1, true);
+const DAY = process.argv.indexOf('--day'),
+  H = require('./harness.cjs')(undefined, DAY > 0 ? +process.argv[DAY + 1] : 1, true);
 H.errors.forEach(e => console.error('LOAD ERROR', e));
 
 const args = process.argv.slice(2),
   flag = name => (args.includes(name) ? args[args.indexOf(name) + 1] : null),
-  plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1] || '').startsWith('--wind')),
+  plain = args.filter((a, i) => !a.startsWith('--') && !(args[i - 1] || '').match(/^--(wind|day)/)),
   [taskArg, gliderArg] = plain.map(a => (a === '-' ? null : a));
 const PLAN = {
   glide: 0.7, // of the glider's best glide: what the pilot counts on, with sink and a headwind on the way
@@ -218,17 +221,23 @@ if (!taskArg) {
   const { spawn } = require('child_process'),
     SPORT = JSON.parse(H.run('JSON.stringify(SW.SPORT)')),
     keys = JSON.parse(H.run(`JSON.stringify(Object.keys(SW.worlds.paradise.xcTasks || SW.florida.TASKS))`)),
-    jobs = keys.flatMap(k => (gliderArg ? [gliderArg] : SPORT.includes(k) ? ['falcon', 'sport'] : ['rx']).map(g => [k, g]));
+    jobs = keys.flatMap(k => (gliderArg ? [gliderArg] : SPORT.includes(k) ? ['falcon', 'sport'] : ['rx']).map(g => [k, g, '1']));
   let bad = 0,
     busy = 0;
   const more = () => {
     if (!jobs.length) return busy || process.exit(bad ? 1 : 0);
     busy++;
-    spawn(process.execPath, [__filename, ...jobs.shift(), ...args.filter(a => !plain.includes(a))], { stdio: 'inherit' }).on('exit', c => {
-      busy--;
-      if (c) bad++;
-      more();
-    });
+    const [task, glider, day] = jobs.shift();
+    spawn(process.execPath, [__filename, task, glider, '--day', day, ...args.filter(a => !plain.includes(a))], { stdio: 'inherit' }).on(
+      'exit',
+      c => {
+        busy--;
+        // (anybody can land out once: another day decides)
+        if (c && day === '1') jobs.push([task, glider, '2']);
+        else if (c) bad++;
+        more();
+      }
+    );
   };
   for (let i = 0; i < 3; i++) more();
 } else {

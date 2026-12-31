@@ -27,7 +27,7 @@
   const { cycle, col, columnShape } = SW.siteAir;
   const LONG = 1700, // m along the wind between two thermals of a street
     WIDE = 3400, // m between two streets
-    STRONG = [3.5, 6.2], // m/s of rising air in the core over the best ground (700 to 1,200 ft a minute; a glider sinks 200 in its circle)
+    STRONG = [3.4, 8.1], // m/s of rising air in the core over the best ground: the best few climb at 1,500 ft a minute (tests/florida-climb.cjs)
     SIZE = [220, 360], // m: a core's radius
     CYCLE = [1400, 2200], // s from one start to the next...
     WORKS = 0.75, // ...and the share of it that it works
@@ -70,7 +70,7 @@
       f.z = u * uz + v * ux;
       f.g0 = height(f.x, f.z);
       const warm = heat(f.x, f.z);
-      f.S = r(3) * 0.8 < warm ? lerp(STRONG[0], STRONG[1], r(4) ** 1.3) * Math.min(1.1, warm) : 0;
+      f.S = r(3) * 0.8 < warm ? lerp(STRONG[0], STRONG[1], r(4) ** 1.7) * Math.min(1.1, warm) : 0;
       f.R = lerp(SIZE[0], SIZE[1], r(5));
     }
     const plot = (i, j) => {

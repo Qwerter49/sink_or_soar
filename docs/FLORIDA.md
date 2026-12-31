@@ -17,8 +17,9 @@ World key `paradise`, behind `SW_FEATURES.florida` (docs/DEV-ONLY.md). First ver
 
 ## The air
 
-Every plot of 1.7 x 3.4 km has a thermal of its own, on for three quarters of its cycle: 3.5 to 6.2 m/s in the core over dry ground, up to
-7,500 ft. Lakes have none, swamp few and weaker ones (`HEAT`). In wind the plots line up into streets, with gentle lift along them and sink
+Every plot of 1.7 x 3.4 km has a thermal of its own, on for three quarters of its cycle: the air in its core rises at 3.4 to 8.1 m/s over dry ground, up to
+7,500 ft. The owner (2026-12-31): "thermals should get up to 1500". So the best few climb at 1,500 ft a minute, one in ten at 1,000 or more,
+the middle one at 500 (`node tests/florida-climb.cjs`: a Sport 3, its own sink taken off). Lakes have none, swamp few and weaker ones (`HEAT`). In wind the plots line up into streets, with gentle lift along them and sink
 between. Two house thermals stand by the field. To change the day: the numbers at the top of `florida-air.js`.
 
 ## The start
@@ -38,6 +39,8 @@ simple pilot of `tests/florida-tasks.cjs` in a light wind; it climbs to the top 
 | The east side | open | 94 | 183 min Litespeed RX |
 | Across the swamp | open | 92 | 161 min Litespeed RX |
 
+These are times from the first air (Build 711); in the stronger air of Build 713 they are much the same. The Falcon made Clermont and 474 on
+three days of four and landed out on the other.
 On the Sport 3 the same pilot does not finish the open class tasks within 4 hours.
 
 ## Tests
