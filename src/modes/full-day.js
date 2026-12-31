@@ -554,7 +554,7 @@
     weather: () => record().weather || null,
     // a north or south day with a tug: nobody launches the mountain, the start is from the cart in the landing field (ui/setup-area.js)
     towDay: () => hasTug() && SW.dayWeather.towDay(record().weather),
-    towPrice: () => (kind() === 'career' ? SW.career.TOW.price : 0), // what a tow costs on this kind of day
+    towPrice: () => (kind() === 'career' ? SW.career.TOWS[0].price : 0), // what the cheapest tow costs on this kind of day
     // The wind level the day is flown on. resetRun (app/run-state.js) asks it.
     windLevel: () => windOf(record()).level,
     nextDay,

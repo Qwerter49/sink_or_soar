@@ -376,7 +376,11 @@ const PARTS = {
       seen.pay
     );
     const six = await A.fly('#btnAgain');
-    check('flight 6 keeps the limits', six.length === 0 && stop(10.5, 5) === '' && !!stop(11, 5) && !!stop(10.5, 7), six);
+    check(
+      'Jordan comes before flight 6, which keeps the limits',
+      six.join() === 'tow' && stop(10.5, 5) === '' && !!stop(11, 5) && !!stop(10.5, 7),
+      six
+    );
 
     check('...and evenings from 5, in the same wind', stop(17.2, 5) === '' && !!stop(16.5, 3) && !!stop(18, 7), [
       stop(16.5, 3),
@@ -522,58 +526,72 @@ const PARTS = {
   },
 
   // Landing out, trees, a totaled glider, and the recognition they cost
-  // Aerotow on a north or south wind day: from flight 10, $10 a tow, and no such days before (docs/AEROTOW.md)
+  // Aerotow: from flight 5 on any flying day, $10 to 1,000 ft over launch or $20 to 3,500 ft over the field (docs/AEROTOW.md)
   async tow() {
     const P = open({}),
       A = act(P),
       set = (flights, money) =>
         P.run(`{ const s = SW.career.progress(); s.flights = ${flights}; s.money = ${money}; store.set('career', JSON.stringify(s)); }`),
-      up = () => P.run('S.pos.y - E.groundAt(S.pos.x, S.pos.z)'),
-      north = async () => {
-        P.run(`SW.fullDay.pickWeather('north'); SW.day.start(9)`);
+      day = async (weather = 'normal') => {
+        P.run(`SW.fullDay.pickWeather('${weather}'); SW.day.start(9)`);
         await P.wait(1);
-      };
+      },
+      shown = id => P.run(`!$('${id}').hidden && !$('${id}').disabled`);
     await A.jump('daily');
-    set(9, 50);
-    await north();
+    set(4, 50);
+    await day('north');
+    check('before 5 flights there is no tow, and no wind day', !P.run('SW.fullDay.towDay()') && !shown('btnTow'));
+    P.run(`SW.career.readCard('tow')`);
+    set(5, 50);
+    await day('north');
+    check('from 5 flights a north day is an aerotow day', P.run('SW.fullDay.towDay()') === true);
     check(
-      'before flight 10 no day is an aerotow day',
-      !P.run('SW.fullDay.towDay()') && /TO THE RAMP/.test(P.text('#btnToRamp')),
+      '...one button, for the tug',
+      /AEROTOW FROM THE FIELD . from \$10/.test(P.text('#btnToRamp')) && !shown('btnTow'),
       P.text('#btnToRamp')
     );
-    set(10, 50);
-    await north();
-    check('from flight 10 a north day is one', P.run('SW.fullDay.towDay()') === true);
-    check('the button says so, with the price', /AEROTOW FROM THE FIELD . \$10/.test(P.text('#btnToRamp')), P.text('#btnToRamp'));
-    P.run(`SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: 9, from: 180 })`);
-    check('wind over the back of the mountain does not stop a tow', P.run('SW.career.stop()') === '', P.run('SW.career.stop()'));
-    set(10, 5);
+    check('wind over the back of the mountain does not stop a tow', P.run('SW.career.stop(0)') === '', P.run('SW.career.stop(0)'));
+    set(5, 15);
+    await P.wait(1);
+    check('with $15 the low tow only', P.run('SW.career.stop(0)') === '' && /costs \$20/.test(P.run('SW.career.stop(1)')));
+    set(5, 5);
     await P.wait(1);
     check('without $10 there is no tow', /tow costs \$10/.test(P.run('SW.career.stop()')), P.run('SW.career.stop()'));
+    set(5, 50);
+    P.run(`SW.dayWind.atLaunch = out => Object.assign(out || {}, { speed: 2, from: 180 })`);
+    await day();
+    check('on a mountain day AEROTOW stands beside the ramp', shown('btnTow') && /TO THE RAMP/.test(P.text('#btnToRamp')));
+    P.run(`$('btnTow').click()`);
+    await P.wait(1);
     check(
-      '...the button is shut, and work is on offer',
-      P.run(`$('btnToRamp').disabled`) && /WORK/.test(P.text('#setup')),
-      P.text('#setup')
+      'it asks how high',
+      /How high/.test(P.text('#careerCard')) && /1,000 ft over launch/.test(P.text('#careerCard')),
+      P.text('#careerCard')
     );
-    set(10, 50);
+    P.run(`$('careerCard').querySelector('[data-act="tow:0"]').click()`);
     await P.wait(1);
-    await A.ramp();
+    check('Jordan teaches before the first tow', /Jordan/.test(P.text('#careerCard')), P.text('#careerCard'));
+    for (let i = 0; i < 20 && P.run('SW.careerUi.open()'); i++) {
+      P.run(`{ const b = $('ccBtns').querySelector('button'); b.click(); }`);
+      await P.wait(1);
+    }
     await P.wait(2);
-    check('a press puts you on the cart behind the tug', A.now().state === 'flying' && P.run('SW.aerotow.on()'), A.now().state);
+    check('...and then you are on the cart behind the tug', P.run('SW.aerotow.on()'), A.now().state);
     check('...for $10', A.save().money === 40, A.save().money);
-    check('...with no flight counted yet', A.save().flights === 10, A.save().flights);
+    check('...with no flight counted yet', A.save().flights === 5, A.save().flights);
+    check('nobody flies you to the field after a tow', !P.run('SW.career.guided()'));
     P.run('SW.aerotow.GUST.roll = SW.aerotow.GUST.lift = 0'); // (hands off in still air: off the cart and up behind the tug)
-    for (let i = 0; i < 40 && P.run('SW.aerotow.state.phase') !== 'tow'; i++) await P.wait(1);
-    await P.wait(10);
-    check('the tug takes you up', P.run('SW.aerotow.state.phase') === 'tow' && up() > 3, up());
-    P.run('SW.aerotow.tapped()');
-    await P.wait(1);
-    check('a tap lets go: a flight of the career like any other', !P.run('SW.aerotow.on()') && A.now().state === 'flying', A.now().state);
+    for (let i = 0; i < 400 && P.run('SW.aerotow.state.phase') !== 'free'; i++) await P.wait(1);
+    const over = P.run('(S.pos.y - S.launchG) / 0.3048');
+    check('the tug lets go at 1,000 ft over launch', Math.abs(over - 1000) < 60, over);
+    await P.wait(2);
+    const f = P.run(`SW.careerTasks.sum('flying', null)`);
+    check('the height it gave you counts for no task', f.towed && f.over < 30 && f.top < P.run('S.launchG') + 30, [f.over, f.top]);
     await A.end('perfect');
     await A.read();
     const after = A.save();
-    check('the landing counts the flight', after.flights === 11, after.flights);
-    check('...and the tow is not paid twice', after.money >= 40, after.money);
+    check('the landing counts the flight', after.flights === 6 && after.tows === 1, [after.flights, after.tows]);
+    check('...and no 1,000 ft task from the tow', !after.done.thousand && !after.done.ridge, after.done);
   },
   async mishaps() {
     const P = open({}),
@@ -766,7 +784,11 @@ const PARTS = {
     await A.read();
     const s = A.save();
     check('a decent flight on a Falcon: Wills Wing signs you', s.sponsor === 'Wills Wing', P.text('#resSub'));
-    check('...and pays for it', s.sponsorPaid > 0 && s.sponsorPaid <= 40 && s.money >= before + s.sponsorPaid, [before, s.money, s.sponsorPaid]);
+    check('...and pays for it', s.sponsorPaid > 0 && s.sponsorPaid <= 40 && s.money >= before + s.sponsorPaid, [
+      before,
+      s.money,
+      s.sponsorPaid
+    ]);
     check('...and says so', /Wills Wing pays you \$\d+/.test(P.text('#resSub')), P.text('#resSub'));
   },
 
@@ -1162,10 +1184,11 @@ const PARTS = {
 
     P.run(`SW.careerUi.page('events'); document.querySelector('[data-act="enter:sport"]').click()`);
     await A.read();
-    check('a sport class comp costs $100, and days without a flight pay nothing', A.save().money === 400 && P.run(`mode === 'comps' && isComp()`), [
-      A.save().money,
-      A.now()
-    ]);
+    check(
+      'a sport class comp costs $100, and days without a flight pay nothing',
+      A.save().money === 400 && P.run(`mode === 'comps' && isComp()`),
+      [A.save().money, A.now()]
+    );
     check('...with a save of its own', P.run(`!!localStorage.getItem('career.comp.sport.v1') && !localStorage.getItem('comp.sport.v1')`));
     const day = A.save().day;
     const rec = A.save().xc;

@@ -1,12 +1,13 @@
 /* What the people of career mode say (the card: ui/talk.js). Dusty, the laid back hill instructor: what a novice (H1, H2) learns, a little at a time
    before the lesson that needs it, what he thought of the flight, and the mountain. Willie runs the events, Roxy is your mentor in a Wingman Weekend,
-   Joe leads the aerobatics crew, Greg flies cross-country. A page is one short screen of words: keep it under about 200 letters.
+   Joe leads the aerobatics crew, Greg flies cross-country, Jordan runs the aerotows. A page is one short screen of words: keep it under about 200 letters.
      SW.talkWords.brief(n, glider)  Dusty before lesson n of modes/lessons.js, the first time: pages, or []
      SW.talkWords.hill(sentence)    Dusty after a flight at the hills
      SW.talkWords.today()           Dusty at the set-up area: the first ridge soarable day, a glass-off
      SW.talkWords.landOut()         Dusty after the first landing outside the field
      SW.talkWords.card(key)         the pages of a career card that a person tells (CARDS in modes/career.js), or null
      SW.talkWords.tasks(fresh)      Joe and Greg, after tasks done for the first time: [{ name, kind }]
+     SW.talkWords.towLesson()       Jordan before the first aerotow: pages, or []. afterTow(why, tows): a word after one of the first few
      SW.talkWords.daySystem()       Dusty at the first whole day: the clock and your launch hours
      SW.talkWords.wingDay()         Roxy before a day of the weekend: the weather, when to fly and when not to
      SW.talkWords.wingFlight(r, at) Roxy after a flight of it: r is SW.wingman.yours(), at is the hour it was launched
@@ -115,6 +116,36 @@ SW.talkWords = (() => {
   }
   const hill = sentence => (sentence ? dusty(sentence) : []);
 
+  /* ---------- Jordan: aerotows (src/sim/aerotow.js). Said before the first tow of a career, and a word after the first few ---------- */
+  const jordan = (...t) => says('jordan', ...t);
+  function towLesson() {
+    if (!once('towLesson')) return [];
+    const pages = jordan(
+      'Right, your first tow. You sit on a little cart, and the Dragonfly pulls us down the field. Tap when you’re ready to go.',
+      'On the cart, do nothing clever. Wings level and leave the bar alone. It flies off by itself. Push out early and you drop back hard.',
+      'In the air, keep the tug on the horizon. Climbing above it? Pull in a little. Sinking below it? Ease out.',
+      'Drift to one side and lean back toward the tug, gently. Too far out, too high or too low, and the tug pilot drops the rope.',
+      'Turns: the tug circles left. Cheat a little to the inside as it starts, and the rope pulls you round. Never swing to the outside.',
+      'Release is one tap, any time. If the tug pilot waves an arm, there’s lift right there. Otherwise I wave you off at your height.'
+    );
+    pages[pages.length - 1].button = 'TO THE CART';
+    return pages;
+  }
+  // After one of the first TOW_WORDS tows. why: the words the rope ended with (SW.aerotow.state.why)
+  const TOW_WORDS = 3;
+  function afterTow(why, tows) {
+    if (tows > TOW_WORDS || !why) return [];
+    return jordan(
+      /^LOCKOUT/.test(why)
+        ? 'That was a lockout. Start correcting the moment the tug leaves the middle, with small shifts. Waiting is what gets you.'
+        : /^TOO HIGH/.test(why)
+          ? 'You ballooned up over the tug. When it starts to drop below the horizon, pull in a little and hold it there.'
+          : /^TOO LOW/.test(why)
+            ? 'You got down under the tug. Ease the bar out early, before it has climbed away from you.'
+            : 'Clean release. That height is yours to use: go looking for lift while you have plenty of air under you.'
+    );
+  }
+
   function card(key) {
     const C = SW.career,
       list = {
@@ -152,6 +183,15 @@ SW.talkWords = (() => {
             'Duuude. You launched, you flew straight, you landed on your feet. That’s an H1. Officially. I’m kinda emotional.',
             'Next up is the big hill, where we learn to turn. Bring water.'
           ),
+        tow: () => {
+          const [low, high] = C.TOWS;
+          return jordan(
+            'Hi, I’m Jordan. I run the aerotows down in the field. Five flights in, so the tug will take you now.',
+            `$${low.price} gets you ${fmtN(low.ft)} ft over launch. $${high.price} gets you ${fmtN(high.ft)} ft over the field. More air, more time to find a thermal.`,
+            'Press AEROTOW at the set-up area. It goes on any flying day, and on north and south days it’s the only way up.',
+            'Height the tug gives you doesn’t count for tasks. What you climb after the release does.'
+          );
+        },
         ten: () => {
           const [, early, late] = C.LIMITS;
           return dusty(
@@ -466,5 +506,22 @@ SW.talkWords = (() => {
       `Every flight on a ${maker} glider that ends safely pays a little now. Fly longer, higher, farther and cleaner, get known, and it pays more. Never over $${C.SPONSOR.most}.`
     );
   }
-  return { solo, sponsor, brief, school, afterFlight, hill, card, tasks, daySystem, today, landOut, wingDay, wingFlight, JOE_AT };
+  return {
+    towLesson,
+    afterTow,
+    solo,
+    sponsor,
+    brief,
+    school,
+    afterFlight,
+    hill,
+    card,
+    tasks,
+    daySystem,
+    today,
+    landOut,
+    wingDay,
+    wingFlight,
+    JOE_AT
+  };
 })();

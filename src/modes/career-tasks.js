@@ -412,7 +412,8 @@
       above: false,
       gazebo: false,
       swooped: false,
-      hour: null
+      hour: null,
+      towed: null
     });
     Object.assign(T, { climb: 0, top: -Infinity, base: false, corner: 0, box: 0, wos: 0, loops: 0, rolls: 0, chain: 0, monkey: 0 });
   }
@@ -425,8 +426,13 @@
     T.runWay = way;
     T.row = Math.max(T.row, T.runN);
   }
+  /* Off the tug's rope, y m above sea level (src/sim/aerotow.js, after ffReset). Height that the tug gave you doesn't count: from here the
+     flight's height is what you gain yourself, counted as though you had let go at launch height (sum). */
+  function released(y) {
+    T.towed = Math.max(y, S.launchG);
+  }
   function step(dt) {
-    if (S.airT <= 0) return;
+    if (S.airT <= 0 || (SW.aerotow && SW.aerotow.on())) return; // (nothing on the cart or the rope counts)
     if (T.hour === null && SW.day.on) T.hour = SW.day.hour; // (when you left the ramp)
     // Turning: how far round to each side, where turning back undoes it
     const head = Math.atan2(S.vdir.x, -S.vdir.z);
@@ -451,8 +457,9 @@
       T.low = Math.min(T.low, y);
       T.climb = Math.max(T.climb, y - T.low);
       if (S.vario > 0.1) T.rising += dt;
-      if (y > SW.day.now.base - 60) T.base = true;
-      if (y > SW.day.now.base + ABOVE) T.above = true;
+      const own = T.towed === null || y > T.towed + 60; // (the cloud you are towed up to is not one you climbed to)
+      if (own && y > SW.day.now.base - 60) T.base = true;
+      if (own && y > SW.day.now.base + ABOVE) T.above = true;
     }
     places(dt);
     const to = target();
@@ -509,7 +516,8 @@
     const { left, right, row, rising, climb, base, box, wos, loops, rolls, chain, top } = T,
       { seen, prox, above, gazebo, swooped, monkey } = T,
       landed = state === 'landed' && !S.injured,
-      flew = S.airT > 0;
+      flew = S.airT > 0,
+      over = flew && top > -Infinity ? top - (T.towed === null ? S.launchG : T.towed) : 0; // (towed: released)
     return {
       ...{ left, right, row, rising, climb, base, box, wos, loops, rolls, chain },
       ...{ seen, prox, above, gazebo, swooped, monkey },
@@ -520,8 +528,9 @@
       hour: T.hour,
       spot: FF.spotD,
       air: flew ? FF.air : 0,
-      top: flew && top > -Infinity ? top : 0,
-      over: flew && top > -Infinity ? top - S.launchG : 0,
+      towed: T.towed !== null,
+      top: flew && top > -Infinity ? (T.towed === null ? top : S.launchG + Math.max(0, over)) : 0,
+      over,
       far: FF.far,
       dist: FF.dist,
       tricks: loops * FF_PTS.loop + rolls * FF_PTS.roll + FF.woPoints + FF.monkey,
@@ -538,6 +547,7 @@
     EXTRA,
     get: key => [...EXTRA, ...GUIDED, ...SCHOOL, ...OPEN, HILLS_TASK].find(t => t.key === key),
     reset,
+    released,
     step,
     trick,
     held,

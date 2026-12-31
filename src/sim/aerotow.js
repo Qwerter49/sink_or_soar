@@ -97,7 +97,8 @@
       wave: 0,
       waveT: 0,
       sinceWave: 99,
-      top: false
+      top: false,
+      end: null
     },
     T = { pos: new V3(), h: new V3(0, 0, -1), v: 0, vy: 0, air: false, turn: 0, s: 0, after: 0, lz: 0 }, // the tug
     CART = { pos: new V3(), yaw: 0, v: 0, pitch: 0, seat: null }, // the cart; seat: how the glider sits on it
@@ -159,8 +160,10 @@
       far = to.length();
     field = { n, s, mid, hill: mid.clone().addScaledVector(to.normalize(), Math.min(far * 0.4, CIRCLE_R + 250)) };
   }
-  function start() {
+  // end: where the tug pilot lets go, { ft, from: 'launch' } or { ft, from: 'field' }; nothing: TOP over the field
+  function start(end) {
     if (!hasField()) return false;
+    S.launchG = E.gridH(E.world.start.x, E.world.start.z);
     if (!plane) build();
     findField();
     // into the wind: from the end that the wind blows toward. In calm air from the north end.
@@ -185,7 +188,8 @@
       wave: 0,
       waveT: 0,
       sinceWave: 99,
-      top: false
+      top: false,
+      end: end || null
     });
     // the cart 30 m out from the pavilion, the tug a rope's length further
     CART.pos.set(from.x + h.x * 30, 0, from.z + h.z * 30);
@@ -394,8 +398,8 @@
     A.sinceWave += dt;
     if (A.waveT > 0) {
       A.waveT -= dt;
-      if (A.waveT <= 0 && A.top) return release('2,500 FT · RELEASED');
-    } else if (over >= TOP) {
+      if (A.waveT <= 0 && A.top) return release(`${topWords()} · RELEASED`);
+    } else if (over >= topOver()) {
       A.top = true;
       A.waveT = 1.2;
     } else if (over > WAVE_AGL && A.sinceWave > WAVE_AGAIN && E.liftAt(T.pos) > WAVE_LIFT) {
@@ -404,6 +408,14 @@
       showFlash('THERMAL · TAP TO RELEASE', 'trick');
     }
   }
+  // Where the tug pilot lets go: m over the field, and in words
+  function topOver() {
+    const e = A.end;
+    if (!e) return TOP;
+    // (the glider hangs UP over the tug's wheels)
+    return e.ft * FT + (e.from === 'launch' ? S.launchG - T.lz : 0) - UP;
+  }
+  const topWords = () => (A.end ? `${A.end.ft.toLocaleString('en-US')} FT${A.end.from === 'launch' ? ' OVER LAUNCH' : ''}` : '2,500 FT');
   // A warning on the screen, no more often than every 2.5 s
   function warn(dt, text) {
     A.warnT -= dt;
@@ -426,6 +438,7 @@
     steadyFlight();
     S.upright = false;
     ffReset(); // free-flight points count from the release
+    SW.careerTasks.released(S.pos.y); // and so does height for career tasks
     showFlash(text, early ? 'bad' : 'trick');
     beep(early ? 300 : 1040, 0.2, 0.14);
   }

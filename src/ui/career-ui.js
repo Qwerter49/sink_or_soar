@@ -180,6 +180,10 @@ SW.careerUi = (() => {
         SW.talk.queue(SW.talkWords.landOut()); // (after Greg's talk it is fine)
       if (word && word.first) SW.talk.queue(SW.talkWords.tasks(word.first));
       if (word && word.signed) SW.talk.queue(SW.talkWords.sponsor(word.signed));
+      if (f.towed && FF.air > 0) {
+        C.towDone();
+        SW.talk.queue(SW.talkWords.afterTow(SW.aerotow.state.why, C.look().tows)); // (Jordan, after the first few)
+      }
       if (C.event() === 'wing' && SW.wingman.on()) {
         const flown = SW.fullDay.info().flights; // (this one is written down by now: ui/setup-area.js)
         SW.talk.queue(SW.talkWords.wingFlight(SW.wingman.yours(), flown.length ? flown[flown.length - 1].at : SW.day.hour));
@@ -348,7 +352,8 @@ SW.careerUi = (() => {
       `DAY ${s.day} \u00b7 ${f.title.toUpperCase()}${free ? ` \u00b7 ${money(s.money)} \u00b7 XC ${s.xc} \u00b7 AERO ${s.aero}` : ''}`
     );
     drawEnergy(s.energy);
-    write($('careerNow'), stop || taskWords(f));
+    const tug = stop && C.towOpen() && !SW.fullDay.towDay() && !C.stop(0) ? ' The tug can still take you up.' : '';
+    write($('careerNow'), stop ? stop + tug : taskWords(f));
     write($('careerGoal'), tallyNow());
     write($('careerUp'), upWords());
     $('careerNow').classList.toggle('stop', !!stop);
@@ -648,6 +653,35 @@ SW.careerUi = (() => {
     },
 
     // You tried to launch outside your hours
+    // AEROTOW at the set-up area: how high? Before the first tow Jordan teaches it (ui/talk-words.js)
+    tow() {
+      if (!C.towOpen()) return close();
+      const { money: has } = C.look(),
+        lines = C.TOWS.map((t, i) => {
+          const why = C.stop(i);
+          return line(
+            `${fmtN(t.ft)} ft over ${t.from === 'launch' ? 'launch' : 'the field'}`,
+            why,
+            button(`tow:${i}`, `TOW \u00b7 $${t.price}`, !!why)
+          );
+        });
+      show({
+        tag: 'AEROTOW',
+        title: 'How high?',
+        goal: `You have ${money(has)}.`,
+        html: lines.join('') + '<p class="fine">Height the tug gives you doesn\u2019t count for tasks.</p>',
+        buttons: [CLOSE],
+        act: {
+          tow(i) {
+            close();
+            const go = () => setupArea.tow(Number(i)),
+              words = SW.talkWords.towLesson();
+            if (words.length) SW.talk.show(words, go);
+            else go();
+          }
+        }
+      });
+    },
     hours() {
       const shut = C.timeShut(),
         s = C.look(),

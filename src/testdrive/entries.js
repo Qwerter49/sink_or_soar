@@ -28,7 +28,7 @@
   // No morning weather report over what is to be seen (this page load only)
   const noReport = () => (SW.weatherReport.due = () => {});
   // Career mode at one of its DEV jumps (modes/career.js STAGES). patch(save): changes to it. then: once you stand at the set-up area
-  const ALL_CARDS = 'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo'.split(' ');
+  const ALL_CARDS = 'welcome h1 h2 mountain daily ten thermals aero monkey vario free sport3 weekend xc comps promoted solo tow'.split(' ');
   const read = (s, ...keys) => keys.forEach(k => (s.seen[k] = 1));
   function career(stage, patch, then) {
     SW.career.dev.jump(stage);
@@ -83,6 +83,16 @@
   };
   // The modes that are not on this page: theirs opens in a tab of its own, which keeps this test's copy of your saves out of it
   const tryOut = () => window.open('https://sinkorsoar.com/no-arcade/', '_blank', 'noopener');
+  // Career mode on a whole day with money for a tow, Jordan's lesson heard or not (taught). then: once you stand at the set-up area
+  const towStart = (taught, then) =>
+    career(
+      'free',
+      s => {
+        read(s, ...ALL_CARDS, ...(taught ? ['towLesson'] : []));
+        s.money = 100;
+      },
+      then
+    );
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
@@ -109,6 +119,43 @@
       do: 'GO opens the try-out page in a new tab. Fly from the three Jungfrau launches. Come back to this tab to mark it.',
       look: 'Does the mountain look huge and real? Any holes, seams or slowdowns? "©swisstopo" must show.',
       run: tryOut
+    },
+    {
+      id: 'jordan-lesson',
+      builds: 'Build 698',
+      title: 'Jordan teaches your first aerotow',
+      do: 'Pick TOW · $10, read Jordan, then TO THE CART. Fly the tow. Land, and read what Jordan says.',
+      look: 'Is the lesson clear and short enough, and does it match how the tow flies? Jordan’s face and voice.',
+      run: () => towStart(false, () => SW.careerUi.page('tow'))
+    },
+    {
+      id: 'tow-1000',
+      builds: 'Build 698',
+      title: 'Career tow: $10 to 1,000 ft',
+      do: 'You start on the cart. Tap, wings level, then stay behind the tug until it lets you go.',
+      look: 'It lets go at 1,000 ft over launch. Enough to get to lift? Is $10 right?',
+      run: () => towStart(true, () => setupArea.tow(0))
+    },
+    {
+      id: 'tow-3500',
+      builds: 'Build 698',
+      title: 'Career tow: $20 to 3,500 ft',
+      do: 'You start on the cart. About four minutes on the rope. A tap lets go sooner.',
+      look: 'It lets go at 3,500 ft over the field. Too long on the rope? Worth $20?',
+      run: () => towStart(true, () => setupArea.tow(1))
+    },
+    {
+      id: 'tow-button',
+      builds: 'Build 698',
+      title: 'Jordan’s welcome and the AEROTOW button',
+      do: 'Read Jordan’s card after 5 flights, then press AEROTOW at the set-up area (L, or RB).',
+      look: 'Four buttons fit, also on a phone. TO THE RAMP still works as before.',
+      run: () =>
+        career('free', s => {
+          read(s, ...ALL_CARDS);
+          delete s.seen.tow;
+          s.money = 100;
+        })
     },
     {
       id: 'race-course',

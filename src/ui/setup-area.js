@@ -27,6 +27,7 @@ const setupArea = (() => {
     endBtn = $('btnDayEnd'),
     rushBtn = $('btnDayRush'),
     rampBtn = $('btnToRamp'),
+    towBtn = $('btnTow'),
     backBtn = $('btnSetup');
   const EYE = 1.7, // m: your eyes over the ground
     DOWN = 4 * DEG, // how far down you look at first, where the world's `you.up` does not say
@@ -101,9 +102,28 @@ const setupArea = (() => {
       SW.dayWind.stepUp(wind.level); // (how close to the edge you stand goes by the wind of the hour)
       resetPilot();
       state = 'ready';
-      if (SW.fullDay.towDay() && SW.aerotow.start() && SW.fullDay.towPrice()) SW.career.payTow(); // a north or south day: down in the landing field, on the cart behind the tug (sim/aerotow.js). A career pays for the tow.
+      // a north or south day of Daily flying: down in the landing field, on the cart behind the tug (sim/aerotow.js)
+      if (SW.fullDay.towDay()) SW.aerotow.start();
+      else SW.career.takeOff(null);
     });
   };
+  // Career mode: up behind the tug with tow i of SW.career.TOWS, paid as the cart is set up
+  const tow = i => {
+    if (SW.careerUi.open() || SW.career.stop(i)) return;
+    fadeTo(() => {
+      resetPilot();
+      state = 'ready';
+      if (SW.aerotow.start(SW.career.TOWS[i])) SW.career.takeOff(i);
+    });
+  };
+  // AEROTOW: career mode picks how high first (ui/career-ui.js), after its launch hours
+  const toTow = () => {
+    if (SW.careerUi.open() || !SW.career.towOpen()) return;
+    if (SW.career.timeShut()) return SW.careerUi.page('hours');
+    SW.careerUi.page('tow');
+  };
+  // TO THE RAMP, which on a north or south day of a career is the tug too
+  const ramp = () => (SW.fullDay.towDay() && SW.career.towOpen() ? toTow() : toRamp());
   const toSetup = () => fadeTo(stand);
   // Start the day or go on with it. `flying`: a DEV start puts the glider in the air itself (dev/dev-tools.js), so only the clock starts.
   function enter(flying) {
@@ -517,7 +537,7 @@ const setupArea = (() => {
     const h = SW.day.hour,
       d = SW.fullDay.info(),
       n = d.flights.length,
-      [rush, ramp, end] = hints();
+      [rush, rampHint, end] = hints();
     write($('setupTime'), `${SW.day.text(h)}${SW.fullDay.comp() ? ` \u00b7 day ${d.no} of ${SW.fullDay.days()}` : ''}`);
     write(
       $('setupLine'),
@@ -525,17 +545,22 @@ const setupArea = (() => {
     );
     $('setupSun').style.left = `${((h - SW.day.DAWN) / (SW.day.DUSK - SW.day.DAWN)) * 100}%`;
     write(rushBtn.lastElementChild, rush);
-    write(rampBtn.lastElementChild, ramp);
+    write(rampBtn.lastElementChild, rampHint);
     const stopped = !!SW.careerUi.setupLine(), // (career mode: its own line and buttons)
       shut = SW.career.timeShut();
+    const towDay = SW.fullDay.towDay(),
+      towing = SW.career.towOpen();
+    towBtn.hidden = !towing || towDay;
+    towBtn.disabled = !shut && !!SW.career.stop(0);
+    write(towBtn.lastElementChild, pad.on ? 'RB' : coarseUI() ? `from $${SW.career.TOWS[0].price}` : 'L');
     rampBtn.disabled = stopped && !shut; // (outside your hours a press says why)
     rampBtn.classList.toggle('shut', !!shut);
     write(
       rampBtn.firstElementChild,
       shut
         ? `NO LAUNCH UNTIL ${SW.day.text(SW.career.MIDDAY[1])}`
-        : SW.fullDay.towDay()
-          ? `AEROTOW FROM THE FIELD${SW.fullDay.towPrice() ? ` \u00b7 $${SW.fullDay.towPrice()}` : ''}`
+        : towDay
+          ? `AEROTOW FROM THE FIELD${SW.fullDay.towPrice() ? ` \u00b7 from $${SW.fullDay.towPrice()}` : ''}`
           : 'TO THE RAMP'
     );
     write(endBtn.firstElementChild, endArm.armed() ? 'TAP AGAIN' : 'END THE DAY');
@@ -543,7 +568,8 @@ const setupArea = (() => {
     rushBtn.classList.toggle('on', held.size > 0);
   }
   const askEnd = () => !SW.careerUi.open() && endArm.tap(endDay);
-  rampBtn.addEventListener('click', toRamp);
+  rampBtn.addEventListener('click', ramp);
+  towBtn.addEventListener('click', toTow);
   backBtn.addEventListener('click', toSetup);
   endBtn.addEventListener('click', askEnd);
   // Held with a finger or the mouse, also when it slides off the button. A long press must not open the browser's own menu.
@@ -558,6 +584,7 @@ const setupArea = (() => {
     if (e.repeat || typing(e)) return;
     if (state === 'setup' && e.code === 'KeyF') hold('key', true);
     else if (state === 'setup' && e.code === 'KeyE') askEnd();
+    else if (state === 'setup' && e.code === 'KeyL') toTow();
     else if (state === 'setup' && e.code === 'KeyG') gliderBoxes.press();
     else if (state === 'ready' && SW.day.on && e.code === 'KeyB') toSetup();
   });
@@ -569,9 +596,10 @@ const setupArea = (() => {
   // The controller here: A to the ramp, hold X, B (twice) ends the day, Y for the storage box or glider in front of you. pressed: the buttons pressed this frame, down(i): is button i down?
   function padHere(pressed, down) {
     hold('pad', down(2));
-    if (pressed[0]) toRamp();
+    if (pressed[0]) ramp();
+    if (pressed[5]) toTow();
     if (pressed[1]) askEnd();
     if (pressed[3]) gliderBoxes.press();
   }
-  return { enter, stand, park, refit, step, look, flightDone, again, backToResults, toRamp, toSetup, pad: padHere };
+  return { enter, stand, park, refit, step, look, flightDone, again, backToResults, toRamp: ramp, tow, toSetup, pad: padHere };
 })();

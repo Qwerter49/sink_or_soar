@@ -36,9 +36,7 @@
 
   // A lesson: which hill, the wind level (0 calm, 1 weak), whether only a landing on your feet passes it, and what the pilot is told to do
   const lesson = (name, hill, wind, feet, task) => ({ name, hill, wind, feet, task });
-  const SMALL_HILL = [
-    lesson('First flight', 'small', 0, true, 'Run it off, hands light, and land on your feet.')
-  ];
+  const SMALL_HILL = [lesson('First flight', 'small', 0, true, 'Run it off, hands light, and land on your feet.')];
   const BIG_HILL = [
     lesson('From the big hill', 'big', 0, false, 'Fly straight at the middle barrel.'),
     lesson('90 left', 'big', 0, false, 'Turn to the barrel 90 degrees left.'),
@@ -140,7 +138,12 @@
     WORK_TO = 20, // no work after this hour
     ENTRY = 100,
     RIDE = 10, // back to the field when you land out
-    TOW = { at: 10, price: 10 }, // an aerotow on a north or south wind day: flights before the tug takes you, and what a tow costs
+    TOW_AT = 5, // flights before the tug takes you
+    /* The aerotows you can buy: ft is where the tug pilot lets go, over launch (from: 'launch') or over the landing field, and price in $ */
+    TOWS = [
+      { ft: 1000, from: 'launch', price: 10 },
+      { ft: 3500, from: 'field', price: 20 }
+    ],
     PRIZE = [1000, 500, 250];
   /* Every glider there is to fly, in the order of the shop: GL (its key in config/gliders.js), name, used (it comes with USED_H on the sail), and in $: price, sail (a new
      one put on). A tear costs a share of the price (TEAR). `about` is a word on it in the shop. parts: the share of PRICE that its parts cost. You can have one of each, and BOXES in all. */
@@ -250,6 +253,7 @@
     sponsorPaid: 0, // $ from them so far
     streak: 0, // landings on your feet in the field, one after the other
     flights: 0,
+    tows: 0, // aerotows flown
     falconFlights: 0,
     spares: {}, // { tube, frame }: how many of each you carry
     money: 0,
@@ -563,7 +567,7 @@
     tear = 0;
     const tasks = tasksOf(s),
       early = !!step.tasks || (!s.event && s.flights < LIMITS[0].flights),
-      ferried = guidedNext(s) && (current.glider === 'alpha' || likeOf(current.glider) === 'falcon'),
+      ferried = !current.towed && guidedNext(s) && (current.glider === 'alpha' || likeOf(current.glider) === 'falcon'),
       bullseye = early && f.feet && f.spot !== null && f.spot <= BULLSEYE,
       done = f.air > 0 ? tasks.filter(t => bullseye || t.test(f)) : [],
       extras = f.air > 0 ? extrasOf(s) : [];
@@ -707,7 +711,7 @@
   }
   // The same, only when the hour is the first thing in the way
   function timeShut() {
-    const why = stop(),
+    const why = stop(SW.fullDay.towDay() ? 0 : null),
       shut = why && hoursShut(look(), SW.day.hour);
     return shut && shut.words === why ? shut : null;
   }
@@ -720,7 +724,9 @@
   }
   /* Why you may not launch right now, in a few words; '' when you may. In an event the air is your own
      call; the Wingman Weekend still asks for a glider in one piece, as its days leave time to work and to repair (a competition's don't). */
-  function stop() {
+  /* tow: the number of the aerotow asked about (TOWS), null for the ramp. A tow leaves the mountain's wind behind, but not a wind that is
+     too strong for a new pilot (on a north or south day the wind limits don't count at all). */
+  function stop(tow = SW.fullDay.towDay() ? 0 : null) {
     if (!current || (current.event && current.event !== 'wing') || current.site !== 'lookout' || !SW.day.on) return '';
     const s = look(),
       hour = SW.day.hour;
@@ -739,15 +745,27 @@
     const shut = hoursShut(s, hour);
     if (shut) return shut.words;
     // (a north or south day: the mountain is shut whatever it blows, and the tug flies from the landing field)
-    if (SW.fullDay.towDay()) return s.money < TOW.price ? `A tow costs $${TOW.price}: work first.` : '';
-    if (l && head < -BEHIND) return 'Wind from behind: wait until it turns.';
+    if (tow !== null) {
+      const { price } = TOWS[tow];
+      if (s.money < price) return `A tow costs $${price}: work first.`;
+      if (SW.fullDay.towDay()) return ''; // (the mountain is shut whatever it blows, and the tug flies along the field)
+    } else if (l && head < -BEHIND) return 'Wind from behind: wait until it turns.';
     if (l && speed > Math.max(CALM, l.wind) * MPH) return `Too windy for flight ${s.flights + 1}: ${l.wind} mph at the most.`;
     return '';
   }
 
-  // Aerotow: the tug pilot takes you once you have TOW.at flights, and each tow is paid before the cart rolls
-  const mayTow = () => look().flights >= TOW.at,
-    payTow = () => change(s => (s.money -= TOW.price));
+  // Aerotow: the tug pilot takes you once you have TOW_AT flights (docs/AEROTOW.md), and each tow is paid before the cart rolls
+  const mayTow = () => look().flights >= TOW_AT,
+    // ...and offers it at the set-up area now: a day of daily flying at Lookout, not an event
+    towOpen = () => !!(SW.aerotow && SW.aerotow.feat()) && !!current && !!current.daily && !current.event && mayTow();
+  // The cart is about to roll with tow i: pay it, and nobody flies you to the field after it. null: you are going off the ramp
+  function takeOff(i) {
+    if (!current) return;
+    current.towed = i !== null;
+    if (i !== null) change(s => (s.money -= TOWS[i].price));
+  }
+  // A tow of this career is behind you: how many, this one counted
+  const towDone = () => change(s => (s.tows = (s.tows || 0) + 1));
 
   /* ---------- Gear ---------- */
   const sailPts = w => Math.max(0, SAIL_PTS - Math.floor(w.h / SAIL_H + 1e-9)),
@@ -1245,6 +1263,7 @@
     ['h2', s => s.step > 0],
     ['mountain', s => s.step > 0],
     ['daily', daily],
+    ['tow', s => daily(s) && s.flights >= TOW_AT && !!(SW.aerotow && SW.aerotow.feat())], // (Jordan and the tug)
     ['ten', s => daily(s) && s.flights >= TEN_AT && s.flights < FREE_AT],
     ['thermals', s => daily(s) && s.flights > TEN_AT && s.flights < FREE_AT],
     ['aero', s => daily(s) && s.flights >= AERO_AT],
@@ -1435,9 +1454,12 @@
     TOTAL,
     LOSS,
     RIDE,
-    TOW,
+    TOWS,
+    TOW_AT,
     mayTow,
-    payTow,
+    towOpen,
+    takeOff,
+    towDone,
     ENERGY,
     REST,
     LATE,
@@ -1450,7 +1472,11 @@
     late: () => (look().late === look().day ? LATE : null),
     school: () => !!current && !current.daily && !!STEPS[current.step].tasks,
     guided: () =>
-      !!current && current.site === 'lookout' && (current.glider === 'alpha' || likeOf(current.glider) === 'falcon') && guidedNext(look()),
+      !!current &&
+      !current.towed &&
+      current.site === 'lookout' &&
+      (current.glider === 'alpha' || likeOf(current.glider) === 'falcon') &&
+      guidedNext(look()),
     soloChoice: () => soloChoice(look()),
     solo: () => !!look().solo,
     setSolo: on => change(s => (s.solo = on ? 1 : 0)),

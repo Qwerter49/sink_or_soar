@@ -40,6 +40,23 @@ SW.talk = (() => {
             `<ellipse class="talkMouth" cx="60" cy="76" rx="7" ry="2" fill="#5a2a1e"/>`
         )
     },
+    jordan: {
+      name: 'Jordan',
+      role: 'Aerotow instructor',
+      pitch: 250,
+      face: () =>
+        face(
+          '#a87352',
+          '#4a5f8a',
+          '',
+          filled('M32 46Q30 20 60 21T88 46L82 38Q60 30 38 38Z', '#2a1c14') +
+            filled('M31 38Q34 16 60 16T89 38Q60 30 31 38Z', '#d8662c') +
+            line('M31 40Q24 54 30 66', INK, 4) +
+            filled('M24 54h10v18h-10Z', '#33302c') +
+            line('M30 72Q36 84 50 80', INK) +
+            line('M43 46L55 45M65 45L77 46', INK)
+        )
+    },
     willie: {
       name: 'Willie',
       role: 'Meet director',

@@ -22,7 +22,14 @@ The older start in the air ("Aerotow", 2000 ft over launch, `TOW` in `src/dev/de
    paid when the cart rolls (`payTow`), and without $10 the set-up area says "A tow costs $10: work first." The launch's wind limits do not count
    on such a day; energy, a broken glider, grounding and the launch hours do. A day with a glass-off that is due stays a mountain day.
    Competitions and Wingman Weekends have no wind days.
-4. **Not built.** Remove the old start in the air (the owner: once this is finished); the tug and the cart in docs/ASSETS.md;
+4. **Built, DEV Build 698.** Tows in career mode on any flying day, and Jordan. The owner (2026-12-31): after the 5th flight, $10 to 1,000 ft above launch,
+   $20 to 3,500 ft (over the landing field); Jordan teaches the basics. `TOW_AT` and `TOWS` in `src/modes/career.js`. The set-up area has an AEROTOW
+   button (L, RB) beside TO THE RAMP; it opens a card with the two heights, and before the first tow Jordan's lesson (`towLesson` in
+   `src/ui/talk-words.js`). A tow leaves the wind from behind to the mountain, but a new pilot's wind limit and launch hours count. On a north or
+   south day the one button is the tug's. `SW.aerotow.start(end)` takes where to let go. Height and places on the cart or rope count for no task, and
+   after the release the flight's height is what you gain yourself, as though you had let go at launch height (`released` in
+   `src/modes/career-tasks.js`). No instructor's glide after a tow. Still none in competitions and Wingman Weekends.
+5. **Not built.** Remove the old start in the air (the owner: once this is finished); the tug and the cart in docs/ASSETS.md;
    other pilots on tow.
 
 ## How it flies
@@ -58,7 +65,8 @@ The chase camera sits 0.4 m lower on tow (`CAM_UP`): the tug shows just over the
 - `node tests/aerotow.cjs`: a good tow to 2,500 ft, a tap, pushing out and a low wing on the cart, a lockout, too high, too low, the tug's climb and its height
   over the ground.
 - `node tests/day-weather.cjs`: how many wind days there are, that they blow along the field at every height all day, and that the launch is shut on them.
-- `node tests/career.cjs tow`: no wind day before flight 10, the price on the button, no tow without $10, and $10 paid for the start on the cart.
+- `node tests/career.cjs tow`: no tow before 5 flights, the two buttons and prices, Jordan's lesson, the $10 tow to 1,000 ft over launch, and no
+  task money for height the tug gave.
 - Pictures: `tests/playtest/tow.cjs` (the models).
 - Not checked: how it feels by hand, on a phone or a controller. The numbers are first guesses. The owner's video (youtube 4m85zjDLUCw) could not be opened
   from the cloud; nothing here is taken from it.

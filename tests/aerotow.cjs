@@ -69,6 +69,13 @@ check(
 );
 check('the glider flies on by itself after that', good.state === 'flying' && good.v > 9, good.v.toFixed(1));
 
+const twenty = H.run(`tow(a => { a.end = { ft: 3500, from: 'field' }; steady(a); }, 1, 330)`);
+check(
+  'the $20 tow goes to 3,500 ft over the field',
+  twenty.phase === 'free' && Math.abs(twenty.over - 1066.8) < 25 && /3,500 FT/.test(twenty.flash),
+  `${twenty.over.toFixed(0)} m, "${twenty.flash}"`
+);
+
 const tap = tow('a => { steady(a); if (a.phase === "tow" && T.pos.y - T.lz > 200) launchTap(); }');
 check(
   'a tap releases',
