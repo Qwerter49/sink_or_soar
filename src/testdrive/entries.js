@@ -4,7 +4,7 @@
    'groundhorny.'), run (sets the situation up, once GO is pressed; the page is freshly loaded then).
    To add one: add it here. Nothing else needs to change.
    Uses: testdrive/testdrive.js; of the game, when an entry runs: ui/menus.js (ensureWorld), dev/dev-tools.js (startAirborne, towRelease, freshRun, placeFlying), ui/scoreboard-ui.js
-     (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
+     (beginCountdown), modes/career.js (SW.career, its DEV jumps), modes/career-weather.js, ui/career-ui.js, ui/setup-walk.js, ui/setup-stages.js, modes/full-day.js, sim/breakup.js, scenes/great-day.js, scenes/show-flights.js, workshop/door.js, app/shared.js (store).
    Used by: index.html. */
 'use strict';
 (() => {
@@ -154,6 +154,18 @@
 
   /* ---------- The changes ---------- */
   window.TEST_CHANGES = [
+    {
+      id: 'glider-setup',
+      builds: 'Build 706',
+      title: 'Set up your glider from the bag',
+      do: 'You are at the set-up area with your glider in its bag. Press the button three times, or click the bag. Try SKIP SET-UP on another go.',
+      look: 'A closed bag, then up on the control frame, then the wings spread without battens, then ready to fly. Do the bag and the loose sail look right?',
+      run: () =>
+        day(10.5, () => {
+          noReport();
+          when(() => state === 'setup', setupStages.restart);
+        })
+    },
     {
       id: 'setup-pilots',
       builds: 'Build 705',

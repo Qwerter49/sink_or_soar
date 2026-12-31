@@ -34,6 +34,8 @@ jobs:
         run: node tests/sales.cjs
       - name: Pilots at the set-up area
         run: node tests/setup-pilots.cjs
+      - name: Setting up your glider from its bag at the first set-up of a day
+        run: node tests/setup-stages.cjs
       - name: Aerotow days in career mode (from flight 10, what a tow costs)
         run: node tests/career.cjs tow
       - name: Launching with the wind from behind on a Full day's morning is as risky as it should be

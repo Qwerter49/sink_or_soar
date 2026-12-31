@@ -68,6 +68,7 @@ const gliderBoxes = (() => {
 
   /* ---------- Taking them out, putting them away ---------- */
   function setUp(i, on) {
+    setupStages.finish(); // (a box is opened: the glider on the grass is ready first)
     const { id } = holds[i],
       others = SW.fullDay.setUp().filter(q => q !== id);
     SW.fullDay.keepSetUp(on ? [...others, id] : others);
@@ -78,6 +79,7 @@ const gliderBoxes = (() => {
   // From now on you fly the glider of box i, if you may
   function fly(i) {
     if (isFlown(i) || !mayFly(i)) return;
+    setupStages.finish();
     const { id } = holds[i];
     if (SW.career.on()) {
       SW.career.flyWith(id);
@@ -241,9 +243,12 @@ const gliderBoxes = (() => {
     if (shop) see('shop', -1, toBox(shop));
     places().forEach((b, i) => {
       see('box', i, toBox(b));
-      if (isOut(i)) see('glider', i, toGlider(i, slack));
+      if (isOut(i) && !(isFlown(i) && setupStages.active())) see('glider', i, toGlider(i, slack));
     });
     for (const p of SW.setupPilots.spots()) see('pilot', p.name, toPilot(p));
+    const mine = setupStages.pointed(ray, near);
+    const far = mine ? ray.origin.distanceTo(setupStages.middle()) : Infinity; // (a pilot who stands in front of it comes first)
+    if (far < near && !walled(far - 0.8)) return mine;
     // (the posters and the gear lie close to the office's walls: the look for a wall in the way stops short of them)
     const sale = SW.setupShop.pointed(ray, near);
     if (sale && !walled(sale.far - 0.8)) return sale;
@@ -263,6 +268,7 @@ const gliderBoxes = (() => {
   /* ---------- Pressing ---------- */
   // What a press on it does: { words, name, go } (go: none when there is nothing to do)
   function offer({ what, i }) {
+    if (what === 'stage') return setupStages.offer();
     if (what === 'ad' || what === 'good') return SW.setupShop.offer(what, i);
     if (what === 'pilot') return { words: 'TALK', name: SW.setupPilots.title(i), go: () => SW.setupPilots.talk(i) };
     if (what === 'shop') return { words: 'WORKSHOP', name: 'Set up your glider', go: () => SW.workshop.open() };
@@ -278,7 +284,7 @@ const gliderBoxes = (() => {
   // (a set-up area without boxes, as Henson's Gap, still has pilots to talk to)
   const here = () => state === 'setup' && !SW.careerUi.open() && (places().length > 0 || SW.setupPilots.spots().length > 0);
   function use(target) {
-    if (!target || !here() || busy(target.i)) return;
+    if (!target || !here() || (target.what !== 'stage' && busy(target.i))) return;
     const { go } = offer(target);
     if (go) go();
   }
@@ -305,10 +311,11 @@ const gliderBoxes = (() => {
     else if (!held || !target) {
       const under = mouse && camLook.id === null ? pointedOnPage(...mouse) : null;
       pointing = !!under;
-      target = under || pointed(0, 0, REACH, 1.4);
+      // (with your glider still to set up, the next step is always on offer)
+      target = under || pointed(0, 0, REACH, 1.4) || (setupStages.active() ? { what: 'stage', i: -1 } : null);
     }
     canvas.style.cursor = pointing ? 'pointer' : '';
-    chip.hidden = !target || busy(target.i);
+    chip.hidden = !target || (target.what !== 'stage' && busy(target.i));
     if (chip.hidden) return void (held = false);
     const { words, name, go } = offer(target);
     write(chipDo, words);
