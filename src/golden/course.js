@@ -29,6 +29,7 @@
   /* The level. Each stage is a list of beats, flown in order. A beat takes `len` metres of the line; what a stage has left over is shared
      among its rim, top and gap beats (and a stage that is too short squeezes them all).
        rim      lights beside the cliff: out m from the rim, up m over it; weave = how far they swing in and out
+       dive     a rim beat that swoops `depth` m down the face and back up: a line to dive for speed (the HUD calls it when it comes)
        top      lights over the trees on the rim's edge
        burst    an updraft burst on the trail: it throws you up, and the lights after it rise `up` m in an arc and come back down
        thermal  a thermal `out` m over the valley (len: THERMAL_LEN unless given): a row of lights leads out to it, a ladder of lights climbs
@@ -44,7 +45,7 @@
       { kind: 'thermal', out: 240 }
     ],
     [
-      { kind: 'rim', len: 550, out: 42, up: 0, weave: 12 },
+      { kind: 'dive', len: 550, out: 95, up: 0, weave: 6, depth: 70 },
       { kind: 'top', len: 380 },
       { kind: 'burst', up: 45 },
       { kind: 'rim', len: 350, out: 60, up: 10, weave: 10 },
@@ -65,7 +66,7 @@
       { kind: 'rim', len: 520, out: 34, up: -15, weave: 12 },
       { kind: 'dead', len: 800, lift: 0.25 },
       { kind: 'thermal', out: 380 },
-      { kind: 'rim', len: 480, out: 48, up: -20, weave: 12 },
+      { kind: 'dive', len: 480, out: 100, up: -10, weave: 6, depth: 80 },
       { kind: 'burst', up: 50 },
       { kind: 'rim', len: 380, out: 60, up: 10, weave: 10 },
       { kind: 'thermal', out: 360 }
@@ -205,6 +206,7 @@
       bursts: [],
       thermals: [],
       deadZones: [],
+      dives: [], // { s }: where each dive line begins
       at(s, out) {
         out = out || {};
         // (points are evenly spaced in x or along a path, not in s: find the pair that holds s, from a first guess)
@@ -355,7 +357,10 @@
       const plan = G.plan || PLAN,
         beats = plan[si % plan.length],
         hard = beats.reduce((sum, b) => sum + (b.kind === 'thermal' ? b.len || THERMAL_LEN : b.kind === 'burst' ? BURST_LEN : 0), 0),
-        soft = beats.reduce((sum, b) => sum + (b.kind === 'rim' || b.kind === 'top' || b.kind === 'gap' ? b.len || 0 : 0), 0),
+        soft = beats.reduce(
+          (sum, b) => sum + (b.kind === 'rim' || b.kind === 'dive' || b.kind === 'top' || b.kind === 'gap' ? b.len || 0 : 0),
+          0
+        ),
         room = stage.s1 - stage.s0 - 260, // (the first 130 m and the last 130 m of a stage are the camp's)
         tight = room < hard + soft * 0.5, // a short stage: everything is squeezed
         kHard = tight ? room / (hard + soft * 0.5) : 1,
@@ -388,23 +393,29 @@
           s += len;
           continue;
         }
-        // 'rim' and 'top': a row of lights
+        // 'rim', 'dive' and 'top': a row of lights
         const blen = (b.len || 0) * kSoft,
           count = Math.max(2, Math.round(blen / SPACING));
+        if (b.kind === 'dive') C.dives.push({ s });
         for (let i = 0; i < count; i++) {
           const at = s + (i + 0.5) * (blen / count);
           C.at(at, p);
+          // (a 'top' beat comes in over the rim and goes back out over it across its first and last 90 m, at its full height: the
+          // trail does not jump the rim's trees between two lights)
           const wave = Math.sin((at / 190) * Math.PI * 2),
-            out = b.kind === 'top' ? -26 + 10 * wave : b.out + (b.weave || 0) * wave,
+            inland = smooth(0, 90, at - s) * smooth(0, 90, s + blen - at),
+            out = b.kind === 'top' ? lerp(24, -26 + 10 * wave, inland) : b.out + (b.weave || 0) * wave,
             high =
               b.kind === 'top'
                 ? 34 + 6 * Math.cos((at / 140) * Math.PI * 2)
-                : b.up + (b.weave || 0) * 0.4 * Math.cos((at / 230) * Math.PI * 2),
+                : b.up +
+                  (b.weave || 0) * 0.4 * Math.cos((at / 230) * Math.PI * 2) -
+                  (b.kind === 'dive' ? (b.depth || 70) * smooth(0, 0.35 * blen, at - s) * smooth(blen, 0.65 * blen, at - s) : 0),
             x = p.x + p.nx * out,
             z = p.z + p.nz * out;
           C.lights.push({
             x,
-            y: lifted(x, p.y + high + arc(at - burstAt, burstUp), z, b.kind === 'top' ? 24 : 19),
+            y: lifted(x, p.y + high + arc(at - burstAt, burstUp), z, b.kind === 'top' ? 32 : 28),
             z,
             s: at,
             taken: false

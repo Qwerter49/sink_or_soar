@@ -16,7 +16,8 @@
 
    One map, several sites: each is a world of its own in SW.worlds that only differs in where you launch and land, the wind and the sun (SITES).
    To add one: an entry in SITES, its key in FILES_OF (src/world/world-files.js) and in tools/make-site-cards.cjs, then `npm run site-cards`.
-   Uses: util/util.js, world/worlds/jungfrau-data.js, jungfrau-cover-data.js, jungfrau-fine-data.js (when loaded); in build(): world/worlds/jungfrau-air.js, world/worlds/jungfrau-thermals.js, world/worlds/site-parts.js.
+   Uses: util/util.js, world/worlds/jungfrau-data.js, jungfrau-cover-data.js, jungfrau-fine-data.js (when loaded); in build():
+     world/worlds/jungfrau-air.js, world/worlds/jungfrau-thermals.js, world/worlds/jungfrau-rock.js.
    Used by: world/engine-world.js (through SW.worlds), ui/menus.js.
 */
 (function () {
@@ -97,9 +98,26 @@
         k * smooth(90, 170, Math.hypot(x - S.start.x, z - S.start.z)) * smooth(S.lz.r, S.lz.r + 80, Math.hypot(x - S.lz.x, z - S.lz.z)),
       1
     );
-  // The woods at (x, z), 0..1
-  const woods = (x, z) => patch(KIND.woods, x, z) * cleared(x, z);
-  const canopy = (x, z) => smooth(0.3, 0.7, woods(x, z));
+  /* The woods at (x, z), 0 none .. 1 solid, with an edge some 30 m wide that wanders: the grid's share from five points SOFT m apart
+     and a noise on it. (The grid's own edges are steps of 20 m, and the engine paints the ground with a colour every 10 m or coarser:
+     with a sharp edge the woods are jagged dark patches on the meadows.) No woods on the walls. */
+  const SOFT = 16;
+  const woods = (x, z) => {
+    const s =
+      0.36 * share(KIND.woods, x, z) +
+      0.16 *
+        (share(KIND.woods, x + SOFT, z) + share(KIND.woods, x - SOFT, z) + share(KIND.woods, x, z + SOFT) + share(KIND.woods, x, z - SOFT));
+    if (s <= 0.03) return 0;
+    return (
+      clamp((s + 0.34 * (vnoise(x * 0.022, z * 0.022 + 1) - 0.5) - 0.2) / 0.6, 0, 1) * cleared(x, z) * smooth(0.5, 0.7, flatness(x, z, 15))
+    );
+  };
+  // For the engine's sheet of treetops and the dark it paints under it (world/canopy.js, engine-world.js): both go from nothing at 0.3 to
+  // all at 0.62, which here is the whole width of the woods' edge
+  const canopy = (x, z) => {
+    const w = woods(x, z);
+    return w > 0.02 ? 0.3 + 0.4 * w : 0;
+  };
   // The up part of the ground's normal at (x, z), from the lidar ground over 2d metres: 1 flat .. 0 a wall.
   const flatness = (x, z, d) => {
     const s = slope(x, z, d);
@@ -162,7 +180,7 @@
   // For Ultra and Max: [open, built, water, a place with a look of its own]. All of it has its own look: no crops, hedges or barns up here.
   function land(x, z, out) {
     const y = height(x, z);
-    out[0] = 1 - canopy(x, z);
+    out[0] = 1 - woods(x, z);
     out[1] = share(KIND.built, x, z);
     out[2] = isWater(x, y) ? 1 : 0;
     out[3] = 1;
@@ -226,8 +244,8 @@
 
   /* The launch deck of a site: DECK.long m of planks from the site's start, level with the ground there, out over the falling ground.
      top(x, z): the height of its planks at (x, z), or far below where it is not (world.surface: solid, though not part of the drawn ground).
-     draw(api): the planks, the beams under them and the posts down to the rock. */
-  const DECK = { long: 26, wide: 11, thick: 0.3, posts: [5, 12.5, 20, 25.4], rise: 0.4, back: 4, board: 0.22, gap: 0.03 }; // m; back: where the pilot stands, from its back end
+     draw(api): the planks, the beams under them and the trestle down to the rock. */
+  const DECK = { long: 26, wide: 11, thick: 0.3, posts: [5, 12.5, 20, 25.4], storey: 6, rise: 0.4, back: 4, board: 0.22, gap: 0.03 }; // m; back: where the pilot stands, from its back end
   function deck(S) {
     const { x: bx, z: bz } = S.start,
       n = Math.hypot(S.start.dx, S.start.dz),
@@ -275,13 +293,42 @@
       );
       for (const v of [-DECK.wide / 2 + 0.5, 0, DECK.wide / 2 - 0.5])
         piece(new THREE.BoxGeometry(DECK.long + 1, 0.45, 0.3), dark, DECK.long / 2 - 0.5, v, y - DECK.thick - 0.22);
+      // The trestle: a post under each side at DECK.posts, and between the posts crossed braces with a rail under each pair, down as far
+      // as the shorter post stands clear of the ground. (Bare posts read as a table on stilts from the air.)
+      const sides = [-DECK.wide / 2 + 0.5, DECK.wide / 2 - 0.5],
+        under = y - DECK.thick - 0.45, // the beams' underside
+        clear = (u, v) => under - height(...at(u, v)), // how far a post stands clear of the ground
+        strut = (u0, v0, y0, u1, v1, y1, thick) => {
+          const [x0, z0] = at(u0, v0),
+            [x1, z1] = at(u1, v1),
+            from = new THREE.Vector3(x0, y0, z0),
+            to = new THREE.Vector3(x1, y1, z1),
+            m = new THREE.Mesh(new THREE.BoxGeometry(from.distanceTo(to), thick, thick), dark);
+          m.position.copy(from).add(to).multiplyScalar(0.5);
+          m.quaternion.setFromUnitVectors(new THREE.Vector3(1, 0, 0), to.sub(from).normalize());
+          add(m, true, true);
+        },
+        // crossed braces in storeys of at most DECK.storey m between two posts, with a rail under each storey
+        brace = (u0, v0, u1, v1) => {
+          const room = Math.min(clear(u0, v0), clear(u1, v1)) - 0.4,
+            storeys = Math.ceil(room / DECK.storey);
+          for (let k = 0; k < storeys && room > 1.2; k++) {
+            const hi = under - (k * room) / storeys,
+              lo = under - ((k + 1) * room) / storeys;
+            strut(u0, v0, hi, u1, v1, lo, 0.16);
+            strut(u0, v0, lo, u1, v1, hi, 0.16);
+            strut(u0, v0, lo, u1, v1, lo, 0.2);
+          }
+        };
       for (const u of DECK.posts)
-        for (const v of [-DECK.wide / 2 + 0.5, DECK.wide / 2 - 0.5]) {
-          const [x, z] = at(u, v),
-            foot = height(x, z) - 1.5,
-            tall = y - DECK.thick - foot;
-          if (tall > 0.5) piece(new THREE.CylinderGeometry(0.22, 0.26, tall, 8), dark, u, v, foot + tall / 2);
+        for (const v of sides) {
+          const tall = clear(u, v) + 1.5 + 0.45; // (from 1.5 m in the ground up to the planks' slab)
+          if (tall > 0.5) piece(new THREE.CylinderGeometry(0.24, 0.3, tall, 8), dark, u, v, y - DECK.thick - tall / 2);
         }
+      DECK.posts.forEach((u, i) => {
+        brace(u, sides[0], u, sides[1]); // across, under each pair of posts
+        if (i) for (const v of sides) brace(DECK.posts[i - 1], v, u, v); // and along each side
+      });
     }
     return { top, draw };
   }
@@ -324,6 +371,17 @@
       W.rivalThermals = therm.strongOnes; // (the birds circle in them, and the glide help finds them)
       W.newFlight = therm.newFlight; // (made anew at every build, because world/cloud-detail.js wraps it)
       D.draw(api);
+      SW.jungfrauRock.make(api, {
+        step: SW.PHONE ? 40 : 10,
+        x0: BASE.x0,
+        z0: BASE.z0,
+        near: W.near,
+        color,
+        shares,
+        flat: (x, z) => flatness(x, z, 15),
+        shade: (x, z) => lerp(1, W.canopyFarK, smooth(0.3, 0.62, canopy(x, z))), // (as world/engine-world.js darkens its tiles under solid woods)
+        tint: W.shadowTint
+      });
     }
     const az = (S.sun.az * Math.PI) / 180,
       up = (S.sun.elev * Math.PI) / 180,
@@ -357,12 +415,12 @@
       fog: 0.00005, // thin mountain air: the far side of the map still shows
       exposure: 0.6,
       sky: { turbidity: 4, rayleigh: 1.3, mie: 0.005, g: 0.82 },
-      shadowTint: [0.5, 0.54, 0.64],
+      shadowTint: [0.6, 0.65, 0.78],
       snowyTrees: false,
       treeCount: 900,
       farTrees: 0,
       treeScale: 0.75,
-      canopyFarK: 0.45,
+      canopyFarK: 0.6,
       // On the deck, DECK.back m from its back end; the run takes the rest of it, to half a metre from the far end
       start: {
         x: S.start.x + DECK.back * S.start.dx,

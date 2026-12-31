@@ -67,6 +67,7 @@
   }
 
   /* ---------- One step of the flight (h: game s) ---------- */
+  let boxN = 0; // (the houses are looked at every third step)
   GH.step = h => {
     if (!GH.active || !GH.course) return;
     const run = GH.run,
@@ -109,7 +110,7 @@
       const value = cfg.day.light * (run.daylight <= cfg.day.warn ? cfg.day.low : 1); // (a low sun: every light counts for more)
       addDay(value);
       addFlow(cfg.flow.light);
-      run.points += cfg.score.light;
+      run.points += cfg.score.light * GH.chainX(); // (a long chain makes every light worth more points)
       GH.emit('light', { item: l, chain: run.chain, value });
     }
 
@@ -189,10 +190,23 @@
       run.skimT = 0;
     }
 
+    // into a house or the like (the game's own flight goes through them): a crash
+    if (run.safeT <= 0 && (boxN = (boxN + 1) % 3) === 0 && SW.engine.boxClear && SW.engine.boxClear(p) < 1.2) {
+      GH.touch(true);
+      return;
+    }
+
     // sunk far below the rim, or far out over the valley: no long way down, the gust comes now
     if ((run.high < -cfg.touch.low || run.off > cfg.touch.far) && run.safeT <= 0 && !inside) {
       GH.touch();
       return;
+    }
+
+    // a dive line comes up
+    const dive = C.dives && C.dives[run.dive];
+    if (dive && run.s > dive.s - 80) {
+      run.dive++;
+      if (run.s < dive.s + 60) GH.toast('DIVE LINE · ' + (SW.PHONE ? 'NOSE DOWN' : '↓') + ' FOR SPEED', 'info', 2.6);
     }
 
     // past the mark of the best run so far
@@ -230,6 +244,7 @@
       if (flying()) {
         run.t += dt;
         run.safeT = Math.max(0, run.safeT - dt);
+        run.hitT = Math.max(0, run.hitT - dt);
         run.chainT += dt;
         if (run.chainT > 3.5 && run.chain) {
           if (run.chain >= 8) GH.emit('chainBreak', { chain: run.chain });
@@ -265,6 +280,7 @@
     if (!GH.active || GH.phase === 'title') return 0;
     const to = GH.phase === 'run' ? (typeof WO !== 'undefined' && WO.on ? cfg.pace.slow : cfg.pace.fly) : GH.phase === 'ending' ? 0.6 : 1;
     pace += clamp(to - pace, -dt * 1.2, dt * 0.8);
+    if (GH.run.hitT > 0) pace = Math.min(pace, 0.55); // (a crash: time catches its breath, then runs up again)
     return pace;
   };
 
@@ -286,8 +302,12 @@
     return _pay;
   };
 
+  // What a light is worth in points, x: one more for every ten lights in a row, up to five.
+  GH.chainX = () => Math.min(5, 1 + Math.floor(GH.run.chain / 10));
+
   /* ---------- Touching the mountain ---------- */
-  GH.touch = () => {
+  // hard: it flew into something that a lift clear of the ground does not get it out of (a house): the gust at once.
+  GH.touch = hard => {
     if (!GH.active || GH.phase === 'title') return false;
     const run = GH.run,
       T = cfg.touch;
@@ -304,7 +324,7 @@
     // the rim or scraping again and again, the gust takes it back up beside the rim.
     const again = run.t - run.bumpT < T.again;
     run.bumps = again ? run.bumps + 1 : 1;
-    const bumped = run.high > -T.under && run.bumps < 3 && GH.bump(run.at);
+    const bumped = hard !== true && run.high > -T.under && run.bumps < 3 && GH.bump(run.at);
     if (run.safeT > 0) {
       if (!bumped) GH.gust(run.at);
       return true; // (still inside the last touch: nothing more is lost)
@@ -313,7 +333,8 @@
     // A scrape costs a little. A crash costs more each time (T.cost, then T.more on top for each one before, up to T.most), and all of
     // the boost. The first seconds of a run are free, and so is one crash before the first camp.
     let cost = bumped ? T.bump : Math.min(T.most, T.cost + T.more * run.crashes);
-    if (run.t < T.free) cost = 0;
+    const early = run.t < T.free;
+    if (early) cost = 0;
     else if (!bumped && run.secondWind > 0 && run.camp === 0) {
       run.secondWind--;
       cost = 0;
@@ -329,10 +350,12 @@
       run.safeT = T.safeBump;
       run.bumpT = run.t;
     } else {
-      GH.emit('secondWind', { left: run.secondWind, cost });
+      GH.emit('secondWind', { left: run.secondWind, cost, early, x: S.pos.x, y: S.pos.y, z: S.pos.z });
       GH.gust(run.at);
       run.safeT = T.safe;
       run.bumps = 0;
+      run.hitT = 0.5;
+      run.skimT = 0; // (the scrape along the wall that ended in it earns nothing)
     }
     return true;
   };

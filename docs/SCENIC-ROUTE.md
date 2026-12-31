@@ -9,19 +9,32 @@ Branch `claude/project-thread-l03en4`. Everything is in `src/scenic/`, `SW.sceni
 
 ## The game in one minute
 
-- A **trip** is one day out on a **route** (Lookout Valley), flown in **legs**. Each leg ends on a landing **field** with a windsock.
+- A **trip** is one day out on a **route** (Lookout Valley), flown in **legs**. Each leg ends on a landing **field**: a chalk spot to
+  land on, with a windsock to one side.
 - Every leg starts with the glider circling level at the top of a cloud. That is the **look around**: the camera stands behind the circle,
   and a mark over every other cloud of the leg and over the field says how far it is and whether the glider in hand reaches it. There is
-  no hurry. Left and right look from place to place; one tap or Space sets off to the place looked at.
+  no hurry. Left and right look from place to place; one tap or Space sets off to the place looked at. Marks show only for places in
+  the picture; a chip at each edge counts the ones to that side.
+- The **clouds differ**, and that is the choice of a leg. A small low cloud stands over each sight: the glide to it comes in low over the
+  sight, and from its low top the field is often one more cloud away. A tall cloud carries far: from its top the field is in reach. The
+  panel says for the place looked at what is seen there, how high it lifts, and what is in reach from its top. No pick is a dead end,
+  with any glider, and none costs anything but a little of the afternoon.
 - The glider **follows the line** to that place by itself. A hand on the bar has the glider at once, to fly anywhere; let go and it goes
   back to the line. Under the cloud that was picked it starts to circle up by itself. In any other cloud a tap does that.
-- At the top (or at a tap: "high enough") it is the look around again, from there.
-- Picked the field: the glider stays high over the hills, comes down late, and flies the last 350 m down a steady slope to the windsock,
-  where it goes upright, flares and sets down slowly. Too high for that, it circles down over the field first. A hand on the bar may land
-  it anywhere on the field instead.
+- At the top (or at a tap: "high enough") it is the look around again, from there. While the glider flies itself on a long glide, time
+  passes twice as fast (`cfg.follow.pace`); a hand on the bar, a close look and the way in to a place run at the game's own speed.
+- Picked the field: the glider stays high over the hills, comes down late, and flies the last 350 m down a steady slope to the spot
+  (steeper where trees stand under the way in), where it goes upright, flares and sets down slowly. Too high for that, it circles down
+  over the field first. A hand on the bar may land it anywhere on the field instead.
 - Touching down anywhere else, in the trees too, costs nothing: a breeze carries the glider back up to the cloud it came from.
-- The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a camp ...) lie near some of the lines; flying
-  by one puts it in the **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found.
+- The legs run through one day, from the morning to the evening. **Sights** (a barn, a pond, a balloon, a camp, a chapel, a tower) are
+  found only from close and low (`cfg.sight`), which is what the small clouds over them are for. When the glider that flies itself comes
+  to one, the camera leaves it for a **close look** at the sight (6.5 s; a hand on the bar ends it), and the sight goes in the
+  **journal**. The journal page at the end of the day lists the fields and the sights. Sights found stay found, and show as a row of
+  stamps on the first screen and in the journal; the ones still out there are empty rings. The leg's line at the top counts them.
+- The journal keeps **pictures** of the day beside each leg's note: the mode takes one by itself at each close look and after each
+  landing, and the player takes their own with the camera button at the top (F on a keyboard) whenever the view is worth it. A tap on a
+  print holds it up large. The pictures last as long as the day; nothing of them is saved.
 - The glider picked on a leg's card changes what is in reach: the gentle Falcon needs more clouds, the T3 crosses the valley in one glide.
   Beside the card lies a sketch map of the leg to plan by: the clouds, the field, a question mark where a sight is still to be found, and a
   dashed line round everything that one glide reaches in the glider in hand.
@@ -52,7 +65,7 @@ A sight is seen from within 330 m. Each has a cloud of its own close by, since o
 | `src/scenic/rules.js` | the trip, the legs, the look around, the landing, the journal notes; the three hooks |
 | `src/scenic/view.js` | the cameras (flyover, look around, climb, touchdown, journal) and plain stand-in shapes |
 | `src/scenic/hud.js`, `scenic.css` | every screen, in the simulator's own journal look |
-| `src/scenic/album.js` | the day's pictures: taken by itself at each sight and landing, shown in the journal, kept only in memory |
+| `src/scenic/album.js` | the day's pictures: taken by itself at each sight and landing, and by the player with the camera button or F; shown in the journal, kept only in memory |
 | `src/scenic/boot.js` | the tile on the home page, the way in and out |
 | `src/scenic/fx/*.js` | the field, the line, lift hints, sights, touchdown puff, leaves, dusk, mist (`stage.js` wires them to the events) |
 | `src/audio/calm-sound.js` | music, place sounds and effects, all made in code |
@@ -94,23 +107,34 @@ The SCENIC ROUTE tile on the home page, or in the console: `SW.scenic.boot.open(
 
 ## Tests
 
-- `node tests/scenic.cjs` (about 2 minutes, needs Playwright with Chromium, not in the GitHub check): the real page on low graphics, stepped by
-  hand. The tile, the keys and buttons, hands on and off, a touchdown off the field, the whole day hands off to the journal, the game's
-  clock against the mode's day, the saves, and what leaving puts back.
+- `node tests/scenic.cjs` (about 3 minutes, needs Playwright with Chromium, not in the GitHub check): the real page on low graphics, stepped by
+  hand. The tile, the keys and buttons, hands on and off, a touchdown off the field, the camera button and the journal's pictures and
+  stamps, the low glide to a cloud over a sight and the close look, the whole day hands off to the journal (two legs by way of the
+  sights), the game's clock against the mode's day, the saves, and what leaving puts back.
 - `node tests/scenic-fx.cjs`: the things drawn in the world. `node tests/calm-sound.cjs`: the sound's levels.
 
 ## Decisions (Claude's, Jay asleep)
 
 - The glider flies itself along the line and the player may take it at any time, so the mode is as hands-off or as hands-on as the player
   likes. Planning is where the choices are.
-- Nothing is counted against the player. The journal only keeps what was found, and how close to the windsock each landing was.
+- Nothing is counted against the player. The journal only keeps what was found, and how close to the spot each landing was.
+- After the first round of simulated players (calm 8 of 10, but "the choice has no trade-off", "sights are specks", "a minute of the same
+  forest"): the clouds were made to differ, sights are found only from close with the camera going to them, the long middle of a glide
+  runs at twice the speed, and the way that needs no thought (the field, or the cloud that reaches it) is the one looked at first. The
+  trade is about what one would like to see, never a punishment or a clock.
+- The windsock at the Lookout landing field is the site's own and stands 56 m north of the target, so the first leg's cliff cloud was
+  put where the way in passes clear of it.
 - Every leg starts in a circle under a cloud, so the look around is always the same calm moment.
 - Cloud base is low (500 m over the valley) so that every climb is short and every cloud is close.
 - What "reaches" means is measured, not worked out: every glider's hands-off glide was flown in the simulator (`cfg.gliders`), and the
   screen keeps 8% of the height back and 45 m of air over the ground on the way.
 - The landing is the mode's own. On the last slope and through the flare the air itself carries the glider (an unseen hand, `cfg.follow`
-  and `cfg.land`), so that a hands-off landing ends by the windsock and never hard. A test pilot flew every leg with every glider.
+  and `cfg.land`), so that a hands-off landing ends by the spot and never hard. The hand leads each glider by what the slope asks of it
+  at its speed over the ground, and the flare comes down at the rate that ends at the spot, so the fast gliders and a wind from behind
+  land where the gentle Falcon does: all 36 legs end 0.2 to 9 m from the spot, 34 of them within 4 m. A test pilot flew every leg with every glider.
 - A touchdown is a stand-up landing when the flare has slowed the wing, else a few strides of run-out. Never a crash.
+- Taking a picture is the one thing to do with a hand during a glide besides steering, and it has no use but the keepsake: the journal
+  shows at most three pictures a leg, the player's own first (the newest two), then the landing and the sights.
 
 ## Not checked
 

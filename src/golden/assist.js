@@ -6,6 +6,8 @@
    and while the bar is let go:
      - the wings level
      - it holds the trail's height, a little pulled in, so that it flies fast and turns well, and a boost does not climb into the sky
+     - (the next two only while somebody is steering: after cfg.assist.idle s with no touch of the controls at all the hand lets go
+       of the turn and the height, and the glider flies straight on wherever it points. Any touch brings the hand back)
      - the glider is kept near the trail, not flown along it: while the next lights are nearly ahead (cfg.assist.free degrees off the nose)
        the way is the player's, and it flies straight on. Further off, it eases back until they are. The lights themselves are the
        player's to fly to. The hand gets weaker and its limits wider from camp to camp (cfg.assist.stages, free)
@@ -19,6 +21,7 @@
              go, and stays off inside a thermal, which is flown in circles
      back    it is behind: "turn around"
      roll, pitch   what the hand adds to the bar now
+     idle    s since the player last touched the controls; hand: 0 .. 1, how much of the turn and height help is there
    It wraps readInput (input/devices.js) and loads before golden/bot.js, whose pilot takes the bar over altogether.
    Uses: golden/core.js, course.js, rules.js, input/devices.js (readInput, keys, invertPitch), input/input-state.js, sim/flight-state.js (S),
      sim/wingover.js (WO). Used by: golden/hud.js. */
@@ -27,7 +30,7 @@
   const GH = SW.golden,
     cfg = GH.cfg,
     { clamp, smooth } = SW.util;
-  const A = (GH.assist = { to: { x: 0, y: 0, z: 0 }, turn: 0, far: 0, lost: false, back: false, roll: 0, pitch: 0 });
+  const A = (GH.assist = { to: { x: 0, y: 0, z: 0 }, turn: 0, far: 0, lost: false, back: false, roll: 0, pitch: 0, idle: 0, hand: 1 });
   const _p = {},
     _r = new THREE.Vector3(),
     _u = new THREE.Vector3();
@@ -38,12 +41,16 @@
     keyP = 0,
     offR = 0, // s that the player has let the roll (the pitch) of the bar go
     offP = 0,
-    lostT = 0; // 0 .. 1: how sure it is that the trail is lost
+    lostT = 0, // 0 .. 1: how sure it is that the trail is lost
+    saidT = -99; // run s at which "nobody is steering" was last said
   GH.on('runStart', () => {
     from = 0;
     mineR = mineP = keyR = keyP = lostT = 0;
     offR = offP = 1; // (a run starts with the hand on: the first lights are caught with no key down)
     A.lost = A.back = false;
+    A.idle = 0;
+    A.hand = 1;
+    saidT = -99;
   });
 
   // Where the trail goes: the middle of the next few lights that are still there, or a point beside the rim where there are none.
@@ -130,14 +137,20 @@
     A.back = A.lost && Math.abs(A.turn) > (A.back ? 95 : 120) * DEG;
     offR = Math.abs(input.roll) < K.dead ? offR + dt : 0;
     offP = Math.abs(input.pitch) < K.dead ? offP + dt : 0;
+    A.idle = offR && offP ? A.idle + dt : 0;
+    A.hand = smooth(K.idle + K.idleEase, K.idle, A.idle);
+    if (A.idle > K.idle + K.idleEase + 1 && run.t - saidT > 20 && !(run.daylight <= 0)) {
+      saidT = run.t;
+      GH.toast('NOBODY IS STEERING · ' + (SW.PHONE ? 'TILT TO FLY' : '← → TO FLY'), 'info', 3);
+    }
     if (WO.on || S.rolling || S.upright) {
       A.roll = A.pitch = 0;
       return; // (a wingover or a roll is the player's own)
     }
     const kLevel = smooth(0.02, 0.1, offR), // (the wings level at once)
       stage = Math.min(run.camp, K.stages.length - 1),
-      kR = K.line * K.stages[stage] * smooth(K.wait, K.wait + K.ease, offR), // (the turn back comes in after a moment)
-      kP = K.height * smooth(K.wait, K.wait + K.ease, offP);
+      kR = A.hand * K.line * K.stages[stage] * smooth(K.wait, K.wait + K.ease, offR), // (the turn back comes in after a moment)
+      kP = A.hand * K.height * smooth(K.wait, K.wait + K.ease, offP);
     if (kLevel > 0) {
       // a gentle bank toward the trail, by how far it is outside what is left to the player; a firm one when it is well off the nose
       const most = (K.bank + (K.bankLost - K.bank) * smooth(35 * DEG, 80 * DEG, Math.abs(A.turn))) * DEG,

@@ -10,7 +10,7 @@
      down      touched down. On the field the leg is flown. Anywhere else, in the trees too, a breeze carries the glider back up to the
                cloud it came from ('lift'), and the look around begins again. Nothing is lost.
      arrive    the leg's note for the journal. A tap goes on to the next leg, or to the day's page after the last.
-   Nothing is counted against the player. The journal keeps what was found: the fields, the sights flown by, how close to the windsock.
+   Nothing is counted against the player. The journal keeps what was found: the fields, the sights flown by, how close to the spot.
 
    The mode borrows the simulator for a free flight at the route's site and puts back what the menu had picked when it ends (enter, leave).
    Uses: scenic/core.js, scenic/air.js, scenic/flight.js; ui/menus.js (ensureWorld, switchWorld), dev/dev-tools.js (freshRun),
@@ -125,11 +125,12 @@
       reach: { x: start.x, y: start.y, z: start.z, d: 0, far: false }, // where the glide ends (flight.js reach)
       reaches: false, // does it get to the field?
       spare: 0, // m of height over what the glide to the field needs
-      dist: 0, // m to the windsock
+      dist: 0, // m to the spot
       clouds: 0, // climbs made on this leg
       sights: [], // the sights flown by on this leg
       air: 0, // s of real time in the air
-      touch: null, // { onField, dist, soft, at }
+      touch: null, // { onField, dist, soft, at, kind: what it touched ('ground', 'tree' ...) }
+      look: null, // a close look at a sight that has just come near: { sight, t (s it has lasted), place, air } (scenic/view.js)
       t: 0, // s of real time in this phase
       note: null // the leg's line in the journal, once it is flown
     };
@@ -170,6 +171,7 @@
     leg.target = null;
     leg.thermal = leg.last = t;
     leg.t = 0;
+    held = true;
     N.setPhase('plan');
     look();
     aimAt(best());
@@ -178,9 +180,13 @@
 
   /* ---------- The look around ---------- */
   const _line = {},
-    _from = new THREE.Vector3();
+    _on = {},
+    _from = new THREE.Vector3(),
+    _top = new THREE.Vector3();
   /* Every place that can be picked from here, left to right as seen looking at the field: { t (the thermal or the field), kind, name, x, y, z,
-     d (m), over (m over the ground on arrival), ok (the glide gets there), side (rad from the line to the field, + right) }. */
+     d (m), over (m over the ground on arrival), ok (the glide gets there), side (rad from the line to the field, + right) }, and for a
+     cloud { sight (the sight it stands over, or null), high, top (m over the field: how high it carries), onward (from its top the glide
+     gets to the field) }. */
   function look() {
     const leg = N.leg,
       // seen from the middle of the circle, at the glider's height: what is in reach must not change with where on the circle the glider is
@@ -195,13 +201,21 @@
       got.d = _line.d;
       got.over = _line.over;
       got.ok = _line.ok;
+      if (t.kind === 'cloud') {
+        got.sight = t.sight; // the sight it stands over: the glide there comes in low for a close look
+        got.high = t.high;
+        got.top = t.top - leg.field.y; // m over the field: how high it carries
+        got.onward = N.flight.lineTo(leg.field, _on, _top.set(t.x, t.top, t.z)).ok; // from its top the glide gets to the field
+      }
       got.side = Math.atan2(Math.sin(to), Math.cos(to));
       list.push(got);
     }
     leg.targets = list.sort((a, b) => a.side - b.side);
     if (leg.aim && !list.includes(leg.aim)) leg.aim = null;
   }
-  // The place to look at first: the field if the glide gets there, else the cloud in reach that is nearest to the field.
+  /* The place to look at first, which is the plain way on: the field if the glide gets there, else a cloud in reach: one from whose top the
+     field is in reach before one that needs another cloud after it, and the nearest to the field of those. A cloud over a sight is the
+     player's own choice, so it comes last. */
   function best() {
     const leg = N.leg,
       field = leg.targets.find(o => o.kind === 'field');
@@ -209,7 +223,7 @@
     let pick = null,
       least = 1e9;
     for (const o of leg.targets) {
-      const d = Math.hypot(o.x - leg.field.x, o.z - leg.field.z);
+      const d = Math.hypot(o.x - leg.field.x, o.z - leg.field.z) + (o.onward ? 0 : 1e5) + (o.sight ? 1e6 : 0);
       if (o.ok && o.kind === 'cloud' && d < least) {
         least = d;
         pick = o;
@@ -250,11 +264,15 @@
     N.emit('go', { target: leg.target });
     return true;
   }
-  // The left and right keys, or the stick, step from place to place while planning: one step for each push.
-  let pushed = 0;
+  /* The left and right keys, or the stick, step from place to place while planning: one step for each push. A look around begins with the
+     stick taken as held over (what the bar last held may still be the circle's own): it counts once it has been at rest. */
+  let pushed = 0,
+    held = true;
   function planKeys() {
     const stick = SW.autopilot.on() ? SW.autopilot.hands.roll : input.roll, // (the player's own bar: `input` holds what the circle makes of it)
-      by = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0) || (Math.abs(stick) > 0.5 ? Math.sign(stick) : 0);
+      over = Math.abs(stick) > 0.5 ? Math.sign(stick) : 0;
+    if (!over) held = false;
+    const by = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0) || (held ? 0 : over);
     if (by && by !== pushed) aimStep(by);
     pushed = by;
   }
@@ -330,19 +348,33 @@
       if (reaches && leg.dist > 250 && N.phase === 'fly') N.sound('reach');
       N.emit('reach', { on: reaches });
     }
-    for (const s of N.route.sights || []) {
-      if (leg.sights.includes(s) || s.seen === N.trip || Math.hypot(s.x - S.pos.x, s.z - S.pos.z) > (s.r || cfg.sight.r)) continue;
+    const sights = N.route.sights || [];
+    for (let i = 0; i < sights.length; i++) {
+      const s = sights[i];
+      if (leg.sights.includes(s) || s.seen === N.trip) continue;
+      // near enough to see it: flown down to it, since from high up it is a speck (the balloon is in the air itself: near it there)
+      const p = placeOf(s, i),
+        flat = Math.hypot(p.x - S.pos.x, p.z - S.pos.z),
+        near = p === s ? flat < (s.r || cfg.sight.r) && S.pos.y - s.y < cfg.sight.high : Math.hypot(flat, p.y - S.pos.y) < cfg.sight.r + 60;
+      if (!near) continue;
       const seen = N.seenOf(N.route.key),
         fresh = !seen[s.key];
+      if (N.phase === 'fly' && N.flight.following()) leg.look = { sight: s, t: 0, place: p, air: p !== s, fresh }; // the camera goes to it (view.js)
       s.seen = N.trip; // (once a trip)
       seen[s.key] = true;
       leg.sights.push(s);
       N.trip.sights++;
       N.keep();
       N.sound('sight', N.trip.sights);
-      N.toast(fresh ? `${s.name} · new in your journal` : s.name);
+      if (!leg.look) N.toast(fresh ? `${s.name} · new in your journal` : s.name); // (a close look names it at the foot of the screen)
       N.emit('sight', { sight: s, n: N.trip.sights, fresh });
     }
+  }
+
+  // Where sight s (the route's i-th) is now: its own place, or for one that drifts in the air (the balloon) where the effects have it.
+  function placeOf(s, i) {
+    const made = s.kind === 'balloon' && SW.scenicFx && SW.scenicFx.stage && SW.scenicFx.stage.sights[i];
+    return made && made.group ? made.group.position : s;
   }
 
   /* ---------- Down ---------- */
@@ -356,10 +388,11 @@
       dist = Math.hypot(at.x - leg.field.x, at.z - leg.field.z),
       onField = at.kind === 'ground' && at.slope <= L.slope && dist <= L.field;
     leg.thermal = leg.target = null;
-    leg.touch = { onField, dist, soft: at.soft, at };
+    leg.touch = { onField, dist, soft: at.soft, at, kind: at.kind };
+    leg.look = null;
     leg.t = 0;
     N.setPhase('down');
-    N.sound('land', onField && dist <= cfg.land.spot ? 1 : 0.5 * at.soft); // (the bright note is for a landing right by the windsock)
+    N.sound('land', onField && dist <= cfg.land.spot ? 1 : 0.5 * at.soft); // (the bright note is for a landing right on the spot)
     N.emit('touch', { onField, dist, soft: at.soft });
     return true;
   }
@@ -452,12 +485,19 @@
     N.air.frame(gdt || dt);
     if (leg) {
       leg.t += dt;
+      if (leg.look) {
+        // a close look at a sight: for its time, or until a hand takes the bar
+        leg.look.t += dt;
+        const air = N.phase === 'fly' || N.phase === 'climb';
+        if (!air || leg.look.t > cfg.sight.look || (N.phase === 'fly' && !N.flight.following() && leg.look.t > cfg.sight.least))
+          leg.look = null;
+      }
       if (N.phase === 'plan') {
         look();
         planKeys();
         track(dt);
       } else if (N.phase === 'fly' || N.phase === 'climb') track(dt);
-      else if (N.phase === 'down' && leg.t >= cfg.down.secs) afterDown();
+      else if (N.phase === 'down' && leg.t >= (leg.touch.onField ? cfg.down.secs : cfg.down.off)) afterDown();
       else if (N.phase === 'lift' && leg.t >= cfg.lift.secs) afterLift();
       if (N.phase === 'fly' || N.phase === 'climb' || N.phase === 'plan')
         N.sound('frame', {

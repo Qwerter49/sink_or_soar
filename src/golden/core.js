@@ -150,7 +150,9 @@
       out: 55,
       up: 25,
       over: 8,
-      arrow: 42
+      arrow: 42,
+      idle: 3, // s without a touch of the controls after which the hand lets go of the turn and the height...
+      idleEase: 2 // ...and s over which it does: nobody steering means nobody steering
     },
     start: { v: 0.8 } // a run starts on the trail, 120 m before its first light, at this share of the top speed (a course may give out and up)
   };
@@ -292,6 +294,7 @@
     sunDown: 0, // s since the sun set (the last glide)
     light: 0,
     chain: 0, // lights in a row
+    dive: 0, // the next of the course's dive lines to call
     chainT: 0, // s since the last light
     bestChain: 0,
     rings: 0,
@@ -311,6 +314,7 @@
     secondWind: cfg.secondWind,
     touches: 0, // times the mountain was touched
     safeT: 0, // s that nothing can touch you (after a gust)
+    hitT: 0, // s left of the slow moment after a crash
     stageGot: 0, // lights taken since the last camp, a ring as three: what the next camp's pay goes by
     bestS: 0, // m: how far the best run on this course came before this one (the mark to beat), and whether this run is past it
     beat: false,
@@ -379,8 +383,8 @@
       document.body.dataset.goldenPhase = to;
       GH.emit('phase', { from, to });
     },
-    toast(text, kind) {
-      GH.emit('toast', { text, kind: kind || 'info' });
+    toast(text, kind, secs) {
+      GH.emit('toast', { text, kind: kind || 'info', secs });
     },
     keep() {
       store.set(KEY, JSON.stringify(GH.save));

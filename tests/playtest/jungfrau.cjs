@@ -13,6 +13,11 @@ const fs = require('fs'),
 // name: [from x, y, z, to x, y, z, field of view]. y is metres above the sea; the camera never goes under the ground.
 const VIEWS = {
   launch: [-4952, 1626, 3462, -1500, 2200, 4400, 70], // what the pilot sees from the deck at Mürren
+  rim: [-4690, 1590, 2850, -4790, 1560, 3150, 75], // on Golden Hour's line, 50 m out from the wall north of Mürren, looking along it
+  face: [-4640, 1500, 3000, -4760, 1480, 3040, 75], // square at the wall from 100 m out
+  monk: [-3960, 1215, 4900, -3760, 1300, 5300, 75], // the other side: along the wall under the Black Monk, from 100 m out
+  deck: [-4700, 1700, 3300, -4930, 1622, 3464, 50], // the launch deck from the air
+  ramp: [-4850, 1640, 3400, -4930, 1618, 3464, 60], // and from 100 m off, a little above it
   valley: [-4000, 1700, -3200, -4300, 900, 4500, 55], // up the Lauterbrunnen valley from over the village
   wall: [-3700, 1150, 2700, -4900, 1350, 3700, 60], // the wall under Mürren from over the valley floor
   jungfrau: [-5200, 1750, 3300, 200, 3300, 5900, 50], // the Jungfrau from Mürren
@@ -34,9 +39,12 @@ function view(v, width, height) {
   const [x, y, z, tx, ty, tz, fov] = v,
     eye = { position: new THREE.Vector3(x, Math.max(y, E.groundAt(x, z) + 3), z), quaternion: new THREE.Quaternion() };
   E.camera.position.copy(eye.position);
+  E.loadWorld(E.world.key); // the woods' sheet of treetops is made in full only at a world's start, round the camera (world/canopy.js)
+  E.camera.position.copy(eye.position);
   const before = E.tiles.stats(),
     t0 = performance.now();
   E.tiles.settle(1e9); // the ground for this place, all of it
+  SW.jungfrauRock.settle(); // and the rock faces round it
   const after = E.tiles.stats(),
     picture = P.shot({
       view: { object: eye, at: [0, 0, 0], look: [tx - x, ty - eye.position.y, z - tz], fov },
@@ -47,6 +55,7 @@ function view(v, width, height) {
     drawn = E.tiles.stats();
   return {
     picture,
+    rock: JSON.stringify(SW.jungfrauRock.stats()),
     cost: `${after.built - before.built} tiles built in ${((performance.now() - t0) / 1000).toFixed(1)} s; drawn: ${drawn.drawn} tiles, ${Math.round(drawn.verts / 1000)}k vertices, ${Math.round(E.renderer.info.render.triangles / 1000)}k triangles in the picture`
   };
 }
@@ -205,6 +214,8 @@ async function main() {
     site = option('site', 'murren'),
     sectionZ = +option('z', 3464),
     k = +option('k', 0),
+    phone = words.includes('--phone') && !!words.splice(words.indexOf('--phone'), 1), // the phone's lighter build (index.html's profile)
+    bare = words.includes('--bare') && !!words.splice(words.indexOf('--bare'), 1), // the ground without the rock faces' skin (worlds/jungfrau-rock.js)
     [width, height] = option('size', '1600x900').split('x').map(Number),
     [out, ...wanted] = words;
   if (!out) throw new Error('Say where the pictures go: node jungfrau.cjs <picture folder> [view ...]');
@@ -218,17 +229,26 @@ async function main() {
     };
   try {
     const t0 = Date.now(),
-      page = await browser.load({ seed: 1, saved: { gfx: level, world: site, windLevel: 2 } });
+      page = await browser.load({
+        seed: 1,
+        saved: phone ? { profile: 'phone', world: site, windLevel: 2 } : { gfx: level, gfxUltra: 1, world: site, windLevel: 2 } // (gfxUltra: or ui/menus.js starts a saved High on Ultra)
+      });
     console.log(`page loaded and ${site} built in ${((Date.now() - t0) / 1000).toFixed(1)} s`);
     await page.evaluate(PAGE_SCRIPTS + '\n;1');
-    console.log('built: ' + (await page.evaluate(`E.world ? E.world.key + ', ' + JSON.stringify(E.tiles.stats()) : 'no world'`)));
+    console.log(
+      'built: ' +
+        (await page.evaluate(
+          `(SW.PHONE ? 'phone build, ' : '') + (E.world ? E.world.key + ', ' + JSON.stringify(E.tiles.stats()) : 'no world yet')`
+        ))
+    );
     if (k) await page.call(splitAt, k);
+    if (bare) await page.evaluate('SW.jungfrauRock.hide(true); 1');
     for (const name of names.filter(n => n !== 'fly' && n !== 'air')) {
       if (!VIEWS[name]) throw new Error(`No view "${name}": ${Object.keys(VIEWS).join(', ')}, fly`);
       const t = Date.now();
-      const { picture, cost } = await page.call(view, VIEWS[name], width, height);
+      const { picture, cost, rock } = await page.call(view, VIEWS[name], width, height);
       save(name, picture);
-      console.log('  ' + cost);
+      console.log('  ' + cost + (rock ? '; rock faces: ' + rock : ''));
       console.log(`  ${((Date.now() - t) / 1000).toFixed(1)} s`);
     }
     if (names.includes('fly')) {

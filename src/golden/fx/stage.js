@@ -377,7 +377,10 @@
   GH.on('boostEnd', () => (boosting = false));
   GH.on(
     'secondWind',
-    safe(() => P.gust.fire())
+    safe(e => {
+      P.gust.fire();
+      sparks(e, 3); // (where it hit, before the gust took it away)
+    })
   );
   GH.on(
     'flowFull',
@@ -394,13 +397,17 @@
   // A bump against the ground, the trees or a cliff: sparks and a puff of dust where it touched.
   GH.on(
     'scrape',
-    safe(e => {
+    safe(e => sparks(e, 1))
+  );
+  // many: x as many of them (a crash).
+  function sparks(e, many) {
+    {
       const st = flying();
       if (!st) return;
       const x = e.x == null ? st.pos.x : e.x,
         y = e.y == null ? st.pos.y - 1 : e.y,
         z = e.z == null ? st.pos.z : e.z,
-        n = quality() === 'phone' ? 12 : 30,
+        n = (quality() === 'phone' ? 12 : 30) * many,
         dust = new THREE.Color(0.5, 0.42, 0.3);
       for (let k = 0; k < n; k++) {
         const a = Math.random() * 6.283,
@@ -432,8 +439,8 @@
             0.9
           );
       }
-    })
-  );
+    }
+  }
   // The low sun: the gate ahead and the beacon call a little louder (the dust thickens by itself with the daylight).
   GH.on(
     'sunLow',

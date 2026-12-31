@@ -57,6 +57,7 @@
     speed: q(hud, '.gh-speed b'),
     chain: q(hud, '.gh-chain'),
     chainN: q(hud, '.gh-chain b'),
+    chainNote: q(hud, '.gh-chain span'),
     score: q(hud, '.gh-score b'),
     scoreBest: q(hud, '.gh-score span'),
     arrow: q(hud, '.gh-arrow'),
@@ -133,7 +134,8 @@
       next = C.camps[run.camp];
     put(H.stage, 'stage', stage.name.toUpperCase());
     // the next camp, how far it is, and what it pays as things stand (it grows with the lights taken on the way)
-    const pay = next ? ' · +' + GH.campPay().bonus + ' s' : '';
+    const P = next ? GH.campPay() : null,
+      pay = !P ? '' : P.part >= 1 ? ' · FULL BONUS +' + P.bonus + ' s' : ' · LIGHTS BUY +' + P.bonus + ' s';
     put(H.next, 'next', (next ? next.name : C.finish.name) + ' · ' + dist((next ? next.s : C.len) - run.s) + pay);
     const share = clamp(run.s / C.len, 0, 1);
     H.done.style.transform = `scaleX(${share.toFixed(4)})`;
@@ -146,6 +148,7 @@
     put(H.speed, 'speed', String(Math.round(S.v * MPH)));
     H.chain.classList.toggle('on', run.chain >= 5);
     put(H.chainN, 'chain', '×' + run.chain);
+    put(H.chainNote, 'chainNote', GH.chainX() > 1 ? 'lights · score ×' + GH.chainX() : 'lights');
     // the score as it stands, and the one to beat
     const score = Math.round(run.s * cfg.score.m + run.points),
       best = GH.bestOf(C.key).score;
@@ -176,6 +179,8 @@
     ticks();
     H.toast.classList.remove('on');
     H.hit.classList.remove('on');
+    H.gain.classList.remove('on', 'loss'); // (no "−3 s" of the last run beside a fresh sun)
+    gain = gainT = 0;
     hitT = 0;
     later.length = 0;
     saidNoBoost = -99;
@@ -191,7 +196,7 @@
   GH.on('frame', e => {
     if (GH.phase === 'run' || GH.phase === 'ending') drawHud(e.dt);
   });
-  GH.on('toast', e => toast(e.text, e.kind));
+  GH.on('toast', e => toast(e.text, e.kind, e.secs));
   const gained = s => {
     if (H.gain.classList.contains('loss')) gain = 0;
     gain += s;
@@ -234,13 +239,30 @@
       hit('CRASH', '−' + e.cost + ' s OF DAYLIGHT · BOOST LOST', 'crash');
       lost(e.cost);
     } else {
-      flash('gust');
-      hit('SAVED BY A GUST', 'THE NEXT CRASH COSTS DAYLIGHT', 'saved');
+      flash(e.early ? 'crash' : 'gust');
+      if (e.early) hit('CRASH', 'FREE THIS EARLY IN A RUN · LATER IT COSTS DAYLIGHT', 'crash');
+      else hit('SAVED BY A GUST', 'THE NEXT CRASH COSTS DAYLIGHT', 'saved');
     }
+    shakeT = 0.5;
+    shakeBy = 1;
+    H.toast.classList.remove('on'); // (no "tree skim" or the like beside it)
   });
   GH.on('scrape', e => {
     flash('scrape');
     if (e.cost) lost(e.cost);
+    shakeT = 0.22;
+    shakeBy = 0.45;
+  });
+  // A crash or a scrape shakes the view: a jolt on the look-around angles, which the camera eases back by itself (render/camera.js).
+  let shakeT = 0,
+    shakeBy = 0;
+  GH.on('frame', e => {
+    if (shakeT <= 0) return;
+    shakeT -= e.dt;
+    if (typeof camLook === 'undefined' || camLook.id !== null || camLook.mouse) return;
+    const k = shakeBy * Math.min(1, shakeT / 0.25);
+    camLook.yawS += (Math.random() - 0.5) * 0.2 * k;
+    camLook.pitS += (Math.random() - 0.5) * 0.14 * k;
   });
   GH.on('flowFull', () => {
     if (!GH.save.seen.boost) {
@@ -348,8 +370,60 @@
           : 'You start in the air. Follow the lights along the cliffs.');
     T.keys.textContent = SW.PHONE
       ? 'Tilt or drag to steer · tap to boost'
-      : 'Steer: arrows or WASD, or a controller · Boost: Space · Again: R';
+      : padOn()
+        ? 'Stick: pick a glider and a course · A: fly · In the air the stick steers and A boosts'
+        : 'Arrow keys: pick a glider and a course · Space: fly · In the air: arrows or WASD steer, Space boosts, R again';
   }
+  // On the start screen the arrow keys, a controller's stick or its D-pad pick: left and right the glider, up and down the course, of
+  // those that are open (Space, Enter or A flies: boot.js). On the result a controller's B opens the start screen.
+  const thePad = () => (navigator.getGamepads ? Array.from(navigator.getGamepads()).find(g => g && g.connected !== false) : null) || null;
+  const padOn = () => !!thePad();
+  function pick(dx, dy) {
+    const save = GH.save,
+      step = (list, key, d) => {
+        const open = list.filter(o => GH.unlocked(o) && (!o.world || SW.worlds[o.world])),
+          i = open.findIndex(o => o.key === key);
+        return open.length ? open[(Math.max(i, 0) + d + open.length) % open.length].key : key;
+      };
+    if (dx) save.glider = step(GH.gliders, save.glider, dx);
+    if (dy) save.course = step(GH.courses, save.course, dy);
+    GH.keep();
+    drawTitle();
+  }
+  window.addEventListener('keydown', e => {
+    if (GH.phase !== 'title' || e.repeat) return;
+    const dx = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0,
+      dy = e.code === 'ArrowDown' ? 1 : e.code === 'ArrowUp' ? -1 : 0;
+    if (!dx && !dy) return;
+    e.preventDefault();
+    pick(dx, dy);
+  });
+  window.addEventListener('gamepadconnected', () => {
+    if (GH.phase === 'title') drawTitle();
+  });
+  let padT = 0, // ms: when the stick last picked (it repeats while held)
+    padB = false;
+  GH.on('frame', () => {
+    if (GH.phase !== 'title' && GH.phase !== 'result') return;
+    const g = thePad();
+    if (!g) return;
+    const b = i => !!(g.buttons[i] && g.buttons[i].pressed),
+      ax = g.axes || [];
+    if (GH.phase === 'result') {
+      const down = b(1);
+      if (down && !padB) GH.open();
+      padB = down;
+      return;
+    }
+    const dx = b(15) || ax[0] > 0.6 ? 1 : b(14) || ax[0] < -0.6 ? -1 : 0,
+      dy = dx ? 0 : b(13) || ax[1] > 0.6 ? 1 : b(12) || ax[1] < -0.6 ? -1 : 0,
+      now = performance.now();
+    if (!dx && !dy) padT = 0;
+    else if (now - padT > 300) {
+      padT = now;
+      pick(dx, dy);
+    }
+  });
   T.fly.addEventListener('click', () => GH.start());
   q(title, '.gh-t-classic').addEventListener('click', () => {
     store.set('goldenDoor', 'classic');

@@ -65,6 +65,7 @@
     ...(SW.PHONE ? [] : ['jungfrau-fine-data.js']),
     'jungfrau-air.js',
     'jungfrau-thermals.js',
+    'jungfrau-rock.js',
     'jungfrau.js'
   ].map(f => FOLDER + f);
   if (SW.FEAT.jungfrau) for (const site of ['murren', 'schilthorn', 'mannlichen']) FILES_OF[site] = JUNGFRAU; // (on DEV only until the owner has flown it: docs/DEV-ONLY.md)
