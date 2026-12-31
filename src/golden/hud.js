@@ -85,6 +85,14 @@
       u.style.left = (100 * camp.s) / C.len + '%';
       H.line.appendChild(u);
     }
+    // the mark to beat: how far the best run so far came
+    const best = GH.run.bestS;
+    if (best > 400 && best < C.len - 60) {
+      const u = el('u');
+      u.className = 'best';
+      u.style.left = (100 * best) / C.len + '%';
+      H.line.appendChild(u);
+    }
   }
   const later = []; // toasts that wait for the one on screen: [text, kind, secs]
   let saidNoBoost = -99; // the run's time when "no boost yet" was last said
@@ -249,7 +257,13 @@
     void H.flow.offsetWidth;
     H.flow.classList.add('no');
   });
-  GH.on('sunLow', () => toast('THE SUN IS LOW · GRAB LIGHT', 'bad'));
+  GH.on('sunLow', () => toast('THE SUN IS LOW · LIGHTS COUNT DOUBLE', 'bad', 2.6));
+  GH.on('beat', () => {
+    flash('camp');
+    toast('PAST YOUR BEST · EVERY METRE IS NEW', 'good', 2.6);
+    const u = q(H.line, 'u.best');
+    if (u) u.classList.add('done');
+  });
   GH.on('skim', e => {
     if (e.secs >= 2)
       toast((e.kind === 'trees' ? 'TREE SKIM' : e.kind === 'cliff' ? 'CLIFF SKIM' : 'LOW PASS') + '  +' + e.points, 'good', 1.1);
@@ -293,7 +307,10 @@
         const open = GH.unlocked(c),
           b = el('button', 'gh-card gh-course' + (c.key === save.course ? ' picked' : '') + (open ? '' : ' locked'));
         b.type = 'button';
-        b.innerHTML = `<b>${c.name}</b><span>${open ? c.place : c.how}</span>`;
+        const stars = GH.starsOf(c.key)
+          .map(s => (s.got ? '★' : '☆'))
+          .join('');
+        b.innerHTML = `<b>${c.name}</b><span>${open ? c.place : c.how}</span>${open ? `<i class="gh-stars">${stars}</i>` : ''}`;
         if (open)
           b.addEventListener('click', () => {
             save.course = c.key;
@@ -318,12 +335,17 @@
     }
     const c = GH.courseInfo(save.course),
       best = GH.bestOf(c.key);
+    // the stars won so far, of those of the courses that are on this page
+    const all = GH.courses.filter(o => SW.worlds[o.world]).flatMap(o => GH.starsOf(o.key)),
+      won = all.filter(s => s.got).length;
     T.flyNote.textContent = c.name;
-    T.best.textContent = best.summit
-      ? `Best: finished in ${clock(best.time)} · ${best.score.toLocaleString()} points`
-      : best.s
-        ? `Best: ${dist(best.s)}${best.camp ? ' · Camp ' + best.camp : ''} · ${best.score.toLocaleString()} points`
-        : 'You start in the air. Follow the lights along the cliffs.';
+    T.best.textContent =
+      `★ ${won} of ${all.length} · ` +
+      (best.summit
+        ? `Best: finished in ${clock(best.time)} · ${best.score.toLocaleString()} points`
+        : best.s
+          ? `Best: ${dist(best.s)}${best.camp ? ' · Camp ' + best.camp : ''} · ${best.score.toLocaleString()} points`
+          : 'You start in the air. Follow the lights along the cliffs.');
     T.keys.textContent = SW.PHONE
       ? 'Tilt or drag to steer · tap to boost'
       : 'Steer: arrows or WASD, or a controller · Boost: Space · Again: R';
@@ -367,6 +389,7 @@
       <h2 class="gh-r-head"></h2>
       <p class="gh-r-line"></p>
       <div class="gh-r-way"><i></i></div>
+      <div class="gh-r-goals"></div>
       <div class="gh-r-stats"></div>
       <div class="gh-r-unlocks"></div>
       <div class="gh-r-buttons">
@@ -381,11 +404,16 @@
     line: q(result, '.gh-r-line'),
     way: q(result, '.gh-r-way'),
     wayDone: q(result, '.gh-r-way i'),
+    goals: q(result, '.gh-r-goals'),
     stats: q(result, '.gh-r-stats'),
     unlocks: q(result, '.gh-r-unlocks'),
     again: q(result, '.gh-r-again'),
     againNote: q(result, '.gh-r-again span')
   };
+  let starsWere = []; // the course's stars as they stood when the run began
+  GH.on('runStart', () => {
+    starsWere = GH.starsOf(GH.course.key).map(s => s.got);
+  });
   function drawResult() {
     const r = GH.result,
       C = GH.course;
@@ -409,6 +437,10 @@
       u.style.left = (100 * camp.s) / C.len + '%';
       R.way.appendChild(u);
     });
+    // the course's three stars: won before, won on this run, still to win
+    R.goals.innerHTML = GH.starsOf(C.key)
+      .map((s, i) => `<span class="${s.got ? (starsWere[i] ? 'got' : 'got new') : ''}">${s.got ? '★' : '☆'} ${s.name}</span>`)
+      .join('');
     const stat = (name, value, best) =>
       `<div class="gh-r-stat${best ? ' best' : ''}"><b>${value}</b><span>${name}${best ? ' · NEW BEST' : ''}</span></div>`;
     R.stats.innerHTML =

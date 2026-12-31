@@ -59,15 +59,18 @@
       motes: FX.motes(o),
       fireworks: FX.fireworks(o),
       next: FX.pillar({ radius: 1.1, height: 46, color: FX.COLORS.gold, minPx: 2.5, nearFade: false }), // the beam through the next light
+      best: FX.pillar({ radius: 2.6, height: 170, color: new THREE.Color(1.0, 0.36, 0.55), minPx: 3 }), // the mark to beat (below)
       beacon: null
     };
-    P.next.dispose = () => {
-      E.scene.remove(P.next);
-      P.next.geometry.dispose();
-      P.next.material.dispose();
-    };
-    P.next.visible = false;
-    E.scene.add(P.next);
+    for (const m of [P.next, P.best]) {
+      m.dispose = () => {
+        E.scene.remove(m);
+        m.geometry.dispose();
+        m.material.dispose();
+      };
+      m.visible = false;
+      E.scene.add(m);
+    }
     return P;
   }
 
@@ -308,7 +311,22 @@
     if (!C) return;
     if (C !== course) build(C);
     reset();
+    // the mark to beat: a rose shaft beside the rim where the best run on this course so far ended (none on a first run, or once the end
+    // was reached). It goes out when it is passed.
+    const s = GH.run ? GH.run.bestS : 0;
+    P.best.visible = s > 400 && s < C.len - 60;
+    if (P.best.visible) {
+      C.at(s, _at);
+      P.best.position.set(_at.x + _at.nx * 45, _at.y - 50, _at.z + _at.nz * 45);
+      P.best.power = 3.2;
+    }
   });
+  GH.on(
+    'beat',
+    safe(() => {
+      P.best.visible = false;
+    })
+  );
   GH.on('frame', frame);
   GH.on(
     'light',

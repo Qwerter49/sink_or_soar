@@ -170,6 +170,19 @@ body[data-golden-phase='result'] #ghResult {
   margin-left: -1px;
   background: rgba(255, 255, 255, 0.75);
 }
+/* The mark to beat on the line: how far the best run so far came. */
+.gh-way-line u.best {
+  top: -9px;
+  width: 0;
+  height: 0;
+  margin-left: -6px;
+  background: none;
+  border: 6px solid transparent;
+  border-top: 9px solid #ff8fb4;
+}
+.gh-way-line u.best.done {
+  opacity: 0.35;
+}
 .gh-way-next {
   font: 500 17px/1 var(--gh-font);
   letter-spacing: 0.04em;
@@ -692,6 +705,45 @@ body.golden-busy .gh-t-busy {
 }
 .gh-r-way u.got {
   background: var(--gh-gold);
+}
+/* The course's three stars on the result: won before, won on this run (gold, grown), still to win (dim). */
+.gh-r-goals {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 22px;
+  margin-bottom: 16px;
+  font: 700 17px/1.2 var(--gh-font);
+  letter-spacing: 0.04em;
+}
+.gh-r-goals span {
+  opacity: 0.55;
+}
+.gh-r-goals span.got {
+  color: var(--gh-gold);
+  opacity: 1;
+}
+.gh-r-goals span.new {
+  animation: gh-star 0.9s ease-out 0.5s both;
+}
+@keyframes gh-star {
+  from {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+/* ...and on a course's card on the start screen. */
+.gh-stars {
+  display: block;
+  margin-top: 4px;
+  color: var(--gh-gold);
+  font: 400 15px/1 var(--gh-font);
+  font-style: normal;
+  letter-spacing: 0.12em;
 }
 .gh-r-stats {
   display: flex;

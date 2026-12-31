@@ -22,6 +22,9 @@
       smooth(R.out[0], R.out[1], off) * smooth(R.out[3], R.out[2], off) * smooth(R.up[0], R.up[1], over) * smooth(R.up[3], R.up[2], over)
     );
   }
+  // The share of the ridge lift that is left at s, `over` m over the rim. A dead stretch takes it away at the rim's height and above; well
+  // under the rim the face still lifts, so a glider that has sunk out of the trail there is held under it and not put on the ground.
+  const alive = (C, s, over) => 1 - C.dead(s) * smooth(-95, -45, over);
   // m/s of a thermal's lift at a point.
   function thermalAt(t, x, y, z) {
     const d = Math.hypot(x - t.x, z - t.z);
@@ -34,7 +37,7 @@
     const C = GH.course,
       run = GH.run;
     C.locate(p.x, p.z, _l, run.at);
-    let up = cfg.ridge.lift * band(_l.off, p.y - _l.y) * (1 - C.dead(_l.s)),
+    let up = cfg.ridge.lift * band(_l.off, p.y - _l.y) * alive(C, _l.s, p.y - _l.y),
       thermal = 0;
     for (const t of C.thermals) if (Math.abs(t.s - _l.s) < 1200) thermal = Math.max(thermal, thermalAt(t, p.x, p.y, p.z));
     up += thermal;
@@ -47,7 +50,7 @@
     const C = GH.course;
     if (!C) return 0;
     C.locate(x, z, _l, GH.run && GH.run.at);
-    return band(_l.off, y - _l.y) * (1 - C.dead(_l.s));
+    return band(_l.off, y - _l.y) * alive(C, _l.s, y - _l.y);
   };
   GH.airAt = airAt;
   const siteAir = E.liftAt;

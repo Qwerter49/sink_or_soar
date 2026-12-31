@@ -50,7 +50,8 @@
       camp: 36, // s given at each camp, all of it with `need` of the stage's lights taken (a ring counts as three)...
       need: 0.6,
       least: 0.25, // ...and this share of it with none
-      light: 0.4, // s for each light collected
+      light: 0.4, // s for each light collected...
+      low: 2, // ...times this while the sun is low (under `warn` s left): the way back from the brink
       ring: 2, // s for each ring flown through
       chain: 5, // s more for a whole chain of rings
       top: 8, // s for topping out a thermal under its cloud
@@ -256,6 +257,19 @@
     return freshSave();
   }
   const bestOf = key => GH.save.best[key] || { s: 0, camp: 0, summit: 0, left: 0, score: 0, time: 0 };
+  // The three stars of a course, from the best run on it so far: half of its camps reached, its end reached, and its end reached with
+  // STAR_LEFT s of daylight to spare. [{ name, got }]
+  const STAR_LEFT = 20;
+  function starsOf(key) {
+    const def = courses.find(c => c.key === key) || courses[0],
+      b = bestOf(def.key),
+      half = Math.max(1, Math.ceil(((def.stages ? def.stages.length : 5) - 1) / 2));
+    return [
+      { name: 'Reach Camp ' + half, got: b.camp >= half || b.summit > 0 },
+      { name: 'Reach ' + (def.finishName || 'the end'), got: b.summit > 0 },
+      { name: 'Get there with ' + STAR_LEFT + ' s of daylight left', got: b.left >= STAR_LEFT }
+    ];
+  }
   // Is this glider or course open? need: { camp, summit, left }, counted on any course (the first course for a course).
   function unlocked(thing) {
     const need = thing.need;
@@ -298,6 +312,8 @@
     touches: 0, // times the mountain was touched
     safeT: 0, // s that nothing can touch you (after a gust)
     stageGot: 0, // lights taken since the last camp, a ring as three: what the next camp's pay goes by
+    bestS: 0, // m: how far the best run on this course came before this one (the mark to beat), and whether this run is past it
+    beat: false,
     bumpT: -99, // the run's time at the last bump, and how many there were in a row
     bumps: 0,
     crashes: 0, // hits that cost daylight: each costs more than the last
@@ -327,6 +343,7 @@
     errors: [],
     freshRun,
     bestOf,
+    starsOf,
     unlocked,
     glider: key => gliders.find(g => g.key === key) || gliders[0],
     courseInfo: key => courses.find(c => c.key === key) || courses[0],

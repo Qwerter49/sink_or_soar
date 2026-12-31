@@ -44,6 +44,7 @@
     for (const r of C.rings) r.d = null;
     first = 0;
     GH.run = GH.freshRun();
+    GH.run.bestS = GH.bestOf(C.key).s;
     GH.result = null;
     GH.setArcade(true);
     const st = C.start;
@@ -105,10 +106,11 @@
       run.chain++;
       run.chainT = 0;
       run.bestChain = Math.max(run.bestChain, run.chain);
-      addDay(cfg.day.light);
+      const value = cfg.day.light * (run.daylight <= cfg.day.warn ? cfg.day.low : 1); // (a low sun: every light counts for more)
+      addDay(value);
       addFlow(cfg.flow.light);
       run.points += cfg.score.light;
-      GH.emit('light', { item: l, chain: run.chain, value: cfg.day.light });
+      GH.emit('light', { item: l, chain: run.chain, value });
     }
 
     // rings: through the plane of one, inside it
@@ -191,6 +193,12 @@
     if ((run.high < -cfg.touch.low || run.off > cfg.touch.far) && run.safeT <= 0 && !inside) {
       GH.touch();
       return;
+    }
+
+    // past the mark of the best run so far
+    if (!run.beat && run.bestS > 400 && run.s > run.bestS && run.bestS < C.len - 60) {
+      run.beat = true;
+      GH.emit('beat', { s: run.bestS });
     }
 
     // camps and the finish (near the course only: no cutting across the valley)

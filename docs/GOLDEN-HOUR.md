@@ -13,11 +13,33 @@ It changes through the night; the newest push of `claude/project-thread-48jtlb` 
 - **Flow is boost.** Space, a tap or pad A spends one boost: a hard shove forward and upward.
 - **The mountain helps.** Rising air along the rim rewards hugging the cliffs. Thermals out over the valley, under their clouds, throw you up
   fast; ride one to the top for a bonus, then dive back to the rim through a chain of rings.
-- **Camps** every few kilometres give a big piece of daylight and save your best. **The Point**, 16 km on, is the finish.
+- **Camps** every few kilometres give a piece of daylight and save your best. **The Point**, 16 km on, is the finish.
 - **It forgives.** No stall, no spin, soft clips. One "second wind" a run throws you back up when you are about to hit the ground.
 - **Gliders open as you get further**: Falcon, Sport 3 (Camp 1), Gecko (Camp 3), Litespeed RX (finish), T3 (finish with 25 s left).
 
 A whole run is 6 to 8 minutes. The first camp is under a minute away.
+
+### The rules as they stand (Build 690.7), after five rounds of testers
+
+- **A camp pays by the lights you took on the way to it** (`GH.campPay()`, `cfg.day.camp`, `need`, `least`): the whole bonus for 60% of
+  the stage's lights (a ring counts as three), a quarter of it for none. The line under the progress bar says what the next camp will
+  pay. Before this rule a player who touched nothing reached Camp 3.
+- **The helping hand is a corridor** (`assist.js`, `cfg.assist.stages` and `free`): it keeps the wings level and holds the trail's
+  height, and it turns the glider back only by as much as it points away from the trail beyond a free angle (8° at first, 24° from
+  Camp 3) and with less strength at each camp. It does not fly the trail for the player.
+- **Crashes cost.** The free save by a gust is there only before Camp 1. After that a hit costs 8 s of daylight (17 s for more than
+  three in a row) and the boost bar. The HUD shows it: a red flash, CRASH in the middle, the seconds lost at the sun.
+- **A low sun doubles the lights** (`cfg.day.low`, under `cfg.day.warn` s).
+- **The mark to beat**: the best run's distance on this course (`run.bestS`) stands as a rose shaft beside the rim (`fx/stage.js`) and
+  as a marker on the progress line. Passing it emits `beat`.
+- **Three stars a course** (`GH.starsOf(key)`): the middle camp, the end, the end with 20 s to spare. Nothing is bought with them yet.
+- **Dead stretches hold you under the rim** (`world.js`, `alive`): the missing lift is missing at the rim's height and above; from
+  95 m under it the face lifts as usual.
+- **The dive back from a thermal has lights between its rings** (`layThermal` in `course.js`).
+- **Courses** in the order of the start screen: The Long Ridge (Lookout), The Lauterbrunnen Wall (`courses/murren.js`, on the Jungfrau
+  map, needs `SW_FEATURES.jungfrau`), then the courses thread's five. `tests/golden-courses.cjs` flies them all with the bot.
+- **Ways between the modes**: the Golden Hour start screen has "Classic Sink or Soar" and "Scenic Route"; the home page of the classic
+  game has a GOLDEN HOUR tile and a SCENIC ROUTE tile (slim on a phone, so the page does not scroll).
 
 ## Files
 
@@ -90,12 +112,14 @@ dead(s)                     0..1: how much ridge lift is missing at s
 | `ringMiss` | `{ item }` | |
 | `burst` | `{ item }` | thrown up by an updraft burst |
 | `thermalIn`, `thermalTop`, `thermalOut` | `{ thermal }` | |
-| `camp` | `{ camp, index, bonus }` | crossed a camp line; `bonus` = s of daylight given |
+| `camp` | `{ camp, index, bonus, whole, saved, unlocks }` | crossed a camp line; `bonus` = s of daylight given, `whole` = the full bonus |
 | `boost`, `boostEnd` | `{ left }`, `{}` | |
 | `flowFull` | `{}` | a boost is ready |
 | `skim` | `{ kind, secs, points }` | a stretch of flying close: `'cliff' | 'trees' | 'ground'` |
 | `trick` | `{ name, points }` | |
-| `secondWind` | `{ left }` | the rescue gust |
+| `secondWind` | `{ left, cost }` | the rescue gust (`cost` 0), or a crash that cost `cost` s of daylight |
+| `scrape` | `{ x, y, z, cost }` | touched the ground and flew on; `cost` = s of daylight lost |
+| `beat` | `{ s }` | flew past the best run so far on this course |
 | `sunLow`, `sunset` | `{ left }`, `{}` | 20 s of daylight left; the sun is down |
 | `unlock` | `{ glider }` or `{ course }` | |
 | `toast` | `{ text, kind }` | a line for the HUD: `'good' | 'bad' | 'info'` |
@@ -191,6 +215,9 @@ what makes the first 30 seconds stick, how long a run should be, what brings a p
 similar games (flying, wingsuit, endless runners, time-attack).
 
 ## Status
+
+- 09:40 UTC, Build 690.7 on the try-out page: see "The rules as they stand" above. Not tested: a real phone, a real controller, the
+  sound by ear. The older notes below are the night's history.
 
 - 05:35 UTC: **the skeleton is playable and pushed.** Start screen, a run that starts in the air, the arcade tune, the mode's lift, the
   rules, the sun that follows the daylight, a plain HUD and result screen. `SW.golden.start(courseKey, gliderKey)` starts a run from the
