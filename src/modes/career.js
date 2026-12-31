@@ -1134,6 +1134,7 @@
   }
   // Buys the glider of the poster with this id, onPlan: on a payment plan; returns whether you did
   function buyAd(id, onPlan) {
+    onPlan = onPlan === true;
     const ad = ads().find(a => a.id === id);
     if (!ad || !(onPlan ? ad.plan : ad.can)) return false;
     change(s => {
@@ -1210,6 +1211,7 @@
     withParts = k => ({ ...newWing(k), speed: 1, down: 1, king: 1 });
   // Buys one, onPlan: on a payment plan; returns whether you did
   function buy(id, onPlan) {
+    onPlan = onPlan === true; // (a list's own `every` hands over an index here)
     const item = shop().find(i => i.id === id);
     if (!item || !(onPlan ? item.plan : item.can)) return false;
     change(s => {
