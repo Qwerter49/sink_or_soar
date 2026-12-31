@@ -2012,6 +2012,7 @@
     next,
     goal,
     tasks: () => tasksOf(look()),
+    shutCourses: () => (abroad(look()) ? Alps.shut(look()) : []), // (courses of an Alps launch that open later)
     course: () => courseOf(look()),
     pickCourse: key => change(s => (s.course = key)),
     judge,

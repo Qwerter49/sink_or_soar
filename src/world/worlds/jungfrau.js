@@ -468,9 +468,10 @@
      Each launch has four: two shorter ones, which the menu lists as its sport class, and two longer ones, its open class
      (src/ui/menus.js). They follow what pilots fly here (docs/JUNGFRAU.md, "The tasks"): the run along the wall of the waterfalls,
      the climb to the Schilthorn, the Eiger with the wide cylinder that a race across the Alps puts round it, the legs between the
-     Schilthorn, Männlichen and Kleine Scheidegg of the Swiss league's tasks at Grindelwald, the Eiger's north wall, and one over the
-     tops of the Eiger, the Mönch and the Jungfrau, the highest ground of the flying area. From the Niederhorn: the glide over
-     Beatenberg to Interlaken, the run along its ridge, and across Interlaken into the Lauterbrunnen valley and back.
+     Schilthorn, Männlichen and Kleine Scheidegg of the Swiss league's tasks at Grindelwald, and the Eiger's north wall. From the
+     Niederhorn: over the lake and home, the run along its ridge, and across Interlaken into the Lauterbrunnen valley and back.
+     Each launch has one open class task over the high peaks: all three giants from Mürren, the Jungfrau from the Schilthorn, the
+     Jungfrau one way into the Lauterbrunnen valley from the Niederhorn, and the Eiger and the foot of the Wetterhorn from Männlichen.
      A turnpoint is a cylinder (src/modes/xc.js): its middle and radius, any height. Round a summit it is SUMMIT m, so that only a glider
      up at the top is inside: the ground under the rest of it lies no more than 700 m lower.
      All are flown alone (solo): the other pilots of src/modes/rivals.js line up at a ramp that points north, and there is none here.
@@ -485,30 +486,30 @@
     eigerWide: [3427, 1373, 1500, 'EIGER', 'round the Eiger'], // (the cylinder of the race: you turn at the foot of its north wall)
     northWall: [3200, 300, 400, 'EIGER NORTH WALL', 'the Eiger north wall'], // over the foot of the wall, 1,700 m under the summit
     schilthorn: [-9608, 3699, 400, 'SCHILTHORN', 'the Schilthorn'],
+    grosse: [10730, -7388, 600, 'GROSSE SCHEIDEGG', 'the Grosse Scheidegg under the Wetterhorn'],
     birg: [-7860, 3180, 400, 'BIRG', 'Birg'],
     murren: [-5197, 3487, 400, 'MÜRREN', 'Mürren'],
-    gimmelwald: [-5296, 4921, 400, 'GIMMELWALD', 'Gimmelwald'],
     stechelberg: [-4528, 5228, 400, 'STECHELBERG', 'Stechelberg'],
     staubbach: [-4106, 1, 400, 'STAUBBACH FALLS', 'the Staubbach falls'],
     scheidegg: [36, 564, 500, 'KLEINE SCHEIDEGG', 'Kleine Scheidegg'],
     mannlichen: [-1740, -3120, 500, 'MÄNNLICHEN', 'Männlichen'],
     grindelwald: [6165, -3838, 400, 'GRINDELWALD', 'Grindelwald'],
     pfingstegg: [7276, -2735, 400, 'PFINGSTEGG', 'Pfingstegg'],
-    amisbuhl: [-10659, -12428, 400, 'AMISBÜHL', 'Amisbühl'], // the east end of Beatenberg's terrace
-    interlaken: [-7898, -10643, 400, 'INTERLAKEN', 'Interlaken'], // the Höhematte, the big meadow in the middle of the town
+    leissigen: [-14340, -7036, 600, 'LEISSIGEN', 'Leissigen'], // on the south shore of Lake Thun
+    wengen: [-2954, -2007, 400, 'WENGEN', 'Wengen'],
     burgfeldstand: [-12735, -14646, 400, 'BURGFELDSTAND', 'the Burgfeldstand'],
     harder: [-8430, -11895, 400, 'HARDER KULM', 'Harder Kulm'],
     schynige: [-4066, -7202, 500, 'SCHYNIGE PLATTE', 'the Schynige Platte']
   };
   // By launch and mode key: the task's name, a good time (s, for the speed points: src/sim/free-score.js) and its turnpoints in order.
-  // The goal is always the launch's landing field. A good time is about what the pilot of tests/jungfrau-tasks.cjs takes on the class's
+  // The goal is the launch's landing field, or another one that stands last in the row (GOALS). A good time is about what the pilot of tests/jungfrau-tasks.cjs takes on the class's
   // glider on a flight that goes well (the Sport 3; the Litespeed RX for an open class task): a player who climbs no more than is needed beats it.
   const TASKS = {
     niederhorn: {
-      xc: ['Down to Interlaken', 900, 'amisbuhl', 'interlaken'],
+      xc: ['Across Lake Thun', 1080, 'leissigen'],
       xs2: ['Along the ridge', 1200, 'burgfeldstand', 'harder'],
       xco: ['Waterfalls and back', 4800, 'schynige', 'staubbach'],
-      xcp: ['Three giants', 7800, 'eiger', 'monch', 'jungfrau']
+      xcp: ['Over the Jungfrau', 6000, 'schynige', 'jungfrau', 'stechelbergField']
     },
     murren: {
       xc: ['Waterfall wall', 1500, 'staubbach', 'stechelberg'],
@@ -517,23 +518,28 @@
       xcp: ['Three giants', 4800, 'eiger', 'monch', 'jungfrau']
     },
     schilthorn: {
-      xc: ['Down to the valley', 900, 'birg', 'murren', 'gimmelwald'],
+      xc: ['Across to Wengen', 2100, 'murren', 'wengen'],
       xs2: ['Waterfall wall', 1200, 'murren', 'staubbach'],
       xco: ['Across to Männlichen', 2400, 'mannlichen', 'scheidegg'],
-      xcp: ['Three giants', 5700, 'jungfrau', 'monch', 'eiger']
+      xcp: ['Jungfrau and back', 4500, 'jungfrau', 'birg']
     },
     mannlichen: {
       xc: ['Eiger north wall', 1800, 'scheidegg', 'northWall'],
       xs2: ['Grindelwald valley', 1500, 'grindelwald', 'pfingstegg'],
       xco: ['Schilthorn and back', 3300, 'schilthorn', 'scheidegg'],
-      xcp: ['Three giants', 4800, 'eiger', 'monch', 'jungfrau']
+      xcp: ['Eiger and Wetterhorn', 3900, 'eiger', 'grosse']
     }
   };
+  const GOALS = { stechelbergField: { x: STECHELBERG.x, z: STECHELBERG.z, name: 'STECHELBERG GOAL', word: 'Stechelberg' } };
+  // Tasks whose course was once another one under the same key: their best scores are kept apart from the old course's (bestSuffix, ui/menus.js)
+  const REVISED = { niederhorn: ['xc', 'xcp'], schilthorn: ['xc', 'xcp'], mannlichen: ['xcp'] };
   // The tasks of launch `key` as src/modes/xc.js reads them (world.xcTasks). The menu's line names the turnpoints and the length.
   function tasksOf(key, S) {
-    const out = {},
-      goal = { x: S.lz.x, z: S.lz.z, r: 200, name: 'LZ GOAL' };
-    for (const [mode, [title, ref, ...turns]] of Object.entries(TASKS[key])) {
+    const out = {};
+    for (const [mode, [title, ref, ...all]] of Object.entries(TASKS[key])) {
+      const away = GOALS[all[all.length - 1]], // (a goal in another valley)
+        turns = away ? all.slice(0, -1) : all,
+        goal = { x: (away || S.lz).x, z: (away || S.lz).z, r: 200, name: away ? away.name : 'LZ GOAL' };
       const tps = turns.map(k => ({ x: TURNS[k][0], z: TURNS[k][1], r: TURNS[k][2], name: TURNS[k][3] }));
       let km = 0,
         prev = S.start;
@@ -546,11 +552,12 @@
         name: `${S.name}: ${title}`,
         short: title,
         cls: SW.OPEN.includes(mode) ? 'open' : 'sport', // sport: within reach of a Falcon or a Sport 3; open: long glides, for a Litespeed RX or a T3
-        sub: `${words[0].toUpperCase()}${words.slice(1)}, ${Math.round(km)} km`,
+        sub: `${words[0].toUpperCase()}${words.slice(1)}, ${away ? `goal at ${away.word}, ` : ''}${Math.round(km)} km`,
         solo: true,
+        rev: (REVISED[key] || []).includes(mode) ? 2 : 1,
         ref,
         tps,
-        goal: { ...goal }
+        goal
       };
     }
     return out;

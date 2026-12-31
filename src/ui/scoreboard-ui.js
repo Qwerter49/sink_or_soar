@@ -202,7 +202,7 @@ function renderBoard() {
   (SW.career.on() ? [] : BEST_GROUPS).forEach(([title, modes]) => {
     const rows = modes
       .map(m => {
-        const k = `best.${boardWorld}.${m.key || m + bestSuffix(m)}`,
+        const k = `best.${boardWorld}.${m.key || m + bestSuffix(m, false, false, boardWorld)}`,
           v = parseFloat(store.get(k));
         return isFinite(v) && v > 0 ? { name: m.name || MODE_NAME(m), k, v, show: m.show || fmtN, d: store.get('date.' + k) } : null;
       })

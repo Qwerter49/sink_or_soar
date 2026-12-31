@@ -229,8 +229,10 @@ thermals' own tops stand in for it. Lookout and Henson's are untouched: only `ju
 ## The tasks (`TASKS`, `TURNS` in `jungfrau.js`)
 
 Four cross-country tasks for each launch, in the menu's task step: two sport class (mode keys `xc`, `xs2`) and two open class (`xco`,
-`xcp`). Each ends in the launch's landing field. A turnpoint is a cylinder at any height; the summits' are 250 m wide, so they are
-crossed over the top. Every launch has "Three giants": over the Eiger, the Mönch and the Jungfrau.
+`xcp`). Each ends in the launch's landing field, but for Over the Jungfrau, whose goal is Stechelberg (`GOALS`). A turnpoint is a cylinder at any height; the summits' are 250 m wide, so they are
+crossed over the top. Every launch has one open task over the high peaks. Build 767 put five new courses
+under old keys (`REVISED`; their best scores start afresh): before, "Three giants" stood at all four launches, and two sport tasks were
+plain glides down.
 
 | Launch | Task | Turnpoints | km | Class | Good time |
 | --- | --- | --- | --- | --- | --- |
@@ -238,14 +240,18 @@ crossed over the top. Every launch has "Three giants": over the Eiger, the Mönc
 | Mürren | Up the Schilthorn | Birg, Schilthorn | 9.4 | sport | 40 |
 | Mürren | Round the Eiger | Kleine Scheidegg, the Eiger (1.5 km round it) | 18.2 | open | 45 |
 | Mürren | Three giants | Eiger, Mönch, Jungfrau summits | 20.2 | open | 80 |
-| Schilthorn | Down to the valley | Birg, Mürren, Gimmelwald | 7.3 | sport | 15 |
+| Niederhorn | Across Lake Thun | Leissigen | 11.0 | sport | 18 |
+| Niederhorn | Along the ridge | Burgfeldstand, Harder Kulm | 10.1 | sport | 20 |
+| Niederhorn | Waterfalls and back | Schynige Platte, Staubbach falls | 31.1 | open | 80 |
+| Niederhorn | Over the Jungfrau | Schynige Platte, Jungfrau summit, goal at Stechelberg | 30.9 | open | 100 |
+| Schilthorn | Across to Wengen | Mürren, Wengen | 16.3 | sport | 35 |
 | Schilthorn | Waterfall wall | Mürren, Staubbach falls | 11.9 | sport | 20 |
 | Schilthorn | Across to Männlichen | Männlichen, Kleine Scheidegg | 20.0 | open | 40 |
-| Schilthorn | Three giants | Jungfrau, Mönch, Eiger summits | 24.1 | open | 95 |
+| Schilthorn | Jungfrau and back | Jungfrau summit, Birg | 22.0 | open | 75 |
 | Männlichen | Eiger north wall | Kleine Scheidegg, the foot of the north wall | 10.8 | sport | 30 |
 | Männlichen | Grindelwald valley | Grindelwald, Pfingstegg | 11.3 | sport | 25 |
 | Männlichen | Schilthorn and back | Schilthorn, Kleine Scheidegg | 27.0 | open | 55 |
-| Männlichen | Three giants | Eiger, Mönch, Jungfrau summits | 22.6 | open | 80 |
+| Männlichen | Eiger and Wetterhorn | Eiger summit, Grosse Scheidegg | 24.4 | open | 65 |
 
 They follow what pilots fly there: the tandem flights down the waterfall wall, the morning flights off the Schilthorn and Männlichen,
 the Swiss league's tasks round Grindelwald, and the flights over the three peaks on the summer's best days. In the data each task has
@@ -305,14 +311,13 @@ What came with it:
   the map: `tools/jungfrau/houses.mjs` now takes them from x -17,000 and z -15,400 on (29,974 buildings, were 24,638; the old ones are
   unchanged). The Niederhorn's restaurant and station are houses of the map too (`api.chalets`), so Max puts the real ones there.
 - Names: ten peaks, ten villages and the two lakes of the north (a new kind, `lake`, in `jungfrau-labels.js`).
-- Four tasks: Down to Interlaken (10 km) and Along the ridge (10 km) for the sport class; Waterfalls and back (31 km, over the
-  Schynige Platte to the Staubbach falls) and Three giants (48 km) for the open class.
+- Four tasks (see "The tasks").
 - Männlichen's thermal in front of the launch moved 1,000 m out toward Grindelwald (-401 / -2,734, 1,940 m). Since the launch moved to
   the lift station, the old one lay too little under it: the slope there falls hardly more steeply than a glider sinks.
 
 Tested (Node only, no browser): `tests/jungfrau.cjs` (the launch off the planks in no wind and a medium one, the field); all sixteen
 tasks with `tests/jungfrau-tasks.cjs`, the Niederhorn's also in a medium wind and its sport tasks on the Falcon. In a strong wind
-(level 3) the test pilot lands short on the way back from the waterfalls. Three giants takes it 2 to 3 hours.
+(level 3) the test pilot lands short on the way back from the waterfalls.
 The task test now gives every flight its own sky and flies a task on up to three; before, which tasks landed short depended on what
 was flown before them (Mürren's Waterfall wall and Männlichen's Eiger north wall did in one run, Grindelwald valley in another).
 

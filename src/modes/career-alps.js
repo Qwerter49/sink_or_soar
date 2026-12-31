@@ -339,6 +339,26 @@
     if (tasksDone(s) < 2 || !bigWing(s.fly)) return list;
     return [...list, ...courses(site).filter(t => !s.done[t.key] && (!t.open || sportMade(s, site)))];
   }
+  // The courses of this launch that are not open yet, for the TASKS page: [{ task, why }]
+  function shut(s) {
+    if (cupOn(s)) return [];
+    const site = siteOf(s),
+      n = 2 - tasksDone(s);
+    return courses(site)
+      .filter(t => !s.done[t.key])
+      .map(t => ({
+        task: t,
+        why:
+          n > 0
+            ? `Opens after ${n === 1 ? 'one more Alpine task' : 'two Alpine tasks'}.`
+            : !bigWing(s.fly)
+              ? 'Needs a Sport 3 or better.'
+              : t.open && !sportMade(s, site)
+                ? 'Opens once you make goal on a sport course here.'
+                : ''
+      }))
+      .filter(q => q.why);
+  }
   const all = () => [...TASKS, ...Object.keys(SITES).flatMap(courses)];
 
   /* ---------- The Jungfrau Cup ---------- */
@@ -349,7 +369,7 @@
       prize: [1500, 750, 400],
       rec: [300, 180, 120], // XC recognition for the first three, and `rest` for everybody else
       rest: 40,
-      longest: 4000, // s: no course that takes a good pilot longer (the ones over all three giants), unless its class has no shorter one there
+      longest: 4000, // s: no course that takes a good pilot longer (the long ones over the high peaks), unless its class has no shorter one there
       again: 7 // days from the end of one to the next
     },
     POINTS = { dist: 500, goal: 100, speed: 300, land: 100 };
@@ -572,6 +592,7 @@
     travel,
     siteOf,
     todo,
+    shut,
     all,
     fieldAt,
     reset,

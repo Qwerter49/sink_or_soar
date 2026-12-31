@@ -1064,6 +1064,7 @@ SW.careerUi = (() => {
         flown = C.course(),
         of = kind => all.filter(t => t.kind === kind && !t.course),
         courses = all.filter(t => t.course),
+        shut = C.shutCourses(),
         few = s.flights < C.FREE_AT, // (a new pilot reads what the one or two tasks ask)
         told = t => (few || openTasks.has(t.key) ? t.text : ''),
         more = t => (few ? '' : button(`more:${t.key}`, openTasks.has(t.key) ? 'LESS' : 'WHAT?').replace('ccDo', 'ccDo ccWhat')),
@@ -1103,6 +1104,9 @@ SW.careerUi = (() => {
                   );
                 })
                 .join('')
+            : '') +
+          (shut.length
+            ? head('COURSES THAT OPEN LATER') + shut.map(q => line(q.task.name, `${q.task.text} ${q.why}`, rec(q.task))).join('')
             : '') +
           (open && !C.abroad()
             ? `<p class="fine">Each midday pilot you beat on time in the air or on height: +${C.BEAT.air} XC, once a day.${s.flights >= C.CREW_AT ? ` Each aerobatics pilot you beat on trick points in the calm hours: +${C.BEAT.tricks} aero.` : ''}</p>`

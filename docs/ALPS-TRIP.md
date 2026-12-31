@@ -19,7 +19,7 @@ is docs/JUNGFRAU.md. The days' weather there, clouds and lift are the map's.
    Alpine tasks open Mürren, five open Männlichen, 14 places found open the Schilthorn. Which one you fly is picked in the morning, as at
    Henson's Gap. A career whose first trip was before the Niederhorn was there keeps the old gates (`RULE.early`): nothing closes again.
 5. **Tasks.** Alpine ones (time, height, the Eiger, the Jungfraujoch, landing in the other valley), then the map's sport courses at each
-   launch, and its open ones once you have made goal on a sport course there. Those far from the Niederhorn (the Eiger, the passes, the
+   launch, and its open ones once you have made goal on a sport course there. The TASKS page lists those not open yet with what opens them (Build 767). Those far from the Niederhorn (the Eiger, the passes, the
    Schilthorn) are on its list only once Männlichen is open. Any double surface glider may fly both.
 6. **The Jungfrau Cup.** Eight Alpine tasks, one of them a course to goal, open it. Three days, one launch and one course a day: the Niederhorn, then two of
    the others, drawn. Your best

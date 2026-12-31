@@ -12,7 +12,7 @@ SW.worldFileSizes = {
   "src/world/worlds/lookout-hidem.js": 44634,
   "src/world/worlds/lookout-hidem2.js": 48923,
   "src/world/worlds/lookout-lz.js": 30927,
-  "src/world/worlds/lookout-launch.js": 44477,
+  "src/world/worlds/lookout-launch.js": 45242,
   "src/world/worlds/lookout-course.js": 16879,
   "src/world/worlds/open-data/lookout-cliff-data.js": 124774,
   "src/world/worlds/rock-face.js": 6477,
@@ -35,7 +35,7 @@ SW.worldFileSizes = {
   "src/world/worlds/open-data/hlaunch-detail.js": 85848,
   "src/world/worlds/hensons-data.js": 141713,
   "src/world/worlds/hensons-lz-data.js": 53090,
-  "src/world/worlds/hensons-launch.js": 22179,
+  "src/world/worlds/hensons-launch.js": 24840,
   "src/world/worlds/hensons-site.js": 17132,
   "src/world/worlds/hensons.js": 53347,
   "src/world/worlds/joined.js": 5771,
@@ -49,7 +49,7 @@ SW.worldFileSizes = {
   "src/world/worlds/jungfrau-villages.js": 4322,
   "src/world/worlds/jungfrau-labels.js": 10243,
   "src/world/worlds/jungfrau-rivers-data.js": 23523,
-  "src/world/worlds/jungfrau.js": 49389,
+  "src/world/worlds/jungfrau.js": 50134,
   "src/world/worlds/jungfrau-career.js": 4992,
   "src/world/worlds/florida-data.js": 1480389,
   "src/world/worlds/florida-air.js": 12922,
@@ -157,10 +157,10 @@ Object.assign(SW.worlds, {
     "cloudBase": 4600,
     "start": {"x":-14404.4,"z":-13262.9},
     "xcTasks": {
-      "xc": {"name":"Niederhorn: Down to Interlaken","short":"Down to Interlaken","cls":"sport","sub":"Amisbühl, Interlaken, 10 km","solo":true,"ref":900,"tps":[{"x":-10659,"z":-12428,"r":400,"name":"AMISBÜHL"},{"x":-7898,"z":-10643,"r":400,"name":"INTERLAKEN"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
-      "xs2": {"name":"Niederhorn: Along the ridge","short":"Along the ridge","cls":"sport","sub":"The Burgfeldstand, Harder Kulm, 10 km","solo":true,"ref":1200,"tps":[{"x":-12735,"z":-14646,"r":400,"name":"BURGFELDSTAND"},{"x":-8430,"z":-11895,"r":400,"name":"HARDER KULM"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
-      "xco": {"name":"Niederhorn: Waterfalls and back","short":"Waterfalls and back","cls":"open","sub":"The Schynige Platte, the Staubbach falls, 31 km","solo":true,"ref":4800,"tps":[{"x":-4066,"z":-7202,"r":500,"name":"SCHYNIGE PLATTE"},{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
-      "xcp": {"name":"Niederhorn: Three giants","short":"Three giants","cls":"open","sub":"Eiger, Mönch, Jungfrau, 48 km","solo":true,"ref":7800,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}}
+      "xc": {"name":"Niederhorn: Across Lake Thun","short":"Across Lake Thun","cls":"sport","sub":"Leissigen, 11 km","solo":true,"rev":2,"ref":1080,"tps":[{"x":-14340,"z":-7036,"r":600,"name":"LEISSIGEN"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
+      "xs2": {"name":"Niederhorn: Along the ridge","short":"Along the ridge","cls":"sport","sub":"The Burgfeldstand, Harder Kulm, 10 km","solo":true,"rev":1,"ref":1200,"tps":[{"x":-12735,"z":-14646,"r":400,"name":"BURGFELDSTAND"},{"x":-8430,"z":-11895,"r":400,"name":"HARDER KULM"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
+      "xco": {"name":"Niederhorn: Waterfalls and back","short":"Waterfalls and back","cls":"open","sub":"The Schynige Platte, the Staubbach falls, 31 km","solo":true,"rev":1,"ref":4800,"tps":[{"x":-4066,"z":-7202,"r":500,"name":"SCHYNIGE PLATTE"},{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"}],"goal":{"x":-10546,"z":-10010,"r":200,"name":"LZ GOAL"}},
+      "xcp": {"name":"Niederhorn: Over the Jungfrau","short":"Over the Jungfrau","cls":"open","sub":"The Schynige Platte, Jungfrau, goal at Stechelberg, 31 km","solo":true,"rev":2,"ref":6000,"tps":[{"x":-4066,"z":-7202,"r":500,"name":"SCHYNIGE PLATTE"},{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"STECHELBERG GOAL"}}
     }
   },
   murren: {
@@ -175,10 +175,10 @@ Object.assign(SW.worlds, {
     "cloudBase": 4600,
     "start": {"x":-5567,"z":3798},
     "xcTasks": {
-      "xc": {"name":"Mürren: Waterfall wall","short":"Waterfall wall","cls":"sport","sub":"The Staubbach falls, Stechelberg, 11 km","solo":true,"ref":1500,"tps":[{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"},{"x":-4528,"z":5228,"r":400,"name":"STECHELBERG"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
-      "xs2": {"name":"Mürren: Up the Schilthorn","short":"Up the Schilthorn","cls":"sport","sub":"Birg, the Schilthorn, 9 km","solo":true,"ref":2400,"tps":[{"x":-7860,"z":3180,"r":400,"name":"BIRG"},{"x":-9608,"z":3699,"r":400,"name":"SCHILTHORN"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
-      "xco": {"name":"Mürren: Round the Eiger","short":"Round the Eiger","cls":"open","sub":"Kleine Scheidegg, round the Eiger, 18 km","solo":true,"ref":2700,"tps":[{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"},{"x":3427,"z":1373,"r":1500,"name":"EIGER"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
-      "xcp": {"name":"Mürren: Three giants","short":"Three giants","cls":"open","sub":"Eiger, Mönch, Jungfrau, 20 km","solo":true,"ref":4800,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}}
+      "xc": {"name":"Mürren: Waterfall wall","short":"Waterfall wall","cls":"sport","sub":"The Staubbach falls, Stechelberg, 11 km","solo":true,"rev":1,"ref":1500,"tps":[{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"},{"x":-4528,"z":5228,"r":400,"name":"STECHELBERG"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xs2": {"name":"Mürren: Up the Schilthorn","short":"Up the Schilthorn","cls":"sport","sub":"Birg, the Schilthorn, 9 km","solo":true,"rev":1,"ref":2400,"tps":[{"x":-7860,"z":3180,"r":400,"name":"BIRG"},{"x":-9608,"z":3699,"r":400,"name":"SCHILTHORN"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xco": {"name":"Mürren: Round the Eiger","short":"Round the Eiger","cls":"open","sub":"Kleine Scheidegg, round the Eiger, 18 km","solo":true,"rev":1,"ref":2700,"tps":[{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"},{"x":3427,"z":1373,"r":1500,"name":"EIGER"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xcp": {"name":"Mürren: Three giants","short":"Three giants","cls":"open","sub":"Eiger, Mönch, Jungfrau, 20 km","solo":true,"rev":1,"ref":4800,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}}
     }
   },
   schilthorn: {
@@ -193,10 +193,10 @@ Object.assign(SW.worlds, {
     "cloudBase": 4600,
     "start": {"x":-9588,"z":3714.5},
     "xcTasks": {
-      "xc": {"name":"Schilthorn: Down to the valley","short":"Down to the valley","cls":"sport","sub":"Birg, Mürren, Gimmelwald, 7 km","solo":true,"ref":900,"tps":[{"x":-7860,"z":3180,"r":400,"name":"BIRG"},{"x":-5197,"z":3487,"r":400,"name":"MÜRREN"},{"x":-5296,"z":4921,"r":400,"name":"GIMMELWALD"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
-      "xs2": {"name":"Schilthorn: Waterfall wall","short":"Waterfall wall","cls":"sport","sub":"Mürren, the Staubbach falls, 12 km","solo":true,"ref":1200,"tps":[{"x":-5197,"z":3487,"r":400,"name":"MÜRREN"},{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
-      "xco": {"name":"Schilthorn: Across to Männlichen","short":"Across to Männlichen","cls":"open","sub":"Männlichen, Kleine Scheidegg, 20 km","solo":true,"ref":2400,"tps":[{"x":-1740,"z":-3120,"r":500,"name":"MÄNNLICHEN"},{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
-      "xcp": {"name":"Schilthorn: Three giants","short":"Three giants","cls":"open","sub":"Jungfrau, Mönch, Eiger, 24 km","solo":true,"ref":5700,"tps":[{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}}
+      "xc": {"name":"Schilthorn: Across to Wengen","short":"Across to Wengen","cls":"sport","sub":"Mürren, Wengen, 16 km","solo":true,"rev":2,"ref":2100,"tps":[{"x":-5197,"z":3487,"r":400,"name":"MÜRREN"},{"x":-2954,"z":-2007,"r":400,"name":"WENGEN"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xs2": {"name":"Schilthorn: Waterfall wall","short":"Waterfall wall","cls":"sport","sub":"Mürren, the Staubbach falls, 12 km","solo":true,"rev":1,"ref":1200,"tps":[{"x":-5197,"z":3487,"r":400,"name":"MÜRREN"},{"x":-4106,"z":1,"r":400,"name":"STAUBBACH FALLS"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xco": {"name":"Schilthorn: Across to Männlichen","short":"Across to Männlichen","cls":"open","sub":"Männlichen, Kleine Scheidegg, 20 km","solo":true,"rev":1,"ref":2400,"tps":[{"x":-1740,"z":-3120,"r":500,"name":"MÄNNLICHEN"},{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}},
+      "xcp": {"name":"Schilthorn: Jungfrau and back","short":"Jungfrau and back","cls":"open","sub":"Jungfrau, Birg, 22 km","solo":true,"rev":2,"ref":4500,"tps":[{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"},{"x":-7860,"z":3180,"r":400,"name":"BIRG"}],"goal":{"x":-4442,"z":3802,"r":200,"name":"LZ GOAL"}}
     }
   },
   mannlichen: {
@@ -211,10 +211,10 @@ Object.assign(SW.worlds, {
     "cloudBase": 4600,
     "start": {"x":-1386,"z":-2560},
     "xcTasks": {
-      "xc": {"name":"Männlichen: Eiger north wall","short":"Eiger north wall","cls":"sport","sub":"Kleine Scheidegg, the Eiger north wall, 11 km","solo":true,"ref":1800,"tps":[{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"},{"x":3200,"z":300,"r":400,"name":"EIGER NORTH WALL"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
-      "xs2": {"name":"Männlichen: Grindelwald valley","short":"Grindelwald valley","cls":"sport","sub":"Grindelwald, Pfingstegg, 11 km","solo":true,"ref":1500,"tps":[{"x":6165,"z":-3838,"r":400,"name":"GRINDELWALD"},{"x":7276,"z":-2735,"r":400,"name":"PFINGSTEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
-      "xco": {"name":"Männlichen: Schilthorn and back","short":"Schilthorn and back","cls":"open","sub":"The Schilthorn, Kleine Scheidegg, 27 km","solo":true,"ref":3300,"tps":[{"x":-9608,"z":3699,"r":400,"name":"SCHILTHORN"},{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
-      "xcp": {"name":"Männlichen: Three giants","short":"Three giants","cls":"open","sub":"Eiger, Mönch, Jungfrau, 23 km","solo":true,"ref":4800,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":2829,"z":3490,"r":250,"name":"MÖNCH SUMMIT"},{"x":194,"z":5931,"r":250,"name":"JUNGFRAU SUMMIT"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}}
+      "xc": {"name":"Männlichen: Eiger north wall","short":"Eiger north wall","cls":"sport","sub":"Kleine Scheidegg, the Eiger north wall, 11 km","solo":true,"rev":1,"ref":1800,"tps":[{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"},{"x":3200,"z":300,"r":400,"name":"EIGER NORTH WALL"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
+      "xs2": {"name":"Männlichen: Grindelwald valley","short":"Grindelwald valley","cls":"sport","sub":"Grindelwald, Pfingstegg, 11 km","solo":true,"rev":1,"ref":1500,"tps":[{"x":6165,"z":-3838,"r":400,"name":"GRINDELWALD"},{"x":7276,"z":-2735,"r":400,"name":"PFINGSTEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
+      "xco": {"name":"Männlichen: Schilthorn and back","short":"Schilthorn and back","cls":"open","sub":"The Schilthorn, Kleine Scheidegg, 27 km","solo":true,"rev":1,"ref":3300,"tps":[{"x":-9608,"z":3699,"r":400,"name":"SCHILTHORN"},{"x":36,"z":564,"r":500,"name":"KLEINE SCHEIDEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}},
+      "xcp": {"name":"Männlichen: Eiger and Wetterhorn","short":"Eiger and Wetterhorn","cls":"open","sub":"Eiger, the Grosse Scheidegg under the Wetterhorn, 24 km","solo":true,"rev":2,"ref":3900,"tps":[{"x":3427,"z":1373,"r":250,"name":"EIGER SUMMIT"},{"x":10730,"z":-7388,"r":600,"name":"GROSSE SCHEIDEGG"}],"goal":{"x":5310,"z":-3290,"r":200,"name":"LZ GOAL"}}
     }
   }
 });

@@ -632,10 +632,10 @@
       order: 280,
       mins: 7,
       chose: 'You start at the Niederhorn. Two Alpine tasks open Mürren, five Männlichen, 14 places found the Schilthorn.',
-      builds: 'Build 729, 747',
+      builds: 'Builds 729, 747, 767',
       title: 'Swiss Alps: a career day on the Niederhorn',
       do: 'Look at TASKS, SITE and WORK. Go to the ramp, run off it, fly past some places and land at Lehn by the lake.',
-      look: 'New places are found, an Alpine task is done, and the day goes on as at Lookout. No aerotow, office or boxes.',
+      look: 'TASKS lists the courses that open later and what opens them. New places are found, an Alpine task is done, and the day goes on as at Lookout. No aerotow, office or boxes.',
       run: () =>
         career(
           'alpsDay',
@@ -645,6 +645,21 @@
           },
           () => {}
         )
+    },
+    {
+      id: 'alpsTasks',
+      mins: 5,
+      phone: true,
+      builds: 'Build 767',
+      chose:
+        'Each launch had two sport and two open tasks already, most of the long ones the same Three giants. Five were swapped for new ones; Three giants is now only at Mürren.',
+      title: 'Swiss Alps: two sport and two open tasks at each launch',
+      do: 'You stand on the Niederhorn on the task Over the Jungfrau (Schynige Platte, the summit, goal at Stechelberg). Fly it, at 10x if you like, or go to the menu: CUSTOM FLIGHT, a Swiss launch, Cross country, then the class.',
+      look: 'Two sport and two open tasks at each of the four launches. Do they suit the gliders, and can you get over the Jungfrau?',
+      run: () => {
+        if (worldKey !== 'niederhorn') switchWorld('niederhorn');
+        flight('xcp');
+      }
     },
     {
       id: 'cliffs-north-east',

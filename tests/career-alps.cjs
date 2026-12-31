@@ -62,6 +62,11 @@ is(
 // What opens
 const TASKS = `A.TASKS.map(t => t.key)`;
 is(
+  `C.shutCourses().map(q => [q.task.course, q.why])`,
+  ['xc', 'xs2', 'xco', 'xcp'].map(k => [k, 'Opens after two Alpine tasks.']),
+  'the TASKS page lists the four courses that are not open yet, with why'
+);
+is(
   `save(s => { for (const k of ${TASKS}.slice(0, 2)) s.done[k] = 1; }); C.pickSite('murren'); [C.site(), C.card(), C.tasks().filter(t => t.course).length]`,
   ['murren', 'alpsWall', 2],
   'two tasks open Mürren, and the courses'

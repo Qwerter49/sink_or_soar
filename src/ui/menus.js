@@ -209,7 +209,12 @@ const modeList = () => {
     const R = (SW.worlds[SW.menuWorld || worldKey] || {}).race;
     rows.push({ key: 'race', name: R.name, sub: R.sub });
   }
-  if (classes()) rows.push({ key: 'xc', name: 'Cross country', sub: 'sport or open class' });
+  if (classes())
+    rows.push({
+      key: 'xc',
+      name: 'Cross country',
+      sub: `${SW.SPORT.filter(modeOK).length} sport and ${SW.OPEN.filter(modeOK).length} open class tasks`
+    });
   else if (modeOK('xc')) rows.push({ key: 'xc', name: 'Cross country', sub: 'turnpoints' });
   return rows;
 };
@@ -522,10 +527,17 @@ applyGlider(worldKey === 'hills' ? otherGlider() : GL.key);
 // that start on tow (.tow) those of a Full day (.day) and of a Wingman Weekend (.wing) are kept apart.
 const bestKey = () =>
   `best.${worldKey}.${mode}${bestSuffix(mode, SW.towOn() || !!(SW.aerotow && SW.aerotow.picked()), SW.fullDay.picked())}${SW.career.on() ? '.career' : ''}`;
-function bestSuffix(m, tow, day) {
+// world: whose task it is. A task that got another course under its old key (rev) starts afresh
+function bestSuffix(m, tow, day, world = worldKey) {
+  const t = ((SW.worlds[world] || {}).xcTasks || {})[m];
   if (day && SW.fullDay.weekend()) return '.v2.wing'; // (up to 100 points a flight)
   if (m === 'race' && SW.race.on) return '.course1'; // (the course down toward Cloudland)
-  return (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') + (tow ? '.tow' : '') + (day ? '.day' : '');
+  return (
+    (['race', 'trick', 'free'].includes(m) ? '.v2' : '.v3') +
+    (t && t.rev > 1 ? `.c${t.rev}` : '') +
+    (tow ? '.tow' : '') +
+    (day ? '.day' : '')
+  );
 }
 const getBest = () => {
   const b = parseFloat(store.get(bestKey()));
