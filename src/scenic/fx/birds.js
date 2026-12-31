@@ -21,10 +21,10 @@
     /* Company on a long glide (accompany()): hawks that come up beside the glider, stay a while and fall away again. Each: the side it
        flies on (-1 left) and [m to the side, m ahead, m up] where it holds while it is with the glider: ahead of the wingtip and
        well below, so that the camera behind the glider looks down on its back against the ground (level with the eye a flat bird is
-       a thin line). AWAY: the same, where it comes from and goes to (it is not drawn there). COME, GO: how fast, 1/s. */
+       a thin line), and far enough ahead that its wander (accompany()) keeps it in the lower third of the picture. AWAY: the same, where it comes from and goes to (it is not drawn there). COME, GO: how fast, 1/s. */
     COMPANY = [
-      { side: -1, at: [11, 11, -12] },
-      { side: 1, at: [10, 6, -10] }
+      { side: -1, at: [13, 16, -11] },
+      { side: 1, at: [12, 12, -9] }
     ],
     AWAY = [130, -80, 55],
     COME = 0.22,
