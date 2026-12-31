@@ -8,7 +8,8 @@
   'use strict';
   const FT = 0.3048,
     ARRIVE = 400 * FT, // m above the field: the height you are handed over at, by the farmhouse
-    SLOW_AT = [110, 50], // m from the farmhouse: 20x beyond the first, 5x beyond the second, then 2x
+    SLOW_AT = [45, 20], // m from the farmhouse: 20x beyond the first, 5x beyond the second, then 2x
+    FAST_TO = -40, // round the pattern, 20x lasts downwind to here: m along the way you land, well past the farmhouse
     // The pattern that is flown for you: [m along the way you land, from the middle of the field; m to the farmhouse's side of it; ft up]
     PATTERN = {
       shown: [[60, 90, 300], [-170, 90, 200], [-170, 0, 140], [-90, 0, 70]], // prettier-ignore
@@ -95,7 +96,7 @@
     const d = pos.distanceTo(a.points[a.leg].at),
       fast = PACE[a.kind];
     if (!fast) return d < SLOW_AT[1] ? 2 : d < SLOW_AT[0] ? 5 : 20;
-    if (a.leg === 1) return d < 200 ? fast : 20;
+    if (a.leg === 1 || (a.leg === 2 && field(pos.x, pos.y).u > FAST_TO)) return 20;
     return a.leg < last || d > 70 ? fast : d > 30 ? 2 : 1;
   }
 

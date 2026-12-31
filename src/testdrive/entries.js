@@ -964,8 +964,8 @@
       order: 5,
       mins: 6,
       chose:
-        'The first Falcon flight is prone. Flight 1 is flown for you to final; flight 2 to final with you sitting up; on later ones 20x runs almost to the red house.',
-      builds: 'Build 733',
+        'The first Falcon flight is prone. Flight 1 is flown for you to final; flight 2 to final with you sitting up; on later ones 20x runs right up to the red house.',
+      builds: 'Builds 733, 736',
       title: 'First mountain flight: Dusty talks as you fly',
       do: 'Tap to run. He flies you round downwind, base and final, a card at each. Close it and flare yourself. LAUNCH AGAIN goes on to flight 2.',
       look: 'No briefing before. Are the cards at the right moments, and the hand-over calm? Flight 2 you sit up, flight 3 is prone and yours from the red house.',
